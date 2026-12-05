@@ -51,6 +51,11 @@
 #define GUCEF_COM_CMCPLEGACYSESSION_H
 #endif /* GUCEF_COM_CMCPLEGACYSESSION_H ? */
 
+#ifndef GUCEF_COM_CMCPHEADERRULES_H
+#include "gucefCOM_CMcpHeaderRules.h"
+#define GUCEF_COM_CMCPHEADERRULES_H
+#endif /* GUCEF_COM_CMCPHEADERRULES_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -224,6 +229,9 @@ class GUCEF_COM_PUBLIC_CPP CMcpChannel : public CORE::CObservingNotifier ,
      */
     virtual bool IsLegacyRequest( const SJsonRpcRequest& request ) const;
 
+    /** What the revision of the current request asks of a transport with headers; set before ValidateRequestHeaders() */
+    const CMcpHeaderRules& GetHeaderRules( void ) const;
+
     CJsonRpcEndpoint& GetEndpoint( void );
 
     /** The size limit of one message that the server gave the channel when it opened; the default before that */
@@ -248,6 +256,8 @@ class GUCEF_COM_PUBLIC_CPP CMcpChannel : public CORE::CObservingNotifier ,
 
     CMcpLegacySession& OpenLegacySession( void );
 
+    void SetHeaderRules( const CMcpHeaderRules& rules );
+
     EKind m_kind;
     CMcpPrincipal m_principal;
     CJsonRpcEndpoint m_endpoint;
@@ -257,6 +267,7 @@ class GUCEF_COM_PUBLIC_CPP CMcpChannel : public CORE::CObservingNotifier ,
     UInt32 m_maxMessageBytes;
     UInt32 m_maxJsonDepth;
     CMcpLegacySession* m_legacySession;
+    CMcpHeaderRules m_headerRules;
     EOutgoingKind m_outgoingKind;
     SJsonTextCheck m_incomingCheck;         /**< of the message being processed */
 };

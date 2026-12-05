@@ -70,6 +70,8 @@ class GUCEF_COM_PUBLIC_CPP CIMcpClientTransport : public virtual CORE::CITypeNam
     public:
 
     static const CORE::CString StreamableHttpTransportName;     /**< "streamable-http", registered by gucefWEB */
+    static const CORE::CString StdioTransportName;              /**< "stdio": a server started as a child process */
+    static const CORE::CString TcpTransportName;                /**< "tcp": the line framing of stdio over TCP, with TLS for a tls:// url */
 
     /** How a request ended */
     enum ESendOutcome
@@ -80,6 +82,7 @@ class GUCEF_COM_PUBLIC_CPP CIMcpClientTransport : public virtual CORE::CITypeNam
         SEND_TIMED_OUT      ,   /**< the deadline passed */
         SEND_TOO_LARGE      ,   /**< the response was larger than the limit of the settings */
         SEND_REFUSED        ,   /**< the transport refused to send it: the settings do not allow it */
+        SEND_SESSION_LOST   ,   /**< the connection the session of the request belonged to is gone: nothing was sent */
         SEND_FAILED             /**< anything else */
     };
 
@@ -95,6 +98,9 @@ class GUCEF_COM_PUBLIC_CPP CIMcpClientTransport : public virtual CORE::CITypeNam
         CORE::CString messageText;              /**< the JSON-RPC request */
         CORE::CString requestIdText;            /**< the id of the request as text, to find the response by */
         UInt32 timeoutInMs;                     /**< the deadline of the request, its answer included */
+        bool routingHeaders;                    /**< default true: method and name are mirrored in headers where the transport has those */
+        CORE::CString sessionId;                /**< the session a server gave at the handshake; empty: none */
+        bool isNotification;                    /**< default false: true when nothing answers the message */
 
         SRequest( void );
     };
@@ -106,6 +112,7 @@ class GUCEF_COM_PUBLIC_CPP CIMcpClientTransport : public virtual CORE::CITypeNam
         CORE::CString contentType;              /**< the media type of the response body, as the server named it */
         CORE::CString messageText;              /**< the JSON-RPC response with the id of the request, or the body of the response when none had it */
         CORE::CString problem;                  /**< why the request failed, for a log line */
+        CORE::CString sessionId;                /**< a session the server opened with this response */
 
         SResponse( void );
 

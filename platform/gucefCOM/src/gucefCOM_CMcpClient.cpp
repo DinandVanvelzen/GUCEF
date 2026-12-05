@@ -327,6 +327,9 @@ CMcpClient::CMcpClient( void )
     , m_tokenReadInsideTimeResolution( false )
     , m_tokenFileSize( 0 )
     , m_tokenModifiedInMs( 0 )
+    , m_negotiationLock()
+    , m_revision()
+    , m_sessionId()
     , m_toolsLock()
     , m_headerParams()
     , m_toolsListed( false )
@@ -437,6 +440,8 @@ CMcpClient::SetSettings( const CMcpClientSettings& settings )
     m_transport = transport;
     m_settings = settings;
     m_hasSettings = true;
+    m_revision.Unlink();
+    m_sessionId.Clear();
     BuildMeta( settings );
     return true;
 }
@@ -470,6 +475,8 @@ CMcpClient::SetTransport( const CIMcpClientTransportPtr& transport )
     }
     m_transport = transport;
     m_transportGiven = !transport.IsNULL();
+    m_revision.Unlink();
+    m_sessionId.Clear();
     return true;
 }
 
@@ -599,6 +606,231 @@ CMcpClient::Exchange( const CORE::CString& method                      ,
                       CMcpClientToolResult& outcome                    )
 {GUCEF_TRACE;
 
+    for ( UInt32 attempt=0; attempt<2; ++attempt )
+    {
+        outcome.Clear();
+        CIMcpProtocolRevisionPtr revision;
+        CORE::CString sessionId;
+        if ( !Negotiate( revision, sessionId, outcome ) )
+        {
+            LogFailure( method, outcome );
+            return false;
+        }
+        if ( !revision->HasMethod( method ) )
+        {
+            outcome.SetError( MCPCLIENT_ERROR_PROTOCOL, "protocol version " + revision->GetVersion() + ", which the server speaks, has no " + method );
+            LogFailure( method, outcome );
+            return false;
+        }
+        CORE::CDataNode errorData;
+        if ( ExchangeAs( revision, sessionId, method, name, hasName, params, paramHeaders, resultNode, &errorData, GUCEF_NULL, true, outcome ) )
+            return true;
+
+        // a server that no longer knows the version or the session did not act on the request: agree again, once
+        const bool versionRefused = MCP_ERROR_UNSUPPORTED_PROTOCOL_VERSION == outcome.rpcErrorCode;
+        const bool sessionGone = 404 == outcome.httpStatus && !sessionId.IsNULLOrEmpty();
+        if ( !versionRefused && !sessionGone )
+            return false;
+        ForgetRevision();
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMcpClient::ForgetRevision( void )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_settingsLock );
+    m_revision.Unlink();
+    m_sessionId.Clear();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CMcpClient::GetProtocolVersion( void ) const
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_settingsLock );
+    return m_revision.IsNULL() ? CORE::CString::Empty : m_revision->GetVersion();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMcpClient::Negotiate( CIMcpProtocolRevisionPtr& revision, CORE::CString& sessionId, CMcpClientToolResult& outcome )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex negotiation( m_negotiationLock );
+    CMcpClientSettings settings;
+    {
+        MT::CScopeMutex lock( m_settingsLock );
+        if ( !m_hasSettings || m_transport.IsNULL() )
+        {
+            outcome.SetError( MCPCLIENT_ERROR_PROTOCOL, "the client has no settings or no transport" );
+            return false;
+        }
+        if ( !m_revision.IsNULL() )
+        {
+            revision = m_revision;
+            sessionId = m_sessionId;
+            return true;
+        }
+        settings = m_settings;
+    }
+
+    // the revisions the client may speak, newest first: the newest of each kind
+    CMcpProtocolRevisionRegistry::TRevisionVector all;
+    CComGlobal::Instance()->GetMcpProtocolRevisionRegistry().GetAll( all );
+    CMcpProtocolRevisionRegistry::TRevisionVector usable;
+    for ( size_t i=0; i<all.size(); ++i )
+    {
+        bool wanted = settings.protocolVersions.empty() && all[ i ]->IsEnabledByDefault();
+        for ( size_t v=0; v<settings.protocolVersions.size() && !wanted; ++v )
+            wanted = settings.protocolVersions[ v ] == all[ i ]->GetVersion();
+        if ( wanted && all[ i ]->IsClientCapable() )
+            usable.push_back( all[ i ] );
+    }
+    CIMcpProtocolRevisionPtr modern;
+    CIMcpProtocolRevisionPtr legacy;
+    for ( size_t i=0; i<usable.size(); ++i )
+    {
+        CIMcpProtocolRevisionPtr& slot = MCP_ERA_MODERN == usable[ i ]->GetEra() ? modern : legacy;
+        if ( slot.IsNULL() )
+            slot = usable[ i ];
+    }
+    if ( modern.IsNULL() && legacy.IsNULL() )
+    {
+        outcome.SetError( MCPCLIENT_ERROR_PROTOCOL, "no protocol version the client may speak is registered" );
+        return false;
+    }
+
+    CIMcpProtocolRevisionPtr agreed;
+    CORE::CString session;
+    if ( !modern.IsNULL() && legacy.IsNULL() )
+    {
+        agreed = modern;      // nothing to fall back to: the requests themselves show whether the server speaks it
+    }
+    else
+    if ( !modern.IsNULL() )
+    {
+        // ask first: an answer shows a server of the kind without a handshake, and which versions it has
+        CORE::CDataNode result;
+        CORE::CDataNode errorData;
+        const bool answered = ExchangeAs( modern, CORE::CString::Empty, CMcpMethods::ServerDiscover, CORE::CString::Empty, false,
+                                          CORE::CDataNode( GUCEF_DATATYPE_OBJECT ), GUCEF_NULL, result, &errorData, GUCEF_NULL, false, outcome );
+        if ( !answered && ( MCPCLIENT_ERROR_TRANSPORT == outcome.errorClass || MCPCLIENT_ERROR_AUTH == outcome.errorClass ) )
+            return false;
+
+        const CORE::CDataNode* versions = answered ? CJsonRpcEndpoint::FindJsonMemberNode( result, "supportedVersions" )
+                                                   : CJsonRpcEndpoint::FindJsonMemberNode( errorData, "supported" );
+        if ( GUCEF_NULL != versions )
+        {
+            for ( size_t i=0; i<usable.size() && agreed.IsNULL(); ++i )
+                for ( CORE::CDataNode::const_iterator v = versions->ConstBegin(); v != versions->ConstEnd() && agreed.IsNULL(); ++v )
+                    if ( (*v)->GetValue().AsString() == usable[ i ]->GetVersion() )
+                        agreed = usable[ i ];
+        }
+        else
+        if ( answered )
+        {
+            agreed = modern;
+        }
+        // a refusal without versions is the answer of a server that knows the handshake only
+        if ( agreed.IsNULL() && GUCEF_NULL == versions )
+            agreed = legacy;
+        if ( agreed.IsNULL() )
+        {
+            outcome.SetError( MCPCLIENT_ERROR_PROTOCOL, "the client and the server have no protocol version in common" );
+            return false;
+        }
+    }
+    else
+    {
+        agreed = legacy;
+    }
+
+    if ( MCP_ERA_LEGACY == agreed->GetEra() && !Handshake( agreed, session, outcome ) )
+        return false;
+
+    outcome.Clear();
+    MT::CScopeMutex lock( m_settingsLock );
+    m_revision = agreed;
+    m_sessionId = session;
+    revision = agreed;
+    sessionId = session;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMcpClient::Handshake( const CIMcpProtocolRevisionPtr& revision, CORE::CString& sessionId, CMcpClientToolResult& outcome )
+{GUCEF_TRACE;
+
+    const CMcpClientSettings settings = GetSettings();
+    CORE::CString method;
+    CORE::CString doneNotification;
+    CORE::CDataNode params( GUCEF_DATATYPE_OBJECT );
+    if ( !revision->GetClientHandshake( settings.clientName, settings.clientVersion, method, params, doneNotification ) )
+        return true;
+
+    CORE::CDataNode result;
+    if ( !ExchangeAs( revision, CORE::CString::Empty, method, CORE::CString::Empty, false, params, GUCEF_NULL, result, GUCEF_NULL, &sessionId, false, outcome ) )
+        return false;
+    const CORE::CDataNode::TKeyValuePair* version = result.GetAttribute( "protocolVersion" );
+    if ( GUCEF_NULL == version || (*version).second.AsString() != revision->GetVersion() )
+    {
+        outcome.SetError( MCPCLIENT_ERROR_PROTOCOL, "the server answered the handshake with a protocol version the client does not speak" );
+        return false;
+    }
+    if ( doneNotification.IsNULLOrEmpty() )
+        return true;
+
+    CIMcpClientTransport::SRequest request;
+    CIMcpClientTransportPtr transport = GetTransport();
+    CORE::CString problem;
+    if ( !GetBearerToken( settings, request.bearerToken, problem ) )
+    {
+        outcome.SetError( MCPCLIENT_ERROR_AUTH, problem );
+        return false;
+    }
+    request.protocolVersion = revision->GetVersion();
+    request.method = doneNotification;
+    request.routingHeaders = false;
+    request.sessionId = sessionId;
+    request.isNotification = true;
+    request.timeoutInMs = settings.requestTimeoutMs;
+    request.messageText = "{\"jsonrpc\":\"2.0\",\"method\":\"" + doneNotification + "\"}";
+    CIMcpClientTransport::SResponse response;
+    transport->SendRequest( request, response );
+    if ( CIMcpClientTransport::SEND_RESPONSE != response.outcome )
+    {
+        outcome.SetError( MCPCLIENT_ERROR_TRANSPORT, CORE::CString( CIMcpClientTransport::SendOutcomeToString( response.outcome ) ) + ": " + response.problem );
+        return false;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMcpClient::ExchangeAs( const CIMcpProtocolRevisionPtr& revision        ,
+                        const CORE::CString& sessionId                  ,
+                        const CORE::CString& method                     ,
+                        const CORE::CString& name                       ,
+                        bool hasName                                    ,
+                        const CORE::CDataNode& params                   ,
+                        const CORE::CString::StringMap* paramHeaders    ,
+                        CORE::CDataNode& resultNode                     ,
+                        CORE::CDataNode* errorData                      ,
+                        CORE::CString* newSessionId                     ,
+                        bool logFailure                                 ,
+                        CMcpClientToolResult& outcome                   )
+{GUCEF_TRACE;
+
     outcome.Clear();
 
     CIMcpClientTransport::SRequest request;
@@ -616,9 +848,14 @@ CMcpClient::Exchange( const CORE::CString& method                      ,
         settings = m_settings;
         transport = m_transport;
         fullParams.SetNodeType( GUCEF_DATATYPE_OBJECT );
-        CORE::CDataNode* meta = fullParams.AddChild( m_meta );
-        if ( settings.requestProgress && method == CMcpMethods::ToolsCall && GUCEF_NULL != meta )
+        revision->PrepareClientRequest( m_meta, fullParams, request.routingHeaders );
+        if ( settings.requestProgress && method == CMcpMethods::ToolsCall )
+        {
+            CORE::CDataNode* meta = fullParams.FindChild( "_meta" );
+            if ( GUCEF_NULL == meta )
+                meta = fullParams.AddChild( "_meta", GUCEF_DATATYPE_OBJECT );
             meta->SetAttribute( CMcpMetaKeys::ProgressToken, CORE::CVariant( "progress-" + CORE::ToString( m_nextProgressToken++ ) ) );
+        }
     }
 
     CORE::CString problem;
@@ -650,7 +887,8 @@ CMcpClient::Exchange( const CORE::CString& method                      ,
         m_bridge->captured.Clear();
     }
 
-    request.protocolVersion = CMcpProtocolVersions::Version_2026_07_28;
+    request.protocolVersion = revision->GetVersion();
+    request.sessionId = sessionId;
     request.method = method;
     request.name = name;
     request.hasName = hasName;
@@ -663,6 +901,12 @@ CMcpClient::Exchange( const CORE::CString& method                      ,
     transport->SendRequest( request, response );
     request.bearerToken.Clear();
     outcome.httpStatus = response.httpStatus;
+    if ( GUCEF_NULL != newSessionId )
+        *newSessionId = response.sessionId;
+
+    // a session that is gone is told as HTTP tells it, so it is agreed again
+    if ( CIMcpClientTransport::SEND_SESSION_LOST == response.outcome )
+        outcome.httpStatus = 404;
 
     if ( CIMcpClientTransport::SEND_RESPONSE != response.outcome )
     {
@@ -731,10 +975,14 @@ CMcpClient::Exchange( const CORE::CString& method                      ,
         const Int32 code = rpcResponse.error.code;
         const EMcpClientErrorClass errorClass = ( MCP_ERROR_GUCEF_BUSY == code || MCP_ERROR_GUCEF_RATE_LIMITED == code ) ? MCPCLIENT_ERROR_TRANSPORT : MCPCLIENT_ERROR_PROTOCOL;
         outcome.SetError( errorClass, rpcResponse.error.message, code );
-        LogFailure( method, outcome );
+        if ( GUCEF_NULL != errorData && rpcResponse.error.hasData )
+            *errorData = rpcResponse.error.data;
+        if ( logFailure )
+            LogFailure( method, outcome );
         return false;
     }
-    if ( status < 200 || status >= 300 || GUCEF_DATATYPE_OBJECT != rpcResponse.result.GetNodeType() )
+    // a transport without a status says 0
+    if ( ( 0 != status && ( status < 200 || status >= 300 ) ) || GUCEF_DATATYPE_OBJECT != rpcResponse.result.GetNodeType() )
     {
         outcome.SetError( MCPCLIENT_ERROR_PROTOCOL, "the result is not an object (HTTP " + CORE::ToString( status ) + ")" );
         LogFailure( method, outcome );

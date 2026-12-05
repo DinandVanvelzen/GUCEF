@@ -283,6 +283,23 @@ CMcpJsonLinesAuditLog::WriteRecord( const CMcpAuditRecord& record )
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "McpJsonLinesAuditLog: An audit record could not be turned into JSON" );
         return false;
     }
+    return WriteJsonLine( line );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMcpJsonLinesAuditLog::WriteJsonLine( const CORE::CString& jsonLine )
+{GUCEF_TRACE;
+
+    if ( jsonLine.IsNULLOrEmpty() || jsonLine.HasChar( '\n' ) >= 0 || jsonLine.HasChar( '\r' ) >= 0 )
+    {
+        MT::CScopeMutex lock( m_lock );
+        ++m_writeFailures;
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "McpJsonLinesAuditLog: An audit line is empty or holds a line end" );
+        return false;
+    }
+    CORE::CString line = jsonLine;
     line += '\n';
 
     MT::CScopeMutex lock( m_lock );

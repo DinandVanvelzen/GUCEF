@@ -191,6 +191,7 @@ CMcpToolEntry::CMcpToolEntry( void )
     , inputSchemaRequiresProperties( false )
     , headerParameters()
     , descriptorNode()
+    , compactDescriptorNode()
     , generation( 0 )
 {GUCEF_TRACE;
 
@@ -333,6 +334,7 @@ CMcpToolRegistry::Register( const CIMcpToolPtr& tool, CORE::CString& error )
 
     entry->inputSchemaRequiresProperties = SchemaRequiresProperties( descriptor.inputSchema );
     descriptor.ToDataNode( entry->descriptorNode );
+    descriptor.ToCompactDataNode( entry->compactDescriptorNode );
 
     {
         MT::CScopeWriterLock lock( m_rwLock );

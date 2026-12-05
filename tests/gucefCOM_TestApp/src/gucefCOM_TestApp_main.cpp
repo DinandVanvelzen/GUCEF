@@ -78,6 +78,9 @@
 #include "TestRpcTcp.h"
 #include "TestServiceAdmin.h"
 #include "TestMcpLegacy.h"
+#include "TestMcpRevisions.h"
+#include "TestMcpTransportSetup.h"
+#include "TestMcpClientTransports.h"
 #include "TestMcpJobs.h"
 #include "TestMcpClient.h"
 #include "TestMcpToolKit.h"
@@ -161,6 +164,9 @@ GUCEF_OSMAIN_BEGIN
         RUN_SUITE( PerformMcpRegistryTests );
         RUN_SUITE( PerformMcpCoreTests );
         RUN_SUITE( PerformMcpLegacyTests );
+        RUN_SUITE( PerformMcpRevisionTests );
+        RUN_SUITE( PerformMcpTransportSetupTests );
+        RUN_SUITE( PerformMcpClientTransportTests );
         RUN_SUITE( PerformMcpPolicyTests );
         RUN_SUITE( PerformMcpStdioTests );
         RUN_SUITE( PerformMcpTcpTests );

@@ -72,7 +72,10 @@ class GUCEF_COM_PUBLIC_CPP CMcpClientSettings : public CORE::CIConfigurable
     static const CORE::CString TokenFileModeMountedSecret;  /**< "mounted-secret": a secret volume, checked as CORE::ReadMountedSecretFile() does */
 
     CORE::CString transportType;        /**< the name of the transport in the client transport factory of CComGlobal, default "streamable-http" */
-    CORE::CString url;                  /**< the MCP endpoint, "https://host:port/mcp" */
+    CORE::CString url;                  /**< the MCP endpoint, "https://host:port/mcp", or "tcp://host:port" and "tls://host:port" for "tcp" */
+    CORE::CString command;              /**< "stdio": the program of the server */
+    CORE::CString::StringVector commandArguments;  /**< "stdio": its arguments */
+    CORE::CString::StringVector protocolVersions;  /**< the revisions the client may speak, of those registered; empty: all that are on by default */
     CORE::CString caBundlePath;         /**< PEM file of the only authorities that are trusted for https; empty: the trust store of the system */
     CORE::CString tokenFile;            /**< the file with the bearer token; empty: requests carry no Authorization */
     CORE::CString tokenFileMode;        /**< TokenFileModeOwnerOnly (default) or TokenFileModeMountedSecret */

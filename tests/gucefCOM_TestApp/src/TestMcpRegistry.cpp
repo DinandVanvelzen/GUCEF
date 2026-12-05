@@ -340,6 +340,62 @@ PerformMcpRegistryTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Test: The compact Tool object says less: no title or output schema, only the careless hints, required descriptions, alternatives as one object; calls are still validated in full" )
+        try
+        {
+            COM::CMcpToolDescriptor descriptor;
+            descriptor.name = "edit_notes";
+            descriptor.title = "Edit notes";
+            descriptor.description = "Edits notes";
+            McpTestParse( "{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{"
+                          "\"book\":{\"type\":\"string\",\"description\":\"Which book\",\"minLength\":1,\"maxLength\":64},"
+                          "\"dryRun\":{\"type\":\"boolean\",\"description\":\"Check only\",\"default\":false},"
+                          "\"rare\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9},"
+                          "\"point\":{\"type\":\"array\",\"items\":{\"type\":\"number\"},\"minItems\":3,\"maxItems\":3},"
+                          "\"ops\":{\"type\":\"array\",\"maxItems\":8,\"items\":{\"oneOf\":["
+                          "{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"op\":{\"const\":\"add\"},\"text\":{\"type\":\"string\",\"description\":\"The text\"},\"at\":{\"type\":\"integer\"}},\"required\":[\"op\",\"text\"]},"
+                          "{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"op\":{\"const\":\"drop\"},\"at\":{\"type\":\"string\"}},\"required\":[\"op\",\"at\"]}]}}"
+                          "},\"required\":[\"book\",\"ops\"]}", descriptor.inputSchema );
+            McpTestParse( "{\"type\":\"object\"}", descriptor.outputSchema );
+            descriptor.hasOutputSchema = true;
+            descriptor.effect = COM::MCP_TOOLEFFECT_ADDITIVE;
+            descriptor.compactOmitArguments.insert( "rare" );
+            descriptor.compactOmitArguments.insert( "book" );    // required: stays
+
+            CORE::CDataNode node;
+            ASSERT_TRUE( descriptor.ToCompactDataNode( node ) );
+            CORE::CDataNode tool;
+            ASSERT_TRUE( McpTestParse( McpTestToJson( node ), tool ) );
+            const CORE::CString json = McpTestToJson( node );
+            ASSERT_TRUE( McpTestAttr( tool, "name" ) == "edit_notes" && McpTestAttr( tool, "description" ) == "Edits notes" );
+            ASSERT_TRUE( json.HasSubstr( "Edit notes" ) < 0 && GUCEF_NULL == tool.FindChild( "outputSchema" ) );
+            ASSERT_TRUE( json.HasSubstr( "additionalProperties" ) < 0 && json.HasSubstr( "maxLength" ) < 0 && json.HasSubstr( "maximum" ) < 0 && json.HasSubstr( "default" ) < 0 );
+            const CORE::CDataNode* annotations = tool.FindChild( "annotations" );
+            ASSERT_TRUE( GUCEF_NULL != annotations && McpTestAttr( *annotations, "destructiveHint" ).Lowercase() == "false" && json.HasSubstr( "openWorldHint" ) < 0 );
+            const CORE::CDataNode* properties = tool.FindChild( "inputSchema" )->FindChild( "properties" );
+            ASSERT_TRUE( GUCEF_NULL != properties && GUCEF_NULL == properties->FindChild( "rare" ) && GUCEF_NULL != properties->FindChild( "book" ) );
+            ASSERT_TRUE( McpTestAttr( *properties->FindChild( "book" ), "description" ) == "Which book" );
+            ASSERT_TRUE( GUCEF_NULL == properties->FindChild( "dryRun" )->GetAttribute( "description" ) );
+            // a fixed count stays
+            ASSERT_TRUE( McpTestAttr( *properties->FindChild( "point" ), "minItems" ) == "3" && McpTestAttr( *properties->FindChild( "point" ), "maxItems" ) == "3" );
+            const CORE::CDataNode* items = properties->FindChild( "ops" )->FindChild( "items" );
+            ASSERT_TRUE( GUCEF_NULL != items && GUCEF_NULL == items->FindChild( "oneOf" ) && McpTestAttr( *items, "description" ) == "Required with each op: add(text) drop(at)" );
+            const CORE::CDataNode* merged = items->FindChild( "properties" );
+            ASSERT_TRUE( GUCEF_NULL != merged && 2 == McpTestChildCount( merged->FindChild( "op" )->FindChild( "enum" ) ) );
+            ASSERT_TRUE( McpTestAttr( *merged->FindChild( "text" ), "type" ) == "string" );
+            // 'at' is a number in one alternative and a text in the other: told without a type
+            ASSERT_TRUE( GUCEF_NULL != merged->FindChild( "at" ) && GUCEF_NULL == merged->FindChild( "at" )->GetAttribute( "type" ) );
+
+            // a destructive tool carries no hint that would make it look safer
+            descriptor.effect = COM::MCP_TOOLEFFECT_DESTRUCTIVE;
+            ASSERT_TRUE( descriptor.ToCompactDataNode( node ) && GUCEF_NULL == node.FindChild( "annotations" ) );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Test: Content blocks of every type, with annotations" )
         try
         {

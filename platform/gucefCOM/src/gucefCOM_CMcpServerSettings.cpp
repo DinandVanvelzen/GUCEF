@@ -64,6 +64,7 @@ CMcpServerSettings::CMcpServerSettings( void )
     , enableResources( true )
     , enablePrompts( true )
     , supportLegacy( true )
+    , protocolRevisions()
     , discoverTtlMs( 3600000 )
     , listTtlMs( 60000 )
     , pageSize( 100 )
@@ -139,6 +140,14 @@ CMcpServerSettings::SaveConfig( CORE::CDataNode& config ) const
     }
     config.SetAttribute( "requestStateAeadCodecs", CORE::CVariant( aeadCodecs ) );
 
+    config.DelChild( "ProtocolRevisions" );
+    if ( !protocolRevisions.empty() )
+    {
+        CORE::CDataNode* revisions = config.AddChild( "ProtocolRevisions", GUCEF_DATATYPE_OBJECT );
+        for ( TRevisionSwitchMap::const_iterator i = protocolRevisions.begin(); i != protocolRevisions.end(); ++i )
+            revisions->SetAttribute( (*i).first, (*i).second );
+    }
+
     config.DelChild( "Transports" );
     if ( transports.HasChildren() )
     {
@@ -189,6 +198,16 @@ CMcpServerSettings::LoadConfig( const CORE::CDataNode& config )
     CORE::CString::StringVector aeadCodecs;
     if ( config.GetStringListByName( "requestStateAeadCodecs", aeadCodecs ) && !aeadCodecs.empty() )
         requestStateAeadCodecs = aeadCodecs;
+
+    const CORE::CDataNode* revisionsNode = config.FindChild( "ProtocolRevisions" );
+    if ( GUCEF_NULL != revisionsNode )
+    {
+        protocolRevisions.clear();
+        for ( CORE::CDataNode::TAttributeMap::const_iterator i = revisionsNode->AttributeBegin(); i != revisionsNode->AttributeEnd(); ++i )
+            protocolRevisions[ (*i).first ] = (*i).second.AsBool( true, true );
+        for ( CORE::CDataNode::const_iterator i = revisionsNode->ConstBegin(); i != revisionsNode->ConstEnd(); ++i )
+            protocolRevisions[ (*i)->GetName() ] = (*i)->GetValue().AsBool( true, true );
+    }
 
     const CORE::CDataNode* transportsNode = config.FindChild( "Transports" );
     if ( GUCEF_NULL != transportsNode )

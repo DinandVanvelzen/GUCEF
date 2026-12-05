@@ -171,6 +171,15 @@ class GUCEF_COM_PUBLIC_CPP CMcpJobBridge
 
     ELookup GetJob( const CMcpPrincipal& principal, const CORE::CString& jobId, CMcpJobInfo& job );
 
+    /**
+     *  Keeps a result builder with the job: the one that makes the final result of the job as its tool gives it, for job tools
+     *  that show the result of any job later (GetResultBuilder()). Not kept by SaveState(). False when there is no such job
+     */
+    bool SetResultBuilder( const CORE::CString& jobId, const CIMcpJobResultBuilderPtr& builder );
+
+    /** The result builder kept with the job of the principal; an empty pointer when there is none or the job is not one the principal may see */
+    CIMcpJobResultBuilderPtr GetResultBuilder( const CMcpPrincipal& principal, const CORE::CString& jobId );
+
     /** Asks the run to cancel (its task polls for it); a final job is left as it is. JOB_FOUND with the job as it then is */
     ELookup CancelJob( const CMcpPrincipal& principal, const CORE::CString& jobId, CMcpJobInfo& job, CORE::CString& error );
 
@@ -239,6 +248,7 @@ class GUCEF_COM_PUBLIC_CPP CMcpJobBridge
         UInt64 runId;
         CORE::CString schedulerJobId;       /**< the submitted job of StartJob(), removed when the run ended; empty for adopted runs */
         UInt64 sequence;                    /**< order of creation */
+        CIMcpJobResultBuilderPtr resultBuilder; /**< SetResultBuilder() */
     };
     typedef GUCEF::map< CORE::CString, SJobEntry > TJobMap;
     typedef GUCEF::map< CORE::CString, CORE::CString > TStringMap;

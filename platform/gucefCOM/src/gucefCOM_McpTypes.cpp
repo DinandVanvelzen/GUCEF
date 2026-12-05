@@ -25,6 +25,11 @@
 
 #include "gucefCOM_McpTypes.h"
 
+#ifndef GUCEF_COM_CCOMGLOBAL_H
+#include "gucefCOM_CComGlobal.h"
+#define GUCEF_COM_CCOMGLOBAL_H
+#endif /* GUCEF_COM_CCOMGLOBAL_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -129,12 +134,35 @@ McpCacheScopeToString( EMcpCacheScope scope )
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+static void
+GetRegisteredVersions( EMcpProtocolEra era, CORE::CString::StringVector& versions )
+{GUCEF_TRACE;
+
+    versions.clear();
+    CMcpProtocolRevisionRegistry::TRevisionVector revisions;
+    CComGlobal::Instance()->GetMcpProtocolRevisionRegistry().GetAll( revisions );
+    for ( size_t i=0; i<revisions.size(); ++i )
+        if ( revisions[ i ]->GetEra() == era )
+            versions.push_back( revisions[ i ]->GetVersion() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+static bool
+IsRegisteredVersion( EMcpProtocolEra era, const CORE::CString& version )
+{GUCEF_TRACE;
+
+    const CIMcpProtocolRevisionPtr revision = CComGlobal::Instance()->GetMcpProtocolRevisionRegistry().Find( version );
+    return !revision.IsNULL() && revision->GetEra() == era;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CMcpProtocolVersions::GetModernVersions( CORE::CString::StringVector& versions )
 {GUCEF_TRACE;
 
-    versions.clear();
-    versions.push_back( Version_2026_07_28 );
+    GetRegisteredVersions( MCP_ERA_MODERN, versions );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -143,8 +171,7 @@ void
 CMcpProtocolVersions::GetLegacyVersions( CORE::CString::StringVector& versions )
 {GUCEF_TRACE;
 
-    versions.clear();
-    versions.push_back( Version_2025_11_25 );
+    GetRegisteredVersions( MCP_ERA_LEGACY, versions );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -153,7 +180,7 @@ bool
 CMcpProtocolVersions::IsModernVersion( const CORE::CString& version )
 {GUCEF_TRACE;
 
-    return version == Version_2026_07_28;
+    return IsRegisteredVersion( MCP_ERA_MODERN, version );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -162,7 +189,7 @@ bool
 CMcpProtocolVersions::IsLegacyVersion( const CORE::CString& version )
 {GUCEF_TRACE;
 
-    return version == Version_2025_11_25;
+    return IsRegisteredVersion( MCP_ERA_LEGACY, version );
 }
 
 /*-------------------------------------------------------------------------//

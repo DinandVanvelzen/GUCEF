@@ -92,6 +92,25 @@ class GUCEF_COM_PUBLIC_CPP CIMcpAccessPolicy
     virtual EMcpAccessDecision AuthorizePromptGet( const CMcpRequestContext& context, const CMcpPromptEntry& prompt, CORE::CString& reason ) const = 0;
 
     virtual EMcpAccessDecision AuthorizeSubscription( const CMcpRequestContext& context, CORE::CString& reason ) const = 0;
+
+    /**
+     *  The text added to the unknown tool error of a registered tool that is hidden from the principal, for example
+     *  the tool profile that has it. Empty, the default, answers without a reason. A policy gives a reason only for
+     *  a tool the principal may know exists: a reason for any other tool tells that it exists.
+     */
+    virtual CORE::CString GetHiddenToolReason( const CMcpPrincipal& principal, const CMcpToolEntry& tool ) const
+    {
+        return CORE::CString::Empty;
+    }
+
+    /**
+     *  True when tools/list answers the principal with the compact Tool objects (CMcpToolDescriptor::ToCompactDataNode()),
+     *  for a caller with little room for the list. False, the default, answers with the full ones
+     */
+    virtual bool IsToolListCompact( const CMcpPrincipal& principal ) const
+    {
+        return false;
+    }
 };
 
 typedef CORE::CTSharedPtr< CIMcpAccessPolicy, MT::CMutex > CIMcpAccessPolicyPtr;

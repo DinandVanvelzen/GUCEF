@@ -51,6 +51,11 @@
 #define GUCEF_COM_CIMCPCLIENTTRANSPORT_H
 #endif /* GUCEF_COM_CIMCPCLIENTTRANSPORT_H ? */
 
+#ifndef GUCEF_COM_CMCPPROTOCOLREVISIONREGISTRY_H
+#include "gucefCOM_CMcpProtocolRevisionRegistry.h"
+#define GUCEF_COM_CMCPPROTOCOLREVISIONREGISTRY_H
+#endif /* GUCEF_COM_CMCPPROTOCOLREVISIONREGISTRY_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -85,6 +90,9 @@ class GUCEF_COM_PUBLIC_CPP CComGlobal
     /** Creates the client side transports of CMcpClient by name: "streamable-http" when gucefWEB registered it */
     CMcpClientTransportFactory& GetMcpClientTransportFactory( void );
 
+    /** The MCP protocol revisions: those built into this module and any an application or plugin registers */
+    CMcpProtocolRevisionRegistry& GetMcpProtocolRevisionRegistry( void );
+
     private:
     friend class CModule;
 
@@ -103,6 +111,7 @@ class GUCEF_COM_PUBLIC_CPP CComGlobal
     CIrcTransportFactory* m_ircTransportFactory;
     CMcpTransportFactory* m_mcpTransportFactory;
     CMcpClientTransportFactory* m_mcpClientTransportFactory;
+    CMcpProtocolRevisionRegistry* m_mcpProtocolRevisionRegistry;
 
     static MT::CMutex g_dataLock;
     static CComGlobal* g_instance;

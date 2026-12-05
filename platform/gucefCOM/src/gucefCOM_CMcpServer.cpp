@@ -240,6 +240,21 @@ FormatValidationErrors( const CORE::CJsonSchemaValidator::TErrorVector& errors )
     return text;
 }
 
+/** The text of the unknown tool error; for a registered tool with the reason of the policy, when it gives one */
+CORE::CString
+UnknownToolText( const CIMcpAccessPolicy& policy, const CMcpPrincipal& principal, const CORE::CString& name, const CMcpToolEntry* tool )
+{GUCEF_TRACE;
+
+    CORE::CString text = "Unknown tool: " + name;
+    if ( GUCEF_NULL != tool )
+    {
+        const CORE::CString reason = policy.GetHiddenToolReason( principal, *tool );
+        if ( !reason.IsNULLOrEmpty() )
+            text += " (" + reason + ")";
+    }
+    return text;
+}
+
 void
 SetUriData( CORE::CDataNode& data, const CORE::CString& uri )
 {GUCEF_TRACE;
@@ -266,6 +281,8 @@ struct CMcpServer::SDispatch
     CORE::CString method;
     CORE::CString target;
     EMcpProtocolEra era;
+    CIMcpProtocolRevisionPtr revision;          /**< null when no enabled revision serves the request */
+    bool refuseHandshake;                       /**< a handshake no enabled revision makes */
     CMcpRequestMeta meta;
     CMcpPrincipal principal;
     CMcpRequestContextPtr context;
@@ -294,6 +311,8 @@ struct CMcpServer::SDispatch
         , method()
         , target()
         , era( MCP_ERA_MODERN )
+        , revision()
+        , refuseHandshake( false )
         , meta()
         , principal()
         , context()
@@ -313,6 +332,74 @@ struct CMcpServer::SDispatch
     {
         ::memset( argumentsDigest, 0, sizeof( argumentsDigest ) );
     }
+};
+
+/*-------------------------------------------------------------------------*/
+
+/** A request as a protocol revision sees it */
+class CMcpServer::CRevisionCall : public CIMcpRevisionCall
+{
+    public:
+
+    CRevisionCall( CMcpServer& server, SDispatch& dispatch )
+        : CIMcpRevisionCall()
+        , m_server( server )
+        , m_dispatch( dispatch )
+    {
+    }
+
+    virtual CMcpServer& GetServer( void ) GUCEF_VIRTUAL_OVERRIDE { return m_server; }
+
+    virtual CMcpChannel& GetChannel( void ) GUCEF_VIRTUAL_OVERRIDE { return *m_dispatch.channel.GetPointerAlways(); }
+
+    virtual const CORE::CString& GetMethod( void ) const GUCEF_VIRTUAL_OVERRIDE { return m_dispatch.method; }
+
+    virtual const CMcpPrincipal& GetPrincipal( void ) const GUCEF_VIRTUAL_OVERRIDE { return m_dispatch.principal; }
+
+    virtual CMcpRequestMeta& GetMeta( void ) GUCEF_VIRTUAL_OVERRIDE { return m_dispatch.meta; }
+
+    virtual void SetTarget( const CORE::CString& target ) GUCEF_VIRTUAL_OVERRIDE { m_dispatch.target = target; }
+
+    virtual CMcpLegacySession& OpenSession( void ) GUCEF_VIRTUAL_OVERRIDE { return m_server.OpenSessionFor( m_dispatch ); }
+
+    virtual CORE::CString NegotiateSessionVersion( const CORE::CString& requested ) const GUCEF_VIRTUAL_OVERRIDE
+    {
+        if ( !m_server.FindEnabledRevision( MCP_ERA_LEGACY, requested ).IsNULL() )
+            return requested;
+        const EMcpProtocolEra era = MCP_ERA_LEGACY;
+        CORE::CString::StringVector versions;
+        m_server.GetEnabledVersions( versions, &era );
+        return versions.empty() ? requested : versions[ 0 ];
+    }
+
+    virtual void AddServerInfo( CORE::CDataNode& parent, const CORE::CString& name, CORE::CString& instructions ) const GUCEF_VIRTUAL_OVERRIDE
+    {
+        MT::CScopeMutex lock( m_server.m_configLock );
+        CORE::CDataNode* serverInfo = parent.AddChild( m_server.m_serverInfoNode );
+        serverInfo->SetName( name );
+        instructions = m_server.m_settings.instructions;
+    }
+
+    virtual bool IsResourceVisible( const CORE::CString& uri ) const GUCEF_VIRTUAL_OVERRIDE
+    {
+        CIMcpAccessPolicyPtr holder;
+        return m_server.GetPolicy( holder ).IsResourceVisible( m_dispatch.principal, uri );
+    }
+
+    virtual void SendResult( CORE::CDataNode& result ) GUCEF_VIRTUAL_OVERRIDE { m_server.SendResult( m_dispatch, result, MCP_OUTCOME_COMPLETE ); }
+
+    virtual void SendError( Int32 code, const CORE::CString& message, const CORE::CDataNode* data ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        m_server.SendError( m_dispatch, code, message, data );
+    }
+
+    private:
+
+    CRevisionCall( const CRevisionCall& src );
+    CRevisionCall& operator=( const CRevisionCall& src );
+
+    CMcpServer& m_server;
+    SDispatch& m_dispatch;
 };
 
 /*-------------------------------------------------------------------------*/
@@ -422,6 +509,7 @@ CMcpServer::CMcpServer( CORE::PulseGeneratorPtr pulseGenerator ,
     , m_serverInfo()
     , m_serverInfoNode()
     , m_configLock()
+    , m_revisions()
     , m_policy()
     , m_defaultPolicy( GUCEF_NEW CMcpConfigurableAccessPolicy() )
     , m_toolRegistry( m_pulseGenerator )
@@ -467,6 +555,7 @@ CMcpServer::CMcpServer( CORE::PulseGeneratorPtr pulseGenerator ,
     , m_promptSnapshot()
 {GUCEF_TRACE;
 
+    RefreshRevisions();
     RegisterEvents();
     m_protocolThreadId.Store( m_pulseGenerator->GetPulseDriverThreadId() );
     GUCEF_SYSTEM_THREAD_ID_CODE( m_protocolSystemThreadId.Store( m_pulseGenerator->GetPulseDriverSystemThreadId() ); )
@@ -569,6 +658,7 @@ CMcpServer::ApplySettings( const CMcpServerSettings& settings )
     if ( !m_settings.serverVersion.IsNULLOrEmpty() )
         m_serverInfo.version = m_settings.serverVersion;
     m_serverInfo.ToDataNode( m_serverInfoNode );
+    RefreshRevisions();
 
     if ( !sealerSettingsChanged )
         return true;
@@ -655,8 +745,18 @@ CMcpServer::LoadConfig( const CORE::CDataNode& cfg )
     if ( !ApplySettings( settings ) )
         return false;
 
-    // The configured transports are made through the factory. Those of an earlier load are replaced
-    if ( !settings.transports.HasChildren() )
+    return CreateConfiguredTransports();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMcpServer::CreateConfiguredTransports( void )
+{GUCEF_TRACE;
+
+    // The configured transports are made through the factory. Those made earlier are replaced
+    const CORE::CDataNode configured( m_settings.transports );
+    if ( !configured.HasChildren() )
         return true;
 
     const TTransportPtrVector earlier = m_configuredTransports;
@@ -675,7 +775,7 @@ CMcpServer::LoadConfig( const CORE::CDataNode& cfg )
     }
 
     bool allMade = true;
-    for ( CORE::CDataNode::const_iterator i = settings.transports.ConstBegin(); i != settings.transports.ConstEnd(); ++i )
+    for ( CORE::CDataNode::const_iterator i = configured.ConstBegin(); i != configured.ConstEnd(); ++i )
     {
         const CORE::CDataNode& entry = *(*i);
         const CORE::CString type = entry.GetAttributeValueOrChildValueByName( "type" ).AsString( CORE::CString::Empty, true );
@@ -924,6 +1024,7 @@ CMcpServer::Start( void )
     if ( m_started )
         return true;
     m_started = true;
+    RefreshRevisions();
     UpdatePeriodicPulses();
     bool allStarted = true;
     for ( size_t i=0; i<m_transports.size(); ++i )
@@ -1072,13 +1173,13 @@ CMcpServer::CloseChannel( const CMcpChannelPtr& channelToClose )
         EndSubscription( *state, (*i).second, false );
     state->subscriptions.clear();
 
-    // a modern request, or one on a stream channel, is cancelled by the close. A legacy request over HTTP runs to
-    // its end, as 2025-11-25 does not take a disconnect for a cancellation; its result is dropped then
+    // a request is cancelled by the close, unless it is the one request of its channel and its revision does not take a
+    // disconnect for a cancellation: it runs to its end then and its result is dropped
     GUCEF::vector< SInFlight* > cancelled;
     for ( TInFlightMap::iterator i = state->inFlight.begin(); i != state->inFlight.end(); ++i )
     {
         SInFlight* inFlight = (*i).second;
-        if ( !( CMcpChannel::CHANNEL_EXCHANGE == channel->GetKind() && MCP_ERA_LEGACY == inFlight->dispatch.era ) )
+        if ( !( CMcpChannel::CHANNEL_EXCHANGE == channel->GetKind() && !inFlight->dispatch.revision.IsNULL() && !inFlight->dispatch.revision->CancelsExchangeRequestOnClose() ) )
             cancelled.push_back( inFlight );
     }
     channel->DetachFromServer();
@@ -1296,20 +1397,8 @@ void
 CMcpServer::AddResultMeta( const SDispatch& dispatch, CORE::CDataNode& result ) const
 {GUCEF_TRACE;
 
-    // results of legacy requests carry no resultType and no serverInfo
-    if ( MCP_ERA_MODERN != dispatch.era )
-        return;
-    if ( GUCEF_NULL == result.GetAttribute( "resultType" ) )
-        result.SetAttribute( "resultType", CORE::CVariant( CMcpResultType::Complete ) );
-    if ( !m_settings.includeServerInfo )
-        return;
-
-    CORE::CDataNode* meta = result.FindChild( "_meta" );
-    if ( GUCEF_NULL == meta )
-        meta = result.AddChild( "_meta", GUCEF_DATATYPE_OBJECT );
-    meta->DelChild( CMcpMetaKeys::ServerInfo );
-    CORE::CDataNode* serverInfo = meta->AddChild( m_serverInfoNode );
-    serverInfo->SetName( CMcpMetaKeys::ServerInfo );
+    if ( !dispatch.revision.IsNULL() )
+        dispatch.revision->FinishResult( result, m_settings.includeServerInfo ? &m_serverInfoNode : GUCEF_NULL );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1318,10 +1407,8 @@ void
 CMcpServer::AddCacheHints( const SDispatch& dispatch, CORE::CDataNode& result, UInt32 ttlMs, EMcpCacheScope scope ) const
 {GUCEF_TRACE;
 
-    if ( MCP_ERA_MODERN != dispatch.era )
-        return;
-    result.SetAttribute( "ttlMs", (UInt64) ttlMs );
-    result.SetAttribute( "cacheScope", CORE::CVariant( McpCacheScopeToString( scope ) ) );
+    if ( !dispatch.revision.IsNULL() )
+        dispatch.revision->AddCacheHints( result, ttlMs, scope );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1396,48 +1483,35 @@ CMcpServer::OnChannelRequest( CMcpChannel& channel, const SJsonRpcRequest& reque
 
     const CORE::CDataNode* params = request.hasParams ? &request.params : GUCEF_NULL;
 
-    // 2. the era of the request
-    const CORE::CDataNode* metaNode = GUCEF_NULL;
-    bool metaIsScalar = false;
-    bool hasModernVersion = false;
-    if ( GUCEF_NULL != params && GUCEF_DATATYPE_OBJECT == params->GetNodeType() )
+    // 2. the protocol revision of the request
+    CORE::CString metaVersion;
+    bool hasMetaVersion = false;
+    const CORE::CDataNode* metaNode = GUCEF_NULL != params && GUCEF_DATATYPE_OBJECT == params->GetNodeType() ? params->FindChild( "_meta" ) : GUCEF_NULL;
+    if ( GUCEF_NULL != metaNode )
     {
-        metaNode = params->FindChild( "_meta" );
-        metaIsScalar = GUCEF_NULL != params->GetAttribute( "_meta" );
-        hasModernVersion = GUCEF_NULL != metaNode &&
-                           ( GUCEF_NULL != metaNode->GetAttribute( CMcpMetaKeys::ProtocolVersion ) || GUCEF_NULL != metaNode->FindChild( CMcpMetaKeys::ProtocolVersion ) );
+        const CORE::CDataNode::TKeyValuePair* version = metaNode->GetAttribute( CMcpMetaKeys::ProtocolVersion );
+        hasMetaVersion = GUCEF_NULL != version || GUCEF_NULL != metaNode->FindChild( CMcpMetaKeys::ProtocolVersion );
+        if ( GUCEF_NULL != version && (*version).second.IsString() )
+            metaVersion = (*version).second.AsString();
     }
-    bool isLegacyChannel = m_settings.supportLegacy && channel.IsLegacyRequest( request );
-    if ( hasModernVersion )
-        dispatch.era = MCP_ERA_MODERN;
-    else
-    if ( request.method == CMcpMethods::Initialize || isLegacyChannel )
+    dispatch.revision = SelectRevision( request, hasMetaVersion ? &metaVersion : GUCEF_NULL, channel.IsLegacyRequest( request ) );
+    dispatch.refuseHandshake = !hasMetaVersion && request.method == CMcpMethods::Initialize &&
+                               ( dispatch.revision.IsNULL() || MCP_ERA_LEGACY != dispatch.revision->GetEra() );
+    if ( dispatch.refuseHandshake )
+    {
+        dispatch.revision.Unlink();
         dispatch.era = MCP_ERA_LEGACY;
-    else
-        dispatch.era = MCP_ERA_MODERN;
-
-    if ( MCP_ERA_LEGACY == dispatch.era )
-    {
-        const CMcpLegacySession* session = channel.GetLegacySession();
-        if ( GUCEF_NULL != session && request.method != CMcpMethods::Initialize )
-            dispatch.meta.SetForLegacy( session->protocolVersion, session->clientCapabilities, session->hasClientInfo ? &session->clientInfo : GUCEF_NULL );
-        else
-            dispatch.meta.SetForLegacy( CMcpProtocolVersions::Version_2025_11_25, CORE::CDataNode( GUCEF_DATATYPE_OBJECT ), GUCEF_NULL );
-        if ( GUCEF_NULL != metaNode )
-        {
-            const CORE::CDataNode::TKeyValuePair* token = metaNode->GetAttribute( CMcpMetaKeys::ProgressToken );
-            if ( GUCEF_NULL != token )
-                dispatch.meta.SetProgressToken( (*token).second );
-        }
+        dispatch.meta.SetForLegacy( CMcpProtocolVersions::Version_2025_11_25, CORE::CDataNode( GUCEF_DATATYPE_OBJECT ), GUCEF_NULL );
     }
     else
+    if ( !dispatch.revision.IsNULL() )
     {
-        // 3. the _meta of a modern request
-        CORE::CString metaError;
-        CMcpRequestMeta::EParseResult parsed = metaIsScalar ? CMcpRequestMeta::META_MALFORMED : dispatch.meta.Parse( metaNode, metaError );
-        if ( metaIsScalar )
-            metaError = "_meta must be an object";
-        if ( CMcpRequestMeta::META_OK != parsed )
+        // 3. the context of the request, as its revision reads it
+        dispatch.era = dispatch.revision->GetEra();
+        CRevisionCall call( *this, dispatch );
+        Int32 contextErrorCode = 0;
+        CORE::CString contextError;
+        if ( !dispatch.revision->ReadRequestContext( call, params, contextErrorCode, contextError ) )
         {
             RaiseRequestStarted( dispatch );
             if ( state->inFlight.end() != state->inFlight.find( dispatch.idKey ) )
@@ -1445,10 +1519,7 @@ CMcpServer::OnChannelRequest( CMcpChannel& channel, const SJsonRpcRequest& reque
                 SendIdInUseError( dispatch );
                 return;
             }
-            if ( CMcpRequestMeta::META_NO_PROTOCOL_VERSION == parsed )
-                SendError( dispatch, MCP_ERROR_INVALID_PARAMS, "Invalid params: _meta with \"" + CMcpMetaKeys::ProtocolVersion + "\" and \"" + CMcpMetaKeys::ClientCapabilities + "\" is required" );
-            else
-                SendError( dispatch, MCP_ERROR_INVALID_PARAMS, "Invalid params: " + metaError );
+            SendError( dispatch, contextErrorCode, contextError );
             return;
         }
     }
@@ -1467,52 +1538,162 @@ CMcpServer::OnChannelRequest( CMcpChannel& channel, const SJsonRpcRequest& reque
     }
 
     // 4. what the transport checks, the HTTP headers
+    CMcpHeaderRules headerRules;
+    if ( !dispatch.revision.IsNULL() )
+        dispatch.revision->GetHeaderRules( request.method, headerRules );
+    channel.SetHeaderRules( headerRules );
     Int32 headerErrorCode = 0;
     CORE::CString headerErrorMessage;
-    if ( !channel.ValidateRequestHeaders( request, MCP_ERA_MODERN == dispatch.era ? &dispatch.meta : GUCEF_NULL, dispatch.era, headerErrorCode, headerErrorMessage ) )
+    const bool hasModernContext = !dispatch.revision.IsNULL() && MCP_ERA_MODERN == dispatch.era;
+    if ( !channel.ValidateRequestHeaders( request, hasModernContext ? &dispatch.meta : GUCEF_NULL, dispatch.era, headerErrorCode, headerErrorMessage ) )
     {
         SendError( dispatch, headerErrorCode, headerErrorMessage );
         return;
     }
     channel.CompleteRequestPrincipal( dispatch.principal );
 
-    if ( MCP_ERA_MODERN == dispatch.era )
+    // 5. the version
+    if ( dispatch.refuseHandshake )
     {
-        // 5. the version
-        if ( !CMcpProtocolVersions::IsModernVersion( dispatch.meta.GetProtocolVersion() ) )
-        {
-            CORE::CDataNode data( GUCEF_DATATYPE_OBJECT );
-            CORE::CDataNode* supported = data.AddChild( "supported", GUCEF_DATATYPE_ARRAY );
-            CORE::CString::StringVector versions;
-            CMcpProtocolVersions::GetModernVersions( versions );
-            for ( size_t i=0; i<versions.size(); ++i )
-                supported->AddValueAsChild( CORE::CVariant( versions[ i ] ) );
-            if ( m_settings.supportLegacy )
-            {
-                CMcpProtocolVersions::GetLegacyVersions( versions );
-                for ( size_t i=0; i<versions.size(); ++i )
-                    supported->AddValueAsChild( CORE::CVariant( versions[ i ] ) );
-            }
-            data.SetAttribute( "requested", CORE::CVariant( dispatch.meta.GetProtocolVersion() ) );
-            SendError( dispatch, MCP_ERROR_UNSUPPORTED_PROTOCOL_VERSION, "Unsupported protocol version", &data );
-            return;
-        }
-        DispatchModern( dispatch, request, params );
+        // a server without a handshake names the versions it serves, the only diagnostic such a client can show
+        CORE::CString requested;
+        const CORE::CDataNode::TKeyValuePair* version = GUCEF_NULL != params ? params->GetAttribute( "protocolVersion" ) : GUCEF_NULL;
+        if ( GUCEF_NULL != version && (*version).second.IsString() )
+            requested = (*version).second.AsString();
+        const EMcpProtocolEra era = MCP_ERA_MODERN;
+        CORE::CString::StringVector versions;
+        GetEnabledVersions( versions, &era );
+        CORE::CString served;
+        for ( size_t i=0; i<versions.size(); ++i )
+            served += ( i > 0 ? ", " : "" ) + versions[ i ];
+        SendUnsupportedVersion( dispatch, requested, "Unsupported protocol version: this server serves " + served + " only", &era );
+        return;
     }
-    else
+    if ( dispatch.revision.IsNULL() || ( MCP_ERA_MODERN == dispatch.era && dispatch.meta.GetProtocolVersion() != dispatch.revision->GetVersion() ) )
     {
-        DispatchLegacy( dispatch, request, params );
+        SendUnsupportedVersion( dispatch, dispatch.revision.IsNULL() ? metaVersion : dispatch.meta.GetProtocolVersion(), "Unsupported protocol version", GUCEF_NULL );
+        return;
     }
+    Dispatch( dispatch, params );
 }
 
 /*-------------------------------------------------------------------------*/
 
 void
-CMcpServer::DispatchModern( SDispatch& dispatch, const SJsonRpcRequest& request, const CORE::CDataNode* params )
+CMcpServer::GetEndpointDescriptions( CORE::CString::StringVector& descriptions ) const
 {GUCEF_TRACE;
 
-    // 6. the method and its registry
+    descriptions.clear();
+    for ( size_t i=0; i<m_transports.size(); ++i )
+        descriptions.push_back( m_transports[ i ]->GetEndpointDescription() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMcpServer::RefreshRevisions( void )
+{GUCEF_TRACE;
+
+    CMcpProtocolRevisionRegistry::TRevisionVector all;
+    CComGlobal::Instance()->GetMcpProtocolRevisionRegistry().GetAll( all );
+    m_revisions.clear();
+    for ( size_t i=0; i<all.size(); ++i )
+    {
+        bool enabled = all[ i ]->IsEnabledByDefault();
+        CMcpServerSettings::TRevisionSwitchMap::const_iterator configured = m_settings.protocolRevisions.find( all[ i ]->GetVersion() );
+        if ( configured != m_settings.protocolRevisions.end() )
+            enabled = (*configured).second;
+        if ( !m_settings.supportLegacy && MCP_ERA_LEGACY == all[ i ]->GetEra() )
+            enabled = false;
+        if ( enabled )
+            m_revisions.push_back( all[ i ] );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+CIMcpProtocolRevisionPtr
+CMcpServer::SelectRevision( const SJsonRpcRequest& request, const CORE::CString* metaVersion, bool channelInSession ) const
+{GUCEF_TRACE;
+
+    CIMcpProtocolRevisionPtr selected;
+    UInt32 strongest = 0;
+    for ( size_t i=0; i<m_revisions.size(); ++i )
+    {
+        const UInt32 claim = m_revisions[ i ]->ClaimRequest( request, metaVersion, channelInSession );
+        if ( claim > strongest )
+        {
+            strongest = claim;
+            selected = m_revisions[ i ];
+        }
+    }
+    return selected;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CIMcpProtocolRevisionPtr
+CMcpServer::FindEnabledRevision( EMcpProtocolEra era, const CORE::CString& version ) const
+{GUCEF_TRACE;
+
+    for ( size_t i=0; i<m_revisions.size(); ++i )
+        if ( m_revisions[ i ]->GetEra() == era && m_revisions[ i ]->GetVersion() == version )
+            return m_revisions[ i ];
+    return CIMcpProtocolRevisionPtr();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMcpServer::GetEnabledVersions( CORE::CString::StringVector& versions, const EMcpProtocolEra* era ) const
+{GUCEF_TRACE;
+
+    versions.clear();
+    for ( size_t i=0; i<m_revisions.size(); ++i )
+        if ( GUCEF_NULL == era || m_revisions[ i ]->GetEra() == *era )
+            versions.push_back( m_revisions[ i ]->GetVersion() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMcpServer::SendUnsupportedVersion( SDispatch& dispatch, const CORE::CString& requested, const CORE::CString& message, const EMcpProtocolEra* era )
+{GUCEF_TRACE;
+
+    CORE::CDataNode data( GUCEF_DATATYPE_OBJECT );
+    CORE::CDataNode* supported = data.AddChild( "supported", GUCEF_DATATYPE_ARRAY );
+    CORE::CString::StringVector versions;
+    GetEnabledVersions( versions, era );
+    for ( size_t i=0; i<versions.size(); ++i )
+        supported->AddValueAsChild( CORE::CVariant( versions[ i ] ) );
+    data.SetAttribute( "requested", CORE::CVariant( requested ) );
+    SendError( dispatch, MCP_ERROR_UNSUPPORTED_PROTOCOL_VERSION, message, &data );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CMcpLegacySession&
+CMcpServer::OpenSessionFor( SDispatch& dispatch )
+{GUCEF_TRACE;
+
+    return dispatch.channel->OpenLegacySession();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMcpServer::Dispatch( SDispatch& dispatch, const CORE::CDataNode* params )
+{GUCEF_TRACE;
+
+    // 6. the methods of the revision itself, then those the server implements and the revision has
+    CRevisionCall call( *this, dispatch );
+    if ( dispatch.revision->HandleMethod( call, params ) )
+        return;
+
     const CORE::CString& method = dispatch.method;
+    if ( !dispatch.revision->HasMethod( method ) )
+        SendError( dispatch, MCP_ERROR_METHOD_NOT_FOUND, "Method not found: " + method );
+    else
     if ( method == CMcpMethods::ServerDiscover )
         HandleDiscover( dispatch );
     else
@@ -1547,54 +1728,14 @@ CMcpServer::DispatchModern( SDispatch& dispatch, const SJsonRpcRequest& request,
 /*-------------------------------------------------------------------------*/
 
 void
-CMcpServer::DispatchLegacy( SDispatch& dispatch, const SJsonRpcRequest& request, const CORE::CDataNode* params )
-{GUCEF_TRACE;
-
-    const CORE::CString& method = dispatch.method;
-    if ( method == CMcpMethods::Initialize )
-        HandleInitialize( dispatch, params );
-    else
-    if ( method == CMcpMethods::Ping )
-    {
-        CORE::CDataNode result( GUCEF_DATATYPE_OBJECT );
-        SendResult( dispatch, result, MCP_OUTCOME_COMPLETE );
-    }
-    else
-    if ( method == CMcpMethods::ToolsList && m_settings.enableTools )
-        HandleList( dispatch, params );
-    else
-    if ( method == CMcpMethods::ToolsCall && m_settings.enableTools )
-        HandleToolCall( dispatch, params );
-    else
-    if ( ( method == CMcpMethods::ResourcesList || method == CMcpMethods::ResourcesTemplatesList ) && m_settings.enableResources )
-        HandleList( dispatch, params );
-    else
-    if ( method == CMcpMethods::ResourcesRead && m_settings.enableResources )
-        HandleResourceRead( dispatch, params );
-    else
-    if ( ( method == CMcpMethods::ResourcesSubscribe || method == CMcpMethods::ResourcesUnsubscribe ) && m_settings.enableResources &&
-         CMcpChannel::CHANNEL_STREAM == dispatch.channel->GetKind() && GUCEF_NULL != dispatch.channel->GetLegacySession() )
-        HandleLegacySubscribe( dispatch, params, method == CMcpMethods::ResourcesSubscribe );
-    else
-    if ( method == CMcpMethods::PromptsList && m_settings.enablePrompts )
-        HandleList( dispatch, params );
-    else
-    if ( method == CMcpMethods::PromptsGet && m_settings.enablePrompts )
-        HandlePromptGet( dispatch, params );
-    else
-        SendError( dispatch, MCP_ERROR_METHOD_NOT_FOUND, "Method not found: " + method );
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
 CMcpServer::HandleDiscover( SDispatch& dispatch )
 {GUCEF_TRACE;
 
     CORE::CDataNode result( GUCEF_DATATYPE_OBJECT );
     CORE::CDataNode* versions = result.AddChild( "supportedVersions", GUCEF_DATATYPE_ARRAY );
+    const EMcpProtocolEra era = MCP_ERA_MODERN;
     CORE::CString::StringVector modern;
-    CMcpProtocolVersions::GetModernVersions( modern );
+    GetEnabledVersions( modern, &era );
     for ( size_t i=0; i<modern.size(); ++i )
         versions->AddValueAsChild( CORE::CVariant( modern[ i ] ) );
 
@@ -1751,6 +1892,7 @@ CMcpServer::HandleList( SDispatch& dispatch, const CORE::CDataNode* params )
             m_toolRegistry.GetEntries( m_toolSnapshot );
             m_toolSnapshotGeneration = generation;
         }
+        const bool compact = policy.IsToolListCompact( dispatch.principal );
         CORE::CDataNode* items = result.AddChild( "tools", GUCEF_DATATYPE_ARRAY );
         for ( size_t i = hasCursor ? FirstAfter( m_toolSnapshot, afterKey ) : 0; i < m_toolSnapshot.size(); ++i )
         {
@@ -1762,7 +1904,7 @@ CMcpServer::HandleList( SDispatch& dispatch, const CORE::CDataNode* params )
                 more = true;
                 break;
             }
-            items->AddChild( entry->descriptorNode );
+            items->AddChild( compact ? entry->compactDescriptorNode : entry->descriptorNode );
             lastKey = KeyOf( entry );
             ++count;
         }
@@ -1909,8 +2051,8 @@ CMcpServer::PrepareCall( SDispatch& dispatch, const CORE::CDataNode* params, con
                                             dispatch.context->HasClientExtension( CMcpExtensions::Tasks ) );
     CMcpRequestStateSealer::DigestArguments( arguments, dispatch.argumentsDigest );
 
-    // 10. the state of a multi round-trip retry; legacy requests know neither field
-    if ( MCP_ERA_MODERN != dispatch.era || GUCEF_NULL == params )
+    // 10. the state of a multi round-trip retry, for a revision that has those
+    if ( dispatch.revision.IsNULL() || !dispatch.revision->SupportsInputRequired() || GUCEF_NULL == params )
         return true;
 
     const CORE::CDataNode* inputResponses = GUCEF_NULL;
@@ -1993,7 +2135,7 @@ CMcpServer::HandleToolCall( SDispatch& dispatch, const CORE::CDataNode* params )
     if ( !toolFound || !policy.IsToolVisible( dispatch.principal, *dispatch.tool ) )
     {
         NoteNotVisible( dispatch, toolFound );
-        SendError( dispatch, MCP_ERROR_INVALID_PARAMS, "Unknown tool: " + dispatch.target );
+        SendError( dispatch, MCP_ERROR_INVALID_PARAMS, UnknownToolText( policy, dispatch.principal, dispatch.target, toolFound ? dispatch.tool.GetPointerAlways() : GUCEF_NULL ) );
         return;
     }
     if ( !dispatch.tool->descriptor.secretArguments.empty() )
@@ -2015,7 +2157,7 @@ CMcpServer::HandleToolCall( SDispatch& dispatch, const CORE::CDataNode* params )
     NoteDecision( dispatch, decision, reason );
     if ( MCP_ACCESS_HIDE == decision )
     {
-        SendError( dispatch, MCP_ERROR_INVALID_PARAMS, "Unknown tool: " + dispatch.target );
+        SendError( dispatch, MCP_ERROR_INVALID_PARAMS, UnknownToolText( policy, dispatch.principal, dispatch.target, dispatch.tool.GetPointerAlways() ) );
         return;
     }
     if ( MCP_ACCESS_DENY == decision )
@@ -2085,7 +2227,7 @@ CMcpServer::HandleResourceRead( SDispatch& dispatch, const CORE::CDataNode* para
 
     CORE::CDataNode notFoundData;
     SetUriData( notFoundData, dispatch.target );
-    const Int32 notFoundCode = MCP_ERA_LEGACY == dispatch.era ? (Int32) MCP_ERROR_LEGACY_RESOURCE_NOT_FOUND : (Int32) MCP_ERROR_INVALID_PARAMS;
+    const Int32 notFoundCode = dispatch.revision.IsNULL() ? (Int32) MCP_ERROR_INVALID_PARAMS : dispatch.revision->GetResourceNotFoundCode();
     if ( !found )
     {
         SendError( dispatch, notFoundCode, "Resource not found", &notFoundData );
@@ -2534,9 +2676,8 @@ CMcpServer::SendCallOutcome( SDispatch& dispatch, EMcpRequestOutcome& outcome, I
         }
         case CMcpRequestContext::COMPLETION_INPUT_REQUIRED:
         {
-            if ( MCP_ERA_LEGACY == dispatch.era )
+            if ( !dispatch.revision.IsNULL() && !dispatch.revision->SupportsInputRequired() )
             {
-                // 2025-11-25 has no multi round-trip requests
                 if ( dispatch.method == CMcpMethods::ToolsCall )
                 {
                     CMcpToolResult failed;
@@ -2572,12 +2713,13 @@ CMcpServer::SendCallOutcome( SDispatch& dispatch, EMcpRequestOutcome& outcome, I
         {
             errorCode = context.GetProtocolErrorCode();
             outcome = MCP_OUTCOME_PROTOCOL_ERROR;
-            if ( MCP_ERA_LEGACY == dispatch.era && MCP_ERROR_INVALID_PARAMS == errorCode && dispatch.method == CMcpMethods::ResourcesRead )
+            if ( !dispatch.revision.IsNULL() && MCP_ERROR_INVALID_PARAMS != dispatch.revision->GetResourceNotFoundCode() &&
+                 MCP_ERROR_INVALID_PARAMS == errorCode && dispatch.method == CMcpMethods::ResourcesRead )
             {
-                // the "does not exist" of a resource handler is -32002 in 2025-11-25
+                // the "does not exist" of a resource handler has a code of its own in some revisions
                 CORE::CDataNode data;
                 SetUriData( data, dispatch.target );
-                errorCode = MCP_ERROR_LEGACY_RESOURCE_NOT_FOUND;
+                errorCode = dispatch.revision->GetResourceNotFoundCode();
                 SendError( dispatch, errorCode, "Resource not found", &data );
                 return;
             }
@@ -2759,7 +2901,8 @@ CMcpServer::SendListChanged( const CORE::CString& method, int which )
 
         // a legacy session on a stream gets the notification unasked once it is operational
         const CMcpLegacySession* session = state.channel->GetLegacySession();
-        if ( m_settings.supportLegacy && GUCEF_NULL != session && session->isOperational && CMcpChannel::CHANNEL_STREAM == state.channel->GetKind() )
+        if ( GUCEF_NULL != session && !FindEnabledRevision( MCP_ERA_LEGACY, session->protocolVersion ).IsNULL() && session->isOperational &&
+             CMcpChannel::CHANNEL_STREAM == state.channel->GetKind() )
             state.channel->SendNotification( method, GUCEF_NULL );
     }
 }
@@ -2836,7 +2979,8 @@ CMcpServer::ProcessResourceUpdates( void )
                 state.channel->SendNotification( CMcpMethods::NotificationResourcesUpdated, &params );
             }
             const CMcpLegacySession* session = state.channel->GetLegacySession();
-            if ( m_settings.supportLegacy && GUCEF_NULL != session && session->resourceSubscriptions.end() != session->resourceSubscriptions.find( uri ) )
+            if ( GUCEF_NULL != session && !FindEnabledRevision( MCP_ERA_LEGACY, session->protocolVersion ).IsNULL() &&
+                 session->resourceSubscriptions.end() != session->resourceSubscriptions.find( uri ) )
             {
                 CORE::CDataNode params( GUCEF_DATATYPE_OBJECT );
                 params.SetAttribute( "uri", CORE::CVariant( uri ) );
@@ -2844,125 +2988,6 @@ CMcpServer::ProcessResourceUpdates( void )
             }
         }
     }
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CMcpServer::HandleInitialize( SDispatch& dispatch, const CORE::CDataNode* params )
-{GUCEF_TRACE;
-
-    CORE::CString requested;
-    bool hasVersion = false;
-    bool versionOk = GUCEF_NULL != params && GetOptionalStringMember( *params, "protocolVersion", requested, hasVersion ) && hasVersion;
-
-    if ( !m_settings.supportLegacy )
-    {
-        // a modern only server names the versions it supports, the only diagnostic a legacy client can show
-        CORE::CDataNode data( GUCEF_DATATYPE_OBJECT );
-        CORE::CDataNode* supported = data.AddChild( "supported", GUCEF_DATATYPE_ARRAY );
-        CORE::CString::StringVector versions;
-        CMcpProtocolVersions::GetModernVersions( versions );
-        for ( size_t i=0; i<versions.size(); ++i )
-            supported->AddValueAsChild( CORE::CVariant( versions[ i ] ) );
-        data.SetAttribute( "requested", CORE::CVariant( requested ) );
-        SendError( dispatch, MCP_ERROR_UNSUPPORTED_PROTOCOL_VERSION, "Unsupported protocol version: this server serves " + CMcpProtocolVersions::Version_2026_07_28 + " only", &data );
-        return;
-    }
-    if ( !versionOk )
-    {
-        SendError( dispatch, MCP_ERROR_INVALID_PARAMS, "Invalid params: protocolVersion must be a string" );
-        return;
-    }
-    const CORE::CDataNode* capabilities = GUCEF_NULL;
-    const CORE::CDataNode* clientInfo = GUCEF_NULL;
-    if ( !GetOptionalObjectMember( *params, "capabilities", capabilities ) || !GetOptionalObjectMember( *params, "clientInfo", clientInfo ) )
-    {
-        SendError( dispatch, MCP_ERROR_INVALID_PARAMS, "Invalid params: capabilities and clientInfo must be objects" );
-        return;
-    }
-
-    // the requested version when it is served, else the newest legacy version, as the 2025-11-25 lifecycle prescribes
-    const CORE::CString negotiated = CMcpProtocolVersions::IsLegacyVersion( requested ) ? requested : CMcpProtocolVersions::Version_2025_11_25;
-    const bool isStream = CMcpChannel::CHANNEL_STREAM == dispatch.channel->GetKind();
-    if ( isStream )
-    {
-        CMcpLegacySession& session = dispatch.channel->OpenLegacySession();
-        session.protocolVersion = negotiated;
-        if ( GUCEF_NULL != capabilities )
-        {
-            session.clientCapabilities = *capabilities;
-            session.clientCapabilities.SetName( CORE::CString::Empty );
-        }
-        session.hasClientInfo = GUCEF_NULL != clientInfo && session.clientInfo.FromDataNode( *clientInfo );
-    }
-
-    CORE::CDataNode result( GUCEF_DATATYPE_OBJECT );
-    result.SetAttribute( "protocolVersion", CORE::CVariant( negotiated ) );
-    CORE::CDataNode* serverCapabilities = result.AddChild( "capabilities", GUCEF_DATATYPE_OBJECT );
-    if ( m_settings.enableTools )
-        serverCapabilities->AddChild( "tools", GUCEF_DATATYPE_OBJECT )->SetAttribute( "listChanged", isStream );
-    if ( m_settings.enableResources )
-    {
-        CORE::CDataNode* resources = serverCapabilities->AddChild( "resources", GUCEF_DATATYPE_OBJECT );
-        resources->SetAttribute( "subscribe", isStream );
-        resources->SetAttribute( "listChanged", isStream );
-    }
-    if ( m_settings.enablePrompts )
-        serverCapabilities->AddChild( "prompts", GUCEF_DATATYPE_OBJECT )->SetAttribute( "listChanged", isStream );
-    {
-        MT::CScopeMutex lock( m_configLock );
-        CORE::CDataNode* serverInfo = result.AddChild( m_serverInfoNode );
-        serverInfo->SetName( "serverInfo" );
-        if ( !m_settings.instructions.IsNULLOrEmpty() )
-            result.SetAttribute( "instructions", CORE::CVariant( m_settings.instructions ) );
-    }
-    dispatch.meta.SetForLegacy( negotiated, GUCEF_NULL != capabilities ? *capabilities : CORE::CDataNode( GUCEF_DATATYPE_OBJECT ), GUCEF_NULL );
-    SendResult( dispatch, result, MCP_OUTCOME_COMPLETE );
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CMcpServer::HandleLegacySubscribe( SDispatch& dispatch, const CORE::CDataNode* params, bool subscribe )
-{GUCEF_TRACE;
-
-    const CORE::CDataNode::TKeyValuePair* uri = GUCEF_NULL != params ? params->GetAttribute( "uri" ) : GUCEF_NULL;
-    if ( GUCEF_NULL == uri || !(*uri).second.IsString() )
-    {
-        SendError( dispatch, MCP_ERROR_INVALID_PARAMS, "Invalid params: uri must be a string" );
-        return;
-    }
-    CORE::CString uriProblem;
-    if ( !CMcpResourceRegistry::NormalizeUri( (*uri).second.AsString(), dispatch.target, uriProblem ) )
-    {
-        dispatch.target = (*uri).second.AsString();
-        SendError( dispatch, MCP_ERROR_INVALID_PARAMS, "Invalid params: the uri is refused: " + uriProblem );
-        return;
-    }
-    CMcpLegacySession* session = dispatch.channel->GetLegacySession();
-    if ( subscribe )
-    {
-        CIMcpAccessPolicyPtr holder;
-        CMcpResourceEntryPtr resource;
-        CMcpResourceTemplateEntryPtr resourceTemplate;
-        CORE::CValueList variables;
-        if ( CMcpResourceRegistry::RESOLVE_NONE == m_resourceRegistry.Resolve( dispatch.target, resource, resourceTemplate, variables ) ||
-             !GetPolicy( holder ).IsResourceVisible( dispatch.principal, dispatch.target ) )
-        {
-            CORE::CDataNode data;
-            SetUriData( data, dispatch.target );
-            SendError( dispatch, MCP_ERROR_LEGACY_RESOURCE_NOT_FOUND, "Resource not found", &data );
-            return;
-        }
-        session->resourceSubscriptions.insert( dispatch.target );
-    }
-    else
-    {
-        session->resourceSubscriptions.erase( dispatch.target );
-    }
-    CORE::CDataNode result( GUCEF_DATATYPE_OBJECT );
-    SendResult( dispatch, result, MCP_OUTCOME_COMPLETE );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -3011,8 +3036,8 @@ CMcpServer::OnChannelNotification( CMcpChannel& channel, const SJsonRpcNotificat
         return;
     }
 
-    // HTTP: a modern client cancels by closing its stream; a legacy cancellation counts when exactly one legacy request
-    // of the same principal has the id
+    // one request per channel: a cancellation counts when exactly one request of the same principal has the id and a
+    // revision that takes such a cancellation
     SInFlight* match = GUCEF_NULL;
     UInt32 matches = 0;
     for ( TChannelStateMap::iterator c = m_channels.begin(); c != m_channels.end(); ++c )
@@ -3021,7 +3046,8 @@ CMcpServer::OnChannelNotification( CMcpChannel& channel, const SJsonRpcNotificat
         if ( other.channel.IsNULL() || CMcpChannel::CHANNEL_EXCHANGE != other.channel->GetKind() )
             continue;
         TInFlightMap::iterator i = other.inFlight.find( key );
-        if ( i != other.inFlight.end() && MCP_ERA_LEGACY == (*i).second->dispatch.era && (*i).second->dispatch.principal.subject == channel.GetPrincipal().subject )
+        if ( i != other.inFlight.end() && !(*i).second->dispatch.revision.IsNULL() && (*i).second->dispatch.revision->TakesExchangeCancelNotification() &&
+             (*i).second->dispatch.principal.subject == channel.GetPrincipal().subject )
         {
             match = (*i).second;
             ++matches;
@@ -3100,7 +3126,8 @@ CMcpServer::ProcessContextNews( void )
             {
                 // the client went away while the request ran on
                 inFlight->dispatch.finished = true;
-                RaiseRequestFinished( inFlight->dispatch, MCP_ERA_LEGACY == inFlight->dispatch.era ? MCP_OUTCOME_CLIENT_GONE : MCP_OUTCOME_CANCELLED, 0 );
+                const bool ranOn = !inFlight->dispatch.revision.IsNULL() && !inFlight->dispatch.revision->CancelsExchangeRequestOnClose();
+                RaiseRequestFinished( inFlight->dispatch, ranOn ? MCP_OUTCOME_CLIENT_GONE : MCP_OUTCOME_CANCELLED, 0 );
             }
             else
             {
@@ -3284,6 +3311,9 @@ CMcpServer::PrepareInProcessContext( const CORE::CString& method, const CORE::CS
     dispatch.target = target;
     dispatch.principal = principal;
     dispatch.era = MCP_ERA_MODERN;
+    for ( size_t i=0; i<m_revisions.size() && dispatch.revision.IsNULL(); ++i )
+        if ( MCP_ERA_MODERN == m_revisions[ i ]->GetEra() )
+            dispatch.revision = m_revisions[ i ];
     dispatch.meta.SetForInProcess();
     dispatch.startInMs = NowMonotonicMs();
     RaiseRequestStarted( dispatch );
@@ -3348,7 +3378,7 @@ CMcpServer::CallTool( const CORE::CString& name             ,
     if ( !toolFound || !policy.IsToolVisible( principal, *dispatch.tool ) )
     {
         NoteNotVisible( dispatch, toolFound );
-        error = "Unknown tool: " + name;
+        error = UnknownToolText( policy, principal, name, toolFound ? dispatch.tool.GetPointerAlways() : GUCEF_NULL );
         RaiseRequestFinished( dispatch, MCP_OUTCOME_PROTOCOL_ERROR, MCP_ERROR_INVALID_PARAMS );
         return false;
     }
@@ -3372,7 +3402,7 @@ CMcpServer::CallTool( const CORE::CString& name             ,
     NoteDecision( dispatch, decision, reason );
     if ( MCP_ACCESS_HIDE == decision )
     {
-        error = "Unknown tool: " + name;
+        error = UnknownToolText( policy, principal, name, dispatch.tool.GetPointerAlways() );
         RaiseRequestFinished( dispatch, MCP_OUTCOME_PROTOCOL_ERROR, MCP_ERROR_INVALID_PARAMS );
         return false;
     }

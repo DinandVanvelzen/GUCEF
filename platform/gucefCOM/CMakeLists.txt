@@ -90,6 +90,10 @@ set( HEADER_FILES
   include/gucefCOM_CMcpCallScope.h
   include/gucefCOM_CMcpChannel.h
   include/gucefCOM_CMcpClient.h
+  include/gucefCOM_CMcpLineClientTransport.h
+  include/gucefCOM_CMcpStdioClientTransport.h
+  include/gucefCOM_CMcpTcpClientTransport.h
+  include/gucefCOM_CMcpRpcClientTransport.h
   include/gucefCOM_CMcpClientSettings.h
   include/gucefCOM_CMcpClientTaskConsumer.h
   include/gucefCOM_CMcpClientTaskData.h
@@ -104,6 +108,12 @@ set( HEADER_FILES
   include/gucefCOM_CMcpJobWaiter.h
   include/gucefCOM_CMcpJsonLinesAuditLog.h
   include/gucefCOM_CMcpLegacySession.h
+  include/gucefCOM_CIMcpProtocolRevision.h
+  include/gucefCOM_CIMcpRevisionCall.h
+  include/gucefCOM_CMcpHeaderRules.h
+  include/gucefCOM_CMcpProtocolRevisionRegistry.h
+  include/gucefCOM_CMcpProtocolRevision_2025_11_25.h
+  include/gucefCOM_CMcpProtocolRevision_2026_07_28.h
   include/gucefCOM_CMcpOperationTask.h
   include/gucefCOM_CMcpPrincipal.h
   include/gucefCOM_CMcpPromptDescriptor.h
@@ -122,6 +132,7 @@ set( HEADER_FILES
   include/gucefCOM_CMcpServer.h
   include/gucefCOM_CMcpServerSettings.h
   include/gucefCOM_CMcpStdioTransport.h
+  include/gucefCOM_CMcpTransportSetup.h
   include/gucefCOM_CMcpStreamChannel.h
   include/gucefCOM_CMcpSubscription.h
   include/gucefCOM_CMcpTcpTransport.h
@@ -241,6 +252,10 @@ set( SOURCE_FILES
   src/gucefCOM_CMcpCallScope.cpp
   src/gucefCOM_CMcpChannel.cpp
   src/gucefCOM_CMcpClient.cpp
+  src/gucefCOM_CMcpLineClientTransport.cpp
+  src/gucefCOM_CMcpStdioClientTransport.cpp
+  src/gucefCOM_CMcpTcpClientTransport.cpp
+  src/gucefCOM_CMcpRpcClientTransport.cpp
   src/gucefCOM_CMcpClientSettings.cpp
   src/gucefCOM_CMcpClientTaskConsumer.cpp
   src/gucefCOM_CMcpClientTaskData.cpp
@@ -255,6 +270,12 @@ set( SOURCE_FILES
   src/gucefCOM_CMcpJobWaiter.cpp
   src/gucefCOM_CMcpJsonLinesAuditLog.cpp
   src/gucefCOM_CMcpLegacySession.cpp
+  src/gucefCOM_CIMcpProtocolRevision.cpp
+  src/gucefCOM_CIMcpRevisionCall.cpp
+  src/gucefCOM_CMcpHeaderRules.cpp
+  src/gucefCOM_CMcpProtocolRevisionRegistry.cpp
+  src/gucefCOM_CMcpProtocolRevision_2025_11_25.cpp
+  src/gucefCOM_CMcpProtocolRevision_2026_07_28.cpp
   src/gucefCOM_CMcpOperationTask.cpp
   src/gucefCOM_CMcpPrincipal.cpp
   src/gucefCOM_CMcpPromptDescriptor.cpp
@@ -273,6 +294,7 @@ set( SOURCE_FILES
   src/gucefCOM_CMcpServer.cpp
   src/gucefCOM_CMcpServerSettings.cpp
   src/gucefCOM_CMcpStdioTransport.cpp
+  src/gucefCOM_CMcpTransportSetup.cpp
   src/gucefCOM_CMcpStreamChannel.cpp
   src/gucefCOM_CMcpSubscription.cpp
   src/gucefCOM_CMcpTcpTransport.cpp

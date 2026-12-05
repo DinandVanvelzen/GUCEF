@@ -633,6 +633,33 @@ CMcpJobBridge::GetJob( const CMcpPrincipal& principal, const CORE::CString& jobI
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CMcpJobBridge::SetResultBuilder( const CORE::CString& jobId, const CIMcpJobResultBuilderPtr& builder )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_lock );
+    TJobMap::iterator j = m_jobs.find( jobId );
+    if ( j == m_jobs.end() )
+        return false;
+    (*j).second.resultBuilder = builder;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CIMcpJobResultBuilderPtr
+CMcpJobBridge::GetResultBuilder( const CMcpPrincipal& principal, const CORE::CString& jobId )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_lock );
+    TJobMap::const_iterator j = m_jobs.find( jobId );
+    if ( j == m_jobs.end() || !MaySee( principal, (*j).second.info.subject ) )
+        return CIMcpJobResultBuilderPtr();
+    return (*j).second.resultBuilder;
+}
+
+/*-------------------------------------------------------------------------*/
+
 CMcpJobBridge::ELookup
 CMcpJobBridge::CancelJob( const CMcpPrincipal& principal, const CORE::CString& jobId, CMcpJobInfo& job, CORE::CString& error )
 {GUCEF_TRACE;

@@ -176,6 +176,39 @@
 #define GUCEF_COM_CMCPRPCTRANSPORT_H
 #endif /* GUCEF_COM_CMCPRPCTRANSPORT_H ? */
 
+#ifndef GUCEF_COM_CMCPSTDIOCLIENTTRANSPORT_H
+#include "gucefCOM_CMcpStdioClientTransport.h"
+#define GUCEF_COM_CMCPSTDIOCLIENTTRANSPORT_H
+#endif /* GUCEF_COM_CMCPSTDIOCLIENTTRANSPORT_H ? */
+
+#ifndef GUCEF_COM_CMCPTCPCLIENTTRANSPORT_H
+#include "gucefCOM_CMcpTcpClientTransport.h"
+#define GUCEF_COM_CMCPTCPCLIENTTRANSPORT_H
+#endif /* GUCEF_COM_CMCPTCPCLIENTTRANSPORT_H ? */
+
+#ifndef GUCEF_COM_CMCPRPCCLIENTTRANSPORT_H
+#include "gucefCOM_CMcpRpcClientTransport.h"
+#define GUCEF_COM_CMCPRPCCLIENTTRANSPORT_H
+#endif /* GUCEF_COM_CMCPRPCCLIENTTRANSPORT_H ? */
+
+#if !defined( GUCEF_MCP_EXCLUDE_REVISION_2026_07_28 )
+#ifndef GUCEF_COM_CMCPPROTOCOLREVISION_2026_07_28_H
+#include "gucefCOM_CMcpProtocolRevision_2026_07_28.h"
+#define GUCEF_COM_CMCPPROTOCOLREVISION_2026_07_28_H
+#endif /* GUCEF_COM_CMCPPROTOCOLREVISION_2026_07_28_H ? */
+#endif
+
+#if !defined( GUCEF_MCP_EXCLUDE_REVISION_2025_11_25 )
+#ifndef GUCEF_COM_CMCPPROTOCOLREVISION_2025_11_25_H
+#include "gucefCOM_CMcpProtocolRevision_2025_11_25.h"
+#define GUCEF_COM_CMCPPROTOCOLREVISION_2025_11_25_H
+#endif /* GUCEF_COM_CMCPPROTOCOLREVISION_2025_11_25_H ? */
+#endif
+
+#if defined( GUCEF_MCP_EXCLUDE_REVISION_2026_07_28 ) && defined( GUCEF_MCP_EXCLUDE_REVISION_2025_11_25 )
+#error at least one MCP protocol revision has to be built in
+#endif
+
 #include "gucefCOM_CComGlobal.h"  /* definition of the class implemented here */
 
 /*-------------------------------------------------------------------------//
@@ -215,6 +248,9 @@ static TMcpClientTaskConsumerFactory g_mcpClientTaskConsumerFactory;
 static CORE::CTFactory< CIMcpTransport, CMcpStdioTransport, MT::CMutex > g_mcpStdioTransportFactory;
 static CORE::CTFactory< CIMcpTransport, CMcpTcpTransport, MT::CMutex > g_mcpTcpTransportFactory;
 static CORE::CTFactory< CIMcpTransport, CMcpRpcTransport, MT::CMutex > g_mcpRpcTransportFactory;
+static CORE::CTFactory< CIMcpClientTransport, CMcpStdioClientTransport, MT::CMutex > g_mcpStdioClientTransportFactory;
+static CORE::CTFactory< CIMcpClientTransport, CMcpTcpClientTransport, MT::CMutex > g_mcpTcpClientTransportFactory;
+static CORE::CTFactory< CIMcpClientTransport, CMcpRpcClientTransport, MT::CMutex > g_mcpRpcClientTransportFactory;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -226,6 +262,7 @@ CComGlobal::CComGlobal( void )
     : m_ircTransportFactory( GUCEF_NULL )
     , m_mcpTransportFactory( GUCEF_NULL )
     , m_mcpClientTransportFactory( GUCEF_NULL )
+    , m_mcpProtocolRevisionRegistry( GUCEF_NULL )
 {GUCEF_TRACE;
 
 }
@@ -271,6 +308,17 @@ CComGlobal::Initialize( void )
     m_mcpTransportFactory->RegisterConcreteFactory( CMcpRpcTransport::RpcTransportName, &g_mcpRpcTransportFactory );
 
     m_mcpClientTransportFactory = GUCEF_NEW CMcpClientTransportFactory();
+    m_mcpClientTransportFactory->RegisterConcreteFactory( CIMcpClientTransport::StdioTransportName, &g_mcpStdioClientTransportFactory );
+    m_mcpClientTransportFactory->RegisterConcreteFactory( CIMcpClientTransport::TcpTransportName, &g_mcpTcpClientTransportFactory );
+    m_mcpClientTransportFactory->RegisterConcreteFactory( CMcpRpcTransport::RpcTransportName, &g_mcpRpcClientTransportFactory );
+
+    m_mcpProtocolRevisionRegistry = GUCEF_NEW CMcpProtocolRevisionRegistry();
+    #if !defined( GUCEF_MCP_EXCLUDE_REVISION_2026_07_28 )
+    m_mcpProtocolRevisionRegistry->Register( CIMcpProtocolRevisionPtr( GUCEF_NEW CMcpProtocolRevision_2026_07_28() ) );
+    #endif
+    #if !defined( GUCEF_MCP_EXCLUDE_REVISION_2025_11_25 )
+    m_mcpProtocolRevisionRegistry->Register( CIMcpProtocolRevisionPtr( GUCEF_NEW CMcpProtocolRevision_2025_11_25() ) );
+    #endif
 
     // The implementations of the COMCORE interfaces that need nothing but COMCORE
     COMCORE::CComCoreGlobal* comCore = COMCORE::CComCoreGlobal::Instance();
@@ -339,6 +387,8 @@ CComGlobal::~CComGlobal()
     m_mcpTransportFactory = GUCEF_NULL;
 
     m_mcpClientTransportFactory->UnregisterAllConcreteFactories();
+    GUCEF_DELETE m_mcpProtocolRevisionRegistry;
+    m_mcpProtocolRevisionRegistry = GUCEF_NULL;
     GUCEF_DELETE m_mcpClientTransportFactory;
     m_mcpClientTransportFactory = GUCEF_NULL;
 }
@@ -381,6 +431,15 @@ CComGlobal::GetMcpTransportFactory( void )
 {GUCEF_TRACE;
 
     return *m_mcpTransportFactory;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CMcpProtocolRevisionRegistry&
+CComGlobal::GetMcpProtocolRevisionRegistry( void )
+{GUCEF_TRACE;
+
+    return *m_mcpProtocolRevisionRegistry;
 }
 
 /*-------------------------------------------------------------------------*/

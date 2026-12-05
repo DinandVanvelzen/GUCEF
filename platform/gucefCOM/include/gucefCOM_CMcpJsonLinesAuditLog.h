@@ -112,6 +112,13 @@ class GUCEF_COM_PUBLIC_CPP CMcpJsonLinesAuditLog : public CORE::CObservingNotifi
     /** Appends one record. @return false when it could not be written; counted and logged */
     bool WriteRecord( const CMcpAuditRecord& record );
 
+    /**
+     *  Appends one line of JSON text that an application made of a record, for example the object of
+     *  CMcpAuditRecord::ToDataNode() with members of its own added; counted as a record. The line is given without its
+     *  line end and must not hold one. @return false when it could not be written; counted and logged
+     */
+    bool WriteJsonLine( const CORE::CString& line );
+
     void Flush( void );
 
     void Close( void );

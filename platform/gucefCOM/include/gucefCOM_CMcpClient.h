@@ -56,6 +56,11 @@
 #define GUCEF_COM_CMCPCLIENTTOOLRESULT_H
 #endif /* GUCEF_COM_CMCPCLIENTTOOLRESULT_H ? */
 
+#ifndef GUCEF_COM_CIMCPPROTOCOLREVISION_H
+#include "gucefCOM_CIMcpProtocolRevision.h"
+#define GUCEF_COM_CIMCPPROTOCOLREVISION_H
+#endif /* GUCEF_COM_CIMCPPROTOCOLREVISION_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -153,6 +158,9 @@ class GUCEF_COM_PUBLIC_CPP CMcpClient : public CORE::CTSharedObjCreator< CMcpCli
      */
     static bool TryGetAsyncResult( const CORE::CFutureResult& future, CMcpClientToolResult& result, CORE::CDataNode* tools = GUCEF_NULL );
 
+    /** The protocol version agreed with the server; empty until the first request settled it */
+    CORE::CString GetProtocolVersion( void ) const;
+
     /** The requests the JSON-RPC endpoint still waits for: 0 when no call is in progress */
     UInt32 GetPendingCallCount( void ) const;
 
@@ -161,6 +169,27 @@ class GUCEF_COM_PUBLIC_CPP CMcpClient : public CORE::CTSharedObjCreator< CMcpCli
     private:
 
     friend class CORE::CTSharedObjCreator< CMcpClient, MT::CMutex >;
+
+    /** The revision and session requests are made with, agreed with the server first when needed */
+    bool Negotiate( CIMcpProtocolRevisionPtr& revision, CORE::CString& sessionId, CMcpClientToolResult& outcome );
+
+    bool Handshake( const CIMcpProtocolRevisionPtr& revision, CORE::CString& sessionId, CMcpClientToolResult& outcome );
+
+    void ForgetRevision( void );
+
+    /** One request in a given revision */
+    bool ExchangeAs( const CIMcpProtocolRevisionPtr& revision        ,
+                     const CORE::CString& sessionId                  ,
+                     const CORE::CString& method                     ,
+                     const CORE::CString& name                       ,
+                     bool hasName                                    ,
+                     const CORE::CDataNode& params                   ,
+                     const CORE::CString::StringMap* paramHeaders    ,
+                     CORE::CDataNode& resultNode                     ,
+                     CORE::CDataNode* errorData                      ,
+                     CORE::CString* newSessionId                     ,
+                     bool logFailure                                 ,
+                     CMcpClientToolResult& outcome                   );
 
     class CEndpointBridge;
 
@@ -227,6 +256,9 @@ class GUCEF_COM_PUBLIC_CPP CMcpClient : public CORE::CTSharedObjCreator< CMcpCli
     UInt64 m_tokenFileSize;
     UInt64 m_tokenModifiedInMs;
 
+    mutable MT::CMutex m_negotiationLock;   /**< held while the revision is agreed: other calls wait for it */
+    CIMcpProtocolRevisionPtr m_revision;    /**< the one agreed with the server, null until then */
+    CORE::CString m_sessionId;
     mutable MT::CMutex m_toolsLock;
     TToolHeaderParamMap m_headerParams;
     bool m_toolsListed;

@@ -64,6 +64,8 @@ class GUCEF_COM_PUBLIC_CPP CMcpServerSettings : public CORE::CIConfigurable
 {
     public:
 
+    typedef GUCEF::map< CORE::CString, bool > TRevisionSwitchMap;
+
     static const CORE::CString ConfigSectionName;       /**< "McpServer" */
 
     CORE::CString serverName;                   /**< _meta serverInfo name, "gucef-mcp-server" by default */
@@ -75,7 +77,8 @@ class GUCEF_COM_PUBLIC_CPP CMcpServerSettings : public CORE::CIConfigurable
     bool enableTools;                           /**< default true; a disabled registry answers -32601 */
     bool enableResources;
     bool enablePrompts;
-    bool supportLegacy;                         /**< serve 2025-11-25 clients that open with initialize, default true */
+    bool supportLegacy;                         /**< false: no revision with a handshake is served, whatever protocolRevisions says; default true */
+    TRevisionSwitchMap protocolRevisions;       /**< the "ProtocolRevisions" child: version = on or off; a revision not named is as it is by default */
 
     UInt32 discoverTtlMs;                       /**< default 3600000 */
     UInt32 listTtlMs;                           /**< default 60000 */

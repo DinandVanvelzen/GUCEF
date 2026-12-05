@@ -145,6 +145,24 @@ class CSecretTool : public CMcpTestTool
     }
 };
 
+/** The default rules, with a reason for the hidden tool "adder" and for the name "nosuch" */
+class CReasonPolicy : public COM::CMcpConfigurableAccessPolicy
+{
+    public:
+
+    CReasonPolicy( void ) : COM::CMcpConfigurableAccessPolicy(), reasonsAsked( 0 ) {}
+
+    virtual CORE::CString GetHiddenToolReason( const COM::CMcpPrincipal& principal, const COM::CMcpToolEntry& tool ) const GUCEF_VIRTUAL_OVERRIDE
+    {
+        ++reasonsAsked;
+        if ( "adder" == tool.descriptor.name || "nosuch" == tool.descriptor.name )
+            return "it is in the profile edit";
+        return CORE::CString::Empty;
+    }
+
+    mutable UInt32 reasonsAsked;
+};
+
 bool
 RegisterTool( CMcpTestRig& rig, CMcpTestTool* tool )
 {
@@ -274,6 +292,47 @@ PerformMcpPolicyTests( void )
             // resources, prompts and subscriptions are allowed by default
             rig.server->GetResourceRegistry().RegisterResource( COM::CIMcpResourcePtr( GUCEF_NEW CMcpTestResource( "test://docs/a", "a" ) ), error );
             ASSERT_TRUE( ResourceUris( rig, "5" ) == "test://docs/a" );
+            ASSERT_TRUE( rig.AllSentAreJsonLines() );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: A hidden registered tool is answered with the reason of the policy, an unregistered name never" )
+        try
+        {
+            CMcpTestRig rig;
+            RegisterThreeTools( rig );
+            CReasonPolicy* policy = GUCEF_NEW CReasonPolicy();
+            rig.server->SetAccessPolicy( COM::CIMcpAccessPolicyPtr( policy ) );
+            ASSERT_TRUE( ToolNames( rig, "1" ) == "reader" );
+
+            CORE::CDataNode response;
+            ASSERT_TRUE( CallTool( rig, "2", "adder", "hi", response ) && -32602 == McpTestErrorCode( response ) );
+            ASSERT_TRUE( McpTestErrorMessage( response ) == "Unknown tool: adder (it is in the profile edit)" );
+            ASSERT_TRUE( CallTool( rig, "3", "remover", "hi", response ) && -32602 == McpTestErrorCode( response ) );
+            ASSERT_TRUE( McpTestErrorMessage( response ) == "Unknown tool: remover" );
+            const UInt32 askedForRegistered = policy->reasonsAsked;
+            ASSERT_TRUE( 2 == askedForRegistered );
+            ASSERT_TRUE( CallTool( rig, "4", "nosuch", "hi", response ) && -32602 == McpTestErrorCode( response ) );
+            ASSERT_TRUE( McpTestErrorMessage( response ) == "Unknown tool: nosuch" );
+            ASSERT_TRUE( askedForRegistered == policy->reasonsAsked );
+            ASSERT_TRUE( CallTool( rig, "5", "reader", "hi", response ) );
+            ASSERT_TRUE( McpTestFirstText( response.FindChild( "result" ) ) == "echo: hi" );
+
+            // the in-process calls give the same text
+            COM::CMcpToolResult result;
+            CORE::CString error;
+            CORE::CDataNode arguments( GUCEF_DATATYPE_OBJECT );
+            arguments.SetAttribute( "text", "x" );
+            ASSERT_FALSE( rig.server->CallTool( "adder", arguments, COM::CMcpPrincipal(), result, error ) );
+            ASSERT_TRUE( error == "Unknown tool: adder (it is in the profile edit)" );
+            ASSERT_FALSE( rig.server->CallTool( "remover", arguments, COM::CMcpPrincipal(), result, error ) );
+            ASSERT_TRUE( error == "Unknown tool: remover" );
+            ASSERT_FALSE( rig.server->CallTool( "nosuch", arguments, COM::CMcpPrincipal(), result, error ) );
+            ASSERT_TRUE( error == "Unknown tool: nosuch" );
             ASSERT_TRUE( rig.AllSentAreJsonLines() );
         }
         catch( ... )
@@ -733,6 +792,69 @@ PerformMcpPolicyTests( void )
             log.Close();
             ASSERT_FALSE( log.WriteRecord( COM::CMcpAuditRecord() ) );
             ASSERT_TRUE( log.GetWriteFailures() >= 2 );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: The JSON lines audit log writes a line of the application as a record, and refuses an empty line or one with a line end" )
+        try
+        {
+            COM::CMcpJsonLinesAuditLog log;
+            ASSERT_FALSE( log.WriteJsonLine( "{\"a\":1}" ) );                     // no output yet
+            ASSERT_TRUE( 1 == log.GetWriteFailures() && 0 == log.GetRecordsWritten() );
+
+            CORE::CDynamicBuffer buffer;
+            ASSERT_TRUE( log.SetOutput( CORE::IOAccessPtr( GUCEF_NEW CORE::CDynamicBufferAccess( buffer ) ) ) );
+
+            // a record with a member of the application
+            COM::CMcpAuditRecord record;
+            record.method = "tools/call";
+            record.target = "reader";
+            record.transport = "test";
+            CORE::CDataNode node;
+            ASSERT_TRUE( record.ToDataNode( node ) );
+            CORE::CDataNode details( GUCEF_DATATYPE_OBJECT );
+            details.SetName( "details" );
+            details.SetAttribute( "jobId", "job-7" );
+            node.AddChild( details );
+            CORE::CString line;
+            ASSERT_TRUE( COM::CJsonRpcEndpoint::ToJsonText( node, line ) );
+            ASSERT_TRUE( line.HasChar( '\n' ) < 0 );
+            ASSERT_TRUE( log.WriteJsonLine( line ) );
+            ASSERT_TRUE( log.WriteJsonLine( "{\"second\":\"caf\xC3\xA9\"}" ) );
+            ASSERT_TRUE( 2 == log.GetRecordsWritten() && 1 == log.GetWriteFailures() );
+
+            // refused, counted, nothing written
+            const UInt32 sizeBefore = buffer.GetDataSize();
+            ASSERT_FALSE( log.WriteJsonLine( CORE::CString::Empty ) );
+            ASSERT_FALSE( log.WriteJsonLine( "{\"a\":1}\n{\"b\":2}" ) );
+            ASSERT_FALSE( log.WriteJsonLine( "{\"a\":1}\r" ) );
+            ASSERT_TRUE( sizeBefore == buffer.GetDataSize() );
+            ASSERT_TRUE( 2 == log.GetRecordsWritten() && 4 == log.GetWriteFailures() );
+
+            // whole lines, each ended by one '\n', the member of the application kept
+            CORE::CString text( static_cast< const char* >( buffer.GetConstBufferPtr() ), buffer.GetDataSize() );
+            ASSERT_TRUE( text.ByteSize() - 1 == line.ByteSize() - 1 + 1 + 18 + 1 );
+            CORE::CString::StringVector lines = text.ParseElements( '\n', false );
+            ASSERT_TRUE( 2 == lines.size() );
+            CORE::CDataNode parsed;
+            ASSERT_TRUE( McpTestParse( lines[ 0 ], parsed ) );
+            ASSERT_TRUE( McpTestAttr( parsed, "target" ) == "reader" && McpTestAttr( parsed, "transport" ) == "test" );
+            const CORE::CDataNode* parsedDetails = parsed.FindChild( "details" );
+            ASSERT_TRUE( GUCEF_NULL != parsedDetails && McpTestAttr( *parsedDetails, "jobId" ) == "job-7" );
+            ASSERT_TRUE( McpTestParse( lines[ 1 ], parsed ) && McpTestAttr( parsed, "second" ) == "caf\xC3\xA9" );
+
+            // WriteRecord() goes the same way
+            ASSERT_TRUE( log.WriteRecord( record ) );
+            ASSERT_TRUE( 3 == log.GetRecordsWritten() );
+
+            // a closed output: counted
+            log.Close();
+            ASSERT_FALSE( log.WriteJsonLine( "{\"a\":1}" ) );
+            ASSERT_TRUE( 5 == log.GetWriteFailures() );
         }
         catch( ... )
         {

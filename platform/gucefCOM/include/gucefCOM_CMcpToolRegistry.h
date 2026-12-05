@@ -82,6 +82,7 @@ class GUCEF_COM_PUBLIC_CPP CMcpToolEntry
     bool inputSchemaRequiresProperties;     /**< the root of the input schema names required properties */
     THeaderParameterVector headerParameters;
     CORE::CDataNode descriptorNode;         /**< the Tool object of tools/list */
+    CORE::CDataNode compactDescriptorNode;  /**< the compact Tool object, for a policy that asks for it */
     UInt64 generation;                      /**< the generation of the registry the tool registered in */
 
     CMcpToolEntry( void );

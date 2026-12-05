@@ -116,6 +116,11 @@
 #define GUCEF_COM_CMCPOPERATIONTASK_H
 #endif /* GUCEF_COM_CMCPOPERATIONTASK_H ? */
 
+#ifndef GUCEF_COM_CMCPPROTOCOLREVISIONREGISTRY_H
+#include "gucefCOM_CMcpProtocolRevisionRegistry.h"
+#define GUCEF_COM_CMCPPROTOCOLREVISIONREGISTRY_H
+#endif /* GUCEF_COM_CMCPPROTOCOLREVISIONREGISTRY_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -267,6 +272,15 @@ class GUCEF_COM_PUBLIC_CPP CMcpServer : public CORE::CObservingNotifier         
 
     bool RemoveTransport( const CIMcpTransportPtr& transport );
 
+    /**
+     *  Makes the transports of the settings through the transport factory, replacing those made this way earlier.
+     *  LoadConfig() does this; an application that sets settings in code asks for it. False when one cannot be made
+     */
+    bool CreateConfiguredTransports( void );
+
+    /** Where each transport of the server is reached, "stdio" or "http://127.0.0.1:47124/mcp" */
+    void GetEndpointDescriptions( CORE::CString::StringVector& descriptions ) const;
+
     /** Starts every transport that was added */
     bool Start( void );
 
@@ -368,6 +382,8 @@ class GUCEF_COM_PUBLIC_CPP CMcpServer : public CORE::CObservingNotifier         
     friend class CMcpChannel;
 
     struct SDispatch;
+    class CRevisionCall;
+    friend class CRevisionCall;
     struct SInFlight;
     struct SChannelState;
 
@@ -407,8 +423,7 @@ class GUCEF_COM_PUBLIC_CPP CMcpServer : public CORE::CObservingNotifier         
     void OnPromptsListChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
 
     // dispatch
-    void DispatchModern( SDispatch& dispatch, const SJsonRpcRequest& request, const CORE::CDataNode* params );
-    void DispatchLegacy( SDispatch& dispatch, const SJsonRpcRequest& request, const CORE::CDataNode* params );
+    void Dispatch( SDispatch& dispatch, const CORE::CDataNode* params );
     void HandleDiscover( SDispatch& dispatch );
     void HandleList( SDispatch& dispatch, const CORE::CDataNode* params );
     void HandleToolCall( SDispatch& dispatch, const CORE::CDataNode* params );
@@ -416,8 +431,6 @@ class GUCEF_COM_PUBLIC_CPP CMcpServer : public CORE::CObservingNotifier         
     void HandlePromptGet( SDispatch& dispatch, const CORE::CDataNode* params );
     void HandleListen( SDispatch& dispatch, const CORE::CDataNode* params );
     void HandleTask( SDispatch& dispatch, const CORE::CDataNode* params );
-    void HandleInitialize( SDispatch& dispatch, const CORE::CDataNode* params );
-    void HandleLegacySubscribe( SDispatch& dispatch, const CORE::CDataNode* params, bool subscribe );
 
     bool PrepareCall( SDispatch& dispatch, const CORE::CDataNode* params, const CORE::CDataNode* arguments, CMcpOperationTaskData& call );
     void RunCall( SDispatch& dispatch, CMcpOperationTaskData& call, EMcpExecutionMode mode, UInt32 maxDurationMs );
@@ -468,6 +481,14 @@ class GUCEF_COM_PUBLIC_CPP CMcpServer : public CORE::CObservingNotifier         
     CORE::CFutureResult QueueInProcess( CMcpOperationTaskData& data );
     CORE::ThreadPoolPtr GetThreadPool( void );
 
+    // protocol revisions
+    void RefreshRevisions( void );
+    CIMcpProtocolRevisionPtr SelectRevision( const SJsonRpcRequest& request, const CORE::CString* metaVersion, bool channelInSession ) const;
+    CIMcpProtocolRevisionPtr FindEnabledRevision( EMcpProtocolEra era, const CORE::CString& version ) const;
+    void GetEnabledVersions( CORE::CString::StringVector& versions, const EMcpProtocolEra* era ) const;
+    void SendUnsupportedVersion( SDispatch& dispatch, const CORE::CString& requested, const CORE::CString& message, const EMcpProtocolEra* era );
+    CMcpLegacySession& OpenSessionFor( SDispatch& dispatch );
+
     // helpers
     bool ApplySettings( const CMcpServerSettings& settings );
     const CIMcpAccessPolicy& GetPolicy( CIMcpAccessPolicyPtr& holder ) const;
@@ -482,6 +503,7 @@ class GUCEF_COM_PUBLIC_CPP CMcpServer : public CORE::CObservingNotifier         
     CMcpImplementationInfo m_serverInfo;
     CORE::CDataNode m_serverInfoNode;
     mutable MT::CMutex m_configLock;
+    CMcpProtocolRevisionRegistry::TRevisionVector m_revisions;     /**< the enabled ones, newest first */
     CIMcpAccessPolicyPtr m_policy;
     CIMcpAccessPolicyPtr m_defaultPolicy;
     CMcpToolRegistry m_toolRegistry;

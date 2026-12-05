@@ -75,6 +75,7 @@ CMcpChannel::CMcpChannel( EKind kind, const CMcpPrincipal& principal )
     , m_maxMessageBytes( DefaultMaxMessageBytes )
     , m_maxJsonDepth( DefaultMaxJsonDepth )
     , m_legacySession( GUCEF_NULL )
+    , m_headerRules()
     , m_outgoingKind( OUTGOING_ENDPOINT_ERROR )
     , m_incomingCheck()
 {GUCEF_TRACE;
@@ -847,6 +848,24 @@ void
 CMcpChannel::OnChannelClosed( void )
 {GUCEF_TRACE;
 
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMcpChannel::SetHeaderRules( const CMcpHeaderRules& rules )
+{GUCEF_TRACE;
+
+    m_headerRules = rules;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CMcpHeaderRules&
+CMcpChannel::GetHeaderRules( void ) const
+{GUCEF_TRACE;
+
+    return m_headerRules;
 }
 
 /*-------------------------------------------------------------------------*/

@@ -26,6 +26,9 @@ set( HEADER_FILES
   include/TestMcpCore.h
   include/TestMcpJobs.h
   include/TestMcpLegacy.h
+  include/TestMcpRevisions.h
+  include/TestMcpTransportSetup.h
+  include/TestMcpClientTransports.h
   include/TestMcpPolicy.h
   include/TestMcpRegistry.h
   include/TestMcpStdio.h
@@ -54,6 +57,9 @@ set( SOURCE_FILES
   src/TestMcpCore.cpp
   src/TestMcpJobs.cpp
   src/TestMcpLegacy.cpp
+  src/TestMcpRevisions.cpp
+  src/TestMcpTransportSetup.cpp
+  src/TestMcpClientTransports.cpp
   src/TestMcpPolicy.cpp
   src/TestMcpRegistry.cpp
   src/TestMcpStdio.cpp

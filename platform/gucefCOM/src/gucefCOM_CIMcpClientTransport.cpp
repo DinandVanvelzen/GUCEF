@@ -41,6 +41,8 @@ namespace COM {
 //-------------------------------------------------------------------------*/
 
 const CORE::CString CIMcpClientTransport::StreamableHttpTransportName = "streamable-http";
+const CORE::CString CIMcpClientTransport::StdioTransportName = "stdio";
+const CORE::CString CIMcpClientTransport::TcpTransportName = "tcp";
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -58,6 +60,9 @@ CIMcpClientTransport::SRequest::SRequest( void )
     , messageText()
     , requestIdText()
     , timeoutInMs( 0 )
+    , routingHeaders( true )
+    , sessionId()
+    , isNotification( false )
 {GUCEF_TRACE;
 
 }
@@ -70,6 +75,7 @@ CIMcpClientTransport::SResponse::SResponse( void )
     , contentType()
     , messageText()
     , problem()
+    , sessionId()
 {GUCEF_TRACE;
 
 }
@@ -80,6 +86,7 @@ void
 CIMcpClientTransport::SResponse::Clear( void )
 {GUCEF_TRACE;
 
+    sessionId.Clear();
     outcome = SEND_FAILED;
     httpStatus = 0;
     contentType.Clear();
@@ -116,6 +123,7 @@ CIMcpClientTransport::SendOutcomeToString( ESendOutcome outcome )
         case SEND_TIMED_OUT:        return "timed-out";
         case SEND_TOO_LARGE:        return "too-large";
         case SEND_REFUSED:          return "refused";
+        case SEND_SESSION_LOST:     return "session-lost";
         case SEND_FAILED:
         default:                    return "failed";
     }
