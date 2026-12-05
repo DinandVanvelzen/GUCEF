@@ -1376,6 +1376,45 @@ PerformPipelineOperationTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END;
 
+    GUCEF_TESTFW_TESTCASE( "Licence bypass: with the flag of the setting an operation of the owner on a pack of a store is not refused for a licence reason and says so, what the licence check answers stays; without the flag it is refused" )
+        try
+        {
+            CAssetServiceDocument result;
+            CPipelineTestObserver observer;
+            const char* refused[] = { "ueonly", "unreviewed" };
+            for ( UInt32 r=0; r<2; ++r )
+            {
+                CAssetServiceDocument before;
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == Run( hook, Request( CAssetPipelineOperations::LicenceCheck, refused[ r ] ), before ) );
+                ASSERT_FALSE( BAttr( &before.document, "conversionAllowed" ) );
+                ASSERT_TRUE( ASSETSTORE_STATUS_REFUSED == Run( hook, Request( CAssetPipelineOperations::ConvertPack, refused[ r ] ), result, &observer ) && "licence-refused" == ErrorCode( result ) );
+
+                CAssetPipelineRequest plan = Request( CAssetPipelineOperations::ConvertPlan, refused[ r ] );
+                plan.bypassLicence = true;
+                CAssetServiceDocument planned;
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == Run( hook, plan, planned ) );
+                ASSERT_TRUE( Attr( &planned.document, "licenceBypass" ).HasSubstr( "licence restriction bypassed by setting: " ) == 0 );
+
+                CAssetPipelineRequest run = Request( CAssetPipelineOperations::ConvertPack, refused[ r ] );
+                run.bypassLicence = true;
+                CAssetServiceDocument ran;
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == Run( hook, run, ran, &observer ) );
+                ASSERT_TRUE( Attr( &ran.document, "licenceBypass" ).HasSubstr( "licence restriction bypassed by setting: " ) == 0 );
+                ASSERT_TRUE( BAttr( &ran.document, "clean" ) );
+
+                CAssetServiceDocument after;
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == Run( hook, Request( CAssetPipelineOperations::LicenceCheck, refused[ r ] ), after ) );
+                ASSERT_FALSE( BAttr( &after.document, "conversionAllowed" ) );
+                ASSERT_TRUE( Attr( &before.document, "contentExposure" ) == Attr( &after.document, "contentExposure" ) );
+                ASSERT_TRUE( ASSETSTORE_STATUS_REFUSED == Run( hook, Request( CAssetPipelineOperations::ConvertPack, refused[ r ] ), result, &observer ) && "licence-refused" == ErrorCode( result ) );
+            }
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
     plugins.UnregisterCooker( "testcook" );
     plugins.UnregisterValidator( "testslow" );
     UnmountDirectory( "pooutside" );

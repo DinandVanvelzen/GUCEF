@@ -111,6 +111,7 @@ configuration( { "LINUX32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/TestHookConversion.h",
+      "include/TestHookMembers.h",
       "include/TestHookPackIndex.h",
       "include/TestHookSupport.h",
       "include/TestPipelineCooker.h",
@@ -122,6 +123,7 @@ configuration( { "LINUX32" } )
     files( {
       "src/AssetStoreConverterHook_TestApp_main.cpp",
       "src/TestHookConversion.cpp",
+      "src/TestHookMembers.cpp",
       "src/TestHookPackIndex.cpp",
       "src/TestHookSupport.cpp",
       "src/TestPipelineCooker.cpp",
@@ -135,6 +137,7 @@ configuration( { "LINUX64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/TestHookConversion.h",
+      "include/TestHookMembers.h",
       "include/TestHookPackIndex.h",
       "include/TestHookSupport.h",
       "include/TestPipelineCooker.h",
@@ -146,6 +149,7 @@ configuration( { "LINUX64" } )
     files( {
       "src/AssetStoreConverterHook_TestApp_main.cpp",
       "src/TestHookConversion.cpp",
+      "src/TestHookMembers.cpp",
       "src/TestHookPackIndex.cpp",
       "src/TestHookSupport.cpp",
       "src/TestPipelineCooker.cpp",
@@ -159,6 +163,7 @@ configuration( { "WIN32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/TestHookConversion.h",
+      "include/TestHookMembers.h",
       "include/TestHookPackIndex.h",
       "include/TestHookSupport.h",
       "include/TestPipelineCooker.h",
@@ -170,6 +175,7 @@ configuration( { "WIN32" } )
     files( {
       "src/AssetStoreConverterHook_TestApp_main.cpp",
       "src/TestHookConversion.cpp",
+      "src/TestHookMembers.cpp",
       "src/TestHookPackIndex.cpp",
       "src/TestHookSupport.cpp",
       "src/TestPipelineCooker.cpp",
@@ -183,6 +189,7 @@ configuration( { "WIN64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/TestHookConversion.h",
+      "include/TestHookMembers.h",
       "include/TestHookPackIndex.h",
       "include/TestHookSupport.h",
       "include/TestPipelineCooker.h",
@@ -194,6 +201,7 @@ configuration( { "WIN64" } )
     files( {
       "src/AssetStoreConverterHook_TestApp_main.cpp",
       "src/TestHookConversion.cpp",
+      "src/TestHookMembers.cpp",
       "src/TestHookPackIndex.cpp",
       "src/TestHookSupport.cpp",
       "src/TestPipelineCooker.cpp",

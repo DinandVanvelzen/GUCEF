@@ -46,6 +46,8 @@
             <RuntimeDependency Name="codecspluginZLIB" />
             <RuntimeDependency Name="imgpluginFreeImage" />
             <RuntimeDependency Name="assetpluginGLTF" />
+            <RuntimeDependency Name="assetcookerOGRE" />
+            <RuntimeDependency Name="vfspluginZIP" />
         </RuntimeDependencies>
     </Module>
     <Module Platform="mswin" >

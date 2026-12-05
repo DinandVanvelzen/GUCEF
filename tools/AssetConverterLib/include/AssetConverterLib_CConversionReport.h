@@ -70,6 +70,19 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CConversionReport
 
     typedef GUCEF::vector< CConversionReportEntry > TEntryVector;
 
+    /** An asset or glob the run was asked for that no asset of the run answers */
+    class ASSETCONVERTERLIB_PUBLIC_CPP CUnmatchedRequest
+    {
+        public:
+
+        CORE::CString request;
+        CORE::CString reason;
+        bool missing;               /**< a path was asked for and the pack has no such file */
+
+        CUnmatchedRequest( void );
+    };
+    typedef GUCEF::vector< CUnmatchedRequest > TUnmatchedVector;
+
     CConversionReport( void );
 
     void SetPackId( const CORE::CString& packId );
@@ -117,6 +130,13 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CConversionReport
     void SetAssetFilter( const CORE::CString::StringVector& assetGlobs );
     const CORE::CString::StringVector& GetAssetFilter( void ) const;
 
+    void AddUnmatchedRequest( const CORE::CString& request, const CORE::CString& reason, bool missing );
+    const TUnmatchedVector& GetUnmatchedRequests( void ) const;
+
+    /** The run was asked for assets and none of them is in it: the run failed and converted nothing */
+    void SetNothingMatched( void );
+    bool HasNothingMatched( void ) const;
+
     /** Makes the asset the current one (an entry is made for it when there is none); its entry */
     CConversionReportEntry& SelectAsset( const CORE::CString& assetPath );
 
@@ -155,7 +175,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CConversionReport
     /** The number of findings of the kind over every asset */
     UInt32 GetItemCount( TReportItemKind kind ) const;
 
-    /** Whether any asset failed, the pack was refused, the intermediate was locked or the run was cancelled */
+    /** Whether any asset failed, the pack was refused, the intermediate was locked, the run was cancelled or nothing it was asked for is in it */
     bool HasFailures( void ) const;
 
     bool Serialize( CORE::CDataNode& node ) const;
@@ -187,6 +207,8 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CConversionReport
     CORE::CString m_lockHolder;
     TPipelineMode m_mode;
     CORE::CString::StringVector m_assetFilter;
+    TUnmatchedVector m_unmatched;
+    bool m_nothingMatched;
     TEntryVector m_entries;
     Int32 m_current;
 };

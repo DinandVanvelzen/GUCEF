@@ -106,6 +106,12 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CIAssetImporter
 
     virtual bool Import( const CORE::CString& vfsPath, CAssetPackContext& context, CAssetScene& out, CConversionReport& report ) = 0;
 
+    /**
+     *  Whether this importer takes the archive file at the VFS path as a whole: its files are then not files of the pack of
+     *  their own (CAssetPackContext::ExpandArchives()). The default: an archive file CanImport() accepts.
+     */
+    virtual bool ConsumesArchive( const CORE::CString& vfsPath, CAssetPackContext& context ) const;
+
     /** Fills the index of the pack; the default has no index */
     virtual bool IndexPack( CAssetPackContext& context );
 

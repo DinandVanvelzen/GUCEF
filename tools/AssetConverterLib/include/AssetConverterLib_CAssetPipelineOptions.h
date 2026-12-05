@@ -58,7 +58,8 @@ namespace ASSETCONVERTER {
 
 /**
  *  The options of a run, which the command line sets: whether validation errors still let assets be cooked (force),
- *  whether the cache is ignored (reimport), the thread pool and its number of workers (0: one per logical CPU), cook
+ *  whether the cache is ignored (reimport), the thread pool and its number of workers (0: one per logical CPU; 1: the
+ *  assets are converted one at a time, the next after the observer was told about the one before it), cook
  *  targets and an output folder instead of those of the manifest, the VFS path of the report (default
  *  <intermediate>/report.json, with the readable summary next to it as .txt) and whether the activity log is written.
  *  An observer (not owned, may be GUCEF_NULL) is told how far the run is and can stop it.
@@ -94,6 +95,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetPipelineOptions
     bool retryFailed;       /**< analyse again the resources that failed before */
     bool noCook;            /**< convert to the intermediate and stop there: no cooker runs, whatever the manifest names as cook targets */
     CORE::CString indexFolder;  /**< where the pack index is written; the intermediate folder of the pack when empty */
+    bool bypassLicence;     /**< a licence record that refuses the pack (or is not there) does not stop the run or the plan: the caller takes the responsibility, the report and the log say so. The record is read as it is, nothing of it changes */
 
     CAssetPipelineOptions( void );
 

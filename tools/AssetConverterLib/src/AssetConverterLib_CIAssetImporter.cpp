@@ -54,6 +54,15 @@ CIAssetImporter::~CIAssetImporter()
 /*-------------------------------------------------------------------------*/
 
 bool
+CIAssetImporter::ConsumesArchive( const CORE::CString& vfsPath, CAssetPackContext& context ) const
+{GUCEF_TRACE;
+
+    return CanImport( vfsPath, context );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CIAssetImporter::IndexPack( CAssetPackContext& /* context */ )
 {GUCEF_TRACE;
 

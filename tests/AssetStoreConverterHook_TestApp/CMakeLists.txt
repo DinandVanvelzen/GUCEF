@@ -16,6 +16,7 @@
 if (LINUX32)
   set( PLATFORM_HEADER_FILES 
     include/TestHookConversion.h
+    include/TestHookMembers.h
     include/TestHookPackIndex.h
     include/TestHookSupport.h
     include/TestPipelineCooker.h
@@ -29,6 +30,7 @@ if (LINUX32)
   set( PLATFORM_SOURCE_FILES 
     src/AssetStoreConverterHook_TestApp_main.cpp
     src/TestHookConversion.cpp
+    src/TestHookMembers.cpp
     src/TestHookPackIndex.cpp
     src/TestHookSupport.cpp
     src/TestPipelineCooker.cpp
@@ -42,6 +44,7 @@ if (LINUX32)
 elseif (LINUX64)
   set( PLATFORM_HEADER_FILES 
     include/TestHookConversion.h
+    include/TestHookMembers.h
     include/TestHookPackIndex.h
     include/TestHookSupport.h
     include/TestPipelineCooker.h
@@ -55,6 +58,7 @@ elseif (LINUX64)
   set( PLATFORM_SOURCE_FILES 
     src/AssetStoreConverterHook_TestApp_main.cpp
     src/TestHookConversion.cpp
+    src/TestHookMembers.cpp
     src/TestHookPackIndex.cpp
     src/TestHookSupport.cpp
     src/TestPipelineCooker.cpp
@@ -68,6 +72,7 @@ elseif (LINUX64)
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
     include/TestHookConversion.h
+    include/TestHookMembers.h
     include/TestHookPackIndex.h
     include/TestHookSupport.h
     include/TestPipelineCooker.h
@@ -81,6 +86,7 @@ elseif (WIN32)
   set( PLATFORM_SOURCE_FILES 
     src/AssetStoreConverterHook_TestApp_main.cpp
     src/TestHookConversion.cpp
+    src/TestHookMembers.cpp
     src/TestHookPackIndex.cpp
     src/TestHookSupport.cpp
     src/TestPipelineCooker.cpp
@@ -94,6 +100,7 @@ elseif (WIN32)
 elseif (WIN64)
   set( PLATFORM_HEADER_FILES 
     include/TestHookConversion.h
+    include/TestHookMembers.h
     include/TestHookPackIndex.h
     include/TestHookSupport.h
     include/TestPipelineCooker.h
@@ -107,6 +114,7 @@ elseif (WIN64)
   set( PLATFORM_SOURCE_FILES 
     src/AssetStoreConverterHook_TestApp_main.cpp
     src/TestHookConversion.cpp
+    src/TestHookMembers.cpp
     src/TestHookPackIndex.cpp
     src/TestHookSupport.cpp
     src/TestPipelineCooker.cpp

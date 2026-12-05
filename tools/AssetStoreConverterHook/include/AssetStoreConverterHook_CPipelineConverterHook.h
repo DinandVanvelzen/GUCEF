@@ -147,6 +147,8 @@ class ASSETSTORECONVERTERHOOK_PUBLIC_CPP CPipelineConverterHook : public ASSETST
                                                                 ASSETSTORE::CAssetServiceDocument& result           ) GUCEF_VIRTUAL_OVERRIDE;
 
     /** The pack index of a pack of the store (CPackIndexOperations): built, found fresh, or derived from the catalogue */
+    virtual ASSETSTORE::TAssetStoreStatus UpdateLicenceRecord( const ASSETSTORE::CAssetPackRecord& pack, const CORE::CString& intermediateVfsFolder ) GUCEF_VIRTUAL_OVERRIDE;
+
     virtual ASSETSTORE::TAssetStoreStatus BuildPackIndex( const ASSETSTORE::CAssetPackIndexRequest& request ,
                                                           ASSETSTORE::CAssetPackIndexOutcome& outcome       ) GUCEF_VIRTUAL_OVERRIDE;
 

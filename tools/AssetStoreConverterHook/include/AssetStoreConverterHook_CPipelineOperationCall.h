@@ -135,6 +135,18 @@ class ASSETSTORECONVERTERHOOK_PUBLIC_CPP CPipelineOperationCall
     /** An argument of the request as a boolean */
     bool GetBoolArgument( const CORE::CString& name, bool defaultValue ) const;
 
+    CORE::CString licenceBypass;      /**< the note of a licence refusal that the run goes past (NoteLicenceBypass()), empty when there is none */
+
+    /**
+     *  Whether a refusal of the licence of a converter pack does not stop this operation: the service said so for the
+     *  request (the setting "licence.bypassStoreRestrictions", asked by the owner) and the content is of an online store.
+     *  'manifestStore' names the store when there is no licence record
+     */
+    bool IsLicenceBypassed( const CConverterLicenceDecision& licence, const CORE::CString& manifestStore ) const;
+
+    /** Logs the bypass of a refusal and puts it into licenceBypass */
+    void NoteLicenceBypass( const CORE::CString& packId, const CORE::CString& reason );
+
     /** The redo and index arguments of the request (indexOnly, noIndex, analyse, reindex, reanalyse, rethumbnail, retryFailed) on the options of a run; the flags that are not there keep their value */
     void ApplyRedoArguments( ASSETCONVERTER::CAssetPipelineOptions& options ) const;
 

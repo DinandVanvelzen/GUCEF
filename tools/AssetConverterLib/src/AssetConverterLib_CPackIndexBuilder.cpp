@@ -150,7 +150,7 @@ CPackIndexBuilder::PrepareInputs( const CAssetPackListing& listing, const CAsset
         if ( given != m_givenSizes.end() )
             size = (*given).second;
         else
-        if ( options.useFileSystemSizes && !listing.GetVfsRoot().IsNULLOrEmpty() )
+        if ( options.useFileSystemSizes && !listing.GetVfsRoot().IsNULLOrEmpty() && !listing.TryGetListedSize( files[ i ], size ) )
             size = vfs.GetFileSize( CVfsPaths::Join( listing.GetVfsRoot(), files[ i ] ) );
         m_sizes[ files[ i ] ] = size;
         totalBytes += size;

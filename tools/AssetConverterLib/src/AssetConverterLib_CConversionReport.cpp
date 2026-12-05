@@ -64,6 +64,35 @@ namespace ASSETCONVERTER {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+CConversionReport::CUnmatchedRequest::CUnmatchedRequest( void )
+    : request()
+    , reason()
+    , missing( false )
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CConversionReport::AddUnmatchedRequest( const CORE::CString& request, const CORE::CString& reason, bool missing )
+{GUCEF_TRACE;
+
+    CUnmatchedRequest unmatched;
+    unmatched.request = request;
+    unmatched.reason = reason;
+    unmatched.missing = missing;
+    m_unmatched.push_back( unmatched );
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CConversionReport::TUnmatchedVector& CConversionReport::GetUnmatchedRequests( void ) const { return m_unmatched; }
+void CConversionReport::SetNothingMatched( void ) { m_nothingMatched = true; }
+bool CConversionReport::HasNothingMatched( void ) const { return m_nothingMatched; }
+
+/*-------------------------------------------------------------------------*/
+
 CConversionReport::CConversionReport( void )
     : m_packId()
     , m_licenceRecordId()
@@ -79,6 +108,8 @@ CConversionReport::CConversionReport( void )
     , m_lockHolder()
     , m_mode( PIPELINEMODE_FULL )
     , m_assetFilter()
+    , m_unmatched()
+    , m_nothingMatched( false )
     , m_entries()
     , m_current( -1 )
 {GUCEF_TRACE;
@@ -344,7 +375,7 @@ bool
 CConversionReport::HasFailures( void ) const
 {GUCEF_TRACE;
 
-    if ( m_refused || m_cancelled || m_locked )
+    if ( m_refused || m_cancelled || m_locked || m_nothingMatched )
         return true;
     for ( size_t i=0; i<m_entries.size(); ++i )
         if ( m_entries[ i ].HasErrors() )
@@ -376,6 +407,19 @@ CConversionReport::Serialize( CORE::CDataNode& node ) const
         node.SetAttribute( "mode", ToString( m_mode ) );
     if ( !m_assetFilter.empty() )
         node.SetValuesOfChildByName( "assetFilter", m_assetFilter );
+    if ( m_nothingMatched )
+        node.SetAttribute( "matchedNothing", true );
+    if ( !m_unmatched.empty() )
+    {
+        CORE::CDataNode* unmatched = node.AddChild( "unmatched", GUCEF_DATATYPE_ARRAY );
+        for ( size_t u=0; u<m_unmatched.size(); ++u )
+        {
+            CORE::CDataNode* item = unmatched->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+            item->SetAttribute( "request", m_unmatched[ u ].request );
+            item->SetAttribute( "reason", m_unmatched[ u ].reason );
+            item->SetAttribute( "missing", m_unmatched[ u ].missing );
+        }
+    }
     CORE::CDataNode* counts = node.AddChild( "counts", GUCEF_DATATYPE_OBJECT );
     for ( Int32 s=0; s<ASSETSTATUS_COUNT; ++s )
         counts->SetAttribute( ToString( (TAssetStatus) s ), GetAssetCount( (TAssetStatus) s ) );
@@ -401,6 +445,16 @@ CConversionReport::Deserialize( const CORE::CDataNode& node )
     m_lockHolder = node.GetAttributeValueOrChildValueByName( "lockHolder" ).AsString();
     FromString( node.GetAttributeValueOrChildValueByName( "mode" ).AsString(), m_mode );
     node.GetValuesOfChildByName( "assetFilter", m_assetFilter );
+    m_nothingMatched = node.GetAttributeValueOrChildValueByName( "matchedNothing" ).AsBool( false );
+    const CORE::CDataNode* unmatched = node.FindChild( "unmatched" );
+    if ( GUCEF_NULL != unmatched )
+    {
+        CORE::CDataNode::const_iterator u = unmatched->ConstBegin();
+        for ( ; u != unmatched->ConstEnd(); ++u )
+            AddUnmatchedRequest( (*u)->GetAttributeValueOrChildValueByName( "request" ).AsString(),
+                                 (*u)->GetAttributeValueOrChildValueByName( "reason" ).AsString(),
+                                 (*u)->GetAttributeValueOrChildValueByName( "missing" ).AsBool( false ) );
+    }
     const CORE::CDataNode* assets = node.FindChild( "assets" );
     if ( GUCEF_NULL != assets )
     {
@@ -514,6 +568,8 @@ CConversionReport::Clear( void )
     m_lockHolder.Clear();
     m_mode = PIPELINEMODE_FULL;
     m_assetFilter.clear();
+    m_unmatched.clear();
+    m_nothingMatched = false;
     m_entries.clear();
     m_current = -1;
 }

@@ -65,6 +65,7 @@ CAssetPipelineOptions::CAssetPipelineOptions( void )
     , retryFailed( false )
     , noCook( false )
     , indexFolder()
+    , bypassLicence( false )
 {GUCEF_TRACE;
 
 }

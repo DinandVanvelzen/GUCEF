@@ -103,6 +103,8 @@ class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityImporter : public ASSETCONVERTER:
 
     virtual bool IndexPack( ASSETCONVERTER::CAssetPackContext& context ) GUCEF_VIRTUAL_OVERRIDE;
 
+    virtual bool ConsumesArchive( const CORE::CString& vfsPath, ASSETCONVERTER::CAssetPackContext& context ) const GUCEF_VIRTUAL_OVERRIDE;
+
     virtual void GetDefaultSettings( CORE::CDataNode& settings ) const GUCEF_VIRTUAL_OVERRIDE;
 
     /** The root of the Unity project of a VFS folder: the folder above its "Assets" folder, else the folder itself */
@@ -119,6 +121,11 @@ class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityImporter : public ASSETCONVERTER:
     bool ImportModel( CUnityProject& project, CUnityMaterialReader& materials, const CORE::CString& vfsPath );
 
     void UnmountOverlays( const CORE::CString& packId );
+
+    /** The globs of the pack rules that name the packages of the pack that lie over it */
+    static void GetOverlayPackageGlobs( ASSETCONVERTER::CAssetPackContext& context, CORE::CString::StringVector& globs );
+
+    static bool IsOverlayPackage( const CORE::CString::StringVector& globs, const CORE::CString& assetPath );
 
     typedef GUCEF::map< CORE::CString, CORE::CString::StringVector > TMountMap;
 

@@ -92,6 +92,10 @@
 #include "TestHookSupport.h"
 #define TESTHOOKSUPPORT_H
 #endif /* TESTHOOKSUPPORT_H ? */
+#ifndef GUCEF_ASSETSTORE_CASSETSTORAGESCAN_H
+#include "gucefASSETSTORE_CAssetStorageScan.h"
+#define GUCEF_ASSETSTORE_CASSETSTORAGESCAN_H
+#endif /* GUCEF_ASSETSTORE_CASSETSTORAGESCAN_H ? */
 #include "TestHookConversion.h"
 
 using namespace GUCEF;
@@ -237,6 +241,11 @@ RunHookSuite( SHookFixture& fixture )
     bool sourcesWritten = WriteGltfPack( base + "/source/Hook_Both", "Hook Both", "{ \"name\": \"CC BY 4.0\" }", 2 );
     sourcesWritten = WriteGltfPack( base + "/source/Hook_Only", "Hook Only", "{ \"name\": \"CC BY 4.0\" }", 2 ) && sourcesWritten;
     sourcesWritten = WriteGltfPack( base + "/source/Hook_NoLicence", "Hook No Licence", CString::Empty, 1 ) && sourcesWritten;
+    sourcesWritten = WriteGltfPack( base + "/source/Hook_LicenceText", "Hook Licence Text", CString::Empty, 1 ) && sourcesWritten;
+    sourcesWritten = WriteVfsFile( base + "/source/Hook_LicenceText/LICENSE.txt", CString( "Studio Private Terms\nAsk the studio before anything is done with this.\n" ) ) && sourcesWritten;
+    sourcesWritten = WriteGltfPack( base + "/source/Hook_LicenceFile", "Hook Licence File", CString::Empty, 1 ) && sourcesWritten;
+    sourcesWritten = WriteVfsFile( base + "/source/Hook_LicenceFile/licence.json", CString( "{ \"name\": \"CC0 1.0\", \"class\": \"public-domain\" }" ) ) && sourcesWritten;
+    sourcesWritten = WriteGltfPack( base + "/source/Hook_StoreUe", "Hook Store Ue Only", "{ \"name\": \"Standard Licence\", \"restrictions\": [ \"ueOnly\", \"noMachineLearning\" ] }", 1 ) && sourcesWritten;
     sourcesWritten = WriteGltfPack( base + "/source/Hook_Custom", "Hook Custom", "{ \"name\": \"Studio Custom Terms\" }", 1 ) && sourcesWritten;
     sourcesWritten = WriteGltfPack( base + "/source/Hook_Reviewed", "Hook Reviewed", "{ \"name\": \"Studio Custom Terms\", \"restrictions\": [ \"reviewed\" ] }", 1 ) && sourcesWritten;
     sourcesWritten = WriteGltfPack( base + "/source/Hook_UeOnly", "Hook Ue Only", "{ \"name\": \"Standard Licence\", \"restrictions\": [ \"ueOnly\" ] }", 1 ) && sourcesWritten;
@@ -252,6 +261,7 @@ RunHookSuite( SHookFixture& fixture )
     store.SetConverterHook( &hook );
     CString bothId;
     CString laterId;
+    CString licenceTextId;
 
     GUCEF_TESTFW_TESTCASE( ( fixture.label + ": the store opens with the hook on the pipeline" ).C_String() )
         try
@@ -407,20 +417,31 @@ RunHookSuite( SHookFixture& fixture )
         }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": a pack without a licence record is refused by the converter: ingested as original, never a failed ingest" ).C_String() )
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": content of the disk without a licence file is content placed by hand and converts as \"owned\"; a licence.json that states a class converts; a licence text that cannot be classified is refused and nothing is converted" ).C_String() )
         try
         {
+            const CString root = base + "/main";
+            const char* const folders[] = { "Hook_NoLicence", "Hook_LicenceFile" };
+            const char* const classes[] = { "owned", "public-domain" };
+            for ( UInt32 c=0; c<2; ++c )
+            {
+                CAssetIngestResult result;
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == IngestPack( store, base + "/source/" + folders[ c ], "both", result ) );
+                CAssetPackRecord pack;
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( result.packId, pack ) );
+                ASSERT_TRUE( CString( classes[ c ] ) == pack.licence.licenceClass );
+                ASSERT_TRUE( ASSETPACK_STATE_INGESTED == pack.state && !pack.formatsConverted.empty() && pack.conversion.reason.IsNULLOrEmpty() );
+            }
             CAssetIngestResult result;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == IngestPack( store, base + "/source/Hook_NoLicence", "both", result ) );
-            ASSERT_TRUE( ASSETPACK_STATE_CONVERSION_REFUSED == result.state );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == IngestPack( store, base + "/source/Hook_LicenceText", "both", result ) );
             CAssetPackRecord pack;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( result.packId, pack ) );
-            ASSERT_TRUE( pack.stateReason == "conversion refused: the pack has no licence record in the catalogue" );
-            ASSERT_TRUE( HasProblemWith( result.problems, "conversion refused: the pack has no licence record in the catalogue" ) );
+            licenceTextId = result.packId;
+            ASSERT_TRUE( "unknown" == pack.licence.licenceClass && pack.licence.text.HasSubstr( "Ask the studio" ) >= 0 );
+            ASSERT_TRUE( ASSETPACK_STATE_CONVERSION_REFUSED == pack.state && pack.formatsConverted.empty() );
+            ASSERT_TRUE( pack.stateReason.HasSubstr( "conversion refused: " ) == 0 );
             const CPackStorageLayout layout( pack.rootPath );
-            const CString root = base + "/main";
             ASSERT_TRUE( vfs.FileExists( layout.Resolve( root, "original/Models/SM_Tri_01.gltf" ) ) && !vfs.DirExists( layout.GetIntermediateFolder( root, "desktop" ) ) );
-            ASSERT_TRUE( CAssetConversionRecord::OutcomeRefused == pack.conversion.outcome && pack.formatsConverted.empty() );
         }
         catch ( ... )
         {
@@ -575,6 +596,121 @@ RunHookSuite( SHookFixture& fixture )
             settings.cookTarget.Clear();
             hook.SetSettings( settings );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.IsConversionStale( laterId, stale, reason ) && !stale );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": the setting that bypasses licence refusals converts a refused pack of a store and notes it, the licence data stays; a machine caller and content of the disk are refused as before" ).C_String() )
+        try
+        {
+            CAssetIngestRequest ingest;
+            ingest.sourceId = "teststore";
+            ingest.contentPath = base + "/source/Hook_StoreUe";
+            ingest.keep = "both";
+            // what the store says of the item that was downloaded
+            ingest.item.providerId = "teststore";
+            ingest.item.itemId = "item-ue";
+            ingest.item.title = "Hook Store Ue Only";
+            ingest.item.licenceName = "Standard Licence";
+            ingest.item.licenceRestrictions.insert( "ueOnly" );
+            ingest.item.licenceRestrictions.insert( "noMachineLearning" );
+            CAssetIngestResult result;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Ingest( ingest, result ) );
+            CAssetPackRecord pack;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( result.packId, pack ) );
+            ASSERT_TRUE( "teststore" == pack.sourceId && pack.licence.HasRestriction( "ueOnly" ) );
+            // off: refused as before
+            ASSERT_TRUE( ASSETPACK_STATE_CONVERSION_REFUSED == pack.state && pack.formatsConverted.empty() );
+            CAssetConversionOutcome outcome;
+            ASSERT_TRUE( ASSETSTORE_STATUS_REFUSED == store.ConvertPack( result.packId, outcome ) );
+            const CAssetLicence before = pack.licence;
+
+            CAssetLicenceSettings licences;
+            licences.bypassStoreRestrictions = true;
+            store.SetLicenceSettings( licences );
+
+            // a caller that is not the owner is refused whatever the setting says
+            CFutureResult machine = store.ConvertPackAsync( result.packId, true );
+            CAssetConversionOutcome machineOutcome;
+            ASSERT_TRUE( GetFutureResult< CAssetConversionOutcome >( machine, machineOutcome ) );
+            ASSERT_TRUE( ASSETSTORE_STATUS_REFUSED == machineOutcome.status && machineOutcome.licenceBypass.IsNULLOrEmpty() );
+
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.ConvertPack( result.packId, outcome ) );
+            ASSERT_TRUE( outcome.licenceBypass.HasSubstr( "licence restriction bypassed by setting: " ) == 0 && outcome.licenceBypass.HasSubstr( "ueOnly" ) > 0 );
+            ASSERT_TRUE( HasProblemWith( outcome.problems, "licence restriction bypassed by setting: " ) );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( result.packId, pack ) );
+            ASSERT_TRUE( ASSETPACK_STATE_INGESTED == pack.state && !pack.formatsConverted.empty() );
+            ASSERT_TRUE( outcome.licenceBypass == pack.conversion.reason );
+            ASSERT_TRUE( before.licenceClass == pack.licence.licenceClass && before.name == pack.licence.name && before.restrictions == pack.licence.restrictions );
+            const CString root = base + "/main";
+            const CPackStorageLayout layout( pack.rootPath );
+            const CString report = ReadVfsText( layout.Resolve( root, "intermediate/report.json" ) );
+            ASSERT_TRUE( report.HasSubstr( "licence restriction bypassed by setting: " ) >= 0 );
+            const CString licenceText = ReadVfsText( layout.Resolve( root, "intermediate/licence/" + CLicenceRecordBuilder::GetRecordId( pack ) + ".licence.json" ) );
+            CDataNode licenceNode;
+            ASSERT_TRUE( ASSETCONVERTER::CCanonicalJson::Parse( licenceText, licenceNode ) );
+            ASSETCONVERTER::CLicenceRecord record;
+            ASSERT_TRUE( record.Deserialize( licenceNode ) );
+            CString why;
+            ASSERT_TRUE( record.ueOnly && !record.reviewed && !record.AllowsConversion( why ) );
+            ASSERT_TRUE( record.restrictions.end() != record.restrictions.find( ASSETCONVERTER::CLicenceRecord::NoMachineLearning ) );
+
+            // content of the disk is no content of a store: its refusal stays
+            CAssetPackRecord diskPack;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( licenceTextId, diskPack ) );
+            ASSERT_TRUE( "disk" == diskPack.sourceId && diskPack.formatsConverted.empty() );
+            CAssetConversionOutcome diskOutcome;
+            ASSERT_TRUE( ASSETSTORE_STATUS_REFUSED == store.ConvertPack( licenceTextId, diskOutcome ) && diskOutcome.licenceBypass.IsNULLOrEmpty() );
+            store.SetLicenceSettings( CAssetLicenceSettings() );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": a pack that the storage scan adopts converts where it is; a vendor setting that restricts it refuses, and once the setting is gone the next scan lets it convert" ).C_String() )
+        try
+        {
+            const CString root = base + "/main";
+            const CString folder = root + "/original/SelfVendor/Made Pack";
+            ASSERT_TRUE( WriteGltfPack( folder, "Made Pack", CString::Empty, 1 ) );
+            const CString gltfBefore = ReadVfsText( folder + "/Models/SM_Tri_01.gltf" );
+            CAssetStorageScanSettings scanSettings;
+            scanSettings.settleSeconds = 0;
+            scanSettings.vendorLicences = "SelfVendor=royalty-free:ueOnly";
+            store.SetStorageScanSettings( scanSettings );
+            CAssetStorageScanReport report;
+            {
+                CAssetStorageScan scan( store );
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == scan.Run( report ) );
+            }
+            ASSERT_TRUE( 1 == report.adopted );
+            CAssetPackRecord pack;
+            CString assetPath;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.FindPackOfVfsPath( folder + "/Models/SM_Tri_01.gltf", pack, assetPath ) );
+            const CString packId = pack.packId;
+            CAssetConversionOutcome outcome;
+            ASSERT_TRUE( ASSETSTORE_STATUS_REFUSED == store.ConvertPack( packId, outcome ) );
+
+            scanSettings.vendorLicences.Clear();
+            store.SetStorageScanSettings( scanSettings );
+            {
+                CAssetStorageScan scan( store );
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == scan.Run( report ) );
+            }
+            ASSERT_TRUE( 0 == report.adopted && 1 == report.licenceChanges );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.ConvertPack( packId, outcome ) );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( packId, pack ) );
+            ASSERT_TRUE( "owned" == pack.licence.licenceClass && ASSETPACK_STATE_INGESTED == pack.state && !pack.formatsConverted.empty() );
+            const CPackStorageLayout layout( pack.rootPath );
+            ASSERT_TRUE( "SelfVendor/Made Pack" == layout.GetPackFolder() );
+            ASSERT_TRUE( vfs.FileExists( layout.GetIntermediateFolder( root, "desktop" ) + "/pack.assetpack.json" ) );
+            ASSERT_TRUE( !gltfBefore.IsNULLOrEmpty() && gltfBefore == ReadVfsText( folder + "/Models/SM_Tri_01.gltf" ) );
+            ASSERT_FALSE( vfs.FileExists( folder + "/pack.assetpack.json" ) );
         }
         catch ( ... )
         {

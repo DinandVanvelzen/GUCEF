@@ -63,7 +63,8 @@ class CConversionReportEntry;
  *  that called RunPack(), between the assets that its tasks finish, never from a task of the pool.
  *
  *  A run that is asked to stop lets the assets that are being converted finish, does not start the ones that are
- *  waiting, and skips the cooking: the report says that it was cancelled and lists the assets that did not run as
+ *  waiting (a run asked before its first asset starts none; with one thread, a run asked once an asset is reported as
+ *  finished does not start the next), and skips the cooking: the report says that it was cancelled and lists the assets that did not run as
  *  skipped (reason "cancelled"). The cache entries of the assets that finished are written as each finishes, so a
  *  next run of the pack converts only the rest (and cooks what the cancelled run did not cook).
  *

@@ -64,8 +64,31 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetPackListing
 
     void Clear( void );
 
-    /** Lists the files below a VFS folder (recursively, without folders); files are read from there. False when the folder lists nothing */
-    bool LoadFromVfs( const CORE::CString& vfsFolder, UInt32 maxFiles = 200000 );
+    /**
+     *  Lists the files below a VFS folder (recursively, without folders); files are read from there. The files inside its
+     *  archive files are files of the listing too, under the twin folder of their archive file ("a/b.zip/c.glb"), those of
+     *  archive files inside archive files as well: the files a conversion of the folder has (CAssetPackContext::ExpandArchives(),
+     *  the same kinds of archive and depth, an archive an importer takes as a whole stays a file only). The archive files
+     *  are listed through mounts of the listing's own, which end with it: none of them is left open as a folder. A read of
+     *  a file in one opens it (CVFS opens what a path passes through); the sizes of those files are kept
+     *  (TryGetListedSize()), so measuring them opens nothing. 'maxFiles' bounds all files together. False when the folder
+     *  lists nothing. An archive file of a remote mount stays a file only: its content is opened by the remote place, when
+     *  asked for. Without 'listArchiveMembers' no archive file is looked into, which is what a thread that must not take
+     *  that time asks for first (HasArchivesToLookInto() says whether there is more to list)
+     */
+    bool LoadFromVfs( const CORE::CString& vfsFolder, UInt32 maxFiles = 200000, bool listArchiveMembers = true );
+
+    /** Whether a listed file is an archive file that LoadFromVfs() lists the content of */
+    bool HasArchivesToLookInto( void ) const;
+
+    /** Whether the listed path is that of a file inside a listed archive file */
+    bool IsArchiveMember( const CORE::CString& path ) const;
+
+    /** Adds a file whose size is known already */
+    void AddSizedFile( const CORE::CString& path, UInt64 size );
+
+    /** The size of a file that was added with it; false when the listing does not keep one of the file */
+    bool TryGetListedSize( const CORE::CString& path, UInt64& size ) const;
 
     /** Adds a file by its path relative to the root of the listing */
     void AddFile( const CORE::CString& path );
@@ -130,12 +153,14 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetPackListing
 
     typedef GUCEF::map< CORE::CString, CORE::CString > TTextMap;
     typedef GUCEF::map< CORE::CString, CORE::CString > TLowerMap;
+    typedef GUCEF::map< CORE::CString, UInt64 > TSizeMap;
 
     CORE::CString m_vfsRoot;
     CORE::CString m_packName;
     CORE::CString::StringVector m_files;
     TLowerMap m_lowerToListed;
     TTextMap m_texts;
+    TSizeMap m_sizes;       /**< by the path in lower case: the sizes that were given with the files */
 };
 
 /*-------------------------------------------------------------------------//

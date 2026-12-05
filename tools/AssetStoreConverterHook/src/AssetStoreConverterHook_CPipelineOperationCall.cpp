@@ -37,6 +37,23 @@
 #define GUCEF_ASSETSTORE_CASSETROOTEDPATH_H
 #endif /* GUCEF_ASSETSTORE_CASSETROOTEDPATH_H ? */
 
+#ifndef GUCEF_CORE_LOGGING_H
+#include "gucefCORE_Logging.h"
+#define GUCEF_CORE_LOGGING_H
+#endif /* GUCEF_CORE_LOGGING_H ? */
+#ifndef GUCEF_ASSETSTORE_CASSETLICENCESETTINGS_H
+#include "gucefASSETSTORE_CAssetLicenceSettings.h"
+#define GUCEF_ASSETSTORE_CASSETLICENCESETTINGS_H
+#endif /* GUCEF_ASSETSTORE_CASSETLICENCESETTINGS_H ? */
+#ifndef GUCEF_ASSETSTORE_CPRIMARYASSETSTORESETTINGS_H
+#include "gucefASSETSTORE_CPrimaryAssetStoreSettings.h"
+#define GUCEF_ASSETSTORE_CPRIMARYASSETSTORESETTINGS_H
+#endif /* GUCEF_ASSETSTORE_CPRIMARYASSETSTORESETTINGS_H ? */
+#ifndef ASSETSTORECONVERTERHOOK_CCONVERTERLICENCEDECISION_H
+#include "AssetStoreConverterHook_CConverterLicenceDecision.h"
+#define ASSETSTORECONVERTERHOOK_CCONVERTERLICENCEDECISION_H
+#endif /* ASSETSTORECONVERTERHOOK_CCONVERTERLICENCEDECISION_H ? */
+
 #include "AssetStoreConverterHook_CPipelineOperationCall.h"
 
 /*-------------------------------------------------------------------------//
@@ -97,6 +114,7 @@ CPipelineOperationCall::CPipelineOperationCall( const ASSETSTORE::CAssetPipeline
     , principal()
     , exposePurchaseDetails( false )
     , maxUntrustedTextChars( 500 )
+    , licenceBypass()
 {GUCEF_TRACE;
 
     principal = GetArgument( "principal" );
@@ -225,6 +243,27 @@ CPipelineOperationCall::ApplyRedoArguments( ASSETCONVERTER::CAssetPipelineOption
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CPipelineOperationCall::IsLicenceBypassed( const CConverterLicenceDecision& licence, const CORE::CString& manifestStore ) const
+{GUCEF_TRACE;
+
+    if ( !request.bypassLicence )
+        return false;
+    const CORE::CString store = licence.recordFound && !licence.record.store.IsNULLOrEmpty() ? licence.record.store : manifestStore;
+    return !store.IsNULLOrEmpty() && store.Lowercase() != ASSETSTORE::CPrimaryAssetStoreSettings::DiskSourceId;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CPipelineOperationCall::NoteLicenceBypass( const CORE::CString& packId, const CORE::CString& reason )
+{GUCEF_TRACE;
+
+    licenceBypass = ASSETSTORE::CAssetLicenceSettings::MakeBypassNote( reason );
+    GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "AssetStoreConverterHook: Pack " << packId << ": " << request.operation << ": " << licenceBypass );
+}
+
+/*-------------------------------------------------------------------------*/
 
 bool
 CPipelineOperationCall::GetBoolArgument( const CORE::CString& name, bool defaultValue ) const

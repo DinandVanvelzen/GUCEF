@@ -267,6 +267,8 @@ FinishRun( CPipelineOperationCall& call, const CORE::CString& packId, ASSETCONVE
     document.SetAttribute( "cancelled", report.IsCancelled() );
     document.SetAttribute( "refused", report.IsRefused() );
     CPipelineOperationCall::SetTextOrNull( document, "refusalReason", report.GetRefusalReason() );
+    if ( !call.licenceBypass.IsNULLOrEmpty() )
+        document.SetAttribute( "licenceBypass", call.licenceBypass );
     document.SetAttribute( "locked", report.IsLocked() );
     CPipelineOperationCall::SetTextOrNull( document, "lockHolder", report.GetLockHolder() );
     document.SetAttribute( "clean", ran && !report.HasFailures() && !report.IsCancelled() && !report.IsRefused() && !report.IsLocked() );
@@ -373,6 +375,9 @@ bool
 CheckBeforeRun( CPipelineOperationCall& call, const ASSETCONVERTER::CAssetPackManifest& manifest, const CConverterLicenceDecision& licence, bool checkLock )
 {GUCEF_TRACE;
 
+    if ( !licence.conversionAllowed && call.IsLicenceBypassed( licence, manifest.store ) )
+        call.NoteLicenceBypass( manifest.id, licence.reason );
+    else
     if ( !licence.conversionAllowed )
     {
         call.Fail( CPipelineOperationCall::ErrorLicenceRefused, "the licence record does not allow the conversion: " + licence.reason );
@@ -423,6 +428,7 @@ RunManifest( CPipelineOperationCall& call, const CORE::CString& packId, const AS
 
     CCallPipelineObserver observer( call.observer );
     options.observer = &observer;
+    options.bypassLicence = !call.licenceBypass.IsNULLOrEmpty();
     ASSETCONVERTER::CAssetPipeline pipeline;
     ASSETCONVERTER::CConversionReport report;
     const UInt64 start = MT::PrecisionTickCount();

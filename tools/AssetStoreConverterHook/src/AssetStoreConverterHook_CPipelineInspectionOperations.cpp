@@ -209,11 +209,12 @@ FindLastActivity( const ASSETCONVERTER::CImportActivityLog& log, const CORE::CSt
 
 /** The plan of one asset of the pack, as a run would treat it now */
 bool
-PlanAsset( const CConverterPack& pack, const CORE::CString& assetPath, ASSETCONVERTER::CAssetPlanEntry& entry, ASSETCONVERTER::CAssetPackPlan& plan )
+PlanAsset( const CPipelineOperationCall& call, const CConverterPack& pack, const CORE::CString& assetPath, ASSETCONVERTER::CAssetPlanEntry& entry, ASSETCONVERTER::CAssetPackPlan& plan )
 {GUCEF_TRACE;
 
     ASSETCONVERTER::CAssetPipelineOptions options;
     options.assetGlobs.push_back( assetPath );
+    options.bypassLicence = !pack.licence.conversionAllowed && call.IsLicenceBypassed( pack.licence, pack.manifest.store );
     ASSETCONVERTER::CAssetPipeline pipeline;
     if ( !pipeline.PlanPack( pack.manifest, options, plan ) )
         return false;
@@ -832,7 +833,7 @@ CPipelineInspectionOperations::ExplainReimport( CPipelineOperationCall& call )
 
     ASSETCONVERTER::CAssetPlanEntry entry;
     ASSETCONVERTER::CAssetPackPlan plan;
-    if ( !PlanAsset( pack, assetPath, entry, plan ) )
+    if ( !PlanAsset( call, pack, assetPath, entry, plan ) )
     {
         if ( !plan.conversionAllowed && !plan.licenceReason.IsNULLOrEmpty() )
             return call.Fail( CPipelineOperationCall::ErrorLicenceRefused, "the pack is refused by its licence record: " + pack.licence.reason );

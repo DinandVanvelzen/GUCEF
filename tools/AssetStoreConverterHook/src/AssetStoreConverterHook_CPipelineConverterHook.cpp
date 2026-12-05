@@ -78,6 +78,10 @@
 #include "AssetStoreConverterHook_CLicenceRecordBuilder.h"
 #define ASSETSTORECONVERTERHOOK_CLICENCERECORDBUILDER_H
 #endif /* ASSETSTORECONVERTERHOOK_CLICENCERECORDBUILDER_H ? */
+#ifndef GUCEF_ASSETSTORE_CASSETLICENCESETTINGS_H
+#include "gucefASSETSTORE_CAssetLicenceSettings.h"
+#define GUCEF_ASSETSTORE_CASSETLICENCESETTINGS_H
+#endif /* GUCEF_ASSETSTORE_CASSETLICENCESETTINGS_H ? */
 
 #ifndef ASSETSTORECONVERTERHOOK_CPACKINDEXOPERATIONS_H
 #include "AssetStoreConverterHook_CPackIndexOperations.h"
@@ -387,6 +391,38 @@ CPipelineConverterHook::BuildManifest( const ASSETSTORE::CAssetConversionRequest
 /*-------------------------------------------------------------------------*/
 
 ASSETSTORE::TAssetStoreStatus
+CPipelineConverterHook::UpdateLicenceRecord( const ASSETSTORE::CAssetPackRecord& pack, const CORE::CString& intermediateVfsFolder )
+{GUCEF_TRACE;
+
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    const CORE::CString folder = ASSETCONVERTER::CVfsPaths::Normalize( intermediateVfsFolder );
+    const CORE::CString manifestPath = ASSETCONVERTER::CVfsPaths::Join( folder, "pack.assetpack.json" );
+    CORE::CDataNode manifest;
+    if ( !vfs.FileExists( manifestPath ) )
+        return ASSETSTORE::ASSETSTORE_STATUS_OK;
+    if ( !ASSETCONVERTER::CCanonicalJson::Load( manifestPath, manifest ) )
+        return ASSETSTORE::ASSETSTORE_STATUS_IO_ERROR;
+    const CORE::CString recordId = CLicenceRecordBuilder::GetRecordId( pack );
+    ASSETCONVERTER::CLicenceRecord licence;
+    CORE::CString problem;
+    if ( CLicenceRecordBuilder::Build( pack, GetSettings(), licence, problem ) )
+    {
+        const CORE::CString licenceFolder = ASSETCONVERTER::CVfsPaths::Join( folder, "licence" );
+        if ( !vfs.DirExists( licenceFolder ) )
+            vfs.CreateDir( licenceFolder );
+        CORE::CDataNode licenceNode( "licence", GUCEF_DATATYPE_OBJECT );
+        licence.Serialize( licenceNode );
+        if ( !ASSETCONVERTER::CCanonicalJson::Store( ASSETCONVERTER::CVfsPaths::Join( licenceFolder, recordId + ".licence.json" ), licenceNode ) )
+            return ASSETSTORE::ASSETSTORE_STATUS_IO_ERROR;
+    }
+    // a pack without a licence record now names one that is not there: refused, and its content withheld
+    manifest.SetAttribute( "licenceRecord", recordId );
+    return ASSETCONVERTER::CCanonicalJson::Store( manifestPath, manifest ) ? ASSETSTORE::ASSETSTORE_STATUS_OK : ASSETSTORE::ASSETSTORE_STATUS_IO_ERROR;
+}
+
+/*-------------------------------------------------------------------------*/
+
+ASSETSTORE::TAssetStoreStatus
 CPipelineConverterHook::ConvertPack( const ASSETSTORE::CAssetConversionRequest& request ,
                                      ASSETSTORE::TAssetRecordVector& assets             ,
                                      ASSETSTORE::CAssetConversionOutcome& outcome       )
@@ -401,13 +437,24 @@ CPipelineConverterHook::ConvertPack( const ASSETSTORE::CAssetConversionRequest& 
     // the licence decides first: nothing is written for a pack that is refused
     ASSETCONVERTER::CLicenceRecord licence;
     CORE::CString reason;
-    if ( !CLicenceRecordBuilder::Build( request.pack, settings, licence, reason ) || !licence.AllowsConversion( reason ) )
+    const bool hasRecord = CLicenceRecordBuilder::Build( request.pack, settings, licence, reason );
+    outcome.licenceBypass.Clear();
+    if ( !hasRecord || !licence.AllowsConversion( reason ) )
     {
-        outcome.status = ASSETSTORE::ASSETSTORE_STATUS_REFUSED;
-        outcome.message = reason;
-        outcome.record.reason = reason;
-        GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetStoreConverterHook: Pack " << request.pack.packId << " is not converted: " << reason );
-        return outcome.status;
+        if ( !request.bypassLicence )
+        {
+            outcome.status = ASSETSTORE::ASSETSTORE_STATUS_REFUSED;
+            outcome.message = reason;
+            outcome.record.reason = reason;
+            GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetStoreConverterHook: Pack " << request.pack.packId << " is not converted: " << reason );
+            return outcome.status;
+        }
+        // the owner takes the responsibility: the record says what the licence says, and no record is made up for a pack that
+        // has none, so what others are given of it is decided as before
+        outcome.licenceBypass = ASSETSTORE::CAssetLicenceSettings::MakeBypassNote( reason );
+        outcome.record.reason = outcome.licenceBypass;
+        outcome.problems.push_back( outcome.licenceBypass );
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "AssetStoreConverterHook: Pack " << request.pack.packId << ": " << outcome.licenceBypass );
     }
 
     // the folders, the licence record and the manifest
@@ -449,7 +496,7 @@ CPipelineConverterHook::ConvertPack( const ASSETSTORE::CAssetConversionRequest& 
     // a cook only run reads the intermediate of the pack and writes the cooked files elsewhere: the manifest and the licence
     // record of the intermediate stay as the conversion of the intermediate wrote them
     if ( !request.cookOnly &&
-         ( !ASSETCONVERTER::CCanonicalJson::Store( manifest.GetLicenceRecordPath(), licenceNode ) ||
+         ( ( hasRecord && !ASSETCONVERTER::CCanonicalJson::Store( manifest.GetLicenceRecordPath(), licenceNode ) ) ||
            !ASSETCONVERTER::CCanonicalJson::Store( ASSETCONVERTER::CVfsPaths::Join( convertedFolder, "pack.assetpack.json" ), manifestNode ) ) )
     {
         outcome.status = ASSETSTORE::ASSETSTORE_STATUS_IO_ERROR;
@@ -459,6 +506,7 @@ CPipelineConverterHook::ConvertPack( const ASSETSTORE::CAssetConversionRequest& 
 
     // the run
     ASSETCONVERTER::CAssetPipelineOptions options;
+    options.bypassLicence = !outcome.licenceBypass.IsNULLOrEmpty();
     options.reimport = request.reconvert && !request.cookOnly;
     // a reprocessing job of the service gives its share of the threads and a pool of its own; other runs use the settings
     options.threads = request.maxThreads > 0 ? request.maxThreads : settings.threads;
@@ -507,6 +555,27 @@ CPipelineConverterHook::ConvertPack( const ASSETSTORE::CAssetConversionRequest& 
         outcome.status = ASSETSTORE::ASSETSTORE_STATUS_REFUSED;
         outcome.message = report.GetRefusalReason();
         outcome.record.reason = outcome.message;
+        return outcome.status;
+    }
+    // what was asked for and is not answered, by name; a run that answers none of it did nothing and has failed
+    const ASSETCONVERTER::CConversionReport::TUnmatchedVector& unmatched = report.GetUnmatchedRequests();
+    CORE::CString unmatchedText;
+    bool anyMissing = false;
+    for ( size_t u=0; u<unmatched.size() && u<MaxProblemsFromReport; ++u )
+    {
+        const CORE::CString text = "\"" + unmatched[ u ].request + "\" was asked for: " + unmatched[ u ].reason;
+        outcome.problems.push_back( text );
+        unmatchedText += ( unmatchedText.IsNULLOrEmpty() ? CORE::CString::Empty : CORE::CString( "; " ) ) + text;
+        anyMissing = anyMissing || unmatched[ u ].missing;
+    }
+    if ( unmatched.size() > MaxProblemsFromReport )
+        unmatchedText += "; and " + CORE::ToString( (UInt32) ( unmatched.size() - MaxProblemsFromReport ) ) + " more";
+    if ( report.HasNothingMatched() )
+    {
+        // not a failed conversion of the pack: its record and its outputs stay as they are
+        outcome.status = anyMissing ? ASSETSTORE::ASSETSTORE_STATUS_NOT_FOUND : ASSETSTORE::ASSETSTORE_STATUS_UNSUPPORTED;
+        outcome.message = "nothing was converted: " + unmatchedText;
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "AssetStoreConverterHook: Pack " << request.pack.packId << ": " << outcome.message );
         return outcome.status;
     }
     bool failedRun = false;

@@ -35,6 +35,31 @@
 #define GUCEF_VFS_CVFS_H
 #endif /* GUCEF_VFS_CVFS_H ? */
 
+#ifndef GUCEF_VFS_CVFSSUBARCHIVELEASE_H
+#include "gucefVFS_CVfsSubArchiveLease.h"
+#define GUCEF_VFS_CVFSSUBARCHIVELEASE_H
+#endif /* GUCEF_VFS_CVFSSUBARCHIVELEASE_H ? */
+
+#ifndef GUCEF_CORE_LOGGING_H
+#include "gucefCORE_Logging.h"
+#define GUCEF_CORE_LOGGING_H
+#endif /* GUCEF_CORE_LOGGING_H ? */
+
+#ifndef ASSETCONVERTERLIB_CASSETCONVERTERGLOBAL_H
+#include "AssetConverterLib_CAssetConverterGlobal.h"
+#define ASSETCONVERTERLIB_CASSETCONVERTERGLOBAL_H
+#endif /* ASSETCONVERTERLIB_CASSETCONVERTERGLOBAL_H ? */
+
+#ifndef ASSETCONVERTERLIB_CASSETPLUGINREGISTRY_H
+#include "AssetConverterLib_CAssetPluginRegistry.h"
+#define ASSETCONVERTERLIB_CASSETPLUGINREGISTRY_H
+#endif /* ASSETCONVERTERLIB_CASSETPLUGINREGISTRY_H ? */
+
+#ifndef ASSETCONVERTERLIB_CASSETPACKCONTEXT_H
+#include "AssetConverterLib_CAssetPackContext.h"
+#define ASSETCONVERTERLIB_CASSETPACKCONTEXT_H
+#endif /* ASSETCONVERTERLIB_CASSETPACKCONTEXT_H ? */
+
 #ifndef ASSETCONVERTERLIB_CVFSPATHS_H
 #include "AssetConverterLib_CVfsPaths.h"
 #define ASSETCONVERTERLIB_CVFSPATHS_H
@@ -53,6 +78,117 @@ namespace ASSETCONVERTER {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
+//      UTILITIES                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+namespace {
+
+/** A mount of an archive file for as long as the object lives, in a place of its own */
+class CListingArchiveMount
+{
+    public:
+
+    CListingArchiveMount( const CORE::CString& vfsPath, const CORE::CString& archiveType, const void* owner, UInt32 depth )
+        : m_name( "assetlisting:" + CORE::ToString( (UInt64) (size_t) owner ) + ":" + CORE::ToString( depth ) )
+        , m_mountPoint( "assetlisting/" + CORE::ToString( (UInt64) (size_t) owner ) + "/" + CORE::ToString( depth ) )
+        , m_mounted( false )
+    {
+        VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+        // by its path, which every archive type supports; else from the opened file, which works for archives in archives
+        m_mounted = vfs.MountArchive( m_name, vfsPath, archiveType, m_mountPoint, false, false );
+        if ( !m_mounted )
+        {
+            VFS::TBasicVfsResourcePtr resource = vfs.GetFile( vfsPath, "rb", false );
+            m_mounted = !resource.IsNULL() && vfs.MountArchive( m_name, resource, archiveType, m_mountPoint, false );
+        }
+    }
+
+    ~CListingArchiveMount()
+    {
+        if ( m_mounted )
+            VFS::CVfsGlobal::Instance()->GetVfs().UnmountArchiveByName( m_name );
+    }
+
+    bool IsMounted( void ) const { return m_mounted; }
+
+    const CORE::CString& GetMountPoint( void ) const { return m_mountPoint; }
+
+    private:
+
+    CListingArchiveMount( const CListingArchiveMount& src );              /**< not implemented: it owns a mount */
+    CListingArchiveMount& operator=( const CListingArchiveMount& src );   /**< not implemented: it owns a mount */
+
+    CORE::CString m_name;
+    CORE::CString m_mountPoint;
+    bool m_mounted;
+};
+
+/** Whether the listed file is an archive file whose content a listing holds: one of a local mount, a remote place opens its own */
+bool
+IsArchiveToLookInto( const CORE::CString& vfsRoot, const CORE::CString& path )
+{
+    if ( !CAssetPackContext::IsContentArchive( path ) )
+        return false;
+    VFS::CVFS::TArchivePtr archive;
+    CORE::CString remainder;
+    return !VFS::CVfsGlobal::Instance()->GetVfs().ResolveMount( CVfsPaths::Join( vfsRoot, path ), archive, remainder ) ||
+           archive.IsNULL() || GUCEF_NULL == archive->GetRemoteArchiveInterface();
+}
+
+/**
+ *  Adds the files inside an archive file of a listing of a folder, and inside the archive files among them, to the listing.
+ *  'vfsPath' is where the archive file can be read now: below the folder, or in the mount of the archive file around it
+ */
+void
+AddArchiveMembers( CAssetPackListing& listing, const CORE::CString& archivePath, const CORE::CString& vfsPath, UInt32 depth, UInt32 maxFiles,
+                   const GUCEF::vector< TAssetImporterPtr >& importers, CAssetPackContext& noPack )
+{
+    if ( depth > CAssetPackContext::MaxArchiveDepth || listing.GetFileCount() >= maxFiles )
+        return;
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    CORE::CString archiveType;
+    if ( !vfs.TryGetArchiveTypeForFile( vfsPath, archiveType ) )
+        return;
+    const CORE::CString listedVfsPath = CVfsPaths::Join( listing.GetVfsRoot(), archivePath );
+    for ( size_t i=0; i<importers.size(); ++i )
+        if ( importers[ i ]->ConsumesArchive( listedVfsPath, noPack ) )
+            return;
+
+    CListingArchiveMount mount( vfsPath, archiveType, &listing, depth );
+    if ( !mount.IsMounted() )
+    {
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "AssetPackListing: The files of " << listedVfsPath << " are not listed, it cannot be opened as " << archiveType );
+        return;
+    }
+    VFS::CVFS::TStringVector listed;
+    vfs.GetFileList( listed, mount.GetMountPoint(), true, true, CORE::CString::Empty, maxFiles );
+    CORE::CString::StringVector nested;
+    for ( size_t i=0; i<listed.size() && listing.GetFileCount() < maxFiles; ++i )
+    {
+        CORE::CString inside;
+        const CORE::CString path = CVfsPaths::Normalize( listed[ i ] );
+        if ( !CVfsPaths::MakeRelative( mount.GetMountPoint(), path, inside ) )
+            inside = path;
+        const CORE::CString::StringVector parts = inside.ParseElements( '/', false );
+        bool leaves = parts.empty();
+        for ( size_t p=0; p<parts.size() && !leaves; ++p )
+            leaves = "." == parts[ p ] || ".." == parts[ p ];
+        if ( leaves )
+            continue;
+        listing.AddSizedFile( archivePath + "/" + inside, vfs.GetFileSize( CVfsPaths::Join( mount.GetMountPoint(), inside ) ) );
+        if ( CAssetPackContext::IsContentArchive( inside ) )
+            nested.push_back( inside );
+    }
+    std::sort( nested.begin(), nested.end() );
+    for ( size_t n=0; n<nested.size(); ++n )
+        AddArchiveMembers( listing, archivePath + "/" + nested[ n ], CVfsPaths::Join( mount.GetMountPoint(), nested[ n ] ), depth + 1, maxFiles, importers, noPack );
+}
+
+}
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
 //      IMPLEMENTATION                                                     //
 //                                                                         //
 //-------------------------------------------------------------------------*/
@@ -63,6 +199,7 @@ CAssetPackListing::CAssetPackListing( void )
     , m_files()
     , m_lowerToListed()
     , m_texts()
+    , m_sizes()
 {GUCEF_TRACE;
 
 }
@@ -78,12 +215,13 @@ CAssetPackListing::Clear( void )
     m_files.clear();
     m_lowerToListed.clear();
     m_texts.clear();
+    m_sizes.clear();
 }
 
 /*-------------------------------------------------------------------------*/
 
 bool
-CAssetPackListing::LoadFromVfs( const CORE::CString& vfsFolder, UInt32 maxFiles )
+CAssetPackListing::LoadFromVfs( const CORE::CString& vfsFolder, UInt32 maxFiles, bool listArchiveMembers )
 {GUCEF_TRACE;
 
     Clear();
@@ -99,7 +237,47 @@ CAssetPackListing::LoadFromVfs( const CORE::CString& vfsFolder, UInt32 maxFiles 
             AddFile( path );
     }
     std::sort( m_files.begin(), m_files.end() );
+
+    CORE::CString::StringVector archives;
+    for ( size_t i=0; listArchiveMembers && i<m_files.size(); ++i )
+        if ( IsArchiveToLookInto( m_vfsRoot, m_files[ i ] ) )
+            archives.push_back( m_files[ i ] );
+    if ( !archives.empty() )
+    {
+        GUCEF::vector< TAssetImporterPtr > importers;
+        CAssetConverterGlobal::Instance()->GetPluginRegistry().GetImporters( importers );
+        CAssetPackContext noPack;       // what the importers are asked with: there is no manifest to a listing
+        for ( size_t a=0; a<archives.size(); ++a )
+            AddArchiveMembers( *this, archives[ a ], CVfsPaths::Join( m_vfsRoot, archives[ a ] ), 1, maxFiles, importers, noPack );
+        std::sort( m_files.begin(), m_files.end() );
+    }
     return !m_files.empty();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetPackListing::HasArchivesToLookInto( void ) const
+{GUCEF_TRACE;
+
+    for ( size_t i=0; i<m_files.size(); ++i )
+        if ( IsArchiveToLookInto( m_vfsRoot, m_files[ i ] ) )
+            return true;
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetPackListing::IsArchiveMember( const CORE::CString& path ) const
+{GUCEF_TRACE;
+
+    CORE::CString::StringVector archiveFiles;
+    VFS::CVfsSubArchiveLease::GetArchiveFilesOfPath( path, archiveFiles );
+    for ( size_t a=0; a<archiveFiles.size(); ++a )
+        if ( HasFile( archiveFiles[ a ] ) )
+            return true;
+    return false;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -122,6 +300,31 @@ CAssetPackListing::AddFile( const CORE::CString& path, const CORE::CString& text
 
     AddFile( path );
     m_texts[ path.Lowercase() ] = text;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetPackListing::AddSizedFile( const CORE::CString& path, UInt64 size )
+{GUCEF_TRACE;
+
+    if ( path.IsNULLOrEmpty() )
+        return;
+    AddFile( path );
+    m_sizes[ path.Lowercase() ] = size;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetPackListing::TryGetListedSize( const CORE::CString& path, UInt64& size ) const
+{GUCEF_TRACE;
+
+    TSizeMap::const_iterator i = m_sizes.find( path.Lowercase() );
+    if ( i == m_sizes.end() )
+        return false;
+    size = (*i).second;
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/

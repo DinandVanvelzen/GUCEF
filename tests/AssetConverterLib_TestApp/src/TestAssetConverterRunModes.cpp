@@ -386,6 +386,30 @@ PerformAssetConverterRunModeTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Cancel: a run asked to stop before its first asset queues nothing, also with threads that would take a task the moment it is queued" )
+    try
+    {
+        const CORE::CString manifest = WriteLargerPack( "stopbeforestart" );
+        CStubCooker& cooker = GetStubCooker();
+        cooker.cookedAssets.clear();
+        CRunModeObserver stopping( 0 );
+        CAssetPipelineOptions options;
+        options.observer = &stopping;
+        options.threads = 4;
+        options.threadPoolName = "AssetConverterStopBeforeStartTest";
+        const UInt32 importsBefore = GetStubImporter().importCount;
+        CAssetPipeline pipeline;
+        CConversionReport report;
+        ASSERT_FALSE( Run( manifest, pipeline, report, options ) );
+        ASSERT_TRUE( report.IsCancelled() && 6 == report.GetAssetCount( ASSETSTATUS_SKIPPED ) && 0 == stopping.finished && cooker.cookedAssets.empty() );
+        ASSERT_TRUE( importsBefore == GetStubImporter().importCount );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Lock: a run while the intermediate is locked writes nothing and says who holds it; a stale lock is taken over; a lock of another host is not" )
     try
     {

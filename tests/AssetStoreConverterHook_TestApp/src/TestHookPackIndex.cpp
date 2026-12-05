@@ -171,7 +171,7 @@ RunHookPackIndexSuite( SHookIndexFixture& fixture )
 
     bool sourcesWritten = WriteGltfPack( base + "/source/Idx_Both", "Idx Both", "{ \"name\": \"CC BY 4.0\" }", 2 );
     sourcesWritten = WriteGltfPack( base + "/source/Idx_Only", "Idx Only", "{ \"name\": \"CC BY 4.0\" }", 3 ) && sourcesWritten;
-    sourcesWritten = WriteGltfPack( base + "/source/Idx_NoLicence", "Idx No Licence", CString::Empty, 1 ) && sourcesWritten;
+    sourcesWritten = WriteGltfPack( base + "/source/Idx_NoLicence", "Idx No Licence", "{ \"name\": \"Standard Licence\", \"restrictions\": [ \"ueOnly\" ] }", 1 ) && sourcesWritten;
     sourcesWritten = WriteGltfPack( base + "/source/Idx_Learning", "Idx Learning", "{ \"name\": \"CC BY 4.0\", \"restrictions\": [ \"noMachineLearning\" ] }", 1 ) && sourcesWritten;
 
     CPrimaryAssetStore store;
@@ -399,7 +399,7 @@ RunHookPackIndexSuite( SHookIndexFixture& fixture )
             CAssetPackIndexInfo info;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPackIndexInfo( learningId, true, info ) && info.HasLicenceRestriction( CAssetLicence::NoMachineLearning ) );
 
-            // no licence record: the conversion is refused, the index is made
+            // a licence that refuses: the conversion is refused, the index is made
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == Ingest( store, base + "/source/Idx_NoLicence", "both", result ) );
             noLicenceId = result.packId;
             ASSERT_TRUE( ASSETSTORE_STATUS_NOT_FOUND == store.GetPackIndexInfo( noLicenceId, false, info ) );

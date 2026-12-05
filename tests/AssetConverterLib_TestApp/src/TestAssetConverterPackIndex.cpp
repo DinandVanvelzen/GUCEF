@@ -210,6 +210,29 @@ IndexFolder( const CORE::CString& name )
     return "work/" + name;
 }
 
+/** Writes a zip of the work folder with members from files of the disk */
+bool
+WriteZipOfWorkFiles( const CORE::CString& zipPath, const char* const* memberNames, const CORE::CString::StringVector& diskPaths )
+{
+    VFS::CVFS::TArchiveWriterPtr writer = VFS::CVfsGlobal::Instance()->GetVfs().CreateArchiveWriter( "zip" );
+    if ( writer.IsNULL() )
+        return false;
+    CORE::CFileAccess output( WorkDiskPath( zipPath ), "wb" );
+    if ( !writer->Open( output ) )
+        return false;
+    VFS::CArchiveWriterEntrySettings entrySettings;
+    bool added = true;
+    for ( size_t i=0; i<diskPaths.size() && added; ++i )
+        added = writer->AddFileFromPath( memberNames[ i ], diskPaths[ i ], entrySettings );
+    return writer->Close() && added;
+}
+
+bool
+IsListed( const CORE::CString::StringVector& files, const CORE::CString& path )
+{
+    return files.end() != std::find( files.begin(), files.end(), path );
+}
+
 CORE::CString
 TextOfManifest( const CORE::CString& folder )
 {
@@ -724,6 +747,87 @@ PerformAssetConverterPackIndexTests( void )
         ASSERT_TRUE( result.structureBuilt && CPackGateDecision::OUTCOME_STALE == result.indexDecision.outcome && ACTIVITYREASON_SOURCE_CHANGED == result.indexDecision.reason );
         ASSERT_TRUE( 2 == result.recordsKept && 1 == result.resourcesAnalysed );
         ASSERT_TRUE( doc.FindResourceByPath( "props/rock.png" )->GetStat( "width", width ) && 16 == width );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Listing of a folder: the files inside its archive files are listed under their twin folders, archives inside archives too, the files a conversion of the folder has; they are read and measured" )
+    try
+    {
+        MakeWorkFolder( "listzip" );
+        ASSERT_TRUE( WriteWorkFile( "listzip/stage/deep.txt", "twenty bytes of text" ) );
+        static const char* const innerNames[] = { "notes/deep.txt" };
+        CORE::CString::StringVector sources( 1, WorkDiskPath( "listzip/stage/deep.txt" ) );
+        ASSERT_TRUE( WriteZipOfWorkFiles( "listzip/stage/inner.zip", innerNames, sources ) );
+        static const char* const outerNames[] = { "readme.txt", "more/inner.zip" };
+        sources.push_back( WorkDiskPath( "listzip/stage/inner.zip" ) );
+        ASSERT_TRUE( WriteWorkFile( "listzip/src/props/rock.txt", "twelve bytes" ) );
+        ASSERT_TRUE( WriteZipOfWorkFiles( "listzip/src/props/pack.zip", outerNames, sources ) );
+
+        CAssetPackListing listing;
+        ASSERT_TRUE( listing.LoadFromVfs( "work/listzip/src" ) );
+        const CORE::CString::StringVector files = listing.GetFiles();
+        ASSERT_TRUE( 5 == files.size() && IsListed( files, "props/rock.txt" ) && IsListed( files, "props/pack.zip" ) );
+        ASSERT_TRUE( IsListed( files, "props/pack.zip/readme.txt" ) && IsListed( files, "props/pack.zip/more/inner.zip" ) );
+        ASSERT_TRUE( IsListed( files, "props/pack.zip/more/inner.zip/notes/deep.txt" ) );
+        UInt64 listedSize = 0;
+        ASSERT_TRUE( listing.TryGetListedSize( "props/pack.zip/more/inner.zip/notes/deep.txt", listedSize ) && 20 == listedSize );
+        // listing leaves no archive file open as a folder
+        ASSERT_TRUE( 0 == VFS::CVfsGlobal::Instance()->GetVfs().GetSubArchiveHost().GetOpenCount() );
+        CORE::CString text;
+        ASSERT_TRUE( listing.ReadText( "props/pack.zip/more/inner.zip/notes/deep.txt", text, 100 ) && "twenty bytes of text" == text );
+        CPackIndexBuildOptions options;
+        options.plugins[ "recogniser:test" ] = 1;
+        CPackIndexUpdater updater( Kinds() );
+        CPackIndexUpdateOptions update;
+        update.level = CPackIndexUpdateOptions::LEVEL_STRUCTURE;
+        CPackIndexDocument doc;
+        CPackIndexRunResult result;
+        ASSERT_TRUE( updater.EnsureIndex( listing, CAssetPackProfile(), options, update, "work/listzip/index", doc, result ) );
+        const CPackIndexResource* deep = doc.FindResourceByPath( "props/pack.zip/more/inner.zip/notes/deep.txt" );
+        ASSERT_TRUE( GUCEF_NULL != deep && 20 == deep->size );
+
+        // the files a conversion of the same folder has
+        ASSERT_TRUE( WriteWorkFile( "listzip/pack.assetpack.json", "{ \"id\": \"listzip\", \"source\": \"src\" }" ) );
+        CAssetPackManifest manifest;
+        ASSERT_TRUE( manifest.Load( "work/listzip/pack.assetpack.json" ) );
+        {
+            CAssetPackContext context;
+            ASSERT_TRUE( context.Open( manifest ) );
+            context.ExpandArchives( CAssetPackContext::TImporterVector() );
+            ASSERT_TRUE( context.GetFiles() == files );
+        }
+
+        // no more files than asked for, whatever the archives hold
+        CAssetPackListing few;
+        ASSERT_TRUE( few.LoadFromVfs( "work/listzip/src", 3 ) && 3 == few.GetFileCount() );
+
+        // archives are looked into to the depth the conversion opens them to
+        ASSERT_TRUE( WriteWorkFile( "listzip/stage/m.txt", "m" ) );
+        CORE::CString inner;
+        for ( UInt32 level=10; level>0; --level )
+        {
+            const CORE::CString zip = level > 1 ? "listzip/stage/level" + CORE::ToString( level ) + ".zip" : CORE::CString( "listzip/deepsrc/level1.zip" );
+            const CORE::CString nextName = "level" + CORE::ToString( level + 1 ) + ".zip";
+            const char* names[] = { "m.txt", nextName.C_String() };
+            CORE::CString::StringVector parts( 1, WorkDiskPath( "listzip/stage/m.txt" ) );
+            if ( !inner.IsNULLOrEmpty() )
+                parts.push_back( WorkDiskPath( inner ) );
+            if ( 1 == level )
+                ASSERT_TRUE( WriteWorkFile( "listzip/deepsrc/place.txt", "makes the folder" ) );
+            ASSERT_TRUE( WriteZipOfWorkFiles( zip, names, parts ) );
+            inner = zip;
+        }
+        CAssetPackListing deepListing;
+        ASSERT_TRUE( deepListing.LoadFromVfs( "work/listzip/deepsrc" ) );
+        CORE::CString path = "level1.zip";
+        for ( UInt32 level=2; level<=9; ++level )
+            path += "/level" + CORE::ToString( level ) + ".zip";
+        ASSERT_TRUE( IsListed( deepListing.GetFiles(), path ) && !IsListed( deepListing.GetFiles(), path + "/m.txt" ) );
+        ASSERT_TRUE( 1 + 1 + 2 * CAssetPackContext::MaxArchiveDepth == deepListing.GetFileCount() );
     }
     catch ( ... )
     {

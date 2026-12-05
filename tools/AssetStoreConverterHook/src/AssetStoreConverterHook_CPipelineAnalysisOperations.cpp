@@ -334,6 +334,7 @@ CPipelineAnalysisOperations::ConvertPlan( CPipelineOperationCall& call, CPipelin
     options.reimport = call.request.reimport;
     options.force = call.request.force;
     call.ApplyRedoArguments( options );
+    options.bypassLicence = !pack.licence.conversionAllowed && call.IsLicenceBypassed( pack.licence, pack.manifest.store );
     ASSETCONVERTER::CAssetPipeline pipeline;
     ASSETCONVERTER::CAssetPackPlan plan;
     if ( !pipeline.PlanPack( pack.manifest, options, plan ) )
@@ -343,6 +344,11 @@ CPipelineAnalysisOperations::ConvertPlan( CPipelineOperationCall& call, CPipelin
     document.SetAttribute( "packId", pack.packId );
     CORE::CDataNode* licence = document.AddChild( "licence", GUCEF_DATATYPE_OBJECT );
     licence->SetAttribute( "conversionAllowed", plan.conversionAllowed );
+    if ( options.bypassLicence )
+    {
+        call.NoteLicenceBypass( pack.packId, pack.licence.reason );
+        document.SetAttribute( "licenceBypass", call.licenceBypass );
+    }
     CPipelineOperationCall::SetTextOrNull( *licence, "reason", plan.conversionAllowed ? CORE::CString::Empty : pack.licence.reason );
     licence->SetValuesOfChildByName( "restrictions", plan.restrictions );
     CORE::CDataNode* counts = document.AddChild( "counts", GUCEF_DATATYPE_OBJECT );
@@ -755,6 +761,10 @@ CPipelineAnalysisOperations::ManifestPropose( CPipelineOperationCall& call )
     if ( !context.Open( probe ) )
         return call.Fail( CPipelineOperationCall::ErrorNotFound, "the source " + rooted + " cannot be opened as a folder or an archive" );
 
+    GUCEF::vector< ASSETCONVERTER::TAssetImporterPtr > importers;
+    ASSETCONVERTER::CAssetConverterGlobal::Instance()->GetPluginRegistry().GetImporters( importers );
+    context.ExpandArchives( importers );
+
     CORE::CDataNode& document = call.Document();
     CORE::CDataNode* counts = document.AddChild( "counts", GUCEF_DATATYPE_OBJECT );
     CORE::CDataNode* extensions = counts->AddChild( "extensions", GUCEF_DATATYPE_OBJECT );
@@ -779,8 +789,6 @@ CPipelineAnalysisOperations::ManifestPropose( CPipelineOperationCall& call )
     for ( GUCEF::map< CORE::CString, UInt32 >::const_iterator e=extensionCount.begin(); e!=extensionCount.end(); ++e )
         extensions->SetAttribute( (*e).first, (*e).second );
 
-    GUCEF::vector< ASSETCONVERTER::TAssetImporterPtr > importers;
-    ASSETCONVERTER::CAssetConverterGlobal::Instance()->GetPluginRegistry().GetImporters( importers );
     CORE::CString bestImporter;
     UInt32 bestCount = 0;
     for ( size_t i=0; i<importers.size(); ++i )

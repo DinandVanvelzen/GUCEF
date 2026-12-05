@@ -43,6 +43,10 @@
 #include "gucefASSETSTORE.h"
 #define GUCEF_ASSETSTORE_H
 #endif /* GUCEF_ASSETSTORE_H ? */
+#ifndef TESTHOOKMEMBERS_H
+#include "TestHookMembers.h"
+#define TESTHOOKMEMBERS_H
+#endif /* TESTHOOKMEMBERS_H ? */
 #ifndef TESTHOOKSUPPORT_H
 #include "TestHookSupport.h"
 #define TESTHOOKSUPPORT_H
@@ -104,6 +108,7 @@ GUCEF_OSMAIN_BEGIN
             PerformHookPrimaryStorePostgreSqlTests();
             PerformHookPackIndexVfsTablesTests();
             PerformHookPackIndexPostgreSqlTests();
+            PerformHookArchiveMemberTests();
         }
 
         CORE::CLogStreamScope::FlushLogs();

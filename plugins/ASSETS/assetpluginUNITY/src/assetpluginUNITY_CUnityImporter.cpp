@@ -229,9 +229,8 @@ UInt32
 CUnityImporter::IndexFolder( ASSETCONVERTER::CAssetPackContext& context, const CORE::CString& vfsFolder )
 {GUCEF_TRACE;
 
-    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
-    VFS::CVFS::TStringVector files;
-    vfs.GetFileList( files, vfsFolder, true, true, CORE::CString::Empty, GUCEF_UINT32MAX );
+    CORE::CString::StringVector files;
+    context.ListSourceFiles( vfsFolder, files );
     UInt32 indexed = 0;
     for ( size_t f=0; f<files.size(); ++f )
     {
@@ -256,6 +255,63 @@ CUnityImporter::IndexFolder( ASSETCONVERTER::CAssetPackContext& context, const C
         }
     }
     return indexed;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUnityImporter::GetOverlayPackageGlobs( ASSETCONVERTER::CAssetPackContext& context, CORE::CString::StringVector& globs )
+{GUCEF_TRACE;
+
+    globs.clear();
+    const CORE::CDataNode* rules = context.GetManifest().rules.FindChild( CUnityProject::SettingsName );
+    if ( GUCEF_NULL == rules )
+        return;
+    // a list of globs, or one glob
+    const CORE::CDataNode* list = rules->FindChild( "overlayPackages" );
+    if ( GUCEF_NULL != list )
+    {
+        CORE::CDataNode::const_iterator i = list->ConstBegin();
+        while ( i != list->ConstEnd() )
+        {
+            const CORE::CString glob = (*i)->GetValue().AsString();
+            if ( !glob.IsNULLOrEmpty() )
+                globs.push_back( glob );
+            ++i;
+        }
+    }
+    const CORE::CString single = rules->GetAttributeValue( "overlayPackages" ).AsString();
+    if ( !single.IsNULLOrEmpty() )
+        globs.push_back( single );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnityImporter::IsOverlayPackage( const CORE::CString::StringVector& globs, const CORE::CString& assetPath )
+{GUCEF_TRACE;
+
+    if ( "unitypackage" != ASSETCONVERTER::CVfsPaths::ExtensionOf( assetPath ) )
+        return false;
+    for ( size_t g=0; g<globs.size(); ++g )
+        if ( CORE::CGlobPattern::IsMatch( globs[ g ], assetPath ) )
+            return true;
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnityImporter::ConsumesArchive( const CORE::CString& vfsPath, ASSETCONVERTER::CAssetPackContext& context ) const
+{GUCEF_TRACE;
+
+    // a package that lies over the pack is read as a whole by IndexPack()
+    CORE::CString assetPath;
+    CORE::CString::StringVector globs;
+    GetOverlayPackageGlobs( context, globs );
+    if ( !globs.empty() && context.ToAssetPath( vfsPath, assetPath ) && IsOverlayPackage( globs, assetPath ) )
+        return true;
+    return CIAssetImporter::ConsumesArchive( vfsPath, context );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -288,37 +344,13 @@ CUnityImporter::IndexPack( ASSETCONVERTER::CAssetPackContext& context )
     // packages inside the pack that the rules lay over it
     bool ok = true;
     CORE::CString::StringVector globs;
-    const CORE::CDataNode* rules = context.GetManifest().rules.FindChild( CUnityProject::SettingsName );
-    if ( GUCEF_NULL != rules )
-    {
-        // a list of globs, or one glob
-        const CORE::CDataNode* list = rules->FindChild( "overlayPackages" );
-        if ( GUCEF_NULL != list )
-        {
-            CORE::CDataNode::const_iterator i = list->ConstBegin();
-            while ( i != list->ConstEnd() )
-            {
-                const CORE::CString glob = (*i)->GetValue().AsString();
-                if ( !glob.IsNULLOrEmpty() )
-                    globs.push_back( glob );
-                ++i;
-            }
-        }
-        const CORE::CString single = rules->GetAttributeValue( "overlayPackages" ).AsString();
-        if ( !single.IsNULLOrEmpty() )
-            globs.push_back( single );
-    }
+    GetOverlayPackageGlobs( context, globs );
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
     UInt32 overlays = 0;
     const CORE::CString::StringVector& files = context.GetFiles();
     for ( size_t f=0; f<files.size() && !globs.empty(); ++f )
     {
-        if ( "unitypackage" != ASSETCONVERTER::CVfsPaths::ExtensionOf( files[ f ] ) )
-            continue;
-        bool match = false;
-        for ( size_t g=0; g<globs.size() && !match; ++g )
-            match = CORE::CGlobPattern::IsMatch( globs[ g ], files[ f ] );
-        if ( !match )
+        if ( !IsOverlayPackage( globs, files[ f ] ) )
             continue;
         const CORE::CString mountName = "assetpluginUNITY/" + packId + "/overlay" + CORE::UInt32ToString( overlays );
         const CORE::CString mountPoint = "assetpacks/" + packId + ".overlay" + CORE::UInt32ToString( overlays );

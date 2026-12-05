@@ -47,6 +47,11 @@
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
+#ifndef GUCEF_CORE_CGLOBPATTERN_H
+#include "gucefCORE_CGlobPattern.h"
+#define GUCEF_CORE_CGLOBPATTERN_H
+#endif /* GUCEF_CORE_CGLOBPATTERN_H ? */
+
 #ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
 #include "dvcppstringutils.h"
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
@@ -349,6 +354,124 @@ CheckLicence( const CAssetPackManifest& manifest, CLicenceRecord& record, bool& 
     return refusal;
 }
 
+/** Whether an entry of the asset filter names one file: it has no wildcard */
+bool
+IsPathRequest( const CORE::CString& entry )
+{
+    return entry.HasChar( '*' ) < 0 && entry.HasChar( '?' ) < 0;
+}
+
+/**
+ *  Makes the files the run works on files of the pack: each file asked for by its path is taken from the VFS, whatever a
+ *  listing says, after the archive files it passes through are opened ('problems' has the ones that cannot be had). The
+ *  archive files of the whole source are opened and listed for work on the whole pack: a run without filter or with a glob,
+ *  and a run that indexes the pack.
+ */
+void
+PrepareSources( const CAssetPipelineOptions& options, CAssetPackContext& context, const GUCEF::vector< TAssetImporterPtr >& importers,
+                CORE::CString::StringMap& problems )
+{
+    bool wholePack = options.assetGlobs.empty() || options.indexOnly || !options.noIndex;
+    for ( size_t g=0; g<options.assetGlobs.size(); ++g )
+    {
+        if ( !IsPathRequest( options.assetGlobs[ g ] ) )
+        {
+            wholePack = true;
+            continue;
+        }
+        CORE::CString problem;
+        if ( !context.AddRequestedFile( options.assetGlobs[ g ], problem ) )
+            problems[ options.assetGlobs[ g ] ] = problem;
+    }
+    if ( wholePack )
+        context.ExpandArchives( importers );
+}
+
+/** Tells in the report which archive files of the pack could not be opened. A run over the pack that may not open more is not complete: an error */
+void
+ReportArchiveProblems( const CAssetPipelineOptions& options, const CAssetPackContext& context, CConversionReport& report )
+{
+    bool wholePack = options.assetGlobs.empty();
+    for ( size_t g=0; g<options.assetGlobs.size() && !wholePack; ++g )
+        wholePack = !IsPathRequest( options.assetGlobs[ g ] );
+    const CAssetPackContext::TArchiveProblemVector& problems = context.GetArchiveProblems();
+    for ( size_t p=0; p<problems.size(); ++p )
+    {
+        report.SelectAsset( CORE::CString::Empty );
+        if ( problems[ p ].limitReached && wholePack && !options.indexOnly )
+            report.AddError( PipelineSource, problems[ p ].assetPath, problems[ p ].assetPath + ": " + problems[ p ].message );
+        else
+            report.AddWarning( PipelineSource, problems[ p ].assetPath, problems[ p ].assetPath + ": " + problems[ p ].message );
+    }
+}
+
+/** The entries of the asset filter no asset of the run answers, with the reason */
+void
+FindUnmatchedRequests( const CAssetPackManifest& manifest, const CAssetPipelineOptions& options, const CAssetPackContext& context,
+                       const TSelectedAssetVector& selected, const CORE::CString::StringMap& problems, CConversionReport::TUnmatchedVector& unmatched )
+{
+    unmatched.clear();
+    for ( size_t g=0; g<options.assetGlobs.size(); ++g )
+    {
+        const CORE::CString& request = options.assetGlobs[ g ];
+        bool matched = false;
+        for ( size_t s=0; s<selected.size() && !matched; ++s )
+            matched = request == selected[ s ].assetPath || CORE::CGlobPattern::IsMatch( request, selected[ s ].assetPath, false );
+        if ( matched )
+            continue;
+        CConversionReport::CUnmatchedRequest item;
+        item.request = request;
+        if ( !IsPathRequest( request ) )
+        {
+            item.reason = "no asset of the pack that can be converted matches it";
+        }
+        else
+        {
+            const CORE::CString path = CVfsPaths::Normalize( request );
+            CORE::CString::StringMap::const_iterator problem = problems.find( request );
+            if ( !context.HasFile( path ) )
+            {
+                item.missing = true;
+                item.reason = problem != problems.end() ? (*problem).second : CORE::CString( "the source of the pack has no such file" );
+            }
+            else
+            if ( !manifest.IsAssetSelected( path ) )
+                item.reason = "the assets globs of the manifest do not convert it";
+            else
+            if ( CAssetPackContext::IsContentArchive( path ) )
+                item.reason = "it is an archive file: ask for files in it, or for \"" + path + "/**\"";
+            else
+                item.reason = "no loaded importer converts this file";
+        }
+        unmatched.push_back( item );
+    }
+}
+
+/**
+ *  Writes the unmatched requests into the report, as findings about the pack: a file that was asked for and is not there is
+ *  an error, and a run that matches nothing at all has failed. False in the latter case
+ */
+bool
+ReportUnmatchedRequests( const CAssetPipelineOptions& options, const CConversionReport::TUnmatchedVector& unmatched, bool nothingSelected, CConversionReport& report )
+{
+    const bool nothing = nothingSelected && !options.assetGlobs.empty();
+    for ( size_t u=0; u<unmatched.size(); ++u )
+    {
+        const CConversionReport::CUnmatchedRequest& item = unmatched[ u ];
+        report.AddUnmatchedRequest( item.request, item.reason, item.missing );
+        const CORE::CString message = "\"" + item.request + "\" was asked for: " + item.reason;
+        report.SelectAsset( CORE::CString::Empty );
+        if ( item.missing || nothing )
+            report.AddError( PipelineSource, item.request, message );
+        else
+            report.AddWarning( PipelineSource, item.request, message );
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "AssetPipeline: Pack " << report.GetPackId() << ": " << message );
+    }
+    if ( nothing )
+        report.SetNothingMatched();
+    return !nothing;
+}
+
 /** The assets of the run: the files an importer can import, selected by the manifest and the asset filter of the options */
 void
 SelectAssets( const CAssetPackManifest& manifest, const CAssetPipelineOptions& options, CAssetPackContext& context,
@@ -398,6 +521,91 @@ SaveCacheEntry( CAssetConversionJob& job, const CConversionReportEntry* entry, b
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "AssetPipeline: The cache entry of " << job.assetPath << " cannot be written" );
 }
 
+/** A recorded path moved from below one folder to below another, when it was below the first */
+void
+MovePath( CORE::CString& path, const CORE::CString& from, const CORE::CString& to )
+{
+    CORE::CString relative;
+    if ( CVfsPaths::MakeRelative( from, path, relative ) )
+        path = CVfsPaths::Join( to, relative );
+}
+
+/**
+ *  The recorded paths of a cache entry as they are now, for outputs that were made in other folders than the ones they are
+ *  in (a run into a staging folder that was put in place afterwards). The folder the intermediate files were made in is the
+ *  one of the sidecar the entry lists; the cooked files of a profile are below "<profile folder>/<pack id>". With an empty
+ *  'profileDir' the intermediate files alone are moved.
+ */
+void
+RelocateEntry( CAssetCacheEntry& entry, const CORE::CString& intermediateDir, const CORE::CString& profile, const CORE::CString& profileDir, const CORE::CString& packId )
+{
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    const CORE::CString sidecar = "/" + CVfsPaths::WithoutExtension( entry.assetPath ) + ".conversion.json";
+    CORE::CString madeIn;
+    for ( size_t f=0; f<entry.files.size() && madeIn.IsNULLOrEmpty(); ++f )
+    {
+        const CORE::CString path = CVfsPaths::Normalize( entry.files[ f ].path );
+        if ( !entry.files[ f ].IsCooked() && path.Length() > sidecar.Length() && path.EndsWith( sidecar ) && !vfs.FileExists( path ) )
+            madeIn = path.CutChars( sidecar.Length(), false );
+    }
+    const CORE::CString marker = "/" + profile + "/" + packId + "/";
+    for ( size_t f=0; f<entry.files.size(); ++f )
+    {
+        CConversionReportFile& file = entry.files[ f ];
+        CORE::CString::StringVector paths( file.references );
+        paths.push_back( file.path );
+        for ( size_t p=0; p<paths.size(); ++p )
+        {
+            if ( !madeIn.IsNULLOrEmpty() )
+                MovePath( paths[ p ], madeIn, intermediateDir );
+            if ( profileDir.IsNULLOrEmpty() || file.profile != profile )
+                continue;
+            const CORE::CString path = CVfsPaths::Normalize( paths[ p ] );
+            const Int32 at = path.HasSubstr( marker, true );
+            if ( at < 0 )
+                continue;
+            const CORE::CString there = CVfsPaths::Join( profileDir, path.CutChars( (UInt32) at + profile.Length() + 2, true ) );
+            if ( there != path && vfs.FileExists( there ) )
+                paths[ p ] = there;
+        }
+        file.path = paths.back();
+        paths.pop_back();
+        file.references = paths;
+    }
+}
+
+/** The cache entries of assets inside archive files of the source that are not among the jobs and the files the filter left out */
+void
+LoadArchiveMemberEntries( const CORE::CString& intermediateDir, const CAssetPackContext& context, const GUCEF::vector< CAssetConversionJob >& jobs,
+                          const CORE::CString::StringVector& filteredOut, GUCEF::vector< CAssetCacheEntry >& entries )
+{
+    static const CORE::CString suffix = ".cache.json";
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    const CORE::CString cacheDir = CVfsPaths::Join( intermediateDir, ".cache" );
+    CORE::CString::StringSet known( filteredOut.begin(), filteredOut.end() );
+    for ( size_t j=0; j<jobs.size(); ++j )
+        known.insert( jobs[ j ].assetPath );
+    VFS::CVFS::TStringVector listed;
+    vfs.GetFileList( listed, cacheDir, true, true, CORE::CString::Empty, GUCEF_UINT32MAX );
+    for ( size_t i=0; i<listed.size(); ++i )
+    {
+        CORE::CString relative;
+        const CORE::CString path = CVfsPaths::Normalize( listed[ i ] );
+        if ( !CVfsPaths::MakeRelative( cacheDir, path, relative ) )
+            relative = path;
+        if ( relative.Length() <= suffix.Length() || !relative.EndsWith( suffix ) )
+            continue;
+        const CORE::CString assetPath = relative.CutChars( suffix.Length(), false );
+        CORE::CString::StringVector archiveFiles;
+        VFS::CVfsSubArchiveLease::GetArchiveFilesOfPath( assetPath, archiveFiles );
+        if ( archiveFiles.empty() || known.end() != known.find( assetPath ) || !vfs.FileExists( context.ToVfsPath( archiveFiles[ 0 ] ) ) )
+            continue;
+        CAssetCacheEntry stored;
+        if ( stored.Load( CAssetCacheEntry::GetEntryPath( intermediateDir, assetPath ) ) )
+            entries.push_back( stored );
+    }
+}
+
 /** The cooking of the jobs that are to be cooked, per profile, with the reference graph and the size report of each */
 void
 CookAssets( const CAssetPackManifest& manifest, const CAssetPipelineOptions& options, CAssetPackContext& context, const SRunSetup& setup,
@@ -415,6 +623,10 @@ CookAssets( const CAssetPackManifest& manifest, const CAssetPipelineOptions& opt
         if ( VFS::CVfsGlobal::Instance()->GetVfs().FileExists( entryPath ) && stored.Load( entryPath ) )
             otherEntries.push_back( stored );
     }
+
+    // a run that did not list the archive files of the pack finds the assets in them through their cache entries
+    if ( !options.assetGlobs.empty() && !context.AreArchivesExpanded() )
+        LoadArchiveMemberEntries( intermediateDir, context, jobs, filteredOut, otherEntries );
 
     for ( size_t c=0; c<setup.cookers.size(); ++c )
     {
@@ -463,10 +675,12 @@ CookAssets( const CAssetPackManifest& manifest, const CAssetPipelineOptions& opt
                 {
                     if ( GUCEF_NULL != graphReport.FindEntry( otherEntries[ o ].assetPath ) )
                         continue;
-                    CConversionReportEntry& other = graphReport.SelectAsset( otherEntries[ o ].assetPath );
+                    CAssetCacheEntry moved = otherEntries[ o ];
+                    RelocateEntry( moved, intermediateDir, setup.profiles[ p ].name, profileDir, manifest.id );
+                    CConversionReportEntry& other = graphReport.SelectAsset( moved.assetPath );
                     other.cached = true;
-                    for ( size_t f=0; f<otherEntries[ o ].files.size(); ++f )
-                        other.AddFile( otherEntries[ o ].files[ f ] );
+                    for ( size_t f=0; f<moved.files.size(); ++f )
+                        other.AddFile( moved.files[ f ] );
                 }
                 graphSource = &graphReport;
             }
@@ -516,6 +730,8 @@ CookOnlyRun( const CAssetPackManifest& manifest, const CAssetPipelineOptions& op
         CORE::CString missing;
         if ( !vfs.FileExists( entryPath ) || !stored.Load( entryPath ) )
             missing = "there is no cache entry of the asset in the intermediate";
+        else
+            RelocateEntry( stored, intermediateDir, CORE::CString::Empty, CORE::CString::Empty, manifest.id );
         for ( size_t f=0; missing.IsNULLOrEmpty() && f<stored.files.size(); ++f )
             if ( !stored.files[ f ].IsCooked() && !vfs.FileExists( stored.files[ f ].path ) )
                 missing = "the intermediate file " + stored.files[ f ].path + " is gone";
@@ -1201,9 +1417,11 @@ CAssetPipeline::PlanPack( const CAssetPackManifest& manifest, const CAssetPipeli
     CLicenceRecord record;
     bool recordRead = false;
     plan.licenceReason = CheckLicence( manifest, record, recordRead );
+    CORE::CString::StringMap requestProblems;
+    PrepareSources( options, context, setup.importers, requestProblems );
     if ( recordRead )
         plan.restrictions = record.restrictions;
-    plan.conversionAllowed = plan.licenceReason.IsNULLOrEmpty();
+    plan.conversionAllowed = plan.licenceReason.IsNULLOrEmpty() || options.bypassLicence;
     if ( !options.noIndex )
     {
         CAssetPackListing indexListing;
@@ -1260,6 +1478,10 @@ CAssetPipeline::PlanPack( const CAssetPackManifest& manifest, const CAssetPipeli
     CORE::CString::StringVector filteredOut;
     SelectAssets( manifest, options, context, setup.importers, selected, filteredOut );
     plan.filteredOut = (UInt32) filteredOut.size();
+    CConversionReport::TUnmatchedVector unmatched;
+    FindUnmatchedRequests( manifest, options, context, selected, requestProblems, unmatched );
+    for ( size_t u=0; u<unmatched.size(); ++u )
+        plan.problems.push_back( "\"" + unmatched[ u ].request + "\" was asked for: " + unmatched[ u ].reason );
 
     const CORE::CString intermediateDir = manifest.GetIntermediatePath();
     for ( size_t s=0; s<selected.size(); ++s )
@@ -1399,6 +1621,11 @@ CAssetPipeline::RunPackImpl( const CAssetPackManifest& manifest, const CAssetPip
         return false;
     }
 
+    // the files asked for, and the files inside the archive files of the pack where the run is about the whole of it
+    CORE::CString::StringMap requestProblems;
+    PrepareSources( options, context, setup.importers, requestProblems );
+    ReportArchiveProblems( options, context, report );
+
     // the pack index alone: no licence check (the index is metadata), no conversion, no cooking
     if ( options.indexOnly )
     {
@@ -1415,6 +1642,12 @@ CAssetPipeline::RunPackImpl( const CAssetPackManifest& manifest, const CAssetPip
     CLicenceRecord record;
     bool recordRead = false;
     const CORE::CString refusal = CheckLicence( manifest, record, recordRead );
+    if ( !refusal.IsNULLOrEmpty() && options.bypassLicence )
+    {
+        report.AddWarning( PipelineSource, manifest.id, "licence restriction bypassed by setting: " + refusal );
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "AssetPipeline: Pack " << manifest.id << ": licence restriction bypassed by setting: " << refusal );
+    }
+    else
     if ( !refusal.IsNULLOrEmpty() )
     {
         Refuse( refusal, options, context, setup.importers, report );
@@ -1451,6 +1684,18 @@ CAssetPipeline::RunPackImpl( const CAssetPackManifest& manifest, const CAssetPip
     TSelectedAssetVector selected;
     CORE::CString::StringVector filteredOut;
     SelectAssets( manifest, options, context, setup.importers, selected, filteredOut );
+    CConversionReport::TUnmatchedVector unmatched;
+    FindUnmatchedRequests( manifest, options, context, selected, requestProblems, unmatched );
+    if ( !ReportUnmatchedRequests( options, unmatched, selected.empty(), report ) )
+    {
+        // nothing of what was asked for is here: nothing is converted or cooked
+        if ( writesReport )
+        {
+            report.SaveJson( reportPath );
+            report.SaveSummary( CVfsPaths::WithoutExtension( reportPath ) + ".txt" );
+        }
+        return false;
+    }
     GUCEF::vector< CAssetConversionJob > jobs;
     for ( size_t s=0; s<selected.size(); ++s )
     {
@@ -1508,12 +1753,16 @@ CAssetPipeline::RunPackImpl( const CAssetPackManifest& manifest, const CAssetPip
             pool->SetNrOfWorkerThreadsToLogicalCPUs( 1 );
         }
     }
+    // asked to stop before anything is queued: nothing is started. With one thread the assets are queued one by one, as a
+    // worker takes the next queued task as soon as it is done with one: only a task that is not queued yet is certain not
+    // to start before the observer, which is asked on this thread, is told about the asset before it
+    bool cancelled = GUCEF_NULL != observer && observer->IsCancelRequested();
+    const bool oneAtATime = 1 == options.threads;
     GUCEF::vector< CORE::CFutureResult > futures;
     futures.reserve( jobs.size() );
     for ( size_t j=0; j<jobs.size(); ++j )
-        futures.push_back( ConvertAssetAsync( jobs[ j ], poolName ) );
+        futures.push_back( cancelled || oneAtATime ? CORE::CFutureResult( CORE::TASKSTATUS_UNDEFINED ) : ConvertAssetAsync( jobs[ j ], poolName ) );
     UInt32 finishedAssets = 0;
-    bool cancelled = false;
     for ( size_t j=0; j<jobs.size(); ++j )
     {
         if ( !cancelled && GUCEF_NULL != observer && observer->IsCancelRequested() )
@@ -1521,9 +1770,11 @@ CAssetPipeline::RunPackImpl( const CAssetPackManifest& manifest, const CAssetPip
             cancelled = true;
             RequestCancellationOfRest( futures, j );
         }
+        if ( oneAtATime && !cancelled )
+            futures[ j ] = ConvertAssetAsync( jobs[ j ], poolName );
         if ( futures[ j ].HasNoFuture() )
         {
-            // the task could not be queued: the asset is converted here
+            // the task could not be queued: the asset is converted here, unless the run was asked to stop
             if ( !cancelled )
                 ConvertAsset( jobs[ j ] );
         }
