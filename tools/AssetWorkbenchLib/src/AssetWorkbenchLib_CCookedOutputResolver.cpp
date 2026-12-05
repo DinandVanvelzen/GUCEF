@@ -34,6 +34,7 @@
 
 #ifndef GUCEF_VFS_CVFS_H
 #include "gucefVFS_CVFS.h"
+#include "gucefVFS_CVfsRemoteStatistics.h"
 #define GUCEF_VFS_CVFS_H
 #endif /* GUCEF_VFS_CVFS_H ? */
 
@@ -149,8 +150,11 @@ CCookedOutputResolver::SCookedOutput::SCookedOutput( void )
     , mainFile()
     , sidecarFile()
     , files()
+    , resourceRoot()
+    , resourceScope()
     , reason()
     , staleReason( STALEREASON_NONE )
+    , converterOfThisProcess( true )
     , entry()
 {GUCEF_TRACE;
 
@@ -276,6 +280,12 @@ CCookedOutputResolver::Reroot( const CORE::CString& recorded, const CORE::CStrin
         if ( at >= 0 )
             return ASSETCONVERTER::CVfsPaths::Join( folder, ( "/" + file ).CutChars( (UInt32) at + marker.Length(), true ) );
     }
+    // a conversion into a staging folder that was put in place afterwards ("<staging>/<job>/gucef-ogre3d/..."): what follows the cooked
+    // area is the path below the cooked folder of the pack
+    const CORE::CString areaMarker = "/" + ASSETSTORE::CPackStorageLayout::CookedArea + "/";
+    const Int32 inArea = ( "/" + file ).HasSubstr( areaMarker, false );
+    if ( inArea >= 0 && ( "/" + folder ).HasSubstr( areaMarker, true ) >= 0 )
+        return ASSETCONVERTER::CVfsPaths::Join( folder, ( "/" + file ).CutChars( (UInt32) inArea + areaMarker.Length(), true ) );
     // a conversion that wrote to a mount of its own ("out/<profile>/..."): the folder of the profile is below the cooked folder
     const CORE::CString profileMarker = "/" + profile + "/";
     const Int32 inProfile = ( "/" + file ).HasSubstr( profileMarker, true );
@@ -303,6 +313,9 @@ CCookedOutputResolver::LocateInFolders( const CORE::CString& intermediateFolder,
         output.reason = "the asset has no place in a pack";
         return;
     }
+    // the files of a remote store: its converter runs on the server, with plugins of its own versions
+    VFS::CVfsRemoteStatistics remoteStatistics;
+    output.converterOfThisProcess = !vfs.GetRemoteStatistics( output.intermediateFolder, remoteStatistics );
     const CORE::CString entryPath = ASSETCONVERTER::CAssetCacheEntry::GetEntryPath( output.intermediateFolder, output.assetPath );
     ASSETCONVERTER::CAssetCacheEntry entry;
     if ( !vfs.FileExists( entryPath ) )
@@ -368,6 +381,8 @@ CCookedOutputResolver::LocateInFolders( const CORE::CString& intermediateFolder,
         output.reason = "the cooked files hold no mesh or scene";
         return;
     }
+    // a conversion of its own: the files name each other relative to the folder of the profile
+    output.resourceRoot = ASSETCONVERTER::CVfsPaths::Join( output.cookedFolder, options.profile );
     const CORE::CString sidecar = ASSETCONVERTER::CConversionSidecar::GetPath( output.intermediateFolder, output.assetPath );
     if ( vfs.FileExists( sidecar ) )
         output.sidecarFile = sidecar;
@@ -408,6 +423,33 @@ CCookedOutputResolver::LocateInStore( const CORE::CString& vfsPath, const CORE::
     const CORE::CString source = ASSETSTORE::CPackStorageLayout::Join( ASSETSTORE::CPackStorageLayout::Join( ASSETSTORE::CPackStorageLayout::Join( root, ASSETSTORE::CPackStorageLayout::OriginalArea ), pack ), asset );
     LocateInFolders( intermediate, cooked, asset, source, options, output );
     output.origin = "store";
+    if ( !output.mainFile.IsNULLOrEmpty() )
+        FindStoreResourceLocation( ASSETSTORE::CPackStorageLayout::Join( root, ASSETSTORE::CPackStorageLayout::CookedArea ), pack, output );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CCookedOutputResolver::FindStoreResourceLocation( const CORE::CString& cookedArea, const CORE::CString& packFolder, SCookedOutput& output )
+{GUCEF_TRACE;
+
+    output.resourceRoot = ASSETCONVERTER::CVfsPaths::Join( output.cookedFolder, output.profile );
+    output.resourceScope.Clear();
+    CORE::CString relative;
+    if ( !ASSETCONVERTER::CVfsPaths::MakeRelative( output.cookedFolder, output.mainFile, relative ) )
+        return;
+    // what is between the folder of the pack and the folder of the asset: nothing, the profile, or (earlier layout) "<profile>/<pack id>"
+    const CORE::CString assetFolder = ASSETCONVERTER::CVfsPaths::WithoutExtension( output.assetPath );
+    const Int32 at = ( "/" + relative ).HasSubstr( "/" + assetFolder + "/", true );
+    const CORE::CString between = at > 0 ? relative.SubstrToIndex( (UInt32) at - 1, true ) : CORE::CString::Empty;
+    if ( at == 0 || ( at > 0 && between == output.profile ) )
+    {
+        output.resourceRoot = ASSETCONVERTER::CVfsPaths::Normalize( cookedArea );
+        output.resourceScope = ASSETCONVERTER::CVfsPaths::Join( ASSETCONVERTER::CVfsPaths::Normalize( packFolder ), between );
+        return;
+    }
+    if ( at > 0 && between.HasChar( '/' ) > 0 )
+        output.resourceRoot = ASSETCONVERTER::CVfsPaths::Join( output.cookedFolder, ASSETCONVERTER::CVfsPaths::FolderOf( between ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -428,7 +470,9 @@ CCookedOutputResolver::Verify( SCookedOutput& output )
     if ( output.sourceVfsPath.Length() > output.assetPath.Length() + 1 && output.sourceVfsPath.EndsWith( "/" + output.assetPath ) )
         originalFolder = output.sourceVfsPath.SubstrToIndex( output.sourceVfsPath.Length() - output.assetPath.Length() - 1, true );
     ASSETSTORE::CAssetSubArchiveLease lease( "workbench:cooked-output-" + CORE::ToString( (UInt64) (size_t) &output ) );
-    if ( !originalFolder.IsNULLOrEmpty() )
+    // a remote store opens its archive files on the server (the member is read from there when the pack is open): holding one open here would fetch
+    // all of it to this computer
+    if ( !originalFolder.IsNULLOrEmpty() && output.converterOfThisProcess )
     {
         CORE::CString::StringVector assetPaths;
         assetPaths.push_back( output.assetPath );
@@ -436,7 +480,9 @@ CCookedOutputResolver::Verify( SCookedOutput& output )
         if ( !lease.OpenFor( originalFolder, assetPaths, problem ) )
             GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CCookedOutputResolver: The source of " << output.assetPath << " cannot be compared: " << problem );
     }
-    const ASSETCONVERTER::TActivityReason reason = ASSETCONVERTER::CAssetPipeline::CheckStoredEntry( output.entry, output.sourceVfsPath, CORE::CString::Empty, detail, sourceVerified );
+    GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "CCookedOutputResolver: checking the cache entry of " << output.assetPath << " against " << output.sourceVfsPath );
+    const ASSETCONVERTER::TActivityReason reason = ASSETCONVERTER::CAssetPipeline::CheckStoredEntry( output.entry, output.sourceVfsPath, CORE::CString::Empty, detail, sourceVerified, output.converterOfThisProcess );
+    GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "CCookedOutputResolver: the cache entry of " << output.assetPath << ": " << ASSETCONVERTER::ToString( reason ) << ( sourceVerified ? ", source compared" : ", source not compared" ) );
     lease.Close();
     output.sourceVerified = sourceVerified;
     if ( ASSETCONVERTER::ACTIVITYREASON_UNCHANGED != reason )

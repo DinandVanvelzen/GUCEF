@@ -117,8 +117,11 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CCookedOutputResolver
         CORE::CString mainFile;                 /**< the VFS path of the cooked file to show: the scene of the asset, else the mesh that no other cooked file refers to */
         CORE::CString sidecarFile;              /**< the VFS path of the conversion sidecar (the hints of a character are in it), empty when there is none */
         CORE::CString::StringVector files;      /**< every cooked file of the profile, as VFS paths */
+        CORE::CString resourceRoot;             /**< the VFS folder that is the root of the Ogre resource group of the files: they name each other by paths relative to it */
+        CORE::CString resourceScope;            /**< the folder below resourceRoot that holds the files of the pack (a scoped location lists only it); empty: all of resourceRoot */
         CORE::CString reason;                   /**< why absent or stale, in words */
         EStaleReason staleReason;               /**< why stale, as a value; STALEREASON_NONE for an output that is not stale */
+        bool converterOfThisProcess;            /**< the output is of a store whose converter is the one of this process: the versions of its plugins are compared too. False for a remote store, whose converter on the server judges them */
         ASSETCONVERTER::CAssetCacheEntry entry;
         SCookedOutput( void );
         bool IsCurrent( void ) const;
@@ -134,6 +137,15 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CCookedOutputResolver
 
     /** Looks in the folders of one conversion (the cache folder of the workbench): the folder of its intermediate files, its cooked area and the asset in it */
     static void LocateInFolders( const CORE::CString& intermediateFolder, const CORE::CString& cookedFolder, const CORE::CString& assetPath, const CORE::CString& sourceVfsPath, const SOptions& options, SCookedOutput& output );
+
+    /**
+     *  Sets the resource root and scope of a located output of a pack of a store from where its main file is. The cooked files
+     *  name each other by paths relative to the cooked area of the location ("<location>/gucef-ogre3d"), the root, and are below
+     *  the folder of the pack, the scope: "<pack folder>/<asset path without extension>/..." (one cook profile), "<pack folder>/<profile>/
+     *  <asset>/..." (several). Packs cooked before that layout name their files relative to the folder of the profile
+     *  ("<cooked folder>/<profile>/<pack id>/<asset>/..."): the root is that folder and there is no scope.
+     */
+    static void FindStoreResourceLocation( const CORE::CString& cookedArea, const CORE::CString& packFolder, SCookedOutput& output );
 
     /** Compares the key of the located entry with the source and the plugins as they are now; reads the whole source. Sets 'state', 'reason' and 'verified' */
     static void Verify( SCookedOutput& output );

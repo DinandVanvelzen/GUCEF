@@ -99,6 +99,11 @@
 #define GUCEF_ASSETSTORE_CREMOTEASSETSHARES_H
 #endif /* GUCEF_ASSETSTORE_CREMOTEASSETSHARES_H ? */
 
+#ifndef GUCEF_VFS_CVFSBLOCKCACHE_H
+#include "gucefVFS_CVfsBlockCache.h"
+#define GUCEF_VFS_CVFSBLOCKCACHE_H
+#endif /* GUCEF_VFS_CVFSBLOCKCACHE_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CREMOTEFETCHJOBS_H
 #include "AssetWorkbenchLib_CRemoteFetchJobs.h"
 #define ASSETWORKBENCHLIB_CREMOTEFETCHJOBS_H
@@ -681,6 +686,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetSourcesPane : public CORE::CObservingNo
     };
 
     ASSETSTORE::CRemoteAssetShares* m_remoteFiles;
+    VFS::CVfsBlockCachePtr m_remoteCacheHold;      /**< the block cache of the remote files when it was opened here (a lock that was left behind removed); the shares hold it too */
     TThreadId m_noWaitThread;                    /**< the thread of the interface, which has the rule of the VFS that it never waits for the service; 0 for none */
     CORE::CString::StringSet m_missedPaths;      /**< the files that the views read from the cache of a remote store and that were not all there: fetched whole, as soon as the missing blocks arrive */
     CRemoteFetchJobs* m_fetchJobs;

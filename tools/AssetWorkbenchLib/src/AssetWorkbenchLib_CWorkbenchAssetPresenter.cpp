@@ -637,8 +637,8 @@ class CWorkbenchAssetPresenter::COpenJob : public CIAssetLoadJob
                 // the group of the cooked file is made on this thread; the file is in the mount of the original (a store) or in one of its own
                 m_cookedGroup = shell.m_shell.m_mounter.GetResourceGroup( m_cooked.mainFile, m_cookedRelative );
                 // the scene and the materials name their meshes and pictures by file name: the folder of the cooked profile is a place of the group, before the preparation reads from it
-                if ( !m_cooked.cookedFolder.IsNULLOrEmpty() && !m_cookedGroup.IsNULLOrEmpty() )
-                    shell.m_shell.m_mounter.AddResourceLocation( m_cooked.cookedFolder + "/" + m_cooked.profile );
+                if ( !m_cooked.resourceRoot.IsNULLOrEmpty() && !m_cookedGroup.IsNULLOrEmpty() )
+                    shell.m_shell.m_mounter.AddScopedResourceLocation( m_cooked.resourceRoot, m_cooked.resourceScope );
             }
         }
     }
@@ -1755,8 +1755,12 @@ CWorkbenchAssetPresenter::ShowCooked( const CCookedOutputResolver::SCookedOutput
         return false;
     }
     // the scene and the materials name their meshes and pictures by file name: the folder of the cooked profile is a place of the group
-    if ( !cooked.cookedFolder.IsNULLOrEmpty() )
-        m_shell.m_mounter.AddResourceLocation( cooked.cookedFolder + "/" + cooked.profile );
+    if ( !cooked.resourceRoot.IsNULLOrEmpty() )
+    {
+        m_shell.m_mounter.AddScopedResourceLocation( cooked.resourceRoot, cooked.resourceScope );
+        // the materials the meshes name: the scripts of the cooked files, by their names in that place
+        CParticlePreview::ParseCookedMaterials( group, cooked.resourceRoot, cooked.files );
+    }
     if ( isScene )
         return ShowScene( cooked.mainFile );
     // the materials of the cooked files are scripts next to the mesh

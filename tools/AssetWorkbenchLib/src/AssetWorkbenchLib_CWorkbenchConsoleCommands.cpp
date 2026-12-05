@@ -436,12 +436,12 @@ CWorkbenchConsoleCommands::GetCommands( UInt32& count )
         { "connect", "connect [host:port]", "connects to the remote asset store service of the address (the address of the settings by default); this computer has to be paired", &CWorkbenchConsoleCommands::CommandConnect },
         { "pair", "pair <code>", "pairs this computer with the remote asset store service with the one-time code of a pairing window of the server, then connects", &CWorkbenchConsoleCommands::CommandPair },
         { "disconnect", "disconnect", "ends the connection to the remote asset store service: the store of this computer is used again", &CWorkbenchConsoleCommands::CommandDisconnect },
-        { "remote", "remote [open-pack <vfs path> | close-pack <vfs path> | scan-storage]", "tells the state of the connection to the remote asset store service and what it is, opens a pack file of the VFS as a folder in place (the server opens the packs of the remote store) or ends the lease on it, or has the service scan its storage and register the packs placed there (a job)", &CWorkbenchConsoleCommands::CommandRemote },
+        { "remote", "remote [open-pack <vfs path> | close-pack <vfs path> | scan-storage | retry | reconnect on|off]", "tells the state of the connection to the remote asset store service and what it is (and whether the start connects again to the store of the last session), tries a connect that waits for its next attempt at once (retry), switches connecting again at the start on or off (reconnect), opens a pack file of the VFS as a folder in place (the server opens the packs of the remote store) or ends the lease on it, or has the service scan its storage and register the packs placed there (a job)", &CWorkbenchConsoleCommands::CommandRemote },
         { "download", "download <pack id> <folder>", "copies the files of a pack of the remote asset store service to a folder of this computer (checked against their digests, continued when the link breaks), as a job", &CWorkbenchConsoleCommands::CommandDownload },
         { "offline", "offline <pack id> [release]", "keeps the files of a pack of the remote asset store service in the cache of this computer so they open without the service, or lets them go again, as a job", &CWorkbenchConsoleCommands::CommandOffline },
         { "photo", "photo [take [<width>x<height>] [ss=<1|2|4>] [rig=<name>] [out=<folder>] | settings | export <file> | import <file> | folder | rigs | queue [list | set <path>;<path>... | next | prev | take-all | cancel | clear]]", "takes a picture with the settings of the photobooth (with values for this picture only), prints, writes or reads those settings, shows the output folder in the file manager, lists the light rigs, or works the queue of the Photobooth mode (several assets photographed in turn)", &CWorkbenchConsoleCommands::CommandPhoto },
         { "layout", "layout <Browse | Review | Preview | lint [on | off | report]>", "puts the Catalog in the fold state of a layout name, or runs the layout lint", &CWorkbenchConsoleCommands::CommandLayout },
-        { "catalog", "catalog [grid | viewer [<vfs path>] | reveal | source <local | vfs | remote | root name> | search <words> | select <vfs path> | photobooth | animator | rigging]", "tells the state of the Asset Catalog (grid or viewer, the asset the handoffs are for and which apply); shows the grid or the viewer (on an asset), reveals the asset that is shown in the browser, shows a source (root) of the browser, filters its folder by words, selects an asset in its folder, or hands the asset to Photobooth, Animator or Rigging", &CWorkbenchConsoleCommands::CommandCatalog },
+        { "catalog", "catalog [grid | viewer [<vfs path>] | reveal | source <local | vfs | remote | root name> | search <words> | select <vfs path> | activate <vfs path> | photobooth | animator | rigging]", "tells the state of the Asset Catalog (grid or viewer, the asset the handoffs are for and which apply); shows the grid or the viewer (on an asset), reveals the asset that is shown in the browser, shows a source (root) of the browser, filters its folder by words, selects an asset in its folder, or hands the asset to Photobooth, Animator or Rigging", &CWorkbenchConsoleCommands::CommandCatalog },
         { "import", "import [browse | jobs | reports | bulk | source <id> | convert | reprocess [<step or redo>] | report [<job id>] | catalog | addfolder | refresh | harvest]", "tells the state of the Import and Conversion mode (the page, the sources, the queue, the reports); shows a page, chooses a source, converts or reprocesses the selected pack (all steps, or plan, intermediate, target, redownload, rollback, reindex, reanalyse, reimport, reconvert, rethumbnail), shows its report, or the pack in the Catalog, or starts the clip harvest of the store", &CWorkbenchConsoleCommands::CommandImport },
         { "harvest", "harvest [state | start | refresh | show | select <template id or index> | candidate <index, id or name> | preview | accept [<tag>,...] [source=<n>] [threshold=<0..1>] | reject | tags <tag>,... | reset]",
           "the clip harvest of the asset store service: tells the rig templates and the candidates of the selected one, starts the harvest job (Import and Conversion), reads the templates again, shows them (Animator, page Templates), selects a template or a candidate, "
@@ -452,6 +452,7 @@ CWorkbenchConsoleCommands::GetCommands( UInt32& count )
         { "redo", "redo <reindex | reanalyse | reimport | reconvert | rethumbnail>", "does a step of the pack work again (the pack of the resource view, or the pack selected in the sources tab) as a job", &CWorkbenchConsoleCommands::CommandRedo },
         { "redownload", "redownload [<pack id>] [--no-convert] [--allow-large] [--no-repair]", "downloads the original of a pack of the store again from its store and verifies it: the same files change nothing (missing or damaged ones are put back), other files become a new pack, as a job", &CWorkbenchConsoleCommands::CommandRedownload },
         { "regen", "regen <intermediate | target> [<pack id> | .] [<asset path or glob> ...] [--failed] [--statuses a,b] [--kinds a,b] [--targets ogre] [--no-cook] [--accept-errors]", "makes the intermediate or the engine target resources of a pack (or of assets of it) again with the converter as it is now, as a job; the replaced outputs are kept for a rollback", &CWorkbenchConsoleCommands::CommandRegen },
+        { "migrate-layout", "migrate-layout [<pack id> | .] [--accept-errors]", "moves the cooked Ogre files of a pack of the store from the earlier layout (a folder per profile and pack id) to the present one (the folder of the pack mirrors its originals, names relative to the cooked area): the pack is cooked again as a job (regen target --targets ogre of the whole pack); the earlier files are replaced only when the new ones are complete and are kept as the previous generation for a rollback. Nothing is migrated unless this is asked; the service lists the packs with the earlier layout (AssetStoreService --admin migrate-cooked-layout)", &CWorkbenchConsoleCommands::CommandMigrateLayout },
         { "reprocess", "reprocess [plan | rollback] [<pack id> | .] [<asset path or glob> ...] [--steps redownload,intermediate,target] [the options of regen and redownload]", "the steps in a row as a job (by default intermediate and target); plan tells what would be done, rollback makes the previous generation of the outputs current again", &CWorkbenchConsoleCommands::CommandReprocess },
         { "bulk", "bulk [open | plan <pack id> | start <pack id>]", "opens the bulk conversion panel, or plans or starts the conversion of a pack of the store as a job", &CWorkbenchConsoleCommands::CommandBulk },
         { "reindex", "reindex", "builds the pack index of the pack in the resource view again (its resources by function)", &CWorkbenchConsoleCommands::CommandReIndex },
@@ -1029,9 +1030,36 @@ CWorkbenchConsoleCommands::CommandRemote( const CORE::CString& argument )
         m_console.AppendLine( "The connection to a remote store is not ready: the asset sources are not made" );
         return false;
     }
+    CWorkbenchPreferences& preferences = m_shell.GetPreferences();
+    if ( verb.Equals( "reconnect", false ) )
+    {
+        const CORE::CString value = space < 0 ? CORE::CString::Empty : TrimArgument( argument.SubstrToIndex( (UInt32) space + 1, false ) );
+        if ( !value.Equals( "on", false ) && !value.Equals( "off", false ) )
+        {
+            m_console.AppendLine( "Usage: remote reconnect on|off" );
+            return false;
+        }
+        m_shell.SetReconnectAtStart( value.Equals( "on", false ) );
+        m_console.AppendLine( preferences.remoteReconnect ? CORE::CString( "The start connects again to the remote store when the last session ended connected" ) :
+                                                            CORE::CString( "The start works on the store of this computer, whatever the last session was connected to" ) );
+        return true;
+    }
+    if ( verb.Equals( "retry", false ) )
+    {
+        if ( !connection->IsRetrying() )
+        {
+            m_console.AppendLine( "There is no connect that waits for its next attempt: " + connection->GetStateText() );
+            return false;
+        }
+        const bool started = connection->Connect();
+        m_console.AppendLine( started ? CORE::CString( "Trying again: type remote to see how it goes" ) : connection->GetErrorText() );
+        return started;
+    }
     m_console.AppendLine( CORE::CString( "State: " ) + CWorkbenchStoreConnection::GetStateName( connection->GetState() ) + ". " + connection->GetStateText() );
     m_console.AppendLine( "Address: " + ( connection->GetEndpoint().IsNULLOrEmpty() ? CORE::CString( "none (the endpoints of the pairing, else the local network)" ) : connection->GetEndpoint() ) +
                           ( connection->IsPaired() ? CORE::CString( ", this computer is paired" ) : CORE::CString( ", this computer is not paired" ) ) );
+    m_console.AppendLine( CORE::CString( "At the start: " ) + ( preferences.remoteReconnect ? "connects again when the last session ended connected" : "works on the store of this computer" ) +
+                          ( preferences.remoteLastConnected ? ", the last session was connected to " + preferences.remoteLastEndpoint : CORE::CString( ", the last session was not connected" ) ) );
     if ( !connection->GetErrorText().IsNULLOrEmpty() )
         m_console.AppendLine( "Problem: " + connection->GetErrorText() );
     const CORE::CString summary = connection->GetServerSummary();
@@ -1161,6 +1189,36 @@ CWorkbenchConsoleCommands::CommandRegen( const CORE::CString& argument )
     }
     words.erase( words.begin() );
     RunReprocess( action, words, usage );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchConsoleCommands::CommandMigrateLayout( const CORE::CString& argument )
+{GUCEF_TRACE;
+
+    static const char* usage = "migrate-layout [<pack id> | .] [--accept-errors]";
+    CORE::CString::StringVector words = TrimArgument( argument ).ParseElements( ' ', false );
+    // the whole pack and its cooked target only: no assets, no other options
+    for ( size_t w=0; w<words.size(); ++w )
+    {
+        if ( words[ w ].StartsWith( "--" ) && "--accept-errors" != words[ w ] )
+        {
+            m_console.AppendLine( CORE::CString( "Usage: " ) + usage );
+            return true;
+        }
+        if ( w > 0 && !words[ w ].StartsWith( "--" ) )
+        {
+            m_console.AppendLine( CORE::CString( "Usage: " ) + usage );
+            return true;
+        }
+    }
+    if ( words.empty() || words[ 0 ].StartsWith( "--" ) )
+        words.insert( words.begin(), CORE::CString( "." ) );
+    words.push_back( "--targets" );
+    words.push_back( "ogre" );
+    RunReprocess( CWorkbenchReprocessActions::REPROCESS_TARGET, words, usage );
     return true;
 }
 
@@ -1651,7 +1709,7 @@ CWorkbenchConsoleCommands::CommandCatalog( const CORE::CString& argument )
     if ( "reveal" == verb )
         done = catalog->Reveal();
     else
-    if ( "source" == verb || "search" == verb || "select" == verb )
+    if ( "source" == verb || "search" == verb || "select" == verb || "activate" == verb )
     {
         // the browser of the grid: its root (the source), its filter, or an asset selected in its folder
         GUI::CContentBrowserForm* browser = m_shell.GetBrowser();
@@ -1681,17 +1739,15 @@ CWorkbenchConsoleCommands::CommandCatalog( const CORE::CString& argument )
         }
         else
         {
-            // the folder of the asset in the VFS, with the asset selected
+            // the folder of the asset in the VFS, with the asset selected (and activated, as a double click: a model of a store shows its cooked output, or
+            // is converted first); the folders of a remote store arrive in the background, the browser goes down them as they do
             const CORE::CString path = CAssetMounter::NormalizePath( rest );
-            const Int32 slash = path.HasChar( '/', false );
-            CORE::CString::StringVector names;
-            names.push_back( slash >= 0 ? path.SubstrFromRange( (UInt32) slash + 1, path.Length() ) : path );
-            done = slash >= 0 && catalog->ShowGrid() && browser->NavigateTo( CWorkbenchShell::GetVfsRootNameOfPath( path ), path.SubstrToIndex( (UInt32) slash, true ) ) && browser->SelectNames( names );
+            done = path.HasChar( '/' ) >= 0 && catalog->ShowGrid() && m_shell.RevealInBrowser( path, "activate" == verb );
         }
     }
     else
     {
-        m_console.AppendLine( "catalog [grid | viewer [<vfs path>] | reveal | source <local | vfs | remote | root name> | search <words> | select <vfs path> | photobooth | animator | rigging]" );
+        m_console.AppendLine( "catalog [grid | viewer [<vfs path>] | reveal | source <local | vfs | remote | root name> | search <words> | select <vfs path> | activate <vfs path> | photobooth | animator | rigging]" );
         return false;
     }
     m_console.AppendLine( done ? "Catalog: " + verb : "Catalog: " + verb + " cannot be done now (nothing to show?)" );

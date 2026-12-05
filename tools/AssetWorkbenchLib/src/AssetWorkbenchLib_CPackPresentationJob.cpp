@@ -625,8 +625,9 @@ CPackPresentationJob::StepCookedScene( void )
 {GUCEF_TRACE;
 
     const CORE::CString main = m_useCooked ? m_cooked.mainFile : m_mainVfs;
-    const CORE::CString profileFolder = m_useCooked ? ASSETCONVERTER::CVfsPaths::Join( m_cooked.cookedFolder, m_cooked.profile )
+    const CORE::CString profileFolder = m_useCooked ? m_cooked.resourceRoot
                                                      : ASSETCONVERTER::CVfsPaths::Join( ASSETCONVERTER::CVfsPaths::Join( CPackAssetConverter::GetCacheMountPoint( m_request ), "out" ), "desktop" );
+    const CORE::CString profileScope = m_useCooked ? m_cooked.resourceScope : CORE::CString::Empty;
     // the folder that is shown already is the folder this job found: it stays mounted when the old view goes
     TakeOverShownConversion( m_useCooked ? m_cookRequest : m_request );
     m_shell.m_presenter->UnloadViews();
@@ -634,7 +635,12 @@ CPackPresentationJob::StepCookedScene( void )
     if ( m_cookedResult )
         m_shell.m_mounter.InvalidateResourceGroup( main );
     // the scene names its meshes and the materials their pictures by file name: the folder of the cooked profile is a place of the group
-    m_shell.m_mounter.AddResourceLocation( profileFolder );
+    m_shell.m_mounter.AddScopedResourceLocation( profileFolder, profileScope );
+    if ( m_useCooked )
+    {
+        CORE::CString cookedRelative;
+        CParticlePreview::ParseCookedMaterials( m_shell.m_mounter.GetResourceGroup( main, cookedRelative ), m_cooked.resourceRoot, m_cooked.files );
+    }
     m_shell.m_presenter->m_sourceText = CCookedOutputResolver::GetCookedLabel();
     bool shown = false;
     if ( "scene" == CAssetTypeResolver::GetExtension( main ).Lowercase() )

@@ -740,6 +740,14 @@ CWorkbenchShell::CWorkbenchShell( CAssetMounter& mounter )
     , m_packNoticeButton( GUCEF_NULL )
     , m_packNoticePath()
     , m_enterPath()
+    , m_storeBrowsePath()
+    , m_storeBrowseFromRoot()
+    , m_storeBrowseFromFolder()
+    , m_remoteStoreFolder()
+    , m_storeBrowseStartTick( 0 )
+    , m_revealPath()
+    , m_revealActivate( false )
+    , m_revealStartTick( 0 )
     , m_enterStartTick( 0 )
     , m_enterAsked( false )
     , m_packNoticeText()
@@ -772,6 +780,8 @@ CWorkbenchShell::CWorkbenchShell( CAssetMounter& mounter )
     , m_sources( GUCEF_NULL )
     , m_signIn( GUCEF_NULL )
     , m_storeConnection( GUCEF_NULL )
+    , m_storeConnectActivity( 0 )
+    , m_storeUnreachableReported( false )
     , m_credentials( GUCEF_NULL )
     , m_authManager( GUCEF_NULL )
     , m_openStrip( GUCEF_NULL )
@@ -1947,10 +1957,26 @@ CWorkbenchShell::OnBrowserSelectionChanged( CORE::CNotifier* notifier, const COR
         return;
     if ( CAssetMounter::NormalizePath( item.path ) == m_assetContext.GetShownPath() )
         return;
-    // a model of a pack of the remote store is shown by its double click, which says what it does (shows the cooked output, converts first): a click that only
-    // selects it does not read the original, which the remote store has not handed over to this computer
+    // a model of a pack of the remote store: a click never reads the original, which the remote store has not handed over to this computer. A model
+    // with current cooked output is shown from it (its cooked files are fetched); one that has to be converted first says that its double click does that
     if ( IsVfsRootName( m_browser->GetCurrentRootName() ) && CWorkbenchPackDecorator::IsModelPath( item.path ) && CWorkbenchPackDecorator::IsRemoteStorePath( item.path ) )
+    {
+        CWorkbenchPackDecorator::TModelInfo info;
+        const CORE::CString model = "/" + CAssetMounter::NormalizePath( item.path );
+        if ( GUCEF_NULL != m_packs && !m_modelConversion.IsBusy( model ) && !( MODELPHASE_FETCHING == m_modelPhase && model == m_modelPath ) )
+        {
+            if ( m_packs->GetModelInfo( model, info ) )
+                PreviewModel( model, info );
+            else
+            {
+                // not known yet: worked out on a thread of a pool, the preview follows when it is
+                m_modelPath = model;
+                m_modelPhase = MODELPHASE_STATE_PREVIEW;
+                m_packs->RequestModelState( model, false );
+            }
+        }
         return;
+    }
     OpenAssetInteractive( item.path );
 }
 
@@ -3028,6 +3054,10 @@ CWorkbenchShell::InitializeStoreConnection( AUTH::ICredentialStore* store )
     SubscribeTo( m_storeConnection, CWorkbenchStoreConnection::ServiceReadyEvent, readyCallback );
     TEventCallback lostCallback( this, &CWorkbenchShell::OnStoreServiceLost );
     SubscribeTo( m_storeConnection, CWorkbenchStoreConnection::ServiceLostEvent, lostCallback );
+    TEventCallback disconnectCallback( this, &CWorkbenchShell::OnStoreDisconnectRequested );
+    SubscribeTo( m_storeConnection, CWorkbenchStoreConnection::DisconnectRequestedEvent, disconnectCallback );
+    TEventCallback stateCallback( this, &CWorkbenchShell::OnStoreConnectionState );
+    SubscribeTo( m_storeConnection, CWorkbenchStoreConnection::StateChangedEvent, stateCallback );
     return true;
 }
 
@@ -3047,6 +3077,113 @@ CWorkbenchShell::OnStoreServiceReady( CORE::CNotifier* notifier, const CORE::CEv
     {
         GUCEF_USER_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchShell: the workbench works on the remote store " << m_storeConnection->GetStoreLabel() );
     }
+    // the Catalog and the content browser show the remote store: the original area of its first location that is online, as soon as the VFS lists it
+    m_storeBrowsePath.Clear();
+    ASSETSTORE::CRemoteAssetShares* shares = m_sources->GetRemoteFiles();
+    const ASSETSTORE::CAssetServiceInfo& serviceInfo = m_storeConnection->GetServiceInfo();
+    if ( taken && GUCEF_NULL != shares && GUCEF_NULL != m_browser && !serviceInfo.locations.empty() )
+    {
+        const ASSETSTORE::CAssetLocationInfo* location = &serviceInfo.locations[ 0 ];
+        for ( size_t i=serviceInfo.locations.size(); i>0; --i )
+            if ( serviceInfo.locations[ i-1 ].online )
+                location = &serviceInfo.locations[ i-1 ];
+        m_remoteStoreFolder = CAssetMounter::NormalizePath( shares->ToClientPath( location->location.vfsRoot ) );
+        m_storeBrowsePath = ASSETSTORE::CPackStorageLayout::Join( m_remoteStoreFolder, ASSETSTORE::CPackStorageLayout::OriginalArea );
+        m_storeBrowseFromRoot = m_browser->GetCurrentRootName();
+        m_storeBrowseFromFolder = m_browser->GetCurrentDirectory();
+        m_storeBrowseStartTick = MT::PrecisionTickCount();
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchShell: the browser goes to the remote store at " << m_storeBrowsePath );
+        TryPendingStoreBrowse();
+    }
+
+    // the next start connects to this store again (unless the person switched that off or disconnects before the end)
+    const CORE::CString endpoint = m_storeConnection->GetActiveEndpoint();
+    if ( !m_preferences->remoteLastConnected || !( m_preferences->remoteLastEndpoint == endpoint ) )
+    {
+        m_preferences->remoteLastConnected = true;
+        m_preferences->remoteLastEndpoint = endpoint;
+        RaisePreferencesChanged();
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::ReconnectLastSession( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_storeConnection || !m_preferences->ShouldReconnectAtStart() )
+        return false;
+    if ( !m_storeConnection->IsPaired() )
+    {
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "CWorkbenchShell: The last session was connected to the remote store " << m_preferences->remoteLastEndpoint
+                           << ", but this computer is not paired any more: the workbench uses the store of this computer" );
+        return false;
+    }
+    const CORE::CString endpoint = m_preferences->remoteLastEndpoint.IsNULLOrEmpty() ? m_storeConnection->GetEndpoint() : m_preferences->remoteLastEndpoint;
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchShell: The last session was connected to the remote store " << endpoint << ", connecting to it again" );
+    return m_storeConnection->Connect( endpoint );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::SetReconnectAtStart( bool reconnect )
+{GUCEF_TRACE;
+
+    if ( m_preferences->remoteReconnect == reconnect )
+        return;
+    m_preferences->remoteReconnect = reconnect;
+    RaisePreferencesChanged();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::OnStoreDisconnectRequested( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    // the person disconnected: the next start works on the store of this computer
+    if ( m_preferences->remoteLastConnected )
+    {
+        m_preferences->remoteLastConnected = false;
+        RaisePreferencesChanged();
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::OnStoreConnectionState( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_storeConnection )
+        return;
+    const CWorkbenchStoreConnection::TState state = m_storeConnection->GetState();
+    const bool attempting = CWorkbenchStoreConnection::STATE_CONNECTING == state && !m_storeConnection->IsRetrying();
+    const CORE::CString endpoint = m_storeConnection->GetEndpoint().IsNULLOrEmpty() ? CORE::CString( "the store service" ) : m_storeConnection->GetEndpoint();
+    if ( attempting && 0 == m_storeConnectActivity )
+        m_storeConnectActivity = m_activity.Begin( "Connecting to the remote store " + endpoint );
+    else
+    if ( !attempting && 0 != m_storeConnectActivity )
+    {
+        m_activity.End( m_storeConnectActivity );
+        m_storeConnectActivity = 0;
+    }
+    if ( m_storeConnection->IsRetrying() )
+    {
+        // the store of this computer is in use meanwhile; said once per connect, the status strip follows the attempts
+        if ( !m_storeUnreachableReported && GUCEF_NULL != m_report )
+        {
+            m_storeUnreachableReported = true;
+            m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, "remote store", "The remote store " + endpoint + " cannot be reached",
+                                "The workbench uses the store of this computer and tries to connect again by itself. Settings, Remote store: Retry now, or Disconnect to stop. "
+                                + m_storeConnection->GetErrorText() );
+        }
+    }
+    else
+    if ( CWorkbenchStoreConnection::STATE_CONNECTED == state || CWorkbenchStoreConnection::STATE_DISCONNECTED == state )
+        m_storeUnreachableReported = false;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -3057,6 +3194,13 @@ CWorkbenchShell::OnStoreServiceLost( CORE::CNotifier* notifier, const CORE::CEve
 
     if ( GUCEF_NULL == m_sources )
         return;
+    // where the browser is, before the files of the remote store are unmounted
+    const CORE::CString root = GUCEF_NULL != m_browser ? m_browser->GetCurrentRootName() : CORE::CString::Empty;
+    const CORE::CString folder = GUCEF_NULL != m_browser ? CAssetMounter::NormalizePath( m_browser->GetCurrentDirectory() ) : CORE::CString::Empty;
+    const bool inRemoteStore = RemoteVfsRootName == root || ( VfsRootName == root && !m_remoteStoreFolder.IsNULLOrEmpty() &&
+                               ( folder == m_remoteStoreFolder || 0 == folder.HasSubstr( m_remoteStoreFolder + "/", true ) ) );
+    m_storeBrowsePath.Clear();
+    m_remoteStoreFolder.Clear();
     DetachService();
     const bool taken = m_sources->UseLocalService();
     ReattachService();
@@ -3064,6 +3208,125 @@ CWorkbenchShell::OnStoreServiceLost( CORE::CNotifier* notifier, const CORE::CEve
     {
         GUCEF_USER_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchShell: the workbench works on the store of this computer again" );
     }
+    // a browser in the files of the remote store that went shows the VFS of this computer
+    if ( GUCEF_NULL != m_browser && inRemoteStore )
+    {
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchShell: the browser goes from " << folder << " of the remote store to the VFS of this computer" );
+        if ( !m_browser->NavigateTo( VfsRootName, "/" ) )
+            m_browser->NavigateTo( LocalFilesRootName, CORE::CString::Empty );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::TryPendingStoreBrowse( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_browser || m_storeBrowsePath.IsNULLOrEmpty() )
+        return;
+    // the person (or a script) went elsewhere meanwhile: that place is kept
+    if ( !( m_browser->GetCurrentRootName() == m_storeBrowseFromRoot ) || !( m_browser->GetCurrentDirectory() == m_storeBrowseFromFolder ) )
+    {
+        m_storeBrowsePath.Clear();
+        return;
+    }
+    const CORE::CString& root = GetVfsRootNameOfPath( m_storeBrowsePath );
+    if ( m_browser->NavigateTo( root, "/" + m_storeBrowsePath ) )
+    {
+        m_storeBrowsePath.Clear();
+        return;
+    }
+    // the folders of the location arrive in the background; the start of the root when they do not come
+    const UInt64 resolution = MT::PrecisionTimerResolution();
+    if ( 0 != resolution && ( MT::PrecisionTickCount() - m_storeBrowseStartTick ) * 1000 / resolution > 10000 )
+    {
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchShell: the folder " << m_storeBrowsePath << " of the remote store is not listed, the browser shows the start of " << root );
+        m_browser->NavigateTo( root, CORE::CString::Empty );
+        m_storeBrowsePath.Clear();
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::RevealInBrowser( const CORE::CString& vfsPath, bool activate )
+{GUCEF_TRACE;
+
+    const CORE::CString path = CAssetMounter::NormalizePath( vfsPath );
+    if ( GUCEF_NULL == m_browser || path.IsNULLOrEmpty() || path.HasChar( '/' ) < 0 )
+        return false;
+    // a reveal of the person or a script takes the place of where the browser was to go after a connect
+    m_storeBrowsePath.Clear();
+    m_revealPath = path;
+    m_revealActivate = activate;
+    m_revealStartTick = MT::PrecisionTickCount();
+    TryPendingReveal();
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::IsRevealPending( void ) const
+{GUCEF_TRACE;
+
+    return !m_revealPath.IsNULLOrEmpty();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::TryPendingReveal( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_browser || m_revealPath.IsNULLOrEmpty() )
+        return;
+    const CORE::CString& root = GetVfsRootNameOfPath( m_revealPath );
+    const Int32 slash = m_revealPath.HasChar( '/', false );
+    const CORE::CString folder = "/" + m_revealPath.SubstrToIndex( (UInt32) slash, true );
+    const CORE::CString name = m_revealPath.SubstrFromRange( (UInt32) slash + 1, m_revealPath.Length() );
+    if ( !( m_browser->GetCurrentRootName() == root ) || !( CAssetMounter::NormalizePath( m_browser->GetCurrentDirectory() ) == CAssetMounter::NormalizePath( folder ) ) )
+    {
+        // the deepest folder on the way that is known: going there has the folders below it listed
+        CORE::CString step = folder;
+        while ( !step.IsNULLOrEmpty() && !m_browser->NavigateTo( root, step ) )
+        {
+            const Int32 up = step.HasChar( '/', false );
+            step = up > 0 ? step.SubstrToIndex( (UInt32) up, true ) : CORE::CString::Empty;
+        }
+    }
+    else
+    {
+        CORE::CString::StringVector names;
+        names.push_back( name );
+        if ( m_browser->SelectNames( names ) )
+        {
+            const CORE::CString path = m_revealPath;
+            const bool activate = m_revealActivate;
+            m_revealPath.Clear();
+            const GUI::CContentBrowserForm::TInt32Vector selection = m_browser->GetSelection();
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchShell: the browser shows " << path << ( activate ? ", activated" : "" ) );
+            if ( activate && 1 == selection.size() )
+                m_browser->ActivateItem( (UInt32) selection[ 0 ] );
+            return;
+        }
+    }
+    const UInt64 resolution = MT::PrecisionTimerResolution();
+    if ( 0 != resolution && ( MT::PrecisionTickCount() - m_revealStartTick ) * 1000 / resolution > 30000 )
+    {
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchShell: " << m_revealPath << " is not listed in its folder: the browser does not show it" );
+        m_revealPath.Clear();
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CORE::CString&
+CWorkbenchShell::GetPendingStoreBrowsePath( void ) const
+{GUCEF_TRACE;
+
+    return m_storeBrowsePath;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -4798,6 +5061,10 @@ CWorkbenchShell::Update( UInt32 thumbnailBudgetInMs )
         m_packs->Update();
     if ( !m_enterPath.IsNULLOrEmpty() )
         TryPendingEnter();
+    if ( !m_storeBrowsePath.IsNULLOrEmpty() )
+        TryPendingStoreBrowse();
+    if ( !m_revealPath.IsNULLOrEmpty() )
+        TryPendingReveal();
     m_presenter->m_presentationJobActive = m_presenter->m_presentationJobActive && m_loader.IsBusy();
     // the conversion of the scene of a pack that takes longer than the preference allows is cancelled (the importer stops within a moment,
     // what it did is dropped) and the generated showcase is shown; it loads in another thread pool, as the one of the conversion is busy
@@ -5130,7 +5397,7 @@ GUI::CActivityService& CWorkbenchShell::GetActivityService( void ) { return m_ac
 GUI::CActivityIndicatorForm* CWorkbenchShell::GetActivityIndicator( void ) const { return GUCEF_NULL != m_frame && GUCEF_NULL != m_frame->GetStatusStrip() ? &m_frame->GetStatusStrip()->GetActivityIndicator() : GUCEF_NULL; }
 CAssetLoader& CWorkbenchShell::GetLoader( void ) { return m_loader; }
 bool CWorkbenchShell::IsOpening( void ) const { return m_loader.IsBusy() || m_presenter->m_presentationSummaryLoader.IsBusy(); }
-bool CWorkbenchShell::IsBusy( void ) const { return IsOpening() || m_rigSession.IsBusy() || ( GUCEF_NULL != m_animation && m_animation->IsBusy() ) || ( GUCEF_NULL != m_weightPaint && m_weightPaint->IsBusy() ); }
+bool CWorkbenchShell::IsBusy( void ) const { return IsOpening() || IsRevealPending() || m_rigSession.IsBusy() || ( GUCEF_NULL != m_animation && m_animation->IsBusy() ) || ( GUCEF_NULL != m_weightPaint && m_weightPaint->IsBusy() ); }
 CWorkbenchAnimation* CWorkbenchShell::GetAnimation( void ) const { return m_animation; }
 CRigEditSession& CWorkbenchShell::GetRigEditSession( void ) { return m_rigSession; }
 CJointEditTool& CWorkbenchShell::GetJointEditTool( void ) { return m_jointEdit; }
@@ -5441,8 +5708,11 @@ CWorkbenchShell::BeginModelOpen( const CORE::CString& path, const CWorkbenchPack
     switch ( info.state )
     {
         case CWorkbenchPackDecorator::MODELSTATE_CURRENT:
+        case CWorkbenchPackDecorator::MODELSTATE_CURRENT_CACHED:
         {
-            // current on the server: the cooked files are fetched into the cache of this computer (the retry of what the views miss included), then the model opens
+            // current on the server: the cooked files are fetched into the cache of this computer (the retry of what the views miss included), then the model opens.
+            // Files that are in the cache already are taken from it at once, and the fetch makes the folders of the cooked area known to this session, which the
+            // resource group of the cooked output is made from
             if ( info.remote && GUCEF_NULL != m_sources )
             {
                 const CORE::CString::StringVector files = m_packs->GetModelCookedFiles( path );
@@ -5563,6 +5833,25 @@ CWorkbenchShell::FailModelOpen( const CORE::CString& path, const CORE::CString& 
 /*-------------------------------------------------------------------------*/
 
 void
+CWorkbenchShell::PreviewModel( const CORE::CString& path, const CWorkbenchPackDecorator::TModelInfo& info )
+{GUCEF_TRACE;
+
+    m_modelPhase = MODELPHASE_NONE;
+    if ( CWorkbenchPackDecorator::MODELSTATE_CURRENT == info.state || CWorkbenchPackDecorator::MODELSTATE_CURRENT_CACHED == info.state )
+    {
+        ActivateModel( path );
+        return;
+    }
+    if ( CWorkbenchPackDecorator::MODELSTATE_NOT_CONVERTED == info.state || CWorkbenchPackDecorator::MODELSTATE_OUTDATED == info.state || CWorkbenchPackDecorator::MODELSTATE_FAILED == info.state )
+    {
+        m_presenter->UnloadViews();
+        ShowViewMessage( CORE::ExtractFilename( path ) + ": " + CWorkbenchPackDecorator::GetModelBadgeText( info ) + ". Double-click it to convert it for Ogre on the server." );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CWorkbenchShell::OnModelStateReady( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
 {GUCEF_TRACE;
 
@@ -5572,6 +5861,11 @@ CWorkbenchShell::OnModelStateReady( CORE::CNotifier* notifier, const CORE::CEven
     CWorkbenchPackDecorator::TModelInfo info;
     if ( !m_packs->GetModelInfo( m_modelPath, info ) )
         return;
+    if ( MODELPHASE_STATE_PREVIEW == m_modelPhase )
+    {
+        PreviewModel( m_modelPath, info );
+        return;
+    }
     if ( MODELPHASE_STATE == m_modelPhase || MODELPHASE_REFRESH == m_modelPhase )
     {
         BeginModelOpen( m_modelPath, info );

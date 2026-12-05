@@ -624,6 +624,30 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
      */
     CWorkbenchStoreConnection* GetStoreConnection( void ) const;
     bool InitializeStoreConnection( AUTH::ICredentialStore* store = GUCEF_NULL );
+
+    /**
+     *  Connects to the remote store the last session ended connected to (the preferences keep its address, set when a connection is made and
+     *  cleared when the person disconnects) when connecting again at the start is on and this computer is paired. The connect is a pool task:
+     *  the store of this computer is in use until the remote one is there; one that cannot be reached is tried again with a backoff, the status
+     *  strip and the messages say so, and Retry now or Disconnect end the wait. False when nothing was started
+     */
+    bool ReconnectLastSession( void );
+
+    /**
+     *  Shows an asset of the VFS in the browser: its folder with it selected, as a click does; 'activate' also activates it, as a double click does
+     *  (a model of a store shows its cooked output or is converted first, a pack opens). The folders of a remote store are listed by the service
+     *  in the background: the browser goes down the folders as they arrive (at most 30 s). False when the path is no asset of a VFS root
+     */
+    bool RevealInBrowser( const CORE::CString& vfsPath, bool activate );
+
+    /** A RevealInBrowser() that waits for folders to arrive */
+    bool IsRevealPending( void ) const;
+
+    /** The folder of the remote store the browser goes to after a connect, while it is not listed yet; empty when there is none */
+    const CORE::CString& GetPendingStoreBrowsePath( void ) const;
+
+    /** Switches connecting again at the start on or off (the preference "RemoteReconnect"); the settings of the user keep it */
+    void SetReconnectAtStart( bool reconnect );
     CThumbnailProvider* GetThumbnailProvider( void ) const;
 
     /** What every mode works on: the asset that is shown, its load state, the edits that are not saved, the assets opened lately */
@@ -1209,6 +1233,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     {
         MODELPHASE_NONE = 0     ,
         MODELPHASE_STATE        ,   /**< the state of the model is asked for */
+        MODELPHASE_STATE_PREVIEW,   /**< the state of a model that was clicked is asked for: it is shown when it is current, nothing is converted */
         MODELPHASE_CONVERTING   ,   /**< the service converts it */
         MODELPHASE_STATE_AFTER  ,   /**< converted: its state is asked for again */
         MODELPHASE_REFRESH      ,   /**< current on the server: it is compared with its source once more before its files are fetched */
@@ -1230,6 +1255,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     void OnBrowserItemAction( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnPackOpenFinished( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnPackItemsChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    /** A model of a remote store that was clicked: shown from its cooked output when that is current, else the view says that a double click converts it */
+    void PreviewModel( const CORE::CString& path, const CWorkbenchPackDecorator::TModelInfo& info );
     void OnModelStateReady( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnModelConversionEnded( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnSourcesRemoteOpenFailed( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
@@ -1285,6 +1312,11 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     void AttachJobs( void );
     void OnStoreServiceReady( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnStoreServiceLost( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnStoreDisconnectRequested( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnStoreConnectionState( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    /** The browser goes to the store in use: the original area of the remote store once it is listed, the VFS of this computer when it went */
+    void TryPendingStoreBrowse( void );
+    void TryPendingReveal( void );
     void DetachService( void );
     void ReattachService( void );
     void BuildMenuBar( void );
@@ -1497,6 +1529,14 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     GUI::CWidget* m_packNoticeButton;
     CORE::CString m_packNoticePath;
     CORE::CString m_enterPath;              /**< a pack the browser is to go into as soon as the VFS lists it as a folder */
+    CORE::CString m_storeBrowsePath;        /**< the original area of the remote store that was connected to: the browser goes there as soon as the VFS lists it */
+    CORE::CString m_storeBrowseFromRoot;    /**< where the browser was when the remote store was connected to: a browser that was moved since keeps its place */
+    CORE::CString m_storeBrowseFromFolder;
+    CORE::CString m_remoteStoreFolder;      /**< the VFS folder of the location of the remote store in use (below the mounts of its files); empty without one */
+    UInt64 m_storeBrowseStartTick;
+    CORE::CString m_revealPath;             /**< an asset RevealInBrowser() shows as soon as its folder is listed; empty for none */
+    bool m_revealActivate;
+    UInt64 m_revealStartTick;
     UInt64 m_enterStartTick;
     bool m_enterAsked;
     CORE::CString m_packNoticeText;
@@ -1529,6 +1569,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     CAssetSourcesPane* m_sources;
     CWorkbenchSignIn* m_signIn;
     CWorkbenchStoreConnection* m_storeConnection;
+    UInt32 m_storeConnectActivity;                  /**< the operation of the activity service while a connect to the remote store runs; 0 for none */
+    bool m_storeUnreachableReported;                /**< the attempts of the current connect could not reach the service and the messages say so: once per connect */
     CWorkbenchCredentials* m_credentials;
     AUTH::CAuthManager* m_authManager;
     GUI::COpenActionStripForm* m_openStrip;

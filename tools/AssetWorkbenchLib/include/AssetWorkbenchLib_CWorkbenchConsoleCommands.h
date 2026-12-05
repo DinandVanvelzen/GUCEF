@@ -134,6 +134,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchConsoleCommands : public CORE::CObs
     bool CommandRedownload( const CORE::CString& argument );
     bool CommandRegen( const CORE::CString& argument );
     bool CommandReprocess( const CORE::CString& argument );
+    bool CommandMigrateLayout( const CORE::CString& argument );
     bool RunReprocess( CWorkbenchReprocessActions::EReprocessAction action, const CORE::CString::StringVector& words, const char* usage );
     bool CommandBulk( const CORE::CString& argument );
     bool CommandResourceView( const CORE::CString& argument );

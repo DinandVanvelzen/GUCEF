@@ -834,6 +834,7 @@ class CWorkbenchPackDecorator::CModelStateJob : public CIAssetLoadJob
         cacheKey = cooked.cacheKey;
         if ( !cooked.IsLocated() )
         {
+            GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchPackDecorator: " << path << ": " << CCookedOutputResolver::Describe( cooked ) );
             state = MODELSTATE_NOT_CONVERTED;
             return true;
         }
@@ -848,7 +849,11 @@ class CWorkbenchPackDecorator::CModelStateJob : public CIAssetLoadJob
 
         const bool unchanged = knownCurrent && !revision.IsNULLOrEmpty() && revision == knownRevision && cooked.cacheKey == knownCacheKey && CCookedOutputResolver::STATE_STALE != cooked.state;
         if ( !unchanged && CCookedOutputResolver::STATE_STALE != cooked.state && !control.IsCancelled() )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchPackDecorator: comparing the cooked output of " << path << " with its source " << cooked.sourceVfsPath );
             CCookedOutputResolver::Verify( cooked );
+        }
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchPackDecorator: " << path << ": " << CCookedOutputResolver::Describe( cooked ) );
         hasCooked = true;
         if ( CCookedOutputResolver::STATE_STALE == cooked.state )
         {

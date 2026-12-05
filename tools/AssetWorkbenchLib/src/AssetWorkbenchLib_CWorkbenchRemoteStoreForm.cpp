@@ -179,7 +179,7 @@ CWorkbenchRemoteStoreForm::BuildLayout( CORE::CDataNode& layout )
     GUI::CFormLayout::SetWidgetNodeProperty( *errorText, GUI::EWidgetProperty_TextColour, "232,140,140,255" );
 
     // the service: what was found, what it is, the address and the buttons
-    CORE::CDataNode* service = AddGroup( *page, "ServiceGroup", "Store service", "0,16 0,110", "1,-32 0,198" );
+    CORE::CDataNode* service = AddGroup( *page, "ServiceGroup", "Store service", "0,16 0,110", "1,-32 0,230" );
     GUI::CFormLayout::AddWidgetNode( *service, "Listbox", "Services", "0,10 0,28", "0.5,-15 0,90" );
     CORE::CDataNode* info = GUI::CFormLayout::AddWidgetNode( *service, "Textbox", "ServerInfo", "0.5,5 0,28", "0.5,-15 0,90" );
     GUI::CFormLayout::SetWidgetNodeProperty( *info, GUI::EWidgetProperty_WordWrap, "true" );
@@ -195,9 +195,11 @@ CWorkbenchRemoteStoreForm::BuildLayout( CORE::CDataNode& layout )
     GUI::CFormLayout::SetWidgetNodeProperty( *find, GUI::EWidgetProperty_Text, "Find again" );
     CORE::CDataNode* lan = GUI::CFormLayout::AddWidgetNode( *service, "Checkbox", "LanDiscovery", "0,372 0,162", "1,-382 0,26" );
     GUI::CFormLayout::SetWidgetNodeProperty( *lan, GUI::EWidgetProperty_Text, "Look on the network" );
+    CORE::CDataNode* reconnect = GUI::CFormLayout::AddWidgetNode( *service, "Checkbox", "Reconnect", "0,10 0,196", "1,-20 0,26" );
+    GUI::CFormLayout::SetWidgetNodeProperty( *reconnect, GUI::EWidgetProperty_Text, "Connect again at the start when the last session ended connected" );
 
     // the pairing: the one-time code of the server
-    CORE::CDataNode* pair = AddGroup( *page, "PairGroup", "Pair this computer", "0,16 0,316", "1,-32 0,84" );
+    CORE::CDataNode* pair = AddGroup( *page, "PairGroup", "Pair this computer", "0,16 0,348", "1,-32 0,84" );
     CORE::CDataNode* pairLabel = GUI::CFormLayout::AddWidgetNode( *pair, "Label", "PairLabel", "0,10 0,30", "0,100 0,24" );
     GUI::CFormLayout::SetWidgetNodeProperty( *pairLabel, GUI::EWidgetProperty_Text, "Pairing code" );
     GUI::CFormLayout::AddWidgetNode( *pair, "SecretInput", "PairingCode", "0,112 0,26", "1,-250 0,30" );
@@ -298,12 +300,22 @@ CWorkbenchRemoteStoreForm::ShowState( void )
     SetTextIfChanged( "StateText", state, m_shownState );
     SetTextIfChanged( "ErrorText", error, m_shownError );
     SetTextIfChanged( "ServerInfo", info, m_shownInfo );
-    if ( number != m_shownStateNumber )
+    // a connect that waits for its next attempt offers to try again now: the number of the state has a value of its own for it
+    const bool retrying = GUCEF_NULL != m_connection && m_connection->IsRetrying();
+    const UInt32 shownNumber = retrying ? RetryingStateNumber : number;
+    if ( shownNumber != m_shownStateNumber )
     {
-        m_shownStateNumber = number;
+        m_shownStateNumber = shownNumber;
         const bool connected = GUCEF_NULL != m_connection && m_connection->IsConnected();
         const bool connecting = CWorkbenchStoreConnection::STATE_CONNECTING == number;
-        SetWidgetProperty( "Connect", GUI::EWidgetProperty_Enabled, CORE::BoolToString( GUCEF_NULL != m_connection && !connected && !connecting && CWorkbenchStoreConnection::STATE_PAIRING != number ) );
+        SetWidgetProperty( "Connect", GUI::EWidgetProperty_Enabled, CORE::BoolToString( GUCEF_NULL != m_connection && !connected && ( !connecting || retrying ) && CWorkbenchStoreConnection::STATE_PAIRING != number ) );
+        SetWidgetProperty( "Connect", GUI::EWidgetProperty_Text, retrying ? CORE::CString( "Retry now" ) : ( connected ? CORE::CString( "Connected" ) : CORE::CString( "Connect" ) ) );
+        // connected: the address field says where to, whatever the settings hold (the store of the last session, an address of the command line)
+        if ( connected && !m_connection->GetActiveEndpoint().IsNULLOrEmpty() && !HasChanges() )
+        {
+            CReadingSettingsScope readingSettings( *this );
+            SetWidgetProperty( "Endpoint", GUI::EWidgetProperty_Text, m_connection->GetActiveEndpoint() );
+        }
         SetWidgetProperty( "Disconnect", GUI::EWidgetProperty_Enabled, CORE::BoolToString( connected || connecting ) );
         SetWidgetProperty( "Pair", GUI::EWidgetProperty_Enabled, CORE::BoolToString( GUCEF_NULL != m_connection && CWorkbenchStoreConnection::STATE_PAIRING != number ) );
         SetWidgetProperty( "FindAgain", GUI::EWidgetProperty_Enabled, CORE::BoolToString( GUCEF_NULL != m_connection && CWorkbenchStoreConnection::STATE_DISCOVERING != number ) );
@@ -348,6 +360,7 @@ CWorkbenchRemoteStoreForm::ReadSettings( void )
         CReadingSettingsScope readingSettings( *this );
         SetWidgetProperty( "Endpoint", GUI::EWidgetProperty_Text, m_preferences->remoteEndpoint );
         SetWidgetProperty( "LanDiscovery", GUI::EWidgetProperty_Checked, CORE::BoolToString( m_preferences->remoteLanDiscovery ) );
+        SetWidgetProperty( "Reconnect", GUI::EWidgetProperty_Checked, CORE::BoolToString( m_preferences->remoteReconnect ) );
     }
     ShowServices();
     m_shownStateNumber = 99;
@@ -363,10 +376,12 @@ CWorkbenchRemoteStoreForm::ApplySettings( void )
 
     const CORE::CString endpoint = CWorkbenchStoreConnection::NormaliseEndpoint( GetWidgetProperty( "Endpoint", GUI::EWidgetProperty_Text ) );
     const bool lan = CORE::StringToBool( GetWidgetProperty( "LanDiscovery", GUI::EWidgetProperty_Checked ), true );
+    const bool reconnect = IsReconnectChecked();
     if ( GUCEF_NULL != m_preferences )
     {
         m_preferences->remoteEndpoint = endpoint;
         m_preferences->remoteLanDiscovery = lan;
+        m_preferences->remoteReconnect = reconnect;
     }
     if ( GUCEF_NULL != m_connection )
     {
@@ -549,6 +564,27 @@ CWorkbenchRemoteStoreForm::HasPairingCode( void )
 
     GUI::CSecretInput* field = GetWidgetAs< GUI::CSecretInput >( "PairingCode" );
     return GUCEF_NULL != field && field->HasValue();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchRemoteStoreForm::IsReconnectChecked( void )
+{GUCEF_TRACE;
+
+    return CORE::StringToBool( GetWidgetProperty( "Reconnect", GUI::EWidgetProperty_Checked ), true );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchRemoteStoreForm::SetReconnectChecked( bool checked )
+{GUCEF_TRACE;
+
+    // as if it was clicked: the page has a change to apply
+    const bool set = SetWidgetProperty( "Reconnect", GUI::EWidgetProperty_Checked, CORE::BoolToString( checked ) );
+    SetHasChanges( true );
+    return set;
 }
 
 /*-------------------------------------------------------------------------*/

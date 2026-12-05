@@ -51,6 +51,11 @@
 
 #ifndef GUCEF_PLUGINGLUE_OGRECOMMON_COGREVFSARCHIVE_H
 #include "pluginglueOGRECOMMON_COgreVfsArchive.h"
+
+#ifndef ASSETCONVERTERLIB_CVFSPATHS_H
+#include "AssetConverterLib_CVfsPaths.h"
+#define ASSETCONVERTERLIB_CVFSPATHS_H
+#endif /* ASSETCONVERTERLIB_CVFSPATHS_H ? */
 #define GUCEF_PLUGINGLUE_OGRECOMMON_COGREVFSARCHIVE_H
 #endif /* GUCEF_PLUGINGLUE_OGRECOMMON_COGREVFSARCHIVE_H ? */
 
@@ -509,6 +514,35 @@ CAssetMounter::AddResourceLocation( const CORE::CString& vfsFolder )
     CORE::CString relative;
     const CORE::CString group = GetResourceGroup( NormalizePath( vfsFolder ), relative );
     return AddResourceLocation( vfsFolder, group );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetMounter::AddScopedResourceLocation( const CORE::CString& root, const CORE::CString& scope )
+{GUCEF_TRACE;
+
+    const CORE::CString folder = NormalizePath( root );
+    const CORE::CString below = ASSETCONVERTER::CVfsPaths::Normalize( scope );
+    if ( below.IsNULLOrEmpty() )
+        return AddResourceLocation( folder );
+    CORE::CString relative;
+    const CORE::CString group = GetResourceGroup( NormalizePath( ASSETCONVERTER::CVfsPaths::Join( folder, below ) ), relative );
+    if ( group.IsNULLOrEmpty() || folder.IsNULLOrEmpty() )
+        return false;
+    const Ogre::String name = PLUGINGLUE::OGRECOMMON::COgreVfsArchive::MakeScopedName( folder.STL_String(), below.STL_String() );
+    try
+    {
+        Ogre::ResourceGroupManager& groups = Ogre::ResourceGroupManager::getSingleton();
+        if ( !groups.resourceLocationExists( name, group.STL_String() ) )
+            groups.addResourceLocation( name, OgreArchiveType, group.STL_String(), true );
+        return true;
+    }
+    catch ( const Ogre::Exception& e )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CAssetMounter: The place " << name << " cannot be added: " << e.getDescription() );
+        return false;
+    }
 }
 
 /*-------------------------------------------------------------------------*/

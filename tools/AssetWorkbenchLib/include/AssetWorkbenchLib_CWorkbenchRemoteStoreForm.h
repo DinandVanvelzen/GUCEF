@@ -63,13 +63,14 @@ namespace ASSETWORKBENCH {
  *    - The services that were found on the local network (the list; choosing one makes its address the address) and Find again.
  *    - The address (host:port of the session listener; worker.lan:47400 by default, kept in the preferences) and the switch for the look
  *      on the local network, which is on by default.
- *    - Connect and Disconnect.
+ *    - Connect and Disconnect; while a connect cannot reach the service and waits for its next attempt, Connect reads "Retry now" and tries at once.
+ *    - The switch that connects again at the start when the last session ended connected (on by default, kept in the preferences).
  *    - The pairing: the one-time code that the server shows (a secret input: the code is taken out of the field when Pair is pressed, the field is
  *      emptied and the code is never shown again, logged or kept) and Pair, which pairs and then connects.
  *    - What the service is (its name, version, the roles of this computer, what it offers) while connected.
  *
- *  Widgets (by name): StateText, ErrorText, Services, ServerInfo, EndpointLabel, Endpoint, FindAgain, LanDiscovery, Connect, Disconnect, PairLabel,
- *  PairingCode, Pair, PairHint. The address and the switch are applied to the preferences with Apply or OK of the settings window; the buttons use
+ *  Widgets (by name): StateText, ErrorText, Services, ServerInfo, EndpointLabel, Endpoint, FindAgain, LanDiscovery, Reconnect, Connect, Disconnect, PairLabel,
+ *  PairingCode, Pair, PairHint. The address and the switches are applied to the preferences with Apply or OK of the settings window; the buttons use
  *  what the widgets show at once.
  */
 class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchRemoteStoreForm : public GUI::CSettingsPageForm
@@ -111,6 +112,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchRemoteStoreForm : public GUI::CSett
     bool SetPairingCode( const CORE::CString& code );
     bool HasPairingCode( void );
     bool IsLanDiscoveryChecked( void );
+    bool IsReconnectChecked( void );
+    bool SetReconnectChecked( bool checked );
     ///@}
 
     virtual CORE::CString GetTitle( void ) const GUCEF_VIRTUAL_OVERRIDE;
@@ -130,6 +133,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchRemoteStoreForm : public GUI::CSett
     private:
 
     typedef CORE::CTEventHandlerFunctor< CWorkbenchRemoteStoreForm > TEventCallback;
+
+    static const UInt32 RetryingStateNumber = 100;      /**< the shown state while a connect waits for its next attempt: not a value of CWorkbenchStoreConnection::TState */
 
     void OnFindActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnConnectActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );

@@ -973,6 +973,44 @@ TestSetting( void )
 
 /*-------------------------------------------------------------------------*/
 
+static void
+TestResourceLocation( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Cooked output: the resource root of a pack of a store is its cooked area with the pack folder as the scope (one profile, or a folder per profile), and the folder of the profile for files of the earlier layout with the pack id" )
+    try
+    {
+        const CORE::CString area = "store/main/gucef-ogre3d";
+        const CORE::CString pack = "site/Alpha.zip";
+        CCookedOutputResolver::SCookedOutput output;
+        output.cookedFolder = area + "/" + pack;
+        output.profile = "desktop";
+        output.assetPath = "Species/Sirchan.zip/Worm/model.glb";
+
+        // the present layout, one profile: the files at the path of their asset below the folder of the pack
+        output.mainFile = output.cookedFolder + "/Species/Sirchan.zip/Worm/model/model.scene";
+        CCookedOutputResolver::FindStoreResourceLocation( area, pack, output );
+        ASSERT_TRUE( area == output.resourceRoot && pack == output.resourceScope );
+
+        // several profiles: the folder of the profile is part of the scope
+        output.mainFile = output.cookedFolder + "/desktop/Species/Sirchan.zip/Worm/model/model.scene";
+        CCookedOutputResolver::FindStoreResourceLocation( area, pack, output );
+        ASSERT_TRUE( area == output.resourceRoot && pack + "/desktop" == output.resourceScope );
+
+        // the earlier layout: "<profile>/<pack id>/<asset>", named relative to the folder of the profile
+        output.mainFile = output.cookedFolder + "/desktop/pk1a249abb07915929cf1/Species/Sirchan.zip/Worm/model/model.scene";
+        CCookedOutputResolver::FindStoreResourceLocation( area, pack, output );
+        ASSERT_TRUE( output.cookedFolder + "/desktop" == output.resourceRoot && output.resourceScope.IsNULLOrEmpty() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformAssetWorkbenchCookedOutputTests( void )
 {GUCEF_TRACE;
@@ -980,6 +1018,7 @@ PerformAssetWorkbenchCookedOutputTests( void )
     GUCEF_TESTFW_SUITE_SCOPE( "AssetWorkbench.CookedOutput" );
 
     TestResolver();
+    TestResourceLocation();
     TestShellModel();
     TestShellPack();
     TestShellLocalConvert();

@@ -82,6 +82,8 @@ namespace ASSETWORKBENCH {
  *      listed has the chord the workbench ships.
  *    - "RemoteEndpoint", "RemotePairingPort", "RemoteLanDiscovery", "RemoteConnectAtStart": how the workbench reaches a remote asset store service
  *      (CWorkbenchStoreConnection): the address worker.lan:47400, the pairing port, the look on the local network and the connect at the start;
+ *    - "RemoteReconnect", "RemoteLastConnected", "RemoteLastEndpoint": whether a session that ended connected to a remote store connects to it again
+ *      at the next start (on by default), and the state and address of the last session, which the workbench keeps itself;
  *    - "Photobooth": the settings of the photobooth (CPhotoboothSettings);
  *    - "LightRigs", "ActiveLightRig": the light rigs of the 3D view ("LightRig" nodes, see CStageLightRig) and the name of the one that lights it.
  *      A file of a version below 3 gets the built-in rigs added once; from version 3 on all rigs are the user's.
@@ -108,6 +110,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchPreferences
     static const CORE::CString RemotePairingPortName;       /**< "RemotePairingPort" */
     static const CORE::CString RemoteLanDiscoveryName;      /**< "RemoteLanDiscovery" */
     static const CORE::CString RemoteConnectAtStartName;    /**< "RemoteConnectAtStart" */
+    static const CORE::CString RemoteReconnectName;         /**< "RemoteReconnect" */
+    static const CORE::CString RemoteLastConnectedName;     /**< "RemoteLastConnected" */
+    static const CORE::CString RemoteLastEndpointName;      /**< "RemoteLastEndpoint" */
     static const CORE::CString LightRigsName;               /**< "LightRigs" */
     static const CORE::CString ActiveLightRigName;          /**< "ActiveLightRig" */
     static const CORE::CString DefaultRemoteEndpoint;       /**< "worker.lan:47400": the session port of the asset store service on the main node of the cluster */
@@ -131,6 +136,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchPreferences
     UInt32 remotePairingPort;                           /**< the port of the pairing listener of that service: 47401 */
     bool remoteLanDiscovery;                            /**< look for asset store services on the local network (on by default; a configured endpoint always wins) */
     bool remoteConnectAtStart;                          /**< connect to the remote store when the workbench starts, when this computer is paired (off by default: the store of this process is the default) */
+    bool remoteReconnect;                               /**< connect at the start to the remote store the last session was connected to (on by default) */
+    bool remoteLastConnected;                           /**< the last session was connected to a remote store when it ended: set when a connection is made, cleared when the person disconnects */
+    CORE::CString remoteLastEndpoint;                   /**< "host:port" of the remote store of the last connection; empty when there was none */
     CORE::CString::StringVector packPresentations;      /**< "packKey=presentationId": the last choice per pack */
     TBulkConversionSettingsVector bulkTemplates;        /**< the named settings of the bulk conversion panel (job templates) */
     TStageLightRigVector lightRigs;                     /**< the light rigs, one per name, in the order the lists show them; the built-in ones to start with */
@@ -181,6 +189,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchPreferences
 
     /** Adds the built-in rigs that there is no rig of the name of; the number added */
     UInt32 AddMissingSeededLightRigs( void );
+
+    /** Whether the start connects to a remote store again: the last session ended connected and reconnecting is on */
+    bool ShouldReconnectAtStart( void ) const;
 
     /** Writes the preferences into the section (the section "AssetWorkbench" of the settings) */
     void Save( CORE::CDataNode& section ) const;

@@ -91,6 +91,7 @@ const CORE::CEvent CWorkbenchStoreConnection::ServicesChangedEvent = "GUCEF::ASS
 const CORE::CEvent CWorkbenchStoreConnection::ServiceReadyEvent = "GUCEF::ASSETWORKBENCH::CWorkbenchStoreConnection::ServiceReadyEvent";
 const CORE::CEvent CWorkbenchStoreConnection::ServiceLostEvent = "GUCEF::ASSETWORKBENCH::CWorkbenchStoreConnection::ServiceLostEvent";
 const CORE::CEvent CWorkbenchStoreConnection::PairedEvent = "GUCEF::ASSETWORKBENCH::CWorkbenchStoreConnection::PairedEvent";
+const CORE::CEvent CWorkbenchStoreConnection::DisconnectRequestedEvent = "GUCEF::ASSETWORKBENCH::CWorkbenchStoreConnection::DisconnectRequestedEvent";
 const CORE::CString CWorkbenchStoreConnection::DefaultServiceType = "_gucef-assetstore._tcp";
 const CORE::CString CWorkbenchStoreConnection::DefaultServiceName = "gucef.assetstore";
 const CORE::CString CWorkbenchStoreConnection::DefaultSessionName = "assetstore";
@@ -199,6 +200,7 @@ CWorkbenchStoreConnection::RegisterEvents( void )
     ServiceReadyEvent.Initialize();
     ServiceLostEvent.Initialize();
     PairedEvent.Initialize();
+    DisconnectRequestedEvent.Initialize();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -232,6 +234,7 @@ CWorkbenchStoreConnection::CWorkbenchStoreConnection( void )
     , m_retryCount( 0 )
     , m_backoff()
     , m_paired( false )
+    , m_deviceId()
     , m_wasConnected( false )
     , m_initialized( false )
     , m_inShutdown( false )
@@ -477,11 +480,14 @@ CWorkbenchStoreConnection::RefreshPaired( void )
 {GUCEF_TRACE;
 
     m_paired = false;
+    m_deviceId.Clear();
     if ( GUCEF_NULL == m_store )
         return;
     DRNUTILS::CDeviceCredentials credentials;
     CORE::CString error;
     m_paired = credentials.LoadFromStore( *m_store, m_settings.credentialsSlot, error ) && credentials.IsComplete();
+    if ( m_paired )
+        m_deviceId = credentials.deviceId;
     credentials.Wipe();
 }
 
@@ -523,7 +529,17 @@ CWorkbenchStoreConnection::IsBusy( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CWorkbenchStoreConnection::IsRetrying( void ) const
+{GUCEF_TRACE;
+
+    return m_retrying && !m_taskRunning && STATE_CONNECTING == m_state;
+}
+
+/*-------------------------------------------------------------------------*/
+
 const CORE::CString& CWorkbenchStoreConnection::GetErrorText( void ) const { return m_error; }
+const CORE::CString& CWorkbenchStoreConnection::GetDeviceId( void ) const { return m_deviceId; }
 const CORE::CString& CWorkbenchStoreConnection::GetServerName( void ) const { return m_serverName; }
 const CORE::CString& CWorkbenchStoreConnection::GetServerVersion( void ) const { return m_serverVersion; }
 const ASSETSTORE::CAssetServiceInfo& CWorkbenchStoreConnection::GetServiceInfo( void ) const { return m_info; }
@@ -574,12 +590,16 @@ CWorkbenchStoreConnection::GetStateText( void ) const
             return "Connecting to " + where + "...";
         }
         case STATE_CONNECTED:
-            return "Connected to " + GetStoreLabel() + ". The workbench uses this store.";
+            return "Connected to " + GetStoreLabel() + ( m_deviceId.IsNULLOrEmpty() ? CORE::CString::Empty : " as device " + m_deviceId ) + ". The workbench uses this store.";
         case STATE_OFFLINE:
             return "Offline: the link to " + m_activeEndpoint + " is down and is set up again by itself. The views show what was loaded last.";
         default:
-            return m_paired ? CORE::CString( "Not connected. The workbench uses the store of this computer." ) :
-                              CORE::CString( "Not connected and not paired. The workbench uses the store of this computer." );
+        {
+            // a connect that failed says why
+            const CORE::CString reason = m_error.IsNULLOrEmpty() ? CORE::CString::Empty : " (" + m_error + ")";
+            return m_paired ? "Not connected" + reason + ". The workbench uses the store of this computer." :
+                              "Not connected and not paired" + reason + ". The workbench uses the store of this computer.";
+        }
     }
 }
 
@@ -1061,6 +1081,7 @@ CWorkbenchStoreConnection::Disconnect( void )
     LoseService();
     m_error.Clear();
     SetState( STATE_DISCONNECTED );
+    NotifyObservers( DisconnectRequestedEvent );
 }
 
 /*-------------------------------------------------------------------------*/

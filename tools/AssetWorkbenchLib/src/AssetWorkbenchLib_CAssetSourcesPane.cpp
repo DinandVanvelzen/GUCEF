@@ -260,6 +260,7 @@ CAssetSourcesPane::CAssetSourcesPane( CAssetMounter& mounter )
     , m_hasConverter( false )
     , m_packSetRevision( 0 )
     , m_remoteFiles( GUCEF_NULL )
+    , m_remoteCacheHold()
     , m_noWaitThread( 0 )
     , m_missedPaths()
     , m_fetchJobs( GUCEF_NULL )
@@ -2767,6 +2768,8 @@ CAssetSourcesPane::SwitchService( const ASSETSTORE::TAssetStoreServicePtr& servi
         {
             m_searchForm->SetModel( m_searchModel );
             m_searchForm->SetText( CORE::CString::Empty );
+            // the list shows what the store that is in use now holds, not what the other one held
+            m_searchForm->Search();
         }
         ClearInspector();
         ShowKeepAndLocations();
@@ -2846,6 +2849,13 @@ CAssetSourcesPane::StartRemoteFiles( void )
     ASSETSTORE::CRemoteFilesSettings files( m_settings.remoteFiles );
     const CORE::CString base = GetRemoteCacheBase();
     files.cacheFolder = CORE::CombinePath( base, "blockcache" );
+    // the cache folder of the user on this computer: the lock of a workbench that crashed or was killed is left behind, and without the cache no file of the
+    // service can be fetched. The cache is opened here with that lock removed, the shares take the same cache object for the folder
+    if ( VFS::CVfsBlockCache::IsLockLeftBehind( files.cacheFolder ) )
+    {
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CAssetSourcesPane: The block cache " << files.cacheFolder << " was left locked by a workbench that is not running any more: the lock is removed" );
+        m_remoteCacheHold = VFS::CVfsGlobal::Instance()->AcquireBlockCache( files.cacheFolder, files.maxCacheBytes, VFS::CVfsBlockCache::DefaultBlockBytes, VFS::CVfsBlockCache::DefaultMaxOpenFiles, true );
+    }
     m_remoteFiles = GUCEF_NEW ASSETSTORE::CRemoteAssetShares( *m_service, files );
 
     // the thread of the interface never waits for the service: what is not in the cache is fetched in the background, and the arrival is an event of the VFS
@@ -2925,6 +2935,7 @@ CAssetSourcesPane::StopRemoteFiles( void )
         GUCEF_DELETE m_remoteFiles;
         m_remoteFiles = GUCEF_NULL;
     }
+    m_remoteCacheHold.Unlink();
     if ( 0 != m_noWaitThread )
     {
         VFS::CVfsGlobal::Instance()->GetThreadPolicyRegistry().ClearThreadPolicy( m_noWaitThread );

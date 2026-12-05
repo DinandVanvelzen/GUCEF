@@ -1069,6 +1069,151 @@ WriteCookedQuadFile( CWorkbenchStage& stage, const CORE::CString& diskPath )
 /*-------------------------------------------------------------------------*/
 
 static void
+TestRemoteStoreReconnect( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "RemoteStore: a session that ends connected is connected again at the next start (the address and the state kept in the preferences, an indicator while it connects), a service that is not there leaves the store of this computer in use with one message, the status and Retry now, the switch turns it off, and a disconnect by the person clears it" )
+    try
+    {
+        // the preferences keep the switch, the state and the address
+        {
+            CWorkbenchPreferences preferences;
+            ASSERT_TRUE( preferences.remoteReconnect && !preferences.remoteLastConnected && preferences.remoteLastEndpoint.IsNULLOrEmpty() && !preferences.ShouldReconnectAtStart() );
+            preferences.remoteLastConnected = true;
+            preferences.remoteLastEndpoint = "10.1.2.3:47400";
+            preferences.remoteReconnect = false;
+            CORE::CDataNode section( "AssetWorkbench", GUCEF_DATATYPE_OBJECT );
+            preferences.Save( section );
+            CWorkbenchPreferences loaded;
+            loaded.Load( section );
+            ASSERT_TRUE( loaded.remoteLastConnected && "10.1.2.3:47400" == loaded.remoteLastEndpoint && !loaded.remoteReconnect && !loaded.ShouldReconnectAtStart() );
+            loaded.remoteReconnect = true;
+            ASSERT_TRUE( loaded.ShouldReconnectAtStart() );
+        }
+
+        if ( GetMainTestWindow().IsNULL() )
+            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
+        WBREMOTETEST::CRemoteWorld world( "reconnect" );
+        CORE::CString error;
+        ASSERT_TRUE( world.StartServer( error ) );
+        CRemoteFixture fixture( "wbclient_reconnect" );
+        ASSERT_TRUE( fixture.ready && fixture.sourcesOpened );
+        CWorkbenchShell& shell = *fixture.shell;
+        CWorkbenchPreferences& preferences = shell.GetPreferences();
+        CWorkbenchStoreConnection& connection = fixture.Connection();
+        CWorkbenchConsoleCommands* commands = fixture.layer->GetCommands();
+        CWorkbenchRemoteStoreForm* page = fixture.layer->GetRemotePage();
+        ASSERT_TRUE( GUCEF_NULL != commands && GUCEF_NULL != page );
+
+        // nothing to connect to again before a connection was made
+        ASSERT_FALSE( shell.ReconnectLastSession() );
+
+        // a connection that is made is kept as the store of the last session
+        ASSERT_TRUE( ConnectFixture( fixture, world ) );
+        ASSERT_TRUE( preferences.remoteLastConnected && world.GetEndpoint() == preferences.remoteLastEndpoint );
+        ASSERT_TRUE( commands->Run( "remote" ) && ConsoleText( *fixture.layer ).HasSubstr( "the last session was connected to " + world.GetEndpoint() ) >= 0 );
+
+        // the person disconnects: the next start uses the store of this computer
+        ASSERT_TRUE( commands->Run( "disconnect" ) && !fixture.Pane().IsUsingRemoteService() );
+        ASSERT_TRUE( !preferences.remoteLastConnected && !preferences.ShouldReconnectAtStart() );
+        ASSERT_FALSE( shell.ReconnectLastSession() );
+
+        // as the start after a session that ended connected: the address of the settings is another one, the store of the last session is the one connected to,
+        // the connect is a task with an indicator and the workbench works on the store of this computer until it is there
+        preferences.remoteLastConnected = true;
+        CWorkbenchStoreConnection::SSettings settings = connection.GetSettings();
+        settings.endpoint = "worker.lan:47400";
+        connection.SetSettings( settings );
+        ASSERT_TRUE( shell.ReconnectLastSession() );
+        ASSERT_TRUE( CWorkbenchStoreConnection::STATE_CONNECTING == connection.GetState() && !fixture.Pane().IsUsingRemoteService() );
+        ASSERT_TRUE( shell.GetActivityService().GetActiveCount() > 0 );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return CWorkbenchStoreConnection::STATE_CONNECTED == connection.GetState(); } ) );
+        ASSERT_TRUE( world.GetEndpoint() == connection.GetActiveEndpoint() && fixture.Pane().IsUsingRemoteService() && preferences.remoteLastConnected );
+        fixture.Frames( 2 );
+        ASSERT_TRUE( 0 == shell.GetActivityService().GetActiveCount() );
+        // the Catalog shows the remote store: the browser goes to its original area; the page and the status strip say where to and as what, Connect is done
+        GUI::CContentBrowserForm* browser = shell.GetBrowser();
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return shell.GetPendingStoreBrowsePath().IsNULLOrEmpty(); }, 1000 ) );
+        ASSERT_TRUE( "/client/avstore/remote_reconnect/original" == browser->GetCurrentDirectory() );
+        ASSERT_TRUE( !connection.GetDeviceId().IsNULLOrEmpty() && connection.GetStateText().HasSubstr( "Connected to " + world.GetEndpoint() ) >= 0 && connection.GetStateText().HasSubstr( "as device " + connection.GetDeviceId() ) >= 0 );
+        shell.RefreshJobSummary();
+        ASSERT_TRUE( shell.GetFrame()->GetStatusStrip()->GetCellText( CWorkbenchShell::StatusCellRemote ).HasSubstr( "Connected to " + world.GetEndpoint() ) >= 0 );
+        ASSERT_TRUE( shell.ExecuteAction( CWorkbenchShell::ActionConnectStore ) && fixture.layer->IsOpen() );
+        fixture.Frames( 3 );
+        ASSERT_TRUE( "Connected" == TextOf( page->GetWidget( "Connect" ) ) && !page->GetWidget( "Connect" )->GetBoolProperty( "Enabled" ) && page->GetWidget( "Disconnect" )->GetBoolProperty( "Enabled" ) );
+        ASSERT_TRUE( world.GetEndpoint() == page->GetEndpointText() && page->GetStateText().HasSubstr( "as device" ) >= 0 );
+        // a browser that the person moved after the connect keeps its place; a disconnect takes a browser in the remote store back to the VFS of this computer
+        connection.Disconnect();
+        ASSERT_TRUE( CWorkbenchShell::VfsRootName == browser->GetCurrentRootName() && browser->GetCurrentDirectory().HasSubstr( "/client/" ) < 0 );
+        ASSERT_TRUE( browser->NavigateTo( CWorkbenchShell::LocalFilesRootName, CORE::CString::Empty ) );
+        preferences.remoteLastConnected = true;
+        ASSERT_TRUE( shell.ReconnectLastSession() );
+        ASSERT_TRUE( browser->NavigateTo( CWorkbenchShell::VfsRootName, "/" ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return CWorkbenchStoreConnection::STATE_CONNECTED == connection.GetState(); } ) );
+        fixture.Frames( 20 );
+        ASSERT_TRUE( shell.GetPendingStoreBrowsePath().IsNULLOrEmpty() && CWorkbenchShell::VfsRootName == browser->GetCurrentRootName() );
+        fixture.Frames( 5 );
+
+        // the service is not there at the start (its host stopped; the endpoints of the pairing are tried too): the store of this computer stays in use, one message
+        // says so (not one per attempt), the status strip and the page follow the attempts, the page offers Retry now and the console has remote retry;
+        // a disconnect ends the attempts (that a service that comes back is connected to by the next attempt is a test of the connection above)
+        connection.Disconnect();
+        preferences.remoteLastConnected = true;
+        world.StopHost();
+        const CORE::CString nobody = world.GetEndpoint();
+        settings = connection.GetSettings();
+        settings.connectTimeoutMs = 2000;
+        settings.retryFirstMaxMs = 0;
+        settings.retryBaseMs = 4000;
+        settings.retryMaxMs = 30000;
+        connection.SetSettings( settings );
+        // the messages that say the store cannot be reached (a busy machine adds others of its own: the stalls of frames)
+        GUI::CReportViewForm* report = shell.GetReport();
+        auto unreachableMessages = [&]() { UInt32 count = 0; for ( UInt32 i=0; i<report->GetEntryCount(); ++i ) if ( report->GetEntry( i ).message.HasSubstr( "cannot be reached" ) >= 0 ) ++count; return count; };
+        const UInt32 warningsBefore = unreachableMessages();
+        ASSERT_TRUE( shell.ReconnectLastSession() );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return connection.IsRetrying(); }, 6000 ) );
+        ASSERT_TRUE( !fixture.Pane().IsUsingRemoteService() && connection.GetStateText().HasSubstr( "Cannot reach " + nobody ) >= 0 );
+        fixture.Frames( 5 );
+        ASSERT_TRUE( warningsBefore + 1 == unreachableMessages() );
+        shell.RefreshJobSummary();
+        ASSERT_TRUE( shell.GetFrame()->GetStatusStrip()->GetCellText( CWorkbenchShell::StatusCellRemote ).HasSubstr( "Cannot reach" ) >= 0 );
+        ASSERT_TRUE( shell.ExecuteAction( CWorkbenchShell::ActionConnectStore ) && fixture.layer->IsOpen() );
+        // (between two attempts: the page follows within a frame)
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return connection.IsRetrying() && "Retry now" == TextOf( page->GetWidget( "Connect" ) ); }, 6000 ) );
+        ASSERT_TRUE( page->GetWidget( "Connect" )->GetBoolProperty( "Enabled" ) && page->IsReconnectChecked() );
+        // Retry now and remote retry try at once; failed attempts after the first add no message
+        ASSERT_TRUE( page->RequestConnect() && !connection.IsRetrying() );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return connection.IsRetrying(); }, 6000 ) );
+        ASSERT_TRUE( commands->Run( "remote retry" ) && !connection.IsRetrying() && ConsoleText( *fixture.layer ).HasSubstr( "Trying again" ) >= 0 );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return connection.IsRetrying(); }, 6000 ) );
+        fixture.Frames( 5 );
+        ASSERT_TRUE( warningsBefore + 1 == unreachableMessages() );
+        ASSERT_TRUE( page->RequestDisconnect() && CWorkbenchStoreConnection::STATE_DISCONNECTED == connection.GetState() && !preferences.remoteLastConnected );
+        fixture.Frames( 3 );
+        ASSERT_TRUE( "Connect" == TextOf( page->GetWidget( "Connect" ) ) );
+        ASSERT_TRUE( commands->Run( "remote retry" ) && ConsoleText( *fixture.layer ).HasSubstr( "no connect that waits" ) >= 0 );
+
+        // the switch: off on the page (Apply) or with the console, and the start does not connect
+        preferences.remoteLastConnected = true;
+        ASSERT_TRUE( page->SetReconnectChecked( false ) && page->ApplySettings() && !preferences.remoteReconnect );
+        ASSERT_TRUE( preferences.remoteLastConnected && !preferences.ShouldReconnectAtStart() );
+        ASSERT_FALSE( shell.ReconnectLastSession() );
+        ASSERT_TRUE( commands->Run( "remote reconnect on" ) && preferences.remoteReconnect );
+        ASSERT_TRUE( commands->Run( "remote reconnect off" ) && !preferences.remoteReconnect );
+        ASSERT_FALSE( shell.ReconnectLastSession() );
+        ASSERT_TRUE( commands->Run( "remote reconnect on" ) && preferences.ShouldReconnectAtStart() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
 TestRemoteFilesOpen( void )
 {GUCEF_TRACE;
 
@@ -1243,7 +1388,8 @@ TestRemoteFilesCooked( void )
         entry.assetPath = "sword_model.gltf";
         entry.sourceHash = ASSETCONVERTER::CContentHash::HashFile( sourceVfs );
         entry.settingsHash = "settings";
-        entry.plugins[ "converter:AssetConverterLib" ] = ASSETCONVERTER::CAssetConverterGlobal::GetConverterVersion();
+        // the converter of the server is of another version than the one of this process: the server judges its own output, the workbench does not call it stale
+        entry.plugins[ "converter:AssetConverterLib" ] = ASSETCONVERTER::CAssetConverterGlobal::GetConverterVersion() - 1;
         ASSETCONVERTER::CConversionReportFile intermediate;
         intermediate.path = root + "/intermediate/" + packFolder + "/sword_model.glb";
         entry.files.push_back( intermediate );
@@ -1906,8 +2052,9 @@ TestRemoteContentBrowserListing( void )
         ASSERT_TRUE( GUCEF_NULL != browser );
         if ( GUCEF_NULL == browser )
             return;
-        // the browser starts in the files of this computer: nothing of the store is shown until the VFS root is chosen
-        ASSERT_TRUE( CWorkbenchShell::LocalFilesRootName == browser->GetCurrentRootName() );
+        // connected, the browser goes to the original area of the location of the remote store by itself, once the VFS lists it
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return fixture.shell->GetPendingStoreBrowsePath().IsNULLOrEmpty(); }, 1000 ) );
+        ASSERT_TRUE( CWorkbenchShell::VfsRootName == browser->GetCurrentRootName() && "/client/avstore/remote_wblisting/original" == browser->GetCurrentDirectory() );
         ASSERT_TRUE( browser->NavigateTo( CWorkbenchShell::VfsRootName, "/" ) );
         ASSERT_TRUE( fixture.WaitFor( [&]() { browser->Refresh(); return Contains( browser->GetListedNames(), "client/" ); }, 400 ) );
         // the location: its areas are listed once the list of the folder arrived from the service
@@ -3522,6 +3669,7 @@ PerformAssetWorkbenchRemoteStoreTests( void )
     TestRemoteStoreWorkbench();
     TestRemoteStorePage();
     TestRemoteStoreConsole();
+    TestRemoteStoreReconnect();
     TestRemoteFilesOpen();
     TestRemoteFilesCooked();
     TestRemoteFilesReferenced();

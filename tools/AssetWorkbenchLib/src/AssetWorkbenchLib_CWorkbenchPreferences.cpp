@@ -60,6 +60,9 @@ const CORE::CString CWorkbenchPreferences::RemoteEndpointName = "RemoteEndpoint"
 const CORE::CString CWorkbenchPreferences::RemotePairingPortName = "RemotePairingPort";
 const CORE::CString CWorkbenchPreferences::RemoteLanDiscoveryName = "RemoteLanDiscovery";
 const CORE::CString CWorkbenchPreferences::RemoteConnectAtStartName = "RemoteConnectAtStart";
+const CORE::CString CWorkbenchPreferences::RemoteReconnectName = "RemoteReconnect";
+const CORE::CString CWorkbenchPreferences::RemoteLastConnectedName = "RemoteLastConnected";
+const CORE::CString CWorkbenchPreferences::RemoteLastEndpointName = "RemoteLastEndpoint";
 const CORE::CString CWorkbenchPreferences::LightRigsName = "LightRigs";
 const CORE::CString CWorkbenchPreferences::ActiveLightRigName = "ActiveLightRig";
 const CORE::CString CWorkbenchPreferences::DefaultRemoteEndpoint = "worker.lan:47400";
@@ -83,6 +86,9 @@ CWorkbenchPreferences::CWorkbenchPreferences( void )
     , remotePairingPort( DefaultRemotePairingPort )
     , remoteLanDiscovery( true )
     , remoteConnectAtStart( false )
+    , remoteReconnect( true )
+    , remoteLastConnected( false )
+    , remoteLastEndpoint()
     , packPresentations()
     , bulkTemplates()
     , lightRigs()
@@ -356,6 +362,15 @@ CWorkbenchPreferences::GetBulkTemplateNames( CORE::CString::StringVector& names 
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CWorkbenchPreferences::ShouldReconnectAtStart( void ) const
+{GUCEF_TRACE;
+
+    return remoteReconnect && remoteLastConnected;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CWorkbenchPreferences::Save( CORE::CDataNode& section ) const
 {GUCEF_TRACE;
@@ -376,6 +391,9 @@ CWorkbenchPreferences::Save( CORE::CDataNode& section ) const
     section.SetAttribute( RemotePairingPortName, remotePairingPort );
     section.SetAttribute( RemoteLanDiscoveryName, remoteLanDiscovery );
     section.SetAttribute( RemoteConnectAtStartName, remoteConnectAtStart );
+    section.SetAttribute( RemoteReconnectName, remoteReconnect );
+    section.SetAttribute( RemoteLastConnectedName, remoteLastConnected );
+    section.SetAttribute( RemoteLastEndpointName, remoteLastEndpoint );
     section.DelChild( PackPresentationsName );
     section.SetValuesOfChildByName( PackPresentationsName, packPresentations );
     section.DelChild( BulkTemplatesName );
@@ -414,6 +432,9 @@ CWorkbenchPreferences::Load( const CORE::CDataNode& section )
         remotePairingPort = DefaultRemotePairingPort;
     remoteLanDiscovery = section.GetAttributeValueOrChildValueByName( RemoteLanDiscoveryName ).AsBool( true, true );
     remoteConnectAtStart = section.GetAttributeValueOrChildValueByName( RemoteConnectAtStartName ).AsBool( false, true );
+    remoteReconnect = section.GetAttributeValueOrChildValueByName( RemoteReconnectName ).AsBool( true, true );
+    remoteLastConnected = section.GetAttributeValueOrChildValueByName( RemoteLastConnectedName ).AsBool( false, true );
+    remoteLastEndpoint = section.GetAttributeValueOrChildValueByName( RemoteLastEndpointName ).AsString( CORE::CString::Empty, true );
     if ( 0 == maxSceneSeconds )
         maxSceneSeconds = DefaultMaxSceneSeconds;
     packPresentations.clear();

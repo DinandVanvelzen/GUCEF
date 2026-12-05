@@ -166,6 +166,13 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetMounter
 
     /** A folder of the VFS as a place of a given resource group (a cooked mesh names its skeleton and pictures from an ancestor folder that another mount holds) */
     bool AddResourceLocation( const CORE::CString& vfsFolder, const CORE::CString& groupName );
+
+    /**
+     *  Adds the VFS folder 'root' to the resource group of the mount of its folder 'scope', with only the files below 'scope' listed
+     *  (COgreVfsArchive::MakeScopedName()): they are found by their paths relative to 'root'. An empty scope adds all of 'root'.
+     *  This is how the cooked files of a pack of a store are found: by their paths below the cooked area, listing only the pack.
+     */
+    bool AddScopedResourceLocation( const CORE::CString& root, const CORE::CString& scope );
     /** Takes an adopted mount out of the list of the workbench again and drops its resource group; the folder stays mounted in the VFS. False for a mount that is not adopted */
     bool Forget( const CORE::CString& mountPoint );
     /** Mounts what a list of "mountPoint=source" texts names; the number that was mounted */

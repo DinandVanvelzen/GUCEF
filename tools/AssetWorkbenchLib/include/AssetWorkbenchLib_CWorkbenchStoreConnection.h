@@ -143,6 +143,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchStoreConnection : public CORE::CObs
     static const CORE::CEvent ServiceReadyEvent;        /**< no data: GetService() is open, the application works on it from now on */
     static const CORE::CEvent ServiceLostEvent;         /**< no data: GetService() goes (disconnect or permanent refusal); still valid while this is raised, so the application can let go of it */
     static const CORE::CEvent PairedEvent;              /**< no data: this computer was paired with a service */
+    static const CORE::CEvent DisconnectRequestedEvent; /**< no data: Disconnect() was called, the person no longer wants the connection (a shutdown does not raise it) */
     static void RegisterEvents( void );
 
     static const CORE::CString DefaultServiceType;      /**< "_gucef-assetstore._tcp" */
@@ -241,6 +242,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchStoreConnection : public CORE::CObs
     TState GetState( void ) const;
     bool IsConnected( void ) const;                 /**< STATE_CONNECTED or STATE_OFFLINE: the service is the one in use */
     bool IsBusy( void ) const;                      /**< a pairing, an opening or a look is running */
+    bool IsRetrying( void ) const;                  /**< a connect could not reach the service and waits for its next attempt (STATE_CONNECTING); Connect() tries again at once */
     bool IsPaired( void ) const;                    /**< the credential store has complete credentials of this computer */
     static const char* GetStateName( TState state );
 
@@ -257,6 +259,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchStoreConnection : public CORE::CObs
 
     /** Name, version, roles, capabilities, locations and stores as lines of text */
     CORE::CString GetServerSummary( void ) const;
+
+    /** The id the service gave this computer at the pairing ("d-..."), empty when this computer is not paired */
+    const CORE::CString& GetDeviceId( void ) const;
 
     /** "worker.lan:47400" of the service in use, empty without one */
     const CORE::CString& GetActiveEndpoint( void ) const;
@@ -336,6 +341,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchStoreConnection : public CORE::CObs
     UInt32 m_retryCount;
     DRNUTILS::CReconnectBackoff m_backoff;
     bool m_paired;
+    CORE::CString m_deviceId;                           /**< the id the service gave this computer at the pairing (not a secret); empty when not paired */
     bool m_wasConnected;
     bool m_initialized;
     bool m_inShutdown;

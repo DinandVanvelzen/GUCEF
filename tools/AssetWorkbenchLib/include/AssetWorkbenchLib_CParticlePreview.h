@@ -88,6 +88,13 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CParticlePreview
      */
     static UInt32 ParseMaterialsNear( const CORE::CString& groupName, const CORE::CString& fileName );
 
+    /**
+     *  Parses the material scripts among cooked files (VFS paths) by their names below the root of the resource group they are
+     *  found by (each file once per group): the meshes of a cooked scene name the materials of those scripts, which need not be
+     *  in the folder of the scene. The number of scripts.
+     */
+    static UInt32 ParseCookedMaterials( const CORE::CString& groupName, const CORE::CString& resourceRoot, const CORE::CString::StringVector& files );
+
     /** Parses one particle script (once per group) and gives the names of the templates it defines */
     static bool ParseParticleScript( const CORE::CString& groupName, const CORE::CString& fileName, CORE::CString::StringVector& templates );
 

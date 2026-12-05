@@ -42,6 +42,8 @@
 #include "gucefGUI_CGUIInputAdapter.h"
 #include "gucefGUI_CGeneralSettingsForm.h"
 #include "gucefGUI_StandardThemes.h"
+#include "gucefGUI_CTextbox.h"
+#include "gucefGUI_CDeveloperConsoleForm.h"
 #define GUCEF_GUI_H
 #endif /* GUCEF_GUI_H ? */
 
@@ -171,6 +173,7 @@ CWorkbenchApp::CWorkbenchApp( int argc, char** argv )
     , m_commandsDone( false )
     , m_commandIndex( 0 )
     , m_commandWaitPulses( 0 )
+    , m_commandPauseUntilTick( 0 )
     , m_storeEndpoint()
     , m_storePairCode()
     , m_storePairOnly( false )
@@ -294,7 +297,8 @@ CWorkbenchApp::LogUsage( void )
         "  --store-pair-only                  with --store-pair-code: only pair, log the outcome (see --log) and exit: 0 when this computer is paired, 8 when not\n"
         "  --screenshot <file.png>            write the window to the file once the ingests and the search are done, then exit\n"
         "  --command <console command>        run a command of the console once what is opening is shown (before --screenshot); repeat for more,\n"
-        "                                     for example --command \"rig mode joints\" --command \"rig select Bone_008\"\n"
+        "                                     for example --command \"rig mode joints\" --command \"rig select Bone_008\"; the line \"wait <seconds>\"\n"
+        "                                     holds the next command that long (work of a service that the workbench does not wait for)\n"
         "  --bootstrap <file>                 the bootstrap config (plugins) to use instead of the one next to the executable\n"
         "  --config <file>                    the settings file to use instead of the settings of the user\n"
         "  --log <file>                       also write the log to this file\n"
@@ -1150,7 +1154,8 @@ CWorkbenchApp::ConfigureStoreConnection( void )
     CWorkbenchStoreConnection* connection = m_shell->GetStoreConnection();
     if ( GUCEF_NULL == connection )
         return;
-    // the settings of the owner (worker.lan:47400 by default), then what the command line says for this run
+    // the settings of the owner (worker.lan:47400 by default), the store the last session ended connected to, then what the command line says for this run
+    const bool reconnect = m_storeEndpoint.IsNULLOrEmpty() && m_storePairCode.IsEmpty() && m_preferences.ShouldReconnectAtStart();
     CWorkbenchStoreConnection::SSettings settings = connection->GetSettings();
     settings.endpoint = m_storeEndpoint.IsNULLOrEmpty() ? m_preferences.remoteEndpoint : m_storeEndpoint;
     settings.pairingPort = m_preferences.remotePairingPort;
@@ -1170,6 +1175,12 @@ CWorkbenchApp::ConfigureStoreConnection( void )
         m_storePairCode.Clear();
         if ( !m_storeScriptStarted )
             GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": The pairing did not start: " << connection->GetErrorText() );
+    }
+    else
+    if ( reconnect )
+    {
+        // a pool task: the window shows at once, on the store of this computer until the remote store is there
+        m_storeScriptStarted = m_shell->ReconnectLastSession();
     }
     else
     if ( !m_storeEndpoint.IsNULLOrEmpty() || m_preferences.remoteConnectAtStart )
@@ -1342,8 +1353,25 @@ CWorkbenchApp::StepScript( void )
                 {
                     if ( m_shell->IsBusy() && ++m_commandWaitPulses < OpenWaitPulses )
                         break;
+                    // "wait <seconds>": work that the shell does not count as busy (a job of a service, a pack that opens on a server) gets that long
+                    if ( 0 != m_commandPauseUntilTick )
+                    {
+                        if ( MT::PrecisionTickCount() < m_commandPauseUntilTick )
+                            break;
+                        m_commandPauseUntilTick = 0;
+                    }
                     m_commandWaitPulses = 0;
                     const CORE::CString& line = m_commandLines[ m_commandIndex++ ];
+                    if ( 0 == line.HasSubstr( "wait ", true ) )
+                    {
+                        const UInt32 seconds = CORE::StringToUInt32( line.CutChars( 5, true ).Trim( true ).Trim( false ), 0 );
+                        m_commandPauseUntilTick = MT::PrecisionTickCount() + (UInt64) seconds * MT::PrecisionTimerResolution();
+                        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, AppName << ": The script waits " << seconds << " s" );
+                        continue;
+                    }
+                    // what the console answers goes to the log too: a script has no one who reads the console
+                    GUI::CTextbox* output = GUCEF_NULL != m_layer && GUCEF_NULL != m_layer->GetConsole() ? m_layer->GetConsole()->GetWidgetAs< GUI::CTextbox >( "Output" ) : GUCEF_NULL;
+                    const size_t linesBefore = GUCEF_NULL != output ? output->GetText().size() : 0;
                     if ( GUCEF_NULL == commands || !commands->Run( line ) )
                     {
                         GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": The command \"" << line << "\" is not a command of the console" );
@@ -1352,8 +1380,14 @@ CWorkbenchApp::StepScript( void )
                     {
                         GUCEF_LOG( CORE::LOGLEVEL_NORMAL, AppName << ": Ran the command \"" << line << "\"" );
                     }
+                    if ( GUCEF_NULL != output )
+                    {
+                        const GUI::CTextbox::TStringVector lines = output->GetText();
+                        for ( size_t l=linesBefore; l<lines.size(); ++l )
+                            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, AppName << ": Console: " << lines[ l ] );
+                    }
                 }
-                if ( m_commandIndex < (UInt32) m_commandLines.size() || ( m_shell->IsBusy() && ++m_commandWaitPulses < OpenWaitPulses ) )
+                if ( m_commandIndex < (UInt32) m_commandLines.size() || ( 0 != m_commandPauseUntilTick && MT::PrecisionTickCount() < m_commandPauseUntilTick ) || ( m_shell->IsBusy() && ++m_commandWaitPulses < OpenWaitPulses ) )
                 {
                     m_scriptFrames = 0;
                     break;

@@ -303,6 +303,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchApp : public CORE::CGloballyConfigu
     bool m_commandsDone;
     UInt32 m_commandIndex;                          /**< the next command of m_commandLines */
     UInt32 m_commandWaitPulses;                     /**< how long the next command waited for what the previous one started */
+    UInt64 m_commandPauseUntilTick;                 /**< a "wait <seconds>" line of the script holds the next command until this tick; 0 for none */
     CORE::CString m_storeEndpoint;          /**< --store-endpoint */
     AUTH::CSecretString m_storePairCode;    /**< --store-pair-code: wiped when it was used */
     bool m_storePairOnly;                   /**< --store-pair-only: pair, log the outcome and exit */
