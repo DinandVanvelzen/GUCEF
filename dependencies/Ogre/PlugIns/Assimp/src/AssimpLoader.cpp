@@ -387,6 +387,19 @@ void assimpPrepareEnd()
     std::lock_guard<std::mutex> lock(gAssimpLoggerMutex);
     --gAssimpPreparesActive;
 }
+
+// DV edit: the loader leaves aiProcess_CalcTangentSpace out for speed, but the NormalMap stage of the RTSS needs tangents:
+// without them a normal mapped surface renders almost black. So the tangents are made when a normal mapped mesh has none
+const aiScene* generateNormalMapTangents(Assimp::Importer& importer, const aiScene* scene)
+{
+    for (unsigned int i = 0; scene && i < scene->mNumMeshes; ++i)
+    {
+        const aiMesh* mesh = scene->mMeshes[i];
+        if (!mesh->mTangents && scene->mMaterials[mesh->mMaterialIndex]->GetTextureCount(aiTextureType_NORMALS) > 0)
+            return importer.ApplyPostProcessing(aiProcess_CalcTangentSpace);
+    }
+    return scene;
+}
 }
 
 AssimpLoader::AssimpLoader()
@@ -471,7 +484,7 @@ bool AssimpLoader::_load(const char* name, Assimp::Importer& importer, Mesh* mes
             scene = prepared->scene;
     }
     if(!scene)
-        scene = importer.ReadFile(name, flags);
+        scene = generateNormalMapTangents(importer, importer.ReadFile(name, flags)); // DV edit
 
     // If the import failed, report it
     if (!scene)
@@ -1137,6 +1150,19 @@ static bool getTextureName(const aiMaterial* mat, aiTextureType type, const aiSc
     return false;
 }
 
+// DV edit: true when every mesh of the material has what the NormalMap stage needs; no tangents can be made without UVs
+static bool hasTangentsForMaterial(const aiScene* scene, const aiMaterial* mat)
+{
+    for (unsigned int i = 0; i < scene->mNumMeshes; ++i)
+    {
+        const aiMesh* mesh = scene->mMeshes[i];
+        if (scene->mMaterials[mesh->mMaterialIndex] == mat &&
+            !(mesh->mNormals && mesh->mTangents && mesh->HasTextureCoords(0)))
+            return false;
+    }
+    return true;
+}
+
 static MaterialPtr createMaterial(const aiMaterial* mat, const Ogre::String &group, const String& meshName, const aiScene* scene, bool verbose)
 {
     static int dummyMatCount = 0;
@@ -1279,7 +1305,8 @@ static MaterialPtr createMaterial(const aiMaterial* mat, const Ogre::String &gro
     if(!shaderGen)
         return omat;
 
-    if (getTextureName(mat, aiTextureType_NORMALS, scene, meshName, basename))
+    // DV edit: only with tangents (hasTangentsForMaterial())
+    if (hasTangentsForMaterial(scene, mat) && getTextureName(mat, aiTextureType_NORMALS, scene, meshName, basename))
     {
         if (verbose)
         {
@@ -1349,6 +1376,7 @@ bool AssimpLoader::createSubMesh(const String& name, int index, const aiNode* pN
     aiVector3D* vec = mesh->mVertices;
     aiVector3D* norm = mesh->mNormals;
     aiVector3D* tang = mesh->mTangents;
+    aiVector3D* bitang = mesh->mBitangents; // DV edit
     aiColor4D *col = mesh->mColors[0];
 
     if(!norm)
@@ -1410,7 +1438,7 @@ bool AssimpLoader::createSubMesh(const String& name, int index, const aiNode* pN
         {
             LogManager::getSingleton().logMessage(StringUtil::format("%d tangents", mesh->mNumVertices));
         }
-        offset += declaration->addElement(source, offset, VET_FLOAT3, VES_TANGENT).getSize();
+        offset += declaration->addElement(source, offset, VET_FLOAT4, VES_TANGENT).getSize(); // DV edit: with parity
     }
 
     if (col)
@@ -1461,10 +1489,12 @@ bool AssimpLoader::createSubMesh(const String& name, int index, const aiNode* pN
         vec++;
 
         // Normal
+        Vector3 normal = Vector3::UNIT_Z; // DV edit: kept for the tangent
         if (norm)
         {
             vect = normalMatrix * Vector3(norm->x, norm->y, norm->z);
             vect.normalise();
+            normal = vect; // DV edit
 
             *vdata++ = vect.x;
             *vdata++ = vect.y;
@@ -1484,10 +1514,21 @@ bool AssimpLoader::createSubMesh(const String& name, int index, const aiNode* pN
 
         if(tang)
         {
-            *vdata++ = tang->x;
-            *vdata++ = tang->y;
-            *vdata++ = tang->z;
+            // DV edit: the tangent goes through the node transform as the position does, and w carries the handedness: the
+            // shaders make the bitangent as cross(normal, tangent) * w. The bitangent of Assimp, from the file or from
+            // aiProcess_CalcTangentSpace after aiProcess_FlipUVs, points to the top of the texture, as normal maps expect
+            Vector3 tangent = aiM.linear() * Vector3(tang->x, tang->y, tang->z);
+            if (!(tangent.squaredLength() > 0)) // zero or not a number: any direction in the surface
+                tangent = normal.perpendicular();
+            tangent.normalise();
+            Vector3 bitangent = aiM.linear() * Vector3(bitang->x, bitang->y, bitang->z);
+
+            *vdata++ = tangent.x;
+            *vdata++ = tangent.y;
+            *vdata++ = tangent.z;
+            *vdata++ = normal.crossProduct(tangent).dotProduct(bitangent) < 0 ? -1.0f : 1.0f;
             tang++;
+            bitang++;
         }
 
         if (col)
@@ -1639,7 +1680,7 @@ struct AssimpCodec : public Codec
         result->importer.SetPropertyFloat("PP_GSN_MAX_SMOOTHING_ANGLE", opts.maxEdgeAngle);
         result->importer.SetPropertyBool(AI_CONFIG_IMPORT_FBX_EMBEDDED_TEXTURES_LEGACY_NAMING, true);
         result->importer.SetIOHandler(new OgreIOSystem(input, group));
-        result->scene = result->importer.ReadFile(input->getName().c_str(), flags);
+        result->scene = generateNormalMapTangents(result->importer, result->importer.ReadFile(input->getName().c_str(), flags));
         if(!result->scene)
             LogManager::getSingleton().logError("Assimp failed - " + String(result->importer.GetErrorString()));
         *holder = Any(result);
