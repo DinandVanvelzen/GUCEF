@@ -55,7 +55,8 @@ cat > "$SCRATCH/site.json" <<EOF
     "Database": { "type": "vfstables", "directory": "$DATA/catalogue" },
     "Storage": { "locations": [ { "id": "main", "name": "Main", "path": "$DATA/library/main", "vfsRoot": "assetstore/main" } ], "defaultLocationId": "main" },
     "Credentials": { "directory": "$DATA/credentials" },
-    "ConverterHook": { "threads": 1 }
+    "ConverterHook": { "threads": 1 },
+    "AssetStoreService": { "stateDirectory": "$DATA/state/assetstore", "downloads": { "queueFilePath": "assetstore-state/downloads.json" } }
 }
 EOF
 
@@ -87,7 +88,7 @@ expect_exit() {
 }
 
 echo "AssetStoreService exit with a plugin whose unload needs its static"
-"$PROGRAM" --console --config "$SCRATCH/site.json" --bootstrap "$BOOTSTRAP" > "$SCRATCH/service.out" 2>&1 &
+"$PROGRAM" --console --config "$SCRATCH/site.json" --bootstrap "$BOOTSTRAP" --log-file "$SCRATCH/service.log" > "$SCRATCH/service.out" 2>&1 &
 SERVICE_PID=$!
 ready=0
 for attempt in $(seq 1 60); do
@@ -111,6 +112,18 @@ service_exit=$?
 SERVICE_PID=""
 if [ "$service_exit" -eq 0 ]; then passed=$((passed + 1)); echo "  ok    the service drained by the admin command exits with 0"
 else failed=$((failed + 1)); echo "  FAIL  the service exited with $service_exit"; fi
+
+# the service closed what it had before its mounts and plugins went: nothing was unloaded while in use, nothing unsaved
+expect_not_logged() {
+    local what="$1" pattern="$2"
+    if [ -s "$SCRATCH/service.log" ] && ! grep -q -E "$pattern" "$SCRATCH/service.log"; then
+        passed=$((passed + 1)); echo "  ok    $what"
+    else
+        failed=$((failed + 1)); echo "  FAIL  $what"; grep -E "$pattern" "$SCRATCH/service.log" | head -5
+    fi
+}
+expect_not_logged "no plugin is unloaded while it is in use" "is unloaded while|failed to unregistered|Cannot unload all plugins"
+expect_not_logged "the state of the service is saved at the stop" "could not be saved|Unable to locate a mount"
 
 echo
 echo "passed: $passed, failed: $failed"

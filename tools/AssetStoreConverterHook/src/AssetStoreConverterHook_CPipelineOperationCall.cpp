@@ -84,6 +84,7 @@ const CORE::CString CPipelineOperationCall::ErrorNotFound = "not-found";
 const CORE::CString CPipelineOperationCall::ErrorUnsupported = "unsupported";
 const CORE::CString CPipelineOperationCall::ErrorTooLarge = "too-large";
 const CORE::CString CPipelineOperationCall::ErrorBackendUnavailable = "backend-unavailable";
+const CORE::CString CPipelineOperationCall::ErrorFailed = "failed";
 
 /*-------------------------------------------------------------------------//
 //                                                                         //

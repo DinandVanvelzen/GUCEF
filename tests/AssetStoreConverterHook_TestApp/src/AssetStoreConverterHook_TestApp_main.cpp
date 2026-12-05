@@ -48,6 +48,10 @@
 #define TESTHOOKMEMBERS_H
 #endif /* TESTHOOKMEMBERS_H ? */
 
+#ifndef TESTHOOKREVISIONS_H
+#include "TestHookRevisions.h"
+#define TESTHOOKREVISIONS_H
+#endif /* TESTHOOKREVISIONS_H ? */
 #ifndef TESTHOOKRIGEDITREALDATA_H
 #include "TestHookRigEditRealData.h"
 #define TESTHOOKRIGEDITREALDATA_H
@@ -60,6 +64,7 @@
 #include "TestHookPackIndex.h"
 #include "TestHookClipHarvest.h"
 #include "TestPipelineOperations.h"
+#include "TestRenderHook.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -94,6 +99,8 @@ GUCEF_OSMAIN_BEGIN
 
         // the module, the converter plugins and the database backends
         ASSETSTORE::CAssetStoreGlobal::Instance();
+        // what an earlier run left (it keeps its files when it fails) does not add up
+        HOOKTEST::RemoveTestData();
         const bool ready = HOOKTEST::SetUpTestEnvironment();
         GUCEF_TESTFW_TESTCASE( "Setup: the JSON, zlib, image and glTF plugins load" )
             try
@@ -110,6 +117,7 @@ GUCEF_OSMAIN_BEGIN
         {
             PerformHookUnitTests();
             PerformPipelineOperationTests();
+            PerformRenderHookTests();
             PerformHookPrimaryStoreVfsTablesTests();
             PerformHookPrimaryStorePostgreSqlTests();
             PerformHookPackIndexVfsTablesTests();
@@ -118,6 +126,7 @@ GUCEF_OSMAIN_BEGIN
             PerformHookClipHarvestRealDataTests();
             PerformHookArchiveMemberTests();
             PerformHookRegenerationCacheTests();
+            PerformHookRevisionTests();
             PerformHookRigEditRealDataTests();
         }
 
@@ -127,6 +136,18 @@ GUCEF_OSMAIN_BEGIN
         CORE::AppendToPath( xmlPath, "AssetStoreConverterHook_TestApp_Results.xml" );
         GUCEF_TESTFW_WRITE_RESULTS( xmlPath.C_String() );
         HOOKTEST::TearDownTestEnvironment();
+        // a run that passed leaves nothing behind; the files of one that failed stay for the diagnosis
+        if ( 0 == GUCEF_TESTFW_EXITCODE )
+        {
+            if ( !HOOKTEST::RemoveTestData() )
+            {
+                GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "The test data below " << HOOKTEST::TestRootDirectory() << " cannot be removed" );
+            }
+        }
+        else
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_IMPORTANT, "The test data stays below " << HOOKTEST::TestRootDirectory() );
+        }
         return GUCEF_TESTFW_EXITCODE;
     }
     catch ( ... )

@@ -117,6 +117,11 @@
 #define ASSETSTORECONVERTERHOOK_CTEXTLINEDIFF_H
 #endif /* ASSETSTORECONVERTERHOOK_CTEXTLINEDIFF_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H
+#include "gucefASSETSTORE_CAssetStoreGlobal.h"
+#define GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H
+#endif /* GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H ? */
+
 #include "AssetStoreConverterHook_CPipelineAuthoringOperations.h"
 
 /*-------------------------------------------------------------------------//
@@ -778,6 +783,7 @@ CPipelineAuthoringOperations::OverrideWrite( CPipelineOperationCall& call, CPend
 
     // the asset as a run would take it now: its importer and its settings
     ASSETCONVERTER::CAssetPipelineOptions options;
+    ASSETSTORE::CAssetStoreGlobal::Instance()->GetAdjustmentKindTable().GetAuthoredInputPlacements( options.authoredInputPlacements );
     options.assetGlobs.push_back( call.request.assetPath );
     ASSETCONVERTER::CAssetPipeline pipeline;
     ASSETCONVERTER::CAssetPackPlan plan;
@@ -808,6 +814,8 @@ CPipelineAuthoringOperations::OverrideWrite( CPipelineOperationCall& call, CPend
     CORE::CString::StringVector layers;
     ASSETCONVERTER::CImportSettingsBuilder::Build( defaults, withoutOverrides, call.request.assetPath, entry->importer, effective, layers );
     ASSETCONVERTER::CImportSettingsBuilder::Merge( effective, content );
+    // the override of a published revision stays above that of the pack
+    ASSETCONVERTER::CImportSettingsBuilder::ApplyAuthoredOverride( pack.manifest, call.request.assetPath, effective, layers );
 
     const ASSETSTORE::TAssetStoreStatus status = Preview( call, changes, targetVfs, rooted, ASSETCONVERTER::CCanonicalJson::ToJson( content ), false, warnings );
     if ( ASSETSTORE::ASSETSTORE_STATUS_OK != status )
@@ -856,6 +864,7 @@ CPipelineAuthoringOperations::RigEditWrite( CPipelineOperationCall& call, CPendi
 
     // the asset must be one the pack converts
     ASSETCONVERTER::CAssetPipelineOptions options;
+    ASSETSTORE::CAssetStoreGlobal::Instance()->GetAdjustmentKindTable().GetAuthoredInputPlacements( options.authoredInputPlacements );
     options.assetGlobs.push_back( call.request.assetPath );
     ASSETCONVERTER::CAssetPipeline pipeline;
     ASSETCONVERTER::CAssetPackPlan plan;

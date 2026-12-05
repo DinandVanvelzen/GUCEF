@@ -97,22 +97,29 @@ CTextLineDiff::SplitLines( const CORE::CString& text, CORE::CString::StringVecto
 {GUCEF_TRACE;
 
     lines.clear();
-    CORE::CString current;
-    for ( UInt32 i=0; i<text.Length(); ++i )
+    // byte by byte over the UTF-8 form: a line becomes a string once its characters are whole
+    const char* bytes = text.C_String();
+    const UInt32 size = text.ByteSize() > 0 ? text.ByteSize() - 1 : 0;
+    GUCEF::vector< char > current;
+    for ( UInt32 i=0; i<size; ++i )
     {
-        const char c = text[ i ];
+        const char c = bytes[ i ];
         if ( '\n' == c )
         {
-            lines.push_back( current );
-            current.Clear();
+            current.push_back( '\0' );
+            lines.push_back( CORE::CString( &current[ 0 ] ) );
+            current.clear();
             continue;
         }
         if ( '\r' == c )
             continue;
-        current += c;
+        current.push_back( c );
     }
-    if ( !current.IsNULLOrEmpty() )
-        lines.push_back( current );
+    if ( !current.empty() )
+    {
+        current.push_back( '\0' );
+        lines.push_back( CORE::CString( &current[ 0 ] ) );
+    }
 }
 
 /*-------------------------------------------------------------------------*/

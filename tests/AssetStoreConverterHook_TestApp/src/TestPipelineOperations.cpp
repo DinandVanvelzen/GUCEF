@@ -154,6 +154,11 @@
 #define TESTPIPELINESLOWVALIDATOR_H
 #endif /* TESTPIPELINESLOWVALIDATOR_H ? */
 
+#ifndef ASSETSTORECONVERTERHOOK_CTEXTLINEDIFF_H
+#include "AssetStoreConverterHook_CTextLineDiff.h"
+#define ASSETSTORECONVERTERHOOK_CTEXTLINEDIFF_H
+#endif /* ASSETSTORECONVERTERHOOK_CTEXTLINEDIFF_H ? */
+
 #include "TestPipelineOperations.h"
 
 using namespace GUCEF;
@@ -872,6 +877,22 @@ PerformPipelineOperationTests( void )
     CPipelineConverterHook hook;
     hook.SetOperationSettings( settings );
     const CString uriPrefix = CAssetToolUris::Prefix;
+
+    GUCEF_TESTFW_TESTCASE( "Text diff: lines keep characters outside ASCII" )
+        try
+        {
+            CString::StringVector lines;
+            CTextLineDiff::SplitLines( "R\xC3\xB6" "da \xE4\xB8\x80\r\n\nz\n", lines );
+            ASSERT_TRUE( 3 == lines.size() && "R\xC3\xB6" "da \xE4\xB8\x80" == lines[ 0 ] && lines[ 1 ].IsNULLOrEmpty() && "z" == lines[ 2 ] );
+            bool truncated = false;
+            const CString diff = CTextLineDiff::Unified( "title \xC3\xB6\n", "title \xC4\x80\n", "a", "b", 100, truncated );
+            ASSERT_TRUE( 0 <= diff.HasSubstr( "-title \xC3\xB6" ) && 0 <= diff.HasSubstr( "+title \xC4\x80" ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
 
     GUCEF_TESTFW_TESTCASE( "Operations: settings round trip; every operation but render_sheet is supported; no roots, no packs" )
         try
@@ -1895,6 +1916,108 @@ PerformPipelineOperationTests( void )
     GUCEF_TESTFW_TESTCASE_END;
 
     RunConverterLockStallTests( hook );
+
+    GUCEF_TESTFW_TESTCASE( "Job state: a run that did not do its work is a failed job with its report (an importer or cooker of the manifest that is not loaded, every asset failed); "
+                           "a run that converted some assets is completed; the findings of validate_pack are its result" )
+        try
+        {
+            const CString base = Base;
+            const CString manifestFolder = base + "/manifests/jobstate";
+            ASSERT_TRUE( WriteGltfPack( base + "/packs/jsgood", "Good", CString::Empty, 1 ) );
+            ASSERT_TRUE( WriteVfsFile( base + "/packs/jsbroken/Models/SM_Bad_01.gltf", CString( "{ this is no glTF" ) ) );
+            ASSERT_TRUE( WriteGltfPack( base + "/packs/jspartial", "Partial", CString::Empty, 1 ) &&
+                         WriteVfsFile( base + "/packs/jspartial/Models/SM_Bad_02.gltf", CString( "{ this is no glTF" ) ) );
+            ASSERT_TRUE( WriteVfsFile( manifestFolder + "/jsnoimporter.assetpack.json",
+                                       ManifestJson( "jsnoimporter", "plain", "jsgood" ).ReplaceSubstr( "\"importer\": \"auto\"", "\"importer\": \"notloaded\"" ) ) );
+            ASSERT_TRUE( WriteVfsFile( manifestFolder + "/jsnocooker.assetpack.json",
+                                       ManifestJson( "jsnocooker", "plain", "jsgood" ).ReplaceSubstr( "[ \"testcook\" ]", "[ \"notloaded\" ]" ) ) );
+            ASSERT_TRUE( WriteVfsFile( manifestFolder + "/jsbroken.assetpack.json", ManifestJson( "jsbroken", "plain", "jsbroken" ) ) );
+            ASSERT_TRUE( WriteVfsFile( manifestFolder + "/jspartial.assetpack.json", ManifestJson( "jspartial", "plain", "jspartial" ) ) );
+
+            MountFreshDirectory( "pojobs", "potestjobs" );
+            CAssetStoreServiceConfig config;
+            config.implementationId = CAssetStoreServiceConfig::LocalImplementationId;
+            config.primaryStore.locations.clear();
+            CAssetStorageLocation main;
+            main.locationId = "main";
+            main.name = "Main";
+            main.vfsRoot = "potestjobs/main";
+            config.primaryStore.locations.push_back( main );
+            config.primaryStore.defaultLocationId = "main";
+            config.primaryStore.database.backendName = "vfstables";
+            config.primaryStore.database.database = "potestjobs/catalogue/db";
+            config.primaryStore.database.backendOptions.SetAllowMultipleValues( false );
+            config.primaryStore.database.backendOptions.Set( "syncWrites", CVariant( "false" ) );
+            config.loadDownloadQueue = false;
+            config.startDownloads = false;
+            config.converterHook = &hook;
+            TAssetStoreServicePtr service( CORE::CTSharedPtr< CIAssetStoreService, MT::CMutex >( GUCEF_NEW CLocalAssetStoreService( config ) ) );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == service->Open() );
+            {
+                TESTFW::CTestMcpRig rig( "local:tester" );
+                CAssetToolSetSettings toolSettings;
+                toolSettings.name = "pojobs";
+                toolSettings.roots = settings.roots;
+                toolSettings.confirmWrites = CAssetToolSetSettings::ConfirmNever;
+                toolSettings.jobPollIntervalMs = 10;
+                toolSettings.defaultWaitMs = 0;
+                CAssetToolSet toolSet( service, toolSettings );
+                CString error;
+                ASSERT_TRUE( toolSet.RegisterInto( rig.GetServer(), error ) );
+                CAssetToolsExposure exposure;
+                exposure.convertEnabled = true;
+                toolSet.GetContext().GetExposureControl().SetState( exposure );
+
+                struct SCase { const char* tool; const char* packId; const char* state; const char* says; };
+                const SCase cases[] =
+                {
+                    { "convert_pack", "jsnoimporter", "failed", "the importer is not registered" },
+                    { "convert_pack", "jsnocooker", "failed", "there is no cooker for the target" },
+                    { "convert_pack", "jsbroken", "failed", "no asset was converted, 1 asset(s) failed" },
+                    { "convert_pack", "jspartial", "completed", "1 asset(s) failed, see failureGroups" },
+                    { "validate_pack", "jsbroken", "completed", "1 asset(s) failed" },
+                    { "validate_pack", "jsnoimporter", "failed", "nothing was validated" }
+                };
+                UInt32 id = 1;
+                CDataNode response;
+                for ( UInt32 c=0; c<sizeof( cases ) / sizeof( cases[ 0 ] ); ++c )
+                {
+                    ASSERT_TRUE( rig.CallTool( Text( id++ ), cases[ c ].tool, CString( "{\"packId\":\"" ) + cases[ c ].packId + "\",\"waitMs\":60000}", response, 70000 ) );
+                    const CDataNode* content = TESTFW::CTestMcpRig::GetStructuredContent( response );
+                    const CString jobId = Attr( content, "jobId" );
+                    const bool stateAsExpected = cases[ c ].state == Attr( content, "state" ) && 0 <= Attr( content, "message" ).HasSubstr( cases[ c ].says );
+                    if ( !stateAsExpected )
+                    {
+                        GUCEF_ERROR_LOG( LOGLEVEL_IMPORTANT, "PipelineOperations: " << cases[ c ].tool << " " << cases[ c ].packId << " ended " << Attr( content, "state" ) << ": " << Attr( content, "message" ) );
+                    }
+                    ASSERT_TRUE( stateAsExpected );
+
+                    ASSERT_TRUE( rig.CallTool( Text( id++ ), "job_status", "{\"jobId\":\"" + jobId + "\"}", response, 10000 ) );
+                    ASSERT_TRUE( cases[ c ].state == Attr( TESTFW::CTestMcpRig::GetStructuredContent( response ), "state" ) );
+
+                    // the report stays readable whatever the state
+                    ASSERT_TRUE( rig.CallTool( Text( id++ ), "job_result", "{\"jobId\":\"" + jobId + "\"}", response, 10000 ) && !TESTFW::CTestMcpRig::IsToolError( response ) );
+                    content = TESTFW::CTestMcpRig::GetStructuredContent( response );
+                    ASSERT_TRUE( cases[ c ].state == Attr( Child( content, "job" ), "state" ) && GUCEF_NULL != Child( Child( content, "summary" ), "counts" ) );
+                    if ( CString( "failed" ) == cases[ c ].state )
+                    {
+                        ASSERT_TRUE( "failed" == Attr( Child( content, "summary" ), "errorCode" ) );
+                        ASSERT_TRUE( rig.CallTool( Text( id++ ), "job_result", "{\"jobId\":\"" + jobId + "\",\"section\":\"failures\"}", response, 10000 ) );
+                        ASSERT_TRUE( 1 <= Count( TESTFW::CTestMcpRig::GetStructuredContent( response ), "items" ) );
+                    }
+                }
+                toolSet.Unregister( 5000 );
+            }
+            service->Close();
+            service.Unlink();
+            UnmountDirectory( "pojobs" );
+            ASSERT_TRUE( vfs.DeleteDir( manifestFolder, true ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
 
     plugins.UnregisterCooker( "testcook" );
     plugins.UnregisterValidator( "testslow" );

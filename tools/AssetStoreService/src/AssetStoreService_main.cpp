@@ -83,6 +83,7 @@
 #include "AssetStoreConverterHook_CPipelineConverterHook.h"
 #include "AssetStoreConverterHook_CConverterHookSettings.h"
 #include "AssetStoreConverterHook_CPipelineOperationSettings.h"
+#include "AssetStoreConverterHook_CWorkbenchProcessRenderHook.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -356,7 +357,7 @@ ReadSettingsFile( const CORE::CString& path, CORE::CDataNode& settings, CORE::CS
         return false;
     }
     static const char* known[] = { "Plugins", "Service", "RemoteHost", "AssetStoreHost", "Database", "Storage", "Credentials", "Stores",
-                                   "AssetStoreService", "ConverterHook", "PipelineOperations" };
+                                   "AssetStoreService", "ConverterHook", "PipelineOperations", "RenderHook" };
     for ( CORE::CDataNode::const_iterator i = settings.ConstBegin(); i != settings.ConstEnd(); ++i )
     {
         bool isKnown = false;
@@ -761,7 +762,7 @@ class CServiceDriver : public CORE::CObservingNotifier
         : CORE::CObservingNotifier(), m_settings( settings ), m_lifecycle( lifecycle ), m_host( host ), m_binding( binding ), m_service( service ),
           m_watch( watch ), m_registry( registry ), m_signals( CORE::CCoreGlobal::Instance()->GetPulseGenerator() ),
           m_timer( CORE::CCoreGlobal::Instance()->GetPulseGenerator(), 250 ), m_smokeTest( smokeTest ), m_draining( false ), m_reachedReady( false ),
-          m_lastRetryMs( 0 ), m_lastInfoMs( 0 )
+          m_lastRetryMs( 0 ), m_lastInfoMs( 0 ), m_renderHook( GUCEF_NULL )
     {
         typedef CORE::CTEventHandlerFunctor< CServiceDriver > TEventCallback;
         TEventCallback onStop( this, &CServiceDriver::OnStopRequested );
@@ -790,6 +791,9 @@ class CServiceDriver : public CORE::CObservingNotifier
         m_registry.EvaluateChecks();
     }
 
+    /** The captures that run when the drain ends are ended before the calls are waited for; GUCEF_NULL for none */
+    void SetRenderHook( ASSETSTORECONVERTER::CWorkbenchProcessRenderHook* renderHook ) { m_renderHook = renderHook; }
+
     bool IsDraining( void ) const { return m_draining; }
     bool ReachedReady( void ) const { return m_reachedReady; }
 
@@ -817,6 +821,14 @@ class CServiceDriver : public CORE::CObservingNotifier
             if ( m_host.IsDrainComplete() || m_lifecycle.IsDrainExpired() )
             {
                 GUCEF_LOG( CORE::LOGLEVEL_IMPORTANT, "AssetStoreService: the drain is " << ( m_host.IsDrainComplete() ? "complete" : "over its time" ) << ", stopping" );
+                // the stop of the application takes the mounts and the plugins away: the service closes while it still
+                // has them, to save its state and to close its database
+                m_timer.SetEnabled( false );
+                if ( GUCEF_NULL != m_renderHook )
+                    m_renderHook->RequestStop();
+                m_binding.Detach();
+                m_host.Stop();
+                m_service.Close();
                 CORE::CCoreGlobal::Instance()->GetApplication().Stop();
             }
             return;
@@ -868,6 +880,7 @@ class CServiceDriver : public CORE::CObservingNotifier
     bool m_reachedReady;
     UInt64 m_lastRetryMs;
     UInt64 m_lastInfoMs;
+    ASSETSTORECONVERTER::CWorkbenchProcessRenderHook* m_renderHook;
 };
 
 /*-------------------------------------------------------------------------*/
@@ -1927,7 +1940,9 @@ PrintUsage( void )
                                              "(sync plan waits for the plan unless --no-wait; start also --max-items N, --item-ids A,B, --retry-failed true, --replan true (list afresh, not the stored plan), --allow-large true (with --item-ids: past the size guard of the store); plan and start "
                                              "--refresh-details true (ask the details of the items again, not the cache); status --items N lines; cancel, retry and status also --job J), "
                                              "sync marks <store>, sync ignore|pin|unmark <store> <item> [reason], sync profile <store> [--member value ...]; the run-time settings: "
-                                             "settings-describe, settings-set key=value ..., settings-reset key ... (also settings describe|set|reset)), --help. Exit codes: 0 stopped in order or the admin command "
+                                             "settings-describe, settings-set key=value ..., settings-reset key ... (also settings describe|set|reset)), --help. The settings section RenderHook configures the "
+                                             "contact sheets of render_sheet (workbench: the AssetWorkbench executable, by default the one next to this program; directory: "
+                                             "the captures, by default <data dir>/captures; captureTimeoutMs, maxCacheBytes, ...). Exit codes: 0 stopped in order or the admin command "
                                              "succeeded, 2 bad options, 3 the bootstrap (plugins) or the settings refused, 4 the service did not start, 5 the "
                                              "admin command failed, 6 the smoke test did not become ready" );
 }
@@ -2097,6 +2112,11 @@ GUCEF_OSSERVICEMAIN_BEGIN( "AssetStoreService" )
                 problem = "the section PipelineOperations is refused";
             settingsValid = false;
         }
+        ASSETSTORECONVERTER::CCaptureSettings captureSettings;
+        if ( settingsValid && GUCEF_NULL != settings.FindChild( "RenderHook" ) && !captureSettings.LoadStrict( *settings.FindChild( "RenderHook" ), problem ) )
+            settingsValid = false;
+        if ( captureSettings.directory.IsNULLOrEmpty() )
+            captureSettings.directory = CORE::CombinePath( dataDir, "captures" );
         if ( settingsValid && !CheckKeys( credentialsNode, "Credentials", credentialKeys, 4, problem ) )
             settingsValid = false;
 
@@ -2169,6 +2189,18 @@ GUCEF_OSSERVICEMAIN_BEGIN( "AssetStoreService" )
             hook.SetOperationSettings( operationSettings );
             serviceConfig.implementationId = ASSETSTORE::CAssetStoreServiceConfig::LocalImplementationId;
             serviceConfig.converterHook = &hook;
+            // contact sheets of the assets, made by the workbench as a child process when there is one
+            ASSETSTORECONVERTER::CWorkbenchProcessRenderHook renderHook;
+            CORE::CString renderProblem;
+            if ( renderHook.Initialize( captureSettings, renderProblem ) )
+            {
+                renderHook.SetConverterRoots( operationSettings.roots );
+                serviceConfig.renderHook = &renderHook;
+            }
+            else
+            {
+                GUCEF_LOG( CORE::LOGLEVEL_IMPORTANT, "AssetStoreService: No contact sheets: " << renderProblem );
+            }
             serviceConfig.credentialStore = &passwords;
             serviceConfig.pulseGenerator = pulse;
             CORE::CString serviceError;
@@ -2181,6 +2213,7 @@ GUCEF_OSSERVICEMAIN_BEGIN( "AssetStoreService" )
             }
             else
             {
+                renderHook.SetService( service.GetPointerAlways() );
                 // a database that is not there now makes the service DEGRADED, not stopped: it is tried again
                 if ( ASSETSTORE::ASSETSTORE_STATUS_OK != service->Open() )
                     GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "AssetStoreService: The catalogue is not available yet: " << service->GetStatusMessage() );
@@ -2220,6 +2253,7 @@ GUCEF_OSSERVICEMAIN_BEGIN( "AssetStoreService" )
                     lifecycle.Transition( service->IsCatalogueAvailable() ? CORE::SERVICELIFECYCLE_READY : CORE::SERVICELIFECYCLE_DEGRADED, "listening" );
                     CServiceDriver driver( serviceSection, lifecycle, host, binding, *service, watch, registry, options.smokeTest );
                     adminHandler.SetDriver( &driver );
+                    driver.SetRenderHook( &renderHook );
                     registry.SetStarted( true );
                     registry.EvaluateChecks();
                     GUCEF_LOG( CORE::LOGLEVEL_IMPORTANT, "AssetStoreService: " << CORE::ServiceLifecycleStateToString( lifecycle.GetState() ) << ", sessions on port "
@@ -2242,8 +2276,10 @@ GUCEF_OSSERVICEMAIN_BEGIN( "AssetStoreService" )
                     watch.RemoveSource( &host );
                 }
                 admin.Close();
+                renderHook.RequestStop();
                 binding.Detach();
                 host.Stop();
+                renderHook.Shutdown();
                 service->Close();
                 if ( EXIT_STOPPED == exitCode )
                     lifecycle.Transition( CORE::SERVICELIFECYCLE_STOPPED, "stopped in order" );

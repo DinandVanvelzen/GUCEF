@@ -57,7 +57,11 @@ namespace ASSETSTORECONVERTER {
  *  thread of the job, with the observer of the call for progress and cancellation, after the checks that refuse a run
  *  before it starts: the folders of the manifest (path-refused), the licence record (licence-refused) and the lock of
  *  the intermediate (busy, with its holder). A cancelled run answers CANCELLED; the cache entries of the assets that
- *  were done make the next run resume. A run whose assets failed is not a failed job: its document groups the failures.
+ *  were done make the next run resume. A run that converted some assets and not others is not a failed job: its document
+ *  groups the failures. A run that did not do its work is a failed job ("failed", with the first error): it ended with errors
+ *  and no asset of it converted (a plugin of the manifest that is not loaded, a source that cannot be opened, nothing that
+ *  matched or nothing to cook from, every asset failed), or its cooking failed. The findings of validate_pack are its
+ *  result: it fails only when it validated nothing.
  *  A run that an exception ended is a failed job (a busy lock: a delay, see CPipelineOperationRunner::IsRunAgainOnLockTimeout()).
  */
 class ASSETSTORECONVERTERHOOK_PUBLIC_CPP CPipelineRunOperations

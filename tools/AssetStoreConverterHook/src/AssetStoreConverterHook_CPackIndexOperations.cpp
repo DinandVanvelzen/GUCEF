@@ -143,6 +143,11 @@
 #define ASSETSTORECONVERTERHOOK_CCOOKPHASELOCK_H
 #endif /* ASSETSTORECONVERTERHOOK_CCOOKPHASELOCK_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H
+#include "gucefASSETSTORE_CAssetStoreGlobal.h"
+#define GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H
+#endif /* GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H ? */
+
 #include "AssetStoreConverterHook_CPackIndexOperations.h"
 
 /*-------------------------------------------------------------------------//
@@ -284,6 +289,7 @@ CPackIndexOperations::Build( const CPipelineConverterHook& hook, const ASSETSTOR
     }
 
     ASSETCONVERTER::CAssetPipelineOptions options;
+    ASSETSTORE::CAssetStoreGlobal::Instance()->GetAdjustmentKindTable().GetAuthoredInputPlacements( options.authoredInputPlacements );
     options.indexOnly = true;
     options.analyse = request.analyse;
     options.reindex = request.reindex;

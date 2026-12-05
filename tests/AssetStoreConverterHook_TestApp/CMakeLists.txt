@@ -19,11 +19,13 @@ if (LINUX32)
     include/TestHookConversion.h
     include/TestHookMembers.h
     include/TestHookPackIndex.h
+    include/TestHookRevisions.h
     include/TestHookRigEditRealData.h
     include/TestHookSupport.h
     include/TestPipelineCooker.h
     include/TestPipelineOperations.h
     include/TestPipelineSlowValidator.h
+    include/TestRenderHook.h
   )
 
   set( PLATFORM_HEADER_INSTALL "LINUX32" )
@@ -35,11 +37,13 @@ if (LINUX32)
     src/TestHookConversion.cpp
     src/TestHookMembers.cpp
     src/TestHookPackIndex.cpp
+    src/TestHookRevisions.cpp
     src/TestHookRigEditRealData.cpp
     src/TestHookSupport.cpp
     src/TestPipelineCooker.cpp
     src/TestPipelineOperations.cpp
     src/TestPipelineSlowValidator.cpp
+    src/TestRenderHook.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "LINUX32" )
@@ -51,11 +55,13 @@ elseif (LINUX64)
     include/TestHookConversion.h
     include/TestHookMembers.h
     include/TestHookPackIndex.h
+    include/TestHookRevisions.h
     include/TestHookRigEditRealData.h
     include/TestHookSupport.h
     include/TestPipelineCooker.h
     include/TestPipelineOperations.h
     include/TestPipelineSlowValidator.h
+    include/TestRenderHook.h
   )
 
   set( PLATFORM_HEADER_INSTALL "LINUX64" )
@@ -67,11 +73,13 @@ elseif (LINUX64)
     src/TestHookConversion.cpp
     src/TestHookMembers.cpp
     src/TestHookPackIndex.cpp
+    src/TestHookRevisions.cpp
     src/TestHookRigEditRealData.cpp
     src/TestHookSupport.cpp
     src/TestPipelineCooker.cpp
     src/TestPipelineOperations.cpp
     src/TestPipelineSlowValidator.cpp
+    src/TestRenderHook.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "LINUX64" )
@@ -83,11 +91,13 @@ elseif (WIN32)
     include/TestHookConversion.h
     include/TestHookMembers.h
     include/TestHookPackIndex.h
+    include/TestHookRevisions.h
     include/TestHookRigEditRealData.h
     include/TestHookSupport.h
     include/TestPipelineCooker.h
     include/TestPipelineOperations.h
     include/TestPipelineSlowValidator.h
+    include/TestRenderHook.h
   )
 
   set( PLATFORM_HEADER_INSTALL "WIN32" )
@@ -99,11 +109,13 @@ elseif (WIN32)
     src/TestHookConversion.cpp
     src/TestHookMembers.cpp
     src/TestHookPackIndex.cpp
+    src/TestHookRevisions.cpp
     src/TestHookRigEditRealData.cpp
     src/TestHookSupport.cpp
     src/TestPipelineCooker.cpp
     src/TestPipelineOperations.cpp
     src/TestPipelineSlowValidator.cpp
+    src/TestRenderHook.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "WIN32" )
@@ -115,11 +127,13 @@ elseif (WIN64)
     include/TestHookConversion.h
     include/TestHookMembers.h
     include/TestHookPackIndex.h
+    include/TestHookRevisions.h
     include/TestHookRigEditRealData.h
     include/TestHookSupport.h
     include/TestPipelineCooker.h
     include/TestPipelineOperations.h
     include/TestPipelineSlowValidator.h
+    include/TestRenderHook.h
   )
 
   set( PLATFORM_HEADER_INSTALL "WIN64" )
@@ -131,11 +145,13 @@ elseif (WIN64)
     src/TestHookConversion.cpp
     src/TestHookMembers.cpp
     src/TestHookPackIndex.cpp
+    src/TestHookRevisions.cpp
     src/TestHookRigEditRealData.cpp
     src/TestHookSupport.cpp
     src/TestPipelineCooker.cpp
     src/TestPipelineOperations.cpp
     src/TestPipelineSlowValidator.cpp
+    src/TestRenderHook.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "WIN64" )

@@ -253,6 +253,7 @@ RunHookSuite( SHookFixture& fixture )
     sourcesWritten = WriteGltfPack( base + "/source/Hook_Broken", "Hook Broken", "{ \"name\": \"CC BY 4.0\" }", 2 ) && sourcesWritten;
     sourcesWritten = WriteVfsFile( base + "/source/Hook_Broken/Models/SM_Tri_02.gltf", CString( "this is not JSON at all" ) ) && sourcesWritten;
     sourcesWritten = WriteGltfPack( base + "/source/Hook_Later", "Hook Later", "{ \"name\": \"CC BY 4.0\" }", 2 ) && sourcesWritten;
+    sourcesWritten = WriteGltfPack( base + "/source/Hook_Authored", "Hook Authored", "{ \"name\": \"CC BY 4.0\" }", 2 ) && sourcesWritten;
 
     CPrimaryAssetStore store;
     store.SetSettings( MakeSettings( fixture ) );
@@ -379,6 +380,82 @@ RunHookSuite( SHookFixture& fixture )
             const CString manifestAfter = ReadVfsText( layout.Resolve( root, "intermediate/pack.assetpack.json" ) );
             ASSERT_TRUE( manifestBefore == manifestAfter && manifestAfter.HasSubstr( "regen-hooktest" ) < 0 );
             vfs.DeleteDir( staging, true );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": every authored kind of the adjustment kind table is part of the cache key of its asset: a file of each kind written, changed or taken away converts that asset again, the other stays cached" ).C_String() )
+        try
+        {
+            CAssetIngestResult result;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == IngestPack( store, base + "/source/Hook_Authored", "both", result ) );
+            CAssetPackRecord pack;
+            TAssetRecordVector assets;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( result.packId, pack ) && ASSETSTORE_STATUS_OK == store.GetAssets( result.packId, assets ) );
+            ASSERT_TRUE( CAssetConversionRecord::OutcomeConverted == pack.conversion.outcome && 2 == pack.conversion.convertedCount );
+            const CPackStorageLayout layout( pack.rootPath );
+            const CString root = base + "/main";
+            const CString intermediate = layout.GetIntermediateFolder( root, CString::Empty );
+            CAssetConversionRequest request;
+            request.pack = pack;
+            request.sourceVfsPath = layout.GetOriginalFolder( root );
+            request.sourcePrefix = layout.GetOriginalPrefix() + "/";
+            request.convertedVfsFolder = intermediate;
+            request.convertedPathPrefix = layout.GetIntermediatePrefix( CString::Empty );
+            request.cookedVfsFolder = layout.GetCookedFolder( root, CString::Empty );
+            request.cookedPathPrefix = layout.GetCookedPrefix( CString::Empty );
+            request.cookedResourcePath = layout.GetPackFolder();
+            request.noCook = true;
+            CAssetConversionOutcome outcome;
+            TAssetRecordVector converted = assets;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == hook.ConvertPack( request, converted, outcome ) && 2 == outcome.record.cachedCount );
+
+            // per authored kind: written, changed, taken away; each time only the asset it belongs to converts
+            const char* files[] = { "Models/SM_Tri_01.rigmap.json", "Models/SM_Tri_01.material-params.json", "Models/SM_Tri_01.import.json",
+                                    "Models/SM_Tri_01.authored-clips/walk.gucanim", "Models/SM_Tri_01.authored-clips/walk.clip.json",
+                                    "Models/SM_Tri_01.replace/albedo.png", "Models/SM_Tri_01.replace/SM_Tri_01.glb" };
+            for ( UInt32 f=0; f<sizeof( files ) / sizeof( files[ 0 ] ); ++f )
+            {
+                // content the consumer of the kind takes: the converter refuses material parameters and meshes it cannot read
+                const CString path = intermediate + "/" + files[ f ];
+                CDynamicBuffer first;
+                CDynamicBuffer second;
+                if ( path.EndsWith( ".glb" ) )
+                {
+                    MakeGlb( MakeTriangleGltf( "first", CString::Empty, "replacement" ), first );
+                    MakeGlb( MakeTriangleGltf( "second", CString::Empty, "replacement" ), second );
+                }
+                else
+                {
+                    const CString document = path.EndsWith( ".material-params.json" ) ? "\"materials\": [], " : "";
+                    const CString one = "{ " + document + "\"first\": 1 }";
+                    const CString two = "{ " + document + "\"second\": 2 }";
+                    first.Append( one.C_String(), one.ByteSize() - 1 );
+                    second.Append( two.C_String(), two.ByteSize() - 1 );
+                }
+                ASSERT_TRUE( WriteVfsFile( path, first ) );
+                converted = assets;
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == hook.ConvertPack( request, converted, outcome ) );
+                ASSERT_TRUE( 1 == outcome.record.convertedCount && 1 == outcome.record.cachedCount );
+                converted = assets;
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == hook.ConvertPack( request, converted, outcome ) && 2 == outcome.record.cachedCount );
+                ASSERT_TRUE( WriteVfsFile( path, second ) );
+                converted = assets;
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == hook.ConvertPack( request, converted, outcome ) && 1 == outcome.record.convertedCount && 1 == outcome.record.cachedCount );
+                ASSERT_TRUE( vfs.DeleteFile( path, false ) );
+                converted = assets;
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == hook.ConvertPack( request, converted, outcome ) && 1 == outcome.record.convertedCount && 1 == outcome.record.cachedCount );
+                ASSERT_TRUE( vfs.FileExists( intermediate + "/report.json" ) );
+            }
+
+            // a file of the converter's own clip folder and a file no kind names are no authored inputs
+            ASSERT_TRUE( WriteVfsFile( intermediate + "/Models/SM_Tri_01.clips/derived.gucanim", CString( "derived" ) ) );
+            ASSERT_TRUE( WriteVfsFile( intermediate + "/Models/SM_Tri_01.replace/albedo.bmp", CString( "bitmap" ) ) );
+            converted = assets;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == hook.ConvertPack( request, converted, outcome ) && 2 == outcome.record.cachedCount );
         }
         catch ( ... )
         {

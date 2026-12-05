@@ -114,11 +114,13 @@ configuration( { "LINUX32" } )
       "include/TestHookConversion.h",
       "include/TestHookMembers.h",
       "include/TestHookPackIndex.h",
+      "include/TestHookRevisions.h",
       "include/TestHookRigEditRealData.h",
       "include/TestHookSupport.h",
       "include/TestPipelineCooker.h",
       "include/TestPipelineOperations.h",
-      "include/TestPipelineSlowValidator.h"
+      "include/TestPipelineSlowValidator.h",
+      "include/TestRenderHook.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
@@ -128,11 +130,13 @@ configuration( { "LINUX32" } )
       "src/TestHookConversion.cpp",
       "src/TestHookMembers.cpp",
       "src/TestHookPackIndex.cpp",
+      "src/TestHookRevisions.cpp",
       "src/TestHookRigEditRealData.cpp",
       "src/TestHookSupport.cpp",
       "src/TestPipelineCooker.cpp",
       "src/TestPipelineOperations.cpp",
-      "src/TestPipelineSlowValidator.cpp"
+      "src/TestPipelineSlowValidator.cpp",
+      "src/TestRenderHook.cpp"
     } )
 
 
@@ -144,11 +148,13 @@ configuration( { "LINUX64" } )
       "include/TestHookConversion.h",
       "include/TestHookMembers.h",
       "include/TestHookPackIndex.h",
+      "include/TestHookRevisions.h",
       "include/TestHookRigEditRealData.h",
       "include/TestHookSupport.h",
       "include/TestPipelineCooker.h",
       "include/TestPipelineOperations.h",
-      "include/TestPipelineSlowValidator.h"
+      "include/TestPipelineSlowValidator.h",
+      "include/TestRenderHook.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
@@ -158,11 +164,13 @@ configuration( { "LINUX64" } )
       "src/TestHookConversion.cpp",
       "src/TestHookMembers.cpp",
       "src/TestHookPackIndex.cpp",
+      "src/TestHookRevisions.cpp",
       "src/TestHookRigEditRealData.cpp",
       "src/TestHookSupport.cpp",
       "src/TestPipelineCooker.cpp",
       "src/TestPipelineOperations.cpp",
-      "src/TestPipelineSlowValidator.cpp"
+      "src/TestPipelineSlowValidator.cpp",
+      "src/TestRenderHook.cpp"
     } )
 
 
@@ -174,11 +182,13 @@ configuration( { "WIN32" } )
       "include/TestHookConversion.h",
       "include/TestHookMembers.h",
       "include/TestHookPackIndex.h",
+      "include/TestHookRevisions.h",
       "include/TestHookRigEditRealData.h",
       "include/TestHookSupport.h",
       "include/TestPipelineCooker.h",
       "include/TestPipelineOperations.h",
-      "include/TestPipelineSlowValidator.h"
+      "include/TestPipelineSlowValidator.h",
+      "include/TestRenderHook.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
@@ -188,11 +198,13 @@ configuration( { "WIN32" } )
       "src/TestHookConversion.cpp",
       "src/TestHookMembers.cpp",
       "src/TestHookPackIndex.cpp",
+      "src/TestHookRevisions.cpp",
       "src/TestHookRigEditRealData.cpp",
       "src/TestHookSupport.cpp",
       "src/TestPipelineCooker.cpp",
       "src/TestPipelineOperations.cpp",
-      "src/TestPipelineSlowValidator.cpp"
+      "src/TestPipelineSlowValidator.cpp",
+      "src/TestRenderHook.cpp"
     } )
 
 
@@ -204,11 +216,13 @@ configuration( { "WIN64" } )
       "include/TestHookConversion.h",
       "include/TestHookMembers.h",
       "include/TestHookPackIndex.h",
+      "include/TestHookRevisions.h",
       "include/TestHookRigEditRealData.h",
       "include/TestHookSupport.h",
       "include/TestPipelineCooker.h",
       "include/TestPipelineOperations.h",
-      "include/TestPipelineSlowValidator.h"
+      "include/TestPipelineSlowValidator.h",
+      "include/TestRenderHook.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
@@ -218,11 +232,13 @@ configuration( { "WIN64" } )
       "src/TestHookConversion.cpp",
       "src/TestHookMembers.cpp",
       "src/TestHookPackIndex.cpp",
+      "src/TestHookRevisions.cpp",
       "src/TestHookRigEditRealData.cpp",
       "src/TestHookSupport.cpp",
       "src/TestPipelineCooker.cpp",
       "src/TestPipelineOperations.cpp",
-      "src/TestPipelineSlowValidator.cpp"
+      "src/TestPipelineSlowValidator.cpp",
+      "src/TestRenderHook.cpp"
     } )
 
 

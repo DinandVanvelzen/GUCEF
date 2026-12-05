@@ -104,6 +104,11 @@
 #define ASSETSTORECONVERTERHOOK_CPIPELINELICENCEOPERATIONS_H
 #endif /* ASSETSTORECONVERTERHOOK_CPIPELINELICENCEOPERATIONS_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H
+#include "gucefASSETSTORE_CAssetStoreGlobal.h"
+#define GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H
+#endif /* GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H ? */
+
 #include "AssetStoreConverterHook_CPipelineAnalysisOperations.h"
 
 /*-------------------------------------------------------------------------//
@@ -329,6 +334,7 @@ CPipelineAnalysisOperations::ConvertPlan( CPipelineOperationCall& call, CPipelin
         return call.result.status;
 
     ASSETCONVERTER::CAssetPipelineOptions options;
+    ASSETSTORE::CAssetStoreGlobal::Instance()->GetAdjustmentKindTable().GetAuthoredInputPlacements( options.authoredInputPlacements );
     options.assetGlobs = call.request.assets;
     options.cookTargets = call.request.cookTargets;
     options.reimport = call.request.reimport;

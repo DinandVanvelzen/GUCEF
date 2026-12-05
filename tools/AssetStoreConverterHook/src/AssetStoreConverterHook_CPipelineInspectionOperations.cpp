@@ -99,6 +99,11 @@
 #define ASSETCONVERTERLIB_CVFSPATHS_H
 #endif /* ASSETCONVERTERLIB_CVFSPATHS_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H
+#include "gucefASSETSTORE_CAssetStoreGlobal.h"
+#define GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H
+#endif /* GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H ? */
+
 #include "AssetStoreConverterHook_CPipelineInspectionOperations.h"
 
 /*-------------------------------------------------------------------------//
@@ -162,6 +167,7 @@ MatchesGlob( const CORE::CString& glob, const CORE::CString& assetPath )
     if ( glob.IsNULLOrEmpty() )
         return true;
     ASSETCONVERTER::CAssetPipelineOptions options;
+    ASSETSTORE::CAssetStoreGlobal::Instance()->GetAdjustmentKindTable().GetAuthoredInputPlacements( options.authoredInputPlacements );
     options.assetGlobs.push_back( glob );
     return options.IsInAssetFilter( assetPath );
 }
@@ -213,6 +219,7 @@ PlanAsset( const CPipelineOperationCall& call, const CConverterPack& pack, const
 {GUCEF_TRACE;
 
     ASSETCONVERTER::CAssetPipelineOptions options;
+    ASSETSTORE::CAssetStoreGlobal::Instance()->GetAdjustmentKindTable().GetAuthoredInputPlacements( options.authoredInputPlacements );
     options.assetGlobs.push_back( assetPath );
     options.bypassLicence = !pack.licence.conversionAllowed && call.IsLicenceBypassed( pack.licence, pack.manifest.store );
     ASSETCONVERTER::CAssetPipeline pipeline;
@@ -547,6 +554,7 @@ CPipelineInspectionOperations::PackAssets( CPipelineOperationCall& call )
     {
         // the assets a run would take that the last report does not have
         ASSETCONVERTER::CAssetPipelineOptions options;
+        ASSETSTORE::CAssetStoreGlobal::Instance()->GetAdjustmentKindTable().GetAuthoredInputPlacements( options.authoredInputPlacements );
         ASSETCONVERTER::CAssetPipeline pipeline;
         ASSETCONVERTER::CAssetPackPlan plan;
         pipeline.PlanPack( pack.manifest, options, plan );

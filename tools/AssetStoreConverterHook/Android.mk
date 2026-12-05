@@ -23,6 +23,12 @@ LOCAL_MODULE_FILENAME := libAssetStoreConverterHook
 
 LOCAL_SRC_FILES := \
   src/AssetStoreConverterHook.cpp \
+  src/AssetStoreConverterHook_CCaptureCache.cpp \
+  src/AssetStoreConverterHook_CCaptureProcess.cpp \
+  src/AssetStoreConverterHook_CCaptureSettings.cpp \
+  src/AssetStoreConverterHook_CCaptureSheet.cpp \
+  src/AssetStoreConverterHook_CCaptureTarget.cpp \
+  src/AssetStoreConverterHook_CCaptureTargetResolver.cpp \
   src/AssetStoreConverterHook_CClipHarvestOperations.cpp \
   src/AssetStoreConverterHook_CConverterHookSettings.cpp \
   src/AssetStoreConverterHook_CConverterLicenceDecision.cpp \
@@ -44,7 +50,8 @@ LOCAL_SRC_FILES := \
   src/AssetStoreConverterHook_CPipelinePlanStore.cpp \
   src/AssetStoreConverterHook_CPipelineResourceOperations.cpp \
   src/AssetStoreConverterHook_CPipelineRunOperations.cpp \
-  src/AssetStoreConverterHook_CTextLineDiff.cpp
+  src/AssetStoreConverterHook_CTextLineDiff.cpp \
+  src/AssetStoreConverterHook_CWorkbenchProcessRenderHook.cpp
 
 LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/include \

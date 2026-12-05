@@ -119,6 +119,11 @@
 #define ASSETSTORECONVERTERHOOK_CCOOKPHASELOCK_H
 #endif /* ASSETSTORECONVERTERHOOK_CCOOKPHASELOCK_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H
+#include "gucefASSETSTORE_CAssetStoreGlobal.h"
+#define GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H
+#endif /* GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H ? */
+
 #include "AssetStoreConverterHook_CPipelineRunOperations.h"
 
 /*-------------------------------------------------------------------------//
@@ -142,6 +147,8 @@ const UInt32 MaxExamples = 5;
 const UInt32 MaxSlowest = 5;
 const UInt32 MaxApproximationGroups = 20;
 const UInt32 MaxFailureGroups = 50;
+const char* const PipelineErrorSource = "Pipeline";                  /**< the source of the errors of the pipeline itself */
+const char* const HookErrorSource = "AssetStoreConverterHook";        /**< the source of the errors of this hook */
 
 /** Gives the progress of the pipeline to the observer of the call and its cancel request to the pipeline */
 class CCallPipelineObserver : public ASSETCONVERTER::CIAssetPipelineObserver
@@ -261,6 +268,62 @@ IsPathLike( const CORE::CString& token )
     return false;
 }
 
+/** Whether a run that went to its end did not do its work, with what to say then; see the class description */
+bool
+HasRunFailed( const ASSETCONVERTER::CConversionReport& report, ASSETCONVERTER::TPipelineMode mode, CORE::CString& failure )
+{GUCEF_TRACE;
+
+    CORE::CString firstPackError;
+    CORE::CString firstAssetError;
+    bool cookingFailed = false;
+    UInt32 assetCount = 0;
+    const ASSETCONVERTER::CConversionReport::TEntryVector& entries = report.GetEntries();
+    for ( size_t e=0; e<entries.size(); ++e )
+    {
+        const ASSETCONVERTER::CConversionReportEntry& entry = entries[ e ];
+        const bool ofPack = entry.assetPath.IsNULLOrEmpty();
+        if ( !ofPack )
+            ++assetCount;
+        for ( size_t i=0; i<entry.items.size(); ++i )
+        {
+            const ASSETCONVERTER::CConversionReportItem& item = entry.items[ i ];
+            if ( ASSETCONVERTER::REPORTITEM_ERROR != item.kind )
+                continue;
+            if ( ofPack )
+            {
+                if ( firstPackError.IsNULLOrEmpty() )
+                    firstPackError = item.message;
+                // an error about the pack that is not the pipeline's own is a cooker saying that it failed
+                cookingFailed = cookingFailed || ( item.source != PipelineErrorSource && item.source != HookErrorSource );
+            }
+            else
+            if ( firstAssetError.IsNULLOrEmpty() )
+            {
+                firstAssetError = entry.assetPath + ": " + item.message;
+            }
+        }
+    }
+    const bool hasErrors = !firstPackError.IsNULLOrEmpty() || !firstAssetError.IsNULLOrEmpty() || report.HasNothingMatched();
+    if ( !hasErrors )
+        return false;
+    const UInt32 produced = report.GetAssetCount( ASSETCONVERTER::ASSETSTATUS_CONVERTED ) +
+                            report.GetAssetCount( ASSETCONVERTER::ASSETSTATUS_APPROXIMATED ) +
+                            report.GetAssetCount( ASSETCONVERTER::ASSETSTATUS_CACHED );
+    const bool validateOnly = ASSETCONVERTER::PIPELINEMODE_VALIDATE_ONLY == mode;
+    // the findings of a validation are its result: it failed only when it validated nothing
+    if ( validateOnly ? assetCount > 0 : ( produced > 0 && !cookingFailed ) )
+        return false;
+    const CORE::CString first = !firstPackError.IsNULLOrEmpty() ? firstPackError : firstAssetError;
+    failure = validateOnly ? CORE::CString( "nothing was validated" ) :
+              ( produced > 0 ? CORE::CString( "the cooking failed" ) : CORE::CString( "no asset was converted" ) );
+    const UInt32 failed = report.GetAssetCount( ASSETCONVERTER::ASSETSTATUS_FAILED );
+    if ( failed > 0 )
+        failure += ", " + CORE::ToString( failed ) + " asset(s) failed";
+    if ( !first.IsNULLOrEmpty() )
+        failure += ": " + first;
+    return true;
+}
+
 /** The document of a run, see the class description */
 ASSETSTORE::TAssetStoreStatus
 FinishRun( CPipelineOperationCall& call, const CORE::CString& packId, ASSETCONVERTER::TPipelineMode mode,
@@ -368,6 +431,9 @@ FinishRun( CPipelineOperationCall& call, const CORE::CString& packId, ASSETCONVE
     // an exception ended the run, early or late: the job failed, whatever the assets that were done before it
     if ( !ran )
         return call.Fail( CPipelineOperationCall::ErrorBackendUnavailable, "an exception ended the run; the assets that were done before it are kept in the cache" );
+    CORE::CString failure;
+    if ( HasRunFailed( report, mode, failure ) )
+        return call.Fail( CPipelineOperationCall::ErrorFailed, failure );
     const UInt32 failed = report.GetAssetCount( ASSETCONVERTER::ASSETSTATUS_FAILED );
     return call.Succeed( failed > 0 ? CORE::ToString( failed ) + " asset(s) failed, see failureGroups" : CORE::CString( "the run is done" ) );
 }
@@ -505,9 +571,9 @@ CPipelineRunOperations::MakePattern( const CORE::CString& message )
         const CORE::CString token = message.SubstrFromRange( i, end );
         bool digits = !token.IsNULLOrEmpty();
         bool hasDigit = false;
-        for ( UInt32 t=0; t<token.Length(); ++t )
+        for ( UInt32 t=0; t+1<token.ByteSize(); ++t )
         {
-            const char d = token[ t ];
+            const char d = token.C_String()[ t ];
             if ( d >= '0' && d <= '9' )
                 hasDigit = true;
             else
@@ -544,6 +610,7 @@ CPipelineRunOperations::ConvertPack( CPipelineOperationCall& call, const CORE::C
     if ( !FilterProfiles( call, manifest ) )
         return call.result.status;
     ASSETCONVERTER::CAssetPipelineOptions options;
+    ASSETSTORE::CAssetStoreGlobal::Instance()->GetAdjustmentKindTable().GetAuthoredInputPlacements( options.authoredInputPlacements );
     options.assetGlobs = call.request.assets;
     options.cookTargets = call.request.cookTargets;
     options.force = call.request.force;
@@ -572,6 +639,7 @@ CPipelineRunOperations::CookPack( CPipelineOperationCall& call, const CORE::CStr
     if ( !FilterProfiles( call, manifest ) )
         return call.result.status;
     ASSETCONVERTER::CAssetPipelineOptions options;
+    ASSETSTORE::CAssetStoreGlobal::Instance()->GetAdjustmentKindTable().GetAuthoredInputPlacements( options.authoredInputPlacements );
     options.assetGlobs = call.request.assets;
     options.cookTargets = call.request.cookTargets;
     options.force = call.request.force;
@@ -604,6 +672,7 @@ CPipelineRunOperations::ValidatePack( CPipelineOperationCall& call, const CORE::
         manifest.validators = entries;
     }
     ASSETCONVERTER::CAssetPipelineOptions options;
+    ASSETSTORE::CAssetStoreGlobal::Instance()->GetAdjustmentKindTable().GetAuthoredInputPlacements( options.authoredInputPlacements );
     options.assetGlobs = call.request.assets;
     options.threadPoolName = threadPoolName;
     options.threads = threads;
@@ -699,6 +768,7 @@ CPipelineRunOperations::ConvertFile( CPipelineOperationCall& call, const CORE::C
     ASSETCONVERTER::CCanonicalJson::Store( ASSETCONVERTER::CVfsPaths::Join( folder, "pack.assetpack.json" ), manifestNode );
 
     ASSETCONVERTER::CAssetPipelineOptions options;
+    ASSETSTORE::CAssetStoreGlobal::Instance()->GetAdjustmentKindTable().GetAuthoredInputPlacements( options.authoredInputPlacements );
     options.cookTargets = call.request.cookTargets;
     options.force = call.request.force;
     options.threadPoolName = threadPoolName;

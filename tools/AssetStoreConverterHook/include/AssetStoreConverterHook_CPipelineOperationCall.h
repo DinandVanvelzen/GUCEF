@@ -94,6 +94,7 @@ class ASSETSTORECONVERTERHOOK_PUBLIC_CPP CPipelineOperationCall
     static const CORE::CString ErrorUnsupported;         /**< "unsupported" */
     static const CORE::CString ErrorTooLarge;            /**< "too-large" */
     static const CORE::CString ErrorBackendUnavailable;  /**< "backend-unavailable" */
+    static const CORE::CString ErrorFailed;              /**< "failed" */
 
     const ASSETSTORE::CAssetPipelineRequest& request;
     ASSETSTORE::CIAssetConversionObserver* observer;

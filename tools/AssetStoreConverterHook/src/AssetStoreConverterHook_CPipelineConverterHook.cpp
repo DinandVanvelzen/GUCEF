@@ -88,6 +88,11 @@
 #define GUCEF_ASSETSTORE_CPACKSTORAGELAYOUT_H
 #endif /* GUCEF_ASSETSTORE_CPACKSTORAGELAYOUT_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H
+#include "gucefASSETSTORE_CAssetStoreGlobal.h"
+#define GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H
+#endif /* GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H ? */
+
 #ifndef ASSETSTORECONVERTERHOOK_CPACKINDEXOPERATIONS_H
 #include "AssetStoreConverterHook_CPackIndexOperations.h"
 #define ASSETSTORECONVERTERHOOK_CPACKINDEXOPERATIONS_H
@@ -584,6 +589,8 @@ CPipelineConverterHook::ConvertPack( const ASSETSTORE::CAssetConversionRequest& 
     options.reportPath = request.reportVfsPath.IsNULLOrEmpty() ? ASSETCONVERTER::CVfsPaths::Join( convertedFolder, "report.json" ) : request.reportVfsPath;
     options.assetGlobs = request.assetGlobs;
     options.noCook = request.noCook && !request.cookOnly;
+    // the authored inputs of the intermediate are the kinds of the adjustment kind table that are authored inputs
+    ASSETSTORE::CAssetStoreGlobal::Instance()->GetAdjustmentKindTable().GetAuthoredInputPlacements( options.authoredInputPlacements );
     if ( request.cookOnly )
     {
         options.mode = ASSETCONVERTER::PIPELINEMODE_COOK_ONLY;

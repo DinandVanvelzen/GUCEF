@@ -68,9 +68,9 @@ MakeRecordId( const CORE::CString& name )
 
     CORE::CString id;
     bool dash = false;
-    for ( UInt32 i=0; i<name.Length() && id.Length()<64; ++i )
+    for ( UInt32 i=0; i+1<name.ByteSize() && id.Length()<64; ++i )
     {
-        char c = name[ i ];
+        char c = name.C_String()[ i ];
         if ( c >= 'A' && c <= 'Z' )
             c = (char) ( c - 'A' + 'a' );
         if ( ( c >= 'a' && c <= 'z' ) || ( c >= '0' && c <= '9' ) )

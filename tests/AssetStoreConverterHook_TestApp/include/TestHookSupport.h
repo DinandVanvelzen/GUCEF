@@ -82,6 +82,12 @@ bool SetUpTestEnvironment( void );
 /** Unloads the plugins of the tests */
 void TearDownTestEnvironment( void );
 
+/** The folder below the temporary folder that holds everything the tests write there */
+GUCEF::CORE::CString TestRootDirectory( void );
+
+/** Removes what the tests wrote below the temporary folder: before a run, and after one that passed */
+bool RemoveTestData( void );
+
 /** A new empty folder in the temp folder of the tests, mounted writeable at the VFS mount point; its file system path */
 GUCEF::CORE::CString MountFreshDirectory( const GUCEF::CORE::CString& name, const GUCEF::CORE::CString& mountPoint );
 void UnmountDirectory( const GUCEF::CORE::CString& name );
@@ -98,6 +104,9 @@ GUCEF::CORE::CString ReadVfsText( const GUCEF::CORE::CString& path );
 
 /** An RGB PNG of the size, encoded with the PNG codec of gucefIMAGE */
 bool MakePng( GUCEF::UInt32 width, GUCEF::UInt32 height, GUCEF::CORE::CDynamicBuffer& content );
+
+/** A glTF document as the JSON chunk of a binary glTF file */
+void MakeGlb( const GUCEF::CORE::CString& json, GUCEF::CORE::CDynamicBuffer& glb );
 
 /**
  *  The text of a glTF 2.0 file with one node of the name, a triangle with normals and texture coordinates in a data URI

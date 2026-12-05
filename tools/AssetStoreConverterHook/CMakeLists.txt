@@ -13,6 +13,12 @@
 
 set( HEADER_FILES 
   include/AssetStoreConverterHook.h
+  include/AssetStoreConverterHook_CCaptureCache.h
+  include/AssetStoreConverterHook_CCaptureProcess.h
+  include/AssetStoreConverterHook_CCaptureSettings.h
+  include/AssetStoreConverterHook_CCaptureSheet.h
+  include/AssetStoreConverterHook_CCaptureTarget.h
+  include/AssetStoreConverterHook_CCaptureTargetResolver.h
   include/AssetStoreConverterHook_CClipHarvestOperations.h
   include/AssetStoreConverterHook_CConverterHookSettings.h
   include/AssetStoreConverterHook_CConverterLicenceDecision.h
@@ -35,12 +41,19 @@ set( HEADER_FILES
   include/AssetStoreConverterHook_CPipelineResourceOperations.h
   include/AssetStoreConverterHook_CPipelineRunOperations.h
   include/AssetStoreConverterHook_CTextLineDiff.h
+  include/AssetStoreConverterHook_CWorkbenchProcessRenderHook.h
   include/AssetStoreConverterHook_config.h
   include/AssetStoreConverterHook_macros.h
 )
 
 set( SOURCE_FILES 
   src/AssetStoreConverterHook.cpp
+  src/AssetStoreConverterHook_CCaptureCache.cpp
+  src/AssetStoreConverterHook_CCaptureProcess.cpp
+  src/AssetStoreConverterHook_CCaptureSettings.cpp
+  src/AssetStoreConverterHook_CCaptureSheet.cpp
+  src/AssetStoreConverterHook_CCaptureTarget.cpp
+  src/AssetStoreConverterHook_CCaptureTargetResolver.cpp
   src/AssetStoreConverterHook_CClipHarvestOperations.cpp
   src/AssetStoreConverterHook_CConverterHookSettings.cpp
   src/AssetStoreConverterHook_CConverterLicenceDecision.cpp
@@ -63,6 +76,7 @@ set( SOURCE_FILES
   src/AssetStoreConverterHook_CPipelineResourceOperations.cpp
   src/AssetStoreConverterHook_CPipelineRunOperations.cpp
   src/AssetStoreConverterHook_CTextLineDiff.cpp
+  src/AssetStoreConverterHook_CWorkbenchProcessRenderHook.cpp
 )
 
 # Make sure the PLATFORM_HEADER_FILES variable is always defined

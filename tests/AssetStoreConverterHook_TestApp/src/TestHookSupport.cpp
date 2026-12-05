@@ -98,6 +98,22 @@ namespace HOOKTEST {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+CString
+TestRootDirectory( void )
+{
+    return CombinePath( TempDir(), "AssetStoreConverterHook_TestApp" );
+}
+
+bool
+RemoveTestData( void )
+{
+    // the work folder of the real data test is removed only where the test chose it
+    const CString realData = CombinePath( TempDir(), "AssetStoreConverterHook_TestApp_rigedit_realdata" );
+    const CString root = TestRootDirectory();
+    const bool realDataGone = !DirExists( realData ) || DeleteDir( realData, true );
+    return ( !DirExists( root ) || DeleteDir( root, true ) ) && realDataGone;
+}
+
 namespace {
 
 const char* const PluginGroup = "AssetStoreConverterHookTestPlugins";
@@ -121,7 +137,7 @@ AddPlugin( const CString& name )
 CString
 TestDirectory( const CString& name )
 {
-    return CombinePath( CombinePath( TempDir(), "AssetStoreConverterHook_TestApp" ), name );
+    return CombinePath( TestRootDirectory(), name );
 }
 
 CString
@@ -328,6 +344,21 @@ MakeTriangleGltf( const CString& nodeName, const CString& pictureName, const CSt
             " { \"bufferView\": 2, \"componentType\": 5126, \"count\": 3, \"type\": \"VEC2\" },"
             " { \"bufferView\": 3, \"componentType\": 5123, \"count\": 3, \"type\": \"SCALAR\" } ] }";
     return json;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+MakeGlb( const CString& json, CDynamicBuffer& glb )
+{
+    const UInt32 length = json.ByteSize() - 1;
+    const UInt32 padded = ( length + 3 ) & ~3U;
+    const UInt32 header[ 5 ] = { 0x46546C67U, 2, 12 + 8 + padded, padded, 0x4E4F534AU };
+    glb.Clear();
+    glb.Append( header, sizeof( header ) );
+    glb.Append( json.C_String(), length );
+    for ( UInt32 i=length; i<padded; ++i )
+        glb.Append( " ", 1 );
 }
 
 /*-------------------------------------------------------------------------*/
