@@ -53,11 +53,56 @@ gucef_loaded_nvidia_driver_version() {
     fi
 }
 
-# Prints the total VRAM in MiB of the first NVIDIA GPU, or nothing if unknown
-gucef_nvidia_vram_mib() {
+# Prints the VRAM in MiB of every NVIDIA GPU, one per line, or nothing if unknown
+gucef_nvidia_vram_list_mib() {
     if command -v nvidia-smi > /dev/null 2>&1; then
-        nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits 2>/dev/null | head -n 1 | tr -d ' '
+        nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits 2>/dev/null | tr -d ' ' | grep -E '^[0-9]+$'
     fi
+}
+
+# Prints the VRAM in MiB of the smallest NVIDIA GPU (what any allocated GPU has at least), or nothing if unknown
+gucef_nvidia_vram_mib() {
+    gucef_nvidia_vram_list_mib | sort -n | head -n 1
+}
+
+# Prints the PCI addresses (domain:bus:device.function) of the NVIDIA display controllers, one per line
+gucef_nvidia_pci_addresses() {
+    local dev
+    for dev in /sys/bus/pci/devices/*; do
+        [ -r "${dev}/class" ] || continue
+        case "$(cat "${dev}/class")" in
+            0x03*) [ "$(cat "${dev}/vendor")" = "${GUCEF_PCI_VENDOR_NVIDIA}" ] && basename "${dev}" ;;
+        esac
+    done
+}
+
+# Prints the PCI addresses of the NVIDIA GPUs that have a monitor connected, one per line
+gucef_nvidia_pci_addresses_with_monitor() {
+    local status card address
+    for status in /sys/class/drm/card*-*/status; do
+        [ -r "${status}" ] || continue
+        [ "$(cat "${status}")" = "connected" ] || continue
+        card="$(basename "$(dirname "${status}")")"
+        address="$(basename "$(readlink -f "/sys/class/drm/${card%%-*}/device")")"
+        gucef_nvidia_pci_addresses | grep -x "${address}"
+    done | sort -u
+}
+
+# Prints one "uuid:vram-mib:role:compute-capability" line per NVIDIA GPU. Role "display": the X server's GPU (the one
+# setup-display.sh configured, otherwise a GPU with a connected monitor); "compute": every other GPU.
+gucef_nvidia_gpu_inventory() {
+    command -v nvidia-smi > /dev/null 2>&1 || return 0
+    local display uuid bus vram capability address role
+    display="$(sed -n 's/.*the GPU with the monitors (\([0-9a-f:.]*\)).*/\1/p' /etc/X11/xorg.conf 2>/dev/null)"
+    [ -n "${display}" ] || display="$(gucef_nvidia_pci_addresses_with_monitor)"
+    nvidia-smi --query-gpu=uuid,pci.bus_id,memory.total,compute_cap --format=csv,noheader,nounits 2>/dev/null | tr -d ' ' \
+        | while IFS=',' read -r uuid bus vram capability; do
+            address="$(echo "${bus}" | tr '[:upper:]' '[:lower:]')"
+            address="${address: -12}"
+            role="compute"
+            echo "${display}" | grep -qx "${address}" && role="display"
+            echo "${uuid}:${vram}:${role}:${capability}"
+        done
 }
 
 # Prints the Kubernetes node name of this machine, or nothing if not found.

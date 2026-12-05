@@ -167,6 +167,7 @@ else
 fi
 
 if [ "${CHECK_ONLY}" = "true" ]; then
+    "${SCRIPT_DIR}/setup-display.sh" --check
     if toolkit_installed; then
         echo "CHECK: NVIDIA container toolkit already installed."
     else
@@ -224,6 +225,11 @@ if [ -n "${NEW_BRANCH}" ]; then
     fi
     REBOOT_REQUIRED=true
 fi
+
+# ---------------------------------------------------------------------------
+# Display: Xorg on the GPU with the monitors only, the other GPUs for compute
+# ---------------------------------------------------------------------------
+"${SCRIPT_DIR}/setup-display.sh" || echo "WARNING: the display GPU was not configured, see above."
 
 # ---------------------------------------------------------------------------
 # Container toolkit

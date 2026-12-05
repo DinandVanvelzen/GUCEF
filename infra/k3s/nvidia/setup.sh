@@ -1,7 +1,7 @@
 #!/bin/bash
 # ---------------------------------------------------------------------------
 # Kubernetes side of NVIDIA GPU support:
-#   - labels this node as having an NVIDIA GPU (+ VRAM size)
+#   - labels this node as having NVIDIA GPUs (+ count and VRAM sizes)
 #   - installs the NVIDIA k8s device plugin with GPU time-slicing
 #   - runs a smoke test pod that executes nvidia-smi
 #
@@ -49,19 +49,33 @@ if [ -z "${NODE_NAME}" ]; then
     exit 1
 fi
 VRAM_MIB="$(gucef_nvidia_vram_mib)"
-echo "Node ${NODE_NAME}: NVIDIA driver ${LOADED_DRIVER}, VRAM ${VRAM_MIB:-unknown} MiB"
+GPU_COUNT="$(gucef_nvidia_pci_addresses | wc -l)"
+VRAM_TOTAL_MIB="$(gucef_nvidia_vram_list_mib | awk '{sum += $1} END {if (NR) print sum}')"
+echo "Node ${NODE_NAME}: NVIDIA driver ${LOADED_DRIVER}, ${GPU_COUNT} GPU(s), VRAM ${VRAM_TOTAL_MIB:-unknown} MiB total, ${VRAM_MIB:-unknown} MiB on the smallest"
 
 # ---------------------------------------------------------------------------
 # Node labels
 #   nvidia.com/gpu.present  - selects the node for the device plugin DaemonSet
 #   gucef.org/gpu           - GPU vendor, used by other components in this repo
-#   gucef.org/gpu-vram-mib  - VRAM per GPU, used to size workloads (e.g. LLM model choice)
+#   gucef.org/gpu-vram-mib  - VRAM of the smallest GPU, used to size single GPU workloads (e.g. LLM model choice)
+#   gucef.org/gpu-count     - number of physical GPUs
+#   gucef.org/gpu-vram-total-mib - VRAM of all GPUs together
 # ---------------------------------------------------------------------------
 ${KUBECTL} label node "${NODE_NAME}" --overwrite \
     nvidia.com/gpu.present=true \
-    gucef.org/gpu=nvidia
+    gucef.org/gpu=nvidia \
+    gucef.org/gpu-count="${GPU_COUNT}"
 if [ -n "${VRAM_MIB}" ]; then
-    ${KUBECTL} label node "${NODE_NAME}" --overwrite gucef.org/gpu-vram-mib="${VRAM_MIB}"
+    ${KUBECTL} label node "${NODE_NAME}" --overwrite gucef.org/gpu-vram-mib="${VRAM_MIB}" \
+        gucef.org/gpu-vram-total-mib="${VRAM_TOTAL_MIB}"
+fi
+
+# The GPUs one by one, for workloads that choose their GPUs (llm/setup.sh): "uuid:vram-mib:role:compute-capability",
+# comma separated, and the driver version
+GPU_INVENTORY="$(gucef_nvidia_gpu_inventory | paste -sd, -)"
+if [ -n "${GPU_INVENTORY}" ]; then
+    ${KUBECTL} annotate node "${NODE_NAME}" --overwrite gucef.org/gpus="${GPU_INVENTORY}" \
+        gucef.org/nvidia-driver="${LOADED_DRIVER}"
 fi
 
 # ---------------------------------------------------------------------------

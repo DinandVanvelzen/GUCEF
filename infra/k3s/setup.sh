@@ -35,7 +35,8 @@ done
 #   MYSQL=install|skip|ask               optional MySQL server (default ask)
 #   IRC=enabled|none                     IRC server (default enabled)
 #   MATRIX=enabled|none                  Matrix server with Element Web (default none), next to or instead of IRC
-#   STT=auto|enabled|none                speech to text service for voice messages to the chat bots (default auto: with MATRIX=enabled)
+#   STT=auto|enabled|none                speech to text service (default auto: with MATRIX=enabled or VOICE=enabled)
+#   VOICE=enabled|none                   voice assistant to talk to, with a cloned voice (default none)
 if [ -f ./config.env ]; then
     set -a
     source <(sed 's/\r//' ./config.env)
@@ -73,6 +74,15 @@ case "${STT}" in
     auto|enabled|none) ;;
     *) echo "Unknown STT: ${STT} (use auto, enabled or none)"; exit 1 ;;
 esac
+VOICE="${VOICE:-none}"
+case "${VOICE}" in
+    enabled|none) ;;
+    *) echo "Unknown VOICE: ${VOICE} (use enabled or none)"; exit 1 ;;
+esac
+if [ "${VOICE}" = "enabled" ] && [ "${STT}" = "none" ]; then
+    echo "VOICE=enabled needs speech to text (STT=auto or enabled)"
+    exit 1
+fi
 case "${MYSQL}" in
     install|skip|ask) ;;
     *) echo "Unknown MYSQL: ${MYSQL} (use install, skip or ask)"; exit 1 ;;
@@ -303,14 +313,24 @@ else
     echo "Skipping the IRC server (IRC=${IRC})"
 fi
 
-# setup the speech to text service (Speaches): the chat bots listen to voice messages with it
-# Requires: storage (above)
-if [ "${STT}" = "enabled" ] || { [ "${STT}" = "auto" ] && [ "${MATRIX}" = "enabled" ]; }; then
+# setup the speech to text service (Speaches): the chat bots listen to voice messages with it, the voice assistant to speech
+# Requires: storage and nvidia (above)
+if [ "${STT}" = "enabled" ] || { [ "${STT}" = "auto" ] && { [ "${MATRIX}" = "enabled" ] || [ "${VOICE}" = "enabled" ]; }; }; then
     cd ./stt
     ./setup.sh
     cd ..
 else
-    echo "Skipping the speech to text service (STT=${STT}, MATRIX=${MATRIX})"
+    echo "Skipping the speech to text service (STT=${STT}, MATRIX=${MATRIX}, VOICE=${VOICE})"
+fi
+
+# setup the voice assistant: the voice with cloning (tts/) and the page one talks to (voice/)
+# Requires: llm, storage and speech to text (above); a failure does not stop the rest of the setup
+if [ "${VOICE}" = "enabled" ]; then
+    # speech to text is up to date from above: the voice, then the page
+    { ./tts/setup.sh && ./voice/setup.sh --page-only; } || \
+        echo "WARNING: the voice assistant was not installed, see above. Run later: infra/k3s/voice/setup.sh"
+else
+    echo "Skipping the voice assistant (VOICE=${VOICE})"
 fi
 
 # setup the Matrix server (Synapse and Element Web): modern family chat with media, next to or instead of IRC

@@ -1,0 +1,4 @@
+# <file in web/vendor> <sha256> <url>   (an archive: <name>.tgz, unpacked by vendor.sh)
+onnxruntime-web.tgz bdccdb9fbb9ab537247c0c734e9b1d2b1b338b4f2a09faa58f0dc1cfa27c312c https://registry.npmjs.org/onnxruntime-web/-/onnxruntime-web-1.31.1.tgz
+silero_vad.onnx f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31 https://raw.githubusercontent.com/snakers4/silero-vad/v6.3/src/silero_vad/data/silero_vad.onnx
+smart-turn.onnx 2bb026316b14a660486a75b1733cd3fbab8c2fd0314dc9af7be49f8cca967e4f https://huggingface.co/pipecat-ai/smart-turn-v3/resolve/f766f81d3cfdf7737ac64aad813d91bbfd56bf93/smart-turn-v3.2-cpu.onnx

@@ -1,0 +1,20 @@
+# Direct dependencies of the training image: the "train" extra of piper1-gpl (setup.py at PIPER_TRAIN_REF) and its
+# build tools. torch 2.8.0 brings CUDA 12.8, which runs with the oldest driver ../../nvidia accepts (570).
+torch==2.8.0
+lightning>=2,<3
+tensorboard>=2,<3
+tensorboardX>=2,<3
+jsonargparse[signatures]>=4.27.7
+onnx>=1,<2
+onnxruntime>=1,<2
+pathvalidate>=3,<4
+pysilero-vad>=2.1,<3
+cython>=3,<4
+librosa<1
+numpy
+# build backend
+scikit-build<1
+setuptools
+wheel
+cmake>=3.26,<4
+ninja>=1,<2
