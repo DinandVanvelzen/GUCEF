@@ -200,8 +200,8 @@ PerformEulerAnglesTests( void )
             {
                 Float64 angles[ 3 ];
                 RandomAngles( generator, (TEulerOrder) order, 0.1, angles );
-                TFloat64EulerAngles intrinsic( TFloat64Radian( angles[ 0 ] ), TFloat64Radian( angles[ 1 ] ), TFloat64Radian( angles[ 2 ] ), (TEulerOrder) order, EULERFRAME_INTRINSIC );
-                TFloat64EulerAngles extrinsic( TFloat64Radian( angles[ 0 ] ), TFloat64Radian( angles[ 1 ] ), TFloat64Radian( angles[ 2 ] ), (TEulerOrder) order, EULERFRAME_EXTRINSIC );
+                TFloat64EulerAngles intrinsic( ( TFloat64Radian( angles[ 0 ] ) ), TFloat64Radian( angles[ 1 ] ), TFloat64Radian( angles[ 2 ] ), (TEulerOrder) order, EULERFRAME_INTRINSIC );
+                TFloat64EulerAngles extrinsic( ( TFloat64Radian( angles[ 0 ] ) ), TFloat64Radian( angles[ 1 ] ), TFloat64Radian( angles[ 2 ] ), (TEulerOrder) order, EULERFRAME_EXTRINSIC );
                 TFloat64Matrix3D intrinsicReference = Elementary( a, angles[ 0 ] ) * Elementary( b, angles[ 1 ] ) * Elementary( c, angles[ 2 ] );
                 TFloat64Matrix3D extrinsicReference = Elementary( c, angles[ 2 ] ) * Elementary( b, angles[ 1 ] ) * Elementary( a, angles[ 0 ] );
                 if ( !( Matrix3Distance( intrinsic.ToRotationMatrix3D(), intrinsicReference ) < 1e-14 ) || !( Matrix3Distance( intrinsic.ToQuaternion().ToRotationMatrix3D(), intrinsicReference ) < 1e-14 ) )
@@ -236,7 +236,7 @@ PerformEulerAnglesTests( void )
                 {
                     Float64 angles[ 3 ];
                     RandomAngles( generator, (TEulerOrder) order, 0.05, angles );
-                    TFloat64EulerAngles e( TFloat64Radian( angles[ 0 ] ), TFloat64Radian( angles[ 1 ] ), TFloat64Radian( angles[ 2 ] ), (TEulerOrder) order, (TEulerFrame) frame );
+                    TFloat64EulerAngles e( ( TFloat64Radian( angles[ 0 ] ) ), TFloat64Radian( angles[ 1 ] ), TFloat64Radian( angles[ 2 ] ), (TEulerOrder) order, (TEulerFrame) frame );
                     TFloat64EulerAngles back = TFloat64EulerAngles::FromQuaternion( e.ToQuaternion(), (TEulerOrder) order, (TEulerFrame) frame );
                     if ( back.order != e.order || back.frame != e.frame || AngleDifference( back.first.GetValue(), angles[ 0 ] ) > 1e-9 ||
                          AngleDifference( back.second.GetValue(), angles[ 1 ] ) > 1e-9 || AngleDifference( back.third.GetValue(), angles[ 2 ] ) > 1e-9 )
