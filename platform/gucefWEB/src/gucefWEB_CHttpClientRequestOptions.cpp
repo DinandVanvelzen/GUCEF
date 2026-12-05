@@ -68,6 +68,7 @@ CHttpClientRequestOptions::CHttpClientRequestOptions( void )
     , proxyPort( 0 )
     , useEnvironmentProxy( true )
     , userAgent( DefaultUserAgent )
+    , connectAddress()
 {GUCEF_TRACE;
 
 }
@@ -94,6 +95,7 @@ CHttpClientRequestOptions::CHttpClientRequestOptions( const CHttpClientRequestOp
     , proxyPort( src.proxyPort )
     , useEnvironmentProxy( src.useEnvironmentProxy )
     , userAgent( src.userAgent )
+    , connectAddress( src.connectAddress )
 {GUCEF_TRACE;
 
 }
@@ -131,6 +133,7 @@ CHttpClientRequestOptions::operator=( const CHttpClientRequestOptions& src )
         proxyPort = src.proxyPort;
         useEnvironmentProxy = src.useEnvironmentProxy;
         userAgent = src.userAgent;
+        connectAddress = src.connectAddress;
     }
     return *this;
 }

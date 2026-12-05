@@ -237,6 +237,12 @@ CHttpClientRequestRunner::StartHop( void )
         return false;
     }
     m_transferInfo.backendName = backend->GetBackendName();
+    if ( !m_options.connectAddress.IsNULLOrEmpty() && "native" != m_transferInfo.backendName )
+    {
+        m_transferInfo.errorClass = HTTPERRORCLASS_NO_BACKEND;
+        Fail( "The " + m_transferInfo.backendName + " HTTP client backend cannot connect to a given address" );
+        return false;
+    }
 
     // Cookies: any given by the caller plus those from the jar that apply to this hop
     CString cookies = m_credentialsStripped ? CString::Empty : FindHeader( m_originalRequest.otherHeaders, "Cookie" );
@@ -360,7 +366,7 @@ CHttpClientRequestRunner::Update( void )
 
     if ( m_backendRequest->IsFinished() )
     {
-        if ( m_transferInfo.success && m_options.followRedirects && IsRedirectStatusCode( m_response.statusCode ) && !m_response.location.IsNULLOrEmpty() )
+        if ( m_transferInfo.success && m_options.followRedirects && m_options.connectAddress.IsNULLOrEmpty() && IsRedirectStatusCode( m_response.statusCode ) && !m_response.location.IsNULLOrEmpty() )
         {
             FollowRedirect();
             return m_finished;

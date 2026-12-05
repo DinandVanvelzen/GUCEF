@@ -150,6 +150,16 @@ class GUCEF_WEB_PUBLIC_CPP CHttpClientRequestOptions : public CORE::CICloneable
 
     CString userAgent;
 
+    /**
+     *  The IPv4 address the connection is made to, instead of resolving the host of the URL; empty (default): the host is
+     *  resolved. The Host header, the TLS server name and the certificate check stay those of the URL.
+     *  For a caller that checks the address of a request before it is made: a name cannot resolve to something else between
+     *  the check and the connection.
+     *  With an address here no proxy is used and redirects are not followed, since they would lead elsewhere: the caller
+     *  gets the 3xx response. Only the native backend supports it; with another backend the request fails.
+     */
+    CString connectAddress;
+
     CHttpClientRequestOptions( void );
     CHttpClientRequestOptions( const CHttpClientRequestOptions& src );
     virtual ~CHttpClientRequestOptions() GUCEF_VIRTUAL_OVERRIDE;

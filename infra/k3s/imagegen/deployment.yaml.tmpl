@@ -1,0 +1,162 @@
+# The picture tool of the chat bots: sd-server of stable-diffusion.cpp makes the pictures and listens on the loopback
+# of the pod only; gucefMcpImage offers it as the tool image_generate over MCP. Rendered by setup.sh.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: imagegen
+  namespace: imagegen
+  labels:
+    app: imagegen
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: imagegen
+  template:
+    metadata:
+      labels:
+        app: imagegen
+      annotations:
+        gucef.org/config-hash: "${IMAGEGEN_CONFIG_HASH}"
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      nodeSelector:
+        kubernetes.io/hostname: ${IMAGEGEN_NODE}
+${MEDIA_RUNTIME_CLASS_YAML}
+      securityContext:
+        runAsNonRoot: true
+        fsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: sd
+          image: ${IMAGEGEN_SD_IMAGE}
+          imagePullPolicy: Never
+          args:
+            - --listen-ip
+            - 127.0.0.1
+            - --listen-port
+            - "38797"
+            - --cfg-scale
+            - "${IMAGEGEN_CFG}"
+            - --sampling-method
+            - "${IMAGEGEN_SAMPLER}"
+${IMAGEGEN_SD_ARGS_YAML}
+          env:
+${MEDIA_GPU_ENV_YAML}
+          securityContext:
+            runAsUser: 65534
+            runAsGroup: 65534
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: models
+              mountPath: /models
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
+            limits:
+              memory: ${IMAGEGEN_MEMORY_LIMIT}
+${MEDIA_GPU_LIMIT_YAML}
+        - name: mcp
+          image: ${IMAGEGEN_MCP_IMAGE}
+          imagePullPolicy: Never
+          args:
+            - --listen
+            - 0.0.0.0:38796
+            # plain HTTP inside the cluster: the NetworkPolicy lets only the chat hub's namespace in
+            - --allow-non-loopback
+            - --allowed-host
+            - imagegen.imagegen.svc.cluster.local
+            - --token-file
+            - /etc/gucef-mcp-image/token
+            - --token-file-mode
+            - mounted-secret
+            - --sd-url
+            - http://127.0.0.1:38797
+            - --steps
+            - "${IMAGEGEN_STEPS}"
+            - --cfg
+            - "${IMAGEGEN_CFG}"
+            - --sampler
+            - "${IMAGEGEN_SAMPLER}"
+            - --max-waiting
+            - "${IMAGEGEN_MAX_WAITING}"
+            - --timeout-secs
+            - "${IMAGEGEN_TIMEOUT_SECONDS}"
+          ports:
+            - containerPort: 38796
+          securityContext:
+            runAsUser: 65534
+            runAsGroup: 65534
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: credentials
+              mountPath: /etc/gucef-mcp-image
+              readOnly: true
+          readinessProbe:
+            tcpSocket:
+              port: 38796
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              memory: 512Mi
+      volumes:
+        - name: credentials
+          secret:
+            secretName: imagegen-credentials
+            defaultMode: 0440
+        - name: models
+          persistentVolumeClaim:
+            claimName: imagegen-models
+        - name: tmp
+          emptyDir:
+            sizeLimit: 1Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: imagegen
+  namespace: imagegen
+spec:
+  selector:
+    app: imagegen
+  ports:
+    - name: mcp
+      port: 38796
+      targetPort: 38796
+---
+# In: the MCP port, from the chat hub's namespace. Out: nothing; the models are on the volume.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: imagegen
+  namespace: imagegen
+spec:
+  podSelector:
+    matchLabels:
+      app: imagegen
+  policyTypes: ["Ingress", "Egress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: matrix
+      ports:
+        - protocol: TCP
+          port: 38796

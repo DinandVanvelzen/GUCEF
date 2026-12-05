@@ -1,0 +1,208 @@
+# Web search and page reading for the chat bots: one pod with SearXNG, which only the pod itself reaches, and
+# gucefMcpWeb, which serves the tools web_search and web_read over MCP. Rendered by setup.sh.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: searxng-settings
+  namespace: websearch
+data:
+  settings.yml: |
+    use_default_settings: true
+    general:
+      instance_name: "websearch"
+    search:
+      safe_search: ${WEBSEARCH_SAFE_SEARCH}
+      formats:
+        - html
+        - json
+    server:
+      limiter: false
+      image_proxy: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: websearch
+  namespace: websearch
+  labels:
+    app: websearch
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: websearch
+  template:
+    metadata:
+      labels:
+        app: websearch
+      annotations:
+        gucef.org/config-hash: "${WEBSEARCH_CONFIG_HASH}"
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      nodeSelector:
+        kubernetes.io/hostname: ${WEBSEARCH_NODE}
+      securityContext:
+        runAsNonRoot: true
+        fsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: searxng
+          image: ${WEBSEARCH_SEARXNG_IMAGE}
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: SEARXNG_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: websearch-credentials
+                  key: searxng-secret
+            # Wikipedia, Wikidata and OpenStreetMap are only searched when they are told whom to contact
+            - name: SEARXNG_CONTACT_URL
+              value: "${WEBSEARCH_CONTACT_URL}"
+            # only the containers of this pod reach SearXNG
+            - name: GRANIAN_HOST
+              value: "127.0.0.1"
+            - name: GRANIAN_PORT
+              value: "8080"
+          securityContext:
+            runAsUser: 977
+            runAsGroup: 977
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: settings
+              mountPath: /etc/searxng
+              readOnly: true
+            - name: cache
+              mountPath: /var/cache/searxng
+            - name: searxng-tmp
+              mountPath: /tmp
+          readinessProbe:
+            exec:
+              command: ["wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 50m
+              memory: 192Mi
+            limits:
+              memory: 1Gi
+        - name: mcp
+          image: ${WEBSEARCH_MCP_IMAGE}
+          imagePullPolicy: Never
+          args:
+            - --listen
+            - 0.0.0.0:38794
+            # plain HTTP inside the cluster: the NetworkPolicy lets only the chat hub's namespace in
+            - --allow-non-loopback
+            - --allowed-host
+            - websearch.websearch.svc.cluster.local
+            - --token-file
+            - /etc/gucef-mcp-web/token
+            - --token-file-mode
+            - mounted-secret
+            - --safe-search
+            - "${WEBSEARCH_SAFE_SEARCH}"${WEBSEARCH_DENY_ARGS}
+          ports:
+            - containerPort: 38794
+          securityContext:
+            runAsUser: 65534
+            runAsGroup: 65534
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: token
+              mountPath: /etc/gucef-mcp-web
+              readOnly: true
+          readinessProbe:
+            tcpSocket:
+              port: 38794
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              memory: 384Mi
+      volumes:
+        - name: settings
+          configMap:
+            name: searxng-settings
+        - name: cache
+          emptyDir:
+            sizeLimit: 256Mi
+        - name: searxng-tmp
+          emptyDir:
+            sizeLimit: 64Mi
+        - name: token
+          secret:
+            secretName: websearch-credentials
+            defaultMode: 0440
+            items:
+              - key: token
+                path: token
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: websearch
+  namespace: websearch
+spec:
+  selector:
+    app: websearch
+  ports:
+    - name: mcp
+      port: 38794
+      targetPort: 38794
+---
+# In: the MCP port, from the chat hub's namespace. Out: name lookups, and the web on the public internet.
+# gucefMcpWeb refuses addresses that are not public by itself; this holds also when it has a fault.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: websearch
+  namespace: websearch
+spec:
+  podSelector:
+    matchLabels:
+      app: websearch
+  policyTypes: ["Ingress", "Egress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: matrix
+      ports:
+        - protocol: TCP
+          port: 38794
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 100.64.0.0/10
+              - 127.0.0.0/8
+              - 169.254.0.0/16
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+      ports:
+        - protocol: TCP
+          port: 80
+        - protocol: TCP
+          port: 443

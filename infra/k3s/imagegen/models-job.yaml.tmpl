@@ -1,0 +1,101 @@
+# The volume with the model files, and the job that fetches the files of one preset into it. Files that are there with
+# the right sha256 are kept; a file whose download does not match its sha256 is removed and the job fails. Rendered
+# by setup.sh.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: imagegen-models
+  namespace: imagegen
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 64Gi
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ${IMAGEGEN_JOB_NAME}
+  namespace: imagegen
+data:
+  # one line per file: <path below /models> <sha256> <address>
+  files: |
+${IMAGEGEN_FILES_YAML}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ${IMAGEGEN_JOB_NAME}
+  namespace: imagegen
+  labels:
+    app: imagegen-models
+spec:
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 604800
+  template:
+    metadata:
+      labels:
+        app: imagegen-models
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      nodeSelector:
+        kubernetes.io/hostname: ${IMAGEGEN_NODE}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        fsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: fetch
+          image: ${IMAGEGEN_SD_IMAGE}
+          imagePullPolicy: Never
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -eu
+              while read -r path sha url; do
+                [ -n "${path}" ] || continue
+                file="/models/${path}"
+                mkdir -p "$(dirname "${file}")"
+                if [ -s "${file}" ] && echo "${sha}  ${file}" | sha256sum -c --status; then
+                  echo "present: ${path}"
+                  continue
+                fi
+                echo "fetching: ${path}"
+                curl -fsSL --retry 5 --retry-delay 10 -C - -o "${file}.part" "${url}"
+                if ! echo "${sha}  ${file}.part" | sha256sum -c --status; then
+                  rm -f "${file}.part"
+                  echo "ERROR: ${path} does not have the expected sha256" >&2
+                  exit 1
+                fi
+                mv "${file}.part" "${file}"
+                echo "fetched: ${path}"
+              done < /etc/imagegen/files
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: models
+              mountPath: /models
+            - name: files
+              mountPath: /etc/imagegen
+              readOnly: true
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              memory: 512Mi
+      volumes:
+        - name: models
+          persistentVolumeClaim:
+            claimName: imagegen-models
+        - name: files
+          configMap:
+            name: ${IMAGEGEN_JOB_NAME}

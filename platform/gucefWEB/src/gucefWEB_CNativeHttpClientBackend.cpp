@@ -332,6 +332,12 @@ CNativeHttpClientRequest::Start( void )
 
     // The proxy that is asked for in the options, else the one of the environment
     m_viaProxy = false;
+    const bool pinned = !m_options.connectAddress.IsNULLOrEmpty();
+    if ( pinned )
+    {
+        // a proxy would resolve the host itself
+    }
+    else
     if ( !m_options.proxyHost.IsNULLOrEmpty() )
     {
         m_viaProxy = true;
@@ -364,7 +370,7 @@ CNativeHttpClientRequest::Start( void )
         BuildTlsSettings( m_tlsSettings );
     }
 
-    CString host = m_viaProxy ? m_proxyHost : targetHost;
+    CString host = m_viaProxy ? m_proxyHost : ( pinned ? m_options.connectAddress : targetHost );
     UInt16 port = m_viaProxy ? m_proxyPort : targetPort;
     m_tunnelState = m_viaProxy && m_secure ? TUNNEL_CONNECTING : TUNNEL_NONE;
 
@@ -406,6 +412,9 @@ CNativeHttpClientRequest::BuildTlsSettings( COMCORE::CTlsSettings& settings ) co
 {GUCEF_TRACE;
 
     settings.AddAlpnProtocol( "http/1.1" );
+    // the certificate is that of the host of the URL, whatever address is connected to
+    if ( !m_options.connectAddress.IsNULLOrEmpty() )
+        settings.SetServerName( m_request.GetHostName() );
     if ( !m_options.verifyPeer )
         settings.DisableVerificationInsecurely();
 

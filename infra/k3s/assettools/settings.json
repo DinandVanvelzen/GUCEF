@@ -1,0 +1,8 @@
+{
+    "AssetToolSet": {
+        "name": "chat",
+        "exposureFile": "/etc/gucef-asset-tools/exposure.json",
+        "profile": "find",
+        "auditFile": "/data/audit.jsonl"
+    }
+}

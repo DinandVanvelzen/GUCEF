@@ -1,6 +1,6 @@
 #!/bin/bash
 # ---------------------------------------------------------------------------
-# Chooses the GPU of the media workloads (speech to text ../stt, the voice ../tts, and others like them).
+# Chooses the GPU of the media workloads (speech to text ../stt, the voice ../tts, pictures ../imagegen).
 # Source this file, then call the functions.
 #
 # The media GPU is a GPU that no other workload names for itself (the local LLM server, ../llm, names its GPUs in
@@ -14,7 +14,7 @@
 # ---------------------------------------------------------------------------
 
 # namespaces whose workloads share the media GPU: their claims do not make it taken
-GUCEF_MEDIA_NAMESPACES="${GUCEF_MEDIA_NAMESPACES:-stt tts}"
+GUCEF_MEDIA_NAMESPACES="${GUCEF_MEDIA_NAMESPACES:-stt tts imagegen}"
 
 # gucef_media_gpu_pick INVENTORY TAKEN MIN_VRAM_MIB
 #   INVENTORY  lines "uuid:vram-mib:role:compute-capability" (annotation gucef.org/gpus, gucef_nvidia_gpu_inventory)

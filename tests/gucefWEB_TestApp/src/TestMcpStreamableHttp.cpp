@@ -418,7 +418,7 @@ class CBearerRotationTask : public CORE::CTaskConsumer
     public:
 
     explicit CBearerRotationTask( WEB::CMcpStaticBearerAuthenticator& authenticator )
-        : CORE::CTaskConsumer(), stop( false ), rotations( 0 ), failures( 0 ), m_authenticator( authenticator ) {}
+        : CORE::CTaskConsumer(), stop( false ), started( 0 ), rotations( 0 ), failures( 0 ), m_authenticator( authenticator ) {}
 
     virtual CORE::CString GetType( void ) const GUCEF_VIRTUAL_OVERRIDE { return "TestMcpStreamableHttp::CBearerRotationTask"; }
 
@@ -430,6 +430,7 @@ class CBearerRotationTask : public CORE::CTaskConsumer
             m_authenticator.SetToken( 0 == ( n++ % 2 ) ? RotationTokenB : RotationTokenA );
             MT::ThreadDelay( 0 );       // a request between SetToken() and Prepare() still finds the old token
             CORE::CString problem;
+            started.FetchAdd( 1 );
             if ( !m_authenticator.Prepare( problem ) )
                 failures.FetchAdd( 1 );
             rotations.FetchAdd( 1 );
@@ -441,6 +442,7 @@ class CBearerRotationTask : public CORE::CTaskConsumer
     virtual void OnTaskEnded( CORE::CTaskPtr, bool ) GUCEF_VIRTUAL_OVERRIDE {}
 
     MT::CTAtomic< bool > stop;
+    MT::CTAtomic< UInt32 > started;       /**< rotations that began: one more than rotations while a Prepare() runs */
     MT::CTAtomic< UInt32 > rotations;
     MT::CTAtomic< UInt32 > failures;
 
@@ -638,8 +640,8 @@ PerformMcpHttpRegistrationTests( void )
             ASSERT_TRUE( authenticator.Prepare( problem ) );
             ASSERT_TRUE( PresentBearer( authenticator, RotationTokenA ) );
 
-            // rotations on a task of the task manager while this thread authenticates: as long as no rotation ended
-            // between two presentations of A and B, exactly one of them is accepted
+            // rotations on a task of the task manager while this thread authenticates: as long as no rotation runs
+            // while A and B are presented, exactly one of them is accepted
             CORE::ThreadPoolPtr pool = CORE::CCoreGlobal::Instance()->GetTaskManager().GetOrCreateThreadPool( "TestMcpBearerRotation" );
             TBearerRotationTaskPtr task( GUCEF_NEW CBearerRotationTask( authenticator ) );
             ASSERT_FALSE( pool->StartTaskWithConsumer( task ).HasNoFuture() );
@@ -652,7 +654,7 @@ PerformMcpHttpRegistrationTests( void )
                 const UInt32 before = task->rotations.Load( MT::MEMORDER_ACQUIRE );
                 const bool a = PresentBearer( authenticator, RotationTokenA );
                 const bool b = PresentBearer( authenticator, RotationTokenB );
-                const UInt32 after = task->rotations.Load( MT::MEMORDER_ACQUIRE );
+                const UInt32 after = task->started.Load( MT::MEMORDER_ACQUIRE );
                 if ( before != after )
                     continue;
                 ++checked;

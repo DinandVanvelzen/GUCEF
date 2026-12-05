@@ -1,0 +1,23 @@
+{
+    "format": "GUCEF.AssetTools.McpExposure",
+    "version": 2,
+    "mcpEnabled": true,
+    "profile": "find",
+    "toolGroups": {
+        "convert": false,
+        "author": false,
+        "store": false,
+        "session": false,
+        "rig": false,
+        "anim": false,
+        "catalog": false,
+        "publish": false
+    },
+    "allowedWriteTools": [],
+    "deniedTools": [ "online_stores", "online_library", "online_item", "online_import", "upload_list", "local_upload",
+                     "job_status", "job_result", "job_list", "asset_open", "session_info" ],
+    "exposePurchaseDetails": false,
+    "maxRows": 25,
+    "maxUntrustedTextChars": 500,
+    "maxCapturesPerMinute": 6
+}

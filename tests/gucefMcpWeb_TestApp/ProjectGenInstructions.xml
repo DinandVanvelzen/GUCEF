@@ -1,0 +1,11 @@
+<PROJECTGENERATOR>
+    <!-- gucefMcpWeb is a program without a library of its own: all its sources but main are compiled into this test
+         application, next to the fake HTTP server of the gucefAGENTIC tests -->
+    <INCLUDES PLATFORM="All">
+        <ITEM NAME="../../tools/gucefMcpWeb/src/gucefMcpWeb_CAddressPolicy.cpp" TYPE="FILE" />
+        <ITEM NAME="../../tools/gucefMcpWeb/src/gucefMcpWeb_CPageFetcher.cpp" TYPE="FILE" />
+        <ITEM NAME="../../tools/gucefMcpWeb/src/gucefMcpWeb_CSearxngClient.cpp" TYPE="FILE" />
+        <ITEM NAME="../../tools/gucefMcpWeb/src/gucefMcpWeb_Tools.cpp" TYPE="FILE" />
+        <ITEM NAME="../gucefAGENTIC_TestApp/src/TestAgenticSupport.cpp" TYPE="FILE" />
+    </INCLUDES>
+</PROJECTGENERATOR>

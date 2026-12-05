@@ -1,0 +1,179 @@
+# The asset tools of the chat bots: AssetToolsMcp in its remote mode, a paired device of the asset store service
+# (../assetstore), serving the read-only tools of exposure.json over MCP. Rendered by setup.sh.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: assettools-data
+  namespace: assettools
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 64Mi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: assettools
+  namespace: assettools
+  labels:
+    app: assettools
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: assettools
+  template:
+    metadata:
+      labels:
+        app: assettools
+      annotations:
+        gucef.org/config-hash: "${ASSETTOOLS_CONFIG_HASH}"
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      nodeSelector:
+        kubernetes.io/hostname: ${ASSETTOOLS_NODE}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        fsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # the bearer authenticator reads its token only from a file of its own user that nobody else can read; a
+        # Secret volume belongs to root, so the token is copied into a memory volume of the pod
+        - name: token
+          image: ${ASSETTOOLS_IMAGE}
+          imagePullPolicy: Never
+          command: ["/bin/sh", "-c", "umask 077 && cat /etc/gucef-asset-tools-secret/token > /run/gucef-asset-tools/token"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: credentials
+              mountPath: /etc/gucef-asset-tools-secret
+              readOnly: true
+            - name: run
+              mountPath: /run/gucef-asset-tools
+      containers:
+        - name: mcp
+          image: ${ASSETTOOLS_IMAGE}
+          imagePullPolicy: Never
+          args:
+            - --config
+            - /etc/gucef-asset-tools/settings.json
+            - --mcp-profile
+            - find
+            - --remote
+            - "${ASSETTOOLS_STORE}"
+            - --data-dir
+            - /data
+            # plain HTTP inside the cluster: the NetworkPolicy lets only the chat hub's namespace in
+            - --mcp-transport
+            - "streamable-http,bindAddress=0.0.0.0,port=38798,allowNonLoopback=true,allowedHosts=assettools.assettools.svc.cluster.local,bearerTokenFile=/run/gucef-asset-tools/token"
+          env:
+            - name: HOME
+              value: /tmp
+          ports:
+            - containerPort: 38798
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: settings
+              mountPath: /etc/gucef-asset-tools
+              readOnly: true
+            - name: run
+              mountPath: /run/gucef-asset-tools
+              readOnly: true
+            - name: data
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+          readinessProbe:
+            tcpSocket:
+              port: 38798
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 20m
+              memory: 64Mi
+            limits:
+              memory: 512Mi
+      volumes:
+        - name: credentials
+          secret:
+            secretName: assettools-credentials
+            defaultMode: 0440
+        - name: settings
+          configMap:
+            name: assettools-settings
+        - name: run
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Mi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 256Mi
+        - name: data
+          persistentVolumeClaim:
+            claimName: assettools-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: assettools
+  namespace: assettools
+spec:
+  selector:
+    app: assettools
+  ports:
+    - name: mcp
+      port: 38798
+      targetPort: 38798
+---
+# In: the MCP port, from the chat hub's namespace. Out: name lookups and the session and pairing ports of the asset
+# store service, which runs on the network of its node; nothing else.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: assettools
+  namespace: assettools
+spec:
+  podSelector:
+    matchLabels:
+      app: assettools
+  policyTypes: ["Ingress", "Egress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: matrix
+      ports:
+        - protocol: TCP
+          port: 38798
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:${ASSETTOOLS_STORE_PEERS_YAML}
+      ports:
+        - protocol: TCP
+          port: ${ASSETTOOLS_STORE_PORT}
+        - protocol: TCP
+          port: ${ASSETTOOLS_PAIRING_PORT}
