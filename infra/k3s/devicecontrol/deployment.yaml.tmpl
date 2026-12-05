@@ -1,0 +1,129 @@
+# The device tools of the chat bots: gucefMcpDevices serves devices_list, device_get and device_command over MCP for
+# the devices of one Home Assistant and the WiiM streamers it controls directly. Rendered by setup.sh.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: devicecontrol
+  namespace: devicecontrol
+  labels:
+    app: devicecontrol
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: devicecontrol
+  template:
+    metadata:
+      labels:
+        app: devicecontrol
+      annotations:
+        gucef.org/config-hash: "${DEVICES_CONFIG_HASH}"
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      nodeSelector:
+        kubernetes.io/hostname: ${DEVICES_NODE}
+      securityContext:
+        runAsNonRoot: true
+        fsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: mcp
+          image: ${DEVICES_MCP_IMAGE}
+          imagePullPolicy: Never
+          args:
+            - --listen
+            - 0.0.0.0:38795
+            # plain HTTP inside the cluster: the NetworkPolicy lets only the chat hub's namespace in
+            - --allow-non-loopback
+            - --allowed-host
+            - devicecontrol.devicecontrol.svc.cluster.local
+            - --token-file
+            - /etc/gucef-mcp-devices/token
+            - --token-file-mode
+            - mounted-secret
+            - --ha-url
+            - "${DEVICES_HA_URL}"
+            - --ha-token-file
+            - /etc/gucef-mcp-devices/ha-token
+            - --command-types
+            - "${DEVICES_COMMAND_TYPES}"${DEVICES_CA_ARGS}${DEVICES_WIIM_ARGS}
+          ports:
+            - containerPort: 38795
+          securityContext:
+            runAsUser: 65534
+            runAsGroup: 65534
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: credentials
+              mountPath: /etc/gucef-mcp-devices
+              readOnly: true
+          readinessProbe:
+            tcpSocket:
+              port: 38795
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              memory: 256Mi
+      volumes:
+        - name: credentials
+          secret:
+            secretName: devicecontrol-credentials
+            defaultMode: 0440
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: devicecontrol
+  namespace: devicecontrol
+spec:
+  selector:
+    app: devicecontrol
+  ports:
+    - name: mcp
+      port: 38795
+      targetPort: 38795
+---
+# In: the MCP port, from the chat hub's namespace. Out: name lookups, the API of Home Assistant and that of the WiiM
+# streamers, nothing else.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: devicecontrol
+  namespace: devicecontrol
+spec:
+  podSelector:
+    matchLabels:
+      app: devicecontrol
+  policyTypes: ["Ingress", "Egress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: matrix
+      ports:
+        - protocol: TCP
+          port: 38795
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:${DEVICES_HA_PEERS_YAML}
+      ports:
+        - protocol: TCP
+          port: ${DEVICES_HA_PORT}${DEVICES_WIIM_EGRESS_YAML}

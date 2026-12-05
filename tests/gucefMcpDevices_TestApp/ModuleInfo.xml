@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="ISO-8859-1" ?>
+<ModuleInfoEntry>
+    <Module Name="gucefMcpDevices_TestApp" Platform="All" Type="Executable" Tags="test" >
+        <Dependencies>
+            <Dependency Name="gucefTestHeaders" />
+            <Dependency Name="gucefAGENTIC" />
+            <Dependency Name="gucefDEVICECONTROL" />
+            <Dependency Name="gucefCOM" />
+            <Dependency Name="gucefCOMCORE" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefWEB" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefAGENTIC" />
+            <Dependency Name="gucefDEVICECONTROL" />
+            <Dependency Name="gucefCOM" />
+            <Dependency Name="gucefCOMCORE" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefWEB" />
+        </Linker>
+        <Preprocessor>
+            <Define String="GUCEF_MCPDEVICES_TESTAPP_BUILD_MODULE" />
+        </Preprocessor>
+        <!-- the headers of the program under test, and that of the fake Home Assistant: their sources come in through
+             ProjectGenInstructions.xml -->
+        <Includes Source="Dependency">
+            <Include Path="../../tools/gucefMcpDevices/include" />
+            <Include Path="../gucefDEVICECONTROL_TestApp/include" />
+        </Includes>
+        <RuntimeDependencies>
+            <RuntimeDependency Name="dstorepluginJSONPARSER" />
+            <RuntimeDependency Name="codecspluginSTBRUMMEHASH" />
+            <RuntimeDependency Name="devicecontrolpluginHOMEASSISTANT" />
+            <RuntimeDependency Name="devicecontrolpluginWIIM" />
+        </RuntimeDependencies>
+    </Module>
+</ModuleInfoEntry>

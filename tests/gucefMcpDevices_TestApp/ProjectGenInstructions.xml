@@ -1,0 +1,8 @@
+<PROJECTGENERATOR>
+    <!-- gucefMcpDevices is a program without a library of its own: its service is compiled into this test
+         application, next to the fake Home Assistant of the gucefDEVICECONTROL tests -->
+    <INCLUDES PLATFORM="All">
+        <ITEM NAME="../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp" TYPE="FILE" />
+        <ITEM NAME="../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp" TYPE="FILE" />
+    </INCLUDES>
+</PROJECTGENERATOR>

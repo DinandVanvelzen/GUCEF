@@ -1,0 +1,98 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: homeassistant
+  namespace: ${NAMESPACE}
+  labels:
+    app: homeassistant
+spec:
+  replicas: 1
+  # one instance at a time: it holds the port of the node and its database
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: homeassistant
+  template:
+    metadata:
+      labels:
+        app: homeassistant
+      annotations:
+        gucef.org/config-checksum: "${CONFIG_CHECKSUM}"
+    spec:
+      # the network of the node: device discovery (mDNS, SSDP, DHCP) is broadcast and multicast of the local network
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      nodeSelector:
+        kubernetes.io/hostname: ${HA_NODE}
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 120
+      initContainers:
+        - name: config
+          image: ${HA_IMAGE}
+          command: ["/bin/sh", "/gucef/init.sh", "/config"]
+          env:
+            - name: SETUP_PORT
+              value: "${HA_PORT}"
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: gucef
+              mountPath: /gucef
+              readOnly: true
+      containers:
+        - name: homeassistant
+          image: ${HA_IMAGE}
+          env:
+            - name: TZ
+              value: "${HA_TIME_ZONE}"
+            - name: SETUP_PORT
+              value: "${HA_PORT}"
+          ports:
+            - name: http
+              containerPort: ${HA_PORT}
+          volumeMounts:
+            - name: config
+              mountPath: /config
+          # the first start creates the database, later starts may migrate it
+          startupProbe:
+            httpGet:
+              path: /manifest.json
+              port: http
+            periodSeconds: 5
+            failureThreshold: 180
+          readinessProbe:
+            httpGet:
+              path: /manifest.json
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 30
+            failureThreshold: 6
+          resources:
+            requests:
+              memory: 512Mi
+              cpu: 100m
+      volumes:
+        - name: config
+          persistentVolumeClaim:
+            claimName: homeassistant-config-pvc
+        - name: gucef
+          configMap:
+            name: homeassistant-config
+---
+# for clients inside the cluster: homeassistant.homeassistant.svc.cluster.local
+apiVersion: v1
+kind: Service
+metadata:
+  name: homeassistant
+  namespace: ${NAMESPACE}
+spec:
+  selector:
+    app: homeassistant
+  ports:
+    - name: http
+      port: ${HA_PORT}
+      targetPort: http

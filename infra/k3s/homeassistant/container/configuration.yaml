@@ -1,0 +1,35 @@
+# Home Assistant configuration. This file is yours: setup.sh makes it when it is missing and does not change it.
+# Keep the include of "packages": setup.sh writes files there from config.env.
+
+# The integrations of "default_config:" without go2rtc, which listens on port 18555 on the whole network. Add
+# "go2rtc:" for WebRTC camera streams.
+assist_pipeline:
+bluetooth:
+cloud:
+conversation:
+dhcp:
+energy:
+file:
+history:
+homeassistant_alerts:
+logbook:
+media_source:
+mobile_app:
+my:
+ssdp:
+stream:
+sun:
+usage_prediction:
+usb:
+webhook:
+zeroconf:
+
+homeassistant:
+  packages: !include_dir_named packages
+
+frontend:
+  themes: !include_dir_merge_named themes
+
+automation: !include automations.yaml
+script: !include scripts.yaml
+scene: !include scenes.yaml
