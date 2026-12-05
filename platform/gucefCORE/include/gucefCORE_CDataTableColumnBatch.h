@@ -58,7 +58,7 @@ class CDataTableColumnDef;
 class CDataTableBufferPool;
 
 /**
- *  One column for a contiguous range of rows: the value model of section 3 of the data tables design.
+ *  One column for a contiguous range of rows: the value model of the data tables.
  *
  *  Storage is spaced: every row has a slot, nulls included, and null slots are zero (0, 0.0, a cleared bit,
  *  dictionary index 0, an empty value). The optional validity bitmap is LSB first, bit set = value present;

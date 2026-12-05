@@ -73,6 +73,7 @@ class GUCEF_IMAGE_EXPORT_CPP CMipChainSettings : public CORE::CIConfigurable
     Float32 alphaCoverageCutoff;     /**< below 0: off (default); else the alpha test reference, for example 0.5 */
     UInt32 minimumSize;              /**< the smallest level's larger side, default 1 */
     bool normalMapSigned;            /**< false: normal map components are stored as 0..1 (default); true: as signed values */
+    bool alphaWeighted;              /**< colour content with alpha is filtered premultiplied by its alpha, default false */
 
     CMipChainSettings( void );
 

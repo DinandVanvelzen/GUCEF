@@ -169,7 +169,7 @@ PerformGlobalONRegistryTests( void )
         ASSERT_TRUE( observer.m_lastRegistered == "d" );
         ASSERT_TRUE( 4 == registry.GetCount() );
 
-        // an unregistration is not announced as a registration (it used to be)
+        // an unregistration is not announced as a registration
         registry.Unregister( "a" );
         ASSERT_TRUE( 4 == observer.m_registered );
         ASSERT_TRUE( 1 == observer.m_unregistered && observer.m_lastUnregistered == "a" );

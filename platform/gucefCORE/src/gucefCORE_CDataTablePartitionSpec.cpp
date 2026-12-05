@@ -193,7 +193,7 @@ ParseIntegerText( const char* text, UInt32 length, bool& negative, UInt64& magni
 }
 
 /**
- *  The native value (5.2) an IDENTITY key value has in its source column: text parsed with the column type, or a
+ *  The native value an IDENTITY key value has in its source column: text parsed with the column type, or a
  *  typed value. False when it cannot be told, which never prunes.
  */
 bool

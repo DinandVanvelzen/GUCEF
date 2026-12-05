@@ -52,8 +52,8 @@ namespace VFSTABLES {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The backend options of a vfstables database (CDatabaseClientSettings::backendOptions, section 14.8 of the data
- *  tables design). Keys the backend does not know are ignored; a value that is not valid fails the open.
+ *  The backend options of a vfstables database (CDatabaseClientSettings::backendOptions).
+ *  Keys the backend does not know are ignored; a value that is not valid fails the open.
  */
 class DBPLUGIN_VFSTABLES_PUBLIC_CPP CVfsTablesSettings
 {

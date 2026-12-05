@@ -43,8 +43,8 @@
 //-------------------------------------------------------------------------*/
 
 /**
- *  Tests what a service process needs from gucefCORE and gucef_osmain.h: the recorded behaviour of the argument
- *  parsing the tools used to copy, CORE::ParseApplicationArguments(), CORE::GetProcessArguments(), the exact
+ *  Tests what a service process needs from gucefCORE and gucef_osmain.h: argument parsing that
+ *  joins all arguments into one string, CORE::ParseApplicationArguments(), CORE::GetProcessArguments(), the exact
  *  --console match of the Windows entry point, the minimalLogLevel shape of ProcessMetrics, and stop signals
  *  before and after the start (in a child process)
  */

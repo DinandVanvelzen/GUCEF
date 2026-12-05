@@ -168,7 +168,7 @@ PerformOsWrapProcessAndCpuTests( void )
         // processes may start or end between the two calls: the C list has to be about as long
         ASSERT_TRUE( count + 64 > processes.size() && processes.size() + 64 > count );
 
-        // every entry of the C list is filled in (the entries used to be written at every second index only), and
+        // every entry of the C list is filled in (not only every second index), and
         // the process we are is in it, as is every process that exists before and after both calls
         CORE::TProcessId self = OwnProcessId();
         bool foundSelf = false;
@@ -234,7 +234,7 @@ PerformOsWrapProcessAndCpuTests( void )
         ASSERT_TRUE( 64 == a.cacheAlignment );
         ASSERT_TRUE( a.addressSizes == "39 bits physical, 48 bits virtual" );
 
-        // the flags used to stay empty
+        // the flags are filled in
         ASSERT_TRUE( 14 == a.flags.size() );
         ASSERT_TRUE( a.HasFlag( "sse2" ) && a.HasFlag( "avx2" ) && a.HasFlag( "bmi2" ) && a.HasFlag( "pni" ) );
         ASSERT_FALSE( a.HasFlag( "avx512f" ) );
@@ -260,8 +260,8 @@ PerformOsWrapProcessAndCpuTests( void )
     GUCEF_TESTFW_TESTCASE( "CpuInfo: a flags line of any length, a last section without an empty line, no CPUs" )
     try
     {
-        // a flags line of 12000 characters: every flag is kept and no extra CPU appears (a read buffer of 2048 characters
-        // used to cut the line, and the rest of it was taken for a new section)
+        // a flags line of 12000 characters: every flag is kept and no extra CPU appears (a line is not cut at a read
+        // buffer size, which would make the rest of it look like a new section)
         std::string text = "processor\t: 0\nflags\t\t:";
         const UInt32 flagCount = 1500;
         for ( UInt32 i=0; i<flagCount; ++i )

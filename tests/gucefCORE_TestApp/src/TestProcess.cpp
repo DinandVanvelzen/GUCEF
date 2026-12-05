@@ -218,8 +218,8 @@ PerformProcessTests( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "Process" );
 
-    // Regression: on Linux CheckOnProcessAliveStatus() never set the status output
-    // and reported failure instead of 'not alive' for processes that no longer exist
+    // CheckOnProcessAliveStatus() sets the status output, and reports 'not alive' rather than failure for processes
+    // that do not exist
     GUCEF_TESTFW_TESTCASE( "Test: CheckOnProcessAliveStatus for the own process" )
         try
         {
@@ -818,7 +818,7 @@ PerformProcessTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    // F3: Execute_Program was an empty stub on Linux
+    // Execute_Program launches programs
     GUCEF_TESTFW_TESTCASE( "Test: Execute_Program launches programs" )
         try
         {

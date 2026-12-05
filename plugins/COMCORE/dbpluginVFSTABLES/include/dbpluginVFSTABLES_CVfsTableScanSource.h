@@ -67,7 +67,7 @@ namespace VFSTABLES {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The partition files of a vfstables table and readers on them (sections 14.4 and 14.6 of the data tables design).
+ *  The partition files of a vfstables table and readers on them.
  *
  *  Discovery walks the path template level by level. A level whose fields are all fixed by EQUALS or IN predicates on
  *  their source columns is not listed: its names are built from the values (and a file of the last level is probed for

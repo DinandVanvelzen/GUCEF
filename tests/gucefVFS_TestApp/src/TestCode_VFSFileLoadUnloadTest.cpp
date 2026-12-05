@@ -305,8 +305,8 @@ PerformVFSFileLoadUnloadTest( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    // Regression: a small file (at most the memory load size) was kept in the archive's memory cache under a key the
-    // release of its handle never found, so every later read gave the first contents, also after the file changed
+    // a small file (at most the memory load size) is kept in the archive's memory cache under a key that the
+    // release of its handle finds, so that a later read gives the current contents also after the file changed
     GUCEF_TESTFW_TESTCASE( "Test: Small files read through the VFS give their current contents after a change or a replacement" )
         try
         {

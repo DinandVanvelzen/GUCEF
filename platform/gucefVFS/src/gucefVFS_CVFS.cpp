@@ -3078,7 +3078,7 @@ CVFS::SaveConfig( CORE::CDataNode& tree ) const
 
     MT::CScopeReaderLock lock( m_rwdataLock );
 
-    // Older versions wrote every mount as a "vfsroot" here, which was never read back: those entries are removed
+    // "vfsroot" entries for mounts are not read back: any that the tree holds are removed
     CORE::CDataNode* legacy = tree.Search( "GUCEF%VFS%CVFS", '%', false );
     if ( GUCEF_NULL != legacy )
     {

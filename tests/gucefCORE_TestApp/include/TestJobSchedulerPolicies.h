@@ -25,7 +25,7 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/** Throttle policies (JS-T7), the file state store (JS-T9) and the health check of the job scheduler */
+/** Throttle policies, the file state store and the health check of the job scheduler */
 void
 PerformJobSchedulerPolicyTests( void );
 

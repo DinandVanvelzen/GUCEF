@@ -481,8 +481,6 @@ PerformFileUtilsTests( void )
     #endif
 
 
-    // Regression: StripFilename() returned the input as-is when there was no directory part
-    // which caused CFileAccess to create a directory named after the file
     // the per user directories for data and caches follow the XDG base directories on Linux
     #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
     GUCEF_TESTFW_TESTCASE( "Test: The cache and app data dirs follow XDG with its defaults" )
@@ -535,7 +533,7 @@ PerformFileUtilsTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    // Regression: on Linux CreateDirs() failed for absolute paths and looped forever on relative paths with multiple segments
+    // CreateDirs() handles absolute paths and relative paths with multiple segments
     GUCEF_TESTFW_TESTCASE( "Test: CreateDirs with absolute and multi segment paths" )
         try
         {
@@ -552,7 +550,7 @@ PerformFileUtilsTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    // Regression: TempDir() had no implementation outside of Windows
+    // TempDir() gives an existing directory on every platform
     GUCEF_TESTFW_TESTCASE( "Test: TempDir returns an existing directory" )
         try
         {
@@ -566,8 +564,8 @@ PerformFileUtilsTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    // Regression: on Linux CFileSystemIterator changed the process wide working dir and resolved entries
-    // relative to it, so concurrent iterators (other threads or interleaved use) misclassified entries
+    // CFileSystemIterator does not depend on the process wide working dir, so concurrent iterators (other threads
+    // or interleaved use) classify entries correctly
     GUCEF_TESTFW_TESTCASE( "Test: CFileSystemIterator does not depend on the working dir" )
         try
         {
@@ -796,7 +794,7 @@ PerformFileUtilsTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    // Regression: on Linux MoveFile ignored the overwrite flag and always replaced an existing target
+    // MoveFile replaces an existing target only with the overwrite flag
     GUCEF_TESTFW_TESTCASE( "Test: MoveFile honors the overwrite flag" )
         try
         {
@@ -979,7 +977,7 @@ PerformFileUtilsTests( void )
     GUCEF_TESTFW_TESTCASE_END
     #endif
 
-    // Regression: the C style Move_File( dst, src ) moved in the wrong direction
+    // the C style Move_File( dst, src ) moves src to dst
     GUCEF_TESTFW_TESTCASE( "Test: Move_File moves the source to the destination" )
         try
         {
@@ -1003,7 +1001,7 @@ PerformFileUtilsTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    // Regression: on Linux FileExists also returned true for directories, unlike on Windows
+    // FileExists is false for directories on every platform
     GUCEF_TESTFW_TESTCASE( "Test: FileExists is only true for files and DirExists only for directories" )
         try
         {
@@ -1781,7 +1779,7 @@ PerformFileUtilsTests( void )
             ASSERT_FALSE( CORE::IsSymbolicLink( dirLink ) );
             ASSERT_TRUE( CORE::FileExists( CORE::CombinePath( realDir, "keep.txt" ) ) );
 
-            // a directory with a link in it keeps the target of the link as before, and the directory itself goes
+            // a directory with a link in it keeps the target of the link, and the directory itself goes
             const CORE::CString outerDir = CORE::CombinePath( dir, "outer" );
             ASSERT_TRUE( CORE::CreateDirs( outerDir ) );
             ASSERT_TRUE( CORE::CreateSymbolicLink( CORE::CombinePath( outerDir, "inner" ), realDir, true ) );

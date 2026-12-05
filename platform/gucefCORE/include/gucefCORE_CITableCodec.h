@@ -70,7 +70,7 @@ namespace CORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  A table file format: turns files into batches and back (section 10 of the data tables design).
+ *  A table file format: turns files into batches and back.
  *
  *  Codecs are shared and every member is reentrant. CSV is built in; parquet comes as a C++ link-back plugin.
  *  GetTypeName() is the key in the table codec registry.

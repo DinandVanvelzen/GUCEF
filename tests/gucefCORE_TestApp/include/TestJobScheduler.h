@@ -25,7 +25,7 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/** The engine tests of the job scheduler (design 15.1, JS-T1..T6, T8..T13, T15, T16), on manual UTC and monotonic clocks */
+/** The engine tests of the job scheduler, on manual UTC and monotonic clocks */
 void
 PerformJobSchedulerTests( void );
 

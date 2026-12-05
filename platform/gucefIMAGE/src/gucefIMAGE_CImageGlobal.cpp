@@ -47,6 +47,16 @@
 #define GUCEF_IMAGE_CGUPIMGIMAGECODEC_H
 #endif /* GUCEF_IMAGE_CGUPIMGIMAGECODEC_H ? */
 
+#ifndef GUCEF_IMAGE_CDDSIMAGECODEC_H
+#include "gucefIMAGE_CDdsImageCodec.h"
+#define GUCEF_IMAGE_CDDSIMAGECODEC_H
+#endif /* GUCEF_IMAGE_CDDSIMAGECODEC_H ? */
+
+#ifndef GUCEF_IMAGE_CKTX2IMAGECODEC_H
+#include "gucefIMAGE_CKtx2ImageCodec.h"
+#define GUCEF_IMAGE_CKTX2IMAGECODEC_H
+#endif /* GUCEF_IMAGE_CKTX2IMAGECODEC_H ? */
+
 #ifndef GUCEF_IMAGE_CIMAGECODECREGISTRY_H
 #include "gucefIMAGE_CImageCodecRegistry.h"
 #define GUCEF_IMAGE_CIMAGECODECREGISTRY_H
@@ -168,6 +178,12 @@ CImageGlobal::Initialize( void )
     m_pngCodec = CORE::CCodecRegistry::TICodecTypedPtr( GUCEF_NEW CPngImageCodec() );
     codecRegistry.RegisterCodec( m_pngCodec, CORE::CCodecRegistry::SoftwareCodecPriority );
 
+    // The built-in texture containers, registered the same way for the same reason
+    m_ddsCodec = CORE::CCodecRegistry::TICodecTypedPtr( GUCEF_NEW CDdsImageCodec() );
+    codecRegistry.RegisterCodec( m_ddsCodec, CORE::CCodecRegistry::SoftwareCodecPriority );
+    m_ktx2Codec = CORE::CCodecRegistry::TICodecTypedPtr( GUCEF_NEW CKtx2ImageCodec() );
+    codecRegistry.RegisterCodec( m_ktx2Codec, CORE::CCodecRegistry::SoftwareCodecPriority );
+
     m_imageCodecRegistry = new CImageCodecRegistry();
 
     // The native image format of the framework
@@ -192,7 +208,9 @@ CImageGlobal::CImageGlobal( void )
       m_imageUpscalerRegistry( GUCEF_NULL )   ,
       m_imageCompressorRegistry( GUCEF_NULL ) ,
       m_mmpxUpscaler( GUCEF_NULL )            ,
-      m_pngCodec()
+      m_pngCodec()                            ,
+      m_ddsCodec()                            ,
+      m_ktx2Codec()
 {GUCEF_TRACE;
 
 }
@@ -219,6 +237,16 @@ CImageGlobal::~CImageGlobal()
     {
         codecRegistry.UnregisterCodec( m_pngCodec );
         m_pngCodec.Unlink();
+    }
+    if ( !m_ddsCodec.IsNULL() )
+    {
+        codecRegistry.UnregisterCodec( m_ddsCodec );
+        m_ddsCodec.Unlink();
+    }
+    if ( !m_ktx2Codec.IsNULL() )
+    {
+        codecRegistry.UnregisterCodec( m_ktx2Codec );
+        m_ktx2Codec.Unlink();
     }
 
     CORE::CCoreGlobal::Instance()->GetTaskManager().UnregisterTaskConsumerFactory( CAsyncImageUpscale::TaskType );

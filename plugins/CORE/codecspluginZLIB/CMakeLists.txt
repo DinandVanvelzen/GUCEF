@@ -111,7 +111,7 @@ if ( LINUX64 )
 endif( LINUX64 )
 
 if ( OSX )
-  include_directories( ../../../dependencies/zlib ../../../platform/gucefCORE/include/osx )
+  include_directories( ../../../dependencies/zlib ../../../platform/gucefCORE/src/osx )
 endif( OSX )
 
 if ( WIN32 )

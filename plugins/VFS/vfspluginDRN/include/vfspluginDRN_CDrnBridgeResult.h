@@ -75,7 +75,7 @@ namespace DRNBRIDGE {
  *  reason; the archive keeps this result of the last call per calling thread (CDrnBridgeArchive::GetLastResult()).
  *
  *  Three views of one outcome:
- *    - fileSystemResult: the mapping onto CORE::TFileSystemAccessResult of the gucefVFS bridge design (D9), the form
+ *    - fileSystemResult: the mapping onto CORE::TFileSystemAccessResult, the form
  *      CORE::IFileSystemAccess users know. The remote cases have values of their own in that enumeration
  *      (REMOTE_CONNECTION_PENDING, REMOTE_RESOURCE_CHANGED, REMOTE_CAPLIMIT_RETRY_LATER, RESOURCE_CORRUPT,
  *      REMOTE_PROTOCOL_ERROR; MapToFileSystemResult() uses them), and code has the fine grained answer.
@@ -125,7 +125,7 @@ class GUCEF_VFSPLUGIN_DRN_EXPORT_CPP CDrnBridgeResult
     /** The same outcome in the form of the generic remote layer */
     VFS::CVfsCallResult ToCallResult( void ) const;
 
-    /** The mapping of the design (D9), see the class description */
+    /** The mapping onto the file system results, see the class description */
     static CORE::TFileSystemAccessResult MapToFileSystemResult( DRN::TDRNNamespaceResultCode code, DRN::TDRNResourceStatus status );
 };
 

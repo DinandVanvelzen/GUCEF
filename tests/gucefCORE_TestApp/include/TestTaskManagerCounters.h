@@ -25,7 +25,7 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/** The task manager delta (design 15.2, TM-T1..T4) and the scheduler registry of the task manager (JS-T14) */
+/** The task manager counters and overview, and the scheduler registry of the task manager */
 void
 PerformTaskManagerCounterTests( void );
 
@@ -42,7 +42,7 @@ RunJobSchedulerShutdownChild( void );
  *  Started by the test "a pool task that ends while the process exits": the child
  *  queues a task on a pool with a worker thread and returns from main while the task
  *  still runs, so the task ends while the process runs its exit handlers and static
- *  destructors (finding B-6 of the gucefDRNUTILS freeze). Exits 0 when that is safe.
+ *  destructors. Exits 0 when that is safe.
  */
 #define GUCEF_CORE_TESTAPP_POOL_TASK_ENDS_AT_EXIT_ARG    "--pool-task-ends-at-exit"
 

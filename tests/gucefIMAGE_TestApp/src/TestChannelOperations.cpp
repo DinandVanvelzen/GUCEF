@@ -107,6 +107,113 @@ PerformChannelOperationsTests( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "gucefIMAGE.ChannelOperations" );
 
+    GUCEF_TESTFW_TESTCASE( "ChannelOperations: DilateColour gives transparent texels the colour of the nearest covered one" )
+    try
+    {
+        // a row: covered, three transparent, covered with little alpha
+        const UInt8 row[ 20 ] = { 200, 10, 10, 255,   1, 1, 1, 0,   2, 2, 2, 0,   3, 3, 3, 0,   10, 200, 10, 7 };
+        IMAGE::CPixelMap map( row, 5, 1, IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8 );
+        IMAGE::TPixelMapPtr result;
+        ASSERT_TRUE( IMAGE::CChannelOperations::DilateColour( map, 0, result ) );
+        ASSERT_TRUE( 0 == memcmp( map.GetDataPtr(), row, 20 ) );
+        // the middle one is as near to both: the one found first in scan order, the left one
+        const UInt8 expected[ 20 ] = { 200, 10, 10, 255,   200, 10, 10, 0,   200, 10, 10, 0,   10, 200, 10, 0,   10, 200, 10, 7 };
+        ASSERT_TRUE( !result.IsNULL() && 0 == memcmp( result->GetDataPtr(), expected, 20 ) );
+
+        // the distance limits it
+        ASSERT_TRUE( IMAGE::CChannelOperations::DilateColour( map, 1 ) );
+        const UInt8 limited[ 20 ] = { 200, 10, 10, 255,   200, 10, 10, 0,   2, 2, 2, 0,   10, 200, 10, 0,   10, 200, 10, 7 };
+        ASSERT_TRUE( 0 == memcmp( map.GetDataPtr(), limited, 20 ) );
+
+        // in two dimensions: a covered texel in the middle of 7x7, the distance is that between the texel centres
+        IMAGE::CPixelMap square( GUCEF_NULL, 7, 7, IMAGE::PSF_BGRA, GUCEF::DATATYPE_UINT8 );
+        UInt8* data = static_cast< UInt8* >( square.GetDataPtr() );
+        memset( data, 0, 7 * 7 * 4 );
+        UInt8* centre = data + ( 3 * 7 + 3 ) * 4;
+        centre[ 0 ] = 11; centre[ 1 ] = 22; centre[ 2 ] = 33; centre[ 3 ] = 44;
+        ASSERT_TRUE( IMAGE::CChannelOperations::DilateColour( square, 2 ) );
+        bool within = true;
+        for ( Int32 y=0; y<7; ++y )
+        {
+            for ( Int32 x=0; x<7; ++x )
+            {
+                const UInt8* texel = data + ( y * 7 + x ) * 4;
+                const bool reached = ( x - 3 ) * ( x - 3 ) + ( y - 3 ) * ( y - 3 ) <= 4;
+                const bool isCentre = 3 == x && 3 == y;
+                within = within && texel[ 0 ] == ( reached ? 11 : 0 ) && texel[ 1 ] == ( reached ? 22 : 0 ) && texel[ 2 ] == ( reached ? 33 : 0 ) &&
+                         texel[ 3 ] == ( isCentre ? 44 : 0 );
+            }
+        }
+        ASSERT_TRUE( within );
+
+        // several covered texels: every other one gets the colour of a nearest one, in every direction
+        IMAGE::CPixelMap field( GUCEF_NULL, 23, 17, IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8 );
+        UInt8* fieldData = static_cast< UInt8* >( field.GetDataPtr() );
+        memset( fieldData, 0, 23 * 17 * 4 );
+        const UInt32 seeds[ 5 ][ 2 ] = { { 0, 0 }, { 22, 3 }, { 9, 8 }, { 2, 16 }, { 20, 15 } };
+        for ( UInt32 s=0; s<5; ++s )
+        {
+            UInt8* texel = fieldData + ( seeds[ s ][ 1 ] * 23 + seeds[ s ][ 0 ] ) * 4;
+            texel[ 0 ] = (UInt8) ( s + 1 ); texel[ 3 ] = 255;
+        }
+        IMAGE::TPixelMapPtr first, second;
+        ASSERT_TRUE( IMAGE::CChannelOperations::DilateColour( field, 0, first ) );
+        ASSERT_TRUE( IMAGE::CChannelOperations::DilateColour( field, 0, second ) );
+        ASSERT_TRUE( !first.IsNULL() && !second.IsNULL() && 0 == memcmp( first->GetDataPtr(), second->GetDataPtr(), first->GetTotalSizeInBytes() ) );
+        bool nearest = true;
+        for ( Int32 y=0; !first.IsNULL() && y<17; ++y )
+        {
+            for ( Int32 x=0; x<23; ++x )
+            {
+                const UInt8* texel = static_cast< const UInt8* >( first->GetDataPtr() ) + ( y * 23 + x ) * 4;
+                if ( 0 == texel[ 0 ] || texel[ 0 ] > 5 )
+                {
+                    nearest = false;
+                    continue;
+                }
+                Int32 best = 100000, taken = 0;
+                for ( UInt32 s=0; s<5; ++s )
+                {
+                    const Int32 dx = x - (Int32) seeds[ s ][ 0 ], dy = y - (Int32) seeds[ s ][ 1 ];
+                    if ( dx * dx + dy * dy < best )
+                        best = dx * dx + dy * dy;
+                    if ( s + 1 == texel[ 0 ] )
+                        taken = dx * dx + dy * dy;
+                }
+                nearest = nearest && taken == best;
+            }
+        }
+        ASSERT_TRUE( nearest );
+
+        // floating point pictures
+        IMAGE::CPixelMap floats( GUCEF_NULL, 2, 1, IMAGE::PSF_RGBA, GUCEF::DATATYPE_LE_FLOAT32 );
+        Float32* values = static_cast< Float32* >( floats.GetDataPtr() );
+        const Float32 initial[ 8 ] = { 5.0f, -1.0f, 0.5f, 0.0f,   2.5f, 0.25f, 8.0f, 0.125f };
+        memcpy( values, initial, sizeof( initial ) );
+        ASSERT_TRUE( IMAGE::CChannelOperations::DilateColour( floats, 0 ) );
+        ASSERT_TRUE( 2.5f == values[ 0 ] && 0.25f == values[ 1 ] && 8.0f == values[ 2 ] && 0.0f == values[ 3 ] && 0 == memcmp( values + 4, initial + 4, 16 ) );
+
+        // nothing covered: nothing to take
+        IMAGE::CPixelMap clear( row + 4, 3, 1, IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8 );
+        ASSERT_TRUE( IMAGE::CChannelOperations::DilateColour( clear, 0 ) );
+        ASSERT_TRUE( 0 == memcmp( clear.GetDataPtr(), row + 4, 12 ) );
+
+        // maps without alpha, or without colour, are refused and stay as they are
+        IMAGE::CPixelMap rgb( row, 4, 1, IMAGE::PSF_RGB, GUCEF::DATATYPE_UINT8 );
+        ASSERT_FALSE( IMAGE::CChannelOperations::DilateColour( rgb, 0 ) );
+        ASSERT_TRUE( 0 == memcmp( rgb.GetDataPtr(), row, 12 ) );
+        IMAGE::CPixelMap alphaOnly( row, 4, 1, IMAGE::PSF_SINGLE_CHANNEL_ALPHA, GUCEF::DATATYPE_UINT8 );
+        ASSERT_FALSE( IMAGE::CChannelOperations::DilateColour( alphaOnly, 0 ) );
+        IMAGE::TPixelMapPtr untouched;
+        ASSERT_FALSE( IMAGE::CChannelOperations::DilateColour( rgb, 0, untouched ) );
+        ASSERT_TRUE( untouched.IsNULL() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "ChannelOperations: ExtractChannel gives a single channel map of one channel" )
     try
     {

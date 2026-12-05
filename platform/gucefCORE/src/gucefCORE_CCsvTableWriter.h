@@ -55,7 +55,7 @@ namespace CORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Writes batches as CSV (section 11.2 of the design): a header row, fields quoted when they hold the delimiter, a quote,
+ *  Writes batches as CSV: a header row, fields quoted when they hold the delimiter, a quote,
  *  CR or LF or start or end with a blank, decimals with exactly their scale, dates as yyyy-mm-dd, timestamps as ISO 8601
  *  with Z when UTC adjusted, booleans as true / false, binary as base64, null as the null token (empty by default).
  *  A text value that is empty or equals the null token is written quoted, so it reads back as the text and not as null.

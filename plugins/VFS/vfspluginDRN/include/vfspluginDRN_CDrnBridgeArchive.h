@@ -102,7 +102,7 @@ namespace DRNBRIDGE {
  *  resource transfer facility (CDrnBridgeFileAccess, CDrnBridgeHandlePool, used raw by CDrnBridgeBlockSource: one handle per file that is being read, the
  *  least recently used one closed for the next, a file that changed on the serving side ends as "changed"). A metadata cache with a time to live and revision
  *  based revalidation keeps the number of calls down (CDrnBridgeMetadataCache). Without a block cache the archive reads through the facility's chunk
- *  cache as before. This version is read only: IsWriteable() is false and every call that would change the share is refused (the result says read only).
+ *  cache. This version is read only: IsWriteable() is false and every call that would change the share is refused (the result says read only).
  *
  *  Opening a file takes no handle: a file is opened from the metadata that is known (size and revision), pinned at the revision that metadata had, which is
  *  no older than metadataTtlMs (or the last InvalidateMetadata()); the handle is opened when a block is missing and has to be fetched, for that revision, and

@@ -72,7 +72,7 @@ namespace PARQUET {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Reads the row groups of one parquet file as batches (section 13.4 of the data tables design). One thread at a time.
+ *  Reads the row groups of one parquet file as batches. One thread at a time.
  *
  *  OpenRowGroup reads the byte ranges of the projected column chunks, ranges no more than ioCoalesceGapBytes apart with
  *  one Setpos + Read each (under the shared file lock of the request when there is one), into pooled buffers, and decodes

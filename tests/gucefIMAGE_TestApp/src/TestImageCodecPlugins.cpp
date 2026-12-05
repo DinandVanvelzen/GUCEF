@@ -85,8 +85,8 @@ static void
 TestUnlinkedImageCodecPlugin( void )
 {GUCEF_TRACE;
 
-    // Regression: the constructor cleared as many bytes of the image function table as it has entries,
-    // so a plugin that is not linked called whatever the rest of the table held
+    // the constructor clears the whole image function table, so a plugin that is not linked
+    // has no function to call
     GUCEF_TESTFW_TESTCASE( "An image codec plugin that is not linked fails its calls" )
         try
         {
@@ -371,7 +371,7 @@ static void
 TestImageCodecEncodeCapabilities( void )
 {GUCEF_TRACE;
 
-    // The FLIC and ITV plugins only decode and used to advertise encoding anyway
+    // The FLIC and ITV plugins only decode
     GUCEF_TESTFW_TESTCASE( "Image codec plugins advertise encoding only when they can encode" )
         try
         {

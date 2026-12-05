@@ -63,7 +63,7 @@ namespace POSTGRESQL {
  *
  *  Scans send the projection and the predicates of the query to the server (a parameterised WHERE clause and the limit)
  *  and go through the shared CDataTableScan, which filters the rows again exactly; the rows of a scan are held in
- *  memory while it is read. Writes follow 7.1 of the data tables design within one unit of work, applied whole or
+ *  memory while it is read. Writes run within one unit of work, applied whole or
  *  not at all: INSERT adds the rows (CONFLICT for a primary key that exists or is given twice), UPSERT replaces rows
  *  by primary key with the last incoming row of a key winning (INVALID_ARGUMENT without a primary key), and
  *  REPLACE_PARTITIONS replaces all rows of the table. Unlike file backends, rowsWritten of the write result is the

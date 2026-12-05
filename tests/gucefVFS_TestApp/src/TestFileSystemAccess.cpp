@@ -731,6 +731,229 @@ PerformArchiveExtensionTests( void )
     GUCEF_TESTFW_TESTCASE_END
 }
 
+/*-------------------------------------------------------------------------*/
+
+/** The ways a file gets into a mounted directory after the mount was read from */
+enum ELateWriter
+{
+    LATEWRITER_STORE_AS_FILE,
+    LATEWRITER_STORE_ATOMICALLY,
+    LATEWRITER_VFS_HANDLE,
+    LATEWRITER_DISK,
+    LATEWRITER_COUNT
+};
+
+/*-------------------------------------------------------------------------*/
+
+/** Writes 'text' as the new file 'relPath' of the directory 'dir' that is mounted at 'mount' */
+bool
+WriteLateFile( VFS::CVFS& vfs, ELateWriter writer, const CORE::CString& dir, const CORE::CString& mount, const CORE::CString& relPath, const CORE::CString& text )
+{
+    const CORE::CString vfsPath = mount + relPath;
+    const CORE::CString diskPath = CORE::CombinePath( dir, relPath );
+    CORE::CDynamicBuffer content;
+    content.CopyFrom( text.ByteSize() - 1, text.C_String() );
+
+    switch ( writer )
+    {
+        case LATEWRITER_STORE_AS_FILE: return vfs.StoreAsFile( vfsPath, content, 0, true );
+        case LATEWRITER_STORE_ATOMICALLY: return vfs.StoreAsFileAtomically( vfsPath, content, true );
+        case LATEWRITER_VFS_HANDLE:
+        {
+            VFS::TBasicVfsResourcePtr file = vfs.GetFile( vfsPath, "wb", true );
+            if ( file.IsNULL() || file->GetAccess().IsNULL() )
+                return false;
+            return content.GetDataSize() == file->GetAccess()->Write( content.GetConstBufferPtr(), 1, content.GetDataSize() );
+        }
+        case LATEWRITER_DISK:
+            return CORE::CreateDirs( CORE::StripFilename( diskPath ) ) && CORE::WriteStringAsTextFile( diskPath, text );
+        default: return false;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+AwaitCall( CORE::CFutureResult future )
+{
+    if ( future.HasNoFuture() && !future.IsReady() )
+        return false;
+    future.Await( 30000 );
+    return future.IsReady();
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The access paths of loaders that do not find the file, as a text; empty when all of them find it with the content 'text' */
+CORE::CString
+AccessPathsThatMiss( VFS::CVFS& vfs, const CORE::CString& vfsPath, const CORE::CString& text )
+{
+    CORE::CString missed;
+    const CORE::UInt64 size = text.ByteSize() - 1;
+
+    if ( !vfs.FileExists( vfsPath ) )
+        missed += "FileExists ";
+
+    {
+        VFS::TBasicVfsResourcePtr file = vfs.GetFile( vfsPath, "rb", false );
+        if ( text != ReadHandleText( file ) )
+            missed += "GetFile ";
+    }
+
+    if ( text != ReadVfsText( vfs, vfsPath ) )
+        missed += "LoadFile ";
+
+    if ( size != vfs.GetFileSize( vfsPath ) )
+        missed += "GetFileSize ";
+
+    CORE::CResourceMetaData metaData;
+    if ( !vfs.GetFileMetaData( vfsPath, metaData ) )
+        missed += "GetFileMetaData ";
+
+    CORE::CString actualPath;
+    if ( !vfs.GetActualFilePath( vfsPath, actualPath ) )
+        missed += "GetActualFilePath ";
+
+    const CORE::CString name = vfsPath.CutChars( (CORE::UInt32) vfsPath.HasChar( '/', false ) + 1, true );
+    VFS::CVFS::TStringVector names;
+    vfs.GetFileList( names, vfsPath.CutChars( name.Length(), false ), false, false, CORE::CString::EmptyStringSet );
+    if ( !Contains( names, name ) )
+        missed += "GetFileList ";
+
+    VFS::CVfsAsyncResultPtr opened;
+    if ( !AwaitCall( vfs.GetFileAsync( vfsPath, opened ) ) || !opened->result.IsSuccess() || text != ReadHandleText( opened->resource ) )
+        missed += "GetFileAsync ";
+
+    VFS::CVfsAsyncResultPtr range;
+    if ( !AwaitCall( vfs.ReadFileRangeAsync( vfsPath, 0, (CORE::UInt32) size, range ) ) || !range->result.IsSuccess() || size != range->data.GetDataSize() )
+        missed += "ReadFileRangeAsync ";
+
+    VFS::CVfsAsyncResultPtr described;
+    if ( !AwaitCall( vfs.GetFileMetaDataAsync( vfsPath, described ) ) || !described->exists )
+        missed += "GetFileMetaDataAsync ";
+
+    return missed;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Whether every access path says that the file is not there: a lookup that fails must not be remembered */
+bool
+IsAbsent( VFS::CVFS& vfs, const CORE::CString& vfsPath )
+{
+    CORE::CResourceMetaData metaData;
+    CORE::CDynamicBuffer content;
+    VFS::CVfsAsyncResultPtr opened;
+    return !vfs.FileExists( vfsPath ) &&
+           vfs.GetFile( vfsPath, "rb", false ).IsNULL() &&
+           !vfs.LoadFile( content, vfsPath, "rb" ) &&
+           AwaitCall( vfs.GetFileAsync( vfsPath, opened ) ) && opened->resource.IsNULL();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+PerformLateFileTests( bool zipAvailable )
+{
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+
+    GUCEF_TESTFW_TESTCASE( "VfsFileSystemAccess: A file written into a mounted directory after the mount was read from is found by every way of loading, whatever the mount options" )
+        try
+        {
+            // plain, sub archives mounted automatically, those recursively, and mounted at the root of the VFS
+            const char* const mountPoints[] = { "fsalate", "fsalateauto", "fsalaterec", "" };
+            const char* const lateNames[] = { "late.bin", "late.animgraph.json", "newdir/late.bin", "new.dir/late.bin", "folder.zip/late.bin" };
+            const CORE::UInt32 lateNameCount = sizeof( lateNames ) / sizeof( lateNames[ 0 ] );
+
+            for ( CORE::UInt32 option=0; option<4; ++option )
+            {
+                const CORE::CString archiveName = "FsaLate" + CORE::ToString( option );
+                const CORE::CString mount = 0 == *mountPoints[ option ] ? CORE::CString( "/" ) : CORE::CString( "/" ) + mountPoints[ option ] + "/";
+
+                for ( CORE::UInt32 writer=0; writer<LATEWRITER_COUNT; ++writer )
+                {
+                    const CORE::CString dir = MakeTestDir( "latefiles" );
+                    ASSERT_TRUE( CORE::WriteStringAsTextFile( CORE::CombinePath( dir, "fsalate_first.dat" ), "first" ) );
+
+                    VFS::CArchiveSettings settings;
+                    settings.SetArchiveName( archiveName );
+                    settings.SetActualArchivePath( dir );
+                    settings.SetArchiveType( VFS::CVFS::FileSystemArchiveTypeName );
+                    settings.SetMountPath( mountPoints[ option ] );
+                    settings.SetWriteableRequested( true );
+                    settings.SetAutoMountSubArchives( 1 == option || 2 == option );
+                    settings.SetAutoMountSubArchivesIsRecursive( 2 == option );
+                    ASSERT_TRUE( vfs.MountArchive( settings ) );
+
+                    // the first read from the mount; the handle stays open, so that the memory of the file stays cached
+                    VFS::TBasicVfsResourcePtr first = vfs.GetFile( mount + "fsalate_first.dat", "rb", false );
+                    ASSERT_TRUE( "first" == ReadHandleText( first ) );
+
+                    for ( CORE::UInt32 n=0; n<lateNameCount; ++n )
+                    {
+                        const CORE::CString vfsPath = mount + lateNames[ n ];
+                        const CORE::CString text = CORE::CString( "written late: " ) + lateNames[ n ];
+                        ASSERT_TRUE( IsAbsent( vfs, vfsPath ) );
+                        ASSERT_TRUE( WriteLateFile( vfs, (ELateWriter) writer, dir, mount, lateNames[ n ], text ) );
+                        const CORE::CString missed = AccessPathsThatMiss( vfs, vfsPath, text );
+                        if ( !missed.IsNULLOrEmpty() )
+                            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Late file \"" << vfsPath << "\" of writer " << writer << " is missed by: " << missed );
+                        ASSERT_TRUE( missed.IsNULLOrEmpty() );
+                    }
+
+                    first.Unlink();
+                    ASSERT_TRUE( vfs.UnmountArchiveByName( archiveName ) );
+                    CORE::DeleteDir( dir, true );
+                }
+            }
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "VfsFileSystemAccess: An archive written into a mounted directory after the mount was read from is opened on the way of a path through it" )
+        GUCEF_TESTFW_SKIP_IF( !zipAvailable || vfs.CreateArchiveWriter( "zip" ).IsNULL(), "vfspluginZIP is not available" );
+        try
+        {
+            for ( CORE::UInt32 option=0; option<2; ++option )
+            {
+                const CORE::CString dir = MakeTestDir( "latearchive" );
+                ASSERT_TRUE( CORE::WriteStringAsTextFile( CORE::CombinePath( dir, "first.dat" ), "first" ) );
+                ASSERT_TRUE( vfs.AddRoot( dir, "FsaLateArchive", true, 1 == option, "fsalatearchive" ) );
+                ASSERT_TRUE( "first" == ReadVfsText( vfs, "fsalatearchive/first.dat" ) );
+
+                const CORE::CString entry = "fsalatearchive/late" + CORE::ToString( option ) + ".zip/textures/readme.txt";
+                ASSERT_TRUE( IsAbsent( vfs, entry ) );
+                {
+                    CORE::CFileAccess output( CORE::CombinePath( dir, "late" + CORE::ToString( option ) + ".zip" ), "wb" );
+                    VFS::CVFS::TArchiveWriterPtr writer = vfs.CreateArchiveWriter( "zip" );
+                    CORE::CDynamicBuffer content;
+                    content.CopyFrom( 5, "hello" );
+                    CORE::CDynamicBufferAccess contentAccess( content );
+                    ASSERT_TRUE( writer->Open( output ) && writer->AddFile( "textures/readme.txt", contentAccess, VFS::CArchiveWriterEntrySettings() ) && writer->Close() );
+                }
+
+                // auto mounting looks at the directory when it is mounted, a later archive is opened on demand
+                ASSERT_TRUE( vfs.FileExists( entry ) );
+                ASSERT_TRUE( "hello" == ReadVfsText( vfs, entry ) );
+                VFS::CVfsAsyncResultPtr opened;
+                ASSERT_TRUE( AwaitCall( vfs.GetFileAsync( entry, opened ) ) );
+                ASSERT_TRUE( opened->result.IsSuccess() && "hello" == ReadHandleText( opened->resource ) );
+                opened = VFS::CVfsAsyncResultPtr();
+
+                ASSERT_TRUE( vfs.UnmountArchiveByName( "FsaLateArchive" ) );
+                CORE::DeleteDir( dir, true );
+            }
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
 }
 
 /*-------------------------------------------------------------------------//
@@ -746,12 +969,15 @@ PerformFileSystemAccessTests( void )
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "COMMENCING VfsFileSystemAccess TESTS" );
     GUCEF_TESTFW_SUITE_SCOPE( "VfsFileSystemAccess" );
 
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+
     PerformVfsFixesTests();
     PerformVfsDirectoryTests();
     PerformVfsUriAccessorTests();
     PerformVfsFileSystemAccessTests();
     PerformArchiveExtensionTests();
     PerformFolderArchiveChangeTests();
+    PerformLateFileTests( !vfs.CreateArchiveWriter( "zip" ).IsNULL() || TestArchiveUtils::LoadVfsPlugin( "vfspluginZIP" ) );
 }
 
 /*-------------------------------------------------------------------------*/

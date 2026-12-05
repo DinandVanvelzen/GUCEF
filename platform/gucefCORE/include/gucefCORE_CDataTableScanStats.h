@@ -50,7 +50,7 @@ namespace CORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Counters of a scan (section 6.4). Event data of CDataTableScan::ScanFinishedEvent.
+ *  Counters of a scan. Event data of CDataTableScan::ScanFinishedEvent.
  */
 class GUCEF_CORE_PUBLIC_CPP CDataTableScanStats : public CICloneable
 {

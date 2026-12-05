@@ -46,7 +46,7 @@ namespace CORE {
 
 /**
  *  What is known of a column while its values are looked at: which types it can still be. A value can only turn
- *  possibilities off, so the type that results can only get wider with more rows (section 11.1 of the design):
+ *  possibilities off, so the type that results can only get wider with more rows:
  *  bool, int64, decimal(p,s), float64, date, timestamp(us,utc), utf8.
  */
 class CCsvColumnInference

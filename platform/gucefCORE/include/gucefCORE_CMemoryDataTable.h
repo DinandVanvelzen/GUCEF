@@ -53,13 +53,13 @@ class CDataTableBufferPool;
 class CMemoryDataTableData;
 
 /**
- *  A table held in memory as full batches of its schema (section 4.5 of the data tables design): the reference
+ *  A table held in memory as full batches of its schema: the reference
  *  implementation of CIDataTable, for tests, small derived results and as a cache.
  *
  *  The whole table is one partition, without key values and with an empty path. Each batch is a row group of at most
  *  storage.rowGroupRowCount rows of the definition, with exact column statistics made when it is stored, so scans
  *  prune row groups like any backend; scans go through the shared CDataTableScan and slice the stored batches without
- *  copying them. Writes follow 7.1: INSERT appends (refusing an existing primary key with CONFLICT), UPSERT replaces
+ *  copying them. Writes: INSERT appends (refusing an existing primary key with CONFLICT), UPSERT replaces
  *  rows by primary key, REPLACE_PARTITIONS replaces all rows; with a primary key or a sort key the rows are kept
  *  sorted by the sort key and the batches are made anew, without them an INSERT only adds batches.
  *
@@ -116,7 +116,7 @@ class GUCEF_CORE_PUBLIC_CPP CMemoryDataTable : public CIDataTable
     virtual TDataTableStatus ListPartitions( const CDataTableQuery& partitionFilter, bool withFileStats, CDataTablePartitionInfo::TPartitionInfoVector& partitions ) GUCEF_VIRTUAL_OVERRIDE;
     virtual CFutureResult ListPartitionsAsync( const CDataTableQuery& partitionFilter, bool withFileStats, ThreadPoolPtr threadPool = ThreadPoolPtr() ) GUCEF_VIRTUAL_OVERRIDE;
 
-    /** Makes the rows canonical (7.2) when an INSERT appended batches since, or always with force */
+    /** Makes the rows canonical when an INSERT appended batches since, or always with force */
     virtual TDataTableStatus Compact( const CDataTableQuery& partitionFilter, bool force, CDataTableWriteResult& result ) GUCEF_VIRTUAL_OVERRIDE;
     virtual CFutureResult CompactAsync( const CDataTableQuery& partitionFilter, bool force, ThreadPoolPtr threadPool = ThreadPoolPtr() ) GUCEF_VIRTUAL_OVERRIDE;
 

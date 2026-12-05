@@ -27,6 +27,16 @@
 #define GUCEF_CORE_H
 #endif /* GUCEF_CORE_H ? */
 
+#ifndef GUCEF_CORE_CTASKCONSUMER_H
+#include "gucefCORE_CTaskConsumer.h"
+#define GUCEF_CORE_CTASKCONSUMER_H
+#endif /* GUCEF_CORE_CTASKCONSUMER_H ? */
+
+#ifndef GUCEF_CORE_CTASKMANAGER_H
+#include "gucefCORE_CTaskManager.h"
+#define GUCEF_CORE_CTASKMANAGER_H
+#endif /* GUCEF_CORE_CTASKMANAGER_H ? */
+
 #ifndef GUCEF_MT_H
 #include "gucefMT.h"
 #define GUCEF_MT_H
@@ -333,6 +343,90 @@ NowMs( void )
 {
     return CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
 }
+
+/** The number of names the writers of the no-replace race meet at, one after the other */
+const UInt32 NoReplaceRaceRounds = 40;
+
+/**
+ *  A task of the task manager that stores a document of its own under each name of a row, without overwrite: all
+ *  writers wait for each other before each name, so that they store under the same name at the same time
+ */
+class CNoReplaceStoreWriter : public CORE::CTaskConsumer
+{
+    public:
+
+    CNoReplaceStoreWriter( const CORE::CString& vfsDir, UInt32 writerId, UInt32 writerCount, MT::CTAtomic< UInt32 >* arrivals, MT::CTAtomic< UInt32 >* stores, MT::CTAtomic< UInt32 >* winners )
+        : CORE::CTaskConsumer()
+        , m_vfsDir( vfsDir )
+        , m_writerId( writerId )
+        , m_writerCount( writerCount )
+        , m_arrivals( arrivals )
+        , m_stores( stores )
+        , m_winners( winners )
+        , m_errors( 0 )
+        , m_done( false )
+    {GUCEF_TRACE;
+
+    }
+
+    virtual CORE::CString GetType( void ) const GUCEF_VIRTUAL_OVERRIDE { return "TestVfsMountLocking::CNoReplaceStoreWriter"; }
+
+    virtual void OnTaskEnded( CORE::CTaskPtr, bool ) GUCEF_VIRTUAL_OVERRIDE { m_done.Store( true ); }
+
+    static void FillDocument( CORE::CDynamicBuffer& document, UInt32 writerId )
+    {GUCEF_TRACE;
+
+        // big enough that writing and syncing it takes a while, every byte names the writer
+        UInt8 block[ 1024 ];
+        memset( block, (int) ( 'A' + writerId ), sizeof( block ) );
+        document.Clear( true );
+        for ( UInt32 i=0; i<64; ++i )
+            document.Append( block, sizeof( block ) );
+    }
+
+    virtual bool OnTaskCycle( CORE::CTaskPtr ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+        CORE::CDynamicBuffer document;
+        FillDocument( document, m_writerId );
+
+        for ( UInt32 round=0; round<NoReplaceRaceRounds; ++round )
+        {
+            // all writers arrive before any of them stores under the name of the round
+            m_arrivals[ round ].FetchAdd( 1 );
+            const UInt64 deadline = NowMs() + 30000;
+            UInt32 spins = 0;
+            while ( m_arrivals[ round ].Load() < m_writerCount )
+            {
+                if ( 0 == ( ++spins % 4096 ) && NowMs() > deadline )
+                {
+                    m_errors.FetchAdd( 1 );
+                    return true;
+                }
+            }
+
+            const CORE::CString path = m_vfsDir + "race" + CORE::ToString( round ) + ".bin";
+            if ( vfs.StoreAsFileAtomically( path, document, false ) )
+            {
+                m_stores[ round ].FetchAdd( 1 );
+                m_winners[ round ].Store( m_writerId + 1 );
+            }
+        }
+        return true;
+    }
+
+    CORE::CString m_vfsDir;
+    UInt32 m_writerId;
+    UInt32 m_writerCount;
+    MT::CTAtomic< UInt32 >* m_arrivals;
+    MT::CTAtomic< UInt32 >* m_stores;
+    MT::CTAtomic< UInt32 >* m_winners;
+    MT::CTAtomic< UInt32 > m_errors;
+    MT::CTAtomic< bool > m_done;
+};
+
+typedef CORE::CTSharedPtr< CNoReplaceStoreWriter, MT::CMutex > TNoReplaceStoreWriterPtr;
 
 /** An archive of the file system that stands for one of a remote place: it has the remote interface and its calls can be held at a gate, as a call waits for the network */
 class CGatedRemoteArchive : public VFS::CFileSystemArchive, public VFS::CIRemoteArchive
@@ -997,6 +1091,75 @@ PerformVfsMountLockingTests( void )
 
             // a path that no writeable mount serves
             ASSERT_FALSE( vfs.StoreAsFileAtomically( "/nosuchatomicmount/file.json", first ) );
+            ASSERT_TRUE( vfs.UnmountArchiveByName( name ) );
+        }
+        vfs.UnregisterArchiveFactory( "genericatomicarchive" );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "StoreAsFileAtomically without overwrite: of writers that store under one name at the same time exactly one succeeds and the file is its document, whole" )
+    try
+    {
+        VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+        TGenericAtomicStoreArchiveFactory genericFactory;
+        vfs.RegisterArchiveFactory( "genericatomicarchive", genericFactory );
+
+        // the threads are tasks of the task manager, like every thread
+        CORE::ThreadPoolPtr threadPool = CORE::CCoreGlobal::Instance()->GetTaskManager().GetOrCreateThreadPool( "VfsNoReplaceRace" );
+        ASSERT_FALSE( threadPool.IsNULL() );
+
+        const UInt32 writerCount = 4;
+        for ( UInt32 variant=0; variant<2; ++variant )
+        {
+            CTempDir directory( "noreplacerace" );
+            const CORE::CString name = CORE::CString( "NoReplaceRace" ) + CORE::ToString( variant );
+            const CORE::CString mount = CORE::CString( "noreplacerace" ) + CORE::ToString( variant ) + "/";
+            ASSERT_TRUE( vfs.AddRoot( directory.GetPath(), name, true, false, mount, ( 0 == variant ? VFS::CVFS::FileSystemArchiveTypeName : CORE::CString( "genericatomicarchive" ) ) ) );
+
+            MT::CTAtomic< UInt32 > arrivals[ NoReplaceRaceRounds ];
+            MT::CTAtomic< UInt32 > stores[ NoReplaceRaceRounds ];
+            MT::CTAtomic< UInt32 > winners[ NoReplaceRaceRounds ];
+            TNoReplaceStoreWriterPtr writers[ writerCount ];
+            for ( UInt32 i=0; i<writerCount; ++i )
+            {
+                writers[ i ] = TNoReplaceStoreWriterPtr( GUCEF_NEW CNoReplaceStoreWriter( "/" + mount, i, writerCount, arrivals, stores, winners ) );
+                ASSERT_FALSE( threadPool->StartTaskWithConsumer( writers[ i ] ).HasNoFuture() );
+            }
+            for ( UInt32 i=0; i<writerCount; ++i )
+            {
+                for ( Int32 waited=0; !writers[ i ]->m_done.Load() && waited<120000; waited+=5 )
+                    MT::PrecisionDelay( 5 );
+                ASSERT_TRUE( writers[ i ]->m_done.Load() );
+                ASSERT_TRUE( 0 == writers[ i ]->m_errors.Load() );
+            }
+
+            UInt32 roundsWithMoreThanOneStore = 0;
+            UInt32 roundsWithForeignContent = 0;
+            for ( UInt32 round=0; round<NoReplaceRaceRounds; ++round )
+            {
+                if ( 1 != stores[ round ].Load() )
+                    ++roundsWithMoreThanOneStore;
+
+                // the file holds the document of the writer that was told it stored it
+                CORE::CDynamicBuffer expected;
+                const UInt32 winner = winners[ round ].Load();
+                CNoReplaceStoreWriter::FillDocument( expected, 0 < winner ? winner - 1 : 0 );
+                CORE::CDynamicBuffer loaded;
+                if ( 0 == winner || !vfs.LoadFile( loaded, "/" + mount + "race" + CORE::ToString( round ) + ".bin", "rb" ) ||
+                     loaded.GetDataSize() != expected.GetDataSize() || 0 != memcmp( loaded.GetConstBufferPtr(), expected.GetConstBufferPtr(), expected.GetDataSize() ) )
+                    ++roundsWithForeignContent;
+            }
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "No-replace race, variant " << variant << ": " << roundsWithMoreThanOneStore << " of " << NoReplaceRaceRounds <<
+                       " names were stored by more than one writer, " << roundsWithForeignContent << " hold another document than the one of the writer told it stored it" );
+            ASSERT_TRUE( 0 == roundsWithMoreThanOneStore );
+            ASSERT_TRUE( 0 == roundsWithForeignContent );
+
+            // only the documents are in the directory: no temporary file is left by the writers that lost
+            ASSERT_TRUE( NoReplaceRaceRounds == CountEntries( directory.GetPath() ) );
             ASSERT_TRUE( vfs.UnmountArchiveByName( name ) );
         }
         vfs.UnregisterArchiveFactory( "genericatomicarchive" );

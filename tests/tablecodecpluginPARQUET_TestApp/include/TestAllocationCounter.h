@@ -20,7 +20,7 @@
 #define TABLECODECPLUGIN_PARQUET_TESTAPP_TESTALLOCATIONCOUNTER_H
 
 /*
- *  The allocation counter of the gucefCORE tests, shared as the data tables design asks: library specific test
+ *  The allocation counter of the gucefCORE tests, shared: library specific test
  *  helpers live with their test app and other test apps include them from there.
  */
 #include "../../gucefCORE_TestApp/include/TestAllocationCounter.h"

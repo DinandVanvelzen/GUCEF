@@ -484,7 +484,7 @@ PerformDateTimeRangeTests( void )
         try
         {
             GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Test 24: HasRangeBegun past range" );
-            // 2024: entirely in the past relative to today (2026-03-01)
+            // 2024: entirely in the past
             CORE::CDateTime past1( 2024, 1,  1, 0, 0, 0, 0, 0 );
             CORE::CDateTime past2( 2024, 12, 31, 23, 59, 0, 0, 0 );
             CORE::CDateTimeRange pastRange( past1, past2 );
@@ -517,7 +517,7 @@ PerformDateTimeRangeTests( void )
         try
         {
             GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Test 26: HasRangeBegun future range" );
-            // 2030: entirely in the future relative to today (2026-03-01)
+            // 2030: entirely in the future
             CORE::CDateTime future1( 2030, 1, 1, 0, 0, 0, 0, 0 );
             CORE::CDateTime future2( 2031, 1, 1, 0, 0, 0, 0, 0 );
             CORE::CDateTimeRange futureRange( future1, future2 );

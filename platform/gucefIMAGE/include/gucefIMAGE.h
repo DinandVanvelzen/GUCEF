@@ -163,26 +163,26 @@ namespace GUCEF
 #define GUCEF_IMAGE_CPNGIMAGECODEC_H
 #endif /* GUCEF_IMAGE_CPNGIMAGECODEC_H ? */
 
+/*
+ *      texture containers with their mipmap levels, and the levels as separate files
+ */
+#ifndef GUCEF_IMAGE_CDDSIMAGECODEC_H
+#include "gucefIMAGE_CDdsImageCodec.h"
+#define GUCEF_IMAGE_CDDSIMAGECODEC_H
+#endif /* GUCEF_IMAGE_CDDSIMAGECODEC_H ? */
+
+#ifndef GUCEF_IMAGE_CKTX2IMAGECODEC_H
+#include "gucefIMAGE_CKtx2ImageCodec.h"
+#define GUCEF_IMAGE_CKTX2IMAGECODEC_H
+#endif /* GUCEF_IMAGE_CKTX2IMAGECODEC_H ? */
+
+#ifndef GUCEF_IMAGE_CMIPLEVELFILESET_H
+#include "gucefIMAGE_CMipLevelFileSet.h"
+#define GUCEF_IMAGE_CMIPLEVELFILESET_H
+#endif /* GUCEF_IMAGE_CMIPLEVELFILESET_H ? */
+
 #endif /* __cplusplus ? */
 /*--------------------------------------------------------------------------*/
 
 #endif /* GUCEFIMAGE_H ? */
-
-/*-------------------------------------------------------------------------//
-//                                                                         //
-//      Info & Changes                                                     //
-//                                                                         //
-//-------------------------------------------------------------------------//
-
-- 27-11-2004 :
-       - Replaced CImageLoaderPlugins with the CIMGCodecManager singleton class.
-       - Added the CIMGCodec class.
-       - Modified include descriptions to match the new structure.
-- 11-03-2004 :
-       - Made the initial version of the library header. The classes here
-         where originally part of one large GUCEF codebase without segmentation.
-
------------------------------------------------------------------------------*/
-
-
 

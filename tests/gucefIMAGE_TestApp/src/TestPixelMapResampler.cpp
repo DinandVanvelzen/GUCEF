@@ -135,7 +135,7 @@ PerformPixelMapResamplerTests( void )
         const Float32 down[ 6 ] = { 0.0f, 1.0f, 0.25f, 0.75f, 0.5f, 0.0f };
         const Float32 up[ 3 ] = { 0.2f, 0.9f, 0.4f };
 
-        // Independent calculation of the same filters (see the design: box is area sampling, kaiser is a sinc with a Kaiser window of alpha 4 and support 3)
+        // Independent calculation of the same filters (box is area sampling, kaiser is a sinc with a Kaiser window of alpha 4 and support 3)
         const Float32 goldenDown[ 4 ][ 3 ] = { { 0.5f, 0.5f, 0.25f }, { 0.40625f, 0.5625f, 0.28125f }, { 0.410349f, 0.644065f, 0.271691f }, { 0.413284f, 0.649643f, 0.274164f } };
         const Float32 goldenUp[ 4 ][ 5 ] = { { 0.2f, 0.433333f, 0.9f, 0.566667f, 0.4f }, { 0.2f, 0.48f, 0.9f, 0.6f, 0.4f },
                                              { 0.124152f, 0.510409f, 0.9f, 0.651983f, 0.335794f }, { 0.12272f, 0.513049f, 0.9f, 0.656318f, 0.335374f } };

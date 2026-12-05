@@ -144,70 +144,79 @@ CIMGCodec::Decode( CORE::CIOAccess& source ,
 /*-------------------------------------------------------------------------*/
 
 bool
+CIMGCodec::SerializeImage( const CImage& image   ,
+                           CORE::CIOAccess& dest )
+{GUCEF_TRACE;
+
+    if ( !image.HasFrames() )
+        return false;
+
+    // Fill our header
+    TImageInfo imageInfo;
+    imageInfo.version = GUCEF_IMAGE_TIMAGEINFO_VERSION;
+    imageInfo.nrOfFramesInImage = image.GetFrameCount();
+    imageInfo.loopCount = image.GetLoopCount();
+
+    // write header
+    bool success = 1 == dest.Write( &imageInfo, sizeof( TImageInfo ), 1 );
+
+    // Now we add each frame's info + mipmap info
+    TImageFrameInfo frameInfo;
+    frameInfo.version = GUCEF_IMAGE_TIMAGEFRAMEINFO_VERSION;
+    TImageMipMapLevelInfo mipMapInfo;
+    mipMapInfo.version = GUCEF_IMAGE_TIMAGEMIPMAPLEVELINFO_VERSION;
+    const CImage::TMipMapList* mipMapList = GUCEF_NULL;
+    const TPixelMapPtr* pixelMap = GUCEF_NULL;
+    for ( UInt32 frameNr=0; success && frameNr<imageInfo.nrOfFramesInImage; ++frameNr )
+    {
+        mipMapList = &image.GetFrame( frameNr );
+        frameInfo.nrOfMipmapLevels = static_cast< UInt32 >( mipMapList->size() );
+        frameInfo.frameDurationInMs = image.GetFrameDurationInMs( frameNr );
+        success = 1 == dest.Write( &frameInfo, sizeof( TImageFrameInfo ), 1 );
+
+        // Now we add the info for each mipmap level
+        for ( UInt32 mipLvl=0; success && mipLvl<frameInfo.nrOfMipmapLevels; ++mipLvl )
+        {
+            pixelMap = &(*mipMapList)[ mipLvl ];
+            mipMapInfo.frameWidth = (*pixelMap)->GetWidthInPixels();
+            mipMapInfo.frameHeight = (*pixelMap)->GetHeightInPixels();
+            mipMapInfo.pixelStorageFormat = (*pixelMap)->GetPixelStorageFormat();
+            mipMapInfo.pixelComponentDataType = (*pixelMap)->GetPixelComponentDataType();
+
+            success = 1 == dest.Write( &mipMapInfo, sizeof( TImageMipMapLevelInfo ), 1 );
+        }
+    }
+
+    // Now it is time to add the pixel data itself
+    for ( UInt32 frameNr=0; success && frameNr<imageInfo.nrOfFramesInImage; ++frameNr )
+    {
+        mipMapList = &image.GetFrame( frameNr );
+        for ( UInt32 mipLvl=0; success && mipLvl<mipMapList->size(); ++mipLvl )
+        {
+            pixelMap = &(*mipMapList)[ mipLvl ];
+            success = 1 == dest.Write( (*pixelMap)->GetDataPtr(), (*pixelMap)->GetTotalSizeInBytes(), 1 );
+        }
+    }
+    return success;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CIMGCodec::Encode( const CImage& inputImage       ,
                    CORE::CIOAccess& encodedOutput )
 {GUCEF_TRACE;
 
-    if ( inputImage.HasFrames() )
-    {    
-        CORE::CDynamicBuffer inputBuffer( 102400, true );
-        CORE::CDynamicBufferAccess bufferAccess( &inputBuffer, false );
-        
-        // Fill our header
-        TImageInfo imageInfo;
-        imageInfo.version = GUCEF_IMAGE_TIMAGEINFO_VERSION;
-        imageInfo.nrOfFramesInImage = inputImage.GetFrameCount();
-        imageInfo.loopCount = inputImage.GetLoopCount();
+    CORE::CDynamicBuffer inputBuffer( 102400, true );
+    CORE::CDynamicBufferAccess bufferAccess( &inputBuffer, false );
+    if ( !SerializeImage( inputImage, bufferAccess ) )
+        return false;
 
-        // write header
-        bufferAccess.Write( &imageInfo, sizeof( TImageInfo ), 1 );
-        
-        // Now we add each frame's info + mipmap info
-        TImageFrameInfo frameInfo;
-        frameInfo.version = GUCEF_IMAGE_TIMAGEFRAMEINFO_VERSION;
-        TImageMipMapLevelInfo mipMapInfo;
-        mipMapInfo.version = GUCEF_IMAGE_TIMAGEMIPMAPLEVELINFO_VERSION;
-        const CImage::TMipMapList* mipMapList = GUCEF_NULL;
-        const TPixelMapPtr* pixelMap = GUCEF_NULL;
-        for ( UInt32 frameNr=0; frameNr<imageInfo.nrOfFramesInImage; ++frameNr )
-        {   
-            mipMapList = &inputImage.GetFrame( frameNr );
-            frameInfo.nrOfMipmapLevels = static_cast< UInt32 >( mipMapList->size() );
-            frameInfo.frameDurationInMs = inputImage.GetFrameDurationInMs( frameNr );
-            bufferAccess.Write( &frameInfo, sizeof( TImageFrameInfo ), 1 );
-            
-            // Now we add the info for each mipmap level
-            for ( UInt32 mipLvl=0; mipLvl<frameInfo.nrOfMipmapLevels; ++mipLvl )
-            {
-                pixelMap = &(*mipMapList)[ mipLvl ];
-                mipMapInfo.frameWidth = (*pixelMap)->GetWidthInPixels();
-                mipMapInfo.frameHeight = (*pixelMap)->GetHeightInPixels();
-                mipMapInfo.pixelStorageFormat = (*pixelMap)->GetPixelStorageFormat();
-                mipMapInfo.pixelComponentDataType = (*pixelMap)->GetPixelComponentDataType();
-                
-                bufferAccess.Write( &mipMapInfo, sizeof( TImageMipMapLevelInfo ), 1 );
-            }
-        }
-        
-        // Now it is time to add the pixel data itself
-        for ( UInt32 frameNr=0; frameNr<imageInfo.nrOfFramesInImage; ++frameNr )
-        {
-            mipMapList = &inputImage.GetFrame( frameNr );
-            for ( UInt32 mipLvl=0; mipLvl<mipMapList->size(); ++mipLvl )
-            {
-                pixelMap = &(*mipMapList)[ mipLvl ];
-                bufferAccess.Write( (*pixelMap)->GetDataPtr(), (*pixelMap)->GetTotalSizeInBytes(), 1 );
-            }
-        }
-        
-        // We have now merged all the image object data into a single buffer using the decoded 'ImageCodec' format
-        // It is time to perform the actual Encode(), which reads the buffer from its start
-        bufferAccess.Setpos( 0 );
-        return Encode( bufferAccess  ,
-                       encodedOutput );
-    }
-
-    return false;
+    // We have now merged all the image object data into a single buffer using the decoded 'ImageCodec' format
+    // It is time to perform the actual Encode(), which reads the buffer from its start
+    bufferAccess.Setpos( 0 );
+    return Encode( bufferAccess  ,
+                   encodedOutput );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -250,6 +259,7 @@ CIMGCodec::Decode( CORE::CIOAccess& encodedInput ,
             if ( ( bytesRead != 1 )                                                 ||
                  ( currentFrame->version != GUCEF_IMAGE_TIMAGEFRAMEINFO_VERSION )  )
             {
+                for ( UInt32 m=0; m<i; ++m ) delete []imageFrameInfo[ m ].mipmapLevel;
                 delete []imageFrameInfo;
                 return false;
             }
@@ -265,7 +275,7 @@ CIMGCodec::Decode( CORE::CIOAccess& encodedInput ,
                 if ( ( bytesRead != 1 )                                                ||
                      ( mipMapLevel->version != GUCEF_IMAGE_TIMAGEMIPMAPLEVELINFO_VERSION )  )
                 {
-                    for ( UInt32 m=0; m<n; ++m ) delete []imageFrameInfo[ m ].mipmapLevel;
+                    for ( UInt32 m=0; m<=i; ++m ) delete []imageFrameInfo[ m ].mipmapLevel;
                     delete []imageFrameInfo;
                     return false;
                 }
@@ -276,16 +286,17 @@ CIMGCodec::Decode( CORE::CIOAccess& encodedInput ,
         CImage::TFrameList frameList;
         CImage::TMipMapList mipMapList;
         std::vector< UInt32 > frameDurations;
-        UInt64 bufferOffset = bufferAccess.Tell();        
-        char* pixelBuffer = static_cast< char* >( outputBuffer.GetBufferPtr() ) + bufferOffset;
+        UInt64 bufferOffset = bufferAccess.Tell();
+        const char* buffer = static_cast< const char* >( outputBuffer.GetConstBufferPtr() );
+        bool complete = true;
         for ( UInt32 i=0; i<imageInfo.nrOfFramesInImage; ++i )
         {
             TImageFrameInfo* currentFrame = &imageFrameInfo[ i ].frameInfo;
-            for ( UInt32 n=0; n<currentFrame->nrOfMipmapLevels; ++n )
+            for ( UInt32 n=0; complete && n<currentFrame->nrOfMipmapLevels; ++n )
             {
                 // Create a pixelmap using the information we obtained + out pixelBuffer pointer
                 TImageMipMapLevelInfo* mipMapLevel = &imageFrameInfo[ i ].mipmapLevel[ n ].mipLevelInfo;
-                
+
                 // Obtain the expected pixel map size in bytes
                 TPixelStorageFormat pixelStorageFormat = (TPixelStorageFormat) mipMapLevel->pixelStorageFormat;
                 TBuildinDataType pixelComponentDataType = (TBuildinDataType) mipMapLevel->pixelComponentDataType;
@@ -293,60 +304,44 @@ CIMGCodec::Decode( CORE::CIOAccess& encodedInput ,
                                                                           mipMapLevel->frameHeight ,
                                                                           pixelStorageFormat       ,
                                                                           pixelComponentDataType   );
-                
+
                 // Check to make sure the buffer is large enough for the data we expect
                 if ( pixelMapSize <= outputBuffer.GetDataSize() - bufferOffset )
                 {
-                    CPixelMap* pixelMap = new CPixelMap( pixelBuffer              ,
+                    CPixelMap* pixelMap = new CPixelMap( buffer + bufferOffset    ,
                                                          mipMapLevel->frameWidth  ,
                                                          mipMapLevel->frameHeight ,
                                                          pixelStorageFormat       ,
-                                                         pixelComponentDataType   );                    
-                    
+                                                         pixelComponentDataType   );
+
                     // Add this mipmap level to the frame
                     mipMapList.push_back( TPixelMapPtr( pixelMap ) );
-                    
-                    if ( i+1 < imageInfo.nrOfFramesInImage )
-                    {
-                        // Jump to the next image component in the buffer
-                        UInt32 pixelBlockSize = ( mipMapLevel->frameWidth * mipMapLevel->frameHeight ) * pixelMap->GetSizeOfPixelInBytes();
-                        bufferOffset += pixelBlockSize;
-                        if ( bufferOffset < outputBuffer.GetDataSize() )
-                        {
-                            pixelBuffer += pixelBlockSize;
-                        }
-                        else
-                        {
-                            // oh oh,.. we ran out of pixels in our buffer even though our image info
-                            // suggests we should have more pixels
-                            for ( UInt32 m=n; m<currentFrame->nrOfMipmapLevels; ++m ) delete []imageFrameInfo[ m ].mipmapLevel;
-                            delete []imageFrameInfo;
-                            return false;
-                        }
-                    }
+
+                    // the pixels of the next level follow directly
+                    bufferOffset += pixelMapSize;
                 }
                 else
                 {
                     // oh oh,.. we ran out of pixels in our buffer even though our image info
                     // suggests we should have more pixels
-                    for ( UInt32 m=n; m<currentFrame->nrOfMipmapLevels; ++m ) delete []imageFrameInfo[ m ].mipmapLevel;
-                    delete []imageFrameInfo;
-                    return false;
+                    complete = false;
                 }
             }
-            
+
             // Add the frame with all it's mipmap levels to the frame list
             frameList.push_back( mipMapList );
             frameDurations.push_back( currentFrame->frameDurationInMs );
             mipMapList.clear();
-            
+
             // Clean up our info storage
             delete []imageFrameInfo[ i ].mipmapLevel;
         }
-                
+
         // Clean up our info storage
         delete []imageFrameInfo;
-        
+        if ( !complete )
+            return false;
+
         // Assign the parsed data to the output image object
         outputImage.Assign( frameList );
         outputImage.SetLoopCount( imageInfo.loopCount );

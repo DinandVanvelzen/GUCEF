@@ -104,7 +104,7 @@ typedef GUCEF::vector< SParquetColumnInfo > TParquetColumnInfoVector;
 //-------------------------------------------------------------------------*/
 
 /**
- *  The type mapping of section 13.6 of the data tables design, both ways, and the statistics values.
+ *  The type mapping between parquet and data table types, both ways, and the statistics values.
  *
  *  Reading: a flat schema is a root group whose children are primitive leaves, REQUIRED or OPTIONAL. Leaves under nested
  *  groups and REPEATED fields are counted in the leaf order (the column chunks of a row group follow it) and become

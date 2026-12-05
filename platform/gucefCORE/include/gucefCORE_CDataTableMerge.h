@@ -57,7 +57,7 @@ namespace CORE {
 class CDataTableBufferPool;
 
 /**
- *  The row level work of a copy-on-write partition change (section 7.2 of the data tables design), shared by every
+ *  The row level work of a copy-on-write partition change, shared by every
  *  backend that rewrites a partition: CMemoryDataTable, CFileDataTable and the VFS backend. Batches given and made
  *  here hold every column of the schema, in schema order, without a selection ("full batches").
  *  Reentrant: all state is in the arguments.

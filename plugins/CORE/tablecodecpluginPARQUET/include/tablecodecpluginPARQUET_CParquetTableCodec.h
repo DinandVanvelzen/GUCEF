@@ -58,7 +58,7 @@ namespace PARQUET {
 
 /**
  *  The parquet table codec, type "parquet", file extension parquet: a GUCEF implementation of the subset of Apache
- *  Parquet in section 13 of the data tables design (no Arrow, no Thrift library). Shared; every member is reentrant.
+ *  Parquet (no Arrow, no Thrift library). Shared; every member is reentrant.
  *
  *  Read options (the CValueList of ReadMetaData() and CreateReader()): maxFooterBytes, maxMetaDataBytes, maxPageBytes,
  *  maxChunkBytes, ioCoalesceGapBytes and validateUtf8, see SParquetReadOptions. Writer options: CDataTableWriterOptions;

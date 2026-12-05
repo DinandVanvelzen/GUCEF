@@ -726,7 +726,7 @@ PerformDateTimeTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    // Regression: on Linux the time difference 'from A towards B' had its sign inverted
+    // the time difference 'from A towards B' is positive when B is later
     GUCEF_TESTFW_TESTCASE( "Test: Time difference towards a later time is positive" )
         try
         {
@@ -741,7 +741,7 @@ PerformDateTimeTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    // Regression: on Linux the day of the month was shifted by one in the conversions to and from the O/S
+    // the conversions to and from the O/S keep the day of the month
     GUCEF_TESTFW_TESTCASE( "Test: Conversion to and from unix time keeps the date" )
         try
         {
@@ -765,7 +765,7 @@ PerformDateTimeTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    // Regression: on Linux the timezone offset was ignored when converting to UTC
+    // the conversion to UTC applies the timezone offset
     GUCEF_TESTFW_TESTCASE( "Test: A local time with a timezone offset converts to the right UTC time" )
         try
         {
@@ -791,7 +791,7 @@ PerformDateTimeTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    // Regression: on Linux the current date used the day of the week instead of the day of the month
+    // the current date carries the day of the month
     GUCEF_TESTFW_TESTCASE( "Test: The current local and UTC date-times match the C library" )
         try
         {

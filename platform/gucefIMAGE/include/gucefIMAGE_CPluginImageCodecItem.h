@@ -86,7 +86,7 @@ class CPluginImageCodecItem : public CIImageCodec
     /** What the plugin states for the codec: encode and/or decode */
     virtual UInt32 GetCapabilities( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
-    /** IMAGECAPABILITY_MULTIPLE_FRAMES when the plugin states GUCEF_CODEC_CAPABILITY_MULTIPLE_FRAMES for the codec; the plugin interface has nothing about mipmap levels */
+    /** IMAGECAPABILITY_MULTIPLE_FRAMES and IMAGECAPABILITY_MIP_LEVELS when the plugin states GUCEF_CODEC_CAPABILITY_MULTIPLE_FRAMES and _MIP_LEVELS for the codec */
     virtual UInt32 GetImageCapabilities( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     virtual CORE::CString GetFamilyName( void ) const GUCEF_VIRTUAL_OVERRIDE;
@@ -124,14 +124,3 @@ typedef CORE::CTSharedPtr< CPluginImageCodecItem, MT::CMutex > TPluginImageCodec
 /*-------------------------------------------------------------------------*/
 
 #endif /* GUCEF_IMAGE_CPLUGINIMAGECODECITEM_H ? */
-
-/*-------------------------------------------------------------------------//
-//                                                                         //
-//      Info & Changes                                                     //
-//                                                                         //
-//-------------------------------------------------------------------------//
-
-- 20-07-2005 :
-        - Dinand: Added this class
-
----------------------------------------------------------------------------*/

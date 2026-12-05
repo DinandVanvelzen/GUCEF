@@ -435,12 +435,105 @@ PerformMipChainGeneratorTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "MipChain: With alpha weighting transparent texels add no colour, without it they do" )
+    try
+    {
+        // a 2x1 picture: opaque red on the left, transparent green on the right
+        const UInt8 pixels[ 8 ] = { 255, 0, 0, 255,   0, 255, 0, 0 };
+        IMAGE::CPixelMap map( pixels, 2, 1, IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8 );
+
+        const IMAGE::TResampleFilter filters[ 2 ] = { IMAGE::RESAMPLEFILTER_BOX, IMAGE::RESAMPLEFILTER_KAISER };
+        for ( UInt32 f=0; f<2; ++f )
+        {
+            IMAGE::CMipChainSettings settings;
+            settings.filter = filters[ f ];
+            IMAGE::CMipChainGenerator::TPixelMapPtrVector levels;
+            ASSERT_TRUE( IMAGE::CMipChainGenerator::Generate( map, settings, levels ) && 2 == levels.size() );
+            const UInt8* plain = static_cast< const UInt8* >( levels[ 1 ]->GetDataPtr() );
+            // half red and half green in linear light, which is 188 in sRGB
+            ASSERT_TRUE( 188 == plain[ 0 ] && 188 == plain[ 1 ] && 0 == plain[ 2 ] && Difference( plain[ 3 ], 128 ) <= 1 );
+
+            settings.alphaWeighted = true;
+            ASSERT_TRUE( IMAGE::CMipChainGenerator::Generate( map, settings, levels ) && 2 == levels.size() );
+            const UInt8* weighted = static_cast< const UInt8* >( levels[ 1 ]->GetDataPtr() );
+            ASSERT_TRUE( 255 == weighted[ 0 ] && 0 == weighted[ 1 ] && 0 == weighted[ 2 ] && Difference( weighted[ 3 ], 128 ) <= 1 );
+            // level 0 is kept as it is
+            ASSERT_TRUE( 0 == memcmp( levels[ 0 ]->GetDataPtr(), pixels, 8 ) );
+
+            // linear colour and BGRA order
+            settings.colourSpace = IMAGE::COLOURSPACE_LINEAR;
+            const UInt8 bgraPixels[ 8 ] = { 0, 0, 200, 255,   0, 255, 0, 0 };
+            IMAGE::CPixelMap bgra( bgraPixels, 2, 1, IMAGE::PSF_BGRA, GUCEF::DATATYPE_UINT8 );
+            ASSERT_TRUE( IMAGE::CMipChainGenerator::Generate( bgra, settings, levels ) && 2 == levels.size() );
+            const UInt8* swapped = static_cast< const UInt8* >( levels[ 1 ]->GetDataPtr() );
+            ASSERT_TRUE( 0 == swapped[ 0 ] && 0 == swapped[ 1 ] && 200 == swapped[ 2 ] && Difference( swapped[ 3 ], 128 ) <= 1 );
+
+            // alpha coverage scales the alpha after the division and leaves the colour
+            settings.alphaCoverageCutoff = 0.75f;
+            ASSERT_TRUE( IMAGE::CMipChainGenerator::Generate( bgra, settings, levels ) && 2 == levels.size() );
+            const UInt8* covered = static_cast< const UInt8* >( levels[ 1 ]->GetDataPtr() );
+            ASSERT_TRUE( 0 == covered[ 0 ] && 0 == covered[ 1 ] && 200 == covered[ 2 ] && covered[ 3 ] > 180 );
+            settings.alphaCoverageCutoff = -1.0f;
+
+            // nothing covered: no colour
+            const UInt8 clearPixels[ 8 ] = { 10, 20, 30, 0,   40, 50, 60, 0 };
+            IMAGE::CPixelMap clear( clearPixels, 2, 1, IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8 );
+            ASSERT_TRUE( IMAGE::CMipChainGenerator::Generate( clear, settings, levels ) && 2 == levels.size() );
+            const UInt8* none = static_cast< const UInt8* >( levels[ 1 ]->GetDataPtr() );
+            ASSERT_TRUE( 0 == none[ 0 ] && 0 == none[ 1 ] && 0 == none[ 2 ] && 0 == none[ 3 ] );
+
+            // data channels are independent of each other: the setting does not apply to them
+            IMAGE::CMipChainSettings data;
+            data.filter = filters[ f ];
+            data.content = IMAGE::IMAGECONTENT_DATA;
+            IMAGE::CMipChainGenerator::TPixelMapPtrVector dataLevels;
+            ASSERT_TRUE( IMAGE::CMipChainGenerator::Generate( map, data, dataLevels ) );
+            data.alphaWeighted = true;
+            ASSERT_TRUE( IMAGE::CMipChainGenerator::Generate( map, data, levels ) );
+            ASSERT_TRUE( 2 == levels.size() && 2 == dataLevels.size() && 0 == memcmp( levels[ 1 ]->GetDataPtr(), dataLevels[ 1 ]->GetDataPtr(), 4 ) );
+        }
+
+        // an opaque picture and a picture without alpha come out the same either way
+        IMAGE::TPixelMapPtr foliage = MakeFoliage( 32 );
+        UInt8* foliageData = static_cast< UInt8* >( foliage->GetDataPtr() );
+        for ( UInt32 i=0; i<32 * 32; ++i )
+            foliageData[ i * 4 + 3 ] = 255;
+        IMAGE::CPixelMap rgb( GUCEF_NULL, 16, 16, IMAGE::PSF_RGB, GUCEF::DATATYPE_UINT8 );
+        for ( UInt32 i=0; i<16 * 16 * 3; ++i )
+            static_cast< UInt8* >( rgb.GetDataPtr() )[ i ] = (UInt8) ( i * 11 );
+        const IMAGE::CPixelMap* const same[ 2 ] = { foliage.GetPointerAlways(), &rgb };
+        for ( UInt32 m=0; m<2; ++m )
+        {
+            IMAGE::CMipChainSettings settings;
+            IMAGE::CMipChainGenerator::TPixelMapPtrVector plain, weighted;
+            ASSERT_TRUE( IMAGE::CMipChainGenerator::Generate( *same[ m ], settings, plain ) );
+            settings.alphaWeighted = true;
+            ASSERT_TRUE( IMAGE::CMipChainGenerator::Generate( *same[ m ], settings, weighted ) );
+            ASSERT_TRUE( plain.size() == weighted.size() );
+            Int32 largest = 0;
+            for ( size_t l=0; l<plain.size() && l<weighted.size(); ++l )
+            {
+                const UInt8* a = static_cast< const UInt8* >( plain[ l ]->GetDataPtr() );
+                const UInt8* b = static_cast< const UInt8* >( weighted[ l ]->GetDataPtr() );
+                for ( UInt32 i=0; i<plain[ l ]->GetTotalSizeInBytes(); ++i )
+                    if ( Difference( a[ i ], b[ i ] ) > largest )
+                        largest = Difference( a[ i ], b[ i ] );
+            }
+            ASSERT_TRUE( largest <= ( 0 == m ? 1 : 0 ) );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "MipChain: The settings round trip through a CDataNode and the type names through strings" )
     try
     {
         IMAGE::CMipChainSettings defaults;
         ASSERT_TRUE( IMAGE::RESAMPLEFILTER_KAISER == defaults.filter && IMAGE::COLOURSPACE_SRGB == defaults.colourSpace && IMAGE::IMAGECONTENT_COLOUR == defaults.content &&
-                     IMAGE::WRAPMODE_REPEAT == defaults.wrapMode && defaults.alphaCoverageCutoff < 0.0f && 1 == defaults.minimumSize && !defaults.normalMapSigned );
+                     IMAGE::WRAPMODE_REPEAT == defaults.wrapMode && defaults.alphaCoverageCutoff < 0.0f && 1 == defaults.minimumSize && !defaults.normalMapSigned && !defaults.alphaWeighted );
 
         IMAGE::CMipChainSettings settings;
         settings.filter = IMAGE::RESAMPLEFILTER_LANCZOS3;
@@ -450,6 +543,7 @@ PerformMipChainGeneratorTests( void )
         settings.alphaCoverageCutoff = 0.375f;
         settings.minimumSize = 8;
         settings.normalMapSigned = true;
+        settings.alphaWeighted = true;
 
         CORE::CDataNode tree;
         ASSERT_TRUE( settings.SaveConfig( tree ) );
@@ -458,7 +552,12 @@ PerformMipChainGeneratorTests( void )
         IMAGE::CMipChainSettings loaded;
         ASSERT_TRUE( loaded.LoadConfig( tree ) );
         ASSERT_TRUE( settings.filter == loaded.filter && settings.colourSpace == loaded.colourSpace && settings.content == loaded.content && settings.wrapMode == loaded.wrapMode &&
-                     settings.alphaCoverageCutoff == loaded.alphaCoverageCutoff && settings.minimumSize == loaded.minimumSize && settings.normalMapSigned == loaded.normalMapSigned );
+                     settings.alphaCoverageCutoff == loaded.alphaCoverageCutoff && settings.minimumSize == loaded.minimumSize && settings.normalMapSigned == loaded.normalMapSigned && settings.alphaWeighted == loaded.alphaWeighted );
+
+        // the copies take every setting
+        IMAGE::CMipChainSettings copied( loaded ), assigned;
+        assigned = loaded;
+        ASSERT_TRUE( copied.alphaWeighted && assigned.alphaWeighted );
 
         // the section itself loads as well, and what it lacks stays as it is
         CORE::CDataNode partial( IMAGE::CMipChainSettings::ConfigSectionName );

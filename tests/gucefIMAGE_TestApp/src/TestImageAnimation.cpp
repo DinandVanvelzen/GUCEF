@@ -420,8 +420,8 @@ static void
 TestBasicInterfaceCodec( void )
 {GUCEF_TRACE;
 
-    // Regression: the decoding of a codec with only the basic interface compared the number of elements read
-    // with the size in bytes of the header, so it failed for every codec that is not known to gucefIMAGE directly
+    // the decoding of a codec with only the basic interface works for a codec that is not known to gucefIMAGE
+    // directly: the number of elements read of the header is not a size in bytes
     GUCEF_TESTFW_TESTCASE( "CImage decodes with a codec that has only the basic codec interface" )
         try
         {

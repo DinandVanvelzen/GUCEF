@@ -795,8 +795,7 @@ PerformVariantStreamTests( void )
         ASSERT_TRUE( rnum == num );
     GUCEF_TESTFW_TESTCASE_END
 
-    // Regression: on Linux std::wstring is UTF-32 (4 byte wchar_t) but was treated as UTF-16
-    // and converting a std::wstring to UTF-8 was not implemented at all
+    // std::wstring is UTF-32 where wchar_t has 4 bytes (Linux) and UTF-16 where it has 2, and converts to UTF-8
     GUCEF_TESTFW_TESTCASE( "Test 40: std::wstring with a code point outside the BMP" )
         GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Test 40: std::wstring with a code point outside the BMP" );
         CORE::CVariantStream stream;

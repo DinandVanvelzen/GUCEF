@@ -17,10 +17,12 @@ set( HEADER_FILES
   include/gucefIMAGEDLLInit.h
   include/gucefIMAGE_CAsyncImageUpscale.h
   include/gucefIMAGE_CChannelOperations.h
+  include/gucefIMAGE_CDdsImageCodec.h
   include/gucefIMAGE_CGUIImageCodec.h
   include/gucefIMAGE_CGupImgImageCodec.h
   include/gucefIMAGE_CIImageCodec.h
   include/gucefIMAGE_CIMGCodec.h
+  include/gucefIMAGE_CIMipLevelFileProvider.h
   include/gucefIMAGE_CImage.h
   include/gucefIMAGE_CImageCodecCapabilities.h
   include/gucefIMAGE_CImageCodecPlugin.h
@@ -34,8 +36,10 @@ set( HEADER_FILES
   include/gucefIMAGE_CImageGlobal.h
   include/gucefIMAGE_CImageUpscaler.h
   include/gucefIMAGE_CImageUpscalerRegistry.h
+  include/gucefIMAGE_CKtx2ImageCodec.h
   include/gucefIMAGE_CMipChainGenerator.h
   include/gucefIMAGE_CMipChainSettings.h
+  include/gucefIMAGE_CMipLevelFileSet.h
   include/gucefIMAGE_CMmpxImageUpscaler.h
   include/gucefIMAGE_CPixel.h
   include/gucefIMAGE_CPixelMap.h
@@ -43,6 +47,7 @@ set( HEADER_FILES
   include/gucefIMAGE_CPixelMapResampler.h
   include/gucefIMAGE_CPluginImageCodecItem.h
   include/gucefIMAGE_CPngImageCodec.h
+  include/gucefIMAGE_CTextureContainerSource.h
   include/gucefIMAGE_ETypes.h
   include/gucefIMAGE_c_image_tags.h
   include/gucefIMAGE_c_imagedata.h
@@ -56,6 +61,7 @@ set( SOURCE_FILES
   src/gucefIMAGE_CAsyncImageUpscale.cpp
   src/gucefIMAGE_CCPluginImageCodecItem.cpp
   src/gucefIMAGE_CChannelOperations.cpp
+  src/gucefIMAGE_CDdsImageCodec.cpp
   src/gucefIMAGE_CGUIImageCodec.cpp
   src/gucefIMAGE_CGupImgImageCodec.cpp
   src/gucefIMAGE_CIImageCodec.cpp
@@ -73,14 +79,17 @@ set( SOURCE_FILES
   src/gucefIMAGE_CImageGlobal.cpp
   src/gucefIMAGE_CImageUpscaler.cpp
   src/gucefIMAGE_CImageUpscalerRegistry.cpp
+  src/gucefIMAGE_CKtx2ImageCodec.cpp
   src/gucefIMAGE_CMipChainGenerator.cpp
   src/gucefIMAGE_CMipChainSettings.cpp
+  src/gucefIMAGE_CMipLevelFileSet.cpp
   src/gucefIMAGE_CMmpxImageUpscaler.cpp
   src/gucefIMAGE_CPixel.cpp
   src/gucefIMAGE_CPixelMap.cpp
   src/gucefIMAGE_CPixelMapChannelAccess.cpp
   src/gucefIMAGE_CPixelMapResampler.cpp
   src/gucefIMAGE_CPngImageCodec.cpp
+  src/gucefIMAGE_CTextureContainerSource.cpp
 )
 
 # Make sure the PLATFORM_HEADER_FILES variable is always defined
@@ -119,7 +128,7 @@ if ( LINUX64 )
 endif( LINUX64 )
 
 if ( OSX )
-  include_directories( ../gucefCORE/include/osx )
+  include_directories( ../gucefCORE/src/osx )
 endif( OSX )
 
 if ( WIN32 )

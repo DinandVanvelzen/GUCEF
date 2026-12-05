@@ -16,13 +16,16 @@
 if (LINUX32)
   set( PLATFORM_HEADER_FILES 
     include/TestChannelOperations.h
+    include/TestDdsImageCodec.h
     include/TestGupImgImageCodec.h
     include/TestImageAnimation.h
     include/TestImageCodecPlugins.h
     include/TestImageCompressorRegistry.h
     include/TestImageConverter.h
     include/TestImageUpscaler.h
+    include/TestKtx2ImageCodec.h
     include/TestMipChainGenerator.h
+    include/TestMipLevelFileSet.h
     include/TestPixelMapConversion.h
     include/TestPixelMapResampler.h
     include/TestPngImageCodec.h
@@ -33,13 +36,16 @@ if (LINUX32)
 
   set( PLATFORM_SOURCE_FILES 
     src/TestChannelOperations.cpp
+    src/TestDdsImageCodec.cpp
     src/TestGupImgImageCodec.cpp
     src/TestImageAnimation.cpp
     src/TestImageCodecPlugins.cpp
     src/TestImageCompressorRegistry.cpp
     src/TestImageConverter.cpp
     src/TestImageUpscaler.cpp
+    src/TestKtx2ImageCodec.cpp
     src/TestMipChainGenerator.cpp
+    src/TestMipLevelFileSet.cpp
     src/TestPixelMapConversion.cpp
     src/TestPixelMapResampler.cpp
     src/TestPngImageCodec.cpp
@@ -52,13 +58,16 @@ if (LINUX32)
 elseif (LINUX64)
   set( PLATFORM_HEADER_FILES 
     include/TestChannelOperations.h
+    include/TestDdsImageCodec.h
     include/TestGupImgImageCodec.h
     include/TestImageAnimation.h
     include/TestImageCodecPlugins.h
     include/TestImageCompressorRegistry.h
     include/TestImageConverter.h
     include/TestImageUpscaler.h
+    include/TestKtx2ImageCodec.h
     include/TestMipChainGenerator.h
+    include/TestMipLevelFileSet.h
     include/TestPixelMapConversion.h
     include/TestPixelMapResampler.h
     include/TestPngImageCodec.h
@@ -69,13 +78,16 @@ elseif (LINUX64)
 
   set( PLATFORM_SOURCE_FILES 
     src/TestChannelOperations.cpp
+    src/TestDdsImageCodec.cpp
     src/TestGupImgImageCodec.cpp
     src/TestImageAnimation.cpp
     src/TestImageCodecPlugins.cpp
     src/TestImageCompressorRegistry.cpp
     src/TestImageConverter.cpp
     src/TestImageUpscaler.cpp
+    src/TestKtx2ImageCodec.cpp
     src/TestMipChainGenerator.cpp
+    src/TestMipLevelFileSet.cpp
     src/TestPixelMapConversion.cpp
     src/TestPixelMapResampler.cpp
     src/TestPngImageCodec.cpp
@@ -88,13 +100,16 @@ elseif (LINUX64)
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
     include/TestChannelOperations.h
+    include/TestDdsImageCodec.h
     include/TestGupImgImageCodec.h
     include/TestImageAnimation.h
     include/TestImageCodecPlugins.h
     include/TestImageCompressorRegistry.h
     include/TestImageConverter.h
     include/TestImageUpscaler.h
+    include/TestKtx2ImageCodec.h
     include/TestMipChainGenerator.h
+    include/TestMipLevelFileSet.h
     include/TestPixelMapConversion.h
     include/TestPixelMapResampler.h
     include/TestPngImageCodec.h
@@ -105,13 +120,16 @@ elseif (WIN32)
 
   set( PLATFORM_SOURCE_FILES 
     src/TestChannelOperations.cpp
+    src/TestDdsImageCodec.cpp
     src/TestGupImgImageCodec.cpp
     src/TestImageAnimation.cpp
     src/TestImageCodecPlugins.cpp
     src/TestImageCompressorRegistry.cpp
     src/TestImageConverter.cpp
     src/TestImageUpscaler.cpp
+    src/TestKtx2ImageCodec.cpp
     src/TestMipChainGenerator.cpp
+    src/TestMipLevelFileSet.cpp
     src/TestPixelMapConversion.cpp
     src/TestPixelMapResampler.cpp
     src/TestPngImageCodec.cpp
@@ -124,13 +142,16 @@ elseif (WIN32)
 elseif (WIN64)
   set( PLATFORM_HEADER_FILES 
     include/TestChannelOperations.h
+    include/TestDdsImageCodec.h
     include/TestGupImgImageCodec.h
     include/TestImageAnimation.h
     include/TestImageCodecPlugins.h
     include/TestImageCompressorRegistry.h
     include/TestImageConverter.h
     include/TestImageUpscaler.h
+    include/TestKtx2ImageCodec.h
     include/TestMipChainGenerator.h
+    include/TestMipLevelFileSet.h
     include/TestPixelMapConversion.h
     include/TestPixelMapResampler.h
     include/TestPngImageCodec.h
@@ -141,13 +162,16 @@ elseif (WIN64)
 
   set( PLATFORM_SOURCE_FILES 
     src/TestChannelOperations.cpp
+    src/TestDdsImageCodec.cpp
     src/TestGupImgImageCodec.cpp
     src/TestImageAnimation.cpp
     src/TestImageCodecPlugins.cpp
     src/TestImageCompressorRegistry.cpp
     src/TestImageConverter.cpp
     src/TestImageUpscaler.cpp
+    src/TestKtx2ImageCodec.cpp
     src/TestMipChainGenerator.cpp
+    src/TestMipLevelFileSet.cpp
     src/TestPixelMapConversion.cpp
     src/TestPixelMapResampler.cpp
     src/TestPngImageCodec.cpp

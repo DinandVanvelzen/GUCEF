@@ -137,7 +137,7 @@ class GUCEF_CORE_PUBLIC_CPP CDataTableAsyncOperationData : public CICloneable
 /*-------------------------------------------------------------------------*/
 
 /**
- *  The task that runs the sync call of a table operation on a pool thread for its async form (4.4). Success
+ *  The task that runs the sync call of a table operation on a pool thread for its async form. Success
  *  completes the future with the result data; failure ends it failed with "<STATUS>: <message>" as extra info,
  *  the message being the table's last error on the pool thread.
  */

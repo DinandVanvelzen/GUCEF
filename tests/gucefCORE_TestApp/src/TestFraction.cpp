@@ -221,7 +221,7 @@ CheckNormalizeAgainstOracle( UInt64 seed )
             dNegative = d < (T) 0;
             nMagnitude = nNegative ? 0 - (UInt64) (Int64) n : (UInt64) (Int64) n;
             dMagnitude = dNegative ? 0 - (UInt64) (Int64) d : (UInt64) (Int64) d;
-            // the type minimum has no representable negation: not a defined input of the old code
+            // the type minimum has no representable negation: not a defined input of the reference
             if ( nNegative && nMagnitude == 1ULL << ( bits - 1 ) )
                 continue;
             if ( dNegative && dMagnitude == 1ULL << ( bits - 1 ) )
@@ -282,12 +282,12 @@ SameFraction( const TBigFraction& big, const CORE::TInt64Fraction& small )
 
 /*-------------------------------------------------------------------------*/
 
-/** T-F6 to T-F8 and the CBigInteger half of T-F10: CTFraction over CBigInteger */
+/** CTFraction over CBigInteger */
 static void
 PerformBigIntegerFractionTests( void )
 {
-    // T-F6: the arithmetic of the Int64 fractions repeated with big integer fractions, and exact sums
-    GUCEF_TESTFW_TESTCASE( "T-F6: CTFraction< CBigInteger > arithmetic, comparison and mixed fractions equal the exact Int64 results" )
+    // the arithmetic of the Int64 fractions repeated with big integer fractions, and exact sums
+    GUCEF_TESTFW_TESTCASE( "CTFraction< CBigInteger > arithmetic, comparison and mixed fractions equal the exact Int64 results" )
         try
         {
             TBigFraction zero;
@@ -343,7 +343,7 @@ PerformBigIntegerFractionTests( void )
             ASSERT_TRUE( product.ToString() == "1/501" );
 
             // seeded full range Int64 operands: every operation and every comparison equals the Int64 fraction
-            // (exact 128 bit intermediates) where that one fits, the comparisons always (T-F5 against big fractions)
+            // (exact 128 bit intermediates) where that one fits, the comparisons always (against big fractions)
             CSplitMix64 rng( g_testSeedFraction + 600 );
             UInt32 failures = 0;
             for ( UInt32 i=0; i<20000 && failures < 5; ++i )
@@ -371,7 +371,7 @@ PerformBigIntegerFractionTests( void )
                 if ( !ok )
                 {
                     ++failures;
-                    GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "T-F6 big fraction mismatch at iteration " << i << " seed " << ( g_testSeedFraction + 600 ) );
+                    GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "big fraction mismatch at iteration " << i << " seed " << ( g_testSeedFraction + 600 ) );
                     ERRORHERE;
                 }
             }
@@ -382,8 +382,8 @@ PerformBigIntegerFractionTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    // T-F7: text of big integer fractions is parsed strictly; the built-in types keep their results
-    GUCEF_TESTFW_TESTCASE( "T-F7: CTFraction< CBigInteger >::FromString is strict, built-in types keep their results" )
+    // text of big integer fractions is parsed strictly; the built-in types keep their results
+    GUCEF_TESTFW_TESTCASE( "CTFraction< CBigInteger >::FromString is strict, built-in types keep their results" )
         try
         {
             TBigFraction f;
@@ -431,8 +431,8 @@ PerformBigIntegerFractionTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    // T-F8: no heap use for values within 256 bits
-    GUCEF_TESTFW_TESTCASE( "T-F8: CTFraction< CBigInteger > operations within 256 bits make no heap allocation" )
+    // no heap use for values within 256 bits
+    GUCEF_TESTFW_TESTCASE( "CTFraction< CBigInteger > operations within 256 bits make no heap allocation" )
         GUCEF_TESTFW_SKIP_IF( !CORETEST::IsAllocationCountingAvailable(), CORETEST::GetAllocationCountingUnavailableReason() );
         try
         {
@@ -452,7 +452,7 @@ PerformBigIntegerFractionTests( void )
             ASSERT_TRUE( 0 == allocations );
             ASSERT_TRUE( less && !equal && asDouble < -1.99 && asDouble > -2.01 );
             if ( 0 != allocations )
-                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "T-F8 allocations: " << allocations << "\n" << CORETEST::GetCountedAllocationStacks() );
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "allocations: " << allocations << "\n" << CORETEST::GetCountedAllocationStacks() );
 
             // above 256 bits, comparing for equality copies nothing
             TBigFraction big( CORE::CBigInteger( 1 ) << 400, ( CORE::CBigInteger( 1 ) << 300 ) + 1 );
@@ -468,8 +468,8 @@ PerformBigIntegerFractionTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    // T-F10, second half: the correctly rounded conversion
-    GUCEF_TESTFW_TESTCASE( "T-F10: CTFraction< CBigInteger >::ToFloat64 is correctly rounded" )
+    // the correctly rounded conversion
+    GUCEF_TESTFW_TESTCASE( "CTFraction< CBigInteger >::ToFloat64 is correctly rounded" )
         try
         {
             TBigFraction f( 3706778661852469502LL, 239877 );
@@ -1234,9 +1234,7 @@ PerformFractionTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     // Test 36: FromString - valid input
-    // NOTE: As of this writing, FromString has a bug where m_denominator is never assigned
-    // from the parsed string (only checked for zero). The test below checks the intended
-    // behavior; if it fails, the implementation needs to be fixed.
+    // FromString assigns the denominator from the parsed string
     GUCEF_TESTFW_TESTCASE( "Test 36: FromString - valid input" )
         try
         {
@@ -1362,8 +1360,8 @@ PerformFractionTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    // T-F2: the normalisation equals a plain Euclid oracle on every compiler, for several types
-    GUCEF_TESTFW_TESTCASE( "T-F2: Normalize equals the Euclid oracle for Int8, Int32, UInt32, Int64 and UInt64" )
+    // the normalisation equals a plain Euclid oracle on every compiler, for several types
+    GUCEF_TESTFW_TESTCASE( "Normalize equals the Euclid oracle for Int8, Int32, UInt32, Int64 and UInt64" )
         try
         {
             ASSERT_TRUE( CheckNormalizeAgainstOracle< Int8 >( g_testSeedFraction ) );
@@ -1387,8 +1385,8 @@ PerformFractionTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    // T-F3: INT64_MIN handling, defined and without UB
-    GUCEF_TESTFW_TESTCASE( "T-F3: INT64_MIN handling" )
+    // INT64_MIN handling, defined and without UB
+    GUCEF_TESTFW_TESTCASE( "INT64_MIN handling" )
         try
         {
             CORE::TInt64Fraction a( g_fractionInt64Min, 2 );
@@ -1438,8 +1436,8 @@ PerformFractionTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    // T-F4: Int64 cross product overflow in arithmetic
-    GUCEF_TESTFW_TESTCASE( "T-F4: Int64 arithmetic with 128 bit intermediates" )
+    // Int64 cross product overflow in arithmetic
+    GUCEF_TESTFW_TESTCASE( "Int64 arithmetic with 128 bit intermediates" )
         try
         {
             CORE::TInt64Fraction tiny( 1, 3037000500LL );
@@ -1511,7 +1509,7 @@ PerformFractionTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "T-F4: Int64 arithmetic against the exact reference, 20000 seeded cases per operation" )
+    GUCEF_TESTFW_TESTCASE( "Int64 arithmetic against the exact reference, 20000 seeded cases per operation" )
         try
         {
             CSplitMix64 rng( g_testSeedFraction + 10 );
@@ -1587,8 +1585,8 @@ PerformFractionTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    // T-F5: Int64 comparison overflow
-    GUCEF_TESTFW_TESTCASE( "T-F5: Int64 comparison is exact" )
+    // Int64 comparison overflow
+    GUCEF_TESTFW_TESTCASE( "Int64 comparison is exact" )
         try
         {
             CORE::TInt64Fraction lo( 4611686018427387903LL, 4611686018427387904LL );
@@ -1619,8 +1617,8 @@ PerformFractionTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    // T-F9: the mixed type narrowing suspicion is pinned, not changed
-    GUCEF_TESTFW_TESTCASE( "T-F9: TInt64Int32Fraction division by 2^33 pins the existing narrowing" )
+    // pins the narrowing of the mixed type fraction
+    GUCEF_TESTFW_TESTCASE( "TInt64Int32Fraction division by 2^33 pins the existing narrowing" )
         try
         {
             CORE::TInt64Int32Fraction f( 1, 2 );
@@ -1639,8 +1637,7 @@ PerformFractionTests( void )
             {
                 outcomeThrew = true;
             }
-            // recorded before the change (the pre-change header gives the same): the Int32 denominator 2 * 2^33
-            // wraps to 0, no exception is thrown and the fraction is left as 1/0. No behaviour change is made here.
+            // the Int32 denominator 2 * 2^33 wraps to 0, no exception is thrown and the fraction is left as 1/0
             ASSERT_FALSE( outcomeThrew );
             ASSERT_TRUE( 1 == gotNumerator && 0 == gotDenominator );
         }
@@ -1650,8 +1647,8 @@ PerformFractionTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    // T-F10: the float conversion is not correctly rounded: existing behaviour pinned
-    GUCEF_TESTFW_TESTCASE( "T-F10: ToFloat64 divides the separately rounded numerator, existing behaviour pinned" )
+    // the float conversion is not correctly rounded: the behaviour is pinned
+    GUCEF_TESTFW_TESTCASE( "ToFloat64 divides the separately rounded numerator, existing behaviour pinned" )
         try
         {
             CORE::TInt64Fraction f( 3706778661852469502LL, 239877 );
@@ -1668,10 +1665,8 @@ PerformFractionTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    // T-F11 is the unchanged TestVariant test 54, TestDecimalVariant fraction cases and the cases above: no edit of those files.
-
-    // T-F12: the Int64 specialization is the same instantiation in every translation unit
-    GUCEF_TESTFW_TESTCASE( "T-F12: Int64 fraction arithmetic from a unit that includes only the fraction header" )
+    // the Int64 specialization is the same instantiation in every translation unit
+    GUCEF_TESTFW_TESTCASE( "Int64 fraction arithmetic from a unit that includes only the fraction header" )
         try
         {
             // this unit and the CVariant implementation in the library both instantiate TInt64Fraction: a duplicate
@@ -1687,8 +1682,8 @@ PerformFractionTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    // H5: decimal conversions
-    GUCEF_TESTFW_TESTCASE( "H5: fraction to and from decimal" )
+    // decimal conversions
+    GUCEF_TESTFW_TESTCASE( "fraction to and from decimal" )
         try
         {
             CORE::CDecimal out;

@@ -46,7 +46,7 @@ namespace GUPPACK {
 
 /**
  *  One row of the block table of an entry of a root that is a pack. A plain record that mirrors the block table row of
- *  the specification (section 4.10), as SGupPackBlock does.
+ *  the specification, as SGupPackBlock does.
  */
 struct GUCEF_GUPPACK_EXPORT_CPP SGupPackRootBlock
 {

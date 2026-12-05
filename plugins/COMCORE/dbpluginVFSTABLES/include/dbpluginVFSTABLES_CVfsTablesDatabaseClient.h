@@ -57,7 +57,7 @@ namespace VFSTABLES {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The "vfstables" database backend (section 14 of the data tables design): tables are partition files in the VFS
+ *  The "vfstables" database backend: tables are partition files in the VFS
  *  below settings.database, read and written through any registered table codec, with their definitions in
  *  "_tables/<name>.json" (DataNode JSON, which needs the JSON DStore codec at run time).
  *

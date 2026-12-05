@@ -52,7 +52,7 @@ namespace CORE {
 class CDataTableBufferPool;
 
 /**
- *  Exact row filtering (section 5.5 of the data tables design): turns the resolved predicates of a query into a
+ *  Exact row filtering: turns the resolved predicates of a query into a
  *  selection on each batch, with kernels specialized per storage and type: integer and day ranges, float ranges,
  *  bit tests for booleans, bytewise compares for text and binary, and a bitmap over the dictionary for dictionary
  *  columns, so a row test there is one indexed bit read. The first predicate makes the selection, each further one

@@ -305,8 +305,9 @@ CFileSystemArchive::StoreAsFileAtomically( const CString& filePath          ,
     if ( !CORE::DirExists( dir ) && !CORE::CreateDirs( dir ) )
         return false;
 
+    // without overwrite the file is only made where no other writer made it first, also one that races for the name
     ForgetCachedFiles( path, false );
-    return CORE::WriteFileAtomically( path, data );
+    return CORE::WriteFileAtomically( path, data, overwrite );
 }
 
 /*-------------------------------------------------------------------------*/

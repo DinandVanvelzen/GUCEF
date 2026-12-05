@@ -384,8 +384,8 @@ CDrnBridgeConformanceFixture::CDrnBridgeConformanceFixture( const CORE::CString&
 {GUCEF_TRACE;
 
     // what the bridge does and does not do, in one place; everything not named is off (the default of the capabilities)
-    m_capabilities.isWritable = false;                      // read only first slice: writes are refused, IsWriteable() is false
-    m_capabilities.supportsDirectoryWatching = false;       // no server pushed watches yet (a later phase): IsDirectoryWatchingSupported() is false
+    m_capabilities.isWritable = false;                      // read only: writes are refused, IsWriteable() is false
+    m_capabilities.supportsDirectoryWatching = false;       // no server pushed watches: IsDirectoryWatchingSupported() is false
     m_capabilities.hasModificationTimes = true;             // the entry's modification time, with the resolution of the serving file system
     m_capabilities.modificationTimeResolutionInMs = 20;
     m_capabilities.revisionIsWeak = false;                  // the share has modification times: a same size change moves the revision

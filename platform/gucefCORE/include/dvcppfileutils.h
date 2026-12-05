@@ -173,7 +173,11 @@ MoveFile( const CString& oldPath ,
 /**
  *  Moves a file in one atomic step or not at all: a rename within one file system (rename() on POSIX, MoveFileExW
  *  without MOVEFILE_COPY_ALLOWED on Windows), never a copy and a delete, so a failure leaves the target as it was and a
- *  reader of the target sees the old file or the new one, whole. On POSIX a reader holding the old file keeps reading
+ *  reader of the target sees the old file or the new one, whole. Without overwrite an existing target makes it fail,
+ *  also one that another thread or process makes at the same moment: the rename itself refuses to replace (MoveFileExW
+ *  without MOVEFILE_REPLACE_EXISTING, renameat2() with RENAME_NOREPLACE on Linux, renamex_np() with RENAME_EXCL on macOS,
+ *  a hard link and an unlink where the file system has no such rename); only a file system without hard links that also
+ *  lacks those falls back to a check and a rename. On POSIX a reader holding the old file keeps reading
  *  it; on Windows the move is refused while another handle holds the target open without FILE_SHARE_DELETE (callers
  *  retry). On POSIX a replaced target passes on its permissions: the moved file gets the mode both files have in
  *  common, set before the rename. Regular files only; false on platforms without an atomic rename.
@@ -209,6 +213,22 @@ WriteFileAtomically( const CString& path         ,
 GUCEF_CORE_PUBLIC_CPP bool
 WriteFileAtomically( const CString& path          ,
                      const CDynamicBuffer& buffer );
+
+/**
+ *  WriteFileAtomically() that only replaces an existing file with 'overwrite'. Without it an existing file makes it fail,
+ *  also one that another writer makes while the data is written: of writers that race for one new name exactly one
+ *  succeeds (see MoveFileAtomically()) and the others leave no temporary file behind.
+ */
+GUCEF_CORE_PUBLIC_CPP bool
+WriteFileAtomically( const CString& path         ,
+                     const void* data            ,
+                     UInt32 dataSizeInBytes      ,
+                     const bool overwrite        );
+
+GUCEF_CORE_PUBLIC_CPP bool
+WriteFileAtomically( const CString& path          ,
+                     const CDynamicBuffer& buffer ,
+                     const bool overwrite         );
 
 /*-------------------------------------------------------------------------*/
 

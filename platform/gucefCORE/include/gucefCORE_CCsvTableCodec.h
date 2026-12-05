@@ -46,7 +46,7 @@ namespace CORE {
 
 /**
  *  The CSV table codec, type "csv", file extensions csv and tsv. Built in: CCoreGlobal registers it at start up.
- *  Section 11 of the data tables design has the rules; the short form:
+ *  The rules, in short:
  *
  *  Reading (the options are the CValueList given to ReadMetaData() and CreateReader(); lists take one value per entry and
  *  need a value list that allows multiple values, see SetSchemaOption()):

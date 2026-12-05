@@ -187,7 +187,8 @@ class GUCEF_VFS_PUBLIC_CPP CArchive : public CORE::CObservingNotifier           
      *  returns where the archive has storage to put it on.
      *  Default implementation: writes a temporary sibling of the file with StoreAsFile() and moves it over the file
      *  with MoveFileAtomically(); an archive that does not offer MoveFileAtomically() fails (and the temporary is removed).
-     *  With overwrite false an existing file makes it fail.
+     *  With overwrite false an existing file makes it fail, also one that another writer makes at the same time where the
+     *  move of the archive refuses to replace (as MoveFileAtomically() of a file system archive does).
      */
     virtual bool StoreAsFileAtomically( const CString& filePath                 ,
                                         const CORE::CDynamicBuffer& data        ,

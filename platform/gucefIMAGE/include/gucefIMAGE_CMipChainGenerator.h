@@ -59,6 +59,12 @@ namespace IMAGE {
  *  linearly. Data (masks, roughness, ...) is filtered linearly, each channel independent. With an alpha
  *  coverage cutoff the alpha of each level is scaled until the fraction of texels above the cutoff equals
  *  that of level 0, which keeps alpha tested foliage and fences from thinning out with distance.
+ *
+ *  With alpha weighting, colour content that has alpha is multiplied by its alpha before filtering (in linear
+ *  light for sRGB colour) and divided by the filtered alpha afterwards, so texels contribute colour as far as
+ *  they cover: the colour of transparent texels does not bleed into the edges of a sprite. A texel whose
+ *  filtered alpha is 0 gets a colour of 0. Alpha coverage scaling is applied to the alpha after the division.
+ *  Normal maps and data have no colour to weigh and are filtered as without it.
  */
 class GUCEF_IMAGE_EXPORT_CPP CMipChainGenerator
 {

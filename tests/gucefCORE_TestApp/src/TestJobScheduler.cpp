@@ -484,7 +484,7 @@ VoluntaryContextSwitches( UInt64 systemThreadId )
 static void
 PerformTriggerTests( void )
 {
-    GUCEF_TESTFW_TESTCASE( "JS-T1: a cron trigger is due at its next occurrence in UTC" )
+    GUCEF_TESTFW_TESTCASE( "a cron trigger is due at its next occurrence in UTC" )
     {
         CManualClocks clocks( JsUtc( 0, 3 ) );
         CORE::JobSchedulerPtr scheduler = MakeJsScheduler( MakeJsSettings( "js-t1-cron" ), &clocks );
@@ -507,7 +507,7 @@ PerformTriggerTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "JS-T1: interval, once-at and manual triggers fire at the right instants" )
+    GUCEF_TESTFW_TESTCASE( "interval, once-at and manual triggers fire at the right instants" )
     {
         CManualClocks clocks( JsUtc( 1 ) );
         CORE::CJobSchedulerSettings settings = MakeJsSettings( "js-t1-kinds" );
@@ -540,7 +540,7 @@ PerformTriggerTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "JS-T1: the first planning of a job's due instant is a change of the job (new revision, in the changes after the previous revision)" )
+    GUCEF_TESTFW_TESTCASE( "the first planning of a job's due instant is a change of the job (new revision, in the changes after the previous revision)" )
     {
         CManualClocks clocks( JsUtc( 2 ) );
         CORE::JobSchedulerPtr scheduler = MakeJsScheduler( MakeJsSettings( "js-t1-plan-change" ), &clocks );
@@ -568,7 +568,7 @@ PerformTriggerTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "JS-T1: 1000 jobs over 10 due instants give one timed dispatcher wake per distinct instant" )
+    GUCEF_TESTFW_TESTCASE( "1000 jobs over 10 due instants give one timed dispatcher wake per distinct instant" )
     {
         CManualClocks clocks( JsUtc( 2, 0, 30 ) );
         CORE::CJobSchedulerSettings settings = MakeJsSettings( "js-t1-many" );
@@ -660,7 +660,7 @@ MissedRunsAfterRestart( CORE::TJobMissedRunPolicy policy, const char* name )
 static void
 PerformMissedRunTests( void )
 {
-    GUCEF_TESTFW_TESTCASE( "JS-T2: three occurrences missed across a restart give 0 / 1 / 3 runs for SKIP / RUN_ONCE / RUN_EACH" )
+    GUCEF_TESTFW_TESTCASE( "three occurrences missed across a restart give 0 / 1 / 3 runs for SKIP / RUN_ONCE / RUN_EACH" )
     {
         ASSERT_TRUE( 0 == MissedRunsAfterRestart( CORE::JOBMISSEDRUNPOLICY_SKIP, "js-t2-skip" ) );
         ASSERT_TRUE( 1 == MissedRunsAfterRestart( CORE::JOBMISSEDRUNPOLICY_RUN_ONCE, "js-t2-once" ) );
@@ -668,7 +668,7 @@ PerformMissedRunTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "JS-T2: an occurrence found later than maxLatenessMs counts as missed" )
+    GUCEF_TESTFW_TESTCASE( "an occurrence found later than maxLatenessMs counts as missed" )
     {
         CORE::CString error;
         for ( UInt32 variant=0; variant<2; ++variant )
@@ -696,7 +696,7 @@ PerformMissedRunTests( void )
 static void
 PerformClockTests( void )
 {
-    GUCEF_TESTFW_TESTCASE( "JS-T3: a clock jump back runs nothing twice, a jump forward follows the missed run policy" )
+    GUCEF_TESTFW_TESTCASE( "a clock jump back runs nothing twice, a jump forward follows the missed run policy" )
     {
         CManualClocks clocks( JsUtc( 5, 0, 30 ) );
         CORE::JobSchedulerPtr scheduler = MakeJsScheduler( MakeJsSettings( "js-t3-jump" ), &clocks );
@@ -738,7 +738,7 @@ PerformClockTests( void )
     GUCEF_TESTFW_TESTCASE_END;
 
     #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
-    GUCEF_TESTFW_TESTCASE( "JS-T3: schedules match in UTC whatever the process time zone" )
+    GUCEF_TESTFW_TESTCASE( "schedules match in UTC whatever the process time zone" )
     {
         const char* previous = getenv( "TZ" );
         CORE::CString previousTz = GUCEF_NULL != previous ? previous : "";
@@ -774,7 +774,7 @@ PerformClockTests( void )
 static void
 PerformConcurrencyTests( void )
 {
-    GUCEF_TESTFW_TESTCASE( "JS-T4: a lane with one place starts the highest priority first, the other waits for the lane" )
+    GUCEF_TESTFW_TESTCASE( "a lane with one place starts the highest priority first, the other waits for the lane" )
     {
         CManualClocks clocks( JsUtc( 6 ) );
         CORE::JobSchedulerPtr scheduler = MakeJsScheduler( MakeJsSettings( "js-t4-lane" ), &clocks );
@@ -821,7 +821,7 @@ PerformConcurrencyTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "JS-T4: SKIP_IF_RUNNING, QUEUE_ONE and PARALLEL when a job is due while its runs go on" )
+    GUCEF_TESTFW_TESTCASE( "SKIP_IF_RUNNING, QUEUE_ONE and PARALLEL when a job is due while its runs go on" )
     {
         CManualClocks clocks( JsUtc( 7 ) );
         CORE::JobSchedulerPtr scheduler = MakeJsScheduler( MakeJsSettings( "js-t4-concurrency" ), &clocks );
@@ -863,7 +863,7 @@ PerformConcurrencyTests( void )
 static void
 PerformControlTests( void )
 {
-    GUCEF_TESTFW_TESTCASE( "JS-T5: run-now honours the lane throttle, a disabled job refuses it, cancel of a queued run" )
+    GUCEF_TESTFW_TESTCASE( "run-now honours the lane throttle, a disabled job refuses it, cancel of a queued run" )
     {
         CManualClocks clocks( JsUtc( 8 ) );
         CORE::JobSchedulerPtr scheduler = MakeJsScheduler( MakeJsSettings( "js-t5-control" ), &clocks );
@@ -924,7 +924,7 @@ PerformControlTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "JS-T5: cancel of a running run, set priority, enable and disable are kept across a restart" )
+    GUCEF_TESTFW_TESTCASE( "cancel of a running run, set priority, enable and disable are kept across a restart" )
     {
         CMemoryJobStateStore store;
         CORE::CString error;
@@ -976,7 +976,7 @@ PerformControlTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "JS-T5: a lane hold waits for the runs in flight and tells the throttle policy what the holder spent" )
+    GUCEF_TESTFW_TESTCASE( "a lane hold waits for the runs in flight and tells the throttle policy what the holder spent" )
     {
         CManualClocks clocks( JsUtc( 11 ) );
         CORE::JobSchedulerPtr scheduler = MakeJsScheduler( MakeJsSettings( "js-t5-hold" ), &clocks );
@@ -1020,7 +1020,7 @@ PerformControlTests( void )
 static void
 PerformRetryTests( void )
 {
-    GUCEF_TESTFW_TESTCASE( "JS-T6: a failed run is retried after a doubling backoff within the jitter bounds" )
+    GUCEF_TESTFW_TESTCASE( "a failed run is retried after a doubling backoff within the jitter bounds" )
     {
         CManualClocks clocks( JsUtc( 12 ) );
         CORE::JobSchedulerPtr scheduler = MakeJsScheduler( MakeJsSettings( "js-t6-retry" ), &clocks );
@@ -1068,7 +1068,7 @@ PerformRetryTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "JS-T6: a run that passes its timeout is cancelled cooperatively and ends TIMED_OUT" )
+    GUCEF_TESTFW_TESTCASE( "a run that passes its timeout is cancelled cooperatively and ends TIMED_OUT" )
     {
         CManualClocks clocks( JsUtc( 13 ) );
         CORE::JobSchedulerPtr scheduler = MakeJsScheduler( MakeJsSettings( "js-t6-timeout" ), &clocks );
@@ -1094,7 +1094,7 @@ PerformRetryTests( void )
 static void
 PerformWorkSourceTests( void )
 {
-    GUCEF_TESTFW_TESTCASE( "JS-T8: work source items are dispatched by lane and priority, every outcome comes back, its next wake is honoured" )
+    GUCEF_TESTFW_TESTCASE( "work source items are dispatched by lane and priority, every outcome comes back, its next wake is honoured" )
     {
         CManualClocks clocks( JsUtc( 14 ) );
         CORE::JobSchedulerPtr scheduler = MakeJsScheduler( MakeJsSettings( "js-t8-source" ), &clocks );
@@ -1160,7 +1160,7 @@ PerformWorkSourceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "JS-T8: the status of a job's work source is read through the scheduler (GetJob with the source status)" )
+    GUCEF_TESTFW_TESTCASE( "the status of a job's work source is read through the scheduler (GetJob with the source status)" )
     {
         CManualClocks clocks( JsUtc( 9 ) );
         CORE::JobSchedulerPtr scheduler = MakeJsScheduler( MakeJsSettings( "js-t8-status" ), &clocks );
@@ -1206,7 +1206,7 @@ PerformWorkSourceTests( void )
 static void
 PerformStateStoreTests( void )
 {
-    GUCEF_TESTFW_TESTCASE( "JS-T9: the state save is debounced on the monotonic clock, also when the calendar clock goes back" )
+    GUCEF_TESTFW_TESTCASE( "the state save is debounced on the monotonic clock, also when the calendar clock goes back" )
     {
         CManualClocks clocks( JsUtc( 15 ) );
         CMemoryJobStateStore store;
@@ -1233,7 +1233,7 @@ PerformStateStoreTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "JS-T9: a failed save is tried again after the larger of the debounce and 5 s without another change" )
+    GUCEF_TESTFW_TESTCASE( "a failed save is tried again after the larger of the debounce and 5 s without another change" )
     {
         CManualClocks clocks( JsUtc( 16 ) );
         CMemoryJobStateStore store;
@@ -1265,7 +1265,7 @@ PerformStateStoreTests( void )
 static void
 PerformIdleTests( void )
 {
-    GUCEF_TESTFW_TESTCASE( "JS-T10: nothing due for 24 simulated hours with maxSleepMs 15 min gives 96 dispatcher wakes" )
+    GUCEF_TESTFW_TESTCASE( "nothing due for 24 simulated hours with maxSleepMs 15 min gives 96 dispatcher wakes" )
     {
         CManualClocks clocks( JsUtc( 24 ) );
         CORE::CJobSchedulerSettings settings = MakeJsSettings( "js-t10-idle" );
@@ -1289,7 +1289,7 @@ PerformIdleTests( void )
     GUCEF_TESTFW_TESTCASE_END;
 
     #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
-    GUCEF_TESTFW_TESTCASE( "JS-T10: the dispatcher thread makes no voluntary context switch in 5 s with nothing due" )
+    GUCEF_TESTFW_TESTCASE( "the dispatcher thread makes no voluntary context switch in 5 s with nothing due" )
     {
         CORE::CJobSchedulerSettings settings = MakeJsSettings( "js-t10-real" );
         settings.SetDispatcherPoolName( "test.js.dispatch.idle" );
@@ -1336,7 +1336,7 @@ PerformIdleTests( void )
 static void
 PerformThreadTests( void )
 {
-    GUCEF_TESTFW_TESTCASE( "JS-T11: runs on the run pool, the dispatcher on its own thread, events on the main pulse generator's thread" )
+    GUCEF_TESTFW_TESTCASE( "runs on the run pool, the dispatcher on its own thread, events on the main pulse generator's thread" )
     {
         CORE::PulseGeneratorPtr mainPulse = CORE::CPulseGenerator::CreateSharedObj();
         CORE::CJobSchedulerSettings settings = MakeJsSettings( "js-t11-threads" );
@@ -1378,7 +1378,7 @@ PerformThreadTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "JS-T11: control from 8 threads during dispatch" )
+    GUCEF_TESTFW_TESTCASE( "control from 8 threads during dispatch" )
     {
         CORE::CJobSchedulerSettings settings = MakeJsSettings( "js-t11-control" );
         settings.SetDefaultLaneMaxConcurrent( 8 );
@@ -1420,7 +1420,7 @@ PerformThreadTests( void )
 static void
 PerformStopTests( void )
 {
-    GUCEF_TESTFW_TESTCASE( "JS-T12: stop with runs in flight: cooperative runs end within the stop timeout, the state is saved" )
+    GUCEF_TESTFW_TESTCASE( "stop with runs in flight: cooperative runs end within the stop timeout, the state is saved" )
     {
         CMemoryJobStateStore store;
         CORE::CJobSchedulerSettings settings = MakeJsSettings( "js-t12-stop" );
@@ -1459,7 +1459,7 @@ PerformStopTests( void )
 static void
 PerformMainThreadTests( void )
 {
-    GUCEF_TESTFW_TESTCASE( "JS-T15: a pool without threads keeps queued tasks for CarryOutQueuedTasksIfAny()" )
+    GUCEF_TESTFW_TESTCASE( "a pool without threads keeps queued tasks for CarryOutQueuedTasksIfAny()" )
     {
         CORE::CTaskManager& taskManager = CORE::CCoreGlobal::Instance()->GetTaskManager();
         CORE::ThreadPoolPtr pool = taskManager.GetOrCreateThreadPool( "test.js.zero-threads" );
@@ -1481,7 +1481,7 @@ PerformMainThreadTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "JS-T15: (characterisation) a pool with the default sizes starts a worker thread for a queued task" )
+    GUCEF_TESTFW_TESTCASE( "(characterisation) a pool with the default sizes starts a worker thread for a queued task" )
     {
         CORE::CTaskManager& taskManager = CORE::CCoreGlobal::Instance()->GetTaskManager();
         CORE::ThreadPoolPtr pool = taskManager.GetOrCreateThreadPool( "test.js.default-sizes" );
@@ -1504,7 +1504,7 @@ PerformMainThreadTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "JS-T15: MAIN_THREAD runs are carried out by the main pulse generator's thread, the dispatcher never waits for them" )
+    GUCEF_TESTFW_TESTCASE( "MAIN_THREAD runs are carried out by the main pulse generator's thread, the dispatcher never waits for them" )
     {
         CORE::PulseGeneratorPtr mainPulse = CORE::CPulseGenerator::CreateSharedObj();
         CORE::CJobSchedulerSettings settings = MakeJsSettings( "js-t15-main" );
@@ -1580,7 +1580,7 @@ PerformMainThreadTests( void )
 static void
 PerformSubmitTests( void )
 {
-    GUCEF_TESTFW_TESTCASE( "JS-T16: a job is a task type and a payload: the task data factory gets the deserialized payload" )
+    GUCEF_TESTFW_TESTCASE( "a job is a task type and a payload: the task data factory gets the deserialized payload" )
     {
         CManualClocks clocks( JsUtc( 17 ) );
         CORE::JobSchedulerPtr scheduler = MakeJsScheduler( MakeJsSettings( "js-t16-payload" ), &clocks );
@@ -1609,7 +1609,7 @@ PerformSubmitTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "JS-T16: SubmitJob checks the allowlist, the payload bound, the validator, the job count and never replaces a job defined in code" )
+    GUCEF_TESTFW_TESTCASE( "SubmitJob checks the allowlist, the payload bound, the validator, the job count and never replaces a job defined in code" )
     {
         CManualClocks clocks( JsUtc( 18 ) );
         CMemoryJobStateStore store;
@@ -1700,7 +1700,7 @@ PerformSubmitTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "JS-T16: RunNowAsync completes its future with the final run record" )
+    GUCEF_TESTFW_TESTCASE( "RunNowAsync completes its future with the final run record" )
     {
         CORE::CJobSchedulerSettings settings = MakeJsSettings( "js-t16-async" );
         CORE::JobSchedulerPtr scheduler = MakeJsScheduler( settings, GUCEF_NULL );
@@ -1733,7 +1733,7 @@ PerformSubmitTests( void )
 static void
 PerformBoundedMemoryTests( void )
 {
-    GUCEF_TESTFW_TESTCASE( "JS-T13: 1 000 000 ended runs leave the run history at its bounds" )
+    GUCEF_TESTFW_TESTCASE( "1 000 000 ended runs leave the run history at its bounds" )
     {
         CORE::CJobRunHistory history( 1000 );
         CORE::SJobRunRecord run;
@@ -1758,7 +1758,7 @@ PerformBoundedMemoryTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "JS-T13: 3000 runs through the engine keep the history and the per job history at their bounds" )
+    GUCEF_TESTFW_TESTCASE( "3000 runs through the engine keep the history and the per job history at their bounds" )
     {
         CManualClocks clocks( JsUtc( 19 ) );
         CORE::CJobSchedulerSettings settings = MakeJsSettings( "js-t13-engine" );

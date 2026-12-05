@@ -17,8 +17,7 @@
  */
 
 /*
- *  The market data store of the investment software (Investment_Architecture.md 7.3, section 14.3 of the data tables
- *  design) as a consumer of the backend: daily bars per market, symbol and year, intraday bars per exchange trading
+ *  A market data store as a consumer of the backend: daily bars per market, symbol and year, intraday bars per exchange trading
  *  date, FX rates under a literal "FX" level, tickers escaped into path segments. Rows of several markets, symbols and
  *  years go in through appends and a correction; queries with symbol and date predicates must open only the files
  *  they need and give exactly the rows a brute force filter over everything written gives.

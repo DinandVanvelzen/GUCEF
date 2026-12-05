@@ -114,7 +114,7 @@ class GUCEF_VFS_PUBLIC_CPP CFileSystemArchive : public CArchive
                                      const CString& newFilePath ,
                                      const bool overwrite       ) GUCEF_VIRTUAL_OVERRIDE;
 
-    /** CORE::WriteFileAtomically: the data and the directory entry are synced to storage before it returns */
+    /** CORE::WriteFileAtomically: the data and the directory entry are synced to storage before it returns; without overwrite the rename never replaces a file another writer made */
     virtual bool StoreAsFileAtomically( const CString& filePath          ,
                                         const CORE::CDynamicBuffer& data ,
                                         const bool overwrite             ) GUCEF_VIRTUAL_OVERRIDE;

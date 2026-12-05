@@ -110,6 +110,9 @@
   #include <sys/statvfs.h>
   #include <errno.h>
   #include <fcntl.h>
+  #if ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) )
+    #include <sys/syscall.h>      /* SYS_renameat2 */
+  #endif
   #define MAX_DIR_LENGTH PATH_MAX
 #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN )
   #include <dirent.h>  // Limited support in Emscripten
@@ -1397,6 +1400,65 @@ MoveFile( const CString& oldPath ,
 
 /*-------------------------------------------------------------------------*/
 
+#if ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN ) || \
+     ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) )
+
+/**
+ *  Renames a regular file in one step without replacing what is at the new path: an entry that another process or
+ *  thread makes at the new path at the same time makes it fail instead of being replaced. The kernel decides that, no
+ *  check before the rename: renameat2() with RENAME_NOREPLACE on Linux and Android, renamex_np() with RENAME_EXCL on
+ *  macOS. A file system that refuses those gets a hard link at the new path (link() never replaces an entry) and the
+ *  old name is removed. Only a file system that offers neither (FAT, some network and FUSE file systems) falls back to
+ *  a check followed by rename(), which a writer racing for the same name can still beat.
+ */
+static bool
+RenameWithoutReplace( const char* oldPath, const char* newPath )
+{GUCEF_TRACE;
+
+    #if ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) ) && defined( SYS_renameat2 )
+
+    // the C library may predate its renameat2() wrapper: the system call itself, with the value of the kernel flag
+    #ifndef RENAME_NOREPLACE
+    #define RENAME_NOREPLACE ( 1 << 0 )
+    #endif
+    if ( 0 == ::syscall( SYS_renameat2, AT_FDCWD, oldPath, AT_FDCWD, newPath, RENAME_NOREPLACE ) )
+        return true;
+    if ( EINVAL != errno && ENOSYS != errno && ENOTSUP != errno && EOPNOTSUPP != errno )
+        return false;
+
+    #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) && defined( RENAME_EXCL )
+
+    if ( 0 == ::renamex_np( oldPath, newPath, RENAME_EXCL ) )
+        return true;
+    if ( EINVAL != errno && ENOTSUP != errno && EOPNOTSUPP != errno )
+        return false;
+
+    #endif
+
+    // the file system has no rename that refuses to replace: a hard link is only made where the name is free
+    if ( 0 == ::link( oldPath, newPath ) )
+    {
+        if ( 0 == ::unlink( oldPath ) )
+            return true;
+
+        // the old name stays: take the new one back so that the move did not happen
+        ::unlink( newPath );
+        return false;
+    }
+    if ( EPERM != errno && ENOTSUP != errno && EOPNOTSUPP != errno && ENOSYS != errno )
+        return false;
+
+    // neither: the best this file system allows, a check and a rename
+    struct stat target;
+    if ( 0 == ::lstat( newPath, &target ) || ENOENT != errno )
+        return false;
+    return 0 == ::rename( oldPath, newPath );
+}
+
+#endif
+
+/*-------------------------------------------------------------------------*/
+
 bool
 MoveFileAtomically( const CString& oldPath ,
                     const CString& newPath ,
@@ -1448,6 +1510,10 @@ MoveFileAtomically( const CString& oldPath ,
         if ( commonMode != sourceMode && 0 != ::chmod( actualOldPath.C_String(), commonMode ) )
             return false;
     }
+
+    // without overwrite a file made at the new path since the check above is not replaced either
+    if ( !overwrite )
+        return RenameWithoutReplace( actualOldPath.C_String(), actualNewPath.C_String() );
 
     // one rename(): readers of the path see the old file or the new one, a reader holding the old file keeps it
     return 0 == ::rename( actualOldPath.C_String(), actualNewPath.C_String() );
@@ -1555,10 +1621,24 @@ WriteFileAtomically( const CString& path    ,
                      UInt32 dataSizeInBytes )
 {GUCEF_TRACE;
 
+    return WriteFileAtomically( path, data, dataSizeInBytes, true );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+WriteFileAtomically( const CString& path    ,
+                     const void* data       ,
+                     UInt32 dataSizeInBytes ,
+                     const bool overwrite   )
+{GUCEF_TRACE;
+
     if ( path.IsNULLOrEmpty() || ( GUCEF_NULL == data && 0 != dataSizeInBytes ) )
         return false;
 
     CString actualPath = RelativePath( path );
+    if ( !overwrite && FileExists( actualPath ) )
+        return false;
 
     // The temp file must be in the same directory to guarantee the move is a rename on the same file system
     UInt8 randomBytes[ 4 ];
@@ -1604,12 +1684,21 @@ WriteFileAtomically( const CString& path    ,
         }
     }
 
-    // a rename, never a copy: the target is the old file or the new one, whole, with no wider permissions than before
+    // a rename, never a copy: the target is the old file or the new one, whole, with no wider permissions than before.
+    // Without overwrite the rename does not replace a file that another writer made at the path in the meantime
     if ( success )
-        success = MoveFileAtomically( tempPath, actualPath, true );
+        success = MoveFileAtomically( tempPath, actualPath, overwrite );
     if ( !success )
     {
-        GUCEF_ERROR_LOG( LOGLEVEL_NORMAL, "WriteFileAtomically: Failed to replace \"" + actualPath + "\"" );
+        if ( !overwrite && FileExists( actualPath ) )
+        {
+            // another writer took the name first: what was asked for, no fault
+            GUCEF_DEBUG_LOG( LOGLEVEL_BELOW_NORMAL, "WriteFileAtomically: \"" << actualPath << "\" was made by another writer meanwhile, it is not replaced" );
+        }
+        else
+        {
+            GUCEF_ERROR_LOG( LOGLEVEL_NORMAL, "WriteFileAtomically: Failed to " << ( overwrite ? "replace" : "create" ) << " \"" << actualPath << "\"" );
+        }
         if ( FileExists( tempPath ) )
             DeleteFile( tempPath );
         return false;
@@ -1627,6 +1716,17 @@ WriteFileAtomically( const CString& path          ,
 {GUCEF_TRACE;
 
     return WriteFileAtomically( path, buffer.GetConstBufferPtr(), buffer.GetDataSize() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+WriteFileAtomically( const CString& path          ,
+                     const CDynamicBuffer& buffer ,
+                     const bool overwrite         )
+{GUCEF_TRACE;
+
+    return WriteFileAtomically( path, buffer.GetConstBufferPtr(), buffer.GetDataSize(), overwrite );
 }
 
 /*-------------------------------------------------------------------------*/

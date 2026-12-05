@@ -169,7 +169,7 @@ class CBridgeMountOptions
     UInt32 readAheadChunks;
     CORE::CString verifyMode;       /**< "", "link", "tree" or "treeIfAvailable" */
     bool shareKnowsDigests;
-    bool invalidateOnChange;        /**< the fixture tells the archive when it changes the share behind its back: the change notification that a later phase will deliver */
+    bool invalidateOnChange;        /**< the fixture tells the archive when it changes the share behind its back: as a change notification would */
     bool clientOwnThread;           /**< the client node works on a thread of its own; false: the thread of the test pumps it and makes the calls */
 
     CBridgeMountOptions( void ) : route( MOUNTROUTE_URI ), metadataTtlMs( 3000 ), negativeTtlMs( 1000 ), maxOpenHandles( 12 ), chunkCacheChunks( 8 ), readAheadChunks( 4 ), verifyMode(), shareKnowsDigests( false ), invalidateOnChange( true ), clientOwnThread( true ) {}

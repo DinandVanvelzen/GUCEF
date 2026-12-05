@@ -26,7 +26,7 @@
 //-------------------------------------------------------------------------*/
 
 /**
- *  Performance guard of the thread pool hot path (design TM-T8): throughput of empty tasks carried out on the calling
+ *  Performance guard of the thread pool hot path: throughput of empty tasks carried out on the calling
  *  thread and on worker threads, allocations per task, and the cost of the per pool counters and task time stamps on
  *  their own. The figures are written to the log and to TaskPoolHotPath_Benchmark.txt in the working directory, so
  *  runs of two builds can be compared. Cost guard: a figure more than 1.5 times the recorded first figure fails.

@@ -362,7 +362,7 @@ PerformTableCodecRegistryTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "TableCodecPluginManager: the manager has its own plugin type, the plugin API version rules are those of the design" )
+    GUCEF_TESTFW_TESTCASE( "TableCodecPluginManager: the manager has its own plugin type, the plugin API version rules are checked" )
     try
     {
         ASSERT_TRUE( CORE::CCoreGlobal::Instance()->GetTableCodecPluginManager().GetPluginType() == "GucefTableCodecPlugin" );

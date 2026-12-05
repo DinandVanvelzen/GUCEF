@@ -765,8 +765,8 @@ PerformScheduleTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    // Regression: the search for an occurrence inside a window gave up after one year worth of steps,
-    // a window that starts more than a year after the search time was reported as having no occurrences
+    // the search for an occurrence inside a window is not limited to one year worth of steps: a window that starts
+    // more than a year after the search time has occurrences
     GUCEF_TESTFW_TESTCASE( "Test 41: GetNextOccurrence finds the first occurrence of a window that starts years from now" )
         try
         {

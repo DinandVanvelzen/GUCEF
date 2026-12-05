@@ -824,8 +824,8 @@ CTBasicSharedPtr< T, LockType >::CTBasicSharedPtr( const CTBasicSharedPtr< T, Lo
     #endif
     if ( GUCEF_NULL != &src )
     {
-        // the reference is taken while 'src' cannot change: safe while another thread assigns to it. Locked and unlocked
-        // through 'src' instead, an assignment in between left the lock of what it pointed at before locked (T7)
+        // the reference is taken while 'src' cannot change: safe while another thread assigns to it. Locking and unlocking
+        // through 'src' instead would let an assignment in between leave the lock of what it pointed at before locked
         T* ptr = GUCEF_NULL;
         m_shared = src.AcquireReference( ptr, false );
         if ( GUCEF_NULL != m_shared )
@@ -1364,7 +1364,7 @@ inline T&
 CTBasicSharedPtr< T, LockType >::operator*( void )
 {GUCEF_TRACE;
 
-    // read under the guard of this pointer object, not through its lock: an assignment in between left that locked (T7)
+    // read under the guard of this pointer object, not through its lock: an assignment in between would leave that locked
     AcquireObjectGuard();
     T* ptr = m_ptr;
     ReleaseObjectGuard();

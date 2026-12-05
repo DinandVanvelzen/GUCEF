@@ -296,7 +296,7 @@ FloatToInteger( Float64 value, ERounding rounding, bool& negative, UInt64& magni
 }
 
 /**
- *  Brings a literal to the native form of the column (section 5.2). TYPE_MISMATCH for a literal of an unrelated type,
+ *  Brings a literal to the native form of the column. TYPE_MISMATCH for a literal of an unrelated type,
  *  OK otherwise with the fit telling whether the native value in out is the literal itself or rounded, or that the
  *  literal lies outside the column's values.
  */

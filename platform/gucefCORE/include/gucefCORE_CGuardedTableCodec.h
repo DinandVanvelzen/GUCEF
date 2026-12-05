@@ -129,8 +129,7 @@ typedef CTSharedPtr< CTableCodecModuleLifetime, MT::CMutex >    TTableCodecModul
 /**
  *  Stands in for a codec made by the code of a plugin module. It forwards every call to that codec and wraps what the
  *  codec makes (file metadata, readers, writers and clones) in guards of the same kind that count themselves in the
- *  lifetime of the module, so that the module stays loaded while any of them is alive. See the table codec plugin (10.4
- *  of the design).
+ *  lifetime of the module, so that the module stays loaded while any of them is alive. See the table codec plugin.
  *
  *  The metadata a caller gives to CreateReader() may be a guard from ReadMetaData(); the codec of the module is given the
  *  metadata object it made itself, as it expects.

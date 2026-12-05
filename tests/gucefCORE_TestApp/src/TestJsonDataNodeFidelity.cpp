@@ -298,9 +298,9 @@ PerformScalarTypeTests( void )
             ASSERT_TRUE( GUCEF_DATATYPE_FLOAT64 == AttributeType( tree, "e" ) );
             ASSERT_TRUE( 1000.0 == tree.GetAttributeValue( "e" ).AsFloat64() );
 
-            // An integer beyond Int64 becomes a double, with the precision of a double: 12345678901234567890. (Before the
-            // local patch of json-parser that resets its fraction flag per number, a number with a fraction earlier in
-            // the document, "f" here, made it ten times too small; see dependencies/json-parser/LOCAL_PATCHES.md)
+            // An integer beyond Int64 becomes a double, with the precision of a double: 12345678901234567890. The
+            // fraction flag of json-parser is reset per number: a number with a fraction earlier in the document, "f" here,
+            // does not scale it
             ASSERT_TRUE( GUCEF_DATATYPE_FLOAT64 == AttributeType( tree, "big" ) );
             ASSERT_TRUE( tree.GetAttributeValue( "big" ).AsFloat64() > 1.2345678901e19 );
             ASSERT_TRUE( tree.GetAttributeValue( "big" ).AsFloat64() < 1.2345678902e19 );

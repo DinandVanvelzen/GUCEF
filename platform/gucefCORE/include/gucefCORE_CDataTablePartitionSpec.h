@@ -143,7 +143,7 @@ class GUCEF_CORE_PUBLIC_CPP CDataTablePartitionSpec : public CIDataNodeSerializa
     /** Parses one path segment level against the template; false for names that do not match (temp files, foreign files) */
     bool ParseSegment( UInt32 segmentIndex, const CString& name, CValueList& keyValues ) const;
 
-    /** False when the partition with these key values cannot hold a row matching the query (5.4) */
+    /** False when the partition with these key values cannot hold a row matching the query */
     bool MayMatch( const CValueList& keyValues, const CDataTableResolvedQuery& query ) const;
 
     /** The escaped form of a value's text as it appears in a path segment */

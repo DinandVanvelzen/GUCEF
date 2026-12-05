@@ -1088,7 +1088,7 @@ PerformVfsTablesDatabaseTests( void )
             const CString fileB = CombinePath( dirB, "KO.parquet" );
             REQUIRE_TRUE( FileSize( fileA ) == FileSize( fileB ) );
 
-            // a read only client beside the writer, as another process would be (deployment of 14.8)
+            // a read only client beside the writer, as another process would be
             COMCORE::CDatabaseClientSettings readOnly = MakeSettings( "vfstests/staleA", true );
             readOnly.backendOptions.Set( "listingCacheTtlMs", CVariant( "1" ) );
             COMCORE::CIDatabaseClientPtr reader = OpenRequired( readOnly );

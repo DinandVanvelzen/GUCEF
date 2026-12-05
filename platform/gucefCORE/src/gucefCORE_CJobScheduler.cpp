@@ -2602,7 +2602,7 @@ void
 CJobScheduler::StartOrders( TStartOrderVector& orders )
 {GUCEF_TRACE;
 
-    // no lock of the scheduler held: the task manager and its pools are called here (lock rule 8)
+    // no lock of the scheduler held: the task manager and its pools are called here
     CDataNodeSerializableSettings serializerSettings;
     for ( TStartOrderVector::iterator o = orders.begin(); o != orders.end(); ++o )
     {

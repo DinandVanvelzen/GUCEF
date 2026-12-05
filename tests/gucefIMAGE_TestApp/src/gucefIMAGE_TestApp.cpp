@@ -58,6 +58,9 @@
 #include "TestMipChainGenerator.h"
 #include "TestChannelOperations.h"
 #include "TestImageCompressorRegistry.h"
+#include "TestDdsImageCodec.h"
+#include "TestKtx2ImageCodec.h"
+#include "TestMipLevelFileSet.h"
 
 using namespace GUCEF;
 
@@ -232,6 +235,9 @@ GUCEF_OSMAIN_BEGIN
         PerformImageUpscalerTests();
         PerformPngImageCodecTests();
         PerformGupImgImageCodecTests();
+        PerformDdsImageCodecTests();
+        PerformKtx2ImageCodecTests();
+        PerformMipLevelFileSetTests();
         PerformImageConverterTests();
         PerformImageCodecPluginTests();
         PerformPixelMapResamplerTests();
@@ -256,14 +262,3 @@ GUCEF_OSMAIN_BEGIN
     return 1;
 }
 GUCEF_OSMAIN_END
-
-/*-------------------------------------------------------------------------//
-//                                                                         //
-//      Info & Changes                                                     //
-//                                                                         //
-//-------------------------------------------------------------------------//
-
-- 10-12-2006
-        - Dinand: Added this comment section
-
------------------------------------------------------------------------------*/

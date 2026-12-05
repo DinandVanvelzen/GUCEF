@@ -611,7 +611,7 @@ CPumpedObserver::OnNotify( CNotifier* notifier                       ,
     catch ( const timeout_exception& )
     {
         // no harm no foul, just put the notification in the mailbox instead
-        // less efficient, but we tried
+        // which is less efficient
     }
 
     AddEventToMailbox( notifier, eventId, eventData );
@@ -665,7 +665,7 @@ CPumpedObserver::OnFunctorNotify( CNotifier* notifier                 ,
     catch ( const timeout_exception& )
     {
         // no harm no foul, just put the notification in the mailbox instead
-        // less efficient, but we tried
+        // which is less efficient
     }
 
     if ( GUCEF_NULL != eventdata )

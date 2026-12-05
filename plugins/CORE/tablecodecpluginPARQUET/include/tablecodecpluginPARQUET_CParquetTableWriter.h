@@ -74,7 +74,7 @@ namespace PARQUET {
 class CParquetColumnStage;
 
 /**
- *  Writes a parquet file (section 13.8 of the data tables design). One thread at a time.
+ *  Writes a parquet file. One thread at a time.
  *
  *  Rows are staged per column until the row group is full (rowGroupRowCount rows or rowGroupByteLimit bytes), at
  *  FlushRowGroup() or at Finish(); then every column chunk is encoded: data pages (v1) every pageRowCount rows, a

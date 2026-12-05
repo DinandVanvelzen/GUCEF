@@ -175,7 +175,7 @@ PerformVfsCodecTests( void )
 
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
 
-    // Regression: DecodeFile ran the codec the encoding way
+    // DecodeFile runs the codec the decoding way
     GUCEF_TESTFW_TESTCASE( "VfsCodecs: EncodeFile encodes and DecodeFile decodes" )
         try
         {

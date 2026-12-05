@@ -63,16 +63,16 @@ class CDataTableBufferPool;
 class CFileDataTableFile;
 
 /**
- *  One file read through a table codec as a table of one partition (section 4.5 of the data tables design).
+ *  One file read through a table codec as a table of one partition.
  *
  *  Made on an IOAccess it is read only and the table schema is the schema of the file: CSV imports use this form.
  *  Made on a native file path with a definition it can also be written: every change reads the rows of the file,
- *  combines them as 7.2 describes (CDataTableMerge), writes the result through the codec to a temporary file next to
+ *  combines them (CDataTableMerge), writes the result through the codec to a temporary file next to
  *  the file and moves it over the file, so a reader sees the old rows or the new ones and never a partial file.
  *  A file that does not exist is an empty table; a change that leaves no rows deletes the file.
  *
  *  Scans read the file as it was when they started, through one open input shared by the readers of the scan under
- *  a lock (sharedFileLock of 14.6). The metadata is read on first use and kept until the table changes the file or
+ *  a lock (sharedFileLock). The metadata is read on first use and kept until the table changes the file or
  *  Refresh() is called. Thread safe; the last error message is kept per calling thread.
  */
 class GUCEF_CORE_PUBLIC_CPP CFileDataTable : public CIDataTable

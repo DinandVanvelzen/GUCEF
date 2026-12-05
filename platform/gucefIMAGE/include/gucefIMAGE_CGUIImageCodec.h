@@ -94,15 +94,3 @@ class GUCEF_IMAGE_EXPORT_CPP CGUIImageCodec : public CORE::CICodec
 /*--------------------------------------------------------------------------*/
 
 #endif /* GUCEF_IMAGE_CIMAGE_H ? */
-
-/*-------------------------------------------------------------------------//
-//                                                                         //
-//      Info & Changes                                                     //
-//                                                                         //
-//-------------------------------------------------------------------------//
-
-- 10-02-2007 :
-        - Dinand: Added this class to make allow registration of the 'gui'
-          codec as a hardcoded supported codec.
-        
------------------------------------------------------------------------------*/

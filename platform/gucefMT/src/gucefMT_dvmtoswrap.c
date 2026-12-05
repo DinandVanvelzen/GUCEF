@@ -627,7 +627,7 @@ ThreadKill( struct SThreadData* td )
     {
         /*
          *  Note that a thread handle is no longer valid once the thread has been joined,
-         *  using it after that (as pthread_kill() used to do here) is undefined behaviour and crashes with glibc.
+         *  using it after that (with pthread_kill() for instance) is undefined behaviour and crashes with glibc.
          *  As such td->thread is cleared whenever the thread is reaped.
          */
         Int32 retval = 0;

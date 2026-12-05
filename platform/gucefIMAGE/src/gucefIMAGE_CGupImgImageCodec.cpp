@@ -152,13 +152,24 @@ AppendU64( CORE::CDynamicBuffer& buffer, UInt64 value )
 
 /*-------------------------------------------------------------------------*/
 
+/** The bytes a string takes in the file, which stores UTF-8 without a terminator: Length() counts code points */
+UInt32
+GetStoredTextSize( const CString& text )
+{GUCEF_TRACE;
+
+    return text.ByteSize() > 0 ? text.ByteSize() - 1 : 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 AppendText( CORE::CDynamicBuffer& buffer, const CString& text )
 {GUCEF_TRACE;
 
-    AppendU32( buffer, text.Length() );
-    if ( text.Length() > 0 )
-        buffer.Append( text.C_String(), ( text.ByteSize() > 0 ? text.ByteSize() - 1 : 0 ) );
+    const UInt32 size = GetStoredTextSize( text );
+    AppendU32( buffer, size );
+    if ( size > 0 )
+        buffer.Append( text.C_String(), size );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -672,9 +683,10 @@ CGupImgImageCodec::Encode( const CImage& inputImage       ,
             AppendU32( levelTable, level.bytes.GetDataSize() );
             AppendU64( levelTable, dataOffset );
             AppendU32( levelTable, level.crc );
-            AppendU16( levelTable, (UInt16) level.compressionCodec.Length() );
-            if ( level.compressionCodec.Length() > 0 )
-                levelTable.Append( level.compressionCodec.C_String(), ( level.compressionCodec.ByteSize() > 0 ? level.compressionCodec.ByteSize() - 1 : 0 ) );
+            const UInt32 codecNameSize = GetStoredTextSize( level.compressionCodec );
+            AppendU16( levelTable, (UInt16) codecNameSize );
+            if ( codecNameSize > 0 )
+                levelTable.Append( level.compressionCodec.C_String(), codecNameSize );
             dataOffset += level.bytes.GetDataSize();
         }
     }

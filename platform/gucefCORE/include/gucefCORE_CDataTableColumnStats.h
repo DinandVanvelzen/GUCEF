@@ -50,7 +50,7 @@ namespace CORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Statistics of one column over a unit (partition, row group or page), used for pruning (section 5.3).
+ *  Statistics of one column over a unit (partition, row group or page), used for pruning.
  *
  *  minValue / maxValue are owned variants in the native form of the column: Int64 for signed integers, decimal
  *  mantissas, timestamps; UInt64 for unsigned integers; Float64 for floats; the date variant for dates; UTF8 text and

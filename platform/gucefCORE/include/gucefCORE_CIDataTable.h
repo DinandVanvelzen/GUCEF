@@ -109,7 +109,7 @@ typedef CTCloneableObj< GUCEF::vector< CVariant > >  TDataTableRowsChangedEventD
 //-------------------------------------------------------------------------*/
 
 /**
- *  A typed, columnar, optionally partitioned set of rows (section 4.4 of the data tables design).
+ *  A typed, columnar, optionally partitioned set of rows.
  *
  *  Sync and async pairs: the sync call does the work on the calling thread and never pumps a pulse generator; the
  *  async call queues a task on the given thread pool, or on "DataTables" from CTaskManager::GetOrCreateThreadPool when

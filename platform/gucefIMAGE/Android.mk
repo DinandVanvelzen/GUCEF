@@ -27,6 +27,7 @@ LOCAL_SRC_FILES := \
   src/gucefIMAGE_CAsyncImageUpscale.cpp \
   src/gucefIMAGE_CCPluginImageCodecItem.cpp \
   src/gucefIMAGE_CChannelOperations.cpp \
+  src/gucefIMAGE_CDdsImageCodec.cpp \
   src/gucefIMAGE_CGUIImageCodec.cpp \
   src/gucefIMAGE_CGupImgImageCodec.cpp \
   src/gucefIMAGE_CIImageCodec.cpp \
@@ -44,14 +45,17 @@ LOCAL_SRC_FILES := \
   src/gucefIMAGE_CImageGlobal.cpp \
   src/gucefIMAGE_CImageUpscaler.cpp \
   src/gucefIMAGE_CImageUpscalerRegistry.cpp \
+  src/gucefIMAGE_CKtx2ImageCodec.cpp \
   src/gucefIMAGE_CMipChainGenerator.cpp \
   src/gucefIMAGE_CMipChainSettings.cpp \
+  src/gucefIMAGE_CMipLevelFileSet.cpp \
   src/gucefIMAGE_CMmpxImageUpscaler.cpp \
   src/gucefIMAGE_CPixel.cpp \
   src/gucefIMAGE_CPixelMap.cpp \
   src/gucefIMAGE_CPixelMapChannelAccess.cpp \
   src/gucefIMAGE_CPixelMapResampler.cpp \
-  src/gucefIMAGE_CPngImageCodec.cpp
+  src/gucefIMAGE_CPngImageCodec.cpp \
+  src/gucefIMAGE_CTextureContainerSource.cpp
 
 LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/include \

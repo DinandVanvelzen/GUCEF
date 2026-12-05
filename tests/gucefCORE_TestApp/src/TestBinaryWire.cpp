@@ -516,7 +516,7 @@ PerformBinaryWireTests( void )
     GUCEF_TESTFW_TESTCASE( "BinaryWire: growth beyond 2 GB ends at the maximum size instead of doubling forever" )
     try
     {
-        // a write at 2^31 doubled the size until it wrapped to 0, then looped forever; the maximum keeps the test from
+        // doubling the size for a write at 2^31 must not wrap to 0; the maximum keeps the test from
         // allocating 2 GB
         CDynamicBuffer buffer;
         CBinaryWireWriter writer( buffer );

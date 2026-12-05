@@ -288,7 +288,7 @@ CVfsTablesDatabaseClient::Open( const COMCORE::CDatabaseClientSettings& settings
             Fail( CORE::DATATABLE_STATUS_READ_ONLY, "The database root \"" + root + "\" is not in a writeable mount; open it read only" );
             return false;
         }
-        // one writer per root in this process (the single writer rule of the design, 8)
+        // one writer per root in this process (the single writer rule)
         SModuleState& state = GetModuleState();
         MT::CScopeMutex lock( state.lock );
         if ( state.writeRoots.find( root ) != state.writeRoots.end() )

@@ -314,7 +314,7 @@ PerformInt128Tests( void )
                 }
             }
 
-            // named cases of the design: quotient 0, 1, 2^64 - 1, n == d, n == d - 1, 2^128 - 1 over 2^64 + 1
+            // named cases: quotient 0, 1, 2^64 - 1, n == d, n == d - 1, 2^128 - 1 over 2^64 + 1
             CUInt128 q, r;
             CUInt128::DivMod( CUInt128( m, m ), CUInt128( 1, 1 ), q, r );
             ASSERT_TRUE( CUInt128( m ) == q && r.IsZero() );

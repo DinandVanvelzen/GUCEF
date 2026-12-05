@@ -71,7 +71,7 @@ namespace PATCHERVIEW {
 //-------------------------------------------------------------------------*/
 
 /**
- *  A release of a patcher repository as a read only VFS archive: archive type "patcher" (design section 5.5). The one place
+ *  A release of a patcher repository as a read only VFS archive: archive type "patcher". The one place
  *  where a repository becomes a file tree.
  *
  *  Loading (mounting) fetches the channel pointer (or the fixed manifest) and the manifest through the URI layer, verifies

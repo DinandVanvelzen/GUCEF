@@ -56,7 +56,7 @@ namespace PATCHERVIEW {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The file tree of a verified release, in a form that stays small for the design limit of 1,000,000 files: one fixed size
+ *  The file tree of a verified release, in a form that stays small for the limit of 1,000,000 files: one fixed size
  *  record per file (sizes, SHA-256 as 32 bytes, encoding, executable bit, component) in a vector sorted by path, and the
  *  paths in one pool of bytes. A file is found by binary search; a directory is not stored: it is every prefix of the
  *  paths that ends at a '/', and its listing is made when it is asked for, from the sorted records, with one binary search

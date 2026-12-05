@@ -50,11 +50,11 @@ namespace CORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The generic pruning rules of section 5.3 of the data tables design: whether a unit (partition, row group, page)
+ *  The generic pruning rules: whether a unit (partition, row group, page)
  *  with the given statistics can hold a row matching a resolved predicate. Used by CDataTableScan for row groups, by
  *  CDataTablePartitionSpec::MayMatch for partitions and by codecs for pages. Reentrant, no allocation.
  *
- *  Statistics and literals are in the native form of 5.2: Int64 for signed integers, decimal mantissas, day counts,
+ *  Statistics and literals are in the native form of the column: Int64 for signed integers, decimal mantissas, day counts,
  *  timestamp ticks and booleans (0 / 1), UInt64 for unsigned integers, Float64 for floats, the bytes of text and
  *  binary values, compared bytewise and unsigned. A unit without statistics is never pruned. Inexact bounds are used
  *  as bounds and never for the min == max test; float statistics holding NaN are not used.

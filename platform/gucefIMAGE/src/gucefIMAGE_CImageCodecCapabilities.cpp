@@ -114,7 +114,9 @@ CImageCodecCapabilities::TryGetCodec( const CORE::CString& type ,
         if ( family->TryLookup( type, codec, false ) && !codec.IsNULL() )
         {
             FillFromCodec( *codec, info );
-            info.multipleFrames = 0 != ( codec->GetCapabilities() & GUCEF_CODEC_CAPABILITY_MULTIPLE_FRAMES );
+            const UInt32 capabilities = codec->GetCapabilities();
+            info.multipleFrames = 0 != ( capabilities & GUCEF_CODEC_CAPABILITY_MULTIPLE_FRAMES );
+            info.mipLevels = 0 != ( capabilities & GUCEF_CODEC_CAPABILITY_MIP_LEVELS );
             return true;
         }
     }

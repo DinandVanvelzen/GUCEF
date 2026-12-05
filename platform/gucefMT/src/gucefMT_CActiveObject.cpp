@@ -420,7 +420,7 @@ CActiveObject::Deactivate( bool force, bool callerShouldWait )
             OnThreadEnding( m_threadData, false );
 
             // the wake-up after the ending notification: a thread woken earlier can end its work while the
-            // notification still reads it (threading work list T4)
+            // notification still reads it
             OnDeactivationRequested();
             lock.EarlyUnlock();
             UInt32 waitResult = ThreadWait( _td, 15000 );

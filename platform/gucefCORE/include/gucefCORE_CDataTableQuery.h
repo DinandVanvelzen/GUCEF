@@ -92,7 +92,7 @@ class GUCEF_CORE_PUBLIC_CPP CDataTableQuery
     CDataTableQuery& SetMaxBatchesInFlight( UInt32 batches );       /**< async: 0 = 2 x parallelism */
 
     /**
-     *  Turns names into column indices and literals into the column's native form (section 5.2):
+     *  Turns names into column indices and literals into the column's native form:
      *  NOT_FOUND for unknown columns, TYPE_MISMATCH for literals of an unrelated type; the error names the predicate.
      */
     bool Resolve( const CDataTableSchema& schema, CDataTableResolvedQuery& resolved, CString& error ) const;

@@ -20,7 +20,7 @@
 #define GUCEF_VFSPLUGIN_DRN_TESTAPP_TESTDRNBRIDGEBASELINE_H
 
 /**
- *  Measurements of the bridge as a remote archive that a later phase of performance work starts from: the round trip of a stat, the time to the first byte,
+ *  Baseline measurements of the bridge as a remote archive: the round trip of a stat, the time to the first byte,
  *  sequential reads cold and from the cache, the listing of a directory of 5000 entries and the memory the index of the block cache holds for 10000
  *  entries. Nothing is asserted: the numbers are logged and written to vfspluginDRN_TestApp_Baseline.txt. Not part of a default run: mode "baseline"
  */

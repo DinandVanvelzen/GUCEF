@@ -265,7 +265,7 @@ RunPoolTaskEndsAtExitChild( void )
 static void
 PerformCounterTests( void )
 {
-    GUCEF_TESTFW_TESTCASE( "TM-T1: the counters equal the queued, started, finished, failed and cancelled tasks after 10 000 tasks over 4 pools" )
+    GUCEF_TESTFW_TESTCASE( "the counters equal the queued, started, finished, failed and cancelled tasks after 10 000 tasks over 4 pools" )
     {
         CORE::CTaskManager& taskManager = CORE::CCoreGlobal::Instance()->GetTaskManager();
         ClearJsRunLog();
@@ -294,7 +294,7 @@ PerformCounterTests( void )
                        2400 == counters.GetFinishedTotal() && 300 == counters.GetFailedTotal() &&
                        300 == counters.GetCancelledTotal() && 0 == counters.GetKilledTotal();
             if ( !allEqual )
-                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "TM-T1 " << names[ p ] << ": queued " << counters.GetQueuedTotal() << " started " << counters.GetStartedTotal() << " finished " << counters.GetFinishedTotal() << " failed " << counters.GetFailedTotal() << " cancelled " << counters.GetCancelledTotal() );
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "counters of pool " << names[ p ] << ": queued " << counters.GetQueuedTotal() << " started " << counters.GetStartedTotal() << " finished " << counters.GetFinishedTotal() << " failed " << counters.GetFailedTotal() << " cancelled " << counters.GetCancelledTotal() );
         }
         ASSERT_TRUE( allEqual );
 
@@ -343,7 +343,7 @@ PerformCounterTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "TM-T2: the queue wait and the run time of a task are within tolerance" )
+    GUCEF_TESTFW_TESTCASE( "the queue wait and the run time of a task are within tolerance" )
     {
         CORE::CTaskManager& taskManager = CORE::CCoreGlobal::Instance()->GetTaskManager();
         CORE::ThreadPoolPtr pool = taskManager.GetOrCreateThreadPool( "tm.t2" );
@@ -388,7 +388,7 @@ PerformCounterTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "TM-T3: pool threads are named <pool>#<n> in the thread info and at the level of the operating system" )
+    GUCEF_TESTFW_TESTCASE( "pool threads are named <pool>#<n> in the thread info and at the level of the operating system" )
     {
         CORE::CTaskManager& taskManager = CORE::CCoreGlobal::Instance()->GetTaskManager();
         CORE::ThreadPoolPtr pool = taskManager.GetOrCreateThreadPool( "tm.names" );
@@ -473,7 +473,7 @@ PerformCounterTests( void )
 static void
 PerformOverviewTests( void )
 {
-    GUCEF_TESTFW_TESTCASE( "TM-T4: the task manager overview shows the scheduled jobs, which run on the main thread, and the run of a task" )
+    GUCEF_TESTFW_TESTCASE( "the task manager overview shows the scheduled jobs, which run on the main thread, and the run of a task" )
     {
         CORE::CTaskManager& taskManager = CORE::CCoreGlobal::Instance()->GetTaskManager();
         CORE::CTaskManagerInfo before;
@@ -545,7 +545,7 @@ PerformOverviewTests( void )
         DropJsScheduler( scheduler );
     }
     GUCEF_TESTFW_TESTCASE_END;
-    GUCEF_TESTFW_TESTCASE( "TM-T4: the overview carries the flags of a job; a hidden job is shown in the process and marked hidden" )
+    GUCEF_TESTFW_TESTCASE( "the overview carries the flags of a job; a hidden job is shown in the process and marked hidden" )
     {
         CORE::CTaskManager& taskManager = CORE::CCoreGlobal::Instance()->GetTaskManager();
         CORE::JobSchedulerPtr scheduler = MakeJsScheduler( MakeJsSettings( "tm-t4-hidden" ), GUCEF_NULL );
@@ -591,7 +591,7 @@ PerformOverviewTests( void )
 static void
 PerformRegistryTests( void )
 {
-    GUCEF_TESTFW_TESTCASE( "JS-T14: the task manager makes one scheduler per name, finds it and tells about it" )
+    GUCEF_TESTFW_TESTCASE( "the task manager makes one scheduler per name, finds it and tells about it" )
     {
         CORE::CTaskManager& taskManager = CORE::CCoreGlobal::Instance()->GetTaskManager();
         CTmRegistryEvents events;
@@ -638,7 +638,7 @@ PerformRegistryTests( void )
     GUCEF_TESTFW_TESTCASE_END;
 
     #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
-    GUCEF_TESTFW_TESTCASE( "TM-T11: a pool task that ends while the process exits (exit handlers and static destructors) ends the process cleanly" )
+    GUCEF_TESTFW_TESTCASE( "a pool task that ends while the process exits (exit handlers and static destructors) ends the process cleanly" )
     {
         char exePath[ 4096 ];
         ssize_t exePathLength = readlink( "/proc/self/exe", exePath, sizeof( exePath ) - 1 );
@@ -657,13 +657,13 @@ PerformRegistryTests( void )
                 child.Terminate( false );
             ASSERT_TRUE( ended );
             if ( 0 != exitCode )
-                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "TM-T11: the child exited with " << exitCode );
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "the child exited with " << exitCode );
             ASSERT_TRUE( 0 == exitCode );
         }
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "JS-T14: CTaskManager::Shutdown() stops a running scheduler, with its state saved, before its pools stop" )
+    GUCEF_TESTFW_TESTCASE( "CTaskManager::Shutdown() stops a running scheduler, with its state saved, before its pools stop" )
     {
         char exePath[ 4096 ];
         ssize_t exePathLength = readlink( "/proc/self/exe", exePath, sizeof( exePath ) - 1 );

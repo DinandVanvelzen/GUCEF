@@ -563,7 +563,7 @@ CVfsTablesStore::FinishTemporaryFile( CORE::IOAccessPtr& access )
     access->Flush();
     if ( m_settings.syncWrites )
     {
-        // durable when the input is a file of the file system; CIOAccess has no sync of its own (open question 8 of the design)
+        // durable when the input is a file of the file system; CIOAccess has no sync of its own
         #ifdef GUCEF_RTTI_IS_SUPPORTED
         CORE::CFileAccess* fileAccess = dynamic_cast< CORE::CFileAccess* >( access.GetPointerAlways() );
         if ( GUCEF_NULL != fileAccess )

@@ -123,6 +123,34 @@ CheckSupported( const CPixelMap& map, const char* operation )
     return true;
 }
 
+/*-------------------------------------------------------------------------*/
+
+typedef GUCEF::vector< UInt32 > TTexelIndexVector;
+
+/** No texel: a map cannot have this many, its size in bytes is 32 bit */
+const UInt32 NoTexel = GUCEF_UINT32MAX;
+
+/** The squared distance between the texel at 'x', 'y' and the one with the index 'other' */
+inline UInt64
+SquaredDistance( UInt32 width, UInt32 x, UInt32 y, UInt32 other )
+{
+    const Int64 dx = (Int64) x - (Int64) ( other % width );
+    const Int64 dy = (Int64) y - (Int64) ( other / width );
+    return (UInt64) ( dx * dx + dy * dy );
+}
+
+/** A step of the distance transform: the texel at 'x', 'y' takes over what its neighbour found when that is strictly nearer */
+inline void
+TakeNearer( TTexelIndexVector& nearest, UInt32 width, UInt32 x, UInt32 y, UInt32 neighbourX, UInt32 neighbourY )
+{
+    const UInt32 candidate = nearest[ (size_t) neighbourY * width + neighbourX ];
+    if ( NoTexel == candidate )
+        return;
+    UInt32& current = nearest[ (size_t) y * width + x ];
+    if ( NoTexel == current || SquaredDistance( width, x, y, candidate ) < SquaredDistance( width, x, y, current ) )
+        current = candidate;
+}
+
 }
 
 /*-------------------------------------------------------------------------//
@@ -539,6 +567,112 @@ CChannelOperations::UnpremultiplyAlpha( const CPixelMap& source, TColourSpace co
 
     TPixelMapPtr copy( GUCEF_NEW CPixelMap( source ) );
     if ( !UnpremultiplyAlpha( *copy, colourSpace ) )
+        return false;
+    result = copy;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CChannelOperations::DilateColour( CPixelMap& map, UInt32 maxDistance )
+{GUCEF_TRACE;
+
+    if ( !CheckSupported( map, "DilateColour" ) )
+        return false;
+
+    const TPixelStorageFormat format = map.GetPixelStorageFormat();
+    const Int32 alphaIndex = CPixelMapChannelAccess::GetAlphaChannelIndex( format );
+    if ( 0 == CPixelMapChannelAccess::GetColourChannelCount( format ) || alphaIndex < 0 )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "ChannelOperations: DilateColour: the picture has no colour channels and alpha" );
+        return false;
+    }
+
+    const TBuildinDataType dataType = map.GetPixelComponentDataType();
+    const UInt32 valueSize = CPixelMap::GetPixelChannelSize( dataType );
+    const UInt32 channelCount = map.GetNumberOfChannelsPerPixel();
+    const UInt32 width = map.GetWidthInPixels();
+    const UInt32 height = map.GetHeightInPixels();
+    const UInt32 pixelCount = map.GetPixelCount();
+    UInt8* data = static_cast< UInt8* >( map.GetDataPtr() );
+
+    // every texel with alpha is its own nearest one, the others are looked for
+    TTexelIndexVector nearest;
+    nearest.resize( pixelCount, NoTexel );
+    bool anySeed = false;
+    bool anyEmpty = false;
+    for ( UInt32 i=0; i<pixelCount; ++i )
+    {
+        if ( CPixelMapChannelAccess::ReadValue( data + ( (size_t) i * channelCount + alphaIndex ) * valueSize, dataType ) > 0.0f )
+        {
+            nearest[ i ] = i;
+            anySeed = true;
+        }
+        else
+            anyEmpty = true;
+    }
+    if ( !anySeed || !anyEmpty )
+        return true;
+
+    // downwards: from the left and the three neighbours above, then from the right
+    for ( UInt32 y=0; y<height; ++y )
+    {
+        for ( UInt32 x=0; x<width; ++x )
+        {
+            if ( x > 0 )                    TakeNearer( nearest, width, x, y, x - 1, y );
+            if ( x > 0 && y > 0 )           TakeNearer( nearest, width, x, y, x - 1, y - 1 );
+            if ( y > 0 )                    TakeNearer( nearest, width, x, y, x, y - 1 );
+            if ( x + 1 < width && y > 0 )   TakeNearer( nearest, width, x, y, x + 1, y - 1 );
+        }
+        for ( UInt32 x=width; x>0; --x )
+        {
+            if ( x < width )                TakeNearer( nearest, width, x - 1, y, x, y );
+        }
+    }
+
+    // upwards: from the right and the three neighbours below, then from the left
+    for ( UInt32 y=height; y>0; --y )
+    {
+        const UInt32 row = y - 1;
+        for ( UInt32 x=width; x>0; --x )
+        {
+            const UInt32 column = x - 1;
+            if ( x < width )                    TakeNearer( nearest, width, column, row, x, row );
+            if ( x < width && y < height )      TakeNearer( nearest, width, column, row, x, y );
+            if ( y < height )                   TakeNearer( nearest, width, column, row, column, y );
+            if ( column > 0 && y < height )     TakeNearer( nearest, width, column, row, column - 1, y );
+        }
+        for ( UInt32 x=1; x<width; ++x )
+            TakeNearer( nearest, width, x, row, x - 1, row );
+    }
+
+    // copy the colour, bytes as they are, from the texels with alpha, which are never written themselves
+    const UInt64 maxSquared = (UInt64) maxDistance * maxDistance;
+    for ( UInt32 i=0; i<pixelCount; ++i )
+    {
+        const UInt32 seed = nearest[ i ];
+        if ( NoTexel == seed || seed == i )
+            continue;
+        if ( 0 != maxDistance && SquaredDistance( width, i % width, i / width, seed ) > maxSquared )
+            continue;
+        for ( UInt32 c=0; c<channelCount; ++c )
+        {
+            if ( (Int32) c != alphaIndex )
+                memcpy( data + ( (size_t) i * channelCount + c ) * valueSize, data + ( (size_t) seed * channelCount + c ) * valueSize, valueSize );
+        }
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CChannelOperations::DilateColour( const CPixelMap& source, UInt32 maxDistance, TPixelMapPtr& result )
+{GUCEF_TRACE;
+
+    TPixelMapPtr copy( GUCEF_NEW CPixelMap( source ) );
+    if ( !DilateColour( *copy, maxDistance ) )
         return false;
     result = copy;
     return true;

@@ -111,13 +111,16 @@ configuration( { "LINUX32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/TestChannelOperations.h",
+      "include/TestDdsImageCodec.h",
       "include/TestGupImgImageCodec.h",
       "include/TestImageAnimation.h",
       "include/TestImageCodecPlugins.h",
       "include/TestImageCompressorRegistry.h",
       "include/TestImageConverter.h",
       "include/TestImageUpscaler.h",
+      "include/TestKtx2ImageCodec.h",
       "include/TestMipChainGenerator.h",
+      "include/TestMipLevelFileSet.h",
       "include/TestPixelMapConversion.h",
       "include/TestPixelMapResampler.h",
       "include/TestPngImageCodec.h"
@@ -126,13 +129,16 @@ configuration( { "LINUX32" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/TestChannelOperations.cpp",
+      "src/TestDdsImageCodec.cpp",
       "src/TestGupImgImageCodec.cpp",
       "src/TestImageAnimation.cpp",
       "src/TestImageCodecPlugins.cpp",
       "src/TestImageCompressorRegistry.cpp",
       "src/TestImageConverter.cpp",
       "src/TestImageUpscaler.cpp",
+      "src/TestKtx2ImageCodec.cpp",
       "src/TestMipChainGenerator.cpp",
+      "src/TestMipLevelFileSet.cpp",
       "src/TestPixelMapConversion.cpp",
       "src/TestPixelMapResampler.cpp",
       "src/TestPngImageCodec.cpp",
@@ -145,13 +151,16 @@ configuration( { "LINUX64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/TestChannelOperations.h",
+      "include/TestDdsImageCodec.h",
       "include/TestGupImgImageCodec.h",
       "include/TestImageAnimation.h",
       "include/TestImageCodecPlugins.h",
       "include/TestImageCompressorRegistry.h",
       "include/TestImageConverter.h",
       "include/TestImageUpscaler.h",
+      "include/TestKtx2ImageCodec.h",
       "include/TestMipChainGenerator.h",
+      "include/TestMipLevelFileSet.h",
       "include/TestPixelMapConversion.h",
       "include/TestPixelMapResampler.h",
       "include/TestPngImageCodec.h"
@@ -160,13 +169,16 @@ configuration( { "LINUX64" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/TestChannelOperations.cpp",
+      "src/TestDdsImageCodec.cpp",
       "src/TestGupImgImageCodec.cpp",
       "src/TestImageAnimation.cpp",
       "src/TestImageCodecPlugins.cpp",
       "src/TestImageCompressorRegistry.cpp",
       "src/TestImageConverter.cpp",
       "src/TestImageUpscaler.cpp",
+      "src/TestKtx2ImageCodec.cpp",
       "src/TestMipChainGenerator.cpp",
+      "src/TestMipLevelFileSet.cpp",
       "src/TestPixelMapConversion.cpp",
       "src/TestPixelMapResampler.cpp",
       "src/TestPngImageCodec.cpp",
@@ -179,13 +191,16 @@ configuration( { "WIN32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/TestChannelOperations.h",
+      "include/TestDdsImageCodec.h",
       "include/TestGupImgImageCodec.h",
       "include/TestImageAnimation.h",
       "include/TestImageCodecPlugins.h",
       "include/TestImageCompressorRegistry.h",
       "include/TestImageConverter.h",
       "include/TestImageUpscaler.h",
+      "include/TestKtx2ImageCodec.h",
       "include/TestMipChainGenerator.h",
+      "include/TestMipLevelFileSet.h",
       "include/TestPixelMapConversion.h",
       "include/TestPixelMapResampler.h",
       "include/TestPngImageCodec.h"
@@ -194,13 +209,16 @@ configuration( { "WIN32" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/TestChannelOperations.cpp",
+      "src/TestDdsImageCodec.cpp",
       "src/TestGupImgImageCodec.cpp",
       "src/TestImageAnimation.cpp",
       "src/TestImageCodecPlugins.cpp",
       "src/TestImageCompressorRegistry.cpp",
       "src/TestImageConverter.cpp",
       "src/TestImageUpscaler.cpp",
+      "src/TestKtx2ImageCodec.cpp",
       "src/TestMipChainGenerator.cpp",
+      "src/TestMipLevelFileSet.cpp",
       "src/TestPixelMapConversion.cpp",
       "src/TestPixelMapResampler.cpp",
       "src/TestPngImageCodec.cpp",
@@ -213,13 +231,16 @@ configuration( { "WIN64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/TestChannelOperations.h",
+      "include/TestDdsImageCodec.h",
       "include/TestGupImgImageCodec.h",
       "include/TestImageAnimation.h",
       "include/TestImageCodecPlugins.h",
       "include/TestImageCompressorRegistry.h",
       "include/TestImageConverter.h",
       "include/TestImageUpscaler.h",
+      "include/TestKtx2ImageCodec.h",
       "include/TestMipChainGenerator.h",
+      "include/TestMipLevelFileSet.h",
       "include/TestPixelMapConversion.h",
       "include/TestPixelMapResampler.h",
       "include/TestPngImageCodec.h"
@@ -228,13 +249,16 @@ configuration( { "WIN64" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/TestChannelOperations.cpp",
+      "src/TestDdsImageCodec.cpp",
       "src/TestGupImgImageCodec.cpp",
       "src/TestImageAnimation.cpp",
       "src/TestImageCodecPlugins.cpp",
       "src/TestImageCompressorRegistry.cpp",
       "src/TestImageConverter.cpp",
       "src/TestImageUpscaler.cpp",
+      "src/TestKtx2ImageCodec.cpp",
       "src/TestMipChainGenerator.cpp",
+      "src/TestMipLevelFileSet.cpp",
       "src/TestPixelMapConversion.cpp",
       "src/TestPixelMapResampler.cpp",
       "src/TestPngImageCodec.cpp",

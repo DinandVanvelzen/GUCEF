@@ -67,7 +67,7 @@ namespace VFSTABLES {
 //-------------------------------------------------------------------------*/
 
 /**
- *  A partition file opened once for a scan (section 14.6 of the data tables design): the VFS resource and its input,
+ *  A partition file opened once for a scan: the VFS resource and its input,
  *  the metadata the scan plans with, and the lock its readers take around each positioned read. The open input is
  *  what keeps the version of the file the scan started on: on POSIX a replacement of the path does not reach it.
  *  Shared by the readers of the file through CSharedFileReadAccess; it closes with the last of them.

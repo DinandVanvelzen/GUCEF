@@ -61,6 +61,7 @@ CMipChainSettings::CMipChainSettings( void )
     , alphaCoverageCutoff( -1.0f )
     , minimumSize( 1 )
     , normalMapSigned( false )
+    , alphaWeighted( false )
 {GUCEF_TRACE;
 
 }
@@ -76,6 +77,7 @@ CMipChainSettings::CMipChainSettings( const CMipChainSettings& src )
     , alphaCoverageCutoff( src.alphaCoverageCutoff )
     , minimumSize( src.minimumSize )
     , normalMapSigned( src.normalMapSigned )
+    , alphaWeighted( src.alphaWeighted )
 {GUCEF_TRACE;
 
 }
@@ -103,6 +105,7 @@ CMipChainSettings::operator=( const CMipChainSettings& src )
         alphaCoverageCutoff = src.alphaCoverageCutoff;
         minimumSize = src.minimumSize;
         normalMapSigned = src.normalMapSigned;
+        alphaWeighted = src.alphaWeighted;
     }
     return *this;
 }
@@ -124,6 +127,7 @@ CMipChainSettings::SaveConfig( CORE::CDataNode& tree ) const
     section->SetAttribute( "alphaCoverageCutoff", alphaCoverageCutoff );
     section->SetAttribute( "minimumSize", minimumSize );
     section->SetAttribute( "normalMapSigned", normalMapSigned );
+    section->SetAttribute( "alphaWeighted", alphaWeighted );
     return true;
 }
 
@@ -147,6 +151,7 @@ CMipChainSettings::LoadConfig( const CORE::CDataNode& treeroot )
     alphaCoverageCutoff = section->GetAttributeValueOrChildValueByName( "alphaCoverageCutoff" ).AsFloat32( alphaCoverageCutoff, true );
     minimumSize = section->GetAttributeValueOrChildValueByName( "minimumSize" ).AsUInt32( minimumSize, true );
     normalMapSigned = section->GetAttributeValueOrChildValueByName( "normalMapSigned" ).AsBool( normalMapSigned, true );
+    alphaWeighted = section->GetAttributeValueOrChildValueByName( "alphaWeighted" ).AsBool( alphaWeighted, true );
     return true;
 }
 

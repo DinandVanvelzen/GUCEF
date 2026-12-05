@@ -105,7 +105,7 @@ class GUCEF_CORE_PUBLIC_CPP CResourceMetaData
 
     /**
      *  Whether the path itself is a symbolic link (POSIX: lstat; Windows: a reparse point such as a symbolic link or a junction).
-     *  The other values (size, times) are those of what the link points to, as before. A link that points to nothing does not
+     *  The other values (size, times) are those of what the link points to. A link that points to nothing does not
      *  exist as a resource: the meta data of it says so (resourceExists false) and has no flag.
      */
     bool hasIsSymlink;

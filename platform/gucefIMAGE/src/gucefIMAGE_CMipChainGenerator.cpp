@@ -91,6 +91,34 @@ FindAlphaScale( const Float32* values, UInt32 pixelCount, UInt32 channelCount, U
     return lowError < highError ? low : high;
 }
 
+/** Filtered alpha at or below this is none: what is left of it is rounding of the filter weights */
+const Float32 NoAlpha = 1e-6f;
+
+/** Multiplies the colour channels, which are the first ones of a texel, by the alpha */
+void
+PremultiplyByAlpha( Float32* values, UInt32 pixelCount, UInt32 channelCount, UInt32 colourChannels, UInt32 alphaIndex )
+{
+    for ( UInt32 i=0; i<pixelCount; ++i )
+    {
+        Float32* texel = values + (size_t) i * channelCount;
+        for ( UInt32 c=0; c<colourChannels; ++c )
+            texel[ c ] *= texel[ alphaIndex ];
+    }
+}
+
+/** The opposite of PremultiplyByAlpha(); a texel without alpha has no colour left */
+void
+UnpremultiplyByAlpha( Float32* values, UInt32 pixelCount, UInt32 channelCount, UInt32 colourChannels, UInt32 alphaIndex )
+{
+    for ( UInt32 i=0; i<pixelCount; ++i )
+    {
+        Float32* texel = values + (size_t) i * channelCount;
+        const Float32 alpha = texel[ alphaIndex ];
+        for ( UInt32 c=0; c<colourChannels; ++c )
+            texel[ c ] = alpha > NoAlpha ? texel[ c ] / alpha : 0.0f;
+    }
+}
+
 /** Makes every texel of a normal map unit length again; 'signedValues' tells if the components are -1..1 or 0..1 */
 void
 RenormaliseNormals( Float32* values, UInt32 pixelCount, UInt32 channelCount, UInt32 xIndex, UInt32 yIndex, UInt32 zIndex, bool signedValues )
@@ -216,6 +244,12 @@ CMipChainGenerator::Generate( const CPixelMap& level0, const CMipChainSettings& 
         }
         CPixelMapChannelAccess::ToWorkingSpace( &source[ 0 ], pixelCount, format, storedSpace );
 
+        // in the working space the colour is red, green and blue, in linear light when it is stored as sRGB
+        const UInt32 colourChannels = CPixelMapChannelAccess::GetColourChannelCount( format );
+        const bool weighByAlpha = settings.alphaWeighted && IMAGECONTENT_COLOUR == settings.content && alphaIndex >= 0 && colourChannels > 0;
+        if ( weighByAlpha )
+            PremultiplyByAlpha( &source[ 0 ], pixelCount, channelCount, colourChannels, (UInt32) alphaIndex );
+
         CPixelMapChannelAccess::TFloatVector filtered;
         for ( UInt32 level=1; level<levelCount; ++level )
         {
@@ -224,6 +258,9 @@ CMipChainGenerator::Generate( const CPixelMap& level0, const CMipChainSettings& 
                 return false;
 
             const UInt32 levelPixelCount = levelWidth * levelHeight;
+            if ( weighByAlpha )
+                UnpremultiplyByAlpha( &filtered[ 0 ], levelPixelCount, channelCount, colourChannels, (UInt32) alphaIndex );
+
             if ( IMAGECONTENT_NORMALMAP == settings.content )
                 RenormaliseNormals( &filtered[ 0 ], levelPixelCount, channelCount, xIndex, yIndex, zIndex, settings.normalMapSigned );
 

@@ -429,9 +429,8 @@ PerformScopeMutexTests( void )
 /*-------------------------------------------------------------------------*/
 
 /**
- *  Specifically tests the bug that was fixed: a bool isLocked guard in Unlock()
- *  would skip LeaveCriticalSection on the second call when the same thread
- *  had locked the mutex recursively, leaving it permanently locked.
+ *  Recursive locking by one thread: every Unlock() leaves the critical section once. A bool isLocked guard in
+ *  Unlock() would skip LeaveCriticalSection on the second call, leaving the mutex permanently locked.
  */
 static void
 PerformRecursiveMutexTests( void )
@@ -455,8 +454,7 @@ PerformRecursiveMutexTests( void )
         ASSERT_TRUE( MT::LOCKSTATUS_OPERATION_SUCCESS == unlock1 );
 
         // Second unlock — CS count goes from 1 to 0, now fully released
-        // Prior to the fix, the isLocked bool guard caused this call to
-        // skip LeaveCriticalSection, leaving the CS permanently locked.
+        // this call has to leave the critical section as well, else it stays permanently locked
         MT::TLockStatus unlock2 = mutex.Unlock();
         ASSERT_TRUE( MT::LOCKSTATUS_OPERATION_SUCCESS == unlock2 );
 
@@ -614,8 +612,7 @@ PerformRecursiveUnlockUnblocksOtherThreadTest( void )
         ASSERT_FALSE( thread.IsDone() );
 
         // Second unlock — fully released (recursive count = 0)
-        // Prior to the fix this would silently skip LeaveCriticalSection,
-        // leaving the thread blocked forever.
+        // skipping LeaveCriticalSection here would leave the thread blocked forever
         ASSERT_TRUE( MT::LOCKSTATUS_OPERATION_SUCCESS == mutex.Unlock() );
 
         // Thread must now unblock and complete within a reasonable time
@@ -636,7 +633,7 @@ PerformRecursiveUnlockUnblocksOtherThreadTest( void )
 /*-------------------------------------------------------------------------*/
 
 /**
- *  Regression: on Linux IsLocked() used to report the inverse of the actual lock state
+ *  IsLocked() reports the actual lock state
  */
 static void
 PerformIsLockedRegressionTest( void )
@@ -668,9 +665,9 @@ PerformIsLockedRegressionTest( void )
 /*-------------------------------------------------------------------------*/
 
 /**
- *  Regression: on Linux the first lock of a mutex was counted as a re-entry.
- *  The read/write lock derives its writer re-entrancy from that count which caused a
- *  'phantom' active writer to remain after the writer released the lock, blocking all readers forever
+ *  The first lock of a mutex does not count as a re-entry.
+ *  The read/write lock derives its writer re-entrancy from that count: a wrong count leaves a
+ *  'phantom' active writer after the writer released the lock, blocking all readers forever
  */
 static void
 PerformWriterReleaseRegressionTest( void )
@@ -708,7 +705,7 @@ PerformWriterReleaseRegressionTest( void )
 /*-------------------------------------------------------------------------*/
 
 /**
- *  Regression: on Linux ThreadDelay() slept for the given amount of seconds instead of milliseconds
+ *  ThreadDelay() sleeps for the given amount of milliseconds
  */
 static void
 PerformThreadDelayRegressionTest( void )
@@ -732,8 +729,8 @@ PerformThreadDelayRegressionTest( void )
 /*-------------------------------------------------------------------------*/
 
 /**
- *  Regression: on Linux cleaning up a thread that already finished and was reaped crashed
- *  because the stale thread handle was used afterwards
+ *  Cleaning up a thread that already finished and was reaped is safe: the stale thread handle
+ *  is not used afterwards
  */
 static void
 PerformFinishedThreadCleanupRegressionTest( void )
@@ -786,8 +783,8 @@ class CCountingLockable : public MT::CILockable
 /*-------------------------------------------------------------------------*/
 
 /**
- *  Regression: scope locks unlocked on scope exit even when the lock attempt reported
- *  LOCKSTATUS_NOT_APPLICABLE, releasing a lock the scope never took
+ *  Scope locks do not unlock on scope exit when the lock attempt reported
+ *  LOCKSTATUS_NOT_APPLICABLE: the scope never took the lock
  */
 static void
 PerformObjectScopeLockNotApplicableRegressionTest( void )

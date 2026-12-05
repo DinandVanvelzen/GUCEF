@@ -61,8 +61,8 @@ namespace PATCHERVIEW {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Turns the settings of a mount into a verified release, or into the reason why there is none. The order is that of
- *  design section 5.4: every document is verified (PATCHER::CSignedDocument::Verify() against the trusted keys, at the
+ *  Turns the settings of a mount into a verified release, or into the reason why there is none. The order:
+ *  every document is verified (PATCHER::CSignedDocument::Verify() against the trusted keys, at the
  *  current UTC time) before it is parsed; then the pointer is checked (its product and channel, where it was read from, the
  *  sequence floor), the manifest is checked against the pointer (the SHA-256 of its bytes and
  *  PATCHER::CChannelPointer::IsConsistentWith()), validated (PATCHER::CReleaseManifest::Validate()), checked for expiry and for

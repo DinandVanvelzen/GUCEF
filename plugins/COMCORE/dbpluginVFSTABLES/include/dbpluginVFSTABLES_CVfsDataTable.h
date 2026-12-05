@@ -58,12 +58,12 @@ namespace VFSTABLES {
 
 /**
  *  A table of a vfstables database: partition files in the VFS, one per set of partition key values, at the path its
- *  template gives (section 14 of the data tables design). An unpartitioned table is the one file
+ *  template gives. An unpartitioned table is the one file
  *  "<table name>.<codec extension>" at the root.
  *
  *  Scans prune partitions on their key values while discovering them (CVfsTableScanSource), then row groups on their
  *  statistics (CDataTableScan). Partition files are immutable: every change of a partition reads its rows, combines
- *  them with CDataTableMerge (7.2), writes the result through the codec to a temporary file next to the partition and
+ *  them with CDataTableMerge, writes the result through the codec to a temporary file next to the partition and
  *  moves it over the partition in one atomic step. A failure at any point leaves the partition as it was; a partition
  *  left without rows is deleted, and a missing partition file is an empty partition. Every row written is checked
  *  against the key values of its partition, so a value that cannot be expressed in a path (empty text, a NUL byte) is
@@ -72,7 +72,7 @@ namespace VFSTABLES {
  *  Each partition changes atomically; a write over several partitions is not one transaction: the result lists the
  *  outcome per partition and the other partitions of a write go ahead when one fails. Changes of one table are
  *  serialized (also between two table objects of one table); scans run beside them and see each partition as it was
- *  before or after a change, never in between. One process writes a database (8).
+ *  before or after a change, never in between. One process writes a database.
  *
  *  Thread safe; the last error message is kept per calling thread.
  */
@@ -117,7 +117,7 @@ class DBPLUGIN_VFSTABLES_PUBLIC_CPP CVfsDataTable : public CORE::CIDataTable
     virtual CORE::TDataTableStatus ListPartitions( const CORE::CDataTableQuery& partitionFilter, bool withFileStats, CORE::CDataTablePartitionInfo::TPartitionInfoVector& partitions ) GUCEF_VIRTUAL_OVERRIDE;
     virtual CORE::CFutureResult ListPartitionsAsync( const CORE::CDataTableQuery& partitionFilter, bool withFileStats, CORE::ThreadPoolPtr threadPool = CORE::ThreadPoolPtr() ) GUCEF_VIRTUAL_OVERRIDE;
 
-    /** Rewrites the partitions in the canonical form (7.2), those whose layout metadata says they are in it only with force */
+    /** Rewrites the partitions in the canonical form, those whose layout metadata says they are in it only with force */
     virtual CORE::TDataTableStatus Compact( const CORE::CDataTableQuery& partitionFilter, bool force, CORE::CDataTableWriteResult& result ) GUCEF_VIRTUAL_OVERRIDE;
     virtual CORE::CFutureResult CompactAsync( const CORE::CDataTableQuery& partitionFilter, bool force, CORE::ThreadPoolPtr threadPool = CORE::ThreadPoolPtr() ) GUCEF_VIRTUAL_OVERRIDE;
 

@@ -188,7 +188,9 @@ UInt32
 CPluginImageCodecItem::GetImageCapabilities( void ) const
 {GUCEF_TRACE;
 
-    return 0 != ( GetCapabilities() & GUCEF_CODEC_CAPABILITY_MULTIPLE_FRAMES ) ? IMAGECAPABILITY_MULTIPLE_FRAMES : 0;
+    const UInt32 capabilities = GetCapabilities();
+    return ( 0 != ( capabilities & GUCEF_CODEC_CAPABILITY_MULTIPLE_FRAMES ) ? IMAGECAPABILITY_MULTIPLE_FRAMES : 0 ) |
+           ( 0 != ( capabilities & GUCEF_CODEC_CAPABILITY_MIP_LEVELS ) ? IMAGECAPABILITY_MIP_LEVELS : 0 );
 }
 
 /*-------------------------------------------------------------------------*/

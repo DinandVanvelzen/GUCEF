@@ -556,7 +556,7 @@ GetHostname( void );
 /*-------------------------------------------------------------------------*/
 
 /**
- *  The login name of the user the process runs as, as UTF-8 (the account name, for example "dinand"), empty when it cannot be
+ *  The login name of the user the process runs as, as UTF-8 (the account name, for example "jdoe"), empty when it cannot be
  *  determined or the platform has no users (Android, WebAssembly). Thread safe.
  *  Linux and macOS: the password database entry of the effective user id, then the environment variables USER and LOGNAME.
  *  Windows: GetUserNameW(), then USERNAME.
@@ -567,7 +567,7 @@ GetCurrentUserName( void );
 /*-------------------------------------------------------------------------*/
 
 /**
- *  The full name of the user the process runs as, as UTF-8 (for example "Dinand van Velzen"), empty when the system has none
+ *  The full name of the user the process runs as, as UTF-8 (for example "Jane Doe"), empty when the system has none
  *  recorded or the platform has no users. Thread safe.
  *  Linux and macOS: the first comma separated field of the GECOS field of the password database entry; empty when that
  *  is empty, callers fall back to GetCurrentUserName().

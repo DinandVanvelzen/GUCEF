@@ -1833,7 +1833,7 @@ PerformNotifierObserverTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     // CNotifier::Subscribe( observer, eventid ) documents that the observer is subscribed to the custom event; the
-    // event comes through OnNotify(). This form was only recorded when a callback was given, so the event was never delivered
+    // event comes through OnNotify(). This form is recorded also without a callback
     GUCEF_TESTFW_TESTCASE( "Specific event subscription without a callback" )
     try
     {

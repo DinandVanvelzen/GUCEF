@@ -83,7 +83,7 @@ namespace VFSTABLES {
 
 /**
  *  The storage side of one open vfstables database, shared by its client and every table opened from it: the VFS root,
- *  the listing and footer caches (14.4, 14.6), the replacement of files (14.5) and the buffer pool of the tables.
+ *  the listing and footer caches, the replacement of files and the buffer pool of the tables.
  *
  *  Files are replaced and deleted under one lock, which also takes the changed files out of the caches and counts a
  *  replace generation. A reader notes the generation, opens the file without the lock, and looks a footer up in the cache

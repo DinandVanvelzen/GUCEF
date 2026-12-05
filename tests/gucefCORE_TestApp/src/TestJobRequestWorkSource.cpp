@@ -387,7 +387,7 @@ CycleUntilStarted( CORE::CJobScheduler& scheduler, CJrGates& gates, const CORE::
 static void
 PerformCoalescingTests( void )
 {
-    GUCEF_TESTFW_TESTCASE( "JR-T1: requests for a queued key coalesce: the reasons are added, one run" )
+    GUCEF_TESTFW_TESTCASE( "requests for a queued key coalesce: the reasons are added, one run" )
     {
         CRqWorld world( "jr-t1" );
         ASSERT_TRUE( world.Start() );
@@ -407,7 +407,7 @@ PerformCoalescingTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "JR-T2: a request while the key runs queues exactly one run after it; a request while its run waits for the lane is covered by that run" )
+    GUCEF_TESTFW_TESTCASE( "a request while the key runs queues exactly one run after it; a request while its run waits for the lane is covered by that run" )
     {
         CJrGates gates;
         gates.Add( "t2-k" );
@@ -453,7 +453,7 @@ PerformCoalescingTests( void )
 static void
 PerformPersistenceTests( void )
 {
-    GUCEF_TESTFW_TESTCASE( "JR-T3: the requests survive a restart: keys, reasons, order, attempts, backoff and parked requests are read back, and the new process runs them" )
+    GUCEF_TESTFW_TESTCASE( "the requests survive a restart: keys, reasons, order, attempts, backoff and parked requests are read back, and the new process runs them" )
     {
         CManualClocks clocks( JsUtc( 11 ) );
         CMemoryJobStateStore store;
@@ -499,7 +499,7 @@ PerformPersistenceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "JR-T3: the requests round trip through a file state store (json)" )
+    GUCEF_TESTFW_TESTCASE( "the requests round trip through a file state store (json)" )
     {
         GUCEF_TESTFW_SKIP_IF( !JsonTestCodecAvailable(), "the json codec plugin is not available" );
         const CORE::CString path = CORE::CombinePath( CORE::RelativePath( "$CURWORKDIR$" ), "jobrequests_test.json" );
@@ -530,7 +530,7 @@ PerformPersistenceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "JR-T4: crash recovery: a run under way when the process ended counts as a failed attempt, waits for the backoff and runs again; at the last attempt it is parked instead of looping" )
+    GUCEF_TESTFW_TESTCASE( "crash recovery: a run under way when the process ended counts as a failed attempt, waits for the backoff and runs again; at the last attempt it is parked instead of looping" )
     {
         CManualClocks clocks( JsUtc( 12 ) );
         CMemoryJobStateStore store;
@@ -601,7 +601,7 @@ PerformPersistenceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "JR-T11: a failed write of the requests is tried again; the request is accepted meanwhile and the next write holds it" )
+    GUCEF_TESTFW_TESTCASE( "a failed write of the requests is tried again; the request is accepted meanwhile and the next write holds it" )
     {
         CRqWorld world( "jr-t11" );
         ASSERT_TRUE( world.Start() );
@@ -623,7 +623,7 @@ PerformPersistenceTests( void )
 static void
 PerformFailureTests( void )
 {
-    GUCEF_TESTFW_TESTCASE( "JR-T5: a failing run is retried after the doubling backoff, never in a hot loop, and parked after the last attempt; a new request revives it" )
+    GUCEF_TESTFW_TESTCASE( "a failing run is retried after the doubling backoff, never in a hot loop, and parked after the last attempt; a new request revives it" )
     {
         CRqWorld world( "jr-t5" );
         ASSERT_TRUE( world.Start() );
@@ -672,7 +672,7 @@ PerformFailureTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "JR-T10: the work states its outcome (a permanent failure parks at once, a retry waits for the backoff); withdraw, retry-request and a run-now of the lane" )
+    GUCEF_TESTFW_TESTCASE( "the work states its outcome (a permanent failure parks at once, a retry waits for the backoff); withdraw, retry-request and a run-now of the lane" )
     {
         CRqWorld world( "jr-t10" );
         ASSERT_TRUE( world.Start() );
@@ -731,7 +731,7 @@ PerformFailureTests( void )
 static void
 PerformLaneAndIdleTests( void )
 {
-    GUCEF_TESTFW_TESTCASE( "JR-T6: lane limits: the keys of a lane of one run one at a time, a key of another lane runs beside them" )
+    GUCEF_TESTFW_TESTCASE( "lane limits: the keys of a lane of one run one at a time, a key of another lane runs beside them" )
     {
         CJrGates gates;
         gates.Add( "t6-a1" );
@@ -768,7 +768,7 @@ PerformLaneAndIdleTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "JR-T7: no busy idle loop: with nothing to do the dispatcher plans its longest sleep, with a request waiting for its backoff it plans to wake at its end; one evaluation per cycle" )
+    GUCEF_TESTFW_TESTCASE( "no busy idle loop: with nothing to do the dispatcher plans its longest sleep, with a request waiting for its backoff it plans to wake at its end; one evaluation per cycle" )
     {
         CRqWorld world( "jr-t7" );
         world.source.SetRetryPolicy( MakeRetry( 3, 60000, 60000 ) );
@@ -803,7 +803,7 @@ PerformLaneAndIdleTests( void )
 static void
 PerformBoundAndFollowUpTests( void )
 {
-    GUCEF_TESTFW_TESTCASE( "JR-T8: bounded memory: a storm of requests for a key keeps a bounded number of reasons (the rest counted), writes the state a bounded number of times and runs once; the number of keys is bounded" )
+    GUCEF_TESTFW_TESTCASE( "bounded memory: a storm of requests for a key keeps a bounded number of reasons (the rest counted), writes the state a bounded number of times and runs once; the number of keys is bounded" )
     {
         CRqWorld world( "jr-t8" );
         world.source.SetMaxReasonsPerRequest( 4 );
@@ -829,7 +829,7 @@ PerformBoundAndFollowUpTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "JR-T9: a follow-up: after every successful run of an align: key a reconcile is requested; the aligns of one batch give one reconcile after them" )
+    GUCEF_TESTFW_TESTCASE( "a follow-up: after every successful run of an align: key a reconcile is requested; the aligns of one batch give one reconcile after them" )
     {
         CRqWorld world( "jr-t9" );
         world.source.AddFollowUp( "align:", MakeRq( "reconcile", "", "t9-reconcile" ) );

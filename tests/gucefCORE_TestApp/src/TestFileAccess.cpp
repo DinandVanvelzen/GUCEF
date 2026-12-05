@@ -357,7 +357,7 @@ PerformFileAccessTests( void )
             CORE::CString basePath = CORE::CombinePath( rollDir.GetPath(), "service.log" );
             for ( UInt32 run=0; run<12; ++run )
             {
-                // as a service opens its log at every start (pubsub2pubsub, InvestmentService): open, then the limit
+                // as a service opens its log at every start (a long running service): open, then the limit
                 CORE::CRollingFileAccess log( basePath, "ab" );
                 ASSERT_TRUE( log.Opened() );
                 log.SetMaxRolloverFilesBeforeDeletion( 5 );
@@ -477,7 +477,7 @@ PerformFileAccessTests( void )
         {
             CORE::CDynamicBufferAccess access;
             access.LinkTo( payload, payloadSize );
-            ASSERT_TRUE( 0 == access.Setpos( 10 ) );                    // 0 on success, it used to return the new position
+            ASSERT_TRUE( 0 == access.Setpos( 10 ) );                    // 0 on success, as fsetpos
             ASSERT_TRUE( 10 == access.Tell() );
             ASSERT_TRUE( 0 == access.Setpos( payloadSize ) );
             ASSERT_TRUE( payloadSize == access.Tell() );

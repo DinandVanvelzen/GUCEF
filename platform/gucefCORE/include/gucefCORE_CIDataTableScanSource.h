@@ -72,7 +72,7 @@ class GUCEF_CORE_PUBLIC_CPP CDataTableScanFile
     UInt64 fileSize;                        /**< size the file was listed with, GUCEF_UINT64MAX when not known */
     CDateTime modificationTime;             /**< modification time the file was listed with */
     CITableFileMetaDataPtr metaData;        /**< metadata when the source has it already (a footer cache), else NULL */
-    MT::CMutex* sharedFileLock;             /**< held by the readers of this file around every read of their shared input (14.6), GUCEF_NULL when each reader has an input of its own */
+    MT::CMutex* sharedFileLock;             /**< held by the readers of this file around every read of their shared input, GUCEF_NULL when each reader has an input of its own */
     UInt64 backendData;                     /**< free for the source, for example an index into its listing */
 
     CDataTableScanFile( void );

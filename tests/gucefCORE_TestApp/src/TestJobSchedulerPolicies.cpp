@@ -166,7 +166,7 @@ MinGap( const GUCEF::vector< UInt64 >& starts )
 static void
 PerformThrottleTests( void )
 {
-    GUCEF_TESTFW_TESTCASE( "JS-T7: the sliding window policy holds per minute and per hour windows and the minimum interval" )
+    GUCEF_TESTFW_TESTCASE( "the sliding window policy holds per minute and per hour windows and the minimum interval" )
     {
         CORE::CSlidingWindowThrottlePolicy policy;
         policy.SetRequestsPerMinute( 5 );
@@ -187,7 +187,7 @@ PerformThrottleTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "JS-T7: the sliding window reserve keeps part of a limit for urgent work" )
+    GUCEF_TESTFW_TESTCASE( "the sliding window reserve keeps part of a limit for urgent work" )
     {
         CORE::CSlidingWindowThrottlePolicy policy;
         policy.SetRequestsPerMinute( 10 );
@@ -223,7 +223,7 @@ PerformThrottleTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "JS-T7: the daily budget pacing spends a day evenly (480/day: 20 in the first hour, every 180 s; 500 with a 20 % reserve: 400, 17 in the first hour, every 216 s)" )
+    GUCEF_TESTFW_TESTCASE( "the daily budget pacing spends a day evenly (480/day: 20 in the first hour, every 180 s; 500 with a 20 % reserve: 400, 17 in the first hour, every 216 s)" )
     {
         CORE::CDailyBudgetPacingPolicy polite;
         polite.SetDailyCapacity( 480 );
@@ -269,7 +269,7 @@ PerformFileStoreTests( void )
     CORE::DeleteFile( path );
     CORE::DeleteFile( path + ".bad" );
 
-    GUCEF_TESTFW_TESTCASE( "JS-T9: the file state store reads what it wrote (json) and starts empty without a file" )
+    GUCEF_TESTFW_TESTCASE( "the file state store reads what it wrote (json) and starts empty without a file" )
     {
         GUCEF_TESTFW_SKIP_IF( !JsonTestCodecAvailable(), "the json codec plugin is not available" );
         CORE::CJobSchedulerFileStateStore store( path );
@@ -292,7 +292,7 @@ PerformFileStoreTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "JS-T9: an unreadable state file is kept as .bad and the scheduler starts from its defaults" )
+    GUCEF_TESTFW_TESTCASE( "an unreadable state file is kept as .bad and the scheduler starts from its defaults" )
     {
         GUCEF_TESTFW_SKIP_IF( !JsonTestCodecAvailable(), "the json codec plugin is not available" );
         const char garbage[] = "{ this is not json at all";

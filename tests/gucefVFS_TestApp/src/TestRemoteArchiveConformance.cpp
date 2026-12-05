@@ -340,7 +340,7 @@ PerformRemoteArchiveCases( const char* suiteName )
 {
     GUCEF_TESTFW_SUITE_SCOPE( suiteName );
 
-    GUCEF_TESTFW_TESTCASE( "R1: a thread that must not wait asks for a file that is not known: false with NOT_YET_AVAILABLE at once, the arrival of its metadata follows, and the same call then answers; the same for a listing" )
+    GUCEF_TESTFW_TESTCASE( "a thread that must not wait asks for a file that is not known: false with NOT_YET_AVAILABLE at once, the arrival of its metadata follows, and the same call then answers; the same for a listing" )
     try
     {
         CEnvHolder envHolder( "gucefvfs-r1" );
@@ -376,7 +376,7 @@ PerformRemoteArchiveCases( const char* suiteName )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "R2: a thread that must not wait opens a file whose metadata is known and never read: the read ends at the first missing block with NOT_YET_AVAILABLE, the arrival of the range follows, and the same read then succeeds with the bytes of the file; read in order the whole file comes" )
+    GUCEF_TESTFW_TESTCASE( "a thread that must not wait opens a file whose metadata is known and never read: the read ends at the first missing block with NOT_YET_AVAILABLE, the arrival of the range follows, and the same read then succeeds with the bytes of the file; read in order the whole file comes" )
     try
     {
         CEnvHolder envHolder( "gucefvfs-r2" );
@@ -436,7 +436,7 @@ PerformRemoteArchiveCases( const char* suiteName )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "R3: a thread that must not wait is answered from stale metadata at once and the metadata is checked in the background: no event when nothing changed, the arrival of the new revision when it did" )
+    GUCEF_TESTFW_TESTCASE( "a thread that must not wait is answered from stale metadata at once and the metadata is checked in the background: no event when nothing changed, the arrival of the new revision when it did" )
     try
     {
         CEnvHolder envHolder( "gucefvfs-r3" );
@@ -475,7 +475,7 @@ PerformRemoteArchiveCases( const char* suiteName )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "R4: with openRequiresCompleteFile a file opens only when every block is held: the open fails with NOT_YET_AVAILABLE and one fetch of the whole file runs, then it opens and reads equal bytes" )
+    GUCEF_TESTFW_TESTCASE( "with openRequiresCompleteFile a file opens only when every block is held: the open fails with NOT_YET_AVAILABLE and one fetch of the whole file runs, then it opens and reads equal bytes" )
     try
     {
         CEnvHolder envHolder( "gucefvfs-r4" );
@@ -510,7 +510,7 @@ PerformRemoteArchiveCases( const char* suiteName )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "R5: with the policy FAIL a miss starts no job: nothing reaches the remote place and no event follows, for an unknown file, an unknown listing and a read" )
+    GUCEF_TESTFW_TESTCASE( "with the policy FAIL a miss starts no job: nothing reaches the remote place and no event follows, for an unknown file, an unknown listing and a read" )
     try
     {
         CEnvHolder envHolder( "gucefvfs-r5" );
@@ -550,7 +550,7 @@ PerformRemoteArchiveCases( const char* suiteName )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "R6: with a remote that takes 500 ms per call every call of a thread that must not wait returns within 50 ms while the pool waits for the remote" )
+    GUCEF_TESTFW_TESTCASE( "with a remote that takes 500 ms per call every call of a thread that must not wait returns within 50 ms while the pool waits for the remote" )
     try
     {
         CEnvHolder envHolder( "gucefvfs-r6" );
@@ -578,7 +578,7 @@ PerformRemoteArchiveCases( const char* suiteName )
         CORE::CDynamicBuffer buffer;
         ASSERT_TRUE( 0 == ReadAt( access, 0, 100, buffer ) );
         slowest = NowMs() - start > slowest ? NowMs() - start : slowest;
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "R6: the slowest call of the thread that must not wait took " << (UInt32) slowest << " ms" );
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "the slowest call of the thread that must not wait took " << (UInt32) slowest << " ms" );
         ASSERT_TRUE( slowest < 50 );
 
         // the pool is waiting for the remote meanwhile
@@ -592,7 +592,7 @@ PerformRemoteArchiveCases( const char* suiteName )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "R7: two observers each get each event once; one that subscribes after an event gets nothing of it" )
+    GUCEF_TESTFW_TESTCASE( "two observers each get each event once; one that subscribes after an event gets nothing of it" )
     try
     {
         CEnvHolder envHolder( "gucefvfs-r7" );
@@ -620,7 +620,7 @@ PerformRemoteArchiveCases( const char* suiteName )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "R8: with the link down a file that was read opens and reads equal bytes, and the stat family and the digest answer from what is known, without a call to the remote place" )
+    GUCEF_TESTFW_TESTCASE( "with the link down a file that was read opens and reads equal bytes, and the stat family and the digest answer from what is known, without a call to the remote place" )
     try
     {
         CEnvHolder envHolder( "gucefvfs-r8" );
@@ -655,7 +655,7 @@ PerformRemoteArchiveCases( const char* suiteName )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "R9: with the link down a partly cached file reads in the range that is cached, and a read that reaches a missing block ends there with CONNECTION_PENDING and a message with the file, the bytes and the place" )
+    GUCEF_TESTFW_TESTCASE( "with the link down a partly cached file reads in the range that is cached, and a read that reaches a missing block ends there with CONNECTION_PENDING and a message with the file, the bytes and the place" )
     try
     {
         CEnvHolder envHolder( "gucefvfs-r9" );
@@ -690,7 +690,7 @@ PerformRemoteArchiveCases( const char* suiteName )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "R10: with the link down a file that was never cached cannot be opened: false and NULL with CONNECTION_PENDING and no job, also for a thread that must not wait; what is not known is not asked" )
+    GUCEF_TESTFW_TESTCASE( "with the link down a file that was never cached cannot be opened: false and NULL with CONNECTION_PENDING and no job, also for a thread that must not wait; what is not known is not asked" )
     try
     {
         CEnvHolder envHolder( "gucefvfs-r10" );
@@ -727,7 +727,7 @@ PerformRemoteArchiveCases( const char* suiteName )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "R11: with the link down a listing is made from the files the cache holds, with the result and message that say so, and nothing else is invented; with the link up it is the whole listing" )
+    GUCEF_TESTFW_TESTCASE( "with the link down a listing is made from the files the cache holds, with the result and message that say so, and nothing else is invented; with the link up it is the whole listing" )
     try
     {
         CEnvHolder envHolder( "gucefvfs-r11" );
@@ -785,7 +785,7 @@ PerformRemoteArchiveCases( const char* suiteName )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "R12: after a restart (a new archive and a new cache on the same folder) while the link is down, R8 to R11 hold with no metadata in memory" )
+    GUCEF_TESTFW_TESTCASE( "after a restart (a new archive and a new cache on the same folder) while the link is down, the offline cases hold with no metadata in memory" )
     try
     {
         CEnvHolder envHolder( "gucefvfs-r12" );
@@ -806,7 +806,7 @@ PerformRemoteArchiveCases( const char* suiteName )
         REQUIRE( env.Restart( true ) );
         env.Backend().ResetCounters();
 
-        // R8
+        // what was read stays readable
         ASSERT_TRUE( VFS::CIRemoteArchive::METADATA_UNKNOWN == env.Core()->GetMetadataState( E::MidFile ) );
         ASSERT_TRUE( env.Vfs().FileExists( env.VfsPath( E::MidFile ) ) );
         ASSERT_TRUE( 300000 == env.Vfs().GetFileSize( env.VfsPath( E::MidFile ) ) );
@@ -815,7 +815,7 @@ PerformRemoteArchiveCases( const char* suiteName )
         CORE::CDynamicBuffer content;
         ASSERT_TRUE( env.ReadAll( E::MidFile, content ) && env.Matches( E::MidFile, 0, content, 300000 ) );
 
-        // R9
+        // a partly cached file
         {
             VFS::TBasicVfsResourcePtr resource;
             VFS::CVfsCachedIOAccess* access = Open( env, E::BigFile, resource );
@@ -826,11 +826,11 @@ PerformRemoteArchiveCases( const char* suiteName )
             ASSERT_TRUE( CORE::FILESYSTEMACCESS_REMOTE_CONNECTION_PENDING == access->GetLastResult().result );
         }
 
-        // R10
+        // a file that was never cached
         ASSERT_TRUE( env.Vfs().GetFile( env.VfsPath( E::NotesFile ) ).IsNULL() );
         ASSERT_FALSE( env.Vfs().FileExists( env.VfsPath( E::NotesFile ) ) );
 
-        // R11
+        // listings from the cache
         VFS::CVFS::TStringVector files;
         ASSERT_FALSE( env.Vfs().GetFileList( files, env.VfsPath( "data" ), false, false, CORE::CString::EmptyStringSet, GUCEF_UINT32MAX ) );
         ASSERT_TRUE( 2 == files.size() );       // mid.bin and big.bin
@@ -846,7 +846,7 @@ PerformRemoteArchiveCases( const char* suiteName )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "R13: when the link comes back the state change is raised and the next call works with no remount" )
+    GUCEF_TESTFW_TESTCASE( "when the link comes back the state change is raised and the next call works with no remount" )
     try
     {
         CEnvHolder envHolder( "gucefvfs-r13" );
@@ -868,7 +868,7 @@ PerformRemoteArchiveCases( const char* suiteName )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "R14: a file that changed at the remote place: an open file reads what it holds at its revision and fails as CHANGED at its next uncached read, FileChanged is raised, the old copy is superseded and not offered offline, the next open reads the new content and no byte of the old revision is in it" )
+    GUCEF_TESTFW_TESTCASE( "a file that changed at the remote place: an open file reads what it holds at its revision and fails as CHANGED at its next uncached read, FileChanged is raised, the old copy is superseded and not offered offline, the next open reads the new content and no byte of the old revision is in it" )
     try
     {
         CEnvHolder envHolder( "gucefvfs-r14" );
@@ -922,7 +922,7 @@ PerformRemoteArchiveCases( const char* suiteName )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "R14b: a copy that is superseded is not served while the link is down: the file is not available offline although its old blocks are in the cache" )
+    GUCEF_TESTFW_TESTCASE( "a copy that is superseded is not served while the link is down: the file is not available offline although its old blocks are in the cache" )
     try
     {
         CEnvHolder envHolder( "gucefvfs-r14b" );
@@ -946,7 +946,7 @@ PerformRemoteArchiveCases( const char* suiteName )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "R15: a pinned file survives a cache that evicts everything else, unpinning releases it, and the pin follows a newer complete revision" )
+    GUCEF_TESTFW_TESTCASE( "a pinned file survives a cache that evicts everything else, unpinning releases it, and the pin follows a newer complete revision" )
     try
     {
         CEnvHolder envHolder( "gucefvfs-r15" );
@@ -1021,7 +1021,7 @@ PerformRemoteArchiveCases( const char* suiteName )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "R23: a kept (pinned) path whose share changed and whose new revision is not held yet: with the link down the old complete copy is opened and read, flagged as an older revision, on a thread that waits and on one that does not; a path that is not kept is not served; with the link back the new revision is fetched without being asked, the pin moves to it and the old copy is not served any more" )
+    GUCEF_TESTFW_TESTCASE( "a kept (pinned) path whose share changed and whose new revision is not held yet: with the link down the old complete copy is opened and read, flagged as an older revision, on a thread that waits and on one that does not; a path that is not kept is not served; with the link back the new revision is fetched without being asked, the pin moves to it and the old copy is not served any more" )
     try
     {
         CEnvHolder envHolder( "gucefvfs-r23" );
@@ -1126,7 +1126,7 @@ PerformRemoteArchiveCases( const char* suiteName )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "R24: a path that is not kept (never pinned, or released) is never served as an older revision, also when an older complete copy of it is in the cache; the same path kept again is" )
+    GUCEF_TESTFW_TESTCASE( "a path that is not kept (never pinned, or released) is never served as an older revision, also when an older complete copy of it is in the cache; the same path kept again is" )
     try
     {
         CEnvHolder envHolder( "gucefvfs-r24" );
@@ -1174,7 +1174,7 @@ PerformRemoteArchiveCases( const char* suiteName )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "R25: kept paths and the size limit of the cache: a pin that does not fit is refused with NO_SPACE and a message that says why, by a fetch with a pin and by a call, the file stays a cache entry that is not kept, the kept files are never dropped for it, and what is kept is still there after a restart" )
+    GUCEF_TESTFW_TESTCASE( "kept paths and the size limit of the cache: a pin that does not fit is refused with NO_SPACE and a message that says why, by a fetch with a pin and by a call, the file stays a cache entry that is not kept, the kept files are never dropped for it, and what is kept is still there after a restart" )
     try
     {
         CEnvHolder envHolder( "gucefvfs-r25" );
@@ -1242,7 +1242,7 @@ PerformRemoteArchiveCases( const char* suiteName )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "R26: with the link up, a kept path whose share changed is fetched again by the archive on its own once the change is learned, the pin moves to the new revision and the old copy is the first to be evicted; a file that is not kept is not fetched again" )
+    GUCEF_TESTFW_TESTCASE( "with the link up, a kept path whose share changed is fetched again by the archive on its own once the change is learned, the pin moves to the new revision and the old copy is the first to be evicted; a file that is not kept is not fetched again" )
     try
     {
         CEnvHolder envHolder( "gucefvfs-r26" );
@@ -1291,7 +1291,7 @@ PerformRemoteArchiveCases( const char* suiteName )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "R27: a refetch of a kept path that failed (the link dropped in the middle) is started again by the next open of the path while the link is up, and the pin moves to the new revision when it is complete" )
+    GUCEF_TESTFW_TESTCASE( "a refetch of a kept path that failed (the link dropped in the middle) is started again by the next open of the path while the link is up, and the pin moves to the new revision when it is complete" )
     try
     {
         CEnvHolder envHolder( "gucefvfs-r27" );
@@ -1334,7 +1334,7 @@ PerformRemoteArchiveCases( const char* suiteName )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "R28: a kept path whose refetch failed is fetched again when the link comes back, with no call of the application, also when the metadata of the path is still known" )
+    GUCEF_TESTFW_TESTCASE( "a kept path whose refetch failed is fetched again when the link comes back, with no call of the application, also when the metadata of the path is still known" )
     try
     {
         CEnvHolder envHolder( "gucefvfs-r28" );
@@ -1369,7 +1369,7 @@ PerformRemoteArchiveCases( const char* suiteName )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "R29: with the refetch of kept paths switched off nothing is fetched on its own and the old kept copy is what is served offline, also when only the index of the cache is left to say what is there; switched on, the same share change is healed" )
+    GUCEF_TESTFW_TESTCASE( "with the refetch of kept paths switched off nothing is fetched on its own and the old kept copy is what is served offline, also when only the index of the cache is left to say what is there; switched on, the same share change is healed" )
     try
     {
         CEnvHolder envHolder( "gucefvfs-r29" );
@@ -1423,7 +1423,7 @@ PerformRemoteArchiveCases( const char* suiteName )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "R30: a change of a kept path that a listing of its directory finds is healed like one that a stat finds: the new revision is fetched without being asked and takes the pin" )
+    GUCEF_TESTFW_TESTCASE( "a change of a kept path that a listing of its directory finds is healed like one that a stat finds: the new revision is fetched without being asked and takes the pin" )
     try
     {
         CEnvHolder envHolder( "gucefvfs-r30" );
@@ -1450,7 +1450,7 @@ PerformRemoteArchiveCases( const char* suiteName )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "R16: a whole file fetch: progress is monotone and ends at the size, the digest is verified, one arrival of the complete file follows; a cancel ends with CANCELLED and a failure event, and a second fetch continues from the blocks held" )
+    GUCEF_TESTFW_TESTCASE( "a whole file fetch: progress is monotone and ends at the size, the digest is verified, one arrival of the complete file follows; a cancel ends with CANCELLED and a failure event, and a second fetch continues from the blocks held" )
     try
     {
         CEnvHolder envHolder( "gucefvfs-r16" );
@@ -1520,7 +1520,7 @@ PerformRemoteArchiveCases( const char* suiteName )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "R17: a digest that does not match empties the copy and ends with RESOURCE_CORRUPT after one new fetch; a wrong hint does the same to a complete copy; a right hint verifies it once and the flag survives a restart" )
+    GUCEF_TESTFW_TESTCASE( "a digest that does not match empties the copy and ends with RESOURCE_CORRUPT after one new fetch; a wrong hint does the same to a complete copy; a right hint verifies it once and the flag survives a restart" )
     try
     {
         CEnvHolder envHolder( "gucefvfs-r17" );
@@ -1571,7 +1571,7 @@ PerformRemoteArchiveCases( const char* suiteName )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "R17b: bytes that the remote place delivers damaged are found when the file becomes complete, by the read that completed it, and the copy is emptied" )
+    GUCEF_TESTFW_TESTCASE( "bytes that the remote place delivers damaged are found when the file becomes complete, by the read that completed it, and the copy is emptied" )
     try
     {
         CEnvHolder envHolder( "gucefvfs-r17b" );
@@ -1601,7 +1601,7 @@ PerformRemoteArchiveCases( const char* suiteName )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "R18: a block of the cache that was damaged on the disk is found by its checksum at the first read after a restart, fetched again, and the bytes are right" )
+    GUCEF_TESTFW_TESTCASE( "a block of the cache that was damaged on the disk is found by its checksum at the first read after a restart, fetched again, and the bytes are right" )
     try
     {
         CEnvHolder envHolder( "gucefvfs-r18" );
@@ -1628,7 +1628,7 @@ PerformRemoteArchiveCases( const char* suiteName )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "R19: with one running and one waiting job allowed and a slow remote place, the third distinct miss answers CAPLIMIT_RETRY_LATER and raises a failure event, and the other two arrive" )
+    GUCEF_TESTFW_TESTCASE( "with one running and one waiting job allowed and a slow remote place, the third distinct miss answers CAPLIMIT_RETRY_LATER and raises a failure event, and the other two arrive" )
     try
     {
         CEnvHolder envHolder( "gucefvfs-r19" );
@@ -1665,7 +1665,7 @@ PerformRemoteArchiveCases( const char* suiteName )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "R20: the asynchronous calls give what the synchronous calls give: for files, directories and paths that are not there, the metadata and the digest, both listings, the open and the bytes, ranges (inside, at and past the end), the fetch and the prefetch, and the failure of a link that is down" )
+    GUCEF_TESTFW_TESTCASE( "the asynchronous calls give what the synchronous calls give: for files, directories and paths that are not there, the metadata and the digest, both listings, the open and the bytes, ranges (inside, at and past the end), the fetch and the prefetch, and the failure of a link that is down" )
     try
     {
         CEnvHolder envHolder( "gucefvfs-r20" );
@@ -1852,7 +1852,7 @@ PerformRemoteArchiveCases( const char* suiteName )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "R21: InvalidateMetadata through the VFS makes the next stat go to the remote place: for one path, for the directory of a path, and for every mount" )
+    GUCEF_TESTFW_TESTCASE( "InvalidateMetadata through the VFS makes the next stat go to the remote place: for one path, for the directory of a path, and for every mount" )
     try
     {
         CEnvHolder envHolder( "gucefvfs-r21" );
@@ -1898,7 +1898,7 @@ PerformRemoteArchiveCases( const char* suiteName )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "R22: the statistics move as the cases above say: fetches, calls to the remote place, misses of threads that must not wait, jobs by outcome, events, offline answers and the cache" )
+    GUCEF_TESTFW_TESTCASE( "the statistics move as the cases above say: fetches, calls to the remote place, misses of threads that must not wait, jobs by outcome, events, offline answers and the cache" )
     try
     {
         CEnvHolder envHolder( "gucefvfs-r22" );

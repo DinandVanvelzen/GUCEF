@@ -104,7 +104,7 @@ Names( const char* a, const char* b = GUCEF_NULL, const char* c = GUCEF_NULL )
 
 /*-------------------------------------------------------------------------*/
 
-/** The daily bars table of the design document */
+/** A daily bars table */
 static CDataTableDefinition
 MakeBarsDefinition( void )
 {
@@ -878,7 +878,7 @@ PerformDataTableSchemaTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: table definitions round trip through JSON, and the JSON form of the design reads" )
+    GUCEF_TESTFW_TESTCASE( "Test: table definitions round trip through JSON, and the authoring JSON form reads" )
         try
         {
             CDStoreCodecRegistry::TDStoreCodecPtr codec;

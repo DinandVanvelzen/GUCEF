@@ -47,7 +47,7 @@ namespace CORE {
 class CDataTableBatch;
 
 /**
- *  Intrusive handle of a pooled CDataTableBatch (section 3.8 of the data tables design).
+ *  Intrusive handle of a pooled CDataTableBatch.
  *
  *  Copying adds a reference (an atomic increment), destroying or resetting releases one; no allocation is made per
  *  handle. When the last handle goes the batch releases its buffers and returns to the free list of its pool, on any

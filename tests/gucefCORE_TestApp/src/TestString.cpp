@@ -1243,8 +1243,8 @@ PerformUtf32StringViewTests( void )
 /*-------------------------------------------------------------------------*/
 
 /**
- *  Regression: the reverse (back to front) operations of CUtf8String read one byte before the string buffer
- *  when they reached the first code point. This is only reliably detected with AddressSanitizer enabled
+ *  The reverse (back to front) operations of CUtf8String do not read before the string buffer
+ *  when they reach the first code point. A violation is only reliably detected with AddressSanitizer enabled
  */
 void
 PerformUtf8ReverseIterationRegressionTests( void )
@@ -1301,10 +1301,9 @@ PerformUtf8ReverseIterationRegressionTests( void )
 /*-------------------------------------------------------------------------*/
 
 /**
- *  Regression: constructing a string from a byte range which does not include a null terminator looked at the
- *  byte just beyond the range to find one. When that byte happened to be 0, as is the case for any string literal,
- *  the final content byte was mistaken for the terminator: ByteSize() came out one too small and the last
- *  code point was cut in half
+ *  Constructing a string from a byte range which does not include a null terminator must not depend on the
+ *  byte just beyond the range. Taking a 0 there, as follows any string literal, to mean that the final content
+ *  byte is the terminator would make ByteSize() one too small and cut the last code point in half
  */
 static void
 PerformUtf8StringFromByteRangeRegressionTests( void )
@@ -1732,7 +1731,7 @@ PerformTypedEmptyStringTests( void )
     try
     {
         TString empty;
-        ASSERT_TRUE( GUCEF_NULL != empty.C_String() );                                   // used to be NULL for the non-const accessor
+        ASSERT_TRUE( GUCEF_NULL != empty.C_String() );                                   // also for the non-const accessor
         ASSERT_TRUE( 0 == empty.C_String()[ 0 ] );
         ASSERT_TRUE( empty.IsNULLOrEmpty() && 0 == empty.Length() );
 

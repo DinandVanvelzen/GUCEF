@@ -193,6 +193,8 @@ class CRunLengthCodec : public CORE::CICodec
 {
     public:
 
+    explicit CRunLengthCodec( const CORE::CString& type = "gupimgtestrle" ) : CORE::CICodec(), m_type( type ) {}
+
     virtual bool Encode( CORE::CIOAccess& source, CORE::CIOAccess& dest ) GUCEF_VIRTUAL_OVERRIDE
     {
         CORE::CDynamicBuffer bytes;
@@ -228,11 +230,11 @@ class CRunLengthCodec : public CORE::CICodec
         return true;
     }
 
-    virtual CORE::CString GetType( void ) const GUCEF_VIRTUAL_OVERRIDE { return "gupimgtestrle"; }
+    virtual CORE::CString GetType( void ) const GUCEF_VIRTUAL_OVERRIDE { return m_type; }
 
     virtual CORE::CString GetFamilyName( void ) const GUCEF_VIRTUAL_OVERRIDE { return CORE::CoreCodecTypes::CompressionCodec; }
 
-    virtual CORE::CICloneable* Clone( void ) const GUCEF_VIRTUAL_OVERRIDE { return GUCEF_NEW CRunLengthCodec(); }
+    virtual CORE::CICloneable* Clone( void ) const GUCEF_VIRTUAL_OVERRIDE { return GUCEF_NEW CRunLengthCodec( m_type ); }
 
     virtual const CORE::CString& GetClassTypeName( void ) const GUCEF_VIRTUAL_OVERRIDE
     {
@@ -248,6 +250,8 @@ class CRunLengthCodec : public CORE::CICodec
         bytes.SetDataSize( size );
         return size == 0 || 1 == source.Read( bytes.GetBufferPtr(), size, 1 );
     }
+
+    CORE::CString m_type;
 };
 
 /*-------------------------------------------------------------------------*/
@@ -413,6 +417,58 @@ TestRoundTrips( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "gupimg codec: meta-data text beyond ASCII comes back as it was, its stored lengths count bytes" )
+        try
+        {
+            // UTF-8 with sequences of 2, 3 and 4 bytes, in keys and in values
+            const CORE::CString author( "Ren\xc3\xa9" "e \xc3\x85ngstr\xc3\xb6m" );
+            const CORE::CString titleKey( "t\xc3\xaetre" );
+            const CORE::CString title( "\xe7\x9f\xb3\xe3\x81\xae\xe5\xa3\x81 \xf0\x9f\x93\xb7" );
+            const CORE::CString price( "5 \xe2\x82\xac" );
+            ASSERT_TRUE( author.Length() < author.ByteSize() - 1 );
+
+            IMAGE::CImage image( MakePixels( 6, 5, IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8, 3 ) );
+            image.GetMetaData().Set( "author", CORE::CVariant( author ) );
+            image.GetMetaData().Set( titleKey, CORE::CVariant( title ) );
+            image.GetMetaData().Set( "price", CORE::CVariant( price ) );
+            image.GetMetaData().Set( "after", CORE::CVariant( CORE::CString( "plain" ) ) );
+
+            CORE::CDynamicBuffer file;
+            CORE::CDynamicBufferAccess access( &file, false );
+            ASSERT_TRUE( image.Save( access, "gupimg" ) );
+
+            // the section: a key count, then per key its length in bytes, its bytes, a value count and the values the same way
+            UInt32 expectedSize = 4;
+            const CORE::CString texts[ 8 ] = { "author", author, titleKey, title, "price", price, "after", "plain" };
+            for ( UInt32 i=0; i<8; ++i )
+                expectedSize += 4 + texts[ i ].ByteSize() - 1;
+            expectedSize += 4 * 4;
+            ASSERT_TRUE( expectedSize == GetStoredU32( file, 28 ) );
+
+            access.Setpos( 0 );
+            IMAGE::CImage loaded;
+            ASSERT_TRUE( loaded.Load( access, "gupimg", true, true ) );
+            ASSERT_TRUE( SameImages( image, loaded ) );
+            ASSERT_TRUE( 4 == loaded.GetMetaData().GetKeyCount() );
+            ASSERT_TRUE( author == loaded.GetMetaData().GetValueAlways( "author" ).AsString() );
+            ASSERT_TRUE( title == loaded.GetMetaData().GetValueAlways( titleKey ).AsString() );
+            ASSERT_TRUE( price == loaded.GetMetaData().GetValueAlways( "price" ).AsString() );
+            ASSERT_TRUE( "plain" == loaded.GetMetaData().GetValueAlways( "after" ).AsString() );
+            const CORE::CString loadedTitle = loaded.GetMetaData().GetValueAlways( titleKey ).AsString();
+            ASSERT_TRUE( title.Length() == loadedTitle.Length() && title.ByteSize() == loadedTitle.ByteSize() );
+
+            // the meta-data alone
+            access.Setpos( 0 );
+            IMAGE::CImage metaOnly;
+            ASSERT_TRUE( metaOnly.Load( access, "gupimg", false, true ) );
+            ASSERT_TRUE( title == metaOnly.GetMetaData().GetValueAlways( titleKey ).AsString() );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "gupimg codec: an image without frames and pictures that cannot be written are refused" )
         try
         {
@@ -534,6 +590,41 @@ TestStoredAndCompressed( void )
             IMAGE::CImage refused;
             ASSERT_FALSE( Read( file, refused ) );
             ASSERT_FALSE( refused.HasFrames() );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "gupimg codec: the name of a compression codec beyond ASCII is stored with its length in bytes" )
+        try
+        {
+            const CORE::CString name( "gupimgtestrl\xc3\xa9" );
+            CORE::CCodecRegistry& registry = CORE::CCoreGlobal::Instance()->GetCodecRegistry();
+            CORE::CCodecRegistry::TICodecTypedPtr typedRunLength( GUCEF_NEW CRunLengthCodec( name ) );
+            CORE::CCodecRegistry::TICodecPtr runLength( typedRunLength );
+            ASSERT_TRUE( registry.RegisterCodec( runLength ) );
+
+            // two levels: a name that is stored short shifts every entry after it
+            IMAGE::CImage::TMipMapList levels;
+            levels.push_back( MakeFlat( 16, 16 ) );
+            levels.push_back( MakeFlat( 8, 8 ) );
+            IMAGE::CImage image( levels );
+            image.GetMetaData().Set( "key", CORE::CVariant( CORE::CString( "value" ) ) );
+            CORE::CValueList params;
+            params.Set( "compression", CORE::CVariant( name ) );
+            CORE::CDynamicBuffer file;
+            ASSERT_TRUE( Write( image, file, params ) );
+
+            // through CImage, which reads the meta-data after the tables that hold the name
+            CORE::CDynamicBufferAccess access( &file, false );
+            access.Setpos( 0 );
+            IMAGE::CImage loaded;
+            ASSERT_TRUE( loaded.Load( access, "gupimg", true, true ) && SameImages( image, loaded ) );
+            ASSERT_TRUE( "value" == loaded.GetMetaData().GetValueAlways( "key" ).AsString() );
+
+            ASSERT_TRUE( registry.UnregisterCodec( runLength ) );
         }
         catch ( ... )
         {

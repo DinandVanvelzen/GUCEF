@@ -692,7 +692,8 @@ class GUCEF_VFS_PUBLIC_CPP CVFS : public CORE::CTSGNotifier          ,
      *  old file, and where the archive has storage the data and the directory entry are on it when this returns. A file
      *  system archive writes a temporary file beside the target, syncs it and renames it over the target; another type of
      *  archive writes a temporary sibling and moves it with MoveFileAtomically(), and fails when it cannot do that.
-     *  With overwrite false an existing file makes it fail.
+     *  With overwrite false an existing file makes it fail, also one that another writer makes at the same time: of writers
+     *  that race for one new name through a file system archive exactly one succeeds.
      */
     bool StoreAsFileAtomically( const CORE::CString& filepath       ,
                                 const CORE::CDynamicBuffer& data    ,

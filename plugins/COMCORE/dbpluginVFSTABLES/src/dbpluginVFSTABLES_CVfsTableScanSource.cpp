@@ -110,7 +110,7 @@ class CSkippedFileReader : public CORE::CITableReader
 
 /*-------------------------------------------------------------------------*/
 
-/** A resolved literal (5.2) as a key value BuildSegment takes: dates and timestamps as their variants */
+/** A resolved literal as a key value BuildSegment takes: dates and timestamps as their variants */
 CORE::CVariant
 NativeToKeyValue( const CORE::CDataTableColumnDef& column, const CORE::CVariant& native )
 {
@@ -303,7 +303,7 @@ CVfsTableScanSource::CandidateLess( UInt32 segment, const SCandidate& left, cons
             }
             default:
             {
-                // bytewise, unsigned: the order of text in the table (5.1)
+                // bytewise, unsigned: the order of text in the table
                 const int order = strcmp( left.textKeys[ f ].C_String(), right.textKeys[ f ].C_String() );
                 if ( 0 != order )
                     return order < 0;

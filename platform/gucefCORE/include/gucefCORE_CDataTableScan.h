@@ -82,7 +82,7 @@ namespace CORE {
 class CDataTableScanState;
 
 /**
- *  A scan over the files of a CIDataTableScanSource (section 6 of the data tables design). Concrete and shared by
+ *  A scan over the files of a CIDataTableScanSource. Concrete and shared by
  *  every backend: it owns scheduling, ordering, credits, cancellation, row group pruning and exact filtering; a
  *  backend only lists files and opens readers.
  *

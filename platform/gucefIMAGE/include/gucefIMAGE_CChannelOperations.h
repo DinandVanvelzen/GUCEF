@@ -117,6 +117,18 @@ class GUCEF_IMAGE_EXPORT_CPP CChannelOperations
 
     static bool UnpremultiplyAlpha( const CPixelMap& source, TColourSpace colourSpace, TPixelMapPtr& result );
 
+    /**
+     *  Gives every texel with an alpha of 0 the colour of the nearest texel with an alpha above 0, so that filtering a
+     *  picture with straight alpha does not pull a foreign colour into its edges. Nearness is the distance between
+     *  texel centres, found with a two pass distance transform (a close approximation of the Euclidean distance); of
+     *  equally near texels the one found first in scan order is taken. Texels farther than 'maxDistance' texels from
+     *  one with alpha keep their colour, 0 means no limit. Alpha and the texels that have it are not changed, the
+     *  picture does not wrap around. Refused for formats without colour channels and alpha.
+     */
+    static bool DilateColour( CPixelMap& map, UInt32 maxDistance );
+
+    static bool DilateColour( const CPixelMap& source, UInt32 maxDistance, TPixelMapPtr& result );
+
     private:
 
     CChannelOperations( void );

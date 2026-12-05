@@ -427,15 +427,4 @@ CPixelMap::AssignToPixel( const UInt32 pixelIndex ,
 } /* namespace IMAGE */
 } /* namespace GUCEF */
 
-/*-------------------------------------------------------------------------//
-//                                                                         //
-//      Info & Changes                                                     //
-//                                                                         //
-//-------------------------------------------------------------------------//
-
-- 16-11-2006 :
-        - Dinand: designed and implemented CPixelMap class
-
----------------------------------------------------------------------------*/
-
 #endif /* GUCEF_IMAGE_CPIXELMAP_H ? */

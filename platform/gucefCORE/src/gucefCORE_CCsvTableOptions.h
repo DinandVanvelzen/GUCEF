@@ -75,7 +75,7 @@ struct SCsvColumnSpec
 };
 
 /**
- *  The read options of the CSV table codec (section 11.1 of the data tables design) taken from a CValueList.
+ *  The read options of the CSV table codec taken from a CValueList.
  *  Keys that hold lists (nullTokens, skipLinesMatching, currencySymbols, dateFormats, schema) take one value per entry
  *  and need a value list that allows multiple values.
  */
@@ -118,7 +118,7 @@ struct SCsvReadOptions
 };
 
 /**
- *  The write options of the CSV table codec (11.2) taken from the codec options of CDataTableWriterOptions. When
+ *  The write options of the CSV table codec taken from the codec options of CDataTableWriterOptions. When
  *  lineEnd, bom or delimiter are not given they are taken from the key value metadata of the options under
  *  lineEnding, bom and delimiter, which is what the reader of a file reports: a file read and written again keeps its form.
  */

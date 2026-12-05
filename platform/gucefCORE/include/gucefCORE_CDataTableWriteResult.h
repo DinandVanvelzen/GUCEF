@@ -50,7 +50,7 @@ namespace CORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  What a write, a delete or a compaction did, per partition (section 7.2). Result data of the async table calls.
+ *  What a write, a delete or a compaction did, per partition. Result data of the async table calls.
  *  Each partition changes atomically; a call over several partitions is not one transaction.
  */
 class GUCEF_CORE_PUBLIC_CPP CDataTableWriteResult : public CICloneable

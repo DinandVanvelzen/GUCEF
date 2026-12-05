@@ -98,6 +98,8 @@ class GUCEF_IMAGE_EXPORT_CPP CImageGlobal
     CImageCompressorRegistry* m_imageCompressorRegistry;
     CMmpxImageUpscaler* m_mmpxUpscaler;
     CORE::CCodecRegistry::TICodecPtr m_pngCodec;    /**< the built-in "png" codec, registered in the codec registry of gucefCORE */
+    CORE::CCodecRegistry::TICodecPtr m_ddsCodec;    /**< the built-in "dds" codec, registered the same way */
+    CORE::CCodecRegistry::TICodecPtr m_ktx2Codec;   /**< the built-in "ktx2" codec, registered the same way */
     
     static CImageGlobal* g_instance;
 };
@@ -114,14 +116,3 @@ class GUCEF_IMAGE_EXPORT_CPP CImageGlobal
 /*-------------------------------------------------------------------------*/
 
 #endif /* GUCEF_IMAGE_CIMAGEGLOBAL_H ? */
-
-/*-------------------------------------------------------------------------//
-//                                                                         //
-//      Info & Changes                                                     //
-//                                                                         //
-//-------------------------------------------------------------------------//
-
-- 16-02-2007 :
-        - Dinand: Added this class
-
----------------------------------------------------------------------------*/

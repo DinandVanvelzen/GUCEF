@@ -503,7 +503,7 @@ CCsvSchemaResolver::Resolve( CIOAccess& source               ,
                 if ( !dateFormat.IsNULLOrEmpty() )
                     keyValues.Set( "dateFormat." + names[ i ], CVariant( dateFormat ) );
 
-                // digits beyond what a float64 keeps: a column of identifiers has to be declared text (section 11.1)
+                // digits beyond what a float64 keeps: a column of identifiers has to be declared text
                 const UInt64 lossyValues = inference[ i ].GetLossyFloatValueCount();
                 if ( DATATABLE_TYPE_FLOAT64 == column.type && lossyValues > 0 )
                 {

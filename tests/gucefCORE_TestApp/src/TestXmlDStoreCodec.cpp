@@ -148,8 +148,8 @@ PerformXmlDStoreCodecTests( void )
         return;
     }
 
-    // Regression: the writer escaped the raw byte 0xBB as "&#187;" which corrupted UTF-8 multi-byte
-    // sequences such as "û" (C3 BB) and it declared the document as ISO-8859-1 instead of UTF-8
+    // the writer writes UTF-8 as it is: escaping the raw byte 0xBB as "&#187;" would corrupt UTF-8 multi-byte
+    // sequences such as "û" (C3 BB). The document is declared as UTF-8, not ISO-8859-1
     GUCEF_TESTFW_TESTCASE( "Test: UTF-8 text is written as-is and round trips" )
         try
         {

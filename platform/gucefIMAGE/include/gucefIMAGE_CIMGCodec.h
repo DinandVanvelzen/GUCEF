@@ -99,6 +99,14 @@ class GUCEF_IMAGE_EXPORT_CPP CIMGCodec
     
     CIMGCodec& operator=( const CIMGCodec& src );
 
+    /**
+     *  Writes the image in the form the codecs of the family "ImageCodec" take and give (see the class comment),
+     *  from the current position of 'dest'. For codecs whose decoder has an image to hand back.
+     *  False for an image without frames or when the output refuses bytes
+     */
+    static bool SerializeImage( const CImage& image   ,
+                                CORE::CIOAccess& dest );
+
     bool Encode( const CImage& inputImage       ,
                  CORE::CIOAccess& encodedOutput );
                      
@@ -138,14 +146,3 @@ class GUCEF_IMAGE_EXPORT_CPP CIMGCodec
 /*-------------------------------------------------------------------------*/
 
 #endif /* GUCEF_IMAGE_CIMGCODEC_H ? */
-
-/*-------------------------------------------------------------------------//
-//                                                                         //
-//      Info & Changes                                                     //
-//                                                                         //
-//-------------------------------------------------------------------------//
-
-- 20-07-2005 :
-        - Dinand: Added this class
-
------------------------------------------------------------------------------*/

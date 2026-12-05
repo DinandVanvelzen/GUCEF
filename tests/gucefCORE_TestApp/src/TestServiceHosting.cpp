@@ -117,7 +117,7 @@ using namespace GUCEF::CORE;
 
 namespace {
 
-/** The ParseParams() that pubsub2pubsub and 16 other tools had, character for character */
+/** A ParseParams() as a tool would have it: all arguments, the program path included, joined into one string */
 void
 LegacyToolParseParams( const int argc, char* argv[], CValueList& keyValueList, char pairSeparator )
 {
@@ -193,8 +193,8 @@ HasKey( CValueList& keyValueList, const char* key )
 /*-------------------------------------------------------------------------*/
 
 /**
- *  The minimalLogLevel lines of tools/ProcessMetrics/src/main.cpp as they were: returns the level that was set on the
- *  log manager, -1 when none was set
+ *  A variant of the minimalLogLevel lines of tools/ProcessMetrics/src/main.cpp that applies the default for an absent
+ *  key and never a given level: returns the level that was set on the log manager, -1 when none was set
  */
 Int32
 ProcessMetricsMinLogLevelAsItWas( CValueList& keyValueList )
@@ -212,7 +212,7 @@ ProcessMetricsMinLogLevelAsItWas( CValueList& keyValueList )
 
 /*-------------------------------------------------------------------------*/
 
-/** The same lines as they are now */
+/** The same lines applying a given level */
 Int32
 ProcessMetricsMinLogLevelAsItIs( CValueList& keyValueList )
 {
@@ -325,7 +325,7 @@ PerformServiceHostingTests( void )
     GUCEF_LOG( LOGLEVEL_NORMAL, "COMMENCING SERVICE HOSTING TESTS" );
     GUCEF_TESTFW_SUITE_SCOPE( "ServiceHosting" );
 
-    GUCEF_TESTFW_TESTCASE( "Test: Recorded: the ParseParams() of the tools joins the Linux program path into the first key" )
+    GUCEF_TESTFW_TESTCASE( "Test: A ParseParams() that joins the arguments puts the Linux program path into the first key" )
         try
         {
             // Linux: argv[ 0 ] is the program path; "configPath" is not found, the first key carries the path
@@ -335,13 +335,13 @@ PerformServiceHostingTests( void )
             ASSERT_FALSE( HasKey( joined, "configPath" ) );
             ASSERT_TRUE( HasValue( joined, "/opt/gucef/pubsub2pubsub configPath", "/x.json" ) );
 
-            // only a leading '*' got the key through
+            // only a leading '*' gets the key through
             CTestArgv starArgs( "/opt/gucef/pubsub2pubsub", "*configPath=/x.json" );
             CValueList starred;
             LegacyToolParseParams( starArgs.argc, starArgs.argv, starred, '*' );
             ASSERT_TRUE( HasValue( starred, "configPath", "/x.json" ) );
 
-            // a value with '=' kept what came after the last '='
+            // a value with '=' keeps what comes after the last '='
             CTestArgv equalsArgs( "/opt/gucef/pubsub2pubsub", "*query=a=b" );
             CValueList equals;
             LegacyToolParseParams( equalsArgs.argc, equalsArgs.argv, equals, '*' );
@@ -359,7 +359,7 @@ PerformServiceHostingTests( void )
             ASSERT_FALSE( HasKey( console, "configPath" ) );
             ASSERT_TRUE( HasValue( console, "--console configPath", "C:\\x.json" ) );
 
-            // a part without '=' became a key with itself as the value
+            // a part without '=' becomes a key with itself as the value
             CTestArgv starConsoleArgs( "--console*configPath=C:\\x.json" );
             CValueList starConsole;
             LegacyToolParseParams( starConsoleArgs.argc, starConsoleArgs.argv, starConsole, '*' );
@@ -382,7 +382,7 @@ PerformServiceHostingTests( void )
             ASSERT_TRUE( HasValue( plain, "configPath", "/x.json" ) );
             ASSERT_TRUE( 1 == plain.GetKeyCount() );
 
-            // what worked before still works
+            // a leading '*' is accepted
             CTestArgv starArgs( "/opt/gucef/pubsub2pubsub", "*configPath=/x.json" );
             CValueList starred;
             ParseApplicationArguments( starArgs.argc, starArgs.argv, starred );
@@ -495,11 +495,11 @@ PerformServiceHostingTests( void )
             given.Set( "minimalLogLevel", CVariant( CString( "0" ) ) );
             CValueList absent;
 
-            // as it was: the given level was never applied, the default only when the key was absent
+            // that variant: the given level is not applied, the default only when the key is absent
             ASSERT_TRUE( -1 == ProcessMetricsMinLogLevelAsItWas( given ) );
             ASSERT_TRUE( LOGLEVEL_BELOW_NORMAL == ProcessMetricsMinLogLevelAsItWas( absent ) );
 
-            // as it is
+            // the variant that applies a given level
             ASSERT_TRUE( 0 == ProcessMetricsMinLogLevelAsItIs( given ) );
             ASSERT_TRUE( LOGLEVEL_BELOW_NORMAL == ProcessMetricsMinLogLevelAsItIs( absent ) );
         }

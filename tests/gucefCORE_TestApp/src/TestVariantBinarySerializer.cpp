@@ -247,8 +247,8 @@ PerformVariantBinarySerializerTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    // Regression: memory address variants were serialized by reading sizeof(void*) bytes at the address
-    // they point to instead of the address itself
+    // memory address variants serialize the address itself, not sizeof(void*) bytes at the address
+    // they point to
     GUCEF_TESTFW_TESTCASE( "Test: Pointer variant round trip serializes the address itself" )
     try
     {
@@ -321,7 +321,7 @@ PerformVariantBinarySerializerTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    // Regression: VOID variants could be serialized but not deserialized, they are used as stream segment end markers
+    // VOID variants serialize and deserialize, they are used as stream segment end markers
     GUCEF_TESTFW_TESTCASE( "Test: VOID variant round trip" )
     try
     {

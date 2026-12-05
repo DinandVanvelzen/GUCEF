@@ -261,7 +261,7 @@ static void
 PerformStdCodecPluginTests( void )
 {GUCEF_TRACE;
 
-    // Regression: the constructor cleared as many bytes as the table has entries instead of the whole table
+    // the constructor clears the whole function table, not as many bytes as it has entries
     GUCEF_TESTFW_TESTCASE( "Test: A new codec plugin starts with a cleared function table" )
         try
         {
@@ -805,8 +805,8 @@ PerformZLibCodecTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    // Regression: after a partial write the codec continued with the wrong output buffer position
-    // which corrupted the output, and the end of stream flush wrote more bytes than were produced
+    // after a partial write the codec continues at the right output buffer position, and the end of stream flush
+    // writes no more bytes than were produced
     GUCEF_TESTFW_TESTCASE( "Test: ZLib compression codecs handle partial writes" )
         try
         {
@@ -887,8 +887,8 @@ PerformZLibCodecTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    // Regression: the checksum codecs reported failure because the result of writing
-    // the 4 byte checksum was compared against the wrong element count
+    // the checksum codecs succeed when the 4 byte checksum is written: the result of the write is compared
+    // against the right element count
     GUCEF_TESTFW_TESTCASE( "Test: ZLib checksum codecs known answers" )
         try
         {

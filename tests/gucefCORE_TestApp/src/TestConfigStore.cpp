@@ -800,8 +800,8 @@ PerformConfigStoreTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     // Loading a plugin opens a config scope, and a plugin may make configurables, under the lock of the plugin control,
-    // while loading the config calls every configurable, the plugin control included, which takes that lock. With
-    // the config store's lock taken for the scope and the registrations the two threads deadlocked
+    // while loading the config calls every configurable, the plugin control included, which takes that lock. Taking
+    // the config store's lock for the scope and the registrations would deadlock the two threads
     GUCEF_TESTFW_TESTCASE( "ConfigStore: A plugin loaded on one thread while another thread loads the config: no deadlock" )
     try
     {

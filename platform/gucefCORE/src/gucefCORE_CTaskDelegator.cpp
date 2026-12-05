@@ -415,7 +415,7 @@ CTaskDelegator::WaitForQueuedTask( void )
     // WakeUpIfWaitingForTask()), at most IdleTaskWaitMs, instead of looking at the queue again after every cycle delay:
     // an idle worker thread wakes once per IdleTaskWaitMs, not 40 times per second. The flag is set before the queue is
     // looked at again, so a task queued in between is either found here or wakes the wait. Without a working
-    // semaphore the cycle delay of the active object is the wait, as before.
+    // semaphore the cycle delay of the active object is the wait.
     // A post that is not for a task (a pulse request made before the thread ran, a request to stop) does not end the
     // wait of a thread that is not asked to stop: it looks at the queue and waits on, so that the cycle delay of the
     // active object, which a cycle that ends at once is followed by, never keeps a task queued meanwhile waiting
@@ -490,7 +490,7 @@ CTaskDelegator::OnThreadCycle( void* )
     // cycle in the wait for a queued task (WaitForQueuedTask()), never in the cycle delay of the active object: a task
     // queued while the worker sleeps that delay would wait it out, and the pool's wake-up only reaches a worker that
     // waits for a task. A request to stop or to pause is honoured between two tasks, as the active object does between
-    // two cycles. Without a working semaphore the thread leaves after every task and the cycle delay is the wait, as before
+    // two cycles. Without a working semaphore the thread leaves after every task and the cycle delay is the wait
     bool haveTask = ( !m_threadPool.IsNULL() ) &&
                     ( ( m_threadPool->GetQueuedTask( m_task ) && !m_task.IsNULL() ) || WaitForQueuedTask() );
     while ( haveTask )

@@ -87,7 +87,7 @@ class GUCEF_CORE_PUBLIC_CPP CDataTablePredicate
 
 /**
  *  A predicate resolved against a schema by CDataTableQuery::Resolve: the column index and the literals in the native
- *  form of the column (section 5.2). Literals that cannot be represented exactly keep the predicate's meaning: lower
+ *  form of the column. Literals that cannot be represented exactly keep the predicate's meaning: lower
  *  bounds round up and upper bounds round down with the inclusive flags adjusted; an EQUALS with such a literal
  *  matches nothing and a NOT_EQUALS matches every non-null row.
  *
