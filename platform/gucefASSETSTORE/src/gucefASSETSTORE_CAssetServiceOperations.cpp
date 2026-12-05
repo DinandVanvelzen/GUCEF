@@ -72,6 +72,7 @@ const CORE::CString CAssetServiceOperations::RemoveCategoryRule = "Curation/Remo
 const CORE::CString CAssetServiceOperations::CountRuleMatches = "Curation/CountRuleMatches";
 const CORE::CString CAssetServiceOperations::Reclassify = "Curation/Reclassify";
 const CORE::CString CAssetServiceOperations::RemovePack = "Curation/RemovePack";
+const CORE::CString CAssetServiceOperations::SetAssetTags = "Curation/SetAssetTags";
 const CORE::CString CAssetServiceOperations::GetThumbnails = "Thumbnails/Get";
 const CORE::CString CAssetServiceOperations::PutThumbnail = "Thumbnails/Put";
 const CORE::CString CAssetServiceOperations::GetMissingThumbnails = "Thumbnails/GetMissing";
@@ -124,6 +125,11 @@ const CORE::CString CAssetServiceOperations::SetSyncProfile = "Sync/SetProfile";
 const CORE::CString CAssetServiceOperations::DescribeSettings = "Settings/Describe";
 const CORE::CString CAssetServiceOperations::SetSettings = "Settings/Set";
 const CORE::CString CAssetServiceOperations::ResetSettings = "Settings/Reset";
+const CORE::CString CAssetServiceOperations::PublishRevision = "Revisions/PublishRevision";
+const CORE::CString CAssetServiceOperations::GetAssetRevisions = "Revisions/GetAssetRevisions";
+const CORE::CString CAssetServiceOperations::GetRevisionSet = "Revisions/GetRevisionSet";
+const CORE::CString CAssetServiceOperations::GetRevisionFile = "Revisions/GetRevisionFile";
+const CORE::CString CAssetServiceOperations::SetCurrentRevision = "Revisions/SetCurrentRevision";
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -146,6 +152,7 @@ CAssetServiceOperations::IsMutation( const CORE::CString& operation )
            operation == RemoveCategoryRule ||
            operation == Reclassify ||
            operation == RemovePack ||
+           operation == SetAssetTags ||
            operation == PutThumbnail ||
            operation == BeginUpload ||
            operation == BeginUploadFiles ||
@@ -176,7 +183,9 @@ CAssetServiceOperations::IsMutation( const CORE::CString& operation )
            operation == SetSyncMarks ||
            operation == SetSyncProfile ||
            operation == SetSettings ||
-           operation == ResetSettings;
+           operation == ResetSettings ||
+           operation == PublishRevision ||
+           operation == SetCurrentRevision;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -215,6 +224,7 @@ CAssetServiceOperations::IsKnown( const CORE::CString& operation )
            operation == CountRuleMatches ||
            operation == Reclassify ||
            operation == RemovePack ||
+           operation == SetAssetTags ||
            operation == GetThumbnails ||
            operation == PutThumbnail ||
            operation == GetMissingThumbnails ||
@@ -266,7 +276,132 @@ CAssetServiceOperations::IsKnown( const CORE::CString& operation )
            operation == SetSyncProfile ||
            operation == DescribeSettings ||
            operation == SetSettings ||
-           operation == ResetSettings;
+           operation == ResetSettings ||
+           IsRevisionOperation( operation );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetServiceOperations::IsRevisionOperation( const CORE::CString& operation )
+{GUCEF_TRACE;
+
+    return operation == PublishRevision ||
+           operation == GetAssetRevisions ||
+           operation == GetRevisionSet ||
+           operation == GetRevisionFile ||
+           operation == SetCurrentRevision;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetServiceOperations::NeedsListedOperation( const CORE::CString& operation )
+{GUCEF_TRACE;
+
+    return IsRevisionOperation( operation ) || operation == SetAssetTags;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetServiceOperations::GetKnown( CORE::CString::StringSet& operations )
+{GUCEF_TRACE;
+
+    const CORE::CString* const all[] =
+    {
+        &GetServiceInfo,
+        &GetCatalogueChanges,
+        &Search,
+        &Suggest,
+        &GetVocabulary,
+        &GetPack,
+        &GetAssets,
+        &GetAsset,
+        &GetRelations,
+        &GetIngestHistory,
+        &GetSavedSearches,
+        &SaveSearch,
+        &DeleteSavedSearch,
+        &RunSavedSearch,
+        &GetAssetFileSet,
+        &GetLicence,
+        &GetPackIndex,
+        &FindPackOfPath,
+        &GetResourceGroups,
+        &GetResources,
+        &UpdatePackMetadata,
+        &SetClassification,
+        &SetCategoryMapping,
+        &RemoveCategoryMapping,
+        &SetSynonym,
+        &SetCategoryRule,
+        &RemoveCategoryRule,
+        &CountRuleMatches,
+        &Reclassify,
+        &RemovePack,
+        &SetAssetTags,
+        &GetThumbnails,
+        &PutThumbnail,
+        &GetMissingThumbnails,
+        &BeginUpload,
+        &BeginUploadFiles,
+        &WriteUploadBlock,
+        &QueryUpload,
+        &CommitUpload,
+        &AbortUpload,
+        &GetLocations,
+        &RefreshLocationStates,
+        &RelocateLocation,
+        &VerifyLocation,
+        &Ingest,
+        &ResumeIngest,
+        &GetPendingIngests,
+        &ListImportRoots,
+        &SetSourcePolicy,
+        &ListJobs,
+        &GetJob,
+        &ControlJob,
+        &GetJobResult,
+        &ListStores,
+        &QueryLibrary,
+        &GetStoreItem,
+        &EnqueueDownload,
+        &BeginSignIn,
+        &AnswerPrompt,
+        &ImportWebSession,
+        &CancelSignIn,
+        &SignOut,
+        &GetSignInPrompts,
+        &RequestConversion,
+        &RequestExport,
+        &RunPipelineQuery,
+        &ApplyPipelineChange,
+        &StartPipelineJob,
+        &RenderSheet,
+        &RequestLocalCopy,
+        &SetOfflinePin,
+        &UnlockKeyring,
+        &LockKeyring,
+        &GetAuditRecords,
+        &ReindexFromStorage,
+        &GetResourceStatus,
+        &GetSyncMarks,
+        &SetSyncMarks,
+        &GetSyncProfile,
+        &SetSyncProfile,
+        &DescribeSettings,
+        &SetSettings,
+        &ResetSettings,
+        &PublishRevision,
+        &GetAssetRevisions,
+        &GetRevisionSet,
+        &GetRevisionFile,
+        &SetCurrentRevision,
+    };
+    operations.clear();
+    for ( size_t i=0; i<sizeof( all ) / sizeof( all[ 0 ] ); ++i )
+        operations.insert( *all[ i ] );
 }
 
 /*-------------------------------------------------------------------------//

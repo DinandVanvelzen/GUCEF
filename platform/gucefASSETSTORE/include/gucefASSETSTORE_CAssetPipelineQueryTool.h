@@ -92,6 +92,9 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetPipelineQueryTool : public CAssetToolBas
     /** The document of a service answer as the structured result, with nextCursor and the resource links */
     static void SetDocumentResult( const CAssetServiceDocument& answer, COM::CMcpToolResult& result );
 
+    /** The names of the picture files that the slots of the shaders of a material_map_suggest answer name, at most 'maxCount' different ones */
+    static void CollectSlotPictures( const CORE::CDataNode& document, UInt32 maxCount, CORE::CString::StringVector& names );
+
     protected:
 
     virtual COM::EMcpExecuteResult Compute( COM::CMcpRequestContext& context      ,

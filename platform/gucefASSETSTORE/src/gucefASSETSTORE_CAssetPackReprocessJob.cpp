@@ -130,6 +130,14 @@
 #define GUCEF_ASSETSTORE_CASSETCLIPRECORDS_H
 #endif /* GUCEF_ASSETSTORE_CASSETCLIPRECORDS_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETREVISIONSTORE_H
+#include "gucefASSETSTORE_CAssetRevisionStore.h"
+#define GUCEF_ASSETSTORE_CASSETREVISIONSTORE_H
+#endif /* GUCEF_ASSETSTORE_CASSETREVISIONSTORE_H ? */
+#ifndef GUCEF_ASSETSTORE_CASSETREVISIONRECOVERY_H
+#include "gucefASSETSTORE_CAssetRevisionRecovery.h"
+#define GUCEF_ASSETSTORE_CASSETREVISIONRECOVERY_H
+#endif /* GUCEF_ASSETSTORE_CASSETREVISIONRECOVERY_H ? */
 #include "gucefASSETSTORE_CAssetPackReprocessJob.h"
 #ifndef GUCEF_ASSETSTORE_CASSETLOCKRETRY_H
 #include "gucefASSETSTORE_CAssetLockRetry.h"
@@ -950,6 +958,20 @@ CAssetPackReprocessJob::Run( CAssetServiceDocument& result )
     }
     document.SetAttribute( "packId", packId );
     document.SetAttribute( "packTitle", pack.title );
+
+    // the change sets of revisions that a crash left with a journal marker are finished before the outputs change again
+    CORE::CString::StringVector markers;
+    if ( store->IsLocationOnline( pack.locationId ) )
+        CAssetRevisionStore( CPackStorageLayout( pack.rootPath ), store->GetLocationRoot( pack.locationId ) ).ListJournal( markers );
+    if ( !markers.empty() )
+    {
+        UInt32 recovered = 0;
+        CORE::CString note;
+        MT::CScopeMutex indexLock( store->GetIndexLock() );
+        CAssetRevisionRecovery( CPackStorageLayout( pack.rootPath ), store->GetLocationRoot( pack.locationId ) ).Recover( &store->GetCatalogue(), packId, recovered, note );
+        if ( recovered > 0 )
+            document.SetAttribute( "revisionsRecovered", note );
+    }
 
     CORE::CString::StringVector globs;
     CORE::CDataNode* scope = document.AddChild( "scope", GUCEF_DATATYPE_OBJECT );

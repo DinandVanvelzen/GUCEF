@@ -135,6 +135,7 @@ CAssetStoreWriteTool::DigestOfChange( const CORE::CDataNode& arguments )
     CORE::CDataNode copy( arguments );
     copy.DelAttribute( "apply" );
     copy.DelAttribute( "changeToken" );
+    copy.DelAttribute( "requestKey" );
     return CAssetToolContext::DigestArguments( copy );
 }
 
@@ -259,7 +260,7 @@ CAssetStoreWriteTool::ApplyClassify( const CORE::CString& commandId, const CORE:
             if ( !artStyle.IsNULLOrEmpty() )
                 classification.artStyles.insert( artStyle );
             CAssetServiceResult outcome;
-            const TAssetStoreStatus status = m_context.GetService().SetClassification( commandId.IsNULLOrEmpty() ? CORE::CString::Empty : commandId + ":" + CORE::ToString( index ),
+            const TAssetStoreStatus status = m_context.GetService().SetClassification( commandId.IsNULLOrEmpty() ? CORE::CString::Empty : commandId + "." + CORE::ToString( index ),
                                                                                      objectId, classification, "llm-assisted", outcome );
             CORE::CDataNode* row = rows->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
             row->SetAttribute( "objectId", objectId );
@@ -302,7 +303,7 @@ CAssetStoreWriteTool::ApplyRules( const CORE::CString& commandId, const CORE::CD
             const CORE::CString op = GetStringArgument( *(*i), "op" );
             const CORE::CString key = GetStringArgument( *(*i), "key" );
             const CORE::CDataNode* value = (*i)->FindChild( "value" );
-            const CORE::CString itemCommand = commandId.IsNULLOrEmpty() ? CORE::CString::Empty : commandId + ":" + CORE::ToString( index );
+            const CORE::CString itemCommand = commandId.IsNULLOrEmpty() ? CORE::CString::Empty : commandId + "." + CORE::ToString( index );
             CAssetServiceResult outcome;
             TAssetStoreStatus status = ASSETSTORE_STATUS_INVALID_ARGUMENT;
             if ( "category_rules" == table )
@@ -423,7 +424,7 @@ CAssetStoreWriteTool::Compute( COM::CMcpRequestContext& context      ,
         if ( !document.GetAttributeValueOrChildValueByName( "written" ).AsBool( false, true ) &&
              document.GetAttributeValueOrChildValueByName( "unsupportedCount" ).AsUInt32( 0, true ) > 0 )
         {
-            m_context.SetError( result, "unsupported", "unsupported: this service cannot set classifications yet (CPrimaryAssetStore::SetClassification() is not built); nothing was written", false );
+            m_context.SetError( result, "unsupported", "unsupported: this service does not set classifications; nothing was written", false );
             return COM::MCP_EXECUTE_COMPLETE;
         }
     }
@@ -469,6 +470,11 @@ CAssetStoreWriteTool::Compute( COM::CMcpRequestContext& context      ,
         document.SetAttribute( "replayedByService", outcome.replayed );
         if ( "store_save_search" == m_name )
             document.SetAttribute( "searchId", outcome.id.IsNULLOrEmpty() ? search.searchId : outcome.id );
+        if ( "store_reclassify" == m_name )
+        {
+            // the service applies the rules as a job of its own: transfer_queue and job results of the service show it
+            SetTextOrNull( document, "serviceJobId", outcome.id );
+        }
         SetTextOrNull( document, "message", outcome.message );
     }
     SetStructured( result, document );

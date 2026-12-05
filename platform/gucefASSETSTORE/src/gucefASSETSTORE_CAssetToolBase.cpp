@@ -147,6 +147,24 @@ CAssetToolBase::Execute( COM::CMcpRequestContext& context      ,
         return COM::MCP_EXECUTE_COMPLETE;
     }
     SCallState state;
+    CIAssetToolConfirmation* confirmation = m_context.GetConfirmation();
+    if ( GUCEF_NULL != confirmation )
+    {
+        CORE::CString code;
+        CORE::CString reason;
+        const CIAssetToolConfirmation::EVerdict verdict = confirmation->Admit( context, m_name, arguments, code, reason );
+        if ( CIAssetToolConfirmation::VERDICT_REFUSE == verdict )
+        {
+            m_context.SetError( result, code, reason, true );
+            m_context.FinishResult( result, state.tags );
+            return COM::MCP_EXECUTE_COMPLETE;
+        }
+        if ( CIAssetToolConfirmation::VERDICT_LATER == verdict )
+        {
+            confirmation->Defer( context.GetSharedPtr(), m_name, arguments );
+            return COM::MCP_EXECUTE_DEFERRED;
+        }
+    }
     COM::EMcpExecuteResult outcome = COM::MCP_EXECUTE_COMPLETE;
     try
     {
@@ -162,6 +180,9 @@ CAssetToolBase::Execute( COM::CMcpRequestContext& context      ,
     }
     if ( COM::MCP_EXECUTE_COMPLETE == outcome && !state.finished )
         m_context.FinishResult( result, state.tags );
+    else
+    if ( COM::MCP_EXECUTE_DEFERRED == outcome && GUCEF_NULL != confirmation )
+        confirmation->Defer( context.GetSharedPtr(), m_name, arguments );
     return outcome;
 }
 

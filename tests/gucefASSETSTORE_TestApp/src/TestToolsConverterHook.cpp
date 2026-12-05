@@ -151,6 +151,15 @@ CToolsTestConverterHook::RunPipelineOperation( const CAssetPipelineRequest& requ
         result.document.SetAttribute( "total", (UInt32) 3 );
         return ASSETSTORE_STATUS_OK;
     }
+    if ( CAssetPipelineOperations::ConvertPlan == request.operation )
+    {
+        // the plan of the converter: the counts per planned action, as the output schema of convert_plan asks
+        CORE::CDataNode* counts = result.document.AddChild( "counts", GUCEF_DATATYPE_OBJECT );
+        counts->SetAttribute( "import", (UInt32) 2 );
+        counts->SetAttribute( "cached", (UInt32) 1 );
+        counts->SetAttribute( "cook", (UInt32) 3 );
+        return ASSETSTORE_STATUS_OK;
+    }
     if ( CAssetPipelineOperations::IsJob( request.operation ) )
     {
         for ( UInt32 i=1; i<=steps; ++i )

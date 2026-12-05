@@ -36,6 +36,10 @@
 #include "gucefASSETSTORE_CAssetClipRecords.h"
 #define GUCEF_ASSETSTORE_CASSETCLIPRECORDS_H
 #endif /* GUCEF_ASSETSTORE_CASSETCLIPRECORDS_H ? */
+#ifndef GUCEF_ASSETSTORE_CASSETREVISIONRECORDS_H
+#include "gucefASSETSTORE_CAssetRevisionRecords.h"
+#define GUCEF_ASSETSTORE_CASSETREVISIONRECORDS_H
+#endif /* GUCEF_ASSETSTORE_CASSETREVISIONRECORDS_H ? */
 #include "gucefASSETSTORE_CAssetSearchEngine.h"
 
 /*-------------------------------------------------------------------------//
@@ -588,6 +592,65 @@ CAssetSearchEngine::Search( const CAssetSearchQuery& query, const TLocationState
             return status;
     }
 
+    // the asset revisions: assets whose current revision adjusts them, and those with withheld entries; a catalogue without
+    // the tables has no adjusted asset
+    const bool hasRevisionTables = m_catalogue.GetSchemaVersion() >= CAssetRevisionRecords::SchemaVersion;
+    TIdSet excludedAssets;
+    if ( query.adjusted >= 0 || query.needsReview )
+    {
+        TIdSet adjustedIds;
+        TIdSet reviewIds;
+        if ( hasRevisionTables && packsMode )
+        {
+            CAssetCatalogue::TRowVector stateRows;
+            if ( ASSETSTORE_STATUS_OK != ( status = m_catalogue.SelectAll( CAssetRevisionRecords::PackStateTable, stateRows ) ) )
+                return status;
+            for ( size_t r=0; r<stateRows.size(); ++r )
+            {
+                const CORE::CString packId = CAssetCatalogue::GetText( stateRows[ r ], "pack_id" );
+                if ( CAssetCatalogue::GetInt( stateRows[ r ], "adjusted_assets" ) > 0 )
+                    adjustedIds.insert( packId );
+                if ( CAssetCatalogue::GetInt( stateRows[ r ], "needs_review_assets" ) > 0 )
+                    reviewIds.insert( packId );
+            }
+        }
+        else
+        if ( hasRevisionTables )
+        {
+            CORE::CDataTableQuery adjustedQuery;
+            adjustedQuery.WhereEquals( "adjusted", CORE::CVariant( true ) );
+            if ( ASSETSTORE_STATUS_OK != ( status = SelectIds( CAssetRevisionRecords::AssetStateTable, adjustedQuery, "asset_id", adjustedIds ) ) )
+                return status;
+            if ( query.needsReview )
+            {
+                CORE::CDataTableQuery reviewQuery;
+                reviewQuery.WhereEquals( "needs_review", CORE::CVariant( true ) );
+                if ( ASSETSTORE_STATUS_OK != ( status = SelectIds( CAssetRevisionRecords::AssetStateTable, reviewQuery, "asset_id", reviewIds ) ) )
+                    return status;
+            }
+        }
+        if ( packsMode )
+        {
+            if ( 1 == query.adjusted )
+                Intersect( packFilter, adjustedIds, hasPackFilter );
+            else
+            if ( 0 == query.adjusted )
+                excludedPacks.insert( adjustedIds.begin(), adjustedIds.end() );
+            if ( query.needsReview )
+                Intersect( packFilter, reviewIds, hasPackFilter );
+        }
+        else
+        {
+            if ( 1 == query.adjusted )
+                Intersect( assetFilter, adjustedIds, hasAssetFilter );
+            else
+            if ( 0 == query.adjusted )
+                excludedAssets = adjustedIds;
+            if ( query.needsReview )
+                Intersect( assetFilter, reviewIds, hasAssetFilter );
+        }
+    }
+
     // the asset rows to work with
     TRowMap assets;
     CAssetCatalogue::TRowVector rows;
@@ -652,6 +715,8 @@ CAssetSearchEngine::Search( const CAssetSearchQuery& query, const TLocationState
         if ( keep && hasPackFilter && packFilter.end() == packFilter.find( packId ) )
             keep = false;
         if ( keep && excludedPacks.end() != excludedPacks.find( packId ) )
+            keep = false;
+        if ( keep && excludedAssets.end() != excludedAssets.find( assetId ) )
             keep = false;
         for ( size_t e=0; keep && e<eitherFilters.size(); ++e )
             keep = eitherFilters[ e ].end() != eitherFilters[ e ].find( assetId ) || eitherFilters[ e ].end() != eitherFilters[ e ].find( packId );
@@ -791,6 +856,50 @@ CAssetSearchEngine::Search( const CAssetSearchQuery& query, const TLocationState
             ++page.facets[ "category" ][ TopLevelOf( scored.hit.categoryId ) ];
             ++page.facets[ "source" ][ scored.hit.sourceId ];
             ++page.facets[ "licenceClass" ][ scored.hit.licenceClass ];
+        }
+    }
+
+    // the current revisions of the hits, and the facet of the adjusted ones when there are any
+    if ( hasRevisionTables && !hits.empty() )
+    {
+        TIdSet ids;
+        for ( size_t h=0; h<hits.size(); ++h )
+            ids.insert( packsMode ? hits[ h ].hit.packId : hits[ h ].hit.assetId );
+        CAssetCatalogue::TRowVector stateRows;
+        if ( ASSETSTORE_STATUS_OK != ( status = m_catalogue.SelectIn( packsMode ? CAssetRevisionRecords::PackStateTable : CAssetRevisionRecords::AssetStateTable,
+                                                                      packsMode ? "pack_id" : "asset_id", ids, stateRows ) ) )
+            return status;
+        TRowMap states;
+        for ( size_t r=0; r<stateRows.size(); ++r )
+            states[ CAssetCatalogue::GetText( stateRows[ r ], packsMode ? "pack_id" : "asset_id" ) ] = stateRows[ r ];
+        UInt64 adjustedHits = 0;
+        for ( size_t h=0; h<hits.size(); ++h )
+        {
+            TRowMap::const_iterator state = states.find( packsMode ? hits[ h ].hit.packId : hits[ h ].hit.assetId );
+            if ( state == states.end() )
+                continue;
+            bool isAdjusted = false;
+            if ( packsMode )
+            {
+                hits[ h ].hit.adjustedAssets = CAssetCatalogue::GetInt( (*state).second, "adjusted_assets" );
+                isAdjusted = hits[ h ].hit.adjustedAssets > 0;
+                hits[ h ].hit.needsReview = CAssetCatalogue::GetInt( (*state).second, "needs_review_assets" ) > 0;
+            }
+            else
+            {
+                isAdjusted = CAssetCatalogue::GetBool( (*state).second, "adjusted" );
+                hits[ h ].hit.currentRevision = CAssetCatalogue::GetInt( (*state).second, "current_revision" );
+                hits[ h ].hit.needsReview = CAssetCatalogue::GetBool( (*state).second, "needs_review" );
+                hits[ h ].hit.adjustedAssets = isAdjusted ? 1 : 0;
+            }
+            if ( isAdjusted )
+                ++adjustedHits;
+        }
+        if ( withFacets && adjustedHits > 0 )
+        {
+            page.facets[ "adjusted" ][ "yes" ] = adjustedHits;
+            if ( hits.size() > adjustedHits )
+                page.facets[ "adjusted" ][ "no" ] = (UInt64) hits.size() - adjustedHits;
         }
     }
 

@@ -209,6 +209,13 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CLocalAssetStoreService : public CIAssetStoreS
     CAssetStoreDownloadManager* GetDownloadManager( void ) const;
     CAssetStoreImageCache* GetImageCache( void ) const;
 
+    /** Whether Close() runs: the reprocessing jobs that run are stopped to run again after the next start */
+    bool IsClosing( void ) const;
+
+    /** The size of the revision store of a pack above which a warning is logged: "storeWarningBytes" of the configuration child "revisions", 1 GiB by default, 0: none */
+    UInt64 GetRevisionStoreWarningBytes( void ) const;
+    static const UInt64 DefaultRevisionStoreWarningBytes;
+
     /*
      *  The library sync jobs (CAssetLibrarySyncJob) and the restart: a job reports what a restart needs to go on as a
      *  checkpoint, which the service keeps in its state file ("syncJobs") with the ledger of the caps per store
@@ -418,6 +425,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CLocalAssetStoreService : public CIAssetStoreS
     virtual TAssetStoreStatus CountRuleMatches( const CAssetCategoryRule& rule, CAssetServiceDocument& result ) GUCEF_VIRTUAL_OVERRIDE;
     virtual TAssetStoreStatus Reclassify( const CORE::CString& commandId, const CORE::CString::StringVector& packIds, CAssetServiceResult& result ) GUCEF_VIRTUAL_OVERRIDE;
     virtual TAssetStoreStatus RemovePack( const CORE::CString& commandId, const CORE::CString& packId, bool deleteFiles, CAssetServiceResult& result ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual TAssetStoreStatus SetAssetTags( const CORE::CString& commandId, const CORE::CString& assetId, const CORE::CString::StringSet& add, const CORE::CString::StringSet& remove, CAssetServiceDocument& result ) GUCEF_VIRTUAL_OVERRIDE;
 
     // Thumbnails
 
@@ -509,6 +517,11 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CLocalAssetStoreService : public CIAssetStoreS
     virtual TAssetStoreStatus SetSettings( const CORE::CString& commandId, const CAssetSettingsRequest& request, CAssetSettingsChangeResult& result ) GUCEF_VIRTUAL_OVERRIDE;
     virtual TAssetStoreStatus ResetSettings( const CORE::CString& commandId, const CAssetSettingsRequest& request, CAssetSettingsChangeResult& result ) GUCEF_VIRTUAL_OVERRIDE;
     virtual void AuditSettingsRefusal( const CAssetSettingsRequest& request, const CORE::CString& operation, const CORE::CString& reason ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual TAssetStoreStatus PublishRevision( const CORE::CString& commandId, const CAssetRevisionRequest& request, CAssetServiceDocument& result ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual TAssetStoreStatus GetAssetRevisions( const CORE::CString& assetId, UInt32 pageIndex, UInt32 pageSize, CAssetServiceDocument& result ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual TAssetStoreStatus GetRevisionSet( const CORE::CString& setId, CAssetServiceDocument& result ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual TAssetStoreStatus GetRevisionFile( const CORE::CString& assetId, Int64 revision, const CORE::CString& entry, UInt64 offset, UInt32 length, CAssetServiceDocument& result ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual TAssetStoreStatus SetCurrentRevision( const CORE::CString& commandId, const CAssetRevisionRequest& request, CAssetServiceDocument& result ) GUCEF_VIRTUAL_OVERRIDE;
 
     virtual const CORE::CString& GetClassTypeName( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
@@ -516,6 +529,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CLocalAssetStoreService : public CIAssetStoreS
 
     friend class CLocalAssetStoreServiceOperationTaskConsumer;
     friend class CAssetPackReprocessJob;
+    friend class CAssetRevisionJob;
 
     typedef CORE::CTEventHandlerFunctor< CLocalAssetStoreService > TEventCallback;
 
@@ -526,8 +540,10 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CLocalAssetStoreService : public CIAssetStoreS
         CORE::CString name;
         CORE::CString step;
         CORE::CString message;
+        CORE::CString downloadJobId;            /**< the download that the ingest takes its files from, empty for none */
         UInt32 stepIndex;
         TAssetJobState state;
+        TAssetStoreStatus status;                /**< of an ingest that ended: a duplicate is done and skipped */
         Int64 createdAtMs;
         Int64 updatedAtMs;
         SIngest( void );
@@ -670,6 +686,10 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CLocalAssetStoreService : public CIAssetStoreS
     TAssetStoreStatus RunIndexPackJob( const CAssetPipelineRequest& request, CIAssetConversionObserver* observer, const CORE::CFutureResultSource& source, CAssetPackIndexReport& interrupted, CAssetServiceDocument& document );
     /** The clip harvest (harvest-clips): the packs with a loaded pack index and their licences, handed to the converter, which writes the rig templates */
     TAssetStoreStatus RunHarvestJob( const CAssetPipelineRequest& request, CIAssetConversionObserver* observer, CAssetServiceDocument& document );
+    /** reclassify: the category map and rules applied again to the packs of the request (every pack when it names none) */
+    /** The tags of the asset (CAssetCatalogueCuration) added to its keywords, field "tag" */
+    void AddTagKeywords( const CORE::CString& assetId, CAssetRecord& asset ) const;
+    TAssetStoreStatus RunReclassifyJob( const CAssetPipelineRequest& request, CIAssetConversionObserver* observer, CAssetServiceDocument& document );
     /** harvest_templates: the rig templates of the last harvest with the decisions, read by the service itself */
     TAssetStoreStatus AnswerHarvestTemplates( const CAssetPipelineRequest& request, CAssetServiceDocument& result );
     /** The paths of the clip harvest in the default location, set as the arguments templatesPath, decisionsPath and clipsFolder (whatever the caller sent) */
@@ -684,8 +704,16 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CLocalAssetStoreService : public CIAssetStoreS
     void StopScanSchedule( void );
     /** The request as the converter hook gets it: whether a licence refusal stops it is decided here, whatever the request said */
     CAssetPipelineRequest StampLicenceBypass( const CAssetPipelineRequest& request ) const;
+    /** The reprocessing jobs, publications included, that wait or run */
+    UInt32 CountUnfinishedReprocessJobs( void ) const;
     TAssetStoreStatus AdmitReprocessJob( const CAssetPipelineRequest& request, CORE::CString& name, UInt64& memoryMB, CORE::CString& locationId, CORE::CString& packId, CAssetServiceResult& result );
     TAssetStoreStatus RunReprocessJob( const CORE::CString& key, const CAssetPipelineRequest& request, UInt32 slot, UInt32 threads, CIAssetConversionObserver* observer, CAssetServiceDocument& document );
+    /** StartPipelineJob() without the refusal of the jobs that only the service starts (the job of a change set of revisions) */
+    TAssetStoreStatus QueuePipelineJob( const CORE::CString& commandId, const CAssetPipelineRequest& request, CAssetServiceResult& result );
+    /** PublishRevision() and SetCurrentRevision(): the plan, and for an apply the content and the job of the set */
+    TAssetStoreStatus RunRevisionRequest( const CORE::CString& commandId, const CAssetRevisionRequest& request, bool makeCurrent, CAssetServiceDocument& result );
+    /** The kind and target tables of the configuration ("revisions") applied to the tables of the module */
+    void ApplyRevisionConfiguration( void );
     /**
      *  Starts the reprocessing jobs that wait, in the order they came, as CAssetReprocessGuard::TryStart() admits them: a job that
      *  waits for a slot or for memory holds up the ones after it (a large job is not passed by smaller ones for ever), one that

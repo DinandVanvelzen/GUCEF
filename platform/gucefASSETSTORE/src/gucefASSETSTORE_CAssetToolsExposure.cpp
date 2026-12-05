@@ -42,6 +42,11 @@
 #define GUCEF_ASSETSTORE_CASSETSTRICTCONFIGREADER_H
 #endif /* GUCEF_ASSETSTORE_CASSETSTRICTCONFIGREADER_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETTOOLSPROFILE_H
+#include "gucefASSETSTORE_CAssetToolsProfile.h"
+#define GUCEF_ASSETSTORE_CASSETTOOLSPROFILE_H
+#endif /* GUCEF_ASSETSTORE_CASSETTOOLSPROFILE_H ? */
+
 #include "gucefASSETSTORE_CAssetToolsExposure.h"
 
 /*-------------------------------------------------------------------------//
@@ -64,6 +69,11 @@ const CORE::CString CAssetToolsExposure::GroupRead = "read";
 const CORE::CString CAssetToolsExposure::GroupConvert = "convert";
 const CORE::CString CAssetToolsExposure::GroupAuthor = "author";
 const CORE::CString CAssetToolsExposure::GroupStore = "store";
+const CORE::CString CAssetToolsExposure::GroupSession = "session";
+const CORE::CString CAssetToolsExposure::GroupRig = "rig";
+const CORE::CString CAssetToolsExposure::GroupAnim = "anim";
+const CORE::CString CAssetToolsExposure::GroupCatalog = "catalog";
+const CORE::CString CAssetToolsExposure::GroupPublish = "publish";
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -83,6 +93,21 @@ IsInList( const CORE::CString::StringVector& list, const CORE::CString& name )
     return false;
 }
 
+/** The members a file of version 1 does not have */
+const char* const g_version2Members[] =
+{
+    "profile", "maxImportsPerDay", "maxSessionEditsPerHour", "maxPublishesPerDay", "maxCapturesPerMinute", "unattendedPublish", GUCEF_NULL
+};
+
+const char* const g_version2Groups[] = { "session", "rig", "anim", "catalog", "publish", GUCEF_NULL };
+
+bool
+HasMember( const CORE::CDataNode& node, const char* name )
+{GUCEF_TRACE;
+
+    return GUCEF_NULL != node.GetAttribute( name ) || GUCEF_NULL != node.FindChild( name );
+}
+
 }
 
 /*-------------------------------------------------------------------------//
@@ -96,6 +121,11 @@ CAssetToolsExposure::CAssetToolsExposure( void )
     , convertEnabled( false )
     , authorEnabled( false )
     , storeEnabled( false )
+    , sessionEnabled( false )
+    , rigEnabled( false )
+    , animEnabled( false )
+    , catalogEnabled( false )
+    , publishEnabled( false )
     , allowedWriteTools()
     , deniedTools()
     , exposePurchaseDetails( false )
@@ -103,6 +133,13 @@ CAssetToolsExposure::CAssetToolsExposure( void )
     , maxJobsPerDay( 50 )
     , maxRows( 100 )
     , maxUntrustedTextChars( 500 )
+    , profile( CAssetToolsProfile::ProfileFull )
+    , maxImportsPerDay( 4 )
+    , maxSessionEditsPerHour( 600 )
+    , maxPublishesPerDay( 10 )
+    , maxCapturesPerMinute( 12 )
+    , unattendedPublish( false )
+    , formatVersion( FormatVersion )
     , origin( "defaults" )
     , problem()
 {GUCEF_TRACE;
@@ -123,6 +160,16 @@ CAssetToolsExposure::IsGroupEnabled( const CORE::CString& group ) const
         return authorEnabled;
     if ( GroupStore == group )
         return storeEnabled;
+    if ( GroupSession == group )
+        return sessionEnabled;
+    if ( GroupRig == group )
+        return rigEnabled;
+    if ( GroupAnim == group )
+        return animEnabled;
+    if ( GroupCatalog == group )
+        return catalogEnabled;
+    if ( GroupPublish == group )
+        return publishEnabled;
     return false;
 }
 
@@ -158,8 +205,16 @@ CAssetToolsExposure::LoadStrict( const CORE::CDataNode& node, CORE::CString& pro
     reader.ReadUInt32( "version", 0, 1000, version );
     if ( !reader.HasProblem() && FormatName != format )
         reader.Fail( "\"format\" must be \"" + FormatName + "\"" );
-    if ( !reader.HasProblem() && FormatVersion != version )
-        reader.Fail( "\"version\" must be 1" );
+    if ( !reader.HasProblem() && 1 != version && 2 != version )
+        reader.Fail( "\"version\" must be 1 or 2" );
+    loaded.formatVersion = version;
+    if ( !reader.HasProblem() && 1 == version )
+    {
+        // a member of version 2 in a file of version 1 is named, rather than refused as an unknown member
+        for ( UInt32 i=0; GUCEF_NULL != g_version2Members[ i ]; ++i )
+            if ( HasMember( node, g_version2Members[ i ] ) )
+                reader.Fail( CORE::CString( "\"" ) + g_version2Members[ i ] + "\" needs \"version\" 2" );
+    }
     reader.ReadBool( "mcpEnabled", loaded.mcpEnabled );
     const CORE::CDataNode* groups = reader.ReadObject( "toolGroups" );
     if ( GUCEF_NULL != groups && !reader.HasProblem() )
@@ -168,6 +223,20 @@ CAssetToolsExposure::LoadStrict( const CORE::CDataNode& node, CORE::CString& pro
         groupReader.ReadBool( GroupConvert, loaded.convertEnabled );
         groupReader.ReadBool( GroupAuthor, loaded.authorEnabled );
         groupReader.ReadBool( GroupStore, loaded.storeEnabled );
+        if ( 2 == version )
+        {
+            groupReader.ReadBool( GroupSession, loaded.sessionEnabled );
+            groupReader.ReadBool( GroupRig, loaded.rigEnabled );
+            groupReader.ReadBool( GroupAnim, loaded.animEnabled );
+            groupReader.ReadBool( GroupCatalog, loaded.catalogEnabled );
+            groupReader.ReadBool( GroupPublish, loaded.publishEnabled );
+        }
+        else
+        {
+            for ( UInt32 i=0; GUCEF_NULL != g_version2Groups[ i ]; ++i )
+                if ( HasMember( *groups, g_version2Groups[ i ] ) )
+                    groupReader.Fail( CORE::CString( "the group \"" ) + g_version2Groups[ i ] + "\" needs \"version\" 2" );
+        }
         CORE::CString groupProblem;
         if ( !groupReader.Finish( groupProblem ) )
             reader.Fail( groupProblem );
@@ -179,6 +248,15 @@ CAssetToolsExposure::LoadStrict( const CORE::CDataNode& node, CORE::CString& pro
     reader.ReadUInt32( "maxJobsPerDay", 0, HardMaxJobsPerDay, loaded.maxJobsPerDay );
     reader.ReadUInt32( "maxRows", 1, HardMaxRows, loaded.maxRows );
     reader.ReadUInt32( "maxUntrustedTextChars", 16, HardMaxUntrustedTextChars, loaded.maxUntrustedTextChars );
+    if ( 2 == version )
+    {
+        reader.ReadChoice( "profile", CAssetToolsProfile::GetChoices(), loaded.profile );
+        reader.ReadUInt32( "maxImportsPerDay", 0, HardMaxImportsPerDay, loaded.maxImportsPerDay );
+        reader.ReadUInt32( "maxSessionEditsPerHour", 0, HardMaxSessionEditsPerHour, loaded.maxSessionEditsPerHour );
+        reader.ReadUInt32( "maxPublishesPerDay", 0, HardMaxPublishesPerDay, loaded.maxPublishesPerDay );
+        reader.ReadUInt32( "maxCapturesPerMinute", 0, HardMaxCapturesPerMinute, loaded.maxCapturesPerMinute );
+        reader.ReadBool( "unattendedPublish", loaded.unattendedPublish );
+    }
     if ( !reader.Finish( problemText ) )
         return false;
     loaded.origin = "file";
@@ -231,6 +309,11 @@ CAssetToolsExposure::ToDataNode( CORE::CDataNode& node ) const
     groups->SetAttribute( GroupConvert, convertEnabled );
     groups->SetAttribute( GroupAuthor, authorEnabled );
     groups->SetAttribute( GroupStore, storeEnabled );
+    groups->SetAttribute( GroupSession, sessionEnabled );
+    groups->SetAttribute( GroupRig, rigEnabled );
+    groups->SetAttribute( GroupAnim, animEnabled );
+    groups->SetAttribute( GroupCatalog, catalogEnabled );
+    groups->SetAttribute( GroupPublish, publishEnabled );
     node.SetValuesOfChildByName( "allowedWriteTools", allowedWriteTools );
     node.SetValuesOfChildByName( "deniedTools", deniedTools );
     node.SetAttribute( "exposePurchaseDetails", exposePurchaseDetails );
@@ -238,6 +321,13 @@ CAssetToolsExposure::ToDataNode( CORE::CDataNode& node ) const
     node.SetAttribute( "maxJobsPerDay", maxJobsPerDay );
     node.SetAttribute( "maxRows", maxRows );
     node.SetAttribute( "maxUntrustedTextChars", maxUntrustedTextChars );
+    node.SetAttribute( "profile", profile );
+    node.SetAttribute( "maxImportsPerDay", maxImportsPerDay );
+    node.SetAttribute( "maxSessionEditsPerHour", maxSessionEditsPerHour );
+    node.SetAttribute( "maxPublishesPerDay", maxPublishesPerDay );
+    node.SetAttribute( "maxCapturesPerMinute", maxCapturesPerMinute );
+    node.SetAttribute( "unattendedPublish", unattendedPublish );
+    node.SetAttribute( "version", formatVersion );
     node.SetAttribute( "origin", origin );
     if ( problem.IsNULLOrEmpty() )
         node.SetAttribute( "problem", CORE::CVariant() );
@@ -252,7 +342,11 @@ CAssetToolsExposure::operator==( const CAssetToolsExposure& other ) const
 {GUCEF_TRACE;
 
     return mcpEnabled == other.mcpEnabled && convertEnabled == other.convertEnabled && authorEnabled == other.authorEnabled &&
-           storeEnabled == other.storeEnabled && allowedWriteTools == other.allowedWriteTools && deniedTools == other.deniedTools &&
+           storeEnabled == other.storeEnabled && sessionEnabled == other.sessionEnabled && rigEnabled == other.rigEnabled &&
+           animEnabled == other.animEnabled && catalogEnabled == other.catalogEnabled && publishEnabled == other.publishEnabled &&
+           profile == other.profile && maxImportsPerDay == other.maxImportsPerDay && maxSessionEditsPerHour == other.maxSessionEditsPerHour &&
+           maxPublishesPerDay == other.maxPublishesPerDay && maxCapturesPerMinute == other.maxCapturesPerMinute &&
+           unattendedPublish == other.unattendedPublish && formatVersion == other.formatVersion && allowedWriteTools == other.allowedWriteTools && deniedTools == other.deniedTools &&
            exposePurchaseDetails == other.exposePurchaseDetails && maxWritesPerHour == other.maxWritesPerHour &&
            maxJobsPerDay == other.maxJobsPerDay && maxRows == other.maxRows && maxUntrustedTextChars == other.maxUntrustedTextChars &&
            origin == other.origin && problem == other.problem;

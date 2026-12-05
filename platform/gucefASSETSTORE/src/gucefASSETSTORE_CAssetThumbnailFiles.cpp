@@ -68,9 +68,10 @@ CORE::CString
 Clean( const CORE::CString& text, const CORE::CString& fallback, UInt32 maxLength = 24 )
 {
     CORE::CString clean;
-    for ( UInt32 i=0; i<text.Length() && clean.Length() < maxLength; ++i )
+    const char* bytes = text.C_String();
+    for ( UInt32 i=0; i+1<text.ByteSize() && clean.Length() < maxLength; ++i )
     {
-        const char c = text[ i ];
+        const char c = bytes[ i ];
         if ( ( c >= 'a' && c <= 'z' ) || ( c >= 'A' && c <= 'Z' ) || ( c >= '0' && c <= '9' ) || '.' == c || '-' == c )
             clean += c;
     }

@@ -60,7 +60,8 @@ class CTestConverterHook : public GUCEF::ASSETSTORE::CIAssetConverterHook
         MODE_FAIL           ,
         MODE_IO_ERROR       ,
         MODE_WAIT_FOR_CANCEL,
-        MODE_FAIL_MIDWAY        /**< writes the output of one asset, then the storage "refuses" a write */
+        MODE_FAIL_MIDWAY    ,   /**< writes the output of one asset, then the storage "refuses" a write */
+        MODE_NOTHING            /**< the run succeeds and converts nothing, as with files no importer reads */
     };
 
     /** What the last conversion was asked */

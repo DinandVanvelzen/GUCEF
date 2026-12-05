@@ -53,6 +53,8 @@ namespace ASSETSTORE {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+class CIAssetConversionObserver;
+
 /**
  *  An operation of the converter pipeline or of the render path that the asset store service hands to the converter hook
  *  (CIAssetConverterHook::RunPipelineOperation()) or the render hook (CIAssetRenderHook). The service does not know the
@@ -83,6 +85,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetPipelineRequest : public CORE::CIDataNod
     CORE::CDataNode arguments;                  /**< what is specific to the operation */
     bool machineCaller;                         /**< the operation is asked by a machine or another caller that is not the owner: set by the host of the service and by the tools, only ever to true */
     bool bypassLicence;                         /**< set by the service when it hands the request to the converter hook, never serialised: a refusal for a licence reason does not stop this operation (the setting "licence.bypassStoreRestrictions") */
+    CIAssetConversionObserver* observer;        /**< in process only, never serialised, not owned: who may ask to cancel the operation while it runs (a capture of the render hook), and hears how far it is; GUCEF_NULL for nobody. Valid for the duration of the call it is passed to */
 
     CAssetPipelineRequest( void );
     virtual ~CAssetPipelineRequest() GUCEF_VIRTUAL_OVERRIDE;

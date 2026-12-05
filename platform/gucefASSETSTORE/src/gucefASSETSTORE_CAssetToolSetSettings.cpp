@@ -37,6 +37,11 @@
 #define GUCEF_ASSETSTORE_CASSETROOTEDPATH_H
 #endif /* GUCEF_ASSETSTORE_CASSETROOTEDPATH_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETTOOLSPROFILE_H
+#include "gucefASSETSTORE_CAssetToolsProfile.h"
+#define GUCEF_ASSETSTORE_CASSETTOOLSPROFILE_H
+#endif /* GUCEF_ASSETSTORE_CASSETTOOLSPROFILE_H ? */
+
 #include "gucefASSETSTORE_CAssetToolSetSettings.h"
 
 /*-------------------------------------------------------------------------//
@@ -85,6 +90,8 @@ CAssetToolSetSettings::CAssetToolSetSettings( void )
     , resultTtlHours( 168 )
     , requestKeyTtlMs( 86400000 )
     , changeTokenTtlMs( 600000 )
+    , profile()
+    , auditFile()
 {GUCEF_TRACE;
 
 }
@@ -117,6 +124,11 @@ CAssetToolSetSettings::IsValid( CORE::CString& problem ) const
         problem = "AssetToolSet: \"defaultWaitMs\" is above \"maxWaitMs\"";
         return false;
     }
+    if ( !profile.IsNULLOrEmpty() && !CAssetToolsProfile::IsKnown( profile ) )
+    {
+        problem = "AssetToolSet: \"profile\" must be one of " + CAssetToolsProfile::GetChoices();
+        return false;
+    }
     for ( size_t i=0; i<roots.size(); ++i )
         if ( !roots[ i ].IsValid( problem ) )
             return false;
@@ -145,6 +157,7 @@ CAssetToolSetSettings::LoadStrict( const CORE::CDataNode& node, CORE::CString& p
             rootReader.ReadString( "diskPath", root.diskPath );
             rootReader.ReadString( "kind", root.kind );
             rootReader.ReadBool( "writable", root.writable );
+            rootReader.ReadString( "licenceClass", root.licenceClass, 64 );
             CORE::CString rootProblem;
             if ( !rootReader.Finish( rootProblem ) )
                 reader.Fail( rootProblem );
@@ -176,6 +189,14 @@ CAssetToolSetSettings::LoadStrict( const CORE::CDataNode& node, CORE::CString& p
     reader.ReadUInt32( "resultTtlHours", 1, 8760, loaded.resultTtlHours );
     reader.ReadUInt64( "requestKeyTtlMs", 1000, (UInt64) 2592000000u, loaded.requestKeyTtlMs );
     reader.ReadUInt32( "changeTokenTtlMs", 1000, 86400000, loaded.changeTokenTtlMs );
+    // no profile or an empty one: that of the exposure file
+    CORE::CString profileText = loaded.profile;
+    reader.ReadString( "profile", profileText );
+    if ( !profileText.IsNULLOrEmpty() )
+        reader.ReadChoice( "profile", CAssetToolsProfile::GetChoices(), loaded.profile );
+    else
+        loaded.profile.Clear();
+    reader.ReadString( "auditFile", loaded.auditFile, 1024 );
     if ( !reader.Finish( problem ) )
         return false;
     if ( !loaded.IsValid( problem ) )
@@ -211,6 +232,8 @@ CAssetToolSetSettings::Serialize( CORE::CDataNode& domRootNode                  
     success = domRootNode.SetAttribute( "resultTtlHours", resultTtlHours ) && success;
     success = domRootNode.SetAttribute( "requestKeyTtlMs", requestKeyTtlMs ) && success;
     success = domRootNode.SetAttribute( "changeTokenTtlMs", changeTokenTtlMs ) && success;
+    success = domRootNode.SetAttribute( "profile", profile ) && success;
+    success = domRootNode.SetAttribute( "auditFile", auditFile ) && success;
     return success;
 }
 
@@ -246,6 +269,8 @@ CAssetToolSetSettings::Deserialize( const CORE::CDataNode& domRootNode          
     resultTtlHours = domRootNode.GetAttributeValueOrChildValueByName( "resultTtlHours" ).AsUInt32( resultTtlHours, true );
     requestKeyTtlMs = domRootNode.GetAttributeValueOrChildValueByName( "requestKeyTtlMs" ).AsUInt64( requestKeyTtlMs, true );
     changeTokenTtlMs = domRootNode.GetAttributeValueOrChildValueByName( "changeTokenTtlMs" ).AsUInt32( changeTokenTtlMs, true );
+    profile = domRootNode.GetAttributeValueOrChildValueByName( "profile" ).AsString( profile, true );
+    auditFile = domRootNode.GetAttributeValueOrChildValueByName( "auditFile" ).AsString( auditFile, true );
     return true;
 }
 

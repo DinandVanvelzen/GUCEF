@@ -52,6 +52,11 @@
 #define GUCEF_ASSETSTORE_CASSETTOOLJOBRESULTBUILDER_H
 #endif /* GUCEF_ASSETSTORE_CASSETTOOLJOBRESULTBUILDER_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETRENDERSHEETTOOL_H
+#include "gucefASSETSTORE_CAssetRenderSheetTool.h"
+#define GUCEF_ASSETSTORE_CASSETRENDERSHEETTOOL_H
+#endif /* GUCEF_ASSETSTORE_CASSETRENDERSHEETTOOL_H ? */
+
 #include "gucefASSETSTORE_CAssetToolResourceTemplate.h"
 
 /*-------------------------------------------------------------------------//
@@ -87,7 +92,7 @@ AddJson( CAssetToolContext& context, COM::CMcpRequestContext& request, const COR
     context.GetRedaction().RedactTree( document );
     CORE::CString text;
     COM::CJsonRpcEndpoint::ToJsonText( document, text );
-    if ( text.Length() > context.GetSettings().maxResourceBytes )
+    if ( text.ByteSize() - 1 > context.GetSettings().maxResourceBytes )
         return Fail( request, context, COM::MCP_ERROR_INTERNAL, "The resource is larger than the limit of a resource read: use the paged tools (pack_assets, job_result) instead" );
     contents.AddText( uri, "application/json", text );
     return COM::MCP_EXECUTE_COMPLETE;
@@ -167,6 +172,7 @@ CAssetToolResourceTemplate::GetCacheHints( const CORE::CString& uri, UInt32& ttl
 {GUCEF_TRACE;
 
     scope = COM::MCP_CACHESCOPE_PRIVATE;
+    // content is not to be cached: the licence of its pack is asked at every read
     ttlMs = 0 == uri.HasSubstr( CAssetToolUris::Prefix + "docs/", true ) ? 60000 : 0;
 }
 
@@ -201,7 +207,7 @@ CAssetToolResourceTemplate::ReadUri( CAssetToolContext& context              ,
             return FailService( context, request, status, answer.message, &answer.document );
         CORE::CString mimeType = answer.document.GetAttributeValueOrChildValueByName( "mimeType" ).AsString( CORE::CString::Empty, true );
         const CORE::CString text = context.GetRedaction().ForResult( answer.document.GetAttributeValueOrChildValueByName( "text" ).AsString( CORE::CString::Empty, true ) );
-        if ( text.Length() > context.GetSettings().maxResourceBytes )
+        if ( text.ByteSize() - 1 > context.GetSettings().maxResourceBytes )
             return Fail( request, context, COM::MCP_ERROR_INTERNAL, "too-large: the resource is larger than the limit of a resource read: use the paged tools instead" );
         contents.AddText( uri, mimeType.IsNULLOrEmpty() ? CORE::CString( "application/json" ) : mimeType, text );
         return COM::MCP_EXECUTE_COMPLETE;
@@ -230,6 +236,24 @@ CAssetToolResourceTemplate::ReadUri( CAssetToolContext& context              ,
             resultNode->SetName( "result" );
         }
         return AddJson( context, request, uri, document, contents );
+    }
+
+    if ( KIND_SHEET == kind )
+    {
+        if ( 2 != segments.size() || "sheets" != segments[ 0 ] )
+            return Fail( request, context, COM::MCP_ERROR_INVALID_PARAMS, "not-found: the URI is no sheet resource" );
+        CORE::CDynamicBuffer png;
+        CORE::CString why;
+        switch ( CAssetRenderSheetTool::ReadSheet( context, request, segments[ 1 ], png, why ) )
+        {
+            case CAssetRenderSheetTool::SHEET_READ:
+                contents.AddBlob( uri, "image/png", png );
+                return COM::MCP_EXECUTE_COMPLETE;
+            case CAssetRenderSheetTool::SHEET_WITHHELD:
+                return Fail( request, context, COM::MCP_ERROR_GUCEF_ACCESS_DENIED, "content-withheld: " + why );
+            default:
+                return Fail( request, context, COM::MCP_ERROR_INVALID_PARAMS, "not-found: " + why );
+        }
     }
 
     if ( segments.size() < 3 || "store" != segments[ 0 ] )
@@ -263,7 +287,7 @@ CAssetToolResourceTemplate::ReadUri( CAssetToolContext& context              ,
         if ( ASSETSTORE_STATUS_OK != status )
             return FailService( context, request, status, "there is no licence " + id, GUCEF_NULL );
         const CORE::CString text = context.GetRedaction().ForResult( licence.text );
-        if ( text.Length() > context.GetSettings().maxResourceBytes )
+        if ( text.ByteSize() - 1 > context.GetSettings().maxResourceBytes )
             return Fail( request, context, COM::MCP_ERROR_INTERNAL, "too-large: the licence text is larger than the limit of a resource read" );
         contents.AddText( uri, "text/plain", text );
         return COM::MCP_EXECUTE_COMPLETE;

@@ -47,6 +47,11 @@
 #define GUCEF_ASSETSTORE_CASSETSTORESAFENAMES_H
 #endif /* GUCEF_ASSETSTORE_CASSETSTORESAFENAMES_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H
+#include "gucefASSETSTORE_CAssetStoreGlobal.h"
+#define GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H
+#endif /* GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H ? */
+
 #include "gucefASSETSTORE_CPackStorageLayout.h"
 
 /*-------------------------------------------------------------------------//
@@ -109,6 +114,7 @@ const CORE::CString CPackStorageLayout::IntermediateArea = "intermediate";
 const CORE::CString CPackStorageLayout::CookedArea = "gucef-ogre3d";
 const CORE::CString CPackStorageLayout::StagingArea = "staging";
 const CORE::CString CPackStorageLayout::GenerationsArea = "generations";
+const CORE::CString CPackStorageLayout::RevisionsArea = "revisions";
 const CORE::CString CPackStorageLayout::RigEditSuffix = ".rigedit.json";
 const CORE::CString CPackStorageLayout::RigTemplatesFileName = "rig-templates.json";
 const CORE::CString CPackStorageLayout::RigTemplateDecisionsFileName = "rig-templates.decisions.json";
@@ -132,11 +138,81 @@ CPackStorageLayout::Join( const CORE::CString& left, const CORE::CString& right 
 
 /*-------------------------------------------------------------------------*/
 
+CORE::CString
+CPackStorageLayout::RelocateRecordedPath( const CORE::CString& recorded, const CORE::CString& areaFolder, const CORE::CString& areaName, const CORE::CString& profile )
+{GUCEF_TRACE;
+
+    const CORE::CString file = Normalize( recorded );
+    const CORE::CString folder = Normalize( areaFolder );
+    if ( folder.IsNULLOrEmpty() )
+        return file;
+    if ( file.Length() > folder.Length() && file.SubstrFromRange( 0, folder.Length() ) == folder && '/' == file[ folder.Length() ] )
+        return file;
+    // the last parts of the folder ("gucef-ogre3d/<site folder>/<pack name>") say where the area starts in what was recorded
+    const CORE::CString::StringVector segments = folder.ParseElements( '/', false );
+    const size_t markerParts = 1 + PackFolderParts;
+    if ( segments.size() >= markerParts )
+    {
+        CORE::CString marker = "/";
+        for ( size_t i=segments.size() - markerParts; i<segments.size(); ++i )
+            marker += segments[ i ] + "/";
+        const Int32 at = ( "/" + file ).HasSubstr( marker, true );
+        if ( at >= 0 )
+            return Join( folder, ( "/" + file ).CutChars( (UInt32) at + marker.Length(), true ) );
+    }
+    // a conversion into a staging folder that was put in place afterwards ("<staging>/<job>/<area>/..."): what follows the
+    // area is the path below the folder of the pack
+    const CORE::CString areaMarker = "/" + areaName + "/";
+    const Int32 inArea = ( "/" + file ).HasSubstr( areaMarker, false );
+    if ( inArea >= 0 && ( "/" + folder ).HasSubstr( areaMarker, true ) >= 0 )
+        return Join( folder, ( "/" + file ).CutChars( (UInt32) inArea + areaMarker.Length(), true ) );
+    // a conversion that wrote to a mount of its own ("out/<profile>/..."): the folder of the profile is below the folder
+    if ( !profile.IsNULLOrEmpty() )
+    {
+        const CORE::CString profileMarker = "/" + profile + "/";
+        const Int32 inProfile = ( "/" + file ).HasSubstr( profileMarker, true );
+        if ( inProfile >= 0 )
+            return Join( folder, ( "/" + file ).CutChars( (UInt32) inProfile + 1, true ) );
+    }
+    return file;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CPackStorageLayout::IsAreaName( const CORE::CString& name )
 {GUCEF_TRACE;
 
-    return name == OriginalArea || name == IntermediateArea || name == CookedArea;
+    if ( name == OriginalArea || name == IntermediateArea )
+        return true;
+    return CAssetStoreGlobal::Instance()->GetTargetTable().IsEnabledTargetArea( name );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CPackStorageLayout::GetTargetArea( const CORE::CString& targetId )
+{GUCEF_TRACE;
+
+    return CAssetStoreGlobal::Instance()->GetTargetTable().GetEnabledArea( targetId );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CPackStorageLayout::GetDefaultTargetArea( void )
+{GUCEF_TRACE;
+
+    return GetTargetArea( CAssetTargetTable::DefaultTargetId );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CPackStorageLayout::GetTargetAreas( CORE::CString::StringVector& areas )
+{GUCEF_TRACE;
+
+    CAssetStoreGlobal::Instance()->GetTargetTable().GetEnabledAreas( areas );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -303,7 +379,7 @@ bool
 CPackStorageLayout::IsAuthoredInput( const CORE::CString& path )
 {GUCEF_TRACE;
 
-    return path.Length() > RigEditSuffix.Length() && path.EndsWith( RigEditSuffix );
+    return CAssetStoreGlobal::Instance()->GetAdjustmentKindTable().IsAuthoredInput( path );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -475,12 +551,33 @@ CPackStorageLayout::GetCookedFolder( const CORE::CString& locationRoot, const CO
 /*-------------------------------------------------------------------------*/
 
 CORE::CString
+CPackStorageLayout::GetCookedFolder( const CORE::CString& locationRoot, const CORE::CString& profile, const CORE::CString& targetId ) const
+{GUCEF_TRACE;
+
+    const CORE::CString prefix = GetCookedPrefix( profile, targetId );
+    return prefix.IsNULLOrEmpty() ? CORE::CString::Empty : Resolve( locationRoot, prefix );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
 CPackStorageLayout::GetGenerationsFolder( const CORE::CString& locationRoot ) const
 {GUCEF_TRACE;
 
     if ( !IsAreaLayout() )
         return CORE::CString::Empty;
     return Join( Join( locationRoot, GenerationsArea ), m_packFolder );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CPackStorageLayout::GetRevisionsFolder( const CORE::CString& locationRoot ) const
+{GUCEF_TRACE;
+
+    if ( !IsAreaLayout() )
+        return CORE::CString::Empty;
+    return Join( Join( locationRoot, RevisionsArea ), m_packFolder );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -507,7 +604,18 @@ CORE::CString
 CPackStorageLayout::GetCookedPrefix( const CORE::CString& profile ) const
 {GUCEF_TRACE;
 
-    return IsAreaLayout() ? CookedArea : Join( "converted", profile );
+    return IsAreaLayout() ? GetDefaultTargetArea() : Join( "converted", profile );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CPackStorageLayout::GetCookedPrefix( const CORE::CString& profile, const CORE::CString& targetId ) const
+{GUCEF_TRACE;
+
+    if ( targetId == CAssetTargetTable::DefaultTargetId )
+        return GetCookedPrefix( profile );
+    return IsAreaLayout() ? GetTargetArea( targetId ) : CORE::CString::Empty;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -539,8 +647,12 @@ CPackStorageLayout::GetOwnedFolders( const CORE::CString& locationRoot, CORE::CS
     {
         folders.push_back( Join( Join( locationRoot, OriginalArea ), m_packFolder ) );
         folders.push_back( Join( Join( locationRoot, IntermediateArea ), m_packFolder ) );
-        folders.push_back( Join( Join( locationRoot, CookedArea ), m_packFolder ) );
+        CORE::CString::StringVector targetAreas;
+        GetTargetAreas( targetAreas );
+        for ( size_t a=0; a<targetAreas.size(); ++a )
+            folders.push_back( Join( Join( locationRoot, targetAreas[ a ] ), m_packFolder ) );
         folders.push_back( GetGenerationsFolder( locationRoot ) );
+        folders.push_back( GetRevisionsFolder( locationRoot ) );
     }
     else
     if ( 0 == m_legacyRoot.HasSubstr( "packs/", true ) )

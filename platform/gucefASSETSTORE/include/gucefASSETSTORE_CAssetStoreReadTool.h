@@ -54,7 +54,9 @@ namespace ASSETSTORE {
  *  The read tools of the primary store: store_search (Search(), RunSavedSearch()), store_asset
  *  (GetAsset(), GetRelations(), GetPack(), GetLicence()), store_pack (GetPack(), GetAssets(), GetIngestHistory()),
  *  store_licence (GetLicence()), store_locations (GetLocations()), store_vocabulary (GetVocabulary()),
- *  store_saved_searches (GetSavedSearches()) and store_unclassified (Search() with unclassified). Results are built
+ *  store_saved_searches (GetSavedSearches()) and store_unclassified (Search() with unclassified); upload_list lists
+ *  what local_upload can take: the roots of the kind upload and the files and folders in them, never anything a path or a
+ *  symbolic link leads to outside its root. Results are built
  *  member by member from the records: descriptions, source categories and licence texts are untrusted text objects,
  *  the roots of locations are their VFS roots through CRedactor::ForUrl() (never the folder of the disk), and every
  *  search hit says whether the content of its pack may be shown (contentExposure).
@@ -89,6 +91,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetStoreReadTool : public CAssetToolBase
     COM::EMcpExecuteResult Locations( COM::CMcpToolResult& result );
     COM::EMcpExecuteResult Vocabulary( const CORE::CDataNode& arguments, COM::CMcpToolResult& result );
     COM::EMcpExecuteResult SavedSearches( const CORE::CDataNode& arguments, COM::CMcpToolResult& result );
+    COM::EMcpExecuteResult UploadList( const CORE::CDataNode& arguments, COM::CMcpToolResult& result );
 };
 
 /*-------------------------------------------------------------------------//

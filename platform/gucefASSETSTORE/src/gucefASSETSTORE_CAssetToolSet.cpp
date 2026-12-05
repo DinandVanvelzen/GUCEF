@@ -112,6 +112,31 @@
 #define GUCEF_ASSETSTORE_CASSETTOOLSACCESSPOLICY_H
 #endif /* GUCEF_ASSETSTORE_CASSETTOOLSACCESSPOLICY_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETREVISIONTOOL_H
+#include "gucefASSETSTORE_CAssetRevisionTool.h"
+#define GUCEF_ASSETSTORE_CASSETREVISIONTOOL_H
+#endif /* GUCEF_ASSETSTORE_CASSETREVISIONTOOL_H ? */
+
+#ifndef GUCEF_ASSETSTORE_CASSETCATALOGUEWRITETOOL_H
+#include "gucefASSETSTORE_CAssetCatalogueWriteTool.h"
+#define GUCEF_ASSETSTORE_CASSETCATALOGUEWRITETOOL_H
+#endif /* GUCEF_ASSETSTORE_CASSETCATALOGUEWRITETOOL_H ? */
+
+#ifndef GUCEF_DRNUTILS_REMOTESERVICETYPES_H
+#include "gucefDRNUTILS_RemoteServiceTypes.h"
+#define GUCEF_DRNUTILS_REMOTESERVICETYPES_H
+#endif /* GUCEF_DRNUTILS_REMOTESERVICETYPES_H ? */
+
+#ifndef GUCEF_ASSETSTORE_CASSETSERVICENOTICE_H
+#include "gucefASSETSTORE_CAssetServiceNotice.h"
+#define GUCEF_ASSETSTORE_CASSETSERVICENOTICE_H
+#endif /* GUCEF_ASSETSTORE_CASSETSERVICENOTICE_H ? */
+
+#ifndef GUCEF_ASSETSTORE_CASSETFINDANDIMPORTPROMPT_H
+#include "gucefASSETSTORE_CAssetFindAndImportPrompt.h"
+#define GUCEF_ASSETSTORE_CASSETFINDANDIMPORTPROMPT_H
+#endif /* GUCEF_ASSETSTORE_CASSETFINDANDIMPORTPROMPT_H ? */
+
 #include "gucefASSETSTORE_CAssetToolSet.h"
 
 /*-------------------------------------------------------------------------//
@@ -171,7 +196,8 @@ const STemplate g_templates[] =
     { CAssetToolResourceTemplate::KIND_STORE_THUMBNAIL, "store-asset-thumbnail", "assettools://store/assets/{storeAssetId}/thumbnail", "image/png", "The thumbnail of an asset of the primary store (content: withheld for packs whose licence withholds content)" },
     { CAssetToolResourceTemplate::KIND_STORE_PACK, "store-pack", "assettools://store/packs/{storePackId}", "application/json", "A pack record of the primary store" },
     { CAssetToolResourceTemplate::KIND_LICENCE_TEXT, "store-licence-text", "assettools://store/licences/{licenceId}/text", "text/plain", "The full text of a licence (untrusted data)" },
-    { CAssetToolResourceTemplate::KIND_JOB_RESULT, "job-result", "assettools://jobs/{jobId}/result", "application/json", "The full result of a job of the caller" }
+    { CAssetToolResourceTemplate::KIND_JOB_RESULT, "job-result", "assettools://jobs/{jobId}/result", "application/json", "The full result of a job of the caller" },
+    { CAssetToolResourceTemplate::KIND_SHEET, "sheet", "assettools://sheets/{captureId}", "image/png", "A contact sheet render_sheet gave out, by its sheetUri (content: withheld for packs whose licence withholds content)" }
 };
 
 const UInt32 g_templateCount = (UInt32) ( sizeof( g_templates ) / sizeof( g_templates[ 0 ] ) );
@@ -195,10 +221,17 @@ CAssetToolSet::CAssetToolSet( const TAssetStoreServicePtr& service, const CAsset
     , m_bridge( GUCEF_NULL )
     , m_exposureTimer( GUCEF_NULL )
     , m_tools()
+    , m_findPrompt()
+    , m_hostTools()
     , m_resourceUris()
     , m_templateNames()
     , m_hasVocabulary( false )
     , m_vocabulary()
+    , m_serviceStateTimer( GUCEF_NULL )
+    , m_serviceInfoFuture( CORE::TASKSTATUS_UNDEFINED )
+    , m_vocabularyFuture( CORE::TASKSTATUS_UNDEFINED )
+    , m_serviceStatePending( false )
+    , m_serviceStateAgain( false )
     , m_lock()
 {GUCEF_TRACE;
 
@@ -303,6 +336,9 @@ void
 CAssetToolSet::RefreshVocabulary( void )
 {GUCEF_TRACE;
 
+    // a service out of process that is not connected is not waited for here: its vocabulary is read once it connects
+    if ( !m_context.GetService().IsInProcess() && !m_context.GetService().IsCatalogueAvailable() )
+        return;
     CAssetVocabularyInfo vocabulary;
     const bool has = ASSETSTORE_STATUS_OK == m_context.GetService().GetVocabulary( vocabulary );
     MT::CScopeMutex lock( m_lock );
@@ -424,6 +460,8 @@ CAssetToolSet::RegisterTools( CORE::CString& error )
     for ( UInt32 i=0; i<CAssetToolCatalogue::GetCount(); ++i )
     {
         const CAssetToolCatalogue::SEntry* entry = CAssetToolCatalogue::GetEntry( i );
+        if ( m_hostTools.end() != m_hostTools.find( entry->name ) )
+            continue;
         CAssetToolBase* tool = GUCEF_NULL;
         switch ( entry->family )
         {
@@ -434,6 +472,8 @@ CAssetToolSet::RegisterTools( CORE::CString& error )
             case CAssetToolCatalogue::FAMILY_STORE_READ:        tool = GUCEF_NEW CAssetStoreReadTool( m_context, entry->name ); break;
             case CAssetToolCatalogue::FAMILY_STORE_WRITE:       tool = GUCEF_NEW CAssetStoreWriteTool( m_context, entry->name ); break;
             case CAssetToolCatalogue::FAMILY_ONLINE:            tool = GUCEF_NEW CAssetOnlineStoreTool( m_context, entry->name ); break;
+            case CAssetToolCatalogue::FAMILY_REVISION:          tool = GUCEF_NEW CAssetRevisionTool( m_context, entry->name ); break;
+            case CAssetToolCatalogue::FAMILY_CATALOG_WRITE:     tool = GUCEF_NEW CAssetCatalogueWriteTool( m_context, entry->name ); break;
             case CAssetToolCatalogue::FAMILY_RENDER:
             default:                                            tool = GUCEF_NEW CAssetRenderSheetTool( m_context, entry->name ); break;
         }
@@ -485,6 +525,23 @@ CAssetToolSet::RegisterResources( CORE::CString& error )
 /*-------------------------------------------------------------------------*/
 
 bool
+CAssetToolSet::RegisterPrompts( CORE::CString& error )
+{GUCEF_TRACE;
+
+    if ( m_findPrompt.IsNULL() )
+        m_findPrompt = COM::CIMcpPromptPtr( GUCEF_NEW CAssetFindAndImportPrompt( m_context ) );
+    // registering a prompt again announces the change of the list: which prompts are offered follows the tools
+    if ( !m_server->GetPromptRegistry().Register( m_findPrompt, error ) )
+    {
+        error = "the prompt " + CAssetFindAndImportPrompt::PromptName + " was refused: " + error;
+        return false;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CAssetToolSet::RegisterInto( COM::CMcpServer& server, CORE::CString& error )
 {GUCEF_TRACE;
 
@@ -506,7 +563,7 @@ CAssetToolSet::RegisterInto( COM::CMcpServer& server, CORE::CString& error )
     m_context.SetServer( &server );
     m_context.GetCallGate().Open();
     RefreshVocabulary();
-    if ( !StartJobs( error ) || !RegisterTools( error ) || !RegisterResources( error ) )
+    if ( !StartJobs( error ) || !RegisterTools( error ) || !RegisterResources( error ) || !RegisterPrompts( error ) )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "AssetToolSet: The tool set could not be registered: " << error );
         const CORE::CString reason = error;
@@ -525,6 +582,18 @@ CAssetToolSet::RegisterInto( COM::CMcpServer& server, CORE::CString& error )
     m_exposureTimer->SetEnabled( true );
     TEventCallback onChange( this, &CAssetToolSet::OnCatalogueChanged );
     SubscribeTo( &m_context.GetService(), CIAssetStoreService::CatalogueChangedEvent, onChange );
+
+    // what a service out of process carries out follows its connection
+    if ( !m_context.GetService().IsInProcess() )
+    {
+        m_serviceStateTimer = GUCEF_NEW CORE::CTimer( server.GetPulseGenerator(), 25 );
+        TEventCallback onStateTimer( this, &CAssetToolSet::OnServiceStateTimer );
+        SubscribeTo( m_serviceStateTimer, CORE::CTimer::TimerUpdateEvent, onStateTimer );
+        TEventCallback onConnection( this, &CAssetToolSet::OnConnectionStateChanged );
+        SubscribeTo( &m_context.GetService(), CIAssetStoreService::ConnectionStateChangedEvent, onConnection );
+        if ( m_context.GetService().IsOpen() )
+            RequestServiceState();
+    }
 
     GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetToolSet: " << (UInt32) m_tools.size() << " tools and " << (UInt32) ( m_resourceUris.size() + m_templateNames.size() ) <<
         " resources registered on the " << m_context.GetService().GetType() << " service" );
@@ -552,6 +621,14 @@ CAssetToolSet::Unregister( UInt32 timeoutMs )
         GUCEF_DELETE m_exposureTimer;
         m_exposureTimer = GUCEF_NULL;
     }
+    if ( GUCEF_NULL != m_serviceStateTimer )
+    {
+        m_serviceStateTimer->SetEnabled( false );
+        GUCEF_DELETE m_serviceStateTimer;
+        m_serviceStateTimer = GUCEF_NULL;
+    }
+    m_serviceStatePending = false;
+    m_serviceStateAgain = false;
     if ( !m_context.GetCallGate().Close( timeoutMs ) )
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "AssetToolSet: Calls of the asset tools did not end within " << timeoutMs << " ms" );
 
@@ -570,12 +647,25 @@ CAssetToolSet::Unregister( UInt32 timeoutMs )
     for ( size_t t=0; t<m_templateNames.size(); ++t )
         resources.UnregisterTemplate( m_templateNames[ t ] );
     m_templateNames.clear();
+    if ( !m_findPrompt.IsNULL() )
+        server->GetPromptRegistry().Unregister( CAssetFindAndImportPrompt::PromptName );
+    m_findPrompt.Unlink();
     server->SetAccessPolicy( COM::CIMcpAccessPolicyPtr() );
 
     StopJobs();
     m_context.SetServer( GUCEF_NULL );
     MT::CScopeMutex lock( m_lock );
     m_server = GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetToolSet::SetHostTools( const CORE::CString::StringSet& names )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_lock );
+    m_hostTools = names;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -588,9 +678,112 @@ CAssetToolSet::CheckExposure( void )
         return false;
     // a new list of visible tools: registering them again announces the change to the clients
     CORE::CString error;
-    if ( IsRegistered() && !RegisterTools( error ) )
+    if ( IsRegistered() && ( !RegisterTools( error ) || !RegisterPrompts( error ) ) )
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "AssetToolSet: The tools could not be registered again: " << error );
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetToolSet::RequestServiceState( void )
+{GUCEF_TRACE;
+
+    if ( m_serviceStatePending )
+    {
+        m_serviceStateAgain = true;
+        return;
+    }
+    m_serviceInfoFuture = m_context.GetService().GetServiceInfoAsync();
+    m_vocabularyFuture = m_context.GetService().GetVocabularyAsync();
+    m_serviceStatePending = true;
+    m_serviceStateAgain = false;
+    if ( GUCEF_NULL != m_serviceStateTimer )
+        m_serviceStateTimer->SetEnabled( true );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetToolSet::ApplyServiceInfo( const CAssetServiceInfo& info )
+{GUCEF_TRACE;
+
+    CORE::CString::StringMap refusals;
+    for ( UInt32 i=0; i<CAssetToolCatalogue::GetCount(); ++i )
+    {
+        const CAssetToolCatalogue::SEntry* entry = CAssetToolCatalogue::GetEntry( i );
+        const CORE::CString operation = CAssetToolCatalogue::GetListedServiceOperation( entry->name );
+        CORE::CString refusal;
+        if ( !operation.IsNULLOrEmpty() && !info.CanUseOperation( operation, refusal ) )
+            refusals[ entry->name ] = refusal;
+    }
+    if ( !m_context.SetUnavailableTools( refusals ) )
+        return;
+    CORE::CString names;
+    for ( CORE::CString::StringMap::const_iterator r=refusals.begin(); r!=refusals.end(); ++r )
+        names += ( names.IsNULLOrEmpty() ? "" : ", " ) + (*r).first;
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "AssetToolSet: the service (version " << info.version << ") does not carry out the operations of " <<
+               ( names.IsNULLOrEmpty() ? CORE::CString( "no tool" ) : names ) << "; the tool list follows" );
+    // registering the tools again announces the change of the list to the clients
+    CORE::CString error;
+    if ( IsRegistered() && ( !RegisterTools( error ) || !RegisterPrompts( error ) ) )
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "AssetToolSet: The tools could not be registered again: " << error );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetToolSet::OnConnectionStateChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    const CAssetServiceNotice* notice = CORE::CICloneable::CloneableAs< CAssetServiceNotice >( eventData );
+    if ( GUCEF_NULL != notice && DRNUTILS::RemoteConnectionStateToString( DRNUTILS::REMOTECONNECTION_CONNECTED ) == notice->code )
+        RequestServiceState();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetToolSet::OnServiceStateTimer( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    if ( !m_serviceStatePending )
+    {
+        if ( GUCEF_NULL != m_serviceStateTimer )
+            m_serviceStateTimer->SetEnabled( false );
+        return;
+    }
+    if ( ( m_serviceInfoFuture.HasAFuture() && !m_serviceInfoFuture.IsReady() ) || ( m_vocabularyFuture.HasAFuture() && !m_vocabularyFuture.IsReady() ) )
+        return;
+    m_serviceStatePending = false;
+
+    CAssetServiceInfo info;
+    if ( ASSETSTORE_STATUS_OK == CIAssetStoreService::GetStatusOfFuture( m_serviceInfoFuture ) && CIAssetStoreService::TryGetFutureResult( m_serviceInfoFuture, info ) )
+        ApplyServiceInfo( info );
+    CAssetVocabularyInfo vocabulary;
+    if ( ASSETSTORE_STATUS_OK == CIAssetStoreService::GetStatusOfFuture( m_vocabularyFuture ) && CIAssetStoreService::TryGetFutureResult( m_vocabularyFuture, vocabulary ) )
+    {
+        {
+            MT::CScopeMutex lock( m_lock );
+            m_hasVocabulary = true;
+            m_vocabulary = vocabulary;
+        }
+        for ( size_t i=0; i<m_tools.size(); ++i )
+        {
+            CAssetToolBase* tool = static_cast< CAssetToolBase* >( m_tools[ i ].GetPointerAlways() );
+            if ( "store_search" == tool->GetName() || "store_save_search" == tool->GetName() )
+            {
+                tool->SetVocabulary( vocabulary );
+                CORE::CString error;
+                if ( IsRegistered() )
+                    m_server->GetToolRegistry().Register( m_tools[ i ], error );
+            }
+        }
+    }
+    m_serviceInfoFuture = CORE::CFutureResult( CORE::TASKSTATUS_UNDEFINED );
+    m_vocabularyFuture = CORE::CFutureResult( CORE::TASKSTATUS_UNDEFINED );
+    if ( m_serviceStateAgain )
+        RequestServiceState();
 }
 
 /*-------------------------------------------------------------------------*/

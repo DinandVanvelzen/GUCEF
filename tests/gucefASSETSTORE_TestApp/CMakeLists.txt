@@ -15,6 +15,7 @@
 
 if (LINUX32)
   set( PLATFORM_HEADER_FILES 
+    include/TestAssetPromptRecipe.h
     include/TestAssetStorePluginLoader.h
     include/TestAssetStoreRemoteService.h
     include/TestAssetStoreRemoteWorld.h
@@ -23,7 +24,9 @@ if (LINUX32)
     include/TestAssetStoreShare.h
     include/TestAssetStoreSupport.h
     include/TestAssetToolsMcp.h
+    include/TestAssetToolsMcpRemote.h
     include/TestConversion.h
+    include/TestCurationService.h
     include/TestDownloadEventRecorder.h
     include/TestDownloads.h
     include/TestFakeAssetStoreService.h
@@ -43,6 +46,8 @@ if (LINUX32)
     include/TestPrimaryStore.h
     include/TestRemoteAssetShares.h
     include/TestReprocess.h
+    include/TestRevisionService.h
+    include/TestRevisions.h
     include/TestServiceSettings.h
     include/TestStorageScan.h
     include/TestToolsConverterHook.h
@@ -63,7 +68,9 @@ if (LINUX32)
     src/TestAssetStoreShare.cpp
     src/TestAssetStoreSupport.cpp
     src/TestAssetToolsMcp.cpp
+    src/TestAssetToolsMcpRemote.cpp
     src/TestConversion.cpp
+    src/TestCurationService.cpp
     src/TestDownloadEventRecorder.cpp
     src/TestDownloads.cpp
     src/TestFakeAssetStoreService.cpp
@@ -81,6 +88,8 @@ if (LINUX32)
     src/TestPrimaryStore.cpp
     src/TestRemoteAssetShares.cpp
     src/TestReprocess.cpp
+    src/TestRevisionService.cpp
+    src/TestRevisions.cpp
     src/TestServiceSettings.cpp
     src/TestStorageScan.cpp
     src/TestToolsConverterHook.cpp
@@ -95,6 +104,7 @@ if (LINUX32)
 
 elseif (LINUX64)
   set( PLATFORM_HEADER_FILES 
+    include/TestAssetPromptRecipe.h
     include/TestAssetStorePluginLoader.h
     include/TestAssetStoreRemoteService.h
     include/TestAssetStoreRemoteWorld.h
@@ -103,7 +113,9 @@ elseif (LINUX64)
     include/TestAssetStoreShare.h
     include/TestAssetStoreSupport.h
     include/TestAssetToolsMcp.h
+    include/TestAssetToolsMcpRemote.h
     include/TestConversion.h
+    include/TestCurationService.h
     include/TestDownloadEventRecorder.h
     include/TestDownloads.h
     include/TestFakeAssetStoreService.h
@@ -123,6 +135,8 @@ elseif (LINUX64)
     include/TestPrimaryStore.h
     include/TestRemoteAssetShares.h
     include/TestReprocess.h
+    include/TestRevisionService.h
+    include/TestRevisions.h
     include/TestServiceSettings.h
     include/TestStorageScan.h
     include/TestToolsConverterHook.h
@@ -143,7 +157,9 @@ elseif (LINUX64)
     src/TestAssetStoreShare.cpp
     src/TestAssetStoreSupport.cpp
     src/TestAssetToolsMcp.cpp
+    src/TestAssetToolsMcpRemote.cpp
     src/TestConversion.cpp
+    src/TestCurationService.cpp
     src/TestDownloadEventRecorder.cpp
     src/TestDownloads.cpp
     src/TestFakeAssetStoreService.cpp
@@ -161,6 +177,8 @@ elseif (LINUX64)
     src/TestPrimaryStore.cpp
     src/TestRemoteAssetShares.cpp
     src/TestReprocess.cpp
+    src/TestRevisionService.cpp
+    src/TestRevisions.cpp
     src/TestServiceSettings.cpp
     src/TestStorageScan.cpp
     src/TestToolsConverterHook.cpp
@@ -175,6 +193,7 @@ elseif (LINUX64)
 
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
+    include/TestAssetPromptRecipe.h
     include/TestAssetStorePluginLoader.h
     include/TestAssetStoreRemoteService.h
     include/TestAssetStoreRemoteWorld.h
@@ -183,7 +202,9 @@ elseif (WIN32)
     include/TestAssetStoreShare.h
     include/TestAssetStoreSupport.h
     include/TestAssetToolsMcp.h
+    include/TestAssetToolsMcpRemote.h
     include/TestConversion.h
+    include/TestCurationService.h
     include/TestDownloadEventRecorder.h
     include/TestDownloads.h
     include/TestFakeAssetStoreService.h
@@ -203,6 +224,8 @@ elseif (WIN32)
     include/TestPrimaryStore.h
     include/TestRemoteAssetShares.h
     include/TestReprocess.h
+    include/TestRevisionService.h
+    include/TestRevisions.h
     include/TestServiceSettings.h
     include/TestStorageScan.h
     include/TestToolsConverterHook.h
@@ -223,7 +246,9 @@ elseif (WIN32)
     src/TestAssetStoreShare.cpp
     src/TestAssetStoreSupport.cpp
     src/TestAssetToolsMcp.cpp
+    src/TestAssetToolsMcpRemote.cpp
     src/TestConversion.cpp
+    src/TestCurationService.cpp
     src/TestDownloadEventRecorder.cpp
     src/TestDownloads.cpp
     src/TestFakeAssetStoreService.cpp
@@ -241,6 +266,8 @@ elseif (WIN32)
     src/TestPrimaryStore.cpp
     src/TestRemoteAssetShares.cpp
     src/TestReprocess.cpp
+    src/TestRevisionService.cpp
+    src/TestRevisions.cpp
     src/TestServiceSettings.cpp
     src/TestStorageScan.cpp
     src/TestToolsConverterHook.cpp
@@ -255,6 +282,7 @@ elseif (WIN32)
 
 elseif (WIN64)
   set( PLATFORM_HEADER_FILES 
+    include/TestAssetPromptRecipe.h
     include/TestAssetStorePluginLoader.h
     include/TestAssetStoreRemoteService.h
     include/TestAssetStoreRemoteWorld.h
@@ -263,7 +291,9 @@ elseif (WIN64)
     include/TestAssetStoreShare.h
     include/TestAssetStoreSupport.h
     include/TestAssetToolsMcp.h
+    include/TestAssetToolsMcpRemote.h
     include/TestConversion.h
+    include/TestCurationService.h
     include/TestDownloadEventRecorder.h
     include/TestDownloads.h
     include/TestFakeAssetStoreService.h
@@ -283,6 +313,8 @@ elseif (WIN64)
     include/TestPrimaryStore.h
     include/TestRemoteAssetShares.h
     include/TestReprocess.h
+    include/TestRevisionService.h
+    include/TestRevisions.h
     include/TestServiceSettings.h
     include/TestStorageScan.h
     include/TestToolsConverterHook.h
@@ -303,7 +335,9 @@ elseif (WIN64)
     src/TestAssetStoreShare.cpp
     src/TestAssetStoreSupport.cpp
     src/TestAssetToolsMcp.cpp
+    src/TestAssetToolsMcpRemote.cpp
     src/TestConversion.cpp
+    src/TestCurationService.cpp
     src/TestDownloadEventRecorder.cpp
     src/TestDownloads.cpp
     src/TestFakeAssetStoreService.cpp
@@ -321,6 +355,8 @@ elseif (WIN64)
     src/TestPrimaryStore.cpp
     src/TestRemoteAssetShares.cpp
     src/TestReprocess.cpp
+    src/TestRevisionService.cpp
+    src/TestRevisions.cpp
     src/TestServiceSettings.cpp
     src/TestStorageScan.cpp
     src/TestToolsConverterHook.cpp

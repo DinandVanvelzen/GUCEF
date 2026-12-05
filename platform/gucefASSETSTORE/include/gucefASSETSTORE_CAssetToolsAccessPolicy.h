@@ -54,6 +54,8 @@ namespace ASSETSTORE {
  *  The access policy of the asset tools, on the exposure in force:
  *
  *  - mcpEnabled false hides every tool, resource and prompt;
+ *  - a tool the tool profile in force does not name is hidden (CAssetToolsProfile); when the exposure enables it,
+ *    the unknown tool error of a call names the profile that has it;
  *  - the tools of the group "read" are visible; a tool of the groups convert, author or store only when the exposure
  *    enables its group or names it in allowedWriteTools; deniedTools hides a tool whatever the rest says; a tool that
  *    is not of the catalogue (contributed) is visible when it is read-only, or when allowedWriteTools names it;
@@ -75,6 +77,15 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetToolsAccessPolicy : public COM::CIMcpAcc
     /** Whether the tool of the name with the effect is visible under the exposure */
     static bool IsToolVisible( const CAssetToolsExposure& exposure, const CORE::CString& name, COM::EMcpToolEffect effect );
 
+    /** Whether the exposure enables the tool, whatever the profile in force */
+    static bool IsToolEnabled( const CAssetToolsExposure& exposure, const CORE::CString& name, COM::EMcpToolEffect effect );
+
+    /**
+     *  The profile that has a tool the exposure enables and the profile in force leaves out; empty for any other
+     *  hidden tool, which is answered as unknown without a reason
+     */
+    static CORE::CString GetHiddenReason( const CAssetToolsExposure& exposure, const CORE::CString& name, COM::EMcpToolEffect effect );
+
     virtual bool IsVisibilityPrincipalDependent( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     virtual bool IsToolVisible( const COM::CMcpPrincipal& principal, const COM::CMcpToolEntry& tool ) const GUCEF_VIRTUAL_OVERRIDE;
@@ -93,6 +104,11 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetToolsAccessPolicy : public COM::CIMcpAcc
     virtual COM::EMcpAccessDecision AuthorizePromptGet( const COM::CMcpRequestContext& context, const COM::CMcpPromptEntry& prompt, CORE::CString& reason ) const GUCEF_VIRTUAL_OVERRIDE;
 
     virtual COM::EMcpAccessDecision AuthorizeSubscription( const COM::CMcpRequestContext& context, CORE::CString& reason ) const GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual CORE::CString GetHiddenToolReason( const COM::CMcpPrincipal& principal, const COM::CMcpToolEntry& tool ) const GUCEF_VIRTUAL_OVERRIDE;
+
+    /** True with a local tool profile (CAssetToolsProfile::IsLocal()): its tools/list is the compact one */
+    virtual bool IsToolListCompact( const COM::CMcpPrincipal& principal ) const GUCEF_VIRTUAL_OVERRIDE;
 
     private:
 

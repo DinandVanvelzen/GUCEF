@@ -80,6 +80,8 @@ namespace ASSETSTORE {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+class CIAssetConversionObserver;
+
 /**
  *  The asset store service of a server (CAssetStoreServiceHost) through the network: the implementation "remote" of
  *  CIAssetStoreService. It overrides the one ExecuteAsync() of the
@@ -118,6 +120,20 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CRemoteAssetStoreService : public CIAssetStore
     static bool PairDevice( const CORE::CString& pairingEndpoint, const AUTH::CSecretString& code, const CORE::CString& serviceName,
                             const CORE::CString& drnSessionName, const CORE::CString& deviceName, const CORE::CString& clientKind,
                             AUTH::ICredentialStore& store, const CORE::CString& slot, CORE::CString& error );
+
+    /**
+     *  PairDevice() for a process without a person: an empty pairingEndpoint looks on the local network for the pairing
+     *  listener of a service of lanServiceType (when lanDiscovery); the credentials, with the static key the service proved
+     *  (pinned: a later connection to another key is refused), are kept in the store under the slot. Gives the
+     *  fingerprint of the new device key. Blocking, on a pulse generator of its own. The code is never logged
+     */
+    static bool PairDevice( const CORE::CString& pairingEndpoint, const AUTH::CSecretString& code, const CORE::CString& serviceName,
+                            const CORE::CString& drnSessionName, const CORE::CString& deviceName, const CORE::CString& clientKind,
+                            bool lanDiscovery, const CORE::CString& lanServiceType, AUTH::ICredentialStore& store, const CORE::CString& slot,
+                            CORE::CString& fingerprint, CORE::CString& error );
+
+    /** Whether the store holds complete device credentials under the slot, with the device id */
+    static bool HasDeviceCredentials( AUTH::ICredentialStore& store, const CORE::CString& slot, CORE::CString& deviceId );
 
     /** The settings read from the configuration */
     const CRemoteAssetStoreServiceSettings& GetSettings( void ) const;
@@ -171,6 +187,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CRemoteAssetStoreService : public CIAssetStore
     virtual TAssetStoreStatus CountRuleMatches( const CAssetCategoryRule& rule, CAssetServiceDocument& result ) GUCEF_VIRTUAL_OVERRIDE;
     virtual TAssetStoreStatus Reclassify( const CORE::CString& commandId, const CORE::CString::StringVector& packIds, CAssetServiceResult& result ) GUCEF_VIRTUAL_OVERRIDE;
     virtual TAssetStoreStatus RemovePack( const CORE::CString& commandId, const CORE::CString& packId, bool deleteFiles, CAssetServiceResult& result ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual TAssetStoreStatus SetAssetTags( const CORE::CString& commandId, const CORE::CString& assetId, const CORE::CString::StringSet& add, const CORE::CString::StringSet& remove, CAssetServiceDocument& result ) GUCEF_VIRTUAL_OVERRIDE;
     virtual TAssetStoreStatus GetThumbnails( const CORE::CString::StringVector& assetIds, UInt32 size, CAssetThumbnailPage& result ) GUCEF_VIRTUAL_OVERRIDE;
     virtual TAssetStoreStatus PutThumbnail( const CORE::CString& commandId, const CAssetThumbnail& thumbnail, CAssetServiceResult& result ) GUCEF_VIRTUAL_OVERRIDE;
     virtual TAssetStoreStatus GetMissingThumbnails( const CORE::CString& rendererId, const CORE::CString& rendererVersion, UInt32 size, UInt32 maxEntries, CAssetThumbnailPage& result ) GUCEF_VIRTUAL_OVERRIDE;
@@ -218,6 +235,18 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CRemoteAssetStoreService : public CIAssetStore
     virtual TAssetStoreStatus DescribeSettings( const CAssetSettingsRequest& request, CAssetSettingsDescription& result ) GUCEF_VIRTUAL_OVERRIDE;
     virtual TAssetStoreStatus SetSettings( const CORE::CString& commandId, const CAssetSettingsRequest& request, CAssetSettingsChangeResult& result ) GUCEF_VIRTUAL_OVERRIDE;
     virtual TAssetStoreStatus ResetSettings( const CORE::CString& commandId, const CAssetSettingsRequest& request, CAssetSettingsChangeResult& result ) GUCEF_VIRTUAL_OVERRIDE;
+
+    /**
+     *  An apply that names a folder of the caller ('sourceVfsFolder', in the form of the in-process service) has the content of
+     *  the files the service does not hold uploaded first: the preview names them, an upload carries them under their SHA-256,
+     *  and the apply names the upload. A service without revisions (one that predates the list of operations of its service
+     *  information) is answered UNSUPPORTED with the text that it is too old, without a call
+     */
+    virtual TAssetStoreStatus PublishRevision( const CORE::CString& commandId, const CAssetRevisionRequest& request, CAssetServiceDocument& result ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual TAssetStoreStatus GetAssetRevisions( const CORE::CString& assetId, UInt32 pageIndex, UInt32 pageSize, CAssetServiceDocument& result ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual TAssetStoreStatus GetRevisionSet( const CORE::CString& setId, CAssetServiceDocument& result ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual TAssetStoreStatus GetRevisionFile( const CORE::CString& assetId, Int64 revision, const CORE::CString& entry, UInt64 offset, UInt32 length, CAssetServiceDocument& result ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual TAssetStoreStatus SetCurrentRevision( const CORE::CString& commandId, const CAssetRevisionRequest& request, CAssetServiceDocument& result ) GUCEF_VIRTUAL_OVERRIDE;
     virtual TAssetStoreStatus BeginUploadFiles( const CORE::CString& commandId, const CORE::CString& name, const CAssetFileStatPage& files, CAssetServiceResult& result ) GUCEF_VIRTUAL_OVERRIDE;
     virtual TAssetStoreStatus AnswerPrompt( const CORE::CString& commandId, const CORE::CString& promptId, const AUTH::CSecretString& answer, CAssetServiceResult& result ) GUCEF_VIRTUAL_OVERRIDE;
     virtual CORE::CFutureResult AnswerPromptAsync( const CORE::CString& commandId, const CORE::CString& promptId, const AUTH::CSecretString& answer ) GUCEF_VIRTUAL_OVERRIDE;
@@ -255,6 +284,8 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CRemoteAssetStoreService : public CIAssetStore
         CORE::CIDataNodeSerializable* result;   /**< owned until completion */
         UInt64 eventSeq;
         UInt64 decodedAtMs;
+        bool cancellable;                       /**< a render: a cancellation asked of its future is passed on to the server */
+        bool cancelSent;                        /**< the waiter asked to cancel and the call was told */
 
         SPendingCall( void );
     };
@@ -284,7 +315,8 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CRemoteAssetStoreService : public CIAssetStore
         return status;
     }
 
-    void WaitForFuture( const CORE::CFutureResult& future );
+    /** 'observer': asked while waiting whether the call is to be cancelled, GUCEF_NULL for no one */
+    void WaitForFuture( const CORE::CFutureResult& future, const CIAssetConversionObserver* observer = GUCEF_NULL );
     static TAssetStoreStatus GetStatusOfAnswer( const CORE::CFutureResult& future );
     static void SetFailureOf( CORE::CICloneable* result, TAssetStoreStatus status, const CORE::CString& message );
 
@@ -293,8 +325,16 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CRemoteAssetStoreService : public CIAssetStore
 
     CORE::CFutureResult Track( SPendingCall* pending );
     bool IsPumpingThread( void ) const;
-    UInt32 GetFilesChannel( void ) const;
+    UInt32 GetFilesChannel( DRNUTILS::CRemoteServiceConnection& connection ) const;
+
+    /** The connection for sending a call, in use until ReleaseConnection(); GUCEF_NULL when the service is not open. Close() waits for its users */
+    DRNUTILS::CRemoteServiceConnection* AcquireConnection( void );
+    void ReleaseConnection( void );
     COMCORE::CRpcCallOptions MakeOptions( bool idempotent ) const;
+    /** Whether a call renders: it takes longer than the deadline of the methods and can be cancelled while it runs */
+    static bool IsRenderCall( const CAssetServiceCall& call );
+
+    static const UInt32 RenderDeadlineMs = 600000;      /**< of a call that renders: a capture, and the wait for its turn */
 
     /** Completes the calls whose answers are in and whose events were raised; any thread */
     void ProcessPending( void );
@@ -327,6 +367,8 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CRemoteAssetStoreService : public CIAssetStore
     CORE::CString m_statusMessage;
     bool m_open;
     bool m_catalogueAvailable;
+    CAssetServiceInfo m_serverInfo;             /**< the last service information the server answered */
+    UInt32 m_connectionUsers;                   /**< calls that are sending on m_connection */
     mutable MT::CMutex m_lock;
 };
 

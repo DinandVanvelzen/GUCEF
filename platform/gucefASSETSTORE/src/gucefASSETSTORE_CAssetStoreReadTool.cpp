@@ -37,6 +37,21 @@
 #define GUCEF_ASSETSTORE_CASSETTOOLURIS_H
 #endif /* GUCEF_ASSETSTORE_CASSETTOOLURIS_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETROOTEDPATH_H
+#include "gucefASSETSTORE_CAssetRootedPath.h"
+#define GUCEF_ASSETSTORE_CASSETROOTEDPATH_H
+#endif /* GUCEF_ASSETSTORE_CASSETROOTEDPATH_H ? */
+
+#ifndef GUCEF_VFS_CVFSGLOBAL_H
+#include "gucefVFS_CVfsGlobal.h"
+#define GUCEF_VFS_CVFSGLOBAL_H
+#endif /* GUCEF_VFS_CVFSGLOBAL_H ? */
+
+#ifndef GUCEF_VFS_CVFS_H
+#include "gucefVFS_CVFS.h"
+#define GUCEF_VFS_CVFS_H
+#endif /* GUCEF_VFS_CVFS_H ? */
+
 #include "gucefASSETSTORE_CAssetStoreReadTool.h"
 
 /*-------------------------------------------------------------------------//
@@ -55,6 +70,9 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 namespace {
+
+/** The entries of one kind (folders, files) upload_list reads of a folder at most */
+const UInt32 MaxUploadListEntries = 2000;
 
 const UInt32 RelationsPerAsset = 50;
 const UInt32 IngestHistoryEntries = 10;
@@ -179,6 +197,7 @@ CAssetStoreReadTool::BuildQuery( const CORE::CDataNode& arguments, CAssetSearchQ
     ReadTriState( arguments, "animated", query.animated );
     ReadTriState( arguments, "hasLods", query.hasLods );
     ReadTriState( arguments, "hasCollision", query.hasCollision );
+    ReadTriState( arguments, "adjusted", query.adjusted );
     query.unclassified = GetBoolArgument( arguments, "unclassified", false );
     const CORE::CString resultKind = GetStringArgument( arguments, "resultKind" );
     if ( !resultKind.IsNULLOrEmpty() )
@@ -279,6 +298,14 @@ CAssetStoreReadTool::Search( const CORE::CDataNode& arguments, COM::CMcpToolResu
             exposures[ hit.packId ] = m_context.GetGate().IsStorePackAllowed( hit.packId, reason ) ? "allowed" : "withheld";
         }
         item->SetAttribute( "contentExposure", exposures[ hit.packId ] );
+        // an asset whose current revision adjusts it; for a pack the number of its adjusted assets
+        if ( hit.adjustedAssets > 0 )
+        {
+            if ( hit.assetId.IsNULLOrEmpty() )
+                item->SetAttribute( "adjustedAssets", hit.adjustedAssets );
+            else
+                item->SetAttribute( "currentRevision", hit.currentRevision );
+        }
         if ( unclassified )
         {
             // what a classification goes by: keywords and the categories of the store (untrusted)
@@ -347,6 +374,11 @@ CAssetStoreReadTool::Asset( const CORE::CDataNode& arguments, COM::CMcpToolResul
     asset.Serialize( document, settings );
     document.SetAttribute( "storeAssetId", asset.assetId );
     document.SetAttribute( "storePackId", asset.packId );
+    CORE::CString::StringVector tags;
+    for ( size_t k=0; k<asset.keywords.size(); ++k )
+        if ( "tag" == asset.keywords[ k ].field && !asset.keywords[ k ].original.IsNULLOrEmpty() )
+            tags.push_back( asset.keywords[ k ].original );
+    document.SetValuesOfChildByName( "tags", tags );
 
     CAssetRelationPage relations;
     if ( ASSETSTORE_STATUS_OK == m_context.GetService().GetRelations( assetId, CORE::CString::Empty, RelationsPerAsset, relations ) )
@@ -431,6 +463,7 @@ CAssetStoreReadTool::Pack( const CORE::CDataNode& arguments, COM::CMcpToolResult
         }
         document.SetAttribute( "assetsCounted", (UInt32) assets.entries.size() );
         document.SetAttribute( "assetsTotal", assets.total );
+        document.SetAttribute( "catalogueRevision", assets.revision );
     }
     CAssetIngestHistoryPage history;
     if ( ASSETSTORE_STATUS_OK == m_context.GetService().GetIngestHistory( packId, CORE::CString::Empty, IngestHistoryEntries, history ) )
@@ -583,6 +616,123 @@ CAssetStoreReadTool::SavedSearches( const CORE::CDataNode& arguments, COM::CMcpT
 /*-------------------------------------------------------------------------*/
 
 COM::EMcpExecuteResult
+CAssetStoreReadTool::UploadList( const CORE::CDataNode& arguments, COM::CMcpToolResult& result )
+{GUCEF_TRACE;
+
+    Int64 pageIndex = 0;
+    if ( !ParsePageCursor( GetStringArgument( arguments, "cursor" ), pageIndex ) )
+    {
+        m_context.SetError( result, "invalid-arguments", "The cursor is not one this tool gave", false );
+        return COM::MCP_EXECUTE_COMPLETE;
+    }
+    const UInt32 limit = m_context.GetPageLimit( GetUInt32Argument( arguments, "limit", 0 ) );
+    const TAssetToolRootVector& roots = m_context.GetSettings().roots;
+    const CORE::CString path = GetStringArgument( arguments, "path" );
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+
+    // per entry its name (the key sorts folders first), whether it is a folder and its size
+    GUCEF::map< CORE::CString, UInt64 > entries;
+    GUCEF::map< CORE::CString, CORE::CString > names;
+    UInt32 leftOut = 0;
+    bool truncated = false;
+    const CAssetToolRoot* root = GUCEF_NULL;
+    CAssetRootedPath rooted;
+    if ( path.IsNULLOrEmpty() )
+    {
+        for ( size_t r=0; r<roots.size(); ++r )
+            if ( CAssetToolRoot::KindUpload == roots[ r ].kind )
+                names[ roots[ r ].id ] = roots[ r ].id;
+    }
+    else
+    {
+        CORE::CString vfsPath;
+        CORE::CString problem;
+        if ( !CAssetRootedPath::ParseAndResolve( path, roots, CAssetToolRoot::KindUpload, rooted, root, vfsPath, problem ) || GUCEF_NULL == root ||
+             !CAssetRootedPath::IsInsideRootOnDisk( *root, rooted.relativePath, problem ) )
+        {
+            m_context.SetError( result, "path-refused", "The path is refused: " + problem + " (the roots of the kind upload only are listed)", false );
+            return COM::MCP_EXECUTE_COMPLETE;
+        }
+        if ( !vfs.DirExists( vfsPath ) )
+        {
+            m_context.SetError( result, "not-found", "There is no folder " + path, false );
+            return COM::MCP_EXECUTE_COMPLETE;
+        }
+        for ( UInt32 kind=0; kind<2; ++kind )
+        {
+            VFS::CVFS::TStringVector found;
+            if ( 0 == kind )
+                vfs.GetDirList( found, vfsPath, false, false, CORE::CString::EmptyStringSet, MaxUploadListEntries + 1 );
+            else
+                vfs.GetFileList( found, vfsPath, false, false, CORE::CString::EmptyStringSet, MaxUploadListEntries + 1 );
+            truncated = truncated || found.size() > MaxUploadListEntries;
+            for ( size_t f=0; f<found.size() && f<MaxUploadListEntries; ++f )
+            {
+                CORE::CString name = found[ f ].ReplaceChar( '\\', '/' );
+                while ( name.Length() > 0 && '/' == name[ name.Length()-1 ] )
+                    name = name.CutChars( 1, false );
+                if ( name.IsNULLOrEmpty() || "." == name || ".." == name || name.HasChar( '/', true ) >= 0 )
+                    continue;
+                // what local_upload would refuse is not offered: names it cannot take and links that leave the root
+                const CORE::CString relative = rooted.relativePath.IsNULLOrEmpty() ? name : rooted.relativePath + "/" + name;
+                if ( !CAssetRootedPath::IsSafeRelativePath( relative, false, false, problem ) || !CAssetRootedPath::IsInsideRootOnDisk( *root, relative, problem ) )
+                {
+                    ++leftOut;
+                    continue;
+                }
+                const CORE::CString key = CORE::CString( 0 == kind ? "d" : "f" ) + name;
+                names[ key ] = name;
+                if ( 0 != kind )
+                    entries[ key ] = vfs.GetFileSize( CAssetRootedPath::JoinVfsPath( vfsPath, name ) );
+            }
+        }
+    }
+
+    CORE::CDataNode document( GUCEF_DATATYPE_OBJECT );
+    CORE::CDataNode* items = document.AddChild( "items", GUCEF_DATATYPE_ARRAY );
+    const UInt64 first = (UInt64) pageIndex * (UInt64) limit;
+    UInt64 index = 0;
+    UInt32 shown = 0;
+    for ( GUCEF::map< CORE::CString, CORE::CString >::const_iterator n=names.begin(); n!=names.end(); ++n, ++index )
+    {
+        if ( index < first || shown >= limit )
+            continue;
+        ++shown;
+        CORE::CDataNode* item = items->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+        if ( GUCEF_NULL == root )
+        {
+            const CORE::CString& id = (*n).second;
+            item->SetAttribute( "path", id + ":" );
+            item->SetAttribute( "name", id );
+            item->SetAttribute( "folder", true );
+            for ( size_t r=0; r<roots.size(); ++r )
+                if ( roots[ r ].id == id && CAssetToolRoot::KindUpload == roots[ r ].kind )
+                    item->SetAttribute( "licenceClass", roots[ r ].licenceClass );
+            continue;
+        }
+        const bool folder = 'd' == (*n).first[ 0 ];
+        item->SetAttribute( "path", rooted.rootId + ":" + ( rooted.relativePath.IsNULLOrEmpty() ? (*n).second : rooted.relativePath + "/" + (*n).second ) );
+        item->SetAttribute( "name", (*n).second );
+        item->SetAttribute( "folder", folder );
+        if ( !folder )
+            item->SetAttribute( "bytes", entries[ (*n).first ] );
+    }
+    document.SetAttribute( "total", (UInt64) names.size() );
+    document.SetAttribute( "truncated", truncated );
+    if ( GUCEF_NULL != root )
+    {
+        document.SetAttribute( "licenceClass", root->licenceClass );
+        if ( leftOut > 0 )
+            document.SetAttribute( "leftOut", leftOut );
+    }
+    SetTextOrNull( document, "nextCursor", first + shown < (UInt64) names.size() ? "p" + CORE::UInt32ToString( (UInt32) ( pageIndex + 1 ) ) : CORE::CString::Empty );
+    SetStructured( result, document );
+    return COM::MCP_EXECUTE_COMPLETE;
+}
+
+/*-------------------------------------------------------------------------*/
+
+COM::EMcpExecuteResult
 CAssetStoreReadTool::Compute( COM::CMcpRequestContext& context      ,
                               const CORE::CDataNode& arguments      ,
                               COM::CMcpToolResult& result           ,
@@ -606,6 +756,8 @@ CAssetStoreReadTool::Compute( COM::CMcpRequestContext& context      ,
         return Vocabulary( arguments, result );
     if ( "store_saved_searches" == m_name )
         return SavedSearches( arguments, result );
+    if ( "upload_list" == m_name )
+        return UploadList( arguments, result );
     m_context.SetError( result, "unsupported", "unsupported: the tool " + m_name + " is not a store read tool", false );
     return COM::MCP_EXECUTE_COMPLETE;
 }

@@ -371,9 +371,11 @@ PerformPackStorageLayoutTests( void )
 
             CString::StringVector folders;
             layout.GetOwnedFolders( root, folders );
-            ASSERT_TRUE( 4 == folders.size() && folders[ 0 ] == "assetstore/main/original/My Pack.zip" && folders[ 1 ] == "assetstore/main/intermediate/My Pack.zip" &&
-                         folders[ 2 ] == "assetstore/main/gucef-ogre3d/My Pack.zip" && folders[ 3 ] == "assetstore/main/generations/My Pack.zip" );
+            ASSERT_TRUE( 5 == folders.size() && folders[ 0 ] == "assetstore/main/original/My Pack.zip" && folders[ 1 ] == "assetstore/main/intermediate/My Pack.zip" &&
+                         folders[ 2 ] == "assetstore/main/gucef-ogre3d/My Pack.zip" && folders[ 3 ] == "assetstore/main/generations/My Pack.zip" &&
+                         folders[ 4 ] == "assetstore/main/revisions/My Pack.zip" );
             ASSERT_TRUE( layout.GetGenerationsFolder( root ) == "assetstore/main/generations/My Pack.zip" );
+            ASSERT_TRUE( layout.GetRevisionsFolder( root ) == "assetstore/main/revisions/My Pack.zip" );
             ASSERT_TRUE( CPackStorageLayout::IsAreaName( "original" ) && CPackStorageLayout::IsAreaName( "intermediate" ) && CPackStorageLayout::IsAreaName( "gucef-ogre3d" ) &&
                          !CPackStorageLayout::IsAreaName( "staging" ) && !CPackStorageLayout::IsAreaName( "converted" ) );
         }

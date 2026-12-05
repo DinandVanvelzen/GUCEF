@@ -595,6 +595,7 @@ CAssetStoreDownloadManager::Enqueue( const CAssetStoreDownloadJob& request, CORE
     job.forIngest = request.forIngest;
     job.expectedRevision = request.expectedRevision;
     job.syncJobId = request.syncJobId;
+    job.machineCaller = request.machineCaller;
     job.state = ASSETDOWNLOAD_STATE_QUEUED;
     job.createdAtMs = NowUtcMs();
     job.updatedAtMs = job.createdAtMs;

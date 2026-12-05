@@ -106,18 +106,21 @@ CORE::CString
 CAssetToolsRedaction::Sanitize( const CORE::CString& text )
 {GUCEF_TRACE;
 
-    CORE::CString clean;
-    const UInt32 length = text.Length();
+    // byte by byte over the UTF-8 form: only ASCII controls and the marks below are single sequences to leave out
+    const char* bytes = text.C_String();
+    const UInt32 length = text.ByteSize() > 0 ? text.ByteSize() - 1 : 0;
+    GUCEF::vector< char > clean;
+    clean.reserve( (size_t) length + 1 );
     for ( UInt32 i=0; i<length; ++i )
     {
-        const unsigned char c = (unsigned char) text[ i ];
+        const unsigned char c = (unsigned char) bytes[ i ];
         if ( ( c < 0x20 && '\n' != c && '\t' != c ) || 0x7F == c )
             continue;
         // U+200E, U+200F, U+202A to U+202E, U+2066 to U+2069: marks and overrides of the text direction
         if ( 0xE2 == c && i + 2 < length )
         {
-            const unsigned char c1 = (unsigned char) text[ i+1 ];
-            const unsigned char c2 = (unsigned char) text[ i+2 ];
+            const unsigned char c1 = (unsigned char) bytes[ i+1 ];
+            const unsigned char c2 = (unsigned char) bytes[ i+2 ];
             if ( ( 0x80 == c1 && ( 0x8E == c2 || 0x8F == c2 || ( c2 >= 0xAA && c2 <= 0xAE ) ) ) ||
                  ( 0x81 == c1 && c2 >= 0xA6 && c2 <= 0xA9 ) )
             {
@@ -125,9 +128,10 @@ CAssetToolsRedaction::Sanitize( const CORE::CString& text )
                 continue;
             }
         }
-        clean += (char) c;
+        clean.push_back( (char) c );
     }
-    return clean;
+    clean.push_back( '\0' );
+    return CORE::CString( &clean[ 0 ] );
 }
 
 /*-------------------------------------------------------------------------*/

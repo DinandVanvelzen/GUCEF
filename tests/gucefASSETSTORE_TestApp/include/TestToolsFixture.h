@@ -73,7 +73,7 @@ class CToolsFixture
     /** Puts an exposure in force and lets the tools be registered again */
     void SetExposure( const GUCEF::ASSETSTORE::CAssetToolsExposure& exposure );
 
-    /** Every group on */
+    /** Every group on, and location_relocate in allowedWriteTools */
     void EnableAll( void );
 
     /** tools/call; 'argumentsJson' a JSON object text */

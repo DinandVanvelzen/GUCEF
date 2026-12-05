@@ -74,6 +74,7 @@ CAssetStoreServiceConfig::CAssetStoreServiceConfig( void )
     , maxOpenSubArchivesPerOwner( 16 )
     , subArchiveIdleSeconds( 600 )
     , implementationSettings( "implementationSettings", GUCEF_DATATYPE_OBJECT )
+    , revisions( "revisions", GUCEF_DATATYPE_OBJECT )
     , pulseGenerator()
     , credentialStore( GUCEF_NULL )
     , converterHook( GUCEF_NULL )
@@ -134,6 +135,9 @@ CAssetStoreServiceConfig::Serialize( CORE::CDataNode& domRootNode               
     CORE::CDataNode* implementation = domRootNode.AddChild( implementationSettings );
     if ( GUCEF_NULL != implementation )
         implementation->SetName( "implementationSettings" );
+    CORE::CDataNode* revisionsNode = domRootNode.AddChild( revisions );
+    if ( GUCEF_NULL != revisionsNode )
+        revisionsNode->SetName( "revisions" );
     return success && GUCEF_NULL != implementation;
 }
 
@@ -182,6 +186,12 @@ CAssetStoreServiceConfig::Deserialize( const CORE::CDataNode& domRootNode       
     {
         implementationSettings.Copy( *implementation );
         implementationSettings.SetName( "implementationSettings" );
+    }
+    const CORE::CDataNode* revisionsNode = domRootNode.FindChild( "revisions" );
+    if ( GUCEF_NULL != revisionsNode )
+    {
+        revisions.Copy( *revisionsNode );
+        revisions.SetName( "revisions" );
     }
     return success;
 }

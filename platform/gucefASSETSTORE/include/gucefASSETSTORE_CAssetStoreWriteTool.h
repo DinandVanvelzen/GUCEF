@@ -53,7 +53,7 @@ namespace ASSETSTORE {
  *  of the principal and its requestKey is the command id of the service. store_classify and store_edit_rules preview
  *  first: the preview lists the current and the new values and gives a single-use change token kept by the tool set
  *  (bound to the principal and the arguments); the apply needs it (and the confirmation of confirmWrites). What the
- *  service cannot do (the in-process service has no SetClassification()) is answered unsupported per item.
+ *  service cannot do is answered unsupported per item. store_reclassify answers the job of the service (serviceJobId).
  */
 class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetStoreWriteTool : public CAssetToolBase
 {

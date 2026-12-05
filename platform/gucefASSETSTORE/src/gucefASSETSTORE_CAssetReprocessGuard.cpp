@@ -156,7 +156,8 @@ CAssetReprocessGuard::Trim( Int64 nowMs )
 /*-------------------------------------------------------------------------*/
 
 bool
-CAssetReprocessGuard::Check( const CORE::CString& packId, bool machine, bool owner, UInt32 queued, Int64 nowMs, TAssetStoreStatus& status, CORE::CString& reason ) const
+CAssetReprocessGuard::Check( const CORE::CString& packId, bool machine, bool owner, UInt32 queued, Int64 nowMs, bool publication, TAssetStoreStatus& status,
+                             CORE::CString& reason ) const
 {GUCEF_TRACE;
 
     if ( !m_settings.enabled )
@@ -184,7 +185,7 @@ CAssetReprocessGuard::Check( const CORE::CString& packId, bool machine, bool own
         const SStart& start = m_starts[ i ];
         if ( start.redownload || nowMs - start.atMs >= hourMs )
             continue;
-        if ( start.packId == packId && ( start.machine || m_settings.limitOwner ) )
+        if ( start.packId == packId && publication == start.publication && ( start.machine || m_settings.limitOwner ) )
         {
             ++ofPack;
             if ( start.atMs < oldestOfPack )
@@ -197,11 +198,13 @@ CAssetReprocessGuard::Check( const CORE::CString& packId, bool machine, bool own
                 oldestOfMachines = start.atMs;
         }
     }
-    if ( m_settings.maxJobsPerPackPerHour > 0 && ofPack >= m_settings.maxJobsPerPackPerHour )
+    const UInt32 maxOfPack = publication ? m_settings.maxPublishesPerPackPerHour : m_settings.maxJobsPerPackPerHour;
+    if ( maxOfPack > 0 && ofPack >= maxOfPack )
     {
         status = ASSETSTORE_STATUS_RATE_LIMITED;
-        reason = "rate limited: " + CORE::ToString( ofPack ) + " reprocessing jobs of pack " + packId + " in the last hour (maxJobsPerPackPerHour " +
-                 CORE::ToString( m_settings.maxJobsPerPackPerHour ) + "); the next one is allowed " + DescribeWait( oldestOfPack + hourMs - nowMs );
+        reason = "rate limited: " + CORE::ToString( ofPack ) + ( publication ? " publications of pack " : " reprocessing jobs of pack " ) + packId +
+                 " in the last hour (" + ( publication ? "maxPublishesPerPackPerHour " : "maxJobsPerPackPerHour " ) +
+                 CORE::ToString( maxOfPack ) + "); the next one is allowed " + DescribeWait( oldestOfPack + hourMs - nowMs );
         return false;
     }
     if ( machine && m_settings.maxMachineJobsPerHour > 0 && ofMachines >= m_settings.maxMachineJobsPerHour )
@@ -217,15 +220,17 @@ CAssetReprocessGuard::Check( const CORE::CString& packId, bool machine, bool own
 /*-------------------------------------------------------------------------*/
 
 bool
-CAssetReprocessGuard::Admit( const CORE::CString& packId, bool machine, bool owner, UInt32 queued, Int64 nowMs, TAssetStoreStatus& status, CORE::CString& reason )
+CAssetReprocessGuard::Admit( const CORE::CString& packId, bool machine, bool owner, UInt32 queued, Int64 nowMs, TAssetStoreStatus& status, CORE::CString& reason,
+                             bool publication )
 {GUCEF_TRACE;
 
     MT::CScopeMutex lock( m_lock );
     Trim( nowMs );
     status = ASSETSTORE_STATUS_OK;
-    if ( !Check( packId, machine, owner, queued, nowMs, status, reason ) )
+    if ( !Check( packId, machine, owner, queued, nowMs, publication, status, reason ) )
         return false;
     SStart start;
+    start.publication = publication;
     start.packId = packId;
     start.atMs = nowMs;
     start.machine = machine;
@@ -237,12 +242,13 @@ CAssetReprocessGuard::Admit( const CORE::CString& packId, bool machine, bool own
 /*-------------------------------------------------------------------------*/
 
 bool
-CAssetReprocessGuard::WouldAdmit( const CORE::CString& packId, bool machine, bool owner, UInt32 queued, Int64 nowMs, CORE::CString& reason ) const
+CAssetReprocessGuard::WouldAdmit( const CORE::CString& packId, bool machine, bool owner, UInt32 queued, Int64 nowMs, CORE::CString& reason,
+                                  bool publication ) const
 {GUCEF_TRACE;
 
     MT::CScopeMutex lock( m_lock );
     TAssetStoreStatus status = ASSETSTORE_STATUS_OK;
-    return Check( packId, machine, owner, queued, nowMs, status, reason );
+    return Check( packId, machine, owner, queued, nowMs, publication, status, reason );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -277,6 +283,7 @@ CAssetReprocessGuard::AdmitRedownload( bool machine, Int64 nowMs, CORE::CString&
     start.atMs = nowMs;
     start.machine = machine;
     start.redownload = true;
+    start.publication = false;
     m_starts.push_back( start );
     return true;
 }

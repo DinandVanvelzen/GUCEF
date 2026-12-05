@@ -62,6 +62,10 @@ namespace ASSETSTORE {
  *  - jobs: defaultWaitMs (20000), maxWaitMs (60000), jobPollIntervalMs (100), maxQueuedPerPrincipal (8),
  *    resultTtlHours (168), requestKeyTtlMs (86400000)
  *  - changeTokenTtlMs (600000): the life of a change token of the previews the tool layer makes itself
+ *  - profile: the tool profile of the process (CAssetToolsProfile), set by the option --mcp-profile of a host; it wins over
+ *    the profile of the exposure file; empty: that of the exposure file
+ *  - auditFile: the JSON lines audit of the MCP requests (CAssetToolsAuditAnnotator; a path of the file system, owner only,
+ *    rolled over at 16 MiB); empty: no audit file
  */
 class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetToolSetSettings : public CORE::CIDataNodeSerializable
 {
@@ -90,6 +94,8 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetToolSetSettings : public CORE::CIDataNod
     UInt32 resultTtlHours;
     UInt64 requestKeyTtlMs;
     UInt32 changeTokenTtlMs;
+    CORE::CString profile;
+    CORE::CString auditFile;
 
     CAssetToolSetSettings( void );
 

@@ -796,6 +796,28 @@ RunConversionSuite( SConversionFixture& fixture )
         }
     GUCEF_TESTFW_TESTCASE_END;
 
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": a conversion that converts nothing has the outcome nothing-converted, not converted; the originals stay although only the converted files were to be kept" ).C_String() )
+        try
+        {
+            const CString folder = base + "/source/Conv_Nothing";
+            ASSERT_TRUE( WriteVfsFile( folder + "/SM_Thing_01.fbx", CString( "triangles=10" ) ) );
+            hook.SetMode( CTestConverterHook::MODE_NOTHING );
+            CAssetIngestResult result;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == IngestPack( store, folder, "converted", result ) );
+            hook.SetMode( CTestConverterHook::MODE_CONVERT );
+            CAssetPackRecord pack;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( result.packId, pack ) );
+            ASSERT_TRUE( ASSETPACK_STATE_INGESTED == pack.state && pack.formatsConverted.empty() );
+            ASSERT_TRUE( CAssetConversionRecord::OutcomeNothingConverted == pack.conversion.outcome && "nothing-converted" == pack.conversion.outcome );
+            ASSERT_TRUE( 0 == pack.conversion.convertedCount && 1 == pack.conversion.skippedCount && pack.conversion.reason.HasSubstr( "no asset of the pack was converted", true ) >= 0 );
+            ASSERT_TRUE( vfs.FileExists( CPackStorageLayout( pack.rootPath ).Resolve( base + "/main", "original/SM_Thing_01.fbx" ) ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
     store.SetConverterHook( GUCEF_NULL );
     events.UnsubscribeAllFromObserver();
     store.Close();

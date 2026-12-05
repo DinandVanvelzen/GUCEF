@@ -56,6 +56,7 @@ CAssetDownloadRequest::CAssetDownloadRequest( void )
     , locationId()
     , expectedRevision()
     , syncJobId()
+    , machineCaller( false )
     , expectedBytes( 0 )
 {GUCEF_TRACE;
 
@@ -101,6 +102,8 @@ CAssetDownloadRequest::Serialize( CORE::CDataNode& domRootNode                  
         success = domRootNode.SetAttribute( "syncJobId", syncJobId ) && success;
     if ( 0 != expectedBytes )
         success = domRootNode.SetAttribute( "expectedBytes", expectedBytes ) && success;
+    if ( machineCaller )
+        success = domRootNode.SetAttribute( "machineCaller", machineCaller ) && success;
     return success;
 }
 
@@ -124,6 +127,7 @@ CAssetDownloadRequest::Deserialize( const CORE::CDataNode& domRootNode          
     expectedRevision = domRootNode.GetAttributeValueOrChildValueByName( "expectedRevision" ).AsString( expectedRevision );
     syncJobId = domRootNode.GetAttributeValueOrChildValueByName( "syncJobId" ).AsString( syncJobId );
     expectedBytes = domRootNode.GetAttributeValueOrChildValueByName( "expectedBytes" ).AsUInt64( 0, true );
+    machineCaller = domRootNode.GetAttributeValueOrChildValueByName( "machineCaller" ).AsBool( false, true );
     return true;
 }
 

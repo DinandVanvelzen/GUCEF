@@ -29,6 +29,14 @@
 #include "gucefMT_CMutex.h"
 #define GUCEF_MT_CMUTEX_H
 #endif /* GUCEF_MT_CMUTEX_H ? */
+#ifndef GUCEF_ASSETSTORE_CASSETADJUSTMENTKINDTABLE_H
+#include "gucefASSETSTORE_CAssetAdjustmentKindTable.h"
+#define GUCEF_ASSETSTORE_CASSETADJUSTMENTKINDTABLE_H
+#endif /* GUCEF_ASSETSTORE_CASSETADJUSTMENTKINDTABLE_H ? */
+#ifndef GUCEF_ASSETSTORE_CASSETTARGETTABLE_H
+#include "gucefASSETSTORE_CAssetTargetTable.h"
+#define GUCEF_ASSETSTORE_CASSETTARGETTABLE_H
+#endif /* GUCEF_ASSETSTORE_CASSETTARGETTABLE_H ? */
 #ifndef GUCEF_ASSETSTORE_CIASSETSTOREPROVIDER_H
 #include "gucefASSETSTORE_CIAssetStoreProvider.h"
 #define GUCEF_ASSETSTORE_CIASSETSTOREPROVIDER_H
@@ -150,6 +158,20 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetStoreGlobal
     AUTH::ICredentialStore* GetWebSessionStore( void ) const;
     AUTH::ICredentialStore* GetWebCredentialStore( void ) const;
 
+    /**
+     *  The kinds of the adjustment files of asset revisions and the targets the store cooks for, with their built-in rows;
+     *  they do not change while the module is loaded (CPackStorageLayout reads them on every call)
+     */
+    const CAssetAdjustmentKindTable& GetAdjustmentKindTable( void ) const;
+    const CAssetTargetTable& GetTargetTable( void ) const;
+
+    /**
+     *  The tables as the built-in rows with the rows of a configuration applied: the array "kinds" adds to or narrows the
+     *  adjustment kinds, the array "targets" the targets. All or nothing: false with the problem leaves the tables as they
+     *  were. Called by a service as it opens, before any job reads the tables
+     */
+    bool ApplyRevisionConfiguration( const CORE::CDataNode& configuration, CORE::CString& problem );
+
     private:
 
     friend class CModule;
@@ -184,6 +206,8 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetStoreGlobal
     AUTH::ICredentialStore* m_webSessionStore;
     AUTH::ICredentialStore* m_webCredentialStore;
     mutable MT::CMutex m_webStoreLock;
+    CAssetAdjustmentKindTable m_adjustmentKinds;
+    CAssetTargetTable m_targets;
 
     static MT::CMutex g_dataLock;
     static CAssetStoreGlobal* g_instance;

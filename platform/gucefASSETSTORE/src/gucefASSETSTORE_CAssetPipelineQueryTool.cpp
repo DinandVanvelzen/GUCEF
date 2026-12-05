@@ -37,6 +37,11 @@
 #define GUCEF_ASSETSTORE_CASSETRENDERSHEETTOOL_H
 #endif /* GUCEF_ASSETSTORE_CASSETRENDERSHEETTOOL_H ? */
 
+#ifndef GUCEF_COM_CJSONRPCENDPOINT_H
+#include "gucefCOM_CJsonRpcEndpoint.h"
+#define GUCEF_COM_CJSONRPCENDPOINT_H
+#endif /* GUCEF_COM_CJSONRPCENDPOINT_H ? */
+
 #include "gucefASSETSTORE_CAssetPipelineQueryTool.h"
 
 /*-------------------------------------------------------------------------//
@@ -200,6 +205,59 @@ CAssetPipelineQueryTool::SetDocumentResult( const CAssetServiceDocument& answer,
 
 /*-------------------------------------------------------------------------*/
 
+void
+CAssetPipelineQueryTool::CollectSlotPictures( const CORE::CDataNode& document, UInt32 maxCount, CORE::CString::StringVector& names )
+{GUCEF_TRACE;
+
+    // what an importer records for a slot is a path, or an object that holds one: the name of the file is what the
+    // renderer looks for below the sources of the pack
+    names.clear();
+    const CORE::CDataNode* shaders = document.FindChild( "shaders" );
+    if ( GUCEF_NULL == shaders )
+        return;
+    for ( CORE::CDataNode::const_iterator s=shaders->ConstBegin(); s!=shaders->ConstEnd(); ++s )
+    {
+        const CORE::CDataNode* properties = (*s)->FindChild( "properties" );
+        if ( GUCEF_NULL == properties )
+            continue;
+        for ( CORE::CDataNode::const_iterator p=properties->ConstBegin(); p!=properties->ConstEnd(); ++p )
+        {
+            CORE::CString::StringVector files;
+            (*p)->GetValuesOfChildByName( "textureFiles", files );
+            for ( size_t f=0; f<files.size(); ++f )
+            {
+                CORE::CString value = files[ f ];
+                CORE::CDataNode object;
+                if ( value.Length() > 0 && '{' == value[ 0 ] && COM::CJsonRpcEndpoint::ParseJsonText( value, object ) )
+                {
+                    value = object.GetAttributeValueOrChildValueByName( "relativeFile" ).AsString( CORE::CString::Empty, true );
+                    if ( value.IsNULLOrEmpty() )
+                        value = object.GetAttributeValueOrChildValueByName( "file" ).AsString( CORE::CString::Empty, true );
+                }
+                value = value.ReplaceChar( '\\', '/' );
+                const Int32 slash = value.HasChar( '/', false );
+                if ( slash >= 0 )
+                    value = value.CutChars( (UInt32) slash + 1, true );
+                const Int32 dot = value.HasChar( '.', false );
+                const CORE::CString extension = dot < 0 ? CORE::CString::Empty : value.CutChars( (UInt32) dot + 1, true ).Lowercase();
+                if ( "png" != extension && "jpg" != extension && "jpeg" != extension && "tga" != extension && "bmp" != extension &&
+                     "dds" != extension && "tif" != extension && "tiff" != extension && "psd" != extension && "exr" != extension && "hdr" != extension )
+                    continue;
+                CORE::CString problem;
+                if ( !CAssetRootedPath::IsSafeRelativePath( value, false, true, problem ) )
+                    continue;
+                bool known = false;
+                for ( size_t n=0; n<names.size() && !known; ++n )
+                    known = names[ n ] == value;
+                if ( !known && names.size() < maxCount )
+                    names.push_back( value );
+            }
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
 COM::EMcpExecuteResult
 CAssetPipelineQueryTool::Compute( COM::CMcpRequestContext& context      ,
                                   const CORE::CDataNode& arguments      ,
@@ -277,22 +335,30 @@ CAssetPipelineQueryTool::Compute( COM::CMcpRequestContext& context      ,
         }
         CORE::CDataNode outcomes;
         bool supported = true;
-        CAssetRenderSheetTool::RenderTargets( m_context, targets, 256, result, state.tags, outcomes, supported );
+        CAssetRenderSheetTool::RenderTargets( m_context, context, targets, 256, result, state.tags, outcomes, supported );
         CORE::CDataNode* renders = result.structuredContent.AddChild( outcomes );
         renders->SetName( "renders" );
         result.structuredContent.SetAttribute( "renderSupported", supported );
     }
     if ( CAssetPipelineOperations::MaterialMapSuggest == m_name && GetBoolArgument( arguments, "withTextures", false ) )
     {
+        // a small sheet per picture the slots of the shaders name; without one the pack itself is the target, so the
+        // content gate has its say all the same
+        CORE::CString::StringVector pictures;
+        CollectSlotPictures( answer.document, CAssetRenderSheetTool::MaxTargets, pictures );
         CAssetRenderSheetTool::TTargetVector targets;
-        CAssetRenderSheetTool::STarget target;
-        target.label = "textures of " + request.packId;
-        target.packId = request.packId;
-        target.stage = "source";
-        targets.push_back( target );
+        for ( size_t i=0; i<pictures.size() || ( 0 == i && pictures.empty() ); ++i )
+        {
+            CAssetRenderSheetTool::STarget target;
+            target.assetPath = pictures.empty() ? CORE::CString::Empty : pictures[ i ];
+            target.label = pictures.empty() ? "textures of " + request.packId : target.assetPath;
+            target.packId = request.packId;
+            target.stage = "source";
+            targets.push_back( target );
+        }
         CORE::CDataNode outcomes;
         bool supported = true;
-        CAssetRenderSheetTool::RenderTargets( m_context, targets, 256, result, state.tags, outcomes, supported );
+        CAssetRenderSheetTool::RenderTargets( m_context, context, targets, 128, result, state.tags, outcomes, supported );
         CORE::CDataNode* textures = result.structuredContent.AddChild( outcomes );
         textures->SetName( "textureSheets" );
         result.structuredContent.SetAttribute( "renderSupported", supported );

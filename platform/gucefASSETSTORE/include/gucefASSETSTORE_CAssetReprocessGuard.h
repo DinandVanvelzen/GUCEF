@@ -67,7 +67,8 @@ namespace ASSETSTORE {
 
 /**
  *  The admission of reprocessing jobs (CAssetReprocessRequest) by the limits of CAssetReprocessSettings: Admit() before a job is
- *  queued (busy when too many wait, the hourly limits of machine callers per pack and together), TryStart() and Finish() around
+ *  queued (busy when too many wait, the hourly limits of machine callers per pack and together; a publication of revisions
+ *  counts against maxPublishesPerPackPerHour of its pack instead of maxJobsPerPackPerHour), TryStart() and Finish() around
  *  the run, AdmitRedownload() before a download again by a machine (the daily limit). The ledger of the starts is kept in memory.
  *
  *  TryStart() admits a job to run when a slot of the jobs at a time is free (CAssetReprocessBudget::concurrentJobs), when its
@@ -109,13 +110,15 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetReprocessGuard
      *  wait or run. On false 'status' is ASSETSTORE_STATUS_RATE_LIMITED (an hourly limit) or ASSETSTORE_STATUS_ALREADY_EXISTS (busy)
      *  and 'reason' says which limit and when the next start is allowed.
      */
-    bool Admit( const CORE::CString& packId, bool machine, bool owner, UInt32 queued, Int64 nowMs, TAssetStoreStatus& status, CORE::CString& reason );
+    bool Admit( const CORE::CString& packId, bool machine, bool owner, UInt32 queued, Int64 nowMs, TAssetStoreStatus& status, CORE::CString& reason,
+                bool publication = false );
 
     /** Whether a machine may download an original again now; on true it is counted */
     bool AdmitRedownload( bool machine, Int64 nowMs, CORE::CString& reason );
 
     /** What Admit() would say, without counting: for the plan */
-    bool WouldAdmit( const CORE::CString& packId, bool machine, bool owner, UInt32 queued, Int64 nowMs, CORE::CString& reason ) const;
+    bool WouldAdmit( const CORE::CString& packId, bool machine, bool owner, UInt32 queued, Int64 nowMs, CORE::CString& reason,
+                     bool publication = false ) const;
 
     /**
      *  Admits a job to run now with its estimated memory (MiB, 0 when it converts nothing) and storage location: START_OK with its
@@ -144,6 +147,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetReprocessGuard
         Int64 atMs;
         bool machine;
         bool redownload;
+        bool publication;
     };
     typedef GUCEF::vector< SStart > TStartVector;
 
@@ -156,7 +160,8 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetReprocessGuard
     };
     typedef GUCEF::vector< SRunning > TRunningVector;
 
-    bool Check( const CORE::CString& packId, bool machine, bool owner, UInt32 queued, Int64 nowMs, TAssetStoreStatus& status, CORE::CString& reason ) const;
+    bool Check( const CORE::CString& packId, bool machine, bool owner, UInt32 queued, Int64 nowMs, bool publication, TAssetStoreStatus& status,
+                CORE::CString& reason ) const;
     void Trim( Int64 nowMs );
     void ComputeBudget( void );
     static CORE::CString DescribeWait( Int64 waitMs );

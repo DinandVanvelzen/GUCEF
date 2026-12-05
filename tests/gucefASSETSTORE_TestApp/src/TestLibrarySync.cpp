@@ -1284,7 +1284,7 @@ RunLibrarySyncStoreSuite( SSyncFixture& fixture )
 
             store.Close();
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Open() );
-            ASSERT_TRUE( CAssetCatalogue::CurrentSchemaVersion == store.GetCatalogue().GetSchemaVersion() && 8 == CAssetCatalogue::CurrentSchemaVersion && CAssetCatalogue::CurrentSchemaVersion == CountSyncRows( store, "schema_version" ) );
+            ASSERT_TRUE( CAssetCatalogue::CurrentSchemaVersion == store.GetCatalogue().GetSchemaVersion() && 9 == CAssetCatalogue::CurrentSchemaVersion && CAssetCatalogue::CurrentSchemaVersion == CountSyncRows( store, "schema_version" ) );
             ASSERT_TRUE( sync.IsAvailable() && sync.IsDetailsCacheAvailable() && 0 == CountSyncRows( store, "sync_item_details" ) );
             TAssetSyncMarkVector marks;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == sync.GetMarks( "libstore", marks ) && 1 == marks.size() && CAssetSyncMark::Pin == marks[ 0 ].mark && 11 == marks[ 0 ].markedMs );

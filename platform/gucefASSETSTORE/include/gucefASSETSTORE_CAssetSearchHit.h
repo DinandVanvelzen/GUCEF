@@ -72,6 +72,9 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetSearchHit : public CORE::CIDataNodeSeria
     Int64 score;
     Int64 sizeBytes;
     Int64 ingestedAtMs;
+    Int64 currentRevision;                       /**< the current revision of the asset, 0 for the plain conversion of its original or for a pack */
+    bool needsReview;                            /**< the current revision of the asset (of an asset of the pack) has entries withheld */
+    Int64 adjustedAssets;                        /**< an asset: 1 when its current revision adjusts it; a pack: the number of its assets that are adjusted */
 
     CAssetSearchHit( void );
     virtual ~CAssetSearchHit() GUCEF_VIRTUAL_OVERRIDE;

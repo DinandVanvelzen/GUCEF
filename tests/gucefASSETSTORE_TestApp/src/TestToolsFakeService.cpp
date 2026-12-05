@@ -26,11 +26,16 @@
 #include "dvcppstringutils.h"
 #include "gucefASSETSTORE_CAssetServiceOperations.h"
 #include "gucefASSETSTORE_CAssetPipelineOperations.h"
+#include "gucefVFS_CVfsGlobal.h"
+#include "gucefVFS_CVFS.h"
 
 #ifndef TESTASSETSTORESUPPORT_H
 #include "TestAssetStoreSupport.h"
 #define TESTASSETSTORESUPPORT_H
 #endif /* TESTASSETSTORESUPPORT_H ? */
+
+#include "gucefIMAGE_CPixelMap.h"
+#include "gucefIMAGE_CPngImageCodec.h"
 
 #include "TestToolsFakeService.h"
 
@@ -44,6 +49,34 @@ namespace ASSETSTORETEST {
 
 using namespace GUCEF;
 using namespace GUCEF::ASSETSTORE;
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      UTILITIES                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+namespace {
+
+/** A PNG of noise, which does not compress */
+bool
+MakeNoisePng( UInt32 size, CORE::CDynamicBuffer& png )
+{
+    GUCEF::vector< UInt8 > pixels( (size_t) size * size * 3 );
+    UInt32 state = 2463534242u;
+    for ( size_t i=0; i<pixels.size(); ++i )
+    {
+        state ^= state << 13;
+        state ^= state >> 17;
+        state ^= state << 5;
+        pixels[ i ] = (UInt8) state;
+    }
+    IMAGE::CPixelMap map( &pixels[ 0 ], size, size, IMAGE::PSF_RGB, GUCEF::DATATYPE_UINT8 );
+    CORE::CString problem;
+    return IMAGE::CPngImageCodec::EncodePixelMap( map, png, problem );
+}
+
+}
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -64,6 +97,9 @@ CToolsFakeService::CToolsFakeService( void )
     , m_packs()
     , m_renders( false )
     , m_renderedTargets( 0 )
+    , m_sheets( false )
+    , m_sheetWithholdReason()
+    , m_cacheOnlyRenders( 0 )
     , m_jobSteps( 3 )
     , m_jobFinalState( ASSETJOB_STATE_DONE )
     , m_jobResult( GUCEF_DATATYPE_OBJECT )
@@ -72,6 +108,12 @@ CToolsFakeService::CToolsFakeService( void )
     , m_jobs()
     , m_jobCounter( 0 )
     , m_cancels( 0 )
+    , m_revisions()
+    , m_revisionCalls()
+    , m_lastRevisionRequests()
+    , m_hasServiceInfo( false )
+    , m_serviceInfo()
+    , m_stagedFound( 0 )
 {
 }
 
@@ -153,6 +195,25 @@ CToolsFakeService::SetPack( const CAssetPackRecord& pack )
 {
     MT::CScopeMutex lock( m_toolsLock );
     m_packs[ pack.packId ] = pack;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CToolsFakeService::SetSheets( bool sheets, const CORE::CString& withholdReason )
+{
+    MT::CScopeMutex lock( m_toolsLock );
+    m_sheets = sheets;
+    m_sheetWithholdReason = withholdReason;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CToolsFakeService::GetCacheOnlyRenderCount( void ) const
+{
+    MT::CScopeMutex lock( m_toolsLock );
+    return m_cacheOnlyRenders;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -314,11 +375,26 @@ CToolsFakeService::StartPipelineJob( const CORE::CString& commandId, const CAsse
 
 /*-------------------------------------------------------------------------*/
 
+void
+CToolsFakeService::SetJobEntry( const CAssetJobEntry& entry )
+{
+    MT::CScopeMutex lock( m_toolsLock );
+    m_jobEntries[ entry.jobId ] = entry;
+}
+
+/*-------------------------------------------------------------------------*/
+
 TAssetStoreStatus
 CToolsFakeService::GetJob( const CORE::CString& jobId, CAssetJobEntry& result )
 {
     CFakeAssetStoreService::GetJob( jobId, result );
     MT::CScopeMutex lock( m_toolsLock );
+    GUCEF::map< CORE::CString, CAssetJobEntry >::const_iterator entry = m_jobEntries.find( jobId );
+    if ( entry != m_jobEntries.end() )
+    {
+        result = (*entry).second;
+        return ASSETSTORE_STATUS_OK;
+    }
     TJobMap::iterator i = m_jobs.find( jobId );
     if ( i == m_jobs.end() )
         return ASSETSTORE_STATUS_NOT_FOUND;
@@ -403,12 +479,48 @@ CToolsFakeService::RenderSheet( const CAssetPipelineRequest& request, CAssetServ
     }
     const CORE::CDataNode* targets = request.arguments.FindChild( "targets" );
     const UInt32 count = GUCEF_NULL != targets ? targets->GetNrOfDirectChildNodes() : 0;
+    if ( m_sheets )
+    {
+        const UInt32 tile = request.arguments.GetAttributeValueOrChildValueByName( "tile" ).AsUInt32( 256, true );
+        if ( request.arguments.GetAttributeValueOrChildValueByName( "cacheOnly" ).AsBool( false, true ) )
+            ++m_cacheOnlyRenders;
+        result.document.SetNodeType( GUCEF_DATATYPE_OBJECT );
+        CORE::CDataNode* list = result.document.AddChild( "targets", GUCEF_DATATYPE_ARRAY );
+        for ( UInt32 i=0; i<count; ++i )
+        {
+            const CORE::CDataNode* target = targets->GetChildAtIndex( i );
+            const CORE::CString assetPath = target->GetAttributeValueOrChildValueByName( "assetPath" ).AsString( CORE::CString::Empty, true );
+            CORE::CDataNode* entry = list->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+            CAssetThumbnail image;
+            image.kind = "sheet";
+            if ( !m_sheetWithholdReason.IsNULLOrEmpty() )
+            {
+                entry->SetAttribute( "withheld", true );
+                entry->SetAttribute( "reason", m_sheetWithholdReason );
+                image.status = ASSETSTORE_STATUS_REFUSED;
+            }
+            else
+            {
+                entry->SetAttribute( "stage", "source" );
+                entry->SetAttribute( "captureId", "cap-" + assetPath.ReplaceChar( '.', '-' ) + "-" + CORE::ToString( tile ) );
+                image.status = ASSETSTORE_STATUS_OK;
+                MakeNoisePng( tile * 2 + 12, image.encoded );
+                ++m_renderedTargets;
+            }
+            result.images.push_back( image );
+        }
+        result.status = ASSETSTORE_STATUS_OK;
+        return result.status;
+    }
     for ( UInt32 i=0; i<count; ++i )
     {
         CAssetThumbnail image;
         image.kind = "sheet";
         image.status = ASSETSTORE_STATUS_OK;
-        MakePng( 16, 16, false, image.encoded );
+        // a target with this asset path has no picture: its place among the pictures stays empty
+        const CORE::CDataNode* target = targets->GetChildAtIndex( i );
+        if ( GUCEF_NULL == target || "unrenderable.fbx" != target->GetAttributeValueOrChildValueByName( "assetPath" ).AsString( CORE::CString::Empty, true ) )
+            MakePng( 16, 16, false, image.encoded );
         result.images.push_back( image );
         ++m_renderedTargets;
     }
@@ -456,6 +568,156 @@ CToolsFakeService::GetPack( const CORE::CString& packId, CAssetPackRecord& resul
         return ASSETSTORE_STATUS_NOT_FOUND;
     result = (*i).second;
     return ASSETSTORE_STATUS_OK;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CToolsFakeService::SetRevisionAnswer( const CORE::CString& operation, const CORE::CString& mode, TAssetStoreStatus status, const CORE::CDataNode& document,
+                                      const CORE::CString& message, const CORE::CString& jobId )
+{
+    MT::CScopeMutex lock( m_toolsLock );
+    SAnswerDocument answer;
+    answer.status = status;
+    answer.document.status = status;
+    answer.document.document = document;
+    answer.document.message = message;
+    answer.document.jobId = jobId;
+    m_revisions[ operation + "|" + mode ] = answer;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CToolsFakeService::SetServiceInfo( const CAssetServiceInfo& info )
+{
+    MT::CScopeMutex lock( m_toolsLock );
+    m_serviceInfo = info;
+    m_hasServiceInfo = true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CToolsFakeService::CountRevisionCalls( const CORE::CString& operation, const CORE::CString& mode ) const
+{
+    MT::CScopeMutex lock( m_toolsLock );
+    GUCEF::map< CORE::CString, UInt32 >::const_iterator i = m_revisionCalls.find( operation + "|" + mode );
+    return i == m_revisionCalls.end() ? 0 : (*i).second;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CToolsFakeService::GetLastRevisionRequest( const CORE::CString& operation, CAssetRevisionRequest& request ) const
+{
+    MT::CScopeMutex lock( m_toolsLock );
+    GUCEF::map< CORE::CString, CAssetRevisionRequest >::const_iterator i = m_lastRevisionRequests.find( operation );
+    if ( i == m_lastRevisionRequests.end() )
+        return false;
+    request = (*i).second;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CToolsFakeService::GetStagedContentFound( void ) const
+{
+    MT::CScopeMutex lock( m_toolsLock );
+    return m_stagedFound;
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CToolsFakeService::AnswerRevision( const CORE::CString& operation, const CORE::CString& mode, CAssetServiceDocument& result )
+{
+    MT::CScopeMutex lock( m_toolsLock );
+    ++m_revisionCalls[ operation + "|" + mode ];
+    TDocumentMap::const_iterator i = m_revisions.find( operation + "|" + mode );
+    if ( i == m_revisions.end() )
+    {
+        result.status = ASSETSTORE_STATUS_UNSUPPORTED;
+        result.message = "unsupported by the fake";
+        return result.status;
+    }
+    result = (*i).second.document;
+    return (*i).second.status;
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CToolsFakeService::GetServiceInfo( CAssetServiceInfo& result )
+{
+    {
+        MT::CScopeMutex lock( m_toolsLock );
+        if ( m_hasServiceInfo )
+        {
+            result = m_serviceInfo;
+            return ASSETSTORE_STATUS_OK;
+        }
+    }
+    return CFakeAssetStoreService::GetServiceInfo( result );
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CToolsFakeService::PublishRevision( const CORE::CString& commandId, const CAssetRevisionRequest& request, CAssetServiceDocument& result )
+{
+    {
+        MT::CScopeMutex lock( m_toolsLock );
+        m_lastRevisionRequests[ CAssetServiceOperations::PublishRevision ] = request;
+        if ( request.IsApply() )
+        {
+            m_stagedFound = 0;
+            VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+            for ( size_t a=0; a<request.assets.size(); ++a )
+                for ( size_t e=0; e<request.assets[ a ].entries.size(); ++e )
+                    if ( !request.assets[ a ].entries[ e ].removes && !request.sourceVfsFolder.IsNULLOrEmpty() &&
+                         vfs.FileExists( request.sourceVfsFolder + "/" + request.assets[ a ].entries[ e ].sha256 ) )
+                        ++m_stagedFound;
+        }
+    }
+    return AnswerRevision( CAssetServiceOperations::PublishRevision, request.mode, result );
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CToolsFakeService::SetCurrentRevision( const CORE::CString& commandId, const CAssetRevisionRequest& request, CAssetServiceDocument& result )
+{
+    {
+        MT::CScopeMutex lock( m_toolsLock );
+        m_lastRevisionRequests[ CAssetServiceOperations::SetCurrentRevision ] = request;
+    }
+    return AnswerRevision( CAssetServiceOperations::SetCurrentRevision, request.mode, result );
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CToolsFakeService::GetAssetRevisions( const CORE::CString& assetId, UInt32 pageIndex, UInt32 pageSize, CAssetServiceDocument& result )
+{
+    const TAssetStoreStatus status = AnswerRevision( CAssetServiceOperations::GetAssetRevisions, CORE::CString::Empty, result );
+    // pages after the first are empty
+    if ( ASSETSTORE_STATUS_OK == status && pageIndex > 0 )
+    {
+        CORE::CDataNode* revisions = result.document.FindChild( "revisions" );
+        if ( GUCEF_NULL != revisions )
+            revisions->DelSubTree();
+    }
+    return status;
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CToolsFakeService::GetRevisionFile( const CORE::CString& assetId, Int64 revision, const CORE::CString& entry, UInt64 offset, UInt32 length, CAssetServiceDocument& result )
+{
+    return AnswerRevision( CAssetServiceOperations::GetRevisionFile, CORE::CString::Empty, result );
 }
 
 /*-------------------------------------------------------------------------//

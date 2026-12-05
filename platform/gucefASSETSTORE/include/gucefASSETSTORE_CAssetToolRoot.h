@@ -85,6 +85,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetToolRoot : public CORE::CIDataNodeSerial
     static const CORE::CString KindOutput;          /**< "output" */
     static const CORE::CString KindWork;            /**< "work" */
     static const CORE::CString KindCaptures;        /**< "captures" */
+    static const CORE::CString KindUpload;          /**< "upload": files the tools upload into the primary store as packs, all with the licence class of the root */
 
     typedef GUCEF::vector< CAssetToolRoot > TRootVector;
 
@@ -93,6 +94,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetToolRoot : public CORE::CIDataNodeSerial
     CORE::CString diskPath;         /**< the folder of the file system that is mounted there, for the check of symbolic links; empty: not a folder of the disk. Never shown to a client */
     CORE::CString kind;             /**< one of the kinds above */
     bool writable;                  /**< may the tools write here; never for source and licences */
+    CORE::CString licenceClass;     /**< the licence class of what is uploaded from a root of the kind upload (required there; a class of the licence map, for example "owned"); empty for the other kinds */
 
     CAssetToolRoot( void );
 
@@ -104,7 +106,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetToolRoot : public CORE::CIDataNodeSerial
     /** Whether tools may write below the root: 'writable' and a kind that can be written */
     bool AllowsWrites( void ) const;
 
-    /** Whether the members are usable: a valid id, a VFS path and a known kind */
+    /** Whether the members are usable: a valid id, a VFS path, a known kind, and a licence class for a root of the kind upload only */
     bool IsValid( CORE::CString& problem ) const;
 
     /** The root with the id in the list; GUCEF_NULL when there is none */

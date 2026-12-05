@@ -79,6 +79,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetReprocessSettings : public CORE::CIDataN
     UInt32 reservedCores;                       /**< logical cores the automatic threadsPerJob leaves to the service itself (sessions, ingests, the database), default 2 */
     UInt32 maxQueuedJobs;                       /**< reprocessing jobs that wait or run at a time; one more is refused as busy, default 64 */
     UInt32 maxJobsPerPackPerHour;               /**< reprocessing jobs of one pack in an hour, for a machine caller, default 4 */
+    UInt32 maxPublishesPerPackPerHour;          /**< publications of revisions of one pack in an hour (publish and make current), for a machine caller, default 4; counted apart from maxJobsPerPackPerHour */
     UInt32 maxMachineJobsPerHour;               /**< reprocessing jobs of machine callers together in an hour, default 20 */
     UInt32 maxMachineRedownloadsPerDay;         /**< downloads again of originals by machine callers together in a day, default 6 */
     bool limitOwner;                            /**< the per pack and per hour limits apply to devices with the role owner too, default false */

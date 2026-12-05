@@ -144,8 +144,12 @@ CAssetStoreGlobal::CAssetStoreGlobal( void )
     , m_webSessionStore( GUCEF_NULL )
     , m_webCredentialStore( GUCEF_NULL )
     , m_webStoreLock()
+    , m_adjustmentKinds()
+    , m_targets()
 {GUCEF_TRACE;
 
+    m_adjustmentKinds.LoadBuiltIn();
+    m_targets.LoadBuiltIn();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -233,6 +237,42 @@ CAssetStoreGlobal::~CAssetStoreGlobal()
         m_providerFactory->UnregisterAllConcreteFactories();
     GUCEF_DELETE m_providerFactory;
     m_providerFactory = GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CAssetAdjustmentKindTable&
+CAssetStoreGlobal::GetAdjustmentKindTable( void ) const
+{GUCEF_TRACE;
+
+    return m_adjustmentKinds;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CAssetTargetTable&
+CAssetStoreGlobal::GetTargetTable( void ) const
+{GUCEF_TRACE;
+
+    return m_targets;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetStoreGlobal::ApplyRevisionConfiguration( const CORE::CDataNode& configuration, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    CAssetAdjustmentKindTable kinds;
+    kinds.LoadBuiltIn();
+    CAssetTargetTable targets;
+    targets.LoadBuiltIn();
+    if ( !kinds.ApplyConfiguration( configuration, problem ) || !targets.ApplyConfiguration( configuration, problem ) )
+        return false;
+    MT::CScopeMutex lock( g_dataLock );
+    m_adjustmentKinds = kinds;
+    m_targets = targets;
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/

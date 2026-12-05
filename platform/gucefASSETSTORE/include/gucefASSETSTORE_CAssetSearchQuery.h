@@ -67,6 +67,9 @@ namespace ASSETSTORE {
  *  The filters groups and subGroups work on the pack index (schema version 4): an asset passes when the pack index has it
  *  as a resource of one of the groups (and of one of the sub-groups); a catalogue without the pack index tables finds
  *  nothing for them. packIds narrows them to the resources of these packs.
+ *  The filters adjusted (-1 any, 1 only assets whose current revision adjusts them, 0 only assets that are not adjusted) and
+ *  needsReview (only assets whose current revision has entries withheld) work on the asset revisions (schema version 9); for
+ *  packs they ask whether the pack has such assets. A catalogue without those tables finds no adjusted asset.
  *  Serialized as a DataNode object with the members by their names: the form of the saved searches.
  */
 class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetSearchQuery : public CORE::CIDataNodeSerializable
@@ -109,6 +112,8 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetSearchQuery : public CORE::CIDataNodeSer
     CORE::CString::StringSet sourceItemIds;      /**< only the packs of these items of their stores (with sources: of those stores): the packs an item of a store became */
     CORE::CString::StringSet groups;             /**< function groups of the pack index (scenes, characters, static-models, ...): only assets that are resources of these groups */
     CORE::CString::StringSet subGroups;          /**< sub-groups (paths with / for nesting) of the pack index; with groups they narrow a group */
+    Int64 adjusted;
+    bool needsReview;
     CORE::CString resultKind;
     CORE::CString sort;
     Int64 pageIndex;

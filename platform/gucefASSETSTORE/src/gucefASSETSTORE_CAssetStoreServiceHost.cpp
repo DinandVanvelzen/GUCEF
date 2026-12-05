@@ -117,6 +117,16 @@
 #define GUCEF_DRN_CDRNRESOURCENAME_H
 #endif /* GUCEF_DRN_CDRNRESOURCENAME_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETCONTENTEXPOSUREGATE_H
+#include "gucefASSETSTORE_CAssetContentExposureGate.h"
+#define GUCEF_ASSETSTORE_CASSETCONTENTEXPOSUREGATE_H
+#endif /* GUCEF_ASSETSTORE_CASSETCONTENTEXPOSUREGATE_H ? */
+
+#ifndef GUCEF_ASSETSTORE_CIASSETCONVERSIONOBSERVER_H
+#include "gucefASSETSTORE_CIAssetConversionObserver.h"
+#define GUCEF_ASSETSTORE_CIASSETCONVERSIONOBSERVER_H
+#endif /* GUCEF_ASSETSTORE_CIASSETCONVERSIONOBSERVER_H ? */
+
 #include "gucefASSETSTORE_CAssetStoreServiceHost.h"
 
 /*-------------------------------------------------------------------------//
@@ -149,6 +159,22 @@ class CDrainHoldScope
     CDrainHoldScope( const CDrainHoldScope& );
     CDrainHoldScope& operator=( const CDrainHoldScope& );
     DRNUTILS::CRemoteServiceHost& m_host;
+};
+
+/** A render ends when the call that asked for it is cancelled: by the caller, a deadline or the end of the session */
+class CRpcCallCancellation : public CIAssetConversionObserver
+{
+    public:
+
+    explicit CRpcCallCancellation( const COMCORE::CRpcServerCall* call ) : CIAssetConversionObserver(), m_call( call ) {}
+
+    virtual bool IsCancelRequested( void ) const GUCEF_VIRTUAL_OVERRIDE { return GUCEF_NULL != m_call && m_call->IsCancelled(); }
+
+    virtual void OnConversionProgress( UInt32 done, UInt32 total, const CORE::CString& assetPath ) GUCEF_VIRTUAL_OVERRIDE {}
+
+    private:
+
+    const COMCORE::CRpcServerCall* m_call;
 };
 
 /** Counts a call that runs */
@@ -676,6 +702,14 @@ CAssetStoreServiceHost::HandleCall( COMCORE::CRpcServerCall& call, bool isComman
             call.Fail( COMCORE::CRpcStatus( COMCORE::RPC_STATUS_PERMISSION_DENIED, reprocessRefusal ) );
             return COMCORE::RPC_HANDLER_DONE;
         }
+        const CORE::CString revisionRefusal = PrepareRevisionCall( principal, serviceCall );
+        if ( !revisionRefusal.IsNULLOrEmpty() )
+        {
+            ++m_refusals;
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "AssetStoreServiceHost: " << operation << " refused for the device " << principal.deviceId << ": " << revisionRefusal );
+            call.Fail( COMCORE::CRpcStatus( COMCORE::RPC_STATUS_PERMISSION_DENIED, revisionRefusal ) );
+            return COMCORE::RPC_HANDLER_DONE;
+        }
         const CORE::CString settingsRefusal = PrepareSettingsCall( principal, serviceCall );
         if ( !settingsRefusal.IsNULLOrEmpty() )
         {
@@ -737,7 +771,7 @@ CAssetStoreServiceHost::HandleCall( COMCORE::CRpcServerCall& call, bool isComman
     CDrainHoldScope hold( m_host );
     CORE::CICloneable* result = GUCEF_NULL;
     CORE::CString message;
-    TAssetStoreStatus status = Execute( principal, serviceCall, result, message );
+    TAssetStoreStatus status = Execute( principal, serviceCall, result, message, &call );
     if ( isCommand )
         WaitForEventBarrier();
     COMCORE::CRpcMessage answer = call.NewResponse();
@@ -920,7 +954,7 @@ CAssetStoreServiceHost::StatusOfStagingDetail( const CORE::CString& detailCode )
 
 TAssetStoreStatus
 CAssetStoreServiceHost::Execute( const DRNUTILS::CRemoteServicePrincipal& principal, const CAssetServiceCall& call,
-                                 CORE::CICloneable*& result, CORE::CString& message )
+                                 CORE::CICloneable*& result, CORE::CString& message, const COMCORE::CRpcServerCall* rpcCall )
 {GUCEF_TRACE;
 
     typedef CAssetServiceOperations Op;
@@ -970,6 +1004,24 @@ CAssetStoreServiceHost::Execute( const DRNUTILS::CRemoteServicePrincipal& princi
             answer->message = "local copies and offline pins are kept by a client; this version of the remote service has none";
         message = answer->message;
         return answer->status;
+    }
+
+    // the revisions: the content of a publication comes as an upload, the files of a revision through the licence gates
+    if ( Op::PublishRevision == operation || Op::SetCurrentRevision == operation )
+    {
+        CAssetServiceDocument* answer = GUCEF_NEW CAssetServiceDocument();
+        result = answer;
+        const TAssetStoreStatus status = PublishRevision( principal, call, *answer );
+        message = answer->message;
+        return status;
+    }
+    if ( Op::GetRevisionFile == operation )
+    {
+        CAssetServiceDocument* answer = GUCEF_NEW CAssetServiceDocument();
+        result = answer;
+        const TAssetStoreStatus status = GetRevisionFile( principal, call, *answer );
+        message = answer->message;
+        return status;
     }
 
     // the pictures of the assets are content: the licence gate applies as to the blocks of the files
@@ -1022,7 +1074,22 @@ CAssetStoreServiceHost::Execute( const DRNUTILS::CRemoteServicePrincipal& princi
             }
         }
     }
-    TAssetStoreStatus status = m_service->Dispatch( scoped, result, message );
+    // a render is long: it is given the request itself, with the cancellation of the call, which the record form of a
+    // call cannot carry
+    TAssetStoreStatus status = ASSETSTORE_STATUS_OK;
+    CAssetPipelineRequest render;
+    if ( ( Op::RenderSheet == operation || Op::RunPipelineQuery == operation ) && scoped.GetRecord( "request", render ) &&
+         ( Op::RenderSheet == operation || CAssetPipelineOperations::IsRender( render.operation ) ) )
+    {
+        CRpcCallCancellation cancellation( rpcCall );
+        render.observer = &cancellation;
+        CAssetServiceDocument* answer = GUCEF_NEW CAssetServiceDocument();
+        result = answer;
+        status = m_service->RenderSheet( render, *answer );
+        message = answer->message;
+    }
+    else
+        status = m_service->Dispatch( scoped, result, message );
     if ( Op::GetThumbnails == operation && GUCEF_NULL != result && ASSETSTORE_STATUS_OK == status )
     {
         // the pictures of packs that the device may not have are taken out; the others are remembered as given to it
@@ -1053,6 +1120,7 @@ CAssetStoreServiceHost::Execute( const DRNUTILS::CRemoteServicePrincipal& princi
         info->capabilities.insert( "remote" );
         if ( m_stagingOpen )
             info->capabilities.insert( "uploads" );
+        FilterOperations( principal, *info );
     }
     return status;
 }
@@ -1209,7 +1277,8 @@ CAssetStoreServiceHost::MarkMachineCaller( CAssetServiceCall& call )
 
     typedef CAssetServiceOperations Op;
     const CORE::CString& operation = call.operation;
-    if ( Op::StartPipelineJob == operation || Op::RunPipelineQuery == operation || Op::ApplyPipelineChange == operation )
+    if ( Op::StartPipelineJob == operation || Op::RunPipelineQuery == operation || Op::ApplyPipelineChange == operation ||
+         Op::RenderSheet == operation )
     {
         CAssetPipelineRequest request;
         if ( !call.GetRecord( "request", request ) )
@@ -1235,6 +1304,24 @@ CAssetStoreServiceHost::MarkMachineCaller( CAssetServiceCall& call )
         request.machineCaller = true;
         call.SetRecord( "request", request );
     }
+    else
+    if ( Op::EnqueueDownload == operation )
+    {
+        CAssetDownloadRequest request;
+        if ( !call.GetRecord( "request", request ) )
+            return;
+        request.machineCaller = true;
+        call.SetRecord( "request", request );
+    }
+    else
+    if ( Op::PublishRevision == operation || Op::SetCurrentRevision == operation )
+    {
+        CAssetRevisionRequest request;
+        if ( !call.GetRecord( "request", request ) )
+            return;
+        request.machine = true;
+        call.SetRecord( "request", request );
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1244,6 +1331,187 @@ CAssetStoreServiceHost::MakeGateCaller( const DRNUTILS::CRemoteServicePrincipal&
 {GUCEF_TRACE;
 
     return CAssetShareDecision::MakeCaller( principal.deviceId, principal.roles, m_settings.learningRoles );
+}
+
+/*-------------------------------------------------------------------------*/
+
+namespace {
+
+/** A name of an author as the revision history keeps it: one line without ';', at most 64 characters */
+CORE::CString
+CleanAuthorName( const CORE::CString& name )
+{GUCEF_TRACE;
+
+    return name.ReplaceChar( '\r', ' ' ).ReplaceChar( '\n', ' ' ).ReplaceChar( '\t', ' ' ).ReplaceChar( ';', ',' ).Trim( true ).Trim( false ).SubstrToIndex( 64, true );
+}
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CAssetStoreServiceHost::PrepareRevisionCall( const DRNUTILS::CRemoteServicePrincipal& principal, CAssetServiceCall& call )
+{GUCEF_TRACE;
+
+    typedef CAssetServiceOperations Op;
+    if ( Op::PublishRevision != call.operation && Op::SetCurrentRevision != call.operation )
+        return CORE::CString::Empty;
+    const bool owner = principal.HasRole( "owner" );
+    const bool machine = principal.HasRole( "mcp" );
+    if ( !owner && !machine )
+        return "the publication of asset revisions (" + call.operation + ") is for the devices with the owner role or the machine role";
+    CAssetRevisionRequest request;
+    call.GetRecord( "request", request );
+    const CORE::CString said = request.caller;
+    request.caller = "device:" + principal.deviceId + ( said.IsNULLOrEmpty() ? CORE::CString::Empty : " via " + said );
+    request.machine = machine || IsLearningPrincipal( principal );
+    // the device is what the host knows; the name of the client (an agent behind the device) is what the device reports
+    const CORE::CString deviceName = CleanAuthorName( principal.deviceName );
+    request.authorDevice = deviceName.IsNULLOrEmpty() ? principal.deviceId : deviceName + " [" + principal.deviceId + "]";
+    request.authorClient = CleanAuthorName( request.authorClient );
+    if ( request.authorClient.IsNULLOrEmpty() )
+        request.authorClient = deviceName;
+    request.sourceVfsFolder.Clear();
+    call.SetRecord( "request", request );
+    return CORE::CString::Empty;
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CAssetStoreServiceHost::PublishRevision( const DRNUTILS::CRemoteServicePrincipal& principal, const CAssetServiceCall& call, CAssetServiceDocument& result )
+{GUCEF_TRACE;
+
+    result.Clear();
+    CAssetRevisionRequest request;
+    call.GetRecord( "request", request );
+    const CORE::CString uploadId = request.uploadId;
+    bool committed = false;
+    if ( request.IsApply() && !uploadId.IsNULLOrEmpty() )
+    {
+        // the upload is checked (every digest) and its folder is the content of the apply; it never becomes a pack
+        CORE::CString staged;
+        CORE::CString detail;
+        if ( !m_stagingOpen || !m_staging.Commit( principal.deviceId, uploadId, staged, detail, result.message ) )
+        {
+            result.status = m_stagingOpen ? StatusOfStagingDetail( detail ) : ASSETSTORE_STATUS_NOT_FOUND;
+            result.message = m_stagingOpen ? detail + ": " + result.message : CORE::CString( "this service takes no uploads" );
+            return result.status;
+        }
+        {
+            MT::CScopeMutex lock( m_lock );
+            m_uploadIndexes.erase( uploadId );
+        }
+        committed = true;
+        request.sourceVfsFolder = m_settings.stagingVfsRoot + "/" + uploadId + "/files";
+    }
+    CAssetServiceCall scoped( call );
+    if ( !scoped.commandId.IsNULLOrEmpty() )
+        scoped.commandId = principal.deviceId + ":" + call.commandId;
+    scoped.SetRecord( "request", request );
+    CORE::CICloneable* answer = GUCEF_NULL;
+    CORE::CString message;
+    const TAssetStoreStatus status = m_service->Dispatch( scoped, answer, message );
+    CAssetServiceDocument* document = CORE::CICloneable::CloneableAs< CAssetServiceDocument >( answer );
+    if ( GUCEF_NULL != document )
+        result = *document;
+    GUCEF_DELETE answer;
+    result.status = status;
+    if ( result.message.IsNULLOrEmpty() )
+        result.message = message;
+    if ( committed )
+        m_staging.Release( uploadId );
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "AssetStoreServiceHost: " << call.operation << " (" << request.mode << ") of pack " << request.packId << " by device "
+               << principal.deviceId << ": " << AssetStoreStatusToString( status ) );
+    return status;
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CAssetStoreServiceHost::GetRevisionFile( const DRNUTILS::CRemoteServicePrincipal& principal, const CAssetServiceCall& call, CAssetServiceDocument& result )
+{GUCEF_TRACE;
+
+    // a message of the control sessions carries the bytes as base 64: at most 2 MiB of a file per call
+    static const UInt32 MaxRemoteLength = 2 * 1024 * 1024;
+    result.Clear();
+    const CORE::CString assetId = call.GetText( "assetId" );
+    const CAssetFileServingGate::SCaller gateCaller = MakeGateCaller( principal );
+    if ( gateCaller.NeedsLook() )
+    {
+        CORE::CString reason;
+        if ( gateCaller.mcp && !gateCaller.owner )
+        {
+            CAssetContentExposureGate gate( m_service.GetPointerAlways() );
+            if ( !gate.IsStoreAssetAllowed( assetId, reason ) )
+            {
+                ++m_refusals;
+                result.message = "The content of the file is withheld: " + reason;
+                return result.status = ASSETSTORE_STATUS_REFUSED;
+            }
+        }
+        else
+        {
+            CAssetRecord asset;
+            if ( ASSETSTORE_STATUS_OK != m_service->GetAsset( assetId, asset ) ||
+                 CAssetFileServingGate::ALLOWED != m_fileGate.CheckPack( gateCaller, asset.packId, reason ) )
+            {
+                ++m_refusals;
+                result.message = reason.IsNULLOrEmpty() ? CORE::CString( "There is no such file" ) : reason;
+                return result.status = ASSETSTORE_STATUS_REFUSED;
+            }
+        }
+    }
+    UInt32 length = call.GetUInt32( "length" );
+    if ( 0 == length || length > MaxRemoteLength )
+        length = MaxRemoteLength;
+    return m_service->GetRevisionFile( assetId, (Int64) call.GetUInt64( "revision" ), call.GetText( "entry" ), call.GetUInt64( "offset" ), length, result );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetStoreServiceHost::FilterOperations( const DRNUTILS::CRemoteServicePrincipal& principal, CAssetServiceInfo& info ) const
+{GUCEF_TRACE;
+
+    typedef CAssetServiceOperations Op;
+    if ( !info.hasOperations )
+        return;
+    const bool owner = principal.HasRole( "owner" );
+    const bool machine = principal.HasRole( "mcp" );
+    CORE::CString::StringSet refused;
+    if ( !owner && !machine )
+    {
+        refused.insert( Op::PublishRevision );
+        refused.insert( Op::SetCurrentRevision );
+    }
+    if ( !owner )
+        refused.insert( Op::PutThumbnail );
+    if ( !owner || machine )
+    {
+        refused.insert( Op::SetSettings );
+        refused.insert( Op::ResetSettings );
+        refused.insert( Op::GetAuditRecords );
+        refused.insert( Op::SetSyncMarks );
+        refused.insert( Op::SetSyncProfile );
+    }
+    if ( !IsSignInPrincipal( principal ) )
+    {
+        refused.insert( Op::BeginSignIn );
+        refused.insert( Op::CancelSignIn );
+        refused.insert( Op::SignOut );
+        refused.insert( Op::GetSignInPrompts );
+        refused.insert( Op::AnswerPrompt );
+        refused.insert( Op::UnlockKeyring );
+        refused.insert( Op::LockKeyring );
+        refused.insert( Op::ImportWebSession );
+    }
+    // what the host never passes on as a call of the service
+    refused.insert( Op::BeginUpload );
+    refused.insert( Op::RequestLocalCopy );
+    refused.insert( Op::SetOfflinePin );
+    for ( CORE::CString::StringSet::const_iterator r=refused.begin(); r!=refused.end(); ++r )
+        info.operations.erase( (*r) );
 }
 
 /*-------------------------------------------------------------------------*/

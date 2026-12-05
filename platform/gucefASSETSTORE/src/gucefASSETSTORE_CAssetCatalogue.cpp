@@ -283,6 +283,30 @@ CAssetCatalogue::GetTableDefinitions( UInt32 schemaVersion, TDefinitionVector& d
                   "loop:bool,root_motion:utf8,additive:utf8,source_asset_id:utf8",
                   "asset_id", "clip_props_pack=pack_id;clip_props_profile=rig_profile" );
     }
+    if ( schemaVersion >= 9 )
+    {
+        // the adjusted revisions of the assets: a derived copy of the revision stores of the packs
+        AddTable( definitions, "revision_sets",
+                  "set_id:utf8!,pack_id:utf8!,group_id:utf8,kind:utf8,state:utf8,author_kind:utf8,author_device:utf8,author_client:utf8,"
+                  "author_caller:utf8,notes:utf8,base_revisions:utf8,created_ms:int64,finished_ms:int64,job_id:utf8,command_id:utf8,problem:utf8,"
+                  "report_path:utf8",
+                  "set_id", "revision_sets_pack=pack_id;revision_sets_created=created_ms" );
+        AddTable( definitions, "asset_revisions",
+                  "asset_id:utf8!,revision:int64!,pack_id:utf8,set_id:utf8,parent_revision:int64,reverts_to:int64,state:utf8,created_ms:int64,"
+                  "state_ms:int64,document_digest:utf8,entry_count:int64,total_bytes:int64",
+                  "asset_id,revision", "asset_revisions_pack=pack_id;asset_revisions_set=set_id" );
+        AddTable( definitions, "revision_files",
+                  "asset_id:utf8!,revision:int64!,entry:utf8!,pack_id:utf8,kind:utf8,tier:utf8,target_id:utf8,relative_path:utf8,sha256:utf8,"
+                  "size_bytes:int64,removes:bool,cooker_id:utf8,cooker_version:int64,base_digest:utf8,overlay_state:utf8",
+                  "asset_id,revision,entry", "revision_files_digest=sha256;revision_files_pack=pack_id" );
+        AddTable( definitions, "asset_revision_state",
+                  "asset_id:utf8!,pack_id:utf8,current_revision:int64,latest_revision:int64,revision_count:int64,adjusted:bool,needs_review:bool,"
+                  "updated_ms:int64",
+                  "asset_id", "asset_revision_state_pack=pack_id" );
+        AddTable( definitions, "pack_revision_state",
+                  "pack_id:utf8!,adjusted_assets:int64,needs_review_assets:int64,latest_set_id:utf8,set_count:int64,updated_ms:int64",
+                  "pack_id", "" );
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -349,6 +373,21 @@ CAssetCatalogue::GetPackClipTables( CORE::CString::StringVector& tableNames )
 
     tableNames.clear();
     tableNames.push_back( "asset_clip_props" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetCatalogue::GetPackRevisionTables( CORE::CString::StringVector& tableNames )
+{GUCEF_TRACE;
+
+    // the order of deleting: what refers to the others first
+    tableNames.clear();
+    tableNames.push_back( "revision_files" );
+    tableNames.push_back( "asset_revisions" );
+    tableNames.push_back( "asset_revision_state" );
+    tableNames.push_back( "revision_sets" );
+    tableNames.push_back( "pack_revision_state" );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -576,6 +615,12 @@ CAssetCatalogue::RunMigration( UInt32 version, CAssetVocabulary* seedSource )
             status = EnsureTables( 8 );
             if ( ASSETSTORE_STATUS_OK == status )
                 status = AddKindTerm( "animation-clip", "Animation clip" );
+            break;
+        }
+        case 9:
+        {
+            description = "the tables of the adjusted revisions of the assets";
+            status = EnsureTables( 9 );
             break;
         }
         default:

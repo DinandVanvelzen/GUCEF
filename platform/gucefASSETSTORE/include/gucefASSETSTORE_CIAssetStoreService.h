@@ -193,6 +193,11 @@
 #define GUCEF_ASSETSTORE_CASSETSETTINGSREQUEST_H
 #endif /* GUCEF_ASSETSTORE_CASSETSETTINGSREQUEST_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETREVISIONREQUEST_H
+#include "gucefASSETSTORE_CAssetRevisionRequest.h"
+#define GUCEF_ASSETSTORE_CASSETREVISIONREQUEST_H
+#endif /* GUCEF_ASSETSTORE_CASSETREVISIONREQUEST_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETSETTINGSDESCRIPTION_H
 #include "gucefASSETSTORE_CAssetSettingsDescription.h"
 #define GUCEF_ASSETSTORE_CASSETSETTINGSDESCRIPTION_H
@@ -266,6 +271,8 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CIAssetStoreService : public CORE::CTSGNotifie
     public:
 
     static const CORE::CEvent CatalogueChangedEvent;
+
+    static const UInt32 RevisionFileMaxLength = 4194304;   /**< the most bytes GetRevisionFile() gives in one answer, 4 MiB */
     static const CORE::CEvent JobChangedEvent;
     static const CORE::CEvent JobRemovedEvent;
     static const CORE::CEvent LocationStateChangedEvent;
@@ -562,6 +569,16 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CIAssetStoreService : public CORE::CTSGNotifie
     virtual TAssetStoreStatus RemovePack( const CORE::CString& commandId, const CORE::CString& packId, bool deleteFiles, CAssetServiceResult& result ) = 0;
     CORE::CFutureResult RemovePackAsync( const CORE::CString& commandId, const CORE::CString& packId, bool deleteFiles );
 
+    /**
+     *  Adds and removes tags of an asset in the catalogue: searchable at once as keywords of the asset (field "tag"). A tag
+     *  is plain text of at most 64 characters; an asset keeps at most 64. The document answers "assetId" and "tags", the
+     *  tags after the change. Implementations without asset tags answer UNSUPPORTED (the default)
+     */
+    virtual TAssetStoreStatus SetAssetTags( const CORE::CString& commandId, const CORE::CString& assetId, const CORE::CString::StringSet& add,
+                                            const CORE::CString::StringSet& remove, CAssetServiceDocument& result );
+    CORE::CFutureResult SetAssetTagsAsync( const CORE::CString& commandId, const CORE::CString& assetId, const CORE::CString::StringSet& add,
+                                           const CORE::CString::StringSet& remove );
+
     // Thumbnails
 
     /** The thumbnails of the assets at the size (128, 256 or 512), at most 64 per call; an asset without one is an entry with the status NOT_FOUND */
@@ -830,6 +847,45 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CIAssetStoreService : public CORE::CTSGNotifie
      *  Not an operation of the wire: the host tells the service it serves. The default keeps nothing
      */
     virtual void AuditSettingsRefusal( const CAssetSettingsRequest& request, const CORE::CString& operation, const CORE::CString& reason );
+
+    /*
+     *  Revisions: the adjusted revisions of the assets of the primary store, published in change sets with notes. The
+     *  service keeps every revision; any of them can be made current again. Implementations without revisions answer
+     *  UNSUPPORTED (the default). The answers are documents; a refusal carries "problemCode" (REVISION_CONFLICT,
+     *  PREVIEW_STALE, LICENCE_RESTRICTED, UNSAFE_PATH, ...) and "problem", and the message starts with the code.
+     */
+
+    /**
+     *  A change set of new revisions of assets of one pack (CAssetRevisionRequest). The preview answers the plan
+     *  (CAssetRevisionPlan: the files per asset against the current revision, "missingObjects" the content to upload,
+     *  "plan" the job, "licence", "previewDigest"); the apply, with the digest of its preview and the missing content
+     *  (an upload or, in process, a folder), stores the content and queues the job of the set on the queue of the
+     *  reprocessing of the pack: "setId" and result.jobId. The set ends applied or failed with the job; a failure leaves the
+     *  current revisions as they were
+     */
+    virtual TAssetStoreStatus PublishRevision( const CORE::CString& commandId, const CAssetRevisionRequest& request, CAssetServiceDocument& result );
+    CORE::CFutureResult PublishRevisionAsync( const CORE::CString& commandId, const CAssetRevisionRequest& request );
+
+    /** A page (at most 200) of the revisions of an asset, newest first, with "currentRevision" and "needsReview" */
+    virtual TAssetStoreStatus GetAssetRevisions( const CORE::CString& assetId, UInt32 pageIndex, UInt32 pageSize, CAssetServiceDocument& result );
+    CORE::CFutureResult GetAssetRevisionsAsync( const CORE::CString& assetId, UInt32 pageIndex, UInt32 pageSize );
+
+    /** A change set: its document ("set"), its revisions and the state of its job */
+    virtual TAssetStoreStatus GetRevisionSet( const CORE::CString& setId, CAssetServiceDocument& result );
+    CORE::CFutureResult GetRevisionSetAsync( const CORE::CString& setId );
+
+    /**
+     *  At most RevisionFileMaxLength bytes ('length' 0: that many) of the content of a file of a revision ("entry": the key of
+     *  CAssetRevisionEntry::GetEntryKey()), from 'offset': "data" (base 64), "length", "sha256" and "sizeBytes" of the whole
+     *  file, the licence gates of the pack apply. A remote service gives the same: its client puts the answer together from
+     *  the smaller parts a message of the wire carries
+     */
+    virtual TAssetStoreStatus GetRevisionFile( const CORE::CString& assetId, Int64 revision, const CORE::CString& entry, UInt64 offset, UInt32 length, CAssetServiceDocument& result );
+    CORE::CFutureResult GetRevisionFileAsync( const CORE::CString& assetId, Int64 revision, const CORE::CString& entry, UInt64 offset, UInt32 length );
+
+    /** Makes an earlier revision of assets current again (revertsTo of the items of the request) as a new revision; preview and apply as PublishRevision() */
+    virtual TAssetStoreStatus SetCurrentRevision( const CORE::CString& commandId, const CAssetRevisionRequest& request, CAssetServiceDocument& result );
+    CORE::CFutureResult SetCurrentRevisionAsync( const CORE::CString& commandId, const CAssetRevisionRequest& request );
 
     virtual const CORE::CString& GetClassTypeName( void ) const GUCEF_VIRTUAL_OVERRIDE;
 

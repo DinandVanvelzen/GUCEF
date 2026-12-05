@@ -50,6 +50,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 const CORE::CString CAssetConversionRecord::OutcomeConverted = "converted";
+const CORE::CString CAssetConversionRecord::OutcomeNothingConverted = "nothing-converted";
 const CORE::CString CAssetConversionRecord::OutcomeRefused = "refused";
 const CORE::CString CAssetConversionRecord::OutcomeFailed = "failed";
 

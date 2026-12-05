@@ -63,6 +63,10 @@ namespace ASSETSTORE {
  *    <location>/staging/<job>/...                   not part of a pack: work in progress of the ingests and downloads
  *    <location>/generations/<pack folder>/previous  the previous generation of the regenerated intermediate and cooked outputs of
  *                                                   the pack, kept for a rollback (CAssetPackGenerations)
+ *    <location>/revisions/<pack folder>/...         the history of the adjusted revisions of the assets of the pack (CAssetRevisionStore)
+ *
+ *  The cooked area is the area of a target of the target table (CAssetTargetTable): "gucef-ogre3d" is the area of the default
+ *  target "ogre"; another enabled target has an area of its own with the same structure ("gucef-ogrenext").
  *
  *  The pack folder has two parts, "<site folder>/<pack name>": the folder of the web site the pack came from ("fab.com", the
  *  site name of the store provider, "disk" for packs from a disk) and then the folder of the pack, so the packs of two stores
@@ -91,9 +95,10 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CPackStorageLayout
 
     static const CORE::CString OriginalArea;            /**< "original" */
     static const CORE::CString IntermediateArea;        /**< "intermediate" */
-    static const CORE::CString CookedArea;              /**< "gucef-ogre3d" */
+    static const CORE::CString CookedArea;              /**< "gucef-ogre3d": the area of the default target (CAssetTargetTable::DefaultTargetId) */
     static const CORE::CString StagingArea;             /**< "staging" */
     static const CORE::CString GenerationsArea;         /**< "generations": the previous generation of the regenerated outputs of a pack (CAssetPackGenerations), not one of the three areas */
+    static const CORE::CString RevisionsArea;           /**< "revisions": the revision store of the packs (CAssetRevisionStore), not one of the areas of the files of a pack */
     static const CORE::CString RootPathMarker;          /**< "layout2:" */
     static const CORE::CString RigEditSuffix;           /**< ".rigedit.json": the rig edit document of an asset, an authored input of the intermediate area */
     static const CORE::CString RigTemplatesFileName;    /**< "rig-templates.json": the rig templates and clip candidates of the clip harvest, in the intermediate area of the default location beside the pack folders */
@@ -142,10 +147,20 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CPackStorageLayout
 
     /**
      *  Whether a file of the intermediate area is an authored input: a file people write there by hand or through the tools
-     *  (the rig edit document of an asset, "<asset path without extension>.rigedit.json"), not one a conversion makes. Authored
-     *  inputs are carried into the new intermediate of a regeneration and never deleted by a conversion; the list may grow.
+     *  (the rig edit document of an asset, "<asset path without extension>.rigedit.json", and the other kinds of the adjustment
+     *  kind table that are authored inputs), not one a conversion makes. Authored inputs are carried into the new intermediate
+     *  of a regeneration and never deleted by a conversion.
      */
     static bool IsAuthoredInput( const CORE::CString& path );
+
+    /** The area of an enabled target of the target table ("ogre": "gucef-ogre3d"); empty for an unknown or disabled target */
+    static CORE::CString GetTargetArea( const CORE::CString& targetId );
+
+    /** The area of the default target: CookedArea */
+    static CORE::CString GetDefaultTargetArea( void );
+
+    /** The areas of the enabled targets */
+    static void GetTargetAreas( CORE::CString::StringVector& areas );
 
     /** The root path to store in the pack record for a folder of version 2 */
     static CORE::CString MakeRootPath( const CORE::CString& packFolder );
@@ -183,13 +198,22 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CPackStorageLayout
     CORE::CString GetIntermediateFolder( const CORE::CString& locationRoot, const CORE::CString& profile ) const;
     CORE::CString GetCookedFolder( const CORE::CString& locationRoot, const CORE::CString& profile ) const;
 
+    /** The cooked folder of the target; the default target as GetCookedFolder(); empty for another target in version 1 or a target that is not enabled */
+    CORE::CString GetCookedFolder( const CORE::CString& locationRoot, const CORE::CString& profile, const CORE::CString& targetId ) const;
+
     /** Version 2: the VFS folder "<location>/generations/<pack folder>" that holds the previous generation of the regenerated outputs; version 1: empty */
     CORE::CString GetGenerationsFolder( const CORE::CString& locationRoot ) const;
+
+    /** Version 2: the VFS folder "<location>/revisions/<pack folder>" of the revision store of the pack; version 1: empty */
+    CORE::CString GetRevisionsFolder( const CORE::CString& locationRoot ) const;
 
     /** The logical path of the same folders: what 'Resolve' takes ("original", "intermediate", "converted/desktop") */
     CORE::CString GetOriginalPrefix( void ) const;
     CORE::CString GetIntermediatePrefix( const CORE::CString& profile ) const;
     CORE::CString GetCookedPrefix( const CORE::CString& profile ) const;
+
+    /** The logical path of the cooked folder of the target; empty for another target than the default in version 1 or a target that is not enabled */
+    CORE::CString GetCookedPrefix( const CORE::CString& profile, const CORE::CString& targetId ) const;
 
     /** The folder to show for the pack: the folder of the pack in layout 1, the original folder of the pack in layout 2 */
     CORE::CString GetBrowseFolder( const CORE::CString& locationRoot ) const;
@@ -205,8 +229,17 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CPackStorageLayout
     /** Every folder that only this pack owns, for removing it; empty when the pack is not inside a folder of the store */
     void GetOwnedFolders( const CORE::CString& locationRoot, CORE::CString::StringVector& folders ) const;
 
-    /** Whether the name is one of the three areas of a pack */
+    /** Whether the name is one of the areas of the files of a pack: the original, the intermediate and the area of an enabled target */
     static bool IsAreaName( const CORE::CString& name );
+
+    /**
+     *  The place of a file that a cache entry of the converter records, for an entry that was written where the VFS had
+     *  other names for the places (a staging folder that was put in place afterwards, a conversion into a mount of its
+     *  own). 'areaFolder' is the folder of the pack in the area as it is now, 'areaName' the area ("intermediate",
+     *  "gucef-ogre3d"), 'profile' the cook profile of a cooked file (empty for an intermediate file). A path that cannot
+     *  be placed in the folder is answered as it is: the caller checks where it lies before it uses it
+     */
+    static CORE::CString RelocateRecordedPath( const CORE::CString& recorded, const CORE::CString& areaFolder, const CORE::CString& areaName, const CORE::CString& profile );
 
     /** The VFS paths joined with one '/', both normalised */
     static CORE::CString Join( const CORE::CString& left, const CORE::CString& right );

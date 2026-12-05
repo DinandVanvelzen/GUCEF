@@ -81,6 +81,8 @@ CAssetSearchQuery::CAssetSearchQuery( void )
     , sourceItemIds()
     , groups()
     , subGroups()
+    , adjusted( -1 )
+    , needsReview( false )
     , resultKind( "assets" )
     , sort( "relevance" )
     , pageIndex( 0 )
@@ -151,6 +153,10 @@ CAssetSearchQuery::Serialize( CORE::CDataNode& domRootNode                      
         success = domRootNode.SetValuesOfChildByName( "sourceItemIds", sourceItemIds ) && success;
     success = domRootNode.SetValuesOfChildByName( "groups", groups ) && success;
     success = domRootNode.SetValuesOfChildByName( "subGroups", subGroups ) && success;
+    if ( adjusted >= 0 )
+        success = domRootNode.SetAttribute( "adjusted", adjusted ) && success;
+    if ( needsReview )
+        success = domRootNode.SetAttribute( "needsReview", needsReview ) && success;
     success = domRootNode.SetAttribute( "resultKind", resultKind ) && success;
     success = domRootNode.SetAttribute( "sort", sort ) && success;
     success = domRootNode.SetAttribute( "pageIndex", pageIndex ) && success;
@@ -220,6 +226,8 @@ CAssetSearchQuery::Deserialize( const CORE::CDataNode& domRootNode              
     domRootNode.GetValuesOfChildByName( "groups", groups );
     subGroups.clear();
     domRootNode.GetValuesOfChildByName( "subGroups", subGroups );
+    adjusted = domRootNode.GetAttributeValueOrChildValueByName( "adjusted" ).AsInt64( defaults.adjusted, true );
+    needsReview = domRootNode.GetAttributeValueOrChildValueByName( "needsReview" ).AsBool( defaults.needsReview, true );
     resultKind = domRootNode.GetAttributeValueOrChildValueByName( "resultKind" ).AsString( defaults.resultKind );
     sort = domRootNode.GetAttributeValueOrChildValueByName( "sort" ).AsString( defaults.sort );
     pageIndex = domRootNode.GetAttributeValueOrChildValueByName( "pageIndex" ).AsInt64( defaults.pageIndex, true );

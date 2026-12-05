@@ -60,6 +60,7 @@ CAssetStoreDownloadJob::CAssetStoreDownloadJob( void )
     , forIngest( false )
     , expectedRevision()
     , syncJobId()
+    , machineCaller( false )
     , state( ASSETDOWNLOAD_STATE_QUEUED )
     , status( ASSETSTORE_STATUS_OK )
     , message()
@@ -131,6 +132,8 @@ CAssetStoreDownloadJob::Serialize( CORE::CDataNode& domRootNode                 
         success = domRootNode.SetAttribute( "expectedRevision", expectedRevision ) && success;
     if ( !syncJobId.IsNULLOrEmpty() )
         success = domRootNode.SetAttribute( "syncJobId", syncJobId ) && success;
+    if ( machineCaller )
+        success = domRootNode.SetAttribute( "machineCaller", machineCaller ) && success;
     success = domRootNode.SetAttribute( "state", CORE::CString( AssetDownloadJobStateToString( state ) ) ) && success;
     success = domRootNode.SetAttribute( "status", CORE::CString( AssetStoreStatusToString( status ) ) ) && success;
     success = domRootNode.SetAttribute( "message", message ) && success;
@@ -168,6 +171,7 @@ CAssetStoreDownloadJob::Deserialize( const CORE::CDataNode& domRootNode         
     forIngest = domRootNode.GetAttributeValueOrChildValueByName( "forIngest" ).AsBool( false, true );
     expectedRevision = domRootNode.GetAttributeValueOrChildValueByName( "expectedRevision" ).AsString();
     syncJobId = domRootNode.GetAttributeValueOrChildValueByName( "syncJobId" ).AsString();
+    machineCaller = domRootNode.GetAttributeValueOrChildValueByName( "machineCaller" ).AsBool( false, true );
     state = AssetDownloadJobStateFromString( domRootNode.GetAttributeValueOrChildValueByName( "state" ).AsString() );
     status = AssetStoreStatusFromString( domRootNode.GetAttributeValueOrChildValueByName( "status" ).AsString( "ok" ) );
     message = domRootNode.GetAttributeValueOrChildValueByName( "message" ).AsString();

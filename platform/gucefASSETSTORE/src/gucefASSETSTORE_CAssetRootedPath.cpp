@@ -22,9 +22,6 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#include <limits.h>
-#include <stdlib.h>
-
 #ifndef GUCEF_CORE_DVCPPFILEUTILS_H
 #include "dvcppfileutils.h"
 #define GUCEF_CORE_DVCPPFILEUTILS_H
@@ -79,18 +76,16 @@ bool
 ResolveOnDisk( const CORE::CString& path, CORE::CString& resolved )
 {GUCEF_TRACE;
 
-    #if ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) )
-
     CORE::CString existing = path.ReplaceChar( '\\', '/' );
     while ( existing.Length() > 1 && '/' == existing[ existing.Length()-1 ] )
         existing = existing.CutChars( 1, false );
     CORE::CString rest;
     for ( UInt32 guard=0; guard<256; ++guard )
     {
-        char buffer[ PATH_MAX ];
-        if ( GUCEF_NULL != ::realpath( existing.C_String(), buffer ) )
+        CORE::CString real;
+        if ( CORE::ResolveRealPath( existing, real ) )
         {
-            resolved = buffer;
+            resolved = real.ReplaceChar( '\\', '/' );
             if ( !rest.IsNULLOrEmpty() )
                 resolved = ( '/' == resolved[ resolved.Length()-1 ] ? resolved : resolved + "/" ) + rest;
             return true;
@@ -103,14 +98,6 @@ ResolveOnDisk( const CORE::CString& path, CORE::CString& resolved )
         existing = existing.SubstrToIndex( (UInt32) slash, true );
     }
     return false;
-
-    #else
-
-    // no resolution of links here: the paths are compared as they are
-    resolved = path.ReplaceChar( '\\', '/' );
-    return true;
-
-    #endif
 }
 
 }
@@ -136,12 +123,13 @@ CAssetRootedPath::IsValidRootId( const CORE::CString& id )
 
     if ( id.IsNULLOrEmpty() || id.Length() > MaxRootIdLength )
         return false;
-    const char first = id[ 0 ];
+    const char* bytes = id.C_String();
+    const char first = bytes[ 0 ];
     if ( first < 'a' || first > 'z' )
         return false;
-    for ( UInt32 i=1; i<id.Length(); ++i )
+    for ( UInt32 i=1; i+1<id.ByteSize(); ++i )
     {
-        const char c = id[ i ];
+        const char c = bytes[ i ];
         if ( !( ( c >= 'a' && c <= 'z' ) || ( c >= '0' && c <= '9' ) || '-' == c ) )
             return false;
     }
@@ -166,9 +154,10 @@ CAssetRootedPath::IsSafeRelativePath( const CORE::CString& path, bool allowEmpty
         problem = "the path is longer than " + CORE::ToString( MaxRelativePathLength ) + " characters";
         return false;
     }
-    for ( UInt32 i=0; i<path.Length(); ++i )
+    const char* bytes = path.C_String();
+    for ( UInt32 i=0; i+1<path.ByteSize(); ++i )
     {
-        const unsigned char c = (unsigned char) path[ i ];
+        const unsigned char c = (unsigned char) bytes[ i ];
         if ( c < 0x20 || 0x7F == c )
         {
             problem = "the path holds a control character";

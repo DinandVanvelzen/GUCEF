@@ -91,6 +91,7 @@
 
 #ifndef GUCEF_ASSETSTORE_CASSETREPROCESSBUDGET_H
 #include "gucefASSETSTORE_CAssetReprocessBudget.h"
+#include "gucefASSETSTORE_CAssetReprocessGuard.h"
 #define GUCEF_ASSETSTORE_CASSETREPROCESSBUDGET_H
 #endif /* GUCEF_ASSETSTORE_CASSETREPROCESSBUDGET_H ? */
 
@@ -113,6 +114,21 @@
 #include "gucefASSETSTORE_CAssetPackGenerations.h"
 #define GUCEF_ASSETSTORE_CASSETPACKGENERATIONS_H
 #endif /* GUCEF_ASSETSTORE_CASSETPACKGENERATIONS_H ? */
+
+#ifndef GUCEF_ASSETSTORE_CASSETREVISIONWRITER_H
+#include "gucefASSETSTORE_CAssetRevisionWriter.h"
+#define GUCEF_ASSETSTORE_CASSETREVISIONWRITER_H
+#endif /* GUCEF_ASSETSTORE_CASSETREVISIONWRITER_H ? */
+
+#ifndef GUCEF_ASSETSTORE_CASSETREVISIONRECORDS_H
+#include "gucefASSETSTORE_CAssetRevisionRecords.h"
+#define GUCEF_ASSETSTORE_CASSETREVISIONRECORDS_H
+#endif /* GUCEF_ASSETSTORE_CASSETREVISIONRECORDS_H ? */
+
+#ifndef GUCEF_MT_CSCOPEMUTEX_H
+#include "gucefMT_CScopeMutex.h"
+#define GUCEF_MT_CSCOPEMUTEX_H
+#endif /* GUCEF_MT_CSCOPEMUTEX_H ? */
 
 #ifndef GUCEF_ASSETSTORE_CASSETSYNCMARKSTORE_H
 #include "gucefASSETSTORE_CAssetSyncMarkStore.h"
@@ -456,6 +472,75 @@ HistoryNames( CIAssetStoreService& service, const CString& packId, const CString
     return false;
 }
 
+/** Publishes a rig mapping of the asset as a revision (preview, apply, the job): the state of the set at the end */
+CString
+PublishRigMapping( CIAssetStoreService& service, const CString& packId, const CString& assetId, const CString& fileName, const CString& content,
+                   const CString& work, CString* setId = GUCEF_NULL )
+{
+    CDynamicBuffer bytes;
+    bytes.Append( content.C_String(), content.ByteSize() - 1 );
+    CAssetRevisionEntry entry;
+    entry.kind = "rig-mapping";
+    entry.tier = CAssetRevisionEntry::TierIntermediate;
+    entry.relativePath = fileName;
+    entry.sha256 = Sha256Of( bytes );
+    entry.sizeBytes = bytes.GetDataSize();
+    if ( !WriteVfsFile( work + "/" + entry.sha256, bytes ) )
+        return "no-work-file";
+    CAssetServiceDocument revisions;
+    if ( ASSETSTORE_STATUS_OK != service.GetAssetRevisions( assetId, 0, 0, revisions ) )
+        return "no-revisions";
+    CAssetRevisionRequest request;
+    request.packId = packId;
+    request.notes = "a rig mapping";
+    request.caller = "test-owner";
+    request.sourceVfsFolder = work;
+    CAssetRevision item;
+    item.assetId = assetId;
+    item.parentRevision = revisions.document.GetAttributeValueOrChildValueByName( "currentRevision" ).AsInt64( 0, true );
+    item.entries.push_back( entry );
+    request.assets.push_back( item );
+    CAssetServiceDocument preview;
+    request.mode = CAssetRevisionRequest::ModePreview;
+    if ( ASSETSTORE_STATUS_OK != service.PublishRevision( CString::Empty, request, preview ) )
+        return "preview:" + preview.message;
+    request.mode = CAssetRevisionRequest::ModeApply;
+    request.previewDigest = preview.document.GetAttributeValueOrChildValueByName( "previewDigest" ).AsString( CString::Empty, true );
+    CAssetServiceDocument applied;
+    if ( ASSETSTORE_STATUS_OK != service.PublishRevision( CString::Empty, request, applied ) )
+        return "apply:" + applied.message;
+    CAssetJobEntry job;
+    for ( UInt32 waited=0; waited<60000 && !( ASSETSTORE_STATUS_OK == service.GetJob( applied.jobId, job ) && job.IsEnded() ); waited+=10 )
+        PumpFor( 10 );
+    const CString set = applied.document.GetAttributeValueOrChildValueByName( "setId" ).AsString( CString::Empty, true );
+    if ( GUCEF_NULL != setId )
+        *setId = set;
+    CAssetServiceDocument document;
+    if ( ASSETSTORE_STATUS_OK != service.GetRevisionSet( set, document ) || GUCEF_NULL == document.document.FindChild( "set" ) )
+        return "no-set:" + job.message;
+    return document.document.FindChild( "set" )->GetAttributeValueOrChildValueByName( "state" ).AsString( CString::Empty, true );
+}
+
+Int64
+CurrentRevisionOf( CIAssetStoreService& service, const CString& assetId )
+{
+    CAssetServiceDocument revisions;
+    if ( ASSETSTORE_STATUS_OK != service.GetAssetRevisions( assetId, 0, 0, revisions ) )
+        return -1;
+    return revisions.document.GetAttributeValueOrChildValueByName( "currentRevision" ).AsInt64( -1, true );
+}
+
+CString
+AssetIdByName( CPrimaryAssetStore& store, const CString& packId, const CString& name )
+{
+    TAssetRecordVector assets;
+    store.GetAssets( packId, assets );
+    for ( size_t a=0; a<assets.size(); ++a )
+        if ( assets[ a ].name == name )
+            return assets[ a ].assetId;
+    return CString::Empty;
+}
+
 /*-------------------------------------------------------------------------*/
 
 void
@@ -553,15 +638,18 @@ RunReprocessSuite( SReprocessFixture& fixture )
     GUCEF_TESTFW_TESTCASE( ( fixture.label + ": pack_regenerate_intermediate replaces the outputs in one swap, keeps the previous generation, reports before and after and writes the audit" ).C_String() )
         try
         {
-            // two rig edit documents were written into the intermediate: authored inputs the regeneration carries over
+            // two rig edit documents, a rig mapping and an authored clip were written into the intermediate: authored inputs the regeneration carries over
             const CString rigEdit = "{ \"format\": \"gucef.rigedit\", \"version\": 1, \"operations\": [] }";
+            const CString rigMap = "{ \"format\": \"gucef.rigmap\", \"bones\": {} }";
             ASSERT_TRUE( WriteVfsFile( intermediate + "/SM_Rock_01.rigedit.json", rigEdit ) && WriteVfsFile( intermediate + "/Sub/Deep/Thing.rigedit.json", rigEdit + " " ) );
+            ASSERT_TRUE( WriteVfsFile( intermediate + "/SM_Rock_01.rigmap.json", rigMap ) && WriteVfsFile( intermediate + "/SM_Rock_01.authored-clips/walk.gucanim", CString( "clip" ) ) );
             hook.SetVersion( 2 );
             CAssetJobEntry job;
             CAssetServiceDocument result;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == RunJob( service, MakeReprocess( CAssetPipelineOperations::PackRegenerateIntermediate, packId ), job, result ) );
             ASSERT_TRUE( rigEdit == ReadText( intermediate + "/SM_Rock_01.rigedit.json" ) && rigEdit + " " == ReadText( intermediate + "/Sub/Deep/Thing.rigedit.json" ) );
-            ASSERT_TRUE( 2 == Number( result.document, "intermediate/authoredInputsCarried" ) );
+            ASSERT_TRUE( rigMap == ReadText( intermediate + "/SM_Rock_01.rigmap.json" ) && "clip" == ReadText( intermediate + "/SM_Rock_01.authored-clips/walk.gucanim" ) );
+            ASSERT_TRUE( 4 == Number( result.document, "intermediate/authoredInputsCarried" ) );
             ASSERT_TRUE( rigEdit == ReadText( generations + "/previous/intermediate/SM_Rock_01.rigedit.json" ) );
             ASSERT_TRUE( ASSETJOB_STATE_DONE == job.state && "reprocess" == job.kind );
             ASSERT_TRUE( hook.GetLastRequest().reconvert && !hook.GetLastRequest().cookOnly && hook.GetLastRequest().assetGlobs.empty() );
@@ -699,6 +787,128 @@ RunReprocessSuite( SReprocessFixture& fixture )
         }
     GUCEF_TESTFW_TESTCASE_END;
 
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": a regeneration puts the current revisions in place: intermediate entries into the new intermediate of the asset, target entries onto its new cooked files; a withheld entry makes the asset need review" ).C_String() )
+        try
+        {
+            CAssetPackRecord pack;
+            TAssetRecordVector assets;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( packId, pack ) && ASSETSTORE_STATUS_OK == store.GetAssets( packId, assets ) );
+            const CAssetRecord* tree = FindAsset( assets, "SM_Tree_01" );
+            ASSERT_TRUE( GUCEF_NULL != tree );
+            const CString treeId = GUCEF_NULL != tree ? tree->assetId : CString::Empty;
+            const CPackStorageLayout layout( pack.rootPath );
+            const CString root = store.GetLocationRoot( pack.locationId );
+            const CString uploads = root + "/staging/revision-uploads";
+            CAssetRevisionWriter writer( layout, root, CAssetStoreGlobal::Instance()->GetAdjustmentKindTable(), CAssetStoreGlobal::Instance()->GetTargetTable() );
+            CString code, problem;
+
+            // revision 1 of the rock: a rig mapping, a LOD mesh the cook does not write and a material script whose base the cook does not write
+            const CString rigMap = "{ \"format\": \"gucef.rigmap\", \"revision\": 1 }";
+            const CString lod = "lod mesh of the tree";
+            const CString script = "material SM_Tree_01_m\n{\n}\n";
+            CAssetRevisionSet set;
+            set.packId = packId;
+            set.createdUtcMs = 1700000000000;
+            set.setId = CAssetRevisionSet::MakeSetId( packId, set.createdUtcMs );
+            set.kind = CAssetRevisionSet::KindPublish;
+            set.authorKind = CAssetRevisionSet::AuthorOwner;
+            set.notes = "tree adjustments";
+            set.baseRevisions[ treeId ] = 0;
+            CAssetRevisionStore::TRevisionVector revisions( 1 );
+            revisions[ 0 ].assetId = treeId;
+            revisions[ 0 ].assetPath = "SM_Tree_01.fbx";
+            revisions[ 0 ].revision = 1;
+            revisions[ 0 ].parentRevision = 0;
+            const char* names[] = { "SM_Tree_01.rigmap.json", "SM_Tree_01_lod1.mesh", "SM_Tree_01_m.material" };
+            const char* kinds[] = { "rig-mapping", "ogre-lod", "ogre-material" };
+            const CString contents[] = { rigMap, lod, script };
+            for ( UInt32 e=0; e<3; ++e )
+            {
+                CAssetRevisionEntry entry;
+                entry.kind = kinds[ e ];
+                entry.relativePath = names[ e ];
+                CDynamicBuffer bytes;
+                bytes.Append( contents[ e ].C_String(), contents[ e ].ByteSize() - 1 );
+                entry.sha256 = Sha256Of( bytes );
+                entry.sizeBytes = bytes.GetDataSize();
+                entry.tier = 0 == e ? CAssetRevisionEntry::TierIntermediate : CAssetRevisionEntry::TierTarget;
+                if ( e > 0 )
+                {
+                    entry.targetId = "ogre";
+                    entry.cookerId = "assetcookerOGRE";
+                    entry.cookerVersion = 6;
+                }
+                if ( 2 == e )
+                    entry.baseDigest = Sha256Of( bytes );
+                ASSERT_TRUE( WriteVfsFile( uploads + "/" + entry.sha256, bytes ) );
+                revisions[ 0 ].entries.push_back( entry );
+            }
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == writer.StoreSet( set, revisions, uploads, false, code, problem ) );
+            set.state = CAssetRevisionSet::StateApplied;
+            {
+                MT::CScopeMutex lock( store.GetIndexLock() );
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == writer.RecordStored( store.GetCatalogue(), set, problem ) );
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == writer.FinishSet( store.GetCatalogue(), set, CAssetRevisionRecords::OriginPublish, problem ) );
+            }
+
+            hook.SetVersion( 6 );
+            CAssetReprocessRequest spec;
+            spec.operation = CAssetPipelineOperations::AssetRegenerateIntermediate;
+            spec.packId = packId;
+            spec.assets.push_back( "original/SM_Tree_01.fbx" );
+            CAssetJobEntry job;
+            CAssetServiceDocument result;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == RunJob( service, MakeReprocess( spec ), job, result ) );
+            ASSERT_TRUE( ASSETJOB_STATE_DONE == job.state );
+            ASSERT_TRUE( rigMap == ReadText( intermediate + "/SM_Tree_01.rigmap.json" ) && 1 == Number( result.document, "intermediate/revisionFilesPlaced" ) );
+            ASSERT_TRUE( lod == ReadText( cooked + "/SM_Tree_01/SM_Tree_01_lod1.mesh" ) && !vfs.FileExists( cooked + "/SM_Tree_01/SM_Tree_01_m.material" ) );
+            ASSERT_TRUE( "cooked SM_Tree_01 v6" == ReadText( cooked + "/SM_Tree_01.mesh" ) && "converted SM_Rock_01 v4" == ReadText( intermediate + "/SM_Rock_01.gltf" ) );
+            ASSERT_TRUE( 1 == Number( result.document, "intermediate/overlay/applied" ) && 1 == Number( result.document, "intermediate/overlay/withheld" ) );
+            CORE::CDataTableQuery query;
+            query.WhereEquals( "asset_id", CVariant( treeId ) );
+            CAssetCatalogue::TRowVector rows;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetCatalogue().Select( CAssetRevisionRecords::AssetStateTable, query, rows ) && 1 == rows.size() );
+            ASSERT_TRUE( !rows.empty() && CAssetCatalogue::GetBool( rows[ 0 ], "needs_review" ) && 1 == CAssetCatalogue::GetInt( rows[ 0 ], "current_revision" ) );
+
+            // revision 0 made current: the next regeneration takes the adjustment files away and the asset needs no review
+            CAssetRevisionSet back;
+            back.packId = packId;
+            back.createdUtcMs = set.createdUtcMs + 1;
+            back.setId = CAssetRevisionSet::MakeSetId( packId, back.createdUtcMs );
+            back.kind = CAssetRevisionSet::KindMakeCurrent;
+            back.authorKind = CAssetRevisionSet::AuthorOwner;
+            back.notes = "back to the original";
+            back.baseRevisions[ treeId ] = 1;
+            CAssetRevisionStore::TRevisionVector zero( 1 );
+            zero[ 0 ].assetId = treeId;
+            zero[ 0 ].assetPath = "SM_Tree_01.fbx";
+            zero[ 0 ].revision = 2;
+            zero[ 0 ].parentRevision = 1;
+            zero[ 0 ].revertsTo = 0;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == writer.StoreSet( back, zero, uploads, false, code, problem ) );
+            back.state = CAssetRevisionSet::StateApplied;
+            {
+                MT::CScopeMutex lock( store.GetIndexLock() );
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == writer.RecordStored( store.GetCatalogue(), back, problem ) );
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == writer.FinishSet( store.GetCatalogue(), back, CAssetRevisionRecords::OriginMakeCurrent, problem ) );
+            }
+            hook.SetVersion( 7 );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == RunJob( service, MakeReprocess( spec ), job, result ) );
+            ASSERT_TRUE( ASSETJOB_STATE_DONE == job.state );
+            ASSERT_TRUE( !vfs.FileExists( intermediate + "/SM_Tree_01.rigmap.json" ) && 1 == Number( result.document, "intermediate/revisionFilesRemoved" ) );
+            // the cooked folder of the asset is cooked anew: the file of the earlier revision is gone before the overlay looks
+            ASSERT_TRUE( !vfs.FileExists( cooked + "/SM_Tree_01/SM_Tree_01_lod1.mesh" ) && 0 == Number( result.document, "intermediate/overlay/removed" ) );
+            ASSERT_TRUE( "converted SM_Rock_01 v4" == ReadText( intermediate + "/SM_Rock_01.gltf" ) );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetCatalogue().Select( CAssetRevisionRecords::AssetStateTable, query, rows ) && 1 == rows.size() );
+            ASSERT_TRUE( !rows.empty() && !CAssetCatalogue::GetBool( rows[ 0 ], "needs_review" ) && !CAssetCatalogue::GetBool( rows[ 0 ], "adjusted" ) );
+            vfs.DeleteDir( uploads, true );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
     GUCEF_TESTFW_TESTCASE( ( fixture.label + ": one reprocessing of a pack at a time: a second one waits for the pack while the first runs (not refused), a cancel ends the first and the second goes on" ).C_String() )
         try
         {
@@ -756,6 +966,21 @@ RunReprocessSuite( SReprocessFixture& fixture )
         }
     GUCEF_TESTFW_TESTCASE_END;
 
+    const CString revisionWork = fixture.base + "/incoming/revision-work";
+    const CString rockMapping = "{ \"format\": \"gucef.rigmap\", \"bones\": \"rock\" }";
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": a revision of the pack before its original is downloaded again: the rig mapping of the rock is current" ).C_String() )
+        try
+        {
+            const CString rockId = AssetIdByName( store, packId, "SM_Rock_01" );
+            ASSERT_TRUE( !rockId.IsNULLOrEmpty() && "applied" == PublishRigMapping( service, packId, rockId, "SM_Rock_01.rigmap.json", rockMapping, revisionWork ) );
+            ASSERT_TRUE( 1 == CurrentRevisionOf( service, rockId ) && rockMapping == ReadText( intermediate + "/SM_Rock_01.rigmap.json" ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
     GUCEF_TESTFW_TESTCASE( ( fixture.label + ": pack_redownload_original of the same files is verified identical: no new pack; a damaged original file is put back" ).C_String() )
         try
         {
@@ -770,6 +995,8 @@ RunReprocessSuite( SReprocessFixture& fixture )
             const CDataNode* node = result.document.FindChild( "redownload" );
             ASSERT_TRUE( GUCEF_NULL != node && node->GetValuesOfChildByName( "repairedFiles", repaired ) && 1 == repaired.size() );
             ASSERT_TRUE( 1 == CountHistory( service, packId, "reprocess:redownload" ) );
+            // the revision of the pack stays current with its file
+            ASSERT_TRUE( 1 == CurrentRevisionOf( service, AssetIdByName( store, packId, "SM_Rock_01" ) ) && rockMapping == ReadText( intermediate + "/SM_Rock_01.rigmap.json" ) );
         }
         catch ( ... )
         {
@@ -798,6 +1025,32 @@ RunReprocessSuite( SReprocessFixture& fixture )
             CAssetServiceDocument again;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == RunJob( service, MakeReprocess( CAssetPipelineOperations::PackRedownloadOriginal, packId ), job, again ) );
             ASSERT_TRUE( ASSETJOB_STATE_FAILED == job.state && "superseded" == Text( again.document, "redownload/outcome" ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": after a download of changed files the revisions stay with the superseded pack; the new pack starts at revision 0 and takes a publication of its own" ).C_String() )
+        try
+        {
+            const CString newPackId = CurrentPackOfItem( store );
+            ASSERT_TRUE( !newPackId.IsNULLOrEmpty() && newPackId != packId );
+            const CString oldRock = AssetIdByName( store, packId, "SM_Rock_01" );
+            const CString newRock = AssetIdByName( store, newPackId, "SM_Rock_01" );
+            ASSERT_TRUE( !newRock.IsNULLOrEmpty() && newRock != oldRock );
+            ASSERT_TRUE( 1 == CurrentRevisionOf( service, oldRock ) && rockMapping == ReadText( intermediate + "/SM_Rock_01.rigmap.json" ) );
+            ASSERT_TRUE( 0 == CurrentRevisionOf( service, newRock ) );
+            CAssetPackRecord newPack;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( newPackId, newPack ) );
+            const CPackStorageLayout newLayout( newPack.rootPath );
+            const CString newIntermediate = newLayout.GetIntermediateFolder( store.GetLocationRoot( newPack.locationId ), CString::Empty );
+            ASSERT_TRUE( !vfs.FileExists( newIntermediate + "/SM_Rock_01.rigmap.json" ) );
+            const CString newMapping = "{ \"format\": \"gucef.rigmap\", \"bones\": \"new rock\" }";
+            ASSERT_TRUE( "applied" == PublishRigMapping( service, newPackId, newRock, "SM_Rock_01.rigmap.json", newMapping, revisionWork ) );
+            ASSERT_TRUE( 1 == CurrentRevisionOf( service, newRock ) && newMapping == ReadText( newIntermediate + "/SM_Rock_01.rigmap.json" ) );
+            ASSERT_TRUE( 1 == CurrentRevisionOf( service, oldRock ) && rockMapping == ReadText( intermediate + "/SM_Rock_01.rigmap.json" ) );
         }
         catch ( ... )
         {
@@ -1452,6 +1705,39 @@ RunReprocessBudgetTests( void )
             valid.AddChildWithValue( "memoryBudgetMB", CVariant( (UInt32) 4096 ) );
             ASSERT_TRUE( settings.ApplyChanges( valid, errors ) && errors.empty() );
             ASSERT_TRUE( 3 == settings.maxConcurrentJobs && settings.limitOwner && 4096 == settings.memoryBudgetMB && 64 == settings.maxQueuedJobs );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( "Reprocess guard: publications of a pack are counted apart from its reprocessing jobs, each by its own limit with the same default; WouldAdmit() says it without counting" )
+        try
+        {
+            CAssetReprocessSettings settings;
+            ASSERT_TRUE( 4 == settings.maxJobsPerPackPerHour && 4 == settings.maxPublishesPerPackPerHour );
+            CDataNode changes( "reprocess", GUCEF_DATATYPE_OBJECT );
+            changes.SetAttribute( "maxPublishesPerPackPerHour", "2" );
+            changes.SetAttribute( "maxJobsPerPackPerHour", "1" );
+            CString::StringMap errors;
+            ASSERT_TRUE( settings.ApplyChanges( changes, errors ) && 2 == settings.maxPublishesPerPackPerHour );
+            CAssetReprocessGuard guard;
+            guard.Configure( settings );
+            TAssetStoreStatus status = ASSETSTORE_STATUS_OK;
+            CString reason;
+            const Int64 now = 100000000;
+            ASSERT_TRUE( guard.Admit( "pk1", true, false, 0, now, status, reason ) );
+            ASSERT_TRUE( !guard.Admit( "pk1", true, false, 0, now + 1, status, reason ) && reason.HasSubstr( "maxJobsPerPackPerHour" ) >= 0 );
+            // the used up reprocessing leaves the publications of the pack
+            ASSERT_TRUE( guard.WouldAdmit( "pk1", true, false, 0, now + 2, reason, true ) );
+            ASSERT_TRUE( guard.Admit( "pk1", true, false, 0, now + 3, status, reason, true ) && guard.Admit( "pk1", true, false, 0, now + 4, status, reason, true ) );
+            ASSERT_TRUE( !guard.WouldAdmit( "pk1", true, false, 0, now + 5, reason, true ) );
+            ASSERT_TRUE( reason.HasSubstr( "publications of pack pk1" ) >= 0 && reason.HasSubstr( "maxPublishesPerPackPerHour 2" ) >= 0 );
+            ASSERT_TRUE( !guard.Admit( "pk1", true, false, 0, now + 6, status, reason, true ) && ASSETSTORE_STATUS_RATE_LIMITED == status );
+            // another pack, the owner, and an hour later
+            ASSERT_TRUE( guard.WouldAdmit( "pk2", true, false, 0, now + 7, reason, true ) && guard.WouldAdmit( "pk1", false, true, 0, now + 8, reason, true ) );
+            ASSERT_TRUE( guard.WouldAdmit( "pk1", true, false, 0, now + 3700000, reason, true ) );
         }
         catch ( ... )
         {

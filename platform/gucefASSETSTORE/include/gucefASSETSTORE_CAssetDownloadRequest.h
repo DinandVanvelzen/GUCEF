@@ -68,6 +68,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetDownloadRequest : public CORE::CIDataNod
     CORE::CString locationId;               /**< empty: the default location */
     CORE::CString expectedRevision;         /**< the tagged effective revision of the item the library sync planned with (CAssetItemRevision); empty for a manual download */
     CORE::CString syncJobId;                /**< the library sync job that queued the download, empty for a manual download */
+    bool machineCaller;                     /**< asked by a machine or another caller that is not the owner: its ingest is one of a machine caller (CAssetIngestRequest::machineCaller) */
     UInt64 expectedBytes;                   /**< the size the download is expected to have, 0 when not known: chooses whether the scratch staging area has room for it */
 
     CAssetDownloadRequest( void );

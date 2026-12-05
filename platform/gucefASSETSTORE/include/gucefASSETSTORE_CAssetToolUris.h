@@ -88,6 +88,9 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetToolUris
     /** "assettools://jobs/<jobId>/result" */
     static CORE::CString ForJobResult( const CORE::CString& jobId );
 
+    /** "assettools://sheets/<captureId>": a contact sheet render_sheet gave out */
+    static CORE::CString ForSheet( const CORE::CString& captureId );
+
     /** "assettools://store/<kind>/<id>" (kind "assets", "packs") and "assettools://store/licences/<id>/text" */
     static CORE::CString ForStoreRecord( const CORE::CString& kind, const CORE::CString& id );
     static CORE::CString ForStoreLicenceText( const CORE::CString& licenceId );

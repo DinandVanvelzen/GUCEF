@@ -91,6 +91,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetJobEntry : public CORE::CIDataNodeSerial
     Int64 createdAtMs;                    /**< UTC milliseconds since the Unix epoch */
     Int64 updatedAtMs;
     CORE::CString ownerDevice;            /**< the device that started it, empty in the process of the store */
+    CORE::CString followJobId;            /**< the job that carries the work on once this one is done (the ingest of a download for the primary store), empty for none */
 
     CAssetJobEntry( void );
     virtual ~CAssetJobEntry() GUCEF_VIRTUAL_OVERRIDE;

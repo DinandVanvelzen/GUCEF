@@ -65,6 +65,7 @@ CAssetPipelineRequest::CAssetPipelineRequest( void )
     , arguments()
     , machineCaller( false )
     , bypassLicence( false )
+    , observer( GUCEF_NULL )
 {GUCEF_TRACE;
 
 }

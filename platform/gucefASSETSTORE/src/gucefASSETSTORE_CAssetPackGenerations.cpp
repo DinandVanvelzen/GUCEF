@@ -43,6 +43,10 @@
 #define GUCEF_ASSETSTORE_CASSETSTOREJSON_H
 #endif /* GUCEF_ASSETSTORE_CASSETSTOREJSON_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H
+#include "gucefASSETSTORE_CAssetStoreGlobal.h"
+#define GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H
+#endif /* GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H ? */
 #include "gucefASSETSTORE_CAssetPackGenerations.h"
 
 /*-------------------------------------------------------------------------//
@@ -73,7 +77,7 @@ bool
 IsKnownArea( const CORE::CString& area )
 {GUCEF_TRACE;
 
-    return CPackStorageLayout::IntermediateArea == area || CPackStorageLayout::CookedArea == area;
+    return CPackStorageLayout::IntermediateArea == area || CAssetStoreGlobal::Instance()->GetTargetTable().IsEnabledTargetArea( area );
 }
 
 }
@@ -162,8 +166,9 @@ CAssetPackGenerations::GetCurrentFolder( const CORE::CString& area ) const
 
     if ( CPackStorageLayout::IntermediateArea == area )
         return m_layout.GetIntermediateFolder( m_locationRoot, CORE::CString::Empty );
-    if ( CPackStorageLayout::CookedArea == area )
-        return m_layout.GetCookedFolder( m_locationRoot, CORE::CString::Empty );
+    const CAssetTarget* target = CAssetStoreGlobal::Instance()->GetTargetTable().FindByArea( area );
+    if ( GUCEF_NULL != target && target->enabled )
+        return m_layout.GetCookedFolder( m_locationRoot, CORE::CString::Empty, target->targetId );
     return CORE::CString::Empty;
 }
 
@@ -198,8 +203,11 @@ CAssetPackGenerations::GetPreviousAreas( CORE::CString::StringVector& areas ) co
     const CORE::CString previous = GetPreviousFolder();
     if ( vfs.DirExists( Join( previous, CPackStorageLayout::IntermediateArea ) ) )
         areas.push_back( CPackStorageLayout::IntermediateArea );
-    if ( vfs.DirExists( Join( previous, CPackStorageLayout::CookedArea ) ) )
-        areas.push_back( CPackStorageLayout::CookedArea );
+    CORE::CString::StringVector targetAreas;
+    CPackStorageLayout::GetTargetAreas( targetAreas );
+    for ( size_t a=0; a<targetAreas.size(); ++a )
+        if ( vfs.DirExists( Join( previous, targetAreas[ a ] ) ) )
+            areas.push_back( targetAreas[ a ] );
 }
 
 /*-------------------------------------------------------------------------*/

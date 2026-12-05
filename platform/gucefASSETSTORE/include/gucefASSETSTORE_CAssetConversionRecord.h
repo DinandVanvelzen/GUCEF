@@ -57,21 +57,24 @@ namespace ASSETSTORE {
  *  (relative to the pack root), when it ran and the counts of the report. The versions let a later run see that the
  *  conversion is stale: CIAssetConverterHook::IsConversionStale().
  *
- *  The outcome is "converted" (the report has no errors), "refused" (the converter would not convert the pack, for
- *  example its licence record does not allow it) or "failed" (the conversion ran and the report has errors; the pack
- *  stays as original). An empty outcome says the pack was never converted.
+ *  The outcome is "converted" (the report has no errors), "nothing-converted" (no errors, and no asset of the pack was
+ *  converted: nothing reads what the pack holds, or it holds nothing to convert; the pack stays as original), "refused"
+ *  (the converter would not convert the pack, for example its licence record does not allow it) or "failed" (the
+ *  conversion ran and the report has errors; the pack stays as original). An empty outcome says the pack was never
+ *  converted.
  */
 class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetConversionRecord : public CORE::CIDataNodeSerializable
 {
     public:
 
     static const CORE::CString OutcomeConverted;        /**< "converted" */
+    static const CORE::CString OutcomeNothingConverted; /**< "nothing-converted" */
     static const CORE::CString OutcomeRefused;          /**< "refused" */
     static const CORE::CString OutcomeFailed;           /**< "failed" */
 
     CORE::CString profile;                              /**< the cook profile, the folder name below "converted/" */
     CORE::CString::StringSet converters;                /**< "name/version" of the parts that made the conversion */
-    CORE::CString outcome;                              /**< "converted", "refused" or "failed"; empty: never converted */
+    CORE::CString outcome;                              /**< "converted", "nothing-converted", "refused" or "failed"; empty: never converted */
     CORE::CString reason;                               /**< why it was refused or failed */
     CORE::CString reportPath;                           /**< logical path of the layout of the pack ("intermediate/report.json"), empty without a report */
     Int64 convertedAtMs;                                /**< UTC milliseconds since the Unix epoch */

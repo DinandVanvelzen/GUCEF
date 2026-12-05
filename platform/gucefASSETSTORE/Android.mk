@@ -23,6 +23,8 @@ LOCAL_MODULE_FILENAME := libgucefASSETSTORE
 
 LOCAL_SRC_FILES := \
   src/gucefASSETSTORE.cpp \
+  src/gucefASSETSTORE_CAssetAdjustmentKind.cpp \
+  src/gucefASSETSTORE_CAssetAdjustmentKindTable.cpp \
   src/gucefASSETSTORE_CAssetAnalysisBatch.cpp \
   src/gucefASSETSTORE_CAssetAnalysisTaskConsumer.cpp \
   src/gucefASSETSTORE_CAssetAnalysisTaskData.cpp \
@@ -30,6 +32,8 @@ LOCAL_SRC_FILES := \
   src/gucefASSETSTORE_CAssetAudioProps.cpp \
   src/gucefASSETSTORE_CAssetCatalogue.cpp \
   src/gucefASSETSTORE_CAssetCatalogueChange.cpp \
+  src/gucefASSETSTORE_CAssetCatalogueCuration.cpp \
+  src/gucefASSETSTORE_CAssetCatalogueWriteTool.cpp \
   src/gucefASSETSTORE_CAssetCategoryRule.cpp \
   src/gucefASSETSTORE_CAssetClassification.cpp \
   src/gucefASSETSTORE_CAssetClipRecords.cpp \
@@ -48,6 +52,7 @@ LOCAL_SRC_FILES := \
   src/gucefASSETSTORE_CAssetFileRecord.cpp \
   src/gucefASSETSTORE_CAssetFileServingGate.cpp \
   src/gucefASSETSTORE_CAssetFileSet.cpp \
+  src/gucefASSETSTORE_CAssetFindAndImportPrompt.cpp \
   src/gucefASSETSTORE_CAssetFormatPolicy.cpp \
   src/gucefASSETSTORE_CAssetImageHeaderProbe.cpp \
   src/gucefASSETSTORE_CAssetIngestEventData.cpp \
@@ -109,6 +114,18 @@ LOCAL_SRC_FILES := \
   src/gucefASSETSTORE_CAssetReprocessGuard.cpp \
   src/gucefASSETSTORE_CAssetReprocessRequest.cpp \
   src/gucefASSETSTORE_CAssetReprocessSettings.cpp \
+  src/gucefASSETSTORE_CAssetRevision.cpp \
+  src/gucefASSETSTORE_CAssetRevisionEntry.cpp \
+  src/gucefASSETSTORE_CAssetRevisionJob.cpp \
+  src/gucefASSETSTORE_CAssetRevisionMaterializer.cpp \
+  src/gucefASSETSTORE_CAssetRevisionPlan.cpp \
+  src/gucefASSETSTORE_CAssetRevisionRecords.cpp \
+  src/gucefASSETSTORE_CAssetRevisionRecovery.cpp \
+  src/gucefASSETSTORE_CAssetRevisionRequest.cpp \
+  src/gucefASSETSTORE_CAssetRevisionSet.cpp \
+  src/gucefASSETSTORE_CAssetRevisionStore.cpp \
+  src/gucefASSETSTORE_CAssetRevisionTool.cpp \
+  src/gucefASSETSTORE_CAssetRevisionWriter.cpp \
   src/gucefASSETSTORE_CAssetRootedPath.cpp \
   src/gucefASSETSTORE_CAssetSavedSearch.cpp \
   src/gucefASSETSTORE_CAssetSearchEngine.cpp \
@@ -175,6 +192,7 @@ LOCAL_SRC_FILES := \
   src/gucefASSETSTORE_CAssetStoreServiceConfigSettings.cpp \
   src/gucefASSETSTORE_CAssetStoreServiceHost.cpp \
   src/gucefASSETSTORE_CAssetStoreServiceHostSettings.cpp \
+  src/gucefASSETSTORE_CAssetStoreServiceKeeper.cpp \
   src/gucefASSETSTORE_CAssetStoreSignInContext.cpp \
   src/gucefASSETSTORE_CAssetStoreTransfer.cpp \
   src/gucefASSETSTORE_CAssetStoreTransferContext.cpp \
@@ -186,6 +204,9 @@ LOCAL_SRC_FILES := \
   src/gucefASSETSTORE_CAssetSyncItemRecord.cpp \
   src/gucefASSETSTORE_CAssetSyncMark.cpp \
   src/gucefASSETSTORE_CAssetSyncMarkStore.cpp \
+  src/gucefASSETSTORE_CAssetTarget.cpp \
+  src/gucefASSETSTORE_CAssetTargetOverlay.cpp \
+  src/gucefASSETSTORE_CAssetTargetTable.cpp \
   src/gucefASSETSTORE_CAssetTextureAnalyzer.cpp \
   src/gucefASSETSTORE_CAssetTextureProps.cpp \
   src/gucefASSETSTORE_CAssetThumbnail.cpp \
@@ -199,6 +220,7 @@ LOCAL_SRC_FILES := \
   src/gucefASSETSTORE_CAssetToolJobTaskConsumerFactory.cpp \
   src/gucefASSETSTORE_CAssetToolJobTaskData.cpp \
   src/gucefASSETSTORE_CAssetToolJobTaskDataFactory.cpp \
+  src/gucefASSETSTORE_CAssetToolPrompt.cpp \
   src/gucefASSETSTORE_CAssetToolResource.cpp \
   src/gucefASSETSTORE_CAssetToolResourceTemplate.cpp \
   src/gucefASSETSTORE_CAssetToolRoot.cpp \
@@ -206,12 +228,15 @@ LOCAL_SRC_FILES := \
   src/gucefASSETSTORE_CAssetToolSetSettings.cpp \
   src/gucefASSETSTORE_CAssetToolUris.cpp \
   src/gucefASSETSTORE_CAssetToolsAccessPolicy.cpp \
+  src/gucefASSETSTORE_CAssetToolsAuditAnnotator.cpp \
   src/gucefASSETSTORE_CAssetToolsExposure.cpp \
   src/gucefASSETSTORE_CAssetToolsExposureControl.cpp \
+  src/gucefASSETSTORE_CAssetToolsProfile.cpp \
   src/gucefASSETSTORE_CAssetToolsRedaction.cpp \
   src/gucefASSETSTORE_CAssetVerificationReport.cpp \
   src/gucefASSETSTORE_CAssetVocabulary.cpp \
   src/gucefASSETSTORE_CAssetVocabularyInfo.cpp \
+  src/gucefASSETSTORE_CCookedScriptNameIndex.cpp \
   src/gucefASSETSTORE_CIAssetContentAnalyzer.cpp \
   src/gucefASSETSTORE_CIAssetConversionObserver.cpp \
   src/gucefASSETSTORE_CIAssetConverterHook.cpp \
@@ -224,9 +249,9 @@ LOCAL_SRC_FILES := \
   src/gucefASSETSTORE_CIAssetStoreProvider.cpp \
   src/gucefASSETSTORE_CIAssetStoreService.cpp \
   src/gucefASSETSTORE_CIAssetStoreTransferSource.cpp \
+  src/gucefASSETSTORE_CIAssetToolConfirmation.cpp \
   src/gucefASSETSTORE_CIRemoteFileDiscovery.cpp \
   src/gucefASSETSTORE_CIRemoteFileSource.cpp \
-  src/gucefASSETSTORE_CCookedScriptNameIndex.cpp \
   src/gucefASSETSTORE_CLocalAssetStoreService.cpp \
   src/gucefASSETSTORE_CLocalAssetStoreServiceOperationData.cpp \
   src/gucefASSETSTORE_CLocalAssetStoreServiceOperationTaskConsumer.cpp \

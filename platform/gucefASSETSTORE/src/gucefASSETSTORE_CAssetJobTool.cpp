@@ -218,6 +218,38 @@ CAssetJobTool::Compute( COM::CMcpRequestContext& context      ,
     object.SetName( "job" );
     page.AddChild( object );
     page.SetAttribute( "section", section );
+    // a job that keeps its own result (a session job of a host of tools): the result its tool gave
+    COM::CIMcpJobResultBuilderPtr kept = bridge->GetResultBuilder( principal, jobId );
+    if ( job.IsFinal() && !kept.IsNULL() )
+    {
+        COM::CMcpToolResult toolResult;
+        kept->BuildJobResult( job, toolResult );
+        page.SetAttribute( "section", "result" );
+        page.SetAttribute( "isError", toolResult.isError );
+        if ( toolResult.hasStructuredContent )
+        {
+            CORE::CDataNode* content = page.AddChild( toolResult.structuredContent );
+            if ( GUCEF_NULL != content )
+                content->SetName( "result" );
+        }
+        CORE::CString::StringVector texts;
+        for ( size_t c=0; c<toolResult.content.size(); ++c )
+            if ( COM::CMcpContent::MCP_CONTENT_TEXT == toolResult.content[ c ].type )
+                texts.push_back( toolResult.content[ c ].text );
+        if ( !toolResult.hasStructuredContent && !texts.empty() )
+            page.SetValuesOfChildByName( "text", texts );
+        SetStructured( result, page );
+        return COM::MCP_EXECUTE_COMPLETE;
+    }
+    // a job whose run named its result itself (location_verify)
+    CORE::CDataNode own;
+    if ( job.IsFinal() && CAssetToolJobResultBuilder::GetResultDocument( job, own ) )
+    {
+        own.SetName( "summary" );
+        page.AddChild( own );
+        SetStructured( result, page );
+        return COM::MCP_EXECUTE_COMPLETE;
+    }
     CORE::CString failure;
     const CORE::CString serviceJobId = CAssetToolJobResultBuilder::GetServiceJobId( job, failure );
     if ( !job.IsFinal() || serviceJobId.IsNULLOrEmpty() )
@@ -230,6 +262,15 @@ CAssetJobTool::Compute( COM::CMcpRequestContext& context      ,
     }
     CAssetServiceDocument document;
     const TAssetStoreStatus status = m_context.GetService().GetJobResult( serviceJobId, section, CORE::CString::Empty, 0, document );
+    CORE::CDataNode packSummary;
+    if ( ASSETSTORE_STATUS_NOT_FOUND == status && "summary" == section &&
+         CAssetToolJobResultBuilder::MakePackSummary( m_context, CAssetToolJobResultBuilder::GetReportedPackId( job ), packSummary ) )
+    {
+        // the service lists the ingest a moment after it ended: the pack it made is the summary
+        page.AddChild( packSummary );
+        SetStructured( result, page );
+        return COM::MCP_EXECUTE_COMPLETE;
+    }
     if ( ASSETSTORE_STATUS_OK != status )
     {
         m_context.SetServiceError( result, status, document.message, &document.document );

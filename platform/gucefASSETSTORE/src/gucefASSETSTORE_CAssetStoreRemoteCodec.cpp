@@ -89,7 +89,7 @@ CAssetStoreRemoteCodec::NewResult( const CORE::CString& operation )
         return GUCEF_NEW CAssetPackResourcePage();
     if ( Op::CountRuleMatches == operation || Op::GetJobResult == operation || Op::RunPipelineQuery == operation ||
          Op::ApplyPipelineChange == operation || Op::RenderSheet == operation || Op::GetAuditRecords == operation ||
-         Op::GetResourceStatus == operation )
+         Op::GetResourceStatus == operation || Op::IsRevisionOperation( operation ) || Op::SetAssetTags == operation )
         return GUCEF_NEW CAssetServiceDocument();
     if ( Op::GetThumbnails == operation || Op::GetMissingThumbnails == operation )
         return GUCEF_NEW CAssetThumbnailPage();

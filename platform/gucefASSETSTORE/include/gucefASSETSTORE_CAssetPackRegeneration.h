@@ -45,6 +45,10 @@
 #include "gucefASSETSTORE_CIAssetConversionObserver.h"
 #define GUCEF_ASSETSTORE_CIASSETCONVERSIONOBSERVER_H
 #endif /* GUCEF_ASSETSTORE_CIASSETCONVERSIONOBSERVER_H ? */
+#ifndef GUCEF_ASSETSTORE_CASSETREVISIONMATERIALIZER_H
+#include "gucefASSETSTORE_CAssetRevisionMaterializer.h"
+#define GUCEF_ASSETSTORE_CASSETREVISIONMATERIALIZER_H
+#endif /* GUCEF_ASSETSTORE_CASSETREVISIONMATERIALIZER_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -76,6 +80,11 @@ namespace ASSETSTORE {
  *  The originals are never written: a keep policy of "converted" does not remove originals here. Packs of the earlier storage
  *  layout are refused (they have no generations). The outcome of the hook is compared with the report before the run: Report()
  *  holds the counts before and after and the assets that improved, regressed or still fail, for the caller to verify the fix.
+ *
+ *  The current revisions of the assets (CAssetRevisionMaterializer) reach the outputs: a new intermediate gets the authored
+ *  inputs of the current one and then the intermediate entries of the current revisions, before the conversion; after a cook
+ *  the target entries are applied onto the staged cooked files (CAssetTargetOverlay). Once the outputs are in place, the
+ *  assets with a withheld target entry are recorded as needing review and the others in scope as reviewed.
  */
 class GUCEF_ASSETSTORE_PRIVATE_CPP CAssetPackRegeneration : public CAssetPackConversion
 {
@@ -96,6 +105,27 @@ class GUCEF_ASSETSTORE_PRIVATE_CPP CAssetPackRegeneration : public CAssetPackCon
 
     /** The job id and the audit text of the history entries ("caller=...;scope=...") */
     void SetJob( const CORE::CString& jobId, const CORE::CString& origin, const CORE::CString& audit );
+
+    /** The revisions (asset id to revision, 0 for revision 0) that are current for the run instead of those of the applied sets */
+    void SetRevisionOverrides( const CAssetRevisionSet::TRevisionMap& overrides );
+
+    /**
+     *  The change set the run applies (stored, with its journal marker at "stored"): its revisions are current for the run, the
+     *  marker goes to "swapped" once the outputs are in place, and once the catalogue has the outputs the set is finished as
+     *  applied, with the assets whose target entries were withheld as needing review. When the outputs go back the marker is
+     *  "stored" again
+     */
+    void SetRevisionSet( const CAssetRevisionSet& set );
+
+    /**
+     *  A run of MODE_TARGET for assets ('assetGlobs') that cooks nothing: the cooked files of the pack are copied to the staging
+     *  folder, the target entries of the current revisions are applied onto them and they are swapped in
+     */
+    void SetOverlayOnly( bool overlayOnly );
+
+    /** Whether the run finished the change set of SetRevisionSet() as applied; the set as it was finished */
+    bool IsRevisionSetApplied( void ) const;
+    const CAssetRevisionSet& GetRevisionSet( void ) const;
 
     /**
      *  Regenerates the outputs of a pack. 'assetGlobs' limits the run to assets (paths below the original folder of the pack, or
@@ -134,12 +164,18 @@ class GUCEF_ASSETSTORE_PRIVATE_CPP CAssetPackRegeneration : public CAssetPackCon
     virtual TAssetStoreStatus OnCommit( const CAssetConversionRequest& request, TAssetStoreStatus hookStatus, const CAssetPackRecord& before,
                                         const TAssetRecordVector& beforeAssets, CORE::CString& message ) GUCEF_VIRTUAL_OVERRIDE;
     virtual void OnCommitted( bool persisted ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual TAssetStoreStatus RunHook( CIAssetConverterHook& hook, const CAssetConversionRequest& request, TAssetRecordVector& converted,
+                                       CAssetConversionOutcome& hookOutcome ) GUCEF_VIRTUAL_OVERRIDE;
 
     private:
 
     void Reset( void );
     void FinishReport( void );
     void DiscardStaging( void );
+    void RecordReviewState( void );
+    void FinishRevisionSet( void );
+    void AddRevisionsOfGeneration( CORE::CDataNode& generation ) const;
+    void RestoreRevisionsOfGeneration( const CORE::CDataNode& restored, const CORE::CDataNode& made );
 
     CAssetPackRegeneration( const CAssetPackRegeneration& src );              /**< not implemented */
     CAssetPackRegeneration& operator=( const CAssetPackRegeneration& src );   /**< not implemented */
@@ -151,6 +187,15 @@ class GUCEF_ASSETSTORE_PRIVATE_CPP CAssetPackRegeneration : public CAssetPackCon
     bool m_acceptErrors;
     CORE::CDataNode m_made;
     CAssetPackGenerations* m_generations;
+    CAssetRevisionMaterializer* m_revisions;
+    CAssetRevisionSet::TRevisionMap m_revisionOverrides;
+    CAssetRevisionSet m_revisionSet;
+    bool m_hasRevisionSet;
+    bool m_revisionSetApplied;
+    bool m_overlayOnly;
+    CORE::CString::StringSet m_needsReview;
+    CORE::CString::StringSet m_reviewed;
+    CORE::CString m_stagedCooked;
     CORE::CString m_stagingRoot;
     CORE::CString::StringVector m_areas;
     CORE::CString m_currentReport;

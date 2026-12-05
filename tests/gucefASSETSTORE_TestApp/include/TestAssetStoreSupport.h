@@ -93,6 +93,12 @@ GUCEF::CORE::CString MountFreshDirectory( const GUCEF::CORE::CString& name, cons
 
 void UnmountDirectory( const GUCEF::CORE::CString& name );
 
+/** The folder below the temporary folder that holds everything the tests write there */
+GUCEF::CORE::CString TestRootDirectory( void );
+
+/** Removes that folder with what is in it: before a run, and after one that passed */
+bool RemoveTestData( void );
+
 /** The file system path of a test folder */
 GUCEF::CORE::CString TestDirectory( const GUCEF::CORE::CString& name );
 

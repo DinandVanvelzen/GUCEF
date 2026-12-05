@@ -84,6 +84,21 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetPipelineChangeTool : public CAssetToolBa
                                            COM::CMcpInputRequired& inputRequired   ,
                                            bool& confirmed                         );
 
+    /**
+     *  The confirmation of a change that is always confirmed, whatever confirmWrites says: a client that can show a form is
+     *  asked; one that cannot is refused with not-confirmed, unless 'allowWithoutForm' (the change token is then the
+     *  confirmation). 'outcome' says what happened: "accepted", "declined", "cancelled", "without-form", "refused"
+     */
+    static COM::EMcpExecuteResult ConfirmAlways( CAssetToolContext& context              ,
+                                                 COM::CMcpRequestContext& request        ,
+                                                 const CORE::CString& toolName           ,
+                                                 const CORE::CString& what               ,
+                                                 bool allowWithoutForm                   ,
+                                                 COM::CMcpToolResult& result             ,
+                                                 COM::CMcpInputRequired& inputRequired   ,
+                                                 bool& confirmed                         ,
+                                                 CORE::CString& outcome                  );
+
     protected:
 
     virtual COM::EMcpExecuteResult Compute( COM::CMcpRequestContext& context      ,

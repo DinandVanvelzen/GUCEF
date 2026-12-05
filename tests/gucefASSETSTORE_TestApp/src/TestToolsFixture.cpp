@@ -94,6 +94,13 @@ CToolsFixture::EnableAll( void )
     exposure.convertEnabled = true;
     exposure.authorEnabled = true;
     exposure.storeEnabled = true;
+    exposure.sessionEnabled = true;
+    exposure.rigEnabled = true;
+    exposure.animEnabled = true;
+    exposure.catalogEnabled = true;
+    exposure.publishEnabled = true;
+    // moving a storage location also takes the name of the tool
+    exposure.allowedWriteTools.push_back( "location_relocate" );
     exposure.origin = "test";
     SetExposure( exposure );
 }

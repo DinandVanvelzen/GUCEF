@@ -333,6 +333,13 @@ CTestConverterHook::ConvertPackNow( const CAssetConversionRequest& request, TAss
             outcome.message = "1 error(s) in the conversion report";
             return outcome.status;
         }
+        case MODE_NOTHING:
+        {
+            outcome.record.skippedCount = 1;
+            outcome.status = ASSETSTORE_STATUS_OK;
+            outcome.message = "nothing to convert";
+            return outcome.status;
+        }
         case MODE_IO_ERROR:
         {
             outcome.status = ASSETSTORE_STATUS_IO_ERROR;

@@ -76,8 +76,20 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetToolJobResultBuilder : public COM::CIMcp
 
     virtual void BuildJobResult( const COM::CMcpJobInfo& job, COM::CMcpToolResult& result ) GUCEF_VIRTUAL_OVERRIDE;
 
+    /** Whether a run that ended cancelled reports that its work was carried out (CAssetToolJobTaskConsumer::CompletedReference) */
+    static bool IsCompletedThoughCancelled( const COM::CMcpJobInfo& job );
+
     /** The id of the job of the service the run names; empty when it names none. 'failure' gets "<code>:<message>" of a start that failed */
     static CORE::CString GetServiceJobId( const COM::CMcpJobInfo& job, CORE::CString& failure );
+
+    /** The pack a run named beside the job of the service (an ingest that made it); empty when it named none */
+    static CORE::CString GetReportedPackId( const COM::CMcpJobInfo& job );
+
+    /** A summary of a pack of the store: its id, state, counts, licence class and what its conversion did; false when there is no such pack */
+    static bool MakePackSummary( CAssetToolContext& context, const CORE::CString& packId, CORE::CDataNode& summary );
+
+    /** The result a run named itself ("assetdoc:" and a JSON text, as location_verify gives it); false when the run named none */
+    static bool GetResultDocument( const COM::CMcpJobInfo& job, CORE::CDataNode& document );
 
     /** The job object, see the class description; 'withSummary' adds the summary of a final job */
     static void BuildJobObject( CAssetToolContext& context, const COM::CMcpJobInfo& job, bool withSummary, CORE::CDataNode& object );

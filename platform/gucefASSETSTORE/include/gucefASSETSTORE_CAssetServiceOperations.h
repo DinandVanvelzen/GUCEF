@@ -95,6 +95,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetServiceOperations
     static const CORE::CString CountRuleMatches;            /**< "Curation/CountRuleMatches" */
     static const CORE::CString Reclassify;                  /**< "Curation/Reclassify" */
     static const CORE::CString RemovePack;                  /**< "Curation/RemovePack" */
+    static const CORE::CString SetAssetTags;                /**< "Curation/SetAssetTags": adds and removes tags of an asset in the catalogue */
 
     // Thumbnails
     static const CORE::CString GetThumbnails;               /**< "Thumbnails/Get" */
@@ -174,11 +175,31 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetServiceOperations
     static const CORE::CString SetSettings;                 /**< "Settings/Set": changes settings, all or none */
     static const CORE::CString ResetSettings;               /**< "Settings/Reset": settings back to the value of the site settings */
 
+    // Revisions (the adjusted revisions of assets and their change sets)
+    static const CORE::CString PublishRevision;             /**< "Revisions/PublishRevision": preview or apply a change set of new revisions of assets of a pack */
+    static const CORE::CString GetAssetRevisions;           /**< "Revisions/GetAssetRevisions": a page of the revisions of an asset, newest first */
+    static const CORE::CString GetRevisionSet;              /**< "Revisions/GetRevisionSet": a change set with its revisions and the state of its job */
+    static const CORE::CString GetRevisionFile;             /**< "Revisions/GetRevisionFile": a range of the content of a file of a revision */
+    static const CORE::CString SetCurrentRevision;          /**< "Revisions/SetCurrentRevision": preview or apply making an earlier revision of assets current again */
+
     /** Whether the operation changes something and carries a command id */
     static bool IsMutation( const CORE::CString& operation );
 
     /** Whether the operation is one of this list */
     static bool IsKnown( const CORE::CString& operation );
+
+    /** Every operation of this list */
+    static void GetKnown( CORE::CString::StringSet& operations );
+
+    /** Whether the operation is one of the group Revisions */
+    static bool IsRevisionOperation( const CORE::CString& operation );
+
+    /**
+     *  Whether a server carries the operation out only when its service information lists it: the group Revisions and
+     *  the operations that came after the list (SetAssetTags); a server without the list, or without the operation in
+     *  it, is not asked
+     */
+    static bool NeedsListedOperation( const CORE::CString& operation );
 
     private:
 

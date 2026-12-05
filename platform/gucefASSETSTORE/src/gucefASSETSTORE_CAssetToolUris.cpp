@@ -84,9 +84,12 @@ CAssetToolUris::Encode( const CORE::CString& text, bool keepSlashes )
 
     static const char hex[] = "0123456789ABCDEF";
     CORE::CString encoded;
-    for ( UInt32 i=0; i<text.Length(); ++i )
+    // byte by byte: every byte of a character outside ASCII is escaped on its own
+    const char* bytes = text.C_String();
+    const UInt32 size = text.ByteSize() > 0 ? text.ByteSize() - 1 : 0;
+    for ( UInt32 i=0; i<size; ++i )
     {
-        const char c = text[ i ];
+        const char c = bytes[ i ];
         if ( IsUnreserved( c ) || ( keepSlashes && '/' == c ) )
         {
             char single[ 2 ] = { c, 0 };
@@ -109,23 +112,29 @@ CAssetToolUris::Decode( const CORE::CString& text, CORE::CString& decoded )
 {GUCEF_TRACE;
 
     decoded.Clear();
-    for ( UInt32 i=0; i<text.Length(); ++i )
+    const char* bytes = text.C_String();
+    const UInt32 size = text.ByteSize() > 0 ? text.ByteSize() - 1 : 0;
+    GUCEF::vector< char > plain;
+    plain.reserve( (size_t) size + 1 );
+    for ( UInt32 i=0; i<size; ++i )
     {
-        char c = text[ i ];
+        char c = bytes[ i ];
         if ( '%' == c )
         {
-            if ( i + 2 >= text.Length() )
+            if ( i + 2 >= size )
                 return false;
-            const Int32 high = HexValue( text[ i+1 ] );
-            const Int32 low = HexValue( text[ i+2 ] );
+            const Int32 high = HexValue( bytes[ i+1 ] );
+            const Int32 low = HexValue( bytes[ i+2 ] );
             if ( high < 0 || low < 0 )
                 return false;
             c = (char) ( ( high << 4 ) | low );
             i += 2;
         }
-        char single[ 2 ] = { c, 0 };
-        decoded += single;
+        plain.push_back( c );
     }
+    // the characters are whole once every byte is decoded
+    plain.push_back( '\0' );
+    decoded = &plain[ 0 ];
     return true;
 }
 
@@ -172,6 +181,15 @@ CAssetToolUris::ForImportSettings( const CORE::CString& importer )
 {GUCEF_TRACE;
 
     return Prefix + "docs/import-settings/" + Encode( importer, false );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CAssetToolUris::ForSheet( const CORE::CString& captureId )
+{GUCEF_TRACE;
+
+    return Prefix + "sheets/" + Encode( captureId, false );
 }
 
 /*-------------------------------------------------------------------------*/

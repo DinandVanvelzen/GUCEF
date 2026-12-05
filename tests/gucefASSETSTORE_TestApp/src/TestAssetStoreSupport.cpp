@@ -163,9 +163,26 @@ TearDownTestEnvironment( void )
 /*-------------------------------------------------------------------------*/
 
 CString
+TestRootDirectory( void )
+{
+    return CombinePath( TempDir(), "gucefASSETSTORE_TestApp" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+RemoveTestData( void )
+{
+    const CString root = TestRootDirectory();
+    return !DirExists( root ) || DeleteDir( root, true );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CString
 TestDirectory( const CString& name )
 {
-    return CombinePath( CombinePath( TempDir(), "gucefASSETSTORE_TestApp" ), name );
+    return CombinePath( TestRootDirectory(), name );
 }
 
 /*-------------------------------------------------------------------------*/

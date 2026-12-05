@@ -142,6 +142,8 @@ CAssetStoreServiceConfigSettings::RegisterDescriptors( CAssetSettingsRegistry& r
                                            "Reprocessing jobs that wait or run at a time; one more is refused as busy" ), reason );
     ok = ok && Add( registry, D::MakeUInt( rp + "maxJobsPerPackPerHour", R, 0, 1000000, reprocess.maxJobsPerPackPerHour, "jobs",
                                            "Reprocessing jobs of one pack in an hour for a machine caller; 0: no maximum" ), reason );
+    ok = ok && Add( registry, D::MakeUInt( rp + "maxPublishesPerPackPerHour", R, 0, 1000000, reprocess.maxPublishesPerPackPerHour, "publications",
+                                           "Publications of revisions of one pack in an hour for a machine caller, counted apart from the reprocessing jobs; 0: no maximum" ), reason );
     ok = ok && Add( registry, D::MakeUInt( rp + "maxMachineJobsPerHour", R, 0, 1000000, reprocess.maxMachineJobsPerHour, "jobs",
                                            "Reprocessing jobs of machine callers together in an hour; 0: no maximum" ), reason );
     ok = ok && Add( registry, D::MakeUInt( rp + "maxMachineRedownloadsPerDay", R, 0, 1000000, reprocess.maxMachineRedownloadsPerDay, "downloads",

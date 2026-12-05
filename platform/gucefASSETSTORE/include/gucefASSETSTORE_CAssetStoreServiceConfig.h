@@ -138,6 +138,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetStoreServiceConfig : public CORE::CIData
     UInt32 maxOpenSubArchivesPerOwner;                      /**< packs one lease owner (a peer, a job) holds open at a time, default 16 */
     UInt32 subArchiveIdleSeconds;                           /**< a pack without a lease is closed after this long, default 600 */
     CORE::CDataNode implementationSettings;                 /**< what an implementation other than the local one needs */
+    CORE::CDataNode revisions;                              /**< the asset revisions (the child "revisions"): its array "kinds" adds to or narrows the adjustment kind table, its array "targets" the target table (CAssetStoreGlobal::ApplyRevisionConfiguration()); "storeWarningBytes" the size of the revision store of a pack above which a warning is logged (1 GiB by default, 0: none) */
     CORE::PulseGeneratorPtr pulseGenerator;                 /**< of the events; null: the global pulse generator */
     AUTH::ICredentialStore* credentialStore;                /**< of the password of the catalogue, not owned */
     CIAssetConverterHook* converterHook;                    /**< the conversion step and the pipeline operations, not owned */

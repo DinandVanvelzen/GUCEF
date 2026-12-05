@@ -61,6 +61,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 class CPrimaryAssetStore;
+class CIAssetConverterHook;
 
 /**
  *  The conversion of a pack that is in the store already (packs marked
@@ -132,6 +133,10 @@ class GUCEF_ASSETSTORE_PRIVATE_CPP CAssetPackConversion
     virtual TAssetStoreStatus OnCommit( const CAssetConversionRequest& request, TAssetStoreStatus hookStatus, const CAssetPackRecord& before,
                                         const TAssetRecordVector& beforeAssets, CORE::CString& message );
     virtual void OnCommitted( bool persisted );
+
+    /** Runs the conversion of the request; the default has the converter hook convert the pack */
+    virtual TAssetStoreStatus RunHook( CIAssetConverterHook& hook, const CAssetConversionRequest& request, TAssetRecordVector& converted,
+                                       CAssetConversionOutcome& hookOutcome );
 
     /**
      *  Writes the state of the conversion that the records hold (converted paths and formats of the assets, the conversion

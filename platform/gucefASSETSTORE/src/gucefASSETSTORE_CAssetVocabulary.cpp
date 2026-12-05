@@ -773,6 +773,47 @@ CAssetVocabulary::AddCategoryMapping( CAssetCatalogue& catalogue, const CORE::CS
 /*-------------------------------------------------------------------------*/
 
 TAssetStoreStatus
+CAssetVocabulary::RemoveCategoryMapping( CAssetCatalogue& catalogue, const CORE::CString& sourceId, const CORE::CString& storeCategory )
+{GUCEF_TRACE;
+
+    CORE::CDataTableQuery query;
+    query.WhereEquals( "source_id", CORE::CVariant( sourceId.Lowercase() ) );
+    query.WhereEquals( "source_category", CORE::CVariant( NormalizeStoreCategory( storeCategory ) ) );
+    CAssetCatalogue::TRowVector rows;
+    TAssetStoreStatus status = catalogue.Select( "category_map", query, rows );
+    if ( ASSETSTORE_STATUS_OK != status )
+        return status;
+    if ( rows.empty() )
+        return ASSETSTORE_STATUS_NOT_FOUND;
+    status = catalogue.Delete( "category_map", query );
+    if ( ASSETSTORE_STATUS_OK != status )
+        return status;
+    return LoadFromCatalogue( catalogue );
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CAssetVocabulary::RemoveCategoryRule( CAssetCatalogue& catalogue, const CORE::CString& ruleId )
+{GUCEF_TRACE;
+
+    CORE::CDataTableQuery query;
+    query.WhereEquals( "rule_id", CORE::CVariant( ruleId ) );
+    CAssetCatalogue::TRowVector rows;
+    TAssetStoreStatus status = catalogue.Select( "category_rules", query, rows );
+    if ( ASSETSTORE_STATUS_OK != status )
+        return status;
+    if ( rows.empty() )
+        return ASSETSTORE_STATUS_NOT_FOUND;
+    status = catalogue.Delete( "category_rules", query );
+    if ( ASSETSTORE_STATUS_OK != status )
+        return status;
+    return LoadFromCatalogue( catalogue );
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
 CAssetVocabulary::AddSynonym( CAssetCatalogue& catalogue, const CORE::CString& word, const CORE::CString& replacement )
 {GUCEF_TRACE;
 

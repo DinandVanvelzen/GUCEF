@@ -67,6 +67,11 @@
 #define GUCEF_COM_CMCPJOBINFO_H
 #endif /* GUCEF_COM_CMCPJOBINFO_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETTOOLSPROFILE_H
+#include "gucefASSETSTORE_CAssetToolsProfile.h"
+#define GUCEF_ASSETSTORE_CASSETTOOLSPROFILE_H
+#endif /* GUCEF_ASSETSTORE_CASSETTOOLSPROFILE_H ? */
+
 #include "gucefASSETSTORE_CAssetToolContext.h"
 
 /*-------------------------------------------------------------------------//
@@ -91,6 +96,8 @@ const UInt32 MaxPendingPerPrincipal = 32;
 const UInt32 MaxNonces = 4096;
 const Int64 HourMs = 3600000;
 const Int64 DayMs = 86400000;
+const Int64 MinuteMs = 60000;
+const UInt32 MaxAuditNoteRequests = 1024;
 
 bool
 IsContentBlock( const COM::CMcpContent& block )
@@ -176,11 +183,21 @@ CAssetToolContext::CAssetToolContext( const TAssetStoreServicePtr& service, cons
     , m_writes()
     , m_writeQuotas()
     , m_jobQuotas()
+    , m_publishQuotas()
+    , m_importQuotas()
+    , m_sessionEditQuotas()
+    , m_captureQuotas()
+    , m_auditNotes()
+    , m_auditNoteOrder()
     , m_pending()
     , m_jobPacks()
     , m_jobPackOrder()
     , m_usedNonces()
     , m_nonceOrder()
+    , m_unavailableTools()
+    , m_confirmation( GUCEF_NULL )
+    , m_sheets()
+    , m_sheetOrder()
 {GUCEF_TRACE;
 
     m_writes.SetBounds( settings.requestKeyTtlMs, 256, 4096 );
@@ -237,7 +254,20 @@ CAssetToolsExposure
 CAssetToolContext::GetExposure( void ) const
 {GUCEF_TRACE;
 
-    return m_exposure.GetState();
+    CAssetToolsExposure exposure = m_exposure.GetState();
+    if ( !m_settings.profile.IsNULLOrEmpty() )
+        exposure.profile = m_settings.profile;
+    return exposure;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CAssetToolContext::GetMaxResultBytes( void ) const
+{GUCEF_TRACE;
+
+    const UInt32 budget = CAssetToolsProfile::GetMaxResultBytes( GetExposure().profile );
+    return budget < m_settings.maxResultBytes ? budget : m_settings.maxResultBytes;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -265,6 +295,26 @@ CAssetToolContext::GetCallGate( void )
 {GUCEF_TRACE;
 
     return m_callGate;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetToolContext::SetConfirmation( CIAssetToolConfirmation* confirmation )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_lock );
+    m_confirmation = confirmation;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CIAssetToolConfirmation*
+CAssetToolContext::GetConfirmation( void ) const
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_lock );
+    return m_confirmation;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -299,6 +349,96 @@ CAssetToolContext::SetServer( COM::CMcpServer* server )
 
 /*-------------------------------------------------------------------------*/
 
+COM::CMcpServer*
+CAssetToolContext::GetServer( void ) const
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_lock );
+    return m_server;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CAssetToolContext::SSheetTarget::SSheetTarget( void )
+    : packId()
+    , assetPath()
+    , stage()
+    , profile()
+    , storeAssetId()
+    , tile( 0 )
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetToolContext::IsValidSheetId( const CORE::CString& captureId )
+{GUCEF_TRACE;
+
+    const char* bytes = captureId.C_String();
+    const UInt32 size = captureId.ByteSize() > 0 ? captureId.ByteSize() - 1 : 0;
+    if ( 0 == size || size > 128 )
+        return false;
+    for ( UInt32 i=0; i<size; ++i )
+    {
+        const char c = bytes[ i ];
+        if ( !( ( c >= 'a' && c <= 'z' ) || ( c >= 'A' && c <= 'Z' ) || ( c >= '0' && c <= '9' ) || '-' == c || '_' == c ) )
+            return false;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetToolContext::RememberSheet( const CORE::CString& captureId, const SSheetTarget& target )
+{GUCEF_TRACE;
+
+    if ( !IsValidSheetId( captureId ) )
+        return;
+    MT::CScopeMutex lock( m_lock );
+    TSheetMap::iterator known = m_sheets.find( captureId );
+    if ( known == m_sheets.end() )
+    {
+        while ( m_sheetOrder.size() >= MaxKeptSheets )
+        {
+            m_sheets.erase( m_sheetOrder.front() );
+            m_sheetOrder.erase( m_sheetOrder.begin() );
+        }
+        known = m_sheets.insert( TSheetMap::value_type( captureId, TSheetTargetVector() ) ).first;
+        m_sheetOrder.push_back( captureId );
+    }
+    TSheetTargetVector& targets = (*known).second;
+    for ( size_t i=0; i<targets.size(); ++i )
+    {
+        const SSheetTarget& other = targets[ i ];
+        if ( other.packId == target.packId && other.assetPath == target.assetPath && other.stage == target.stage &&
+             other.profile == target.profile && other.storeAssetId == target.storeAssetId && other.tile == target.tile )
+            return;
+    }
+    if ( targets.size() >= MaxTargetsPerSheet )
+        targets.erase( targets.begin() );
+    targets.push_back( target );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetToolContext::GetSheetTargets( const CORE::CString& captureId, TSheetTargetVector& targets ) const
+{GUCEF_TRACE;
+
+    targets.clear();
+    MT::CScopeMutex lock( m_lock );
+    TSheetMap::const_iterator known = m_sheets.find( captureId );
+    if ( known == m_sheets.end() )
+        return false;
+    targets = (*known).second;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CAssetToolContext::NotifyResourceUpdated( const CORE::CString& uri )
 {GUCEF_TRACE;
@@ -318,10 +458,16 @@ UInt32
 CAssetToolContext::GetPageLimit( UInt32 asked ) const
 {GUCEF_TRACE;
 
-    UInt32 limit = 0 == asked ? m_settings.defaultLimit : asked;
+    const CAssetToolsExposure exposure = GetExposure();
+    UInt32 limit = asked;
+    if ( 0 == limit )
+    {
+        const UInt32 budget = CAssetToolsProfile::GetDefaultLimit( exposure.profile );
+        limit = budget < m_settings.defaultLimit ? budget : m_settings.defaultLimit;
+    }
     if ( limit > m_settings.maxLimit )
         limit = m_settings.maxLimit;
-    const UInt32 rows = m_exposure.GetState().maxRows;
+    const UInt32 rows = exposure.maxRows;
     if ( limit > rows )
         limit = rows;
     return limit > 0 ? limit : 1;
@@ -422,7 +568,7 @@ CAssetToolContext::StoreWrite( const CORE::CString& subject, const CORE::CString
 /*-------------------------------------------------------------------------*/
 
 bool
-CAssetToolContext::TakeQuota( TQuotaMap& quotas, const CORE::CString& subject, UInt32 maximum, Int64 windowMs, CORE::CString& nextAllowed )
+CAssetToolContext::TakeQuota( TQuotaMap& quotas, const CORE::CString& subject, UInt32 maximum, Int64 windowMs, CORE::CString& nextAllowed, bool take )
 {GUCEF_TRACE;
 
     const Int64 now = NowUtcMs();
@@ -438,7 +584,8 @@ CAssetToolContext::TakeQuota( TQuotaMap& quotas, const CORE::CString& subject, U
         nextAllowed = times.empty() ? CORE::CString::Empty : COM::CMcpJobInfo::UtcMsToText( times[ 0 ] + windowMs );
         return false;
     }
-    times.push_back( now );
+    if ( take )
+        times.push_back( now );
     return true;
 }
 
@@ -458,6 +605,125 @@ CAssetToolContext::TakeJobQuota( const CORE::CString& subject, CORE::CString& ne
 {GUCEF_TRACE;
 
     return TakeQuota( m_jobQuotas, subject, m_exposure.GetState().maxJobsPerDay, DayMs, nextAllowed );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetToolContext::TakePublishQuota( const CORE::CString& subject, CORE::CString& nextAllowed )
+{GUCEF_TRACE;
+
+    return TakeQuota( m_publishQuotas, subject, m_exposure.GetState().maxPublishesPerDay, DayMs, nextAllowed );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CAssetToolContext::DescribePackForPerson( const CORE::CString& packId )
+{GUCEF_TRACE;
+
+    CAssetPackRecord pack;
+    if ( GetServicePtr().IsNULL() || ASSETSTORE_STATUS_OK != GetService().GetPack( packId, pack ) || pack.title.IsNULLOrEmpty() )
+        return packId;
+    return "\"" + pack.title.SubstrToIndex( 60, true ) + "\" (" + CORE::ToString( pack.assetCount ) + " assets, " + packId + ")";
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CAssetToolContext::DescribeAssetForPerson( const CORE::CString& assetId )
+{GUCEF_TRACE;
+
+    CAssetRecord asset;
+    if ( GetServicePtr().IsNULL() || ASSETSTORE_STATUS_OK != GetService().GetAsset( assetId, asset ) || asset.name.IsNULLOrEmpty() )
+        return assetId;
+    CAssetPackRecord pack;
+    const bool packed = ASSETSTORE_STATUS_OK == GetService().GetPack( asset.packId, pack ) && !pack.title.IsNULLOrEmpty();
+    return "\"" + asset.name.SubstrToIndex( 60, true ) + "\"" +
+           ( packed ? " of \"" + pack.title.SubstrToIndex( 60, true ) + "\"" : CORE::CString::Empty ) + " (" + assetId + ")";
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetToolContext::HasPublishQuota( const CORE::CString& subject, CORE::CString& nextAllowed )
+{GUCEF_TRACE;
+
+    return TakeQuota( m_publishQuotas, subject, m_exposure.GetState().maxPublishesPerDay, DayMs, nextAllowed, false );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetToolContext::TakeImportQuota( const CORE::CString& subject, CORE::CString& nextAllowed )
+{GUCEF_TRACE;
+
+    return TakeQuota( m_importQuotas, subject, m_exposure.GetState().maxImportsPerDay, DayMs, nextAllowed );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetToolContext::TakeSessionEditQuota( const CORE::CString& subject, CORE::CString& nextAllowed )
+{GUCEF_TRACE;
+
+    return TakeQuota( m_sessionEditQuotas, subject, m_exposure.GetState().maxSessionEditsPerHour, HourMs, nextAllowed );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetToolContext::TakeCaptureQuota( const CORE::CString& subject, CORE::CString& nextAllowed )
+{GUCEF_TRACE;
+
+    return TakeQuota( m_captureQuotas, subject, m_exposure.GetState().maxCapturesPerMinute, MinuteMs, nextAllowed );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetToolContext::AddAuditNote( const COM::CMcpRequestContext& request, const CORE::CString& name, const CORE::CString& value )
+{GUCEF_TRACE;
+
+    const CORE::CString key = CORE::ToString( request.GetChannelId() ) + "\n" + request.GetRequestId().AsString( CORE::CString::Empty, true );
+    MT::CScopeMutex lock( m_lock );
+    TNoteMap::iterator i = m_auditNotes.find( key );
+    if ( i == m_auditNotes.end() )
+    {
+        // the notes of requests whose record never came (an in-process call without a record) go first
+        while ( m_auditNoteOrder.size() >= MaxAuditNoteRequests )
+        {
+            m_auditNotes.erase( m_auditNoteOrder.front() );
+            m_auditNoteOrder.erase( m_auditNoteOrder.begin() );
+        }
+        m_auditNoteOrder.push_back( key );
+        i = m_auditNotes.insert( TNoteMap::value_type( key, CORE::CString::StringMap() ) ).first;
+    }
+    (*i).second[ name ] = value;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetToolContext::TakeAuditNotes( UInt64 channelId, const CORE::CString& requestId, CORE::CString::StringMap& notes )
+{GUCEF_TRACE;
+
+    const CORE::CString key = CORE::ToString( channelId ) + "\n" + requestId;
+    MT::CScopeMutex lock( m_lock );
+    TNoteMap::iterator i = m_auditNotes.find( key );
+    if ( i == m_auditNotes.end() )
+        return false;
+    notes = (*i).second;
+    m_auditNotes.erase( i );
+    for ( size_t o=0; o<m_auditNoteOrder.size(); ++o )
+    {
+        if ( m_auditNoteOrder[ o ] == key )
+        {
+            m_auditNoteOrder.erase( m_auditNoteOrder.begin() + o );
+            break;
+        }
+    }
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -609,6 +875,33 @@ CAssetToolContext::UseConfirmationNonce( const CORE::CString& nonce )
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CAssetToolContext::SetUnavailableTools( const CORE::CString::StringMap& refusals )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_lock );
+    if ( refusals == m_unavailableTools )
+        return false;
+    m_unavailableTools = refusals;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetToolContext::IsToolUnavailable( const CORE::CString& name, CORE::CString& refusal ) const
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_lock );
+    CORE::CString::StringMap::const_iterator i = m_unavailableTools.find( name );
+    if ( i == m_unavailableTools.end() )
+        return false;
+    refusal = (*i).second;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 CORE::CString
 CAssetToolContext::GetErrorCodeOfStatus( TAssetStoreStatus status )
 {GUCEF_TRACE;
@@ -678,10 +971,11 @@ void
 CAssetToolContext::BoundResult( CORE::CDataNode& structured ) const
 {GUCEF_TRACE;
 
+    const UInt32 maxResultBytes = GetMaxResultBytes();
     CORE::CString text;
     COM::CJsonRpcEndpoint::ToJsonText( structured, text );
     bool cut = false;
-    for ( UInt32 guard=0; guard<64 && text.Length() > m_settings.maxResultBytes; ++guard )
+    for ( UInt32 guard=0; guard<64 && text.ByteSize() - 1 > maxResultBytes; ++guard )
     {
         CORE::CDataNode* list = FindLargestList( structured );
         if ( GUCEF_NULL == list )
@@ -744,11 +1038,12 @@ CAssetToolContext::FinishResult( COM::CMcpToolResult& result, const TContentTagV
         m_redaction.RedactTree( result.structuredContent );
         if ( !result.isError )
         {
+            const UInt32 maxResultBytes = GetMaxResultBytes();
             BoundResult( result.structuredContent );
             CORE::CString text;
             if ( COM::CJsonRpcEndpoint::ToJsonText( result.structuredContent, text ) )
             {
-                if ( text.Length() > m_settings.maxResultBytes )
+                if ( text.ByteSize() - 1 > maxResultBytes )
                 {
                     SetError( result, "too-large", "The result is too large: ask for fewer entries (limit) or read the resource it links to", false );
                     return;

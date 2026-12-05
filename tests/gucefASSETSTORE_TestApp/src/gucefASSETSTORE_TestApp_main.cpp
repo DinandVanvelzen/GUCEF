@@ -59,6 +59,15 @@
 #include "TestReprocess.h"
 #define TESTREPROCESS_H
 #endif /* TESTREPROCESS_H ? */
+#ifndef TESTREVISIONS_H
+#include "TestRevisions.h"
+#define TESTREVISIONS_H
+#endif /* TESTREVISIONS_H ? */
+#ifndef TESTREVISIONSERVICE_H
+#include "TestRevisionService.h"
+#include "TestCurationService.h"
+#define TESTREVISIONSERVICE_H
+#endif /* TESTREVISIONSERVICE_H ? */
 #include "TestNormalisation.h"
 #include "TestDownloads.h"
 #include "TestLibraryFileSystemAccess.h"
@@ -74,6 +83,7 @@
 #include "TestAssetStorePluginLoader.h"
 #include "TestLibrarySync.h"
 #include "TestServiceSettings.h"
+#include "TestAssetToolsMcpRemote.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -108,6 +118,8 @@ GUCEF_OSMAIN_BEGIN
 
         // the module, the codecs and the database backends
         ASSETSTORE::CAssetStoreGlobal::Instance();
+        // what an earlier run left (it keeps its files when it fails) does not add up
+        ASSETSTORETEST::RemoveTestData();
         ASSETSTORETEST::SetUpTestEnvironment();
 
         // GUCEF_TEST_ASSETTOOLS_ONLY=1 runs the suites of the asset tool set only (repeated runs of those suites);
@@ -122,7 +134,28 @@ GUCEF_OSMAIN_BEGIN
         const char* scanOnly = ::getenv( "GUCEF_TEST_ASSETSTORE_SCAN_ONLY" );
         // GUCEF_TEST_ASSETSTORE_SETTINGS_ONLY=1 runs the suites of the run-time settings of the service only
         const char* settingsOnly = ::getenv( "GUCEF_TEST_ASSETSTORE_SETTINGS_ONLY" );
+        // GUCEF_TEST_ASSETSTORE_REVISIONS_ONLY=1 runs the suites of the asset revisions only
+        const char* revisionsOnly = ::getenv( "GUCEF_TEST_ASSETSTORE_REVISIONS_ONLY" );
+        // GUCEF_TEST_ASSETSTORE_CURATION_ONLY=1 runs the suites of the curation of the catalogue only
+        const char* curationOnly = ::getenv( "GUCEF_TEST_ASSETSTORE_CURATION_ONLY" );
         const CORE::CString remoteSelection = GUCEF_NULL != remoteOnly ? CORE::CString( remoteOnly ) : CORE::CString::Empty;
+        if ( GUCEF_NULL != curationOnly && '1' == curationOnly[ 0 ] )
+        {
+            PerformCurationServiceUnitTests();
+            PerformCurationServiceVfsTablesTests();
+            PerformCurationServicePostgreSqlTests();
+        }
+        else
+        if ( GUCEF_NULL != revisionsOnly && '1' == revisionsOnly[ 0 ] )
+        {
+            PerformRevisionUnitTests();
+            PerformRevisionVfsTablesTests();
+            PerformRevisionPostgreSqlTests();
+            PerformRevisionServiceUnitTests();
+            PerformRevisionServiceVfsTablesTests();
+            PerformRevisionServicePostgreSqlTests();
+        }
+        else
         if ( GUCEF_NULL != settingsOnly && '1' == settingsOnly[ 0 ] )
         {
             PerformServiceSettingsUnitTests();
@@ -192,6 +225,9 @@ GUCEF_OSMAIN_BEGIN
         {
             PerformAssetToolsMcpFakeTests();
             PerformAssetToolsMcpLocalTests();
+            PerformAssetToolsMcpRemoteUnitTests();
+            PerformAssetToolsMcpRemoteVfsTablesTests();
+            PerformAssetToolsMcpRemotePostgreSqlTests();
         }
         else
         {
@@ -207,6 +243,15 @@ GUCEF_OSMAIN_BEGIN
             PerformPackIndexPostgreSqlTests();
             PerformReprocessVfsTablesTests();
             PerformReprocessPostgreSqlTests();
+            PerformRevisionUnitTests();
+            PerformRevisionVfsTablesTests();
+            PerformRevisionPostgreSqlTests();
+            PerformRevisionServiceUnitTests();
+            PerformRevisionServiceVfsTablesTests();
+            PerformRevisionServicePostgreSqlTests();
+            PerformCurationServiceUnitTests();
+            PerformCurationServiceVfsTablesTests();
+            PerformCurationServicePostgreSqlTests();
             PerformStorageScanVfsTablesTests();
             PerformStorageScanPostgreSqlTests();
             PerformConversionVfsTablesTests();
@@ -231,6 +276,9 @@ GUCEF_OSMAIN_BEGIN
             PerformAssetStoreRemoteLiveSmokeTests();
             PerformAssetToolsMcpFakeTests();
             PerformAssetToolsMcpLocalTests();
+            PerformAssetToolsMcpRemoteUnitTests();
+            PerformAssetToolsMcpRemoteVfsTablesTests();
+            PerformAssetToolsMcpRemotePostgreSqlTests();
         }
 
         CORE::CLogStreamScope::FlushLogs();
@@ -239,6 +287,18 @@ GUCEF_OSMAIN_BEGIN
         CORE::AppendToPath( xmlPath, "gucefASSETSTORE_TestApp_Results.xml" );
         GUCEF_TESTFW_WRITE_RESULTS( xmlPath.C_String() );
         ASSETSTORETEST::TearDownTestEnvironment();
+        // a run that passed leaves nothing behind; the files of one that failed stay for the diagnosis
+        if ( 0 == GUCEF_TESTFW_EXITCODE )
+        {
+            if ( !ASSETSTORETEST::RemoveTestData() )
+            {
+                GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "The test data below " << ASSETSTORETEST::TestRootDirectory() << " cannot be removed" );
+            }
+        }
+        else
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_IMPORTANT, "The test data stays below " << ASSETSTORETEST::TestRootDirectory() );
+        }
         return GUCEF_TESTFW_EXITCODE;
     }
     catch ( ... )

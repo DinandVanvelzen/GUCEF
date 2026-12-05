@@ -140,6 +140,8 @@ CAssetToolResource::BuildStatus( CAssetToolContext& context, CORE::CDataNode& st
         root->SetAttribute( "id", settings.roots[ i ].id );
         root->SetAttribute( "kind", settings.roots[ i ].kind );
         root->SetAttribute( "writable", settings.roots[ i ].AllowsWrites() );
+        if ( !settings.roots[ i ].licenceClass.IsNULLOrEmpty() )
+            root->SetAttribute( "licenceClass", settings.roots[ i ].licenceClass );
     }
     CORE::CDataNode* limits = status.AddChild( "limits", GUCEF_DATATYPE_OBJECT );
     limits->SetAttribute( "defaultLimit", settings.defaultLimit );

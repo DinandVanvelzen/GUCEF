@@ -86,7 +86,10 @@ typedef GUCEF::vector< CAssetPackResource > TAssetPackResourceVector;
  *  gate of the converter knows: IndexPack() with the option verify asks it, MarkStale() records an answer.
  *
  *  Resource ids are those of the store: "as" and the first 20 hexadecimal digits of the SHA-256 of the pack id, a line feed
- *  and the path in the pack (MakeResourceId()), which for a resource that is an asset is its asset id. The ids of the
+ *  and the path in the pack (MakeResourceId()), which for a resource that is an asset is its asset id. An asset recorded
+ *  as a static model whose model has bones by the statistics of the document becomes a skeletal model: the kind of the
+ *  ingest is guessed from the name of the file. Records of packs ingested before change at the next load of their index
+ *  (a regeneration that changes it, or a forced load: the pipeline job index-pack with force). The ids of the
  *  document, made with another base, are mapped to them, also in the references.
  *
  *  The caller serialises writers of one catalogue (CPrimaryAssetStore::GetIndexLock()). Reading is always allowed.
@@ -154,6 +157,8 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetPackIndexLoader
     TAssetStoreStatus ReadDocument( const CORE::CString& manifestVfsPath, SDocument& document, CORE::CString& message ) const;
     TAssetStoreStatus WriteRows( const CORE::CString& packId, const CORE::CString& manifestVfsPath, const SDocument& document, const CORE::CString& state, const CORE::CString& reason, Int64 loadedMs, CORE::CString& message );
     TAssetStoreStatus Replace( const CORE::CString& packId, const CORE::CString& manifestVfsPath, const SDocument& document, const CORE::CString& state, const CORE::CString& reason, Int64 loadedMs, CORE::CString& message );
+    /** The assets of 'assetIds' that are recorded as static models become skeletal models, in their rows, their derived keywords and the kinds of the pack */
+    TAssetStoreStatus MarkSkeletalModels( const CORE::CString& packId, const CORE::CString::StringSet& assetIds );
     TAssetStoreStatus Fail( TAssetStoreStatus status, const CORE::CString& message );
 
     CAssetPackIndexLoader( const CAssetPackIndexLoader& src );              /**< not implemented */

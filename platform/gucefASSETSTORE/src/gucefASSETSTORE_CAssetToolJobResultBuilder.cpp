@@ -32,6 +32,11 @@
 #define GUCEF_ASSETSTORE_CASSETTOOLURIS_H
 #endif /* GUCEF_ASSETSTORE_CASSETTOOLURIS_H ? */
 
+#ifndef GUCEF_COM_CJSONRPCENDPOINT_H
+#include "gucefCOM_CJsonRpcEndpoint.h"
+#define GUCEF_COM_CJSONRPCENDPOINT_H
+#endif /* GUCEF_COM_CJSONRPCENDPOINT_H ? */
+
 #include "gucefASSETSTORE_CAssetToolJobResultBuilder.h"
 
 /*-------------------------------------------------------------------------//
@@ -66,6 +71,15 @@ CAssetToolJobResultBuilder::~CAssetToolJobResultBuilder()
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CAssetToolJobResultBuilder::IsCompletedThoughCancelled( const COM::CMcpJobInfo& job )
+{GUCEF_TRACE;
+
+    return COM::CMcpJobInfo::StateCancelled == job.state && job.hasRun && CAssetToolJobTaskConsumer::CompletedReference == job.run.resultDocument;
+}
+
+/*-------------------------------------------------------------------------*/
+
 CORE::CString
 CAssetToolJobResultBuilder::GetServiceJobId( const COM::CMcpJobInfo& job, CORE::CString& failure )
 {GUCEF_TRACE;
@@ -75,10 +89,69 @@ CAssetToolJobResultBuilder::GetServiceJobId( const COM::CMcpJobInfo& job, CORE::
         return CORE::CString::Empty;
     const CORE::CString& reference = job.run.resultDocument;
     if ( 0 == reference.HasSubstr( CAssetToolJobTaskConsumer::ResultReferencePrefix, true ) )
-        return reference.CutChars( CAssetToolJobTaskConsumer::ResultReferencePrefix.Length(), true );
+    {
+        const CORE::CString id = reference.CutChars( CAssetToolJobTaskConsumer::ResultReferencePrefix.Length(), true );
+        const Int32 separator = id.HasChar( CAssetToolJobTaskConsumer::PackSeparator );
+        return separator >= 0 ? id.SubstrToIndex( (UInt32) separator, true ) : id;
+    }
     if ( 0 == reference.HasSubstr( CAssetToolJobTaskConsumer::FailureReferencePrefix, true ) )
         failure = reference.CutChars( CAssetToolJobTaskConsumer::FailureReferencePrefix.Length(), true );
     return CORE::CString::Empty;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CAssetToolJobResultBuilder::GetReportedPackId( const COM::CMcpJobInfo& job )
+{GUCEF_TRACE;
+
+    if ( !job.hasRun || 0 != job.run.resultDocument.HasSubstr( CAssetToolJobTaskConsumer::ResultReferencePrefix, true ) )
+        return CORE::CString::Empty;
+    const Int32 separator = job.run.resultDocument.HasChar( CAssetToolJobTaskConsumer::PackSeparator );
+    return separator >= 0 ? job.run.resultDocument.CutChars( (UInt32) separator + 1, true ) : CORE::CString::Empty;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetToolJobResultBuilder::MakePackSummary( CAssetToolContext& context, const CORE::CString& packId, CORE::CDataNode& summary )
+{GUCEF_TRACE;
+
+    CAssetPackRecord pack;
+    if ( packId.IsNULLOrEmpty() || ASSETSTORE_STATUS_OK != context.GetService().GetPack( packId, pack ) )
+        return false;
+    summary.Clear();
+    summary.SetName( "summary" );
+    summary.SetNodeType( GUCEF_DATATYPE_OBJECT );
+    summary.SetAttribute( "storePackId", pack.packId );
+    summary.SetAttribute( "state", CORE::CString( AssetPackStateToString( pack.state ) ) );
+    summary.SetAttribute( "assetCount", pack.assetCount );
+    summary.SetAttribute( "fileCount", pack.fileCount );
+    summary.SetAttribute( "sizeBytes", pack.sizeBytes );
+    summary.SetAttribute( "licenceClass", pack.licence.licenceClass );
+    if ( pack.conversion.IsSet() )
+    {
+        summary.SetAttribute( "conversion", pack.conversion.outcome );
+        summary.SetAttribute( "converted", pack.conversion.convertedCount );
+        summary.SetAttribute( "approximated", pack.conversion.approximatedCount );
+        summary.SetAttribute( "failed", pack.conversion.failedCount );
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetToolJobResultBuilder::GetResultDocument( const COM::CMcpJobInfo& job, CORE::CDataNode& document )
+{GUCEF_TRACE;
+
+    document.Clear();
+    if ( !job.hasRun )
+        return false;
+    const CORE::CString& reference = job.run.resultDocument;
+    if ( 0 != reference.HasSubstr( CAssetToolJobTaskConsumer::DocumentReferencePrefix, true ) )
+        return false;
+    return COM::CJsonRpcEndpoint::ParseJsonText( reference.CutChars( CAssetToolJobTaskConsumer::DocumentReferencePrefix.Length(), true ), document );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -115,9 +188,17 @@ CAssetToolJobResultBuilder::BuildJobObject( CAssetToolContext& context, const CO
     CORE::CString failure;
     const CORE::CString serviceJobId = GetServiceJobId( job, failure );
     CORE::CString packId = context.GetJobPack( job.jobId );
+    if ( packId.IsNULLOrEmpty() )
+        packId = GetReportedPackId( job );
 
     // the state of the job of the service decides once the run ended SUCCEEDED
     CORE::CString serviceMessage;
+    if ( IsCompletedThoughCancelled( job ) )
+    {
+        object.SetAttribute( "state", COM::CMcpJobInfo::StateCompleted );
+        serviceMessage = "The cancellation came after the work had ended: it was carried out";
+    }
+    else
     if ( COM::CMcpJobInfo::StateCompleted == job.state )
     {
         if ( !failure.IsNULLOrEmpty() )
@@ -152,6 +233,13 @@ CAssetToolJobResultBuilder::BuildJobObject( CAssetToolContext& context, const CO
 
     if ( withSummary && job.IsFinal() )
     {
+        CORE::CDataNode own;
+        if ( GetResultDocument( job, own ) )
+        {
+            own.SetName( "summary" );
+            object.AddChild( own );
+            return;
+        }
         if ( !serviceJobId.IsNULLOrEmpty() )
         {
             CAssetServiceDocument document;
@@ -161,6 +249,13 @@ CAssetToolJobResultBuilder::BuildJobObject( CAssetToolContext& context, const CO
                 MakeSummary( document.document, summary );
                 summary.SetName( "summary" );
                 object.AddChild( summary );
+                return;
+            }
+            // the service may list the ingest a moment after it ended: the pack it made gives the summary
+            CORE::CDataNode packSummary;
+            if ( MakePackSummary( context, GetReportedPackId( job ), packSummary ) )
+            {
+                object.AddChild( packSummary );
                 return;
             }
         }

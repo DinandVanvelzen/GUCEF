@@ -42,6 +42,21 @@
 #define GUCEF_ASSETSTORE_CASSETTOOLURIS_H
 #endif /* GUCEF_ASSETSTORE_CASSETTOOLURIS_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETTOOLSPROFILE_H
+#include "gucefASSETSTORE_CAssetToolsProfile.h"
+#define GUCEF_ASSETSTORE_CASSETTOOLSPROFILE_H
+#endif /* GUCEF_ASSETSTORE_CASSETTOOLSPROFILE_H ? */
+
+#ifndef GUCEF_ASSETSTORE_CASSETRENDERSHEETTOOL_H
+#include "gucefASSETSTORE_CAssetRenderSheetTool.h"
+#define GUCEF_ASSETSTORE_CASSETRENDERSHEETTOOL_H
+#endif /* GUCEF_ASSETSTORE_CASSETRENDERSHEETTOOL_H ? */
+
+#ifndef GUCEF_ASSETSTORE_CASSETTOOLPROMPT_H
+#include "gucefASSETSTORE_CAssetToolPrompt.h"
+#define GUCEF_ASSETSTORE_CASSETTOOLPROMPT_H
+#endif /* GUCEF_ASSETSTORE_CASSETTOOLPROMPT_H ? */
+
 #include "gucefASSETSTORE_CAssetToolsAccessPolicy.h"
 
 /*-------------------------------------------------------------------------//
@@ -79,6 +94,15 @@ bool
 CAssetToolsAccessPolicy::IsToolVisible( const CAssetToolsExposure& exposure, const CORE::CString& name, COM::EMcpToolEffect effect )
 {GUCEF_TRACE;
 
+    return CAssetToolsProfile::Contains( exposure.profile, name ) && IsToolEnabled( exposure, name, effect );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetToolsAccessPolicy::IsToolEnabled( const CAssetToolsExposure& exposure, const CORE::CString& name, COM::EMcpToolEffect effect )
+{GUCEF_TRACE;
+
     if ( !exposure.mcpEnabled || exposure.IsDenied( name ) )
         return false;
     const CORE::CString group = CAssetToolCatalogue::GetGroup( name );
@@ -87,8 +111,44 @@ CAssetToolsAccessPolicy::IsToolVisible( const CAssetToolsExposure& exposure, con
     if ( CAssetToolsExposure::GroupRead == group )
         return true;
     if ( "job_cancel" == name )
-        return exposure.convertEnabled || exposure.storeEnabled || exposure.IsAllowedWriteTool( name );
+        return exposure.convertEnabled || exposure.storeEnabled || exposure.animEnabled || exposure.catalogEnabled || exposure.IsAllowedWriteTool( name );
+    // moving a storage location takes the group and the name of the tool in allowedWriteTools
+    if ( "location_relocate" == name )
+        return exposure.IsGroupEnabled( group ) && exposure.IsAllowedWriteTool( name );
     return exposure.IsGroupEnabled( group ) || exposure.IsAllowedWriteTool( name );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CAssetToolsAccessPolicy::GetHiddenReason( const CAssetToolsExposure& exposure, const CORE::CString& name, COM::EMcpToolEffect effect )
+{GUCEF_TRACE;
+
+    if ( !CAssetToolsProfile::Contains( exposure.profile, name ) && IsToolEnabled( exposure, name, effect ) )
+        return CAssetToolsProfile::GetNotInProfileReason( exposure.profile, name );
+    return CORE::CString::Empty;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CAssetToolsAccessPolicy::GetHiddenToolReason( const COM::CMcpPrincipal& principal, const COM::CMcpToolEntry& tool ) const
+{GUCEF_TRACE;
+
+    const CAssetToolsExposure exposure = m_context.GetExposure();
+    CORE::CString refusal;
+    if ( IsToolVisible( exposure, tool.descriptor.name, tool.descriptor.effect ) && m_context.IsToolUnavailable( tool.descriptor.name, refusal ) )
+        return refusal;
+    return GetHiddenReason( exposure, tool.descriptor.name, tool.descriptor.effect );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetToolsAccessPolicy::IsToolListCompact( const COM::CMcpPrincipal& principal ) const
+{GUCEF_TRACE;
+
+    return CAssetToolsProfile::IsLocal( m_context.GetExposure().profile );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -106,7 +166,8 @@ bool
 CAssetToolsAccessPolicy::IsToolVisible( const COM::CMcpPrincipal& principal, const COM::CMcpToolEntry& tool ) const
 {GUCEF_TRACE;
 
-    return IsToolVisible( m_context.GetExposure(), tool.descriptor.name, tool.descriptor.effect );
+    CORE::CString refusal;
+    return IsToolVisible( m_context.GetExposure(), tool.descriptor.name, tool.descriptor.effect ) && !m_context.IsToolUnavailable( tool.descriptor.name, refusal );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -121,9 +182,13 @@ CAssetToolsAccessPolicy::AuthorizeToolCall( const COM::CMcpRequestContext& conte
     const CAssetToolsExposure exposure = m_context.GetExposure();
     if ( !IsToolVisible( exposure, tool.descriptor.name, tool.descriptor.effect ) )
     {
-        reason = "the tool is not enabled";
+        reason = GetHiddenReason( exposure, tool.descriptor.name, tool.descriptor.effect );
+        if ( reason.IsNULLOrEmpty() )
+            reason = "the tool is not enabled";
         return COM::MCP_ACCESS_HIDE;
     }
+    if ( m_context.IsToolUnavailable( tool.descriptor.name, reason ) )
+        return COM::MCP_ACCESS_HIDE;
     if ( "job_cancel" == tool.descriptor.name )
     {
         COM::CMcpJobBridge* bridge = m_context.GetJobBridge();
@@ -175,10 +240,16 @@ CAssetToolsAccessPolicy::AuthorizeResourceRead( const COM::CMcpRequestContext& c
         }
         return COM::MCP_ACCESS_ALLOW;
     }
-    if ( !segments.empty() && "sheets" == segments[ 0 ] )
+    if ( 2 == segments.size() && "sheets" == segments[ 0 ] )
     {
-        reason = "content-withheld: contact sheets are only given inline by render_sheet, which checks the licence of every target";
-        return COM::MCP_ACCESS_DENY;
+        // the packs of the targets that gave the sheet; one that was never given out is not found by the read
+        CAssetToolContext::TSheetTargetVector targets;
+        if ( m_context.GetSheetTargets( segments[ 1 ], targets ) && !CAssetRenderSheetTool::MayShowSheet( m_context, targets, reason ) )
+        {
+            reason = "content-withheld: " + reason;
+            return COM::MCP_ACCESS_DENY;
+        }
+        return COM::MCP_ACCESS_ALLOW;
     }
     return COM::MCP_ACCESS_ALLOW;
 }
@@ -189,7 +260,11 @@ bool
 CAssetToolsAccessPolicy::IsPromptVisible( const COM::CMcpPrincipal& principal, const COM::CMcpPromptEntry& prompt ) const
 {GUCEF_TRACE;
 
-    return m_context.GetExposure().mcpEnabled;
+    if ( !m_context.GetExposure().mcpEnabled )
+        return false;
+    // a recipe is offered with the tools it cannot do without
+    COM::CMcpServer* server = m_context.GetServer();
+    return GUCEF_NULL == server || CAssetToolPrompt::AreRequiredToolsOffered( *this, *server, principal, prompt );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -201,6 +276,11 @@ CAssetToolsAccessPolicy::AuthorizePromptGet( const COM::CMcpRequestContext& cont
     if ( !m_context.GetExposure().mcpEnabled )
     {
         reason = "MCP is not enabled";
+        return COM::MCP_ACCESS_HIDE;
+    }
+    if ( !IsPromptVisible( context.GetPrincipal(), prompt ) )
+    {
+        reason = "the tools of the prompt are not offered";
         return COM::MCP_ACCESS_HIDE;
     }
     return COM::MCP_ACCESS_ALLOW;

@@ -26,6 +26,11 @@
 #include "CDataNode.h"
 #define GUCEF_CORE_CDATANODE_H
 #endif /* GUCEF_CORE_CDATANODE_H ? */
+#ifndef GUCEF_ASSETSTORE_CASSETSERVICEOPERATIONS_H
+#include "gucefASSETSTORE_CAssetServiceOperations.h"
+#define GUCEF_ASSETSTORE_CASSETSERVICEOPERATIONS_H
+#endif /* GUCEF_ASSETSTORE_CASSETSERVICEOPERATIONS_H ? */
+
 #include "gucefASSETSTORE_CAssetServiceInfo.h"
 
 /*-------------------------------------------------------------------------//
@@ -39,6 +44,14 @@ namespace ASSETSTORE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
+//      GLOBAL VARS                                                        //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+const CORE::CString CAssetServiceInfo::FirstVersionWithAssetTags = "1.2.0";
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
 //      IMPLEMENTATION                                                     //
 //                                                                         //
 //-------------------------------------------------------------------------*/
@@ -49,6 +62,8 @@ CAssetServiceInfo::CAssetServiceInfo( void )
     , version()
     , inProcess( false )
     , capabilities()
+    , operations()
+    , hasOperations( false )
     , roles()
     , maxPageEntries( 0 )
     , catalogueRevision( 0 )
@@ -91,6 +106,79 @@ CAssetServiceInfo::HasCapability( const CORE::CString& capability ) const
 /*-------------------------------------------------------------------------*/
 
 bool
+CAssetServiceInfo::HasOperation( const CORE::CString& operation ) const
+{GUCEF_TRACE;
+
+    return hasOperations && operations.find( operation ) != operations.end();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetServiceInfo::CanUseRevisionOperation( const CORE::CString& operation, CORE::CString& refusal ) const
+{GUCEF_TRACE;
+
+    refusal.Clear();
+    if ( !hasOperations )
+    {
+        refusal = "The server (version " + ( version.IsNULLOrEmpty() ? CORE::CString( "unknown" ) : version ) +
+                  ") is too old for revisions; publishing is not available until the service is updated";
+        return false;
+    }
+    if ( operations.find( operation ) == operations.end() )
+    {
+        refusal = "The server does not carry out " + operation + " for this device";
+        return false;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetServiceInfo::CanUseOperation( const CORE::CString& operation, CORE::CString& refusal ) const
+{GUCEF_TRACE;
+
+    if ( CAssetServiceOperations::IsRevisionOperation( operation ) )
+        return CanUseRevisionOperation( operation, refusal );
+    refusal.Clear();
+    if ( !CAssetServiceOperations::NeedsListedOperation( operation ) || ( hasOperations && operations.find( operation ) != operations.end() ) )
+        return true;
+    if ( !hasOperations || IsVersionBefore( version, FirstVersionWithAssetTags ) )
+    {
+        refusal = "The server (version " + ( version.IsNULLOrEmpty() ? CORE::CString( "unknown" ) : version ) +
+                  ") is too old for " + operation + "; it is not available until the service is updated";
+        return false;
+    }
+    refusal = "The server does not carry out " + operation + " for this device";
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetServiceInfo::IsVersionBefore( const CORE::CString& version, const CORE::CString& other )
+{GUCEF_TRACE;
+
+    // dotted numbers, compared part by part; a missing part is 0, a version that is not a number is before every other
+    const CORE::CString::StringVector mine = version.ParseElements( '.', false );
+    const CORE::CString::StringVector theirs = other.ParseElements( '.', false );
+    if ( mine.empty() )
+        return true;
+    const size_t parts = mine.size() > theirs.size() ? mine.size() : theirs.size();
+    for ( size_t i=0; i<parts; ++i )
+    {
+        const Int64 a = i < mine.size() ? CORE::StringToInt64( mine[ i ], -1 ) : 0;
+        const Int64 b = i < theirs.size() ? CORE::StringToInt64( theirs[ i ], -1 ) : 0;
+        if ( a != b )
+            return a < b;
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CAssetServiceInfo::Serialize( CORE::CDataNode& domRootNode                        ,
                              const CORE::CDataNodeSerializableSettings& settings ) const
 {GUCEF_TRACE;
@@ -100,6 +188,8 @@ CAssetServiceInfo::Serialize( CORE::CDataNode& domRootNode                      
     success = domRootNode.SetAttribute( "version", version ) && success;
     success = domRootNode.SetAttribute( "inProcess", inProcess ) && success;
     success = domRootNode.SetValuesOfChildByName( "capabilities", capabilities ) && success;
+    if ( hasOperations )
+        success = domRootNode.SetValuesOfChildByName( "operations", operations ) && success;
     success = domRootNode.SetValuesOfChildByName( "roles", roles ) && success;
     success = domRootNode.SetAttribute( "maxPageEntries", maxPageEntries ) && success;
     success = domRootNode.SetAttribute( "catalogueRevision", catalogueRevision ) && success;
@@ -131,6 +221,9 @@ CAssetServiceInfo::Deserialize( const CORE::CDataNode& domRootNode              
     version = domRootNode.GetAttributeValueOrChildValueByName( "version" ).AsString( version );
     inProcess = domRootNode.GetAttributeValueOrChildValueByName( "inProcess" ).AsBool( inProcess, true );
     domRootNode.GetValuesOfChildByName( "capabilities", capabilities );
+    hasOperations = GUCEF_NULL != domRootNode.FindChild( "operations" );
+    if ( hasOperations )
+        domRootNode.GetValuesOfChildByName( "operations", operations );
     domRootNode.GetValuesOfChildByName( "roles", roles );
     maxPageEntries = domRootNode.GetAttributeValueOrChildValueByName( "maxPageEntries" ).AsUInt32( maxPageEntries, true );
     catalogueRevision = domRootNode.GetAttributeValueOrChildValueByName( "catalogueRevision" ).AsUInt64( catalogueRevision, true );

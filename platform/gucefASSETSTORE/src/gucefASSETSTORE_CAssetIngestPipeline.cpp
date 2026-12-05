@@ -714,7 +714,10 @@ CAssetIngestPipeline::Run( CAssetIngestJob& job, CAssetIngestResult& result )
             result.status = ASSETSTORE_STATUS_DUPLICATE;
             result.message = message;
             result.problems = job.problems;
-            m_store.NotifyIngestEvent( CPrimaryAssetStore::IngestFinishedEvent, job.ingestId, job.pack.packId, step, status, message, job.request.downloadJobId );
+            GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetIngestPipeline: Ingest " << job.ingestId << " of " << job.request.contentPath << " " << message );
+            // the job names the pack that holds the files
+            m_store.NotifyIngestEvent( CPrimaryAssetStore::IngestFinishedEvent, job.ingestId, result.duplicateOfPackId.IsNULLOrEmpty() ? job.pack.packId : result.duplicateOfPackId,
+                                       step, status, message, job.request.downloadJobId );
             return status;
         }
         if ( ASSETSTORE_STATUS_OK != status )
@@ -948,7 +951,9 @@ CAssetIngestPipeline::Identify( CAssetIngestJob& job, CAssetIngestResult& result
         result.duplicateOfPackId = duplicateOf;
         if ( ASSETDUPLICATE_SKIP == policy )
         {
-            message = "the pack is in the catalogue already as " + duplicateOf;
+            CAssetPackRecord other;
+            const CORE::CString title = ASSETSTORE_STATUS_OK == m_store.GetPack( duplicateOf, other ) && !other.title.IsNULLOrEmpty() ? " \"" + other.title + "\"" : CORE::CString::Empty;
+            message = "skipped: duplicate of pack " + duplicateOf + title + " (the same files; the duplicate policy is skip)";
             return ASSETSTORE_STATUS_DUPLICATE;
         }
         job.problems.push_back( "kept as a duplicate of pack " + duplicateOf );
@@ -1055,17 +1060,38 @@ CAssetIngestPipeline::FindDuplicate( const CAssetIngestJob& job, CORE::CString& 
         if ( packId != job.pack.packId )
             digestsOfPack[ packId ].insert( CAssetCatalogue::GetText( rows[ r ], "digest" ) );
     }
+    // a pack that holds every file of this one is the same pack only when it holds no other files: a pack whose model is also in
+    // a bigger pack is a pack of its own
+    CORE::CString::StringVector newDigests;
+    for ( size_t a=0; a<job.assets.size(); ++a )
+        newDigests.push_back( job.assets[ a ].digest.Lowercase() );
+    std::sort( newDigests.begin(), newDigests.end() );
     CORE::CString::StringMapSet::const_iterator p = digestsOfPack.begin();
     while ( p != digestsOfPack.end() )
     {
         if ( (*p).second.size() == digests.size() )
         {
             CAssetPackRecord other;
-            if ( ASSETSTORE_STATUS_OK == m_store.GetPack( (*p).first, other ) &&
-                 AssetPackStateIsIngested( other.state ) )
+            TAssetRecordVector stored;
+            if ( ASSETSTORE_STATUS_OK == m_store.GetPack( (*p).first, other ) && AssetPackStateIsIngested( other.state ) &&
+                 ASSETSTORE_STATUS_OK == m_store.GetAssets( (*p).first, stored ) )
             {
-                duplicateOfPackId = (*p).first;
-                return ASSETSTORE_STATUS_OK;
+                // an asset whose files are all gone (MissingRole) is no file the pack holds now
+                CORE::CString::StringVector storedDigests;
+                for ( size_t a=0; a<stored.size(); ++a )
+                {
+                    bool present = stored[ a ].files.empty();
+                    for ( size_t f=0; f<stored[ a ].files.size() && !present; ++f )
+                        present = MissingRole != stored[ a ].files[ f ].role;
+                    if ( present )
+                        storedDigests.push_back( stored[ a ].digest.Lowercase() );
+                }
+                std::sort( storedDigests.begin(), storedDigests.end() );
+                if ( storedDigests == newDigests )
+                {
+                    duplicateOfPackId = (*p).first;
+                    return ASSETSTORE_STATUS_OK;
+                }
             }
         }
         ++p;
@@ -1129,6 +1155,26 @@ CAssetIngestPipeline::Normalise( CAssetIngestJob& job, CORE::CString& message )
     job.pack = pack;
     if ( job.pack.sourceId == CPrimaryAssetStoreSettings::DiskSourceId )
         ResolveManualLicence( job );
+    if ( !job.request.licenceClass.IsNULLOrEmpty() )
+    {
+        // the caller states the class (the setting of an upload root): it is the licence of the pack, with the flags of the class
+        const CAssetVocabulary& vocabulary = m_store.GetVocabulary();
+        if ( !vocabulary.IsLicenceClass( job.request.licenceClass ) )
+        {
+            message = "the licence class " + job.request.licenceClass + " is not one of the licence map";
+            return ASSETSTORE_STATUS_INVALID_ARGUMENT;
+        }
+        CAssetLicence licence;
+        licence.licenceClass = job.request.licenceClass;
+        licence.name = job.request.item.licenceName.IsNULLOrEmpty() ? job.request.licenceClass : job.request.item.licenceName;
+        licence.url = job.request.item.licenceUrl;
+        licence.text = job.request.item.licenceText;
+        licence.restrictions = vocabulary.GetClassRestrictions( licence.licenceClass );
+        licence.restrictions.insert( job.request.item.licenceRestrictions.begin(), job.request.item.licenceRestrictions.end() );
+        licence.licenceId = licence.MakeLicenceId();
+        job.pack.licence = licence;
+        job.licenceOrigin = "stated";
+    }
     NormaliseAssetNames( job );
     return ASSETSTORE_STATUS_OK;
 }
@@ -1302,8 +1348,8 @@ CAssetIngestPipeline::Convert( CAssetIngestJob& job, CORE::CString& message )
     request.sourcePrefix = job.contentPrefix;
     request.convertedVfsFolder = JoinVfs( job.stagingFolder, CPackStorageLayout::IntermediateArea );
     request.convertedPathPrefix = CPackStorageLayout::IntermediateArea;
-    request.cookedVfsFolder = JoinVfs( job.stagingFolder, CPackStorageLayout::CookedArea );
-    request.cookedPathPrefix = CPackStorageLayout::CookedArea;
+    request.cookedVfsFolder = JoinVfs( job.stagingFolder, CPackStorageLayout::GetDefaultTargetArea() );
+    request.cookedPathPrefix = CPackStorageLayout::GetDefaultTargetArea();
     request.cookedResourcePath = CPackStorageLayout( ChoosePackLayout( job ) ).GetPackFolder();
     CIngestConversionObserver observer( m_store, job.ingestId, job.pack.packId, m_cancel );
     request.observer = &observer;
@@ -1418,7 +1464,7 @@ CAssetIngestPipeline::Place( CAssetIngestJob& job, CORE::CString& message )
     const CORE::CString intermediateStaging = JoinVfs( job.stagingFolder, CPackStorageLayout::IntermediateArea );
     if ( vfs.DirExists( intermediateStaging ) && !vfs.MoveDir( intermediateStaging, layout.GetIntermediateFolder( locationRoot, CORE::CString::Empty ) ) )
         job.problems.push_back( "the intermediate files could not be placed" );
-    const CORE::CString cookedStaging = JoinVfs( job.stagingFolder, CPackStorageLayout::CookedArea );
+    const CORE::CString cookedStaging = JoinVfs( job.stagingFolder, CPackStorageLayout::GetDefaultTargetArea() );
     if ( vfs.DirExists( cookedStaging ) && !vfs.MoveDir( cookedStaging, layout.GetCookedFolder( locationRoot, CORE::CString::Empty ) ) )
         job.problems.push_back( "the cooked files could not be placed" );
 
@@ -2610,7 +2656,8 @@ CAssetIngestPipeline::Refresh( const CAssetPackRecord& pack, const TFileMap& fil
             TAssetPackState state = AssetPackStateFromString( CAssetCatalogue::GetText( row, "state" ) );
             CORE::CString reason = CAssetCatalogue::GetText( row, "state_reason" );
             static const CORE::CString changedReason = "the files changed since the pack was converted";
-            if ( !addOnly && ( added > 0 || updated > 0 ) && ASSETPACK_STATE_INGESTED == state && CAssetConversionRecord::OutcomeConverted == pack.conversion.outcome )
+            if ( !addOnly && ( added > 0 || updated > 0 ) && ASSETPACK_STATE_INGESTED == state &&
+                 ( CAssetConversionRecord::OutcomeConverted == pack.conversion.outcome || CAssetConversionRecord::OutcomeNothingConverted == pack.conversion.outcome ) )
             {
                 state = ASSETPACK_STATE_CONVERSION_PENDING;
                 reason = changedReason;

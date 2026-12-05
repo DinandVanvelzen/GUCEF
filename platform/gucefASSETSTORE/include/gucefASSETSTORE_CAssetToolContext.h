@@ -45,6 +45,11 @@
 #define GUCEF_COM_CMCPJOBBRIDGE_H
 #endif /* GUCEF_COM_CMCPJOBBRIDGE_H ? */
 
+#ifndef GUCEF_COM_CMCPREQUESTCONTEXT_H
+#include "gucefCOM_CMcpRequestContext.h"
+#define GUCEF_COM_CMCPREQUESTCONTEXT_H
+#endif /* GUCEF_COM_CMCPREQUESTCONTEXT_H ? */
+
 #ifndef GUCEF_COM_CMCPTOOLRESULT_H
 #include "gucefCOM_CMcpToolResult.h"
 #define GUCEF_COM_CMCPTOOLRESULT_H
@@ -59,6 +64,11 @@
 #include "gucefASSETSTORE_CAssetToolSetSettings.h"
 #define GUCEF_ASSETSTORE_CASSETTOOLSETSETTINGS_H
 #endif /* GUCEF_ASSETSTORE_CASSETTOOLSETSETTINGS_H ? */
+
+#ifndef GUCEF_ASSETSTORE_CIASSETTOOLCONFIRMATION_H
+#include "gucefASSETSTORE_CIAssetToolConfirmation.h"
+#define GUCEF_ASSETSTORE_CIASSETTOOLCONFIRMATION_H
+#endif /* GUCEF_ASSETSTORE_CIASSETTOOLCONFIRMATION_H ? */
 
 #ifndef GUCEF_ASSETSTORE_CASSETTOOLSEXPOSURECONTROL_H
 #include "gucefASSETSTORE_CAssetToolsExposureControl.h"
@@ -120,6 +130,23 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetToolContext
     };
     typedef GUCEF::vector< SContentTag > TContentTagVector;
 
+    /** What a contact sheet that was given out was made of: enough to ask the licence and the renderer for it again */
+    struct GUCEF_ASSETSTORE_PUBLIC_CPP SSheetTarget
+    {
+        CORE::CString packId;
+        CORE::CString assetPath;
+        CORE::CString stage;
+        CORE::CString profile;
+        CORE::CString storeAssetId;
+        UInt32 tile;
+
+        SSheetTarget( void );
+    };
+    typedef GUCEF::vector< SSheetTarget > TSheetTargetVector;
+
+    static const UInt32 MaxKeptSheets = 256;            /**< the sheets whose resource can be read; the oldest go first */
+    static const UInt32 MaxTargetsPerSheet = 8;         /**< targets that gave the same picture */
+
     CAssetToolContext( const TAssetStoreServicePtr& service, const CAssetToolSetSettings& settings );
 
     ~CAssetToolContext();
@@ -132,7 +159,11 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetToolContext
 
     CAssetToolsExposureControl& GetExposureControl( void );
 
+    /** The exposure in force, with the profile of the settings when they name one */
     CAssetToolsExposure GetExposure( void ) const;
+
+    /** The bound of a result: maxResultBytes of the settings, capped by the budget of the profile in force */
+    UInt32 GetMaxResultBytes( void ) const;
 
     CAssetToolsRedaction& GetRedaction( void );
 
@@ -140,16 +171,35 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetToolContext
 
     COM::CMcpCallGate& GetCallGate( void );
 
+    /** The host that decides about writes (not owned, GUCEF_NULL for none); it has to outlive every call. Thread safe */
+    void SetConfirmation( CIAssetToolConfirmation* confirmation );
+
+    CIAssetToolConfirmation* GetConfirmation( void ) const;
+
     void SetJobBridge( COM::CMcpJobBridge* bridge );
 
     COM::CMcpJobBridge* GetJobBridge( void ) const;
 
     void SetServer( COM::CMcpServer* server );
 
+    COM::CMcpServer* GetServer( void ) const;
+
+    /** Whether the text can be the id of a sheet: 1 to 128 letters, digits, '-' and '_' */
+    static bool IsValidSheetId( const CORE::CString& captureId );
+
+    /**
+     *  Keeps what a sheet was made of, for the resource of the sheet. Targets with the same picture share its id: all of them
+     *  are kept, and the licence of every one of them decides about a read
+     */
+    void RememberSheet( const CORE::CString& captureId, const SSheetTarget& target );
+
+    /** The targets that gave the sheet; false when no sheet of that id was given out (or it is forgotten) */
+    bool GetSheetTargets( const CORE::CString& captureId, TSheetTargetVector& targets ) const;
+
     /** Tells subscribers that a resource changed (manifest, report, job result); nothing without a server */
     void NotifyResourceUpdated( const CORE::CString& uri );
 
-    /** The entries of a page: the limit asked for, the default when none, capped by the settings and the exposure */
+    /** The entries of a page: the limit asked for, the default when none (capped by the budget of the profile), capped by the settings and the exposure */
     UInt32 GetPageLimit( UInt32 asked ) const;
 
     UInt32 GetUntrustedTextChars( void ) const;
@@ -179,6 +229,39 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetToolContext
     /** Takes one job of the daily quota of the principal */
     bool TakeJobQuota( const CORE::CString& subject, CORE::CString& nextAllowed );
 
+    /** Takes one publication (revision_publish, revision_make_current) of the daily quota of the principal (maxPublishesPerDay) */
+    bool TakePublishQuota( const CORE::CString& subject, CORE::CString& nextAllowed );
+
+    /**
+     *  A pack as a question to a person names it: its title (as text from outside, cut at 60 characters), the number of
+     *  its assets and its id; the id alone when the service does not give it
+     */
+    CORE::CString DescribePackForPerson( const CORE::CString& packId );
+
+    /** An asset as a question to a person names it: its name, the title of its pack and its id; the id alone when not known */
+    CORE::CString DescribeAssetForPerson( const CORE::CString& assetId );
+
+    /** Whether TakePublishQuota() would succeed now; nothing is taken */
+    bool HasPublishQuota( const CORE::CString& subject, CORE::CString& nextAllowed );
+
+    /** Takes one import of the daily quota of the principal (maxImportsPerDay) */
+    bool TakeImportQuota( const CORE::CString& subject, CORE::CString& nextAllowed );
+
+    /** Takes one session edit of the hourly quota of the principal (maxSessionEditsPerHour) */
+    bool TakeSessionEditQuota( const CORE::CString& subject, CORE::CString& nextAllowed );
+
+    /** Takes one capture of the quota per minute of the principal (maxCapturesPerMinute) */
+    bool TakeCaptureQuota( const CORE::CString& subject, CORE::CString& nextAllowed );
+
+    /**
+     *  A fact of a call for its audit record (packIds, setId, jobId, elicitationOutcome, ...): kept by the channel and the request
+     *  id of the call until CAssetToolsAuditAnnotator takes it with the record of the request; bounded
+     */
+    void AddAuditNote( const COM::CMcpRequestContext& request, const CORE::CString& name, const CORE::CString& value );
+
+    /** Takes the facts kept for a request; false when there are none */
+    bool TakeAuditNotes( UInt64 channelId, const CORE::CString& requestId, CORE::CString::StringMap& notes );
+
     /** A preview the tool layer keeps (single use, bound to the principal, the tool and the arguments digest) */
     CORE::CString AddPendingChange( const CORE::CString& subject, const CORE::CString& tool, const CORE::CString& digest,
                                     const CORE::CDataNode& payload, Int64& expiresUtcMs );
@@ -194,6 +277,16 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetToolContext
 
     /** A nonce of a confirmation form may be used once; false when it was used */
     bool UseConfirmationNonce( const CORE::CString& nonce );
+
+    /**
+     *  The tools whose listed operation the service does not carry out (CAssetToolCatalogue::GetListedServiceOperation()),
+     *  each with the refusal of the service information; they are hidden and the refusal is their hidden reason
+     *  @return whether the set differs from the one before
+     */
+    bool SetUnavailableTools( const CORE::CString::StringMap& refusals );
+
+    /** Whether the tool is unavailable at the service, with the refusal */
+    bool IsToolUnavailable( const CORE::CString& name, CORE::CString& refusal ) const;
 
     /** The fixed end of a result, see the class description */
     void FinishResult( COM::CMcpToolResult& result, const TContentTagVector& tags );
@@ -230,7 +323,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetToolContext
     typedef GUCEF::vector< Int64 > TTimeVector;
     typedef GUCEF::map< CORE::CString, TTimeVector > TQuotaMap;
 
-    bool TakeQuota( TQuotaMap& quotas, const CORE::CString& subject, UInt32 maximum, Int64 windowMs, CORE::CString& nextAllowed );
+    bool TakeQuota( TQuotaMap& quotas, const CORE::CString& subject, UInt32 maximum, Int64 windowMs, CORE::CString& nextAllowed, bool take = true );
 
     void BoundResult( CORE::CDataNode& structured ) const;
 
@@ -246,11 +339,23 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetToolContext
     CORE::CCommandIdempotencyCache m_writes;
     TQuotaMap m_writeQuotas;
     TQuotaMap m_jobQuotas;
+    TQuotaMap m_publishQuotas;
+    TQuotaMap m_importQuotas;
+    TQuotaMap m_sessionEditQuotas;
+    TQuotaMap m_captureQuotas;
+    typedef GUCEF::map< CORE::CString, CORE::CString::StringMap > TNoteMap;
+    TNoteMap m_auditNotes;
+    CORE::CString::StringVector m_auditNoteOrder;
     TPendingMap m_pending;
     CORE::CString::StringMap m_jobPacks;
     CORE::CString::StringVector m_jobPackOrder;
     CORE::CString::StringSet m_usedNonces;
     CORE::CString::StringVector m_nonceOrder;
+    CORE::CString::StringMap m_unavailableTools;
+    CIAssetToolConfirmation* m_confirmation;
+    typedef GUCEF::map< CORE::CString, TSheetTargetVector > TSheetMap;
+    TSheetMap m_sheets;
+    CORE::CString::StringVector m_sheetOrder;
 };
 
 /*-------------------------------------------------------------------------//

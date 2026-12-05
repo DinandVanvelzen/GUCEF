@@ -71,10 +71,14 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetServiceInfo : public CORE::CIDataNodeSer
 {
     public:
 
+    static const CORE::CString FirstVersionWithAssetTags;       /**< "1.2.0": the first version of the service with SetAssetTags() */
+
     CORE::CString implementationId;                             /**< "local", "remote" */
     CORE::CString version;
     bool inProcess;                                             /**< calls run in the process of the caller, without a network */
     CORE::CString::StringSet capabilities;                      /**< the method groups and features the service offers */
+    CORE::CString::StringSet operations;                        /**< the operations (CAssetServiceOperations) the service carries out for the caller */
+    bool hasOperations;                                         /**< the service sent its operations: a service that predates the list has no revisions */
     CORE::CString::StringSet roles;                             /**< the roles of the caller */
     UInt32 maxPageEntries;                                      /**< the most entries of a page of a list */
     UInt64 catalogueRevision;
@@ -94,6 +98,25 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetServiceInfo : public CORE::CIDataNodeSer
 
     /** Whether the capabilities name the capability */
     bool HasCapability( const CORE::CString& capability ) const;
+
+    /** Whether the service carries out the operation for the caller; false for a service that sent no list of operations */
+    bool HasOperation( const CORE::CString& operation ) const;
+
+    /**
+     *  Whether the operation of the group Revisions can be used with the service; false with the text to show when the service
+     *  is too old for revisions (it sent no list of operations) or does not carry the operation out for the caller
+     */
+    bool CanUseRevisionOperation( const CORE::CString& operation, CORE::CString& refusal ) const;
+
+    /**
+     *  Whether the operation can be used with the service: true for every operation that does not need the list
+     *  (CAssetServiceOperations::NeedsListedOperation()); for one that does, false with the text to show when the service
+     *  is too old for it (no list, or a version before the operation) or does not carry it out for the caller
+     */
+    bool CanUseOperation( const CORE::CString& operation, CORE::CString& refusal ) const;
+
+    /** Whether the dotted version comes before the other ("1.1.0" before "1.2.0"); a version that is no number comes before every other */
+    static bool IsVersionBefore( const CORE::CString& version, const CORE::CString& other );
 
     virtual bool Serialize( CORE::CDataNode& domRootNode                        ,
                             const CORE::CDataNodeSerializableSettings& settings ) const GUCEF_VIRTUAL_OVERRIDE;

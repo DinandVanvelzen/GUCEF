@@ -22,6 +22,13 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <algorithm>
+
+#ifndef GUCEF_MT_CSCOPEMUTEX_H
+#include "gucefMT_CScopeMutex.h"
+#define GUCEF_MT_CSCOPEMUTEX_H
+#endif /* GUCEF_MT_CSCOPEMUTEX_H ? */
+
 #ifndef GUCEF_CORE_CDATETIME_H
 #include "gucefCORE_CDateTime.h"
 #define GUCEF_CORE_CDATETIME_H
@@ -54,6 +61,21 @@
 #include "gucefASSETSTORE_CPackStorageLayout.h"
 #define GUCEF_ASSETSTORE_CPACKSTORAGELAYOUT_H
 #endif /* GUCEF_ASSETSTORE_CPACKSTORAGELAYOUT_H ? */
+
+#ifndef GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H
+#include "gucefASSETSTORE_CAssetStoreGlobal.h"
+#define GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H
+#endif /* GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H ? */
+
+#ifndef GUCEF_ASSETSTORE_CASSETTARGETOVERLAY_H
+#include "gucefASSETSTORE_CAssetTargetOverlay.h"
+#define GUCEF_ASSETSTORE_CASSETTARGETOVERLAY_H
+#endif /* GUCEF_ASSETSTORE_CASSETTARGETOVERLAY_H ? */
+
+#ifndef GUCEF_ASSETSTORE_CASSETREVISIONRECORDS_H
+#include "gucefASSETSTORE_CAssetRevisionRecords.h"
+#define GUCEF_ASSETSTORE_CASSETREVISIONRECORDS_H
+#endif /* GUCEF_ASSETSTORE_CASSETREVISIONRECORDS_H ? */
 
 #include "gucefASSETSTORE_CAssetPackRegeneration.h"
 
@@ -89,7 +111,7 @@ Join( const CORE::CString& a, const CORE::CString& b )
 }
 
 /**
- *  Copies the authored inputs of an intermediate folder (CPackStorageLayout::IsAuthoredInput(): the rig edit documents) into
+ *  Copies the authored inputs of an intermediate folder (CPackStorageLayout::IsAuthoredInput(): the kinds of the adjustment kind table that are authored inputs) into
  *  another one, keeping their paths: a new intermediate made from the originals keeps what people wrote into the old one
  */
 bool
@@ -123,9 +145,10 @@ SafeName( const CORE::CString& text )
 {GUCEF_TRACE;
 
     CORE::CString safe;
-    for ( UInt32 i=0; i<text.Length(); ++i )
+    const char* bytes = text.C_String();
+    for ( UInt32 i=0; i+1<text.ByteSize(); ++i )
     {
-        const char c = text[ i ];
+        const char c = bytes[ i ];
         safe += ( ( c >= 'a' && c <= 'z' ) || ( c >= 'A' && c <= 'Z' ) || ( c >= '0' && c <= '9' ) || '-' == c || '_' == c ) ? c : '_';
     }
     return safe;
@@ -148,6 +171,15 @@ CAssetPackRegeneration::CAssetPackRegeneration( CPrimaryAssetStore& store, const
     , m_acceptErrors( false )
     , m_made()
     , m_generations( GUCEF_NULL )
+    , m_revisions( GUCEF_NULL )
+    , m_revisionOverrides()
+    , m_revisionSet()
+    , m_hasRevisionSet( false )
+    , m_revisionSetApplied( false )
+    , m_overlayOnly( false )
+    , m_needsReview()
+    , m_reviewed()
+    , m_stagedCooked()
     , m_stagingRoot()
     , m_areas()
     , m_currentReport()
@@ -174,6 +206,71 @@ CAssetPackRegeneration::~CAssetPackRegeneration()
 
     GUCEF_DELETE m_generations;
     m_generations = GUCEF_NULL;
+    GUCEF_DELETE m_revisions;
+    m_revisions = GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetPackRegeneration::SetRevisionOverrides( const CAssetRevisionSet::TRevisionMap& overrides )
+{GUCEF_TRACE;
+
+    m_revisionOverrides = overrides;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetPackRegeneration::SetRevisionSet( const CAssetRevisionSet& set )
+{GUCEF_TRACE;
+
+    m_revisionSet = set;
+    m_hasRevisionSet = true;
+    m_revisionSetApplied = false;
+    m_revisionOverrides = set.revisions;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetPackRegeneration::SetOverlayOnly( bool overlayOnly )
+{GUCEF_TRACE;
+
+    m_overlayOnly = overlayOnly;
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CAssetPackRegeneration::RunHook( CIAssetConverterHook& hook, const CAssetConversionRequest& request, TAssetRecordVector& converted,
+                                 CAssetConversionOutcome& hookOutcome )
+{GUCEF_TRACE;
+
+    if ( !m_overlayOnly )
+        return CAssetPackConversion::RunHook( hook, request, converted, hookOutcome );
+    // nothing is cooked: the conversion stays as it is recorded
+    hookOutcome.record = m_pack.conversion;
+    hookOutcome.message = "the target entries of the revisions are applied onto the cooked files, nothing is cooked";
+    return ASSETSTORE_STATUS_OK;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetPackRegeneration::IsRevisionSetApplied( void ) const
+{GUCEF_TRACE;
+
+    return m_revisionSetApplied;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CAssetRevisionSet&
+CAssetPackRegeneration::GetRevisionSet( void ) const
+{GUCEF_TRACE;
+
+    return m_revisionSet;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -205,6 +302,12 @@ CAssetPackRegeneration::Reset( void )
 
     GUCEF_DELETE m_generations;
     m_generations = GUCEF_NULL;
+    GUCEF_DELETE m_revisions;
+    m_revisions = GUCEF_NULL;
+    m_needsReview.clear();
+    m_reviewed.clear();
+    m_revisionSetApplied = false;
+    m_stagedCooked.Clear();
     m_stagingRoot.Clear();
     m_areas.clear();
     m_currentReport.Clear();
@@ -272,7 +375,7 @@ CAssetPackRegeneration::Check( CPrimaryAssetStore& store, const CORE::CString& p
         return ASSETSTORE_STATUS_UNAVAILABLE;
     }
     intermediateBytes = GetFolderBytes( generations.GetCurrentFolder( CPackStorageLayout::IntermediateArea ) );
-    cookedBytes = GetFolderBytes( generations.GetCurrentFolder( CPackStorageLayout::CookedArea ) );
+    cookedBytes = GetFolderBytes( generations.GetCurrentFolder( CPackStorageLayout::GetDefaultTargetArea() ) );
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
     if ( !vfs.DirExists( layout.GetOriginalFolder( root ) ) )
     {
@@ -302,7 +405,15 @@ CAssetPackRegeneration::Regenerate( const CORE::CString& packId, EMode mode, con
     m_targets = cookTargets;
     m_acceptErrors = acceptErrors;
     m_made = made;
-    m_report.SetAttribute( "mode", MODE_TARGET == mode ? "target" : "intermediate" );
+    m_report.SetAttribute( "mode", MODE_TARGET == mode ? ( m_overlayOnly ? "overlay" : "target" ) : "intermediate" );
+    if ( m_overlayOnly && ( MODE_TARGET != mode || assetGlobs.empty() ) )
+    {
+        outcome = CAssetConversionOutcome();
+        outcome.packId = packId;
+        outcome.status = ASSETSTORE_STATUS_INVALID_ARGUMENT;
+        outcome.message = "a run that only applies the target entries of revisions is a run of the target for named assets";
+        return outcome.status;
+    }
     TAssetStoreStatus status = Convert( packId, outcome );
     FinishReport();
     DiscardStaging();
@@ -333,7 +444,8 @@ CAssetPackRegeneration::OnPrepare( const CAssetPackRecord& pack, const TAssetRec
 
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
     const CORE::CString intermediate = m_generations->GetCurrentFolder( CPackStorageLayout::IntermediateArea );
-    const CORE::CString cooked = m_generations->GetCurrentFolder( CPackStorageLayout::CookedArea );
+    const CORE::CString cookedArea = CPackStorageLayout::GetDefaultTargetArea();
+    const CORE::CString cooked = m_generations->GetCurrentFolder( cookedArea );
     if ( MODE_TARGET == m_mode && !vfs.DirExists( intermediate ) )
     {
         message = "the pack has no intermediate resources to cook: regenerate the intermediate first";
@@ -351,12 +463,12 @@ CAssetPackRegeneration::OnPrepare( const CAssetPackRecord& pack, const TAssetRec
         return ASSETSTORE_STATUS_IO_ERROR;
     }
     const CORE::CString stagedIntermediate = Join( m_stagingRoot, CPackStorageLayout::IntermediateArea );
-    const CORE::CString stagedCooked = Join( m_stagingRoot, CPackStorageLayout::CookedArea );
+    const CORE::CString stagedCooked = Join( m_stagingRoot, cookedArea );
     m_areas.clear();
     if ( MODE_INTERMEDIATE == m_mode )
         m_areas.push_back( CPackStorageLayout::IntermediateArea );
     if ( m_cook )
-        m_areas.push_back( CPackStorageLayout::CookedArea );
+        m_areas.push_back( cookedArea );
 
     // a run of a part of the pack starts from a copy of the outputs, the other assets keep theirs
     if ( !m_globs.empty() )
@@ -371,6 +483,21 @@ CAssetPackRegeneration::OnPrepare( const CAssetPackRecord& pack, const TAssetRec
             message = "the cooked resources of the pack cannot be copied to " + stagedCooked;
             return ASSETSTORE_STATUS_IO_ERROR;
         }
+        if ( m_cook && !m_overlayOnly )
+        {
+            // the cooked folder of an asset in scope ("<asset path without extension>") is cooked anew: a file its earlier cook
+            // wrote that this one does not (a skeleton of a rig that is gone) does not stay
+            for ( size_t g=0; g<m_globs.size(); ++g )
+            {
+                const CORE::CString path = m_globs[ g ].ReplaceChar( '\\', '/' );
+                if ( path.HasChar( '*' ) >= 0 || path.HasChar( '?' ) >= 0 )
+                    continue;
+                const CORE::CString place = CAssetRevisionWriter::GetTargetPlace( path );
+                const CORE::CString assetFolder = Join( stagedCooked, place );
+                if ( !path.IsNULLOrEmpty() && vfs.DirExists( assetFolder ) )
+                    vfs.DeleteDir( assetFolder, true );
+            }
+        }
     }
 
     // a new intermediate of the whole pack starts empty: the authored inputs of the current one go into it first
@@ -379,10 +506,40 @@ CAssetPackRegeneration::OnPrepare( const CAssetPackRecord& pack, const TAssetRec
         UInt32 carried = 0;
         if ( !CarryAuthoredInputs( intermediate, stagedIntermediate, carried ) )
         {
-            message = "the authored inputs (rig edit documents) of the intermediate cannot be copied to " + stagedIntermediate;
+            message = "the authored inputs of the intermediate cannot be copied to " + stagedIntermediate;
             return ASSETSTORE_STATUS_IO_ERROR;
         }
         m_report.SetAttribute( "authoredInputsCarried", carried );
+    }
+
+    // the current revisions of the assets: their intermediate entries go into a new intermediate after the carried inputs
+    m_stagedCooked = stagedCooked;
+    GUCEF_DELETE m_revisions;
+    m_revisions = GUCEF_NEW CAssetRevisionMaterializer( layout, locationRoot, CAssetStoreGlobal::Instance()->GetAdjustmentKindTable(),
+                                                        CAssetStoreGlobal::Instance()->GetTargetTable() );
+    {
+        CORE::CString problem;
+        const TAssetStoreStatus loaded = m_revisions->Load( m_revisionOverrides, problem );
+        if ( ASSETSTORE_STATUS_OK != loaded )
+        {
+            message = "the revisions of the pack cannot be read: " + problem;
+            return loaded;
+        }
+        if ( MODE_INTERMEDIATE == m_mode && m_revisions->HasRevisions() )
+        {
+            if ( !vfs.DirExists( stagedIntermediate ) )
+                vfs.CreateDir( stagedIntermediate );
+            UInt32 placed = 0;
+            UInt32 removed = 0;
+            const TAssetStoreStatus materialized = m_revisions->MaterializeIntermediate( stagedIntermediate, m_globs, placed, removed, problem );
+            if ( ASSETSTORE_STATUS_OK != materialized )
+            {
+                message = "the files of the current revisions cannot be put in the intermediate: " + problem;
+                return materialized;
+            }
+            m_report.SetAttribute( "revisionFilesPlaced", placed );
+            m_report.SetAttribute( "revisionFilesRemoved", removed );
+        }
     }
 
     request.reconvert = MODE_INTERMEDIATE == m_mode;
@@ -460,6 +617,29 @@ CAssetPackRegeneration::OnConverted( const CAssetConversionRequest& request, TAs
         hookOutcome.record.failedCount = m_pack.conversion.failedCount;
         hookOutcome.record.reportPath = m_pack.conversion.reportPath;
     }
+
+    // the target entries of the current revisions go onto the cooked files of the run
+    if ( m_cook && ASSETSTORE_STATUS_OK == hookStatus && GUCEF_NULL != m_revisions && m_revisions->HasRevisions() )
+    {
+        Int64 cookerVersion = -1;
+        for ( CORE::CString::StringSet::const_iterator c=hookOutcome.record.converters.begin(); c!=hookOutcome.record.converters.end(); ++c )
+        {
+            CORE::CString name;
+            UInt32 version = 0;
+            if ( CAssetConversionRecord::ParseConverterEntry( (*c), name, version ) && 0 == name.HasSubstr( "cooker:", true ) )
+                cookerVersion = (Int64) version;
+        }
+        CORE::CDataNode overlay;
+        CORE::CString problem;
+        const TAssetStoreStatus applied = CAssetTargetOverlay( *m_revisions ).Apply( CAssetTargetTable::DefaultTargetId, m_stagedCooked, m_globs, cookerVersion,
+                                                                                    overlay, m_needsReview, m_reviewed, problem );
+        if ( ASSETSTORE_STATUS_OK != applied )
+        {
+            message = "the target entries of the current revisions cannot be applied: " + problem;
+            return applied;
+        }
+        m_report.AddChild( overlay );
+    }
     return ASSETSTORE_STATUS_OK;
 }
 
@@ -478,6 +658,7 @@ CAssetPackRegeneration::OnCommit( const CAssetConversionRequest& request, TAsset
     }
     CORE::CDataNode generation;
     CAssetPackGenerations::MakeGeneration( before, beforeAssets, &m_made, generation );
+    AddRevisionsOfGeneration( generation );
     CORE::CString problem;
     if ( !m_generations->Replace( m_stagingRoot, m_areas, generation, problem ) )
     {
@@ -486,6 +667,14 @@ CAssetPackRegeneration::OnCommit( const CAssetConversionRequest& request, TAsset
         return ASSETSTORE_STATUS_IO_ERROR;
     }
     m_replaced = true;
+    if ( m_hasRevisionSet )
+    {
+        // the outputs of the set are in place: a crash from here on applies the set
+        CAssetRevisionWriter writer( CPackStorageLayout( m_pack.rootPath ), GetStore().GetLocationRoot( m_pack.locationId ),
+                                     CAssetStoreGlobal::Instance()->GetAdjustmentKindTable(), CAssetStoreGlobal::Instance()->GetTargetTable() );
+        if ( ASSETSTORE_STATUS_OK != writer.MarkJournal( m_revisionSet, CAssetRevisionStore::JournalSwapped, problem ) )
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "AssetPackRegeneration: Pack " << m_pack.packId << ": the journal marker of the set " << m_revisionSet.setId << " cannot be written: " << problem );
+    }
     return ASSETSTORE_STATUS_OK;
 }
 
@@ -501,12 +690,183 @@ CAssetPackRegeneration::OnCommitted( bool persisted )
     {
         m_generations->Commit();
         m_committed = true;
+        FinishRevisionSet();
+        RecordReviewState();
         return;
     }
     // the catalogue did not take it: the files go back
     CORE::CString problem;
+    if ( m_hasRevisionSet )
+    {
+        CAssetRevisionWriter writer( CPackStorageLayout( m_pack.rootPath ), GetStore().GetLocationRoot( m_pack.locationId ),
+                                     CAssetStoreGlobal::Instance()->GetAdjustmentKindTable(), CAssetStoreGlobal::Instance()->GetTargetTable() );
+        writer.MarkJournal( m_revisionSet, CAssetRevisionStore::JournalStored, problem );
+    }
     m_generations->Undo( problem );
     m_replaced = false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetPackRegeneration::FinishRevisionSet( void )
+{GUCEF_TRACE;
+
+    if ( !m_hasRevisionSet )
+        return;
+    CPrimaryAssetStore& store = GetStore();
+    CAssetRevisionWriter writer( CPackStorageLayout( m_pack.rootPath ), store.GetLocationRoot( m_pack.locationId ),
+                                 CAssetStoreGlobal::Instance()->GetAdjustmentKindTable(), CAssetStoreGlobal::Instance()->GetTargetTable() );
+    m_revisionSet.state = CAssetRevisionSet::StateApplied;
+    m_revisionSet.problem.Clear();
+    m_revisionSet.finishedUtcMs = NowUtcMs();
+    m_revisionSet.needsReviewAssets.clear();
+    for ( CAssetRevisionSet::TRevisionMap::const_iterator r=m_revisionSet.revisions.begin(); r!=m_revisionSet.revisions.end(); ++r )
+        if ( m_needsReview.end() != m_needsReview.find( (*r).first ) )
+            m_revisionSet.needsReviewAssets.insert( (*r).first );
+    const CORE::CString origin = CAssetRevisionSet::KindMakeCurrent == m_revisionSet.kind ? CAssetRevisionRecords::OriginMakeCurrent : CAssetRevisionRecords::OriginPublish;
+    CORE::CString problem;
+    TAssetStoreStatus status = ASSETSTORE_STATUS_OK;
+    {
+        MT::CScopeMutex indexLock( store.GetIndexLock() );
+        status = writer.FinishSet( store.GetCatalogue(), m_revisionSet, origin, problem );
+    }
+    m_revisionSetApplied = ASSETSTORE_STATUS_OK == status;
+    m_report.SetAttribute( "revisionSet", m_revisionSet.setId );
+    m_report.SetAttribute( "revisionSetApplied", m_revisionSetApplied );
+    if ( !m_revisionSetApplied )
+    {
+        // the marker stays at "swapped": the recovery of the pack applies the set
+        m_report.SetAttribute( "revisionSetProblem", problem );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "AssetPackRegeneration: Pack " << m_pack.packId << ": the set " << m_revisionSet.setId << " is in place but not recorded: " << problem );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetPackRegeneration::AddRevisionsOfGeneration( CORE::CDataNode& generation ) const
+{GUCEF_TRACE;
+
+    // the current revision of every asset with revisions, as the outputs that are replaced hold them; an asset that is not
+    // named is at revision 0
+    CAssetRevisionMaterializer current( CPackStorageLayout( m_pack.rootPath ), GetStore().GetLocationRoot( m_pack.locationId ),
+                                        CAssetStoreGlobal::Instance()->GetAdjustmentKindTable(), CAssetStoreGlobal::Instance()->GetTargetTable() );
+    CORE::CString problem;
+    if ( ASSETSTORE_STATUS_OK != current.Load( CAssetRevisionSet::TRevisionMap(), problem ) )
+        return;
+    CORE::CString::StringMap assets;
+    current.GetAssets( assets );
+    CORE::CDataNode* node = generation.AddChild( "revisions", GUCEF_DATATYPE_OBJECT );
+    CORE::CString::StringVector needsReview;
+    for ( CORE::CString::StringMap::const_iterator a=assets.begin(); a!=assets.end(); ++a )
+    {
+        const CAssetRevision* revision = current.FindCurrent( (*a).first );
+        node->SetAttribute( (*a).first, GUCEF_NULL == revision ? (Int64) 0 : revision->revision );
+        if ( GUCEF_NULL != revision && CAssetRevision::StateNeedsReview == revision->state )
+            needsReview.push_back( (*a).first );
+    }
+    generation.SetValuesOfChildByName( "revisionsNeedingReview", needsReview );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetPackRegeneration::RestoreRevisionsOfGeneration( const CORE::CDataNode& restored, const CORE::CDataNode& made )
+{GUCEF_TRACE;
+
+    const CORE::CDataNode* node = restored.FindChild( "revisions" );
+    if ( GUCEF_NULL == node )
+        return;
+    CPrimaryAssetStore& store = GetStore();
+    const CPackStorageLayout layout( m_pack.rootPath );
+    const CORE::CString root = store.GetLocationRoot( m_pack.locationId );
+    CAssetRevisionMaterializer current( layout, root, CAssetStoreGlobal::Instance()->GetAdjustmentKindTable(), CAssetStoreGlobal::Instance()->GetTargetTable() );
+    CORE::CString problem;
+    if ( ASSETSTORE_STATUS_OK != current.Load( CAssetRevisionSet::TRevisionMap(), problem ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "AssetPackRegeneration: Pack " << m_pack.packId << ": the revisions of the rollback cannot be recorded: " << problem );
+        return;
+    }
+    CORE::CString::StringMap assets;
+    current.GetAssets( assets );
+    CORE::CString::StringVector reviewList;
+    restored.GetValuesOfChildByName( "revisionsNeedingReview", reviewList );
+
+    // the outputs that are current again hold these revisions: a set of the rollback makes them current
+    CAssetRevisionSet set;
+    set.packId = m_pack.packId;
+    set.kind = CAssetRevisionSet::KindRollback;
+    set.createdUtcMs = NowUtcMs();
+    set.setId = CAssetRevisionSet::MakeSetId( m_pack.packId, set.createdUtcMs );
+    set.authorCaller = made.GetAttributeValueOrChildValueByName( "caller" ).AsString( CORE::CString::Empty, true );
+    set.authorKind = made.GetAttributeValueOrChildValueByName( "machine" ).AsBool( false, true ) ? CAssetRevisionSet::AuthorAgent : CAssetRevisionSet::AuthorOwner;
+    set.jobId = m_jobId;
+    set.notes = "the previous generation of the outputs of the pack is current again";
+    for ( CORE::CString::StringMap::const_iterator a=assets.begin(); a!=assets.end(); ++a )
+    {
+        const CAssetRevision* now = current.FindCurrent( (*a).first );
+        const Int64 nowRevision = GUCEF_NULL == now ? 0 : now->revision;
+        const Int64 restoredRevision = node->GetAttributeValueOrChildValueByName( (*a).first ).AsInt64( 0, true );
+        const bool review = reviewList.end() != std::find( reviewList.begin(), reviewList.end(), (*a).first );
+        const bool nowReview = GUCEF_NULL != now && CAssetRevision::StateNeedsReview == now->state;
+        if ( restoredRevision == nowRevision && review == nowReview )
+            continue;
+        set.baseRevisions[ (*a).first ] = nowRevision;
+        set.revisions[ (*a).first ] = restoredRevision;
+        set.assetPaths[ (*a).first ] = (*a).second;
+        if ( review )
+            set.needsReviewAssets.insert( (*a).first );
+    }
+    if ( set.revisions.empty() )
+        return;
+    set.state = CAssetRevisionSet::StateApplied;
+    set.finishedUtcMs = set.createdUtcMs;
+    CAssetRevisionWriter writer( layout, root, CAssetStoreGlobal::Instance()->GetAdjustmentKindTable(), CAssetStoreGlobal::Instance()->GetTargetTable() );
+    TAssetStoreStatus status = ASSETSTORE_STATUS_OK;
+    {
+        MT::CScopeMutex indexLock( store.GetIndexLock() );
+        status = writer.FinishSet( store.GetCatalogue(), set, CAssetRevisionRecords::OriginRollback, problem );
+    }
+    m_report.SetAttribute( "revisionSet", set.setId );
+    m_report.SetAttribute( "revisionsRestored", (UInt32) set.revisions.size() );
+    if ( ASSETSTORE_STATUS_OK != status )
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "AssetPackRegeneration: Pack " << m_pack.packId << ": the revisions of the rollback cannot be recorded: " << problem );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetPackRegeneration::RecordReviewState( void )
+{GUCEF_TRACE;
+
+    if ( m_hasRevisionSet )
+    {
+        // the assets of the set have their review state in the set
+        for ( CAssetRevisionSet::TRevisionMap::const_iterator r=m_revisionSet.revisions.begin(); r!=m_revisionSet.revisions.end(); ++r )
+        {
+            m_needsReview.erase( (*r).first );
+            m_reviewed.erase( (*r).first );
+        }
+    }
+    if ( GUCEF_NULL == m_revisions || ( m_needsReview.empty() && m_reviewed.empty() ) )
+        return;
+    CPrimaryAssetStore& store = GetStore();
+    CAssetRevisionWriter writer( CPackStorageLayout( m_pack.rootPath ), store.GetLocationRoot( m_pack.locationId ),
+                                 m_revisions->GetKinds(), m_revisions->GetTargets() );
+    bool changed = false;
+    CORE::CString problem;
+    TAssetStoreStatus status = ASSETSTORE_STATUS_OK;
+    {
+        MT::CScopeMutex indexLock( store.GetIndexLock() );
+        status = writer.RecordReviewState( store.GetCatalogue(), m_pack.packId, m_needsReview, m_reviewed, m_jobId, changed, problem );
+    }
+    m_report.SetAttribute( "revisionsNeedingReview", (UInt32) m_needsReview.size() );
+    if ( ASSETSTORE_STATUS_OK != status )
+    {
+        m_report.SetAttribute( "revisionReviewProblem", problem );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "AssetPackRegeneration: Pack " << m_pack.packId << ": the review state of the revisions cannot be recorded: " << problem );
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -591,8 +951,10 @@ CAssetPackRegeneration::Rollback( const CORE::CString& packId, const CORE::CData
     m_currentReport = Join( m_generations->GetCurrentFolder( CPackStorageLayout::IntermediateArea ), "report.json" );
     m_before.Load( m_currentReport );
 
+    m_pack = pack;
     CORE::CDataNode current;
     CAssetPackGenerations::MakeGeneration( pack, assets, &made, current );
+    AddRevisionsOfGeneration( current );
     CORE::CDataNode restored;
     CORE::CString problem;
     if ( !m_generations->Rollback( current, restored, m_areas, problem ) )
@@ -615,6 +977,8 @@ CAssetPackRegeneration::Rollback( const CORE::CString& packId, const CORE::CData
     CORE::CString message;
     const TAssetStoreStatus written = RestoreState( rolledBack, rolledBackAssets, outcome, startedAtMs, message );
     OnCommitted( ASSETSTORE_STATUS_OK == written );
+    if ( ASSETSTORE_STATUS_OK == written )
+        RestoreRevisionsOfGeneration( restored, made );
     if ( ASSETSTORE_STATUS_OK != written )
     {
         outcome.status = written;

@@ -145,6 +145,12 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetVocabulary
     TAssetStoreStatus AddCategoryMapping( CAssetCatalogue& catalogue, const CORE::CString& sourceId, const CORE::CString& storeCategory,
                                           const CORE::CString& categoryId, const CORE::CString& theme, const CORE::CString& kind );
 
+    /** Removes the mapping of a store category, from the catalogue and here; NOT_FOUND when there is none */
+    TAssetStoreStatus RemoveCategoryMapping( CAssetCatalogue& catalogue, const CORE::CString& sourceId, const CORE::CString& storeCategory );
+
+    /** Removes a category rule, from the catalogue and here; NOT_FOUND when there is none */
+    TAssetStoreStatus RemoveCategoryRule( CAssetCatalogue& catalogue, const CORE::CString& ruleId );
+
     /** Adds or replaces a synonym; an empty replacement makes the word a stop word */
     TAssetStoreStatus AddSynonym( CAssetCatalogue& catalogue, const CORE::CString& word, const CORE::CString& replacement );
 

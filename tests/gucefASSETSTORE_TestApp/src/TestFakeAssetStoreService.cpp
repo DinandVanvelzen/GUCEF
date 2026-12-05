@@ -678,6 +678,32 @@ CFakeAssetStoreService::GetMissingThumbnails( const CORE::CString& rendererId, c
 /*-------------------------------------------------------------------------*/
 
 TAssetStoreStatus
+CFakeAssetStoreService::SetAssetTags( const CORE::CString& commandId, const CORE::CString& assetId, const CORE::CString::StringSet& add,
+                                      const CORE::CString::StringSet& remove, CAssetServiceDocument& result )
+{GUCEF_TRACE;
+
+    CAssetServiceCall call( CAssetServiceOperations::SetAssetTags, commandId );
+    call.SetText( "assetId", assetId );
+    call.SetTexts( "add", CORE::CString::StringVector( add.begin(), add.end() ) );
+    call.SetTexts( "remove", CORE::CString::StringVector( remove.begin(), remove.end() ) );
+    return Answer( call, result );
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CFakeAssetStoreService::BeginUploadFiles( const CORE::CString& commandId, const CORE::CString& name, const CAssetFileStatPage& files, CAssetServiceResult& result )
+{GUCEF_TRACE;
+
+    CAssetServiceCall call( CAssetServiceOperations::BeginUploadFiles, commandId );
+    call.SetText( "name", name );
+    call.SetRecord( "files", files );
+    return Answer( call, result );
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
 CFakeAssetStoreService::BeginUpload( const CORE::CString& commandId, const CORE::CString& name, UInt64 totalBytes, UInt32 fileCount, CAssetServiceResult& result )
 {GUCEF_TRACE;
 

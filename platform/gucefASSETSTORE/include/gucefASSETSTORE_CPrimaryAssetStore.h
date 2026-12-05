@@ -360,6 +360,15 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CPrimaryAssetStore : public CIAssetStoreProvid
      */
     MT::CMutex& GetIndexLock( void );
 
+    /**
+     *  A job that writes a change set of revisions of the pack runs (HoldRevisionJournal() before, ReleaseRevisionJournal()
+     *  after it): the reindex from the storage rewrites the revision rows of the pack but leaves its journal markers to the
+     *  job, which is between its markers
+     */
+    void HoldRevisionJournal( const CORE::CString& packId );
+    void ReleaseRevisionJournal( const CORE::CString& packId );
+    bool IsRevisionJournalHeld( const CORE::CString& packId ) const;
+
     /** Whether a licence refusal of a pack of the source does not stop what the owner asks for: the setting is on and the source is an online store */
     bool IsLicenceBypassed( const CORE::CString& sourceId ) const;
 
@@ -406,7 +415,8 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CPrimaryAssetStore : public CIAssetStoreProvid
      *  Rebuilds the derived rows of the pack index from the documents on the storage: for every pack of the catalogue the document
      *  in its intermediate folder is loaded again (documents are the primary store, the database is the search layer); a pack
      *  that has no document gets one through IndexPack() when 'buildMissing' and a hook can; documents in the locations that
-     *  no pack owns are counted and not loaded. Locations that are not reachable are skipped.
+     *  no pack owns are counted and not loaded. Locations that are not reachable are skipped. The rows of the asset revisions
+     *  of every pack are rebuilt from its revision store as well (ReindexPackRevisions()).
      */
     TAssetStoreStatus ReindexFromStorage( bool buildMissing, const CAssetPackIndexOptions& options, CAssetPackIndexReport& report );
     CORE::CFutureResult ReindexFromStorageAsync( bool buildMissing, const CAssetPackIndexOptions& options );
@@ -420,6 +430,14 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CPrimaryAssetStore : public CIAssetStoreProvid
     TAssetStoreStatus RunIndexPack( const CORE::CString& packId, const CAssetPackIndexOptions& options, CAssetPackIndexOutcome& outcome, const CORE::CFutureResultSource* cancel, UInt32 indexLockWaitMs = GUCEF_MT_DEFAULT_LOCK_TIMEOUT_IN_MS, bool passOnConverterTimeout = false );
     TAssetStoreStatus RunIndexPacksWithoutIndex( const CAssetPackIndexOptions& options, CAssetPackIndexReport& report, const CORE::CFutureResultSource* cancel, UInt32 indexLockWaitMs = GUCEF_MT_DEFAULT_LOCK_TIMEOUT_IN_MS, bool passOnConverterTimeout = false );
     TAssetStoreStatus RunReindexFromStorage( bool buildMissing, const CAssetPackIndexOptions& options, CAssetPackIndexReport& report, const CORE::CFutureResultSource* cancel, UInt32 indexLockWaitMs = GUCEF_MT_DEFAULT_LOCK_TIMEOUT_IN_MS, bool passOnConverterTimeout = false );
+
+    /**
+     *  Rebuilds the rows of the asset revisions of the pack (schema version 9) from its revision store, after the change sets
+     *  that a crash left with a journal marker were recovered (CAssetRevisionRecovery); 'note' says what was recovered. OK
+     *  without doing anything for a pack of layout 1 or a catalogue without the tables; UNAVAILABLE when its location is not
+     *  reachable. A wait for the index lock longer than 'indexLockWaitMs' throws timeout_exception
+     */
+    TAssetStoreStatus ReindexPackRevisions( const CORE::CString& packId, CORE::CString& note, UInt32 indexLockWaitMs = GUCEF_MT_DEFAULT_LOCK_TIMEOUT_IN_MS );
 
     /**
      *  Adds the assets of members of the archive files of a pack that the catalogue does not have (CAssetIngestPipeline::
@@ -640,6 +658,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CPrimaryAssetStore : public CIAssetStoreProvid
     MT::CMutex m_indexLock;
     CCookedScriptNameIndex m_scriptNames;       /**< under m_indexLock */
     mutable MT::CMutex m_folderLock;
+    GUCEF::map< CORE::CString, UInt32 > m_revisionJournalHolds;      /**< under m_lock */
     GUCEF::map< CORE::CString, CORE::CString > m_reservedFolders;     /**< pack id to "location id\nfolder in lower case" */
 };
 

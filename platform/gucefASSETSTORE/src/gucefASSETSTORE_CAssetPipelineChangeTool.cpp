@@ -63,6 +63,46 @@ const CORE::CString CAssetPipelineChangeTool::ConfirmationKey = "confirm";
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
+//      UTILITIES                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+namespace {
+
+/** The confirmation by the host of the context instead of the client */
+COM::EMcpExecuteResult
+AskHost( CIAssetToolConfirmation& host          ,
+         CAssetToolContext& context             ,
+         const COM::CMcpRequestContext& request ,
+         const CORE::CString& toolName          ,
+         const CORE::CString& what              ,
+         COM::CMcpToolResult& result            ,
+         bool& confirmed                        ,
+         CORE::CString& outcome                 )
+{
+    CORE::CString code;
+    CORE::CString reason;
+    const CIAssetToolConfirmation::EVerdict verdict = host.Confirm( request, toolName, what, code, reason );
+    if ( CIAssetToolConfirmation::VERDICT_LATER == verdict )
+    {
+        outcome = "asked";
+        return COM::MCP_EXECUTE_DEFERRED;
+    }
+    if ( CIAssetToolConfirmation::VERDICT_ALLOW == verdict )
+    {
+        outcome = "accepted";
+        confirmed = true;
+        return COM::MCP_EXECUTE_COMPLETE;
+    }
+    outcome = "declined";
+    context.SetError( result, code.IsNULLOrEmpty() ? CORE::CString( "not-confirmed" ) : code, reason, "busy" == code );
+    return COM::MCP_EXECUTE_COMPLETE;
+}
+
+}
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
 //      IMPLEMENTATION                                                     //
 //                                                                         //
 //-------------------------------------------------------------------------*/
@@ -93,12 +133,41 @@ CAssetPipelineChangeTool::Confirm( CAssetToolContext& context              ,
 {GUCEF_TRACE;
 
     confirmed = false;
+    CIAssetToolConfirmation* host = context.GetConfirmation();
+    if ( GUCEF_NULL != host )
+    {
+        CORE::CString hostOutcome;
+        return AskHost( *host, context, request, toolName, what, result, confirmed, hostOutcome );
+    }
     const CORE::CString& mode = context.GetSettings().confirmWrites;
     if ( CAssetToolSetSettings::ConfirmNever == mode )
     {
         confirmed = true;
         return COM::MCP_EXECUTE_COMPLETE;
     }
+    CORE::CString outcome;
+    return ConfirmAlways( context, request, toolName, what, CAssetToolSetSettings::ConfirmAlways != mode, result, inputRequired, confirmed, outcome );
+}
+
+/*-------------------------------------------------------------------------*/
+
+COM::EMcpExecuteResult
+CAssetPipelineChangeTool::ConfirmAlways( CAssetToolContext& context              ,
+                                         COM::CMcpRequestContext& request        ,
+                                         const CORE::CString& toolName           ,
+                                         const CORE::CString& what               ,
+                                         bool allowWithoutForm                   ,
+                                         COM::CMcpToolResult& result             ,
+                                         COM::CMcpInputRequired& inputRequired   ,
+                                         bool& confirmed                         ,
+                                         CORE::CString& outcome                  )
+{GUCEF_TRACE;
+
+    confirmed = false;
+    outcome = "refused";
+    CIAssetToolConfirmation* host = context.GetConfirmation();
+    if ( GUCEF_NULL != host )
+        return AskHost( *host, context, request, toolName, what, result, confirmed, outcome );
 
     // the retry with the answer of the form
     if ( request.HasInputResponses() && request.HasRequestState() )
@@ -119,10 +188,12 @@ CAssetPipelineChangeTool::Confirm( CAssetToolContext& context              ,
         const bool yes = GUCEF_NULL != content && content->GetAttributeValueOrChildValueByName( ConfirmationKey ).AsBool( false, true );
         if ( "accept" != action || !yes )
         {
+            outcome = "decline" == action ? "declined" : ( "accept" == action ? "refused" : "cancelled" );
             context.SetError( result, "not-confirmed", "accept" == action ? CORE::CString( "The owner did not confirm the change: nothing was written" ) :
                 ( "decline" == action ? CORE::CString( "The owner declined the change: nothing was written" ) : CORE::CString( "The confirmation was cancelled: nothing was written" ) ), false );
             return COM::MCP_EXECUTE_COMPLETE;
         }
+        outcome = "accepted";
         confirmed = true;
         return COM::MCP_EXECUTE_COMPLETE;
     }
@@ -138,13 +209,15 @@ CAssetPipelineChangeTool::Confirm( CAssetToolContext& context              ,
         state.SetAttribute( "tool", toolName );
         inputRequired.SetState( state );
         inputRequired.SetStateNonce();
+        outcome = "asked";
         return COM::MCP_EXECUTE_INPUT_REQUIRED;
     }
-    if ( CAssetToolSetSettings::ConfirmAlways == mode )
+    if ( !allowWithoutForm )
     {
-        context.SetError( result, "not-confirmed", "This server confirms every write with a form, which this client cannot show: nothing was written", false );
+        context.SetError( result, "not-confirmed", "This change is confirmed with a form, which this client cannot show: nothing was written", false );
         return COM::MCP_EXECUTE_COMPLETE;
     }
+    outcome = "without-form";
     confirmed = true;
     return COM::MCP_EXECUTE_COMPLETE;
 }

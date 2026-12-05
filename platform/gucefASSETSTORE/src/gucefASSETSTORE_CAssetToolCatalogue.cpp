@@ -32,6 +32,16 @@
 #define GUCEF_COM_CMCPJOBINFO_H
 #endif /* GUCEF_COM_CMCPJOBINFO_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETTOOLSPROFILE_H
+#include "gucefASSETSTORE_CAssetToolsProfile.h"
+#define GUCEF_ASSETSTORE_CASSETTOOLSPROFILE_H
+#endif /* GUCEF_ASSETSTORE_CASSETTOOLSPROFILE_H ? */
+
+#ifndef GUCEF_ASSETSTORE_CASSETSERVICEOPERATIONS_H
+#include "gucefASSETSTORE_CAssetServiceOperations.h"
+#define GUCEF_ASSETSTORE_CASSETSERVICEOPERATIONS_H
+#endif /* GUCEF_ASSETSTORE_CASSETSERVICEOPERATIONS_H ? */
+
 #include "gucefASSETSTORE_CAssetToolCatalogue.h"
 
 /*-------------------------------------------------------------------------//
@@ -55,6 +65,7 @@ typedef COM::CMcpSchemaBuilder S;
 typedef CAssetToolCatalogue C;
 
 const char* JobNote = " Runs as a job: answers with the final result when it ends within waitMs, else with the job (poll job_status, read job_result). Cancelling the call only stops the wait; job_cancel stops the job. requestKey makes a repeat safe.";
+const char* ShortJobNote = " A job: poll job_status, read job_result; requestKey makes a repeat safe.";
 
 /** The tools in the order of tools/list */
 const C::SEntry g_tools[] =
@@ -96,7 +107,7 @@ const C::SEntry g_tools[] =
     { "job_status", "read", C::FAMILY_JOB, COM::MCP_TOOLEFFECT_READ_ONLY, false, false, "Status of a job",
       "The job object: state, progress and times. Poll until the state is completed, failed, cancelled or interrupted." },
     { "job_result", "read", C::FAMILY_JOB, COM::MCP_TOOLEFFECT_READ_ONLY, false, false, "Result of a job",
-      "The result of a job: a bounded summary (counts, failure and approximation groups, links), or the sections failures, approximations and assets paged with cursor." },
+      "The summary of a job's result, or its failures, approximations or assets paged with cursor; a session job gives its tool's result." },
     { "job_list", "read", C::FAMILY_JOB, COM::MCP_TOOLEFFECT_READ_ONLY, false, false, "List jobs",
       "The jobs of the caller, newest first, filtered by state, kind or pack." },
     { "job_cancel", "convert", C::FAMILY_JOB, COM::MCP_TOOLEFFECT_ADDITIVE, true, false, "Cancel a job",
@@ -119,9 +130,13 @@ const C::SEntry g_tools[] =
       "Writes the rig edit document (format gucef.rigedit) of an asset beside its intermediate; the next conversion of the asset applies it. Without apply: a preview with the diff and the operations. With apply and the changeToken: the write." },
     { "rigedit_remove", "author", C::FAMILY_PIPELINE_CHANGE, COM::MCP_TOOLEFFECT_DESTRUCTIVE, false, false, "Remove the rig edits of an asset",
       "Removes the rig edit document of an asset (kept in the history); the next conversion of the asset is without rig edits. Preview first, then apply with the changeToken." },
-    // the clip harvest: the rig templates and clip candidates, read only; the tools decide nothing
+    // the clip harvest: the rig templates and clip candidates (read), the harvest job and the decisions on candidates (group anim)
     { "harvest_templates", "read", C::FAMILY_PIPELINE_QUERY, COM::MCP_TOOLEFFECT_READ_ONLY, true, false, "Rig templates and clip candidates",
       "The rig templates of the last clip harvest over the packs of the store (skeletons grouped by similarity, their profile and representative model) with their clip candidates: name, duration, loop, root motion, proposed tag, state (pending, accepted, rejected), tags and every source with its pack and licence. summary true leaves the candidates out; templateId gives one template. Sources whose licence forbids machine learning are left out for a learning caller." },
+    { "harvest_clips", "anim", C::FAMILY_JOB_START, COM::MCP_TOOLEFFECT_ADDITIVE, false, false, "Harvest the clips of the store",
+      "Runs the clip harvest over every pack with a pack index (only new or changed pack indexes are read again): rig templates and clip candidates for harvest_templates." },
+    { "harvest_decide", "anim", C::FAMILY_CATALOG_WRITE, COM::MCP_TOOLEFFECT_DESTRUCTIVE, false, false, "Decide on a clip candidate",
+      "Accepts (bakes the clip into the library), rejects, tags or resets a clip candidate of harvest_templates. Without apply: what the decision would do and a changeToken. With apply and the changeToken: the decision." },
     { "material_map_suggest", "read", C::FAMILY_PIPELINE_QUERY, COM::MCP_TOOLEFFECT_READ_ONLY, true, false, "Suggest a shader property map",
       "Gathers the source materials of a shader from the sidecars and proposes a shaderPropertyMaps fragment for manifest_edit." },
     // primary store
@@ -155,6 +170,23 @@ const C::SEntry g_tools[] =
       "Ingests a pack folder or archive (a rooted path in a source or staging root) into the primary store." },
     { "store_ingest_resume", "store", C::FAMILY_JOB_START, COM::MCP_TOOLEFFECT_ADDITIVE, false, false, "Resume an ingest",
       "Resumes an ingest that stopped." },
+    { "online_import", "store", C::FAMILY_JOB_START, COM::MCP_TOOLEFFECT_ADDITIVE, false, true, "Import an item of an online store",
+      "Imports an item of an online store library: download, ingest, convert (convert false: originals only). Needs the sign-in; daily limit." },
+    { "upload_list", "store", C::FAMILY_STORE_READ, COM::MCP_TOOLEFFECT_READ_ONLY, true, false, "List upload folders",
+      "Lists an upload folder (for local_upload); no path: the folders." },
+    { "local_upload", "store", C::FAMILY_JOB_START, COM::MCP_TOOLEFFECT_ADDITIVE, false, false, "Upload files as a new pack",
+      "Uploads a file or folder of an upload root as a new pack, ingested and converted, with the licence class of the root. Daily limit." },
+    // curation of the catalogue of the primary store
+    { "pack_metadata_set", "catalog", C::FAMILY_CATALOG_WRITE, COM::MCP_TOOLEFFECT_DESTRUCTIVE, false, false, "Edit the metadata of a pack",
+      "Sets the title, description or tags of a store pack (expectedRevision: catalogueRevision of store_pack). Without apply: current and new values and a changeToken. With apply and the changeToken: the write; conflict when the catalogue changed." },
+    { "asset_tags_set", "catalog", C::FAMILY_CATALOG_WRITE, COM::MCP_TOOLEFFECT_DESTRUCTIVE, false, false, "Tag an asset",
+      "Adds and removes tags of a store asset; searchable at once. Without apply: the tags before and after and a changeToken. With apply and the changeToken: the write." },
+    { "location_verify", "catalog", C::FAMILY_JOB_START, COM::MCP_TOOLEFFECT_READ_ONLY, true, false, "Verify a storage location",
+      "Checks that every file of every pack of a storage location (store_locations) is there with its digest; the result counts the files and names the first missing or changed ones." },
+    { "location_relocate", "catalog", C::FAMILY_CATALOG_WRITE, COM::MCP_TOOLEFFECT_DESTRUCTIVE, false, false, "Move a storage location",
+      "Points a storage location at another root (the files were moved there). Without apply: the change and a changeToken. Apply with the changeToken; the owner always confirms." },
+    { "pack_remove", "catalog", C::FAMILY_CATALOG_WRITE, COM::MCP_TOOLEFFECT_DESTRUCTIVE, false, false, "Remove a pack",
+      "Takes a store pack out of the catalogue; deleteFiles also deletes its files and revisions. Without apply: what would go and a changeToken. Apply with the changeToken; the owner always confirms." },
     // online stores and transfers
     { "online_stores", "read", C::FAMILY_ONLINE, COM::MCP_TOOLEFFECT_READ_ONLY, true, false, "Online stores",
       "The online stores the service knows and whether they are signed in." },
@@ -191,7 +223,20 @@ const C::SEntry g_tools[] =
     { "pack_reprocess", "convert", C::FAMILY_JOB_START, COM::MCP_TOOLEFFECT_ADDITIVE, false, true, "Reprocess a pack",
       "Runs the steps given in their order (redownload, intermediate, target; default intermediate and target) for a store pack: the convenience of the three tools above in one job. The step redownload needs the tool group store." },
     { "reprocess_rollback", "convert", C::FAMILY_JOB_START, COM::MCP_TOOLEFFECT_ADDITIVE, false, false, "Roll back a regeneration",
-      "Makes the previous generation of the outputs of a store pack current again (and the current one the previous, so a rollback can be rolled back). Use it when a regeneration made things worse (see the regressed assets of its result)." }
+      "Makes the previous generation of the outputs of a store pack current again (and the current one the previous, so a rollback can be rolled back). Use it when a regeneration made things worse (see the regressed assets of its result)." },
+    // publication of adjusted revisions of assets of the primary store: every revision is kept, any can be made current again
+    { "changes_list", "publish", C::FAMILY_REVISION, COM::MCP_TOOLEFFECT_READ_ONLY, true, false, "Pending changes",
+      "The changes of the working copies of the workbench that are not published yet. A host without working copies answers no-working-copy: publish files from a folder with revision_publish." },
+    { "changes_discard", "publish", C::FAMILY_REVISION, COM::MCP_TOOLEFFECT_DESTRUCTIVE, false, false, "Discard pending changes",
+      "Discards changes of a working copy of the workbench that are not published. A host without working copies answers no-working-copy." },
+    { "revision_publish", "publish", C::FAMILY_REVISION, COM::MCP_TOOLEFFECT_ADDITIVE, false, false, "Publish a revision",
+      "Publishes adjustment files of assets of one store pack, read from a folder (sourceRooted), as new revisions with notes (required). Without apply: the plan and a changeToken. Apply with the changeToken; the owner confirms. Every revision is kept." },
+    { "asset_history", "publish", C::FAMILY_REVISION, COM::MCP_TOOLEFFECT_READ_ONLY, true, false, "Revisions of an asset",
+      "The revisions of a store asset, newest first: number, state, notes (untrusted), author, files, and the current revision. Paged with cursor." },
+    { "revision_get", "publish", C::FAMILY_REVISION, COM::MCP_TOOLEFFECT_READ_ONLY, true, false, "A revision of an asset",
+      "One revision of a store asset with its files; with entry, a part of the content of that file (base64), when the licence of the pack lets content be shown." },
+    { "revision_make_current", "publish", C::FAMILY_REVISION, COM::MCP_TOOLEFFECT_ADDITIVE, false, false, "Make a revision current",
+      "Makes an earlier revision current again, as a new revision with notes. Preview first; apply with the changeToken, confirmed by the owner." }
 };
 
 const UInt32 g_toolCount = (UInt32) ( sizeof( g_tools ) / sizeof( g_tools[ 0 ] ) );
@@ -215,9 +260,9 @@ CORE::CDataNode RootedPath( const char* description ) { return S::String( 3, 110
 CORE::CDataNode Globs( void ) { return S::StringList( 64, 512, "Globs or exact pack relative asset paths; only these this time (the manifest is not changed)" ); }
 CORE::CDataNode CookTargets( void ) { return S::StringList( 4, 32, "Cook targets (cookers by target name)" ); }
 CORE::CDataNode Profiles( void ) { return S::StringList( 8, 64, "Cook profiles of the manifest" ); }
-CORE::CDataNode WaitMs( void ) { return S::Integer( 0, 60000, "How long to wait for the end of the job before answering with the job" ); }
-CORE::CDataNode RequestKey( void ) { return S::String( 1, 64, "Optional. A repeat with the same key and the same arguments answers with the first outcome instead of acting again" ); }
-CORE::CDataNode StorePackId( void ) { return S::String( 1, 128, "The id of a pack of the primary store (store_search, store_pack): pk..." ); }
+CORE::CDataNode WaitMs( void ) { return S::Integer( 0, 60000, "Wait this long for the job to end, else answer with the job" ); }
+CORE::CDataNode RequestKey( void ) { return S::String( 1, 64, "A repeat with this key and the same arguments answers the first outcome" ); }
+CORE::CDataNode StorePackId( void ) { return S::String( 1, 128, "A store pack id (store_search): pk..." ); }
 
 /** The arguments of the reprocessing tools of the operation */
 void
@@ -262,16 +307,16 @@ void
 AddPaging( CORE::CDataNode& schema, UInt32 maxLimit )
 {GUCEF_TRACE;
 
-    S::AddProperty( schema, "cursor", S::String( 1, 256, "The nextCursor of the page before" ) );
-    S::AddProperty( schema, "limit", S::Integer( 1, maxLimit, "Entries per page" ) );
+    S::AddProperty( schema, "cursor", S::String( 1, 256, "nextCursor of the page before" ) );
+    S::AddProperty( schema, "limit", S::Integer( 1, maxLimit ) );
 }
 
 void
 AddWrite( CORE::CDataNode& schema )
 {GUCEF_TRACE;
 
-    S::AddProperty( schema, "apply", S::Boolean( "false: preview with a diff and a changeToken; true: write with the changeToken of the preview", true, false ) );
-    S::AddProperty( schema, "changeToken", S::String( 1, 64, "The changeToken of the preview (with apply)" ) );
+    S::AddProperty( schema, "apply", S::Boolean( "false: a preview with a changeToken; true: the write, with that changeToken", true, false ) );
+    S::AddProperty( schema, "changeToken", S::String( 1, 64, "Of the preview, with apply" ) );
     S::AddProperty( schema, "requestKey", RequestKey() );
 }
 
@@ -288,7 +333,7 @@ CORE::CDataNode
 Range( void )
 {GUCEF_TRACE;
 
-    CORE::CDataNode range = S::Object( "A range: min and max are both optional" );
+    CORE::CDataNode range = S::Object();
     S::AddProperty( range, "min", S::UnboundedNumber() );
     S::AddProperty( range, "max", S::UnboundedNumber() );
     return range;
@@ -315,10 +360,24 @@ ListOutput( const char* description )
 {GUCEF_TRACE;
 
     CORE::CDataNode schema = LooseObject( description );
-    S::AddProperty( schema, "items", S::Array( LooseObject( "An entry" ) ), true );
+    S::AddProperty( schema, "items", S::Array( S::Object( CORE::CString::Empty, true ) ), true );
     S::AddProperty( schema, "nextCursor", S::Nullable( S::String() ) );
     S::AddProperty( schema, "total", S::Nullable( S::UnboundedInteger() ) );
     S::AddProperty( schema, "truncated", S::Boolean() );
+    return schema;
+}
+
+/** The job object of a tool of a profile for local models: the members a client relies on, within the budget of those profiles */
+CORE::CDataNode
+LocalJobSchema( void )
+{GUCEF_TRACE;
+
+    CORE::CDataNode schema = LooseObject( "The job" );
+    S::AddProperty( schema, "jobId", S::String(), true );
+    S::AddProperty( schema, "state", S::String(), true );
+    S::AddProperty( schema, "progress", S::Object( CORE::CString::Empty, true ) );
+    S::AddProperty( schema, "packId", S::Nullable( S::String() ) );
+    S::AddProperty( schema, "summary", S::Nullable( LooseObject( "When it ended" ) ) );
     return schema;
 }
 
@@ -341,7 +400,7 @@ StoreSearchInput( const CAssetVocabularyInfo* vocabulary )
     const CAssetVocabularyInfo& v = GUCEF_NULL != vocabulary ? *vocabulary : none;
     CORE::CDataNode schema = S::Object();
     S::AddProperty( schema, "text", S::String( 0, 200, "Words to search for" ) );
-    S::AddProperty( schema, "savedSearchId", S::String( 1, 128, "Runs a saved search instead of the other members" ) );
+    S::AddProperty( schema, "savedSearchId", S::String( 1, 128, "Run this saved search instead" ) );
     S::AddProperty( schema, "kinds", VocabularyList( v.kinds, 32, "Kinds of assets" ) );
     S::AddProperty( schema, "categories", S::StringList( 32, 256, "Category ids, with their sub categories" ) );
     S::AddProperty( schema, "themes", VocabularyList( v.themes, 32, "Themes" ) );
@@ -362,12 +421,13 @@ StoreSearchInput( const CAssetVocabularyInfo* vocabulary )
     S::AddProperty( schema, "animated", S::Boolean() );
     S::AddProperty( schema, "hasLods", S::Boolean() );
     S::AddProperty( schema, "hasCollision", S::Boolean() );
+    S::AddProperty( schema, "adjusted", S::Boolean() );
     S::AddProperty( schema, "pbrRoles", S::StringList( 16, 64 ) );
     S::AddProperty( schema, "unclassified", S::Boolean( "Only items without a category" ) );
     S::AddProperty( schema, "storePackIds", S::StringList( 50, 128, "Only these packs" ) );
     S::AddProperty( schema, "resultKind", S::Enum( List( "assets", "packs" ) ) );
     S::AddProperty( schema, "sort", S::Enum( List( "relevance", "name", "size", "triangles", "newest" ) ) );
-    S::AddProperty( schema, "withFacets", S::Boolean( "Counts per kind, category, store and licence class", true, true ) );
+    S::AddProperty( schema, "withFacets", S::Boolean( "Add facet counts", true, true ) );
     S::AddProperty( schema, "cursor", S::String( 1, 256 ) );
     S::AddProperty( schema, "limit", S::Integer( 1, 50 ) );
     return schema;
@@ -437,6 +497,23 @@ CAssetToolCatalogue::IsWriteTool( const CORE::CString& name )
 
     const SEntry* entry = Find( name );
     return GUCEF_NULL == entry || COM::MCP_TOOLEFFECT_READ_ONLY != entry->effect;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CAssetToolCatalogue::GetListedServiceOperation( const CORE::CString& name )
+{GUCEF_TRACE;
+
+    if ( "revision_publish" == name )
+        return CAssetServiceOperations::PublishRevision;
+    if ( "revision_make_current" == name )
+        return CAssetServiceOperations::SetCurrentRevision;
+    if ( "asset_history" == name || "revision_get" == name )
+        return CAssetServiceOperations::GetAssetRevisions;
+    if ( "asset_tags_set" == name )
+        return CAssetServiceOperations::SetAssetTags;
+    return CORE::CString::Empty;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -730,6 +807,12 @@ CAssetToolCatalogue::BuildInputSchema( const CORE::CString& name, const CAssetVo
         S::AddProperty( schema, "axis", S::Enum( List( "kind", "category", "theme", "style" ) ) );
     }
     else
+    if ( "upload_list" == name )
+    {
+        S::AddProperty( schema, "path", RootedPath( "<root>:<folder>" ) );
+        AddPaging( schema, 100 );
+    }
+    else
     if ( "store_saved_searches" == name || "transfer_queue" == name )
     {
         if ( "transfer_queue" == name )
@@ -826,6 +909,131 @@ CAssetToolCatalogue::BuildInputSchema( const CORE::CString& name, const CAssetVo
         AddReprocessInput( schema, name );
     }
     else
+    if ( "changes_list" == name )
+    {
+        S::AddProperty( schema, "storeAssetId", S::String( 1, 128, "Only the changes of this asset" ) );
+    }
+    else
+    if ( "changes_discard" == name )
+    {
+        S::AddProperty( schema, "storeAssetId", S::String( 1, 128, "The asset whose changes go" ), true );
+        S::AddProperty( schema, "entries", S::StringList( 256, 1024, "Only these (intermediate/<path>, target/<targetId>/<path>)" ) );
+        S::AddProperty( schema, "requestKey", RequestKey() );
+    }
+    else
+    if ( "revision_publish" == name )
+    {
+        CORE::CDataNode file = S::Object();
+        S::AddProperty( file, "kind", S::String( 1, 64, "rig-edit, rig-mapping, clip, conversion-override, texture-replacement, ..." ), true );
+        S::AddProperty( file, "relativePath", S::String( 1, 512, "Below the place of the asset in its tier" ), true );
+        S::AddProperty( file, "targetId", S::String( 1, 64, "The engine target of an overlay of a cooked file; none: intermediate" ) );
+        S::AddProperty( file, "removes", S::Boolean( "Removes the file of the current revision", true, false ) );
+        S::AddProperty( file, "cookerId", S::String( 1, 128 ) );
+        S::AddProperty( file, "cookerVersion", S::Integer( 0, 2147483647 ) );
+        S::AddProperty( file, "baseDigest", S::String( 64, 64, "SHA-256 of the cooked file it replaces" ) );
+        CORE::CDataNode asset = S::Object();
+        S::AddProperty( asset, "storeAssetId", S::String( 1, 128 ), true );
+        S::AddProperty( asset, "baseRevision", S::Integer( 0, 2147483647, "The current revision it is based on (asset_history)" ), true );
+        S::AddProperty( asset, "files", S::Array( file, 1, 256, "All adjustment files of the new revision" ), true );
+        S::AddProperty( schema, "storePackId", StorePackId(), true );
+        S::AddProperty( schema, "notes", S::String( 1, 4000, "What changed and why; required" ), true );
+        S::AddProperty( schema, "sourceRooted", RootedPath( "A folder below a writable root: intermediate/<relativePath>, target/<targetId>/<relativePath>" ), true );
+        S::AddProperty( schema, "assets", S::Array( asset, 1, 64 ), true );
+        AddWrite( schema );
+    }
+    else
+    if ( "asset_history" == name )
+    {
+        S::AddProperty( schema, "storeAssetId", S::String( 1, 128 ), true );
+        AddPaging( schema, 50 );
+    }
+    else
+    if ( "revision_get" == name )
+    {
+        S::AddProperty( schema, "storeAssetId", S::String( 1, 128 ), true );
+        S::AddProperty( schema, "revision", S::Integer( 0, 2147483647 ), true );
+        S::AddProperty( schema, "entry", S::String( 1, 1024, "A file of the revision (intermediate/<path>, target/<targetId>/<path>): gives a part of its content" ) );
+        S::AddProperty( schema, "offset", S::Integer( 0, 2147483647, "The first byte of the part" ) );
+        S::AddProperty( schema, "length", S::Integer( 1, 65536, "The bytes of the part; default what fits the result" ) );
+    }
+    else
+    if ( "revision_make_current" == name )
+    {
+        S::AddProperty( schema, "storeAssetId", S::String( 1, 128 ), true );
+        S::AddProperty( schema, "revision", S::Integer( 0, 2147483647, "The revision to make current; 0: the plain conversion" ), true );
+        S::AddProperty( schema, "baseRevision", S::Integer( 0, 2147483647, "The current revision (asset_history); default: current" ) );
+        S::AddProperty( schema, "notes", S::String( 1, 4000, "Why; required" ), true );
+        AddWrite( schema );
+    }
+    else
+    if ( "harvest_clips" == name || "location_verify" == name )
+    {
+        if ( "location_verify" == name )
+            S::AddProperty( schema, "locationId", S::String( 1, 128, "A storage location (store_locations)" ), true );
+        S::AddProperty( schema, "waitMs", WaitMs() );
+        S::AddProperty( schema, "requestKey", RequestKey() );
+    }
+    else
+    if ( "harvest_decide" == name )
+    {
+        S::AddProperty( schema, "candidateId", S::String( 1, 128, "A clip candidate of harvest_templates" ), true );
+        S::AddProperty( schema, "decision", S::Enum( List( "accept", "reject", "tag", "reset" ) ), true );
+        S::AddProperty( schema, "tags", S::StringList( 16, 64, "Tags of the clip (accept, tag)" ) );
+        S::AddProperty( schema, "source", S::Integer( 0, 1000, "The source of the candidate to bake (accept); default the best" ) );
+        S::AddProperty( schema, "threshold", S::Number( 0.0, 1.0, "The least share of mapped bones (accept); default 0.8" ) );
+        AddWrite( schema );
+    }
+    else
+    if ( "online_import" == name )
+    {
+        S::AddProperty( schema, "storeId", S::String( 1, 64 ), true );
+        S::AddProperty( schema, "itemId", S::String( 1, 128 ), true );
+        S::AddProperty( schema, "formatId", S::String( 1, 64, "A format of the item (online_item)" ), true );
+        S::AddProperty( schema, "convert", S::Boolean( "Convert the pack after the ingest", true, true ) );
+        S::AddProperty( schema, "waitMs", WaitMs() );
+        S::AddProperty( schema, "requestKey", RequestKey() );
+    }
+    else
+    if ( "local_upload" == name )
+    {
+        S::AddProperty( schema, "path", RootedPath( "<upload root>:<file or folder>" ), true );
+        S::AddProperty( schema, "name", S::String( 1, 200, "Title of the pack; a pack.json title wins" ), true );
+        S::AddProperty( schema, "waitMs", WaitMs() );
+        S::AddProperty( schema, "requestKey", RequestKey() );
+    }
+    else
+    if ( "pack_metadata_set" == name )
+    {
+        S::AddProperty( schema, "storePackId", StorePackId(), true );
+        S::AddProperty( schema, "expectedRevision", S::Integer( 0, 2147483647, "The catalogueRevision the pack was read at (store_pack)" ), true );
+        S::AddProperty( schema, "title", S::String( 1, 200 ) );
+        S::AddProperty( schema, "description", S::String( 0, 20000 ) );
+        S::AddProperty( schema, "sourceTags", S::StringList( 64, 64, "All tags of the pack (replaces them)" ) );
+        AddWrite( schema );
+    }
+    else
+    if ( "asset_tags_set" == name )
+    {
+        S::AddProperty( schema, "storeAssetId", S::String( 1, 128 ), true );
+        S::AddProperty( schema, "add", S::StringList( 64, 64, "Tags to add" ) );
+        S::AddProperty( schema, "remove", S::StringList( 64, 64, "Tags to remove" ) );
+        AddWrite( schema );
+    }
+    else
+    if ( "location_relocate" == name )
+    {
+        S::AddProperty( schema, "locationId", S::String( 1, 128 ), true );
+        S::AddProperty( schema, "newRoot", S::String( 1, 1024, "The new root of the location, a VFS path" ), true );
+        AddWrite( schema );
+    }
+    else
+    if ( "pack_remove" == name )
+    {
+        S::AddProperty( schema, "storePackId", StorePackId(), true );
+        S::AddProperty( schema, "deleteFiles", S::Boolean( "Also delete the files and revisions of the pack", true, false ) );
+        AddWrite( schema );
+    }
+    else
     if ( "harvest_templates" == name )
     {
         S::AddProperty( schema, "templateId", S::String( 1, 64, "Only this template, with its candidates" ) );
@@ -842,14 +1050,18 @@ CAssetToolCatalogue::BuildOutputSchema( const CORE::CString& name )
 {GUCEF_TRACE;
 
     const SEntry* entry = Find( name );
-    if ( GUCEF_NULL != entry && FAMILY_JOB_START == entry->family )
-        return BuildJobSchema();
-    if ( "job_status" == name || "job_cancel" == name )
-        return BuildJobSchema();
-    if ( GUCEF_NULL != entry && FAMILY_PIPELINE_CHANGE == entry->family )
+    const bool local = CAssetToolsProfile::IsLocal( CAssetToolsProfile::FindProfileOf( name ) );
+    if ( ( GUCEF_NULL != entry && FAMILY_JOB_START == entry->family ) || "job_status" == name || "job_cancel" == name )
+        return local ? LocalJobSchema() : BuildJobSchema();
+    if ( GUCEF_NULL != entry && ( FAMILY_PIPELINE_CHANGE == entry->family || FAMILY_CATALOG_WRITE == entry->family ) )
         return WriteOutput();
-    if ( "store_classify" == name || "store_edit_rules" == name )
+    if ( "store_classify" == name || "store_edit_rules" == name || "revision_publish" == name || "revision_make_current" == name ||
+         "changes_discard" == name )
         return WriteOutput();
+    if ( "asset_history" == name || "changes_list" == name )
+        return ListOutput( "A page of entries" );
+    if ( "upload_list" == name )
+        return local ? LooseObject( "items, nextCursor" ) : ListOutput( "A page of entries" );
     if ( "pack_list" == name || "pack_assets" == name || "pack_activity" == name || "pack_cook_outputs" == name ||
          "job_list" == name || "store_search" == name || "store_saved_searches" == name || "store_unclassified" == name ||
          "store_locations" == name || "online_stores" == name || "online_library" == name || "transfer_queue" == name ||
@@ -857,8 +1069,8 @@ CAssetToolCatalogue::BuildOutputSchema( const CORE::CString& name )
         return ListOutput( "A page of entries" );
     if ( "job_result" == name )
     {
-        CORE::CDataNode schema = LooseObject( "The result of a job: the summary or a page of a section" );
-        S::AddProperty( schema, "job", BuildJobSchema(), true );
+        CORE::CDataNode schema = LooseObject( "The summary or a page of a section" );
+        S::AddProperty( schema, "job", local ? LocalJobSchema() : BuildJobSchema(), true );
         S::AddProperty( schema, "section", S::String(), true );
         return schema;
     }
@@ -921,7 +1133,11 @@ CAssetToolCatalogue::BuildDescriptor( const CORE::CString& name, const CAssetVoc
     descriptor.title = entry->title;
     descriptor.description = entry->description;
     if ( FAMILY_JOB_START == entry->family )
-        descriptor.description += JobNote;
+    {
+        // a tool of a profile for local models keeps its description within the budget of those profiles
+        const bool local = CAssetToolsProfile::IsLocal( CAssetToolsProfile::FindProfileOf( name ) );
+        descriptor.description += local ? ShortJobNote : JobNote;
+    }
     descriptor.effect = entry->effect;
     descriptor.idempotent = entry->idempotent;
     descriptor.openWorld = entry->openWorld;
@@ -929,6 +1145,17 @@ CAssetToolCatalogue::BuildDescriptor( const CORE::CString& name, const CAssetVoc
     descriptor.outputSchema = BuildOutputSchema( name );
     descriptor.hasOutputSchema = true;
     descriptor.secretArguments.insert( "changeToken" );
+    // the compact list of a local profile: what a small model rarely needs is taken but not listed
+    descriptor.compactOmitArguments.insert( "requestKey" );
+    descriptor.compactOmitArguments.insert( "waitMs" );
+    if ( "store_search" == name )
+    {
+        static const char* const rare[] = { "savedSearchId", "categories", "themes", "artStyles", "sources", "sellers", "licenceClasses", "requireLicenceRestrictions",
+                                            "excludeLicenceRestrictions", "formats", "triangles", "vertices", "assetBytes", "packBytes", "textureResolution",
+                                            "animationSeconds", "hasLods", "hasCollision", "pbrRoles", "unclassified", "withFacets" };
+        for ( UInt32 i=0; i<(UInt32) ( sizeof( rare ) / sizeof( rare[ 0 ] ) ); ++i )
+            descriptor.compactOmitArguments.insert( rare[ i ] );
+    }
     return true;
 }
 

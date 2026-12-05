@@ -74,6 +74,7 @@ CAssetJobEntry::CAssetJobEntry( void )
     , createdAtMs( 0 )
     , updatedAtMs( 0 )
     , ownerDevice()
+    , followJobId()
 {GUCEF_TRACE;
 
 }
@@ -161,6 +162,8 @@ CAssetJobEntry::Serialize( CORE::CDataNode& domRootNode                        ,
     success = domRootNode.SetAttribute( "createdAtMs", createdAtMs ) && success;
     success = domRootNode.SetAttribute( "updatedAtMs", updatedAtMs ) && success;
     success = domRootNode.SetAttribute( "ownerDevice", ownerDevice ) && success;
+    if ( !followJobId.IsNULLOrEmpty() )
+        success = domRootNode.SetAttribute( "followJobId", followJobId ) && success;
     return success;
 }
 
@@ -206,6 +209,7 @@ CAssetJobEntry::Deserialize( const CORE::CDataNode& domRootNode                 
     createdAtMs = domRootNode.GetAttributeValueOrChildValueByName( "createdAtMs" ).AsInt64( createdAtMs, true );
     updatedAtMs = domRootNode.GetAttributeValueOrChildValueByName( "updatedAtMs" ).AsInt64( updatedAtMs, true );
     ownerDevice = domRootNode.GetAttributeValueOrChildValueByName( "ownerDevice" ).AsString( ownerDevice );
+    followJobId = domRootNode.GetAttributeValueOrChildValueByName( "followJobId" ).AsString( followJobId );
     return true;
 }
 

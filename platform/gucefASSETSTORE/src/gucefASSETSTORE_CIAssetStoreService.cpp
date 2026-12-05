@@ -676,6 +676,33 @@ CIAssetStoreService::RemovePackAsync( const CORE::CString& commandId, const CORE
 
 /*-------------------------------------------------------------------------*/
 
+TAssetStoreStatus
+CIAssetStoreService::SetAssetTags( const CORE::CString& commandId, const CORE::CString& assetId, const CORE::CString::StringSet& add,
+                                   const CORE::CString::StringSet& remove, CAssetServiceDocument& result )
+{GUCEF_TRACE;
+
+    result.Clear();
+    result.status = ASSETSTORE_STATUS_UNSUPPORTED;
+    result.message = "This service keeps no tags of assets";
+    return result.status;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CFutureResult
+CIAssetStoreService::SetAssetTagsAsync( const CORE::CString& commandId, const CORE::CString& assetId, const CORE::CString::StringSet& add,
+                                        const CORE::CString::StringSet& remove )
+{GUCEF_TRACE;
+
+    CAssetServiceCall call( CAssetServiceOperations::SetAssetTags, commandId );
+    call.SetText( "assetId", assetId );
+    call.SetTexts( "add", CORE::CString::StringVector( add.begin(), add.end() ) );
+    call.SetTexts( "remove", CORE::CString::StringVector( remove.begin(), remove.end() ) );
+    return ExecuteAsync( call );
+}
+
+/*-------------------------------------------------------------------------*/
+
 CORE::CFutureResult
 CIAssetStoreService::GetThumbnailsAsync( const CORE::CString::StringVector& assetIds, UInt32 size )
 {GUCEF_TRACE;
@@ -1344,6 +1371,127 @@ CIAssetStoreService::AuditSettingsRefusal( const CAssetSettingsRequest& request,
 
 /*-------------------------------------------------------------------------*/
 
+namespace {
+
+TAssetStoreStatus
+NoRevisions( CAssetServiceDocument& result )
+{
+    result.Clear();
+    result.status = ASSETSTORE_STATUS_UNSUPPORTED;
+    result.message = "This service has no asset revisions";
+    return result.status;
+}
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CIAssetStoreService::PublishRevision( const CORE::CString& commandId, const CAssetRevisionRequest& request, CAssetServiceDocument& result )
+{GUCEF_TRACE;
+
+    return NoRevisions( result );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CFutureResult
+CIAssetStoreService::PublishRevisionAsync( const CORE::CString& commandId, const CAssetRevisionRequest& request )
+{GUCEF_TRACE;
+
+    CAssetServiceCall call( CAssetServiceOperations::PublishRevision, commandId );
+    call.SetRecord( "request", request );
+    return ExecuteAsync( call );
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CIAssetStoreService::GetAssetRevisions( const CORE::CString& assetId, UInt32 pageIndex, UInt32 pageSize, CAssetServiceDocument& result )
+{GUCEF_TRACE;
+
+    return NoRevisions( result );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CFutureResult
+CIAssetStoreService::GetAssetRevisionsAsync( const CORE::CString& assetId, UInt32 pageIndex, UInt32 pageSize )
+{GUCEF_TRACE;
+
+    CAssetServiceCall call( CAssetServiceOperations::GetAssetRevisions );
+    call.SetText( "assetId", assetId );
+    call.SetUInt32( "pageIndex", pageIndex );
+    call.SetUInt32( "pageSize", pageSize );
+    return ExecuteAsync( call );
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CIAssetStoreService::GetRevisionSet( const CORE::CString& setId, CAssetServiceDocument& result )
+{GUCEF_TRACE;
+
+    return NoRevisions( result );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CFutureResult
+CIAssetStoreService::GetRevisionSetAsync( const CORE::CString& setId )
+{GUCEF_TRACE;
+
+    CAssetServiceCall call( CAssetServiceOperations::GetRevisionSet );
+    call.SetText( "setId", setId );
+    return ExecuteAsync( call );
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CIAssetStoreService::GetRevisionFile( const CORE::CString& assetId, Int64 revision, const CORE::CString& entry, UInt64 offset, UInt32 length, CAssetServiceDocument& result )
+{GUCEF_TRACE;
+
+    return NoRevisions( result );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CFutureResult
+CIAssetStoreService::GetRevisionFileAsync( const CORE::CString& assetId, Int64 revision, const CORE::CString& entry, UInt64 offset, UInt32 length )
+{GUCEF_TRACE;
+
+    CAssetServiceCall call( CAssetServiceOperations::GetRevisionFile );
+    call.SetText( "assetId", assetId );
+    call.SetUInt64( "revision", revision < 0 ? 0 : (UInt64) revision );
+    call.SetText( "entry", entry );
+    call.SetUInt64( "offset", offset );
+    call.SetUInt32( "length", length );
+    return ExecuteAsync( call );
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CIAssetStoreService::SetCurrentRevision( const CORE::CString& commandId, const CAssetRevisionRequest& request, CAssetServiceDocument& result )
+{GUCEF_TRACE;
+
+    return NoRevisions( result );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CFutureResult
+CIAssetStoreService::SetCurrentRevisionAsync( const CORE::CString& commandId, const CAssetRevisionRequest& request )
+{GUCEF_TRACE;
+
+    CAssetServiceCall call( CAssetServiceOperations::SetCurrentRevision, commandId );
+    call.SetRecord( "request", request );
+    return ExecuteAsync( call );
+}
+
+/*-------------------------------------------------------------------------*/
+
 TAssetStoreStatus
 CIAssetStoreService::Dispatch( const CAssetServiceCall& call, CORE::CICloneable*& result, CORE::CString& message )
 {GUCEF_TRACE;
@@ -1617,6 +1765,16 @@ CIAssetStoreService::Dispatch( const CAssetServiceCall& call, CORE::CICloneable*
         const bool deleteFiles = call.GetBool( "deleteFiles" );
         CAssetServiceResult* answer = GUCEF_NEW CAssetServiceResult();
         status = RemovePack( commandId, packId, deleteFiles, *answer );
+        result = answer;
+    }
+    else
+    if ( CAssetServiceOperations::SetAssetTags == operation )
+    {
+        const CORE::CString::StringVector add = call.GetTexts( "add" );
+        const CORE::CString::StringVector remove = call.GetTexts( "remove" );
+        CAssetServiceDocument* answer = GUCEF_NEW CAssetServiceDocument();
+        status = SetAssetTags( commandId, call.GetText( "assetId" ), CORE::CString::StringSet( add.begin(), add.end() ),
+                               CORE::CString::StringSet( remove.begin(), remove.end() ), *answer );
         result = answer;
     }
     else
@@ -2025,6 +2183,37 @@ CIAssetStoreService::Dispatch( const CAssetServiceCall& call, CORE::CICloneable*
         call.GetRecord( "request", request );
         CAssetSettingsChangeResult* answer = GUCEF_NEW CAssetSettingsChangeResult();
         status = CAssetServiceOperations::SetSettings == operation ? SetSettings( commandId, request, *answer ) : ResetSettings( commandId, request, *answer );
+        result = answer;
+    }
+    else
+    if ( CAssetServiceOperations::PublishRevision == operation || CAssetServiceOperations::SetCurrentRevision == operation )
+    {
+        CAssetRevisionRequest request;
+        call.GetRecord( "request", request );
+        CAssetServiceDocument* answer = GUCEF_NEW CAssetServiceDocument();
+        status = CAssetServiceOperations::PublishRevision == operation ? PublishRevision( commandId, request, *answer ) : SetCurrentRevision( commandId, request, *answer );
+        result = answer;
+    }
+    else
+    if ( CAssetServiceOperations::GetAssetRevisions == operation )
+    {
+        CAssetServiceDocument* answer = GUCEF_NEW CAssetServiceDocument();
+        status = GetAssetRevisions( call.GetText( "assetId" ), call.GetUInt32( "pageIndex" ), call.GetUInt32( "pageSize" ), *answer );
+        result = answer;
+    }
+    else
+    if ( CAssetServiceOperations::GetRevisionSet == operation )
+    {
+        CAssetServiceDocument* answer = GUCEF_NEW CAssetServiceDocument();
+        status = GetRevisionSet( call.GetText( "setId" ), *answer );
+        result = answer;
+    }
+    else
+    if ( CAssetServiceOperations::GetRevisionFile == operation )
+    {
+        CAssetServiceDocument* answer = GUCEF_NEW CAssetServiceDocument();
+        status = GetRevisionFile( call.GetText( "assetId" ), (Int64) call.GetUInt64( "revision" ), call.GetText( "entry" ), call.GetUInt64( "offset" ),
+                                  call.GetUInt32( "length" ), *answer );
         result = answer;
     }
     else

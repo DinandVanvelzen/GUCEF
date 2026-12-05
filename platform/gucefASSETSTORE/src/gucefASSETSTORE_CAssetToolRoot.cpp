@@ -53,6 +53,7 @@ const CORE::CString CAssetToolRoot::KindIntermediate = "intermediate";
 const CORE::CString CAssetToolRoot::KindOutput = "output";
 const CORE::CString CAssetToolRoot::KindWork = "work";
 const CORE::CString CAssetToolRoot::KindCaptures = "captures";
+const CORE::CString CAssetToolRoot::KindUpload = "upload";
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -67,6 +68,7 @@ CAssetToolRoot::CAssetToolRoot( void )
     , diskPath()
     , kind()
     , writable( false )
+    , licenceClass()
 {GUCEF_TRACE;
 
 }
@@ -86,7 +88,7 @@ CAssetToolRoot::IsKnownKind( const CORE::CString& kindName )
 
     return KindSource == kindName || KindStaging == kindName || KindLicences == kindName || KindManifests == kindName ||
            KindOverrides == kindName || KindIntermediate == kindName || KindOutput == kindName || KindWork == kindName ||
-           KindCaptures == kindName;
+           KindCaptures == kindName || KindUpload == kindName;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -96,7 +98,7 @@ CAssetToolRoot::AllowsWrites( void ) const
 {GUCEF_TRACE;
 
     // sources and licence records are never written through the tools, whatever the settings say
-    if ( KindSource == kind || KindLicences == kind || KindStaging == kind )
+    if ( KindSource == kind || KindLicences == kind || KindStaging == kind || KindUpload == kind )
         return false;
     return writable;
 }
@@ -120,6 +122,16 @@ CAssetToolRoot::IsValid( CORE::CString& problem ) const
     if ( !IsKnownKind( kind ) )
     {
         problem = "the root " + id + " has the unknown kind \"" + kind + "\"";
+        return false;
+    }
+    if ( KindUpload == kind && licenceClass.IsNULLOrEmpty() )
+    {
+        problem = "the upload root " + id + " names no licenceClass: what is uploaded from it gets that class";
+        return false;
+    }
+    if ( KindUpload != kind && !licenceClass.IsNULLOrEmpty() )
+    {
+        problem = "the root " + id + " is not of the kind upload and has no licenceClass";
         return false;
     }
     return true;
@@ -244,6 +256,8 @@ CAssetToolRoot::Serialize( CORE::CDataNode& domRootNode                        ,
         success = domRootNode.SetAttribute( "diskPath", diskPath ) && success;
     success = domRootNode.SetAttribute( "kind", kind ) && success;
     success = domRootNode.SetAttribute( "writable", writable ) && success;
+    if ( !licenceClass.IsNULLOrEmpty() )
+        success = domRootNode.SetAttribute( "licenceClass", licenceClass ) && success;
     return success;
 }
 
@@ -260,6 +274,7 @@ CAssetToolRoot::Deserialize( const CORE::CDataNode& domRootNode                 
     diskPath = domRootNode.GetAttributeValueOrChildValueByName( "diskPath" ).AsString( diskPath, true );
     kind = domRootNode.GetAttributeValueOrChildValueByName( "kind" ).AsString( kind, true );
     writable = domRootNode.GetAttributeValueOrChildValueByName( "writable" ).AsBool( writable, true );
+    licenceClass = domRootNode.GetAttributeValueOrChildValueByName( "licenceClass" ).AsString( licenceClass, true );
     return true;
 }
 

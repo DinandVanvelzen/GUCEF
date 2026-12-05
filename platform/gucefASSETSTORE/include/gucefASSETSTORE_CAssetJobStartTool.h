@@ -45,9 +45,13 @@ namespace ASSETSTORE {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+class CAssetToolJobTaskData;
+
 /**
  *  The tools that start jobs: convert_pack, convert_file, cook_pack, validate_pack,
- *  store_ingest, store_ingest_resume. A call:
+ *  store_ingest, store_ingest_resume, the reprocessing, sync_plan, harvest_clips, location_verify, online_import and
+ *  local_upload. online_import (the item read from the signed in store) and local_upload (a file or folder of a root of
+ *  the kind upload, with the licence class of that root) are confirmed as writes and take one of the daily imports. A call:
  *
  *  1. checks its arguments and paths (store_ingest resolves its rooted path against the roots of the tool set, kinds
  *     source and staging), takes one job of the daily quota of the principal, and for the jobs on a converter pack asks
@@ -82,6 +86,12 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetJobStartTool : public CAssetToolBase
                                             SCallState& state                     ) GUCEF_VIRTUAL_OVERRIDE;
 
     private:
+
+    /** The download request of online_import (the item as the signed in store gives it); false with the error result */
+    bool BuildOnlineImport( const CORE::CDataNode& arguments, CAssetToolJobTaskData& data, CORE::CString& what, COM::CMcpToolResult& result );
+
+    /** The upload of local_upload: a file or folder of a root of the kind upload with the licence class of the root; false with the error result */
+    bool BuildLocalUpload( const CORE::CDataNode& arguments, CAssetToolJobTaskData& data, CORE::CString& what, COM::CMcpToolResult& result );
 
     CORE::CString m_taskTypeName;
 };

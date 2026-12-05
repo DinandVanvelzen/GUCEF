@@ -52,14 +52,19 @@ namespace ASSETSTORE {
 
 /**
  *  What the owner opens of the asset tools to MCP clients: the exposure file
- *  "GUCEF.AssetTools.McpExposure", version 1, read strictly. Without a file, or with a file that does not read, the
- *  closed defaults apply: the read-only tools only.
+ *  "GUCEF.AssetTools.McpExposure", version 2 (version 1 files read too, with the groups and members of version 2 at
+ *  their defaults), read strictly. Without a file, or with a file that does not read, the closed defaults apply: the
+ *  read-only tools only.
  *
  *  - mcpEnabled: false hides every tool, resource and prompt
- *  - toolGroups: convert, author, store, each off by default; the group "read" is always on
+ *  - toolGroups: convert, author, store; in version 2 also session, rig, anim, catalog, publish; each off by default; the
+ *    group "read" is always on
  *  - allowedWriteTools: single write tools beyond the groups; deniedTools wins over both
  *  - exposePurchaseDetails: whether purchaser and order reference of licence records are shown
  *  - maxWritesPerHour (60), maxJobsPerDay (50) per principal; maxRows (100), maxUntrustedTextChars (500)
+ *  - version 2: profile (full; CAssetToolsProfile), maxImportsPerDay (4), maxSessionEditsPerHour (600), maxPublishesPerDay (10),
+ *    maxCapturesPerMinute (12), unattendedPublish (false: a publication or make-current needs the confirmation of a form;
+ *    true: the change token of the preview is enough, within maxPublishesPerDay)
  *  Hard maxima bound the numbers, so an edited file cannot open the limits further than the code allows.
  */
 class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetToolsExposure
@@ -67,21 +72,35 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetToolsExposure
     public:
 
     static const CORE::CString FormatName;          /**< "GUCEF.AssetTools.McpExposure" */
-    static const UInt32 FormatVersion = 1;
+    static const UInt32 FormatVersion = 2;              /**< the newest version; 1 is read too */
     static const UInt32 HardMaxRows = 100;
     static const UInt32 HardMaxUntrustedTextChars = 2000;
     static const UInt32 HardMaxWritesPerHour = 3600;
     static const UInt32 HardMaxJobsPerDay = 10000;
+    static const UInt32 HardMaxImportsPerDay = 1000;
+    static const UInt32 HardMaxSessionEditsPerHour = 36000;
+    static const UInt32 HardMaxPublishesPerDay = 1000;
+    static const UInt32 HardMaxCapturesPerMinute = 600;
 
     static const CORE::CString GroupRead;           /**< "read" */
     static const CORE::CString GroupConvert;        /**< "convert" */
     static const CORE::CString GroupAuthor;         /**< "author" */
     static const CORE::CString GroupStore;          /**< "store" */
+    static const CORE::CString GroupSession;        /**< "session" */
+    static const CORE::CString GroupRig;            /**< "rig" */
+    static const CORE::CString GroupAnim;           /**< "anim" */
+    static const CORE::CString GroupCatalog;        /**< "catalog" */
+    static const CORE::CString GroupPublish;        /**< "publish" */
 
     bool mcpEnabled;
     bool convertEnabled;
     bool authorEnabled;
     bool storeEnabled;
+    bool sessionEnabled;
+    bool rigEnabled;
+    bool animEnabled;
+    bool catalogEnabled;
+    bool publishEnabled;
     CORE::CString::StringVector allowedWriteTools;
     CORE::CString::StringVector deniedTools;
     bool exposePurchaseDetails;
@@ -89,6 +108,13 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetToolsExposure
     UInt32 maxJobsPerDay;
     UInt32 maxRows;
     UInt32 maxUntrustedTextChars;
+    CORE::CString profile;
+    UInt32 maxImportsPerDay;
+    UInt32 maxSessionEditsPerHour;
+    UInt32 maxPublishesPerDay;
+    UInt32 maxCapturesPerMinute;
+    bool unattendedPublish;
+    UInt32 formatVersion;                           /**< the version of the file that was read; FormatVersion for the defaults */
 
     /** Where the state came from: "defaults", "file"; and why the defaults are in force when a file did not read */
     CORE::CString origin;

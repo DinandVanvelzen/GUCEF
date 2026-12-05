@@ -94,10 +94,16 @@ namespace ASSETSTORE {
  *
  *  RegisterInto() makes the job scheduler of the set ("assettools.<name>", lanes assets.conversion, assets.validation
  *  and assets.ingest of one each) on the pulse generator of the server, registers the task type of its jobs as
- *  submittable, makes the job bridge, registers every tool of CAssetToolCatalogue, the resources, the access policy
- *  (CAssetToolsAccessPolicy) and the server instructions, and starts watching the exposure file (re-registering the
+ *  submittable, makes the job bridge, registers every tool of CAssetToolCatalogue, the resources, the prompt
+ *  find-and-import (CAssetFindAndImportPrompt; registered again with the tools, which announces the change of the prompt
+ *  list), the access policy (CAssetToolsAccessPolicy) and the server instructions, and starts watching the exposure file (re-registering the
  *  tools when it changes, which announces the list change) and the vocabulary of the store (store_search takes its
  *  enumerations from it).
+ *  A service that is not in process (a remote service) is described again whenever its connection is established
+ *  (ConnectionStateChangedEvent CONNECTED): the tools whose listed operation it does not carry out
+ *  (CAssetToolCatalogue::GetListedServiceOperation()) are hidden, a call of one is answered with the refusal of the service
+ *  information as the reason, and a change of that set re-registers the tools (the list change). The vocabulary is read
+ *  again then too. Until the first answer every tool is offered; the tools check the operation on each call as well.
  */
 class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetToolSet : public CORE::CObservingNotifier
 {
@@ -134,6 +140,12 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetToolSet : public CORE::CObservingNotifie
     /** The task type name of the jobs of the set */
     const CORE::CString& GetTaskTypeName( void ) const;
 
+    /**
+     *  The tools of the catalogue that the host serves itself under the same names (a workbench serves the tools of its working
+     *  copies): the set does not make them. Before RegisterInto()
+     */
+    void SetHostTools( const CORE::CString::StringSet& names );
+
     /** Looks at the exposure file now (the timer does it every exposureCheckIntervalMs); true when it changed */
     bool CheckExposure( void );
 
@@ -149,12 +161,18 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetToolSet : public CORE::CObservingNotifie
 
     bool RegisterTools( CORE::CString& error );
     bool RegisterResources( CORE::CString& error );
+    bool RegisterPrompts( CORE::CString& error );
     bool StartJobs( CORE::CString& error );
     void StopJobs( void );
     void RefreshVocabulary( void );
 
+    void RequestServiceState( void );
+    void ApplyServiceInfo( const CAssetServiceInfo& info );
+
     void OnExposureTimer( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnCatalogueChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnConnectionStateChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnServiceStateTimer( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
 
     CAssetToolContext m_context;
     CORE::CString m_taskTypeName;
@@ -165,10 +183,17 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetToolSet : public CORE::CObservingNotifie
     COM::CMcpJobBridge* m_bridge;
     CORE::CTimer* m_exposureTimer;
     GUCEF::vector< COM::CIMcpToolPtr > m_tools;
+    COM::CIMcpPromptPtr m_findPrompt;
+    CORE::CString::StringSet m_hostTools;
     CORE::CString::StringVector m_resourceUris;
     CORE::CString::StringVector m_templateNames;
     bool m_hasVocabulary;
     CAssetVocabularyInfo m_vocabulary;
+    CORE::CTimer* m_serviceStateTimer;          /**< polls the answers of RequestServiceState() */
+    CORE::CFutureResult m_serviceInfoFuture;
+    CORE::CFutureResult m_vocabularyFuture;
+    bool m_serviceStatePending;
+    bool m_serviceStateAgain;                   /**< connected again while an answer was awaited: ask once more */
     mutable MT::CMutex m_lock;
 };
 

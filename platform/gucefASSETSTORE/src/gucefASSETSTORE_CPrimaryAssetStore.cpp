@@ -127,6 +127,18 @@
 #include "gucefASSETSTORE_CAssetClipRecords.h"
 #define GUCEF_ASSETSTORE_CASSETCLIPRECORDS_H
 #endif /* GUCEF_ASSETSTORE_CASSETCLIPRECORDS_H ? */
+#ifndef GUCEF_ASSETSTORE_CASSETREVISIONRECORDS_H
+#include "gucefASSETSTORE_CAssetRevisionRecords.h"
+#define GUCEF_ASSETSTORE_CASSETREVISIONRECORDS_H
+#endif /* GUCEF_ASSETSTORE_CASSETREVISIONRECORDS_H ? */
+#ifndef GUCEF_ASSETSTORE_CASSETREVISIONRECOVERY_H
+#include "gucefASSETSTORE_CAssetRevisionRecovery.h"
+#define GUCEF_ASSETSTORE_CASSETREVISIONRECOVERY_H
+#endif /* GUCEF_ASSETSTORE_CASSETREVISIONRECOVERY_H ? */
+#ifndef GUCEF_ASSETSTORE_CASSETREVISIONWRITER_H
+#include "gucefASSETSTORE_CAssetRevisionWriter.h"
+#define GUCEF_ASSETSTORE_CASSETREVISIONWRITER_H
+#endif /* GUCEF_ASSETSTORE_CASSETREVISIONWRITER_H ? */
 #ifndef GUCEF_ASSETSTORE_CASSETINGESTPIPELINE_H
 #include "gucefASSETSTORE_CAssetIngestPipeline.h"
 #define GUCEF_ASSETSTORE_CASSETINGESTPIPELINE_H
@@ -408,11 +420,15 @@ CPrimaryAssetStore::EnsureAreaFolders( const CORE::CString& locationId )
     // nothing is made in an empty root while packs are registered there: that is a share that is not mounted
     if ( root.IsNULLOrEmpty() || !writeable || !vfs.DirExists( root ) || IsLocationStorageGone( locationId ) )
         return;
-    const CORE::CString* areas[] = { &CPackStorageLayout::OriginalArea, &CPackStorageLayout::IntermediateArea, &CPackStorageLayout::CookedArea,
-                                     &CPackStorageLayout::StagingArea, &CPackStorageLayout::GenerationsArea };
-    for ( UInt32 a=0; a<sizeof( areas ) / sizeof( areas[ 0 ] ); ++a )
+    CORE::CString::StringVector areas;
+    CPackStorageLayout::GetTargetAreas( areas );
+    areas.insert( areas.begin(), CPackStorageLayout::IntermediateArea );
+    areas.insert( areas.begin(), CPackStorageLayout::OriginalArea );
+    areas.push_back( CPackStorageLayout::StagingArea );
+    areas.push_back( CPackStorageLayout::GenerationsArea );
+    for ( size_t a=0; a<areas.size(); ++a )
     {
-        const CORE::CString folder = JoinVfs( root, *areas[ a ] );
+        const CORE::CString folder = JoinVfs( root, areas[ a ] );
         if ( !vfs.DirExists( folder ) && !vfs.CreateDir( folder ) )
             GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "PrimaryAssetStore: The folder " << folder << " of the storage location " << locationId << " cannot be made" );
     }
@@ -515,6 +531,42 @@ CPrimaryAssetStore::GetIndexLock( void )
 {GUCEF_TRACE;
 
     return m_indexLock;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CPrimaryAssetStore::HoldRevisionJournal( const CORE::CString& packId )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_lock );
+    ++m_revisionJournalHolds[ packId ];
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CPrimaryAssetStore::ReleaseRevisionJournal( const CORE::CString& packId )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_lock );
+    GUCEF::map< CORE::CString, UInt32 >::iterator i = m_revisionJournalHolds.find( packId );
+    if ( i == m_revisionJournalHolds.end() )
+        return;
+    if ( (*i).second <= 1 )
+        m_revisionJournalHolds.erase( i );
+    else
+        --(*i).second;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CPrimaryAssetStore::IsRevisionJournalHeld( const CORE::CString& packId ) const
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_lock );
+    return m_revisionJournalHolds.end() != m_revisionJournalHolds.find( packId );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1388,7 +1440,7 @@ CPrimaryAssetStore::IsConversionStale( const CORE::CString& packId, bool& stale,
     CIAssetConverterHook* hook = GetConverterHook();
     if ( GUCEF_NULL == hook )
         return ASSETSTORE_STATUS_UNSUPPORTED;
-    if ( CAssetConversionRecord::OutcomeConverted != pack.conversion.outcome )
+    if ( CAssetConversionRecord::OutcomeConverted != pack.conversion.outcome && CAssetConversionRecord::OutcomeNothingConverted != pack.conversion.outcome )
         return ASSETSTORE_STATUS_OK;
     stale = hook->IsConversionStale( pack.conversion, reason );
     return ASSETSTORE_STATUS_OK;
@@ -1407,7 +1459,10 @@ CPrimaryAssetStore::GetStaleConversions( CORE::CString::StringVector& packIds ) 
     if ( GUCEF_NULL == hook )
         return ASSETSTORE_STATUS_UNSUPPORTED;
     CORE::CDataTableQuery query;
-    query.WhereEquals( "outcome", CORE::CVariant( CAssetConversionRecord::OutcomeConverted ) );
+    CORE::CVariant::VariantVector outcomes;
+    outcomes.push_back( CORE::CVariant( CAssetConversionRecord::OutcomeConverted ) );
+    outcomes.push_back( CORE::CVariant( CAssetConversionRecord::OutcomeNothingConverted ) );
+    query.WhereIn( "outcome", outcomes );
     CAssetCatalogue::TRowVector rows;
     const TAssetStoreStatus status = m_catalogue.Select( "pack_conversions", query, rows );
     if ( ASSETSTORE_STATUS_OK != status )
@@ -1646,6 +1701,18 @@ CPrimaryAssetStore::RemovePackRows( const CORE::CString& packId )
         for ( size_t t=0; t<clipTables.size(); ++t )
         {
             const TAssetStoreStatus status = m_catalogue.DeleteWhereEquals( clipTables[ t ], "pack_id", CORE::CVariant( packId ) );
+            if ( ASSETSTORE_STATUS_OK != status )
+                result = status;
+        }
+    }
+    if ( m_catalogue.GetSchemaVersion() >= CAssetRevisionRecords::SchemaVersion )
+    {
+        // the rows of the asset revisions, a derived copy of the revision store of the pack
+        CORE::CString::StringVector revisionTables;
+        CAssetCatalogue::GetPackRevisionTables( revisionTables );
+        for ( size_t t=0; t<revisionTables.size(); ++t )
+        {
+            const TAssetStoreStatus status = m_catalogue.DeleteWhereEquals( revisionTables[ t ], "pack_id", CORE::CVariant( packId ) );
             if ( ASSETSTORE_STATUS_OK != status )
                 result = status;
         }
@@ -2398,6 +2465,14 @@ CPrimaryAssetStore::RunReindexFromStorage( bool buildMissing, const CAssetPackIn
             outcome.message = "the pack has no pack index document in the storage";
         }
         CountOutcome( outcome, packId, report );
+
+        // the rows of the asset revisions, a derived copy of the revision store of the pack
+        if ( layout.IsAreaLayout() && m_catalogue.GetSchemaVersion() >= CAssetRevisionRecords::SchemaVersion && IsLocationOnline( pack.locationId ) )
+        {
+            CORE::CString revisionNote;
+            if ( ASSETSTORE_STATUS_OK != ReindexPackRevisions( packId, revisionNote, indexLockWaitMs ) && report.problems.size() < 50 )
+                report.problems.push_back( packId + ": the asset revisions: " + revisionNote );
+        }
     }
 
     // the documents that no pack of the catalogue owns: reported, not loaded
@@ -2433,6 +2508,43 @@ CPrimaryAssetStore::RunReindexFromStorage( bool buildMissing, const CAssetPackIn
     report.message = report.ToSummaryText();
     GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "PrimaryAssetStore: Reindex from the storage: " << report.message );
     return report.status = ASSETSTORE_STATUS_OK;
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CPrimaryAssetStore::ReindexPackRevisions( const CORE::CString& packId, CORE::CString& note, UInt32 indexLockWaitMs )
+{GUCEF_TRACE;
+
+    note.Clear();
+    if ( !m_catalogue.IsOpen() || m_catalogue.GetSchemaVersion() < CAssetRevisionRecords::SchemaVersion )
+        return ASSETSTORE_STATUS_OK;
+    CAssetPackRecord pack;
+    TAssetStoreStatus status = GetPack( packId, pack );
+    if ( ASSETSTORE_STATUS_OK != status )
+    {
+        note = "there is no pack " + packId + " in the catalogue";
+        return status;
+    }
+    const CPackStorageLayout layout( pack.rootPath );
+    if ( !layout.IsAreaLayout() )
+        return ASSETSTORE_STATUS_OK;
+    const CORE::CString root = GetLocationRoot( pack.locationId );
+    if ( root.IsNULLOrEmpty() || !IsLocationOnline( pack.locationId ) )
+    {
+        note = "the storage location " + pack.locationId + " is not reachable";
+        return ASSETSTORE_STATUS_UNAVAILABLE;
+    }
+
+    MT::CScopeMutex indexLock( m_indexLock, indexLockWaitMs );
+    if ( !IsRevisionJournalHeld( packId ) )
+    {
+        UInt32 recovered = 0;
+        status = CAssetRevisionRecovery( layout, root ).Recover( &m_catalogue, packId, recovered, note );
+        if ( ASSETSTORE_STATUS_OK != status || recovered > 0 )
+            return status;
+    }
+    return CAssetRevisionWriter::RewriteCatalogue( m_catalogue, CAssetRevisionStore( layout, root ), packId, note );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2582,6 +2694,7 @@ CPrimaryAssetStore::MakeIngestRequest( const CAssetStoreDownloadJob& job )
     request.formatId = job.formatId;
     request.expectedRevision = job.expectedRevision;
     request.syncJobId = job.syncJobId;
+    request.machineCaller = job.machineCaller;
     return request;
 }
 
@@ -2608,6 +2721,7 @@ CPrimaryAssetStore::EnqueueDownload( CAssetStoreDownloadManager& downloadManager
     job.forIngest = true;
     job.expectedRevision = request.expectedRevision;
     job.syncJobId = request.syncJobId;
+    job.machineCaller = request.machineCaller;
     return downloadManager.Enqueue( job, jobId );
 }
 

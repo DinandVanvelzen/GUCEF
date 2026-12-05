@@ -260,7 +260,7 @@ RunPrimaryStoreSuite( SStoreFixture& fixture )
             ASSERT_TRUE( CountRows( store, "category_map" ) >= 100 && CountRows( store, "category_rules" ) >= 90 && CountRows( store, "licence_map" ) >= 20 );
             store.Close();
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Open() );
-            ASSERT_TRUE( CAssetCatalogue::CurrentSchemaVersion == store.GetCatalogue().GetSchemaVersion() && 8 == CAssetCatalogue::CurrentSchemaVersion && CAssetCatalogue::CurrentSchemaVersion == CountRows( store, "schema_version" ) );
+            ASSERT_TRUE( CAssetCatalogue::CurrentSchemaVersion == store.GetCatalogue().GetSchemaVersion() && 9 == CAssetCatalogue::CurrentSchemaVersion && CAssetCatalogue::CurrentSchemaVersion == CountRows( store, "schema_version" ) );
             ASSERT_TRUE( 2 == CountRows( store, "store_locations" ) );
 
             // a catalogue of a later build

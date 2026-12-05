@@ -1223,9 +1223,16 @@ RunPackIndexSuite( SIndexFixture& fixture )
             const UInt64 packsBefore = CountAllRows( store, "packs" );
             const UInt64 assetsBefore = CountAllRows( store, "assets" );
             CAssetCatalogue& catalogue = store.GetCatalogue();
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == catalogue.DeleteWhereEquals( "schema_version", "version", CVariant( (Int64) 9 ) ) );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == catalogue.DeleteWhereEquals( "schema_version", "version", CVariant( (Int64) 8 ) ) );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == catalogue.DeleteWhereEquals( "categories", "category_id", CVariant( CString( "kind:animation-clip" ) ) ) );
             ASSERT_TRUE( DATATABLE_STATUS_OK == catalogue.GetClient()->DropTable( "asset_clip_props", true ) );
+            CString::StringVector revisionTables;
+            CAssetCatalogue::GetPackRevisionTables( revisionTables );
+            for ( size_t t=0; t<revisionTables.size(); ++t )
+            {
+                ASSERT_TRUE( DATATABLE_STATUS_OK == catalogue.GetClient()->DropTable( revisionTables[ t ], true ) );
+            }
             store.Close();
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Open( 7 ) );
             ASSERT_TRUE( 7 == store.GetCatalogue().GetSchemaVersion() );
@@ -1246,7 +1253,7 @@ RunPackIndexSuite( SIndexFixture& fixture )
 
             store.Close();
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Open() );
-            ASSERT_TRUE( 8 == store.GetCatalogue().GetSchemaVersion() && 8 == CountAllRows( store, "schema_version" ) );
+            ASSERT_TRUE( 9 == store.GetCatalogue().GetSchemaVersion() && 9 == CountAllRows( store, "schema_version" ) );
             ASSERT_TRUE( packsBefore == CountAllRows( store, "packs" ) && assetsBefore == CountAllRows( store, "assets" ) && 0 == CountAllRows( store, "asset_clip_props" ) );
             store.GetVocabulary().GetTerms( "kind", kinds );
             ASSERT_TRUE( kinds.end() != std::find( kinds.begin(), kinds.end(), CAssetClipRecords::Kind ) );
@@ -1261,6 +1268,61 @@ RunPackIndexSuite( SIndexFixture& fixture )
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.RemovePack( heroesId, true ) );
             ASSERT_TRUE( 0 == CountRowsOfPack( store, "asset_clip_props", heroesId ) && 0 == CountRowsOfPack( store, "pack_resources", heroesId ) && 0 == CountRowsOfPack( store, "relations", heroesId ) );
             ASSERT_TRUE( 0 == SearchClips( store, CAssetSearchQuery() ).total && ASSETSTORE_STATUS_NOT_FOUND == CAssetClipRecords::GetRecord( store.GetCatalogue(), runId, record ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": a model whose index says it has bones becomes a skeletal model, in its record, the kinds of its pack and the search; one without stays a static model" ).C_String() )
+        try
+        {
+            const CString packF = base + "/source/Menagerie";
+            ASSERT_TRUE( WriteVfsFile( packF + "/Creature.fbx", CString( "triangles=900;vertices=700" ) ) && WriteVfsFile( packF + "/Plinth.fbx", CString( "triangles=12;vertices=8" ) ) );
+            if ( !store.IsOpen() )
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Open() );
+            CAssetIngestRequest request;
+            request.sourceId = "disk";
+            request.contentPath = packF;
+            request.keep = "original";
+            CAssetIngestResult result;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Ingest( request, result ) );
+            CAssetPackRecord pack;
+            TAssetRecordVector assets;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( result.packId, pack ) && ASSETSTORE_STATUS_OK == store.GetAssets( result.packId, assets ) );
+            const CAssetRecord* creature = FindAssetByName( assets, "Creature" );
+            ASSERT_TRUE( GUCEF_NULL != creature && "static-model" == creature->kind && pack.kinds.end() == pack.kinds.find( "skeletal-model" ) );
+            const CString creatureId = creature->assetId;
+
+            CTestPackIndexDocument document;
+            document.packName = "menagerie";
+            document.indexKey = "menagerie-index-key";
+            document.fileCount = (UInt64) pack.fileCount;
+            document.totalBytes = (UInt64) pack.sizeBytes;
+            document.resources.push_back( CTestPackIndexResource( "Creature.fbx", "model", "meshes", 100 ).Stat( "triangles", 900 ).Stat( "bones", 12 ) );
+            document.resources.push_back( CTestPackIndexResource( "Plinth.fbx", "model", "meshes", 100 ).Stat( "triangles", 12 ).Stat( "bones", 0 ) );
+            const CString manifestPath = document.WriteTo( base + "/main/scratch/menagerie" );
+            CAssetPackIndexLoader loader( store.GetCatalogue(), &store.GetVocabulary().GetKeywordNormalizer() );
+            CAssetPackIndexOutcome outcome;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == loader.Load( result.packId, manifestPath, false, outcome ) && outcome.loaded );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( result.packId, pack ) && ASSETSTORE_STATUS_OK == store.GetAssets( result.packId, assets ) );
+            creature = FindAssetByName( assets, "Creature" );
+            const CAssetRecord* plinth = FindAssetByName( assets, "Plinth" );
+            ASSERT_TRUE( GUCEF_NULL != creature && GUCEF_NULL != plinth && "skeletal-model" == creature->kind && "static-model" == plinth->kind );
+            ASSERT_TRUE( pack.kinds.end() != pack.kinds.find( "skeletal-model" ) && pack.kinds.end() != pack.kinds.find( "static-model" ) );
+
+            CAssetSearchQuery query;
+            query.kinds.insert( "skeletal-model" );
+            query.packIds.insert( result.packId );
+            CAssetSearchResultPage page;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 1 == page.total && page.HasHit( creatureId ) );
+
+            // a forced load of the same document leaves it so
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == loader.Load( result.packId, manifestPath, true, outcome ) && outcome.loaded );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssets( result.packId, assets ) );
+            creature = FindAssetByName( assets, "Creature" );
+            ASSERT_TRUE( GUCEF_NULL != creature && "skeletal-model" == creature->kind );
         }
         catch ( ... )
         {

@@ -95,6 +95,9 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetPipelineOperations
     static const CORE::CString HarvestTemplates;     /**< "harvest_templates": the rig templates and clip candidates of the last harvest with the decisions on them, answered by the service itself; a caller of a learning role sees no source with noMachineLearning */
     static const CORE::CString HarvestDecide;        /**< "harvest_decide": a write: accept (bake to role space, stored as a clip of the library), reject, tag or reset a clip candidate; carried out by the converter */
 
+    // the catalogue of the primary store
+    static const CORE::CString Reclassify;           /**< "reclassify": a job of the service itself: the category map and rules applied again to packs ("packIds" of the arguments; every pack when none), as CIAssetStoreService::Reclassify() starts it */
+
     // the reprocessing of a pack of the primary store (packId: a store pack id), jobs of the service itself (CAssetReprocessRequest has their arguments)
     static const CORE::CString PackRedownloadOriginal;      /**< "pack_redownload_original": downloads the original of a pack again from its store and verifies it; different files become a new pack */
     static const CORE::CString PackRegenerateIntermediate;  /**< "pack_regenerate_intermediate": the intermediate resources (and the cooked ones) made again from the originals */
@@ -104,6 +107,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetPipelineOperations
     static const CORE::CString AssetRegenerateTarget;       /**< "asset_regenerate_target": pack_regenerate_target for assets of a pack */
     static const CORE::CString ReprocessRollback;           /**< "reprocess_rollback": the previous generation of the outputs of a pack becomes current again */
     static const CORE::CString ReprocessPlan;               /**< "reprocess_plan": what a reprocessing would do, read only (RunPipelineQuery) */
+    static const CORE::CString RevisionApply;               /**< "revision_apply": the job of a change set of asset revisions on the queue of the reprocessing; started by PublishRevision() and SetCurrentRevision() only */
 
     /** Whether the operation runs as a job: convert_pack, convert_file, cook_pack, validate_pack, index-pack and sync-library (the last two are carried out by the service itself) */
     static bool IsJob( const CORE::CString& operation );

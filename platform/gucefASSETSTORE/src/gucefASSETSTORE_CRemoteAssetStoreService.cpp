@@ -87,6 +87,24 @@
 #define GUCEF_ASSETSTORE_CASSETSTOREREMOTECODEC_H
 #endif /* GUCEF_ASSETSTORE_CASSETSTOREREMOTECODEC_H ? */
 
+#ifndef GUCEF_VFS_CVFSGLOBAL_H
+#include "gucefVFS_CVfsGlobal.h"
+#define GUCEF_VFS_CVFSGLOBAL_H
+#endif /* GUCEF_VFS_CVFSGLOBAL_H ? */
+#ifndef GUCEF_VFS_CVFS_H
+#include "gucefVFS_CVFS.h"
+#define GUCEF_VFS_CVFS_H
+#endif /* GUCEF_VFS_CVFS_H ? */
+#ifndef GUCEF_ASSETSTORE_CIASSETCONVERSIONOBSERVER_H
+#include "gucefASSETSTORE_CIAssetConversionObserver.h"
+#define GUCEF_ASSETSTORE_CIASSETCONVERSIONOBSERVER_H
+#endif /* GUCEF_ASSETSTORE_CIASSETCONVERSIONOBSERVER_H ? */
+
+#ifndef GUCEF_ASSETSTORE_CASSETPIPELINEOPERATIONS_H
+#include "gucefASSETSTORE_CAssetPipelineOperations.h"
+#define GUCEF_ASSETSTORE_CASSETPIPELINEOPERATIONS_H
+#endif /* GUCEF_ASSETSTORE_CASSETPIPELINEOPERATIONS_H ? */
+
 #include "gucefASSETSTORE_CRemoteAssetStoreService.h"
 
 /*-------------------------------------------------------------------------//
@@ -147,6 +165,8 @@ CRemoteAssetStoreService::SPendingCall::SPendingCall( void )
     , result( GUCEF_NULL )
     , eventSeq( 0 )
     , decodedAtMs( 0 )
+    , cancellable( false )
+    , cancelSent( false )
 {GUCEF_TRACE;
 
 }
@@ -168,6 +188,8 @@ CRemoteAssetStoreService::CRemoteAssetStoreService( const CAssetStoreServiceConf
     , m_statusMessage()
     , m_open( false )
     , m_catalogueAvailable( false )
+    , m_serverInfo()
+    , m_connectionUsers( 0 )
     , m_lock()
 {GUCEF_TRACE;
 
@@ -275,6 +297,54 @@ CRemoteAssetStoreService::PairDevice( const CORE::CString& pairingEndpoint, cons
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CRemoteAssetStoreService::PairDevice( const CORE::CString& pairingEndpoint, const AUTH::CSecretString& code, const CORE::CString& serviceName,
+                                      const CORE::CString& drnSessionName, const CORE::CString& deviceName, const CORE::CString& clientKind,
+                                      bool lanDiscovery, const CORE::CString& lanServiceType, AUTH::ICredentialStore& store, const CORE::CString& slot,
+                                      CORE::CString& fingerprint, CORE::CString& error )
+{GUCEF_TRACE;
+
+    CAssetStoreRemoteContracts::GetControlContract();
+    CAssetStoreRemoteContracts::GetFilesContract();
+    DRNUTILS::CDevicePairingClient client;
+    DRNUTILS::CDevicePairingClient::SRequest request;
+    request.pairingEndpoint = pairingEndpoint;
+    request.code = code.Reveal();
+    request.serviceName = serviceName;
+    request.drnSessionName = drnSessionName;
+    request.clientKind = clientKind;
+    request.deviceName = deviceName;
+    request.platform = "gucef";
+    request.appVersion = "0.1.0";
+    request.lanDiscovery = lanDiscovery;
+    if ( !lanServiceType.IsNULLOrEmpty() )
+        request.lanDiscoveryFinder.serviceType = lanServiceType;
+    DRNUTILS::CDeviceCredentials credentials;
+    const bool paired = client.Pair( request, credentials, error, &store, slot );
+    request.code.Clear();
+    credentials.Wipe();
+    fingerprint = client.GetFingerprint();
+    if ( paired )
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "RemoteAssetStoreService: this device is paired with " << serviceName << " (device key " << fingerprint << ", credentials kept as \"" << slot << "\")" );
+    return paired;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CRemoteAssetStoreService::HasDeviceCredentials( AUTH::ICredentialStore& store, const CORE::CString& slot, CORE::CString& deviceId )
+{GUCEF_TRACE;
+
+    DRNUTILS::CDeviceCredentials credentials;
+    CORE::CString error;
+    const bool complete = credentials.LoadFromStore( store, slot, error ) && credentials.IsComplete();
+    deviceId = complete ? credentials.deviceId : CORE::CString::Empty;
+    credentials.Wipe();
+    return complete;
+}
+
+/*-------------------------------------------------------------------------*/
+
 TAssetStoreStatus
 CRemoteAssetStoreService::Open( void )
 {GUCEF_TRACE;
@@ -289,8 +359,10 @@ CRemoteAssetStoreService::Open( void )
         return ASSETSTORE_STATUS_FAILED;
     }
 
-    // the credentials of this device: the store of the configuration or a file store of its own
+    // the credentials of this device: the store of the configuration or a file store of its own (made again, an Open() that ended early left one)
     m_store = m_config.credentialStore;
+    GUCEF_DELETE m_ownStore;
+    m_ownStore = GUCEF_NULL;
     if ( !m_settings.credentialsDirectory.IsNULLOrEmpty() )
     {
         AUTH::CFileCredentialStore* fileStore = GUCEF_NEW AUTH::CFileCredentialStore( m_settings.credentialsDirectory );
@@ -316,8 +388,12 @@ CRemoteAssetStoreService::Open( void )
 
     DRNUTILS::CRemoteServiceConnectionSettings connectionSettings;
     m_settings.GetConnectionSettings( connectionSettings );
-    m_connection = GUCEF_NEW DRNUTILS::CRemoteServiceConnection( GetPulseGenerator(), connectionSettings );
-    m_connection->SetCredentialStore( m_store, m_settings.credentialsSlot );
+    DRNUTILS::CRemoteServiceConnection* connection = GUCEF_NEW DRNUTILS::CRemoteServiceConnection( GetPulseGenerator(), connectionSettings );
+    connection->SetCredentialStore( m_store, m_settings.credentialsSlot );
+    {
+        MT::CScopeMutex lock( m_lock );
+        m_connection = connection;
+    }
     TEventCallback onEvent( this, &CRemoteAssetStoreService::OnSessionEvent );
     SubscribeTo( m_connection, DRNUTILS::CRemoteServiceConnection::SessionEventEvent, onEvent );
     TEventCallback onState( this, &CRemoteAssetStoreService::OnStateChanged );
@@ -330,7 +406,10 @@ CRemoteAssetStoreService::Open( void )
     TEventCallback onTimer( this, &CRemoteAssetStoreService::OnTimer );
     SubscribeTo( &m_timer, CORE::CTimer::TimerUpdateEvent, onTimer );
     m_timer.SetEnabled( true );
-    m_open = true;
+    {
+        MT::CScopeMutex lock( m_lock );
+        m_open = true;
+    }
 
     const bool connected = m_connection->Connect( credentials, error );
     credentials.Wipe();
@@ -364,9 +443,23 @@ CRemoteAssetStoreService::Close( void )
 
     if ( !m_open && GUCEF_NULL == m_connection && GUCEF_NULL == m_ownStore )
         return;
-    m_open = false;
+    {
+        MT::CScopeMutex lock( m_lock );
+        m_open = false;
+    }
     m_timer.SetEnabled( false );
     UnsubscribeAllFromObserver();
+
+    // calls that are being sent on other threads end their sending first: the connection stays until then
+    for ( ;; )
+    {
+        {
+            MT::CScopeMutex lock( m_lock );
+            if ( 0 == m_connectionUsers )
+                break;
+        }
+        MT::PrecisionDelay( 1 );
+    }
 
     // the calls that wait end now
     TPendingVector pending;
@@ -389,11 +482,16 @@ CRemoteAssetStoreService::Close( void )
         Complete( *pending[ i ] );
         GUCEF_DELETE pending[ i ];
     }
-    if ( GUCEF_NULL != m_connection )
+    DRNUTILS::CRemoteServiceConnection* connection = GUCEF_NULL;
     {
-        m_connection->Close( true, 2000 );
-        GUCEF_DELETE m_connection;
+        MT::CScopeMutex lock( m_lock );
+        connection = m_connection;
         m_connection = GUCEF_NULL;
+    }
+    if ( GUCEF_NULL != connection )
+    {
+        connection->Close( true, 2000 );
+        GUCEF_DELETE connection;
     }
     DetachProviders();
     m_store = GUCEF_NULL;
@@ -449,13 +547,37 @@ CRemoteAssetStoreService::IsPumpingThread( void ) const
 /*-------------------------------------------------------------------------*/
 
 UInt32
-CRemoteAssetStoreService::GetFilesChannel( void ) const
+CRemoteAssetStoreService::GetFilesChannel( DRNUTILS::CRemoteServiceConnection& connection ) const
 {GUCEF_TRACE;
 
     // the bulk link when it is attached, the control link (which binds the files contract too) until then
-    if ( GUCEF_NULL != m_connection && m_settings.bulkChannels > 0 && m_connection->IsBulkChannelReady( 1 ) )
+    if ( m_settings.bulkChannels > 0 && connection.IsBulkChannelReady( 1 ) )
         return 1;
     return 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+DRNUTILS::CRemoteServiceConnection*
+CRemoteAssetStoreService::AcquireConnection( void )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_lock );
+    if ( !m_open || GUCEF_NULL == m_connection )
+        return GUCEF_NULL;
+    ++m_connectionUsers;
+    return m_connection;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CRemoteAssetStoreService::ReleaseConnection( void )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_lock );
+    if ( m_connectionUsers > 0 )
+        --m_connectionUsers;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -502,12 +624,42 @@ CRemoteAssetStoreService::Track( SPendingCall* pending )
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CRemoteAssetStoreService::IsRenderCall( const CAssetServiceCall& call )
+{GUCEF_TRACE;
+
+    if ( CAssetServiceOperations::RenderSheet == call.operation )
+        return true;
+    if ( CAssetServiceOperations::RunPipelineQuery != call.operation )
+        return false;
+    CAssetPipelineRequest request;
+    return call.GetRecord( "request", request ) && CAssetPipelineOperations::IsRender( request.operation );
+}
+
+/*-------------------------------------------------------------------------*/
+
 CORE::CFutureResult
 CRemoteAssetStoreService::ExecuteAsync( const CAssetServiceCall& call )
 {GUCEF_TRACE;
 
-    if ( !m_open || GUCEF_NULL == m_connection )
+    DRNUTILS::CRemoteServiceConnection* connection = AcquireConnection();
+    if ( GUCEF_NULL == connection )
         return Refuse( call.operation, ASSETSTORE_STATUS_UNAVAILABLE, "the remote asset store service is not open" );
+    if ( CAssetServiceOperations::NeedsListedOperation( call.operation ) )
+    {
+        // a server that predates the operation (or the list of operations) is told nothing: said as such, not as an unknown operation
+        CORE::CString refusal;
+        bool usable = false;
+        {
+            MT::CScopeMutex lock( m_lock );
+            usable = m_serverInfo.CanUseOperation( call.operation, refusal );
+        }
+        if ( !usable )
+        {
+            ReleaseConnection();
+            return Refuse( call.operation, ASSETSTORE_STATUS_UNSUPPORTED, refusal );
+        }
+    }
 
     const bool files = CAssetStoreRemoteContracts::IsFilesOperation( call.operation );
     const bool mutation = CAssetServiceOperations::IsMutation( call.operation );
@@ -515,7 +667,10 @@ CRemoteAssetStoreService::ExecuteAsync( const CAssetServiceCall& call )
                              : ( mutation ? CAssetStoreRemoteContracts::CommandPath : CAssetStoreRemoteContracts::QueryPath );
     COMCORE::CRpcMessage request = NewMessage( files ? CAssetStoreRemoteContracts::GetFilesContract() : CAssetStoreRemoteContracts::GetControlContract(), "CallRequest" );
     if ( !request.IsBound() )
+    {
+        ReleaseConnection();
         return Refuse( call.operation, ASSETSTORE_STATUS_FAILED, "the contracts of the remote asset store service cannot be built" );
+    }
     request.SetString( CAssetStoreRemoteContracts::CallOperationField, call.operation );
     request.SetString( CAssetStoreRemoteContracts::CallCommandIdField, call.commandId );
     request.SetDataNode( CAssetStoreRemoteContracts::CallArgsField, call.args );
@@ -523,8 +678,16 @@ CRemoteAssetStoreService::ExecuteAsync( const CAssetServiceCall& call )
     SPendingCall* pending = GUCEF_NEW SPendingCall();
     pending->kind = SPendingCall::KIND_CALL;
     pending->operation = call.operation;
-    pending->rpcFutures.push_back( m_connection->CallAsync( path, request, MakeOptions( !mutation ), files ? GetFilesChannel() : 0 ) );
-    return Track( pending );
+    COMCORE::CRpcCallOptions options = MakeOptions( !mutation );
+    if ( IsRenderCall( call ) )
+    {
+        options.deadlineMs = RenderDeadlineMs;
+        pending->cancellable = true;
+    }
+    pending->rpcFutures.push_back( connection->CallAsync( path, request, options, files ? GetFilesChannel( *connection ) : 0 ) );
+    CORE::CFutureResult future = Track( pending );
+    ReleaseConnection();
+    return future;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -533,13 +696,14 @@ CORE::CFutureResult
 CRemoteAssetStoreService::WriteUploadBlockAsync( const CORE::CString& uploadId, const CORE::CString& relativePath, UInt64 offset, const CORE::CDynamicBuffer& data )
 {GUCEF_TRACE;
 
-    if ( !m_open || GUCEF_NULL == m_connection )
+    DRNUTILS::CRemoteServiceConnection* connection = AcquireConnection();
+    if ( GUCEF_NULL == connection )
         return Refuse( CAssetServiceOperations::WriteUploadBlock, ASSETSTORE_STATUS_UNAVAILABLE, "the remote asset store service is not open" );
     COMCORE::CRpcContractPtr contract = CAssetStoreRemoteContracts::GetFilesContract();
     SPendingCall* pending = GUCEF_NEW SPendingCall();
     pending->kind = SPendingCall::KIND_WRITE;
     pending->operation = CAssetServiceOperations::WriteUploadBlock;
-    const UInt32 channel = GetFilesChannel();
+    const UInt32 channel = GetFilesChannel( *connection );
     const COMCORE::CRpcCallOptions options = MakeOptions( false );
     const UInt32 size = data.GetDataSize();
     UInt32 done = 0;
@@ -551,11 +715,13 @@ CRemoteAssetStoreService::WriteUploadBlockAsync( const CORE::CString& uploadId, 
         request.SetString( CAssetStoreRemoteContracts::WritePathField, relativePath );
         request.SetUInt64( CAssetStoreRemoteContracts::WriteOffsetField, offset + done );
         request.SetBytes( CAssetStoreRemoteContracts::WriteDataField, static_cast< const UInt8* >( data.GetConstBufferPtr() ) + done, blockLength );
-        pending->rpcFutures.push_back( m_connection->CallAsync( CAssetStoreRemoteContracts::WriteBlockPath, request, options, channel ) );
+        pending->rpcFutures.push_back( connection->CallAsync( CAssetStoreRemoteContracts::WriteBlockPath, request, options, channel ) );
         done += blockLength;
     }
     while ( done < size );
-    return Track( pending );
+    CORE::CFutureResult future = Track( pending );
+    ReleaseConnection();
+    return future;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -564,7 +730,8 @@ CORE::CFutureResult
 CRemoteAssetStoreService::AnswerPromptAsync( const CORE::CString& commandId, const CORE::CString& promptId, const AUTH::CSecretString& answer )
 {GUCEF_TRACE;
 
-    if ( !m_open || GUCEF_NULL == m_connection )
+    DRNUTILS::CRemoteServiceConnection* connection = AcquireConnection();
+    if ( GUCEF_NULL == connection )
         return Refuse( CAssetServiceOperations::AnswerPrompt, ASSETSTORE_STATUS_UNAVAILABLE, "the remote asset store service is not open" );
     COMCORE::CRpcMessage request = NewMessage( CAssetStoreRemoteContracts::GetControlContract(), "SecretRequest" );
     request.SetString( CAssetStoreRemoteContracts::SecretOperationField, CAssetServiceOperations::AnswerPrompt );
@@ -573,9 +740,11 @@ CRemoteAssetStoreService::AnswerPromptAsync( const CORE::CString& commandId, con
     request.SetString( CAssetStoreRemoteContracts::SecretValueField, answer.Reveal() );
     SPendingCall* pending = GUCEF_NEW SPendingCall();
     pending->operation = CAssetServiceOperations::AnswerPrompt;
-    pending->rpcFutures.push_back( m_connection->CallAsync( CAssetStoreRemoteContracts::SecretPath, request, MakeOptions( false ), 0 ) );
+    pending->rpcFutures.push_back( connection->CallAsync( CAssetStoreRemoteContracts::SecretPath, request, MakeOptions( false ), 0 ) );
     request.Clear( CAssetStoreRemoteContracts::SecretValueField );
-    return Track( pending );
+    CORE::CFutureResult future = Track( pending );
+    ReleaseConnection();
+    return future;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -584,7 +753,8 @@ CORE::CFutureResult
 CRemoteAssetStoreService::ImportWebSessionAsync( const CORE::CString& commandId, const CORE::CString& storeId, const AUTH::CSecretString& session )
 {GUCEF_TRACE;
 
-    if ( !m_open || GUCEF_NULL == m_connection )
+    DRNUTILS::CRemoteServiceConnection* connection = AcquireConnection();
+    if ( GUCEF_NULL == connection )
         return Refuse( CAssetServiceOperations::ImportWebSession, ASSETSTORE_STATUS_UNAVAILABLE, "the remote asset store service is not open" );
     // the session travels in the sensitive field of the secret method only (encrypted link, never logged)
     COMCORE::CRpcMessage request = NewMessage( CAssetStoreRemoteContracts::GetControlContract(), "SecretRequest" );
@@ -594,9 +764,11 @@ CRemoteAssetStoreService::ImportWebSessionAsync( const CORE::CString& commandId,
     request.SetString( CAssetStoreRemoteContracts::SecretValueField, session.Reveal() );
     SPendingCall* pending = GUCEF_NEW SPendingCall();
     pending->operation = CAssetServiceOperations::ImportWebSession;
-    pending->rpcFutures.push_back( m_connection->CallAsync( CAssetStoreRemoteContracts::SecretPath, request, MakeOptions( false ), 0 ) );
+    pending->rpcFutures.push_back( connection->CallAsync( CAssetStoreRemoteContracts::SecretPath, request, MakeOptions( false ), 0 ) );
     request.Clear( CAssetStoreRemoteContracts::SecretValueField );
-    return Track( pending );
+    CORE::CFutureResult future = Track( pending );
+    ReleaseConnection();
+    return future;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -605,7 +777,8 @@ CORE::CFutureResult
 CRemoteAssetStoreService::UnlockKeyringAsync( const CORE::CString& commandId, const AUTH::CSecretString& code )
 {GUCEF_TRACE;
 
-    if ( !m_open || GUCEF_NULL == m_connection )
+    DRNUTILS::CRemoteServiceConnection* connection = AcquireConnection();
+    if ( GUCEF_NULL == connection )
         return Refuse( CAssetServiceOperations::UnlockKeyring, ASSETSTORE_STATUS_UNAVAILABLE, "the remote asset store service is not open" );
     COMCORE::CRpcMessage request = NewMessage( CAssetStoreRemoteContracts::GetControlContract(), "SecretRequest" );
     request.SetString( CAssetStoreRemoteContracts::SecretOperationField, CAssetServiceOperations::UnlockKeyring );
@@ -613,9 +786,11 @@ CRemoteAssetStoreService::UnlockKeyringAsync( const CORE::CString& commandId, co
     request.SetString( CAssetStoreRemoteContracts::SecretValueField, code.Reveal() );
     SPendingCall* pending = GUCEF_NEW SPendingCall();
     pending->operation = CAssetServiceOperations::UnlockKeyring;
-    pending->rpcFutures.push_back( m_connection->CallAsync( CAssetStoreRemoteContracts::SecretPath, request, MakeOptions( false ), 0 ) );
+    pending->rpcFutures.push_back( connection->CallAsync( CAssetStoreRemoteContracts::SecretPath, request, MakeOptions( false ), 0 ) );
     request.Clear( CAssetStoreRemoteContracts::SecretValueField );
-    return Track( pending );
+    CORE::CFutureResult future = Track( pending );
+    ReleaseConnection();
+    return future;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -640,6 +815,11 @@ CRemoteAssetStoreService::Decode( SPendingCall& pending )
             {
                 pending.status = rpc.status.IsOk() ? ASSETSTORE_STATUS_NETWORK_ERROR : CAssetStoreRemoteCodec::StatusOfRpcFailure( rpc.status );
                 pending.message = rpc.status.IsOk() ? CORE::CString( "a block of the upload was not answered" ) : rpc.status.message;
+                if ( ASSETSTORE_STATUS_CANCELLED == pending.status && ( GUCEF_NULL == m_connection || DRNUTILS::REMOTECONNECTION_CONNECTED != m_connection->GetState() ) )
+                {
+                    pending.status = ASSETSTORE_STATUS_UNAVAILABLE;
+                    pending.message = "the asset store service cannot be reached now (" + pending.message + ")";
+                }
                 break;
             }
             CORE::CIDataNodeSerializable* answer = GUCEF_NULL;
@@ -675,6 +855,12 @@ CRemoteAssetStoreService::Decode( SPendingCall& pending )
     {
         pending.status = CAssetStoreRemoteCodec::StatusOfRpcFailure( rpc.status );
         pending.message = rpc.status.message.IsNULLOrEmpty() ? rpc.status.ToString() : rpc.status.message;
+        // a call that waited for the connection is ended with its link when an attempt to connect fails: the service is not reachable, try again later
+        if ( ASSETSTORE_STATUS_CANCELLED == pending.status && ( GUCEF_NULL == m_connection || DRNUTILS::REMOTECONNECTION_CONNECTED != m_connection->GetState() ) )
+        {
+            pending.status = ASSETSTORE_STATUS_UNAVAILABLE;
+            pending.message = "the asset store service cannot be reached now (" + pending.message + ")";
+        }
         pending.result = CAssetStoreRemoteCodec::NewResult( pending.operation );
         SetFailureOf( pending.result, pending.status, pending.message );
         return;
@@ -691,6 +877,7 @@ CRemoteAssetStoreService::Decode( SPendingCall& pending )
         if ( ASSETSTORE_STATUS_OK == pending.status )
         {
             m_catalogueAvailable = info->HasCapability( "catalogue" );
+            m_serverInfo = *info;
             UpdateStores( info->stores );
         }
     }
@@ -736,6 +923,7 @@ CRemoteAssetStoreService::ProcessPending( void )
 {GUCEF_TRACE;
 
     TPendingVector done;
+    GUCEF::vector< CORE::CFutureResult > cancelled;
     {
         MT::CScopeMutex lock( m_lock );
         if ( m_pending.empty() )
@@ -748,6 +936,12 @@ CRemoteAssetStoreService::ProcessPending( void )
             SPendingCall& pending = *m_pending[ i ];
             if ( !pending.decoded )
             {
+                // a render whose waiter asked to cancel: the server is told, its answer ends the call
+                if ( pending.cancellable && !pending.cancelSent && pending.source.IsCancellationRequested() )
+                {
+                    pending.cancelSent = true;
+                    cancelled.insert( cancelled.end(), pending.rpcFutures.begin(), pending.rpcFutures.end() );
+                }
                 bool ready = true;
                 for ( size_t f=0; f<pending.rpcFutures.size() && ready; ++f )
                     ready = pending.rpcFutures[ f ].IsReady() || !pending.rpcFutures[ f ].HasAFuture();
@@ -769,6 +963,8 @@ CRemoteAssetStoreService::ProcessPending( void )
             m_pending.erase( m_pending.begin() + i );
         }
     }
+    for ( size_t i=0; i<cancelled.size(); ++i )
+        cancelled[ i ].RequestCancellation();
     for ( size_t i=0; i<done.size(); ++i )
     {
         Complete( *done[ i ] );
@@ -779,13 +975,19 @@ CRemoteAssetStoreService::ProcessPending( void )
 /*-------------------------------------------------------------------------*/
 
 void
-CRemoteAssetStoreService::WaitForFuture( const CORE::CFutureResult& future )
+CRemoteAssetStoreService::WaitForFuture( const CORE::CFutureResult& future, const CIAssetConversionObserver* observer )
 {GUCEF_TRACE;
 
     const bool pump = IsPumpingThread();
     CORE::PulseGeneratorPtr pulse = GetPulseGenerator();
+    bool cancelAsked = false;
     while ( !future.IsReady() && future.HasAFuture() )
     {
+        if ( !cancelAsked && GUCEF_NULL != observer && observer->IsCancelRequested() )
+        {
+            cancelAsked = true;
+            future.RequestCancellation();
+        }
         if ( pump && !pulse.IsNULL() )
             pulse->ForceDirectPulse();
         ProcessPending();
@@ -1054,6 +1256,12 @@ CRemoteAssetStoreService::OnStateChanged( CORE::CNotifier* notifier, const CORE:
         if ( DRNUTILS::REMOTECONNECTION_RECONNECTING == state )
             m_statusMessage = "reconnecting to the asset store service";
         notice.text = m_statusMessage;
+    }
+    if ( DRNUTILS::REMOTECONNECTION_CONNECTED == state )
+    {
+        // the service may be another version after a reconnect, or was not described yet (an Open() whose connect took longer than its wait):
+        // its answer replaces the operations and capabilities the calls are checked against
+        GetServiceInfoAsync();
     }
     NotifyObservers( ConnectionStateChangedEvent, &notice );
 }
@@ -1338,6 +1546,16 @@ CRemoteAssetStoreService::RemovePack( const CORE::CString& commandId, const CORE
 {GUCEF_TRACE;
 
     return Await( RemovePackAsync( commandId, packId, deleteFiles ), result );
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CRemoteAssetStoreService::SetAssetTags( const CORE::CString& commandId, const CORE::CString& assetId, const CORE::CString::StringSet& add,
+                                        const CORE::CString::StringSet& remove, CAssetServiceDocument& result )
+{GUCEF_TRACE;
+
+    return Await( SetAssetTagsAsync( commandId, assetId, add, remove ), result );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1643,7 +1861,9 @@ TAssetStoreStatus
 CRemoteAssetStoreService::RenderSheet( const CAssetPipelineRequest& request, CAssetServiceDocument& result )
 {GUCEF_TRACE;
 
-    return Await( RenderSheetAsync( request ), result );
+    const CORE::CFutureResult future = RenderSheetAsync( request );
+    WaitForFuture( future, request.observer );
+    return Await( future, result );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1766,6 +1986,150 @@ CRemoteAssetStoreService::ResetSettings( const CORE::CString& commandId, const C
 /*-------------------------------------------------------------------------*/
 
 TAssetStoreStatus
+CRemoteAssetStoreService::PublishRevision( const CORE::CString& commandId, const CAssetRevisionRequest& request, CAssetServiceDocument& result )
+{GUCEF_TRACE;
+
+    if ( !request.IsApply() || request.sourceVfsFolder.IsNULLOrEmpty() )
+        return Await( PublishRevisionAsync( commandId, request ), result );
+
+    // the content the server does not hold goes up first, named by its SHA-256
+    CAssetRevisionRequest preview( request );
+    preview.mode = CAssetRevisionRequest::ModePreview;
+    preview.sourceVfsFolder.Clear();
+    CAssetServiceDocument planned;
+    TAssetStoreStatus status = Await( PublishRevisionAsync( CORE::CString::Empty, preview ), planned );
+    if ( ASSETSTORE_STATUS_OK != status )
+    {
+        result = planned;
+        return status;
+    }
+    CAssetRevisionRequest apply( request );
+    apply.sourceVfsFolder.Clear();
+    CAssetFileStatPage files;
+    CORE::CDataNode none( "missingObjects", GUCEF_DATATYPE_ARRAY );
+    const CORE::CDataNode* missing = planned.document.FindChild( "missingObjects" );
+    if ( GUCEF_NULL == missing )
+        missing = &none;
+    for ( CORE::CDataNode::const_iterator m = missing->ConstBegin(); m != missing->ConstEnd(); ++m )
+    {
+        CAssetFileRecord file;
+        file.digest = (*m)->GetAttributeValueOrChildValueByName( "sha256" ).AsString( CORE::CString::Empty, true );
+        file.path = file.digest;
+        file.sizeBytes = (Int64) (*m)->GetAttributeValueOrChildValueByName( "sizeBytes" ).AsUInt64( 0, true );
+        files.entries.push_back( file );
+    }
+    if ( !files.entries.empty() )
+    {
+        CAssetServiceResult begun;
+        status = BeginUploadFiles( CORE::CString::Empty, "revision:" + request.packId, files, begun );
+        if ( ASSETSTORE_STATUS_OK != status )
+        {
+            result.Clear();
+            result.status = status;
+            result.message = "the upload of the revision files cannot begin: " + begun.message;
+            return status;
+        }
+        VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+        for ( size_t f=0; f<files.entries.size(); ++f )
+        {
+            CORE::CDynamicBuffer content;
+            if ( !vfs.LoadFile( content, request.sourceVfsFolder + "/" + files.entries[ f ].path, "rb" ) )
+            {
+                CAssetServiceResult aborted;
+                AbortUpload( CORE::CString::Empty, begun.id, aborted );
+                result.Clear();
+                result.status = ASSETSTORE_STATUS_NOT_FOUND;
+                result.message = "MISSING_OBJECT: the content " + files.entries[ f ].path + " is not in " + request.sourceVfsFolder;
+                return result.status;
+            }
+            CAssetServiceResult written;
+            status = WriteUploadBlock( begun.id, files.entries[ f ].path, 0, content, written );
+            if ( ASSETSTORE_STATUS_OK != status )
+            {
+                CAssetServiceResult aborted;
+                AbortUpload( CORE::CString::Empty, begun.id, aborted );
+                result.Clear();
+                result.status = status;
+                result.message = "the upload of the revision files failed: " + written.message;
+                return status;
+            }
+        }
+        apply.uploadId = begun.id;
+    }
+    return Await( PublishRevisionAsync( commandId, apply ), result );
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CRemoteAssetStoreService::GetAssetRevisions( const CORE::CString& assetId, UInt32 pageIndex, UInt32 pageSize, CAssetServiceDocument& result )
+{GUCEF_TRACE;
+
+    return Await( GetAssetRevisionsAsync( assetId, pageIndex, pageSize ), result );
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CRemoteAssetStoreService::GetRevisionSet( const CORE::CString& setId, CAssetServiceDocument& result )
+{GUCEF_TRACE;
+
+    return Await( GetRevisionSetAsync( setId ), result );
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CRemoteAssetStoreService::GetRevisionFile( const CORE::CString& assetId, Int64 revision, const CORE::CString& entry, UInt64 offset, UInt32 length, CAssetServiceDocument& result )
+{GUCEF_TRACE;
+
+    // a message of the wire carries less than an answer of the service may hold: the parts are asked one after the other
+    const UInt32 wanted = 0 == length || length > RevisionFileMaxLength ? RevisionFileMaxLength : length;
+    CORE::CDynamicBuffer data;
+    UInt64 sizeBytes = 0;
+    bool first = true;
+    while ( true )
+    {
+        CAssetServiceDocument part;
+        const TAssetStoreStatus status = Await( GetRevisionFileAsync( assetId, revision, entry, offset + data.GetDataSize(), wanted - data.GetDataSize() ), part );
+        if ( ASSETSTORE_STATUS_OK != status )
+        {
+            result = part;
+            return status;
+        }
+        CORE::CDynamicBuffer decoded;
+        const CORE::CString encoded = part.document.GetAttributeValueOrChildValueByName( "data" ).AsString( CORE::CString::Empty, true );
+        if ( !encoded.IsNULLOrEmpty() )
+            decoded.CopyAndDecodeBase64From( encoded, 0 );
+        if ( first )
+        {
+            result = part;
+            sizeBytes = part.document.GetAttributeValueOrChildValueByName( "sizeBytes" ).AsUInt64( 0, true );
+            first = false;
+        }
+        if ( decoded.GetDataSize() > 0 )
+            data.Append( decoded.GetConstBufferPtr(), decoded.GetDataSize(), true );
+        if ( 0 == decoded.GetDataSize() || data.GetDataSize() >= wanted || offset + data.GetDataSize() >= sizeBytes )
+            break;
+    }
+    result.document.SetAttribute( "offset", offset );
+    result.document.SetAttribute( "length", (UInt64) data.GetDataSize() );
+    result.document.SetAttribute( "data", CORE::Base64Encode( data.GetConstBufferPtr(), data.GetDataSize() ) );
+    return result.status = ASSETSTORE_STATUS_OK;
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CRemoteAssetStoreService::SetCurrentRevision( const CORE::CString& commandId, const CAssetRevisionRequest& request, CAssetServiceDocument& result )
+{GUCEF_TRACE;
+
+    return Await( SetCurrentRevisionAsync( commandId, request ), result );
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
 CRemoteAssetStoreService::BeginUploadFiles( const CORE::CString& commandId, const CORE::CString& name, const CAssetFileStatPage& files, CAssetServiceResult& result )
 {GUCEF_TRACE;
 
@@ -1787,7 +2151,23 @@ TAssetStoreStatus
 CRemoteAssetStoreService::WriteUploadBlock( const CORE::CString& uploadId, const CORE::CString& relativePath, UInt64 offset, const CORE::CDynamicBuffer& data, CAssetServiceResult& result )
 {GUCEF_TRACE;
 
-    return Await( WriteUploadBlockAsync( uploadId, relativePath, offset, data ), result );
+    // the peer joins a bounded number of fragmented messages at once: a large file goes as a few blocks at a time
+    const UInt32 window = 8 * CAssetStoreRemoteContracts::BlockSize;
+    const UInt32 size = data.GetDataSize();
+    if ( size <= window )
+        return Await( WriteUploadBlockAsync( uploadId, relativePath, offset, data ), result );
+    UInt32 done = 0;
+    while ( done < size )
+    {
+        const UInt32 length = size - done > window ? window : size - done;
+        CORE::CDynamicBuffer part;
+        part.Append( static_cast< const UInt8* >( data.GetConstBufferPtr() ) + done, length, true );
+        const TAssetStoreStatus status = Await( WriteUploadBlockAsync( uploadId, relativePath, offset + done, part ), result );
+        if ( ASSETSTORE_STATUS_OK != status )
+            return status;
+        done += length;
+    }
+    return result.status;
 }
 
 /*-------------------------------------------------------------------------*/

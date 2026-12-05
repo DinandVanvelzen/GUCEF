@@ -68,6 +68,7 @@ const SSettingKey SettingKeys[] =
     { "reservedCores", 1024, 0, false },
     { "maxQueuedJobs", 100000, 0, false },
     { "maxJobsPerPackPerHour", 1000000, 0, false },
+    { "maxPublishesPerPackPerHour", 1000000, 0, false },
     { "maxMachineJobsPerHour", 1000000, 0, false },
     { "maxMachineRedownloadsPerDay", 1000000, 0, false },
     { "limitOwner", 1, 0, true },
@@ -148,6 +149,7 @@ CAssetReprocessSettings::CAssetReprocessSettings( void )
     , reservedCores( 2 )
     , maxQueuedJobs( 64 )
     , maxJobsPerPackPerHour( 4 )
+    , maxPublishesPerPackPerHour( 4 )
     , maxMachineJobsPerHour( 20 )
     , maxMachineRedownloadsPerDay( 6 )
     , limitOwner( false )
@@ -179,6 +181,7 @@ CAssetReprocessSettings::Serialize( CORE::CDataNode& domRootNode, const CORE::CD
     success = domRootNode.SetAttribute( "reservedCores", reservedCores ) && success;
     success = domRootNode.SetAttribute( "maxQueuedJobs", maxQueuedJobs ) && success;
     success = domRootNode.SetAttribute( "maxJobsPerPackPerHour", maxJobsPerPackPerHour ) && success;
+    success = domRootNode.SetAttribute( "maxPublishesPerPackPerHour", maxPublishesPerPackPerHour ) && success;
     success = domRootNode.SetAttribute( "maxMachineJobsPerHour", maxMachineJobsPerHour ) && success;
     success = domRootNode.SetAttribute( "maxMachineRedownloadsPerDay", maxMachineRedownloadsPerDay ) && success;
     success = domRootNode.SetAttribute( "limitOwner", limitOwner ) && success;
@@ -202,6 +205,7 @@ CAssetReprocessSettings::Deserialize( const CORE::CDataNode& domRootNode, const 
     reservedCores = domRootNode.GetAttributeValueOrChildValueByName( "reservedCores" ).AsUInt32( reservedCores, true );
     maxQueuedJobs = domRootNode.GetAttributeValueOrChildValueByName( "maxQueuedJobs" ).AsUInt32( maxQueuedJobs, true );
     maxJobsPerPackPerHour = domRootNode.GetAttributeValueOrChildValueByName( "maxJobsPerPackPerHour" ).AsUInt32( maxJobsPerPackPerHour, true );
+    maxPublishesPerPackPerHour = domRootNode.GetAttributeValueOrChildValueByName( "maxPublishesPerPackPerHour" ).AsUInt32( maxPublishesPerPackPerHour, true );
     maxMachineJobsPerHour = domRootNode.GetAttributeValueOrChildValueByName( "maxMachineJobsPerHour" ).AsUInt32( maxMachineJobsPerHour, true );
     maxMachineRedownloadsPerDay = domRootNode.GetAttributeValueOrChildValueByName( "maxMachineRedownloadsPerDay" ).AsUInt32( maxMachineRedownloadsPerDay, true );
     limitOwner = domRootNode.GetAttributeValueOrChildValueByName( "limitOwner" ).AsBool( limitOwner, true );

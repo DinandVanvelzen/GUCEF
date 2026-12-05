@@ -132,6 +132,9 @@ class CAssetShareDecision;
  *    device, SHA-256 checked at the commit) whose committed folder is ingested through the VFS mount of the staging;
  *  - secrets (the answer of a sign in prompt, the keyring code) come in a sensitive field and go to the service as
  *    AUTH::CSecretString; nothing of a call is logged but its operation.
+ *  - renders (Pipeline/RenderSheet, and render_sheet asked as a pipeline query): the render hook of the service gets the
+ *    request as one of a machine caller for every caller that is not the owner, and the cancellation of the call ends the
+ *    capture; the hook decides what may be shown;
  *  Access: only devices with one of the roles of the settings (default "owner") may call, and of those only the devices with a
  *  sign in role (default "owner"; never "mcp") may drive the sign in to the online stores and the keyring, and only their sessions
  *  receive the prompts of a sign in; the run-time settings (Settings/Set, Settings/Reset) and the audit records are for the devices
@@ -144,7 +147,7 @@ class CAssetShareDecision;
  *  one under the name of their location id. The share exists while a location it serves is online and follows the location state events of
  *  the service. Reading its bytes is decided by the licence gate of the files (CAssetFileServingGate through CAssetShareDecision); names, sizes and
  *  listings are visible to every role of the share; the digest of a file is the catalogue's when the catalogue has it (CAssetShareProvider).
- *  What the service does not offer it answers UNSUPPORTED with the reason (thumbnails and renders; exports; local
+ *  What the service does not offer it answers UNSUPPORTED with the reason (renders without a render hook; exports; local
  *  copies and offline pins, which are functions of a client; BeginUpload without the file list).
  *  Threading: Attach() and Detach() on the host's pulse thread; the handlers on the RPC pool; the events and the timer on
  *  the host's pulse generator.
@@ -234,9 +237,12 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetStoreServiceHost : public CORE::CObservi
                           const CORE::CString& cacheHash, const CORE::CString& journalHash, const COMCORE::CRpcMessage& answer,
                           TAssetStoreStatus status, const CORE::CString& message, const CORE::CICloneable* result );
 
-    /** Carries out a call for the device: what the host does itself (uploads, refusals), the rest through the service */
+    /**
+     *  Carries out a call for the device: what the host does itself (uploads, refusals), the rest through the service.
+     *  'rpcCall' is the call it came in, whose cancellation ends a render; GUCEF_NULL for none
+     */
     TAssetStoreStatus Execute( const DRNUTILS::CRemoteServicePrincipal& principal, const CAssetServiceCall& call,
-                               CORE::CICloneable*& result, CORE::CString& message );
+                               CORE::CICloneable*& result, CORE::CString& message, const COMCORE::CRpcServerCall* rpcCall = GUCEF_NULL );
 
     TAssetStoreStatus BeginUploadFiles( const DRNUTILS::CRemoteServicePrincipal& principal, const CAssetServiceCall& call, CAssetServiceResult& result );
     /** Whether the operation is one of the sign in and the keyring, which only the devices with a sign in role may use */
@@ -267,6 +273,20 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetStoreServiceHost : public CORE::CObservi
      *  and the refusal is written to the audit of the service; so are the audit records. Answers the refusal, empty when allowed.
      */
     CORE::CString PrepareSettingsCall( const DRNUTILS::CRemoteServicePrincipal& principal, CAssetServiceCall& call );
+    /**
+     *  The asset revisions: a publication and a make-current are for the devices with the owner role or the machine role ("mcp"),
+     *  refused for the others; the reads are for every device. The host sets who asks in the request ("caller": "device:<id>",
+     *  with what the client said after "via"; the device and its name as the author; "machine" for the machine role or a
+     *  learning role), whatever the client sent, and takes away a folder of the caller (the content comes as an upload).
+     *  Answers the refusal, empty when allowed.
+     */
+    CORE::CString PrepareRevisionCall( const DRNUTILS::CRemoteServicePrincipal& principal, CAssetServiceCall& call );
+    /** A publication or a make-current: the upload it names is committed (the digests checked) and given to the service as the folder of the content, and released after */
+    TAssetStoreStatus PublishRevision( const DRNUTILS::CRemoteServicePrincipal& principal, const CAssetServiceCall& call, CAssetServiceDocument& result );
+    /** A range of a file of a revision, through the licence gates of the pack (the content gate for the machine role) */
+    TAssetStoreStatus GetRevisionFile( const DRNUTILS::CRemoteServicePrincipal& principal, const CAssetServiceCall& call, CAssetServiceDocument& result );
+    /** The operations of the service that the device may call: those its roles do not allow are taken out */
+    void FilterOperations( const DRNUTILS::CRemoteServicePrincipal& principal, CAssetServiceInfo& info ) const;
     /** Whether the caller has one of the learning roles of the settings: a machine learning consumer */
     bool IsLearningPrincipal( const DRNUTILS::CRemoteServicePrincipal& principal ) const;
     /** The caller as the licence gate of the files and thumbnails sees it */

@@ -52,7 +52,7 @@ namespace ASSETSTORE {
 
 /**
  *  The tools of the asset tool set: for every tool its name, the group that
- *  enables it ("read" always on; "convert", "author", "store" from the exposure file), its effect, the
+ *  enables it ("read" always on; "convert", "author", "store", "anim", "catalog", "publish" from the exposure file), its effect, the
  *  family of classes that carries it out, its description for the model, and its input and output schemas
  *  (COM::CMcpSchemaBuilder: inputs refuse undeclared members and carry their bounds; outputs describe the members a
  *  client can rely on and allow more). The order of the table is the order of tools/list.
@@ -74,7 +74,9 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetToolCatalogue
         FAMILY_STORE_READ           ,   /**< the catalogue of the primary store */
         FAMILY_STORE_WRITE          ,   /**< saved searches, classification, rules */
         FAMILY_ONLINE               ,   /**< online stores and the transfer queue */
-        FAMILY_RENDER                   /**< render_sheet */
+        FAMILY_RENDER               ,   /**< render_sheet */
+        FAMILY_REVISION             ,   /**< the publication tools: changes, revisions, history */
+        FAMILY_CATALOG_WRITE            /**< previewed writes of the catalogue and the harvest: metadata, tags, locations, removal, harvest decisions */
     };
 
     struct GUCEF_ASSETSTORE_PUBLIC_CPP SEntry
@@ -104,6 +106,12 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetToolCatalogue
 
     /** Whether the tool may change something (its effect is not read-only) */
     static bool IsWriteTool( const CORE::CString& name );
+
+    /**
+     *  The operation of the service that a tool cannot do without and that a service carries out only when its service
+     *  information lists it (CAssetServiceOperations::NeedsListedOperation()); empty for a tool without one
+     */
+    static CORE::CString GetListedServiceOperation( const CORE::CString& name );
 
     /** The descriptor of the tool; 'vocabulary' (may be GUCEF_NULL) feeds the enumerations of store_search */
     static bool BuildDescriptor( const CORE::CString& name, const CAssetVocabularyInfo* vocabulary, COM::CMcpToolDescriptor& descriptor );

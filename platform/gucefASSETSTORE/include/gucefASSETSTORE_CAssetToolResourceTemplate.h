@@ -81,7 +81,8 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetToolResourceTemplate : public COM::CIMcp
         KIND_STORE_THUMBNAIL,
         KIND_STORE_PACK     ,
         KIND_LICENCE_TEXT   ,
-        KIND_JOB_RESULT
+        KIND_JOB_RESULT     ,
+        KIND_SHEET                  /**< assettools://sheets/{captureId}: content, gated as the tool that rendered it */
     };
 
     CAssetToolResourceTemplate( CAssetToolContext& context, EKind kind, const CORE::CString& name, const CORE::CString& uriTemplate,

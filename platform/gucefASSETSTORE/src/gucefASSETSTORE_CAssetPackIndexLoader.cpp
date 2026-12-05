@@ -66,6 +66,16 @@
 #include "gucefASSETSTORE_CAssetClipRecords.h"
 #define GUCEF_ASSETSTORE_CASSETCLIPRECORDS_H
 #endif /* GUCEF_ASSETSTORE_CASSETCLIPRECORDS_H ? */
+#ifndef GUCEF_ASSETSTORE_CIASSETMETADATANORMALIZER_H
+#include "gucefASSETSTORE_CIAssetMetadataNormalizer.h"
+#define GUCEF_ASSETSTORE_CIASSETMETADATANORMALIZER_H
+#endif /* GUCEF_ASSETSTORE_CIASSETMETADATANORMALIZER_H ? */
+
+#ifndef GUCEF_ASSETSTORE_CASSETKEYWORDNORMALIZER_H
+#include "gucefASSETSTORE_CAssetKeywordNormalizer.h"
+#define GUCEF_ASSETSTORE_CASSETKEYWORDNORMALIZER_H
+#endif /* GUCEF_ASSETSTORE_CASSETKEYWORDNORMALIZER_H ? */
+
 #include "gucefASSETSTORE_CAssetPackIndexLoader.h"
 
 /*-------------------------------------------------------------------------//
@@ -557,6 +567,7 @@ CAssetPackIndexLoader::WriteRows( const CORE::CString& packId, const CORE::CStri
     CAssetCatalogue::TRowVector keywordRows;
     GUCEF::map< CORE::CString, CAssetCatalogue::TRowVector > propRows;
     CORE::CString::StringSet needProps;
+    CORE::CString::StringSet skinned;               // the assets that are models with bones
     bool hasStats = false;
     resourceRows.reserve( document.records.size() );
     GUCEF::map< CORE::CString, CORE::CString::StringSet > seenGroups;
@@ -696,6 +707,9 @@ CAssetPackIndexLoader::WriteRows( const CORE::CString& packId, const CORE::CStri
         {
             hasStats = true;
             needProps.insert( storeId );
+            GUCEF::map< CORE::CString, CORE::CVariant >::const_iterator bones = record.stats.find( "bones" );
+            if ( "model" == resource.kind && bones != record.stats.end() && (*bones).second.AsUInt64( 0, true ) > 0 )
+                skinned.insert( storeId );
         }
     }
 
@@ -857,9 +871,93 @@ CAssetPackIndexLoader::WriteRows( const CORE::CString& packId, const CORE::CStri
     for ( GUCEF::map< CORE::CString, CAssetCatalogue::TRowVector >::const_iterator p=propRows.begin(); ASSETSTORE_STATUS_OK == status && p!=propRows.end(); ++p )
         status = m_catalogue.Write( (*p).first, (*p).second );
     if ( ASSETSTORE_STATUS_OK == status )
+        status = MarkSkeletalModels( packId, skinned );
+    if ( ASSETSTORE_STATUS_OK == status )
         status = m_catalogue.Write( "pack_indexes", indexRows );
     if ( ASSETSTORE_STATUS_OK != status )
         message = "writing the rows of the pack index failed: " + m_catalogue.GetLastErrorMessage();
+    return status;
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CAssetPackIndexLoader::MarkSkeletalModels( const CORE::CString& packId, const CORE::CString::StringSet& assetIds )
+{GUCEF_TRACE;
+
+    if ( assetIds.empty() )
+        return ASSETSTORE_STATUS_OK;
+    static const CORE::CString staticKind = "static-model";
+    static const CORE::CString skeletalKind = "skeletal-model";
+    const CORE::CVariant packIdValue( packId );
+    CORE::CDataTableQuery query;
+    query.WhereEquals( "pack_id", packIdValue );
+    CAssetCatalogue::TRowVector rows;
+    TAssetStoreStatus status = m_catalogue.Select( "assets", query, rows );
+    if ( ASSETSTORE_STATUS_OK != status )
+        return status;
+    CAssetCatalogue::TRowVector changed;
+    CORE::CString::StringSet kinds;
+    for ( size_t r=0; r<rows.size(); ++r )
+    {
+        CORE::CString kind = CAssetCatalogue::GetText( rows[ r ], "kind" );
+        if ( staticKind == kind && assetIds.end() != assetIds.find( CAssetCatalogue::GetText( rows[ r ], "asset_id" ) ) )
+        {
+            kind = skeletalKind;
+            rows[ r ][ "kind" ] = CORE::CVariant( kind );
+            changed.push_back( rows[ r ] );
+        }
+        kinds.insert( kind );
+    }
+    if ( changed.empty() )
+        return ASSETSTORE_STATUS_OK;
+    status = m_catalogue.Write( "assets", changed );
+
+    // the keywords derived from the kind follow it
+    CAssetCatalogue::TRowVector keywordRows;
+    for ( size_t r=0; ASSETSTORE_STATUS_OK == status && r<changed.size(); ++r )
+    {
+        const CORE::CVariant assetId( CAssetCatalogue::GetText( changed[ r ], "asset_id" ) );
+        CORE::CDataTableQuery stale;
+        stale.WhereEquals( "object_id", assetId ).WhereEquals( "field", CORE::CVariant( CORE::CString( "derived" ) ) )
+             .WhereEquals( "original", CORE::CVariant( staticKind ) );
+        status = m_catalogue.Delete( "keywords", stale );
+        if ( ASSETSTORE_STATUS_OK != status || GUCEF_NULL == m_normalizer )
+            continue;
+        TAssetKeywordVector keywords;
+        m_normalizer->Normalize( skeletalKind, "derived", CIAssetMetadataNormalizer::DerivedWeight, keywords );
+        for ( size_t k=0; k<keywords.size(); ++k )
+        {
+            // a word the name of the asset gives already stays as it is
+            CORE::CDataTableQuery held;
+            held.WhereEquals( "object_id", assetId ).WhereEquals( "keyword", CORE::CVariant( keywords[ k ].keyword ) );
+            CAssetCatalogue::TRowVector have;
+            if ( ASSETSTORE_STATUS_OK != m_catalogue.Select( "keywords", held, have ) || !have.empty() )
+                continue;
+            CAssetCatalogue::TRow keyword;
+            keyword[ "keyword" ] = CORE::CVariant( keywords[ k ].keyword );
+            keyword[ "object_id" ] = assetId;
+            keyword[ "object_type" ] = CORE::CVariant( CORE::CString( "asset" ) );
+            keyword[ "pack_id" ] = packIdValue;
+            keyword[ "field" ] = CORE::CVariant( keywords[ k ].field );
+            keyword[ "weight" ] = CORE::CVariant( keywords[ k ].weight );
+            keyword[ "original" ] = CORE::CVariant( keywords[ k ].original );
+            keywordRows.push_back( keyword );
+        }
+    }
+    if ( ASSETSTORE_STATUS_OK == status && !keywordRows.empty() )
+        status = m_catalogue.Write( "keywords", keywordRows );
+
+    // the kinds of the pack are those of its assets
+    CAssetCatalogue::TRowVector packRows;
+    if ( ASSETSTORE_STATUS_OK == status )
+        status = m_catalogue.Select( "packs", query, packRows );
+    if ( ASSETSTORE_STATUS_OK == status && !packRows.empty() )
+    {
+        packRows[ 0 ][ "kinds" ] = CORE::CVariant( CAssetCatalogue::JoinSet( kinds ) );
+        status = m_catalogue.Write( "packs", packRows );
+    }
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "AssetPackIndexLoader: " << (UInt32) changed.size() << " models of pack " << packId << " have bones: they are skeletal models" );
     return status;
 }
 

@@ -306,6 +306,16 @@ CAssetPackConversion::OnCommitted( bool persisted )
 /*-------------------------------------------------------------------------*/
 
 TAssetStoreStatus
+CAssetPackConversion::RunHook( CIAssetConverterHook& hook, const CAssetConversionRequest& request, TAssetRecordVector& converted,
+                               CAssetConversionOutcome& hookOutcome )
+{GUCEF_TRACE;
+
+    return hook.ConvertPack( request, converted, hookOutcome );
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
 CAssetPackConversion::RestoreState( const CAssetPackRecord& pack, const TAssetRecordVector& assets, const CAssetConversionOutcome& outcome,
                                     Int64 startedAtMs, CORE::CString& message )
 {GUCEF_TRACE;
@@ -385,6 +395,13 @@ CAssetPackConversion::ApplyOutcome( TAssetStoreStatus hookStatus, const CAssetCo
             record.outcome = CAssetConversionRecord::OutcomeConverted;
             // a converted pack has no reason, but what the setting let pass is part of its record
             record.reason = hookOutcome.licenceBypass;
+            if ( 0 == record.convertedCount + record.approximatedCount + record.cachedCount && pack.formatsConverted.empty() )
+            {
+                record.outcome = CAssetConversionRecord::OutcomeNothingConverted;
+                record.reason = "no asset of the pack was converted" + ( record.skippedCount > 0 ? ": " + CORE::ToString( record.skippedCount ) + " skipped" : CORE::CString::Empty ) +
+                                ( hookOutcome.licenceBypass.IsNULLOrEmpty() ? CORE::CString::Empty : "; " + hookOutcome.licenceBypass );
+                problems.push_back( "conversion: " + record.reason );
+            }
             pack.conversion = record;
             pack.stateReason.Clear();
             if ( ASSETPACK_STATE_CONVERSION_PENDING == pack.state || ASSETPACK_STATE_CONVERSION_REFUSED == pack.state )
@@ -681,7 +698,7 @@ CAssetPackConversion::Convert( const CORE::CString& packId, CAssetConversionOutc
     TAssetStoreStatus hookStatus = ASSETSTORE_STATUS_FAILED;
     try
     {
-        hookStatus = hook->ConvertPack( request, converted, hookOutcome );
+        hookStatus = RunHook( *hook, request, converted, hookOutcome );
     }
     catch ( ... )
     {

@@ -60,6 +60,9 @@ CAssetSearchHit::CAssetSearchHit( void )
     , score( 0 )
     , sizeBytes( 0 )
     , ingestedAtMs( 0 )
+    , currentRevision( 0 )
+    , needsReview( false )
+    , adjustedAssets( 0 )
 {GUCEF_TRACE;
 
 }
@@ -103,6 +106,12 @@ CAssetSearchHit::Serialize( CORE::CDataNode& domRootNode                        
     success = domRootNode.SetAttribute( "score", score ) && success;
     success = domRootNode.SetAttribute( "sizeBytes", sizeBytes ) && success;
     success = domRootNode.SetAttribute( "ingestedAtMs", ingestedAtMs ) && success;
+    if ( currentRevision > 0 )
+        success = domRootNode.SetAttribute( "currentRevision", currentRevision ) && success;
+    if ( needsReview )
+        success = domRootNode.SetAttribute( "needsReview", needsReview ) && success;
+    if ( adjustedAssets > 0 )
+        success = domRootNode.SetAttribute( "adjustedAssets", adjustedAssets ) && success;
     return success;
 }
 
@@ -129,6 +138,9 @@ CAssetSearchHit::Deserialize( const CORE::CDataNode& domRootNode                
     score = domRootNode.GetAttributeValueOrChildValueByName( "score" ).AsInt64( defaults.score, true );
     sizeBytes = domRootNode.GetAttributeValueOrChildValueByName( "sizeBytes" ).AsInt64( defaults.sizeBytes, true );
     ingestedAtMs = domRootNode.GetAttributeValueOrChildValueByName( "ingestedAtMs" ).AsInt64( defaults.ingestedAtMs, true );
+    currentRevision = domRootNode.GetAttributeValueOrChildValueByName( "currentRevision" ).AsInt64( defaults.currentRevision, true );
+    needsReview = domRootNode.GetAttributeValueOrChildValueByName( "needsReview" ).AsBool( defaults.needsReview, true );
+    adjustedAssets = domRootNode.GetAttributeValueOrChildValueByName( "adjustedAssets" ).AsInt64( defaults.adjustedAssets, true );
     return true;
 }
 

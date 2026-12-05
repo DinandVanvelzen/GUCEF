@@ -937,10 +937,12 @@ RunAssetStoreServiceSuite( CAssetStoreServiceSuiteTarget& target )
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.SetCategoryRule( "rule-1", rule, result ) && result.replayed );
             target.Pump( 50 );
             ASSERT_TRUE( events.catalogueChanges == before + 3 && events.HasChange( ASSETCHANGE_VOCABULARY, CString::Empty ) );
+            // a rule goes again, once; the metadata of a pack needs the pack
             CAssetServiceResult unsupported;
-            ASSERT_TRUE( ASSETSTORE_STATUS_UNSUPPORTED == service.RemoveCategoryRule( CString::Empty, "svc-rule-crate", unsupported ) && !unsupported.message.IsNULLOrEmpty() );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.RemoveCategoryRule( "rule-2", "svc-rule-crate", unsupported ) );
+            ASSERT_TRUE( ASSETSTORE_STATUS_NOT_FOUND == service.RemoveCategoryRule( CString::Empty, "svc-rule-crate", unsupported ) && !unsupported.message.IsNULLOrEmpty() );
             CAssetPackRecord changes;
-            ASSERT_TRUE( ASSETSTORE_STATUS_UNSUPPORTED == service.UpdatePackMetadata( CString::Empty, changes, 0, unsupported ) && !unsupported.message.IsNULLOrEmpty() );
+            ASSERT_TRUE( ASSETSTORE_STATUS_INVALID_ARGUMENT == service.UpdatePackMetadata( CString::Empty, changes, 0, unsupported ) && !unsupported.message.IsNULLOrEmpty() );
             CAssetServiceDocument preview;
             ASSERT_TRUE( ASSETSTORE_STATUS_UNSUPPORTED == service.CountRuleMatches( rule, preview ) && !preview.message.IsNULLOrEmpty() );
         }
