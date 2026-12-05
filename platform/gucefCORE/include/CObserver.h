@@ -165,6 +165,12 @@ class GUCEF_CORE_PUBLIC_CPP CObserver : public CIObserver
      */
     void UnlinkFrom( CNotifier* notifier );
 
+    /*
+     *  Tells whether the notifier has this observer on its administration: the notifier is then told when the observer
+     *  is destroyed, which is what lets it forget the requests it still has queued for the observer
+     */
+    bool IsLinkedTo( const CNotifier* notifier ) const;
+
     void SubscribeToImp( CNotifier* notifier                 ,
                          const CEvent& eventid               ,
                          CIEventHandlerFunctorBase* callback );

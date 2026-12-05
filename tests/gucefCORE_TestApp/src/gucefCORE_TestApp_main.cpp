@@ -292,6 +292,7 @@
 
 #ifndef GUCEF_CORE_TESTAPP_TESTTHREADPOOLCANCELLATION_H
 #include "TestThreadPoolCancellation.h"
+#include "TestThreadPoolSizing.h"
 #include "TestTaskMemoryRetention.h"
 #include "TestNotifierDelivery.h"
 #include "TestNotificationCost.h"
@@ -524,7 +525,7 @@
 /** runs only the suites of the thread pool: cancellation, task retention, pulse requests, delegator wake-up, dedicated tasks */
 #define GUCEF_CORE_TESTAPP_THREAD_POOL_SUITES_ARG    "--thread-pool-suites"
 
-/** runs only the suites about lock order between observers, notifiers and pulse threads (a quick, repeatable run) */
+/** runs only the suites about lock order between observers, notifiers and pulse threads, and the requests notifiers keep for observers (a quick, repeatable run) */
 #define GUCEF_CORE_TESTAPP_LOCK_ORDER_SUITES_ARG    "--lock-order-suites"
 #define GUCEF_CORE_TESTAPP_X11_CLIPBOARD_SUITES_ARG    "--x11-clipboard-suites"
 
@@ -641,6 +642,7 @@ GUCEF_OSMAIN_BEGIN
         if ( argc > 1 && 0 == strcmp( argv[ 1 ], GUCEF_CORE_TESTAPP_THREAD_POOL_SUITES_ARG ) )
         {
             PerformThreadPoolCancellationTests();
+            PerformThreadPoolSizingTests();
             PerformTaskMemoryRetentionTests();
             PerformTaskPulseRequestTests();
             PerformTaskDelegatorWakeUpTests();
@@ -655,6 +657,7 @@ GUCEF_OSMAIN_BEGIN
         if ( argc > 1 && 0 == strcmp( argv[ 1 ], GUCEF_CORE_TESTAPP_LOCK_ORDER_SUITES_ARG ) )
         {
             PerformPumpedObserverLockOrderTests();
+            PerformNotifierDeliveryTests();
 
             GUCEF::CORE::CString subsetXmlPath = GUCEF::CORE::RelativePath( "$CURWORKDIR$" );
             GUCEF::CORE::AppendToPath( subsetXmlPath, "gucefCORE_TestApp_Results.xml" );
@@ -750,6 +753,7 @@ GUCEF_OSMAIN_BEGIN
         PerformFreeListTests();
         PerformASyncTests();
         PerformThreadPoolCancellationTests();
+        PerformThreadPoolSizingTests();
         PerformTaskMemoryRetentionTests();
         PerformTaskPulseRequestTests();
         PerformBusyWaitPulseGeneratorDriverTests();

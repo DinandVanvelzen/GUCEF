@@ -133,6 +133,7 @@ set( HEADER_FILES
   include/TestTaskPoolHotPath.h
   include/TestTaskPulseRequests.h
   include/TestThreadPoolCancellation.h
+  include/TestThreadPoolSizing.h
   include/TestTicketQueue.h
   include/TestTimeZoneRules.h
   include/TestTimestamp.h
@@ -271,6 +272,7 @@ set( SOURCE_FILES
   src/TestTaskPoolHotPath.cpp
   src/TestTaskPulseRequests.cpp
   src/TestThreadPoolCancellation.cpp
+  src/TestThreadPoolSizing.cpp
   src/TestTicketQueue.cpp
   src/TestTimeZoneRules.cpp
   src/TestTimestamp.cpp

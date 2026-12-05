@@ -91,6 +91,11 @@ enum EFileSystemAccessResult
     FILESYSTEMACCESS_REMOTE_PROTOCOL_ERROR       = 64 ,    /**< the remote side did not follow the protocol or gave an answer that makes no sense */
     FILESYSTEMACCESS_REMOTE_NOT_YET_AVAILABLE    = 65 ,    /**< the place is remote, the link may be fine, the data is not held locally and the calling thread must not wait for it: a background fetch was started (or was already under way) and an arrival or failure event for the path follows */
 
+    FILESYSTEMACCESS_NOT_AN_ARCHIVE              = 70 ,    /**< the file cannot be opened as a folder: no archive type claims it */
+    FILESYSTEMACCESS_ARCHIVE_DAMAGED             = 71 ,    /**< an archive type claims the file but could not load it */
+    FILESYSTEMACCESS_ARCHIVE_TYPE_UNSUPPORTED    = 72 ,    /**< the archive cannot be opened in this place (for example inside another archive with a type that needs a native path), or the place cannot open archives at all */
+    FILESYSTEMACCESS_ARCHIVE_LIMIT_REACHED       = 73 ,    /**< the limit of archives opened as folders is reached and none can be closed to make room: close one or try again later */
+
     FILESYSTEMACCESS_FAILED                 = 99      /**< the operation failed for a reason that cannot be told */
 };
 typedef enum EFileSystemAccessResult TFileSystemAccessResult;

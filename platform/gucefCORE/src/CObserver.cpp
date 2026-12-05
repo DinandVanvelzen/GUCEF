@@ -238,6 +238,16 @@ CObserver::UnlinkFrom( CNotifier* notifier )
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CObserver::IsLinkedTo( const CNotifier* notifier ) const
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_notifiersLock );
+    return m_notifiers.find( const_cast< CNotifier* >( notifier ) ) != m_notifiers.end();
+}
+
+/*-------------------------------------------------------------------------*/
+
 UInt32
 CObserver::GetSubscriptionCount( void )
 {GUCEF_TRACE;

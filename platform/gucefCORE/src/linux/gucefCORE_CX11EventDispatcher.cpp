@@ -433,7 +433,8 @@ CX11EventDispatcher::OnNotify( CNotifier* notifier    ,
                                CICloneable* eventdata )
 {GUCEF_TRACE;
 
-    if ( eventid == CPulseGenerator::PulseEvent )
+    // without a connection to an X server (the display could not be opened) there is nothing to pump
+    if ( eventid == CPulseGenerator::PulseEvent && GUCEF_NULL != m_display )
     {
         XSync( m_display, False );
 

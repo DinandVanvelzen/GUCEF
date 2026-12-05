@@ -66,11 +66,14 @@ CFileSystemAccessTaskData::CFileSystemAccessTaskData( void )
     , secondPath()
     , flag( false )
     , paths()
+    , leaseOwner()
+    , revision()
     , result( FILESYSTEMACCESS_FAILED )
     , perFileResults()
     , metaData()
     , entryType( FILESYSTEMENTRYTYPE_NONE )
     , iterator()
+    , folderPath()
 {GUCEF_TRACE;
 
 }
@@ -85,11 +88,14 @@ CFileSystemAccessTaskData::CFileSystemAccessTaskData( const CFileSystemAccessTas
     , secondPath( src.secondPath )
     , flag( src.flag )
     , paths( src.paths )
+    , leaseOwner( src.leaseOwner )
+    , revision( src.revision )
     , result( src.result )
     , perFileResults( src.perFileResults )
     , metaData( src.metaData )
     , entryType( src.entryType )
     , iterator( src.iterator )
+    , folderPath( src.folderPath )
 {GUCEF_TRACE;
 
 }
@@ -115,11 +121,14 @@ CFileSystemAccessTaskData::operator=( const CFileSystemAccessTaskData& src )
         secondPath = src.secondPath;
         flag = src.flag;
         paths = src.paths;
+        leaseOwner = src.leaseOwner;
+        revision = src.revision;
         result = src.result;
         perFileResults = src.perFileResults;
         metaData = src.metaData;
         entryType = src.entryType;
         iterator = src.iterator;
+        folderPath = src.folderPath;
     }
     return *this;
 }
@@ -244,6 +253,9 @@ CAsyncFileSystemAccessOperation::OnTaskCycle( CTaskPtr task )
             }
             break;
         }
+        case FILESYSTEMACCESSOPERATION_OPEN_SUBARCHIVE:
+            data->result = access.TryOpenSubArchive( data->path, data->leaseOwner, data->revision, data->folderPath );
+            break;
         default:
         {
             GUCEF_ERROR_LOG( LOGLEVEL_NORMAL, "AsyncFileSystemAccessOperation: Unknown operation " << (Int32) data->operation );

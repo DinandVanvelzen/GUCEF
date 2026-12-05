@@ -654,11 +654,35 @@ class GUCEF_CORE_PUBLIC_CPP CThreadPool : public CTSGNotifier ,
      *  If gracefullEnforcement is true then existing threads will be allowed to finish their work as they are merely requested to stop
      *  If gracefullEnforcement is false then existing threads will be killed off if need be to meet the desired nr of threads
      *
+     *  The maximum is a cap: with a maximum (>= 0) threads in excess of it are asked to deactivate. Without one (< 0) a pool never
+     *  has an excess. The minimum is a floor for the workers that can take tasks: it only adds workers, it never removes any.
+     *  The caller holds the lock of the pool.
+     *
      *  @return the delta in threads that was determined to be necessary to meet the desired state. 0 means already in the desired state
      */
     Int32 EnforceDesiredNrOfThreads( Int32 desiredMaxTotalNrOfThreads   ,
                                      UInt32 desiredMinNrOfWorkerThreads ,
                                      bool gracefullEnforcement          );
+
+    /**
+     *  The number of generic workers that can take a task: not ended and not asked to deactivate. A worker that ended or was
+     *  asked to deactivate stays in the set of workers until its end notification is handled on the pulse thread.
+     *  The caller holds the lock of the pool.
+     */
+    UInt32 GetUsableNrOfWorkerThreads( void ) const;
+
+    /**
+     *  Starts the given number of generic workers
+     *  The caller holds the lock of the pool.
+     */
+    void StartWorkerThreads( Int32 nrOfThreads );
+
+    /**
+     *  Makes sure there is a worker that can take a queued task: when none is usable (none exists, or all ended or were asked
+     *  to deactivate) one is started, within the maximum number of threads. Does nothing when the application thread does the work.
+     *  Releases the delegators of ended threads first, the caller must hold a reference to this pool.
+     */
+    void EnsureUsableWorkerThread( void );
 
     /**
      *  For task consumers that are not owned by the thread pool there is the issue of an independent lifecycle

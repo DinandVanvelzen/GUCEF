@@ -396,13 +396,14 @@ CFileAccess::Open( const CString& file               ,
         _close( fd );
     }
     
-    #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN ) )
-
     #else
 
     /*
-     *  Unsupported platform
+     *  The other platforms have no way to give a file its meta-data while it is opened: the file is opened as it is without the
+     *  meta-data, which the caller applies once it wrote the content (SetFileMetaData(), as CVFS::CopyFile() does)
      */
+    m_file = fopen( m_filename.C_String(), mode );
+    SetFileNotInheritable( m_file );
 
     #endif
 

@@ -70,6 +70,19 @@ enum EFileSystemEntryType
 };
 typedef enum EFileSystemEntryType TFileSystemEntryType;
 
+/**
+ *  Whether a file can be opened as a folder in place: an archive (a pack) mounted at the path of the file with a trailing
+ *  separator, so the file "a/b.zip" and the folder "a/b.zip/" are both there while it is open.
+ */
+enum ESubArchiveState
+{
+    SUBARCHIVESTATE_UNKNOWN     = 0,    /**< the file system cannot tell, or does not open archives as folders */
+    SUBARCHIVESTATE_NOT_ARCHIVE = 1,    /**< a plain file: nothing can open it as a folder here */
+    SUBARCHIVESTATE_CAN_OPEN    = 2,    /**< an archive that can be opened as a folder and is not open now */
+    SUBARCHIVESTATE_OPEN        = 3     /**< open as a folder now: the folder with the same name and a trailing separator exists */
+};
+typedef enum ESubArchiveState TSubArchiveState;
+
 class CFileSystemAccessTaskData;
 
 /*-------------------------------------------------------------------------//
@@ -147,6 +160,51 @@ class GUCEF_CORE_PUBLIC_CPP IFileSystemAccess : public CTSharedPtrCreator< IFile
     virtual TFileSystemAccessResult TryResolveSpecialDir( TSpecialDirs specialDir, CString& path ) const = 0;
 
     /*
+     *  Opening an archive file as a folder in place (optional). While open, the file "a/b.zip" stays a file and the folder
+     *  "a/b.zip/" holds the content of the archive. The defaults answer FILESYSTEMACCESS_NOT_SUPPORTED, and the state
+     *  SUBARCHIVESTATE_UNKNOWN, so a file system without archives needs nothing.
+     */
+
+    /** Whether the file is a plain file, an archive that can be opened, or an archive that is open. Never opens anything */
+    virtual TFileSystemAccessResult TryGetSubArchiveState( const CString& filePath, TSubArchiveState& state ) const;
+
+    /**
+     *  Opens the archive file as a folder in place, or adds a lease to it when it is open already.
+     *
+     *  @param leaseOwner       who holds the archive open, an opaque name chosen by the caller ("local", "peer:<id>",
+     *                          "job:<id>"); an archive whose owners all closed it may be closed by the file system later
+     *  @param expectedRevision when not empty, the revision of the file the caller saw; another revision gives
+     *                          FILESYSTEMACCESS_REMOTE_RESOURCE_CHANGED
+     *  @param folderPath       the path of the folder on success: the file path with a trailing separator
+     *  @return FILESYSTEMACCESS_SUCCESS, FILESYSTEMACCESS_NOT_FOUND, FILESYSTEMACCESS_NOT_A_FILE,
+     *          FILESYSTEMACCESS_NOT_AN_ARCHIVE, FILESYSTEMACCESS_ARCHIVE_DAMAGED, FILESYSTEMACCESS_ARCHIVE_TYPE_UNSUPPORTED,
+     *          FILESYSTEMACCESS_ARCHIVE_LIMIT_REACHED, FILESYSTEMACCESS_REMOTE_RESOURCE_CHANGED, FILESYSTEMACCESS_ACCESS_DENIED,
+     *          a remote result, or FILESYSTEMACCESS_NOT_SUPPORTED
+     */
+    virtual TFileSystemAccessResult TryOpenSubArchive( const CString& filePath        ,
+                                                       const CString& leaseOwner      ,
+                                                       const CString& expectedRevision,
+                                                       CString& folderPath            );
+
+    /** Removes the lease of the owner; FILESYSTEMACCESS_SUCCESS also when the owner held none */
+    virtual TFileSystemAccessResult TryCloseSubArchive( const CString& filePath, const CString& leaseOwner );
+
+    /**
+     *  A file system that opens archives by itself when a path passes through them (the file "a/b.zip" of "a/b.zip/c.txt") opens
+     *  here, ahead of the call that uses the path, the archives the path passes through, and counts them for 'onBehalfOf'. No
+     *  lease is taken: the file system may close them when they are idle or it needs room, and the number one party has open
+     *  this way is limited as its leases are. A trailing separator makes the last name of the path one that is passed through.
+     *
+     *  @return FILESYSTEMACCESS_SUCCESS also when there is nothing to open, FILESYSTEMACCESS_ARCHIVE_DAMAGED,
+     *          FILESYSTEMACCESS_ARCHIVE_TYPE_UNSUPPORTED, FILESYSTEMACCESS_ARCHIVE_LIMIT_REACHED, a transient result, or
+     *          FILESYSTEMACCESS_NOT_SUPPORTED when the file system does not open archives by itself
+     */
+    virtual TFileSystemAccessResult TryOpenSubArchivesOnPath( const CString& path, const CString& onBehalfOf );
+
+    /** Stops counting the archives that TryOpenSubArchivesOnPath() opened for the party; leases are not touched */
+    virtual TFileSystemAccessResult TryReleaseSubArchivesOnPath( const CString& onBehalfOf );
+
+    /*
      *  The async variants. The default implementation runs the synchronous operation on a thread of the pool (the default
      *  pool when no name is given); a provider can replace one with an async operation of its own.
      */
@@ -179,6 +237,11 @@ class GUCEF_CORE_PUBLIC_CPP IFileSystemAccess : public CTSharedPtrCreator< IFile
     virtual TFileSystemAccessResult TryGetEntryTypeAsync( const CString& path, CFutureResult& future,
                                                           const CString& threadPoolName = CString::Empty );
 
+    /** TryOpenSubArchive() on a pool thread; the folder path of the result is read with TryGetAsyncFolderPath() */
+    virtual TFileSystemAccessResult TryOpenSubArchiveAsync( const CString& filePath, const CString& leaseOwner,
+                                                            const CString& expectedRevision, CFutureResult& future,
+                                                            const CString& threadPoolName = CString::Empty );
+
     /** Reads the whole directory on the pool thread: the iterator of the result is a CFileSystemEntryListIterator */
     virtual TFileSystemAccessResult TryGetFileSystemIteratorAsync( const CString& dirPath, CFutureResult& future,
                                                                    const CString& threadPoolName = CString::Empty );
@@ -194,6 +257,9 @@ class GUCEF_CORE_PUBLIC_CPP IFileSystemAccess : public CTSharedPtrCreator< IFile
     static bool TryGetAsyncEntryType( const CFutureResult& future, TFileSystemEntryType& entryType );
 
     static bool TryGetAsyncIterator( const CFutureResult& future, TFileSystemIteratorPtr& iterator );
+
+    /** The folder path of a successful TryOpenSubArchiveAsync() */
+    static bool TryGetAsyncFolderPath( const CFutureResult& future, CString& folderPath );
 
     protected:
 

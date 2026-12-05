@@ -74,7 +74,8 @@ enum EFileSystemAccessOperation
     FILESYSTEMACCESSOPERATION_DELETE_FILE,
     FILESYSTEMACCESSOPERATION_GET_METADATA,
     FILESYSTEMACCESSOPERATION_GET_ENTRY_TYPE,
-    FILESYSTEMACCESSOPERATION_GET_ITERATOR
+    FILESYSTEMACCESSOPERATION_GET_ITERATOR,
+    FILESYSTEMACCESSOPERATION_OPEN_SUBARCHIVE
 };
 
 /*-------------------------------------------------------------------------*/
@@ -90,12 +91,15 @@ class GUCEF_HIDDEN CFileSystemAccessTaskData : public CICloneable
     CString secondPath;                                                 /**< the new path of a move, the new name of a rename */
     bool flag;                                                          /**< createParents, deleteContents or overwrite */
     CString::StringVector paths;                                        /**< the files of MoveFiles */
+    CString leaseOwner;                                                 /**< the lease owner of OpenSubArchive */
+    CString revision;                                                   /**< the expected revision of OpenSubArchive */
 
     TFileSystemAccessResult result;
     IFileSystemAccess::TFileSystemAccessResultVector perFileResults;
     CResourceMetaData metaData;
     TFileSystemEntryType entryType;
     TFileSystemIteratorPtr iterator;
+    CString folderPath;                                                 /**< the folder of a successful OpenSubArchive */
 
     CFileSystemAccessTaskData( void );
 

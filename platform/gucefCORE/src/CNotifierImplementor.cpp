@@ -745,6 +745,12 @@ CNotifierImplementor::UnsubscribeFromAllEvents( CObserver* observer            ,
                                                 bool busyProcessingMailbox     )
 {GUCEF_TRACE;
 
+    // A request carried out from the mailbox may be for an observer that was unsubscribed by a request before it, and that
+    // is gone since: only an observer on our administration is known to be there (its destruction removes it from it), for
+    // another the address is not touched
+    if ( busyProcessingMailbox && !observerDestruction && m_observers.end() == m_observers.find( observer ) )
+        return;
+
     bool wasBusy = m_isBusy;
     if ( !m_isBusy || busyProcessingMailbox || observerDestruction )
     {
@@ -859,6 +865,11 @@ CNotifierImplementor::UnsubscribeFromAllEvents( CObserver* observer            ,
     }
     else
     {
+        // An observer this notifier has nothing of has nothing to unsubscribe: a request for it would sit in the mailbox
+        // with an address nobody tells us the end of (only linked observers do), to be carried out for whatever lives there later
+        if ( GUCEF_NULL == observer || !observer->IsLinkedTo( m_ownerNotifier ) )
+            return;
+
         TCmdMailElement cmdMailElement;
         cmdMailElement.cmdType = REQUEST_UNSUBSCRIBE;
         cmdMailElement.eventID = CEvent();    // <- not used in this context
@@ -934,6 +945,10 @@ CNotifierImplementor::Unsubscribe( CObserver* observer                      ,
     }
     else
     {
+        // See UnsubscribeFromAllEvents(): a request for an observer that is not linked is not mailed
+        if ( GUCEF_NULL == observer || !observer->IsLinkedTo( m_ownerNotifier ) )
+            return;
+
         TCmdMailElement cmdMailElement;
         cmdMailElement.cmdType = REQUEST_UNSUBSCRIBE;
         cmdMailElement.eventID = eventid;

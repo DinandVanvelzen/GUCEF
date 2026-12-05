@@ -260,6 +260,36 @@ PerformFileAccessTests( void )
     GUCEF_TESTFW_TESTCASE_END
     #endif
 
+    GUCEF_TESTFW_TESTCASE( "Test: A file that does not exist yet opens for writing with the meta-data of another file, in a folder that does not exist yet, and holds what is written to it" )
+        try
+        {
+            CORE::CResourceMetaData metaData;
+            ASSERT_TRUE( CORE::GetFileMetaData( filePath, metaData ) );
+            CORE::CString target = CORE::CombinePath( dir, "made" );
+            target = CORE::CombinePath( target, "withmeta" );
+            target = CORE::CombinePath( target, "copy.bin" );
+            ASSERT_FALSE( CORE::FileExists( target ) );
+
+            CORE::CFileAccess access;
+            ASSERT_TRUE( access.Open( target, metaData, "wb" ) );
+            ASSERT_TRUE( access.Opened() && access.IsWriteable() );
+            ASSERT_TRUE( access.Write( payload, 1, payloadSize ) == payloadSize );
+            access.Close();
+
+            ASSERT_TRUE( CORE::FileExists( target ) );
+            CORE::CFileAccess reader( target, "rb" );
+            ASSERT_TRUE( reader.Opened() && reader.GetSize() == payloadSize );
+            char buffer[ 64 ];
+            memset( buffer, 0, sizeof( buffer ) );
+            ASSERT_TRUE( reader.Read( buffer, 1, payloadSize ) == payloadSize );
+            ASSERT_TRUE( 0 == memcmp( buffer, payload, payloadSize ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Test: A named file keeps working with the 64 bit capable positioning" )
         try
         {

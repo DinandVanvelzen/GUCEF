@@ -57,6 +57,8 @@
 #define GUCEF_TEST_FRAMEWORK_H
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
+#include <new>
+
 #include "TestNotifierDelivery.h"
 
 /*-------------------------------------------------------------------------//
@@ -443,6 +445,144 @@ CheckDeliveryScaling( EDeliveryKind kind, const char* name )
     ASSERT_TRUE( ratio < 24.0 );
 }
 
+/*-------------------------------------------------------------------------*/
+
+class CReusedObserverStorage;
+
+/** An observer that counts the subscribe and unsubscribe events it gets, and can destroy itself on its first unsubscribe event */
+class CRequestTargetObserver : public CObserver
+{
+    public:
+
+    UInt32 subscribeEvents;
+    UInt32 unsubscribeEvents;
+    CReusedObserverStorage* destroyOnUnsubscribe;
+
+    CRequestTargetObserver( void ) : CObserver(), subscribeEvents( 0 ), unsubscribeEvents( 0 ), destroyOnUnsubscribe( GUCEF_NULL ) {}
+    virtual ~CRequestTargetObserver() { UnsubscribeAllFromObserver(); }
+
+    virtual void OnNotify( CNotifier* sender, const CEvent& eventId, CICloneable* eventData ) GUCEF_VIRTUAL_OVERRIDE;
+};
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The storage of an observer that is destroyed and built again at the same address, as the allocator does for a
+ *  request that outlives the observer it was made for: a request that is carried out for the address reaches
+ *  whatever lives there then
+ */
+class CReusedObserverStorage
+{
+    public:
+
+    CRequestTargetObserver* observer;
+
+    CReusedObserverStorage( void ) : observer( GUCEF_NULL ) { Rebuild(); }
+    ~CReusedObserverStorage() { Destroy(); }
+
+    CRequestTargetObserver* Rebuild( void )
+    {
+        Destroy();
+        observer = new ( m_storage ) CRequestTargetObserver();
+        return observer;
+    }
+
+    void Destroy( void )
+    {
+        if ( GUCEF_NULL != observer )
+        {
+            CRequestTargetObserver* old = observer;
+            observer = GUCEF_NULL;
+            old->~CRequestTargetObserver();
+        }
+    }
+
+    private:
+
+    UInt64 m_storage[ ( sizeof( CRequestTargetObserver ) + sizeof( UInt64 ) - 1 ) / sizeof( UInt64 ) ];
+};
+
+/*-------------------------------------------------------------------------*/
+
+void
+CRequestTargetObserver::OnNotify( CNotifier* sender, const CEvent& eventId, CICloneable* eventData )
+{
+    if ( CNotifier::SubscribeEvent == eventId )
+    {
+        ++subscribeEvents;
+    }
+    else
+    if ( CNotifier::UnsubscribeEvent == eventId )
+    {
+        ++unsubscribeEvents;
+        if ( GUCEF_NULL != destroyOnUnsubscribe )
+        {
+            // gone before the next request for this address is carried out, nothing of this object is used after it
+            CReusedObserverStorage* storage = destroyOnUnsubscribe;
+            destroyOnUnsubscribe = GUCEF_NULL;
+            storage->Rebuild();
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** What the requester does to the target during a delivery */
+enum ERequestKind
+{
+    REQUESTKIND_UNSUBSCRIBE_ALL = 0,    /**< Unsubscribe( observer ) */
+    REQUESTKIND_UNSUBSCRIBE_EVENT,      /**< Unsubscribe( observer, event ) */
+    REQUESTKIND_UNSUBSCRIBE_TWICE       /**< Unsubscribe( observer ) twice, the target destroys itself when it hears of the first */
+};
+
+/**
+ *  Asks the notifier, during a delivery, to unsubscribe the target. The target is destroyed in the same delivery
+ *  unless it destroys itself, and an observer is built at its address
+ */
+class CRequestingObserver : public CObserver
+{
+    public:
+
+    CNotifier* notifier;
+    CReusedObserverStorage* target;
+    ERequestKind kind;
+    bool destroyTarget;
+
+    CRequestingObserver( void ) : CObserver(), notifier( GUCEF_NULL ), target( GUCEF_NULL ), kind( REQUESTKIND_UNSUBSCRIBE_ALL ), destroyTarget( true ) {}
+    virtual ~CRequestingObserver() { UnsubscribeAllFromObserver(); }
+
+    virtual void OnNotify( CNotifier* sender, const CEvent& eventId, CICloneable* eventData ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        if ( DeliveryTestEvent() != eventId || GUCEF_NULL == target )
+            return;
+
+        CReusedObserverStorage* storage = target;
+        target = GUCEF_NULL;
+        switch ( kind )
+        {
+            case REQUESTKIND_UNSUBSCRIBE_ALL :
+            {
+                notifier->Unsubscribe( storage->observer );
+                break;
+            }
+            case REQUESTKIND_UNSUBSCRIBE_EVENT :
+            {
+                notifier->Unsubscribe( storage->observer, DeliveryTestEvent() );
+                break;
+            }
+            case REQUESTKIND_UNSUBSCRIBE_TWICE :
+            {
+                notifier->Unsubscribe( storage->observer );
+                notifier->Unsubscribe( storage->observer );
+                storage->observer->destroyOnUnsubscribe = storage;
+                return;
+            }
+        }
+        if ( destroyTarget )
+            storage->Rebuild();
+    }
+};
+
 }
 
 /*-------------------------------------------------------------------------*/
@@ -648,6 +788,67 @@ PerformNotifierDeliveryTests( void )
                     GUCEF_DELETE notifier;
                     ASSERT_TRUE( 1 == counter.destructionEvents && 1 == thrower.destructionEvents );
                 }
+            }
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( "A request to unsubscribe an observer that was never subscribed leaves nothing behind, also when the observer is gone before the delivery ends" )
+        try
+        {
+            const ERequestKind kinds[] = { REQUESTKIND_UNSUBSCRIBE_ALL, REQUESTKIND_UNSUBSCRIBE_EVENT };
+            for ( UInt32 k=0; k<2; ++k )
+            {
+                CDeliveryTestNotifier notifier;
+                CReusedObserverStorage target;
+                CRequestingObserver requester;
+                requester.notifier = &notifier;
+                requester.target = &target;
+                requester.kind = kinds[ k ];
+                requester.SubscribeTo( &notifier, DeliveryTestEvent() );
+
+                notifier.Send( DELIVERYKIND_ONE_EVENT );
+
+                // the observer that lives at the address now never asked for anything and hears of nothing
+                ASSERT_TRUE( 0 == target.observer->unsubscribeEvents );
+                ASSERT_TRUE( 0 == target.observer->subscribeEvents );
+                ASSERT_TRUE( 0 == target.observer->GetNotifierCount() );
+                requester.UnsubscribeAllFromObserver();
+            }
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( "A request to unsubscribe a subscribed observer made during a delivery is gone with the observer when it is destroyed before the delivery ends" )
+        try
+        {
+            const ERequestKind kinds[] = { REQUESTKIND_UNSUBSCRIBE_ALL, REQUESTKIND_UNSUBSCRIBE_EVENT, REQUESTKIND_UNSUBSCRIBE_TWICE };
+            for ( UInt32 k=0; k<3; ++k )
+            {
+                CDeliveryTestNotifier notifier;
+                CReusedObserverStorage target;
+                CRequestingObserver requester;
+                requester.notifier = &notifier;
+                requester.target = &target;
+                requester.kind = kinds[ k ];
+                requester.SubscribeTo( &notifier, DeliveryTestEvent() );
+                target.observer->SubscribeTo( &notifier, DeliveryTestEvent() );
+                ASSERT_TRUE( 1 == target.observer->subscribeEvents );
+
+                notifier.Send( DELIVERYKIND_ONE_EVENT );
+
+                // whatever lives at the address now was built after the target was destroyed and hears of nothing
+                ASSERT_TRUE( GUCEF_NULL != target.observer );
+                ASSERT_TRUE( 0 == target.observer->unsubscribeEvents );
+                ASSERT_TRUE( 0 == target.observer->subscribeEvents );
+                ASSERT_TRUE( 0 == target.observer->GetNotifierCount() );
+                requester.UnsubscribeAllFromObserver();
             }
         }
         catch ( ... )

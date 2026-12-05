@@ -228,6 +228,8 @@ PerformResultCodeTests( void )
                 CORE::FILESYSTEMACCESS_REMOTE_CONNECTION_PENDING, CORE::FILESYSTEMACCESS_REMOTE_RESOURCE_CHANGED,
                 CORE::FILESYSTEMACCESS_REMOTE_CAPLIMIT_RETRY_LATER, CORE::FILESYSTEMACCESS_RESOURCE_CORRUPT,
                 CORE::FILESYSTEMACCESS_REMOTE_PROTOCOL_ERROR, CORE::FILESYSTEMACCESS_REMOTE_NOT_YET_AVAILABLE,
+                CORE::FILESYSTEMACCESS_NOT_AN_ARCHIVE, CORE::FILESYSTEMACCESS_ARCHIVE_DAMAGED,
+                CORE::FILESYSTEMACCESS_ARCHIVE_TYPE_UNSUPPORTED, CORE::FILESYSTEMACCESS_ARCHIVE_LIMIT_REACHED,
                 CORE::FILESYSTEMACCESS_FAILED };
             CORE::CString::StringSet names;
             for ( size_t i=0; i<sizeof( all ) / sizeof( all[ 0 ] ); ++i )
@@ -712,6 +714,35 @@ PerformNativeFileSystemAccessTests( void )
                 else
                     ASSERT_TRUE( "s" == entries[ i ].name && entries[ i ].isDirectory );
             }
+            CORE::DeleteDir( dir, true );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "FileSystemAccess: A file system without archives answers 'not supported' to opening a file as a folder, also async" )
+        try
+        {
+            CORE::TFileSystemAccessPtr access = ( GUCEF_NEW CORE::CNativeFileSystemAccess() )->CreateSharedPtr();
+            const CORE::CString dir = MakeTestDir( "subarchive" );
+            const CORE::CString zipPath = CORE::CombinePath( dir, "pack.zip" );
+            ASSERT_TRUE( WriteFile( zipPath, "PK" ) );
+
+            CORE::TSubArchiveState state = CORE::SUBARCHIVESTATE_OPEN;
+            ASSERT_TRUE( CORE::FILESYSTEMACCESS_NOT_SUPPORTED == access->TryGetSubArchiveState( zipPath, state ) );
+            ASSERT_TRUE( CORE::SUBARCHIVESTATE_UNKNOWN == state );
+
+            CORE::CString folderPath = "left over";
+            ASSERT_TRUE( CORE::FILESYSTEMACCESS_NOT_SUPPORTED == access->TryOpenSubArchive( zipPath, "local", CORE::CString::Empty, folderPath ) );
+            ASSERT_TRUE( folderPath.IsNULLOrEmpty() );
+            ASSERT_TRUE( CORE::FILESYSTEMACCESS_NOT_SUPPORTED == access->TryCloseSubArchive( zipPath, "local" ) );
+
+            CORE::CFutureResult future( CORE::TASKSTATUS_UNDEFINED );
+            ASSERT_TRUE( CORE::FILESYSTEMACCESS_SUCCESS == access->TryOpenSubArchiveAsync( zipPath, "local", CORE::CString::Empty, future ) );
+            ASSERT_TRUE( CORE::FILESYSTEMACCESS_NOT_SUPPORTED == AwaitResult( future ) );
+            ASSERT_FALSE( CORE::IFileSystemAccess::TryGetAsyncFolderPath( future, folderPath ) );
             CORE::DeleteDir( dir, true );
         }
         catch ( ... )

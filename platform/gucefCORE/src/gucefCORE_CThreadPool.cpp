@@ -507,7 +507,10 @@ CThreadPool::EnforceDesiredNrOfThreads( Int32 desiredMaxTotalNrOfThreads   ,
     m_desiredMinNrOfWorkerThreads = desiredMinNrOfWorkerThreads;
 
     // Check if we need to do anything, calculate capacity
+    // The minimum is a floor for the workers that can take tasks: a worker that ended or was asked to
+    // deactivate stays listed until its end notification is handled on the pulse thread, but takes no more tasks
     UInt32 totalActiveNrOfThreads = (UInt32) m_taskGenericDelegators.size() + (UInt32) m_taskDedicatedDelegators.size();
+    UInt32 usableWorkerThreads = GetUsableNrOfWorkerThreads();
     Int32 threadHeadroom = -1;
     Int32 missingWorkerThreads = 0;
     if ( m_desiredMaxTotalNrOfThreads >= 0 )
@@ -515,42 +518,23 @@ CThreadPool::EnforceDesiredNrOfThreads( Int32 desiredMaxTotalNrOfThreads   ,
         threadHeadroom = (Int32) m_desiredMaxTotalNrOfThreads - (Int32) totalActiveNrOfThreads;        
         if ( threadHeadroom > 0 )
         {
-            missingWorkerThreads = (Int32) m_desiredMinNrOfWorkerThreads - (Int32) m_taskGenericDelegators.size();
+            missingWorkerThreads = (Int32) m_desiredMinNrOfWorkerThreads - (Int32) usableWorkerThreads;
             if ( missingWorkerThreads > threadHeadroom )
                 missingWorkerThreads = threadHeadroom;
         }
     }
     else
     {
-        missingWorkerThreads = (Int32) m_desiredMinNrOfWorkerThreads - (Int32) m_taskGenericDelegators.size();
+        // No maximum: the headroom has no meaning, a pool without a maximum has no excess
+        missingWorkerThreads = (Int32) m_desiredMinNrOfWorkerThreads - (Int32) usableWorkerThreads;
     }
 
     if ( missingWorkerThreads > 0 )
     {
-        GUCEF_SYSTEM_LOG( LOGLEVEL_NORMAL, "ThreadPool(" + m_poolName + "): Increasing the number of worker threads used for processing tasks to " +
-            ToString( (UInt32) m_taskGenericDelegators.size() + (UInt32) missingWorkerThreads ) + ", adding " + ToString( missingWorkerThreads ) );
-
-        for ( Int32 i=0; i<missingWorkerThreads; ++i )
-        {
-            // Just spawn a generic task delegator
-            CTaskDelegator* rawDelegator = GUCEF_NEW CTaskDelegator( CreateSharedPtr() );
-            CTaskDelegatorPtr delegator( rawDelegator->CreateSharedPtr() );
-            SubscribeTo( delegator.GetPointerAlways() );
-            m_taskGenericDelegators.insert( delegator );
-
-            if ( delegator->Activate() )
-            {
-                GUCEF_SYSTEM_LOG( LOGLEVEL_NORMAL, "ThreadPool(" + m_poolName + "): Created worker thread with ID " + ToString( delegator->GetThreadID() ) );
-            }
-            else
-            {
-                m_taskGenericDelegators.erase( delegator );
-                GUCEF_ERROR_LOG( LOGLEVEL_CRITICAL, "ThreadPool(" + m_poolName + "): Failed to create worker thread" );
-            }
-        }
+        StartWorkerThreads( missingWorkerThreads );
     }
     else
-    if ( threadHeadroom < 0 )
+    if ( m_desiredMaxTotalNrOfThreads >= 0 && threadHeadroom < 0 )
     {
         // Check the number of threads that are already asked to deactivate. A delegator whose thread already ended
         // counts as well: it stays in the sets until its end notification is handled on the pulse thread, and an
@@ -641,6 +625,90 @@ CThreadPool::EnforceDesiredNrOfThreads( Int32 desiredMaxTotalNrOfThreads   ,
     // else: we don't have to do anything
 
     return threadHeadroom;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CThreadPool::GetUsableNrOfWorkerThreads( void ) const
+{GUCEF_TRACE;
+
+    // The caller holds the lock of the pool
+    UInt32 usableWorkers = 0;
+    TTaskDelegatorSet::const_iterator i = m_taskGenericDelegators.begin();
+    while ( i != m_taskGenericDelegators.end() )
+    {
+        const TTaskDelegatorBasicPtr& delegator = (*i);
+        if ( !delegator.IsNULL() && !delegator->HasThreadEnded() && !delegator->IsDeactivationRequested() )
+        {
+            ++usableWorkers;
+        }
+        ++i;
+    }
+    return usableWorkers;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CThreadPool::StartWorkerThreads( Int32 nrOfThreads )
+{GUCEF_TRACE;
+
+    // The caller holds the lock of the pool
+    GUCEF_SYSTEM_LOG( LOGLEVEL_NORMAL, "ThreadPool(" << m_poolName << "): Increasing the number of worker threads used for processing tasks to " <<
+        ( (UInt32) m_taskGenericDelegators.size() + (UInt32) nrOfThreads ) << ", adding " << nrOfThreads );
+
+    for ( Int32 i=0; i<nrOfThreads; ++i )
+    {
+        // Just spawn a generic task delegator
+        CTaskDelegator* rawDelegator = GUCEF_NEW CTaskDelegator( CreateSharedPtr() );
+        CTaskDelegatorPtr delegator( rawDelegator->CreateSharedPtr() );
+        SubscribeTo( delegator.GetPointerAlways() );
+        m_taskGenericDelegators.insert( delegator );
+
+        if ( delegator->Activate() )
+        {
+            GUCEF_SYSTEM_LOG( LOGLEVEL_NORMAL, "ThreadPool(" << m_poolName << "): Created worker thread with ID " << delegator->GetThreadID() );
+        }
+        else
+        {
+            m_taskGenericDelegators.erase( delegator );
+            GUCEF_ERROR_LOG( LOGLEVEL_CRITICAL, "ThreadPool(" << m_poolName << "): Failed to create worker thread" );
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CThreadPool::EnsureUsableWorkerThread( void )
+{GUCEF_TRACE;
+
+    if GUCEF_PREDICT_FALSE( m_allowAppThreadToWork )
+        return;
+
+    {
+        MT::CObjectScopeLock lock( this );
+        if GUCEF_PREDICT_TRUE( 0 != GetUsableNrOfWorkerThreads() )
+            return;
+    }
+
+    // None of the workers can take a task: they ended, or were asked to deactivate. Those that ended are released first
+    // (the caller holds a reference to this pool), so they do not count against the maximum
+    ReleaseRetiredDelegators();
+
+    MT::CObjectScopeLock lock( this );
+    if ( 0 != GetUsableNrOfWorkerThreads() )
+        return;
+
+    // A worker is started within the maximum: with a maximum of 0 the pool has no workers by design
+    if ( m_desiredMaxTotalNrOfThreads >= 0 )
+    {
+        const Int32 totalNrOfThreads = (Int32) m_taskGenericDelegators.size() + (Int32) m_taskDedicatedDelegators.size();
+        if ( totalNrOfThreads >= m_desiredMaxTotalNrOfThreads )
+            return;
+    }
+    StartWorkerThreads( 1 );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -790,15 +858,9 @@ CThreadPool::QueueTask( CTaskPtr task )
     
     if ( m_taskQueue.AddMail( task ) )
     {
-        // We don't want to queue a task that will never be picked up by anyone
-        if ( 0 == GetActiveNrOfWorkerThreads() && !m_allowAppThreadToWork )
-        {
-            MT::CObjectScopeLock lock( this );
-            if ( 0 == GetActiveNrOfWorkerThreads() && !m_allowAppThreadToWork )
-            {
-                EnforceDesiredNrOfThreads( m_desiredMaxTotalNrOfThreads, 1, true );
-            }
-        }
+        // We don't want to queue a task that will never be picked up by anyone: a worker that ended or was asked
+        // to deactivate takes no task, so only the workers that can take one count
+        EnsureUsableWorkerThread();
         WakeDelegatorWaitingForTask();
         return task;
     }
@@ -888,15 +950,9 @@ CThreadPool::QueueTaskChain( const TTaskPtrVector& tasks )
     
     if ( m_taskQueue.AddMail( firstTask ) )
     {
-        // We don't want to queue a task that will never be picked up by anyone
-        if ( 0 == GetActiveNrOfWorkerThreads() && !m_allowAppThreadToWork )
-        {
-            MT::CObjectScopeLock lock( this );
-            if ( 0 == GetActiveNrOfWorkerThreads() && !m_allowAppThreadToWork )
-            {
-                EnforceDesiredNrOfThreads( m_desiredMaxTotalNrOfThreads, 1, true );
-            }
-        }
+        // We don't want to queue a task that will never be picked up by anyone: a worker that ended or was asked
+        // to deactivate takes no task, so only the workers that can take one count
+        EnsureUsableWorkerThread();
         WakeDelegatorWaitingForTask();
 
         // We return the last task as that is the task one would wait for to finish the chain
@@ -1070,9 +1126,15 @@ void
 CThreadPool::SetDesiredMaxTotalNrOfThreads( const Int32 nrOfThreads )
 {GUCEF_TRACE;
 
-    MT::CObjectScopeLock lock( this );
-    m_desiredMaxTotalNrOfThreads = nrOfThreads;
-    EnforceDesiredNrOfThreads( m_desiredMaxTotalNrOfThreads, m_desiredMinNrOfWorkerThreads, true );
+    {
+        MT::CObjectScopeLock lock( this );
+        m_desiredMaxTotalNrOfThreads = nrOfThreads;
+        EnforceDesiredNrOfThreads( m_desiredMaxTotalNrOfThreads, m_desiredMinNrOfWorkerThreads, true );
+    }
+
+    // Tasks that were queued before must not wait for the next queued task to get a worker
+    if ( 0 != m_taskQueue.AmountOfMail() )
+        EnsureUsableWorkerThread();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1090,9 +1152,15 @@ void
 CThreadPool::SetDesiredMinNrOfWorkerThreads( const UInt32 nrOfThreads )
 {GUCEF_TRACE;
 
-    MT::CObjectScopeLock lock( this );
-    m_desiredMinNrOfWorkerThreads = nrOfThreads;
-    EnforceDesiredNrOfThreads( m_desiredMaxTotalNrOfThreads, m_desiredMinNrOfWorkerThreads, true );
+    {
+        MT::CObjectScopeLock lock( this );
+        m_desiredMinNrOfWorkerThreads = nrOfThreads;
+        EnforceDesiredNrOfThreads( m_desiredMaxTotalNrOfThreads, m_desiredMinNrOfWorkerThreads, true );
+    }
+
+    // Tasks that were queued before must not wait for the next queued task to get a worker
+    if ( 0 != m_taskQueue.AmountOfMail() )
+        EnsureUsableWorkerThread();
 }
 
 /*-------------------------------------------------------------------------*/

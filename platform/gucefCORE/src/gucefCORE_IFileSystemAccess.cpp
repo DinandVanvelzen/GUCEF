@@ -259,6 +259,71 @@ IFileSystemAccess::TryGetFileSystemIteratorAsync( const CString& dirPath, CFutur
 
 /*-------------------------------------------------------------------------*/
 
+TFileSystemAccessResult
+IFileSystemAccess::TryGetSubArchiveState( const CString& filePath, TSubArchiveState& state ) const
+{GUCEF_TRACE;
+
+    state = SUBARCHIVESTATE_UNKNOWN;
+    return FILESYSTEMACCESS_NOT_SUPPORTED;
+}
+
+/*-------------------------------------------------------------------------*/
+
+TFileSystemAccessResult
+IFileSystemAccess::TryOpenSubArchive( const CString& filePath        ,
+                                      const CString& leaseOwner      ,
+                                      const CString& expectedRevision,
+                                      CString& folderPath            )
+{GUCEF_TRACE;
+
+    folderPath.Clear();
+    return FILESYSTEMACCESS_NOT_SUPPORTED;
+}
+
+/*-------------------------------------------------------------------------*/
+
+TFileSystemAccessResult
+IFileSystemAccess::TryCloseSubArchive( const CString& filePath, const CString& leaseOwner )
+{GUCEF_TRACE;
+
+    return FILESYSTEMACCESS_NOT_SUPPORTED;
+}
+
+/*-------------------------------------------------------------------------*/
+
+TFileSystemAccessResult
+IFileSystemAccess::TryOpenSubArchivesOnPath( const CString& path, const CString& onBehalfOf )
+{GUCEF_TRACE;
+
+    return FILESYSTEMACCESS_NOT_SUPPORTED;
+}
+
+/*-------------------------------------------------------------------------*/
+
+TFileSystemAccessResult
+IFileSystemAccess::TryReleaseSubArchivesOnPath( const CString& onBehalfOf )
+{GUCEF_TRACE;
+
+    return FILESYSTEMACCESS_NOT_SUPPORTED;
+}
+
+/*-------------------------------------------------------------------------*/
+
+TFileSystemAccessResult
+IFileSystemAccess::TryOpenSubArchiveAsync( const CString& filePath, const CString& leaseOwner, const CString& expectedRevision,
+                                           CFutureResult& future, const CString& threadPoolName )
+{GUCEF_TRACE;
+
+    CFileSystemAccessTaskData taskData;
+    taskData.operation = FILESYSTEMACCESSOPERATION_OPEN_SUBARCHIVE;
+    taskData.path = filePath;
+    taskData.leaseOwner = leaseOwner;
+    taskData.revision = expectedRevision;
+    return QueueAsyncOperation( taskData, future, threadPoolName );
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 IFileSystemAccess::TryGetAsyncResult( const CFutureResult& future, TFileSystemAccessResult& result )
 {GUCEF_TRACE;
@@ -339,6 +404,20 @@ IFileSystemAccess::TryGetAsyncIterator( const CFutureResult& future, TFileSystem
     if ( GUCEF_NULL == data || FILESYSTEMACCESS_SUCCESS != data->result || data->iterator.IsNULL() )
         return false;
     iterator = data->iterator;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+IFileSystemAccess::TryGetAsyncFolderPath( const CFutureResult& future, CString& folderPath )
+{GUCEF_TRACE;
+
+    CTaskPtr task;
+    const CFileSystemAccessTaskData* data = GetEndedTaskData( future, task );
+    if ( GUCEF_NULL == data || FILESYSTEMACCESS_SUCCESS != data->result )
+        return false;
+    folderPath = data->folderPath;
     return true;
 }
 
