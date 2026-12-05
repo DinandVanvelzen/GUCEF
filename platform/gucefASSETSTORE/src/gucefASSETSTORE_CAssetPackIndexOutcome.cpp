@@ -55,6 +55,7 @@ CAssetPackIndexOutcome::CAssetPackIndexOutcome( void )
     , derived( false )
     , locked( false )
     , resourceCount( 0 )
+    , scriptNameConflicts()
     , durationMs( 0 )
 {GUCEF_TRACE;
 

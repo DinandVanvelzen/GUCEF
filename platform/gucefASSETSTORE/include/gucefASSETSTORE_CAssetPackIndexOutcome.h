@@ -79,6 +79,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetPackIndexOutcome : public CORE::CIClonea
     bool derived;                                   /**< the document was derived from the catalogue */
     bool locked;                                    /**< another writer holds the lock of the index: the stored document, if any, was used */
     UInt32 resourceCount;
+    CORE::CString::StringVector scriptNameConflicts;    /**< the script names of the cooked files of the pack (materials) that another pack of the store defines too: "<name> (pack <id>)" */
     UInt32 durationMs;
 
     CAssetPackIndexOutcome( void );

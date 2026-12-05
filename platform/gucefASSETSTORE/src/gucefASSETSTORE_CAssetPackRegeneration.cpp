@@ -391,6 +391,7 @@ CAssetPackRegeneration::OnPrepare( const CAssetPackRecord& pack, const TAssetRec
     request.keepPartialResult = m_acceptErrors;
     request.cookedVfsFolder = stagedCooked;
     request.cookedPathPrefix = layout.GetCookedPrefix( CORE::CString::Empty );
+    request.cookedResourcePath = layout.GetPackFolder();
     if ( MODE_TARGET == m_mode )
     {
         // the intermediate of the pack is read, the cooked files and the report of the cook go to the staging folder

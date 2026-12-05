@@ -226,6 +226,7 @@ LOCAL_SRC_FILES := \
   src/gucefASSETSTORE_CIAssetStoreTransferSource.cpp \
   src/gucefASSETSTORE_CIRemoteFileDiscovery.cpp \
   src/gucefASSETSTORE_CIRemoteFileSource.cpp \
+  src/gucefASSETSTORE_CCookedScriptNameIndex.cpp \
   src/gucefASSETSTORE_CLocalAssetStoreService.cpp \
   src/gucefASSETSTORE_CLocalAssetStoreServiceOperationData.cpp \
   src/gucefASSETSTORE_CLocalAssetStoreServiceOperationTaskConsumer.cpp \

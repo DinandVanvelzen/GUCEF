@@ -72,6 +72,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetConversionRequest
     CORE::CString convertedPathPrefix;              /**< the logical path of convertedVfsFolder: "converted/<profile>" (layout 1) or "intermediate" */
     CORE::CString cookedVfsFolder;                  /**< VFS folder for the cooked files when it is not convertedVfsFolder (layout 2: "<location>/gucef-ogre3d/<pack folder>"); empty: the cooked files go below convertedVfsFolder */
     CORE::CString cookedPathPrefix;                 /**< the logical path of cookedVfsFolder: "gucef-ogre3d" */
+    CORE::CString cookedResourcePath;               /**< the path of the cooked files of the pack below the cooked area of the location ("<pack folder>"), by which they name each other; cookedVfsFolder can be a staging folder that is put there later. Empty: they name each other relative to cookedVfsFolder */
     CIAssetConversionObserver* observer;            /**< cancel and progress, not owned, may be GUCEF_NULL */
     bool reconvert;                                 /**< convert again, also what the cache of the converter says is unchanged */
     CORE::CString::StringVector assetGlobs;         /**< only the assets whose path below sourceVfsPath matches one of these (exact paths or globs); empty: all. The cache, references and sizes of the other assets stay as they are */

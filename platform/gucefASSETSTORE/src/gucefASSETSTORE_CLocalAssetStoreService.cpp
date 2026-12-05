@@ -2073,6 +2073,8 @@ CLocalAssetStoreService::RunIndexPackJob( const CAssetPipelineRequest& request, 
     document.document.SetAttribute( "derived", outcome.derived );
     document.document.SetAttribute( "resources", outcome.resourceCount );
     document.document.SetAttribute( "indexKey", outcome.indexKey );
+    if ( !outcome.scriptNameConflicts.empty() )
+        document.document.SetValuesOfChildByName( "scriptNameConflicts", outcome.scriptNameConflicts );
     document.document.SetAttribute( "summary", ASSETSTORE_STATUS_OK == status ? CORE::CString( outcome.reused ? "the pack index stood, " : "the pack index was made, " ) + CORE::ToString( outcome.resourceCount ) + " resource(s)" : outcome.message );
     document.message = outcome.message;
     document.status = status;

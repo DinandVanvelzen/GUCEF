@@ -24,6 +24,7 @@
 
 #ifndef GUCEF_ASSETSTORE_CPACKSTORAGELAYOUT_H
 #include "gucefASSETSTORE_CPackStorageLayout.h"
+#include "gucefASSETSTORE_CCookedScriptNameIndex.h"
 #define GUCEF_ASSETSTORE_CPACKSTORAGELAYOUT_H
 #endif /* GUCEF_ASSETSTORE_CPACKSTORAGELAYOUT_H ? */
 
@@ -411,6 +412,40 @@ PerformPackStorageLayoutTests( void )
             const CPackStorageLayout empty( CString::Empty );
             ASSERT_TRUE( !empty.IsAreaLayout() && empty.Resolve( root, "a.fbx" ) == "assetstore/main/a.fbx" );
             ASSERT_TRUE( !CPackStorageLayout( "layout2:" ).IsAreaLayout() );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( "Script names: the material names of the cooked files of a pack are read from its document; a name another pack holds is a conflict, a pack registered again replaces its own names, a removed pack frees them" )
+        try
+        {
+            ASSETSTORETEST::MountFreshDirectory( "scriptnames", "astest/scriptnames" );
+            ASSERT_TRUE( ASSETSTORETEST::WriteVfsFile( "astest/scriptnames/a/material-names.json",
+                "{ \"names\": [ { \"name\": \"species_sirchan_worm_skin\", \"source\": \"Species/Sirchan.zip/Worm.glb#material:0\" }, { \"name\": \"props_box_wood\", \"source\": \"Props/Box.glb#material:0\" } ] }" ) );
+            ASSERT_TRUE( ASSETSTORETEST::WriteVfsFile( "astest/scriptnames/b/material-names.json",
+                "{ \"names\": [ { \"name\": \"species_sirchan_worm_skin\", \"source\": \"Species/Sirchan/Worm.glb#material:0\" } ] }" ) );
+            CString::StringVector a, b, none;
+            ASSERT_TRUE( CCookedScriptNameIndex::ReadNames( "astest/scriptnames/a/" + CCookedScriptNameIndex::FileName, a ) && 2 == a.size() );
+            ASSERT_TRUE( CCookedScriptNameIndex::ReadNames( "astest/scriptnames/b/material-names.json", b ) && 1 == b.size() );
+            ASSERT_TRUE( CCookedScriptNameIndex::ReadNames( "astest/scriptnames/none/material-names.json", none ) && none.empty() );
+
+            CCookedScriptNameIndex index;
+            CCookedScriptNameIndex::TConflictVector conflicts;
+            index.Register( "pkA", a, conflicts );
+            ASSERT_TRUE( conflicts.empty() && 2 == index.GetNameCount() && "pkA" == index.FindPack( "props_box_wood" ) );
+            index.Register( "pkB", b, conflicts );
+            ASSERT_TRUE( 1 == conflicts.size() && "species_sirchan_worm_skin" == conflicts[ 0 ].name && "pkA" == conflicts[ 0 ].otherPackId );
+            ASSERT_TRUE( "pkA" == index.FindPack( "species_sirchan_worm_skin" ) );
+            // registered again: its own names are no conflict
+            index.Register( "pkA", a, conflicts );
+            ASSERT_TRUE( conflicts.empty() );
+            // removed: the name is free for the other pack
+            index.Unregister( "pkA" );
+            index.Register( "pkB", b, conflicts );
+            ASSERT_TRUE( conflicts.empty() && "pkB" == index.FindPack( "species_sirchan_worm_skin" ) && index.FindPack( "props_box_wood" ).IsNULLOrEmpty() );
         }
         catch ( ... )
         {

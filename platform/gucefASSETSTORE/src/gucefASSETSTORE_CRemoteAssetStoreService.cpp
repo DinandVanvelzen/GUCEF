@@ -336,8 +336,9 @@ CRemoteAssetStoreService::Open( void )
     credentials.Wipe();
     if ( !connected )
     {
+        // the caller gets the status and the message and decides what to tell: a caller that tries again with a backoff says so once, not per attempt
         m_statusMessage = "the asset store service cannot be reached: " + error;
-        GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "RemoteAssetStoreService: " << m_statusMessage );
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "RemoteAssetStoreService: " << m_statusMessage );
         return ASSETSTORE_STATUS_UNAVAILABLE;
     }
     m_statusMessage.Clear();

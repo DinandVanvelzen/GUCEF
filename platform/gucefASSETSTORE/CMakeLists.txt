@@ -221,6 +221,7 @@ set( HEADER_FILES
   include/gucefASSETSTORE_CIRemoteFileSource.h
   include/gucefASSETSTORE_CIWebSessionEndedCheck.h
   include/gucefASSETSTORE_CIWebSignInBrowser.h
+  include/gucefASSETSTORE_CCookedScriptNameIndex.h
   include/gucefASSETSTORE_CLocalAssetStoreService.h
   include/gucefASSETSTORE_CLocalAssetStoreServiceOperationData.h
   include/gucefASSETSTORE_CLocalAssetStoreServiceOperationTaskConsumer.h
@@ -465,6 +466,7 @@ set( SOURCE_FILES
   src/gucefASSETSTORE_CIAssetStoreTransferSource.cpp
   src/gucefASSETSTORE_CIRemoteFileDiscovery.cpp
   src/gucefASSETSTORE_CIRemoteFileSource.cpp
+  src/gucefASSETSTORE_CCookedScriptNameIndex.cpp
   src/gucefASSETSTORE_CLocalAssetStoreService.cpp
   src/gucefASSETSTORE_CLocalAssetStoreServiceOperationData.cpp
   src/gucefASSETSTORE_CLocalAssetStoreServiceOperationTaskConsumer.cpp

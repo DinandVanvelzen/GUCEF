@@ -1304,6 +1304,7 @@ CAssetIngestPipeline::Convert( CAssetIngestJob& job, CORE::CString& message )
     request.convertedPathPrefix = CPackStorageLayout::IntermediateArea;
     request.cookedVfsFolder = JoinVfs( job.stagingFolder, CPackStorageLayout::CookedArea );
     request.cookedPathPrefix = CPackStorageLayout::CookedArea;
+    request.cookedResourcePath = CPackStorageLayout( ChoosePackLayout( job ) ).GetPackFolder();
     CIngestConversionObserver observer( m_store, job.ingestId, job.pack.packId, m_cancel );
     request.observer = &observer;
     request.reconvert = false;
@@ -1334,6 +1335,30 @@ CAssetIngestPipeline::Convert( CAssetIngestJob& job, CORE::CString& message )
 
 /*-------------------------------------------------------------------------*/
 
+CORE::CString
+CAssetIngestPipeline::ChoosePackLayout( CAssetIngestJob& job )
+{GUCEF_TRACE;
+
+    // the folder an earlier step or attempt of this ingest chose (kept in the manifest), else a new one
+    const CPackStorageLayout earlier( job.pack.rootPath );
+    if ( earlier.IsAreaLayout() )
+    {
+        m_store.ReservePackFolder( job.locationId, job.pack.packId, earlier.GetPackFolder() );
+        return earlier.GetStoredRootPath();
+    }
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    const bool sourceIsFile = vfs.FileExists( job.request.contentPath ) && !vfs.DirExists( job.request.contentPath );
+    const CORE::CString sourceName = job.request.sourceId == CPrimaryAssetStoreSettings::DiskSourceId || sourceIsFile ?
+                                     SourceNameOf( job ) : job.pack.title;
+    const CPackStorageLayout layout( CPackStorageLayout::MakeRootPath( m_store.ChoosePackFolder( job.locationId, job.pack.sourceId, sourceName, job.pack.packId ) ) );
+    // the choice is kept before anything is written for it: a restart places the pack in the same folder, never in a second one
+    job.pack.rootPath = layout.GetStoredRootPath();
+    SaveManifest( job );
+    return job.pack.rootPath;
+}
+
+/*-------------------------------------------------------------------------*/
+
 TAssetStoreStatus
 CAssetIngestPipeline::Place( CAssetIngestJob& job, CORE::CString& message )
 {GUCEF_TRACE;
@@ -1345,22 +1370,8 @@ CAssetIngestPipeline::Place( CAssetIngestJob& job, CORE::CString& message )
     }
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
     const CORE::CString locationRoot = m_store.GetLocationRoot( job.locationId );
-    const bool sourceIsFile = vfs.FileExists( job.request.contentPath ) && !vfs.DirExists( job.request.contentPath );
-    const CORE::CString sourceName = job.request.sourceId == CPrimaryAssetStoreSettings::DiskSourceId || sourceIsFile ?
-                                     SourceNameOf( job ) : job.pack.title;
-    // the folder an earlier attempt of this ingest chose (kept in the manifest before anything moved), else a new one
-    const CPackStorageLayout earlier( job.pack.rootPath );
-    const CPackStorageLayout layout( earlier.IsAreaLayout() ? earlier.GetStoredRootPath()
-                                                            : CPackStorageLayout::MakeRootPath( m_store.ChoosePackFolder( job.locationId, job.pack.sourceId, sourceName, job.pack.packId ) ) );
+    const CPackStorageLayout layout( ChoosePackLayout( job ) );
     const CORE::CString originalFolder = layout.GetOriginalFolder( locationRoot );
-    if ( earlier.IsAreaLayout() )
-        m_store.ReservePackFolder( job.locationId, job.pack.packId, earlier.GetPackFolder() );
-    else
-    {
-        // the choice is kept before the move: a restart in the middle of it places the pack in the same folder, never in a second one
-        job.pack.rootPath = layout.GetStoredRootPath();
-        SaveManifest( job );
-    }
 
     UnmountArchives();
     const bool staged = !job.contentRoot.IsNULLOrEmpty() && vfs.DirExists( job.contentRoot );

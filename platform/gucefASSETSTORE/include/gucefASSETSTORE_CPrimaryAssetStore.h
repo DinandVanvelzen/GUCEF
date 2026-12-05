@@ -133,6 +133,11 @@
 #include "gucefASSETSTORE_CAssetPackIndexOutcome.h"
 #define GUCEF_ASSETSTORE_CASSETPACKINDEXOUTCOME_H
 #endif /* GUCEF_ASSETSTORE_CASSETPACKINDEXOUTCOME_H ? */
+
+#ifndef GUCEF_ASSETSTORE_CCOOKEDSCRIPTNAMEINDEX_H
+#include "gucefASSETSTORE_CCookedScriptNameIndex.h"
+#define GUCEF_ASSETSTORE_CCOOKEDSCRIPTNAMEINDEX_H
+#endif /* GUCEF_ASSETSTORE_CCOOKEDSCRIPTNAMEINDEX_H ? */
 #ifndef GUCEF_ASSETSTORE_CASSETPACKINDEXREPORT_H
 #include "gucefASSETSTORE_CAssetPackIndexReport.h"
 #define GUCEF_ASSETSTORE_CASSETPACKINDEXREPORT_H
@@ -488,6 +493,20 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CPrimaryAssetStore : public CIAssetStoreProvid
     /** Whether the companion files follow a relation of the kind: the kinds of the vocabulary but inScene and fitsSkeleton */
     static bool IsCompanionRelationKind( const CORE::CString& kind );
 
+    // the layout of the cooked files
+
+    /**
+     *  The folder of the cooked files of a pack that are in the earlier layout, which named the files of a profile below the folder of
+     *  the profile and a folder of the pack id ("<cooked folder>/<profile>/<pack id>/...") and every name with that prefix; empty when the
+     *  pack has none. The present layout has the files below the cooked folder of the pack by their path in the pack, and names them by
+     *  their path below the cooked area. Readers handle both; the earlier files are replaced by cooking the pack again (a regeneration of
+     *  its target, which keeps them as the previous generation).
+     */
+    CORE::CString FindEarlierCookedLayout( const CAssetPackRecord& pack ) const;
+
+    /** The packs whose cooked files are (also) in the earlier layout, FindEarlierCookedLayout() */
+    TAssetStoreStatus GetPacksWithEarlierCookedLayout( CORE::CString::StringVector& packIds ) const;
+
     // licence restrictions
 
     /** The packs whose licence does not have the restriction flag, for features that must respect it */
@@ -560,6 +579,10 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CPrimaryAssetStore : public CIAssetStoreProvid
     void NotifyPackIndexUpdated( const CORE::CString& packId );
     TAssetStoreStatus LoadPackIndexDocument( const CORE::CString& packId, const CORE::CString& manifestPath, bool force, CAssetPackIndexOutcome& outcome, UInt32 indexLockWaitMs = GUCEF_MT_DEFAULT_LOCK_TIMEOUT_IN_MS );
     void RepairInterruptedIndexes( void );
+    /** Needs the lock of the pack indexes: registers the script names of the cooked files of the pack, the conflicts with other packs go into the outcome */
+    void CheckCookedScriptNames( const CORE::CString& packId, CAssetPackIndexOutcome& outcome );
+    /** The VFS path of the script names document of the cooked files of a pack; empty when it has no cooked area */
+    CORE::CString GetCookedScriptNamesPath( const CAssetPackRecord& pack ) const;
     TAssetStoreStatus RepairInterruptedPacks( void );
     TAssetStoreStatus RemovePackRows( const CORE::CString& packId );
     void SyncLocationAndSourceRows( void );
@@ -615,6 +638,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CPrimaryAssetStore : public CIAssetStoreProvid
     bool m_scratchWarned;
     mutable MT::CMutex m_lock;
     MT::CMutex m_indexLock;
+    CCookedScriptNameIndex m_scriptNames;       /**< under m_indexLock */
     mutable MT::CMutex m_folderLock;
     GUCEF::map< CORE::CString, CORE::CString > m_reservedFolders;     /**< pack id to "location id\nfolder in lower case" */
 };

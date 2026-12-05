@@ -56,7 +56,10 @@ namespace ASSETSTORE {
  *    <location>/original/<pack folder>/...          the files of the pack as ingested
  *    <location>/intermediate/<pack folder>/...      the converter's intermediate files, its report, licence record and manifest
  *                                                   and the pack index
- *    <location>/gucef-ogre3d/<pack folder>/...      the cooked runtime files, one folder per cook profile
+ *    <location>/gucef-ogre3d/<pack folder>/...      the cooked runtime files at the path of their asset in the pack (a folder per
+ *                                                   cook profile when there are several); they name each other by their path
+ *                                                   below "<location>/gucef-ogre3d", the root of their resource group. Packs
+ *                                                   cooked before have "<profile>/<pack id>/..." (CPrimaryAssetStore::FindEarlierCookedLayout())
  *    <location>/staging/<job>/...                   not part of a pack: work in progress of the ingests and downloads
  *    <location>/generations/<pack folder>/previous  the previous generation of the regenerated intermediate and cooked outputs of
  *                                                   the pack, kept for a rollback (CAssetPackGenerations)
@@ -71,7 +74,7 @@ namespace ASSETSTORE {
  *  the location has already gets ' [<short id>]' appended; the first pack keeps the clean name.
  *
  *  The paths in the rows of the catalogue are logical: they start with the name of the area ("original/...",
- *  "intermediate/...", "gucef-ogre3d/<profile>/...") and Resolve() turns them into VFS paths. The root path of a pack
+ *  "intermediate/...", "gucef-ogre3d/...") and Resolve() turns them into VFS paths. The root path of a pack
  *  of the earlier layout (version 1) is a folder of the location that holds "original/" and "converted/<profile>/";
  *  its paths resolve below that folder. The root path of a pack of version 2 is "layout2:<pack folder>". Everything
  *  that needs a path of a pack asks this class.

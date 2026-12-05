@@ -154,6 +154,9 @@ class GUCEF_ASSETSTORE_PRIVATE_CPP CAssetIngestPipeline
     TAssetStoreStatus Normalise( CAssetIngestJob& job, CORE::CString& message );
     TAssetStoreStatus Analyse( CAssetIngestJob& job, CORE::CString& message );
     TAssetStoreStatus Convert( CAssetIngestJob& job, CORE::CString& message );
+    /** The root path of the folder of the pack in the location: the one the job chose before, else a new one, reserved and kept in the manifest */
+    CORE::CString ChoosePackLayout( CAssetIngestJob& job );
+
     TAssetStoreStatus Place( CAssetIngestJob& job, CORE::CString& message );
     TAssetStoreStatus Index( CAssetIngestJob& job, CORE::CString& message );
     TAssetStoreStatus IndexRows( CAssetIngestJob& job, const CAssetIngestJob& rowsJob, CORE::CString& message );
