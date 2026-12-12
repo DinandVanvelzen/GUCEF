@@ -1,0 +1,15 @@
+<ModuleInfoEntry>
+    <Module Name="codecspluginLZ4" Type="SharedLibrary" Platform="All" Tags="plugin">
+        <Dependencies>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="lz4" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="lz4" />
+        </Linker>
+        <Preprocessor>
+            <Define String="GUCEF_CODECPLUGIN_BUILD_MODULE" />
+        </Preprocessor>
+    </Module>
+</ModuleInfoEntry>

@@ -1,0 +1,23 @@
+<ModuleInfoEntry>
+    <Module Name="lz4" Type="StaticLibrary" Platform="All">
+        <ModuleMetaData>
+            <License>BSD-2-Clause</License>
+            <SemVer>1.11.1.0</SemVer>
+            <DescriptionHeadline>LZ4 (Yann Collet): extremely fast lossless compression library</DescriptionHeadline>
+            <DescriptionDetails>LZ4 v1.11.1 as released upstream, see dependencies/README.txt. The files of lib/ that make up the block, high compression and frame formats are unmodified.</DescriptionDetails>
+        </ModuleMetaData>
+        <Includes Source="Self">
+            <Include Path="lib" />
+        </Includes>
+        <Preprocessor>
+            <!-- the symbols of the bundled xxhash get a prefix, as the Makefile of upstream does -->
+            <Define String="XXH_NAMESPACE=LZ4_" />
+            <!-- no symbol of the library is exported by the shared library it is linked into: a copy of the library loaded elsewhere in the process (through another module) cannot take over its calls -->
+            <Define String="LZ4LIB_VISIBILITY=" />
+            <Define String="LZ4FLIB_VISIBILITY=" />
+        </Preprocessor>
+        <Compiler>
+            <CompilerFlags CompilerName="GCC" Flags="-fvisibility=hidden" />
+        </Compiler>
+    </Module>
+</ModuleInfoEntry>

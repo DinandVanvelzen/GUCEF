@@ -1,0 +1,28 @@
+<ModuleInfoEntry>
+    <Module Name="zstd" Type="StaticLibrary" Platform="All">
+        <ModuleMetaData>
+            <License>BSD-3-Clause</License>
+            <SemVer>1.6.0.0</SemVer>
+            <DescriptionHeadline>Zstandard (Meta Platforms): lossless compression library</DescriptionHeadline>
+            <DescriptionDetails>Zstandard v1.6.0 as released upstream, see dependencies/README.txt. The directories lib/common, lib/compress and lib/decompress and the public headers are unmodified; the x86-64 assembly of the Huffman decoder is not part of the build (ZSTD_DISABLE_ASM).</DescriptionDetails>
+        </ModuleMetaData>
+        <Includes Source="Self">
+            <Include Path="lib" />
+        </Includes>
+        <!-- included by relative path ("../common/mem.h") or next to the including file: not search paths -->
+        <Includes Source="ExcludedFromSearchPaths">
+            <Include Path="lib/common" />
+            <Include Path="lib/compress" />
+            <Include Path="lib/decompress" />
+        </Includes>
+        <Preprocessor>
+            <Define String="ZSTD_DISABLE_ASM" />
+            <!-- no symbol of the library is exported by the shared library it is linked into: a copy of the library loaded elsewhere in the process (through another module) cannot take over its calls -->
+            <Define String="ZSTDLIB_VISIBILITY=" />
+            <Define String="ZSTDERRORLIB_VISIBILITY=" />
+        </Preprocessor>
+        <Compiler>
+            <CompilerFlags CompilerName="GCC" Flags="-fvisibility=hidden" />
+        </Compiler>
+    </Module>
+</ModuleInfoEntry>
