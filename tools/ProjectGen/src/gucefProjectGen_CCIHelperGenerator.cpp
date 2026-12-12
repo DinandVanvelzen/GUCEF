@@ -581,6 +581,12 @@ GenerateFilePathListPerTarget( const CProjectInfo& projectInfo                ,
                 TModuleInfoEntryPtrSet::const_iterator m = targetInfo->modules.begin();
                 while ( m != targetInfo->modules.end() )
                 {
+                    // The modules of another project change in the CI of that project
+                    if ( (*m)->IsFromDependencyProject() )
+                    {
+                        ++m;
+                        continue;
+                    }
                     const TModuleInfoPtrMap& moduleInfoPerPlatform = (*m)->GetModulesPerPlatform();
 
                     // Grab all file paths for this platform's module definition
@@ -651,6 +657,12 @@ GeneratePathListPerTarget( const CProjectInfo& projectInfo                ,
                 TModuleInfoEntryPtrSet::const_iterator m = targetInfo->modules.begin();
                 while ( m != targetInfo->modules.end() )
                 {
+                    // The modules of another project change in the CI of that project
+                    if ( (*m)->IsFromDependencyProject() )
+                    {
+                        ++m;
+                        continue;
+                    }
                     const TModuleInfoPtrMap& moduleInfoPerPlatform = (*m)->GetModulesPerPlatform();
 
                     // Grab all paths for this platform's module definition
@@ -721,6 +733,12 @@ GenerateGlobPatternPathListPerTarget( const CProjectInfo& projectInfo           
                 TModuleInfoEntryPtrSet::const_iterator m = targetInfo->modules.begin();
                 while ( m != targetInfo->modules.end() )
                 {
+                    // The modules of another project change in the CI of that project
+                    if ( (*m)->IsFromDependencyProject() )
+                    {
+                        ++m;
+                        continue;
+                    }
                     const TModuleInfoPtrMap& moduleInfoPerPlatform = (*m)->GetModulesPerPlatform();
 
                     // Grab all paths for this platform's module definition

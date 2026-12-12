@@ -22,6 +22,8 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <algorithm>
+
 #ifndef GUCEF_CORE_DVCPPFILEUTILS_H
 #include "dvcppfileutils.h"
 #define GUCEF_CORE_DVCPPFILEUTILS_H
@@ -77,6 +79,58 @@ const CORE::CString CProjectInfo::ClassTypeName = "GUCEF::PROJECTGEN::CProjectIn
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+TDependencyProject::TDependencyProject( void )
+    : name()
+    , rootDir()
+    , rootVariable()
+    , projectDependencies()
+    , inputFingerprint()
+    , isFromPackages( false )
+{GUCEF_TRACE;
+
+}
+
+/*---------------------------------------------------------------------------*/
+
+/**
+ *  An absolute dir in the form used to compare dirs: '/' separators, no '.' or '..' and no trailing separator
+ */
+static CORE::CString
+ToComparableAbsDir( const CORE::CString& dir )
+{GUCEF_TRACE;
+
+    CORE::CString result = CORE::RelativePath( dir, true ).ReplaceChar( '\\', '/' );
+    while ( result.Length() > 1 && result[ result.Length()-1 ] == '/' )
+        result = result.CutChars( 1, false );
+    return result;
+}
+
+/*---------------------------------------------------------------------------*/
+
+/**
+ *  The modules a module refers to by name on any platform: its dependencies, runtime dependencies and logical dependencies
+ */
+static void
+GetNamesOfAllModulesReferenced( const CModuleInfoEntryPtr& moduleInfoEntry ,
+                                TStringSet& names                          )
+{GUCEF_TRACE;
+
+    TModuleInfoPtrMap::const_iterator p = moduleInfoEntry->GetModulesPerPlatform().begin();
+    while ( p != moduleInfoEntry->GetModulesPerPlatform().end() )
+    {
+        const CModuleInfoPtr& moduleInfo = (*p).second;
+        if ( !moduleInfo.IsNULL() )
+        {
+            MergeStringSet( names, moduleInfo->GetNamesOfDependencies(), true );
+            MergeStringSet( names, moduleInfo->GetNamesOfLogicalDependencies(), true );
+            MergeStringSet( names, moduleInfo->GetNamesOfRuntimeDependencies(), true );
+        }
+        ++p;
+    }
+}
+
+/*---------------------------------------------------------------------------*/
+
 CProjectInfo::CProjectInfo( void ) 
     : CORE::CTSharedObjCreator< CProjectInfo, MT::CMutex >( this )
     , rootDirs()
@@ -90,6 +144,8 @@ CProjectInfo::CProjectInfo( void )
     , m_disabledPlatforms()
     , m_projectName()
     , m_inputFingerprint()
+    , m_projectDependencies()
+    , m_dependencyProjects()
     , m_projectTargets()
     , m_rwLock( true )
 {GUCEF_TRACE;
@@ -112,6 +168,8 @@ CProjectInfo::CProjectInfo( const CProjectInfo& src )
     , m_disabledPlatforms( src.m_disabledPlatforms )
     , m_projectName( src.m_projectName )
     , m_inputFingerprint( src.m_inputFingerprint )
+    , m_projectDependencies( src.m_projectDependencies )
+    , m_dependencyProjects( src.m_dependencyProjects )
     , m_projectTargets( src.m_projectTargets )
     , m_rwLock( true )
 {GUCEF_TRACE;
@@ -137,7 +195,7 @@ CProjectInfo::GetExecutables( TModuleInfoEntryPtrSet& executableTargets ,
     while ( i != modules.end() )
     {
         const CModuleInfoEntryPtr& entry = (*i).second;
-        if ( MODULETYPE_EXECUTABLE == entry->GetModuleType( platform ) )
+        if ( MODULETYPE_EXECUTABLE == entry->GetModuleType( platform ) && !entry->IsFromDependencyProject() )
             executableTargets.insert( entry );
         ++i;
     }
@@ -406,11 +464,48 @@ CProjectInfo::GetAllTargets( CProjectTargetInfoBundle& targets     ,
         CProjectTargetInfoPtr fullProjectTarget = targets.GetOrCreatePlatformProjectTarget( GetProjectName(), KnownPlatforms::AllPlatforms );
         fullProjectTarget->projectName = GetProjectName();
         fullProjectTarget->mainModule.Unlink();
-        TStringToModuleInfoEntryPtrMap::const_iterator w = modules.begin();
-        while ( w != modules.end() )
+        if ( !HasDependencyProjects() )
         {
-            fullProjectTarget->modules.insert( (*w).second );
-            ++w;
+            TStringToModuleInfoEntryPtrMap::const_iterator w = modules.begin();
+            while ( w != modules.end() )
+            {
+                fullProjectTarget->modules.insert( (*w).second );
+                ++w;
+            }
+        }
+        else
+        {
+            // The modules of this project and the modules of other projects they use, directly or not
+            TStringSet visited;
+            TStringVector toVisit;
+            TStringToModuleInfoEntryPtrMap::const_iterator w = modules.begin();
+            while ( w != modules.end() )
+            {
+                if ( !(*w).second->IsFromDependencyProject() )
+                    toVisit.push_back( (*w).first );
+                ++w;
+            }
+            while ( !toVisit.empty() )
+            {
+                CORE::CString name = toVisit.back();
+                toVisit.pop_back();
+                if ( !visited.insert( name ).second )
+                    continue;
+                TStringToModuleInfoEntryPtrMap::const_iterator m = modules.find( name );
+                if ( m == modules.end() || (*m).second.IsNULL() )
+                    continue;
+                fullProjectTarget->modules.insert( (*m).second );
+
+                TStringSet referenced;
+                GetNamesOfAllModulesReferenced( (*m).second, referenced );
+                TStringSet::const_iterator r = referenced.begin();
+                while ( r != referenced.end() )
+                {
+                    if ( visited.find( (*r) ) == visited.end() )
+                        toVisit.push_back( (*r) );
+                    ++r;
+                }
+            }
         }
     }
 
@@ -473,6 +568,13 @@ CProjectInfo::GetAllPlatformsUsed( TStringSet& platformList ,
     TStringToModuleInfoEntryPtrMap::const_iterator i = modules.begin();
     while ( i != modules.end() )
     {
+        // The modules of other projects belong to the targets of those projects
+        if ( (*i).second->IsFromDependencyProject() )
+        {
+            ++i;
+            continue;
+        }
+
         const TModuleInfoPtrMap& modulesPerPlatform = (*i).second->GetModulesPerPlatform();
         TModuleInfoPtrMap::const_iterator n = modulesPerPlatform.begin();
         while ( n != modulesPerPlatform.end() )
@@ -3037,6 +3139,101 @@ CProjectInfo::MergeAllBinaryPackageInfoIntoModules( void )
 
 /*---------------------------------------------------------------------------*/
                
+void
+CProjectInfo::DeserializeProjectDependencies( const CORE::CDataNode& projectNode ,
+                                              TStringVector& projectDependencies )
+{GUCEF_TRACE;
+
+    const CORE::CDataNode* dependenciesNode = projectNode.FindChild( "ProjectDependencies" );
+    if ( GUCEF_NULL == dependenciesNode )
+        return;
+
+    projectDependencies.clear();
+    CORE::CDataNode::const_iterator i = dependenciesNode->ConstBegin();
+    while ( i != dependenciesNode->ConstEnd() )
+    {
+        if ( (*i)->GetName() == "ProjectDependency" )
+        {
+            CORE::CString name = (*i)->GetAttributeValueOrChildValueByName( "Name" ).AsString().Trim( true ).Trim( false );
+            if ( !name.IsNULLOrEmpty() )
+                projectDependencies.push_back( name );
+        }
+        ++i;
+    }
+}
+
+/*---------------------------------------------------------------------------*/
+
+void
+CProjectInfo::RewriteModulePaths( CModuleInfoEntry& moduleEntry ,
+                                  bool toPortable               ) const
+{GUCEF_TRACE;
+
+    const CORE::CString moduleDir = moduleEntry.GetAbsolutePathToModuleRootDir();
+    TModuleInfoPtrMap::const_iterator p = moduleEntry.GetModulesPerPlatform().begin();
+    while ( p != moduleEntry.GetModulesPerPlatform().end() )
+    {
+        CModuleInfoPtr moduleInfo = (*p).second;
+        ++p;
+        if ( moduleInfo.IsNULL() )
+            continue;
+
+        TStringSet dependencyIncludeDirs;
+        TStringSet::const_iterator d = moduleInfo->dependencyIncludeDirs.begin();
+        while ( d != moduleInfo->dependencyIncludeDirs.end() )
+        {
+            dependencyIncludeDirs.insert( toPortable ? ToPortablePath( moduleDir, (*d) ) : FromPortablePath( moduleDir, (*d) ) );
+            ++d;
+        }
+        moduleInfo->dependencyIncludeDirs = dependencyIncludeDirs;
+
+        TStringSetMap includeDirs;
+        TStringSetMap::const_iterator n = moduleInfo->GetIncludeDirs().begin();
+        while ( n != moduleInfo->GetIncludeDirs().end() )
+        {
+            includeDirs[ toPortable ? ToPortablePath( moduleDir, (*n).first ) : FromPortablePath( moduleDir, (*n).first ) ] = (*n).second;
+            ++n;
+        }
+        moduleInfo->SetIncludeFiles( includeDirs );
+
+        TStringSetMap sourceDirs;
+        n = moduleInfo->GetSourceDirs().begin();
+        while ( n != moduleInfo->GetSourceDirs().end() )
+        {
+            sourceDirs[ toPortable ? ToPortablePath( moduleDir, (*n).first ) : FromPortablePath( moduleDir, (*n).first ) ] = (*n).second;
+            ++n;
+        }
+        moduleInfo->SetSourceFiles( sourceDirs );
+    }
+}
+
+/*---------------------------------------------------------------------------*/
+
+CModuleInfoEntryPtr
+CProjectInfo::CreatePortableCopy( const CModuleInfoEntryPtr& moduleEntry ) const
+{GUCEF_TRACE;
+
+    // A copy that shares no module info with the original, so that the original keeps its paths
+    CModuleInfoEntryPtr copy = CModuleInfoEntry::CreateSharedObj();
+    copy->SetAbsolutePathToModuleRootDir( moduleEntry->GetAbsolutePathToModuleRootDir() );
+    copy->SetProjectRelativePathToModuleRootDir( moduleEntry->GetProjectRelativePathToModuleRootDir() );
+    copy->SetIsBroken( moduleEntry->IsBroken() );
+    copy->SetProvidedByPackage( moduleEntry->IsProvidedByPackage() );
+    copy->SetOwningProject( moduleEntry->GetOwningProject() );
+    copy->SetDefinitionFileLastModifiedDt( moduleEntry->GetDefinitionFileLastModifiedDt() );
+    TModuleInfoPtrMap::const_iterator p = moduleEntry->GetModulesPerPlatform().begin();
+    while ( p != moduleEntry->GetModulesPerPlatform().end() )
+    {
+        if ( !(*p).second.IsNULL() )
+            copy->SetModuleInfo( CModuleInfo::CreateSharedObjWithParam( *(*p).second ), (*p).first );
+        ++p;
+    }
+    RewriteModulePaths( *copy, true );
+    return copy;
+}
+
+/*---------------------------------------------------------------------------*/
+
 bool 
 CProjectInfo::Serialize( CORE::CDataNode& domRootNode                        ,
                          const CORE::CDataNodeSerializableSettings& settings ) const
@@ -3047,21 +3244,61 @@ CProjectInfo::Serialize( CORE::CDataNode& domRootNode                        ,
     // start from a clean slate
     domRootNode.Clear();
 
+    // With projects this project depends on, only the modules of this project are stored: the others are in the
+    // Project.xml of their own project. Their paths into those projects use the root variable of the project.
+    bool hasDependencyProjects = HasDependencyProjects();
+    size_t moduleCount = modules.size();
+    if ( hasDependencyProjects )
+    {
+        moduleCount = 0;
+        TStringToModuleInfoEntryPtrMap::const_iterator c = modules.begin();
+        while ( c != modules.end() )
+        {
+            if ( !(*c).second->IsFromDependencyProject() )
+                ++moduleCount;
+            ++c;
+        }
+    }
+
     // Add project info
     domRootNode.SetName( "Project" );
-    domRootNode.SetAttribute( "ModuleCount", CORE::ToString( modules.size() ) );
+    domRootNode.SetAttribute( "ModuleCount", CORE::ToString( moduleCount ) );
     domRootNode.SetAttribute( "Name", m_projectName );
     if ( !m_inputFingerprint.IsNULLOrEmpty() )
         domRootNode.SetAttribute( "InputFingerprint", m_inputFingerprint );
+
+    if ( !m_projectDependencies.empty() )
+    {
+        CORE::CDataNode* dependenciesNode = domRootNode.AddChild( "ProjectDependencies" );
+        if GUCEF_PREDICT_TRUE( GUCEF_NULL != dependenciesNode )
+        {
+            TStringVector::const_iterator d = m_projectDependencies.begin();
+            while ( d != m_projectDependencies.end() )
+            {
+                CORE::CDataNode* dependencyNode = dependenciesNode->AddChild( "ProjectDependency" );
+                if GUCEF_PREDICT_TRUE( GUCEF_NULL != dependencyNode )
+                    dependencyNode->SetAttribute( "Name", (*d) );
+                ++d;
+            }
+        }
+    }
 
     // Add info for each module
     TStringToModuleInfoEntryPtrMap::const_iterator i = modules.begin();
     while ( i != modules.end() )
     {
+        if ( hasDependencyProjects && (*i).second->IsFromDependencyProject() )
+        {
+            ++i;
+            continue;
+        }
+
         CORE::CDataNode* moduleNode = domRootNode.AddChild( "ModuleInfoEntry" );
         if GUCEF_PREDICT_TRUE( GUCEF_NULL != moduleNode )
         {       
-            const CModuleInfoEntryPtr& moduleEntry = (*i).second;
+            CModuleInfoEntryPtr moduleEntry = (*i).second;
+            if ( hasDependencyProjects )
+                moduleEntry = CreatePortableCopy( moduleEntry );
             if ( !moduleEntry->Serialize( *moduleNode, settings ) )
             {
                 totalSuccess = false;
@@ -3295,6 +3532,7 @@ CProjectInfo::Deserialize( const CORE::CDataNode& domRootNode                  ,
 
     m_projectName = node->GetAttributeValueOrChildValueByName( "Name" ).AsString( m_projectName );
     m_inputFingerprint = node->GetAttributeValueOrChildValueByName( "InputFingerprint" ).AsString();
+    DeserializeProjectDependencies( *node, m_projectDependencies );
     size_t suggestedNrOfModules = node->GetAttributeValueOrChildValueByName( "ModuleCount" ).AsSizeT();
 
     bool deserializeSuccess = DeserializeModuleEntries( *node, settings, suggestedNrOfModules );
@@ -3766,9 +4004,14 @@ CProjectInfo::GenerateModuleDependencyIncludesInto( CModuleInfoEntryPtr& moduleI
             TStringSet::const_iterator m = dependencyModule->dependencyIncludeDirs.begin();
             while ( m != dependencyModule->dependencyIncludeDirs.end() )
             {
-                CORE::CString dependencyInclDir = relativePath;
-                CORE::AppendToPath( dependencyInclDir, (*m) );
-                dependencyInclDir = CORE::RelativePath( dependencyInclDir );
+                // An absolute dir (a dir in another root that has no relative path to it) stays as it is
+                CORE::CString dependencyInclDir = (*m);
+                if ( !CORE::IsAbsolutePath( dependencyInclDir ) )
+                {
+                    dependencyInclDir = relativePath;
+                    CORE::AppendToPath( dependencyInclDir, (*m) );
+                    dependencyInclDir = CORE::RelativePath( dependencyInclDir );
+                }
                 dependencyInclDir = dependencyInclDir.ReplaceChar( '\\', '/' );
 
                 // Add the constructed include directory to the list of dependency directories
@@ -4290,6 +4533,12 @@ CProjectInfo::GetAllTagsUsed( TStringSet& tagsUsed ) const
     TStringToModuleInfoEntryPtrMap::const_iterator i = modules.begin();
     while ( i != modules.end() )
     {
+        // The tags of another project make targets in that project
+        if ( (*i).second->IsFromDependencyProject() )
+        {
+            ++i;
+            continue;
+        }
         const TModuleInfoPtrMap& modulesPerPlatform = (*i).second->GetModulesPerPlatform();
         TModuleInfoPtrMap::const_iterator n = modulesPerPlatform.begin();
         while ( n != modulesPerPlatform.end() )
@@ -4313,7 +4562,7 @@ CProjectInfo::GetTaggedModules( const CORE::CString& tag              ,
     while ( i != modules.end() )
     {
         const CModuleInfoEntryPtr& entry = (*i).second;
-        if ( entry->HasTag( tag, platform ) )
+        if ( entry->HasTag( tag, platform ) && !entry->IsFromDependencyProject() )
             taggedModules.insert( entry );
         ++i;
     }
@@ -4331,7 +4580,7 @@ CProjectInfo::GetTaggedModulesByName( const CORE::CString& tag            ,
     while ( i != modules.end() )
     {
         const CModuleInfoEntryPtr& entry = (*i).second;
-        if ( entry->HasTag( tag, platform ) )
+        if ( entry->HasTag( tag, platform ) && !entry->IsFromDependencyProject() )
             taggedModuleNames.insert( entry->GetConsensusName() );
         ++i;
     }
@@ -4344,6 +4593,263 @@ CProjectInfo::GetProjectName( void ) const
 {GUCEF_TRACE;
 
     return m_projectName;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const TStringVector&
+CProjectInfo::GetProjectDependencies( void ) const
+{GUCEF_TRACE;
+
+    return m_projectDependencies;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CProjectInfo::SetProjectDependencies( const TStringVector& projectDependencies )
+{GUCEF_TRACE;
+
+    m_projectDependencies = projectDependencies;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const TDependencyProjectVector&
+CProjectInfo::GetDependencyProjects( void ) const
+{GUCEF_TRACE;
+
+    return m_dependencyProjects;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CProjectInfo::AddDependencyProject( const TDependencyProject& dependencyProject )
+{GUCEF_TRACE;
+
+    m_dependencyProjects.push_back( dependencyProject );
+    m_dependencyProjects.back().rootDir = ToComparableAbsDir( dependencyProject.rootDir );
+    if ( m_dependencyProjects.back().rootVariable.IsNULLOrEmpty() )
+        m_dependencyProjects.back().rootVariable = GetProjectRootVariableName( dependencyProject.name );
+}
+
+/*-------------------------------------------------------------------------*/
+
+const TDependencyProject*
+CProjectInfo::FindDependencyProject( const CORE::CString& projectName ) const
+{GUCEF_TRACE;
+
+    TDependencyProjectVector::const_iterator i = m_dependencyProjects.begin();
+    while ( i != m_dependencyProjects.end() )
+    {
+        if ( (*i).name == projectName )
+            return &(*i);
+        ++i;
+    }
+    return GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CProjectInfo::HasDependencyProjects( void ) const
+{GUCEF_TRACE;
+
+    return !m_dependencyProjects.empty();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CProjectInfo::CheckDependencyProjectVisibility( void ) const
+{GUCEF_TRACE;
+
+    bool allVisible = true;
+    TStringToModuleInfoEntryPtrMap::const_iterator m = modules.begin();
+    while ( m != modules.end() )
+    {
+        const CModuleInfoEntryPtr& entry = (*m).second;
+        ++m;
+        if ( entry.IsNULL() || ( entry->IsProvidedByPackage() && !entry->IsFromDependencyProject() ) )
+            continue;
+
+        // The projects whose modules this module can see: its own and the ones its own project lists
+        const CORE::CString& ownProject = entry->IsFromDependencyProject() ? entry->GetOwningProject() : m_projectName;
+        const TStringVector* visibleProjects = &m_projectDependencies;
+        if ( entry->IsFromDependencyProject() )
+        {
+            const TDependencyProject* project = FindDependencyProject( ownProject );
+            if ( GUCEF_NULL == project )
+                continue;
+            visibleProjects = &project->projectDependencies;
+        }
+
+        TStringSet referencedNames;
+        GetNamesOfAllModulesReferenced( entry, referencedNames );
+        TStringSet::const_iterator n = referencedNames.begin();
+        while ( n != referencedNames.end() )
+        {
+            TStringToModuleInfoEntryPtrMap::const_iterator r = modules.find( (*n) );
+            ++n;
+            if ( r == modules.end() || (*r).second.IsNULL() || !(*r).second->IsFromDependencyProject() )
+                continue;
+
+            const CORE::CString& referencedProject = (*r).second->GetOwningProject();
+            if ( referencedProject == ownProject )
+                continue;
+            if ( visibleProjects->end() == std::find( visibleProjects->begin(), visibleProjects->end(), referencedProject ) )
+            {
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CheckDependencyProjectVisibility: Module " + entry->GetConsensusName() +
+                    " of project " + ownProject + " refers to module " + (*r).first + " of project " + referencedProject +
+                    ", which project " + ownProject + " does not list in its project dependencies" );
+                allVisible = false;
+            }
+        }
+    }
+    return allVisible;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const TDependencyProject*
+CProjectInfo::FindDependencyProjectForDir( const CORE::CString& absDir ) const
+{GUCEF_TRACE;
+
+    if ( m_dependencyProjects.empty() )
+        return GUCEF_NULL;
+
+    CORE::CString dir = ToComparableAbsDir( absDir );
+    const TDependencyProject* found = GUCEF_NULL;
+    TDependencyProjectVector::const_iterator i = m_dependencyProjects.begin();
+    while ( i != m_dependencyProjects.end() )
+    {
+        const CORE::CString& root = (*i).rootDir;
+        if ( ( dir == root || dir.StartsWith( root + "/" ) ) &&
+             ( GUCEF_NULL == found || root.Length() > found->rootDir.Length() ) )
+            found = &(*i);
+        ++i;
+    }
+    return found;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CProjectInfo::GetProjectRootVariableName( const CORE::CString& projectName )
+{GUCEF_TRACE;
+
+    CORE::CString upper = projectName.Uppercase();
+    CORE::CString result = "PROJECT_ROOT_";
+    for ( UInt32 i=0; i<upper.Length(); ++i )
+    {
+        char c = upper[ i ];
+        if ( ( c >= 'A' && c <= 'Z' ) || ( c >= '0' && c <= '9' ) )
+            result += c;
+        else
+            result += '_';
+    }
+    return result;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CProjectInfo::GetProjectHomeVariableName( const CORE::CString& rootVariable )
+{GUCEF_TRACE;
+
+    static const CORE::CString prefix = "PROJECT_ROOT_";
+    if ( rootVariable.StartsWith( prefix ) )
+        return rootVariable.CutChars( prefix.Length(), true ) + "_HOME";
+    return rootVariable + "_HOME";
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CProjectInfo::SplitDependencyProjectPath( const CORE::CString& moduleAbsDir ,
+                                          const CORE::CString& path         ,
+                                          CORE::CString& rootVariable       ,
+                                          CORE::CString& remainder          ) const
+{GUCEF_TRACE;
+
+    static const CORE::CString prefix = "$ENVVAR:";
+    if ( m_dependencyProjects.empty() || path.IsNULLOrEmpty() )
+        return false;
+
+    CORE::CString portable = path.StartsWith( prefix ) ? path : ToPortablePath( moduleAbsDir, path );
+    if ( !portable.StartsWith( prefix ) )
+        return false;
+    Int32 end = portable.HasChar( '$', prefix.Length(), true );
+    if ( end < 0 )
+        return false;
+    CORE::CString variable = portable.SubstrFromRange( prefix.Length(), (UInt32) end );
+
+    TDependencyProjectVector::const_iterator i = m_dependencyProjects.begin();
+    while ( i != m_dependencyProjects.end() )
+    {
+        if ( (*i).rootVariable == variable )
+        {
+            rootVariable = variable;
+            remainder = portable.CutChars( (UInt32) end + 1, true ).ReplaceChar( '\\', '/' );
+            return true;
+        }
+        ++i;
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CProjectInfo::ToPortablePath( const CORE::CString& moduleAbsDir ,
+                              const CORE::CString& path         ) const
+{GUCEF_TRACE;
+
+    if ( m_dependencyProjects.empty() || path.IsNULLOrEmpty() || 0 <= path.HasChar( '$', true ) )
+        return path;
+
+    CORE::CString absPath = CORE::IsAbsolutePath( path ) ? path : CORE::CombinePath( moduleAbsDir, path.ReplaceChar( '\\', '/' ) );
+    absPath = ToComparableAbsDir( absPath );
+    const TDependencyProject* project = FindDependencyProjectForDir( absPath );
+    if ( GUCEF_NULL == project )
+        return path;
+
+    // A path within the root of the module's own project stays relative, even when that root is below a loaded one
+    if ( !moduleAbsDir.IsNULLOrEmpty() && project == FindDependencyProjectForDir( moduleAbsDir ) )
+        return path;
+
+    return "$ENVVAR:" + project->rootVariable + "$" + absPath.CutChars( project->rootDir.Length(), true );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CProjectInfo::FromPortablePath( const CORE::CString& moduleAbsDir ,
+                                const CORE::CString& path         ) const
+{GUCEF_TRACE;
+
+    static const CORE::CString prefix = "$ENVVAR:";
+    if ( m_dependencyProjects.empty() || !path.StartsWith( prefix ) )
+        return path;
+
+    Int32 end = path.HasChar( '$', prefix.Length(), true );
+    if ( end < 0 )
+        return path;
+    CORE::CString variable = path.SubstrFromRange( prefix.Length(), (UInt32) end );
+
+    TDependencyProjectVector::const_iterator i = m_dependencyProjects.begin();
+    while ( i != m_dependencyProjects.end() )
+    {
+        if ( (*i).rootVariable == variable )
+        {
+            CORE::CString absPath = (*i).rootDir + path.CutChars( (UInt32) end+1, true );
+            CORE::CString relPath = CORE::GetRelativePathToOtherPathRoot( moduleAbsDir, absPath ).ReplaceChar( '\\', '/' );
+            return relPath.IsNULLOrEmpty() ? CORE::CString( "." ) : relPath;
+        }
+        ++i;
+    }
+    return path;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -4409,6 +4915,11 @@ CProjectInfo::GetInputSettingsDescription( TStringSet& lines ) const
         lines.insert( CORE::CString( "S " ) + gatheringSettings[ i ] + '=' + m_settings.GetValueAlways( gatheringSettings[ i ] ).AsString() );
     }
 
+    // Only when set, so that the fingerprint of a project without project dependencies stays the same
+    CORE::CString projectDependencies = m_settings.GetValueAlways( "projectDependencies" ).AsString();
+    if ( !projectDependencies.IsNULLOrEmpty() )
+        lines.insert( "S projectDependencies=" + projectDependencies );
+
     // The platform definitions decide which dirs hold platform specific files and which names are aliases
     TPlatformDefinitionMap::const_iterator p = m_knownPlatforms.begin();
     while ( p != m_knownPlatforms.end() )
@@ -4469,6 +4980,7 @@ CProjectInfo::SetSetttings( const CORE::CValueList& settings )
     m_settings = settings;
 
     m_projectName = m_settings.GetValueAlways( "projectName" );
+    m_projectDependencies = m_settings.GetValueAlways( "projectDependencies" ).AsString().ParseElements( ';', false );
 
     // Set any global dir excludes per the settings
     globalDirExcludeList = m_settings.GetValueAlways( "dirsToIgnore" ).AsString().ParseElements( ';', false );

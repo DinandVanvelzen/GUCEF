@@ -326,6 +326,12 @@ ProjectGenerator::PerformWork( void )
     }
 
     bool useProjectInfoCache = m_params.GetValueAlways( "useProjectInfoCache", false ).AsBool( false, true );
+    if ( useProjectInfoCache && !projectInfo->GetProjectDependencies().empty() )
+    {
+        // The stored Project.xml holds only the own modules: the dependency projects are loaded on each run
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Not using the stored project information since the project has project dependencies" );
+        useProjectInfoCache = false;
+    }
     bool projectInfoLoadedFromCache = false;
     if ( useProjectInfoCache && !inputFingerprint.IsNULLOrEmpty() )
     {
@@ -374,6 +380,13 @@ ProjectGenerator::PerformWork( void )
                                  projectInfo ,
                                  m_params    );
         projectInfo->SetInputFingerprint( inputFingerprint );
+        if ( infoGatherer.HasDependencyProjectError() )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "Unable to load the project dependencies, see the errors above. No build files are generated" );
+            m_returnCode = 1;
+            CORE::CCoreGlobal::Instance()->GetApplication().Stop();
+            return m_returnCode;
+        }
     }
 
     // Before we hand the data we collected and generated to the generator(s) for the desired output we will check

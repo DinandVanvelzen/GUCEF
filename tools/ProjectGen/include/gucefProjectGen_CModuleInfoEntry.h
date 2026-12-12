@@ -435,6 +435,21 @@ class GUCEF_PROJECTGEN_PUBLIC_CPP CModuleInfoEntry : public CORE::CIDataNodeSeri
 
     bool IsProvidedByPackage( void ) const;
 
+    /**
+     *  The project a module belongs to when it was loaded from the Project.xml of a project this project depends on
+     *  (generator param "projectDependencies"). Empty for a module of the project being generated.
+     *  Such a module is a dependency like any other: no build files are made for it.
+     */
+    void SetOwningProject( const CORE::CString& projectName );
+
+    const CORE::CString& GetOwningProject( void ) const;
+
+    /** Whether the module was loaded from the Project.xml of a project this project depends on */
+    bool IsFromDependencyProject( void ) const;
+
+    /** Whether the module is built elsewhere: it comes from a package or from a project this project depends on */
+    bool IsExternalModule( void ) const;
+
     void SetDefinitionFileLastModifiedDt( const CORE::CDateTime& fileLastModifiedDt );
 
     const CORE::CDateTime& GetDefinitionFileLastModifiedDt( void ) const;
@@ -458,6 +473,7 @@ class GUCEF_PROJECTGEN_PUBLIC_CPP CModuleInfoEntry : public CORE::CIDataNodeSeri
     CORE::CString m_projRelRootDir;                 // the project root relative path to the root of this module's directory tree
     CORE::CDateTime m_definitionFileLastModifiedDt; // When loaded from a file this has the last modified datetime of said file at the time of load
     bool m_isProvidedByPackage;                     // whether the module comes from a package instead of from sources
+    CORE::CString m_owningProject;                  // the project the module was loaded from, empty for a module of this project
 };
 
 typedef CModuleInfoEntry::CModuleInfoEntryPtr CModuleInfoEntryPtr;

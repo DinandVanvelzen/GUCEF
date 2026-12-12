@@ -174,10 +174,12 @@ GetCrossRootCMakePath( const CORE::CString& fromDir, const CORE::CString& toDir 
 /*-------------------------------------------------------------------------*/
 
 /**
- *  Reads the root variables from the parameters, one per variable: cmakegen:RootVariable:<VARIABLE>=<dir>
+ *  Reads the root variables from the parameters, one per variable: cmakegen:RootVariable:<VARIABLE>=<dir>.
+ *  The root of each dependency project uses its variable PROJECT_ROOT_<NAME>, also when a param names that dir.
  */
 static void
-LoadCMakeRootVariables( const CORE::CValueList& params )
+LoadCMakeRootVariables( const CProjectInfo& projectInfo ,
+                        const CORE::CValueList& params  )
 {GUCEF_TRACE;
 
     static const CORE::CString keyPrefix = "cmakegen:RootVariable:";
@@ -197,6 +199,46 @@ LoadCMakeRootVariables( const CORE::CValueList& params )
         }
         ++i;
     }
+
+    const TDependencyProjectVector& dependencyProjects = projectInfo.GetDependencyProjects();
+    TDependencyProjectVector::const_iterator p = dependencyProjects.begin();
+    while ( p != dependencyProjects.end() )
+    {
+        CORE::CString dir = ToComparableDir( (*p).rootDir );
+        CORE::CStringMap::iterator existing = cmakeRootVariables.find( dir );
+        if ( existing != cmakeRootVariables.end() && (*existing).second != (*p).rootVariable )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CMake generator: the root of project " + (*p).name + " uses the variable " + (*p).rootVariable +
+                " instead of " + (*existing).second );
+        }
+        cmakeRootVariables[ dir ] = (*p).rootVariable;
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CMake generator: paths into project " + (*p).name + " at " + dir + " use the variable " + (*p).rootVariable );
+        ++p;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The lines that set the root variable of each dependency project, see GUCEF_project_root() in GUCEFBuildSetup.cmake.
+ *  Empty for a project without project dependencies.
+ */
+static CORE::CString
+GenerateCMakeProjectRootLines( const CProjectInfo& projectInfo )
+{GUCEF_TRACE;
+
+    const TDependencyProjectVector& dependencyProjects = projectInfo.GetDependencyProjects();
+    if ( dependencyProjects.empty() )
+        return CORE::CString::Empty;
+
+    CORE::CString lines = "\n# The roots of the projects this project depends on\n";
+    TDependencyProjectVector::const_iterator p = dependencyProjects.begin();
+    while ( p != dependencyProjects.end() )
+    {
+        lines += "GUCEF_project_root( " + (*p).name + " )\n";
+        ++p;
+    }
+    return lines;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -304,6 +346,20 @@ GenerateCMakeIncludeDirectoriesLines( const CORE::CString& moduleName ,
                 CORE::CString crossRootPath = GetCrossRootCMakePath( moduleDir, dir );
                 if ( !crossRootPath.IsNULLOrEmpty() )
                     path = crossRootPath.ReplaceSubstr( " ", "\\ " );
+            }
+            else
+            if ( 0 > path.HasChar( '$', true ) )
+            {
+                // an absolute path is mapped only when it is in another root that has a variable
+                CORE::CString dir = ToComparableDir( path.ReplaceSubstr( "\\ ", " " ) );
+                CORE::CString crossRootPath = GetCrossRootCMakePath( moduleDir, dir );
+                if ( !crossRootPath.IsNULLOrEmpty() )
+                {
+                    owner = FindModuleOwningDir( dir );
+                    if ( owner == moduleName )
+                        owner.Clear();
+                    path = crossRootPath.ReplaceSubstr( " ", "\\ " );
+                }
             }
 
             if ( hasGroup && owner != groupOwner )
@@ -711,7 +767,7 @@ GenerateCMakeListsFilePlatformFilesSection( const CModuleInfoEntryPtr& moduleInf
                 TStringSet::const_iterator i = platformHeaderFilesDir.begin();
                 while ( i != platformHeaderFilesDir.end() )
                 {
-                    CORE::CString path = CORE::CombinePath( (*n).first, (*i) );
+                    CORE::CString path = CORE::CombinePath( ConvertEnvVarStrings( (*n).first ), (*i) );
                     path = path.ReplaceChar( '\\', '/' );
 
                     // CMake needs spaces in paths to be escaped
@@ -753,7 +809,7 @@ GenerateCMakeListsFilePlatformFilesSection( const CModuleInfoEntryPtr& moduleInf
                 TStringSet::const_iterator i = platformSourceFilesDir.begin();
                 while ( i != platformSourceFilesDir.end() )
                 {
-                    CORE::CString path = CORE::CombinePath( (*n).first, (*i) );
+                    CORE::CString path = CORE::CombinePath( ConvertEnvVarStrings( (*n).first ), (*i) );
                     path = path.ReplaceChar( '\\', '/' );
 
                     // CMake needs spaces in paths to be escaped
@@ -2033,9 +2089,9 @@ WriteCMakeListsFilesToDisk( const CProjectInfo& projectInfo  ,
     while ( i != projectInfo.modules.end() )
     {
         const CModuleInfoEntryPtr& moduleInfoEntry = (*i).second;
-        if ( moduleInfoEntry->IsProvidedByPackage() )
+        if ( moduleInfoEntry->IsExternalModule() )
         {
-            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "No CMakeLists.txt for module " + moduleInfoEntry->GetConsensusName() + ", it comes from a package" );
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "No CMakeLists.txt for module " + moduleInfoEntry->GetConsensusName() + ", it comes from a package or another project" );
         }
         else
         if ( !moduleInfoEntry->HasOnlyLogicalModuleType() )
@@ -2275,6 +2331,7 @@ WriteCMakeTargetsToDisk( const CProjectInfo& projectInfo              ,
 {GUCEF_TRACE;
 
     CORE::CString fileContent = GetCMakeListsFileHeader( addCompileDate );
+    fileContent += GenerateCMakeProjectRootLines( projectInfo );
     CORE::CString targetOutputDir = CORE::CombinePath( targetsOutputDir, projectName );
     
     bool useModuleResolution = HasCMakeForeignModules( targetPlatforms, targetOutputDir );
@@ -3042,6 +3099,7 @@ GenerateCMakeModuleRootFileContent( const CProjectInfo& projectInfo            ,
     bool isCommonHeadersModule = moduleName == commonHeadersModule;
 
     CORE::CString fileContent = GetCMakeListsFileHeader( addCompileDate );
+    fileContent += GenerateCMakeProjectRootLines( projectInfo );
     fileContent += "\n# Packages of the modules " + moduleName + " depends on\n";
 
     // Dependencies for all platforms
@@ -3105,7 +3163,12 @@ GenerateCMakeModuleRootFileContent( const CProjectInfo& projectInfo            ,
                    "  find_package( ${MODULE_DEPENDENCY} CONFIG REQUIRED )\n"
                    "endforeach()\n";
 
-    CORE::CString moduleDir = "${GUCEF_SOURCE_DIR}/" + moduleInfoEntry->GetProjectRelativePathToModuleRootDir().ReplaceChar( '\\', '/' );
+    // The sources of a project that depends on other projects are below its own root variable: GUCEF_SOURCE_DIR holds
+    // the GUCEF build files then, see ProjectModuleRoot.cmt
+    CORE::CString sourceRootVariable = "GUCEF_SOURCE_DIR";
+    if ( !projectInfo.GetDependencyProjects().empty() )
+        sourceRootVariable = CProjectInfo::GetProjectRootVariableName( projectInfo.GetProjectName() );
+    CORE::CString moduleDir = "${" + sourceRootVariable + "}/" + moduleInfoEntry->GetProjectRelativePathToModuleRootDir().ReplaceChar( '\\', '/' );
     if ( MODULETYPE_HEADER_INCLUDE_LOCATION == moduleType )
     {
         // A header location has no build of its own, it is an interface target over its include dirs
@@ -3161,13 +3224,19 @@ WriteCMakeModuleRootsToDisk( const CProjectInfo& projectInfo     ,
                              bool addCompileDate                 )
 {GUCEF_TRACE;
 
-    CORE::CStringMap::iterator t = cmakeAdditionTemplates.find( "moduleroot" );
+    // A project that depends on other projects gets its GUCEF build files from elsewhere than its own root
+    const bool hasDependencyProjects = !projectInfo.GetDependencyProjects().empty();
+    const char* templateName = hasDependencyProjects ? "projectmoduleroot" : "moduleroot";
+    CORE::CStringMap::iterator t = cmakeAdditionTemplates.find( templateName );
     if ( t == cmakeAdditionTemplates.end() )
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "WriteCMakeModuleRootsToDisk: There is no ModuleRoot.cmt template, module roots cannot be generated" );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, CORE::CString( "WriteCMakeModuleRootsToDisk: There is no " ) +
+            ( hasDependencyProjects ? "ProjectModuleRoot.cmt" : "ModuleRoot.cmt" ) + " template, module roots cannot be generated" );
         return;
     }
-    const CORE::CString& rootTemplate = (*t).second;
+    CORE::CString rootTemplate = (*t).second;
+    if ( hasDependencyProjects )
+        rootTemplate = rootTemplate.ReplaceSubstr( "$#$PROJECTROOTVARIABLE$#$", CProjectInfo::GetProjectRootVariableName( projectInfo.GetProjectName() ) );
 
     UInt32 rootCount = 0;
     TStringToModuleInfoEntryPtrMap::const_iterator m = projectInfo.modules.begin();
@@ -3175,7 +3244,7 @@ WriteCMakeModuleRootsToDisk( const CProjectInfo& projectInfo     ,
     {
         const CModuleInfoEntryPtr& moduleInfoEntry = (*m).second;
         TModuleType moduleType = GetCMakeModuleRootType( moduleInfoEntry );
-        if ( MODULETYPE_UNDEFINED != moduleType && !moduleInfoEntry->IsProvidedByPackage() && !ShouldModuleBeIgnored( moduleInfoEntry, KnownPlatforms::AllPlatforms ) )
+        if ( MODULETYPE_UNDEFINED != moduleType && !moduleInfoEntry->IsExternalModule() && !ShouldModuleBeIgnored( moduleInfoEntry, KnownPlatforms::AllPlatforms ) )
         {
             const CORE::CString& moduleName = moduleInfoEntry->GetConsensusName();
             CORE::CString rootDir = CORE::CombinePath( modulesOutputDir, moduleName );
@@ -3235,7 +3304,7 @@ CCMakeProjectGenerator::GenerateProject( const CProjectInfo& projectInfo      ,
     bool taggedOptionsEnabledDefault = params.GetValueAlways( "TaggedOptionsEnabledDefault" ).AsBool( true, true );
     bool splitTargets = params.GetValueAlways( "cmakegen:SplitTargets" ).AsBool( true, true );
 
-    LoadCMakeRootVariables( params );
+    LoadCMakeRootVariables( projectInfo, params );
     LoadCMakeModuleDirOwners( projectInfo );
 
     // Write the gathered info to disk in CMakeList.txt format per module

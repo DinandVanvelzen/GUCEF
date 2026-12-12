@@ -114,6 +114,26 @@ namespace PROJECTGEN {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+/**
+ *  A project this project depends on, loaded from the Project.xml in its root dir.
+ *  See the generator param "projectDependencies".
+ */
+struct GUCEF_PROJECTGEN_PUBLIC_CPP TDependencyProject
+{
+    CORE::CString name;                  // the Name of its Project.xml
+    CORE::CString rootDir;               // the absolute dir that holds its Project.xml
+    CORE::CString rootVariable;          // the variable that stands for rootDir in generated files: PROJECT_ROOT_<NAME>
+    TStringVector projectDependencies;   // the projects it depends on itself, in resolution order
+    CORE::CString inputFingerprint;      // the InputFingerprint of its Project.xml
+    bool isFromPackages;                 // whether its root is a dir of fetched packages instead of a source tree
+
+    TDependencyProject( void );
+};
+
+typedef std::vector< TDependencyProject >   TDependencyProjectVector;
+
+/*-------------------------------------------------------------------------*/
+
 class GUCEF_PROJECTGEN_PUBLIC_CPP CProjectInfo : public CORE::CTSharedObjCreator< CProjectInfo, MT::CMutex > ,
                                                  public CORE::CIDataNodeSerializable ,
                                                  public MT::CILockable
@@ -554,6 +574,71 @@ class GUCEF_PROJECTGEN_PUBLIC_CPP CProjectInfo : public CORE::CTSharedObjCreator
 
     const CORE::CString& GetProjectName( void ) const;
 
+    /**
+     *  The names of the projects this project depends on, in the order its modules resolve their dependencies:
+     *  first the project itself, then these projects in this order. From the generator param "projectDependencies",
+     *  or from the ProjectDependencies section of a loaded Project.xml.
+     */
+    const TStringVector& GetProjectDependencies( void ) const;
+
+    void SetProjectDependencies( const TStringVector& projectDependencies );
+
+    /** All projects loaded for this project: the ones it depends on and, recursively, the ones those depend on */
+    const TDependencyProjectVector& GetDependencyProjects( void ) const;
+
+    void AddDependencyProject( const TDependencyProject& dependencyProject );
+
+    const TDependencyProject* FindDependencyProject( const CORE::CString& projectName ) const;
+
+    bool HasDependencyProjects( void ) const;
+
+    /**
+     *  Checks that each module refers only to modules of its own project, of the projects its project lists as
+     *  dependencies, or of fetched packages. Logs an error per module that refers to a module it cannot see.
+     */
+    bool CheckDependencyProjectVisibility( void ) const;
+
+    /** The loaded project whose root dir holds the given absolute dir, the innermost one. GUCEF_NULL if none does */
+    const TDependencyProject* FindDependencyProjectForDir( const CORE::CString& absDir ) const;
+
+    /**
+     *  The name of the variable that stands for the root dir of a project in generated files: PROJECT_ROOT_<NAME>, with
+     *  the project name in upper case and every character that is not a letter or a digit replaced by '_'
+     */
+    static CORE::CString GetProjectRootVariableName( const CORE::CString& projectName );
+
+    /**
+     *  The name of the environment variable that holds the checkout of a project when its root variable is not set:
+     *  <NAME>_HOME for the root variable PROJECT_ROOT_<NAME>
+     */
+    static CORE::CString GetProjectHomeVariableName( const CORE::CString& rootVariable );
+
+    /**
+     *  Splits a path that points into the root of a loaded project into the root variable of that project and the rest
+     *  of the path: "" or "/<path in that root>". The path is absolute, relative to the given module dir, or starts with
+     *  "$ENVVAR:PROJECT_ROOT_<NAME>$" of a loaded project. Returns false for a path within the root of the module's own
+     *  project and for any other path.
+     */
+    bool SplitDependencyProjectPath( const CORE::CString& moduleAbsDir ,
+                                     const CORE::CString& path         ,
+                                     CORE::CString& rootVariable       ,
+                                     CORE::CString& remainder          ) const;
+
+    /**
+     *  A path of a module of this project as it is written to a Project.xml: a path relative to the module dir that
+     *  points into the root of a loaded project becomes "$ENVVAR:PROJECT_ROOT_<NAME>$/<path in that root>". Other
+     *  paths are returned unchanged.
+     */
+    CORE::CString ToPortablePath( const CORE::CString& moduleAbsDir ,
+                                  const CORE::CString& path         ) const;
+
+    /**
+     *  The reverse of ToPortablePath(): "$ENVVAR:PROJECT_ROOT_<NAME>$/<path>" of a loaded project becomes a path
+     *  relative to the given module dir. Other paths are returned unchanged.
+     */
+    CORE::CString FromPortablePath( const CORE::CString& moduleAbsDir ,
+                                    const CORE::CString& path         ) const;
+
     const CORE::CValueList& GetSettings( void ) const;
 
     void SetSetttings( const CORE::CValueList& settings );
@@ -590,7 +675,20 @@ class GUCEF_PROJECTGEN_PUBLIC_CPP CProjectInfo : public CORE::CTSharedObjCreator
 
     virtual const CORE::CString& GetClassTypeName( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
+    /**
+     *  Rewrites the paths of a module between the in memory form (relative to the module dir) and the form written to
+     *  a Project.xml (paths into another project use its root variable). See ToPortablePath(), FromPortablePath()
+     */
+    void RewriteModulePaths( CModuleInfoEntry& moduleEntry ,
+                             bool toPortable               ) const;
+
+    /** Reads the ProjectDependencies section of the Project node of a Project.xml, if it has one */
+    static void DeserializeProjectDependencies( const CORE::CDataNode& projectNode ,
+                                                TStringVector& projectDependencies );
+
     private:
+
+    CModuleInfoEntryPtr CreatePortableCopy( const CModuleInfoEntryPtr& moduleEntry ) const;
 
     void DeriveAbsModuleRootSubSirsFromProjRelDirs( void );
 
@@ -681,6 +779,8 @@ class GUCEF_PROJECTGEN_PUBLIC_CPP CProjectInfo : public CORE::CTSharedObjCreator
     CORE::CStringSet m_disabledPlatforms;           // platforms which we will ignore for processing
     CORE::CString m_projectName;                    // Name of the overall project
     CORE::CString m_inputFingerprint;               // Fingerprint of the inputs the project information was gathered from
+    TStringVector m_projectDependencies;            // Names of the projects this project depends on, in resolution order
+    TDependencyProjectVector m_dependencyProjects;  // The projects loaded for this project, see AddDependencyProject()
     CProjectTargetInfoBundlePtr m_projectTargets; 
     MT::CReadWriteLock m_rwLock;
 

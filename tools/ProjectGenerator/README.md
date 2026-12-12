@@ -290,6 +290,8 @@ output/
 | `useProjectInfoCache` | Reuse the project information stored in `Project.xml` instead of gathering it again, when its input fingerprint matches the current inputs: the gathering settings, the names of all source and header files and the content of all definition files (`ModuleInfo.xml`, processing instructions, license and semver files). Line ending differences and file timestamps do not affect the fingerprint | `false` |
 | `generators` | Semicolon-separated list of generators | `xml` |
 | `dirsToIgnore` | Semicolon-separated ignore list | Empty |
+| `projectDependencies` | Semicolon-separated names of the projects this project depends on, in resolution order. See [Project Dependencies](#project-dependencies) | Empty |
+| `projectDependencySearchDepth` | How many dir levels below the parent dir of `outputDir` are searched for the `Project.xml` of a project dependency | `3` |
 
 Parameters given on the command line override the `[Bootstrap\Main\AppArgs]` values of the config file. For parameters which take multiple values the command line values come first, followed by the config file values.
 
@@ -333,10 +335,27 @@ Nightly build matrix (Forgejo Actions / GitHub Actions style runners). Generates
 - `cihelpergen:Matrix:PackageProviderTests` - `true` adds a job `package-providers` that runs `projects/CI/packages/test_all_providers.sh` (or the script in `cihelpergen:Matrix:PackageProviderTestScript`) on every push and on a manual run, on the runner of `cihelpergen:Matrix:PackageRunnerLabel`. The job needs no plan, matrix cell or secret and publishes nothing: the tests of the package providers run against package servers on the runner itself
 - `cihelpergen:GenerateGlobPatternPathListPerTarget` - Generate glob patterns
 
+Keys for a project in a subdirectory of its repository, with the CI scripts of another checkout (each empty by default,
+which leaves the workflow as it is):
+- `cihelpergen:Matrix:WorkflowName` - The `name:` of the workflow and its file name without `.yml` (default `gucef-ci`)
+- `cihelpergen:Matrix:WorkflowRootDir` - The dir the workflow is written below (`<dir>/<ForgejoActionsWorkflowsDir>`), the root of the repository; default: every root dir of the project
+- `cihelpergen:Matrix:WorkingDirectory` - The dir of the repository the steps of every job run in (`defaults.run.working-directory`)
+- `cihelpergen:Matrix:PushPaths` - Comma separated path filters of the push trigger, relative to the root of the repository
+- `cihelpergen:Matrix:ScriptsDir` - The dir of the CI scripts in the steps that run them, instead of `projects/CI/scripts`. The shell of the step expands it: `$GUCEF_HOME/projects/CI/scripts`
+- `cihelpergen:Matrix:PrepareCommand` - A step `Prepare` after the checkout of every job that runs this command, for example one that checks out GUCEF and writes `GUCEF_HOME` to `$GITHUB_ENV`
+- `cihelpergen:Matrix:Inputs` - Comma separated extra `workflow_dispatch` inputs, each with `cihelpergen:Matrix:Input:<name>:Description` and `:Default`. Every job has the value as the environment variable `CI_INPUT_<NAME>`: the input of a manual run, else the repository variable `CI_<NAME>`
+
+The scripts then run in that dir: `ci_plan.py` compares the changed files relative to the current dir (`git --relative`)
+with the path lists, and `CI_GLOBAL_PATHS` (comma separated path prefixes, default `projects/CMake/,projects/CI/,.forgejo/`)
+holds the changes that rebuild every product. `ci_cell.sh` builds the project in `CI_PROJECT_DIR` (default the
+repository, `GITHUB_WORKSPACE`).
+
 #### Conan Generator
 Generator name `conan`. Writes `conanfile.py` into the module root (`projects/CMake/modules/<module>`) of every shared library, plugin, static library and header location, next to the `CMakeLists.txt` that the CMake generator writes there. Executables get none. The recipe builds that module root and installs it with `GUCEF_install_module_package`, so the package holds the same CMake config package as the Debian packages: the CMake package is the contract, the feed type only the transport. The recipe is made from the template `ConanRecipe.cnt` in the template dir.
 - `conangen:ModulesDir` - Where the module roots are (default: `cmakegen:ModulesDir`)
 - `conangen:TemplateDir` - Dir with `ConanRecipe.cnt` (default: `cmakegen:TemplateDir`)
+- `conangen:PackageNamePrefix` - Prefix of the package names of the modules of this project (default `gucef-`)
+- `conangen:KeepNamePrefixes` - Comma separated module name prefixes whose package names get no prefix (default `gucef,gup`)
 
 Package names are lowercase and follow the Debian names: `gucefCORE` gives `gucefcore`, `dstorepluginJSONPARSER` gives `gucef-dstorepluginjsonparser`. The package id holds the settings `os`, `arch`, `compiler` and `build_type` and the options `shared`, `allocator` (1 standard, 2 diagnostic), `memtrack_debug` and `memtrack_release`: a consumer with other settings or options gets another package id, and `conan` reports the binary as missing instead of linking an incompatible one. Header locations have the package type `header-library` and no settings, except `gucefHeaders`, which keeps the allocator and memtracking options because `gucef_config.h` is generated from them. The requires between modules are ranges (`[>=V <1]`) of the versions that `projects/CI/scripts/ci_package_plan.py` computes for the Debian packages; scratch versions are required exactly. The package `gucef-cmake-dev` (`projects/CI/conan/gucef-cmake-dev`) holds the build files of `projects/CMake` and is required by `gucefHeaders`.
 
@@ -345,6 +364,64 @@ Package names are lowercase and follow the Debian names: `gucefCORE` gives `guce
 - `premake5gen:TemplateDir` - Template directory for Premake5
 - `premake4gen:PM4OutputDir` - Premake4 output directory
 - `premake5gen:PM5OutputDir` - Premake5 output directory
+
+## Project Dependencies
+
+A project can build on the modules of other projects, each in its own repository, without scanning their trees. Each
+project is generated on its own, with the `xml` generator among its `generators`, which writes its `Project.xml` in
+`outputDir`. A project that depends on others names them in `projectDependencies`:
+
+```
+"projectName"="Investment"
+"generators"="cmake;xml"
+"projectDependencies"="GUCEF"
+```
+
+The generator then loads the modules of each named project from the `Project.xml` in that project's root, and the
+projects that project names in its own `Project.xml`, before them. The loaded modules can be dependencies of the own
+modules. No file is written for them, and they make no targets of their own.
+
+* **Finding a root.** For a project `<NAME>` (its name in upper case, every character outside `[A-Z0-9]` as `_`), in this
+  order: the environment variable `PROJECT_ROOT_<NAME>`; the environment variable `<NAME>_HOME` (`GUCEF_HOME` for GUCEF);
+  the dirs below the parent dir of `outputDir`, down to `projectDependencySearchDepth` levels, breadth first, with a
+  `Project.xml` of that name (two at the same depth are an error); the fetched packages, `share/*/Project.xml` under
+  `packagesDir`. Otherwise the run fails and names the variable to set.
+* **Visibility.** A module can depend on modules of its own project and of the projects its own project lists. A module
+  of A that depends on a module of C, while A lists only B (which lists C), is an error: A has to list C as well.
+* **Unique names.** A module name in two projects is an error. A module that a package feed describes as well comes from
+  the loaded project.
+* **Missing modules.** A module in a loaded `Project.xml` whose dir is gone is an error: regenerate that project.
+* **Errors** stop the run before any file is written, with a non-zero exit code.
+* **Project.xml** of a project with dependencies holds its own modules only, and a `<ProjectDependencies>` section with
+  a `<ProjectDependency Name=".."/>` per listed project. Paths into another project are written as
+  `$ENVVAR:PROJECT_ROOT_<NAME>$/...`. Such a project does not use `useProjectInfoCache`.
+* **CMake.** Paths into another project are written as `${PROJECT_ROOT_<NAME>}/...`. The generated `_ModuleDirs.cmake`
+  and `_ModuleRoot.cmake` files call `GUCEF_project_root( <name> )` (`projects/CMake/GUCEFBuildSetup.cmake`) per
+  project dependency, which finds the root in the same order: `-DPROJECT_ROOT_<NAME>`, the environment, the dirs below
+  the parent dir of the calling project down to `GUCEF_PROJECT_SEARCH_DEPTH` (default `3`), and
+  `PACKAGES_ROOT_PROJECT_ROOT_<NAME>`. `PROJECT_ROOT_GUCEF` is `GUCEF_SOURCE_DIR`.
+* **Module roots and Conan.** The module roots (`cmakegen:ModulesDir`) of such a project are made from
+  `ProjectModuleRoot.cmt`: the module sources are below `${PROJECT_ROOT_<OWN NAME>}`, the root of the project, and the
+  GUCEF build files come from `-DGUCEF_SOURCE_DIR` or `GUCEF_HOME`. Its Conan recipes are made from
+  `ProjectConanRecipe.cnt`: they require the packages of the modules of the other projects under the names those
+  packages have (`gucefcore`, ...), take the build files from the package `gucef-cmake-dev` (a tool requirement, passed
+  as `GUCEF_SOURCE_DIR`) and export only the sources of the project.
+* **Premake and Android.mk.** Paths into another project are written as
+  `( os.getenv( "PROJECT_ROOT_<NAME>" ) or os.getenv( "<NAME>_HOME" ) ) .. "/..."` and as `$(PROJECT_ROOT_<NAME>)/...`,
+  which an Android.mk sets to `$(<NAME>_HOME)` when the environment does not set it.
+* **A file of another project in a module.** `ProjectGenInstructions.xml` adds it with the root variable:
+  `<ITEM NAME="$ENVVAR:PROJECT_ROOT_GUCEF$/tests/gucefWEB_TestApp/src/TestFakeDevToolsBrowser.cpp" TYPE="FILE" />`. The
+  generators write it as `$ENV{PROJECT_ROOT_GUCEF}/...` (CMake; `GUCEFBuildSetup.cmake` exports it), with the premake
+  expression above and as `$(PROJECT_ROOT_GUCEF)/...`. A relative path to the other project would hold the dir layout of
+  one machine.
+* **CI and packages.** The GUCEF scripts in `projects/CI/scripts` build such a project from its own dir
+  (`CI_PROJECT_DIR`). `ci_deb.sh` packages only its own modules, named by `CI_TARGET_PREFIX`, `CI_PACKAGE_PREFIX`,
+  `CI_PACKAGE_KEEP_PREFIXES` and `CI_VENDOR` (`ci_names.sh`), and makes them depend on the packages of the other
+  projects by name and interface (`ci_package_plan.py --foreign`, computed in the checkout that `PROJECT_ROOT_<NAME>`
+  names). `ci_plan.py` reads the target lists of the platform and of `all`.
+* **Shell scripts** use `projects/CI/scripts/project-root.sh <name>` for the same lookup.
+
+A project without `projectDependencies`, such as GUCEF itself, generates the same files as without this feature.
 
 ## Package Feeds
 

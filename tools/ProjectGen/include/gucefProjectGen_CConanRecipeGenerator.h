@@ -57,7 +57,11 @@ namespace PROJECTGEN {
  *
  *  Parameters:
  *    conangen:ModulesDir     where the module roots are (default: cmakegen:ModulesDir)
- *    conangen:TemplateDir    dir with ConanRecipe.cnt, the recipe template (default: cmakegen:TemplateDir)
+ *    conangen:TemplateDir    dir with ConanRecipe.cnt, the recipe template (default: cmakegen:TemplateDir). A project
+ *                            that depends on other projects ("projectDependencies") uses ProjectConanRecipe.cnt
+ *    conangen:PackageNamePrefix  prefix of the package names of the modules of this project (default: gucef-)
+ *    conangen:KeepNamePrefixes   ';' or ',' separated module name prefixes that get no package name prefix (default:
+ *                                gucef,gup)
  */
 class GUCEF_PROJECTGEN_PUBLIC_CPP CConanRecipeGenerator : public CIProjectGenerator
 {
@@ -81,12 +85,30 @@ class GUCEF_PROJECTGEN_PUBLIC_CPP CConanRecipeGenerator : public CIProjectGenera
     static CORE::CString GetPackageName( const CORE::CString& moduleName );
 
     /**
+     *  The Conan package name of a module with the given prefix: lowercase, '_' becomes '-', and the prefix is put in
+     *  front unless the name already starts with one of the kept prefixes
+     */
+    static CORE::CString GetPackageName( const CORE::CString& moduleName        ,
+                                         const CORE::CString& packageNamePrefix ,
+                                         const TStringVector& keepNamePrefixes  );
+
+    /**
      *  The recipe of a module made from the template, empty when the module has no recipe: executables, and modules
      *  that are not CMake modules
      */
     static CORE::CString GenerateRecipe( const CProjectInfo& projectInfo            ,
                                          const CModuleInfoEntryPtr& moduleInfoEntry ,
                                          const CORE::CString& recipeTemplate        );
+
+    /**
+     *  As GenerateRecipe() above, with the package naming of the modules of this project. The modules of the projects
+     *  this project depends on keep the GUCEF naming of GetPackageName( moduleName )
+     */
+    static CORE::CString GenerateRecipe( const CProjectInfo& projectInfo            ,
+                                         const CModuleInfoEntryPtr& moduleInfoEntry ,
+                                         const CORE::CString& recipeTemplate        ,
+                                         const CORE::CString& packageNamePrefix     ,
+                                         const TStringVector& keepNamePrefixes      );
 
     private:
 

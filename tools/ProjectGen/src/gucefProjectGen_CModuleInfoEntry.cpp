@@ -93,6 +93,7 @@ CModuleInfoEntry::CModuleInfoEntry( void )
     , m_projRelRootDir()
     , m_definitionFileLastModifiedDt( CORE::CDateTime::PastMax )
     , m_isProvidedByPackage( false )
+    , m_owningProject()
 {GUCEF_TRACE;
 
 }
@@ -110,6 +111,7 @@ CModuleInfoEntry::CModuleInfoEntry( const CModuleInfoEntry& src )
     , m_projRelRootDir( src.m_projRelRootDir )
     , m_definitionFileLastModifiedDt( src.m_definitionFileLastModifiedDt )
     , m_isProvidedByPackage( src.m_isProvidedByPackage )
+    , m_owningProject( src.m_owningProject )
 {GUCEF_TRACE;
 
 }
@@ -129,6 +131,7 @@ CModuleInfoEntry::CModuleInfoEntry( CModuleInfoEntry&& src ) GUCEF_NOEXCEPT
     , m_projRelRootDir( GUCEF_MOVE( src.m_projRelRootDir ) )
     , m_definitionFileLastModifiedDt( GUCEF_MOVE( src.m_definitionFileLastModifiedDt ) )
     , m_isProvidedByPackage( src.m_isProvidedByPackage )
+    , m_owningProject( GUCEF_MOVE( src.m_owningProject ) )
 {GUCEF_TRACE;
 
 }
@@ -508,6 +511,7 @@ CModuleInfoEntry::operator=( const CModuleInfoEntry& src )
         m_projRelRootDir = src.m_projRelRootDir;
         m_definitionFileLastModifiedDt = src.m_definitionFileLastModifiedDt;
         m_isProvidedByPackage = src.m_isProvidedByPackage;
+        m_owningProject = src.m_owningProject;
         m_consensusName = src.m_consensusName;
     }
     return *this;
@@ -838,6 +842,11 @@ CModuleInfoEntry::Serialize( CORE::CDataNode& domRootNode                       
     if ( m_isProvidedByPackage )
     {
         domRootNode.SetAttribute( "ProvidedByPackage", true );
+    }
+
+    if ( !m_owningProject.IsNULLOrEmpty() )
+    {
+        domRootNode.SetAttribute( "Project", m_owningProject );
     }
 
     if ( m_definitionFileLastModifiedDt != CORE::CDateTime::PastMax )
@@ -1578,6 +1587,7 @@ CModuleInfoEntry::Deserialize( const CORE::CDataNode& domRootNode               
     m_definitionFileLastModifiedDt = domRootNode.GetAttributeValue( "DefFileLastModified", m_definitionFileLastModifiedDt ).AsDateTime( m_definitionFileLastModifiedDt, true );    
 
     m_isProvidedByPackage = domRootNode.GetAttributeValue( "ProvidedByPackage" ).AsBool( m_isProvidedByPackage, true );
+    m_owningProject = domRootNode.GetAttributeValue( "Project" ).AsString( m_owningProject, true );
 
     // Stored project information has each module definition under its exact platform, see CProjectInfo::Serialize()
     bool platformKeysAreExact = domRootNode.GetAttributeValue( "PlatformKeysAreExact" ).AsBool( false, true );
@@ -2053,6 +2063,42 @@ CModuleInfoEntry::IsProvidedByPackage( void ) const
 {GUCEF_TRACE;
 
     return m_isProvidedByPackage;
+}
+
+/*---------------------------------------------------------------------------*/
+
+void
+CModuleInfoEntry::SetOwningProject( const CORE::CString& projectName )
+{GUCEF_TRACE;
+
+    m_owningProject = projectName;
+}
+
+/*---------------------------------------------------------------------------*/
+
+const CORE::CString&
+CModuleInfoEntry::GetOwningProject( void ) const
+{GUCEF_TRACE;
+
+    return m_owningProject;
+}
+
+/*---------------------------------------------------------------------------*/
+
+bool
+CModuleInfoEntry::IsFromDependencyProject( void ) const
+{GUCEF_TRACE;
+
+    return !m_owningProject.IsNULLOrEmpty();
+}
+
+/*---------------------------------------------------------------------------*/
+
+bool
+CModuleInfoEntry::IsExternalModule( void ) const
+{GUCEF_TRACE;
+
+    return m_isProvidedByPackage || !m_owningProject.IsNULLOrEmpty();
 }
 
 /*---------------------------------------------------------------------------*/

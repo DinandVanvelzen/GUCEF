@@ -521,6 +521,91 @@ GeneratePackageProviderTestsJob( const CORE::CValueList& params, const CORE::CSt
 
 /*-------------------------------------------------------------------------*/
 
+/**
+ *  The settings of a workflow of a project in a subdirectory of its repository, or with its CI scripts in another
+ *  checkout. Each is empty by default, which leaves the workflow as it is:
+ *    cihelpergen:Matrix:ScriptsDir         dir of the CI scripts in the steps that run them, instead of projects/CI/scripts
+ *                                          (it may hold a variable that the shell of the step expands: $GUCEF_HOME/...)
+ *    cihelpergen:Matrix:PrepareCommand     a step 'Prepare' after the checkout of every job, which runs this command
+ *    cihelpergen:Matrix:WorkingDirectory   the dir of the repository the steps run in
+ *    cihelpergen:Matrix:Inputs             extra workflow_dispatch inputs, comma separated, each with
+ *                                          cihelpergen:Matrix:Input:<name>:Description and :Default. Every job has the
+ *                                          value as CI_INPUT_<NAME>: the input of a manual run, else the repository
+ *                                          variable CI_<NAME>
+ */
+CORE::CString
+ApplyWorkflowSettings( const CORE::CValueList& params, const CORE::CString& workflow )
+{GUCEF_TRACE;
+
+    CORE::CString yml = workflow;
+
+    CORE::CString scriptsDir = params.GetValueAlways( "cihelpergen:Matrix:ScriptsDir" ).AsString( CORE::CString::Empty, true ).ReplaceChar( '\\', '/' );
+    if ( !scriptsDir.IsNULLOrEmpty() )
+    {
+        yml = yml.ReplaceSubstr( "bash projects/CI/scripts/", "bash " + scriptsDir + "/" );
+        yml = yml.ReplaceSubstr( "python3 projects/CI/scripts/", "python3 " + scriptsDir + "/" );
+    }
+
+    CORE::CString prepareCommand = params.GetValueAlways( "cihelpergen:Matrix:PrepareCommand" ).AsString( CORE::CString::Empty, true );
+    if ( !prepareCommand.IsNULLOrEmpty() )
+    {
+        // after each checkout step and its 'with' block
+        static const CORE::CString stepStart = "      - ";
+        static const CORE::CString stepBody = "        ";
+        CORE::CString::StringVector lines = yml.ParseElements( '\n', true );
+        CORE::CString result;
+        for ( size_t i=0; i<lines.size(); ++i )
+        {
+            result += lines[ i ];
+            if ( i+1 < lines.size() )
+                result += '\n';
+            if ( lines[ i ].StartsWith( stepStart + "uses: " ) && 0 <= lines[ i ].HasSubstr( "checkout", true ) )
+            {
+                while ( i+1 < lines.size() && lines[ i+1 ].StartsWith( stepBody ) )
+                {
+                    ++i;
+                    result += lines[ i ] + '\n';
+                }
+                result += stepStart + "name: Prepare\n" + stepBody + "run: " + prepareCommand + "\n";
+            }
+        }
+        yml = result;
+    }
+
+    CORE::CString jobsHeader;
+    CORE::CString workingDirectory = params.GetValueAlways( "cihelpergen:Matrix:WorkingDirectory" ).AsString( CORE::CString::Empty, true ).ReplaceChar( '\\', '/' );
+    if ( !workingDirectory.IsNULLOrEmpty() )
+        jobsHeader += "defaults:\n  run:\n    working-directory: " + workingDirectory + "\n\n";
+
+    TStringVector inputs = ParseList( params.GetValueAlways( "cihelpergen:Matrix:Inputs" ).AsString( CORE::CString::Empty, true ) );
+    if ( !inputs.empty() )
+    {
+        CORE::CString inputsText;
+        CORE::CString envText = "env:\n";
+        TStringVector::const_iterator i = inputs.begin();
+        while ( i != inputs.end() )
+        {
+            const CORE::CString& name = (*i);
+            CORE::CString description = params.GetValueAlways( "cihelpergen:Matrix:Input:" + name + ":Description" ).AsString( name, true );
+            CORE::CString defaultValue = params.GetValueAlways( "cihelpergen:Matrix:Input:" + name + ":Default" ).AsString( CORE::CString::Empty, true );
+            inputsText += "      " + name + ":\n"
+                          "        description: '" + description.ReplaceSubstr( "'", "''" ) + "'\n"
+                          "        required: false\n"
+                          "        default: '" + defaultValue.ReplaceSubstr( "'", "''" ) + "'\n";
+            envText += "  CI_INPUT_" + name.Uppercase() + ": ${{ inputs." + name + " || vars.CI_" + name.Uppercase() + " }}\n";
+            ++i;
+        }
+        yml = yml.ReplaceSubstr( "  workflow_dispatch:\n    inputs:\n", "  workflow_dispatch:\n    inputs:\n" + inputsText );
+        jobsHeader += envText + "\n";
+    }
+
+    if ( !jobsHeader.IsNULLOrEmpty() )
+        yml = yml.ReplaceSubstr( "\njobs:\n", "\n" + jobsHeader + "jobs:\n" );
+    return yml;
+}
+
+/*-------------------------------------------------------------------------*/
+
 CORE::CString
 GenerateNightlyWorkflow( const CORE::CValueList& params, const CORE::CString& pathToMatrixDir )
 {GUCEF_TRACE;
@@ -543,7 +628,17 @@ GenerateNightlyWorkflow( const CORE::CValueList& params, const CORE::CString& pa
             pushTrigger += "      - " + branches[ i ] + "\n";
             pushBranchList += ( i > 0 ? "," : "" ) + branches[ i ];
         }
+
+        // Only pushes that change these paths of the repository, for a project in a subdirectory of its repository
+        TStringVector paths = ParseList( params.GetValueAlways( "cihelpergen:Matrix:PushPaths" ).AsString( CORE::CString::Empty, true ) );
+        if ( !paths.empty() )
+        {
+            pushTrigger += "    paths:\n";
+            for ( size_t i=0; i<paths.size(); ++i )
+                pushTrigger += "      - '" + paths[ i ] + "'\n";
+        }
     }
+    CORE::CString workflowName = params.GetValueAlways( "cihelpergen:Matrix:WorkflowName" ).AsString( "gucef-ci", true );
 
     // Each cell uploads its report and logs to the generic package registry of this owner when the
     // repository secret CI_REPORT_TOKEN exists (a token of a user that may write packages of the owner)
@@ -611,7 +706,7 @@ GenerateNightlyWorkflow( const CORE::CValueList& params, const CORE::CString& pa
         "# Every cell writes report.json and gzip compressed logs per product, see projects/CI/scripts/ci_cell.sh.\n" +
         packagesHeader +
         imagesHeader +
-        "name: gucef-ci\n"
+        "name: " + workflowName + "\n"
         "\n"
         "on:\n" +
         pushTrigger +
@@ -716,7 +811,7 @@ GenerateNightlyWorkflow( const CORE::CValueList& params, const CORE::CString& pa
     if ( images )
         yml += GenerateImagesJob( params, checkout, pushBranchList, reportOwner, dir );
 
-    return yml;
+    return ApplyWorkflowSettings( params, yml );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -760,14 +855,23 @@ GenerateCIMatrix( const CProjectInfo& projectInfo                  ,
     TStringVector excludedProducts = ParseList( params.GetValueAlways( "cihelpergen:Matrix:ExcludedProducts" ).AsString( "GUCEF_tag_obsolete", true ) );
     totalSuccess = WriteProductsJson( projectInfo, targets, matrixPlatformFilter, pathToTargetsOutputDir, pathToCMakeTargetsOutputDir, matrixDir, productPrefixes, excludedProducts ) && totalSuccess;
 
-    // The workflow is written into every project root, same as the per target workflows
+    // The workflow is written into every project root, same as the per target workflows, or into the root of the
+    // repository that holds the project (cihelpergen:Matrix:WorkflowRootDir) when the project is a subdirectory of it
     CORE::CString workflowsDir = params.GetValueAlways( "cihelpergen:ForgejoActionsWorkflowsDir" ).AsString( ".forgejo/workflows", true );
+    CORE::CString workflowFileName = params.GetValueAlways( "cihelpergen:Matrix:WorkflowName" ).AsString( "gucef-ci", true ) + ".yml";
     CORE::CString workflow = GenerateNightlyWorkflow( params, matrixRelDir );
-    TStringVector::const_iterator m = projectInfo.rootDirs.begin();
-    while ( m != projectInfo.rootDirs.end() )
+    TStringVector workflowRootDirs = projectInfo.rootDirs;
+    CORE::CString workflowRootDir = params.GetValueAlways( "cihelpergen:Matrix:WorkflowRootDir" ).AsString( CORE::CString::Empty, true );
+    if ( !workflowRootDir.IsNULLOrEmpty() )
+    {
+        workflowRootDirs.clear();
+        workflowRootDirs.push_back( CORE::RelativePath( workflowRootDir, true ) );
+    }
+    TStringVector::const_iterator m = workflowRootDirs.begin();
+    while ( m != workflowRootDirs.end() )
     {
         CORE::CString dir = CORE::CombinePath( (*m), workflowsDir ).ReplaceChar( GUCEF_DIRSEPCHAROPPOSITE, GUCEF_DIRSEPCHAR );
-        CORE::CString path = CORE::CombinePath( dir, "gucef-ci.yml" );
+        CORE::CString path = CORE::CombinePath( dir, workflowFileName );
         if ( CORE::CreateDirs( dir ) && CORE::WriteStringAsTextFile( path, workflow ) )
         {
             GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "GenerateCIMatrix: Wrote " + path );

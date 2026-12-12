@@ -93,6 +93,110 @@ include(PreprocessorUtils)
 set(GUCEF_TEMPLATES_DIR "${GUCEF_SOURCE_DIR}/projects/CMake/Templates")
 set(GUCEF_WORK_DIR ${GUCEF_BINARY_DIR})
 
+#####################################################################
+# Roots of projects
+#####################################################################
+
+# The root of the GUCEF project, by the variable name every project root has: PROJECT_ROOT_<NAME>
+if ( NOT DEFINED PROJECT_ROOT_GUCEF )
+  set( PROJECT_ROOT_GUCEF "${GUCEF_SOURCE_DIR}" )
+endif()
+set( ENV{PROJECT_ROOT_GUCEF} "${PROJECT_ROOT_GUCEF}" )
+
+# How deep below the parent dir of a project GUCEF_project_root() looks for the projects it depends on
+if ( NOT DEFINED GUCEF_PROJECT_SEARCH_DEPTH )
+  set( GUCEF_PROJECT_SEARCH_DEPTH 3 )
+endif()
+
+# The name in a Project.xml, read from the start of the file
+function( GUCEF_read_project_xml_name projectXml resultVar )
+  file( READ "${projectXml}" head LIMIT 4096 )
+  string( REGEX MATCH "<Project[ \t\r\n][^>]*[ \t\r\n]Name=\"([^\"]*)\"" match "${head}" )
+  set( ${resultVar} "${CMAKE_MATCH_1}" PARENT_SCOPE )
+endfunction()
+
+# Sets PROJECT_ROOT_<NAME> to the root of the project with that name, a project the calling project depends on.
+# In the order: the variable -DPROJECT_ROOT_<NAME>, the environment variables PROJECT_ROOT_<NAME> and <NAME>_HOME,
+# the dirs below the parent dir of the calling project (the first dir up from the calling file with a Project.xml)
+# down to GUCEF_PROJECT_SEARCH_DEPTH with a Project.xml of that name, the fetched packages (PACKAGES_ROOT_PROJECT_ROOT_<NAME>).
+# The generated ModuleDirs and ModuleRoot files call it for each project dependency.
+function( GUCEF_project_root projectName )
+  string( TOUPPER "${projectName}" upperName )
+  string( REGEX REPLACE "[^A-Z0-9]" "_" upperName "${upperName}" )
+  set( rootVar "PROJECT_ROOT_${upperName}" )
+  set( homeVar "${upperName}_HOME" )
+
+  set( root "" )
+  if ( DEFINED ${rootVar} AND NOT "${${rootVar}}" STREQUAL "" )
+    set( root "${${rootVar}}" )
+  elseif ( DEFINED ENV{${rootVar}} AND NOT "$ENV{${rootVar}}" STREQUAL "" )
+    set( root "$ENV{${rootVar}}" )
+  elseif ( DEFINED ENV{${homeVar}} AND NOT "$ENV{${homeVar}}" STREQUAL "" )
+    set( root "$ENV{${homeVar}}" )
+  endif()
+
+  if ( root STREQUAL "" )
+    # The root of the calling project: the first dir up from the calling file that has a Project.xml
+    set( callerRoot "${CMAKE_CURRENT_LIST_DIR}" )
+    while ( NOT EXISTS "${callerRoot}/Project.xml" )
+      get_filename_component( parentDir "${callerRoot}" DIRECTORY )
+      if ( parentDir STREQUAL callerRoot )
+        set( callerRoot "" )
+        break()
+      endif()
+      set( callerRoot "${parentDir}" )
+    endwhile()
+
+    if ( NOT callerRoot STREQUAL "" )
+      get_filename_component( searchDir "${callerRoot}" DIRECTORY )
+      set( level "${searchDir}" )
+      foreach( depth RANGE 1 ${GUCEF_PROJECT_SEARCH_DEPTH} )
+        set( nextLevel "" )
+        foreach( dir IN LISTS level )
+          file( GLOB children LIST_DIRECTORIES true "${dir}/*" )
+          foreach( child IN LISTS children )
+            get_filename_component( childName "${child}" NAME )
+            if ( IS_DIRECTORY "${child}" AND NOT childName MATCHES "^\\." )
+              list( APPEND nextLevel "${child}" )
+            endif()
+          endforeach()
+        endforeach()
+        set( matches "" )
+        foreach( dir IN LISTS nextLevel )
+          if ( EXISTS "${dir}/Project.xml" )
+            GUCEF_read_project_xml_name( "${dir}/Project.xml" nameInFile )
+            if ( nameInFile STREQUAL projectName )
+              list( APPEND matches "${dir}" )
+            endif()
+          endif()
+        endforeach()
+        list( LENGTH matches matchCount )
+        if ( matchCount GREATER 1 )
+          message( FATAL_ERROR "Project ${projectName} has a Project.xml in several dirs: ${matches}. Set ${rootVar} to the one to use" )
+        endif()
+        if ( matchCount EQUAL 1 )
+          set( root "${matches}" )
+          break()
+        endif()
+        set( level "${nextLevel}" )
+      endforeach()
+    endif()
+  endif()
+
+  if ( root STREQUAL "" AND DEFINED PACKAGES_ROOT_${rootVar} )
+    set( root "${PACKAGES_ROOT_${rootVar}}" )
+  endif()
+
+  if ( root STREQUAL "" )
+    message( FATAL_ERROR "No root for project ${projectName}: set the environment variable ${rootVar} (or ${homeVar}) to its checkout (or fetch its packages)" )
+  endif()
+
+  get_filename_component( root "${root}" ABSOLUTE )
+  set( ${rootVar} "${root}" CACHE PATH "Root of project ${projectName}" FORCE )
+  set( ${rootVar} "${root}" PARENT_SCOPE )
+  set( ENV{${rootVar}} "${root}" )
+endfunction()
+
 
 #####################################################################
 # Set up the basic build environment

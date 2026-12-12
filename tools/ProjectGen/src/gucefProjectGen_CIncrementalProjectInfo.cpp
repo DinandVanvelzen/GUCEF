@@ -119,6 +119,7 @@ CloneEntry( const CModuleInfoEntryPtr& entry )
     clone->SetProjectRelativePathToModuleRootDir( entry->GetProjectRelativePathToModuleRootDir() );
     clone->SetIsBroken( entry->IsBroken() );
     clone->SetProvidedByPackage( entry->IsProvidedByPackage() );
+    clone->SetOwningProject( entry->GetOwningProject() );
     clone->SetDefinitionFileLastModifiedDt( entry->GetDefinitionFileLastModifiedDt() );
 
     const TModuleInfoPtrMap& perPlatform = entry->GetModulesPerPlatform();
@@ -405,6 +406,10 @@ CIncrementalProjectInfo::BuildProjectInfo( const TStringVector* alternateRootDir
     }
 
     CDirCrawlingProjectInfoGatherer gatherer;
+    if ( !gatherer.LoadDependencyProjects( info, m_params ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CIncrementalProjectInfo: Loading the dependency projects failed" );
+    }
     gatherer.AddPackagedModules( info, m_packageFeedDirs, m_params );
 
     if ( !info->BulkPostProcessAllModuleInfo() )

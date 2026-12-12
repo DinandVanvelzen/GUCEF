@@ -81,6 +81,56 @@ ConvertEnvVarStrings( const CORE::CString& inStr )
 
 /*-------------------------------------------------------------------------*/
 
+/**
+ *  For a path into the root of a loaded project (see the generator param "projectDependencies"): the Lua expression of
+ *  that path, built from the environment variable PROJECT_ROOT_<NAME> or else <NAME>_HOME. False for any other path.
+ */
+static bool
+TryGeneratePremake5ProjectRootPathExpression( const CProjectInfo& projectInfo   ,
+                                              const CORE::CString& moduleAbsDir ,
+                                              const CORE::CString& path         ,
+                                              CORE::CString& expression         )
+{GUCEF_TRACE;
+
+    CORE::CString rootVariable;
+    CORE::CString remainder;
+    if ( !projectInfo.SplitDependencyProjectPath( moduleAbsDir, path, rootVariable, remainder ) )
+        return false;
+
+    expression = "( os.getenv( \"" + rootVariable + "\" ) or os.getenv( \"" + CProjectInfo::GetProjectHomeVariableName( rootVariable ) + "\" ) )";
+    if ( !remainder.IsNULLOrEmpty() )
+        expression += " .. \"" + remainder + '\"';
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  For a file of another project that processing instructions add, kept as "$ENVVAR:PROJECT_ROOT_<NAME>$<rest>": the Lua
+ *  expression of its path, built from the environment variable PROJECT_ROOT_<NAME> or else <NAME>_HOME. False for any
+ *  other path.
+ */
+static bool
+TryGeneratePremake5ProjectFileExpression( const CORE::CString& path ,
+                                          CORE::CString& expression )
+{GUCEF_TRACE;
+
+    if ( 0 != path.HasSubstr( "$ENVVAR:PROJECT_ROOT_", true ) )
+        return false;
+    Int32 end = path.HasChar( '$', 8, true );
+    if ( end <= 8 )
+        return false;
+
+    CORE::CString rootVariable = path.SubstrFromRange( 8, (UInt32) end );
+    CORE::CString remainder = path.CutChars( (UInt32) end + 1, true );
+    expression = "( os.getenv( \"" + rootVariable + "\" ) or os.getenv( \"" + CProjectInfo::GetProjectHomeVariableName( rootVariable ) + "\" ) )";
+    if ( !remainder.IsNULLOrEmpty() )
+        expression += " .. \"" + remainder + '\"';
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 const CORE::CString&
 GetPremake5FileHeader( bool addCompileDate = false )
 {GUCEF_TRACE;
@@ -311,18 +361,22 @@ GeneratePremake5FileSection( const CORE::CString& sectionContent ,
         {
             CORE::CString path = (*i).first;
             CORE::AppendToPath( path, (*n) );
-            path = ConvertEnvVarStrings( path );
-
-            path = path.ReplaceChar( '\\', '/' );
+            CORE::CString pathExpression;
+            if ( !TryGeneratePremake5ProjectFileExpression( path.ReplaceChar( '\\', '/' ), pathExpression ) )
+            {
+                path = ConvertEnvVarStrings( path );
+                path = path.ReplaceChar( '\\', '/' );
+                pathExpression = "\"" + path + '\"';
+            }
 
             if ( first )
             {
-                newSectionContent += "  \"" + path + '\"';
+                newSectionContent += "  " + pathExpression;
                 first = false;
             }
             else
             {
-                newSectionContent += ",\n  \"" + path + '\"';
+                newSectionContent += ",\n  " + pathExpression;
             }
             ++n;
         }
@@ -421,15 +475,18 @@ GeneratePremake5FilePlatformFilesSection( const CModuleInfoEntryPtr& moduleInfoE
                     CORE::CString path = (*n).first;
                     CORE::AppendToPath( path, (*i) );
                     path = path.ReplaceChar( '\\', '/' );
+                    CORE::CString pathExpression;
+                    if ( !TryGeneratePremake5ProjectFileExpression( path, pathExpression ) )
+                        pathExpression = "\"" + path + '\"';
 
                     if ( first )
                     {
-                        headerSection += "      \"" + path + '\"';
+                        headerSection += "      " + pathExpression;
                         first = false;
                     }
                     else
                     {
-                        headerSection += ",\n      \"" + path + '\"';
+                        headerSection += ",\n      " + pathExpression;
                     }
                     ++i;
                 }
@@ -456,15 +513,18 @@ GeneratePremake5FilePlatformFilesSection( const CModuleInfoEntryPtr& moduleInfoE
                     CORE::CString path = (*n).first;
                     CORE::AppendToPath( path, (*i) );
                     path = path.ReplaceChar( '\\', '/' );
+                    CORE::CString pathExpression;
+                    if ( !TryGeneratePremake5ProjectFileExpression( path, pathExpression ) )
+                        pathExpression = "\"" + path + '\"';
 
                     if ( first )
                     {
-                        sourceSection += "      \"" + path + '\"';
+                        sourceSection += "      " + pathExpression;
                         first = false;
                     }
                     else
                     {
-                        sourceSection += ",\n      \"" + path + '\"';
+                        sourceSection += ",\n      " + pathExpression;
                     }
                     ++i;
                 }
@@ -515,7 +575,8 @@ GeneratePremake5FilePlatformFilesSection( const CModuleInfoEntryPtr& moduleInfoE
 /*---------------------------------------------------------------------------*/
 
 CORE::CString
-GeneratePremake5ModuleIncludesSection( const CModuleInfoPtr& moduleInfo ,
+GeneratePremake5ModuleIncludesSection( const CProjectInfo& projectInfo  ,
+                                       const CModuleInfoPtr& moduleInfo ,
                                        const CORE::CString& rootDir     )
 {GUCEF_TRACE;
 
@@ -526,15 +587,11 @@ GeneratePremake5ModuleIncludesSection( const CModuleInfoPtr& moduleInfo ,
     TStringSet::const_iterator i = includeDirs.begin();
     while ( i != includeDirs.end() )
     {
-        if ( first )
-        {
-            allRelDependencyPaths += " \"" + ConvertEnvVarStrings( (*i) ) + '\"';
-            first = false;
-        }
-        else
-        {
-            allRelDependencyPaths += ", \"" + ConvertEnvVarStrings( (*i) ) + '\"';
-        }
+        CORE::CString pathExpression;
+        if ( !TryGeneratePremake5ProjectRootPathExpression( projectInfo, rootDir, (*i), pathExpression ) )
+            pathExpression = "\"" + ConvertEnvVarStrings( (*i) ) + '\"';
+        allRelDependencyPaths += CORE::CString( first ? " " : ", " ) + pathExpression;
+        first = false;
         ++i;
     }
 
@@ -545,6 +602,15 @@ GeneratePremake5ModuleIncludesSection( const CModuleInfoPtr& moduleInfo ,
         if ( moduleInfo->IsIncludeDirExcludedFromSearchPaths( (*n).first ) )
         {
             // Per the processing instructions this dir is not to be used as an include search path
+            ++n;
+            continue;
+        }
+
+        CORE::CString pathExpression;
+        if ( TryGeneratePremake5ProjectRootPathExpression( projectInfo, rootDir, (*n).first, pathExpression ) )
+        {
+            allRelDependencyPaths += CORE::CString( first ? " " : ", " ) + pathExpression;
+            first = false;
             ++n;
             continue;
         }
@@ -595,7 +661,8 @@ GeneratePremake5ModuleIncludesSection( const CModuleInfoPtr& moduleInfo ,
 /*---------------------------------------------------------------------------*/
 
 CORE::CString
-GeneratePremake5ModuleIncludesSection( const CModuleInfoEntryPtr& moduleInfoEntry )
+GeneratePremake5ModuleIncludesSection( const CProjectInfo& projectInfo            ,
+                                       const CModuleInfoEntryPtr& moduleInfoEntry )
 {GUCEF_TRACE;
 
     CORE::CString sectionContent;
@@ -606,7 +673,7 @@ GeneratePremake5ModuleIncludesSection( const CModuleInfoEntryPtr& moduleInfoEntr
     if ( i != moduleInfoEntry->GetModulesPerPlatform().end() )
     {
         sectionContent += "\nconfiguration( {} )\n";
-        sectionContent += GeneratePremake5ModuleIncludesSection( (*i).second, moduleInfoEntry->GetAbsolutePathToModuleRootDir() );
+        sectionContent += GeneratePremake5ModuleIncludesSection( projectInfo, (*i).second, moduleInfoEntry->GetAbsolutePathToModuleRootDir() );
     }
 
     // Now add the include paths which are platform specific
@@ -616,7 +683,7 @@ GeneratePremake5ModuleIncludesSection( const CModuleInfoEntryPtr& moduleInfoEntr
         const CORE::CString& platformName = (*i).first;
         if ( platformName != KnownPlatforms::AllPlatforms )
         {
-            CORE::CString platformSection = GeneratePremake5ModuleIncludesSection( (*i).second, moduleInfoEntry->GetAbsolutePathToModuleRootDir() );
+            CORE::CString platformSection = GeneratePremake5ModuleIncludesSection( projectInfo, (*i).second, moduleInfoEntry->GetAbsolutePathToModuleRootDir() );
             if ( platformSection.Length() > 0 )
             {
                 sectionContent += "\nconfiguration( { \"" + platformName.Uppercase() + "\" } )\n" + platformSection;
@@ -1227,7 +1294,7 @@ GeneratePremake5ModuleFileContent( const CProjectInfo& projectInfo            ,
     }
 
     // Add all the include directories for this module
-    fileContent += GeneratePremake5ModuleIncludesSection( moduleInfoEntry );
+    fileContent += GeneratePremake5ModuleIncludesSection( projectInfo, moduleInfoEntry );
 
     // Add the templated addition section which is halfway between a completely manually defined
     // addition and completely autogenerated content
@@ -1253,7 +1320,7 @@ WritePremake5ModuleFilesToDisk( const CProjectInfo& projectInfo       ,
     {
         const CModuleInfoEntryPtr& moduleInfoEntry = (*i).second;
         TModuleType allPlatformsType = moduleInfoEntry->GetModuleType( KnownPlatforms::AllPlatforms );
-        if ( !moduleInfoEntry->IsProvidedByPackage()                       &&
+        if ( !moduleInfoEntry->IsExternalModule()                       &&
              ( MODULETYPE_HEADER_INCLUDE_LOCATION != allPlatformsType )    &&
              ( MODULETYPE_HEADER_INTEGRATE_LOCATION != allPlatformsType )  &&
              ( MODULETYPE_CODE_INTEGRATE_LOCATION != allPlatformsType )    )
@@ -1364,7 +1431,11 @@ GeneratePremake5ProjectFileContent( const CProjectInfo& projectInfo             
                     fileContent += "  location( os.getenv( \"" + premakeOutputDirEnvVar + "\" ) )\n\n";
                 }
                 pathToModuleDir = pathToModuleDir.ReplaceChar( '\\', '/' );
-                orderedIncludeListSection.insert( "  include( \"" + pathToModuleDir + "\" )\n" );
+                CORE::CString moduleDirExpression;
+                if ( TryGeneratePremake5ProjectRootPathExpression( projectInfo, outputDir, moduleInfo->GetAbsolutePathToModuleRootDir(), moduleDirExpression ) )
+                    orderedIncludeListSection.insert( "  include( " + moduleDirExpression + " )\n" );
+                else
+                    orderedIncludeListSection.insert( "  include( \"" + pathToModuleDir + "\" )\n" );
             }
             ++n;
         }

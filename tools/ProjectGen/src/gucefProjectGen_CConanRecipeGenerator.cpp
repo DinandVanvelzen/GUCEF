@@ -257,12 +257,75 @@ CConanRecipeGenerator::GetPackageName( const CORE::CString& moduleName )
 /*-------------------------------------------------------------------------*/
 
 CORE::CString
+CConanRecipeGenerator::GetPackageName( const CORE::CString& moduleName        ,
+                                       const CORE::CString& packageNamePrefix ,
+                                       const TStringVector& keepNamePrefixes  )
+{GUCEF_TRACE;
+
+    CORE::CString name = moduleName.Lowercase().ReplaceChar( '_', '-' );
+    TStringVector::const_iterator i = keepNamePrefixes.begin();
+    while ( i != keepNamePrefixes.end() )
+    {
+        if ( !(*i).IsNULLOrEmpty() && name.StartsWith( (*i).Lowercase() ) )
+            return name;
+        ++i;
+    }
+    return packageNamePrefix + name;
+}
+
+/*-------------------------------------------------------------------------*/
+
+namespace {
+
+/** The package names of the given modules as dict entries of Python: own modules with the naming of this project */
+CORE::CString
+GetPackageNamesText( const CProjectInfo& projectInfo        ,
+                     const TStringSet& modules              ,
+                     const CORE::CString& packageNamePrefix ,
+                     const TStringVector& keepNamePrefixes  )
+{GUCEF_TRACE;
+
+    CORE::CString text;
+    TStringSet::const_iterator m = modules.begin();
+    while ( m != modules.end() )
+    {
+        CModuleInfoEntryPtr entry = projectInfo.GetModuleInfoEntry( (*m) );
+        bool ownModule = !entry.IsNULL() && !entry->IsExternalModule();
+        CORE::CString packageName = ownModule ? CConanRecipeGenerator::GetPackageName( (*m), packageNamePrefix, keepNamePrefixes )
+                                              : CConanRecipeGenerator::GetPackageName( (*m) );
+        text += "\"" + (*m) + "\": \"" + packageName + "\", ";
+        ++m;
+    }
+    return text;
+}
+
+}; /* anonymous namespace */
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
 CConanRecipeGenerator::GenerateRecipe( const CProjectInfo& projectInfo            ,
                                        const CModuleInfoEntryPtr& moduleInfoEntry ,
                                        const CORE::CString& recipeTemplate        )
 {GUCEF_TRACE;
 
-    if ( moduleInfoEntry.IsNULL() || moduleInfoEntry->IsProvidedByPackage() || ShouldModuleBeIgnored( moduleInfoEntry, KnownPlatforms::AllPlatforms ) )
+    TStringVector keepNamePrefixes;
+    keepNamePrefixes.push_back( "gucef" );
+    keepNamePrefixes.push_back( "gup" );
+    return GenerateRecipe( projectInfo, moduleInfoEntry, recipeTemplate, "gucef-", keepNamePrefixes );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CConanRecipeGenerator::GenerateRecipe( const CProjectInfo& projectInfo            ,
+                                       const CModuleInfoEntryPtr& moduleInfoEntry ,
+                                       const CORE::CString& recipeTemplate        ,
+                                       const CORE::CString& packageNamePrefix     ,
+                                       const TStringVector& keepNamePrefixes      )
+{GUCEF_TRACE;
+
+    if ( moduleInfoEntry.IsNULL() || moduleInfoEntry->IsExternalModule() || ShouldModuleBeIgnored( moduleInfoEntry, KnownPlatforms::AllPlatforms ) )
         return CORE::CString::Empty;
 
     const TModuleType moduleType = GetCMakeModuleRootType( moduleInfoEntry );
@@ -326,7 +389,11 @@ CConanRecipeGenerator::GenerateRecipe( const CProjectInfo& projectInfo          
 
     CORE::CString description = moduleName;
     CORE::CString recipe = recipeTemplate;
-    recipe = recipe.ReplaceSubstr( "$#$PACKAGE_NAME$#$", GetPackageName( moduleName ) );
+    TStringSet namedModules = allRequires;
+    namedModules.insert( moduleName );
+    recipe = recipe.ReplaceSubstr( "$#$PACKAGE_NAMES$#$", GetPackageNamesText( projectInfo, namedModules, packageNamePrefix, keepNamePrefixes ) );
+    recipe = recipe.ReplaceSubstr( "$#$PROJECT_NAME$#$", projectInfo.GetProjectName() );
+    recipe = recipe.ReplaceSubstr( "$#$PACKAGE_NAME$#$", GetPackageName( moduleName, packageNamePrefix, keepNamePrefixes ) );
     recipe = recipe.ReplaceSubstr( "$#$MODULE_DIR$#$", moduleDir );
     recipe = recipe.ReplaceSubstr( "$#$MODULE$#$", moduleName );
     recipe = recipe.ReplaceSubstr( "$#$PACKAGE_TYPE$#$", packageType );
@@ -389,7 +456,13 @@ CConanRecipeGenerator::GenerateProject( const CProjectInfo& projectInfo      ,
         return false;
     }
 
-    CORE::CString templatePath = CORE::CombinePath( CORE::RelativePath( templateDir ), "ConanRecipe.cnt" );
+    CORE::CString packageNamePrefix = params.GetValueAlways( "conangen:PackageNamePrefix" ).AsString( "gucef-", true );
+    CORE::CString keepNamePrefixesText = params.GetValueAlways( "conangen:KeepNamePrefixes" ).AsString( "gucef,gup", true );
+    TStringVector keepNamePrefixes = keepNamePrefixesText.ReplaceChar( ';', ',' ).ParseElements( ',', false );
+
+    // A project that depends on other projects requires their packages and gets the GUCEF build files as a package
+    const char* templateName = projectInfo.GetDependencyProjects().empty() ? "ConanRecipe.cnt" : "ProjectConanRecipe.cnt";
+    CORE::CString templatePath = CORE::CombinePath( CORE::RelativePath( templateDir ), templateName );
     CORE::CString recipeTemplate;
     if ( !CORE::LoadTextFileAsString( templatePath, recipeTemplate ) )
     {
@@ -402,7 +475,7 @@ CConanRecipeGenerator::GenerateProject( const CProjectInfo& projectInfo      ,
     TStringToModuleInfoEntryPtrMap::const_iterator m = projectInfo.modules.begin();
     while ( m != projectInfo.modules.end() )
     {
-        CORE::CString recipe = GenerateRecipe( projectInfo, (*m).second, recipeTemplate );
+        CORE::CString recipe = GenerateRecipe( projectInfo, (*m).second, recipeTemplate, packageNamePrefix, keepNamePrefixes );
         if ( !recipe.IsNULLOrEmpty() )
         {
             CORE::CString rootDir = CORE::CombinePath( modulesDir, (*m).second->GetConsensusName() );

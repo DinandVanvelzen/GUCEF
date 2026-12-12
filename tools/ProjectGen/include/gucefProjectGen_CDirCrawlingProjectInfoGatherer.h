@@ -119,6 +119,20 @@ class GUCEF_PROJECTGEN_PUBLIC_CPP CDirCrawlingProjectInfoGatherer : public CIPro
     /** The thread pool GatherModuleDirs() uses when it is given none */
     static const CORE::CString GatherThreadPoolName;
 
+    /**
+     *  Loads the projects named in the generator param "projectDependencies", and the projects they depend on, from
+     *  the Project.xml in their roots. Their modules are added to the project info, marked with their project.
+     *  The root of a project is the env var PROJECT_ROOT_<NAME>, else the env var <NAME>_HOME, else the dir below the
+     *  parent of the own project root (the generator param "outputDir") down to "projectDependencySearchDepth"
+     *  (default 3) that has a Project.xml with that name, else a dir of fetched packages under "packagesDir" with
+     *  share/<x>/Project.xml of that name. Does nothing when the param is not set.
+     */
+    bool LoadDependencyProjects( CProjectInfoPtr projectInfo    ,
+                                 const CORE::CValueList& params );
+
+    /** Whether the last GatherInfo() failed to load the dependency projects, see LoadDependencyProjects() */
+    bool HasDependencyProjectError( void ) const;
+
     /** Adds the modules of fetched packages that are not defined by the sources */
     bool AddPackagedModules( CProjectInfoPtr projectInfo               ,
                              const CORE::CStringSet& packageFeedDirs   ,
@@ -141,6 +155,7 @@ class GUCEF_PROJECTGEN_PUBLIC_CPP CDirCrawlingProjectInfoGatherer : public CIPro
     private:
 
     CORE::ThreadPoolPtr m_threadPool;
+    bool m_dependencyProjectError;
 };
 
 /*-------------------------------------------------------------------------//

@@ -39,6 +39,16 @@
 #define GUCEF_PROJECTGEN_CPROJECTTARGETINFOBUNDLE_H
 #endif /* GUCEF_PROJECTGEN_CPROJECTTARGETINFOBUNDLE_H ? */
 
+#ifndef GUCEF_PROJECTGEN_CCONANRECIPEGENERATOR_H
+#include "gucefProjectGen_CConanRecipeGenerator.h"
+#define GUCEF_PROJECTGEN_CCONANRECIPEGENERATOR_H
+#endif /* GUCEF_PROJECTGEN_CCONANRECIPEGENERATOR_H ? */
+
+#ifndef GUCEF_CORE_DVCPPOSWRAP_H
+#include "DVCPPOSWRAP.h"
+#define GUCEF_CORE_DVCPPOSWRAP_H
+#endif /* GUCEF_CORE_DVCPPOSWRAP_H ? */
+
 #ifndef GUCEF_CORE_CSTOPWATCH_H
 #include "gucefCORE_CStopwatch.h"
 #define GUCEF_CORE_CSTOPWATCH_H
@@ -381,6 +391,103 @@ ModuleSetDifference( const PROJECTGEN::TModuleInfoEntryPtrSet& modules ,
 
 /*-------------------------------------------------------------------------*/
 
+/**
+ *  A library module with a header and a source file, which depends on the given modules
+ */
+static bool
+CreateProjectDependencyTestModule( const CORE::CString& moduleDir    ,
+                                   const CORE::CString& moduleName   ,
+                                   const CORE::CString& dependencies )
+{GUCEF_TRACE;
+
+    CORE::CString dependencyLines;
+    CORE::CStringVector names = dependencies.ParseElements( ';', false );
+    for ( CORE::CStringVector::const_iterator n = names.begin(); n != names.end(); ++n )
+        dependencyLines += "            <Dependency Name=\"" + (*n) + "\" />\n";
+
+    return WriteTestFile( moduleDir, "ModuleInfo.xml",
+                          "<ModuleInfoEntry>\n"
+                          "    <Module Name=\"" + moduleName + "\" Type=\"SharedLibrary\" Platform=\"All\" >\n"
+                          "        <Dependencies>\n" + dependencyLines +
+                          "        </Dependencies>\n"
+                          "    </Module>\n"
+                          "    <Module Platform=\"linux64\" >\n"
+                          "        <Preprocessor>\n"
+                          "            <Define String=\"" + moduleName.Uppercase() + "_ON_LINUX\" />\n"
+                          "        </Preprocessor>\n"
+                          "    </Module>\n"
+                          "</ModuleInfoEntry>\n" ) &&
+           WriteTestFile( CORE::CombinePath( moduleDir, "include" ), moduleName + ".h", "/* public header */\n" ) &&
+           WriteTestFile( CORE::CombinePath( moduleDir, "src" ), moduleName + ".cpp", "/* source */\n" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Gathers the project in rootDir as the generator does, with the given project dependencies, and writes its
+ *  Project.xml when that succeeded
+ */
+static bool
+GatherProjectDependencyTestProject( const CORE::CString& rootDir              ,
+                                    const CORE::CString& projectName          ,
+                                    const CORE::CString& projectDependencies  ,
+                                    PROJECTGEN::CProjectInfoPtr& projectInfo  ,
+                                    bool& dependencyError                     )
+{GUCEF_TRACE;
+
+    projectInfo = PROJECTGEN::CProjectInfo::CreateSharedObj();
+    CORE::CDataNode config( "ProjectGenerator" );
+    CORE::CDataNode* platformDefs = config.AddChild( "PlatformDefinitions" );
+    CORE::CDataNode* linux64 = platformDefs->AddChild( "linux64" );
+    linux64->SetAttribute( "Aliases", "linux;linuxlike" );
+    linux64->SetAttribute( "PlatformDirs", "linux64;linux" );
+    CORE::CDataNode* win64 = platformDefs->AddChild( "win64" );
+    win64->SetAttribute( "Aliases", "mswin;windows" );
+    win64->SetAttribute( "PlatformDirs", "win64;mswin;windows" );
+    projectInfo->ApplyConfig( config );
+
+    CORE::CValueList params;
+    params.Set( "projectName", projectName );
+    params.Set( "outputDir", rootDir );
+    if ( !projectDependencies.IsNULLOrEmpty() )
+        params.Set( "projectDependencies", projectDependencies );
+    projectInfo->SetSetttings( params );
+
+    PROJECTGEN::CDirCrawlingProjectInfoGatherer infoGatherer;
+    PROJECTGEN::TStringVector rootDirs;
+    rootDirs.push_back( rootDir );
+    bool success = infoGatherer.GatherInfo( rootDirs, projectInfo, params );
+    dependencyError = infoGatherer.HasDependencyProjectError();
+    if ( !success || dependencyError )
+        return false;
+
+    CORE::CDataNodeSerializableSettings settings;
+    settings.levelOfDetail = CORE::CDataNodeSerializableSettings::DataNodeSerializableLod_AverageDetails;
+    return projectInfo->Serialize( CORE::CombinePath( rootDir, "Project.xml" ), settings );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Whether one of the include dirs of the module on all platforms ends in the given dir */
+static bool
+HasIncludeDirEndingIn( const PROJECTGEN::CModuleInfoEntryPtr& entry ,
+                       const CORE::CString& dirEnd                 )
+{GUCEF_TRACE;
+
+    if ( entry.IsNULL() )
+        return false;
+    PROJECTGEN::TStringSet dirs;
+    entry->GetIncludeDirsForPlatform( PROJECTGEN::KnownPlatforms::AllPlatforms, dirs, false, true );
+    for ( PROJECTGEN::TStringSet::const_iterator n = dirs.begin(); n != dirs.end(); ++n )
+    {
+        if ( (*n).ReplaceChar( '\\', '/' ).HasSubstr( dirEnd ) >= 0 )
+            return true;
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformGeneratorFeatureTests( void )
 {GUCEF_TRACE;
@@ -692,6 +799,156 @@ PerformGeneratorFeatureTests( void )
                     ASSERT_FALSE( expectedDelta.empty() );
             }
         }
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    // Projects A, B and C in dirs next to each other: A lists B, B lists C. Each project resolves its own dependencies
+    GUCEF_TESTFW_TESTCASE( "Generator: project dependencies load the Project.xml of other projects, recursively, and check visibility" )
+    try
+    {
+        ASSERT_TRUE( EnsureXmlCodecIsAvailable() );
+
+        CORE::CString rootDir = CORE::CombinePath( CORE::TempDir(), "ProjectGen_TestApp_ProjectDependencies" );
+        CORE::DeleteDir( rootDir, true );
+        const char* variables[] = { "PROJECT_ROOT_PGTESTA", "PROJECT_ROOT_PGTESTB", "PROJECT_ROOT_PGTESTC", "PROJECT_ROOT_PGTESTMISSING",
+                                    "PGTESTA_HOME", "PGTESTB_HOME", "PGTESTC_HOME", "PGTESTMISSING_HOME" };
+        for ( UInt32 v=0; v<sizeof( variables )/sizeof( variables[ 0 ] ); ++v )
+            CORE::UnsetEnv( variables[ v ] );
+
+        CORE::CString dirA = CORE::CombinePath( rootDir, "PgTestA" );
+        CORE::CString dirB = CORE::CombinePath( rootDir, "PgTestB" );
+        CORE::CString dirC = CORE::CombinePath( rootDir, "PgTestC" );
+        ASSERT_TRUE( CreateProjectDependencyTestModule( CORE::CombinePath( dirC, "libs/LibC" ), "LibC", "" ) );
+        ASSERT_TRUE( CreateProjectDependencyTestModule( CORE::CombinePath( dirB, "libs/LibB" ), "LibB", "LibC" ) );
+        ASSERT_TRUE( CreateProjectDependencyTestModule( CORE::CombinePath( dirA, "libs/LibA" ), "LibA", "LibB" ) );
+
+        // C has no project dependencies: its Project.xml has no ProjectDependencies section
+        PROJECTGEN::CProjectInfoPtr infoC;
+        bool dependencyError = false;
+        ASSERT_TRUE( GatherProjectDependencyTestProject( dirC, "PgTestC", "", infoC, dependencyError ) );
+        ASSERT_FALSE( infoC->HasDependencyProjects() );
+        CORE::CString xmlC;
+        ASSERT_TRUE( CORE::LoadTextFileAsString( CORE::CombinePath( dirC, "Project.xml" ), xmlC ) );
+        ASSERT_TRUE( xmlC.HasSubstr( "ProjectDependencies" ) < 0 );
+        ASSERT_TRUE( xmlC.HasSubstr( "PROJECT_ROOT_" ) < 0 );
+
+        // B loads C, found next to it. Its Project.xml lists C and refers to C through the root variable of C
+        PROJECTGEN::CProjectInfoPtr infoB;
+        ASSERT_TRUE( GatherProjectDependencyTestProject( dirB, "PgTestB", "PgTestC", infoB, dependencyError ) );
+        ASSERT_FALSE( dependencyError );
+        ASSERT_TRUE( GUCEF_NULL != infoB->FindDependencyProject( "PgTestC" ) );
+        PROJECTGEN::CModuleInfoEntryPtr libCInB = infoB->GetModuleInfoEntry( "LibC" );
+        ASSERT_TRUE( !libCInB.IsNULL() && libCInB->GetOwningProject() == "PgTestC" && libCInB->IsExternalModule() );
+        PROJECTGEN::CModuleInfoEntryPtr libB = infoB->GetModuleInfoEntry( "LibB" );
+        ASSERT_TRUE( !libB.IsNULL() && !libB->IsFromDependencyProject() );
+        ASSERT_TRUE( HasIncludeDirEndingIn( libB, "LibC/include" ) );
+        CORE::CString xmlB;
+        ASSERT_TRUE( CORE::LoadTextFileAsString( CORE::CombinePath( dirB, "Project.xml" ), xmlB ) );
+        ASSERT_TRUE( xmlB.HasSubstr( "<ProjectDependencies" ) >= 0 );
+        ASSERT_TRUE( xmlB.HasSubstr( "Name=\"PgTestC\"" ) >= 0 );
+        ASSERT_TRUE( xmlB.HasSubstr( "$ENVVAR:PROJECT_ROOT_PGTESTC$/libs/LibC/include" ) >= 0 );
+        ASSERT_TRUE( xmlB.HasSubstr( "ProjRelRootDir=\"libs/LibC\"" ) < 0 );
+        ASSERT_TRUE( CORE::GetEnv( "PROJECT_ROOT_PGTESTC" ).ReplaceChar( '\\', '/' ).HasSubstr( "PgTestC" ) >= 0 );
+
+        // A path into C, absolute or as written in Project.xml, splits into the root variable of C and the rest; a path
+        // of B's own does not
+        CORE::CString rootVariable;
+        CORE::CString remainder;
+        ASSERT_TRUE( infoB->SplitDependencyProjectPath( libB->GetAbsolutePathToModuleRootDir(), libCInB->GetAbsolutePathToModuleRootDir(), rootVariable, remainder ) );
+        ASSERT_TRUE( rootVariable == "PROJECT_ROOT_PGTESTC" && remainder == "/libs/LibC" );
+        ASSERT_TRUE( infoB->SplitDependencyProjectPath( libB->GetAbsolutePathToModuleRootDir(), "$ENVVAR:PROJECT_ROOT_PGTESTC$/libs/LibC/include", rootVariable, remainder ) );
+        ASSERT_TRUE( rootVariable == "PROJECT_ROOT_PGTESTC" && remainder == "/libs/LibC/include" );
+        ASSERT_FALSE( infoB->SplitDependencyProjectPath( libB->GetAbsolutePathToModuleRootDir(), "include", rootVariable, remainder ) );
+        ASSERT_FALSE( infoB->SplitDependencyProjectPath( libB->GetAbsolutePathToModuleRootDir(), "$ENVVAR:SOME_OTHER_VARIABLE$/include", rootVariable, remainder ) );
+        ASSERT_TRUE( PROJECTGEN::CProjectInfo::GetProjectHomeVariableName( "PROJECT_ROOT_PGTESTC" ) == "PGTESTC_HOME" );
+
+        // A file of C included in a module of B through the root variable of C keeps its dir in that portable form
+        CORE::CString libBSrcDir = CORE::CombinePath( dirB, "libs/LibB/src" );
+        ASSERT_TRUE( WriteTestFile( libBSrcDir, "ProjectGenInstructions.xml",
+                                    "<PROJECTGENERATOR>\n"
+                                    "    <INCLUDES PLATFORM=\"ALL\">\n"
+                                    "        <ITEM NAME=\"$ENVVAR:PROJECT_ROOT_PGTESTC$/libs/LibC/src/LibC.cpp\" TYPE=\"FILE\" />\n"
+                                    "        <ITEM NAME=\"$ENVVAR:PROJECT_ROOT_PGTESTC$/libs/LibC/include/LibC.h\" TYPE=\"FILE\" />\n"
+                                    "    </INCLUDES>\n"
+                                    "</PROJECTGENERATOR>\n" ) );
+        PROJECTGEN::CProjectInfoPtr infoBWithInclude;
+        ASSERT_TRUE( GatherProjectDependencyTestProject( dirB, "PgTestB", "PgTestC", infoBWithInclude, dependencyError ) );
+        ASSERT_FALSE( dependencyError );
+        PROJECTGEN::CModuleInfoEntryPtr libBWithInclude = infoBWithInclude->GetModuleInfoEntry( "LibB" );
+        PROJECTGEN::CModuleInfoPtr libBAllInfo;
+        if ( !libBWithInclude.IsNULL() )
+            libBAllInfo = libBWithInclude->FindModuleInfoForPlatform( PROJECTGEN::KnownPlatforms::AllPlatforms );
+        ASSERT_TRUE( !libBAllInfo.IsNULL() );
+        if ( !libBAllInfo.IsNULL() )
+        {
+            PROJECTGEN::TStringSetMap::const_iterator s = libBAllInfo->GetSourceDirs().find( "$ENVVAR:PROJECT_ROOT_PGTESTC$/libs/LibC/src" );
+            ASSERT_TRUE( s != libBAllInfo->GetSourceDirs().end() && (*s).second.find( "LibC.cpp" ) != (*s).second.end() );
+            PROJECTGEN::TStringSetMap::const_iterator h = libBAllInfo->GetIncludeDirs().find( "$ENVVAR:PROJECT_ROOT_PGTESTC$/libs/LibC/include" );
+            ASSERT_TRUE( h != libBAllInfo->GetIncludeDirs().end() && (*h).second.find( "LibC.h" ) != (*h).second.end() );
+            ASSERT_TRUE( libBAllInfo->GetSourceDirs().find( "src" ) != libBAllInfo->GetSourceDirs().end() );
+        }
+        ASSERT_TRUE( CORE::DeleteFile( CORE::CombinePath( libBSrcDir, "ProjectGenInstructions.xml" ) ) );
+        ASSERT_TRUE( GatherProjectDependencyTestProject( dirB, "PgTestB", "PgTestC", infoB, dependencyError ) );
+        libB = infoB->GetModuleInfoEntry( "LibB" );
+        libCInB = infoB->GetModuleInfoEntry( "LibC" );
+
+        // The packages of B's own modules are named with B's prefix, those of C keep the GUCEF naming
+        PROJECTGEN::TStringVector keepNamePrefixes;
+        keepNamePrefixes.push_back( "lib" );
+        ASSERT_TRUE( PROJECTGEN::CConanRecipeGenerator::GetPackageName( "LibB", "pgb-", keepNamePrefixes ) == "libb" );
+        ASSERT_TRUE( PROJECTGEN::CConanRecipeGenerator::GetPackageName( "Other_Lib", "pgb-", keepNamePrefixes ) == "pgb-other-lib" );
+        CORE::CString recipeB = PROJECTGEN::CConanRecipeGenerator::GenerateRecipe( *infoB, libB, "$#$PACKAGE_NAME$#$|$#$PACKAGE_NAMES$#$|$#$PROJECT_NAME$#$", "pgb-", PROJECTGEN::TStringVector() );
+        ASSERT_TRUE( recipeB.HasSubstr( "pgb-libb|" ) == 0 );
+        ASSERT_TRUE( recipeB.HasSubstr( "\"LibB\": \"pgb-libb\"" ) >= 0 );
+        ASSERT_TRUE( recipeB.HasSubstr( "\"LibC\": \"gucef-libc\"" ) >= 0 );
+        ASSERT_TRUE( recipeB.HasSubstr( "|PgTestB" ) >= 0 );
+
+        // A loads B, and C because B lists it. A's module reaches LibC through LibB
+        PROJECTGEN::CProjectInfoPtr infoA;
+        ASSERT_TRUE( GatherProjectDependencyTestProject( dirA, "PgTestA", "PgTestB", infoA, dependencyError ) );
+        ASSERT_FALSE( dependencyError );
+        ASSERT_TRUE( infoA->GetDependencyProjects().size() == 2 );
+        if ( infoA->GetDependencyProjects().size() == 2 )
+        {
+            // C is loaded before B since B depends on it
+            ASSERT_TRUE( infoA->GetDependencyProjects()[ 0 ].name == "PgTestC" );
+            ASSERT_TRUE( infoA->GetDependencyProjects()[ 1 ].name == "PgTestB" );
+        }
+        PROJECTGEN::CModuleInfoEntryPtr libBInA = infoA->GetModuleInfoEntry( "LibB" );
+        ASSERT_TRUE( !libBInA.IsNULL() && libBInA->GetOwningProject() == "PgTestB" );
+        ASSERT_TRUE( HasIncludeDirEndingIn( libBInA, "LibC/include" ) );
+        PROJECTGEN::CModuleInfoEntryPtr libA = infoA->GetModuleInfoEntry( "LibA" );
+        ASSERT_TRUE( HasIncludeDirEndingIn( libA, "LibB/include" ) );
+
+        // A module of A that refers to a module of C, which A does not list, cannot see it
+        ASSERT_TRUE( CreateProjectDependencyTestModule( CORE::CombinePath( dirA, "libs/LibA2" ), "LibA2", "LibC" ) );
+        ASSERT_FALSE( GatherProjectDependencyTestProject( dirA, "PgTestA", "PgTestB", infoA, dependencyError ) );
+        ASSERT_TRUE( dependencyError );
+        ASSERT_TRUE( GatherProjectDependencyTestProject( dirA, "PgTestA", "PgTestB;PgTestC", infoA, dependencyError ) );
+        ASSERT_FALSE( dependencyError );
+        CORE::DeleteDir( CORE::CombinePath( dirA, "libs/LibA2" ), true );
+
+        // A project without a root is an error
+        ASSERT_FALSE( GatherProjectDependencyTestProject( dirA, "PgTestA", "PgTestMissing", infoA, dependencyError ) );
+        ASSERT_TRUE( dependencyError );
+
+        // A module name in two projects is an error
+        ASSERT_TRUE( CreateProjectDependencyTestModule( CORE::CombinePath( dirA, "libs/LibC" ), "LibC", "" ) );
+        ASSERT_FALSE( GatherProjectDependencyTestProject( dirA, "PgTestA", "PgTestB", infoA, dependencyError ) );
+        ASSERT_TRUE( dependencyError );
+        CORE::DeleteDir( CORE::CombinePath( dirA, "libs/LibC" ), true );
+
+        // A cycle is an error: C listing A, which lists B, which lists C
+        ASSERT_FALSE( GatherProjectDependencyTestProject( dirC, "PgTestC", "PgTestA", infoC, dependencyError ) );
+        ASSERT_TRUE( dependencyError );
+
+        for ( UInt32 v=0; v<sizeof( variables )/sizeof( variables[ 0 ] ); ++v )
+            CORE::UnsetEnv( variables[ v ] );
+        CORE::DeleteDir( rootDir, true );
     }
     catch( ... )
     {

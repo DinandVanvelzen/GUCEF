@@ -76,8 +76,52 @@ const char* makefileHeader =
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+/**
+ *  For a path into the root of a loaded project (see the generator param "projectDependencies"): the make form of that
+ *  path, "$(PROJECT_ROOT_<NAME>)<rest>". The root variable is added to rootVariablesUsed. False for any other path.
+ */
+static bool
+TryGenerateAndroidProjectRootPath( const CProjectInfo& projectInfo   ,
+                                   const CORE::CString& moduleAbsDir ,
+                                   const CORE::CString& path         ,
+                                   TStringSet& rootVariablesUsed     ,
+                                   CORE::CString& makePath           )
+{GUCEF_TRACE;
+
+    CORE::CString rootVariable;
+    CORE::CString remainder;
+    if ( !projectInfo.SplitDependencyProjectPath( moduleAbsDir, path, rootVariable, remainder ) )
+        return false;
+
+    rootVariablesUsed.insert( rootVariable );
+    makePath = "$(" + rootVariable + ")" + remainder;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Sets each root variable that the environment does not set to <NAME>_HOME */
+static CORE::CString
+GenerateAndroidProjectRootDefaults( const TStringSet& rootVariablesUsed )
+{GUCEF_TRACE;
+
+    CORE::CString section;
+    TStringSet::const_iterator i = rootVariablesUsed.begin();
+    while ( i != rootVariablesUsed.end() )
+    {
+        section += "ifndef " + (*i) + "\n"
+                   "  " + (*i) + " := $(" + CProjectInfo::GetProjectHomeVariableName( (*i) ) + ")\n"
+                   "endif\n\n";
+        ++i;
+    }
+    return section;
+}
+
+/*-------------------------------------------------------------------------*/
+
 CORE::CString
-GenerateContentForAndroidMakefile( const TModuleInfoEntryPairVector& mergeLinks ,
+GenerateContentForAndroidMakefile( const CProjectInfo& projectInfo              ,
+                                   const TModuleInfoEntryPairVector& mergeLinks ,
                                    const CModuleInfo& moduleInfo                ,
                                    const CORE::CString& moduleRoot              ,
                                    bool addGeneratorCompileTimeToOutput         ,
@@ -111,6 +155,7 @@ GenerateContentForAndroidMakefile( const TModuleInfoEntryPairVector& mergeLinks 
     contentPrefix += "@echo Module name: $(LOCAL_MODULE)\n\n";
 
     // Generate the source files section
+    TStringSet rootVariablesUsed;
     CORE::CString srcFilesSection = "LOCAL_SRC_FILES := \\\n";
     bool firstLoop = true;
     TStringSetMap::const_iterator i = moduleInfo.GetSourceDirs().begin();
@@ -129,6 +174,18 @@ GenerateContentForAndroidMakefile( const TModuleInfoEntryPairVector& mergeLinks 
             firstLoop = false;
 
             CORE::CString relFilePath = srcDir;
+            if ( 0 == srcDir.HasSubstr( "$ENVVAR:", true ) )
+            {
+                // a file of another project (processing instructions): $ENVVAR:PROJECT_ROOT_<NAME>$/<path>
+                Int32 end = srcDir.HasChar( '$', 8, true );
+                if ( end > 8 )
+                {
+                    CORE::CString variable = srcDir.SubstrFromRange( 8, (UInt32) end );
+                    if ( 0 == variable.HasSubstr( "PROJECT_ROOT_", true ) )
+                        rootVariablesUsed.insert( variable );
+                }
+                relFilePath = srcDir.ReplaceEnvelopingSubstr( "$ENVVAR:", "$", "$(", ")" );
+            }
             CORE::AppendToPath( relFilePath, (*n) );
 
             srcFilesSection += "  " + relFilePath.ReplaceChar( '\\', '/' );
@@ -163,7 +220,12 @@ GenerateContentForAndroidMakefile( const TModuleInfoEntryPairVector& mergeLinks 
         firstLoop = false;
 
         const CORE::CString& dir = (*i).first;
-        if ( !dir.IsNULLOrEmpty() )
+        CORE::CString makePath;
+        if ( TryGenerateAndroidProjectRootPath( projectInfo, moduleRoot, dir, rootVariablesUsed, makePath ) )
+        {
+            includeFilesSection += "  " + makePath;
+        }
+        else if ( !dir.IsNULLOrEmpty() )
         {
             includeFilesSection += "  $(MY_MODULE_PATH)/" + dir.ReplaceChar( '\\', '/' );
         }
@@ -187,13 +249,19 @@ GenerateContentForAndroidMakefile( const TModuleInfoEntryPairVector& mergeLinks 
         }
         firstLoop = false;
 
-        includeFilesSection += "  $(MY_MODULE_PATH)/" + (*n).ReplaceChar( '\\', '/' );
+        CORE::CString makePath;
+        if ( TryGenerateAndroidProjectRootPath( projectInfo, moduleRoot, (*n), rootVariablesUsed, makePath ) )
+            includeFilesSection += "  " + makePath;
+        else
+            includeFilesSection += "  $(MY_MODULE_PATH)/" + (*n).ReplaceChar( '\\', '/' );
 
         ++n;
     }
 
     // Add some spacing for readability
     includeFilesSection += "\n\n";
+    // the defaults of the root variables come before the first section that uses one
+    srcFilesSection = GenerateAndroidProjectRootDefaults( rootVariablesUsed ) + srcFilesSection;
 
     // Now we add the preprocessor definitions
     CORE::CString preprocessorSection;
@@ -496,7 +564,8 @@ DidMakefileContentChange( const CORE::CString& makefilePath ,
 /*-------------------------------------------------------------------------*/
 
 bool
-CreateAndroidMakefileOnDiskForModule( const TModuleInfoEntryPairVector& mergeLinks ,
+CreateAndroidMakefileOnDiskForModule( const CProjectInfo& projectInfo              ,
+                                      const TModuleInfoEntryPairVector& mergeLinks ,
                                       const CModuleInfo& moduleInfo                ,
                                       const CORE::CString& moduleRoot              ,
                                       bool addGeneratorCompileTimeToOutput         ,
@@ -518,7 +587,8 @@ CreateAndroidMakefileOnDiskForModule( const TModuleInfoEntryPairVector& mergeLin
         return true;
 
     // First we generate the content for the makefile based on the given module information
-    CORE::CString makefileContent = GenerateContentForAndroidMakefile( mergeLinks                      ,
+    CORE::CString makefileContent = GenerateContentForAndroidMakefile( projectInfo                     ,
+                                                                       mergeLinks                      ,
                                                                        moduleInfo                      ,
                                                                        moduleRoot                      ,
                                                                        addGeneratorCompileTimeToOutput ,
@@ -556,7 +626,8 @@ CreateAndroidMakefileOnDiskForModule( const TModuleInfoEntryPairVector& mergeLin
 /*-------------------------------------------------------------------------*/
 
 bool
-CreateAndroidMakefileOnDiskForEachModule( const TModuleInfoEntryPairVector& mergeLinks ,
+CreateAndroidMakefileOnDiskForEachModule( const CProjectInfo& projectInfo              ,
+                                          const TModuleInfoEntryPairVector& mergeLinks ,
                                           bool addGeneratorCompileTimeToOutput         ,
                                           TStringSet& ndkModulesUsed                   )
 {GUCEF_TRACE;
@@ -567,7 +638,15 @@ CreateAndroidMakefileOnDiskForEachModule( const TModuleInfoEntryPairVector& merg
         const CModuleInfoEntry& moduleInfoEntry = (*(*i).first);
         const CModuleInfo& moduleInfo = (*(*i).second);
 
-        if ( !CreateAndroidMakefileOnDiskForModule( mergeLinks                                       ,
+        // A module of a package or of a project this project depends on is built elsewhere
+        if ( moduleInfoEntry.IsExternalModule() )
+        {
+            ++i;
+            continue;
+        }
+
+        if ( !CreateAndroidMakefileOnDiskForModule( projectInfo                                      ,
+                                                    mergeLinks                                       ,
                                                     moduleInfo                                       ,
                                                     moduleInfoEntry.GetAbsolutePathToModuleRootDir() ,
                                                     addGeneratorCompileTimeToOutput                  ,
@@ -652,7 +731,8 @@ FindModuleInfoEntryForMergedInfo( const TModuleInfoEntryPairVector& mergeLinks ,
 /*-------------------------------------------------------------------------*/
 
 CORE::CString
-GenerateContentForAndroidProjectMakefile( const CORE::CString& projectName             ,
+GenerateContentForAndroidProjectMakefile( const CProjectInfo& projectInfo              ,
+                                          const CORE::CString& projectName             ,
                                           const TModuleInfoEntryPairVector& mergeLinks ,
                                           const CORE::CString& outputDir               ,
                                           bool addGeneratorCompileTimeToOutput         ,
@@ -706,6 +786,7 @@ GenerateContentForAndroidProjectMakefile( const CORE::CString& projectName      
     }
 */
     // Include each module's makefile in the order listed as their build order
+    TStringSet rootVariablesUsed;
     CModuleInfoPtr currentModule = FindFirstModuleAccordingToBuildOrder( mergeLinks );
     while ( !currentModule.IsNULL() )
     {
@@ -715,11 +796,19 @@ GenerateContentForAndroidProjectMakefile( const CORE::CString& projectName      
         {
             // Get relative path from the outputDir to the other module
             const CModuleInfoEntryPtr fullModuleInfo = FindModuleInfoEntryForMergedInfo( mergeLinks, currentModule );
-            CORE::CString relativePathToModule = CORE::GetRelativePathToOtherPathRoot( outputDir, fullModuleInfo->GetAbsolutePathToModuleRootDir() );
-            relativePathToModule = relativePathToModule.ReplaceChar( '\\', '/' );
+            CORE::CString makePath;
+            if ( TryGenerateAndroidProjectRootPath( projectInfo, outputDir, fullModuleInfo->GetAbsolutePathToModuleRootDir(), rootVariablesUsed, makePath ) )
+            {
+                moduleListSection += "MY_MODULE_PATH := " + makePath + "\n";
+            }
+            else
+            {
+                CORE::CString relativePathToModule = CORE::GetRelativePathToOtherPathRoot( outputDir, fullModuleInfo->GetAbsolutePathToModuleRootDir() );
+                relativePathToModule = relativePathToModule.ReplaceChar( '\\', '/' );
 
-            // Add entry for this module to the project file
-            moduleListSection += "MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/" + relativePathToModule + "\n";
+                // Add entry for this module to the project file
+                moduleListSection += "MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/" + relativePathToModule + "\n";
+            }
             moduleListSection += "include $(MY_MODULE_PATH)/Android.mk\n\n";
         }
 
@@ -727,13 +816,14 @@ GenerateContentForAndroidProjectMakefile( const CORE::CString& projectName      
         currentModule = FindNextModuleAccordingToBuildOrder( mergeLinks, currentModule );
     }
 
-    return contentPrefix + moduleListSection;
+    return contentPrefix + GenerateAndroidProjectRootDefaults( rootVariablesUsed ) + moduleListSection;
 }
 
 /*-------------------------------------------------------------------------*/
 
 bool
-CreateAndroidProjectMakefileOnDisk( const CORE::CString& projectName             ,
+CreateAndroidProjectMakefileOnDisk( const CProjectInfo& projectInfo              ,
+                                    const CORE::CString& projectName             ,
                                     const TModuleInfoEntryPairVector& mergeLinks ,
                                     const CORE::CString& outputDir               ,
                                     bool addGeneratorCompileTimeToOutput         ,
@@ -743,7 +833,8 @@ CreateAndroidProjectMakefileOnDisk( const CORE::CString& projectName            
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Generating Android makefile content for overall project file regarding project \"" + projectName + "\"" );
 
     // First we generate the content for the makefile based on the given module information
-    CORE::CString makefileContent = GenerateContentForAndroidProjectMakefile( projectName                     ,
+    CORE::CString makefileContent = GenerateContentForAndroidProjectMakefile( projectInfo                     ,
+                                                                              projectName                     ,
                                                                               mergeLinks                      ,
                                                                               outputDir                       ,
                                                                               addGeneratorCompileTimeToOutput ,
@@ -801,7 +892,8 @@ WriteAndroidTargetsToDisk( const CProjectInfo& projectInfo               ,
     {
         // Now we can create the overall project file which refers to each of the make files
         // we just created per module.
-        CreateAndroidProjectMakefileOnDisk( projectName     ,
+        CreateAndroidProjectMakefileOnDisk( projectInfo     ,
+                                            projectName     ,
                                             mergeLinks      ,
                                             targetOutputDir ,
                                             addCompileDate  ,
@@ -932,7 +1024,8 @@ CAndroidMakefileGenerator::GenerateProject( const CProjectInfo& projectInfo     
 
     // First we create a makefile per module on disk
     TStringSet ndkModulesUsed;
-    if ( CreateAndroidMakefileOnDiskForEachModule( mergeLinks                      ,
+    if ( CreateAndroidMakefileOnDiskForEachModule( projectInfo                     ,
+                                                   mergeLinks                      ,
                                                    addGeneratorCompileTimeToOutput ,
                                                    ndkModulesUsed                  ) )
     {

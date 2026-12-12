@@ -635,10 +635,22 @@ IncludeEntriesAsSpecifiedForFile( const TDirProcessingInstructions& allInstructi
             if ( IsStringInList( fileTypes, false, fileExt ) )
             {
                 CORE::CString filename = CORE::ExtractFilename( fullEntry );
-                CORE::CString path = currentPath;
-                CORE::AppendToPath( path, fullEntry.CutChars( filename.Length(), false ) );
-                path = CORE::RelativePath( path );
-                path = path.ReplaceChar( '\\', '/' );
+                CORE::CString path;
+                if ( 0 == fullEntry.HasSubstr( "$ENVVAR:", true ) )
+                {
+                    // A file of another project, as $ENVVAR:PROJECT_ROOT_<NAME>$/<path>: the dir stays in that portable
+                    // form, which the generators write with the root variable of the project
+                    path = fullEntry.CutChars( filename.Length(), false ).ReplaceChar( '\\', '/' );
+                    while ( path.Length() > 0 && '/' == path[ path.Length()-1 ] )
+                        path = path.CutChars( 1, false );
+                }
+                else
+                {
+                    path = currentPath;
+                    CORE::AppendToPath( path, fullEntry.CutChars( filename.Length(), false ) );
+                    path = CORE::RelativePath( path );
+                    path = path.ReplaceChar( '\\', '/' );
+                }
 
                 allEntries[ path ].insert( filename );
                 GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Included the file \"" + filename + "\" based on the include list for this dir using path " + path );
@@ -2724,6 +2736,391 @@ AddPackagedModules( CProjectInfoPtr projectInfo           ,
 
 /*-------------------------------------------------------------------------*/
 
+/**
+ *  The Name of the Project node of a Project.xml, read from the start of the file only: a Project.xml can be large
+ */
+static CORE::CString
+ReadNameOfProjectXml( const CORE::CString& path )
+{GUCEF_TRACE;
+
+    FILE* file = fopen( path.C_String(), "rb" );
+    if ( GUCEF_NULL == file )
+        return CORE::CString::Empty;
+    char buffer[ 4096 ];
+    size_t bytesRead = fread( buffer, 1, sizeof( buffer )-1, file );
+    fclose( file );
+    buffer[ bytesRead ] = '\0';
+
+    std::string head( buffer );
+    size_t start = head.find( "<Project" );
+    while ( std::string::npos != start && start+8 < head.size() && !isspace( (unsigned char) head[ start+8 ] ) && '>' != head[ start+8 ] )
+        start = head.find( "<Project", start+8 );
+    if ( std::string::npos == start )
+        return CORE::CString::Empty;
+    size_t end = head.find( '>', start );
+    if ( std::string::npos == end )
+        return CORE::CString::Empty;
+
+    std::string tag = head.substr( start, end-start );
+    size_t attr = tag.find( "Name=\"" );
+    while ( std::string::npos != attr && !isspace( (unsigned char) tag[ attr-1 ] ) )
+        attr = tag.find( "Name=\"", attr+6 );
+    if ( std::string::npos == attr )
+        return CORE::CString::Empty;
+    size_t valueEnd = tag.find( '"', attr+6 );
+    if ( std::string::npos == valueEnd )
+        return CORE::CString::Empty;
+    return CORE::CString( tag.substr( attr+6, valueEnd-attr-6 ).c_str() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The subdirs of a dir, without the hidden ones */
+static void
+GetSubDirs( const CORE::CString& dir, TStringVector& subDirs )
+{GUCEF_TRACE;
+
+    CORE::SDI_Data* data = CORE::DI_First_Dir_Entry( dir.C_String() );
+    if ( GUCEF_NULL == data )
+        return;
+    TStringSet names;
+    do
+    {
+        CORE::CString name = CORE::DI_Name( data );
+        if ( 0 == CORE::DI_Is_It_A_File( data ) && !name.IsNULLOrEmpty() && '.' != name[ 0 ] )
+            names.insert( name );
+    }
+    while ( 0 != CORE::DI_Next_Dir_Entry( data ) );
+    CORE::DI_Cleanup( data );
+
+    TStringSet::const_iterator n = names.begin();
+    while ( n != names.end() )
+    {
+        subDirs.push_back( CORE::CombinePath( dir, (*n) ) );
+        ++n;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Finds the dir with a Project.xml of the given project name below the parent dir of the consumer's root, breadth
+ *  first, down to maxDepth. Two matches at the same depth are an error. Not found leaves foundRoot empty.
+ */
+static bool
+FindProjectRootInSiblingDirs( const CORE::CString& consumerRootDir ,
+                              const CORE::CString& projectName     ,
+                              UInt32 maxDepth                      ,
+                              CORE::CString& foundRoot             )
+{GUCEF_TRACE;
+
+    foundRoot.Clear();
+    CORE::CString consumerRoot = CORE::RelativePath( consumerRootDir, true ).ReplaceChar( '\\', '/' );
+    while ( consumerRoot.Length() > 1 && consumerRoot[ consumerRoot.Length()-1 ] == '/' )
+        consumerRoot = consumerRoot.CutChars( 1, false );
+
+    TStringVector level;
+    level.push_back( CORE::StripLastSubDir( consumerRoot ) );
+    for ( UInt32 depth=1; depth<=maxDepth; ++depth )
+    {
+        TStringVector nextLevel;
+        TStringVector::const_iterator d = level.begin();
+        while ( d != level.end() )
+        {
+            GetSubDirs( (*d), nextLevel );
+            ++d;
+        }
+
+        TStringVector matches;
+        d = nextLevel.begin();
+        while ( d != nextLevel.end() )
+        {
+            CORE::CString projectXml = CORE::CombinePath( (*d), "Project.xml" );
+            if ( CORE::FileExists( projectXml ) && ReadNameOfProjectXml( projectXml ) == projectName )
+                matches.push_back( (*d) );
+            ++d;
+        }
+
+        if ( matches.size() > 1 )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "FindProjectRootInSiblingDirs: Project " + projectName + " has a Project.xml in both " +
+                matches[ 0 ] + " and " + matches[ 1 ] + ". Set the environment variable " + CProjectInfo::GetProjectRootVariableName( projectName ) +
+                " to the one to use" );
+            return false;
+        }
+        if ( 1 == matches.size() )
+        {
+            foundRoot = matches[ 0 ];
+            return true;
+        }
+        level = nextLevel;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Finds the dir with share/<x>/Project.xml of the given project name in the fetched packages */
+static CORE::CString
+FindProjectRootInPackages( const CORE::CString& packagesDir ,
+                           const CORE::CString& projectName )
+{GUCEF_TRACE;
+
+    TStringVector packageDirs;
+    packageDirs.push_back( packagesDir );
+    GetSubDirs( packagesDir, packageDirs );
+
+    TStringVector::const_iterator p = packageDirs.begin();
+    while ( p != packageDirs.end() )
+    {
+        TStringVector shareDirs;
+        GetSubDirs( CORE::CombinePath( (*p), "share" ), shareDirs );
+        ++p;
+
+        TStringVector::const_iterator d = shareDirs.begin();
+        while ( d != shareDirs.end() )
+        {
+            CORE::CString projectXml = CORE::CombinePath( (*d), "Project.xml" );
+            if ( CORE::FileExists( projectXml ) && ReadNameOfProjectXml( projectXml ) == projectName )
+                return (*d);
+            ++d;
+        }
+    }
+    return CORE::CString::Empty;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The root of a dependency project, in the order: the env var PROJECT_ROOT_<NAME>, the env var <NAME>_HOME, the
+ *  sibling dirs of the consumer's root, the fetched packages
+ */
+static bool
+ResolveProjectRoot( const CORE::CString& projectName     ,
+                    const CORE::CString& consumerRootDir ,
+                    const CORE::CValueList& params       ,
+                    CORE::CString& projectRoot           ,
+                    bool& isFromPackages                 )
+{GUCEF_TRACE;
+
+    isFromPackages = false;
+    CORE::CString rootVariable = CProjectInfo::GetProjectRootVariableName( projectName );
+    CORE::CString homeVariable = rootVariable.CutChars( 13, true ) + "_HOME";
+
+    projectRoot = CORE::GetEnv( rootVariable ).Trim( true ).Trim( false );
+    if ( !projectRoot.IsNULLOrEmpty() )
+    {
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "ResolveProjectRoot: Project " + projectName + " is at " + projectRoot + " per the environment variable " + rootVariable );
+        return true;
+    }
+    projectRoot = CORE::GetEnv( homeVariable ).Trim( true ).Trim( false );
+    if ( !projectRoot.IsNULLOrEmpty() )
+    {
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "ResolveProjectRoot: Project " + projectName + " is at " + projectRoot + " per the environment variable " + homeVariable );
+        return true;
+    }
+
+    UInt32 searchDepth = params.GetValueAlways( "projectDependencySearchDepth", "3" ).AsUInt32( 3, true );
+    if ( !FindProjectRootInSiblingDirs( consumerRootDir, projectName, searchDepth, projectRoot ) )
+        return false;
+    if ( !projectRoot.IsNULLOrEmpty() )
+    {
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "ResolveProjectRoot: Project " + projectName + " is at " + projectRoot + ", found next to the own project" );
+        return true;
+    }
+
+    CORE::CString packagesDir = params.GetValueAlways( "packagesDir" ).AsString( CORE::CString::Empty, true );
+    if ( packagesDir.IsNULLOrEmpty() )
+        packagesDir = "$CURWORKDIR$/dependencies/external";
+    projectRoot = FindProjectRootInPackages( CORE::RelativePath( packagesDir ), projectName );
+    if ( !projectRoot.IsNULLOrEmpty() )
+    {
+        isFromPackages = true;
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "ResolveProjectRoot: Project " + projectName + " is at " + projectRoot + " in the fetched packages" );
+        return true;
+    }
+
+    GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "ResolveProjectRoot: No root for project " + projectName + ": set the environment variable " +
+        rootVariable + " (or " + homeVariable + ") to its checkout (or fetch its packages)" );
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Loads one dependency project after the projects it depends on itself. Each project is loaded once.
+ *  'loadStack' holds the projects being loaded, to find cycles.
+ */
+static bool
+LoadDependencyProject( CProjectInfo& projectInfo             ,
+                       const CORE::CString& projectName      ,
+                       const CORE::CString& consumerRootDir  ,
+                       const CORE::CValueList& params        ,
+                       TStringVector& loadStack              )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL != projectInfo.FindDependencyProject( projectName ) )
+        return true;
+
+    if ( projectName == projectInfo.GetProjectName() ||
+         loadStack.end() != std::find( loadStack.begin(), loadStack.end(), projectName ) )
+    {
+        CORE::CString chain = projectInfo.GetProjectName();
+        TStringVector::const_iterator s = loadStack.begin();
+        while ( s != loadStack.end() )
+        {
+            chain += " -> " + (*s);
+            ++s;
+        }
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "LoadDependencyProject: The project dependencies form a cycle: " + chain + " -> " + projectName );
+        return false;
+    }
+
+    CORE::CString rootVariable = CProjectInfo::GetProjectRootVariableName( projectName );
+    const TDependencyProjectVector& loaded = projectInfo.GetDependencyProjects();
+    TDependencyProjectVector::const_iterator l = loaded.begin();
+    while ( l != loaded.end() )
+    {
+        if ( (*l).rootVariable == rootVariable )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "LoadDependencyProject: Projects " + (*l).name + " and " + projectName +
+                " have the same root variable " + rootVariable + ": project names must differ in more than case and punctuation" );
+            return false;
+        }
+        ++l;
+    }
+
+    CORE::CString projectRoot;
+    bool isFromPackages = false;
+    if ( !ResolveProjectRoot( projectName, consumerRootDir, params, projectRoot, isFromPackages ) )
+        return false;
+    projectRoot = CORE::RelativePath( projectRoot, true );
+
+    CORE::CString projectXml = CORE::CombinePath( projectRoot, "Project.xml" );
+    CORE::CDStoreCodecRegistry::TDStoreCodecPtr codec = GetXmlDStoreCodec();
+    CORE::CDataNode document;
+    if ( codec.IsNULL() || !codec->BuildDataTree( &document, projectXml ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "LoadDependencyProject: Unable to read " + projectXml + " of project " + projectName +
+            ". Generate it with the xml generator in that project" );
+        return false;
+    }
+    const CORE::CDataNode* projectNode = document.Search( "Project", '\\', true );
+    if ( GUCEF_NULL == projectNode )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "LoadDependencyProject: " + projectXml + " has no Project node" );
+        return false;
+    }
+    CORE::CString nameInFile = projectNode->GetAttributeValueOrChildValueByName( "Name" ).AsString();
+    if ( nameInFile != projectName )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "LoadDependencyProject: " + projectXml + " is of project \"" + nameInFile +
+            "\", not of project " + projectName );
+        return false;
+    }
+
+    TDependencyProject dependencyProject;
+    dependencyProject.name = projectName;
+    dependencyProject.rootDir = projectRoot;
+    dependencyProject.rootVariable = rootVariable;
+    dependencyProject.inputFingerprint = projectNode->GetAttributeValueOrChildValueByName( "InputFingerprint" ).AsString();
+    dependencyProject.isFromPackages = isFromPackages;
+    CProjectInfo::DeserializeProjectDependencies( *projectNode, dependencyProject.projectDependencies );
+
+    // The projects it depends on come first, found from its own root
+    loadStack.push_back( projectName );
+    TStringVector::const_iterator d = dependencyProject.projectDependencies.begin();
+    while ( d != dependencyProject.projectDependencies.end() )
+    {
+        if ( !LoadDependencyProject( projectInfo, (*d), projectRoot, params, loadStack ) )
+            return false;
+        ++d;
+    }
+    loadStack.pop_back();
+
+    // Paths in generated files and in the Project.xml files of projects that depend on this one use the variable
+    CORE::SetEnv( rootVariable, projectRoot );
+    projectInfo.AddDependencyProject( dependencyProject );
+
+    CORE::CDataNodeSerializableSettings settings;
+    settings.SetUserData( &projectInfo );
+    TStringToModuleInfoEntryPtrMap entries;
+    if ( !CProjectInfo::DeserializeModuleEntries( *projectNode, settings, entries ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "LoadDependencyProject: Unable to read the modules in " + projectXml );
+        return false;
+    }
+
+    bool success = true;
+    TStringToModuleInfoEntryPtrMap::iterator e = entries.begin();
+    while ( e != entries.end() )
+    {
+        CModuleInfoEntryPtr entry = (*e).second;
+        ++e;
+        if ( entry.IsNULL() )
+            continue;
+
+        CORE::CString moduleDir = CORE::CombinePath( projectRoot, entry->GetProjectRelativePathToModuleRootDir() );
+        if ( !isFromPackages && !CORE::DirExists( moduleDir ) )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "LoadDependencyProject: Module " + entry->GetConsensusName() + " of project " + projectName +
+                " is in " + projectXml + " but its dir " + moduleDir + " does not exist. Regenerate the build files of project " + projectName );
+            success = false;
+            continue;
+        }
+        entry->SetAbsolutePathToModuleRootDir( moduleDir );
+        entry->SetOwningProject( projectName );
+        if ( isFromPackages )
+            entry->SetProvidedByPackage( true );
+        projectInfo.RewriteModulePaths( *entry.GetPointerAlways(), false );
+
+        TStringToModuleInfoEntryPtrMap::iterator existing = projectInfo.modules.find( entry->GetConsensusName() );
+        if ( existing != projectInfo.modules.end() && !(*existing).second.IsNULL() )
+        {
+            const CModuleInfoEntryPtr& other = (*existing).second;
+            CORE::CString otherProject = other->IsFromDependencyProject() ? other->GetOwningProject() : projectInfo.GetProjectName();
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "LoadDependencyProject: Module " + entry->GetConsensusName() + " is in project " + projectName +
+                " at " + moduleDir + " and in project " + otherProject + " at " + other->GetAbsolutePathToModuleRootDir() + ": module names must be unique" );
+            success = false;
+            continue;
+        }
+        projectInfo.modules[ entry->GetConsensusName() ] = entry;
+    }
+
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "LoadDependencyProject: Loaded " + CORE::ToString( entries.size() ) + " modules of project " + projectName +
+        " from " + projectXml );
+    return success;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+LoadDependencyProjects( CProjectInfo& projectInfo     ,
+                        const CORE::CValueList& params )
+{GUCEF_TRACE;
+
+    const TStringVector projectDependencies = projectInfo.GetProjectDependencies();
+    if ( projectDependencies.empty() )
+        return true;
+
+    CORE::CString consumerRootDir = params.GetValueAlways( "outputDir" ).AsString( CORE::CString::Empty, true );
+    if ( consumerRootDir.IsNULLOrEmpty() && !projectInfo.rootDirs.empty() )
+        consumerRootDir = projectInfo.rootDirs.front();
+    consumerRootDir = CORE::RelativePath( consumerRootDir, true );
+
+    TStringVector loadStack;
+    TStringVector::const_iterator i = projectDependencies.begin();
+    while ( i != projectDependencies.end() )
+    {
+        if ( !LoadDependencyProject( projectInfo, (*i), consumerRootDir, params, loadStack ) )
+            return false;
+        ++i;
+    }
+    return projectInfo.CheckDependencyProjectVisibility();
+}
+
+/*-------------------------------------------------------------------------*/
+
 // Version of the input fingerprint format. Change it whenever the gathering logic or the way project information is
 // stored changes in a way which makes project information stored by a previous version unfit for reuse
 static const char* g_inputFingerprintFormat = "ProjectGenInputFingerprint/3";
@@ -2889,6 +3286,9 @@ GetGatherThreadPool( const CORE::CString& threadPoolToUse )
 /*-------------------------------------------------------------------------*/
 
 CDirCrawlingProjectInfoGatherer::CDirCrawlingProjectInfoGatherer( void )
+    : CIProjectInfoGatherer()
+    , m_threadPool()
+    , m_dependencyProjectError( false )
 {GUCEF_TRACE;
 
 }
@@ -2955,6 +3355,9 @@ CDirCrawlingProjectInfoGatherer::GatherInfo( const TStringVector& rootDirs      
         GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Total file discovery took " + CORE::ToString( start.GetTimeDifferenceInMillisecondsTowards( end2 ) ) + "ms" );
 
         ProcessModuleInformation( m_threadPool, projectInfo, allModuleDirs );
+
+        if ( !LoadDependencyProjects( projectInfo, params ) )
+            return false;
 
         if ( !AddPackagedModules( projectInfo, packageFeedDirs, params ) )
             return false;
@@ -3155,6 +3558,29 @@ CDirCrawlingProjectInfoGatherer::GatherModuleDirs( CProjectInfoPtr projectInfo  
         GUCEF_EXCEPTION_LOG( CORE::LOGLEVEL_NORMAL, "Exception occurred while gathering module dirs: " + CORE::CString( e.what() ) );
     }
     return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDirCrawlingProjectInfoGatherer::LoadDependencyProjects( CProjectInfoPtr projectInfo    ,
+                                                         const CORE::CValueList& params )
+{GUCEF_TRACE;
+
+    if ( projectInfo.IsNULL() )
+        return false;
+    bool success = PROJECTGEN::LoadDependencyProjects( *projectInfo.GetPointerAlways(), params );
+    m_dependencyProjectError = m_dependencyProjectError || !success;
+    return success;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDirCrawlingProjectInfoGatherer::HasDependencyProjectError( void ) const
+{GUCEF_TRACE;
+
+    return m_dependencyProjectError;
 }
 
 /*-------------------------------------------------------------------------*/
