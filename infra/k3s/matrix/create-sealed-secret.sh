@@ -56,6 +56,14 @@ if [ "${MATRIX_HUB}" = "enabled" ]; then
         KEY=$(matrix_bot_setting "${BOT}" API_KEY)
         [ -z "${KEY}" ] || grep -q "^${KEY}=" "${SECRETS_FILE}" || add_secret "${KEY}" ""
     done
+    # the picture bot (MATRIX_IMAGEBOT): a password, no key
+    if [ -n "${MATRIX_IMAGEBOT_ACCOUNT}" ]; then
+        [ -n "$(matrix_local_secret "MATRIX_BOT_PASSWORD_${MATRIX_IMAGEBOT_ACCOUNT}")" ] || add_secret "MATRIX_BOT_PASSWORD_${MATRIX_IMAGEBOT_ACCOUNT}" "$(random_password)"
+    fi
+    # !wipe (MATRIX_WIPE): the server administrator the hub removes what a person asks for with
+    if [ "${MATRIX_WIPE}" = "true" ]; then
+        [ -n "$(matrix_local_secret MATRIX_WIPE_ADMIN_PASSWORD)" ] || add_secret "MATRIX_WIPE_ADMIN_PASSWORD" "$(random_password)"
+    fi
 fi
 
 # The token of the audio socket of the hub (audioCalls): generated once, when the socket is used; ../livekit/setup.sh reads

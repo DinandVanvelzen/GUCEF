@@ -259,6 +259,22 @@ half a minute to a minute.
 - After a web lookup the tool is refused for the rest of that message, so a web page cannot make the bot post pictures.
 - The model is set in `../imagegen/config.env`; `../imagegen/RESULTS.md` compares the ones measured.
 
+### The picture bot
+
+`MATRIX_IMAGEBOT` (default `ImageGenerator`, empty for none) adds a bot without a language model: the text an account of
+`MATRIX_IMAGE_USERS` sends it is the prompt of the picture tool as it is, and the picture comes back in the chat with
+its seed. Its account is the name in lower case (`@imagegenerator:<server name>`); `./create-sealed-secret.sh` makes its
+password and `./setup.sh` the account, its room and the hub entry (`"kind": "image"`, `"tools": "images"`). It is only
+there when the picture tool is installed.
+
+- In a private chat every message is a prompt. In a room it reacts only to a message that starts with its name or
+  mentions it; everything else said in the room is ignored.
+- `again` or `variation`, alone or with a new description, makes a picture with the seed of the previous one (alone:
+  also the previous description). `change: TEXT` adds TEXT to the previous description, with the same seed. Anything
+  else is a new picture with a new seed. `!help` shows this.
+- One picture at a time per chat; up to 4 more wait their turn, beyond that it says it is busy.
+- It takes no calls, and nothing it is sent goes to a language model.
+
 With `MATRIX_IMAGE_USERS` set empty no bot makes pictures; `../imagegen/uninstall.sh` removes the service and its model
 files.
 
@@ -342,6 +358,41 @@ Flags of a source (`tools/gucefChatHub/README.md` describes them exactly):
 
 The hub keeps the text of each conversation on the volume `chat-hub-data`, so a restart or an update does not make a bot
 forget. `!reset` in a chat removes what is kept of it.
+
+### Wiping everything of an account
+
+`!wipe` (or `!forgetme`), written to a bot in a private chat, removes the data of the account that writes it, at once
+and without a question: in a room the bot answers that it does this only in a private chat. It removes
+
+- what the hub keeps of the account: its conversations and their saved copies, its turns in shared rooms, waiting
+  questions, the picture bot's last prompt and the account's delegated tasks;
+- with `MATRIX_WIPE=true` (default) also on this server: the messages of the account in every room it is in (redacted
+  as the account, with the admin API), its uploads, the answers and pictures the bots posted for it and, last, the
+  private chats of the account with the bots.
+
+The bot then says what was removed, with counts, and what could not be removed and why. The voiceprint stays:
+`!wipe voiceprint` asks for `!wipe voiceprint confirm <code>` with a random code, within two minutes, and only then
+removes it. One wipe per account runs at a time; repeating `!wipe` is safe.
+
+The server part runs with the administrator `MATRIX_WIPE_ADMIN` (default `hub-admin`) that `setup.sh` creates, with
+the password `MATRIX_WIPE_ADMIN_PASSWORD` from `secrets.env` (made by `create-sealed-secret.sh`). The hub logs in with
+it when it starts and keeps the token in memory only. It never wipes server administrators or bot accounts. The admin
+API (`/_synapse/admin`) is not routed by the ingress: the hub reaches Synapse inside the cluster.
+`redaction_retention_period: 0` in the Synapse settings makes Synapse clear the content of redacted messages from the
+database at its next clean-up, within minutes. What other servers received of a room shared with them stays
+there.
+
+### Volatile mode: nothing kept on disk by the hub
+
+`!volatile on`, written to a bot in a private chat, puts the account in volatile mode (`MATRIX_VOLATILE=true`, the
+default; `MATRIX_VOLATILE_IDLE_MINUTES`, default 30, `0` for never). While it is on the hub keeps nothing of the account
+on its disk: conversations, background tasks and the ids of the messages to remove live in memory. `!volatile off`, the
+idle time without a message of the account and the shutdown of the hub end the mode: the bots forget the account and,
+with `MATRIX_WIPE=true`, the messages of the account and the answers and pictures of the bots for it are redacted on this
+server (same administrator as `!wipe`), with a report of the counts. The reply to `!volatile on` warns that the
+Synapse database, its write-ahead logs, backups and the media store may keep remnants of redacted content, and that
+federated copies and the client history are not covered. A restart of the hub ends the mode without redacting; `!wipe`
+removes what was said before.
 
 ## Not included
 

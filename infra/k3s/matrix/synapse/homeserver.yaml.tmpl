@@ -43,6 +43,10 @@ encryption_enabled_by_default_for_room_type: "${MATRIX_DEFAULT_ENCRYPTION}"
 # Previews make the server fetch addresses that chat messages name
 url_preview_enabled: false
 
+# A redacted message keeps nothing of its content: what a person removes (also with !wipe of the chat hub) is cleared
+# from the database at the next clean-up, which Synapse runs every five minutes, instead of after the default of 7 days
+redaction_retention_period: 0
+
 ${MATRIX_FEDERATION_CONFIG}
 
 ${MATRIX_LIVEKIT_CONFIG}

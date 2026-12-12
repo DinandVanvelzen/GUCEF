@@ -15,6 +15,8 @@
 #                                (MATRIX_PASSWORD_<account>), e.g. after editing it there
 #   Both may be given more than once.
 # ---------------------------------------------------------------------------
+# builds and caches go to the folders of the user who runs this; it asks for sudo itself where it needs it
+[ "$(id -u)" -ne 0 ] || { echo "ERROR: Run this as your own user, not as root or through sudo: it asks for sudo itself where it needs it." >&2; exit 1; }
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${SCRIPT_DIR}/lib.sh"
@@ -327,10 +329,11 @@ matrix_admin()
 }
 
 # Creates ACCOUNT with PASSWORD when it does not exist; with "reset" sets the password of an existing one.
-# The login of a person is listed in the summary; with "quiet" as the fifth argument it is not (bots).
+# The login of a person is listed in the summary; with "quiet" as the fifth argument it is not (bots). The sixth argument
+# is the display name, default the account name.
 ensure_account()
 {
-    local acct="$1" pass="$2" mode="$3" admin="$4" quiet="$5" mxid out code
+    local acct="$1" pass="$2" mode="$3" admin="$4" quiet="$5" display="${6:-$1}" mxid out code
     mxid="@${acct}:${MATRIX_SERVER_NAME}"
     out=$(matrix_admin GET "/_synapse/admin/v2/users/$(matrix_urlenc "${mxid}")")
     code=$(echo "${out}" | tail -n 1)
@@ -338,7 +341,7 @@ ensure_account()
         return
     fi
     out=$(matrix_admin PUT "/_synapse/admin/v2/users/$(matrix_urlenc "${mxid}")" \
-        "{\"password\":$(matrix_json_str "${pass}"),\"admin\":${admin},\"displayname\":$(matrix_json_str "${acct}"),\"logout_devices\":false}")
+        "{\"password\":$(matrix_json_str "${pass}"),\"admin\":${admin},\"displayname\":$(matrix_json_str "${display}"),\"logout_devices\":false}")
     code=$(echo "${out}" | tail -n 1)
     if [ "${code}" = "200" ] || [ "${code}" = "201" ]; then
         if [ "${code}" = "201" ]; then echo "Account ${acct}: created."; else echo "Account ${acct}: password set."; fi
@@ -373,10 +376,20 @@ if [ "${MATRIX_HUB}" = "enabled" ]; then
     done
 fi
 echo "Bots:          ${ACTIVE_BOTS:-none}"
+# The picture bot (MATRIX_IMAGEBOT): no model, the picture tool only; its hub entry is written once the tool is there
+IMAGE_BOT=""
+if [ "${MATRIX_HUB}" = "enabled" ] && [ -n "${MATRIX_IMAGEBOT_ACCOUNT}" ]; then
+    if [ -n "$(matrix_local_secret "MATRIX_BOT_PASSWORD_${MATRIX_IMAGEBOT_ACCOUNT}")" ]; then
+        IMAGE_BOT="${MATRIX_IMAGEBOT_ACCOUNT}"
+        echo "Picture bot:   ${MATRIX_IMAGEBOT} (${IMAGE_BOT})"
+    else
+        echo "WARNING: no MATRIX_BOT_PASSWORD_${MATRIX_IMAGEBOT_ACCOUNT} in secrets.env (./create-sealed-secret.sh): there is no picture bot." >&2
+    fi
+fi
 
 # The rooms: MATRIX_ROOMS, the rooms of the bots and the rooms they are in
 ALL_ROOMS="${MATRIX_ROOMS}"
-for BOT in ${ACTIVE_BOTS}; do
+for BOT in ${ACTIVE_BOTS} ${IMAGE_BOT}; do
     ALL_ROOMS="${ALL_ROOMS} $(matrix_bot_setting "${BOT}" ROOM) $(matrix_bot_setting "${BOT}" CHANNELS)"
 done
 ALL_ROOMS=$(echo ${ALL_ROOMS} | tr ' ' '\n' | awk 'NF && !seen[tolower($0)]++' | tr '\n' ' ')
@@ -392,11 +405,27 @@ for ACCT in ${MATRIX_ALL_ACCOUNTS}; do
 done
 
 # Bots: their passwords are those of secrets.env, set on every run; the rate limits of the server do not apply to them
-for BOT in ${ACTIVE_BOTS}; do
-    ensure_account "${BOT}" "$(matrix_local_secret "MATRIX_BOT_PASSWORD_${BOT}")" reset false quiet >/dev/null
+for BOT in ${ACTIVE_BOTS} ${IMAGE_BOT}; do
+    DISPLAY_NAME="${BOT}"
+    [ "${BOT}" != "${IMAGE_BOT}" ] || DISPLAY_NAME="${MATRIX_IMAGEBOT}"
+    ensure_account "${BOT}" "$(matrix_local_secret "MATRIX_BOT_PASSWORD_${BOT}")" reset false quiet "${DISPLAY_NAME}" >/dev/null
     matrix_admin POST "/_synapse/admin/v1/users/$(matrix_urlenc "@${BOT}:${MATRIX_SERVER_NAME}")/override_ratelimit" \
         '{"messages_per_second":0,"burst_count":0}' >/dev/null
 done
+
+# !wipe: a server administrator of its own for the hub, used for the admin API only (redactions, media, purges of the
+# private chats of a person who asks). Its password is set on every run; without MATRIX_WIPE the hub does not get it.
+WIPE_ADMIN=""
+if [ "${MATRIX_HUB}" = "enabled" ] && [ "${MATRIX_WIPE}" = "true" ]; then
+    if [ -n "$(matrix_local_secret MATRIX_WIPE_ADMIN_PASSWORD)" ]; then
+        ensure_account "${MATRIX_WIPE_ADMIN}" "$(matrix_local_secret MATRIX_WIPE_ADMIN_PASSWORD)" reset true quiet "Chat hub administration" >/dev/null
+        matrix_admin POST "/_synapse/admin/v1/users/$(matrix_urlenc "@${MATRIX_WIPE_ADMIN}:${MATRIX_SERVER_NAME}")/override_ratelimit" \
+            '{"messages_per_second":0,"burst_count":0}' >/dev/null
+        WIPE_ADMIN="${MATRIX_WIPE_ADMIN}"
+    else
+        echo "WARNING: no MATRIX_WIPE_ADMIN_PASSWORD in secrets.env (./create-sealed-secret.sh): !wipe clears the memory of the hub only." >&2
+    fi
+fi
 
 # Rooms: created by the steward when their alias is free; every account of this server finds them in the room
 # directory and joins them. The administrator is invited as a moderator.
@@ -449,7 +478,7 @@ curl -s -m 10 -X POST "${API}/_matrix/client/v3/logout" -H "Authorization: Beare
 # gucefChatHub: the bots
 # ---------------------------------------------------------------------------
 HUB_STATUS=""
-if [ -n "${ACTIVE_BOTS}" ]; then
+if [ -n "${ACTIVE_BOTS}${IMAGE_BOT}" ]; then
     read -r STT_URL STT_MODEL STT_LANGUAGE <<< "$(matrix_stt_settings)"
     TTS_ENGINES_JSON="$(matrix_tts_engines "$(matrix_tts_settings)")"
     CLUSTER_VOICES=""
@@ -703,6 +732,12 @@ if [ -n "${ACTIVE_BOTS}" ]; then
             echo "  \"tasks\": ${TASKS_JSON},"
         fi
         echo "  \"sessionsDir\": \"/var/lib/gucef-chat-hub/sessions\","
+        if [ -n "${WIPE_ADMIN}" ]; then
+            echo "  \"wipe\": { \"enabled\": true, \"adminAccount\": $(matrix_json_str "${WIPE_ADMIN}"), \"passwordEnv\": \"MATRIX_WIPE_ADMIN_PASSWORD\", \"confirmSeconds\": 120 },"
+        else
+            echo "  \"wipe\": { \"enabled\": false, \"adminAccount\": $(matrix_json_str "${MATRIX_WIPE_ADMIN}"), \"confirmSeconds\": 120 },"
+        fi
+        echo "  \"volatile\": { \"enabled\": ${MATRIX_VOLATILE}, \"idleMinutes\": ${MATRIX_VOLATILE_IDLE_MINUTES} },"
         echo "  \"threads\": 8,"
         echo "  \"bots\": ["
         FIRST=true
@@ -733,6 +768,17 @@ if [ -n "${ACTIVE_BOTS}" ]; then
             fi
             echo "      \"systemPrompt\": $(matrix_json_str "$(matrix_bot_setting "${BOT}" SYSTEM_PROMPT)") }"
         done
+        # the picture bot: what people write to it is the prompt of the picture tool, it has no model
+        if [ -n "${IMAGE_BOT}" ] && [[ "${TOOL_SOURCES_JSON}" == *'"name": "images"'* ]]; then
+            ${FIRST} || echo "    ,"
+            FIRST=false
+            CHANNELS=$(echo $(matrix_bot_setting "${IMAGE_BOT}" CHANNELS) | tr ' ' ',')
+            echo "    { \"nick\": $(matrix_json_str "${IMAGE_BOT}"), \"passwordEnv\": $(matrix_json_str "MATRIX_BOT_PASSWORD_${IMAGE_BOT}"), \"kind\": \"image\","
+            echo "      \"displayName\": $(matrix_json_str "${MATRIX_IMAGEBOT}"), \"tools\": \"images\","
+            echo "      \"room\": $(matrix_json_str "$(matrix_bot_setting "${IMAGE_BOT}" ROOM)"), \"channels\": $(matrix_json_str "${CHANNELS}") }"
+        elif [ -n "${IMAGE_BOT}" ]; then
+            echo "WARNING: the picture bot ${MATRIX_IMAGEBOT} is left out: the picture tool is not available." >&2
+        fi
         echo "  ]"
         echo "}"
     } > "${RENDER_DIR}/hub.json"
@@ -749,6 +795,8 @@ if [ -n "${ACTIVE_BOTS}" ]; then
         KEY=$(matrix_bot_setting "${BOT}" API_KEY)
         [ -n "${KEY}" ] && HUB_SECRET_ARGS+=(--from-literal="${KEY}=$(matrix_local_secret "${KEY}")")
     done
+    [ -z "${IMAGE_BOT}" ] || HUB_SECRET_ARGS+=(--from-literal="MATRIX_BOT_PASSWORD_${IMAGE_BOT}=$(matrix_local_secret "MATRIX_BOT_PASSWORD_${IMAGE_BOT}")")
+    [ -z "${WIPE_ADMIN}" ] || HUB_SECRET_ARGS+=(--from-literal="MATRIX_WIPE_ADMIN_PASSWORD=$(matrix_local_secret MATRIX_WIPE_ADMIN_PASSWORD)")
     # the key of the speech engine, unless a bot brought it along already
     if [[ "${TTS_ENGINES_JSON}" == *'"name": "openai"'* ]] && [[ " ${HUB_SECRET_ARGS[*]} " != *"MATRIX_OPENAI_API_KEY="* ]]; then
         HUB_SECRET_ARGS+=(--from-literal="MATRIX_OPENAI_API_KEY=$(matrix_local_secret MATRIX_OPENAI_API_KEY)")
@@ -868,6 +916,7 @@ if [ -n "${ACTIVE_BOTS}" ]; then
 fi
 [ -z "${INACTIVE_BOTS}" ] || echo -n "                not running: ${INACTIVE_BOTS}" | sed '2,$s/^/                              /'
 [ -z "${TOOLS_STATUS}" ] || echo "  Bot tools:    ${TOOLS_STATUS}"
+[ -z "${IMAGE_BOT}" ] || echo "  Picture bot:  ${MATRIX_IMAGEBOT} (#$(matrix_bot_setting "${IMAGE_BOT}" ROOM):${MATRIX_SERVER_NAME}; addressed by name in the shared rooms)"
 echo "  All passwords: ${SCRIPT_DIR}/secrets.env (copy in ~/.config/gucef-k3s/matrix-secrets.env)"
 echo "================================================================"
 [ "${PROVISION_FAIL}" = "0" ] || matrix_fail "Provisioning had errors, see above. The setup is safe to run again."

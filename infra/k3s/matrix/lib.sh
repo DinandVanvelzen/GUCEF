@@ -49,6 +49,7 @@ matrix_load_config()
     MATRIX_IMAGE_USERS="*"
     MATRIX_IMAGE_BOTS="jarvis"
     MATRIX_IMAGE_ROOMS="true"
+    MATRIX_IMAGEBOT="ImageGenerator"
     MATRIX_ASSET_USERS=""
     MATRIX_ASSET_BOTS="jarvis"
     MATRIX_ASSET_ROOMS="false"
@@ -73,6 +74,10 @@ matrix_load_config()
     MATRIX_HUB_AUDIO="auto"
     MATRIX_HUB_AUDIO_PORT="30511"
     MATRIX_SPEAKER="auto"
+    MATRIX_WIPE="true"
+    MATRIX_WIPE_ADMIN="hub-admin"
+    MATRIX_VOLATILE="true"
+    MATRIX_VOLATILE_IDLE_MINUTES="30"
 
     if [ -f "${SCRIPT_DIR}/config.env" ]; then
         set -a
@@ -148,6 +153,21 @@ matrix_load_config()
         auto|enabled|none) ;;
         *) matrix_fail "MATRIX_SPEAKER must be auto, enabled or none, not '${MATRIX_SPEAKER}'." ;;
     esac
+    case "${MATRIX_WIPE}" in
+        true) ;;
+        ""|false) MATRIX_WIPE="false" ;;
+        *) matrix_fail "MATRIX_WIPE must be true or false, not '${MATRIX_WIPE}'." ;;
+    esac
+    case "${MATRIX_VOLATILE}" in
+        true) ;;
+        ""|false) MATRIX_VOLATILE="false" ;;
+        *) matrix_fail "MATRIX_VOLATILE must be true or false, not '${MATRIX_VOLATILE}'." ;;
+    esac
+    [[ "${MATRIX_VOLATILE_IDLE_MINUTES}" =~ ^[0-9]{1,5}$ ]] || matrix_fail "Invalid MATRIX_VOLATILE_IDLE_MINUTES '${MATRIX_VOLATILE_IDLE_MINUTES}'." "A number of minutes, 0 for never."
+    [[ "${MATRIX_WIPE_ADMIN}" =~ ^[a-z][a-z0-9_-]{0,31}$ ]] || matrix_fail "Invalid MATRIX_WIPE_ADMIN '${MATRIX_WIPE_ADMIN}'." "Lower case letters, digits, dash and underscore, starting with a letter."
+    case "${MATRIX_WIPE_ADMIN}" in
+        steward|admin|root|synapse|matrix) matrix_fail "MATRIX_WIPE_ADMIN '${MATRIX_WIPE_ADMIN}' is reserved." ;;
+    esac
     # All accounts, administrator first, without duplicates
     MATRIX_ALL_ACCOUNTS=$(echo ${MATRIX_ADMIN_ACCOUNT} ${MATRIX_ACCOUNTS} | tr ' ' '\n' | awk 'NF && !seen[$0]++' | tr '\n' ' ')
 
@@ -196,6 +216,22 @@ matrix_load_config()
             *) matrix_fail "MATRIX_BOT_${bot^^}_SWITCH_VOICE must be true or false." ;;
         esac
     done
+    # The picture bot (no language model): its account is the name in lower case; only with the picture tool
+    MATRIX_IMAGEBOT_ACCOUNT=""
+    if [ -n "${MATRIX_IMAGEBOT}" ]; then
+        [[ "${MATRIX_IMAGEBOT}" =~ ^[A-Za-z][A-Za-z0-9_]{0,31}$ ]] || matrix_fail "Invalid MATRIX_IMAGEBOT '${MATRIX_IMAGEBOT}'." "Letters, digits and underscore, starting with a letter; empty for no picture bot."
+        bot="${MATRIX_IMAGEBOT,,}"
+        [[ " ${MATRIX_ALL_ACCOUNTS} " == *" ${bot} "* ]] && matrix_fail "MATRIX_IMAGEBOT '${MATRIX_IMAGEBOT}' has the name of a person's account."
+        [[ " ${MATRIX_BOTS} " == *" ${bot} "* ]] && matrix_fail "MATRIX_IMAGEBOT '${MATRIX_IMAGEBOT}' has the name of a bot of MATRIX_BOTS."
+        case "${bot}" in
+            steward|admin|root|synapse|matrix) matrix_fail "MATRIX_IMAGEBOT '${MATRIX_IMAGEBOT}' is reserved." ;;
+        esac
+        [ -z "${MATRIX_IMAGE_USERS}" ] || MATRIX_IMAGEBOT_ACCOUNT="${bot}"
+    fi
+    # the administration account of !wipe is nobody's and no bot
+    [[ " ${MATRIX_ALL_ACCOUNTS} ${MATRIX_BOTS} ${MATRIX_IMAGEBOT,,} " == *" ${MATRIX_WIPE_ADMIN} "* ]] \
+        && matrix_fail "MATRIX_WIPE_ADMIN '${MATRIX_WIPE_ADMIN}' has the name of a person's account or a bot."
+    return 0
 }
 
 # A setting of a bot: MATRIX_BOT_<BOT>_<KEY> from config.env, else the default for that bot (../chathub/bot-defaults.sh).
