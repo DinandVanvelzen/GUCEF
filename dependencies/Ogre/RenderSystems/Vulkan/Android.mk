@@ -51,7 +51,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../OgreMain/src/zip \
   $(MY_MODULE_PATH)/../../include
 
-LOCAL_CFLAGS := -DMODULE_IS_PLUGIN=1 -DMODULE_NAME=OgreRenderSystem_Vulkan -DMODULE_SEMVER=14_6_3_0 -DOGRE_GCC_VISIBILITY -DRenderSystem_Vulkan_EXPORTS -DVK_USE_PLATFORM_ANDROID_KHR
+LOCAL_CFLAGS := -DMODULE_API_PREFIX=OgreRenderSystem_Vulkan -DMODULE_IS_PLUGIN=1 -DMODULE_NAME=OgreRenderSystem_Vulkan -DMODULE_SEMVER=14_6_3_0 -DOGRE_GCC_VISIBILITY -DRenderSystem_Vulkan_EXPORTS -DVK_USE_PLATFORM_ANDROID_KHR
 
 LOCAL_CPPFLAGS +=-fvisibility=hidden -fvisibility-inlines-hidden
 
@@ -64,5 +64,5 @@ LOCAL_LDLIBS := \
   -landroid \
   -ldl
 
-include $(BUILD_SHARED_LIBRARY)
+include $(BUILD_STATIC_LIBRARY)
 

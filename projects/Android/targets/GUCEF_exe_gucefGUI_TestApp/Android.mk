@@ -144,10 +144,10 @@ include $(MY_MODULE_PATH)/Android.mk
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../platform/gucefAUDIO
 include $(MY_MODULE_PATH)/Android.mk
 
-MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../platform/gucefCOM
+MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../dependencies/MyGui/Platforms/OgrePlatform
 include $(MY_MODULE_PATH)/Android.mk
 
-MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../dependencies/MyGui/Platforms/OgrePlatform
+MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../platform/gucefCOM
 include $(MY_MODULE_PATH)/Android.mk
 
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../dependencies/MyGui/Platforms/OpenGLESPlatform
