@@ -152,6 +152,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetCapture
     /** The colour of the sheet between the tiles */
     static void GetSheetColour( UInt8& red, UInt8& green, UInt8& blue );
 
+    /** Sets the alpha of every pixel of an 8 bit RGBA or BGRA picture to 255: a capture is a picture of the view, not a cut-out */
+    static void MakeOpaque( IMAGE::TPixelMapPtr& pixels );
+
     /** Draws the stage in a frame and reads the picture back */
     bool RenderStage( IMAGE::TPixelMapPtr& pixels );
 

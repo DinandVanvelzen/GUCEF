@@ -195,6 +195,11 @@ CModelView::CModelView( CWorkbenchStage& stage )
     , m_selectedClip( -1 )
     , m_clips()
     , m_animator()
+    , m_morph()
+    , m_morphClips( false )
+    , m_morphDriven( false )
+    , m_morphNames()
+    , m_morphValues()
     , m_baseMaterials()
     , m_subMeshVisible()
     , m_ownedMaterials()
@@ -657,6 +662,7 @@ CModelView::Unload( void )
             m_weights.Detach();
             m_skeleton.Detach();
             m_animator.Detach();
+            m_morph.Detach();
             if ( GUCEF_NULL != m_entity )
             {
                 m_node->detachObject( m_entity );
@@ -713,6 +719,8 @@ CModelView::Unload( void )
     m_meshName.Clear();
     m_statistics = SMeshStatistics();
     m_clips.clear();
+    m_morphClips = false;
+    m_morphDriven = false;
     m_baseMaterials.clear();
     m_baseMaterialGroups.clear();
     m_subMeshVisible.clear();
@@ -1425,8 +1433,17 @@ CModelView::CollectClips( void )
 
     m_clips.clear();
     m_selectedClip = -1;
-    if ( GUCEF_NULL == m_entity || !m_entity->hasSkeleton() )
+    m_morphClips = false;
+    m_morphDriven = false;
+    if ( GUCEF_NULL == m_entity )
         return;
+    // the poses of the mesh are the morph targets; the weights follow the clip that plays
+    m_morph.Attach( m_entity );
+    if ( !m_entity->hasSkeleton() )
+    {
+        CollectMorphClips();
+        return;
+    }
     // the animation plays through gucefANIMATION: the clips of the skeleton, procedural motion, graphs and retargeted clips
     CORE::CString problem;
     if ( !m_animator.IsAttached() && !m_animator.Attach( m_entity, problem ) )
@@ -1440,9 +1457,43 @@ CModelView::CollectClips( void )
 /*-------------------------------------------------------------------------*/
 
 void
+CModelView::CollectMorphClips( void )
+{GUCEF_TRACE;
+
+    m_clips.clear();
+    m_morphClips = false;
+    if ( GUCEF_NULL == m_entity || !m_morph.IsAttached() )
+        return;
+    // the pose animations of the mesh: the animation the applier made for itself is not one of them
+    const Ogre::MeshPtr& mesh = m_entity->getMesh();
+    for ( unsigned short a=0; a<mesh->getNumAnimations(); ++a )
+    {
+        Ogre::Animation* animation = mesh->getAnimation( a );
+        if ( GUCEF_NULL == animation || animation->getName() == ANIMPLUGINOGRE::COgreMorphWeightApplier::ManualAnimationName )
+            continue;
+        bool hasPoses = false;
+        const Ogre::Animation::VertexTrackList& tracks = animation->_getVertexTrackList();
+        for ( Ogre::Animation::VertexTrackList::const_iterator t = tracks.begin(); t != tracks.end() && !hasPoses; ++t )
+            hasPoses = Ogre::VAT_POSE == t->second->getAnimationType();
+        if ( !hasPoses )
+            continue;
+        SClip clip;
+        clip.name = animation->getName().c_str();
+        clip.lengthInMs = (UInt32) ( animation->getLength() * 1000.0f + 0.5f );
+        m_clips.push_back( clip );
+    }
+    m_morphClips = !m_clips.empty();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CModelView::RefreshClips( void )
 {GUCEF_TRACE;
 
+    // a model without a skeleton has no animator: its clips are the pose animations of the mesh, which do not change
+    if ( !m_animator.IsAttached() )
+        return;
     m_clips.clear();
     const CModelAnimator::TSourceVector& sources = m_animator.GetSources();
     for ( size_t i=0; i<sources.size(); ++i )
@@ -1490,17 +1541,29 @@ CModelView::SelectClip( Int32 index )
 
     if ( GUCEF_NULL == m_entity || index >= (Int32) m_clips.size() )
         return false;
+    if ( m_morphClips )
+    {
+        m_selectedClip = index;
+        if ( index < 0 )
+            ResetMorphWeights();
+        else
+            ShowClipMorphWeights( 0 );
+        m_stage.MarkDirty();
+        return true;
+    }
     CORE::CString problem;
     if ( !m_animator.Select( index, problem ) )
     {
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CModelView: " << ( index >= 0 ? m_clips[ index ].name : CORE::CString( "-" ) ) << " cannot be played: " << problem );
         m_selectedClip = m_animator.GetSelected();
         RebuildSkeletonLines();
+        ShowClipMorphWeights( 0 );
         m_stage.MarkDirty();
         return false;
     }
     m_selectedClip = index;
     RebuildSkeletonLines();
+    ShowClipMorphWeights( 0 );
     m_stage.MarkDirty();
     return true;
 }
@@ -1522,10 +1585,148 @@ CModelView::SetClipTime( UInt32 timeInMs, bool continuous )
 
     if ( GUCEF_NULL == m_entity || m_selectedClip < 0 || m_selectedClip >= (Int32) m_clips.size() )
         return;
+    if ( m_morphClips )
+    {
+        ShowClipMorphWeights( timeInMs );
+        m_stage.MarkDirty();
+        return;
+    }
     m_animator.SetTime( 0.001 * (Float64) timeInMs, continuous );
+    ShowClipMorphWeights( timeInMs );
     if ( m_skeletonVisible )
         RebuildSkeletonLines();
     m_stage.MarkDirty();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CModelView::ShowClipMorphWeights( UInt32 timeInMs )
+{GUCEF_TRACE;
+
+    if ( !m_morph.IsAttached() )
+        return;
+    if ( m_morphClips )
+    {
+        // the selected pose animation of the mesh at the time
+        if ( m_selectedClip >= 0 && m_selectedClip < (Int32) m_clips.size() && m_morph.SampleMeshAnimation( m_clips[ m_selectedClip ].name, 0.001f * (Float32) timeInMs ) )
+        {
+            m_morphDriven = true;
+            ShowMorphWeights();
+        }
+        else
+        if ( m_morphDriven )
+            ResetMorphWeights();
+        return;
+    }
+    // the scalar tracks of the clip of an asset that plays on the skeleton; weights it does not name are 0
+    if ( m_animator.IsAttached() && m_animator.GetMorphWeights( m_morphNames, m_morphValues ) )
+    {
+        for ( UInt32 w=0; w<m_morph.GetWeightCount(); ++w )
+            m_morph.SetWeight( w, 0.0f );
+        for ( size_t n=0; n<m_morphNames.size(); ++n )
+        {
+            const Int32 weight = m_morph.FindWeight( m_morphNames[ n ] );
+            if ( weight >= 0 )
+                m_morph.SetWeight( (UInt32) weight, m_morphValues[ n ] );
+        }
+        m_morphDriven = true;
+        ShowMorphWeights();
+    }
+    else
+    if ( m_morphDriven )
+        ResetMorphWeights();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CModelView::ShowMorphWeights( void )
+{GUCEF_TRACE;
+
+    m_morph.Apply();
+    m_stage.MarkDirty();
+}
+
+/*-------------------------------------------------------------------------*/
+
+const ANIMPLUGINOGRE::COgreMorphWeightApplier&
+CModelView::GetMorphApplier( void ) const
+{GUCEF_TRACE;
+
+    return m_morph;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CModelView::HasMorphWeights( void ) const
+{GUCEF_TRACE;
+
+    return m_morph.IsAttached() && m_morph.GetWeightCount() > 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CModelView::HasMorphClips( void ) const
+{GUCEF_TRACE;
+
+    return m_morphClips;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CModelView::IsMorphClipActive( void ) const
+{GUCEF_TRACE;
+
+    return m_morph.IsAttached() && m_morphDriven;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float32
+CModelView::GetMorphWeight( UInt32 index ) const
+{GUCEF_TRACE;
+
+    return m_morph.GetWeight( index );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CModelView::SetMorphWeight( UInt32 index, Float32 weight )
+{GUCEF_TRACE;
+
+    if ( !m_morph.IsAttached() || !m_morph.SetWeight( index, weight ) )
+        return false;
+    ShowMorphWeights();
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CModelView::SetMorphWeight( const CORE::CString& name, Float32 weight )
+{GUCEF_TRACE;
+
+    const Int32 index = m_morph.FindWeight( name );
+    return index >= 0 && SetMorphWeight( (UInt32) index, weight );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CModelView::ResetMorphWeights( void )
+{GUCEF_TRACE;
+
+    m_morphDriven = false;
+    if ( !m_morph.IsAttached() )
+        return;
+    for ( UInt32 w=0; w<m_morph.GetWeightCount(); ++w )
+        m_morph.SetWeight( w, 0.0f );
+    ShowMorphWeights();
 }
 
 /*-------------------------------------------------------------------------*/

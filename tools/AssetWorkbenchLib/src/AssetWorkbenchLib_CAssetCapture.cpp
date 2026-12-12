@@ -72,6 +72,11 @@
 #define ASSETWORKBENCHLIB_CPARTICLEPREVIEW_H
 #endif /* ASSETWORKBENCHLIB_CPARTICLEPREVIEW_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CPARTICLEFRAMING_H
+#include "AssetWorkbenchLib_CParticleFraming.h"
+#define ASSETWORKBENCHLIB_CPARTICLEFRAMING_H
+#endif /* ASSETWORKBENCHLIB_CPARTICLEFRAMING_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CEFFECTPREVIEW_H
 #include "AssetWorkbenchLib_CEffectPreview.h"
 #define ASSETWORKBENCHLIB_CEFFECTPREVIEW_H
@@ -127,20 +132,58 @@ const Float32 CaptureParticleTime = 3.0f;
 /** The steps an effect is advanced in before a capture, as a game would */
 const Float32 CaptureEffectStep = 1.0f / 30.0f;
 
-/** The sphere around the placed particle systems of a scene manager; false when none has particles */
+/**
+ *  The sphere around the placed particle systems of a scene manager; false when none has particles. The centre and radius
+ *  come from the particles themselves (CParticleFraming), so that particles far from the rest do not shrink the effect; the
+ *  merged world bounds of the systems are the fallback
+ */
 bool
 GetParticleBounds( Ogre::SceneManager* sceneManager, COrbitController::SVector3& center, Float32& radius )
 {GUCEF_TRACE;
 
+    CParticleFraming framing;
     Ogre::AxisAlignedBox box;
     for ( const auto& object : sceneManager->getMovableObjects( "ParticleSystem" ) )
     {
         Ogre::ParticleSystem* system = static_cast< Ogre::ParticleSystem* >( object.second );
         if ( !system->isInScene() || !system->isVisible() || 0 == system->getNumParticles() )
             continue;
+
+        // world space particles are placed by the system itself, local space ones by the node of the system
+        const Ogre::Node* node = system->getParentNode();
+        const bool inLocalSpace = system->getKeepParticlesInLocalSpace() && GUCEF_NULL != node;
+        Ogre::Affine3 transform = Ogre::Affine3::IDENTITY;
+        Float32 scale = 1.0f;
+        if ( inLocalSpace )
+        {
+            transform = node->_getFullTransform();
+            const Ogre::Vector3 nodeScale = node->_getDerivedScale();
+            scale = std::max( std::abs( nodeScale.x ), std::max( std::abs( nodeScale.y ), std::abs( nodeScale.z ) ) );
+        }
+        const Float32 defaultSize = std::max( (Float32) system->getDefaultWidth(), (Float32) system->getDefaultHeight() );
+        const size_t particleCount = system->getNumParticles();
+        for ( size_t i=0; i<particleCount; ++i )
+        {
+            const Ogre::Particle* particle = system->getParticle( i );
+            if ( GUCEF_NULL == particle )
+                continue;
+            const Ogre::Vector3 position = inLocalSpace ? transform * particle->mPosition : particle->mPosition;
+            const Float32 size = std::max( particle->getOwnWidth(), particle->getOwnHeight() );
+            framing.Add( position.x, position.y, position.z, ( size > 0.0f ? size : defaultSize ) * scale );
+        }
+
         const Ogre::AxisAlignedBox& bounds = system->getWorldBoundingBox( true );
         if ( bounds.isFinite() )
             box.merge( bounds );
+    }
+    Float32 x = 0.0f, y = 0.0f, z = 0.0f, framedRadius = 0.0f;
+    if ( framing.Compute( x, y, z, framedRadius ) )
+    {
+        center.x = x;
+        center.y = y;
+        center.z = z;
+        radius = framedRadius;
+        return true;
     }
     if ( !box.isFinite() )
         return false;
@@ -347,6 +390,23 @@ CAssetCapture::GetSheetColour( UInt8& red, UInt8& green, UInt8& blue )
 
 /*-------------------------------------------------------------------------*/
 
+void
+CAssetCapture::MakeOpaque( IMAGE::TPixelMapPtr& pixels )
+{GUCEF_TRACE;
+
+    if ( pixels.IsNULL() )
+        return;
+    const IMAGE::TPixelStorageFormat format = pixels->GetPixelStorageFormat();
+    if ( ( IMAGE::PSF_RGBA != format && IMAGE::PSF_BGRA != format ) || DATATYPE_UINT8 != pixels->GetPixelComponentDataType() )
+        return;
+    UInt8* data = static_cast< UInt8* >( pixels->GetDataPtr() );
+    const size_t pixelCount = pixels->GetPixelCount();
+    for ( size_t i=0; i<pixelCount; ++i )
+        data[ i*4+3 ] = 255;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CAssetCapture::RenderStage( IMAGE::TPixelMapPtr& pixels )
 {GUCEF_TRACE;
@@ -419,6 +479,7 @@ CAssetCapture::CaptureViewsOf( CModelView* model, COrbitController& controller, 
         }
         UInt32 x = 0, y = 0;
         GetTileOrigin( tile, view, x, y );
+        MakeOpaque( picture );
         Blit( picture, sheet, x, y );
     }
     return true;
@@ -445,6 +506,8 @@ CAssetCapture::CaptureFourViewsOf( CModelView* model, COrbitController& controll
         model->Update( controller );
     m_stage.ApplyController( controller );
     const bool drawn = RenderStage( sheet );
+    if ( drawn )
+        MakeOpaque( sheet );
     m_stage.SetViewLayout( CWorkbenchViewLayout::MakeSingle() );
     m_stage.Resize( tile, tile );
     if ( !drawn )
@@ -681,7 +744,10 @@ CAssetCapture::CaptureNonTexture( CAssetMounter& mounter, const CORE::CString& v
     if ( GUCEF_NULL != shown )
         shown->Update( controller );
     m_stage.ApplyController( controller );
-    return RenderStage( result );
+    if ( !RenderStage( result ) )
+        return false;
+    MakeOpaque( result );
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/

@@ -248,6 +248,7 @@ CWorkbenchAnimation::CWorkbenchAnimation( CWorkbenchShell& shell )
     , m_mappingHost( GUCEF_NULL )
     , m_libraryHost( GUCEF_NULL )
     , m_authoringHost( GUCEF_NULL )
+    , m_morphHost( GUCEF_NULL )
     , m_homeHost( GUCEF_NULL )
     , m_mappingBody( GUCEF_NULL )
     , m_libraryBody( GUCEF_NULL )
@@ -255,6 +256,9 @@ CWorkbenchAnimation::CWorkbenchAnimation( CWorkbenchShell& shell )
     , m_mappingForm( GUCEF_NULL )
     , m_libraryForm( GUCEF_NULL )
     , m_authoringForm( GUCEF_NULL )
+    , m_morphForm( GUCEF_NULL )
+    , m_morphNames()
+    , m_morphValues()
     , m_authoring()
     , m_clipDialog( GUCEF_NULL )
     , m_clipPendingOpen()
@@ -321,16 +325,22 @@ CWorkbenchAnimation::Build( GUI::CGUIContext& context, GUI::CWidget* viewportHos
     m_mappingHost = MakeHost( context, "RigMappingHost", viewportHost, "1,-468 0,8", "0,460 1,-44" );
     m_libraryHost = MakeHost( context, "ClipLibraryHost", viewportHost, "1,-528 0,8", "0,520 1,-44" );
     m_authoringHost = MakeHost( context, "ClipAuthoringHost", viewportHost, "1,-388 0,8", "0,380 1,-44" );
-    if ( GUCEF_NULL == m_panelHost || GUCEF_NULL == m_mappingHost || GUCEF_NULL == m_libraryHost || GUCEF_NULL == m_authoringHost )
+    m_morphHost = MakeHost( context, "MorphWeightsHost", viewportHost, "1,-328 0,8", "0,320 1,-44" );
+    if ( GUCEF_NULL == m_panelHost || GUCEF_NULL == m_mappingHost || GUCEF_NULL == m_libraryHost || GUCEF_NULL == m_authoringHost || GUCEF_NULL == m_morphHost )
         return false;
     m_panel = GUCEF_NEW CAnimationPanelForm( &context );
     m_mappingForm = GUCEF_NEW CRigMappingForm( &context );
     m_libraryForm = GUCEF_NEW CClipLibraryForm( &context );
     m_authoringForm = GUCEF_NEW CClipAuthoringForm( &context );
+    m_morphForm = GUCEF_NEW CMorphWeightsForm( &context );
     m_mappingBody = MakeScrollBody( context, m_mappingHost, "RigMappingBody", MappingFormMinimumHeight );
     m_libraryBody = MakeScrollBody( context, m_libraryHost, "ClipLibraryBody", LibraryFormMinimumHeight );
-    if ( !m_panel->Build( m_panelHost ) || !m_mappingForm->Build( m_mappingBody ) || !m_libraryForm->Build( m_libraryBody ) || !m_authoringForm->Build( m_authoringHost ) )
+    if ( !m_panel->Build( m_panelHost ) || !m_mappingForm->Build( m_mappingBody ) || !m_libraryForm->Build( m_libraryBody ) || !m_authoringForm->Build( m_authoringHost ) || !m_morphForm->Build( m_morphHost ) )
         return false;
+    TEventCallback morphCallback( this, &CWorkbenchAnimation::OnMorphFormEvent );
+    SubscribeTo( m_morphForm, CMorphWeightsForm::WeightChangedEvent, morphCallback );
+    SubscribeTo( m_morphForm, CMorphWeightsForm::ResetRequestedEvent, morphCallback );
+    SubscribeTo( m_morphForm, CMorphWeightsForm::CloseRequestedEvent, morphCallback );
     TEventCallback authoringCallback( this, &CWorkbenchAnimation::OnAuthoringFormEvent );
     SubscribeTo( m_authoringForm, CClipAuthoringForm::ActionRequestedEvent, authoringCallback );
     TEventCallback changedCallback( this, &CWorkbenchAnimation::OnAuthoringChanged );
@@ -378,6 +388,9 @@ CWorkbenchAnimation::Shutdown( void )
     GUCEF_DELETE m_authoringForm;
     m_authoringForm = GUCEF_NULL;
     m_authoringHost = GUCEF_NULL;
+    GUCEF_DELETE m_morphForm;
+    m_morphForm = GUCEF_NULL;
+    m_morphHost = GUCEF_NULL;
     m_mappingBody = GUCEF_NULL;
     m_libraryBody = GUCEF_NULL;
     if ( GUCEF_NULL != m_sceneSession )
@@ -411,10 +424,10 @@ CWorkbenchAnimation::PlaceForms( Int32 top )
     const CORE::CString y = "0," + CORE::Int32ToString( top );
     const CORE::CString height = "1," + CORE::Int32ToString( -( top + 36 ) );
     // a host a mode docked elsewhere keeps the place the mode gave it
-    GUI::CWidget* hosts[] = { m_panelHost, m_mappingHost, m_libraryHost, m_authoringHost };
-    const char* const x[] = { "0,8 ", "1,-468 ", "1,-528 ", "1,-388 " };
-    const char* const width[] = { "0,300 ", "0,460 ", "0,520 ", "0,380 " };
-    for ( UInt32 i=0; i<4; ++i )
+    GUI::CWidget* hosts[] = { m_panelHost, m_mappingHost, m_libraryHost, m_authoringHost, m_morphHost };
+    const char* const x[] = { "0,8 ", "1,-468 ", "1,-528 ", "1,-388 ", "1,-328 " };
+    const char* const width[] = { "0,300 ", "0,460 ", "0,520 ", "0,380 ", "0,320 " };
+    for ( UInt32 i=0; i<5; ++i )
     {
         if ( hosts[ i ]->GetParentWidget() != m_homeHost )
             continue;
@@ -473,6 +486,18 @@ CWorkbenchAnimation::Update( void )
         }
     }
     UpdateVisibility();
+    // a model with morph targets can have their weights set by hand; the form follows what plays
+    const CModelView& model = m_shell.GetModelView();
+    const bool morphs = ASSETKIND_MODEL == m_shell.GetShownKind() && model.HasMorphWeights();
+    if ( GUCEF_NULL != m_panel )
+        m_panel->SetMorphWeightsAvailable( morphs );
+    if ( IsMorphWeightsFormShown() )
+    {
+        if ( morphs )
+            ShowMorphWeights();
+        else
+            CloseMorphWeightsForm();
+    }
     FitScrollBody( m_mappingHost, m_mappingBody, MappingFormMinimumHeight );
     FitScrollBody( m_libraryHost, m_libraryBody, LibraryFormMinimumHeight );
     const UInt64 now = MT::PrecisionTickCount();
@@ -614,7 +639,9 @@ CWorkbenchAnimation::UpdateVisibility( void )
 
     // over the 3D view while something plays and it is wanted; docked by a mode it is always there (the mode shows its page)
     const CModelAnimator& animator = m_shell.GetModelView().GetAnimator();
-    const bool shown = IsDocked( m_panelHost ) || ( m_panelWanted && ASSETKIND_MODEL == m_shell.GetShownKind() && animator.IsAttached() && animator.GetSelected() >= 0 );
+    // a model without a skeleton has the panel for its morph targets
+    const bool plays = animator.IsAttached() ? animator.GetSelected() >= 0 : m_shell.GetModelView().HasMorphWeights();
+    const bool shown = IsDocked( m_panelHost ) || ( m_panelWanted && ASSETKIND_MODEL == m_shell.GetShownKind() && plays );
     if ( GUCEF_NULL != m_panelHost && shown != m_panelHost->IsVisible() )
         m_panelHost->SetVisibility( shown );
 }
@@ -636,7 +663,20 @@ CWorkbenchAnimation::ShowPanelSource( void )
 
     if ( GUCEF_NULL == m_panel )
         return;
-    const CModelAnimator& animator = m_shell.GetModelView().GetAnimator();
+    const CModelView& model = m_shell.GetModelView();
+    const CModelAnimator& animator = model.GetAnimator();
+    if ( !animator.IsAttached() )
+    {
+        // no skeleton: the pose animations of the mesh play on its morph targets
+        const Int32 clip = model.GetSelectedClip();
+        if ( model.HasMorphClips() && clip >= 0 && clip < (Int32) model.GetClips().size() )
+            m_panel->SetSource( model.GetClips()[ clip ].name, "a pose animation of the mesh: it sets the weights of the morph targets" );
+        else
+            m_panel->SetSource( "Morph targets", model.HasMorphClips() ? "Choose a pose animation in the list of the time line, or set the weights by hand" : "Set the weights by hand" );
+        m_panel->SetParameters( GUCEF_NULL );
+        m_panel->SetLayerClips( CORE::CString::StringVector(), CORE::CString::Empty, false );
+        return;
+    }
     const Int32 selected = animator.GetSelected();
     if ( selected < 0 || selected >= (Int32) animator.GetSources().size() )
     {
@@ -665,6 +705,11 @@ CWorkbenchAnimation::ShowPanelStatus( void )
     if ( GUCEF_NULL == m_panel )
         return;
     const CModelAnimator& animator = m_shell.GetModelView().GetAnimator();
+    if ( !animator.IsAttached() )
+    {
+        m_panel->SetStatus( CORE::UInt32ToString( m_shell.GetModelView().GetMorphApplier().GetWeightCount() ) + " morph targets" );
+        return;
+    }
     if ( GUCEF_NULL != animator.GetParameters() )
         m_panel->ShowValues( *animator.GetParameters() );
     CORE::CString status = "Mapping: " + animator.DescribeMapping();
@@ -768,6 +813,9 @@ GUI::CWidget* CWorkbenchAnimation::GetPanelHost( void ) const { return m_panelHo
 GUI::CWidget* CWorkbenchAnimation::GetMappingHost( void ) const { return m_mappingHost; }
 GUI::CWidget* CWorkbenchAnimation::GetLibraryHost( void ) const { return m_libraryHost; }
 GUI::CWidget* CWorkbenchAnimation::GetAuthoringHost( void ) const { return m_authoringHost; }
+GUI::CWidget* CWorkbenchAnimation::GetMorphWeightsHost( void ) const { return m_morphHost; }
+bool CWorkbenchAnimation::IsMorphWeightsFormShown( void ) const { return GUCEF_NULL != m_morphHost && m_morphHost->IsVisible(); }
+CMorphWeightsForm* CWorkbenchAnimation::GetMorphWeightsForm( void ) const { return m_morphForm; }
 bool CWorkbenchAnimation::IsMappingFormShown( void ) const { return GUCEF_NULL != m_mappingHost && m_mappingHost->IsVisible(); }
 CRigMappingForm* CWorkbenchAnimation::GetMappingForm( void ) const { return m_mappingForm; }
 bool CWorkbenchAnimation::IsLibraryFormShown( void ) const { return GUCEF_NULL != m_libraryHost && m_libraryHost->IsVisible(); }
@@ -813,7 +861,7 @@ CWorkbenchAnimation::OnPanelEvent( CORE::CNotifier* notifier, const CORE::CEvent
     else
     if ( CAnimationPanelForm::ActionRequestedEvent == eventId && GUCEF_NULL != text )
     {
-        const bool done = "map" == text->GetData() ? OpenMappingForm( problem ) : OpenLibraryForm( problem );
+        const bool done = "map" == text->GetData() ? OpenMappingForm( problem ) : ( "morph" == text->GetData() ? OpenMorphWeightsForm( problem ) : OpenLibraryForm( problem ) );
         if ( !done )
             Report( false, "The form cannot be opened", problem );
         return;
@@ -842,6 +890,7 @@ CWorkbenchAnimation::OpenMappingForm( CORE::CString& problem )
         CloseLibraryForm();
     if ( !IsDocked( m_authoringHost ) )
         CloseAuthoringForm();
+    CloseMorphWeightsForm();
     m_mappingForm->SetData( *animator.GetSkeleton(), animator.GetProposal(), animator.GetMapping().IsNULL() ? animator.GetProposal().mapping : *animator.GetMapping() );
     CORE::CString vfsPath, location;
     m_mappingForm->SetDocument( GetMappingDocument( vfsPath, location ) ? location : CORE::CString::Empty );
@@ -1289,6 +1338,7 @@ CWorkbenchAnimation::OpenLibraryForm( CORE::CString& problem )
         CloseMappingForm();
     if ( !IsDocked( m_authoringHost ) )
         CloseAuthoringForm();
+    CloseMorphWeightsForm();
     CORE::CString report;
     RescanLibrary( report );
     // what the model can play first: the profiles of its mapping
@@ -1307,6 +1357,91 @@ CWorkbenchAnimation::CloseLibraryForm( void )
 
     if ( GUCEF_NULL != m_libraryHost )
         m_libraryHost->SetVisibility( false );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchAnimation::OpenMorphWeightsForm( CORE::CString& problem )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_morphForm || ASSETKIND_MODEL != m_shell.GetShownKind() || !m_shell.GetModelView().HasMorphWeights() )
+    {
+        problem = "no model with morph targets is shown";
+        return false;
+    }
+    // the forms share the place over the 3D view: one at a time there; a form a mode docked stays
+    if ( !IsDocked( m_mappingHost ) )
+        CloseMappingForm();
+    if ( !IsDocked( m_libraryHost ) )
+        CloseLibraryForm();
+    if ( !IsDocked( m_authoringHost ) )
+        CloseAuthoringForm();
+    ShowMorphWeights();
+    m_morphHost->SetVisibility( true );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchAnimation::CloseMorphWeightsForm( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL != m_morphHost )
+        m_morphHost->SetVisibility( false );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchAnimation::ShowMorphWeights( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_morphForm )
+        return;
+    const CModelView& model = m_shell.GetModelView();
+    const ANIMPLUGINOGRE::COgreMorphWeightApplier& applier = model.GetMorphApplier();
+    m_morphNames.clear();
+    m_morphValues.clear();
+    for ( UInt32 w=0; w<applier.GetWeightCount(); ++w )
+    {
+        m_morphNames.push_back( applier.GetWeightName( w ) );
+        m_morphValues.push_back( applier.GetWeight( w ) );
+    }
+    m_morphForm->SetWeights( m_morphNames, m_morphValues );
+    // a clip that plays sets the weights at every time of the time line: they are not for the hand then
+    const GUI::CTimelineForm* timeline = m_shell.GetTimeline();
+    const bool playing = GUCEF_NULL != timeline && timeline->IsPlaying() && model.IsMorphClipActive();
+    m_morphForm->SetEditable( !playing, playing ? "The clip that plays sets the weights: pause it to set them by hand" : "A clip that is selected sets the weights again at its next time" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchAnimation::OnMorphFormEvent( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    CModelView& model = m_shell.GetModelView();
+    if ( CMorphWeightsForm::WeightChangedEvent == eventId )
+    {
+        const CORE::TCloneableString* text = static_cast< const CORE::TCloneableString* >( eventData );
+        if ( GUCEF_NULL == text )
+            return;
+        const CORE::CString& data = text->GetData();
+        const Int32 equals = data.HasChar( '=', true );
+        if ( equals > 0 )
+            model.SetMorphWeight( data.SubstrFromRange( 0, (UInt32) equals ), CORE::StringToFloat( data.SubstrFromRange( (UInt32) equals + 1, data.Length() ) ) );
+    }
+    else
+    if ( CMorphWeightsForm::ResetRequestedEvent == eventId )
+    {
+        model.ResetMorphWeights();
+        ShowMorphWeights();
+    }
+    else
+    if ( CMorphWeightsForm::CloseRequestedEvent == eventId )
+        CloseMorphWeightsForm();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1490,6 +1625,7 @@ CWorkbenchAnimation::OpenAuthoringForm( CORE::CString& problem )
         CloseMappingForm();
     if ( !IsDocked( m_libraryHost ) )
         CloseLibraryForm();
+    CloseMorphWeightsForm();
     m_shownSettings.Clear();
     ShowAuthoringState();
     m_authoringHost->SetVisibility( true );

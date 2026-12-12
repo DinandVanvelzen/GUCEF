@@ -1921,9 +1921,10 @@ CWorkbenchShell::FillTimeline( void )
     for ( size_t i=0; i<modelClips.size(); ++i )
         clips.push_back( GUI::CTimelineForm::TClip( modelClips[ i ].name, modelClips[ i ].lengthInMs ) );
     m_timeline->SetClips( clips );
-    // the model's own clips start selected; procedural motion and other sources wait to be chosen
+    // the model's own clips start selected, and so does the first pose animation of a model without a skeleton; procedural motion and
+    // other sources wait to be chosen
     const CModelAnimator::TSourceVector& sources = m_model.GetAnimator().GetSources();
-    if ( !clips.empty() && !sources.empty() && CModelAnimator::SOURCEKIND_MODEL_CLIP == sources[ 0 ].kind )
+    if ( !clips.empty() && ( m_model.HasMorphClips() || ( !sources.empty() && CModelAnimator::SOURCEKIND_MODEL_CLIP == sources[ 0 ].kind ) ) )
         m_timeline->SelectClip( 0 );
 }
 

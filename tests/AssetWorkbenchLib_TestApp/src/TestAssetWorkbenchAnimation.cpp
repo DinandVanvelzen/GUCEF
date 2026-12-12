@@ -27,6 +27,8 @@
 #include <stdlib.h>
 
 #include <Ogre.h>
+#include <OgreMeshSerializer.h>
+#include <OgreSkeletonSerializer.h>
 
 #ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
@@ -279,6 +281,129 @@ LintForm( CAnimationFixture& fixture, GUI::CFormEx* form, const char* title )
     fixture.context->SetLogicalResolution( 0, 0 );
     fixture.Frames( 2 );
     return problems;
+}
+
+/**
+ *  A grid of 5 x 5 vertices in the plane z = 0 with the poses Smile (the bottom row rises, the corners most) and Blink (the top row
+ *  drops to the middle) and the pose animations Blink (one second, the pose 0 to 1) and Smile (two seconds, 0 to 1)
+ */
+Ogre::MeshPtr
+BuildMorphProp( const char* name, const char* skeletonName = GUCEF_NULL )
+{
+    Ogre::MeshPtr mesh = Ogre::MeshManager::getSingleton().createManual( name, Ogre::RGN_DEFAULT );
+    Ogre::SubMesh* sub = mesh->createSubMesh();
+    sub->useSharedVertices = false;
+    sub->setMaterialName( "BaseWhite" );
+    sub->vertexData = OGRE_NEW Ogre::VertexData();
+    sub->vertexData->vertexCount = 25;
+    sub->vertexData->vertexDeclaration->addElement( 0, 0, Ogre::VET_FLOAT3, Ogre::VES_POSITION );
+    sub->vertexData->vertexDeclaration->addElement( 0, 12, Ogre::VET_FLOAT3, Ogre::VES_NORMAL );
+    float vertices[ 25 * 6 ];
+    for ( UInt32 r=0; r<5; ++r )
+    {
+        for ( UInt32 c=0; c<5; ++c )
+        {
+            float* v = vertices + ( r * 5 + c ) * 6;
+            v[ 0 ] = -1.0f + 0.5f * (float) c; v[ 1 ] = -1.0f + 0.5f * (float) r; v[ 2 ] = 0.0f;
+            v[ 3 ] = 0.0f; v[ 4 ] = 0.0f; v[ 5 ] = 1.0f;
+        }
+    }
+    Ogre::HardwareVertexBufferSharedPtr buffer = Ogre::HardwareBufferManager::getSingleton().createVertexBuffer( 24, 25, Ogre::HBU_GPU_ONLY, true );
+    buffer->writeData( 0, sizeof( vertices ), vertices, true );
+    sub->vertexData->vertexBufferBinding->setBinding( 0, buffer );
+    Ogre::uint16 indices[ 16 * 6 ];
+    UInt32 i = 0;
+    for ( UInt32 r=0; r<4; ++r )
+    {
+        for ( UInt32 c=0; c<4; ++c )
+        {
+            const Ogre::uint16 a = (Ogre::uint16) ( r * 5 + c );
+            indices[ i++ ] = a; indices[ i++ ] = (Ogre::uint16) ( a + 1 ); indices[ i++ ] = (Ogre::uint16) ( a + 6 );
+            indices[ i++ ] = a; indices[ i++ ] = (Ogre::uint16) ( a + 6 ); indices[ i++ ] = (Ogre::uint16) ( a + 5 );
+        }
+    }
+    sub->indexData->indexBuffer = Ogre::HardwareBufferManager::getSingleton().createIndexBuffer( Ogre::HardwareIndexBuffer::IT_16BIT, 16 * 6, Ogre::HBU_GPU_ONLY, true );
+    sub->indexData->indexBuffer->writeData( 0, sizeof( indices ), indices, true );
+    sub->indexData->indexCount = 16 * 6;
+    mesh->_setBounds( Ogre::AxisAlignedBox( -1.0f, -1.0f, -0.5f, 1.0f, 1.0f, 0.5f ) );
+    mesh->_setBoundingSphereRadius( 1.5f );
+
+    Ogre::Pose* smile = mesh->createPose( 1, "Smile" );
+    for ( UInt32 c=0; c<5; ++c )
+        smile->addVertex( c, Ogre::Vector3( 0.0f, 0 == c || 4 == c ? 0.7f : 0.3f, 0.0f ) );
+    Ogre::Pose* blink = mesh->createPose( 1, "Blink" );
+    for ( UInt32 c=0; c<5; ++c )
+        blink->addVertex( 20 + c, Ogre::Vector3( 0.0f, -0.8f, 0.0f ) );
+    Ogre::Animation* blinking = mesh->createAnimation( "Blink", 1.0f );
+    Ogre::VertexAnimationTrack* blinkTrack = blinking->createVertexTrack( 1, Ogre::VAT_POSE );
+    blinkTrack->createVertexPoseKeyFrame( 0.0f )->addPoseReference( 1, 0.0f );
+    blinkTrack->createVertexPoseKeyFrame( 1.0f )->addPoseReference( 1, 1.0f );
+    Ogre::Animation* smiling = mesh->createAnimation( "Smile", 2.0f );
+    Ogre::VertexAnimationTrack* smileTrack = smiling->createVertexTrack( 1, Ogre::VAT_POSE );
+    smileTrack->createVertexPoseKeyFrame( 0.0f )->addPoseReference( 0, 0.0f );
+    smileTrack->createVertexPoseKeyFrame( 2.0f )->addPoseReference( 0, 1.0f );
+    if ( GUCEF_NULL != skeletonName )
+    {
+        // one bone that holds every vertex
+        Ogre::SkeletonPtr skeleton = Ogre::SkeletonManager::getSingleton().create( skeletonName, Ogre::RGN_DEFAULT, true );
+        skeleton->createBone( "root", 0 );
+        skeleton->setBindingPose();
+        for ( UInt32 v=0; v<25; ++v )
+        {
+            Ogre::VertexBoneAssignment assignment;
+            assignment.vertexIndex = v;
+            assignment.boneIndex = 0;
+            assignment.weight = 1.0f;
+            sub->addBoneAssignment( assignment );
+        }
+        mesh->_notifySkeleton( skeleton );
+        mesh->_compileBoneAssignments();
+    }
+    mesh->load();
+    return mesh;
+}
+
+/** Writes the prop as a .mesh file (with a .skeleton for 'skinned') and lets go of the mesh in Ogre, so that the workbench reads it from the file */
+bool
+WriteMorphProp( const CORE::CString& folder, bool skinned = false )
+{
+    const CORE::CString name = skinned ? "morphskin" : "morph";
+    const CORE::CString skeletonName = name + ".skeleton";
+    Ogre::MeshPtr mesh = BuildMorphProp( ( name + "Prop" ).C_String(), skinned ? skeletonName.C_String() : GUCEF_NULL );
+    Ogre::MeshSerializer serializer;
+    serializer.exportMesh( mesh.get(), ( folder + "/" + name + ".mesh" ).STL_String() );
+    if ( skinned )
+    {
+        Ogre::SkeletonSerializer skeletonWriter;
+        skeletonWriter.exportSkeleton( mesh->getSkeleton().get(), ( folder + "/" + skeletonName ).STL_String() );
+        Ogre::SkeletonManager::getSingleton().remove( mesh->getSkeleton() );
+    }
+    Ogre::MeshManager::getSingleton().remove( mesh );
+    return CORE::FileExists( folder + "/" + name + ".mesh" ) && ( !skinned || CORE::FileExists( folder + "/" + skeletonName ) );
+}
+
+/** The weight of the morph target of a name in the applier of the model view, -1 for a name it does not have */
+Float32
+MorphWeightOf( const CModelView& view, const char* name )
+{
+    const Int32 index = view.GetMorphApplier().FindWeight( name );
+    return index < 0 ? -1.0f : view.GetMorphApplier().GetWeight( (UInt32) index );
+}
+
+/** How many pixels two pictures of the same size differ in */
+UInt32
+CountDifferingPixels( const IMAGE::TPixelMapPtr& a, const IMAGE::TPixelMapPtr& b )
+{
+    if ( a.IsNULL() || b.IsNULL() || a->GetWidthInPixels() != b->GetWidthInPixels() || a->GetHeightInPixels() != b->GetHeightInPixels() )
+        return 0;
+    const UInt8* x = static_cast< const UInt8* >( a->GetDataPtr() );
+    const UInt8* y = static_cast< const UInt8* >( b->GetDataPtr() );
+    const UInt32 pixels = a->GetWidthInPixels() * a->GetHeightInPixels();
+    UInt32 count = 0;
+    for ( UInt32 p=0; p<pixels; ++p )
+        if ( abs( (Int32) x[ p*4 ] - (Int32) y[ p*4 ] ) + abs( (Int32) x[ p*4+1 ] - (Int32) y[ p*4+1 ] ) + abs( (Int32) x[ p*4+2 ] - (Int32) y[ p*4+2 ] ) > 24 )
+            ++count;
+    return count;
 }
 
 /** The largest angle in degrees between the rotations of two readings */
@@ -660,6 +785,340 @@ TestClipAuthoring( void )
 /*-------------------------------------------------------------------------*/
 
 static void
+TestMorphClipPlayback( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Morph weights: a mesh with poses and no skeleton lists its pose animations as clips, the time line sets the weights of the poses from the selected one (Blink at 250 ms is 0.25, at 1000 ms 1), no selection gives the rest shape, and the weights can be set by hand" )
+    try
+    {
+        if ( GetMainTestWindow().IsNULL() )
+            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
+        const CORE::CString dir = MakeCleanTestDir( "anim_morph" );
+        ASSERT_TRUE( WriteMorphProp( dir ) );
+        CAnimationFixture fixture( "anim_morph", dir );
+        ASSERT_TRUE( fixture.ready );
+        CWorkbenchShell& shell = *fixture.shell;
+        ASSERT_TRUE( shell.OpenAsset( AnimPath( "morph.mesh" ) ) );
+        fixture.Frames( 3 );
+        CModelView& view = shell.GetModelView();
+        ASSERT_TRUE( view.IsLoaded() && !view.GetAnimator().IsAttached() );
+        ASSERT_TRUE( view.HasMorphWeights() && view.HasMorphClips() && view.GetMorphApplier().IsAttached() );
+        ASSERT_TRUE( 2 == view.GetMorphApplier().GetWeightCount() );
+        // the animation the applier made for itself is not a clip
+        ASSERT_TRUE( 2 == view.GetClips().size() );
+        ASSERT_TRUE( "Blink" == view.GetClips()[ 0 ].name && 1000 == view.GetClips()[ 0 ].lengthInMs );
+        ASSERT_TRUE( "Smile" == view.GetClips()[ 1 ].name && 2000 == view.GetClips()[ 1 ].lengthInMs );
+        // the first clip starts selected on the time line, at its start
+        ASSERT_TRUE( 0 == shell.GetTimeline()->GetSelectedClip() && 0 == view.GetSelectedClip() );
+        ASSERT_TRUE( view.IsMorphClipActive() );
+
+        fixture.ShowTime( 250 );
+        ASSERT_TRUE( fabsf( MorphWeightOf( view, "Blink" ) - 0.25f ) < 1.0e-4f && 0.0f == MorphWeightOf( view, "Smile" ) );
+        fixture.ShowTime( 1000 );
+        ASSERT_TRUE( fabsf( MorphWeightOf( view, "Blink" ) - 1.0f ) < 1.0e-4f && 0.0f == MorphWeightOf( view, "Smile" ) );
+
+        // the other clip takes the other weight, and the first goes back to the rest
+        shell.GetTimeline()->SelectClip( 1 );
+        fixture.ShowTime( 1000 );
+        ASSERT_TRUE( 1 == view.GetSelectedClip() );
+        ASSERT_TRUE( fabsf( MorphWeightOf( view, "Smile" ) - 0.5f ) < 1.0e-4f && 0.0f == MorphWeightOf( view, "Blink" ) );
+
+        // no clip: every weight 0
+        shell.GetTimeline()->SelectClip( -1 );
+        fixture.Frames( 1 );
+        ASSERT_TRUE( -1 == view.GetSelectedClip() && !view.IsMorphClipActive() );
+        ASSERT_TRUE( 0.0f == MorphWeightOf( view, "Smile" ) && 0.0f == MorphWeightOf( view, "Blink" ) );
+
+        // by hand
+        ASSERT_TRUE( view.SetMorphWeight( "Smile", 0.7f ) && fabsf( MorphWeightOf( view, "Smile" ) - 0.7f ) < 1.0e-6f );
+        ASSERT_TRUE( view.SetMorphWeight( (UInt32) view.GetMorphApplier().FindWeight( "Blink" ), 0.4f ) && fabsf( MorphWeightOf( view, "Blink" ) - 0.4f ) < 1.0e-6f );
+        ASSERT_FALSE( view.SetMorphWeight( "Frown", 1.0f ) );
+        ASSERT_FALSE( view.SetMorphWeight( 7, 1.0f ) );
+        view.ResetMorphWeights();
+        ASSERT_TRUE( 0.0f == MorphWeightOf( view, "Smile" ) && 0.0f == MorphWeightOf( view, "Blink" ) );
+
+        // the mesh has its animation of the applier while shown, and not after
+        Ogre::MeshPtr mesh = view.GetMesh();
+        ASSERT_TRUE( mesh->hasAnimation( ANIMPLUGINOGRE::COgreMorphWeightApplier::ManualAnimationName ) );
+        shell.CloseAsset();
+        fixture.Frames( 2 );
+        ASSERT_FALSE( view.HasMorphWeights() || view.HasMorphClips() );
+        ASSERT_FALSE( mesh->hasAnimation( ANIMPLUGINOGRE::COgreMorphWeightApplier::ManualAnimationName ) );
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Morph weights: the weights show on the mesh: the picture of Blink at 0 ms, 500 ms and 1000 ms and of Smile at 2000 ms differ from each other and from the rest shape" )
+    try
+    {
+        if ( GetMainTestWindow().IsNULL() )
+            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
+        const CORE::CString dir = MakeCleanTestDir( "anim_morph_pictures" );
+        ASSERT_TRUE( WriteMorphProp( dir ) );
+        CAnimationFixture fixture( "anim_morph_pictures", dir );
+        ASSERT_TRUE( fixture.ready );
+        CWorkbenchShell& shell = *fixture.shell;
+        ASSERT_TRUE( shell.OpenAsset( AnimPath( "morph.mesh" ) ) );
+        fixture.Frames( 3 );
+        CModelView& view = shell.GetModelView();
+        ASSERT_TRUE( view.HasMorphClips() );
+
+        fixture.ShowTime( 0 );
+        const IMAGE::TPixelMapPtr rest = fixture.Frames( 3 );
+        fixture.ShowTime( 500 );
+        const IMAGE::TPixelMapPtr half = fixture.Frames( 3 );
+        fixture.ShowTime( 1000 );
+        const IMAGE::TPixelMapPtr blinked = fixture.Frames( 3 );
+        shell.GetTimeline()->SelectClip( 1 );
+        fixture.ShowTime( 2000 );
+        const IMAGE::TPixelMapPtr smiled = fixture.Frames( 3 );
+        ASSERT_TRUE( fabsf( MorphWeightOf( view, "Smile" ) - 1.0f ) < 1.0e-4f );
+        const UInt32 restToHalf = CountDifferingPixels( rest, half );
+        const UInt32 halfToFull = CountDifferingPixels( half, blinked );
+        const UInt32 restToSmile = CountDifferingPixels( rest, smiled );
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "TestAnimation: morph pictures differ by " << restToHalf << " (rest to Blink 0.5), " << halfToFull << " (0.5 to 1) and " << restToSmile << " (rest to Smile) pixels" );
+        ASSERT_TRUE( restToHalf > 100 && halfToFull > 100 && restToSmile > 100 );
+        DumpPicture( rest, "morph_rest_" + CORE::CString( GetTestRenderer() ) );
+        DumpPicture( half, "morph_blink_0_5_" + CORE::CString( GetTestRenderer() ) );
+        DumpPicture( blinked, "morph_blink_1_" + CORE::CString( GetTestRenderer() ) );
+        DumpPicture( smiled, "morph_smile_1_" + CORE::CString( GetTestRenderer() ) );
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Morph weights: a model with a skeleton and poses plays the scalar tracks of an asset clip on the weights of its poses, matching the part of the track name after the slash, and a clip without them leaves the weights alone" )
+    try
+    {
+        if ( GetMainTestWindow().IsNULL() )
+            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
+        const CORE::CString dir = MakeCleanTestDir( "anim_morph_skin" );
+        ASSERT_TRUE( WriteMorphProp( dir, true ) );
+        CAnimationFixture fixture( "anim_morph_skin", dir );
+        ASSERT_TRUE( fixture.ready );
+        CWorkbenchShell& shell = *fixture.shell;
+        ASSERT_TRUE( shell.OpenAsset( AnimPath( "morphskin.mesh" ) ) );
+        fixture.Frames( 3 );
+        CModelView& view = shell.GetModelView();
+        CModelAnimator& animator = view.GetAnimator();
+        ASSERT_TRUE( animator.IsAttached() && view.HasMorphWeights() && !view.HasMorphClips() );
+
+        // the clip of an asset: a key of the bone, and the weight Smile from 0 to 1 over two seconds, named as a binder names it
+        ANIMATION::CAnimationClip* clip = GUCEF_NEW ANIMATION::CAnimationClip();
+        clip->GetInfo().name = "Face";
+        clip->GetInfo().duration = 2.0f;
+        clip->GetInfo().loop = false;
+        ANIMATION::CRotationTrack rotation;
+        ASSERT_TRUE( rotation.SetConstant( MATH::TFloat32Quaternion::Identity() ) );
+        ASSERT_TRUE( clip->AddRotationTrack( "root", rotation ) );
+        ANIMATION::CScalarTrack smile;
+        const Float32 times[ 2 ] = { 0.0f, 2.0f };
+        const Float32 values[ 2 ] = { 0.0f, 1.0f };
+        ASSERT_TRUE( smile.SetKeyedLinear( times, values, 2 ) );
+        ASSERT_TRUE( clip->AddScalarTrack( "Face/Smile", smile ) );
+        CModelAnimator::TSourceVector clips;
+        CModelAnimator::SSource source;
+        source.name = "Face";
+        CORE::CTSharedPtr< ANIMATION::CAnimationClip, MT::CMutex > owned( clip );
+        source.clip = ANIMATION::TAnimationClipPtr( owned );
+        clips.push_back( source );
+        animator.SetAssetClips( clips );
+        view.RefreshClips();
+        const Int32 index = animator.FindSource( "Face" );
+        ASSERT_TRUE( index >= 0 && index < (Int32) view.GetClips().size() );
+        ASSERT_TRUE( view.SelectClip( index ) );
+
+        view.SetClipTime( 1000 );
+        ASSERT_TRUE( fabsf( MorphWeightOf( view, "Smile" ) - 0.5f ) < 1.0e-4f && 0.0f == MorphWeightOf( view, "Blink" ) );
+        ASSERT_TRUE( view.IsMorphClipActive() );
+        CORE::CString::StringVector names;
+        GUCEF::vector< Float32 > weights;
+        ASSERT_TRUE( animator.GetMorphWeights( names, weights ) && 1 == names.size() && "Face/Smile" == names[ 0 ] && fabsf( weights[ 0 ] - 0.5f ) < 1.0e-4f );
+        view.SetClipTime( 2000 );
+        ASSERT_TRUE( fabsf( MorphWeightOf( view, "Smile" ) - 1.0f ) < 1.0e-4f );
+        // the clip does not loop: after its end the last value stays
+        view.SetClipTime( 3000 );
+        ASSERT_TRUE( fabsf( MorphWeightOf( view, "Smile" ) - 1.0f ) < 1.0e-4f );
+
+        // a weight that was set by hand is the clip's again at its next time; no clip is the rest shape
+        ASSERT_TRUE( view.SetMorphWeight( "Blink", 0.9f ) );
+        view.SetClipTime( 500 );
+        ASSERT_TRUE( 0.0f == MorphWeightOf( view, "Blink" ) && fabsf( MorphWeightOf( view, "Smile" ) - 0.25f ) < 1.0e-4f );
+        ASSERT_TRUE( view.SelectClip( -1 ) );
+        ASSERT_TRUE( 0.0f == MorphWeightOf( view, "Smile" ) && !view.IsMorphClipActive() );
+        ASSERT_FALSE( animator.GetMorphWeights( names, weights ) || !names.empty() || !weights.empty() );
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestMorphWeightsForm( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Morph weights: the form opens from the animation panel with a slider per morph target, a slider sets the weight of the model with one event, Reset puts the rest shape back, the extended range allows -1 to 2, the sliders are disabled while a clip plays and Close hides it" )
+    try
+    {
+        if ( GetMainTestWindow().IsNULL() )
+            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
+        const CORE::CString dir = MakeCleanTestDir( "anim_morph_form" );
+        ASSERT_TRUE( WriteMorphProp( dir ) );
+        CAnimationFixture fixture( "anim_morph_form", dir );
+        ASSERT_TRUE( fixture.ready );
+        CWorkbenchShell& shell = *fixture.shell;
+        ASSERT_TRUE( shell.OpenAsset( AnimPath( "morph.mesh" ) ) );
+        fixture.Frames( 3 );
+        CModelView& view = shell.GetModelView();
+        CWorkbenchAnimation* animation = shell.GetAnimation();
+        ASSERT_TRUE( GUCEF_NULL != animation && view.HasMorphWeights() );
+        ASSERT_FALSE( animation->IsMorphWeightsFormShown() );
+
+        // the animation panel is there for a model without a skeleton that has morph targets, and has the button
+        ASSERT_TRUE( animation->IsPanelShown() );
+        CAnimationPanelForm* panel = animation->GetPanel();
+        CEventCounter requested( panel, CAnimationPanelForm::ActionRequestedEvent );
+        ASSERT_TRUE( panel->Press( "MorphWeights" ) && 1 == requested.count && "morph" == requested.lastText );
+        fixture.Frames( 2 );
+        CMorphWeightsForm* form = animation->GetMorphWeightsForm();
+        ASSERT_TRUE( GUCEF_NULL != form && animation->IsMorphWeightsFormShown() );
+        ASSERT_TRUE( 2 == form->GetRowCount() && "Smile" == form->GetRowName( 0 ) && "Blink" == form->GetRowName( 1 ) );
+
+        // a clip is selected at its start: pause, then the sliders are for the hand
+        shell.GetTimeline()->Pause();
+        fixture.Frames( 2 );
+        ASSERT_TRUE( form->IsEditable() && form->IsRowEnabled( 0 ) && form->IsRowEnabled( 1 ) );
+
+        CEventCounter changed( form, CMorphWeightsForm::WeightChangedEvent );
+        ASSERT_TRUE( form->SetWeightValue( "Smile", 0.6f ) );
+        ASSERT_TRUE( 1 == changed.count && changed.lastText.HasSubstr( "Smile=0.6" ) == 0 );
+        ASSERT_TRUE( fabsf( MorphWeightOf( view, "Smile" ) - 0.6f ) < 1.0e-4f && 0.0f == MorphWeightOf( view, "Blink" ) );
+        fixture.Frames( 2 );
+        ASSERT_TRUE( fabsf( form->GetRowValue( 0 ) - 0.6f ) < 1.0e-4f );
+        ASSERT_TRUE( form->GetRowText( 0 ).HasSubstr( "Smile 0.6" ) == 0 );
+        ASSERT_FALSE( form->SetWeightValue( "Frown", 0.5f ) );
+        ASSERT_TRUE( 1 == changed.count );
+        // the range of the sliders stops a weight at 1
+        ASSERT_TRUE( form->SetWeightValue( "Blink", 1.5f ) );
+        ASSERT_TRUE( fabsf( MorphWeightOf( view, "Blink" ) - 1.0f ) < 1.0e-4f );
+
+        // the extended range
+        form->SetExtendedRange( true );
+        ASSERT_TRUE( form->IsExtendedRange() );
+        ASSERT_TRUE( form->SetWeightValue( "Blink", 1.5f ) && fabsf( MorphWeightOf( view, "Blink" ) - 1.5f ) < 1.0e-4f );
+        ASSERT_TRUE( form->SetWeightValue( "Smile", -0.5f ) && fabsf( MorphWeightOf( view, "Smile" ) + 0.5f ) < 1.0e-4f );
+        fixture.Frames( 2 );
+        ASSERT_TRUE( fabsf( form->GetRowValue( 0 ) + 0.5f ) < 1.0e-4f && fabsf( form->GetRowValue( 1 ) - 1.5f ) < 1.0e-4f );
+        // the narrow range again brings the weights it leaves out to its ends, and the model follows
+        const UInt32 before = changed.count;
+        form->SetExtendedRange( false );
+        ASSERT_TRUE( before + 2 == changed.count );
+        ASSERT_TRUE( 0.0f == MorphWeightOf( view, "Smile" ) && fabsf( MorphWeightOf( view, "Blink" ) - 1.0f ) < 1.0e-4f );
+
+        // Reset
+        CEventCounter reset( form, CMorphWeightsForm::ResetRequestedEvent );
+        ASSERT_TRUE( form->Press( "Reset" ) && 1 == reset.count );
+        fixture.Frames( 2 );
+        ASSERT_TRUE( 0.0f == MorphWeightOf( view, "Smile" ) && 0.0f == MorphWeightOf( view, "Blink" ) );
+        ASSERT_TRUE( 0.0f == form->GetRowValue( 0 ) && 0.0f == form->GetRowValue( 1 ) );
+
+        // a clip that plays sets the weights: the form follows it and is not for the hand
+        shell.GetTimeline()->SelectClip( 0 );
+        shell.GetTimeline()->SetLooping( true );
+        shell.GetTimeline()->Play();
+        for ( UInt32 i=0; i<20 && form->IsEditable(); ++i )
+        {
+            fixture.Frames( 1 );
+            MT::ThreadDelay( 10 );
+        }
+        ASSERT_FALSE( form->IsEditable() || form->IsRowEnabled( 0 ) );
+        ASSERT_FALSE( form->SetWeightValue( "Smile", 0.5f ) );
+        ASSERT_FALSE( form->Press( "Reset" ) );
+        ASSERT_TRUE( form->GetStatus().HasSubstr( "pause" ) >= 0 );
+        shell.GetTimeline()->Pause();
+        fixture.Frames( 2 );
+        ASSERT_TRUE( form->IsEditable() && form->IsRowEnabled( 1 ) );
+        // the clip at the time it stopped is what the form shows
+        ASSERT_TRUE( fabsf( form->GetRowValue( 1 ) - MorphWeightOf( view, "Blink" ) ) < 1.0e-4f );
+
+        // another form takes the place; Close hides it
+        CORE::CString problem;
+        ASSERT_TRUE( animation->OpenLibraryForm( problem ) && !animation->IsMorphWeightsFormShown() );
+        ASSERT_TRUE( animation->OpenMorphWeightsForm( problem ) && animation->IsMorphWeightsFormShown() && !animation->IsLibraryFormShown() );
+        CEventCounter closed( form, CMorphWeightsForm::CloseRequestedEvent );
+        ASSERT_TRUE( form->Press( "Close" ) && 1 == closed.count );
+        ASSERT_FALSE( animation->IsMorphWeightsFormShown() );
+
+        // layout of the form and of the panel with its button
+        ASSERT_TRUE( animation->OpenMorphWeightsForm( problem ) );
+        ASSERT_TRUE( 0 == LintForm( fixture, form, "morph weights" ) );
+        ASSERT_TRUE( 0 == LintForm( fixture, panel, "animation panel with morph weights" ) );
+        DumpPicture( fixture.Frames( 2 ), "morph_form_" + CORE::CString( GetTestRenderer() ) );
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Morph weights: a model with a skeleton and no poses has the Morph weights button disabled and its form does not open" )
+    try
+    {
+        if ( GetMainTestWindow().IsNULL() )
+            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
+        CAnimationFixture fixture( "anim_morph_none" );
+        ASSERT_TRUE( fixture.ready );
+        CWorkbenchShell& shell = *fixture.shell;
+        ASSERT_TRUE( shell.OpenAsset( AnimPath( "model.gltf" ) ) );
+        fixture.Frames( 3 );
+        CWorkbenchAnimation* animation = shell.GetAnimation();
+        ASSERT_FALSE( shell.GetModelView().HasMorphWeights() || shell.GetModelView().HasMorphClips() );
+        ASSERT_FALSE( animation->GetPanel()->Press( "MorphWeights" ) );
+        CORE::CString problem;
+        ASSERT_FALSE( animation->OpenMorphWeightsForm( problem ) );
+        ASSERT_TRUE( !problem.IsNULLOrEmpty() );
+        // the clips of its skeleton are as they were
+        ASSERT_TRUE( !shell.GetModelView().GetClips().empty() && "Wave" == shell.GetModelView().GetClips()[ 0 ].name );
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
 TestAnimationFormsLint( void )
 {GUCEF_TRACE;
 
@@ -709,6 +1168,8 @@ PerformAssetWorkbenchAnimationTests( void )
 
     TestModelClipPlayback();
     TestAnimationPanel();
+    TestMorphClipPlayback();
+    TestMorphWeightsForm();
     TestRigMappingForm();
     TestClipLibrary();
     TestClipAuthoring();

@@ -59,8 +59,8 @@ namespace ASSETWORKBENCH {
  *  The animation panel of the 3D view: the name and description of what plays, a
  *  row per parameter of an animation graph made from its description (a slider for a number with a range, a field for one
  *  without, a check box for a bool, a button for a trigger, a field "x y z" for a vector), the root motion mode (in place,
- *  extract, apply), the clip of the layers of a graph, what happened (events, root motion) and the buttons Map rig... and
- *  Clip library.... It knows nothing of the animator: the events say what the user did, the setters raise none.
+ *  extract, apply), the clip of the layers of a graph, what happened (events, root motion) and the buttons Map rig...,
+ *  Clip library... and Morph weights.... It knows nothing of the animator: the events say what the user did, the setters raise none.
  *  The rows follow the line height of the font.
  */
 class ASSETWORKBENCHLIB_PUBLIC_CPP CAnimationPanelForm : public GUI::CFormEx
@@ -71,7 +71,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAnimationPanelForm : public GUI::CFormEx
     static const CORE::CEvent TriggerPressedEvent;      /**< TCloneableString with the name of the trigger */
     static const CORE::CEvent RootMotionChangedEvent;   /**< TCloneableInt32 with the mode (ANIMATION::TRootMotionMode) */
     static const CORE::CEvent LayerClipChangedEvent;    /**< TCloneableString with the motion, empty for the clips of the graph */
-    static const CORE::CEvent ActionRequestedEvent;     /**< TCloneableString: "map" or "library" */
+    static const CORE::CEvent ActionRequestedEvent;     /**< TCloneableString: "map", "library" or "morph" */
     static void RegisterEvents( void );
 
     CAnimationPanelForm( void );
@@ -95,6 +95,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAnimationPanelForm : public GUI::CFormEx
     /** The choices of the layer clip ("" first: the clips of the graph) and the one chosen; disabled without a layer clip */
     void SetLayerClips( const CORE::CString::StringVector& motions, const CORE::CString& current, bool enabled );
 
+    /** Whether the Morph weights... button can be pressed: the model has morph targets */
+    void SetMorphWeightsAvailable( bool available );
+
     void SetStatus( const CORE::CString& status );
     CORE::CString GetStatus( void ) const;
 
@@ -104,7 +107,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAnimationPanelForm : public GUI::CFormEx
     /** Changes a parameter as the user does, with its event: a number, on/off, "x y z"; a trigger is pressed. False for an unknown name */
     bool SetParameterValue( const CORE::CString& name, const CORE::CString& value );
 
-    /** Presses a button as a click does: "MapRig" or "Library" (tests, scripts) */
+    /** Presses a button as a click does: "MapRig", "Library" or "MorphWeights" (tests, scripts) */
     bool Press( const CORE::CString& button );
 
     virtual const CORE::CString& GetClassTypeName( void ) const GUCEF_VIRTUAL_OVERRIDE;

@@ -78,6 +78,8 @@
             <RuntimeDependency Name="OgreCodec_GucefIMAGE" />
             <RuntimeDependency Name="OgreCodec_Assimp" />
             <RuntimeDependency Name="OgrePlugin_DotScene" />
+            <RuntimeDependency Name="OgreTerrain" />
+            <RuntimeDependency Name="OgrePaging" />
             <RuntimeDependency Name="OgrePlugin_ParticleFX" />
             <RuntimeDependency Name="OgrePlugin_GucefParticleFX" />
             <RuntimeDependency Name="OgreRenderSystem_GL3Plus" />

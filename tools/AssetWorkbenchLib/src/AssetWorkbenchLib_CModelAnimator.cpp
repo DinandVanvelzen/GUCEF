@@ -1373,6 +1373,34 @@ CModelAnimator::GetTime( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CModelAnimator::GetMorphWeights( CORE::CString::StringVector& names, GUCEF::vector< Float32 >& weights ) const
+{GUCEF_TRACE;
+
+    names.clear();
+    weights.clear();
+    if ( m_selected < 0 || m_selected >= (Int32) m_sources.size() || m_sources[ m_selected ].clip.IsNULL() )
+        return false;
+    const SSource& source = m_sources[ m_selected ];
+    const ANIMATION::CAnimationClip& clip = *source.clip;
+    const Float32 time = ANIMATION::CTrackSampler::WrapTime( m_time, clip.GetInfo().duration, source.loops ? ANIMATION::ANIMATIONLOOPMODE_LOOP : ANIMATION::ANIMATIONLOOPMODE_CLAMPFOREVER );
+    const UInt32 trackCount = clip.GetTrackCount();
+    for ( UInt32 t=0; t<trackCount; ++t )
+    {
+        const ANIMATION::CAnimationClip::STrackEntry& entry = clip.GetTrackEntry( t );
+        if ( ANIMATION::ANIMATIONTRACKCHANNEL_SCALAR != entry.channel )
+            continue;
+        const ANIMATION::CScalarTrack* track = clip.GetScalarTrack( t );
+        if ( GUCEF_NULL == track )
+            continue;
+        names.push_back( entry.target );
+        weights.push_back( ANIMATION::CTrackSampler::SampleScalar( *track, time ) );
+    }
+    return !names.empty();
+}
+
+/*-------------------------------------------------------------------------*/
+
 const ANIMATION::CAnimationParameterBlock*
 CModelAnimator::GetParameters( void ) const
 {GUCEF_TRACE;

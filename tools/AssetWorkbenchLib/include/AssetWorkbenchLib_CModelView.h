@@ -70,6 +70,11 @@
 #define ASSETWORKBENCHLIB_CMODELANIMATOR_H
 #endif /* ASSETWORKBENCHLIB_CMODELANIMATOR_H ? */
 
+#ifndef GUCEF_ANIMPLUGIN_OGRE_COGREMORPHWEIGHTAPPLIER_H
+#include "animpluginOGRE_COgreMorphWeightApplier.h"
+#define GUCEF_ANIMPLUGIN_OGRE_COGREMORPHWEIGHTAPPLIER_H
+#endif /* GUCEF_ANIMPLUGIN_OGRE_COGREMORPHWEIGHTAPPLIER_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -95,6 +100,9 @@ namespace ASSETWORKBENCH {
  *    - the bounding box and the bones of the skeleton as lines;
  *    - the animation of the skeleton through gucefANIMATION (CModelAnimator): its own clips, procedural motion, graphs and
  *      retargeted clips, played by time (SetClipTime());
+ *    - the weights of the morph targets (the poses of the mesh) through a COgreMorphWeightApplier: the pose animations of a model
+ *      without a skeleton are its clips, the scalar tracks of the clip of an asset play on a model with one, and the weights can
+ *      be set by hand (SetMorphWeight());
  *    - the level of detail: automatic by distance, or one level forced, and the distance and level of this frame;
  *    - visibility and material of each sub mesh;
  *    - the statistics, and the inspector data and descriptors for the properties above;
@@ -354,6 +362,34 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CModelView
     void RefreshClips( void );
 
     /*
+     *  Morph targets
+     */
+
+    /** What drives the weights of the morph targets of the entity; attached while a model with poses is loaded */
+    const ANIMPLUGINOGRE::COgreMorphWeightApplier& GetMorphApplier( void ) const;
+
+    /** Whether the model has morph targets (poses) that can be weighted */
+    bool HasMorphWeights( void ) const;
+
+    /** Whether the clips of the time line are the pose animations of the mesh (a model without a skeleton): there is no animator then */
+    bool HasMorphClips( void ) const;
+
+    /** Whether the selected clip sets the weights of the morph targets (a pose animation, or scalar tracks of an asset clip) */
+    bool IsMorphClipActive( void ) const;
+
+    /** The weight of a morph target as it is shown now */
+    Float32 GetMorphWeight( UInt32 index ) const;
+
+    /** Shows a morph target at a weight; false for an index the model does not have. A clip that plays sets the weights again at its next time */
+    bool SetMorphWeight( UInt32 index, Float32 weight );
+
+    /** The same by name, as the applier finds it (the part after the last '/' or '.' counts); false for a name the model does not have */
+    bool SetMorphWeight( const CORE::CString& name, Float32 weight );
+
+    /** Every weight back to 0: the rest shape */
+    void ResetMorphWeights( void );
+
+    /*
      *  Frame
      */
 
@@ -392,6 +428,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CModelView
     void RebuildBoundsLines( void );
     void RebuildSkeletonLines( void );
     void CollectClips( void );
+    void CollectMorphClips( void );
+    void ShowClipMorphWeights( UInt32 timeInMs );
+    void ShowMorphWeights( void );
     void ClearLines( void );
     void RemoveMissingTextures( void );
     void ApplyPresentation( void );
@@ -418,6 +457,11 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CModelView
     Int32 m_selectedClip;
     TClipVector m_clips;
     CModelAnimator m_animator;
+    ANIMPLUGINOGRE::COgreMorphWeightApplier m_morph;
+    bool m_morphClips;                              /**< the clips are the pose animations of the mesh */
+    bool m_morphDriven;                             /**< the weights shown are those of the selected clip */
+    CORE::CString::StringVector m_morphNames;       /**< scratch for the weights of the scalar tracks of a clip */
+    GUCEF::vector< Float32 > m_morphValues;
     CORE::CString::StringVector m_baseMaterials;
     CORE::CString::StringVector m_baseMaterialGroups;
     GUCEF::vector< bool > m_subMeshVisible;

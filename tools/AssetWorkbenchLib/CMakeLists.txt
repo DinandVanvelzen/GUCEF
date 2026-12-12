@@ -70,6 +70,7 @@ if (LINUX32)
     include/AssetWorkbenchLib_CMeshInspector.h
     include/AssetWorkbenchLib_CModelAnimator.h
     include/AssetWorkbenchLib_CModelView.h
+    include/AssetWorkbenchLib_CMorphWeightsForm.h
     include/AssetWorkbenchLib_COrbitController.h
     include/AssetWorkbenchLib_CPackAssetConverter.h
     include/AssetWorkbenchLib_CPackIndexClientCache.h
@@ -79,6 +80,7 @@ if (LINUX32)
     include/AssetWorkbenchLib_CPackPresentationResolver.h
     include/AssetWorkbenchLib_CPackPreviewPostProcessor.h
     include/AssetWorkbenchLib_CPackShowcaseLayout.h
+    include/AssetWorkbenchLib_CParticleFraming.h
     include/AssetWorkbenchLib_CParticlePreview.h
     include/AssetWorkbenchLib_CPhotoBackgroundCompositor.h
     include/AssetWorkbenchLib_CPhotoFileNamer.h
@@ -284,6 +286,7 @@ if (LINUX32)
     src/AssetWorkbenchLib_CMeshInspector.cpp
     src/AssetWorkbenchLib_CModelAnimator.cpp
     src/AssetWorkbenchLib_CModelView.cpp
+    src/AssetWorkbenchLib_CMorphWeightsForm.cpp
     src/AssetWorkbenchLib_COrbitController.cpp
     src/AssetWorkbenchLib_CPackAssetConverter.cpp
     src/AssetWorkbenchLib_CPackIndexClientCache.cpp
@@ -293,6 +296,7 @@ if (LINUX32)
     src/AssetWorkbenchLib_CPackPresentationResolver.cpp
     src/AssetWorkbenchLib_CPackPreviewPostProcessor.cpp
     src/AssetWorkbenchLib_CPackShowcaseLayout.cpp
+    src/AssetWorkbenchLib_CParticleFraming.cpp
     src/AssetWorkbenchLib_CParticlePreview.cpp
     src/AssetWorkbenchLib_CPhotoBackgroundCompositor.cpp
     src/AssetWorkbenchLib_CPhotoFileNamer.cpp
@@ -500,6 +504,7 @@ elseif (LINUX64)
     include/AssetWorkbenchLib_CMeshInspector.h
     include/AssetWorkbenchLib_CModelAnimator.h
     include/AssetWorkbenchLib_CModelView.h
+    include/AssetWorkbenchLib_CMorphWeightsForm.h
     include/AssetWorkbenchLib_COrbitController.h
     include/AssetWorkbenchLib_CPackAssetConverter.h
     include/AssetWorkbenchLib_CPackIndexClientCache.h
@@ -509,6 +514,7 @@ elseif (LINUX64)
     include/AssetWorkbenchLib_CPackPresentationResolver.h
     include/AssetWorkbenchLib_CPackPreviewPostProcessor.h
     include/AssetWorkbenchLib_CPackShowcaseLayout.h
+    include/AssetWorkbenchLib_CParticleFraming.h
     include/AssetWorkbenchLib_CParticlePreview.h
     include/AssetWorkbenchLib_CPhotoBackgroundCompositor.h
     include/AssetWorkbenchLib_CPhotoFileNamer.h
@@ -714,6 +720,7 @@ elseif (LINUX64)
     src/AssetWorkbenchLib_CMeshInspector.cpp
     src/AssetWorkbenchLib_CModelAnimator.cpp
     src/AssetWorkbenchLib_CModelView.cpp
+    src/AssetWorkbenchLib_CMorphWeightsForm.cpp
     src/AssetWorkbenchLib_COrbitController.cpp
     src/AssetWorkbenchLib_CPackAssetConverter.cpp
     src/AssetWorkbenchLib_CPackIndexClientCache.cpp
@@ -723,6 +730,7 @@ elseif (LINUX64)
     src/AssetWorkbenchLib_CPackPresentationResolver.cpp
     src/AssetWorkbenchLib_CPackPreviewPostProcessor.cpp
     src/AssetWorkbenchLib_CPackShowcaseLayout.cpp
+    src/AssetWorkbenchLib_CParticleFraming.cpp
     src/AssetWorkbenchLib_CParticlePreview.cpp
     src/AssetWorkbenchLib_CPhotoBackgroundCompositor.cpp
     src/AssetWorkbenchLib_CPhotoFileNamer.cpp
@@ -930,6 +938,7 @@ elseif (WIN32)
     include/AssetWorkbenchLib_CMeshInspector.h
     include/AssetWorkbenchLib_CModelAnimator.h
     include/AssetWorkbenchLib_CModelView.h
+    include/AssetWorkbenchLib_CMorphWeightsForm.h
     include/AssetWorkbenchLib_COrbitController.h
     include/AssetWorkbenchLib_CPackAssetConverter.h
     include/AssetWorkbenchLib_CPackIndexClientCache.h
@@ -939,6 +948,7 @@ elseif (WIN32)
     include/AssetWorkbenchLib_CPackPresentationResolver.h
     include/AssetWorkbenchLib_CPackPreviewPostProcessor.h
     include/AssetWorkbenchLib_CPackShowcaseLayout.h
+    include/AssetWorkbenchLib_CParticleFraming.h
     include/AssetWorkbenchLib_CParticlePreview.h
     include/AssetWorkbenchLib_CPhotoBackgroundCompositor.h
     include/AssetWorkbenchLib_CPhotoFileNamer.h
@@ -1144,6 +1154,7 @@ elseif (WIN32)
     src/AssetWorkbenchLib_CMeshInspector.cpp
     src/AssetWorkbenchLib_CModelAnimator.cpp
     src/AssetWorkbenchLib_CModelView.cpp
+    src/AssetWorkbenchLib_CMorphWeightsForm.cpp
     src/AssetWorkbenchLib_COrbitController.cpp
     src/AssetWorkbenchLib_CPackAssetConverter.cpp
     src/AssetWorkbenchLib_CPackIndexClientCache.cpp
@@ -1153,6 +1164,7 @@ elseif (WIN32)
     src/AssetWorkbenchLib_CPackPresentationResolver.cpp
     src/AssetWorkbenchLib_CPackPreviewPostProcessor.cpp
     src/AssetWorkbenchLib_CPackShowcaseLayout.cpp
+    src/AssetWorkbenchLib_CParticleFraming.cpp
     src/AssetWorkbenchLib_CParticlePreview.cpp
     src/AssetWorkbenchLib_CPhotoBackgroundCompositor.cpp
     src/AssetWorkbenchLib_CPhotoFileNamer.cpp
@@ -1360,6 +1372,7 @@ elseif (WIN64)
     include/AssetWorkbenchLib_CMeshInspector.h
     include/AssetWorkbenchLib_CModelAnimator.h
     include/AssetWorkbenchLib_CModelView.h
+    include/AssetWorkbenchLib_CMorphWeightsForm.h
     include/AssetWorkbenchLib_COrbitController.h
     include/AssetWorkbenchLib_CPackAssetConverter.h
     include/AssetWorkbenchLib_CPackIndexClientCache.h
@@ -1369,6 +1382,7 @@ elseif (WIN64)
     include/AssetWorkbenchLib_CPackPresentationResolver.h
     include/AssetWorkbenchLib_CPackPreviewPostProcessor.h
     include/AssetWorkbenchLib_CPackShowcaseLayout.h
+    include/AssetWorkbenchLib_CParticleFraming.h
     include/AssetWorkbenchLib_CParticlePreview.h
     include/AssetWorkbenchLib_CPhotoBackgroundCompositor.h
     include/AssetWorkbenchLib_CPhotoFileNamer.h
@@ -1574,6 +1588,7 @@ elseif (WIN64)
     src/AssetWorkbenchLib_CMeshInspector.cpp
     src/AssetWorkbenchLib_CModelAnimator.cpp
     src/AssetWorkbenchLib_CModelView.cpp
+    src/AssetWorkbenchLib_CMorphWeightsForm.cpp
     src/AssetWorkbenchLib_COrbitController.cpp
     src/AssetWorkbenchLib_CPackAssetConverter.cpp
     src/AssetWorkbenchLib_CPackIndexClientCache.cpp
@@ -1583,6 +1598,7 @@ elseif (WIN64)
     src/AssetWorkbenchLib_CPackPresentationResolver.cpp
     src/AssetWorkbenchLib_CPackPreviewPostProcessor.cpp
     src/AssetWorkbenchLib_CPackShowcaseLayout.cpp
+    src/AssetWorkbenchLib_CParticleFraming.cpp
     src/AssetWorkbenchLib_CParticlePreview.cpp
     src/AssetWorkbenchLib_CPhotoBackgroundCompositor.cpp
     src/AssetWorkbenchLib_CPhotoFileNamer.cpp

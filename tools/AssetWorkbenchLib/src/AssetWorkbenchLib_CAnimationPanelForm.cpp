@@ -245,6 +245,9 @@ CAnimationPanelForm::Build( GUI::CWidget* placeholder )
     CORE::CDataNode* params = GUI::CFormLayout::AddWidgetNode( *content, "VBox", "Parameters", "0,0 0,0", "1,0 0,0" );
     Set( params, GUI::EWidgetProperty_Spacing, "4" );
     Set( params, GUI::EWidgetProperty_AutoHeight, "true" );
+    CORE::CDataNode* morph = GUI::CFormLayout::AddWidgetNode( *content, "Button", "MorphWeights", "0,0 0,0", "1,0 0,30" );
+    Set( morph, GUI::EWidgetProperty_Text, "Morph weights..." );
+    Set( morph, GUI::EWidgetProperty_Tooltip, "Sets the weight of each morph target of the model with a slider" );
     AddLabel( *content, "Status", CORE::CString::Empty, 88, true );
 
     const CORE::CString buttonsPosition = "0,8 1,-" + CORE::Int32ToString( ButtonRowHeight + 4 );
@@ -274,8 +277,8 @@ CAnimationPanelForm::OnPostLayoutLoad( void )
             SubscribeTo( widget, GUI::CWidget::ValueChangedEvent, choiceCallback );
     }
     TEventCallback buttonCallback( this, &CAnimationPanelForm::OnButtonActivated );
-    const char* const buttons[ 2 ] = { "MapRig", "Library" };
-    for ( UInt32 i=0; i<2; ++i )
+    const char* const buttons[ 3 ] = { "MapRig", "Library", "MorphWeights" };
+    for ( UInt32 i=0; i<3; ++i )
     {
         GUI::CWidget* widget = GetWidget( buttons[ i ] );
         if ( GUCEF_NULL != widget )
@@ -283,6 +286,18 @@ CAnimationPanelForm::OnPostLayoutLoad( void )
     }
     SetRootMotionMode( 0 );
     SetLayerClips( CORE::CString::StringVector(), CORE::CString::Empty, false );
+    SetMorphWeightsAvailable( false );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAnimationPanelForm::SetMorphWeightsAvailable( bool available )
+{GUCEF_TRACE;
+
+    GUI::CWidget* widget = GetWidget( "MorphWeights" );
+    if ( GUCEF_NULL != widget && widget->IsEnabled() != available )
+        widget->SetEnabled( available );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -704,7 +719,13 @@ void
 CAnimationPanelForm::OnButtonActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
 {GUCEF_TRACE;
 
-    CORE::TCloneableString data( notifier == GetWidget( "MapRig" ) ? "map" : "library" );
+    const char* action = "library";
+    if ( notifier == GetWidget( "MapRig" ) )
+        action = "map";
+    else
+    if ( notifier == GetWidget( "MorphWeights" ) )
+        action = "morph";
+    CORE::TCloneableString data( action );
     NotifyObservers( ActionRequestedEvent, &data );
 }
 

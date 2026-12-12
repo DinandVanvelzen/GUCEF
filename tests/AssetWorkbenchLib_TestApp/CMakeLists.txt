@@ -26,6 +26,7 @@ if (LINUX32)
     include/TestAssetWorkbenchChangesUi.h
     include/TestAssetWorkbenchCookedOutput.h
     include/TestAssetWorkbenchEffects.h
+    include/TestAssetWorkbenchFraming.h
     include/TestAssetWorkbenchHeadless.h
     include/TestAssetWorkbenchJobs.h
     include/TestAssetWorkbenchLayout.h
@@ -48,6 +49,7 @@ if (LINUX32)
     include/TestAssetWorkbenchSignIn.h
     include/TestAssetWorkbenchSources.h
     include/TestAssetWorkbenchSupport.h
+    include/TestAssetWorkbenchTerrain.h
     include/TestAssetWorkbenchViews.h
     include/TestAssetWorkbenchWeightPaint.h
     include/TestFakeAssetStoreService.h
@@ -79,6 +81,7 @@ if (LINUX32)
     src/TestAssetWorkbenchChangesUi.cpp
     src/TestAssetWorkbenchCookedOutput.cpp
     src/TestAssetWorkbenchEffects.cpp
+    src/TestAssetWorkbenchFraming.cpp
     src/TestAssetWorkbenchHeadless.cpp
     src/TestAssetWorkbenchJobs.cpp
     src/TestAssetWorkbenchLayout.cpp
@@ -101,6 +104,7 @@ if (LINUX32)
     src/TestAssetWorkbenchSignIn.cpp
     src/TestAssetWorkbenchSources.cpp
     src/TestAssetWorkbenchSupport.cpp
+    src/TestAssetWorkbenchTerrain.cpp
     src/TestAssetWorkbenchViews.cpp
     src/TestAssetWorkbenchWeightPaint.cpp
     src/TestFakeConverterHook.cpp
@@ -123,6 +127,7 @@ elseif (LINUX64)
     include/TestAssetWorkbenchChangesUi.h
     include/TestAssetWorkbenchCookedOutput.h
     include/TestAssetWorkbenchEffects.h
+    include/TestAssetWorkbenchFraming.h
     include/TestAssetWorkbenchHeadless.h
     include/TestAssetWorkbenchJobs.h
     include/TestAssetWorkbenchLayout.h
@@ -145,6 +150,7 @@ elseif (LINUX64)
     include/TestAssetWorkbenchSignIn.h
     include/TestAssetWorkbenchSources.h
     include/TestAssetWorkbenchSupport.h
+    include/TestAssetWorkbenchTerrain.h
     include/TestAssetWorkbenchViews.h
     include/TestAssetWorkbenchWeightPaint.h
     include/TestFakeAssetStoreService.h
@@ -176,6 +182,7 @@ elseif (LINUX64)
     src/TestAssetWorkbenchChangesUi.cpp
     src/TestAssetWorkbenchCookedOutput.cpp
     src/TestAssetWorkbenchEffects.cpp
+    src/TestAssetWorkbenchFraming.cpp
     src/TestAssetWorkbenchHeadless.cpp
     src/TestAssetWorkbenchJobs.cpp
     src/TestAssetWorkbenchLayout.cpp
@@ -198,6 +205,7 @@ elseif (LINUX64)
     src/TestAssetWorkbenchSignIn.cpp
     src/TestAssetWorkbenchSources.cpp
     src/TestAssetWorkbenchSupport.cpp
+    src/TestAssetWorkbenchTerrain.cpp
     src/TestAssetWorkbenchViews.cpp
     src/TestAssetWorkbenchWeightPaint.cpp
     src/TestFakeConverterHook.cpp
@@ -220,6 +228,7 @@ elseif (WIN32)
     include/TestAssetWorkbenchChangesUi.h
     include/TestAssetWorkbenchCookedOutput.h
     include/TestAssetWorkbenchEffects.h
+    include/TestAssetWorkbenchFraming.h
     include/TestAssetWorkbenchHeadless.h
     include/TestAssetWorkbenchJobs.h
     include/TestAssetWorkbenchLayout.h
@@ -242,6 +251,7 @@ elseif (WIN32)
     include/TestAssetWorkbenchSignIn.h
     include/TestAssetWorkbenchSources.h
     include/TestAssetWorkbenchSupport.h
+    include/TestAssetWorkbenchTerrain.h
     include/TestAssetWorkbenchViews.h
     include/TestAssetWorkbenchWeightPaint.h
     include/TestFakeAssetStoreService.h
@@ -273,6 +283,7 @@ elseif (WIN32)
     src/TestAssetWorkbenchChangesUi.cpp
     src/TestAssetWorkbenchCookedOutput.cpp
     src/TestAssetWorkbenchEffects.cpp
+    src/TestAssetWorkbenchFraming.cpp
     src/TestAssetWorkbenchHeadless.cpp
     src/TestAssetWorkbenchJobs.cpp
     src/TestAssetWorkbenchLayout.cpp
@@ -295,6 +306,7 @@ elseif (WIN32)
     src/TestAssetWorkbenchSignIn.cpp
     src/TestAssetWorkbenchSources.cpp
     src/TestAssetWorkbenchSupport.cpp
+    src/TestAssetWorkbenchTerrain.cpp
     src/TestAssetWorkbenchViews.cpp
     src/TestAssetWorkbenchWeightPaint.cpp
     src/TestFakeConverterHook.cpp
@@ -317,6 +329,7 @@ elseif (WIN64)
     include/TestAssetWorkbenchChangesUi.h
     include/TestAssetWorkbenchCookedOutput.h
     include/TestAssetWorkbenchEffects.h
+    include/TestAssetWorkbenchFraming.h
     include/TestAssetWorkbenchHeadless.h
     include/TestAssetWorkbenchJobs.h
     include/TestAssetWorkbenchLayout.h
@@ -339,6 +352,7 @@ elseif (WIN64)
     include/TestAssetWorkbenchSignIn.h
     include/TestAssetWorkbenchSources.h
     include/TestAssetWorkbenchSupport.h
+    include/TestAssetWorkbenchTerrain.h
     include/TestAssetWorkbenchViews.h
     include/TestAssetWorkbenchWeightPaint.h
     include/TestFakeAssetStoreService.h
@@ -370,6 +384,7 @@ elseif (WIN64)
     src/TestAssetWorkbenchChangesUi.cpp
     src/TestAssetWorkbenchCookedOutput.cpp
     src/TestAssetWorkbenchEffects.cpp
+    src/TestAssetWorkbenchFraming.cpp
     src/TestAssetWorkbenchHeadless.cpp
     src/TestAssetWorkbenchJobs.cpp
     src/TestAssetWorkbenchLayout.cpp
@@ -392,6 +407,7 @@ elseif (WIN64)
     src/TestAssetWorkbenchSignIn.cpp
     src/TestAssetWorkbenchSources.cpp
     src/TestAssetWorkbenchSupport.cpp
+    src/TestAssetWorkbenchTerrain.cpp
     src/TestAssetWorkbenchViews.cpp
     src/TestAssetWorkbenchWeightPaint.cpp
     src/TestFakeConverterHook.cpp
@@ -446,29 +462,29 @@ elseif( WIN64 )
 endif()
 
 if ( LINUX32 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre OgreTerrain gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre OgreTerrain gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETWORKBENCHLIB_TESTAPP_BUILD_MODULE;MODULE_NAME=AssetWorkbenchLib_TestApp" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre OgreTerrain gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre OgreTerrain gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETWORKBENCHLIB_TESTAPP_BUILD_MODULE;MODULE_NAME=AssetWorkbenchLib_TestApp" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( LINUX64 )
 
 if ( WIN32 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre OgreTerrain gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre OgreTerrain gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETWORKBENCHLIB_TESTAPP_BUILD_MODULE;MODULE_NAME=AssetWorkbenchLib_TestApp" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( WIN32 )
 
 if ( WIN64 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre OgreTerrain gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre OgreTerrain gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETWORKBENCHLIB_TESTAPP_BUILD_MODULE;MODULE_NAME=AssetWorkbenchLib_TestApp" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( WIN64 )
@@ -944,7 +960,9 @@ endif( LINUX )
 if ( LINUX32 )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
+  GUCEF_dependency_include_directories( OgrePaging ../../dependencies/Ogre/Components/Paging/include )
   GUCEF_dependency_include_directories( OgreRTShaderSystem ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src )
+  GUCEF_dependency_include_directories( OgreTerrain ../../dependencies/Ogre/Components/Terrain/include ../../dependencies/Ogre/Components/Terrain/src )
   GUCEF_dependency_include_directories( Ogre ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip )
   GUCEF_dependency_include_directories( Ogre.CommonInclude ../../dependencies/Ogre/include )
   GUCEF_dependency_include_directories( imgui ../../dependencies/imgui )
@@ -982,7 +1000,9 @@ endif( LINUX32 )
 if ( LINUX64 )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
+  GUCEF_dependency_include_directories( OgrePaging ../../dependencies/Ogre/Components/Paging/include )
   GUCEF_dependency_include_directories( OgreRTShaderSystem ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src )
+  GUCEF_dependency_include_directories( OgreTerrain ../../dependencies/Ogre/Components/Terrain/include ../../dependencies/Ogre/Components/Terrain/src )
   GUCEF_dependency_include_directories( Ogre ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip )
   GUCEF_dependency_include_directories( Ogre.CommonInclude ../../dependencies/Ogre/include )
   GUCEF_dependency_include_directories( imgui ../../dependencies/imgui )
@@ -1380,7 +1400,9 @@ endif( UNIX )
 if ( WIN32 )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
+  GUCEF_dependency_include_directories( OgrePaging ../../dependencies/Ogre/Components/Paging/include )
   GUCEF_dependency_include_directories( OgreRTShaderSystem ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src )
+  GUCEF_dependency_include_directories( OgreTerrain ../../dependencies/Ogre/Components/Terrain/include ../../dependencies/Ogre/Components/Terrain/src )
   GUCEF_dependency_include_directories( Ogre ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip )
   GUCEF_dependency_include_directories( Ogre.CommonInclude ../../dependencies/Ogre/include )
   GUCEF_dependency_include_directories( imgui ../../dependencies/imgui )
@@ -1418,7 +1440,9 @@ endif( WIN32 )
 if ( WIN64 )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
+  GUCEF_dependency_include_directories( OgrePaging ../../dependencies/Ogre/Components/Paging/include )
   GUCEF_dependency_include_directories( OgreRTShaderSystem ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src )
+  GUCEF_dependency_include_directories( OgreTerrain ../../dependencies/Ogre/Components/Terrain/include ../../dependencies/Ogre/Components/Terrain/src )
   GUCEF_dependency_include_directories( Ogre ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip )
   GUCEF_dependency_include_directories( Ogre.CommonInclude ../../dependencies/Ogre/include )
   GUCEF_dependency_include_directories( imgui ../../dependencies/imgui )

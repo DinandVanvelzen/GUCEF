@@ -139,40 +139,40 @@ configuration( { "WIN64" } )
 kind( "WindowedApp" )
 
 configuration( { "LINUX32" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "OgreTerrain", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
 
 configuration( { "LINUX32" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "OgreTerrain", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
 
 
 configuration( { "LINUX32" } )
 defines( { "ASSETWORKBENCHLIB_TESTAPP_BUILD_MODULE", "MODULE_NAME=AssetWorkbenchLib_TestApp" } )
 
 configuration( { "LINUX64" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "OgreTerrain", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
 
 configuration( { "LINUX64" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "OgreTerrain", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
 
 
 configuration( { "LINUX64" } )
 defines( { "ASSETWORKBENCHLIB_TESTAPP_BUILD_MODULE", "MODULE_NAME=AssetWorkbenchLib_TestApp" } )
 
 configuration( { "WIN32" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "OgreTerrain", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
 
 configuration( { "WIN32" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "OgreTerrain", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
 
 
 configuration( { "WIN32" } )
 defines( { "ASSETWORKBENCHLIB_TESTAPP_BUILD_MODULE", "MODULE_NAME=AssetWorkbenchLib_TestApp" } )
 
 configuration( { "WIN64" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "OgreTerrain", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
 
 configuration( { "WIN64" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "OgreTerrain", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
 
 
 configuration( { "WIN64" } )
@@ -323,6 +323,7 @@ configuration( { "LINUX32" } )
       "include/TestAssetWorkbenchChangesUi.h",
       "include/TestAssetWorkbenchCookedOutput.h",
       "include/TestAssetWorkbenchEffects.h",
+      "include/TestAssetWorkbenchFraming.h",
       "include/TestAssetWorkbenchHeadless.h",
       "include/TestAssetWorkbenchJobs.h",
       "include/TestAssetWorkbenchLayout.h",
@@ -345,6 +346,7 @@ configuration( { "LINUX32" } )
       "include/TestAssetWorkbenchSignIn.h",
       "include/TestAssetWorkbenchSources.h",
       "include/TestAssetWorkbenchSupport.h",
+      "include/TestAssetWorkbenchTerrain.h",
       "include/TestAssetWorkbenchViews.h",
       "include/TestAssetWorkbenchWeightPaint.h",
       "include/TestFakeAssetStoreService.h",
@@ -374,6 +376,7 @@ configuration( { "LINUX32" } )
       "src/TestAssetWorkbenchChangesUi.cpp",
       "src/TestAssetWorkbenchCookedOutput.cpp",
       "src/TestAssetWorkbenchEffects.cpp",
+      "src/TestAssetWorkbenchFraming.cpp",
       "src/TestAssetWorkbenchHeadless.cpp",
       "src/TestAssetWorkbenchJobs.cpp",
       "src/TestAssetWorkbenchLayout.cpp",
@@ -396,6 +399,7 @@ configuration( { "LINUX32" } )
       "src/TestAssetWorkbenchSignIn.cpp",
       "src/TestAssetWorkbenchSources.cpp",
       "src/TestAssetWorkbenchSupport.cpp",
+      "src/TestAssetWorkbenchTerrain.cpp",
       "src/TestAssetWorkbenchViews.cpp",
       "src/TestAssetWorkbenchWeightPaint.cpp",
       "src/TestFakeConverterHook.cpp",
@@ -418,6 +422,7 @@ configuration( { "LINUX64" } )
       "include/TestAssetWorkbenchChangesUi.h",
       "include/TestAssetWorkbenchCookedOutput.h",
       "include/TestAssetWorkbenchEffects.h",
+      "include/TestAssetWorkbenchFraming.h",
       "include/TestAssetWorkbenchHeadless.h",
       "include/TestAssetWorkbenchJobs.h",
       "include/TestAssetWorkbenchLayout.h",
@@ -440,6 +445,7 @@ configuration( { "LINUX64" } )
       "include/TestAssetWorkbenchSignIn.h",
       "include/TestAssetWorkbenchSources.h",
       "include/TestAssetWorkbenchSupport.h",
+      "include/TestAssetWorkbenchTerrain.h",
       "include/TestAssetWorkbenchViews.h",
       "include/TestAssetWorkbenchWeightPaint.h",
       "include/TestFakeAssetStoreService.h",
@@ -469,6 +475,7 @@ configuration( { "LINUX64" } )
       "src/TestAssetWorkbenchChangesUi.cpp",
       "src/TestAssetWorkbenchCookedOutput.cpp",
       "src/TestAssetWorkbenchEffects.cpp",
+      "src/TestAssetWorkbenchFraming.cpp",
       "src/TestAssetWorkbenchHeadless.cpp",
       "src/TestAssetWorkbenchJobs.cpp",
       "src/TestAssetWorkbenchLayout.cpp",
@@ -491,6 +498,7 @@ configuration( { "LINUX64" } )
       "src/TestAssetWorkbenchSignIn.cpp",
       "src/TestAssetWorkbenchSources.cpp",
       "src/TestAssetWorkbenchSupport.cpp",
+      "src/TestAssetWorkbenchTerrain.cpp",
       "src/TestAssetWorkbenchViews.cpp",
       "src/TestAssetWorkbenchWeightPaint.cpp",
       "src/TestFakeConverterHook.cpp",
@@ -613,6 +621,7 @@ configuration( { "WIN32" } )
       "include/TestAssetWorkbenchChangesUi.h",
       "include/TestAssetWorkbenchCookedOutput.h",
       "include/TestAssetWorkbenchEffects.h",
+      "include/TestAssetWorkbenchFraming.h",
       "include/TestAssetWorkbenchHeadless.h",
       "include/TestAssetWorkbenchJobs.h",
       "include/TestAssetWorkbenchLayout.h",
@@ -635,6 +644,7 @@ configuration( { "WIN32" } )
       "include/TestAssetWorkbenchSignIn.h",
       "include/TestAssetWorkbenchSources.h",
       "include/TestAssetWorkbenchSupport.h",
+      "include/TestAssetWorkbenchTerrain.h",
       "include/TestAssetWorkbenchViews.h",
       "include/TestAssetWorkbenchWeightPaint.h",
       "include/TestFakeAssetStoreService.h",
@@ -664,6 +674,7 @@ configuration( { "WIN32" } )
       "src/TestAssetWorkbenchChangesUi.cpp",
       "src/TestAssetWorkbenchCookedOutput.cpp",
       "src/TestAssetWorkbenchEffects.cpp",
+      "src/TestAssetWorkbenchFraming.cpp",
       "src/TestAssetWorkbenchHeadless.cpp",
       "src/TestAssetWorkbenchJobs.cpp",
       "src/TestAssetWorkbenchLayout.cpp",
@@ -686,6 +697,7 @@ configuration( { "WIN32" } )
       "src/TestAssetWorkbenchSignIn.cpp",
       "src/TestAssetWorkbenchSources.cpp",
       "src/TestAssetWorkbenchSupport.cpp",
+      "src/TestAssetWorkbenchTerrain.cpp",
       "src/TestAssetWorkbenchViews.cpp",
       "src/TestAssetWorkbenchWeightPaint.cpp",
       "src/TestFakeConverterHook.cpp",
@@ -708,6 +720,7 @@ configuration( { "WIN64" } )
       "include/TestAssetWorkbenchChangesUi.h",
       "include/TestAssetWorkbenchCookedOutput.h",
       "include/TestAssetWorkbenchEffects.h",
+      "include/TestAssetWorkbenchFraming.h",
       "include/TestAssetWorkbenchHeadless.h",
       "include/TestAssetWorkbenchJobs.h",
       "include/TestAssetWorkbenchLayout.h",
@@ -730,6 +743,7 @@ configuration( { "WIN64" } )
       "include/TestAssetWorkbenchSignIn.h",
       "include/TestAssetWorkbenchSources.h",
       "include/TestAssetWorkbenchSupport.h",
+      "include/TestAssetWorkbenchTerrain.h",
       "include/TestAssetWorkbenchViews.h",
       "include/TestAssetWorkbenchWeightPaint.h",
       "include/TestFakeAssetStoreService.h",
@@ -759,6 +773,7 @@ configuration( { "WIN64" } )
       "src/TestAssetWorkbenchChangesUi.cpp",
       "src/TestAssetWorkbenchCookedOutput.cpp",
       "src/TestAssetWorkbenchEffects.cpp",
+      "src/TestAssetWorkbenchFraming.cpp",
       "src/TestAssetWorkbenchHeadless.cpp",
       "src/TestAssetWorkbenchJobs.cpp",
       "src/TestAssetWorkbenchLayout.cpp",
@@ -781,6 +796,7 @@ configuration( { "WIN64" } )
       "src/TestAssetWorkbenchSignIn.cpp",
       "src/TestAssetWorkbenchSources.cpp",
       "src/TestAssetWorkbenchSupport.cpp",
+      "src/TestAssetWorkbenchTerrain.cpp",
       "src/TestAssetWorkbenchViews.cpp",
       "src/TestAssetWorkbenchWeightPaint.cpp",
       "src/TestFakeConverterHook.cpp",
@@ -802,13 +818,13 @@ configuration( {} )
 includedirs( { "../../common/include", "../../common/test/include", "../../dependencies/Ogre/Components/RTShaderSystem/include", "../../dependencies/Ogre/Components/RTShaderSystem/src", "../../dependencies/Ogre/OgreMain/include", "../../dependencies/Ogre/OgreMain/include/Threading", "../../dependencies/Ogre/OgreMain/src", "../../dependencies/Ogre/OgreMain/src/zip", "../../dependencies/Ogre/include", "../../dependencies/imgui", "../../platform/gucefANIMATION/include", "../../platform/gucefASSETSTORE/include", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefAUTH/include", "../../platform/gucefAUTHGUI/include", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefDRN/include", "../../platform/gucefDRNUTILS/include", "../../platform/gucefGEOMETRY/include", "../../platform/gucefGUI/include", "../../platform/gucefIMAGE/include", "../../platform/gucefINPUT/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVECTORGFX/include", "../../platform/gucefVECTORGFX/src", "../../platform/gucefVFS/include", "../../platform/gucefVIDEO/include", "../../platform/gucefVIDEO/include/c_api", "../../platform/gucefWEB/include", "../../plugins/GUI/guidriverImGui/include", "../../plugins/GUI/guidriverImGuiOgre/include", "../../plugins/GUI/guidriverOgre/include", "../../plugins/SHARED/pluginglueOGRE/include", "../../plugins/SHARED/pluginglueOGRECOMMON", "../../plugins/SHARED/pluginglueOGRECOMMON/include", "../../tools/AssetConverterLib/include", "../../tools/AssetStoreConverterHook/include" } )
 
 configuration( { "LINUX32" } )
-includedirs( { "../../dependencies/Ogre/OgreMain/src", "../../platform/gucefCOMCORE/include/linux", "../../platform/gucefCORE/include/linux", "../../tools/AssetWorkbenchLib/include", "include" } )
+includedirs( { "../../dependencies/Ogre/Components/Paging/include", "../../dependencies/Ogre/Components/Terrain/include", "../../dependencies/Ogre/Components/Terrain/src", "../../dependencies/Ogre/OgreMain/src", "../../platform/gucefCOMCORE/include/linux", "../../platform/gucefCORE/include/linux", "../../tools/AssetWorkbenchLib/include", "include" } )
 
 configuration( { "LINUX64" } )
-includedirs( { "../../dependencies/Ogre/OgreMain/src", "../../platform/gucefCOMCORE/include/linux", "../../platform/gucefCORE/include/linux", "../../tools/AssetWorkbenchLib/include", "include" } )
+includedirs( { "../../dependencies/Ogre/Components/Paging/include", "../../dependencies/Ogre/Components/Terrain/include", "../../dependencies/Ogre/Components/Terrain/src", "../../dependencies/Ogre/OgreMain/src", "../../platform/gucefCOMCORE/include/linux", "../../platform/gucefCORE/include/linux", "../../tools/AssetWorkbenchLib/include", "include" } )
 
 configuration( { "WIN32" } )
-includedirs( { "../../platform/gucefCOMCORE/include/mswin", "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin", "../../platform/gucefWEB/include/mswin", "../../tools/AssetWorkbenchLib/include", "include" } )
+includedirs( { "../../dependencies/Ogre/Components/Paging/include", "../../dependencies/Ogre/Components/Terrain/include", "../../dependencies/Ogre/Components/Terrain/src", "../../platform/gucefCOMCORE/include/mswin", "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin", "../../platform/gucefWEB/include/mswin", "../../tools/AssetWorkbenchLib/include", "include" } )
 
 configuration( { "WIN64" } )
-includedirs( { "../../platform/gucefCOMCORE/include/mswin", "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin", "../../platform/gucefWEB/include/mswin", "../../tools/AssetWorkbenchLib/include", "include" } )
+includedirs( { "../../dependencies/Ogre/Components/Paging/include", "../../dependencies/Ogre/Components/Terrain/include", "../../dependencies/Ogre/Components/Terrain/src", "../../platform/gucefCOMCORE/include/mswin", "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin", "../../platform/gucefWEB/include/mswin", "../../tools/AssetWorkbenchLib/include", "include" } )

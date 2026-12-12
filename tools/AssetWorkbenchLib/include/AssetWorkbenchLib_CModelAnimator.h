@@ -244,6 +244,13 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CModelAnimator
 
     Float64 GetTime( void ) const;
 
+    /**
+     *  The scalar tracks ("<node>/<target>") of the clip that is selected, sampled at the time of the time line: the names of the
+     *  tracks and their values, in the order of the track directory. These are the weights of morph targets that an asset clip
+     *  animates. False, with both outputs empty, for a graph, nothing selected or a clip without scalar tracks
+     */
+    bool GetMorphWeights( CORE::CString::StringVector& names, GUCEF::vector< Float32 >& weights ) const;
+
     /*
      *  Graph parameters and root motion
      */

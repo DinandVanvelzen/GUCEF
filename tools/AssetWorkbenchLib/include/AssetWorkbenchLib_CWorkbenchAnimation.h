@@ -50,6 +50,11 @@
 #define ASSETWORKBENCHLIB_CCLIPLIBRARYFORM_H
 #endif /* ASSETWORKBENCHLIB_CCLIPLIBRARYFORM_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CMORPHWEIGHTSFORM_H
+#include "AssetWorkbenchLib_CMorphWeightsForm.h"
+#define ASSETWORKBENCHLIB_CMORPHWEIGHTSFORM_H
+#endif /* ASSETWORKBENCHLIB_CMORPHWEIGHTSFORM_H ? */
+
 #ifndef GUCEF_GUI_CMESSAGEBOXFORM_H
 #include "gucefGUI_CMessageBoxForm.h"
 #define GUCEF_GUI_CMESSAGEBOXFORM_H
@@ -181,6 +186,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchAnimation : public CORE::CObserving
     GUI::CWidget* GetMappingHost( void ) const;
     GUI::CWidget* GetLibraryHost( void ) const;
     GUI::CWidget* GetAuthoringHost( void ) const;
+    GUI::CWidget* GetMorphWeightsHost( void ) const;
 
     /**
      *  Where the mapping file of the model that is shown is written: its VFS path and, for the user, where that is; false when it has
@@ -212,6 +218,20 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchAnimation : public CORE::CObserving
 
     /** Reads the folders of the library again */
     bool RescanLibrary( CORE::CString& report );
+
+    /*
+     *  Morph weights
+     */
+
+    /**
+     *  Opens the form with a slider per morph target of the model shown; false, with the reason, for a model without any. It
+     *  takes the place of the other forms over the 3D view. While the time line plays a clip that sets the weights the sliders are
+     *  disabled, and the form shows the weights as they are
+     */
+    bool OpenMorphWeightsForm( CORE::CString& problem );
+    void CloseMorphWeightsForm( void );
+    bool IsMorphWeightsFormShown( void ) const;
+    CMorphWeightsForm* GetMorphWeightsForm( void ) const;
 
     /**
      *  The authored clips of the asset of the model shown, as clips of the model: those its published revision put beside
@@ -302,6 +322,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchAnimation : public CORE::CObserving
     void OnPanelEvent( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnMappingFormEvent( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnLibraryFormEvent( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnMorphFormEvent( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void ShowMorphWeights( void );
     void OnSceneLoaded( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnAuthoringFormEvent( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnAuthoringChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
@@ -334,6 +356,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchAnimation : public CORE::CObserving
     GUI::CWidget* m_mappingHost;
     GUI::CWidget* m_libraryHost;
     GUI::CWidget* m_authoringHost;
+    GUI::CWidget* m_morphHost;
     GUI::CWidget* m_homeHost;               /**< where the hosts were made: the host of the 3D view */
     GUI::CWidget* m_mappingBody;            /**< the scrolling bodies the mapping form and the library are built in */
     GUI::CWidget* m_libraryBody;
@@ -341,6 +364,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchAnimation : public CORE::CObserving
     CRigMappingForm* m_mappingForm;
     CClipLibraryForm* m_libraryForm;
     CClipAuthoringForm* m_authoringForm;
+    CMorphWeightsForm* m_morphForm;
+    CORE::CString::StringVector m_morphNames;           /**< scratch for the names and values the morph form shows */
+    GUCEF::vector< Float32 > m_morphValues;
     CClipAuthoring m_authoring;
     GUI::CMessageBoxForm* m_clipDialog;
     CORE::CString m_clipPendingOpen;

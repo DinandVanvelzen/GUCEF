@@ -35,6 +35,16 @@
 #define ASSETWORKBENCHLIB_CSCENETREEFILESYSTEMACCESS_H
 #endif /* ASSETWORKBENCHLIB_CSCENETREEFILESYSTEMACCESS_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_CINSTANCEBATCHBUILDER_H
+#include "pluginglueOGRE_CInstanceBatchBuilder.h"
+#define GUCEF_PLUGINGLUE_OGRE_CINSTANCEBATCHBUILDER_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CINSTANCEBATCHBUILDER_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CTERRAINBUILDER_H
+#include "pluginglueOGRE_CTerrainBuilder.h"
+#define GUCEF_PLUGINGLUE_OGRE_CTERRAINBUILDER_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CTERRAINBUILDER_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -107,6 +117,27 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CSceneView
      */
     static bool GetFramingBox( const GUCEF::vector< Ogre::AxisAlignedBox >& boxes, const CORE::CString::StringVector& names, Float32 maxRatio, Ogre::AxisAlignedBox& box, UInt32& left );
 
+    /** How many terrains the scene has: nodes with the user data "terrain" (the resource name of a ".gupterrain") whose terrain was built */
+    UInt32 GetTerrainCount( void ) const;
+
+    /** The Ogre terrain group of terrain 'index' (in the order of the nodes of the scene); NULL when there is none */
+    Ogre::TerrainGroup* GetTerrainGroup( UInt32 index ) const;
+
+    /** What the scene reported while it was built: terrains that could not be built, with the reason */
+    const CORE::CString::StringVector& GetTerrainProblems( void ) const;
+
+    /**
+     *  Whether a node places its terrain the way an Ogre terrain group can take it: no rotation and a scale of one. A terrain
+     *  of a node with another placement is built unrotated and unscaled at the position of the node
+     */
+    static bool IsPlacementOfTerrain( const Ogre::Quaternion& orientation, const Ogre::Vector3& scale );
+
+    /** How many nodes got a referenced scene loaded below them: nodes with the user data "prefabScene" (the resource name of a ".scene") and no entity */
+    UInt32 GetReferencedSceneCount( void ) const;
+
+    /** What the scene reported while its referenced scenes were loaded: scenes that are missing or fail, with the reason */
+    const CORE::CString::StringVector& GetReferenceProblems( void ) const;
+
     /** Selects a node by its path in the tree ("/" for the whole scene), or an object by its file path ("/Parent/Child/TheCube.entity") */
     bool Select( const CORE::CString& path );
     const CORE::CString& GetSelectedPath( void ) const;
@@ -126,6 +157,24 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CSceneView
     void ShowBox( const Ogre::AxisAlignedBox& box );
     static Ogre::AxisAlignedBox GetSubtreeBox( Ogre::SceneNode* node );
     static CORE::CString GetObjectKind( const Ogre::MovableObject& object );
+    void BuildTerrains( Ogre::SceneNode* node, const CORE::CString& groupName );
+    void DestroyTerrains( void );
+
+    /** The content of a scene file that nodes refer to, kept once per resource name */
+    struct SReferencedScene
+    {
+        CORE::CString resource;
+        Ogre::String content;
+        CORE::CString problem;
+        bool usable;
+
+        SReferencedScene( void ) : resource(), content(), problem(), usable( false ) {}
+    };
+    typedef GUCEF::vector< SReferencedScene > TReferencedSceneVector;
+
+    void LoadReferencedScenes( Ogre::SceneNode* node, const CORE::CString& groupName, UInt32 depth );
+    const SReferencedScene& GetReferencedScene( const CORE::CString& resourceName, const CORE::CString& groupName );
+    bool GetTerrainBox( Ogre::AxisAlignedBox& box, Ogre::SceneNode* node ) const;
 
     private:
 
@@ -139,6 +188,28 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CSceneView
     UInt32 m_nodeCount;
     UInt32 m_objectCount;
     CORE::CString::StringVector m_meshNames;
+    /** A terrain that the scene made: its node, group and the box it covers */
+    struct STerrain
+    {
+        Ogre::SceneNode* node;
+        Ogre::TerrainGroup* group;
+        Ogre::AxisAlignedBox box;
+        CORE::CString name;
+        UInt32 pages;
+        UInt32 layers;
+        UInt32 columns;
+        UInt32 rows;
+
+        STerrain( void ) : node( GUCEF_NULL ), group( GUCEF_NULL ), box(), name(), pages( 0 ), layers( 0 ), columns( 0 ), rows( 0 ) {}
+    };
+    typedef GUCEF::vector< STerrain > TTerrainVector;
+
+    TReferencedSceneVector m_referencedScenes;
+    UInt32 m_referenceCount;
+    CORE::CString::StringVector m_referenceProblems;
+    TTerrainVector m_terrains;
+    CORE::CString::StringVector m_terrainProblems;
+    PLUGINGLUE::OGRE::CInstanceBatchBuilder m_instances;    /**< the instance batches that nodes of the scene name, drawn as instanced cells */
 };
 
 /*-------------------------------------------------------------------------//
