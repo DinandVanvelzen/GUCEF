@@ -27,7 +27,9 @@ fi
 ${KC} -n ${NAMESPACE} delete ingress matrix --ignore-not-found
 ${KC} -n ${NAMESPACE} delete deployment chat-hub --ignore-not-found
 ${KC} -n ${NAMESPACE} delete configmap matrix-hub-config --ignore-not-found
-${KC} -n ${NAMESPACE} delete secret matrix-hub-secrets matrix-hub-tools --ignore-not-found
+${KC} -n ${NAMESPACE} delete secret matrix-hub-secrets matrix-hub-tools matrix-hub-audio voiceprint-token voiceprint-key --ignore-not-found
+${KC} -n ${NAMESPACE} delete service chat-hub-audio --ignore-not-found
+${KC} -n ${NAMESPACE} delete networkpolicy chat-hub --ignore-not-found
 ${KC} -n ${NAMESPACE} delete deployment synapse element-web --ignore-not-found
 ${KC} -n ${NAMESPACE} delete service synapse element-web --ignore-not-found
 ${KC} -n ${NAMESPACE} delete secret synapse-config --ignore-not-found

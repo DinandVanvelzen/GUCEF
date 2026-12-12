@@ -9,6 +9,7 @@
             <Dependency Name="gucefCORE" />
             <Dependency Name="gucefMT" />
             <Dependency Name="gucefWEB" />
+            <Dependency Name="devicecontrolpluginRUSSOUND" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefDEVICECONTROL" />
@@ -17,6 +18,7 @@
             <Dependency Name="gucefCORE" />
             <Dependency Name="gucefMT" />
             <Dependency Name="gucefWEB" />
+            <Dependency Name="devicecontrolpluginRUSSOUND" />
         </Linker>
         <Preprocessor>
             <Define String="GUCEF_DEVICECONTROL_TESTAPP_BUILD_MODULE" />

@@ -27,6 +27,7 @@
             <RuntimeDependency Name="dstorepluginJSONPARSER" />
             <RuntimeDependency Name="speechpluginOPENAI" />
             <RuntimeDependency Name="speechpluginZONOS" />
+            <RuntimeDependency Name="speechpluginVOICEPRINT" />
         </RuntimeDependencies>
     </Module>
 </ModuleInfoEntry>

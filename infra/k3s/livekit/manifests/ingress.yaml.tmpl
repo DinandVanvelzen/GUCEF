@@ -1,0 +1,66 @@
+# The public paths of the MatrixRTC backend on the host of the Matrix server, through Traefik. The longer paths win over the
+# "/" of Element Web. The prefix is cut off: the SFU answers on /rtc, lk-jwt-service on /healthz and the like. The
+# certificate is the one the Matrix ingress registers for this host.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: strip-sfu
+  namespace: livekit
+spec:
+  stripPrefix:
+    prefixes: ["/livekit/sfu"]
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: strip-jwt
+  namespace: livekit
+spec:
+  stripPrefix:
+    prefixes: ["/livekit/jwt"]
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: livekit-sfu
+  namespace: livekit
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+    traefik.ingress.kubernetes.io/router.middlewares: livekit-strip-sfu@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: ${LIVEKIT_HOST}
+      http:
+        paths:
+          - path: /livekit/sfu
+            pathType: Prefix
+            backend:
+              service:
+                name: livekit-server
+                port:
+                  number: 7880
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: livekit-jwt
+  namespace: livekit
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+    traefik.ingress.kubernetes.io/router.middlewares: livekit-strip-jwt@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: ${LIVEKIT_HOST}
+      http:
+        paths:
+          - path: /livekit/jwt
+            pathType: Prefix
+            backend:
+              service:
+                name: lk-jwt-service
+                port:
+                  number: 8080

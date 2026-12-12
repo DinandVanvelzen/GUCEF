@@ -1,0 +1,80 @@
+# What may reach the pods of namespace livekit. Rendered by ../setup.sh (placeholders ${...}).
+#
+# In:
+# - livekit-server: signalling (7880) from Traefik (the public path /livekit/sfu) and from the call bridge; the media ports,
+#   hostPorts of the node, from everywhere: the phones and browsers of the calls have any address.
+# - lk-jwt-service: 8080 from Traefik (/livekit/jwt), from the Matrix server (namespace matrix forwards /rtc/livekit to it)
+#   and from the SFU (its webhooks).
+# - lk-bridge: nothing; it only makes connections.
+# The probes of the kubelet come from the node itself, which the network policy controller of k3s always lets through.
+#
+# Out: not limited. The SFU sends media to any address, and lk-jwt-service and the bridge reach the Matrix server and the SFU
+# by the public host name, whose address is translated to the Traefik pod before a policy sees it, so a rule by address or
+# port would not hold what it says.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: livekit
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress"]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: livekit-server
+  namespace: livekit
+spec:
+  podSelector:
+    matchLabels:
+      app: livekit-server
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+        - podSelector:
+            matchLabels:
+              app: lk-bridge
+      ports:
+        - protocol: TCP
+          port: 7880
+    - ports:
+        - protocol: UDP
+          port: ${LIVEKIT_UDP_PORT}
+        - protocol: TCP
+          port: ${LIVEKIT_TCP_PORT}
+${LIVEKIT_TURN_NETPOL_YAML}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: lk-jwt-service
+  namespace: livekit
+spec:
+  podSelector:
+    matchLabels:
+      app: lk-jwt-service
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: matrix
+        - podSelector:
+            matchLabels:
+              app: livekit-server
+      ports:
+        - protocol: TCP
+          port: 8080

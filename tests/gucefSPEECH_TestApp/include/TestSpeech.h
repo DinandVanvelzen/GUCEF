@@ -28,4 +28,7 @@ void PerformSpeechConversationTests( void );
 /** The speech plugins against a fake engine: the requests they send, the speech and text they make of the answers */
 void PerformSpeechEngineTests( void );
 
+/** Voiceprints, the speaker verifier and the call session, the speaker embedding of a spoken conversation with a fake embedder */
+void PerformSpeakerVerifierTests( void );
+
 #endif /* GUCEF_SPEECH_TESTAPP_TESTSPEECH_H ? */

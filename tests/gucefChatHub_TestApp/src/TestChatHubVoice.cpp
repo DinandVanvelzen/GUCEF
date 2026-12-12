@@ -93,6 +93,7 @@
 #include "dvcppfileutils.h"
 #include "gucefAGENTIC_CFileAgentSessionStore.h"
 #include "gucefChatHub_LlmBot.h"
+#include "gucefChatHub_CVoiceprintStore.h"
 #include "TestChatHubSupport.h"
 #include "TestChatHub.h"
 
@@ -136,10 +137,19 @@ class CFakeServices : public IFakeHttpHandler
 {
     public:
 
-    CFakeServices( void ) : lock(), modelBodies(), speechBodies(), speechStatus( 200 ), speechText( " what is the weather " ), modelCalls( 0 ), spokenBodies(), nextAnswer(), failVoice(), toolToCall() {}
+    CFakeServices( void ) : lock(), modelBodies(), speechBodies(), speechStatus( 200 ), speechText( " what is the weather " ), modelCalls( 0 ), spokenBodies(), nextAnswer(), failVoice(), toolToCall(), transcribeDelayInMs( 0 ) {}
 
     virtual void OnHttpRequest( const WEB::CHttpRequestData& request, WEB::CHttpResponseData& response ) GUCEF_VIRTUAL_OVERRIDE
     {
+        UInt32 delayInMs = 0;
+        {
+            MT::CScopeMutex l( lock );
+            if ( Contains( request.requestUri, "/v1/audio/transcriptions" ) )
+                delayInMs = transcribeDelayInMs;
+        }
+        // a slow recognizer: what happens meanwhile happens while the request of the voice message runs
+        if ( 0 != delayInMs )
+            MT::ThreadDelay( delayInMs );
         MT::CScopeMutex l( lock );
         if ( Contains( request.requestUri, "/v1/chat/completions" ) )
         {
@@ -210,6 +220,7 @@ class CFakeServices : public IFakeHttpHandler
     void SetAnswer( const CORE::CString& text ) { MT::CScopeMutex l( lock ); nextAnswer = text; }
     void SetFailVoice( const CORE::CString& voice ) { MT::CScopeMutex l( lock ); failVoice = voice; }
     void ForgetSpoken( void ) { MT::CScopeMutex l( lock ); spokenBodies.clear(); }
+    void SetTranscribeDelay( UInt32 delayInMs ) { MT::CScopeMutex l( lock ); transcribeDelayInMs = delayInMs; }
 
     MT::CMutex lock;
     std::vector< CORE::CString > modelBodies;
@@ -221,6 +232,7 @@ class CFakeServices : public IFakeHttpHandler
     CORE::CString nextAnswer;
     CORE::CString failVoice;
     CORE::CString toolToCall;
+    UInt32 transcribeDelayInMs;
 };
 
 /*-------------------------------------------------------------------------*/
@@ -268,6 +280,29 @@ class CFakeBuildTool : public GUCEF::AGENTIC::CIAgentToolProvider
 
 /*-------------------------------------------------------------------------*/
 
+/** A model API of a cloud vendor that is only there to see what reaches it: it records every request and fails it */
+class CRecordingCloud : public IFakeHttpHandler
+{
+    public:
+
+    CRecordingCloud( void ) : lock(), bodies() {}
+
+    virtual void OnHttpRequest( const WEB::CHttpRequestData& request, WEB::CHttpResponseData& response ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        MT::CScopeMutex l( lock );
+        bodies.push_back( BodyOf( request ) );
+        RespondJson( response, 500, "{\"error\":{\"message\":\"no model here\"}}" );
+    }
+
+    UInt32 Requests( void ) { MT::CScopeMutex l( lock ); return (UInt32) bodies.size(); }
+    bool AnyBodyHas( const CORE::CString& part ) { MT::CScopeMutex l( lock ); for ( size_t i=0; i<bodies.size(); ++i ) { if ( Contains( bodies[ i ], part ) ) return true; } return false; }
+
+    MT::CMutex lock;
+    std::vector< CORE::CString > bodies;
+};
+
+/*-------------------------------------------------------------------------*/
+
 /** Gives a bot the build tool for one account; the tool stays alive as long as the settings or the bot */
 CFakeBuildTool*
 AddBuildTool( SBotSettings& settings, const char* account )
@@ -282,6 +317,245 @@ AddBuildTool( SBotSettings& settings, const char* account )
 }
 
 /*-------------------------------------------------------------------------*/
+
+/** A tool with a name of its own; it can take long, wait for the cancel of its call, and make a picture */
+class CNamedTool : public GUCEF::AGENTIC::CIAgentToolProvider
+{
+    public:
+
+    CNamedTool( const char* name, const char* answer )
+        : calls( 0 ), entered( 0 ), sawCancel( false ), waitForCancel( false ), delayInMs( 0 ), withPicture( false ), m_name( name ), m_answer( answer ) {}
+
+    virtual bool ListTools( GUCEF::AGENTIC::TChatToolVector& tools, CORE::CString& error ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        GUCEF::AGENTIC::CChatTool tool;
+        tool.name = m_name;
+        tool.description = "A tool of the test";
+        tool.inputSchema.SetAttribute( "type", CORE::CString( "object" ) );
+        tools.push_back( tool );
+        return true;
+    }
+
+    virtual bool CallTool( const GUCEF::AGENTIC::CToolCall& call, const WEB::CIHttpClientCancelQuery* cancel, CORE::CString& result ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        ++entered;
+        if ( waitForCancel )
+        {
+            // a long job that ends when its call is cancelled, or after 20 seconds
+            for ( UInt32 waitedInMs=0; waitedInMs<20000; waitedInMs+=20 )
+            {
+                if ( GUCEF_NULL != cancel && cancel->IsCancelRequested() )
+                {
+                    sawCancel = true;
+                    result = "cancelled";
+                    return false;
+                }
+                MT::ThreadDelay( 20 );
+            }
+        }
+        if ( 0 != delayInMs )
+            MT::ThreadDelay( delayInMs );
+        ++calls;
+        result = m_answer;
+        return true;
+    }
+
+    virtual bool CallToolWithAttachments( const GUCEF::AGENTIC::CToolCall& call, const WEB::CIHttpClientCancelQuery* cancel, CORE::CString& result,
+                                          UInt32& inputTokens, UInt32& outputTokens, GUCEF::AGENTIC::TAgentAttachmentVector& attachments ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        if ( withPicture )
+        {
+            GUCEF::AGENTIC::CAgentAttachment picture;
+            picture.mimeType = "image/png";
+            picture.data.CopyFrom( 8, "\x89PNG\r\n\x1A\n" );
+            attachments.push_back( picture );
+        }
+        return CallTool( call, cancel, result );
+    }
+
+    volatile UInt32 calls;
+    volatile UInt32 entered;
+    volatile bool sawCancel;
+    bool waitForCancel;
+    UInt32 delayInMs;
+    bool withPicture;
+
+    private:
+
+    CORE::CString m_name;
+    CORE::CString m_answer;
+};
+
+/*-------------------------------------------------------------------------*/
+
+/** Gives a bot a tool of its own for one account; the tool stays alive as long as the settings or the bot */
+CNamedTool*
+AddNamedTool( SBotSettings& settings, const char* name, const char* answer, const char* account )
+{
+    CNamedTool* tool = GUCEF_NEW CNamedTool( name, answer );
+    SBotToolSource source;
+    source.name = name;
+    source.provider = GUCEF::AGENTIC::CIAgentToolProviderPtr( tool );
+    source.users.push_back( account );
+    settings.toolSources.push_back( source );
+    return tool;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** How often part is in text */
+UInt32
+CountOf( const CORE::CString& text, const char* part )
+{
+    const std::string all = text.STL_String();
+    const std::string wanted( part );
+    UInt32 count = 0;
+    for ( size_t at = all.find( wanted ); std::string::npos != at; at = all.find( wanted, at + wanted.size() ) )
+        ++count;
+    return count;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  A model API (POST /v1/chat/completions, not streamed) that, within one request, calls the tools of its script one by
+ *  one, each with its arguments, and then answers
+ */
+class CScriptedModel : public IFakeHttpHandler
+{
+    public:
+
+    struct SStep
+    {
+        CORE::CString tool;
+        CORE::CString arguments;        /**< as JSON text */
+    };
+
+    CScriptedModel( void ) : lock(), bodies(), script(), answer( "done" ) {}
+
+    virtual void OnHttpRequest( const WEB::CHttpRequestData& request, WEB::CHttpResponseData& response ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        MT::CScopeMutex l( lock );
+        if ( !Contains( request.requestUri, "/v1/chat/completions" ) )
+        {
+            RespondJson( response, 404, "{\"error\":\"unknown\"}" );
+            return;
+        }
+        bodies.push_back( BodyOf( request ) );
+        // the results of this request so far say how far along the script it is
+        const UInt32 done = CountOf( bodies.back(), "tool_call_id" );
+        if ( done < script.size() && Contains( bodies.back(), "\"tools\"" ) )
+        {
+            std::string arguments;
+            const std::string raw = script[ done ].arguments.STL_String();
+            for ( size_t i=0; i<raw.size(); ++i )
+            {
+                if ( '"' == raw[ i ] || '\\' == raw[ i ] )
+                    arguments += '\\';
+                arguments += raw[ i ];
+            }
+            RespondJson( response, 200, "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"tool_calls\":[{\"id\":\"c" + CORE::UInt32ToString( done ) +
+                         "\",\"type\":\"function\",\"function\":{\"name\":\"" + script[ done ].tool + "\",\"arguments\":\"" + CORE::CString( arguments ) +
+                         "\"}}]},\"finish_reason\":\"tool_calls\"}]}" );
+            return;
+        }
+        RespondJson( response, 200, "{\"model\":\"fake-model\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"" + answer +
+                     "\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":5,\"completion_tokens\":7}}" );
+    }
+
+    void SetScript( const std::vector< SStep >& steps ) { MT::CScopeMutex l( lock ); script = steps; }
+    CORE::CString LastBody( void ) { MT::CScopeMutex l( lock ); return bodies.empty() ? CORE::CString::Empty : bodies.back(); }
+    bool AnyBodyHas( const CORE::CString& part ) { MT::CScopeMutex l( lock ); for ( size_t i=0; i<bodies.size(); ++i ) { if ( Contains( bodies[ i ], part ) ) return true; } return false; }
+
+    MT::CMutex lock;
+    std::vector< CORE::CString > bodies;
+    std::vector< SStep > script;
+    CORE::CString answer;
+};
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The fake services, where the real speaker of alice passes in another turn while a voice message is transcribed:
+ *  what a concurrent turn records for the account
+ */
+class CRacingServices : public CFakeServices
+{
+    public:
+
+    CRacingServices( void ) : CFakeServices(), bot( GUCEF_NULL ) {}
+
+    virtual void OnHttpRequest( const WEB::CHttpRequestData& request, WEB::CHttpResponseData& response ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        if ( GUCEF_NULL != bot && Contains( request.requestUri, "/v1/audio/transcriptions" ) )
+            bot->NoteVoiceVerified( "alice" );
+        CFakeServices::OnHttpRequest( request, response );
+    }
+
+    CLlmBot* volatile bot;
+};
+
+/*-------------------------------------------------------------------------*/
+
+/** A speaker embedder with no engine: the first byte of the recording says who spoke ('a' alice, 'b' somebody else, 'c' a failing engine) */
+class CKeyedEmbedder : public GUCEF::SPEECH::CISpeakerEmbedderBackend
+{
+    public:
+
+    CKeyedEmbedder( void ) : m_lock(), m_requests( 0 ), m_name( "keyed" ) {}
+
+    static GUCEF::SPEECH::TSpeakerEmbedding Voice( UInt32 who, UInt32 variant )
+    {
+        GUCEF::SPEECH::TSpeakerEmbedding v( 8, 0.0f );
+        v[ who ] = 1.0f;
+        v[ 2 + variant % 5 ] += 0.3f;
+        GUCEF::SPEECH::CSpeakerVerifier::Normalise( v );
+        return v;
+    }
+
+    UInt32 Requests( void ) const { MT::CScopeMutex scope( m_lock ); return m_requests; }
+
+    virtual const CORE::CString& GetBackendName( void ) const GUCEF_VIRTUAL_OVERRIDE { return m_name; }
+    virtual bool Configure( const GUCEF::SPEECH::CSpeechEngineSettings&, CORE::CString& ) GUCEF_VIRTUAL_OVERRIDE { return true; }
+    virtual void GetCapabilities( GUCEF::SPEECH::CSpeakerEmbedderCapabilities& capabilities ) const GUCEF_VIRTUAL_OVERRIDE { capabilities.dimension = 8; capabilities.modelId = "keyed-model"; }
+    virtual bool Probe( GUCEF::SPEECH::CSpeechEngineStatus& ) GUCEF_VIRTUAL_OVERRIDE { return true; }
+
+    virtual bool Embed( const GUCEF::SPEECH::CSpeakerEmbeddingRequest& request, const GUCEF::SPEECH::TSpeechCancelTokenPtr&, GUCEF::SPEECH::CSpeakerEmbeddingResult& result ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        UInt32 count = 0;
+        {
+            MT::CScopeMutex scope( m_lock );
+            count = ++m_requests;
+        }
+        result.Clear();
+        const char first = request.audio.GetDataSize() > 0 ? *static_cast< const char* >( request.audio.GetConstBufferPtr() ) : '\0';
+        if ( 'a' != first && 'b' != first )
+            return result.Fail( GUCEF::SPEECH::SPEECHERROR_ENGINE, "the keyed engine fails" );
+        result.embedding = Voice( 'a' == first ? 0 : 1, count );
+        result.modelId = "keyed-model";
+        result.speechMs = 8000;
+        return true;
+    }
+
+    private:
+
+    mutable MT::CMutex m_lock;
+    UInt32 m_requests;
+    CORE::CString m_name;
+};
+
+/*-------------------------------------------------------------------------*/
+
+/** A gate with an embedder and an alice that is enrolled through the window, the way a person does in a call */
+TSpeakerGatePtr
+EnrolledGate( CKeyedEmbedder*& embedder )
+{
+    embedder = GUCEF_NEW CKeyedEmbedder();
+    GUCEF::SPEECH::TVoiceprintStorePtr store( GUCEF_NEW GUCEF::SPEECH::CMemoryVoiceprintStore() );
+    TEnrolmentWindowsPtr windows( GUCEF_NEW CMemoryEnrolmentWindows() );
+    TSpeakerGatePtr gate( GUCEF_NEW CSpeakerGate( GUCEF::SPEECH::CISpeakerEmbedderBackendPtr( GUCEF::CORE::CTSharedPtr< GUCEF::SPEECH::CISpeakerEmbedderBackend, GUCEF::MT::CMutex >( embedder ) ), GUCEF::SPEECH::CSpeakerVerifierSettings(), store, windows, 6 ) );
+    return gate;
+}
 
 /** A stream of mono audio: silence with a little noise, and sine tones, as 'seconds' long pieces */
 class CTestStream
@@ -1235,6 +1509,423 @@ PerformChatHubVoiceTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Test: a model counts as local by its vendor and address" )
+        try
+        {
+            struct SCase { const char* vendor; const char* url; bool local; };
+            const SCase cases[] = {
+                { "llamacpp", "http://127.0.0.1:8080/v1", true },
+                { "llamacpp", "http://localhost:8080/v1", true },
+                { "llamacpp", "http://192.168.1.20:8080/v1", true },
+                { "llamacpp", "http://172.20.0.5/v1", true },
+                { "llamacpp", "http://llm.llm.svc.cluster.local:8080/v1", true },
+                { "llamacpp", "http://llm:8080/v1", true },
+                { "llamacpp", "http://[::1]:8080/v1", true },
+                { "llamacpp", "http://172.32.0.5/v1", false },
+                { "llamacpp", "https://models.example.com/v1", false },
+                { "openai-compatible", "https://generativelanguage.googleapis.com/v1beta/openai", false },
+                { "anthropic", "http://127.0.0.1:8080/v1", false },
+                { "openai", "http://localhost/v1", false },
+                { "llamacpp", "", false },
+                { "llamacpp", "not a url", false },
+                { "llamacpp", "http://10.1.2.3:8080/v1", true },
+                { "llamacpp", "http://user@127.0.0.1:8080/v1", true },
+                { "llamacpp", "http://localhost./v1", true },
+                { "llamacpp", "http://llm.svc:80/v1", true },
+                { "llamacpp", "http://[fe80::1%25eth0]:8080/v1", true },
+                { "llamacpp", "http://[fd12:3456::1]/v1", true },
+                { "llamacpp", "http://[::ffff:192.168.1.2]/v1", true },
+                // names that only start like a local address, and addresses in other forms
+                { "llamacpp", "http://10.example.com/v1", false },
+                { "llamacpp", "http://127.0.0.1.nip.io/v1", false },
+                { "llamacpp", "http://172.20.foo.com/v1", false },
+                { "llamacpp", "http://192.168.1.1.example.org:8080/v1", false },
+                { "llamacpp", "http://2130706433/v1", false },
+                { "llamacpp", "http://0x7f000001/v1", false },
+                { "llamacpp", "http://127.1/v1", false },
+                { "llamacpp", "http://010.0.0.1/v1", false },
+                { "llamacpp", "http://0x7f.0.0.1/v1", false },
+                { "llamacpp", "http://[2001:db8::1]/v1", false },
+                { "llamacpp", "http://[::ffff:8.8.8.8]/v1", false },
+                { "llamacpp", "http://[::]/v1", false },
+                { "llamacpp", "http://[fe80::1/v1", false },
+                { "llamacpp", "http://fe80::1/v1", false },
+                { "llamacpp", "http://127.0.0.1:80abc/v1", false },
+                { "llamacpp", "http://127.0.0.1\\@models.example.com/v1", false },
+                { "llamacpp", "http://models.example.com\\@127.0.0.1/v1", false },
+                { "llamacpp", "http://under_score/v1", false }
+            };
+            for ( size_t i=0; i<sizeof( cases ) / sizeof( cases[ 0 ] ); ++i )
+            {
+                GUCEF::AGENTIC::CChatModelSettings model;
+                model.vendor = cases[ i ].vendor;
+                model.baseUrl = cases[ i ].url;
+                if ( CLlmBot::IsLocalModel( model ) != cases[ i ].local )
+                    GUCEF_LOG( CORE::LOGLEVEL_IMPORTANT, CORE::CString( "IsLocalModel is wrong for " ) + cases[ i ].url );
+                ASSERT_TRUE( CLlmBot::IsLocalModel( model ) == cases[ i ].local );
+            }
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: a source that needs voice is never offered for typed text, nor without a verified speaker; a source for a local model only is never offered to a cloud vendor" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !EnsureJsonCodec(), "the JSON codec plugin is not next to the test application" );
+            CORE::CCoreGlobal::Instance();
+            WEB::CWebGlobal::Instance();
+            ASSERT_TRUE( EnsureSpeechPlugins() );
+            CORE::ThreadPoolPtr pool = CORE::CCoreGlobal::Instance()->GetTaskManager().GetOrCreateThreadPool( ThreadPoolName, true );
+            pool->SetDesiredMinNrOfWorkerThreads( 4 );
+            pool->SetDesiredMaxTotalNrOfThreads( 4 );
+
+            CFakeServices services;
+            services.SetToolToCall( "build_status" );
+            CFakeHttpServer http( &services );
+            ASSERT_TRUE( http.Start() );
+
+            // needsVoice: not offered, with a verification noted before as well: typed text never qualifies
+            {
+                SBotSettings settings = VoiceBot( true );
+                settings.llm.baseUrl = http.GetUrl() + "/v1";
+                CFakeBuildTool* tool = AddBuildTool( settings, "alice" );
+                settings.toolSources.back().needsVoice = true;
+                CFakeBackend* backend = GUCEF_NEW CFakeBackend();
+                CLlmBot bot( settings, backend, FakeSpeech( http.GetUrl() + "/v1" ), ThreadPoolName );
+                ASSERT_TRUE( bot.Start() );
+                backend->sink->OnChatMessage( Typed( "alice", CHATSCOPE_PRIVATE, "did the last build pass?" ) );
+                ASSERT_TRUE( WaitForReplies( backend, 1, 15000 ) );
+                ASSERT_TRUE( 0 == tool->calls && !Contains( services.LastModelBody(), "build_status" ) && !Contains( services.LastModelBody(), "\"tools\"" ) );
+                bot.NoteVoiceVerified( "Alice" );
+                backend->sink->OnChatMessage( Typed( "alice", CHATSCOPE_PRIVATE, "and now?" ) );
+                ASSERT_TRUE( WaitForReplies( backend, 2, 15000 ) );
+                ASSERT_TRUE( 0 == tool->calls && !Contains( services.LastModelBody(), "build_status" ) );
+                bot.Stop( 5000 );
+            }
+
+            // the same source without the flag is offered, and a local model only source is offered to a local model
+            {
+                SBotSettings settings = VoiceBot( true );
+                settings.llm.baseUrl = http.GetUrl() + "/v1";
+                CFakeBuildTool* tool = AddBuildTool( settings, "alice" );
+                settings.toolSources.back().localModelOnly = true;
+                CFakeBackend* backend = GUCEF_NEW CFakeBackend();
+                CLlmBot bot( settings, backend, FakeSpeech( http.GetUrl() + "/v1" ), ThreadPoolName );
+                ASSERT_TRUE( bot.Start() );
+                backend->sink->OnChatMessage( Typed( "alice", CHATSCOPE_PRIVATE, "did the last build pass?" ) );
+                ASSERT_TRUE( WaitForReplies( backend, 1, 15000 ) );
+                ASSERT_TRUE( 1 == tool->calls );
+                bot.Stop( 5000 );
+            }
+            http.Stop();
+
+            // a cloud vendor: nothing of the source reaches it, not even its name, and the tool is not called
+            CRecordingCloud cloud;
+            CFakeHttpServer cloudHttp( &cloud );
+            ASSERT_TRUE( cloudHttp.Start() );
+            {
+                SBotSettings settings = VoiceBot( true );
+                settings.llm.vendor = "anthropic";
+                settings.llm.apiKey = "test-key";
+                settings.llm.baseUrl = cloudHttp.GetUrl() + "/v1";
+                CFakeBuildTool* tool = AddBuildTool( settings, "alice" );
+                settings.toolSources.back().localModelOnly = true;
+                CFakeBackend* backend = GUCEF_NEW CFakeBackend();
+                CLlmBot bot( settings, backend, FakeSpeech( cloudHttp.GetUrl() + "/v1" ), ThreadPoolName );
+                ASSERT_TRUE( bot.Start() );
+                backend->sink->OnChatMessage( Typed( "alice", CHATSCOPE_PRIVATE, "did the last build pass?" ) );
+                ASSERT_TRUE( WaitForReplies( backend, 1, 15000 ) );
+                ASSERT_TRUE( cloud.Requests() >= 1 );
+                ASSERT_FALSE( cloud.AnyBodyHas( "build_status" ) );
+                ASSERT_TRUE( 0 == tool->calls );
+                bot.Stop( 5000 );
+            }
+            cloudHttp.Stop();
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: a voice message is scored before the tools are chosen: only the enrolled voice gets a source that needs voice, never typed text, another voice, an account without a voiceprint, a failing engine or a bot without a speaker gate" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !EnsureJsonCodec(), "the JSON codec plugin is not next to the test application" );
+            CORE::CCoreGlobal::Instance();
+            WEB::CWebGlobal::Instance();
+            ASSERT_TRUE( EnsureSpeechPlugins() );
+            CORE::ThreadPoolPtr pool = CORE::CCoreGlobal::Instance()->GetTaskManager().GetOrCreateThreadPool( ThreadPoolName, true );
+            pool->SetDesiredMinNrOfWorkerThreads( 4 );
+            pool->SetDesiredMaxTotalNrOfThreads( 4 );
+
+            CKeyedEmbedder* embedder = GUCEF_NULL;
+            TSpeakerGatePtr gate = EnrolledGate( embedder );
+
+            // no window: nothing is enrolled by a turn
+            ASSERT_FALSE( gate->IsEnrolmentOpen( "alice" ) );
+            ASSERT_TRUE( gate->EnrolmentTurn( "alice", GUCEF::SPEECH::CSpeakerEmbeddingResult() ).IsNULLOrEmpty() );
+            // a window is opened from outside; the first turn of it only starts the enrolment, six samples make the voiceprint
+            ASSERT_TRUE( gate->GetWindows().Open( "Alice", 4102444800ULL ) );
+            ASSERT_TRUE( gate->IsEnrolmentOpen( "alice" ) );
+            GUCEF::SPEECH::CSpeakerEmbeddingResult sample;
+            sample.embedding = CKeyedEmbedder::Voice( 0, 0 );
+            sample.modelId = "keyed-model";
+            sample.speechMs = 4000;
+            ASSERT_FALSE( gate->EnrolmentTurn( "alice", sample ).IsNULLOrEmpty() );
+            CORE::CString said;
+            for ( UInt32 i=0; i<6; ++i )
+            {
+                ASSERT_TRUE( gate->IsEnrolmentOpen( "alice" ) );
+                sample.embedding = CKeyedEmbedder::Voice( 0, i );
+                said = gate->EnrolmentTurn( "alice", sample );
+                ASSERT_FALSE( said.IsNULLOrEmpty() );
+            }
+            ASSERT_TRUE( Contains( said, "enrolled" ) );
+            ASSERT_FALSE( gate->IsEnrolmentOpen( "alice" ) );
+            GUCEF::SPEECH::CVoiceprint voiceprint;
+            ASSERT_TRUE( gate->GetStore().Load( "alice", voiceprint ) && voiceprint.IsValid() );
+            ASSERT_FALSE( gate->GetStore().Load( "bob", voiceprint ) );
+
+            CFakeServices services;
+            services.SetToolToCall( "build_status" );
+            CFakeHttpServer http( &services );
+            ASSERT_TRUE( http.Start() );
+
+            SBotSettings settings = VoiceBot( true );
+            settings.llm.baseUrl = http.GetUrl() + "/v1";
+            CFakeBuildTool* tool = AddBuildTool( settings, "*" );
+            settings.toolSources.back().needsVoice = true;
+            settings.speaker = gate;
+            CFakeBackend* backend = GUCEF_NEW CFakeBackend();
+            CLlmBot bot( settings, backend, FakeSpeech( http.GetUrl() + "/v1" ), ThreadPoolName );
+            ASSERT_TRUE( bot.Start() );
+
+            // alice speaks: her voice is the voiceprint
+            backend->SetAudio( "a-voice", CORE::CString::Empty );
+            backend->sink->OnChatMessage( Spoken( "alice", CHATSCOPE_PRIVATE ) );
+            ASSERT_TRUE( WaitForReplies( backend, 1, 15000 ) );
+            Pump( 400 );   // the bot answers the next message only when it is done with this one
+            ASSERT_TRUE( 1 == tool->calls );
+            // the same account in text: typed text never passes, however recently the voice did
+            backend->sink->OnChatMessage( Typed( "alice", CHATSCOPE_PRIVATE, "and now?" ) );
+            ASSERT_TRUE( WaitForReplies( backend, 2, 15000 ) );
+            Pump( 400 );   // the bot answers the next message only when it is done with this one
+            ASSERT_TRUE( 1 == tool->calls && 1 == embedder->Requests() );
+            // somebody else speaks as alice: nothing, and the earlier pass is taken back
+            backend->SetAudio( "b-voice", CORE::CString::Empty );
+            backend->sink->OnChatMessage( Spoken( "alice", CHATSCOPE_PRIVATE ) );
+            ASSERT_TRUE( WaitForReplies( backend, 3, 15000 ) );
+            Pump( 400 );   // the bot answers the next message only when it is done with this one
+            ASSERT_TRUE( 1 == tool->calls );
+            // alice again
+            backend->SetAudio( "a-voice", CORE::CString::Empty );
+            backend->sink->OnChatMessage( Spoken( "alice", CHATSCOPE_PRIVATE ) );
+            ASSERT_TRUE( WaitForReplies( backend, 4, 15000 ) );
+            Pump( 400 );   // the bot answers the next message only when it is done with this one
+            ASSERT_TRUE( 2 == tool->calls );
+            // the engine fails: fail closed
+            backend->SetAudio( "c-voice", CORE::CString::Empty );
+            backend->sink->OnChatMessage( Spoken( "alice", CHATSCOPE_PRIVATE ) );
+            ASSERT_TRUE( WaitForReplies( backend, 5, 15000 ) );
+            Pump( 400 );   // the bot answers the next message only when it is done with this one
+            ASSERT_TRUE( 2 == tool->calls );
+            // bob has no voiceprint, whoever he sounds like
+            backend->SetAudio( "a-voice", CORE::CString::Empty );
+            backend->sink->OnChatMessage( Spoken( "bob", CHATSCOPE_PRIVATE ) );
+            ASSERT_TRUE( WaitForReplies( backend, 6, 15000 ) );
+            Pump( 400 );   // the bot answers the next message only when it is done with this one
+            ASSERT_TRUE( 2 == tool->calls && 4 == embedder->Requests() );   // bob has no voiceprint: his recording is not embedded
+            // an account the chat server does not vouch for is not scored at all
+            SChatMessage unvouched = Spoken( "alice", CHATSCOPE_PRIVATE );
+            unvouched.accountVerified = false;
+            backend->sink->OnChatMessage( unvouched );
+            ASSERT_TRUE( WaitForReplies( backend, 7, 15000 ) );
+            Pump( 400 );   // the bot answers the next message only when it is done with this one
+            ASSERT_TRUE( 2 == tool->calls );
+            bot.Stop( 5000 );
+
+            // a bot without a speaker gate verifies nobody
+            {
+                SBotSettings plain = VoiceBot( true );
+                plain.llm.baseUrl = http.GetUrl() + "/v1";
+                CFakeBuildTool* plainTool = AddBuildTool( plain, "*" );
+                plain.toolSources.back().needsVoice = true;
+                CFakeBackend* plainBackend = GUCEF_NEW CFakeBackend();
+                plainBackend->SetAudio( "a-voice", CORE::CString::Empty );
+                CLlmBot plainBot( plain, plainBackend, FakeSpeech( http.GetUrl() + "/v1" ), ThreadPoolName );
+                ASSERT_TRUE( plainBot.Start() );
+                plainBackend->sink->OnChatMessage( Spoken( "alice", CHATSCOPE_PRIVATE ) );
+                ASSERT_TRUE( WaitForReplies( plainBackend, 1, 15000 ) );
+                ASSERT_TRUE( 0 == plainTool->calls );
+                plainBot.Stop( 5000 );
+            }
+            http.Stop();
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: the sealed voiceprint store keeps voiceprints and enrolment windows encrypted on disk, reads them back, and refuses a file that was changed" )
+        try
+        {
+            CORE::CCoreGlobal::Instance();
+            {
+                const CORE::CString pluginName = "codecspluginMONOCYPHER";
+                #ifdef GUCEF_DEBUG_MODE
+                CORE::CString firstPluginPath = "$MODULEDIR$/" + pluginName + "_d";
+                CORE::CString secondPluginPath = "$MODULEDIR$/" + pluginName;
+                #else
+                CORE::CString firstPluginPath = "$MODULEDIR$/" + pluginName;
+                CORE::CString secondPluginPath = "$MODULEDIR$/" + pluginName + "_d";
+                #endif
+                CORE::CPluginControl& pluginControl = CORE::CCoreGlobal::Instance()->GetPluginControl();
+                if ( !pluginControl.AddPluginFromDir( firstPluginPath, "gucefChatHub_TestApp", true ) )
+                    pluginControl.AddPluginFromDir( secondPluginPath, "gucefChatHub_TestApp", true );
+            }
+            const CORE::CString dir = CORE::RelativePath( "$CURWORKDIR$/gucefChatHub_TestApp_voiceprints" );
+            CORE::DeleteDir( dir, true );
+            CORE::CreateDirs( dir.C_String() );
+
+            GUCEF::SPEECH::CVoiceprint voiceprint;
+            voiceprint.speakerId = "alice";
+            voiceprint.modelId = "keyed-model";
+            voiceprint.mean = CKeyedEmbedder::Voice( 0, 0 );
+            voiceprint.enrolmentCount = 6;
+            voiceprint.totalSpeechMs = 24000;
+            voiceprint.consistency = 0.9f;
+            voiceprint.createdAtUnixSecs = 1700000000;
+            ASSERT_TRUE( voiceprint.IsValid() );
+            {
+                CSealedVoiceprintStore store( dir, CORE::CString::Empty, false );
+                GUCEF_TESTFW_SKIP_IF( !store.Store( voiceprint ), "the AEAD codec plugin codecspluginMONOCYPHER is not next to the test application" );
+                CORE::CString problem;
+                ASSERT_TRUE( store.CheckKey( problem ) );
+                ASSERT_TRUE( store.Open( "Alice", 4102444800ULL ) );
+            }
+            // another instance on the same directory: the voiceprint, the window and the list
+            {
+                CSealedVoiceprintStore store( dir, CORE::CString::Empty, false );
+                GUCEF::SPEECH::CVoiceprint loaded;
+                ASSERT_TRUE( store.Load( "alice", loaded ) && loaded.IsValid() );
+                ASSERT_TRUE( GUCEF::SPEECH::CSpeakerVerifier::Cosine( loaded.mean, voiceprint.mean ) > 0.9999f && 6 == loaded.enrolmentCount );
+                ASSERT_TRUE( store.IsOpen( "alice", 1700000000 ) && !store.IsOpen( "alice", 4102444801ULL ) && !store.IsOpen( "bob", 1700000000 ) );
+                CORE::CString::StringVector ids;
+                ASSERT_TRUE( store.List( ids ) );
+                bool listed = false;
+                for ( size_t i=0; i<ids.size(); ++i )
+                    listed = listed || ids[ i ] == "alice";
+                ASSERT_TRUE( listed );
+                ASSERT_FALSE( store.Load( "bob", loaded ) );
+                ASSERT_TRUE( store.Close( "alice" ) && !store.IsOpen( "alice", 1700000000 ) );
+            }
+            // what is on disk is not the voiceprint
+            {
+                FILE* f = fopen( CORE::CombinePath( dir, "credentials.bin" ).C_String(), "rb" );
+                ASSERT_TRUE( GUCEF_NULL != f );
+                std::string bytes;
+                char block[ 4096 ];
+                size_t got = 0;
+                while ( ( got = fread( block, 1, sizeof( block ), f ) ) > 0 )
+                    bytes.append( block, got );
+                fclose( f );
+                ASSERT_TRUE( bytes.size() > 40 );
+                ASSERT_TRUE( std::string::npos == bytes.find( "keyed-model" ) );
+            }
+            // a changed byte is refused
+            {
+                FILE* f = fopen( CORE::CombinePath( dir, "credentials.bin" ).C_String(), "r+b" );
+                ASSERT_TRUE( GUCEF_NULL != f );
+                fseek( f, -3, SEEK_END );
+                const int c = fgetc( f );
+                fseek( f, -3, SEEK_END );
+                fputc( c ^ 0x55, f );
+                fclose( f );
+                CSealedVoiceprintStore store( dir, CORE::CString::Empty, false );
+                GUCEF::SPEECH::CVoiceprint loaded;
+                ASSERT_FALSE( store.Load( "alice", loaded ) );
+            }
+            CORE::DeleteDir( dir, true );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: the answer of a request that used a source with private results is posted, but kept out of the conversation, the session store and the pictures; without the flag it is kept" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !EnsureJsonCodec(), "the JSON codec plugin is not next to the test application" );
+            CORE::CCoreGlobal::Instance();
+            WEB::CWebGlobal::Instance();
+            ASSERT_TRUE( EnsureSpeechPlugins() );
+            CORE::ThreadPoolPtr pool = CORE::CCoreGlobal::Instance()->GetTaskManager().GetOrCreateThreadPool( ThreadPoolName, true );
+            pool->SetDesiredMinNrOfWorkerThreads( 4 );
+            pool->SetDesiredMaxTotalNrOfThreads( 4 );
+
+            for ( int phase=0; phase<2; ++phase )
+            {
+                const bool isPrivate = 0 == phase;
+                CFakeServices services;
+                services.SetToolToCall( "build_status" );
+                services.SetAnswer( "the figure is 12345" );
+                CFakeHttpServer http( &services );
+                ASSERT_TRUE( http.Start() );
+
+                SBotSettings settings = VoiceBot( true );
+                settings.llm.baseUrl = http.GetUrl() + "/v1";
+                CFakeBuildTool* tool = AddBuildTool( settings, "alice" );
+                settings.toolSources.back().privateResults = isPrivate;
+                // a private source does not run in the background either, though it asks to
+                settings.toolSources.back().background = isPrivate;
+                const CORE::CString sessionsDir = CORE::RelativePath( "$CURWORKDIR$/gucefChatHub_TestApp_sessions_private" );
+                CORE::DeleteDir( sessionsDir, true );
+                settings.sessions = GUCEF::AGENTIC::CIAgentSessionStorePtr( GUCEF_NEW GUCEF::AGENTIC::CFileAgentSessionStore( sessionsDir ) );
+
+                CFakeBackend* backend = GUCEF_NEW CFakeBackend();
+                CLlmBot bot( settings, backend, FakeSpeech( http.GetUrl() + "/v1" ), ThreadPoolName );
+                ASSERT_TRUE( bot.Start() );
+                backend->sink->OnChatMessage( Typed( "alice", CHATSCOPE_PRIVATE, "did the last build pass?" ) );
+                ASSERT_TRUE( WaitForReplies( backend, 1, 15000 ) );
+                ASSERT_TRUE( 1 == tool->calls );
+                // the reply is posted; the tool result is not, and a private source shows no picture
+                ASSERT_TRUE( backend->GetReplies()[ 0 ].text == "the figure is 12345" );
+                ASSERT_FALSE( Contains( backend->GetReplies()[ 0 ].text, "build 41 passed" ) );
+                ASSERT_TRUE( isPrivate ? 0 == backend->GetImages().size() : 1 == backend->GetImages().size() );
+
+                services.SetAnswer( "fine" );
+                backend->sink->OnChatMessage( Typed( "alice", CHATSCOPE_PRIVATE, "and what did you say?" ) );
+                ASSERT_TRUE( WaitForReplies( backend, 2, 15000 ) );
+                ASSERT_TRUE( Contains( services.LastModelBody(), "did the last build pass?" ) );
+                ASSERT_TRUE( isPrivate != Contains( services.LastModelBody(), "the figure is 12345" ) );
+                ASSERT_TRUE( isPrivate == Contains( services.LastModelBody(), CLlmBot::PrivateAnswerPlaceholder() ) );
+                bot.Stop( 5000 );
+
+                // what the next process remembers
+                CFakeBackend* later = GUCEF_NEW CFakeBackend();
+                CLlmBot restarted( settings, later, FakeSpeech( http.GetUrl() + "/v1" ), ThreadPoolName );
+                ASSERT_TRUE( restarted.Start() );
+                later->sink->OnChatMessage( Typed( "alice", CHATSCOPE_PRIVATE, "once more" ) );
+                ASSERT_TRUE( WaitForReplies( later, 1, 15000 ) );
+                ASSERT_TRUE( Contains( services.LastModelBody(), "did the last build pass?" ) );
+                ASSERT_TRUE( isPrivate != Contains( services.LastModelBody(), "the figure is 12345" ) );
+                restarted.Stop( 5000 );
+                CORE::DeleteDir( sessionsDir, true );
+                http.Stop();
+            }
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Test: the tools of a source for a specialist are offered to the bot as the one tool of that specialist, for the same accounts" )
         try
         {
@@ -1563,6 +2254,341 @@ PerformChatHubVoiceTests( void )
 
             bot.Stop( 5000 );
             media.Close();
+            http.Stop();
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: a source with private results is never offered in a room, whatever its rooms flag; in a private chat it is" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !EnsureJsonCodec(), "the JSON codec plugin is not next to the test application" );
+            CORE::CCoreGlobal::Instance();
+            WEB::CWebGlobal::Instance();
+            ASSERT_TRUE( EnsureSpeechPlugins() );
+            CORE::ThreadPoolPtr pool = CORE::CCoreGlobal::Instance()->GetTaskManager().GetOrCreateThreadPool( ThreadPoolName, true );
+            pool->SetDesiredMinNrOfWorkerThreads( 4 );
+            pool->SetDesiredMaxTotalNrOfThreads( 4 );
+
+            CFakeServices services;
+            services.SetToolToCall( "build_status" );
+            CFakeHttpServer http( &services );
+            ASSERT_TRUE( http.Start() );
+
+            SBotSettings settings = VoiceBot( true );
+            settings.llm.baseUrl = http.GetUrl() + "/v1";
+            CFakeBuildTool* tool = AddBuildTool( settings, "alice" );
+            settings.toolSources.back().privateResults = true;
+            settings.toolSources.back().inRooms = true;
+            CFakeBackend* backend = GUCEF_NEW CFakeBackend();
+            CLlmBot bot( settings, backend, FakeSpeech( http.GetUrl() + "/v1" ), ThreadPoolName );
+            ASSERT_TRUE( bot.Start() );
+
+            backend->sink->OnChatMessage( Typed( "alice", CHATSCOPE_OWN_ROOM, "did the last build pass?" ) );
+            ASSERT_TRUE( WaitForReplies( backend, 1, 15000 ) );
+            ASSERT_TRUE( 0 == tool->calls && !Contains( services.LastModelBody(), "build_status" ) );
+            Pump( 400 );
+            backend->sink->OnChatMessage( Typed( "alice", CHATSCOPE_SHARED_ROOM, "did the last build pass?" ) );
+            ASSERT_TRUE( WaitForReplies( backend, 2, 15000 ) );
+            ASSERT_TRUE( 0 == tool->calls && !Contains( services.LastModelBody(), "build_status" ) );
+            Pump( 400 );
+            backend->sink->OnChatMessage( Typed( "alice", CHATSCOPE_PRIVATE, "did the last build pass?" ) );
+            ASSERT_TRUE( WaitForReplies( backend, 3, 15000 ) );
+            ASSERT_TRUE( 1 == tool->calls );
+            bot.Stop( 5000 );
+            http.Stop();
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: a voice message that fails the speaker check gets no source that needs voice, also when another turn of the account passes while it is transcribed" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !EnsureJsonCodec(), "the JSON codec plugin is not next to the test application" );
+            CORE::CCoreGlobal::Instance();
+            WEB::CWebGlobal::Instance();
+            ASSERT_TRUE( EnsureSpeechPlugins() );
+            CORE::ThreadPoolPtr pool = CORE::CCoreGlobal::Instance()->GetTaskManager().GetOrCreateThreadPool( ThreadPoolName, true );
+            pool->SetDesiredMinNrOfWorkerThreads( 4 );
+            pool->SetDesiredMaxTotalNrOfThreads( 4 );
+
+            // alice is enrolled
+            CKeyedEmbedder* embedder = GUCEF_NULL;
+            TSpeakerGatePtr gate = EnrolledGate( embedder );
+            ASSERT_TRUE( gate->GetWindows().Open( "alice", 4102444800ULL ) );
+            GUCEF::SPEECH::CSpeakerEmbeddingResult sample;
+            sample.modelId = "keyed-model";
+            sample.speechMs = 4000;
+            for ( UInt32 i=0; i<7; ++i )
+            {
+                sample.embedding = CKeyedEmbedder::Voice( 0, i );
+                gate->EnrolmentTurn( "alice", sample );
+            }
+            GUCEF::SPEECH::CVoiceprint voiceprint;
+            ASSERT_TRUE( gate->GetStore().Load( "alice", voiceprint ) && voiceprint.IsValid() );
+
+            CRacingServices services;
+            services.SetToolToCall( "build_status" );
+            CFakeHttpServer http( &services );
+            ASSERT_TRUE( http.Start() );
+
+            SBotSettings settings = VoiceBot( true );
+            settings.llm.baseUrl = http.GetUrl() + "/v1";
+            CFakeBuildTool* tool = AddBuildTool( settings, "alice" );
+            settings.toolSources.back().needsVoice = true;
+            settings.speaker = gate;
+            CFakeBackend* backend = GUCEF_NEW CFakeBackend();
+            CLlmBot bot( settings, backend, FakeSpeech( http.GetUrl() + "/v1" ), ThreadPoolName );
+            ASSERT_TRUE( bot.Start() );
+            services.bot = &bot;
+
+            // somebody else speaks as alice; while it is transcribed, the account passes in another turn
+            backend->SetAudio( "b-voice", CORE::CString::Empty );
+            backend->sink->OnChatMessage( Spoken( "alice", CHATSCOPE_PRIVATE ) );
+            ASSERT_TRUE( WaitForReplies( backend, 2, 15000 ) );
+            Pump( 400 );
+            ASSERT_TRUE( 0 == tool->calls );
+            ASSERT_FALSE( Contains( services.LastModelBody(), "build_status" ) );
+
+            // alice herself does get it: the test can see the source offered
+            backend->SetAudio( "a-voice", CORE::CString::Empty );
+            backend->sink->OnChatMessage( Spoken( "alice", CHATSCOPE_PRIVATE ) );
+            ASSERT_TRUE( WaitForReplies( backend, 4, 15000 ) );
+            Pump( 400 );
+            ASSERT_TRUE( 1 == tool->calls );
+            services.bot = GUCEF_NULL;
+            bot.Stop( 5000 );
+            http.Stop();
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: once a private source was read, the tools of other sources are refused for the rest of the request, and a background call of such a request is remembered without its arguments" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !EnsureJsonCodec(), "the JSON codec plugin is not next to the test application" );
+            CORE::CCoreGlobal::Instance();
+            WEB::CWebGlobal::Instance();
+            ASSERT_TRUE( EnsureSpeechPlugins() );
+            CORE::ThreadPoolPtr pool = CORE::CCoreGlobal::Instance()->GetTaskManager().GetOrCreateThreadPool( ThreadPoolName, true );
+            pool->SetDesiredMinNrOfWorkerThreads( 4 );
+            pool->SetDesiredMaxTotalNrOfThreads( 4 );
+
+            CScriptedModel model;
+            CFakeHttpServer http( &model );
+            ASSERT_TRUE( http.Start() );
+
+            SBotSettings settings = VoiceBot( true );
+            settings.llm.baseUrl = http.GetUrl() + "/v1";
+            CNamedTool* picture = AddNamedTool( settings, "picture_make", "a cat", "alice" );
+            settings.toolSources.back().background = true;
+            picture->delayInMs = 300;
+            CNamedTool* secret = AddNamedTool( settings, "secret_status", "the code is 4711", "alice" );
+            settings.toolSources.back().privateResults = true;
+            CNamedTool* lookup = AddNamedTool( settings, "web_status", "looked up", "alice" );
+
+            CFakeBackend* backend = GUCEF_NEW CFakeBackend();
+            CLlmBot bot( settings, backend, FakeSpeech( http.GetUrl() + "/v1" ), ThreadPoolName );
+            ASSERT_TRUE( bot.Start() );
+
+            // a picture in the background, then the private source, then another source: that one is refused
+            std::vector< CScriptedModel::SStep > script;
+            CScriptedModel::SStep step;
+            step.tool = "picture_make";
+            step.arguments = "{\"prompt\":\"zebra-args\"}";
+            script.push_back( step );
+            step.tool = "secret_status";
+            step.arguments = "{}";
+            script.push_back( step );
+            step.tool = "web_status";
+            step.arguments = "{\"query\":\"the code is 4711\"}";
+            script.push_back( step );
+            model.SetScript( script );
+            backend->sink->OnChatMessage( Typed( "alice", CHATSCOPE_PRIVATE, "make a picture and tell me the code" ) );
+            ASSERT_TRUE( WaitForReplies( backend, 1, 15000 ) );
+            ASSERT_TRUE( 1 == secret->calls );
+            ASSERT_TRUE( 0 == lookup->entered );
+            ASSERT_TRUE( Contains( model.LastBody(), "cannot be used after a private source was read" ) );
+
+            // the picture ends: what the conversation keeps of it does not hold its arguments
+            UInt32 waitedInMs = 0;
+            while ( ( 1 != picture->calls || backend->GetReplyCount() < 2 ) && waitedInMs < 10000 )
+            {
+                Pump( 100 );
+                waitedInMs += 100;
+            }
+            ASSERT_TRUE( 1 == picture->calls );
+            model.SetScript( std::vector< CScriptedModel::SStep >() );
+            backend->sink->OnChatMessage( Typed( "alice", CHATSCOPE_PRIVATE, "what happened?" ) );
+            ASSERT_TRUE( WaitForReplies( backend, 3, 15000 ) );
+            ASSERT_TRUE( Contains( model.LastBody(), "picture_make succeeded" ) );
+            ASSERT_FALSE( Contains( model.LastBody(), "zebra-args" ) );
+            ASSERT_FALSE( Contains( model.LastBody(), "4711" ) );
+
+            // without the private source in the request, the same tool is called
+            SBotSettings plain = VoiceBot( true );
+            plain.llm.baseUrl = http.GetUrl() + "/v1";
+            CNamedTool* plainLookup = AddNamedTool( plain, "web_status", "looked up", "alice" );
+            CFakeBackend* plainBackend = GUCEF_NEW CFakeBackend();
+            CLlmBot plainBot( plain, plainBackend, FakeSpeech( http.GetUrl() + "/v1" ), ThreadPoolName );
+            ASSERT_TRUE( plainBot.Start() );
+            std::vector< CScriptedModel::SStep > lookupOnly( 1, script[ 2 ] );
+            model.SetScript( lookupOnly );
+            plainBackend->sink->OnChatMessage( Typed( "alice", CHATSCOPE_PRIVATE, "look it up" ) );
+            ASSERT_TRUE( WaitForReplies( plainBackend, 1, 15000 ) );
+            ASSERT_TRUE( 1 == plainLookup->calls );
+            plainBot.Stop( 5000 );
+            bot.Stop( 5000 );
+            http.Stop();
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: a picture that is done while a voice message is transcribed does not displace what was heard in the memory of the conversation" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !EnsureJsonCodec(), "the JSON codec plugin is not next to the test application" );
+            CORE::CCoreGlobal::Instance();
+            WEB::CWebGlobal::Instance();
+            ASSERT_TRUE( EnsureSpeechPlugins() );
+            CORE::ThreadPoolPtr pool = CORE::CCoreGlobal::Instance()->GetTaskManager().GetOrCreateThreadPool( ThreadPoolName, true );
+            pool->SetDesiredMinNrOfWorkerThreads( 4 );
+            pool->SetDesiredMaxTotalNrOfThreads( 4 );
+
+            CFakeServices services;
+            CFakeHttpServer http( &services );
+            ASSERT_TRUE( http.Start() );
+
+            SBotSettings settings = VoiceBot( true );
+            settings.llm.baseUrl = http.GetUrl() + "/v1";
+            CNamedTool* picture = AddNamedTool( settings, "picture_make", "a cat", "alice" );
+            settings.toolSources.back().background = true;
+            picture->delayInMs = 1000;
+            picture->withPicture = true;
+            CFakeBackend* backend = GUCEF_NEW CFakeBackend();
+            backend->SetAudio( "OggS-voice-bytes", CORE::CString::Empty );
+            CLlmBot bot( settings, backend, FakeSpeech( http.GetUrl() + "/v1" ), ThreadPoolName );
+            ASSERT_TRUE( bot.Start() );
+
+            services.SetToolToCall( "picture_make" );
+            backend->sink->OnChatMessage( Typed( "alice", CHATSCOPE_PRIVATE, "draw a cat" ) );
+            ASSERT_TRUE( WaitForReplies( backend, 1, 15000 ) );
+            services.SetToolToCall( CORE::CString::Empty );
+
+            // the recognizer takes longer than the picture
+            services.SetTranscribeDelay( 4000 );
+            backend->sink->OnChatMessage( Spoken( "alice", CHATSCOPE_PRIVATE ) );
+            ASSERT_TRUE( WaitForReplies( backend, 4, 20000 ) );
+            Pump( 400 );
+            ASSERT_TRUE( 1 == picture->calls && 1 == backend->GetImages().size() );
+            std::vector< CFakeBackend::SReply > replies = backend->GetReplies();
+            ASSERT_TRUE( replies.size() >= 4 && Contains( replies[ 1 ].text, "Your picture is ready" ) );
+
+            // what was heard, and that the picture is done, are both remembered
+            services.SetTranscribeDelay( 0 );
+            backend->sink->OnChatMessage( Typed( "alice", CHATSCOPE_PRIVATE, "and then?" ) );
+            ASSERT_TRUE( WaitForReplies( backend, 5, 15000 ) );
+            ASSERT_TRUE( Contains( services.LastModelBody(), "what is the weather" ) );
+            ASSERT_TRUE( Contains( services.LastModelBody(), "picture_make succeeded" ) );
+            ASSERT_TRUE( Contains( services.LastModelBody(), "and then?" ) );
+            bot.Stop( 5000 );
+            http.Stop();
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: stopping a bot cancels the tool calls of its requests and background calls; a request that does not end within the wait keeps the bot from being freed" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !EnsureJsonCodec(), "the JSON codec plugin is not next to the test application" );
+            CORE::CCoreGlobal::Instance();
+            WEB::CWebGlobal::Instance();
+            ASSERT_TRUE( EnsureSpeechPlugins() );
+            CORE::ThreadPoolPtr pool = CORE::CCoreGlobal::Instance()->GetTaskManager().GetOrCreateThreadPool( ThreadPoolName, true );
+            pool->SetDesiredMinNrOfWorkerThreads( 4 );
+            pool->SetDesiredMaxTotalNrOfThreads( 4 );
+
+            CFakeServices services;
+            CFakeHttpServer http( &services );
+            ASSERT_TRUE( http.Start() );
+
+            // a background call that waits for its cancel
+            {
+                SBotSettings settings = VoiceBot( true );
+                settings.llm.baseUrl = http.GetUrl() + "/v1";
+                CNamedTool* slow = AddNamedTool( settings, "picture_make", "a cat", "alice" );
+                settings.toolSources.back().background = true;
+                slow->waitForCancel = true;
+                CFakeBackend* backend = GUCEF_NEW CFakeBackend();
+                CLlmBot bot( settings, backend, FakeSpeech( http.GetUrl() + "/v1" ), ThreadPoolName );
+                ASSERT_TRUE( bot.Start() );
+                services.SetToolToCall( "picture_make" );
+                backend->sink->OnChatMessage( Typed( "alice", CHATSCOPE_PRIVATE, "draw a cat" ) );
+                ASSERT_TRUE( WaitForReplies( backend, 1, 15000 ) );
+                for ( UInt32 waitedInMs=0; 0 == slow->entered && waitedInMs<10000; waitedInMs+=50 )
+                    Pump( 50 );
+                ASSERT_TRUE( 1 == slow->entered && bot.HasRunningRequests() );
+                const UInt64 start = MT::PrecisionTickCount();
+                ASSERT_TRUE( bot.Stop( 10000 ) );
+                ASSERT_TRUE( MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() - start ) < 5000.0 );
+                ASSERT_TRUE( slow->sawCancel && !bot.HasRunningRequests() );
+            }
+
+            // a tool call of the request itself that waits for its cancel
+            {
+                SBotSettings settings = VoiceBot( true );
+                settings.llm.baseUrl = http.GetUrl() + "/v1";
+                CNamedTool* slow = AddNamedTool( settings, "picture_make", "a cat", "alice" );
+                slow->waitForCancel = true;
+                CFakeBackend* backend = GUCEF_NEW CFakeBackend();
+                CLlmBot bot( settings, backend, FakeSpeech( http.GetUrl() + "/v1" ), ThreadPoolName );
+                ASSERT_TRUE( bot.Start() );
+                services.SetToolToCall( "picture_make" );
+                backend->sink->OnChatMessage( Typed( "alice", CHATSCOPE_PRIVATE, "draw a cat" ) );
+                for ( UInt32 waitedInMs=0; 0 == slow->entered && waitedInMs<10000; waitedInMs+=50 )
+                    Pump( 50 );
+                ASSERT_TRUE( 1 == slow->entered && bot.HasRunningRequests() );
+                const UInt64 start = MT::PrecisionTickCount();
+                ASSERT_TRUE( bot.Stop( 10000 ) );
+                ASSERT_TRUE( MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() - start ) < 5000.0 );
+                ASSERT_TRUE( slow->sawCancel && !bot.HasRunningRequests() );
+            }
+
+            // a tool that does not heed the cancel: the wait ends, the bot says requests still run, and only then is it freed
+            {
+                SBotSettings settings = VoiceBot( true );
+                settings.llm.baseUrl = http.GetUrl() + "/v1";
+                CNamedTool* deaf = AddNamedTool( settings, "picture_make", "a cat", "alice" );
+                deaf->delayInMs = 3000;
+                CFakeBackend* backend = GUCEF_NEW CFakeBackend();
+                CLlmBot bot( settings, backend, FakeSpeech( http.GetUrl() + "/v1" ), ThreadPoolName );
+                ASSERT_TRUE( bot.Start() );
+                services.SetToolToCall( "picture_make" );
+                backend->sink->OnChatMessage( Typed( "alice", CHATSCOPE_PRIVATE, "draw a cat" ) );
+                for ( UInt32 waitedInMs=0; 0 == deaf->entered && waitedInMs<10000; waitedInMs+=50 )
+                    Pump( 50 );
+                ASSERT_TRUE( 1 == deaf->entered );
+                ASSERT_FALSE( bot.Stop( 300 ) );
+                ASSERT_TRUE( bot.HasRunningRequests() );
+                ASSERT_TRUE( bot.Stop( 15000 ) );
+                ASSERT_TRUE( 1 == deaf->calls && !bot.HasRunningRequests() );
+            }
+            services.SetToolToCall( CORE::CString::Empty );
             http.Stop();
         }
         catch ( ... )

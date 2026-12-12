@@ -17,14 +17,19 @@ set( HEADER_FILES
 )
 
 set( SOURCE_FILES 
+  ../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp
   ../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp
   ../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp
   ../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp
   ../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp
+  ../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp
   ../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp
+  ../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp
   ../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp
   ../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp
+  ../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp
   ../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp
+  src/TestChatHubAudioCall.cpp
   src/TestChatHubMatrix.cpp
   src/TestChatHubSupport.cpp
   src/TestChatHubText.cpp
@@ -36,13 +41,17 @@ set( SOURCE_FILES
 
 if (ANDROID)
   set( PLATFORM_SOURCE_FILES 
+    ../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp
   )
 
@@ -51,13 +60,17 @@ if (ANDROID)
 
 elseif (ANDROID32)
   set( PLATFORM_SOURCE_FILES 
+    ../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp
   )
 
@@ -66,13 +79,17 @@ elseif (ANDROID32)
 
 elseif (ANDROID64)
   set( PLATFORM_SOURCE_FILES 
+    ../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp
   )
 
@@ -81,13 +98,17 @@ elseif (ANDROID64)
 
 elseif (ARDUINO)
   set( PLATFORM_SOURCE_FILES 
+    ../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp
   )
 
@@ -96,13 +117,17 @@ elseif (ARDUINO)
 
 elseif (EMSCRIPTEN)
   set( PLATFORM_SOURCE_FILES 
+    ../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp
   )
 
@@ -111,13 +136,17 @@ elseif (EMSCRIPTEN)
 
 elseif (EMSCRIPTEN32)
   set( PLATFORM_SOURCE_FILES 
+    ../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp
   )
 
@@ -126,13 +155,17 @@ elseif (EMSCRIPTEN32)
 
 elseif (EMSCRIPTEN64)
   set( PLATFORM_SOURCE_FILES 
+    ../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp
   )
 
@@ -141,13 +174,17 @@ elseif (EMSCRIPTEN64)
 
 elseif (GLX)
   set( PLATFORM_SOURCE_FILES 
+    ../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp
   )
 
@@ -156,13 +193,17 @@ elseif (GLX)
 
 elseif (GTK)
   set( PLATFORM_SOURCE_FILES 
+    ../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp
   )
 
@@ -171,13 +212,17 @@ elseif (GTK)
 
 elseif (IOS)
   set( PLATFORM_SOURCE_FILES 
+    ../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp
   )
 
@@ -186,13 +231,17 @@ elseif (IOS)
 
 elseif (IPHONE)
   set( PLATFORM_SOURCE_FILES 
+    ../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp
   )
 
@@ -201,13 +250,17 @@ elseif (IPHONE)
 
 elseif (IPHONEOS)
   set( PLATFORM_SOURCE_FILES 
+    ../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp
   )
 
@@ -216,13 +269,17 @@ elseif (IPHONEOS)
 
 elseif (LINUX)
   set( PLATFORM_SOURCE_FILES 
+    ../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp
   )
 
@@ -231,13 +288,17 @@ elseif (LINUX)
 
 elseif (LINUX32)
   set( PLATFORM_SOURCE_FILES 
+    ../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp
   )
 
@@ -246,13 +307,17 @@ elseif (LINUX32)
 
 elseif (LINUX64)
   set( PLATFORM_SOURCE_FILES 
+    ../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp
   )
 
@@ -261,13 +326,17 @@ elseif (LINUX64)
 
 elseif (MAC)
   set( PLATFORM_SOURCE_FILES 
+    ../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp
   )
 
@@ -276,13 +345,17 @@ elseif (MAC)
 
 elseif (MACOS)
   set( PLATFORM_SOURCE_FILES 
+    ../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp
   )
 
@@ -291,13 +364,17 @@ elseif (MACOS)
 
 elseif (MACOSX)
   set( PLATFORM_SOURCE_FILES 
+    ../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp
   )
 
@@ -306,13 +383,17 @@ elseif (MACOSX)
 
 elseif (MSWIN)
   set( PLATFORM_SOURCE_FILES 
+    ../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp
   )
 
@@ -321,13 +402,17 @@ elseif (MSWIN)
 
 elseif (NACL)
   set( PLATFORM_SOURCE_FILES 
+    ../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp
   )
 
@@ -336,13 +421,17 @@ elseif (NACL)
 
 elseif (OSX)
   set( PLATFORM_SOURCE_FILES 
+    ../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp
   )
 
@@ -351,13 +440,17 @@ elseif (OSX)
 
 elseif (POSIX)
   set( PLATFORM_SOURCE_FILES 
+    ../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp
   )
 
@@ -366,13 +459,17 @@ elseif (POSIX)
 
 elseif (SDL)
   set( PLATFORM_SOURCE_FILES 
+    ../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp
   )
 
@@ -381,13 +478,17 @@ elseif (SDL)
 
 elseif (SYMBIAN)
   set( PLATFORM_SOURCE_FILES 
+    ../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp
   )
 
@@ -396,13 +497,17 @@ elseif (SYMBIAN)
 
 elseif (UNIX)
   set( PLATFORM_SOURCE_FILES 
+    ../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp
   )
 
@@ -411,13 +516,17 @@ elseif (UNIX)
 
 elseif (WIN32)
   set( PLATFORM_SOURCE_FILES 
+    ../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp
   )
 
@@ -426,13 +535,17 @@ elseif (WIN32)
 
 elseif (WIN64)
   set( PLATFORM_SOURCE_FILES 
+    ../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp
   )
 
@@ -441,13 +554,17 @@ elseif (WIN64)
 
 elseif (WINDOWS)
   set( PLATFORM_SOURCE_FILES 
+    ../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp
+    ../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp
     ../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp
   )
 
@@ -468,14 +585,15 @@ if ( WIN32 )
 else()
   add_executable( ${MODULE_NAME} ${ALL_FILES} )
 endif()
-add_dependencies( ${MODULE_NAME} gucefAGENTIC gucefAUDIO gucefCOM gucefCOMCORE gucefCORE gucefMT gucefSPEECH gucefWEB )
-target_link_libraries( ${MODULE_NAME} PUBLIC gucefAGENTIC gucefAUDIO gucefCOM gucefCOMCORE gucefCORE gucefMT gucefSPEECH gucefWEB )
+add_dependencies( ${MODULE_NAME} gucefAGENTIC gucefAUDIO gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefMT gucefSPEECH gucefWEB )
+target_link_libraries( ${MODULE_NAME} PUBLIC gucefAGENTIC gucefAUDIO gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefMT gucefSPEECH gucefWEB )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_CHATHUB_TESTAPP_BUILD_MODULE;MODULE_CONSENSUS_NAME=gucefChatHub_TestApp;MODULE_NAME=gucefChatHub_TestApp" )
 
 GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
 GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
 GUCEF_dependency_include_directories( gucefAGENTIC ../../platform/gucefAGENTIC/include )
 GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
+GUCEF_dependency_include_directories( gucefAUTH ../../platform/gucefAUTH/include )
 GUCEF_dependency_include_directories( gucefCOM ../../platform/gucefCOM/include )
 GUCEF_dependency_include_directories( gucefCOMCORE ../../platform/gucefCOMCORE/include )
 GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api )

@@ -35,10 +35,10 @@ configuration( {} )
 kind( "ConsoleApp" )
 
 configuration( {} )
-links( { "gucefAGENTIC", "gucefAUDIO", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefMT", "gucefSPEECH", "gucefWEB" } )
+links( { "gucefAGENTIC", "gucefAUDIO", "gucefAUTH", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefMT", "gucefSPEECH", "gucefWEB" } )
 
 configuration( {} )
-links( { "gucefAGENTIC", "gucefAUDIO", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefMT", "gucefSPEECH", "gucefWEB" } )
+links( { "gucefAGENTIC", "gucefAUDIO", "gucefAUTH", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefMT", "gucefSPEECH", "gucefWEB" } )
 
 
 configuration( {} )
@@ -57,14 +57,19 @@ files( {
 configuration( {} )
 vpaths { ["Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
 files( {
+  "../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp",
   "../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp",
   "../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp",
   "../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp",
   "../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp",
+  "../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp",
   "../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp",
+  "../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp",
   "../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp",
   "../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp",
+  "../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp",
   "../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp",
+  "src/TestChatHubAudioCall.cpp",
   "src/TestChatHubMatrix.cpp",
   "src/TestChatHubSupport.cpp",
   "src/TestChatHubText.cpp",
@@ -77,13 +82,17 @@ files( {
 configuration( { "ANDROID" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp"
     } )
 
@@ -92,13 +101,17 @@ configuration( { "ANDROID" } )
 configuration( { "ANDROID32" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp"
     } )
 
@@ -107,13 +120,17 @@ configuration( { "ANDROID32" } )
 configuration( { "ANDROID64" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp"
     } )
 
@@ -122,13 +139,17 @@ configuration( { "ANDROID64" } )
 configuration( { "ARDUINO" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp"
     } )
 
@@ -137,13 +158,17 @@ configuration( { "ARDUINO" } )
 configuration( { "EMSCRIPTEN" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp"
     } )
 
@@ -152,13 +177,17 @@ configuration( { "EMSCRIPTEN" } )
 configuration( { "EMSCRIPTEN32" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp"
     } )
 
@@ -167,13 +196,17 @@ configuration( { "EMSCRIPTEN32" } )
 configuration( { "EMSCRIPTEN64" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp"
     } )
 
@@ -182,13 +215,17 @@ configuration( { "EMSCRIPTEN64" } )
 configuration( { "GLX" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp"
     } )
 
@@ -197,13 +234,17 @@ configuration( { "GLX" } )
 configuration( { "GTK" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp"
     } )
 
@@ -212,13 +253,17 @@ configuration( { "GTK" } )
 configuration( { "IOS" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp"
     } )
 
@@ -227,13 +272,17 @@ configuration( { "IOS" } )
 configuration( { "IPHONE" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp"
     } )
 
@@ -242,13 +291,17 @@ configuration( { "IPHONE" } )
 configuration( { "IPHONEOS" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp"
     } )
 
@@ -257,13 +310,17 @@ configuration( { "IPHONEOS" } )
 configuration( { "LINUX" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp"
     } )
 
@@ -272,13 +329,17 @@ configuration( { "LINUX" } )
 configuration( { "LINUX32" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp"
     } )
 
@@ -287,13 +348,17 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp"
     } )
 
@@ -302,13 +367,17 @@ configuration( { "LINUX64" } )
 configuration( { "MAC" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp"
     } )
 
@@ -317,13 +386,17 @@ configuration( { "MAC" } )
 configuration( { "MACOS" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp"
     } )
 
@@ -332,13 +405,17 @@ configuration( { "MACOS" } )
 configuration( { "MACOSX" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp"
     } )
 
@@ -347,13 +424,17 @@ configuration( { "MACOSX" } )
 configuration( { "MSWIN" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp"
     } )
 
@@ -362,13 +443,17 @@ configuration( { "MSWIN" } )
 configuration( { "NACL" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp"
     } )
 
@@ -377,13 +462,17 @@ configuration( { "NACL" } )
 configuration( { "OSX" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp"
     } )
 
@@ -392,13 +481,17 @@ configuration( { "OSX" } )
 configuration( { "POSIX" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp"
     } )
 
@@ -407,13 +500,17 @@ configuration( { "POSIX" } )
 configuration( { "SDL" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp"
     } )
 
@@ -422,13 +519,17 @@ configuration( { "SDL" } )
 configuration( { "SYMBIAN" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp"
     } )
 
@@ -437,13 +538,17 @@ configuration( { "SYMBIAN" } )
 configuration( { "UNIX" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp"
     } )
 
@@ -452,13 +557,17 @@ configuration( { "UNIX" } )
 configuration( { "WIN32" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp"
     } )
 
@@ -467,13 +576,17 @@ configuration( { "WIN32" } )
 configuration( { "WIN64" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp"
     } )
 
@@ -482,19 +595,23 @@ configuration( { "WIN64" } )
 configuration( { "WINDOWS" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp",
+      "../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp",
       "../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp"
     } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../common/test/include", "../../platform/gucefAGENTIC/include", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefIMAGE/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefSPEECH/include", "../../platform/gucefVFS/include", "../../platform/gucefWEB/include", "../../tools/gucefChatHub/include", "include" } )
+includedirs( { "../../common/include", "../../common/test/include", "../../platform/gucefAGENTIC/include", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefAUTH/include", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefIMAGE/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefSPEECH/include", "../../platform/gucefVFS/include", "../../platform/gucefWEB/include", "../../tools/gucefChatHub/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../../platform/gucefCOMCORE/include/android", "../../platform/gucefCORE/include/android" } )

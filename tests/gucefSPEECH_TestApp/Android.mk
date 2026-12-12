@@ -21,6 +21,7 @@ LOCAL_MODULE := gucefSPEECH_TestApp
 @echo Module name: $(LOCAL_MODULE)
 
 LOCAL_SRC_FILES := \
+  src/TestSpeakerVerifier.cpp \
   src/TestSpeechConversation.cpp \
   src/TestSpeechEngines.cpp \
   src/TestSpeechText.cpp \

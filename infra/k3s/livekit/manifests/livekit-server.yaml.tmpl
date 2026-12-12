@@ -1,0 +1,91 @@
+# LiveKit SFU. Rendered by ../setup.sh (placeholders ${...}). The media ports are hostPorts of the node: one UDP port for
+# all calls, one TCP port as the fallback, optionally TURN/UDP.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: livekit-server
+  namespace: livekit
+  labels:
+    app: livekit-server
+spec:
+  replicas: 1
+  # hostPorts: the old pod must be gone before the new one starts
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: livekit-server
+  template:
+    metadata:
+      labels:
+        app: livekit-server
+      annotations:
+        gucef.org/config-hash: "${LIVEKIT_CONFIG_HASH}"
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: ${LIVEKIT_NODE}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+      containers:
+        - name: livekit-server
+          image: ${LIVEKIT_IMAGE}
+          args: ["--config", "/etc/livekit/livekit.yaml"]
+          ports:
+            - name: http
+              containerPort: 7880
+            - name: rtc-udp
+              containerPort: ${LIVEKIT_UDP_PORT}
+              hostPort: ${LIVEKIT_UDP_PORT}
+              protocol: UDP
+            - name: rtc-tcp
+              containerPort: ${LIVEKIT_TCP_PORT}
+              hostPort: ${LIVEKIT_TCP_PORT}
+              protocol: TCP
+${LIVEKIT_TURN_PORT_YAML}
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 7880
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 7880
+            periodSeconds: 30
+            failureThreshold: 4
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: config
+              mountPath: /etc/livekit
+              readOnly: true
+      volumes:
+        - name: config
+          secret:
+            secretName: livekit-config
+---
+# In-cluster address of the SFU: livekit-server.livekit.svc.cluster.local:7880 (signalling; the public path is /livekit/sfu)
+apiVersion: v1
+kind: Service
+metadata:
+  name: livekit-server
+  namespace: livekit
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 7880
+      targetPort: 7880
+  selector:
+    app: livekit-server

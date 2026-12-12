@@ -1,0 +1,3 @@
+# The speaker models the service can load: id, file name, sha256, URL. fetch.py downloads the one VOICEPRINT_MODEL_ID names and
+# refuses a file whose sha256 differs. The licence of the weights is in ../README.md.
+wespeaker-voxceleb-resnet34	voxceleb_resnet34.onnx	9fea6516d7ad6bf0a76c7689f5a49b65d330fad6dde96c91bb4435ffbfe056a1	https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34/resolve/main/voxceleb_resnet34.onnx

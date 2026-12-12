@@ -18,6 +18,7 @@ set( HEADER_FILES
 set( SOURCE_FILES 
   ../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp
   ../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp
+  ../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp
   src/TestMcpDevicesService.cpp
   src/gucefMcpDevices_TestApp_main.cpp
 )
@@ -28,6 +29,7 @@ if (ANDROID)
   set( PLATFORM_SOURCE_FILES 
     ../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp
     ../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp
+    ../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "ANDROID" )
@@ -37,6 +39,7 @@ elseif (ANDROID32)
   set( PLATFORM_SOURCE_FILES 
     ../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp
     ../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp
+    ../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "ANDROID32" )
@@ -46,6 +49,7 @@ elseif (ANDROID64)
   set( PLATFORM_SOURCE_FILES 
     ../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp
     ../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp
+    ../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "ANDROID64" )
@@ -55,6 +59,7 @@ elseif (ARDUINO)
   set( PLATFORM_SOURCE_FILES 
     ../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp
     ../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp
+    ../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "ARDUINO" )
@@ -64,6 +69,7 @@ elseif (EMSCRIPTEN)
   set( PLATFORM_SOURCE_FILES 
     ../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp
     ../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp
+    ../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "EMSCRIPTEN" )
@@ -73,6 +79,7 @@ elseif (EMSCRIPTEN32)
   set( PLATFORM_SOURCE_FILES 
     ../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp
     ../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp
+    ../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "EMSCRIPTEN32" )
@@ -82,6 +89,7 @@ elseif (EMSCRIPTEN64)
   set( PLATFORM_SOURCE_FILES 
     ../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp
     ../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp
+    ../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "EMSCRIPTEN64" )
@@ -91,6 +99,7 @@ elseif (GLX)
   set( PLATFORM_SOURCE_FILES 
     ../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp
     ../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp
+    ../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "GLX" )
@@ -100,6 +109,7 @@ elseif (GTK)
   set( PLATFORM_SOURCE_FILES 
     ../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp
     ../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp
+    ../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "GTK" )
@@ -109,6 +119,7 @@ elseif (IOS)
   set( PLATFORM_SOURCE_FILES 
     ../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp
     ../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp
+    ../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "IOS" )
@@ -118,6 +129,7 @@ elseif (IPHONE)
   set( PLATFORM_SOURCE_FILES 
     ../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp
     ../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp
+    ../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "IPHONE" )
@@ -127,6 +139,7 @@ elseif (IPHONEOS)
   set( PLATFORM_SOURCE_FILES 
     ../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp
     ../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp
+    ../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "IPHONEOS" )
@@ -136,6 +149,7 @@ elseif (LINUX)
   set( PLATFORM_SOURCE_FILES 
     ../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp
     ../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp
+    ../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "LINUX" )
@@ -145,6 +159,7 @@ elseif (LINUX32)
   set( PLATFORM_SOURCE_FILES 
     ../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp
     ../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp
+    ../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "LINUX32" )
@@ -154,6 +169,7 @@ elseif (LINUX64)
   set( PLATFORM_SOURCE_FILES 
     ../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp
     ../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp
+    ../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "LINUX64" )
@@ -163,6 +179,7 @@ elseif (MAC)
   set( PLATFORM_SOURCE_FILES 
     ../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp
     ../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp
+    ../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "MAC" )
@@ -172,6 +189,7 @@ elseif (MACOS)
   set( PLATFORM_SOURCE_FILES 
     ../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp
     ../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp
+    ../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "MACOS" )
@@ -181,6 +199,7 @@ elseif (MACOSX)
   set( PLATFORM_SOURCE_FILES 
     ../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp
     ../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp
+    ../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "MACOSX" )
@@ -190,6 +209,7 @@ elseif (MSWIN)
   set( PLATFORM_SOURCE_FILES 
     ../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp
     ../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp
+    ../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "MSWIN" )
@@ -199,6 +219,7 @@ elseif (NACL)
   set( PLATFORM_SOURCE_FILES 
     ../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp
     ../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp
+    ../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "NACL" )
@@ -208,6 +229,7 @@ elseif (OSX)
   set( PLATFORM_SOURCE_FILES 
     ../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp
     ../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp
+    ../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "OSX" )
@@ -217,6 +239,7 @@ elseif (POSIX)
   set( PLATFORM_SOURCE_FILES 
     ../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp
     ../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp
+    ../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "POSIX" )
@@ -226,6 +249,7 @@ elseif (SDL)
   set( PLATFORM_SOURCE_FILES 
     ../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp
     ../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp
+    ../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "SDL" )
@@ -235,6 +259,7 @@ elseif (SYMBIAN)
   set( PLATFORM_SOURCE_FILES 
     ../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp
     ../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp
+    ../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "SYMBIAN" )
@@ -244,6 +269,7 @@ elseif (UNIX)
   set( PLATFORM_SOURCE_FILES 
     ../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp
     ../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp
+    ../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "UNIX" )
@@ -253,6 +279,7 @@ elseif (WIN32)
   set( PLATFORM_SOURCE_FILES 
     ../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp
     ../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp
+    ../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "WIN32" )
@@ -262,6 +289,7 @@ elseif (WIN64)
   set( PLATFORM_SOURCE_FILES 
     ../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp
     ../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp
+    ../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "WIN64" )
@@ -271,6 +299,7 @@ elseif (WINDOWS)
   set( PLATFORM_SOURCE_FILES 
     ../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp
     ../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp
+    ../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "WINDOWS" )

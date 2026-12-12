@@ -58,6 +58,7 @@ vpaths { ["Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
 files( {
   "../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp",
   "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp",
+  "../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp",
   "src/TestMcpDevicesService.cpp",
   "src/gucefMcpDevices_TestApp_main.cpp"
  } )
@@ -68,7 +69,8 @@ configuration( { "ANDROID" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp",
-      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp"
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp",
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp"
     } )
 
 
@@ -77,7 +79,8 @@ configuration( { "ANDROID32" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp",
-      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp"
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp",
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp"
     } )
 
 
@@ -86,7 +89,8 @@ configuration( { "ANDROID64" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp",
-      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp"
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp",
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp"
     } )
 
 
@@ -95,7 +99,8 @@ configuration( { "ARDUINO" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp",
-      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp"
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp",
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp"
     } )
 
 
@@ -104,7 +109,8 @@ configuration( { "EMSCRIPTEN" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp",
-      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp"
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp",
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp"
     } )
 
 
@@ -113,7 +119,8 @@ configuration( { "EMSCRIPTEN32" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp",
-      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp"
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp",
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp"
     } )
 
 
@@ -122,7 +129,8 @@ configuration( { "EMSCRIPTEN64" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp",
-      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp"
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp",
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp"
     } )
 
 
@@ -131,7 +139,8 @@ configuration( { "GLX" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp",
-      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp"
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp",
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp"
     } )
 
 
@@ -140,7 +149,8 @@ configuration( { "GTK" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp",
-      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp"
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp",
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp"
     } )
 
 
@@ -149,7 +159,8 @@ configuration( { "IOS" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp",
-      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp"
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp",
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp"
     } )
 
 
@@ -158,7 +169,8 @@ configuration( { "IPHONE" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp",
-      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp"
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp",
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp"
     } )
 
 
@@ -167,7 +179,8 @@ configuration( { "IPHONEOS" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp",
-      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp"
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp",
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp"
     } )
 
 
@@ -176,7 +189,8 @@ configuration( { "LINUX" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp",
-      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp"
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp",
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp"
     } )
 
 
@@ -185,7 +199,8 @@ configuration( { "LINUX32" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp",
-      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp"
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp",
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp"
     } )
 
 
@@ -194,7 +209,8 @@ configuration( { "LINUX64" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp",
-      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp"
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp",
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp"
     } )
 
 
@@ -203,7 +219,8 @@ configuration( { "MAC" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp",
-      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp"
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp",
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp"
     } )
 
 
@@ -212,7 +229,8 @@ configuration( { "MACOS" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp",
-      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp"
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp",
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp"
     } )
 
 
@@ -221,7 +239,8 @@ configuration( { "MACOSX" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp",
-      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp"
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp",
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp"
     } )
 
 
@@ -230,7 +249,8 @@ configuration( { "MSWIN" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp",
-      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp"
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp",
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp"
     } )
 
 
@@ -239,7 +259,8 @@ configuration( { "NACL" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp",
-      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp"
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp",
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp"
     } )
 
 
@@ -248,7 +269,8 @@ configuration( { "OSX" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp",
-      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp"
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp",
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp"
     } )
 
 
@@ -257,7 +279,8 @@ configuration( { "POSIX" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp",
-      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp"
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp",
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp"
     } )
 
 
@@ -266,7 +289,8 @@ configuration( { "SDL" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp",
-      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp"
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp",
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp"
     } )
 
 
@@ -275,7 +299,8 @@ configuration( { "SYMBIAN" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp",
-      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp"
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp",
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp"
     } )
 
 
@@ -284,7 +309,8 @@ configuration( { "UNIX" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp",
-      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp"
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp",
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp"
     } )
 
 
@@ -293,7 +319,8 @@ configuration( { "WIN32" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp",
-      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp"
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp",
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp"
     } )
 
 
@@ -302,7 +329,8 @@ configuration( { "WIN64" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp",
-      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp"
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp",
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp"
     } )
 
 
@@ -311,7 +339,8 @@ configuration( { "WINDOWS" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp",
-      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp"
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp",
+      "../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp"
     } )
 
 

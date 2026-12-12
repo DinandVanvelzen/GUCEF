@@ -57,6 +57,11 @@ The web specialist (`web_lookup`) searches and reads pages with the tools of `to
 
 The device tools of `tools/gucefMcpDevices` (`devices_list`, `device_get`, `device_command`) go to the bot itself,
 not to a specialist: they are three tools, and a specialist would add a model call to every spoken command.
+The devices come from a Home Assistant, from WiiM streamers controlled directly over their local API
+(`--wiim-hosts`) and from a Russound multi-zone controller (`--russound-host`, `--russound-port`): its zones are
+devices `russound:c<controller>z<zone>` with power, volume and source, reached over RNET through a serial-to-TCP
+bridge of its RS-232 control port (see `plugins/DEVICECONTROL/devicecontrolpluginRUSSOUND/README.md`). The settings of
+the cluster install are in `infra/k3s/devicecontrol/config.env.example`.
 
 ### Pictures
 
@@ -75,8 +80,8 @@ provider that returns content from outside are dropped, unless the provider says
 store, below). The prompt is not written to the logs, nor into the picture
 file.
 
-The picture interface (`CIImageGenerator`) lives in `gucefMcpImage` for now; a platform module with an interface and
-plugins, as `gucefSPEECH`, follows when a second user or engine comes.
+The picture interface (`CIImageGenerator`) lives in `gucefMcpImage`; a platform module with an interface and plugins,
+as `gucefSPEECH`, is its place once a second user or engine needs it.
 
 ### The asset store
 
@@ -113,7 +118,7 @@ Decisions:
   answer; its own loop has already left out those of tools that may not show theirs.
 - Off by default (`MATRIX_ASSET_USERS` empty); private chats and calls unless `MATRIX_ASSET_ROOMS=true`.
 
-Not there yet:
+Not implemented:
 
 - Stored thumbnails: the store keeps pictures the workbenches rendered, but a remote client reads them as files of the
   share of the service, which `AssetToolsMcp` in its remote mode does not mount. Until then the only picture is a
@@ -179,7 +184,7 @@ Decisions:
   neither a web page nor a report can start a job or a device command.
 - A report is cut at 16 KiB; titles at 80 characters. The task text the model writes is at most 16 KiB.
 
-Not there yet:
+Not implemented:
 
 - Research jobs with web tools: the profile would need the web search server as its upstream, which needs that server
   to declare a profile and accept the token the gateway issues for it.

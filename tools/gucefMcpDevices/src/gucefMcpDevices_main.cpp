@@ -23,6 +23,7 @@
 //-------------------------------------------------------------------------*/
 
 #include <string.h>
+#include <stdlib.h>
 
 #ifndef GUCEF_CORE_CCOREGLOBAL_H
 #include "gucefCORE_CCoreGlobal.h"
@@ -66,7 +67,7 @@ PrintUsage( void )
 {
     GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL,
         "gucefMcpDevices: MCP server (streamable HTTP) with the tools devices_list, device_get and device_command over the\n"
-        "devices of a Home Assistant and WiiM streamers it controls directly; at least one of the two. Options:\n"
+        "devices of a Home Assistant, WiiM streamers and a Russound controller it controls directly; at least one of them. Options:\n"
         "  --token-file PATH        file with the bearer token clients present (required)\n"
         "  --token-file-mode MODE   owner-only (default; made when missing) or mounted-secret (a Kubernetes Secret volume)\n"
         "  --ha-url URL             the WebSocket API of Home Assistant, ws://HOST:PORT/api/websocket\n"
@@ -80,12 +81,34 @@ PrintUsage( void )
         "  --wiim-tls-name NAME     the name their certificate is verified for; the hosts are then IPv4 addresses\n"
         "  --wiim-allow-unverified-tls   HTTPS to the streamers without verifying their self-signed certificate;\n"
         "                           for a closed network\n"
+        "  --russound-host HOST     the serial-to-TCP bridge of the RS-232 control port of a Russound controller (RNET)\n"
+        "  --russound-port PORT     the TCP port of that bridge (required with --russound-host)\n"
+        "  --russound-controllers N controllers chained on the RNET bus, 1 to 6, default 1\n"
+        "  --russound-zones N       zones per controller, 1 to 8, default 6\n"
+        "  --russound-zone-names LIST    comma separated zone names, controller 1 first\n"
+        "  --russound-source-names LIST  comma separated source names in the order of the source numbers\n"
         "  --command-types LIST     the capability types that take commands, default light,switch,media_player;\n"
         "                           other devices can only be looked at\n"
         "  --listen ADDRESS:PORT    default 127.0.0.1:38795\n"
         "  --tls-cert FILE --tls-key FILE   serve HTTPS\n"
         "  --allow-non-loopback     plain HTTP on an address other machines reach; for a network that is closed otherwise\n"
         "  --allowed-host NAME      a host name clients reach this server by, besides localhost (repeatable)" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The number in the text; 0 when it is not a number of 1 to 65535, which the settings refuse */
+static UInt16
+ParsePortOrCount( const CORE::CString& text )
+{
+    const char* digits = text.C_String();
+    if ( GUCEF_NULL == digits || '\0' == *digits || strlen( digits ) > 5 )
+        return 0;
+    for ( const char* d=digits; '\0' != *d; ++d )
+        if ( *d < '0' || *d > '9' )
+            return 0;
+    const long number = atol( digits );
+    return ( number >= 1 && number <= 65535 ) ? (UInt16) number : (UInt16) 0;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -145,6 +168,18 @@ ParseOptions( int argc, char* argv[], SDevicesServiceSettings& settings, bool& h
             settings.wiimCaFile = value;
         else if ( 0 == strcmp( name, "--wiim-tls-name" ) )
             settings.wiimTlsServerName = value;
+        else if ( 0 == strcmp( name, "--russound-host" ) )
+            settings.russoundHost = value;
+        else if ( 0 == strcmp( name, "--russound-port" ) )
+            settings.russoundPort = ParsePortOrCount( value );
+        else if ( 0 == strcmp( name, "--russound-controllers" ) )
+            settings.russoundControllers = ParsePortOrCount( value );
+        else if ( 0 == strcmp( name, "--russound-zones" ) )
+            settings.russoundZonesPerController = ParsePortOrCount( value );
+        else if ( 0 == strcmp( name, "--russound-zone-names" ) )
+            settings.russoundZoneNames = value;
+        else if ( 0 == strcmp( name, "--russound-source-names" ) )
+            settings.russoundSourceNames = value;
         else if ( 0 == strcmp( name, "--command-types" ) && settings.SetCommandTypes( value ) )
             continue;
         else
@@ -186,6 +221,9 @@ Serve( const SDevicesServiceSettings& settings, int argc, char* argv[] )
     CORE::CString sources = settings.homeAssistantUrl;
     if ( !settings.wiimHosts.IsNULLOrEmpty() )
         sources += ( sources.IsNULLOrEmpty() ? "" : " and " ) + CORE::CString( "the WiiM streamers " ) + settings.wiimHosts;
+    if ( !settings.russoundHost.IsNULLOrEmpty() )
+        sources += ( sources.IsNULLOrEmpty() ? "" : " and " ) + CORE::CString( "the Russound controller behind " ) + settings.russoundHost + ":" +
+                   CORE::UInt16ToString( settings.russoundPort );
     GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "gucefMcpDevices: Serving on " + settings.listen + "; devices of " + sources +
                       "; commands for " + types );
     const int exitCode = CORE::CCoreGlobal::Instance()->GetApplication().main( argc, argv, true );

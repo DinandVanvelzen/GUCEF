@@ -1,0 +1,41 @@
+# The audio socket of the chat hub (audioCalls), for the call bridge of ../livekit. Rendered by ../setup.sh.
+apiVersion: v1
+kind: Service
+metadata:
+  name: chat-hub-audio
+  namespace: matrix
+  labels:
+    app: chat-hub
+spec:
+  type: ClusterIP
+  selector:
+    app: chat-hub
+  ports:
+    - name: audio
+      port: ${MATRIX_HUB_AUDIO_PORT}
+      targetPort: ${MATRIX_HUB_AUDIO_PORT}
+      protocol: TCP
+---
+# In: the audio port from the livekit namespace only; the UDP port of calls (a hostPort, reached from the home network)
+# stays open as it is without a policy. The hub opens its connections itself, so egress is not restricted here.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: chat-hub
+  namespace: matrix
+spec:
+  podSelector:
+    matchLabels:
+      app: chat-hub
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: livekit
+      ports:
+        - protocol: TCP
+          port: ${MATRIX_HUB_AUDIO_PORT}
+    - ports:
+        - protocol: UDP
+          port: ${MATRIX_CALLS_PORT}

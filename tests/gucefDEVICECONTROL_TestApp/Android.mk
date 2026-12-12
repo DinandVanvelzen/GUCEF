@@ -24,8 +24,10 @@ LOCAL_SRC_FILES := \
   src/TestDeviceControlCore.cpp \
   src/TestDeviceMcpTools.cpp \
   src/TestFakeHomeAssistant.cpp \
+  src/TestFakeRussound.cpp \
   src/TestFakeWiim.cpp \
   src/TestHomeAssistantBackend.cpp \
+  src/TestRussoundBackend.cpp \
   src/TestWiimBackend.cpp \
   src/gucefDEVICECONTROL_TestApp_main.cpp
 
@@ -41,12 +43,14 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../platform/gucefIMAGE/include \
   $(MY_MODULE_PATH)/../../platform/gucefMT/include \
   $(MY_MODULE_PATH)/../../platform/gucefVFS/include \
-  $(MY_MODULE_PATH)/../../platform/gucefWEB/include
+  $(MY_MODULE_PATH)/../../platform/gucefWEB/include \
+  $(MY_MODULE_PATH)/../../plugins/DEVICECONTROL/devicecontrolpluginRUSSOUND/include
 
 LOCAL_CFLAGS := -DGUCEF_DEVICECONTROL_TESTAPP_BUILD_MODULE -DMODULE_CONSENSUS_NAME=gucefDEVICECONTROL_TestApp -DMODULE_NAME=gucefDEVICECONTROL_TestApp
 
 
 LOCAL_SHARED_LIBRARIES := \
+  devicecontrolpluginRUSSOUND \
   gucefCOM \
   gucefCOMCORE \
   gucefCORE \

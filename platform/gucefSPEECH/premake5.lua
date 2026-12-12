@@ -42,14 +42,19 @@ defines( { "GUCEFSPEECH_BUILD_MODULE", "MODULE_CONSENSUS_NAME=gucefSPEECH", "MOD
 configuration( {} )
 vpaths { ["Headers"] = { "**.h", "**.hpp", "**.hxx" } }
 files( {
+  "include/gucefSPEECH_CISpeakerEmbedderBackend.h",
   "include/gucefSPEECH_CISpeechRecognizerBackend.h",
   "include/gucefSPEECH_CISpeechSynthesizerBackend.h",
   "include/gucefSPEECH_CModule.h",
   "include/gucefSPEECH_CSentenceSplitter.h",
   "include/gucefSPEECH_CSpeakableText.h",
+  "include/gucefSPEECH_CSpeakerSession.h",
+  "include/gucefSPEECH_CSpeakerVerifier.h",
   "include/gucefSPEECH_CSpeechGlobal.h",
   "include/gucefSPEECH_CSpeechLanguage.h",
   "include/gucefSPEECH_CSpokenConversation.h",
+  "include/gucefSPEECH_CVoiceprint.h",
+  "include/gucefSPEECH_SpeakerTypes.h",
   "include/gucefSPEECH_SpeechTypes.h",
   "include/gucefSPEECH_Types.h",
   "include/gucefSPEECH_config.h",
@@ -61,14 +66,19 @@ files( {
 configuration( {} )
 vpaths { ["Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
 files( {
+  "src/gucefSPEECH_CISpeakerEmbedderBackend.cpp",
   "src/gucefSPEECH_CISpeechRecognizerBackend.cpp",
   "src/gucefSPEECH_CISpeechSynthesizerBackend.cpp",
   "src/gucefSPEECH_CModule.cpp",
   "src/gucefSPEECH_CSentenceSplitter.cpp",
   "src/gucefSPEECH_CSpeakableText.cpp",
+  "src/gucefSPEECH_CSpeakerSession.cpp",
+  "src/gucefSPEECH_CSpeakerVerifier.cpp",
   "src/gucefSPEECH_CSpeechGlobal.cpp",
   "src/gucefSPEECH_CSpeechLanguage.cpp",
   "src/gucefSPEECH_CSpokenConversation.cpp",
+  "src/gucefSPEECH_CVoiceprint.cpp",
+  "src/gucefSPEECH_SpeakerTypes.cpp",
   "src/gucefSPEECH_SpeechTypes.cpp"
  } )
 

@@ -4,6 +4,7 @@
         <Dependencies>
             <Dependency Name="gucefAGENTIC" />
             <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefAUTH" />
             <Dependency Name="gucefCOM" />
             <Dependency Name="gucefCOMCORE" />
             <Dependency Name="gucefCORE" />
@@ -15,6 +16,7 @@
         <Linker>
             <Dependency Name="gucefAGENTIC" />
             <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefAUTH" />
             <Dependency Name="gucefCOM" />
             <Dependency Name="gucefCOMCORE" />
             <Dependency Name="gucefCORE" />
@@ -24,8 +26,11 @@
             <Dependency Name="gucefWEB" />
         </Linker>
         <RuntimeDependencies>
+            <RuntimeDependency Name="codecspluginSTBRUMMEHASH" />
             <RuntimeDependency Name="dstorepluginJSONPARSER" />
             <RuntimeDependency Name="audiovoicecodecOPUS" />
+            <RuntimeDependency Name="codecspluginMONOCYPHER" />
+            <RuntimeDependency Name="speechpluginVOICEPRINT" />
             <RuntimeDependency Name="speechpluginOPENAI" />
             <RuntimeDependency Name="speechpluginZONOS" />
         </RuntimeDependencies>

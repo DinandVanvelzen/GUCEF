@@ -161,8 +161,10 @@ spec:
       port: 38794
       targetPort: 38794
 ---
-# In: the MCP port, from the chat hub's namespace. Out: name lookups, and the web on the public internet.
-# gucefMcpWeb refuses addresses that are not public by itself; this holds also when it has a fault.
+# In: the MCP port, from the chat hub's namespace. Out: name lookups, and the web on the public internet: every IPv4 address
+# except the ranges that are not public (this network, private, shared, loopback, link-local, IETF protocol assignments,
+# benchmarking, multicast, reserved) and the addresses of the nodes and WEBSEARCH_DENY (the --deny ranges, added by
+# setup.sh). gucefMcpWeb refuses these by itself; this holds also when it has a fault.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -195,12 +197,17 @@ spec:
         - ipBlock:
             cidr: 0.0.0.0/0
             except:
+              - 0.0.0.0/8
               - 10.0.0.0/8
               - 100.64.0.0/10
               - 127.0.0.0/8
               - 169.254.0.0/16
               - 172.16.0.0/12
+              - 192.0.0.0/24
               - 192.168.0.0/16
+              - 198.18.0.0/15
+              - 224.0.0.0/4
+              - 240.0.0.0/4${WEBSEARCH_DENY_NETPOL}
       ports:
         - protocol: TCP
           port: 80

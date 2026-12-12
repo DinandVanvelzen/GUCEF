@@ -5,6 +5,7 @@
             <Dependency Name="gucefTestHeaders" />
             <Dependency Name="gucefAGENTIC" />
             <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefAUTH" />
             <Dependency Name="gucefCOM" />
             <Dependency Name="gucefCOMCORE" />
             <Dependency Name="gucefCORE" />
@@ -15,6 +16,7 @@
         <Linker>
             <Dependency Name="gucefAGENTIC" />
             <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefAUTH" />
             <Dependency Name="gucefCOM" />
             <Dependency Name="gucefCOMCORE" />
             <Dependency Name="gucefCORE" />
@@ -30,8 +32,11 @@
             <Include Path="../../tools/gucefChatHub/include" />
         </Includes>
         <RuntimeDependencies>
+            <RuntimeDependency Name="codecspluginSTBRUMMEHASH" />
             <RuntimeDependency Name="dstorepluginJSONPARSER" />
             <RuntimeDependency Name="audiovoicecodecOPUS" />
+            <RuntimeDependency Name="codecspluginMONOCYPHER" />
+            <RuntimeDependency Name="speechpluginVOICEPRINT" />
             <RuntimeDependency Name="speechpluginOPENAI" />
             <RuntimeDependency Name="speechpluginZONOS" />
         </RuntimeDependencies>

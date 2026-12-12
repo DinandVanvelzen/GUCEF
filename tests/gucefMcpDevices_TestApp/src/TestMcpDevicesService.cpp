@@ -74,6 +74,11 @@
 #define GUCEF_DEVICECONTROL_TESTAPP_TESTFAKEHOMEASSISTANT_H
 #endif /* GUCEF_DEVICECONTROL_TESTAPP_TESTFAKEHOMEASSISTANT_H ? */
 
+#ifndef GUCEF_DEVICECONTROL_TESTAPP_TESTFAKERUSSOUND_H
+#include "TestFakeRussound.h"
+#define GUCEF_DEVICECONTROL_TESTAPP_TESTFAKERUSSOUND_H
+#endif /* GUCEF_DEVICECONTROL_TESTAPP_TESTFAKERUSSOUND_H ? */
+
 #include "gucefMcpDevices_CDevicesService.h"
 #include "TestMcpDevices.h"
 
@@ -291,6 +296,19 @@ PerformMcpDevicesServiceTests( void )
             ASSERT_TRUE( wiimOnly.IsUsable( problem ) );
             wiimOnly.wiimScheme = "ftp";
             ASSERT_FALSE( wiimOnly.IsUsable( problem ) );
+            // a Russound controller needs the port of its bridge, and counts the bus and the controller can have
+            SDevicesServiceSettings russoundOnly = settings;
+            russoundOnly.homeAssistantUrl.Clear();
+            russoundOnly.homeAssistantTokenFile.Clear();
+            russoundOnly.russoundHost = "192.0.2.30";
+            ASSERT_FALSE( russoundOnly.IsUsable( problem ) );
+            russoundOnly.russoundPort = 4999;
+            ASSERT_TRUE( russoundOnly.IsUsable( problem ) );
+            russoundOnly.russoundControllers = 7;
+            ASSERT_FALSE( russoundOnly.IsUsable( problem ) );
+            russoundOnly.russoundControllers = 1;
+            russoundOnly.russoundZonesPerController = 9;
+            ASSERT_FALSE( russoundOnly.IsUsable( problem ) );
             ASSERT_FALSE( settings.SetCommandTypes( " , " ) );
             ASSERT_TRUE( 3 == settings.commandTypes.size() );
 
@@ -417,6 +435,53 @@ PerformMcpDevicesServiceTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     fake.Stop();
+
+    GUCEF_TESTFW_TESTCASE( "Test: the zones of a Russound controller are devices, and a command reaches the controller" )
+        try
+        {
+            CFakeRussound russound;
+            ASSERT_TRUE( russound.Start() );
+            russound.SetZonesAnswering( 3 );
+            russound.SetZone( 0, 1, true, 1, 30 );
+
+            SDevicesServiceSettings settings;
+            settings.listen = "127.0.0.1:0";
+            settings.tokenFile = WriteSecretFile( "server.token", ClientToken );
+            settings.russoundHost = "127.0.0.1";
+            settings.russoundPort = russound.GetPort();
+            settings.russoundZoneNames = "Kitchen, Living Room, Bedroom";
+            settings.russoundSourceNames = "Streamer, Tuner, TV, Aux";
+            CORE::CString problem;
+            ASSERT_TRUE( settings.IsUsable( problem ) );
+
+            CRunningService service;
+            ASSERT_TRUE( service.Start( settings, problem ) );
+            WAIT_UNTIL( HasDevice( "russound:c1z3" ), 5000 );
+            ASSERT_TRUE( HasDevice( "russound:c1z1" ) && HasDevice( "russound:c1z2" ) && HasDevice( "russound:c1z3" ) );
+            ASSERT_FALSE( HasDevice( "russound:c1z4" ) );
+
+            AGENTIC::CIAgentToolProviderPtr provider = service.CreateProvider( ClientToken, true );
+            CORE::CString output;
+            ASSERT_TRUE( Call( provider, "devices_list", "{}", output ) );
+            ASSERT_TRUE( output.HasSubstr( "russound:c1z2" ) >= 0 );
+            ASSERT_TRUE( Call( provider, "device_get", "{\"device_id\":\"russound:c1z1\"}", output ) );
+            ASSERT_TRUE( output.HasSubstr( "Kitchen" ) >= 0 );
+
+            ASSERT_TRUE( Call( provider, "device_command", "{\"target_id\":\"russound:c1z2\",\"command\":\"turn_on\",\"wait_ms\":5000}", output ) );
+            ASSERT_TRUE( output.HasSubstr( "confirmed" ) >= 0 );
+            ASSERT_TRUE( russound.GetPower( 0, 1 ) );
+            ASSERT_TRUE( Call( provider, "device_command", "{\"target_id\":\"russound:c1z2\",\"command\":\"volume_set\",\"params\":{\"volume_level\":0.5},\"wait_ms\":5000}", output ) );
+            ASSERT_TRUE( output.HasSubstr( "confirmed" ) >= 0 );
+            ASSERT_TRUE( 25 == russound.GetVolume( 0, 1 ) );
+
+            service.Stop();
+            ASSERT_FALSE( HasDevice( "russound:c1z2" ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
 }
 
 /*-------------------------------------------------------------------------*/

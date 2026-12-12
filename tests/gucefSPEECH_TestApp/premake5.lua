@@ -56,6 +56,7 @@ files( {
 configuration( {} )
 vpaths { ["Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
 files( {
+  "src/TestSpeakerVerifier.cpp",
   "src/TestSpeechConversation.cpp",
   "src/TestSpeechEngines.cpp",
   "src/TestSpeechText.cpp",

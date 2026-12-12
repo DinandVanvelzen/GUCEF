@@ -13,24 +13,32 @@
 
 set( HEADER_FILES 
   include/gucefChatHub_BotSettings.h
+  include/gucefChatHub_CAudioCallServer.h
   include/gucefChatHub_CBotCall.h
   include/gucefChatHub_CCallMedia.h
   include/gucefChatHub_CIrcBackend.h
   include/gucefChatHub_CMatrixBackend.h
+  include/gucefChatHub_CSpeakerGate.h
   include/gucefChatHub_CVoiceCatalogue.h
+  include/gucefChatHub_CVoiceprintStore.h
   include/gucefChatHub_IChatBackend.h
   include/gucefChatHub_LlmBot.h
+  include/gucefChatHub_SpeakerSetup.h
   include/gucefChatHub_TextUtils.h
 )
 
 set( SOURCE_FILES 
+  src/gucefChatHub_CAudioCallServer.cpp
   src/gucefChatHub_CBotCall.cpp
   src/gucefChatHub_CCallMedia.cpp
   src/gucefChatHub_CIrcBackend.cpp
   src/gucefChatHub_CMatrixBackend.cpp
+  src/gucefChatHub_CSpeakerGate.cpp
   src/gucefChatHub_CVoiceCatalogue.cpp
+  src/gucefChatHub_CVoiceprintStore.cpp
   src/gucefChatHub_IChatBackend.cpp
   src/gucefChatHub_LlmBot.cpp
+  src/gucefChatHub_SpeakerSetup.cpp
   src/gucefChatHub_TextUtils.cpp
   src/gucefChatHub_main.cpp
 )
@@ -50,13 +58,14 @@ if ( WIN32 )
 else()
   add_executable( ${MODULE_NAME} ${ALL_FILES} )
 endif()
-add_dependencies( ${MODULE_NAME} gucefAGENTIC gucefAUDIO gucefCOM gucefCOMCORE gucefCORE gucefMT gucefSPEECH gucefVFS gucefWEB )
-target_link_libraries( ${MODULE_NAME} PUBLIC gucefAGENTIC gucefAUDIO gucefCOM gucefCOMCORE gucefCORE gucefMT gucefSPEECH gucefVFS gucefWEB )
+add_dependencies( ${MODULE_NAME} gucefAGENTIC gucefAUDIO gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefMT gucefSPEECH gucefVFS gucefWEB )
+target_link_libraries( ${MODULE_NAME} PUBLIC gucefAGENTIC gucefAUDIO gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefMT gucefSPEECH gucefVFS gucefWEB )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "MODULE_CONSENSUS_NAME=gucefChatHub;MODULE_NAME=gucefChatHub" )
 
 GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
 GUCEF_dependency_include_directories( gucefAGENTIC ../../platform/gucefAGENTIC/include )
 GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
+GUCEF_dependency_include_directories( gucefAUTH ../../platform/gucefAUTH/include )
 GUCEF_dependency_include_directories( gucefCOM ../../platform/gucefCOM/include )
 GUCEF_dependency_include_directories( gucefCOMCORE ../../platform/gucefCOMCORE/include )
 GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api )

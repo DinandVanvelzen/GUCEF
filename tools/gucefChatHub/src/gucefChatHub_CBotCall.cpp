@@ -135,19 +135,84 @@ CBotCall::Initialize( const SPEECH::CSpokenConversationSettings& settings   ,
     SPEECH::CSpokenConversationSettings conversationSettings( settings );
     conversationSettings.inputRate = m_decoder->GetOutputRate();
     conversationSettings.outputRate = SendRate;
+    return StartConversation( conversationSettings, recognizer, synthesizer, responder, conversationListener, error );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CBotCall::InitializeRaw( const SPEECH::CSpokenConversationSettings& settings   ,
+                         const SPEECH::CISpeechRecognizerBackendPtr& recognizer   ,
+                         const SPEECH::CISpeechSynthesizerBackendPtr& synthesizer ,
+                         SPEECH::ISpokenConversationResponder* responder          ,
+                         SPEECH::ISpokenConversationListener* conversationListener ,
+                         CORE::CString& error                                     )
+{GUCEF_TRACE;
+
+    SPEECH::CSpokenConversationSettings conversationSettings( settings );
+    conversationSettings.inputRate = RawRate;
+    conversationSettings.outputRate = RawRate;
+    if ( !StartConversation( conversationSettings, recognizer, synthesizer, responder, conversationListener, error ) )
+        return false;
+    // there is no media path to wait for: the person is on the other end of the transport
+    MT::CScopeMutex lock( m_stateLock );
+    m_wasConnected = true;
+    m_connected.Store( true );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CBotCall::StartConversation( const SPEECH::CSpokenConversationSettings& settings   ,
+                             const SPEECH::CISpeechRecognizerBackendPtr& recognizer   ,
+                             const SPEECH::CISpeechSynthesizerBackendPtr& synthesizer ,
+                             SPEECH::ISpokenConversationResponder* responder          ,
+                             SPEECH::ISpokenConversationListener* conversationListener ,
+                             CORE::CString& error                                     )
+{GUCEF_TRACE;
+
     m_speaks = !synthesizer.IsNULL();
     if ( GUCEF_NULL != m_conversation )
     {
         error = "the call is initialized already";
         return false;
     }
-    m_conversation = GUCEF_NEW SPEECH::CSpokenConversation( conversationSettings, recognizer, synthesizer, responder, conversationListener );
+    m_conversation = GUCEF_NEW SPEECH::CSpokenConversation( settings, recognizer, synthesizer, responder, conversationListener );
     if ( !m_conversation->Start( error ) )
     {
         Close();
         return false;
     }
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CBotCall::PushRawInput( const Float32* mono, UInt32 frameCount )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL != m_conversation && frameCount > 0 )
+        m_conversation->ProcessInput( mono, frameCount );
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CBotCall::PullRawOutput( Float32* mono, UInt32 frameCount )
+{GUCEF_TRACE;
+
+    return GUCEF_NULL != m_conversation ? m_conversation->ReadOutput( mono, frameCount ) : 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CBotCall::IsSpeaking( void ) const
+{GUCEF_TRACE;
+
+    return GUCEF_NULL != m_conversation && m_conversation->IsSpeaking();
 }
 
 /*-------------------------------------------------------------------------*/

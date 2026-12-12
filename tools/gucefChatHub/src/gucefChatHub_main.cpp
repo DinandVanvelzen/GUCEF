@@ -26,6 +26,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <vector>
+#include <fstream>
+#include <string>
 
 #ifndef GUCEF_CORE_COBSERVER_H
 #include "CObserver.h"
@@ -116,8 +118,10 @@
 #include "gucefAGENTIC_CDelegatedTasks.h"
 #include "gucefAGENTIC_CMcpToolProvider.h"
 #include "gucefChatHub_CIrcBackend.h"
+#include "gucefChatHub_CAudioCallServer.h"
 #include "gucefChatHub_CMatrixBackend.h"
 #include "gucefChatHub_LlmBot.h"
+#include "gucefChatHub_SpeakerSetup.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -291,6 +295,19 @@ LoadToolSources( const CORE::CDataNode& root, TBotToolSourceVector& sources )
         source.name = Attribute( *node, "name" );
         COM::CMcpClientSettings settings;
         settings.url = Attribute( *node, "url" );
+        // the address of a server that is not meant to stand in the configuration, which is not secret: the first line of a file
+        const CORE::CString urlFile = Attribute( *node, "urlFile" );
+        if ( settings.url.IsNULLOrEmpty() && !urlFile.IsNULLOrEmpty() )
+        {
+            std::ifstream in( urlFile.C_String() );
+            std::string line;
+            if ( in.is_open() && std::getline( in, line ) )
+            {
+                while ( !line.empty() && ( '\r' == line[ line.size() - 1 ] || ' ' == line[ line.size() - 1 ] ) )
+                    line.erase( line.size() - 1 );
+                settings.url = line;
+            }
+        }
         settings.caBundlePath = Attribute( *node, "caFile" );
         settings.tokenFile = Attribute( *node, "tokenFile" );
         settings.tokenFileMode = Attribute( *node, "tokenFileMode", settings.tokenFileMode );
@@ -305,6 +322,9 @@ LoadToolSources( const CORE::CDataNode& root, TBotToolSourceVector& sources )
         SplitList( Attribute( *node, "users" ), source.users );
         source.inRooms = node->GetAttributeValue( "rooms" ).AsBool( false );
         source.background = node->GetAttributeValue( "background" ).AsBool( false );
+        source.localModelOnly = node->GetAttributeValue( "localModelOnly" ).AsBool( false );
+        source.privateResults = node->GetAttributeValue( "privateResults" ).AsBool( false );
+        source.needsVoice = node->GetAttributeValue( "needsVoice" ).AsBool( false );
         CORE::CString::StringVector only;
         SplitList( Attribute( *node, "tools" ), only );
         node = node->GetNext();
@@ -326,6 +346,13 @@ LoadToolSources( const CORE::CDataNode& root, TBotToolSourceVector& sources )
                                "a source with content from outside cannot have allowChanges" );
             continue;
         }
+        // the answer that used such a source is posted where it was asked: in a room others read it
+        if ( source.privateResults && source.inRooms )
+        {
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "gucefChatHub: The tool source \"" + source.name + "\" is left out: "
+                               "a source with privateResults cannot have rooms" );
+            continue;
+        }
         AGENTIC::CMcpToolProvider* provider = GUCEF_NEW AGENTIC::CMcpToolProvider( client, allowChanges );
         provider->SetOnlyTools( CORE::CString::StringSet( only.begin(), only.end() ) );
         // what a web or asset specialist reads is content from outside, whatever the configuration says
@@ -335,6 +362,14 @@ LoadToolSources( const CORE::CDataNode& root, TBotToolSourceVector& sources )
         source.provider = AGENTIC::CIAgentToolProviderPtr( provider );
         if ( source.users.empty() )
             GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "gucefChatHub: The tool source \"" + source.name + "\" has no users: nobody can use it" );
+        if ( source.needsVoice )
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "gucefChatHub: The tool source \"" + source.name + "\" needs a verified voice: it is offered "
+                               "only when the \"speaker\" section of the configuration is usable and the caller is enrolled" );
+        if ( source.privateResults && source.background )
+        {
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "gucefChatHub: The tool source \"" + source.name + "\" has privateResults: it does not run in the background" );
+            source.background = false;
+        }
         sources.push_back( source );
     }
 }
@@ -415,10 +450,12 @@ struct SHubConfig
     bool callsEnabled;                  /**< matrix: people can call the bots */
     UInt16 callsPort;                   /**< the UDP port of the media of every call */
     CORE::CString callsAddress;         /**< the IPv4 address people reach it at: the node, the router or a VPN address */
+    SAudioCallSettings audioCalls;      /**< matrix: the socket a bridge moves the audio of calls over */
+    bool audioCallsEnabled;
     UInt32 threads;
     std::vector< SBotSettings > bots;
 
-    SHubConfig( void ) : backend( "irc" ), server(), operName(), operPassword(), matrix(), speech(), callsEnabled( false ), callsPort( 0 ), callsAddress(), threads( 8 ), bots() {}
+    SHubConfig( void ) : backend( "irc" ), server(), operName(), operPassword(), matrix(), speech(), callsEnabled( false ), callsPort( 0 ), callsAddress(), audioCalls(), audioCallsEnabled( false ), threads( 8 ), bots() {}
 };
 
 /*-------------------------------------------------------------------------*/
@@ -437,6 +474,8 @@ struct SHubConfig
  *             "timeoutSecs": 120, "echoTranscript": true },
  *    "ttsEngines": [ { "name": "cluster", "backend": "zonos", "baseUrl": "http://tts.tts.svc.cluster.local:8000/v1", "timeoutSecs": 60 } ],
  *    "calls": { "enabled": true, "udpPort": 30510, "announcedAddress": "192.168.1.20" },             matrix
+ *    "audioCalls": { "enabled": true, "port": 30511, "tokenFile": "file with the bearer token", "tokenFileMode": "mounted-secret",
+ *                    "accountsVerified": true },                                     matrix: the audio socket, see CAudioCallServer
  *    "toolSources": [ { "name": "ci", "url": "https://192.168.1.20:30791/mcp", "caFile": "PEM", "tokenFile": "file with the bearer token",
  *                       "tokenFileMode": "mounted-secret", "users": "dinand", "rooms": false, "tools": "", "timeoutSecs": 30 },
  *                     { "name": "web", "url": "http://websearch.websearch.svc.cluster.local:38794/mcp", "allowPlainHttp": true,
@@ -448,6 +487,12 @@ struct SHubConfig
  *                     { "name": "images", "url": "http://imagegen.imagegen.svc.cluster.local:38796/mcp",
  *                       "allowPlainHttp": true, "tokenFile": "...", "tokenFileMode": "mounted-secret", "users": "alice",
  *                       "timeoutSecs": 300, "maxResponseMiB": 24, "background": true } ],
+ *                       "urlFile": a file (a mounted Secret) whose first line is the url, for a server whose address stays out of this file;
+ *                       "localModelOnly": true: offered only to a bot whose model is local (CLlmBot::IsLocalModel());
+ *                       "privateResults": true: an answer that used the source is not kept in the conversation, not written as
+ *                       call transcript, and its pictures are not shown (see CLlmBot);
+ *                       "needsVoice": true: offered only after a recent speaker verification in a call or voice message, never
+ *                       for typed text; there is no verifier yet, so such a source is never offered;
  *                       "background": the tools take long: in a private chat or call they run in the background, and the
  *                       person is told when they are done;
  *                       "specialist": "web": the bot gets one tool, an agent that looks things up with the tools of the
@@ -498,6 +543,15 @@ LoadHubConfig( const CORE::CString& path, SHubConfig& config, CORE::CString& pro
         return false;
     }
 
+    // an unusable speaker section leaves the gate empty: nobody is verified
+    TSpeakerGatePtr speakerGate;
+    if ( !LoadSpeakerGate( root, speakerGate, problem ) )
+    {
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "gucefChatHub: Speaker verification is off: " + problem );
+        speakerGate = TSpeakerGatePtr();
+        problem = CORE::CString::Empty;
+    }
+
     config.backend = Attribute( root, "backend", "irc" );
     if ( "irc" != config.backend && "matrix" != config.backend )
     {
@@ -540,6 +594,16 @@ LoadHubConfig( const CORE::CString& path, SHubConfig& config, CORE::CString& pro
         config.callsPort = (UInt16) calls->GetAttributeValue( "udpPort" ).AsUInt32( 0 );
         config.callsAddress = Attribute( *calls, "announcedAddress" );
     }
+    const CORE::CDataNode* audioCalls = root.FindChild( "audioCalls" );
+    if ( GUCEF_NULL != audioCalls )
+    {
+        config.audioCallsEnabled = audioCalls->GetAttributeValue( "enabled" ).AsBool( false );
+        config.audioCalls.port = (UInt16) audioCalls->GetAttributeValue( "port" ).AsUInt32( 0 );
+        config.audioCalls.tokenFile = Attribute( *audioCalls, "tokenFile" );
+        config.audioCalls.tokenFileMode = Attribute( *audioCalls, "tokenFileMode", config.audioCalls.tokenFileMode );
+        config.audioCalls.accountsVerified = audioCalls->GetAttributeValue( "accountsVerified" ).AsBool( config.audioCalls.accountsVerified );
+        config.audioCalls.serverName = config.matrix.serverName;
+    }
 
     const CORE::CDataNode* stt = root.FindChild( "stt" );
     if ( GUCEF_NULL != stt )
@@ -579,6 +643,7 @@ LoadHubConfig( const CORE::CString& path, SHubConfig& config, CORE::CString& pro
     {
         SBotSettings bot;
         bot.sessions = sessions;
+        bot.speaker = speakerGate;
         bot.nick = Attribute( *botNode, "nick" );
         const CORE::CString passwordEnv = Attribute( *botNode, "passwordEnv" );
         bot.password = passwordEnv.IsNULLOrEmpty() ? CORE::CString::Empty : CORE::GetEnv( passwordEnv );
@@ -677,7 +742,8 @@ static void
 PrintUsage( void )
 {
     GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "gucefChatHub: LLM bots for a chat server (IRC or Matrix). Options: --config PATH (default " +
-                      CORE::CString( DefaultConfigPath ) + ", or the environment variable CHAT_HUB_CONFIG)" );
+                      CORE::CString( DefaultConfigPath ) + ", or the environment variable CHAT_HUB_CONFIG). "
+                      "Speaker administration, a run of its own: --admin voice-enrol-open|voice-enrol-close|voice-enrol-wav|voice-forget|voice-list|voice-status|voice-score" );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -702,6 +768,7 @@ class CHub : public CORE::CObserver
     explicit CHub( CCallMedia& callMedia )
         : CORE::CObserver()
         , bots()
+        , audioServer( GUCEF_NULL )
         , m_callMedia( callMedia )
         , m_timer( CORE::CCoreGlobal::Instance()->GetPulseGenerator(), 100 )
     {
@@ -722,10 +789,16 @@ class CHub : public CORE::CObserver
     void Stop( void )
     {GUCEF_TRACE;
 
+        if ( GUCEF_NULL != audioServer )
+            audioServer->Close();
         for ( size_t i=0; i<bots.size(); ++i )
-            bots[ i ]->Stop( StopWaitInMs );
-        for ( size_t i=0; i<bots.size(); ++i )
-            GUCEF_DELETE bots[ i ];
+        {
+            // a bot whose requests still run on the thread pool is used by them: it is left to the end of the process
+            if ( bots[ i ]->Stop( StopWaitInMs ) )
+                GUCEF_DELETE bots[ i ];
+            else
+                GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "gucefChatHub: Bot " + bots[ i ]->GetSettings().nick + " is not freed: requests of it still run" );
+        }
         bots.clear();
         m_callMedia.Close();
     }
@@ -737,6 +810,7 @@ class CHub : public CORE::CObserver
     }
 
     std::vector< CLlmBot* > bots;
+    CAudioCallServer* audioServer;              /**< not owned: closed before the bots stop */
 
     protected:
 
@@ -775,7 +849,8 @@ GUCEF_OSMAIN_BEGIN
     CORE::CString configPath = CORE::GetEnv( "CHAT_HUB_CONFIG" );
     bool help = false;
     bool optionsValid = true;
-    for ( int i=1; i<argc; ++i )
+    const bool adminRequest = IsSpeakerAdminRequest( argc, argv );
+    for ( int i=1; i<argc && !adminRequest; ++i )
     {
         if ( 0 == strcmp( argv[ i ], "--config" ) && i + 1 < argc )
             configPath = argv[ ++i ];
@@ -784,6 +859,12 @@ GUCEF_OSMAIN_BEGIN
             help = true;
         else
             optionsValid = false;
+    }
+    // an administration run reads --config itself
+    for ( int i=1; adminRequest && i+1<argc; ++i )
+    {
+        if ( 0 == strcmp( argv[ i ], "--config" ) )
+            configPath = argv[ i + 1 ];
     }
     if ( configPath.IsNULLOrEmpty() )
         configPath = DefaultConfigPath;
@@ -798,6 +879,11 @@ GUCEF_OSMAIN_BEGIN
     int exitCode = 0;
     SHubConfig config;
     CORE::CString problem;
+    if ( adminRequest )
+    {
+        exitCode = RunSpeakerAdmin( argc, argv, configPath );
+    }
+    else
     if ( !optionsValid || help )
     {
         PrintUsage();
@@ -888,8 +974,38 @@ GUCEF_OSMAIN_BEGIN
             bot->Start();
         }
 
+        // the audio of calls over a socket: the conversation stays here, the client only moves audio
+        CAudioCallServer* audioServer = GUCEF_NULL;
+        if ( config.audioCallsEnabled )
+        {
+            CORE::CString audioError;
+            if ( "matrix" != config.backend )
+            {
+                GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "gucefChatHub: The audio call socket is for the Matrix backend: it is off" );
+            }
+            else
+            {
+                audioServer = GUCEF_NEW CAudioCallServer( config.audioCalls );
+                for ( size_t i=0; i<hub.bots.size(); ++i )
+                    audioServer->AddBot( hub.bots[ i ] );
+                if ( audioServer->Open( audioError ) )
+                {
+                    hub.audioServer = audioServer;
+                    GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "gucefChatHub: Audio calls are taken on TCP port " + CORE::UInt32ToString( config.audioCalls.port ) );
+                }
+                else
+                {
+                    GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "gucefChatHub: The audio call socket is off: " + audioError );
+                    GUCEF_DELETE audioServer;
+                    audioServer = GUCEF_NULL;
+                }
+            }
+        }
+
         exitCode = CORE::CCoreGlobal::Instance()->GetApplication().main( argc, argv, true );
         hub.Stop();
+        hub.audioServer = GUCEF_NULL;
+        GUCEF_DELETE audioServer;
     }
 
     CORE::CLogStreamScope::FlushLogs();

@@ -49,7 +49,7 @@ namespace GUCEFMcpDevices {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/** How the service runs: where it listens, who it lets in, which Home Assistant it mirrors and which WiiM streamers it controls */
+/** How the service runs: where it listens, who it lets in, which Home Assistant it mirrors, which WiiM streamers it controls and which Russound controller */
 struct SDevicesServiceSettings
 {
     typedef GUCEF::CORE::CString CString;
@@ -59,6 +59,7 @@ struct SDevicesServiceSettings
     static const char* TokenLabel;              /**< "devices": the principal of the token is "bearer:devices" */
     static const char* BackendName;             /**< "ha": the prefix of the ids of the devices of Home Assistant */
     static const char* WiimBackendName;         /**< "wiim": the prefix of the ids of the WiiM streamers */
+    static const char* RussoundBackendName;     /**< "russound": the prefix of the ids of the zones of the Russound controller */
 
     CString listen;                             /**< ADDRESS:PORT; port 0 takes a free one */
     bool allowNonLoopback;                      /**< plain HTTP on an address other machines reach */
@@ -76,6 +77,12 @@ struct SDevicesServiceSettings
     CString wiimCaFile;                         /**< the certificate of the streamers or its authority, PEM */
     CString wiimTlsServerName;                  /**< the name their certificate is verified for; the hosts are then IPv4 addresses */
     bool wiimAllowUnverifiedTls;                /**< HTTPS to the streamers without verifying their self-signed certificate */
+    CString russoundHost;                       /**< host name or IPv4 address of the serial-to-TCP bridge of the Russound controller; empty: none */
+    GUCEF::UInt16 russoundPort;                        /**< the TCP port of that bridge */
+    GUCEF::UInt16 russoundControllers;                 /**< controllers chained on the RNET bus, 1 to 6 */
+    GUCEF::UInt16 russoundZonesPerController;          /**< zones of a controller, 1 to 8 */
+    CString russoundZoneNames;                  /**< comma separated zone names, controller 1 first; empty: the defaults of the backend */
+    CString russoundSourceNames;                /**< comma separated source names in the order of the source numbers; empty: the defaults */
     CString::StringSet commandTypes;            /**< the capability types that take commands; the others can only be looked at */
 
     SDevicesServiceSettings( void );
@@ -91,7 +98,7 @@ struct SDevicesServiceSettings
 
 /**
  *  The device tools (devices_list, device_get, device_command of gucefDEVICECONTROL) over streamable HTTP with a
- *  bearer token, for the devices of one Home Assistant and WiiM streamers that are controlled directly. A streamer both
+ *  bearer token, for the devices of one Home Assistant, WiiM streamers and a Russound controller that are controlled directly. A streamer both
  *  know is one device when Home Assistant is told to leave it to the WiiM backend (homeAssistantIgnore, such as
  *  "linkplay").
  *
@@ -108,7 +115,7 @@ class CDevicesService
 
     ~CDevicesService();
 
-    /** Loads the JSON codec, the sha1 codec of the WebSocket handshake, the Home Assistant backend plugin and, when it is there, the WiiM backend plugin */
+    /** Loads the JSON codec, the sha1 codec of the WebSocket handshake, the Home Assistant backend plugin and, when they are there, the WiiM and Russound backend plugins */
     static bool LoadPlugins( GUCEF::CORE::CString& problem );
 
     /** Plugins, backend, access policy, tools and transport; false with the reason when something does not work */
@@ -132,6 +139,7 @@ class CDevicesService
     GUCEF::COM::CIMcpTransportPtr m_transport;
     bool m_backendAdded;
     bool m_wiimBackendAdded;
+    bool m_russoundBackendAdded;
     bool m_toolsRegistered;
 };
 

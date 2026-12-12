@@ -40,6 +40,11 @@
 #define GUCEF_SPEECH_CISPEECHSYNTHESIZERBACKEND_H
 #endif /* GUCEF_SPEECH_CISPEECHSYNTHESIZERBACKEND_H ? */
 
+#ifndef GUCEF_SPEECH_CISPEAKEREMBEDDERBACKEND_H
+#include "gucefSPEECH_CISpeakerEmbedderBackend.h"
+#define GUCEF_SPEECH_CISPEAKEREMBEDDERBACKEND_H
+#endif /* GUCEF_SPEECH_CISPEAKEREMBEDDERBACKEND_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -164,6 +169,14 @@ class GUCEF_SPEECH_EXPORT_CPP ISpokenConversationListener
      *  synthesizer it was made with again. The default does nothing
      */
     virtual void OnVoiceFallback( const CORE::CString& failedVoice, const CORE::CString& detail );
+
+    /**
+     *  The speaker embedding of the utterance of a turn, when CSpokenConversationSettings::speakerEmbedder is set; a
+     *  failed embedding has errorKind set. Delivered for every turn that is heard, in Pulse(), before OnHeard() of the
+     *  same turn. The conversation does nothing with it: what it means for who may do what is the application's. The
+     *  default does nothing
+     */
+    virtual void OnSpeakerEmbedded( UInt64 turnId, const CSpeakerEmbeddingResult& embedding );
 };
 
 /*-------------------------------------------------------------------------*/
@@ -200,6 +213,8 @@ class GUCEF_SPEECH_EXPORT_CPP CSpokenConversationSettings
     CORE::CString greeting;                 /**< spoken at Start(); empty: none */
     CORE::CString notHeardNotice;           /**< spoken when recognition fails; empty: nothing */
     CORE::CString noAnswerNotice;           /**< spoken when there is no answer; empty: nothing */
+    CISpeakerEmbedderBackendPtr speakerEmbedder;    /**< NULL: no speaker embedding. Otherwise the WAV of every utterance is also embedded, on a task
+                                                 of its own next to the recognition, and the turn waits for both (ISpokenConversationListener::OnSpeakerEmbedded()) */
     CORE::CString threadPoolName;           /**< where the tasks run; empty: a pool of gucefSPEECH, kept large enough for
                                                  the running conversations. A pool named here needs three free workers
                                                  per conversation: the tasks block while the engines work */

@@ -74,6 +74,8 @@ spec:
             - name: tools
               mountPath: /etc/gucef-chat-hub-tools
               readOnly: true
+            ${HUB_AUDIO_MOUNT_YAML}
+            ${HUB_SPEAKER_MOUNT_YAML}
       volumes:
         - name: config
           configMap:
@@ -87,3 +89,5 @@ spec:
             secretName: matrix-hub-tools
             defaultMode: 0440
             optional: true
+        ${HUB_AUDIO_VOLUME_YAML}
+        ${HUB_SPEAKER_VOLUME_YAML}

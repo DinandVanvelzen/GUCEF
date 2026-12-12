@@ -46,13 +46,14 @@ matrix_load_config()
     MATRIX_DEVICE_USERS=""
     MATRIX_DEVICE_BOTS="jarvis"
     MATRIX_DEVICE_ROOMS="false"
-    MATRIX_IMAGE_USERS=""
+    MATRIX_IMAGE_USERS="*"
     MATRIX_IMAGE_BOTS="jarvis"
-    MATRIX_IMAGE_ROOMS="false"
+    MATRIX_IMAGE_ROOMS="true"
     MATRIX_ASSET_USERS=""
     MATRIX_ASSET_BOTS="jarvis"
     MATRIX_ASSET_ROOMS="false"
     MATRIX_TASK_USERS=""
+    MATRIX_EXTRA_TOOL_SOURCES=""
     MATRIX_TASK_BOTS="jarvis"
     MATRIX_TASK_SOURCES=""
     MATRIX_TASK_TIME_LIMIT="1800"
@@ -68,6 +69,10 @@ matrix_load_config()
     MATRIX_CALLS="auto"
     MATRIX_CALLS_PORT="30510"
     MATRIX_CALLS_ADDRESS=""
+    MATRIX_LIVEKIT="auto"
+    MATRIX_HUB_AUDIO="auto"
+    MATRIX_HUB_AUDIO_PORT="30511"
+    MATRIX_SPEAKER="auto"
 
     if [ -f "${SCRIPT_DIR}/config.env" ]; then
         set -a
@@ -128,6 +133,21 @@ matrix_load_config()
     if ! [[ "${MATRIX_CALLS_PORT}" =~ ^[0-9]+$ ]] || [ "${MATRIX_CALLS_PORT}" -lt 30000 ] || [ "${MATRIX_CALLS_PORT}" -gt 65535 ]; then
         matrix_fail "MATRIX_CALLS_PORT must be a UDP port from 30000 to 65535, not '${MATRIX_CALLS_PORT}'."
     fi
+    case "${MATRIX_LIVEKIT}" in
+        auto|enabled|none) ;;
+        *) matrix_fail "MATRIX_LIVEKIT must be auto, enabled or none, not '${MATRIX_LIVEKIT}'." ;;
+    esac
+    case "${MATRIX_HUB_AUDIO}" in
+        auto|enabled|none) ;;
+        *) matrix_fail "MATRIX_HUB_AUDIO must be auto, enabled or none, not '${MATRIX_HUB_AUDIO}'." ;;
+    esac
+    if ! [[ "${MATRIX_HUB_AUDIO_PORT}" =~ ^[0-9]+$ ]] || [ "${MATRIX_HUB_AUDIO_PORT}" -lt 30000 ] || [ "${MATRIX_HUB_AUDIO_PORT}" -gt 65535 ]; then
+        matrix_fail "MATRIX_HUB_AUDIO_PORT must be a TCP port from 30000 to 65535, not '${MATRIX_HUB_AUDIO_PORT}'."
+    fi
+    case "${MATRIX_SPEAKER}" in
+        auto|enabled|none) ;;
+        *) matrix_fail "MATRIX_SPEAKER must be auto, enabled or none, not '${MATRIX_SPEAKER}'." ;;
+    esac
     # All accounts, administrator first, without duplicates
     MATRIX_ALL_ACCOUNTS=$(echo ${MATRIX_ADMIN_ACCOUNT} ${MATRIX_ACCOUNTS} | tr ' ' '\n' | awk 'NF && !seen[$0]++' | tr '\n' ' ')
 
@@ -219,6 +239,13 @@ matrix_bot_setting()
             if [ -n "${MATRIX_ASSET_USERS}" ] && [[ " ${MATRIX_ASSET_BOTS//,/ } " == *" ${bot} "* ]]; then
                 tools="${tools:+${tools},}assets"
             fi
+            # the extra sources (MATRIX_EXTRA_TOOL_SOURCES): MATRIX_EXTRA_TOOL_BOTS holds a line "name bot,bot" for each
+            local extra_name extra_bots
+            while read -r extra_name extra_bots; do
+                if [ -n "${extra_name}" ] && [[ ",${extra_bots}," == *",${bot},"* ]]; then
+                    tools="${tools:+${tools},}${extra_name}"
+                fi
+            done <<< "${MATRIX_EXTRA_TOOL_BOTS}"
             echo "${tools}"
             return
             ;;
@@ -239,6 +266,49 @@ matrix_file_setting()
 {
     [ -f "$1" ] || return 0
     sed 's/\r//' "$1" | grep -E "^$2=" | tail -n 1 | cut -d= -f2- | sed -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'\$/\1/"
+}
+
+# The MatrixRTC backend of ../livekit (LiveKit SFU and lk-jwt-service), for Element Call. Prints nothing when it is not
+# used; otherwise "<wss url of the SFU> <https url of lk-jwt-service> <service url inside the cluster> <as_token> <hs_token>".
+# MATRIX_LIVEKIT=auto uses it when ../livekit/setup.sh has been run, enabled insists on it, none is without.
+matrix_livekit_settings()
+{
+    [ "${MATRIX_LIVEKIT}" != "none" ] || return 0
+    if ! ${KC} -n livekit get secret livekit-credentials >/dev/null 2>&1 || ! ${KC} -n livekit get configmap livekit-public >/dev/null 2>&1; then
+        [ "${MATRIX_LIVEKIT}" != "enabled" ] || echo "WARNING: MATRIX_LIVEKIT=enabled, but LiveKit is not installed (../livekit/setup.sh); there are no Element Call calls." >&2
+        return 0
+    fi
+    local data sfu jwt service as_token hs_token
+    data=$(${KC} -n livekit get configmap livekit-public -o jsonpath='{.data.sfu_url}{" "}{.data.jwt_url}{" "}{.data.jwt_service_url}')
+    read -r sfu jwt service <<< "${data}"
+    as_token=$(${KC} -n livekit get secret livekit-credentials -o jsonpath='{.data.AS_TOKEN}' | base64 -d)
+    hs_token=$(${KC} -n livekit get secret livekit-credentials -o jsonpath='{.data.HS_TOKEN}' | base64 -d)
+    [ -n "${sfu}" ] && [ -n "${jwt}" ] && [ -n "${service}" ] && [ -n "${as_token}" ] && [ -n "${hs_token}" ] || return 0
+    echo "${sfu} ${jwt} ${service} ${as_token} ${hs_token}"
+}
+
+# Whether the hub opens its audio socket (audioCalls), for the call bridge of ../livekit: returns 0 when it does.
+# MATRIX_HUB_AUDIO=auto opens it when LiveKit is installed (../livekit/setup.sh), enabled always, none never.
+matrix_hub_audio_enabled()
+{
+    case "${MATRIX_HUB_AUDIO}" in
+        enabled) return 0 ;;
+        none) return 1 ;;
+    esac
+    ${KC} -n livekit get secret livekit-credentials >/dev/null 2>&1
+}
+
+# Whether the hub verifies speakers (the speaker section of hub.json, the voiceprint service of ../voiceprint): returns 0
+# when it does. MATRIX_SPEAKER=auto verifies when the voiceprint service is installed (its Secret voiceprint-token in the
+# namespace voiceprint), enabled always, none never. Only the setting and the installed service decide; whether the token can
+# be read is checked by setup.sh.
+matrix_hub_speaker_enabled()
+{
+    case "${MATRIX_SPEAKER}" in
+        enabled) return 0 ;;
+        none) return 1 ;;
+    esac
+    ${KC} -n voiceprint get secret voiceprint-token >/dev/null 2>&1
 }
 
 # The speech to text service the hub is given: prints "<base url> <model> <language>", nothing when there is none.

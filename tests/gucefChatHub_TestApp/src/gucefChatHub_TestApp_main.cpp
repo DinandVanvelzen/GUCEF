@@ -80,6 +80,7 @@ GUCEF_OSMAIN_BEGIN
         PerformChatHubTextTests();
         PerformChatHubMatrixTests();
         PerformChatHubVoiceTests();
+        PerformChatHubAudioCallTests();
 
         CORE::CLogStreamScope::FlushLogs();
 

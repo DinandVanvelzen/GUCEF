@@ -1,5 +1,5 @@
 # The device tools of the chat bots: gucefMcpDevices serves devices_list, device_get and device_command over MCP for
-# the devices of one Home Assistant and the WiiM streamers it controls directly. Rendered by setup.sh.
+# the devices of one Home Assistant, the WiiM streamers and the Russound controller it controls directly. Rendered by setup.sh.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -44,11 +44,7 @@ spec:
             - --token-file
             - /etc/gucef-mcp-devices/token
             - --token-file-mode
-            - mounted-secret
-            - --ha-url
-            - "${DEVICES_HA_URL}"
-            - --ha-token-file
-            - /etc/gucef-mcp-devices/ha-token
+            - mounted-secret${DEVICES_HA_ARGS}
             - --command-types
             - "${DEVICES_COMMAND_TYPES}"${DEVICES_CA_ARGS}${DEVICES_WIIM_ARGS}
           ports:
@@ -93,8 +89,8 @@ spec:
       port: 38795
       targetPort: 38795
 ---
-# In: the MCP port, from the chat hub's namespace. Out: name lookups, the API of Home Assistant and that of the WiiM
-# streamers, nothing else.
+# In: the MCP port, from the chat hub's namespace. Out: name lookups, the API of Home Assistant, that of the WiiM
+# streamers and the bridge of the Russound controller, nothing else.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -122,8 +118,4 @@ spec:
         - protocol: UDP
           port: 53
         - protocol: TCP
-          port: 53
-    - to:${DEVICES_HA_PEERS_YAML}
-      ports:
-        - protocol: TCP
-          port: ${DEVICES_HA_PORT}${DEVICES_WIIM_EGRESS_YAML}
+          port: 53${DEVICES_HA_EGRESS_YAML}${DEVICES_WIIM_EGRESS_YAML}

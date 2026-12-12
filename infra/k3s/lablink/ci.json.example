@@ -4,7 +4,7 @@
       "id": "GUCEF",
       "description": "GUCEF platform",
       "backend": "forgejo",
-      "url": "http://172.16.1.125:32001",
+      "url": "http://192.0.2.10:32001",
       "owner": "DinandVanvelzen",
       "repo": "GUCEF",
       "scratchOwner": "ci",
@@ -19,8 +19,8 @@
         "git@github.com:DinandVanvelzen/GUCEF.git",
         "https://github.com/LiberatorUSA/GUCEF.git",
         "git@github.com:LiberatorUSA/GUCEF.git",
-        "http://172.16.1.125:32001/DinandVanvelzen/GUCEF.git",
-        "ssh://git@172.16.1.125:32002/DinandVanvelzen/GUCEF.git"
+        "http://192.0.2.10:32001/DinandVanvelzen/GUCEF.git",
+        "ssh://git@192.0.2.10:32002/DinandVanvelzen/GUCEF.git"
       ],
       "defaults": { "mode": "build", "toolchains": [], "cppStandards": [], "products": [] },
       "registryHost": "worker.lan:32001",

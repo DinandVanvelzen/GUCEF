@@ -22,5 +22,6 @@ add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../platform/gucefWEB ${CM
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/CORE/codecspluginSTBRUMMEHASH ${CMAKE_BINARY_DIR}/codecspluginSTBRUMMEHASH )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/CORE/dstorepluginJSONPARSER ${CMAKE_BINARY_DIR}/dstorepluginJSONPARSER )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/DEVICECONTROL/devicecontrolpluginHOMEASSISTANT ${CMAKE_BINARY_DIR}/devicecontrolpluginHOMEASSISTANT )
+add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/DEVICECONTROL/devicecontrolpluginRUSSOUND ${CMAKE_BINARY_DIR}/devicecontrolpluginRUSSOUND )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/DEVICECONTROL/devicecontrolpluginWIIM ${CMAKE_BINARY_DIR}/devicecontrolpluginWIIM )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tests/gucefDEVICECONTROL_TestApp ${CMAKE_BINARY_DIR}/gucefDEVICECONTROL_TestApp )

@@ -108,7 +108,7 @@ namespace SPEECH {
 static const UInt32 RingWaitInMs = 10;
 static const UInt32 RecentPiecesKept = 8;
 static const Float32 EchoShare = 0.6f;
-static const UInt32 ThreadsPerConversation = 3;         /**< recognition, response and synthesis block at the same time */
+static const UInt32 ThreadsPerConversation = 4;         /**< recognition, speaker embedding, response and synthesis block at the same time */
 static const char* const OwnThreadPoolName = "gucefSPEECH.Conversation";
 
 /** The conversations that run in the pool of gucefSPEECH */
@@ -224,8 +224,10 @@ struct SHearing
     bool ok;
     bool done;
     UInt64 doneAtMs;
+    bool embedPending;              /**< the speaker embedding of the utterance is asked for and not there yet */
+    CSpeakerEmbeddingResult embedding;
 
-    SHearing( void ) : utterance(), cancel(), previousLanguage(), result(), ok( false ), done( false ), doneAtMs( 0 ) {}
+    SHearing( void ) : utterance(), cancel(), previousLanguage(), result(), ok( false ), done( false ), doneAtMs( 0 ), embedPending( false ), embedding() {}
 };
 
 /** One turn that is being answered */
@@ -485,6 +487,42 @@ struct CSpokenConversation::SImpl : public AUDIO::IUtteranceSink
             current->ok = ok;
             current->doneAtMs = NowInMs();
             current->done = true;
+        }
+        MT::CScopeMutex scope( lock );
+        --tasks;
+        return true;
+    }
+
+    /** The speaker embedding of the utterance being recognised, made at the same time as the recognition */
+    bool EmbeddingTask( UInt32 )
+    {GUCEF_TRACE;
+
+        CSpeakerEmbeddingRequest request;
+        SHearing* current = GUCEF_NULL;
+        TSpeechCancelTokenPtr cancel;
+        {
+            MT::CScopeMutex scope( lock );
+            current = hearing;
+            if ( GUCEF_NULL != current )
+            {
+                request.audio = current->utterance.wav;
+                cancel = current->cancel;
+            }
+        }
+        if ( GUCEF_NULL != current )
+        {
+            request.fileName = "utterance.wav";
+            request.mimeType = "audio/wav";
+            CSpeakerEmbeddingResult result;
+            if ( settings.speakerEmbedder.IsNULL() )
+                result.Fail( SPEECHERROR_UNSUPPORTED, "no speaker embedder" );
+            else
+            if ( !settings.speakerEmbedder->Embed( request, cancel, result ) && SPEECHERROR_NONE == result.errorKind )
+                result.Fail( SPEECHERROR_ENGINE, "the speaker embedder failed" );
+
+            MT::CScopeMutex scope( lock );
+            current->embedding = result;
+            current->embedPending = false;
         }
         MT::CScopeMutex scope( lock );
         --tasks;
@@ -765,7 +803,7 @@ struct CSpokenConversation::SImpl : public AUDIO::IUtteranceSink
     /** A callback of the application, collected under the lock and made without it */
     struct SEvent
     {
-        enum EType { HEARD, WRITTEN, ANSWER_HEARD, DROPPED, FAILED, METRICS, STATE, VOICE_FALLBACK };
+        enum EType { HEARD, WRITTEN, ANSWER_HEARD, DROPPED, FAILED, METRICS, STATE, VOICE_FALLBACK, SPEAKER };
 
         EType type;
         UInt64 turnId;
@@ -775,9 +813,10 @@ struct CSpokenConversation::SImpl : public AUDIO::IUtteranceSink
         ISpokenConversationListener::EStage stage;
         ISpokenConversationListener::EState state;
         CSpokenTurnMetrics metrics;
+        CSpeakerEmbeddingResult embedding;
 
         SEvent( EType t, UInt64 id ) : type( t ), turnId( id ), text(), language(), flag( false ),
-            stage( ISpokenConversationListener::STAGE_RECOGNITION ), state( ISpokenConversationListener::STATE_LISTENING ), metrics() {}
+            stage( ISpokenConversationListener::STAGE_RECOGNITION ), state( ISpokenConversationListener::STATE_LISTENING ), metrics(), embedding() {}
     };
     typedef std::vector< SEvent > TEventVector;
 
@@ -839,6 +878,13 @@ struct CSpokenConversation::SImpl : public AUDIO::IUtteranceSink
         answers[ next->turn.id ] = next;
         answer = next;
 
+        if ( !settings.speakerEmbedder.IsNULL() )
+        {
+            // before the words of the turn, so the application knows whose voice it is when it hears what was said
+            SEvent speaker( SEvent::SPEAKER, next->turn.id );
+            speaker.embedding = heard.embedding;
+            events.push_back( speaker );
+        }
         SEvent event( SEvent::HEARD, next->turn.id );
         event.text = heard.result.text;
         event.language = heard.result.language;
@@ -848,7 +894,7 @@ struct CSpokenConversation::SImpl : public AUDIO::IUtteranceSink
 
     void HandleHearing( TEventVector& events, UInt32& startResponse )
     {
-        if ( GUCEF_NULL == hearing || !hearing->done )
+        if ( GUCEF_NULL == hearing || !hearing->done || hearing->embedPending )
             return;
         SHearing& heard = *hearing;
         const bool moreWaiting = !utterances.empty();
@@ -967,6 +1013,7 @@ struct CSpokenConversation::SImpl : public AUDIO::IUtteranceSink
         TEventVector events;
         UInt32 startResponse = 0;
         bool startRecognition = false;
+        bool startEmbedding = false;
         {
             MT::CScopeMutex scope( lock );
             if ( !running )
@@ -1008,6 +1055,12 @@ struct CSpokenConversation::SImpl : public AUDIO::IUtteranceSink
                 hearing->previousLanguage = lastLanguage;
                 startRecognition = true;
                 ++tasks;
+                if ( !settings.speakerEmbedder.IsNULL() )
+                {
+                    hearing->embedPending = true;
+                    startEmbedding = true;
+                    ++tasks;
+                }
             }
             if ( 0 != startResponse )
                 ++tasks;
@@ -1042,6 +1095,7 @@ struct CSpokenConversation::SImpl : public AUDIO::IUtteranceSink
                 case SEvent::METRICS:       listener->OnTurnMetrics( event.metrics ); break;
                 case SEvent::STATE:         listener->OnConversationState( event.state ); break;
                 case SEvent::VOICE_FALLBACK: listener->OnVoiceFallback( event.language, event.text ); break;
+                case SEvent::SPEAKER:       listener->OnSpeakerEmbedded( event.turnId, event.embedding ); break;
             }
         }
 
@@ -1049,6 +1103,12 @@ struct CSpokenConversation::SImpl : public AUDIO::IUtteranceSink
         {
             CORE::CASync async( poolName );
             async.QueueMemberCallback( this, &SImpl::RecognitionTask, (UInt32) 0 );
+            async.Submit();
+        }
+        if ( startEmbedding )
+        {
+            CORE::CASync async( poolName );
+            async.QueueMemberCallback( this, &SImpl::EmbeddingTask, (UInt32) 0 );
             async.Submit();
         }
         if ( 0 != startResponse )
@@ -1081,7 +1141,7 @@ CSpokenTurnMetrics::CSpokenTurnMetrics( void )
 CSpokenConversationSettings::CSpokenConversationSettings( void )
     : inputRate( 16000 ), outputRate( 48000 ), vad(), endOfTurnSilenceInMs( 700 ), minUtteranceInMs( 300 )
     , maxUtteranceInMs( 30000 ), preRollInMs( 200 ), bargeInMode( BARGEIN_PAUSE ), bargeInInMs( 300 ), echoGuard( true )
-    , outputLatencyInMs( 120 ), maxAnswerChars( 2000 ), outputBufferInMs( 20000 ), threadPoolName(), voice(), language()
+    , outputLatencyInMs( 120 ), maxAnswerChars( 2000 ), outputBufferInMs( 20000 ), speakerEmbedder(), threadPoolName(), voice(), language()
     , recognitionLanguage(), expectedLanguages(), greeting(), notHeardNotice(), noAnswerNotice()
 {GUCEF_TRACE;
 }
@@ -1102,6 +1162,14 @@ ISpokenConversationResponder::~ISpokenConversationResponder()
 
 ISpokenConversationListener::~ISpokenConversationListener()
 {GUCEF_TRACE;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+ISpokenConversationListener::OnSpeakerEmbedded( UInt64 turnId, const CSpeakerEmbeddingResult& embedding )
+{GUCEF_TRACE;
+
 }
 
 /*-------------------------------------------------------------------------*/

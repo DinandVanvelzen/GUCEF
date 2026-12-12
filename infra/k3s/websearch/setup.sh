@@ -56,14 +56,31 @@ ${KC} get nodes >/dev/null 2>&1 \
 WEBSEARCH_NODE=$(hostname | tr '[:upper:]' '[:lower:]')
 ${KC} get node "${WEBSEARCH_NODE}" >/dev/null 2>&1 || fail "This machine (${WEBSEARCH_NODE}) is not a node of the cluster." "Run this on a node."
 
+# The network of an IPv4 range (a.b.c.d/len, the bits after the prefix cleared), as a network policy wants it; fails on an
+# octet above 255 or a prefix outside 1-32
+network_of()
+{
+    local ip="${1%/*}" len="${1#*/}" a b c d n mask
+    IFS=. read -r a b c d <<< "${ip}"
+    (( 10#${a} <= 255 && 10#${b} <= 255 && 10#${c} <= 255 && 10#${d} <= 255 && 10#${len} >= 1 && 10#${len} <= 32 )) || return 1
+    n=$(( (10#${a} << 24) | (10#${b} << 16) | (10#${c} << 8) | 10#${d} ))
+    mask=$(( (0xFFFFFFFF << (32 - 10#${len})) & 0xFFFFFFFF ))
+    n=$(( n & mask ))
+    echo "$(( n >> 24 & 255 )).$(( n >> 16 & 255 )).$(( n >> 8 & 255 )).$(( n & 255 ))/$(( 10#${len} ))"
+}
+
 # the addresses of the nodes are refused too, also those that are public
 WEBSEARCH_DENY_ARGS=""
+# the same ranges as exceptions to the egress of the network policy
+WEBSEARCH_DENY_NETPOL=""
 NODE_ADDRESSES=$(${KC} get nodes -o jsonpath='{range .items[*].status.addresses[*]}{.address}{"\n"}{end}' 2>/dev/null \
     | grep -E '^([0-9]{1,3}\.){3}[0-9]{1,3}$' | sed 's|$|/32|')
 for range in ${NODE_ADDRESSES} ${WEBSEARCH_DENY//,/ }; do
     [[ "${range}" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}(/[0-9]{1,2})?$ ]] || fail "'${range}' in WEBSEARCH_DENY is not an address range such as 203.0.113.7/32."
     [[ "${range}" == */* ]] || range="${range}/32"
     WEBSEARCH_DENY_ARGS+=$'\n            - --deny\n            - '"${range}"
+    network=$(network_of "${range}") || fail "'${range}' in WEBSEARCH_DENY is not an address range such as 203.0.113.7/32."
+    WEBSEARCH_DENY_NETPOL+=$'\n              - '"${network}"
 done
 
 BUILD_LOG=$(mktemp)
@@ -101,7 +118,7 @@ render()
 WEBSEARCH_CONFIG_HASH=$( { cat "${SCRIPT_DIR}/deployment.yaml.tmpl"; echo "${WEBSEARCH_SAFE_SEARCH} ${WEBSEARCH_CONTACT_URL}";
     ${KC} -n ${NAMESPACE} get secret websearch-credentials -o jsonpath='{.data}'; } | sha256sum | cut -c1-16)
 render "${SCRIPT_DIR}/deployment.yaml.tmpl" WEBSEARCH_SAFE_SEARCH WEBSEARCH_CONFIG_HASH WEBSEARCH_NODE WEBSEARCH_SEARXNG_IMAGE \
-    WEBSEARCH_CONTACT_URL WEBSEARCH_MCP_IMAGE WEBSEARCH_DENY_ARGS | ${KC} apply -f - || fail "Applying the deployment failed."
+    WEBSEARCH_CONTACT_URL WEBSEARCH_MCP_IMAGE WEBSEARCH_DENY_ARGS WEBSEARCH_DENY_NETPOL | ${KC} apply -f - || fail "Applying the deployment failed."
 ${KC} -n ${NAMESPACE} rollout status deployment/websearch --timeout=5m \
     || fail "The web search service did not start." "Check: ${KC} -n ${NAMESPACE} logs deploy/websearch -c searxng (or -c mcp)"
 

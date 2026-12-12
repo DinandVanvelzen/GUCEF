@@ -35,6 +35,11 @@
 #define GUCEF_SPEECH_CISPEECHSYNTHESIZERBACKEND_H
 #endif /* GUCEF_SPEECH_CISPEECHSYNTHESIZERBACKEND_H ? */
 
+#ifndef GUCEF_SPEECH_CISPEAKEREMBEDDERBACKEND_H
+#include "gucefSPEECH_CISpeakerEmbedderBackend.h"
+#define GUCEF_SPEECH_CISPEAKEREMBEDDERBACKEND_H
+#endif /* GUCEF_SPEECH_CISPEAKEREMBEDDERBACKEND_H ? */
+
 #ifndef GUCEF_SPEECH_MACROS_H
 #include "gucefSPEECH_macros.h"
 #define GUCEF_SPEECH_MACROS_H
@@ -69,6 +74,8 @@ class GUCEF_SPEECH_EXPORT_CPP CSpeechGlobal
 
     CSpeechSynthesizerBackendFactory& GetSynthesizerBackendFactory( void );
 
+    CSpeakerEmbedderBackendFactory& GetSpeakerEmbedderBackendFactory( void );
+
     /**
      *  Makes the backend settings.backend names and configures it.
      *  False, with the reason in error, when no backend of that name is registered (its plugin is not loaded) or when the
@@ -77,6 +84,9 @@ class GUCEF_SPEECH_EXPORT_CPP CSpeechGlobal
     bool CreateRecognizer( const CSpeechEngineSettings& settings, CISpeechRecognizerBackendPtr& backend, CString& error );
 
     bool CreateSynthesizer( const CSpeechEngineSettings& settings, CISpeechSynthesizerBackendPtr& backend, CString& error );
+
+    /** As CreateRecognizer(), for the speaker embedder backend settings.backend names */
+    bool CreateSpeakerEmbedder( const CSpeechEngineSettings& settings, CISpeakerEmbedderBackendPtr& backend, CString& error );
 
     private:
 
@@ -93,6 +103,7 @@ class GUCEF_SPEECH_EXPORT_CPP CSpeechGlobal
 
     CSpeechRecognizerBackendFactory* m_recognizerFactory;
     CSpeechSynthesizerBackendFactory* m_synthesizerFactory;
+    CSpeakerEmbedderBackendFactory* m_embedderFactory;
 
     static MT::CMutex g_dataLock;
     static CSpeechGlobal* g_instance;

@@ -335,10 +335,13 @@ EnsurePlugins( void )
         LoadPlugin( "speechpluginOPENAI" );
     if ( !speech->GetSynthesizerBackendFactory().IsConstructible( "zonos" ) )
         LoadPlugin( "speechpluginZONOS" );
+    if ( !speech->GetSpeakerEmbedderBackendFactory().IsConstructible( "voiceprint" ) )
+        LoadPlugin( "speechpluginVOICEPRINT" );
     return CORE::CCoreGlobal::Instance()->GetDStoreCodecRegistry().TryLookup( "json", codec, false ) &&
            speech->GetRecognizerBackendFactory().IsConstructible( "openai" ) &&
            speech->GetSynthesizerBackendFactory().IsConstructible( "openai" ) &&
-           speech->GetSynthesizerBackendFactory().IsConstructible( "zonos" );
+           speech->GetSynthesizerBackendFactory().IsConstructible( "zonos" ) &&
+           speech->GetSpeakerEmbedderBackendFactory().IsConstructible( "voiceprint" );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -718,6 +721,93 @@ PerformSpeechEngineTests( void )
             ASSERT_TRUE( synthesizer->Synthesize( request, sink, SPEECH::TSpeechCancelTokenPtr(), result ) );
             // an unknown voice has the list read again and is then left to the engine
             ASSERT_TRUE( speakerCallsBefore + 1 == engine.speakerCalls && result.voiceUsed == "Nobody" && 22050 == sink.format.sampleRate );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "SpeechEngines: The voiceprint plugin uploads the recording, reads the embedding, scales it to unit length and tells failures apart" )
+        try
+        {
+            ASSERT_TRUE( havePlugins );
+            CFakeEngine engine;
+            ASSERT_TRUE( engine.Start() );
+            SPEECH::CSpeechEngineSettings settings = SettingsFor( "voiceprint", engine );
+            settings.model = "wespeaker-test";
+            settings.apiKey = "the-key";
+            SPEECH::CISpeakerEmbedderBackendPtr embedder;
+            CORE::CString error;
+            SPEECH::CSpeechEngineSettings noUrl;
+            noUrl.backend = "voiceprint";
+            ASSERT_FALSE( SPEECH::CSpeechGlobal::Instance()->CreateSpeakerEmbedder( noUrl, embedder, error ) );
+            ASSERT_TRUE( SPEECH::CSpeechGlobal::Instance()->CreateSpeakerEmbedder( settings, embedder, error ) );
+            ASSERT_TRUE( !embedder.IsNULL() && embedder->GetBackendName() == "voiceprint" );
+            if ( embedder.IsNULL() )
+                throw 1;
+
+            SPEECH::CSpeakerEmbeddingRequest request;
+            request.audio.CopyFrom( 14, "RIFF-the-audio" );
+            request.fileName = "utterance.wav";
+            request.mimeType = "audio/wav";
+
+            // not unit length on purpose: the plugin scales it
+            engine.Answer( 200, "{\"model\":\"wespeaker-test\",\"dimension\":4,\"embedding\":[3.0,0.0,4.0,0.0],\"speech_ms\":2500}" );
+            SPEECH::CSpeakerEmbeddingResult result;
+            ASSERT_TRUE( embedder->Embed( request, SPEECH::TSpeechCancelTokenPtr(), result ) );
+            ASSERT_TRUE( result.modelId == "wespeaker-test" && 2500 == result.speechMs && 4 == result.embedding.size() );
+            if ( 4 == result.embedding.size() )
+                ASSERT_TRUE( result.embedding[ 0 ] > 0.59f && result.embedding[ 0 ] < 0.61f && result.embedding[ 2 ] > 0.79f && result.embedding[ 2 ] < 0.81f );
+            const SExchange sent = engine.Last();
+            ASSERT_TRUE( "POST" == sent.method && Holds( sent.path, "v1/audio/embeddings" ) && !Holds( sent.path, "//" ) );
+            ASSERT_TRUE( "Bearer the-key" == sent.authorization );
+            ASSERT_TRUE( Holds( sent.contentType, "multipart/form-data; boundary=" ) );
+            ASSERT_TRUE( Holds( sent.body, "name=\"model\"\r\n\r\nwespeaker-test\r\n" ) );
+            ASSERT_TRUE( Holds( sent.body, "name=\"file\"; filename=\"utterance.wav\"\r\nContent-Type: audio/wav\r\n\r\nRIFF-the-audio\r\n" ) );
+
+            // a failure carries no embedding and the kind of the failure
+            engine.Answer( 401, "{\"detail\":\"bad token\"}" );
+            ASSERT_FALSE( embedder->Embed( request, SPEECH::TSpeechCancelTokenPtr(), result ) );
+            ASSERT_TRUE( SPEECH::SPEECHERROR_REFUSED == result.errorKind && result.embedding.empty() );
+            engine.Answer( 500, "oops" );
+            ASSERT_FALSE( embedder->Embed( request, SPEECH::TSpeechCancelTokenPtr(), result ) );
+            ASSERT_TRUE( SPEECH::SPEECHERROR_ENGINE == result.errorKind );
+            engine.Answer( 200, "not json" );
+            ASSERT_FALSE( embedder->Embed( request, SPEECH::TSpeechCancelTokenPtr(), result ) );
+            ASSERT_TRUE( SPEECH::SPEECHERROR_ENGINE == result.errorKind );
+            // an answer that says one size and has another, or no length, is no embedding
+            engine.Answer( 200, "{\"model\":\"m\",\"dimension\":4,\"embedding\":[1.0,0.0],\"speech_ms\":900}" );
+            ASSERT_FALSE( embedder->Embed( request, SPEECH::TSpeechCancelTokenPtr(), result ) );
+            ASSERT_TRUE( SPEECH::SPEECHERROR_ENGINE == result.errorKind );
+            engine.Answer( 200, "{\"model\":\"m\",\"dimension\":2,\"embedding\":[0.0,0.0],\"speech_ms\":900}" );
+            ASSERT_FALSE( embedder->Embed( request, SPEECH::TSpeechCancelTokenPtr(), result ) );
+            engine.Answer( 200, "{\"model\":\"m\",\"dimension\":2,\"embedding\":[0.0,1.0]}" );
+            ASSERT_TRUE( embedder->Embed( request, SPEECH::TSpeechCancelTokenPtr(), result ) && 0 == result.speechMs );
+            // an empty recording is not sent
+            const size_t requestsBefore = engine.Requests();
+            SPEECH::CSpeakerEmbeddingRequest empty;
+            ASSERT_FALSE( embedder->Embed( empty, SPEECH::TSpeechCancelTokenPtr(), result ) );
+            ASSERT_TRUE( requestsBefore == engine.Requests() );
+            // a cancelled request is not sent either
+            SPEECH::TSpeechCancelTokenPtr cancel = SPEECH::MakeSpeechCancelToken();
+            cancel->Cancel();
+            ASSERT_FALSE( embedder->Embed( request, cancel, result ) );
+            ASSERT_TRUE( SPEECH::SPEECHERROR_CANCELLED == result.errorKind && requestsBefore == engine.Requests() );
+
+            engine.Answer( 200, "{\"data\":[{\"id\":\"wespeaker-test\"}]}" );
+            SPEECH::CSpeechEngineStatus status;
+            ASSERT_TRUE( embedder->Probe( status ) );
+            ASSERT_TRUE( status.reachable && 1 == status.models.size() && Holds( engine.Last().path, "v1/models" ) );
+
+            // nobody there
+            SPEECH::CSpeechEngineSettings away = settings;
+            away.baseUrl = "http://127.0.0.1:1/v1";
+            away.connectTimeoutInMs = 500;
+            SPEECH::CISpeakerEmbedderBackendPtr gone;
+            ASSERT_TRUE( SPEECH::CSpeechGlobal::Instance()->CreateSpeakerEmbedder( away, gone, error ) );
+            ASSERT_FALSE( gone->Embed( request, SPEECH::TSpeechCancelTokenPtr(), result ) );
+            ASSERT_TRUE( SPEECH::SPEECHERROR_UNREACHABLE == result.errorKind );
         }
         catch ( ... )
         {

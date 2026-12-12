@@ -344,7 +344,7 @@ CDeviceControlGlobal::LoadConfig( const CORE::CDataNode& config, CORE::CString& 
         CConfigurableDeviceAccessPolicy* policy = GUCEF_NEW CConfigurableDeviceAccessPolicy();
         if ( !policy->LoadConfig( *policyNode ) )
         {
-            error += "the device access policy has rules that are not usable, they are left out; ";
+            error += "the device access policy has rules that are not valid, so none of its rules are used: every device is hidden and every command denied; ";
             allTaken = false;
         }
         m_access->SetPolicy( CIDeviceAccessPolicyPtr( policy ) );

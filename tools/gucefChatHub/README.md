@@ -109,6 +109,61 @@ log line with its times (no text).
 
 Not there: video, group calls (LiveKit), a TURN relay, RTCP.
 
+## Speaker verification
+
+The `speaker` section of the configuration turns on the check that a spoken request is by the enrolled person. A voiceprint
+service (`infra/k3s/voiceprint`) embeds the voice; `gucefSPEECH` (`CSpeakerVerifier`, `CSpeakerSession`) decides. Every
+utterance of a call is embedded next to its recognition and the turn waits for both; a voice message is scored before the
+tools are chosen. Only a turn that passes itself gets a source with `needsVoice`: the decision of that turn goes to the
+choice of its tools, so a turn of the same account that passes meanwhile (another call, another voice message) does not
+open it. A turn that is another voice, a service that fails, an account without voiceprint or too little speech gets
+nothing. The bot also records each result per account (`CLlmBot::NoteVoiceVerified()`, `NoteVoiceRejected()`). Typed
+text is never scored and never passes. Without the section there is no gate and no source with `needsVoice` is offered.
+
+- Voiceprints and enrolment windows are in the sealed credential store of `gucefAUTH` (`storeDir`, XChaCha20-Poly1305,
+  `keyFile` kept apart as a mounted Secret). The plugins `codecspluginMONOCYPHER` and `speechpluginVOICEPRINT` come with
+  the hub. No audio is stored anywhere.
+- Enrolment is only through a window that someone with access to the hub opens (`gucefChatHub --admin voice-enrol-open
+  ACCOUNT [--minutes N]`, default 10, at most 60); a person cannot open one from a chat. In a call during the window the
+  bot asks for six sentences; those turns never reach the model nor the conversation. Other admin commands:
+  `voice-enrol-close`, `voice-enrol-wav ACCOUNT FILE.wav...`, `voice-forget`, `voice-list`, `voice-status`, `voice-score`.
+- No liveness, no anti-replay, no anti-clone: a recording or a cloned voice of the person can pass. What it claims and the
+  calibration are in `infra/k3s/voiceprint/README.md`.
+
+### The audio socket
+
+Calls of Element X are MatrixRTC sessions on a LiveKit server (`infra/k3s/livekit`), which the hub does not join. A bridge
+joins the room instead and moves the audio to the hub over a web socket, `CAudioCallServer` (`audioCalls` in the
+configuration; `gucefWEB` `CWebSocketServer`). The conversation stays here: the bridge calls `CLlmBot::OpenAudioCall()`
+through the socket, which makes the same `CBotCall` and `CSpokenConversation` as a call of the chat backend (without
+the WebRTC media: `CBotCall::InitializeRaw()`). So the call has the tools of the account, the memory shared with the
+private chat of that account, the session store, `privateResults`, `localModelOnly`, the limits per account, the call
+time limit, `!stop` and the voice commands. `needsVoice` opens for a turn of a bridged call as for every call: when the
+speaker check of that turn passes; typed text never opens it. The bot answers nothing at the chat server
+about such a call (no `m.call.answer` or hangup): the bridge announces the call as a participant itself.
+
+Protocol `gucef-callaudio.1`, the sub protocol of the web socket:
+
+- The request that opens the socket carries `Authorization: Bearer TOKEN`; the `static-bearer` authenticator of
+  `gucefWEB` checks it in constant time (401 otherwise, a token in the query is refused). The token is read from
+  `tokenFile` (`tokenFileMode` `mounted-secret`, the default, or `owner-only`). Whoever has it can name any account, as
+  a chat server can for the backend: it is a secret of the cluster. The socket is plain `ws://`, meant for the cluster
+  network; put it behind TLS when it crosses anything else.
+- Text messages are JSON objects. Client to hub: `{"type":"start","bot":"NICK","user":"@alice:server","room":"!room:server",
+  "call":"ID","sampleRate":16000}` (`call` optional), `{"type":"interrupt"}` (the caller talks over the bot, or asks it to stop),
+  `{"type":"end"}`. Hub to client: `{"type":"started","call":"ID","sampleRate":16000,"format":"pcm_s16le"}`,
+  `{"type":"speaking","active":true|false}`, `{"type":"ended","reason":"..."}` (the hub ended the call, for example at
+  its time limit), `{"type":"error","code":"...","message":"..."}`. A failed `start` closes the socket after its error
+  (`unknown_bot`, `bad_start`, `bad_sample_rate`, `cannot_take_call`, `start_timeout`).
+- Binary messages are audio both ways: signed 16 bit little endian PCM, mono, 16 kHz, an even number of bytes up to 64 KiB.
+  The client sends the caller continuously, silence included: the hub finds utterances and barge-in itself with the
+  voice settings of the bot (`bargeIn`, `endOfTurnInMs`). The hub sends speech in real time in frames of 20 ms and
+  nothing while the bot is silent.
+- The account is the Matrix id passed through `CMatrixBackend::AccountOf()` (`@alice:server` is `alice` for the server of
+  `matrix.serverName`), the conversation key `private:ACCOUNT`, the reply target the `room` of `start`.
+  `accountsVerified` (default true) states that the transport vouches for the account, as the Matrix backend does.
+- Plugins: the web socket handshake needs `codecspluginSTBRUMMEHASH` next to the program.
+
 ## Tools
 
 A bot can look things up with the tools of MCP servers (the agent loop is `platform/gucefAGENTIC`). A tool source of the
@@ -142,6 +197,35 @@ configuration names a server, the file with its token and who may use it; a bot 
   backend uploads them to the media repository of the server and can post them only in rooms without end-to-end
   encryption; IRC cannot post pictures and says so. Pictures from a source with content written by others are dropped,
   except those of `"specialist": "assets"`: they are renders of the owner's own assets.
+
+- `urlFile`: a file (a mounted Secret) whose first line is the address, for a server whose address stays out of the
+  configuration, which is not secret. Used when `url` is empty.
+- `localModelOnly`: the tools are offered only when the model of the bot is local: its vendor is not `anthropic` or
+  `openai`, and the host of its `baseUrl` is `localhost`; an IPv4 address in dotted decimal that is loopback, private
+  (10/8, 172.16/12, 192.168/16) or link-local (169.254/16); an IPv6 address that is `::1`, link-local, unique local
+  (fc00::/7) or such an IPv4 address mapped; a name without a dot that is not a number; or a name ending in `.local`,
+  `.svc` or `.lan`. An unreadable or empty `baseUrl` is not local, nor is a name that only starts like an address
+  (`10.example.com`, `127.0.0.1.nip.io`) or an address written as one number (`2130706433`). The model client does not
+  follow redirects, so a local address cannot send the conversation on to another host. A bot with another model gets
+  no tool of the source and its model never sees their names or results.
+- `needsVoice`: the tools are offered only for a spoken turn (a call utterance or a voice message) whose own speaker
+  check passed: a voice message is scored before its tools are chosen, a call utterance by the session of the call.
+  Typed text never qualifies, also not right after a verified call. Without a usable `speaker` section there is no
+  check: then only a `CLlmBot::NoteVoiceVerified()` for the account within `speakerWindowSecs` (default 120) opens it,
+  which nothing in the hub calls, so such a source is not offered; the hub logs why at every request and at start-up.
+  See "Speaker verification".
+- `privateResults`: "private results" means exactly this. The answer of a request in which a tool of the source was
+  called is posted (or spoken) to the person, as it is the reply. It is not kept: in the memory of the conversation, and
+  so in the session store, its turn is the text `[answer from a private source, not kept]`; in a call that speaks it is
+  not written to the chat as call transcript, also with `callTranscript` set; the pictures the tools make are not shown;
+  the source never runs in the background. What the person typed or said stays in the conversation. A turn in a call in
+  which such a source was offered counts as private for the transcript, because the transcript is written before it is
+  known whether a tool was called. Once a tool of the source was called, the tools of all other sources (web lookup,
+  background calls, tasks, every other server) are refused for the rest of that request, so its arguments cannot carry
+  what was read elsewhere; a background call started in a request that was offered the source is remembered without
+  its arguments. The source is offered in private chats and calls only: a source with `privateResults` and `rooms` is
+  left out with a warning. The results of tools are never part of the saved conversation, with or without the flag,
+  and the log holds no results.
 
 A bot never has more rights than the person who asks: the tools are chosen per message by its sender.
 
@@ -189,6 +273,7 @@ in the file: the attributes ending in `Env` name the environment variables that 
            "echoTranscript": true },
   "ttsEngines": [ { "name": "cluster", "backend": "zonos", "baseUrl": "http://tts.tts.svc.cluster.local:8000/v1", "timeoutSecs": 60 } ],
   "calls": { "enabled": true, "udpPort": 30510, "announcedAddress": "192.168.1.20" },
+  "audioCalls": { "enabled": true, "port": 30511, "tokenFile": "/etc/gucef-chat-hub-audio/token", "tokenFileMode": "mounted-secret" },
   "threads": 8,
   "bots": [
     { "nick": "qwen", "passwordEnv": "MATRIX_BOT_PASSWORD_qwen", "displayName": "Qwen, running on our own server",
@@ -249,6 +334,7 @@ vendor, is left out.
 | `platform/gucefAGENTIC` | the model APIs |
 | `gucefChatHub_CCallMedia.*` | the thread of the WebRTC endpoint that calls come in on |
 | `gucefChatHub_CBotCall.*` | one call: its audio into a spoken conversation and the speech back |
+| `gucefChatHub_CAudioCallServer.*` | the web socket a bridge moves the audio of calls over, with bearer authentication |
 | `gucefChatHub_HttpJson.*` | the HTTP and JSON exchanges the clients share |
 
 The tests are in `tests/gucefChatHub_TestApp`: the addressing rules, the Matrix backend against a fake Matrix server (login,

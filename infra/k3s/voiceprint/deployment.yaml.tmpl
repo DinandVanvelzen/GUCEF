@@ -1,0 +1,171 @@
+# The voiceprint service. Rendered by setup.sh (placeholders ${VOICEPRINT_...}).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: voiceprint
+  namespace: voiceprint
+  labels:
+    app: voiceprint
+spec:
+  replicas: 1
+  # one writer of the volume (ReadWriteOnce)
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: voiceprint
+  template:
+    metadata:
+      labels:
+        app: voiceprint
+    spec:
+${VOICEPRINT_NODE_YAML}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        fsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # the packages and the model onto the volume; this needs the internet, the service itself does not
+        - name: fetch
+          image: ${VOICEPRINT_IMAGE}
+          command: ["/bin/sh", "/app/init.sh"]
+          env:
+            - name: HOME
+              value: /tmp
+            - name: VOICEPRINT_MODEL_ID
+              value: "${VOICEPRINT_MODEL_ID}"
+            - name: VOICEPRINT_MODEL_DIR
+              value: /data/models
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: app
+              mountPath: /app
+            - name: tmp
+              mountPath: /tmp
+      containers:
+        - name: voiceprint
+          image: ${VOICEPRINT_IMAGE}
+          command: ["python3", "/app/server.py"]
+          env:
+            - name: HOME
+              value: /tmp
+            - name: PYTHONPATH
+              value: /data/site-packages
+            - name: PYTHONDONTWRITEBYTECODE
+              value: "1"
+            - name: VOICEPRINT_MODEL_ID
+              value: "${VOICEPRINT_MODEL_ID}"
+            - name: VOICEPRINT_MODEL_FILE
+              value: "${VOICEPRINT_MODEL_FILE}"
+            - name: VOICEPRINT_PORT
+              value: "${VOICEPRINT_PORT}"
+            - name: VOICEPRINT_THREADS
+              value: "${VOICEPRINT_THREADS}"
+            - name: VOICEPRINT_MAX_SECONDS
+              value: "${VOICEPRINT_MAX_SECONDS}"
+            - name: VOICEPRINT_TOKEN_FILE
+              value: /secrets/token
+          ports:
+            - name: http
+              containerPort: ${VOICEPRINT_PORT}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          startupProbe:
+            httpGet:
+              path: /health
+              port: ${VOICEPRINT_PORT}
+            periodSeconds: 3
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: ${VOICEPRINT_PORT}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: ${VOICEPRINT_PORT}
+            periodSeconds: 30
+            failureThreshold: 4
+          resources:
+            requests:
+              cpu: 250m
+              memory: 384Mi
+            limits:
+              memory: ${VOICEPRINT_MEMORY_LIMIT}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+              readOnly: true
+            - name: app
+              mountPath: /app
+            - name: token
+              mountPath: /secrets
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: voiceprint-data-pvc
+        - name: app
+          configMap:
+            name: voiceprint-app
+            defaultMode: 0555
+        - name: token
+          secret:
+            secretName: voiceprint-token
+            defaultMode: 0440
+        - name: tmp
+          emptyDir: {}
+---
+# In-cluster address: http://voiceprint.voiceprint.svc.cluster.local:${VOICEPRINT_PORT}/v1
+apiVersion: v1
+kind: Service
+metadata:
+  name: voiceprint
+  namespace: voiceprint
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: ${VOICEPRINT_PORT}
+      targetPort: ${VOICEPRINT_PORT}
+  selector:
+    app: voiceprint
+---
+# Only the namespaces of VOICEPRINT_ALLOW_NAMESPACES reach the service
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: voiceprint-ingress
+  namespace: voiceprint
+spec:
+  podSelector:
+    matchLabels:
+      app: voiceprint
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+${VOICEPRINT_ALLOW_YAML}
+      ports:
+        - protocol: TCP
+          port: ${VOICEPRINT_PORT}

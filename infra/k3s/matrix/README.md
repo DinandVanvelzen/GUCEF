@@ -123,9 +123,76 @@ conversation, and the bot remembers of a spoken answer what you heard of it. Giv
 - When ufw is on and has no rule for `MATRIX_CALLS_PORT` (UDP), `./setup.sh` adds it on the node of the hub with sudo.
 - Only calls of two (a private chat with one bot) are taken: the call the app sends as a Matrix call event (`m.call.invite`),
   which is what Element Web makes in a chat of two. An app that places its calls through Element Call (MatrixRTC, a LiveKit
-  server) does not send those events and cannot call a bot yet. Try it with Element Web first; whether the Android app
-  of the family uses the first or the second kind decides whether calling from the phone works.
+  server) does not send those events: the hub does not take those calls. With `../livekit` installed, the call bridge
+  of that folder answers them instead (next section).
 - The audio is Opus; the hub needs OpenSSL 3 (the image has it) for the DTLS-SRTP of WebRTC.
+
+### Calling a bot from Element X (Element Call, MatrixRTC)
+
+Element X, and Element Web where it uses Element Call, place calls as MatrixRTC sessions on a LiveKit server (an SFU)
+instead of the `m.call.invite` events above. `../livekit/setup.sh` installs that backend (LiveKit, `lk-jwt-service`, and
+a bridge that lets a bot of the hub answer such a call); see `../livekit/README.md`. This folder takes part as follows:
+
+- `MATRIX_LIVEKIT=auto` (default): when `../livekit/setup.sh` has been run, `./setup.sh` adds to `homeserver.yaml` the
+  settings Element Call needs, and puts the application service registration of `lk-jwt-service` (`livekit-appservice.yaml`)
+  into the Secret `synapse-config`. `enabled` also warns when LiveKit is not installed; `none` never adds them. Without
+  LiveKit nothing of this is in the configuration, and `../livekit/uninstall.sh` takes it out again.
+- What it adds: `matrix_rtc.transports` (the SFU address and the address of `lk-jwt-service`), the experimental flags
+  `msc4143_enabled`, `msc4075_enabled`, `msc4354_enabled` (sticky events), `msc4502_enabled` and `msc4512_enabled` (the
+  application service of `lk-jwt-service`), `max_event_delay_duration` and `rc_delayed_event_mgmt` (delayed events: a
+  member that disappears leaves the call by itself), `app_service_config_files`, and `org.matrix.msc4143.rtc_foci` in
+  `/.well-known/matrix/client` (served by Synapse on the existing `/.well-known/matrix` path of the ingress).
+- The audio socket of the hub (`MATRIX_HUB_AUDIO=auto|enabled|none`, default `auto`: when LiveKit is installed). It renders
+  `audioCalls` into `hub.json` (`MATRIX_HUB_AUDIO_PORT`, default 30511, TCP, 30000 or higher; `tokenFile`
+  `/etc/gucef-chat-hub-audio/token`, `tokenFileMode` `mounted-secret`), creates the Secret `matrix-hub-audio` (mounted in the
+  hub as a file), the ClusterIP Service `chat-hub-audio` and the NetworkPolicy `chat-hub`, which admits that port only from the
+  `livekit` namespace (and the UDP port of calls from anywhere, as without a policy). The token `MATRIX_HUB_AUDIO_TOKEN` is
+  generated once into `secrets.env` by `create-sealed-secret.sh` and kept on later runs; `../livekit/setup.sh` reads the same
+  value for the bridge (`LIVEKIT_BRIDGE_HUB_URL=ws://chat-hub-audio.matrix.svc.cluster.local:30511/call`). With `none`, or without
+  LiveKit under `auto`, the next `./setup.sh` removes the block, the Secret, the Service and the policy; the token stays in
+  `secrets.env`. The hub image carries `libcodecspluginSTBRUMMEHASH.so` (`../irc/hub/build-image.sh`).
+- Needs Synapse 1.166 or newer (the pinned image is).
+- The call chats `Call <Bot>` are unencrypted rooms, as the hub needs: Element Call then sends the media without the
+  extra end-to-end encryption of MatrixRTC, which the bridge cannot do.
+
+## Speaker verification
+
+`MATRIX_SPEAKER=auto|enabled|none` (default `auto`: when the voiceprint service `../voiceprint` is installed) makes the
+hub check that a spoken request is by the enrolled person; the tool sources with `needsVoice` are offered only after such a
+pass (`tools/gucefChatHub/README.md`, "Speaker verification"; the claims and limits are in `../voiceprint/README.md`).
+`./setup.sh`:
+
+- copies the token of the service (Secret `voiceprint-token` of the namespace `voiceprint`) into a Secret of the same name in
+  this namespace, on every run, so a rotated token follows;
+- generates the key of the sealed store of voiceprints once, as `MATRIX_SPEAKER_KEY` (64 hexadecimal characters) in the
+  gitignored `secrets.env`, and puts it into the Secret `voiceprint-key`. It is never generated again while the value
+  exists. **Back up `secrets.env`** (a copy is also kept next to the sealed secret copy that `create-sealed-secret.sh`
+  reports): a lost or replaced key makes every voiceprint unreadable and everybody enrols again. The key is kept apart from
+  the data on purpose, so the volume and its backups do not hold it;
+- mounts both Secrets in the hub (`/secrets/voiceprint-token/token`, `/secrets/voiceprint-key/key`) and renders the
+  `speaker` section of `hub.json` (service address, `storeDir` `/var/lib/gucef-chat-hub/voiceprints` on the volume
+  `chat-hub-data`). The hub image carries `libspeechpluginVOICEPRINT.so` and `libcodecspluginMONOCYPHER.so`
+  (`../irc/hub/build-image.sh`);
+- needs the voiceprint service to admit this namespace (its default `VOICEPRINT_ALLOW_NAMESPACES=matrix`, a NetworkPolicy on
+  its side; the hub has no egress policy) and warns when it does not. With `enabled` and no service there is a warning and
+  no `speaker` section.
+
+With `none`, or without the service under `auto`, the next `./setup.sh` removes the section and the two Secrets from this
+namespace. `MATRIX_SPEAKER_KEY` in `secrets.env` and the sealed voiceprints on the volume stay, so switching on again needs
+no new enrolment. `./uninstall.sh` removes the Secrets and keeps the volume; `--wipe-data` deletes the volume with the
+voiceprints.
+
+Enrolment is done by whoever has `kubectl` access, not from a chat. Open a window for an account (the name without server:
+`alice` for `@alice:server`); the first call of that account during the window enrols, the bot asks six sentences:
+
+```bash
+kubectl -n matrix exec deploy/chat-hub -- /opt/gucef-irc-hub/bin/gucefChatHub \
+  --config /etc/gucef-chat-hub/hub.json --admin voice-enrol-open alice --minutes 10
+```
+
+Other commands: `voice-enrol-close ACCOUNT`, `voice-enrol-wav ACCOUNT FILE.wav...`, `voice-forget ACCOUNT`, `voice-list`,
+`voice-status ACCOUNT`, `voice-score ACCOUNT FILE.wav...`; give each the same `--config /etc/gucef-chat-hub/hub.json`, so the
+admin run uses the `speaker` section, the sealed store and the key of the running hub.
 
 ## Asking a bot about the CI
 
@@ -179,7 +246,7 @@ With `MATRIX_DEVICE_USERS` empty no bot has device tools; `../devicecontrol/unin
 
 ## Having a bot make a picture
 
-Set `MATRIX_IMAGE_USERS` in `config.env` to the accounts that may, and run `./setup.sh`. It installs the picture tool
+Every account may by default (`MATRIX_IMAGE_USERS=*`); set it in `config.env` to a list of accounts to narrow that, or to empty for none, and run `./setup.sh`. It installs the picture tool
 (`../imagegen`: sd-server of stable-diffusion.cpp and an MCP server with the tool `image_generate`, in namespace
 `imagegen`) on the media GPU, next to speech to text and the voice, in the video memory they leave free. The first run
 builds sd-server (10 to 20 minutes) and fetches the model files (12 to 30 GB); importing the images into k3s asks for
@@ -187,12 +254,12 @@ sudo when they are new. Then, in a private chat with Jarvis or in a call: "make 
 a mushroom". The picture appears in the chat after the answer; for a call in the private chat with the bot. One takes
 half a minute to a minute.
 
-- Only the accounts of `MATRIX_IMAGE_USERS` get the tool, in shared rooms only with `MATRIX_IMAGE_ROOMS=true`.
+- Only the accounts of `MATRIX_IMAGE_USERS` get the tool, in shared rooms too unless `MATRIX_IMAGE_ROOMS=false`.
 - The bot can post pictures only in rooms without end-to-end encryption (the bots do not read encrypted rooms either).
 - After a web lookup the tool is refused for the rest of that message, so a web page cannot make the bot post pictures.
 - The model is set in `../imagegen/config.env`; `../imagegen/RESULTS.md` compares the ones measured.
 
-With `MATRIX_IMAGE_USERS` empty no bot makes pictures; `../imagegen/uninstall.sh` removes the service and its model
+With `MATRIX_IMAGE_USERS` set empty no bot makes pictures; `../imagegen/uninstall.sh` removes the service and its model
 files.
 
 ## Having a bot look into the asset store
@@ -236,9 +303,40 @@ sandbox of the LLM gateway (`../llm/mcp`), with the profile `chat-tasks`.
   (`/var/lib/gucef-mcp/logs/commands/agent-reviews/`) and applied nowhere; the message names the patch.
 - What the agent reports is shown as its own words. The bot does not act on it: the report is not shown to the model
   while it can start tasks or operate devices, and after a web lookup no task can be started in that message.
-- Research with web tools is not part of it yet.
+- The agent of a task has no web tools.
 
 With `MATRIX_TASK_USERS` empty no bot starts tasks, and `setup.sh` removes the profile.
+
+## Further tool sources
+
+`MATRIX_EXTRA_TOOL_SOURCES` in `config.env` adds MCP servers as tool sources of the bots without their address or token
+standing in a manifest, the configuration of the hub or the repository. It is a JSON list; each entry names the source,
+the Secret (`namespace/name`) that describes it, who may use it and which bots have it (default `jarvis`):
+
+```
+MATRIX_EXTRA_TOOL_SOURCES='[ { "name": "desk", "secret": "example-ns/example-mcp-hub", "users": "alice", "rooms": false, "bots": "jarvis" } ]'
+```
+
+The Secret holds `token`, `source.json` (`url`, and optionally `tools`, `timeoutSecs`, `maxResponseMiB`, `untrusted`,
+`allowPlainHttp` and the flags below) and optionally `ca.crt`. `setup.sh` (`extra_tool_sources.py`) reads it and puts
+the address and the token into the Secret `matrix-hub-tools`, which the hub mounts; the configuration of the hub names
+the files only (`urlFile`, `tokenFile`). The users and rooms come from the entry, not from the Secret: the owner of the
+hub decides who may use a source. A source that allows changes is refused. The serving namespace must admit this
+namespace in its network policy. Rotation: update the Secret and run `./setup.sh` again.
+
+Flags of a source (`tools/gucefChatHub/README.md` describes them exactly):
+
+- `localModelOnly`: the tools, and so their results, go only to a bot whose model runs on this machine or network
+  (an `anthropic` or `openai` vendor never counts as local); a bot with a cloud model is not offered them.
+- `privateResults`: the answer of a request that used the source is posted to the person, but not kept in the
+  conversation or the saved history (it is replaced by a fixed text), not written to the chat as call transcript
+  and its pictures are not shown. Private chats and calls only: `extra_tool_sources.py` refuses an entry with
+  `"rooms": true` for such a source.
+- `needsVoice`: offered only for a call utterance or voice message whose own speaker check passed, never for typed text.
+  Set it in the `source.json` of the Secret of the source (`"needsVoice": true`; `extra_tool_sources.py` checks that it is
+  a boolean and copies it into the entry of the hub). Without speaker verification (next section) the source is never
+  offered; `setup.sh` warns about that. Per bot, a source is given to the bots of the `bots` list of its entry, so a
+  source for one bot is its own entry.
 
 ## What the bots remember
 
@@ -247,7 +345,7 @@ forget. `!reset` in a chat removes what is kept of it.
 
 ## Not included
 
-- Group calls and screen sharing need a LiveKit server (Element Call / MatrixRTC). Calls between two people work without
+- Group calls and screen sharing need a LiveKit server (Element Call / MatrixRTC): `../livekit`. Calls between two people work without
   it when the devices can reach each other; across networks they need a TURN server. Calls with a bot are described above.
 - Bridges (for example to the IRC server).
 - Push notifications reach phones through the push gateway of the app vendor; Synapse sends them to it without

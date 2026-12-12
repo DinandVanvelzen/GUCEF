@@ -28,4 +28,7 @@ void PerformChatHubMatrixTests( void );
 /** Speech to text, the utterance collector and the bot that listens to voice messages */
 void PerformChatHubVoiceTests( void );
 
+/** The audio socket: a call whose audio a client moves, with the conversation, tools and rules of a call of the bot */
+void PerformChatHubAudioCallTests( void );
+
 #endif /* GUCEF_CHATHUB_TESTAPP_TESTCHATHUB_H ? */

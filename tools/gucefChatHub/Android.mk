@@ -21,13 +21,17 @@ LOCAL_MODULE := gucefChatHub
 @echo Module name: $(LOCAL_MODULE)
 
 LOCAL_SRC_FILES := \
+  src/gucefChatHub_CAudioCallServer.cpp \
   src/gucefChatHub_CBotCall.cpp \
   src/gucefChatHub_CCallMedia.cpp \
   src/gucefChatHub_CIrcBackend.cpp \
   src/gucefChatHub_CMatrixBackend.cpp \
+  src/gucefChatHub_CSpeakerGate.cpp \
   src/gucefChatHub_CVoiceCatalogue.cpp \
+  src/gucefChatHub_CVoiceprintStore.cpp \
   src/gucefChatHub_IChatBackend.cpp \
   src/gucefChatHub_LlmBot.cpp \
+  src/gucefChatHub_SpeakerSetup.cpp \
   src/gucefChatHub_TextUtils.cpp \
   src/gucefChatHub_main.cpp
 
@@ -37,6 +41,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../platform/gucefAGENTIC/include \
   $(MY_MODULE_PATH)/../../platform/gucefAUDIO/include \
   $(MY_MODULE_PATH)/../../platform/gucefAUDIO/include/c_api \
+  $(MY_MODULE_PATH)/../../platform/gucefAUTH/include \
   $(MY_MODULE_PATH)/../../platform/gucefCOM/include \
   $(MY_MODULE_PATH)/../../platform/gucefCOMCORE/include \
   $(MY_MODULE_PATH)/../../platform/gucefCORE/include \
@@ -55,6 +60,7 @@ LOCAL_CFLAGS := -DMODULE_CONSENSUS_NAME=gucefChatHub -DMODULE_NAME=gucefChatHub
 LOCAL_SHARED_LIBRARIES := \
   gucefAGENTIC \
   gucefAUDIO \
+  gucefAUTH \
   gucefCOM \
   gucefCOMCORE \
   gucefCORE \

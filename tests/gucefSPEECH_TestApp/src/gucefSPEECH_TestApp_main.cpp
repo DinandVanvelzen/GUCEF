@@ -80,6 +80,7 @@ GUCEF_OSMAIN_BEGIN
         PerformSpeechTextTests();
         PerformSpeechConversationTests();
         PerformSpeechEngineTests();
+        PerformSpeakerVerifierTests();
 
         CORE::CLogStreamScope::FlushLogs();
 

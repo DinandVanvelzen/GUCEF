@@ -120,6 +120,7 @@ const char* SDevicesServiceSettings::DefaultCommandTypes = "light,switch,media_p
 const char* SDevicesServiceSettings::TokenLabel = "devices";
 const char* SDevicesServiceSettings::BackendName = "ha";
 const char* SDevicesServiceSettings::WiimBackendName = "wiim";
+const char* SDevicesServiceSettings::RussoundBackendName = "russound";
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -169,6 +170,12 @@ SDevicesServiceSettings::SDevicesServiceSettings( void )
     , wiimCaFile()
     , wiimTlsServerName()
     , wiimAllowUnverifiedTls( false )
+    , russoundHost()
+    , russoundPort( 0 )
+    , russoundControllers( 1 )
+    , russoundZonesPerController( 6 )
+    , russoundZoneNames()
+    , russoundSourceNames()
     , commandTypes()
 {
     SetCommandTypes( DefaultCommandTypes );
@@ -208,9 +215,9 @@ SDevicesServiceSettings::IsUsable( CString& problem ) const
         problem = "the TLS certificate and key go together";
         return false;
     }
-    if ( homeAssistantUrl.IsNULLOrEmpty() && wiimHosts.IsNULLOrEmpty() )
+    if ( homeAssistantUrl.IsNULLOrEmpty() && wiimHosts.IsNULLOrEmpty() && russoundHost.IsNULLOrEmpty() )
     {
-        problem = "there are no devices: give a Home Assistant, WiiM streamers or both";
+        problem = "there are no devices: give a Home Assistant, WiiM streamers, a Russound controller or a combination";
         return false;
     }
     if ( !homeAssistantUrl.IsNULLOrEmpty() )
@@ -240,6 +247,24 @@ SDevicesServiceSettings::IsUsable( CString& problem ) const
             return false;
         }
     }
+    if ( !russoundHost.IsNULLOrEmpty() )
+    {
+        if ( 0 == russoundPort )
+        {
+            problem = "the TCP port of the bridge of the Russound controller is required (--russound-port)";
+            return false;
+        }
+        if ( russoundControllers < 1 || russoundControllers > 6 )
+        {
+            problem = "the Russound controllers chained on the bus are 1 to 6";
+            return false;
+        }
+        if ( russoundZonesPerController < 1 || russoundZonesPerController > 8 )
+        {
+            problem = "the zones of a Russound controller are 1 to 8";
+            return false;
+        }
+    }
     if ( commandTypes.empty() )
     {
         problem = "no capability type takes commands";
@@ -255,6 +280,7 @@ CDevicesService::CDevicesService( CORE::PulseGeneratorPtr pulseGenerator )
     , m_transport()
     , m_backendAdded( false )
     , m_wiimBackendAdded( false )
+    , m_russoundBackendAdded( false )
     , m_toolsRegistered( false )
 {
 }
@@ -285,6 +311,9 @@ CDevicesService::LoadPlugins( CORE::CString& problem )
     // the WiiM backend is needed only for streamers in the settings, which Start() checks
     if ( !global->GetBackendFactory().IsConstructible( "wiim" ) )
         LoadPlugin( "devicecontrolpluginWIIM" );
+    // likewise the Russound backend, for a controller in the settings
+    if ( !global->GetBackendFactory().IsConstructible( "russound" ) )
+        LoadPlugin( "devicecontrolpluginRUSSOUND" );
     if ( !global->GetBackendFactory().IsConstructible( "homeassistant" ) )
         LoadPlugin( "devicecontrolpluginHOMEASSISTANT" );
     if ( !global->GetBackendFactory().IsConstructible( "homeassistant" ) )
@@ -435,6 +464,32 @@ CDevicesService::Start( const SDevicesServiceSettings& settings, CORE::CString& 
         }
         m_wiimBackendAdded = true;
     }
+    if ( !settings.russoundHost.IsNULLOrEmpty() )
+    {
+        if ( !global->GetBackendFactory().IsConstructible( "russound" ) )
+        {
+            problem = "the Russound backend plugin devicecontrolpluginRUSSOUND is not available";
+            return false;
+        }
+        DEVICECONTROL::CDeviceBackendSettings backend;
+        backend.backendType = "russound";
+        backend.name = SDevicesServiceSettings::RussoundBackendName;
+        backend.settingsVersion = 1;
+        backend.settings.SetAttribute( "host", settings.russoundHost );
+        backend.settings.SetAttribute( "port", (UInt32) settings.russoundPort );
+        backend.settings.SetAttribute( "controllers", (UInt32) settings.russoundControllers );
+        backend.settings.SetAttribute( "zonesPerController", (UInt32) settings.russoundZonesPerController );
+        if ( !settings.russoundZoneNames.IsNULLOrEmpty() )
+            backend.settings.SetAttribute( "zoneNames", settings.russoundZoneNames );
+        if ( !settings.russoundSourceNames.IsNULLOrEmpty() )
+            backend.settings.SetAttribute( "sourceNames", settings.russoundSourceNames );
+        if ( !global->AddBackend( backend, problem ) )
+        {
+            problem = "the Russound backend cannot be added: " + problem;
+            return false;
+        }
+        m_russoundBackendAdded = true;
+    }
 
     COM::CMcpImplementationInfo info;
     info.name = "gucefMcpDevices";
@@ -484,16 +539,19 @@ CDevicesService::Stop( void )
         DEVICECONTROL::CDeviceMcpTools::Unregister( m_server.GetToolRegistry() );
         m_toolsRegistered = false;
     }
-    if ( m_backendAdded || m_wiimBackendAdded )
+    if ( m_backendAdded || m_wiimBackendAdded || m_russoundBackendAdded )
     {
         DEVICECONTROL::CDeviceControlGlobal* global = DEVICECONTROL::CDeviceControlGlobal::Instance();
         if ( m_backendAdded )
             global->RemoveBackend( SDevicesServiceSettings::BackendName );
         if ( m_wiimBackendAdded )
             global->RemoveBackend( SDevicesServiceSettings::WiimBackendName );
+        if ( m_russoundBackendAdded )
+            global->RemoveBackend( SDevicesServiceSettings::RussoundBackendName );
         global->GetDeviceAccess().SetPolicy( DEVICECONTROL::CIDeviceAccessPolicyPtr() );
         m_backendAdded = false;
         m_wiimBackendAdded = false;
+        m_russoundBackendAdded = false;
     }
 }
 

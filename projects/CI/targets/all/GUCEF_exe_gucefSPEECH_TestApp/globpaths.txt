@@ -15,5 +15,6 @@ platform/gucefWEB/*
 plugins/CORE/dstorepluginJSONPARSER/*
 plugins/SHARED/pluginglueOPENAI/*
 plugins/SPEECH/speechpluginOPENAI/*
+plugins/SPEECH/speechpluginVOICEPRINT/*
 plugins/SPEECH/speechpluginZONOS/*
 tests/gucefSPEECH_TestApp/*

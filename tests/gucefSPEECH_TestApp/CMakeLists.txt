@@ -16,6 +16,7 @@ set( HEADER_FILES
 )
 
 set( SOURCE_FILES 
+  src/TestSpeakerVerifier.cpp
   src/TestSpeechConversation.cpp
   src/TestSpeechEngines.cpp
   src/TestSpeechText.cpp

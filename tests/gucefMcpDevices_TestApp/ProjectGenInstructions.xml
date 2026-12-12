@@ -4,5 +4,6 @@
     <INCLUDES PLATFORM="All">
         <ITEM NAME="../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp" TYPE="FILE" />
         <ITEM NAME="../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp" TYPE="FILE" />
+        <ITEM NAME="../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp" TYPE="FILE" />
     </INCLUDES>
 </PROJECTGENERATOR>

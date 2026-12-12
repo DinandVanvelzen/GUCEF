@@ -32,6 +32,11 @@
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
 
+#ifndef GUCEF_CORE_LOGGING_H
+#include "gucefCORE_Logging.h"
+#define GUCEF_CORE_LOGGING_H
+#endif /* GUCEF_CORE_LOGGING_H ? */
+
 #include "gucefDEVICECONTROL_CConfigurableDeviceAccessPolicy.h"
 
 /*-------------------------------------------------------------------------//
@@ -342,19 +347,34 @@ CConfigurableDeviceAccessPolicy::LoadConfig( const CORE::CDataNode& config )
 {GUCEF_TRACE;
     TRuleVector rules;
     bool allValid = true;
+    UInt32 ruleNumber = 0;
     // in order: the first rule that applies decides
     const CORE::CDataNode* ruleNode = config.GetFirstChild();
     while ( GUCEF_NULL != ruleNode )
     {
         if ( "Rule" == ruleNode->GetName() )
         {
+            ++ruleNumber;
             CRule rule;
             if ( rule.LoadConfig( *ruleNode ) )
                 rules.push_back( rule );
             else
+            {
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "DeviceAccessPolicy: Rule " + CORE::ToString( ruleNumber ) +
+                    " is not valid: query and command have to be \"allow\", \"deny\" or \"hide\" and sharedDevice \"true\" or \"false\"" );
                 allValid = false;
+            }
         }
         ruleNode = ruleNode->GetNext();
+    }
+
+    // Leaving out one rule changes what the rules after it decide, a deny that is left out can turn into an allow.
+    // A policy with an invalid rule therefore has no rules: every device is hidden and every command denied
+    if ( !allValid )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "DeviceAccessPolicy: The policy has invalid rules, none of its rules are used: "
+            "every device is hidden and every command is denied until the policy is corrected" );
+        rules.clear();
     }
     SetRules( rules );
     return allValid;

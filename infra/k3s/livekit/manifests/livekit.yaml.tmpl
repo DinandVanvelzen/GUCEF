@@ -1,0 +1,19 @@
+# Configuration of the LiveKit SFU. Rendered by ../setup.sh into the Secret livekit-config (it holds the API key).
+port: 7880
+log_level: info
+rtc:
+  tcp_port: ${LIVEKIT_TCP_PORT}
+  udp_port: ${LIVEKIT_UDP_PORT}
+  # the address the clients are told to send media to; the node has no public address of its own to discover
+  use_external_ip: false
+  node_ip: ${LIVEKIT_ADDRESS}
+keys:
+  ${LIVEKIT_API_KEY}: ${LIVEKIT_API_SECRET}
+room:
+  # lk-jwt-service makes the rooms; a token alone does not
+  auto_create: false
+webhook:
+  api_key: ${LIVEKIT_API_KEY}
+  urls:
+    - http://lk-jwt-service.livekit.svc.cluster.local:8080/sfu_webhook
+${LIVEKIT_TURN_YAML}

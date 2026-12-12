@@ -10,7 +10,7 @@
 #
 
 # Packages of the modules gucefChatHub depends on
-set( MODULE_DEPENDENCIES gucefAGENTIC gucefAUDIO gucefCOM gucefCOMCORE gucefCORE gucefHeaders gucefMT gucefSPEECH gucefVFS gucefWEB )
+set( MODULE_DEPENDENCIES gucefAGENTIC gucefAUDIO gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefHeaders gucefMT gucefSPEECH gucefVFS gucefWEB )
 list( REMOVE_DUPLICATES MODULE_DEPENDENCIES )
 foreach( MODULE_DEPENDENCY ${MODULE_DEPENDENCIES} )
   find_package( ${MODULE_DEPENDENCY} CONFIG REQUIRED )

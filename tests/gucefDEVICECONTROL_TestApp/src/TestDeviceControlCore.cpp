@@ -509,6 +509,35 @@ PerformDeviceControlCoreTests( void )
             bad.AddChild( "Rule", GUCEF_DATATYPE_OBJECT )->SetAttribute( "query", "maybe" );
             CConfigurableDeviceAccessPolicy badPolicy;
             ASSERT_FALSE( badPolicy.LoadConfig( bad ) );
+
+            // an invalid deny in front of an allow: without the deny the allow would apply, so no rule is used at all
+            CORE::CDataNode badDeny( "DeviceAccessPolicy", GUCEF_DATATYPE_OBJECT );
+            rule = badDeny.AddChild( "Rule", GUCEF_DATATYPE_OBJECT );
+            rule->SetAttribute( "roles", "child" );
+            rule->SetAttribute( "query", "allow" );
+            rule->SetAttribute( "command", "dney" );
+            rule = badDeny.AddChild( "Rule", GUCEF_DATATYPE_OBJECT );
+            rule->SetAttribute( "query", "allow" );
+            rule->SetAttribute( "command", "allow" );
+            CConfigurableDeviceAccessPolicy badDenyPolicy;
+            ASSERT_FALSE( badDenyPolicy.LoadConfig( badDeny ) );
+            ASSERT_TRUE( badDenyPolicy.GetRules().empty() );
+            ASSERT_TRUE( DEVICE_ACCESS_DENY == badDenyPolicy.AuthorizeCommand( child, *livingPlayer, *livingCap, "volume_set", reason ) );
+            ASSERT_TRUE( DEVICE_ACCESS_DENY == badDenyPolicy.AuthorizeCommand( adult, *livingPlayer, *livingCap, "volume_set", reason ) );
+            ASSERT_TRUE( DEVICE_ACCESS_HIDE == badDenyPolicy.AuthorizeQuery( adult, *livingPlayer, reason ) );
+
+            // a location matches a whole place name, case insensitive, never a part of one
+            CORE::CDataNode byPlace( "DeviceAccessPolicy", GUCEF_DATATYPE_OBJECT );
+            rule = byPlace.AddChild( "Rule", GUCEF_DATATYPE_OBJECT );
+            rule->SetAttribute( "locations", "bed" );
+            rule->SetAttribute( "query", "allow" );
+            rule->SetAttribute( "command", "allow" );
+            CConfigurableDeviceAccessPolicy placePolicy;
+            ASSERT_TRUE( placePolicy.LoadConfig( byPlace ) );
+            CIDevicePtr flowerbedLight = MakeDevice( "test:flowerbed", "Garden", "Flowerbed", CCapabilityTypeNames::Light );
+            CIDevicePtr bedLight = MakeDevice( "test:bed", "First floor", "Bed", CCapabilityTypeNames::Light );
+            ASSERT_TRUE( DEVICE_ACCESS_HIDE == placePolicy.AuthorizeQuery( adult, *flowerbedLight, reason ) );
+            ASSERT_TRUE( DEVICE_ACCESS_ALLOW == placePolicy.AuthorizeQuery( adult, *bedLight, reason ) );
         }
         catch ( ... )
         {

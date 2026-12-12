@@ -35,6 +35,7 @@ filter "ALL"
   include( "plugins/CORE/codecspluginSTBRUMMEHASH" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/DEVICECONTROL/devicecontrolpluginHOMEASSISTANT" )
+  include( "plugins/DEVICECONTROL/devicecontrolpluginRUSSOUND" )
   include( "plugins/DEVICECONTROL/devicecontrolpluginWIIM" )
   include( "tests/gucefDEVICECONTROL_TestApp" )
 
@@ -53,6 +54,7 @@ filter "ANDROID"
   include( "plugins/CORE/codecspluginSTBRUMMEHASH" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/DEVICECONTROL/devicecontrolpluginHOMEASSISTANT" )
+  include( "plugins/DEVICECONTROL/devicecontrolpluginRUSSOUND" )
   include( "plugins/DEVICECONTROL/devicecontrolpluginWIIM" )
   include( "tests/gucefDEVICECONTROL_TestApp" )
 
@@ -71,6 +73,7 @@ filter "ANDROID32"
   include( "plugins/CORE/codecspluginSTBRUMMEHASH" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/DEVICECONTROL/devicecontrolpluginHOMEASSISTANT" )
+  include( "plugins/DEVICECONTROL/devicecontrolpluginRUSSOUND" )
   include( "plugins/DEVICECONTROL/devicecontrolpluginWIIM" )
   include( "tests/gucefDEVICECONTROL_TestApp" )
 
@@ -89,6 +92,7 @@ filter "ANDROID64"
   include( "plugins/CORE/codecspluginSTBRUMMEHASH" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/DEVICECONTROL/devicecontrolpluginHOMEASSISTANT" )
+  include( "plugins/DEVICECONTROL/devicecontrolpluginRUSSOUND" )
   include( "plugins/DEVICECONTROL/devicecontrolpluginWIIM" )
   include( "tests/gucefDEVICECONTROL_TestApp" )
 
@@ -107,6 +111,7 @@ filter "ARDUINO"
   include( "plugins/CORE/codecspluginSTBRUMMEHASH" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/DEVICECONTROL/devicecontrolpluginHOMEASSISTANT" )
+  include( "plugins/DEVICECONTROL/devicecontrolpluginRUSSOUND" )
   include( "plugins/DEVICECONTROL/devicecontrolpluginWIIM" )
   include( "tests/gucefDEVICECONTROL_TestApp" )
 
@@ -125,6 +130,7 @@ filter "EMSCRIPTEN"
   include( "plugins/CORE/codecspluginSTBRUMMEHASH" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/DEVICECONTROL/devicecontrolpluginHOMEASSISTANT" )
+  include( "plugins/DEVICECONTROL/devicecontrolpluginRUSSOUND" )
   include( "plugins/DEVICECONTROL/devicecontrolpluginWIIM" )
   include( "tests/gucefDEVICECONTROL_TestApp" )
 
@@ -143,6 +149,7 @@ filter "EMSCRIPTEN32"
   include( "plugins/CORE/codecspluginSTBRUMMEHASH" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/DEVICECONTROL/devicecontrolpluginHOMEASSISTANT" )
+  include( "plugins/DEVICECONTROL/devicecontrolpluginRUSSOUND" )
   include( "plugins/DEVICECONTROL/devicecontrolpluginWIIM" )
   include( "tests/gucefDEVICECONTROL_TestApp" )
 
@@ -161,6 +168,7 @@ filter "EMSCRIPTEN64"
   include( "plugins/CORE/codecspluginSTBRUMMEHASH" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/DEVICECONTROL/devicecontrolpluginHOMEASSISTANT" )
+  include( "plugins/DEVICECONTROL/devicecontrolpluginRUSSOUND" )
   include( "plugins/DEVICECONTROL/devicecontrolpluginWIIM" )
   include( "tests/gucefDEVICECONTROL_TestApp" )
 
@@ -179,6 +187,7 @@ filter "IOS"
   include( "plugins/CORE/codecspluginSTBRUMMEHASH" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/DEVICECONTROL/devicecontrolpluginHOMEASSISTANT" )
+  include( "plugins/DEVICECONTROL/devicecontrolpluginRUSSOUND" )
   include( "plugins/DEVICECONTROL/devicecontrolpluginWIIM" )
   include( "tests/gucefDEVICECONTROL_TestApp" )
 
@@ -197,6 +206,7 @@ filter "IPHONE"
   include( "plugins/CORE/codecspluginSTBRUMMEHASH" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/DEVICECONTROL/devicecontrolpluginHOMEASSISTANT" )
+  include( "plugins/DEVICECONTROL/devicecontrolpluginRUSSOUND" )
   include( "plugins/DEVICECONTROL/devicecontrolpluginWIIM" )
   include( "tests/gucefDEVICECONTROL_TestApp" )
 
@@ -215,6 +225,7 @@ filter "IPHONEOS"
   include( "plugins/CORE/codecspluginSTBRUMMEHASH" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/DEVICECONTROL/devicecontrolpluginHOMEASSISTANT" )
+  include( "plugins/DEVICECONTROL/devicecontrolpluginRUSSOUND" )
   include( "plugins/DEVICECONTROL/devicecontrolpluginWIIM" )
   include( "tests/gucefDEVICECONTROL_TestApp" )
 
@@ -233,6 +244,7 @@ filter "LINUX"
   include( "plugins/CORE/codecspluginSTBRUMMEHASH" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/DEVICECONTROL/devicecontrolpluginHOMEASSISTANT" )
+  include( "plugins/DEVICECONTROL/devicecontrolpluginRUSSOUND" )
   include( "plugins/DEVICECONTROL/devicecontrolpluginWIIM" )
   include( "tests/gucefDEVICECONTROL_TestApp" )
 
@@ -251,6 +263,7 @@ filter "LINUX32"
   include( "plugins/CORE/codecspluginSTBRUMMEHASH" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/DEVICECONTROL/devicecontrolpluginHOMEASSISTANT" )
+  include( "plugins/DEVICECONTROL/devicecontrolpluginRUSSOUND" )
   include( "plugins/DEVICECONTROL/devicecontrolpluginWIIM" )
   include( "tests/gucefDEVICECONTROL_TestApp" )
 
@@ -269,6 +282,7 @@ filter "LINUX64"
   include( "plugins/CORE/codecspluginSTBRUMMEHASH" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/DEVICECONTROL/devicecontrolpluginHOMEASSISTANT" )
+  include( "plugins/DEVICECONTROL/devicecontrolpluginRUSSOUND" )
   include( "plugins/DEVICECONTROL/devicecontrolpluginWIIM" )
   include( "tests/gucefDEVICECONTROL_TestApp" )
 
@@ -287,6 +301,7 @@ filter "MAC"
   include( "plugins/CORE/codecspluginSTBRUMMEHASH" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/DEVICECONTROL/devicecontrolpluginHOMEASSISTANT" )
+  include( "plugins/DEVICECONTROL/devicecontrolpluginRUSSOUND" )
   include( "plugins/DEVICECONTROL/devicecontrolpluginWIIM" )
   include( "tests/gucefDEVICECONTROL_TestApp" )
 
@@ -305,6 +320,7 @@ filter "MACOS"
   include( "plugins/CORE/codecspluginSTBRUMMEHASH" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/DEVICECONTROL/devicecontrolpluginHOMEASSISTANT" )
+  include( "plugins/DEVICECONTROL/devicecontrolpluginRUSSOUND" )
   include( "plugins/DEVICECONTROL/devicecontrolpluginWIIM" )
   include( "tests/gucefDEVICECONTROL_TestApp" )
 
@@ -323,6 +339,7 @@ filter "MACOSX"
   include( "plugins/CORE/codecspluginSTBRUMMEHASH" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/DEVICECONTROL/devicecontrolpluginHOMEASSISTANT" )
+  include( "plugins/DEVICECONTROL/devicecontrolpluginRUSSOUND" )
   include( "plugins/DEVICECONTROL/devicecontrolpluginWIIM" )
   include( "tests/gucefDEVICECONTROL_TestApp" )
 
@@ -341,6 +358,7 @@ filter "MSWIN"
   include( "plugins/CORE/codecspluginSTBRUMMEHASH" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/DEVICECONTROL/devicecontrolpluginHOMEASSISTANT" )
+  include( "plugins/DEVICECONTROL/devicecontrolpluginRUSSOUND" )
   include( "plugins/DEVICECONTROL/devicecontrolpluginWIIM" )
   include( "tests/gucefDEVICECONTROL_TestApp" )
 
@@ -359,6 +377,7 @@ filter "OSX"
   include( "plugins/CORE/codecspluginSTBRUMMEHASH" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/DEVICECONTROL/devicecontrolpluginHOMEASSISTANT" )
+  include( "plugins/DEVICECONTROL/devicecontrolpluginRUSSOUND" )
   include( "plugins/DEVICECONTROL/devicecontrolpluginWIIM" )
   include( "tests/gucefDEVICECONTROL_TestApp" )
 
@@ -377,6 +396,7 @@ filter "WIN32"
   include( "plugins/CORE/codecspluginSTBRUMMEHASH" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/DEVICECONTROL/devicecontrolpluginHOMEASSISTANT" )
+  include( "plugins/DEVICECONTROL/devicecontrolpluginRUSSOUND" )
   include( "plugins/DEVICECONTROL/devicecontrolpluginWIIM" )
   include( "tests/gucefDEVICECONTROL_TestApp" )
 
@@ -395,6 +415,7 @@ filter "WIN64"
   include( "plugins/CORE/codecspluginSTBRUMMEHASH" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/DEVICECONTROL/devicecontrolpluginHOMEASSISTANT" )
+  include( "plugins/DEVICECONTROL/devicecontrolpluginRUSSOUND" )
   include( "plugins/DEVICECONTROL/devicecontrolpluginWIIM" )
   include( "tests/gucefDEVICECONTROL_TestApp" )
 
@@ -413,5 +434,6 @@ filter "WINDOWS"
   include( "plugins/CORE/codecspluginSTBRUMMEHASH" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/DEVICECONTROL/devicecontrolpluginHOMEASSISTANT" )
+  include( "plugins/DEVICECONTROL/devicecontrolpluginRUSSOUND" )
   include( "plugins/DEVICECONTROL/devicecontrolpluginWIIM" )
   include( "tests/gucefDEVICECONTROL_TestApp" )

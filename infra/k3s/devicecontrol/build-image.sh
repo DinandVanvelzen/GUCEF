@@ -7,7 +7,7 @@
 #
 #   - build: Release, relocatable, in ~/.cache/gucef-mcp-devices/build
 #   - image: the program, its libraries and its plugins (JSON, sha1, the Home
-#     Assistant and WiiM backends) on the Ubuntu release of this machine (the libraries
+#     Assistant, WiiM and Russound backends) on the Ubuntu release of this machine (the libraries
 #     of the build need its C++ runtime)
 #   - k3s: there is no registry, so the image is imported into the containerd
 #     of k3s on this machine (sudo k3s ctr images import, only when k3s does not
@@ -75,7 +75,7 @@ fi
 rm -rf "${CONTEXT_DIR}"
 mkdir -p "${CONTEXT_DIR}"
 "${GUCEF_ROOT}/infra/k3s/cluster-node-installation-media/stage.sh" \
-    "${BUILD_DIR}" "${CONTEXT_DIR}/stage" gucefMcpDevices libdstorepluginJSONPARSER.so libcodecspluginSTBRUMMEHASH.so libdevicecontrolpluginHOMEASSISTANT.so libdevicecontrolpluginWIIM.so >/dev/null || fail "Staging the build failed."
+    "${BUILD_DIR}" "${CONTEXT_DIR}/stage" gucefMcpDevices libdstorepluginJSONPARSER.so libcodecspluginSTBRUMMEHASH.so libdevicecontrolpluginHOMEASSISTANT.so libdevicecontrolpluginWIIM.so libdevicecontrolpluginRUSSOUND.so >/dev/null || fail "Staging the build failed."
 cp "${SCRIPT_DIR}/mcp.dockerfile" "${CONTEXT_DIR}/Dockerfile"
 
 UBUNTU_VERSION="$(. /etc/os-release && echo "${VERSION_ID}")"

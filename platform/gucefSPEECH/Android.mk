@@ -22,14 +22,19 @@ LOCAL_MODULE_FILENAME := libgucefSPEECH
 @echo Module name: $(LOCAL_MODULE)
 
 LOCAL_SRC_FILES := \
+  src/gucefSPEECH_CISpeakerEmbedderBackend.cpp \
   src/gucefSPEECH_CISpeechRecognizerBackend.cpp \
   src/gucefSPEECH_CISpeechSynthesizerBackend.cpp \
   src/gucefSPEECH_CModule.cpp \
   src/gucefSPEECH_CSentenceSplitter.cpp \
   src/gucefSPEECH_CSpeakableText.cpp \
+  src/gucefSPEECH_CSpeakerSession.cpp \
+  src/gucefSPEECH_CSpeakerVerifier.cpp \
   src/gucefSPEECH_CSpeechGlobal.cpp \
   src/gucefSPEECH_CSpeechLanguage.cpp \
   src/gucefSPEECH_CSpokenConversation.cpp \
+  src/gucefSPEECH_CVoiceprint.cpp \
+  src/gucefSPEECH_SpeakerTypes.cpp \
   src/gucefSPEECH_SpeechTypes.cpp
 
 LOCAL_C_INCLUDES := \

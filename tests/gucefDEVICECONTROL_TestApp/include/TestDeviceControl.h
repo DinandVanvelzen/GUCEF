@@ -84,6 +84,8 @@ void PerformHomeAssistantBackendTests( void );
 /** The WiiM backend against fake WiiM streamers, and its devices next to those of a fake Home Assistant */
 void PerformWiimBackendTests( void );
 
+void PerformRussoundBackendTests( void );
+
 /** The MCP tools over the registry, with the Home Assistant backend against a fake Home Assistant */
 void PerformDeviceMcpToolsTests( void );
 

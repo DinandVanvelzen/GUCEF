@@ -85,7 +85,7 @@ no engine API, no HTTP; engine APIs in plugins; gucefAUDIO: no networking).
 | Sentence splitting and markdown cleanup (`text.js` 4-74, not in the hub yet) | gucefSPEECH `CSentenceSplitter`, `CSpeakableText` | gupSpeechService `Synthesize` (`mcp-speech.md` 5.2 cuts text into sentences), gupMcpSpeech `speak`, the turn loop | Language neutral rules plus the abbreviation list of `text.js` 6 (English and Dutch) |
 | Language names and codes (`text.js` 76-92, `services.js` 61-73) | gucefSPEECH `CSpeechLanguage` (ISO 639-1 normalising, "detect among expected languages" retry) | gupMcpSpeech warning on unexpected language, the service | The engine specific codes (`en_us`, `en_gb`, `nl`) are the ZONOS plugin's |
 | PCM conversion and resampling of a stream (float 44.1 kHz or 22.05 kHz → 48 kHz for Opus; 48 kHz → 16 kHz) | gucefAUDIO `CPcmStreamConverter` over `CAudioConverter` and `CSincResampler` | gupSpeechService (16 bit output), gupMcpSpeech (files, speakers), games | Audio, not speech. Block by block with state; `CAudioConverter::Convert()` is whole buffer only |
-| Opus decode and loss handling of `CBotCall` (147-178) | stays in the hub for now | - | The general answer is `CVoiceReceiver` with the headless pull of `mcp-speech.md` 4.3; when that exists, `CBotCall` uses it and its own decode goes |
+| Opus decode and loss handling of `CBotCall` (147-178) | stays in the hub | - | The general answer is `CVoiceReceiver` with the headless pull of `mcp-speech.md` 4.3; when that exists, `CBotCall` uses it and its own decode goes |
 | The send side: framing, encoding, RTP fields, pacing | gucefAUDIO `CVoiceSender`, fed headless (`mcp-speech.md` 4.3 "feeding a CVoiceSender with PCM blocks that do not come from a capture device") | gupSpeechService live speaking, games | No new class if the headless feed works (WP-V2 checks it); otherwise a small `CVoicePcmSender` in gucefAUDIO |
 | SRTP send, RTP to the caller, sendrecv SDP | gucefWEB `CWebRtcEndpoint`, `CWebRtcSdp` | any WebRTC user of gucefWEB | Section 4 |
 | The conversation turn loop (listen, transcribe, answer, speak, barge in, echo guard, what was heard) | gucefSPEECH `CSpokenConversation` | gupSpeechService conversation mode, a satellite without a browser (`voice/README.md` "Why this design"), games | The answering is an interface the application implements (the hub: its LLM bot) |
@@ -521,7 +521,7 @@ kept as PCM, so they play even when the engine went down after that.
 `SWebRtcAnswerSettings` gains:
 
 ```cpp
-UInt32 sendSsrc;            /**< 0: the answer does not send (recvonly, as now) */
+UInt32 sendSsrc;            /**< 0: the answer does not send (recvonly) */
 CORE::CString cname;        /**< random 16 characters per call */
 CORE::CString streamId;     /**< msid stream id, random */
 CORE::CString trackId;      /**< msid track id, random */
@@ -546,7 +546,7 @@ class IWebRtcAudioSink { ... virtual void OnWebRtcSendReady( UInt32 sessionId, U
 class CWebRtcEndpoint
 {
     public:
-    /** As now; 'canSend' makes the answer sendrecv with a fresh SSRC (GetSendSsrc()) */
+    /** 'canSend' makes the answer sendrecv with a fresh SSRC (GetSendSsrc()); without it the answer is recvonly */
     UInt32 AcceptOffer( const CString& offerSdp, IWebRtcAudioSink* sink, bool canSend, CString& answerSdp, CString& error );
     /** 0 when the call does not send */
     UInt32 GetSendSsrc( UInt32 sessionId ) const;
@@ -592,7 +592,7 @@ class CWebRtcEndpoint
 ### 5.1 The media path of one call
 
 ```
- caller -- SRTP --> CWebRtcEndpoint --OnWebRtcAudio--> CBotCall: Opus decode 16 kHz (as now)
+ caller -- SRTP --> CWebRtcEndpoint --OnWebRtcAudio--> CBotCall: Opus decode 16 kHz
                        (media thread)                     --> CSpokenConversation::ProcessInput
                                                        every 10 ms tick on the media thread:
                                                           ReadOutput 48 kHz --> CVoiceSender (headless feed)
@@ -633,7 +633,7 @@ class CWebRtcEndpoint
   - `OnAnswerHeard` puts what was heard into the history (with " ... (interrupted)" when cut), not what was written:
     the model must not believe it said what the person never heard.
   - `OnHeard` / `OnAnswerWritten`: with `callTranscript` on (default), "I heard: ..." and the answer are posted in the
-    chat, as the hub does now; the conversation's busy rule for recordings (`LlmBot.cpp` 610-613) does not apply to a
+    chat, as the hub does for calls without a voice; the conversation's busy rule for recordings (`LlmBot.cpp` 610-613) does not apply to a
     call, whose turns are serialised by the conversation itself.
   - `OnConversationError( STAGE_SYNTHESIS )`: the answer is posted as text with "(I could not speak this)".
 - `ChatStream()` in `LlmVendorClient`: `stream: true` for the OpenAI style vendors (deltas in
@@ -645,7 +645,7 @@ class CWebRtcEndpoint
 - Greeting: at `OnCallConnected`, after DTLS: the bot's `voice.greeting` ("Hello, this is Jarvis.") is spoken; it was
   synthesised at the first call and kept per bot. The text "I'm listening..." (`LlmBot.cpp` 481) becomes "I'm
   listening; I answer by voice and write it here too." for a speaking bot.
-- Commands while in a call: `!stop` in the chat interrupts the speech (`Interrupt()`), `!reset` as now.
+- Commands while in a call: `!stop` in the chat interrupts the speech (`Interrupt()`), `!reset` as in a chat.
 - Limits: `voice.maxCallMinutes` (default 30): the bot says goodbye and hangs up; at most 2 calls per bot stay
   (`LlmBot.cpp` 404); a call is refused when neither recogniser nor synthesiser can be created.
 
@@ -663,7 +663,7 @@ Hub level (`hub.json`), the engines (secrets from environment variables, as toda
 `stt.backend` defaults to `openai`, so a configuration of today keeps working. `stt` and `tts` are read into
 `SPEECH::CSpeechEngineSettings`.
 
-Per bot, `voice` (absent: the bot hears calls and answers in text, as now):
+Per bot, `voice` (absent: the bot hears calls and answers in text):
 
 ```json
 "voice": { "speak": true, "voice": "Rupert", "language": "", "english": "en-GB", "languages": "en,nl",
@@ -828,11 +828,11 @@ engine part, so that work package shrinks to the contract, the service and the c
 2. **Calling from the phone.** Element X calls through Element Call (MatrixRTC with a LiveKit server) and cannot
    call the bot; Element Classic makes the legacy calls the bot answers but leaves the stores on 31.12.2026 (installed
    copies keep working). Choose: (a) Element Classic as installed on the family's phones plus Element Web in the
-   phone's browser, now (recommended for the first phase); (b) additionally, later, a MatrixRTC participant in the
+   phone's browser (recommended for the first phase); (b) additionally, later, a MatrixRTC participant in the
    hub (it joins a LiveKit room as a WebRTC client with full ICE and the LiveKit signalling): a separate design and a
    LiveKit deployment, worth it only if Element X is the family's app.
-3. **Reach outside the home.** The phone must reach the node's UDP port 30510 directly. Is the home network enough
-   for now, with a VPN as the way from outside, or is a TURN server wanted
+3. **Reach outside the home.** The phone must reach the node's UDP port 30510 directly. Is the home network enough,
+   with a VPN as the way from outside, or is a TURN server wanted
    (the bot's endpoint would then also need to handle relayed candidates, which ICE lite does with no change, but the
    TURN server needs its own deployment and credentials)?
 

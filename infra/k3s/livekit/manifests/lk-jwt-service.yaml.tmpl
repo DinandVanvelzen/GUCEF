@@ -1,0 +1,99 @@
+# lk-jwt-service: the MatrixRTC authorization service. An application service of the Matrix server: Synapse hands it the
+# token requests of the clients. Rendered by ../setup.sh (placeholders ${...}).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lk-jwt-service
+  namespace: livekit
+  labels:
+    app: lk-jwt-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: lk-jwt-service
+  template:
+    metadata:
+      labels:
+        app: lk-jwt-service
+      annotations:
+        gucef.org/config-hash: "${LIVEKIT_JWT_CONFIG_HASH}"
+    spec:
+      # the pod does not use the Kubernetes API
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+      # the public name of the Matrix server, for the pods that call it: it is the address of the node, where Traefik is
+      hostAliases:
+        - ip: "${LIVEKIT_HOST_ADDRESS}"
+          hostnames: ["${LIVEKIT_HOST}"]
+      containers:
+        - name: lk-jwt-service
+          image: ${LIVEKIT_JWT_IMAGE}
+          env:
+            - name: LIVEKIT_URL
+              value: "${LIVEKIT_SFU_URL}"
+            - name: LIVEKIT_KEY
+              valueFrom: { secretKeyRef: { name: livekit-credentials, key: API_KEY } }
+            - name: LIVEKIT_SECRET
+              valueFrom: { secretKeyRef: { name: livekit-credentials, key: API_SECRET } }
+            - name: LIVEKIT_AS_TOKEN
+              valueFrom: { secretKeyRef: { name: livekit-credentials, key: AS_TOKEN } }
+            - name: LIVEKIT_HS_TOKEN
+              valueFrom: { secretKeyRef: { name: livekit-credentials, key: HS_TOKEN } }
+            - name: LIVEKIT_HS_SERVER_NAME
+              value: "${LIVEKIT_SERVER_NAME}"
+            # the legacy endpoints (/sfu/get) of this one server only; the Matrix server forwards the stable ones
+            - name: LIVEKIT_FULL_ACCESS_HOMESERVERS
+              value: "${LIVEKIT_SERVER_NAME}"
+            # nobody of another server publishes: this is a closed family server
+            - name: LIVEKIT_REMOTE_CAN_PUBLISH_HOMESERVERS
+              value: ""
+            - name: LIVEKIT_JWT_BIND
+              value: ":8080"
+${LIVEKIT_JWT_TLS_ENV_YAML}
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            periodSeconds: 30
+            failureThreshold: 4
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+${LIVEKIT_CA_VOLUMEMOUNT_YAML}
+${LIVEKIT_CA_VOLUME_YAML}
+---
+# In-cluster address: lk-jwt-service.livekit.svc.cluster.local:8080. The Matrix server forwards /rtc/livekit to it and the
+# SFU posts its webhooks to /sfu_webhook.
+apiVersion: v1
+kind: Service
+metadata:
+  name: lk-jwt-service
+  namespace: livekit
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+  selector:
+    app: lk-jwt-service

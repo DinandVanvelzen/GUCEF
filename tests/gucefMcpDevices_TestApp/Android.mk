@@ -23,6 +23,7 @@ LOCAL_MODULE := gucefMcpDevices_TestApp
 LOCAL_SRC_FILES := \
   ../../tools/gucefMcpDevices/src/gucefMcpDevices_CDevicesService.cpp \
   ../gucefDEVICECONTROL_TestApp/src/TestFakeHomeAssistant.cpp \
+  ../gucefDEVICECONTROL_TestApp/src/TestFakeRussound.cpp \
   src/TestMcpDevicesService.cpp \
   src/gucefMcpDevices_TestApp_main.cpp
 

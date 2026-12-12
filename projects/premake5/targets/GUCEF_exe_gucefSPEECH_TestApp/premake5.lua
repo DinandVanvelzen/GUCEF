@@ -36,6 +36,7 @@ filter "ALL"
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/SHARED/pluginglueOPENAI" )
   include( "plugins/SPEECH/speechpluginOPENAI" )
+  include( "plugins/SPEECH/speechpluginVOICEPRINT" )
   include( "plugins/SPEECH/speechpluginZONOS" )
   include( "tests/gucefSPEECH_TestApp" )
 
@@ -55,6 +56,7 @@ filter "ANDROID"
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/SHARED/pluginglueOPENAI" )
   include( "plugins/SPEECH/speechpluginOPENAI" )
+  include( "plugins/SPEECH/speechpluginVOICEPRINT" )
   include( "plugins/SPEECH/speechpluginZONOS" )
   include( "tests/gucefSPEECH_TestApp" )
 
@@ -74,6 +76,7 @@ filter "ANDROID32"
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/SHARED/pluginglueOPENAI" )
   include( "plugins/SPEECH/speechpluginOPENAI" )
+  include( "plugins/SPEECH/speechpluginVOICEPRINT" )
   include( "plugins/SPEECH/speechpluginZONOS" )
   include( "tests/gucefSPEECH_TestApp" )
 
@@ -93,6 +96,7 @@ filter "ANDROID64"
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/SHARED/pluginglueOPENAI" )
   include( "plugins/SPEECH/speechpluginOPENAI" )
+  include( "plugins/SPEECH/speechpluginVOICEPRINT" )
   include( "plugins/SPEECH/speechpluginZONOS" )
   include( "tests/gucefSPEECH_TestApp" )
 
@@ -112,6 +116,7 @@ filter "ARDUINO"
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/SHARED/pluginglueOPENAI" )
   include( "plugins/SPEECH/speechpluginOPENAI" )
+  include( "plugins/SPEECH/speechpluginVOICEPRINT" )
   include( "plugins/SPEECH/speechpluginZONOS" )
   include( "tests/gucefSPEECH_TestApp" )
 
@@ -131,6 +136,7 @@ filter "EMSCRIPTEN"
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/SHARED/pluginglueOPENAI" )
   include( "plugins/SPEECH/speechpluginOPENAI" )
+  include( "plugins/SPEECH/speechpluginVOICEPRINT" )
   include( "plugins/SPEECH/speechpluginZONOS" )
   include( "tests/gucefSPEECH_TestApp" )
 
@@ -150,6 +156,7 @@ filter "EMSCRIPTEN32"
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/SHARED/pluginglueOPENAI" )
   include( "plugins/SPEECH/speechpluginOPENAI" )
+  include( "plugins/SPEECH/speechpluginVOICEPRINT" )
   include( "plugins/SPEECH/speechpluginZONOS" )
   include( "tests/gucefSPEECH_TestApp" )
 
@@ -169,6 +176,7 @@ filter "EMSCRIPTEN64"
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/SHARED/pluginglueOPENAI" )
   include( "plugins/SPEECH/speechpluginOPENAI" )
+  include( "plugins/SPEECH/speechpluginVOICEPRINT" )
   include( "plugins/SPEECH/speechpluginZONOS" )
   include( "tests/gucefSPEECH_TestApp" )
 
@@ -188,6 +196,7 @@ filter "IOS"
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/SHARED/pluginglueOPENAI" )
   include( "plugins/SPEECH/speechpluginOPENAI" )
+  include( "plugins/SPEECH/speechpluginVOICEPRINT" )
   include( "plugins/SPEECH/speechpluginZONOS" )
   include( "tests/gucefSPEECH_TestApp" )
 
@@ -207,6 +216,7 @@ filter "IPHONE"
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/SHARED/pluginglueOPENAI" )
   include( "plugins/SPEECH/speechpluginOPENAI" )
+  include( "plugins/SPEECH/speechpluginVOICEPRINT" )
   include( "plugins/SPEECH/speechpluginZONOS" )
   include( "tests/gucefSPEECH_TestApp" )
 
@@ -226,6 +236,7 @@ filter "IPHONEOS"
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/SHARED/pluginglueOPENAI" )
   include( "plugins/SPEECH/speechpluginOPENAI" )
+  include( "plugins/SPEECH/speechpluginVOICEPRINT" )
   include( "plugins/SPEECH/speechpluginZONOS" )
   include( "tests/gucefSPEECH_TestApp" )
 
@@ -245,6 +256,7 @@ filter "LINUX"
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/SHARED/pluginglueOPENAI" )
   include( "plugins/SPEECH/speechpluginOPENAI" )
+  include( "plugins/SPEECH/speechpluginVOICEPRINT" )
   include( "plugins/SPEECH/speechpluginZONOS" )
   include( "tests/gucefSPEECH_TestApp" )
 
@@ -264,6 +276,7 @@ filter "LINUX32"
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/SHARED/pluginglueOPENAI" )
   include( "plugins/SPEECH/speechpluginOPENAI" )
+  include( "plugins/SPEECH/speechpluginVOICEPRINT" )
   include( "plugins/SPEECH/speechpluginZONOS" )
   include( "tests/gucefSPEECH_TestApp" )
 
@@ -283,6 +296,7 @@ filter "LINUX64"
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/SHARED/pluginglueOPENAI" )
   include( "plugins/SPEECH/speechpluginOPENAI" )
+  include( "plugins/SPEECH/speechpluginVOICEPRINT" )
   include( "plugins/SPEECH/speechpluginZONOS" )
   include( "tests/gucefSPEECH_TestApp" )
 
@@ -302,6 +316,7 @@ filter "MAC"
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/SHARED/pluginglueOPENAI" )
   include( "plugins/SPEECH/speechpluginOPENAI" )
+  include( "plugins/SPEECH/speechpluginVOICEPRINT" )
   include( "plugins/SPEECH/speechpluginZONOS" )
   include( "tests/gucefSPEECH_TestApp" )
 
@@ -321,6 +336,7 @@ filter "MACOS"
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/SHARED/pluginglueOPENAI" )
   include( "plugins/SPEECH/speechpluginOPENAI" )
+  include( "plugins/SPEECH/speechpluginVOICEPRINT" )
   include( "plugins/SPEECH/speechpluginZONOS" )
   include( "tests/gucefSPEECH_TestApp" )
 
@@ -340,6 +356,7 @@ filter "MACOSX"
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/SHARED/pluginglueOPENAI" )
   include( "plugins/SPEECH/speechpluginOPENAI" )
+  include( "plugins/SPEECH/speechpluginVOICEPRINT" )
   include( "plugins/SPEECH/speechpluginZONOS" )
   include( "tests/gucefSPEECH_TestApp" )
 
@@ -359,6 +376,7 @@ filter "MSWIN"
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/SHARED/pluginglueOPENAI" )
   include( "plugins/SPEECH/speechpluginOPENAI" )
+  include( "plugins/SPEECH/speechpluginVOICEPRINT" )
   include( "plugins/SPEECH/speechpluginZONOS" )
   include( "tests/gucefSPEECH_TestApp" )
 
@@ -378,6 +396,7 @@ filter "OSX"
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/SHARED/pluginglueOPENAI" )
   include( "plugins/SPEECH/speechpluginOPENAI" )
+  include( "plugins/SPEECH/speechpluginVOICEPRINT" )
   include( "plugins/SPEECH/speechpluginZONOS" )
   include( "tests/gucefSPEECH_TestApp" )
 
@@ -397,6 +416,7 @@ filter "WIN32"
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/SHARED/pluginglueOPENAI" )
   include( "plugins/SPEECH/speechpluginOPENAI" )
+  include( "plugins/SPEECH/speechpluginVOICEPRINT" )
   include( "plugins/SPEECH/speechpluginZONOS" )
   include( "tests/gucefSPEECH_TestApp" )
 
@@ -416,6 +436,7 @@ filter "WIN64"
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/SHARED/pluginglueOPENAI" )
   include( "plugins/SPEECH/speechpluginOPENAI" )
+  include( "plugins/SPEECH/speechpluginVOICEPRINT" )
   include( "plugins/SPEECH/speechpluginZONOS" )
   include( "tests/gucefSPEECH_TestApp" )
 
@@ -435,5 +456,6 @@ filter "WINDOWS"
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/SHARED/pluginglueOPENAI" )
   include( "plugins/SPEECH/speechpluginOPENAI" )
+  include( "plugins/SPEECH/speechpluginVOICEPRINT" )
   include( "plugins/SPEECH/speechpluginZONOS" )
   include( "tests/gucefSPEECH_TestApp" )

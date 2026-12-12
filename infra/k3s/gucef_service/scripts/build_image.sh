@@ -13,9 +13,9 @@
 #   --tag TAG          the image tag (default: the short hashes of the checkouts joined with '-', with -dirty when one
 #                      has uncommitted changes)
 #   --dev-image IMAGE  the GUCEF development image of the build stage (default vanvelzen/github-gucef-dev-base:latest);
-#                      with buildkit it may be a registry reference, such as 172.16.1.125:32001/ci/gucef-dev-base:latest
+#                      with buildkit it may be a registry reference, such as registry.example:32001/ci/gucef-dev-base:latest
 #   --runtime-base REPOSITORY  the repository of the runtime base image, used with the Debian release of the development
-#                      image as its tag (default bitnami/minideb; for example 172.16.1.125:32001/ci/minideb)
+#                      image as its tag (default bitnami/minideb; for example registry.example:32001/ci/minideb)
 #   --deb FILE         repeatable: make the image from Debian packages (<package>_<version>_<arch>.deb, built by
 #                      projects/CI/scripts/ci_deb.sh) instead of building from source: no development image is used. The
 #                      first is that of the program, the others are the GUCEF packages it depends on, all of them
@@ -144,7 +144,7 @@ case "$BUILDER" in
     auto|docker|buildkit) ;;
     *) usage_error "--builder takes auto, docker or buildkit, not '$BUILDER'" ;;
 esac
-[ -z "$REGISTRY" ] || gs_registry_valid "$REGISTRY" || usage_error "--registry '$REGISTRY' is not HOST[:PORT][/PATH] (for example 172.16.1.125:32001/ci)"
+[ -z "$REGISTRY" ] || gs_registry_valid "$REGISTRY" || usage_error "--registry '$REGISTRY' is not HOST[:PORT][/PATH] (for example registry.example:32001/ci)"
 ! $PUSH || [ -n "$REGISTRY" ] || usage_error "--push needs --registry"
 [ ${#ALSO_TAGS[@]} -eq 0 ] || $PUSH || usage_error "--also-tag needs --push"
 [ -z "$DIGEST_FILE" ] || $PUSH || usage_error "--digest-file needs --push"

@@ -43,6 +43,7 @@
 #include "gucefAGENTIC_CIAgentSessionStore.h"
 #include "gucefAGENTIC_CIAgentToolProvider.h"
 #include "gucefAGENTIC_CDelegatedTasks.h"
+#include "gucefChatHub_CSpeakerGate.h"
 
 namespace GUCEFChatHub {
 
@@ -108,8 +109,14 @@ struct SBotToolSource
     GUCEF::CORE::CString specialist;                    /**< "web" or "assets": the bot does not get the tools themselves but one tool, an agent that looks things up with them; empty: the tools */
     bool background;                                    /**< its tools take long: in a private chat or call they run in the background, the conversation goes on and the person is
                                                              told when they are done. Not for a source whose results are content from outside */
+    bool localModelOnly;                                /**< its tools are offered only to a bot whose model runs on this machine or network (CLlmBot::IsLocalModel()), never to a cloud
+                                                             vendor: a request that is not answered by such a model gets none of them */
+    bool privateResults;                                /**< what its tools return stays out of the chat and the saved conversation: see CLlmBot, "Private results". Such a source
+                                                             never runs in the background, is never offered in a room, and the pictures its tools make are not shown */
+    bool needsVoice;                                    /**< offered only for a spoken turn (call or voice message) whose own speaker check passed (SBotSettings::speaker).
+                                                             Typed text never qualifies. Without a speaker gate only CLlmBot::NoteVoiceVerified() within speakerWindowSecs does */
 
-    SBotToolSource( void ) : name(), provider(), users(), inRooms( false ), specialist(), background( false ) {}
+    SBotToolSource( void ) : name(), provider(), users(), inRooms( false ), specialist(), background( false ), localModelOnly( false ), privateResults( false ), needsVoice( false ) {}
 };
 typedef std::vector< SBotToolSource > TBotToolSourceVector;
 
@@ -136,6 +143,8 @@ struct SBotSettings
     GUCEF::AGENTIC::CDelegatedTasksPtr tasks;           /**< longer jobs it can start in the background for people; empty: none */
     GUCEF::CORE::CString::StringVector taskUsers;       /**< the accounts that may start them, in private chats and calls only. Empty: nobody */
     GUCEF::AGENTIC::CIAgentSessionStorePtr sessions;    /**< where conversations are kept across restarts; empty: in memory only */
+    GUCEF::UInt32 speakerWindowSecs;                    /**< without a speaker gate: how long a CLlmBot::NoteVoiceVerified() counts for the sources that need voice */
+    TSpeakerGatePtr speaker;                            /**< the speaker verification of spoken turns; empty: none, and a source that needs voice is offered only after a NoteVoiceVerified() from elsewhere */
 
     SBotSettings( void );
 };

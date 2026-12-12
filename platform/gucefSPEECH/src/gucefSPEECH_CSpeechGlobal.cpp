@@ -98,6 +98,7 @@ CSpeechGlobal::Deinstance( void )
 CSpeechGlobal::CSpeechGlobal( void )
     : m_recognizerFactory( GUCEF_NULL )
     , m_synthesizerFactory( GUCEF_NULL )
+    , m_embedderFactory( GUCEF_NULL )
 {GUCEF_TRACE;
 
     // The module we depend on
@@ -107,6 +108,7 @@ CSpeechGlobal::CSpeechGlobal( void )
 
     m_recognizerFactory = GUCEF_NEW CSpeechRecognizerBackendFactory();
     m_synthesizerFactory = GUCEF_NEW CSpeechSynthesizerBackendFactory();
+    m_embedderFactory = GUCEF_NEW CSpeakerEmbedderBackendFactory();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -116,6 +118,8 @@ CSpeechGlobal::~CSpeechGlobal()
 
     GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "gucefSPEECH Global systems shutting down" );
 
+    GUCEF_DELETE m_embedderFactory;
+    m_embedderFactory = GUCEF_NULL;
     GUCEF_DELETE m_synthesizerFactory;
     m_synthesizerFactory = GUCEF_NULL;
     GUCEF_DELETE m_recognizerFactory;
@@ -138,6 +142,15 @@ CSpeechGlobal::GetSynthesizerBackendFactory( void )
 {GUCEF_TRACE;
 
     return *m_synthesizerFactory;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CSpeakerEmbedderBackendFactory&
+CSpeechGlobal::GetSpeakerEmbedderBackendFactory( void )
+{GUCEF_TRACE;
+
+    return *m_embedderFactory;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -226,6 +239,52 @@ CSpeechGlobal::CreateSynthesizer( const CSpeechEngineSettings& settings     ,
             error += ": " + backendError;
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CSpeechGlobal: " + error );
         backend = CISpeechSynthesizerBackendPtr();
+        return false;
+    }
+
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CSpeechGlobal::CreateSpeakerEmbedder( const CSpeechEngineSettings& settings    ,
+                                      CISpeakerEmbedderBackendPtr& backend     ,
+                                      CString& error                           )
+{GUCEF_TRACE;
+
+    backend = CISpeakerEmbedderBackendPtr();
+
+    if ( settings.backend.IsNULLOrEmpty() )
+    {
+        error = "no backend name is set for the speaker embedder";
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CSpeechGlobal: " + error );
+        return false;
+    }
+
+    if ( !m_embedderFactory->IsConstructible( settings.backend ) )
+    {
+        error = "no speaker embedder backend named \"" + settings.backend + "\" is registered, its plugin may not be loaded";
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CSpeechGlobal: " + error );
+        return false;
+    }
+
+    backend = m_embedderFactory->Create( settings.backend );
+    if ( backend.IsNULL() )
+    {
+        error = "the speaker embedder backend \"" + settings.backend + "\" did not construct";
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CSpeechGlobal: " + error );
+        return false;
+    }
+
+    CString backendError;
+    if ( !backend->Configure( settings, backendError ) )
+    {
+        error = "the speaker embedder backend \"" + settings.backend + "\" does not take these settings";
+        if ( !backendError.IsNULLOrEmpty() )
+            error += ": " + backendError;
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CSpeechGlobal: " + error );
+        backend = CISpeakerEmbedderBackendPtr();
         return false;
     }
 

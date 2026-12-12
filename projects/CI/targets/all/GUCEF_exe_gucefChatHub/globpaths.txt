@@ -1,8 +1,11 @@
 common/include/*
 dependencies/json-builder/*
 dependencies/json-parser/*
+dependencies/monocypher/*
+dependencies/stbrumme-hash-library/*
 platform/gucefAGENTIC/*
 platform/gucefAUDIO/*
+platform/gucefAUTH/*
 platform/gucefCOM/*
 platform/gucefCOMCORE/*
 platform/gucefCORE/*
@@ -12,8 +15,11 @@ platform/gucefMT/*
 platform/gucefSPEECH/*
 platform/gucefVFS/*
 platform/gucefWEB/*
+plugins/CORE/codecspluginMONOCYPHER/*
+plugins/CORE/codecspluginSTBRUMMEHASH/*
 plugins/CORE/dstorepluginJSONPARSER/*
 plugins/SHARED/pluginglueOPENAI/*
 plugins/SPEECH/speechpluginOPENAI/*
+plugins/SPEECH/speechpluginVOICEPRINT/*
 plugins/SPEECH/speechpluginZONOS/*
 tools/gucefChatHub/*

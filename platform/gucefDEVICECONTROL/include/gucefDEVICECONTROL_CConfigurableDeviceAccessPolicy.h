@@ -65,9 +65,12 @@ namespace DEVICECONTROL {
  *    </DeviceAccessPolicy>
  *
  *  Each condition is a comma separated list; empty or "*" matches everything:
- *    subjects, roles (the caller has one of them), devices (device ids), locations (a place of the device location),
- *    capabilityTypes, commands, sharedDevice ("true", "false", empty for either).
+ *    subjects, roles (the caller has one of them), devices (device ids), locations (the whole name of one of the places
+ *    of the device location, case insensitive: "bed" does not match "Flowerbed"), capabilityTypes, commands,
+ *    sharedDevice ("true", "false", empty for either).
  *  query and command are "allow", "deny" or "hide"; a rule without one says nothing about that action.
+ *  A policy with a rule that is not valid uses none of its rules, so that everything is hidden and denied: leaving out
+ *  only that rule would change what the rules after it decide. LoadConfig() then returns false and logs which rule.
  *  For a query, capabilityTypes and commands match a device that has a capability of one of the types.
  */
 class GUCEF_DEVICECONTROL_EXPORT_CPP CConfigurableDeviceAccessPolicy : public CIDeviceAccessPolicy ,

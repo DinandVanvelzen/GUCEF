@@ -14,6 +14,7 @@
 set( HEADER_FILES 
   include/TestDeviceControl.h
   include/TestFakeHomeAssistant.h
+  include/TestFakeRussound.h
   include/TestFakeWiim.h
 )
 
@@ -21,8 +22,10 @@ set( SOURCE_FILES
   src/TestDeviceControlCore.cpp
   src/TestDeviceMcpTools.cpp
   src/TestFakeHomeAssistant.cpp
+  src/TestFakeRussound.cpp
   src/TestFakeWiim.cpp
   src/TestHomeAssistantBackend.cpp
+  src/TestRussoundBackend.cpp
   src/TestWiimBackend.cpp
   src/gucefDEVICECONTROL_TestApp_main.cpp
 )
@@ -42,8 +45,8 @@ if ( WIN32 )
 else()
   add_executable( ${MODULE_NAME} ${ALL_FILES} )
 endif()
-add_dependencies( ${MODULE_NAME} gucefCOM gucefCOMCORE gucefCORE gucefDEVICECONTROL gucefMT gucefWEB )
-target_link_libraries( ${MODULE_NAME} PUBLIC gucefCOM gucefCOMCORE gucefCORE gucefDEVICECONTROL gucefMT gucefWEB )
+add_dependencies( ${MODULE_NAME} devicecontrolpluginRUSSOUND gucefCOM gucefCOMCORE gucefCORE gucefDEVICECONTROL gucefMT gucefWEB )
+target_link_libraries( ${MODULE_NAME} PUBLIC devicecontrolpluginRUSSOUND gucefCOM gucefCOMCORE gucefCORE gucefDEVICECONTROL gucefMT gucefWEB )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_DEVICECONTROL_TESTAPP_BUILD_MODULE;MODULE_CONSENSUS_NAME=gucefDEVICECONTROL_TestApp;MODULE_NAME=gucefDEVICECONTROL_TestApp" )
 
 GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
@@ -56,6 +59,7 @@ GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/inclu
 GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
 GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
 GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
+GUCEF_dependency_include_directories( devicecontrolpluginRUSSOUND ../../plugins/DEVICECONTROL/devicecontrolpluginRUSSOUND/include )
 include_directories( include )
 
 if ( ANDROID32 )

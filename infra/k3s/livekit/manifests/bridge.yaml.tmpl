@@ -1,0 +1,63 @@
+# The call bridge: Element Call (MatrixRTC) calls to a bot. Rendered by ../setup.sh (placeholders ${...}).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lk-bridge
+  namespace: livekit
+  labels:
+    app: lk-bridge
+spec:
+  replicas: 1
+  # one set of calls at a time
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: lk-bridge
+  template:
+    metadata:
+      labels:
+        app: lk-bridge
+      annotations:
+        gucef.org/config-hash: "${LIVEKIT_BRIDGE_CONFIG_HASH}"
+    spec:
+      # the pod does not use the Kubernetes API
+      automountServiceAccountToken: false
+      # Never: the image is imported into the containerd of this node only
+      nodeSelector:
+        kubernetes.io/hostname: ${LIVEKIT_BRIDGE_NODE}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+      containers:
+        - name: bridge
+          image: ${LIVEKIT_BRIDGE_IMAGE}
+          imagePullPolicy: Never
+          args: ["--config", "/etc/lk-bridge/bridge.json"]
+          envFrom:
+            - secretRef:
+                name: livekit-bridge-secrets
+          resources:
+            requests:
+              cpu: 20m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: config
+              mountPath: /etc/lk-bridge
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: config
+          configMap:
+            name: livekit-bridge-config
+        - name: tmp
+          emptyDir: {}

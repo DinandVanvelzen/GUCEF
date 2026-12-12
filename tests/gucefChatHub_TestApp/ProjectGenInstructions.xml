@@ -1,13 +1,17 @@
 <PROJECTGENERATOR>
     <!-- gucefChatHub is a program without a library of its own: all its sources but main are compiled into this test application -->
     <INCLUDES PLATFORM="All">
+        <ITEM NAME="../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp" TYPE="FILE" />
         <ITEM NAME="../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp" TYPE="FILE" />
         <ITEM NAME="../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp" TYPE="FILE" />
         <ITEM NAME="../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp" TYPE="FILE" />
         <ITEM NAME="../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp" TYPE="FILE" />
+        <ITEM NAME="../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp" TYPE="FILE" />
         <ITEM NAME="../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp" TYPE="FILE" />
+        <ITEM NAME="../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp" TYPE="FILE" />
         <ITEM NAME="../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp" TYPE="FILE" />
         <ITEM NAME="../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp" TYPE="FILE" />
+        <ITEM NAME="../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp" TYPE="FILE" />
         <ITEM NAME="../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp" TYPE="FILE" />
     </INCLUDES>
 </PROJECTGENERATOR>

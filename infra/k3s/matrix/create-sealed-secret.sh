@@ -58,6 +58,20 @@ if [ "${MATRIX_HUB}" = "enabled" ]; then
     done
 fi
 
+# The token of the audio socket of the hub (audioCalls): generated once, when the socket is used; ../livekit/setup.sh reads
+# the same value for the call bridge. An existing value, also one set by hand, is kept.
+if [ "${MATRIX_HUB}" = "enabled" ] && matrix_hub_audio_enabled; then
+    [ -n "$(matrix_local_secret MATRIX_HUB_AUDIO_TOKEN)" ] || { echo "Generating the token of the audio socket of the hub"; add_secret "MATRIX_HUB_AUDIO_TOKEN" "$(random_password)"; }
+fi
+
+# The key of the sealed store of voiceprints (speaker section): 32 random bytes as 64 hexadecimal characters, generated once,
+# when speaker verification is used. An existing value, also one set by hand, is kept: with another key the voiceprints
+# already enrolled cannot be read and everybody has to enrol again. Keep a copy of secrets.env (setup.sh keeps one in
+# ${SECRETS_COPY}).
+if [ "${MATRIX_HUB}" = "enabled" ] && matrix_hub_speaker_enabled; then
+    [ -n "$(matrix_local_secret MATRIX_SPEAKER_KEY)" ] || { echo "Generating the key of the sealed store of voiceprints"; add_secret "MATRIX_SPEAKER_KEY" "$(openssl rand -hex 32)"; }
+fi
+
 mkdir -p "${SECRETS_COPY_DIR}" && chmod 700 "${SECRETS_COPY_DIR}"
 {
     echo "# Matrix server credentials. Log in with the account name (not the full @name:server) and MATRIX_PASSWORD_<account>."

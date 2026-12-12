@@ -89,6 +89,7 @@ GUCEF_OSMAIN_BEGIN
             PerformDeviceControlCoreTests();
             PerformHomeAssistantBackendTests();
             PerformWiimBackendTests();
+            PerformRussoundBackendTests();
             PerformDeviceMcpToolsTests();
         }
 

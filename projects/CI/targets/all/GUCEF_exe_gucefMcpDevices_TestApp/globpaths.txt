@@ -18,6 +18,7 @@ platform/gucefWEB/*
 plugins/CORE/codecspluginSTBRUMMEHASH/*
 plugins/CORE/dstorepluginJSONPARSER/*
 plugins/DEVICECONTROL/devicecontrolpluginHOMEASSISTANT/*
+plugins/DEVICECONTROL/devicecontrolpluginRUSSOUND/*
 plugins/DEVICECONTROL/devicecontrolpluginWIIM/*
 tests/gucefDEVICECONTROL_TestApp/include/*
 tests/gucefDEVICECONTROL_TestApp/src//*

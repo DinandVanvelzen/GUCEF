@@ -35,10 +35,10 @@ configuration( {} )
 kind( "ConsoleApp" )
 
 configuration( {} )
-links( { "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefDEVICECONTROL", "gucefMT", "gucefWEB" } )
+links( { "devicecontrolpluginRUSSOUND", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefDEVICECONTROL", "gucefMT", "gucefWEB" } )
 
 configuration( {} )
-links( { "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefDEVICECONTROL", "gucefMT", "gucefWEB" } )
+links( { "devicecontrolpluginRUSSOUND", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefDEVICECONTROL", "gucefMT", "gucefWEB" } )
 
 
 configuration( {} )
@@ -50,6 +50,7 @@ vpaths { ["Headers"] = { "**.h", "**.hpp", "**.hxx" } }
 files( {
   "include/TestDeviceControl.h",
   "include/TestFakeHomeAssistant.h",
+  "include/TestFakeRussound.h",
   "include/TestFakeWiim.h"
  } )
 
@@ -61,15 +62,17 @@ files( {
   "src/TestDeviceControlCore.cpp",
   "src/TestDeviceMcpTools.cpp",
   "src/TestFakeHomeAssistant.cpp",
+  "src/TestFakeRussound.cpp",
   "src/TestFakeWiim.cpp",
   "src/TestHomeAssistantBackend.cpp",
+  "src/TestRussoundBackend.cpp",
   "src/TestWiimBackend.cpp",
   "src/gucefDEVICECONTROL_TestApp_main.cpp"
  } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../common/test/include", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefDEVICECONTROL/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "../../platform/gucefWEB/include", "include" } )
+includedirs( { "../../common/include", "../../common/test/include", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefDEVICECONTROL/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "../../platform/gucefWEB/include", "../../plugins/DEVICECONTROL/devicecontrolpluginRUSSOUND/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../../platform/gucefCOMCORE/include/android", "../../platform/gucefCORE/include/android" } )
