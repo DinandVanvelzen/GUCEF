@@ -91,18 +91,6 @@ namespace {
 
 static const char* const SourceName = "gltf";
 
-/** The element of an array member of the JSON tree; NULL when it is not there */
-const CORE::CDataNode*
-GetElement( const CORE::CDataNode* parent, const char* name, size_t index )
-{
-    if ( GUCEF_NULL == parent )
-        return GUCEF_NULL;
-    const CORE::CDataNode* array = parent->FindChild( name );
-    if ( GUCEF_NULL == array )
-        return GUCEF_NULL;
-    return array->GetChildAtIndex( (UInt32) index );
-}
-
 const CORE::CDataNode*
 GetMember( const CORE::CDataNode* parent, const char* name )
 {
@@ -191,6 +179,7 @@ CGltfSceneReader::CGltfSceneReader( const CORE::CString& vfsPath                
     , m_report( report )
     , m_document()
     , m_json()
+    , m_elements()
     , m_hasJson( false )
     , m_textureUsageFixed()
     , m_embedded()
@@ -203,6 +192,34 @@ CGltfSceneReader::CGltfSceneReader( const CORE::CString& vfsPath                
 CGltfSceneReader::~CGltfSceneReader()
 {GUCEF_TRACE;
 
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CORE::CDataNode*
+CGltfSceneReader::GetElement( const CORE::CDataNode* parent, const char* name, size_t index )
+{GUCEF_TRACE;
+
+    return GUCEF_NULL != parent ? GetElementAt( parent->FindChild( name ), index ) : GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CORE::CDataNode*
+CGltfSceneReader::GetElementAt( const CORE::CDataNode* array, size_t index )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == array )
+        return GUCEF_NULL;
+    TElementIndex::iterator found = m_elements.find( array );
+    if ( found == m_elements.end() )
+    {
+        found = m_elements.insert( std::pair< const CORE::CDataNode* const, TNodePtrVector >( array, TNodePtrVector() ) ).first;
+        TNodePtrVector& elements = (*found).second;
+        for ( const CORE::CDataNode* child = array->GetFirstChild(); GUCEF_NULL != child; child = child->GetNext() )
+            elements.push_back( child );
+    }
+    return index < (*found).second.size() ? (*found).second[ index ] : GUCEF_NULL;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -238,6 +255,7 @@ CGltfSceneReader::Read( void )
         m_report.AddError( SourceName, m_vfsPath, problem );
         return false;
     }
+    m_elements.clear();
     m_hasJson = ASSETCONVERTER::CCanonicalJson::Parse( m_document.GetJson(), m_json );
     if ( !m_hasJson )
         m_report.AddWarning( SourceName, m_vfsPath, "the JSON of the file cannot be read as a data tree: the data of extensions and the extras of nodes are not kept" );
@@ -1095,6 +1113,16 @@ CGltfSceneReader::ReadLodGroups( void )
 
     const cgltf_data* data = m_document.GetData();
     GUCEF::set< UInt32 > lowerLevels;
+
+    // the holders of the groups by the first level they name: the first node that names it
+    GUCEF::map< Int32, UInt32 > holders;
+    for ( size_t h=0; h<m_scene.nodes.size(); ++h )
+    {
+        const CORE::CDataNode* holderGroup = GetMember( GetMember( GetElement( &m_json, "nodes", h ), "extras" ), "gucefLodGroup" );
+        if ( GUCEF_NULL != holderGroup )
+            holders.insert( std::pair< const Int32, UInt32 >( GetValue( holderGroup, "first" ).AsInt32( -1 ), (UInt32) h ) );
+    }
+
     for ( cgltf_size n=0; n<data->nodes_count; ++n )
     {
         const CORE::CDataNode* node = GetElement( &m_json, "nodes", n );
@@ -1126,20 +1154,21 @@ CGltfSceneReader::ReadLodGroups( void )
 
         // the holder of the group is the node that says so, else the first level
         UInt32 holder = (UInt32) n;
-        for ( size_t h=0; h<m_scene.nodes.size(); ++h )
+        GUCEF::map< Int32, UInt32 >::const_iterator held = holders.find( (Int32) n );
+        if ( held != holders.end() )
         {
-            const CORE::CDataNode* holderGroup = GetMember( GetMember( GetElement( &m_json, "nodes", h ), "extras" ), "gucefLodGroup" );
-            if ( GUCEF_NULL != holderGroup && GetValue( holderGroup, "first" ).AsInt32( -1 ) == (Int32) n )
-            {
-                holder = (UInt32) h;
-                m_scene.lodGroups.back().name = GetValue( holderGroup, "name" ).AsString();
-                break;
-            }
+            holder = (*held).second;
+            const CORE::CDataNode* holderGroup = GetMember( GetMember( GetElement( &m_json, "nodes", holder ), "extras" ), "gucefLodGroup" );
+            m_scene.lodGroups.back().name = GetValue( holderGroup, "name" ).AsString();
         }
         m_scene.nodes[ holder ].lodGroup = (Int32) m_scene.lodGroups.size() - 1;
     }
 
-    // the parents of the lower levels: those the writer kept, else the parent of the first level
+    // the parents of the lower levels: those the writer kept, else the parent of the first level of the last group with the level
+    GUCEF::map< UInt32, UInt32 > firstLevels;
+    for ( size_t g=0; g<m_scene.lodGroups.size(); ++g )
+        for ( size_t lv=1; lv<m_scene.lodGroups[ g ].levels.size(); ++lv )
+            firstLevels[ m_scene.lodGroups[ g ].levels[ lv ].node ] = m_scene.lodGroups[ g ].levels[ 0 ].node;
     GUCEF::set< UInt32 >::const_iterator l = lowerLevels.begin();
     while ( l != lowerLevels.end() )
     {
@@ -1156,10 +1185,9 @@ CGltfSceneReader::ReadLodGroups( void )
         }
         else
         {
-            for ( size_t g=0; g<m_scene.lodGroups.size(); ++g )
-                for ( size_t lv=1; lv<m_scene.lodGroups[ g ].levels.size(); ++lv )
-                    if ( m_scene.lodGroups[ g ].levels[ lv ].node == index )
-                        parent = m_scene.nodes[ m_scene.lodGroups[ g ].levels[ 0 ].node ].parent;
+            GUCEF::map< UInt32, UInt32 >::const_iterator found = firstLevels.find( index );
+            if ( found != firstLevels.end() )
+                parent = m_scene.nodes[ (*found).second ].parent;
         }
         if ( parent >= (Int32) m_scene.nodes.size() )
             parent = -1;
@@ -1197,7 +1225,7 @@ CGltfSceneReader::ReadColliders( void )
             if ( GUCEF_NULL == reference )
                 continue;
             const Int32 shapeIndex = GetValue( reference, "shape" ).AsInt32( -1 );
-            const CORE::CDataNode* shape = shapeIndex >= 0 ? shapes->GetChildAtIndex( (UInt32) shapeIndex ) : GUCEF_NULL;
+            const CORE::CDataNode* shape = shapeIndex >= 0 ? GetElementAt( shapes, (size_t) shapeIndex ) : GUCEF_NULL;
             if ( GUCEF_NULL == shape )
                 continue;
 

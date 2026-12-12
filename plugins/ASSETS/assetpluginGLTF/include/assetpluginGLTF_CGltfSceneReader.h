@@ -119,6 +119,13 @@ class GUCEF_ASSETPLUGIN_GLTF_EXPORT_CPP CGltfSceneReader
     void ReadDependencies( void );
     bool ReadFloats( const cgltf_accessor* accessor, UInt32 components, TFloatVector& values ) const;
 
+    /**
+     *  The element 'index' of the array member 'name' of a node of the JSON tree, and the element of an array node; NULL
+     *  when it is not there. The children of a tree node are a linked list: the elements of each array are indexed once
+     */
+    const CORE::CDataNode* GetElement( const CORE::CDataNode* parent, const char* name, size_t index );
+    const CORE::CDataNode* GetElementAt( const CORE::CDataNode* array, size_t index );
+
     private:
 
     CORE::CString m_vfsPath;
@@ -128,6 +135,9 @@ class GUCEF_ASSETPLUGIN_GLTF_EXPORT_CPP CGltfSceneReader
     CGltfDocument m_document;
     CORE::CDataNode m_json;
     bool m_hasJson;
+    typedef GUCEF::vector< const CORE::CDataNode* > TNodePtrVector;
+    typedef GUCEF::map< const CORE::CDataNode*, TNodePtrVector > TElementIndex;
+    TElementIndex m_elements;           /**< the elements of the arrays of m_json, by array */
     GUCEF::vector< bool > m_textureUsageFixed;
     CORE::CString::StringSet m_embedded;
 };
