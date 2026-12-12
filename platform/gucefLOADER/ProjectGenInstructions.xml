@@ -95,6 +95,8 @@
         <ITEM NAME="../gucefCORE/src/dvcppfileutils.cpp" TYPE="FILE" />
         <ITEM NAME="../gucefCORE/src/gucefCORE_SecureMemory.cpp" TYPE="FILE" />
         <ITEM NAME="../gucefCORE/include/dvcppfileutils.h" TYPE="FILE" />
+        <ITEM NAME="../gucefCORE/src/android/gucefCORE_CAndroidPlatform.cpp" TYPE="FILE" />
+        <ITEM NAME="../gucefCORE/include/android/gucefCORE_CAndroidPlatform.h" TYPE="FILE" />
         <ITEM NAME="../gucefCORE/include/gucefCORE_SecureMemory.h" TYPE="FILE" />
         <ITEM NAME="../gucefCORE/src/gucefCORE_IFileSystemIterator.cpp" TYPE="FILE" />
         <ITEM NAME="../gucefCORE/include/gucefCORE_IFileSystemIterator.h" TYPE="FILE" />

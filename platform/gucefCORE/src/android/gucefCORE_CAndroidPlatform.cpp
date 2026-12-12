@@ -54,6 +54,9 @@
 
 #include "android/gucefCORE_CAndroidPlatform.h"
 
+// The module gucefLOADER compiles this file along with the files that use it, on every platform
+#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID )
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -212,5 +215,9 @@ CAndroidPlatform::GetResourceDirPath( void )
 
 }; /* namespace CORE */
 }; /* namespace GUCEF */
+
+/*-------------------------------------------------------------------------*/
+
+#endif /* GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ? */
 
 /*-------------------------------------------------------------------------*/

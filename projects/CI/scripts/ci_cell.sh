@@ -76,12 +76,17 @@ HAVE_PYTHON=false; command -v python3 >/dev/null && HAVE_PYTHON=true
 HAVE_TIMEOUT=false; command -v timeout >/dev/null && HAVE_TIMEOUT=true
 ${HAVE_PYTHON} || echo "python3 is missing: the report holds exit codes only, no failed test case names"
 
+# the binary packages of the platform (not in git): the build files refer to them
+ci_fetch_packages "${REPO_ROOT}" "${CELL_PLATFORM}" || { echo "The packages of the platform could not be fetched"; exit 1; }
+
 COMPILER_ARGS=""
 case "${CELL_COMPILER}" in
     gcc)   COMPILER_ARGS="-DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++" ;;
     clang) COMPILER_ARGS="-DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++" ;;
 esac
 EXTRA_ARGS="$(eval echo "${CELL_CMAKE_ARGS}")"
+# a toolchain file given relative to the repository is looked up from the build directory by CMake: name it absolutely
+EXTRA_ARGS="$(echo "${EXTRA_ARGS}" | sed "s#-DCMAKE_TOOLCHAIN_FILE=\([^/ ][^ ]*\)#-DCMAKE_TOOLCHAIN_FILE=${REPO_ROOT}/\1#g")"
 # The test applications of an Android cell run on a device: the ABI the cell is built for names the libraries to push
 DEVICE_ABI=""
 if [ "${CELL_PLATFORM}" = "android64" ] && [ "${CELL_MODE}" = "test" ]; then

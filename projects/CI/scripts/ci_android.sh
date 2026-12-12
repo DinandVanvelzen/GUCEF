@@ -101,6 +101,11 @@ if [ "${#APPS[@]}" -eq 0 ]; then
 fi
 echo "Android applications: ${APPS[*]}"
 
+# the native code of the apps builds against the GameActivity package, which is not in git
+if [ -z "${DRY_RUN}" ]; then
+    ci_fetch_packages "${REPO_ROOT}" android64 || { echo "The packages of the platform could not be fetched"; exit 1; }
+fi
+
 SCRATCH=false
 REF="${CI_REF:-${GITHUB_REF:-}}"
 if ci_scratch_ref "${REF}"; then

@@ -97,6 +97,7 @@ files( {
   "../gucefCORE/include/gucefCORE_SecureMemory.h",
   "../gucefCORE/include/gucefCORE_StdoutClaim.h",
   "../gucefCORE/include/md5.h",
+  "../gucefCORE/include/android/gucefCORE_CAndroidPlatform.h",
   "../gucefCORE/include/c_api/gucefCORE_c_ioaccess.h",
   "../gucefCORE/include/c_api/gucefCORE_c_variantdata.h",
   "../gucefMT/include/gucefMT_CICloneable.h",
@@ -160,6 +161,7 @@ files( {
   "../gucefCORE/src/gucefCORE_SecureMemory.cpp",
   "../gucefCORE/src/gucefCORE_StdoutClaim.cpp",
   "../gucefCORE/src/md5.c",
+  "../gucefCORE/src/android/gucefCORE_CAndroidPlatform.cpp",
   "../gucefCORE/src/c_api/gucefCORE_c_variantdata.c",
   "../gucefMT/src/gucefMT_CICloneable.cpp",
   "../gucefMT/src/gucefMT_CILockable.cpp",
@@ -220,6 +222,7 @@ configuration( { "ANDROID" } )
       "../gucefCORE/include/gucefCORE_SecureMemory.h",
       "../gucefCORE/include/gucefCORE_StdoutClaim.h",
       "../gucefCORE/include/md5.h",
+      "../gucefCORE/include/android/gucefCORE_CAndroidPlatform.h",
       "../gucefCORE/include/c_api/gucefCORE_c_ioaccess.h",
       "../gucefCORE/include/c_api/gucefCORE_c_variantdata.h",
       "../gucefMT/include/gucefMT_CICloneable.h",
@@ -276,6 +279,7 @@ configuration( { "ANDROID" } )
       "../gucefCORE/src/gucefCORE_SecureMemory.cpp",
       "../gucefCORE/src/gucefCORE_StdoutClaim.cpp",
       "../gucefCORE/src/md5.c",
+      "../gucefCORE/src/android/gucefCORE_CAndroidPlatform.cpp",
       "../gucefCORE/src/c_api/gucefCORE_c_variantdata.c",
       "../gucefMT/src/gucefMT_CICloneable.cpp",
       "../gucefMT/src/gucefMT_CILockable.cpp",
@@ -335,6 +339,7 @@ configuration( { "ANDROID32" } )
       "../gucefCORE/include/gucefCORE_SecureMemory.h",
       "../gucefCORE/include/gucefCORE_StdoutClaim.h",
       "../gucefCORE/include/md5.h",
+      "../gucefCORE/include/android/gucefCORE_CAndroidPlatform.h",
       "../gucefCORE/include/android/gucefCORE_CAndroidSystemLogger.h",
       "../gucefCORE/include/c_api/gucefCORE_c_ioaccess.h",
       "../gucefCORE/include/c_api/gucefCORE_c_variantdata.h",
@@ -392,6 +397,7 @@ configuration( { "ANDROID32" } )
       "../gucefCORE/src/gucefCORE_SecureMemory.cpp",
       "../gucefCORE/src/gucefCORE_StdoutClaim.cpp",
       "../gucefCORE/src/md5.c",
+      "../gucefCORE/src/android/gucefCORE_CAndroidPlatform.cpp",
       "../gucefCORE/src/android/gucefCORE_CAndroidSystemLogger.cpp",
       "../gucefCORE/src/c_api/gucefCORE_c_variantdata.c",
       "../gucefMT/src/gucefMT_CICloneable.cpp",
@@ -452,6 +458,7 @@ configuration( { "ANDROID64" } )
       "../gucefCORE/include/gucefCORE_SecureMemory.h",
       "../gucefCORE/include/gucefCORE_StdoutClaim.h",
       "../gucefCORE/include/md5.h",
+      "../gucefCORE/include/android/gucefCORE_CAndroidPlatform.h",
       "../gucefCORE/include/android/gucefCORE_CAndroidSystemLogger.h",
       "../gucefCORE/include/c_api/gucefCORE_c_ioaccess.h",
       "../gucefCORE/include/c_api/gucefCORE_c_variantdata.h",
@@ -509,6 +516,7 @@ configuration( { "ANDROID64" } )
       "../gucefCORE/src/gucefCORE_SecureMemory.cpp",
       "../gucefCORE/src/gucefCORE_StdoutClaim.cpp",
       "../gucefCORE/src/md5.c",
+      "../gucefCORE/src/android/gucefCORE_CAndroidPlatform.cpp",
       "../gucefCORE/src/android/gucefCORE_CAndroidSystemLogger.cpp",
       "../gucefCORE/src/c_api/gucefCORE_c_variantdata.c",
       "../gucefMT/src/gucefMT_CICloneable.cpp",
@@ -569,6 +577,7 @@ configuration( { "ARDUINO" } )
       "../gucefCORE/include/gucefCORE_SecureMemory.h",
       "../gucefCORE/include/gucefCORE_StdoutClaim.h",
       "../gucefCORE/include/md5.h",
+      "../gucefCORE/include/android/gucefCORE_CAndroidPlatform.h",
       "../gucefCORE/include/c_api/gucefCORE_c_ioaccess.h",
       "../gucefCORE/include/c_api/gucefCORE_c_variantdata.h",
       "../gucefMT/include/gucefMT_CICloneable.h",
@@ -625,6 +634,7 @@ configuration( { "ARDUINO" } )
       "../gucefCORE/src/gucefCORE_SecureMemory.cpp",
       "../gucefCORE/src/gucefCORE_StdoutClaim.cpp",
       "../gucefCORE/src/md5.c",
+      "../gucefCORE/src/android/gucefCORE_CAndroidPlatform.cpp",
       "../gucefCORE/src/c_api/gucefCORE_c_variantdata.c",
       "../gucefMT/src/gucefMT_CICloneable.cpp",
       "../gucefMT/src/gucefMT_CILockable.cpp",
@@ -684,6 +694,7 @@ configuration( { "EMSCRIPTEN" } )
       "../gucefCORE/include/gucefCORE_SecureMemory.h",
       "../gucefCORE/include/gucefCORE_StdoutClaim.h",
       "../gucefCORE/include/md5.h",
+      "../gucefCORE/include/android/gucefCORE_CAndroidPlatform.h",
       "../gucefCORE/include/c_api/gucefCORE_c_ioaccess.h",
       "../gucefCORE/include/c_api/gucefCORE_c_variantdata.h",
       "../gucefMT/include/gucefMT_CICloneable.h",
@@ -740,6 +751,7 @@ configuration( { "EMSCRIPTEN" } )
       "../gucefCORE/src/gucefCORE_SecureMemory.cpp",
       "../gucefCORE/src/gucefCORE_StdoutClaim.cpp",
       "../gucefCORE/src/md5.c",
+      "../gucefCORE/src/android/gucefCORE_CAndroidPlatform.cpp",
       "../gucefCORE/src/c_api/gucefCORE_c_variantdata.c",
       "../gucefMT/src/gucefMT_CICloneable.cpp",
       "../gucefMT/src/gucefMT_CILockable.cpp",
@@ -799,6 +811,7 @@ configuration( { "EMSCRIPTEN32" } )
       "../gucefCORE/include/gucefCORE_SecureMemory.h",
       "../gucefCORE/include/gucefCORE_StdoutClaim.h",
       "../gucefCORE/include/md5.h",
+      "../gucefCORE/include/android/gucefCORE_CAndroidPlatform.h",
       "../gucefCORE/include/c_api/gucefCORE_c_ioaccess.h",
       "../gucefCORE/include/c_api/gucefCORE_c_variantdata.h",
       "../gucefMT/include/gucefMT_CICloneable.h",
@@ -855,6 +868,7 @@ configuration( { "EMSCRIPTEN32" } )
       "../gucefCORE/src/gucefCORE_SecureMemory.cpp",
       "../gucefCORE/src/gucefCORE_StdoutClaim.cpp",
       "../gucefCORE/src/md5.c",
+      "../gucefCORE/src/android/gucefCORE_CAndroidPlatform.cpp",
       "../gucefCORE/src/c_api/gucefCORE_c_variantdata.c",
       "../gucefMT/src/gucefMT_CICloneable.cpp",
       "../gucefMT/src/gucefMT_CILockable.cpp",
@@ -914,6 +928,7 @@ configuration( { "EMSCRIPTEN64" } )
       "../gucefCORE/include/gucefCORE_SecureMemory.h",
       "../gucefCORE/include/gucefCORE_StdoutClaim.h",
       "../gucefCORE/include/md5.h",
+      "../gucefCORE/include/android/gucefCORE_CAndroidPlatform.h",
       "../gucefCORE/include/c_api/gucefCORE_c_ioaccess.h",
       "../gucefCORE/include/c_api/gucefCORE_c_variantdata.h",
       "../gucefMT/include/gucefMT_CICloneable.h",
@@ -970,6 +985,7 @@ configuration( { "EMSCRIPTEN64" } )
       "../gucefCORE/src/gucefCORE_SecureMemory.cpp",
       "../gucefCORE/src/gucefCORE_StdoutClaim.cpp",
       "../gucefCORE/src/md5.c",
+      "../gucefCORE/src/android/gucefCORE_CAndroidPlatform.cpp",
       "../gucefCORE/src/c_api/gucefCORE_c_variantdata.c",
       "../gucefMT/src/gucefMT_CICloneable.cpp",
       "../gucefMT/src/gucefMT_CILockable.cpp",
@@ -1029,6 +1045,7 @@ configuration( { "GLX" } )
       "../gucefCORE/include/gucefCORE_SecureMemory.h",
       "../gucefCORE/include/gucefCORE_StdoutClaim.h",
       "../gucefCORE/include/md5.h",
+      "../gucefCORE/include/android/gucefCORE_CAndroidPlatform.h",
       "../gucefCORE/include/c_api/gucefCORE_c_ioaccess.h",
       "../gucefCORE/include/c_api/gucefCORE_c_variantdata.h",
       "../gucefMT/include/gucefMT_CICloneable.h",
@@ -1085,6 +1102,7 @@ configuration( { "GLX" } )
       "../gucefCORE/src/gucefCORE_SecureMemory.cpp",
       "../gucefCORE/src/gucefCORE_StdoutClaim.cpp",
       "../gucefCORE/src/md5.c",
+      "../gucefCORE/src/android/gucefCORE_CAndroidPlatform.cpp",
       "../gucefCORE/src/c_api/gucefCORE_c_variantdata.c",
       "../gucefMT/src/gucefMT_CICloneable.cpp",
       "../gucefMT/src/gucefMT_CILockable.cpp",
@@ -1144,6 +1162,7 @@ configuration( { "GTK" } )
       "../gucefCORE/include/gucefCORE_SecureMemory.h",
       "../gucefCORE/include/gucefCORE_StdoutClaim.h",
       "../gucefCORE/include/md5.h",
+      "../gucefCORE/include/android/gucefCORE_CAndroidPlatform.h",
       "../gucefCORE/include/c_api/gucefCORE_c_ioaccess.h",
       "../gucefCORE/include/c_api/gucefCORE_c_variantdata.h",
       "../gucefMT/include/gucefMT_CICloneable.h",
@@ -1200,6 +1219,7 @@ configuration( { "GTK" } )
       "../gucefCORE/src/gucefCORE_SecureMemory.cpp",
       "../gucefCORE/src/gucefCORE_StdoutClaim.cpp",
       "../gucefCORE/src/md5.c",
+      "../gucefCORE/src/android/gucefCORE_CAndroidPlatform.cpp",
       "../gucefCORE/src/c_api/gucefCORE_c_variantdata.c",
       "../gucefMT/src/gucefMT_CICloneable.cpp",
       "../gucefMT/src/gucefMT_CILockable.cpp",
@@ -1259,6 +1279,7 @@ configuration( { "IOS" } )
       "../gucefCORE/include/gucefCORE_SecureMemory.h",
       "../gucefCORE/include/gucefCORE_StdoutClaim.h",
       "../gucefCORE/include/md5.h",
+      "../gucefCORE/include/android/gucefCORE_CAndroidPlatform.h",
       "../gucefCORE/include/c_api/gucefCORE_c_ioaccess.h",
       "../gucefCORE/include/c_api/gucefCORE_c_variantdata.h",
       "../gucefMT/include/gucefMT_CICloneable.h",
@@ -1315,6 +1336,7 @@ configuration( { "IOS" } )
       "../gucefCORE/src/gucefCORE_SecureMemory.cpp",
       "../gucefCORE/src/gucefCORE_StdoutClaim.cpp",
       "../gucefCORE/src/md5.c",
+      "../gucefCORE/src/android/gucefCORE_CAndroidPlatform.cpp",
       "../gucefCORE/src/c_api/gucefCORE_c_variantdata.c",
       "../gucefMT/src/gucefMT_CICloneable.cpp",
       "../gucefMT/src/gucefMT_CILockable.cpp",
@@ -1374,6 +1396,7 @@ configuration( { "IPHONE" } )
       "../gucefCORE/include/gucefCORE_SecureMemory.h",
       "../gucefCORE/include/gucefCORE_StdoutClaim.h",
       "../gucefCORE/include/md5.h",
+      "../gucefCORE/include/android/gucefCORE_CAndroidPlatform.h",
       "../gucefCORE/include/c_api/gucefCORE_c_ioaccess.h",
       "../gucefCORE/include/c_api/gucefCORE_c_variantdata.h",
       "../gucefMT/include/gucefMT_CICloneable.h",
@@ -1430,6 +1453,7 @@ configuration( { "IPHONE" } )
       "../gucefCORE/src/gucefCORE_SecureMemory.cpp",
       "../gucefCORE/src/gucefCORE_StdoutClaim.cpp",
       "../gucefCORE/src/md5.c",
+      "../gucefCORE/src/android/gucefCORE_CAndroidPlatform.cpp",
       "../gucefCORE/src/c_api/gucefCORE_c_variantdata.c",
       "../gucefMT/src/gucefMT_CICloneable.cpp",
       "../gucefMT/src/gucefMT_CILockable.cpp",
@@ -1489,6 +1513,7 @@ configuration( { "IPHONEOS" } )
       "../gucefCORE/include/gucefCORE_SecureMemory.h",
       "../gucefCORE/include/gucefCORE_StdoutClaim.h",
       "../gucefCORE/include/md5.h",
+      "../gucefCORE/include/android/gucefCORE_CAndroidPlatform.h",
       "../gucefCORE/include/c_api/gucefCORE_c_ioaccess.h",
       "../gucefCORE/include/c_api/gucefCORE_c_variantdata.h",
       "../gucefMT/include/gucefMT_CICloneable.h",
@@ -1545,6 +1570,7 @@ configuration( { "IPHONEOS" } )
       "../gucefCORE/src/gucefCORE_SecureMemory.cpp",
       "../gucefCORE/src/gucefCORE_StdoutClaim.cpp",
       "../gucefCORE/src/md5.c",
+      "../gucefCORE/src/android/gucefCORE_CAndroidPlatform.cpp",
       "../gucefCORE/src/c_api/gucefCORE_c_variantdata.c",
       "../gucefMT/src/gucefMT_CICloneable.cpp",
       "../gucefMT/src/gucefMT_CILockable.cpp",
@@ -1604,6 +1630,7 @@ configuration( { "LINUX" } )
       "../gucefCORE/include/gucefCORE_SecureMemory.h",
       "../gucefCORE/include/gucefCORE_StdoutClaim.h",
       "../gucefCORE/include/md5.h",
+      "../gucefCORE/include/android/gucefCORE_CAndroidPlatform.h",
       "../gucefCORE/include/c_api/gucefCORE_c_ioaccess.h",
       "../gucefCORE/include/c_api/gucefCORE_c_variantdata.h",
       "../gucefMT/include/gucefMT_CICloneable.h",
@@ -1660,6 +1687,7 @@ configuration( { "LINUX" } )
       "../gucefCORE/src/gucefCORE_SecureMemory.cpp",
       "../gucefCORE/src/gucefCORE_StdoutClaim.cpp",
       "../gucefCORE/src/md5.c",
+      "../gucefCORE/src/android/gucefCORE_CAndroidPlatform.cpp",
       "../gucefCORE/src/c_api/gucefCORE_c_variantdata.c",
       "../gucefMT/src/gucefMT_CICloneable.cpp",
       "../gucefMT/src/gucefMT_CILockable.cpp",
@@ -1719,6 +1747,7 @@ configuration( { "LINUX32" } )
       "../gucefCORE/include/gucefCORE_SecureMemory.h",
       "../gucefCORE/include/gucefCORE_StdoutClaim.h",
       "../gucefCORE/include/md5.h",
+      "../gucefCORE/include/android/gucefCORE_CAndroidPlatform.h",
       "../gucefCORE/include/c_api/gucefCORE_c_ioaccess.h",
       "../gucefCORE/include/c_api/gucefCORE_c_variantdata.h",
       "../gucefMT/include/gucefMT_CICloneable.h",
@@ -1775,6 +1804,7 @@ configuration( { "LINUX32" } )
       "../gucefCORE/src/gucefCORE_SecureMemory.cpp",
       "../gucefCORE/src/gucefCORE_StdoutClaim.cpp",
       "../gucefCORE/src/md5.c",
+      "../gucefCORE/src/android/gucefCORE_CAndroidPlatform.cpp",
       "../gucefCORE/src/c_api/gucefCORE_c_variantdata.c",
       "../gucefMT/src/gucefMT_CICloneable.cpp",
       "../gucefMT/src/gucefMT_CILockable.cpp",
@@ -1834,6 +1864,7 @@ configuration( { "LINUX64" } )
       "../gucefCORE/include/gucefCORE_SecureMemory.h",
       "../gucefCORE/include/gucefCORE_StdoutClaim.h",
       "../gucefCORE/include/md5.h",
+      "../gucefCORE/include/android/gucefCORE_CAndroidPlatform.h",
       "../gucefCORE/include/c_api/gucefCORE_c_ioaccess.h",
       "../gucefCORE/include/c_api/gucefCORE_c_variantdata.h",
       "../gucefMT/include/gucefMT_CICloneable.h",
@@ -1890,6 +1921,7 @@ configuration( { "LINUX64" } )
       "../gucefCORE/src/gucefCORE_SecureMemory.cpp",
       "../gucefCORE/src/gucefCORE_StdoutClaim.cpp",
       "../gucefCORE/src/md5.c",
+      "../gucefCORE/src/android/gucefCORE_CAndroidPlatform.cpp",
       "../gucefCORE/src/c_api/gucefCORE_c_variantdata.c",
       "../gucefMT/src/gucefMT_CICloneable.cpp",
       "../gucefMT/src/gucefMT_CILockable.cpp",
@@ -1949,6 +1981,7 @@ configuration( { "MAC" } )
       "../gucefCORE/include/gucefCORE_SecureMemory.h",
       "../gucefCORE/include/gucefCORE_StdoutClaim.h",
       "../gucefCORE/include/md5.h",
+      "../gucefCORE/include/android/gucefCORE_CAndroidPlatform.h",
       "../gucefCORE/include/c_api/gucefCORE_c_ioaccess.h",
       "../gucefCORE/include/c_api/gucefCORE_c_variantdata.h",
       "../gucefMT/include/gucefMT_CICloneable.h",
@@ -2005,6 +2038,7 @@ configuration( { "MAC" } )
       "../gucefCORE/src/gucefCORE_SecureMemory.cpp",
       "../gucefCORE/src/gucefCORE_StdoutClaim.cpp",
       "../gucefCORE/src/md5.c",
+      "../gucefCORE/src/android/gucefCORE_CAndroidPlatform.cpp",
       "../gucefCORE/src/c_api/gucefCORE_c_variantdata.c",
       "../gucefMT/src/gucefMT_CICloneable.cpp",
       "../gucefMT/src/gucefMT_CILockable.cpp",
@@ -2064,6 +2098,7 @@ configuration( { "MACOS" } )
       "../gucefCORE/include/gucefCORE_SecureMemory.h",
       "../gucefCORE/include/gucefCORE_StdoutClaim.h",
       "../gucefCORE/include/md5.h",
+      "../gucefCORE/include/android/gucefCORE_CAndroidPlatform.h",
       "../gucefCORE/include/c_api/gucefCORE_c_ioaccess.h",
       "../gucefCORE/include/c_api/gucefCORE_c_variantdata.h",
       "../gucefMT/include/gucefMT_CICloneable.h",
@@ -2120,6 +2155,7 @@ configuration( { "MACOS" } )
       "../gucefCORE/src/gucefCORE_SecureMemory.cpp",
       "../gucefCORE/src/gucefCORE_StdoutClaim.cpp",
       "../gucefCORE/src/md5.c",
+      "../gucefCORE/src/android/gucefCORE_CAndroidPlatform.cpp",
       "../gucefCORE/src/c_api/gucefCORE_c_variantdata.c",
       "../gucefMT/src/gucefMT_CICloneable.cpp",
       "../gucefMT/src/gucefMT_CILockable.cpp",
@@ -2179,6 +2215,7 @@ configuration( { "MACOSX" } )
       "../gucefCORE/include/gucefCORE_SecureMemory.h",
       "../gucefCORE/include/gucefCORE_StdoutClaim.h",
       "../gucefCORE/include/md5.h",
+      "../gucefCORE/include/android/gucefCORE_CAndroidPlatform.h",
       "../gucefCORE/include/c_api/gucefCORE_c_ioaccess.h",
       "../gucefCORE/include/c_api/gucefCORE_c_variantdata.h",
       "../gucefMT/include/gucefMT_CICloneable.h",
@@ -2235,6 +2272,7 @@ configuration( { "MACOSX" } )
       "../gucefCORE/src/gucefCORE_SecureMemory.cpp",
       "../gucefCORE/src/gucefCORE_StdoutClaim.cpp",
       "../gucefCORE/src/md5.c",
+      "../gucefCORE/src/android/gucefCORE_CAndroidPlatform.cpp",
       "../gucefCORE/src/c_api/gucefCORE_c_variantdata.c",
       "../gucefMT/src/gucefMT_CICloneable.cpp",
       "../gucefMT/src/gucefMT_CILockable.cpp",
@@ -2294,6 +2332,7 @@ configuration( { "MSWIN" } )
       "../gucefCORE/include/gucefCORE_SecureMemory.h",
       "../gucefCORE/include/gucefCORE_StdoutClaim.h",
       "../gucefCORE/include/md5.h",
+      "../gucefCORE/include/android/gucefCORE_CAndroidPlatform.h",
       "../gucefCORE/include/c_api/gucefCORE_c_ioaccess.h",
       "../gucefCORE/include/c_api/gucefCORE_c_variantdata.h",
       "../gucefMT/include/gucefMT_CICloneable.h",
@@ -2350,6 +2389,7 @@ configuration( { "MSWIN" } )
       "../gucefCORE/src/gucefCORE_SecureMemory.cpp",
       "../gucefCORE/src/gucefCORE_StdoutClaim.cpp",
       "../gucefCORE/src/md5.c",
+      "../gucefCORE/src/android/gucefCORE_CAndroidPlatform.cpp",
       "../gucefCORE/src/c_api/gucefCORE_c_variantdata.c",
       "../gucefMT/src/gucefMT_CICloneable.cpp",
       "../gucefMT/src/gucefMT_CILockable.cpp",
@@ -2409,6 +2449,7 @@ configuration( { "NACL" } )
       "../gucefCORE/include/gucefCORE_SecureMemory.h",
       "../gucefCORE/include/gucefCORE_StdoutClaim.h",
       "../gucefCORE/include/md5.h",
+      "../gucefCORE/include/android/gucefCORE_CAndroidPlatform.h",
       "../gucefCORE/include/c_api/gucefCORE_c_ioaccess.h",
       "../gucefCORE/include/c_api/gucefCORE_c_variantdata.h",
       "../gucefMT/include/gucefMT_CICloneable.h",
@@ -2465,6 +2506,7 @@ configuration( { "NACL" } )
       "../gucefCORE/src/gucefCORE_SecureMemory.cpp",
       "../gucefCORE/src/gucefCORE_StdoutClaim.cpp",
       "../gucefCORE/src/md5.c",
+      "../gucefCORE/src/android/gucefCORE_CAndroidPlatform.cpp",
       "../gucefCORE/src/c_api/gucefCORE_c_variantdata.c",
       "../gucefMT/src/gucefMT_CICloneable.cpp",
       "../gucefMT/src/gucefMT_CILockable.cpp",
@@ -2524,6 +2566,7 @@ configuration( { "OSX" } )
       "../gucefCORE/include/gucefCORE_SecureMemory.h",
       "../gucefCORE/include/gucefCORE_StdoutClaim.h",
       "../gucefCORE/include/md5.h",
+      "../gucefCORE/include/android/gucefCORE_CAndroidPlatform.h",
       "../gucefCORE/include/c_api/gucefCORE_c_ioaccess.h",
       "../gucefCORE/include/c_api/gucefCORE_c_variantdata.h",
       "../gucefMT/include/gucefMT_CICloneable.h",
@@ -2580,6 +2623,7 @@ configuration( { "OSX" } )
       "../gucefCORE/src/gucefCORE_SecureMemory.cpp",
       "../gucefCORE/src/gucefCORE_StdoutClaim.cpp",
       "../gucefCORE/src/md5.c",
+      "../gucefCORE/src/android/gucefCORE_CAndroidPlatform.cpp",
       "../gucefCORE/src/c_api/gucefCORE_c_variantdata.c",
       "../gucefMT/src/gucefMT_CICloneable.cpp",
       "../gucefMT/src/gucefMT_CILockable.cpp",
@@ -2639,6 +2683,7 @@ configuration( { "POSIX" } )
       "../gucefCORE/include/gucefCORE_SecureMemory.h",
       "../gucefCORE/include/gucefCORE_StdoutClaim.h",
       "../gucefCORE/include/md5.h",
+      "../gucefCORE/include/android/gucefCORE_CAndroidPlatform.h",
       "../gucefCORE/include/c_api/gucefCORE_c_ioaccess.h",
       "../gucefCORE/include/c_api/gucefCORE_c_variantdata.h",
       "../gucefMT/include/gucefMT_CICloneable.h",
@@ -2695,6 +2740,7 @@ configuration( { "POSIX" } )
       "../gucefCORE/src/gucefCORE_SecureMemory.cpp",
       "../gucefCORE/src/gucefCORE_StdoutClaim.cpp",
       "../gucefCORE/src/md5.c",
+      "../gucefCORE/src/android/gucefCORE_CAndroidPlatform.cpp",
       "../gucefCORE/src/c_api/gucefCORE_c_variantdata.c",
       "../gucefMT/src/gucefMT_CICloneable.cpp",
       "../gucefMT/src/gucefMT_CILockable.cpp",
@@ -2754,6 +2800,7 @@ configuration( { "SDL" } )
       "../gucefCORE/include/gucefCORE_SecureMemory.h",
       "../gucefCORE/include/gucefCORE_StdoutClaim.h",
       "../gucefCORE/include/md5.h",
+      "../gucefCORE/include/android/gucefCORE_CAndroidPlatform.h",
       "../gucefCORE/include/c_api/gucefCORE_c_ioaccess.h",
       "../gucefCORE/include/c_api/gucefCORE_c_variantdata.h",
       "../gucefMT/include/gucefMT_CICloneable.h",
@@ -2810,6 +2857,7 @@ configuration( { "SDL" } )
       "../gucefCORE/src/gucefCORE_SecureMemory.cpp",
       "../gucefCORE/src/gucefCORE_StdoutClaim.cpp",
       "../gucefCORE/src/md5.c",
+      "../gucefCORE/src/android/gucefCORE_CAndroidPlatform.cpp",
       "../gucefCORE/src/c_api/gucefCORE_c_variantdata.c",
       "../gucefMT/src/gucefMT_CICloneable.cpp",
       "../gucefMT/src/gucefMT_CILockable.cpp",
@@ -2869,6 +2917,7 @@ configuration( { "SYMBIAN" } )
       "../gucefCORE/include/gucefCORE_SecureMemory.h",
       "../gucefCORE/include/gucefCORE_StdoutClaim.h",
       "../gucefCORE/include/md5.h",
+      "../gucefCORE/include/android/gucefCORE_CAndroidPlatform.h",
       "../gucefCORE/include/c_api/gucefCORE_c_ioaccess.h",
       "../gucefCORE/include/c_api/gucefCORE_c_variantdata.h",
       "../gucefMT/include/gucefMT_CICloneable.h",
@@ -2925,6 +2974,7 @@ configuration( { "SYMBIAN" } )
       "../gucefCORE/src/gucefCORE_SecureMemory.cpp",
       "../gucefCORE/src/gucefCORE_StdoutClaim.cpp",
       "../gucefCORE/src/md5.c",
+      "../gucefCORE/src/android/gucefCORE_CAndroidPlatform.cpp",
       "../gucefCORE/src/c_api/gucefCORE_c_variantdata.c",
       "../gucefMT/src/gucefMT_CICloneable.cpp",
       "../gucefMT/src/gucefMT_CILockable.cpp",
@@ -2984,6 +3034,7 @@ configuration( { "UNIX" } )
       "../gucefCORE/include/gucefCORE_SecureMemory.h",
       "../gucefCORE/include/gucefCORE_StdoutClaim.h",
       "../gucefCORE/include/md5.h",
+      "../gucefCORE/include/android/gucefCORE_CAndroidPlatform.h",
       "../gucefCORE/include/c_api/gucefCORE_c_ioaccess.h",
       "../gucefCORE/include/c_api/gucefCORE_c_variantdata.h",
       "../gucefMT/include/gucefMT_CICloneable.h",
@@ -3040,6 +3091,7 @@ configuration( { "UNIX" } )
       "../gucefCORE/src/gucefCORE_SecureMemory.cpp",
       "../gucefCORE/src/gucefCORE_StdoutClaim.cpp",
       "../gucefCORE/src/md5.c",
+      "../gucefCORE/src/android/gucefCORE_CAndroidPlatform.cpp",
       "../gucefCORE/src/c_api/gucefCORE_c_variantdata.c",
       "../gucefMT/src/gucefMT_CICloneable.cpp",
       "../gucefMT/src/gucefMT_CILockable.cpp",
@@ -3099,6 +3151,7 @@ configuration( { "WIN32" } )
       "../gucefCORE/include/gucefCORE_SecureMemory.h",
       "../gucefCORE/include/gucefCORE_StdoutClaim.h",
       "../gucefCORE/include/md5.h",
+      "../gucefCORE/include/android/gucefCORE_CAndroidPlatform.h",
       "../gucefCORE/include/c_api/gucefCORE_c_ioaccess.h",
       "../gucefCORE/include/c_api/gucefCORE_c_variantdata.h",
       "../gucefCORE/include/mswin/gucefCORE_cppmswinutils.h",
@@ -3158,6 +3211,7 @@ configuration( { "WIN32" } )
       "../gucefCORE/src/gucefCORE_SecureMemory.cpp",
       "../gucefCORE/src/gucefCORE_StdoutClaim.cpp",
       "../gucefCORE/src/md5.c",
+      "../gucefCORE/src/android/gucefCORE_CAndroidPlatform.cpp",
       "../gucefCORE/src/c_api/gucefCORE_c_variantdata.c",
       "../gucefCORE/src/mswin/gucefCORE_cppmswinutils.cpp",
       "../gucefCORE/src/mswin/gucefCORE_mswinutils.cpp",
@@ -3220,6 +3274,7 @@ configuration( { "WIN64" } )
       "../gucefCORE/include/gucefCORE_SecureMemory.h",
       "../gucefCORE/include/gucefCORE_StdoutClaim.h",
       "../gucefCORE/include/md5.h",
+      "../gucefCORE/include/android/gucefCORE_CAndroidPlatform.h",
       "../gucefCORE/include/c_api/gucefCORE_c_ioaccess.h",
       "../gucefCORE/include/c_api/gucefCORE_c_variantdata.h",
       "../gucefCORE/include/mswin/gucefCORE_cppmswinutils.h",
@@ -3279,6 +3334,7 @@ configuration( { "WIN64" } )
       "../gucefCORE/src/gucefCORE_SecureMemory.cpp",
       "../gucefCORE/src/gucefCORE_StdoutClaim.cpp",
       "../gucefCORE/src/md5.c",
+      "../gucefCORE/src/android/gucefCORE_CAndroidPlatform.cpp",
       "../gucefCORE/src/c_api/gucefCORE_c_variantdata.c",
       "../gucefCORE/src/mswin/gucefCORE_cppmswinutils.cpp",
       "../gucefCORE/src/mswin/gucefCORE_mswinutils.cpp",
@@ -3341,6 +3397,7 @@ configuration( { "WINDOWS" } )
       "../gucefCORE/include/gucefCORE_SecureMemory.h",
       "../gucefCORE/include/gucefCORE_StdoutClaim.h",
       "../gucefCORE/include/md5.h",
+      "../gucefCORE/include/android/gucefCORE_CAndroidPlatform.h",
       "../gucefCORE/include/c_api/gucefCORE_c_ioaccess.h",
       "../gucefCORE/include/c_api/gucefCORE_c_variantdata.h",
       "../gucefMT/include/gucefMT_CICloneable.h",
@@ -3397,6 +3454,7 @@ configuration( { "WINDOWS" } )
       "../gucefCORE/src/gucefCORE_SecureMemory.cpp",
       "../gucefCORE/src/gucefCORE_StdoutClaim.cpp",
       "../gucefCORE/src/md5.c",
+      "../gucefCORE/src/android/gucefCORE_CAndroidPlatform.cpp",
       "../gucefCORE/src/c_api/gucefCORE_c_variantdata.c",
       "../gucefMT/src/gucefMT_CICloneable.cpp",
       "../gucefMT/src/gucefMT_CILockable.cpp",
@@ -3413,10 +3471,10 @@ configuration( { "WINDOWS" } )
 
 
 configuration( {} )
-includedirs( { "..", "../../common/include", "../gucefCORE", "../gucefCORE/include", "../gucefCORE/include/c_api", "../gucefMT", "../gucefMT/include", "../gucefCORE/include/", "../gucefCORE/include/c_api/", "../gucefMT/include/", "include" } )
+includedirs( { "..", "../../common/include", "../gucefCORE", "../gucefCORE/include", "../gucefCORE/include/android", "../gucefCORE/include/c_api", "../gucefMT", "../gucefMT/include", "../gucefCORE/include/", "../gucefCORE/include/android/", "../gucefCORE/include/c_api/", "../gucefMT/include/", "include" } )
 
 configuration( { "ANDROID" } )
-includedirs( { "../gucefCORE/include/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
+includedirs( { "../gucefCORE/include/", "../gucefCORE/include/android/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../gucefCORE/include/android", "../gucefCORE/include/", "../gucefCORE/include/android/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
@@ -3425,76 +3483,76 @@ configuration( { "ANDROID64" } )
 includedirs( { "../gucefCORE/include/android", "../gucefCORE/include/", "../gucefCORE/include/android/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
 
 configuration( { "ARDUINO" } )
-includedirs( { "../gucefCORE/include/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
+includedirs( { "../gucefCORE/include/", "../gucefCORE/include/android/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
 
 configuration( { "EMSCRIPTEN" } )
-includedirs( { "../gucefCORE/include/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
+includedirs( { "../gucefCORE/include/", "../gucefCORE/include/android/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
 
 configuration( { "EMSCRIPTEN32" } )
-includedirs( { "../gucefCORE/include/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
+includedirs( { "../gucefCORE/include/", "../gucefCORE/include/android/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
 
 configuration( { "EMSCRIPTEN64" } )
-includedirs( { "../gucefCORE/include/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
+includedirs( { "../gucefCORE/include/", "../gucefCORE/include/android/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
 
 configuration( { "GLX" } )
-includedirs( { "../gucefCORE/include/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
+includedirs( { "../gucefCORE/include/", "../gucefCORE/include/android/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
 
 configuration( { "GTK" } )
-includedirs( { "../gucefCORE/include/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
+includedirs( { "../gucefCORE/include/", "../gucefCORE/include/android/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
 
 configuration( { "IOS" } )
-includedirs( { "../gucefCORE/include/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
+includedirs( { "../gucefCORE/include/", "../gucefCORE/include/android/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
 
 configuration( { "IPHONE" } )
-includedirs( { "../gucefCORE/include/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
+includedirs( { "../gucefCORE/include/", "../gucefCORE/include/android/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
 
 configuration( { "IPHONEOS" } )
-includedirs( { "../gucefCORE/include/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
+includedirs( { "../gucefCORE/include/", "../gucefCORE/include/android/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
 
 configuration( { "LINUX" } )
-includedirs( { "../gucefCORE/include/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
+includedirs( { "../gucefCORE/include/", "../gucefCORE/include/android/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
 
 configuration( { "LINUX32" } )
-includedirs( { "../gucefCORE/include/linux", "../gucefCORE/include/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
+includedirs( { "../gucefCORE/include/linux", "../gucefCORE/include/", "../gucefCORE/include/android/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
 
 configuration( { "LINUX64" } )
-includedirs( { "../gucefCORE/include/linux", "../gucefCORE/include/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
+includedirs( { "../gucefCORE/include/linux", "../gucefCORE/include/", "../gucefCORE/include/android/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
 
 configuration( { "MAC" } )
-includedirs( { "../gucefCORE/include/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
+includedirs( { "../gucefCORE/include/", "../gucefCORE/include/android/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
 
 configuration( { "MACOS" } )
-includedirs( { "../gucefCORE/include/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
+includedirs( { "../gucefCORE/include/", "../gucefCORE/include/android/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
 
 configuration( { "MACOSX" } )
-includedirs( { "../gucefCORE/include/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
+includedirs( { "../gucefCORE/include/", "../gucefCORE/include/android/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
 
 configuration( { "MSWIN" } )
-includedirs( { "../gucefCORE/include/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
+includedirs( { "../gucefCORE/include/", "../gucefCORE/include/android/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
 
 configuration( { "NACL" } )
-includedirs( { "../gucefCORE/include/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
+includedirs( { "../gucefCORE/include/", "../gucefCORE/include/android/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
 
 configuration( { "OSX" } )
-includedirs( { "../gucefCORE/src/osx", "../gucefCORE/include/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
+includedirs( { "../gucefCORE/src/osx", "../gucefCORE/include/", "../gucefCORE/include/android/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
 
 configuration( { "POSIX" } )
-includedirs( { "../gucefCORE/include/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
+includedirs( { "../gucefCORE/include/", "../gucefCORE/include/android/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
 
 configuration( { "SDL" } )
-includedirs( { "../gucefCORE/include/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
+includedirs( { "../gucefCORE/include/", "../gucefCORE/include/android/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
 
 configuration( { "SYMBIAN" } )
-includedirs( { "../gucefCORE/include/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
+includedirs( { "../gucefCORE/include/", "../gucefCORE/include/android/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
 
 configuration( { "UNIX" } )
-includedirs( { "../gucefCORE/include/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
+includedirs( { "../gucefCORE/include/", "../gucefCORE/include/android/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
 
 configuration( { "WIN32" } )
-includedirs( { "../gucefCORE/include/mswin", "../gucefMT/include/mswin", "../gucefCORE/include/", "../gucefCORE/include/c_api/", "../gucefCORE/include/mswin/", "../gucefMT/include/", "../gucefMT/include/mswin/" } )
+includedirs( { "../gucefCORE/include/mswin", "../gucefMT/include/mswin", "../gucefCORE/include/", "../gucefCORE/include/android/", "../gucefCORE/include/c_api/", "../gucefCORE/include/mswin/", "../gucefMT/include/", "../gucefMT/include/mswin/" } )
 
 configuration( { "WIN64" } )
-includedirs( { "../gucefCORE/include/mswin", "../gucefMT/include/mswin", "../gucefCORE/include/", "../gucefCORE/include/c_api/", "../gucefCORE/include/mswin/", "../gucefMT/include/", "../gucefMT/include/mswin/" } )
+includedirs( { "../gucefCORE/include/mswin", "../gucefMT/include/mswin", "../gucefCORE/include/", "../gucefCORE/include/android/", "../gucefCORE/include/c_api/", "../gucefCORE/include/mswin/", "../gucefMT/include/", "../gucefMT/include/mswin/" } )
 
 configuration( { "WINDOWS" } )
-includedirs( { "../gucefCORE/include/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )
+includedirs( { "../gucefCORE/include/", "../gucefCORE/include/android/", "../gucefCORE/include/c_api/", "../gucefMT/include/" } )

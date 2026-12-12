@@ -126,3 +126,21 @@ ci_env_value()
 {
     sed -n "s/^$2=//p" "$1" | tail -n 1 | tr -d '\r' | sed -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'$/\1/"
 }
+
+# ci_fetch_packages <repository root> [platform]: gets the binary packages the repository pins (dependencies/external)
+# when a package is meant for the platform (the platform of a cell, such as android64; empty: every package). The
+# packages are built against by the generated build files, and they are not in git. Needs the network
+ci_fetch_packages()
+{
+    local root="$1" platform="${2:-}" modules="$1/dependencies/external/ModuleInfo.xml" wanted=false entry
+    local fetcher="${root}/projects/CI/scripts/gucef_packages.sh"
+    [ -f "${root}/dependencies/external/Packages.lock.xml" ] && [ -f "${fetcher}" ] && [ -f "${modules}" ] || return 0
+    for entry in $(sed -n 's/.*Type="BinaryPackage" Platform="\([^"]*\)".*/\1/p' "${modules}" | tr ';' ' ' | tr 'A-Z' 'a-z'); do
+        if [ -z "${platform}" ] || [ "${entry}" = "all" ] || [ "${platform#"${entry}"}" != "${platform}" ]; then
+            wanted=true
+        fi
+    done
+    ${wanted} || return 0
+    echo "Packages for ${platform:-all platforms}: gucef_packages.sh fetch"
+    GUCEF_HOME="${root}" bash "${fetcher}" fetch
+}

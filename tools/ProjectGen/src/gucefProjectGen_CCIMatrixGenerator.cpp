@@ -59,6 +59,7 @@ struct SMatrixToolchain
     CORE::CString arch;         // for example x64, arm64
     CORE::CString runner;       // runs-on label of the CI runner that has this toolchain
     CORE::CString cmakeArgs;    // extra CMake configure arguments, shell expanded by the CI cell script
+    CORE::CString products;     // the products the toolchain builds, space separated, empty: every product of its platform
     UInt32 minStandardYear;     // lowest C++ standard year the toolchain is asked to build, 0: no limit
     UInt32 maxStandardYear;     // highest C++ standard year, 0: no limit
     bool enabled;               // cells of disabled toolchains are not generated
@@ -144,6 +145,7 @@ LoadToolchains( const CORE::CValueList& params, TMatrixToolchainVector& toolchai
         toolchain.arch = ToolchainParam( params, toolchain.id, "Arch", "x64" );
         toolchain.runner = ToolchainParam( params, toolchain.id, "Runner", "gucef-linux" );
         toolchain.cmakeArgs = ToolchainParam( params, toolchain.id, "CMakeArgs", CORE::CString::Empty );
+        toolchain.products = ToolchainParam( params, toolchain.id, "Products", CORE::CString::Empty ).ReplaceChar( ',', ' ' );
         toolchain.minStandardYear = CppStandardToYear( ToolchainParam( params, toolchain.id, "MinCppStandard", CORE::CString::Empty ) );
         toolchain.maxStandardYear = CppStandardToYear( ToolchainParam( params, toolchain.id, "MaxCppStandard", CORE::CString::Empty ) );
         toolchain.enabled = CORE::StringToBool( ToolchainParam( params, toolchain.id, "Enabled", "true" ), true );
@@ -167,7 +169,8 @@ CellToJson( const SMatrixToolchain& toolchain, UInt32 standardYear, const CORE::
            ", \"cppStandard\": " + JsonString( standardName ) +
            ", \"cppStandardYear\": " + CORE::ToString( standardYear ) +
            ", \"buildType\": " + JsonString( buildType ) +
-           ", \"cmakeArgs\": " + JsonString( toolchain.cmakeArgs ) + " }";
+           ", \"cmakeArgs\": " + JsonString( toolchain.cmakeArgs ) +
+           ( toolchain.products.IsNULLOrEmpty() ? CORE::CString::Empty : ", \"productFilter\": " + JsonString( toolchain.products ) ) + " }";
 }
 
 /*-------------------------------------------------------------------------*/

@@ -149,8 +149,11 @@ def main():
             continue
         if only_tc and cell["toolchain"] not in only_tc:
             continue
+        # a toolchain can be limited to some products (cihelpergen:Matrix:Toolchain:<id>:Products)
+        allowed = set(cell.get("productFilter", "").split())
         names = [p["name"] for p in affected
-                 if p["platform"] in (cell["platform"], "all") and p["minCppStandardYear"] <= cell["cppStandardYear"]]
+                 if p["platform"] in (cell["platform"], "all") and p["minCppStandardYear"] <= cell["cppStandardYear"]
+                 and (not allowed or p["name"] in allowed)]
         if names:
             c = dict(cell)
             c["products"] = " ".join(sorted(set(names)))
