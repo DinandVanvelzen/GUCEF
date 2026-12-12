@@ -34,6 +34,11 @@
 #define GUCEF_VFS_CIVFSFETCHJOB_H
 #endif /* GUCEF_VFS_CIVFSFETCHJOB_H ? */
 
+#ifndef GUCEF_VFS_CVFSFETCHSCHEDULER_H
+#include "gucefVFS_CVfsFetchScheduler.h"
+#define GUCEF_VFS_CVFSFETCHSCHEDULER_H
+#endif /* GUCEF_VFS_CVFSFETCHSCHEDULER_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -49,20 +54,18 @@ namespace VFS {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-class CVfsFetchScheduler;
-
-/** The task data of a fetch job on a thread of the pool: the scheduler that runs it and a shared reference to the job */
+/** The task data of a fetch job on a thread of the pool: the books of the scheduler that runs it and a shared reference to the job */
 class GUCEF_VFS_PUBLIC_CPP CVfsFetchTaskData : public CORE::CICloneable
 {
     public:
 
-    CVfsFetchScheduler* scheduler;
+    CVfsFetchScheduler::TStatePtr scheduler;     /**< the books, which outlive the scheduler object while the task holds them */
     CIVfsFetchJobPtr job;
     CORE::CString key;
 
     CVfsFetchTaskData( void );
 
-    CVfsFetchTaskData( CVfsFetchScheduler* taskScheduler, const CIVfsFetchJobPtr& taskJob, const CORE::CString& taskKey );
+    CVfsFetchTaskData( const CVfsFetchScheduler::TStatePtr& taskScheduler, const CIVfsFetchJobPtr& taskJob, const CORE::CString& taskKey );
 
     CVfsFetchTaskData( const CVfsFetchTaskData& src );
 

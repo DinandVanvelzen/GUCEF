@@ -144,7 +144,7 @@ CVfsRemoteArchiveCorePtr
 CVfsRemoteArchiveCore::Create( const CIVfsRemoteBackendPtr& backend  ,
                                const CVfsBlockCachePtr& cache        ,
                                const CVfsRemoteSettings& settings    ,
-                               CVfsFetchScheduler* scheduler         ,
+                               const CVfsFetchSchedulerPtr& scheduler ,
                                CVfsThreadPolicyRegistry* policies    )
 {GUCEF_TRACE;
 
@@ -158,7 +158,7 @@ CVfsRemoteArchiveCore::Create( const CIVfsRemoteBackendPtr& backend  ,
 CVfsRemoteArchiveCore::CVfsRemoteArchiveCore( const CIVfsRemoteBackendPtr& backend  ,
                                               const CVfsBlockCachePtr& cache        ,
                                               const CVfsRemoteSettings& settings    ,
-                                              CVfsFetchScheduler* scheduler         ,
+                                              const CVfsFetchSchedulerPtr& scheduler ,
                                               CVfsThreadPolicyRegistry* policies    )
     : CORE::CNotifier()
     , CIRemoteArchive()
@@ -178,11 +178,13 @@ CVfsRemoteArchiveCore::CVfsRemoteArchiveCore( const CIVfsRemoteBackendPtr& backe
     , m_openPacks()
     , m_shutdown( false )
     , m_linkWasUp( false )
+    , m_notifyLock()
+    , m_selfLock()
     , m_self()
 {GUCEF_TRACE;
 
-    if ( GUCEF_NULL == m_scheduler )
-        m_scheduler = &CVfsGlobal::Instance()->GetFetchScheduler();
+    if ( m_scheduler.IsNULL() )
+        m_scheduler = CVfsGlobal::Instance()->GetFetchSchedulerPtr();
     if ( GUCEF_NULL == m_policies )
         m_policies = &CVfsGlobal::Instance()->GetThreadPolicyRegistry();
     m_linkWasUp.Store( !m_backend.IsNULL() && m_backend->IsLinkUp() );
@@ -212,19 +214,73 @@ void
 CVfsRemoteArchiveCore::Shutdown( void )
 {GUCEF_TRACE;
 
+    // marked first: the scheduler asks it under the lock that CancelAll() takes, so no job of this core is accepted after CancelAll()
     if ( m_shutdown.Exchange( true ) )
         return;
+
+    // a delivery of an event that is under way ends before this goes on; one that starts later sees the mark under the lock
+    {
+        MT::CScopeMutex notifyLock( m_notifyLock );
+    }
 
     // the archive files this client holds open on the remote place are given up: the lease is the client's, not the share's
     CloseHeldPacks();
 
     // the jobs of this archive are dropped and waited for: nothing of them runs or raises an event after this returns
-    m_scheduler->CancelAll( this );
+    if ( !m_scheduler.IsNULL() )
+        m_scheduler->CancelAll( this );
 
     // the weak reference to itself goes while there are strong ones: released in the destructor, as the last reference to the shared data, it would
     // end the shared data there and the pointer that is being released would end it again. A core that is shut down needs it no more: every call that
     // used it ends with "the archive is unloaded" first
+    MT::CScopeMutex lock( m_selfLock );
     m_self.Unlink();
+}
+
+/*-------------------------------------------------------------------------*/
+
+MT::TLockStatus
+CVfsRemoteArchiveCore::NotificationLock( UInt32 lockWaitTimeoutInMs ) const
+{GUCEF_TRACE;
+
+    return m_notifyLock.Lock( lockWaitTimeoutInMs );
+}
+
+/*-------------------------------------------------------------------------*/
+
+MT::TLockStatus
+CVfsRemoteArchiveCore::NotificationUnlock( void ) const
+{GUCEF_TRACE;
+
+    return m_notifyLock.Unlock();
+}
+
+/*-------------------------------------------------------------------------*/
+
+MT::TLockStatus
+CVfsRemoteArchiveCore::NotificationReadOnlyLock( UInt32 lockWaitTimeoutInMs ) const
+{GUCEF_TRACE;
+
+    return m_notifyLock.Lock( lockWaitTimeoutInMs );
+}
+
+/*-------------------------------------------------------------------------*/
+
+MT::TLockStatus
+CVfsRemoteArchiveCore::NotificationReadOnlyUnlock( void ) const
+{GUCEF_TRACE;
+
+    return m_notifyLock.Unlock();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CVfsRemoteArchiveCorePtr
+CVfsRemoteArchiveCore::GetSelf( void ) const
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_selfLock );
+    return m_self.GetSharedPtr();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -260,9 +316,14 @@ CVfsRemoteArchiveCore::NotifyLinkState( bool linkUp )
     if ( !linkUp )
         MarkOpenPacksForReopen();
 
-    m_counters.eventsRaised.FetchAdd( 1 );
-    CRemoteArchiveEvents::TConnectionStateChangedEventData eventData( linkUp );
-    NotifyObservers( CRemoteArchiveEvents::ConnectionStateChangedEvent, &eventData );
+    {
+        MT::CScopeMutex notifyLock( m_notifyLock );
+        if ( m_shutdown.Load() )
+            return;
+        m_counters.eventsRaised.FetchAdd( 1 );
+        CRemoteArchiveEvents::TConnectionStateChangedEventData eventData( linkUp );
+        NotifyObservers( CRemoteArchiveEvents::ConnectionStateChangedEvent, &eventData );
+    }
 
     // the kept files that changed while the link was down are fetched again
     if ( linkUp )
@@ -379,6 +440,7 @@ void
 CVfsRemoteArchiveCore::RaiseArrival( const CORE::CEvent& eventId, const CVfsArrivalInfo& info )
 {GUCEF_TRACE;
 
+    MT::CScopeMutex notifyLock( m_notifyLock );
     if ( m_shutdown.Load() )
         return;
     m_counters.eventsRaised.FetchAdd( 1 );
@@ -443,6 +505,8 @@ CVfsRemoteArchiveCore::RefreshEntry( const CORE::CString& path, CVfsRemoteEntry&
     const bool holdsPacks = HoldsOpenPacks();
     if ( holdsPacks )
         ReopenPacksFor( path, true );
+    // taken before the question: an invalidation while it is under way makes the answer too old to keep
+    UInt64 generation = m_metadata.GetGeneration();
     CVfsCallResult result = m_backend->Stat( path, answer );
     if ( !result.IsSuccess() )
         return result;
@@ -450,6 +514,7 @@ CVfsRemoteArchiveCore::RefreshEntry( const CORE::CString& path, CVfsRemoteEntry&
     // nothing at a path below a pack this client holds open: the remote place may have lost the pack (a restart), which is found out and put right once
     if ( holdsPacks && !answer.exists && ReopenPacksFor( path, false ) )
     {
+        generation = m_metadata.GetGeneration();
         result = m_backend->Stat( path, answer );
         if ( !result.IsSuccess() )
             return result;
@@ -458,7 +523,16 @@ CVfsRemoteArchiveCore::RefreshEntry( const CORE::CString& path, CVfsRemoteEntry&
     NormalizeRemoteEntry( answer );
     CVfsRemoteEntry previous;
     bool hadPrevious = false;
-    changed = m_metadata.StoreEntry( path, answer, &previous, &hadPrevious );
+    bool stored = true;
+    changed = m_metadata.StoreEntry( path, answer, &previous, &hadPrevious, generation, &stored );
+    if ( !stored )
+    {
+        // what is known changed while the question was under way: the answer is given to this caller and not kept, and it counts as
+        // news so that whoever waits for an event of it gets one and asks again
+        changed = true;
+        fresh = answer;
+        return CVfsCallResult();
+    }
     if ( hadPrevious && previous.exists && !previous.isDirectory && answer.exists && !answer.isDirectory && previous.revision != answer.revision )
     {
         revisionMoved = true;
@@ -488,6 +562,8 @@ CVfsRemoteArchiveCore::RefreshListing( const CORE::CString& dirPath, CVfsRemoteE
     const bool holdsPacks = HoldsOpenPacks();
     if ( holdsPacks )
         ReopenPacksFor( dirPath, true );
+    // taken before the question, see RefreshEntry()
+    UInt64 generation = m_metadata.GetGeneration();
     CVfsCallResult result = m_backend->List( dirPath, answer, answerDirExists );
     if ( !result.IsSuccess() )
         return result;
@@ -495,13 +571,23 @@ CVfsRemoteArchiveCore::RefreshListing( const CORE::CString& dirPath, CVfsRemoteE
     // no such directory at or below a pack this client holds open: see RefreshEntry()
     if ( holdsPacks && !answerDirExists && ReopenPacksFor( dirPath, false ) )
     {
+        generation = m_metadata.GetGeneration();
         result = m_backend->List( dirPath, answer, answerDirExists );
         if ( !result.IsSuccess() )
             return result;
     }
 
     NormalizeRemoteEntries( answer );
-    changed = m_metadata.StoreListing( dirPath, answer, answerDirExists );
+    bool stored = true;
+    changed = m_metadata.StoreListing( dirPath, answer, answerDirExists, generation, &stored );
+    if ( !stored )
+    {
+        // an invalidation came in between: given to this caller, not kept (see RefreshEntry())
+        changed = true;
+        entries = answer;
+        dirExists = answerDirExists;
+        return CVfsCallResult();
+    }
     if ( changed && !m_cache.IsNULL() )
     {
         for ( size_t i=0; i<answer.size(); ++i )
@@ -635,7 +721,7 @@ CVfsCallResult
 CVfsRemoteArchiveCore::ScheduleJob( EVfsFetchJobKind kind, const CORE::CString& path, const CVfsRemoteEntry& entry, UInt32 firstBlock, UInt32 blockCount )
 {GUCEF_TRACE;
 
-    CVfsRemoteArchiveCorePtr self = m_self.GetSharedPtr();
+    CVfsRemoteArchiveCorePtr self = GetSelf();
     if ( m_shutdown.Load() || self.IsNULL() )
         return CVfsCallResult( CORE::FILESYSTEMACCESS_FAILED, "the archive is unloaded" );
 
@@ -655,6 +741,11 @@ CVfsRemoteArchiveCore::ScheduleJob( EVfsFetchJobKind kind, const CORE::CString& 
         {
             m_counters.fetchJobsMerged.FetchAdd( 1 );
             return CVfsCallResult( CORE::FILESYSTEMACCESS_REMOTE_NOT_YET_AVAILABLE, "\"" + path + "\" is not held locally: it is being fetched", true );
+        }
+        case CVfsFetchScheduler::SUBMIT_CLOSED:
+        {
+            // Shutdown() ran on another thread after the check above
+            return CVfsCallResult( CORE::FILESYSTEMACCESS_FAILED, "the archive is unloaded" );
         }
         default:
         {
@@ -1143,7 +1234,7 @@ CVfsRemoteArchiveCore::OpenFile( const CORE::CString& filePath )
         return CORE::IOAccessPtr();
     }
 
-    CVfsRemoteArchiveCorePtr self = m_self.GetSharedPtr();
+    CVfsRemoteArchiveCorePtr self = GetSelf();
     if ( self.IsNULL() )
     {
         Record( CVfsCallResult( CORE::FILESYSTEMACCESS_FAILED, "the archive is unloaded" ) );

@@ -85,6 +85,7 @@ class GUCEF_VFS_PUBLIC_CPP CVfsRemoteFetchJob : public CIVfsFetchJob
     virtual CORE::CString GetKey( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     virtual const void* GetOwner( void ) const GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool IsOwnerShutdown( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     virtual CVfsCallResult Run( const MT::CTAtomic< bool >& cancelRequested, CVfsArrivalInfo& outcome ) GUCEF_VIRTUAL_OVERRIDE;
 

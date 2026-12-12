@@ -21,7 +21,10 @@ workspace( "GUCEF_exe_vfspluginDRN_TestApp" )
   --
 
 filter "LINUX32"
+  include( "dependencies/minizip" )
   include( "dependencies/monocypher" )
+  include( "dependencies/zlib" )
+  include( "dependencies/zziplib" )
   include( "platform/gucefCOM" )
   include( "platform/gucefCOMCORE" )
   include( "platform/gucefCORE" )
@@ -32,10 +35,14 @@ filter "LINUX32"
   include( "platform/gucefWEB" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
   include( "plugins/VFS/vfspluginDRN" )
+  include( "plugins/VFS/vfspluginZIP" )
   include( "tests/vfspluginDRN_TestApp" )
 
 filter "LINUX64"
+  include( "dependencies/minizip" )
   include( "dependencies/monocypher" )
+  include( "dependencies/zlib" )
+  include( "dependencies/zziplib" )
   include( "platform/gucefCOM" )
   include( "platform/gucefCOMCORE" )
   include( "platform/gucefCORE" )
@@ -46,10 +53,14 @@ filter "LINUX64"
   include( "platform/gucefWEB" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
   include( "plugins/VFS/vfspluginDRN" )
+  include( "plugins/VFS/vfspluginZIP" )
   include( "tests/vfspluginDRN_TestApp" )
 
 filter "WIN32"
+  include( "dependencies/minizip" )
   include( "dependencies/monocypher" )
+  include( "dependencies/zlib" )
+  include( "dependencies/zziplib" )
   include( "platform/gucefCOM" )
   include( "platform/gucefCOMCORE" )
   include( "platform/gucefCORE" )
@@ -60,10 +71,14 @@ filter "WIN32"
   include( "platform/gucefWEB" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
   include( "plugins/VFS/vfspluginDRN" )
+  include( "plugins/VFS/vfspluginZIP" )
   include( "tests/vfspluginDRN_TestApp" )
 
 filter "WIN64"
+  include( "dependencies/minizip" )
   include( "dependencies/monocypher" )
+  include( "dependencies/zlib" )
+  include( "dependencies/zziplib" )
   include( "platform/gucefCOM" )
   include( "platform/gucefCOMCORE" )
   include( "platform/gucefCORE" )
@@ -74,4 +89,5 @@ filter "WIN64"
   include( "platform/gucefWEB" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
   include( "plugins/VFS/vfspluginDRN" )
+  include( "plugins/VFS/vfspluginZIP" )
   include( "tests/vfspluginDRN_TestApp" )

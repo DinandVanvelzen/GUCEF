@@ -77,6 +77,17 @@ namespace VFS {
  *  The pool has a name of its own (default VfsRemoteOps) and is not the pool of the asynchronous VFS calls, so that
  *  background fetches that wait for the remote cannot starve the other work. A job that waits for the remote holds one
  *  thread of the pool: the bound on the running jobs is also the bound on the blocked threads.
+ *
+ *  Lifetime: the books of the scheduler (CState) are shared by the scheduler object and every task it gave to the pool. A
+ *  task that the pool runs after the scheduler object is gone (a job that did not return within the cancel wait) finds the
+ *  books, sees that its job was dropped and ends without running it: deleting the scheduler object never leaves a pool
+ *  thread with freed memory. Who submits jobs has to keep the scheduler object itself alive while it may call Submit():
+ *  CVfsRemoteArchiveCore holds it by CVfsFetchSchedulerPtr for that reason.
+ *
+ *  Closing an owner: Submit() asks the job under the lock of the books whether its owner is shut down
+ *  (CIVfsFetchJob::IsOwnerShutdown()) and refuses it with SUBMIT_CLOSED when it is. An owner that marks itself shut down
+ *  and then calls CancelAll() for itself therefore has no job of it accepted after CancelAll() returns, whatever other
+ *  threads are submitting at that moment.
  */
 class GUCEF_VFS_PUBLIC_CPP CVfsFetchScheduler
 {
@@ -88,8 +99,13 @@ class GUCEF_VFS_PUBLIC_CPP CVfsFetchScheduler
     {
         SUBMIT_ACCEPTED = 0,            /**< the job will run and end */
         SUBMIT_MERGED,                  /**< the same work is under way: that job covers this one */
-        SUBMIT_REFUSED                  /**< over the bounds: nothing was queued and nothing will end */
+        SUBMIT_REFUSED,                 /**< over the bounds: nothing was queued and nothing will end */
+        SUBMIT_CLOSED                   /**< the owner of the job is shut down: nothing was queued and nothing will end */
     };
+
+    /** The books of the scheduler, shared with the tasks on the pool (see the lifetime rule above) */
+    class CState;
+    typedef CORE::CTSharedPtr< CState, MT::CMutex > TStatePtr;
 
     struct GUCEF_VFS_PUBLIC_CPP SCounters
     {
@@ -153,44 +169,22 @@ class GUCEF_VFS_PUBLIC_CPP CVfsFetchScheduler
     /** Whether a job with the key is queued or running */
     bool HasJob( const CORE::CString& key ) const;
 
-    /** Called by the task consumer on the pool thread */
+    /** Runs the job on the calling thread as a task of the pool does */
     void RunJob( const CORE::CString& key, const CIVfsFetchJobPtr& job );
+
+    /** Called by the task consumer on the pool thread, with the books the task was given; safe after the scheduler object is gone */
+    static void RunPoolJob( const TStatePtr& state, const CORE::CString& key, const CIVfsFetchJobPtr& job );
 
     private:
 
     CVfsFetchScheduler( const CVfsFetchScheduler& src );                    /**< not implemented */
     CVfsFetchScheduler& operator=( const CVfsFetchScheduler& src );         /**< not implemented */
 
-    struct SEntry;
-    typedef CORE::CTSharedPtr< SEntry, MT::CMutex > TEntryPtr;
-    typedef GUCEF::map< CORE::CString, TEntryPtr > TEntryMap;
-    typedef GUCEF::map< UInt64, TEntryPtr > TQueueMap;
-    typedef GUCEF::vector< TEntryPtr > TEntryVector;
-
-    void FillStartList( TEntryVector& toStart );
-    void StartEntries( TEntryVector& toStart );
-    bool QueueOnPool( TEntryPtr entry );
-    void FinishEntry( TEntryPtr entry, const CVfsCallResult& result, const CVfsArrivalInfo& outcome, bool ran );
-
-    private:
-
-    mutable MT::CMutex m_lock;
-    CORE::CString m_threadPoolName;
-    UInt32 m_workerThreads;
-    UInt32 m_maxRunning;
-    UInt32 m_maxQueued;
-    UInt32 m_cancelWaitMs;
-    TEntryMap m_active;                     /**< queued and running, by key */
-    TQueueMap m_queue;                      /**< the queued ones in order of arrival */
-    UInt64 m_nextSequence;
-    UInt32 m_running;
-    UInt64 m_accepted;
-    UInt64 m_merged;
-    UInt64 m_refused;
-    UInt64 m_completed;
-    UInt64 m_failed;
-    UInt64 m_cancelled;
+    TStatePtr m_state;
 };
+
+/** How a remote archive core holds its scheduler: the core keeps it alive while the core itself is alive (open files hold the core) */
+typedef CORE::CTSharedPtr< CVfsFetchScheduler, MT::CMutex > CVfsFetchSchedulerPtr;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //

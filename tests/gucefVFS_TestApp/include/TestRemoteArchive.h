@@ -65,9 +65,9 @@ class CTestRemoteArchive : public GUCEF::VFS::CVfsRemoteArchive
         CTestRemoteBackendPtr backend;
         GUCEF::VFS::CVfsBlockCachePtr cache;
         GUCEF::VFS::CVfsRemoteSettings settings;
-        GUCEF::VFS::CVfsFetchScheduler* scheduler;
+        GUCEF::VFS::CVfsFetchSchedulerPtr scheduler;
         GUCEF::VFS::CVfsThreadPolicyRegistry* policies;
-        SPlace( void ) : backend(), cache(), settings(), scheduler( GUCEF_NULL ), policies( GUCEF_NULL ) {}
+        SPlace( void ) : backend(), cache(), settings(), scheduler(), policies( GUCEF_NULL ) {}
     };
 
     static void RegisterPlace( const GUCEF::CORE::CString& name, const SPlace& place );

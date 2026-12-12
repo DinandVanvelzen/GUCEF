@@ -97,7 +97,7 @@ class CRemoteTestEnv : public CRemoteEnv
     CBlockCacheTestFolder* m_folder;
     CTestRemoteBackendPtr m_backend;
     GUCEF::VFS::CVfsBlockCachePtr m_cache;
-    GUCEF::VFS::CVfsFetchScheduler* m_scheduler;
+    GUCEF::VFS::CVfsFetchSchedulerPtr m_scheduler;
     CTestRemoteArchive::TFactory m_factory;
     CTestEventRecorder m_events;
     bool m_factoryRegistered;

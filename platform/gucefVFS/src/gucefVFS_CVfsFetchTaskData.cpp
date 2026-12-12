@@ -40,7 +40,7 @@ namespace VFS {
 
 CVfsFetchTaskData::CVfsFetchTaskData( void )
     : CORE::CICloneable()
-    , scheduler( GUCEF_NULL )
+    , scheduler()
     , job()
     , key()
 {GUCEF_TRACE;
@@ -49,7 +49,7 @@ CVfsFetchTaskData::CVfsFetchTaskData( void )
 
 /*-------------------------------------------------------------------------*/
 
-CVfsFetchTaskData::CVfsFetchTaskData( CVfsFetchScheduler* taskScheduler, const CIVfsFetchJobPtr& taskJob, const CORE::CString& taskKey )
+CVfsFetchTaskData::CVfsFetchTaskData( const CVfsFetchScheduler::TStatePtr& taskScheduler, const CIVfsFetchJobPtr& taskJob, const CORE::CString& taskKey )
     : CORE::CICloneable()
     , scheduler( taskScheduler )
     , job( taskJob )

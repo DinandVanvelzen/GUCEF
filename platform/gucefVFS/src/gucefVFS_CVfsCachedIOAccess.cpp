@@ -436,6 +436,12 @@ CVfsCachedIOAccess::Read( void* dest, UInt32 esize, UInt32 elements )
     m_fetchFailedInRead = false;
     if ( m_closed || GUCEF_NULL == dest || 0 == esize || 0 == elements || m_position >= m_size )
         return 0;
+    if ( m_core->IsShutdown() )
+    {
+        // an open file of an unloaded archive fails, also for bytes that the cache still holds
+        m_lastResult = CVfsCallResult( CORE::FILESYSTEMACCESS_FAILED, "\"" + m_path + "\": the archive is unloaded" );
+        return 0;
+    }
 
     UInt64 want = (UInt64) esize * elements;
     if ( want > m_size - m_position )

@@ -1,0 +1,11 @@
+<PROJECTGENERATOR>
+    <!-- the archive conformance suite of gucefVFS_TestApp with its fixture interface and capabilities: their sources here, their headers through the
+         files of the same name in include/. The reference tree is the one without empty directories of vfspluginPATCHER_TestApp, because a git tree
+         cannot hold an empty directory either -->
+    <INCLUDES PLATFORM="All">
+        <ITEM NAME="../gucefVFS_TestApp/src/TestArchiveConformance.cpp" TYPE="FILE" />
+        <ITEM NAME="../gucefVFS_TestApp/src/TestArchiveConformanceCapabilities.cpp" TYPE="FILE" />
+        <ITEM NAME="../gucefVFS_TestApp/src/TestArchiveConformanceFixture.cpp" TYPE="FILE" />
+        <ITEM NAME="../vfspluginPATCHER_TestApp/src/TestPatcherConformanceTree.cpp" TYPE="FILE" />
+    </INCLUDES>
+</PROJECTGENERATOR>

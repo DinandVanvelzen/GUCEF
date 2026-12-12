@@ -296,7 +296,7 @@ struct CVfsBlockCache::SEntry
     GUCEF::vector< UInt8 > verified;    /**< the block was checked against its CRC in this run (or stored in this run) */
     GUCEF::vector< UInt32 > pending;    /**< the rows that are not in the index file yet */
     UInt32 refs;
-    UInt64 useSeq;
+    MT::CTAtomic< UInt64 > useSeq;     /**< order of last use: written under the entry lock on a read or a store and under the cache lock on an acquire */
     UInt64 lastUseMs;
     UInt64 lruSeq;
     int lruGroup;                       /**< 0: not in an eviction list, 1: the normal list, 2: the superseded list */
@@ -933,7 +933,7 @@ CVfsBlockCache::LoadStubLocked( const CORE::CString& key, UInt64 useRank )
     entry->pinned = 0 != ( fields.flags & FlagPinned );
     entry->superseded = 0 != ( fields.flags & FlagSuperseded );
     entry->digestVerified = 0 != ( fields.flags & FlagDigestVerified );
-    entry->useSeq = useRank;
+    entry->useSeq.Store( useRank );
     if ( fields.createdMs > m_lastCreatedMs )
         m_lastCreatedMs = fields.createdMs;
 
@@ -1122,7 +1122,7 @@ CVfsBlockCache::LruInsertLocked( SEntry* entry )
     if ( entry->refs > 0 || entry->pinned || entry->dead )
         return;
 
-    entry->lruSeq = entry->useSeq;
+    entry->lruSeq = entry->useSeq.Load();
     if ( entry->superseded )
     {
         m_lruSuperseded[ entry->lruSeq ] = entry;
@@ -1278,7 +1278,7 @@ CVfsBlockCache::CreateEntryLocked( const CORE::CString& identity, const CORE::CS
     entry->crc.assign( entry->blockCount, 0 );
     entry->verified.assign( entry->blockCount, 0 );
     entry->tableLoaded = true;
-    entry->useSeq = NextUseSeq();
+    entry->useSeq.Store( NextUseSeq() );
 
     {
         CORE::CFileAccess data( DataPath( key ), "wb" );
@@ -1347,7 +1347,7 @@ CVfsBlockCache::AcquireEntry( const CORE::CString& identity, const CORE::CString
 
     ++entry->refs;
     LruRemoveLocked( entry );
-    entry->useSeq = NextUseSeq();
+    entry->useSeq.Store( NextUseSeq() );
     entry->lastUseMs = NowMs();
     return entry->handle;
 }
@@ -1736,7 +1736,7 @@ CVfsBlockCache::ReadBlock( TEntryHandle handle, UInt32 index, UInt32 offsetInBlo
         }
         else
         {
-            entry->useSeq = NextUseSeq();
+            entry->useSeq.Store( NextUseSeq() );
         }
     }
 
@@ -1798,7 +1798,7 @@ CVfsBlockCache::StoreBlock( TEntryHandle handle, UInt32 index, const void* data,
             entry->bytesHeld += blockSize;
             becameComplete = entry->blocksHeld == entry->blockCount;
         }
-        entry->useSeq = NextUseSeq();
+        entry->useSeq.Store( NextUseSeq() );
         if ( ++entry->unflushed >= RowsPerFlush )
             PersistLocked( *entry );
     }

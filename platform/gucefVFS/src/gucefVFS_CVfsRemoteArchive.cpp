@@ -77,6 +77,7 @@ CVfsRemoteArchive::CVfsRemoteArchive( void )
     , m_core()
     , m_unloadedCore()
     , m_archiveName()
+    , m_notifyLock()
 {GUCEF_TRACE;
 
 }
@@ -134,6 +135,42 @@ CVfsRemoteArchive::OnNotify( CORE::CNotifier* notifier   ,
         NotifyObservers( eventid, eventdata );
     else
         CArchive::OnNotify( notifier, eventid, eventdata );
+}
+
+/*-------------------------------------------------------------------------*/
+
+MT::TLockStatus
+CVfsRemoteArchive::NotificationLock( UInt32 lockWaitTimeoutInMs ) const
+{GUCEF_TRACE;
+
+    return m_notifyLock.Lock( lockWaitTimeoutInMs );
+}
+
+/*-------------------------------------------------------------------------*/
+
+MT::TLockStatus
+CVfsRemoteArchive::NotificationUnlock( void ) const
+{GUCEF_TRACE;
+
+    return m_notifyLock.Unlock();
+}
+
+/*-------------------------------------------------------------------------*/
+
+MT::TLockStatus
+CVfsRemoteArchive::NotificationReadOnlyLock( UInt32 lockWaitTimeoutInMs ) const
+{GUCEF_TRACE;
+
+    return m_notifyLock.Lock( lockWaitTimeoutInMs );
+}
+
+/*-------------------------------------------------------------------------*/
+
+MT::TLockStatus
+CVfsRemoteArchive::NotificationReadOnlyUnlock( void ) const
+{GUCEF_TRACE;
+
+    return m_notifyLock.Unlock();
 }
 
 /*-------------------------------------------------------------------------*/

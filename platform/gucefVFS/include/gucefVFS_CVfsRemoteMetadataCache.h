@@ -85,14 +85,27 @@ class GUCEF_VFS_PUBLIC_CPP CVfsRemoteMetadataCache
     /** What is known of a path as a file or a directory: its record, its listing or the listing of its parent */
     EState GetState( const CORE::CString& path ) const;
 
+    static const UInt64 AnyGeneration;          /**< for a store that is kept whatever happened since the question was asked */
+
+    /**
+     *  The generation of what is held: it grows with every call that drops or replaces what is known (Clear(), Invalidate(),
+     *  InvalidateBelow(), ReplaceEntry()). Taken before the remote place is asked, it lets the store of the answer tell whether
+     *  an invalidation came in between.
+     */
+    UInt64 GetGeneration( void ) const;
+
     /**
      *  Keeps the record of a path. True when it is new or differs from what was held (an unchanged revalidation says false);
-     *  'previous' gets the record that was held when there was one.
+     *  'previous' gets the record that was held when there was one. With 'askedAtGeneration' the record is only kept when the
+     *  generation is still that one: an answer to a question that was asked before an invalidation is older than the
+     *  invalidation and is not kept ('stored' says false, and nothing else is set).
      */
-    bool StoreEntry( const CORE::CString& path, const CVfsRemoteEntry& entry, CVfsRemoteEntry* previous = GUCEF_NULL, bool* hadPrevious = GUCEF_NULL );
+    bool StoreEntry( const CORE::CString& path, const CVfsRemoteEntry& entry, CVfsRemoteEntry* previous = GUCEF_NULL, bool* hadPrevious = GUCEF_NULL,
+                     UInt64 askedAtGeneration = AnyGeneration, bool* stored = GUCEF_NULL );
 
-    /** Keeps the listing of a directory; true when it is new or differs from the one held. The records of the entries in it go: the listing is the newer word */
-    bool StoreListing( const CORE::CString& dirPath, const CVfsRemoteEntry::TVector& entries, bool dirExists );
+    /** Keeps the listing of a directory; true when it is new or differs from the one held. The records of the entries in it go: the listing is the newer word. 'askedAtGeneration' and 'stored' as for StoreEntry() */
+    bool StoreListing( const CORE::CString& dirPath, const CVfsRemoteEntry::TVector& entries, bool dirExists,
+                       UInt64 askedAtGeneration = AnyGeneration, bool* stored = GUCEF_NULL );
 
     /**
      *  Replaces what is known of a path with the entry (the answer of a call that changed the state of the file): the record of the path and
@@ -145,6 +158,7 @@ class GUCEF_VFS_PUBLIC_CPP CVfsRemoteMetadataCache
     UInt32 m_maxEntries;
     TRecordMap m_records;
     TListingMap m_listings;
+    UInt64 m_generation;
 };
 
 /*-------------------------------------------------------------------------//

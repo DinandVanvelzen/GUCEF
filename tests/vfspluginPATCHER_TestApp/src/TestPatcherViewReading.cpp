@@ -184,8 +184,8 @@ bool
 WaitForFetches( TViewArchive& archive, UInt32 timeoutMs )
 {GUCEF_TRACE;
 
-    VFS::CVfsFetchScheduler* scheduler = archive.GetFetchScheduler();
-    if ( GUCEF_NULL == scheduler )
+    VFS::CVfsFetchSchedulerPtr scheduler = archive.GetFetchScheduler();
+    if ( scheduler.IsNULL() )
         return false;
     for ( UInt32 waited=0; waited<timeoutMs; waited += 5 )
     {

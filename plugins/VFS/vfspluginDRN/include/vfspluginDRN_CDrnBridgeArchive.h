@@ -285,8 +285,8 @@ class GUCEF_VFSPLUGIN_DRN_EXPORT_CPP CDrnBridgeArchive : public VFS::CVfsRemoteA
     /** The name of the share in the block cache: the setting cacheIdentity, or the address when that is empty */
     const CORE::CString& GetCacheIdentity( void ) const;
 
-    /** The scheduler of the background fetches of this archive, NULL when it is not loaded */
-    VFS::CVfsFetchScheduler* GetFetchScheduler( void ) const;
+    /** The scheduler of the background fetches of this archive, empty when it is not loaded. The core holds it too: it outlives the unload while a file is open */
+    VFS::CVfsFetchSchedulerPtr GetFetchScheduler( void ) const;
 
     /** Runs of bytes asked of the share and the bytes that came, since the archive was loaded */
     UInt64 GetFetchCallCount( void ) const;
@@ -336,7 +336,7 @@ class GUCEF_VFSPLUGIN_DRN_EXPORT_CPP CDrnBridgeArchive : public VFS::CVfsRemoteA
     mutable CDrnBridgeConnectionPtr m_connection;       /**< the objects behind the archive are shared and thread safe, the calls on them are not changes of the archive */
     CDrnBridgeBackendPtr m_backend;
     mutable CDrnBridgeLastResultsPtr m_lastResults;
-    VFS::CVfsFetchScheduler* m_scheduler;
+    VFS::CVfsFetchSchedulerPtr m_scheduler;              /**< copied while another thread assigns it: the shared pointer guards that */
     MT::CTAtomic< UInt32 > m_loaded;
 };
 

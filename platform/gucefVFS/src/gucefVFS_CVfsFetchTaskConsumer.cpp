@@ -89,8 +89,8 @@ CVfsFetchTaskConsumer::OnTaskCycle( CORE::CTaskPtr task )
         return true;
 
     CVfsFetchTaskData* data = static_cast< CVfsFetchTaskData* >( task->GetTaskData() );
-    if ( GUCEF_NULL != data && GUCEF_NULL != data->scheduler && !data->job.IsNULL() )
-        data->scheduler->RunJob( data->key, data->job );
+    if ( GUCEF_NULL != data && !data->scheduler.IsNULL() && !data->job.IsNULL() )
+        CVfsFetchScheduler::RunPoolJob( data->scheduler, data->key, data->job );
     return true;
 }
 
@@ -105,7 +105,10 @@ CVfsFetchTaskConsumer::OnTaskEnded( CORE::CTaskPtr task, bool /* wasForced */ )
         return;
     CVfsFetchTaskData* data = static_cast< CVfsFetchTaskData* >( task->GetTaskData() );
     if ( GUCEF_NULL != data )
+    {
         data->job.Unlink();
+        data->scheduler.Unlink();
+    }
 }
 
 /*-------------------------------------------------------------------------//

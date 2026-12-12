@@ -107,16 +107,20 @@ enum EBehaviour
     B_THROW,
     B_BLOCK_UNTIL_GATE,         /**< ends when the gate opens; a cancel ends it as cancelled */
     B_BLOCK_UNTIL_CANCEL,       /**< ends only when asked to stop */
-    B_SHORT_SLEEP
+    B_SHORT_SLEEP,
+    B_BLOCK_IGNORING_CANCEL     /**< ends only when the gate opens, whatever it is told */
 };
 
 class CFakeJob : public VFS::CIVfsFetchJob
 {
     public:
 
-    CFakeJob( const CORE::CString& key, const void* owner, EBehaviour behaviour, SJobStats* stats, MT::CTAtomic< bool >* gate = GUCEF_NULL, SConcurrency* concurrency = GUCEF_NULL )
-        : VFS::CIVfsFetchJob(), m_key( key ), m_owner( owner ), m_behaviour( behaviour ), m_stats( stats ), m_gate( gate ), m_concurrency( concurrency )
+    CFakeJob( const CORE::CString& key, const void* owner, EBehaviour behaviour, SJobStats* stats, MT::CTAtomic< bool >* gate = GUCEF_NULL, SConcurrency* concurrency = GUCEF_NULL,
+              const MT::CTAtomic< bool >* ownerShutdown = GUCEF_NULL )
+        : VFS::CIVfsFetchJob(), m_key( key ), m_owner( owner ), m_behaviour( behaviour ), m_stats( stats ), m_gate( gate ), m_concurrency( concurrency ), m_ownerShutdown( ownerShutdown )
     {}
+
+    virtual bool IsOwnerShutdown( void ) const GUCEF_VIRTUAL_OVERRIDE { return GUCEF_NULL != m_ownerShutdown && m_ownerShutdown->Load(); }
 
     virtual VFS::EVfsFetchJobKind GetKind( void ) const GUCEF_VIRTUAL_OVERRIDE { return VFS::FETCHJOB_STAT; }
     virtual CORE::CString GetKey( void ) const GUCEF_VIRTUAL_OVERRIDE { return m_key; }
@@ -156,6 +160,12 @@ class CFakeJob : public VFS::CIVfsFetchJob
                 break;
             }
             case B_SHORT_SLEEP: { MT::ThreadDelay( 2 ); break; }
+            case B_BLOCK_IGNORING_CANCEL:
+            {
+                for ( UInt32 waited=0; waited<20000 && !m_gate->Load(); ++waited )
+                    MT::ThreadDelay( 1 );
+                break;
+            }
             default: break;
         }
         Leave();
@@ -183,6 +193,7 @@ class CFakeJob : public VFS::CIVfsFetchJob
     SJobStats* m_stats;
     MT::CTAtomic< bool >* m_gate;
     SConcurrency* m_concurrency;
+    const MT::CTAtomic< bool >* m_ownerShutdown;
 };
 
 VFS::CIVfsFetchJobPtr
@@ -233,6 +244,37 @@ class CSubmitters : public CTestThreadBody
                 accepted.FetchAdd( 1 );
             else
                 refused.FetchAdd( 1 );
+        }
+    }
+};
+
+/** Submits jobs of one owner in a loop until told to stop; counts what was accepted and what was refused because the owner is shut down */
+class COwnerSubmitter : public CTestThreadBody
+{
+    public:
+
+    VFS::CVfsFetchScheduler* scheduler;
+    const void* owner;
+    const MT::CTAtomic< bool >* ownerShutdown;
+    SJobStats* stats;
+    MT::CTAtomic< bool > stop;
+    MT::CTAtomic< UInt32 > accepted;
+    MT::CTAtomic< UInt32 > closed;
+
+    COwnerSubmitter( VFS::CVfsFetchScheduler* s, const void* o, const MT::CTAtomic< bool >* shut, SJobStats* st )
+        : scheduler( s ), owner( o ), ownerShutdown( shut ), stats( st ), stop( false ), accepted( 0 ), closed( 0 ) {}
+
+    virtual void Run( UInt32 index ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        for ( UInt32 i=0; !stop.Load() && i<1000000; ++i )
+        {
+            const CORE::CString key = "own|" + CORE::ToString( index ) + "|" + CORE::ToString( i );
+            const VFS::CVfsFetchScheduler::ESubmitResult result = scheduler->Submit( VFS::CIVfsFetchJobPtr( GUCEF_NEW CFakeJob( key, owner, B_OK, stats, GUCEF_NULL, GUCEF_NULL, ownerShutdown ) ) );
+            if ( VFS::CVfsFetchScheduler::SUBMIT_ACCEPTED == result )
+                accepted.FetchAdd( 1 );
+            else
+            if ( VFS::CVfsFetchScheduler::SUBMIT_CLOSED == result )
+                closed.FetchAdd( 1 );
         }
     }
 };
@@ -606,6 +648,76 @@ PerformVfsFetchSchedulerTests( void )
         }
         ASSERT_TRUE( 0 == wrong );
         GUCEF_DELETE[] stats;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "FetchScheduler: a job that ignores the cancel outlives the scheduler object; when it returns, its task finds the books of the scheduler, and nothing of the job is called" )
+    try
+    {
+        SJobStats stuck, queued;
+        MT::CTAtomic< bool > gate( false );
+        VFS::CVfsFetchScheduler* scheduler = GUCEF_NEW VFS::CVfsFetchScheduler( "VfsSchedTestK" );
+        scheduler->SetCancelWaitMs( 30 );
+        scheduler->SetMaxRunning( 1 );
+        ASSERT_TRUE( VFS::CVfsFetchScheduler::SUBMIT_ACCEPTED == scheduler->Submit( MakeJob( "stuck", GUCEF_NULL, B_BLOCK_IGNORING_CANCEL, &stuck, &gate ) ) );
+        REQUIRE( WaitFor( stuck.runs, 1, 4000 ) );
+        ASSERT_TRUE( VFS::CVfsFetchScheduler::SUBMIT_ACCEPTED == scheduler->Submit( MakeJob( "queued", GUCEF_NULL, B_OK, &queued ) ) );
+
+        // the cancel wait runs out while the job still runs: the object goes, the task of the job does not
+        GUCEF_DELETE scheduler;
+        scheduler = GUCEF_NULL;
+
+        gate.Store( true );
+        MT::ThreadDelay( 200 );
+        ASSERT_TRUE( 1 == stuck.runs.Load() );
+        ASSERT_TRUE( 0 == stuck.ended.Load() );
+        ASSERT_TRUE( 0 == queued.runs.Load() && 0 == queued.ended.Load() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "FetchScheduler: an owner that is shut down and then cancelled gets no job accepted after the cancel returned, while threads keep submitting jobs of it" )
+    try
+    {
+        VFS::CVfsFetchScheduler scheduler( "VfsSchedTestL" );
+        scheduler.SetMaxRunning( 4 );
+        scheduler.SetMaxQueued( 100000 );
+        UInt32 lateRounds = 0;
+        UInt32 closedSeen = 0;
+        for ( UInt32 round=0; round<40; ++round )
+        {
+            SJobStats stats;
+            MT::CTAtomic< bool > ownerShutdown( false );
+            const void* owner = &ownerShutdown;
+            COwnerSubmitter body( &scheduler, owner, &ownerShutdown, &stats );
+            CTestThreads threads( body, 3 );
+            REQUIRE( threads.Start() );
+            MT::ThreadDelay( 1 + round % 5 );
+
+            // what an archive core does at Shutdown(): marked first, then its jobs are dropped
+            ownerShutdown.Store( true );
+            scheduler.CancelAll( owner );
+            const UInt32 acceptedAtCancel = body.accepted.Load();
+            const UInt32 runsAtCancel = stats.runs.Load();
+            MT::ThreadDelay( 5 );
+            const UInt32 acceptedLater = body.accepted.Load();
+            const UInt32 runsLater = stats.runs.Load();
+            body.stop.Store( true );
+            ASSERT_TRUE( threads.Join( 60000 ) );
+            if ( acceptedLater != acceptedAtCancel || runsLater != runsAtCancel )
+                ++lateRounds;
+            closedSeen += body.closed.Load();
+            REQUIRE( scheduler.WaitUntilIdle( 10000 ) );
+        }
+        ASSERT_TRUE( 0 == lateRounds );
+        ASSERT_TRUE( closedSeen > 0 );
     }
     catch ( ... )
     {

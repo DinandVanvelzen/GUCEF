@@ -50,6 +50,15 @@ CIVfsFetchJob::~CIVfsFetchJob()
 
 }
 
+/*-------------------------------------------------------------------------*/
+
+bool
+CIVfsFetchJob::IsOwnerShutdown( void ) const
+{GUCEF_TRACE;
+
+    return false;
+}
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //

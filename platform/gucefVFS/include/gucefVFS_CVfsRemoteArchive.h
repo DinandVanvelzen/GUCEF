@@ -147,6 +147,15 @@ class GUCEF_VFS_PUBLIC_CPP CVfsRemoteArchive : public CArchive
                            const CORE::CEvent& eventid               ,
                            CORE::CICloneable* eventdata = GUCEF_NULL ) GUCEF_VIRTUAL_OVERRIDE;
 
+    /**
+     *  The notifier side of the archive (subscriptions and the delivery of events) has a lock of its own: the events of the
+     *  core arrive on the threads of the callers and of the jobs, while observers subscribe and unsubscribe on others
+     */
+    virtual MT::TLockStatus NotificationLock( UInt32 lockWaitTimeoutInMs = GUCEF_MT_DEFAULT_LOCK_TIMEOUT_IN_MS ) const GUCEF_VIRTUAL_OVERRIDE;
+    virtual MT::TLockStatus NotificationUnlock( void ) const GUCEF_VIRTUAL_OVERRIDE;
+    virtual MT::TLockStatus NotificationReadOnlyLock( UInt32 lockWaitTimeoutInMs = GUCEF_MT_DEFAULT_LOCK_TIMEOUT_IN_MS ) const GUCEF_VIRTUAL_OVERRIDE;
+    virtual MT::TLockStatus NotificationReadOnlyUnlock( void ) const GUCEF_VIRTUAL_OVERRIDE;
+
     private:
 
     CVfsRemoteArchive( const CVfsRemoteArchive& src );                  /**< not implemented */
@@ -157,6 +166,7 @@ class GUCEF_VFS_PUBLIC_CPP CVfsRemoteArchive : public CArchive
     CVfsRemoteArchiveCorePtr m_core;
     CVfsRemoteArchiveCorePtr m_unloadedCore;                    /**< the core after UnloadArchive(): kept until the archive goes, because the interface that GetRemoteArchiveInterface() hands out is a plain pointer to it */
     CORE::CString m_archiveName;
+    mutable MT::CMutex m_notifyLock;                            /**< guards the notifier side; taken before the lock of the core when the archive subscribes or unsubscribes, after it when an event of the core is passed on (UnloadArchive() shuts the core down first, so the two never cross) */
 };
 
 /*-------------------------------------------------------------------------//

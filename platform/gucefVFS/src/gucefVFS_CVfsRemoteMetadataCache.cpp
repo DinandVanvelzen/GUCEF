@@ -53,12 +53,17 @@ namespace VFS {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+const UInt64 CVfsRemoteMetadataCache::AnyGeneration = GUCEF_UINT64MAX;
+
+/*-------------------------------------------------------------------------*/
+
 CVfsRemoteMetadataCache::CVfsRemoteMetadataCache( UInt32 timeToLiveMs, UInt32 maxEntries )
     : m_lock()
     , m_timeToLiveMs( timeToLiveMs )
     , m_maxEntries( maxEntries )
     , m_records()
     , m_listings()
+    , m_generation( 0 )
 {GUCEF_TRACE;
 
 }
@@ -208,11 +213,31 @@ CVfsRemoteMetadataCache::GetState( const CORE::CString& path ) const
 
 /*-------------------------------------------------------------------------*/
 
-bool
-CVfsRemoteMetadataCache::StoreEntry( const CORE::CString& path, const CVfsRemoteEntry& entry, CVfsRemoteEntry* previous, bool* hadPrevious )
+UInt64
+CVfsRemoteMetadataCache::GetGeneration( void ) const
 {GUCEF_TRACE;
 
     MT::CScopeMutex lock( m_lock );
+    return m_generation;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CVfsRemoteMetadataCache::StoreEntry( const CORE::CString& path, const CVfsRemoteEntry& entry, CVfsRemoteEntry* previous, bool* hadPrevious,
+                                     UInt64 askedAtGeneration, bool* stored )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_lock );
+
+    if ( AnyGeneration != askedAtGeneration && askedAtGeneration != m_generation )
+    {
+        if ( GUCEF_NULL != stored )
+            *stored = false;
+        return false;
+    }
+    if ( GUCEF_NULL != stored )
+        *stored = true;
 
     bool changed = true;
     bool had = false;
@@ -268,10 +293,20 @@ CVfsRemoteMetadataCache::StoreEntry( const CORE::CString& path, const CVfsRemote
 /*-------------------------------------------------------------------------*/
 
 bool
-CVfsRemoteMetadataCache::StoreListing( const CORE::CString& dirPath, const CVfsRemoteEntry::TVector& entries, bool dirExists )
+CVfsRemoteMetadataCache::StoreListing( const CORE::CString& dirPath, const CVfsRemoteEntry::TVector& entries, bool dirExists,
+                                       UInt64 askedAtGeneration, bool* stored )
 {GUCEF_TRACE;
 
     MT::CScopeMutex lock( m_lock );
+
+    if ( AnyGeneration != askedAtGeneration && askedAtGeneration != m_generation )
+    {
+        if ( GUCEF_NULL != stored )
+            *stored = false;
+        return false;
+    }
+    if ( GUCEF_NULL != stored )
+        *stored = true;
 
     bool changed = true;
     TListingMap::iterator l = m_listings.find( dirPath );
@@ -308,6 +343,7 @@ CVfsRemoteMetadataCache::ReplaceEntry( const CORE::CString& path, const CVfsRemo
 {GUCEF_TRACE;
 
     MT::CScopeMutex lock( m_lock );
+    ++m_generation;
 
     const CORE::CString leaf = CVfsRemotePath::LeafOf( path );
     SRecord& record = m_records[ path ];
@@ -343,6 +379,7 @@ CVfsRemoteMetadataCache::InvalidateBelow( const CORE::CString& path )
 {GUCEF_TRACE;
 
     MT::CScopeMutex lock( m_lock );
+    ++m_generation;
 
     const CORE::CString prefix = path + '/';
     TRecordMap::iterator r = m_records.begin();
@@ -370,6 +407,7 @@ CVfsRemoteMetadataCache::Clear( void )
 {GUCEF_TRACE;
 
     MT::CScopeMutex lock( m_lock );
+    ++m_generation;
     m_records.clear();
     m_listings.clear();
 }
@@ -381,6 +419,7 @@ CVfsRemoteMetadataCache::Invalidate( const CORE::CString& path )
 {GUCEF_TRACE;
 
     MT::CScopeMutex lock( m_lock );
+    ++m_generation;
     m_records.erase( path );
     m_listings.erase( path );
     if ( !path.IsNULLOrEmpty() )

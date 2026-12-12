@@ -1,6 +1,9 @@
 common/include/*
 common/test/include/*
+dependencies/minizip/*
 dependencies/monocypher/*
+dependencies/zlib/*
+dependencies/zziplib/*
 platform/gucefCOM/*
 platform/gucefCOMCORE/*
 platform/gucefCORE/*
@@ -11,6 +14,7 @@ platform/gucefVFS/*
 platform/gucefWEB/*
 plugins/CORE/codecspluginMONOCYPHER/*
 plugins/VFS/vfspluginDRN/*
+plugins/VFS/vfspluginZIP/*
 tests/gucefDRN_TestApp/src//*
 tests/gucefVFS_TestApp/src//*
 tests/vfspluginDRN_TestApp/*

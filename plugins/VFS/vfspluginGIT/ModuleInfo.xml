@@ -1,0 +1,29 @@
+<ModuleInfoEntry>
+    <Module Name="vfspluginGIT" Type="SharedLibrary" Platform="All" Tags="plugin">
+        <ModuleMetaData>
+            <License>Apache 2.0</License>
+            <SemVer>0.1.0.0</SemVer>
+            <DescriptionHeadline>GUCEF VFS plugin presenting a local or remote Git repository as a VFS archive</DescriptionHeadline>
+            <DescriptionDetails>Read only view of the tree of a branch, tag or commit: names and sizes come from the tree objects of the commit, the bytes of a file are streamed from its blob when read. Every branch and tag is a version of the tree. The repository is used through the git program (gucefCORE CProcess); a remote repository is kept as a bare, partial clone that is fetched without file contents. The archive is a remote archive of gucefVFS, so the block cache, the thread rule and the background fetches are those of the generic layer.</DescriptionDetails>
+            <Authors>
+                <Author>Dinand Vanvelzen</Author>
+            </Authors>
+            <Maintainers>
+                <Maintainer>Dinand Vanvelzen</Maintainer>
+            </Maintainers>
+        </ModuleMetaData>
+        <Dependencies>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+        </Linker>
+        <Preprocessor>
+            <Define String="GUCEF_VFSPLUGIN_GIT_BUILD_MODULE" />
+        </Preprocessor>
+    </Module>
+</ModuleInfoEntry>

@@ -296,7 +296,7 @@ CVfsGlobal::Initialize( void )
     CORE::CCoreGlobal::Instance()->GetTaskManager().RegisterTaskConsumerFactory( CAsyncVfsOperation::TaskType, &g_asyncVfsOperationTaskFactory );
     CORE::CCoreGlobal::Instance()->GetTaskManager().RegisterTaskConsumerFactory( CVfsFetchTaskConsumer::TaskType, &g_vfsFetchTaskConsumerFactory );
     CORE::CCoreGlobal::Instance()->GetTaskManager().RegisterTaskConsumerFactory( CVfsAsyncCallTaskConsumer::TaskType, &g_vfsAsyncCallTaskConsumerFactory );
-    m_fetchScheduler = GUCEF_NEW CVfsFetchScheduler();
+    m_fetchScheduler = CVfsFetchSchedulerPtr( GUCEF_NEW CVfsFetchScheduler() );
     CORE::CCoreGlobal::Instance()->GetUriResourceAccessorFactory().RegisterConcreteFactory( CVfsUriResourceAccessor::SchemeName, &g_vfsUriResourceAccessorFactory );
     
     /*
@@ -312,7 +312,7 @@ CVfsGlobal::Initialize( void )
 CVfsGlobal::CVfsGlobal( void )
     : m_vfs( GUCEF_NULL )
     , m_threadPolicyRegistry( GUCEF_NULL )
-    , m_fetchScheduler( GUCEF_NULL )
+    , m_fetchScheduler()
 {GUCEF_TRACE;
 
     m_threadPolicyRegistry = GUCEF_NEW CVfsThreadPolicyRegistry();
@@ -353,9 +353,8 @@ CVfsGlobal::~CVfsGlobal()
     GUCEF_DELETE m_vfs;
     m_vfs = GUCEF_NULL;
 
-    // after the VFS: its archives drop their background jobs when they unload
-    GUCEF_DELETE m_fetchScheduler;
-    m_fetchScheduler = GUCEF_NULL;
+    // after the VFS: its archives drop their background jobs when they unload. A core that is still held (an open file) holds the scheduler too
+    m_fetchScheduler.Unlink();
     CORE::CCoreGlobal::Instance()->GetTaskManager().UnregisterTaskConsumerFactory( CVfsFetchTaskConsumer::TaskType );
 
     GUCEF_DELETE m_threadPolicyRegistry;
@@ -387,6 +386,15 @@ CVfsGlobal::GetFetchScheduler( void )
 {GUCEF_TRACE;
 
     return *m_fetchScheduler;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CVfsFetchSchedulerPtr
+CVfsGlobal::GetFetchSchedulerPtr( void )
+{GUCEF_TRACE;
+
+    return m_fetchScheduler;
 }
 
 /*-------------------------------------------------------------------------//

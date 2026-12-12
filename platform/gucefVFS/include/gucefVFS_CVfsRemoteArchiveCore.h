@@ -135,6 +135,26 @@ namespace VFS {
  *  the events of CRemoteArchiveEvents, and the archive subscribes to it and raises them again as its own, which the VFS
  *  passes on. It is shared by pointer so that open files keep it alive after the archive is unloaded: they then fail.
  *
+ *  Lifetime and threads:
+ *  - the core holds its scheduler by shared pointer (CVfsFetchSchedulerPtr): an archive that made a scheduler of its own lets
+ *    go of its reference at unload, and the scheduler lives on as long as the core does, that is as long as an open file, a
+ *    job or a call in progress holds the core. A call that schedules a job on another thread while the archive unloads
+ *    therefore never reaches a scheduler that is gone;
+ *  - Shutdown() marks the core shut down before it drops the jobs of the core from the scheduler. The scheduler asks a job
+ *    whether its core is shut down under the lock that the drop takes, so no job of the core is accepted after Shutdown()
+ *    returned, whichever thread submits it; jobs that were accepted before are dropped and waited for (the cancel wait of
+ *    the scheduler), and nothing of them raises an event afterwards;
+ *  - after Shutdown() every call fails or answers "unloaded"; the backend and the cache stay referenced by the core until it
+ *    goes, so a call that was already past its check finishes on live objects;
+ *  - the events are raised on the thread that has the news (a caller or a job on the pool). The notifier side of the core
+ *    (subscriptions and the delivery of events) is guarded by a lock of its own (NotificationLock()), held while an event
+ *    is delivered: events reach the observers one at a time, and an observer must not wait inside OnNotify() for another
+ *    job of the archive. The check whether the core is shut down is made under that lock, and Shutdown() takes the lock
+ *    once after it marked the core: no event of the core is delivered after Shutdown() returned;
+ *  - an answer of the remote place is kept in the metadata cache only when no invalidation (InvalidateMetadata(), a changed
+ *    file, a pack that was opened or closed) happened while the question was under way, so an answer from before a change
+ *    never outlives the invalidation that the change made.
+ *
  *  What a call does, by the state of the thread and the link (paths are relative to the share):
  *
  *  - fresh metadata answers. Stale metadata answers to a thread that waits only after a new look at the remote place, to a
@@ -159,18 +179,27 @@ class GUCEF_VFS_PUBLIC_CPP CVfsRemoteArchiveCore : public CORE::CNotifier ,
      *  @param backend      the remote place
      *  @param cache        the block cache; empty for none: nothing is kept, threads that must not wait cannot read bytes
      *  @param settings     the settings; cacheIdentity names the place in the cache, empty makes it "default"
-     *  @param scheduler    runs the background jobs; NULL uses the one of the VFS (CVfsGlobal)
+     *  @param scheduler    runs the background jobs, held by the core for its whole life; empty uses the one of the VFS (CVfsGlobal)
      *  @param policies     the rules of the threads; NULL uses the registry of the VFS
      */
     static CORE::CTSharedPtr< CVfsRemoteArchiveCore, MT::CMutex > Create( const CIVfsRemoteBackendPtr& backend         ,
                                                                           const CVfsBlockCachePtr& cache               ,
                                                                           const CVfsRemoteSettings& settings           ,
-                                                                          CVfsFetchScheduler* scheduler = GUCEF_NULL   ,
+                                                                          const CVfsFetchSchedulerPtr& scheduler = CVfsFetchSchedulerPtr() ,
                                                                           CVfsThreadPolicyRegistry* policies = GUCEF_NULL );
 
     virtual ~CVfsRemoteArchiveCore() GUCEF_VIRTUAL_OVERRIDE;
 
     virtual const CORE::CString& GetClassTypeName( void ) const GUCEF_VIRTUAL_OVERRIDE;
+
+    protected:
+
+    virtual MT::TLockStatus NotificationLock( UInt32 lockWaitTimeoutInMs = GUCEF_MT_DEFAULT_LOCK_TIMEOUT_IN_MS ) const GUCEF_VIRTUAL_OVERRIDE;
+    virtual MT::TLockStatus NotificationUnlock( void ) const GUCEF_VIRTUAL_OVERRIDE;
+    virtual MT::TLockStatus NotificationReadOnlyLock( UInt32 lockWaitTimeoutInMs = GUCEF_MT_DEFAULT_LOCK_TIMEOUT_IN_MS ) const GUCEF_VIRTUAL_OVERRIDE;
+    virtual MT::TLockStatus NotificationReadOnlyUnlock( void ) const GUCEF_VIRTUAL_OVERRIDE;
+
+    public:
 
     /**
      *  Ends the use of the archive: its background jobs are dropped (nothing is raised afterwards), no event is raised any more
@@ -303,7 +332,7 @@ class GUCEF_VFS_PUBLIC_CPP CVfsRemoteArchiveCore : public CORE::CNotifier ,
     CVfsRemoteArchiveCore( const CIVfsRemoteBackendPtr& backend           ,
                            const CVfsBlockCachePtr& cache                 ,
                            const CVfsRemoteSettings& settings             ,
-                           CVfsFetchScheduler* scheduler                  ,
+                           const CVfsFetchSchedulerPtr& scheduler         ,
                            CVfsThreadPolicyRegistry* policies             );
 
     CVfsRemoteArchiveCore( const CVfsRemoteArchiveCore& src );                  /**< not implemented */
@@ -369,7 +398,7 @@ class GUCEF_VFS_PUBLIC_CPP CVfsRemoteArchiveCore : public CORE::CNotifier ,
     mutable CVfsBlockCachePtr m_cache;                  /**< the cache is shared and has its own lock: a const call of the archive may use it */
     CVfsRemoteSettings m_settings;
     CORE::CString m_identity;
-    CVfsFetchScheduler* m_scheduler;
+    CVfsFetchSchedulerPtr m_scheduler;                  /**< held for the life of the core, see the lifetime rule */
     CVfsThreadPolicyRegistry* m_policies;
     CVfsRemoteMetadataCache m_metadata;
     CVfsRemoteCounters m_counters;
@@ -381,7 +410,12 @@ class GUCEF_VFS_PUBLIC_CPP CVfsRemoteArchiveCore : public CORE::CNotifier ,
     TOpenPackMap m_openPacks;
     MT::CTAtomic< bool > m_shutdown;
     MT::CTAtomic< bool > m_linkWasUp;
+    mutable MT::CMutex m_notifyLock;                    /**< guards the notifier side: subscriptions and the delivery of events */
+    mutable MT::CMutex m_selfLock;                      /**< guards m_self: Shutdown() lets go of it while calls take a reference from it */
     CORE::CTWeakPtr< CVfsRemoteArchiveCore, MT::CMutex > m_self;
+
+    /** A strong reference to this core, empty once it is shut down */
+    CORE::CTSharedPtr< CVfsRemoteArchiveCore, MT::CMutex > GetSelf( void ) const;
 };
 
 typedef CORE::CTSharedPtr< CVfsRemoteArchiveCore, MT::CMutex > CVfsRemoteArchiveCorePtr;

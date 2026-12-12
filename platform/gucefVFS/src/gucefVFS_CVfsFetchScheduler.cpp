@@ -77,13 +77,16 @@
 namespace GUCEF {
 namespace VFS {
 
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      TYPES                                                              //
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-struct CVfsFetchScheduler::SEntry
+namespace {
+
+struct SEntry
 {
     CIVfsFetchJobPtr job;
     CORE::CString key;
@@ -96,6 +99,58 @@ struct CVfsFetchScheduler::SEntry
     UInt64 sequence;
 
     SEntry( void ) : job(), key(), owner( GUCEF_NULL ), cancel( false ), inQueue( false ), started( false ), accounted( false ), discard( false ), sequence( 0 ) {}
+};
+
+typedef CORE::CTSharedPtr< SEntry, MT::CMutex > TEntryPtr;
+typedef GUCEF::map< CORE::CString, TEntryPtr > TEntryMap;
+typedef GUCEF::map< UInt64, TEntryPtr > TQueueMap;
+typedef GUCEF::vector< TEntryPtr > TEntryVector;
+
+}; /* anonymous namespace */
+
+/**
+ *  The books of a scheduler: the jobs that are queued and running, the bounds and the counters. The scheduler object and every
+ *  task it gave to the pool hold them, so a task that runs after the scheduler object is gone still finds them. The calls that
+ *  can give work to the pool take the shared pointer of the books ('self') to hand it on to the task.
+ */
+class CVfsFetchScheduler::CState
+{
+    public:
+
+    explicit CState( const CORE::CString& threadPoolName );
+
+    ESubmitResult Submit( const TStatePtr& self, const CIVfsFetchJobPtr& job );
+    void RunJob( const TStatePtr& self, const CORE::CString& key, const CIVfsFetchJobPtr& job );
+    bool CancelJob( const TStatePtr& self, const CORE::CString& key );
+    UInt32 CancelAll( const void* owner );
+    void SetMaxRunning( const TStatePtr& self, UInt32 maxRunning );
+
+    void FillStartList( TEntryVector& toStart );
+    void StartEntries( const TStatePtr& self, TEntryVector& toStart );
+    bool QueueOnPool( const TStatePtr& self, TEntryPtr entry );
+    void FinishEntry( const TStatePtr& self, TEntryPtr entry, const CVfsCallResult& result, const CVfsArrivalInfo& outcome );
+
+    mutable MT::CMutex m_lock;
+    CORE::CString m_threadPoolName;
+    UInt32 m_workerThreads;
+    UInt32 m_maxRunning;
+    UInt32 m_maxQueued;
+    UInt32 m_cancelWaitMs;
+    TEntryMap m_active;                     /**< queued and running, by key */
+    TQueueMap m_queue;                      /**< the queued ones in order of arrival */
+    UInt64 m_nextSequence;
+    UInt32 m_running;
+    UInt64 m_accepted;
+    UInt64 m_merged;
+    UInt64 m_refused;
+    UInt64 m_completed;
+    UInt64 m_failed;
+    UInt64 m_cancelled;
+
+    private:
+
+    CState( const CState& src );                    /**< not implemented */
+    CState& operator=( const CState& src );         /**< not implemented */
 };
 
 /*-------------------------------------------------------------------------//
@@ -127,9 +182,9 @@ CVfsFetchScheduler::SCounters::SCounters( void )
 
 /*-------------------------------------------------------------------------*/
 
-CVfsFetchScheduler::CVfsFetchScheduler( void )
+CVfsFetchScheduler::CState::CState( const CORE::CString& threadPoolName )
     : m_lock()
-    , m_threadPoolName( DefaultThreadPoolName )
+    , m_threadPoolName( threadPoolName.IsNULLOrEmpty() ? DefaultThreadPoolName : threadPoolName )
     , m_workerThreads( 4 )
     , m_maxRunning( 8 )
     , m_maxQueued( 256 )
@@ -150,124 +205,8 @@ CVfsFetchScheduler::CVfsFetchScheduler( void )
 
 /*-------------------------------------------------------------------------*/
 
-CVfsFetchScheduler::CVfsFetchScheduler( const CORE::CString& threadPoolName )
-    : m_lock()
-    , m_threadPoolName( threadPoolName )
-    , m_workerThreads( 4 )
-    , m_maxRunning( 8 )
-    , m_maxQueued( 256 )
-    , m_cancelWaitMs( 30000 )
-    , m_active()
-    , m_queue()
-    , m_nextSequence( 1 )
-    , m_running( 0 )
-    , m_accepted( 0 )
-    , m_merged( 0 )
-    , m_refused( 0 )
-    , m_completed( 0 )
-    , m_failed( 0 )
-    , m_cancelled( 0 )
-{GUCEF_TRACE;
-
-}
-
-/*-------------------------------------------------------------------------*/
-
-CVfsFetchScheduler::~CVfsFetchScheduler()
-{GUCEF_TRACE;
-
-    CancelAll( GUCEF_NULL );
-}
-
-/*-------------------------------------------------------------------------*/
-
 void
-CVfsFetchScheduler::SetMaxRunning( UInt32 maxRunning )
-{GUCEF_TRACE;
-
-    TEntryVector toStart;
-    {
-        MT::CScopeMutex lock( m_lock );
-        m_maxRunning = maxRunning < 1 ? 1 : maxRunning;
-        FillStartList( toStart );
-    }
-    StartEntries( toStart );
-}
-
-/*-------------------------------------------------------------------------*/
-
-UInt32
-CVfsFetchScheduler::GetMaxRunning( void ) const
-{GUCEF_TRACE;
-
-    MT::CScopeMutex lock( m_lock );
-    return m_maxRunning;
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CVfsFetchScheduler::SetMaxQueued( UInt32 maxQueued )
-{GUCEF_TRACE;
-
-    MT::CScopeMutex lock( m_lock );
-    m_maxQueued = maxQueued;
-}
-
-/*-------------------------------------------------------------------------*/
-
-UInt32
-CVfsFetchScheduler::GetMaxQueued( void ) const
-{GUCEF_TRACE;
-
-    MT::CScopeMutex lock( m_lock );
-    return m_maxQueued;
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CVfsFetchScheduler::SetThreadPoolName( const CORE::CString& threadPoolName )
-{GUCEF_TRACE;
-
-    MT::CScopeMutex lock( m_lock );
-    m_threadPoolName = threadPoolName.IsNULLOrEmpty() ? DefaultThreadPoolName : threadPoolName;
-}
-
-/*-------------------------------------------------------------------------*/
-
-CORE::CString
-CVfsFetchScheduler::GetThreadPoolName( void ) const
-{GUCEF_TRACE;
-
-    MT::CScopeMutex lock( m_lock );
-    return m_threadPoolName;
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CVfsFetchScheduler::SetWorkerThreads( UInt32 workerThreads )
-{GUCEF_TRACE;
-
-    MT::CScopeMutex lock( m_lock );
-    m_workerThreads = workerThreads < 1 ? 1 : workerThreads;
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CVfsFetchScheduler::SetCancelWaitMs( UInt32 cancelWaitMs )
-{GUCEF_TRACE;
-
-    MT::CScopeMutex lock( m_lock );
-    m_cancelWaitMs = cancelWaitMs;
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CVfsFetchScheduler::FillStartList( TEntryVector& toStart )
+CVfsFetchScheduler::CState::FillStartList( TEntryVector& toStart )
 {GUCEF_TRACE;
 
     // the lock is held by the caller
@@ -286,7 +225,7 @@ CVfsFetchScheduler::FillStartList( TEntryVector& toStart )
 /*-------------------------------------------------------------------------*/
 
 bool
-CVfsFetchScheduler::QueueOnPool( TEntryPtr entry )
+CVfsFetchScheduler::CState::QueueOnPool( const TStatePtr& self, TEntryPtr entry )
 {GUCEF_TRACE;
 
     CORE::CString poolName;
@@ -305,7 +244,8 @@ CVfsFetchScheduler::QueueOnPool( TEntryPtr entry )
         if ( 0 == pool->GetDesiredMinNrOfWorkerThreads() )
             pool->SetDesiredMinNrOfWorkerThreads( workerThreads );
 
-        CVfsFetchTaskData taskData( this, entry->job, entry->key );
+        // the task holds the books, not the scheduler object: it may run after that object is gone
+        CVfsFetchTaskData taskData( self, entry->job, entry->key );
         CORE::CFutureResult future = pool->QueueTask( CVfsFetchTaskConsumer::TaskType, &taskData );
         return future.HasAFuture();
     }
@@ -323,13 +263,13 @@ CVfsFetchScheduler::QueueOnPool( TEntryPtr entry )
 /*-------------------------------------------------------------------------*/
 
 void
-CVfsFetchScheduler::StartEntries( TEntryVector& toStart )
+CVfsFetchScheduler::CState::StartEntries( const TStatePtr& self, TEntryVector& toStart )
 {GUCEF_TRACE;
 
     for ( size_t i=0; i<toStart.size(); ++i )
     {
-        if ( !QueueOnPool( toStart[ i ] ) )
-            FinishEntry( toStart[ i ], CVfsCallResult( CORE::FILESYSTEMACCESS_QUEUEING_FAILED, "the job could not be given to the thread pool" ), CVfsArrivalInfo(), false );
+        if ( !QueueOnPool( self, toStart[ i ] ) )
+            FinishEntry( self, toStart[ i ], CVfsCallResult( CORE::FILESYSTEMACCESS_QUEUEING_FAILED, "the job could not be given to the thread pool" ), CVfsArrivalInfo() );
     }
     toStart.clear();
 }
@@ -337,7 +277,7 @@ CVfsFetchScheduler::StartEntries( TEntryVector& toStart )
 /*-------------------------------------------------------------------------*/
 
 CVfsFetchScheduler::ESubmitResult
-CVfsFetchScheduler::Submit( const CIVfsFetchJobPtr& job )
+CVfsFetchScheduler::CState::Submit( const TStatePtr& self, const CIVfsFetchJobPtr& job )
 {GUCEF_TRACE;
 
     if ( job.IsNULL() )
@@ -347,6 +287,13 @@ CVfsFetchScheduler::Submit( const CIVfsFetchJobPtr& job )
     TEntryVector toStart;
     {
         MT::CScopeMutex lock( m_lock );
+
+        // asked under the lock that CancelAll() takes: an owner that is shut down before its CancelAll() gets no job in after it
+        if ( job->IsOwnerShutdown() )
+        {
+            ++m_refused;
+            return SUBMIT_CLOSED;
+        }
 
         if ( m_active.find( key ) != m_active.end() )
         {
@@ -372,14 +319,14 @@ CVfsFetchScheduler::Submit( const CIVfsFetchJobPtr& job )
         FillStartList( toStart );
     }
 
-    StartEntries( toStart );
+    StartEntries( self, toStart );
     return SUBMIT_ACCEPTED;
 }
 
 /*-------------------------------------------------------------------------*/
 
 void
-CVfsFetchScheduler::RunJob( const CORE::CString& key, const CIVfsFetchJobPtr& job )
+CVfsFetchScheduler::CState::RunJob( const TStatePtr& self, const CORE::CString& key, const CIVfsFetchJobPtr& job )
 {GUCEF_TRACE;
 
     TEntryPtr entry;
@@ -394,14 +341,12 @@ CVfsFetchScheduler::RunJob( const CORE::CString& key, const CIVfsFetchJobPtr& jo
 
     CVfsCallResult result;
     CVfsArrivalInfo outcome;
-    bool ran = false;
     if ( entry->cancel.Load() )
     {
         result = CVfsCallResult( CORE::FILESYSTEMACCESS_CANCELLED, "cancelled before it ran" );
     }
     else
     {
-        ran = true;
         try
         {
             result = entry->job->Run( entry->cancel, outcome );
@@ -416,16 +361,15 @@ CVfsFetchScheduler::RunJob( const CORE::CString& key, const CIVfsFetchJobPtr& jo
         }
     }
 
-    FinishEntry( entry, result, outcome, ran );
+    FinishEntry( self, entry, result, outcome );
 }
 
 /*-------------------------------------------------------------------------*/
 
 void
-CVfsFetchScheduler::FinishEntry( TEntryPtr entry, const CVfsCallResult& result, const CVfsArrivalInfo& outcome, bool ran )
+CVfsFetchScheduler::CState::FinishEntry( const TStatePtr& self, TEntryPtr entry, const CVfsCallResult& result, const CVfsArrivalInfo& outcome )
 {GUCEF_TRACE;
 
-    (void) ran;
     bool emit = false;
     {
         MT::CScopeMutex lock( m_lock );
@@ -483,13 +427,13 @@ CVfsFetchScheduler::FinishEntry( TEntryPtr entry, const CVfsCallResult& result, 
         }
         FillStartList( toStart );
     }
-    StartEntries( toStart );
+    StartEntries( self, toStart );
 }
 
 /*-------------------------------------------------------------------------*/
 
 bool
-CVfsFetchScheduler::CancelJob( const CORE::CString& key )
+CVfsFetchScheduler::CState::CancelJob( const TStatePtr& self, const CORE::CString& key )
 {GUCEF_TRACE;
 
     TEntryPtr queuedEntry;
@@ -511,14 +455,14 @@ CVfsFetchScheduler::CancelJob( const CORE::CString& key )
     }
 
     if ( !queuedEntry.IsNULL() )
-        FinishEntry( queuedEntry, CVfsCallResult( CORE::FILESYSTEMACCESS_CANCELLED, "cancelled while it waited" ), CVfsArrivalInfo(), false );
+        FinishEntry( self, queuedEntry, CVfsCallResult( CORE::FILESYSTEMACCESS_CANCELLED, "cancelled while it waited" ), CVfsArrivalInfo() );
     return true;
 }
 
 /*-------------------------------------------------------------------------*/
 
 UInt32
-CVfsFetchScheduler::CancelAll( const void* owner )
+CVfsFetchScheduler::CState::CancelAll( const void* owner )
 {GUCEF_TRACE;
 
     TEntryVector waitFor;
@@ -579,7 +523,8 @@ CVfsFetchScheduler::CancelAll( const void* owner )
             break;
         if ( waited >= waitMs )
         {
-            // they are left to end by themselves: out of the books, so that a job that never started does not run later
+            // they are left to end by themselves: out of the books, so that a job that never started does not run later. The task of
+            // such a job holds the books, so it finds them when it comes to run or ends, also after the scheduler object is gone
             GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "VfsFetchScheduler: " << waitFor.size() << " job(s) did not return within " << waitMs << " ms of the cancel" );
             MT::CScopeMutex lock( m_lock );
             for ( size_t n=0; n<waitFor.size(); ++n )
@@ -603,6 +548,171 @@ CVfsFetchScheduler::CancelAll( const void* owner )
 
 /*-------------------------------------------------------------------------*/
 
+void
+CVfsFetchScheduler::CState::SetMaxRunning( const TStatePtr& self, UInt32 maxRunning )
+{GUCEF_TRACE;
+
+    TEntryVector toStart;
+    {
+        MT::CScopeMutex lock( m_lock );
+        m_maxRunning = maxRunning < 1 ? 1 : maxRunning;
+        FillStartList( toStart );
+    }
+    StartEntries( self, toStart );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CVfsFetchScheduler::CVfsFetchScheduler( void )
+    : m_state( GUCEF_NEW CState( DefaultThreadPoolName ) )
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+CVfsFetchScheduler::CVfsFetchScheduler( const CORE::CString& threadPoolName )
+    : m_state( GUCEF_NEW CState( threadPoolName ) )
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+CVfsFetchScheduler::~CVfsFetchScheduler()
+{GUCEF_TRACE;
+
+    CancelAll( GUCEF_NULL );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CVfsFetchScheduler::SetMaxRunning( UInt32 maxRunning )
+{GUCEF_TRACE;
+
+    m_state->SetMaxRunning( m_state, maxRunning );
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CVfsFetchScheduler::GetMaxRunning( void ) const
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_state->m_lock );
+    return m_state->m_maxRunning;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CVfsFetchScheduler::SetMaxQueued( UInt32 maxQueued )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_state->m_lock );
+    m_state->m_maxQueued = maxQueued;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CVfsFetchScheduler::GetMaxQueued( void ) const
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_state->m_lock );
+    return m_state->m_maxQueued;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CVfsFetchScheduler::SetThreadPoolName( const CORE::CString& threadPoolName )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_state->m_lock );
+    m_state->m_threadPoolName = threadPoolName.IsNULLOrEmpty() ? DefaultThreadPoolName : threadPoolName;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CVfsFetchScheduler::GetThreadPoolName( void ) const
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_state->m_lock );
+    return m_state->m_threadPoolName;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CVfsFetchScheduler::SetWorkerThreads( UInt32 workerThreads )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_state->m_lock );
+    m_state->m_workerThreads = workerThreads < 1 ? 1 : workerThreads;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CVfsFetchScheduler::SetCancelWaitMs( UInt32 cancelWaitMs )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_state->m_lock );
+    m_state->m_cancelWaitMs = cancelWaitMs;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CVfsFetchScheduler::ESubmitResult
+CVfsFetchScheduler::Submit( const CIVfsFetchJobPtr& job )
+{GUCEF_TRACE;
+
+    return m_state->Submit( m_state, job );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CVfsFetchScheduler::RunJob( const CORE::CString& key, const CIVfsFetchJobPtr& job )
+{GUCEF_TRACE;
+
+    m_state->RunJob( m_state, key, job );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CVfsFetchScheduler::RunPoolJob( const TStatePtr& state, const CORE::CString& key, const CIVfsFetchJobPtr& job )
+{GUCEF_TRACE;
+
+    TStatePtr books( state );
+    if ( !books.IsNULL() )
+        books->RunJob( books, key, job );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CVfsFetchScheduler::CancelJob( const CORE::CString& key )
+{GUCEF_TRACE;
+
+    return m_state->CancelJob( m_state, key );
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CVfsFetchScheduler::CancelAll( const void* owner )
+{GUCEF_TRACE;
+
+    return m_state->CancelAll( owner );
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CVfsFetchScheduler::WaitUntilIdle( UInt32 timeoutInMs ) const
 {GUCEF_TRACE;
@@ -611,8 +721,8 @@ CVfsFetchScheduler::WaitUntilIdle( UInt32 timeoutInMs ) const
     for ( ;; )
     {
         {
-            MT::CScopeMutex lock( m_lock );
-            if ( m_active.empty() )
+            MT::CScopeMutex lock( m_state->m_lock );
+            if ( m_state->m_active.empty() )
                 return true;
         }
         if ( waited >= timeoutInMs )
@@ -628,8 +738,8 @@ UInt32
 CVfsFetchScheduler::GetRunningCount( void ) const
 {GUCEF_TRACE;
 
-    MT::CScopeMutex lock( m_lock );
-    return m_running;
+    MT::CScopeMutex lock( m_state->m_lock );
+    return m_state->m_running;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -638,8 +748,8 @@ UInt32
 CVfsFetchScheduler::GetQueuedCount( void ) const
 {GUCEF_TRACE;
 
-    MT::CScopeMutex lock( m_lock );
-    return (UInt32) m_queue.size();
+    MT::CScopeMutex lock( m_state->m_lock );
+    return (UInt32) m_state->m_queue.size();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -648,15 +758,15 @@ void
 CVfsFetchScheduler::GetCounters( SCounters& counters ) const
 {GUCEF_TRACE;
 
-    MT::CScopeMutex lock( m_lock );
-    counters.accepted = m_accepted;
-    counters.merged = m_merged;
-    counters.refused = m_refused;
-    counters.completed = m_completed;
-    counters.failed = m_failed;
-    counters.cancelled = m_cancelled;
-    counters.running = m_running;
-    counters.queued = (UInt32) m_queue.size();
+    MT::CScopeMutex lock( m_state->m_lock );
+    counters.accepted = m_state->m_accepted;
+    counters.merged = m_state->m_merged;
+    counters.refused = m_state->m_refused;
+    counters.completed = m_state->m_completed;
+    counters.failed = m_state->m_failed;
+    counters.cancelled = m_state->m_cancelled;
+    counters.running = m_state->m_running;
+    counters.queued = (UInt32) m_state->m_queue.size();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -665,8 +775,8 @@ bool
 CVfsFetchScheduler::HasJob( const CORE::CString& key ) const
 {GUCEF_TRACE;
 
-    MT::CScopeMutex lock( m_lock );
-    return m_active.find( key ) != m_active.end();
+    MT::CScopeMutex lock( m_state->m_lock );
+    return m_state->m_active.find( key ) != m_state->m_active.end();
 }
 
 /*-------------------------------------------------------------------------//

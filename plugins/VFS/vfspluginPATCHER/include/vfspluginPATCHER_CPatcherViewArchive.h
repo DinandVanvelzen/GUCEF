@@ -165,8 +165,8 @@ class GUCEF_VFSPLUGIN_PATCHER_EXPORT_CPP CPatcherViewArchive : public VFS::CVfsR
     const CPatcherViewSettings& GetSettings( void ) const;
     const CPatcherViewBackendPtr& GetBackend( void ) const;
 
-    /** The scheduler of the background fetches of this archive, NULL when it is not loaded */
-    VFS::CVfsFetchScheduler* GetFetchScheduler( void ) const;
+    /** The scheduler of the background fetches of this archive, empty when it is not loaded. The core holds it too: it outlives the unload while a file is open */
+    VFS::CVfsFetchSchedulerPtr GetFetchScheduler( void ) const;
 
     /** The block cache that this archive reads through, empty when it has none */
     VFS::CVfsBlockCachePtr GetBlockCache( void ) const;
@@ -182,7 +182,7 @@ class GUCEF_VFSPLUGIN_PATCHER_EXPORT_CPP CPatcherViewArchive : public VFS::CVfsR
 
     CPatcherViewSettings m_settings;
     CPatcherViewBackendPtr m_backend;
-    VFS::CVfsFetchScheduler* m_scheduler;
+    VFS::CVfsFetchSchedulerPtr m_scheduler;              /**< copied while another thread assigns it: the shared pointer guards that */
     mutable MT::CMutex m_lock;
     MT::CMutex m_refreshLock;
     CPatcherViewLoadResult m_lastLoadResult;

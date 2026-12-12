@@ -90,6 +90,13 @@ class GUCEF_VFS_PUBLIC_CPP CIVfsFetchJob
     virtual const void* GetOwner( void ) const = 0;
 
     /**
+     *  Whether the owner of the job is shut down: the scheduler asks it under its lock when the job is submitted and refuses
+     *  the job when it is (SUBMIT_CLOSED). An owner that marks itself shut down before it calls CancelAll() for itself
+     *  thereby gets no job accepted after that call. The default says no.
+     */
+    virtual bool IsOwnerShutdown( void ) const;
+
+    /**
      *  Does the work. 'cancelRequested' is set when the job is to stop early (CancelJob(), CancelAll()): a job that
      *  can stop between its steps looks at it. On success 'outcome' says what arrived, as the event of the job will tell.
      */

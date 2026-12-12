@@ -96,7 +96,7 @@ CPatcherViewArchive::CPatcherViewArchive( void )
     : VFS::CVfsRemoteArchive()
     , m_settings()
     , m_backend()
-    , m_scheduler( GUCEF_NULL )
+    , m_scheduler()
     , m_lock()
     , m_refreshLock()
     , m_lastLoadResult()
@@ -241,7 +241,7 @@ CPatcherViewArchive::LoadArchive( const CPatcherViewSettings& settings, const CO
     coreSettings.refetchPinned = m_settings.refetchPinned;
     coreSettings.offlineListings = m_settings.offlineListings;
 
-    VFS::CVfsFetchScheduler* scheduler = GUCEF_NEW VFS::CVfsFetchScheduler( m_settings.fetchThreadPool );
+    VFS::CVfsFetchSchedulerPtr scheduler( GUCEF_NEW VFS::CVfsFetchScheduler( m_settings.fetchThreadPool ) );
     scheduler->SetMaxRunning( m_settings.maxBackgroundFetches );
     scheduler->SetMaxQueued( m_settings.maxQueuedFetches );
 
@@ -270,9 +270,8 @@ CPatcherViewArchive::UnloadArchive( void )
         m_backend->Shutdown();
     m_backend.Unlink();
 
-    // a file that is open holds the layer, which no longer asks the scheduler: it is not needed any more
-    GUCEF_DELETE m_scheduler;
-    m_scheduler = GUCEF_NULL;
+    // the core holds the scheduler as long as a file, a job or a call holds the core: only the reference of the archive goes here
+    m_scheduler.Unlink();
     return true;
 }
 
@@ -445,7 +444,7 @@ CPatcherViewArchive::GetBackend( void ) const
 
 /*-------------------------------------------------------------------------*/
 
-VFS::CVfsFetchScheduler*
+VFS::CVfsFetchSchedulerPtr
 CPatcherViewArchive::GetFetchScheduler( void ) const
 {GUCEF_TRACE;
 

@@ -45,7 +45,7 @@ CRemoteTestEnv::CRemoteTestEnv( const char* name )
     , m_folder( GUCEF_NULL )
     , m_backend()
     , m_cache()
-    , m_scheduler( GUCEF_NULL )
+    , m_scheduler()
     , m_factory()
     , m_events()
     , m_factoryRegistered( false )
@@ -147,7 +147,7 @@ CRemoteTestEnv::Setup( const SRemoteEnvOptions& options )
     if ( !OpenCache() )
         return false;
 
-    m_scheduler = GUCEF_NEW VFS::CVfsFetchScheduler( "VfsRemoteOpsTest" );
+    m_scheduler = VFS::CVfsFetchSchedulerPtr( GUCEF_NEW VFS::CVfsFetchScheduler( "VfsRemoteOpsTest" ) );
     m_scheduler->SetMaxRunning( options.maxRunning );
     m_scheduler->SetMaxQueued( options.maxQueued );
     m_scheduler->SetCancelWaitMs( 10000 );
@@ -203,7 +203,7 @@ void
 CRemoteTestEnv::Teardown( void )
 {GUCEF_TRACE;
 
-    if ( !m_scheduler && !m_factoryRegistered && !m_folder )
+    if ( m_scheduler.IsNULL() && !m_factoryRegistered && !m_folder )
         return;
 
     if ( VFS::CVfsGlobal::Instance() )
@@ -217,9 +217,11 @@ CRemoteTestEnv::Teardown( void )
     m_events.UnsubscribeAllFromObserver();
     m_events.Clear();
 
-    // the scheduler first: nothing of a job runs when the cache and the place go
-    GUCEF_DELETE m_scheduler;
-    m_scheduler = GUCEF_NULL;
+    // the scheduler first: nothing of a job runs when the cache and the place go. The unmounted archive dropped its jobs; a core that is
+    // still held keeps the scheduler object, this drops the reference of the fixture
+    if ( !m_scheduler.IsNULL() )
+        m_scheduler->CancelAll( GUCEF_NULL );
+    m_scheduler.Unlink();
     m_cache.Unlink();
     m_backend.Unlink();
     GUCEF_DELETE m_folder;

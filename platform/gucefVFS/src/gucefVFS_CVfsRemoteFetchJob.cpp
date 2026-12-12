@@ -101,6 +101,15 @@ CVfsRemoteFetchJob::GetOwner( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CVfsRemoteFetchJob::IsOwnerShutdown( void ) const
+{GUCEF_TRACE;
+
+    return m_core.IsNULL() || m_core->IsShutdown();
+}
+
+/*-------------------------------------------------------------------------*/
+
 CVfsCallResult
 CVfsRemoteFetchJob::Run( const MT::CTAtomic< bool >& cancelRequested, CVfsArrivalInfo& outcome )
 {GUCEF_TRACE;

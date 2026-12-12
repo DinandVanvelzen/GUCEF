@@ -1,0 +1,9 @@
+common/include/*
+common/test/include/*
+platform/gucefCORE/*
+platform/gucefMT/*
+platform/gucefVFS/*
+plugins/VFS/vfspluginGIT/*
+tests/gucefVFS_TestApp/src//*
+tests/vfspluginGIT_TestApp/*
+tests/vfspluginPATCHER_TestApp/src//*
