@@ -432,6 +432,7 @@ set( HEADER_FILES
   include/gucefCORE_CVariantView.h
   include/gucefCORE_CVersion.h
   include/gucefCORE_CVersionRange.h
+  include/gucefCORE_CXxHash64.h
   include/gucefCORE_CZonedCronWorkSource.h
   include/gucefCORE_CoreCodecTypes.h
   include/gucefCORE_DataTableTypes.h
@@ -888,6 +889,7 @@ set( SOURCE_FILES
   src/gucefCORE_CVariantView.cpp
   src/gucefCORE_CVersion.cpp
   src/gucefCORE_CVersionRange.cpp
+  src/gucefCORE_CXxHash64.cpp
   src/gucefCORE_CZonedCronWorkSource.cpp
   src/gucefCORE_CoreCodecTypes.cpp
   src/gucefCORE_DataTableTypes.cpp

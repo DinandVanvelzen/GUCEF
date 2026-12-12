@@ -155,6 +155,7 @@ set( HEADER_FILES
   include/TestX11ClipboardPeer.h
   include/TestX11EventDispatcher.h
   include/TestXmlDStoreCodec.h
+  include/TestXxHash64.h
   include/TestZonedCronWorkSource.h
   src/TestFreeList.h
 )
@@ -298,6 +299,7 @@ set( SOURCE_FILES
   src/TestX11ClipboardPeer.cpp
   src/TestX11EventDispatcher.cpp
   src/TestXmlDStoreCodec.cpp
+  src/TestXxHash64.cpp
   src/TestZonedCronWorkSource.cpp
   src/gucefCORE_TestApp_main.cpp
 )

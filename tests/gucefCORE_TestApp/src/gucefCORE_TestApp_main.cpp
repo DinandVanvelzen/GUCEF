@@ -438,6 +438,11 @@
 #define GUCEF_CORE_TESTAPP_TESTDYNAMICBUFFER_H
 #endif /* GUCEF_CORE_TESTAPP_TESTDYNAMICBUFFER_H ? */
 
+#ifndef GUCEF_CORE_TESTAPP_TESTXXHASH64_H
+#include "TestXxHash64.h"
+#define GUCEF_CORE_TESTAPP_TESTXXHASH64_H
+#endif /* GUCEF_CORE_TESTAPP_TESTXXHASH64_H ? */
+
 #ifndef GUCEF_CORE_TESTAPP_TESTASYNCURIRESOURCERETRIEVER_H
 #include "TestAsyncUriResourceRetriever.h"
 #define GUCEF_CORE_TESTAPP_TESTASYNCURIRESOURCERETRIEVER_H
@@ -979,6 +984,7 @@ GUCEF_OSMAIN_BEGIN
         PerformDynamicBufferViewTests();
         PerformDynamicBufferStringStreamTests();
         PerformCyclicDynamicBufferTests();
+        PerformXxHash64Tests();
         PerformNotifierObserverTests();
         PerformNotifierDeliveryTests();
         PerformNotificationCostTests();
