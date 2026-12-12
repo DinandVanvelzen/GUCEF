@@ -6,6 +6,7 @@ dependencies/ooz/*
 dependencies/zlib/*
 dependencies/zziplib/*
 platform/gucefANIMATION/*
+platform/gucefAUDIO/*
 platform/gucefCORE/*
 platform/gucefGEOMETRY/*
 platform/gucefIMAGE/*

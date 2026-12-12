@@ -150,6 +150,7 @@ filter "ALL"
   include( "plugins/MULTIPLAY/lobbyservicepluginEOS" )
   include( "plugins/MULTIPLAY/matchprovidermail" )
   include( "plugins/OGRE/OgreCodec_GucefIMAGE" )
+  include( "plugins/OGRE/OgrePlugin_GucefParticleFX" )
   include( "plugins/OGRE/OgrePlugin_GucefVFS" )
   include( "plugins/PRODMAN/prodmanpluginEPIC" )
   include( "plugins/PRODMAN/prodmanpluginSTEAM" )

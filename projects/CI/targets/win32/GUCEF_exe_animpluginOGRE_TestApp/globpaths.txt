@@ -7,6 +7,7 @@ dependencies/Ogre/Components/RTShaderSystem/*
 dependencies/Ogre/Components/Terrain/*
 dependencies/Ogre/OgreMain/*
 dependencies/Ogre/PlugIns/DotScene/*
+dependencies/Ogre/PlugIns/ParticleFX/*
 dependencies/Ogre/RenderSystems/GL3Plus/*
 dependencies/Ogre/RenderSystems/GLSupport/*
 dependencies/Ogre/include/*

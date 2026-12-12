@@ -145,6 +145,7 @@ plugins/INPUT/inputdriverDIRECTINPUT8/*
 plugins/INPUT/inputdriverMSWINMSG/*
 plugins/INPUT/inputdriverOIS/*
 plugins/OGRE/OgreCodec_GucefIMAGE/*
+plugins/OGRE/OgrePlugin_GucefParticleFX/*
 plugins/OGRE/OgrePlugin_GucefVFS/*
 plugins/PUBSUB/pubsubpluginAWSSNS/*
 plugins/PUBSUB/pubsubpluginAWSSQS/*

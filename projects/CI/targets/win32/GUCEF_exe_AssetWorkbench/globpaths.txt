@@ -69,6 +69,7 @@ plugins/GUI/guidriverWin32/*
 plugins/IMAGE/imgpluginFreeImage/*
 plugins/INPUT/inputdriverMSWINMSG/*
 plugins/OGRE/OgreCodec_GucefIMAGE/*
+plugins/OGRE/OgrePlugin_GucefParticleFX/*
 plugins/OGRE/OgrePlugin_GucefVFS/*
 plugins/SHARED/pluginglueOGRE/*
 plugins/SHARED/pluginglueOGRECOMMON/*

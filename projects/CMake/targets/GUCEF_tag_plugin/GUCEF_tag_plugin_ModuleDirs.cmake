@@ -137,6 +137,7 @@ add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/IMAGE/imgplugi
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/MULTIPLAY/lobbyservicepluginEOS ${CMAKE_BINARY_DIR}/lobbyservicepluginEOS )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/MULTIPLAY/matchprovidermail ${CMAKE_BINARY_DIR}/matchprovidermail )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/OGRE/OgreCodec_GucefIMAGE ${CMAKE_BINARY_DIR}/OgreCodec_GucefIMAGE )
+add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/OGRE/OgrePlugin_GucefParticleFX ${CMAKE_BINARY_DIR}/OgrePlugin_GucefParticleFX )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/OGRE/OgrePlugin_GucefVFS ${CMAKE_BINARY_DIR}/OgrePlugin_GucefVFS )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/PRODMAN/prodmanpluginEPIC ${CMAKE_BINARY_DIR}/prodmanpluginEPIC )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/PRODMAN/prodmanpluginSTEAM ${CMAKE_BINARY_DIR}/prodmanpluginSTEAM )

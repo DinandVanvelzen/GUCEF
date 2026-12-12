@@ -3,13 +3,17 @@ common/test/include/*
 dependencies/FreeImage/*
 dependencies/Ogre/Components/RTShaderSystem/*
 dependencies/Ogre/OgreMain/*
+dependencies/Ogre/PlugIns/ParticleFX/*
 dependencies/Ogre/RenderSystems/GL3Plus/*
 dependencies/Ogre/RenderSystems/GLSupport/*
 dependencies/Ogre/include/*
 dependencies/flic/*
+dependencies/json-builder/*
+dependencies/json-parser/*
 dependencies/minizip/*
 dependencies/zlib/*
 dependencies/zziplib/*
+platform/gucefAUDIO/*
 platform/gucefCORE/*
 platform/gucefGEOMETRY/*
 platform/gucefIMAGE/*
@@ -17,6 +21,7 @@ platform/gucefMATH/*
 platform/gucefMT/*
 platform/gucefVFS/*
 plugins/CORE/codecspluginZLIB/*
+plugins/CORE/dstorepluginJSONPARSER/*
 plugins/IMAGE/imgpluginFLIC/*
 plugins/IMAGE/imgpluginFreeImage/*
 plugins/OGRE/OgreCodec_GucefIMAGE/*

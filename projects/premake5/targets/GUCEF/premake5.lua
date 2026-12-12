@@ -256,6 +256,7 @@ filter "ALL"
   include( "plugins/MULTIPLAY/matchprovidermail" )
   include( "plugins/MULTIPLAY/notifysinkpluginDESKTOP" )
   include( "plugins/OGRE/OgreCodec_GucefIMAGE" )
+  include( "plugins/OGRE/OgrePlugin_GucefParticleFX" )
   include( "plugins/OGRE/OgrePlugin_GucefVFS" )
   include( "plugins/PRODMAN/prodmanpluginEPIC" )
   include( "plugins/PRODMAN/prodmanpluginSTEAM" )
