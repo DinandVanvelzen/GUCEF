@@ -1,0 +1,222 @@
+/*
+ *  OgrePlugin_GucefParticleFX: Ogre plugin with the particle affectors of GUCEF: curves over the age, drag and vortex
+ *
+ *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
+ *
+ *  Licensed under the Apache License, Version 2.0 (the "License");
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *    http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+
+#ifndef GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_CPARTICLEAFFECTORS_H
+#define GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_CPARTICLEAFFECTORS_H
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      INCLUDES                                                           //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+#include <vector>
+
+#include "OgreParticleAffector.h"
+#include "OgreParticleAffectorFactory.h"
+#include "OgreColourValue.h"
+#include "OgreVector.h"
+
+#ifndef GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_MACROS_H
+#include "OgrePlugin_GucefParticleFX_macros.h"
+#define GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_MACROS_H
+#endif /* GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_MACROS_H ? */
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      NAMESPACE                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+namespace GUCEF {
+namespace PLUGINGLUE {
+namespace OGRE {
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      CLASSES                                                            //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+/**
+ *  The affectors of GUCEF for ParticleFX of Ogre 14: what the asset cooker writes for particle systems that Ogre's own
+ *  affectors express only roughly (six colour stages, a linear size change, no drag, no vortex). The values over the age
+ *  are piecewise linear keys over the normalised age of a particle (0 at the birth, 1 at the death). The random value of
+ *  a particle (for a random start colour or size) comes from its address, so it is the same at every frame of its life
+ *  and nothing is stored per particle; each affector mixes in its own salt, so the random values of two affectors of a
+ *  particle are independent. Script syntax, one line per parameter:
+ *
+ *      affector GucefColourCurve       keys <t r g b a>...   random_min <r g b a>   random_max <r g b a>
+ *      affector GucefSizeCurve         keys <t x y>...       scale_range <min> <max>
+ *      affector GucefDrag              drag <per second>     keys <t drag>...      quadratic <per unit>   speed_limit <units per second, 0: none>
+ *      affector GucefVortex            axis <x y z>          tangential <acceleration>   radial <acceleration, + outward>
+ *      affector GucefWind              velocity <x y z>      response <per second>
+ *
+ *  The colour of a particle is the key colour at its age times its random colour between random_min and random_max.
+ *  The size is the default size of the system times the key at its age times its random scale. Drag slows the velocity
+ *  by exp( -drag * dt ); with keys the drag is the key value at the age of the particle instead of 'drag'.
+ *  The quadratic drag slows by the square of the speed, dv/dt = -quadratic * |v| * v, solved exactly per step as
+ *  v / ( 1 + quadratic * |v| * dt ). The wind moves the velocity to its velocity by 1 - exp( -response * dt ) per step;
+ *  its velocity is in the space the particles live in (the world in world space simulation). The vortex accelerates around the axis through the origin of the system (the node in world
+ *  space simulation, the origin in local space).
+ */
+class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP CParticleAffectorUtils
+{
+    public:
+
+    /** The random value 0..1 of a particle, the same for its whole life */
+    static float RandomOf( const void* particle, unsigned int salt );
+
+    /** Parses "t v0 v1 ..." groups of 1 + 'width' numbers, sorted by time; false when the count does not fit */
+    static bool ParseKeys( const Ogre::String& text, unsigned int width, std::vector< float >& keys );
+
+    static Ogre::String KeysToString( const std::vector< float >& keys );
+
+    /** The values at the time of keys of 1 + 'width' numbers: linear between keys, the end values outside them */
+    static void Evaluate( const std::vector< float >& keys, unsigned int width, float time, float* out );
+};
+
+/*-------------------------------------------------------------------------*/
+
+class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP CColourCurveAffector : public Ogre::ParticleAffector
+{
+    public:
+
+    explicit CColourCurveAffector( Ogre::ParticleSystem* system );
+
+    virtual void _affectParticles( Ogre::ParticleSystem* system, Ogre::Real timeElapsed ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual void _initParticle( Ogre::Particle* particle ) GUCEF_VIRTUAL_OVERRIDE;
+
+    std::vector< float > keys;              /**< t r g b a */
+    Ogre::ColourValue randomMin;
+    Ogre::ColourValue randomMax;
+
+    private:
+
+    void Apply( Ogre::Particle* particle ) const;
+};
+
+/*-------------------------------------------------------------------------*/
+
+class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP CSizeCurveAffector : public Ogre::ParticleAffector
+{
+    public:
+
+    explicit CSizeCurveAffector( Ogre::ParticleSystem* system );
+
+    virtual void _affectParticles( Ogre::ParticleSystem* system, Ogre::Real timeElapsed ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual void _initParticle( Ogre::Particle* particle ) GUCEF_VIRTUAL_OVERRIDE;
+
+    std::vector< float > keys;              /**< t x y */
+    float scaleMin;
+    float scaleMax;
+
+    private:
+
+    void Apply( Ogre::Particle* particle ) const;
+};
+
+/*-------------------------------------------------------------------------*/
+
+class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP CDragAffector : public Ogre::ParticleAffector
+{
+    public:
+
+    explicit CDragAffector( Ogre::ParticleSystem* system );
+
+    virtual void _affectParticles( Ogre::ParticleSystem* system, Ogre::Real timeElapsed ) GUCEF_VIRTUAL_OVERRIDE;
+
+    float drag;
+    std::vector< float > keys;              /**< t drag: the drag over the normalised age, none: 'drag' */
+    float quadratic;
+    float speedLimit;
+};
+
+/*-------------------------------------------------------------------------*/
+
+class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP CVortexAffector : public Ogre::ParticleAffector
+{
+    public:
+
+    explicit CVortexAffector( Ogre::ParticleSystem* system );
+
+    virtual void _affectParticles( Ogre::ParticleSystem* system, Ogre::Real timeElapsed ) GUCEF_VIRTUAL_OVERRIDE;
+
+    Ogre::Vector3 axis;
+    float tangential;
+    float radial;
+};
+
+/*-------------------------------------------------------------------------*/
+
+class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP CWindAffector : public Ogre::ParticleAffector
+{
+    public:
+
+    explicit CWindAffector( Ogre::ParticleSystem* system );
+
+    virtual void _affectParticles( Ogre::ParticleSystem* system, Ogre::Real timeElapsed ) GUCEF_VIRTUAL_OVERRIDE;
+
+    Ogre::Vector3 velocity;
+    float response;
+};
+
+/*-------------------------------------------------------------------------*/
+
+/** The factory of an affector class: 'T' with a constructor from the particle system */
+template< class T >
+class CTParticleAffectorFactory : public Ogre::ParticleAffectorFactory
+{
+    public:
+
+    explicit CTParticleAffectorFactory( const Ogre::String& name )
+        : Ogre::ParticleAffectorFactory()
+        , m_name( name )
+    {
+    }
+
+    virtual Ogre::String getName( void ) const GUCEF_VIRTUAL_OVERRIDE
+    {
+        return m_name;
+    }
+
+    virtual Ogre::ParticleAffector* createAffector( Ogre::ParticleSystem* system ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        Ogre::ParticleAffector* affector = OGRE_NEW T( system );
+        mAffectors.push_back( affector );
+        return affector;
+    }
+
+    private:
+
+    Ogre::String m_name;
+};
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      NAMESPACE                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+}; /* namespace OGRE */
+}; /* namespace PLUGINGLUE */
+}; /* namespace GUCEF */
+
+/*-------------------------------------------------------------------------*/
+
+#endif /* GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_CPARTICLEAFFECTORS_H ? */

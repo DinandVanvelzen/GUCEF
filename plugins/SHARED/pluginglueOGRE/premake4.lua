@@ -39,10 +39,10 @@ configuration( {} )
 kind( "SharedLib" )
 
 configuration( {} )
-links( { "Ogre", "OgreRTShaderSystem", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "Ogre", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 configuration( {} )
-links( { "Ogre", "OgreRTShaderSystem", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "Ogre", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 
 configuration( {} )
@@ -61,12 +61,20 @@ configuration( {} )
 vpaths { ["Headers"] = { "**.h", "**.hpp", "**.hxx" } }
 files( {
   "include/pluginglueOGRE.h",
+  "include/pluginglueOGRE_CEffectDefinition.h",
+  "include/pluginglueOGRE_CEffectLibrary.h",
+  "include/pluginglueOGRE_CEffectNodeSocketSource.h",
+  "include/pluginglueOGRE_CEffectPlayer.h",
+  "include/pluginglueOGRE_CEffectTarget.h",
+  "include/pluginglueOGRE_CIEffectGroundProbe.h",
+  "include/pluginglueOGRE_CIEffectSocketSource.h",
   "include/pluginglueOGRE_COgreDebugDrawLayer.h",
   "include/pluginglueOGRE_COgreDebugDrawRenderer.h",
   "include/pluginglueOGRE_COgreDebugDrawSection.h",
   "include/pluginglueOGRE_COgreFutureBridge.h",
   "include/pluginglueOGRE_COgreGlobal.h",
   "include/pluginglueOGRE_COgreLogAdapter.h",
+  "include/pluginglueOGRE_COgreParticleStepping.h",
   "include/pluginglueOGRE_COgrePluginAdapter.h",
   "include/pluginglueOGRE_COgrePluginManager.h",
   "include/pluginglueOGRE_COgreResourceRequest.h",
@@ -77,9 +85,13 @@ files( {
   "include/pluginglueOGRE_COgreWorkQueueCore.h",
   "include/pluginglueOGRE_COgreWorkQueueTaskConsumer.h",
   "include/pluginglueOGRE_COgreWorkQueueTaskData.h",
+  "include/pluginglueOGRE_CSpecialEffectDefinition.h",
+  "include/pluginglueOGRE_CSpecialEffectPlayer.h",
   "include/pluginglueOGRE_config.h",
   "include/pluginglueOGRE_macros.h",
-  "include/pluginglueOGRE_pluginAPI.h"
+  "include/pluginglueOGRE_pluginAPI.h",
+  "src/pluginglueOGRE_CEffectObjectPool.h",
+  "src/pluginglueOGRE_CEffectPlayerImpl.h"
  } )
 
 
@@ -87,12 +99,29 @@ files( {
 configuration( {} )
 vpaths { ["Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
 files( {
+  "src/pluginglueOGRE_CEffectDefinition.cpp",
+  "src/pluginglueOGRE_CEffectLayerBeam.cpp",
+  "src/pluginglueOGRE_CEffectLayerGroundDecal.cpp",
+  "src/pluginglueOGRE_CEffectLayerIcon.cpp",
+  "src/pluginglueOGRE_CEffectLayerLight.cpp",
+  "src/pluginglueOGRE_CEffectLayerMeshShell.cpp",
+  "src/pluginglueOGRE_CEffectLayerParticle.cpp",
+  "src/pluginglueOGRE_CEffectLayerTint.cpp",
+  "src/pluginglueOGRE_CEffectLayerTrail.cpp",
+  "src/pluginglueOGRE_CEffectLibrary.cpp",
+  "src/pluginglueOGRE_CEffectNodeSocketSource.cpp",
+  "src/pluginglueOGRE_CEffectObjectPool.cpp",
+  "src/pluginglueOGRE_CEffectPlayer.cpp",
+  "src/pluginglueOGRE_CEffectTarget.cpp",
+  "src/pluginglueOGRE_CIEffectGroundProbe.cpp",
+  "src/pluginglueOGRE_CIEffectSocketSource.cpp",
   "src/pluginglueOGRE_COgreDebugDrawLayer.cpp",
   "src/pluginglueOGRE_COgreDebugDrawRenderer.cpp",
   "src/pluginglueOGRE_COgreDebugDrawSection.cpp",
   "src/pluginglueOGRE_COgreFutureBridge.cpp",
   "src/pluginglueOGRE_COgreGlobal.cpp",
   "src/pluginglueOGRE_COgreLogAdapter.cpp",
+  "src/pluginglueOGRE_COgreParticleStepping.cpp",
   "src/pluginglueOGRE_COgrePluginAdapter.cpp",
   "src/pluginglueOGRE_COgrePluginManager.cpp",
   "src/pluginglueOGRE_COgreResourceRequest.cpp",
@@ -103,12 +132,14 @@ files( {
   "src/pluginglueOGRE_COgreWorkQueueCore.cpp",
   "src/pluginglueOGRE_COgreWorkQueueTaskConsumer.cpp",
   "src/pluginglueOGRE_COgreWorkQueueTaskData.cpp",
+  "src/pluginglueOGRE_CSpecialEffectDefinition.cpp",
+  "src/pluginglueOGRE_CSpecialEffectPlayer.cpp",
   "src/pluginglueOGRE_pluginAPI.cpp"
  } )
 
 
 configuration( {} )
-includedirs( { "../../../common/include", "../../../dependencies/Ogre/Components/RTShaderSystem/include", "../../../dependencies/Ogre/Components/RTShaderSystem/src", "../../../dependencies/Ogre/OgreMain/include", "../../../dependencies/Ogre/OgreMain/include/Threading", "../../../dependencies/Ogre/OgreMain/src", "../../../dependencies/Ogre/OgreMain/src/zip", "../../../dependencies/Ogre/include", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefGEOMETRY/include", "../../../platform/gucefMATH/include", "../../../platform/gucefMATH/src", "../../../platform/gucefMT/include", "../../../platform/gucefVFS/include", "../pluginglueOGRECOMMON", "../pluginglueOGRECOMMON/include", "include" } )
+includedirs( { "../../../common/include", "../../../dependencies/Ogre/Components/RTShaderSystem/include", "../../../dependencies/Ogre/Components/RTShaderSystem/src", "../../../dependencies/Ogre/OgreMain/include", "../../../dependencies/Ogre/OgreMain/include/Threading", "../../../dependencies/Ogre/OgreMain/src", "../../../dependencies/Ogre/OgreMain/src/zip", "../../../dependencies/Ogre/include", "../../../platform/gucefAUDIO/include", "../../../platform/gucefAUDIO/include/c_api", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefGEOMETRY/include", "../../../platform/gucefMATH/include", "../../../platform/gucefMATH/src", "../../../platform/gucefMT/include", "../../../platform/gucefVFS/include", "../pluginglueOGRECOMMON", "../pluginglueOGRECOMMON/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../../../dependencies/Ogre/OgreMain/src", "../../../dependencies/Ogre/OgreMain/src/Android", "../../../platform/gucefCORE/include/android" } )

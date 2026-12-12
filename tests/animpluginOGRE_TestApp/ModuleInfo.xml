@@ -47,6 +47,7 @@
             <RuntimeDependency Name="OgrePlugin_DotScene" />
             <RuntimeDependency Name="OgreCodec_GucefIMAGE" />
             <RuntimeDependency Name="OgreRenderSystem_GL3Plus" />
+            <RuntimeDependency Name="OgrePlugin_ParticleFX" />
         </RuntimeDependencies>
     </Module>
 </ModuleInfoEntry>

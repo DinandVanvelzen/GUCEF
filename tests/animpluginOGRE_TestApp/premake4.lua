@@ -115,7 +115,8 @@ configuration( { "LINUX32" } )
       "include/TestOgreImport.h",
       "include/TestPluginLoad.h",
       "include/TestPoseApplier.h",
-      "include/TestSkeletonInstance.h"
+      "include/TestSkeletonInstance.h",
+      "include/TestSocketEffects.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
@@ -126,6 +127,7 @@ configuration( { "LINUX32" } )
       "src/TestPluginLoad.cpp",
       "src/TestPoseApplier.cpp",
       "src/TestSkeletonInstance.cpp",
+      "src/TestSocketEffects.cpp",
       "src/animpluginOGRE_TestApp.cpp"
     } )
 
@@ -139,7 +141,8 @@ configuration( { "LINUX64" } )
       "include/TestOgreImport.h",
       "include/TestPluginLoad.h",
       "include/TestPoseApplier.h",
-      "include/TestSkeletonInstance.h"
+      "include/TestSkeletonInstance.h",
+      "include/TestSocketEffects.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
@@ -150,6 +153,7 @@ configuration( { "LINUX64" } )
       "src/TestPluginLoad.cpp",
       "src/TestPoseApplier.cpp",
       "src/TestSkeletonInstance.cpp",
+      "src/TestSocketEffects.cpp",
       "src/animpluginOGRE_TestApp.cpp"
     } )
 
@@ -163,7 +167,8 @@ configuration( { "WIN32" } )
       "include/TestOgreImport.h",
       "include/TestPluginLoad.h",
       "include/TestPoseApplier.h",
-      "include/TestSkeletonInstance.h"
+      "include/TestSkeletonInstance.h",
+      "include/TestSocketEffects.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
@@ -174,6 +179,7 @@ configuration( { "WIN32" } )
       "src/TestPluginLoad.cpp",
       "src/TestPoseApplier.cpp",
       "src/TestSkeletonInstance.cpp",
+      "src/TestSocketEffects.cpp",
       "src/animpluginOGRE_TestApp.cpp"
     } )
 
@@ -187,7 +193,8 @@ configuration( { "WIN64" } )
       "include/TestOgreImport.h",
       "include/TestPluginLoad.h",
       "include/TestPoseApplier.h",
-      "include/TestSkeletonInstance.h"
+      "include/TestSkeletonInstance.h",
+      "include/TestSocketEffects.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
@@ -198,6 +205,7 @@ configuration( { "WIN64" } )
       "src/TestPluginLoad.cpp",
       "src/TestPoseApplier.cpp",
       "src/TestSkeletonInstance.cpp",
+      "src/TestSocketEffects.cpp",
       "src/animpluginOGRE_TestApp.cpp"
     } )
 

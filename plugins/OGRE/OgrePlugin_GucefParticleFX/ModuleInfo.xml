@@ -1,0 +1,35 @@
+<ModuleInfoEntry>
+    <Module Name="OgrePlugin_GucefParticleFX" Type="SharedLibrary" Platform="All" Tags="plugin">
+        <ModuleMetaData>
+            <License>Apache 2.0</License>
+            <SemVer>0.1.0.0</SemVer>
+            <DescriptionHeadline>Ogre plugin with the particle affectors of GUCEF</DescriptionHeadline>
+            <DescriptionDetails>Registers the ParticleFX affectors GucefColourCurve (colour keys over the age with a random start colour), GucefSizeCurve (size keys over the age with a random start scale), GucefDrag (drag and a speed limit) and GucefVortex (acceleration around and away from an axis). The asset cooker for Ogre writes them for converted particle systems that Ogre's own affectors express only roughly.</DescriptionDetails>
+            <Authors>
+                <Author>Dinand Vanvelzen</Author>
+            </Authors>
+            <Maintainers>
+                <Maintainer>Dinand Vanvelzen</Maintainer>
+            </Maintainers>
+        </ModuleMetaData>
+        <Dependencies>
+            <Dependency Name="gucefHeaders" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="Ogre.CommonInclude" />
+            <Dependency Name="Ogre" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="Ogre" />
+        </Linker>
+        <Preprocessor>
+            <Define String="GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_BUILD_MODULE" />
+        </Preprocessor>
+        <Compiler MinCppStandard="14" />
+    </Module>
+    <!-- WebAssembly builds link the plugin into the application, as a static library -->
+    <Module Type="StaticLibrary" Platform="emscripten">
+    </Module>
+</ModuleInfoEntry>

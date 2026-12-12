@@ -49,6 +49,7 @@
 #include "TestSkeletonInstance.h"
 #include "TestOgreImport.h"
 #include "TestPoseApplier.h"
+#include "TestSocketEffects.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -81,6 +82,7 @@ GUCEF_OSMAIN_BEGIN
         GUCEF::CORE::AppendToPath( xmlPath, "animpluginOGRE_TestApp_Results.xml" );
 
         PerformPluginLoadTests();
+        PerformAnimationEffectBridgeDataTests();
 
         // first Ogre without a render system: the cooker makes the test creature, the skeleton work needs nothing more
         bool cooked = false;
@@ -123,6 +125,7 @@ GUCEF_OSMAIN_BEGIN
             {
                 PerformSkeletonInstanceSkinningTests();
                 PerformAnimatedEntityTests();
+                PerformSocketEffectTests();
             }
             TearDownRenderingOgre();
         }

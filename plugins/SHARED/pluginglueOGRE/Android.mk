@@ -22,12 +22,29 @@ LOCAL_MODULE_FILENAME := libpluginglueOGRE
 @echo Module name: $(LOCAL_MODULE)
 
 LOCAL_SRC_FILES := \
+  src/pluginglueOGRE_CEffectDefinition.cpp \
+  src/pluginglueOGRE_CEffectLayerBeam.cpp \
+  src/pluginglueOGRE_CEffectLayerGroundDecal.cpp \
+  src/pluginglueOGRE_CEffectLayerIcon.cpp \
+  src/pluginglueOGRE_CEffectLayerLight.cpp \
+  src/pluginglueOGRE_CEffectLayerMeshShell.cpp \
+  src/pluginglueOGRE_CEffectLayerParticle.cpp \
+  src/pluginglueOGRE_CEffectLayerTint.cpp \
+  src/pluginglueOGRE_CEffectLayerTrail.cpp \
+  src/pluginglueOGRE_CEffectLibrary.cpp \
+  src/pluginglueOGRE_CEffectNodeSocketSource.cpp \
+  src/pluginglueOGRE_CEffectObjectPool.cpp \
+  src/pluginglueOGRE_CEffectPlayer.cpp \
+  src/pluginglueOGRE_CEffectTarget.cpp \
+  src/pluginglueOGRE_CIEffectGroundProbe.cpp \
+  src/pluginglueOGRE_CIEffectSocketSource.cpp \
   src/pluginglueOGRE_COgreDebugDrawLayer.cpp \
   src/pluginglueOGRE_COgreDebugDrawRenderer.cpp \
   src/pluginglueOGRE_COgreDebugDrawSection.cpp \
   src/pluginglueOGRE_COgreFutureBridge.cpp \
   src/pluginglueOGRE_COgreGlobal.cpp \
   src/pluginglueOGRE_COgreLogAdapter.cpp \
+  src/pluginglueOGRE_COgreParticleStepping.cpp \
   src/pluginglueOGRE_COgrePluginAdapter.cpp \
   src/pluginglueOGRE_COgrePluginManager.cpp \
   src/pluginglueOGRE_COgreResourceRequest.cpp \
@@ -38,6 +55,8 @@ LOCAL_SRC_FILES := \
   src/pluginglueOGRE_COgreWorkQueueCore.cpp \
   src/pluginglueOGRE_COgreWorkQueueTaskConsumer.cpp \
   src/pluginglueOGRE_COgreWorkQueueTaskData.cpp \
+  src/pluginglueOGRE_CSpecialEffectDefinition.cpp \
+  src/pluginglueOGRE_CSpecialEffectPlayer.cpp \
   src/pluginglueOGRE_pluginAPI.cpp
 
 LOCAL_C_INCLUDES := \
@@ -50,6 +69,8 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../dependencies/Ogre/OgreMain/src \
   $(MY_MODULE_PATH)/../../../dependencies/Ogre/OgreMain/src/zip \
   $(MY_MODULE_PATH)/../../../dependencies/Ogre/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefAUDIO/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefAUDIO/include/c_api \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/c_api \
   $(MY_MODULE_PATH)/../../../platform/gucefGEOMETRY/include \
@@ -66,6 +87,7 @@ LOCAL_CFLAGS := -DGUCEF_PLUGINGLUE_OGRE_BUILD_MODULE -DMODULE_CONSENSUS_NAME=plu
 LOCAL_SHARED_LIBRARIES := \
   Ogre \
   OgreRTShaderSystem \
+  gucefAUDIO \
   gucefCORE \
   gucefGEOMETRY \
   gucefMATH \

@@ -13,12 +13,20 @@
 
 set( HEADER_FILES 
   include/pluginglueOGRE.h
+  include/pluginglueOGRE_CEffectDefinition.h
+  include/pluginglueOGRE_CEffectLibrary.h
+  include/pluginglueOGRE_CEffectNodeSocketSource.h
+  include/pluginglueOGRE_CEffectPlayer.h
+  include/pluginglueOGRE_CEffectTarget.h
+  include/pluginglueOGRE_CIEffectGroundProbe.h
+  include/pluginglueOGRE_CIEffectSocketSource.h
   include/pluginglueOGRE_COgreDebugDrawLayer.h
   include/pluginglueOGRE_COgreDebugDrawRenderer.h
   include/pluginglueOGRE_COgreDebugDrawSection.h
   include/pluginglueOGRE_COgreFutureBridge.h
   include/pluginglueOGRE_COgreGlobal.h
   include/pluginglueOGRE_COgreLogAdapter.h
+  include/pluginglueOGRE_COgreParticleStepping.h
   include/pluginglueOGRE_COgrePluginAdapter.h
   include/pluginglueOGRE_COgrePluginManager.h
   include/pluginglueOGRE_COgreResourceRequest.h
@@ -29,18 +37,39 @@ set( HEADER_FILES
   include/pluginglueOGRE_COgreWorkQueueCore.h
   include/pluginglueOGRE_COgreWorkQueueTaskConsumer.h
   include/pluginglueOGRE_COgreWorkQueueTaskData.h
+  include/pluginglueOGRE_CSpecialEffectDefinition.h
+  include/pluginglueOGRE_CSpecialEffectPlayer.h
   include/pluginglueOGRE_config.h
   include/pluginglueOGRE_macros.h
   include/pluginglueOGRE_pluginAPI.h
+  src/pluginglueOGRE_CEffectObjectPool.h
+  src/pluginglueOGRE_CEffectPlayerImpl.h
 )
 
 set( SOURCE_FILES 
+  src/pluginglueOGRE_CEffectDefinition.cpp
+  src/pluginglueOGRE_CEffectLayerBeam.cpp
+  src/pluginglueOGRE_CEffectLayerGroundDecal.cpp
+  src/pluginglueOGRE_CEffectLayerIcon.cpp
+  src/pluginglueOGRE_CEffectLayerLight.cpp
+  src/pluginglueOGRE_CEffectLayerMeshShell.cpp
+  src/pluginglueOGRE_CEffectLayerParticle.cpp
+  src/pluginglueOGRE_CEffectLayerTint.cpp
+  src/pluginglueOGRE_CEffectLayerTrail.cpp
+  src/pluginglueOGRE_CEffectLibrary.cpp
+  src/pluginglueOGRE_CEffectNodeSocketSource.cpp
+  src/pluginglueOGRE_CEffectObjectPool.cpp
+  src/pluginglueOGRE_CEffectPlayer.cpp
+  src/pluginglueOGRE_CEffectTarget.cpp
+  src/pluginglueOGRE_CIEffectGroundProbe.cpp
+  src/pluginglueOGRE_CIEffectSocketSource.cpp
   src/pluginglueOGRE_COgreDebugDrawLayer.cpp
   src/pluginglueOGRE_COgreDebugDrawRenderer.cpp
   src/pluginglueOGRE_COgreDebugDrawSection.cpp
   src/pluginglueOGRE_COgreFutureBridge.cpp
   src/pluginglueOGRE_COgreGlobal.cpp
   src/pluginglueOGRE_COgreLogAdapter.cpp
+  src/pluginglueOGRE_COgreParticleStepping.cpp
   src/pluginglueOGRE_COgrePluginAdapter.cpp
   src/pluginglueOGRE_COgrePluginManager.cpp
   src/pluginglueOGRE_COgreResourceRequest.cpp
@@ -51,6 +80,8 @@ set( SOURCE_FILES
   src/pluginglueOGRE_COgreWorkQueueCore.cpp
   src/pluginglueOGRE_COgreWorkQueueTaskConsumer.cpp
   src/pluginglueOGRE_COgreWorkQueueTaskData.cpp
+  src/pluginglueOGRE_CSpecialEffectDefinition.cpp
+  src/pluginglueOGRE_CSpecialEffectPlayer.cpp
   src/pluginglueOGRE_pluginAPI.cpp
 )
 
@@ -79,8 +110,8 @@ elseif( EMSCRIPTEN64 )
 else()
   add_library( ${MODULE_NAME} ${ALL_FILES} )
 endif()
-add_dependencies( ${MODULE_NAME} Ogre OgreRTShaderSystem gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefVFS )
-target_link_libraries( ${MODULE_NAME} PUBLIC Ogre OgreRTShaderSystem gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefVFS )
+add_dependencies( ${MODULE_NAME} Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefVFS )
+target_link_libraries( ${MODULE_NAME} PUBLIC Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefVFS )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_PLUGINGLUE_OGRE_BUILD_MODULE;MODULE_CONSENSUS_NAME=pluginglueOGRE;MODULE_IS_PLUGIN=1;MODULE_NAME=pluginglueOGRE;MODULE_SEMVER=0_1_0_0" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY VERSION 0.1.0.0 )
@@ -98,6 +129,7 @@ GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
 GUCEF_dependency_include_directories( OgreRTShaderSystem ../../../dependencies/Ogre/Components/RTShaderSystem/include ../../../dependencies/Ogre/Components/RTShaderSystem/src )
 GUCEF_dependency_include_directories( Ogre ../../../dependencies/Ogre/OgreMain/include ../../../dependencies/Ogre/OgreMain/include/Threading ../../../dependencies/Ogre/OgreMain/src ../../../dependencies/Ogre/OgreMain/src/zip )
 GUCEF_dependency_include_directories( Ogre.CommonInclude ../../../dependencies/Ogre/include )
+GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
 GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
 GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
 GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )

@@ -1,0 +1,145 @@
+/*
+ *  OgrePlugin_GucefParticleFX: Ogre plugin with the particle affectors of GUCEF: curves over the age, drag and vortex
+ *
+ *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
+ *
+ *  Licensed under the Apache License, Version 2.0 (the "License");
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *    http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      INCLUDES                                                           //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+#include "Ogre.h"
+#include "OgreParticleSystemManager.h"
+
+#ifndef GUCEF_CORE_LOGGING_H
+#include "gucefCORE_Logging.h"
+#define GUCEF_CORE_LOGGING_H
+#endif /* GUCEF_CORE_LOGGING_H ? */
+
+#ifndef GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_CPARTICLEAFFECTORS_H
+#include "OgrePlugin_GucefParticleFX_CParticleAffectors.h"
+#define GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_CPARTICLEAFFECTORS_H
+#endif /* GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_CPARTICLEAFFECTORS_H ? */
+
+#ifndef GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_CRIBBONRENDERER_H
+#include "OgrePlugin_GucefParticleFX_CRibbonRenderer.h"
+#define GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_CRIBBONRENDERER_H
+#endif /* GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_CRIBBONRENDERER_H ? */
+
+#include "OgrePlugin_GucefParticleFX_CGucefParticleFxPlugin.h"
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      NAMESPACE                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+namespace GUCEF {
+namespace PLUGINGLUE {
+namespace OGRE {
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      IMPLEMENTATION                                                     //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+CGucefParticleFxPlugin::CGucefParticleFxPlugin( void )
+    : Ogre::Plugin()
+    , m_factories()
+    , m_ribbonFactory( GUCEF_NULL )
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+CGucefParticleFxPlugin::~CGucefParticleFxPlugin()
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+const Ogre::String&
+CGucefParticleFxPlugin::getName( void ) const
+{GUCEF_TRACE;
+
+    static const Ogre::String name = "GucefParticleFX";
+    return name;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGucefParticleFxPlugin::install( void )
+{GUCEF_TRACE;
+
+    m_factories.push_back( OGRE_NEW CTParticleAffectorFactory< CColourCurveAffector >( "GucefColourCurve" ) );
+    m_factories.push_back( OGRE_NEW CTParticleAffectorFactory< CSizeCurveAffector >( "GucefSizeCurve" ) );
+    m_factories.push_back( OGRE_NEW CTParticleAffectorFactory< CDragAffector >( "GucefDrag" ) );
+    m_factories.push_back( OGRE_NEW CTParticleAffectorFactory< CVortexAffector >( "GucefVortex" ) );
+    m_factories.push_back( OGRE_NEW CTParticleAffectorFactory< CWindAffector >( "GucefWind" ) );
+    Ogre::ParticleSystemManager& manager = Ogre::ParticleSystemManager::getSingleton();
+    for ( size_t i=0; i<m_factories.size(); ++i )
+        manager.addAffectorFactory( m_factories[ i ] );
+    m_ribbonFactory = OGRE_NEW CRibbonRendererFactory();
+    manager.addRendererFactory( m_ribbonFactory );
+    GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "OgrePlugin_GucefParticleFX: registered the affectors GucefColourCurve, GucefSizeCurve, GucefDrag, GucefVortex and GucefWind and the renderer gucef_ribbon" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGucefParticleFxPlugin::initialise( void )
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGucefParticleFxPlugin::shutdown( void )
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGucefParticleFxPlugin::uninstall( void )
+{GUCEF_TRACE;
+
+    // deleted the way the ParticleFX plugin of Ogre deletes its factories
+    for ( size_t i=0; i<m_factories.size(); ++i )
+        OGRE_DELETE m_factories[ i ];
+    m_factories.clear();
+    OGRE_DELETE m_ribbonFactory;
+    m_ribbonFactory = GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      NAMESPACE                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+}; /* namespace OGRE */
+}; /* namespace PLUGINGLUE */
+}; /* namespace GUCEF */
+
+/*-------------------------------------------------------------------------*/

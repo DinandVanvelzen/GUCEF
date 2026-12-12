@@ -21,6 +21,7 @@ if (LINUX32)
     include/TestPluginLoad.h
     include/TestPoseApplier.h
     include/TestSkeletonInstance.h
+    include/TestSocketEffects.h
   )
 
   set( PLATFORM_HEADER_INSTALL "LINUX32" )
@@ -33,6 +34,7 @@ if (LINUX32)
     src/TestPluginLoad.cpp
     src/TestPoseApplier.cpp
     src/TestSkeletonInstance.cpp
+    src/TestSocketEffects.cpp
     src/animpluginOGRE_TestApp.cpp
   )
 
@@ -47,6 +49,7 @@ elseif (LINUX64)
     include/TestPluginLoad.h
     include/TestPoseApplier.h
     include/TestSkeletonInstance.h
+    include/TestSocketEffects.h
   )
 
   set( PLATFORM_HEADER_INSTALL "LINUX64" )
@@ -59,6 +62,7 @@ elseif (LINUX64)
     src/TestPluginLoad.cpp
     src/TestPoseApplier.cpp
     src/TestSkeletonInstance.cpp
+    src/TestSocketEffects.cpp
     src/animpluginOGRE_TestApp.cpp
   )
 
@@ -73,6 +77,7 @@ elseif (WIN32)
     include/TestPluginLoad.h
     include/TestPoseApplier.h
     include/TestSkeletonInstance.h
+    include/TestSocketEffects.h
   )
 
   set( PLATFORM_HEADER_INSTALL "WIN32" )
@@ -85,6 +90,7 @@ elseif (WIN32)
     src/TestPluginLoad.cpp
     src/TestPoseApplier.cpp
     src/TestSkeletonInstance.cpp
+    src/TestSocketEffects.cpp
     src/animpluginOGRE_TestApp.cpp
   )
 
@@ -99,6 +105,7 @@ elseif (WIN64)
     include/TestPluginLoad.h
     include/TestPoseApplier.h
     include/TestSkeletonInstance.h
+    include/TestSocketEffects.h
   )
 
   set( PLATFORM_HEADER_INSTALL "WIN64" )
@@ -111,6 +118,7 @@ elseif (WIN64)
     src/TestPluginLoad.cpp
     src/TestPoseApplier.cpp
     src/TestSkeletonInstance.cpp
+    src/TestSocketEffects.cpp
     src/animpluginOGRE_TestApp.cpp
   )
 

@@ -61,6 +61,10 @@
 #include "TestFutureBridge.h"
 #include "TestWorkQueueBenchmark.h"
 #include "TestDebugDrawRenderer.h"
+#include "TestEffects.h"
+#include "TestEffectLayersArea.h"
+#include "TestEffectLayersBeam.h"
+#include "TestSpecialEffects.h"
 
 using namespace GUCEF;
 
@@ -114,6 +118,10 @@ GUCEF_OSMAIN_BEGIN
 
         // these make the Ogre systems again, with a render system
         PerformDebugDrawRendererTests();
+        PerformEffectTests();
+        PerformEffectLayersAreaTests();
+        PerformEffectLayersBeamTests();
+        PerformSpecialEffectTests();
 
         RemoveTestWorkDir();
 

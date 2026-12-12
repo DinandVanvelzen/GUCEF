@@ -12,6 +12,7 @@
             <Dependency Name="pluginglueOGRE" />
             <Dependency Name="Ogre.CommonInclude" />
             <Dependency Name="Ogre" />
+            <Dependency Name="gucefAUDIO" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefMT" />
@@ -22,6 +23,7 @@
             <Dependency Name="gucefGEOMETRY" />
             <Dependency Name="pluginglueOGRE" />
             <Dependency Name="Ogre" />
+            <Dependency Name="gucefAUDIO" />
         </Linker>
         <Preprocessor>
             <Define String="GUCEF_PLUGINGLUE_OGRE_TESTAPP_BUILD_MODULE" />
@@ -35,6 +37,8 @@
             <RuntimeDependency Name="imgpluginFreeImage" />
             <RuntimeDependency Name="imgpluginFLIC" />
             <RuntimeDependency Name="codecspluginZLIB" />
+            <RuntimeDependency Name="OgrePlugin_ParticleFX" />
+            <RuntimeDependency Name="dstorepluginJSONPARSER" />
         </RuntimeDependencies>
     </Module>
 </ModuleInfoEntry>

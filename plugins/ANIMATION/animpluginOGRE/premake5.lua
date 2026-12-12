@@ -61,12 +61,14 @@ configuration( {} )
 vpaths { ["Headers"] = { "**.h", "**.hpp", "**.hxx" } }
 files( {
   "include/animpluginOGRE.h",
+  "include/animpluginOGRE_CAnimationEffectBridge.h",
   "include/animpluginOGRE_COgreAnimatedEntity.h",
   "include/animpluginOGRE_COgreClipImporter.h",
   "include/animpluginOGRE_COgreDebugSkeletonData.h",
   "include/animpluginOGRE_COgrePoseApplier.h",
   "include/animpluginOGRE_COgreSkeletonCodec.h",
   "include/animpluginOGRE_COgreSkeletonImporter.h",
+  "include/animpluginOGRE_COgreSocketAttacher.h",
   "include/animpluginOGRE_CPluginGlobal.h",
   "include/animpluginOGRE_OgreMathFunctions.h",
   "include/animpluginOGRE_config.h",
@@ -79,12 +81,14 @@ configuration( {} )
 vpaths { ["Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
 files( {
   "src/animpluginOGRE.cpp",
+  "src/animpluginOGRE_CAnimationEffectBridge.cpp",
   "src/animpluginOGRE_COgreAnimatedEntity.cpp",
   "src/animpluginOGRE_COgreClipImporter.cpp",
   "src/animpluginOGRE_COgreDebugSkeletonData.cpp",
   "src/animpluginOGRE_COgrePoseApplier.cpp",
   "src/animpluginOGRE_COgreSkeletonCodec.cpp",
   "src/animpluginOGRE_COgreSkeletonImporter.cpp",
+  "src/animpluginOGRE_COgreSocketAttacher.cpp",
   "src/animpluginOGRE_CPluginGlobal.cpp"
  } )
 

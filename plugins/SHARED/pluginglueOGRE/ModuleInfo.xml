@@ -23,6 +23,7 @@
             <Dependency Name="Ogre.CommonInclude" />
             <Dependency Name="Ogre" />
             <Dependency Name="OgreRTShaderSystem" />
+            <Dependency Name="gucefAUDIO" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefMT" />
@@ -32,11 +33,16 @@
             <Dependency Name="gucefGEOMETRY" />
             <Dependency Name="Ogre" />
             <Dependency Name="OgreRTShaderSystem" />
+            <Dependency Name="gucefAUDIO" />
         </Linker>
         <Preprocessor>
             <Define String="GUCEF_PLUGINGLUE_OGRE_BUILD_MODULE" />
         </Preprocessor>
         <Compiler MinCppStandard="14" />
+        <!-- headers in src are private to pluginglueOGRE: they are not include search paths for pluginglueOGRE nor its dependents -->
+        <Includes Source="ExcludedFromSearchPaths">
+            <Include Path="src" />
+        </Includes>
     </Module>
     <!-- WebAssembly builds link the library into the application, as a static library -->
     <Module Type="StaticLibrary" Platform="emscripten">

@@ -23,12 +23,14 @@ LOCAL_MODULE_FILENAME := libanimpluginOGRE
 
 LOCAL_SRC_FILES := \
   src/animpluginOGRE.cpp \
+  src/animpluginOGRE_CAnimationEffectBridge.cpp \
   src/animpluginOGRE_COgreAnimatedEntity.cpp \
   src/animpluginOGRE_COgreClipImporter.cpp \
   src/animpluginOGRE_COgreDebugSkeletonData.cpp \
   src/animpluginOGRE_COgrePoseApplier.cpp \
   src/animpluginOGRE_COgreSkeletonCodec.cpp \
   src/animpluginOGRE_COgreSkeletonImporter.cpp \
+  src/animpluginOGRE_COgreSocketAttacher.cpp \
   src/animpluginOGRE_CPluginGlobal.cpp
 
 LOCAL_C_INCLUDES := \
