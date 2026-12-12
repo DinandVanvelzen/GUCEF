@@ -80,6 +80,41 @@ PaintColour( const CPaint& paint, Float64 x, Float64 y, Float64 opacity, Float32
     return colour;
 }
 
+/** The colour of the stops of a gradient paint in the middle (offset 0.5), a straight colour; the paint becomes a solid one of that colour */
+void
+UseMiddleColour( CPaint& paint, bool& logged )
+{
+    const CGradient& gradient = paint.GetGradient();
+    SRgba8 colour( 0, 0, 0, 0 );
+    const UInt32 count = gradient.GetStopCount();
+    if ( count > 0 )
+    {
+        colour = gradient.GetStop( 0 ).colour;
+        for ( UInt32 i=1; i<count; ++i )
+        {
+            const SGradientStop& a = gradient.GetStop( i - 1 );
+            const SGradientStop& b = gradient.GetStop( i );
+            if ( a.offset <= 0.5f && b.offset >= 0.5f && b.offset > a.offset )
+            {
+                const Float32 t = ( 0.5f - a.offset ) / ( b.offset - a.offset );
+                colour.r = (UInt8) ( (Float32) a.colour.r + ( (Float32) b.colour.r - (Float32) a.colour.r ) * t + 0.5f );
+                colour.g = (UInt8) ( (Float32) a.colour.g + ( (Float32) b.colour.g - (Float32) a.colour.g ) * t + 0.5f );
+                colour.b = (UInt8) ( (Float32) a.colour.b + ( (Float32) b.colour.b - (Float32) a.colour.b ) * t + 0.5f );
+                colour.a = (UInt8) ( (Float32) a.colour.a + ( (Float32) b.colour.a - (Float32) a.colour.a ) * t + 0.5f );
+                break;
+            }
+            if ( b.offset < 0.5f )
+                colour = b.colour;
+        }
+    }
+    paint.SetSolid( colour );
+    if ( !logged )
+    {
+        logged = true;
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "VectorGfx:MeshTessellator: A noise paint is drawn as a solid colour in a mesh; use it in drawings that are rendered to pictures" );
+    }
+}
+
 /** The error function, to about 1.5e-7 (Abramowitz and Stegun 7.1.26) */
 Float64
 ErrorFunction( Float64 x )
@@ -106,6 +141,184 @@ GaussianCoverage( Float64 x, Float64 gain )
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+CMeshTessellator::CInnerBand::CInnerBand( void )
+    : m_kind( 0 )
+    , m_colour()
+    , m_strength( 0.0 )
+    , m_offsetX( 0.0 )
+    , m_offsetY( 0.0 )
+    , m_sigma( 0.0 )
+    , m_lightX( 0.0 )
+    , m_lightY( 0.0 )
+    , m_width( 0.0 )
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMeshTessellator::CInnerBand::SetKind( UInt32 kind )
+{GUCEF_TRACE;
+
+    m_kind = kind;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CMeshTessellator::CInnerBand::GetKind( void ) const
+{GUCEF_TRACE;
+
+    return m_kind;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMeshTessellator::CInnerBand::SetColour( const SRgba8& colour )
+{GUCEF_TRACE;
+
+    m_colour = colour;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const SRgba8&
+CMeshTessellator::CInnerBand::GetColour( void ) const
+{GUCEF_TRACE;
+
+    return m_colour;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMeshTessellator::CInnerBand::SetStrength( Float64 strength )
+{GUCEF_TRACE;
+
+    m_strength = strength;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float64
+CMeshTessellator::CInnerBand::GetStrength( void ) const
+{GUCEF_TRACE;
+
+    return m_strength;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMeshTessellator::CInnerBand::SetOffsetX( Float64 offsetX )
+{GUCEF_TRACE;
+
+    m_offsetX = offsetX;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float64
+CMeshTessellator::CInnerBand::GetOffsetX( void ) const
+{GUCEF_TRACE;
+
+    return m_offsetX;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMeshTessellator::CInnerBand::SetOffsetY( Float64 offsetY )
+{GUCEF_TRACE;
+
+    m_offsetY = offsetY;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float64
+CMeshTessellator::CInnerBand::GetOffsetY( void ) const
+{GUCEF_TRACE;
+
+    return m_offsetY;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMeshTessellator::CInnerBand::SetSigma( Float64 sigma )
+{GUCEF_TRACE;
+
+    m_sigma = sigma;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float64
+CMeshTessellator::CInnerBand::GetSigma( void ) const
+{GUCEF_TRACE;
+
+    return m_sigma;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMeshTessellator::CInnerBand::SetLightX( Float64 lightX )
+{GUCEF_TRACE;
+
+    m_lightX = lightX;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float64
+CMeshTessellator::CInnerBand::GetLightX( void ) const
+{GUCEF_TRACE;
+
+    return m_lightX;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMeshTessellator::CInnerBand::SetLightY( Float64 lightY )
+{GUCEF_TRACE;
+
+    m_lightY = lightY;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float64
+CMeshTessellator::CInnerBand::GetLightY( void ) const
+{GUCEF_TRACE;
+
+    return m_lightY;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMeshTessellator::CInnerBand::SetWidth( Float64 width )
+{GUCEF_TRACE;
+
+    m_width = width;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float64
+CMeshTessellator::CInnerBand::GetWidth( void ) const
+{GUCEF_TRACE;
+
+    return m_width;
+}
+
+/*-------------------------------------------------------------------------*/
+
 CMeshTessellator::CMeshTessellator( void )
     : m_drawing( GUCEF_NULL ) ,
       m_parameters()          ,
@@ -129,6 +342,8 @@ CMeshTessellator::CMeshTessellator( void )
       m_workColours()         ,
       m_workTriangles()       ,
       m_midpoints()           ,
+      m_useDepth( 0 )         ,
+      m_noiseLogged( false )  ,
       m_pending()             ,
       m_subdivided()          ,
       m_effectPolygons()      ,
@@ -164,6 +379,8 @@ CMeshTessellator::Tessellate( const CDrawing& drawing, const CDrawingParameters&
     if ( m_options.fringe < 0.0 )
         m_options.fringe = 0.0;
     m_mesh = &mesh;
+    m_useDepth = 0;
+    m_noiseLogged = false;
     bool ok = true;
     for ( UInt32 i=0; i<drawing.GetNodeCount(); ++i )
         ok = TessellateNode( drawing.GetNode( i ), drawingToMesh, GUCEF_NULL, 1.0 ) && ok;
@@ -205,7 +422,7 @@ CMeshTessellator::TessellateNode( const CDrawingNode& node, const CAffine2D& par
     if ( !( total > 0.0 ) )
         return true;
 
-    // a group: its clip (in its own units) cut to the clip around it
+    // a group, a use or a scatter: its clip (in its own units) cut to the clip around it
     TPaths ownClip;
     const TPaths* active = clip;
     if ( node.clipData.Length() > 0 )
@@ -230,7 +447,65 @@ CMeshTessellator::TessellateNode( const CDrawingNode& node, const CAffine2D& par
         if ( ownClip.empty() )
             return true;        // nothing of the group is inside its clip
     }
-    return TessellateNodes( node.children, transform, active, total );
+    return TessellateContent( node, transform, active, total );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMeshTessellator::TessellateContent( const CDrawingNode& node, const CAffine2D& transform, const TPaths* clip, Float64 opacity )
+{GUCEF_TRACE;
+
+    if ( DRAWINGNODE_USE == node.kind )
+        return TessellateUse( node, transform, clip, opacity );
+    if ( DRAWINGNODE_SCATTER == node.kind )
+        return TessellateScatter( node, transform, clip, opacity );
+    return TessellateNodes( node.children, transform, clip, opacity );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMeshTessellator::TessellateUse( const CDrawingNode& node, const CAffine2D& transform, const TPaths* clip, Float64 opacity )
+{GUCEF_TRACE;
+
+    if ( m_useDepth >= GUCEF_VECTORGFX_MAXUSEDEPTH )
+        return false;
+    CDrawingParameters childParameters;
+    CAffine2D placement;
+    if ( !node.ResolveUse( m_parameters, childParameters, placement ) )
+        return true;
+    const CDrawing* savedDrawing = m_drawing;
+    CDrawingParameters savedParameters = m_parameters;
+    m_drawing = node.useDrawing.GetPointer();
+    m_parameters = childParameters;
+    ++m_useDepth;
+    bool ok = true;
+    const CAffine2D childTransform = transform.Multiply( placement );
+    for ( UInt32 i=0; i<m_drawing->GetNodeCount(); ++i )
+        ok = TessellateNode( m_drawing->GetNode( i ), childTransform, clip, opacity ) && ok;
+    --m_useDepth;
+    m_drawing = savedDrawing;
+    m_parameters = savedParameters;
+    return ok;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMeshTessellator::TessellateScatter( const CDrawingNode& node, const CAffine2D& transform, const TPaths* clip, Float64 opacity )
+{GUCEF_TRACE;
+
+    GUCEF::vector< CDrawingScatterInstance > instances;
+    node.BuildScatter( m_parameters, instances );
+    bool ok = true;
+    for ( size_t i=0; i<instances.size(); ++i )
+    {
+        const CDrawingScatterInstance& instance = instances[ i ];
+        const CAffine2D place = transform.Multiply( CAffine2D::Translation( instance.GetX(), instance.GetY() ) ).Multiply( CAffine2D::Rotation( instance.GetRotation() ) ).Multiply( CAffine2D::Scaling( instance.GetScale(), instance.GetScale() ) );
+        ok = TessellateNodes( node.children, place, clip, opacity * instance.GetAlpha() ) && ok;
+    }
+    return ok;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -259,6 +534,11 @@ CMeshTessellator::TessellateShape( const CDrawingNode& node, const SDrawingStyle
     const Float64 width = style.strokeWidth.ResolveNumber( m_parameters, 1.0 );
     const bool filled = style.fill.IsVisible() && style.fill.Resolve( m_parameters, minX, minY, maxX - minX, maxY - minY, fillPaint );
     const bool stroked = style.stroke.IsVisible() && width > 0.0 && style.stroke.Resolve( m_parameters, minX, minY, maxX - minX, maxY - minY, strokePaint );
+    // noise cannot be interpolated between vertices (and would be divided into tiny triangles to follow it): it becomes the colour of its stops in the middle
+    if ( filled && PAINT_NOISE == fillPaint.GetKind() )
+        UseMiddleColour( fillPaint, m_noiseLogged );
+    if ( stroked && PAINT_NOISE == strokePaint.GetKind() )
+        UseMiddleColour( strokePaint, m_noiseLogged );
     if ( filled )
         m_device.AssignTransformed( m_user, transform );
     if ( stroked || ( style.hasEffects && !filled ) )
@@ -297,7 +577,7 @@ CMeshTessellator::TessellateShape( const CDrawingNode& node, const SDrawingStyle
         for ( size_t i=0; i<style.effects.size(); ++i )
         {
             SShadowEffect effect;
-            if ( style.effects[ i ].Resolve( m_parameters, scale, effect ) )
+            if ( !style.effects[ i ].IsInner() && style.effects[ i ].Resolve( m_parameters, scale, effect ) )
                 EmitEffect( m_polygons, effect, opacity );
         }
     }
@@ -308,6 +588,44 @@ CMeshTessellator::TessellateShape( const CDrawingNode& node, const SDrawingStyle
         MakePolygons( m_rings, rule, clip, m_polygons );
         fillPaint.Prepare( transform );
         Emit( m_polygons, fillPaint, opacity );
+        // the inner effects go over the fill
+        for ( size_t i=0; style.hasEffects && i<style.effects.size(); ++i )
+        {
+            if ( !style.effects[ i ].IsInner() )
+                continue;
+            CInnerBand band;
+            if ( style.effects[ i ].IsBevel() )
+            {
+                CBevelEffect bevel;
+                if ( !style.effects[ i ].ResolveBevel( m_parameters, scale, bevel ) || !( bevel.GetDepth() > 0.0 ) )
+                    continue;
+                band.SetLightX( bevel.GetLightX() );
+                band.SetLightY( bevel.GetLightY() );
+                band.SetWidth( bevel.GetDepth() + 2.0 * bevel.GetSoften() );
+                band.SetStrength( bevel.GetStrength() );
+                band.SetKind( 1 );
+                band.SetColour( bevel.GetHighlight() );
+                EmitInner( m_polygons, band, opacity );
+                band.SetKind( 2 );
+                band.SetColour( bevel.GetShade() );
+                EmitInner( m_polygons, band, opacity );
+            }
+            else
+            {
+                SShadowEffect effect;
+                if ( !style.effects[ i ].Resolve( m_parameters, scale, effect ) )
+                    continue;
+                const Float64 sigma = effect.blurSigma > 0.5f ? effect.blurSigma : 0.5;
+                band.SetKind( 0 );
+                band.SetColour( effect.colour );
+                band.SetStrength( effect.gain > 1.0f ? 1.0 : effect.gain );
+                band.SetOffsetX( effect.offsetX );
+                band.SetOffsetY( effect.offsetY );
+                band.SetSigma( sigma );
+                band.SetWidth( 2.5 * sigma + CVector2D( effect.offsetX, effect.offsetY ).GetLength() );
+                EmitInner( m_polygons, band, opacity );
+            }
+        }
     }
     if ( stroked )
     {
@@ -915,6 +1233,123 @@ CMeshTessellator::EmitEffect( const TPolygons& polygons, const SShadowEffect& ef
                 }
             }
             cornerStart += n;
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMeshTessellator::EmitInner( const TPolygons& polygons, const CInnerBand& band, Float64 opacity )
+{GUCEF_TRACE;
+
+    const UInt32 kind = band.GetKind();
+    const SRgba8& colour = band.GetColour();
+    const Float64 offsetX = band.GetOffsetX();
+    const Float64 offsetY = band.GetOffsetY();
+    const Float64 sigma = band.GetSigma();
+    const Float64 lightX = band.GetLightX();
+    const Float64 lightY = band.GetLightY();
+
+    if ( 0 == colour.a || !( opacity > 0.0 ) || !( band.GetStrength() > 0.0 ) || !( band.GetWidth() > 0.25 ) )
+        return;
+    const Float64 baseAlpha = (Float64) colour.a * ( opacity > 1.0 ? 1.0 : opacity ) * band.GetStrength();
+    const UInt32 levels = 0 == kind ? 7 : 5;
+    const Float64 outward = 1.0;            // the miter vector points out of the region: levels inside go against it
+
+    for ( size_t p=0; p<polygons.size(); ++p )
+    {
+        const TPolygon& polygon = polygons[ p ];
+        const UInt32 ringCount = 1 + (UInt32) polygon.holes.size();
+        const GEOMETRY::CTPolygon2D< Float64 >* rings[ 1 + 64 ];
+        if ( ringCount > 65 || polygon.outer.points.size() < 3 )
+            continue;
+        rings[ 0 ] = &polygon.outer;
+        for ( size_t h=0; h<polygon.holes.size(); ++h )
+            rings[ 1 + h ] = &polygon.holes[ h ];
+
+        // the corners of the rings, and how far the strip can reach inward before the edges cross
+        m_corners.clear();
+        m_ringStart.clear();
+        m_ringLength.clear();
+        UInt32 total = 0;
+        for ( UInt32 r=0; r<ringCount; ++r )
+        {
+            const GEOMETRY::CTPolygon2D< Float64 >& ring = *rings[ r ];
+            const UInt32 n = (UInt32) ring.points.size();
+            m_ringStart.push_back( total );
+            for ( UInt32 i=0; i<n; ++i )
+            {
+                SCorner corner;
+                MeasureCorner( ring.points[ ( i + n - 1 ) % n ], ring.points[ i ], ring.points[ ( i + 1 ) % n ], corner );
+                m_corners.push_back( corner );
+            }
+            total += n;
+            m_ringLength.push_back( n );
+        }
+        Float64 width = band.GetWidth();
+        const Float64 thickness = ThicknessOf( polygon );
+        if ( width > thickness * 0.4 )
+            width = thickness * 0.4;
+        for ( size_t c=0; c<m_corners.size(); ++c )
+            if ( width > m_corners[ c ].inset * 0.9 )
+                width = m_corners[ c ].inset * 0.9;
+        if ( !( width > 0.25 ) )
+            continue;
+
+        // the vertices: level 0 is the deepest (no strength), the last level lies on the edge
+        const UInt32 base = m_mesh->GetVertexCount();
+        m_mesh->Reserve( total * levels, total * 2 * ( levels - 1 ) );
+        for ( UInt32 level=0; level<levels; ++level )
+        {
+            const Float64 depth = width * (Float64) ( levels - 1 - level ) / (Float64) ( levels - 1 );
+            UInt32 index = 0;
+            for ( UInt32 r=0; r<ringCount; ++r )
+            {
+                const GEOMETRY::CTPolygon2D< Float64 >& ring = *rings[ r ];
+                for ( size_t i=0; i<ring.points.size(); ++i, ++index )
+                {
+                    const SCorner& c = m_corners[ index ];
+                    const TPoint& at = ring.points[ i ];
+                    // the direction out of the region at this corner
+                    CVector2D direction( c.normalX, c.normalY );
+                    CVector2D( c.miterX, c.miterY ).TryNormalize( direction, 1e-12 );
+                    const Float64 nx = direction.x, ny = direction.y;
+                    Float64 a = 0.0;
+                    if ( level > 0 )
+                    {
+                        if ( 0 == kind )
+                        {
+                            // the blurred shape moved by the offset: how much of it is at this depth, and where it is not the edge casts the shadow
+                            const Float64 shifted = nx * offsetX + ny * offsetY;
+                            a = baseAlpha * ( 1.0 - GaussianCoverage( ( -depth - shifted ) / sigma, 1.0 ) );
+                        }
+                        else
+                        {
+                            const Float64 facing = nx * lightX + ny * lightY;
+                            const Float64 side = 1 == kind ? ( facing > 0.0 ? facing : 0.0 ) : ( facing < 0.0 ? -facing : 0.0 );
+                            const Float64 fall = 1.0 - depth / width;
+                            a = baseAlpha * side * fall * fall;
+                        }
+                    }
+                    a = a < 0.0 ? 0.0 : ( a > 255.0 ? 255.0 : a );
+                    m_mesh->AddVertex( (Float32) ( at.x - depth * outward * c.miterX ), (Float32) ( at.y - depth * outward * c.miterY ), SRgba8( colour.r, colour.g, colour.b, (UInt8) ( a + 0.5 ) ) );
+                }
+            }
+        }
+        for ( UInt32 level=0; level+1<levels; ++level )
+        {
+            const UInt32 inner = base + level * total, outer = base + ( level + 1 ) * total;
+            for ( UInt32 r=0; r<ringCount; ++r )
+            {
+                const UInt32 start = m_ringStart[ r ], length = m_ringLength[ r ];
+                for ( UInt32 i=0; i<length; ++i )
+                {
+                    const UInt32 a = start + i, b = start + ( i + 1 ) % length;
+                    AddBandTriangle( inner + a, outer + b, inner + b );
+                    AddBandTriangle( inner + a, outer + a, outer + b );
+                }
+            }
         }
     }
 }

@@ -57,6 +57,11 @@
 #define GUCEF_VECTORGFX_CGLYPHOUTLINEREGISTRY_H
 #endif /* GUCEF_VECTORGFX_CGLYPHOUTLINEREGISTRY_H ? */
 
+#ifndef GUCEF_VECTORGFX_CFIELDNODEKINDREGISTRY_H
+#include "gucefVECTORGFX_CFieldNodeKindRegistry.h"
+#define GUCEF_VECTORGFX_CFIELDNODEKINDREGISTRY_H
+#endif /* GUCEF_VECTORGFX_CFIELDNODEKINDREGISTRY_H ? */
+
 #include "gucefVECTORGFX_CGfxGlobal.h"
 
 /*-------------------------------------------------------------------------//
@@ -115,9 +120,11 @@ CGfxGlobal::Deinstance( void )
 
 CGfxGlobal::CGfxGlobal( void )
     : m_glyphOutlineRegistry( GUCEF_NULL )
+    , m_fieldNodeKindRegistry( GUCEF_NULL )
 {GUCEF_TRACE;
 
     m_glyphOutlineRegistry = GUCEF_NEW CGlyphOutlineRegistry();
+    m_fieldNodeKindRegistry = GUCEF_NEW CFieldNodeKindRegistry();
 
 }
 
@@ -126,6 +133,8 @@ CGfxGlobal::CGfxGlobal( void )
 CGfxGlobal::~CGfxGlobal()
 {GUCEF_TRACE;
 
+    GUCEF_DELETE m_fieldNodeKindRegistry;
+    m_fieldNodeKindRegistry = GUCEF_NULL;
     GUCEF_DELETE m_glyphOutlineRegistry;
     m_glyphOutlineRegistry = GUCEF_NULL;
 }
@@ -137,6 +146,16 @@ CGfxGlobal::GetGlyphOutlineRegistry( void )
 {GUCEF_TRACE;
 
     return *m_glyphOutlineRegistry;
+}
+
+
+/*-------------------------------------------------------------------------*/
+
+CFieldNodeKindRegistry&
+CGfxGlobal::GetFieldNodeKindRegistry( void )
+{GUCEF_TRACE;
+
+    return *m_fieldNodeKindRegistry;
 }
 
 /*-------------------------------------------------------------------------//

@@ -141,6 +141,77 @@ class GUCEF_VECTORGFX_PUBLIC_CPP CMeshTessellator
     bool TessellateNodes( const GUCEF::vector< CDrawingNode* >& nodes, const CAffine2D& parent, const TPaths* clip, Float64 opacity );
     bool TessellateNode( const CDrawingNode& node, const CAffine2D& parent, const TPaths* clip, Float64 opacity );
     bool TessellateShape( const CDrawingNode& node, const SDrawingStyleSettings& style, const CAffine2D& transform, const TPaths* clip, Float64 opacity );
+    bool TessellateContent( const CDrawingNode& node, const CAffine2D& transform, const TPaths* clip, Float64 opacity );
+    bool TessellateUse( const CDrawingNode& node, const CAffine2D& transform, const TPaths* clip, Float64 opacity );
+    bool TessellateScatter( const CDrawingNode& node, const CAffine2D& transform, const TPaths* clip, Float64 opacity );
+
+    /** What an inner effect (an inner shadow, or one side of a bevel) draws along the inside of a polygon */
+    class CInnerBand
+    {
+        public:
+
+        CInnerBand( void );
+
+        /** 0: inner shadow, 1: the lit side of a bevel, 2: the side of a bevel that faces away */
+        void SetKind( UInt32 kind );
+
+        UInt32 GetKind( void ) const;
+
+        void SetColour( const SRgba8& colour );
+
+        const SRgba8& GetColour( void ) const;
+
+        /** 0 .. 1 */
+        void SetStrength( Float64 strength );
+
+        Float64 GetStrength( void ) const;
+
+        /** Shadow: where the shadow moved to, pixels */
+        void SetOffsetX( Float64 offsetX );
+
+        Float64 GetOffsetX( void ) const;
+
+        void SetOffsetY( Float64 offsetY );
+
+        Float64 GetOffsetY( void ) const;
+
+        /** Shadow: the blur, pixels */
+        void SetSigma( Float64 sigma );
+
+        Float64 GetSigma( void ) const;
+
+        /** Bevel: the direction towards the light */
+        void SetLightX( Float64 lightX );
+
+        Float64 GetLightX( void ) const;
+
+        void SetLightY( Float64 lightY );
+
+        Float64 GetLightY( void ) const;
+
+        /** How far the band reaches into the shape, pixels */
+        void SetWidth( Float64 width );
+
+        Float64 GetWidth( void ) const;
+
+        private:
+
+        UInt32 m_kind;
+        SRgba8 m_colour;
+        Float64 m_strength;
+        Float64 m_offsetX;
+        Float64 m_offsetY;
+        Float64 m_sigma;
+        Float64 m_lightX;
+        Float64 m_lightY;
+        Float64 m_width;
+    };
+
+    /**
+     *  A strip along the inside of every ring of the polygons whose vertices fall off in strength towards the inside: for an inner shadow as the blurred shadow of the edge does, for a
+     *  bevel with how much the edge faces the light (or away from it). Drawn over the fill. A noise paint is not tessellated: it is replaced by the colour of its stops at the middle.
+     */
+    void EmitInner( const TPolygons& polygons, const CInnerBand& band, Float64 opacity );
 
     /** The closed contours of a flattened path as rings */
     static void MakeRings( const CFlattenedPath& path, TPaths& rings );
@@ -220,6 +291,8 @@ class GUCEF_VECTORGFX_PUBLIC_CPP CMeshTessellator
     GUCEF::vector< SRgba8 > m_workColours;
     GUCEF::vector< UInt32 > m_workTriangles;
     TMidpointMap m_midpoints;
+    UInt32 m_useDepth;
+    bool m_noiseLogged;
     GUCEF::vector< UInt32 > m_pending;
     GUCEF::vector< UInt32 > m_subdivided;
     TPolygons m_effectPolygons;

@@ -81,7 +81,7 @@ GUCEF_dependency_include_directories( gucefMATH ../gucefMATH/include ../gucefMAT
 GUCEF_dependency_include_directories( gucefMT ../gucefMT/include )
 GUCEF_dependency_include_directories( gucefPATCHER ../gucefPATCHER/include )
 GUCEF_dependency_include_directories( gucefPRODMAN ../gucefPRODMAN/include )
-GUCEF_dependency_include_directories( gucefVECTORGFX ../gucefVECTORGFX/include )
+GUCEF_dependency_include_directories( gucefVECTORGFX ../gucefVECTORGFX/include ../gucefVECTORGFX/src )
 GUCEF_dependency_include_directories( gucefVFS ../gucefVFS/include )
 GUCEF_dependency_include_directories( gucefVIDEO ../gucefVIDEO/include ../gucefVIDEO/include/c_api )
 GUCEF_dependency_include_directories( gucefWEB ../gucefWEB/include )

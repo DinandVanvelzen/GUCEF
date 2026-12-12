@@ -351,16 +351,32 @@ CDrawingValue::Expand( const CORE::CString& text, const CDrawingParameters& para
     expanded.Clear();
     while ( GUCEF_NULL != in && '\0' != *in )
     {
-        const char* open = strchr( in, '{' );
-        if ( GUCEF_NULL == open )
+        // the next place that needs work: an {expression}, or a $name that stands outside of braces for the text of a parameter
+        const char* open = in;
+        while ( '\0' != *open && '{' != *open && '$' != *open )
+            ++open;
+        if ( '\0' == *open )
         {
             expanded += CORE::CString( in );
             break;
         }
+        expanded += CORE::CString( in, (UInt32) ( open - in ) );
+        if ( '$' == *open )
+        {
+            const char* nameStart = open + 1;
+            const char* nameEnd = nameStart;
+            while ( ( *nameEnd >= 'a' && *nameEnd <= 'z' ) || ( *nameEnd >= 'A' && *nameEnd <= 'Z' ) || ( *nameEnd >= '0' && *nameEnd <= '9' ) || '_' == *nameEnd )
+                ++nameEnd;
+            CORE::CString value;
+            if ( nameEnd == nameStart || !parameters.Get( CORE::CString( nameStart, (UInt32) ( nameEnd - nameStart ) ), value ) )
+                return false;
+            expanded += value;
+            in = nameEnd;
+            continue;
+        }
         const char* close = strchr( open, '}' );
         if ( GUCEF_NULL == close )
             return false;
-        expanded += CORE::CString( in, (UInt32) ( open - in ) );
         Float64 value = 0.0;
         if ( !Evaluate( CORE::CString( open + 1, (UInt32) ( close - open - 1 ) ), parameters, value ) )
             return false;

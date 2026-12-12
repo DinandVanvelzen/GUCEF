@@ -92,6 +92,8 @@ typedef enum EDrawingFit TDrawingFit;
  *    scale that differs per direction, and the tolerances hold in pixels. Effects are drawn below the shape they belong to.
  *  - The opacity of a shape applies to its fill and stroke each; the children of a group with an opacity below 1 are drawn as one picture
  *    that is blended with that opacity. A group's clip is a path in the group's own units.
+ *  - A 'use' node draws another drawing in a rectangle (with that drawing's own parameters and styles) and a 'scatter' node draws its children at the instances that a seed gives; the opacity
+ *    of the instances multiplies into the opacity of every shape (it does not make a picture of each instance).
  *  - One renderer keeps its buffers and is for one thread at a time.
  */
 class GUCEF_VECTORGFX_PUBLIC_CPP CDrawingRenderer
@@ -122,6 +124,11 @@ class GUCEF_VECTORGFX_PUBLIC_CPP CDrawingRenderer
     bool RenderNode( const CDrawingNode& node, const CAffine2D& parent, const CCoverageMask* clip );
     bool RenderShape( const CDrawingNode& node, const SDrawingStyleSettings& style, const CAffine2D& transform, Float32 opacity, const CCoverageMask* clip );
 
+    /** What a group, a 'use' node or a scatter node holds, drawn with the transform and the clip that hold for it */
+    bool RenderContent( const CDrawingNode& node, const CAffine2D& transform, const CCoverageMask* clip );
+    bool RenderUse( const CDrawingNode& node, const CAffine2D& transform, const CCoverageMask* clip );
+    bool RenderScatter( const CDrawingNode& node, const CAffine2D& transform, const CCoverageMask* clip );
+
     private:
 
     CPathRenderer m_renderer;
@@ -134,6 +141,8 @@ class GUCEF_VECTORGFX_PUBLIC_CPP CDrawingRenderer
     CDrawingParameters m_parameters;
     IMAGE::CPixelMap* m_target;
     IMAGE::TBlendPolicy m_policy;
+    Float32 m_instanceOpacity;      /**< the opacity of the instance of a scatter that is drawn: it multiplies into the opacity of every shape */
+    UInt32 m_useDepth;              /**< how many 'use' nodes are open */
 };
 
 /*-------------------------------------------------------------------------//

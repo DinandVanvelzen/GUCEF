@@ -115,6 +115,67 @@ Draw( const CDrawing& drawing, const CDrawingParameters& parameters, UInt32 widt
     return target;
 }
 
+/** Where the tests get the drawings that 'use' nodes name: a few drawings by path, no files */
+typedef GUCEF::map< CORE::CString, CDrawing > TDrawingByPath;
+
+bool
+UseSourceLookup( const CORE::CString& path, CDrawing& drawing, void* userData )
+{
+    const TDrawingByPath* source = static_cast< const TDrawingByPath* >( userData );
+    TDrawingByPath::const_iterator i = source->find( path );
+    if ( i == source->end() )
+        return false;
+    drawing = i->second;
+    return true;
+}
+
+CDrawingNode*
+AddBox( CDrawing& drawing, const char* x, const char* y, const char* w, const char* h, const char* colour )
+{
+    CDrawingNode* box = drawing.AddNode( GUCEF_NEW CDrawingNode() );
+    box->geometry = DRAWINGGEOMETRY_RECT;
+    box->rect[ 0 ] = CDrawingValue( x );
+    box->rect[ 1 ] = CDrawingValue( y );
+    box->rect[ 2 ] = CDrawingValue( w );
+    box->rect[ 3 ] = CDrawingValue( h );
+    box->style.base.fill.SetSolid( CDrawingValue( colour ) );
+    return box;
+}
+
+CDrawingNode*
+AddUse( CDrawing& drawing, const char* path, const char* x, const char* y, const char* w, const char* h )
+{
+    CDrawingNode* use = drawing.AddNode( GUCEF_NEW CDrawingNode() );
+    use->kind = DRAWINGNODE_USE;
+    use->useDrawingPath = path;
+    use->rect[ 0 ] = CDrawingValue( x );
+    use->rect[ 1 ] = CDrawingValue( y );
+    use->rect[ 2 ] = CDrawingValue( w );
+    use->rect[ 3 ] = CDrawingValue( h );
+    return use;
+}
+
+/** A square of 40 by 40 with one effect on it, in a 60 by 60 drawing */
+void
+MakeSquareWithEffect( CDrawing& drawing, const CDrawingEffect& effect )
+{
+    drawing.SetSize( 60.0, 60.0 );
+    CDrawingNode* square = AddBox( drawing, "10", "10", "40", "40", "#808080" );
+    square->style.base.hasEffects = true;
+    square->style.base.effects.push_back( effect );
+}
+
+UInt32
+CountOpaque( const IMAGE::CPixelMap& map, UInt32 minimumAlpha )
+{
+    UInt32 count = 0;
+    for ( UInt32 y=0; y<map.GetHeightInPixels(); ++y )
+        for ( UInt32 x=0; x<map.GetWidthInPixels(); ++x )
+            if ( TestPixels::TexelAt( map, x, y )[ 3 ] >= minimumAlpha )
+                ++count;
+    return count;
+}
+
 }
 
 /*-------------------------------------------------------------------------//
@@ -525,6 +586,52 @@ PerformDrawingTests( void )
         ERRORHERE;
     }
     GUCEF_TESTFW_TESTCASE_END
+    GUCEF_TESTFW_TESTCASE( "Drawing: a rule can take its value from another parameter with $name, so states can pick from a palette" )
+    try
+    {
+        CDrawing drawing;
+        drawing.SetSize( 10.0, 10.0 );
+        drawing.GetParameters().Set( "state", "normal" );
+        drawing.GetParameters().Set( "accent", "#00ff00" );
+        drawing.GetParameters().Set( "plain", "#ff0000" );
+        drawing.GetParameters().Set( "ink", "#ff0000" );
+        SDrawingParameterRule hover;
+        hover.when.Set( "state", "hover" );
+        hover.set.Set( "ink", "$accent" );
+        SDrawingParameterRule missing;
+        missing.when.Set( "state", "missing" );
+        missing.set.Set( "ink", "$nothing" );
+        drawing.GetRules().push_back( hover );
+        drawing.GetRules().push_back( missing );
+        CDrawingNode* box = drawing.AddNode( GUCEF_NEW CDrawingNode() );
+        box->geometry = DRAWINGGEOMETRY_RECT;
+        box->rect[ 0 ] = CDrawingValue( "0" );
+        box->rect[ 1 ] = CDrawingValue( "0" );
+        box->rect[ 2 ] = CDrawingValue( "10" );
+        box->rect[ 3 ] = CDrawingValue( "10" );
+        box->style.base.fill.SetSolid( CDrawingValue( "$ink" ) );
+        CDrawingParameters caller;
+        IMAGE::TPixelMapPtr normal = Draw( drawing, caller, 10, 10 );
+        ASSERT_TRUE( 255 == TestPixels::TexelAt( *normal, 5, 5 )[ 0 ] && 0 == TestPixels::TexelAt( *normal, 5, 5 )[ 1 ] );
+        caller.Set( "state", "hover" );
+        IMAGE::TPixelMapPtr over = Draw( drawing, caller, 10, 10 );
+        ASSERT_TRUE( 255 == TestPixels::TexelAt( *over, 5, 5 )[ 1 ] && 0 == TestPixels::TexelAt( *over, 5, 5 )[ 0 ] );
+        // the palette of the caller is the one that is used
+        caller.Set( "accent", "#0000ff" );
+        IMAGE::TPixelMapPtr blue = Draw( drawing, caller, 10, 10 );
+        ASSERT_TRUE( 255 == TestPixels::TexelAt( *blue, 5, 5 )[ 2 ] && 0 == TestPixels::TexelAt( *blue, 5, 5 )[ 1 ] );
+        // a name that is not there leaves the text as it was written
+        CDrawingParameters resolved;
+        caller.Set( "state", "missing" );
+        drawing.ResolveParameters( caller, resolved );
+        CORE::CString text;
+        ASSERT_TRUE( resolved.Get( "ink", text ) && CORE::CString( "$nothing" ) == text );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
     GUCEF_TESTFW_TESTCASE( "Drawing: rules give parameters from others, the caller has the last word, and an effect has a gain" )
     try
     {
@@ -756,6 +863,360 @@ PerformDrawingTests( void )
         CDrawing again;
         ASSERT_TRUE( again.Deserialize( tree, CORE::CDataNodeSerializableSettings() ) && again == calculatedDrawing );
         ASSERT_TRUE( again.GetNode( 0 ).pathData.HasSubstr( "{$width}" ) >= 0 && again.GetNode( 1 ).rect[ 2 ].IsExpression() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Drawing: path data takes the text of a parameter with $name, so one drawing draws any outline it is given, together with {expressions}" )
+    try
+    {
+        CDrawingParameters params;
+        params.Set( "outline", "M 4 4 L 24 4 L 24 24 L 4 24 Z" );
+        params.Set( "other", "M 0 0 L 8 0 L 8 8 L 0 8 Z" );
+        params.Set( "width", "40" );
+        CORE::CString expanded;
+        ASSERT_TRUE( CDrawingValue::Expand( "$outline M {$width-8} 0 L 40 0 $other", params, expanded ) && CORE::CString( "M 4 4 L 24 4 L 24 24 L 4 24 Z M 32 0 L 40 0 M 0 0 L 8 0 L 8 8 L 0 8 Z" ) == expanded );
+        ASSERT_FALSE( CDrawingValue::Expand( "$missing", params, expanded ) );
+        ASSERT_FALSE( CDrawingValue::Expand( "M 0 0 $ L 1 1", params, expanded ) );
+
+        CDrawing drawing;
+        drawing.SetSize( 40.0, 40.0 );
+        CDrawingNode* node = drawing.AddNode( GUCEF_NEW CDrawingNode() );
+        node->geometry = DRAWINGGEOMETRY_PATH;
+        node->pathData = "$outline";
+        node->style.base.fill.SetSolid( CDrawingValue( "#ffffff" ) );
+        IMAGE::TPixelMapPtr first = Draw( drawing, params, 40, 40 );
+        ASSERT_TRUE( 255 == TestPixels::TexelAt( *first, 10, 10 )[ 3 ] && 0 == TestPixels::TexelAt( *first, 30, 30 )[ 3 ] && 0 == TestPixels::TexelAt( *first, 2, 2 )[ 3 ] );
+        // the same drawing with another outline
+        params.Set( "outline", "M 20 20 L 38 20 L 38 38 L 20 38 Z" );
+        IMAGE::TPixelMapPtr second = Draw( drawing, params, 40, 40 );
+        ASSERT_TRUE( 0 == TestPixels::TexelAt( *second, 10, 10 )[ 3 ] && 255 == TestPixels::TexelAt( *second, 30, 30 )[ 3 ] );
+        // a clip follows its parameter in the same way
+        CDrawing clipDrawing;
+        clipDrawing.SetSize( 40.0, 40.0 );
+        CDrawingNode* group = clipDrawing.AddNode( GUCEF_NEW CDrawingNode() );
+        group->kind = DRAWINGNODE_GROUP;
+        group->clipData = "$outline";
+        CDrawingNode* filled = group->AddChild( GUCEF_NEW CDrawingNode() );
+        filled->geometry = DRAWINGGEOMETRY_PATH;
+        filled->pathData = "M 0 0 L 40 0 L 40 40 L 0 40 Z";
+        filled->style.base.fill.SetSolid( CDrawingValue( "#ffffff" ) );
+        IMAGE::TPixelMapPtr clipped = Draw( clipDrawing, params, 40, 40 );
+        ASSERT_TRUE( 0 == TestPixels::TexelAt( *clipped, 10, 10 )[ 3 ] && 255 == TestPixels::TexelAt( *clipped, 30, 30 )[ 3 ] );
+
+        // written and read back the reference stays a reference
+        CORE::CDataNode tree;
+        ASSERT_TRUE( drawing.Serialize( tree, CORE::CDataNodeSerializableSettings() ) );
+        CDrawing again;
+        ASSERT_TRUE( again.Deserialize( tree, CORE::CDataNodeSerializableSettings() ) && again == drawing && CORE::CString( "$outline" ) == again.GetNode( 0 ).pathData );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Drawing: a 'use' node places another drawing like its nodes drawn in place, with parameters" )
+    try
+    {
+        // a part that follows the width and height it is given and has a colour parameter
+        CDrawing part;
+        part.SetSize( 10.0, 10.0 );
+        part.GetParameters().Set( "width", "10" );
+        part.GetParameters().Set( "height", "10" );
+        part.GetParameters().Set( "ink", "#ff0000" );
+        AddBox( part, "0", "0", "$width", "$height", "$ink" );
+
+        TDrawingByPath source;
+        source[ "parts/box.gupvgfx" ] = part;
+
+        // used with a rect of 30 by 20: the same as the box drawn there, with the colour of the parameter
+        CDrawing user;
+        user.SetSize( 60.0, 40.0 );
+        CDrawingNode* use = AddUse( user, "../parts/box.gupvgfx", "10", "5", "30", "20" );
+        const CDrawingUseParameter ink( "ink", CDrawingValue( "$tint" ) );
+        use->useParameters.push_back( ink );
+        user.GetParameters().Set( "tint", "#00ff00" );
+        ASSERT_TRUE( CDrawingLoader::ResolveUses( "screens/user.gupvgfx", user, &UseSourceLookup, &source ) );
+        ASSERT_FALSE( use->useDrawing.IsNULL() );
+
+        CDrawing inlined;
+        inlined.SetSize( 60.0, 40.0 );
+        AddBox( inlined, "10", "5", "30", "20", "#00ff00" );
+        IMAGE::TPixelMapPtr usedShot = Draw( user, CDrawingParameters(), 60, 40 );
+        IMAGE::TPixelMapPtr inlinedShot = Draw( inlined, CDrawingParameters(), 60, 40 );
+        ASSERT_TRUE( TestPixels::MaxDifference( *usedShot, *inlinedShot ) <= 1 );
+        ASSERT_TRUE( 255 == TestPixels::TexelAt( *usedShot, 20, 15 )[ 1 ] && 0 == TestPixels::TexelAt( *usedShot, 5, 5 )[ 3 ] );
+
+        // the path is relative to the file: the part is found at the place the path names
+        ASSERT_TRUE( CDrawingLoader::MakePath( "screens/user.gupvgfx", "../parts/box.gupvgfx" ) == "parts/box.gupvgfx" );
+        ASSERT_TRUE( CDrawingLoader::MakePath( "a/b/c.gupvgfx", "./d/e.gupvgfx" ) == "a/b/d/e.gupvgfx" );
+        ASSERT_TRUE( CDrawingLoader::MakePath( "c.gupvgfx", "d.gupvgfx" ) == "d.gupvgfx" );
+
+        // a part that was not found is an error
+        CDrawing lost;
+        lost.SetSize( 10.0, 10.0 );
+        AddUse( lost, "nothing.gupvgfx", "0", "0", "10", "10" );
+        ASSERT_FALSE( CDrawingLoader::ResolveUses( "user.gupvgfx", lost, &UseSourceLookup, &source ) );
+
+        // a drawing that uses itself is refused, also through another drawing
+        CDrawing loopA, loopB;
+        loopA.SetSize( 10.0, 10.0 );
+        loopB.SetSize( 10.0, 10.0 );
+        AddUse( loopA, "b.gupvgfx", "0", "0", "10", "10" );
+        AddUse( loopB, "a.gupvgfx", "0", "0", "10", "10" );
+        source[ "a.gupvgfx" ] = loopA;
+        source[ "b.gupvgfx" ] = loopB;
+        ASSERT_FALSE( CDrawingLoader::ResolveUses( "a.gupvgfx", loopA, &UseSourceLookup, &source ) );
+
+        // chains: eight drawings in drawings are fine, one more is not
+        TDrawingByPath chain;
+        for ( int i=0; i<12; ++i )
+        {
+            CDrawing link;
+            link.SetSize( 10.0, 10.0 );
+            if ( i < 11 )
+            {
+                const CORE::CString next = "link" + CORE::Int32ToString( i + 1 ) + ".gupvgfx";
+                AddUse( link, next.C_String(), "0", "0", "10", "10" );
+            }
+            else
+                AddBox( link, "0", "0", "10", "10", "#ffffff" );
+            const CORE::CString name = "link" + CORE::Int32ToString( i ) + ".gupvgfx";
+            chain[ name ] = link;
+        }
+        CDrawing shallow = chain[ "link5.gupvgfx" ];   // 6 more below it
+        ASSERT_TRUE( CDrawingLoader::ResolveUses( "link5.gupvgfx", shallow, &UseSourceLookup, &chain ) );
+        CDrawing deep = chain[ "link0.gupvgfx" ];      // 11 more below it
+        ASSERT_FALSE( CDrawingLoader::ResolveUses( "link0.gupvgfx", deep, &UseSourceLookup, &chain ) );
+
+        // written and read back, the node is a use node with the same rect and parameters, and not the part inlined
+        CORE::CDataNode tree;
+        CDrawing unresolved;
+        unresolved.SetSize( 60.0, 40.0 );
+        CDrawingNode* again = AddUse( unresolved, "../parts/box.gupvgfx", "10", "5", "30", "20" );
+        again->useParameters.push_back( ink );
+        ASSERT_TRUE( unresolved.Serialize( tree, CORE::CDataNodeSerializableSettings() ) );
+        CDrawing read;
+        ASSERT_TRUE( read.Deserialize( tree, CORE::CDataNodeSerializableSettings() ) && read == unresolved );
+        ASSERT_TRUE( DRAWINGNODE_USE == read.GetNode( 0 ).kind && "../parts/box.gupvgfx" == read.GetNode( 0 ).useDrawingPath && 1 == read.GetNode( 0 ).useParameters.size() );
+        CORE::CDataNode second;
+        ASSERT_TRUE( read.Serialize( second, CORE::CDataNodeSerializableSettings() ) && second == tree );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Drawing: an inner shadow is drawn inside the shape only, on the side that the offset gives" )
+    try
+    {
+        CDrawingEffect inner;
+        inner.kind = DRAWINGEFFECT_INNER_SHADOW;
+        inner.offsetX = CDrawingValue( "0" );
+        inner.offsetY = CDrawingValue( "4" );
+        inner.blur = CDrawingValue( "2" );
+        inner.colour = CDrawingValue( "#000000" );
+        inner.strength = CDrawingValue( "1" );
+        CDrawing drawing;
+        MakeSquareWithEffect( drawing, inner );
+        IMAGE::TPixelMapPtr shot = Draw( drawing, CDrawingParameters(), 60, 60 );
+        // the shape is moved down, so the top edge casts a shadow into the shape; the centre and the bottom edge stay the colour of the fill
+        const UInt8* top = TestPixels::TexelAt( *shot, 30, 11 );
+        const UInt8* middle = TestPixels::TexelAt( *shot, 30, 30 );
+        const UInt8* bottom = TestPixels::TexelAt( *shot, 30, 48 );
+        ASSERT_TRUE( top[ 0 ] < middle[ 0 ] - 40 );
+        ASSERT_TRUE( abs( (int) middle[ 0 ] - 128 ) < 4 && abs( (int) bottom[ 0 ] - 128 ) < 12 );
+        // nothing outside the shape
+        ASSERT_TRUE( 0 == TestPixels::TexelAt( *shot, 30, 5 )[ 3 ] && 0 == TestPixels::TexelAt( *shot, 5, 30 )[ 3 ] );
+        // the same shape without the effect covers the same pixels
+        CDrawing plain;
+        plain.SetSize( 60.0, 60.0 );
+        AddBox( plain, "10", "10", "40", "40", "#808080" );
+        IMAGE::TPixelMapPtr plainShot = Draw( plain, CDrawingParameters(), 60, 60 );
+        ASSERT_TRUE( CountOpaque( *shot, 1 ) == CountOpaque( *plainShot, 1 ) );
+
+        CORE::CDataNode tree;
+        ASSERT_TRUE( drawing.Serialize( tree, CORE::CDataNodeSerializableSettings() ) );
+        CDrawing read;
+        ASSERT_TRUE( read.Deserialize( tree, CORE::CDataNodeSerializableSettings() ) && read == drawing );
+        ASSERT_TRUE( DRAWINGEFFECT_INNER_SHADOW == read.GetNode( 0 ).style.base.effects[ 0 ].kind );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Drawing: a bevel lights the edge that faces the light and shades the one that faces away" )
+    try
+    {
+        CDrawingEffect bevel;
+        bevel.kind = DRAWINGEFFECT_BEVEL;
+        bevel.depth = CDrawingValue( "4" );
+        bevel.soften = CDrawingValue( "0" );
+        bevel.angle = CDrawingValue( "135" );
+        bevel.highlight = CDrawingValue( "#ffffff" );
+        bevel.shade = CDrawingValue( "#000000" );
+        bevel.strength = CDrawingValue( "1" );
+        CDrawing drawing;
+        MakeSquareWithEffect( drawing, bevel );
+        IMAGE::TPixelMapPtr shot = Draw( drawing, CDrawingParameters(), 60, 60 );
+        const UInt8* topLeft = TestPixels::TexelAt( *shot, 12, 30 );   // the left edge: faces the light
+        const UInt8* topEdge = TestPixels::TexelAt( *shot, 30, 11 );
+        const UInt8* middle = TestPixels::TexelAt( *shot, 30, 30 );
+        const UInt8* rightEdge = TestPixels::TexelAt( *shot, 48, 30 );
+        const UInt8* bottomEdge = TestPixels::TexelAt( *shot, 30, 48 );
+        ASSERT_TRUE( abs( (int) middle[ 0 ] - 128 ) < 6 );
+        ASSERT_TRUE( topLeft[ 0 ] > middle[ 0 ] + 20 && topEdge[ 0 ] > middle[ 0 ] + 20 );
+        ASSERT_TRUE( rightEdge[ 0 ] < middle[ 0 ] - 20 && bottomEdge[ 0 ] < middle[ 0 ] - 20 );
+        // lit from the other side it is the other way around
+        bevel.angle = CDrawingValue( "315" );
+        CDrawing flipped;
+        MakeSquareWithEffect( flipped, bevel );
+        IMAGE::TPixelMapPtr flippedShot = Draw( flipped, CDrawingParameters(), 60, 60 );
+        ASSERT_TRUE( TestPixels::TexelAt( *flippedShot, 12, 30 )[ 0 ] < middle[ 0 ] - 20 && TestPixels::TexelAt( *flippedShot, 48, 30 )[ 0 ] > middle[ 0 ] + 20 );
+        // the bevel stays inside the shape
+        ASSERT_TRUE( 0 == TestPixels::TexelAt( *shot, 5, 30 )[ 3 ] );
+
+        CORE::CDataNode tree;
+        ASSERT_TRUE( drawing.Serialize( tree, CORE::CDataNodeSerializableSettings() ) );
+        CDrawing read;
+        ASSERT_TRUE( read.Deserialize( tree, CORE::CDataNodeSerializableSettings() ) && read == drawing );
+        ASSERT_TRUE( DRAWINGEFFECT_BEVEL == read.GetNode( 0 ).style.base.effects[ 0 ].kind );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Drawing: a noise paint is the same for the same seed, differs for another and stays within its stops" )
+    try
+    {
+        CDrawing drawing;
+        drawing.SetSize( 64.0, 64.0 );
+        CDrawingNode* field = AddBox( drawing, "0", "0", "64", "64", "#000000" );
+        field->style.base.fill.SetNoise( CDrawingValue( "7" ), CDrawingValue( "16" ), CDrawingValue( "3" ), CDrawingValue( "0.5" ) );
+        field->style.base.fill.AddStop( 0.0f, CDrawingValue( "#102030" ) );
+        field->style.base.fill.AddStop( 1.0f, CDrawingValue( "#a0b0c0" ) );
+        IMAGE::TPixelMapPtr a = Draw( drawing, CDrawingParameters(), 64, 64 );
+        IMAGE::TPixelMapPtr again = Draw( drawing, CDrawingParameters(), 64, 64 );
+        ASSERT_TRUE( 0 == TestPixels::MaxDifference( *a, *again ) );
+
+        CDrawing other = drawing;
+        other.GetNode( 0 ).style.base.fill.SetNoise( CDrawingValue( "8" ), CDrawingValue( "16" ), CDrawingValue( "3" ), CDrawingValue( "0.5" ) );
+        IMAGE::TPixelMapPtr b = Draw( other, CDrawingParameters(), 64, 64 );
+        ASSERT_TRUE( TestPixels::MaxDifference( *a, *b ) > 10 );
+
+        UInt32 lowest = 255, highest = 0;
+        for ( UInt32 y=0; y<64; ++y )
+            for ( UInt32 x=0; x<64; ++x )
+            {
+                const UInt8* px = TestPixels::TexelAt( *a, x, y );
+                ASSERT_TRUE( px[ 0 ] >= 0x10 - 1 && px[ 0 ] <= 0xa0 + 1 && px[ 2 ] >= 0x30 - 1 && px[ 2 ] <= 0xc0 + 1 && 255 == px[ 3 ] );
+                lowest = lowest < px[ 0 ] ? lowest : px[ 0 ];
+                highest = highest > px[ 0 ] ? highest : px[ 0 ];
+            }
+        // it is a texture, not a flat colour
+        ASSERT_TRUE( highest - lowest > 20 );
+
+        CORE::CDataNode tree;
+        ASSERT_TRUE( drawing.Serialize( tree, CORE::CDataNodeSerializableSettings() ) );
+        CDrawing read;
+        ASSERT_TRUE( read.Deserialize( tree, CORE::CDataNodeSerializableSettings() ) && read == drawing );
+        IMAGE::TPixelMapPtr readShot = Draw( read, CDrawingParameters(), 64, 64 );
+        ASSERT_TRUE( 0 == TestPixels::MaxDifference( *a, *readShot ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Drawing: a scatter node makes the same instances for a seed, as many as asked for, at most the limit" )
+    try
+    {
+        CDrawing drawing;
+        drawing.SetSize( 100.0, 100.0 );
+        CDrawingNode* scatter = drawing.AddNode( GUCEF_NEW CDrawingNode() );
+        scatter->kind = DRAWINGNODE_SCATTER;
+        scatter->rect[ 0 ] = CDrawingValue( "10" );
+        scatter->rect[ 1 ] = CDrawingValue( "10" );
+        scatter->rect[ 2 ] = CDrawingValue( "80" );
+        scatter->rect[ 3 ] = CDrawingValue( "80" );
+        scatter->scatter[ 0 ] = CDrawingValue( "3" );     // seed
+        scatter->scatter[ 1 ] = CDrawingValue( "40" );    // count
+        scatter->scatter[ 2 ] = CDrawingValue( "1" );     // size min
+        scatter->scatter[ 3 ] = CDrawingValue( "1" );     // size max
+        scatter->scatter[ 4 ] = CDrawingValue( "1" );     // alpha min
+        scatter->scatter[ 5 ] = CDrawingValue( "1" );     // alpha max
+        scatter->scatter[ 6 ] = CDrawingValue( "0" );     // rotation min
+        scatter->scatter[ 7 ] = CDrawingValue( "0" );     // rotation max
+        // a dot of 1 by 1 around the origin of each instance, scaled by the size
+        CDrawingNode* dot = scatter->AddChild( GUCEF_NEW CDrawingNode() );
+        dot->geometry = DRAWINGGEOMETRY_RECT;
+        dot->rect[ 0 ] = CDrawingValue( "-1" );
+        dot->rect[ 1 ] = CDrawingValue( "-1" );
+        dot->rect[ 2 ] = CDrawingValue( "2" );
+        dot->rect[ 3 ] = CDrawingValue( "2" );
+        dot->style.base.fill.SetSolid( CDrawingValue( "#ffffff" ) );
+
+        GUCEF::vector< CDrawingScatterInstance > first, second;
+        CDrawingParameters none;
+        scatter->BuildScatter( none, first );
+        ASSERT_TRUE( 40 == first.size() );
+        scatter->BuildScatter( none, second );
+        ASSERT_TRUE( first.size() == second.size() );
+        for ( size_t i=0; i<first.size(); ++i )
+        {
+            ASSERT_TRUE( first[ i ].GetX() == second[ i ].GetX() && first[ i ].GetY() == second[ i ].GetY() );
+            ASSERT_TRUE( first[ i ].GetX() >= 10.0 && first[ i ].GetX() <= 90.0 && first[ i ].GetY() >= 10.0 && first[ i ].GetY() <= 90.0 );
+        }
+        // another seed makes other places
+        scatter->scatter[ 0 ] = CDrawingValue( "4" );
+        GUCEF::vector< CDrawingScatterInstance > other;
+        scatter->BuildScatter( none, other );
+        ASSERT_TRUE( other.size() == first.size() && ( other[ 0 ].GetX() != first[ 0 ].GetX() || other[ 0 ].GetY() != first[ 0 ].GetY() ) );
+        scatter->scatter[ 0 ] = CDrawingValue( "3" );
+
+        // drawn: the pixels that are covered are about as many as the instances make (squares of 2 by 2), nothing outside the area
+        IMAGE::TPixelMapPtr shot = Draw( drawing, none, 100, 100 );
+        const UInt32 covered = CountOpaque( *shot, 128 );
+        ASSERT_TRUE( covered > 20 && covered <= 40 * 9 );
+        for ( UInt32 y=0; y<100; ++y )
+            for ( UInt32 x=0; x<100; ++x )
+                if ( x < 8 || x > 92 || y < 8 || y > 92 )
+                    ASSERT_TRUE( 0 == TestPixels::TexelAt( *shot, x, y )[ 3 ] );
+        IMAGE::TPixelMapPtr again = Draw( drawing, none, 100, 100 );
+        ASSERT_TRUE( 0 == TestPixels::MaxDifference( *shot, *again ) );
+
+        // more than the limit is made as many as the limit
+        scatter->scatter[ 1 ] = CDrawingValue( "100000" );
+        GUCEF::vector< CDrawingScatterInstance > many;
+        scatter->BuildScatter( none, many );
+        ASSERT_TRUE( GUCEF_VECTORGFX_MAXSCATTERCOUNT == many.size() );
+        scatter->scatter[ 1 ] = CDrawingValue( "40" );
+
+        // the alpha makes the instances weaker
+        scatter->scatter[ 4 ] = CDrawingValue( "0.25" );
+        scatter->scatter[ 5 ] = CDrawingValue( "0.25" );
+        IMAGE::TPixelMapPtr faint = Draw( drawing, none, 100, 100 );
+        ASSERT_TRUE( CountOpaque( *faint, 128 ) == 0 && CountOpaque( *faint, 40 ) > 20 );
+        scatter->scatter[ 4 ] = CDrawingValue( "1" );
+        scatter->scatter[ 5 ] = CDrawingValue( "1" );
+
+        CORE::CDataNode tree;
+        ASSERT_TRUE( drawing.Serialize( tree, CORE::CDataNodeSerializableSettings() ) );
+        CDrawing read;
+        ASSERT_TRUE( read.Deserialize( tree, CORE::CDataNodeSerializableSettings() ) && read == drawing );
+        ASSERT_TRUE( DRAWINGNODE_SCATTER == read.GetNode( 0 ).kind && 1 == read.GetNode( 0 ).children.size() );
+        CORE::CDataNode second2;
+        ASSERT_TRUE( read.Serialize( second2, CORE::CDataNodeSerializableSettings() ) && second2 == tree );
     }
     catch ( ... )
     {

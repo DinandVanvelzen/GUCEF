@@ -84,7 +84,11 @@ CDrawingPaint::CDrawingPaint( void )
       m_focalY( 0.5 )              ,
       m_spread( SPREAD_PAD )       ,
       m_boundingBox( true )        ,
-      m_stops()
+      m_stops()                    ,
+      m_noiseSeed()                ,
+      m_noiseScale()               ,
+      m_noiseOctaves()             ,
+      m_noisePersistence()
 {GUCEF_TRACE;
 
 }
@@ -179,6 +183,21 @@ CDrawingPaint::AddStop( Float32 offset, const CDrawingValue& colour )
 /*-------------------------------------------------------------------------*/
 
 void
+CDrawingPaint::SetNoise( const CDrawingValue& seed, const CDrawingValue& scale, const CDrawingValue& octaves, const CDrawingValue& persistence )
+{GUCEF_TRACE;
+
+    *this = CDrawingPaint();
+    m_kind = DRAWINGPAINT_NOISE;
+    m_boundingBox = false;      // the grain has the size of the drawing's units, not of the shape
+    m_noiseSeed = seed;
+    m_noiseScale = scale;
+    m_noiseOctaves = octaves;
+    m_noisePersistence = persistence;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CDrawingPaint::SetSpread( TSpreadMode spread )
 {GUCEF_TRACE;
 
@@ -209,7 +228,7 @@ bool
 CDrawingPaint::IsVisible( void ) const
 {GUCEF_TRACE;
 
-    return DRAWINGPAINT_SOLID == m_kind || DRAWINGPAINT_LINEAR == m_kind || DRAWINGPAINT_RADIAL == m_kind;
+    return DRAWINGPAINT_SOLID == m_kind || DRAWINGPAINT_LINEAR == m_kind || DRAWINGPAINT_RADIAL == m_kind || DRAWINGPAINT_NOISE == m_kind;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -238,7 +257,8 @@ CDrawingPaint::operator==( const CDrawingPaint& other ) const
 
     if ( m_kind != other.m_kind || !( m_colour == other.m_colour ) || m_x0 != other.m_x0 || m_y0 != other.m_y0 || m_x1 != other.m_x1 || m_y1 != other.m_y1 ||
          m_radius != other.m_radius || m_focalX != other.m_focalX || m_focalY != other.m_focalY || m_spread != other.m_spread ||
-         m_boundingBox != other.m_boundingBox || m_stops.size() != other.m_stops.size() )
+         m_boundingBox != other.m_boundingBox || m_stops.size() != other.m_stops.size() || !( m_noiseSeed == other.m_noiseSeed ) || !( m_noiseScale == other.m_noiseScale ) ||
+         !( m_noiseOctaves == other.m_noiseOctaves ) || !( m_noisePersistence == other.m_noisePersistence ) )
         return false;
     for ( size_t i=0; i<m_stops.size(); ++i )
     {
@@ -262,7 +282,7 @@ CDrawingPaint::Resolve( const CDrawingParameters& parameters, Float64 boundsX, F
         paint.SetSolid( colour );
         return true;
     }
-    if ( DRAWINGPAINT_LINEAR != m_kind && DRAWINGPAINT_RADIAL != m_kind )
+    if ( DRAWINGPAINT_LINEAR != m_kind && DRAWINGPAINT_RADIAL != m_kind && DRAWINGPAINT_NOISE != m_kind )
         return false;
 
     CGradient& gradient = paint.GetGradient();
@@ -278,7 +298,10 @@ CDrawingPaint::Resolve( const CDrawingParameters& parameters, Float64 boundsX, F
     }
     if ( resolved < 2 )
         return false;
-    if ( DRAWINGPAINT_LINEAR == m_kind )
+    if ( DRAWINGPAINT_NOISE == m_kind )
+        paint.SetNoise( (UInt32) (Int64) m_noiseSeed.ResolveNumber( parameters, 0.0 ), m_noiseScale.ResolveNumber( parameters, 1.0 ),
+                        (UInt32) m_noiseOctaves.ResolveNumber( parameters, 1.0 ), m_noisePersistence.ResolveNumber( parameters, 0.5 ) );
+    else if ( DRAWINGPAINT_LINEAR == m_kind )
         paint.SetLinearGradient( m_x0, m_y0, m_x1, m_y1 );
     else
         paint.SetRadialGradient( m_x0, m_y0, m_radius, m_focalX, m_focalY );
@@ -310,7 +333,15 @@ CDrawingPaint::Write( CORE::CDataNode& parent, const char* name ) const
     CORE::CDataNode* node = parent.AddChild( name );
     if ( GUCEF_NULL == node )
         return false;
-    if ( DRAWINGPAINT_LINEAR == m_kind )
+    if ( DRAWINGPAINT_NOISE == m_kind )
+    {
+        node->SetAttribute( "type", CORE::CVariant( CORE::CString( "noise" ) ) );
+        DrawingWriteText( *node, "seed", m_noiseSeed.ToString() );
+        DrawingWriteText( *node, "scale", m_noiseScale.ToString() );
+        DrawingWriteText( *node, "octaves", m_noiseOctaves.ToString() );
+        DrawingWriteText( *node, "persistence", m_noisePersistence.ToString() );
+    }
+    else if ( DRAWINGPAINT_LINEAR == m_kind )
     {
         node->SetAttribute( "type", CORE::CVariant( CORE::CString( "linear" ) ) );
         node->SetAttribute( "from", CORE::CVariant( Pair( m_x0, m_y0 ) ) );
@@ -360,8 +391,15 @@ CDrawingPaint::Read( const CORE::CDataNode& parent, const char* name )
 
     const CORE::CString type = DrawingReadText( *node, "type", "linear" );
     CDrawingPaint read;
-    read.m_kind = type == "radial" ? DRAWINGPAINT_RADIAL : DRAWINGPAINT_LINEAR;
-    if ( DRAWINGPAINT_LINEAR == read.m_kind )
+    read.m_kind = type == "radial" ? DRAWINGPAINT_RADIAL : ( type == "noise" ? DRAWINGPAINT_NOISE : DRAWINGPAINT_LINEAR );
+    if ( DRAWINGPAINT_NOISE == read.m_kind )
+    {
+        read.m_noiseSeed = CDrawingValue( DrawingReadText( *node, "seed", "0" ) );
+        read.m_noiseScale = CDrawingValue( DrawingReadText( *node, "scale", "1" ) );
+        read.m_noiseOctaves = CDrawingValue( DrawingReadText( *node, "octaves", "1" ) );
+        read.m_noisePersistence = CDrawingValue( DrawingReadText( *node, "persistence", "0.5" ) );
+    }
+    else if ( DRAWINGPAINT_LINEAR == read.m_kind )
     {
         if ( !ReadPair( *node, "from", read.m_x0, read.m_y0 ) || !ReadPair( *node, "to", read.m_x1, read.m_y1 ) )
             return false;
@@ -380,7 +418,7 @@ CDrawingPaint::Read( const CORE::CDataNode& parent, const char* name )
     }
     const CORE::CString spread = DrawingReadText( *node, "spread", "pad" );
     read.m_spread = spread == "repeat" ? SPREAD_REPEAT : ( spread == "reflect" ? SPREAD_REFLECT : SPREAD_PAD );
-    read.m_boundingBox = DrawingReadText( *node, "units", "box" ) != "user";
+    read.m_boundingBox = DrawingReadText( *node, "units", DRAWINGPAINT_NOISE == read.m_kind ? "user" : "box" ) != "user";
     const CORE::CDataNode* stops = node->FindChild( "stops" );
     for ( const CORE::CDataNode* stop = GUCEF_NULL != stops ? stops->GetFirstChild() : GUCEF_NULL; GUCEF_NULL != stop; stop = stop->GetNext() )
     {

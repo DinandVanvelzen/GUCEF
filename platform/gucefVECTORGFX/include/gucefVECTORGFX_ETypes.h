@@ -37,6 +37,21 @@
 #define GUCEF_MATH_CTAFFINE2D_H
 #endif /* GUCEF_MATH_CTAFFINE2D_H ? */
 
+#ifndef GUCEF_MATH_CTVECTOR2D_H
+#include "gucefMATH_CTVector2D.h"
+#define GUCEF_MATH_CTVECTOR2D_H
+#endif /* GUCEF_MATH_CTVECTOR2D_H ? */
+
+#ifndef GUCEF_MATH_CTVECTOR3D_H
+#include "gucefMATH_CTVector3D.h"
+#define GUCEF_MATH_CTVECTOR3D_H
+#endif /* GUCEF_MATH_CTVECTOR3D_H ? */
+
+#ifndef GUCEF_MATH_CTMATRIX3D_H
+#include "gucefMATH_CTMatrix3D.h"
+#define GUCEF_MATH_CTMATRIX3D_H
+#endif /* GUCEF_MATH_CTMATRIX3D_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -63,6 +78,15 @@ typedef MATH::Float64 Float64;
 
 /** The transform of a drawing, a shape or a paint in the plane */
 typedef MATH::CTAffine2D< Float64 > CAffine2D;
+
+/** A point or direction in the plane */
+typedef MATH::CTVector2D< Float64 > CVector2D;
+
+/** A point or direction in space */
+typedef MATH::CTVector3D< Float64 > CVector3D;
+
+/** A linear map of space: a rotation, or a map of colours */
+typedef MATH::CTMatrix3D< Float64 > CMatrix3D;
 
 /** The commands of a shape path */
 enum EPathCommand
@@ -97,7 +121,8 @@ enum EPaintKind
 {
     PAINT_SOLID = 0       ,
     PAINT_LINEAR_GRADIENT ,
-    PAINT_RADIAL_GRADIENT
+    PAINT_RADIAL_GRADIENT ,
+    PAINT_NOISE                 /**< fractal value noise looked up in the gradient (see CPaint::SetNoise) */
 };
 typedef enum EPaintKind TPaintKind;
 

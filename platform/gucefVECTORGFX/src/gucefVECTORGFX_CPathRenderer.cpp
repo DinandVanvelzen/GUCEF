@@ -62,6 +62,8 @@ CPathRenderer::CPathRenderer( void )
       m_moved()      ,
       m_rasterizer() ,
       m_mask()       ,
+      m_maskB()      ,
+      m_scratch()    ,
       m_layer()      ,
       m_blur()
 {GUCEF_TRACE;
@@ -259,6 +261,199 @@ CPathRenderer::DrawShadow( IMAGE::CPixelMap& target, Int32 originX, Int32 origin
 }
 
 /*-------------------------------------------------------------------------*/
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CPathRenderer::EffectRegion( const IMAGE::CPixelMap& target, const CFlattenedPath& path, Int64 margin, Int64& left, Int64& top, Int64& right, Int64& bottom )
+{GUCEF_TRACE;
+
+    Float64 minX, minY, maxX, maxY;
+    if ( !path.GetBounds( minX, minY, maxX, maxY ) )
+        return false;
+    left = (Int64) floor( minX ) - margin;
+    top = (Int64) floor( minY ) - margin;
+    right = (Int64) ceil( maxX ) + margin;
+    bottom = (Int64) ceil( maxY ) + margin;
+    // what can reach the target: the target and the margin around it
+    const Int64 reachLeft = -margin, reachTop = -margin;
+    const Int64 reachRight = (Int64) target.GetWidthInPixels() + margin, reachBottom = (Int64) target.GetHeightInPixels() + margin;
+    if ( left < reachLeft ) left = reachLeft;
+    if ( top < reachTop ) top = reachTop;
+    if ( right > reachRight ) right = reachRight;
+    if ( bottom > reachBottom ) bottom = reachBottom;
+    return right > left && bottom > top;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CPathRenderer::DrawThroughMask( IMAGE::CPixelMap& target, IMAGE::CPixelMap& maskMap, Int64 left, Int64 top, Int64 right, Int64 bottom, const SRgba8& colour,
+                                Float32 opacity, IMAGE::TBlendPolicy policy )
+{GUCEF_TRACE;
+
+    if ( 0 == colour.a )
+        return true;
+    const Float32 alpha = (Float32) colour.a / 255.0f * opacity;
+    const UInt8 a = (UInt8) ( alpha * 255.0f + 0.5f );
+    const UInt8 r = (UInt8) ( (Float32) colour.r * alpha + 0.5f );
+    const UInt8 g = (UInt8) ( (Float32) colour.g * alpha + 0.5f );
+    const UInt8 b = (UInt8) ( (Float32) colour.b * alpha + 0.5f );
+    const Int64 drawLeft = left < 0 ? 0 : left, drawTop = top < 0 ? 0 : top;
+    const Int64 drawRight = right > (Int64) target.GetWidthInPixels() ? (Int64) target.GetWidthInPixels() : right;
+    const Int64 drawBottom = bottom > (Int64) target.GetHeightInPixels() ? (Int64) target.GetHeightInPixels() : bottom;
+    if ( drawRight <= drawLeft || drawBottom <= drawTop )
+        return true;
+    return IMAGE::CPixelMapCompositor::FillMasked( target, (Int32) drawLeft, (Int32) drawTop, maskMap, (Int32) ( drawLeft - left ), (Int32) ( drawTop - top ),
+                                                    (UInt32) ( drawRight - drawLeft ), (UInt32) ( drawBottom - drawTop ), r, g, b, a, policy );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CPathRenderer::DrawInnerShadow( IMAGE::CPixelMap& target, Int32 originX, Int32 originY, const CFlattenedPath& path, TFillRule rule, const SShadowEffect& effect,
+                                Float32 opacity, const CCoverageMask* clip, IMAGE::TBlendPolicy policy )
+{GUCEF_TRACE;
+
+    if ( !IsColourTarget( target ) )
+        return false;
+    if ( !( opacity > 0.0f ) || 0 == effect.colour.a || !( effect.gain > 0.0f ) )
+        return true;
+    if ( opacity > 1.0f )
+        opacity = 1.0f;
+    const Float32 gain = effect.gain > 1.0f ? 1.0f : effect.gain;
+
+    const UInt32 passes = 3;
+    const UInt32 radius = effect.blurSigma > 0.0f ? IMAGE::CPixelMapBlur::GetBoxRadiusForSigma( effect.blurSigma, passes ) : 0;
+    Int64 left, top, right, bottom;
+    if ( !EffectRegion( target, path, (Int64) radius * passes, left, top, right, bottom ) )
+        return true;
+    const UInt32 width = (UInt32) ( right - left ), height = (UInt32) ( bottom - top );
+
+    // the shape itself (kept in m_maskB), and the shape moved and blurred (in m_mask)
+    m_rasterizer.Begin( (Int32) left, (Int32) top, width, height );
+    m_rasterizer.AddFlattened( path );
+    m_rasterizer.Finish( rule, m_maskB );
+
+    m_moved.Clear();
+    for ( UInt32 i=0; i<path.GetContourCount(); ++i )
+    {
+        const Float64* xy = path.GetPoints() + (size_t) path.GetContourStart( i ) * 2;
+        const UInt32 count = path.GetContourPointCount( i );
+        m_moved.BeginContour();
+        for ( UInt32 p=0; p<count; ++p )
+            m_moved.AddPoint( xy[ p * 2 ] + effect.offsetX, xy[ p * 2 + 1 ] + effect.offsetY );
+        m_moved.EndContour( path.IsContourClosed( i ) );
+    }
+    m_rasterizer.Begin( (Int32) left, (Int32) top, width, height );
+    m_rasterizer.AddFlattened( m_moved );
+    m_rasterizer.Finish( rule, m_mask );
+    if ( radius > 0 )
+        m_blur.BoxBlurRect( *m_mask.GetPixelMap(), 0, 0, width, height, radius, radius, passes, IMAGE::BLUREDGE_TRANSPARENT );
+
+    // where the shape is and the moved shape is not: the shadow
+    for ( UInt32 y=0; y<height; ++y )
+    {
+        UInt8* shape = m_maskB.GetRow( y );
+        const UInt8* moved = m_mask.GetRow( y );
+        for ( UInt32 x=0; x<width; ++x )
+        {
+            const Float32 v = (Float32) shape[ x ] * (Float32) ( 255 - moved[ x ] ) / 255.0f * gain + 0.5f;
+            shape[ x ] = v >= 255.0f ? 255 : (UInt8) v;
+        }
+    }
+    if ( GUCEF_NULL != clip )
+    {
+        m_maskB.SetPosition( (Int32) left + originX, (Int32) top + originY );
+        m_maskB.IntersectWith( *clip );
+    }
+    return DrawThroughMask( target, *m_maskB.GetPixelMap(), left, top, right, bottom, effect.colour, opacity, policy );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CPathRenderer::DrawBevel( IMAGE::CPixelMap& target, Int32 originX, Int32 originY, const CFlattenedPath& path, TFillRule rule, const CBevelEffect& effect,
+                          Float32 opacity, const CCoverageMask* clip, IMAGE::TBlendPolicy policy )
+{GUCEF_TRACE;
+
+    if ( !IsColourTarget( target ) )
+        return false;
+    if ( !( opacity > 0.0f ) || !( effect.GetStrength() > 0.0f ) || !( effect.GetDepth() > 0.0 ) || ( 0 == effect.GetHighlight().a && 0 == effect.GetShade().a ) )
+        return true;
+    if ( opacity > 1.0f )
+        opacity = 1.0f;
+
+    // the blur that turns the edge of the shape into a slope of about the depth
+    const Float64 sigma = ( effect.GetDepth() * 0.5 > 0.5 ? effect.GetDepth() * 0.5 : 0.5 ) + effect.GetSoften();
+    const UInt32 passes = 3;
+    const UInt32 radius = IMAGE::CPixelMapBlur::GetBoxRadiusForSigma( (Float32) sigma, passes );
+    Int64 left, top, right, bottom;
+    if ( !EffectRegion( target, path, (Int64) radius * passes + 1, left, top, right, bottom ) )
+        return true;
+    const UInt32 width = (UInt32) ( right - left ), height = (UInt32) ( bottom - top );
+
+    m_rasterizer.Begin( (Int32) left, (Int32) top, width, height );
+    m_rasterizer.AddFlattened( path );
+    m_rasterizer.Finish( rule, m_maskB );                       // the shape
+    m_rasterizer.Begin( (Int32) left, (Int32) top, width, height );
+    m_rasterizer.AddFlattened( path );
+    m_rasterizer.Finish( rule, m_mask );                        // the blurred shape: a slope along the edge
+    m_blur.BoxBlurRect( *m_mask.GetPixelMap(), 0, 0, width, height, radius, radius, passes, IMAGE::BLUREDGE_TRANSPARENT );
+
+    // how much each pixel faces the light: the slope points inward, the edge faces the other way
+    m_scratch.assign( (size_t) width * height, 0.0f );
+    for ( UInt32 y=0; y<height; ++y )
+    {
+        const UInt8* shape = m_maskB.GetRow( y );
+        const UInt8* above = m_mask.GetRow( y > 0 ? y - 1 : y );
+        const UInt8* row = m_mask.GetRow( y );
+        const UInt8* below = m_mask.GetRow( y + 1 < height ? y + 1 : y );
+        for ( UInt32 x=0; x<width; ++x )
+        {
+            if ( 0 == shape[ x ] )
+                continue;
+            const UInt32 xl = x > 0 ? x - 1 : x, xr = x + 1 < width ? x + 1 : x;
+            const Float64 gx = ( (Float64) row[ xr ] - (Float64) row[ xl ] ) / ( 2.0 * 255.0 );
+            const Float64 gy = ( (Float64) below[ x ] - (Float64) above[ x ] ) / ( 2.0 * 255.0 );
+            const Float64 g = sqrt( gx * gx + gy * gy );
+            if ( g < 1e-4 )
+                continue;
+            const Float64 facing = ( -gx * effect.GetLightX() - gy * effect.GetLightY() ) / g;
+            Float64 reach = g * effect.GetDepth() * 2.0;
+            if ( reach > 1.0 )
+                reach = 1.0;
+            Float64 s = facing * reach;
+            s = s > 1.0 ? 1.0 : ( s < -1.0 ? -1.0 : s );
+            m_scratch[ (size_t) y * width + x ] = (Float32) s;
+        }
+    }
+    // the highlight goes to m_mask, the shade to m_maskB (the shape is read before it is replaced)
+    for ( UInt32 y=0; y<height; ++y )
+    {
+        UInt8* shape = m_maskB.GetRow( y );
+        UInt8* light = m_mask.GetRow( y );
+        for ( UInt32 x=0; x<width; ++x )
+        {
+            const Float32 s = m_scratch[ (size_t) y * width + x ];
+            const Float32 inside = (Float32) shape[ x ];
+            const Float32 up = s > 0.0f ? s * inside * effect.GetStrength() + 0.5f : 0.0f;
+            const Float32 down = s < 0.0f ? -s * inside * effect.GetStrength() + 0.5f : 0.0f;
+            light[ x ] = up >= 255.0f ? 255 : (UInt8) up;
+            shape[ x ] = down >= 255.0f ? 255 : (UInt8) down;
+        }
+    }
+    if ( GUCEF_NULL != clip )
+    {
+        m_mask.SetPosition( (Int32) left + originX, (Int32) top + originY );
+        m_mask.IntersectWith( *clip );
+        m_maskB.SetPosition( (Int32) left + originX, (Int32) top + originY );
+        m_maskB.IntersectWith( *clip );
+    }
+    bool ok = DrawThroughMask( target, *m_mask.GetPixelMap(), left, top, right, bottom, effect.GetHighlight(), opacity, policy );
+    ok = DrawThroughMask( target, *m_maskB.GetPixelMap(), left, top, right, bottom, effect.GetShade(), opacity, policy ) && ok;
+    return ok;
+}
 
 /*-------------------------------------------------------------------------//
 //                                                                         //

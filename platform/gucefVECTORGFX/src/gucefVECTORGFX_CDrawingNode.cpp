@@ -22,6 +22,9 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include "gucefCORE_Logging.h"
+
+#include "gucefVECTORGFX_CDrawing.h"
 #include "gucefVECTORGFX_CDrawingNode.h"
 #include "gucefVECTORGFX_DrawingIo.h"
 #include "gucefVECTORGFX_PathBuilders.h"
@@ -106,7 +109,11 @@ CDrawingNode::CDrawingNode( void )
       geometry( DRAWINGGEOMETRY_NONE ) ,
       pathData()                   ,
       clipData()                   ,
-      children()
+      children()                   ,
+      useDrawingPath()             ,
+      useResolvedPath()            ,
+      useDrawing()                 ,
+      useParameters()
 {GUCEF_TRACE;
 
 }
@@ -172,6 +179,12 @@ CDrawingNode::CopyFrom( const CDrawingNode& src )
         rect[ i ] = src.rect[ i ];
     text = src.text;
     clipData = src.clipData;
+    useDrawingPath = src.useDrawingPath;
+    useResolvedPath = src.useResolvedPath;
+    useDrawing = src.useDrawing;
+    useParameters = src.useParameters;
+    for ( UInt32 i=0; i<8; ++i )
+        scatter[ i ] = src.scatter[ i ];
     for ( size_t i=0; i<src.children.size(); ++i )
         children.push_back( GUCEF_NEW CDrawingNode( *src.children[ i ] ) );
 }
@@ -204,7 +217,7 @@ CDrawingNode::BuildClipPath( const CDrawingParameters& parameters, CShapePath& p
 {GUCEF_TRACE;
 
     path.Clear();
-    if ( clipData.HasSubstr( "{" ) < 0 )
+    if ( ( clipData.HasSubstr( "{" ) < 0 && clipData.HasSubstr( "$" ) < 0 ) )
         return CSvgPathData::Parse( clipData, path );
     CORE::CString expanded;
     return CDrawingValue::Expand( clipData, parameters, expanded ) && CSvgPathData::Parse( expanded, path );
@@ -221,9 +234,9 @@ CDrawingNode::BuildPath( const CDrawingParameters& parameters, CShapePath& path 
     {
         case DRAWINGGEOMETRY_PATH:
         {
-            if ( pathData.HasSubstr( "{" ) < 0 )
+            if ( ( pathData.HasSubstr( "{" ) < 0 && pathData.HasSubstr( "$" ) < 0 ) )
                 return CSvgPathData::Parse( pathData, path );
-            // path data that depends on parameters: every {expression} becomes its number
+            // path data that depends on parameters: every {expression} becomes its number and every $name outside of braces the text of the parameter
             CORE::CString expanded;
             return CDrawingValue::Expand( pathData, parameters, expanded ) && CSvgPathData::Parse( expanded, path );
         }
@@ -252,14 +265,107 @@ CDrawingNode::BuildPath( const CDrawingParameters& parameters, CShapePath& path 
 /*-------------------------------------------------------------------------*/
 
 bool
+CDrawingNode::ResolveUse( const CDrawingParameters& parentParameters, CDrawingParameters& childParameters, CAffine2D& placement ) const
+{GUCEF_TRACE;
+
+    if ( useDrawing.IsNULL() )
+        return false;
+    const CDrawing& child = *useDrawing;
+    const Float64 x = rect[ 0 ].ResolveNumber( parentParameters, 0.0 ), y = rect[ 1 ].ResolveNumber( parentParameters, 0.0 );
+    const Float64 w = rect[ 2 ].ResolveNumber( parentParameters, 0.0 ), h = rect[ 3 ].ResolveNumber( parentParameters, 0.0 );
+    if ( !( w > 0.0 ) || !( h > 0.0 ) )
+        return false;
+
+    // what is given: the size where the drawing takes its size from parameters, then the values of the node
+    CDrawingParameters given;
+    const bool sizedByParameters = child.GetParameters().Has( "width" ) && child.GetParameters().Has( "height" );
+    if ( sizedByParameters )
+    {
+        given.SetNumber( "width", w );
+        given.SetNumber( "height", h );
+    }
+    for ( size_t i=0; i<useParameters.size(); ++i )
+    {
+        CORE::CString text;
+        if ( useParameters[ i ].GetValue().ResolveText( parentParameters, text ) )
+            given.Set( useParameters[ i ].GetName(), text );
+    }
+    child.ResolveParameters( given, childParameters );
+
+    placement = CAffine2D::Translation( x, y );
+    if ( !sizedByParameters && child.GetWidth() > 0.0 && child.GetHeight() > 0.0 )
+        placement = placement.Multiply( CAffine2D::Scaling( w / child.GetWidth(), h / child.GetHeight() ) );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDrawingNode::BuildScatter( const CDrawingParameters& parameters, GUCEF::vector< CDrawingScatterInstance >& instances ) const
+{GUCEF_TRACE;
+
+    instances.clear();
+    Float64 asked = scatter[ 1 ].ResolveNumber( parameters, 0.0 );
+    if ( !( asked >= 1.0 ) )
+        return;
+    if ( asked > (Float64) GUCEF_VECTORGFX_MAXSCATTERCOUNT )
+    {
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "VectorGfx:DrawingNode: A scatter of " << (UInt32) asked << " instances is made with " << (UInt32) GUCEF_VECTORGFX_MAXSCATTERCOUNT << " instead" );
+        asked = (Float64) GUCEF_VECTORGFX_MAXSCATTERCOUNT;
+    }
+    const UInt32 count = (UInt32) asked;
+    const Float64 x = rect[ 0 ].ResolveNumber( parameters, 0.0 ), y = rect[ 1 ].ResolveNumber( parameters, 0.0 );
+    const Float64 w = rect[ 2 ].ResolveNumber( parameters, 0.0 ), h = rect[ 3 ].ResolveNumber( parameters, 0.0 );
+    const Float64 sizeMin = scatter[ 2 ].ResolveNumber( parameters, 1.0 ), sizeMax = scatter[ 3 ].ResolveNumber( parameters, 1.0 );
+    const Float64 alphaMin = scatter[ 4 ].ResolveNumber( parameters, 1.0 ), alphaMax = scatter[ 5 ].ResolveNumber( parameters, 1.0 );
+    const Float64 rotationMin = scatter[ 6 ].ResolveNumber( parameters, 0.0 ), rotationMax = scatter[ 7 ].ResolveNumber( parameters, 0.0 );
+
+    // xorshift32, started from the seed mixed by a finaliser (so the seeds 1 and 2 do not start alike) with the first numbers left out
+    UInt32 state = (UInt32) (Int64) scatter[ 0 ].ResolveNumber( parameters, 1.0 );
+    state ^= state >> 16;
+    state *= 0x7feb352du;
+    state ^= state >> 15;
+    state *= 0x846ca68bu;
+    state ^= state >> 16;
+    if ( 0 == state )
+        state = 1;
+    for ( UInt32 warm=0; warm<4; ++warm )
+    {
+        state ^= state << 13; state ^= state >> 17; state ^= state << 5;
+    }
+    instances.reserve( count );
+    for ( UInt32 i=0; i<count; ++i )
+    {
+        Float64 r[ 5 ];
+        for ( UInt32 k=0; k<5; ++k )
+        {
+            state ^= state << 13; state ^= state >> 17; state ^= state << 5;
+            r[ k ] = (Float64) ( state >> 8 ) / 16777216.0;
+        }
+        const Float64 alpha = alphaMin + ( alphaMax - alphaMin ) * r[ 3 ];
+        instances.push_back( CDrawingScatterInstance( x + r[ 0 ] * w, y + r[ 1 ] * h, sizeMin + ( sizeMax - sizeMin ) * r[ 2 ],
+                                                      alpha < 0.0 ? 0.0 : ( alpha > 1.0 ? 1.0 : alpha ),
+                                                      ( rotationMin + ( rotationMax - rotationMin ) * r[ 4 ] ) * 3.14159265358979323846 / 180.0 ) );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CDrawingNode::operator==( const CDrawingNode& other ) const
 {GUCEF_TRACE;
 
     if ( kind != other.kind || id != other.id || styleName != other.styleName || !( style == other.style ) || !( when == other.when ) ||
          hasTransform != other.hasTransform || ( hasTransform && !( transform.a == other.transform.a && transform.b == other.transform.b && transform.c == other.transform.c &&
          transform.d == other.transform.d && transform.e == other.transform.e && transform.f == other.transform.f ) ) ||
-         geometry != other.geometry || pathData != other.pathData || !( text == other.text ) || clipData != other.clipData || children.size() != other.children.size() )
+         geometry != other.geometry || pathData != other.pathData || !( text == other.text ) || clipData != other.clipData || children.size() != other.children.size() ||
+         useDrawingPath != other.useDrawingPath || !( useParameters == other.useParameters ) )
         return false;
+    for ( UInt32 i=0; i<8; ++i )
+    {
+        if ( !( scatter[ i ] == other.scatter[ i ] ) )
+            return false;
+    }
     for ( UInt32 i=0; i<6; ++i )
     {
         if ( !( rect[ i ] == other.rect[ i ] ) )
@@ -282,7 +388,11 @@ CDrawingNode::Write( CORE::CDataNode& parent ) const
     CORE::CDataNode* node = parent.AddChild( "node" );
     if ( GUCEF_NULL == node )
         return false;
-    node->SetAttribute( "type", CORE::CVariant( CORE::CString( DRAWINGNODE_GROUP == kind ? "group" : "shape" ) ) );
+    const char* typeName = "shape";
+    if ( DRAWINGNODE_GROUP == kind ) typeName = "group";
+    else if ( DRAWINGNODE_USE == kind ) typeName = "use";
+    else if ( DRAWINGNODE_SCATTER == kind ) typeName = "scatter";
+    node->SetAttribute( "type", CORE::CVariant( CORE::CString( typeName ) ) );
     DrawingWriteText( *node, "id", id );
     DrawingWriteText( *node, "style", styleName );
     if ( hasTransform )
@@ -292,6 +402,30 @@ CDrawingNode::Write( CORE::CDataNode& parent ) const
         for ( UInt32 i=0; i<6; ++i )
             text += ( i > 0 ? " " : "" ) + DrawingNumberText( m[ i ] );
         node->SetAttribute( "transform", CORE::CVariant( text ) );
+    }
+    if ( DRAWINGNODE_USE == kind || DRAWINGNODE_SCATTER == kind )
+    {
+        node->SetAttribute( "rect", CORE::CVariant( JoinValues( rect, 4 ) ) );
+        if ( DRAWINGNODE_USE == kind )
+        {
+            DrawingWriteText( *node, "drawing", useDrawingPath );
+            if ( !useParameters.empty() )
+            {
+                CORE::CDataNode* list = node->AddChild( "params" );
+                if ( GUCEF_NULL == list )
+                    return false;
+                for ( size_t i=0; i<useParameters.size(); ++i )
+                    list->SetAttribute( useParameters[ i ].GetName(), CORE::CVariant( useParameters[ i ].GetValue().ToString() ) );
+            }
+        }
+        else
+        {
+            DrawingWriteText( *node, "seed", scatter[ 0 ].ToString() );
+            DrawingWriteText( *node, "count", scatter[ 1 ].ToString() );
+            DrawingWriteText( *node, "size", JoinValues( scatter + 2, 2 ) );
+            DrawingWriteText( *node, "alpha", JoinValues( scatter + 4, 2 ) );
+            DrawingWriteText( *node, "rotation", JoinValues( scatter + 6, 2 ) );
+        }
     }
     switch ( geometry )
     {
@@ -344,9 +478,12 @@ CDrawingNode::Read( const CORE::CDataNode& node )
 
     CDrawingNode read;
     const CORE::CString type = DrawingReadText( node, "type", "shape" );
-    if ( type != "shape" && type != "group" )
+    if ( type != "shape" && type != "group" && type != "use" && type != "scatter" )
         return false;
-    read.kind = type == "group" ? DRAWINGNODE_GROUP : DRAWINGNODE_SHAPE;
+    read.kind = DRAWINGNODE_SHAPE;
+    if ( type == "group" ) read.kind = DRAWINGNODE_GROUP;
+    else if ( type == "use" ) read.kind = DRAWINGNODE_USE;
+    else if ( type == "scatter" ) read.kind = DRAWINGNODE_SCATTER;
     read.id = DrawingReadText( node, "id" );
     read.styleName = DrawingReadText( node, "style" );
     read.clipData = DrawingReadText( node, "clip" );
@@ -360,11 +497,53 @@ CDrawingNode::Read( const CORE::CDataNode& node )
     }
 
     GUCEF::vector< CORE::CString > words;
+    if ( DRAWINGNODE_USE == read.kind || DRAWINGNODE_SCATTER == read.kind )
+    {
+        // the place: four values
+        SplitWords( DrawingReadText( node, "rect" ), words );
+        if ( 4 != words.size() )
+            return false;
+        for ( UInt32 i=0; i<4; ++i )
+            read.rect[ i ] = CDrawingValue( words[ i ] );
+        if ( DRAWINGNODE_USE == read.kind )
+        {
+            read.useDrawingPath = DrawingReadText( node, "drawing" );
+            if ( 0 == read.useDrawingPath.Length() )
+                return false;
+            const CORE::CDataNode* list = node.FindChild( "params" );
+            for ( UInt32 i=0; GUCEF_NULL != list && i<list->GetAttCount(); ++i )
+            {
+                const CORE::CDataNode::TKeyValuePair* attribute = list->GetAttribute( i );
+                if ( GUCEF_NULL == attribute )
+                    continue;
+                read.useParameters.push_back( CDrawingUseParameter( attribute->first, CDrawingValue( attribute->second.AsString() ) ) );
+            }
+        }
+        else
+        {
+            read.scatter[ 0 ] = CDrawingValue( DrawingReadText( node, "seed", "1" ) );
+            read.scatter[ 1 ] = CDrawingValue( DrawingReadText( node, "count", "0" ) );
+            // the ranges: "min max", one number is both
+            static const char* const rangeNames[ 3 ] = { "size", "alpha", "rotation" };
+            static const char* const rangeDefaults[ 3 ] = { "1", "1", "0" };
+            for ( UInt32 r=0; r<3; ++r )
+            {
+                words.clear();
+                SplitWords( DrawingReadText( node, rangeNames[ r ], rangeDefaults[ r ] ), words );
+                if ( 0 == words.size() || words.size() > 2 )
+                    return false;
+                read.scatter[ 2 + r * 2 ] = CDrawingValue( words[ 0 ] );
+                read.scatter[ 3 + r * 2 ] = CDrawingValue( words[ words.size() - 1 ] );
+            }
+        }
+        words.clear();
+    }
+    else
     if ( node.IsAttribute( "path" ) )
     {
         read.geometry = DRAWINGGEOMETRY_PATH;
         read.pathData = node.GetAttributeValue( "path" ).AsString();
-        const bool calculated = read.pathData.HasSubstr( "{" ) >= 0;
+        const bool calculated = read.pathData.HasSubstr( "{" ) >= 0 || read.pathData.HasSubstr( "$" ) >= 0;
         CShapePath check;
         if ( !calculated && !CSvgPathData::Parse( read.pathData, check ) )
             return false;
@@ -404,7 +583,7 @@ CDrawingNode::Read( const CORE::CDataNode& node )
         for ( UInt32 i=0; i<4; ++i )
             read.rect[ i ] = CDrawingValue( words[ i ] );
     }
-    if ( read.clipData.Length() > 0 && read.clipData.HasSubstr( "{" ) < 0 )
+    if ( read.clipData.Length() > 0 && read.clipData.HasSubstr( "{" ) < 0 && read.clipData.HasSubstr( "$" ) < 0 )
     {
         CShapePath check;
         if ( !CSvgPathData::Parse( read.clipData, check ) )
@@ -424,7 +603,7 @@ CDrawingNode::Read( const CORE::CDataNode& node )
         if ( !added->Read( *child ) )
             return false;
     }
-    if ( DRAWINGNODE_SHAPE == read.kind && !read.children.empty() )
+    if ( ( DRAWINGNODE_SHAPE == read.kind || DRAWINGNODE_USE == read.kind ) && !read.children.empty() )
         return false;
     *this = read;
     return true;

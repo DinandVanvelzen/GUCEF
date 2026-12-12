@@ -228,8 +228,22 @@ CDrawing::ResolveParameters( const CDrawingParameters& caller, CDrawingParameter
     parameters = m_parameters;
     for ( size_t i=0; i<m_rules.size(); ++i )
     {
-        if ( m_rules[ i ].when.Evaluate( seen ) )
-            parameters.Merge( m_rules[ i ].set );
+        if ( !m_rules[ i ].when.Evaluate( seen ) )
+            continue;
+
+        // a value that holds $name takes the value of that parameter (as the caller sees it), so a rule can pick between the
+        // parameters of the drawing, like the colours of a palette, instead of only between literals
+        CDrawingParameters view( parameters );
+        view.Merge( caller );
+        const CDrawingParameters::TParameterMap& set = m_rules[ i ].set.GetMap();
+        for ( CDrawingParameters::TParameterMap::const_iterator s = set.begin(); s != set.end(); ++s )
+        {
+            CORE::CString expanded;
+            if ( s->second.HasSubstr( "$" ) >= 0 && CDrawingValue::Expand( s->second, view, expanded ) )
+                parameters.Set( s->first, expanded );
+            else
+                parameters.Set( s->first, s->second );
+        }
     }
     parameters.Merge( caller );
 }
@@ -273,6 +287,24 @@ CDrawing::AddNode( CDrawingNode* node )
     if ( GUCEF_NULL != node )
         m_nodes.push_back( node );
     return node;
+}
+
+/*-------------------------------------------------------------------------*/
+
+GUCEF::vector< CDrawingNode* >&
+CDrawing::GetNodes( void )
+{GUCEF_TRACE;
+
+    return m_nodes;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const GUCEF::vector< CDrawingNode* >&
+CDrawing::GetNodes( void ) const
+{GUCEF_TRACE;
+
+    return m_nodes;
 }
 
 /*-------------------------------------------------------------------------*/

@@ -23,6 +23,7 @@ LOCAL_MODULE_FILENAME := libgucefVECTORGFX
 
 LOCAL_SRC_FILES := \
   src/gucefVECTORGFX.cpp \
+  src/gucefVECTORGFX_CBevelEffect.cpp \
   src/gucefVECTORGFX_CCoverageMask.cpp \
   src/gucefVECTORGFX_CCoverageRasterizer.cpp \
   src/gucefVECTORGFX_CDrawing.cpp \
@@ -34,8 +35,28 @@ LOCAL_SRC_FILES := \
   src/gucefVECTORGFX_CDrawingPaint.cpp \
   src/gucefVECTORGFX_CDrawingParameters.cpp \
   src/gucefVECTORGFX_CDrawingRenderer.cpp \
+  src/gucefVECTORGFX_CDrawingScatterInstance.cpp \
   src/gucefVECTORGFX_CDrawingStyle.cpp \
+  src/gucefVECTORGFX_CDrawingUseParameter.cpp \
   src/gucefVECTORGFX_CDrawingValue.cpp \
+  src/gucefVECTORGFX_CFieldBatch.cpp \
+  src/gucefVECTORGFX_CFieldCellsNode.cpp \
+  src/gucefVECTORGFX_CFieldCombineNode.cpp \
+  src/gucefVECTORGFX_CFieldConstantNode.cpp \
+  src/gucefVECTORGFX_CFieldCoordNode.cpp \
+  src/gucefVECTORGFX_CFieldCratersNode.cpp \
+  src/gucefVECTORGFX_CFieldFractal.cpp \
+  src/gucefVECTORGFX_CFieldFunctionNode.cpp \
+  src/gucefVECTORGFX_CFieldGraph.cpp \
+  src/gucefVECTORGFX_CFieldMixNode.cpp \
+  src/gucefVECTORGFX_CFieldNode.cpp \
+  src/gucefVECTORGFX_CFieldNodeKindRegistry.cpp \
+  src/gucefVECTORGFX_CFieldNoise.cpp \
+  src/gucefVECTORGFX_CFieldNoiseNode.cpp \
+  src/gucefVECTORGFX_CFieldReadContext.cpp \
+  src/gucefVECTORGFX_CFieldSpotNode.cpp \
+  src/gucefVECTORGFX_CFieldSwirlNode.cpp \
+  src/gucefVECTORGFX_CFieldWarpNode.cpp \
   src/gucefVECTORGFX_CFlattenedPath.cpp \
   src/gucefVECTORGFX_CGfxGlobal.cpp \
   src/gucefVECTORGFX_CGlyphOutlineExtractor.cpp \
@@ -49,6 +70,24 @@ LOCAL_SRC_FILES := \
   src/gucefVECTORGFX_CPathRenderer.cpp \
   src/gucefVECTORGFX_CPathStroker.cpp \
   src/gucefVECTORGFX_CShapePath.cpp \
+  src/gucefVECTORGFX_CSphereChannelSource.cpp \
+  src/gucefVECTORGFX_CSphereColourRamp.cpp \
+  src/gucefVECTORGFX_CSphereFrame.cpp \
+  src/gucefVECTORGFX_CSphereGpuLayout.cpp \
+  src/gucefVECTORGFX_CSphereGpuMaps.cpp \
+  src/gucefVECTORGFX_CSphereGpuProgram.cpp \
+  src/gucefVECTORGFX_CSphereGpuUniform.cpp \
+  src/gucefVECTORGFX_CSphereHueShift.cpp \
+  src/gucefVECTORGFX_CSphereInstance.cpp \
+  src/gucefVECTORGFX_CSphereMap.cpp \
+  src/gucefVECTORGFX_CSphereRecipe.cpp \
+  src/gucefVECTORGFX_CSphereRenderQueue.cpp \
+  src/gucefVECTORGFX_CSphereRenderWorker.cpp \
+  src/gucefVECTORGFX_CSphereRowWork.cpp \
+  src/gucefVECTORGFX_CSphereSettingsReader.cpp \
+  src/gucefVECTORGFX_CSphereShader.cpp \
+  src/gucefVECTORGFX_CSphereShadingSettings.cpp \
+  src/gucefVECTORGFX_CSphereSurface.cpp \
   src/gucefVECTORGFX_CStrokeStyle.cpp \
   src/gucefVECTORGFX_CSvgPathData.cpp \
   src/gucefVECTORGFX_CTessellatedMesh.cpp \
@@ -59,6 +98,7 @@ LOCAL_SRC_FILES := \
 
 LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/include \
+  $(MY_MODULE_PATH)/src \
   $(MY_MODULE_PATH)/../../common/include \
   $(MY_MODULE_PATH)/../gucefCORE/include \
   $(MY_MODULE_PATH)/../gucefCORE/include/android \

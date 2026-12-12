@@ -590,6 +590,124 @@ PerformTessellatorTests( void )
         ERRORHERE;
     }
     GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Tessellator: used drawings, inner shadows, bevels and scattered instances make meshes, and noise is a solid colour" )
+    try
+    {
+        CTessellatedMesh plainMesh;
+        CMeshTessellator tessellator;
+        CDrawing plain;
+        plain.SetSize( 64.0, 64.0 );
+        AddRectangle( plain, "8", "8", "40", "40", "6" )->style.base.fill.SetSolid( CDrawingValue( "#808080" ) );
+        ASSERT_TRUE( tessellator.Tessellate( plain, CDrawingParameters(), CAffine2D(), STessellationOptions(), plainMesh ) );
+
+        // an inner shadow and a bevel add triangles inside the shape
+        CDrawing effects;
+        effects.SetSize( 64.0, 64.0 );
+        CDrawingNode* shape = AddRectangle( effects, "8", "8", "40", "40", "6" );
+        shape->style.base.fill.SetSolid( CDrawingValue( "#808080" ) );
+        shape->style.base.hasEffects = true;
+        CDrawingEffect inner;
+        inner.kind = DRAWINGEFFECT_INNER_SHADOW;
+        inner.offsetY = CDrawingValue( "2" );
+        inner.blur = CDrawingValue( "3" );
+        inner.colour = CDrawingValue( "#000000" );
+        shape->style.base.effects.push_back( inner );
+        CDrawingEffect bevel;
+        bevel.kind = DRAWINGEFFECT_BEVEL;
+        bevel.depth = CDrawingValue( "3" );
+        bevel.angle = CDrawingValue( "135" );
+        bevel.highlight = CDrawingValue( "#ffffff" );
+        bevel.shade = CDrawingValue( "#000000" );
+        shape->style.base.effects.push_back( bevel );
+        CTessellatedMesh effectMesh;
+        ASSERT_TRUE( tessellator.Tessellate( effects, CDrawingParameters(), CAffine2D(), STessellationOptions(), effectMesh ) );
+        ASSERT_TRUE( effectMesh.GetTriangleCount() > plainMesh.GetTriangleCount() );
+        // inside the shape only: the bounds are those of the plain shape
+        Float32 px0, py0, px1, py1, ex0, ey0, ex1, ey1;
+        ASSERT_TRUE( plainMesh.GetBounds( px0, py0, px1, py1 ) && effectMesh.GetBounds( ex0, ey0, ex1, ey1 ) );
+        ASSERT_TRUE( fabs( px0 - ex0 ) < 1e-3 && fabs( py0 - ey0 ) < 1e-3 && fabs( px1 - ex1 ) < 1e-3 && fabs( py1 - ey1 ) < 1e-3 );
+        // the inside of the shape is the fill, the edge has the inner shadow and the bevel over it
+        CSampledMesh effectSamples( 64, 64 );
+        effectSamples.Draw( effectMesh );
+        CSampledMesh plainSamples( 64, 64 );
+        plainSamples.Draw( plainMesh );
+        ASSERT_TRUE( fabs( effectSamples.Pixel( 28, 9, 0 ) - plainSamples.Pixel( 28, 9, 0 ) ) > 8.0 );
+        ASSERT_TRUE( fabs( effectSamples.Pixel( 28, 28, 0 ) - plainSamples.Pixel( 28, 28, 0 ) ) < 6.0 );
+
+        // a used drawing adds its shapes to the mesh, placed in the rect
+        CDrawing part;
+        part.SetSize( 10.0, 10.0 );
+        part.GetParameters().Set( "width", "10" );
+        part.GetParameters().Set( "height", "10" );
+        AddRectangle( part, "0", "0", "$width", "$height" )->style.base.fill.SetSolid( CDrawingValue( "#ff0000" ) );
+        CDrawing user;
+        user.SetSize( 64.0, 64.0 );
+        CDrawingNode* use = user.AddNode( GUCEF_NEW CDrawingNode() );
+        use->kind = DRAWINGNODE_USE;
+        use->useDrawingPath = "part.gupvgfx";
+        use->rect[ 0 ] = CDrawingValue( "20" );
+        use->rect[ 1 ] = CDrawingValue( "10" );
+        use->rect[ 2 ] = CDrawingValue( "30" );
+        use->rect[ 3 ] = CDrawingValue( "20" );
+        use->useDrawing = CORE::CTSharedPtr< CDrawing, MT::CNoLock >( GUCEF_NEW CDrawing( part ) );
+        CTessellatedMesh useMesh;
+        ASSERT_TRUE( tessellator.Tessellate( user, CDrawingParameters(), CAffine2D(), STessellationOptions(), useMesh ) );
+        Float32 ux0, uy0, ux1, uy1;
+        ASSERT_TRUE( useMesh.GetBounds( ux0, uy0, ux1, uy1 ) && fabs( ux0 - 19.5f ) < 1.0f && fabs( uy0 - 9.5f ) < 1.0f && fabs( ux1 - 50.5f ) < 1.0f && fabs( uy1 - 30.5f ) < 1.0f );
+
+        // scattered instances: as many shapes as asked for
+        CDrawing dots;
+        dots.SetSize( 64.0, 64.0 );
+        CDrawingNode* scatter = dots.AddNode( GUCEF_NEW CDrawingNode() );
+        scatter->kind = DRAWINGNODE_SCATTER;
+        scatter->rect[ 0 ] = CDrawingValue( "0" );
+        scatter->rect[ 1 ] = CDrawingValue( "0" );
+        scatter->rect[ 2 ] = CDrawingValue( "64" );
+        scatter->rect[ 3 ] = CDrawingValue( "64" );
+        scatter->scatter[ 0 ] = CDrawingValue( "1" );
+        scatter->scatter[ 1 ] = CDrawingValue( "10" );
+        scatter->scatter[ 2 ] = CDrawingValue( "1" );
+        scatter->scatter[ 3 ] = CDrawingValue( "1" );
+        scatter->scatter[ 4 ] = CDrawingValue( "1" );
+        scatter->scatter[ 5 ] = CDrawingValue( "1" );
+        scatter->scatter[ 6 ] = CDrawingValue( "0" );
+        scatter->scatter[ 7 ] = CDrawingValue( "0" );
+        CDrawingNode* dot = scatter->AddChild( GUCEF_NEW CDrawingNode() );
+        dot->geometry = DRAWINGGEOMETRY_RECT;
+        dot->rect[ 0 ] = CDrawingValue( "-1" );
+        dot->rect[ 1 ] = CDrawingValue( "-1" );
+        dot->rect[ 2 ] = CDrawingValue( "2" );
+        dot->rect[ 3 ] = CDrawingValue( "2" );
+        dot->style.base.fill.SetSolid( CDrawingValue( "#ffffff" ) );
+        CTessellatedMesh dotsMesh;
+        ASSERT_TRUE( tessellator.Tessellate( dots, CDrawingParameters(), CAffine2D(), STessellationOptions(), dotsMesh ) );
+        // ten rectangles, each with its own vertices: ten times the mesh of one
+        CDrawing one;
+        one.SetSize( 64.0, 64.0 );
+        AddRectangle( one, "10", "10", "2", "2" )->style.base.fill.SetSolid( CDrawingValue( "#ffffff" ) );
+        CTessellatedMesh oneMesh;
+        ASSERT_TRUE( tessellator.Tessellate( one, CDrawingParameters(), CAffine2D(), STessellationOptions(), oneMesh ) );
+        ASSERT_TRUE( 10 * oneMesh.GetVertexCount() == dotsMesh.GetVertexCount() && 10 * oneMesh.GetTriangleCount() == dotsMesh.GetTriangleCount() );
+
+        // noise: meshes have no per pixel colour, so the shape gets the colour in the middle of the stops
+        CDrawing noisy;
+        noisy.SetSize( 64.0, 64.0 );
+        CDrawingNode* field = AddRectangle( noisy, "8", "8", "40", "40" );
+        field->style.base.fill.SetNoise( CDrawingValue( "1" ), CDrawingValue( "8" ), CDrawingValue( "2" ), CDrawingValue( "0.5" ) );
+        field->style.base.fill.AddStop( 0.0f, CDrawingValue( "#000000" ) );
+        field->style.base.fill.AddStop( 1.0f, CDrawingValue( "#ffffff" ) );
+        CTessellatedMesh noisyMesh;
+        ASSERT_TRUE( tessellator.Tessellate( noisy, CDrawingParameters(), CAffine2D(), STessellationOptions(), noisyMesh ) && noisyMesh.GetTriangleCount() > 0 );
+        CSampledMesh noisySamples( 64, 64 );
+        noisySamples.Draw( noisyMesh );
+        ASSERT_TRUE( fabs( noisySamples.Pixel( 28, 28, 0 ) - 128.0 ) < 8.0 && fabs( noisySamples.Pixel( 20, 36, 0 ) - 128.0 ) < 8.0 );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
 }
 
 /*-------------------------------------------------------------------------*/

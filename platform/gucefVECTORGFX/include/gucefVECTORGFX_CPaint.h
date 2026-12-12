@@ -85,6 +85,15 @@ class GUCEF_VECTORGFX_PUBLIC_CPP CPaint
     /** A gradient from the focal point ( fx, fy ) at offset 0 to the circle around ( cx, cy ) at offset 1; the focal point is kept inside the circle */
     void SetRadialGradient( Float64 cx, Float64 cy, Float64 radius, Float64 fx, Float64 fy );
 
+    /**
+     *  Fractal value noise: the colour at a point is looked up in the gradient (GetGradient()) at the value of the noise there, 0 .. 1. 'scale' is the size in paint space of the
+     *  features of the first octave, every octave after it has half the size and 'persistence' times the weight of the one before. The same seed gives the same noise, on every machine.
+     */
+    void SetNoise( UInt32 seed, Float64 scale, UInt32 octaves, Float64 persistence );
+
+    /** The value of the noise of this paint (0 .. 1) at a point of the paint space */
+    Float64 NoiseAt( Float64 px, Float64 py ) const;
+
     TPaintKind GetKind( void ) const;
 
     SRgba8 GetSolidColour( void ) const;
@@ -134,6 +143,10 @@ class GUCEF_VECTORGFX_PUBLIC_CPP CPaint
     Float64 m_x0, m_y0, m_x1, m_y1;             /**< linear: the line from ( m_x0, m_y0 ) to ( m_x1, m_y1 ); radial: the centre is ( m_x0, m_y0 ) */
     Float64 m_radius;                           /**< radial: the radius */
     Float64 m_focalX, m_focalY;
+    UInt32 m_noiseSeed;                         /**< noise: the seed */
+    Float64 m_noiseScale;                       /**< noise: the size of the features of the first octave */
+    UInt32 m_noiseOctaves;
+    Float64 m_noisePersistence;
 
     // what Prepare() makes
     mutable CAffine2D m_deviceToPaint;

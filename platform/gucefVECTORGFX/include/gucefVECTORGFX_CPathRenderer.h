@@ -30,6 +30,11 @@
 #define GUCEF_VECTORGFX_CSHAPEPATH_H
 #endif /* GUCEF_VECTORGFX_CSHAPEPATH_H ? */
 
+#ifndef GUCEF_VECTORGFX_CBEVELEFFECT_H
+#include "gucefVECTORGFX_CBevelEffect.h"
+#define GUCEF_VECTORGFX_CBEVELEFFECT_H
+#endif /* GUCEF_VECTORGFX_CBEVELEFFECT_H ? */
+
 #ifndef GUCEF_VECTORGFX_CPATHFLATTENER_H
 #include "gucefVECTORGFX_CPathFlattener.h"
 #define GUCEF_VECTORGFX_CPATHFLATTENER_H
@@ -117,7 +122,29 @@ class GUCEF_VECTORGFX_PUBLIC_CPP CPathRenderer
     bool DrawShadow( IMAGE::CPixelMap& target, Int32 originX, Int32 originY, const CFlattenedPath& path, TFillRule rule, const SShadowEffect& effect,
                      Float32 opacity = 1.0f, const CCoverageMask* clip = GUCEF_NULL, IMAGE::TBlendPolicy policy = IMAGE::BLENDPOLICY_SRGB_NAIVE );
 
+    /**
+     *  Draws the inner shadow of a shape that is flattened already, in the space of the target: the shadow that the edge of the shape casts into it. The coverage of the shape
+     *  is moved by the offset and blurred, and where it does not cover the shape the colour is drawn, inside the shape only (so over a fill that was drawn before).
+     *  Here the 'gain' of the effect multiplies the alpha of the colour (0 .. 1) and does not scale the coverage.
+     */
+    bool DrawInnerShadow( IMAGE::CPixelMap& target, Int32 originX, Int32 originY, const CFlattenedPath& path, TFillRule rule, const SShadowEffect& effect,
+                          Float32 opacity = 1.0f, const CCoverageMask* clip = GUCEF_NULL, IMAGE::TBlendPolicy policy = IMAGE::BLENDPOLICY_SRGB_NAIVE );
+
+    /**
+     *  Draws a bevel along the inside of a shape that is flattened already, in the space of the target: from the gradient of the blurred coverage of the shape the direction of
+     *  the edge is known; the edge facing the light gets the highlight, the one facing away the shade, both fading out towards the inside of the shape. Inside the shape only.
+     */
+    bool DrawBevel( IMAGE::CPixelMap& target, Int32 originX, Int32 originY, const CFlattenedPath& path, TFillRule rule, const CBevelEffect& effect,
+                    Float32 opacity = 1.0f, const CCoverageMask* clip = GUCEF_NULL, IMAGE::TBlendPolicy policy = IMAGE::BLENDPOLICY_SRGB_NAIVE );
+
     private:
+
+    /** The region that an effect with a blur of 'margin' pixels needs around the bounds of a shape, cut to what can reach the target; false when nothing of it is on the target */
+    static bool EffectRegion( const IMAGE::CPixelMap& target, const CFlattenedPath& path, Int64 margin, Int64& left, Int64& top, Int64& right, Int64& bottom );
+
+    /** Draws the colour through the mask, which lies over the region given, onto the part of the region that is on the target */
+    static bool DrawThroughMask( IMAGE::CPixelMap& target, IMAGE::CPixelMap& maskMap, Int64 left, Int64 top, Int64 right, Int64 bottom, const SRgba8& colour,
+                                 Float32 opacity, IMAGE::TBlendPolicy policy );
 
     CPathRenderer( const CPathRenderer& src );
     CPathRenderer& operator=( const CPathRenderer& src );
@@ -128,6 +155,8 @@ class GUCEF_VECTORGFX_PUBLIC_CPP CPathRenderer
     CFlattenedPath m_moved;
     CCoverageRasterizer m_rasterizer;
     CCoverageMask m_mask;
+    CCoverageMask m_maskB;
+    GUCEF::vector< Float32 > m_scratch;
     IMAGE::TPixelMapPtr m_layer;
     IMAGE::CPixelMapBlur m_blur;
 };

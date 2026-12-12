@@ -55,6 +55,7 @@ files( {
   "include/TestPixelHelpers.h",
   "include/TestRasterizer.h",
   "include/TestShapePath.h",
+  "include/TestSphere.h",
   "include/TestStroker.h",
   "include/TestSvgPathData.h",
   "include/TestTessellator.h",
@@ -72,6 +73,7 @@ files( {
   "src/TestPathRenderer.cpp",
   "src/TestRasterizer.cpp",
   "src/TestShapePath.cpp",
+  "src/TestSphere.cpp",
   "src/TestStroker.cpp",
   "src/TestSvgPathData.cpp",
   "src/TestTessellator.cpp",
@@ -81,7 +83,7 @@ files( {
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../common/test/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGEOMETRY/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVECTORGFX/include", "../../platform/gucefVFS/include", "include" } )
+includedirs( { "../../common/include", "../../common/test/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGEOMETRY/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVECTORGFX/include", "../../platform/gucefVECTORGFX/src", "../../platform/gucefVFS/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../../platform/gucefCORE/include/android" } )

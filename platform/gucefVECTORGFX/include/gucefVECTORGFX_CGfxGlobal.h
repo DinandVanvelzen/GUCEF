@@ -46,6 +46,7 @@ namespace VECTORGFX {
 //-------------------------------------------------------------------------*/
 
 class CGlyphOutlineRegistry;
+class CFieldNodeKindRegistry;
 class CModule;
 
 /**
@@ -62,6 +63,9 @@ class GUCEF_VECTORGFX_PUBLIC_CPP CGfxGlobal
     /** The glyph outline extractors of the plugins and the fonts that drawings use by name */
     CGlyphOutlineRegistry& GetGlyphOutlineRegistry( void );
 
+    /** The kinds of node of field graphs */
+    CFieldNodeKindRegistry& GetFieldNodeKindRegistry( void );
+
     private:
 
     friend class CModule;
@@ -76,6 +80,7 @@ class GUCEF_VECTORGFX_PUBLIC_CPP CGfxGlobal
     private:
 
     CGlyphOutlineRegistry* m_glyphOutlineRegistry;
+    CFieldNodeKindRegistry* m_fieldNodeKindRegistry;
 };
 
 /*-------------------------------------------------------------------------//

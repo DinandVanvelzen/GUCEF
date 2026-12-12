@@ -54,6 +54,7 @@
 #include "TestDrawing.h"
 #include "TestText.h"
 #include "TestTessellator.h"
+#include "TestSphere.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -95,6 +96,7 @@ GUCEF_OSMAIN_BEGIN
         PerformDrawingTests();
         PerformTextTests();
         PerformTessellatorTests();
+        PerformSphereTests();
 
         GUCEF_TESTFW_WRITE_RESULTS( xmlPath.C_String() );
         return GUCEF_TESTFW_EXITCODE;

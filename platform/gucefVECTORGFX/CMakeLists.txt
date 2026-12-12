@@ -13,6 +13,7 @@
 
 set( HEADER_FILES 
   include/gucefVECTORGFX.h
+  include/gucefVECTORGFX_CBevelEffect.h
   include/gucefVECTORGFX_CCoverageMask.h
   include/gucefVECTORGFX_CCoverageRasterizer.h
   include/gucefVECTORGFX_CDrawing.h
@@ -24,8 +25,17 @@ set( HEADER_FILES
   include/gucefVECTORGFX_CDrawingPaint.h
   include/gucefVECTORGFX_CDrawingParameters.h
   include/gucefVECTORGFX_CDrawingRenderer.h
+  include/gucefVECTORGFX_CDrawingScatterInstance.h
   include/gucefVECTORGFX_CDrawingStyle.h
+  include/gucefVECTORGFX_CDrawingUseParameter.h
   include/gucefVECTORGFX_CDrawingValue.h
+  include/gucefVECTORGFX_CFieldBatch.h
+  include/gucefVECTORGFX_CFieldFractal.h
+  include/gucefVECTORGFX_CFieldGraph.h
+  include/gucefVECTORGFX_CFieldNode.h
+  include/gucefVECTORGFX_CFieldNodeKindRegistry.h
+  include/gucefVECTORGFX_CFieldNoise.h
+  include/gucefVECTORGFX_CFieldReadContext.h
   include/gucefVECTORGFX_CFlattenedPath.h
   include/gucefVECTORGFX_CGfxGlobal.h
   include/gucefVECTORGFX_CGlyphFontMetrics.h
@@ -40,6 +50,16 @@ set( HEADER_FILES
   include/gucefVECTORGFX_CPathRenderer.h
   include/gucefVECTORGFX_CPathStroker.h
   include/gucefVECTORGFX_CShapePath.h
+  include/gucefVECTORGFX_CSphereFrame.h
+  include/gucefVECTORGFX_CSphereGpuMaps.h
+  include/gucefVECTORGFX_CSphereGpuProgram.h
+  include/gucefVECTORGFX_CSphereGpuUniform.h
+  include/gucefVECTORGFX_CSphereInstance.h
+  include/gucefVECTORGFX_CSphereMap.h
+  include/gucefVECTORGFX_CSphereRecipe.h
+  include/gucefVECTORGFX_CSphereRenderQueue.h
+  include/gucefVECTORGFX_CSphereShader.h
+  include/gucefVECTORGFX_CSphereSurface.h
   include/gucefVECTORGFX_CStrokeStyle.h
   include/gucefVECTORGFX_CSvgPathData.h
   include/gucefVECTORGFX_CTessellatedMesh.h
@@ -55,10 +75,32 @@ set( HEADER_FILES
   include/gucefVECTORGFX_STextLayoutResult.h
   include/gucefVECTORGFX_config.h
   include/gucefVECTORGFX_macros.h
+  src/gucefVECTORGFX_CFieldCellsNode.h
+  src/gucefVECTORGFX_CFieldCombineNode.h
+  src/gucefVECTORGFX_CFieldConstantNode.h
+  src/gucefVECTORGFX_CFieldCoordNode.h
+  src/gucefVECTORGFX_CFieldCratersNode.h
+  src/gucefVECTORGFX_CFieldFunctionNode.h
+  src/gucefVECTORGFX_CFieldMixNode.h
+  src/gucefVECTORGFX_CFieldNoiseNode.h
+  src/gucefVECTORGFX_CFieldSpotNode.h
+  src/gucefVECTORGFX_CFieldSwirlNode.h
+  src/gucefVECTORGFX_CFieldWarpNode.h
+  src/gucefVECTORGFX_CSphereChannelSource.h
+  src/gucefVECTORGFX_CSphereColourRamp.h
+  src/gucefVECTORGFX_CSphereGpuLayout.h
+  src/gucefVECTORGFX_CSphereHueShift.h
+  src/gucefVECTORGFX_CSphereRenderWorker.h
+  src/gucefVECTORGFX_CSphereRowWork.h
+  src/gucefVECTORGFX_CSphereSettingsReader.h
+  src/gucefVECTORGFX_CSphereShadingSettings.h
+  src/gucefVECTORGFX_FieldFunctions.h
+  src/gucefVECTORGFX_SphereFunctions.h
 )
 
 set( SOURCE_FILES 
   src/gucefVECTORGFX.cpp
+  src/gucefVECTORGFX_CBevelEffect.cpp
   src/gucefVECTORGFX_CCoverageMask.cpp
   src/gucefVECTORGFX_CCoverageRasterizer.cpp
   src/gucefVECTORGFX_CDrawing.cpp
@@ -70,8 +112,28 @@ set( SOURCE_FILES
   src/gucefVECTORGFX_CDrawingPaint.cpp
   src/gucefVECTORGFX_CDrawingParameters.cpp
   src/gucefVECTORGFX_CDrawingRenderer.cpp
+  src/gucefVECTORGFX_CDrawingScatterInstance.cpp
   src/gucefVECTORGFX_CDrawingStyle.cpp
+  src/gucefVECTORGFX_CDrawingUseParameter.cpp
   src/gucefVECTORGFX_CDrawingValue.cpp
+  src/gucefVECTORGFX_CFieldBatch.cpp
+  src/gucefVECTORGFX_CFieldCellsNode.cpp
+  src/gucefVECTORGFX_CFieldCombineNode.cpp
+  src/gucefVECTORGFX_CFieldConstantNode.cpp
+  src/gucefVECTORGFX_CFieldCoordNode.cpp
+  src/gucefVECTORGFX_CFieldCratersNode.cpp
+  src/gucefVECTORGFX_CFieldFractal.cpp
+  src/gucefVECTORGFX_CFieldFunctionNode.cpp
+  src/gucefVECTORGFX_CFieldGraph.cpp
+  src/gucefVECTORGFX_CFieldMixNode.cpp
+  src/gucefVECTORGFX_CFieldNode.cpp
+  src/gucefVECTORGFX_CFieldNodeKindRegistry.cpp
+  src/gucefVECTORGFX_CFieldNoise.cpp
+  src/gucefVECTORGFX_CFieldNoiseNode.cpp
+  src/gucefVECTORGFX_CFieldReadContext.cpp
+  src/gucefVECTORGFX_CFieldSpotNode.cpp
+  src/gucefVECTORGFX_CFieldSwirlNode.cpp
+  src/gucefVECTORGFX_CFieldWarpNode.cpp
   src/gucefVECTORGFX_CFlattenedPath.cpp
   src/gucefVECTORGFX_CGfxGlobal.cpp
   src/gucefVECTORGFX_CGlyphOutlineExtractor.cpp
@@ -85,6 +147,24 @@ set( SOURCE_FILES
   src/gucefVECTORGFX_CPathRenderer.cpp
   src/gucefVECTORGFX_CPathStroker.cpp
   src/gucefVECTORGFX_CShapePath.cpp
+  src/gucefVECTORGFX_CSphereChannelSource.cpp
+  src/gucefVECTORGFX_CSphereColourRamp.cpp
+  src/gucefVECTORGFX_CSphereFrame.cpp
+  src/gucefVECTORGFX_CSphereGpuLayout.cpp
+  src/gucefVECTORGFX_CSphereGpuMaps.cpp
+  src/gucefVECTORGFX_CSphereGpuProgram.cpp
+  src/gucefVECTORGFX_CSphereGpuUniform.cpp
+  src/gucefVECTORGFX_CSphereHueShift.cpp
+  src/gucefVECTORGFX_CSphereInstance.cpp
+  src/gucefVECTORGFX_CSphereMap.cpp
+  src/gucefVECTORGFX_CSphereRecipe.cpp
+  src/gucefVECTORGFX_CSphereRenderQueue.cpp
+  src/gucefVECTORGFX_CSphereRenderWorker.cpp
+  src/gucefVECTORGFX_CSphereRowWork.cpp
+  src/gucefVECTORGFX_CSphereSettingsReader.cpp
+  src/gucefVECTORGFX_CSphereShader.cpp
+  src/gucefVECTORGFX_CSphereShadingSettings.cpp
+  src/gucefVECTORGFX_CSphereSurface.cpp
   src/gucefVECTORGFX_CStrokeStyle.cpp
   src/gucefVECTORGFX_CSvgPathData.cpp
   src/gucefVECTORGFX_CTessellatedMesh.cpp
@@ -124,7 +204,7 @@ GUCEF_dependency_include_directories( gucefIMAGE ../gucefIMAGE/include )
 GUCEF_dependency_include_directories( gucefMATH ../gucefMATH/include ../gucefMATH/src )
 GUCEF_dependency_include_directories( gucefMT ../gucefMT/include )
 GUCEF_dependency_include_directories( gucefVFS ../gucefVFS/include )
-include_directories( include )
+include_directories( include src )
 
 if ( ANDROID32 )
   GUCEF_dependency_include_directories( gucefCORE ../gucefCORE/include/android )
@@ -157,7 +237,7 @@ if ( WIN64 )
 endif( WIN64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build
-GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
+GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include src )
 GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES gucefHeaders )
 
 

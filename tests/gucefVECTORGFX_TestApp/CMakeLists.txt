@@ -19,6 +19,7 @@ set( HEADER_FILES
   include/TestPixelHelpers.h
   include/TestRasterizer.h
   include/TestShapePath.h
+  include/TestSphere.h
   include/TestStroker.h
   include/TestSvgPathData.h
   include/TestTessellator.h
@@ -32,6 +33,7 @@ set( SOURCE_FILES
   src/TestPathRenderer.cpp
   src/TestRasterizer.cpp
   src/TestShapePath.cpp
+  src/TestSphere.cpp
   src/TestStroker.cpp
   src/TestSvgPathData.cpp
   src/TestTessellator.cpp
@@ -71,7 +73,7 @@ GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY
 GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
 GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
 GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
-GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include )
+GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
 GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
 include_directories( include )
 

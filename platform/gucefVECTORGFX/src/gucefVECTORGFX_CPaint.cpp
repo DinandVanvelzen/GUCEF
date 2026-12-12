@@ -50,6 +50,37 @@ const UInt8 Bayer4[ 16 ] = { 0, 8, 2, 10,
                              3, 11, 1, 9,
                              15, 7, 13, 5 };
 
+/** A hash of a lattice point and a seed: integer arithmetic only, so the noise is the same on every machine */
+UInt32
+LatticeHash( Int32 x, Int32 y, UInt32 seed )
+{
+    UInt32 h = (UInt32) x * 0x8da6b343u ^ (UInt32) y * 0xd8163841u ^ seed * 0xcb1ab31fu;
+    h ^= h >> 16;
+    h *= 0x7feb352du;
+    h ^= h >> 15;
+    h *= 0x846ca68bu;
+    h ^= h >> 16;
+    return h;
+}
+
+/** Value noise: the lattice values 0 .. 1 mixed bilinearly with smoothstep weights */
+Float64
+ValueNoise( Float64 x, Float64 y, UInt32 seed )
+{
+    const Float64 fx = floor( x ), fy = floor( y );
+    const Int32 ix = (Int32) fx, iy = (Int32) fy;
+    Float64 tx = x - fx, ty = y - fy;
+    tx = tx * tx * ( 3.0 - 2.0 * tx );
+    ty = ty * ty * ( 3.0 - 2.0 * ty );
+    const Float64 scale = 1.0 / 16777215.0;
+    const Float64 v00 = (Float64) ( LatticeHash( ix, iy, seed ) & 0xffffffu ) * scale;
+    const Float64 v10 = (Float64) ( LatticeHash( ix + 1, iy, seed ) & 0xffffffu ) * scale;
+    const Float64 v01 = (Float64) ( LatticeHash( ix, iy + 1, seed ) & 0xffffffu ) * scale;
+    const Float64 v11 = (Float64) ( LatticeHash( ix + 1, iy + 1, seed ) & 0xffffffu ) * scale;
+    const Float64 top = v00 + ( v10 - v00 ) * tx, bottom = v01 + ( v11 - v01 ) * tx;
+    return top + ( bottom - top ) * ty;
+}
+
 }
 
 /*-------------------------------------------------------------------------//
@@ -69,6 +100,10 @@ CPaint::CPaint( void )
       m_x0( 0.0 ), m_y0( 0.0 ), m_x1( 1.0 ), m_y1( 0.0 ) ,
       m_radius( 1.0 )               ,
       m_focalX( 0.0 ), m_focalY( 0.0 ) ,
+      m_noiseSeed( 0 )              ,
+      m_noiseScale( 1.0 )           ,
+      m_noiseOctaves( 1 )           ,
+      m_noisePersistence( 0.5 )     ,
       m_deviceToPaint()             ,
       m_invertible( true )          ,
       m_table()                     ,
@@ -93,6 +128,10 @@ CPaint::CPaint( const SRgba8& colour )
       m_x0( 0.0 ), m_y0( 0.0 ), m_x1( 1.0 ), m_y1( 0.0 ) ,
       m_radius( 1.0 )               ,
       m_focalX( 0.0 ), m_focalY( 0.0 ) ,
+      m_noiseSeed( 0 )              ,
+      m_noiseScale( 1.0 )           ,
+      m_noiseOctaves( 1 )           ,
+      m_noisePersistence( 0.5 )     ,
       m_deviceToPaint()             ,
       m_invertible( true )          ,
       m_table()                     ,
@@ -117,6 +156,10 @@ CPaint::CPaint( const CPaint& src )
       m_x0( src.m_x0 ), m_y0( src.m_y0 ), m_x1( src.m_x1 ), m_y1( src.m_y1 ) ,
       m_radius( src.m_radius )               ,
       m_focalX( src.m_focalX ), m_focalY( src.m_focalY ) ,
+      m_noiseSeed( src.m_noiseSeed )         ,
+      m_noiseScale( src.m_noiseScale )       ,
+      m_noiseOctaves( src.m_noiseOctaves )   ,
+      m_noisePersistence( src.m_noisePersistence ) ,
       m_deviceToPaint( src.m_deviceToPaint ) ,
       m_invertible( src.m_invertible )       ,
       m_table( src.m_table )                 ,
@@ -152,6 +195,10 @@ CPaint::operator=( const CPaint& src )
         m_x0 = src.m_x0; m_y0 = src.m_y0; m_x1 = src.m_x1; m_y1 = src.m_y1;
         m_radius = src.m_radius;
         m_focalX = src.m_focalX; m_focalY = src.m_focalY;
+        m_noiseSeed = src.m_noiseSeed;
+        m_noiseScale = src.m_noiseScale;
+        m_noiseOctaves = src.m_noiseOctaves;
+        m_noisePersistence = src.m_noisePersistence;
         m_deviceToPaint = src.m_deviceToPaint;
         m_invertible = src.m_invertible;
         m_table = src.m_table;
@@ -198,6 +245,35 @@ CPaint::SetRadialGradient( Float64 cx, Float64 cy, Float64 radius, Float64 fx, F
         fy = cy + dy / distance * limit;
     }
     m_focalX = fx; m_focalY = fy;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CPaint::SetNoise( UInt32 seed, Float64 scale, UInt32 octaves, Float64 persistence )
+{
+    m_kind = PAINT_NOISE;
+    m_noiseSeed = seed;
+    m_noiseScale = scale > 1e-9 ? scale : 1e-9;
+    m_noiseOctaves = octaves < 1 ? 1 : ( octaves > 8 ? 8 : octaves );
+    m_noisePersistence = persistence < 0.0 ? 0.0 : ( persistence > 1.0 ? 1.0 : persistence );
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float64
+CPaint::NoiseAt( Float64 px, Float64 py ) const
+{
+    Float64 sum = 0.0, amplitude = 1.0, total = 0.0, frequency = 1.0 / m_noiseScale;
+    for ( UInt32 o=0; o<m_noiseOctaves; ++o )
+    {
+        sum += amplitude * ValueNoise( px * frequency, py * frequency, m_noiseSeed + o * 131u );
+        total += amplitude;
+        amplitude *= m_noisePersistence;
+        frequency *= 2.0;
+    }
+    const Float64 v = total > 0.0 ? sum / total : 0.0;
+    return v < 0.0 ? 0.0 : ( v > 1.0 ? 1.0 : v );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -253,6 +329,8 @@ Float64
 CPaint::OffsetAt( Float64 px, Float64 py ) const
 {
     Float64 t;
+    if ( PAINT_NOISE == m_kind )
+        return NoiseAt( px, py );
     if ( PAINT_LINEAR_GRADIENT == m_kind )
     {
         const Float64 dx = m_x1 - m_x0, dy = m_y1 - m_y0;

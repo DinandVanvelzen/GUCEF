@@ -169,6 +169,10 @@ class GUCEF_VECTORGFX_PUBLIC_CPP CDrawing : public CORE::CIDataNodeSerializable
 
     UInt32 GetNodeCount( void ) const;
 
+    /** The root nodes, in drawing order (CDrawingLoader walks them to load what the 'use' nodes name) */
+    GUCEF::vector< CDrawingNode* >& GetNodes( void );
+    const GUCEF::vector< CDrawingNode* >& GetNodes( void ) const;
+
     const CDrawingNode& GetNode( UInt32 index ) const;
 
     CDrawingNode& GetNode( UInt32 index );

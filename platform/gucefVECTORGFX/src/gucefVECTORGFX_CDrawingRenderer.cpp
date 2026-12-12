@@ -68,7 +68,9 @@ CDrawingRenderer::CDrawingRenderer( void )
       m_drawing( GUCEF_NULL ) ,
       m_parameters()       ,
       m_target( GUCEF_NULL )  ,
-      m_policy( IMAGE::BLENDPOLICY_SRGB_NAIVE )
+      m_policy( IMAGE::BLENDPOLICY_SRGB_NAIVE ) ,
+      m_instanceOpacity( 1.0f ) ,
+      m_useDepth( 0 )
 {GUCEF_TRACE;
 
 }
@@ -107,6 +109,8 @@ CDrawingRenderer::Render( const CDrawing& drawing, const CDrawingParameters& par
     drawing.ResolveParameters( parameters, m_parameters );
     m_target = &target;
     m_policy = policy;
+    m_instanceOpacity = 1.0f;
+    m_useDepth = 0;
 
     bool ok = true;
     for ( UInt32 i=0; i<drawing.GetNodeCount(); ++i )
@@ -155,9 +159,9 @@ CDrawingRenderer::RenderNode( const CDrawingNode& node, const CAffine2D& parent,
     opacity = opacity < 0.0 ? 0.0 : ( opacity > 1.0 ? 1.0 : opacity );
 
     if ( DRAWINGNODE_SHAPE == node.kind )
-        return RenderShape( node, settings, transform, (Float32) opacity, clip );
+        return RenderShape( node, settings, transform, (Float32) opacity * m_instanceOpacity, clip );
 
-    // a group: its clip (in its own units), then its children, as one picture when the group has an opacity
+    // a group, a use or a scatter: its clip (in its own units), then its content, as one picture when the node has an opacity
     if ( !( opacity > 0.0 ) )
         return true;
     CCoverageMask* ownClip = GUCEF_NULL;
@@ -183,15 +187,78 @@ CDrawingRenderer::RenderNode( const CDrawingNode& node, const CAffine2D& parent,
         IMAGE::CPixelMap* real = m_target;
         IMAGE::TPixelMapPtr layer( GUCEF_NEW IMAGE::CPixelMap( GUCEF_NULL, real->GetWidthInPixels(), real->GetHeightInPixels(), real->GetPixelStorageFormat(), GUCEF::DATATYPE_UINT8 ) );
         m_target = layer.GetPointer();
-        ok = RenderNodes( node.children, transform, active );
+        ok = RenderContent( node, transform, active );
         m_target = real;
         IMAGE::CPixelMapCompositor::Blit( *layer, 0, 0, real->GetWidthInPixels(), real->GetHeightInPixels(), *real, 0, 0, (UInt8) ( opacity * 255.0 + 0.5 ), m_policy );
     }
     else
     {
-        ok = RenderNodes( node.children, transform, active );
+        ok = RenderContent( node, transform, active );
     }
     delete ownClip;
+    return ok;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDrawingRenderer::RenderContent( const CDrawingNode& node, const CAffine2D& transform, const CCoverageMask* clip )
+{GUCEF_TRACE;
+
+    if ( DRAWINGNODE_USE == node.kind )
+        return RenderUse( node, transform, clip );
+    if ( DRAWINGNODE_SCATTER == node.kind )
+        return RenderScatter( node, transform, clip );
+    return RenderNodes( node.children, transform, clip );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDrawingRenderer::RenderUse( const CDrawingNode& node, const CAffine2D& transform, const CCoverageMask* clip )
+{GUCEF_TRACE;
+
+    if ( m_useDepth >= GUCEF_VECTORGFX_MAXUSEDEPTH )
+        return false;
+    CDrawingParameters childParameters;
+    CAffine2D placement;
+    if ( !node.ResolveUse( m_parameters, childParameters, placement ) )
+        return true;                        // no drawing was loaded for the node, or its rectangle is empty: nothing to draw
+
+    // the placed drawing has its own styles and parameters while its nodes are drawn
+    const CDrawing* savedDrawing = m_drawing;
+    CDrawingParameters savedParameters = m_parameters;
+    m_drawing = node.useDrawing.GetPointer();
+    m_parameters = childParameters;
+    ++m_useDepth;
+    bool ok = true;
+    const CAffine2D childTransform = transform.Multiply( placement );
+    for ( UInt32 i=0; i<m_drawing->GetNodeCount(); ++i )
+        ok = RenderNode( m_drawing->GetNode( i ), childTransform, clip ) && ok;
+    --m_useDepth;
+    m_drawing = savedDrawing;
+    m_parameters = savedParameters;
+    return ok;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDrawingRenderer::RenderScatter( const CDrawingNode& node, const CAffine2D& transform, const CCoverageMask* clip )
+{GUCEF_TRACE;
+
+    GUCEF::vector< CDrawingScatterInstance > instances;
+    node.BuildScatter( m_parameters, instances );
+    bool ok = true;
+    const Float32 saved = m_instanceOpacity;
+    for ( size_t i=0; i<instances.size(); ++i )
+    {
+        const CDrawingScatterInstance& instance = instances[ i ];
+        const CAffine2D place = transform.Multiply( CAffine2D::Translation( instance.GetX(), instance.GetY() ) ).Multiply( CAffine2D::Rotation( instance.GetRotation() ) ).Multiply( CAffine2D::Scaling( instance.GetScale(), instance.GetScale() ) );
+        m_instanceOpacity = saved * (Float32) instance.GetAlpha();
+        ok = RenderNodes( node.children, place, clip ) && ok;
+    }
+    m_instanceOpacity = saved;
     return ok;
 }
 
@@ -252,12 +319,33 @@ CDrawingRenderer::RenderShape( const CDrawingNode& node, const SDrawingStyleSett
         for ( size_t i=0; i<style.effects.size(); ++i )
         {
             SShadowEffect effect;
-            if ( style.effects[ i ].Resolve( m_parameters, scale, effect ) )
+            if ( !style.effects[ i ].IsInner() && style.effects[ i ].Resolve( m_parameters, scale, effect ) )
                 ok = m_renderer.DrawShadow( *m_target, 0, 0, filled ? m_device : m_strokeDevice, filled ? rule : FILLRULE_NON_ZERO, effect, opacity, clip, m_policy ) && ok;
         }
     }
     if ( filled )
         ok = m_renderer.FillFlattened( *m_target, 0, 0, m_device, transform, rule, fillPaint, opacity, clip, m_policy ) && ok;
+    // the effects that are drawn over the fill, inside the shape
+    if ( filled && style.hasEffects )
+    {
+        for ( size_t i=0; i<style.effects.size(); ++i )
+        {
+            if ( !style.effects[ i ].IsInner() )
+                continue;
+            if ( style.effects[ i ].IsBevel() )
+            {
+                CBevelEffect bevel;
+                if ( style.effects[ i ].ResolveBevel( m_parameters, scale, bevel ) )
+                    ok = m_renderer.DrawBevel( *m_target, 0, 0, m_device, rule, bevel, opacity, clip, m_policy ) && ok;
+            }
+            else
+            {
+                SShadowEffect inner;
+                if ( style.effects[ i ].Resolve( m_parameters, scale, inner ) )
+                    ok = m_renderer.DrawInnerShadow( *m_target, 0, 0, m_device, rule, inner, opacity, clip, m_policy ) && ok;
+            }
+        }
+    }
     if ( stroked )
         ok = m_renderer.FillFlattened( *m_target, 0, 0, m_strokeDevice, transform, FILLRULE_NON_ZERO, strokePaint, opacity, clip, m_policy ) && ok;
     return ok;

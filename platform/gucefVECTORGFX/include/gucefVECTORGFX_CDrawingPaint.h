@@ -88,7 +88,8 @@ enum EDrawingPaintKind
     DRAWINGPAINT_NONE      ,
     DRAWINGPAINT_SOLID     ,
     DRAWINGPAINT_LINEAR    ,
-    DRAWINGPAINT_RADIAL
+    DRAWINGPAINT_RADIAL    ,
+    DRAWINGPAINT_NOISE
 };
 typedef enum EDrawingPaintKind TDrawingPaintKind;
 
@@ -100,6 +101,9 @@ typedef enum EDrawingPaintKind TDrawingPaintKind;
  *  In the DataNode form of a parent a solid paint is the attribute 'name' ("#16304c", "$plate", "none") and a gradient a child
  *  node of that name: type (linear or radial), from and to ("x y"), centre, radius and focus, spread (pad, repeat, reflect),
  *  units (box or user) and a 'stops' child that has a child with offset and colour for every stop.
+ *
+ *  A noise paint (type "noise") has the attributes seed, scale (the size of the features of the first octave, as a part of the box with units box), octaves and persistence, and
+ *  the same 'stops' child: the colour is looked up at the value of fractal value noise, 0 .. 1.
  */
 class GUCEF_VECTORGFX_PUBLIC_CPP CDrawingPaint
 {
@@ -128,6 +132,9 @@ class GUCEF_VECTORGFX_PUBLIC_CPP CDrawingPaint
     void SetRadial( Float64 cx, Float64 cy, Float64 radius, Float64 fx, Float64 fy );
 
     void AddStop( Float32 offset, const CDrawingValue& colour );
+
+    /** Fractal value noise looked up in the stops; every value can be a parameter */
+    void SetNoise( const CDrawingValue& seed, const CDrawingValue& scale, const CDrawingValue& octaves, const CDrawingValue& persistence );
 
     void SetSpread( TSpreadMode spread );
 
@@ -166,6 +173,10 @@ class GUCEF_VECTORGFX_PUBLIC_CPP CDrawingPaint
     TSpreadMode m_spread;
     bool m_boundingBox;
     GUCEF::vector< SStop > m_stops;
+    CDrawingValue m_noiseSeed;
+    CDrawingValue m_noiseScale;
+    CDrawingValue m_noiseOctaves;
+    CDrawingValue m_noisePersistence;
 };
 
 /*-------------------------------------------------------------------------//

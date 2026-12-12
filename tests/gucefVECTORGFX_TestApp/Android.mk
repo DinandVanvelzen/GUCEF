@@ -27,6 +27,7 @@ LOCAL_SRC_FILES := \
   src/TestPathRenderer.cpp \
   src/TestRasterizer.cpp \
   src/TestShapePath.cpp \
+  src/TestSphere.cpp \
   src/TestStroker.cpp \
   src/TestSvgPathData.cpp \
   src/TestTessellator.cpp \
@@ -46,6 +47,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../platform/gucefMATH/src \
   $(MY_MODULE_PATH)/../../platform/gucefMT/include \
   $(MY_MODULE_PATH)/../../platform/gucefVECTORGFX/include \
+  $(MY_MODULE_PATH)/../../platform/gucefVECTORGFX/src \
   $(MY_MODULE_PATH)/../../platform/gucefVFS/include
 
 LOCAL_CFLAGS := -DGUCEF_VECTORGFX_TESTAPP_BUILD_MODULE -DMODULE_CONSENSUS_NAME=gucefVECTORGFX_TestApp -DMODULE_NAME=gucefVECTORGFX_TestApp
