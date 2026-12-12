@@ -124,6 +124,12 @@ function(GUCEF_config_common TARGETNAME)
     add_definitions( "/D_CRT_SECURE_NO_WARNINGS /wd4251 /nologo" )
   endif()
 
+  # A module can carry build settings that its generated build file cannot express, such as an optional library: they are in
+  # ModuleExtras.cmake in the root of the module, which is included here with TARGETNAME set
+  if (EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/ModuleExtras.cmake")
+    include("${CMAKE_CURRENT_SOURCE_DIR}/ModuleExtras.cmake")
+  endif ()
+
 endfunction(GUCEF_config_common)
 
 # setup library build
@@ -463,7 +469,7 @@ function(GUCEF_module_usage TARGETNAME)
       install(DIRECTORY "${SOURCE_INCLUDE_DIR}/" DESTINATION "${INSTALL_INCLUDE_DIR}"
         FILES_MATCHING
           PATTERN "*.h" PATTERN "*.hh" PATTERN "*.hpp" PATTERN "*.hxx"
-          PATTERN "*.inl" PATTERN "*.ipp" PATTERN "*.tcc" PATTERN "*.txx"
+          PATTERN "*.inl" PATTERN "*.ipp" PATTERN "*.tcc" PATTERN "*.txx" PATTERN "*.inc"
       )
     endif ()
   endforeach ()
@@ -623,11 +629,24 @@ endfunction(GUCEF_add_skipped_module)
 #   GUCEF_PACKAGE_PREFIX  the dirs the packages are unpacked in
 ######################################################################
 
-# Include dirs of another module: those of its package when the module is imported from one, else the given source dirs
+# Include dirs of another module: those of its package when the module is imported from one, else the given source dirs.
+# A module is imported from a package in a build of a target (GUCEF_PACKAGED_MODULES) and in a build of a single module
+# (an imported target found with find_package). The include dirs of an imported target which is linked come as system
+# include dirs, after the others: taking them here keeps them in the order of the modules, as in a build from source,
+# where headers of modules with the same file name (md5.h) are found in that order
 function(GUCEF_dependency_include_directories MODULE)
   get_property(_packaged GLOBAL PROPERTY GUCEF_PACKAGED_MODULES)
   list(FIND _packaged "${MODULE}" _found)
+  set(_imported FALSE)
   if (NOT _found EQUAL -1)
+    set(_imported TRUE)
+  elseif (TARGET ${MODULE})
+    get_target_property(_isImported ${MODULE} IMPORTED)
+    if (_isImported)
+      set(_imported TRUE)
+    endif ()
+  endif ()
+  if (_imported)
     include_directories($<TARGET_PROPERTY:${MODULE},INTERFACE_INCLUDE_DIRECTORIES>)
     return()
   endif ()
