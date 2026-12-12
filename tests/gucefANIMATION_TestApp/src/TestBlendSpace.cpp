@@ -650,6 +650,233 @@ PerformBlendSpaceTests( void )
         ERRORHERE;
     }
     GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "BlendSpace: 2D explicit triangles replace the triangulation, are turned counter-clockwise and refused when they have no area or a sample outside the set" )
+    try
+    {
+        // a unit square: its two diagonals are equally valid, the triangles given choose
+        const Float32 coordinates[] = { 0.0f, 0.0f,  1.0f, 0.0f,  1.0f, 1.0f,  0.0f, 1.0f };
+        const UInt32 triangles[] = { 0, 1, 3,  1, 2, 3 };
+        CBlendSpace2D space;
+        Float32 weights[ 4 ];
+        ASSERT_TRUE( space.BuildWithTriangles( coordinates, 4, triangles, 2 ) );
+        ASSERT_TRUE( 2 == space.GetTriangleCount() && 4 == space.GetSampleCount() );
+        ASSERT_TRUE( 0 < space.ComputeWeights( 0.25f, 0.25f, weights ) );
+        ASSERT_TRUE( fabsf( weights[ 0 ] - 0.5f ) < 1.0e-5f && fabsf( weights[ 1 ] - 0.25f ) < 1.0e-5f && 0.0f == weights[ 2 ] && fabsf( weights[ 3 ] - 0.25f ) < 1.0e-5f );
+        space.ComputeWeights( 0.75f, 0.75f, weights );
+        ASSERT_TRUE( 0.0f == weights[ 0 ] && fabsf( weights[ 1 ] - 0.25f ) < 1.0e-5f && fabsf( weights[ 2 ] - 0.5f ) < 1.0e-5f && fabsf( weights[ 3 ] - 0.25f ) < 1.0e-5f );
+
+        // outside: the closest point of the hull, (1, 0.5) on the edge between samples 1 and 2
+        space.ComputeWeights( 2.0f, 0.5f, weights );
+        ASSERT_TRUE( 0.0f == weights[ 0 ] && fabsf( weights[ 1 ] - 0.5f ) < 1.0e-5f && fabsf( weights[ 2 ] - 0.5f ) < 1.0e-5f && 0.0f == weights[ 3 ] );
+
+        // the other diagonal, with clockwise triangles
+        const UInt32 other[] = { 0, 3, 2,  0, 2, 1 };
+        ASSERT_TRUE( space.BuildWithTriangles( coordinates, 4, other, 2 ) );
+        space.ComputeWeights( 0.5f, 0.25f, weights );
+        ASSERT_TRUE( fabsf( weights[ 0 ] - 0.5f ) < 1.0e-5f && fabsf( weights[ 1 ] - 0.25f ) < 1.0e-5f && fabsf( weights[ 2 ] - 0.25f ) < 1.0e-5f && 0.0f == weights[ 3 ] );
+
+        const UInt32 outside[] = { 0, 1, 4 };
+        ASSERT_FALSE( space.BuildWithTriangles( coordinates, 4, outside, 1 ) );
+        ASSERT_TRUE( 0 == space.GetSampleCount() );
+        const UInt32 flat[] = { 0, 1, 1 };
+        ASSERT_FALSE( space.BuildWithTriangles( coordinates, 4, flat, 1 ) );
+        ASSERT_FALSE( space.BuildWithTriangles( coordinates, 4, triangles, 0 ) );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "BlendSpace: 2D grid weighs bilinearly over the cell of the position and clamps into the range" )
+    try
+    {
+        // grid points ( x-major ) hold one sample each: A at (0,0), B at (100,0), C at (0,100), D at (100,100)
+        const Float32 minimum[ 2 ] = { 0.0f, 0.0f };
+        const Float32 maximum[ 2 ] = { 100.0f, 100.0f };
+        const UInt32 divisions[ 2 ] = { 1, 1 };
+        const Int32 samples[] = { 0, -1, -1,  1, -1, -1,  2, -1, -1,  3, -1, -1 };
+        const Float32 gridWeights[] = { 1.0f, 0.0f, 0.0f,  1.0f, 0.0f, 0.0f,  1.0f, 0.0f, 0.0f,  1.0f, 0.0f, 0.0f };
+        CBlendSpace2D space;
+        Float32 weights[ 4 ];
+        ASSERT_TRUE( space.BuildGrid( 4, minimum, maximum, divisions, samples, gridWeights ) );
+        ASSERT_TRUE( space.IsGrid() && 4 == space.GetSampleCount() );
+        ASSERT_TRUE( 4 == space.ComputeWeights( 25.0f, 50.0f, weights ) );
+        ASSERT_TRUE( fabsf( weights[ 0 ] - 0.375f ) < 1.0e-5f && fabsf( weights[ 1 ] - 0.125f ) < 1.0e-5f && fabsf( weights[ 2 ] - 0.375f ) < 1.0e-5f && fabsf( weights[ 3 ] - 0.125f ) < 1.0e-5f );
+        ASSERT_TRUE( 1 == space.ComputeWeights( 500.0f, -50.0f, weights ) && 1.0f == weights[ 1 ] );
+
+        // a point that holds two samples with weights, a second cell column
+        const UInt32 wide[ 2 ] = { 2, 1 };
+        const Int32 wideSamples[] = { 0, -1, -1,  0, 1, -1,  1, -1, -1,  0, -1, -1,  0, 1, -1,  1, -1, -1 };
+        const Float32 wideWeights[] = { 1.0f, 0.0f, 0.0f,  0.5f, 0.5f, 0.0f,  1.0f, 0.0f, 0.0f,  1.0f, 0.0f, 0.0f,  0.5f, 0.5f, 0.0f,  1.0f, 0.0f, 0.0f };
+        ASSERT_TRUE( space.BuildGrid( 2, minimum, maximum, wide, wideSamples, wideWeights ) );
+        space.ComputeWeights( 50.0f, 10.0f, weights );
+        ASSERT_TRUE( fabsf( weights[ 0 ] - 0.5f ) < 1.0e-5f && fabsf( weights[ 1 ] - 0.5f ) < 1.0e-5f );
+
+        ASSERT_FALSE( space.BuildGrid( 4, minimum, maximum, divisions, GUCEF_NULL, gridWeights ) );
+        const UInt32 noCells[ 2 ] = { 0, 1 };
+        ASSERT_FALSE( space.BuildGrid( 4, minimum, maximum, noCells, samples, gridWeights ) );
+        const Int32 badSamples[] = { 0, -1, -1,  1, -1, -1,  2, -1, -1,  4, -1, -1 };
+        ASSERT_FALSE( space.BuildGrid( 4, minimum, maximum, divisions, badSamples, gridWeights ) );
+        ASSERT_FALSE( space.BuildGrid( 4, maximum, minimum, divisions, samples, gridWeights ) );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "BlendSpace: 1D grid weighs linearly between its grid points, merged per sample" )
+    try
+    {
+        // three grid points over [0, 200]: S0, half S0 and half S1, S1
+        const Int32 samples[] = { 0, -1, -1,  0, 1, -1,  1, -1, -1 };
+        const Float32 gridWeights[] = { 1.0f, 0.0f, 0.0f,  0.5f, 0.5f, 0.0f,  1.0f, 0.0f, 0.0f };
+        CBlendSpace1D space;
+        Float32 weights[ 2 ];
+        ASSERT_TRUE( space.BuildGrid( 2, 0.0f, 200.0f, 3, samples, gridWeights ) );
+        ASSERT_TRUE( space.IsGrid() && 2 == space.GetSampleCount() && 0.0f == space.GetMinimum() && 200.0f == space.GetMaximum() );
+        ASSERT_TRUE( 2 == space.ComputeWeights( 50.0f, weights ) );
+        ASSERT_TRUE( fabsf( weights[ 0 ] - 0.75f ) < 1.0e-5f && fabsf( weights[ 1 ] - 0.25f ) < 1.0e-5f );
+        ASSERT_TRUE( 1 == space.ComputeWeights( -10.0f, weights ) && 1.0f == weights[ 0 ] );
+        ASSERT_TRUE( 1 == space.ComputeWeights( 999.0f, weights ) && 1.0f == weights[ 1 ] );
+        space.ComputeWeights( 100.0f, weights );
+        ASSERT_TRUE( fabsf( weights[ 0 ] - 0.5f ) < 1.0e-5f && fabsf( weights[ 1 ] - 0.5f ) < 1.0e-5f );
+        ASSERT_FALSE( space.BuildGrid( 2, 0.0f, 200.0f, 1, samples, gridWeights ) );
+        ASSERT_FALSE( space.BuildGrid( 2, 5.0f, 5.0f, 3, samples, gridWeights ) );
+        const Int32 badSamples[] = { 0, -1, -1,  0, 2, -1,  1, -1, -1 };
+        ASSERT_FALSE( space.BuildGrid( 2, 0.0f, 200.0f, 3, badSamples, gridWeights ) );
+        ASSERT_TRUE( space.BuildGrid( 2, 0.0f, 200.0f, 3, samples, gridWeights ) );
+        const Float32 line[] = { 0.0f, 1.0f };
+        ASSERT_TRUE( space.Build( line, 2 ) && !space.IsGrid() );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "BlendSpace: Input filters of the window types average, linear, cubic and easeInOut follow the weights of the updates of the last seconds" )
+    try
+    {
+        // ten updates of 0 and then of 1, 0.1 s apart, over a window of 0.5 s
+        static const Float32 averageSteps[] = { 0.2f, 0.4f, 0.6f, 0.8f, 1.0f };
+        static const Float32 linearSteps[] = { 1.0f / 3.0f, 0.6f, 0.8f, 0.93333f, 1.0f };
+        CBlendSpaceInputFilter average;
+        average.Setup( CBlendSpaceInputFilter::TYPE_AVERAGE, 0.5f, 1.0f, 0.0f );
+        CBlendSpaceInputFilter linear;
+        linear.Setup( CBlendSpaceInputFilter::TYPE_LINEAR, 0.5f, 1.0f, 0.0f );
+        CBlendSpaceInputFilter cubic;
+        cubic.Setup( CBlendSpaceInputFilter::TYPE_CUBIC, 0.5f, 1.0f, 0.0f );
+        CBlendSpaceInputFilter eased;
+        eased.Setup( CBlendSpaceInputFilter::TYPE_EASEINOUT, 0.5f, 1.0f, 0.0f );
+        for ( UInt32 i=0; i<10; ++i )
+        {
+            ASSERT_TRUE( 0.0f == average.Update( 0.0f, 0.1f ) );
+            linear.Update( 0.0f, 0.1f );
+            cubic.Update( 0.0f, 0.1f );
+            eased.Update( 0.0f, 0.1f );
+        }
+        for ( UInt32 i=0; i<5; ++i )
+        {
+            const Float32 a = average.Update( 1.0f, 0.1f );
+            const Float32 l = linear.Update( 1.0f, 0.1f );
+            ASSERT_TRUE( fabsf( a - averageSteps[ i ] ) < 1.0e-5f );
+            ASSERT_TRUE( fabsf( l - linearSteps[ i ] ) < 1.0e-4f );
+            const Float32 c = cubic.Update( 1.0f, 0.1f );
+            const Float32 e = eased.Update( 1.0f, 0.1f );
+            if ( 0 == i )
+            {
+                ASSERT_TRUE( fabsf( c - 0.555556f ) < 1.0e-5f );
+                // alphas 1, 0.8, 0.6, 0.4, 0.2 through alpha^2 ( 3 - 2 alpha ): 1, 0.896, 0.648, 0.352, 0.104
+                ASSERT_TRUE( fabsf( e - 1.0f / 3.0f ) < 1.0e-5f );
+            }
+        }
+        // a filter without time or type returns its input; the window holds at most maxSamples updates
+        CBlendSpaceInputFilter none;
+        none.Setup( CBlendSpaceInputFilter::TYPE_AVERAGE, 0.0f, 1.0f, 0.0f );
+        ASSERT_TRUE( 3.0f == none.Update( 3.0f, 0.1f ) );
+        CBlendSpaceInputFilter small;
+        small.Setup( CBlendSpaceInputFilter::TYPE_AVERAGE, 100.0f, 1.0f, 0.0f, 2 );
+        small.Update( 0.0f, 0.1f );
+        small.Update( 2.0f, 0.1f );
+        ASSERT_TRUE( fabsf( small.Update( 4.0f, 0.1f ) - 3.0f ) < 1.0e-5f );
+        // reset makes the history one sample
+        average.Reset( 7.0f );
+        ASSERT_TRUE( fabsf( average.Update( 7.0f, 0.1f ) - 7.0f ) < 1.0e-5f );
+
+        CBlendSpaceInputFilter::EType type = CBlendSpaceInputFilter::TYPE_NONE;
+        ASSERT_TRUE( CBlendSpaceInputFilter::FromString( "easeInOut", type ) && CBlendSpaceInputFilter::TYPE_EASEINOUT == type );
+        ASSERT_TRUE( CBlendSpaceInputFilter::FromString( "SpringDamper", type ) && CBlendSpaceInputFilter::TYPE_SPRINGDAMPER == type );
+        ASSERT_TRUE( !CBlendSpaceInputFilter::FromString( "bouncy", type ) );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "BlendSpace: Input filters exponential and spring damper reach the input with the closed forms, the spring speed limit holds" )
+    try
+    {
+        CBlendSpaceInputFilter exponential;
+        exponential.Setup( CBlendSpaceInputFilter::TYPE_EXPONENTIAL, 1.0f, 1.0f, 0.0f );
+        exponential.Reset( 0.0f );
+        ASSERT_TRUE( fabsf( exponential.Update( 1.0f, 0.1f ) - ( 1.0f - expf( -0.1f ) ) ) < 1.0e-6f );
+
+        // critical damping: x = 1 - ( 1 + w t ) e^( -w t ) for a step input at t = 0
+        static const Float32 omega = 2.0f * Pi;
+        CBlendSpaceInputFilter critical;
+        critical.Setup( CBlendSpaceInputFilter::TYPE_SPRINGDAMPER, 1.0f, 1.0f, 0.0f );
+        critical.Reset( 0.0f );
+        Float32 value = 0.0f;
+        for ( UInt32 i=0; i<60; ++i )
+            value = critical.Update( 1.0f, 1.0f / 60.0f );
+        ASSERT_TRUE( fabsf( value - ( 1.0f - ( 1.0f + omega ) * expf( -omega ) ) ) < 1.0e-4f );
+
+        // the closed form does not depend on how the time is divided
+        CBlendSpaceInputFilter coarse;
+        coarse.Setup( CBlendSpaceInputFilter::TYPE_SPRINGDAMPER, 1.0f, 1.0f, 0.0f );
+        coarse.Reset( 0.0f );
+        ASSERT_TRUE( fabsf( coarse.Update( 1.0f, 1.0f ) - value ) < 1.0e-4f );
+
+        // under damped: overshoots the input, over damped: does not and is slower than critical
+        CBlendSpaceInputFilter springy;
+        springy.Setup( CBlendSpaceInputFilter::TYPE_SPRINGDAMPER, 1.0f, 0.2f, 0.0f );
+        springy.Reset( 0.0f );
+        Float32 highest = 0.0f;
+        for ( UInt32 i=0; i<120; ++i )
+        {
+            const Float32 v = springy.Update( 1.0f, 1.0f / 60.0f );
+            highest = v > highest ? v : highest;
+        }
+        ASSERT_TRUE( highest > 1.2f );
+        CBlendSpaceInputFilter heavy;
+        heavy.Setup( CBlendSpaceInputFilter::TYPE_SPRINGDAMPER, 1.0f, 3.0f, 0.0f );
+        heavy.Reset( 0.0f );
+        Float32 slow = 0.0f;
+        for ( UInt32 i=0; i<60; ++i )
+        {
+            slow = heavy.Update( 1.0f, 1.0f / 60.0f );
+            ASSERT_TRUE( slow <= 1.0f );
+        }
+        ASSERT_TRUE( slow < value && slow > 0.0f );
+
+        // the speed limit
+        CBlendSpaceInputFilter limited;
+        limited.Setup( CBlendSpaceInputFilter::TYPE_SPRINGDAMPER, 1.0f, 1.0f, 0.5f );
+        limited.Reset( 0.0f );
+        Float32 reached = 0.0f;
+        for ( UInt32 i=0; i<60; ++i )
+            reached = limited.Update( 1.0f, 1.0f / 60.0f );
+        ASSERT_TRUE( reached <= 0.5f + 1.0e-4f && reached > 0.1f );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
 }
 
 /*-------------------------------------------------------------------------*/

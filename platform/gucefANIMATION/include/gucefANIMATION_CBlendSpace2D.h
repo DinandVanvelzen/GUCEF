@@ -58,7 +58,12 @@ namespace ANIMATION {
  *    sample falls off by the distance in magnitude and in angle from it towards every other sample, so directions
  *    blend by angle rather than through the inside of a triangle. Any number of samples can weigh.
  *  In both modes the weights are not negative, sum to 1 and are exactly 1 for a sample at its own position.
- *  Build() allocates; ComputeWeights() is realtime-safe.
+ *  Two more ways to set up the weights:
+ *  - BuildWithTriangles(): the triangulated mode with the triangles given instead of computed (the triangulation of a
+ *    set of cocircular points, such as a square grid of samples, is ambiguous; an authoring tool fixes it).
+ *  - BuildGrid(): a grid of points over a range of both axes, each point holding up to three samples with a weight; a
+ *    position weighs bilinearly over the four points of its cell.
+ *  Build(), BuildWithTriangles() and BuildGrid() allocate; ComputeWeights() is realtime-safe.
  */
 class GUCEF_ANIMATION_PUBLIC_CPP CBlendSpace2D
 {
@@ -74,13 +79,37 @@ class GUCEF_ANIMATION_PUBLIC_CPP CBlendSpace2D
      */
     bool Build( const Float32* coordinates, UInt32 count, TBlendSpace2DMode mode = BLENDSPACE2DMODE_TRIANGULATED );
 
+    /**
+     *  Sets the sample points and the triangles (triangulated mode). The triangles are counter-clockwise afterwards
+     *  (a clockwise one is turned), the hull edges are the edges that one triangle uses. Allocates.
+     *
+     *  @param triangles  three sample indices per triangle, 'triangleCount' triangles
+     *  @return false, with no samples, for a count or triangle count of 0, a coordinate that is not finite, an index at
+     *          or above 'count' or a triangle with an area of 1e-9 or less
+     */
+    bool BuildWithTriangles( const Float32* coordinates, UInt32 count, const UInt32* triangles, UInt32 triangleCount );
+
+    /**
+     *  Grid of (divisions[ 0 ] + 1) * (divisions[ 1 ] + 1) points over [minimum[ 0 ], maximum[ 0 ]] x [minimum[ 1 ],
+     *  maximum[ 1 ]], x-major: the point ( x, y ) is element x + y * ( divisions[ 0 ] + 1 ). Each element has 3 entries
+     *  in 'elementSamples' and 'elementWeights' (sample -1 = unused). A position is clamped into the range and weighs
+     *  bilinearly over the 4 points of its cell; the weights of a sample are merged and normalised to 1. Allocates.
+     *
+     *  @return false, with no samples, for a division of 0, a range that is empty or not finite, a sample index at or
+     *          above 'sampleCount' or a weight that is negative or not finite
+     */
+    bool BuildGrid( UInt32 sampleCount, const Float32 minimum[ 2 ], const Float32 maximum[ 2 ], const UInt32 divisions[ 2 ], const Int32* elementSamples, const Float32* elementWeights );
+
+    /** Whether the weights come from a grid (BuildGrid()) */
+    bool IsGrid( void ) const GUCEF_ANIMATION_REALTIME_CONTEXT;
+
     void Clear( void );
 
     UInt32 GetSampleCount( void ) const GUCEF_ANIMATION_REALTIME_CONTEXT;
 
     TBlendSpace2DMode GetMode( void ) const GUCEF_ANIMATION_REALTIME_CONTEXT;
 
-    /** 'sample' must be below GetSampleCount() */
+    /** 'sample' must be below GetSampleCount(); a grid has no positions of samples: the minimum of the range */
     Float32 GetX( UInt32 sample ) const GUCEF_ANIMATION_REALTIME_CONTEXT;
     Float32 GetY( UInt32 sample ) const GUCEF_ANIMATION_REALTIME_CONTEXT;
 
@@ -108,6 +137,8 @@ class GUCEF_ANIMATION_PUBLIC_CPP CBlendSpace2D
     typedef GUCEF::vector< UInt32 > TUInt32Vector;
 
     UInt32 ComputeTriangulatedWeights( Float64 x, Float64 y, Float32* weights ) const GUCEF_ANIMATION_REALTIME_CONTEXT;
+    UInt32 ComputeGridWeights( Float64 x, Float64 y, Float32* weights ) const GUCEF_ANIMATION_REALTIME_CONTEXT;
+    void BuildHullEdges( void );
     UInt32 ComputeDirectionalWeights( Float64 x, Float64 y, Float32* weights ) const GUCEF_ANIMATION_REALTIME_CONTEXT;
 
     private:
@@ -120,6 +151,16 @@ class GUCEF_ANIMATION_PUBLIC_CPP CBlendSpace2D
     Float64 m_lineAxis[ 2 ];        /**< the direction of the line divided by its squared length */
     TBlendSpace2DMode m_mode;
     bool m_degenerate;
+
+    typedef GUCEF::vector< Int32 > TInt32Vector;
+
+    bool m_grid;
+    UInt32 m_gridSampleCount;
+    UInt32 m_gridDivisions[ 2 ];
+    Float32 m_gridMinimum[ 2 ];
+    Float32 m_gridMaximum[ 2 ];
+    TInt32Vector m_gridSamples;     /**< 3 per grid point, -1 = unused */
+    TFloat32Vector m_gridWeights;   /**< 3 per grid point */
 };
 
 /*-------------------------------------------------------------------------//

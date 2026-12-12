@@ -183,6 +183,15 @@ class GUCEF_ANIMATION_PUBLIC_CPP CIAnimationGraphNode
     /** The play position as a share of the length, for nodes that play: 0 by default */
     virtual Float32 GetNormalizedTime( void ) const GUCEF_ANIMATION_REALTIME_CONTEXT;
 
+    /** The seconds one pass through the content takes at the current speed, 0 when it is not known (0 by default) */
+    virtual Float32 GetDuration( void ) const GUCEF_ANIMATION_REALTIME_CONTEXT;
+
+    /**
+     *  Moves the content to a share of its length without playing (the start of a transition that has an offset). Nodes
+     *  that do not play (procedural, state machine) keep their time. Default: no effect
+     */
+    virtual void SetNormalizedTime( Float32 time ) GUCEF_ANIMATION_REALTIME_CONTEXT;
+
     /**
      *  Whether the pose of the node depends on the history of updates and not only on the time since Reset() with
      *  constant parameters (state machines, crossfades, stateful modifiers); its inputs are asked separately. False

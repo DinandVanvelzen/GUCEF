@@ -418,7 +418,7 @@ PerformSkeletonDefinitionTests( void )
         ASSERT_TRUE( back.Deserialize( node, settings ) );
         ASSERT_TRUE( SameSkeleton( skeleton, back ) );
 
-        node.SetAttribute( "version", static_cast< CORE::UInt32 >( 2 ) );
+        node.SetAttribute( "version", static_cast< CORE::UInt32 >( CSkeletonDefinition::FormatVersion + 1 ) );
         CSkeletonDefinition untouched( skeleton );
         ASSERT_FALSE( untouched.Deserialize( node, settings ) );
         ASSERT_TRUE( SameSkeleton( skeleton, untouched ) );

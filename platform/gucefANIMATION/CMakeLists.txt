@@ -58,6 +58,7 @@ set( HEADER_FILES
   include/gucefANIMATION_CBlendNode.h
   include/gucefANIMATION_CBlendSpace1D.h
   include/gucefANIMATION_CBlendSpace2D.h
+  include/gucefANIMATION_CBlendSpaceInputFilter.h
   include/gucefANIMATION_CBlendSpaceNode.h
   include/gucefANIMATION_CBoneMask.h
   include/gucefANIMATION_CBoneMaskBuilder.h
@@ -66,11 +67,14 @@ set( HEADER_FILES
   include/gucefANIMATION_CBreathingGenerator.h
   include/gucefANIMATION_CBreathingModifier.h
   include/gucefANIMATION_CChainResampler.h
+  include/gucefANIMATION_CChainRetargetProcessor.h
   include/gucefANIMATION_CClipBaker.h
   include/gucefANIMATION_CClipBinding.h
   include/gucefANIMATION_CClipNode.h
   include/gucefANIMATION_CClipQualityAnalyzer.h
   include/gucefANIMATION_CExternalPoseNode.h
+  include/gucefANIMATION_CFullBodyIkModifier.h
+  include/gucefANIMATION_CFullBodyIkSolver.h
   include/gucefANIMATION_CGucAnimBinaryCodec.h
   include/gucefANIMATION_CGucAnimJsonCodec.h
   include/gucefANIMATION_CGucSkelJsonCodec.h
@@ -82,6 +86,7 @@ set( HEADER_FILES
   include/gucefANIMATION_CIAnimationParallelExecutor.h
   include/gucefANIMATION_CIPoseModifier.h
   include/gucefANIMATION_CIProceduralClipGenerator.h
+  include/gucefANIMATION_CIkRigDefinition.h
   include/gucefANIMATION_CJointLimit.h
   include/gucefANIMATION_CLayerNode.h
   include/gucefANIMATION_CLookAtModifier.h
@@ -104,7 +109,9 @@ set( HEADER_FILES
   include/gucefANIMATION_CReferencePoseSolver.h
   include/gucefANIMATION_CRemoveKeyCommand.h
   include/gucefANIMATION_CRetargetBinding.h
+  include/gucefANIMATION_CRetargetNode.h
   include/gucefANIMATION_CRetargeter.h
+  include/gucefANIMATION_CRetargeterDefinition.h
   include/gucefANIMATION_CRigAliasTable.h
   include/gucefANIMATION_CRigAutoMapper.h
   include/gucefANIMATION_CRigBuiltInData.h
@@ -115,6 +122,7 @@ set( HEADER_FILES
   include/gucefANIMATION_CRigProfile.h
   include/gucefANIMATION_CRigProfileJsonCodec.h
   include/gucefANIMATION_CRigProfileRegistry.h
+  include/gucefANIMATION_CRigProgramDefinition.h
   include/gucefANIMATION_CRigRole.h
   include/gucefANIMATION_CRigStructureMatcher.h
   include/gucefANIMATION_CRigSynonymTable.h
@@ -147,6 +155,7 @@ set( HEADER_FILES
   include/gucefANIMATION_CTimeWindowEventCollector.h
   include/gucefANIMATION_CTrackSampler.h
   include/gucefANIMATION_CTransformHierarchySolver.h
+  include/gucefANIMATION_CTranslationRetarget.h
   include/gucefANIMATION_CTwoBoneIkModifier.h
   include/gucefANIMATION_CTwoBoneIkSolver.h
   include/gucefANIMATION_CVectorTrack.h
@@ -205,6 +214,7 @@ set( SOURCE_FILES
   src/gucefANIMATION_CBlendNode.cpp
   src/gucefANIMATION_CBlendSpace1D.cpp
   src/gucefANIMATION_CBlendSpace2D.cpp
+  src/gucefANIMATION_CBlendSpaceInputFilter.cpp
   src/gucefANIMATION_CBlendSpaceNode.cpp
   src/gucefANIMATION_CBoneMask.cpp
   src/gucefANIMATION_CBoneMaskBuilder.cpp
@@ -213,11 +223,14 @@ set( SOURCE_FILES
   src/gucefANIMATION_CBreathingGenerator.cpp
   src/gucefANIMATION_CBreathingModifier.cpp
   src/gucefANIMATION_CChainResampler.cpp
+  src/gucefANIMATION_CChainRetargetProcessor.cpp
   src/gucefANIMATION_CClipBaker.cpp
   src/gucefANIMATION_CClipBinding.cpp
   src/gucefANIMATION_CClipNode.cpp
   src/gucefANIMATION_CClipQualityAnalyzer.cpp
   src/gucefANIMATION_CExternalPoseNode.cpp
+  src/gucefANIMATION_CFullBodyIkModifier.cpp
+  src/gucefANIMATION_CFullBodyIkSolver.cpp
   src/gucefANIMATION_CGucAnimBinaryCodec.cpp
   src/gucefANIMATION_CGucAnimJsonCodec.cpp
   src/gucefANIMATION_CGucSkelJsonCodec.cpp
@@ -229,6 +242,7 @@ set( SOURCE_FILES
   src/gucefANIMATION_CIAnimationParallelExecutor.cpp
   src/gucefANIMATION_CIPoseModifier.cpp
   src/gucefANIMATION_CIProceduralClipGenerator.cpp
+  src/gucefANIMATION_CIkRigDefinition.cpp
   src/gucefANIMATION_CJointLimit.cpp
   src/gucefANIMATION_CLayerNode.cpp
   src/gucefANIMATION_CLookAtModifier.cpp
@@ -251,7 +265,9 @@ set( SOURCE_FILES
   src/gucefANIMATION_CReferencePoseSolver.cpp
   src/gucefANIMATION_CRemoveKeyCommand.cpp
   src/gucefANIMATION_CRetargetBinding.cpp
+  src/gucefANIMATION_CRetargetNode.cpp
   src/gucefANIMATION_CRetargeter.cpp
+  src/gucefANIMATION_CRetargeterDefinition.cpp
   src/gucefANIMATION_CRigAliasTable.cpp
   src/gucefANIMATION_CRigAutoMapper.cpp
   src/gucefANIMATION_CRigBuiltInData.cpp
@@ -262,6 +278,7 @@ set( SOURCE_FILES
   src/gucefANIMATION_CRigProfile.cpp
   src/gucefANIMATION_CRigProfileJsonCodec.cpp
   src/gucefANIMATION_CRigProfileRegistry.cpp
+  src/gucefANIMATION_CRigProgramDefinition.cpp
   src/gucefANIMATION_CRigRole.cpp
   src/gucefANIMATION_CRigStructureMatcher.cpp
   src/gucefANIMATION_CRigSynonymTable.cpp
@@ -293,6 +310,7 @@ set( SOURCE_FILES
   src/gucefANIMATION_CTimeWindowEventCollector.cpp
   src/gucefANIMATION_CTrackSampler.cpp
   src/gucefANIMATION_CTransformHierarchySolver.cpp
+  src/gucefANIMATION_CTranslationRetarget.cpp
   src/gucefANIMATION_CTwoBoneIkModifier.cpp
   src/gucefANIMATION_CTwoBoneIkSolver.cpp
   src/gucefANIMATION_CVectorTrack.cpp

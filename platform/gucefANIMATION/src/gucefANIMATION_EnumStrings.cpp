@@ -50,6 +50,7 @@ static const char* const g_definitionKindNames[ ANIMATIONDEFINITIONKIND_COUNT ] 
 static const char* const g_roleKindNames[ ROLEKIND_COUNT ] = { "bone", "chain", "derived" };
 static const char* const g_roleSideNames[ ROLESIDE_COUNT ] = { "center", "left", "right" };
 static const char* const g_roleTranslationNames[ ROLETRANSLATION_COUNT ] = { "none", "scaled", "absolute" };
+static const char* const g_translationRetargetNames[ TRANSLATIONRETARGET_COUNT ] = { "animation", "skeleton", "animationScaled", "animationRelative", "orientAndScale" };
 static const char* const g_unmappedBoneModeNames[ UNMAPPEDBONEMODE_COUNT ] = { "reference", "bind" };
 static const char* const g_boneSideSourceNames[ BONESIDESOURCE_COUNT ] = { "none", "word", "prefix", "suffix", "inherited", "conflict" };
 static const char* const g_mappingReasonNames[ MAPPINGREASON_COUNT ] = { "alias", "synonym", "topology", "symmetry", "geometry", "importer-hint", "side-conflict", "ambiguous" };
@@ -331,6 +332,29 @@ FromString( const CORE::CString& text, TRoleTranslationPolicy& policy )
 /*-------------------------------------------------------------------------*/
 
 const char*
+ToString( TTranslationRetargetMode mode )
+{GUCEF_TRACE;
+
+    const Int32 index = static_cast< Int32 >( mode );
+    return index >= 0 && index < TRANSLATIONRETARGET_COUNT ? g_translationRetargetNames[ index ] : "unknown";
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+FromString( const CORE::CString& text, TTranslationRetargetMode& mode )
+{GUCEF_TRACE;
+
+    const Int32 index = FindName( text, g_translationRetargetNames, TRANSLATIONRETARGET_COUNT );
+    if ( index < 0 )
+        return false;
+    mode = static_cast< TTranslationRetargetMode >( index );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const char*
 ToString( TUnmappedBoneMode mode )
 {GUCEF_TRACE;
 
@@ -518,6 +542,8 @@ CORE::CString
 EasingToString( MATH::TEasingFunction function )
 {GUCEF_TRACE;
 
+    if ( MATH::EASING_SMOOTHSTEP == function )
+        return CORE::CString( "SmoothStep" );
     const Int32 index = static_cast< Int32 >( function ) - 1;
     if ( index < 0 || index >= 30 )
         return CORE::CString( "Linear" );
@@ -536,6 +562,11 @@ EasingFromString( const CORE::CString& text, MATH::TEasingFunction& function )
     if ( text.Equals( "Linear", false ) )
     {
         function = MATH::EASING_LINEAR;
+        return true;
+    }
+    if ( text.Equals( "SmoothStep", false ) )
+    {
+        function = MATH::EASING_SMOOTHSTEP;
         return true;
     }
     for ( Int32 index=0; index<30; ++index )

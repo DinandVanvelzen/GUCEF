@@ -220,6 +220,27 @@ ReadStringListMapMember( const CORE::CDataNode& node, const char* name, GUCEF::m
 /*-------------------------------------------------------------------------*/
 
 bool
+ReadTransformTolerant( const CORE::CDataNode& node, MATH::TFloat32Transform3D& transform )
+{GUCEF_TRACE;
+
+    CORE::CDataNodeSerializableSettings settings;
+    MATH::TFloat32Transform3D parsed;
+    const CORE::CDataNode* positionNode = node.FindChild( "position" );
+    if ( GUCEF_NULL != positionNode && !parsed.position.Deserialize( *positionNode, settings ) )
+        return false;
+    const CORE::CDataNode* rotationNode = node.FindChild( "rotation" );
+    if ( GUCEF_NULL != rotationNode && !parsed.rotation.Deserialize( *rotationNode, settings ) )
+        return false;
+    const CORE::CDataNode* scaleNode = node.FindChild( "scale" );
+    if ( GUCEF_NULL != scaleNode && !parsed.scale.Deserialize( *scaleNode, settings ) )
+        return false;
+    transform = parsed;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CheckDocumentFormat( const CORE::CDataNode& node, const char* format, UInt32 highestVersion )
 {GUCEF_TRACE;
 

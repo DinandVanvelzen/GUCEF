@@ -49,6 +49,7 @@
 #include "TestSkeletonInstance.h"
 #include "TestOgreImport.h"
 #include "TestPoseApplier.h"
+#include "TestMorphWeights.h"
 #include "TestSocketEffects.h"
 
 /*-------------------------------------------------------------------------//
@@ -102,6 +103,7 @@ GUCEF_OSMAIN_BEGIN
             PerformSkeletonWithoutRenderSystemTests();
             PerformOgreImportTests();
             PerformPoseApplierTests();
+            PerformMorphWeightTests();
         }
         TearDownCookingOgre();
 

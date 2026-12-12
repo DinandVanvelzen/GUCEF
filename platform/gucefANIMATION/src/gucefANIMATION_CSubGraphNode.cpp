@@ -162,6 +162,23 @@ CSubGraphNode::GetNormalizedTime( void ) const GUCEF_ANIMATION_REALTIME_CONTEXT
 
 /*-------------------------------------------------------------------------*/
 
+Float32
+CSubGraphNode::GetDuration( void ) const GUCEF_ANIMATION_REALTIME_CONTEXT
+{
+    return GUCEF_NULL != m_input ? m_input->GetDuration() : 0.0f;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CSubGraphNode::SetNormalizedTime( Float32 time ) GUCEF_ANIMATION_REALTIME_CONTEXT
+{
+    if ( GUCEF_NULL != m_input )
+        m_input->SetNormalizedTime( time );
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CSubGraphNode::HasEnded( void ) const GUCEF_ANIMATION_REALTIME_CONTEXT
 {

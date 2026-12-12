@@ -112,6 +112,9 @@ class GUCEF_ANIMATION_PUBLIC_CPP CStateMachineNode : public CIAnimationGraphNode
     /** The normalised time of the current state */
     virtual Float32 GetNormalizedTime( void ) const GUCEF_ANIMATION_REALTIME_CONTEXT GUCEF_VIRTUAL_OVERRIDE;
 
+    /** The seconds one pass through the content takes at the current speed, 0 when it is not known */
+    virtual Float32 GetDuration( void ) const GUCEF_ANIMATION_REALTIME_CONTEXT GUCEF_VIRTUAL_OVERRIDE;
+
     /** Whether the current state ended */
     virtual bool HasEnded( void ) const GUCEF_ANIMATION_REALTIME_CONTEXT GUCEF_VIRTUAL_OVERRIDE;
 
@@ -149,6 +152,7 @@ class GUCEF_ANIMATION_PUBLIC_CPP CStateMachineNode : public CIAnimationGraphNode
         Int32 transition;               /**< the index of the transition into the state, -1 for the base */
         UInt32 from;                    /**< the state the transition fired from */
         Float32 elapsed;
+        Float32 duration;               /**< seconds of the blend: the transition's, or its share of the length of the source */
         Float32 alpha;                  /**< the eased blend towards the state */
         Float32 weight;                 /**< the share of the state in the pose */
         bool ended;                     /**< TransitionEndedEvent sent (interrupted) */
@@ -157,12 +161,15 @@ class GUCEF_ANIMATION_PUBLIC_CPP CStateMachineNode : public CIAnimationGraphNode
     typedef GUCEF::vector< SEntry > TEntryVector;
     typedef GUCEF::vector< CIAnimationGraphNode* > TNodeVector;
     typedef GUCEF::vector< Float32 > TFloat32Vector;
+    typedef GUCEF::vector< UInt32 > TUInt32Vector;
 
     void StartAtEntry( void ) GUCEF_ANIMATION_REALTIME_CONTEXT;
     void AdvanceTransitions( SUpdateContext& context, Float32 dt ) GUCEF_ANIMATION_REALTIME_CONTEXT;
     void ComputeWeights( void ) GUCEF_ANIMATION_REALTIME_CONTEXT;
     bool TryTransitions( SUpdateContext& context, UInt32 source, Int32 running ) GUCEF_ANIMATION_REALTIME_CONTEXT;
     bool IsExitTimeReached( UInt32 state, Float32 exitTime ) const GUCEF_ANIMATION_REALTIME_CONTEXT;
+    bool IsExitRemainingReached( UInt32 state, Float32 seconds ) const GUCEF_ANIMATION_REALTIME_CONTEXT;
+    void RestartState( UInt32 state, Float32 offset ) GUCEF_ANIMATION_REALTIME_CONTEXT;
     void StartTransition( SUpdateContext& context, UInt32 transition, UInt32 source ) GUCEF_ANIMATION_REALTIME_CONTEXT;
     bool IsInStack( UInt32 state ) const GUCEF_ANIMATION_REALTIME_CONTEXT;
     void Freeze( SUpdateContext& context, UInt32 count ) GUCEF_ANIMATION_REALTIME_CONTEXT;
@@ -179,6 +186,7 @@ class GUCEF_ANIMATION_PUBLIC_CPP CStateMachineNode : public CIAnimationGraphNode
     Float32 m_frozenWeight;
     TFloat32Vector m_stateWeights;
     TFloat32Vector m_previousTimes;     /**< per state, its normalised time before the update of this update */
+    TUInt32Vector m_loops;              /**< per state, the loops it completed since it started */
     UInt32 m_nodeIndex;
     bool m_enterPending;
     UInt32 m_transitionsStarted;

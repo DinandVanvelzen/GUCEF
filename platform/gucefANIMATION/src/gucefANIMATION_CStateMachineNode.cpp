@@ -110,6 +110,7 @@ CStateMachineNode::CStateMachineNode( void )
     , m_frozenWeight( 0.0f )
     , m_stateWeights()
     , m_previousTimes()
+    , m_loops()
     , m_nodeIndex( 0 )
     , m_enterPending( false )
     , m_transitionsStarted( 0 )
@@ -168,6 +169,7 @@ CStateMachineNode::Instantiate( const CAnimationGraphNodeDefinition& definition,
     empty.transition = -1;
     empty.from = 0;
     empty.elapsed = 0.0f;
+    empty.duration = 0.0f;
     empty.alpha = 1.0f;
     empty.weight = 0.0f;
     empty.ended = false;
@@ -175,6 +177,7 @@ CStateMachineNode::Instantiate( const CAnimationGraphNodeDefinition& definition,
     m_frozenPose.Reserve( context.skeleton->GetBoneCount() );
     m_stateWeights.assign( stateCount, 0.0f );
     m_previousTimes.assign( stateCount, 0.0f );
+    m_loops.assign( stateCount, 0 );
     m_transitionsStarted = 0;
     m_freezes = 0;
     StartAtEntry();
@@ -208,7 +211,10 @@ CStateMachineNode::Reset( void )
 {GUCEF_TRACE;
 
     for ( size_t s=0; s<m_states.size(); ++s )
+    {
         m_states[ s ]->Reset();
+        m_loops[ s ] = 0;
+    }
     if ( !m_entries.empty() )
         StartAtEntry();
 }
@@ -237,7 +243,11 @@ CStateMachineNode::Update( SUpdateContext& context, Float32 weight ) GUCEF_ANIMA
     {
         const SEntry& entry = m_entries[ e ];
         if ( entry.weight > 0.0f )
+        {
             m_states[ entry.state ]->UpdateNode( context, weight * entry.weight );
+            if ( m_states[ entry.state ]->GetNormalizedTime() < m_previousTimes[ entry.state ] )
+                ++m_loops[ entry.state ];
+        }
     }
 
     // the candidates: those of the current state, or while a transition runs those its interruption mode allows
@@ -283,13 +293,13 @@ CStateMachineNode::AdvanceTransitions( SUpdateContext& context, Float32 dt ) GUC
         SEntry& entry = m_entries[ e ];
         const CAnimationStateMachineDefinition::STransition& transition = m_definition.GetTransition( static_cast< UInt32 >( entry.transition ) );
         entry.elapsed += dt;
-        if ( !( transition.duration > 0.0f ) || entry.elapsed >= transition.duration )
+        if ( !( entry.duration > 0.0f ) || entry.elapsed >= entry.duration )
         {
             entry.alpha = 1.0f;
             completed = static_cast< Int32 >( e );
         }
         else
-            entry.alpha = MATH::Ease( transition.curve, entry.elapsed / transition.duration );
+            entry.alpha = MATH::Ease( transition.curve, entry.elapsed / entry.duration );
     }
     if ( completed < 0 )
         return;
@@ -346,8 +356,44 @@ CStateMachineNode::IsExitTimeReached( UInt32 state, Float32 exitTime ) const GUC
     const bool wrapped = now < before;
     if ( exitTime < 1.0f )
         return now >= exitTime || ( wrapped && exitTime > before );
+    if ( exitTime > 1.0f )
+    {
+        // once, at that share of the time counted over the loops since the state started
+        return static_cast< Float32 >( m_loops[ state ] ) + now >= exitTime;
+    }
     // the end of a loop
     return wrapped;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CStateMachineNode::IsExitRemainingReached( UInt32 state, Float32 seconds ) const GUCEF_ANIMATION_REALTIME_CONTEXT
+{
+    const CIAnimationGraphNode* node = m_states[ state ];
+    if ( node->HasEnded() )
+        return true;
+
+    // the same crossing rule as an exit time, at the share of the length that leaves 'seconds' to the end
+    const Float32 length = node->GetDuration();
+    if ( !( length > 0.0f ) )
+        return false;
+    const Float32 share = 1.0f - seconds / length;
+    if ( !( share > 0.0f ) )
+        return true;
+    return IsExitTimeReached( state, share );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CStateMachineNode::RestartState( UInt32 state, Float32 offset ) GUCEF_ANIMATION_REALTIME_CONTEXT
+{
+    m_states[ state ]->Reset();
+    if ( offset > 0.0f )
+        m_states[ state ]->SetNormalizedTime( offset );
+    m_previousTimes[ state ] = offset;
+    m_loops[ state ] = 0;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -368,6 +414,8 @@ CStateMachineNode::TryTransitions( SUpdateContext& context, UInt32 source, Int32
         if ( CAnimationStateMachineDefinition::AnyState == transition.from && transition.to == current && !transition.canTransitionToSelf )
             continue;
         if ( transition.hasExitTime && !IsExitTimeReached( source, transition.exitTime ) )
+            continue;
+        if ( transition.hasExitRemaining && !IsExitRemainingReached( source, transition.exitRemaining ) )
             continue;
         Int32 group = -1;
         if ( !transition.conditions.IsEmpty() )
@@ -413,18 +461,23 @@ CStateMachineNode::StartTransition( SUpdateContext& context, UInt32 transitionIn
     context.instance->AddTransitionStarted( m_nodeIndex, source, to, running );
     ++m_transitionsStarted;
 
-    if ( !( transition.duration > 0.0f ) )
+    // the blend lasts its duration, or its share of the length of the source at this moment
+    Float32 duration = transition.duration;
+    if ( transition.hasDurationFraction )
+        duration = transition.durationFraction * m_states[ source ]->GetDuration();
+
+    if ( !( duration > 0.0f ) )
     {
         // a cut: every state leaves, the destination starts alone
         RemoveOldest( context, m_entryCount );
         m_hasFrozen = false;
-        m_states[ to ]->Reset();
-        m_previousTimes[ to ] = 0.0f;
+        RestartState( to, transition.offset );
         SEntry& base = m_entries[ 0 ];
         base.state = to;
         base.transition = -1;
         base.from = source;
         base.elapsed = 0.0f;
+        base.duration = 0.0f;
         base.alpha = 1.0f;
         base.weight = 1.0f;
         base.ended = true;
@@ -445,13 +498,13 @@ CStateMachineNode::StartTransition( SUpdateContext& context, UInt32 transitionIn
         if ( runningCount + 1 > m_definition.GetStackCapacity() )
             Freeze( context, m_hasFrozen ? 1 : 2 );
     }
-    m_states[ to ]->Reset();
-    m_previousTimes[ to ] = 0.0f;
+    RestartState( to, transition.offset );
     SEntry& entry = m_entries[ m_entryCount++ ];
     entry.state = to;
     entry.transition = static_cast< Int32 >( transitionIndex );
     entry.from = source;
     entry.elapsed = 0.0f;
+    entry.duration = duration;
     entry.alpha = MATH::Ease( transition.curve, 0.0f );
     entry.weight = 0.0f;
     entry.ended = false;
@@ -563,6 +616,14 @@ CStateMachineNode::GetNormalizedTime( void ) const GUCEF_ANIMATION_REALTIME_CONT
 
 /*-------------------------------------------------------------------------*/
 
+Float32
+CStateMachineNode::GetDuration( void ) const GUCEF_ANIMATION_REALTIME_CONTEXT
+{
+    return 0 == m_entryCount ? 0.0f : m_states[ m_entries[ m_entryCount - 1 ].state ]->GetDuration();
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CStateMachineNode::HasEnded( void ) const GUCEF_ANIMATION_REALTIME_CONTEXT
 {
@@ -617,7 +678,7 @@ CStateMachineNode::FillDebugState( UInt32 nodeIndex, UInt32 /*updateSerial*/, CA
             record.transitionFrom = static_cast< Int32 >( entry.from );
             record.transitionProgress = entry.alpha;
             record.transitionElapsed = entry.elapsed;
-            record.transitionDuration = m_definition.GetTransition( static_cast< UInt32 >( entry.transition ) ).duration;
+            record.transitionDuration = entry.duration;
             record.interrupted = entry.ended;
         }
         state.AddState( record );

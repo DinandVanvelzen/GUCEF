@@ -40,6 +40,11 @@
 #define GUCEF_ANIMATION_CBLENDSPACE1D_H
 #endif /* GUCEF_ANIMATION_CBLENDSPACE1D_H ? */
 
+#ifndef GUCEF_ANIMATION_CBLENDSPACEINPUTFILTER_H
+#include "gucefANIMATION_CBlendSpaceInputFilter.h"
+#define GUCEF_ANIMATION_CBLENDSPACEINPUTFILTER_H
+#endif /* GUCEF_ANIMATION_CBLENDSPACEINPUTFILTER_H ? */
+
 #ifndef GUCEF_ANIMATION_CBLENDSPACE2D_H
 #include "gucefANIMATION_CBlendSpace2D.h"
 #define GUCEF_ANIMATION_CBLENDSPACE2D_H
@@ -68,6 +73,28 @@ namespace ANIMATION {
  *  "triangulated" by default or "directional"), "syncMarkers" (default true: phases by sync markers where the clips
  *  have them), and the playback settings of a clip node ("loop", "speed", "speedParam", "eventWeight"). With "sync"
  *  the samples join that group of the instance, shared with other nodes, instead of the node's own group.
+ *  Further settings:
+ *  - sample "speed" (a number above 0, default 1): multiplies the playback rate of that sample, after the speed
+ *    settings of the node. The samples play in one sync group: the phase advances at the rate of the leader (the
+ *    sample of the highest weight), the others follow the phase, so the rate of a sample other than the leader shows
+ *    in the group only through the leader.
+ *  - "triangles" (2D, mode "triangulated"): an array of [ i, j, k ] sample index triples that replace the
+ *    triangulation computed from the positions.
+ *  - "grid" (1D and 2D, exclusive with "triangles"): { "divisions": [ n ] or [ nx, ny ], "min": [ .. ], "max": [ .. ],
+ *    "elements": [ [ [ sampleIndex, weight ], .. up to 3 ], .. ] } with one element per grid point; the 2D points are
+ *    x-major: the point ( x, y ) is element x + y * ( nx + 1 ). A position weighs linearly (1D) or bilinearly (2D) over
+ *    the points of its cell and clamps into the range of the grid.
+ *  - "range" ( [ min, max ], 1D ) or "rangeX" and "rangeY" (2D): the input is clamped to the range before the weights
+ *    are computed, or with "wrap" (1D) or "wrapX" and "wrapY" (2D) set to true wrapped into [ min, max ).
+ *  - "smoothing": an array with one object per axis { "type": "average", "linear", "cubic", "easeInOut",
+ *    "exponential" or "springDamper", "time": seconds, "dampingRatio": 1, "maxSpeed": 0 } that smooths the input of
+ *    that axis over time (CBlendSpaceInputFilter); a missing entry, type "none" or time 0 leaves the axis as it is.
+ *    The smoothing follows the range: the input is clamped or wrapped first, then smoothed.
+ *  - "weightSpeed" (per second, default 0 = off) and "weightEaseInOut" (default true): the weights of the samples
+ *    move towards the weights of the input over time. Without ease ( false ) each weight moves at most weightSpeed per
+ *    second; with ease it covers the share min( 1, weightSpeed * dt ) of the remaining distance per update. Weights
+ *    below 1e-5 become 0 and the others are normalised to sum 1. The first update after the node was made or restarted
+ *    takes the weights of the input as they are.
  */
 class GUCEF_ANIMATION_PUBLIC_CPP CBlendSpaceNode : public CIAnimationGraphNode
 {
@@ -107,6 +134,11 @@ class GUCEF_ANIMATION_PUBLIC_CPP CBlendSpaceNode : public CIAnimationGraphNode
     /** The normalised time of the sample of the highest weight */
     virtual Float32 GetNormalizedTime( void ) const GUCEF_ANIMATION_REALTIME_CONTEXT GUCEF_VIRTUAL_OVERRIDE;
 
+    /** The seconds one pass through the content takes at the current speed, 0 when it is not known */
+    virtual Float32 GetDuration( void ) const GUCEF_ANIMATION_REALTIME_CONTEXT GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual void SetNormalizedTime( Float32 time ) GUCEF_ANIMATION_REALTIME_CONTEXT GUCEF_VIRTUAL_OVERRIDE;
+
     virtual void SetRootMotionMode( TRootMotionMode mode ) GUCEF_ANIMATION_REALTIME_CONTEXT GUCEF_VIRTUAL_OVERRIDE;
 
     UInt32 GetSampleCount( void ) const GUCEF_ANIMATION_REALTIME_CONTEXT;
@@ -125,14 +157,62 @@ class GUCEF_ANIMATION_PUBLIC_CPP CBlendSpaceNode : public CIAnimationGraphNode
     typedef GUCEF::vector< Float32 > TFloat32Vector;
     typedef GUCEF::vector< CPose* > TPoseVector;
 
-    /** Reads the samples into clip paths and coordinates (one or two per sample) */
+    typedef GUCEF::vector< Int32 > TInt32Vector;
+    typedef GUCEF::vector< UInt32 > TUInt32Vector;
+
+    /** What the settings say beyond the samples: explicit triangles, a grid, the range and the wrap of the input */
+    struct SSpaceSettings
+    {
+        TUInt32Vector triangles;        /**< 3 sample indices per triangle */
+        bool hasGrid;
+        UInt32 gridDivisions[ 2 ];
+        Float32 gridMinimum[ 2 ];
+        Float32 gridMaximum[ 2 ];
+        TInt32Vector gridSamples;       /**< 3 per grid point */
+        TFloat32Vector gridWeights;     /**< 3 per grid point */
+        bool hasRange[ 2 ];
+        Float32 rangeMinimum[ 2 ];
+        Float32 rangeMaximum[ 2 ];
+        bool wrap[ 2 ];
+        CBlendSpaceInputFilter::EType smoothingType[ 2 ];
+        Float32 smoothingTime[ 2 ];
+        Float32 smoothingDamping[ 2 ];
+        Float32 smoothingMaxSpeed[ 2 ];
+        Float32 weightSpeed;
+        bool weightEaseInOut;
+
+        SSpaceSettings( void );
+    };
+
+    /** Reads the samples into clip paths, coordinates (one or two per sample) and playback speeds */
     static bool ReadSamples( const CAnimationGraphNodeDefinition& definition ,
                              bool twoDimensions                              ,
                              CORE::CString::StringVector& clips              ,
                              TFloat32Vector& coordinates                     ,
+                             TFloat32Vector& speeds                          ,
                              CORE::CString& problem                          );
 
-    void ComputeWeights( const CAnimationParameterBlock& parameters ) GUCEF_ANIMATION_REALTIME_CONTEXT;
+    static bool ReadSpaceSettings( const CAnimationGraphNodeDefinition& definition ,
+                                   bool twoDimensions                              ,
+                                   UInt32 sampleCount                              ,
+                                   SSpaceSettings& settings                        ,
+                                   CORE::CString& problem                          );
+
+    /** Builds the 1D or the 2D space ('space1D' or 'space2D' is NULL for the other dimension count) */
+    static bool BuildSpace( bool twoDimensions                  ,
+                            TBlendSpace2DMode mode              ,
+                            const TFloat32Vector& coordinates   ,
+                            UInt32 count                        ,
+                            const SSpaceSettings& settings      ,
+                            CBlendSpace1D* space1D              ,
+                            CBlendSpace2D* space2D              ,
+                            CORE::CString& problem              );
+
+    /** The input value of an axis after wrap or clamp to its range */
+    Float32 ConditionInput( UInt32 axis, Float32 value ) const GUCEF_ANIMATION_REALTIME_CONTEXT;
+
+    /** Fills m_targets from the parameters; 'dt' 0 or an unprimed node takes the targets as the weights */
+    void ComputeWeights( const CAnimationParameterBlock& parameters, Float32 dt ) GUCEF_ANIMATION_REALTIME_CONTEXT;
     void Release( void );
 
     private:
@@ -144,7 +224,12 @@ class GUCEF_ANIMATION_PUBLIC_CPP CBlendSpaceNode : public CIAnimationGraphNode
     CAnimationParameterBlock::SReference m_x;
     CAnimationParameterBlock::SReference m_y;
     SPlaybackSettings m_settings;
-    TFloat32Vector m_weights;
+    SSpaceSettings m_space;
+    TFloat32Vector m_sampleSpeeds;      /**< the "speed" of every sample */
+    TFloat32Vector m_weights;           /**< what the samples play with */
+    TFloat32Vector m_targets;           /**< what the input asks for */
+    CBlendSpaceInputFilter m_filters[ 2 ];
+    bool m_primed;                      /**< the filters and weights follow the input since the first update */
     TFloat32Vector m_activeWeights;     /**< scratch of Evaluate() */
     TPoseVector m_activePoses;          /**< scratch of Evaluate() */
     CAnimationSyncGroup m_group;

@@ -111,6 +111,7 @@ configuration( { "LINUX32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/TestAllocationCounter.h",
+      "include/TestMorphWeights.h",
       "include/TestOgreAnimSupport.h",
       "include/TestOgreImport.h",
       "include/TestPluginLoad.h",
@@ -122,6 +123,7 @@ configuration( { "LINUX32" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/TestAllocationCounter.cpp",
+      "src/TestMorphWeights.cpp",
       "src/TestOgreAnimSupport.cpp",
       "src/TestOgreImport.cpp",
       "src/TestPluginLoad.cpp",
@@ -137,6 +139,7 @@ configuration( { "LINUX64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/TestAllocationCounter.h",
+      "include/TestMorphWeights.h",
       "include/TestOgreAnimSupport.h",
       "include/TestOgreImport.h",
       "include/TestPluginLoad.h",
@@ -148,6 +151,7 @@ configuration( { "LINUX64" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/TestAllocationCounter.cpp",
+      "src/TestMorphWeights.cpp",
       "src/TestOgreAnimSupport.cpp",
       "src/TestOgreImport.cpp",
       "src/TestPluginLoad.cpp",
@@ -163,6 +167,7 @@ configuration( { "WIN32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/TestAllocationCounter.h",
+      "include/TestMorphWeights.h",
       "include/TestOgreAnimSupport.h",
       "include/TestOgreImport.h",
       "include/TestPluginLoad.h",
@@ -174,6 +179,7 @@ configuration( { "WIN32" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/TestAllocationCounter.cpp",
+      "src/TestMorphWeights.cpp",
       "src/TestOgreAnimSupport.cpp",
       "src/TestOgreImport.cpp",
       "src/TestPluginLoad.cpp",
@@ -189,6 +195,7 @@ configuration( { "WIN64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/TestAllocationCounter.h",
+      "include/TestMorphWeights.h",
       "include/TestOgreAnimSupport.h",
       "include/TestOgreImport.h",
       "include/TestPluginLoad.h",
@@ -200,6 +207,7 @@ configuration( { "WIN64" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/TestAllocationCounter.cpp",
+      "src/TestMorphWeights.cpp",
       "src/TestOgreAnimSupport.cpp",
       "src/TestOgreImport.cpp",
       "src/TestPluginLoad.cpp",

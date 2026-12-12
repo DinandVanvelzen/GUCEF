@@ -2315,6 +2315,318 @@ PerformGraphTests( void )
         ERRORHERE;
     }
     GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Graph: Blend space nodes clamp or wrap their input to a range, take the settings of triangles and grids and play samples at their own speed" )
+    try
+    {
+        ASSERT_TRUE( ready );
+        static const char* const spineOnly[] = { "spine" };
+        static const char* const paths[] = { "a", "b", "c", "d" };
+        const TAnimationClipPtr clips[] = { ConstantClip( "a", spineOnly, 1, AxisAngle( AxisX, 0.2f ) ), ConstantClip( "b", spineOnly, 1, AxisAngle( AxisX, 0.9f ) ),
+                                            ConstantClip( "c", spineOnly, 1, AxisAngle( AxisZ, 0.3f ) ), ConstantClip( "d", spineOnly, 1, AxisAngle( AxisZ, 0.6f ) ) };
+        CORE::CString problem;
+
+        // the range clamps
+        static const char* const clamped =
+            "{ \"format\": \"animgraph\", \"version\": 1, \"root\": \"bs\", \"parameters\": [ { \"name\": \"p\", \"type\": \"float\" } ],\n"
+            "  \"nodes\": [ { \"id\": \"bs\", \"kind\": \"blendSpace1D\", \"parameter\": \"p\", \"range\": [ 0, 90 ],\n"
+            "    \"samples\": [ { \"clip\": \"a\", \"at\": 0 }, { \"clip\": \"b\", \"at\": 90 } ] } ] }\n";
+        TAnimationGraphDefinitionPtr graph = MakeGraph( clamped, paths, clips, 4, problem );
+        ASSERT_TRUE( !graph.IsNULL() );
+        CAnimationGraphInstance instance;
+        ASSERT_TRUE( instance.Instantiate( graph, skeleton, TRigMappingPtr(), GUCEF_NULL, &problem ) );
+        CBlendSpaceNode* space = static_cast< CBlendSpaceNode* >( instance.FindNode( "bs" ) );
+        ASSERT_TRUE( GUCEF_NULL != space );
+        const UInt32 p = instance.GetParameters().GetParameterIndex( "p" );
+        instance.GetParameters().SetFloat( p, 120.0f );
+        instance.Update( 0.01f );
+        ASSERT_TRUE( 1.0f == space->GetSampleWeight( 1 ) && 0.0f == space->GetSampleWeight( 0 ) );
+        instance.GetParameters().SetFloat( p, 45.0f );
+        instance.Update( 0.01f );
+        ASSERT_TRUE( fabsf( space->GetSampleWeight( 0 ) - 0.5f ) < 1.0e-5f );
+
+        // the range wraps: 270 is -90 in [ -180, 180 )
+        static const char* const wrapped =
+            "{ \"format\": \"animgraph\", \"version\": 1, \"root\": \"bs\", \"parameters\": [ { \"name\": \"p\", \"type\": \"float\" } ],\n"
+            "  \"nodes\": [ { \"id\": \"bs\", \"kind\": \"blendSpace1D\", \"parameter\": \"p\", \"range\": [ -180, 180 ], \"wrap\": true,\n"
+            "    \"samples\": [ { \"clip\": \"a\", \"at\": -90 }, { \"clip\": \"b\", \"at\": 90 } ] } ] }\n";
+        graph = MakeGraph( wrapped, paths, clips, 4, problem );
+        ASSERT_TRUE( !graph.IsNULL() );
+        CAnimationGraphInstance wrapping;
+        ASSERT_TRUE( wrapping.Instantiate( graph, skeleton, TRigMappingPtr(), GUCEF_NULL, &problem ) );
+        space = static_cast< CBlendSpaceNode* >( wrapping.FindNode( "bs" ) );
+        wrapping.GetParameters().SetFloat( wrapping.GetParameters().GetParameterIndex( "p" ), 270.0f );
+        wrapping.Update( 0.01f );
+        ASSERT_TRUE( 1.0f == space->GetSampleWeight( 0 ) && 0.0f == space->GetSampleWeight( 1 ) );
+        wrapping.GetParameters().SetFloat( wrapping.GetParameters().GetParameterIndex( "p" ), -270.0f );
+        wrapping.Update( 0.01f );
+        ASSERT_TRUE( 1.0f == space->GetSampleWeight( 1 ) );
+
+        // wrapping needs a range
+        static const char* const noRange =
+            "{ \"format\": \"animgraph\", \"version\": 1, \"root\": \"bs\", \"parameters\": [ { \"name\": \"p\", \"type\": \"float\" } ],\n"
+            "  \"nodes\": [ { \"id\": \"bs\", \"kind\": \"blendSpace1D\", \"parameter\": \"p\", \"wrap\": true,\n"
+            "    \"samples\": [ { \"clip\": \"a\", \"at\": 0 } ] } ] }\n";
+        ASSERT_TRUE( MakeGraph( noRange, paths, clips, 4, problem ).IsNULL() && problem.HasSubstr( "wrapping needs" ) > -1 );
+
+        // explicit triangles of a 2D space: the other diagonal than the computed one
+        static const char* const triangles =
+            "{ \"format\": \"animgraph\", \"version\": 1, \"root\": \"bs\", \"parameters\": [ { \"name\": \"x\", \"type\": \"float\" }, { \"name\": \"y\", \"type\": \"float\" } ],\n"
+            "  \"nodes\": [ { \"id\": \"bs\", \"kind\": \"blendSpace2D\", \"parameterX\": \"x\", \"parameterY\": \"y\", \"triangles\": [ [ 0, 1, 3 ], [ 1, 2, 3 ] ],\n"
+            "    \"samples\": [ { \"clip\": \"a\", \"at\": [ 0, 0 ] }, { \"clip\": \"b\", \"at\": [ 1, 0 ] }, { \"clip\": \"c\", \"at\": [ 1, 1 ] }, { \"clip\": \"d\", \"at\": [ 0, 1 ] } ] } ] }\n";
+        graph = MakeGraph( triangles, paths, clips, 4, problem );
+        ASSERT_TRUE( !graph.IsNULL() );
+        CAnimationGraphInstance triangled;
+        ASSERT_TRUE( triangled.Instantiate( graph, skeleton, TRigMappingPtr(), GUCEF_NULL, &problem ) );
+        space = static_cast< CBlendSpaceNode* >( triangled.FindNode( "bs" ) );
+        triangled.GetParameters().SetFloat( triangled.GetParameters().GetParameterIndex( "x" ), 0.25f );
+        triangled.GetParameters().SetFloat( triangled.GetParameters().GetParameterIndex( "y" ), 0.25f );
+        triangled.Update( 0.01f );
+        ASSERT_TRUE( fabsf( space->GetSampleWeight( 0 ) - 0.5f ) < 1.0e-5f && fabsf( space->GetSampleWeight( 1 ) - 0.25f ) < 1.0e-5f &&
+                     0.0f == space->GetSampleWeight( 2 ) && fabsf( space->GetSampleWeight( 3 ) - 0.25f ) < 1.0e-5f );
+        ASSERT_TRUE( MakeGraph( "{ \"format\": \"animgraph\", \"version\": 1, \"root\": \"bs\", \"parameters\": [ { \"name\": \"x\", \"type\": \"float\" }, { \"name\": \"y\", \"type\": \"float\" } ],\n"
+                                "  \"nodes\": [ { \"id\": \"bs\", \"kind\": \"blendSpace2D\", \"parameterX\": \"x\", \"parameterY\": \"y\", \"triangles\": [ [ 0, 1, 7 ] ],\n"
+                                "    \"samples\": [ { \"clip\": \"a\", \"at\": [ 0, 0 ] }, { \"clip\": \"b\", \"at\": [ 1, 0 ] }, { \"clip\": \"c\", \"at\": [ 1, 1 ] } ] } ] }\n",
+                                paths, clips, 4, problem ).IsNULL() && problem.HasSubstr( "triangles[0]" ) > -1 );
+
+        // a grid of a 1D space
+        static const char* const grid =
+            "{ \"format\": \"animgraph\", \"version\": 1, \"root\": \"bs\", \"parameters\": [ { \"name\": \"p\", \"type\": \"float\" } ],\n"
+            "  \"nodes\": [ { \"id\": \"bs\", \"kind\": \"blendSpace1D\", \"parameter\": \"p\",\n"
+            "    \"grid\": { \"divisions\": [ 2 ], \"min\": [ 0 ], \"max\": [ 200 ], \"elements\": [ [ [ 0, 1 ] ], [ [ 0, 0.5 ], [ 1, 0.5 ] ], [ [ 1, 1 ] ] ] },\n"
+            "    \"samples\": [ { \"clip\": \"a\", \"at\": 0 }, { \"clip\": \"b\", \"at\": 200 } ] } ] }\n";
+        graph = MakeGraph( grid, paths, clips, 4, problem );
+        ASSERT_TRUE( !graph.IsNULL() );
+        CAnimationGraphInstance gridded;
+        ASSERT_TRUE( gridded.Instantiate( graph, skeleton, TRigMappingPtr(), GUCEF_NULL, &problem ) );
+        space = static_cast< CBlendSpaceNode* >( gridded.FindNode( "bs" ) );
+        gridded.GetParameters().SetFloat( gridded.GetParameters().GetParameterIndex( "p" ), 50.0f );
+        gridded.Update( 0.01f );
+        ASSERT_TRUE( fabsf( space->GetSampleWeight( 0 ) - 0.75f ) < 1.0e-5f && fabsf( space->GetSampleWeight( 1 ) - 0.25f ) < 1.0e-5f );
+        CPose pose( skeleton->GetBoneCount() );
+        ASSERT_TRUE( gridded.Evaluate( pose ) );
+        ASSERT_TRUE( MakeGraph( "{ \"format\": \"animgraph\", \"version\": 1, \"root\": \"bs\", \"parameters\": [ { \"name\": \"p\", \"type\": \"float\" } ],\n"
+                                "  \"nodes\": [ { \"id\": \"bs\", \"kind\": \"blendSpace1D\", \"parameter\": \"p\",\n"
+                                "    \"grid\": { \"divisions\": [ 2 ], \"min\": [ 0 ], \"max\": [ 200 ], \"elements\": [ [ [ 0, 1 ] ] ] },\n"
+                                "    \"samples\": [ { \"clip\": \"a\", \"at\": 0 } ] } ] }\n", paths, clips, 4, problem ).IsNULL() && problem.HasSubstr( "grid.elements" ) > -1 );
+
+        // the speed of a sample: a clip of 1 s that plays at 2 covers half of it in 0.25 s
+        static const char* const fast =
+            "{ \"format\": \"animgraph\", \"version\": 1, \"root\": \"bs\", \"parameters\": [ { \"name\": \"p\", \"type\": \"float\" } ],\n"
+            "  \"nodes\": [ { \"id\": \"bs\", \"kind\": \"blendSpace1D\", \"parameter\": \"p\", \"samples\": [ { \"clip\": \"a\", \"at\": 0, \"speed\": 2 } ] } ] }\n";
+        graph = MakeGraph( fast, paths, clips, 4, problem );
+        ASSERT_TRUE( !graph.IsNULL() );
+        CAnimationGraphInstance racing;
+        ASSERT_TRUE( racing.Instantiate( graph, skeleton, TRigMappingPtr(), GUCEF_NULL, &problem ) );
+        racing.Update( 0.25f );
+        ASSERT_TRUE( fabsf( racing.FindNode( "bs" )->GetNormalizedTime() - 0.5f ) < 1.0e-4f );
+        ASSERT_TRUE( MakeGraph( "{ \"format\": \"animgraph\", \"version\": 1, \"root\": \"bs\", \"parameters\": [ { \"name\": \"p\", \"type\": \"float\" } ],\n"
+                                "  \"nodes\": [ { \"id\": \"bs\", \"kind\": \"blendSpace1D\", \"parameter\": \"p\", \"samples\": [ { \"clip\": \"a\", \"at\": 0, \"speed\": 0 } ] } ] }\n",
+                                paths, clips, 4, problem ).IsNULL() && problem.HasSubstr( "speed" ) > -1 );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Graph: Blend space nodes smooth their input and move the sample weights towards the weights of the input at a set speed" )
+    try
+    {
+        ASSERT_TRUE( ready );
+        static const char* const spineOnly[] = { "spine" };
+        static const char* const paths[] = { "a", "b" };
+        const TAnimationClipPtr clips[] = { ConstantClip( "a", spineOnly, 1, AxisAngle( AxisX, 0.2f ) ), ConstantClip( "b", spineOnly, 1, AxisAngle( AxisX, 0.9f ) ) };
+        CORE::CString problem;
+
+        // weights move by 'weightSpeed' per second without easing
+        static const char* const moving =
+            "{ \"format\": \"animgraph\", \"version\": 1, \"root\": \"bs\", \"parameters\": [ { \"name\": \"p\", \"type\": \"float\" } ],\n"
+            "  \"nodes\": [ { \"id\": \"bs\", \"kind\": \"blendSpace1D\", \"parameter\": \"p\", \"weightSpeed\": 2, \"weightEaseInOut\": false,\n"
+            "    \"samples\": [ { \"clip\": \"a\", \"at\": 0 }, { \"clip\": \"b\", \"at\": 100 } ] } ] }\n";
+        TAnimationGraphDefinitionPtr graph = MakeGraph( moving, paths, clips, 2, problem );
+        ASSERT_TRUE( !graph.IsNULL() );
+        CAnimationGraphInstance instance;
+        ASSERT_TRUE( instance.Instantiate( graph, skeleton, TRigMappingPtr(), GUCEF_NULL, &problem ) );
+        CBlendSpaceNode* space = static_cast< CBlendSpaceNode* >( instance.FindNode( "bs" ) );
+        ASSERT_TRUE( GUCEF_NULL != space );
+        const UInt32 p = instance.GetParameters().GetParameterIndex( "p" );
+        instance.Update( 0.1f );
+        ASSERT_TRUE( 1.0f == space->GetSampleWeight( 0 ) );
+        instance.GetParameters().SetFloat( p, 100.0f );
+        instance.Update( 0.25f );
+        ASSERT_TRUE( fabsf( space->GetSampleWeight( 0 ) - 0.5f ) < 1.0e-5f && fabsf( space->GetSampleWeight( 1 ) - 0.5f ) < 1.0e-5f );
+        instance.Update( 0.25f );
+        ASSERT_TRUE( 0.0f == space->GetSampleWeight( 0 ) && fabsf( space->GetSampleWeight( 1 ) - 1.0f ) < 1.0e-5f );
+
+        // with easing a share of the remaining distance per update
+        static const char* const easing =
+            "{ \"format\": \"animgraph\", \"version\": 1, \"root\": \"bs\", \"parameters\": [ { \"name\": \"p\", \"type\": \"float\" } ],\n"
+            "  \"nodes\": [ { \"id\": \"bs\", \"kind\": \"blendSpace1D\", \"parameter\": \"p\", \"weightSpeed\": 2,\n"
+            "    \"samples\": [ { \"clip\": \"a\", \"at\": 0 }, { \"clip\": \"b\", \"at\": 100 } ] } ] }\n";
+        graph = MakeGraph( easing, paths, clips, 2, problem );
+        ASSERT_TRUE( !graph.IsNULL() );
+        CAnimationGraphInstance eased;
+        ASSERT_TRUE( eased.Instantiate( graph, skeleton, TRigMappingPtr(), GUCEF_NULL, &problem ) );
+        space = static_cast< CBlendSpaceNode* >( eased.FindNode( "bs" ) );
+        eased.Update( 0.1f );
+        eased.GetParameters().SetFloat( eased.GetParameters().GetParameterIndex( "p" ), 100.0f );
+        eased.Update( 0.25f );
+        ASSERT_TRUE( fabsf( space->GetSampleWeight( 1 ) - 0.5f ) < 1.0e-5f );
+        eased.Update( 0.25f );
+        ASSERT_TRUE( fabsf( space->GetSampleWeight( 1 ) - 0.75f ) < 1.0e-5f );
+
+        // smoothing of the input: a step of the parameter reaches the blend over the filter time
+        static const char* const smoothed =
+            "{ \"format\": \"animgraph\", \"version\": 1, \"root\": \"bs\", \"parameters\": [ { \"name\": \"p\", \"type\": \"float\" } ],\n"
+            "  \"nodes\": [ { \"id\": \"bs\", \"kind\": \"blendSpace1D\", \"parameter\": \"p\", \"smoothing\": [ { \"type\": \"average\", \"time\": 0.5 } ],\n"
+            "    \"samples\": [ { \"clip\": \"a\", \"at\": 0 }, { \"clip\": \"b\", \"at\": 100 } ] } ] }\n";
+        graph = MakeGraph( smoothed, paths, clips, 2, problem );
+        ASSERT_TRUE( !graph.IsNULL() );
+        CAnimationGraphInstance smooth;
+        ASSERT_TRUE( smooth.Instantiate( graph, skeleton, TRigMappingPtr(), GUCEF_NULL, &problem ) );
+        space = static_cast< CBlendSpaceNode* >( smooth.FindNode( "bs" ) );
+        const UInt32 q = smooth.GetParameters().GetParameterIndex( "p" );
+        for ( UInt32 i=0; i<10; ++i )
+            smooth.Update( 0.1f );
+        smooth.GetParameters().SetFloat( q, 100.0f );
+        smooth.Update( 0.1f );
+        ASSERT_TRUE( fabsf( space->GetSampleWeight( 1 ) - 0.2f ) < 1.0e-4f );
+        for ( UInt32 i=0; i<4; ++i )
+            smooth.Update( 0.1f );
+        ASSERT_TRUE( fabsf( space->GetSampleWeight( 1 ) - 1.0f ) < 1.0e-4f );
+
+        // invalid settings are refused with the member in the problem
+        ASSERT_TRUE( MakeGraph( "{ \"format\": \"animgraph\", \"version\": 1, \"root\": \"bs\", \"parameters\": [ { \"name\": \"p\", \"type\": \"float\" } ],\n"
+                                "  \"nodes\": [ { \"id\": \"bs\", \"kind\": \"blendSpace1D\", \"parameter\": \"p\", \"smoothing\": [ { \"type\": \"bouncy\", \"time\": 1 } ],\n"
+                                "    \"samples\": [ { \"clip\": \"a\", \"at\": 0 } ] } ] }\n", paths, clips, 2, problem ).IsNULL() && problem.HasSubstr( "smoothing[0].type" ) > -1 );
+        ASSERT_TRUE( MakeGraph( "{ \"format\": \"animgraph\", \"version\": 1, \"root\": \"bs\", \"parameters\": [ { \"name\": \"p\", \"type\": \"float\" } ],\n"
+                                "  \"nodes\": [ { \"id\": \"bs\", \"kind\": \"blendSpace1D\", \"parameter\": \"p\", \"weightSpeed\": -1,\n"
+                                "    \"samples\": [ { \"clip\": \"a\", \"at\": 0 } ] } ] }\n", paths, clips, 2, problem ).IsNULL() && problem.HasSubstr( "weightSpeed" ) > -1 );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Graph: Transitions fire by remaining seconds, blend over a share of the source, start the destination at an offset and wait for exit times beyond one loop" )
+    try
+    {
+        ASSERT_TRUE( ready );
+        ASSERT_TRUE( "SmoothStep" == EasingToString( MATH::EASING_SMOOTHSTEP ) );
+        MATH::TEasingFunction easing = MATH::EASING_LINEAR;
+        ASSERT_TRUE( EasingFromString( "SmoothStep", easing ) && MATH::EASING_SMOOTHSTEP == easing );
+        ASSERT_TRUE( fabsf( MATH::Ease( easing, 0.25f ) - 0.15625f ) < 1.0e-6f );
+
+        static const char* const paths[] = { "a", "b" };
+        const TAnimationClipPtr clips[] = { RampClip( "a", "spine", AxisX, 1.0f, 2.0f, true ), RampClip( "b", "spine", AxisZ, 1.0f, 2.0f, true ) };
+        static const char* const shortPaths[] = { "a", "b" };
+        const TAnimationClipPtr shortClips[] = { RampClip( "a", "spine", AxisX, 1.0f, 1.0f, true ), RampClip( "b", "spine", AxisZ, 1.0f, 1.0f, true ) };
+        static const char* const head =
+            "{ \"format\": \"animgraph\", \"version\": 1, \"root\": \"sm\",\n"
+            "  \"parameters\": [ { \"name\": \"go\", \"type\": \"trigger\" }, { \"name\": \"flag\", \"type\": \"bool\" } ],\n"
+            "  \"nodes\": [ { \"id\": \"a\", \"kind\": \"clip\", \"clip\": \"a\" }, { \"id\": \"b\", \"kind\": \"clip\", \"clip\": \"b\" },\n"
+            "    { \"id\": \"sm\", \"kind\": \"stateMachine\", \"entry\": \"A\",\n"
+            "      \"states\": [ { \"id\": \"A\", \"node\": \"a\" }, { \"id\": \"B\", \"node\": \"b\" } ],\n"
+            "      \"transitions\": [ ";
+        static const char* const tail = " ] } ] }\n";
+        CORE::CString problem;
+
+        // remaining seconds: the source is 2 s long and loops, the transition may fire in the last 0.5 s of a loop
+        {
+            const CORE::CString text = CORE::CString( head ) + "{ \"from\": \"A\", \"to\": \"B\", \"exitRemaining\": 0.5 }" + tail;
+            TAnimationGraphDefinitionPtr graph = MakeGraph( text.C_String(), paths, clips, 2, problem );
+            ASSERT_TRUE( !graph.IsNULL() );
+            CAnimationGraphInstance instance;
+            ASSERT_TRUE( instance.Instantiate( graph, skeleton, TRigMappingPtr(), GUCEF_NULL, &problem ) );
+            CStateMachineNode* machine = StateMachineOf( instance, "sm" );
+            ASSERT_TRUE( GUCEF_NULL != machine );
+            instance.Update( 1.4f );
+            ASSERT_TRUE( 0 == machine->GetCurrentState() );
+            instance.Update( 0.2f );
+            ASSERT_TRUE( 1 == machine->GetCurrentState() );
+        }
+
+        // a duration as a share of the source: 0.25 of 2 s, half way after 0.25 s
+        {
+            const CORE::CString text = CORE::CString( head ) + "{ \"from\": \"A\", \"to\": \"B\", \"when\": [ [ { \"param\": \"go\" } ] ], \"durationFraction\": 0.25, \"duration\": 9 }" + tail;
+            TAnimationGraphDefinitionPtr graph = MakeGraph( text.C_String(), paths, clips, 2, problem );
+            ASSERT_TRUE( !graph.IsNULL() );
+            CAnimationGraphInstance instance;
+            ASSERT_TRUE( instance.Instantiate( graph, skeleton, TRigMappingPtr(), GUCEF_NULL, &problem ) );
+            CStateMachineNode* machine = StateMachineOf( instance, "sm" );
+            instance.Update( 0.01f );
+            instance.GetParameters().SetTrigger( instance.GetParameters().GetParameterIndex( "go" ) );
+            instance.Update( 0.01f );
+            ASSERT_TRUE( 1 == machine->GetCurrentState() && 1 == machine->GetRunningTransitionCount() );
+            instance.Update( 0.25f );
+            ASSERT_TRUE( fabsf( machine->GetStateWeight( 1 ) - 0.5f ) < 1.0e-4f );
+            instance.Update( 0.25f );
+            ASSERT_TRUE( 0 == machine->GetRunningTransitionCount() );
+        }
+
+        // an offset: the destination starts half way through its clip
+        {
+            const CORE::CString text = CORE::CString( head ) + "{ \"from\": \"A\", \"to\": \"B\", \"when\": [ [ { \"param\": \"go\" } ] ], \"offset\": 0.5 }" + tail;
+            TAnimationGraphDefinitionPtr graph = MakeGraph( text.C_String(), paths, clips, 2, problem );
+            ASSERT_TRUE( !graph.IsNULL() );
+            CAnimationGraphInstance instance;
+            ASSERT_TRUE( instance.Instantiate( graph, skeleton, TRigMappingPtr(), GUCEF_NULL, &problem ) );
+            instance.Update( 0.01f );
+            instance.GetParameters().SetTrigger( instance.GetParameters().GetParameterIndex( "go" ) );
+            instance.Update( 0.01f );
+            ASSERT_TRUE( fabsf( instance.FindNode( "b" )->GetNormalizedTime() - 0.5f ) < 1.0e-4f );
+            instance.Update( 0.5f );
+            ASSERT_TRUE( fabsf( instance.FindNode( "b" )->GetNormalizedTime() - 0.75f ) < 1.0e-3f );
+        }
+
+        // an exit time beyond one: the source loops every second, 1.5 is reached half way through the second loop
+        {
+            const CORE::CString text = CORE::CString( head ) + "{ \"from\": \"A\", \"to\": \"B\", \"exitTime\": 1.5 }" + tail;
+            TAnimationGraphDefinitionPtr graph = MakeGraph( text.C_String(), shortPaths, shortClips, 2, problem );
+            ASSERT_TRUE( !graph.IsNULL() );
+            CAnimationGraphInstance instance;
+            ASSERT_TRUE( instance.Instantiate( graph, skeleton, TRigMappingPtr(), GUCEF_NULL, &problem ) );
+            CStateMachineNode* machine = StateMachineOf( instance, "sm" );
+            instance.Update( 0.9f );
+            ASSERT_TRUE( 0 == machine->GetCurrentState() );
+            instance.Update( 0.3f );
+            ASSERT_TRUE( 0 == machine->GetCurrentState() );
+            instance.Update( 0.35f );
+            ASSERT_TRUE( 1 == machine->GetCurrentState() );
+        }
+
+        // an exit time below one that a condition blocked in the first loop fires at that share of the second
+        {
+            const CORE::CString text = CORE::CString( head ) + "{ \"from\": \"A\", \"to\": \"B\", \"exitTime\": 0.9, \"when\": [ [ { \"param\": \"flag\" } ] ] }" + tail;
+            TAnimationGraphDefinitionPtr graph = MakeGraph( text.C_String(), shortPaths, shortClips, 2, problem );
+            ASSERT_TRUE( !graph.IsNULL() );
+            CAnimationGraphInstance instance;
+            ASSERT_TRUE( instance.Instantiate( graph, skeleton, TRigMappingPtr(), GUCEF_NULL, &problem ) );
+            CStateMachineNode* machine = StateMachineOf( instance, "sm" );
+            instance.Update( 0.95f );
+            instance.Update( 0.1f );
+            instance.GetParameters().SetBool( instance.GetParameters().GetParameterIndex( "flag" ), true );
+            instance.Update( 0.5f );
+            ASSERT_TRUE( 0 == machine->GetCurrentState() );
+            instance.Update( 0.4f );
+            ASSERT_TRUE( 1 == machine->GetCurrentState() );
+        }
+
+        // the new members are checked
+        {
+            const CORE::CString text = CORE::CString( head ) + "{ \"from\": \"A\", \"to\": \"B\", \"exitRemaining\": -1 }" + tail;
+            ASSERT_TRUE( MakeGraph( text.C_String(), paths, clips, 2, problem ).IsNULL() && problem.HasSubstr( "exitRemaining" ) > -1 );
+            const CORE::CString offset = CORE::CString( head ) + "{ \"from\": \"A\", \"to\": \"B\", \"exitTime\": 1, \"offset\": 2 }" + tail;
+            ASSERT_TRUE( MakeGraph( offset.C_String(), paths, clips, 2, problem ).IsNULL() && problem.HasSubstr( "offset" ) > -1 );
+        }
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
 }
 
 /*-------------------------------------------------------------------------*/

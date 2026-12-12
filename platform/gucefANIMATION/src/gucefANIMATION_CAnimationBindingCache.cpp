@@ -33,6 +33,16 @@
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
+#ifndef GUCEF_ANIMATION_CANIMATIONRESOURCELOADER_H
+#include "gucefANIMATION_CAnimationResourceLoader.h"
+#define GUCEF_ANIMATION_CANIMATIONRESOURCELOADER_H
+#endif /* GUCEF_ANIMATION_CANIMATIONRESOURCELOADER_H ? */
+
+#ifndef GUCEF_ANIMATION_CPROCEDURALSETUP_H
+#include "gucefANIMATION_CProceduralSetup.h"
+#define GUCEF_ANIMATION_CPROCEDURALSETUP_H
+#endif /* GUCEF_ANIMATION_CPROCEDURALSETUP_H ? */
+
 #ifndef GUCEF_ANIMATION_CRETARGETER_H
 #include "gucefANIMATION_CRetargeter.h"
 #define GUCEF_ANIMATION_CRETARGETER_H
@@ -137,6 +147,32 @@ CAnimationBindingCache::ObtainRetargetBindingLocked( const CORE::CString& profil
 
 /*-------------------------------------------------------------------------*/
 
+TSkeletonDefinitionPtr
+CAnimationBindingCache::ObtainSourceSkeletonLocked( const CAnimationClip& clip )
+{GUCEF_TRACE;
+
+    if ( ANIMATIONCLIPSPACE_ROLE == clip.GetInfo().space )
+        return TSkeletonDefinitionPtr();
+    const CORE::CString path = CProceduralSetup::ReadText( clip.GetExtras(), CTranslationRetarget::SourceSkeletonMember );
+    if ( path.IsNULLOrEmpty() )
+        return TSkeletonDefinitionPtr();
+    TSourceSkeletonMap::const_iterator i = m_sourceSkeletons.find( path );
+    if ( i != m_sourceSkeletons.end() )
+        return (*i).second;
+    TSkeletonDefinitionPtr skeleton;
+    CORE::CString reason;
+    if ( !CAnimationResourceLoader().LoadSkeleton( path, skeleton, &reason ) )
+    {
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "AnimationBindingCache: The source skeleton \"" << path << "\" of clip \"" << clip.GetInfo().name <<
+            "\" cannot be loaded (" << reason << "); the clip is bound without translation retargeting" );
+        skeleton = TSkeletonDefinitionPtr();
+    }
+    m_sourceSkeletons[ path ] = skeleton;
+    return skeleton;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CAnimationBindingCache::ObtainRetargetBinding( const CORE::CString& profileId          ,
                                                const TSkeletonDefinitionPtr& skeleton  ,
@@ -187,7 +223,7 @@ CAnimationBindingCache::ObtainClipBinding( const TAnimationClipPtr& clip        
 
     // bound through a pointer to the mutable object, shared as immutable
     CORE::CTSharedPtr< CClipBinding, MT::CMutex > made( GUCEF_NEW CClipBinding() );
-    if ( !made.GetPointerAlways()->Bind( clip, skeleton, retarget ) )
+    if ( !made.GetPointerAlways()->Bind( clip, skeleton, retarget, ObtainSourceSkeletonLocked( *clip ) ) )
         return false;
     SClipEntry& entry = m_clipBindings[ key ];
     entry.clip = clip;
@@ -272,6 +308,7 @@ CAnimationBindingCache::Clear( void )
     MT::CObjectScopeLock lock( &m_lock );
     m_clipBindings.clear();
     m_retargetBindings.clear();
+    m_sourceSkeletons.clear();
 }
 
 /*-------------------------------------------------------------------------//

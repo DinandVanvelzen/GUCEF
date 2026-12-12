@@ -273,6 +273,23 @@ CModifierNode::GetNormalizedTime( void ) const GUCEF_ANIMATION_REALTIME_CONTEXT
 
 /*-------------------------------------------------------------------------*/
 
+Float32
+CModifierNode::GetDuration( void ) const GUCEF_ANIMATION_REALTIME_CONTEXT
+{
+    return GUCEF_NULL != m_input ? m_input->GetDuration() : 0.0f;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CModifierNode::SetNormalizedTime( Float32 time ) GUCEF_ANIMATION_REALTIME_CONTEXT
+{
+    if ( GUCEF_NULL != m_input )
+        m_input->SetNormalizedTime( time );
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CModifierNode::IsHistoryDependent( void ) const
 {GUCEF_TRACE;

@@ -412,6 +412,22 @@ CLayerNode::GetNormalizedTime( void ) const GUCEF_ANIMATION_REALTIME_CONTEXT
 
 /*-------------------------------------------------------------------------*/
 
+Float32
+CLayerNode::GetDuration( void ) const GUCEF_ANIMATION_REALTIME_CONTEXT
+{
+    return m_base->GetDuration();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CLayerNode::SetNormalizedTime( Float32 time ) GUCEF_ANIMATION_REALTIME_CONTEXT
+{
+    m_base->SetNormalizedTime( time );
+}
+
+/*-------------------------------------------------------------------------*/
+
 const CAnimationLayerStack&
 CLayerNode::GetLayerStack( void ) const GUCEF_ANIMATION_REALTIME_CONTEXT
 {

@@ -27,6 +27,7 @@ LOCAL_SRC_FILES := \
   src/animpluginOGRE_COgreAnimatedEntity.cpp \
   src/animpluginOGRE_COgreClipImporter.cpp \
   src/animpluginOGRE_COgreDebugSkeletonData.cpp \
+  src/animpluginOGRE_COgreMorphWeightApplier.cpp \
   src/animpluginOGRE_COgrePoseApplier.cpp \
   src/animpluginOGRE_COgreSkeletonCodec.cpp \
   src/animpluginOGRE_COgreSkeletonImporter.cpp \

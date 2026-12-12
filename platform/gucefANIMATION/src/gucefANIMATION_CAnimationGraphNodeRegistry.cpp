@@ -77,6 +77,11 @@
 #define GUCEF_ANIMATION_CPROCEDURALNODE_H
 #endif /* GUCEF_ANIMATION_CPROCEDURALNODE_H ? */
 
+#ifndef GUCEF_ANIMATION_CRETARGETNODE_H
+#include "gucefANIMATION_CRetargetNode.h"
+#define GUCEF_ANIMATION_CRETARGETNODE_H
+#endif /* GUCEF_ANIMATION_CRETARGETNODE_H ? */
+
 #include "gucefANIMATION_CAnimationGraphNodeRegistry.h"
 
 /*-------------------------------------------------------------------------//
@@ -110,6 +115,7 @@ class CAnimationGraphNodeRegistry::CBuiltInFactories
     CORE::CTFactory< CIAnimationGraphNode, CExternalPoseNode, MT::CMutex > externalPose;
     CORE::CTFactory< CIAnimationGraphNode, CModifierNode, MT::CMutex > modifier;
     CORE::CTFactory< CIAnimationGraphNode, CProceduralNode, MT::CMutex > procedural;
+    CORE::CTFactory< CIAnimationGraphNode, CRetargetNode, MT::CMutex > retarget;
 };
 
 /*-------------------------------------------------------------------------*/
@@ -131,6 +137,7 @@ CAnimationGraphNodeRegistry::CAnimationGraphNodeRegistry( void )
     RegisterNodeKind( CExternalPoseNode::KindName, m_builtIn->externalPose );
     RegisterNodeKind( CModifierNode::KindName, m_builtIn->modifier );
     RegisterNodeKind( CProceduralNode::KindName, m_builtIn->procedural );
+    RegisterNodeKind( CRetargetNode::KindName, m_builtIn->retarget );
 }
 
 /*-------------------------------------------------------------------------*/

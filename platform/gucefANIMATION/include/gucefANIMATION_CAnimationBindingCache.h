@@ -126,11 +126,15 @@ class GUCEF_ANIMATION_PUBLIC_CPP CAnimationBindingCache
 
     typedef GUCEF::map< SKey, SClipEntry > TClipMap;
     typedef GUCEF::map< SKey, SRetargetEntry > TRetargetMap;
+    typedef GUCEF::map< CORE::CString, TSkeletonDefinitionPtr > TSourceSkeletonMap;
 
     bool ObtainRetargetBindingLocked( const CORE::CString& profileId          ,
                                       const TSkeletonDefinitionPtr& skeleton  ,
                                       const TRigMappingPtr& mapping           ,
                                       TRetargetBindingPtr& binding            );
+
+    /** The skeleton a clip names in its extras (member "sourceSkeleton"); NULL for none or one that cannot be loaded */
+    TSkeletonDefinitionPtr ObtainSourceSkeletonLocked( const CAnimationClip& clip );
 
     private:
 
@@ -138,6 +142,7 @@ class GUCEF_ANIMATION_PUBLIC_CPP CAnimationBindingCache
     mutable MT::CMutex m_lock;
     TClipMap m_clipBindings;
     TRetargetMap m_retargetBindings;
+    TSourceSkeletonMap m_sourceSkeletons;       /**< by path; a path that failed to load is held as NULL */
 };
 
 /*-------------------------------------------------------------------------//

@@ -16,6 +16,7 @@
 if (LINUX32)
   set( PLATFORM_HEADER_FILES 
     include/TestAllocationCounter.h
+    include/TestMorphWeights.h
     include/TestOgreAnimSupport.h
     include/TestOgreImport.h
     include/TestPluginLoad.h
@@ -29,6 +30,7 @@ if (LINUX32)
 
   set( PLATFORM_SOURCE_FILES 
     src/TestAllocationCounter.cpp
+    src/TestMorphWeights.cpp
     src/TestOgreAnimSupport.cpp
     src/TestOgreImport.cpp
     src/TestPluginLoad.cpp
@@ -44,6 +46,7 @@ if (LINUX32)
 elseif (LINUX64)
   set( PLATFORM_HEADER_FILES 
     include/TestAllocationCounter.h
+    include/TestMorphWeights.h
     include/TestOgreAnimSupport.h
     include/TestOgreImport.h
     include/TestPluginLoad.h
@@ -57,6 +60,7 @@ elseif (LINUX64)
 
   set( PLATFORM_SOURCE_FILES 
     src/TestAllocationCounter.cpp
+    src/TestMorphWeights.cpp
     src/TestOgreAnimSupport.cpp
     src/TestOgreImport.cpp
     src/TestPluginLoad.cpp
@@ -72,6 +76,7 @@ elseif (LINUX64)
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
     include/TestAllocationCounter.h
+    include/TestMorphWeights.h
     include/TestOgreAnimSupport.h
     include/TestOgreImport.h
     include/TestPluginLoad.h
@@ -85,6 +90,7 @@ elseif (WIN32)
 
   set( PLATFORM_SOURCE_FILES 
     src/TestAllocationCounter.cpp
+    src/TestMorphWeights.cpp
     src/TestOgreAnimSupport.cpp
     src/TestOgreImport.cpp
     src/TestPluginLoad.cpp
@@ -100,6 +106,7 @@ elseif (WIN32)
 elseif (WIN64)
   set( PLATFORM_HEADER_FILES 
     include/TestAllocationCounter.h
+    include/TestMorphWeights.h
     include/TestOgreAnimSupport.h
     include/TestOgreImport.h
     include/TestPluginLoad.h
@@ -113,6 +120,7 @@ elseif (WIN64)
 
   set( PLATFORM_SOURCE_FILES 
     src/TestAllocationCounter.cpp
+    src/TestMorphWeights.cpp
     src/TestOgreAnimSupport.cpp
     src/TestOgreImport.cpp
     src/TestPluginLoad.cpp

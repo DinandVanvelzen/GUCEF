@@ -60,6 +60,11 @@
 #define GUCEF_ANIMATION_MACROS_H
 #endif /* GUCEF_ANIMATION_MACROS_H ? */
 
+#ifndef GUCEF_ANIMATION_CPOSE_H
+#include "gucefANIMATION_CPose.h"
+#define GUCEF_ANIMATION_CPOSE_H
+#endif /* GUCEF_ANIMATION_CPOSE_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -76,7 +81,6 @@ namespace ANIMATION {
 //-------------------------------------------------------------------------*/
 
 class CSkeletonDefinitionBuilder;
-class CPose;
 
 /*-------------------------------------------------------------------------*/
 
@@ -85,8 +89,18 @@ class CPose;
  *  index than the bone itself. Several roots are allowed (props attached to a character skeleton). Bone names are
  *  unique.
  *
- *  A definition is made with CSkeletonDefinitionBuilder, or read from a DataNode tree, and does not change after that;
- *  it can be shared between threads through TSkeletonDefinitionPtr.
+ *  A definition is made with CSkeletonDefinitionBuilder, or read from a DataNode tree, completed with the setters of
+ *  the per bone modes, retarget sources, LOD bone removal and virtual bones, and does not change after that; it can be
+ *  shared between threads through TSkeletonDefinitionPtr.
+ *
+ *  Besides the bones a definition carries what animation retargeting and level of detail need:
+ *  - per bone the translation retarget mode (TTranslationRetargetMode): how the translation of a clip made for another
+ *    skeleton is applied to this bone; the default is the translation of the clip as it is;
+ *  - named retarget sources: reference poses (one local transform per bone) that clips refer to by name, the pose of
+ *    the skeleton a clip was authored on;
+ *  - per level of detail the bones that are not evaluated at that level (the bone indices);
+ *  - virtual bones: named bones that follow the transform of a target bone relative to a source bone.
+ *  None of it takes part in GetContentHash().
  */
 class GUCEF_ANIMATION_PUBLIC_CPP CSkeletonDefinition : public CORE::CIDataNodeSerializable
 {
@@ -99,17 +113,30 @@ class GUCEF_ANIMATION_PUBLIC_CPP CSkeletonDefinition : public CORE::CIDataNodeSe
         MATH::TFloat32Transform3D bindLocal;       /**< relative to the parent bone */
         MATH::TFloat32Matrix4D inverseBind;        /**< model space to bone space at bind */
         CORE::CString roleHint;                    /**< importer-supplied role (Unity avatar, Godot bone map), may be empty */
+        TTranslationRetargetMode translationRetarget;    /**< how a clip of another skeleton drives the translation of this bone */
 
-        SBone( void ) : name(), parent( -1 ), bindLocal(), inverseBind(), roleHint() {}
+        SBone( void ) : name(), parent( -1 ), bindLocal(), inverseBind(), roleHint(), translationRetarget( TRANSLATIONRETARGET_ANIMATION ) {}
     };
     typedef GUCEF::vector< SBone > TBoneVector;
     typedef GUCEF::vector< UInt32 > TUInt32Vector;
+
+    /** A bone that exists as the transform of 'target' relative to 'source' */
+    struct SVirtualBone
+    {
+        CORE::CString name;                        /**< unique, and not the name of a bone */
+        CORE::CString source;                      /**< bone name */
+        CORE::CString target;                      /**< bone name */
+    };
+    typedef GUCEF::vector< SVirtualBone > TVirtualBoneVector;
+
+    /** Reference poses by name; each has GetBoneCount() local transforms */
+    typedef GUCEF::map< CORE::CString, CPose > TRetargetSourceMap;
 
     /** The value of the format member of the DataNode form */
     static const char* const FormatName;
 
     /** The version of the DataNode form that is written, and the highest that is read */
-    static const UInt32 FormatVersion = 1;
+    static const UInt32 FormatVersion = 2;
 
     CSkeletonDefinition( void );
 
@@ -145,16 +172,50 @@ class GUCEF_ANIMATION_PUBLIC_CPP CSkeletonDefinition : public CORE::CIDataNodeSe
      */
     void GetBindPose( CPose& pose ) const;
 
+    /** The mode of bone 'bone'; the clip translation as it is for an index out of range */
+    TTranslationRetargetMode GetTranslationRetargetMode( UInt32 bone ) const;
+
+    /** False for an index out of range */
+    bool SetTranslationRetargetMode( UInt32 bone, TTranslationRetargetMode mode );
+
+    /** The retarget source with this name; NULL when there is none */
+    const CPose* FindRetargetSource( const CORE::CString& name ) const;
+
+    /** Adds or replaces a retarget source; false, changing nothing, when the pose has another bone count than this skeleton or the name is empty */
+    bool SetRetargetSource( const CORE::CString& name, const CPose& pose );
+
+    const TRetargetSourceMap& GetRetargetSources( void ) const;
+
+    /** The number of levels of detail that have a list of bones that are not evaluated, 0 for none */
+    UInt32 GetLodCount( void ) const;
+
+    /** The bones that are not evaluated at the level of detail; empty for a level that has no list. Ascending, no repeats */
+    const TUInt32Vector& GetLodRemovedBones( UInt32 lod ) const;
+
+    /**
+     *  Sets the removed bones of a level, growing the number of levels with empty ones when needed. The list is sorted
+     *  and made unique; false, changing nothing, for a bone index out of range.
+     */
+    bool SetLodRemovedBones( UInt32 lod, const TUInt32Vector& bones );
+
+    const TVirtualBoneVector& GetVirtualBones( void ) const;
+
+    /** False, changing nothing, for an empty or repeated name, a name of a bone, or a source or target that is not a bone */
+    bool AddVirtualBone( const SVirtualBone& virtualBone );
+
     /**
      *  Writes the format, version, id and the array bones, each with name, parent, position, rotation, scale,
-     *  inverseBind and, when it has one, roleHint
+     *  inverseBind and, when it has one, roleHint and, when it is not the default, translationRetarget; then, when
+     *  there are any, retargetSources (an object with per source an array of transforms in bone order),
+     *  lodBoneRemoval (an array per level of the names of the bones) and virtualBones
      */
     virtual bool Serialize( CORE::CDataNode& domRootNode                        ,
                             const CORE::CDataNodeSerializableSettings& settings ) const GUCEF_VIRTUAL_OVERRIDE;
 
     /**
-     *  Reads the form Serialize() writes. Bones may be in any order (parent indices refer to the order in the data);
-     *  a bone without inverseBind gets it computed from the bind pose. Invalid data fails and leaves this definition
+     *  Reads the form Serialize() writes, of version 1 (no modes, sources, levels or virtual bones: every bone has the
+     *  mode animation) and 2. Bones may be in any order (parent indices refer to the order in the data); a bone
+     *  without inverseBind gets it computed from the bind pose. Invalid data fails and leaves this definition
      *  unchanged.
      */
     virtual bool Deserialize( const CORE::CDataNode& domRootNode                  ,
@@ -175,11 +236,16 @@ class GUCEF_ANIMATION_PUBLIC_CPP CSkeletonDefinition : public CORE::CIDataNodeSe
 
     private:
 
+    typedef GUCEF::vector< TUInt32Vector > TLodBoneListVector;
+
     TBoneVector m_bones;
     TInt32Vector m_parents;
     TNameToIndexMap m_nameToIndex;
     CORE::CString m_id;
     UInt64 m_contentHash;
+    TRetargetSourceMap m_retargetSources;
+    TLodBoneListVector m_lodRemovedBones;
+    TVirtualBoneVector m_virtualBones;
 };
 
 /*-------------------------------------------------------------------------*/

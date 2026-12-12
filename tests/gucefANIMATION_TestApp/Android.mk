@@ -30,13 +30,16 @@ LOCAL_SRC_FILES := \
   src/TestBlendSpace.cpp \
   src/TestBoneNameNormalizer.cpp \
   src/TestChainResample.cpp \
+  src/TestChainRetarget.cpp \
   src/TestClipCodecs.cpp \
   src/TestClipEditor.cpp \
   src/TestClipLibrary.cpp \
   src/TestClipQuality.cpp \
   src/TestDeterminism.cpp \
+  src/TestFullBodyIk.cpp \
   src/TestGraph.cpp \
   src/TestHarvestSupport.cpp \
+  src/TestIkRig.cpp \
   src/TestMuscleDecoder.cpp \
   src/TestParallelBatch.cpp \
   src/TestPlaceholderClips.cpp \
@@ -54,6 +57,7 @@ LOCAL_SRC_FILES := \
   src/TestSkeletonSimilarity.cpp \
   src/TestSockets.cpp \
   src/TestTracks.cpp \
+  src/TestTranslationRetarget.cpp \
   src/gucefANIMATION_TestApp.cpp
 
 LOCAL_C_INCLUDES := \

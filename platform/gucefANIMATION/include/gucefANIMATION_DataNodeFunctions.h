@@ -35,6 +35,11 @@
 #define GUCEF_CORE_CSTRING_H
 #endif /* GUCEF_CORE_CSTRING_H ? */
 
+#ifndef GUCEF_MATH_TRANSFORMS_H
+#include "gucefMATH_transforms.h"
+#define GUCEF_MATH_TRANSFORMS_H
+#endif /* GUCEF_MATH_TRANSFORMS_H ? */
+
 #ifndef GUCEF_ANIMATION_MACROS_H
 #include "gucefANIMATION_macros.h"
 #define GUCEF_ANIMATION_MACROS_H
@@ -95,6 +100,13 @@ WriteStringListMapMember( CORE::CDataNode& node, const char* name, const GUCEF::
 /** The lists of the object member 'name'; empty when there is none. A member that is one text gives a list of one */
 GUCEF_ANIMATION_PUBLIC_CPP void
 ReadStringListMapMember( const CORE::CDataNode& node, const char* name, GUCEF::map< CORE::CString, CORE::CString::StringVector >& values );
+
+/**
+ *  Reads the members position, rotation and scale of a transform that are present; a missing member is the identity's.
+ *  False, leaving 'transform' unchanged, when a member that is present is invalid.
+ */
+GUCEF_ANIMATION_PUBLIC_CPP bool
+ReadTransformTolerant( const CORE::CDataNode& node, MATH::TFloat32Transform3D& transform );
 
 /** Whether the node is a document of the format in a version from 1 to 'highestVersion'; logs the reason if not */
 GUCEF_ANIMATION_PUBLIC_CPP bool

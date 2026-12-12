@@ -245,6 +245,14 @@ CProceduralNode::GetNormalizedTime( void ) const GUCEF_ANIMATION_REALTIME_CONTEX
 
 /*-------------------------------------------------------------------------*/
 
+Float32
+CProceduralNode::GetDuration( void ) const GUCEF_ANIMATION_REALTIME_CONTEXT
+{
+    return static_cast< Float32 >( m_duration );
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CProceduralNode::IsHistoryDependent( void ) const
 {GUCEF_TRACE;

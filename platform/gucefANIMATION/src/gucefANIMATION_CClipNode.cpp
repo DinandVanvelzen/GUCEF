@@ -230,6 +230,25 @@ CClipNode::GetNormalizedTime( void ) const GUCEF_ANIMATION_REALTIME_CONTEXT
 
 /*-------------------------------------------------------------------------*/
 
+Float32
+CClipNode::GetDuration( void ) const GUCEF_ANIMATION_REALTIME_CONTEXT
+{
+    const CAnimationPlayer& player = m_source.GetPlayer();
+    return 0.0f != player.GetSpeed() ? ( player.GetRangeEnd() - player.GetRangeStart() ) / fabsf( player.GetSpeed() ) : 0.0f;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CClipNode::SetNormalizedTime( Float32 time ) GUCEF_ANIMATION_REALTIME_CONTEXT
+{
+    CAnimationPlayer& player = m_source.GetPlayer();
+    const Float32 start = player.GetRangeStart();
+    player.SetTime( static_cast< Float64 >( start ) + static_cast< Float64 >( time ) * ( static_cast< Float64 >( player.GetRangeEnd() ) - start ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CClipNode::HasEnded( void ) const GUCEF_ANIMATION_REALTIME_CONTEXT
 {

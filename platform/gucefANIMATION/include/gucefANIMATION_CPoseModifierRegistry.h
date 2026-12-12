@@ -57,7 +57,7 @@ namespace ANIMATION {
 
 /**
  *  The pose modifiers by type name: an abstract factory of CIPoseModifier. The built-in types
- *  "twoBoneIk", "lookAt", "breathing", "springChain" are registered from the start; plugins register factories of their own types
+ *  "twoBoneIk", "lookAt", "breathing", "springChain", "fullBodyIK" are registered from the start; plugins register factories of their own types
  *  (CORE::CTFactory< CIPoseModifier, CMyType, MT::CMutex >) and unregister them before they unload, once no graph
  *  instance holds a product of theirs. A registration replaces the type of that name. Products are configured with
  *  LoadConfig() after Create(). Observers of GetAbstractFactory() learn of registrations and removals through its

@@ -68,6 +68,7 @@ LOCAL_SRC_FILES := \
   src/gucefANIMATION_CBlendNode.cpp \
   src/gucefANIMATION_CBlendSpace1D.cpp \
   src/gucefANIMATION_CBlendSpace2D.cpp \
+  src/gucefANIMATION_CBlendSpaceInputFilter.cpp \
   src/gucefANIMATION_CBlendSpaceNode.cpp \
   src/gucefANIMATION_CBoneMask.cpp \
   src/gucefANIMATION_CBoneMaskBuilder.cpp \
@@ -76,11 +77,14 @@ LOCAL_SRC_FILES := \
   src/gucefANIMATION_CBreathingGenerator.cpp \
   src/gucefANIMATION_CBreathingModifier.cpp \
   src/gucefANIMATION_CChainResampler.cpp \
+  src/gucefANIMATION_CChainRetargetProcessor.cpp \
   src/gucefANIMATION_CClipBaker.cpp \
   src/gucefANIMATION_CClipBinding.cpp \
   src/gucefANIMATION_CClipNode.cpp \
   src/gucefANIMATION_CClipQualityAnalyzer.cpp \
   src/gucefANIMATION_CExternalPoseNode.cpp \
+  src/gucefANIMATION_CFullBodyIkModifier.cpp \
+  src/gucefANIMATION_CFullBodyIkSolver.cpp \
   src/gucefANIMATION_CGucAnimBinaryCodec.cpp \
   src/gucefANIMATION_CGucAnimJsonCodec.cpp \
   src/gucefANIMATION_CGucSkelJsonCodec.cpp \
@@ -92,6 +96,7 @@ LOCAL_SRC_FILES := \
   src/gucefANIMATION_CIAnimationParallelExecutor.cpp \
   src/gucefANIMATION_CIPoseModifier.cpp \
   src/gucefANIMATION_CIProceduralClipGenerator.cpp \
+  src/gucefANIMATION_CIkRigDefinition.cpp \
   src/gucefANIMATION_CJointLimit.cpp \
   src/gucefANIMATION_CLayerNode.cpp \
   src/gucefANIMATION_CLookAtModifier.cpp \
@@ -114,7 +119,9 @@ LOCAL_SRC_FILES := \
   src/gucefANIMATION_CReferencePoseSolver.cpp \
   src/gucefANIMATION_CRemoveKeyCommand.cpp \
   src/gucefANIMATION_CRetargetBinding.cpp \
+  src/gucefANIMATION_CRetargetNode.cpp \
   src/gucefANIMATION_CRetargeter.cpp \
+  src/gucefANIMATION_CRetargeterDefinition.cpp \
   src/gucefANIMATION_CRigAliasTable.cpp \
   src/gucefANIMATION_CRigAutoMapper.cpp \
   src/gucefANIMATION_CRigBuiltInData.cpp \
@@ -125,6 +132,7 @@ LOCAL_SRC_FILES := \
   src/gucefANIMATION_CRigProfile.cpp \
   src/gucefANIMATION_CRigProfileJsonCodec.cpp \
   src/gucefANIMATION_CRigProfileRegistry.cpp \
+  src/gucefANIMATION_CRigProgramDefinition.cpp \
   src/gucefANIMATION_CRigRole.cpp \
   src/gucefANIMATION_CRigStructureMatcher.cpp \
   src/gucefANIMATION_CRigSynonymTable.cpp \
@@ -156,6 +164,7 @@ LOCAL_SRC_FILES := \
   src/gucefANIMATION_CTimeWindowEventCollector.cpp \
   src/gucefANIMATION_CTrackSampler.cpp \
   src/gucefANIMATION_CTransformHierarchySolver.cpp \
+  src/gucefANIMATION_CTranslationRetarget.cpp \
   src/gucefANIMATION_CTwoBoneIkModifier.cpp \
   src/gucefANIMATION_CTwoBoneIkSolver.cpp \
   src/gucefANIMATION_CVectorTrack.cpp \

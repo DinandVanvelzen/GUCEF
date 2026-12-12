@@ -87,6 +87,11 @@ class GUCEF_ANIMATION_PUBLIC_CPP CSelectNode : public CIAnimationGraphNode
 
     virtual Float32 GetNormalizedTime( void ) const GUCEF_ANIMATION_REALTIME_CONTEXT GUCEF_VIRTUAL_OVERRIDE;
 
+    /** The seconds one pass through the content takes at the current speed, 0 when it is not known */
+    virtual Float32 GetDuration( void ) const GUCEF_ANIMATION_REALTIME_CONTEXT GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual void SetNormalizedTime( Float32 time ) GUCEF_ANIMATION_REALTIME_CONTEXT GUCEF_VIRTUAL_OVERRIDE;
+
     /** The input chosen now, and the one fading out (-1 when no crossfade runs) */
     UInt32 GetCurrentInput( void ) const GUCEF_ANIMATION_REALTIME_CONTEXT;
     Int32 GetPreviousInput( void ) const GUCEF_ANIMATION_REALTIME_CONTEXT;

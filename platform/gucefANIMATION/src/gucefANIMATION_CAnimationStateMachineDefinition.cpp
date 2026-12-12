@@ -87,7 +87,12 @@ CAnimationStateMachineDefinition::STransition::STransition( void )
     , conditions()
     , hasExitTime( false )
     , exitTime( 0.0f )
+    , hasExitRemaining( false )
+    , exitRemaining( 0.0f )
     , duration( 0.0f )
+    , hasDurationFraction( false )
+    , durationFraction( 0.0f )
+    , offset( 0.0f )
     , curve( MATH::EASING_LINEAR )
     , interruption( ANIMATIONTRANSITIONINTERRUPTION_NONE )
     , priority( 0 )
@@ -240,10 +245,39 @@ CAnimationStateMachineDefinition::Read( const CAnimationGraphNodeDefinition& nod
                 transition.hasExitTime = true;
                 transition.exitTime = static_cast< Float32 >( number );
             }
-            if ( !transition.hasExitTime && transition.conditions.IsEmpty() )
+            if ( ReadNumber( entryNode, "exitRemaining", number ) )
             {
-                problem = where + "a transition needs \"when\", \"exitTime\" or both";
+                if ( !( number >= 0.0 && number <= 1.0e6 ) )
+                {
+                    problem = where + "exitRemaining: not a number of seconds";
+                    return false;
+                }
+                transition.hasExitRemaining = true;
+                transition.exitRemaining = static_cast< Float32 >( number );
+            }
+            if ( !transition.hasExitTime && !transition.hasExitRemaining && transition.conditions.IsEmpty() )
+            {
+                problem = where + "a transition needs \"when\", \"exitTime\" or both (\"exitRemaining\" counts as an exit time)";
                 return false;
+            }
+            if ( ReadNumber( entryNode, "durationFraction", number ) )
+            {
+                if ( !( number >= 0.0 && number <= 1.0e6 ) )
+                {
+                    problem = where + "durationFraction: not a share of the length of the source";
+                    return false;
+                }
+                transition.hasDurationFraction = true;
+                transition.durationFraction = static_cast< Float32 >( number );
+            }
+            if ( ReadNumber( entryNode, "offset", number ) )
+            {
+                if ( !( number >= 0.0 && number <= 1.0 ) )
+                {
+                    problem = where + "offset: not a normalised time from 0 to 1";
+                    return false;
+                }
+                transition.offset = static_cast< Float32 >( number );
             }
             if ( ReadNumber( entryNode, "duration", number ) )
             {

@@ -80,6 +80,8 @@ CClipBinding::CClipBinding( void )
     , m_sampledSlots( 0 )
     , m_defaultPose()
     , m_boundTracks( 0 )
+    , m_sourceSkeleton()
+    , m_translationRetarget()
     , m_bound( false )
 {GUCEF_TRACE;
 
@@ -106,6 +108,8 @@ CClipBinding::Clear( void )
     m_sampledSlots = 0;
     m_defaultPose.Reserve( 0 );
     m_boundTracks = 0;
+    m_sourceSkeleton = TSkeletonDefinitionPtr();
+    m_translationRetarget.Clear();
     m_bound = false;
 }
 
@@ -262,6 +266,18 @@ CClipBinding::Bind( const TAnimationClipPtr& clip          ,
                     const TRetargetBindingPtr& retarget    )
 {GUCEF_TRACE;
 
+    return Bind( clip, skeleton, retarget, TSkeletonDefinitionPtr() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CClipBinding::Bind( const TAnimationClipPtr& clip               ,
+                    const TSkeletonDefinitionPtr& skeleton      ,
+                    const TRetargetBindingPtr& retarget         ,
+                    const TSkeletonDefinitionPtr& sourceSkeleton )
+{GUCEF_TRACE;
+
     Clear();
     if ( clip.IsNULL() || skeleton.IsNULL() )
         return false;
@@ -299,6 +315,11 @@ CClipBinding::Bind( const TAnimationClipPtr& clip          ,
     }
     m_clip = clip;
     m_skeleton = skeleton;
+    if ( ANIMATIONCLIPSPACE_ROLE != info.space && !sourceSkeleton.IsNULL() )
+    {
+        m_sourceSkeleton = sourceSkeleton;
+        m_translationRetarget.Build( *clip, *sourceSkeleton, *skeleton );
+    }
     m_bound = true;
     return true;
 }
@@ -346,6 +367,24 @@ CClipBinding::GetRetargetBinding( void ) const
 {GUCEF_TRACE;
 
     return m_retarget;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const TSkeletonDefinitionPtr&
+CClipBinding::GetSourceSkeleton( void ) const
+{GUCEF_TRACE;
+
+    return m_sourceSkeleton;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CTranslationRetarget&
+CClipBinding::GetTranslationRetarget( void ) const
+{GUCEF_TRACE;
+
+    return m_translationRetarget;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -429,6 +468,8 @@ CClipBinding::Sample( Float32 time                  ,
     {
         pose.CopyFrom( m_defaultPose );
         CTrackSampler::SampleClip( clip, time, targets, cursors, pose, scalarValues, mode );
+        if ( !m_translationRetarget.IsEmpty() )
+            m_translationRetarget.Apply( pose );
         return true;
     }
 

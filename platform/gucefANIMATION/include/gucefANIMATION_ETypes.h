@@ -174,6 +174,19 @@ enum ERoleTranslationPolicy
 };
 typedef enum ERoleTranslationPolicy TRoleTranslationPolicy;
 
+/** How the translation of a bone of an animation is applied to a skeleton with another reference pose */
+enum ETranslationRetargetMode
+{
+    TRANSLATIONRETARGET_ANIMATION = 0       ,     /**< the translation of the animation as it is */
+    TRANSLATIONRETARGET_SKELETON            ,     /**< the translation of the reference pose of the target skeleton */
+    TRANSLATIONRETARGET_ANIMATIONSCALED     ,     /**< the animation translation scaled by the ratio of the reference translation lengths */
+    TRANSLATIONRETARGET_ANIMATIONRELATIVE   ,     /**< the animation translation plus the difference of the reference translations */
+    TRANSLATIONRETARGET_ORIENTANDSCALE      ,     /**< the animation translation turned by the difference of the reference directions and scaled by their length ratio */
+
+    TRANSLATIONRETARGET_COUNT                     /**< the number of values, not a value */
+};
+typedef enum ETranslationRetargetMode TTranslationRetargetMode;
+
 /** The local transform of target bones that no role is mapped to */
 enum EUnmappedBoneMode
 {

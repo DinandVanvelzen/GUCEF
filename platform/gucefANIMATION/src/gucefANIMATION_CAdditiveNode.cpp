@@ -216,6 +216,22 @@ CAdditiveNode::GetNormalizedTime( void ) const GUCEF_ANIMATION_REALTIME_CONTEXT
     return m_base->GetNormalizedTime();
 }
 
+/*-------------------------------------------------------------------------*/
+
+Float32
+CAdditiveNode::GetDuration( void ) const GUCEF_ANIMATION_REALTIME_CONTEXT
+{
+    return m_base->GetDuration();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAdditiveNode::SetNormalizedTime( Float32 time ) GUCEF_ANIMATION_REALTIME_CONTEXT
+{
+    m_base->SetNormalizedTime( time );
+}
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //

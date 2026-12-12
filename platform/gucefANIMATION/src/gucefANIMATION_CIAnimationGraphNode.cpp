@@ -168,6 +168,21 @@ CIAnimationGraphNode::GetNormalizedTime( void ) const GUCEF_ANIMATION_REALTIME_C
 
 /*-------------------------------------------------------------------------*/
 
+Float32
+CIAnimationGraphNode::GetDuration( void ) const GUCEF_ANIMATION_REALTIME_CONTEXT
+{
+    return 0.0f;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CIAnimationGraphNode::SetNormalizedTime( Float32 /*time*/ ) GUCEF_ANIMATION_REALTIME_CONTEXT
+{
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CIAnimationGraphNode::IsHistoryDependent( void ) const
 {GUCEF_TRACE;

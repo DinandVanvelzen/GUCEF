@@ -127,6 +127,13 @@ GUCEF_ANIMATION_PUBLIC_CPP bool
 FromString( const CORE::CString& text, TRoleTranslationPolicy& policy );
 
 GUCEF_ANIMATION_PUBLIC_CPP const char*
+ToString( TTranslationRetargetMode mode );
+
+/** Case insensitive. False leaves 'mode' unchanged */
+GUCEF_ANIMATION_PUBLIC_CPP bool
+FromString( const CORE::CString& text, TTranslationRetargetMode& mode );
+
+GUCEF_ANIMATION_PUBLIC_CPP const char*
 ToString( TUnmappedBoneMode mode );
 
 /** Case insensitive. False leaves 'mode' unchanged */

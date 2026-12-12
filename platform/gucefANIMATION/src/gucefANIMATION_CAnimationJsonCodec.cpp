@@ -72,6 +72,9 @@ const char* const CAnimationJsonCodec::RigMappingFileExtension = "rigmap.json";
 const char* const CAnimationJsonCodec::BoneMaskFileExtension = "bonemask.json";
 const char* const CAnimationJsonCodec::GraphFileExtension = "animgraph.json";
 const char* const CAnimationJsonCodec::SocketSetFileExtension = "sockets.json";
+const char* const CAnimationJsonCodec::IkRigFileExtension = "ikrig.json";
+const char* const CAnimationJsonCodec::RetargeterFileExtension = "retargeter.json";
+const char* const CAnimationJsonCodec::RigProgramFileExtension = "rigprogram.json";
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -396,6 +399,60 @@ CAnimationJsonCodec::ReadSocketSet( CORE::CIOAccess& in, CSocketSet& sockets ) c
 {GUCEF_TRACE;
 
     return ReadDocument( in, "socket set", CSocketSet::FormatName, sockets );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAnimationJsonCodec::WriteIkRig( const CIkRigDefinition& rig, CORE::CIOAccess& out ) const
+{GUCEF_TRACE;
+
+    return WriteDocument( rig, "IK rig", rig.retargetRoot, out );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAnimationJsonCodec::ReadIkRig( CORE::CIOAccess& in, CIkRigDefinition& rig ) const
+{GUCEF_TRACE;
+
+    return ReadDocument( in, "IK rig", CIkRigDefinition::FormatName, rig );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAnimationJsonCodec::WriteRetargeter( const CRetargeterDefinition& retargeter, CORE::CIOAccess& out ) const
+{GUCEF_TRACE;
+
+    return WriteDocument( retargeter, "retargeter", retargeter.sourceIkRig, out );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAnimationJsonCodec::ReadRetargeter( CORE::CIOAccess& in, CRetargeterDefinition& retargeter ) const
+{GUCEF_TRACE;
+
+    return ReadDocument( in, "retargeter", CRetargeterDefinition::FormatName, retargeter );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAnimationJsonCodec::WriteRigProgram( const CRigProgramDefinition& program, CORE::CIOAccess& out ) const
+{GUCEF_TRACE;
+
+    return WriteDocument( program, "rig program", program.units, out );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAnimationJsonCodec::ReadRigProgram( CORE::CIOAccess& in, CRigProgramDefinition& program ) const
+{GUCEF_TRACE;
+
+    return ReadDocument( in, "rig program", CRigProgramDefinition::FormatName, program );
 }
 
 /*-------------------------------------------------------------------------*/

@@ -63,10 +63,16 @@ namespace ANIMATION {
  *  - "entry": the state to start in, the first state by default;
  *  - "transitions": an array of { "from": a state id or "any", "to": a state id, "when": conditions (the form of
  *    CAnimationConditionSet), "exitTime": the normalised time of the source after which the transition may fire,
+ *    "exitRemaining": the seconds before the end of the source (of a loop for content that loops) from which the
+ *    transition may fire, "durationFraction": the duration as a share of the length of the source when the transition
+ *    fires (replaces "duration"), "offset": the normalised time the destination starts at (default 0),
  *    "duration": seconds (default 0, a cut), "curve": an easing ("Linear" by default), "interruption": "none"
  *    (default), "source", "destination" or "both", "priority": an int, lower first (default the place in the file),
  *    "canTransitionToSelf": whether a transition from "any" may restart the current state (default false) }; a
- *    transition needs "when", "exitTime" or both;
+ *    transition needs "when", "exitTime", "exitRemaining" or a combination: with an exit time and an exit remaining
+ *    both must hold. An "exitTime" below 1 fires at that share of every loop of the source, 1 at the end of a loop,
+ *    above 1 once, when the time of the source counted over its loops since the state was entered reaches it (1.5:
+ *    halfway through the second loop);
  *  - "stackCapacity": the most transitions that blend at once (default 4, at least 1); beyond it the oldest is
  *    frozen into one pose and dropped.
  *  States the entry state cannot reach are allowed (a warning is logged by the node). The candidates of a state are
@@ -99,7 +105,12 @@ class GUCEF_ANIMATION_PUBLIC_CPP CAnimationStateMachineDefinition
         CAnimationConditionSet conditions;          /**< empty when "when" is not given */
         bool hasExitTime;
         Float32 exitTime;
+        bool hasExitRemaining;
+        Float32 exitRemaining;                      /**< seconds */
         Float32 duration;
+        bool hasDurationFraction;
+        Float32 durationFraction;
+        Float32 offset;                             /**< the normalised start time of the destination */
         MATH::TEasingFunction curve;
         TAnimationTransitionInterruption interruption;
         Int32 priority;

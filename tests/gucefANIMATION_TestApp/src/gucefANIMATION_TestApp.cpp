@@ -49,7 +49,11 @@
 #include "TestAutoMapper.h"
 #include "TestBoneNameNormalizer.h"
 #include "TestSockets.h"
+#include "TestIkRig.h"
+#include "TestFullBodyIk.h"
 #include "TestChainResample.h"
+#include "TestChainRetarget.h"
+#include "TestTranslationRetarget.h"
 #include "TestClipCodecs.h"
 #include "TestClipEditor.h"
 #include "TestClipLibrary.h"
@@ -116,10 +120,14 @@ GUCEF_OSMAIN_BEGIN
         PerformReferencePoseTests();
         PerformRetargetTests();
         PerformChainResampleTests();
+        PerformChainRetargetTests();
+        PerformTranslationRetargetTests();
         PerformPlayerTests();
         PerformBlendSpaceTests();
         PerformGraphTests();
         PerformSocketSetTests();
+        PerformIkRigTests();
+        PerformFullBodyIkTests();
         PerformProceduralTests();
         PerformParallelBatchTests();
         PerformAllocationFreeTests();

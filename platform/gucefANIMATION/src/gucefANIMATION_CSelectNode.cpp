@@ -292,6 +292,23 @@ CSelectNode::GetNormalizedTime( void ) const GUCEF_ANIMATION_REALTIME_CONTEXT
 
 /*-------------------------------------------------------------------------*/
 
+Float32
+CSelectNode::GetDuration( void ) const GUCEF_ANIMATION_REALTIME_CONTEXT
+{
+    return m_inputs.empty() ? 0.0f : m_inputs[ m_current ]->GetDuration();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CSelectNode::SetNormalizedTime( Float32 time ) GUCEF_ANIMATION_REALTIME_CONTEXT
+{
+    for ( size_t i=0; i<m_inputs.size(); ++i )
+        m_inputs[ i ]->SetNormalizedTime( time );
+}
+
+/*-------------------------------------------------------------------------*/
+
 UInt32
 CSelectNode::GetCurrentInput( void ) const GUCEF_ANIMATION_REALTIME_CONTEXT
 {

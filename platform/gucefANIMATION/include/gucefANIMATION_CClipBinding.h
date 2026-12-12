@@ -50,6 +50,11 @@
 #define GUCEF_ANIMATION_CPOSE_H
 #endif /* GUCEF_ANIMATION_CPOSE_H ? */
 
+#ifndef GUCEF_ANIMATION_CTRANSLATIONRETARGET_H
+#include "gucefANIMATION_CTranslationRetarget.h"
+#define GUCEF_ANIMATION_CTRANSLATIONRETARGET_H
+#endif /* GUCEF_ANIMATION_CTRANSLATIONRETARGET_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -121,6 +126,19 @@ class GUCEF_ANIMATION_PUBLIC_CPP CClipBinding
                const TSkeletonDefinitionPtr& skeleton       ,
                const TRetargetBindingPtr& retarget          = TRetargetBindingPtr() );
 
+    /**
+     *  Binds a clip that is played on another skeleton than the one it was authored for. Skeleton space clips get the
+     *  translation retarget modes of 'sourceSkeleton' applied to their translations (and, for the relative mode, their
+     *  rotations) when the bones of the two skeletons differ in reference pose, see CTranslationRetarget. Role space
+     *  clips are bound as with the other overload; 'sourceSkeleton' may be NULL, which binds as the other overload.
+     *
+     *  @param sourceSkeleton   the skeleton the clip was authored for
+     */
+    bool Bind( const TAnimationClipPtr& clip                ,
+               const TSkeletonDefinitionPtr& skeleton       ,
+               const TRetargetBindingPtr& retarget          ,
+               const TSkeletonDefinitionPtr& sourceSkeleton );
+
     void Clear( void );
 
     bool IsBound( void ) const;
@@ -132,6 +150,12 @@ class GUCEF_ANIMATION_PUBLIC_CPP CClipBinding
     const TSkeletonDefinitionPtr& GetSkeleton( void ) const;
 
     const TRetargetBindingPtr& GetRetargetBinding( void ) const;
+
+    /** The skeleton the clip was authored for when it was bound with one, else NULL */
+    const TSkeletonDefinitionPtr& GetSourceSkeleton( void ) const;
+
+    /** The translation retarget modes applied while sampling; empty when none applies */
+    const CTranslationRetarget& GetTranslationRetarget( void ) const;
 
     /** The tracks of the clip that found their target */
     UInt32 GetBoundTrackCount( void ) const;
@@ -197,6 +221,8 @@ class GUCEF_ANIMATION_PUBLIC_CPP CClipBinding
     UInt32 m_sampledSlots;
     CPose m_defaultPose;
     UInt32 m_boundTracks;
+    TSkeletonDefinitionPtr m_sourceSkeleton;
+    CTranslationRetarget m_translationRetarget;
     bool m_bound;
 };
 

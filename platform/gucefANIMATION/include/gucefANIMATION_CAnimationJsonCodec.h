@@ -75,6 +75,21 @@
 #define GUCEF_ANIMATION_CSOCKETSET_H
 #endif /* GUCEF_ANIMATION_CSOCKETSET_H ? */
 
+#ifndef GUCEF_ANIMATION_CIKRIGDEFINITION_H
+#include "gucefANIMATION_CIkRigDefinition.h"
+#define GUCEF_ANIMATION_CIKRIGDEFINITION_H
+#endif /* GUCEF_ANIMATION_CIKRIGDEFINITION_H ? */
+
+#ifndef GUCEF_ANIMATION_CRETARGETERDEFINITION_H
+#include "gucefANIMATION_CRetargeterDefinition.h"
+#define GUCEF_ANIMATION_CRETARGETERDEFINITION_H
+#endif /* GUCEF_ANIMATION_CRETARGETERDEFINITION_H ? */
+
+#ifndef GUCEF_ANIMATION_CRIGPROGRAMDEFINITION_H
+#include "gucefANIMATION_CRigProgramDefinition.h"
+#define GUCEF_ANIMATION_CRIGPROGRAMDEFINITION_H
+#endif /* GUCEF_ANIMATION_CRIGPROGRAMDEFINITION_H ? */
+
 #ifndef GUCEF_ANIMATION_CANIMATIONTAGVOCABULARY_H
 #include "gucefANIMATION_CAnimationTagVocabulary.h"
 #define GUCEF_ANIMATION_CANIMATIONTAGVOCABULARY_H
@@ -98,7 +113,8 @@ namespace ANIMATION {
 /**
  *  The JSON form of the animation definitions: skeletons (.gucskel.json), clips (.gucanim.json), rig profiles
  *  (.rigprofile.json), alias and synonym tables (.rigaliases.json, .rigsynonyms.json), rig mappings (.rigmap.json)
- *  bone masks (.bonemask.json), tag vocabularies (.tags.json) and socket sets (.sockets.json). The definitions map themselves onto a
+ *  bone masks (.bonemask.json), tag vocabularies (.tags.json), socket sets (.sockets.json), IK rigs (.ikrig.json),
+ *  retargeters (.retargeter.json) and rig programs (.rigprogram.json). The definitions map themselves onto a
  *  DataNode tree; the text is made and parsed by the data store codec "json" of gucefCORE, which an application gets
  *  by loading the plugin dstorepluginJSONPARSER. The data goes through CIOAccess, as handed out by the VFS.
  */
@@ -123,6 +139,9 @@ class GUCEF_ANIMATION_PUBLIC_CPP CAnimationJsonCodec
     static const char* const GraphFileExtension;            /**< "animgraph.json" */
     static const char* const TagVocabularyFileExtension;    /**< "tags.json" */
     static const char* const SocketSetFileExtension;        /**< "sockets.json" */
+    static const char* const IkRigFileExtension;            /**< "ikrig.json" */
+    static const char* const RetargeterFileExtension;       /**< "retargeter.json" */
+    static const char* const RigProgramFileExtension;       /**< "rigprogram.json" */
 
     CAnimationJsonCodec( void );
 
@@ -181,6 +200,21 @@ class GUCEF_ANIMATION_PUBLIC_CPP CAnimationJsonCodec
 
     /** False, leaving 'sockets' unchanged, when the data is not a valid socket set */
     bool ReadSocketSet( CORE::CIOAccess& in, CSocketSet& sockets ) const;
+
+    bool WriteIkRig( const CIkRigDefinition& rig, CORE::CIOAccess& out ) const;
+
+    /** False, leaving 'rig' unchanged, when the data is not a valid IK rig */
+    bool ReadIkRig( CORE::CIOAccess& in, CIkRigDefinition& rig ) const;
+
+    bool WriteRetargeter( const CRetargeterDefinition& retargeter, CORE::CIOAccess& out ) const;
+
+    /** False, leaving 'retargeter' unchanged, when the data is not a valid retargeter */
+    bool ReadRetargeter( CORE::CIOAccess& in, CRetargeterDefinition& retargeter ) const;
+
+    bool WriteRigProgram( const CRigProgramDefinition& program, CORE::CIOAccess& out ) const;
+
+    /** False, leaving 'program' unchanged, when the data is not a valid rig program */
+    bool ReadRigProgram( CORE::CIOAccess& in, CRigProgramDefinition& program ) const;
 
     bool WriteGraph( const CAnimationGraphDefinition& graph, CORE::CIOAccess& out ) const;
 

@@ -23,6 +23,7 @@
 //-------------------------------------------------------------------------*/
 
 #include <string.h>
+#include <algorithm>
 
 #ifndef GUCEF_CORE_CDATANODE_H
 #include "CDataNode.h"
@@ -43,6 +44,11 @@
 #include "gucefANIMATION_CPose.h"
 #define GUCEF_ANIMATION_CPOSE_H
 #endif /* GUCEF_ANIMATION_CPOSE_H ? */
+
+#ifndef GUCEF_ANIMATION_ENUMSTRINGS_H
+#include "gucefANIMATION_EnumStrings.h"
+#define GUCEF_ANIMATION_ENUMSTRINGS_H
+#endif /* GUCEF_ANIMATION_ENUMSTRINGS_H ? */
 
 #include "gucefANIMATION_CSkeletonDefinition.h"
 
@@ -119,6 +125,9 @@ CSkeletonDefinition::CSkeletonDefinition( void )
     , m_nameToIndex()
     , m_id()
     , m_contentHash( 0 )
+    , m_retargetSources()
+    , m_lodRemovedBones()
+    , m_virtualBones()
 {GUCEF_TRACE;
 
     TBoneVector none;
@@ -134,6 +143,9 @@ CSkeletonDefinition::CSkeletonDefinition( const CSkeletonDefinition& src )
     , m_nameToIndex( src.m_nameToIndex )
     , m_id( src.m_id )
     , m_contentHash( src.m_contentHash )
+    , m_retargetSources( src.m_retargetSources )
+    , m_lodRemovedBones( src.m_lodRemovedBones )
+    , m_virtualBones( src.m_virtualBones )
 {GUCEF_TRACE;
 
 }
@@ -159,6 +171,9 @@ CSkeletonDefinition::operator=( const CSkeletonDefinition& src )
         m_nameToIndex = src.m_nameToIndex;
         m_id = src.m_id;
         m_contentHash = src.m_contentHash;
+        m_retargetSources = src.m_retargetSources;
+        m_lodRemovedBones = src.m_lodRemovedBones;
+        m_virtualBones = src.m_virtualBones;
     }
     return *this;
 }
@@ -172,6 +187,9 @@ CSkeletonDefinition::Assign( TBoneVector& parentFirstBones, const CORE::CString&
     m_bones.swap( parentFirstBones );
     parentFirstBones.clear();
     m_id = id;
+    m_retargetSources.clear();
+    m_lodRemovedBones.clear();
+    m_virtualBones.clear();
     m_parents.clear();
     m_parents.reserve( m_bones.size() );
     m_nameToIndex.clear();
@@ -298,6 +316,121 @@ CSkeletonDefinition::GetBindPose( CPose& pose ) const
 
 /*-------------------------------------------------------------------------*/
 
+TTranslationRetargetMode
+CSkeletonDefinition::GetTranslationRetargetMode( UInt32 bone ) const
+{
+    return bone < GetBoneCount() ? m_bones[ bone ].translationRetarget : TRANSLATIONRETARGET_ANIMATION;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CSkeletonDefinition::SetTranslationRetargetMode( UInt32 bone, TTranslationRetargetMode mode )
+{GUCEF_TRACE;
+
+    if ( bone >= GetBoneCount() || static_cast< Int32 >( mode ) < 0 || mode >= TRANSLATIONRETARGET_COUNT )
+        return false;
+    m_bones[ bone ].translationRetarget = mode;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CPose*
+CSkeletonDefinition::FindRetargetSource( const CORE::CString& name ) const
+{GUCEF_TRACE;
+
+    TRetargetSourceMap::const_iterator i = m_retargetSources.find( name );
+    return i != m_retargetSources.end() ? &(*i).second : GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CSkeletonDefinition::SetRetargetSource( const CORE::CString& name, const CPose& pose )
+{GUCEF_TRACE;
+
+    if ( name.IsNULLOrEmpty() || pose.GetBoneCount() != GetBoneCount() )
+        return false;
+    m_retargetSources[ name ] = pose;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CSkeletonDefinition::TRetargetSourceMap&
+CSkeletonDefinition::GetRetargetSources( void ) const
+{
+    return m_retargetSources;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CSkeletonDefinition::GetLodCount( void ) const
+{
+    return static_cast< UInt32 >( m_lodRemovedBones.size() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CSkeletonDefinition::TUInt32Vector&
+CSkeletonDefinition::GetLodRemovedBones( UInt32 lod ) const
+{GUCEF_TRACE;
+
+    static const TUInt32Vector none;
+    return lod < GetLodCount() ? m_lodRemovedBones[ lod ] : none;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CSkeletonDefinition::SetLodRemovedBones( UInt32 lod, const TUInt32Vector& bones )
+{GUCEF_TRACE;
+
+    const UInt32 count = GetBoneCount();
+    TUInt32Vector sorted( bones );
+    for ( size_t i=0; i<sorted.size(); ++i )
+    {
+        if ( sorted[ i ] >= count )
+            return false;
+    }
+    std::sort( sorted.begin(), sorted.end() );
+    sorted.erase( std::unique( sorted.begin(), sorted.end() ), sorted.end() );
+    if ( lod >= GetLodCount() )
+        m_lodRemovedBones.resize( static_cast< size_t >( lod ) + 1 );
+    m_lodRemovedBones[ lod ].swap( sorted );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CSkeletonDefinition::TVirtualBoneVector&
+CSkeletonDefinition::GetVirtualBones( void ) const
+{
+    return m_virtualBones;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CSkeletonDefinition::AddVirtualBone( const SVirtualBone& virtualBone )
+{GUCEF_TRACE;
+
+    if ( virtualBone.name.IsNULLOrEmpty() || FindBone( virtualBone.name ) >= 0 ||
+         FindBone( virtualBone.source ) < 0 || FindBone( virtualBone.target ) < 0 )
+        return false;
+    for ( size_t i=0; i<m_virtualBones.size(); ++i )
+    {
+        if ( m_virtualBones[ i ].name == virtualBone.name )
+            return false;
+    }
+    m_virtualBones.push_back( virtualBone );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CSkeletonDefinition::Serialize( CORE::CDataNode& domRootNode                        ,
                                 const CORE::CDataNodeSerializableSettings& settings ) const
@@ -328,7 +461,69 @@ CSkeletonDefinition::Serialize( CORE::CDataNode& domRootNode                    
             return false;
         if ( !bone.roleHint.IsNULLOrEmpty() && !boneNode->SetAttribute( "roleHint", bone.roleHint ) )
             return false;
+        if ( TRANSLATIONRETARGET_ANIMATION != bone.translationRetarget &&
+             !boneNode->SetAttribute( "translationRetarget", CORE::CString( ToString( bone.translationRetarget ) ) ) )
+            return false;
         ++i;
+    }
+
+    if ( !m_retargetSources.empty() )
+    {
+        CORE::CDataNode* sourcesNode = domRootNode.AddChild( "retargetSources", GUCEF_DATATYPE_OBJECT );
+        if ( GUCEF_NULL == sourcesNode )
+            return false;
+        TRetargetSourceMap::const_iterator s = m_retargetSources.begin();
+        while ( s != m_retargetSources.end() )
+        {
+            CORE::CDataNode* poseNode = sourcesNode->AddChild( (*s).first, GUCEF_DATATYPE_ARRAY );
+            if ( GUCEF_NULL == poseNode )
+                return false;
+            const CPose& pose = (*s).second;
+            for ( UInt32 b=0; b<pose.GetBoneCount(); ++b )
+            {
+                CORE::CDataNode* transformNode = poseNode->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+                if ( GUCEF_NULL == transformNode || !pose.GetTransform( b ).Serialize( *transformNode, settings ) )
+                    return false;
+            }
+            ++s;
+        }
+    }
+
+    if ( !m_lodRemovedBones.empty() )
+    {
+        CORE::CDataNode* lodsNode = domRootNode.AddChild( "lodBoneRemoval", GUCEF_DATATYPE_ARRAY );
+        if ( GUCEF_NULL == lodsNode )
+            return false;
+        for ( size_t l=0; l<m_lodRemovedBones.size(); ++l )
+        {
+            CORE::CDataNode* lodNode = lodsNode->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_ARRAY );
+            if ( GUCEF_NULL == lodNode )
+                return false;
+            const TUInt32Vector& removed = m_lodRemovedBones[ l ];
+            for ( size_t b=0; b<removed.size(); ++b )
+            {
+                CORE::CDataNode* nameNode = lodNode->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_STRING );
+                if ( GUCEF_NULL == nameNode )
+                    return false;
+                nameNode->SetValue( CORE::CVariant( m_bones[ removed[ b ] ].name ) );
+            }
+        }
+    }
+
+    if ( !m_virtualBones.empty() )
+    {
+        CORE::CDataNode* virtualNode = domRootNode.AddChild( "virtualBones", GUCEF_DATATYPE_ARRAY );
+        if ( GUCEF_NULL == virtualNode )
+            return false;
+        for ( size_t v=0; v<m_virtualBones.size(); ++v )
+        {
+            CORE::CDataNode* boneNode = virtualNode->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+            if ( GUCEF_NULL == boneNode                                                    ||
+                 !boneNode->SetAttribute( "name", m_virtualBones[ v ].name )               ||
+                 !boneNode->SetAttribute( "source", m_virtualBones[ v ].source )           ||
+                 !boneNode->SetAttribute( "target", m_virtualBones[ v ].target )           )
+                return false;
+        }
     }
     return true;
 }
@@ -357,6 +552,8 @@ CSkeletonDefinition::Deserialize( const CORE::CDataNode& domRootNode            
 
     CSkeletonDefinitionBuilder builder;
     builder.SetId( domRootNode.GetAttributeValueOrChildValueByName( "id" ).AsString( CORE::CString::Empty, true ) );
+    CORE::CString::StringVector fileOrderNames;
+    GUCEF::vector< TTranslationRetargetMode > fileOrderModes;
 
     CORE::CDataNode::const_iterator i = bonesNode->ConstBegin();
     while ( i != bonesNode->ConstEnd() )
@@ -386,12 +583,109 @@ CSkeletonDefinition::Deserialize( const CORE::CDataNode& domRootNode            
             builder.SetInverseBind( index, inverseBind );
         }
         builder.SetRoleHint( index, boneNode.GetAttributeValueOrChildValueByName( "roleHint" ).AsString( CORE::CString::Empty, true ) );
+
+        TTranslationRetargetMode mode = TRANSLATIONRETARGET_ANIMATION;
+        const CORE::CString modeText = boneNode.GetAttributeValueOrChildValueByName( "translationRetarget" ).AsString( CORE::CString::Empty, true );
+        if ( !modeText.IsNULLOrEmpty() && !FromString( modeText, mode ) )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "SkeletonDefinition: Bone \"" << name << "\" has the unknown translationRetarget \"" << modeText << "\"" );
+            return false;
+        }
+        fileOrderNames.push_back( name );
+        fileOrderModes.push_back( mode );
         ++i;
     }
 
     CSkeletonDefinition parsed;
     if ( !builder.Build( parsed ) )
         return false;
+
+    for ( size_t b=0; b<fileOrderNames.size(); ++b )
+    {
+        if ( TRANSLATIONRETARGET_ANIMATION != fileOrderModes[ b ] )
+            parsed.SetTranslationRetargetMode( static_cast< UInt32 >( parsed.FindBone( fileOrderNames[ b ] ) ), fileOrderModes[ b ] );
+    }
+
+    // the retarget sources: one transform per bone, in the order of the bones of the data
+    const CORE::CDataNode* sourcesNode = domRootNode.FindChild( "retargetSources" );
+    if ( GUCEF_NULL != sourcesNode )
+    {
+        CORE::CDataNode::const_iterator s = sourcesNode->ConstBegin();
+        while ( s != sourcesNode->ConstEnd() )
+        {
+            const CORE::CDataNode& poseNode = *(*s);
+            CPose pose( parsed.GetBoneCount() );
+            UInt32 count = 0;
+            CORE::CDataNode::const_iterator t = poseNode.ConstBegin();
+            while ( t != poseNode.ConstEnd() )
+            {
+                MATH::TFloat32Transform3D transform;
+                const Int32 bone = count < fileOrderNames.size() ? parsed.FindBone( fileOrderNames[ count ] ) : -1;
+                if ( bone < 0 || !transform.Deserialize( *(*t), settings ) )
+                {
+                    GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "SkeletonDefinition: Retarget source \"" << poseNode.GetName() << "\" has more transforms than bones or an invalid transform" );
+                    return false;
+                }
+                pose.SetTransform( static_cast< UInt32 >( bone ), transform );
+                ++count;
+                ++t;
+            }
+            if ( count != parsed.GetBoneCount() || !parsed.SetRetargetSource( poseNode.GetName(), pose ) )
+            {
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "SkeletonDefinition: Retarget source \"" << poseNode.GetName() << "\" has " << count <<
+                                                        " transforms for " << parsed.GetBoneCount() << " bones" );
+                return false;
+            }
+            ++s;
+        }
+    }
+
+    const CORE::CDataNode* lodsNode = domRootNode.FindChild( "lodBoneRemoval" );
+    if ( GUCEF_NULL != lodsNode )
+    {
+        UInt32 lod = 0;
+        CORE::CDataNode::const_iterator l = lodsNode->ConstBegin();
+        while ( l != lodsNode->ConstEnd() )
+        {
+            TUInt32Vector removed;
+            CORE::CDataNode::const_iterator n = (*l)->ConstBegin();
+            while ( n != (*l)->ConstEnd() )
+            {
+                const CORE::CString boneName = (*n)->GetValue().AsString( CORE::CString::Empty, true );
+                const Int32 bone = parsed.FindBone( boneName );
+                if ( bone < 0 )
+                {
+                    GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "SkeletonDefinition: lodBoneRemoval of level " << lod << " names the unknown bone \"" << boneName << "\"" );
+                    return false;
+                }
+                removed.push_back( static_cast< UInt32 >( bone ) );
+                ++n;
+            }
+            parsed.SetLodRemovedBones( lod, removed );
+            ++lod;
+            ++l;
+        }
+    }
+
+    const CORE::CDataNode* virtualNode = domRootNode.FindChild( "virtualBones" );
+    if ( GUCEF_NULL != virtualNode )
+    {
+        CORE::CDataNode::const_iterator v = virtualNode->ConstBegin();
+        while ( v != virtualNode->ConstEnd() )
+        {
+            SVirtualBone virtualBone;
+            virtualBone.name = (*v)->GetAttributeValueOrChildValueByName( "name" ).AsString( CORE::CString::Empty, true );
+            virtualBone.source = (*v)->GetAttributeValueOrChildValueByName( "source" ).AsString( CORE::CString::Empty, true );
+            virtualBone.target = (*v)->GetAttributeValueOrChildValueByName( "target" ).AsString( CORE::CString::Empty, true );
+            if ( !parsed.AddVirtualBone( virtualBone ) )
+            {
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "SkeletonDefinition: Invalid virtual bone \"" << virtualBone.name << "\"" );
+                return false;
+            }
+            ++v;
+        }
+    }
+
     *this = parsed;
     return true;
 }

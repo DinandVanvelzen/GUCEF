@@ -21,13 +21,16 @@ set( HEADER_FILES
   include/TestBlendSpace.h
   include/TestBoneNameNormalizer.h
   include/TestChainResample.h
+  include/TestChainRetarget.h
   include/TestClipCodecs.h
   include/TestClipEditor.h
   include/TestClipLibrary.h
   include/TestClipQuality.h
   include/TestDeterminism.h
+  include/TestFullBodyIk.h
   include/TestGraph.h
   include/TestHarvestSupport.h
+  include/TestIkRig.h
   include/TestMuscleDecoder.h
   include/TestParallelBatch.h
   include/TestPlaceholderClips.h
@@ -45,6 +48,7 @@ set( HEADER_FILES
   include/TestSkeletonSimilarity.h
   include/TestSockets.h
   include/TestTracks.h
+  include/TestTranslationRetarget.h
 )
 
 set( SOURCE_FILES 
@@ -57,13 +61,16 @@ set( SOURCE_FILES
   src/TestBlendSpace.cpp
   src/TestBoneNameNormalizer.cpp
   src/TestChainResample.cpp
+  src/TestChainRetarget.cpp
   src/TestClipCodecs.cpp
   src/TestClipEditor.cpp
   src/TestClipLibrary.cpp
   src/TestClipQuality.cpp
   src/TestDeterminism.cpp
+  src/TestFullBodyIk.cpp
   src/TestGraph.cpp
   src/TestHarvestSupport.cpp
+  src/TestIkRig.cpp
   src/TestMuscleDecoder.cpp
   src/TestParallelBatch.cpp
   src/TestPlaceholderClips.cpp
@@ -81,6 +88,7 @@ set( SOURCE_FILES
   src/TestSkeletonSimilarity.cpp
   src/TestSockets.cpp
   src/TestTracks.cpp
+  src/TestTranslationRetarget.cpp
   src/gucefANIMATION_TestApp.cpp
 )
 
