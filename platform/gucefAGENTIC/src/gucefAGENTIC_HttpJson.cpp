@@ -125,7 +125,8 @@ HttpExchange( const CORE::CString& method              ,
               const CORE::CDynamicBuffer* body         ,
               const CORE::CString& contentType         ,
               UInt32 timeoutInMs                       ,
-              SHttpReply& reply                        )
+              SHttpReply& reply                        ,
+              bool followRedirects                     )
 {GUCEF_TRACE;
 
     WEB::CHttpRequestData request;
@@ -150,6 +151,7 @@ HttpExchange( const CORE::CString& method              ,
     WEB::CHttpClientRequestOptions options;
     options.connectTimeoutInMs = ConnectTimeoutInMs;
     options.totalTimeoutInMs = timeoutInMs;
+    options.followRedirects = followRedirects;
 
     WEB::CHTTPClient client;
     WEB::CHttpResponseData response;
@@ -175,7 +177,8 @@ JsonExchange( const CORE::CString& method              ,
               UInt32 timeoutInMs                       ,
               CORE::CDataNode& root                    ,
               CORE::CString& error                     ,
-              Int32* statusCode                        )
+              Int32* statusCode                        ,
+              bool followRedirects                     )
 {GUCEF_TRACE;
 
     CORE::CDStoreCodecRegistry::TDStoreCodecPtr codec;
@@ -198,7 +201,7 @@ JsonExchange( const CORE::CString& method              ,
     }
 
     SHttpReply reply;
-    if ( !HttpExchange( method, url, headers, GUCEF_NULL != body ? &requestBody : GUCEF_NULL, "application/json", timeoutInMs, reply ) )
+    if ( !HttpExchange( method, url, headers, GUCEF_NULL != body ? &requestBody : GUCEF_NULL, "application/json", timeoutInMs, reply, followRedirects ) )
     {
         error = reply.error;
         return false;

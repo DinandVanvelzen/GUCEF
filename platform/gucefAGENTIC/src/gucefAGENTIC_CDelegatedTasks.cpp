@@ -172,6 +172,7 @@ CDelegatedTasks::SEntry::SEntry( void )
     , pollIntervalInMs( DefaultPollIntervalInMs )
     , failures( 0 )
     , reported( false )
+    , starting( false )
 {
 }
 
@@ -184,6 +185,9 @@ CDelegatedTasks::CDelegatedTasks( void )
     , m_maxPerOwner( 1 )
     , m_nextNumber( 1 )
     , m_stateFile()
+    , m_snapshotSequence( 0 )
+    , m_writeLock()
+    , m_writtenSequence( 0 )
 {GUCEF_TRACE;
 }
 
@@ -281,6 +285,17 @@ CDelegatedTasks::Start( const CORE::CString& owner                  ,
             return false;
         }
         id = "T" + CORE::UInt32ToString( m_nextNumber++ );
+
+        // The place is taken before the server is asked, which takes a while: a Start() of the same owner on another
+        // thread in the meantime counts this one
+        SEntry reservation;
+        reservation.starting = true;
+        reservation.task.id = id;
+        reservation.task.owner = owner;
+        reservation.task.kind = kind.name;
+        reservation.task.title = "starting";
+        reservation.task.startedAtUnixMs = NowUnixMs();
+        m_entries[ id ] = reservation;
     }
 
     bool cut = false;
@@ -300,6 +315,7 @@ CDelegatedTasks::Start( const CORE::CString& owner                  ,
     {
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CDelegatedTasks: Task " + id + " of " + owner + " (" + kind.profile + ") did not start: " + result.errorMessage );
         error = "The task server cannot be reached or refused the request: " + OneLine( result.errorMessage );
+        DropReservation( id );
         return false;
     }
 
@@ -323,18 +339,25 @@ CDelegatedTasks::Start( const CORE::CString& owner                  ,
         {
             const CORE::CString why = result.hasStructuredContent ? result.structuredContent.GetAttributeValue( "endedBy" ).AsString() : result.text;
             error = "The task did not start: " + OneLine( why ).SubstrToIndex( 300, true );
+            DropReservation( id );
             return false;
         }
         Finish( entry, result );
     }
     GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "CDelegatedTasks: Task " + id + " of " + owner + " started with profile " + kind.profile +
                       ( entry.task.remoteId.IsNULLOrEmpty() ? CORE::CString::Empty : " as task " + entry.task.remoteId ) );
+    CORE::CString statePath;
+    CORE::CString stateText;
+    UInt64 stateSequence = 0;
+    bool save = false;
     {
         MT::CScopeMutex lock( m_lock );
         m_entries[ id ] = entry;
         Forget( owner );
-        Save();
+        save = SnapshotState( statePath, stateText, stateSequence );
     }
+    if ( save )
+        WriteState( statePath, stateText, stateSequence );
     started = entry.task;
     return true;
 }
@@ -396,8 +419,21 @@ CDelegatedTasks::Finish( SEntry& entry, const COM::CMcpClientToolResult& result 
 /*-------------------------------------------------------------------------*/
 
 void
+CDelegatedTasks::DropReservation( const CORE::CString& id )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_lock );
+    TEntryMap::iterator i = m_entries.find( id );
+    if ( i != m_entries.end() && (*i).second.starting )
+        m_entries.erase( i );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CDelegatedTasks::Forget( const CORE::CString& owner )
-{
+{GUCEF_TRACE;
+
     // the newest finished tasks of an owner that were reported stay for task_status
     std::vector< CORE::CString > finished;
     for ( TEntryMap::const_iterator i = m_entries.begin(); i != m_entries.end(); ++i )
@@ -488,11 +524,16 @@ CDelegatedTasks::Pulse( void )
 
     const UInt64 now = NowUnixMs();
     bool changed = false;
+    CORE::CString statePath;
+    CORE::CString stateText;
+    UInt64 stateSequence = 0;
+    bool save = false;
+    {
     MT::CScopeMutex lock( m_lock );
     for ( TEntryMap::iterator i = m_entries.begin(); i != m_entries.end(); ++i )
     {
         SEntry& entry = (*i).second;
-        if ( !entry.task.IsRunning() )
+        if ( !entry.task.IsRunning() || entry.starting )
             continue;
         const CDelegatedTaskKind* kind = FindKind( entry.task.kind );
         if ( GUCEF_NULL == kind || entry.task.remoteId.IsNULLOrEmpty() )
@@ -550,7 +591,10 @@ CDelegatedTasks::Pulse( void )
         }
     }
     if ( changed )
-        Save();
+        save = SnapshotState( statePath, stateText, stateSequence );
+    }
+    if ( save )
+        WriteState( statePath, stateText, stateSequence );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -560,20 +604,28 @@ CDelegatedTasks::TakeFinished( TDelegatedTaskVector& finished )
 {GUCEF_TRACE;
 
     finished.clear();
-    MT::CScopeMutex lock( m_lock );
-    CORE::CString::StringSet owners;
-    for ( TEntryMap::iterator i = m_entries.begin(); i != m_entries.end(); ++i )
+    CORE::CString statePath;
+    CORE::CString stateText;
+    UInt64 stateSequence = 0;
+    bool save = false;
     {
-        if ( (*i).second.task.IsRunning() || (*i).second.reported )
-            continue;
-        (*i).second.reported = true;
-        finished.push_back( (*i).second.task );
-        owners.insert( (*i).second.task.owner );
+        MT::CScopeMutex lock( m_lock );
+        CORE::CString::StringSet owners;
+        for ( TEntryMap::iterator i = m_entries.begin(); i != m_entries.end(); ++i )
+        {
+            if ( (*i).second.task.IsRunning() || (*i).second.reported )
+                continue;
+            (*i).second.reported = true;
+            finished.push_back( (*i).second.task );
+            owners.insert( (*i).second.task.owner );
+        }
+        for ( CORE::CString::StringSet::const_iterator o = owners.begin(); o != owners.end(); ++o )
+            Forget( *o );
+        if ( !finished.empty() )
+            save = SnapshotState( statePath, stateText, stateSequence );
     }
-    for ( CORE::CString::StringSet::const_iterator o = owners.begin(); o != owners.end(); ++o )
-        Forget( *o );
-    if ( !finished.empty() )
-        Save();
+    if ( save )
+        WriteState( statePath, stateText, stateSequence );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -590,11 +642,11 @@ CDelegatedTasks::SetStateFile( const CORE::CString& path )
 /*-------------------------------------------------------------------------*/
 
 bool
-CDelegatedTasks::Save( void )
+CDelegatedTasks::SnapshotState( CORE::CString& path, CORE::CString& text, UInt64& sequence )
 {GUCEF_TRACE;
 
     if ( m_stateFile.IsNULLOrEmpty() )
-        return true;
+        return false;
     CORE::CDataNode root( GUCEF_DATATYPE_OBJECT );
     root.SetAttribute( "format", StateFormat );
     root.SetAttribute( "version", (Int32) 1 );
@@ -602,6 +654,9 @@ CDelegatedTasks::Save( void )
     CORE::CDataNode* list = root.AddChild( "tasks", GUCEF_DATATYPE_ARRAY );
     for ( TEntryMap::const_iterator i = m_entries.begin(); i != m_entries.end(); ++i )
     {
+        // a task that has not started yet is not a task after a restart
+        if ( (*i).second.starting )
+            continue;
         const CDelegatedTask& task = (*i).second.task;
         CORE::CDataNode* node = list->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
         node->SetAttribute( "id", task.id );
@@ -621,21 +676,36 @@ CDelegatedTasks::Save( void )
         for ( CORE::CString::StringMap::const_iterator o = task.origin.begin(); o != task.origin.end(); ++o )
             origin->SetAttribute( (*o).first, (*o).second );
     }
-    CORE::CString text;
     if ( !JsonToText( root, text ) )
         return false;
+    path = m_stateFile;
+    sequence = ++m_snapshotSequence;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDelegatedTasks::WriteState( const CORE::CString& path, const CORE::CString& text, UInt64 sequence )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_writeLock );
+    // snapshots are taken in order but can reach this point out of order: the file keeps the newest
+    if ( sequence <= m_writtenSequence )
+        return true;
 
     // a new file of the owner only, which then takes the place of the old one
-    const CORE::CString temporary = m_stateFile + ".new";
+    const CORE::CString temporary = path + ".new";
     CORE::DeleteFile( temporary );
     CORE::CString problem;
     if ( !CORE::CreateOwnerOnlyFile( temporary, text.C_String(), text.ByteSize() - 1, problem ) ||
-         0 != ::rename( temporary.C_String(), m_stateFile.C_String() ) )
+         0 != ::rename( temporary.C_String(), path.C_String() ) )
     {
-        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CDelegatedTasks: The tasks cannot be kept in " + m_stateFile + ": " + problem );
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CDelegatedTasks: The tasks cannot be kept in " + path + ": " + problem );
         CORE::DeleteFile( temporary );
         return false;
     }
+    m_writtenSequence = sequence;
     return true;
 }
 

@@ -266,8 +266,10 @@ CHttpChatModel::Chat( const CChatRequest& request, CChatModelResult& result )
     CORE::CString::StringMap headers;
     BuildRequest( request, false, body, headers );
 
+    // the conversation goes to the address of the settings and nowhere else: whoever decided where it may go (a model on
+    // this network, say) decided that on this address, and a redirect would send it to another one
     CORE::CDataNode response;
-    if ( !JsonExchange( "POST", m_settings.baseUrl + GetPath(), headers, &body, m_settings.timeoutInMs, response, result.error ) )
+    if ( !JsonExchange( "POST", m_settings.baseUrl + GetPath(), headers, &body, m_settings.timeoutInMs, response, result.error, GUCEF_NULL, false ) )
         return false;
     CORE::CString stopReason;
     if ( !ParseResponse( response, result, stopReason ) )
@@ -323,6 +325,8 @@ CHttpChatModel::ChatStream( const CChatRequest& request                  ,
     options.totalTimeoutInMs = m_settings.timeoutInMs;
     options.responseBodySink = streamBody;
     options.cancelQuery = cancel;
+    // to the address of the settings and nowhere else, as in Chat()
+    options.followRedirects = false;
 
     WEB::CHTTPClient client;
     WEB::CHttpClientTransferInfo transferInfo;

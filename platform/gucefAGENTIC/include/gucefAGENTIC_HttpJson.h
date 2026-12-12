@@ -82,6 +82,7 @@ GUCEF_AGENTIC_EXPORT_CPP CORE::CString BufferAsText( const CORE::CDynamicBuffer&
  *  One HTTP exchange. Blocks until the response is complete or the timeout passed: call it from a worker thread.
  *  @param body         the request body; GUCEF_NULL: none
  *  @param contentType  its content type, for example "application/json" or "multipart/form-data; boundary=x"
+ *  @param followRedirects  false: a redirect is the response, and the request goes to no other address than url
  *  @return true when a response was received, whatever its status; false with reply.error when not
  */
 GUCEF_AGENTIC_EXPORT_CPP bool HttpExchange( const CORE::CString& method              ,
@@ -90,13 +91,15 @@ GUCEF_AGENTIC_EXPORT_CPP bool HttpExchange( const CORE::CString& method         
                    const CORE::CDynamicBuffer* body         ,
                    const CORE::CString& contentType         ,
                    UInt32 timeoutInMs                       ,
-                   SHttpReply& reply                               );
+                   SHttpReply& reply                        ,
+                   bool followRedirects = true              );
 
 /**
  *  An exchange with a JSON body (GUCEF_NULL: none) and a JSON response. Needs the JSON codec plugin.
  *  An error response is described by the message in its JSON ({"error": {"message": ...}} of the model APIs,
  *  {"errcode": ..., "error": ...} of Matrix) when it has one, else by the start of its text.
  *  @param statusCode  receives the HTTP status when not GUCEF_NULL
+ *  @param followRedirects  false: a redirect is an error response, and the request goes to no other address than url
  *  @return true for a 2xx status with a JSON response in root; false with error otherwise
  */
 GUCEF_AGENTIC_EXPORT_CPP bool JsonExchange( const CORE::CString& method              ,
@@ -106,7 +109,8 @@ GUCEF_AGENTIC_EXPORT_CPP bool JsonExchange( const CORE::CString& method         
                    UInt32 timeoutInMs                       ,
                    CORE::CDataNode& root                    ,
                    CORE::CString& error                     ,
-                   Int32* statusCode = GUCEF_NULL           );
+                   Int32* statusCode = GUCEF_NULL           ,
+                   bool followRedirects = true              );
 
 /** Writes the JSON of a data tree (the conventions of COM::CJsonRpcEndpoint) as text; false when it cannot be written */
 GUCEF_AGENTIC_EXPORT_CPP bool JsonToText( const CORE::CDataNode& node, CORE::CString& text );

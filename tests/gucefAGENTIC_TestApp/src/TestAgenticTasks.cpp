@@ -362,6 +362,56 @@ Origin( const char* conversation )
 
 /*-------------------------------------------------------------------------*/
 
+/** Calls Start() once on a thread of its own, as soon as 'go' is set */
+class CConcurrentStarter : public MT::CActiveObject
+{
+    public:
+
+    CConcurrentStarter( CDelegatedTasksPtr tasks, const CORE::CString& title, volatile UInt32& go )
+        : MT::CActiveObject()
+        , started( false )
+        , error()
+        , m_tasks( tasks )
+        , m_title( title )
+        , m_go( go )
+    {
+    }
+
+    virtual ~CConcurrentStarter()
+    {
+        Deactivate( false, true );
+    }
+
+    virtual const MT::CILockable* AsLockable( void ) const GUCEF_VIRTUAL_OVERRIDE { return GUCEF_NULL; }
+
+    volatile bool started;
+    CORE::CString error;
+
+    protected:
+
+    virtual bool OnThreadStart( void* taskdata ) GUCEF_VIRTUAL_OVERRIDE { return true; }
+
+    virtual bool OnThreadCycle( void* taskdata ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        if ( 0 == m_go )
+        {
+            MT::PrecisionDelay( 1 );
+            return false;
+        }
+        CDelegatedTask task;
+        started = m_tasks->Start( "@ann:example.org", Origin( "!room" ), "code", m_title, "task " + m_title, task, error );
+        return true;
+    }
+
+    private:
+
+    CDelegatedTasksPtr m_tasks;
+    CORE::CString m_title;
+    volatile UInt32& m_go;
+};
+
+/*-------------------------------------------------------------------------*/
+
 }; /* anonymous namespace */
 
 /*-------------------------------------------------------------------------//
@@ -549,6 +599,64 @@ PerformAgenticTaskTests( void )
             ASSERT_TRUE( finished.empty() );
             third->GetTasksOf( "@ann:example.org", list );
             ASSERT_TRUE( 1 == list.size() && CDelegatedTask::StateDone == list[ 0 ].state );
+            CORE::DeleteFile( stateFile );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: Start() of one owner on many threads at once keeps to the most tasks per owner" )
+        try
+        {
+            const CORE::CString stateFile = StateFilePath();
+            CORE::DeleteFile( stateFile );
+            CTaskServer server;
+            ASSERT_TRUE( server.Start() );
+            CDelegatedTasksPtr tasks = MakeTasks( server );
+            tasks->SetMaxPerOwner( 2 );
+            ASSERT_TRUE( tasks->SetStateFile( stateFile ) );
+
+            static const UInt32 starterCount = 8;
+            volatile UInt32 go = 0;
+            std::vector< CConcurrentStarter* > starters;
+            for ( UInt32 i=0; i<starterCount; ++i )
+            {
+                starters.push_back( GUCEF_NEW CConcurrentStarter( tasks, "Job" + CORE::UInt32ToString( i ), go ) );
+                ASSERT_TRUE( starters.back()->Activate( GUCEF_NULL, 0, 0 ) );
+            }
+            go = 1;
+            UInt32 succeeded = 0;
+            for ( UInt32 i=0; i<starterCount; ++i )
+            {
+                starters[ i ]->WaitForThreadToFinish( 30000 );
+                if ( starters[ i ]->started )
+                    ++succeeded;
+                else
+                    ASSERT_TRUE( Contains( starters[ i ]->error, "already has 2 task" ) );
+                GUCEF_DELETE starters[ i ];
+            }
+            ASSERT_TRUE( 2 == succeeded );
+
+            TDelegatedTaskVector list;
+            tasks->GetTasksOf( "@ann:example.org", list );
+            ASSERT_TRUE( 2 == list.size() && list[ 0 ].IsRunning() && list[ 1 ].IsRunning() );
+            ASSERT_FALSE( list[ 0 ].remoteId.IsNULLOrEmpty() || list[ 1 ].remoteId.IsNULLOrEmpty() );
+
+            // the state file holds the two tasks that started and nothing of the refused ones
+            CDelegatedTasksPtr reloaded = MakeTasks( server );
+            ASSERT_TRUE( reloaded->SetStateFile( stateFile ) );
+            TDelegatedTaskVector reloadedList;
+            reloaded->GetTasksOf( "@ann:example.org", reloadedList );
+            ASSERT_TRUE( 2 == reloadedList.size() );
+
+            server.agent->holding = 0;
+            TDelegatedTaskVector finished;
+            TDelegatedTaskVector all;
+            for ( UInt32 round=0; round<2 && AwaitFinished( *tasks, finished ); ++round )
+                all.insert( all.end(), finished.begin(), finished.end() );
+            ASSERT_TRUE( 2 == all.size() );
             CORE::DeleteFile( stateFile );
         }
         catch ( ... )

@@ -193,6 +193,7 @@ class GUCEF_AGENTIC_EXPORT_CPP CDelegatedTasks
         UInt32 pollIntervalInMs;
         UInt32 failures;                    /**< tasks/get in a row that did not get an answer */
         bool reported;                      /**< taken by TakeFinished() */
+        bool starting;                      /**< holds the place of a Start() that waits for the server; not polled or kept */
 
         SEntry( void );
     };
@@ -204,8 +205,14 @@ class GUCEF_AGENTIC_EXPORT_CPP CDelegatedTasks
     const CDelegatedTaskKind* FindKind( const CORE::CString& name ) const;
     void Finish( SEntry& entry, const COM::CMcpClientToolResult& result );
     void Forget( const CORE::CString& owner );
-    bool Save( void );
+    void DropReservation( const CORE::CString& id );
     bool Load( void );
+
+    /** The state as text for the state file, made with m_lock held. False when there is no state file */
+    bool SnapshotState( CORE::CString& path, CORE::CString& text, UInt64& sequence );
+
+    /** Writes a snapshot, without m_lock: a snapshot older than the one written last is left out */
+    bool WriteState( const CORE::CString& path, const CORE::CString& text, UInt64 sequence );
 
     mutable MT::CMutex m_lock;
     std::vector< CDelegatedTaskKind > m_kinds;
@@ -213,6 +220,9 @@ class GUCEF_AGENTIC_EXPORT_CPP CDelegatedTasks
     UInt32 m_maxPerOwner;
     UInt32 m_nextNumber;
     CORE::CString m_stateFile;
+    UInt64 m_snapshotSequence;          /**< of the last snapshot; under m_lock */
+    MT::CMutex m_writeLock;             /**< one writer of the state file at a time */
+    UInt64 m_writtenSequence;           /**< of the snapshot in the state file; under m_writeLock */
 };
 
 /*-------------------------------------------------------------------------*/
