@@ -32,6 +32,7 @@ LOCAL_SRC_FILES := \
   src/TestSvgPathData.cpp \
   src/TestTessellator.cpp \
   src/TestText.cpp \
+  src/TestTextEffects.cpp \
   src/gucefVECTORGFX_TestApp.cpp
 
 LOCAL_C_INCLUDES := \

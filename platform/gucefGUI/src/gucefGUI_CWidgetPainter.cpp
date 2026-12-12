@@ -252,6 +252,133 @@ Text( CWidgetPainter::TCommandVector& commands, const CString& font, const CStri
     commands.push_back( command );
 }
 
+/** The largest size from the minimum to the maximum of the automatic fit at which the text fits the area, the minimum when none does */
+UInt32
+ChooseFitSize( CGUIContext& context, const CFontVariant& variant, const CString& text, const CRect& area, bool wordWrap )
+{
+    UInt32 low = variant.fitMinimum;
+    UInt32 high = variant.fitMaximum;
+    UInt32 best = low;
+    while ( low <= high )
+    {
+        const UInt32 middle = low + ( high - low ) / 2;
+        const CString name = variant.FormatWithSize( middle );
+        TBitmapFontPtr font = context.GetBitmapFont( name );
+        bool fits = false;
+        if ( !font.IsNULL() )
+        {
+            CBitmapFont::TStringVector lines = font->BreakLines( text, wordWrap ? area.width : 0 );
+            Int32 widest = 0;
+            for ( UInt32 i=0; i<(UInt32)lines.size(); ++i )
+            {
+                const Int32 width = font->GetTextWidth( lines[ i ] );
+                if ( width > widest )
+                    widest = width;
+            }
+            fits = widest <= area.width && (Int32) lines.size() * font->GetLineHeight() <= area.height;
+        }
+        if ( fits )
+        {
+            best = middle;
+            low = middle + 1;
+        }
+        else
+        {
+            if ( 0 == middle )
+                break;
+            high = middle - 1;
+        }
+    }
+    return best;
+}
+
+/** The font name a widget draws its text with (see CFontVariant::NameOf()), usable where a const CString& is expected */
+class CFontOf
+{
+    public:
+
+    explicit CFontOf( const CWidget& widget )
+        : m_storage()
+        , m_name( &CFontVariant::NameOf( widget, m_storage ) )
+    {
+    }
+
+    CFontOf( const CFontOf& src )
+        : m_storage( src.m_storage )
+        , m_name( src.m_name == &src.m_storage ? &m_storage : src.m_name )
+    {
+    }
+
+    operator const CString&() const
+    {
+        return *m_name;
+    }
+
+    private:
+
+    CFontOf& operator=( const CFontOf& );
+
+    CString m_storage;
+    const CString* m_name;
+};
+
+/**
+ *  The disc of offsets that an outline of 'width' pixels is drawn with: every whole pixel offset within 'width' of the
+ *  text, which is the text dilated by a disc
+ */
+void
+OutlineOffsets( Int32 width, GUCEF::vector< Int32 >& dx, GUCEF::vector< Int32 >& dy )
+{
+    dx.clear();
+    dy.clear();
+    const Int32 limit = width * width + width / 2;
+    for ( Int32 y=-width; y<=width; ++y )
+    {
+        for ( Int32 x=-width; x<=width; ++x )
+        {
+            if ( 0 == x && 0 == y )
+                continue;
+            if ( x * x + y * y <= limit )
+            {
+                dx.push_back( x );
+                dy.push_back( y );
+            }
+        }
+    }
+}
+
+/** The text of a line with what the variant adds: shadow behind, outline around, underline and strike-through over */
+void
+TextWithEffects( CWidgetPainter::TCommandVector& commands, const CString& font, const CString& text, Int32 x, Int32 y, const CColour& colour,
+                 UInt32 textFlags, const CRect& textArea, const CFontVariant& variant, Int32 lineHeight, Int32 baseline, Int32 textWidth )
+{
+    GUCEF::vector< Int32 > outlineX, outlineY;
+    if ( variant.outlineWidth > 0 )
+        OutlineOffsets( variant.outlineWidth, outlineX, outlineY );
+
+    if ( variant.hasShadow )
+    {
+        // the shadow is the silhouette of the text with its outline
+        const Int32 sx = x + variant.shadowOffsetX;
+        const Int32 sy = y + variant.shadowOffsetY;
+        for ( UInt32 i=0; i<(UInt32)outlineX.size(); ++i )
+            Text( commands, font, text, sx + outlineX[ i ], sy + outlineY[ i ], variant.shadowColour, textFlags, textArea );
+        Text( commands, font, text, sx, sy, variant.shadowColour, textFlags, textArea );
+    }
+    for ( UInt32 i=0; i<(UInt32)outlineX.size(); ++i )
+        Text( commands, font, text, x + outlineX[ i ], y + outlineY[ i ], variant.outlineColour, textFlags, textArea );
+    Text( commands, font, text, x, y, colour, textFlags, textArea );
+
+    if ( textWidth > 0 )
+    {
+        const Int32 thickness = lineHeight / 16 > 1 ? lineHeight / 16 : 1;
+        if ( 0 != ( variant.style & CFontVariant::STYLE_UNDERLINE ) )
+            Fill( commands, CRect( x, y + baseline + thickness, textWidth, thickness ), colour );
+        if ( 0 != ( variant.style & CFontVariant::STYLE_STRIKETHROUGH ) )
+            Fill( commands, CRect( x, y + baseline - lineHeight / 4 - thickness / 2, textWidth, thickness ), colour );
+    }
+}
+
 /** The TextOverflow of a widget whose type has the property, 'fallback' when it has none (an older layout, a type without it) */
 ETextOverflow
 OverflowOf( const CWidget& widget, ETextOverflow fallback )
@@ -570,10 +697,32 @@ CWidgetPainter::PaintText( CGUIContext& context     ,
 
     if ( sourceText.IsNULLOrEmpty() )
         return false;
-    const CString text = displayText ? context.GetDisplayText( sourceText ) : sourceText;
+    CString text = displayText ? context.GetDisplayText( sourceText ) : sourceText;
+
+    // a font name that carries a variant: the case of the style is applied to the text, the automatic fit picks the size,
+    // and what is left of the variant is drawn around the glyphs
+    CFontVariant variant;
+    CString variantFont;
+    bool hasVariant = false;
+    if ( font.HasChar( '|' ) >= 0 && CFontVariant::Parse( font, variant ) )
+    {
+        hasVariant = true;
+        text = CFontVariant::ApplyCase( text, variant.style );
+        if ( variant.HasAutomaticFit() )
+            variant.size = ChooseFitSize( context, variant, text, area, wordWrap );
+        variantFont = variant.FormatFont();
+        variant.fitMinimum = variant.fitMaximum = 0;
+    }
+    TBitmapFontPtr bitmapFont = context.GetBitmapFont( hasVariant ? variantFont : font );
+    if ( hasVariant && bitmapFont.IsNULL() )
+    {
+        // the family is a font of the driver: it knows no variants, the glyphs get the effects only
+        variantFont = variant.baseName;
+        bitmapFont = context.GetBitmapFont( variantFont );
+    }
+    const CString& drawFont = hasVariant ? variantFont : font;
 
     TStringVector lines;
-    TBitmapFontPtr bitmapFont = context.GetBitmapFont( font );
     if ( !bitmapFont.IsNULL() )
     {
         CBitmapFont::TStringVector broken = bitmapFont->BreakLines( text, wordWrap ? area.width : 0 );
@@ -584,7 +733,7 @@ CWidgetPainter::PaintText( CGUIContext& context     ,
         lines = SplitStringList( text );
     }
 
-    Int32 lineHeight = context.GetLineHeight( font );
+    Int32 lineHeight = context.GetLineHeight( drawFont );
     bool elided = false;
     if ( TEXTOVERFLOW_CLIP != overflow )
     {
@@ -598,7 +747,7 @@ CWidgetPainter::PaintText( CGUIContext& context     ,
             {
                 lines.resize( fitting );
                 bool cut = false;
-                CString last = FitText( context, font, lines.back() + "...", area.width, TEXTOVERFLOW_ELLIPSISEND, cut );
+                CString last = FitText( context, drawFont, lines.back() + "...", area.width, TEXTOVERFLOW_ELLIPSISEND, cut );
                 if ( !cut )
                     last = lines.back() + "...";
                 lines.back() = last;
@@ -620,20 +769,23 @@ CWidgetPainter::PaintText( CGUIContext& context     ,
         UInt32 flags = textFlags;
         bool cut = false;
         if ( TEXTOVERFLOW_CLIP != overflow )
-            line = FitText( context, font, line, area.width, overflow, cut );
+            line = FitText( context, drawFont, line, area.width, overflow, cut );
         if ( cut || ( elided && i + 1 == (UInt32) lines.size() ) )
         {
             flags |= CDrawSurface::TEXTFLAG_ELIDED;
             elided = true;
         }
         Int32 width = 0, height = 0;
-        context.MeasureText( font, line, 0, width, height );
+        context.MeasureText( drawFont, line, 0, width, height );
         Int32 x = area.left;
         if ( hAlign == "Center" )
             x = area.left + ( area.width - width ) / 2;
         else if ( hAlign == "Right" )
             x = area.Right() - width;
-        Text( commands, font, line, x, y, colour, flags, area );
+        if ( hasVariant && ( variant.HasEffects() ) )
+            TextWithEffects( commands, drawFont, line, x, y, colour, flags, area, variant, lineHeight, bitmapFont.IsNULL() ? lineHeight * 3 / 4 : bitmapFont->GetBaseline(), width );
+        else
+            Text( commands, drawFont, line, x, y, colour, flags, area );
     }
     return elided;
 }
@@ -792,7 +944,7 @@ CWidgetPainter::PaintButton( const CWidget& widget, CGUIContext& context, const 
             if ( 0 != ( state & CWidget::STATE_CHECKED ) )
                 Fill( commands, CRect( box.left + 3, box.top + 3, size - 6, size - 6 ), TextColourOf( widget ) );
         }
-        PaintText( context, widget.GetPropertyRef( EWidgetProperty_Font ), widget.GetPropertyRef( EWidgetProperty_Text ), CRect( area.left + size + 4, area.top, area.width - size - 4, area.height ),
+        PaintText( context, CFontOf( widget ), widget.GetPropertyRef( EWidgetProperty_Text ), CRect( area.left + size + 4, area.top, area.width - size - 4, area.height ),
                    "Left", "Center", false, TextColourOf( widget ), commands, OverflowOf( widget, TEXTOVERFLOW_ELLIPSISEND ) );
         return;
     }
@@ -821,7 +973,7 @@ CWidgetPainter::PaintButton( const CWidget& widget, CGUIContext& context, const 
 
     // the text inside the padding of the button, shortened with "..." when it does not fit (its tooltip is then the whole text)
     const CRect textArea( area.left + ButtonTextPadding, area.top, area.width - 2 * ButtonTextPadding > 0 ? area.width - 2 * ButtonTextPadding : 0, area.height );
-    PaintText( context, widget.GetPropertyRef( EWidgetProperty_Font ), widget.GetPropertyRef( EWidgetProperty_Text ), textArea, "Center", "Center", false, TextColourOf( widget ), commands,
+    PaintText( context, CFontOf( widget ), widget.GetPropertyRef( EWidgetProperty_Text ), textArea, "Center", "Center", false, TextColourOf( widget ), commands,
                OverflowOf( widget, TEXTOVERFLOW_ELLIPSISEND ) );
 }
 
@@ -851,7 +1003,7 @@ CWidgetPainter::PaintEditbox( const CWidget& widget, CGUIContext& context, const
             Stroke( commands, area, widget.HasFocus() ? FocusColour : BoxBorderColour, 1 );
     }
 
-    CString font = widget.GetPropertyRef( EWidgetProperty_Font );
+    CString font = CFontOf( widget );
     CString text = widget.GetPropertyRef( EWidgetProperty_Text );
 
     // a secret input draws the mask characters its text property holds; only while the value is revealed (or the code point typed last is shown) it says more
@@ -883,7 +1035,7 @@ void
 CWidgetPainter::PaintRows( const CWidget& widget, CGUIContext& context, const CRect& area, TCommandVector& commands )
 {GUCEF_TRACE;
 
-    CString font = widget.GetPropertyRef( EWidgetProperty_Font );
+    CString font = CFontOf( widget );
     CColour textColour = ColourOr( widget, EWidgetProperty_TextColour, CColour( 255, 255, 255, 255 ) );
     CColour disabledColour = ColourOr( widget, EWidgetProperty_DisabledTextColour, DisabledTextColour );
     CColour selectionColour = ColourOr( widget, EWidgetProperty_SelectionColour, CColour( 0, 0, 0, 0 ) );
@@ -1058,7 +1210,7 @@ CWidgetPainter::Paint( const CWidget& widget, CGUIContext& context, TCommandVect
     if ( IsA( widget, "Label" ) )
     {
         PaintBox( widget, context, area, commands );
-        PaintText( context, widget.GetPropertyRef( EWidgetProperty_Font ), widget.GetPropertyRef( EWidgetProperty_Text ), area, widget.GetPropertyRef( EWidgetProperty_HTextAlign ),
+        PaintText( context, CFontOf( widget ), widget.GetPropertyRef( EWidgetProperty_Text ), area, widget.GetPropertyRef( EWidgetProperty_HTextAlign ),
                    widget.GetPropertyRef( EWidgetProperty_VTextAlign ), widget.GetBoolProperty( EWidgetProperty_WordWrap ), TextColourOf( widget ), commands,
                    OverflowOf( widget, TEXTOVERFLOW_ELLIPSISEND ) );
         return;
@@ -1117,7 +1269,7 @@ CWidgetPainter::Paint( const CWidget& widget, CGUIContext& context, TCommandVect
         CRect arrow( area.Right() - area.height, area.top, area.height, area.height );
         DownArrow( commands, arrow, TextColourOf( widget ) );
         PushClip( commands, CRect( area.left, area.top, area.width - area.height, area.height ) );
-        PaintText( context, widget.GetPropertyRef( EWidgetProperty_Font ), widget.GetPropertyRef( EWidgetProperty_Text ), CRect( area.left + 2, area.top, area.width - area.height - 2, area.height ),
+        PaintText( context, CFontOf( widget ), widget.GetPropertyRef( EWidgetProperty_Text ), CRect( area.left + 2, area.top, area.width - area.height - 2, area.height ),
                    "Left", "Center", false, TextColourOf( widget ), commands, OverflowOf( widget, TEXTOVERFLOW_ELLIPSISEND ) );
         PopClip( commands );
         return;
@@ -1131,9 +1283,9 @@ CWidgetPainter::Paint( const CWidget& widget, CGUIContext& context, TCommandVect
         }
         Int32 part = area.width / 4;
         CColour colour = TextColourOf( widget );
-        PaintText( context, widget.GetPropertyRef( EWidgetProperty_Font ), "-", CRect( 0, 0, part, area.height ), "Center", "Center", false, colour, commands );
-        PaintText( context, widget.GetPropertyRef( EWidgetProperty_Font ), "+", CRect( area.width - part, 0, part, area.height ), "Center", "Center", false, colour, commands );
-        PaintText( context, widget.GetPropertyRef( EWidgetProperty_Font ), spinner->GetValueText(), area, "Center", "Center", false, colour, commands,
+        PaintText( context, CFontOf( widget ), "-", CRect( 0, 0, part, area.height ), "Center", "Center", false, colour, commands );
+        PaintText( context, CFontOf( widget ), "+", CRect( area.width - part, 0, part, area.height ), "Center", "Center", false, colour, commands );
+        PaintText( context, CFontOf( widget ), spinner->GetValueText(), area, "Center", "Center", false, colour, commands,
                    TEXTOVERFLOW_CLIP, CDrawSurface::TEXTFLAG_NUMERIC, false );
         return;
     }
@@ -1219,7 +1371,7 @@ CWidgetPainter::Paint( const CWidget& widget, CGUIContext& context, TCommandVect
             CRect title = bar->GetMenuRect( i );
             if ( (Int32) i == open || (Int32) i == hover )
                 Fill( commands, title, ColourOr( widget, EWidgetProperty_HoverColour, BoxHoverColour ) );
-            PaintText( context, widget.GetPropertyRef( EWidgetProperty_Font ), menus[ i ], title, "Center", "Center", false, TextColourOf( widget ), commands );
+            PaintText( context, CFontOf( widget ), menus[ i ], title, "Center", "Center", false, TextColourOf( widget ), commands );
         }
         return;
     }
@@ -1247,9 +1399,11 @@ CWidgetPainter::Paint( const CWidget& widget, CGUIContext& context, TCommandVect
             }
         }
         Int32 seconds = widget.GetIntProperty( EWidgetProperty_PositionInMs ) / 1000;
-        char time[ 32 ];
-        snprintf( time, sizeof( time ), "%d:%02d", seconds / 60, seconds % 60 );
-        PaintText( context, widget.GetPropertyRef( EWidgetProperty_Font ), time, CRect( symbol.Right() + 4, 0, area.width - symbol.Right() - 4, area.height ),
+        CString time = CORE::Int32ToString( seconds / 60 ) + ':';
+        if ( seconds % 60 >= 0 && seconds % 60 < 10 )
+            time += '0';
+        time += CORE::Int32ToString( seconds % 60 );
+        PaintText( context, CFontOf( widget ), time, CRect( symbol.Right() + 4, 0, area.width - symbol.Right() - 4, area.height ),
                    "Left", "Center", false, TextColourOf( widget ), commands, TEXTOVERFLOW_CLIP, CDrawSurface::TEXTFLAG_NUMERIC, false );
         return;
     }
@@ -1260,7 +1414,7 @@ CWidgetPainter::Paint( const CWidget& widget, CGUIContext& context, TCommandVect
     {
         // the frame; its top line goes through the middle of the caption, with a gap where the caption is
         CString caption = widget.GetPropertyRef( EWidgetProperty_Caption );
-        CString font = widget.GetPropertyRef( EWidgetProperty_Font );
+        CString font = CFontOf( widget );
         Int32 captionHeight = caption.IsNULLOrEmpty() ? 0 : context.GetLineHeight( font );
         Int32 lineY = captionHeight / 2;
         Int32 right = area.width - 1;
@@ -1312,7 +1466,7 @@ CWidgetPainter::Paint( const CWidget& widget, CGUIContext& context, TCommandVect
                 Fill( commands, fold, ColourOr( widget, EWidgetProperty_FoldButtonHoverColour, CColour( 255, 255, 255, 30 ) ) );
             FoldChevron( commands, fold, window->IsCollapsed(), titleColour );
         }
-        PaintText( context, widget.GetPropertyRef( EWidgetProperty_Font ), widget.GetPropertyRef( EWidgetProperty_Title ), CRect( 10, 0, textRight - 10 > 0 ? textRight - 10 : 0, titleHeight ),
+        PaintText( context, CFontOf( widget ), widget.GetPropertyRef( EWidgetProperty_Title ), CRect( 10, 0, textRight - 10 > 0 ? textRight - 10 : 0, titleHeight ),
                    "Left", "Center", false, titleColour, commands, OverflowOf( widget, TEXTOVERFLOW_ELLIPSISEND ) );
     }
     if ( const CSplitter* splitter = AsType< CSplitter >( widget ) )
@@ -1364,7 +1518,7 @@ CWidgetPainter::Paint( const CWidget& widget, CGUIContext& context, TCommandVect
             }
         }
         const CString& title = widget.GetPropertyRef( EWidgetProperty_Title );
-        const CString font = widget.GetPropertyRef( EWidgetProperty_Font );
+        const CString font = CFontOf( widget );
         if ( folded && foldable->IsStripVertical() )
         {
             const Int32 lineHeight = context.GetLineHeight( font );
@@ -1454,7 +1608,7 @@ CWidgetPainter::PaintOverlay( CGUIContext& context, TCommandVector& commands )
         const CString tooltip = tooltips.GetTooltipText( *hovered, context.GetPointerX() - hoveredRect.left, context.GetPointerY() - hoveredRect.top );
         if ( !tooltip.IsNULLOrEmpty() )
         {
-            const CString font = hovered->GetPropertyRef( EWidgetProperty_Font );
+            const CString font = CFontOf( *hovered );
             CTooltipLayout layout;
             if ( layout.Compute( context, font, tooltip, context.GetPointerX(), context.GetPointerY(), tooltips ) )
             {

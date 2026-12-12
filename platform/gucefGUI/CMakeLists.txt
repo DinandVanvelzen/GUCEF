@@ -22,6 +22,7 @@ set( HEADER_FILES
   include/gucefGUI_CAudioPlayer.h
   include/gucefGUI_CAudioSettingsForm.h
   include/gucefGUI_CBitmapFont.h
+  include/gucefGUI_CBitmapFontStyler.h
   include/gucefGUI_CBreadcrumbBar.h
   include/gucefGUI_CButton.h
   include/gucefGUI_CCarousel.h
@@ -51,6 +52,7 @@ set( HEADER_FILES
   include/gucefGUI_CFoldablePanel.h
   include/gucefGUI_CFontRasterizer.h
   include/gucefGUI_CFontRasterizerRegistry.h
+  include/gucefGUI_CFontVariant.h
   include/gucefGUI_CForm.h
   include/gucefGUI_CFormBackend.h
   include/gucefGUI_CFormEx.h
@@ -251,6 +253,7 @@ set( SOURCE_FILES
   src/gucefGUI_CAudioPlayer.cpp
   src/gucefGUI_CAudioSettingsForm.cpp
   src/gucefGUI_CBitmapFont.cpp
+  src/gucefGUI_CBitmapFontStyler.cpp
   src/gucefGUI_CBreadcrumbBar.cpp
   src/gucefGUI_CButton.cpp
   src/gucefGUI_CCarousel.cpp
@@ -280,6 +283,7 @@ set( SOURCE_FILES
   src/gucefGUI_CFoldablePanel.cpp
   src/gucefGUI_CFontRasterizer.cpp
   src/gucefGUI_CFontRasterizerRegistry.cpp
+  src/gucefGUI_CFontVariant.cpp
   src/gucefGUI_CForm.cpp
   src/gucefGUI_CFormBackend.cpp
   src/gucefGUI_CFormEx.cpp

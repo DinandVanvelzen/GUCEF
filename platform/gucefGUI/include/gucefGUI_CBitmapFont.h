@@ -76,6 +76,9 @@ class GUCEF_GUI_PUBLIC_CPP CBitmapFont
     typedef GUCEF::map< UInt32, TGlyph > TGlyphMap;
     typedef GUCEF::vector< CString > TStringVector;
 
+    /** The code points of a kerning pair: 'first' is drawn before 'second' */
+    typedef GUCEF::map< UInt64, Int32 > TKerningMap;
+
     CBitmapFont( void );
     ~CBitmapFont();
 
@@ -96,6 +99,17 @@ class GUCEF_GUI_PUBLIC_CPP CBitmapFont
     /** Extra pixels between two glyphs, on top of their advance */
     void SetSpacing( Int32 spacing );
     Int32 GetSpacing( void ) const;
+
+    /**
+     *  Pen adjustment in logical pixels for a pair of code points, on top of the advance of the first and the spacing:
+     *  negative moves the second glyph towards the first. A pair that is not set has none. Setting 0 removes the pair
+     */
+    void SetKerning( UInt32 first, UInt32 second, Int32 adjustment );
+    Int32 GetKerning( UInt32 first, UInt32 second ) const;
+    const TKerningMap& GetKerningPairs( void ) const;
+
+    /** How far the pen moves from the end of the advance of the glyph of 'previous' to the glyph of 'current': the spacing plus the kerning of the pair */
+    Int32 GetPairAdjustment( UInt32 previous, UInt32 current ) const;
 
     /** Distance from the top of the line to the baseline */
     void SetBaseline( Int32 baseline );
@@ -134,6 +148,7 @@ class GUCEF_GUI_PUBLIC_CPP CBitmapFont
     Int32 m_spacing;
     Int32 m_baseline;
     UInt32 m_density;
+    TKerningMap m_kerning;
 };
 
 typedef CORE::CTSharedPtr< CBitmapFont, MT::CMutex > TBitmapFontPtr;

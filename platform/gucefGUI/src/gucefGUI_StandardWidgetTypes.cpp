@@ -122,6 +122,20 @@ AddTextProperties( CWidgetTypeInfo& info, const char* textColour )
     info.AddProperty( Prop( EWidgetProperty_TextColour, PD::VALUETYPE_COLOUR, textColour, DEFAULTFLAGS, "Text", "The colour of the text" ) );
 }
 
+/** What a text widget can ask of its text beyond the font and the colour: a size, spacing, a style, shadow and outline */
+void
+AddTextStyleProperties( CWidgetTypeInfo& info )
+{
+    info.AddProperty( Prop( EWidgetProperty_FontSize, PD::VALUETYPE_INT, "0", LAYOUTFLAGS, "Text", "The size of the font in logical pixels per em: the font is rasterized at this size (a font registered from an outline font or a .gupfont file); 0 for the font as it is registered" ) );
+    info.AddProperty( Prop( EWidgetProperty_LetterSpacing, PD::VALUETYPE_INT, "0", LAYOUTFLAGS, "Text", "Extra pixels between two glyphs, on top of the spacing of the font; negative for less" ) );
+    info.AddProperty( Prop( EWidgetProperty_TextStyle, PD::VALUETYPE_STRING, "", LAYOUTFLAGS, "Text", "Style words separated by ',': Bold, Italic (the face of the family, a synthetic one when the font has none), Underline, Strike, Lower, Upper, SmallCaps (drawn as upper case)" ) );
+    info.AddProperty( Prop( EWidgetProperty_AutoFit, PD::VALUETYPE_STRING, "", LAYOUTFLAGS, "Text", "\"min,max\": the text gets the largest font size in pixels from min to max at which it fits its area (the FontSize is then not used); empty for none" ) );
+    info.AddProperty( Prop( EWidgetProperty_TextShadowColour, PD::VALUETYPE_COLOUR, "", DEFAULTFLAGS, "Text", "The colour of the shadow of the text; empty for no shadow" ) );
+    info.AddProperty( Prop( EWidgetProperty_TextShadowOffset, PD::VALUETYPE_STRING, "1,1", DEFAULTFLAGS, "Text", "Where the shadow is drawn relative to the text: \"x,y\" in pixels" ) );
+    info.AddProperty( Prop( EWidgetProperty_TextOutlineColour, PD::VALUETYPE_COLOUR, "", DEFAULTFLAGS, "Text", "The colour of the outline around the text; empty for no outline" ) );
+    info.AddProperty( Prop( EWidgetProperty_TextOutlineWidth, PD::VALUETYPE_INT, "1", DEFAULTFLAGS, "Text", "The width of the outline in pixels" ) );
+}
+
 void
 AddRowProperties( CWidgetTypeInfo& info )
 {
@@ -272,6 +286,7 @@ RegisterStandardWidgetTypes( CWidgetTypeRegistry& registry )
     CWidgetTypeInfo label = Type( "Label", "Widget", "Common", &CLabel::Create, "Text" );
     label.AddProperty( Prop( EWidgetProperty_Text, PD::VALUETYPE_STRING, "", LAYOUTFLAGS, "Text", "The text, '\\n' breaks a line" ) );
     AddTextProperties( label, "255,255,255,255" );
+    AddTextStyleProperties( label );
     label.AddProperty( EnumProp( EWidgetProperty_HTextAlign, "Left", "Left,Center,Right", DEFAULTFLAGS, "Text", "Horizontal place of the text in the label" ) );
     label.AddProperty( EnumProp( EWidgetProperty_VTextAlign, "Top", "Top,Center,Bottom", DEFAULTFLAGS, "Text", "Vertical place of the text in the label" ) );
     label.AddProperty( Prop( EWidgetProperty_WordWrap, PD::VALUETYPE_BOOL, "false", DEFAULTFLAGS, "Text", "Lines too wide for the label are broken between words" ) );
@@ -281,6 +296,7 @@ RegisterStandardWidgetTypes( CWidgetTypeRegistry& registry )
     CWidgetTypeInfo button = Type( "Button", "Widget", "Common", &CButton::Create, "A button with text, pictures or both" );
     button.AddProperty( Prop( EWidgetProperty_Text, PD::VALUETYPE_STRING, "", LAYOUTFLAGS, "Text", "The text on the button" ) );
     AddTextProperties( button, "255,255,255,255" );
+    AddTextStyleProperties( button );
     button.AddProperty( Prop( EWidgetProperty_NormalImage, PD::VALUETYPE_IMAGE, "", LAYOUTFLAGS, "Look", "The picture of the button" ) );
     button.AddProperty( Prop( EWidgetProperty_ImageInsets, PD::VALUETYPE_RECT, "", LAYOUTFLAGS, "Look", "The pictures of the button in nine parts: the width of the left part, the height of the top part, the width of the right part and the height of the bottom part (left, top, width and height of the rectangle) in logical pixels of the picture; the corners stay as they are and the rest is stretched" ) );
     button.AddProperty( Prop( EWidgetProperty_HoverImage, PD::VALUETYPE_IMAGE, "", DEFAULTFLAGS, "Look", "The picture while the pointer is on the button" ) );

@@ -32,6 +32,7 @@ LOCAL_SRC_FILES := \
   src/gucefGUI_CAudioPlayer.cpp \
   src/gucefGUI_CAudioSettingsForm.cpp \
   src/gucefGUI_CBitmapFont.cpp \
+  src/gucefGUI_CBitmapFontStyler.cpp \
   src/gucefGUI_CBreadcrumbBar.cpp \
   src/gucefGUI_CButton.cpp \
   src/gucefGUI_CCarousel.cpp \
@@ -61,6 +62,7 @@ LOCAL_SRC_FILES := \
   src/gucefGUI_CFoldablePanel.cpp \
   src/gucefGUI_CFontRasterizer.cpp \
   src/gucefGUI_CFontRasterizerRegistry.cpp \
+  src/gucefGUI_CFontVariant.cpp \
   src/gucefGUI_CForm.cpp \
   src/gucefGUI_CFormBackend.cpp \
   src/gucefGUI_CFormEx.cpp \

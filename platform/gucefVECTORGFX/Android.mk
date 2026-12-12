@@ -91,10 +91,13 @@ LOCAL_SRC_FILES := \
   src/gucefVECTORGFX_CStrokeStyle.cpp \
   src/gucefVECTORGFX_CSvgPathData.cpp \
   src/gucefVECTORGFX_CTessellatedMesh.cpp \
+  src/gucefVECTORGFX_CTextDrawingBuilder.cpp \
   src/gucefVECTORGFX_CTextLayout.cpp \
+  src/gucefVECTORGFX_CTextLayoutCache.cpp \
   src/gucefVECTORGFX_PathBuilders.cpp \
   src/gucefVECTORGFX_SDrawingStyleSettings.cpp \
-  src/gucefVECTORGFX_SDrawingTextSpec.cpp
+  src/gucefVECTORGFX_SDrawingTextSpec.cpp \
+  src/gucefVECTORGFX_STextEffects.cpp
 
 LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/include \

@@ -62,6 +62,7 @@ CBitmapFont::CBitmapFont( void )
     , m_spacing( 0 )
     , m_baseline( 0 )
     , m_density( 1 )
+    , m_kerning()
 {
 }
 
@@ -196,6 +197,49 @@ CBitmapFont::GetDensity( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+void
+CBitmapFont::SetKerning( UInt32 first, UInt32 second, Int32 adjustment )
+{GUCEF_TRACE;
+
+    const UInt64 key = ( (UInt64) first << 32 ) | (UInt64) second;
+    if ( 0 == adjustment )
+        m_kerning.erase( key );
+    else
+        m_kerning[ key ] = adjustment;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Int32
+CBitmapFont::GetKerning( UInt32 first, UInt32 second ) const
+{GUCEF_TRACE;
+
+    if ( m_kerning.empty() )
+        return 0;
+    TKerningMap::const_iterator i = m_kerning.find( ( (UInt64) first << 32 ) | (UInt64) second );
+    return i != m_kerning.end() ? (*i).second : 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CBitmapFont::TKerningMap&
+CBitmapFont::GetKerningPairs( void ) const
+{GUCEF_TRACE;
+
+    return m_kerning;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Int32
+CBitmapFont::GetPairAdjustment( UInt32 previous, UInt32 current ) const
+{GUCEF_TRACE;
+
+    return m_spacing + GetKerning( previous, current );
+}
+
+/*-------------------------------------------------------------------------*/
+
 const CBitmapFont::TGlyph*
 CBitmapFont::ResolveGlyph( UInt32 codePoint ) const
 {
@@ -214,13 +258,17 @@ CBitmapFont::GetTextWidth( const CString& text ) const
     DecodeUtf8( text, codePoints );
 
     Int32 width = 0;
+    bool first = true;
+    UInt32 previous = 0;
     for ( UInt32 i=0; i<(UInt32)codePoints.size(); ++i )
     {
         const TGlyph* glyph = ResolveGlyph( codePoints[ i ] );
         if ( GUCEF_NULL == glyph )
             continue;
-        if ( width > 0 )
-            width += m_spacing;
+        if ( !first )
+            width += GetPairAdjustment( previous, codePoints[ i ] );
+        first = false;
+        previous = codePoints[ i ];
         width += glyph->advance;
     }
     return width;

@@ -123,7 +123,20 @@ CLabel::GetNaturalSize( Int32& width, Int32& height ) const
     width = height = 0;
     if ( GUCEF_NULL == GetContext() )
         return false;
-    return GetContext()->MeasureText( GetProperty( EWidgetProperty_Font ), GetProperty( EWidgetProperty_Text ), 0, width, height );
+    CString storage;
+    const CString& font = CFontVariant::NameOf( *this, storage );
+    CFontVariant variant;
+    const bool isVariant = CFontVariant::Parse( font, variant );
+    const CString text = isVariant ? CFontVariant::ApplyCase( GetProperty( EWidgetProperty_Text ), variant.style ) : GetProperty( EWidgetProperty_Text );
+    CString measureFont = font;
+    if ( isVariant )
+    {
+        // a family that is a font of the driver knows no variants
+        measureFont = variant.FormatFont();
+        if ( GetContext()->GetBitmapFont( measureFont ).IsNULL() )
+            measureFont = variant.baseName;
+    }
+    return GetContext()->MeasureText( measureFont, text, 0, width, height );
 }
 
 /*-------------------------------------------------------------------------*/

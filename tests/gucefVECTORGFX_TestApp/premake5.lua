@@ -59,7 +59,8 @@ files( {
   "include/TestStroker.h",
   "include/TestSvgPathData.h",
   "include/TestTessellator.h",
-  "include/TestText.h"
+  "include/TestText.h",
+  "include/TestTextEffects.h"
  } )
 
 
@@ -78,6 +79,7 @@ files( {
   "src/TestSvgPathData.cpp",
   "src/TestTessellator.cpp",
   "src/TestText.cpp",
+  "src/TestTextEffects.cpp",
   "src/gucefVECTORGFX_TestApp.cpp"
  } )
 

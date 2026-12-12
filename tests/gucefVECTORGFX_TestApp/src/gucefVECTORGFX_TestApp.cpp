@@ -53,6 +53,7 @@
 #include "TestSvgPathData.h"
 #include "TestDrawing.h"
 #include "TestText.h"
+#include "TestTextEffects.h"
 #include "TestTessellator.h"
 #include "TestSphere.h"
 
@@ -95,6 +96,7 @@ GUCEF_OSMAIN_BEGIN
         PerformSvgPathDataTests();
         PerformDrawingTests();
         PerformTextTests();
+        PerformTextEffectsTests();
         PerformTessellatorTests();
         PerformSphereTests();
 

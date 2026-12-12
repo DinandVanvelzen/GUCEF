@@ -24,6 +24,7 @@ set( HEADER_FILES
   include/TestSvgPathData.h
   include/TestTessellator.h
   include/TestText.h
+  include/TestTextEffects.h
 )
 
 set( SOURCE_FILES 
@@ -38,6 +39,7 @@ set( SOURCE_FILES
   src/TestSvgPathData.cpp
   src/TestTessellator.cpp
   src/TestText.cpp
+  src/TestTextEffects.cpp
   src/gucefVECTORGFX_TestApp.cpp
 )
 

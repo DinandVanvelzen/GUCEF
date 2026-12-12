@@ -93,7 +93,9 @@ files( {
   "include/gucefVECTORGFX_CStrokeStyle.h",
   "include/gucefVECTORGFX_CSvgPathData.h",
   "include/gucefVECTORGFX_CTessellatedMesh.h",
+  "include/gucefVECTORGFX_CTextDrawingBuilder.h",
   "include/gucefVECTORGFX_CTextLayout.h",
+  "include/gucefVECTORGFX_CTextLayoutCache.h",
   "include/gucefVECTORGFX_DrawingIo.h",
   "include/gucefVECTORGFX_ETypes.h",
   "include/gucefVECTORGFX_PathBuilders.h",
@@ -101,6 +103,7 @@ files( {
   "include/gucefVECTORGFX_SDrawingStyleOverride.h",
   "include/gucefVECTORGFX_SDrawingStyleSettings.h",
   "include/gucefVECTORGFX_SDrawingTextSpec.h",
+  "include/gucefVECTORGFX_STextEffects.h",
   "include/gucefVECTORGFX_STextLayoutOptions.h",
   "include/gucefVECTORGFX_STextLayoutResult.h",
   "include/gucefVECTORGFX_config.h",
@@ -202,10 +205,13 @@ files( {
   "src/gucefVECTORGFX_CStrokeStyle.cpp",
   "src/gucefVECTORGFX_CSvgPathData.cpp",
   "src/gucefVECTORGFX_CTessellatedMesh.cpp",
+  "src/gucefVECTORGFX_CTextDrawingBuilder.cpp",
   "src/gucefVECTORGFX_CTextLayout.cpp",
+  "src/gucefVECTORGFX_CTextLayoutCache.cpp",
   "src/gucefVECTORGFX_PathBuilders.cpp",
   "src/gucefVECTORGFX_SDrawingStyleSettings.cpp",
-  "src/gucefVECTORGFX_SDrawingTextSpec.cpp"
+  "src/gucefVECTORGFX_SDrawingTextSpec.cpp",
+  "src/gucefVECTORGFX_STextEffects.cpp"
  } )
 
 

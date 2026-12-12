@@ -74,6 +74,11 @@
 #define GUCEF_GUI_CGUIGLOBAL_H
 #endif /* GUCEF_GUI_CGUIGLOBAL_H ? */
 
+#ifndef GUCEF_GUI_CBITMAPFONTSTYLER_H
+#include "gucefGUI_CBitmapFontStyler.h"
+#define GUCEF_GUI_CBITMAPFONTSTYLER_H
+#endif /* GUCEF_GUI_CBITMAPFONTSTYLER_H ? */
+
 #ifndef GUCEF_GUI_CFONTRASTERIZERREGISTRY_H
 #include "gucefGUI_CFontRasterizerRegistry.h"
 #define GUCEF_GUI_CFONTRASTERIZERREGISTRY_H
@@ -293,6 +298,8 @@ CGUIContext::CGUIContext( CGUIDriver* driver, TWindowContextPtr windowContext )
     , m_skins()
     , m_themeSkins()
     , m_fonts()
+    , m_fontFiles()
+    , m_fontVariants()
     , m_handlerCache()
     , m_theme()
     , m_themeStyles()
@@ -1803,6 +1810,7 @@ CGUIContext::RegisterFont( const CString& name, const TBitmapFontPtr& font )
     if ( name.IsNULLOrEmpty() || font.IsNULL() )
         return false;
     m_fonts[ name ] = font;
+    m_fontVariants.clear();
     m_layoutDirty = true;
     return true;
 }
@@ -1823,7 +1831,41 @@ bool
 CGUIContext::UnregisterFont( const CString& name )
 {GUCEF_TRACE;
 
+    m_fontVariants.clear();
     return m_fonts.erase( name ) > 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGUIContext::RegisterFontFile( const CString& name, const CString& path )
+{GUCEF_TRACE;
+
+    if ( name.IsNULLOrEmpty() || path.IsNULLOrEmpty() )
+        return false;
+    m_fontFiles[ name ] = path;
+    m_fontVariants.clear();
+    m_layoutDirty = true;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGUIContext::UnregisterFontFile( const CString& name )
+{GUCEF_TRACE;
+
+    m_fontVariants.clear();
+    return m_fontFiles.erase( name ) > 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGUIContext::HasFontFile( const CString& name ) const
+{GUCEF_TRACE;
+
+    return m_fontFiles.find( name ) != m_fontFiles.end();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1835,7 +1877,110 @@ CGUIContext::GetBitmapFont( const CString& name ) const
     TFontMap::const_iterator i = m_fonts.find( name );
     if ( i != m_fonts.end() )
         return (*i).second;
-    return TBitmapFontPtr();
+    return ResolveFontVariant( name );
+}
+
+/*-------------------------------------------------------------------------*/
+
+TBitmapFontPtr
+CGUIContext::GetBitmapFont( const CString& name, UInt32 pixelSize ) const
+{GUCEF_TRACE;
+
+    if ( 0 == pixelSize || m_fontFiles.find( name ) == m_fontFiles.end() )
+        return GetBitmapFont( name );
+    CFontVariant variant;
+    variant.baseName = name;
+    variant.size = pixelSize;
+    return ResolveFontVariant( variant.Format() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+TBitmapFontPtr
+CGUIContext::FindFace( const CFontVariant& variant, UInt32 styleFlag ) const
+{GUCEF_TRACE;
+
+    // the face of a family is registered as "<Family> Bold", "<Family> Italic" or "<Family> Bold Italic"
+    CString faceName = variant.baseName;
+    if ( 0 != ( styleFlag & CFontVariant::STYLE_BOLD ) )
+        faceName += " Bold";
+    if ( 0 != ( styleFlag & CFontVariant::STYLE_ITALIC ) )
+        faceName += " Italic";
+    TFontMap::const_iterator bitmap = m_fonts.find( faceName );
+    if ( bitmap != m_fonts.end() )
+        return (*bitmap).second;
+    if ( m_fontFiles.find( faceName ) == m_fontFiles.end() )
+        return TBitmapFontPtr();
+    CFontVariant face;
+    face.baseName = faceName;
+    face.size = variant.size;
+    return ResolveFontVariant( face.FormatFont() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+TBitmapFontPtr
+CGUIContext::ResolveFontVariant( const CString& name ) const
+{GUCEF_TRACE;
+
+    // most names are not known here at all (the font of a native driver): they cost no parsing
+    if ( name.HasChar( '|' ) < 0 && m_fontFiles.find( name ) == m_fontFiles.end() )
+        return TBitmapFontPtr();
+
+    CFontVariant variant;
+    const bool isVariant = CFontVariant::Parse( name, variant );
+    if ( isVariant && variant.HasAutomaticFit() )
+        variant.size = variant.fitMaximum;
+
+    TFontMap::const_iterator plain = m_fonts.find( variant.baseName );
+    TFontFileMap::const_iterator file = m_fontFiles.find( variant.baseName );
+    if ( plain == m_fonts.end() && file == m_fontFiles.end() )
+        return TBitmapFontPtr();
+
+    // a font file that is asked for without a size is the font file at its default size: one entry for both ways to ask
+    if ( plain == m_fonts.end() && 0 == variant.size )
+        variant.size = DefaultFontFileSize;
+
+    const CString key = variant.FormatFont();
+    TFontMap::const_iterator cached = m_fontVariants.find( key );
+    if ( cached != m_fontVariants.end() )
+        return (*cached).second;
+
+    if ( plain != m_fonts.end() && !variant.HasFontChanges() )
+        return (*plain).second;
+
+    const UInt32 scale = m_renderScale > 0 ? m_renderScale : 1;
+    const UInt32 face = variant.style & ( CFontVariant::STYLE_BOLD | CFontVariant::STYLE_ITALIC );
+
+    // the face of the family when it is registered as one ("<Family> Bold"): its glyphs are what they are
+    TBitmapFontPtr font;
+    if ( 0 != face )
+        font = FindFace( variant, face );
+
+    if ( font.IsNULL() && plain != m_fonts.end() )
+    {
+        font = (*plain).second;
+    }
+    else
+    if ( font.IsNULL() )
+    {
+        // a font file: rasterized at the size of the variant in physical pixels, the metrics then become logical
+        const UInt32 logicalSize = variant.size > 0 ? variant.size : DefaultFontFileSize;
+        font = CGuiGlobal::Instance()->GetFontRasterizerRegistry().RasterizeFont( (*file).second, logicalSize * scale, CFontRasterizer::GetUiRanges() );
+        if ( font.IsNULL() )
+            return TBitmapFontPtr();
+        if ( 0 != variant.letterSpacing )
+            font = CBitmapFontStyler::WithSpacing( *font, variant.letterSpacing * (Int32) scale );
+        if ( scale > 1 )
+            font = CBitmapFontStyler::ToLogicalDensity( *font, scale );
+        m_fontVariants[ key ] = font;
+        return font;
+    }
+
+    if ( 0 != variant.letterSpacing )
+        font = CBitmapFontStyler::WithSpacing( *font, variant.letterSpacing );
+    m_fontVariants[ key ] = font;
+    return font;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2245,6 +2390,7 @@ CGUIContext::SetRenderScale( UInt32 scale )
 {GUCEF_TRACE;
 
     m_renderScale = scale > 0 ? scale : 1;
+    m_fontVariants.clear();
 }
 
 /*-------------------------------------------------------------------------*/

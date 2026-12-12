@@ -85,6 +85,11 @@
 #define GUCEF_GUI_CBITMAPFONT_H
 #endif /* GUCEF_GUI_CBITMAPFONT_H ? */
 
+#ifndef GUCEF_GUI_CFONTVARIANT_H
+#include "gucefGUI_CFontVariant.h"
+#define GUCEF_GUI_CFONTVARIANT_H
+#endif /* GUCEF_GUI_CFONTVARIANT_H ? */
+
 #ifndef GUCEF_GUI_CWINDOWCONTEXT_H
 #include "gucefGUI_CWindowContext.h"
 #define GUCEF_GUI_CWINDOWCONTEXT_H
@@ -459,7 +464,34 @@ class GUCEF_GUI_PUBLIC_CPP CGUIContext : public CIGUIContext                ,
 
     bool UnregisterFont( const CString& name );
 
+    /**
+     *  Registers a font file under a name: an outline font (TrueType, OpenType: a VFS path). Unlike a font
+     *  registered as a bitmap font it has no size: the context rasterizes it at the size a widget asks for (its FontSize
+     *  property, or GetBitmapFont( name, pixelSize )) times the render scale and keeps the result for the next time
+     *  (DefaultFontFileSize for a widget that asks for none). A name that is registered both as a bitmap font and as a
+     *  file is the bitmap font. False for an empty name or path.
+     */
+    bool RegisterFontFile( const CString& name, const CString& path );
+
+    bool UnregisterFontFile( const CString& name );
+
+    bool HasFontFile( const CString& name ) const;
+
+    /**
+     *  The bitmap font of a name: a registered one, else the variant that a name of the form "Family|s=24|st=bold" asks
+     *  for (see CFontVariant). A variant is made from the font that is registered under its family: a font file at the size of
+     *  the variant, a bitmap font as it is. Bold and italic use the family registered as "<Family> Bold", "<Family> Italic"
+     *  and "<Family> Bold Italic" when there is one, else the regular face; the letter
+     *  spacing of the variant is added to the spacing of the font. A variant is made once and kept until a font is
+     *  registered or unregistered or the render scale changes. NULL when the family is not registered.
+     */
     TBitmapFontPtr GetBitmapFont( const CString& name ) const;
+
+    /** The bitmap font of a registered family at a size in logical pixels per em (see RegisterFontFile()); a font that is no file is returned as it is */
+    TBitmapFontPtr GetBitmapFont( const CString& name, UInt32 pixelSize ) const;
+
+    /** The size a font file is rasterized at for a widget that asks for no size, in logical pixels */
+    static const UInt32 DefaultFontFileSize = 16;
 
     /**
      *  The height of a line of text in a font: the bitmap font's line height, else what MeasureText() says, else 16; times the
@@ -945,6 +977,7 @@ class GUCEF_GUI_PUBLIC_CPP CGUIContext : public CIGUIContext                ,
     typedef GUCEF::map< CString, SVectorEntry > TVectorMap;
     typedef GUCEF::map< CString, TSkinNoLockPtr > TSkinMap;
     typedef GUCEF::map< CString, TBitmapFontPtr > TFontMap;
+    typedef GUCEF::map< CString, CString > TFontFileMap;
     typedef GUCEF::map< CString, CWidgetHandler* > THandlerCache;
 
     /** A property a style of the theme sets */
@@ -982,6 +1015,9 @@ class GUCEF_GUI_PUBLIC_CPP CGUIContext : public CIGUIContext                ,
 
     bool StyleMatches( const SThemeStyle& style, const CWidget& widget, bool ignoreState, Int32& score, UInt32& widgetState, bool& widgetStateKnown ) const;
     const CWidgetPropertyValue* FindThemeValue( const CWidget& widget, const TThemeIndexVector& index ) const;
+    TBitmapFontPtr ResolveFontVariant( const CString& name ) const;
+    TBitmapFontPtr FindFace( const CFontVariant& variant, UInt32 styleFlag ) const;
+
     void CompileTheme( void );
     void CompileThemeSkin( const CORE::CDataNode& skinNode );
     void MarkAllWidgetsDirty( void );
@@ -1007,6 +1043,8 @@ class GUCEF_GUI_PUBLIC_CPP CGUIContext : public CIGUIContext                ,
     TSkinMap m_skins;
     TSkinMap m_themeSkins;
     TFontMap m_fonts;
+    TFontFileMap m_fontFiles;
+    mutable TFontMap m_fontVariants;
     THandlerCache m_handlerCache;
     CORE::CDataNode m_theme;
     GUCEF::vector< SThemeStyle > m_themeStyles;
