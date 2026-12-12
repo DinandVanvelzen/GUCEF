@@ -33,6 +33,7 @@ LOCAL_SRC_FILES := \
   src/gucefAGENTIC_CIAgentSessionStore.cpp \
   src/gucefAGENTIC_CIChatModel.cpp \
   src/gucefAGENTIC_CMcpToolProvider.cpp \
+  src/gucefAGENTIC_CModelGateway.cpp \
   src/gucefAGENTIC_COpenAiChatModel.cpp \
   src/gucefAGENTIC_CToolLoopAgent.cpp \
   src/gucefAGENTIC_ChatTypes.cpp \

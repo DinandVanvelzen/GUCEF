@@ -45,6 +45,9 @@ class GUCEF_AGENTIC_EXPORT_CPP CFileAgentSessionStore : public CIAgentSessionSto
 
     virtual bool Save( const CORE::CString& sessionKey, const TChatMessageVector& messages ) GUCEF_VIRTUAL_OVERRIDE;
 
+    /** The keys of the session files of the directory, as each file records its own key */
+    virtual bool ListKeys( CORE::CString::StringVector& sessionKeys ) GUCEF_VIRTUAL_OVERRIDE;
+
     /** The file of a session: named after a hash of its key, which may hold any character */
     CORE::CString PathOf( const CORE::CString& sessionKey ) const;
 

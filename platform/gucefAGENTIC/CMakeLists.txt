@@ -24,6 +24,7 @@ set( HEADER_FILES
   include/gucefAGENTIC_CIAgentToolProvider.h
   include/gucefAGENTIC_CIChatModel.h
   include/gucefAGENTIC_CMcpToolProvider.h
+  include/gucefAGENTIC_CModelGateway.h
   include/gucefAGENTIC_COpenAiChatModel.h
   include/gucefAGENTIC_CToolLoopAgent.h
   include/gucefAGENTIC_ChatTypes.h
@@ -44,6 +45,7 @@ set( SOURCE_FILES
   src/gucefAGENTIC_CIAgentSessionStore.cpp
   src/gucefAGENTIC_CIChatModel.cpp
   src/gucefAGENTIC_CMcpToolProvider.cpp
+  src/gucefAGENTIC_CModelGateway.cpp
   src/gucefAGENTIC_COpenAiChatModel.cpp
   src/gucefAGENTIC_CToolLoopAgent.cpp
   src/gucefAGENTIC_ChatTypes.cpp

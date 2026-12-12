@@ -118,6 +118,20 @@ class CDelegatedTasks;
 typedef CORE::CTSharedPtr< CDelegatedTasks, MT::CMutex > CDelegatedTasksPtr;
 
 /**
+ *  Tells CDelegatedTasks of which owners nothing may be written to the state file: their tasks live in memory only.
+ *  Called with the lock of CDelegatedTasks held, so an implementation takes no lock that is held while calling
+ *  CDelegatedTasks.
+ */
+class GUCEF_AGENTIC_EXPORT_CPP IDelegatedTaskPersistence
+{
+    public:
+
+    virtual ~IDelegatedTaskPersistence();
+
+    virtual bool IsMemoryOnly( const CORE::CString& owner ) const = 0;
+};
+
+/**
  *  Tasks delegated to agents of another server (run_agent_task of gucefMcpLocalLlm, an MCP tool that the server runs as
  *  a task of the MCP tasks extension). A task is started at once and followed in the background with tasks/get; the
  *  application takes the finished ones with TakeFinished() and reports them where they came from.
@@ -157,6 +171,15 @@ class GUCEF_AGENTIC_EXPORT_CPP CDelegatedTasks
     bool SetStateFile( const CORE::CString& path );
 
     /**
+     *  Sets who decides that the tasks of an owner are kept in memory only: they are left out of the state file. Not
+     *  owned; has to outlive this object. NULL: every task is kept in the state file.
+     */
+    void SetPersistence( const IDelegatedTaskPersistence* persistence );
+
+    /** Writes the state file again, for after the persistence of an owner changed: what it may no longer hold is gone from it */
+    void RewriteState( void );
+
+    /**
      *  Starts a task: the server answers with its task, which runs in the background.
      *  @param origin   where the application will report it
      *  @param started  the task as it is now
@@ -182,6 +205,15 @@ class GUCEF_AGENTIC_EXPORT_CPP CDelegatedTasks
     /** The tasks that finished since the last call, each once */
     void TakeFinished( TDelegatedTaskVector& finished );
 
+    /**
+     *  Removes every task of an owner, running or finished, and what the state file keeps of them; the server is asked,
+     *  without waiting for its answer, to stop the ones that run. For a person who wants all of their data gone. A
+     *  Start() of the owner that still waits for the server when this is called is counted: its task is dropped (and
+     *  stopped on the server) when the server answers, and Start() fails.
+     *  @return the tasks removed
+     */
+    UInt32 RemoveTasksOf( const CORE::CString& owner );
+
     private:
 
     struct SEntry
@@ -194,6 +226,7 @@ class GUCEF_AGENTIC_EXPORT_CPP CDelegatedTasks
         UInt32 failures;                    /**< tasks/get in a row that did not get an answer */
         bool reported;                      /**< taken by TakeFinished() */
         bool starting;                      /**< holds the place of a Start() that waits for the server; not polled or kept */
+        bool removed;                       /**< starting: RemoveTasksOf() removed the owner meanwhile, the task is dropped when Start() gets its answer */
 
         SEntry( void );
     };
@@ -220,6 +253,7 @@ class GUCEF_AGENTIC_EXPORT_CPP CDelegatedTasks
     UInt32 m_maxPerOwner;
     UInt32 m_nextNumber;
     CORE::CString m_stateFile;
+    const IDelegatedTaskPersistence* m_persistence;     /**< under m_lock; not owned */
     UInt64 m_snapshotSequence;          /**< of the last snapshot; under m_lock */
     MT::CMutex m_writeLock;             /**< one writer of the state file at a time */
     UInt64 m_writtenSequence;           /**< of the snapshot in the state file; under m_writeLock */

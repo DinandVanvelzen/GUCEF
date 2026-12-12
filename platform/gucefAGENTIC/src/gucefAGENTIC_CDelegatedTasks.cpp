@@ -173,6 +173,7 @@ CDelegatedTasks::SEntry::SEntry( void )
     , failures( 0 )
     , reported( false )
     , starting( false )
+    , removed( false )
 {
 }
 
@@ -185,6 +186,7 @@ CDelegatedTasks::CDelegatedTasks( void )
     , m_maxPerOwner( 1 )
     , m_nextNumber( 1 )
     , m_stateFile()
+    , m_persistence( GUCEF_NULL )
     , m_snapshotSequence( 0 )
     , m_writeLock()
     , m_writtenSequence( 0 )
@@ -344,18 +346,31 @@ CDelegatedTasks::Start( const CORE::CString& owner                  ,
         }
         Finish( entry, result );
     }
-    GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "CDelegatedTasks: Task " + id + " of " + owner + " started with profile " + kind.profile +
-                      ( entry.task.remoteId.IsNULLOrEmpty() ? CORE::CString::Empty : " as task " + entry.task.remoteId ) );
     CORE::CString statePath;
     CORE::CString stateText;
     UInt64 stateSequence = 0;
     bool save = false;
     {
         MT::CScopeMutex lock( m_lock );
+        TEntryMap::iterator reservation = m_entries.find( id );
+        if ( reservation != m_entries.end() && (*reservation).second.removed )
+        {
+            // the owner had all of its tasks removed while the server was asked: this one goes too, and never reaches the state file
+            m_entries.erase( reservation );
+            lock.EarlyUnlock();
+            if ( entry.task.IsRunning() && !entry.task.remoteId.IsNULLOrEmpty() )
+                kind.client->CancelTaskAsync( entry.task.remoteId );
+            GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "CDelegatedTasks: Task " + id + " of " + owner + " is dropped: the tasks of its owner were removed while it started" );
+            error = "The task was removed: all tasks of this person were removed while it started.";
+            started = CDelegatedTask();
+            return false;
+        }
         m_entries[ id ] = entry;
         Forget( owner );
         save = SnapshotState( statePath, stateText, stateSequence );
     }
+    GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "CDelegatedTasks: Task " + id + " of " + owner + " started with profile " + kind.profile +
+                      ( entry.task.remoteId.IsNULLOrEmpty() ? CORE::CString::Empty : " as task " + entry.task.remoteId ) );
     if ( save )
         WriteState( statePath, stateText, stateSequence );
     started = entry.task;
@@ -630,6 +645,100 @@ CDelegatedTasks::TakeFinished( TDelegatedTaskVector& finished )
 
 /*-------------------------------------------------------------------------*/
 
+UInt32
+CDelegatedTasks::RemoveTasksOf( const CORE::CString& owner )
+{GUCEF_TRACE;
+
+    if ( owner.IsNULLOrEmpty() )
+        return 0;
+    UInt32 removed = 0;
+    std::vector< std::pair< COM::CMcpClientPtr, CORE::CString > > toCancel;
+    CORE::CString statePath;
+    CORE::CString stateText;
+    UInt64 stateSequence = 0;
+    bool save = false;
+    {
+        MT::CScopeMutex lock( m_lock );
+        TEntryMap::iterator i = m_entries.begin();
+        while ( i != m_entries.end() )
+        {
+            SEntry& entry = (*i).second;
+            if ( entry.task.owner != owner )
+            {
+                ++i;
+                continue;
+            }
+            // a Start() that waits for the server drops its task when the answer comes
+            if ( entry.starting )
+            {
+                if ( !entry.removed )
+                {
+                    entry.removed = true;
+                    ++removed;
+                }
+                ++i;
+                continue;
+            }
+            if ( entry.task.IsRunning() && !entry.task.remoteId.IsNULLOrEmpty() )
+            {
+                const CDelegatedTaskKind* kind = FindKind( entry.task.kind );
+                if ( GUCEF_NULL != kind && !kind->client.IsNULL() )
+                    toCancel.push_back( std::make_pair( kind->client, entry.task.remoteId ) );
+            }
+            m_entries.erase( i++ );
+            ++removed;
+        }
+        if ( removed > 0 )
+            save = SnapshotState( statePath, stateText, stateSequence );
+    }
+    if ( save )
+        WriteState( statePath, stateText, stateSequence );
+    for ( size_t c=0; c<toCancel.size(); ++c )
+    {
+        COM::CMcpClientPtr client( toCancel[ c ].first );
+        client->CancelTaskAsync( toCancel[ c ].second );
+    }
+    if ( removed > 0 )
+        GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "CDelegatedTasks: Removed " + CORE::UInt32ToString( removed ) + " task(s) of " + owner + " on request" );
+    return removed;
+}
+
+/*-------------------------------------------------------------------------*/
+
+IDelegatedTaskPersistence::~IDelegatedTaskPersistence()
+{
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDelegatedTasks::SetPersistence( const IDelegatedTaskPersistence* persistence )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_lock );
+    m_persistence = persistence;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDelegatedTasks::RewriteState( void )
+{GUCEF_TRACE;
+
+    CORE::CString statePath;
+    CORE::CString stateText;
+    UInt64 stateSequence = 0;
+    bool save = false;
+    {
+        MT::CScopeMutex lock( m_lock );
+        save = SnapshotState( statePath, stateText, stateSequence );
+    }
+    if ( save )
+        WriteState( statePath, stateText, stateSequence );
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CDelegatedTasks::SetStateFile( const CORE::CString& path )
 {GUCEF_TRACE;
@@ -658,6 +767,9 @@ CDelegatedTasks::SnapshotState( CORE::CString& path, CORE::CString& text, UInt64
         if ( (*i).second.starting )
             continue;
         const CDelegatedTask& task = (*i).second.task;
+        // the tasks of an owner that wants nothing on disk
+        if ( GUCEF_NULL != m_persistence && m_persistence->IsMemoryOnly( task.owner ) )
+            continue;
         CORE::CDataNode* node = list->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
         node->SetAttribute( "id", task.id );
         node->SetAttribute( "owner", task.owner );

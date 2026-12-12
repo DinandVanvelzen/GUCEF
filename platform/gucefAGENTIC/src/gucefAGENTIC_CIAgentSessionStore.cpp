@@ -39,6 +39,15 @@ CIAgentSessionStore::~CIAgentSessionStore()
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CIAgentSessionStore::ListKeys( CORE::CString::StringVector& sessionKeys )
+{
+    sessionKeys.clear();
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
 }; /* namespace AGENTIC */
 }; /* namespace GUCEF */
 

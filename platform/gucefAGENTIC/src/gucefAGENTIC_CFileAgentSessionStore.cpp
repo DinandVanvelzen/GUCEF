@@ -168,6 +168,51 @@ CFileAgentSessionStore::Save( const CORE::CString& sessionKey, const TChatMessag
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CFileAgentSessionStore::ListKeys( CORE::CString::StringVector& sessionKeys )
+{GUCEF_TRACE;
+
+    sessionKeys.clear();
+    MT::CScopeMutex lock( m_lock );
+    if ( m_directory.IsNULLOrEmpty() || !CORE::DirExists( m_directory ) )
+        return true;
+
+    CORE::CString::StringVector names;
+    CORE::CFileSystemIterator iterator;
+    if ( iterator.FindFirst( m_directory ) )
+    {
+        do
+        {
+            const CORE::CString name = iterator.GetResourceName();
+            if ( iterator.IsAFile() && name.EndsWith( ".json" ) )
+                names.push_back( name );
+        }
+        while ( iterator.FindNext() );
+        iterator.FindClose();
+    }
+
+    bool allRead = true;
+    for ( size_t i=0; i<names.size(); ++i )
+    {
+        const CORE::CString path = CORE::CombinePath( m_directory, names[ i ] );
+        CORE::CString text;
+        CORE::CDataNode root;
+        if ( !CORE::LoadTextFileAsString( path, text ) || !COM::CJsonRpcEndpoint::ParseJsonText( text, root ) )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "AgentSessionStore: Cannot read " + path );
+            allRead = false;
+            continue;
+        }
+        const CORE::CString key = root.GetAttributeValue( "key" ).AsString();
+        // only a file that is where its key puts it is a session of this store
+        if ( !key.IsNULLOrEmpty() && PathOf( key ) == path )
+            sessionKeys.push_back( key );
+    }
+    return allRead;
+}
+
+/*-------------------------------------------------------------------------*/
+
 }; /* namespace AGENTIC */
 }; /* namespace GUCEF */
 

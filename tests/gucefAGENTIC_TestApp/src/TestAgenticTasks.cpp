@@ -123,7 +123,7 @@ class CFakeAgentTask : public COM::CIMcpTool, public COM::CIMcpJobTool
     public:
 
     explicit CFakeAgentTask( COM::CMcpToolJobs& jobs )
-        : calls( 0 ), holding( 1 ), m_jobs( jobs )
+        : calls( 0 ), holding( 1 ), holdStart( 0 ), inStart( 0 ), m_jobs( jobs )
     {
         m_jobs.RegisterTool( "run_agent_task", this );
     }
@@ -154,6 +154,10 @@ class CFakeAgentTask : public COM::CIMcpTool, public COM::CIMcpJobTool
     {
         ++calls;
         lastProfile = arguments.GetAttributeValue( "profile" ).AsString();
+        inStart = 1;
+        for ( UInt32 waited=0; 0 != holdStart && waited<30000; waited += 5 )
+            MT::PrecisionDelay( 5 );
+        inStart = 0;
         if ( m_jobs.Takes( context ) )
             return m_jobs.Defer( context, "run_agent_task", arguments, result );
         COM::CMcpContextRunHost host( context );
@@ -194,6 +198,8 @@ class CFakeAgentTask : public COM::CIMcpTool, public COM::CIMcpJobTool
 
     volatile UInt32 calls;
     volatile UInt32 holding;
+    volatile UInt32 holdStart;      /**< not 0: the call that starts the task waits before it answers */
+    volatile UInt32 inStart;        /**< 1 while the call that starts the task waits */
     CORE::CString lastProfile;
 
     private:
@@ -599,6 +605,47 @@ PerformAgenticTaskTests( void )
             ASSERT_TRUE( finished.empty() );
             third->GetTasksOf( "@ann:example.org", list );
             ASSERT_TRUE( 1 == list.size() && CDelegatedTask::StateDone == list[ 0 ].state );
+            CORE::DeleteFile( stateFile );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: RemoveTasksOf() while a Start() of the owner waits for the server drops that task and Start() fails" )
+        try
+        {
+            const CORE::CString stateFile = StateFilePath();
+            CORE::DeleteFile( stateFile );
+            CTaskServer server;
+            ASSERT_TRUE( server.Start() );
+            CDelegatedTasksPtr tasks = MakeTasks( server );
+            ASSERT_TRUE( tasks->SetStateFile( stateFile ) );
+
+            server.agent->holdStart = 1;
+            volatile UInt32 go = 1;
+            CConcurrentStarter* starter = GUCEF_NEW CConcurrentStarter( tasks, "Secret plan", go );
+            ASSERT_TRUE( starter->Activate( GUCEF_NULL, 0, 0 ) );
+            for ( UInt32 waited=0; 0 == server.agent->inStart && waited<20000; waited += 5 )
+                MT::PrecisionDelay( 5 );
+            ASSERT_TRUE( 1 == server.agent->inStart );
+
+            ASSERT_TRUE( 1 == tasks->RemoveTasksOf( "@ann:example.org" ) );
+            server.agent->holdStart = 0;
+            starter->WaitForThreadToFinish( 30000 );
+            ASSERT_FALSE( starter->started );
+            ASSERT_TRUE( Contains( starter->error, "removed" ) );
+            GUCEF_DELETE starter;
+
+            TDelegatedTaskVector list;
+            tasks->GetTasksOf( "@ann:example.org", list );
+            ASSERT_TRUE( list.empty() );
+            CORE::CString state;
+            if ( CORE::FileExists( stateFile ) )
+                ASSERT_TRUE( CORE::LoadTextFileAsString( stateFile, state ) );
+            ASSERT_FALSE( Contains( state, "Secret plan" ) );
+            server.agent->holding = 0;
             CORE::DeleteFile( stateFile );
         }
         catch ( ... )

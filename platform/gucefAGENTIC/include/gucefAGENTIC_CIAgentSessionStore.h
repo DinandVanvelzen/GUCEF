@@ -62,6 +62,12 @@ class GUCEF_AGENTIC_EXPORT_CPP CIAgentSessionStore
 
     /** Replaces what is kept of a session; without messages nothing of it is kept */
     virtual bool Save( const CORE::CString& sessionKey, const TChatMessageVector& messages ) = 0;
+
+    /**
+     *  The keys of the sessions something is kept of, so that an application can find and remove what belongs to one
+     *  person. False when the store cannot list them (the default) or what is kept cannot be read
+     */
+    virtual bool ListKeys( CORE::CString::StringVector& sessionKeys );
 };
 typedef CORE::CTSharedPtr< CIAgentSessionStore, MT::CMutex > CIAgentSessionStorePtr;
 
