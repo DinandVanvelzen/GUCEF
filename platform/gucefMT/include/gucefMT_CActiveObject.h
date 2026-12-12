@@ -131,6 +131,7 @@ class GUCEF_MT_PUBLIC_CPP CActiveObject : public virtual MT::CILockable
      *  Pauses the active object.
      *  If 'force' is false then the thread will pause on the next available thread cycle.
      *  If 'force' is true then the thread will be paused immediatly regardless of whether it is busy processing a cycle
+     *  A paused object is still active: it has its thread and Activate() fails until that thread has ended.
      */
     void Pause( bool force );
 
@@ -139,13 +140,15 @@ class GUCEF_MT_PUBLIC_CPP CActiveObject : public virtual MT::CILockable
     /**
      *  The operating system's id of the object's thread (ThreadID()), the number debuggers and thread listings show.
      *  For display and as the key of thread listings; 0 when no thread was created.
+     *  It stays the id of the last thread after that thread ended: GetThreadStatus() tells whether it runs.
      *  To test whether code runs on the object's thread compare GetThreadIdentity() with GetCurrentThreadID().
      */
     TSystemThreadId GetThreadID( void ) const;
 
     /**
      *  The identity of the object's thread (ThreadIdentity(), what GetCurrentThreadID() gives on that thread),
-     *  0 when no thread was created. Where GUCEF_SYSTEM_THREAD_ID_IS_THREAD_ID is 1 it equals GetThreadID().
+     *  0 when no thread was created and, on the POSIX platforms, once the thread ended and was reaped.
+     *  Where GUCEF_SYSTEM_THREAD_ID_IS_THREAD_ID is 1 it equals GetThreadID().
      */
     TThreadId GetThreadIdentity( void ) const;
 
@@ -258,6 +261,13 @@ class GUCEF_MT_PUBLIC_CPP CActiveObject : public virtual MT::CILockable
      */
     bool ClaimThreadEndedNotification( void );
 
+    /**
+     *  As above for a Deactivate(), which waits for the thread without the lock: the object can have been activated
+     *  again by the time the wait is over. 'activationId' is the activation that the caller ended, taken with the
+     *  lock held before the wait: nothing is claimed when it is not the activation the object is in.
+     */
+    bool ClaimThreadEndedNotification( UInt32 activationId );
+
     private:
     CActiveObject& operator=( const CActiveObject& src );
     static Int32 GUCEF_CALLSPEC_PREFIX OnActivate( void* thisobject ) GUCEF_CALLSPEC_SUFFIX;
@@ -271,6 +281,7 @@ class GUCEF_MT_PUBLIC_CPP CActiveObject : public virtual MT::CILockable
     CTAtomic< bool > _suspend;
     CTAtomic< bool > _active;
     bool m_threadEndedNotified;
+    UInt32 m_activationId;      /**< counts the activations, guarded by the lock: tells an activation from the next one */
     CMutex m_datalock;
 };
 

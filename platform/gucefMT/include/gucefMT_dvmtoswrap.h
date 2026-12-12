@@ -115,7 +115,8 @@ ThreadDataReserve( void );
 /*--------------------------------------------------------------------------*/
 
 /**
- *      Cleans up the storage structure allocated by ThreadDataReserve()
+ *      Cleans up the storage structure allocated by ThreadDataReserve().
+ *      A thread of it that still runs is ended as ThreadKill() does.
  * 
  *      @return structure reserved for containing O/S specific thread data.
  */
@@ -127,6 +128,14 @@ ThreadDataCleanup( struct SThreadData* td );
 /**
  *      Creates a thread that uses the given function with the given data
  *      parameter. 
+ *
+ *      Thread data holds one thread at a time: when its previous thread was not waited for and still runs,
+ *      this waits until that thread has ended. It fails when that previous thread itself asks for it.
+ *      A ThreadWait() or ThreadKill() of the previous thread that is under way in another thread is about that
+ *      previous thread: it returns and leaves the new thread alone.
+ *
+ *      On Emscripten the main browser thread cannot wait for another thread: called from there a previous thread
+ *      that still runs is let go of as ThreadKill() does, and the new thread can start to run after this returned.
  *
  *      @param td structure containing O/S specific thread data.
  *      @param func pointer to the function that is to serve as the main thread routine
@@ -147,6 +156,9 @@ ThreadCreate( struct SThreadData* td ,
  *  GetCurrentThreadSystemID() gives the same kind of number for the calling thread.
  *  It is not the same number as GetCurrentThreadID() on Linux and Android: never compare the two.
  *  To test whether code runs on a given thread compare GetCurrentThreadID() values only, see ThreadIdentity().
+ *  It stays the id the thread ran with after the thread ended, until the thread data gets a next thread: the
+ *  operating system can give the number to another thread by then, ask ThreadStatus() whether the thread still runs.
+ *  Where GUCEF_SYSTEM_THREAD_ID_IS_THREAD_ID is forced to 1 on a POSIX platform it is ThreadIdentity().
  */
 GUCEF_MT_PUBLIC_C TSystemThreadId
 ThreadID( struct SThreadData* td );
@@ -156,6 +168,8 @@ ThreadID( struct SThreadData* td );
 /**
  *  Returns the identity of the given thread created with ThreadCreate(), the value GetCurrentThreadID() gives on that
  *  thread. Valid from the moment ThreadCreate() has returned. 0 for a null pointer or a thread that was not created.
+ *  On the POSIX platforms and Emscripten also 0 once the thread ended and was reaped by ThreadWait(), ThreadKill()
+ *  or a next ThreadCreate(): the value can be the identity of a next thread after that.
  */
 GUCEF_MT_PUBLIC_C TThreadId
 ThreadIdentity( struct SThreadData* td );
@@ -172,17 +186,41 @@ ThreadResume( struct SThreadData* td );
 
 /*--------------------------------------------------------------------------*/
 
+/**
+ *  Ends the thread of the thread data when it still runs: terminated on Windows, cancelled on Linux and macOS, which
+ *  ends it at its next cancellation point. A thread that does not end within 5 seconds, and every running thread
+ *  on Android and Emscripten where threads are not cancelled, is let go of: it runs on and it is not the thread of
+ *  the thread data anymore, which can be given a next thread and can be cleaned up while that thread still runs.
+ *  Threads that wait for the thread in ThreadWait() return.
+ *  On Windows a thread whose termination takes longer than 5 seconds stays the thread of the thread data until it
+ *  has ended: ThreadWait() and a next ThreadCreate() wait for that.
+ *
+ *  A thread is ended wherever it is, with whatever it holds. On Windows that includes the lock of another thread
+ *  data it is using at that moment, in ThreadWait() or ThreadKill() for example: ending a thread that uses the
+ *  thread data of another thread is not safe there, later calls with that thread data can block without end.
+ *
+ *  @return 1 when the thread still ran and has ended when this returns, 0 when there was no thread to end, when it
+ *          had ended already, when it was let go of while it still runs and, on Windows, when it has not ended yet
+ */
 GUCEF_MT_PUBLIC_C UInt32
 ThreadKill( struct SThreadData* td );
 
 /*--------------------------------------------------------------------------*/
 
+/**
+ *  THREADSTATUS_RUNNING from the moment ThreadCreate() has returned until the thread function has ended, then
+ *  THREADSTATUS_FINISHED. THREADSTATUS_KILLED from a ThreadKill() of a thread that still ran.
+ */
 GUCEF_MT_PUBLIC_C TThreadStatus
 ThreadStatus( struct SThreadData* td );
 
 /*--------------------------------------------------------------------------*/
 
 /**
+ *  Waits until the thread of the thread data has ended, a negative timeout waits without limit.
+ *  Any number of threads can wait for the same thread and a thread that ended already can be waited for again:
+ *  that succeeds. It fails for thread data that never ran a thread and for a thread that waits for itself.
+ *
  *  @return 0 on error, 1 on success, 2 on timeout, 3 on abandoned lock
  */
 GUCEF_MT_PUBLIC_C UInt32

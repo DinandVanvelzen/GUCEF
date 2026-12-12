@@ -216,7 +216,7 @@ class CTestWatchdog : public MT::CActiveObject
             ::exit( GUCEF_MT_TESTAPP_WATCHDOG_EXIT_CODE );
         }
 
-        return false; // stop cycling (cancelled path)
+        return true; // the task is finished: no next cycle (cancelled path)
     }
 
     private:

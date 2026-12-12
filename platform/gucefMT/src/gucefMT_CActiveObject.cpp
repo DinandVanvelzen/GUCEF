@@ -25,6 +25,19 @@
 #include <assert.h>
 #include <exception>
 
+#if defined( __GLIBCXX__ )
+#include <cxxabi.h>                     /* abi::__forced_unwind: how thread cancellation unwinds a thread */
+#elif defined( __GLIBC__ ) && defined( __has_include )
+  /*
+   *  glibc with a C++ runtime other than libstdc++ (libc++): thread cancellation unwinds the thread there too and
+   *  that runtime has no type to catch it with, it is told apart as an exception that is not a C++ exception
+   */
+  #if __has_include( <cxxabi.h> )
+  #include <cxxabi.h>                   /* abi::__cxa_current_exception_type() */
+  #define GUCEF_MT_CANCELLATION_UNWINDS_AS_FOREIGN_EXCEPTION
+  #endif
+#endif
+
 #ifndef GUCEF_MT_DVMTOSWRAP_H
 #include "gucefMT_dvmtoswrap.h"         /* OS wrappers for threading functionality */
 #define GUCEF_MT_DVMTOSWRAP_H
@@ -65,6 +78,7 @@ CActiveObject::CActiveObject( void )
     , _suspend( false )                    
     , _active( false )                     
     , m_threadEndedNotified( false )
+    , m_activationId( 0 )
     , _td( ThreadDataReserve() )                          
     , m_minimalCycleDeltaInMilliSecs( 10 )
     , m_datalock()
@@ -82,6 +96,7 @@ CActiveObject::CActiveObject( const CActiveObject& src )
     , _suspend( false )                  
     , _active( false )                      
     , m_threadEndedNotified( false )
+    , m_activationId( 0 )
     , _td( ThreadDataReserve() )                           
     , m_minimalCycleDeltaInMilliSecs( 10 )
     , m_datalock()
@@ -289,9 +304,25 @@ CActiveObject::OnActivate( void* thisObject )
         GUCEF_ASSERT_ALWAYS; // we should not come here: fix your code
         return -1;
     }
+    #if defined( __GLIBCXX__ )
+    catch ( abi::__forced_unwind& )
+    {
+        // The thread is cancelled, which is how ThreadKill() ends a thread where the C++ runtime unwinds a cancelled
+        // thread as it does for an exception: catch(...) sees it and has to pass it on, the runtime aborts the process
+        // otherwise. It is no error of the thread: Deactivate() notifies about the forced end.
+        tao->_active = false;
+        throw;
+    }
+    #endif
     catch ( ... )
     {
         tao->_active = false;
+        #ifdef GUCEF_MT_CANCELLATION_UNWINDS_AS_FOREIGN_EXCEPTION
+        // As above for a runtime without abi::__forced_unwind: what unwinds a cancelled thread is no C++ exception,
+        // which has no type. It has to be passed on, the C library aborts the process otherwise.
+        if ( GUCEF_NULL == abi::__cxa_current_exception_type() )
+            throw;
+        #endif
         GUCEF_ASSERT_ALWAYS; // we should not come here: fix your code
         return GUCEF_INT32MIN;
     }
@@ -317,6 +348,7 @@ CActiveObject::Activate( void* threadData /* = NULL */                 ,
     _suspend = false;
     _active = true;
     m_threadEndedNotified = false;
+    ++m_activationId;
     
     bool createSuccesss = 0 != ThreadCreate( _td                      ,
                                              (TThreadFunc) OnActivate ,
@@ -382,6 +414,10 @@ CActiveObject::Deactivate( bool force, bool callerShouldWait )
         Lock();
         if ( _active )
         {
+            // The object can be activated again once its thread ended, while this waits for that thread without the lock:
+            // what is done after the wait is about the activation that is ended here, not about a next one
+            const UInt32 activationId = m_activationId;
+
             // Set the flag to allow the thread to exit the run cycle gracefully
             m_isDeactivationRequested = true;            
             Unlock();
@@ -392,7 +428,7 @@ CActiveObject::Deactivate( bool force, bool callerShouldWait )
             UInt32 waitResult = ThreadWait( _td, 5000 );
 
             Lock();
-            if ( _active )
+            if ( _active && activationId == m_activationId )
             {
                 ThreadSuspend( _td );
                 OnThreadEnding( m_threadData, true );
@@ -400,9 +436,15 @@ CActiveObject::Deactivate( bool force, bool callerShouldWait )
                 /*
                  *      Kill the thread :(
                  */
-                ThreadKill( _td );
+                if ( 0 != ThreadKill( _td ) )
+                {
+                    // The thread was ended. It said so itself only where a thread that is ended unwinds, see OnActivate():
+                    // a thread that is terminated or that is cancelled without unwinding does not run anything of the object anymore.
+                    // A thread that could not be ended still runs: it is active until it comes to its end.
+                    _active = false;
+                }
             }
-            if ( ClaimThreadEndedNotification() )
+            if ( ClaimThreadEndedNotification( activationId ) )
                 OnThreadEnded( m_threadData, true );
             Unlock();
         }
@@ -417,15 +459,18 @@ CActiveObject::Deactivate( bool force, bool callerShouldWait )
         m_isDeactivationRequested = true;
         if ( _active && callerShouldWait )
         {
-            OnThreadEnding( m_threadData, false );
+            // as in the forced case: the notification below is that of this activation
+            const UInt32 activationId = m_activationId;
+            void* taskData = m_threadData;
+            OnThreadEnding( taskData, false );
 
             // the wake-up after the ending notification: a thread woken earlier can end its work while the
             // notification still reads it
             OnDeactivationRequested();
             lock.EarlyUnlock();
             UInt32 waitResult = ThreadWait( _td, 15000 );
-            if ( ClaimThreadEndedNotification() )
-                OnThreadEnded( m_threadData, false );
+            if ( ClaimThreadEndedNotification( activationId ) )
+                OnThreadEnded( taskData, false );
         }
         else
         {
@@ -458,6 +503,19 @@ CActiveObject::ClaimThreadEndedNotification( void )
 /*-------------------------------------------------------------------------*/
 
 bool
+CActiveObject::ClaimThreadEndedNotification( UInt32 activationId )
+{GUCEF_TRACE;
+
+    CObjectScopeLock lock( this );
+    if ( activationId != m_activationId || m_threadEndedNotified )
+        return false;
+    m_threadEndedNotified = true;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CActiveObject::IsPauseRequested( void ) const
 {GUCEF_TRACE;
 
@@ -475,8 +533,8 @@ CActiveObject::Pause( bool force )
     if ( force )
     {
         // Don't wait for the thread to cycle
+        // The object stays active: it has a thread, suspended or not, and cannot be given another one
         ThreadSuspend( _td );
-        _active = false;
         OnThreadPausedForcibly( m_threadData );
     }
     else

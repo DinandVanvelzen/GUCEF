@@ -67,6 +67,7 @@
   #include <emscripten/threading.h>
   #include <emscripten/emscripten.h>
   #include <sys/time.h>
+  #include <time.h>
 
 #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_APPLE_MACOS ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_APPLE_IPHONEOS ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_APPLE_IPADOS ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_APPLE_TVOS ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_APPLE_VISIONOS ) )
 
@@ -81,6 +82,8 @@
  */
 #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
 typedef char TThreadIdHoldsTheNativeThreadId[ ( sizeof( DWORD ) <= sizeof( TThreadId ) ) ? 1 : -1 ];
+/* the thread status is set with InterlockedCompareExchange(), see ThreadMain() */
+typedef char TThreadStatusIsSetAsALong[ ( sizeof( TThreadStatus ) == sizeof( LONG ) ) ? 1 : -1 ];
 #else
 typedef char TThreadIdHoldsTheNativeThreadId[ ( sizeof( pthread_t ) <= sizeof( TThreadId ) ) ? 1 : -1 ];
 #endif
@@ -108,29 +111,52 @@ struct SThreadData
     HANDLE threadhandle;
     LPTHREAD_START_ROUTINE func;
     void* data;
+    /*
+     *  handleLock guards 'threadhandle', 'threadid' and 'started': the handle is closed once the thread has ended and
+     *  a closed handle is not valid, its value can be given to something else. Who uses the handle for longer than it
+     *  holds handleLock uses a duplicate of it, see ThreadHandleDuplicate().
+     *  A thread never takes the handleLock of its own thread data: a thread that is terminated while it holds a lock
+     *  leaves it locked. It does take the handleLock of another thread data when it uses that, in ThreadWait() for
+     *  example: terminating a thread that uses another thread data can leave that thread data locked, see ThreadKill().
+     */
+    CRITICAL_SECTION handleLock;
+    int started;                    /* set once the thread data has a thread: a thread whose handle was closed did run and has ended */
 
-    #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) )
+    #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN ) )
 
     pthread_t thread;
     pthread_attr_t attr;
     TThreadFunc func;
     void* data;
-    pid_t threadId;
+    TSystemThreadId threadId;       /* what ThreadID() gives: it stays after the thread ended */
     pthread_cond_t exitSignal;
     pthread_mutex_t startMutex;     /* guards 'started', the hand shake between ThreadCreate() and the new thread */
     pthread_cond_t startSignal;
     int started;                    /* set by the new thread once threadId and threadStatus are valid */
-    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
-    int finished;                   /* set, guarded by startMutex, once the thread function ended or the thread was cancelled: stands in for pthread_timedjoin_np() */
-    #endif
-
-    #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN )
-
-    pthread_t thread;
-    pthread_attr_t attr;
-    TThreadFunc func;
-    void* data;
-    pthread_cond_t exitSignal;
+    /*
+     *  startMutex guards every member below it and 'thread', 'threadId' and 'threadStatus': the thread, those that wait
+     *  for it, those that end it and those that ask about it can all be different threads.
+     *
+     *  'finished' is set by the thread itself once the thread function ended or the thread was cancelled.
+     *  The thread cannot be reaped before this is set: who holds startMutex and finds 'started' set and this not set
+     *  can use 'thread' for as long as it holds startMutex. It is also what a wait for the thread waits for, with
+     *  exitSignal: pthread_timedjoin_np() is not available on every platform.
+     */
+    int finished;
+    int joining;                    /* set while a thread is in pthread_join() for 'thread': a thread is joined once, whoever waits for it */
+    /*
+     *  Who still uses the thread data: its owner, until ThreadDataCleanup(), and every thread that was created with it,
+     *  until the end of ThreadMain(). A thread that ThreadKill() gave up on can end after ThreadDataCleanup():
+     *  the last one to let go of the thread data frees it, see ThreadDataRelease().
+     */
+    int users;
+    /*
+     *  Counts the threads the thread data was given, set by ThreadCreate(): the thread data can get a next thread
+     *  while a wait for its thread has released startMutex. Who waits takes this before the wait and finds out with
+     *  it afterwards whether 'thread' and 'finished' are still those of the thread it waited for.
+     */
+    unsigned int generation;
+    unsigned int letGoGeneration;   /* the generation of the last thread that was given up on while it ran: that one can still run */
 
     #endif
 
@@ -189,27 +215,67 @@ ThreadMain( void* tdvptr ) GUCEF_CALLSPEC_STD_SUFFIX
         return 0;
 
     GUCEF_BEGIN;
-    ((TThreadData*)tdvptr)->threadStatus = THREADSTATUS_RUNNING;
-    ((TThreadData*)tdvptr)->returnValue = (UInt32) ( (TThreadData*)tdvptr)->func( ((TThreadData*)tdvptr)->data );
-    GUCEF_END;
-    return ((TThreadData*)tdvptr)->returnValue;
+    {
+        /* the status is THREADSTATUS_RUNNING already: ThreadCreate() sets it before the thread runs */
+        TThreadData* td = (TThreadData*) tdvptr;
+        UInt32 returnValue = (UInt32) td->func( td->data );
+        td->returnValue = returnValue;
+        /*
+         *  A thread that ended is not reported as running. One that ThreadKill() terminated does not get here.
+         *  Set without handleLock, see SThreadData, and only when ThreadKill() did not set the status in the mean time.
+         */
+        InterlockedCompareExchange( (LONG volatile*) &td->threadStatus, (LONG) THREADSTATUS_FINISHED, (LONG) THREADSTATUS_RUNNING );
+        GUCEF_END;
+        return returnValue;
+    }
 }
 
-#elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) )
+#elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN ) )
 
-#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
+/**
+ *  Lets go of the thread data for one of its users, see SThreadData: the last one frees it.
+ */
+static void
+ThreadDataRelease( struct SThreadData* td )
+{
+    int users = 0;
+    pthread_mutex_lock( &td->startMutex );
+    users = --td->users;
+    pthread_mutex_unlock( &td->startMutex );
 
+    if ( 0 == users )
+    {
+        pthread_cond_destroy( &td->exitSignal );
+        pthread_cond_destroy( &td->startSignal );
+        pthread_mutex_destroy( &td->startMutex );
+        free( td );
+    }
+}
+
+/*--------------------------------------------------------------------------*/
+
+/**
+ *  Runs on the thread when its thread function ended and when the thread is cancelled:
+ *  a ThreadWait() or ThreadKill() waits for what is set here. It is the last use the thread has for the thread data.
+ */
 static void
 ThreadFinishedHandler( void* tdvptr )
 {
     TThreadData* td = (TThreadData*) tdvptr;
     pthread_mutex_lock( &td->startMutex );
-    td->finished = 1;
-    pthread_cond_broadcast( &td->exitSignal );
+    /* a thread that ThreadKill() gave up on is not the thread of the thread data, which can have a next thread by then */
+    if ( 0 != td->thread && 0 != pthread_equal( td->thread, pthread_self() ) )
+    {
+        td->finished = 1;
+        if ( THREADSTATUS_RUNNING == td->threadStatus )
+            td->threadStatus = THREADSTATUS_FINISHED;
+        pthread_cond_broadcast( &td->exitSignal );
+    }
     pthread_mutex_unlock( &td->startMutex );
+    ThreadDataRelease( td );
 }
 
-#endif
+/*--------------------------------------------------------------------------*/
 
 void*
 ThreadMain( void* tdvptr )
@@ -219,16 +285,39 @@ ThreadMain( void* tdvptr )
 
     GUCEF_BEGIN;
     TThreadData* td = (TThreadData*) tdvptr;
+    TThreadFunc func = GUCEF_NULL;
+    void* data = GUCEF_NULL;
+    UInt32 returnValue = 0;
 
     /*
      *  Publish the thread id and status to the thread that is in ThreadCreate(): it waits for this before it returns,
      *  so ThreadID() is valid for every caller from the moment ThreadCreate() has returned, without a data race.
      */
     pthread_mutex_lock( &td->startMutex );
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN )
+    if ( 0 == td->thread || 0 == pthread_equal( td->thread, pthread_self() ) )
+    {
+        /*
+         *  ThreadCreate() did not wait for this thread, see there, and the thread was let go of before it got here.
+         *  What it was to run is not known anymore, the thread data can have a next thread: it ends as a thread
+         *  that was ended before it ran anything.
+         */
+        pthread_mutex_unlock( &td->startMutex );
+        ThreadDataRelease( td );
+        GUCEF_END;
+        return GUCEF_NULL;
+    }
+    #endif
+    /* what this thread runs: the thread data can be given a next thread as soon as ThreadKill() gave up on this one */
+    func = td->func;
+    data = td->data;
     td->threadStatus = THREADSTATUS_RUNNING;
     #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
     /* the same Mach thread port name that GetCurrentThreadSystemID() gives: Darwin has no gettid() */
-    td->threadId = (pid_t) pthread_mach_thread_np( pthread_self() );
+    td->threadId = (TSystemThreadId) pthread_mach_thread_np( pthread_self() );
+    #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN )
+    /* the pthread handle, as GetCurrentThreadSystemID() gives it: Emscripten has no other id for a thread */
+    td->threadId = (TSystemThreadId) (uintptr_t) pthread_self();
     #else
     td->threadId = gettid();
     #endif
@@ -236,32 +325,15 @@ ThreadMain( void* tdvptr )
     pthread_cond_signal( &td->startSignal );
     pthread_mutex_unlock( &td->startMutex );
 
-    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
     /* the handler also runs when the thread is cancelled, which a ThreadWait() or ThreadKill() must be able to see */
     pthread_cleanup_push( &ThreadFinishedHandler, td );
-    td->returnValue = td->func( td->data );
+    returnValue = func( data );
+    pthread_mutex_lock( &td->startMutex );
+    /* as in ThreadFinishedHandler(): a thread that ThreadKill() gave up on has nothing to say about the thread data */
+    if ( 0 != td->thread && 0 != pthread_equal( td->thread, pthread_self() ) )
+        td->returnValue = returnValue;
+    pthread_mutex_unlock( &td->startMutex );
     pthread_cleanup_pop( 1 );
-    #else
-    td->returnValue = td->func( td->data );
-    pthread_cond_signal( &td->exitSignal );
-    #endif
-    GUCEF_END;
-    return GUCEF_NULL;
-}
-
-#elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN )
-
-void*
-ThreadMain( void* tdvptr )
-{
-    if ( GUCEF_NULL == tdvptr )
-        return GUCEF_NULL;
-
-    GUCEF_BEGIN;
-    TThreadData* td = (TThreadData*) tdvptr;
-    td->threadStatus = THREADSTATUS_RUNNING;
-    td->returnValue = td->func( td->data );
-    pthread_cond_signal( &td->exitSignal );
     GUCEF_END;
     return GUCEF_NULL;
 }
@@ -279,11 +351,12 @@ ThreadDataReserve( void )
     if ( GUCEF_NULL != td )
     {
         memset( td, 0, sizeof(TThreadData) );
+        InitializeCriticalSection( &td->handleLock );
         td->threadStatus = THREADSTATUS_UNDEFINED;
     }
     return td;
 
-    #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) )
+    #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN ) )
 
     TThreadData* td = malloc( sizeof( TThreadData ) );
     if ( GUCEF_NULL != td )
@@ -293,17 +366,7 @@ ThreadDataReserve( void )
         pthread_mutex_init( &td->startMutex, GUCEF_NULL );
         pthread_cond_init( &td->startSignal, GUCEF_NULL );
         td->threadStatus = THREADSTATUS_UNDEFINED;
-    }
-    return td;
-
-    #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN )
-
-    TThreadData* td = malloc( sizeof( TThreadData ) );
-    if ( GUCEF_NULL != td )
-    {
-        memset( td, 0, sizeof(TThreadData) );
-        pthread_cond_init( &td->exitSignal, GUCEF_NULL );
-        td->threadStatus = THREADSTATUS_UNDEFINED;
+        td->users = 1;
     }
     return td;
 
@@ -317,6 +380,48 @@ ThreadDataReserve( void )
 
 /*--------------------------------------------------------------------------*/
 
+#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+
+/**
+ *  Gives a handle of its own for the thread of the thread data, which stays valid whoever closes the handle of the
+ *  thread data in the mean time: to wait for the thread or to do something with it without handleLock held.
+ *  The caller closes it.
+ *
+ *  @return NULL when the thread data has no thread, or no thread whose handle is still open
+ */
+static HANDLE
+ThreadHandleDuplicate( struct SThreadData* td )
+{
+    HANDLE duplicate = NULL;
+    EnterCriticalSection( &td->handleLock );
+    if ( NULL != td->threadhandle )
+    {
+        if ( 0 == DuplicateHandle( GetCurrentProcess(), td->threadhandle, GetCurrentProcess(), &duplicate, 0, FALSE, DUPLICATE_SAME_ACCESS ) )
+            duplicate = NULL;
+    }
+    LeaveCriticalSection( &td->handleLock );
+    return duplicate;
+}
+
+/*--------------------------------------------------------------------------*/
+
+/**
+ *  Closes, with handleLock held, the handle of the thread data: every close of it goes through here, once per handle.
+ */
+static void
+ThreadHandleClose( struct SThreadData* td )
+{
+    if ( NULL != td->threadhandle )
+    {
+        CloseHandle( td->threadhandle );
+        td->threadhandle = NULL;
+    }
+}
+
+#endif
+
+/*--------------------------------------------------------------------------*/
+
 void
 ThreadDataCleanup( struct SThreadData* td )
 {
@@ -324,17 +429,122 @@ ThreadDataCleanup( struct SThreadData* td )
     {
         ThreadKill( td );
 
-        #if ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) )
-        pthread_cond_destroy( &td->exitSignal );
-        #endif
-        #if ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) )
-        pthread_cond_destroy( &td->startSignal );
-        pthread_mutex_destroy( &td->startMutex );
-        #endif
+        #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
 
+        EnterCriticalSection( &td->handleLock );
+        ThreadHandleClose( td );
+        LeaveCriticalSection( &td->handleLock );
+        DeleteCriticalSection( &td->handleLock );
         free( td );
+
+        #else
+
+        /* a thread that ThreadKill() gave up on still uses the thread data when it ends: it is freed when that thread let go of it too */
+        ThreadDataRelease( td );
+
+        #endif
     }
 }
+
+/*--------------------------------------------------------------------------*/
+
+#if ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN ) )
+
+/**
+ *  Releases startMutex when the calling thread is cancelled while it waits with startMutex held:
+ *  a wait on a condition is a cancellation point and it gives the mutex back to the thread before the thread ends.
+ */
+static void
+ThreadStartMutexUnlockHandler( void* startMutex )
+{
+    pthread_mutex_unlock( (pthread_mutex_t*) startMutex );
+}
+
+/*--------------------------------------------------------------------------*/
+
+/**
+ *  Waits, with startMutex held, until the thread of the thread data has finished or the thread data has no thread
+ *  left (it was reaped or given up on by another thread). Not every platform has pthread_timedjoin_np(): this waits
+ *  on the finished flag that the thread sets on its way out. A negative timeout waits indefinitely.
+ *
+ *  The wait releases startMutex, in which the thread data can get a next thread, which only happens once the thread
+ *  that is waited for has finished or was given up on: 'generation' is the generation of the thread to wait for,
+ *  taken before startMutex was released, and the wait is over when the thread data has another one. 'thread' and
+ *  'finished' are not those of the thread that was waited for then: compare the generation before using them.
+ *
+ *  @return 0 when there is no thread left to wait for (pthread_join() will then not block for long), ETIMEDOUT when it is still running
+ */
+static int
+ThreadWaitUntilFinished( struct SThreadData* td  ,
+                         Int32 timeoutInMs       ,
+                         unsigned int generation )
+{
+    int errorCode = 0;
+    struct timespec ts;
+
+    if ( timeoutInMs < 0 )
+    {
+        while ( generation == td->generation && 0 == td->finished && 0 != td->thread )
+            pthread_cond_wait( &td->exitSignal, &td->startMutex );
+    }
+    else
+    {
+        clock_gettime( CLOCK_REALTIME, &ts );
+        ts.tv_sec += timeoutInMs / 1000;
+        ts.tv_nsec += 1000000 * ( timeoutInMs % 1000 );
+        if ( ts.tv_nsec >= 1000000000L )
+        {
+            ts.tv_sec += 1;
+            ts.tv_nsec %= 1000000000L;
+        }
+        while ( generation == td->generation && 0 == td->finished && 0 != td->thread && 0 == errorCode )
+            errorCode = pthread_cond_timedwait( &td->exitSignal, &td->startMutex, &ts );
+    }
+    if ( generation != td->generation || 0 != td->finished || 0 == td->thread )
+        errorCode = 0;
+    return errorCode;
+}
+
+/*--------------------------------------------------------------------------*/
+
+/**
+ *  Joins, with startMutex held, the thread of the thread data when it has finished. A thread can be joined once and
+ *  its handle is not valid after that: of the threads that get here one joins, the others wait for that.
+ *  startMutex is released during the join: the thread still runs what a thread runs when it exits.
+ *
+ *  'generation' is the generation of the thread to reap, see ThreadWaitUntilFinished(): a next thread of the thread
+ *  data is left alone, it is not the thread the caller has seen the end of. Nor is a thread joined that has not
+ *  finished: that join has no limit. The thread data gets no next thread during the join, see ThreadCreate().
+ */
+static void
+ThreadReap( struct SThreadData* td  ,
+            unsigned int generation )
+{
+    while ( generation == td->generation && 0 != td->joining )
+        pthread_cond_wait( &td->exitSignal, &td->startMutex );
+
+    if ( generation == td->generation && 0 != td->thread && 0 != td->finished )
+    {
+        pthread_t thread = td->thread;
+        #if ( GUCEF_PLATFORM != GUCEF_PLATFORM_ANDROID )
+        /* the join is a cancellation point and it is short: the calling thread is not cancelled half way through it */
+        int cancelState = PTHREAD_CANCEL_ENABLE;
+        pthread_setcancelstate( PTHREAD_CANCEL_DISABLE, &cancelState );
+        #endif
+        td->joining = 1;
+        pthread_mutex_unlock( &td->startMutex );
+        pthread_join( thread, GUCEF_NULL );
+        pthread_mutex_lock( &td->startMutex );
+        #if ( GUCEF_PLATFORM != GUCEF_PLATFORM_ANDROID )
+        pthread_setcancelstate( cancelState, GUCEF_NULL );
+        #endif
+        td->thread = 0;
+        td->joining = 0;
+        pthread_cond_broadcast( &td->exitSignal );
+    }
+}
+
+#endif
 
 /*--------------------------------------------------------------------------*/
 
@@ -348,99 +558,177 @@ ThreadCreate( struct SThreadData* td ,
 
     #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
 
+    UInt32 created = 0;
+
+    EnterCriticalSection( &td->handleLock );
+
+    /*
+     *  Thread data holds one thread at a time and one handle. A previous thread that was not waited for can still
+     *  run, where it uses the thread data: this waits until that thread has ended and closes its handle.
+     *  Not when it is that previous thread itself that asks, which cannot wait for its own end: that fails.
+     */
+    while ( NULL != td->threadhandle )
+    {
+        HANDLE previousThread = NULL;
+        if ( WAIT_OBJECT_0 == WaitForSingleObject( td->threadhandle, 0 ) )
+        {
+            ThreadHandleClose( td );
+            break;
+        }
+        if ( GetCurrentThreadId() == td->threadid ||
+             0 == DuplicateHandle( GetCurrentProcess(), td->threadhandle, GetCurrentProcess(), &previousThread, 0, FALSE, DUPLICATE_SAME_ACCESS ) )
+        {
+            LeaveCriticalSection( &td->handleLock );
+            return 0;
+        }
+
+        /* others can end it, wait for it and close its handle in the mean time */
+        LeaveCriticalSection( &td->handleLock );
+        WaitForSingleObject( previousThread, INFINITE );
+        CloseHandle( previousThread );
+        EnterCriticalSection( &td->handleLock );
+    }
+
+    td->threadid = 0;
+    td->started = 0;
+    td->returnValue = 0;
+    td->threadStatus = THREADSTATUS_CREATION_FAILED;
     td->func = (LPTHREAD_START_ROUTINE)func;
     td->data = data;
     td->threadhandle = CreateThread( NULL                                ,  /* Security Descriptor */
                                      0                                   ,  /* initial stack size */
                                      (LPTHREAD_START_ROUTINE) ThreadMain ,  /* thread function */
                                      (LPVOID) td                         ,  /* thread argument */
-                                     CREATE_SUSPENDED                    ,  /* creation option: the thread id is stored before the thread runs */
+                                     CREATE_SUSPENDED                    ,  /* creation option: the thread id and the status are stored before the thread runs */
                                      &td->threadid                       ); /* thread identifier */
-    if ( td->threadhandle == NULL )
+    if ( NULL != td->threadhandle )
     {
-        td->threadStatus = THREADSTATUS_CREATION_FAILED;
-        return 0;
-    }
-    if ( (DWORD) -1 == ResumeThread( td->threadhandle ) )
-    {
-        TerminateThread( td->threadhandle, 1 );
-        CloseHandle( td->threadhandle );
-        td->threadhandle = NULL;
-        td->threadStatus = THREADSTATUS_CREATION_FAILED;
-        return 0;
-    }
-    return 1;
-
-    #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) )
-
-    int retVal = 0;
-    /* the primitives were initialized by ThreadDataReserve(), the memset resets them so they are made again */
-    pthread_cond_destroy( &td->exitSignal );
-    pthread_cond_destroy( &td->startSignal );
-    pthread_mutex_destroy( &td->startMutex );
-    memset( td, 0, sizeof( TThreadData ) );
-    pthread_cond_init( &td->exitSignal, GUCEF_NULL );
-    pthread_mutex_init( &td->startMutex, GUCEF_NULL );
-    pthread_cond_init( &td->startSignal, GUCEF_NULL );
-
-    retVal = pthread_attr_init( &td->attr );
-    if ( 0 != retVal )
-    {
-        /* failed to init thread attributes structure */
-        td->threadStatus = THREADSTATUS_CREATION_FAILED;
-        return 0;
+        /* the thread itself only has to report its end, see ThreadMain() */
+        td->threadStatus = THREADSTATUS_RUNNING;
+        if ( (DWORD) -1 != ResumeThread( td->threadhandle ) )
+        {
+            td->started = 1;
+            created = 1;
+        }
+        else
+        {
+            TerminateThread( td->threadhandle, 1 );
+            ThreadHandleClose( td );
+            td->threadStatus = THREADSTATUS_CREATION_FAILED;
+        }
     }
 
-    td->data = data;
-    td->func = func;
+    LeaveCriticalSection( &td->handleLock );
+    return created;
 
-    if ( 0 != pthread_create( &td->thread         ,
-                              &td->attr           ,
-                              (void*) ThreadMain  ,
-                              (void*) td          ) )
-    {
-        pthread_cond_signal( &td->exitSignal );
-        td->threadStatus = THREADSTATUS_CREATION_FAILED;
-        return 0;
-    }
+    #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN ) )
+
+    UInt32 created = 0;
+
+    pthread_mutex_lock( &td->startMutex );
+    pthread_cleanup_push( &ThreadStartMutexUnlockHandler, &td->startMutex );
 
     /*
-     *  Wait until the new thread has published its thread id and status, so that they can be used
-     *  right away by whoever has the thread data, from any thread, without a data race.
-     *  The new thread does this before it runs the thread function so this cannot depend on anything the caller holds.
+     *  Thread data holds one thread at a time. A previous thread that was not waited for can still be on its way out
+     *  of ThreadMain(), where it uses the thread data, and it has to be reaped or it stays around for the life of
+     *  the process: this waits until that thread has finished and lets go of it.
+     *  Not when it is that previous thread itself that asks, which cannot wait for its own end: that fails.
      */
-    pthread_mutex_lock( &td->startMutex );
-    while ( 0 == td->started )
-        pthread_cond_wait( &td->startSignal, &td->startMutex );
-    pthread_mutex_unlock( &td->startMutex );
-    return 1;
-
-    #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN )
-
-    int retVal = 0;
-
-    retVal = pthread_attr_init( &td->attr );
-    if ( 0 != retVal )
+    if ( 0 == td->thread || 0 == pthread_equal( td->thread, pthread_self() ) )
     {
-        /* failed to init thread attributes structure */
+        #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN )
+        /*
+         *  The main browser thread cannot wait for another thread to get somewhere: a thread beyond those of the
+         *  thread pool only starts once the main browser thread is back in its event loop, and a previous thread
+         *  that did not start yet does not end. A previous thread that has not finished is let go of there and
+         *  the new thread is not waited for, see below.
+         */
+        const int creatorCannotWait = emscripten_is_main_browser_thread();
+        if ( 0 != creatorCannotWait && 0 != td->thread && 0 == td->finished )
+        {
+            pthread_detach( td->thread );
+            td->thread = 0;
+            td->letGoGeneration = td->generation;
+            pthread_cond_broadcast( &td->exitSignal );
+        }
+        #endif
+
+        /*
+         *  Every wait releases startMutex, in which another thread can give the thread data a next thread:
+         *  this goes on when the thread data has no thread that runs and no thread that is being joined.
+         */
+        do
+        {
+            ThreadWaitUntilFinished( td, -1, td->generation );
+            while ( 0 != td->joining )
+                pthread_cond_wait( &td->exitSignal, &td->startMutex );
+        }
+        while ( 0 != td->thread && 0 == td->finished );
+
+        if ( 0 != td->thread )
+        {
+            /* it has finished and nobody joins it: detached it is cleaned up once it is gone, without a wait for that */
+            pthread_detach( td->thread );
+            td->thread = 0;
+        }
+
+        /* from here on the thread data is that of a next thread: those that waited for the previous one find out with this */
+        ++td->generation;
+        pthread_cond_broadcast( &td->exitSignal );
+
+        td->threadId = 0;
+        td->started = 0;
+        td->finished = 0;
+        td->returnValue = 0;
         td->threadStatus = THREADSTATUS_CREATION_FAILED;
-        return 0;
+        td->data = data;
+        td->func = func;
+
+        if ( 0 == pthread_attr_init( &td->attr ) )
+        {
+            /*
+             *  The new thread waits for startMutex first thing: it runs on once this thread waits for it below.
+             *  It is a user of the thread data until the end of ThreadMain().
+             */
+            int retVal = 0;
+            ++td->users;
+            retVal = pthread_create( &td->thread ,
+                                     &td->attr   ,
+                                     &ThreadMain ,
+                                     (void*) td  );
+            pthread_attr_destroy( &td->attr );
+            if ( 0 == retVal )
+            {
+                /*
+                 *  Wait until the new thread has published its thread id and status, so that they can be used
+                 *  right away by whoever has the thread data, from any thread, without a data race.
+                 *  The new thread does this before it runs the thread function so this cannot depend on anything the caller holds.
+                 */
+                td->threadStatus = THREADSTATUS_UNDEFINED;
+                #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN )
+                if ( 0 != creatorCannotWait )
+                {
+                    /* what the new thread publishes in ThreadMain(), which it can only get to after this thread returned to its event loop */
+                    td->threadId = (TSystemThreadId) (uintptr_t) td->thread;
+                    td->threadStatus = THREADSTATUS_RUNNING;
+                    td->started = 1;
+                }
+                #endif
+                while ( 0 == td->started )
+                    pthread_cond_wait( &td->startSignal, &td->startMutex );
+                created = 1;
+            }
+            else
+            {
+                --td->users;
+                td->thread = 0;
+                pthread_cond_broadcast( &td->exitSignal );
+            }
+        }
     }
 
-    td->data = data;
-    td->func = func;
-
-    if ( 0 != pthread_create( &td->thread         ,
-                              &td->attr           ,
-                              (void* (*)(void*)) ThreadMain  ,
-                              (void*) td          ) )
-    {
-        pthread_cond_signal( &td->exitSignal );
-        td->threadStatus = THREADSTATUS_CREATION_FAILED;
-        return 0;
-    }
-    td->threadStatus = THREADSTATUS_RUNNING;
-    return 1;
+    pthread_cleanup_pop( 1 );
+    return created;
 
     #else
 
@@ -460,16 +748,18 @@ ThreadID( struct SThreadData* td )
 
     #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
     return (TSystemThreadId) td->threadid;
-    #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) )
-      #if GUCEF_SYSTEM_THREAD_ID_IS_THREAD_ID
-    /* forced to be the identity, as GetCurrentThreadSystemID() gives it then */
-    return (TSystemThreadId) td->thread;
+    #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN ) )
+    /* the id of the last thread: it is not cleared when that thread ends, it is what thread listings and log lines name it by */
+    TSystemThreadId systemThreadId = 0;
+    pthread_mutex_lock( &td->startMutex );
+      #if GUCEF_SYSTEM_THREAD_ID_IS_THREAD_ID && ( GUCEF_PLATFORM != GUCEF_PLATFORM_WASM_EMSCRIPTEN )
+    /* forced to be the identity, as GetCurrentThreadSystemID() gives it then, see ThreadIdentity() */
+    systemThreadId = (TSystemThreadId) (uintptr_t) td->thread;
       #else
-    return (TSystemThreadId) td->threadId;
+    systemThreadId = (TSystemThreadId) td->threadId;
       #endif
-    #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN )
-    /* the id is the handle that the creating thread got from pthread_create(), the new thread never writes it */
-    return (TSystemThreadId)(uintptr_t)td->thread;
+    pthread_mutex_unlock( &td->startMutex );
+    return systemThreadId;
     #else
     #error unsupported target platform
     #endif
@@ -485,11 +775,16 @@ ThreadIdentity( struct SThreadData* td )
 
     #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
     return (TThreadId) td->threadid;
-    #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) )
-    /* the pthread_t that pthread_create() gave the creating thread: what pthread_self() gives on the new thread */
-    return (TThreadId) td->thread;
-    #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN )
-    return (TThreadId)(uintptr_t)td->thread;
+    #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN ) )
+    /*
+     *  The pthread_t that pthread_create() gave the creating thread: what pthread_self() gives on the new thread.
+     *  0 once the thread was reaped: the value can be given to a next thread after that.
+     */
+    TThreadId threadIdentity = 0;
+    pthread_mutex_lock( &td->startMutex );
+    threadIdentity = (TThreadId) (uintptr_t) td->thread;
+    pthread_mutex_unlock( &td->startMutex );
+    return threadIdentity;
     #else
     #error unsupported target platform
     #endif
@@ -501,8 +796,17 @@ TThreadStatus
 ThreadStatus( struct SThreadData* td )
 {
     if ( GUCEF_NULL == td )
-        return 0;
+        return THREADSTATUS_UNDEFINED;
+
+    #if ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN ) )
+    TThreadStatus threadStatus = THREADSTATUS_UNDEFINED;
+    pthread_mutex_lock( &td->startMutex );
+    threadStatus = td->threadStatus;
+    pthread_mutex_unlock( &td->startMutex );
+    return threadStatus;
+    #else
     return td->threadStatus;
+    #endif
 }
 
 /*--------------------------------------------------------------------------*/
@@ -515,7 +819,25 @@ ThreadSuspend( struct SThreadData* td )
 
     #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
 
-    return ( -1 != SuspendThread( td->threadhandle ) );
+    UInt32 suspended = 0;
+    HANDLE thread = NULL;
+    int isCallingThread = 0;
+
+    EnterCriticalSection( &td->handleLock );
+    isCallingThread = ( NULL != td->threadhandle && GetCurrentThreadId() == td->threadid );
+    LeaveCriticalSection( &td->handleLock );
+
+    /* a thread that suspends itself can be ended while it is suspended: its pseudo handle is not something to close after */
+    if ( 0 != isCallingThread )
+        return ( (DWORD) -1 != SuspendThread( GetCurrentThread() ) );
+
+    thread = ThreadHandleDuplicate( td );
+    if ( NULL != thread )
+    {
+        suspended = ( (DWORD) -1 != SuspendThread( thread ) );
+        CloseHandle( thread );
+    }
+    return suspended;
 
     #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) )
 
@@ -540,9 +862,19 @@ ThreadSuspend( struct SThreadData* td )
 UInt32
 ThreadResume( struct SThreadData* td )
 {
+    if ( GUCEF_NULL == td )
+        return 0;
+
     #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
 
-    return ( -1 != ResumeThread( td->threadhandle ) );
+    UInt32 resumed = 0;
+    HANDLE thread = ThreadHandleDuplicate( td );
+    if ( NULL != thread )
+    {
+        resumed = ( (DWORD) -1 != ResumeThread( thread ) );
+        CloseHandle( thread );
+    }
+    return resumed;
 
     #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) )
 
@@ -564,141 +896,126 @@ ThreadResume( struct SThreadData* td )
 
 /*--------------------------------------------------------------------------*/
 
-#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
-
-/**
- *  Darwin has no pthread_timedjoin_np(): this waits on the finished flag that the thread sets on its way out instead.
- *  A negative timeout waits indefinitely.
- *
- *  @return 0 when the thread has finished (pthread_join() will then not block for long), ETIMEDOUT when it is still running
- */
-static int
-ThreadWaitUntilFinished( struct SThreadData* td ,
-                         Int32 timeoutInMs      )
-{
-    int errorCode = 0;
-    struct timespec ts;
-
-    pthread_mutex_lock( &td->startMutex );
-    if ( timeoutInMs < 0 )
-    {
-        while ( 0 == td->finished )
-            pthread_cond_wait( &td->exitSignal, &td->startMutex );
-    }
-    else
-    {
-        clock_gettime( CLOCK_REALTIME, &ts );
-        ts.tv_sec += timeoutInMs / 1000;
-        ts.tv_nsec += 1000000 * ( timeoutInMs % 1000 );
-        if ( ts.tv_nsec >= 1000000000L )
-        {
-            ts.tv_sec += 1;
-            ts.tv_nsec %= 1000000000L;
-        }
-        while ( 0 == td->finished && 0 == errorCode )
-            errorCode = pthread_cond_timedwait( &td->exitSignal, &td->startMutex, &ts );
-    }
-    if ( 0 != td->finished )
-        errorCode = 0;
-    pthread_mutex_unlock( &td->startMutex );
-    return errorCode;
-}
-
-#endif
-
-/*--------------------------------------------------------------------------*/
-
 UInt32
 ThreadKill( struct SThreadData* td )
 {
     #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
 
-    if ( td != NULL )
+    UInt32 ended = 0;
+    if ( GUCEF_NULL == td )
+        return 0;
+
+    EnterCriticalSection( &td->handleLock );
+    if ( NULL != td->threadhandle )
     {
-        UInt32 retval = TerminateThread( td->threadhandle ,
-                                         1                );
-        return retval;
+        if ( WAIT_OBJECT_0 == WaitForSingleObject( td->threadhandle, 0 ) )
+        {
+            /* it has ended already: all that is left of it is its handle */
+            ThreadHandleClose( td );
+        }
+        else
+        if ( GetCurrentThreadId() == td->threadid )
+        {
+            /*
+             *  The calling thread ends itself, which does not return: without handleLock, which would stay locked.
+             *  Its handle is closed by the next ThreadCreate() or by ThreadDataCleanup().
+             */
+            td->threadStatus = THREADSTATUS_KILLED;
+            LeaveCriticalSection( &td->handleLock );
+            TerminateThread( GetCurrentThread(), 1 );
+            return 0;
+        }
+        else
+        if ( 0 != TerminateThread( td->threadhandle, 1 ) )
+        {
+            /*
+             *  The thread is terminated asynchronously: it has ended once its handle is signaled, which is waited for
+             *  with handleLock held: the thread never takes that of its own thread data, see SThreadData.
+             *  The status stays THREADSTATUS_FINISHED for a thread that came to its end by itself just before.
+             */
+            const DWORD waitResult = WaitForSingleObject( td->threadhandle, 5000 );
+            InterlockedCompareExchange( (LONG volatile*) &td->threadStatus, (LONG) THREADSTATUS_KILLED, (LONG) THREADSTATUS_RUNNING );
+            if ( WAIT_OBJECT_0 == waitResult )
+            {
+                ThreadHandleClose( td );
+                ended = 1;
+            }
+            /*
+             *  else: it has not ended yet. It stays the thread of the thread data, with its handle: a ThreadWait() waits
+             *  for its end and a next ThreadCreate() too.
+             */
+        }
     }
-    return 0;
+    LeaveCriticalSection( &td->handleLock );
+    return ended;
 
-    #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) )
+    #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN ) )
 
-    if ( NULL != td && 0 != td->thread )
+    if ( GUCEF_NULL != td )
     {
         /*
-         *  Note that a thread handle is no longer valid once the thread has been joined,
+         *  Note that a thread handle is not valid once the thread has been joined or, when detached, has ended:
          *  using it after that (with pthread_kill() for instance) is undefined behaviour and crashes with glibc.
-         *  As such td->thread is cleared whenever the thread is reaped.
+         *  As such td->thread is cleared whenever the thread is reaped or given up on.
          */
-        Int32 retval = 0;
-        #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
-        if ( 0 != pthread_tryjoin_np( td->thread, GUCEF_NULL ) )
-        {
-            /* The thread is still running: cancellation is the closest equivalent to TerminateThread() */
-            retval = (Int32) pthread_cancel( td->thread );
-            struct timespec ts;
-            clock_gettime( CLOCK_REALTIME, &ts );
-            ts.tv_sec += 5;
-            if ( 0 != retval || 0 != pthread_timedjoin_np( td->thread, GUCEF_NULL, &ts ) )
-            {
-                /* We could not reap the thread, let the system clean it up once it ends */
-                pthread_detach( td->thread );
-            }
-        }
-        #else
-        /* Android has no thread cancellation: detach so the thread is cleaned up once it ends */
-        pthread_detach( td->thread );
-        #endif
-        td->thread = 0;
-
-        pthread_cond_signal( &td->exitSignal );
-        pthread_attr_destroy( &td->attr );
-        return retval;
-    }
-    return 0;
-
-    #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
-
-    if ( NULL != td && 0 != td->thread )
-    {
-        Int32 retval = 0;
-        int finished = 0;
+        UInt32 ended = 0;
+        unsigned int generation = 0;
 
         pthread_mutex_lock( &td->startMutex );
-        finished = td->finished;
-        pthread_mutex_unlock( &td->startMutex );
-
-        if ( 0 == finished )
+        pthread_cleanup_push( &ThreadStartMutexUnlockHandler, &td->startMutex );
+        generation = td->generation;
+        if ( 0 != td->thread && 0 == td->finished )
         {
-            /* The thread is still running: cancellation is the closest equivalent to TerminateThread() */
-            retval = (Int32) pthread_cancel( td->thread );
-            if ( 0 != retval || 0 != ThreadWaitUntilFinished( td, 5000 ) )
+            /* The thread is still running, it cannot end and be reaped while startMutex is held: the handle is valid */
+            td->threadStatus = THREADSTATUS_KILLED;
+
+            #if ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN ) )
+
+            /* Android has no thread cancellation and a thread is not cancelled on Emscripten: the thread is given up on below */
+
+            #else
+
+            /* cancellation is the closest equivalent to TerminateThread() */
+            if ( 0 == pthread_cancel( td->thread ) && 0 == pthread_equal( td->thread, pthread_self() ) )
             {
-                /* We could not reap the thread, let the system clean it up once it ends */
+                /* others can reap it in the mean time, after which the thread data can get a next thread */
+                ThreadWaitUntilFinished( td, 5000, generation );
+            }
+
+            #endif
+
+            if ( generation != td->generation )
+            {
+                /*
+                 *  The thread data has a next thread, which is not the thread that was ended here: that one is
+                 *  left alone. The thread that was ended has finished, unless another thread gave up on it.
+                 */
+                if ( (int) ( generation - td->letGoGeneration ) > 0 )
+                    ended = 1;
+            }
+            else
+            if ( 0 != td->thread && 0 == td->finished )
+            {
+                /*
+                 *  We could not end the thread, or it is the calling thread which ends at its next cancellation point:
+                 *  let the system clean it up once it ends. From here on it is not the thread of this thread data,
+                 *  which it keeps in use until it ends, see SThreadData.
+                 */
                 pthread_detach( td->thread );
                 td->thread = 0;
+                td->letGoGeneration = generation;
+                pthread_cond_broadcast( &td->exitSignal );
+            }
+            else
+            if ( 0 != td->finished )
+            {
+                /* not when it was given up on by another thread that ended it at the same time: it still runs then */
+                ended = 1;
             }
         }
-        if ( 0 != td->thread )
-        {
-            pthread_join( td->thread, GUCEF_NULL );
-            td->thread = 0;
-        }
-
-        pthread_mutex_lock( &td->startMutex );
-        pthread_cond_broadcast( &td->exitSignal );
-        pthread_mutex_unlock( &td->startMutex );
-        pthread_attr_destroy( &td->attr );
-        return retval;
-    }
-    return 0;
-
-    #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN )
-
-    if ( NULL != td && 0 != td->thread )
-    {
-        pthread_cond_signal( &td->exitSignal );
-        return 1;
+        ThreadReap( td, generation );
+        pthread_cleanup_pop( 1 );
+        return ended;
     }
     return 0;
 
@@ -717,156 +1034,102 @@ ThreadWait( struct SThreadData* td ,
             Int32 timeoutInMs      )
 {
     #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
-    if ( NULL != td && NULL != td->threadhandle )
+    UInt32 waitResult = GUCEF_THREAD_WAIT_FAILED;
+    HANDLE thread = NULL;
+    DWORD threadId = 0;
+    if ( GUCEF_NULL == td )
+        return GUCEF_THREAD_WAIT_FAILED;
+
+    EnterCriticalSection( &td->handleLock );
+    if ( NULL == td->threadhandle )
     {
-        DWORD result = WaitForSingleObject( td->threadhandle, timeoutInMs >= 0 ? (DWORD) timeoutInMs : INFINITE );
-        switch ( result )
+        /*
+         *  Only thread data that never ran a thread fails, and a thread that waits for itself.
+         *  A thread whose handle was closed, by an earlier wait, by a wait of another thread or by a kill, did run
+         *  and has ended: that is a success.
+         */
+        if ( 0 != td->started )
+            waitResult = GUCEF_THREAD_WAIT_OK;
+    }
+    else
+    if ( GetCurrentThreadId() != td->threadid )
+    {
+        /* any number of threads can wait at the same time, each with a handle of its own: see ThreadHandleDuplicate() */
+        threadId = td->threadid;
+        if ( 0 == DuplicateHandle( GetCurrentProcess(), td->threadhandle, GetCurrentProcess(), &thread, 0, FALSE, DUPLICATE_SAME_ACCESS ) )
+            thread = NULL;
+    }
+    LeaveCriticalSection( &td->handleLock );
+
+    if ( NULL != thread )
+    {
+        switch ( WaitForSingleObject( thread, timeoutInMs >= 0 ? (DWORD) timeoutInMs : INFINITE ) )
         {
             case WAIT_OBJECT_0:
-                return GUCEF_THREAD_WAIT_OK;
+            {
+                /*
+                 *  The thread has ended: this closes the handle of the thread data, unless another thread did.
+                 *  The thread id tells whether the thread data has a next thread by now: the id of the thread that
+                 *  was waited for is not given to another thread for as long as this thread has a handle for it.
+                 */
+                EnterCriticalSection( &td->handleLock );
+                if ( threadId == td->threadid )
+                    ThreadHandleClose( td );
+                LeaveCriticalSection( &td->handleLock );
+                waitResult = GUCEF_THREAD_WAIT_OK;
+                break;
+            }
             case WAIT_TIMEOUT:
-                return GUCEF_THREAD_WAIT_TIMEOUT;
+            {
+                waitResult = GUCEF_THREAD_WAIT_TIMEOUT;
+                break;
+            }
             case WAIT_ABANDONED:
-                return GUCEF_THREAD_WAIT_ABANDONEND;
-
+            {
+                waitResult = GUCEF_THREAD_WAIT_ABANDONEND;
+                break;
+            }
             case WAIT_FAILED:
             default:
-                return GUCEF_THREAD_WAIT_FAILED;
+            {
+                waitResult = GUCEF_THREAD_WAIT_FAILED;
+                break;
+            }
         }
+        CloseHandle( thread );
     }
-    return 0;
+    return waitResult;
 
-    #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
+    #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN ) )
 
-    /*
-     *  A thread that was joined already, by an earlier wait or by a kill, has no handle left but it did run and has finished:
-     *  that is a success as it is on Windows, where the handle stays valid. Only thread data that never ran a thread fails.
-     */
-    if ( GUCEF_NULL != td && 0 == td->thread && 0 != td->started )
-        return GUCEF_THREAD_WAIT_OK;
-
-    if ( GUCEF_NULL != td && 0 != td->thread && timeoutInMs < 0 )
-    {
-        /* A negative timeout means wait indefinitely */
-        if ( 0 == pthread_join( td->thread, GUCEF_NULL ) )
-        {
-            /* the handle is no longer valid once joined */
-            td->thread = 0;
-            return GUCEF_THREAD_WAIT_OK;
-        }
+    UInt32 waitResult = GUCEF_THREAD_WAIT_FAILED;
+    if ( GUCEF_NULL == td )
         return GUCEF_THREAD_WAIT_FAILED;
-    }
-    if ( GUCEF_NULL != td && 0 != td->thread )
+
+    pthread_mutex_lock( &td->startMutex );
+    pthread_cleanup_push( &ThreadStartMutexUnlockHandler, &td->startMutex );
+    if ( ( 0 != td->started && 0 == td->thread ) || ( 0 != td->thread && 0 == pthread_equal( td->thread, pthread_self() ) ) )
     {
-        static const long max_nsec = 1000000 * 1000;
-        struct timespec ts;
-        clock_gettime( CLOCK_REALTIME, &ts );
-        ts.tv_sec += timeoutInMs / 1000;
-        ts.tv_nsec += 1000000 * (timeoutInMs%1000);
-        if ( ts.tv_nsec >= max_nsec )
-        {
-            ts.tv_sec += 1;
-            ts.tv_nsec = ts.tv_nsec%max_nsec;
-        }
-        int errorCode = pthread_timedjoin_np( td->thread, GUCEF_NULL, &ts );
+        /*
+         *  Only thread data that never ran a thread fails, and a thread that waits for itself.
+         *  A thread that was joined already, by an earlier wait, by a wait of another thread or by a kill, has no handle
+         *  left but it did run and has finished: that is a success as it is on Windows, where the handle stays valid.
+         */
+        const unsigned int generation = td->generation;
+        int errorCode = ThreadWaitUntilFinished( td, timeoutInMs, generation );
         if ( 0 == errorCode )
         {
-            /* the handle is no longer valid once joined */
-            td->thread = 0;
-            return GUCEF_THREAD_WAIT_OK;
-        }
-        if ( ETIMEDOUT == errorCode )
-            return GUCEF_THREAD_WAIT_TIMEOUT;
-    }
-    return GUCEF_THREAD_WAIT_FAILED;
-
-    #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID )
-
-    if ( GUCEF_NULL != td && 0 != td->thread )
-    {
-        static const long max_nsec = 1000000 * 1000;
-        struct timespec ts;
-        clock_gettime( CLOCK_REALTIME, &ts );
-        ts.tv_sec += timeoutInMs / 1000;
-        ts.tv_nsec += 1000000 * (timeoutInMs%1000);
-        if ( ts.tv_nsec >= max_nsec )
-        {
-            ts.tv_sec += 1;
-            ts.tv_nsec = ts.tv_nsec%max_nsec;
-        }
-        int errorCode = pthread_cond_timedwait( &td->exitSignal, GUCEF_NULL, &ts );
-        if ( 0 == errorCode )
-            return GUCEF_THREAD_WAIT_OK;
-    }
-    return GUCEF_THREAD_WAIT_FAILED;
-
-    #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
-
-    /* see the Linux variant: a thread that was joined already did run and has finished */
-    if ( GUCEF_NULL != td && 0 == td->thread && 0 != td->started )
-        return GUCEF_THREAD_WAIT_OK;
-
-    if ( GUCEF_NULL != td && 0 != td->thread && 0 == pthread_equal( td->thread, pthread_self() ) )
-    {
-        int errorCode = ThreadWaitUntilFinished( td, timeoutInMs );
-        if ( 0 == errorCode )
-        {
-            /* the thread has ended: this reaps it, the handle is no longer valid once joined */
-            pthread_join( td->thread, GUCEF_NULL );
-            td->thread = 0;
-            return GUCEF_THREAD_WAIT_OK;
-        }
-        if ( ETIMEDOUT == errorCode )
-            return GUCEF_THREAD_WAIT_TIMEOUT;
-    }
-    return GUCEF_THREAD_WAIT_FAILED;
-
-    #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN )
-
-    if ( GUCEF_NULL != td && 0 != td->thread )
-    {
-        if ( timeoutInMs < 0 )
-        {
-            int errorCode = pthread_join( td->thread, GUCEF_NULL );
-            if ( 0 == errorCode )
-                return GUCEF_THREAD_WAIT_OK;
+            /* the thread has ended: this reaps it, unless another thread did or does or the thread data has a next thread by now */
+            ThreadReap( td, generation );
+            waitResult = GUCEF_THREAD_WAIT_OK;
         }
         else
-        {
-            struct timespec ts;
-            struct timeval tv;
-            gettimeofday( &tv, GUCEF_NULL );
-            
-            ts.tv_sec = tv.tv_sec + timeoutInMs / 1000;
-            ts.tv_nsec = ( tv.tv_usec * 1000 ) + ( ( timeoutInMs % 1000 ) * 1000000 );
-            if ( ts.tv_nsec >= 1000000000L )
-            {
-                ts.tv_sec += ts.tv_nsec / 1000000000L;
-                ts.tv_nsec %= 1000000000L;
-            }
-
-            pthread_mutex_t dummy_mutex;
-            pthread_mutex_init( &dummy_mutex, NULL );
-            pthread_mutex_lock( &dummy_mutex );
-            
-            int errorCode = pthread_cond_timedwait( &td->exitSignal, &dummy_mutex, &ts );
-            
-            pthread_mutex_unlock( &dummy_mutex );
-            pthread_mutex_destroy( &dummy_mutex );
-
-            if ( 0 == errorCode )
-            {
-                pthread_join( td->thread, GUCEF_NULL );
-                return GUCEF_THREAD_WAIT_OK;
-            }
-            else if ( errorCode == ETIMEDOUT )
-            {
-                return GUCEF_THREAD_WAIT_TIMEOUT;
-            }
-        }
+        if ( ETIMEDOUT == errorCode )
+            waitResult = GUCEF_THREAD_WAIT_TIMEOUT;
     }
-    return GUCEF_THREAD_WAIT_FAILED;
-    
+    pthread_cleanup_pop( 1 );
+    return waitResult;
+
     #else
 
     #error unsupported target platform
@@ -906,27 +1169,41 @@ ThreadSetCpuAffinity( struct SThreadData* td  ,
         if ( 1 == affinityMaskSize )
             mask = (DWORD_PTR) *(UInt8*) affinityMask;
 
-        mask = SetThreadAffinityMask( td->threadhandle, mask );
-        if ( 0 != mask )
-            return 1;
+        if ( GUCEF_NULL != td )
+        {
+            HANDLE thread = ThreadHandleDuplicate( td );
+            if ( NULL != thread )
+            {
+                mask = SetThreadAffinityMask( thread, mask );
+                CloseHandle( thread );
+                if ( 0 != mask )
+                    return 1;
+            }
+        }
     }
     return 0;
 
-    #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
+    #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) )
 
-    if ( GUCEF_NULL != td && 0 != td->thread )
+    if ( GUCEF_NULL != td )
     {
-        int statusCode = pthread_setaffinity_np( td->thread, (size_t) affinityMaskSize, (cpu_set_t*) affinityMask );
-        if ( 0 == statusCode )
-            return 1;
-    }
-    return 0;
-
-    #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID )
-
-    if ( GUCEF_NULL != td && 0 != td->threadId )
-    {
-        int statusCode = sched_setaffinity( td->threadId, (size_t) affinityMaskSize, (cpu_set_t*) affinityMask );
+        /*
+         *  Only a thread that runs has an affinity to set. The handle and the kernel thread id are used with
+         *  startMutex held: the thread cannot end and be reaped while a running thread is found here, which
+         *  invalidates the handle and lets the kernel give the thread id to another thread.
+         */
+        int statusCode = ESRCH;
+        pthread_mutex_lock( &td->startMutex );
+        if ( 0 != td->started && 0 == td->finished && 0 != td->thread )
+        {
+            #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID )
+            /* by its kernel thread id, which is what sched_setaffinity() takes: a pthread_t is a pointer on Android, not a thread id */
+            statusCode = ( 0 == sched_setaffinity( (pid_t) td->threadId, (size_t) affinityMaskSize, (cpu_set_t*) affinityMask ) ) ? 0 : errno;
+            #else
+            statusCode = pthread_setaffinity_np( td->thread, (size_t) affinityMaskSize, (cpu_set_t*) affinityMask );
+            #endif
+        }
+        pthread_mutex_unlock( &td->startMutex );
         if ( 0 == statusCode )
             return 1;
     }
@@ -967,23 +1244,30 @@ ThreadGetCpuAffinity( struct SThreadData* td        ,
      *  We use the 'undocumented' NtQueryInformationThread function if its available
      */
     struct WIN32_THREAD_BASIC_INFORMATION basicInfo;
+    HANDLE thread = NULL;
     if ( GUCEF_NULL != affinityMaskSize )
     {
         *affinityMaskSize = sizeof( basicInfo.AffinityMask );
     }
     memset( &basicInfo, 0, sizeof(basicInfo) );
-    if ( WIN32_NT_SUCCESS( TryNtQueryInformationThread( td->threadhandle, ThreadBasicInformation, &basicInfo, sizeof(basicInfo), NULL ) ) )
+    thread = ThreadHandleDuplicate( td );
+    if ( NULL != thread )
     {
-        if ( affinityMaskBufferSize >= sizeof( basicInfo.AffinityMask ) )
+        LONG queryResult = TryNtQueryInformationThread( thread, ThreadBasicInformation, &basicInfo, sizeof(basicInfo), NULL );
+        CloseHandle( thread );
+        if ( WIN32_NT_SUCCESS( queryResult ) )
         {
-            memcpy( affinityMask, &basicInfo.AffinityMask, sizeof( basicInfo.AffinityMask ) );
+            if ( affinityMaskBufferSize >= sizeof( basicInfo.AffinityMask ) )
+            {
+                memcpy( affinityMask, &basicInfo.AffinityMask, sizeof( basicInfo.AffinityMask ) );
 
-            return 1;
+                return 1;
+            }
         }
     }
     return 0;
 
-    #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
+    #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) )
 
     if ( GUCEF_NULL != affinityMaskSize )
     {
@@ -991,22 +1275,21 @@ ThreadGetCpuAffinity( struct SThreadData* td        ,
     }
     if ( GUCEF_NULL != affinityMask )
     {
-        int statusCode = pthread_getaffinity_np( td->thread, (size_t) affinityMaskBufferSize, (cpu_set_t*) affinityMask );
-        if ( 0 == statusCode )
-            return 1;
-    }
-    return 0;
-
-    #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID )
-
-    if ( GUCEF_NULL != affinityMaskSize )
-    {
-        *affinityMaskSize = sizeof(cpu_set_t);
-    }
-    if ( GUCEF_NULL != affinityMask && GUCEF_NULL != td && 0 != td->threadId )
-    {
-        /* the kernel thread id, as ThreadSetCpuAffinity() uses it: a pthread_t is a pointer on Android, not a thread id */
-        int statusCode = sched_getaffinity( td->threadId, (size_t) affinityMaskBufferSize, (cpu_set_t*) affinityMask );
+        /*
+         *  A thread that did not start yet or that ended has no affinity to report: thread data lives longer than its thread.
+         *  The handle and the kernel thread id are used with startMutex held, see ThreadSetCpuAffinity().
+         */
+        int statusCode = ESRCH;
+        pthread_mutex_lock( &td->startMutex );
+        if ( 0 != td->started && 0 == td->finished && 0 != td->thread )
+        {
+            #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID )
+            statusCode = ( 0 == sched_getaffinity( (pid_t) td->threadId, (size_t) affinityMaskBufferSize, (cpu_set_t*) affinityMask ) ) ? 0 : errno;
+            #else
+            statusCode = pthread_getaffinity_np( td->thread, (size_t) affinityMaskBufferSize, (cpu_set_t*) affinityMask );
+            #endif
+        }
+        pthread_mutex_unlock( &td->startMutex );
         if ( 0 == statusCode )
             return 1;
     }
