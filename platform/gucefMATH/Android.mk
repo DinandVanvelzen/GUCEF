@@ -45,6 +45,7 @@ LOCAL_SRC_FILES := \
   src/gucefMATH_CPerlinNoise.cpp \
   src/gucefMATH_CQuaternionPacking.cpp \
   src/gucefMATH_CRealFft.cpp \
+  src/gucefMATH_CSphericalHarmonicsL2.cpp \
   src/gucefMATH_CTCompensatedSum.cpp \
   src/gucefMATH_CTDegree.cpp \
   src/gucefMATH_CTFixedPoint.cpp \

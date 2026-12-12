@@ -73,6 +73,7 @@ set( HEADER_FILES
   include/TestSpatialFpContraction.h
   include/TestSpherical.h
   include/TestSphericalHarmonics.h
+  include/TestSphericalHarmonicsL2.h
   include/TestStatistics.h
   include/TestTransforms.h
   include/TestVbap.h
@@ -140,6 +141,7 @@ set( SOURCE_FILES
   src/TestSpatialFpContraction.cpp
   src/TestSpherical.cpp
   src/TestSphericalHarmonics.cpp
+  src/TestSphericalHarmonicsL2.cpp
   src/TestStatistics.cpp
   src/TestTransforms.cpp
   src/TestVbap.cpp

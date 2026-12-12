@@ -100,6 +100,7 @@
 #include "TestGeneralMatrixFpContraction.h"
 #include "TestLeastSquares.h"
 #include "TestSphericalHarmonics.h"
+#include "TestSphericalHarmonicsL2.h"
 #include "TestProjectionHelpers.h"
 #include "TestSpherical.h"
 #include "TestFrames.h"
@@ -198,6 +199,7 @@ GUCEF_OSMAIN_BEGIN
         PerformGeneralMatrixFpContractionTests();
         PerformLeastSquaresTests();
         PerformSphericalHarmonicsTests();
+        PerformSphericalHarmonicsL2Tests();
         PerformProjectionHelpersTests();
         PerformSphericalTests();
         PerformFramesTests();

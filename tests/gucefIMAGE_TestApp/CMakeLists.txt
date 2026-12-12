@@ -16,6 +16,8 @@
 if (LINUX32)
   set( PLATFORM_HEADER_FILES 
     include/TestChannelOperations.h
+    include/TestCubemapPrefilter.h
+    include/TestDdsFile.h
     include/TestDdsImageCodec.h
     include/TestGupImgImageCodec.h
     include/TestImageAnimation.h
@@ -37,6 +39,8 @@ if (LINUX32)
 
   set( PLATFORM_SOURCE_FILES 
     src/TestChannelOperations.cpp
+    src/TestCubemapPrefilter.cpp
+    src/TestDdsFile.cpp
     src/TestDdsImageCodec.cpp
     src/TestGupImgImageCodec.cpp
     src/TestImageAnimation.cpp
@@ -60,6 +64,8 @@ if (LINUX32)
 elseif (LINUX64)
   set( PLATFORM_HEADER_FILES 
     include/TestChannelOperations.h
+    include/TestCubemapPrefilter.h
+    include/TestDdsFile.h
     include/TestDdsImageCodec.h
     include/TestGupImgImageCodec.h
     include/TestImageAnimation.h
@@ -81,6 +87,8 @@ elseif (LINUX64)
 
   set( PLATFORM_SOURCE_FILES 
     src/TestChannelOperations.cpp
+    src/TestCubemapPrefilter.cpp
+    src/TestDdsFile.cpp
     src/TestDdsImageCodec.cpp
     src/TestGupImgImageCodec.cpp
     src/TestImageAnimation.cpp
@@ -104,6 +112,8 @@ elseif (LINUX64)
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
     include/TestChannelOperations.h
+    include/TestCubemapPrefilter.h
+    include/TestDdsFile.h
     include/TestDdsImageCodec.h
     include/TestGupImgImageCodec.h
     include/TestImageAnimation.h
@@ -125,6 +135,8 @@ elseif (WIN32)
 
   set( PLATFORM_SOURCE_FILES 
     src/TestChannelOperations.cpp
+    src/TestCubemapPrefilter.cpp
+    src/TestDdsFile.cpp
     src/TestDdsImageCodec.cpp
     src/TestGupImgImageCodec.cpp
     src/TestImageAnimation.cpp
@@ -148,6 +160,8 @@ elseif (WIN32)
 elseif (WIN64)
   set( PLATFORM_HEADER_FILES 
     include/TestChannelOperations.h
+    include/TestCubemapPrefilter.h
+    include/TestDdsFile.h
     include/TestDdsImageCodec.h
     include/TestGupImgImageCodec.h
     include/TestImageAnimation.h
@@ -169,6 +183,8 @@ elseif (WIN64)
 
   set( PLATFORM_SOURCE_FILES 
     src/TestChannelOperations.cpp
+    src/TestCubemapPrefilter.cpp
+    src/TestDdsFile.cpp
     src/TestDdsImageCodec.cpp
     src/TestGupImgImageCodec.cpp
     src/TestImageAnimation.cpp

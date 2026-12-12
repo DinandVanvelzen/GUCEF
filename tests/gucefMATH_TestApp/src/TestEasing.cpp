@@ -214,6 +214,15 @@ PerformEasingTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Easing: the smooth step is 3 t^2 - 2 t^3, dispatched by its enumerator" )
+        ASSERT_TRUE( fabs( MATH::EaseSmoothStep( 0.0 ) ) <= 1e-12 && fabs( MATH::EaseSmoothStep( 1.0 ) - 1.0 ) <= 1e-12 );
+        ASSERT_TRUE( fabs( MATH::EaseSmoothStep( 0.25 ) - 0.15625 ) <= 1e-12 );
+        ASSERT_TRUE( fabs( MATH::EaseSmoothStep( 0.5 ) - 0.5 ) <= 1e-12 );
+        ASSERT_TRUE( fabs( MATH::EaseSmoothStep( 0.75 ) - 0.84375 ) <= 1e-12 );
+        ASSERT_TRUE( MATH::Ease( MATH::EASING_SMOOTHSTEP, 0.25 ) == MATH::EaseSmoothStep( 0.25 ) );
+        ASSERT_TRUE( fabs( MATH::Ease( MATH::EASING_SMOOTHSTEP, 0.25f ) - 0.15625f ) <= 1e-6f );
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Easing TESTS COMPLETED" );
 }
 

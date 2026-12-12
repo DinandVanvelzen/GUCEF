@@ -30,6 +30,7 @@ set( HEADER_FILES
   include/gucefMATH_CPerlinNoise.h
   include/gucefMATH_CQuaternionPacking.h
   include/gucefMATH_CRealFft.h
+  include/gucefMATH_CSphericalHarmonicsL2.h
   include/gucefMATH_CSplitMix64.h
   include/gucefMATH_CTAffine2D.h
   include/gucefMATH_CTAliasTable.h
@@ -180,6 +181,7 @@ set( SOURCE_FILES
   src/gucefMATH_CPerlinNoise.cpp
   src/gucefMATH_CQuaternionPacking.cpp
   src/gucefMATH_CRealFft.cpp
+  src/gucefMATH_CSphericalHarmonicsL2.cpp
   src/gucefMATH_CTCompensatedSum.cpp
   src/gucefMATH_CTDegree.cpp
   src/gucefMATH_CTFixedPoint.cpp

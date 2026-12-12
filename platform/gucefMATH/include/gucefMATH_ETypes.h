@@ -176,7 +176,7 @@ enum EDistanceModel
 };
 typedef enum EDistanceModel TDistanceModel;
 
-/** The easing curves of Penner: linear and the ten families, each in an in, out and in-out form */
+/** The easing curves of Penner: linear and the ten families, each in an in, out and in-out form, and the smooth step */
 enum EEasingFunction
 {
     EASING_LINEAR = 0 ,
@@ -189,7 +189,8 @@ enum EEasingFunction
     EASING_CIRC_IN    , EASING_CIRC_OUT    , EASING_CIRC_INOUT    ,
     EASING_BACK_IN    , EASING_BACK_OUT    , EASING_BACK_INOUT    ,
     EASING_ELASTIC_IN , EASING_ELASTIC_OUT , EASING_ELASTIC_INOUT ,
-    EASING_BOUNCE_IN  , EASING_BOUNCE_OUT  , EASING_BOUNCE_INOUT
+    EASING_BOUNCE_IN  , EASING_BOUNCE_OUT  , EASING_BOUNCE_INOUT  ,
+    EASING_SMOOTHSTEP
 };
 typedef enum EEasingFunction TEasingFunction;
 

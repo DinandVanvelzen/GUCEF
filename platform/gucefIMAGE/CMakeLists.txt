@@ -17,6 +17,8 @@ set( HEADER_FILES
   include/gucefIMAGEDLLInit.h
   include/gucefIMAGE_CAsyncImageUpscale.h
   include/gucefIMAGE_CChannelOperations.h
+  include/gucefIMAGE_CCubemapPrefilter.h
+  include/gucefIMAGE_CDdsFile.h
   include/gucefIMAGE_CDdsImageCodec.h
   include/gucefIMAGE_CGUIImageCodec.h
   include/gucefIMAGE_CGupImgImageCodec.h
@@ -63,6 +65,8 @@ set( SOURCE_FILES
   src/gucefIMAGE_CAsyncImageUpscale.cpp
   src/gucefIMAGE_CCPluginImageCodecItem.cpp
   src/gucefIMAGE_CChannelOperations.cpp
+  src/gucefIMAGE_CCubemapPrefilter.cpp
+  src/gucefIMAGE_CDdsFile.cpp
   src/gucefIMAGE_CDdsImageCodec.cpp
   src/gucefIMAGE_CGUIImageCodec.cpp
   src/gucefIMAGE_CGupImgImageCodec.cpp

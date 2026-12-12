@@ -79,6 +79,7 @@ LOCAL_SRC_FILES := \
   src/TestSpatialFpContraction.cpp \
   src/TestSpherical.cpp \
   src/TestSphericalHarmonics.cpp \
+  src/TestSphericalHarmonicsL2.cpp \
   src/TestStatistics.cpp \
   src/TestTransforms.cpp \
   src/TestVbap.cpp \

@@ -111,6 +111,8 @@ configuration( { "LINUX32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/TestChannelOperations.h",
+      "include/TestCubemapPrefilter.h",
+      "include/TestDdsFile.h",
       "include/TestDdsImageCodec.h",
       "include/TestGupImgImageCodec.h",
       "include/TestImageAnimation.h",
@@ -130,6 +132,8 @@ configuration( { "LINUX32" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/TestChannelOperations.cpp",
+      "src/TestCubemapPrefilter.cpp",
+      "src/TestDdsFile.cpp",
       "src/TestDdsImageCodec.cpp",
       "src/TestGupImgImageCodec.cpp",
       "src/TestImageAnimation.cpp",
@@ -153,6 +157,8 @@ configuration( { "LINUX64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/TestChannelOperations.h",
+      "include/TestCubemapPrefilter.h",
+      "include/TestDdsFile.h",
       "include/TestDdsImageCodec.h",
       "include/TestGupImgImageCodec.h",
       "include/TestImageAnimation.h",
@@ -172,6 +178,8 @@ configuration( { "LINUX64" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/TestChannelOperations.cpp",
+      "src/TestCubemapPrefilter.cpp",
+      "src/TestDdsFile.cpp",
       "src/TestDdsImageCodec.cpp",
       "src/TestGupImgImageCodec.cpp",
       "src/TestImageAnimation.cpp",
@@ -195,6 +203,8 @@ configuration( { "WIN32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/TestChannelOperations.h",
+      "include/TestCubemapPrefilter.h",
+      "include/TestDdsFile.h",
       "include/TestDdsImageCodec.h",
       "include/TestGupImgImageCodec.h",
       "include/TestImageAnimation.h",
@@ -214,6 +224,8 @@ configuration( { "WIN32" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/TestChannelOperations.cpp",
+      "src/TestCubemapPrefilter.cpp",
+      "src/TestDdsFile.cpp",
       "src/TestDdsImageCodec.cpp",
       "src/TestGupImgImageCodec.cpp",
       "src/TestImageAnimation.cpp",
@@ -237,6 +249,8 @@ configuration( { "WIN64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/TestChannelOperations.h",
+      "include/TestCubemapPrefilter.h",
+      "include/TestDdsFile.h",
       "include/TestDdsImageCodec.h",
       "include/TestGupImgImageCodec.h",
       "include/TestImageAnimation.h",
@@ -256,6 +270,8 @@ configuration( { "WIN64" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/TestChannelOperations.cpp",
+      "src/TestCubemapPrefilter.cpp",
+      "src/TestDdsFile.cpp",
       "src/TestDdsImageCodec.cpp",
       "src/TestGupImgImageCodec.cpp",
       "src/TestImageAnimation.cpp",

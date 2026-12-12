@@ -27,6 +27,8 @@ LOCAL_SRC_FILES := \
   src/gucefIMAGE_CAsyncImageUpscale.cpp \
   src/gucefIMAGE_CCPluginImageCodecItem.cpp \
   src/gucefIMAGE_CChannelOperations.cpp \
+  src/gucefIMAGE_CCubemapPrefilter.cpp \
+  src/gucefIMAGE_CDdsFile.cpp \
   src/gucefIMAGE_CDdsImageCodec.cpp \
   src/gucefIMAGE_CGUIImageCodec.cpp \
   src/gucefIMAGE_CGupImgImageCodec.cpp \

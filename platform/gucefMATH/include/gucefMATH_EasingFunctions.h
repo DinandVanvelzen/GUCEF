@@ -60,7 +60,7 @@ namespace MATH {
  *
  *  The functions are templates over the floating point kind. They are realtime safe.
  *  The named function exists for every enumerator of EEasingFunction (EASING_QUAD_IN is EaseInQuad); Ease()
- *  dispatches on the enumerator.
+ *  dispatches on the enumerator. EaseSmoothStep is the cubic Hermite step 3 t^2 - 2 t^3, which has no In or Out form.
  */
 
 template< typename T >
@@ -366,6 +366,15 @@ EaseInOutBounce( const T& t ) GUCEF_MATH_REALTIME_CONTEXT
 
 /*-------------------------------------------------------------------------*/
 
+template< typename T >
+GUCEF_MATH_FORCE_INLINE T
+EaseSmoothStep( const T& t ) GUCEF_MATH_REALTIME_CONTEXT
+{
+    return t * t * ( T( 3 ) - T( 2 ) * t );
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** Evaluates the easing curve selected by the enumerator. An unknown enumerator evaluates as linear */
 template< typename T >
 GUCEF_MATH_FORCE_INLINE T
@@ -404,6 +413,7 @@ Ease( TEasingFunction function, const T& t ) GUCEF_MATH_REALTIME_CONTEXT
         case EASING_BOUNCE_IN:        return EaseInBounce( t );
         case EASING_BOUNCE_OUT:       return EaseOutBounce( t );
         case EASING_BOUNCE_INOUT:     return EaseInOutBounce( t );
+        case EASING_SMOOTHSTEP:       return EaseSmoothStep( t );
         default:                       return t;
     }
 }

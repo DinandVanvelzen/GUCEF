@@ -60,6 +60,8 @@
 #include "TestPixelMapCompositor.h"
 #include "TestImageCompressorRegistry.h"
 #include "TestDdsImageCodec.h"
+#include "TestDdsFile.h"
+#include "TestCubemapPrefilter.h"
 #include "TestKtx2ImageCodec.h"
 #include "TestMipLevelFileSet.h"
 
@@ -237,6 +239,8 @@ GUCEF_OSMAIN_BEGIN
         PerformPngImageCodecTests();
         PerformGupImgImageCodecTests();
         PerformDdsImageCodecTests();
+        PerformDdsFileTests();
+        PerformCubemapPrefilterTests();
         PerformKtx2ImageCodecTests();
         PerformMipLevelFileSetTests();
         PerformImageConverterTests();
