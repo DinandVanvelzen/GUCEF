@@ -813,6 +813,7 @@ SerializeModuleInfo( const CModuleInfoEntryPtr& moduleEntry ,
     CORE::CDataNodeSerializableSettings defaultSettings;
     moduleInfo->linkerSettings.Serialize( moduleInfoNode, defaultSettings );
     moduleInfo->compilerSettings.Serialize( moduleInfoNode, defaultSettings );
+    moduleInfo->androidSettings.Serialize( moduleInfoNode, defaultSettings );
 
     // Add all the info for this module to the overall project
     parentNode.AddChild( moduleInfoNode );

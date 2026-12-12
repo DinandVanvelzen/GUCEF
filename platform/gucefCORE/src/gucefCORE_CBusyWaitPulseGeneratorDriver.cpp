@@ -122,6 +122,17 @@ CBusyWaitPulseGeneratorDriver::RequestPulsesPerImmediatePulseRequest( CPulseGene
 /*--------------------------------------------------------------------------*/
 
 void
+CBusyWaitPulseGeneratorDriver::WaitForNextCycle( CPulseGenerator& pulseGenerator            ,
+                                                 UInt32 forcedMinimalCycleDeltaInMilliSecs   ,
+                                                 UInt32 desiredMaximumCycleDeltaInMilliSecs  )
+{GUCEF_TRACE;
+
+    pulseGenerator.WaitTillNextPulseWindow( forcedMinimalCycleDeltaInMilliSecs, desiredMaximumCycleDeltaInMilliSecs );
+}
+
+/*--------------------------------------------------------------------------*/
+
+void
 CBusyWaitPulseGeneratorDriver::Run( CPulseGenerator& pulseGenerator            ,
                                     UInt32 forcedMinimalCycleDeltaInMilliSecs  ,
                                     UInt32 desiredMaximumCycleDeltaInMilliSecs )
@@ -148,7 +159,7 @@ CBusyWaitPulseGeneratorDriver::Run( CPulseGenerator& pulseGenerator            ,
                 continue;
             }
 
-            pulseGenerator.WaitTillNextPulseWindow( forcedMinimalCycleDeltaInMilliSecs, desiredMaximumCycleDeltaInMilliSecs );
+            WaitForNextCycle( pulseGenerator, forcedMinimalCycleDeltaInMilliSecs, desiredMaximumCycleDeltaInMilliSecs );
             SendDriverPulse( pulseGenerator );
         }
         catch ( const timeout_exception& )

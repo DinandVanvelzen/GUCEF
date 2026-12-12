@@ -86,6 +86,16 @@ class GUCEF_CORE_PUBLIC_CPP CBusyWaitPulseGeneratorDriver : public CIPulseGenera
 
     virtual TSystemThreadId GetPulseDriverSystemThreadId( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
+    protected:
+
+    /**
+     *  The wait of a cycle of Run(): blocks until the next pulse time window of the pulse generator. A driver that
+     *  has a better way to wait, for example on the event queue of the platform, overrides it.
+     */
+    virtual void WaitForNextCycle( CPulseGenerator& pulseGenerator                 ,
+                                   UInt32 forcedMinimalCycleDeltaInMilliSecs       ,
+                                   UInt32 desiredMaximumCycleDeltaInMilliSecs      );
+
     private:
 
     // Run() reads these on the thread of the loop, the requests come from any thread

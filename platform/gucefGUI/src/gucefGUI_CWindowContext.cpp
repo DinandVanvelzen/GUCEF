@@ -103,6 +103,33 @@ CWindowContext::SetSystemCursorVisible( bool visible )
 /*-------------------------------------------------------------------------*/
 
 bool
+CWindowContext::HasSoftKeyboard( void ) const
+{GUCEF_TRACE;
+
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWindowContext::ShowSoftKeyboard( void )
+{GUCEF_TRACE;
+
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWindowContext::HideSoftKeyboard( void )
+{GUCEF_TRACE;
+
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CWindowContext::SetSystemCursorShape( TCursorShape shape )
 {GUCEF_TRACE;
 

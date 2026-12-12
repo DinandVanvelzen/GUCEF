@@ -34,6 +34,16 @@
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
 
+#ifndef GUCEF_INPUT_CINPUTGLOBAL_H
+#include "gucefINPUT_CInputGlobal.h"
+#define GUCEF_INPUT_CINPUTGLOBAL_H
+#endif /* GUCEF_INPUT_CINPUTGLOBAL_H ? */
+
+#ifndef GUCEF_INPUT_CINPUTCONTROLLER_H
+#include "CInputController.h"
+#define GUCEF_INPUT_CINPUTCONTROLLER_H
+#endif /* GUCEF_INPUT_CINPUTCONTROLLER_H ? */
+
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
@@ -83,6 +93,11 @@
 #include "gucefGUI_CFormEx.h"
 #define GUCEF_GUI_CFORMEX_H
 #endif /* GUCEF_GUI_CFORMEX_H ? */
+
+#ifndef GUCEF_GUI_CONSCREENKEYBOARDFORM_H
+#include "gucefGUI_COnScreenKeyboardForm.h"
+#define GUCEF_GUI_CONSCREENKEYBOARDFORM_H
+#endif /* GUCEF_GUI_CONSCREENKEYBOARDFORM_H ? */
 
 #ifndef GUCEF_GUI_CSPLITTER_H
 #include "gucefGUI_CSplitter.h"
@@ -304,6 +319,10 @@ CGUIContext::CGUIContext( CGUIDriver* driver, TWindowContextPtr windowContext )
     , m_pressedButton( MOUSEBUTTON_NONE )
     , m_pressedMoveCount( 0 )
     , m_focus( GUCEF_NULL )
+    , m_softKeyboardFollowMode( SOFTKEYBOARDFOLLOW_AUTO )
+    , m_softKeyboardWithHardwareKeyboard( false )
+    , m_softKeyboardPreference()
+    , m_builtinSoftKeyboard( GUCEF_NULL )
     , m_popup( GUCEF_NULL )
     , m_lastClickTarget( GUCEF_NULL )
     , m_lastClickTime( 0 )
@@ -327,6 +346,10 @@ CGUIContext::CGUIContext( CGUIDriver* driver, TWindowContextPtr windowContext )
 
     m_layoutDebugOverlay = GUCEF_NEW CLayoutDebugOverlay();
     m_layoutDebugOverlay->ApplyEnvironment();
+
+    // the keyboard of gucefGUI first: it is themed and the same everywhere, the one of the operating system is the fallback
+    m_softKeyboardPreference.push_back( SOFTKEYBOARD_BUILTIN );
+    m_softKeyboardPreference.push_back( SOFTKEYBOARD_PLATFORM );
 
     RegisterEvents();
     if ( !m_windowContext.IsNULL() )
@@ -365,6 +388,7 @@ CGUIContext::DestroyAllWidgets( void )
     for ( TFormSet::iterator i=forms.begin(); i!=forms.end(); ++i )
         delete (*i);
     m_forms.clear();
+    m_builtinSoftKeyboard = GUCEF_NULL;
 
     m_dispatchDepth = 0;
     ProcessPendingDestroys();
@@ -2759,7 +2783,179 @@ CGUIContext::SetFocus( CWidget* widget )
                 ancestor->OnDescendantFocusReceived( widget );
         }
     }
+
+    // the on-screen keyboard follows the focus: shown for widgets the user can type in, hidden otherwise
+    bool follows = SOFTKEYBOARDFOLLOW_ALWAYS == m_softKeyboardFollowMode;
+    if ( SOFTKEYBOARDFOLLOW_AUTO == m_softKeyboardFollowMode )
+        follows = !m_windowContext.IsNULL() && m_windowContext->HasSoftKeyboard();
+    if ( follows )
+    {
+        if ( GUCEF_NULL == m_focus || m_focus->IsReadOnly() )
+        {
+            HideSoftKeyboard();
+        }
+        else
+        if ( m_softKeyboardWithHardwareKeyboard || !INPUT::CInputGlobal::Instance()->GetInputController().HasHardwareKeyboard() )
+        {
+            ShowSoftKeyboard();
+        }
+    }
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGUIContext::ShowSoftKeyboard( void )
+{GUCEF_TRACE;
+
+    for ( TSoftKeyboardKindVector::const_iterator i = m_softKeyboardPreference.begin(); i != m_softKeyboardPreference.end(); ++i )
+    {
+        if ( SOFTKEYBOARD_BUILTIN == (*i) )
+        {
+            if ( GUCEF_NULL == m_builtinSoftKeyboard )
+            {
+                COnScreenKeyboardForm* keyboard = GUCEF_NEW COnScreenKeyboardForm( this );
+                if ( !keyboard->Build() || !AdoptForm( keyboard ) )
+                {
+                    GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "GUIContext: The built in on-screen keyboard could not be made" );
+                    GUCEF_DELETE keyboard;
+                    continue;
+                }
+                m_builtinSoftKeyboard = keyboard;
+            }
+            if ( !m_builtinSoftKeyboard->IsVisible() )
+                m_builtinSoftKeyboard->Show();
+            return true;
+        }
+        else
+        if ( SOFTKEYBOARD_PLATFORM == (*i) )
+        {
+            if ( !m_windowContext.IsNULL() && m_windowContext->HasSoftKeyboard() && m_windowContext->ShowSoftKeyboard() )
+                return true;
+        }
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGUIContext::HideSoftKeyboard( void )
+{GUCEF_TRACE;
+
+    bool hidden = false;
+    if ( GUCEF_NULL != m_builtinSoftKeyboard && m_builtinSoftKeyboard->IsVisible() )
+        hidden = m_builtinSoftKeyboard->Hide();
+    if ( !m_windowContext.IsNULL() && m_windowContext->HasSoftKeyboard() && m_windowContext->HideSoftKeyboard() )
+        hidden = true;
+    return hidden;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGUIContext::SetSoftKeyboardPreference( const TSoftKeyboardKindVector& preference )
+{GUCEF_TRACE;
+
+    m_softKeyboardPreference = preference;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CGUIContext::TSoftKeyboardKindVector&
+CGUIContext::GetSoftKeyboardPreference( void ) const
+{GUCEF_TRACE;
+
+    return m_softKeyboardPreference;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGUIContext::SetSoftKeyboardPreference( const CString& preference )
+{GUCEF_TRACE;
+
+    TSoftKeyboardKindVector parsed;
+    CString::StringVector names = preference.ParseElements( ';', false );
+    for ( CString::StringVector::iterator i = names.begin(); i != names.end(); ++i )
+    {
+        const CString name = (*i).Trim( true ).Trim( false ).Lowercase();
+        if ( name.IsNULLOrEmpty() )
+            continue;
+        if ( "builtin" == name )
+            parsed.push_back( SOFTKEYBOARD_BUILTIN );
+        else
+        if ( "platform" == name )
+            parsed.push_back( SOFTKEYBOARD_PLATFORM );
+        else
+            return false;
+    }
+    if ( parsed.empty() )
+        return false;
+    m_softKeyboardPreference = parsed;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CString
+CGUIContext::GetSoftKeyboardPreferenceAsString( void ) const
+{GUCEF_TRACE;
+
+    CString result;
+    for ( TSoftKeyboardKindVector::const_iterator i = m_softKeyboardPreference.begin(); i != m_softKeyboardPreference.end(); ++i )
+    {
+        if ( !result.IsNULLOrEmpty() )
+            result += ';';
+        result += SOFTKEYBOARD_BUILTIN == (*i) ? "Builtin" : "Platform";
+    }
+    return result;
+}
+
+/*-------------------------------------------------------------------------*/
+
+COnScreenKeyboardForm*
+CGUIContext::GetBuiltinSoftKeyboard( void ) const
+{GUCEF_TRACE;
+
+    return m_builtinSoftKeyboard;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGUIContext::SetSoftKeyboardFollowMode( TSoftKeyboardFollowMode mode )
+{GUCEF_TRACE;
+
+    m_softKeyboardFollowMode = mode;
+}
+
+/*-------------------------------------------------------------------------*/
+
+TSoftKeyboardFollowMode
+CGUIContext::GetSoftKeyboardFollowMode( void ) const
+{GUCEF_TRACE;
+
+    return m_softKeyboardFollowMode;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGUIContext::SetSoftKeyboardWithHardwareKeyboard( bool show )
+{GUCEF_TRACE;
+
+    m_softKeyboardWithHardwareKeyboard = show;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGUIContext::GetSoftKeyboardWithHardwareKeyboard( void ) const
+{GUCEF_TRACE;
+
+    return m_softKeyboardWithHardwareKeyboard;
 }
 
 /*-------------------------------------------------------------------------*/

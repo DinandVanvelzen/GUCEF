@@ -76,6 +76,7 @@ void PerformGuiSkinTests( void );
 void PerformGuiInputTests( void );
 void PerformGuiArbitrationTests( void );
 void PerformGuiOnScreenKeyboardTests( void );
+void PerformGuiSoftKeyboardTests( void );
 void PerformGuiSecretInputTests( void );
 void PerformGuiWindowTests( void );
 void PerformGuiGraphicsApiTests( void );

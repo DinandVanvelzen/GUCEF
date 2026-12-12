@@ -138,6 +138,10 @@
   #include "osx/gucefCORE_MacClipboard.h"   /* the pasteboard behind StringToClipboard() and StringFromClipboard() */
 #endif /* GUCEF_PLATFORM_MACOS && !GUCEF_LOADER_BUILD_MODULE ? */
 
+#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) && !defined( GUCEF_LOADER_BUILD_MODULE )  /* the bootstrap loader does not carry the clipboard */
+  #include "android/gucefCORE_AndroidClipboard.h"   /* the clipboard behind StringToClipboard() and StringFromClipboard() */
+#endif /* GUCEF_PLATFORM_ANDROID && !GUCEF_LOADER_BUILD_MODULE ? */
+
 #if defined( GUCEF_LINUX_BUILD ) && !defined( GUCEF_LOADER_BUILD_MODULE )  /* the bootstrap loader does not carry the X11 clipboard */
   #ifndef GUCEF_CORE_CX11CLIPBOARD_H
   #include "gucefCORE_CX11Clipboard.h"   /* the X11 clipboard behind StringToClipboard() and StringFromClipboard() */
@@ -1246,6 +1250,12 @@ StringToClipboard( const char *str )
         return OSWRAP_FALSE;
     return MacClipboardSetUtf8( str, (UInt32) strlen( str ) ) ? OSWRAP_TRUE : OSWRAP_FALSE;
 
+    #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) && !defined( GUCEF_LOADER_BUILD_MODULE )
+
+    if ( GUCEF_NULL == str )
+        return OSWRAP_FALSE;
+    return AndroidClipboardSetUtf8( str, (UInt32) strlen( str ) ) ? OSWRAP_TRUE : OSWRAP_FALSE;
+
     #else /* GUCEF_MSWIN_BUILD */
 
     return OSWRAP_FALSE;
@@ -1360,6 +1370,18 @@ StringFromClipboard( char *dest     ,
 
         UInt32 written = 0;
         if ( !MacClipboardGetUtf8( dest, size, *wbytes, written ) )
+            return OSWRAP_FALSE;
+        *wbytes += written;
+        return OSWRAP_TRUE;
+
+        #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) && !defined( GUCEF_LOADER_BUILD_MODULE )
+
+        // Same semantics as above: *wbytes is the offset on entry, at most size-1 bytes are copied, dest is terminated
+        if ( GUCEF_NULL == dest || GUCEF_NULL == wbytes || size < 2 )
+            return OSWRAP_FALSE;
+
+        UInt32 written = 0;
+        if ( !AndroidClipboardGetUtf8( dest, size, *wbytes, written ) )
             return OSWRAP_FALSE;
         *wbytes += written;
         return OSWRAP_TRUE;

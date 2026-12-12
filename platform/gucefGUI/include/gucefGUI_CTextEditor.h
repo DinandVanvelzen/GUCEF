@@ -250,6 +250,8 @@ class GUCEF_GUI_PUBLIC_CPP CTextEditor : public CDrawSurface
 
     virtual bool OnDefaultAction( const CORE::CEvent& eventId, CRoutedEventData& eventData ) GUCEF_VIRTUAL_OVERRIDE;
 
+    virtual bool IsReadOnly( void ) const GUCEF_VIRTUAL_OVERRIDE;
+
     virtual void OnPropertyChanged( EWidgetProperty property, const CString& oldValue, const CString& newValue ) GUCEF_VIRTUAL_OVERRIDE;
 
     virtual bool NeedsUpdate( void ) const GUCEF_VIRTUAL_OVERRIDE;

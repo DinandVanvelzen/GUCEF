@@ -175,6 +175,9 @@ CGUCEFApplication::~CGUCEFApplication()
              #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN )
              || &m_emscriptenPulseDriver == pulseDriver
              #endif
+             #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID )
+             || &m_androidLooperPulseDriver == pulseDriver
+             #endif
            )
         {
             // decouple the pulse driver since we dont want to get tripped up with
@@ -202,6 +205,9 @@ CGUCEFApplication::LinkPulseGeneratorDriver( void )
             // in a loop so there we hand the loop to the browser instead of using the busy wait driver.
             #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN )
             pulseGenerator->SetPulseGeneratorDriver( &m_emscriptenPulseDriver );
+            #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID )
+            // the event queue of the activity is the wait of the loop
+            pulseGenerator->SetPulseGeneratorDriver( &m_androidLooperPulseDriver );
             #else
             pulseGenerator->SetPulseGeneratorDriver( &m_busyWaitPulseDriver );
             #endif
@@ -235,6 +241,20 @@ CGUCEFApplication::MainLoop( void )
 
             // The browser takes over the loop, by default this call does not return
             m_emscriptenPulseDriver.Run( *pulseGenerator.GetPointerAlways() );
+            return 0;
+        }
+        #endif
+
+        #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID )
+        if ( pulseGenerator->GetPulseGeneratorDriver() == &m_androidLooperPulseDriver )
+        {
+            Unlock();
+
+            // Notify that the first app cycle is starting
+            if ( !NotifyObservers( FirstCycleEvent ) ) return 0;
+
+            // Now keep looping until we are externally triggered to break out of the loop
+            m_androidLooperPulseDriver.Run( *pulseGenerator.GetPointerAlways(), m_forcedMinimalCycleDeltaInMilliSecs, m_desiredMaximumCycleDeltaInMilliSecs );
             return 0;
         }
         #endif

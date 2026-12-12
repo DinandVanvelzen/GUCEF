@@ -72,6 +72,7 @@
 #endif
 #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID )
   #include <android/log.h>
+  #include <dlfcn.h>              /* dladdr() */
 #endif
 
 #ifndef GUCEF_CORE_DVCPPFILEUTILS_H
@@ -458,7 +459,28 @@ Module_Path( char *dest, UInt32 dest_size )
     memcpy( dest, path, pathLength + 1 );
     return 0;
 
-    #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN ) )
+    #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID )
+
+    /*
+     *  /proc/self/exe is the app process of the system, not something of ours. The shared library this function is part
+     *  of is in the native library directory of the application (or the directory a test was pushed to), which is where
+     *  the other modules and the platform plugins are as well.
+     */
+    if ( dest_size > 0 )
+        dest[ 0 ] = '\0';
+
+    Dl_info moduleInfo;
+    memset( &moduleInfo, 0, sizeof( moduleInfo ) );
+    if ( 0 == dladdr( (const void*) &Module_Path, &moduleInfo ) || GUCEF_NULL == moduleInfo.dli_fname )
+        return 1;
+
+    const size_t pathLength = strlen( moduleInfo.dli_fname );
+    if ( dest_size == 0 || pathLength >= dest_size )
+        return 1;
+    memcpy( dest, moduleInfo.dli_fname, pathLength + 1 );
+    return 0;
+
+    #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN ) )
 
     pid_t pid = getpid();
 

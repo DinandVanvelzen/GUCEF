@@ -264,6 +264,16 @@ CInputDriver::GetUnicodeForKeyCode( const KeyCode keyCode     ,
     }
 }
 
+/*-------------------------------------------------------------------------*/
+
+bool
+CInputDriver::HasHardwareKeyboard( void ) const
+{GUCEF_TRACE;
+
+    return false;
+}
+
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //

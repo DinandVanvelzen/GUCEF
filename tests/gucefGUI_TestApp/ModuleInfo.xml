@@ -93,7 +93,7 @@
     <Module Platform="android" >
 		<RuntimeDependencies>
 			<RuntimeDependency Name="guidriverAndroidGLES" />
-			<RuntimeDependency Name="inputdriverNANDROID" />
+			<RuntimeDependency Name="inputdriverANDROID" />
 		</RuntimeDependencies>
     </Module>
 </ModuleInfoEntry>

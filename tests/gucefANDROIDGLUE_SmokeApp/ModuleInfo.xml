@@ -1,0 +1,62 @@
+<ModuleInfoEntry>
+    <Module Name="gucefANDROIDGLUE_SmokeApp" Type="Executable" Platform="linux;android" Tags="test">
+        <ModuleMetaData>
+            <License>APACHEv2</License>
+            <SemVer>0.1.0.0</SemVer>
+            <DescriptionHeadline>GUI application that tries the platform services of GUCEF on a device</DescriptionHeadline>
+            <DescriptionDetails>One screen with an edit box, the clipboard and browser hooks, a log of input and lifecycle events and a scrolling panel: window, touch, keyboard and system keyboard of a platform in one run</DescriptionDetails>
+            <Authors>
+                <Author>Dinand Vanvelzen</Author>
+            </Authors>
+            <Maintainers>
+                <Maintainer>Dinand Vanvelzen</Maintainer>
+            </Maintainers>
+        </ModuleMetaData>
+        <Dependencies>
+            <Dependency Name="gucefHeaders" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefINPUT" />
+            <Dependency Name="gucefGUI" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefINPUT" />
+            <Dependency Name="gucefGUI" />
+        </Linker>
+        <Preprocessor>
+            <Define String="GUCEF_ANDROIDGLUE_SMOKEAPP_BUILD_MODULE" />
+        </Preprocessor>
+        <RuntimeDependencies>
+            <RuntimeDependency Name="guidriverRmlUIOpenGL" />
+            <RuntimeDependency Name="fontpluginFREETYPE" />
+        </RuntimeDependencies>
+    </Module>
+    <Module Platform="linux">
+        <RuntimeDependencies>
+            <RuntimeDependency Name="guidriverXWinGL" />
+            <RuntimeDependency Name="inputdriverXWINMSG" />
+        </RuntimeDependencies>
+    </Module>
+    <Module Platform="android" Type="SharedLibrary">
+        <Dependencies>
+            <Dependency Name="gucefANDROIDGLUE" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefANDROIDGLUE" />
+        </Linker>
+        <RuntimeDependencies>
+            <RuntimeDependency Name="guidriverAndroidGLES" />
+            <RuntimeDependency Name="inputdriverANDROID" />
+        </RuntimeDependencies>
+        <Android>
+            <App ApplicationId="com.vanvelzensoftware.gucef.smoke" Label="GUCEF Smoke" Orientation="sensorLandscape" />
+            <Permission Name="android.permission.INTERNET" />
+        </Android>
+    </Module>
+</ModuleInfoEntry>

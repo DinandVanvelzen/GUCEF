@@ -97,6 +97,8 @@ class GUCEF_GUI_PUBLIC_CPP CEditbox : public CWidget
 
     virtual bool OnDefaultAction( const CORE::CEvent& eventId, CRoutedEventData& eventData ) GUCEF_VIRTUAL_OVERRIDE;
 
+    virtual bool IsReadOnly( void ) const GUCEF_VIRTUAL_OVERRIDE;
+
     virtual void OnPropertyChanged( EWidgetProperty property, const CString& oldValue, const CString& newValue ) GUCEF_VIRTUAL_OVERRIDE;
 
     virtual void OnUpdate( UInt32 deltaInMs ) GUCEF_VIRTUAL_OVERRIDE;

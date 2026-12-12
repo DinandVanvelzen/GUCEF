@@ -28,12 +28,14 @@ endif ()
 
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
-# The native activity glue of the Android NDK, as the static library that ndk-build's "import-module" provides,
-# for modules that link 'android_native_app_glue'
-if ( ( ANDROID32 OR ANDROID64 ) AND NOT TARGET android_native_app_glue )
-  if ( DEFINED ANDROID_NDK_ROOT AND EXISTS "${ANDROID_NDK_ROOT}/sources/android/native_app_glue/android_native_app_glue.c" )
-    add_library( android_native_app_glue STATIC "${ANDROID_NDK_ROOT}/sources/android/native_app_glue/android_native_app_glue.c" )
-    target_include_directories( android_native_app_glue PUBLIC "${ANDROID_NDK_ROOT}/sources/android/native_app_glue" )
+# GameActivity with GameTextInput and the native app glue of AGDK (see dependencies/AOSP/games-activity), as the library
+# that the glue of the Android apps links
+if ( ( ANDROID32 OR ANDROID64 OR ANDROID ) AND NOT TARGET gucef_gameactivity )
+  set( GUCEF_GAMEACTIVITY_DIR "${GUCEF_SOURCE_DIR}/dependencies/AOSP/games-activity" )
+  if ( EXISTS "${GUCEF_GAMEACTIVITY_DIR}/lib/${ANDROID_ABI}/libgame-activity.a" )
+    add_library( gucef_gameactivity STATIC IMPORTED GLOBAL )
+    set_target_properties( gucef_gameactivity PROPERTIES IMPORTED_LOCATION "${GUCEF_GAMEACTIVITY_DIR}/lib/${ANDROID_ABI}/libgame-activity.a"
+                                                          INTERFACE_INCLUDE_DIRECTORIES "${GUCEF_GAMEACTIVITY_DIR}/include" )
   endif ()
 endif ()
 

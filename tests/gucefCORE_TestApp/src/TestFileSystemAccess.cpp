@@ -286,6 +286,21 @@ PerformSpecialDirTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "FileSystemAccess: The application resource directory is the module directory by default and $APPRESOURCEDIR$ resolves to it" )
+        try
+        {
+            CORE::CString resourceDir;
+            ASSERT_TRUE( CORE::TryResolveSpecialDir( CORE::SPECIALDIR_APP_RESOURCE_DIR, resourceDir ) );
+            ASSERT_TRUE( resourceDir == CORE::ModuleDir() );
+            ASSERT_TRUE( CORE::ResolveVars( "$APPRESOURCEDIR$/config" ) == resourceDir + "/config" );
+            ASSERT_TRUE( CORE::CString( "SPECIALDIR_APP_RESOURCE_DIR" ) == CORE::SpecialDirToString( CORE::SPECIALDIR_APP_RESOURCE_DIR ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
     #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
 
     GUCEF_TESTFW_TESTCASE( "FileSystemAccess: On Linux the user directories come from the environment, else from user-dirs.dirs as desktops write it, else the home directory" )

@@ -127,7 +127,7 @@ If you get into trouble for whatever reason with stale/bad output files (disk is
 - vfspluginZIP: gucefVFS plugin: VFS backend for mounting and using zlib compatible archive files as part of the virtual filesystem such as .gz and .zip
 - inputdriverDIRECTINPUT8: gucefINPUT plugin: Adds an input driver for input device interaction via Microsoft DirectInput 8
 - inputdriverMSWINMSG: gucefINPUT plugin: Adds an input driver for input device interaction via Microsoft Windows Win32 API messages
-- inputdriverNANDROID: gucefINPUT plugin: Adds an input driver for input device interaction via native Android APIs
+- inputdriverANDROID: gucefINPUT plugin: Adds an input driver for touch, mouse and keyboard input on Android, fed by gucefANDROIDGLUE
 - inputdriverOIS: gucefINPUT plugin: Adds an input driver for input device interaction via the OIS dependency library
 - inputdriverWAYLAND: gucefINPUT plugin: Adds an input driver for the pointer and keyboard of a Wayland seat, for the windows of guidriverWAYLAND
 - inputdriverEMSCRIPTEN: gucefINPUT plugin: Adds an input driver for web browsers: mouse, wheel, keys and text of a page

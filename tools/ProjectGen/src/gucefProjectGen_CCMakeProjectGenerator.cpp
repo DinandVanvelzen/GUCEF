@@ -1626,7 +1626,19 @@ GenerateCMakeModuleDescriptionSection( const CModuleInfoEntryPtr& moduleInfoEntr
         if ( platformAdded )
         {
             // This module has platform module descriptions which override the AllPlatforms version which we will define here
-            sectionContent += "else()\n  " + GenerateCMakeModuleDescriptionLine( moduleInfo, consensusModuleName, KnownPlatforms::AllPlatforms ) + "endif()\n";
+            if ( moduleInfo->moduleType == MODULETYPE_EXECUTABLE )
+            {
+                // Same as for a module without overrides: on MS windows we still want the WinMain entry point
+                sectionContent += "else()\n  if ( WIN32 )\n    " +
+                                    GenerateCMakeModuleDescriptionLine( moduleInfo, consensusModuleName, KnownPlatforms::Win32 ) +
+                                  "  else()\n    " +
+                                    GenerateCMakeModuleDescriptionLine( moduleInfo, consensusModuleName, KnownPlatforms::AllPlatforms ) +
+                                  "  endif()\nendif()\n";
+            }
+            else
+            {
+                sectionContent += "else()\n  " + GenerateCMakeModuleDescriptionLine( moduleInfo, consensusModuleName, KnownPlatforms::AllPlatforms ) + "endif()\n";
+            }
         }
         else
         {
@@ -2591,7 +2603,7 @@ struct SCMakePresetGeneratorConfig
     CORE::CString toolchainFile;   /**< CMake toolchainFile preset field, empty if none                */
     CORE::CString platform;        /**< Value for PLATFORM cache variable (e.g. "wasm"), empty if none */
     CORE::CString androidAbi;      /**< ANDROID_ABI cache variable, e.g. "arm64-v8a", empty if none   */
-    CORE::CString androidPlatform; /**< ANDROID_PLATFORM minimum API level, e.g. "android-21"         */
+    CORE::CString androidPlatform; /**< ANDROID_PLATFORM minimum API level, e.g. "android-26"         */
     bool buildSharedLibs;          /**< Value for BUILD_SHARED_LIBS: modules are shared libraries or static libraries */
 
     SCMakePresetGeneratorConfig( void ) : buildSharedLibs( true ) {}
@@ -2618,7 +2630,10 @@ struct SPlatformDefault
  *  The resulting presetKey is "{generatorName}-{cpuArch}".
  */
 static SCMakePresetGeneratorConfig
-GetPresetGeneratorConfig( const CORE::CString& generatorName, const CORE::CString& cpuArch )
+GetPresetGeneratorConfig( const CORE::CString& generatorName            ,
+                          const CORE::CString& cpuArch                  ,
+                          const CORE::CString& androidPlatform          ,
+                          const CORE::CString& androidToolchainFile     )
 {GUCEF_TRACE;
 
     // Map user-facing arch name to the CMake VS architecture string
@@ -2681,33 +2696,33 @@ GetPresetGeneratorConfig( const CORE::CString& generatorName, const CORE::CStrin
     {
         config.presetKey       = "Android-arm64";
         config.generator       = "Ninja";
-        config.toolchainFile   = "${sourceDir}/projects/CMake/Android.cmake";
+        config.toolchainFile   = androidToolchainFile;
         config.androidAbi      = "arm64-v8a";
-        config.androidPlatform = "android-21";
+        config.androidPlatform = androidPlatform;
     }
     else if ( generatorName == "Android-arm32" )
     {
         config.presetKey       = "Android-arm32";
         config.generator       = "Ninja";
-        config.toolchainFile   = "${sourceDir}/projects/CMake/Android.cmake";
+        config.toolchainFile   = androidToolchainFile;
         config.androidAbi      = "armeabi-v7a";
-        config.androidPlatform = "android-21";
+        config.androidPlatform = androidPlatform;
     }
     else if ( generatorName == "Android-x86_64" )
     {
         config.presetKey       = "Android-x86_64";
         config.generator       = "Ninja";
-        config.toolchainFile   = "${sourceDir}/projects/CMake/Android.cmake";
+        config.toolchainFile   = androidToolchainFile;
         config.androidAbi      = "x86_64";
-        config.androidPlatform = "android-21";
+        config.androidPlatform = androidPlatform;
     }
     else if ( generatorName == "Android-x86" )
     {
         config.presetKey       = "Android-x86";
         config.generator       = "Ninja";
-        config.toolchainFile   = "${sourceDir}/projects/CMake/Android.cmake";
+        config.toolchainFile   = androidToolchainFile;
         config.androidAbi      = "x86";
-        config.androidPlatform = "android-21";
+        config.androidPlatform = androidPlatform;
     }
     else
     {
@@ -2726,7 +2741,9 @@ WriteCMakePresetsFileToDisk( const CProjectTargetInfoBundle& targets     ,
                              const CORE::CString& binaryDirBase          ,
                              const CORE::CString& generatorsParam        ,
                              const CORE::CString& architecturesParam     ,
-                             const CORE::CString& platformDefaultsParam  )
+                             const CORE::CString& platformDefaultsParam  ,
+                             const CORE::CString& androidPlatform        ,
+                             const CORE::CString& androidToolchainFile   )
 {GUCEF_TRACE;
 
     // Parse semicolon-separated generator list, e.g. "VS2026;ClangCL;Ninja"
@@ -2758,7 +2775,7 @@ WriteCMakePresetsFileToDisk( const CProjectTargetInfoBundle& targets     ,
                 const CORE::CString archName = (*an).Trim( true ).Trim( false );
                 if ( !archName.IsNULLOrEmpty() )
                 {
-                    SCMakePresetGeneratorConfig cfg = GetPresetGeneratorConfig( genName, archName );
+                    SCMakePresetGeneratorConfig cfg = GetPresetGeneratorConfig( genName, archName, androidPlatform, androidToolchainFile );
                     // Deduplicate by presetKey (e.g. "Emscripten" ignores the arch axis)
                     bool duplicate = false;
                     TGenConfigVec::const_iterator di = genConfigs.begin();
@@ -3361,12 +3378,17 @@ CCMakeProjectGenerator::GenerateProject( const CProjectInfo& projectInfo      ,
         CORE::CString presetGenerators     = params.GetValueAlways( "cmakegen:PresetGenerators" ).AsString( CORE::CString::Empty, true );
         CORE::CString presetArchitectures  = params.GetValueAlways( "cmakegen:PresetArchitectures" ).AsString( CORE::CString::Empty, true );
         CORE::CString presetPlatformDefs   = params.GetValueAlways( "cmakegen:PlatformDefaults" ).AsString( CORE::CString::Empty, true );
+        // The minimum Android API level and the toolchain file of the Android presets
+        CORE::CString androidPlatform      = params.GetValueAlways( "cmakegen:AndroidPlatform" ).AsString( "android-26", true );
+        CORE::CString androidToolchainFile = params.GetValueAlways( "cmakegen:AndroidToolchainFile" ).AsString( "${sourceDir}/projects/CMake/Android.cmake", true );
         WriteCMakePresetsFileToDisk( targets                ,
                                      presetsRootDir         ,
                                      binaryDirBase          ,
                                      presetGenerators       ,
                                      presetArchitectures    ,
-                                     presetPlatformDefs     );
+                                     presetPlatformDefs     ,
+                                     androidPlatform        ,
+                                     androidToolchainFile   );
     }
 
     return true;

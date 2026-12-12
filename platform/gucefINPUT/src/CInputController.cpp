@@ -604,6 +604,22 @@ CInputController::GetInputDriverPluginManager( void )
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CInputController::HasHardwareKeyboard( void ) const
+{GUCEF_TRACE;
+
+    TInputDriverMap::const_iterator i = m_inputdriverMap.begin();
+    while ( i != m_inputdriverMap.end() )
+    {
+        if ( (*i).second->HasHardwareKeyboard() )
+            return true;
+        ++i;
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CInputController::RegisterDriver( TInputDriverPtr driver )
 {GUCEF_TRACE;

@@ -1712,6 +1712,15 @@ CWidget::IsFocusable( void ) const
 /*-------------------------------------------------------------------------*/
 
 bool
+CWidget::IsReadOnly( void ) const
+{GUCEF_TRACE;
+
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CWidget::IsActivatable( void ) const
 {GUCEF_TRACE;
 

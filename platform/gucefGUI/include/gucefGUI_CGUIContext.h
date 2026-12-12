@@ -97,6 +97,7 @@ namespace GUI {
 
 class CGUIDriver;
 class CForm;
+class COnScreenKeyboardForm;
 class CScrollPanel;
 class CIDisplayTextTransform;
 class CLayoutDebugOverlay;
@@ -519,6 +520,55 @@ class GUCEF_GUI_PUBLIC_CPP CGUIContext : public CIGUIContext                ,
 
     bool SetFocus( CWidget* widget );
 
+    typedef GUCEF::vector< TSoftKeyboardKind > TSoftKeyboardKindVector;
+
+    /**
+     *  Shows an on-screen keyboard: the first kind of the preference (SetSoftKeyboardPreference()) that is available.
+     *  Whether a hardware keyboard is attached does not matter here: this is for an application that binds it to a key or
+     *  a button, which someone has set up on purpose. The keys of the built in keyboard go to the widget that has the focus
+     *  through the input of the GUI (CGUIInputAdapter), as those of a hardware keyboard do.
+     *  @return false when no kind of the preference is available
+     */
+    bool ShowSoftKeyboard( void );
+
+    /** Hides the on-screen keyboards of this context; true when there was one to hide */
+    bool HideSoftKeyboard( void );
+
+    /**
+     *  The kinds of on-screen keyboard to use, the first that is available wins. Builtin, then platform by default: the
+     *  keyboard of gucefGUI is themed and the same everywhere, the one of the operating system is a fallback. An
+     *  application sets it from its configuration, as it differs per platform (a handheld may want only the built in one).
+     */
+    void SetSoftKeyboardPreference( const TSoftKeyboardKindVector& preference );
+
+    const TSoftKeyboardKindVector& GetSoftKeyboardPreference( void ) const;
+
+    /** Same from a list of names separated by ';', "Builtin;Platform"; false (and nothing changes) when a name is unknown or the list is empty */
+    bool SetSoftKeyboardPreference( const CString& preference );
+
+    CString GetSoftKeyboardPreferenceAsString( void ) const;
+
+    /** The built in keyboard once it has been made (by the first ShowSoftKeyboard() that used it), for setting its layout and height; NULL before */
+    COnScreenKeyboardForm* GetBuiltinSoftKeyboard( void ) const;
+
+    /**
+     *  Whether the on-screen keyboard shows by itself when the focus goes to a widget that is not read only
+     *  (CWidget::IsReadOnly()) and hides when it goes to one that is. SOFTKEYBOARDFOLLOW_AUTO by default: only in a window
+     *  of a device that is meant to be used without a keyboard, so a desktop never shows one unasked.
+     */
+    void SetSoftKeyboardFollowMode( TSoftKeyboardFollowMode mode );
+
+    TSoftKeyboardFollowMode GetSoftKeyboardFollowMode( void ) const;
+
+    /**
+     *  Whether the on-screen keyboard that follows the focus shows while a hardware keyboard is attached
+     *  (INPUT::CInputController::HasHardwareKeyboard()). Off by default: a text keyboard is there to type with.
+     *  ShowSoftKeyboard() is not held back by it.
+     */
+    void SetSoftKeyboardWithHardwareKeyboard( bool show );
+
+    bool GetSoftKeyboardWithHardwareKeyboard( void ) const;
+
     CWidget* GetHovered( void ) const;
 
     /** How long the pointer has been on the widget it is on now, in context time */
@@ -817,6 +867,10 @@ class GUCEF_GUI_PUBLIC_CPP CGUIContext : public CIGUIContext                ,
     TMouseButton m_pressedButton;
     UInt32 m_pressedMoveCount;
     CWidget* m_focus;
+    TSoftKeyboardFollowMode m_softKeyboardFollowMode;
+    bool m_softKeyboardWithHardwareKeyboard;
+    TSoftKeyboardKindVector m_softKeyboardPreference;
+    COnScreenKeyboardForm* m_builtinSoftKeyboard;       /**< owned by m_forms */
     CWidget* m_popup;
     CWidget* m_lastClickTarget;
     UInt64 m_lastClickTime;

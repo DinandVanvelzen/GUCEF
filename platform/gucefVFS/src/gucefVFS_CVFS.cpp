@@ -2508,7 +2508,7 @@ CVFS::MountModuleData( const CString& moduleName )
     if ( !CORE::DirExists( dataDir ) )
         dataDir = CORE::RelativePath( CORE::ResolveVars( "$CURWORKDIR$/../data/" + moduleName ) );
     #else
-    CString dataDir = CORE::RelativePath( CORE::ResolveVars( "$MODULEDIR$/../data/" + moduleName ) );
+    CString dataDir = CORE::RelativePath( CORE::ResolveVars( "$APPRESOURCEDIR$/../data/" + moduleName ) );
     #endif
     if ( !CORE::DirExists( dataDir ) )
     {

@@ -152,6 +152,25 @@ typedef enum ECursorShape TCursorShape;
 
 /*-------------------------------------------------------------------------*/
 
+/** A kind of on-screen keyboard, see CGUIContext::SetSoftKeyboardPreference() */
+enum ESoftKeyboardKind
+{
+    SOFTKEYBOARD_BUILTIN    = 0 ,   /**< the one of gucefGUI, drawn in the context (COnScreenKeyboardForm): themed, the same on every platform */
+    SOFTKEYBOARD_PLATFORM   = 1     /**< the one of the operating system, when the window has one (CWindowContext::HasSoftKeyboard()) */
+};
+typedef enum ESoftKeyboardKind TSoftKeyboardKind;
+
+/** Whether the on-screen keyboard shows and hides by itself with the focus, see CGUIContext::SetSoftKeyboardFollowMode() */
+enum ESoftKeyboardFollowMode
+{
+    SOFTKEYBOARDFOLLOW_AUTO     = 0 ,   /**< only in a window of a device that is meant to be used without a keyboard (CWindowContext::HasSoftKeyboard()) */
+    SOFTKEYBOARDFOLLOW_ALWAYS   = 1 ,
+    SOFTKEYBOARDFOLLOW_NEVER    = 2
+};
+typedef enum ESoftKeyboardFollowMode TSoftKeyboardFollowMode;
+
+/*-------------------------------------------------------------------------*/
+
 /** The phase in which a routed event reaches an observer */
 enum EEventPhase
 {

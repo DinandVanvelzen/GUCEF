@@ -86,6 +86,8 @@ RelativePath( const CString& relpath  ,
  *                        the temp dir when the platform has none
  *      - $APPDATADIR$ -> Is resolved to the per user directory for data of the user on this machine that should stay
  *                        (SPECIALDIR_LOCAL_APPDATA_DIR), the temp dir when the platform has none
+ *      - $APPRESOURCEDIR$ -> Is resolved to the directory with the resources shipped with the application (SPECIALDIR_APP_RESOURCE_DIR),
+ *                        the module dir unless a platform layer overrides it
  *      - $APPCONFIGDIR$ -> Is resolved to the per user directory for the settings of applications (SPECIALDIR_APP_CONFIG_DIR),
  *                        else as $APPDATADIR$
  */

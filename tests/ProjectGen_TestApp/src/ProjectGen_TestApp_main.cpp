@@ -54,6 +54,7 @@
 #include "TestModuleInfoMerge.h"
 
 #include "TestGeneratorFeatures.h"
+#include "TestAndroidGradle.h"
 #include "TestConanRecipe.h"
 #include "TestConanPackages.h"
 #include "TestCargoPackages.h"
@@ -97,6 +98,7 @@ GUCEF_OSMAIN_BEGIN
         PerformIncludeDirInstructionTests();
         PerformModuleInfoMergeTests();
         PerformGeneratorFeatureTests();
+        PerformAndroidGradleTests();
         PerformConanRecipeTests();
         PerformConanPackagesTests();
         PerformCargoPackageTests();

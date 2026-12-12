@@ -24,8 +24,10 @@
 //-------------------------------------------------------------------------*/
 
 #include <GLES3/gl3.h>
-#include <android_native_app_glue.h>
 #include <android/native_window.h>
+#include <android/configuration.h>
+
+#include "game-activity/native_app_glue/android_native_app_glue.h"
 
 #ifndef GUCEF_CORE_CCOREGLOBAL_H
 #include "gucefCORE_CCoreGlobal.h"
@@ -46,6 +48,11 @@
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
+
+#ifndef GUCEF_ANDROIDGLUE_CANDROIDAPPCONTEXT_H
+#include "gucefANDROIDGLUE_CAndroidAppContext.h"
+#define GUCEF_ANDROIDGLUE_CANDROIDAPPCONTEXT_H
+#endif /* GUCEF_ANDROIDGLUE_CANDROIDAPPCONTEXT_H ? */
 
 #ifndef GUCEF_GUI_CWINDOWCONTEXT_H
 #include "gucefGUI_CWindowContext.h"
@@ -91,74 +98,6 @@ GetGlProcAddress( const char* name )
 
 /*-------------------------------------------------------------------------*/
 
-/*
- *  The windows that follow the commands of an android_app. android_native_app_glue calls android_app::onAppCmd on the
- *  thread that runs the looper of the app, the thread of the application's pulses, so no lock is needed. There is one
- *  android_app per process.
- */
-typedef void ( *TAppCommandHandler )( struct android_app* app, int32_t cmd );
-
-GUCEF::vector< CAndroidGLESWindowContext* > g_windows;
-struct android_app* g_hookedApp = GUCEF_NULL;
-TAppCommandHandler g_previousHandler = GUCEF_NULL;
-
-void
-OnAppCommand( struct android_app* app, int32_t cmd )
-{
-    // a copy: a window may go while it handles the command
-    GUCEF::vector< CAndroidGLESWindowContext* > windows( g_windows );
-    for ( UInt32 i=0; i<windows.size(); ++i )
-    {
-        switch ( cmd )
-        {
-            case APP_CMD_TERM_WINDOW: windows[ i ]->OnNativeWindowLost(); break;
-            case APP_CMD_INIT_WINDOW: windows[ i ]->OnNativeWindowRestored( app->window ); break;
-            case APP_CMD_WINDOW_RESIZED:
-            case APP_CMD_CONTENT_RECT_CHANGED:
-            case APP_CMD_CONFIG_CHANGED: windows[ i ]->OnNativeWindowChanged(); break;
-            default: break;
-        }
-    }
-    if ( GUCEF_NULL != g_previousHandler )
-        g_previousHandler( app, cmd );
-}
-
-void
-RegisterWindow( CAndroidGLESWindowContext* window, struct android_app* app )
-{
-    for ( UInt32 i=0; i<g_windows.size(); ++i )
-        if ( g_windows[ i ] == window )
-            return;
-    g_windows.push_back( window );
-    if ( GUCEF_NULL == g_hookedApp )
-    {
-        g_hookedApp = app;
-        g_previousHandler = app->onAppCmd;
-        app->onAppCmd = OnAppCommand;
-    }
-}
-
-void
-UnregisterWindow( CAndroidGLESWindowContext* window )
-{
-    for ( UInt32 i=0; i<g_windows.size(); ++i )
-    {
-        if ( g_windows[ i ] == window )
-        {
-            g_windows.erase( g_windows.begin() + i );
-            break;
-        }
-    }
-    if ( g_windows.empty() && GUCEF_NULL != g_hookedApp )
-    {
-        // the handler is put back unless someone chained after this one
-        if ( g_hookedApp->onAppCmd == OnAppCommand )
-            g_hookedApp->onAppCmd = g_previousHandler;
-        g_hookedApp = GUCEF_NULL;
-        g_previousHandler = GUCEF_NULL;
-    }
-}
-
 }
 
 /*-------------------------------------------------------------------------*/
@@ -176,7 +115,8 @@ CAndroidGLESWindowContext::CAndroidGLESWindowContext( void )
       m_app( GUCEF_NULL )            ,
       m_config( GUCEF_NULL )         ,
       m_graphicsApiNone( false )     ,
-      m_vsync( true )
+      m_vsync( true )                ,
+      m_subscribedToApp( false )
 {GUCEF_TRACE;
 
 }
@@ -227,12 +167,51 @@ CAndroidGLESWindowContext::GetHeight( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CAndroidGLESWindowContext::HasSoftKeyboard( void ) const
+{GUCEF_TRACE;
+
+    return ANDROIDGLUE::CAndroidAppContext::Instance()->IsAttached();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAndroidGLESWindowContext::ShowSoftKeyboard( void )
+{GUCEF_TRACE;
+
+    ANDROIDGLUE::CAndroidAppContext* appContext = ANDROIDGLUE::CAndroidAppContext::Instance();
+    if ( !appContext->IsAttached() )
+        return false;
+    appContext->ShowSoftInput();
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAndroidGLESWindowContext::HideSoftKeyboard( void )
+{GUCEF_TRACE;
+
+    ANDROIDGLUE::CAndroidAppContext* appContext = ANDROIDGLUE::CAndroidAppContext::Instance();
+    if ( !appContext->IsAttached() )
+        return false;
+    appContext->HideSoftInput();
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 GUI::CString
 CAndroidGLESWindowContext::GetProperty( const GUI::CString& propertyName ) const
 {GUCEF_TRACE;
 
     if ( propertyName == "WINDOW" )
         return GUCEF_NULL != m_nativeWindow ? CORE::PointerToString( m_nativeWindow ) : GUI::CString();
+    if ( propertyName == "DPI" )
+        return CORE::Int32ToString( ANDROIDGLUE::CAndroidAppContext::Instance()->GetDensityDpi() );
+    if ( propertyName == "SCALE" )
+        return CORE::FloatToString( (CORE::Float32) ANDROIDGLUE::CAndroidAppContext::Instance()->GetDensityDpi() / 160.0f );
     if ( propertyName == "ANDROID_CONFIG" )
         return GUCEF_NULL != m_app ? CORE::PointerToString( m_app->config ) : GUI::CString();
     if ( propertyName == "GRAPHICS_API" )
@@ -310,7 +289,11 @@ CAndroidGLESWindowContext::Shutdown( void )
         UnsubscribeFrom( pulseGenerator.GetPointerAlways() );
         m_drivesRedraws = false;
     }
-    UnregisterWindow( this );
+    if ( m_subscribedToApp )
+    {
+        UnsubscribeFrom( ANDROIDGLUE::CAndroidAppContext::Instance() );
+        m_subscribedToApp = false;
+    }
     if ( m_display != EGL_NO_DISPLAY )
     {
         eglMakeCurrent( m_display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT );
@@ -338,21 +321,27 @@ CAndroidGLESWindowContext::Initialize( const GUI::CString& title, const GUI::CVi
     Shutdown();
     m_name = title;
 
-    // the window of the app: android_native_app_glue's android_app, passed on by the GUCEF Android glue
-    struct android_app* app = GUCEF_NULL;
-    if ( GUCEF_NULL != params && params->HasKey( "android_app" ) )
-        app = static_cast< struct android_app* >( CORE::StringToPointer( params->GetValueAlways( "android_app", "" ).AsString() ) );
-    if ( GUCEF_NULL == app || GUCEF_NULL == app->window )
+    // the window of the activity, which gucefANDROIDGLUE holds
+    ANDROIDGLUE::CAndroidAppContext* appContext = ANDROIDGLUE::CAndroidAppContext::Instance();
+    struct android_app* app = appContext->GetApp();
+    if ( GUCEF_NULL == app || GUCEF_NULL == appContext->GetNativeWindow() )
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "AndroidGLESWindowContext: No native window: pass the android_app of the app as the parameter \"android_app\"" );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "AndroidGLESWindowContext: The activity has no native window: the application has to be started by gucefANDROIDGLUE and the window comes when the activity is in the foreground" );
         return false;
     }
-    m_nativeWindow = app->window;
+    m_nativeWindow = appContext->GetNativeWindow();
     m_app = app;
     m_vsync = videoSettings.GetVSyncState();
     const GUI::CString graphicsApi = GUI::CWindowManagerBackend::GetRequestedGraphicsApi( params );
     m_graphicsApiNone = GUI::CWindowManagerBackend::GraphicsApiNone == graphicsApi;
-    RegisterWindow( this, app );
+
+    // the window follows the native window of the activity: it goes with the app to the background and comes back
+    SubscribeTo( appContext, ANDROIDGLUE::CAndroidAppContext::WindowCreatedEvent );
+    SubscribeTo( appContext, ANDROIDGLUE::CAndroidAppContext::WindowDestroyedEvent );
+    SubscribeTo( appContext, ANDROIDGLUE::CAndroidAppContext::WindowResizedEvent );
+    SubscribeTo( appContext, ANDROIDGLUE::CAndroidAppContext::ContentRectChangedEvent );
+    SubscribeTo( appContext, ANDROIDGLUE::CAndroidAppContext::ConfigChangedEvent );
+    m_subscribedToApp = true;
 
     if ( m_graphicsApiNone )
     {
@@ -440,6 +429,23 @@ CAndroidGLESWindowContext::OnNotify( CORE::CNotifier* notifier    ,
                                      CORE::CICloneable* eventData )
 {GUCEF_TRACE;
 
+    if ( ANDROIDGLUE::CAndroidAppContext::WindowCreatedEvent == eventId )
+    {
+        OnNativeWindowRestored( ANDROIDGLUE::CAndroidAppContext::Instance()->GetNativeWindow() );
+        return;
+    }
+    if ( ANDROIDGLUE::CAndroidAppContext::WindowDestroyedEvent == eventId )
+    {
+        OnNativeWindowLost();
+        return;
+    }
+    if ( ANDROIDGLUE::CAndroidAppContext::WindowResizedEvent == eventId      ||
+         ANDROIDGLUE::CAndroidAppContext::ContentRectChangedEvent == eventId ||
+         ANDROIDGLUE::CAndroidAppContext::ConfigChangedEvent == eventId       )
+    {
+        OnNativeWindowChanged();
+        return;
+    }
     if ( CORE::CPulseGenerator::PulseEvent == eventId && m_graphicsApiNone )
     {
         // the renderer draws and presents; nothing is drawn while the app has no native window

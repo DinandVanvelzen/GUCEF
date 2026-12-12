@@ -155,7 +155,7 @@ using namespace GUCEF;
 
 const char* SServiceSettings::DefaultListen = "127.0.0.1:38797";
 const char* SServiceSettings::TokenLabel = "projectgen";
-const char* SServiceSettings::DefaultGenerators = "cmake;premake4;premake5;androidmake;conan;cihelper;xml";
+const char* SServiceSettings::DefaultGenerators = "cmake;premake4;premake5;androidmake;androidgradle;conan;cihelper;xml";
 
 /*-------------------------------------------------------------------------//
 //                                                                         //

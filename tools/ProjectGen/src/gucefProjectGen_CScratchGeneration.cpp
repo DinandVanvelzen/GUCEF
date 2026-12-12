@@ -59,6 +59,11 @@
 #define GUCEF_PROJECTGEN_CANDROIDMAKEFILEGENERATOR_H
 #endif /* GUCEF_PROJECTGEN_CANDROIDMAKEFILEGENERATOR_H ? */
 
+#ifndef GUCEF_PROJECTGEN_CANDROIDGRADLEPROJECTGENERATOR_H
+#include "gucefProjectGen_CAndroidGradleProjectGenerator.h"
+#define GUCEF_PROJECTGEN_CANDROIDGRADLEPROJECTGENERATOR_H
+#endif /* GUCEF_PROJECTGEN_CANDROIDGRADLEPROJECTGENERATOR_H ? */
+
 #ifndef GUCEF_PROJECTGEN_CPREMAKE4PROJECTGENERATOR_H
 #include "gucefProjectGen_CPremake4ProjectGenerator.h"
 #define GUCEF_PROJECTGEN_CPREMAKE4PROJECTGENERATOR_H
@@ -355,7 +360,7 @@ CScratchGeneration::IsGeneratorSupported( const CORE::CString& generatorName )
 {GUCEF_TRACE;
 
     const CORE::CString name = generatorName.Lowercase();
-    return name == "xml" || name == "cmake" || name == "androidmake" || name == "premake4" || name == "premake5" ||
+    return name == "xml" || name == "cmake" || name == "androidmake" || name == "androidgradle" || name == "premake4" || name == "premake5" ||
            name == "conan" || name == "cihelper";
 }
 
@@ -538,6 +543,12 @@ CScratchGeneration::Generate( const CIncrementalProjectInfo& info            ,
         if ( generatorName == "androidmake" )
         {
             CAndroidMakefileGenerator generator;
+            generator.GenerateProject( generateFrom, scratchOutputDir, addCompileTime, scratchParams );
+        }
+        else
+        if ( generatorName == "androidgradle" )
+        {
+            CAndroidGradleProjectGenerator generator;
             generator.GenerateProject( generateFrom, scratchOutputDir, addCompileTime, scratchParams );
         }
         else

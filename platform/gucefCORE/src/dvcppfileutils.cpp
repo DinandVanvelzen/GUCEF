@@ -173,6 +173,13 @@
 #define GUCEF_CORE_SECUREMEMORY_H
 #endif /* GUCEF_CORE_SECUREMEMORY_H ? */
 
+#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID )
+  #ifndef GUCEF_CORE_CANDROIDPLATFORM_H
+  #include "android/gucefCORE_CAndroidPlatform.h"
+  #define GUCEF_CORE_CANDROIDPLATFORM_H
+  #endif /* GUCEF_CORE_CANDROIDPLATFORM_H ? */
+#endif /* GUCEF_PLATFORM_ANDROID ? */
+
 #include "dvcppfileutils.h"
 
 /*-------------------------------------------------------------------------//
@@ -390,6 +397,36 @@ TryResolveSpecialDir( TSpecialDirs dir, CString& resolvedPath )
 
     resolvedPath.Clear();
 
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID )
+
+    // An application has no HOME or XDG variables on this platform: the activity knows where its directories are
+    if ( CAndroidPlatform::IsAttached() )
+    {
+        switch ( dir )
+        {
+            case SPECIALDIR_HOME_DIR:
+            case SPECIALDIR_APPDATA_DIR:
+            case SPECIALDIR_LOCAL_APPDATA_DIR:
+                resolvedPath = CAndroidPlatform::GetInternalDataPath();
+                return true;
+            case SPECIALDIR_APP_CONFIG_DIR:
+                resolvedPath = CAndroidPlatform::GetConfigDirPath();
+                return true;
+            case SPECIALDIR_CACHE_DIR:
+                resolvedPath = CAndroidPlatform::GetCacheDirPath();
+                return true;
+            case SPECIALDIR_APP_RESOURCE_DIR:
+                resolvedPath = CAndroidPlatform::GetResourceDirPath();
+                return true;
+            default:
+            {
+                // resolved like on any other platform
+            }
+        }
+    }
+
+    #endif /* GUCEF_PLATFORM_ANDROID ? */
+
     // Some we can resolve by redirecting to dedicated functions we have
     switch ( dir )
     {
@@ -404,6 +441,9 @@ TryResolveSpecialDir( TSpecialDirs dir, CString& resolvedPath )
             return true;
         case SPECIALDIR_TEMP_DIR:
             resolvedPath = CORE::TempDir();
+            return true;
+        case SPECIALDIR_APP_RESOURCE_DIR:
+            resolvedPath = CORE::ModuleDir();
             return true;
         default:
         {
@@ -679,6 +719,7 @@ ListAvailableSpecialDirs( TSpecialDirSet& specialDirs )
     specialDirs.insert( SPECIALDIR_UP_DIR );
     specialDirs.insert( SPECIALDIR_MODULE_DIR );
     specialDirs.insert( SPECIALDIR_TEMP_DIR );
+    specialDirs.insert( SPECIALDIR_APP_RESOURCE_DIR );
 
     #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
 
@@ -759,6 +800,7 @@ SpecialDirToString( TSpecialDirs dir )
         case SPECIALDIR_MY_DOWNLOADS_DIR:       return "SPECIALDIR_MY_DOWNLOADS_DIR";
         case SPECIALDIR_CACHE_DIR:              return "SPECIALDIR_CACHE_DIR";
         case SPECIALDIR_APP_CONFIG_DIR:         return "SPECIALDIR_APP_CONFIG_DIR";
+        case SPECIALDIR_APP_RESOURCE_DIR:       return "SPECIALDIR_APP_RESOURCE_DIR";
         default:                                return "SPECIALDIR_UNKNOWN";
     }
 }

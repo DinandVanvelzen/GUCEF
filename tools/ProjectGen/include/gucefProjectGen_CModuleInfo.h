@@ -71,6 +71,7 @@
 
 #ifndef GUCEF_PROJECTGEN_CMODULEMETADATA_H
 #include "gucefProjectGen_CModuleMetaData.h"
+#include "gucefProjectGen_CAndroidSettings.h"
 #define GUCEF_PROJECTGEN_CMODULEMETADATA_H
 #endif /* GUCEF_PROJECTGEN_CMODULEMETADATA_H ? */
 
@@ -113,6 +114,7 @@ class GUCEF_PROJECTGEN_PUBLIC_CPP CModuleInfo : public CORE::CTSharedObjCreator<
     bool ignoreModule;                           // whether this module should be included in the build
     bool hasIgnoreModule;                        // whether the ignoreModule flag is based on an explicit setting or not
     CModuleMetaData metadata;                    // module metadata
+    CAndroidSettings androidSettings;            // Android related settings, the contents of the Android element
 
     void SetPlatformName( const CORE::CString& platformName );
 

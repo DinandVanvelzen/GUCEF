@@ -1,0 +1,37 @@
+<ModuleInfoEntry>
+    <Module Name="gucefANDROIDGLUE" Type="SharedLibrary" Platform="android" Tags="platform">
+		<ModuleMetaData>
+			<License>APACHEv2</License>
+			<SemVer>0.1.0.0</SemVer>
+			<DescriptionHeadline>GUCEF module that runs GUCEF applications in an Android activity</DescriptionHeadline>
+			<DescriptionDetails>The entry of the application (android_main), the activity (GucefActivity) and the platform services of GUCEF: window and input events, the browser launcher and the platform services of gucefCORE (special directories, clipboard)</DescriptionDetails>
+			<Authors>
+				<Author>Dinand Vanvelzen</Author>
+			</Authors>
+			<Maintainers>
+				<Maintainer>Dinand Vanvelzen</Maintainer>
+			</Maintainers>
+		</ModuleMetaData>
+        <Dependencies>
+            <Dependency Name="gucefHeaders" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" Scope="public" />
+            <Dependency Name="gucefCORE" Scope="public" />
+            <Dependency Name="gucef_gameactivity" Scope="private" />
+            <Dependency Name="android" Scope="private" />
+            <Dependency Name="log" Scope="private" />
+        </Linker>
+        <Preprocessor>
+            <Define String="GUCEFANDROIDGLUE_BUILD_MODULE" />
+        </Preprocessor>
+        <Android>
+            <JavaSources Path="java" />
+            <MavenDependency Coordinate="androidx.games:games-activity:$gamesActivityVersion$" />
+            <MavenDependency Coordinate="androidx.appcompat:appcompat:$appcompatVersion$" />
+            <MavenDependency Coordinate="androidx.core:core:$coreVersion$" />
+        </Android>
+    </Module>
+</ModuleInfoEntry>

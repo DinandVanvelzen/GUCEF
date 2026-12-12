@@ -70,6 +70,9 @@ enum
         INPUTDRIVERPLUG_CREATECONTEXT              ,
         INPUTDRIVERPLUG_DESTROYCONTEXT             ,
 
+        /* optional: a driver that does not export it reports false */
+        INPUTDRIVERPLUG_HASHARDWAREKEYBOARD        ,
+
         INPUTDRIVERPLUG_LASTPTR
 };
 
@@ -85,6 +88,8 @@ typedef UInt32 ( GUCEF_PLUGIN_CALLSPEC_PREFIX *TINPUTDRIVERPLUGFPTR_Update )    
 
 typedef UInt32 ( GUCEF_PLUGIN_CALLSPEC_PREFIX *TINPUTDRIVERPLUGFPTR_CreateContext )  ( void* plugdata, void** contextdata, int argc, const char** argv, const TInputCallbacks* callbacks ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
 typedef UInt32 ( GUCEF_PLUGIN_CALLSPEC_PREFIX *TINPUTDRIVERPLUGFPTR_DestroyContext ) ( void* plugdata, void* contextdata ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
+
+typedef UInt32 ( GUCEF_PLUGIN_CALLSPEC_PREFIX *TINPUTDRIVERPLUGFPTR_HasHardwareKeyboard ) ( const void* plugdata ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -379,6 +384,17 @@ CInputDriverPlugin::GetVersion( void )
 /*-------------------------------------------------------------------------*/
 
 bool
+CInputDriverPlugin::HasHardwareKeyboard( void ) const
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_fptable[ INPUTDRIVERPLUG_HASHARDWAREKEYBOARD ] )
+        return false;
+    return 0 != ( (TINPUTDRIVERPLUGFPTR_HasHardwareKeyboard) m_fptable[ INPUTDRIVERPLUG_HASHARDWAREKEYBOARD ] )( m_plugdata );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CInputDriverPlugin::Link( void* modulePtr                         ,
                           CORE::TPluginMetaDataPtr pluginMetaData )
 {GUCEF_TRACE;
@@ -422,6 +438,11 @@ CInputDriverPlugin::Link( void* modulePtr                         ,
     m_fptable[ INPUTDRIVERPLUG_DESTROYCONTEXT ] = CORE::GetFunctionAddress( m_sohandle                       ,
                                                                             "INPUTDRIVERPLUG_DestroyContext" ,
                                                                             2*sizeof(void*)                  ).funcPtr;
+
+    // optional
+    m_fptable[ INPUTDRIVERPLUG_HASHARDWAREKEYBOARD ] = CORE::GetFunctionAddress( m_sohandle                             ,
+                                                                                 "INPUTDRIVERPLUG_HasHardwareKeyboard" ,
+                                                                                 1*sizeof(void*)                        ).funcPtr;
 
 
     if ( ( !m_fptable[ INPUTDRIVERPLUG_INIT ] ) ||

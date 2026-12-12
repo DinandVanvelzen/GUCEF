@@ -503,6 +503,21 @@ gucef_osservice_pending_status( unsigned long state              ,
     #include <string.h>
     #include <unistd.h>
 
+    /*
+     *  The entry point of the application. On Android the application is a shared library that the glue of the
+     *  activity (gucefANDROIDGLUE) loads and starts through GUCEF_OSMain(), which has to be visible to dlsym():
+     *  GUCEF_EXPORT is empty for clang, so the visibility is given explicitly. main() stays so the same source also
+     *  links as an executable, for tests that run from a shell.
+     */
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID )
+    #define GUCEF_OSMAIN_ENTRY                                                                             \
+    extern "C" __attribute__((visibility("default"))) int GUCEF_OSMain( int argc, char* argv[] );          \
+    int main( int argc, char* argv[] ) { return GUCEF_OSMain( argc, argv ); }                              \
+    extern "C" __attribute__((visibility("default"))) int GUCEF_OSMain( int argc, char* argv[] )
+    #else
+    #define GUCEF_OSMAIN_ENTRY      int main( int argc, char* argv[] )
+    #endif
+
     #define GUCEF_OSMAIN_BEGIN_APPTYPE_SIGNALS( appType, deferStopSignals )                            \
                                                                                                        \
     static unsigned char GUCEF_APP_TYPE = appType;                                                     \
@@ -543,8 +558,7 @@ gucef_osservice_pending_status( unsigned long state              ,
         sigaction( signum, &early, GUCEF_NULL );                                                             \
     }                                                                                                  \
                                                                                                        \
-    int                                                                                                \
-    main( int argc, char* argv[] )                                                                     \
+    GUCEF_OSMAIN_ENTRY                                                                                 \
     {                                                                                                  \
         gucef_osmain_install_early_signal_handler( SIGTERM );                                          \
         gucef_osmain_install_early_signal_handler( SIGINT );                                           \

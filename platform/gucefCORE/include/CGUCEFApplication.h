@@ -77,6 +77,13 @@
 #define GUCEF_CORE_CEMSCRIPTENPULSEGENERATORDRIVER_H
 #endif /* GUCEF_CORE_CEMSCRIPTENPULSEGENERATORDRIVER_H ? */
 
+#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID )
+  #ifndef GUCEF_CORE_CANDROIDLOOPERPULSEGENERATORDRIVER_H
+  #include "gucefCORE_CAndroidLooperPulseGeneratorDriver.h"
+  #define GUCEF_CORE_CANDROIDLOOPERPULSEGENERATORDRIVER_H
+  #endif /* GUCEF_CORE_CANDROIDLOOPERPULSEGENERATORDRIVER_H ? */
+#endif
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -235,6 +242,9 @@ class GUCEF_CORE_PUBLIC_CPP CGUCEFApplication : public CTSGNotifier             
     CBusyWaitPulseGeneratorDriver m_busyWaitPulseDriver;
     #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN )
     CEmscriptenPulseGeneratorDriver m_emscriptenPulseDriver;
+    #endif
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID )
+    CAndroidLooperPulseGeneratorDriver m_androidLooperPulseDriver;
     #endif
     UInt32 m_forcedMinimalCycleDeltaInMilliSecs; 
     UInt32 m_desiredMaximumCycleDeltaInMilliSecs;

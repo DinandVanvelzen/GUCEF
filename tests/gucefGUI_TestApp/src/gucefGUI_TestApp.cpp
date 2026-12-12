@@ -85,6 +85,7 @@ GUCEF_OSMAIN_BEGIN
         PerformGuiInputTests();
         PerformGuiArbitrationTests();
         PerformGuiOnScreenKeyboardTests();
+        PerformGuiSoftKeyboardTests();
         PerformGuiSecretInputTests();
         PerformGuiWindowTests();
         PerformGuiGraphicsApiTests();

@@ -45,6 +45,8 @@
     <Module Platform="android">
         <Linker>
             <Dependency Name="dl" Scope="private" />
+            <!-- the looper the event loop waits in -->
+            <Dependency Name="android" Scope="private" />
         </Linker>
     </Module>
     <Module Platform="osx">
@@ -101,6 +103,8 @@
     <Module Platform="Android">
         <Linker>
             <Dependency Name="dl" Scope="private" />
+            <!-- the looper the event loop waits in -->
+            <Dependency Name="android" Scope="private" />
         </Linker>
     </Module>
     <Module Platform="osx">

@@ -366,6 +366,9 @@ class GUCEF_GUI_PUBLIC_CPP CWidget : public CORE::CObservingNotifier
     /** Whether the widget can get the keyboard focus (the Focusable property, and visible and enabled) */
     virtual bool IsFocusable( void ) const;
 
+    /** Whether the content of the widget cannot be edited by the user. A widget with no editable content is read only; text entry widgets are not, unless their ReadOnly property says so. The on-screen keyboard is shown for the focused widget that is not read only. */
+    virtual bool IsReadOnly( void ) const;
+
     /** Whether a left click or Accept on the focused widget makes an ActivatedEvent */
     virtual bool IsActivatable( void ) const;
 

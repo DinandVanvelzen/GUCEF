@@ -98,6 +98,12 @@ class GUCEF_INPUT_PUBLIC_CPP CInputDriver
     virtual bool GetUnicodeForKeyCode( const KeyCode keyCode     ,
                                        const UInt32 keyModifiers ,
                                        UInt32& unicode           ) const;
+
+    /**
+     *  Whether a physical text keyboard (USB, Bluetooth, built in) is attached.
+     *  Drivers that cannot tell keep the default: false.
+     */
+    virtual bool HasHardwareKeyboard( void ) const;
     
     protected:
     friend class CInputController;

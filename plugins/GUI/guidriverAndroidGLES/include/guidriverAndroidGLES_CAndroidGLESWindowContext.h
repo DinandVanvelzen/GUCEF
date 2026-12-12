@@ -72,12 +72,12 @@ namespace GUIDRIVERANDROIDGLES {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The window of an Android app with an OpenGL ES 3 context on it. The native window comes from the
- *  android_app of android_native_app_glue, given as the "android_app" parameter (a pointer as text, the
- *  platform parameter the GUCEF Android glue passes on). Frames are drawn on the pulses of the
+ *  The window of an Android app with an OpenGL ES 3 context on it. The native window is the one of the activity,
+ *  which gucefANDROIDGLUE holds (CAndroidAppContext). Frames are drawn on the pulses of the
  *  application (the frequency of the video settings) and swapped to the screen.
  *
  *  Properties: WINDOW (the ANativeWindow), ANDROID_CONFIG (the AConfiguration of the app), GRAPHICS_API ("GL" or "None"),
+ *  DPI (the density of the screen) and SCALE (the density as a factor of the 160 dpi baseline, 2.0 for 320 dpi),
  *  GL_GETPROCADDRESS, GL_FRAMEBUFFER ("0"), GL_API ("GLES"), GL_VERSION ("3.0"); without a context no GL_* properties.
  *
  *  With the window parameter GraphicsApi None the window makes no EGL display, context or surface: a renderer (Ogre)
@@ -85,12 +85,11 @@ namespace GUIDRIVERANDROIDGLES {
  *  native window; the renderer presents.
  *
  *  The native window of an app goes away when the app goes to the background and a new one comes when it returns. The
- *  window follows the commands of android_native_app_glue for that: it chains itself into android_app::onAppCmd (the
- *  handler that was there is called after it). On APP_CMD_TERM_WINDOW it lets go of its EGL surface (the context stays)
- *  and notifies WindowContextSurfaceLostEvent, while the native window still exists; WINDOW is empty and no frames are
- *  drawn until APP_CMD_INIT_WINDOW, on which it takes the new native window and notifies
- *  WindowContextSurfaceRestoredEvent and WindowContextSizeEvent. APP_CMD_WINDOW_RESIZED, APP_CMD_CONTENT_RECT_CHANGED and
- *  APP_CMD_CONFIG_CHANGED notify WindowContextSizeEvent.
+ *  window follows the events of CAndroidAppContext for that. On WindowDestroyedEvent it lets go of its EGL surface (the
+ *  context stays) and notifies WindowContextSurfaceLostEvent, while the native window still exists; WINDOW is empty and
+ *  no frames are drawn until WindowCreatedEvent, on which it takes the new native window and notifies
+ *  WindowContextSurfaceRestoredEvent and WindowContextSizeEvent. The resize, content rect and configuration events
+ *  notify WindowContextSizeEvent.
  */
 class GUIDRIVERANDROIDGLES_PUBLIC_CPP CAndroidGLESWindowContext : public GUI::CWindowContext
 {
@@ -105,6 +104,13 @@ class GUIDRIVERANDROIDGLES_PUBLIC_CPP CAndroidGLESWindowContext : public GUI::CW
     virtual GUI::UInt32 GetHeight( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     virtual GUI::CString GetProperty( const GUI::CString& propertyName ) const GUCEF_VIRTUAL_OVERRIDE;
+
+    /** The input method of the system, shown through the activity. Whether a hardware keyboard is attached is not asked here */
+    virtual bool HasSoftKeyboard( void ) const GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual bool ShowSoftKeyboard( void ) GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual bool HideSoftKeyboard( void ) GUCEF_VIRTUAL_OVERRIDE;
 
     virtual void SetGuiContext( GUI::TGuiContextPtr& context ) GUCEF_VIRTUAL_OVERRIDE;
 
@@ -126,13 +132,13 @@ class GUIDRIVERANDROIDGLES_PUBLIC_CPP CAndroidGLESWindowContext : public GUI::CW
 
     void Shutdown( void );
 
-    /** The native window goes away (APP_CMD_TERM_WINDOW): the surface on it is let go of; called by the command hook */
+    /** The native window goes away: the surface on it is let go of */
     void OnNativeWindowLost( void );
 
-    /** A native window came (APP_CMD_INIT_WINDOW); called by the command hook */
+    /** A native window came */
     void OnNativeWindowRestored( struct ANativeWindow* window );
 
-    /** The size or the configuration of the native window changed; called by the command hook */
+    /** The size or the configuration of the native window changed */
     void OnNativeWindowChanged( void );
 
     /** Whether the window was made without a graphics context (GraphicsApi None) */
@@ -168,6 +174,7 @@ class GUIDRIVERANDROIDGLES_PUBLIC_CPP CAndroidGLESWindowContext : public GUI::CW
     EGLConfig m_config;
     bool m_graphicsApiNone;
     bool m_vsync;
+    bool m_subscribedToApp;
 };
 
 /*-------------------------------------------------------------------------*/

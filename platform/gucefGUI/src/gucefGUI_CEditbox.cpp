@@ -254,6 +254,15 @@ CEditbox::OnUpdate( UInt32 deltaInMs )
 /*-------------------------------------------------------------------------*/
 
 bool
+CEditbox::IsReadOnly( void ) const
+{GUCEF_TRACE;
+
+    return GetBoolProperty( EWidgetProperty_ReadOnly );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CEditbox::OnDefaultAction( const CORE::CEvent& eventId, CRoutedEventData& eventData )
 {GUCEF_TRACE;
 

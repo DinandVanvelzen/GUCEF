@@ -787,6 +787,14 @@ ResolveVars( const CString& strWithVars )
         resultStr = resultStr.ReplaceSubstr( "$TEMPDIR$", TempDir() );
     if ( resultStr.HasSubstr( "$MODULEDIR$", true ) >= 0 )
         resultStr = resultStr.ReplaceSubstr( "$MODULEDIR$", ModuleDir() );
+    if ( resultStr.HasSubstr( "$APPRESOURCEDIR$", true ) >= 0 )
+    {
+        // the resources shipped with the application, the module dir unless a platform layer says otherwise
+        CString appResourceDir;
+        if ( !TryResolveSpecialDir( SPECIALDIR_APP_RESOURCE_DIR, appResourceDir ) )
+            appResourceDir = ModuleDir();
+        resultStr = resultStr.ReplaceSubstr( "$APPRESOURCEDIR$", appResourceDir );
+    }
     if ( resultStr.HasSubstr( "$CURWORKDIR$", true ) >= 0 )
         resultStr = resultStr.ReplaceSubstr( "$CURWORKDIR$", CurrentWorkingDir() );
     if ( resultStr.HasSubstr( "$CACHEDIR$", true ) >= 0 )
@@ -822,7 +830,7 @@ CString
 UnresolveVars( const CString& path )
 {GUCEF_TRACE;
 
-    static const char* const variables[] = { "$APPCONFIGDIR$", "$APPDATADIR$", "$CACHEDIR$", "$MODULEDIR$", "$TEMPDIR$" };
+    static const char* const variables[] = { "$APPCONFIGDIR$", "$APPDATADIR$", "$APPRESOURCEDIR$", "$CACHEDIR$", "$MODULEDIR$", "$TEMPDIR$" };
 
     CString normalized = path.ReplaceChar( '\\', '/' );
     CString bestVariable;

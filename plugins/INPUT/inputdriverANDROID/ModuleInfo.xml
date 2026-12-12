@@ -1,0 +1,21 @@
+<ModuleInfoEntry>
+    <Module Name="inputdriverANDROID" Type="SharedLibrary" Platform="android" Tags="plugin">
+        <Dependencies>
+            <Dependency Name="gucefINPUT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefANDROIDGLUE" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefINPUT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefANDROIDGLUE" />
+            <Dependency Name="android" />
+        </Linker>
+        <Preprocessor>
+            <Define String="INPUTDRIVERANDROID_BUILD_MODULE" />
+            <Define String="BUILD_GUCEF_INPUT_PLUGIN_DLL" />
+        </Preprocessor>
+    </Module>
+</ModuleInfoEntry>

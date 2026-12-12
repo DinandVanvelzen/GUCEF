@@ -80,6 +80,7 @@ CModuleInfo::CModuleInfo( void )
     , ignoreModule( false )
     , hasIgnoreModule( false )
     , metadata()
+    , androidSettings()
     , m_platformName()
     , m_namesOfDependencies()
     , m_namesOfLogicalDependencies()
@@ -108,6 +109,7 @@ CModuleInfo::CModuleInfo( const CModuleInfo& src )
     , ignoreModule( src.ignoreModule )
     , hasIgnoreModule( src.hasIgnoreModule )
     , metadata( src.metadata )
+    , androidSettings( src.androidSettings )
     , m_platformName( src.m_platformName )
     , m_namesOfDependencies( src.m_namesOfDependencies )
     , m_namesOfLogicalDependencies( src.m_namesOfLogicalDependencies )
@@ -138,6 +140,7 @@ CModuleInfo::CModuleInfo( CModuleInfo&& src ) GUCEF_NOEXCEPT
     , ignoreModule( src.ignoreModule )
     , hasIgnoreModule( src.hasIgnoreModule )
     , metadata( GUCEF_MOVE( src.metadata ) )
+    , androidSettings( GUCEF_MOVE( src.androidSettings ) )
     , m_platformName( GUCEF_MOVE( src.m_platformName ) )
     , m_namesOfDependencies( GUCEF_MOVE( src.m_namesOfDependencies ) )
     , m_namesOfLogicalDependencies( GUCEF_MOVE( src.m_namesOfLogicalDependencies ) )
@@ -178,6 +181,7 @@ CModuleInfo::Clear( void )
     ignoreModule = false;
     hasIgnoreModule = false;
     metadata.Clear();
+    androidSettings.Clear();
 
     m_platformName.Clear();
     m_namesOfDependencies.clear();
@@ -225,6 +229,7 @@ CModuleInfo::Merge( CModuleInfoPtr moduleInfoToMergeIn ,
     MergeStringSet( runtimeDependencies, moduleInfoToMergeIn->runtimeDependencies, true );
 
     totalSuccess = metadata.Merge( moduleInfoToMergeIn->metadata, onConflictOriginalInfoStays ) && totalSuccess;
+    totalSuccess = androidSettings.Merge( moduleInfoToMergeIn->androidSettings, onConflictOriginalInfoStays ) && totalSuccess;
     totalSuccess = linkerSettings.Merge( moduleInfoToMergeIn->linkerSettings, onConflictOriginalInfoStays ) && totalSuccess;
     totalSuccess = compilerSettings.Merge( moduleInfoToMergeIn->compilerSettings, onConflictOriginalInfoStays ) && totalSuccess;
     totalSuccess = preprocessorSettings.Merge( moduleInfoToMergeIn->preprocessorSettings, onConflictOriginalInfoStays ) && totalSuccess;
@@ -479,6 +484,9 @@ CModuleInfo::Deserialize( const CORE::CDataNode& domRootNode                  ,
 
     // Go through all metadata, if any exist
     metadata.Deserialize( *moduleInfoNode, serializableSettings );
+
+    // Go through all Android related settings, if any exist
+    androidSettings.Deserialize( *moduleInfoNode, serializableSettings );
 
     return true;
 }

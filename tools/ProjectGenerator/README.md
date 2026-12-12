@@ -301,6 +301,8 @@ Parameters given on the command line override the `[Bootstrap\Main\AppArgs]` val
 #### CMake Generator
 - `cmakegen:TargetsDir` - Custom targets output directory
 - `cmakegen:GenerateTargetsOnly` - Only generate target files
+- `cmakegen:AndroidPlatform` - The `ANDROID_PLATFORM` of the Android presets (default `android-26`)
+- `cmakegen:AndroidToolchainFile` - The CMake toolchain file of the Android presets (default `${sourceDir}/projects/CMake/Android.cmake`; a project built on GUCEF points it at the file of its GUCEF checkout, for example `$env{GUCEF_HOME}/projects/CMake/Android.cmake`)
 
 #### CI Helper Generator  
 - `cihelpergen:GenerateGithubActionsWorkflowTargetsYml` - Generate GitHub workflows
@@ -359,11 +361,40 @@ Generator name `conan`. Writes `conanfile.py` into the module root (`projects/CM
 
 Package names are lowercase and follow the Debian names: `gucefCORE` gives `gucefcore`, `dstorepluginJSONPARSER` gives `gucef-dstorepluginjsonparser`. The package id holds the settings `os`, `arch`, `compiler` and `build_type` and the options `shared`, `allocator` (1 standard, 2 diagnostic), `memtrack_debug` and `memtrack_release`: a consumer with other settings or options gets another package id, and `conan` reports the binary as missing instead of linking an incompatible one. Header locations have the package type `header-library` and no settings, except `gucefHeaders`, which keeps the allocator and memtracking options because `gucef_config.h` is generated from them. The requires between modules are ranges (`[>=V <1]`) of the versions that `projects/CI/scripts/ci_package_plan.py` computes for the Debian packages; scratch versions are required exactly. The package `gucef-cmake-dev` (`projects/CI/conan/gucef-cmake-dev`) holds the build files of `projects/CMake` and is required by `gucefHeaders`.
 
+#### Android Gradle Generator
+Generator name `androidgradle`. Writes the Gradle project of every module that has an `<Android><App>` element in its `ModuleInfo.xml` (see [Android apps](#android-apps)): `settings.gradle.kts`, `build.gradle.kts`, `gradle.properties`, `src/main/AndroidManifest.xml` and `.gitignore`, in `<OutputDir>/<Project>_exe_<Module>/` (the name of the CMake target of the module). The Gradle project drives the generated CMake project through the NDK toolchain and packages the native libraries, the Java sources and the assets of the module and of everything it depends on into an APK. The module is flattened for `android64`; the closure is that of its dependencies and runtime dependencies. Paths in the output are relative; the roots of dependency projects (see [Project Dependencies](#project-dependencies)) are read from `PROJECT_ROOT_<NAME>` or `<NAME>_HOME` at Gradle time.
+- `androidgradlegen:OutputDir` - Output directory (default `<output dir>/projects/Android/gradle`)
+- `androidgradlegen:BuildDir` - Gradle build dir and CMake staging dir (default `<output dir>/common/bin/android`)
+- `androidgradlegen:VersionsFile` - Required: the `versions.properties` with the pinned versions (`projects/Android/versions.properties`). Without it nothing is generated and an error is logged
+
 #### Premake Generators
 - `premake4gen:TemplateDir` - Template directory for Premake4
 - `premake5gen:TemplateDir` - Template directory for Premake5
 - `premake4gen:PM4OutputDir` - Premake4 output directory
 - `premake5gen:PM5OutputDir` - Premake5 output directory
+
+## Android apps
+
+A module becomes an Android app with an `<Android>` element in its `ModuleInfo.xml`. The module itself is an `Executable` on the other platforms and a `SharedLibrary` on Android (an entry with `Platform="android"` and `Type="SharedLibrary"`): the glue module `gucefANDROIDGLUE` loads the library and calls its `GUCEF_OSMain` (exported by `GUCEF_OSMAIN_BEGIN`). All elements are optional except `App` for a module that is an app:
+
+```xml
+<Android>
+  <App ApplicationId="com.example.app" Label="Example" Activity="com.vanvelzensoftware.gucef.GucefActivity"
+       VersionCode="1" VersionName="0.1.0" MinSdk="26" Orientation="sensorLandscape" Assets="config" />
+  <JavaSources Path="java" />
+  <MavenDependency Coordinate="androidx.games:games-activity:$gamesActivityVersion$" />
+  <Permission Name="android.permission.INTERNET" />
+  <Permission Name="android.permission.ACCESS_LOCAL_NETWORK" Runtime="true" />
+</Android>
+```
+
+- `App`: `ApplicationId` (required), `Label`, `Activity` (default `com.vanvelzensoftware.gucef.GucefActivity`), `VersionCode` (default 1), `VersionName` (default the `SemVer` of the module), `MinSdk` (default from the versions file), `Orientation` (default `unspecified`), `Assets` (a directory of the module, copied to `bin/` of the app resource directory `$APPRESOURCEDIR$`).
+- `JavaSources`: a directory of the module with Java sources, relative to the module root. Every module in the closure of the app can have one.
+- `MavenDependency`: an `implementation` dependency of the APK. `$name$` is replaced by the value of the key `name` of the versions file. Two versions of one `group:artifact` in the closure are an error.
+- `Permission`: a permission of the manifest; `Runtime="true"` makes the activity request it at start.
+- Every module in the closure with a `data/` directory has it copied to `data/<module>` of the app resource directory.
+
+Entries with a `Platform` merge into the module entry as for the other elements: sets are united, `Runtime` is ORed, and the scalar fields of `App` of the module entry win unless empty.
 
 ## Project Dependencies
 

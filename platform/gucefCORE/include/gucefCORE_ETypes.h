@@ -116,7 +116,8 @@ enum ESpecialDirs
     SPECIALDIR_MY_FAVORITES_DIR  ,
     SPECIALDIR_MY_DOWNLOADS_DIR  ,
     SPECIALDIR_CACHE_DIR         ,  /**< per user data that can be made again: Local AppData on Windows, $XDG_CACHE_HOME (~/.cache) on Linux */
-    SPECIALDIR_APP_CONFIG_DIR       /**< per user settings of applications: Roaming AppData (%APPDATA%) on Windows, $XDG_CONFIG_HOME (~/.config) on Linux */
+    SPECIALDIR_APP_CONFIG_DIR    ,  /**< per user settings of applications: Roaming AppData (%APPDATA%) on Windows, $XDG_CONFIG_HOME (~/.config) on Linux */
+    SPECIALDIR_APP_RESOURCE_DIR     /**< the directory with the resources (configuration, data) shipped with the application: the module dir; the directory the assets of the apk are extracted to on Android */
 };
 typedef enum ESpecialDirs TSpecialDirs;
 

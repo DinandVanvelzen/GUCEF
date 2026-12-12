@@ -183,6 +183,9 @@ class GUCEF_INPUT_PUBLIC_CPP CInputController : public CORE::CTSGNotifier
      */
     void SubscribeToAllMice( CORE::CObserver* mouseObserver );
 
+    /** Whether a driver reports a physical text keyboard (USB, Bluetooth, built in) */
+    bool HasHardwareKeyboard( void ) const;
+
     /**
      *  Provides access to the plugin manager for input driver plugins
      */

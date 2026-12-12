@@ -94,6 +94,11 @@
 #define GUCEF_PROJECTGEN_CANDROIDMAKEFILEGENERATOR_H
 #endif /* GUCEF_PROJECTGEN_CANDROIDMAKEFILEGENERATOR_H ? */
 
+#ifndef GUCEF_PROJECTGEN_CANDROIDGRADLEPROJECTGENERATOR_H
+#include "gucefProjectGen_CAndroidGradleProjectGenerator.h"
+#define GUCEF_PROJECTGEN_CANDROIDGRADLEPROJECTGENERATOR_H
+#endif /* GUCEF_PROJECTGEN_CANDROIDGRADLEPROJECTGENERATOR_H ? */
+
 #ifndef GUCEF_PROJECTGEN_CPREMAKE4PROJECTGENERATOR_H
 #include "gucefProjectGen_CPremake4ProjectGenerator.h"
 #define GUCEF_PROJECTGEN_CPREMAKE4PROJECTGENERATOR_H
@@ -426,6 +431,15 @@ ProjectGenerator::PerformWork( void )
                                                       outputDir                  ,
                                                       addToolCompileTimeToOutput ,
                                                       m_params                   );
+        }
+        else
+        if ( (*i).Lowercase() == "androidgradle" )
+        {
+            CAndroidGradleProjectGenerator androidGradleGenerator;
+            androidGradleGenerator.GenerateProject( *projectInfo.GetPointerAlways()                ,
+                                                    outputDir                  ,
+                                                    addToolCompileTimeToOutput ,
+                                                    m_params                   );
         }
         else
         if ( (*i).Lowercase() == "cmake" )

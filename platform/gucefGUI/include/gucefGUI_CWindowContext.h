@@ -119,6 +119,18 @@ class GUCEF_GUI_PUBLIC_CPP CWindowContext : public CORE::CObservingNotifier
     virtual bool SetSystemCursorShape( TCursorShape shape );
 
     /**
+     *  Whether the window can show an on-screen keyboard (the input method of the system, as touch screen devices have):
+     *  false by default, windows of a desktop or of an application without a display have none
+     */
+    virtual bool HasSoftKeyboard( void ) const;
+
+    /** Shows the on-screen keyboard of the window; false when it has none */
+    virtual bool ShowSoftKeyboard( void );
+
+    /** Hides the on-screen keyboard of the window; false when it has none */
+    virtual bool HideSoftKeyboard( void );
+
+    /**
      *  Shows the pointer of the system, with the shape (CGUIContext::SetSystemCursorShape()) of the GUI layer that takes the
      *  pointer (the highest that takes it, CGUIContext::IsTakingPointerInput(), else the lowest), unless that layer draws a
      *  picture of its own (CGUIContext::SetCursor()). The window is asked only when that changes

@@ -1282,6 +1282,15 @@ CTextEditor::HandleKey( INPUT::KeyCode keyCode, UInt32 modifiers )
 /*-------------------------------------------------------------------------*/
 
 bool
+CTextEditor::IsReadOnly( void ) const
+{GUCEF_TRACE;
+
+    return GetBoolProperty( EWidgetProperty_ReadOnly );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CTextEditor::OnDefaultAction( const CORE::CEvent& eventId, CRoutedEventData& eventData )
 {GUCEF_TRACE;
 

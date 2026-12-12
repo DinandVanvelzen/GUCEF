@@ -87,6 +87,8 @@ class GUCEF_INPUT_PUBLIC_CPP CInputDriverPlugin : public CInputDriver   ,
 
     virtual CString GetName( void ) const;
 
+    virtual bool HasHardwareKeyboard( void ) const;
+
     protected:
 
     virtual bool OnUpdate( const UInt64 tickcount               ,
@@ -191,7 +193,7 @@ class GUCEF_INPUT_PUBLIC_CPP CInputDriverPlugin : public CInputDriver   ,
 
     void* m_sohandle;
     void* m_plugdata;
-    CORE::TDefaultFuncPtr m_fptable[ 8 ];
+    CORE::TDefaultFuncPtr m_fptable[ 9 ];    /**< see the INPUTDRIVERPLUG_ enum in the source */
     CORE::TPluginMetaDataStoragePtr m_metaData;
 };
 
