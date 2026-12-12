@@ -832,6 +832,29 @@ GenerateCMakeListsFilePlatformFilesSection( const CModuleInfoEntryPtr& moduleInf
 
 /*---------------------------------------------------------------------------*/
 
+/**
+ *  Whether the name is that of a platform which a build is for, as opposed to a name for a group of platforms or for
+ *  a kind of platform (android, linux, mswin, unix, ...). The CMake variable of a group is also set in the builds of
+ *  its platforms.
+ */
+static bool
+IsSpecificPlatformName( const CORE::CString& platformName )
+{GUCEF_TRACE;
+
+    return KnownPlatforms::Win32 == platformName         ||
+           KnownPlatforms::Win64 == platformName         ||
+           KnownPlatforms::Linux32 == platformName       ||
+           KnownPlatforms::Linux64 == platformName       ||
+           KnownPlatforms::Android32 == platformName     ||
+           KnownPlatforms::Android64 == platformName     ||
+           KnownPlatforms::Emscripten32 == platformName  ||
+           KnownPlatforms::Emscripten64 == platformName  ||
+           "osx" == platformName                         ||
+           "ios" == platformName;
+}
+
+/*---------------------------------------------------------------------------*/
+
 CORE::CString
 GenerateCMakeListsFilePlatformFilesSection( const CModuleInfoEntryPtr& moduleInfoEntry )
 {GUCEF_TRACE;
@@ -839,14 +862,31 @@ GenerateCMakeListsFilePlatformFilesSection( const CModuleInfoEntryPtr& moduleInf
     bool hasPlatformHeaderFiles = false;
     bool hasPlatformSourceFiles = false;
 
+    // The platforms are tested in one if-elseif chain, of which only the first branch that applies is used. The
+    // platforms a build is for go first, so a build is not taken by the branch of a group it is part of (ANDROID
+    // is set in every build with the NDK toolchain). That branch only has what is known of the group as such, and
+    // not what is known of android64 specifically.
+    CORE::CStringVector orderedPlatforms;
+    const TModuleInfoPtrMap& modulesPerPlatform = moduleInfoEntry->GetModulesPerPlatform();
+    for ( int pass=0; pass<2; ++pass )
+    {
+        TModuleInfoPtrMap::const_iterator p = modulesPerPlatform.begin();
+        while ( p != modulesPerPlatform.end() )
+        {
+            if ( ( 0 == pass ) == IsSpecificPlatformName( (*p).first ) )
+                orderedPlatforms.push_back( (*p).first );
+            ++p;
+        }
+    }
+
     CORE::CString sectionContent;
     bool firstPlatform = true;
-    TModuleInfoPtrMap::const_iterator i = moduleInfoEntry->GetModulesPerPlatform().begin();
-    while ( i != moduleInfoEntry->GetModulesPerPlatform().end() )
+    CORE::CStringVector::const_iterator i = orderedPlatforms.begin();
+    while ( i != orderedPlatforms.end() )
     {
         CORE::CString headerSection;
         CORE::CString sourceSection;
-        const CORE::CString& platformName = (*i).first;
+        const CORE::CString& platformName = (*i);
 
         if ( KnownPlatforms::AllPlatforms != platformName && !platformName.IsNULLOrEmpty() )
         {
@@ -2106,6 +2146,11 @@ WriteCMakeListsFilesToDisk( const CProjectInfo& projectInfo  ,
         if ( moduleInfoEntry->IsExternalModule() )
         {
             GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "No CMakeLists.txt for module " + moduleInfoEntry->GetConsensusName() + ", it comes from a package or another project" );
+        }
+        else
+        if ( IsBinaryPackageOnlyModule( moduleInfoEntry ) )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "No CMakeLists.txt for module " + moduleInfoEntry->GetConsensusName() + ", it only describes binary packages" );
         }
         else
         if ( !moduleInfoEntry->HasOnlyLogicalModuleType() )

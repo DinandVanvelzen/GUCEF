@@ -1070,17 +1070,17 @@ MergeModuleInfoEntries( const TStringToModuleInfoEntryPtrMap& moduleInfoEntriesT
 
 /*-------------------------------------------------------------------------*/
 
-bool
-MergeAllModuleInfoForPlatform( const TModuleInfoEntryPtrSet& allInfo  ,
-                               const CORE::CString& platform          ,
-                               TModuleInfoPtrVector& allMergedInfo    ,
-                               TModuleInfoEntryPairVector& mergeLinks )
+static bool
+MergeAllModuleInfoForPlatformInOrder( const TModuleInfoEntryPtrVector& allInfo ,
+                                      const CORE::CString& platform            ,
+                                      TModuleInfoPtrVector& allMergedInfo      ,
+                                      TModuleInfoEntryPairVector& mergeLinks   )
 {GUCEF_TRACE;
 
     allMergedInfo.clear();
 
     TModuleInfoEntryPtrVector indexMap;
-    TModuleInfoEntryPtrSet::const_iterator i = allInfo.begin();
+    TModuleInfoEntryPtrVector::const_iterator i = allInfo.begin();
     while ( i != allInfo.end() )
     {
         // For each module we create a merged platform specific module
@@ -1111,24 +1111,44 @@ MergeAllModuleInfoForPlatform( const TModuleInfoEntryPtrSet& allInfo  ,
 /*---------------------------------------------------------------------------*/
 
 bool
+MergeAllModuleInfoForPlatform( const TModuleInfoEntryPtrSet& allInfo  ,
+                               const CORE::CString& platform          ,
+                               TModuleInfoPtrVector& allMergedInfo    ,
+                               TModuleInfoEntryPairVector& mergeLinks )
+{GUCEF_TRACE;
+
+    // The order of a set of pointers is the order of the memory addresses, which differs between runs: the modules
+    // go in the order of their names instead
+    TStringToModuleInfoEntryPtrMap byName;
+    TModuleInfoEntryPtrSet::const_iterator i = allInfo.begin();
+    while ( i != allInfo.end() )
+    {
+        if ( !(*i).IsNULL() )
+            byName[ (*i)->GetConsensusName() ] = (*i);
+        ++i;
+    }
+    return MergeAllModuleInfoForPlatform( byName, platform, allMergedInfo, mergeLinks );
+}
+
+/*---------------------------------------------------------------------------*/
+
+bool
 MergeAllModuleInfoForPlatform( const TStringToModuleInfoEntryPtrMap& allInfo ,
                                const CORE::CString& platform                 ,
                                TModuleInfoPtrVector& allMergedInfo           ,
                                TModuleInfoEntryPairVector& mergeLinks        )
 {GUCEF_TRACE;
 
-    TModuleInfoEntryPtrSet infoPtrs;
+    // The modules go in the order of their names, so the output does not depend on the memory addresses
+    TModuleInfoEntryPtrVector ordered;
     TStringToModuleInfoEntryPtrMap::const_iterator i = allInfo.begin();
     while ( i != allInfo.end() )
     {
-        infoPtrs.insert( (*i).second );
+        ordered.push_back( (*i).second );
         ++i;
     }
 
-    return MergeAllModuleInfoForPlatform( infoPtrs      ,
-                                          platform      ,
-                                          allMergedInfo ,
-                                          mergeLinks    );
+    return MergeAllModuleInfoForPlatformInOrder( ordered, platform, allMergedInfo, mergeLinks );
 }
 
 /*---------------------------------------------------------------------------*/
@@ -1369,6 +1389,18 @@ IsModuleBuiltForPlatform( const CModuleInfoEntryPtr& moduleInfoEntry ,
         ++i;
     }
     return false;
+}
+
+/*---------------------------------------------------------------------------*/
+
+bool
+IsBinaryPackageOnlyModule( const CModuleInfoEntryPtr& moduleInfoEntry )
+{GUCEF_TRACE;
+
+    if ( moduleInfoEntry.IsNULL() )
+        return false;
+    return moduleInfoEntry->HasAnyModuleInfoWithModuleType( MODULETYPE_BINARY_PACKAGE ) &&
+           !IsModuleBuiltForPlatform( moduleInfoEntry, KnownPlatforms::AllPlatforms );
 }
 
 /*---------------------------------------------------------------------------*/

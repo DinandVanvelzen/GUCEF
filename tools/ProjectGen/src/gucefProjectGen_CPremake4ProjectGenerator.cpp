@@ -1328,6 +1328,7 @@ WritePremake4ModuleFilesToDisk( const CProjectInfo& projectInfo       ,
         const CModuleInfoEntryPtr& moduleInfoEntry = (*i).second;
         TModuleType allPlatformsType = moduleInfoEntry->GetModuleType( AllPlatforms );
         if ( !moduleInfoEntry->IsExternalModule()                       &&
+             !IsBinaryPackageOnlyModule( moduleInfoEntry )                 &&
              ( MODULETYPE_HEADER_INCLUDE_LOCATION != allPlatformsType )    &&
              ( MODULETYPE_HEADER_INTEGRATE_LOCATION != allPlatformsType )  &&
              ( MODULETYPE_CODE_INTEGRATE_LOCATION != allPlatformsType )    )

@@ -559,6 +559,97 @@ PerformAndroidGradleTests( void )
         ERRORHERE;
     }
     GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Generator: instructions for a group of platforms reach the branch of the group, and binary package definitions get no build files" )
+    try
+    {
+        ASSERT_TRUE( EnsureXmlCodecIsAvailable() );
+
+        CORE::CString rootDir = CORE::CombinePath( CORE::TempDir(), "ProjectGen_TestApp_GroupPlatformInstructions" );
+        CORE::DeleteDir( rootDir, true );
+        CORE::CString loaderDir = CORE::CombinePath( rootDir, "LoaderLib" );
+        CORE::CString sharedDir = CORE::CombinePath( CORE::CombinePath( rootDir, "SharedFiles" ), "android" );
+        CORE::CString packagesDir = CORE::CombinePath( rootDir, "Packages" );
+        // a module that takes files of android from elsewhere: some for every platform, some for android
+        ASSERT_TRUE( WriteTestFile( loaderDir, "ModuleInfo.xml",
+                                    "<ModuleInfoEntry>\n"
+                                    "    <Module Name=\"LoaderLib\" Type=\"SharedLibrary\" Platform=\"All\" >\n"
+                                    "    </Module>\n"
+                                    "    <Module Platform=\"android\" >\n"
+                                    "        <Linker>\n"
+                                    "            <Dependency Name=\"log\" />\n"
+                                    "        </Linker>\n"
+                                    "    </Module>\n"
+                                    "</ModuleInfoEntry>\n" ) );
+        ASSERT_TRUE( WriteTestFile( CORE::CombinePath( loaderDir, "src" ), "loader.cpp", "/* source */\n" ) );
+        ASSERT_TRUE( WriteTestFile( CORE::CombinePath( CORE::CombinePath( loaderDir, "src" ), "android" ), "native.cpp", "/* source */\n" ) );
+        ASSERT_TRUE( WriteTestFile( loaderDir, "ProjectGenInstructions.xml",
+                                    "<PROJECTGENERATOR>\n"
+                                    "    <INCLUDES PLATFORM=\"ALL\">\n"
+                                    "        <ITEM NAME=\"../SharedFiles/android/everywhere_android.cpp\" TYPE=\"FILE\" />\n"
+                                    "    </INCLUDES>\n"
+                                    "    <INCLUDES PLATFORM=\"android\">\n"
+                                    "        <ITEM NAME=\"../SharedFiles/android/only_android.cpp\" TYPE=\"FILE\" />\n"
+                                    "    </INCLUDES>\n"
+                                    "</PROJECTGENERATOR>\n" ) );
+        ASSERT_TRUE( WriteTestFile( sharedDir, "everywhere_android.cpp", "/* source */\n" ) );
+        ASSERT_TRUE( WriteTestFile( sharedDir, "only_android.cpp", "/* source */\n" ) );
+        // two binary package definitions in one dir, which build nothing
+        ASSERT_TRUE( WriteTestFile( packagesDir, "ModuleInfo.xml",
+                                    "<root>\n"
+                                    "<ModuleInfoEntry>\n"
+                                    "    <Module Name=\"PackageA\" Type=\"BinaryPackage\" Platform=\"win64\" >\n"
+                                    "        <Includes Source=\"Self\" >\n"
+                                    "            <Include Path=\"include\" />\n"
+                                    "        </Includes>\n"
+                                    "    </Module>\n"
+                                    "</ModuleInfoEntry>\n"
+                                    "<ModuleInfoEntry>\n"
+                                    "    <Module Name=\"PackageB\" Type=\"BinaryPackage\" Platform=\"android\" >\n"
+                                    "        <Includes Source=\"Self\" >\n"
+                                    "            <Include Path=\"include\" />\n"
+                                    "        </Includes>\n"
+                                    "    </Module>\n"
+                                    "</ModuleInfoEntry>\n"
+                                    "</root>\n" ) );
+
+        PROJECTGEN::CProjectInfoPtr projectInfo = GatherAndroidTestProject( rootDir );
+        ASSERT_TRUE( !projectInfo.IsNULL() );
+        if ( projectInfo.IsNULL() )
+            return;
+
+        CORE::CValueList params;
+        params.Set( "cmakegen:TargetsDir", CORE::CombinePath( rootDir, "targets" ) );
+        params.Set( "androidmakegen:TargetsDir", CORE::CombinePath( rootDir, "androidtargets" ) );
+        PROJECTGEN::CCMakeProjectGenerator cmakeGenerator;
+        ASSERT_TRUE( cmakeGenerator.GenerateProject( *projectInfo, rootDir, false, params ) );
+        PROJECTGEN::CAndroidMakefileGenerator androidMakeGenerator;
+        ASSERT_TRUE( androidMakeGenerator.GenerateProject( *projectInfo, rootDir, false, params ) );
+
+        // a build with the NDK toolchain has ANDROID and ANDROID64 set and takes the first branch of the chain that applies:
+        // the branch of the platform comes before the branch of the group, and has the files for every platform and the
+        // files for android
+        CORE::CString cmakeLists = LoadFile( CORE::CombinePath( loaderDir, "CMakeLists.txt" ) );
+        ASSERT_FALSE( cmakeLists.IsNULLOrEmpty() );
+        CORE::Int32 android32Branch = cmakeLists.HasSubstr( "if (ANDROID32)\n", true );
+        CORE::Int32 android64Branch = cmakeLists.HasSubstr( "elseif (ANDROID64)\n", true );
+        CORE::Int32 androidBranch = cmakeLists.HasSubstr( "elseif (ANDROID)\n", true );
+        ASSERT_TRUE( android32Branch >= 0 && android64Branch > android32Branch && androidBranch > android64Branch );
+        CORE::CString android64Section = cmakeLists.SubstrFromRange( (UInt32) android64Branch, (UInt32) androidBranch );
+        ASSERT_TRUE( Has( android64Section, "everywhere_android.cpp" ) );
+        ASSERT_TRUE( Has( android64Section, "only_android.cpp" ) );
+        ASSERT_TRUE( Has( android64Section, "native.cpp" ) );
+
+        // nothing is built for a binary package, so a dir that holds only their definitions gets no build files
+        ASSERT_FALSE( CORE::FileExists( CORE::CombinePath( packagesDir, "CMakeLists.txt" ) ) );
+        ASSERT_FALSE( CORE::FileExists( CORE::CombinePath( packagesDir, "Android.mk" ) ) );
+        ASSERT_TRUE( CORE::FileExists( CORE::CombinePath( loaderDir, "Android.mk" ) ) );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
 }
 
 /*-------------------------------------------------------------------------//

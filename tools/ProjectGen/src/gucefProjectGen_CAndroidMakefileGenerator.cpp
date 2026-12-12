@@ -574,9 +574,11 @@ CreateAndroidMakefileOnDiskForModule( const CProjectInfo& projectInfo           
 
     if ( ( MODULETYPE_HEADER_INCLUDE_LOCATION == moduleInfo.moduleType )   ||
          ( MODULETYPE_HEADER_INTEGRATE_LOCATION == moduleInfo.moduleType ) ||
-         ( MODULETYPE_CODE_INTEGRATE_LOCATION == moduleInfo.moduleType )    )
+         ( MODULETYPE_CODE_INTEGRATE_LOCATION == moduleInfo.moduleType )   ||
+         ( MODULETYPE_BINARY_PACKAGE == moduleInfo.moduleType )             )
     {
-        // this module type does not require processing here
+        // this module type does not require processing here: a binary package is fetched from its feed, it has
+        // nothing to build and no makefile of its own
         return true;
     }
 
@@ -764,9 +766,11 @@ GenerateContentForAndroidProjectMakefile( const CProjectInfo& projectInfo       
     for ( size_t m=0; m<modulesInBuildOrder.size(); ++m )
     {
         const CModuleInfoPtr& currentModule = modulesInBuildOrder[ m ];
+        // A binary package is not built here and has no Android.mk to include: the modules that depend on it get its paths
         if ( ( MODULETYPE_HEADER_INCLUDE_LOCATION != currentModule->moduleType )   &&
              ( MODULETYPE_HEADER_INTEGRATE_LOCATION != currentModule->moduleType ) &&
-             ( MODULETYPE_CODE_INTEGRATE_LOCATION != currentModule->moduleType )    )
+             ( MODULETYPE_CODE_INTEGRATE_LOCATION != currentModule->moduleType )   &&
+             ( MODULETYPE_BINARY_PACKAGE != currentModule->moduleType )             )
         {
             // Get relative path from the outputDir to the other module
             const CModuleInfoEntryPtr fullModuleInfo = FindModuleInfoEntryForMergedInfo( mergeLinks, currentModule );

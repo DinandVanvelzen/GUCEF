@@ -668,6 +668,18 @@ IsModuleBuiltForPlatform( const CModuleInfoEntryPtr& moduleInfoEntry ,
 
 /*-------------------------------------------------------------------------*/
 
+/**
+ *  Whether the module only describes binary packages: a BinaryPackage definition for one or more platforms and a
+ *  binary for none. Such a module has nothing to build, so no build file is written into its dir. Several of them
+ *  can share one dir (the definitions of the system SDK packages of a dependencies dir), which no single build
+ *  file of that dir could describe.
+ */
+GUCEF_PROJECTGEN_PUBLIC_CPP
+bool
+IsBinaryPackageOnlyModule( const CModuleInfoEntryPtr& moduleInfoEntry );
+
+/*-------------------------------------------------------------------------*/
+
 GUCEF_PROJECTGEN_PUBLIC_CPP
 const CModuleInfoEntryPtr
 GetModuleInfoEntry( const TModuleInfoEntryPtrVector& moduleInfoEntries ,

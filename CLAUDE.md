@@ -50,9 +50,8 @@ standard, include directories or platforms: change the inputs and regenerate. Do
    3. Review `git status` and `git diff`. The generator rewrites the files of every module it scans, so the result can
       also hold changes of modules you did not touch (drift from earlier hand edits or other work). Keep the files of
       the modules you changed and the aggregate lists insofar they reflect your change; restore the rest with
-      `git checkout -- <file>` unless a full regeneration is the intent. Check the library type of modules with
-      per-platform types (for example the Android `StaticLibrary` entries of `OgreRenderSystem_GLES2` and
-      `OgreRenderSystem_Vulkan`): the generator has been seen to drop or add `STATIC` in `add_library` between runs.
+      `git checkout -- <file>` unless a full regeneration is the intent. Two runs over the same tree give the same
+      files (except the `InputFingerprint` of `Project.xml`); a file that differs between two runs is a generator bug.
    4. Build the targets that changed: `cmake -G Ninja -S projects/CMake/targets/GUCEF_exe_<target> -B common/bin/CBNINJA_<target>
       -DCMAKE_BUILD_TYPE=debug -DBUILD_SHARED_LIBS=ON -DCMAKE_POLICY_VERSION_MINIMUM=3.5` and `ninja -C common/bin/CBNINJA_<target>`.
 

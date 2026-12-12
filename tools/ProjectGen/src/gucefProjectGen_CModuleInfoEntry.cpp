@@ -1594,11 +1594,20 @@ CModuleInfoEntry::Deserialize( const CORE::CDataNode& domRootNode               
     // Stored project information has each module definition under its exact platform, see CProjectInfo::Serialize()
     bool platformKeysAreExact = domRootNode.GetAttributeValue( "PlatformKeysAreExact" ).AsBool( false, true );
 
-    const CORE::CDataNode::TConstDataNodeSet moduleInfoNodes = domRootNode.FindChildrenOfType( "Module" );
+    // The definitions are applied in the order of the file: a platform takes the module type of the first definition
+    // that has one for it. A set of node pointers would order them by memory address, which differs between runs.
+    GUCEF::vector< const CORE::CDataNode* > moduleInfoNodes;
+    CORE::CDataNode::const_iterator c = domRootNode.ConstBegin();
+    while ( c != domRootNode.ConstEnd() )
+    {
+        if ( (*c)->GetName() == "Module" )
+            moduleInfoNodes.push_back( (*c) );
+        ++c;
+    }
     if ( moduleInfoNodes.size() == 0 ) 
         return false;
 
-    CORE::CDataNode::TConstDataNodeSet::const_iterator n = moduleInfoNodes.begin();
+    GUCEF::vector< const CORE::CDataNode* >::const_iterator n = moduleInfoNodes.begin();
     while ( n != moduleInfoNodes.end() )
     {
         CModuleInfoPtr moduleInfoForPlatform = CModuleInfo::CreateSharedObj();
