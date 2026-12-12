@@ -20,8 +20,8 @@ set( HEADER_FILES
   include/TestCode_VFSFileLoadUnloadTest.h
   include/TestCueBinArchive.h
   include/TestFileSystemAccess.h
-  include/TestFileSystemSymlinks.h
   include/TestFileSystemArchiveConformance.h
+  include/TestFileSystemSymlinks.h
   include/TestIso9660Archive.h
   include/TestItvArchive.h
   include/TestLibArchive.h
@@ -59,8 +59,8 @@ set( SOURCE_FILES
   src/TestCode_VFSFileLoadUnloadTest.cpp
   src/TestCueBinArchive.cpp
   src/TestFileSystemAccess.cpp
-  src/TestFileSystemSymlinks.cpp
   src/TestFileSystemArchiveConformance.cpp
+  src/TestFileSystemSymlinks.cpp
   src/TestIso9660Archive.cpp
   src/TestItvArchive.cpp
   src/TestLibArchive.cpp
@@ -135,7 +135,7 @@ if ( LINUX64 )
 endif( LINUX64 )
 
 if ( OSX )
-  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include/osx )
+  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/src/osx )
 endif( OSX )
 
 if ( WIN32 )

@@ -57,8 +57,10 @@ set( HEADER_FILES
   include/gucefCOM_CIMcpClientTransport.h
   include/gucefCOM_CIMcpJobResultBuilder.h
   include/gucefCOM_CIMcpPrompt.h
+  include/gucefCOM_CIMcpProtocolRevision.h
   include/gucefCOM_CIMcpResource.h
   include/gucefCOM_CIMcpResourceTemplate.h
+  include/gucefCOM_CIMcpRevisionCall.h
   include/gucefCOM_CIMcpTool.h
   include/gucefCOM_CIMcpTransport.h
   include/gucefCOM_CIServiceAdminHandler.h
@@ -90,16 +92,13 @@ set( HEADER_FILES
   include/gucefCOM_CMcpCallScope.h
   include/gucefCOM_CMcpChannel.h
   include/gucefCOM_CMcpClient.h
-  include/gucefCOM_CMcpLineClientTransport.h
-  include/gucefCOM_CMcpStdioClientTransport.h
-  include/gucefCOM_CMcpTcpClientTransport.h
-  include/gucefCOM_CMcpRpcClientTransport.h
   include/gucefCOM_CMcpClientSettings.h
   include/gucefCOM_CMcpClientTaskConsumer.h
   include/gucefCOM_CMcpClientTaskData.h
   include/gucefCOM_CMcpClientToolResult.h
   include/gucefCOM_CMcpConfigurableAccessPolicy.h
   include/gucefCOM_CMcpContent.h
+  include/gucefCOM_CMcpHeaderRules.h
   include/gucefCOM_CMcpImplementationInfo.h
   include/gucefCOM_CMcpInputRequired.h
   include/gucefCOM_CMcpJobBridge.h
@@ -108,17 +107,15 @@ set( HEADER_FILES
   include/gucefCOM_CMcpJobWaiter.h
   include/gucefCOM_CMcpJsonLinesAuditLog.h
   include/gucefCOM_CMcpLegacySession.h
-  include/gucefCOM_CIMcpProtocolRevision.h
-  include/gucefCOM_CIMcpRevisionCall.h
-  include/gucefCOM_CMcpHeaderRules.h
-  include/gucefCOM_CMcpProtocolRevisionRegistry.h
-  include/gucefCOM_CMcpProtocolRevision_2025_11_25.h
-  include/gucefCOM_CMcpProtocolRevision_2026_07_28.h
+  include/gucefCOM_CMcpLineClientTransport.h
   include/gucefCOM_CMcpOperationTask.h
   include/gucefCOM_CMcpPrincipal.h
   include/gucefCOM_CMcpPromptDescriptor.h
   include/gucefCOM_CMcpPromptRegistry.h
   include/gucefCOM_CMcpPromptResult.h
+  include/gucefCOM_CMcpProtocolRevisionRegistry.h
+  include/gucefCOM_CMcpProtocolRevision_2025_11_25.h
+  include/gucefCOM_CMcpProtocolRevision_2026_07_28.h
   include/gucefCOM_CMcpRegistryBase.h
   include/gucefCOM_CMcpRequestContext.h
   include/gucefCOM_CMcpRequestMeta.h
@@ -126,20 +123,23 @@ set( HEADER_FILES
   include/gucefCOM_CMcpResourceContents.h
   include/gucefCOM_CMcpResourceDescriptor.h
   include/gucefCOM_CMcpResourceRegistry.h
+  include/gucefCOM_CMcpRpcClientTransport.h
   include/gucefCOM_CMcpRpcRelay.h
   include/gucefCOM_CMcpRpcTransport.h
   include/gucefCOM_CMcpSchemaBuilder.h
   include/gucefCOM_CMcpServer.h
   include/gucefCOM_CMcpServerSettings.h
+  include/gucefCOM_CMcpStdioClientTransport.h
   include/gucefCOM_CMcpStdioTransport.h
-  include/gucefCOM_CMcpTransportSetup.h
   include/gucefCOM_CMcpStreamChannel.h
   include/gucefCOM_CMcpSubscription.h
+  include/gucefCOM_CMcpTcpClientTransport.h
   include/gucefCOM_CMcpTcpTransport.h
   include/gucefCOM_CMcpToolDescriptor.h
   include/gucefCOM_CMcpToolJobs.h
   include/gucefCOM_CMcpToolRegistry.h
   include/gucefCOM_CMcpToolResult.h
+  include/gucefCOM_CMcpTransportSetup.h
   include/gucefCOM_CMdnsDiscoveryClient.h
   include/gucefCOM_CMimeCodec.h
   include/gucefCOM_CMimeComposeOptions.h
@@ -222,6 +222,8 @@ set( SOURCE_FILES
   src/gucefCOM_CIIrcTransport.cpp
   src/gucefCOM_CIMcpClientTransport.cpp
   src/gucefCOM_CIMcpJobResultBuilder.cpp
+  src/gucefCOM_CIMcpProtocolRevision.cpp
+  src/gucefCOM_CIMcpRevisionCall.cpp
   src/gucefCOM_CIMcpTransport.cpp
   src/gucefCOM_CIServiceAdminHandler.cpp
   src/gucefCOM_CIcmpRttProbe.cpp
@@ -252,16 +254,13 @@ set( SOURCE_FILES
   src/gucefCOM_CMcpCallScope.cpp
   src/gucefCOM_CMcpChannel.cpp
   src/gucefCOM_CMcpClient.cpp
-  src/gucefCOM_CMcpLineClientTransport.cpp
-  src/gucefCOM_CMcpStdioClientTransport.cpp
-  src/gucefCOM_CMcpTcpClientTransport.cpp
-  src/gucefCOM_CMcpRpcClientTransport.cpp
   src/gucefCOM_CMcpClientSettings.cpp
   src/gucefCOM_CMcpClientTaskConsumer.cpp
   src/gucefCOM_CMcpClientTaskData.cpp
   src/gucefCOM_CMcpClientToolResult.cpp
   src/gucefCOM_CMcpConfigurableAccessPolicy.cpp
   src/gucefCOM_CMcpContent.cpp
+  src/gucefCOM_CMcpHeaderRules.cpp
   src/gucefCOM_CMcpImplementationInfo.cpp
   src/gucefCOM_CMcpInputRequired.cpp
   src/gucefCOM_CMcpJobBridge.cpp
@@ -270,17 +269,15 @@ set( SOURCE_FILES
   src/gucefCOM_CMcpJobWaiter.cpp
   src/gucefCOM_CMcpJsonLinesAuditLog.cpp
   src/gucefCOM_CMcpLegacySession.cpp
-  src/gucefCOM_CIMcpProtocolRevision.cpp
-  src/gucefCOM_CIMcpRevisionCall.cpp
-  src/gucefCOM_CMcpHeaderRules.cpp
-  src/gucefCOM_CMcpProtocolRevisionRegistry.cpp
-  src/gucefCOM_CMcpProtocolRevision_2025_11_25.cpp
-  src/gucefCOM_CMcpProtocolRevision_2026_07_28.cpp
+  src/gucefCOM_CMcpLineClientTransport.cpp
   src/gucefCOM_CMcpOperationTask.cpp
   src/gucefCOM_CMcpPrincipal.cpp
   src/gucefCOM_CMcpPromptDescriptor.cpp
   src/gucefCOM_CMcpPromptRegistry.cpp
   src/gucefCOM_CMcpPromptResult.cpp
+  src/gucefCOM_CMcpProtocolRevisionRegistry.cpp
+  src/gucefCOM_CMcpProtocolRevision_2025_11_25.cpp
+  src/gucefCOM_CMcpProtocolRevision_2026_07_28.cpp
   src/gucefCOM_CMcpRegistryBase.cpp
   src/gucefCOM_CMcpRequestContext.cpp
   src/gucefCOM_CMcpRequestMeta.cpp
@@ -288,20 +285,23 @@ set( SOURCE_FILES
   src/gucefCOM_CMcpResourceContents.cpp
   src/gucefCOM_CMcpResourceDescriptor.cpp
   src/gucefCOM_CMcpResourceRegistry.cpp
+  src/gucefCOM_CMcpRpcClientTransport.cpp
   src/gucefCOM_CMcpRpcRelay.cpp
   src/gucefCOM_CMcpRpcTransport.cpp
   src/gucefCOM_CMcpSchemaBuilder.cpp
   src/gucefCOM_CMcpServer.cpp
   src/gucefCOM_CMcpServerSettings.cpp
+  src/gucefCOM_CMcpStdioClientTransport.cpp
   src/gucefCOM_CMcpStdioTransport.cpp
-  src/gucefCOM_CMcpTransportSetup.cpp
   src/gucefCOM_CMcpStreamChannel.cpp
   src/gucefCOM_CMcpSubscription.cpp
+  src/gucefCOM_CMcpTcpClientTransport.cpp
   src/gucefCOM_CMcpTcpTransport.cpp
   src/gucefCOM_CMcpToolDescriptor.cpp
   src/gucefCOM_CMcpToolJobs.cpp
   src/gucefCOM_CMcpToolRegistry.cpp
   src/gucefCOM_CMcpToolResult.cpp
+  src/gucefCOM_CMcpTransportSetup.cpp
   src/gucefCOM_CMdnsDiscoveryClient.cpp
   src/gucefCOM_CMimeCodec.cpp
   src/gucefCOM_CMimeComposeOptions.cpp

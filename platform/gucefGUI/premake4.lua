@@ -502,7 +502,7 @@ configuration( { "LINUX64" } )
 includedirs( { "../gucefCORE/include/linux" } )
 
 configuration( { "OSX" } )
-includedirs( { "../gucefCORE/include/osx" } )
+includedirs( { "../gucefCORE/src/osx" } )
 
 configuration( { "WIN32" } )
 includedirs( { "../gucefCOMCORE/include/mswin", "../gucefCORE/include/mswin", "../gucefMT/include/mswin", "../gucefWEB/include/mswin" } )

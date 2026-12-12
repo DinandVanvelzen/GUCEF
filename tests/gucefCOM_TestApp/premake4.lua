@@ -59,18 +59,18 @@ files( {
   "include/TestMcpClient.h",
   "include/TestMcpClientFixtures.h",
   "include/TestMcpClientSupport.h",
+  "include/TestMcpClientTransports.h",
   "include/TestMcpCore.h",
   "include/TestMcpJobs.h",
   "include/TestMcpLegacy.h",
-  "include/TestMcpRevisions.h",
-  "include/TestMcpTransportSetup.h",
-  "include/TestMcpClientTransports.h",
   "include/TestMcpPolicy.h",
   "include/TestMcpRegistry.h",
+  "include/TestMcpRevisions.h",
   "include/TestMcpStdio.h",
   "include/TestMcpSupport.h",
   "include/TestMcpTcp.h",
   "include/TestMcpToolKit.h",
+  "include/TestMcpTransportSetup.h",
   "include/TestMime.h",
   "include/TestNatTraversal.h",
   "include/TestPop3Client.h",
@@ -94,17 +94,17 @@ files( {
   "src/TestMailParsers.cpp",
   "src/TestMailSetup.cpp",
   "src/TestMcpClient.cpp",
+  "src/TestMcpClientTransports.cpp",
   "src/TestMcpCore.cpp",
   "src/TestMcpJobs.cpp",
   "src/TestMcpLegacy.cpp",
-  "src/TestMcpRevisions.cpp",
-  "src/TestMcpTransportSetup.cpp",
-  "src/TestMcpClientTransports.cpp",
   "src/TestMcpPolicy.cpp",
   "src/TestMcpRegistry.cpp",
+  "src/TestMcpRevisions.cpp",
   "src/TestMcpStdio.cpp",
   "src/TestMcpTcp.cpp",
   "src/TestMcpToolKit.cpp",
+  "src/TestMcpTransportSetup.cpp",
   "src/TestMime.cpp",
   "src/TestNatTraversal.cpp",
   "src/TestPop3Client.cpp",
@@ -134,7 +134,7 @@ configuration( { "LINUX64" } )
 includedirs( { "../../platform/gucefCOMCORE/include/linux", "../../platform/gucefCORE/include/linux" } )
 
 configuration( { "OSX" } )
-includedirs( { "../../platform/gucefCOMCORE/include/osx", "../../platform/gucefCORE/include/osx" } )
+includedirs( { "../../platform/gucefCOMCORE/include/osx", "../../platform/gucefCOMCORE/src", "../../platform/gucefCOMCORE/src/osx", "../../platform/gucefCORE/src/osx" } )
 
 configuration( { "WIN32" } )
 includedirs( { "../../platform/gucefCOMCORE/include/mswin", "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin" } )

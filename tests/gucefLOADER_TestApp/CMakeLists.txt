@@ -126,7 +126,7 @@ if ( MSWIN )
 endif( MSWIN )
 
 if ( OSX )
-  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include/ ../../platform/gucefCORE/include/c_api/ ../../platform/gucefCORE/include/osx )
+  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include/ ../../platform/gucefCORE/include/c_api/ ../../platform/gucefCORE/src/osx )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include/ )
 endif( OSX )
 

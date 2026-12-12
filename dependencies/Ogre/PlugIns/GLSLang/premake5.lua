@@ -61,12 +61,12 @@ configuration( { "ANDROID32" } )
 
 
 configuration( { "ANDROID32" } )
-kind( "SharedLib" )
+kind( "StaticLib" )
 configuration( { "ANDROID64" } )
 
 
 configuration( { "ANDROID64" } )
-kind( "SharedLib" )
+kind( "StaticLib" )
 configuration( { "LINUX32" } )
 
 
@@ -96,7 +96,7 @@ links( { "Ogre", "glslang" } )
 
 
 configuration( { "ANDROID32" } )
-defines( { "MODULE_IS_PLUGIN=1", "MODULE_NAME=OgrePlugin_GLSLangProgramManager", "MODULE_SEMVER=14_6_3_0", "OGRE_GCC_VISIBILITY", "Plugin_GLSLangProgramManager_EXPORTS" } )
+defines( { "MODULE_API_PREFIX=OgrePlugin_GLSLangProgramManager", "MODULE_IS_PLUGIN=1", "MODULE_NAME=OgrePlugin_GLSLangProgramManager", "MODULE_SEMVER=14_6_3_0", "OGRE_GCC_VISIBILITY", "Plugin_GLSLangProgramManager_EXPORTS" } )
 
 configuration( { "ANDROID64" } )
 links( { "Ogre", "glslang" } )
@@ -106,7 +106,7 @@ links( { "Ogre", "glslang" } )
 
 
 configuration( { "ANDROID64" } )
-defines( { "MODULE_IS_PLUGIN=1", "MODULE_NAME=OgrePlugin_GLSLangProgramManager", "MODULE_SEMVER=14_6_3_0", "OGRE_GCC_VISIBILITY", "Plugin_GLSLangProgramManager_EXPORTS" } )
+defines( { "MODULE_API_PREFIX=OgrePlugin_GLSLangProgramManager", "MODULE_IS_PLUGIN=1", "MODULE_NAME=OgrePlugin_GLSLangProgramManager", "MODULE_SEMVER=14_6_3_0", "OGRE_GCC_VISIBILITY", "Plugin_GLSLangProgramManager_EXPORTS" } )
 
 configuration( { "LINUX32" } )
 links( { "Ogre", "glslang" } )

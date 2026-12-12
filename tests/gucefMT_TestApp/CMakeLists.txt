@@ -13,6 +13,7 @@
 
 set( HEADER_FILES 
   include/TestAtomic.h
+  include/TestBoundedQueue.h
   include/TestLockBenchmark.h
   include/TestMutex.h
   include/TestOwnerThreadIds.h
@@ -21,13 +22,13 @@ set( HEADER_FILES
   include/TestSemaphore.h
   include/TestSlotDataExchange.h
   include/TestSpscQueue.h
-  include/TestBoundedQueue.h
   include/TestThreadData.h
   include/TestThreadIdentity.h
 )
 
 set( SOURCE_FILES 
   src/TestAtomic.cpp
+  src/TestBoundedQueue.cpp
   src/TestLockBenchmark.cpp
   src/TestMutex.cpp
   src/TestOwnerThreadIds.cpp
@@ -36,7 +37,6 @@ set( SOURCE_FILES
   src/TestSemaphore.cpp
   src/TestSlotDataExchange.cpp
   src/TestSpscQueue.cpp
-  src/TestBoundedQueue.cpp
   src/TestThreadData.cpp
   src/TestThreadIdentity.cpp
   src/gucefMT_TestApp.cpp
@@ -84,7 +84,7 @@ if ( LINUX64 )
 endif( LINUX64 )
 
 if ( OSX )
-  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include/osx )
+  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/src/osx )
 endif( OSX )
 
 if ( WIN32 )

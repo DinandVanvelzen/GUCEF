@@ -56,8 +56,8 @@ files( {
   "include/TestCode_VFSFileLoadUnloadTest.h",
   "include/TestCueBinArchive.h",
   "include/TestFileSystemAccess.h",
-  "include/TestFileSystemSymlinks.h",
   "include/TestFileSystemArchiveConformance.h",
+  "include/TestFileSystemSymlinks.h",
   "include/TestIso9660Archive.h",
   "include/TestItvArchive.h",
   "include/TestLibArchive.h",
@@ -99,8 +99,8 @@ files( {
   "src/TestCode_VFSFileLoadUnloadTest.cpp",
   "src/TestCueBinArchive.cpp",
   "src/TestFileSystemAccess.cpp",
-  "src/TestFileSystemSymlinks.cpp",
   "src/TestFileSystemArchiveConformance.cpp",
+  "src/TestFileSystemSymlinks.cpp",
   "src/TestIso9660Archive.cpp",
   "src/TestItvArchive.cpp",
   "src/TestLibArchive.cpp",
@@ -149,7 +149,7 @@ configuration( { "LINUX64" } )
 includedirs( { "../../platform/gucefCORE/include/linux" } )
 
 configuration( { "OSX" } )
-includedirs( { "../../platform/gucefCORE/include/osx" } )
+includedirs( { "../../platform/gucefCORE/src/osx" } )
 
 configuration( { "WIN32" } )
 includedirs( { "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin" } )

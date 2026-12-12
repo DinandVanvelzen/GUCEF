@@ -128,8 +128,8 @@ endif( MSWIN )
 
 if ( OSX )
   GUCEF_dependency_include_directories( hiredis ../../dependencies/hiredis )
-  GUCEF_dependency_include_directories( gucefCOMCORE ../../platform/gucefCOMCORE/include/osx )
-  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include/osx )
+  GUCEF_dependency_include_directories( gucefCOMCORE ../../platform/gucefCOMCORE/include/osx ../../platform/gucefCOMCORE/src ../../platform/gucefCOMCORE/src/osx )
+  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/src/osx )
 endif( OSX )
 
 if ( WIN32 )

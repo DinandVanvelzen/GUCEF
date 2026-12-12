@@ -23,18 +23,18 @@ set( HEADER_FILES
   include/TestMcpClient.h
   include/TestMcpClientFixtures.h
   include/TestMcpClientSupport.h
+  include/TestMcpClientTransports.h
   include/TestMcpCore.h
   include/TestMcpJobs.h
   include/TestMcpLegacy.h
-  include/TestMcpRevisions.h
-  include/TestMcpTransportSetup.h
-  include/TestMcpClientTransports.h
   include/TestMcpPolicy.h
   include/TestMcpRegistry.h
+  include/TestMcpRevisions.h
   include/TestMcpStdio.h
   include/TestMcpSupport.h
   include/TestMcpTcp.h
   include/TestMcpToolKit.h
+  include/TestMcpTransportSetup.h
   include/TestMime.h
   include/TestNatTraversal.h
   include/TestPop3Client.h
@@ -54,17 +54,17 @@ set( SOURCE_FILES
   src/TestMailParsers.cpp
   src/TestMailSetup.cpp
   src/TestMcpClient.cpp
+  src/TestMcpClientTransports.cpp
   src/TestMcpCore.cpp
   src/TestMcpJobs.cpp
   src/TestMcpLegacy.cpp
-  src/TestMcpRevisions.cpp
-  src/TestMcpTransportSetup.cpp
-  src/TestMcpClientTransports.cpp
   src/TestMcpPolicy.cpp
   src/TestMcpRegistry.cpp
+  src/TestMcpRevisions.cpp
   src/TestMcpStdio.cpp
   src/TestMcpTcp.cpp
   src/TestMcpToolKit.cpp
+  src/TestMcpTransportSetup.cpp
   src/TestMime.cpp
   src/TestNatTraversal.cpp
   src/TestPop3Client.cpp
@@ -125,8 +125,8 @@ if ( LINUX64 )
 endif( LINUX64 )
 
 if ( OSX )
-  GUCEF_dependency_include_directories( gucefCOMCORE ../../platform/gucefCOMCORE/include/osx )
-  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include/osx )
+  GUCEF_dependency_include_directories( gucefCOMCORE ../../platform/gucefCOMCORE/include/osx ../../platform/gucefCOMCORE/src ../../platform/gucefCOMCORE/src/osx )
+  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/src/osx )
 endif( OSX )
 
 if ( WIN32 )

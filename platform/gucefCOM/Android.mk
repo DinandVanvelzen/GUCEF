@@ -61,6 +61,8 @@ LOCAL_SRC_FILES := \
   src/gucefCOM_CIIrcTransport.cpp \
   src/gucefCOM_CIMcpClientTransport.cpp \
   src/gucefCOM_CIMcpJobResultBuilder.cpp \
+  src/gucefCOM_CIMcpProtocolRevision.cpp \
+  src/gucefCOM_CIMcpRevisionCall.cpp \
   src/gucefCOM_CIMcpTransport.cpp \
   src/gucefCOM_CIServiceAdminHandler.cpp \
   src/gucefCOM_CIcmpRttProbe.cpp \
@@ -97,6 +99,7 @@ LOCAL_SRC_FILES := \
   src/gucefCOM_CMcpClientToolResult.cpp \
   src/gucefCOM_CMcpConfigurableAccessPolicy.cpp \
   src/gucefCOM_CMcpContent.cpp \
+  src/gucefCOM_CMcpHeaderRules.cpp \
   src/gucefCOM_CMcpImplementationInfo.cpp \
   src/gucefCOM_CMcpInputRequired.cpp \
   src/gucefCOM_CMcpJobBridge.cpp \
@@ -105,11 +108,15 @@ LOCAL_SRC_FILES := \
   src/gucefCOM_CMcpJobWaiter.cpp \
   src/gucefCOM_CMcpJsonLinesAuditLog.cpp \
   src/gucefCOM_CMcpLegacySession.cpp \
+  src/gucefCOM_CMcpLineClientTransport.cpp \
   src/gucefCOM_CMcpOperationTask.cpp \
   src/gucefCOM_CMcpPrincipal.cpp \
   src/gucefCOM_CMcpPromptDescriptor.cpp \
   src/gucefCOM_CMcpPromptRegistry.cpp \
   src/gucefCOM_CMcpPromptResult.cpp \
+  src/gucefCOM_CMcpProtocolRevisionRegistry.cpp \
+  src/gucefCOM_CMcpProtocolRevision_2025_11_25.cpp \
+  src/gucefCOM_CMcpProtocolRevision_2026_07_28.cpp \
   src/gucefCOM_CMcpRegistryBase.cpp \
   src/gucefCOM_CMcpRequestContext.cpp \
   src/gucefCOM_CMcpRequestMeta.cpp \
@@ -117,19 +124,23 @@ LOCAL_SRC_FILES := \
   src/gucefCOM_CMcpResourceContents.cpp \
   src/gucefCOM_CMcpResourceDescriptor.cpp \
   src/gucefCOM_CMcpResourceRegistry.cpp \
+  src/gucefCOM_CMcpRpcClientTransport.cpp \
   src/gucefCOM_CMcpRpcRelay.cpp \
   src/gucefCOM_CMcpRpcTransport.cpp \
   src/gucefCOM_CMcpSchemaBuilder.cpp \
   src/gucefCOM_CMcpServer.cpp \
   src/gucefCOM_CMcpServerSettings.cpp \
+  src/gucefCOM_CMcpStdioClientTransport.cpp \
   src/gucefCOM_CMcpStdioTransport.cpp \
   src/gucefCOM_CMcpStreamChannel.cpp \
   src/gucefCOM_CMcpSubscription.cpp \
+  src/gucefCOM_CMcpTcpClientTransport.cpp \
   src/gucefCOM_CMcpTcpTransport.cpp \
   src/gucefCOM_CMcpToolDescriptor.cpp \
   src/gucefCOM_CMcpToolJobs.cpp \
   src/gucefCOM_CMcpToolRegistry.cpp \
   src/gucefCOM_CMcpToolResult.cpp \
+  src/gucefCOM_CMcpTransportSetup.cpp \
   src/gucefCOM_CMdnsDiscoveryClient.cpp \
   src/gucefCOM_CMimeCodec.cpp \
   src/gucefCOM_CMimeComposeOptions.cpp \

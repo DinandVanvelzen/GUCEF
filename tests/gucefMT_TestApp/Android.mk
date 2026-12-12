@@ -22,6 +22,7 @@ LOCAL_MODULE := gucefMT_TestApp
 
 LOCAL_SRC_FILES := \
   src/TestAtomic.cpp \
+  src/TestBoundedQueue.cpp \
   src/TestLockBenchmark.cpp \
   src/TestMutex.cpp \
   src/TestOwnerThreadIds.cpp \
@@ -30,7 +31,6 @@ LOCAL_SRC_FILES := \
   src/TestSemaphore.cpp \
   src/TestSlotDataExchange.cpp \
   src/TestSpscQueue.cpp \
-  src/TestBoundedQueue.cpp \
   src/TestThreadData.cpp \
   src/TestThreadIdentity.cpp \
   src/gucefMT_TestApp.cpp

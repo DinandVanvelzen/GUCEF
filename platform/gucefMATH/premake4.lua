@@ -258,7 +258,7 @@ configuration( { "LINUX64" } )
 includedirs( { "../gucefCORE/include/linux" } )
 
 configuration( { "OSX" } )
-includedirs( { "../gucefCORE/include/osx" } )
+includedirs( { "../gucefCORE/src/osx" } )
 
 configuration( { "WIN32" } )
 includedirs( { "../gucefCORE/include/mswin", "../gucefMT/include/mswin" } )

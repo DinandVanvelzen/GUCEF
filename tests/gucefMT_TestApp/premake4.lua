@@ -49,6 +49,7 @@ configuration( {} )
 vpaths { ["Headers"] = { "**.h", "**.hpp", "**.hxx" } }
 files( {
   "include/TestAtomic.h",
+  "include/TestBoundedQueue.h",
   "include/TestLockBenchmark.h",
   "include/TestMutex.h",
   "include/TestOwnerThreadIds.h",
@@ -57,7 +58,6 @@ files( {
   "include/TestSemaphore.h",
   "include/TestSlotDataExchange.h",
   "include/TestSpscQueue.h",
-  "include/TestBoundedQueue.h",
   "include/TestThreadData.h",
   "include/TestThreadIdentity.h"
  } )
@@ -68,6 +68,7 @@ configuration( {} )
 vpaths { ["Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
 files( {
   "src/TestAtomic.cpp",
+  "src/TestBoundedQueue.cpp",
   "src/TestLockBenchmark.cpp",
   "src/TestMutex.cpp",
   "src/TestOwnerThreadIds.cpp",
@@ -76,7 +77,6 @@ files( {
   "src/TestSemaphore.cpp",
   "src/TestSlotDataExchange.cpp",
   "src/TestSpscQueue.cpp",
-  "src/TestBoundedQueue.cpp",
   "src/TestThreadData.cpp",
   "src/TestThreadIdentity.cpp",
   "src/gucefMT_TestApp.cpp"
@@ -99,7 +99,7 @@ configuration( { "LINUX64" } )
 includedirs( { "../../platform/gucefCORE/include/linux" } )
 
 configuration( { "OSX" } )
-includedirs( { "../../platform/gucefCORE/include/osx" } )
+includedirs( { "../../platform/gucefCORE/src/osx" } )
 
 configuration( { "WIN32" } )
 includedirs( { "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin" } )

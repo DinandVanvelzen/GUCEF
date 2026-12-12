@@ -14,6 +14,7 @@ dependencies/ufbx/*
 dependencies/zziplib/*
 platform/gucefANIMATION/*
 platform/gucefASSETSTORE/*
+platform/gucefAUDIO/*
 platform/gucefAUTH/*
 platform/gucefCOM/*
 platform/gucefCOMCORE/*

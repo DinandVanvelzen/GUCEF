@@ -91,7 +91,7 @@ configuration( { "LINUX64" } )
 includedirs( { "../../../platform/gucefCOMCORE/include/linux", "../../../platform/gucefCORE/include/linux" } )
 
 configuration( { "OSX" } )
-includedirs( { "../../../platform/gucefCOMCORE/include/osx", "../../../platform/gucefCORE/include/osx" } )
+includedirs( { "../../../platform/gucefCOMCORE/include/osx", "../../../platform/gucefCOMCORE/src", "../../../platform/gucefCOMCORE/src/osx", "../../../platform/gucefCORE/src/osx" } )
 
 configuration( { "WIN32" } )
 includedirs( { "../../../platform/gucefCOMCORE/include/mswin", "../../../platform/gucefCORE/include/mswin", "../../../platform/gucefMT/include/mswin" } )

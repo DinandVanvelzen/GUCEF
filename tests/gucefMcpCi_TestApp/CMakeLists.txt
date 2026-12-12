@@ -86,6 +86,11 @@ if ( LINUX64 )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include/linux )
 endif( LINUX64 )
 
+if ( OSX )
+  GUCEF_dependency_include_directories( gucefCOMCORE ../../platform/gucefCOMCORE/include/osx ../../platform/gucefCOMCORE/src ../../platform/gucefCOMCORE/src/osx )
+  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/src/osx )
+endif( OSX )
+
 if ( WIN32 )
   GUCEF_dependency_include_directories( gucefCOMCORE ../../platform/gucefCOMCORE/include/mswin )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include/mswin )

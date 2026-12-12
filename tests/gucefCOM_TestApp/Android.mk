@@ -28,14 +28,17 @@ LOCAL_SRC_FILES := \
   src/TestMailParsers.cpp \
   src/TestMailSetup.cpp \
   src/TestMcpClient.cpp \
+  src/TestMcpClientTransports.cpp \
   src/TestMcpCore.cpp \
   src/TestMcpJobs.cpp \
   src/TestMcpLegacy.cpp \
   src/TestMcpPolicy.cpp \
   src/TestMcpRegistry.cpp \
+  src/TestMcpRevisions.cpp \
   src/TestMcpStdio.cpp \
   src/TestMcpTcp.cpp \
   src/TestMcpToolKit.cpp \
+  src/TestMcpTransportSetup.cpp \
   src/TestMime.cpp \
   src/TestNatTraversal.cpp \
   src/TestPop3Client.cpp \

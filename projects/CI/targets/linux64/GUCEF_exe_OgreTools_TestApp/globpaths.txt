@@ -14,6 +14,7 @@ dependencies/Ogre/include/*
 dependencies/assimp/*
 dependencies/pugixml/*
 dependencies/zlib/*
+platform/gucefAUDIO/*
 platform/gucefCORE/*
 platform/gucefGEOMETRY/*
 platform/gucefIMAGE/*

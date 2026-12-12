@@ -135,7 +135,7 @@ configuration( { "LINUX64" } )
 includedirs( { "../../../dependencies/zlib", "../../../platform/gucefCORE/include/linux" } )
 
 configuration( { "OSX" } )
-includedirs( { "../../../dependencies/zlib", "../../../platform/gucefCORE/include/osx" } )
+includedirs( { "../../../dependencies/zlib", "../../../platform/gucefCORE/src/osx" } )
 
 configuration( { "WIN32" } )
 includedirs( { "../../../dependencies/zlib", "../../../platform/gucefCORE/include/mswin", "../../../platform/gucefMT/include/mswin" } )

@@ -130,8 +130,8 @@ if ( LINUX64 )
 endif( LINUX64 )
 
 if ( OSX )
-  GUCEF_dependency_include_directories( gucefCOMCORE ../gucefCOMCORE/include/osx )
-  GUCEF_dependency_include_directories( gucefCORE ../gucefCORE/include/osx )
+  GUCEF_dependency_include_directories( gucefCOMCORE ../gucefCOMCORE/include/osx ../gucefCOMCORE/src ../gucefCOMCORE/src/osx )
+  GUCEF_dependency_include_directories( gucefCORE ../gucefCORE/src/osx )
 endif( OSX )
 
 if ( WIN32 )
