@@ -259,6 +259,11 @@
 #ifndef PNG_IMPEXP
 #  ifdef PNG_BUILD_DLL
 #     define PNG_IMPEXP PNG_DLL_EXPORT
+#  elif defined(PNG_USE_DLL) && defined(__GNUC__) && __GNUC__ >= 4 && \
+        !defined(_WIN32) && !defined(__CYGWIN__)
+      /* GUCEF local patch: GUCEF builds the shared libpng with PNG_USE_DLL and compiles with -fvisibility=hidden,
+       * the API needs default visibility to be exported from the shared library */
+#     define PNG_IMPEXP __attribute__((visibility("default")))
 #  else
       /* Not building a DLL, or the DLL doesn't require specific export
        * definitions.

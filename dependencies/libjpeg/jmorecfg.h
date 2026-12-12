@@ -254,6 +254,10 @@ typedef unsigned int JDIMENSION;
     /* a reference to a GLOBAL function: */
     #define EXTERN(type)		extern type
   #endif
+#elif defined(__GNUC__) && __GNUC__ >= 4 && defined(LIBJPEG_EXPORTS) && !defined(_WIN32) && !defined(__CYGWIN__)
+  /* GUCEF local patch: GUCEF compiles with -fvisibility=hidden, the API needs default visibility to be exported from the shared library */
+  #define GLOBAL(type)		__attribute__((visibility("default"))) type
+  #define EXTERN(type)		extern __attribute__((visibility("default"))) type
 #else
   /* a function referenced thru EXTERNs: */
   #define GLOBAL(type)		type

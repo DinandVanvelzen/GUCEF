@@ -5543,6 +5543,7 @@ static float powf_lim(float a, float b, float limup)
 {
   return (b>limup || b < -limup)?0.f:powf(a,b);
 }
+// DV edit: named powf64 upstream; glibc declares a function powf64, so the static function and its callers use dcraw_powf64
 static float dcraw_powf64(float a, float b)
 {
   return powf_lim(a,b,64.f);

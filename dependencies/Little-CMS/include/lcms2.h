@@ -234,6 +234,10 @@ typedef int                  cmsBool;
 #       define CMSEXPORT
 #       define CMSAPI
 #  endif
+#elif defined(__GNUC__) && __GNUC__ >= 4 && (defined(CMS_DLL) || defined(CMS_DLL_BUILD))
+// GUCEF local patch: GUCEF compiles with -fvisibility=hidden, the API needs default visibility to be exported from the shared library
+# define CMSEXPORT
+# define CMSAPI __attribute__((visibility("default")))
 #else
 # define CMSEXPORT
 # define CMSAPI

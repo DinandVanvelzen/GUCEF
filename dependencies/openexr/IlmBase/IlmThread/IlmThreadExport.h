@@ -40,6 +40,10 @@
 	    #define ILMTHREAD_EXPORT __declspec(dllimport)
 	    #define ILMTHREAD_EXPORT_CONST extern __declspec(dllimport)
     #endif
+#elif defined(__GNUC__) && __GNUC__ >= 4 && !defined(_WIN32)
+    // GUCEF local patch: GUCEF compiles with -fvisibility=hidden, the API needs default visibility to be exported from the shared library
+    #define ILMTHREAD_EXPORT __attribute__((visibility("default")))
+    #define ILMTHREAD_EXPORT_CONST extern __attribute__((visibility("default"))) const
 #else
     #define ILMTHREAD_EXPORT
     #define ILMTHREAD_EXPORT_CONST extern const

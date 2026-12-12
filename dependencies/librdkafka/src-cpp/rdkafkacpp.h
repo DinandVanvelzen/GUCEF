@@ -77,7 +77,14 @@ typedef SSIZE_T ssize_t;
 #endif
 #endif
 #else
+/* GUCEF local patch: GUCEF builds with -fvisibility=hidden, so the public API is
+ * marked for default visibility to be exported from the shared library. */
+#undef RD_EXPORT
+#if !defined(LIBRDKAFKA_STATICLIB) && (defined(__GNUC__) || defined(__clang__))
+#define RD_EXPORT __attribute__((visibility("default")))
+#else
 #define RD_EXPORT
+#endif
 #endif
 
 /**@endcond*/

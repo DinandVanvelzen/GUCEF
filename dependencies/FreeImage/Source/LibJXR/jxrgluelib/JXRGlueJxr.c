@@ -27,7 +27,7 @@
 //
 //*@@@---@@@@******************************************************************
 #include <limits.h>
-#include <wchar.h>
+#include <wchar.h> /* DV edit: declares wcslen(), which this file uses */
 #include <JXRGlue.h>
 
 

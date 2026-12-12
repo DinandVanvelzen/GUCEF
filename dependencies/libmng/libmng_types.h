@@ -266,6 +266,11 @@ typedef int boolean;
 #ifdef MNG_STRICT_ANSI
 #undef MNG_STRICT_ANSI                 /* can't do strict-ANSI with this DLL-stuff */
 #endif
+#elif defined(__GNUC__) && __GNUC__ >= 4 && !defined(_WIN32) && \
+      (defined(MNG_BUILD_DLL) || defined(MNG_BUILD_SO) || defined(MNG_USE_DLL) || defined(MNG_USE_SO))
+/* GUCEF local patch: GUCEF compiles with -fvisibility=hidden, the API needs default visibility to be exported from the shared library */
+#define MNG_DECL
+#define MNG_EXT __attribute__((visibility("default")))
 #else
 #define MNG_DECL                       /* dummies for non-DLL */
 #define MNG_EXT

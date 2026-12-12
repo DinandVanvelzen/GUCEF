@@ -488,6 +488,9 @@ typedef long long unsigned int ILuint64;
 	#endif
 #elif __APPLE__
 	#define ILAPI extern
+#elif defined(__GNUC__) && __GNUC__ >= 4 && !defined(IL_STATIC_LIB)
+	/* GUCEF local patch: GUCEF compiles with -fvisibility=hidden, the API needs default visibility to be exported from the shared library */
+	#define ILAPI __attribute__((visibility("default")))
 #else
 	#define ILAPI
 #endif

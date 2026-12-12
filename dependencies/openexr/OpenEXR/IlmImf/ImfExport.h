@@ -40,6 +40,10 @@
 	    #define IMF_EXPORT __declspec(dllimport)
 	    #define IMF_EXPORT_CONST extern __declspec(dllimport)
     #endif
+#elif defined(__GNUC__) && __GNUC__ >= 4 && !defined(_WIN32)
+    // GUCEF local patch: GUCEF compiles with -fvisibility=hidden, the API needs default visibility to be exported from the shared library
+    #define IMF_EXPORT __attribute__((visibility("default")))
+    #define IMF_EXPORT_CONST extern __attribute__((visibility("default"))) const
 #else
     #define IMF_EXPORT
     #define IMF_EXPORT_CONST extern const

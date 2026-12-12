@@ -89,7 +89,13 @@ typedef SSIZE_T ssize_t;
 
 #define RD_UNUSED __attribute__((unused))
 #define RD_INLINE inline
+/* GUCEF local patch: GUCEF builds with -fvisibility=hidden, so the public API is
+ * marked for default visibility to be exported from the shared library. */
+#if !defined(LIBRDKAFKA_STATICLIB) && (defined(__GNUC__) || defined(__clang__))
+#define RD_EXPORT __attribute__((visibility("default")))
+#else
 #define RD_EXPORT
+#endif
 #define RD_DEPRECATED __attribute__((deprecated))
 
 #if defined(__clang__) || defined(__GNUC__) || defined(__GNUG__)

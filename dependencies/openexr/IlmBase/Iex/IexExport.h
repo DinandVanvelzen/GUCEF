@@ -42,6 +42,10 @@
     #define IEX_EXPORT __declspec(dllimport)
     #endif
     #define IEX_EXPORT_CONST
+#elif defined(__GNUC__) && __GNUC__ >= 4 && !defined(_WIN32)
+    // GUCEF local patch: GUCEF compiles with -fvisibility=hidden, the API needs default visibility to be exported from the shared library
+    #define IEX_EXPORT __attribute__((visibility("default")))
+    #define IEX_EXPORT_CONST const
 #else
     #define IEX_EXPORT
     #define IEX_EXPORT_CONST const

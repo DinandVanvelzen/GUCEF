@@ -343,7 +343,7 @@ __zzip_fetch_disk_trailer(int fd, zzip_off_t filesize,
  * to pointer types but we do need only the lower bits in this implementation,
  * so we can just cast the value to a long value.
  */
-_zzip_inline static char* __zzip_aligned4(char* p)
+_zzip_inline static char* __zzip_aligned4(char* p) /* DV edit: static, see the declaration */
 {
 #define aligned4   __zzip_aligned4
     p += ((long)p)&1;            /* warnings about truncation of a "pointer" */
