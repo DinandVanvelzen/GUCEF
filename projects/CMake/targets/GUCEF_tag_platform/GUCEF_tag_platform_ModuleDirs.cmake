@@ -43,3 +43,10 @@ add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../platform/gucefVECTORGF
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../platform/gucefVFS ${CMAKE_BINARY_DIR}/gucefVFS )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../platform/gucefVIDEO ${CMAKE_BINARY_DIR}/gucefVIDEO )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../platform/gucefWEB ${CMAKE_BINARY_DIR}/gucefWEB )
+
+
+if (ANDROID32)
+add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../platform/gucefANDROIDGLUE ${CMAKE_BINARY_DIR}/gucefANDROIDGLUE )
+elseif (ANDROID64)
+add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../platform/gucefANDROIDGLUE ${CMAKE_BINARY_DIR}/gucefANDROIDGLUE )
+endif()

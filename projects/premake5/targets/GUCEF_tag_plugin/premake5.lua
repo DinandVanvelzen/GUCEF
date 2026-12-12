@@ -217,11 +217,12 @@ filter "ANDROID32"
   include( "dependencies/libwebm" )
   include( "dependencies/opus" )
   include( "dependencies/opusfile" )
+  include( "platform/gucefANDROIDGLUE" )
   include( "plugins/AUDIO/audiocodecpluginOGG" )
   include( "plugins/AUDIO/audiodriverAAUDIO" )
   include( "plugins/AUDIO/audiovoicecodecOPUS" )
   include( "plugins/GUI/guidriverAndroidGLES" )
-  include( "plugins/INPUT/inputdriverNANDROID" )
+  include( "plugins/INPUT/inputdriverANDROID" )
   include( "plugins/VIDEO/videocodecpluginWEBM" )
 
 filter "ANDROID64"
@@ -242,11 +243,12 @@ filter "ANDROID64"
   include( "dependencies/libwebm" )
   include( "dependencies/opus" )
   include( "dependencies/opusfile" )
+  include( "platform/gucefANDROIDGLUE" )
   include( "plugins/AUDIO/audiocodecpluginOGG" )
   include( "plugins/AUDIO/audiodriverAAUDIO" )
   include( "plugins/AUDIO/audiovoicecodecOPUS" )
   include( "plugins/GUI/guidriverAndroidGLES" )
-  include( "plugins/INPUT/inputdriverNANDROID" )
+  include( "plugins/INPUT/inputdriverANDROID" )
   include( "plugins/VIDEO/videocodecpluginWEBM" )
 
 filter "ARDUINO"

@@ -172,6 +172,7 @@ tests/assetpluginGODOT_TestApp/*
 tests/assetpluginUNITY_TestApp/*
 tests/assetpluginUNREAL_TestApp/*
 tests/dbpluginPOSTGRESQL_TestApp/*
+tests/gucefANDROIDGLUE_SmokeApp/*
 tests/gucefASSETSTORE_TestApp/*
 tests/gucefAUTHGUI_TestApp/*
 tests/gucefAUTH_TestApp/src//*

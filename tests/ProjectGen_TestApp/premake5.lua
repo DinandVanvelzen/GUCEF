@@ -48,6 +48,7 @@ defines( { "MODULE_CONSENSUS_NAME=ProjectGen_TestApp", "MODULE_NAME=ProjectGen_T
 configuration( {} )
 vpaths { ["Headers"] = { "**.h", "**.hpp", "**.hxx" } }
 files( {
+  "include/TestAndroidGradle.h",
   "include/TestCargoPackages.h",
   "include/TestConanPackages.h",
   "include/TestConanRecipe.h",
@@ -68,6 +69,7 @@ configuration( {} )
 vpaths { ["Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
 files( {
   "src/ProjectGen_TestApp_main.cpp",
+  "src/TestAndroidGradle.cpp",
   "src/TestCargoPackages.cpp",
   "src/TestConanPackages.cpp",
   "src/TestConanRecipe.cpp",

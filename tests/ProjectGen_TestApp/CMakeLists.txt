@@ -12,6 +12,7 @@
 # Configuration for module: ProjectGen_TestApp
 
 set( HEADER_FILES 
+  include/TestAndroidGradle.h
   include/TestCargoPackages.h
   include/TestConanPackages.h
   include/TestConanRecipe.h
@@ -28,6 +29,7 @@ set( HEADER_FILES
 
 set( SOURCE_FILES 
   src/ProjectGen_TestApp_main.cpp
+  src/TestAndroidGradle.cpp
   src/TestCargoPackages.cpp
   src/TestConanPackages.cpp
   src/TestConanRecipe.cpp

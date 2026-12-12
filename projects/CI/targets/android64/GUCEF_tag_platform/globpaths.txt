@@ -1,0 +1,4 @@
+common/include/*
+platform/gucefANDROIDGLUE/*
+platform/gucefCORE/include/*
+platform/gucefMT/include/*

@@ -56,7 +56,7 @@ class GucefModule( ConanFile ):
     # the platforms the module is defined for ("all" or the platform keys of ModuleInfo.xml) and the modules it needs
     gucef_platforms = ( "all", "android32", "android64",  )
     gucef_requires = ( "gucefHeaders",  )
-    gucef_platform_requires = { "android32": ( "gucefCORE", "gucefGUI", "gucefMT", ), "android64": ( "gucefCORE", "gucefGUI", "gucefMT", ),  }
+    gucef_platform_requires = { "android32": ( "gucefANDROIDGLUE", "gucefCORE", "gucefGUI", "gucefMT", ), "android64": ( "gucefANDROIDGLUE", "gucefCORE", "gucefGUI", "gucefMT", ),  }
     # the required modules that are no shared libraries: they have no shared option to pass on to
     gucef_not_shared_requires = ( "gucefHeaders",  )
     # packages that are no modules: the build files, which have no settings or options

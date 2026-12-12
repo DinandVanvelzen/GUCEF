@@ -39,10 +39,10 @@ configuration( {} )
 defines( { "GUCEF_CORE_BUILD_MODULE", "MODULE_CONSENSUS_NAME=gucefCORE", "MODULE_NAME=gucefCORE", "MODULE_SEMVER=0_1_0_0" } )
 
 configuration( { "ANDROID32" } )
-links( { "dl" } )
+links( { "android", "dl" } )
 
 configuration( { "ANDROID64" } )
-links( { "dl" } )
+links( { "android", "dl" } )
 
 configuration( { "LINUX32" } )
 links( { "X11", "dl", "rt" } )
@@ -970,12 +970,22 @@ files( {
 configuration( { "ANDROID32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
-      "include/android/gucefCORE_CAndroidSystemLogger.h"
+      "include/android/gucefCORE_AndroidClipboard.h",
+      "include/android/gucefCORE_CAndroidLooperPulseGeneratorDriver.h",
+      "include/android/gucefCORE_CAndroidPlatform.h",
+      "include/android/gucefCORE_CAndroidSystemLogger.h",
+      "include/android/gucefCORE_CILooperSourceHandler.h",
+      "include/android/gucefCORE_CJniEnvScope.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
-      "src/android/gucefCORE_CAndroidSystemLogger.cpp"
+      "src/android/gucefCORE_AndroidClipboard.cpp",
+      "src/android/gucefCORE_CAndroidLooperPulseGeneratorDriver.cpp",
+      "src/android/gucefCORE_CAndroidPlatform.cpp",
+      "src/android/gucefCORE_CAndroidSystemLogger.cpp",
+      "src/android/gucefCORE_CILooperSourceHandler.cpp",
+      "src/android/gucefCORE_CJniEnvScope.cpp"
     } )
 
 
@@ -983,12 +993,22 @@ configuration( { "ANDROID32" } )
 configuration( { "ANDROID64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
-      "include/android/gucefCORE_CAndroidSystemLogger.h"
+      "include/android/gucefCORE_AndroidClipboard.h",
+      "include/android/gucefCORE_CAndroidLooperPulseGeneratorDriver.h",
+      "include/android/gucefCORE_CAndroidPlatform.h",
+      "include/android/gucefCORE_CAndroidSystemLogger.h",
+      "include/android/gucefCORE_CILooperSourceHandler.h",
+      "include/android/gucefCORE_CJniEnvScope.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
-      "src/android/gucefCORE_CAndroidSystemLogger.cpp"
+      "src/android/gucefCORE_AndroidClipboard.cpp",
+      "src/android/gucefCORE_CAndroidLooperPulseGeneratorDriver.cpp",
+      "src/android/gucefCORE_CAndroidPlatform.cpp",
+      "src/android/gucefCORE_CAndroidSystemLogger.cpp",
+      "src/android/gucefCORE_CILooperSourceHandler.cpp",
+      "src/android/gucefCORE_CJniEnvScope.cpp"
     } )
 
 

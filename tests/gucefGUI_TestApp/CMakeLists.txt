@@ -21,6 +21,8 @@ if (ANDROID32)
     include/TestWebViewSupport.h
     include/gucefGUI_TestAssetFormSupport.h
     include/gucefGUI_TestCommon.h
+    include/gucefGUI_TestFakeHardwareKeyboardDriver.h
+    include/gucefGUI_TestFakeSoftKeyboardWindow.h
     include/gucefGUI_TestGridEditSupport.h
     include/gucefGUI_TestGridExportSupport.h
     include/gucefGUI_TestGridSupport.h
@@ -78,6 +80,7 @@ if (ANDROID32)
     src/TestGuiSecretInput.cpp
     src/TestGuiSettings.cpp
     src/TestGuiSkins.cpp
+    src/TestGuiSoftKeyboard.cpp
     src/TestGuiSplitter.cpp
     src/TestGuiTextEditor.cpp
     src/TestGuiTicker.cpp
@@ -105,6 +108,8 @@ elseif (ANDROID64)
     include/TestWebViewSupport.h
     include/gucefGUI_TestAssetFormSupport.h
     include/gucefGUI_TestCommon.h
+    include/gucefGUI_TestFakeHardwareKeyboardDriver.h
+    include/gucefGUI_TestFakeSoftKeyboardWindow.h
     include/gucefGUI_TestGridEditSupport.h
     include/gucefGUI_TestGridExportSupport.h
     include/gucefGUI_TestGridSupport.h
@@ -162,6 +167,7 @@ elseif (ANDROID64)
     src/TestGuiSecretInput.cpp
     src/TestGuiSettings.cpp
     src/TestGuiSkins.cpp
+    src/TestGuiSoftKeyboard.cpp
     src/TestGuiSplitter.cpp
     src/TestGuiTextEditor.cpp
     src/TestGuiTicker.cpp
@@ -189,6 +195,8 @@ elseif (EMSCRIPTEN32)
     include/TestWebViewSupport.h
     include/gucefGUI_TestAssetFormSupport.h
     include/gucefGUI_TestCommon.h
+    include/gucefGUI_TestFakeHardwareKeyboardDriver.h
+    include/gucefGUI_TestFakeSoftKeyboardWindow.h
     include/gucefGUI_TestGridEditSupport.h
     include/gucefGUI_TestGridExportSupport.h
     include/gucefGUI_TestGridSupport.h
@@ -246,6 +254,7 @@ elseif (EMSCRIPTEN32)
     src/TestGuiSecretInput.cpp
     src/TestGuiSettings.cpp
     src/TestGuiSkins.cpp
+    src/TestGuiSoftKeyboard.cpp
     src/TestGuiSplitter.cpp
     src/TestGuiTextEditor.cpp
     src/TestGuiTicker.cpp
@@ -273,6 +282,8 @@ elseif (EMSCRIPTEN64)
     include/TestWebViewSupport.h
     include/gucefGUI_TestAssetFormSupport.h
     include/gucefGUI_TestCommon.h
+    include/gucefGUI_TestFakeHardwareKeyboardDriver.h
+    include/gucefGUI_TestFakeSoftKeyboardWindow.h
     include/gucefGUI_TestGridEditSupport.h
     include/gucefGUI_TestGridExportSupport.h
     include/gucefGUI_TestGridSupport.h
@@ -330,6 +341,7 @@ elseif (EMSCRIPTEN64)
     src/TestGuiSecretInput.cpp
     src/TestGuiSettings.cpp
     src/TestGuiSkins.cpp
+    src/TestGuiSoftKeyboard.cpp
     src/TestGuiSplitter.cpp
     src/TestGuiTextEditor.cpp
     src/TestGuiTicker.cpp
@@ -357,6 +369,8 @@ elseif (LINUX32)
     include/TestWebViewSupport.h
     include/gucefGUI_TestAssetFormSupport.h
     include/gucefGUI_TestCommon.h
+    include/gucefGUI_TestFakeHardwareKeyboardDriver.h
+    include/gucefGUI_TestFakeSoftKeyboardWindow.h
     include/gucefGUI_TestGridEditSupport.h
     include/gucefGUI_TestGridExportSupport.h
     include/gucefGUI_TestGridSupport.h
@@ -414,6 +428,7 @@ elseif (LINUX32)
     src/TestGuiSecretInput.cpp
     src/TestGuiSettings.cpp
     src/TestGuiSkins.cpp
+    src/TestGuiSoftKeyboard.cpp
     src/TestGuiSplitter.cpp
     src/TestGuiTextEditor.cpp
     src/TestGuiTicker.cpp
@@ -441,6 +456,8 @@ elseif (LINUX64)
     include/TestWebViewSupport.h
     include/gucefGUI_TestAssetFormSupport.h
     include/gucefGUI_TestCommon.h
+    include/gucefGUI_TestFakeHardwareKeyboardDriver.h
+    include/gucefGUI_TestFakeSoftKeyboardWindow.h
     include/gucefGUI_TestGridEditSupport.h
     include/gucefGUI_TestGridExportSupport.h
     include/gucefGUI_TestGridSupport.h
@@ -498,6 +515,7 @@ elseif (LINUX64)
     src/TestGuiSecretInput.cpp
     src/TestGuiSettings.cpp
     src/TestGuiSkins.cpp
+    src/TestGuiSoftKeyboard.cpp
     src/TestGuiSplitter.cpp
     src/TestGuiTextEditor.cpp
     src/TestGuiTicker.cpp
@@ -525,6 +543,8 @@ elseif (WIN32)
     include/TestWebViewSupport.h
     include/gucefGUI_TestAssetFormSupport.h
     include/gucefGUI_TestCommon.h
+    include/gucefGUI_TestFakeHardwareKeyboardDriver.h
+    include/gucefGUI_TestFakeSoftKeyboardWindow.h
     include/gucefGUI_TestGridEditSupport.h
     include/gucefGUI_TestGridExportSupport.h
     include/gucefGUI_TestGridSupport.h
@@ -582,6 +602,7 @@ elseif (WIN32)
     src/TestGuiSecretInput.cpp
     src/TestGuiSettings.cpp
     src/TestGuiSkins.cpp
+    src/TestGuiSoftKeyboard.cpp
     src/TestGuiSplitter.cpp
     src/TestGuiTextEditor.cpp
     src/TestGuiTicker.cpp
@@ -609,6 +630,8 @@ elseif (WIN64)
     include/TestWebViewSupport.h
     include/gucefGUI_TestAssetFormSupport.h
     include/gucefGUI_TestCommon.h
+    include/gucefGUI_TestFakeHardwareKeyboardDriver.h
+    include/gucefGUI_TestFakeSoftKeyboardWindow.h
     include/gucefGUI_TestGridEditSupport.h
     include/gucefGUI_TestGridExportSupport.h
     include/gucefGUI_TestGridSupport.h
@@ -666,6 +689,7 @@ elseif (WIN64)
     src/TestGuiSecretInput.cpp
     src/TestGuiSettings.cpp
     src/TestGuiSkins.cpp
+    src/TestGuiSoftKeyboard.cpp
     src/TestGuiSplitter.cpp
     src/TestGuiTextEditor.cpp
     src/TestGuiTicker.cpp

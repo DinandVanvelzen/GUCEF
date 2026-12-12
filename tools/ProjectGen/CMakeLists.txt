@@ -13,7 +13,10 @@
 
 set( HEADER_FILES 
   include/gucefProjectGen.h
+  include/gucefProjectGen_AndroidGradleUtils.h
+  include/gucefProjectGen_CAndroidGradleProjectGenerator.h
   include/gucefProjectGen_CAndroidMakefileGenerator.h
+  include/gucefProjectGen_CAndroidSettings.h
   include/gucefProjectGen_CArduinoCLIGenerator.h
   include/gucefProjectGen_CCIHelperGenerator.h
   include/gucefProjectGen_CCIMatrixGenerator.h
@@ -21,12 +24,13 @@ set( HEADER_FILES
   include/gucefProjectGen_CConanRecipeGenerator.h
   include/gucefProjectGen_CDirCrawlingProjectInfoGatherer.h
   include/gucefProjectGen_CDirPreprocessorManager.h
+  include/gucefProjectGen_CGradlePaths.h
   include/gucefProjectGen_CIDirPreprocessor.h
-  include/gucefProjectGen_CIncrementalProjectInfo.h
   include/gucefProjectGen_CIPackageProvider.h
   include/gucefProjectGen_CIProjectGenerator.h
   include/gucefProjectGen_CIProjectInfoGatherer.h
   include/gucefProjectGen_CIProjectPreprocessor.h
+  include/gucefProjectGen_CIncrementalProjectInfo.h
   include/gucefProjectGen_CModuleDependencyNode.h
   include/gucefProjectGen_CModuleInfo.h
   include/gucefProjectGen_CModuleInfoEntry.h
@@ -44,12 +48,16 @@ set( HEADER_FILES
   include/gucefProjectGen_CXmlProjectGenerator.h
   include/gucefProjectGen_DataTypes.h
   include/gucefProjectGen_ETypes.h
+  include/gucefProjectGen_SAppClosure.h
   include/gucefProjectGen_config.h
   include/gucefProjectGen_macros.h
 )
 
 set( SOURCE_FILES 
+  src/gucefProjectGen_AndroidGradleUtils.cpp
+  src/gucefProjectGen_CAndroidGradleProjectGenerator.cpp
   src/gucefProjectGen_CAndroidMakefileGenerator.cpp
+  src/gucefProjectGen_CAndroidSettings.cpp
   src/gucefProjectGen_CArduinoCLIGenerator.cpp
   src/gucefProjectGen_CCIHelperGenerator.cpp
   src/gucefProjectGen_CCIMatrixGenerator.cpp
@@ -57,12 +65,13 @@ set( SOURCE_FILES
   src/gucefProjectGen_CConanRecipeGenerator.cpp
   src/gucefProjectGen_CDirCrawlingProjectInfoGatherer.cpp
   src/gucefProjectGen_CDirPreprocessorManager.cpp
+  src/gucefProjectGen_CGradlePaths.cpp
   src/gucefProjectGen_CIDirPreprocessor.cpp
-  src/gucefProjectGen_CIncrementalProjectInfo.cpp
   src/gucefProjectGen_CIPackageProvider.cpp
   src/gucefProjectGen_CIProjectGenerator.cpp
   src/gucefProjectGen_CIProjectInfoGatherer.cpp
   src/gucefProjectGen_CIProjectPreprocessor.cpp
+  src/gucefProjectGen_CIncrementalProjectInfo.cpp
   src/gucefProjectGen_CModuleDependencyNode.cpp
   src/gucefProjectGen_CModuleInfo.cpp
   src/gucefProjectGen_CModuleInfoEntry.cpp
@@ -118,7 +127,7 @@ if ( LINUX64 )
 endif( LINUX64 )
 
 if ( OSX )
-  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include/osx )
+  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/src/osx )
 endif( OSX )
 
 if ( WIN32 )

@@ -23,6 +23,7 @@ dependencies/opusfile/*
 dependencies/pcre/*
 dependencies/pugixml/*
 dependencies/utfcpp/*
+platform/gucefANDROIDGLUE/*
 platform/gucefAUDIO/include/*
 platform/gucefAUTH/include/*
 platform/gucefAUTHGUI/*
@@ -61,10 +62,11 @@ plugins/GUI/guidriverRmlUI/*
 plugins/GUI/guidriverRmlUIOpenGL/*
 plugins/IMAGE/imgpluginFLIC/*
 plugins/IMAGE/imgpluginITV/*
-plugins/INPUT/inputdriverNANDROID/*
+plugins/INPUT/inputdriverANDROID/*
 plugins/SHARED/pluginglueOGRE/*
 plugins/SHARED/pluginglueOGRECOMMON/*
 plugins/VIDEO/videocodecpluginWEBM/*
+tests/gucefANDROIDGLUE_SmokeApp/*
 tests/gucefAUTHGUI_TestApp/*
 tests/gucefGAMEGUI_TestApp/*
 tests/gucefGUI_TestApp/*

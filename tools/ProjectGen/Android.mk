@@ -22,7 +22,10 @@ LOCAL_MODULE_FILENAME := libProjectGen
 @echo Module name: $(LOCAL_MODULE)
 
 LOCAL_SRC_FILES := \
+  src/gucefProjectGen_AndroidGradleUtils.cpp \
+  src/gucefProjectGen_CAndroidGradleProjectGenerator.cpp \
   src/gucefProjectGen_CAndroidMakefileGenerator.cpp \
+  src/gucefProjectGen_CAndroidSettings.cpp \
   src/gucefProjectGen_CArduinoCLIGenerator.cpp \
   src/gucefProjectGen_CCIHelperGenerator.cpp \
   src/gucefProjectGen_CCIMatrixGenerator.cpp \
@@ -30,11 +33,13 @@ LOCAL_SRC_FILES := \
   src/gucefProjectGen_CConanRecipeGenerator.cpp \
   src/gucefProjectGen_CDirCrawlingProjectInfoGatherer.cpp \
   src/gucefProjectGen_CDirPreprocessorManager.cpp \
+  src/gucefProjectGen_CGradlePaths.cpp \
   src/gucefProjectGen_CIDirPreprocessor.cpp \
   src/gucefProjectGen_CIPackageProvider.cpp \
   src/gucefProjectGen_CIProjectGenerator.cpp \
   src/gucefProjectGen_CIProjectInfoGatherer.cpp \
   src/gucefProjectGen_CIProjectPreprocessor.cpp \
+  src/gucefProjectGen_CIncrementalProjectInfo.cpp \
   src/gucefProjectGen_CModuleDependencyNode.cpp \
   src/gucefProjectGen_CModuleInfo.cpp \
   src/gucefProjectGen_CModuleInfoEntry.cpp \
@@ -48,6 +53,7 @@ LOCAL_SRC_FILES := \
   src/gucefProjectGen_CProjectPreprocessorManager.cpp \
   src/gucefProjectGen_CProjectTargetInfo.cpp \
   src/gucefProjectGen_CProjectTargetInfoBundle.cpp \
+  src/gucefProjectGen_CScratchGeneration.cpp \
   src/gucefProjectGen_CXmlProjectGenerator.cpp \
   src/gucefProjectGen_DataTypes.cpp
 

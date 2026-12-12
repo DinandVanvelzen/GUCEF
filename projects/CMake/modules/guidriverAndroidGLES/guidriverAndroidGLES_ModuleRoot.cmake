@@ -12,10 +12,10 @@
 # Packages of the modules guidriverAndroidGLES depends on
 set( MODULE_DEPENDENCIES gucefHeaders )
 if ( ANDROID32 )
-  list( APPEND MODULE_DEPENDENCIES gucefCORE gucefGUI gucefMT )
+  list( APPEND MODULE_DEPENDENCIES gucefANDROIDGLUE gucefCORE gucefGUI gucefMT )
 endif( ANDROID32 )
 if ( ANDROID64 )
-  list( APPEND MODULE_DEPENDENCIES gucefCORE gucefGUI gucefMT )
+  list( APPEND MODULE_DEPENDENCIES gucefANDROIDGLUE gucefCORE gucefGUI gucefMT )
 endif( ANDROID64 )
 list( REMOVE_DUPLICATES MODULE_DEPENDENCIES )
 foreach( MODULE_DEPENDENCY ${MODULE_DEPENDENCIES} )

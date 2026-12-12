@@ -43,7 +43,10 @@ configuration( {} )
 vpaths { ["Headers"] = { "**.h", "**.hpp", "**.hxx" } }
 files( {
   "include/gucefProjectGen.h",
+  "include/gucefProjectGen_AndroidGradleUtils.h",
+  "include/gucefProjectGen_CAndroidGradleProjectGenerator.h",
   "include/gucefProjectGen_CAndroidMakefileGenerator.h",
+  "include/gucefProjectGen_CAndroidSettings.h",
   "include/gucefProjectGen_CArduinoCLIGenerator.h",
   "include/gucefProjectGen_CCIHelperGenerator.h",
   "include/gucefProjectGen_CCIMatrixGenerator.h",
@@ -51,11 +54,13 @@ files( {
   "include/gucefProjectGen_CConanRecipeGenerator.h",
   "include/gucefProjectGen_CDirCrawlingProjectInfoGatherer.h",
   "include/gucefProjectGen_CDirPreprocessorManager.h",
+  "include/gucefProjectGen_CGradlePaths.h",
   "include/gucefProjectGen_CIDirPreprocessor.h",
   "include/gucefProjectGen_CIPackageProvider.h",
   "include/gucefProjectGen_CIProjectGenerator.h",
   "include/gucefProjectGen_CIProjectInfoGatherer.h",
   "include/gucefProjectGen_CIProjectPreprocessor.h",
+  "include/gucefProjectGen_CIncrementalProjectInfo.h",
   "include/gucefProjectGen_CModuleDependencyNode.h",
   "include/gucefProjectGen_CModuleInfo.h",
   "include/gucefProjectGen_CModuleInfoEntry.h",
@@ -69,9 +74,11 @@ files( {
   "include/gucefProjectGen_CProjectPreprocessorManager.h",
   "include/gucefProjectGen_CProjectTargetInfo.h",
   "include/gucefProjectGen_CProjectTargetInfoBundle.h",
+  "include/gucefProjectGen_CScratchGeneration.h",
   "include/gucefProjectGen_CXmlProjectGenerator.h",
   "include/gucefProjectGen_DataTypes.h",
   "include/gucefProjectGen_ETypes.h",
+  "include/gucefProjectGen_SAppClosure.h",
   "include/gucefProjectGen_config.h",
   "include/gucefProjectGen_macros.h"
  } )
@@ -81,7 +88,10 @@ files( {
 configuration( {} )
 vpaths { ["Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
 files( {
+  "src/gucefProjectGen_AndroidGradleUtils.cpp",
+  "src/gucefProjectGen_CAndroidGradleProjectGenerator.cpp",
   "src/gucefProjectGen_CAndroidMakefileGenerator.cpp",
+  "src/gucefProjectGen_CAndroidSettings.cpp",
   "src/gucefProjectGen_CArduinoCLIGenerator.cpp",
   "src/gucefProjectGen_CCIHelperGenerator.cpp",
   "src/gucefProjectGen_CCIMatrixGenerator.cpp",
@@ -89,11 +99,13 @@ files( {
   "src/gucefProjectGen_CConanRecipeGenerator.cpp",
   "src/gucefProjectGen_CDirCrawlingProjectInfoGatherer.cpp",
   "src/gucefProjectGen_CDirPreprocessorManager.cpp",
+  "src/gucefProjectGen_CGradlePaths.cpp",
   "src/gucefProjectGen_CIDirPreprocessor.cpp",
   "src/gucefProjectGen_CIPackageProvider.cpp",
   "src/gucefProjectGen_CIProjectGenerator.cpp",
   "src/gucefProjectGen_CIProjectInfoGatherer.cpp",
   "src/gucefProjectGen_CIProjectPreprocessor.cpp",
+  "src/gucefProjectGen_CIncrementalProjectInfo.cpp",
   "src/gucefProjectGen_CModuleDependencyNode.cpp",
   "src/gucefProjectGen_CModuleInfo.cpp",
   "src/gucefProjectGen_CModuleInfoEntry.cpp",
@@ -107,6 +119,7 @@ files( {
   "src/gucefProjectGen_CProjectPreprocessorManager.cpp",
   "src/gucefProjectGen_CProjectTargetInfo.cpp",
   "src/gucefProjectGen_CProjectTargetInfoBundle.cpp",
+  "src/gucefProjectGen_CScratchGeneration.cpp",
   "src/gucefProjectGen_CXmlProjectGenerator.cpp",
   "src/gucefProjectGen_DataTypes.cpp"
  } )
@@ -128,7 +141,7 @@ configuration( { "LINUX64" } )
 includedirs( { "../../platform/gucefCORE/include/linux" } )
 
 configuration( { "OSX" } )
-includedirs( { "../../platform/gucefCORE/include/osx" } )
+includedirs( { "../../platform/gucefCORE/src/osx" } )
 
 configuration( { "WIN32" } )
 includedirs( { "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin" } )

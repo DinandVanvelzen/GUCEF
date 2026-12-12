@@ -30,6 +30,7 @@ dependencies/opus/*
 dependencies/opusfile/*
 dependencies/pugixml/src/*
 dependencies/utfcpp/*
+platform/gucefANDROIDGLUE/*
 platform/gucefAUDIO/include/*
 platform/gucefCOM/include/*
 platform/gucefCOMCORE/include/*
@@ -49,5 +50,5 @@ plugins/AUDIO/audiocodecpluginOGG/*
 plugins/AUDIO/audiodriverAAUDIO/*
 plugins/AUDIO/audiovoicecodecOPUS/*
 plugins/GUI/guidriverAndroidGLES/*
-plugins/INPUT/inputdriverNANDROID/*
+plugins/INPUT/inputdriverANDROID/*
 plugins/VIDEO/videocodecpluginWEBM/*

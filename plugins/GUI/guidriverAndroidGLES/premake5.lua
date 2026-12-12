@@ -43,20 +43,20 @@ configuration( {} )
 defines( { "MODULE_CONSENSUS_NAME=guidriverAndroidGLES" } )
 
 configuration( { "ANDROID32" } )
-links( { "gucefCORE", "gucefGUI", "gucefMT" } )
+links( { "gucefANDROIDGLUE", "gucefCORE", "gucefGUI", "gucefMT" } )
 
 configuration( { "ANDROID32" } )
-links( { "EGL", "GLESv3", "android", "android_native_app_glue", "gucefCORE", "gucefGUI", "gucefMT" } )
+links( { "EGL", "GLESv3", "android", "gucefANDROIDGLUE", "gucefCORE", "gucefGUI", "gucefMT", "gucef_gameactivity" } )
 
 
 configuration( { "ANDROID32" } )
 defines( { "GUIDRIVERANDROIDGLES_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=guidriverAndroidGLES" } )
 
 configuration( { "ANDROID64" } )
-links( { "gucefCORE", "gucefGUI", "gucefMT" } )
+links( { "gucefANDROIDGLUE", "gucefCORE", "gucefGUI", "gucefMT" } )
 
 configuration( { "ANDROID64" } )
-links( { "EGL", "GLESv3", "android", "android_native_app_glue", "gucefCORE", "gucefGUI", "gucefMT" } )
+links( { "EGL", "GLESv3", "android", "gucefANDROIDGLUE", "gucefCORE", "gucefGUI", "gucefMT", "gucef_gameactivity" } )
 
 
 configuration( { "ANDROID64" } )
@@ -89,7 +89,7 @@ configuration( {} )
 includedirs( { "../../../common/include", "../../../platform/gucefAUDIO/include", "../../../platform/gucefAUDIO/include/c_api", "../../../platform/gucefCOM/include", "../../../platform/gucefCOMCORE/include", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefGEOMETRY/include", "../../../platform/gucefGUI/include", "../../../platform/gucefIMAGE/include", "../../../platform/gucefINPUT/include", "../../../platform/gucefMATH/include", "../../../platform/gucefMATH/src", "../../../platform/gucefMT/include", "../../../platform/gucefVECTORGFX/include", "../../../platform/gucefVFS/include", "../../../platform/gucefVIDEO/include", "../../../platform/gucefVIDEO/include/c_api", "../../../platform/gucefWEB/include", "include" } )
 
 configuration( { "ANDROID32" } )
-includedirs( { "../../../platform/gucefCORE/include/android" } )
+includedirs( { "../../../platform/gucefANDROIDGLUE/include/android", "../../../platform/gucefCORE/include/android" } )
 
 configuration( { "ANDROID64" } )
-includedirs( { "../../../platform/gucefCORE/include/android" } )
+includedirs( { "../../../platform/gucefANDROIDGLUE/include/android", "../../../platform/gucefCORE/include/android" } )

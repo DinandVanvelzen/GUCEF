@@ -914,14 +914,24 @@ set( SOURCE_FILES
 
 if (ANDROID32)
   set( PLATFORM_HEADER_FILES 
+    include/android/gucefCORE_AndroidClipboard.h
+    include/android/gucefCORE_CAndroidLooperPulseGeneratorDriver.h
+    include/android/gucefCORE_CAndroidPlatform.h
     include/android/gucefCORE_CAndroidSystemLogger.h
+    include/android/gucefCORE_CILooperSourceHandler.h
+    include/android/gucefCORE_CJniEnvScope.h
   )
 
   set( PLATFORM_HEADER_INSTALL "ANDROID32" )
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/android/gucefCORE_AndroidClipboard.cpp
+    src/android/gucefCORE_CAndroidLooperPulseGeneratorDriver.cpp
+    src/android/gucefCORE_CAndroidPlatform.cpp
     src/android/gucefCORE_CAndroidSystemLogger.cpp
+    src/android/gucefCORE_CILooperSourceHandler.cpp
+    src/android/gucefCORE_CJniEnvScope.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "ANDROID32" )
@@ -929,14 +939,24 @@ if (ANDROID32)
 
 elseif (ANDROID64)
   set( PLATFORM_HEADER_FILES 
+    include/android/gucefCORE_AndroidClipboard.h
+    include/android/gucefCORE_CAndroidLooperPulseGeneratorDriver.h
+    include/android/gucefCORE_CAndroidPlatform.h
     include/android/gucefCORE_CAndroidSystemLogger.h
+    include/android/gucefCORE_CILooperSourceHandler.h
+    include/android/gucefCORE_CJniEnvScope.h
   )
 
   set( PLATFORM_HEADER_INSTALL "ANDROID64" )
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/android/gucefCORE_AndroidClipboard.cpp
+    src/android/gucefCORE_CAndroidLooperPulseGeneratorDriver.cpp
+    src/android/gucefCORE_CAndroidPlatform.cpp
     src/android/gucefCORE_CAndroidSystemLogger.cpp
+    src/android/gucefCORE_CILooperSourceHandler.cpp
+    src/android/gucefCORE_CJniEnvScope.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "ANDROID64" )
@@ -1097,11 +1117,11 @@ set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY VERSION 0.1.0.0 )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY SOVERSION 0.1.0.0 )
 
 if ( ANDROID32 )
-  target_link_libraries( ${MODULE_NAME} PRIVATE dl )
+  target_link_libraries( ${MODULE_NAME} PRIVATE android dl )
 endif( ANDROID32 )
 
 if ( ANDROID64 )
-  target_link_libraries( ${MODULE_NAME} PRIVATE dl )
+  target_link_libraries( ${MODULE_NAME} PRIVATE android dl )
 endif( ANDROID64 )
 
 if ( LINUX32 )

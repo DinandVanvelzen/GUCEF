@@ -26,6 +26,7 @@ dependencies/pcre/*
 dependencies/pugixml/*
 dependencies/utfcpp/*
 dependencies/zziplib/*
+platform/gucefANDROIDGLUE/*
 platform/gucefAUDIO/*
 platform/gucefCOM/*
 platform/gucefCOMCORE/*
@@ -58,7 +59,7 @@ plugins/GUI/guidriverRmlUI/*
 plugins/GUI/guidriverRmlUIOpenGL/*
 plugins/IMAGE/imgpluginFLIC/*
 plugins/IMAGE/imgpluginITV/*
-plugins/INPUT/inputdriverNANDROID/*
+plugins/INPUT/inputdriverANDROID/*
 plugins/SHARED/pluginglueAWSSDK/*
 plugins/SHARED/pluginglueOGRE/*
 plugins/SHARED/pluginglueOGRECOMMON/*

@@ -60,8 +60,10 @@ filter "ALL"
 filter "ANDROID"
 
 filter "ANDROID32"
+  include( "platform/gucefANDROIDGLUE" )
 
 filter "ANDROID64"
+  include( "platform/gucefANDROIDGLUE" )
 
 filter "ARDUINO"
 
