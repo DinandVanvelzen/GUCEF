@@ -6,13 +6,21 @@
 # The minideb tag stays the Debian release, because build_image.sh --runtime-base <registry>/<owner>/minideb uses the
 # release of the development image as the tag.
 #
-# Usage: registry/push-base-image.sh --token-file FILE [--registry HOST:PORT] [--owner NAME] [--user NAME]
-#                                    [--image IMAGE [--name NAME]] [--minideb TAG [--minideb-only]] [--dry-run]
+# Usage: registry/push-base-image.sh [--token-file FILE] [--registry HOST:PORT] [--owner NAME] [--user NAME]
+#                                    [--build] [--forward] [--image IMAGE [--name NAME]] [--minideb TAG [--minideb-only]] [--dry-run]
 #   --token-file FILE    a token with the scope write:package of a user who may write the packages of the owner; it is
 #                        never printed and never on a command line
 #   --registry HOST:PORT default FORGEJO_REGISTRY_HOST of ../config.env, else FORGEJO_HOST:FORGEJO_HTTP_PORT of it
 #   --owner NAME         the owner (organization) of the images, default ci
 #   --user NAME          the user of the token, default FORGEJO_CI_BOT_USER of ../config.env, else ci-bot
+#   --forward            reaches the registry through kubectl port-forward to 127.0.0.1 (docker pushes to a loopback address
+#                        over plain HTTP without any daemon setting) and, without --token-file, makes a write:package
+#                        token of the CI bot with the forgejo CLI in the pod: the machine needs docker and kubectl access
+#                        (KUBECONFIG_PATH, default /etc/rancher/k3s/k3s.yaml) and nothing else. The token is never printed
+#                        and deleted with the temporary directory
+#   --build              first builds the development image from ../../gucef_dev (docker build, the same image as
+#                        create_github_gucef_dev_base_image.sh, without the import into k3s); the job image of the
+#                        runner (runner/setup.sh) is this image
 #   --image IMAGE        the local image to push (default vanvelzen/github-gucef-dev-base:latest)
 #   --name NAME          its name below the owner (default gucef-dev-base for the default image, else the last path
 #                        component of IMAGE without its tag); the tag of IMAGE is kept (latest when it has none)
@@ -51,12 +59,16 @@ NAME=""
 MINIDEB_TAG=""
 MINIDEB_ONLY=false
 DRY_RUN=false
+BUILD=false
+FORWARD=false
 while [ $# -gt 0 ]; do
     case "$1" in
         --token-file) TOKEN_FILE="${2:?--token-file needs a file}"; shift ;;
         --registry) REGISTRY="${2:?--registry needs HOST:PORT}"; shift ;;
         --owner) OWNER="${2:?--owner needs a name}"; shift ;;
         --user) REGISTRY_USER="${2:?--user needs a name}"; shift ;;
+        --build) BUILD=true ;;
+        --forward) FORWARD=true ;;
         --image) IMAGE="${2:?--image needs an image}"; shift ;;
         --name) NAME="${2:?--name needs a name}"; shift ;;
         --minideb) MINIDEB_TAG="${2:?--minideb needs a tag}"; shift ;;
@@ -72,6 +84,43 @@ config_value() {
     [ -f "${FORGEJO_DIR}/config.env" ] || return 0
     sed -n "s/\r\$//; s/^$1=//p" "${FORGEJO_DIR}/config.env" | tail -n 1 | sed 's/^"\(.*\)"$/\1/; s/^'"'"'\(.*\)'"'"'$/\1/'
 }
+FWD_PID=""
+FWD_DIR=""
+cleanup() {
+    [ -z "${FWD_PID}" ] || kill "${FWD_PID}" 2> /dev/null || true
+    [ -z "${FWD_DIR}" ] || rm -rf "${FWD_DIR}"
+}
+trap cleanup EXIT
+if ${FORWARD}; then
+    KUBECONFIG_PATH="${KUBECONFIG_PATH:-/etc/rancher/k3s/k3s.yaml}"
+    KC="kubectl --kubeconfig ${KUBECONFIG_PATH}"
+    config_http_port="$(config_value FORGEJO_HTTP_PORT)"
+    if ${DRY_RUN}; then
+        REGISTRY="127.0.0.1:5000"
+        echo "push-base-image: (dry run) ${KC} -n forgejo port-forward --address 127.0.0.1 svc/forgejo-http :${config_http_port:-32001}"
+        [ -n "${TOKEN_FILE}" ] || { TOKEN_FILE="${BASH_SOURCE[0]}"; echo "push-base-image: (dry run) a write:package token of ${REGISTRY_USER:-ci-bot} from the forgejo pod"; }
+    else
+        command -v kubectl > /dev/null 2>&1 || fail "--forward needs kubectl"
+        FWD_DIR="$(mktemp -d "${TMPDIR:-/tmp}/push-base-image-fwd.XXXXXX")"
+        ${KC} -n forgejo port-forward --address 127.0.0.1 svc/forgejo-http ":${config_http_port:-32001}" > "${FWD_DIR}/pf.log" 2>&1 &
+        FWD_PID=$!
+        port=""
+        for _ in $(seq 1 40); do
+            port="$(sed -nE 's/^Forwarding from 127\.0\.0\.1:([0-9]+) .*/\1/p' "${FWD_DIR}/pf.log" | head -n 1)"
+            [ -n "${port}" ] || ! kill -0 "${FWD_PID}" 2> /dev/null || { sleep 0.5; continue; }
+            break
+        done
+        [ -n "${port}" ] || fail "the port forward to Forgejo did not start: $(head -c 300 "${FWD_DIR}/pf.log")"
+        REGISTRY="127.0.0.1:${port}"
+        if [ -z "${TOKEN_FILE}" ]; then
+            bot="${REGISTRY_USER:-$(config_value FORGEJO_CI_BOT_USER)}"
+            TOKEN_FILE="${FWD_DIR}/token"
+            ( umask 077; ${KC} -n forgejo exec deploy/forgejo -c forgejo -- forgejo admin user generate-access-token --username "${bot:-ci-bot}" \
+                --token-name "push-base-$(date +%s)" --scopes write:package --raw 2> /dev/null | tail -n 1 | tr -d '\r\n ' > "${TOKEN_FILE}" )
+            [ -s "${TOKEN_FILE}" ] || fail "could not make a write:package token for ${bot:-ci-bot} (does the user exist? run ../scratch-repo.sh)"
+        fi
+    fi
+fi
 if [ -z "${REGISTRY}" ]; then
     REGISTRY="$(config_value FORGEJO_REGISTRY_HOST)"
 fi
@@ -85,7 +134,7 @@ fi
 REGISTRY_USER="${REGISTRY_USER:-$(config_value FORGEJO_CI_BOT_USER)}"
 REGISTRY_USER="${REGISTRY_USER:-ci-bot}"
 [[ "${REGISTRY_USER}" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$ ]] || usage_error "--user '${REGISTRY_USER}' is not a user name"
-[ -n "${TOKEN_FILE}" ] || usage_error "--token-file FILE is required"
+[ -n "${TOKEN_FILE}" ] || usage_error "--token-file FILE is required (or --forward)"
 [ -f "${TOKEN_FILE}" ] && [ -r "${TOKEN_FILE}" ] || fail "the token file ${TOKEN_FILE} is not a readable file"
 ! ${MINIDEB_ONLY} || [ -n "${MINIDEB_TAG}" ] || usage_error "--minideb-only needs --minideb TAG"
 [ -z "${MINIDEB_TAG}" ] || [[ "${MINIDEB_TAG}" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]] || usage_error "--minideb '${MINIDEB_TAG}' is not a tag"
@@ -122,6 +171,16 @@ if ! command -v docker > /dev/null 2>&1; then
     exit 1
 fi
 
+if ${BUILD} && ! ${MINIDEB_ONLY}; then
+    [ "${IMAGE}" = "${DEV_IMAGE_DEFAULT}" ] || usage_error "--build builds the development image ${DEV_IMAGE_DEFAULT}; it cannot be combined with --image"
+    if ${DRY_RUN}; then
+        echo "push-base-image: (dry run) docker build -f ${FORGEJO_DIR}/../gucef_dev/github_gucef_dev_base_image.dockerfile ${FORGEJO_DIR}/../gucef_dev -t ${DEV_IMAGE_DEFAULT}"
+    else
+        command -v docker > /dev/null 2>&1 || fail "--build needs docker"
+        docker build -f "${FORGEJO_DIR}/../gucef_dev/github_gucef_dev_base_image.dockerfile" "${FORGEJO_DIR}/../gucef_dev" -t "${DEV_IMAGE_DEFAULT}" || fail "docker build of ${DEV_IMAGE_DEFAULT} failed"
+    fi
+fi
+
 # the images must be there; nothing is downloaded
 missing=""
 for source in "${SOURCES[@]}"; do
@@ -134,7 +193,7 @@ fi
 
 # the daemon must push to the registry over plain HTTP: the registry is listed in insecure-registries
 INSECURE="$(docker info --format '{{range $name, $index := .RegistryConfig.IndexConfigs}}{{if not $index.Secure}}{{$name}}{{"\n"}}{{end}}{{end}}' 2> /dev/null || true)"
-if ! grep -q -x -F "${REGISTRY}" <<< "${INSECURE}"; then
+if [[ "${REGISTRY}" != 127.0.0.1:* ]] && ! grep -q -x -F "${REGISTRY}" <<< "${INSECURE}"; then
     message="the docker daemon does not list ${REGISTRY} in insecure-registries, so it would push over HTTPS and fail. Add it to /etc/docker/daemon.json, for example { \"insecure-registries\": [\"${REGISTRY}\"] } (merged with what the file holds), and restart docker (sudo systemctl restart docker); then run this again"
     ${DRY_RUN} || fail "${message}"
     echo "push-base-image: (dry run) ${message}"
@@ -165,6 +224,8 @@ for i in "${!SOURCES[@]}"; do
     digest="$(docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "${TARGETS[$i]}" | grep -F "${TARGETS[$i]%:*}@" | sed 's/^.*@//' | head -n 1 || true)"
     echo "push-base-image: pushed ${SOURCES[$i]} as ${TARGETS[$i]}${digest:+ (${digest})}"
 done
-echo "push-base-image: for build_image.sh --builder buildkit:"
-! ${MINIDEB_ONLY} && echo "    --dev-image ${TARGETS[0]}"
-[ -z "${MINIDEB_TAG}" ] || echo "    --runtime-base ${REGISTRY}/${OWNER}/minideb"
+if ! ${FORWARD}; then
+    echo "push-base-image: for build_image.sh --builder buildkit:"
+    ! ${MINIDEB_ONLY} && echo "    --dev-image ${TARGETS[0]}"
+    [ -z "${MINIDEB_TAG}" ] || echo "    --runtime-base ${REGISTRY}/${OWNER}/minideb"
+fi

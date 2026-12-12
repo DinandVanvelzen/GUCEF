@@ -1,14 +1,19 @@
 # syntax=docker/dockerfile:1
 
 # --------------------------------------------------------------------
-# First lets use the 3rd party base image which deals with all the agent setup
-# That alone however does not get us to the point of building our software
-# we want the runner out-of-the-box to come with the needed build tools and dependencies
+# The GUCEF development image, also the job image of the CI (infra/k3s/forgejo/runner/setup.sh): node:20-bookworm
+# (buildpack-deps:bookworm with Node.js 20, which the CI actions run on) plus the compilers and tools to build, test,
+# package and debug GUCEF. The Debian release is the one the CI packages are built for.
 # --------------------------------------------------------------------
 
-# install build tooling in base image
-FROM bitnami/minideb
-RUN install_packages apt-utils build-essential git-all clang clang-tools clang-tidy llvm cppcheck libssl-dev rpm libx11-dev graphviz doxygen cmake premake4 ninja-build ssh gdb gdbserver openssh-server netcat-traditional supervisor vim grep rsync gh
+ARG BASE_IMAGE=node:20-bookworm
+FROM ${BASE_IMAGE}
+RUN apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        apt-utils build-essential git-all clang clang-tools clang-tidy llvm cppcheck libssl-dev rpm libx11-dev \
+        libegl-dev libgl-dev libgles-dev graphviz doxygen cmake ninja-build ccache patchelf dpkg-dev python3 \
+        python3-venv ssh gdb gdbserver openssh-server netcat-traditional supervisor vim grep rsync gh \
+ && rm -rf /var/lib/apt/lists/*
 
 # Expose the port for gdbserver
 EXPOSE 4020

@@ -41,7 +41,7 @@ The SSH public key of the pushing user must be added to the Forgejo user (Settin
 
 `runner/setup.sh` installs a Forgejo Actions runner (`forgejo-runner` plus a privileged Docker-in-Docker sidecar) in the `forgejo` namespace. The top-level `setup.sh` runs it when `CI_ENGINE` is `forgejo` or `all` (see `../config.env.example`).
 
-- Labels default to `gucef-linux` and `docker`, both running the image `FORGEJO_RUNNER_JOB_IMAGE` (default `node:20-bookworm`). Override all labels with `FORGEJO_RUNNER_LABELS` in `config.env`. Workflows select a runner with `runs-on: <label>`.
+- Labels default to `gucef-linux` and `docker`, both running the job image `FORGEJO_RUNNER_JOB_IMAGE`. Empty (the default), that is the development image `ci/gucef-dev-base:latest` of the registry of Forgejo (`infra/k3s/gucef_dev/github_gucef_dev_base_image.dockerfile`: `node:20-bookworm`, which the actions run on, plus the compilers, cmake, ninja, ccache, packaging tools and the system development packages the modules build against, such as `libegl-dev`), and `FORGEJO_RUNNER_JOB_IMAGE_FALLBACK` (default `node:20-bookworm`) while the image is not in the registry. The Docker daemon of the sidecar pulls it from the service address of Forgejo (`--insecure-registry`, the registry speaks plain HTTP) with a `read:package` token of the CI bot, which `runner/setup.sh` makes once as the secret `forgejo-runner-registry`. `runner/setup.sh` builds and pushes the image itself when the registry lacks it (`registry/push-base-image.sh --build --forward`: docker and kubectl access are the only needs, no daemon setting and no token file), so a new cluster needs `runner/setup.sh` only. Override all labels with `FORGEJO_RUNNER_LABELS` in `config.env`. Workflows select a runner with `runs-on: <label>`.
 - Registration is automatic: the token comes from `forgejo actions generate-runner-token` and is stored in the secret `forgejo-runner-registration`. Changing the labels re-registers the runner.
 - The Docker daemon MTU is derived from the pod network MTU minus 50. With the default Docker MTU of 1500 on a 1450 network, image pulls stall.
 - A NetworkPolicy denies all ingress to the runner pod: the daemon listens on tcp 2375 without authentication.
@@ -115,7 +115,7 @@ containerd on the nodes pulls them with a pull token (scope `read:package`), wit
   the same file next to its `config.yaml.d/50-gucef-agent.yaml` and restarts the agent when it changed.
 - The pull token: `./scratch-repo.sh --registry-token FILE` (see below). After `--rotate` every node needs
   `registry/setup-node.sh` again.
-- `registry/push-base-image.sh --token-file FILE [--minideb TAG] [--dry-run]` pushes the base images of the image builds
+- `registry/push-base-image.sh --token-file FILE [--build] [--forward] [--minideb TAG] [--dry-run]` (`--build` builds the development image first) pushes the base images of the image builds
   once from a machine that has them in docker: `vanvelzen/github-gucef-dev-base:latest` as `ci/gucef-dev-base:latest`, and
   with `--minideb TAG` `bitnami/minideb:TAG` as `ci/minideb:TAG`. The token needs `write:package` for the packages of `ci`.
   The docker daemon must list the registry in `insecure-registries`; the script checks it and says what to change.

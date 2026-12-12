@@ -3,7 +3,11 @@
 #
 # Usage: runner/setup.sh [--oci] [--dry-run]
 #   (no option)  the runner forgejo-runner: the forgejo-runner daemon plus a privileged Docker-in-Docker sidecar that
-#                runs the job containers; labels gucef-linux and docker (settings FORGEJO_RUNNER_*)
+#                runs the job containers; labels gucef-linux and docker (settings FORGEJO_RUNNER_*). The job image is the
+#                development image gucef-dev-base of the registry of Forgejo (infra/k3s/gucef_dev, pushed with
+#                registry/push-base-image.sh --build --forward, which this script runs when the image is missing): the daemon of the sidecar pulls it over the service address of
+#                Forgejo (insecure registry) with a read:package token of the CI bot in the secret forgejo-runner-registry.
+#                Without that image in the registry the jobs run in FORGEJO_RUNNER_JOB_IMAGE_FALLBACK.
 #   --oci        the second, isolated runner forgejo-runner-oci for image builds: a BuildKit daemon beside the runner,
 #                the jobs run in host mode in the runner container with buildctl, no container daemon; label gucef-oci
 #                (settings FORGEJO_RUNNER_OCI_*, FORGEJO_BUILDKIT_*, FORGEJO_REGISTRY_HOST; ../README.md, "Image build
@@ -42,8 +46,9 @@ FORGEJO_RUNNER_VERSION="13.2.1"
 FORGEJO_RUNNER_CAPACITY="2"
 FORGEJO_RUNNER_MTU=""      # empty: detected from the pod network MTU, minus a safety margin
 FORGEJO_RUNNER_STORAGE_SIZE="40Gi"
-FORGEJO_RUNNER_JOB_IMAGE="node:20-bookworm"
-FORGEJO_RUNNER_LABELS=""   # empty: gucef-linux and docker, both running FORGEJO_RUNNER_JOB_IMAGE
+FORGEJO_RUNNER_JOB_IMAGE=""   # empty: the development image ci/gucef-dev-base:latest of the registry of Forgejo when it is there, else the fallback
+FORGEJO_RUNNER_JOB_IMAGE_FALLBACK="node:20-bookworm"
+FORGEJO_RUNNER_LABELS=""   # empty: gucef-linux and docker, both running the job image
 # the image build runner (--oci)
 FORGEJO_RUNNER_OCI_LABELS="gucef-oci:host"
 FORGEJO_RUNNER_OCI_CAPACITY="1"
@@ -93,7 +98,8 @@ if ${CLUSTER_REACHABLE}; then
 else
     FORGEJO_STORAGE_CLASS="${FORGEJO_STORAGE_CLASS:-<storage class>}"
 fi
-INSTANCE_URL="http://${RELEASE}-http.${NAMESPACE}.svc.cluster.local:${FORGEJO_HTTP_PORT}"
+REGISTRY_INCLUSTER="${RELEASE}-http.${NAMESPACE}.svc.cluster.local:${FORGEJO_HTTP_PORT}"
+INSTANCE_URL="http://${REGISTRY_INCLUSTER}"
 
 # ---------------------------------------------------------------------------
 # The runner forgejo-runner (no option)
@@ -185,7 +191,7 @@ spec:
       containers:
         - name: dind
           image: docker:27-dind
-          args: ["--mtu=${FORGEJO_RUNNER_MTU}"]   # stay below the pod network MTU or large downloads stall
+          args: ["--mtu=${FORGEJO_RUNNER_MTU}", "--insecure-registry=${REGISTRY_INCLUSTER}"]   # the MTU: stay below the pod network MTU or large downloads stall
           securityContext:
             privileged: true
           env:
@@ -201,6 +207,8 @@ spec:
           env:
             - name: DOCKER_HOST
               value: tcp://127.0.0.1:2375
+            - name: DOCKER_CONFIG
+              value: /registry-auth
             - name: INSTANCE_URL
               value: ${INSTANCE_URL}
             - name: RUNNER_NAME
@@ -216,6 +224,9 @@ spec:
             - name: registration
               mountPath: /secrets
               readOnly: true
+            - name: registry-auth
+              mountPath: /registry-auth
+              readOnly: true
       volumes:
         - name: data
           persistentVolumeClaim:
@@ -226,6 +237,10 @@ spec:
         - name: registration
           secret:
             secretName: forgejo-runner-registration
+        - name: registry-auth
+          secret:
+            secretName: forgejo-runner-registry
+            optional: true
 EOT
 }
 
@@ -549,6 +564,51 @@ if ${OCI}; then
     echo "Registry marked as plain HTTP for BuildKit: ${FORGEJO_REGISTRY_HOST}"
     echo "Logs: kubectl -n ${NAMESPACE} logs deploy/${OCI_NAME} -c runner   (BuildKit: -c buildkitd)"
     exit 0
+fi
+
+# The pull token of the CI bot for the daemon of the sidecar (a docker config in the secret forgejo-runner-registry), and
+# the job image: the development image of the registry when it is there
+BOT_USER="${FORGEJO_CI_BOT_USER:-ci-bot}"
+JOB_IMAGE_DEV="${REGISTRY_INCLUSTER}/${FORGEJO_CI_OWNER:-ci}/gucef-dev-base:latest"
+if ! ${DRY_RUN} && ${CLUSTER_REACHABLE}; then
+    forgejo_exec() { ${KC} -n ${NAMESPACE} exec deploy/${RELEASE} -c forgejo -- "$@"; }
+    if ! ${KC} -n ${NAMESPACE} get secret forgejo-runner-registry >/dev/null 2>&1; then
+        PULL_TOKEN=$(forgejo_exec forgejo admin user generate-access-token --username "${BOT_USER}" \
+            --token-name "runner-pull-$(date +%s)" --scopes read:package --raw 2>/dev/null | tail -n 1 | tr -d '\r\n ')
+        if [ -n "${PULL_TOKEN}" ]; then
+            printf '{"auths":{"%s":{"auth":"%s"}}}' "${REGISTRY_INCLUSTER}" "$(printf '%s:%s' "${BOT_USER}" "${PULL_TOKEN}" | base64 -w0)" \
+                | ${KC} -n ${NAMESPACE} create secret generic forgejo-runner-registry --from-file=config.json=/dev/stdin >/dev/null \
+                && echo "Secret forgejo-runner-registry: pull token of ${BOT_USER} (read:package)"
+        else
+            echo "Note: no pull token for ${BOT_USER} (the user does not exist yet: run ./scratch-repo.sh); the jobs use ${FORGEJO_RUNNER_JOB_IMAGE_FALLBACK}"
+        fi
+        unset PULL_TOKEN
+    fi
+    if [ -z "${FORGEJO_RUNNER_JOB_IMAGE}" ]; then
+        # does the registry hold the image, for the secret's token? The check runs in the forgejo pod, the token stays off the command line
+        AUTH=$(${KC} -n ${NAMESPACE} get secret forgejo-runner-registry -o jsonpath='{.data.config\.json}' 2>/dev/null | base64 -d 2>/dev/null \
+            | python3 -I -c 'import json,sys;print(list(json.load(sys.stdin)["auths"].values())[0]["auth"])' 2>/dev/null)
+        CODE=""
+        if [ -n "${AUTH}" ]; then
+            CODE=$(printf 'Authorization: Basic %s\n' "${AUTH}" | ${KC} -n ${NAMESPACE} exec -i deploy/${RELEASE} -c forgejo -- \
+                curl -s -o /dev/null -w '%{http_code}' -H @- -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.manifest.v1+json' \
+                "http://${REGISTRY_INCLUSTER}/v2/${FORGEJO_CI_OWNER:-ci}/gucef-dev-base/manifests/latest" 2>/dev/null)
+        fi
+        unset AUTH
+        if [ "${CODE}" = "200" ]; then
+            FORGEJO_RUNNER_JOB_IMAGE="${JOB_IMAGE_DEV}"
+        else
+            echo "${JOB_IMAGE_DEV} is not in the registry (HTTP ${CODE:-none}): building and pushing the development image (registry/push-base-image.sh --build --forward)"
+            if command -v docker >/dev/null 2>&1 && KUBECONFIG_PATH="${KUBECONFIG_PATH}" bash "${SCRIPT_DIR}/registry/push-base-image.sh" --build --forward; then
+                FORGEJO_RUNNER_JOB_IMAGE="${JOB_IMAGE_DEV}"
+            else
+                FORGEJO_RUNNER_JOB_IMAGE="${FORGEJO_RUNNER_JOB_IMAGE_FALLBACK}"
+                echo "Note: the development image could not be pushed (needs docker); the jobs run in ${FORGEJO_RUNNER_JOB_IMAGE}. Run registry/push-base-image.sh --build --forward on a machine with docker, then runner/setup.sh again."
+            fi
+        fi
+    fi
+else
+    FORGEJO_RUNNER_JOB_IMAGE="${FORGEJO_RUNNER_JOB_IMAGE:-${JOB_IMAGE_DEV}}"
 fi
 
 if [ -z "${FORGEJO_RUNNER_LABELS}" ]; then
