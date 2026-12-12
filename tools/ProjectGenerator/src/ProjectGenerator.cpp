@@ -260,6 +260,7 @@ ProjectGenerator::ManagePackages( const CORE::CString& command )
     packagesDir = CORE::RelativePath( packagesDir );
 
     CPackageManager packageManager( packagesDir );
+    packageManager.SetTargetPlatforms( m_params.GetValueAlways( "packagePlatforms" ).AsString( CORE::CString::Empty, true ) );
     if ( command == "fetch" )
         return packageManager.Fetch();
     if ( command == "update" )

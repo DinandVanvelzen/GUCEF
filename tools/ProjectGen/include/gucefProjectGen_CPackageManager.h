@@ -76,6 +76,20 @@ class GUCEF_PROJECTGEN_PUBLIC_CPP CPackageManager
     ~CPackageManager();
 
     /**
+     *  The platforms the packages are fetched for: names or aliases (mswin, linux, android, ...) separated by ';', or "all".
+     *  A package that a BinaryPackage definition names for platforms is only fetched when one of them is a target. What the
+     *  build files of a platform need to know about such a package comes from the lock. The default is the platform this
+     *  runs on, which is empty here.
+     */
+    void SetTargetPlatforms( const CORE::CString& platforms );
+
+    /** The platforms this runs on: the targets unless SetTargetPlatforms() says otherwise */
+    static CORE::CStringSet GetHostPlatforms( void );
+
+    /** True when a package for the platforms (empty for all) is fetched for one of the targets */
+    bool IsRequiredOnTarget( const CORE::CStringSet& platforms ) const;
+
+    /**
      *  Moves the lock to a snapshot of the feeds and fetches it
      *
      *  @param feedName    the feed to update, empty for all of them
@@ -151,7 +165,18 @@ class GUCEF_PROJECTGEN_PUBLIC_CPP CPackageManager
 
     bool WriteCMakeFile( const TPackageFeedVector& feeds ) const;
 
+    /**
+     *  Records the description of the packages of definitions in the lock where it is missing: taken from the package dir
+     *  where the package was fetched, otherwise from a package unpacked for it alone. Needs the network in the latter case.
+     *  Only for the definitions with one of the aliases, all of them when there are none. Sets changed when something was recorded.
+     */
+    bool CompleteDescriptions( const TPackageFeedVector& feeds, const CORE::CStringSet& moduleAliases, TStringToPackageSnapshotMap& lock, bool& changed ) const;
+
+    /** Writes the description from the lock into the dir of every package of a definition that is not fetched for the targets */
+    bool WriteStoredDescriptions( const TPackageFeedVector& feeds, const CORE::CStringSet& moduleAliases, const TStringToPackageSnapshotMap& lock, bool mustBeComplete ) const;
+
     CORE::CString m_packagesDir;
+    CORE::CStringSet m_targetPlatforms;
 };
 
 /*-------------------------------------------------------------------------//

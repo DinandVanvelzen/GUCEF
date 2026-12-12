@@ -187,6 +187,7 @@ CPackageRecord::CPackageRecord( void )
     , dependencies()
     , provides()
     , isBuildTool( false )
+    , description()
 {GUCEF_TRACE;
 
 }
@@ -745,6 +746,8 @@ CIPackageProvider::FetchUrl( const CPackageFeed& feed          ,
     args.push_back( "--silent" );
     args.push_back( "--show-error" );
     args.push_back( "--location" );
+    // servers that compress what they serve (the registration resources of nuget.org are gzip) are read as what they serve
+    args.push_back( "--compressed" );
     // only http and https, redirects included: curl speaks other protocols too, file:// among them
     args.push_back( "--proto" );
     args.push_back( "=http,https" );

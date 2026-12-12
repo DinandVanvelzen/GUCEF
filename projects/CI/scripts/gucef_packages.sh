@@ -22,6 +22,9 @@
 # Environment:
 #   PACKAGES_DIR          see above
 #   PROJECTGENERATOR_DIR  see above
+#   GUCEF_PACKAGE_PLATFORMS  platforms to fetch for, names or aliases separated by ';' (android64, mswin, all, ...). A package
+#                         that a BinaryPackage definition names for platforms is only fetched when one of them is listed.
+#                         Default: the platform of this machine
 #   GUCEF_HOME            GUCEF checkout, only needed for 2 and 5
 #   the variables PackageFeeds.xml refers to, such as the URL of a feed and the access token it names with TokenEnvVar
 # Needs bash, python3, curl and dpkg-deb. No root.
@@ -200,6 +203,8 @@ done
 
 PARAMS="*ConfigPath=${INI}*BootstrapConfigPath=${INI}*outputDir=${TOOL_DIR}/log*packagesDir=${PACKAGES_DIR}*packages=${COMMAND}"
 [ -n "${SET_ID}" ] && PARAMS="${PARAMS}*packageSet=${SET_ID}"
+# the platforms the packages are fetched for: those a package names that are not among them are left alone (default: this machine)
+[ -n "${GUCEF_PACKAGE_PLATFORMS:-}" ] && PARAMS="${PARAMS}*packagePlatforms=${GUCEF_PACKAGE_PLATFORMS}"
 LOG="${TOOL_DIR}/log/ProjectGenerator_Log.txt"
 rm -f "${LOG}"
 result=0

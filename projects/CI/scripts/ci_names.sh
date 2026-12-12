@@ -136,11 +136,12 @@ ci_fetch_packages()
     local fetcher="${root}/projects/CI/scripts/gucef_packages.sh"
     [ -f "${root}/dependencies/external/Packages.lock.xml" ] && [ -f "${fetcher}" ] && [ -f "${modules}" ] || return 0
     for entry in $(sed -n 's/.*Type="BinaryPackage" Platform="\([^"]*\)".*/\1/p' "${modules}" | tr ';' ' ' | tr 'A-Z' 'a-z'); do
+        [ "${entry}" = "mswin" ] && entry="win"
         if [ -z "${platform}" ] || [ "${entry}" = "all" ] || [ "${platform#"${entry}"}" != "${platform}" ]; then
             wanted=true
         fi
     done
     ${wanted} || return 0
     echo "Packages for ${platform:-all platforms}: gucef_packages.sh fetch"
-    GUCEF_HOME="${root}" bash "${fetcher}" fetch
+    GUCEF_HOME="${root}" GUCEF_PACKAGE_PLATFORMS="${platform}" bash "${fetcher}" fetch
 }

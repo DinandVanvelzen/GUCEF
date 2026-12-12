@@ -270,6 +270,7 @@ PerformMavenPackagesTests( void )
         PROJECTGEN::CProjectGenGlobal::Instance()->GetPackageProviderManager().RegisterPackageProvider( &provider );
 
         PROJECTGEN::CPackageManager manager( packagesDir );
+        manager.SetTargetPlatforms( "android" );
         CORE::CStringSet wanted;
         wanted.insert( "GameActivity" );
         ASSERT_TRUE( manager.EnsureDefinitions( wanted, true ) );
@@ -328,6 +329,7 @@ PerformMavenPackagesTests( void )
         PROJECTGEN::CProjectGenGlobal::Instance()->GetPackageProviderManager().RegisterPackageProvider( &provider );
 
         PROJECTGEN::CPackageManager manager( packagesDir );
+        manager.SetTargetPlatforms( "android" );
         CORE::CStringSet wanted;
         wanted.insert( "GameActivity" );
         // game-text-input has no libraries for the ABI of the feed, game-activity does
@@ -364,6 +366,7 @@ PerformMavenPackagesTests( void )
         PROJECTGEN::CProjectGenGlobal::Instance()->GetPackageProviderManager().RegisterPackageProvider( &provider );
 
         PROJECTGEN::CPackageManager manager( packagesDir );
+        manager.SetTargetPlatforms( "android" );
         CORE::CStringSet wanted;
         wanted.insert( "GameActivity" );
         ASSERT_TRUE( manager.EnsureDefinitions( wanted, true ) );
@@ -410,6 +413,7 @@ PerformMavenPackagesTests( void )
         ASSERT_TRUE( WriteDefinitions( packagesDir, repoDir, "Prefab=\"no-such-module\"" ) );
         {
             PROJECTGEN::CPackageManager manager( packagesDir );
+            manager.SetTargetPlatforms( "android" );
             ASSERT_FALSE( manager.EnsureDefinitions( wanted, true ) );
         }
 
@@ -428,6 +432,7 @@ PerformMavenPackagesTests( void )
                                 "</root>\n" ) );
         {
             PROJECTGEN::CPackageManager manager( packagesDir );
+            manager.SetTargetPlatforms( "android" );
             ASSERT_FALSE( manager.EnsureDefinitions( wanted, true ) );
         }
 
@@ -442,6 +447,7 @@ PerformMavenPackagesTests( void )
                                 "</root>\n" ) );
         {
             PROJECTGEN::CPackageManager manager( packagesDir );
+            manager.SetTargetPlatforms( "android" );
             ASSERT_FALSE( manager.EnsureDefinitions( wanted, true ) );
         }
 

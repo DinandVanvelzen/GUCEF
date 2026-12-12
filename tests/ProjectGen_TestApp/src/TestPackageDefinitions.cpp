@@ -284,7 +284,7 @@ class CFakeProvider : public PROJECTGEN::CIPackageProvider
 /*-------------------------------------------------------------------------*/
 
 static bool
-WriteDefinitions( const CORE::CString& packagesDir, const CORE::CString& version, const CORE::CString& feedName )
+WriteDefinitions( const CORE::CString& packagesDir, const CORE::CString& version, const CORE::CString& feedName, const CORE::CString& platform = "android" )
 {GUCEF_TRACE;
 
     return WriteTestFile( packagesDir, "PackageFeeds.xml",
@@ -294,7 +294,7 @@ WriteDefinitions( const CORE::CString& packagesDir, const CORE::CString& version
            WriteTestFile( packagesDir, "ModuleInfo.xml",
                           "<root>\n"
                           "<ModuleInfoEntry>\n"
-                          "    <Module Name=\"FakeAlias\" Type=\"BinaryPackage\" Platform=\"android\">\n"
+                          "    <Module Name=\"FakeAlias\" Type=\"BinaryPackage\" Platform=\"" + platform + "\">\n"
                           "        <Package Feed=\"" + feedName + "\" ExternalPackageName=\"org.example:fake-package\" Version=\"" + version + "\" Prefab=\"fake\" />\n"
                           "    </Module>\n"
                           "</ModuleInfoEntry>\n"
@@ -435,6 +435,7 @@ PerformPackageDefinitionTests( void )
         PROJECTGEN::CProjectGenGlobal::Instance()->GetPackageProviderManager().RegisterPackageProvider( &provider );
 
         PROJECTGEN::CPackageManager manager( packagesDir );
+        manager.SetTargetPlatforms( "android" );
         CORE::CStringSet wanted;
         wanted.insert( "FakeAlias" );
         CORE::CString lockPath = CORE::CombinePath( packagesDir, PROJECTGEN::CPackageManager::LockFileName );
@@ -496,6 +497,65 @@ PerformPackageDefinitionTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Package definitions: a package that is for other platforms than the targets is not fetched, its description comes from the lock" )
+    try
+    {
+        ASSERT_TRUE( EnsureXmlCodecIsAvailable() );
+
+        CORE::CString packagesDir = CORE::CombinePath( CORE::TempDir(), "ProjectGen_TestApp_PackageDefinitionPlatforms" );
+        CORE::DeleteDir( packagesDir, true );
+        ASSERT_TRUE( WriteDefinitions( packagesDir, "1.0", "fakefeed", "mswin" ) );
+
+        CFakeProvider provider;
+        PROJECTGEN::CProjectGenGlobal::Instance()->GetPackageProviderManager().RegisterPackageProvider( &provider );
+
+        PROJECTGEN::CPackageManager manager( packagesDir );
+        manager.SetTargetPlatforms( "android" );
+        CORE::CStringSet wanted;
+        wanted.insert( "FakeAlias" );
+        CORE::CString lockPath = CORE::CombinePath( packagesDir, PROJECTGEN::CPackageManager::LockFileName );
+        CORE::CString packageDir = manager.GetPackageDir( "fakefeed", "org.example:fake-package" );
+        CORE::CString payloadPath = CORE::CombinePath( CORE::CombinePath( packageDir, "data" ), "payload.txt" );
+
+        // locked for a platform that is no target: what the provider says about the package is in the lock and in the dir of the
+        // package, the package itself is not there
+        ASSERT_TRUE( manager.EnsureDefinitions( wanted, true ) );
+        ASSERT_TRUE( 1 == provider.resolves );
+        ASSERT_TRUE( Has( LoadFile( lockPath ), "Description=\"" ) );
+        ASSERT_TRUE( CORE::FileExists( CORE::CombinePath( packageDir, "ModuleInfo.xml" ) ) );
+        ASSERT_FALSE( CORE::FileExists( payloadPath ) );
+
+        // the description is what a build for the other platform is generated from: nothing is fetched for it
+        const UInt32 fetchesSoFar = provider.fetches;
+        CORE::DeleteDir( packageDir, true );
+        ASSERT_TRUE( manager.EnsureDefinitions( wanted, false ) );
+        ASSERT_TRUE( fetchesSoFar == provider.fetches );
+        ASSERT_TRUE( CORE::FileExists( CORE::CombinePath( packageDir, "ModuleInfo.xml" ) ) );
+        ASSERT_FALSE( CORE::FileExists( payloadPath ) );
+
+        // another platform among the targets, or a platform the definition names: fetched
+        PROJECTGEN::CPackageManager windowsManager( packagesDir );
+        windowsManager.SetTargetPlatforms( "win64" );
+        ASSERT_TRUE( windowsManager.EnsureDefinitions( wanted, false ) );
+        ASSERT_TRUE( CORE::FileExists( payloadPath ) );
+        ASSERT_TRUE( fetchesSoFar + 1 == provider.fetches );
+
+        // a lock without the description cannot serve a platform that is no target
+        CORE::DeleteDir( packageDir, true );
+        CORE::CString lock = LoadFile( lockPath );
+        Int32 at = lock.HasSubstr( " Description=\"", true );
+        ASSERT_TRUE( 0 <= at );
+        ASSERT_TRUE( CORE::WriteStringAsTextFile( lockPath, lock.SubstrFromRange( 0, at ) + " />\n  </Feed>\n</PackageLock>\n", false, "\n" ) );
+        ASSERT_FALSE( manager.EnsureDefinitions( wanted, false ) );
+
+        PROJECTGEN::CProjectGenGlobal::Instance()->GetPackageProviderManager().UnregisterPackageProvider( &provider );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Package definitions: a definition that names an unknown feed, or a feed whose provider does not serve definitions, is refused" )
     try
     {
@@ -507,6 +567,7 @@ PerformPackageDefinitionTests( void )
         CFakeProvider provider;
         PROJECTGEN::CProjectGenGlobal::Instance()->GetPackageProviderManager().RegisterPackageProvider( &provider );
         PROJECTGEN::CPackageManager manager( packagesDir );
+        manager.SetTargetPlatforms( "android" );
         CORE::CStringSet wanted;
         wanted.insert( "FakeAlias" );
 

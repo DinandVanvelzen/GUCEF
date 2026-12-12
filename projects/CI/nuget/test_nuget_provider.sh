@@ -200,7 +200,48 @@ bash "${PACKAGES_SCRIPT}" fetch > "${WORK}/set-fetch.log" 2>&1
 check "fetch from the lock of a set works" "[ \$? -eq 0 ] && prefix_ok"
 
 # ---------------------------------------------------------------------------
-# 4. An archive that wants to write outside the dir of its package is refused, and nothing is written
+# 4. A BinaryPackage definition pins the exact version of a package, and its headers and import libraries are described
+# ---------------------------------------------------------------------------
+dxlike="${WORK}/trees/dxlike"
+mkdir -p "${dxlike}/build/native/include" "${dxlike}/build/native/release/lib/x86" "${dxlike}/build/native/release/lib/x64" "${dxlike}/build/native/debug/lib/x64"
+echo "/* header */" > "${dxlike}/build/native/include/dxlike.h"
+echo "import library" > "${dxlike}/build/native/release/lib/x86/dxfoo.lib"
+echo "import library" > "${dxlike}/build/native/release/lib/x64/dxfoo.lib"
+echo "import library" > "${dxlike}/build/native/release/lib/x64/dxbar.lib"
+echo "import library" > "${dxlike}/build/native/debug/lib/x64/dxfood.lib"
+make_package dxlike 1.0.0 "${dxlike}"
+make_package dxlike 2.0.0 "${dxlike}"
+start_server
+new_packages_dir definition ""
+cat > "${PACKAGES_DIR}/PackageFeeds.xml" <<XML
+<PackageFeeds>
+  <Feed Name="test" Type="nuget" Url="\$ENVVAR:GUCEF_FEED_URL\$" TokenEnvVar="GUCEF_FEED_TOKEN" />
+</PackageFeeds>
+XML
+cat > "${PACKAGES_DIR}/ModuleInfo.xml" <<XML
+<root>
+<ModuleInfoEntry>
+    <Module Name="DxLike" Type="BinaryPackage" Platform="mswin">
+        <Package Feed="test" ExternalPackageName="dxlike" Version="1.0.0" />
+    </Module>
+</ModuleInfoEntry>
+</root>
+XML
+bash "${PACKAGES_SCRIPT}" update > "${WORK}/definition.log" 2>&1
+check "update with a definition succeeds" "[ \$? -eq 0 ]"
+check "the lock pins the version of the definition, not the newest" "grep -q 'Name=\"dxlike\" Version=\"1.0.0\"' '${PACKAGES_DIR}/Packages.lock.xml' && ! grep -q 'Version=\"2.0.0\"' '${PACKAGES_DIR}/Packages.lock.xml'"
+DESCRIPTION="${PACKAGES_DIR}/test/dxlike/ModuleInfo.xml"
+check "the package is described for win32 and win64 with its headers" "grep -q 'Platform=\"win32\"' '${DESCRIPTION}' && grep -q 'Platform=\"win64\"' '${DESCRIPTION}' && grep -q 'nuget-packages/dxlike/1.0.0/build/native/include' '${DESCRIPTION}'"
+check "the import libraries are those of the architecture of the platform, in the release configuration" "grep -q 'release/lib/x86\"' '${DESCRIPTION}' && grep -q 'release/lib/x64\"' '${DESCRIPTION}' && grep -q 'Name=\"dxfoo\"' '${DESCRIPTION}' && grep -q 'Name=\"dxbar\"' '${DESCRIPTION}' && ! grep -q 'dxfood' '${DESCRIPTION}'"
+check "a package for mswin is not unpacked on a platform that is no target, and the lock holds its description" "[ ! -e '${PACKAGES_DIR}/test/dxlike/nuget-packages' ] && grep -q 'Description=\"' '${PACKAGES_DIR}/Packages.lock.xml'"
+rm -rf "${PACKAGES_DIR}/test" "${PACKAGES_DIR}/Packages.cmake"
+bash "${PACKAGES_SCRIPT}" fetch > "${WORK}/definition-fetch.log" 2>&1
+check "fetch without the platform of the package leaves it alone and writes its description from the lock" "[ \$? -eq 0 ] && [ -f '${DESCRIPTION}' ] && [ ! -e '${PACKAGES_DIR}/test/dxlike/nuget-packages' ]"
+GUCEF_PACKAGE_PLATFORMS=mswin bash "${PACKAGES_SCRIPT}" fetch > "${WORK}/definition-fetch-mswin.log" 2>&1
+check "fetch for the platform of the package restores it" "[ \$? -eq 0 ] && [ -f '${DESCRIPTION}' ] && [ -f '${PACKAGES_DIR}/test/dxlike/nuget-packages/dxlike/1.0.0/build/native/include/dxlike.h' ]"
+
+# ---------------------------------------------------------------------------
+# 5. An archive that wants to write outside the dir of its package is refused, and nothing is written
 # ---------------------------------------------------------------------------
 python3 -I - "${FEED}" <<'PY'
 import os, sys, zipfile
@@ -219,7 +260,7 @@ check "a package with an entry outside its dir is refused" "[ \$? -ne 0 ] && [ !
 check "and it says why" "grep -aq 'leaves the dir it is unpacked into' '${PACKAGES_DIR}/.tool/log/ProjectGenerator_Log.txt'"
 
 # ---------------------------------------------------------------------------
-# 5. The push of ci_nuget.sh: the token travels in a header file, a version is pushed once
+# 6. The push of ci_nuget.sh: the token travels in a header file, a version is pushed once
 # ---------------------------------------------------------------------------
 ( umask 077 && printf 'X-NuGet-ApiKey: %s\nAuthorization: token %s\n' "${TOKEN}" "${TOKEN}" > "${WORK}/header" )
 ( umask 077 && printf 'X-NuGet-ApiKey: wrong\n' > "${WORK}/wrong-header" )

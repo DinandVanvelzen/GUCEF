@@ -84,6 +84,9 @@ typedef std::vector< SRegistrationEntry > TRegistrationEntryVector;
  *      RuntimeId     the runtime identifier whose files are used, for example linux-x64. The one of this platform by default
  *      TokenEnvVar   the environment variable which holds the access token of the feed
  *
+ *  A package that a BinaryPackage definition names (see DescribePackage) is taken in exactly the version of the definition and
+ *  unpacked below a dir of its own.
+ *
  *  A <Require Module="gucefCORE" /> names the packages of a module: gucefcore and gucefcore.dev, the packages ci_nuget.sh
  *  makes, of which at least one must exist. A <Require Package="..." /> names a package by its id as the feed spells it.
  *
@@ -113,6 +116,20 @@ class PROJECTGENNUGETPACKAGES_EXPORT_CPP CNuGetPackageProvider : public CIPackag
                           const CORE::CString& snapshotId   ,
                           const CORE::CString& workDir      ,
                           CPackageSnapshot& snapshot        ) GUCEF_VIRTUAL_OVERRIDE;
+
+    /** A feed of this type serves the packages that BinaryPackage definitions name */
+    virtual bool ServesPackageDefinitions( void ) const GUCEF_VIRTUAL_OVERRIDE;
+
+    /**
+     *  Describes a package named by a definition for the modules that depend on it: the include dir (build/native/include or
+     *  include) and, for win32 (x86) and win64 (x64), the import libraries of the first of build/native/<configuration>/lib/<arch>,
+     *  build/native/lib/<arch>, build/native/lib/win-<arch>, lib/native/<arch>, lib/native/win-<arch> that has some. The option
+     *  Configuration of the definition (release by default) names the <configuration> dir.
+     */
+    virtual bool DescribePackage( const CPackageFeed& feed                       ,
+                                  const CPackageRecord& package                  ,
+                                  const CPackageFeed::SRequirement& definition   ,
+                                  const CORE::CString& packageDir                ) GUCEF_VIRTUAL_OVERRIDE;
 
     virtual bool Fetch( const CPackageFeed& feed          ,
                         const CPackageRecord& package     ,

@@ -544,6 +544,16 @@ The build files of the modules that depend on the package are committed like all
 has to fetch: `packages=fetch` downloads what the lock pins and does nothing else. A change of `Version` is locked again on the
 next run and the dir of the package is made again.
 
+**Platforms.** The `Platform` of the module says which platforms the package is for, as for every module: `all` (or none), a
+platform (`win64`, `android64`) or an alias (`mswin`, `linux`, `android`), several separated by `;`. A package is only fetched when
+one of its platforms is among the target platforms, which are the platform the tool runs on unless `packagePlatforms` (a parameter
+of `ProjectGenerator`, `GUCEF_PACKAGE_PLATFORMS` for `gucef_packages.sh`) names others: `packagePlatforms=android` on a Linux
+machine that builds for Android, `packagePlatforms=all` for everything. A package for `mswin` is not downloaded on Linux and
+one for `android` not on Windows. The lock holds what the provider says about each package (the `Description` attribute: the
+`ModuleInfo.xml` of step 3), so the build files of a platform that is no target are the same as where the package is
+fetched, and generating on Linux for Windows needs no download. The description is recorded when the package is locked (that
+downloads the package once, wherever that is done).
+
 ### The `debian` provider
 
 Plugin `plugins/PROJECTGEN/ProjectGenDebianPackages`. Attributes: `Url` (the apt repository), `Distribution`,
@@ -664,6 +674,28 @@ the prefix has the layout of the install tree of a GUCEF module. Native packages
   <Require Module="gucefCORE" />
 </Feed>
 ```
+
+A feed of this type serves `BinaryPackage` definitions (see Binary package dependencies) too: `ExternalPackageName` is the id of
+the package and `Version` is exact, so the lock pins that version and not the newest one. The package is unpacked into
+`<feed>/<id>/nuget-packages/<id>/<version>` and described for the platforms `win32` (architecture `x86`) and `win64` (`x64`):
+the include dir is `build/native/include` or `include`, the library dir is the first of `build/native/<configuration>/lib/<arch>`,
+`build/native/lib/<arch>`, `build/native/lib/win-<arch>`, `lib/native/<arch>` and `lib/native/win-<arch>` that has `.lib` files, and
+every `.lib` file there is linked. The option `Configuration` of the `<Package>` element names the `<configuration>` dir (`release`
+by default). The Direct3D 9/10/11 utility libraries of the legacy DirectX SDK come this way, from the package
+`Microsoft.DXSDK.D3DX` of nuget.org, as the module `D3DX` in `dependencies/external/ModuleInfo.xml`:
+
+```xml
+<!-- PackageFeeds.xml -->
+<Feed Name="nuget-org" Type="nuget" Url="https://api.nuget.org/v3/index.json" />
+<!-- ModuleInfo.xml -->
+<Module Name="D3DX" Type="BinaryPackage" Platform="mswin">
+  <Package Feed="nuget-org" ExternalPackageName="Microsoft.DXSDK.D3DX" Version="9.29.952.8" />
+</Module>
+```
+
+The licence of that package is the one of the DirectX SDK, which the package marks as to be accepted before use: whoever fetches it
+accepts it. The `BinaryPackage` modules `Direct3D9`, `Direct3D10`, `Direct3D11`, `Direct3D8` and `DirectInput8` use a DirectX SDK
+that is installed on the machine instead, found through the environment variable `DXSDK_DIR`; both ways can be used together.
 
 The test of the provider against a local NuGet v3 server is `projects/CI/nuget/test_nuget_provider.sh`; the settings of the
 registry of Forgejo are in `infra/k3s/forgejo/nuget.md`.

@@ -80,6 +80,7 @@ class GUCEF_PROJECTGEN_PUBLIC_CPP CPackageFeed
         CORE::CString version;                  /**< exact version wanted, empty for any */
         CORE::CString definitionModule;         /**< alias of the BinaryPackage definition that names the package, empty for a <Require> */
         CORE::CStringMap options;               /**< provider options of the definition */
+        CORE::CStringSet platforms;             /**< the platforms the package is for, as the definition names them (aliases resolved), empty for all */
     };
     typedef std::vector< SRequirement > TRequirementVector;
 
@@ -111,6 +112,8 @@ class GUCEF_PROJECTGEN_PUBLIC_CPP CPackageRecord
     CORE::CStringSet dependencies;          /**< names of packages, or of what they provide, it needs. Not kept in the lock */
     CORE::CStringSet provides;              /**< further names the package satisfies. Not kept in the lock */
     bool isBuildTool;                       /**< part of the tools the build needs, ProjectGenerator among them */
+    CORE::CString description;              /**< for a package that a BinaryPackage definition names: the ModuleInfo.xml the provider wrote for it, as one line, so that
+                                                 the build files of a platform the package is not fetched for are the same as where it is */
 };
 
 /*-------------------------------------------------------------------------*/

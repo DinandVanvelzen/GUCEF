@@ -135,6 +135,47 @@ ListEntries( const CORE::CString& dir, bool dirs )
 
 /*-------------------------------------------------------------------------*/
 
+static CORE::CString
+GetOption( const CPackageFeed::SRequirement& definition, const CORE::CString& name, const CORE::CString& defaultValue )
+{GUCEF_TRACE;
+
+    CORE::CStringMap::const_iterator i = definition.options.find( name );
+    if ( i == definition.options.end() || (*i).second.IsNULLOrEmpty() )
+        return defaultValue;
+    return (*i).second;
+}
+
+/*-------------------------------------------------------------------------*/
+
+static CORE::CString
+XmlEscape( const CORE::CString& text )
+{GUCEF_TRACE;
+
+    return text.ReplaceSubstr( "&", "&amp;" ).ReplaceSubstr( "<", "&lt;" ).ReplaceSubstr( ">", "&gt;" ).ReplaceSubstr( "\"", "&quot;" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The listed entry with exactly this version, whether it is listed or not: a package that a definition pins is restored as it is */
+static bool
+SelectVersion( const TRegistrationEntryVector& entries, const CORE::CString& version, SRegistrationEntry& selected )
+{GUCEF_TRACE;
+
+    TRegistrationEntryVector::const_iterator i = entries.begin();
+    while ( i != entries.end() )
+    {
+        if ( 0 == CNuGetUtils::CompareVersions( (*i).version, ToStdString( version ) ) )
+        {
+            selected = (*i);
+            return true;
+        }
+        ++i;
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
 /**
  *  Copies a dir tree into another one, merging with what is there. Symbolic links stay links. Entries of the top level
  *  with a name in 'skip' are left out, and so are dirs named like a runtime identifier when skipRuntimeIds is set.
@@ -524,6 +565,7 @@ CNuGetPackageProvider::ResolveFromRegistrations( const CPackageFeed& feed     ,
     {
         std::vector< std::string > ids;
         const bool byModule = (*r).packageName.IsNULLOrEmpty();
+        const bool byDefinition = !byModule && !(*r).definitionModule.IsNULLOrEmpty();
         if ( byModule )
         {
             CORE::CString name = CConanRecipeGenerator::GetPackageName( (*r).moduleName );
@@ -538,6 +580,9 @@ CNuGetPackageProvider::ResolveFromRegistrations( const CPackageFeed& feed     ,
         {
             if ( byModule )
                 modulesOf[ ids[ i ] ].insert( (*r).moduleName );
+            else
+            if ( byDefinition )
+                modulesOf[ ids[ i ] ].insert( (*r).definitionModule );
             if ( !attempted.insert( ids[ i ] ).second )
             {
                 found += resolved.find( ids[ i ] ) != resolved.end() ? 1 : 0;
@@ -546,7 +591,7 @@ CNuGetPackageProvider::ResolveFromRegistrations( const CPackageFeed& feed     ,
             TRegistrationEntryVector entries;
             SRegistrationEntry selected;
             if ( ReadRegistration( feed, JoinUrl( CORE::CString( registrationBase ), CORE::CString( ids[ i ] + "/index.json" ) ), workDir, entries ) &&
-                 SelectNewest( entries, includePrerelease, selected ) )
+                 ( byDefinition ? SelectVersion( entries, (*r).version, selected ) : SelectNewest( entries, includePrerelease, selected ) ) )
             {
                 resolved[ ids[ i ] ] = selected;
                 ++found;
@@ -558,6 +603,7 @@ CNuGetPackageProvider::ResolveFromRegistrations( const CPackageFeed& feed     ,
         {
             GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "NuGetPackageProvider: Feed \"" + feed.name + "\" has no " +
                 ( byModule ? "package of module \"" + (*r).moduleName : "package \"" + (*r).packageName ) + "\"" +
+                ( byDefinition ? " in version " + (*r).version : CORE::CString::Empty ) +
                 ( includePrerelease ? "" : " (set Prerelease=\"true\" when only versions with a pre-release label exist)" ) );
             return false;
         }
@@ -716,6 +762,95 @@ CNuGetPackageProvider::Unpack( const CPackageFeed& feed      ,
         return false;
     }
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CNuGetPackageProvider::ServesPackageDefinitions( void ) const
+{GUCEF_TRACE;
+
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CNuGetPackageProvider::DescribePackage( const CPackageFeed& feed                       ,
+                                        const CPackageRecord& package                  ,
+                                        const CPackageFeed::SRequirement& definition   ,
+                                        const CORE::CString& packageDir                )
+{GUCEF_TRACE;
+
+    if ( !CNuGetUtils::IsPlainName( package.name ) || !CNuGetUtils::IsPlainName( package.version ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "NuGetPackageProvider: \"" + package.name + "\" version \"" + package.version + "\" cannot be a dir name" );
+        return false;
+    }
+    CORE::CString configuration = GetOption( definition, "Configuration", "release" );
+    if ( !CNuGetUtils::IsPlainName( configuration ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "NuGetPackageProvider: \"" + configuration + "\" cannot be the configuration of " + package.name );
+        return false;
+    }
+
+    // the dir of the package, relative to the dir the description is written in
+    CORE::CString rootRel = g_packagesDirName + "/" + package.name.Lowercase() + "/" + package.version;
+    CORE::CString root = CORE::CombinePath( CORE::CombinePath( CORE::CombinePath( packageDir, g_packagesDirName ), package.name.Lowercase() ), package.version );
+    if ( !CORE::DirExists( root ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "NuGetPackageProvider: " + package.name + " " + package.version + " is not unpacked in " + root );
+        return false;
+    }
+
+    CORE::CString includes;
+    const CORE::CString includeCandidates[] = { "build/native/include", "include" };
+    for ( size_t c=0; c<sizeof(includeCandidates)/sizeof(includeCandidates[0]) && includes.IsNULLOrEmpty(); ++c )
+    {
+        if ( CORE::DirExists( CORE::CombinePath( root, includeCandidates[ c ] ) ) )
+            includes = "        <Includes Source=\"Self\">\n            <Include Path=\"" + rootRel + "/" + includeCandidates[ c ] + "\" />\n        </Includes>\n";
+    }
+
+    // the import libraries of the Windows platforms: the first dir of the usual layouts that has some
+    struct SPlatformLayout { const char* platform; const char* arch; };
+    const SPlatformLayout layouts[] = { { "win32", "x86" }, { "win64", "x64" } };
+    CORE::CString modules;
+    for ( size_t p=0; p<sizeof(layouts)/sizeof(layouts[0]); ++p )
+    {
+        const CORE::CString arch = layouts[ p ].arch;
+        CORE::CString libCandidates[ 5 ];
+        libCandidates[ 0 ] = "build/native/" + configuration + "/lib/" + arch;
+        libCandidates[ 1 ] = "build/native/lib/" + arch;
+        libCandidates[ 2 ] = "build/native/lib/win-" + arch;
+        libCandidates[ 3 ] = "lib/native/" + arch;
+        libCandidates[ 4 ] = "lib/native/win-" + arch;
+        for ( size_t c=0; c<5; ++c )
+        {
+            CORE::CString libDir = CORE::CombinePath( root, libCandidates[ c ] );
+            std::vector< CORE::CString > files = ListEntries( libDir, false );
+            CORE::CString dependencies;
+            for ( size_t f=0; f<files.size(); ++f )
+            {
+                if ( files[ f ].Lowercase().EndsWith( ".lib" ) )
+                    dependencies += "            <Dependency Name=\"" + XmlEscape( files[ f ].SubstrFromRange( 0, files[ f ].Length()-4 ) ) + "\" Type=\"SharedLibrary\" />\n";
+            }
+            if ( dependencies.IsNULLOrEmpty() )
+                continue;
+            modules += "    <Module Name=\"" + XmlEscape( definition.definitionModule ) + "\" Type=\"BinaryPackage\" Platform=\"" + CORE::CString( layouts[ p ].platform ) + "\">\n" +
+                       includes +
+                       "        <Linker LibPaths=\"" + rootRel + "/" + libCandidates[ c ] + "\">\n" + dependencies + "        </Linker>\n"
+                       "    </Module>\n";
+            break;
+        }
+    }
+    if ( modules.IsNULLOrEmpty() )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "NuGetPackageProvider: " + package.name + " " + package.version + " has no import libraries for a Windows platform" );
+        return false;
+    }
+
+    CORE::CString xml = "<ModuleInfoEntry>\n" + modules + "</ModuleInfoEntry>\n";
+    return CORE::WriteStringAsTextFile( CORE::CombinePath( packageDir, "ModuleInfo.xml" ), xml, true, "\n" );
 }
 
 /*-------------------------------------------------------------------------*/

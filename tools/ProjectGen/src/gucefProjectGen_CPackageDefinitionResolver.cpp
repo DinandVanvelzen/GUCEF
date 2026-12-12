@@ -248,6 +248,7 @@ CPackageDefinitionResolver::ResolvePackageDefinitions( CProjectInfo& projectInfo
         while ( d != aliasesPerPackagesDir.end() )
         {
             CPackageManager manager( (*d).first );
+            manager.SetTargetPlatforms( projectInfo.GetSettings().GetValueAlways( "packagePlatforms" ).AsString( CORE::CString::Empty, true ) );
             if ( !manager.EnsureDefinitions( (*d).second, mode == "lock" ) )
             {
                 GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "PackageDefinitionResolver: Unable to make the packages named in " + (*d).first + " available" );
@@ -261,6 +262,7 @@ CPackageDefinitionResolver::ResolvePackageDefinitions( CProjectInfo& projectInfo
     for ( size_t i=0; i<neededPackages.size(); ++i )
     {
         CPackageManager manager( neededPackages[ i ].entry->GetAbsolutePathToModuleRootDir() );
+        manager.SetTargetPlatforms( projectInfo.GetSettings().GetValueAlways( "packagePlatforms" ).AsString( CORE::CString::Empty, true ) );
         totalSuccess = AddPackageDescription( projectInfo, manager, neededPackages[ i ], mode != "off" ) && totalSuccess;
     }
     return totalSuccess;
