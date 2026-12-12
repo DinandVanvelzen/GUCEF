@@ -30,6 +30,11 @@
 #define GUCEF_GUI_CWIDGET_H
 #endif /* GUCEF_GUI_CWIDGET_H ? */
 
+#ifndef GUCEF_GUI_CGUIEFFECT_H
+#include "gucefGUI_CGuiEffect.h"
+#define GUCEF_GUI_CGUIEFFECT_H
+#endif /* GUCEF_GUI_CGUIEFFECT_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -67,7 +72,8 @@ class GUCEF_GUI_PUBLIC_CPP CDrawSurface : public CWidget
         COMMAND_POINTS      = 5 ,
         COMMAND_PUSHCLIP    = 6 ,
         COMMAND_POPCLIP     = 7 ,
-        COMMAND_VECTOR      = 8
+        COMMAND_VECTOR      = 8 ,
+        COMMAND_EFFECT      = 9
     };
 
     /** How the units of a drawing are placed in the rectangle of a vector command */
@@ -112,12 +118,13 @@ class GUCEF_GUI_PUBLIC_CPP CDrawSurface : public CWidget
         Int32 y1;
         Int32 thickness;
         CColour colour;         /**< colour of fills, lines, points and text; the tint of an image */
-        CString image;          /**< image name (registered with the context, or a VFS path); the name of the drawing of a vector */
+        CString image;          /**< image name (registered with the context, or a VFS path); the name of the drawing of a vector; the name of an effect */
         CString font;
         CString text;           /**< the text; the parameters of a vector ('name=value' pairs joined with ';') */
         TPointVector points;
         UInt32 textFlags;       /**< ETextFlags of a text command */
         CRect textArea;         /**< the room a text was fitted to (the label, the cell, the row); empty when not said */
+        CEffectParameters effect;   /**< the textures and numbers of an effect command */
 
         SCommand( void );
     };
@@ -148,6 +155,14 @@ class GUCEF_GUI_PUBLIC_CPP CDrawSurface : public CWidget
      *  that the drawing reads (state, size, colours); 'tint' multiplies the colours of the drawing
      */
     void DrawVector( const CString& drawing, const CRect& target, const CString& parameters = CString::Empty, EVectorFit fit = VECTORFIT_UNITS, const CColour& tint = CColour( 255, 255, 255, 255 ) );
+
+    /**
+     *  Draws a GPU effect registered with the context (CGUIContext::RegisterEffect()) over 'target': the fragment program of the
+     *  effect computes every pixel of the rectangle, with the textures and numbers of 'parameters' (CGuiEffect::MakeParameters()).
+     *  The alpha of 'tint' is the opacity. Nothing is drawn where the effect is not available (CGUIContext::IsEffectAvailable()):
+     *  check that first and draw another way otherwise
+     */
+    void DrawEffect( const CString& effect, const CRect& target, const CEffectParameters& parameters, const CColour& tint = CColour( 255, 255, 255, 255 ) );
 
     /** Draws one line of text with its top left at (x,y) */
     void DrawString( const CString& font, const CString& text, Int32 x, Int32 y, const CColour& colour );

@@ -281,6 +281,12 @@ CGUIContext::CGUIContext( CGUIDriver* driver, TWindowContextPtr windowContext )
     , m_dirtyWidgets()
     , m_updateWidgets()
     , m_images()
+    , m_textures()
+    , m_effects()
+    , m_effectRevision( 0 )
+    , m_effectsEnabled( true )
+    , m_gpuEffectsSupported( false )
+    , m_gpuEffectsNote( "the driver does not draw effects on a GPU" )
     , m_vectorDrawings()
     , m_meshCache()
     , m_vectorRevision( 0 )
@@ -304,6 +310,7 @@ CGUIContext::CGUIContext( CGUIDriver* driver, TWindowContextPtr windowContext )
     , m_cursorHotspotX( 0 )
     , m_cursorHotspotY( 0 )
     , m_cursorVisible( true )
+    , m_pointerInPicture( true )
     , m_systemCursorShape( CURSORSHAPE_ARROW )
     , m_cursorShapeOverride( CURSORSHAPE_ARROW )
     , m_cursorShapeOverridden( false )
@@ -1092,17 +1099,39 @@ CGUIContext::GetVectorMesh( const CString& drawing, const CString& parameters, C
         return VECTORGFX::TTessellatedMeshNoLockPtr();
     const VECTORGFX::CDrawing& source = *(*found).second.drawing;
 
-    // the parameters: 'name=value' pairs joined with ';'
+    // the parameters: 'name=value' pairs joined with ';', where a ';' or a backslash inside a value is written with a backslash before it
     VECTORGFX::CDrawingParameters values;
     if ( !parameters.IsNULLOrEmpty() )
     {
-        CString::StringVector pairs = parameters.ParseElements( ';', false );
-        for ( UInt32 i=0; i<(UInt32)pairs.size(); ++i )
+        const char* text = parameters.C_String();
+        const UInt32 length = parameters.Length();
+        CString name;
+        CString value;
+        bool inValue = false;
+        for ( UInt32 i=0; i<=length; ++i )
         {
-            const char* text = pairs[ i ].C_String();
-            const char* equals = GUCEF_NULL != text ? strchr( text, '=' ) : GUCEF_NULL;
-            if ( GUCEF_NULL != equals )
-                values.Set( CString( text, (UInt32) ( equals - text ) ), CString( equals + 1 ) );
+            const char c = i < length ? text[ i ] : ';';
+            if ( ';' == c )
+            {
+                if ( inValue && !name.IsNULLOrEmpty() )
+                    values.Set( name, value );
+                name.Clear();
+                value.Clear();
+                inValue = false;
+            }
+            else
+            if ( inValue )
+            {
+                if ( '\\' == c && i + 1 < length )
+                    value += text[ ++i ];
+                else
+                    value += c;
+            }
+            else
+            if ( '=' == c )
+                inValue = true;
+            else
+                name += c;
         }
     }
 
@@ -1244,6 +1273,11 @@ CGUIContext::UpdateImage( const CString& alias )
         const CRect where = (*i).second.subRect;
         return UpdateImageRegion( parent, where );
     }
+    if ( !(*i).second.pixels.IsNULL() && (*i).second.pixels->GetWidthInPixels() > 0 && (*i).second.pixels->GetHeightInPixels() > 0 )
+    {
+        // all of it as a region: drivers that can write into the texture they have do that, instead of making a new one
+        return UpdateImageRegion( alias, CRect( 0, 0, (Int32) (*i).second.pixels->GetWidthInPixels(), (Int32) (*i).second.pixels->GetHeightInPixels() ) );
+    }
     ++(*i).second.revision;
     OnImageChanged( alias );
     return true;
@@ -1306,6 +1340,404 @@ CGUIContext::HasImage( const CString& alias ) const
 {GUCEF_TRACE;
 
     return m_images.find( alias ) != m_images.end();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CGUIContext::CTextureEntry::CTextureEntry( void )
+    : m_description()
+    , m_faces()
+    , m_revision( 0 )
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGUIContext::CTextureEntry::SetDescription( const CTextureDescription& description )
+{GUCEF_TRACE;
+
+    m_description = description;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CTextureDescription&
+CGUIContext::CTextureEntry::GetDescription( void ) const
+{GUCEF_TRACE;
+
+    return m_description;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGUIContext::CTextureEntry::SetFaces( const TPixelMapVector& faces )
+{GUCEF_TRACE;
+
+    m_faces = faces;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CGUIContext::CTextureEntry::TPixelMapVector&
+CGUIContext::CTextureEntry::GetFaces( void ) const
+{GUCEF_TRACE;
+
+    return m_faces;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGUIContext::CTextureEntry::SetRevision( UInt32 revision )
+{GUCEF_TRACE;
+
+    m_revision = revision;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CGUIContext::CTextureEntry::GetRevision( void ) const
+{GUCEF_TRACE;
+
+    return m_revision;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CGUIContext::CEffectEntry::CEffectEntry( void )
+    : m_effect()
+    , m_cpuEffect( GUCEF_NULL )
+    , m_revision( 0 )
+    , m_failed( false )
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGUIContext::CEffectEntry::SetEffect( const CGuiEffect& effect )
+{GUCEF_TRACE;
+
+    m_effect = effect;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CGuiEffect&
+CGUIContext::CEffectEntry::GetEffect( void ) const
+{GUCEF_TRACE;
+
+    return m_effect;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGUIContext::CEffectEntry::SetCpuEffect( CICpuEffect* cpuEffect )
+{GUCEF_TRACE;
+
+    m_cpuEffect = cpuEffect;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CICpuEffect*
+CGUIContext::CEffectEntry::GetCpuEffect( void ) const
+{GUCEF_TRACE;
+
+    return m_cpuEffect;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGUIContext::CEffectEntry::SetRevision( UInt32 revision )
+{GUCEF_TRACE;
+
+    m_revision = revision;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CGUIContext::CEffectEntry::GetRevision( void ) const
+{GUCEF_TRACE;
+
+    return m_revision;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGUIContext::CEffectEntry::SetFailed( bool failed )
+{GUCEF_TRACE;
+
+    m_failed = failed;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGUIContext::CEffectEntry::GetFailed( void ) const
+{GUCEF_TRACE;
+
+    return m_failed;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGUIContext::RegisterTexture( const CString& alias, const CTextureDescription& description, const GUCEF::vector< IMAGE::TPixelMapPtr >& faces )
+{GUCEF_TRACE;
+
+    const size_t perLevel = CTextureDescription::TEXTURETYPE_CUBE == description.GetType() ? 6 : 1;
+    const size_t levels = description.GetLevels() < 1 ? 1 : description.GetLevels();
+    const size_t wanted = perLevel * levels;
+    if ( alias.IsNULLOrEmpty() || faces.size() != wanted || levels > 16 )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "GUIContext: Texture \"" << alias << "\" needs " << (UInt32) wanted << " pictures, it has " << (UInt32) faces.size() );
+        return false;
+    }
+    for ( size_t f=0; f<faces.size(); ++f )
+    {
+        IMAGE::TPixelMapPtr face = faces[ f ];
+        if ( face.IsNULL() || 0 == face->GetWidthInPixels() || 0 == face->GetHeightInPixels() )
+            return false;
+        if ( IMAGE::PSF_RGBA != face->GetPixelStorageFormat() || GUCEF::DATATYPE_UINT8 != face->GetPixelComponentDataType() )
+        {
+            if ( !face->ConvertFormatTo( IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8 ) )
+            {
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "GUIContext: Texture \"" << alias << "\" cannot be converted to RGBA" );
+                return false;
+            }
+        }
+        if ( perLevel == 6 && ( face->GetWidthInPixels() != face->GetHeightInPixels() || face->GetWidthInPixels() != faces[ f - f % 6 ]->GetWidthInPixels() ) )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "GUIContext: The faces of cube texture \"" << alias << "\" are not squares of one size" );
+            return false;
+        }
+        const size_t level = f / perLevel;
+        if ( level > 0 )
+        {
+            const IMAGE::TPixelMapPtr& top = faces[ 0 ];
+            const UInt32 width = top->GetWidthInPixels() >> level, height = top->GetHeightInPixels() >> level;
+            if ( face->GetWidthInPixels() != ( width < 1 ? 1 : width ) || face->GetHeightInPixels() != ( height < 1 ? 1 : height ) )
+            {
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "GUIContext: Level " << (UInt32) level << " of texture \"" << alias << "\" is not half the size of the level before" );
+                return false;
+            }
+        }
+    }
+    CTextureEntry& entry = m_textures[ alias ];
+    entry.SetDescription( description );
+    entry.SetFaces( faces );
+    entry.SetRevision( entry.GetRevision() + 1 );
+    OnTextureChanged( alias );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGUIContext::UpdateTexture( const CString& alias )
+{GUCEF_TRACE;
+
+    TTextureMap::iterator i = m_textures.find( alias );
+    if ( i == m_textures.end() )
+        return false;
+    (*i).second.SetRevision( (*i).second.GetRevision() + 1 );
+    OnTextureChanged( alias );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGUIContext::UnregisterTexture( const CString& alias )
+{GUCEF_TRACE;
+
+    if ( 0 == m_textures.erase( alias ) )
+        return false;
+    OnTextureChanged( alias );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGUIContext::HasTexture( const CString& alias ) const
+{GUCEF_TRACE;
+
+    return m_textures.find( alias ) != m_textures.end();
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CGUIContext::CTextureEntry*
+CGUIContext::GetTexture( const CString& alias ) const
+{GUCEF_TRACE;
+
+    TTextureMap::const_iterator i = m_textures.find( alias );
+    return i == m_textures.end() ? GUCEF_NULL : &(*i).second;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGUIContext::RegisterEffect( const CGuiEffect& effect, CICpuEffect* cpuEffect )
+{GUCEF_TRACE;
+
+    if ( !effect.IsValid() )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "GUIContext: Effect \"" << effect.GetName() << "\" is not valid: it needs a name and a source" );
+        return false;
+    }
+    CEffectEntry& entry = m_effects[ effect.GetName() ];
+    entry.SetEffect( effect );
+    entry.SetCpuEffect( cpuEffect );
+    entry.SetFailed( false );
+    entry.SetRevision( ++m_effectRevision );
+    OnEffectChanged( effect.GetName() );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGUIContext::UnregisterEffect( const CString& name )
+{GUCEF_TRACE;
+
+    if ( 0 == m_effects.erase( name ) )
+        return false;
+    ++m_effectRevision;
+    OnEffectChanged( name );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CGuiEffect*
+CGUIContext::GetEffect( const CString& name ) const
+{GUCEF_TRACE;
+
+    TEffectMap::const_iterator i = m_effects.find( name );
+    return i == m_effects.end() ? GUCEF_NULL : &(*i).second.GetEffect();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CICpuEffect*
+CGUIContext::GetCpuEffect( const CString& name ) const
+{GUCEF_TRACE;
+
+    TEffectMap::const_iterator i = m_effects.find( name );
+    return i == m_effects.end() ? GUCEF_NULL : (*i).second.GetCpuEffect();
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CGUIContext::GetEffectRevision( const CString& name ) const
+{GUCEF_TRACE;
+
+    TEffectMap::const_iterator i = m_effects.find( name );
+    return i == m_effects.end() ? 0 : (*i).second.GetRevision();
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CGUIContext::GetEffectsRevision( void ) const
+{GUCEF_TRACE;
+
+    return m_effectRevision;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGUIContext::IsEffectAvailable( const CString& name ) const
+{GUCEF_TRACE;
+
+    TEffectMap::const_iterator i = m_effects.find( name );
+    if ( i == m_effects.end() || (*i).second.GetFailed() )
+        return false;
+    if ( m_gpuEffectsSupported )
+        return m_effectsEnabled;
+    return GUCEF_NULL != (*i).second.GetCpuEffect();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGUIContext::SetEffectsEnabled( bool enabled )
+{GUCEF_TRACE;
+
+    if ( m_effectsEnabled != enabled )
+        ++m_effectRevision;
+    m_effectsEnabled = enabled;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGUIContext::GetEffectsEnabled( void ) const
+{GUCEF_TRACE;
+
+    return m_effectsEnabled;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGUIContext::AreGpuEffectsSupported( void ) const
+{GUCEF_TRACE;
+
+    return m_gpuEffectsSupported;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGUIContext::SetGpuEffectsSupported( bool supported, const CString& note )
+{GUCEF_TRACE;
+
+    m_gpuEffectsSupported = supported;
+    m_gpuEffectsNote = note;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CString
+CGUIContext::GetEffectSupportNote( void ) const
+{GUCEF_TRACE;
+
+    CString note = m_gpuEffectsNote;
+    if ( m_gpuEffectsSupported && !m_effectsEnabled )
+        note += "; effects are switched off for this context";
+    for ( TEffectMap::const_iterator i = m_effects.begin(); i != m_effects.end(); ++i )
+        if ( (*i).second.GetFailed() )
+            note += "; effect \"" + (*i).first + "\" failed";
+    return note;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGUIContext::ReportEffectFailure( const CString& name, const CString& reason )
+{GUCEF_TRACE;
+
+    TEffectMap::iterator i = m_effects.find( name );
+    if ( i == m_effects.end() || (*i).second.GetFailed() )
+        return;
+    (*i).second.SetFailed( true );
+    ++m_effectRevision;
+    GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "GUIContext: Effect \"" << name << "\" cannot be drawn: " << reason );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2569,8 +3001,24 @@ CGUIContext::ProcessWindowMouseMove( Int32 windowX, Int32 windowY )
 {GUCEF_TRACE;
 
     Int32 x = 0, y = 0;
-    WindowToLogical( windowX, windowY, x, y );
+    const bool inside = WindowToLogical( windowX, windowY, x, y );
+    if ( inside != m_pointerInPicture )
+    {
+        // outside the picture (the bars around it) the picture of a cursor cannot be drawn: the pointer of the system shows there
+        m_pointerInPicture = inside;
+        if ( !m_windowContext.IsNULL() )
+            m_windowContext->UpdateSystemCursor();
+    }
     InjectMouseMove( x, y );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGUIContext::IsPointerInsidePicture( void ) const
+{GUCEF_TRACE;
+
+    return m_pointerInPicture;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -3935,6 +4383,22 @@ CGUIContext::OnImageRegionChanged( const CString& alias, const CRect& region )
 {GUCEF_TRACE;
 
     OnImageChanged( alias );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGUIContext::OnTextureChanged( const CString& /*alias*/ )
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGUIContext::OnEffectChanged( const CString& /*name*/ )
+{GUCEF_TRACE;
+
 }
 
 /*-------------------------------------------------------------------------*/

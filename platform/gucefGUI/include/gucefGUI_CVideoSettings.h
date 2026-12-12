@@ -69,6 +69,12 @@ class GUCEF_GUI_PUBLIC_CPP CVideoSettings : public CORE::CIConfigurable
     /** Values of the movie upscaling: an upscaling filter on the picture while a movie plays, or upscaled copies made once */
     static const CString MovieUpscalingFilter;
     static const CString MovieUpscalingConverted;
+
+    /**
+     *  The renderer name that stands for drawing without the GPU effects of the GUI: what the GPU draws (spheres and
+     *  the like) is made on the CPU instead. It is no renderer of a window: GetWindowRenderer() leaves it out
+     */
+    static const CString RendererCpu;
     
     CVideoSettings( void );
     
@@ -166,6 +172,37 @@ class GUCEF_GUI_PUBLIC_CPP CVideoSettings : public CORE::CIConfigurable
 
     const CString& GetRenderer( void ) const;
 
+    /** The renderer for the window manager backend: the renderer, empty for the choice of the backend and when it is RendererCpu */
+    CString GetWindowRenderer( void ) const;
+
+    /** Whether the renderer is RendererCpu: the GPU effects of the GUI are not used */
+    bool IsCpuRenderer( void ) const;
+
+    /**
+     *  The graphics quality: a preset, and the values of the options of the application by name (see CGraphicsQualityOptions, which
+     *  knows the options and what a preset makes of them). No preset set (the default) is the default preset of the
+     *  application; the values are only used with the preset Custom
+     */
+    void SetGraphicsQualityPreset( TGraphicsQualityPreset preset );
+
+    /** The preset set, 'defaultPreset' when there is none */
+    TGraphicsQualityPreset GetGraphicsQualityPreset( TGraphicsQualityPreset defaultPreset ) const;
+
+    bool HasGraphicsQualityPreset( void ) const;
+
+    void ClearGraphicsQualityPreset( void );
+
+    void SetGraphicsQualityOption( const CString& name, const CString& value );
+
+    const TParameterMap& GetGraphicsQualityOptions( void ) const;
+
+    void ClearGraphicsQualityOptions( void );
+
+    static CString GraphicsQualityPresetToString( TGraphicsQualityPreset preset );
+
+    /** "low", "medium", "high", "ultra" or "custom" in any case; anything else gives 'defaultPreset' */
+    static TGraphicsQualityPreset StringToGraphicsQualityPreset( const CString& presetStr, TGraphicsQualityPreset defaultPreset );
+
     static CString PresentModeToString( TPresentMode presentMode );
 
     /** "nearest", "linear", "integer" or "stretch"; anything else gives 'defaultMode' */
@@ -195,6 +232,8 @@ class GUCEF_GUI_PUBLIC_CPP CVideoSettings : public CORE::CIConfigurable
     CString m_movieUpscaling;
     UInt32 m_renderScale;
     CString m_renderer;
+    CString m_graphicsQualityPreset;
+    TParameterMap m_graphicsQualityOptions;
 };
 
 /*-------------------------------------------------------------------------//

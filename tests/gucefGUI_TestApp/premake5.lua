@@ -275,7 +275,8 @@ configuration( { "ANDROID32" } )
       "include/gucefGUI_TestGridEditSupport.h",
       "include/gucefGUI_TestGridExportSupport.h",
       "include/gucefGUI_TestGridSupport.h",
-      "include/gucefGUI_TestInputSupport.h"
+      "include/gucefGUI_TestInputSupport.h",
+      "include/gucefGUI_TestSphereSupport.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
@@ -328,6 +329,7 @@ configuration( { "ANDROID32" } )
       "src/TestGuiSettings.cpp",
       "src/TestGuiSkins.cpp",
       "src/TestGuiSoftKeyboard.cpp",
+      "src/TestGuiSphereEffect.cpp",
       "src/TestGuiSplitter.cpp",
       "src/TestGuiTextEditor.cpp",
       "src/TestGuiTicker.cpp",
@@ -360,7 +362,8 @@ configuration( { "ANDROID64" } )
       "include/gucefGUI_TestGridEditSupport.h",
       "include/gucefGUI_TestGridExportSupport.h",
       "include/gucefGUI_TestGridSupport.h",
-      "include/gucefGUI_TestInputSupport.h"
+      "include/gucefGUI_TestInputSupport.h",
+      "include/gucefGUI_TestSphereSupport.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
@@ -413,6 +416,7 @@ configuration( { "ANDROID64" } )
       "src/TestGuiSettings.cpp",
       "src/TestGuiSkins.cpp",
       "src/TestGuiSoftKeyboard.cpp",
+      "src/TestGuiSphereEffect.cpp",
       "src/TestGuiSplitter.cpp",
       "src/TestGuiTextEditor.cpp",
       "src/TestGuiTicker.cpp",
@@ -465,7 +469,8 @@ configuration( { "EMSCRIPTEN32" } )
       "include/gucefGUI_TestGridEditSupport.h",
       "include/gucefGUI_TestGridExportSupport.h",
       "include/gucefGUI_TestGridSupport.h",
-      "include/gucefGUI_TestInputSupport.h"
+      "include/gucefGUI_TestInputSupport.h",
+      "include/gucefGUI_TestSphereSupport.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
@@ -518,6 +523,7 @@ configuration( { "EMSCRIPTEN32" } )
       "src/TestGuiSettings.cpp",
       "src/TestGuiSkins.cpp",
       "src/TestGuiSoftKeyboard.cpp",
+      "src/TestGuiSphereEffect.cpp",
       "src/TestGuiSplitter.cpp",
       "src/TestGuiTextEditor.cpp",
       "src/TestGuiTicker.cpp",
@@ -550,7 +556,8 @@ configuration( { "EMSCRIPTEN64" } )
       "include/gucefGUI_TestGridEditSupport.h",
       "include/gucefGUI_TestGridExportSupport.h",
       "include/gucefGUI_TestGridSupport.h",
-      "include/gucefGUI_TestInputSupport.h"
+      "include/gucefGUI_TestInputSupport.h",
+      "include/gucefGUI_TestSphereSupport.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
@@ -603,6 +610,7 @@ configuration( { "EMSCRIPTEN64" } )
       "src/TestGuiSettings.cpp",
       "src/TestGuiSkins.cpp",
       "src/TestGuiSoftKeyboard.cpp",
+      "src/TestGuiSphereEffect.cpp",
       "src/TestGuiSplitter.cpp",
       "src/TestGuiTextEditor.cpp",
       "src/TestGuiTicker.cpp",
@@ -695,7 +703,8 @@ configuration( { "LINUX32" } )
       "include/gucefGUI_TestGridEditSupport.h",
       "include/gucefGUI_TestGridExportSupport.h",
       "include/gucefGUI_TestGridSupport.h",
-      "include/gucefGUI_TestInputSupport.h"
+      "include/gucefGUI_TestInputSupport.h",
+      "include/gucefGUI_TestSphereSupport.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
@@ -748,6 +757,7 @@ configuration( { "LINUX32" } )
       "src/TestGuiSettings.cpp",
       "src/TestGuiSkins.cpp",
       "src/TestGuiSoftKeyboard.cpp",
+      "src/TestGuiSphereEffect.cpp",
       "src/TestGuiSplitter.cpp",
       "src/TestGuiTextEditor.cpp",
       "src/TestGuiTicker.cpp",
@@ -780,7 +790,8 @@ configuration( { "LINUX64" } )
       "include/gucefGUI_TestGridEditSupport.h",
       "include/gucefGUI_TestGridExportSupport.h",
       "include/gucefGUI_TestGridSupport.h",
-      "include/gucefGUI_TestInputSupport.h"
+      "include/gucefGUI_TestInputSupport.h",
+      "include/gucefGUI_TestSphereSupport.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
@@ -833,6 +844,7 @@ configuration( { "LINUX64" } )
       "src/TestGuiSettings.cpp",
       "src/TestGuiSkins.cpp",
       "src/TestGuiSoftKeyboard.cpp",
+      "src/TestGuiSphereEffect.cpp",
       "src/TestGuiSplitter.cpp",
       "src/TestGuiTextEditor.cpp",
       "src/TestGuiTicker.cpp",
@@ -965,7 +977,8 @@ configuration( { "WIN32" } )
       "include/gucefGUI_TestGridEditSupport.h",
       "include/gucefGUI_TestGridExportSupport.h",
       "include/gucefGUI_TestGridSupport.h",
-      "include/gucefGUI_TestInputSupport.h"
+      "include/gucefGUI_TestInputSupport.h",
+      "include/gucefGUI_TestSphereSupport.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
@@ -1018,6 +1031,7 @@ configuration( { "WIN32" } )
       "src/TestGuiSettings.cpp",
       "src/TestGuiSkins.cpp",
       "src/TestGuiSoftKeyboard.cpp",
+      "src/TestGuiSphereEffect.cpp",
       "src/TestGuiSplitter.cpp",
       "src/TestGuiTextEditor.cpp",
       "src/TestGuiTicker.cpp",
@@ -1050,7 +1064,8 @@ configuration( { "WIN64" } )
       "include/gucefGUI_TestGridEditSupport.h",
       "include/gucefGUI_TestGridExportSupport.h",
       "include/gucefGUI_TestGridSupport.h",
-      "include/gucefGUI_TestInputSupport.h"
+      "include/gucefGUI_TestInputSupport.h",
+      "include/gucefGUI_TestSphereSupport.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
@@ -1103,6 +1118,7 @@ configuration( { "WIN64" } )
       "src/TestGuiSettings.cpp",
       "src/TestGuiSkins.cpp",
       "src/TestGuiSoftKeyboard.cpp",
+      "src/TestGuiSphereEffect.cpp",
       "src/TestGuiSplitter.cpp",
       "src/TestGuiTextEditor.cpp",
       "src/TestGuiTicker.cpp",
@@ -1131,7 +1147,7 @@ configuration( { "WINDOWS" } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../common/test/include", "../../dependencies/RmlUi/Include", "../../dependencies/RmlUi/Include/RmlUi", "../../dependencies/RmlUi/Include/RmlUi/Config", "../../dependencies/RmlUi/Include/RmlUi/Core", "../../dependencies/RmlUi/Include/RmlUi/Core/Containers", "../../dependencies/RmlUi/Include/RmlUi/Core/Containers/itlib", "../../dependencies/RmlUi/Include/RmlUi/Core/Elements", "../../dependencies/RmlUi/Include/RmlUi/Debugger", "../../dependencies/RmlUi/Include/RmlUi/Lottie", "../../dependencies/RmlUi/Include/RmlUi/Lua", "../../dependencies/RmlUi/Include/RmlUi/SVG", "../../dependencies/RmlUi/Source/Core", "../../dependencies/RmlUi/Source/Core/Elements", "../../dependencies/RmlUi/Source/Core/FontEngineDefault", "../../dependencies/RmlUi/Source/Core/Layout", "../../dependencies/freetype/include", "../../dependencies/freetype/include/freetype", "../../dependencies/freetype/include/freetype/config", "../../dependencies/freetype/include/freetype/internal", "../../dependencies/freetype/include/freetype/internal/services", "../../dependencies/freetype/src", "../../dependencies/freetype/src/winfonts", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGEOMETRY/include", "../../platform/gucefGUI/include", "../../platform/gucefIMAGE/include", "../../platform/gucefINPUT/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVECTORGFX/include", "../../platform/gucefVFS/include", "../../platform/gucefVIDEO/include", "../../platform/gucefVIDEO/include/c_api", "../../platform/gucefWEB/include", "../../plugins/GUI/fontpluginFREETYPE/include", "../../plugins/GUI/guidriverNull/include", "../../plugins/GUI/guidriverRmlUI/include", "../../plugins/GUI/guidriverRmlUIOpenGL/include" } )
+includedirs( { "../../common/include", "../../common/test/include", "../../dependencies/RmlUi/Include", "../../dependencies/RmlUi/Include/RmlUi", "../../dependencies/RmlUi/Include/RmlUi/Config", "../../dependencies/RmlUi/Include/RmlUi/Core", "../../dependencies/RmlUi/Include/RmlUi/Core/Containers", "../../dependencies/RmlUi/Include/RmlUi/Core/Containers/itlib", "../../dependencies/RmlUi/Include/RmlUi/Core/Elements", "../../dependencies/RmlUi/Include/RmlUi/Debugger", "../../dependencies/RmlUi/Include/RmlUi/Lottie", "../../dependencies/RmlUi/Include/RmlUi/Lua", "../../dependencies/RmlUi/Include/RmlUi/SVG", "../../dependencies/RmlUi/Source/Core", "../../dependencies/RmlUi/Source/Core/Elements", "../../dependencies/RmlUi/Source/Core/FontEngineDefault", "../../dependencies/RmlUi/Source/Core/Layout", "../../dependencies/freetype/include", "../../dependencies/freetype/include/freetype", "../../dependencies/freetype/include/freetype/config", "../../dependencies/freetype/include/freetype/internal", "../../dependencies/freetype/include/freetype/internal/services", "../../dependencies/freetype/src", "../../dependencies/freetype/src/winfonts", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGEOMETRY/include", "../../platform/gucefGUI/include", "../../platform/gucefIMAGE/include", "../../platform/gucefINPUT/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVECTORGFX/include", "../../platform/gucefVECTORGFX/src", "../../platform/gucefVFS/include", "../../platform/gucefVIDEO/include", "../../platform/gucefVIDEO/include/c_api", "../../platform/gucefWEB/include", "../../plugins/GUI/fontpluginFREETYPE/include", "../../plugins/GUI/guidriverNull/include", "../../plugins/GUI/guidriverRmlUI/include", "../../plugins/GUI/guidriverRmlUIOpenGL/include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../../platform/gucefCORE/include/android", "include" } )

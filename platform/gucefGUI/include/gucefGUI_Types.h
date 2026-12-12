@@ -192,6 +192,23 @@ enum EPresentMode
 };
 typedef enum EPresentMode TPresentMode;
 
+/**
+ *  The graphics quality presets of the video settings, from the cheapest to the most beautiful. Custom is no preset
+ *  of its own: the options were picked one by one (see CGraphicsQualityOptions).
+ */
+enum EGraphicsQualityPreset
+{
+    GRAPHICSQUALITYPRESET_LOW = 0,
+    GRAPHICSQUALITYPRESET_MEDIUM,
+    GRAPHICSQUALITYPRESET_HIGH,
+    GRAPHICSQUALITYPRESET_ULTRA,
+    GRAPHICSQUALITYPRESET_CUSTOM
+};
+typedef enum EGraphicsQualityPreset TGraphicsQualityPreset;
+
+/** The presets that set all options: Low, Medium, High and Ultra */
+#define GUCEF_GUI_GRAPHICSQUALITYPRESET_COUNT 4
+
 /*-------------------------------------------------------------------------*/
 
 /** Where a picture of the logical resolution lands in a window of the given size for the given mode */

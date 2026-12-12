@@ -281,6 +281,14 @@ IsEnabled( GUI::CForm* form, const CORE::CString& name )
     return GUCEF_NULL != widget && widget->GetBoolProperty( "Enabled" );
 }
 
+/** The user moves a slider to a value */
+bool
+SetSlider( GUI::CForm* form, const CORE::CString& name, UInt32 value )
+{
+    GUI::CWidget* slider = form->GetWidget( name );
+    return GUCEF_NULL != slider && slider->ChangeValueByUser( "Value", CORE::UInt32ToString( value ) );
+}
+
 /** The input page in a settings form for the layout lint: the actions of an application with their keys */
 class CInputSettingsScene : public GUITEST::CFormScene
 {
@@ -843,6 +851,188 @@ PerformGuiSettingsTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Graphics quality: the options of an application give their value per preset, the settings hold a preset or Custom values, and a map of values is recognised as a preset" )
+    try
+    {
+        GUI::CGraphicsQualityOptions options;
+        options.SetDefaultPreset( GUI::GRAPHICSQUALITYPRESET_MEDIUM );
+        ASSERT_TRUE( options.Add( "detail", "Detail", "128\n256\n512\n1024", "128", "256", "512", "1024" ) );
+        ASSERT_TRUE( options.Add( "clouds", "Clouds", "Off\nOn", "Off", "On", "On", "On" ) );
+        // refused: a name twice, no name, a preset value that is not a choice, no choices
+        ASSERT_FALSE( options.Add( "detail", "Again", "1\n2", "1", "1", "2", "2" ) );
+        ASSERT_FALSE( options.Add( "", "Nameless", "1\n2", "1", "1", "2", "2" ) );
+        ASSERT_FALSE( options.Add( "bad", "Bad", "1\n2", "1", "3", "2", "2" ) );
+        ASSERT_FALSE( options.Add( "none", "None", "", "", "", "", "" ) );
+        ASSERT_TRUE( 2 == options.GetCount() && GUCEF_NULL != options.Find( "clouds" ) && GUCEF_NULL == options.Find( "bad" ) );
+        ASSERT_TRUE( 4 == options.Find( "detail" )->GetChoices().size() && "Detail" == options.Get( 0 ).GetLabel() );
+
+        ASSERT_TRUE( "Low" == GUI::CGraphicsQualityOptions::GetPresetLabel( GUI::GRAPHICSQUALITYPRESET_LOW ) );
+        ASSERT_TRUE( "Custom" == GUI::CGraphicsQualityOptions::GetPresetLabel( GUI::GRAPHICSQUALITYPRESET_CUSTOM ) );
+
+        // settings without a preset are at the default preset
+        GUI::CVideoSettings settings;
+        ASSERT_FALSE( settings.HasGraphicsQualityPreset() );
+        ASSERT_TRUE( GUI::GRAPHICSQUALITYPRESET_MEDIUM == options.GetPreset( settings ) );
+        ASSERT_TRUE( "256" == options.GetValue( settings, "detail" ) && 256 == options.GetNumberValue( settings, "detail", 7 ) );
+        ASSERT_TRUE( options.GetToggleValue( settings, "clouds" ) );
+        ASSERT_TRUE( options.GetValue( settings, "nothing" ).IsNULLOrEmpty() && 7 == options.GetNumberValue( settings, "clouds", 7 ) );
+
+        // a preset sets all values
+        options.ApplyPreset( GUI::GRAPHICSQUALITYPRESET_LOW, settings );
+        ASSERT_TRUE( settings.HasGraphicsQualityPreset() && GUI::GRAPHICSQUALITYPRESET_LOW == options.GetPreset( settings ) );
+        ASSERT_TRUE( "128" == options.GetValue( settings, "detail" ) && !options.GetToggleValue( settings, "clouds" ) );
+        options.ApplyPreset( GUI::GRAPHICSQUALITYPRESET_ULTRA, settings );
+        ASSERT_TRUE( 1024 == options.GetNumberValue( settings, "detail", 0 ) && options.GetToggleValue( settings, "clouds" ) );
+
+        // Custom: the values picked, one that is no choice any more falls back to the default preset
+        GUI::CGraphicsQualityOptions::TValueMap values;
+        values[ "detail" ] = "512";
+        values[ "clouds" ] = "Off";
+        ASSERT_TRUE( GUI::GRAPHICSQUALITYPRESET_CUSTOM == options.DetectPreset( values ) );
+        options.SetValues( values, settings );
+        ASSERT_TRUE( GUI::GRAPHICSQUALITYPRESET_CUSTOM == options.GetPreset( settings ) );
+        ASSERT_TRUE( 512 == options.GetNumberValue( settings, "detail", 0 ) && !options.GetToggleValue( settings, "clouds" ) );
+        settings.SetGraphicsQualityOption( "detail", "999" );
+        ASSERT_TRUE( 256 == options.GetNumberValue( settings, "detail", 0 ) );
+
+        // the values of a preset are recognised, 'preferred' wins when it matches too; an option that is missing is no match
+        values[ "detail" ] = "256";
+        values[ "clouds" ] = "On";
+        ASSERT_TRUE( GUI::GRAPHICSQUALITYPRESET_MEDIUM == options.DetectPreset( values ) );
+        values[ "detail" ] = "512";
+        ASSERT_TRUE( GUI::GRAPHICSQUALITYPRESET_HIGH == options.DetectPreset( values ) );
+        values.erase( "clouds" );
+        ASSERT_TRUE( GUI::GRAPHICSQUALITYPRESET_CUSTOM == options.DetectPreset( values ) );
+        options.SetValues( values, settings );
+
+        // the preset and the values are saved and read back, an empty preset is not saved
+        GUI::CVideoSettings picked;
+        options.ApplyPreset( GUI::GRAPHICSQUALITYPRESET_HIGH, picked );
+        picked.SetGraphicsQualityPreset( GUI::GRAPHICSQUALITYPRESET_CUSTOM );
+        picked.SetGraphicsQualityOption( "detail", "128" );
+        CORE::CDataNode config( "Config" );
+        ASSERT_TRUE( picked.SaveConfig( config ) );
+        GUI::CVideoSettings loaded;
+        ASSERT_TRUE( loaded.LoadConfig( config ) );
+        ASSERT_TRUE( loaded.HasGraphicsQualityPreset() && GUI::GRAPHICSQUALITYPRESET_CUSTOM == loaded.GetGraphicsQualityPreset( GUI::GRAPHICSQUALITYPRESET_LOW ) );
+        ASSERT_TRUE( "128" == loaded.GetGraphicsQualityOptions().find( "detail" )->second );
+        GUI::CVideoSettings copy( loaded );
+        ASSERT_TRUE( GUI::GRAPHICSQUALITYPRESET_CUSTOM == copy.GetGraphicsQualityPreset( GUI::GRAPHICSQUALITYPRESET_LOW ) && 128 == options.GetNumberValue( copy, "detail", 0 ) );
+        GUI::CVideoSettings none;
+        CORE::CDataNode noneConfig( "Config" );
+        ASSERT_TRUE( none.SaveConfig( noneConfig ) );
+        GUI::CVideoSettings noneLoaded;
+        ASSERT_TRUE( noneLoaded.LoadConfig( noneConfig ) && !noneLoaded.HasGraphicsQualityPreset() );
+
+        ASSERT_TRUE( GUI::GRAPHICSQUALITYPRESET_ULTRA == GUI::CVideoSettings::StringToGraphicsQualityPreset( GUI::CVideoSettings::GraphicsQualityPresetToString( GUI::GRAPHICSQUALITYPRESET_ULTRA ), GUI::GRAPHICSQUALITYPRESET_LOW ) );
+        ASSERT_TRUE( GUI::GRAPHICSQUALITYPRESET_LOW == GUI::CVideoSettings::StringToGraphicsQualityPreset( "nonsense", GUI::GRAPHICSQUALITYPRESET_LOW ) );
+
+        // the CPU renderer is not a renderer of a window
+        GUI::CVideoSettings cpu;
+        cpu.SetRenderer( GUI::CVideoSettings::RendererCpu );
+        ASSERT_TRUE( cpu.IsCpuRenderer() && cpu.GetWindowRenderer().IsNULLOrEmpty() );
+        cpu.SetRenderer( "OpenGL" );
+        ASSERT_TRUE( !cpu.IsCpuRenderer() && "OpenGL" == cpu.GetWindowRenderer() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Settings: The video page has a quality slider from Low to Ultra with a list per option, the slider sets the lists, a list that no preset has makes it Custom, and the CPU renderer can be picked" )
+    try
+    {
+        GUI::TGuiContextPtr contextPtr = CreateSettingsContext();
+        GUI::CGUIContext* context = static_cast< GUI::CGUIContext* >( contextPtr.GetPointerAlways() );
+        ASSERT_TRUE( GUCEF_NULL != context );
+        if ( GUCEF_NULL != context )
+        {
+            GUI::CGraphicsQualityOptions options;
+            options.SetDefaultPreset( GUI::GRAPHICSQUALITYPRESET_MEDIUM );
+            options.Add( "detail", "Detail", "128\n256\n512\n1024", "128", "256", "512", "1024" );
+            options.Add( "clouds", "Clouds", "Off\nOn", "Off", "On", "On", "On" );
+
+            // no options: no quality rows, the slider is not made
+            GUI::CSettingsForm plain( context );
+            GUI::CVideoSettingsForm* plainVideo = static_cast< GUI::CVideoSettingsForm* >( plain.AddPage( "Video" ) );
+            ASSERT_TRUE( plain.Open() );
+            ASSERT_TRUE( GUCEF_NULL == plainVideo->GetWidget( "GraphicsQuality_detail" ) );
+            ASSERT_FALSE( ComboboxHas( plainVideo, "Renderer", GUI::CVideoSettings::RendererCpu ) );
+            plain.Cancel();
+
+            GUI::CSettingsForm form( context );
+            GUI::CVideoSettingsForm* video = static_cast< GUI::CVideoSettingsForm* >( form.AddPage( "Video" ) );
+            video->SetGraphicsQualityOptions( options );
+            video->SetCpuRendererAvailable( true );
+            GUI::CVideoSettingsForm::TStringVector renderers;
+            renderers.push_back( "OpenGL" );
+            video->SetAvailableRenderers( renderers, "OpenGL" );
+            GUI::CVideoSettings settings;
+            video->SetVideoSettings( settings );
+            ASSERT_TRUE( form.Open() );
+
+            // settings without a preset show the default preset
+            ASSERT_TRUE( "Medium" == video->GetWidget( "GraphicsQualityPresetValue" )->GetProperty( "Text" ) );
+            ASSERT_TRUE( "256" == ComboboxText( video, "GraphicsQuality_detail" ) && "On" == ComboboxText( video, "GraphicsQuality_clouds" ) );
+            ASSERT_FALSE( video->HasChanges() );
+
+            // the slider: Low
+            ASSERT_TRUE( SetSlider( video, "GraphicsQualityPreset", 0 ) );
+            ASSERT_TRUE( "Low" == video->GetWidget( "GraphicsQualityPresetValue" )->GetProperty( "Text" ) );
+            ASSERT_TRUE( "128" == ComboboxText( video, "GraphicsQuality_detail" ) && "Off" == ComboboxText( video, "GraphicsQuality_clouds" ) );
+            ASSERT_TRUE( video->HasChanges() );
+
+            // a list picked: the values of Low no more, Custom; clouds back to Off and detail to 128 is Low again
+            ASSERT_TRUE( PickItem( context, video->GetWidget( "GraphicsQuality_detail" ), 2 ) );
+            ASSERT_TRUE( "Custom" == video->GetWidget( "GraphicsQualityPresetValue" )->GetProperty( "Text" ) );
+            GUI::CVideoSettings custom = video->GetSettingsFromWidgets();
+            ASSERT_TRUE( GUI::GRAPHICSQUALITYPRESET_CUSTOM == custom.GetGraphicsQualityPreset( GUI::GRAPHICSQUALITYPRESET_LOW ) );
+            ASSERT_TRUE( "512" == custom.GetGraphicsQualityOptions().find( "detail" )->second && "Off" == custom.GetGraphicsQualityOptions().find( "clouds" )->second );
+            ASSERT_TRUE( PickItem( context, video->GetWidget( "GraphicsQuality_detail" ), 0 ) );
+            ASSERT_TRUE( "Low" == video->GetWidget( "GraphicsQualityPresetValue" )->GetProperty( "Text" ) );
+
+            // Ultra, Apply: the settings hold it
+            ASSERT_TRUE( SetSlider( video, "GraphicsQualityPreset", 3 ) );
+            ASSERT_TRUE( "1024" == ComboboxText( video, "GraphicsQuality_detail" ) );
+            ASSERT_TRUE( video->ApplySettings() );
+            ASSERT_TRUE( GUI::GRAPHICSQUALITYPRESET_ULTRA == video->GetVideoSettings().GetGraphicsQualityPreset( GUI::GRAPHICSQUALITYPRESET_LOW ) );
+            ASSERT_TRUE( 1024 == options.GetNumberValue( video->GetVideoSettings(), "detail", 0 ) );
+
+            // the CPU renderer: offered after the renderers of the window, no restart note, nothing for the window
+            ASSERT_TRUE( ComboboxHas( video, "Renderer", GUI::CVideoSettings::RendererCpu ) );
+            ASSERT_TRUE( PickItem( context, video->GetWidget( "Renderer" ), 2 ) );
+            ASSERT_TRUE( GUI::CVideoSettings::RendererCpu == ComboboxText( video, "Renderer" ) );
+            ASSERT_FALSE( video->GetWidget( "RendererNote" )->IsVisible() );
+            GUI::CVideoSettings cpu = video->GetSettingsFromWidgets();
+            ASSERT_TRUE( cpu.IsCpuRenderer() && cpu.GetWindowRenderer().IsNULLOrEmpty() );
+            form.Cancel();
+
+            // the settings with a Custom pick are shown again as picked, by a form of its own
+            GUI::CSettingsForm again( context );
+            GUI::CVideoSettingsForm* againVideo = static_cast< GUI::CVideoSettingsForm* >( again.AddPage( "Video" ) );
+            againVideo->SetGraphicsQualityOptions( options );
+            againVideo->SetCpuRendererAvailable( true );
+            againVideo->SetVideoSettings( custom );
+            ASSERT_TRUE( again.Open() );
+            ASSERT_TRUE( "Custom" == againVideo->GetWidget( "GraphicsQualityPresetValue" )->GetProperty( "Text" ) );
+            ASSERT_TRUE( "512" == ComboboxText( againVideo, "GraphicsQuality_detail" ) && "Off" == ComboboxText( againVideo, "GraphicsQuality_clouds" ) );
+            ASSERT_FALSE( againVideo->HasChanges() );
+            again.Cancel();
+
+            // the layout with the quality rows is valid
+            CORE::CDataNode layout;
+            ASSERT_TRUE( form.SaveLayout( layout ) );
+            GUI::CFormLayout::TStringVector problems;
+            ASSERT_TRUE( GUI::CFormLayout::Validate( *GUI::CFormLayout::FindLayoutRoot( layout ), problems ) );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Settings: A page of the form is brought to the front by its title, also when the form opens" )
     try
     {
@@ -967,8 +1157,9 @@ PerformGuiSettingsTests( void )
         {
             GUI::CKeyboardShortcutMap map;
             ASSERT_TRUE( map.Bind( "fold", INPUT::KEYCODE_F9, 0 ) && map.Bind( "preview", INPUT::KEYCODE_F11, 0 ) && map.Bind( "open", INPUT::KEYCODE_O, INPUT::KEYMOD_CTRL ) );
-            GUI::CSettingsForm form( context );
+            // the page goes after the form: the form takes the page out of its window when it goes
             GUI::CInputSettingsForm page;
+            GUI::CSettingsForm form( context );
             page.SetShortcutMap( &map );
             ASSERT_TRUE( page.AddAction( "fold", "Fold the side", INPUT::KEYCODE_F9, 0 ) && page.AddAction( "preview", "Preview", INPUT::KEYCODE_F11, 0 ) && page.AddAction( "open", "Open", INPUT::KEYCODE_O, INPUT::KEYMOD_CTRL ) );
             ASSERT_FALSE( page.AddAction( "fold", "Again", INPUT::KEYCODE_F1, 0 ) || page.AddAction( "", "None", INPUT::KEYCODE_F1, 0 ) );
@@ -1043,8 +1234,9 @@ PerformGuiSettingsTests( void )
         if ( GUCEF_NULL != context )
         {
             GUI::CKeyboardShortcutMap global, animator, rigging;
-            GUI::CSettingsForm form( context );
+            // the page goes after the form: the form takes the page out of its window when it goes
             GUI::CInputSettingsForm page;
+            GUI::CSettingsForm form( context );
             page.SetShortcutMap( &global );
             ASSERT_TRUE( page.AddAction( "console", "Developer console", INPUT::KEYCODE_GRAVE, 0 ) );
             ASSERT_TRUE( page.AddGroup( "animator", "Animator", &animator ) && page.AddGroup( "rigging", "Rigging", &rigging ) );

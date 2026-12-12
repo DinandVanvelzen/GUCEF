@@ -385,6 +385,24 @@ CSoftwareRenderer::Execute( CGUIContext& context          ,
                     FillMesh( target, *mesh, rect.left * k, rect.top * k, current, command.colour, opacity );
                 break;
             }
+            case CDrawSurface::COMMAND_EFFECT:
+            {
+                // the CPU version of the effect fills the part of the rectangle within the clip, which is then laid over the frame
+                const CGuiEffect* effect = context.GetEffect( command.image );
+                CICpuEffect* cpuEffect = context.GetCpuEffect( command.image );
+                const CRect full = Scaled( rect, k );
+                const CRect area = full.Intersection( current );
+                if ( GUCEF_NULL == effect || GUCEF_NULL == cpuEffect || area.IsEmpty() || !effect->IsValid( command.effect ) )
+                    break;
+                GUCEF::vector< UInt8 > rgba( (size_t) area.width * area.height * 4, 0 );
+                if ( !cpuEffect->RenderCpu( *effect, command.effect, context, (UInt32) full.width, (UInt32) full.height,
+                                            (UInt32) ( area.left - full.left ), (UInt32) ( area.top - full.top ),
+                                            (UInt32) area.width, (UInt32) area.height, (Float32) k, &rgba[ 0 ], (UInt32) area.width * 4 ) )
+                    break;
+                IMAGE::CPixelMap pixels( &rgba[ 0 ], (UInt32) area.width, (UInt32) area.height, IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8 );
+                DrawImage( target, pixels, area, CRect(), current, command.colour, opacity, true );
+                break;
+            }
             case CDrawSurface::COMMAND_TEXT:
             {
                 DrawGlyphs( context, target, command.font, command.text, command.x0 + offsetX, command.y0 + offsetY, current, command.colour, opacity, k );

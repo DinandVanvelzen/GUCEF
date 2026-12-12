@@ -153,7 +153,8 @@ CWindowContext::UpdateSystemCursor( void )
             break;
         }
     }
-    const bool visible = inputLayer->GetCursorImage().IsNULLOrEmpty();
+    // the picture of a cursor is drawn inside the picture only: elsewhere the pointer of the system is there to be seen
+    const bool visible = inputLayer->GetCursorImage().IsNULLOrEmpty() || !inputLayer->IsPointerInsidePicture();
     if ( m_systemCursorShown != ( visible ? 1 : 0 ) )
     {
         if ( SetSystemCursorVisible( visible ) )

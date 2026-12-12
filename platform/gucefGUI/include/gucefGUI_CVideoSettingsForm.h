@@ -45,6 +45,11 @@
 #define GUCEF_GUI_CSETTINGSPAGEFORM_H
 #endif /* GUCEF_GUI_CSETTINGSPAGEFORM_H ? */
 
+#ifndef GUCEF_GUI_CGRAPHICSQUALITYOPTIONS_H
+#include "gucefGUI_CGraphicsQualityOptions.h"
+#define GUCEF_GUI_CGRAPHICSQUALITYOPTIONS_H
+#endif /* GUCEF_GUI_CGRAPHICSQUALITYOPTIONS_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -75,8 +80,14 @@ namespace GUI {
  *                      only the ways the application offers (SetAvailableMovieUpscaling())
  *      Renderer        the renderer the game draws with: "Automatic" first (the choice of the window manager
  *                      backend), then the renderers the application says are available (SetAvailableRenderers(),
- *                      from CWindowManagerBackend::GetAvailableRenderers())
+ *                      from CWindowManagerBackend::GetAvailableRenderers()), then "CPU" when the application can
+ *                      draw without the GPU effects of the GUI (SetCpuRendererAvailable())
  *      RendererNote    shown while the renderer picked is not the one in use: it is used from the next start
+ *      GraphicsQualityPreset   a slider over the presets Low, Medium, High and Ultra, with GraphicsQualityPresetValue next to it
+ *                      that shows the name of the preset, or Custom when the options below do not add up to one;
+ *      GraphicsQuality_<name>  an option of the quality options of the application (SetGraphicsQualityOptions()), each a list;
+ *                      picking a preset sets them all, picking one of them can make the quality Custom
+ *                      (there are none, and no slider, without quality options)
  *      Progress        with ProgressText: how far work after Apply is (ShowProgress()), hidden otherwise
  *      StopProgress    a button with the progress that asks to stop that work (ProgressStoppedEvent)
  *
@@ -134,6 +145,18 @@ class GUCEF_GUI_PUBLIC_CPP CVideoSettingsForm : public CSettingsPageForm
      */
     void SetAvailableRenderers( const TStringVector& rendererNames, const CString& rendererInUse );
 
+    /**
+     *  The graphics quality options the page shows under the renderer (CGraphicsQualityOptions), with their presets. The rows are made
+     *  when the page is built (CSettingsForm::Build()): set them before. What is set after only gives the values to
+     *  GetGraphicsQualityOptions()
+     */
+    void SetGraphicsQualityOptions( const CGraphicsQualityOptions& options );
+
+    const CGraphicsQualityOptions& GetGraphicsQualityOptions( void ) const;
+
+    /** Whether the Renderer list has the choice CVideoSettings::RendererCpu: the application draws without the GPU effects when it is picked */
+    void SetCpuRendererAvailable( bool available );
+
     /** The window Apply resizes, switches to full screen and sets the vsync of, through the window manager backend; held weakly */
     void SetWindow( const CString& windowManagerBackendName, TWindowContextPtr window );
 
@@ -181,6 +204,21 @@ class GUCEF_GUI_PUBLIC_CPP CVideoSettingsForm : public CSettingsPageForm
     void FillChoices( const CString& widgetName, const CString& firstChoice, const TStringVector& choices, const CString& selected );
     void UpdateRendererNote( void );
 
+    /** Whether the widget is the list of one of the quality options */
+    bool IsGraphicsQualityOptionWidget( const CString& widgetName ) const;
+
+    /** Shows the values of the quality options of the settings, and their preset */
+    void ReadGraphicsQuality( void );
+
+    /** The values of the quality option widgets by option */
+    CGraphicsQualityOptions::TValueMap GetGraphicsQualityValuesFromWidgets( void );
+
+    /** Shows the preset (Custom for none) next to the slider; the slider moves to it for a preset */
+    void ShowGraphicsQualityPreset( TGraphicsQualityPreset preset );
+
+    /** The choices of the Renderer list after "Automatic" */
+    TStringVector GetRendererChoices( void ) const;
+
     void UpdateEnabledRows( void );
 
     CString GetChoice( const CString& widgetName );
@@ -198,6 +236,9 @@ class GUCEF_GUI_PUBLIC_CPP CVideoSettingsForm : public CSettingsPageForm
     bool m_movieFilterAvailable;
     bool m_movieCopiesAvailable;
     TStringVector m_renderers;
+    bool m_cpuRendererAvailable;
+    CGraphicsQualityOptions m_graphicsQualityOptions;
+    TGraphicsQualityPreset m_shownPreset;                       /**< the preset the quality rows show: the slider's, or Custom */
     CString m_rendererInUse;
     CString m_backendName;
     CORE::CTWeakPtr< CWindowContext, MT::CMutex > m_window;

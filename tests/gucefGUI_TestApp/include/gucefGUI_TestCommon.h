@@ -72,6 +72,7 @@ void PerformGuiWidgetTests( void );
 void PerformGuiLayoutTests( void );
 void PerformGuiMediaTests( void );
 void PerformGuiRenderTests( void );
+void PerformGuiSphereEffectTests( void );
 void PerformGuiSkinTests( void );
 void PerformGuiInputTests( void );
 void PerformGuiArbitrationTests( void );

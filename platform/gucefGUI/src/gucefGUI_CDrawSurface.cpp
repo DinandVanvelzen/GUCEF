@@ -60,6 +60,7 @@ CDrawSurface::SCommand::SCommand( void )
     , points()
     , textFlags( TEXTFLAG_NONE )
     , textArea()
+    , effect()
 {GUCEF_TRACE;
 
 
@@ -187,6 +188,21 @@ CDrawSurface::DrawVector( const CString& drawing, const CRect& target, const CSt
     command.text = parameters;
     command.x0 = (Int32) fit;
     command.y0 = 0;
+    command.colour = tint;
+    m_building.push_back( command );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDrawSurface::DrawEffect( const CString& effect, const CRect& target, const CEffectParameters& parameters, const CColour& tint )
+{GUCEF_TRACE;
+
+    TCommand command;
+    command.type = COMMAND_EFFECT;
+    command.image = effect;
+    command.rect = target;
+    command.effect = parameters;
     command.colour = tint;
     m_building.push_back( command );
 }

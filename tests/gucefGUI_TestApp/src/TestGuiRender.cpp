@@ -23,6 +23,7 @@
 //-------------------------------------------------------------------------*/
 
 #include <string.h>
+#include <math.h>
 
 #ifndef GUCEF_CORE_H
 #include "gucefCORE.h"
@@ -849,6 +850,255 @@ class CLogTextCounter : public CORE::CILogger
     virtual Int32 GetMinimalLogLevel( void ) const GUCEF_VIRTUAL_OVERRIDE { return CORE::LOGLEVEL_EVERYTHING; }
 };
 
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The effects of the effect tests on the CPU, as their fragment programs compute them: "test-gradient" is the uv in red and
+ *  green and the uniform 'blue' in blue, "test-cube" the colour of the cube texture in the uniform direction 'direction'
+ */
+class CTestCpuEffects : public GUI::CICpuEffect
+{
+    public:
+
+    virtual bool RenderCpu( const GUI::CGuiEffect& effect, const GUI::CEffectParameters& parameters, const GUI::CGUIContext& context,
+                            UInt32 rectWidth, UInt32 rectHeight, UInt32 left, UInt32 top, UInt32 width, UInt32 height,
+                            Float32 /*scale*/, UInt8* rgba, UInt32 rowBytes ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        if ( "test-gradient" == effect.GetName() )
+        {
+            const Float32 blue = parameters.GetValues()[ effect.GetUniforms()[ effect.FindUniform( "blue" ) ].GetOffset() ];
+            for ( UInt32 y=0; y<height; ++y )
+            {
+                for ( UInt32 x=0; x<width; ++x )
+                {
+                    UInt8* p = rgba + y * rowBytes + x * 4;
+                    p[ 0 ] = (UInt8) ( 255.0f * ( left + x + 0.5f ) / rectWidth + 0.5f );
+                    p[ 1 ] = (UInt8) ( 255.0f * ( top + y + 0.5f ) / rectHeight + 0.5f );
+                    p[ 2 ] = (UInt8) ( 255.0f * blue + 0.5f );
+                    p[ 3 ] = 255;
+                }
+            }
+            return true;
+        }
+        if ( "test-cube" == effect.GetName() )
+        {
+            const GUI::CGUIContext::CTextureEntry* texture = context.GetTexture( parameters.GetTextures()[ 0 ] );
+            if ( GUCEF_NULL == texture )
+                return false;
+            const Float32* d = &parameters.GetValues()[ effect.GetUniforms()[ effect.FindUniform( "direction" ) ].GetOffset() ];
+            // the face of the largest component of the direction (the faces of the test are one colour each)
+            UInt32 face = 0;
+            if ( fabs( d[ 0 ] ) >= fabs( d[ 1 ] ) && fabs( d[ 0 ] ) >= fabs( d[ 2 ] ) ) face = d[ 0 ] >= 0.0f ? 0 : 1;
+            else if ( fabs( d[ 1 ] ) >= fabs( d[ 2 ] ) ) face = d[ 1 ] >= 0.0f ? 2 : 3;
+            else face = d[ 2 ] >= 0.0f ? 4 : 5;
+            const UInt8* c = static_cast< const UInt8* >( texture->GetFaces()[ face ]->GetDataPtr() );
+            for ( UInt32 y=0; y<height; ++y )
+                for ( UInt32 x=0; x<width; ++x )
+                    memcpy( rgba + y * rowBytes + x * 4, c, 4 );
+            return true;
+        }
+        return false;
+    }
+};
+
+CTestCpuEffects g_testCpuEffects;
+
+/** Registers the effects of the effect tests and the cube texture they read */
+void
+RegisterTestEffects( GUI::CGUIContext* context )
+{
+    GUI::CGuiEffect gradient;
+    gradient.SetName( "test-gradient" );
+    gradient.AddUniform( "blue", GUI::CGuiEffect::UNIFORM_FLOAT );
+    gradient.SetSource( "vec4 Effect( vec2 uv ) { return vec4( uv.x, uv.y, blue, 1.0 ); }\n" );
+    context->RegisterEffect( gradient, &g_testCpuEffects );
+
+    GUI::CGuiEffect cube;
+    cube.SetName( "test-cube" );
+    cube.AddSampler( "faces", GUI::CGuiEffect::SAMPLER_CUBE );
+    cube.AddUniform( "direction", GUI::CGuiEffect::UNIFORM_VEC3 );
+    cube.SetSource( "vec4 Effect( vec2 uv ) { return texture( faces, direction ); }\n" );
+    context->RegisterEffect( cube, &g_testCpuEffects );
+
+    const UInt8 colours[ 6 ][ 3 ] = { { 255, 0, 0 }, { 0, 255, 0 }, { 0, 0, 255 }, { 255, 255, 0 }, { 0, 255, 255 }, { 255, 0, 255 } };
+    GUCEF::vector< IMAGE::TPixelMapPtr > faces;
+    for ( UInt32 f=0; f<6; ++f )
+        faces.push_back( MakeSolidImage( 4, 4, colours[ f ][ 0 ], colours[ f ][ 1 ], colours[ f ][ 2 ], 255 ) );
+    GUI::CTextureDescription description;
+    description.SetType( GUI::CTextureDescription::TEXTURETYPE_CUBE );
+    description.SetMipmaps( true );
+    context->RegisterTexture( "test-faces", description, faces );
+}
+
+/** The effect tests for a driver: 'gpu' says whether it draws effects on a GPU (else with the CPU versions of the effects) */
+void
+RunEffectTests( const char* driverName, GUI::TGuiContextPtr ( *createContext )( void ), bool gpu )
+{
+    CORE::CString prefix = CORE::CString( "Render (" ) + driverName + "): ";
+
+    GUCEF_TESTFW_TESTCASE( ( prefix + "An effect fills its rectangle per pixel with its uniforms, cut to the clip and at the opacity of the tint" ).C_String() )
+    try
+    {
+        GUI::TGuiContextPtr contextPtr = createContext();
+        GUI::CGUIContext* context = ( contextPtr.IsNULL() ? GUCEF_NULL : contextPtr->AsGUIContext() );
+        ASSERT_TRUE( GUCEF_NULL != context );
+        if ( GUCEF_NULL == context )
+            GUCEF_TESTFW_SKIP( "no context" );
+        ASSERT_TRUE( gpu == context->AreGpuEffectsSupported() );
+        RegisterTestEffects( context );
+        ASSERT_TRUE( context->IsEffectAvailable( "test-gradient" ) );
+        ASSERT_TRUE( !context->IsEffectAvailable( "no-such-effect" ) );
+
+        GUI::CWidget* screen = Screen( context );
+        GUI::CDrawSurface* surface = static_cast< GUI::CDrawSurface* >( context->CreateWidget( "DrawSurface", "Surface", screen ) );
+        surface->SetProperty( "Size", "1,0 1,0" );
+        const GUI::CGuiEffect* gradient = context->GetEffect( "test-gradient" );
+        GUI::CEffectParameters parameters;
+        gradient->MakeParameters( parameters );
+        ASSERT_TRUE( gradient->SetUniform( parameters, "blue", 0.5f ) );
+        surface->Clear();
+        surface->DrawEffect( "test-gradient", GUI::CRect( 100, 100, 256, 128 ), parameters );
+        surface->DrawEffect( "no-such-effect", GUI::CRect( 400, 100, 50, 50 ), parameters );
+        surface->PushClip( GUI::CRect( 100, 300, 128, 100 ) );
+        surface->DrawEffect( "test-gradient", GUI::CRect( 100, 300, 256, 100 ), parameters, GUI::CColour( 255, 255, 255, 128 ) );
+        surface->PopClip();
+        surface->Commit();
+
+        IMAGE::TPixelMapPtr pixels;
+        ASSERT_TRUE( Capture( context, pixels ) );
+        // uv of pixel centres: ( x + 0.5 ) / width
+        ASSERT_TRUE( Near( PixelAt( pixels, 100, 100 ), GUI::CColour( 0, 1, 128, 255 ), 3 ) );
+        ASSERT_TRUE( Near( PixelAt( pixels, 227, 163 ), GUI::CColour( 127, 128, 128, 255 ), 3 ) );
+        ASSERT_TRUE( Near( PixelAt( pixels, 355, 227 ), GUI::CColour( 254, 254, 128, 255 ), 3 ) );
+        ASSERT_TRUE( Near( PixelAt( pixels, 99, 100 ), Black ) && Near( PixelAt( pixels, 356, 100 ), Black ) );
+        // an effect that is not registered draws nothing
+        ASSERT_TRUE( Near( PixelAt( pixels, 420, 120 ), Black ) );
+        // half the opacity, and nothing right of the clip
+        ASSERT_TRUE( Near( PixelAt( pixels, 163, 349 ), GUI::CColour( 32, 64, 64, 255 ), 3 ) );
+        ASSERT_TRUE( Near( PixelAt( pixels, 240, 349 ), Black ) );
+        context->DestroyWidget( screen );
+    }
+    catch ( const TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( ( prefix + "An effect reads a cube texture of the context; a texture that is not there leaves the draw out" ).C_String() )
+    try
+    {
+        GUI::TGuiContextPtr contextPtr = createContext();
+        GUI::CGUIContext* context = ( contextPtr.IsNULL() ? GUCEF_NULL : contextPtr->AsGUIContext() );
+        ASSERT_TRUE( GUCEF_NULL != context );
+        if ( GUCEF_NULL == context )
+            GUCEF_TESTFW_SKIP( "no context" );
+        RegisterTestEffects( context );
+        ASSERT_TRUE( context->HasTexture( "test-faces" ) );
+
+        GUI::CWidget* screen = Screen( context );
+        GUI::CDrawSurface* surface = static_cast< GUI::CDrawSurface* >( context->CreateWidget( "DrawSurface", "Surface", screen ) );
+        surface->SetProperty( "Size", "1,0 1,0" );
+        const GUI::CGuiEffect* cube = context->GetEffect( "test-cube" );
+        const Float32 directions[ 4 ][ 3 ] = { { 1.0f, 0.1f, 0.2f }, { 0.1f, -1.0f, 0.3f }, { -0.2f, 0.1f, 1.0f }, { 0.0f, 0.0f, -1.0f } };
+        surface->Clear();
+        for ( UInt32 i=0; i<4; ++i )
+        {
+            GUI::CEffectParameters parameters;
+            cube->MakeParameters( parameters );
+            ASSERT_TRUE( cube->SetTexture( parameters, "faces", i < 3 ? "test-faces" : "no-such-texture" ) );
+            ASSERT_TRUE( cube->SetUniform( parameters, "direction", directions[ i ], 3 ) );
+            surface->DrawEffect( "test-cube", GUI::CRect( 50 + 100 * (Int32) i, 50, 64, 64 ), parameters );
+        }
+        surface->Commit();
+
+        IMAGE::TPixelMapPtr pixels;
+        ASSERT_TRUE( Capture( context, pixels ) );
+        ASSERT_TRUE( Near( PixelAt( pixels, 82, 82 ), Red ) );
+        ASSERT_TRUE( Near( PixelAt( pixels, 182, 82 ), Yellow ) );
+        ASSERT_TRUE( Near( PixelAt( pixels, 282, 82 ), GUI::CColour( 0, 255, 255, 255 ) ) );
+        ASSERT_TRUE( Near( PixelAt( pixels, 382, 82 ), Black ) );
+
+        // a new revision of the texture is drawn
+        GUCEF::vector< IMAGE::TPixelMapPtr > faces;
+        for ( UInt32 f=0; f<6; ++f )
+            faces.push_back( MakeSolidImage( 4, 4, 255, 255, 255, 255 ) );
+        GUI::CTextureDescription description;
+        description.SetType( GUI::CTextureDescription::TEXTURETYPE_CUBE );
+        ASSERT_TRUE( context->RegisterTexture( "test-faces", description, faces ) );
+        ASSERT_TRUE( Capture( context, pixels ) );
+        ASSERT_TRUE( Near( PixelAt( pixels, 82, 82 ), White ) );
+        context->DestroyWidget( screen );
+    }
+    catch ( const TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    if ( !gpu )
+        return;
+
+    GUCEF_TESTFW_TESTCASE( ( prefix + "Effects switched off or one that does not compile are not available, and draw nothing" ).C_String() )
+    try
+    {
+        GUI::TGuiContextPtr contextPtr = createContext();
+        GUI::CGUIContext* context = ( contextPtr.IsNULL() ? GUCEF_NULL : contextPtr->AsGUIContext() );
+        ASSERT_TRUE( GUCEF_NULL != context );
+        if ( GUCEF_NULL == context )
+            GUCEF_TESTFW_SKIP( "no context" );
+        RegisterTestEffects( context );
+        GUI::CGuiEffect broken;
+        broken.SetName( "test-broken" );
+        broken.SetSource( "vec4 Effect( vec2 uv ) { return this is not GLSL; }\n" );
+        ASSERT_TRUE( context->RegisterEffect( broken ) );
+        ASSERT_TRUE( context->IsEffectAvailable( "test-broken" ) );
+
+        GUI::CWidget* screen = Screen( context );
+        GUI::CDrawSurface* surface = static_cast< GUI::CDrawSurface* >( context->CreateWidget( "DrawSurface", "Surface", screen ) );
+        surface->SetProperty( "Size", "1,0 1,0" );
+        GUI::CEffectParameters parameters;
+        context->GetEffect( "test-gradient" )->MakeParameters( parameters );
+        GUI::CEffectParameters none;
+        surface->Clear();
+        surface->DrawEffect( "test-gradient", GUI::CRect( 100, 100, 100, 100 ), parameters );
+        surface->DrawEffect( "test-broken", GUI::CRect( 300, 100, 100, 100 ), none );
+        surface->Commit();
+
+        IMAGE::TPixelMapPtr pixels;
+        ASSERT_TRUE( Capture( context, pixels ) );
+        ASSERT_TRUE( !Near( PixelAt( pixels, 150, 150 ), Black ) );
+        ASSERT_TRUE( Near( PixelAt( pixels, 350, 150 ), Black ) );
+        ASSERT_TRUE( !context->IsEffectAvailable( "test-broken" ) );
+        ASSERT_TRUE( context->GetEffectSupportNote().HasSubstr( "test-broken" ) >= 0 );
+
+        context->SetEffectsEnabled( false );
+        ASSERT_TRUE( !context->IsEffectAvailable( "test-gradient" ) );
+        ASSERT_TRUE( Capture( context, pixels ) );
+        ASSERT_TRUE( Near( PixelAt( pixels, 150, 150 ), Black ) );
+        context->SetEffectsEnabled( true );
+        ASSERT_TRUE( Capture( context, pixels ) );
+        ASSERT_TRUE( !Near( PixelAt( pixels, 150, 150 ), Black ) );
+        context->DestroyWidget( screen );
+    }
+    catch ( const TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      TESTS                                                              //
@@ -863,6 +1113,7 @@ PerformGuiRenderTests( void )
 
     // the null driver draws with the reference software renderer
     RunRenderTests( "Null", &CreateNullContext );
+    RunEffectTests( "Null", &CreateNullContext, false );
 
     // Dear ImGui drawing with OpenGL in an offscreen window: the same tests, then the same pixels as the reference
     bool haveImGui = false;
@@ -893,6 +1144,7 @@ PerformGuiRenderTests( void )
     if ( haveImGui )
     {
         RunRenderTests( "ImGui", &CreateImGuiContext );
+        RunEffectTests( "ImGui", &CreateImGuiContext, true );
 
         GUCEF_TESTFW_TESTCASE( "Render (ImGui): A scene of every kind of drawing has the same pixels as the software reference" )
         try
@@ -968,6 +1220,7 @@ PerformGuiRenderTests( void )
     if ( !haveRmlUi )
         return;
     RunRenderTests( "RmlUi", &CreateRmlUiContext );
+    RunEffectTests( "RmlUi", &CreateRmlUiContext, true );
 
     GUCEF_TESTFW_TESTCASE( "Render (RmlUi): A scene of every kind of drawing has the same pixels as the software reference" )
     try

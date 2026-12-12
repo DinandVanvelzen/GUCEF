@@ -27,6 +27,7 @@ if (ANDROID32)
     include/gucefGUI_TestGridExportSupport.h
     include/gucefGUI_TestGridSupport.h
     include/gucefGUI_TestInputSupport.h
+    include/gucefGUI_TestSphereSupport.h
   )
 
   set( PLATFORM_HEADER_INSTALL "ANDROID32" )
@@ -81,6 +82,7 @@ if (ANDROID32)
     src/TestGuiSettings.cpp
     src/TestGuiSkins.cpp
     src/TestGuiSoftKeyboard.cpp
+    src/TestGuiSphereEffect.cpp
     src/TestGuiSplitter.cpp
     src/TestGuiTextEditor.cpp
     src/TestGuiTicker.cpp
@@ -114,6 +116,7 @@ elseif (ANDROID64)
     include/gucefGUI_TestGridExportSupport.h
     include/gucefGUI_TestGridSupport.h
     include/gucefGUI_TestInputSupport.h
+    include/gucefGUI_TestSphereSupport.h
   )
 
   set( PLATFORM_HEADER_INSTALL "ANDROID64" )
@@ -168,6 +171,7 @@ elseif (ANDROID64)
     src/TestGuiSettings.cpp
     src/TestGuiSkins.cpp
     src/TestGuiSoftKeyboard.cpp
+    src/TestGuiSphereEffect.cpp
     src/TestGuiSplitter.cpp
     src/TestGuiTextEditor.cpp
     src/TestGuiTicker.cpp
@@ -201,6 +205,7 @@ elseif (EMSCRIPTEN32)
     include/gucefGUI_TestGridExportSupport.h
     include/gucefGUI_TestGridSupport.h
     include/gucefGUI_TestInputSupport.h
+    include/gucefGUI_TestSphereSupport.h
   )
 
   set( PLATFORM_HEADER_INSTALL "EMSCRIPTEN32" )
@@ -255,6 +260,7 @@ elseif (EMSCRIPTEN32)
     src/TestGuiSettings.cpp
     src/TestGuiSkins.cpp
     src/TestGuiSoftKeyboard.cpp
+    src/TestGuiSphereEffect.cpp
     src/TestGuiSplitter.cpp
     src/TestGuiTextEditor.cpp
     src/TestGuiTicker.cpp
@@ -288,6 +294,7 @@ elseif (EMSCRIPTEN64)
     include/gucefGUI_TestGridExportSupport.h
     include/gucefGUI_TestGridSupport.h
     include/gucefGUI_TestInputSupport.h
+    include/gucefGUI_TestSphereSupport.h
   )
 
   set( PLATFORM_HEADER_INSTALL "EMSCRIPTEN64" )
@@ -342,6 +349,7 @@ elseif (EMSCRIPTEN64)
     src/TestGuiSettings.cpp
     src/TestGuiSkins.cpp
     src/TestGuiSoftKeyboard.cpp
+    src/TestGuiSphereEffect.cpp
     src/TestGuiSplitter.cpp
     src/TestGuiTextEditor.cpp
     src/TestGuiTicker.cpp
@@ -375,6 +383,7 @@ elseif (LINUX32)
     include/gucefGUI_TestGridExportSupport.h
     include/gucefGUI_TestGridSupport.h
     include/gucefGUI_TestInputSupport.h
+    include/gucefGUI_TestSphereSupport.h
   )
 
   set( PLATFORM_HEADER_INSTALL "LINUX32" )
@@ -429,6 +438,7 @@ elseif (LINUX32)
     src/TestGuiSettings.cpp
     src/TestGuiSkins.cpp
     src/TestGuiSoftKeyboard.cpp
+    src/TestGuiSphereEffect.cpp
     src/TestGuiSplitter.cpp
     src/TestGuiTextEditor.cpp
     src/TestGuiTicker.cpp
@@ -462,6 +472,7 @@ elseif (LINUX64)
     include/gucefGUI_TestGridExportSupport.h
     include/gucefGUI_TestGridSupport.h
     include/gucefGUI_TestInputSupport.h
+    include/gucefGUI_TestSphereSupport.h
   )
 
   set( PLATFORM_HEADER_INSTALL "LINUX64" )
@@ -516,6 +527,7 @@ elseif (LINUX64)
     src/TestGuiSettings.cpp
     src/TestGuiSkins.cpp
     src/TestGuiSoftKeyboard.cpp
+    src/TestGuiSphereEffect.cpp
     src/TestGuiSplitter.cpp
     src/TestGuiTextEditor.cpp
     src/TestGuiTicker.cpp
@@ -549,6 +561,7 @@ elseif (WIN32)
     include/gucefGUI_TestGridExportSupport.h
     include/gucefGUI_TestGridSupport.h
     include/gucefGUI_TestInputSupport.h
+    include/gucefGUI_TestSphereSupport.h
   )
 
   set( PLATFORM_HEADER_INSTALL "WIN32" )
@@ -603,6 +616,7 @@ elseif (WIN32)
     src/TestGuiSettings.cpp
     src/TestGuiSkins.cpp
     src/TestGuiSoftKeyboard.cpp
+    src/TestGuiSphereEffect.cpp
     src/TestGuiSplitter.cpp
     src/TestGuiTextEditor.cpp
     src/TestGuiTicker.cpp
@@ -636,6 +650,7 @@ elseif (WIN64)
     include/gucefGUI_TestGridExportSupport.h
     include/gucefGUI_TestGridSupport.h
     include/gucefGUI_TestInputSupport.h
+    include/gucefGUI_TestSphereSupport.h
   )
 
   set( PLATFORM_HEADER_INSTALL "WIN64" )
@@ -690,6 +705,7 @@ elseif (WIN64)
     src/TestGuiSettings.cpp
     src/TestGuiSkins.cpp
     src/TestGuiSoftKeyboard.cpp
+    src/TestGuiSphereEffect.cpp
     src/TestGuiSplitter.cpp
     src/TestGuiTextEditor.cpp
     src/TestGuiTicker.cpp
@@ -845,7 +861,7 @@ if ( ANDROID )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
-  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
@@ -871,7 +887,7 @@ if ( ANDROID32 )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
-  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
@@ -898,7 +914,7 @@ if ( ANDROID64 )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
-  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
@@ -925,7 +941,7 @@ if ( ARDUINO )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
-  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
@@ -951,7 +967,7 @@ if ( EMSCRIPTEN )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
-  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
@@ -977,7 +993,7 @@ if ( EMSCRIPTEN32 )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
-  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
@@ -1006,7 +1022,7 @@ if ( EMSCRIPTEN64 )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
-  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
@@ -1035,7 +1051,7 @@ if ( GLX )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
-  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
@@ -1061,7 +1077,7 @@ if ( GTK )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
-  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
@@ -1087,7 +1103,7 @@ if ( IOS )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
-  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
@@ -1113,7 +1129,7 @@ if ( IPHONE )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
-  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
@@ -1139,7 +1155,7 @@ if ( IPHONEOS )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
-  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
@@ -1165,7 +1181,7 @@ if ( LINUX )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
-  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
@@ -1191,7 +1207,7 @@ if ( LINUX32 )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
-  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
@@ -1218,7 +1234,7 @@ if ( LINUX64 )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
-  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
@@ -1245,7 +1261,7 @@ if ( MAC )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
-  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
@@ -1271,7 +1287,7 @@ if ( MACOS )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
-  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
@@ -1297,7 +1313,7 @@ if ( MACOSX )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
-  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
@@ -1323,7 +1339,7 @@ if ( MSWIN )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
-  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
@@ -1349,7 +1365,7 @@ if ( NACL )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
-  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
@@ -1375,7 +1391,7 @@ if ( OSX )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
-  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
@@ -1401,7 +1417,7 @@ if ( POSIX )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
-  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
@@ -1427,7 +1443,7 @@ if ( SDL )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
-  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
@@ -1453,7 +1469,7 @@ if ( SYMBIAN )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
-  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
@@ -1479,7 +1495,7 @@ if ( UNIX )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
-  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
@@ -1505,7 +1521,7 @@ if ( WIN32 )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin )
-  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include ../../platform/gucefWEB/include/mswin )
@@ -1532,7 +1548,7 @@ if ( WIN64 )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin )
-  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include ../../platform/gucefWEB/include/mswin )
@@ -1559,7 +1575,7 @@ if ( WINDOWS )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
-  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )

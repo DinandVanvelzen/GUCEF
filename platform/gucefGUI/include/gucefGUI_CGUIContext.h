@@ -60,6 +60,21 @@
 #define GUCEF_GUI_CIGUICONTEXT_H
 #endif /* GUCEF_GUI_CIGUICONTEXT_H ? */
 
+#ifndef GUCEF_GUI_CGUIEFFECT_H
+#include "gucefGUI_CGuiEffect.h"
+#define GUCEF_GUI_CGUIEFFECT_H
+#endif /* GUCEF_GUI_CGUIEFFECT_H ? */
+
+#ifndef GUCEF_GUI_CICPUEFFECT_H
+#include "gucefGUI_CICpuEffect.h"
+#define GUCEF_GUI_CICPUEFFECT_H
+#endif /* GUCEF_GUI_CICPUEFFECT_H ? */
+
+#ifndef GUCEF_GUI_CTEXTUREDESCRIPTION_H
+#include "gucefGUI_CTextureDescription.h"
+#define GUCEF_GUI_CTEXTUREDESCRIPTION_H
+#endif /* GUCEF_GUI_CTEXTUREDESCRIPTION_H ? */
+
 #ifndef GUCEF_GUI_CWIDGET_H
 #include "gucefGUI_CWidget.h"
 #define GUCEF_GUI_CWIDGET_H
@@ -317,6 +332,114 @@ class GUCEF_GUI_PUBLIC_CPP CGUIContext : public CIGUIContext                ,
 
     bool HasImage( const CString& alias ) const;
 
+    /*
+     *  Textures and GPU effects
+     */
+
+    /** A texture for effects: what it is, its faces (1, or 6 for a cube), and a revision that goes up whenever it changes */
+    class GUCEF_GUI_PUBLIC_CPP CTextureEntry
+    {
+        public:
+
+        typedef GUCEF::vector< IMAGE::TPixelMapPtr > TPixelMapVector;
+
+        CTextureEntry( void );
+
+        void SetDescription( const CTextureDescription& description );
+
+        const CTextureDescription& GetDescription( void ) const;
+
+        /** RGBA, 8 bits per channel, level after level; the faces of a cube are square and of one size */
+        void SetFaces( const TPixelMapVector& faces );
+
+        const TPixelMapVector& GetFaces( void ) const;
+
+        void SetRevision( UInt32 revision );
+
+        UInt32 GetRevision( void ) const;
+
+        private:
+
+        CTextureDescription m_description;
+        TPixelMapVector m_faces;
+        UInt32 m_revision;
+    };
+
+    /**
+     *  Makes a texture available to effects under a name (CEffectParameters::GetTextures()): 'faces' holds one picture for a 2D texture
+     *  and the 6 square faces of one size for a cube (+X, -X, +Y, -Y, +Z, -Z). With more than one level of detail
+     *  (CTextureDescription::GetLevels()) the pictures of each level follow those of the one before, each level half the size of the one
+     *  before (at least 1): a caller makes its own smaller levels when the averages of the driver would not do, as for values spread
+     *  over two channels. Pictures in other formats are converted to RGBA with 8 bits per channel. Registering a name again replaces
+     *  the texture. Textures are not images: CDrawSurface::DrawImage()
+     *  does not draw them
+     */
+    bool RegisterTexture( const CString& alias, const CTextureDescription& description, const GUCEF::vector< IMAGE::TPixelMapPtr >& faces );
+
+    /** Tells the context and the driver that the pixels of the faces of a texture changed */
+    bool UpdateTexture( const CString& alias );
+
+    bool UnregisterTexture( const CString& alias );
+
+    bool HasTexture( const CString& alias ) const;
+
+    /** The texture of the name, NULL when there is none. Good until it is registered again or unregistered */
+    const CTextureEntry* GetTexture( const CString& alias ) const;
+
+    /**
+     *  Registers a GPU effect (see CGuiEffect) under its name; a name that exists is replaced. 'cpuEffect' is the optional CPU version
+     *  that drivers without a GPU use; the context does not own it, it must live until the effect is unregistered or replaced. False
+     *  for an effect that is not valid
+     */
+    bool RegisterEffect( const CGuiEffect& effect, CICpuEffect* cpuEffect = GUCEF_NULL );
+
+    bool UnregisterEffect( const CString& name );
+
+    /** The registered effect, NULL when there is none. Good until it is registered again or unregistered */
+    const CGuiEffect* GetEffect( const CString& name ) const;
+
+    /** The CPU version of a registered effect, NULL when it has none */
+    CICpuEffect* GetCpuEffect( const CString& name ) const;
+
+    /** Goes up every time the effect of the name is registered again; 0 when it is not registered */
+    UInt32 GetEffectRevision( const CString& name ) const;
+
+    /**
+     *  Goes up every time which effects can be drawn may have changed: one registered or removed, effects switched on or off,
+     *  one that failed. A driver that left an effect out compares it to know when to try again
+     */
+    UInt32 GetEffectsRevision( void ) const;
+
+    /**
+     *  Whether CDrawSurface::DrawEffect() draws the effect of the name now: it is registered, effects are enabled, it did not fail
+     *  and the driver draws effects on its GPU or, for a driver that draws on the CPU, the effect has a CPU version. When it is false
+     *  the caller draws another way, for example on the CPU into an image
+     */
+    bool IsEffectAvailable( const CString& name ) const;
+
+    /**
+     *  Switches GPU effects on or off for this context (on by default): off makes IsEffectAvailable() false for every effect on a
+     *  driver with a GPU, which is how an application offers drawing on the CPU as a choice
+     */
+    void SetEffectsEnabled( bool enabled );
+
+    bool GetEffectsEnabled( void ) const;
+
+    /** Whether the driver of this context draws effects on a GPU (SetGpuEffectsSupported()) */
+    bool AreGpuEffectsSupported( void ) const;
+
+    /** Why effects are or are not drawn on the GPU here, for logs: what the driver said and the effects that failed */
+    CString GetEffectSupportNote( void ) const;
+
+    /**
+     *  For drivers: an effect could not be made (its program did not compile, a texture is missing): it is no longer available
+     *  until it is registered again. 'reason' is logged
+     */
+    void ReportEffectFailure( const CString& name, const CString& reason );
+
+    /** For drivers: whether this context draws effects on a GPU, with a note for the log on why (not) */
+    void SetGpuEffectsSupported( bool supported, const CString& note );
+
     /**
      *  The pixels for an image reference: a registered alias, else a file in the VFS (loaded with the
      *  gucefIMAGE codecs and remembered under its path)
@@ -450,6 +573,9 @@ class GUCEF_GUI_PUBLIC_CPP CGUIContext : public CIGUIContext                ,
     void SetCursor( const CString& imageAlias, Int32 hotspotX, Int32 hotspotY );
 
     void SetCursorVisible( bool visible );
+
+    /** False while the pointer of the window is over the part of the window that the picture does not cover (the bars around it); true by default */
+    bool IsPointerInsidePicture( void ) const;
 
     bool IsCursorVisible( void ) const;
 
@@ -699,6 +825,12 @@ class GUCEF_GUI_PUBLIC_CPP CGUIContext : public CIGUIContext                ,
     /** A part of a registered image changed (UpdateImageRegion()), in pixels of the image; by default OnImageChanged() */
     virtual void OnImageRegionChanged( const CString& alias, const CRect& region );
 
+    /** A texture for effects was added or changed or removed */
+    virtual void OnTextureChanged( const CString& alias );
+
+    /** An effect was registered, replaced or removed */
+    virtual void OnEffectChanged( const CString& name );
+
     /** The driver's handler for a widget type, the type chain is searched by the context */
     virtual CWidgetHandler* GetWidgetHandler( const CString& widgetType );
 
@@ -768,6 +900,40 @@ class GUCEF_GUI_PUBLIC_CPP CGUIContext : public CIGUIContext                ,
     friend class CDispatchScope;
 
     typedef GUCEF::map< CString, TImageEntry > TImageMap;
+    typedef GUCEF::map< CString, CTextureEntry > TTextureMap;
+
+    /** An effect of the context, the CPU version the application gave for it, and a revision that goes up whenever it changes */
+    class CEffectEntry
+    {
+        public:
+
+        CEffectEntry( void );
+
+        void SetEffect( const CGuiEffect& effect );
+
+        const CGuiEffect& GetEffect( void ) const;
+
+        void SetCpuEffect( CICpuEffect* cpuEffect );
+
+        CICpuEffect* GetCpuEffect( void ) const;
+
+        void SetRevision( UInt32 revision );
+
+        UInt32 GetRevision( void ) const;
+
+        /** Whether the driver could not compile it */
+        void SetFailed( bool failed );
+
+        bool GetFailed( void ) const;
+
+        private:
+
+        CGuiEffect m_effect;
+        CICpuEffect* m_cpuEffect;
+        UInt32 m_revision;
+        bool m_failed;
+    };
+    typedef GUCEF::map< CString, CEffectEntry > TEffectMap;
 
     struct SVectorEntry
     {
@@ -829,6 +995,12 @@ class GUCEF_GUI_PUBLIC_CPP CGUIContext : public CIGUIContext                ,
     TWidgetSet m_dirtyWidgets;
     TWidgetSet m_updateWidgets;
     TImageMap m_images;
+    TTextureMap m_textures;
+    TEffectMap m_effects;
+    UInt32 m_effectRevision;
+    bool m_effectsEnabled;
+    bool m_gpuEffectsSupported;
+    CString m_gpuEffectsNote;
     TVectorMap m_vectorDrawings;
     VECTORGFX::CDrawingMeshCache m_meshCache;
     UInt32 m_vectorRevision;
@@ -852,6 +1024,7 @@ class GUCEF_GUI_PUBLIC_CPP CGUIContext : public CIGUIContext                ,
     Int32 m_cursorHotspotX;
     Int32 m_cursorHotspotY;
     bool m_cursorVisible;
+    bool m_pointerInPicture;
     TCursorShape m_systemCursorShape;
     TCursorShape m_cursorShapeOverride;
     bool m_cursorShapeOverridden;

@@ -51,6 +51,7 @@ namespace GUI {
 //-------------------------------------------------------------------------*/
 
 const CString CVideoSettings::ConfigSectionName = "VideoSettings";
+const CString CVideoSettings::RendererCpu = "CPU";
 const CString CVideoSettings::MovieUpscalingFilter = "filter";
 const CString CVideoSettings::MovieUpscalingConverted = "converted";
 
@@ -68,7 +69,9 @@ CVideoSettings::CVideoSettings( void )
       m_imageUpscaler()                    ,
       m_movieUpscaling()                   ,
       m_renderScale( 1 )                   ,
-      m_renderer()
+      m_renderer()                         ,
+      m_graphicsQualityPreset()                    ,
+      m_graphicsQualityOptions()
 {GUCEF_TRACE;
 
     m_displayMode.depthInBits = 32;
@@ -91,7 +94,9 @@ CVideoSettings::CVideoSettings( const CVideoSettings& src )
       m_imageUpscaler( src.m_imageUpscaler )           ,
       m_movieUpscaling( src.m_movieUpscaling )         ,
       m_renderScale( src.m_renderScale )               ,
-      m_renderer( src.m_renderer )
+      m_renderer( src.m_renderer )                     ,
+      m_graphicsQualityPreset( src.m_graphicsQualityPreset )           ,
+      m_graphicsQualityOptions( src.m_graphicsQualityOptions )
 {GUCEF_TRACE;
 
 }
@@ -122,6 +127,8 @@ CVideoSettings::operator=( const CVideoSettings& src )
         m_movieUpscaling = src.m_movieUpscaling;
         m_renderScale = src.m_renderScale;
         m_renderer = src.m_renderer;
+        m_graphicsQualityPreset = src.m_graphicsQualityPreset;
+        m_graphicsQualityOptions = src.m_graphicsQualityOptions;
     }
     return *this;
 }
@@ -407,6 +414,124 @@ CVideoSettings::GetRenderer( void ) const
 /*-------------------------------------------------------------------------*/
 
 CString
+CVideoSettings::GetWindowRenderer( void ) const
+{GUCEF_TRACE;
+
+    return IsCpuRenderer() ? CString::Empty : m_renderer;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CVideoSettings::IsCpuRenderer( void ) const
+{GUCEF_TRACE;
+
+    return m_renderer == RendererCpu;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CVideoSettings::SetGraphicsQualityPreset( TGraphicsQualityPreset preset )
+{GUCEF_TRACE;
+
+    m_graphicsQualityPreset = GraphicsQualityPresetToString( preset );
+}
+
+/*-------------------------------------------------------------------------*/
+
+TGraphicsQualityPreset
+CVideoSettings::GetGraphicsQualityPreset( TGraphicsQualityPreset defaultPreset ) const
+{GUCEF_TRACE;
+
+    return StringToGraphicsQualityPreset( m_graphicsQualityPreset, defaultPreset );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CVideoSettings::HasGraphicsQualityPreset( void ) const
+{GUCEF_TRACE;
+
+    return !m_graphicsQualityPreset.IsNULLOrEmpty();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CVideoSettings::ClearGraphicsQualityPreset( void )
+{GUCEF_TRACE;
+
+    m_graphicsQualityPreset.Clear();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CVideoSettings::SetGraphicsQualityOption( const CString& name, const CString& value )
+{GUCEF_TRACE;
+
+    m_graphicsQualityOptions[ name ] = value;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CVideoSettings::TParameterMap&
+CVideoSettings::GetGraphicsQualityOptions( void ) const
+{GUCEF_TRACE;
+
+    return m_graphicsQualityOptions;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CVideoSettings::ClearGraphicsQualityOptions( void )
+{GUCEF_TRACE;
+
+    m_graphicsQualityOptions.clear();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CString
+CVideoSettings::GraphicsQualityPresetToString( TGraphicsQualityPreset preset )
+{GUCEF_TRACE;
+
+    switch ( preset )
+    {
+        case GRAPHICSQUALITYPRESET_LOW: return "low";
+        case GRAPHICSQUALITYPRESET_MEDIUM: return "medium";
+        case GRAPHICSQUALITYPRESET_HIGH: return "high";
+        case GRAPHICSQUALITYPRESET_ULTRA: return "ultra";
+        case GRAPHICSQUALITYPRESET_CUSTOM:
+        default: return "custom";
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+TGraphicsQualityPreset
+CVideoSettings::StringToGraphicsQualityPreset( const CString& presetStr, TGraphicsQualityPreset defaultPreset )
+{GUCEF_TRACE;
+
+    const CString preset = presetStr.Lowercase();
+    if ( "low" == preset )
+        return GRAPHICSQUALITYPRESET_LOW;
+    if ( "medium" == preset )
+        return GRAPHICSQUALITYPRESET_MEDIUM;
+    if ( "high" == preset )
+        return GRAPHICSQUALITYPRESET_HIGH;
+    if ( "ultra" == preset )
+        return GRAPHICSQUALITYPRESET_ULTRA;
+    if ( "custom" == preset )
+        return GRAPHICSQUALITYPRESET_CUSTOM;
+    return defaultPreset;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CString
 CVideoSettings::PresentModeToString( TPresentMode presentMode )
 {GUCEF_TRACE;
 
@@ -461,6 +586,19 @@ CVideoSettings::SaveConfig( GUCEF::CORE::CDataNode& tree ) const
     section->SetAttribute( "movieUpscaling", m_movieUpscaling );
     section->SetAttribute( "renderScale", m_renderScale );
     section->SetAttribute( "renderer", m_renderer );
+    section->SetAttribute( "graphicsQualityPreset", m_graphicsQualityPreset );
+
+    section->DelChild( "GraphicsQualityOptions" );
+    if ( !m_graphicsQualityOptions.empty() )
+    {
+        CORE::CDataNode* options = section->AddChild( "GraphicsQualityOptions" );
+        TParameterMap::const_iterator i = m_graphicsQualityOptions.begin();
+        while ( i != m_graphicsQualityOptions.end() )
+        {
+            options->SetAttribute( (*i).first, (*i).second );
+            ++i;
+        }
+    }
 
     section->DelChild( "PresentFilterParameters" );
     if ( !m_presentFilterParameters.empty() )
@@ -501,6 +639,19 @@ CVideoSettings::LoadConfig( const GUCEF::CORE::CDataNode& treeroot )
     m_movieUpscaling = section->GetAttributeValueOrChildValueByName( "movieUpscaling" ).AsString( m_movieUpscaling, true );
     m_renderScale = section->GetAttributeValueOrChildValueByName( "renderScale" ).AsUInt32( m_renderScale, true );
     m_renderer = section->GetAttributeValueOrChildValueByName( "renderer" ).AsString( m_renderer, true );
+    m_graphicsQualityPreset = section->GetAttributeValueOrChildValueByName( "graphicsQualityPreset" ).AsString( m_graphicsQualityPreset, true );
+
+    const CORE::CDataNode* options = section->FindChild( "GraphicsQualityOptions" );
+    if ( GUCEF_NULL != options )
+    {
+        m_graphicsQualityOptions.clear();
+        for ( UInt32 i=0; i<options->GetAttCount(); ++i )
+        {
+            const CORE::CDataNode::TKeyValuePair* option = options->GetAttribute( i );
+            if ( GUCEF_NULL != option )
+                m_graphicsQualityOptions[ option->first ] = option->second.AsString();
+        }
+    }
 
     const CORE::CDataNode* parameters = section->FindChild( "PresentFilterParameters" );
     if ( GUCEF_NULL != parameters )

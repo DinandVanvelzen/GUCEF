@@ -74,6 +74,7 @@ files( {
   "include/gucefGUI_CDirectorySaveDialogForm.h",
   "include/gucefGUI_CDrawSurface.h",
   "include/gucefGUI_CEditbox.h",
+  "include/gucefGUI_CEffectParameters.h",
   "include/gucefGUI_CFileOpenDialogForm.h",
   "include/gucefGUI_CFileSaveDialogForm.h",
   "include/gucefGUI_CFileSystemDialogForm.h",
@@ -92,6 +93,8 @@ files( {
   "include/gucefGUI_CGUIUserActionLog.h",
   "include/gucefGUI_CGeneralSettings.h",
   "include/gucefGUI_CGeneralSettingsForm.h",
+  "include/gucefGUI_CGraphicsQualityOption.h",
+  "include/gucefGUI_CGraphicsQualityOptions.h",
   "include/gucefGUI_CGridCellEditor.h",
   "include/gucefGUI_CGridClipboard.h",
   "include/gucefGUI_CGridColumnChooserForm.h",
@@ -111,6 +114,7 @@ files( {
   "include/gucefGUI_CGridView.h",
   "include/gucefGUI_CGridViewPainter.h",
   "include/gucefGUI_CGroupBox.h",
+  "include/gucefGUI_CGuiEffect.h",
   "include/gucefGUI_CGuiGlobal.h",
   "include/gucefGUI_CHelpCatalogue.h",
   "include/gucefGUI_CHelpDocument.h",
@@ -121,6 +125,7 @@ files( {
   "include/gucefGUI_CIContentItemDecorator.h",
   "include/gucefGUI_CIContentItemOrder.h",
   "include/gucefGUI_CIContentTypeResolver.h",
+  "include/gucefGUI_CICpuEffect.h",
   "include/gucefGUI_CIDisplayTextTransform.h",
   "include/gucefGUI_CIGUIContext.h",
   "include/gucefGUI_CIGridCellTextProvider.h",
@@ -194,6 +199,7 @@ files( {
   "include/gucefGUI_CSettingsPageForm.h",
   "include/gucefGUI_CSlider.h",
   "include/gucefGUI_CSoftwareRenderer.h",
+  "include/gucefGUI_CSphereEffect.h",
   "include/gucefGUI_CSpinner.h",
   "include/gucefGUI_CSplitter.h",
   "include/gucefGUI_CStatusStripForm.h",
@@ -210,6 +216,7 @@ files( {
   "include/gucefGUI_CTabularText.h",
   "include/gucefGUI_CTextEditor.h",
   "include/gucefGUI_CTextbox.h",
+  "include/gucefGUI_CTextureDescription.h",
   "include/gucefGUI_CTicker.h",
   "include/gucefGUI_CTickerItem.h",
   "include/gucefGUI_CTickerPainter.h",
@@ -300,6 +307,7 @@ files( {
   "src/gucefGUI_CDirectorySaveDialogForm.cpp",
   "src/gucefGUI_CDrawSurface.cpp",
   "src/gucefGUI_CEditbox.cpp",
+  "src/gucefGUI_CEffectParameters.cpp",
   "src/gucefGUI_CFileOpenDialogForm.cpp",
   "src/gucefGUI_CFileSaveDialogForm.cpp",
   "src/gucefGUI_CFileSystemDialogForm.cpp",
@@ -318,6 +326,8 @@ files( {
   "src/gucefGUI_CGUIUserActionLog.cpp",
   "src/gucefGUI_CGeneralSettings.cpp",
   "src/gucefGUI_CGeneralSettingsForm.cpp",
+  "src/gucefGUI_CGraphicsQualityOption.cpp",
+  "src/gucefGUI_CGraphicsQualityOptions.cpp",
   "src/gucefGUI_CGridCellEditor.cpp",
   "src/gucefGUI_CGridClipboard.cpp",
   "src/gucefGUI_CGridColumnChooserForm.cpp",
@@ -337,6 +347,7 @@ files( {
   "src/gucefGUI_CGridView.cpp",
   "src/gucefGUI_CGridViewPainter.cpp",
   "src/gucefGUI_CGroupBox.cpp",
+  "src/gucefGUI_CGuiEffect.cpp",
   "src/gucefGUI_CGuiGlobal.cpp",
   "src/gucefGUI_CHelpCatalogue.cpp",
   "src/gucefGUI_CHelpDocument.cpp",
@@ -346,6 +357,7 @@ files( {
   "src/gucefGUI_CICarouselModel.cpp",
   "src/gucefGUI_CIContentItemDecorator.cpp",
   "src/gucefGUI_CIContentTypeResolver.cpp",
+  "src/gucefGUI_CICpuEffect.cpp",
   "src/gucefGUI_CIDisplayTextTransform.cpp",
   "src/gucefGUI_CIGUIContext.cpp",
   "src/gucefGUI_CIGridCellTextProvider.cpp",
@@ -419,6 +431,7 @@ files( {
   "src/gucefGUI_CSettingsPageForm.cpp",
   "src/gucefGUI_CSlider.cpp",
   "src/gucefGUI_CSoftwareRenderer.cpp",
+  "src/gucefGUI_CSphereEffect.cpp",
   "src/gucefGUI_CSpinner.cpp",
   "src/gucefGUI_CSplitter.cpp",
   "src/gucefGUI_CStatusStripForm.cpp",
@@ -435,6 +448,7 @@ files( {
   "src/gucefGUI_CTabularText.cpp",
   "src/gucefGUI_CTextEditor.cpp",
   "src/gucefGUI_CTextbox.cpp",
+  "src/gucefGUI_CTextureDescription.cpp",
   "src/gucefGUI_CTicker.cpp",
   "src/gucefGUI_CTickerItem.cpp",
   "src/gucefGUI_CTickerPainter.cpp",
@@ -487,7 +501,7 @@ files( {
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../gucefAUDIO/include", "../gucefAUDIO/include/c_api", "../gucefCOM/include", "../gucefCOMCORE/include", "../gucefCORE/include", "../gucefCORE/include/c_api", "../gucefGEOMETRY/include", "../gucefIMAGE/include", "../gucefINPUT/include", "../gucefMATH/include", "../gucefMATH/src", "../gucefMT/include", "../gucefVECTORGFX/include", "../gucefVFS/include", "../gucefVIDEO/include", "../gucefVIDEO/include/c_api", "../gucefWEB/include", "include" } )
+includedirs( { "../../common/include", "../gucefAUDIO/include", "../gucefAUDIO/include/c_api", "../gucefCOM/include", "../gucefCOMCORE/include", "../gucefCORE/include", "../gucefCORE/include/c_api", "../gucefGEOMETRY/include", "../gucefIMAGE/include", "../gucefINPUT/include", "../gucefMATH/include", "../gucefMATH/src", "../gucefMT/include", "../gucefVECTORGFX/include", "../gucefVECTORGFX/src", "../gucefVFS/include", "../gucefVIDEO/include", "../gucefVIDEO/include/c_api", "../gucefWEB/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../gucefCORE/include/android" } )

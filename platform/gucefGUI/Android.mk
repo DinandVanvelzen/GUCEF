@@ -54,6 +54,7 @@ LOCAL_SRC_FILES := \
   src/gucefGUI_CDirectorySaveDialogForm.cpp \
   src/gucefGUI_CDrawSurface.cpp \
   src/gucefGUI_CEditbox.cpp \
+  src/gucefGUI_CEffectParameters.cpp \
   src/gucefGUI_CFileOpenDialogForm.cpp \
   src/gucefGUI_CFileSaveDialogForm.cpp \
   src/gucefGUI_CFileSystemDialogForm.cpp \
@@ -72,6 +73,8 @@ LOCAL_SRC_FILES := \
   src/gucefGUI_CGUIUserActionLog.cpp \
   src/gucefGUI_CGeneralSettings.cpp \
   src/gucefGUI_CGeneralSettingsForm.cpp \
+  src/gucefGUI_CGraphicsQualityOption.cpp \
+  src/gucefGUI_CGraphicsQualityOptions.cpp \
   src/gucefGUI_CGridCellEditor.cpp \
   src/gucefGUI_CGridClipboard.cpp \
   src/gucefGUI_CGridColumnChooserForm.cpp \
@@ -91,6 +94,7 @@ LOCAL_SRC_FILES := \
   src/gucefGUI_CGridView.cpp \
   src/gucefGUI_CGridViewPainter.cpp \
   src/gucefGUI_CGroupBox.cpp \
+  src/gucefGUI_CGuiEffect.cpp \
   src/gucefGUI_CGuiGlobal.cpp \
   src/gucefGUI_CHelpCatalogue.cpp \
   src/gucefGUI_CHelpDocument.cpp \
@@ -100,6 +104,7 @@ LOCAL_SRC_FILES := \
   src/gucefGUI_CICarouselModel.cpp \
   src/gucefGUI_CIContentItemDecorator.cpp \
   src/gucefGUI_CIContentTypeResolver.cpp \
+  src/gucefGUI_CICpuEffect.cpp \
   src/gucefGUI_CIDisplayTextTransform.cpp \
   src/gucefGUI_CIGUIContext.cpp \
   src/gucefGUI_CIGridCellTextProvider.cpp \
@@ -173,6 +178,7 @@ LOCAL_SRC_FILES := \
   src/gucefGUI_CSettingsPageForm.cpp \
   src/gucefGUI_CSlider.cpp \
   src/gucefGUI_CSoftwareRenderer.cpp \
+  src/gucefGUI_CSphereEffect.cpp \
   src/gucefGUI_CSpinner.cpp \
   src/gucefGUI_CSplitter.cpp \
   src/gucefGUI_CStatusStripForm.cpp \
@@ -189,6 +195,7 @@ LOCAL_SRC_FILES := \
   src/gucefGUI_CTabularText.cpp \
   src/gucefGUI_CTextEditor.cpp \
   src/gucefGUI_CTextbox.cpp \
+  src/gucefGUI_CTextureDescription.cpp \
   src/gucefGUI_CTicker.cpp \
   src/gucefGUI_CTickerItem.cpp \
   src/gucefGUI_CTickerPainter.cpp \
@@ -255,6 +262,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../gucefMATH/src \
   $(MY_MODULE_PATH)/../gucefMT/include \
   $(MY_MODULE_PATH)/../gucefVECTORGFX/include \
+  $(MY_MODULE_PATH)/../gucefVECTORGFX/src \
   $(MY_MODULE_PATH)/../gucefVFS/include \
   $(MY_MODULE_PATH)/../gucefVIDEO/include \
   $(MY_MODULE_PATH)/../gucefVIDEO/include/c_api \
