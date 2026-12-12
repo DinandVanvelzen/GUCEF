@@ -177,6 +177,8 @@ GUCEF_OSMAIN_BEGIN
         GUCEF::ASSETWORKBENCH::CWorkbenchApp::LogUsage();
         return workbench.IsHeadless() ? 2 : 1;
     }
+    // before the plugins: the render systems take the display when they are loaded
+    workbench.LeaveDisplayWhenOffscreen();
     // standard output carries MCP only: the console loggers made from here on write to standard error
     if ( workbench.IsMcpStdio() )
         GUCEF::CORE::CStandardOutputWriter::ClaimExclusive();

@@ -200,6 +200,13 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchApp : public CORE::CGloballyConfigu
 
     static void LogUsage( void );
 
+    /** Whether the workbench draws without a window on the screen: --offscreen, --headless, or a capture without a display */
+    bool IsOffscreen( void ) const;
+
+    /** When drawing offscreen: leaves the display, before the render system plugins are loaded. Their EGL support takes
+     *  the X11 or Wayland display as soon as DISPLAY or WAYLAND_DISPLAY is set, empty or not, when they are loaded */
+    void LeaveDisplayWhenOffscreen( void );
+
     /** The workbench starts when the application runs and the VFS is ready (after the global config is loaded) */
     void RegisterEventHandlers( void );
 

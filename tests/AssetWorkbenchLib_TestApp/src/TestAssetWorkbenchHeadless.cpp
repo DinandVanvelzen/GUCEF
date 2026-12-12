@@ -367,7 +367,8 @@ TestHeadlessProcess( void )
         CORE::CDataNode response;
         ASSERT_TRUE( child.Request( "tools/list", CORE::CString::Empty, response, 120000 ) && GUCEF_NULL != TRig::GetResult( response ) );
         CORE::CString::StringSet names;
-        const CORE::CDataNode* tools = TRig::GetResult( response )->FindChild( "tools" );
+        // the assertions go on after a failure: a request without a result has no tools
+        const CORE::CDataNode* tools = GUCEF_NULL != TRig::GetResult( response ) ? TRig::GetResult( response )->FindChild( "tools" ) : GUCEF_NULL;
         ASSERT_TRUE( GUCEF_NULL != tools );
         if ( GUCEF_NULL != tools )
             for ( CORE::CDataNode::const_iterator i = tools->ConstBegin(); i != tools->ConstEnd(); ++i )
@@ -419,7 +420,7 @@ TestHeadlessProcess( void )
         ASSERT_TRUE( profiled.process.LaunchWithPipes( executable, args, true, true, false, dir, environment ) );
         ASSERT_TRUE( profiled.Request( "tools/list", CORE::CString::Empty, response, 120000 ) && GUCEF_NULL != TRig::GetResult( response ) );
         names.clear();
-        tools = TRig::GetResult( response )->FindChild( "tools" );
+        tools = GUCEF_NULL != TRig::GetResult( response ) ? TRig::GetResult( response )->FindChild( "tools" ) : GUCEF_NULL;
         ASSERT_TRUE( GUCEF_NULL != tools );
         if ( GUCEF_NULL != tools )
             for ( CORE::CDataNode::const_iterator i = tools->ConstBegin(); i != tools->ConstEnd(); ++i )

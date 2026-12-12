@@ -29,6 +29,11 @@
 #define GUCEF_VFS_H
 #endif /* GUCEF_VFS_H ? */
 
+#ifndef GUCEF_CORE_DVCPPOSWRAP_H
+#include "DVCPPOSWRAP.h"
+#define GUCEF_CORE_DVCPPOSWRAP_H
+#endif /* GUCEF_CORE_DVCPPOSWRAP_H ? */
+
 #ifndef GUCEFINPUT_H
 #include "gucefINPUT.h"
 #define GUCEFINPUT_H
@@ -646,6 +651,32 @@ CWorkbenchApp::ParseCommandLine( void )
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CWorkbenchApp::IsOffscreen( void ) const
+{GUCEF_TRACE;
+
+    return m_offscreen || ( m_capturing && !HasDisplay() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchApp::LeaveDisplayWhenOffscreen( void )
+{GUCEF_TRACE;
+
+    if ( !IsOffscreen() )
+        return;
+
+    // Ogre makes a window of its own on the display when there is one, and its EGL support goes to X11 or Wayland as
+    // soon as DISPLAY or WAYLAND_DISPLAY is set, empty or not: the surface that has no display is made with neither set
+    if ( HasDisplay() )
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, AppName << ": Drawing without a window: the display is not used" );
+    CORE::UnsetEnv( "DISPLAY" );
+    CORE::UnsetEnv( "WAYLAND_DISPLAY" );
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CWorkbenchApp::RegisterEventHandlers( void )
 {GUCEF_TRACE;
@@ -1024,15 +1055,8 @@ CWorkbenchApp::CreateWorkbenchWindow( void )
     }
 
     // Ogre's own headless surface where there is no display to make a window on, and where it was asked for
-    const bool offscreen = m_offscreen || ( m_capturing && !HasDisplay() );
-    if ( offscreen && HasDisplay() )
-    {
-        // Ogre makes a window of its own on the display when there is one: the surface that has none is made where there is no display
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, AppName << ": Drawing without a window: the display is not used" );
-        #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
-        ::unsetenv( "DISPLAY" );
-        #endif
-    }
+    const bool offscreen = IsOffscreen();
+    LeaveDisplayWhenOffscreen();
     CORE::CValueList params;
     if ( offscreen )
         params.Set( GUIDRIVEROGRE::COgreWindowContext::PlatformBackendParameterName, GUIDRIVEROGRE::COgreWindowContext::OffscreenPlatformBackend );
@@ -1040,6 +1064,9 @@ CWorkbenchApp::CreateWorkbenchWindow( void )
     GUI::CVideoSettings windowSettings( m_videoSettings );
     if ( !m_renderer.IsNULLOrEmpty() )
         windowSettings.SetRenderer( m_renderer );
+    // the surface without a display is one of OpenGL: the automatic choice could take another render system
+    if ( offscreen && windowSettings.GetRenderer().IsNULLOrEmpty() )
+        windowSettings.SetRenderer( "OpenGL" );
     ApplyDrawingSettings( windowSettings, offscreen, m_capturing );
     // a headless run draws its frames itself, and only while an agent works (StepHeadless())
     if ( m_headless )
