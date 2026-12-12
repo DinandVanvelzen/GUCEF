@@ -318,10 +318,10 @@ CInputContext::CInputContext( const TInputCallbacks* callbacks )
 CInputContext::~CInputContext()
 {GUCEF_TRACE;
 
-    UnsubscribeFrom( ANDROIDGLUE::CAndroidAppContext::Instance() );
+    UnsubscribeFrom( *ANDROIDGLUE::CAndroidAppContext::Instance() );
     CORE::PulseGeneratorPtr pulseGenerator = CORE::CCoreGlobal::Instance()->GetPulseGenerator();
     if ( !pulseGenerator.IsNULL() )
-        UnsubscribeFrom( pulseGenerator.GetPointerAlways() );
+        UnsubscribeFrom( *pulseGenerator.GetPointerAlways() );
 
     if ( GUCEF_NULL != m_callbacks.onKeyboardDetached )
         m_callbacks.onKeyboardDetached( m_callbacks.userData, 0 );

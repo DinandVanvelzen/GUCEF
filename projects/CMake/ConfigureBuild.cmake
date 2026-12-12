@@ -28,17 +28,6 @@ endif ()
 
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
-# GameActivity with GameTextInput and the native app glue of AGDK (see dependencies/AOSP/games-activity), as the library
-# that the glue of the Android apps links
-if ( ( ANDROID32 OR ANDROID64 OR ANDROID ) AND NOT TARGET gucef_gameactivity )
-  set( GUCEF_GAMEACTIVITY_DIR "${GUCEF_SOURCE_DIR}/dependencies/AOSP/games-activity" )
-  if ( EXISTS "${GUCEF_GAMEACTIVITY_DIR}/lib/${ANDROID_ABI}/libgame-activity.a" )
-    add_library( gucef_gameactivity STATIC IMPORTED GLOBAL )
-    set_target_properties( gucef_gameactivity PROPERTIES IMPORTED_LOCATION "${GUCEF_GAMEACTIVITY_DIR}/lib/${ANDROID_ABI}/libgame-activity.a"
-                                                          INTERFACE_INCLUDE_DIRECTORIES "${GUCEF_GAMEACTIVITY_DIR}/include" )
-  endif ()
-endif ()
-
 # determine config values depending on build options 
 set(GUCEF_SET_MEMTRACK_DEBUG 0)
 set(GUCEF_SET_MEMTRACK_RELEASE 0)

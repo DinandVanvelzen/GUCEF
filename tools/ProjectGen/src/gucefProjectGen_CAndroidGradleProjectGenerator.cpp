@@ -189,6 +189,26 @@ CollectClosure( const CProjectInfo& projectInfo        ,
     projectInfo.GetModuleDependencies( appEntry, KnownPlatforms::Android64, dependencies, true, true, false );
     dependencies.insert( appEntry );
 
+    // A binary package is a logical dependency of the modules that use it: what it adds to the app, such as the Maven
+    // coordinate of the package that a feed serves, is part of the app all the same. The dependency chains only follow the
+    // logical dependencies of a module through other logical dependencies, so each module of the closure is asked
+    TModuleInfoEntryPtrSet binaryPackages;
+    TModuleInfoEntryPtrSet::const_iterator c = dependencies.begin();
+    while ( c != dependencies.end() )
+    {
+        TModuleInfoEntryPtrSet logicalDependencies;
+        projectInfo.GetModuleDependencies( (*c), KnownPlatforms::Android64, logicalDependencies, false, false, true );
+        TModuleInfoEntryPtrSet::const_iterator l = logicalDependencies.begin();
+        while ( l != logicalDependencies.end() )
+        {
+            if ( (*l)->HasAnyModuleInfoWithModuleType( MODULETYPE_BINARY_PACKAGE ) )
+                binaryPackages.insert( (*l) );
+            ++l;
+        }
+        ++c;
+    }
+    dependencies.insert( binaryPackages.begin(), binaryPackages.end() );
+
     // Order by name so the generated files do not depend on pointer values
     TNameToEntryMap ordered;
     TModuleInfoEntryPtrSet::const_iterator d = dependencies.begin();
@@ -440,6 +460,11 @@ GenerateBuildScript( const CProjectInfo& projectInfo        ,
     content += "\n";
     content += "layout.buildDirectory.set(projectDir.resolve(\"" + buildDirExpr + "/gradle\"))\n\n";
 
+    // Release builds are signed with the key the environment names; without one they are signed with the debug key of
+    // the SDK, which installs by side-loading but is not accepted by a store
+    content += "val releaseKeystore: String? = System.getenv(\"GUCEF_ANDROID_KEYSTORE\")\n";
+    content += "val hasReleaseKey = !releaseKeystore.isNullOrEmpty()\n\n";
+
     content += "android {\n";
     content += "    namespace = \"" + KotlinEscape( applicationId ) + "\"\n";
     content += "    compileSdk = " + GetValue( versions, "compileSdk" ) + "\n";
@@ -488,6 +513,38 @@ GenerateBuildScript( const CProjectInfo& projectInfo        ,
     content += "            buildStagingDirectory = projectDir.resolve(\"" + buildDirExpr + "/cxx\")\n";
     content += "        }\n";
     content += "    }\n";
+    content += "    if (hasReleaseKey) {\n";
+    content += "        signingConfigs {\n";
+    content += "            create(\"gucefRelease\") {\n";
+    content += "                storeFile = file(releaseKeystore!!)\n";
+    content += "                storePassword = System.getenv(\"GUCEF_ANDROID_KEYSTORE_PASSWORD\")\n";
+    content += "                keyAlias = System.getenv(\"GUCEF_ANDROID_KEY_ALIAS\")\n";
+    content += "                keyPassword = System.getenv(\"GUCEF_ANDROID_KEY_PASSWORD\") ?: System.getenv(\"GUCEF_ANDROID_KEYSTORE_PASSWORD\")\n";
+    content += "            }\n";
+    content += "        }\n";
+    content += "    }\n";
+    // The three variants of the PC builds: debug (debuggable, CMake Debug), release (CMake Release, native libraries
+    // stripped) and relWithDebInfo (as release, CMake RelWithDebInfo, native libraries keep their symbols)
+    content += "    buildTypes {\n";
+    content += "        getByName(\"release\") {\n";
+    content += "            signingConfig = signingConfigs.getByName(if (hasReleaseKey) \"gucefRelease\" else \"debug\")\n";
+    content += "            externalNativeBuild {\n";
+    content += "                cmake {\n";
+    content += "                    arguments += \"-DCMAKE_BUILD_TYPE=Release\"\n";
+    content += "                }\n";
+    content += "            }\n";
+    content += "        }\n";
+    content += "        create(\"relWithDebInfo\") {\n";
+    content += "            isDebuggable = false\n";
+    content += "            signingConfig = signingConfigs.getByName(if (hasReleaseKey) \"gucefRelease\" else \"debug\")\n";
+    content += "            matchingFallbacks += \"release\"\n";
+    content += "            externalNativeBuild {\n";
+    content += "                cmake {\n";
+    content += "                    arguments += \"-DCMAKE_BUILD_TYPE=RelWithDebInfo\"\n";
+    content += "                }\n";
+    content += "            }\n";
+    content += "        }\n";
+    content += "    }\n";
     content += "    packaging {\n";
     content += "        jniLibs {\n";
     content += "            useLegacyPackaging = true\n";
@@ -497,8 +554,14 @@ GenerateBuildScript( const CProjectInfo& projectInfo        ,
     content += "        getByName(\"main\") {\n";
     if ( !javaDirs.IsNULLOrEmpty() )
         content += "            java.srcDirs(" + javaDirs + ")\n";
-    content += "            assets.srcDir(layout.buildDirectory.dir(\"gucefAssets\"))\n";
+    content += "            assets.srcDir(layout.buildDirectory.dir(\"gucefAssets\").get().asFile)\n";
     content += "        }\n";
+    content += "    }\n";
+    content += "}\n\n";
+
+    content += "androidComponents {\n";
+    content += "    onVariants(selector().withBuildType(\"relWithDebInfo\")) { variant ->\n";
+    content += "        variant.packaging.jniLibs.keepDebugSymbols.add(\"**/*.so\")\n";
     content += "    }\n";
     content += "}\n\n";
 
@@ -517,8 +580,9 @@ GenerateBuildScript( const CProjectInfo& projectInfo        ,
     content += "    into(layout.buildDirectory.dir(\"gucefAssets\"))\n";
     content += stageCopies;
     content += "}\n";
+    content += "// every task that reads the assets (merge, lint, packaging) runs after the staging\n";
     content += "tasks.configureEach {\n";
-    content += "    if (name.startsWith(\"merge\") && name.endsWith(\"Assets\")) {\n";
+    content += "    if (name != \"stageGucefAssets\" && name != \"clean\") {\n";
     content += "        dependsOn(stageGucefAssets)\n";
     content += "    }\n";
     content += "}\n";

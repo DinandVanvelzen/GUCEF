@@ -5,6 +5,7 @@
             <Dependency Name="gucefCORE" />
             <Dependency Name="gucefMT" />
             <Dependency Name="gucefANDROIDGLUE" />
+            <Dependency Name="GameActivity" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefGUI" />
@@ -15,7 +16,7 @@
             <Dependency Name="gucefANDROIDGLUE" />
             <Dependency Name="android" />
             <!-- the headers of the native app glue (android_app), which the glue module links -->
-            <Dependency Name="gucef_gameactivity" Scope="private" />
+            <Dependency Name="GameActivity" Scope="private" />
         </Linker>
         <Preprocessor>
             <Define String="GUIDRIVERANDROIDGLES_BUILD_MODULE" />

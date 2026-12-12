@@ -30,6 +30,9 @@ if [ -z "${ANDROID_NDK_ROOT:-}" ] && [ -z "${ANDROID_NDK_HOME:-}" ]; then
   exit 1
 fi
 
+# The packages the modules depend on (GameActivity, see dependencies/external) are fetched as the lock file pins them
+GUCEF_HOME="${GUCEF_HOME:-$ROOT}" "$ROOT/projects/CI/scripts/gucef_packages.sh" fetch
+
 BUILD_DIR="$ROOT/common/bin/android-$ABI-$TYPE"
 cmake -G Ninja -S "$ROOT" -B "$BUILD_DIR" \
   -DGUCEF_BUILD_TARGET="$TARGET" \

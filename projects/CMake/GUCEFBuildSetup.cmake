@@ -213,8 +213,9 @@ include(GUCEFGetVersion)
 GUCEF_get_version(${GUCEF_SOURCE_DIR}/common/include/gucef_prerequisites.h)
 message(STATUS "Configuring ${PROJECT_NAME} ${GUCEF_VERSION}")
 
-if (NOT APPLE)
-  # Create debug libraries with _d postfix
+if (NOT APPLE AND NOT ANDROID)
+  # Create debug libraries with _d postfix. Not on Android: an APK holds the libraries of one build type, and the
+  # manifest, the glue and the plugin loading name them without a postfix
   set(CMAKE_DEBUG_POSTFIX "_d")
 endif ()
 

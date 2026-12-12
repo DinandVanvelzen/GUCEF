@@ -10,6 +10,9 @@ val ownRoot = projectDir.resolve("../../../../").canonicalPath
 
 layout.buildDirectory.set(projectDir.resolve("../../../../common/bin/android/GUCEF_exe_gucefANDROIDGLUE_SmokeApp/gradle"))
 
+val releaseKeystore: String? = System.getenv("GUCEF_ANDROID_KEYSTORE")
+val hasReleaseKey = !releaseKeystore.isNullOrEmpty()
+
 android {
     namespace = "com.vanvelzensoftware.gucef.smoke"
     compileSdk = 37
@@ -42,6 +45,36 @@ android {
             buildStagingDirectory = projectDir.resolve("../../../../common/bin/android/GUCEF_exe_gucefANDROIDGLUE_SmokeApp/cxx")
         }
     }
+    if (hasReleaseKey) {
+        signingConfigs {
+            create("gucefRelease") {
+                storeFile = file(releaseKeystore!!)
+                storePassword = System.getenv("GUCEF_ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("GUCEF_ANDROID_KEY_ALIAS")
+                keyPassword = System.getenv("GUCEF_ANDROID_KEY_PASSWORD") ?: System.getenv("GUCEF_ANDROID_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        getByName("release") {
+            signingConfig = signingConfigs.getByName(if (hasReleaseKey) "gucefRelease" else "debug")
+            externalNativeBuild {
+                cmake {
+                    arguments += "-DCMAKE_BUILD_TYPE=Release"
+                }
+            }
+        }
+        create("relWithDebInfo") {
+            isDebuggable = false
+            signingConfig = signingConfigs.getByName(if (hasReleaseKey) "gucefRelease" else "debug")
+            matchingFallbacks += "release"
+            externalNativeBuild {
+                cmake {
+                    arguments += "-DCMAKE_BUILD_TYPE=RelWithDebInfo"
+                }
+            }
+        }
+    }
     packaging {
         jniLibs {
             useLegacyPackaging = true
@@ -50,8 +83,14 @@ android {
     sourceSets {
         getByName("main") {
             java.srcDirs("../../../../platform/gucefANDROIDGLUE/java")
-            assets.srcDir(layout.buildDirectory.dir("gucefAssets"))
+            assets.srcDir(layout.buildDirectory.dir("gucefAssets").get().asFile)
         }
+    }
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("relWithDebInfo")) { variant ->
+        variant.packaging.jniLibs.keepDebugSymbols.add("**/*.so")
     }
 }
 
@@ -66,8 +105,9 @@ val stageGucefAssets by tasks.registering(Sync::class) {
     from("../../../../platform/gucefGUI/data") { into("data/gucefGUI") }
     from("../../../../plugins/GUI/guidriverRmlUIOpenGL/data") { into("data/guidriverRmlUIOpenGL") }
 }
+// every task that reads the assets (merge, lint, packaging) runs after the staging
 tasks.configureEach {
-    if (name.startsWith("merge") && name.endsWith("Assets")) {
+    if (name != "stageGucefAssets" && name != "clean") {
         dependsOn(stageGucefAssets)
     }
 }

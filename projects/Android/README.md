@@ -43,17 +43,34 @@ with the NDK toolchain and packages an APK.
 
 ## Tools
 
-`versions.properties` pins the SDK, NDK, Gradle, Android Gradle Plugin and library versions for every script and for the generator.
+`versions.properties` pins the SDK, NDK, Gradle, Android Gradle Plugin and the versions of the Java libraries (appcompat, core) for every script and for the generator.
+
+`GameActivity` (AGDK `androidx.games:games-activity`, the native glue and GameTextInput) is a package of the feed `google-maven`:
+the definition is the module `GameActivity` in `dependencies/external/ModuleInfo.xml`, with the exact version. The generator
+locks and fetches it into `dependencies/external/google-maven/androidx.games_games-activity` when a module depends on
+`GameActivity`, and the same version is the Maven dependency of the Gradle project. `build-native.sh` and `build-apk.sh` fetch
+the packages the lock file pins (`projects/CI/scripts/gucef_packages.sh fetch`) before they build. A change of the version
+is a change of the definition and a regeneration.
 
 - `install-android-sdk.sh`: installs what is missing (SDK, NDK, CMake of the SDK, platform tools, Gradle) and writes
   `$HOME/Android/gucef-android.env`, which the other scripts read. It downloads several GB and accepts the SDK licences.
-- `build-apk.sh <gradle project dir> [debug|release]`: builds the APK of a generated Gradle project.
-- `run-apk.sh <gradle project dir> [debug|release] [-- args]`: installs, starts and follows the log of the app on the
+- `build-apk.sh <gradle project dir> [debug|release|relWithDebInfo] [--bundle]`: builds the APK of a generated Gradle project, with `--bundle` also the Android App Bundle (`.aab`, the upload format of Google Play). Both hold every ABI of `versions.properties`. The variants are those of the PC builds: `debug` (debuggable, CMake `Debug`), `release` (CMake `Release`, native libraries stripped) and `relWithDebInfo` (as release with CMake `RelWithDebInfo`, native libraries keep their symbols: crash stack traces resolve with them). A release or relWithDebInfo build is signed with the keystore named by `GUCEF_ANDROID_KEYSTORE`, `GUCEF_ANDROID_KEYSTORE_PASSWORD`, `GUCEF_ANDROID_KEY_ALIAS` (and `GUCEF_ANDROID_KEY_PASSWORD`), else with the debug key of the SDK: such a build installs by side-loading, a store rejects it.
+- `run-apk.sh <gradle project dir> [debug|release|relWithDebInfo] [-- args]`: installs, starts and follows the log of the app on the
   connected device. The arguments reach `argv` of the app.
 - `build-native.sh <cmake target> [arm64-v8a|x86_64] [debug|release]`: cross compiles a CMake target with the NDK, without
   Gradle, in `common/bin/android-<abi>-<type>`.
 - `run-test-on-device.sh <test app target> [abi] [type]`: runs a test app built by `build-native.sh` in
   `/data/local/tmp/gucef/` on the connected device with adb and returns its exit code.
+
+## Outputs and CI
+
+One build gives every ABI of `versions.properties` in both outputs: the APK installs by side-loading, the Android App Bundle
+(`.aab`) is what Google Play takes, which then serves each device the parts for its ABI. The CI job of the workflow
+(`cihelpergen:Matrix:AndroidPackages`, `projects/CI/scripts/ci_android.sh`) builds both for every application in the variants `release`, `relWithDebInfo` and `debug`, and uploads them to the
+generic package registry of Forgejo. The release key comes from the repository secrets `ANDROID_KEYSTORE_BASE64`,
+`ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` and is used on the push branches only; without it the files
+are signed with the debug key and named `-debugkey`. The matrix toolchains `android-arm64` and `android-x86_64` cross compile the
+products with the NDK and, in test mode, run the test applications on the device that adb reaches.
 
 The `androidmake` generator of ProjectGenerator keeps writing the `Android.mk` files and `targets/` of the ndk-build
 system; they are independent of the Gradle projects.

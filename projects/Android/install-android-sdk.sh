@@ -83,6 +83,7 @@ if [ ! -x "$GRADLE_HOME_DIR/bin/gradle" ]; then
     unzip -q "$WORK/gradle.zip" -d "$GRADLE_BASE"
 fi
 
+mkdir -p "$(dirname "$ENV_FILE")"
 cat > "$ENV_FILE" <<EOF
 export ANDROID_HOME="$ANDROID_HOME"
 export ANDROID_SDK_ROOT="$ANDROID_HOME"

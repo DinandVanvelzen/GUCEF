@@ -6,7 +6,8 @@
 #
 # The bin and lib folders of the build and libc++_shared.so of the NDK are pushed to /data/local/tmp/gucef/<target>,
 # the test app runs there, its *_Results.xml is pulled to the current directory and the exit code of the test app is
-# the exit code of this script.
+# the exit code of this script. GUCEF_ANDROID_BUILD_DIR names another build directory than the one of build-native.sh
+# (the CI cells have their own); ANDROID_SERIAL selects the device when adb sees several.
 #
 set -euo pipefail
 
@@ -35,10 +36,14 @@ if ! command -v adb >/dev/null; then
   exit 1
 fi
 
-BUILD_DIR="$ROOT/common/bin/android-$ABI-$TYPE"
+BUILD_DIR="${GUCEF_ANDROID_BUILD_DIR:-$ROOT/common/bin/android-$ABI-$TYPE}"
 APP="${TARGET#GUCEF_exe_}"
 if [ ! -d "$BUILD_DIR/bin" ]; then
   echo "there is no build in $BUILD_DIR: run build-native.sh $TARGET $ABI $TYPE first" >&2
+  exit 1
+fi
+if [ -z "$(adb devices | sed -n 's/^\(.*\)\tdevice$/\1/p' | head -1)" ]; then
+  echo "adb sees no device: connect one (adb connect <host>:<port>) or enable USB debugging" >&2
   exit 1
 fi
 case "$ABI" in

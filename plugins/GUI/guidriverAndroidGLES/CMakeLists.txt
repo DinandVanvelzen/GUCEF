@@ -62,6 +62,14 @@ endif ()
 # For ease of use make a variable that has all files for this module
 set( ALL_FILES ${HEADER_FILES} ${SOURCE_FILES} ${PLATFORM_HEADER_FILES} ${PLATFORM_SOURCE_FILES} )
 
+# Per CMake limitation, we must set any additional library search paths before defining the target
+if ( ANDROID32 )
+  link_directories( ../../../dependencies/external/google-maven/androidx.games_games-activity/prefab/modules/game-activity/libs/android.${ANDROID_ABI} )
+endif( ANDROID32 )
+if ( ANDROID64 )
+  link_directories( ../../../dependencies/external/google-maven/androidx.games_games-activity/prefab/modules/game-activity/libs/android.${ANDROID_ABI} )
+endif( ANDROID64 )
+
 
 if( ANDROID32 )
   set( MODULE_NAME "guidriverAndroidGLES" )
@@ -78,19 +86,20 @@ set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "
 if ( ANDROID32 )
   add_dependencies( ${MODULE_NAME} gucefANDROIDGLUE gucefCORE gucefGUI gucefMT )
   target_link_libraries( ${MODULE_NAME} PUBLIC gucefANDROIDGLUE gucefCORE gucefGUI gucefMT )
-target_link_libraries( ${MODULE_NAME} PRIVATE EGL GLESv3 android gucef_gameactivity )
+target_link_libraries( ${MODULE_NAME} PRIVATE EGL GLESv3 android game-activity )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUIDRIVERANDROIDGLES_BUILD_MODULE;MODULE_IS_PLUGIN=1;MODULE_NAME=guidriverAndroidGLES" )
 endif( ANDROID32 )
 
 if ( ANDROID64 )
   add_dependencies( ${MODULE_NAME} gucefANDROIDGLUE gucefCORE gucefGUI gucefMT )
   target_link_libraries( ${MODULE_NAME} PUBLIC gucefANDROIDGLUE gucefCORE gucefGUI gucefMT )
-target_link_libraries( ${MODULE_NAME} PRIVATE EGL GLESv3 android gucef_gameactivity )
+target_link_libraries( ${MODULE_NAME} PRIVATE EGL GLESv3 android game-activity )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUIDRIVERANDROIDGLES_BUILD_MODULE;MODULE_IS_PLUGIN=1;MODULE_NAME=guidriverAndroidGLES" )
 endif( ANDROID64 )
 
 if ( ANDROID32 )
   GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( dependencies.root ../../../dependencies/external/google-maven/androidx.games_games-activity/prefab/modules/game-activity/include )
   GUCEF_dependency_include_directories( gucefANDROIDGLUE ../../../platform/gucefANDROIDGLUE/include/android )
   GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCOM ../../../platform/gucefCOM/include )
@@ -111,6 +120,7 @@ endif( ANDROID32 )
 
 if ( ANDROID64 )
   GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( dependencies.root ../../../dependencies/external/google-maven/androidx.games_games-activity/prefab/modules/game-activity/include )
   GUCEF_dependency_include_directories( gucefANDROIDGLUE ../../../platform/gucefANDROIDGLUE/include/android )
   GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCOM ../../../platform/gucefCOM/include )

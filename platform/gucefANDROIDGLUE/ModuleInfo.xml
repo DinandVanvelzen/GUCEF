@@ -16,11 +16,12 @@
             <Dependency Name="gucefHeaders" />
             <Dependency Name="gucefMT" />
             <Dependency Name="gucefCORE" />
+            <Dependency Name="GameActivity" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefMT" Scope="public" />
             <Dependency Name="gucefCORE" Scope="public" />
-            <Dependency Name="gucef_gameactivity" Scope="private" />
+            <Dependency Name="GameActivity" Scope="private" />
             <Dependency Name="android" Scope="private" />
             <Dependency Name="log" Scope="private" />
         </Linker>
@@ -29,7 +30,6 @@
         </Preprocessor>
         <Android>
             <JavaSources Path="java" />
-            <MavenDependency Coordinate="androidx.games:games-activity:$gamesActivityVersion$" />
             <MavenDependency Coordinate="androidx.appcompat:appcompat:$appcompatVersion$" />
             <MavenDependency Coordinate="androidx.core:core:$coreVersion$" />
         </Android>

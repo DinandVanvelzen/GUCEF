@@ -2,7 +2,7 @@
 #
 # Installs the APK of a generated Gradle project on the connected Android device, starts it and follows its log.
 #
-#   run-apk.sh <gradle project dir> [debug|release] [-- <arguments of the application>]
+#   run-apk.sh <gradle project dir> [debug|release|relWithDebInfo] [-- <arguments of the application>]
 #
 # The application id and the activity are read from the generated build.gradle.kts and AndroidManifest.xml. The
 # arguments reach the application as argv (intent extra gucef.args). The APK must be built with build-apk.sh.
@@ -11,7 +11,7 @@
 set -euo pipefail
 
 if [ $# -lt 1 ]; then
-  echo "usage: $0 <gradle project dir> [debug|release] [-- <arguments of the application>]" >&2
+  echo "usage: $0 <gradle project dir> [debug|release|relWithDebInfo] [-- <arguments of the application>]" >&2
   exit 2
 fi
 PROJECT_DIR="$(cd "$1" && pwd)"

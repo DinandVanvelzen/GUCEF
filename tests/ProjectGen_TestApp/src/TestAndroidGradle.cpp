@@ -427,6 +427,15 @@ PerformAndroidGradleTests( void )
         ASSERT_TRUE( Has( build, "\"arm64-v8a\", \"x86_64\"" ) );
         ASSERT_TRUE( Has( build, "-DGUCEF_BUILD_TARGET=AndroidTest_exe_AppLib" ) );
         ASSERT_TRUE( Has( build, "useLegacyPackaging = true" ) );
+        // release builds are signed with the key of the environment, else with the debug key
+        ASSERT_TRUE( Has( build, "System.getenv(\"GUCEF_ANDROID_KEYSTORE\")" ) );
+        ASSERT_TRUE( Has( build, "signingConfigs.getByName(if (hasReleaseKey) \"gucefRelease\" else \"debug\")" ) );
+        // the variants of the PC builds
+        ASSERT_TRUE( Has( build, "-DCMAKE_BUILD_TYPE=Release" ) );
+        ASSERT_TRUE( Has( build, "create(\"relWithDebInfo\")" ) );
+        ASSERT_TRUE( Has( build, "-DCMAKE_BUILD_TYPE=RelWithDebInfo" ) );
+        ASSERT_TRUE( Has( build, "keepDebugSymbols.add(\"**/*.so\")" ) );
+        ASSERT_FALSE( Has( build, "storePassword = \"" ) );               // no secret in the generated file
         ASSERT_TRUE( Has( settings, "rootProject.name = \"AndroidTest_exe_AppLib\"" ) );
 
         // maven dependencies of the module the application depends on, with the placeholders replaced
