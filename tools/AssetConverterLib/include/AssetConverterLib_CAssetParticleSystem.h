@@ -260,6 +260,14 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetParticleSystem
     CAssetParticleCurve linearAcceleration;
     CAssetParticleCurve radialAcceleration;
     CAssetParticleCurve tangentialAcceleration;
+    /**
+     *  The orbit over the lifetime moves positions, not velocities: radians per second about the axes of the system
+     *  (x, y and z), around the origin of the system plus orbitalOffset; radialVelocity: units per second away from
+     *  that centre (negative: towards it). Not enabled: no orbit and no radial motion.
+     */
+    SVectorCurves orbitalVelocity;
+    Float32 orbitalOffset[ 3 ];
+    CAssetParticleCurve radialVelocity;
     CAssetParticleCurve damping;
     bool limitSpeed;
     CAssetParticleCurve speedLimit;

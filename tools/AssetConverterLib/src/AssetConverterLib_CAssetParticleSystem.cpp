@@ -390,6 +390,8 @@ CAssetParticleSystem::CAssetParticleSystem( void )
     , linearAcceleration( 0.0f )
     , radialAcceleration( 0.0f )
     , tangentialAcceleration( 0.0f )
+    , orbitalVelocity()
+    , radialVelocity( 0.0f )
     , damping( 0.0f )
     , limitSpeed( false )
     , speedLimit( 1.0f )
@@ -422,6 +424,7 @@ CAssetParticleSystem::CAssetParticleSystem( void )
     boundsMax[ 0 ] = boundsMax[ 1 ] = boundsMax[ 2 ] = 0.0f;
     gravity[ 0 ] = gravity[ 1 ] = gravity[ 2 ] = 0.0f;
     windVelocity[ 0 ] = windVelocity[ 1 ] = windVelocity[ 2 ] = 0.0f;
+    orbitalOffset[ 0 ] = orbitalOffset[ 1 ] = orbitalOffset[ 2 ] = 0.0f;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -458,6 +461,9 @@ CAssetParticleSystem::ConvertSpace( const Float32 p[ 9 ], Float32 scale, Float32
     }
     ApplyCurves( p, velocity, scale );
     ApplyCurves( p, force, scale );
+    // an angular velocity is an axial vector: a mirror turns it the other way
+    ApplyCurves( p, orbitalVelocity, determinant );
+    Apply( p, orbitalOffset, scale );
 
     // the rotation of the shape as a rotation of the target: P R P^T is (det(P) P v, w); then the canonical axis, which
     // the conversion moves to P (0, 1, 0), is turned back onto +Y
@@ -490,6 +496,7 @@ CAssetParticleSystem::ConvertSpace( const Float32 p[ 9 ], Float32 scale, Float32
     linearAcceleration.Scale( scale );
     radialAcceleration.Scale( scale );
     tangentialAcceleration.Scale( scale );
+    radialVelocity.Scale( scale );
     damping.Scale( scale );
     speedLimit.Scale( scale );
     noise.strength.Scale( scale );
@@ -590,6 +597,9 @@ CAssetParticleSystem::Serialize( CORE::CDataNode& node ) const
     SetCurve( *life, "linearAcceleration", linearAcceleration );
     SetCurve( *life, "radialAcceleration", radialAcceleration );
     SetCurve( *life, "tangentialAcceleration", tangentialAcceleration );
+    SetVectorCurves( *life, "orbitalVelocity", orbitalVelocity );
+    SetVector( *life, "orbitalOffset", orbitalOffset, 3 );
+    SetCurve( *life, "radialVelocity", radialVelocity );
     SetCurve( *life, "damping", damping );
     life->SetAttribute( "limitSpeed", limitSpeed );
     SetCurve( *life, "speedLimit", speedLimit );
@@ -779,6 +789,9 @@ CAssetParticleSystem::Deserialize( const CORE::CDataNode& node )
         GetCurve( *life, "linearAcceleration", s.linearAcceleration );
         GetCurve( *life, "radialAcceleration", s.radialAcceleration );
         GetCurve( *life, "tangentialAcceleration", s.tangentialAcceleration );
+        GetVectorCurves( *life, "orbitalVelocity", s.orbitalVelocity );
+        GetVector( *life, "orbitalOffset", s.orbitalOffset, 3 );
+        GetCurve( *life, "radialVelocity", s.radialVelocity );
         GetCurve( *life, "damping", s.damping );
         s.limitSpeed = GetBool( *life, "limitSpeed", false );
         GetCurve( *life, "speedLimit", s.speedLimit );

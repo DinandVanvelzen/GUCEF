@@ -90,6 +90,10 @@ MakeFullSystem( void )
     system.quadraticDrag = 0.25f;
     system.windVelocity[ 0 ] = 3.0f;
     system.windResponse = 1.5f;
+    system.orbitalVelocity.enabled = true;
+    system.orbitalVelocity.y = CAssetParticleCurve( 2.0f );
+    system.orbitalOffset[ 0 ] = 0.5f;
+    system.radialVelocity = CAssetParticleCurve( -1.0f );
     system.renderer.lightRadius = 2.5f;
     system.velocity.enabled = true;
     system.velocity.z = CAssetParticleCurve( 1.0f );
@@ -254,6 +258,7 @@ PerformAssetConverterParticleTests( void )
             ASSERT_TRUE( PARTICLESHAPE_CONE == s.shape.type && Near( 30.0f, s.shape.angle ) && Near( 2.0f, s.shape.position[ 2 ] ) && Near( 4.0f, s.shape.boxSize[ 0 ] ) && PARTICLEDIRECTION_OUTWARD == s.shape.directionMode );
             ASSERT_TRUE( Near( -9.81f, s.gravity[ 1 ] ) && s.velocity.enabled && Near( 1.0f, s.velocity.z.GetAverage() ) );
             ASSERT_TRUE( Near( 0.25f, s.quadraticDrag ) && Near( 3.0f, s.windVelocity[ 0 ] ) && Near( 1.5f, s.windResponse ) );
+            ASSERT_TRUE( s.orbitalVelocity.enabled && Near( 2.0f, s.orbitalVelocity.y.GetAverage() ) && Near( 0.5f, s.orbitalOffset[ 0 ] ) && Near( -1.0f, s.radialVelocity.GetAverage() ) );
             ASSERT_TRUE( Near( 2.5f, s.renderer.lightRadius ) );
             ASSERT_TRUE( s.sizeOverLifetimeEnabled && Near( 0.5f, s.sizeOverLifetime.Evaluate( 0.5f, 0.0f ) ) );
             ASSERT_TRUE( s.colourOverLifetimeEnabled && !s.colourOverLifetime.IsConstantOverTime() );
@@ -330,6 +335,10 @@ PerformAssetConverterParticleTests( void )
         system.velocity.enabled = true;
         system.velocity.z = CAssetParticleCurve( 4.0f );
         system.startSpeed = CAssetParticleCurve( 3.0f );
+        system.orbitalVelocity.enabled = true;
+        system.orbitalVelocity.y = CAssetParticleCurve( 3.0f );
+        system.orbitalVelocity.z = CAssetParticleCurve( 1.0f );
+        system.orbitalOffset[ 2 ] = 2.0f;
         scene.particleSystems.push_back( system );
         scene.nodes[ node ].particleSystem = 0;
 
@@ -339,6 +348,8 @@ PerformAssetConverterParticleTests( void )
         const CAssetParticleSystem& converted = scene.particleSystems[ 0 ];
         ASSERT_TRUE( Near( -2.0f, converted.shape.position[ 2 ] ) && Near( -1.0f, converted.shape.direction[ 2 ] ) );
         ASSERT_TRUE( Near( -9.81f, converted.gravity[ 1 ] ) && Near( -4.0f, converted.velocity.z.GetAverage() ) && Near( 3.0f, converted.startSpeed.GetAverage() ) );
+        // the angular velocity is an axial vector: the mirror of Z turns the orbit about Y the other way and keeps that about Z
+        ASSERT_TRUE( Near( -3.0f, converted.orbitalVelocity.y.GetAverage() ) && Near( 1.0f, converted.orbitalVelocity.z.GetAverage() ) && Near( -2.0f, converted.orbitalOffset[ 2 ] ) );
         Float32 axis[ 3 ];
         converted.shape.GetAxis( axis );
         ASSERT_TRUE( Near( 0.0f, axis[ 0 ], 1e-3f ) && Near( 0.0f, axis[ 1 ], 1e-3f ) && Near( -1.0f, axis[ 2 ], 1e-3f ) );
@@ -354,6 +365,10 @@ PerformAssetConverterParticleTests( void )
         small.gravity[ 1 ] = -981.0f;
         small.windVelocity[ 0 ] = 800.0f;
         small.quadraticDrag = 0.001f;
+        small.orbitalVelocity.enabled = true;
+        small.orbitalVelocity.x = CAssetParticleCurve( 2.0f );
+        small.orbitalOffset[ 1 ] = 50.0f;
+        small.radialVelocity = CAssetParticleCurve( 100.0f );
         small.renderer.mode = PARTICLERENDER_LIGHT;
         small.renderer.lightRadius = 300.0f;
         centimetres.particleSystems.push_back( small );
@@ -362,6 +377,8 @@ PerformAssetConverterParticleTests( void )
         ASSERT_TRUE( Near( 0.5f, metres.startSize.GetAverage() ) && Near( 2.0f, metres.shape.radius ) && Near( 1.0f, metres.shape.boxSize[ 0 ] ) && Near( -9.81f, metres.gravity[ 1 ], 1e-3f ) );
         // the wind is a velocity (8 m/s); the quadratic drag is per unit of length (0.001 per cm is 0.1 per m)
         ASSERT_TRUE( Near( 8.0f, metres.windVelocity[ 0 ], 1e-3f ) && Near( 0.1f, metres.quadraticDrag, 1e-4f ) );
+        // radians per second stay, the centre and the radial speed follow the unit
+        ASSERT_TRUE( Near( 2.0f, metres.orbitalVelocity.x.GetAverage() ) && Near( 0.5f, metres.orbitalOffset[ 1 ], 1e-4f ) && Near( 1.0f, metres.radialVelocity.GetAverage(), 1e-4f ) );
         ASSERT_TRUE( PARTICLERENDER_LIGHT == metres.renderer.mode && Near( 3.0f, metres.renderer.lightRadius, 1e-3f ) );
     }
     catch ( ... )
