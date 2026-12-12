@@ -145,8 +145,23 @@ void SetWindResponse( CWindAffector& a, const Ogre::String& v ) { a.response = O
 CTParameter< CWindAffector > g_windVelocity( GetWindVelocity, SetWindVelocity );
 CTParameter< CWindAffector > g_windResponse( GetWindResponse, SetWindResponse );
 
+/* the parameters of the orbit */
+Ogre::String GetOrbitKeys( const COrbitAffector& a ) { return CParticleAffectorUtils::KeysToString( a.keys ); }
+void SetOrbitKeys( COrbitAffector& a, const Ogre::String& v ) { CParticleAffectorUtils::ParseKeys( v, 4, a.keys ); }
+Ogre::String GetOrbitKeysMax( const COrbitAffector& a ) { return CParticleAffectorUtils::KeysToString( a.keysMax ); }
+void SetOrbitKeysMax( COrbitAffector& a, const Ogre::String& v ) { CParticleAffectorUtils::ParseKeys( v, 4, a.keysMax ); }
+Ogre::String GetOrbitOffset( const COrbitAffector& a ) { return Ogre::StringConverter::toString( a.offset ); }
+void SetOrbitOffset( COrbitAffector& a, const Ogre::String& v ) { a.offset = Ogre::StringConverter::parseVector3( v, Ogre::Vector3::ZERO ); }
+CTParameter< COrbitAffector > g_orbitKeys( GetOrbitKeys, SetOrbitKeys );
+CTParameter< COrbitAffector > g_orbitKeysMax( GetOrbitKeysMax, SetOrbitKeysMax );
+CTParameter< COrbitAffector > g_orbitOffset( GetOrbitOffset, SetOrbitOffset );
+Ogre::String GetOrbitWorldAxes( const COrbitAffector& a ) { return Ogre::StringConverter::toString( a.worldAxes ); }
+void SetOrbitWorldAxes( COrbitAffector& a, const Ogre::String& v ) { a.worldAxes = Ogre::StringConverter::parseBool( v, false ); }
+CTParameter< COrbitAffector > g_orbitWorldAxes( GetOrbitWorldAxes, SetOrbitWorldAxes );
+
 const unsigned int ColourSalt = 0x9E3779B9u;
 const unsigned int SizeSalt = 0x85EBCA6Bu;
+const unsigned int OrbitSalt = 0xC2B2AE35u;
 
 }
 
@@ -448,6 +463,90 @@ CWindAffector::_affectParticles( Ogre::ParticleSystem* system, Ogre::Real timeEl
     const float take = 1.0f - std::exp( -response * timeElapsed );
     for ( Ogre::Particle* particle : system->_getActiveParticles() )
         particle->mDirection += ( velocity - particle->mDirection ) * take;
+}
+
+/*-------------------------------------------------------------------------*/
+
+COrbitAffector::COrbitAffector( Ogre::ParticleSystem* system )
+    : Ogre::ParticleAffector( system )
+    , keys()
+    , keysMax()
+    , offset( Ogre::Vector3::ZERO )
+    , worldAxes( false )
+{
+    mType = "GucefOrbit";
+    if ( createParamDictionary( "GucefOrbitAffector" ) )
+    {
+        Ogre::ParamDictionary* dictionary = getParamDictionary();
+        dictionary->addParameter( Ogre::ParameterDef( "keys", "t x y z radial: the angular velocity (radians per second about the axes of the system) and the speed away from the centre over the normalised age", Ogre::PT_STRING ), &g_orbitKeys );
+        dictionary->addParameter( Ogre::ParameterDef( "keys_max", "t x y z radial: the other end of the random range of a particle", Ogre::PT_STRING ), &g_orbitKeysMax );
+        dictionary->addParameter( Ogre::ParameterDef( "offset", "the centre of the orbit from the origin of the system, in its axes", Ogre::PT_VECTOR3 ), &g_orbitOffset );
+        dictionary->addParameter( Ogre::ParameterDef( "world_axes", "the angular velocity is about the axes of the world, not of the system", Ogre::PT_BOOL ), &g_orbitWorldAxes );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+Ogre::Vector3
+COrbitAffector::Move( const Ogre::Vector3& position, const Ogre::Vector3& centre, const Ogre::Vector3& angular, float radial, float seconds )
+{
+    Ogre::Vector3 relative = position - centre;
+    const float rate = angular.length();
+    if ( rate > 1e-12f )
+        relative = Ogre::Quaternion( Ogre::Radian( rate * seconds ), angular / rate ) * relative;
+    const float distance = relative.length();
+    if ( 0.0f != radial && distance > 1e-6f )
+    {
+        // towards the centre a particle stops at it
+        const float moved = distance + radial * seconds;
+        relative *= ( moved > 0.0f ? moved : 0.0f ) / distance;
+    }
+    return centre + relative;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COrbitAffector::_affectParticles( Ogre::ParticleSystem* system, Ogre::Real timeElapsed )
+{
+    if ( keys.empty() )
+        return;
+    // the centre and the axes of the angular velocity in the space the particles live in
+    Ogre::Vector3 centre = offset;
+    Ogre::Quaternion axes = Ogre::Quaternion::IDENTITY;
+    const Ogre::Node* node = system->getParentNode();
+    if ( GUCEF_NULL != node )
+    {
+        const Ogre::Quaternion orientation = node->_getDerivedOrientation();
+        if ( system->getKeepParticlesInLocalSpace() )
+        {
+            if ( worldAxes )
+                axes = orientation.Inverse();
+        }
+        else
+        {
+            centre = node->_getDerivedPosition() + orientation * offset;
+            if ( !worldAxes )
+                axes = orientation;
+        }
+    }
+    const bool random = keysMax.size() == keys.size();
+    for ( Ogre::Particle* particle : system->_getActiveParticles() )
+    {
+        const float age = AgeOf( particle );
+        float values[ 4 ];
+        CParticleAffectorUtils::Evaluate( keys, 4, age, values );
+        if ( random )
+        {
+            float high[ 4 ];
+            CParticleAffectorUtils::Evaluate( keysMax, 4, age, high );
+            const float r = CParticleAffectorUtils::RandomOf( particle, OrbitSalt );
+            for ( unsigned int i=0; i<4; ++i )
+                values[ i ] += ( high[ i ] - values[ i ] ) * r;
+        }
+        const Ogre::Vector3 angular = axes * Ogre::Vector3( values[ 0 ], values[ 1 ], values[ 2 ] );
+        particle->mPosition = Move( particle->mPosition, centre, angular, values[ 3 ], timeElapsed );
+    }
 }
 
 /*-------------------------------------------------------------------------//

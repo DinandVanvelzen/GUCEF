@@ -40,6 +40,11 @@
 #define GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_CRIBBONRENDERER_H
 #endif /* GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_CRIBBONRENDERER_H ? */
 
+#ifndef GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_CTRAILRENDERER_H
+#include "OgrePlugin_GucefParticleFX_CTrailRenderer.h"
+#define GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_CTRAILRENDERER_H
+#endif /* GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_CTRAILRENDERER_H ? */
+
 #include "OgrePlugin_GucefParticleFX_CGucefParticleFxPlugin.h"
 
 /*-------------------------------------------------------------------------//
@@ -62,6 +67,7 @@ CGucefParticleFxPlugin::CGucefParticleFxPlugin( void )
     : Ogre::Plugin()
     , m_factories()
     , m_ribbonFactory( GUCEF_NULL )
+    , m_trailFactory( GUCEF_NULL )
 {GUCEF_TRACE;
 
 }
@@ -94,12 +100,15 @@ CGucefParticleFxPlugin::install( void )
     m_factories.push_back( OGRE_NEW CTParticleAffectorFactory< CDragAffector >( "GucefDrag" ) );
     m_factories.push_back( OGRE_NEW CTParticleAffectorFactory< CVortexAffector >( "GucefVortex" ) );
     m_factories.push_back( OGRE_NEW CTParticleAffectorFactory< CWindAffector >( "GucefWind" ) );
+    m_factories.push_back( OGRE_NEW CTParticleAffectorFactory< COrbitAffector >( "GucefOrbit" ) );
     Ogre::ParticleSystemManager& manager = Ogre::ParticleSystemManager::getSingleton();
     for ( size_t i=0; i<m_factories.size(); ++i )
         manager.addAffectorFactory( m_factories[ i ] );
     m_ribbonFactory = OGRE_NEW CRibbonRendererFactory();
     manager.addRendererFactory( m_ribbonFactory );
-    GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "OgrePlugin_GucefParticleFX: registered the affectors GucefColourCurve, GucefSizeCurve, GucefDrag, GucefVortex and GucefWind and the renderer gucef_ribbon" );
+    m_trailFactory = OGRE_NEW CTrailRendererFactory();
+    manager.addRendererFactory( m_trailFactory );
+    GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "OgrePlugin_GucefParticleFX: registered the affectors GucefColourCurve, GucefSizeCurve, GucefDrag, GucefVortex, GucefWind and GucefOrbit and the renderers gucef_ribbon and gucef_trail" );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -130,6 +139,8 @@ CGucefParticleFxPlugin::uninstall( void )
     m_factories.clear();
     OGRE_DELETE m_ribbonFactory;
     m_ribbonFactory = GUCEF_NULL;
+    OGRE_DELETE m_trailFactory;
+    m_trailFactory = GUCEF_NULL;
 }
 
 /*-------------------------------------------------------------------------//

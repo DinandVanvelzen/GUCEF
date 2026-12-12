@@ -66,6 +66,7 @@ namespace OGRE {
  *      affector GucefDrag              drag <per second>     keys <t drag>...      quadratic <per unit>   speed_limit <units per second, 0: none>
  *      affector GucefVortex            axis <x y z>          tangential <acceleration>   radial <acceleration, + outward>
  *      affector GucefWind              velocity <x y z>      response <per second>
+ *      affector GucefOrbit             keys <t x y z radial>...   keys_max <t x y z radial>...   offset <x y z>   world_axes <bool>
  *
  *  The colour of a particle is the key colour at its age times its random colour between random_min and random_max.
  *  The size is the default size of the system times the key at its age times its random scale. Drag slows the velocity
@@ -74,6 +75,10 @@ namespace OGRE {
  *  v / ( 1 + quadratic * |v| * dt ). The wind moves the velocity to its velocity by 1 - exp( -response * dt ) per step;
  *  its velocity is in the space the particles live in (the world in world space simulation). The vortex accelerates around the axis through the origin of the system (the node in world
  *  space simulation, the origin in local space).
+ *  The orbit moves the positions of the particles, not their velocities: per step a particle turns around the centre
+ *  (the origin of the system plus 'offset', in the axes of the system) by the angular velocity x y z (radians per
+ *  second about the axes of the system, of the world with world_axes) and moves away from the centre by 'radial' (units per second, negative:
+ *  towards it). With keys_max the values of a particle lie between those of keys and keys_max by its random value.
  */
 class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP CParticleAffectorUtils
 {
@@ -174,6 +179,25 @@ class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP CWindAffector : public Ogre::P
 
     Ogre::Vector3 velocity;
     float response;
+};
+
+/*-------------------------------------------------------------------------*/
+
+class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP COrbitAffector : public Ogre::ParticleAffector
+{
+    public:
+
+    explicit COrbitAffector( Ogre::ParticleSystem* system );
+
+    virtual void _affectParticles( Ogre::ParticleSystem* system, Ogre::Real timeElapsed ) GUCEF_VIRTUAL_OVERRIDE;
+
+    /** Moves the position 'position' around 'centre' by the angular velocity 'angular' and the radial speed 'radial' over 'seconds' */
+    static Ogre::Vector3 Move( const Ogre::Vector3& position, const Ogre::Vector3& centre, const Ogre::Vector3& angular, float radial, float seconds );
+
+    std::vector< float > keys;              /**< t x y z radial: the angular velocity and the radial speed over the normalised age */
+    std::vector< float > keysMax;           /**< t x y z radial: the other end of the random range; none: 'keys' alone */
+    Ogre::Vector3 offset;                   /**< the centre of the orbit from the origin of the system, in its axes */
+    bool worldAxes;                         /**< the angular velocity is about the axes of the world, not of the system */
 };
 
 /*-------------------------------------------------------------------------*/

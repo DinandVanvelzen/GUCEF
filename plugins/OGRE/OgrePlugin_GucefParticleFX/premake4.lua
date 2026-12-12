@@ -64,6 +64,7 @@ files( {
   "include/OgrePlugin_GucefParticleFX_CParticleAffectors.h",
   "include/OgrePlugin_GucefParticleFX_CRibbonRenderer.h",
   "include/OgrePlugin_GucefParticleFX_CTParameter.h",
+  "include/OgrePlugin_GucefParticleFX_CTrailRenderer.h",
   "include/OgrePlugin_GucefParticleFX_config.h",
   "include/OgrePlugin_GucefParticleFX_macros.h"
  } )
@@ -76,7 +77,8 @@ files( {
   "src/OgrePlugin_GucefParticleFX.cpp",
   "src/OgrePlugin_GucefParticleFX_CGucefParticleFxPlugin.cpp",
   "src/OgrePlugin_GucefParticleFX_CParticleAffectors.cpp",
-  "src/OgrePlugin_GucefParticleFX_CRibbonRenderer.cpp"
+  "src/OgrePlugin_GucefParticleFX_CRibbonRenderer.cpp",
+  "src/OgrePlugin_GucefParticleFX_CTrailRenderer.cpp"
  } )
 
 

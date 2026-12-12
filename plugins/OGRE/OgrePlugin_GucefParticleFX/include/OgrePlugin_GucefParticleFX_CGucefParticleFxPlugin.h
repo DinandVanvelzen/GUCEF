@@ -54,8 +54,8 @@ namespace OGRE {
 
 /**
  *  The Ogre plugin that registers the particle affectors of GUCEF (CParticleAffectors.h) with the particle system
- *  manager: GucefColourCurve, GucefSizeCurve, GucefDrag, GucefVortex and GucefWind, and the renderer gucef_ribbon
- *  (CRibbonRenderer.h). Particle scripts that use them load after the plugin is installed; they need the emitters of
+ *  manager: GucefColourCurve, GucefSizeCurve, GucefDrag, GucefVortex, GucefWind and GucefOrbit, and the renderers gucef_ribbon
+ *  (CRibbonRenderer.h) and gucef_trail (CTrailRenderer.h). Particle scripts that use them load after the plugin is installed; they need the emitters of
  *  the ParticleFX plugin of Ogre as well.
  */
 class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP CGucefParticleFxPlugin : public Ogre::Plugin
@@ -80,6 +80,7 @@ class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP CGucefParticleFxPlugin : publi
 
     std::vector< Ogre::ParticleAffectorFactory* > m_factories;
     Ogre::ParticleSystemRendererFactory* m_ribbonFactory;
+    Ogre::ParticleSystemRendererFactory* m_trailFactory;
 };
 
 /*-------------------------------------------------------------------------//
