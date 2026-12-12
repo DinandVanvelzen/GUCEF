@@ -730,7 +730,7 @@ KeyCodeToString( const KeyCode keyCode )
         }                
         default:
         {
-            GUCEF_UNREACHABLE;
+            // a code that is not a key of the table, drivers can report any value
             return "";
         }
     }

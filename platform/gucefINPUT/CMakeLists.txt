@@ -22,11 +22,25 @@ set( HEADER_FILES
   include/gucefINPUT_ActionEventData.h
   include/gucefINPUT_CAbstractInputDevice.h
   include/gucefINPUT_CActionEventData.h
+  include/gucefINPUT_CGamepadLayout.h
+  include/gucefINPUT_CIInputActionStateProvider.h
+  include/gucefINPUT_CInputActionDefinition.h
+  include/gucefINPUT_CInputActionEvaluator.h
+  include/gucefINPUT_CInputActionEventData.h
+  include/gucefINPUT_CInputBindingSet.h
+  include/gucefINPUT_CInputConfigSupport.h
+  include/gucefINPUT_CInputControlPath.h
+  include/gucefINPUT_CInputControllerBridge.h
   include/gucefINPUT_CInputDevice.h
   include/gucefINPUT_CInputDriver.h
   include/gucefINPUT_CInputDriverPluginManager.h
   include/gucefINPUT_CInputGlobal.h
+  include/gucefINPUT_CInputMapping.h
+  include/gucefINPUT_CInputMappingContext.h
+  include/gucefINPUT_CInputModifierDefinition.h
   include/gucefINPUT_CInputObserverSwitch.h
+  include/gucefINPUT_CInputTriggerDefinition.h
+  include/gucefINPUT_CInputValue.h
   include/gucefINPUT_CKeyModStateChangedEventData.h
   include/gucefINPUT_CKeyStateChangedEventData.h
   include/gucefINPUT_CKeyboard.h
@@ -53,10 +67,23 @@ set( SOURCE_FILES
   src/gucefINPUT.cpp
   src/gucefINPUT_CAbstractInputDevice.cpp
   src/gucefINPUT_CActionEventData.cpp
+  src/gucefINPUT_CGamepadLayout.cpp
+  src/gucefINPUT_CInputActionDefinition.cpp
+  src/gucefINPUT_CInputActionEvaluator.cpp
+  src/gucefINPUT_CInputActionEventData.cpp
+  src/gucefINPUT_CInputBindingSet.cpp
+  src/gucefINPUT_CInputConfigSupport.cpp
+  src/gucefINPUT_CInputControlPath.cpp
+  src/gucefINPUT_CInputControllerBridge.cpp
   src/gucefINPUT_CInputDriver.cpp
   src/gucefINPUT_CInputDriverPluginManager.cpp
   src/gucefINPUT_CInputGlobal.cpp
+  src/gucefINPUT_CInputMapping.cpp
+  src/gucefINPUT_CInputMappingContext.cpp
+  src/gucefINPUT_CInputModifierDefinition.cpp
   src/gucefINPUT_CInputObserverSwitch.cpp
+  src/gucefINPUT_CInputTriggerDefinition.cpp
+  src/gucefINPUT_CInputValue.cpp
   src/gucefINPUT_CKeyModStateChangedEventData.cpp
   src/gucefINPUT_CKeyStateChangedEventData.cpp
   src/gucefINPUT_CKeyboard.cpp

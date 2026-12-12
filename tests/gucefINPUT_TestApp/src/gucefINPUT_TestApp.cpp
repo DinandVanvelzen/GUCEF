@@ -52,6 +52,12 @@
 #endif /* GUCEF_TEST_LOG_CALLBACK_H ? */
 
 #include "TestInputDevices.h"
+#include "TestInputControlPaths.h"
+#include "TestInputModifiers.h"
+#include "TestInputTriggers.h"
+#include "TestInputActions.h"
+#include "TestInputBindingSet.h"
+#include "TestInputControllerBridge.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -93,6 +99,12 @@ GUCEF_OSMAIN_BEGIN
         GUCEF::CORE::AppendToPath( xmlPath, "gucefINPUT_TestApp_Results.xml" );
 
         PerformInputDeviceTests();
+        PerformInputControlPathTests();
+        PerformInputModifierTests();
+        PerformInputTriggerTests();
+        PerformInputActionTests();
+        PerformInputBindingSetTests();
+        PerformInputControllerBridgeTests();
 
         GUCEF_TESTFW_WRITE_RESULTS( xmlPath.C_String() );
         return GUCEF_TESTFW_EXITCODE;                                                                            

@@ -39,6 +39,7 @@
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
 #include "TestInputDevices.h"
+#include "TestInputSupport.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -60,45 +61,6 @@ namespace GUCEF
 #define ASSERT_FALSE(t) GUCEF_TESTFW_ASSERT_FALSE(t)
 
 /*-------------------------------------------------------------------------*/
-
-/** A driver without hardware: the tests feed it input the way a real driver does */
-class CTestInputDriver : public INPUT::CInputDriver
-{
-    public:
-
-    virtual const CORE::TVersion* GetVersion( void ) GUCEF_VIRTUAL_OVERRIDE
-    {
-        static CORE::TVersion version = { 1, 0, 0, 0 };
-        return &version;
-    }
-
-    virtual CORE::CString GetName( void ) const GUCEF_VIRTUAL_OVERRIDE { return "TestInput"; }
-
-    void Mouse( const Int32 deviceId ) { AddMouse( deviceId ); }
-    void NoMouse( const Int32 deviceId ) { RemoveMouse( deviceId ); }
-    void Keyboard( const Int32 deviceId ) { AddKeyboard( deviceId ); }
-    void NoKeyboard( const Int32 deviceId ) { RemoveKeyboard( deviceId ); }
-
-    void Button( const Int32 deviceId, const UInt32 button, const bool pressed ) { InjectMouseButtonChange( 1, deviceId, button, pressed ); }
-    void Move( const Int32 deviceId, const Int32 x, const Int32 y ) { InjectMouseMove( 1, deviceId, x, y, 0, 0 ); }
-    void Wheel( const Int32 deviceId, const UInt32 variable, const Int32 value, const Int32 delta ) { InjectMouseVariableChange( 1, deviceId, variable, value, delta ); }
-    void Key( const Int32 deviceId, const INPUT::KeyCode key, const bool pressed ) { InjectKeyboardKeyChange( 1, deviceId, key, pressed ); }
-    void Text( const Int32 deviceId, const CORE::CString& text ) { InjectKeyboardText( 1, deviceId, text ); }
-
-    protected:
-
-    virtual bool OnUpdate( const UInt64 tickcount, const Float64 updateDeltaInMilliSecs, INPUT::CInputContext* context ) GUCEF_VIRTUAL_OVERRIDE { return true; }
-
-    virtual INPUT::CInputContext* CreateContext( const CORE::CValueList& params ) GUCEF_VIRTUAL_OVERRIDE { return GUCEF_NEW INPUT::CInputContext( *this, params ); }
-
-    virtual void DeleteContext( INPUT::CInputContext* context ) GUCEF_VIRTUAL_OVERRIDE { ++deletedContexts; GUCEF_DELETE context; }
-
-    public:
-
-    UInt32 deletedContexts;
-
-    CTestInputDriver( void ) : INPUT::CInputDriver(), deletedContexts( 0 ) {}
-};
 
 /*-------------------------------------------------------------------------*/
 

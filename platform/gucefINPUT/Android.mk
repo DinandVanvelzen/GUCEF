@@ -30,10 +30,23 @@ LOCAL_SRC_FILES := \
   src/gucefINPUT.cpp \
   src/gucefINPUT_CAbstractInputDevice.cpp \
   src/gucefINPUT_CActionEventData.cpp \
+  src/gucefINPUT_CGamepadLayout.cpp \
+  src/gucefINPUT_CInputActionDefinition.cpp \
+  src/gucefINPUT_CInputActionEvaluator.cpp \
+  src/gucefINPUT_CInputActionEventData.cpp \
+  src/gucefINPUT_CInputBindingSet.cpp \
+  src/gucefINPUT_CInputConfigSupport.cpp \
+  src/gucefINPUT_CInputControlPath.cpp \
+  src/gucefINPUT_CInputControllerBridge.cpp \
   src/gucefINPUT_CInputDriver.cpp \
   src/gucefINPUT_CInputDriverPluginManager.cpp \
   src/gucefINPUT_CInputGlobal.cpp \
+  src/gucefINPUT_CInputMapping.cpp \
+  src/gucefINPUT_CInputMappingContext.cpp \
+  src/gucefINPUT_CInputModifierDefinition.cpp \
   src/gucefINPUT_CInputObserverSwitch.cpp \
+  src/gucefINPUT_CInputTriggerDefinition.cpp \
+  src/gucefINPUT_CInputValue.cpp \
   src/gucefINPUT_CKeyModStateChangedEventData.cpp \
   src/gucefINPUT_CKeyStateChangedEventData.cpp \
   src/gucefINPUT_CKeyboard.cpp \

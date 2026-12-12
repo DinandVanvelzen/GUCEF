@@ -48,6 +48,11 @@
 #define GUCEF_INPUT_CINPUTDEVICE_H
 #endif /* GUCEF_INPUT_CINPUTDEVICE_H ? */
 
+#ifndef GUCEF_INPUT_CINPUTACTIONEVALUATOR_H
+#include "gucefINPUT_CInputActionEvaluator.h"
+#define GUCEF_INPUT_CINPUTACTIONEVALUATOR_H
+#endif /* GUCEF_INPUT_CINPUTACTIONEVALUATOR_H ? */
+
 #ifndef GUCEF_INPUT_CINPUTCONTROLLER_H
 #include "CInputController.h"
 #define GUCEF_INPUT_CINPUTCONTROLLER_H
@@ -129,6 +134,7 @@ CInputGlobal::Initialize( void )
     //CInputDevice::RegisterEvents();
     CInputActionMap::RegisterEvents();
     CInputController::RegisterEvents();
+    CInputActionEvaluator::RegisterEvents();
 
     /*
      *      Instantiate all singletons

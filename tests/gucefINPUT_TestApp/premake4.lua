@@ -116,12 +116,25 @@ defines( { "GUCEF_INPUT_TESTAPP_BUILD_MODULE", "MODULE_NAME=gucefINPUT_TestApp" 
 configuration( { "ANDROID32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
-      "include/TestInputDevices.h"
+      "include/TestInputActions.h",
+      "include/TestInputBindingSet.h",
+      "include/TestInputControlPaths.h",
+      "include/TestInputControllerBridge.h",
+      "include/TestInputDevices.h",
+      "include/TestInputModifiers.h",
+      "include/TestInputSupport.h",
+      "include/TestInputTriggers.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "src/TestInputActions.cpp",
+      "src/TestInputBindingSet.cpp",
+      "src/TestInputControlPaths.cpp",
+      "src/TestInputControllerBridge.cpp",
       "src/TestInputDevices.cpp",
+      "src/TestInputModifiers.cpp",
+      "src/TestInputTriggers.cpp",
       "src/gucefINPUT_TestApp.cpp"
     } )
 
@@ -130,12 +143,25 @@ configuration( { "ANDROID32" } )
 configuration( { "ANDROID64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
-      "include/TestInputDevices.h"
+      "include/TestInputActions.h",
+      "include/TestInputBindingSet.h",
+      "include/TestInputControlPaths.h",
+      "include/TestInputControllerBridge.h",
+      "include/TestInputDevices.h",
+      "include/TestInputModifiers.h",
+      "include/TestInputSupport.h",
+      "include/TestInputTriggers.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "src/TestInputActions.cpp",
+      "src/TestInputBindingSet.cpp",
+      "src/TestInputControlPaths.cpp",
+      "src/TestInputControllerBridge.cpp",
       "src/TestInputDevices.cpp",
+      "src/TestInputModifiers.cpp",
+      "src/TestInputTriggers.cpp",
       "src/gucefINPUT_TestApp.cpp"
     } )
 
@@ -144,12 +170,25 @@ configuration( { "ANDROID64" } )
 configuration( { "LINUX32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
-      "include/TestInputDevices.h"
+      "include/TestInputActions.h",
+      "include/TestInputBindingSet.h",
+      "include/TestInputControlPaths.h",
+      "include/TestInputControllerBridge.h",
+      "include/TestInputDevices.h",
+      "include/TestInputModifiers.h",
+      "include/TestInputSupport.h",
+      "include/TestInputTriggers.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "src/TestInputActions.cpp",
+      "src/TestInputBindingSet.cpp",
+      "src/TestInputControlPaths.cpp",
+      "src/TestInputControllerBridge.cpp",
       "src/TestInputDevices.cpp",
+      "src/TestInputModifiers.cpp",
+      "src/TestInputTriggers.cpp",
       "src/gucefINPUT_TestApp.cpp"
     } )
 
@@ -158,12 +197,25 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
-      "include/TestInputDevices.h"
+      "include/TestInputActions.h",
+      "include/TestInputBindingSet.h",
+      "include/TestInputControlPaths.h",
+      "include/TestInputControllerBridge.h",
+      "include/TestInputDevices.h",
+      "include/TestInputModifiers.h",
+      "include/TestInputSupport.h",
+      "include/TestInputTriggers.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "src/TestInputActions.cpp",
+      "src/TestInputBindingSet.cpp",
+      "src/TestInputControlPaths.cpp",
+      "src/TestInputControllerBridge.cpp",
       "src/TestInputDevices.cpp",
+      "src/TestInputModifiers.cpp",
+      "src/TestInputTriggers.cpp",
       "src/gucefINPUT_TestApp.cpp"
     } )
 
@@ -172,12 +224,25 @@ configuration( { "LINUX64" } )
 configuration( { "WIN32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
-      "include/TestInputDevices.h"
+      "include/TestInputActions.h",
+      "include/TestInputBindingSet.h",
+      "include/TestInputControlPaths.h",
+      "include/TestInputControllerBridge.h",
+      "include/TestInputDevices.h",
+      "include/TestInputModifiers.h",
+      "include/TestInputSupport.h",
+      "include/TestInputTriggers.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "src/TestInputActions.cpp",
+      "src/TestInputBindingSet.cpp",
+      "src/TestInputControlPaths.cpp",
+      "src/TestInputControllerBridge.cpp",
       "src/TestInputDevices.cpp",
+      "src/TestInputModifiers.cpp",
+      "src/TestInputTriggers.cpp",
       "src/gucefINPUT_TestApp.cpp"
     } )
 
@@ -186,12 +251,25 @@ configuration( { "WIN32" } )
 configuration( { "WIN64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
-      "include/TestInputDevices.h"
+      "include/TestInputActions.h",
+      "include/TestInputBindingSet.h",
+      "include/TestInputControlPaths.h",
+      "include/TestInputControllerBridge.h",
+      "include/TestInputDevices.h",
+      "include/TestInputModifiers.h",
+      "include/TestInputSupport.h",
+      "include/TestInputTriggers.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "src/TestInputActions.cpp",
+      "src/TestInputBindingSet.cpp",
+      "src/TestInputControlPaths.cpp",
+      "src/TestInputControllerBridge.cpp",
       "src/TestInputDevices.cpp",
+      "src/TestInputModifiers.cpp",
+      "src/TestInputTriggers.cpp",
       "src/gucefINPUT_TestApp.cpp"
     } )
 

@@ -15,14 +15,27 @@
 
 if (LINUX32)
   set( PLATFORM_HEADER_FILES 
+    include/TestInputActions.h
+    include/TestInputBindingSet.h
+    include/TestInputControlPaths.h
+    include/TestInputControllerBridge.h
     include/TestInputDevices.h
+    include/TestInputModifiers.h
+    include/TestInputSupport.h
+    include/TestInputTriggers.h
   )
 
   set( PLATFORM_HEADER_INSTALL "LINUX32" )
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/TestInputActions.cpp
+    src/TestInputBindingSet.cpp
+    src/TestInputControlPaths.cpp
+    src/TestInputControllerBridge.cpp
     src/TestInputDevices.cpp
+    src/TestInputModifiers.cpp
+    src/TestInputTriggers.cpp
     src/gucefINPUT_TestApp.cpp
   )
 
@@ -31,14 +44,27 @@ if (LINUX32)
 
 elseif (LINUX64)
   set( PLATFORM_HEADER_FILES 
+    include/TestInputActions.h
+    include/TestInputBindingSet.h
+    include/TestInputControlPaths.h
+    include/TestInputControllerBridge.h
     include/TestInputDevices.h
+    include/TestInputModifiers.h
+    include/TestInputSupport.h
+    include/TestInputTriggers.h
   )
 
   set( PLATFORM_HEADER_INSTALL "LINUX64" )
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/TestInputActions.cpp
+    src/TestInputBindingSet.cpp
+    src/TestInputControlPaths.cpp
+    src/TestInputControllerBridge.cpp
     src/TestInputDevices.cpp
+    src/TestInputModifiers.cpp
+    src/TestInputTriggers.cpp
     src/gucefINPUT_TestApp.cpp
   )
 
@@ -47,14 +73,27 @@ elseif (LINUX64)
 
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
+    include/TestInputActions.h
+    include/TestInputBindingSet.h
+    include/TestInputControlPaths.h
+    include/TestInputControllerBridge.h
     include/TestInputDevices.h
+    include/TestInputModifiers.h
+    include/TestInputSupport.h
+    include/TestInputTriggers.h
   )
 
   set( PLATFORM_HEADER_INSTALL "WIN32" )
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/TestInputActions.cpp
+    src/TestInputBindingSet.cpp
+    src/TestInputControlPaths.cpp
+    src/TestInputControllerBridge.cpp
     src/TestInputDevices.cpp
+    src/TestInputModifiers.cpp
+    src/TestInputTriggers.cpp
     src/gucefINPUT_TestApp.cpp
   )
 
@@ -63,14 +102,27 @@ elseif (WIN32)
 
 elseif (WIN64)
   set( PLATFORM_HEADER_FILES 
+    include/TestInputActions.h
+    include/TestInputBindingSet.h
+    include/TestInputControlPaths.h
+    include/TestInputControllerBridge.h
     include/TestInputDevices.h
+    include/TestInputModifiers.h
+    include/TestInputSupport.h
+    include/TestInputTriggers.h
   )
 
   set( PLATFORM_HEADER_INSTALL "WIN64" )
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/TestInputActions.cpp
+    src/TestInputBindingSet.cpp
+    src/TestInputControlPaths.cpp
+    src/TestInputControllerBridge.cpp
     src/TestInputDevices.cpp
+    src/TestInputModifiers.cpp
+    src/TestInputTriggers.cpp
     src/gucefINPUT_TestApp.cpp
   )
 
