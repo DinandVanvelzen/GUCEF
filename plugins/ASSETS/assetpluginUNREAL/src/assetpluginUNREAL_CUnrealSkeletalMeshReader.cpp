@@ -160,6 +160,12 @@ CUnrealSkeletalMeshReader::ReadProperties( const CORE::CDataNode& root, CUnrealS
     if ( GUCEF_NULL != skeleton )
         mesh.skeletonAsset = CUnrealPackageIndex( skeleton->GetValue().AsInt32() );
     mesh.morphTargetCount = properties.GetCount( "MorphTargets" );
+    for ( UInt32 i=0; i<mesh.morphTargetCount; ++i )
+    {
+        const CORE::CDataNode* element = properties.Find( "MorphTargets/" + CORE::UInt32ToString( i ) );
+        if ( GUCEF_NULL != element )
+            mesh.morphTargetObjects.push_back( CUnrealPackageIndex( element->GetValue().AsInt32() ) );
+    }
     mesh.socketCount = properties.GetCount( "Sockets" );
 }
 
@@ -293,8 +299,6 @@ CUnrealSkeletalMeshReader::Read( CUnrealPackage& package, UInt32 exportIndex, CU
                 m_notes.push_back( CORE::UInt32ToString( clamped ) + " sections name a material slot that does not exist: the last slot is used" );
             m_notes.push_back( "layout: LOD models with chunks (the releases before 4.13), " + CORE::UInt32ToString( variant.influences ) + " influences, cloth fields " +
                                ( variant.chunkClothFields ? "yes" : "no" ) + ", index CPU access flag " + ( variant.chunkIndexCpuFlag ? "yes" : "no" ) );
-            if ( mesh.morphTargetCount > 0 )
-                m_notes.push_back( "the mesh declares " + CORE::UInt32ToString( mesh.morphTargetCount ) + " morph targets: not read" );
             return true;
         }
         variant.materialSlotWords = 7 - combination % 3;
@@ -344,8 +348,6 @@ CUnrealSkeletalMeshReader::Read( CUnrealPackage& package, UInt32 exportIndex, CU
             m_notes.push_back( CORE::UInt32ToString( clamped ) + " sections name a material slot that does not exist: the last slot is used" );
         m_notes.push_back( "layout: " + CORE::UInt32ToString( variant.materialSlotWords ) + " words of texture streaming data per material slot, section ray tracing flag " + ( variant.sectionRayTracingFlag ? "yes" : "no" ) +
                            ", " + CORE::UInt32ToString( variant.influences ) + " influences of " + ( variant.bones16 ? "16" : "8" ) + " bit bones and " + ( variant.weights16 ? "16" : "8" ) + " bit weights, model strip flags " + ( variant.modelStripFlags ? "yes" : "no" ) );
-        if ( mesh.morphTargetCount > 0 )
-            m_notes.push_back( "the mesh declares " + CORE::UInt32ToString( mesh.morphTargetCount ) + " morph targets: not read" );
         return true;
     }
     mesh.materialSlots.clear();

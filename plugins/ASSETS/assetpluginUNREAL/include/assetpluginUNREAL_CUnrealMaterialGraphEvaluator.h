@@ -94,6 +94,15 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMaterialGraphEvaluator
      */
     void SetSheet( UInt32 tilesX, UInt32 tilesY );
 
+    /**
+     *  Evaluates the graph for one layer of a landscape: LandscapeLayerBlend gives the input of that layer, the layer sample,
+     *  weight and switch expressions see weight 1 for it and 0 for the others, LandscapeLayerCoords gives (u, v) divided by the
+     *  mapping scale, LandscapeVisibilityMask is 1, and TextureCoordinate is the position in landscape quads (u, v of Evaluate()).
+     *  An empty name switches the mode off. The material attributes (BaseColor, Normal, ...) are selected by the output name
+     *  of Evaluate() when the material gives a MakeMaterialAttributes node.
+     */
+    void SetLandscapeLayer( const CORE::CString& layerName );
+
     /** Whether an evaluation sampled a flipbook: the picture is a sheet of frames */
     bool UsesSheet( void ) const;
 
@@ -146,6 +155,9 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMaterialGraphEvaluator
     bool BoolProperty( const CUnrealMaterialGraph::SNode& node, const char* name, bool fallback ) const;
     CORE::CString TextureOf( const CUnrealMaterialGraph::SNode& node ) const;
     bool StaticSwitchValue( const SFrame& frame, const CUnrealMaterialGraph::SNode& node, SValue& out );
+    bool LandscapeExpression( const SFrame& frame, const CUnrealMaterialGraph::SNode& node, SValue& out, bool& handled );
+    /** The MakeMaterialAttributes node the material output "MaterialAttributes" comes from, NULL when it is not one */
+    const CUnrealMaterialGraph::SNode* AttributesNode( void ) const;
 
     const CUnrealResolvedMaterial& m_material;
     CITextureSampler& m_sampler;
@@ -156,6 +168,7 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMaterialGraphEvaluator
     UInt32 m_column;
     UInt32 m_row;
     bool m_usesSheet;
+    CORE::CString m_landscapeLayer;     /**< the layer of the landscape mode, empty: not in that mode */
     Float32 m_particleColour[ 4 ];
     Float32 m_dynamic[ 4 ][ 4 ];
     TCache m_cache;

@@ -90,6 +90,8 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealResolvedMaterial
     TTextureMap textures;
     TTextureMap sampledTextures;                /**< the textures the master samples without a parameter: expression name to object path */
     TSwitchMap switches;
+    TScalarMap collectionScalars;               /**< the defaults of the parameter collections the graph reads: "<collection object path>:<parameter name>" to value */
+    TColourMap collectionColours;               /**< the vector parameters of those collections, same keys */
     CORE::CString blendMode;                    /**< BLEND_Opaque, BLEND_Masked, ..., empty when not stated: opaque */
     CORE::CString shadingModel;                 /**< MSM_DefaultLit, ..., empty when not stated */
     bool twoSided;
@@ -102,6 +104,9 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealResolvedMaterial
     bool HasColour( const CORE::CString& parameter ) const;
     bool HasTexture( const CORE::CString& parameter ) const;
     bool HasSwitch( const CORE::CString& parameter ) const;
+
+    /** The key of a parameter of a collection in collectionScalars and collectionColours */
+    static CORE::CString CollectionKey( const CORE::CString& collectionPath, const CORE::CString& parameter );
 };
 
 /*-------------------------------------------------------------------------*/

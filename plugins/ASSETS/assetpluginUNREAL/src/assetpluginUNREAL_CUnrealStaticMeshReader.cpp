@@ -156,11 +156,13 @@ CUnrealStaticMeshReader::BuildLod( const CUnrealMeshDescription& description, co
 
     // the names of the polygon groups tell the material slot of each
     GUCEF::vector< CORE::CString > groupNames;
+    const CUnrealMeshDescription::SAttribute* groupSlots = GUCEF_NULL;     // the material slot of each group, where the form of the mesh gives it
     if ( GUCEF_NULL != groups && !groups->channels.empty() )
     {
         const CUnrealMeshDescription::SAttribute* names = groups->channels[ 0 ].Find( "ImportedMaterialSlotName" );
         if ( GUCEF_NULL != names && !names->names.empty() )
             groupNames = names->names[ 0 ];
+        groupSlots = groups->channels[ 0 ].Find( "MaterialSlotIndex" );
     }
 
     UInt32 uvSets = GUCEF_NULL != uv ? (UInt32) uv->blocks.size() : 0;
@@ -191,8 +193,12 @@ CUnrealStaticMeshReader::BuildLod( const CUnrealMeshDescription& description, co
                     section.slot = (Int32) s;
                     break;
                 }
-            if ( section.slot < 0 && groupId < slots.size() )
-                section.slot = (Int32) groupId;
+            if ( section.slot < 0 )
+            {
+                const UInt32 slotId = ( GUCEF_NULL != groupSlots && groupId < groups->channels[ 0 ].slotCount ) ? (UInt32) groupSlots->GetInt32( 0, groupId, 0 ) : groupId;
+                if ( slotId < slots.size() )
+                    section.slot = (Int32) slotId;
+            }
             lod.sections.push_back( section );
             remap.push_back( GUCEF::vector< Int32 >( instanceChannel.slotCount, -1 ) );
             found = sectionOfGroup.insert( TSectionMap::value_type( groupId, (UInt32) lod.sections.size() - 1 ) ).first;

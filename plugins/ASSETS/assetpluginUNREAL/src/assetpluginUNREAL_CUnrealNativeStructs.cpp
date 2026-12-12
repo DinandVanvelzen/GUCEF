@@ -32,6 +32,11 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALNATIVESTRUCTS_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALNATIVESTRUCTS_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALMOVIESCENECHANNEL_H
+#include "assetpluginUNREAL_CUnrealMovieSceneChannel.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALMOVIESCENECHANNEL_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALMOVIESCENECHANNEL_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -54,7 +59,7 @@ enum ENativeKind
 {
     NK_VEC2, NK_VEC3, NK_VEC4, NK_ROTATOR, NK_QUAT, NK_PLANE, NK_MATRIX, NK_TRANSFORM, NK_BOX, NK_BOX2D,
     NK_LINEARCOLOR, NK_COLOR, NK_INTPOINT, NK_INTVECTOR, NK_INTVECTOR4, NK_GUID, NK_DATETIME, NK_TIMESPAN,
-    NK_FRAMENUMBER, NK_SOFTPATH, NK_PERPLATFORM_FLOAT, NK_PERPLATFORM_INT, NK_PERPLATFORM_BOOL, NK_PERPLATFORM_FRAMERATE,
+    NK_SMARTNAME, NK_PINTYPE, NK_FRAMENUMBER, NK_SOFTPATH, NK_PERPLATFORM_FLOAT, NK_PERPLATFORM_INT, NK_PERPLATFORM_BOOL, NK_PERPLATFORM_FRAMERATE,
     NK_PERQUALITY_FLOAT, NK_PERQUALITY_INT, NK_RICHCURVEKEY, NK_SIMPLECURVEKEY, NK_MATERIALINPUT
 };
 
@@ -119,7 +124,7 @@ static const SNativeDef g_nativeDefs[] =
     { "IntPoint", NK_INTPOINT, 1 }, { "Int32Point", NK_INTPOINT, 1 }, { "IntVector", NK_INTVECTOR, 1 }, { "Int32Vector", NK_INTVECTOR, 1 },
     { "IntVector4", NK_INTVECTOR4, 1 }, { "Int32Vector4", NK_INTVECTOR4, 1 },
     { "Guid", NK_GUID, 1 }, { "DateTime", NK_DATETIME, 1 }, { "Timespan", NK_TIMESPAN, 1 },
-    { "FrameNumber", NK_FRAMENUMBER, 1 }, { "SoftObjectPath", NK_SOFTPATH, 1 }, { "SoftClassPath", NK_SOFTPATH, 1 },
+    { "SmartName", NK_SMARTNAME, 1 }, { "EdGraphPinType", NK_PINTYPE, 1 }, { "FrameNumber", NK_FRAMENUMBER, 1 }, { "SoftObjectPath", NK_SOFTPATH, 1 }, { "SoftClassPath", NK_SOFTPATH, 1 },
     { "PerPlatformFloat", NK_PERPLATFORM_FLOAT, 1 }, { "PerPlatformInt", NK_PERPLATFORM_INT, 1 }, { "PerPlatformBool", NK_PERPLATFORM_BOOL, 1 },
     { "PerPlatformFrameRate", NK_PERPLATFORM_FRAMERATE, 1 }, { "PerQualityLevelFloat", NK_PERQUALITY_FLOAT, 1 }, { "PerQualityLevelInt", NK_PERQUALITY_INT, 1 },
     { "RichCurveKey", NK_RICHCURVEKEY, 1 }, { "SimpleCurveKey", NK_SIMPLECURVEKEY, 1 },
@@ -290,6 +295,10 @@ CUnrealNativeStructs::GetFixedSize( const CORE::CString& structName, const CUnre
 bool
 CUnrealNativeStructs::Read( CUnrealArchiveReader& reader, const CORE::CString& structName, const CUnrealNameTable& names, const CUnrealVersionContext& versions, const CUnrealSoftObjectPath::TSoftObjectPathVector* softPaths, Int64 declaredSize, CORE::CDataNode& node )
 {GUCEF_TRACE;
+
+    // the channels of a movie scene have a binary form of their own, in the packages that serialise them completely
+    if ( CUnrealMovieSceneChannel::IsChannelStruct( structName ) )
+        return CUnrealMovieSceneChannel::Read( reader, versions, "MovieSceneDoubleChannel" == structName, declaredSize, node );
 
     const SMaterialInputDef* input = FindMaterialInput( structName );
     if ( GUCEF_NULL != input && declaredSize == MaterialInputSize( *input ) )
@@ -479,6 +488,43 @@ CUnrealNativeStructs::Read( CUnrealArchiveReader& reader, const CORE::CString& s
         case NK_FRAMENUMBER:
             node.SetValue( CORE::CVariant( reader.ReadInt32() ) );
             break;
+        case NK_SMARTNAME:
+        {
+            // the name of an animation curve, pose or track: the display name, the value of the node
+            CORE::CString displayName;
+            names.ReadName( reader, displayName );
+            node.SetValue( CORE::CVariant( displayName ) );
+            break;
+        }
+        case NK_PINTYPE:
+        {
+            // the type of a pin or variable: category, sub category and the object of the sub category (a package index) and
+            // the container; what follows (flags and the member reference) is not needed and is skipped by the size of the tag
+            const UInt64 start = reader.GetPosition();
+            CORE::CString category;
+            CORE::CString subCategory;
+            // older packages store the two categories as strings, newer ones as names (an index and a small number)
+            const Int32 first = reader.ReadInt32();
+            const Int32 second = reader.ReadInt32();
+            reader.Seek( start );
+            if ( first >= 0 && second >= 0 && second < 65536 )
+            {
+                names.ReadName( reader, category );
+                names.ReadName( reader, subCategory );
+            }
+            else
+            {
+                reader.ReadString( category );
+                reader.ReadString( subCategory );
+            }
+            node.AddChild( "PinCategory" )->SetValue( CORE::CVariant( category ) );
+            node.AddChild( "PinSubCategory" )->SetValue( CORE::CVariant( subCategory ) );
+            node.AddChild( "PinSubCategoryObject" )->SetValue( CORE::CVariant( reader.ReadInt32() ) );
+            node.AddChild( "ContainerType" )->SetValue( CORE::CVariant( reader.ReadUInt8() ) );
+            if ( declaredSize >= 0 && !reader.HasError() )
+                reader.Seek( start + (UInt64) declaredSize );
+            break;
+        }
         case NK_PERPLATFORM_FLOAT: case NK_PERPLATFORM_INT: case NK_PERPLATFORM_BOOL: case NK_PERPLATFORM_FRAMERATE: case NK_PERQUALITY_FLOAT: case NK_PERQUALITY_INT:
             ReadPerValue( reader, def->kind, names, node );
             break;

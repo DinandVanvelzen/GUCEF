@@ -62,6 +62,11 @@ namespace {
 static const char* const SourceName = "unreal";
 static const UInt32 MaxCueDepth = 24;           /**< nodes inside nodes, deeper is a loop */
 
+/* The settings the Limiter node of a MetaSound source does not expose (MetasoundLimiterNode and FDynamicsProcessor of UE 5) */
+static const Float32 UnrealLimiterSoftKneeDb = 10.0f;   /**< knee width of the Soft knee mode */
+static const Float32 UnrealLimiterLookAhead = 0.010f;   /**< seconds of lookahead of the dynamics processor */
+static const Float32 UnrealLimiterAttack = 0.0f;        /**< seconds: the limiter follows a rising peak at once */
+
 /** The object path an object or soft object reference property holds; empty for a reference to nothing */
 static CORE::CString
 ReferencePathOf( const CORE::CDataNode* node )
@@ -1087,7 +1092,8 @@ class CMetaSoundGraphBuilder
 
         if ( "Crossfade" == nameSpace )
         {
-            // In 0 .. In n-1: the value v plays In k at full volume at k, fading linearly to 0 at k-1 and k+1; the node before its inputs
+            // In 0 .. In n-1: the value v plays In k at full volume at k, fading linearly to 0 at k-1 and k+1 (the gains of the
+            // Crossfade node of Unreal are linear); the node before its inputs
             const Int32 index = Add( AUDIO::SAudioFxNode() );
             GUCEF::vector< Int32 > children;
             for ( UInt32 k=0; ; ++k )
@@ -1097,7 +1103,6 @@ class CMetaSoundGraphBuilder
                     break;
                 children.push_back( BuildInput( node, rightNode, input, end, right, depth ) );
             }
-            Note( "crossfadeLaw", "the gains of the MetaSound crossfade are taken as linear between neighbouring inputs" );
             const SFloat value = FloatOf( node, "Crossfade Value", 0.0f, depth + 1 );
             AUDIO::SAudioFxNode crossFade;
             crossFade.name = node.name;
@@ -1180,16 +1185,21 @@ class CMetaSoundGraphBuilder
 
         if ( "UE" == nameSpace && "Limiter" == className )
         {
-            // the gains around the limiter; the limiting itself is noted
-            AUDIO::SAudioFxNode gain;
-            gain.kind = AUDIO::AUDIOFXNODE_MODULATOR;
-            gain.name = node.name;
-            const Float32 factor = powf( 10.0f, ( NumberOf( node, "Input Gain dB", 0.0f ) + NumberOf( node, "Output Gain dB", 0.0f ) ) / 20.0f );
-            gain.volumeMin = gain.volumeMax = factor;
-            gain.pitchMin = gain.pitchMax = 1.0f;
-            Note( "limiter", "the limiter of the MetaSound keeps its input and output gain; its limiting of peaks above " +
-                  CORE::FloatToString( NumberOf( node, "Threshold dB", 0.0f ) ) + " dB is not carried out" );
-            return Wrap( gain, node, rightNode, "Audio", end, right, depth );
+            AUDIO::SAudioFxNode limiter;
+            limiter.kind = AUDIO::AUDIOFXNODE_LIMITER;
+            limiter.name = node.name;
+            limiter.limiter.inputGainDb = LimiterInput( node, "Input Gain dB", 0.0f, depth );
+            limiter.limiter.thresholdDb = LimiterInput( node, "Threshold dB", 0.0f, depth );
+            limiter.limiter.releaseTime = LimiterInput( node, "Release Time", 0.1f, depth );
+            limiter.limiter.kneeWidthDb = 1 == (Int32) NumberOf( node, "Knee", 0.0f ) ? UnrealLimiterSoftKneeDb : 0.0f;
+            limiter.limiter.attackTime = UnrealLimiterAttack;
+            limiter.limiter.lookAheadTime = UnrealLimiterLookAhead;
+            const Int32 index = Wrap( limiter, node, rightNode, "Audio", end, right, depth );
+            const UInt32 waves = ConcurrentClips( index );
+            if ( waves > 1 )
+                Note( "limiterSum:" + node.name, "the limiter " + node.name + " of the MetaSound limits each of the " +
+                      CORE::UInt32ToString( waves ) + " waves below it on its own, not their sum" );
+            return index;
         }
 
         // a node without a counterpart: its first connected audio input plays
@@ -1282,6 +1292,55 @@ class CMetaSoundGraphBuilder
             return -1;
         const SEnd* other = InputOf( rightNode, input, right );
         return BuildAudio( *left, GUCEF_NULL != other ? *other : *left, depth + 1 );
+    }
+
+    /** A value input of the limiter: its literal; a parameter is noted and the limiter takes the default of the parameter */
+    Float32 LimiterInput( const SNode& node, const CORE::CString& input, Float32 fallback, UInt32 depth )
+    {
+        const SFloat value = FloatOf( node, input, fallback, depth + 1 );
+        if ( value.constant )
+            return value.value;
+        Note( "limiterParam:" + input, "the " + input + " of the MetaSound limiter " + node.name +
+              " follows a parameter: the limiter takes the value of its default" );
+        return value.map.Map( value.map.defaultValue );
+    }
+
+    /** The number of clips that can sound at once in the subtree of node 'index' of the output */
+    UInt32 ConcurrentClips( Int32 index ) const
+    {
+        if ( index < 0 || (size_t) index >= m_out.nodes.size() )
+            return 0;
+        const AUDIO::SAudioFxNode& node = m_out.nodes[ (size_t) index ];
+        UInt32 total = 0;
+        switch ( node.kind )
+        {
+            case AUDIO::AUDIOFXNODE_CLIP:
+                return 1;
+            case AUDIO::AUDIOFXNODE_MIXER:
+            case AUDIO::AUDIOFXNODE_PARAM_CROSSFADE:
+            case AUDIO::AUDIOFXNODE_DISTANCE_CROSSFADE:
+            {
+                for ( size_t c=0; c<node.children.size(); ++c )
+                    total += ConcurrentClips( (Int32) node.children[ c ] );
+                return total;
+            }
+            case AUDIO::AUDIOFXNODE_RANDOM:
+            case AUDIO::AUDIOFXNODE_SEQUENCE:
+            case AUDIO::AUDIOFXNODE_BRANCH:
+            case AUDIO::AUDIOFXNODE_SWITCH:
+            case AUDIO::AUDIOFXNODE_QUALITY_LEVEL:
+            {
+                for ( size_t c=0; c<node.children.size(); ++c )
+                {
+                    const UInt32 clips = ConcurrentClips( (Int32) node.children[ c ] );
+                    if ( clips > total )
+                        total = clips;
+                }
+                return total;
+            }
+            default:
+                return node.children.empty() ? 0 : ConcurrentClips( (Int32) node.children[ 0 ] );
+        }
     }
 
     /** A gain input in linear form */

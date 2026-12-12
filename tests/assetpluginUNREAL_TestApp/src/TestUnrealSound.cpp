@@ -337,6 +337,9 @@ AddMetaSoundLiteral( CORE::CDataNode& node, const char* input, const char* kind,
     if ( CORE::CString( "AsBoolean" ) == kind )
         AddBool( *values, "0", value != 0.0f );
     else
+    if ( CORE::CString( "AsInteger" ) == kind )
+        values->AddChild( "0" )->SetValue( CORE::CVariant( (Int32) value ) );
+    else
         AddFloat( *values, "0", value );
 }
 
@@ -361,7 +364,9 @@ enum EMetaSoundVariant
     METASOUND_CONSTANT,         /**< the crossfade value a literal of 0.75, the limiter of a class without a counterpart */
     METASOUND_NO_OUTPUT,        /**< nothing connected to the output */
     METASOUND_STEREO,           /**< the idle loop alone, its left and right channel each through a limiter to the left and right output */
-    METASOUND_UNRELATED         /**< the left channel of the idle loop on the left output, the left channel of the drive loop on the right one */
+    METASOUND_UNRELATED,        /**< the left channel of the idle loop on the left output, the left channel of the drive loop on the right one */
+    METASOUND_LIMIT_SUM,        /**< the crossfade output through a limiter to both outputs */
+    METASOUND_LIMIT_PARAM       /**< the engine sound with the threshold of the limiter fed by the Speed graph input */
 };
 
 /**
@@ -414,10 +419,15 @@ MakeMetaSound( CORE::CDataNode& source, EMetaSoundVariant variant )
     CORE::CDataNode& drive = AddMetaSoundNode( *document, "drive", "c-wave", "Wave Player", waveIn, waveOut );
     AddMetaSoundLiteral( drive, "Wave Asset", "AsUObject", 0.0f, "/Game/B.B" );
     AddMetaSoundLiteral( drive, "Loop", "AsBoolean", 1.0f );
-    const char* limitIn[] = { "Audio", "Audio", "Input Gain dB", "Float", GUCEF_NULL };
+    const char* limitIn[] = { "Audio", "Audio", "Input Gain dB", "Float", "Threshold dB", "Float", "Release Time", "Time", "Knee", "Enum:KneeMode", GUCEF_NULL };
     const char* limitOut[] = { "Audio", "Audio", GUCEF_NULL };
     CORE::CDataNode& limit = AddMetaSoundNode( *document, "limit", "c-limit", "Limiter", limitIn, limitOut );
     AddMetaSoundLiteral( limit, "Input Gain dB", "AsFloat", -6.0f );
+    if ( METASOUND_LIMIT_PARAM != variant )
+        AddMetaSoundLiteral( limit, "Threshold dB", "AsFloat", -3.0f );
+    AddMetaSoundLiteral( limit, "Release Time", "AsFloat", 0.25f );
+    if ( METASOUND_STEREO == variant )
+        AddMetaSoundLiteral( limit, "Knee", "AsInteger", 1.0f );
     const char* mapIn[] = { "In", "Float", "In Range A", "Float", "In Range B", "Float", "Out Range A", "Float", "Out Range B", "Float", GUCEF_NULL };
     const char* mapOut[] = { "Out Value", "Float", GUCEF_NULL };
     CORE::CDataNode& fadeMap = AddMetaSoundNode( *document, "fademap", "c-map", "MapRange", mapIn, mapOut );
@@ -441,7 +451,9 @@ MakeMetaSound( CORE::CDataNode& source, EMetaSoundVariant variant )
         AddMetaSoundLiteral( fade, "Crossfade Value", "AsFloat", 0.75f );
     else
         AddMetaSoundEdge( *document, "fademap", "Out Value", "fade", "Crossfade Value" );
-    if ( METASOUND_ENGINE == variant || METASOUND_CONSTANT == variant )
+    if ( METASOUND_LIMIT_PARAM == variant )
+        AddMetaSoundEdge( *document, "speed", "Speed", "limit", "Threshold dB" );
+    if ( METASOUND_ENGINE == variant || METASOUND_CONSTANT == variant || METASOUND_LIMIT_PARAM == variant )
     {
         AddMetaSoundEdge( *document, "fade", "Out", "out0", out0[ 0 ] );
         AddMetaSoundEdge( *document, "fade", "Out", "out1", out1[ 0 ] );
@@ -450,9 +462,20 @@ MakeMetaSound( CORE::CDataNode& source, EMetaSoundVariant variant )
     {
         CORE::CDataNode& limitRight = AddMetaSoundNode( *document, "limitR", "c-limit", "Limiter", limitIn, limitOut );
         AddMetaSoundLiteral( limitRight, "Input Gain dB", "AsFloat", -6.0f );
+        AddMetaSoundLiteral( limitRight, "Threshold dB", "AsFloat", -3.0f );
+        AddMetaSoundLiteral( limitRight, "Release Time", "AsFloat", 0.25f );
+        AddMetaSoundLiteral( limitRight, "Knee", "AsInteger", 1.0f );
         AddMetaSoundEdge( *document, "idle", "Out Right", "limitR", "Audio" );
         AddMetaSoundEdge( *document, "limit", "Audio", "out0", out0[ 0 ] );
         AddMetaSoundEdge( *document, "limitR", "Audio", "out1", out1[ 0 ] );
+    }
+    if ( METASOUND_LIMIT_SUM == variant )
+    {
+        CORE::CDataNode& limitSum = AddMetaSoundNode( *document, "limitS", "c-limit", "Limiter", limitIn, limitOut );
+        AddMetaSoundLiteral( limitSum, "Input Gain dB", "AsFloat", -6.0f );
+        AddMetaSoundEdge( *document, "fade", "Out", "limitS", "Audio" );
+        AddMetaSoundEdge( *document, "limitS", "Audio", "out0", out0[ 0 ] );
+        AddMetaSoundEdge( *document, "limitS", "Audio", "out1", out1[ 0 ] );
     }
     if ( METASOUND_UNRELATED == variant )
     {
@@ -849,7 +872,7 @@ PerformUnrealSoundTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "MetaSound: the graph from the audio output back (wave players, crossfade over a mapped parameter, limiter gain), the graph inputs as parameters and the notes of what is not carried" )
+    GUCEF_TESTFW_TESTCASE( "MetaSound: the graph from the audio output back (wave players, crossfade over a mapped parameter, limiter), the graph inputs as parameters and the notes of what is not carried" )
     try
     {
         CTestCueServices services;
@@ -874,9 +897,11 @@ PerformUnrealSoundTests( void )
         ASSERT_TRUE( Near( fade->crossFades[ 0 ].Gain( -1.0f ), 1.0f ) && Near( fade->crossFades[ 0 ].Gain( 0.25f ), 0.5f ) && Near( fade->crossFades[ 0 ].Gain( 0.5f ), 0.0f ) );
         ASSERT_TRUE( Near( fade->crossFades[ 1 ].Gain( 0.0f ), 0.0f ) && Near( fade->crossFades[ 1 ].Gain( 0.25f ), 0.5f ) && Near( fade->crossFades[ 1 ].Gain( 5.0f ), 1.0f ) );
 
-        // the idle loop under the gain of the limiter, its pitch shift of an octave
-        const AUDIO::SAudioFxNode* gain = NodeOf( definition, fade->children[ 0 ], AUDIO::AUDIOFXNODE_MODULATOR );
-        ASSERT_TRUE( GUCEF_NULL != gain && Near( gain->volumeMin, 0.501187f ) && Near( gain->volumeMax, gain->volumeMin ) && Near( gain->pitchMin, 1.0f ) );
+        // the idle loop under the limiter, its pitch shift of an octave
+        const AUDIO::SAudioFxNode* gain = NodeOf( definition, fade->children[ 0 ], AUDIO::AUDIOFXNODE_LIMITER );
+        ASSERT_TRUE( GUCEF_NULL != gain && 1 == gain->children.size() );
+        ASSERT_TRUE( Near( gain->limiter.inputGainDb, -6.0f ) && Near( gain->limiter.thresholdDb, -3.0f ) && Near( gain->limiter.releaseTime, 0.25f ) );
+        ASSERT_TRUE( Near( gain->limiter.kneeWidthDb, 0.0f ) && Near( gain->limiter.attackTime, 0.0f ) && Near( gain->limiter.lookAheadTime, 0.01f ) && Near( gain->limiter.outputGainDb, 0.0f ) );
         const AUDIO::SAudioFxNode* idle = NodeOf( definition, gain->children[ 0 ], AUDIO::AUDIOFXNODE_CLIP );
         ASSERT_TRUE( GUCEF_NULL != idle && "/Game/A.A.flac" == idle->clip && 0 == idle->loopCount && Near( idle->pitch, 2.0f ) );
         ASSERT_TRUE( 0 == idle->channel );      // the left channel of the wave, on both outputs
@@ -892,7 +917,7 @@ PerformUnrealSoundTests( void )
 
         CORE::CString problem;
         ASSERT_TRUE( definition.Validate( problem ) );
-        ASSERT_TRUE( HasNote( notes, "limiting" ) && HasNote( notes, "linear" ) );
+        ASSERT_FALSE( HasNote( notes, "limiting" ) || HasNote( notes, "linear" ) || HasNote( notes, "limiter" ) );
         ASSERT_FALSE( HasNote( notes, "channel" ) );
 
         // the left and right channel of a wave through twin limiters to the left and right output: the wave in stereo
@@ -902,8 +927,8 @@ PerformUnrealSoundTests( void )
             AUDIO::CAudioFxDefinition paired;
             CORE::CString::StringVector pairedNotes, pairedProblems;
             ASSERT_TRUE( CUnrealSoundCueGraph::MapMetaSound( stereo, services, paired, pairedNotes, pairedProblems ) );
-            const AUDIO::SAudioFxNode* limiter = NodeOf( paired, 0, AUDIO::AUDIOFXNODE_MODULATOR );
-            ASSERT_TRUE( GUCEF_NULL != limiter && 1 == limiter->children.size() && Near( limiter->volumeMin, 0.501187f ) );
+            const AUDIO::SAudioFxNode* limiter = NodeOf( paired, 0, AUDIO::AUDIOFXNODE_LIMITER );
+            ASSERT_TRUE( GUCEF_NULL != limiter && 1 == limiter->children.size() && Near( limiter->limiter.kneeWidthDb, 10.0f ) );
             const AUDIO::SAudioFxNode* wave = NodeOf( paired, limiter->children[ 0 ], AUDIO::AUDIOFXNODE_CLIP );
             ASSERT_TRUE( GUCEF_NULL != wave && "/Game/A.A.flac" == wave->clip && -1 == wave->channel );
             ASSERT_FALSE( HasNote( pairedNotes, "channels" ) );
@@ -917,11 +942,32 @@ PerformUnrealSoundTests( void )
             AUDIO::CAudioFxDefinition left;
             CORE::CString::StringVector leftNotes, leftProblems;
             ASSERT_TRUE( CUnrealSoundCueGraph::MapMetaSound( unrelated, services, left, leftNotes, leftProblems ) );
-            const AUDIO::SAudioFxNode* limiter = NodeOf( left, 0, AUDIO::AUDIOFXNODE_MODULATOR );
+            const AUDIO::SAudioFxNode* limiter = NodeOf( left, 0, AUDIO::AUDIOFXNODE_LIMITER );
             ASSERT_TRUE( GUCEF_NULL != limiter && 1 == limiter->children.size() );
             const AUDIO::SAudioFxNode* wave = NodeOf( left, limiter->children[ 0 ], AUDIO::AUDIOFXNODE_CLIP );
             ASSERT_TRUE( GUCEF_NULL != wave && "/Game/A.A.flac" == wave->clip && 0 == wave->channel );
             ASSERT_TRUE( HasNote( leftNotes, "unrelated" ) );
+        }
+
+        // a limiter over the sum of two waves limits each of them on its own, and says so
+        {
+            CORE::CDataNode summed( "root" );
+            MakeMetaSound( summed, METASOUND_LIMIT_SUM );
+            AUDIO::CAudioFxDefinition sum;
+            CORE::CString::StringVector sumNotes, sumProblems;
+            ASSERT_TRUE( CUnrealSoundCueGraph::MapMetaSound( summed, services, sum, sumNotes, sumProblems ) );
+            ASSERT_TRUE( GUCEF_NULL != NodeOf( sum, 0, AUDIO::AUDIOFXNODE_LIMITER ) );
+            ASSERT_TRUE( HasNote( sumNotes, "on its own" ) );
+        }
+
+        // a threshold that follows a parameter takes its default, and says so
+        {
+            CORE::CDataNode followed( "root" );
+            MakeMetaSound( followed, METASOUND_LIMIT_PARAM );
+            AUDIO::CAudioFxDefinition param;
+            CORE::CString::StringVector paramNotes, paramProblems;
+            ASSERT_TRUE( CUnrealSoundCueGraph::MapMetaSound( followed, services, param, paramNotes, paramProblems ) );
+            ASSERT_TRUE( HasNote( paramNotes, "follows a parameter" ) );
         }
 
         // a constant crossfade value is a mixer; a node without a counterpart passes its audio on

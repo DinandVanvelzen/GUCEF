@@ -24,6 +24,16 @@
 
 #include <cmath>
 
+#ifndef GUCEF_MATH_VECTORS_H
+#include "gucefMATH_vectors.h"
+#define GUCEF_MATH_VECTORS_H
+#endif /* GUCEF_MATH_VECTORS_H ? */
+
+#ifndef GUCEF_MATH_ANGLEFUNCTIONS_H
+#include "gucefMATH_AngleFunctions.h"
+#define GUCEF_MATH_ANGLEFUNCTIONS_H
+#endif /* GUCEF_MATH_ANGLEFUNCTIONS_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALIMPORTER_H
 #include "assetpluginUNREAL_CUnrealMaterialImporter.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALIMPORTER_H
@@ -56,6 +66,7 @@ namespace UNREAL {
 
 static const char* const SourceName = "unreal";
 static const Float32 ENDLESS_DURATION = 1000.0f;       /**< a loop longer than this plays for ever */
+static const Float32 NIAGARA_SPRITE_SIZE = 50.0f;       /**< the sprite size Niagara gives a particle whose modules set none, in centimetres */
 static const Float32 DEFAULT_SPRITE_SIZE = 10.0f;      /**< the sprite size of a particle no module sets, in centimetres */
 static const Float32 DEFAULT_RIBBON_WIDTH = 1.0f;      /**< the ribbon width of a particle no module sets, in centimetres */
 static const Float32 WIND_RESPONSE = 1.0f;             /**< how fast a velocity takes the wind of WindForce, per second */
@@ -127,6 +138,10 @@ class CMapping
     mutable V ribbonWidth;          /**< the ribbon width at the spawn */
     mutable V ribbonOverLife;       /**< the scale of the ribbon width over the age */
     mutable bool ribbonOverLifeSet;
+    mutable bool vortexVelocitySet;     /**< a velocity vortex (NMS_VortexVelocity) is waiting for the spawn radius of the emitter */
+    mutable V vortexVelocityAmount;     /**< its velocity, centimetres per second */
+    mutable V vortexVelocityAxis;       /**< its axis */
+    mutable CORE::CString vortexVelocityModule;
 
     CMapping( const CUnrealNiagaraEmitterReader& reader, CORE::CString::StringVector& out )
         : emitter( reader )
@@ -137,6 +152,10 @@ class CMapping
         , ribbonWidth( V::Scalar( DEFAULT_RIBBON_WIDTH ) )
         , ribbonOverLife( V::Scalar( 1.0f ) )
         , ribbonOverLifeSet( false )
+        , vortexVelocitySet( false )
+        , vortexVelocityAmount( V::Scalar( 0.0f ) )
+        , vortexVelocityAxis( V::Scalar( 0.0f ) )
+        , vortexVelocityModule()
     {
     }
 
@@ -300,7 +319,7 @@ Length( const V& vector )
 {GUCEF_TRACE;
 
     const Float32 x = vector.GetAverage( 0 ), y = vector.GetAverage( 1 ), z = vector.GetAverage( 2 );
-    return std::sqrt( x * x + y * y + z * z );
+    return MATH::TFloat32Vector3D( x, y, z ).GetLength();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -317,13 +336,10 @@ SetStartVelocity( TSystem& out, const V& velocity, bool added )
     for ( UInt32 c=0; c<3; ++c )
         direction[ c ] = velocity.GetAverage( c ) / speed;
     // the half angle that the random range spans around the mean
-    Float32 spread = 0.0f;
+    Float32 half[ 3 ];
     for ( UInt32 c=0; c<3; ++c )
-    {
-        const Float32 half = 0.5f * ( velocity.GetHigh( 0, c ) - velocity.GetLow( 0, c ) );
-        spread += half * half;
-    }
-    spread = std::sqrt( spread );
+        half[ c ] = 0.5f * ( velocity.GetHigh( 0, c ) - velocity.GetLow( 0, c ) );
+    const Float32 spread = MATH::TFloat32Vector3D( half[ 0 ], half[ 1 ], half[ 2 ] ).GetLength();
     if ( added && out.startSpeed.GetAverage() > 1e-4f && out.shape.directionMode == ASSETCONVERTER::PARTICLEDIRECTION_FIXED )
     {
         // two linear velocities add up
@@ -331,7 +347,7 @@ SetStartVelocity( TSystem& out, const V& velocity, bool added )
         const Float32 previous = out.startSpeed.GetAverage();
         for ( UInt32 c=0; c<3; ++c )
             sum[ c ] = out.shape.direction[ c ] * previous + direction[ c ] * speed;
-        const Float32 total = std::sqrt( sum[ 0 ] * sum[ 0 ] + sum[ 1 ] * sum[ 1 ] + sum[ 2 ] * sum[ 2 ] );
+        const Float32 total = MATH::TFloat32Vector3D( sum[ 0 ], sum[ 1 ], sum[ 2 ] ).GetLength();
         if ( total > 1e-4f )
             for ( UInt32 c=0; c<3; ++c )
                 out.shape.direction[ c ] = sum[ c ] / total;
@@ -341,7 +357,7 @@ SetStartVelocity( TSystem& out, const V& velocity, bool added )
     out.shape.directionMode = ASSETCONVERTER::PARTICLEDIRECTION_FIXED;
     for ( UInt32 c=0; c<3; ++c )
         out.shape.direction[ c ] = direction[ c ];
-    out.shape.spreadAngle = std::atan2( spread, speed ) * 57.2957795f;
+    out.shape.spreadAngle = MATH::Atan2( spread, speed ).GetDegrees();
     out.startSpeed = ASSETCONVERTER::CAssetParticleCurve::RandomBetween( speed > spread ? speed - spread * 0.5f : speed * 0.5f, speed + spread * 0.5f );
     if ( spread < 1e-4f )
         out.startSpeed = ASSETCONVERTER::CAssetParticleCurve( speed );
@@ -369,15 +385,15 @@ MapLifeCycle( const CMapping& mapping, const CUnrealNiagaraEmitterReader& system
     }
     CORE::CString::StringVector ignored;
     CMapping stateMapping( *reader, reader == &mapping.emitter ? mapping.notes : ignored );
-    // loop behaviour: 0 infinite, 1 once, 2 multiple; loop duration mode: 0 fixed, 1 infinite
+    // loop behaviour (ENiagaraLoopBehavior): 0 infinite, 1 multiple (with a Loop Count input), 2 once; loop duration mode: 0 fixed, 1 infinite
     const Int32 behaviour = stateMapping.Switch( *state, "Loop Behavior", 0 );
     const bool endless = 1 == stateMapping.Switch( *state, "Loop Duration Mode", 0 );
     Float32 duration = stateMapping.Get( *state, "Loop Duration", V::Scalar( 5.0f ) ).GetAverage( 0 );
     if ( endless || duration > ENDLESS_DURATION )
         duration = ENDLESS_DURATION;
     out.duration = duration > 0.01f ? duration : 0.01f;
-    out.looping = 1 != behaviour || duration >= ENDLESS_DURATION;
-    if ( 2 == behaviour )
+    out.looping = 2 != behaviour || duration >= ENDLESS_DURATION;
+    if ( 1 == behaviour )
         mapping.notes.push_back( "the emitter loops " + stateMapping.Get( *state, "Loop Count", V::Scalar( 1.0f ) ).ToString() + " times in the source: it loops for ever" );
     if ( stateMapping.Flag( *state, "UseLoopDelay", false ) )
         out.startDelay = stateMapping.Get( *state, "Loop Delay", V::Scalar( 0.0f ) ).ToCurve( 0 );
@@ -859,7 +875,18 @@ MapUpdateModule( const CMapping& mapping, const CUnrealNiagaraEmitterReader::SMo
         mapping.notes.push_back( "the point attraction of " + module.functionName + " is a radial acceleration towards the emitter (its radius, falloff and kill radius are not carried)" );
         return;
     }
-    if ( "VortexForce" == name || "NMS_VortexVelocity" == name )
+    if ( "NMS_VortexVelocity" == name )
+    {
+        // a velocity around an axis, not an acceleration: the orbit of the particle model is applied once the spawn radius is known
+        const Float32 up[ 3 ] = { 0.0f, 0.0f, 1.0f };
+        mapping.vortexVelocityAmount = mapping.Get( module, "Velocity Amount", V::Scalar( 0.0f ) );
+        mapping.vortexVelocityAxis = mapping.Get( module, "Vortex Axis", V::Constant( 3, up ) ).Resize( 3 );
+        mapping.vortexVelocityModule = module.functionName;
+        mapping.vortexVelocitySet = true;
+        mapped = true;
+        return;
+    }
+    if ( "VortexForce" == name )
     {
         out.tangentialAcceleration = mapping.Get( module, "Vortex Force Amount", V::Scalar( 100.0f ) ).ToCurve( 0 );
         if ( mapping.emitter.HasInput( module.functionName, "Origin Pull Amount" ) )
@@ -909,6 +936,98 @@ MapUpdateModule( const CMapping& mapping, const CUnrealNiagaraEmitterReader::SMo
 }
 
 
+/** What the evaluation of an input over the age of the system needs and learns */
+struct STimeInput
+{
+    CUnrealNiagaraEmitterReader* emitter;
+    CORE::CString function;
+    CORE::CString input;
+    CORE::CString fadeParameter;        /**< the output parameter of a deactivation fade module; empty: none */
+    bool overParticleAge;               /**< the input also changes over the age of the particle: its mean is used */
+    bool random;                        /**< the input is random: its lower value is used */
+    CORE::CString note;                 /**< why the input is not known */
+
+    STimeInput( void ) : emitter( GUCEF_NULL ), function(), input(), fadeParameter(), overParticleAge( false ), random( false ), note() {}
+};
+
+/** TTimeFunction of an input: the value at a system age and a fade value of a deactivation fade */
+bool
+EvaluateTimeInput( void* context, Float32 systemAge, Float32 fade, Float32& value )
+{GUCEF_TRACE;
+
+    STimeInput& in = *static_cast< STimeInput* >( context );
+    in.emitter->SetParameterOverride( "Engine.System.Age", V::Scalar( systemAge ) );
+    if ( !in.fadeParameter.IsNULLOrEmpty() )
+        in.emitter->SetParameterOverride( in.fadeParameter, V::Scalar( fade ) );
+    const CUnrealNiagaraValue result = in.emitter->GetInput( in.function, in.input );
+    in.emitter->ClearParameterOverrides();
+    if ( !result.known )
+    {
+        in.note = result.note;
+        return false;
+    }
+    if ( result.IsRandom() )
+        in.random = true;
+    if ( result.IsConstantOverTime() )
+    {
+        value = result.GetLow( 0, 0 );
+        return true;
+    }
+    in.overParticleAge = true;
+    Float32 sum = 0.0f;
+    const UInt32 count = result.GetSampleCount();
+    for ( UInt32 s=0; s<count; ++s )
+        sum += result.GetLow( s, 0 );
+    value = count > 0 ? sum / (Float32) count : 0.0f;
+    return true;
+}
+
+/** The fixed Loop Duration of the module of the reader, 0 when the reader has no such module, the duration is infinite or not known */
+Float32
+FixedLoopDuration( const CUnrealNiagaraEmitterReader& reader, const char* moduleName )
+{GUCEF_TRACE;
+
+    const CUnrealNiagaraEmitterReader::SModule* module = reader.FindModule( moduleName );
+    if ( GUCEF_NULL == module || 1 == reader.GetEnumSwitch( module->functionName, "Loop Duration Mode" ) )
+        return 0.0f;
+    const CUnrealNiagaraValue duration = reader.GetInput( module->functionName, "Loop Duration" );
+    return duration.known && duration.GetAverage( 0 ) > 0.0f ? duration.GetAverage( 0 ) : 0.0f;
+}
+
+/**
+ *  The module of the particle or emitter update scripts that fades a sound out after the effect stops (a module whose
+ *  script graph is recognised by CUnrealNiagaraSystemConverter::RecogniseDeactivationFade): its function name, the output
+ *  parameter and the fade duration in seconds. False when there is none
+ */
+bool
+FindDeactivationFade( const CUnrealNiagaraEmitterReader& emitter, const CUnrealObjectPathResolver& resolver,
+                      CORE::CString& functionName, CORE::CString& outputName, Float32& seconds )
+{GUCEF_TRACE;
+
+    const CUnrealNiagaraEmitterReader::TModuleVector& modules = emitter.GetModules();
+    for ( size_t m=0; m<modules.size(); ++m )
+    {
+        const CUnrealNiagaraEmitterReader::SModule& module = modules[ m ];
+        if ( "ParticleUpdateScript" != module.usage && "EmitterUpdateScript" != module.usage )
+            continue;
+        if ( 0 == module.scriptPath.HasSubstr( "/Niagara/" ) )
+            continue;
+        CORE::CString::StringVector reads, writes;
+        CORE::CString output, durationInput;
+        if ( !emitter.GetModuleScriptParameters( module, &resolver, reads, writes ) ||
+             !CUnrealNiagaraSystemConverter::RecogniseDeactivationFade( reads, writes, output, durationInput ) )
+            continue;
+        const CUnrealNiagaraValue duration = emitter.GetInput( module.functionName, durationInput );
+        if ( !duration.known || duration.IsRandom() || !duration.IsConstantOverTime() || !( duration.GetAverage( 0 ) > 0.0f ) )
+            continue;
+        functionName = module.functionName;
+        outputName = output;
+        seconds = duration.GetAverage( 0 );
+        return true;
+    }
+    return false;
+}
+
 /** The audio player data interface of a PlayAudio module: the one the module holds, else the one of the emitter in the package */
 static Int32
 FindAudioPlayer( const CUnrealNiagaraEmitterReader& emitter, const CUnrealNiagaraEmitterReader::SModule& module )
@@ -942,7 +1061,7 @@ FindAudioPlayer( const CUnrealNiagaraEmitterReader& emitter, const CUnrealNiagar
  *  interface. 'node' is the node of the emitter. Returns the number of sound emitters added.
  */
 static UInt32
-AddSoundEmitters( const CUnrealNiagaraEmitterReader& emitter, const CUnrealNiagaraParameterStore& user, const CORE::CString& subject, Float32 startTime, Int32& node,
+AddSoundEmitters( CUnrealNiagaraEmitterReader& emitter, const CUnrealNiagaraEmitterReader& system, const CUnrealNiagaraParameterStore& user, const CORE::CString& subject, Float32 startTime, Int32& node,
                   const CUnrealObjectPathResolver& resolver, CIUnrealOodleProvider* provider, const CORE::CString& audioFolder, UInt32 rootNode, const CORE::CString& handleName,
                   ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report )
 {GUCEF_TRACE;
@@ -1020,14 +1139,14 @@ AddSoundEmitters( const CUnrealNiagaraEmitterReader& emitter, const CUnrealNiaga
             }
             conditional = !play.known || play.IsRandom() || !play.IsConstantOverTime();
         }
-        const Int32 system = node >= 0 && (size_t) node < scene.nodes.size() ? scene.nodes[ (size_t) node ].particleSystem : -1;
+        const Int32 systemIndex = node >= 0 && (size_t) node < scene.nodes.size() ? scene.nodes[ (size_t) node ].particleSystem : -1;
         if ( particleScript )
         {
-            if ( system < 0 )
+            if ( systemIndex < 0 )
                 notes.push_back( "the sound plays for the particles of an emitter that draws nothing: those are not simulated, it plays once per start" );
             else
             {
-                sound.particleSystem = system;
+                sound.particleSystem = systemIndex;
                 sound.trigger = persistent ? ASSETCONVERTER::SOUNDEMITTERTRIGGER_PERSISTENT : ASSETCONVERTER::SOUNDEMITTERTRIGGER_PER_PARTICLE;
                 sound.follow = persistent;
                 if ( !spawnScript && conditional )
@@ -1040,8 +1159,8 @@ AddSoundEmitters( const CUnrealNiagaraEmitterReader& emitter, const CUnrealNiaga
         }
         else
         {
-            if ( system >= 0 )
-                sound.particleSystem = system;
+            if ( systemIndex >= 0 )
+                sound.particleSystem = systemIndex;
             if ( !spawnScript && conditional )
                 notes.push_back( "the sound plays when a condition of the emitter update script holds: it plays once per start" );
         }
@@ -1085,7 +1204,52 @@ AddSoundEmitters( const CUnrealNiagaraEmitterReader& emitter, const CUnrealNiaga
                     const CUnrealNiagaraValue value = emitter.GetInput( update->functionName, input );
                     if ( !value.known )
                     {
-                        notes.push_back( CORE::CString( "the " ) + input + " of the persistent sound is not known (" + value.note + "): it is 1" );
+                        // an input over the age of the system (Engine.System.Age) is sampled at the tick rate into a curve over seconds
+                        STimeInput timeInput;
+                        timeInput.emitter = &emitter;
+                        timeInput.function = update->functionName;
+                        timeInput.input = input;
+                        CORE::CString fadeFunction, fadeOutput;
+                        Float32 fadeSeconds = 0.0f;
+                        const bool isVolume = 0 == f;
+                        if ( isVolume && FindDeactivationFade( emitter, resolver, fadeFunction, fadeOutput, fadeSeconds ) )
+                            timeInput.fadeParameter = "Output." + fadeFunction + "." + fadeOutput;
+                        Float32 horizon = std::max( 1.0f, std::max( FixedLoopDuration( system, "SystemState" ), FixedLoopDuration( emitter, "EmitterState" ) ) );
+                        if ( horizon > ENDLESS_DURATION )
+                            horizon = ENDLESS_DURATION;
+                        AUDIO::TAudioFxCurve& overTime = isVolume ? sound.volumeOverTime : sound.pitchOverTime;
+                        bool settled = true;
+                        if ( !CUnrealNiagaraSystemConverter::SampleOverSystemAge( &EvaluateTimeInput, &timeInput, horizon, ENDLESS_DURATION, overTime, settled ) )
+                        {
+                            overTime.Clear();
+                            notes.push_back( CORE::CString( "the " ) + input + " of the persistent sound is not known (" + ( timeInput.note.IsNULLOrEmpty() ? value.note : timeInput.note ) + "): it is 1" );
+                            continue;
+                        }
+                        if ( isVolume )
+                            sound.volume = 1.0f;
+                        else
+                            sound.pitch = 1.0f;
+                        if ( timeInput.overParticleAge )
+                            notes.push_back( CORE::CString( "the " ) + input + " of the persistent sound depends on the age of the system and of the particle in the source: its mean over the particle age is used" );
+                        if ( timeInput.random )
+                            notes.push_back( CORE::CString( "the " ) + input + " of the persistent sound is random per particle in the source: the lower value is used" );
+                        if ( !settled )
+                            notes.push_back( CORE::CString( "the " ) + input + " of the sound still changes after " + CORE::FloatToString( ENDLESS_DURATION ) + " s in the source: it holds its value from then on" );
+                        if ( !timeInput.fadeParameter.IsNULLOrEmpty() )
+                        {
+                            GUCEF::vector< Float32 > times;
+                            for ( UInt32 k=0; k<overTime.GetKeyCount(); ++k )
+                                times.push_back( overTime.GetKey( k ).time );
+                            bool separable = true;
+                            if ( CUnrealNiagaraSystemConverter::SampleAfterStop( &EvaluateTimeInput, &timeInput, times, fadeSeconds, sound.volumeAfterStop, separable ) )
+                            {
+                                report.AddInfo( SourceName, subject, "the module " + fadeFunction + " fades the sound out over " + CORE::FloatToString( fadeSeconds ) + " s after the effect stops" );
+                                if ( !separable )
+                                    notes.push_back( "the fade after the stop depends on the age of the system in the source: the fade at the last time with sound is used" );
+                            }
+                            else
+                                sound.volumeAfterStop.Clear();
+                        }
                         continue;
                     }
                     if ( value.IsRandom() )
@@ -1100,6 +1264,11 @@ AddSoundEmitters( const CUnrealNiagaraEmitterReader& emitter, const CUnrealNiaga
                         if ( AUDIO::TAudioFxCurve::INVALID_INDEX != key )
                             curves[ f ]->SetTangentMode( key, MATH::CURVETANGENT_LINEAR );
                     }
+                    // the update replaces the factor the play module started the sound with
+                    if ( 0 == f )
+                        sound.volume = 1.0f;
+                    else
+                        sound.pitch = 1.0f;
                 }
             }
         }
@@ -1163,6 +1332,266 @@ AddSoundEmitters( const CUnrealNiagaraEmitterReader& emitter, const CUnrealNiaga
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+const Float32 CUnrealNiagaraSystemConverter::TickSeconds = 1.0f / 60.0f;
+
+/*-------------------------------------------------------------------------*/
+
+namespace {
+
+/** The largest tolerated distance of a sample to the line of the curve that replaces it */
+static const double CURVE_TOLERANCE = 1.0e-4;
+
+/**
+ *  Linear keys through the samples at the ticks: from an anchor, the line to a later sample is kept while every sample
+ *  between lies within the tolerance of a line through the anchor (the slopes that fit form an interval that shrinks
+ *  with each sample); the sample before the first one that does not fit becomes the next key. The last sample is a key,
+ *  dropped when it equals the key before it and 'dropLast' is set.
+ */
+void
+SimplifySamples( const GUCEF::vector< Float32 >& times, const GUCEF::vector< Float32 >& values, bool dropLast, AUDIO::TAudioFxCurve& curve )
+{GUCEF_TRACE;
+
+    curve.Clear();
+    if ( times.empty() )
+        return;
+    GUCEF::vector< size_t > keys;
+    keys.push_back( 0 );
+    size_t anchor = 0;
+    double lowSlope = -1.0e30, highSlope = 1.0e30;
+    for ( size_t i=1; i<times.size(); ++i )
+    {
+        const double dt = (double) times[ i ] - (double) times[ anchor ];
+        if ( !( dt > 0.0 ) )
+            continue;
+        const double low = ( (double) values[ i ] - CURVE_TOLERANCE - (double) values[ anchor ] ) / dt;
+        const double high = ( (double) values[ i ] + CURVE_TOLERANCE - (double) values[ anchor ] ) / dt;
+        const double newLow = std::max( lowSlope, low );
+        const double newHigh = std::min( highSlope, high );
+        if ( newLow <= newHigh )
+        {
+            lowSlope = newLow;
+            highSlope = newHigh;
+            continue;
+        }
+        // sample i does not fit the line: the one before it becomes a key and the anchor
+        anchor = i - 1;
+        keys.push_back( anchor );
+        const double dt2 = (double) times[ i ] - (double) times[ anchor ];
+        lowSlope = ( (double) values[ i ] - CURVE_TOLERANCE - (double) values[ anchor ] ) / dt2;
+        highSlope = ( (double) values[ i ] + CURVE_TOLERANCE - (double) values[ anchor ] ) / dt2;
+    }
+    if ( keys.back() != times.size() - 1 )
+        keys.push_back( times.size() - 1 );
+    if ( dropLast && keys.size() >= 2 && std::fabs( (double) values[ keys[ keys.size() - 1 ] ] - (double) values[ keys[ keys.size() - 2 ] ] ) <= CURVE_TOLERANCE )
+        keys.pop_back();
+    for ( size_t k=0; k<keys.size(); ++k )
+    {
+        const UInt32 key = curve.AddKey( times[ keys[ k ] ], values[ keys[ k ] ] );
+        if ( AUDIO::TAudioFxCurve::INVALID_INDEX != key )
+            curve.SetTangentMode( key, MATH::CURVETANGENT_LINEAR );
+    }
+}
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealNiagaraSystemConverter::SampleOverSystemAge( TTimeFunction function, void* context, Float32 horizon, Float32 maxHorizon,
+                                                    AUDIO::TAudioFxCurve& curve, bool& settled )
+{GUCEF_TRACE;
+
+    curve.Clear();
+    settled = true;
+    if ( GUCEF_NULL == function )
+        return false;
+    if ( !( horizon > TickSeconds ) )
+        horizon = TickSeconds;
+    if ( maxHorizon < horizon )
+        maxHorizon = horizon;
+
+    GUCEF::vector< Float32 > times, values;
+    for ( ;; )
+    {
+        const UInt32 count = (UInt32) std::ceil( (double) horizon / (double) TickSeconds );
+        times.clear();
+        values.clear();
+        for ( UInt32 k=0; k<=count; ++k )
+        {
+            const Float32 t = (Float32) k * TickSeconds;
+            Float32 value = 0.0f;
+            if ( !function( context, t, 0.0f, value ) )
+                return false;
+            times.push_back( t );
+            values.push_back( value );
+        }
+
+        // settled: the samples of the last second are all the same
+        settled = true;
+        const UInt32 span = std::min< UInt32 >( count, (UInt32) 60 );
+        for ( UInt32 k=count-span; k<count && settled; ++k )
+            settled = std::fabs( (double) values[ k ] - (double) values[ count ] ) <= CURVE_TOLERANCE;
+        if ( settled || horizon >= maxHorizon )
+            break;
+        horizon = std::min( horizon * 2.0f, maxHorizon );
+    }
+    SimplifySamples( times, values, true, curve );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealNiagaraSystemConverter::SampleAfterStop( TTimeFunction function, void* context, const GUCEF::vector< Float32 >& sampleTimes,
+                                                Float32 fadeSeconds, AUDIO::TAudioFxCurve& curve, bool& separable )
+{GUCEF_TRACE;
+
+    curve.Clear();
+    separable = true;
+    if ( GUCEF_NULL == function || !( fadeSeconds > 0.0f ) )
+        return false;
+
+    GUCEF::vector< Float32 > ages = sampleTimes;
+    if ( ages.empty() )
+        ages.push_back( 0.0f );
+
+    // the value without the fade at each age that has a sound, and the ratio per fade step at the last of them
+    static const UInt32 steps = 8;
+    GUCEF::vector< Float32 > validAges, base;
+    for ( size_t a=0; a<ages.size(); ++a )
+    {
+        Float32 value = 0.0f;
+        if ( !function( context, ages[ a ], 0.0f, value ) )
+            return false;
+        if ( value > 1.0e-4f )
+        {
+            validAges.push_back( ages[ a ] );
+            base.push_back( value );
+        }
+    }
+
+    GUCEF::vector< Float32 > times, ratios;
+    for ( UInt32 j=0; j<=steps; ++j )
+    {
+        const Float32 fade = (Float32) j / (Float32) steps;
+        times.push_back( fade * fadeSeconds );
+        Float32 ratio = 1.0f;
+        if ( !validAges.empty() )
+        {
+            Float32 value = 0.0f;
+            if ( !function( context, validAges.back(), fade, value ) )
+                return false;
+            ratio = value / base.back();
+        }
+        ratios.push_back( ratio );
+    }
+
+    // the ratio must be the same at every age: compare each age with the ratio of the last one
+    for ( UInt32 j=0; j<=steps && separable; ++j )
+    {
+        const Float32 fade = (Float32) j / (Float32) steps;
+        for ( size_t a=0; a+1<validAges.size() && separable; ++a )
+        {
+            Float32 value = 0.0f;
+            if ( !function( context, validAges[ a ], fade, value ) )
+                return false;
+            separable = std::fabs( (double) value - (double) ratios[ j ] * (double) base[ a ] ) <= 1.0e-3;
+        }
+    }
+    SimplifySamples( times, ratios, false, curve );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealNiagaraSystemConverter::RecogniseDeactivationFade( const CORE::CString::StringVector& reads, const CORE::CString::StringVector& writes,
+                                                          CORE::CString& outputName, CORE::CString& durationInput )
+{GUCEF_TRACE;
+
+    bool state = false, time = false, alive = false;
+    UInt32 outputs = 0, durations = 0;
+    CORE::CString output, duration;
+    for ( size_t r=0; r<reads.size(); ++r )
+    {
+        if ( reads[ r ] == "Engine.Owner.ExecutionState|ENiagaraExecutionState" )
+            state = true;
+        else
+        if ( reads[ r ] == "Engine.Time|NiagaraFloat" )
+            time = true;
+        else
+        if ( 0 == reads[ r ].HasSubstr( "Module." ) && reads[ r ].Length() > 20 && reads[ r ].SubstrFromRange( reads[ r ].Length() - 13, reads[ r ].Length() ) == "|NiagaraFloat" )
+        {
+            ++durations;
+            duration = reads[ r ].SubstrFromRange( 7, reads[ r ].Length() - 13 );
+        }
+    }
+    for ( size_t w=0; w<writes.size(); ++w )
+    {
+        if ( writes[ w ] == "DataInstance.Alive|NiagaraBool" )
+            alive = true;
+        else
+        if ( 0 == writes[ w ].HasSubstr( "Output.Module." ) && writes[ w ].Length() > 27 && writes[ w ].SubstrFromRange( writes[ w ].Length() - 13, writes[ w ].Length() ) == "|NiagaraFloat" )
+        {
+            ++outputs;
+            output = writes[ w ].SubstrFromRange( 14, writes[ w ].Length() - 13 );
+        }
+    }
+    if ( !state || !time || !alive || 1 != outputs || 1 != durations )
+        return false;
+    outputName = output;
+    durationInput = duration;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUnrealNiagaraSystemConverter::ApplyVortexVelocity( const CUnrealNiagaraValue& amount, const CUnrealNiagaraValue& vortexAxis, const CORE::CString& moduleName, ASSETCONVERTER::CAssetParticleSystem& out, CORE::CString::StringVector& notes )
+{GUCEF_TRACE;
+
+    // radians per second about the axis at the radius of the spawn shape
+    const bool hasRadius = ASSETCONVERTER::PARTICLESHAPE_POINT != out.shape.type && ASSETCONVERTER::PARTICLESHAPE_BOX != out.shape.type && out.shape.radius > 1e-3f;
+    if ( !hasRadius )
+    {
+        notes.push_back( "the vortex velocity of " + moduleName + " is left out: the spawn shape has no radius to turn the velocity into an orbit" );
+        return;
+    }
+    Float32 axis[ 3 ];
+    for ( UInt32 c=0; c<3; ++c )
+        axis[ c ] = vortexAxis.GetAverage( c );
+    Float32 length = MATH::TFloat32Vector3D( axis[ 0 ], axis[ 1 ], axis[ 2 ] ).GetLength();
+    if ( length < 1e-6f )
+    {
+        axis[ 0 ] = 0.0f; axis[ 1 ] = 0.0f; axis[ 2 ] = 1.0f;
+        length = 1.0f;
+    }
+    ASSETCONVERTER::CAssetParticleCurve* components[ 3 ] = { &out.orbitalVelocity.x, &out.orbitalVelocity.y, &out.orbitalVelocity.z };
+    for ( UInt32 c=0; c<3; ++c )
+    {
+        *components[ c ] = amount.ToCurve( 0 );
+        components[ c ]->Scale( axis[ c ] / ( length * out.shape.radius ) );
+    }
+    out.orbitalVelocity.enabled = true;
+    out.orbitalVelocity.space = ASSETCONVERTER::PARTICLESPACE_LOCAL;
+    notes.push_back( "the vortex velocity of " + moduleName + " is an orbit at the radius of the spawn shape (" + CORE::FloatToString( out.shape.radius ) + ")" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUnrealNiagaraSystemConverter::ApplySpriteSizeDefault( ASSETCONVERTER::CAssetParticleSystem& out, CORE::CString::StringVector& notes )
+{GUCEF_TRACE;
+
+    // a sprite size of 0 is a size no module gave: the default size of the sprite of Niagara is used
+    if ( out.startSize.GetMaximum() > 0.0f )
+        return;
+    out.startSize = ASSETCONVERTER::CAssetParticleCurve( NIAGARA_SPRITE_SIZE );
+    notes.push_back( "the sprite size of " + out.name + " is 0 after its modules: " + CORE::FloatToString( NIAGARA_SPRITE_SIZE ) + " (the default of Niagara) is used" );
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CUnrealNiagaraSystemConverter::MapEmitter( const CUnrealNiagaraEmitterReader& emitter, const CUnrealNiagaraEmitterReader& system, ASSETCONVERTER::CAssetParticleSystem& out, ASSETCONVERTER::CAssetParticleSystem& meshOut, ASSETCONVERTER::CAssetParticleSystem& ribbonOut, CORE::CString::StringVector& notes )
 {GUCEF_TRACE;
@@ -1178,6 +1607,7 @@ CUnrealNiagaraSystemConverter::MapEmitter( const CUnrealNiagaraEmitterReader& em
     out.shape.directionMode = ASSETCONVERTER::PARTICLEDIRECTION_FIXED;
     out.shape.direction[ 0 ] = 0.0f; out.shape.direction[ 1 ] = 0.0f; out.shape.direction[ 2 ] = 1.0f;
     MapLifeCycle( mapping, system, out );
+    emitter.SetLoopDuration( out.duration < ENDLESS_DURATION ? out.duration : 0.0f );
 
     V rate = V::Scalar( 0.0f );
     bool haveRate = false;
@@ -1248,6 +1678,10 @@ CUnrealNiagaraSystemConverter::MapEmitter( const CUnrealNiagaraEmitterReader& em
     out.rateOverTime = rate.ToCurve( 0 );
     if ( !out.bursts.empty() && !haveRate )
         out.explosiveness = 1.0f;
+
+    if ( mapping.vortexVelocitySet )
+        ApplyVortexVelocity( mapping.vortexVelocityAmount, mapping.vortexVelocityAxis, mapping.vortexVelocityModule, out, notes );
+    ApplySpriteSizeDefault( out, notes );
 
     // the particle budget: what the rate and the bursts keep alive at most
     const Float32 lifetime = out.startLifetime.GetMaximum();
@@ -1498,7 +1932,7 @@ CUnrealNiagaraSystemConverter::AddToScene( CUnrealPackage& package, UInt32 syste
                 emitterNode = (Int32) node;
             }
         }
-        const UInt32 sounds = AddSoundEmitters( emitter, user, subject, base.startDelay.GetAverage(), emitterNode, resolver, provider, audioFolder, rootNode, handleName, scene, report );
+        const UInt32 sounds = AddSoundEmitters( emitter, system, user, subject, base.startDelay.GetAverage(), emitterNode, resolver, provider, audioFolder, rootNode, handleName, scene, report );
         if ( 0 == drawn && sounds > 0 )
         {
             ++converted;

@@ -165,6 +165,7 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealPropertyReader
     CORE::CString::StringSet m_reported;
     UInt64 m_elements;
     UInt32 m_propertyCount;
+    bool m_forceTaggedStruct;       /**< the next struct is stored as tagged properties although its type has a binary form */
 };
 
 /*-------------------------------------------------------------------------*/

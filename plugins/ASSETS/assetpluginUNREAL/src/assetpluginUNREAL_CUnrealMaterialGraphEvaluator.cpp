@@ -302,6 +302,7 @@ CUnrealMaterialGraphEvaluator::CUnrealMaterialGraphEvaluator( const CUnrealResol
     , m_column( 0 )
     , m_row( 0 )
     , m_usesSheet( false )
+    , m_landscapeLayer()
     , m_cache()
     , m_depth( 0 )
     , m_unsupported()
@@ -345,6 +346,91 @@ CUnrealMaterialGraphEvaluator::SetSheet( UInt32 tilesX, UInt32 tilesY )
 
     m_tilesX = tilesX > 0 ? tilesX : 1;
     m_tilesY = tilesY > 0 ? tilesY : 1;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUnrealMaterialGraphEvaluator::SetLandscapeLayer( const CORE::CString& layerName )
+{GUCEF_TRACE;
+
+    m_landscapeLayer = layerName;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CUnrealMaterialGraph::SNode*
+CUnrealMaterialGraphEvaluator::AttributesNode( void ) const
+{GUCEF_TRACE;
+
+    CUnrealMaterialGraph::TLinkMap::const_iterator i = m_material.graph.outputs.find( "MaterialAttributes" );
+    if ( i == m_material.graph.outputs.end() || !(*i).second.IsConnected() )
+        return GUCEF_NULL;
+    const CUnrealMaterialGraph::SNode* node = m_material.graph.FindNode( (*i).second.node );
+    return ( GUCEF_NULL != node && "MakeMaterialAttributes" == node->className ) ? node : GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealMaterialGraphEvaluator::LandscapeExpression( const SFrame& frame, const N& node, SValue& out, bool& handled )
+{GUCEF_TRACE;
+
+    handled = true;
+    const CORE::CString& c = node.className;
+    const SValue zero = SValue::Scalar( 0.0f );
+    if ( "LandscapeLayerBlend" == c )
+    {
+        const CORE::CDataNode* layers = node.properties.FindChild( "Layers" );
+        for ( UInt32 i=0; GUCEF_NULL != layers && i<layers->GetNrOfDirectChildNodes(); ++i )
+        {
+            const CORE::CDataNode* name = layers->GetChildAtIndex( i )->FindChild( "LayerName" );
+            if ( GUCEF_NULL != name && name->GetValue().AsString() == m_landscapeLayer )
+                return Link( frame, node, "Layers[" + CORE::UInt32ToString( i ) + "].LayerInput", zero, out );
+        }
+        out = zero;
+        return true;
+    }
+    if ( "LandscapeLayerSample" == c || "LandscapeLayerWeight" == c || "LandscapeLayerSwitch" == c )
+    {
+        const CORE::CDataNode* name = node.properties.FindChild( "ParameterName" );
+        const bool used = GUCEF_NULL != name && name->GetValue().AsString() == m_landscapeLayer;
+        if ( "LandscapeLayerSample" == c )
+        {
+            out = SValue::Scalar( used ? 1.0f : 0.0f );
+            return true;
+        }
+        if ( "LandscapeLayerSwitch" == c )
+            return Link( frame, node, used ? "LayerUsed" : "LayerNotUsed", zero, out );
+        // base + layer * weight
+        SValue base, layer;
+        if ( !Link( frame, node, "Base", zero, base ) )
+            return false;
+        out = base;
+        if ( !used )
+            return true;
+        if ( !Link( frame, node, "Layer", zero, layer ) )
+            return false;
+        out.count = base.count > layer.count ? base.count : layer.count;
+        for ( UInt32 k=0; k<out.count; ++k )
+            out.v[ k ] = base.Get( k ) + layer.Get( k );
+        return true;
+    }
+    if ( "LandscapeLayerCoords" == c )
+    {
+        const Float32 scale = Property( node, "MappingScale", 1.0f );
+        const Float32 inverse = scale > 0.0f ? 1.0f / scale : 1.0f;
+        const Float32 values[ 2 ] = { m_u * inverse, m_v * inverse };
+        out = SValue::Vector( values, 2 );
+        return true;
+    }
+    if ( "LandscapeVisibilityMask" == c )
+    {
+        out = SValue::Scalar( 1.0f );
+        return true;
+    }
+    handled = false;
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -409,6 +495,12 @@ CUnrealMaterialGraphEvaluator::HasOutput( const CORE::CString& output ) const
 {GUCEF_TRACE;
 
     CUnrealMaterialGraph::TLinkMap::const_iterator i = m_material.graph.outputs.find( output );
+    if ( ( i == m_material.graph.outputs.end() || !(*i).second.IsConnected() ) && GUCEF_NULL != AttributesNode() )
+    {
+        // a material that gives its attributes as one bundle: the input of the MakeMaterialAttributes node
+        CUnrealMaterialGraph::TLinkMap::const_iterator attribute = AttributesNode()->inputs.find( output );
+        return attribute != AttributesNode()->inputs.end() && (*attribute).second.IsConnected();
+    }
     return i != m_material.graph.outputs.end() && ( (*i).second.IsConnected() || (*i).second.useConstant );
 }
 
@@ -434,6 +526,14 @@ CUnrealMaterialGraphEvaluator::Evaluate( const CORE::CString& output, Float32 u,
     m_cache.clear();
     m_depth = 0;
     CUnrealMaterialGraph::TLinkMap::const_iterator i = m_material.graph.outputs.find( output );
+    if ( ( i == m_material.graph.outputs.end() || !(*i).second.IsConnected() ) && GUCEF_NULL != AttributesNode() )
+    {
+        CUnrealMaterialGraph::TLinkMap::const_iterator attribute = AttributesNode()->inputs.find( output );
+        if ( attribute == AttributesNode()->inputs.end() || !(*attribute).second.IsConnected() )
+            return Fail( "the attribute " + output + " is not connected" );
+        SFrame attributesFrame = { &m_material.graph, GUCEF_NULL, GUCEF_NULL };
+        return LinkValue( attributesFrame, (*attribute).second, value );
+    }
     if ( i == m_material.graph.outputs.end() )
         return Fail( "the output " + output + " is not there" );
     const CUnrealMaterialGraph::SLink& link = (*i).second;
@@ -582,6 +682,13 @@ CUnrealMaterialGraphEvaluator::Expression( const SFrame& frame, const N& node, I
 {GUCEF_TRACE;
 
     const CORE::CString& c = node.className;
+    if ( !m_landscapeLayer.IsNULLOrEmpty() )
+    {
+        bool handled = false;
+        const bool done = LandscapeExpression( frame, node, out, handled );
+        if ( handled )
+            return done;
+    }
     const SValue zero = SValue::Scalar( 0.0f );
     const SValue one = SValue::Scalar( 1.0f );
     const Float32 uvValues[ 2 ] = { m_u, m_v };
@@ -975,7 +1082,26 @@ CUnrealMaterialGraphEvaluator::Expression( const SFrame& frame, const N& node, I
     }
     if ( "CollectionParameter" == c )
     {
-        Approximate( "parameter collections are 0 (they are set by the game)" );
+        const CORE::CDataNode* collection = node.properties.FindChild( "Collection" );
+        const CORE::CDataNode* name = node.properties.FindChild( "ParameterName" );
+        if ( GUCEF_NULL != collection && GUCEF_NULL != name )
+        {
+            const CORE::CString key = CUnrealResolvedMaterial::CollectionKey( collection->GetAttributeValue( "path" ).AsString(), name->GetValue().AsString() );
+            CUnrealResolvedMaterial::TScalarMap::const_iterator s = m_material.collectionScalars.find( key );
+            if ( s != m_material.collectionScalars.end() )
+            {
+                out = SValue::Scalar( (Float32) (*s).second );
+                return true;
+            }
+            CUnrealResolvedMaterial::TColourMap::const_iterator v = m_material.collectionColours.find( key );
+            if ( v != m_material.collectionColours.end() )
+            {
+                const Float32 values[ 4 ] = { (Float32) (*v).second.r, (Float32) (*v).second.g, (Float32) (*v).second.b, (Float32) (*v).second.a };
+                out = SValue::Vector( values, 4 );
+                return true;
+            }
+        }
+        Approximate( "a parameter collection value that the pack does not hold is 0 (collections are set by the game)" );
         out = zero;
         return true;
     }

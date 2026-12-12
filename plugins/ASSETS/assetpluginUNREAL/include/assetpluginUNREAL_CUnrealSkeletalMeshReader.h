@@ -52,8 +52,9 @@ namespace UNREAL {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Reads a skeletal mesh export. The tagged properties give the LOD infos (screen sizes), the skeleton asset and the
- *  counts of morph targets and sockets. The native data that follows them is read in the order: object guid flag, strip
+ *  Reads a skeletal mesh export. The tagged properties give the LOD infos (screen sizes), the skeleton asset, the
+ *  morph targets (the count and the object references, see CUnrealMorphTargetReader) and the count of sockets. The native data
+ *  that follows them is read in the order: object guid flag, strip
  *  flags, imported bounds, material slots, reference skeleton and the editor LOD models (sections with their vertices, the
  *  indices of the LOD, the bone lists). The editor models hold everything inline and uncompressed; the engine releases
  *  differ in a few fields (the texture streaming data of the material slots, the ray tracing flag of sections, the precision of bone weights,

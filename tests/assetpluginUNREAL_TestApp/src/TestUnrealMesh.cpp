@@ -72,6 +72,11 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALSKELETALMESHREADER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALSKELETALMESHREADER_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALMORPHTARGETREADER_H
+#include "assetpluginUNREAL_CUnrealMorphTargetReader.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALMORPHTARGETREADER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALMORPHTARGETREADER_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALSKELETALMESHCONVERTER_H
 #include "assetpluginUNREAL_CUnrealSkeletalMeshConverter.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALSKELETALMESHCONVERTER_H
@@ -749,6 +754,183 @@ CheckChunkedMesh( const CUnrealSkeletalMesh& mesh )
 
 /*-------------------------------------------------------------------------*/
 
+/** The layout of the MorphTarget export: the custom versions that choose it and what goes wrong */
+struct SMorphSpec
+{
+    Int32 editorVersion;            /**< EditorObjectVersion */
+    Int32 fortniteVersion;          /**< FortniteMainBranchObjectVersion */
+    Int32 specialVersion;           /**< UE5SpecialProjectStreamObjectVersion */
+    bool stripped;                  /**< the LOD model has no deltas, only a count of vertices (needs the special version) */
+    bool declareProperty;           /**< the mesh has the MorphTargets property, else the targets are found by their outer */
+    Int32 deltaCountOverride;       /**< when not negative: the count of deltas written, for damaged data */
+    bool orphanDelta;               /**< a third delta names a vertex that is in no section */
+};
+
+static SMorphSpec
+DefaultMorphSpec( void )
+{
+    SMorphSpec spec = { 40, 59, 8, false, true, -1, false };
+    return spec;
+}
+
+static void
+WriteMorphDelta( CTestByteWriter& w, Float32 px, Float32 py, Float32 pz, Float32 nx, Float32 ny, Float32 nz, UInt32 vertex )
+{
+    w.F32( px ); w.F32( py ); w.F32( pz );
+    w.F32( nx ); w.F32( ny ); w.F32( nz );
+    w.U32( vertex );
+}
+
+/** A package with a skeletal mesh (export 0) and a MorphTarget "Smile" (export 1) whose outer is the mesh */
+static void
+BuildMorphMeshPackage( const SMorphSpec& spec, GUCEF::vector< UInt8 >& bytes )
+{
+    SLayout layout = { true, 7, true, true, true };
+    layout.ue4Package = false;
+    layout.release424 = false;
+    CTestPackageWriter writer( -9, 522, 1018 );
+    writer.customVersions.push_back( CUnrealCustomVersion( CUnrealCustomVersionIds::EditorObjectVersion(), spec.editorVersion ) );
+    writer.customVersions.push_back( CUnrealCustomVersion( CUnrealCustomVersionIds::FortniteMainBranchObjectVersion(), spec.fortniteVersion ) );
+    writer.customVersions.push_back( CUnrealCustomVersion( CUnrealCustomVersionIds::Ue5SpecialProjectStreamObjectVersion(), spec.specialVersion ) );
+    const Int32 scriptPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Script/Engine" );
+    writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "SkeletalMesh" );
+    writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "MorphTarget" );
+    {
+        CTestByteWriter body;
+        writer.BeginBody( body );
+        CTestPropertyWriter props( body, writer.names, writer.ue4, writer.ue5 );
+        if ( spec.declareProperty )
+        {
+            CTestPropertyWriter::SOpen o = props.Begin( "MorphTargets", CTestType( "ArrayProperty", CTestType( "ObjectProperty" ) ) );
+            body.I32( 1 );
+            body.I32( 2 );                          // the export 1: package index 2
+            props.End( o );
+        }
+        props.None();
+        const Int64 scriptEnd = (Int64) body.Size();
+        WriteSkeletalMeshNative( body, writer.names, layout, true );
+        writer.AddExport( -2, 0, "SK_Test", body, scriptEnd );
+    }
+    {
+        CTestByteWriter body;
+        writer.BeginBody( body );
+        CTestPropertyWriter props( body, writer.names, writer.ue4, writer.ue5 );
+        {
+            CTestPropertyWriter::SOpen o = props.Begin( "BaseSkelMesh", CTestType( "ObjectProperty" ) );
+            body.I32( 1 );
+            props.End( o );
+        }
+        props.None();
+        const Int64 scriptEnd = (Int64) body.Size();
+        body.Bool32( false );                       // no object guid
+        body.U8( 0 ); body.U8( 0 );                 // strip flags
+        body.I32( 1 );                              // LOD models
+        const bool hasSections = spec.editorVersion >= 23;
+        const bool hasGenerated = hasSections && spec.fortniteVersion >= 6;
+        const bool hasStrippedFlag = hasGenerated && spec.specialVersion >= 8;
+        UInt32 written = 2;
+        if ( hasStrippedFlag )
+            body.Bool32( spec.stripped );
+        if ( spec.stripped && hasStrippedFlag )
+            body.I32( 7 );
+        else
+        {
+            written = spec.orphanDelta ? 3 : 2;
+            body.I32( spec.deltaCountOverride >= 0 ? spec.deltaCountOverride : (Int32) written );
+            WriteMorphDelta( body, 1.0f, 2.0f, 3.0f, 0.0f, 0.0f, 0.5f, 1 );
+            WriteMorphDelta( body, 0.0f, 0.0f, 10.0f, 0.0f, 0.0f, 0.0f, 5 );
+            if ( spec.orphanDelta )
+                WriteMorphDelta( body, 9.0f, 9.0f, 9.0f, 0.0f, 0.0f, 0.0f, 99 );
+        }
+        body.I32( (Int32) written );                // the count of vertices of the base mesh
+        if ( hasSections )
+        {
+            body.I32( 2 ); body.I32( 0 ); body.I32( 1 );
+            if ( hasGenerated )
+            {
+                body.Bool32( false );
+                if ( spec.fortniteVersion >= 158 )
+                    body.Str( "x.fbx" );
+            }
+        }
+        writer.AddExport( -3, 1, "Smile", body, scriptEnd );
+    }
+    writer.Build( bytes );
+}
+
+/** The two deltas of BuildMorphMeshPackage, as read */
+static bool
+CheckMorphDeltas( const CUnrealSkeletalMesh& mesh, bool orphan )
+{
+    if ( 1 != mesh.morphTargets.size() || "Smile" != mesh.morphTargets[ 0 ].name || 1 != mesh.morphTargets[ 0 ].lods.size() )
+        return false;
+    const CUnrealSkeletalMesh::TMorphDeltaVector& deltas = mesh.morphTargets[ 0 ].lods[ 0 ];
+    if ( deltas.size() != ( orphan ? 3U : 2U ) )
+        return false;
+    return deltas[ 0 ].vertex == 1 && deltas[ 0 ].position[ 0 ] == 1.0f && deltas[ 0 ].position[ 1 ] == 2.0f && deltas[ 0 ].position[ 2 ] == 3.0f && deltas[ 0 ].normal[ 2 ] == 0.5f &&
+           deltas[ 1 ].vertex == 5 && deltas[ 1 ].position[ 2 ] == 10.0f && deltas[ 1 ].normal[ 2 ] == 0.0f;
+}
+
+/** Reads the package of the spec, reads its morph targets and converts the mesh: the checks that every layout must pass */
+static bool
+RunMorphCase( const SMorphSpec& spec )
+{
+    GUCEF::vector< UInt8 > bytes;
+    BuildMorphMeshPackage( spec, bytes );
+    CUnrealPackage package;
+    if ( !package.OpenMemory( &bytes[ 0 ], (UInt32) bytes.size(), "mesh.uasset" ) )
+        return false;
+    CUnrealSkeletalMeshReader meshReader;
+    CUnrealSkeletalMesh mesh;
+    if ( !meshReader.Read( package, 0, mesh ) || ( spec.declareProperty ? 1 != mesh.morphTargetCount || 1 != mesh.morphTargetObjects.size() || 2 != mesh.morphTargetObjects[ 0 ].index : 0 != mesh.morphTargetCount ) )
+        return false;
+    CUnrealMorphTargetReader reader;
+    if ( 1 != reader.ReadAll( package, 0, mesh ) || !CheckMorphDeltas( mesh, spec.orphanDelta ) )
+        return false;
+
+    CAssetScene scene;
+    CConversionReport report;
+    GUCEF::vector< Int32 > slots( 2, -1 );
+    UInt32 rootNode = 0;
+    if ( !CUnrealSkeletalMeshConverter::AddToScene( mesh, slots, scene, report, rootNode ) || 2 != scene.meshes.size() )
+        return false;
+    // LOD 0: both sections have the target, the deltas are in the section of their vertex, local to it
+    const CAssetMesh& lod0 = scene.meshes[ 0 ];
+    if ( 2 != lod0.subMeshes.size() || 1 != lod0.subMeshes[ 0 ].morphTargets.size() || 1 != lod0.subMeshes[ 1 ].morphTargets.size() )
+        return false;
+    const CAssetMorphTarget& first = lod0.subMeshes[ 0 ].morphTargets[ 0 ];
+    const CAssetMorphTarget& second = lod0.subMeshes[ 1 ].morphTargets[ 0 ];
+    if ( "Smile" != first.name || 12 != first.positionDeltas.size() || 12 != first.normalDeltas.size() || 9 != second.positionDeltas.size() )
+        return false;
+    for ( size_t i=0; i<12; ++i )
+    {
+        const Float32 expected = 3 == i ? 1.0f : ( 4 == i ? 2.0f : ( 5 == i ? 3.0f : 0.0f ) );
+        if ( first.positionDeltas[ i ] != expected || first.normalDeltas[ i ] != ( 5 == i ? 0.5f : 0.0f ) )
+            return false;
+    }
+    for ( size_t i=0; i<9; ++i )
+        if ( second.positionDeltas[ i ] != ( 5 == i ? 10.0f : 0.0f ) )
+            return false;
+    // LOD 1 has no morph data in the source: no targets, and one approximation for the mesh
+    if ( !scene.meshes[ 1 ].subMeshes[ 0 ].morphTargets.empty() || 1 != CountReportItems( report, REPORTITEM_APPROXIMATION, "morph targets exist only on LOD 0" ) )
+        return false;
+    return ( spec.orphanDelta ? 1U : 0U ) == CountReportItems( report, REPORTITEM_WARNING, "name a vertex that is in no section" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+BuildSyntheticSkeletalMeshPackage( GUCEF::vector< UInt8 >& bytes )
+{GUCEF_TRACE;
+
+    SLayout layout = SLayout();
+    layout.doubles = true;
+    layout.materialSlotWords = 5;
+    BuildMeshPackage( -9, 522, 1018, layout, bytes );
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformUnrealMeshTests( void )
 {GUCEF_TRACE;
@@ -1293,6 +1475,146 @@ PerformUnrealMeshTests( void )
             }
         }
         GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "Damaged skeletal meshes: " << survived << " of 400 variants still read as consistent meshes" );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Morph: the MorphTarget of a UE 5.0 package is read and becomes a target on every submesh of LOD 0, none on LOD 1" )
+    try
+    {
+        ASSERT_TRUE( RunMorphCase( DefaultMorphSpec() ) );
+        // the targets are found by their outer when the mesh has no MorphTargets property
+        SMorphSpec byOuter = DefaultMorphSpec();
+        byOuter.declareProperty = false;
+        ASSERT_TRUE( RunMorphCase( byOuter ) );
+        // deltas of vertices that are in no section are counted and reported once
+        SMorphSpec orphan = DefaultMorphSpec();
+        orphan.orphanDelta = true;
+        ASSERT_TRUE( RunMorphCase( orphan ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Morph: the layout without section indices and flags (EditorObjectVersion 22) is read" )
+    try
+    {
+        SMorphSpec spec = DefaultMorphSpec();
+        spec.editorVersion = 22;
+        ASSERT_TRUE( RunMorphCase( spec ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Morph: the layout with section indices but no generated flag and no stripped flag (FortniteMainBranchObjectVersion 5) is read" )
+    try
+    {
+        SMorphSpec spec = DefaultMorphSpec();
+        spec.fortniteVersion = 5;
+        ASSERT_TRUE( RunMorphCase( spec ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Morph: the layout with the source file name (FortniteMainBranchObjectVersion 158) is read" )
+    try
+    {
+        SMorphSpec spec = DefaultMorphSpec();
+        spec.fortniteVersion = 158;
+        ASSERT_TRUE( RunMorphCase( spec ) );
+        // without the stripped flag (UE5SpecialProjectStreamObjectVersion 7) the same bytes without that flag
+        spec.specialVersion = 7;
+        ASSERT_TRUE( RunMorphCase( spec ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Morph: a LOD model whose deltas are stripped for cooking gives a target without deltas and a note" )
+    try
+    {
+        SMorphSpec spec = DefaultMorphSpec();
+        spec.stripped = true;
+        GUCEF::vector< UInt8 > bytes;
+        BuildMorphMeshPackage( spec, bytes );
+        CUnrealPackage package;
+        ASSERT_TRUE( package.OpenMemory( &bytes[ 0 ], (UInt32) bytes.size(), "mesh.uasset" ) );
+        CUnrealSkeletalMeshReader meshReader;
+        CUnrealSkeletalMesh mesh;
+        ASSERT_TRUE( meshReader.Read( package, 0, mesh ) );
+        CUnrealMorphTargetReader reader;
+        ASSERT_TRUE( 1 == reader.ReadAll( package, 0, mesh ) );
+        ASSERT_TRUE( 1 == mesh.morphTargets.size() && 1 == mesh.morphTargets[ 0 ].lods.size() && mesh.morphTargets[ 0 ].lods[ 0 ].empty() );
+        ASSERT_TRUE( 1 == reader.GetNotes().size() && reader.GetNotes()[ 0 ].HasSubstr( "stripped for cooking" ) >= 0 );
+        CAssetScene scene;
+        CConversionReport report;
+        GUCEF::vector< Int32 > slots( 2, -1 );
+        UInt32 rootNode = 0;
+        ASSERT_TRUE( CUnrealSkeletalMeshConverter::AddToScene( mesh, slots, scene, report, rootNode ) );
+        ASSERT_TRUE( 1 == scene.meshes[ 0 ].subMeshes[ 0 ].morphTargets.size() && 12 == scene.meshes[ 0 ].subMeshes[ 0 ].morphTargets[ 0 ].positionDeltas.size() );
+        ASSERT_TRUE( 0.0f == scene.meshes[ 0 ].subMeshes[ 0 ].morphTargets[ 0 ].positionDeltas[ 4 ] );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Morph: a damaged count of deltas fails cleanly and the mesh still converts without targets" )
+    try
+    {
+        SMorphSpec spec = DefaultMorphSpec();
+        spec.deltaCountOverride = 1000000;
+        GUCEF::vector< UInt8 > bytes;
+        BuildMorphMeshPackage( spec, bytes );
+        CUnrealPackage package;
+        ASSERT_TRUE( package.OpenMemory( &bytes[ 0 ], (UInt32) bytes.size(), "mesh.uasset" ) );
+        CUnrealMorphTargetReader reader;
+        CUnrealSkeletalMesh::SMorphTarget target;
+        ASSERT_FALSE( reader.Read( package, 1, target ) );
+        ASSERT_TRUE( reader.GetError().HasSubstr( "cannot be read" ) >= 0 );
+        CUnrealSkeletalMeshReader meshReader;
+        CUnrealSkeletalMesh mesh;
+        ASSERT_TRUE( meshReader.Read( package, 0, mesh ) );
+        ASSERT_TRUE( 0 == reader.ReadAll( package, 0, mesh ) && mesh.morphTargets.empty() );
+        ASSERT_TRUE( 1 == reader.GetNotes().size() );
+        CAssetScene scene;
+        CConversionReport report;
+        GUCEF::vector< Int32 > slots( 2, -1 );
+        UInt32 rootNode = 0;
+        ASSERT_TRUE( CUnrealSkeletalMeshConverter::AddToScene( mesh, slots, scene, report, rootNode ) );
+        ASSERT_TRUE( scene.meshes[ 0 ].subMeshes[ 0 ].morphTargets.empty() && 0 == CountReportItems( report, REPORTITEM_APPROXIMATION, "morph targets exist only on LOD 0" ) );
+        // truncations of the export never crash and never read wrongly
+        GUCEF::vector< UInt8 > good;
+        BuildMorphMeshPackage( DefaultMorphSpec(), good );
+        CUnrealPackage original;
+        ASSERT_TRUE( original.OpenMemory( &good[ 0 ], (UInt32) good.size(), "mesh.uasset" ) );
+        const UInt64 morphStart = (UInt64) original.GetExports()[ 1 ].serialOffset;
+        for ( UInt32 variant=0; variant<60; ++variant )
+        {
+            GUCEF::vector< UInt8 > damaged( good );
+            damaged.resize( morphStart + ( ( good.size() - morphStart ) * variant ) / 60 );
+            CUnrealPackage cut;
+            if ( !cut.OpenMemory( &damaged[ 0 ], (UInt32) damaged.size(), "mesh.uasset" ) || cut.GetExports().size() < 2 )
+                continue;
+            CUnrealMorphTargetReader cutReader;
+            CUnrealSkeletalMesh::SMorphTarget cutTarget;
+            if ( cutReader.Read( cut, 1, cutTarget ) )
+                ASSERT_TRUE( cutTarget.lods.size() <= 1 );
+        }
     }
     catch ( ... )
     {

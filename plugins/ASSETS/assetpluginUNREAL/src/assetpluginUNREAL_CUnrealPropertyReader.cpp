@@ -36,6 +36,11 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALPROPERTYREADER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALPROPERTYREADER_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALMOVIESCENECHANNEL_H
+#include "assetpluginUNREAL_CUnrealMovieSceneChannel.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALMOVIESCENECHANNEL_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALMOVIESCENECHANNEL_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -63,6 +68,7 @@ CUnrealPropertyReader::CUnrealPropertyReader( const CUnrealPackage& package )
     , m_unknown()
     , m_reported()
     , m_elements( 0 )
+    , m_forceTaggedStruct( false )
     , m_propertyCount( 0 )
 {GUCEF_TRACE;
 
@@ -81,6 +87,7 @@ CUnrealPropertyReader::CUnrealPropertyReader( const CUnrealNameTable& names, con
     , m_unknown()
     , m_reported()
     , m_elements( 0 )
+    , m_forceTaggedStruct( false )
     , m_propertyCount( 0 )
 {GUCEF_TRACE;
 
@@ -225,7 +232,7 @@ CUnrealPropertyReader::ReadTags( CUnrealArchiveReader& reader, CORE::CDataNode& 
         const UInt64 dataEnd = reader.GetPosition() + (UInt64) tag.size;
         const UInt64 previousEnd = reader.NarrowEnd( dataEnd );
         const EKind kind = GetKind( tag.type.GetName() );
-        const bool unknownBinaryStruct = K_STRUCT == kind && tag.hasBinaryOrNativeSerialize && !tag.isClassic && !CUnrealNativeStructs::IsNative( tag.structName );
+        const bool unknownBinaryStruct = K_STRUCT == kind && tag.hasBinaryOrNativeSerialize && !tag.isClassic && !CUnrealNativeStructs::IsNative( tag.structName ) && !CUnrealMovieSceneChannel::IsChannelStruct( tag.structName );
         if ( K_UNKNOWN == kind || tag.skippedSerialize || unknownBinaryStruct )
         {
             if ( K_UNKNOWN == kind || unknownBinaryStruct )
@@ -322,6 +329,45 @@ CUnrealPropertyReader::ReadText( CUnrealArchiveReader& reader, CORE::CDataNode& 
         node.SetAttribute( CORE::CString( "key" ), CORE::CVariant( key ) );
     }
     else
+    if ( 1 == history || 2 == history || 3 == history )
+    {
+        // a format text: the format itself, then the arguments (named, ordered or by argument name); the value is the format
+        CORE::CDataNode source( "source" );
+        if ( !ReadText( reader, source ) )
+            return false;
+        text = source.GetValue().AsString( CORE::CString::Empty, true );
+        const Int32 count = reader.ReadInt32();
+        if ( reader.HasError() || count < 0 || count > 1024 || !reader.CheckCount( (UInt64) count, 2, "text format arguments" ) )
+            return reader.SetError( "A format text with " + CORE::Int32ToString( count ) + " arguments" );
+        for ( Int32 a=0; a<count; ++a )
+        {
+            if ( 2 != history )
+            {
+                CORE::CString argumentName;
+                reader.ReadString( argumentName );
+            }
+            // the value of an argument: its type, then an integer, a float, a text or a gender
+            const Int8 valueType = reader.ReadInt8();
+            switch ( valueType )
+            {
+                case 0: case 1: reader.ReadUInt64(); break;
+                case 2: reader.ReadFloat32(); break;
+                case 3: reader.ReadFloat64(); break;
+                case 4:
+                {
+                    CORE::CDataNode argument( "argument" );
+                    if ( !ReadText( reader, argument ) )
+                        return false;
+                    break;
+                }
+                case 5: reader.ReadUInt8(); break;
+                default: return reader.SetError( "A text format argument of the type " + CORE::Int32ToString( valueType ) );
+            }
+            if ( reader.HasError() )
+                return false;
+        }
+    }
+    else
         return reader.SetError( "Text history type " + CORE::Int32ToString( history ) + " is not supported" );
     node.SetValue( CORE::CVariant( text ) );
     return !reader.HasError();
@@ -340,7 +386,7 @@ CUnrealPropertyReader::ReadStruct( CUnrealArchiveReader& reader, const CORE::CSt
         return ReadNiagaraVariable( reader, structName, node, depth );
     if ( native )
     {
-        if ( !CUnrealNativeStructs::IsNative( structName ) && !CUnrealNativeStructs::IsBinaryMaterialInput( structName, declaredSize ) )
+        if ( !CUnrealNativeStructs::IsNative( structName ) && !CUnrealNativeStructs::IsBinaryMaterialInput( structName, declaredSize ) && !CUnrealMovieSceneChannel::IsChannelStruct( structName ) )
             return reader.SetError( "Struct " + structName + " has a binary form that is not known" );
         return CUnrealNativeStructs::Read( reader, structName, *m_names, *m_versions, m_softPaths, declaredSize, node );
     }
@@ -509,7 +555,10 @@ CUnrealPropertyReader::ReadValue( CUnrealArchiveReader& reader, const CUnrealPro
             const CORE::CString structName = GUCEF_NULL != tag ? tag->structName : type.GetParameterName( 0 );
             const bool classicLayout = !m_versions->IsAtLeast( UE5_PROPERTY_TAG_COMPLETE_TYPE_NAME );
             const Int64 declared = GUCEF_NULL != tag ? (Int64) tag->size : -1;
-            const bool native = CUnrealNativeStructs::IsBinaryMaterialInput( structName, declared ) || ( classicLayout ? CUnrealNativeStructs::IsNative( structName ) : nativeHint );
+            const bool nativeChannel = CUnrealMovieSceneChannel::IsChannelStruct( structName ) && CUnrealMovieSceneChannel::IsNativeSerialized( *m_versions );
+            const bool forceTagged = m_forceTaggedStruct;
+            m_forceTaggedStruct = false;
+            const bool native = !forceTagged && ( CUnrealNativeStructs::IsBinaryMaterialInput( structName, declared ) || ( classicLayout ? ( CUnrealNativeStructs::IsNative( structName ) || nativeChannel ) : nativeHint ) );
             return ReadStruct( reader, structName, native, GUCEF_NULL != tag ? tag->size : -1, node, depth );
         }
         case K_ARRAY: case K_SET: case K_MAP: case K_OPTIONAL:
@@ -681,6 +730,7 @@ CUnrealPropertyReader::ReadContainer( CUnrealArchiveReader& reader, const CUnrea
         return true;
     }
 
+    const UInt64 containerStart = reader.GetPosition();
     const bool isMap = K_MAP == kind;
     const CUnrealPropertyTypeName keyType = type.GetParameter( 0 );
     const CUnrealPropertyTypeName valueType = isMap ? type.GetParameter( 1 ) : CUnrealPropertyTypeName();
@@ -715,15 +765,31 @@ CUnrealPropertyReader::ReadContainer( CUnrealArchiveReader& reader, const CUnrea
     // the classic layout of an array of structs puts one tag in front of the elements that names the struct
     CUnrealPropertyTypeName elementType = keyType;
     bool bytesAreNames = false;
+    bool taggedElements = false;
     if ( tagIsClassic && K_ARRAY == kind && K_STRUCT == keyKind )
     {
+        // the tag in front of the elements names the struct; older packages have none and start with the tagged properties of the first element
+        const UInt64 beforeInnerTag = reader.GetPosition();
         CUnrealPropertyTag innerTag;
         bool isNone = false;
-        if ( !innerTag.Read( reader, *m_names, *m_versions, m_limits, isNone ) || isNone )
-            return reader.SetError( "The tag of the struct elements of an array is not valid" );
+        const bool innerTagRead = innerTag.Read( reader, *m_names, *m_versions, m_limits, isNone ) && !isNone;
+        if ( !innerTagRead || ( GUCEF_NULL != tag && ( innerTag.name != tag->name || "StructProperty" != innerTag.type.GetName() ) ) )
+        {
+            reader.ClearError();
+            reader.Seek( beforeInnerTag );
+            innerTag = CUnrealPropertyTag();
+        }
         elementType = CUnrealPropertyTypeName();
         elementType.AddNode( "StructProperty", 1 );
         elementType.AddNode( innerTag.structName, 0 );
+
+        // a struct that has a binary form can be stored as tagged properties: the size of the array tells which one the elements are
+        if ( GUCEF_NULL != tag && CUnrealNativeStructs::IsNative( innerTag.structName ) )
+        {
+            const UInt32 fixedSize = CUnrealNativeStructs::GetFixedSize( innerTag.structName, *m_versions );
+            const Int64 elementsBytes = (Int64) tag->size - (Int64) ( reader.GetPosition() - containerStart );
+            taggedElements = fixedSize > 0 && elementsBytes != (Int64) count * (Int64) fixedSize;
+        }
     }
     if ( GUCEF_NULL != tag && K_BYTE == keyKind && count > 0 && !isMap )
     {
@@ -732,7 +798,7 @@ CUnrealPropertyReader::ReadContainer( CUnrealArchiveReader& reader, const CUnrea
     }
 
     // long arrays of plain numbers are kept as one block of bytes, as they are in the file, instead of a node for every element
-    if ( K_ARRAY == kind && count > (Int32) PackedArrayThreshold )
+    if ( K_ARRAY == kind && count > (Int32) PackedArrayThreshold && !taggedElements )
     {
         UInt32 elementBytes = 0;
         switch ( keyKind )
@@ -783,8 +849,13 @@ CUnrealPropertyReader::ReadContainer( CUnrealArchiveReader& reader, const CUnrea
                 return false;
         }
         else
-        if ( !ReadValue( reader, GUCEF_NULL, elementType, keyKind, bytesAreNames, nativeHint, *element, depth + 1 ) )
-            return false;
+        {
+            m_forceTaggedStruct = taggedElements;
+            const bool ok = ReadValue( reader, GUCEF_NULL, elementType, keyKind, bytesAreNames, nativeHint, *element, depth + 1 );
+            m_forceTaggedStruct = false;
+            if ( !ok )
+                return false;
+        }
     }
     return !reader.HasError();
 }

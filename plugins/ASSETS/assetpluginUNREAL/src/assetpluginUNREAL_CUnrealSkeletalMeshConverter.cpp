@@ -140,6 +140,75 @@ BuildSubMesh( const CUnrealSkeletalMesh::SLod& lod, const CUnrealSkeletalMesh::S
 
 /*-------------------------------------------------------------------------*/
 
+/** Whether the source has morph data (possibly empty, as a stripped model is) for the LOD: then every target is written on the LOD, the glTF rule that all primitives have the same targets */
+static bool
+HasMorphData( const CUnrealSkeletalMesh& mesh, size_t lodIndex )
+{GUCEF_TRACE;
+
+    for ( size_t t=0; t<mesh.morphTargets.size(); ++t )
+        if ( lodIndex < mesh.morphTargets[ t ].lods.size() )
+            return true;
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Gives every submesh of the LOD every morph target of the mesh, with the deltas of the vertices of its section: the vertex of a
+ *  delta counts across the sections of the LOD, so it is made local by the base vertex of the section. Returns the number of
+ *  deltas that are in no section of the LOD. The deltas stay in the units and axes of the engine, as the vertices do.
+ */
+static UInt64
+AddMorphTargets( const CUnrealSkeletalMesh& mesh, size_t lodIndex, const GUCEF::vector< Int32 >& subMeshOfSection, ASSETCONVERTER::CAssetMesh& assetMesh )
+{GUCEF_TRACE;
+
+    const CUnrealSkeletalMesh::SLod& lod = mesh.lods[ lodIndex ];
+    UInt64 orphans = 0;
+    for ( size_t t=0; t<mesh.morphTargets.size(); ++t )
+    {
+        const CUnrealSkeletalMesh::SMorphTarget& source = mesh.morphTargets[ t ];
+        for ( size_t m=0; m<assetMesh.subMeshes.size(); ++m )
+        {
+            ASSETCONVERTER::CAssetMorphTarget target;
+            target.name = source.name;
+            const size_t floats = (size_t) assetMesh.subMeshes[ m ].GetVertexCount() * 3;
+            target.positionDeltas.assign( floats, 0.0f );
+            target.normalDeltas.assign( floats, 0.0f );
+            assetMesh.subMeshes[ m ].morphTargets.push_back( target );
+        }
+        if ( lodIndex >= source.lods.size() )
+            continue;
+        const CUnrealSkeletalMesh::TMorphDeltaVector& deltas = source.lods[ lodIndex ];
+        for ( size_t d=0; d<deltas.size(); ++d )
+        {
+            const CUnrealSkeletalMesh::SMorphDelta& delta = deltas[ d ];
+            bool placed = false;
+            for ( size_t s=0; s<lod.sections.size(); ++s )
+            {
+                const CUnrealSkeletalMesh::SSection& section = lod.sections[ s ];
+                if ( delta.vertex < section.baseVertexIndex || delta.vertex - section.baseVertexIndex >= section.vertices.size() )
+                    continue;
+                placed = true;
+                if ( subMeshOfSection[ s ] < 0 )
+                    break;
+                ASSETCONVERTER::CAssetMorphTarget& target = assetMesh.subMeshes[ (size_t) subMeshOfSection[ s ] ].morphTargets[ t ];
+                const size_t local = (size_t) ( delta.vertex - section.baseVertexIndex ) * 3;
+                for ( UInt32 c=0; c<3; ++c )
+                {
+                    target.positionDeltas[ local + c ] = delta.position[ c ];
+                    target.normalDeltas[ local + c ] = delta.normal[ c ];
+                }
+                break;
+            }
+            if ( !placed )
+                ++orphans;
+        }
+    }
+    return orphans;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CUnrealSkeletalMeshConverter::AddSkeleton( const CUnrealReferenceSkeleton& skeleton    ,
                                            const CORE::CString& skinName               ,
@@ -213,21 +282,32 @@ CUnrealSkeletalMeshConverter::AddMeshNodes( const CUnrealSkeletalMesh& mesh     
     group.name = mesh.name;
     bool anyScreenSize = false;
     UInt32 sectionsWithMasks = 0;
+    UInt32 lodsWithoutMorphs = 0;
+    UInt64 orphanDeltas = 0;
     for ( size_t l=0; l<mesh.lods.size(); ++l )
     {
         const CUnrealSkeletalMesh::SLod& lod = mesh.lods[ l ];
         ASSETCONVERTER::CAssetMesh assetMesh;
         assetMesh.name = mesh.lods.size() > 1 ? mesh.name + "_LOD" + CORE::UInt32ToString( (UInt32) l ) : mesh.name;
+        GUCEF::vector< Int32 > subMeshOfSection( lod.sections.size(), -1 );
         for ( size_t s=0; s<lod.sections.size(); ++s )
         {
             const CUnrealSkeletalMesh::SSection& section = lod.sections[ s ];
             if ( section.disabled || 0 == section.triangleCount )
                 continue;
+            subMeshOfSection[ s ] = (Int32) assetMesh.subMeshes.size();
             ASSETCONVERTER::CAssetSubMesh subMesh;
             const Int32 material = section.materialIndex < slotMaterials.size() ? slotMaterials[ section.materialIndex ] : -1;
             if ( BuildSubMesh( lod, section, material, lod.uvSetCount, jointMap, subMesh ) && 0 == l )
                 ++sectionsWithMasks;
             assetMesh.subMeshes.push_back( subMesh );
+        }
+        if ( !mesh.morphTargets.empty() )
+        {
+            if ( HasMorphData( mesh, l ) )
+                orphanDeltas += AddMorphTargets( mesh, l, subMeshOfSection, assetMesh );
+            else
+                ++lodsWithoutMorphs;
         }
         scene.meshes.push_back( assetMesh );
 
@@ -244,6 +324,10 @@ CUnrealSkeletalMeshConverter::AddMeshNodes( const CUnrealSkeletalMesh& mesh     
         if ( !anyScreenSize )
             report.AddApproximation( SourceName, mesh.name, "the mesh states no screen sizes for its LODs: the levels are in the order of the LODs" );
     }
+    if ( lodsWithoutMorphs > 0 )
+        report.AddApproximation( SourceName, mesh.name, "morph targets exist only on LOD 0: they vanish at distance (" + CORE::UInt32ToString( lodsWithoutMorphs ) + " LOD(s) of the mesh have no morph data in the source)" );
+    if ( orphanDeltas > 0 )
+        report.AddWarning( SourceName, mesh.name, CORE::UInt64ToString( orphanDeltas ) + " morph target deltas name a vertex that is in no section of the LOD: left out" );
     if ( sectionsWithMasks > 0 )
         report.AddInfo( SourceName, mesh.name, CORE::UInt32ToString( sectionsWithMasks ) + " section(s) have vertex colours: they are masks for the material of the engine, not colours: kept as the masks of the vertices (glTF attribute _MASK_0), not as their colours" );
     report.AddInfo( SourceName, mesh.name, "Skeletal mesh with " + CORE::UInt64ToString( mesh.skeleton.GetBones().size() ) + " bones, " + CORE::UInt64ToString( mesh.lods.size() ) + " LODs, LOD 0 with " +

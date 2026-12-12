@@ -24,21 +24,62 @@ LOCAL_MODULE_FILENAME := libassetpluginUNREAL
 LOCAL_SRC_FILES := \
   src/assetpluginUNREAL.cpp \
   src/assetpluginUNREAL_COodleToolProvider.cpp \
+  src/assetpluginUNREAL_CUnrealAnimBlueprint.cpp \
+  src/assetpluginUNREAL_CUnrealAnimBlueprintConverter.cpp \
+  src/assetpluginUNREAL_CUnrealAnimBlueprintReader.cpp \
+  src/assetpluginUNREAL_CUnrealAnimSequence.cpp \
+  src/assetpluginUNREAL_CUnrealAnimSequenceConverter.cpp \
+  src/assetpluginUNREAL_CUnrealAnimSequenceReader.cpp \
+  src/assetpluginUNREAL_CUnrealAnimSequencerModelReader.cpp \
   src/assetpluginUNREAL_CUnrealArchiveReader.cpp \
+  src/assetpluginUNREAL_CUnrealBlendSpace.cpp \
+  src/assetpluginUNREAL_CUnrealBlendSpaceConverter.cpp \
+  src/assetpluginUNREAL_CUnrealBlendSpaceReader.cpp \
+  src/assetpluginUNREAL_CUnrealBlueprint.cpp \
+  src/assetpluginUNREAL_CUnrealBlueprintConverter.cpp \
+  src/assetpluginUNREAL_CUnrealBlueprintReader.cpp \
+  src/assetpluginUNREAL_CUnrealBodySetup.cpp \
+  src/assetpluginUNREAL_CUnrealBodySetupReader.cpp \
   src/assetpluginUNREAL_CUnrealCapabilities.cpp \
+  src/assetpluginUNREAL_CUnrealCascade.cpp \
+  src/assetpluginUNREAL_CUnrealCascadeConverter.cpp \
+  src/assetpluginUNREAL_CUnrealCascadeReader.cpp \
   src/assetpluginUNREAL_CUnrealCharacterAssembler.cpp \
+  src/assetpluginUNREAL_CUnrealCollisionConverter.cpp \
   src/assetpluginUNREAL_CUnrealCompressedBuffer.cpp \
   src/assetpluginUNREAL_CUnrealCompressedBufferHeader.cpp \
+  src/assetpluginUNREAL_CUnrealControlRigConverter.cpp \
   src/assetpluginUNREAL_CUnrealCustomVersion.cpp \
   src/assetpluginUNREAL_CUnrealCustomVersionIds.cpp \
   src/assetpluginUNREAL_CUnrealDeltaTextureDecoder.cpp \
+  src/assetpluginUNREAL_CUnrealDistribution.cpp \
   src/assetpluginUNREAL_CUnrealEdGraphPins.cpp \
+  src/assetpluginUNREAL_CUnrealEdGraphPinsLegacy.cpp \
   src/assetpluginUNREAL_CUnrealEditorBulkData.cpp \
+  src/assetpluginUNREAL_CUnrealEnvironmentConverter.cpp \
+  src/assetpluginUNREAL_CUnrealExportPropertyCache.cpp \
+  src/assetpluginUNREAL_CUnrealFoliageActorReader.cpp \
+  src/assetpluginUNREAL_CUnrealFoliageConverter.cpp \
+  src/assetpluginUNREAL_CUnrealFoliageTypeReader.cpp \
   src/assetpluginUNREAL_CUnrealGuid.cpp \
   src/assetpluginUNREAL_CUnrealHiddenFaceMap.cpp \
+  src/assetpluginUNREAL_CUnrealIkRigReader.cpp \
   src/assetpluginUNREAL_CUnrealImporter.cpp \
+  src/assetpluginUNREAL_CUnrealInstancedMeshReader.cpp \
+  src/assetpluginUNREAL_CUnrealLandscapeAssembler.cpp \
+  src/assetpluginUNREAL_CUnrealLandscapeConverter.cpp \
+  src/assetpluginUNREAL_CUnrealLandscapeLayerBaker.cpp \
+  src/assetpluginUNREAL_CUnrealLandscapeMaterialReader.cpp \
+  src/assetpluginUNREAL_CUnrealLandscapeReader.cpp \
+  src/assetpluginUNREAL_CUnrealLandscapeSection.cpp \
   src/assetpluginUNREAL_CUnrealLegacyBulkData.cpp \
   src/assetpluginUNREAL_CUnrealLegacyPayloadReader.cpp \
+  src/assetpluginUNREAL_CUnrealLevel.cpp \
+  src/assetpluginUNREAL_CUnrealLevelConverter.cpp \
+  src/assetpluginUNREAL_CUnrealLevelReader.cpp \
+  src/assetpluginUNREAL_CUnrealLevelSequenceBinder.cpp \
+  src/assetpluginUNREAL_CUnrealLevelSequenceConverter.cpp \
+  src/assetpluginUNREAL_CUnrealLightConverter.cpp \
   src/assetpluginUNREAL_CUnrealMaterialGraph.cpp \
   src/assetpluginUNREAL_CUnrealMaterialGraphEvaluator.cpp \
   src/assetpluginUNREAL_CUnrealMaterialImporter.cpp \
@@ -47,6 +88,13 @@ LOCAL_SRC_FILES := \
   src/assetpluginUNREAL_CUnrealMeshDescription.cpp \
   src/assetpluginUNREAL_CUnrealMetaHumanCharacter.cpp \
   src/assetpluginUNREAL_CUnrealMetaHumanTextures.cpp \
+  src/assetpluginUNREAL_CUnrealModel.cpp \
+  src/assetpluginUNREAL_CUnrealModelConverter.cpp \
+  src/assetpluginUNREAL_CUnrealModelReader.cpp \
+  src/assetpluginUNREAL_CUnrealMorphTargetReader.cpp \
+  src/assetpluginUNREAL_CUnrealMovieScene.cpp \
+  src/assetpluginUNREAL_CUnrealMovieSceneChannel.cpp \
+  src/assetpluginUNREAL_CUnrealMovieSceneReader.cpp \
   src/assetpluginUNREAL_CUnrealNameTable.cpp \
   src/assetpluginUNREAL_CUnrealNativeStructs.cpp \
   src/assetpluginUNREAL_CUnrealNiagaraEmitterReader.cpp \
@@ -68,6 +116,9 @@ LOCAL_SRC_FILES := \
   src/assetpluginUNREAL_CUnrealPayloadReference.cpp \
   src/assetpluginUNREAL_CUnrealPayloadTocEntry.cpp \
   src/assetpluginUNREAL_CUnrealPngWriter.cpp \
+  src/assetpluginUNREAL_CUnrealPoseAsset.cpp \
+  src/assetpluginUNREAL_CUnrealPoseAssetConverter.cpp \
+  src/assetpluginUNREAL_CUnrealPoseAssetReader.cpp \
   src/assetpluginUNREAL_CUnrealPresentationHints.cpp \
   src/assetpluginUNREAL_CUnrealPropertyReader.cpp \
   src/assetpluginUNREAL_CUnrealPropertyTag.cpp \
@@ -75,21 +126,36 @@ LOCAL_SRC_FILES := \
   src/assetpluginUNREAL_CUnrealReaderLimits.cpp \
   src/assetpluginUNREAL_CUnrealReferenceSkeleton.cpp \
   src/assetpluginUNREAL_CUnrealResolvedMaterial.cpp \
+  src/assetpluginUNREAL_CUnrealRetargeterReader.cpp \
+  src/assetpluginUNREAL_CUnrealRigConverter.cpp \
+  src/assetpluginUNREAL_CUnrealRigProgramCompiler.cpp \
+  src/assetpluginUNREAL_CUnrealRigVMLinkReader.cpp \
+  src/assetpluginUNREAL_CUnrealRigVMModel.cpp \
+  src/assetpluginUNREAL_CUnrealRigVMModelReader.cpp \
+  src/assetpluginUNREAL_CUnrealSceneAssetCache.cpp \
   src/assetpluginUNREAL_CUnrealSkeletalMesh.cpp \
   src/assetpluginUNREAL_CUnrealSkeletalMeshConverter.cpp \
+  src/assetpluginUNREAL_CUnrealSkeletalMeshLodSettingsReader.cpp \
   src/assetpluginUNREAL_CUnrealSkeletalMeshReader.cpp \
   src/assetpluginUNREAL_CUnrealSkeletonReader.cpp \
+  src/assetpluginUNREAL_CUnrealSocketReader.cpp \
   src/assetpluginUNREAL_CUnrealSoftObjectPath.cpp \
   src/assetpluginUNREAL_CUnrealSoundCueConverter.cpp \
   src/assetpluginUNREAL_CUnrealSoundWaveReader.cpp \
+  src/assetpluginUNREAL_CUnrealSplineMeshDeformer.cpp \
+  src/assetpluginUNREAL_CUnrealSplineMeshParams.cpp \
   src/assetpluginUNREAL_CUnrealStaticMesh.cpp \
   src/assetpluginUNREAL_CUnrealStaticMeshConverter.cpp \
   src/assetpluginUNREAL_CUnrealStaticMeshReader.cpp \
   src/assetpluginUNREAL_CUnrealStripDataFlags.cpp \
   src/assetpluginUNREAL_CUnrealTextureConverter.cpp \
+  src/assetpluginUNREAL_CUnrealTextureCubeConverter.cpp \
   src/assetpluginUNREAL_CUnrealTextureReader.cpp \
+  src/assetpluginUNREAL_CUnrealTransformMath.cpp \
+  src/assetpluginUNREAL_CUnrealTransitionRule.cpp \
   src/assetpluginUNREAL_CUnrealVersionContext.cpp \
-  src/assetpluginUNREAL_CUnrealWardrobeItem.cpp
+  src/assetpluginUNREAL_CUnrealWardrobeItem.cpp \
+  src/assetpluginUNREAL_CUnrealWindDescriptor.cpp
 
 LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/include \

@@ -25,6 +25,11 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef GUCEF_CORE_H
+#include "gucefCORE.h"
+#define GUCEF_CORE_H
+#endif /* GUCEF_CORE_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      UTILITIES                                                          //
@@ -32,6 +37,9 @@
 //-------------------------------------------------------------------------*/
 
 void PerformUnrealMeshTests( void );
+
+/** A UE 5.4 package with one skeletal mesh SK_Test (three bones, two material slots, two LODs) */
+void BuildSyntheticSkeletalMeshPackage( GUCEF::vector< GUCEF::UInt8 >& bytes );
 
 /*-------------------------------------------------------------------------*/
 

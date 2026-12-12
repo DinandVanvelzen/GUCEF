@@ -92,6 +92,16 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMaterialImporter
                                      ASSETCONVERTER::CConversionReport& report                      ,
                                      GUCEF::vector< Int32 >& slotMaterials                          );
 
+    /**
+     *  The material of an object path (a material that was added before is found by its path, else it is read from the pack; a path that
+     *  is not in the pack gives a default material named after the slot). The index of the material in the scene.
+     */
+    static Int32 AddMaterialOfPath( const CORE::CString& objectPath                  ,
+                                    const CORE::CString& slotName                    ,
+                                    const CUnrealObjectPathResolver& resolver        ,
+                                    ASSETCONVERTER::CAssetScene& scene               ,
+                                    ASSETCONVERTER::CConversionReport& report        );
+
     private:
 
     CUnrealMaterialImporter( void );    /**< only static members */

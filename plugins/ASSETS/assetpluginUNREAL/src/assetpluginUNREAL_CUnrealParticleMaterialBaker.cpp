@@ -40,10 +40,10 @@
 #define GUCEF_MATH_COLOURFUNCTIONS_H
 #endif /* GUCEF_MATH_COLOURFUNCTIONS_H ? */
 
-#ifndef GUCEF_ASSETCONVERTER_CTEXTUREBAKER_H
+#ifndef ASSETCONVERTERLIB_CTEXTUREBAKER_H
 #include "AssetConverterLib_CTextureBaker.h"
-#define GUCEF_ASSETCONVERTER_CTEXTUREBAKER_H
-#endif /* GUCEF_ASSETCONVERTER_CTEXTUREBAKER_H ? */
+#define ASSETCONVERTERLIB_CTEXTUREBAKER_H
+#endif /* ASSETCONVERTERLIB_CTEXTUREBAKER_H ? */
 
 #ifndef GUCEF_ASSETCONVERTER_CVFSPATHS_H
 #include "AssetConverterLib_CVfsPaths.h"
@@ -392,9 +392,7 @@ CORE::CString
 PeakText( Float32 peak )
 {GUCEF_TRACE;
 
-    char text[ 32 ];
-    snprintf( text, sizeof( text ), "%.1f", (double) peak );
-    return text;
+    return CORE::Float64ToRoundTripString( floor( (Float64) peak * 10.0 + 0.5 ) / 10.0 );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -469,9 +467,27 @@ CUnrealParticleMaterialBaker::Bake( const CUnrealObjectPathResolver& resolver ,
         const CORE::CString objectPath = material.source.properties.GetAttributeValue( "objectPath" ).AsString();
         CORE::CString vfsPath;
         CUnrealResolvedMaterial resolved;
-        if ( objectPath.IsNULLOrEmpty() || !resolver.ResolveReference( objectPath, ASSETCONVERTER::CAssetReference::KindUsesMaterial, vfsPath, true ) ||
-             !CUnrealMaterialInstanceReader::Resolve( vfsPath, resolver, resolved ) || resolved.graph.nodes.empty() )
+        if ( objectPath.IsNULLOrEmpty() )
+        {
+            report.AddApproximation( SourceName, material.name, "The material graph is not baked: the material names no object path" );
             continue;
+        }
+        if ( !resolver.ResolveReference( objectPath, ASSETCONVERTER::CAssetReference::KindUsesMaterial, vfsPath, true ) )
+        {
+            report.AddApproximation( SourceName, material.name, "The material graph is not baked: " + objectPath + " is not in the pack" );
+            continue;
+        }
+        if ( !CUnrealMaterialInstanceReader::Resolve( vfsPath, resolver, resolved ) )
+        {
+            report.AddApproximation( SourceName, material.name, "The material graph is not baked: " + vfsPath + " cannot be resolved" +
+                                     ( resolved.problems.empty() ? CORE::CString::Empty : ( " (" + resolved.problems.back() + ")" ) ) );
+            continue;
+        }
+        if ( resolved.graph.nodes.empty() )
+        {
+            report.AddApproximation( SourceName, material.name, "The material graph is not baked: the master material " + resolved.masterPath + " has no expressions" );
+            continue;
+        }
 
         CUnrealMaterialGraphEvaluator evaluator( resolved, sampler );
         // the flipbook the particles play (the sub image size of the first system that draws with the material)
@@ -495,7 +511,10 @@ CUnrealParticleMaterialBaker::Bake( const CUnrealObjectPathResolver& resolver ,
         const CORE::CString colourOutput = evaluator.HasOutput( "EmissiveColor" ) ? CORE::CString( "EmissiveColor" ) :
                                            ( evaluator.HasOutput( "BaseColor" ) ? CORE::CString( "BaseColor" ) : CORE::CString::Empty );
         if ( colourOutput.IsNULLOrEmpty() )
+        {
+            report.AddApproximation( SourceName, material.name, "The material graph is not baked: the master material " + resolved.masterPath + " has no EmissiveColor or BaseColor output" );
             continue;
+        }
         CORE::CString opacityOutput = OpacityOutputOf( resolved.blendMode );
         if ( !opacityOutput.IsNULLOrEmpty() && !evaluator.HasOutput( opacityOutput ) )
             opacityOutput = CORE::CString::Empty;

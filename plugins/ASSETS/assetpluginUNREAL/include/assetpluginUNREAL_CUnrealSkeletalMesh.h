@@ -114,6 +114,23 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealSkeletalMesh
     };
     typedef GUCEF::vector< SLod > TLodVector;
 
+    /** The change of one vertex by a morph target; vertex counts across the sections of the LOD, from the start of the first section */
+    struct SMorphDelta
+    {
+        Float32 position[ 3 ];
+        Float32 normal[ 3 ];
+        UInt32 vertex;
+    };
+    typedef GUCEF::vector< SMorphDelta > TMorphDeltaVector;
+
+    /** A morph target: the deltas per LOD model of the mesh. The editor packages hold them for LOD 0 only; a LOD whose data is stripped has an empty list */
+    struct SMorphTarget
+    {
+        CORE::CString name;
+        GUCEF::vector< TMorphDeltaVector > lods;
+    };
+    typedef GUCEF::vector< SMorphTarget > TMorphTargetVector;
+
     CUnrealSkeletalMesh( void );
 
     void Clear( void );
@@ -126,7 +143,9 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealSkeletalMesh
     CUnrealReferenceSkeleton skeleton;
     TLodVector lods;
     CUnrealPackageIndex skeletonAsset;      /**< the Skeleton object the mesh uses, null when the package does not say */
-    UInt32 morphTargetCount;                /**< morph targets the mesh declares; they are not read */
+    UInt32 morphTargetCount;                /**< morph targets the mesh declares (the MorphTargets property) */
+    GUCEF::vector< CUnrealPackageIndex > morphTargetObjects;    /**< the MorphTargets property, in order */
+    TMorphTargetVector morphTargets;        /**< the morph targets that were read, see CUnrealMorphTargetReader */
     UInt32 socketCount;
 
     UInt32 GetVertexCount( UInt32 lod ) const;

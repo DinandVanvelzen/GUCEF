@@ -65,6 +65,11 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALSKELETALMESHREADER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALSKELETALMESHREADER_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALMORPHTARGETREADER_H
+#include "assetpluginUNREAL_CUnrealMorphTargetReader.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALMORPHTARGETREADER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALMORPHTARGETREADER_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALSKELETALMESHCONVERTER_H
 #include "assetpluginUNREAL_CUnrealSkeletalMeshConverter.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALSKELETALMESHCONVERTER_H
@@ -160,6 +165,116 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALSOUNDCUECONVERTER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALSOUNDCUECONVERTER_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALANIMSEQUENCECONVERTER_H
+#include "assetpluginUNREAL_CUnrealAnimSequenceConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALANIMSEQUENCECONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALANIMSEQUENCECONVERTER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALBLENDSPACECONVERTER_H
+#include "assetpluginUNREAL_CUnrealBlendSpaceConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALBLENDSPACECONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALBLENDSPACECONVERTER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALPOSEASSETCONVERTER_H
+#include "assetpluginUNREAL_CUnrealPoseAssetConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALPOSEASSETCONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALPOSEASSETCONVERTER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALANIMBLUEPRINTREADER_H
+#include "assetpluginUNREAL_CUnrealAnimBlueprintReader.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALANIMBLUEPRINTREADER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALANIMBLUEPRINTREADER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALANIMBLUEPRINTCONVERTER_H
+#include "assetpluginUNREAL_CUnrealAnimBlueprintConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALANIMBLUEPRINTCONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALANIMBLUEPRINTCONVERTER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALIKRIGREADER_H
+#include "assetpluginUNREAL_CUnrealIkRigReader.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALIKRIGREADER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALIKRIGREADER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALRETARGETERREADER_H
+#include "assetpluginUNREAL_CUnrealRetargeterReader.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALRETARGETERREADER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALRETARGETERREADER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALRIGCONVERTER_H
+#include "assetpluginUNREAL_CUnrealRigConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALRIGCONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALRIGCONVERTER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALRIGVMMODELREADER_H
+#include "assetpluginUNREAL_CUnrealRigVMModelReader.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALRIGVMMODELREADER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALRIGVMMODELREADER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALCONTROLRIGCONVERTER_H
+#include "assetpluginUNREAL_CUnrealControlRigConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALCONTROLRIGCONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALCONTROLRIGCONVERTER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALCOLLISIONCONVERTER_H
+#include "assetpluginUNREAL_CUnrealCollisionConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALCOLLISIONCONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALCOLLISIONCONVERTER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALSOCKETREADER_H
+#include "assetpluginUNREAL_CUnrealSocketReader.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALSOCKETREADER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALSOCKETREADER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALTEXTURECUBECONVERTER_H
+#include "assetpluginUNREAL_CUnrealTextureCubeConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALTEXTURECUBECONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALTEXTURECUBECONVERTER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALCASCADEREADER_H
+#include "assetpluginUNREAL_CUnrealCascadeReader.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALCASCADEREADER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALCASCADEREADER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALCASCADECONVERTER_H
+#include "assetpluginUNREAL_CUnrealCascadeConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALCASCADECONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALCASCADECONVERTER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALBLUEPRINTREADER_H
+#include "assetpluginUNREAL_CUnrealBlueprintReader.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALBLUEPRINTREADER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALBLUEPRINTREADER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALBLUEPRINTCONVERTER_H
+#include "assetpluginUNREAL_CUnrealBlueprintConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALBLUEPRINTCONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALBLUEPRINTCONVERTER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALFOLIAGECONVERTER_H
+#include "assetpluginUNREAL_CUnrealFoliageConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALFOLIAGECONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALFOLIAGECONVERTER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALMOVIESCENEREADER_H
+#include "assetpluginUNREAL_CUnrealMovieSceneReader.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALMOVIESCENEREADER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALMOVIESCENEREADER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALLEVELSEQUENCECONVERTER_H
+#include "assetpluginUNREAL_CUnrealLevelSequenceConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALLEVELSEQUENCECONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALLEVELSEQUENCECONVERTER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALLEVELREADER_H
+#include "assetpluginUNREAL_CUnrealLevelReader.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALLEVELREADER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALLEVELREADER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALLEVELCONVERTER_H
+#include "assetpluginUNREAL_CUnrealLevelConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALLEVELCONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALLEVELCONVERTER_H ? */
+
 #ifndef GUCEF_VFS_CVFS_H
 #include "gucefVFS_CVFS.h"
 #define GUCEF_VFS_CVFS_H
@@ -235,7 +350,8 @@ CUnrealImporter::GetVersion( void ) const
     // 6: static meshes of UE 4.25 to 4.27, texture sources compressed with zlib in chunks, the editor bulk data of UE 5.0 to 5.2,
     //    skeletal meshes with imported mesh infos; packages that hold nothing to convert are skipped with the reason
     // 7: sound waves and sound cues as audio effects with their lossless audio, the PlayAudio of Niagara emitters as sound emitters
-    return 7;
+    // 8: MetaSound sources as audio effects, their limiters as limiter nodes
+    return 8;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -346,6 +462,47 @@ struct SImportState
 
 /*-------------------------------------------------------------------------*/
 
+/** Reports an asset kind whose reader fails: a reader that is not implemented yet is a skip per class, any other failure an error of the asset */
+static void
+ReportKindReadFailure( SImportState& state, const CORE::CString& className, const CORE::CString& objectName, const CORE::CString& error )
+{GUCEF_TRACE;
+
+    if ( error.HasSubstr( "not implemented" ) < 0 )
+        state.report->AddError( "unreal", objectName, error );
+    else
+    if ( state.reportedClasses.insert( className ).second )
+        state.report->AddSkipped( "unreal", objectName, "Class " + className + ": the conversion of this asset kind is not implemented yet" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The reason an animation asset kind of Unreal is left out, empty for a kind that is converted or not an animation asset kind named here */
+static CORE::CString
+GetUnconvertedAnimationKindReason( const CORE::CString& className )
+{GUCEF_TRACE;
+
+    if ( "AnimMontage" == className || "AnimComposite" == className )
+        return "montages and composites sequence animations by game logic and are not converted";
+    if ( "PoseSearchDatabase" == className || "PoseSearchSchema" == className )
+        return "motion matching databases are not converted";
+    if ( "ChooserTable" == className || "MirrorDataTable" == className )
+        return "chooser and mirror tables are game logic and are not converted";
+    return CORE::CString::Empty;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Whether the class name is that of the class default object of a Blueprint: the generated class, named after the Blueprint with the suffix _C */
+static bool
+IsGeneratedClassName( const CORE::CString& className )
+{GUCEF_TRACE;
+
+    const UInt32 length = className.Length();
+    return length > 2 && '_' == className[ length - 2 ] && 'C' == className[ length - 1 ];
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** Reads the packages of one file: skeletal meshes are converted, the other asset kinds are reported */
 static void
 ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
@@ -416,6 +573,21 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
             }
             for ( size_t n=0; n<reader.GetNotes().size(); ++n )
                 report.AddInfo( "unreal", exports[ i ].objectName, reader.GetNotes()[ n ] );
+            {
+                CUnrealMorphTargetReader morphReader;
+                const UInt32 morphCount = morphReader.ReadAll( package, (UInt32) i, mesh );
+                for ( size_t n=0; n<morphReader.GetNotes().size(); ++n )
+                    report.AddInfo( "unreal", exports[ i ].objectName, morphReader.GetNotes()[ n ] );
+                if ( morphCount > 0 || mesh.morphTargetCount > 0 )
+                {
+                    UInt64 deltaCount = 0;
+                    for ( size_t t=0; t<mesh.morphTargets.size(); ++t )
+                        if ( !mesh.morphTargets[ t ].lods.empty() )
+                            deltaCount += mesh.morphTargets[ t ].lods[ 0 ].size();
+                    report.AddInfo( "unreal", exports[ i ].objectName, CORE::UInt32ToString( morphCount ) + " morph targets read (" + CORE::UInt64ToString( deltaCount ) + " deltas on LOD 0), " +
+                                    CORE::UInt32ToString( mesh.morphTargetCount ) + " declared" );
+                }
+            }
             if ( state.assemble )
             {
                 SPendingMesh* item = new SPendingMesh;
@@ -429,7 +601,11 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
             CUnrealMaterialImporter::AddMaterialsOfMesh( package, mesh, *state.resolver, scene, report, slotMaterials );
             UInt32 rootNode = 0;
             if ( CUnrealSkeletalMeshConverter::AddToScene( mesh, slotMaterials, scene, report, rootNode ) )
+            {
                 ++state.meshCount;
+                CUnrealSocketReader::AddToScene( package, (UInt32) i, mesh.skeletonAsset, *state.resolver, rootNode, scene, report );
+                CUnrealCollisionConverter::AddPhysicsAssetColliders( package, (UInt32) i, *state.resolver, rootNode, scene, report );
+            }
             continue;
         }
         if ( "MetaHumanCharacter" == className && state.assemble && !state.haveCharacter )
@@ -511,7 +687,10 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
             CUnrealMaterialImporter::AddMaterialsOfSlots( package, mesh.materialSlots, *state.resolver, scene, report, slotMaterials );
             UInt32 rootNode = 0;
             if ( CUnrealStaticMeshConverter::AddToScene( mesh, slotMaterials, scene, report, rootNode ) )
+            {
                 ++state.meshCount;
+                CUnrealCollisionConverter::AddStaticMeshColliders( package, (UInt32) i, rootNode, scene, report );
+            }
             continue;
         }
         if ( "NiagaraSystem" == className && !state.assemble )
@@ -586,6 +765,203 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
             // read through the sounds that refer to it, an asset of its own is none
             if ( state.reportedClasses.insert( className ).second )
                 report.AddSkipped( "unreal", exports[ i ].objectName, "Class SoundAttenuation: the attenuation is part of the audio effects of the sounds that use it" );
+            continue;
+        }
+        if ( "AnimSequence" == className && !state.assemble )
+        {
+            if ( CUnrealAnimSequenceConverter::AddToScene( package, (UInt32) i, *state.resolver, scene, report ) && 0 == state.meshCount )
+                scene.coordinateSystem = CUnrealSkeletalMeshConverter::GetCoordinateSystem();
+            continue;
+        }
+        if ( "PhysicsAsset" == className && !state.assemble )
+        {
+            if ( state.reportedClasses.insert( className ).second )
+                report.AddSkipped( "unreal", exports[ i ].objectName, "Class PhysicsAsset: converted with the skeletal meshes that use it" );
+            continue;
+        }
+        if ( "TextureCube" == className && !state.assemble && !( CountOodlePayloads( package ) > 0 && !state.provider->IsAvailable() ) )
+        {
+            Int32 textureIndex = -1;
+            if ( CUnrealTextureCubeConverter::AddToScene( package, (UInt32) i, state.provider, state.textureFolder, scene, report, textureIndex ) )
+                ++state.textureCount;
+            continue;
+        }
+        if ( "ParticleSystem" == className && !state.assemble )
+        {
+            CUnrealCascadeReader reader;
+            CUnrealCascade cascade;
+            if ( !reader.Read( package, (UInt32) i, cascade ) )
+            {
+                ReportKindReadFailure( state, className, exports[ i ].objectName, reader.GetError() );
+                continue;
+            }
+            for ( size_t n=0; n<reader.GetNotes().size(); ++n )
+                report.AddInfo( "unreal", exports[ i ].objectName, reader.GetNotes()[ n ] );
+            UInt32 rootNode = 0;
+            CUnrealCascadeConverter::AddToScene( package, cascade, *state.resolver, scene, report, rootNode );
+            continue;
+        }
+        if ( "Blueprint" == className && !state.assemble )
+        {
+            CUnrealBlueprintReader reader;
+            CUnrealBlueprint blueprint;
+            if ( !reader.Read( package, (UInt32) i, blueprint ) )
+            {
+                ReportKindReadFailure( state, className, exports[ i ].objectName, reader.GetError() );
+                continue;
+            }
+            for ( size_t n=0; n<reader.GetNotes().size(); ++n )
+                report.AddInfo( "unreal", exports[ i ].objectName, reader.GetNotes()[ n ] );
+            UInt32 rootNode = 0;
+            if ( CUnrealBlueprintConverter::AddToScene( blueprint, *state.resolver, state.provider, scene, report, rootNode ) && 0 == state.meshCount )
+                scene.coordinateSystem = CUnrealStaticMeshConverter::GetCoordinateSystem();
+            continue;
+        }
+        if ( ( "BlendSpace" == className || "BlendSpace1D" == className || "AimOffsetBlendSpace" == className || "AimOffsetBlendSpace1D" == className ) && !state.assemble )
+        {
+            CUnrealBlendSpaceConverter::AddToScene( package, (UInt32) i, *state.resolver, scene, report );
+            continue;
+        }
+        if ( "PoseAsset" == className && !state.assemble )
+        {
+            if ( CUnrealPoseAssetConverter::AddToScene( package, (UInt32) i, *state.resolver, scene, report ) && 0 == state.meshCount )
+                scene.coordinateSystem = CUnrealSkeletalMeshConverter::GetCoordinateSystem();
+            continue;
+        }
+        if ( ( "FoliageType_InstancedStaticMesh" == className || "FoliageType_Actor" == className ) && !state.assemble )
+        {
+            UInt32 rootNode = 0;
+            if ( CUnrealFoliageConverter::AddFoliageTypeAsset( package, (UInt32) i, *state.resolver, scene, report, rootNode ) && 0 == state.meshCount )
+                scene.coordinateSystem = CUnrealStaticMeshConverter::GetCoordinateSystem();
+            continue;
+        }
+        if ( "LandscapeGrassType" == className && !state.assemble )
+        {
+            UInt32 rootNode = 0;
+            if ( CUnrealFoliageConverter::AddGrassTypeAsset( package, (UInt32) i, *state.resolver, scene, report, rootNode ) && 0 == state.meshCount )
+                scene.coordinateSystem = CUnrealStaticMeshConverter::GetCoordinateSystem();
+            continue;
+        }
+        if ( "ProceduralFoliageSpawner" == className && !state.assemble )
+        {
+            UInt32 rootNode = 0;
+            if ( CUnrealFoliageConverter::AddProceduralSpawnerAsset( package, (UInt32) i, *state.resolver, scene, report, rootNode ) && 0 == state.meshCount )
+                scene.coordinateSystem = CUnrealStaticMeshConverter::GetCoordinateSystem();
+            continue;
+        }
+        if ( "AnimBlueprint" == className && !state.assemble )
+        {
+            CUnrealAnimBlueprintReader reader;
+            CUnrealAnimBlueprint animBlueprint;
+            if ( !reader.Read( package, (UInt32) i, animBlueprint ) )
+            {
+                ReportKindReadFailure( state, className, exports[ i ].objectName, reader.GetError() );
+                continue;
+            }
+            for ( size_t n=0; n<reader.GetNotes().size(); ++n )
+                report.AddInfo( "unreal", exports[ i ].objectName, reader.GetNotes()[ n ] );
+            if ( CUnrealAnimBlueprintConverter::AddToScene( animBlueprint, package, *state.resolver, scene, report ) && 0 == state.meshCount )
+                scene.coordinateSystem = CUnrealSkeletalMeshConverter::GetCoordinateSystem();
+            continue;
+        }
+        if ( ( "IKRigDefinition" == className || "IKRetargeter" == className ) && !state.assemble )
+        {
+            ASSETCONVERTER::CAssetRigDocument document;
+            if ( "IKRigDefinition" == className )
+            {
+                CUnrealIkRigReader reader;
+                if ( !reader.Read( package, (UInt32) i, document ) )
+                {
+                    ReportKindReadFailure( state, className, exports[ i ].objectName, reader.GetError() );
+                    continue;
+                }
+                for ( size_t n=0; n<reader.GetNotes().size(); ++n )
+                    report.AddInfo( "unreal", exports[ i ].objectName, reader.GetNotes()[ n ] );
+            }
+            else
+            {
+                CUnrealRetargeterReader reader;
+                if ( !reader.Read( package, (UInt32) i, document ) )
+                {
+                    ReportKindReadFailure( state, className, exports[ i ].objectName, reader.GetError() );
+                    continue;
+                }
+                for ( size_t n=0; n<reader.GetNotes().size(); ++n )
+                    report.AddInfo( "unreal", exports[ i ].objectName, reader.GetNotes()[ n ] );
+            }
+            if ( CUnrealRigConverter::AddToScene( document, *state.resolver, scene, report ) && 0 == state.meshCount )
+                scene.coordinateSystem = CUnrealSkeletalMeshConverter::GetCoordinateSystem();
+            continue;
+        }
+        if ( "ControlRigBlueprint" == className && !state.assemble )
+        {
+            CUnrealRigVMModelReader reader;
+            CUnrealRigVMModel model;
+            if ( !reader.Read( package, (UInt32) i, model ) )
+            {
+                ReportKindReadFailure( state, className, exports[ i ].objectName, reader.GetError() );
+                continue;
+            }
+            for ( size_t n=0; n<reader.GetNotes().size(); ++n )
+                report.AddInfo( "unreal", exports[ i ].objectName, reader.GetNotes()[ n ] );
+            if ( CUnrealControlRigConverter::AddToScene( package, model, *state.resolver, scene, report ) && 0 == state.meshCount )
+                scene.coordinateSystem = CUnrealSkeletalMeshConverter::GetCoordinateSystem();
+            continue;
+        }
+        if ( "ControlRigBlueprintGeneratedClass" == className && !state.assemble )
+            continue;       // the generated class of a Control Rig is part of the ControlRigBlueprint
+        if ( "SkeletalMeshLODSettings" == className && !state.assemble )
+        {
+            if ( state.reportedClasses.insert( className ).second )
+                report.AddSkipped( "unreal", exports[ i ].objectName, "Class SkeletalMeshLODSettings: applied through the meshes that use it" );
+            continue;
+        }
+        if ( !state.assemble && ( "BlueprintGeneratedClass" == className || "AnimBlueprintGeneratedClass" == className || IsGeneratedClassName( className ) ) )
+            continue;       // the generated class and its default object are part of the Blueprint
+        if ( !state.assemble )
+        {
+            const CORE::CString unconverted = GetUnconvertedAnimationKindReason( className );
+            if ( !unconverted.IsNULLOrEmpty() )
+            {
+                if ( state.reportedClasses.insert( className ).second )
+                    report.AddSkipped( "unreal", exports[ i ].objectName, "Class " + className + ": " + unconverted );
+                continue;
+            }
+        }
+        if ( !state.assemble && ( "WidgetBlueprint" == className || "EditorUtilityBlueprint" == className || "EditorUtilityWidgetBlueprint" == className || "WidgetBlueprintGeneratedClass" == className ) )
+        {
+            if ( state.reportedClasses.insert( className ).second )
+                report.AddSkipped( "unreal", exports[ i ].objectName, "Class " + className + ": holds logic (graphs) only; graphs are not converted" );
+            continue;
+        }
+        if ( "World" == className && !state.assemble )
+        {
+            // the converter reads the level (and its sublevels) itself and reports the read failures and notes
+            UInt32 rootNode = 0;
+            if ( CUnrealLevelConverter::AddToScene( package, (UInt32) i, *state.resolver, state.provider, state.textureFolder, scene, report, rootNode ) && 0 == state.meshCount )
+                scene.coordinateSystem = CUnrealStaticMeshConverter::GetCoordinateSystem();
+            continue;
+        }
+        if ( "LevelSequence" == className && !state.assemble )
+        {
+            CUnrealMovieSceneReader reader;
+            CUnrealMovieScene movieScene;
+            if ( !reader.Read( package, (UInt32) i, movieScene ) )
+            {
+                ReportKindReadFailure( state, className, exports[ i ].objectName, reader.GetError() );
+                continue;
+            }
+            for ( size_t n=0; n<reader.GetNotes().size(); ++n )
+                report.AddInfo( "unreal", exports[ i ].objectName, reader.GetNotes()[ n ] );
+            UInt32 rootNode = 0;
+            if ( CUnrealLevelSequenceConverter::AddToScene( package, movieScene, *state.resolver, scene, report, rootNode, state.provider ) && 0 == state.meshCount )
+                scene.coordinateSystem = CUnrealStaticMeshConverter::GetCoordinateSystem();
+            continue;
+        }
+        if ( ( "MaterialFunction" == className || "MaterialFunctionMaterialLayer" == className || "MaterialFunctionMaterialLayerBlend" == className ) && !state.assemble )
+        {
+            if ( state.reportedClasses.insert( className ).second )
+                report.AddSkipped( "unreal", exports[ i ].objectName, "Class " + className + ": a material function is converted with the materials that use it" );
             continue;
         }
         if ( !state.reportedClasses.insert( className ).second )
@@ -986,7 +1362,8 @@ CUnrealImporter::Import( const CORE::CString& vfsPath, ASSETCONVERTER::CAssetPac
             CUnrealParticleMaterialBaker::Bake( resolver, state.provider, state.textureFolder, out, report );
     }
     oodle.Stop();
-    if ( state.meshCount > 0 || state.textureCount > 0 || state.soundCount > 0 || !out.particleSystems.empty() || !out.soundEmitters.empty() )
+    if ( state.meshCount > 0 || state.textureCount > 0 || state.soundCount > 0 || !out.particleSystems.empty() || !out.soundEmitters.empty() || !out.animations.empty() || !out.animationGraphs.empty() ||
+         !out.foliageTypes.empty() || !out.grassTypes.empty() || !out.terrains.empty() || !out.nodes.empty() || GUCEF_NULL != out.extras.FindChild( "proceduralFoliageSpawner" ) )
         return true;
 
     // nothing converted: when every part of the package was left out for a reason that is in the report (kinds that are not

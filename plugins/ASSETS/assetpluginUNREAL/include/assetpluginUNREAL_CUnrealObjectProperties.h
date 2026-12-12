@@ -90,6 +90,12 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealObjectProperties
     /** The type text of the property at the path, empty when absent */
     CORE::CString GetType( const CORE::CString& path ) const;
 
+    /**
+     *  The element 'index' of the static array property 'name' below 'parent': the child of that name whose attribute "index"
+     *  equals the index (a child without the attribute is element 0). NULL when the element is not stored (it holds its default).
+     */
+    static const CORE::CDataNode* FindStaticArrayElement( const CORE::CDataNode& parent, const CORE::CString& name, UInt32 index );
+
     private:
 
     const CORE::CDataNode* m_root;

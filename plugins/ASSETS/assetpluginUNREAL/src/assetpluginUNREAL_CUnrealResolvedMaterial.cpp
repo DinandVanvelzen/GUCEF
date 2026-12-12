@@ -102,6 +102,15 @@ CUnrealResolvedMaterial::HasSwitch( const CORE::CString& parameter ) const
 
 /*-------------------------------------------------------------------------*/
 
+CORE::CString
+CUnrealResolvedMaterial::CollectionKey( const CORE::CString& collectionPath, const CORE::CString& parameter )
+{GUCEF_TRACE;
+
+    return collectionPath + ':' + parameter;
+}
+
+/*-------------------------------------------------------------------------*/
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //

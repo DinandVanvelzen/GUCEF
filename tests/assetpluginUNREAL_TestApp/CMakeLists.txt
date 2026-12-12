@@ -15,21 +15,55 @@
 
 if (LINUX32)
   set( PLATFORM_HEADER_FILES 
+    include/TestUnrealAnimAssets.h
+    include/TestUnrealAnimBlueprint.h
+    include/TestUnrealAnimSequence.h
+    include/TestUnrealAnimSequencer.h
+    include/TestUnrealBlendSpace.h
+    include/TestUnrealBlueprint.h
+    include/TestUnrealBlueprintConverter.h
+    include/TestUnrealCascade.h
+    include/TestUnrealCascadeConverter.h
     include/TestUnrealCharacter.h
+    include/TestUnrealCollision.h
+    include/TestUnrealControlRig.h
     include/TestUnrealDeltaTexture.h
+    include/TestUnrealEdGraphPinsLegacy.h
+    include/TestUnrealFoliage.h
+    include/TestUnrealFoliageActor.h
     include/TestUnrealImporter.h
+    include/TestUnrealInstancedMesh.h
+    include/TestUnrealKinds.h
+    include/TestUnrealLandscape.h
+    include/TestUnrealLandscapeMaterial.h
     include/TestUnrealLegacyForms.h
+    include/TestUnrealLevelBlueprints.h
+    include/TestUnrealLevelConverter.h
+    include/TestUnrealLevelReader.h
+    include/TestUnrealLevelSequence.h
+    include/TestUnrealLights.h
+    include/TestUnrealLodSettings.h
     include/TestUnrealMesh.h
+    include/TestUnrealModel.h
+    include/TestUnrealMovieScene.h
     include/TestUnrealNiagara.h
     include/TestUnrealOodle.h
     include/TestUnrealPackRecogniser.h
     include/TestUnrealPackTriage.h
     include/TestUnrealPackage.h
+    include/TestUnrealPoseAsset.h
     include/TestUnrealProperties.h
+    include/TestUnrealRigs.h
     include/TestUnrealRobustness.h
+    include/TestUnrealSequenceBinding.h
+    include/TestUnrealSockets.h
     include/TestUnrealSound.h
+    include/TestUnrealSplineMesh.h
     include/TestUnrealSupport.h
     include/TestUnrealTexture.h
+    include/TestUnrealTextureCube.h
+    include/TestUnrealTransitionRule.h
+    include/TestUnrealWind.h
     include/TestUnrealWriter.h
   )
 
@@ -37,21 +71,55 @@ if (LINUX32)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/TestUnrealAnimAssets.cpp
+    src/TestUnrealAnimBlueprint.cpp
+    src/TestUnrealAnimSequence.cpp
+    src/TestUnrealAnimSequencer.cpp
+    src/TestUnrealBlendSpace.cpp
+    src/TestUnrealBlueprint.cpp
+    src/TestUnrealBlueprintConverter.cpp
+    src/TestUnrealCascade.cpp
+    src/TestUnrealCascadeConverter.cpp
     src/TestUnrealCharacter.cpp
+    src/TestUnrealCollision.cpp
+    src/TestUnrealControlRig.cpp
     src/TestUnrealDeltaTexture.cpp
+    src/TestUnrealEdGraphPinsLegacy.cpp
+    src/TestUnrealFoliage.cpp
+    src/TestUnrealFoliageActor.cpp
     src/TestUnrealImporter.cpp
+    src/TestUnrealInstancedMesh.cpp
+    src/TestUnrealKinds.cpp
+    src/TestUnrealLandscape.cpp
+    src/TestUnrealLandscapeMaterial.cpp
     src/TestUnrealLegacyForms.cpp
+    src/TestUnrealLevelBlueprints.cpp
+    src/TestUnrealLevelConverter.cpp
+    src/TestUnrealLevelReader.cpp
+    src/TestUnrealLevelSequence.cpp
+    src/TestUnrealLights.cpp
+    src/TestUnrealLodSettings.cpp
     src/TestUnrealMesh.cpp
+    src/TestUnrealModel.cpp
+    src/TestUnrealMovieScene.cpp
     src/TestUnrealNiagara.cpp
     src/TestUnrealOodle.cpp
     src/TestUnrealPackRecogniser.cpp
     src/TestUnrealPackTriage.cpp
     src/TestUnrealPackage.cpp
+    src/TestUnrealPoseAsset.cpp
     src/TestUnrealProperties.cpp
+    src/TestUnrealRigs.cpp
     src/TestUnrealRobustness.cpp
+    src/TestUnrealSequenceBinding.cpp
+    src/TestUnrealSockets.cpp
     src/TestUnrealSound.cpp
+    src/TestUnrealSplineMesh.cpp
     src/TestUnrealSupport.cpp
     src/TestUnrealTexture.cpp
+    src/TestUnrealTextureCube.cpp
+    src/TestUnrealTransitionRule.cpp
+    src/TestUnrealWind.cpp
     src/TestUnrealWriter.cpp
     src/assetpluginUNREAL_TestApp.cpp
   )
@@ -61,21 +129,55 @@ if (LINUX32)
 
 elseif (LINUX64)
   set( PLATFORM_HEADER_FILES 
+    include/TestUnrealAnimAssets.h
+    include/TestUnrealAnimBlueprint.h
+    include/TestUnrealAnimSequence.h
+    include/TestUnrealAnimSequencer.h
+    include/TestUnrealBlendSpace.h
+    include/TestUnrealBlueprint.h
+    include/TestUnrealBlueprintConverter.h
+    include/TestUnrealCascade.h
+    include/TestUnrealCascadeConverter.h
     include/TestUnrealCharacter.h
+    include/TestUnrealCollision.h
+    include/TestUnrealControlRig.h
     include/TestUnrealDeltaTexture.h
+    include/TestUnrealEdGraphPinsLegacy.h
+    include/TestUnrealFoliage.h
+    include/TestUnrealFoliageActor.h
     include/TestUnrealImporter.h
+    include/TestUnrealInstancedMesh.h
+    include/TestUnrealKinds.h
+    include/TestUnrealLandscape.h
+    include/TestUnrealLandscapeMaterial.h
     include/TestUnrealLegacyForms.h
+    include/TestUnrealLevelBlueprints.h
+    include/TestUnrealLevelConverter.h
+    include/TestUnrealLevelReader.h
+    include/TestUnrealLevelSequence.h
+    include/TestUnrealLights.h
+    include/TestUnrealLodSettings.h
     include/TestUnrealMesh.h
+    include/TestUnrealModel.h
+    include/TestUnrealMovieScene.h
     include/TestUnrealNiagara.h
     include/TestUnrealOodle.h
     include/TestUnrealPackRecogniser.h
     include/TestUnrealPackTriage.h
     include/TestUnrealPackage.h
+    include/TestUnrealPoseAsset.h
     include/TestUnrealProperties.h
+    include/TestUnrealRigs.h
     include/TestUnrealRobustness.h
+    include/TestUnrealSequenceBinding.h
+    include/TestUnrealSockets.h
     include/TestUnrealSound.h
+    include/TestUnrealSplineMesh.h
     include/TestUnrealSupport.h
     include/TestUnrealTexture.h
+    include/TestUnrealTextureCube.h
+    include/TestUnrealTransitionRule.h
+    include/TestUnrealWind.h
     include/TestUnrealWriter.h
   )
 
@@ -83,21 +185,55 @@ elseif (LINUX64)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/TestUnrealAnimAssets.cpp
+    src/TestUnrealAnimBlueprint.cpp
+    src/TestUnrealAnimSequence.cpp
+    src/TestUnrealAnimSequencer.cpp
+    src/TestUnrealBlendSpace.cpp
+    src/TestUnrealBlueprint.cpp
+    src/TestUnrealBlueprintConverter.cpp
+    src/TestUnrealCascade.cpp
+    src/TestUnrealCascadeConverter.cpp
     src/TestUnrealCharacter.cpp
+    src/TestUnrealCollision.cpp
+    src/TestUnrealControlRig.cpp
     src/TestUnrealDeltaTexture.cpp
+    src/TestUnrealEdGraphPinsLegacy.cpp
+    src/TestUnrealFoliage.cpp
+    src/TestUnrealFoliageActor.cpp
     src/TestUnrealImporter.cpp
+    src/TestUnrealInstancedMesh.cpp
+    src/TestUnrealKinds.cpp
+    src/TestUnrealLandscape.cpp
+    src/TestUnrealLandscapeMaterial.cpp
     src/TestUnrealLegacyForms.cpp
+    src/TestUnrealLevelBlueprints.cpp
+    src/TestUnrealLevelConverter.cpp
+    src/TestUnrealLevelReader.cpp
+    src/TestUnrealLevelSequence.cpp
+    src/TestUnrealLights.cpp
+    src/TestUnrealLodSettings.cpp
     src/TestUnrealMesh.cpp
+    src/TestUnrealModel.cpp
+    src/TestUnrealMovieScene.cpp
     src/TestUnrealNiagara.cpp
     src/TestUnrealOodle.cpp
     src/TestUnrealPackRecogniser.cpp
     src/TestUnrealPackTriage.cpp
     src/TestUnrealPackage.cpp
+    src/TestUnrealPoseAsset.cpp
     src/TestUnrealProperties.cpp
+    src/TestUnrealRigs.cpp
     src/TestUnrealRobustness.cpp
+    src/TestUnrealSequenceBinding.cpp
+    src/TestUnrealSockets.cpp
     src/TestUnrealSound.cpp
+    src/TestUnrealSplineMesh.cpp
     src/TestUnrealSupport.cpp
     src/TestUnrealTexture.cpp
+    src/TestUnrealTextureCube.cpp
+    src/TestUnrealTransitionRule.cpp
+    src/TestUnrealWind.cpp
     src/TestUnrealWriter.cpp
     src/assetpluginUNREAL_TestApp.cpp
   )
@@ -107,21 +243,55 @@ elseif (LINUX64)
 
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
+    include/TestUnrealAnimAssets.h
+    include/TestUnrealAnimBlueprint.h
+    include/TestUnrealAnimSequence.h
+    include/TestUnrealAnimSequencer.h
+    include/TestUnrealBlendSpace.h
+    include/TestUnrealBlueprint.h
+    include/TestUnrealBlueprintConverter.h
+    include/TestUnrealCascade.h
+    include/TestUnrealCascadeConverter.h
     include/TestUnrealCharacter.h
+    include/TestUnrealCollision.h
+    include/TestUnrealControlRig.h
     include/TestUnrealDeltaTexture.h
+    include/TestUnrealEdGraphPinsLegacy.h
+    include/TestUnrealFoliage.h
+    include/TestUnrealFoliageActor.h
     include/TestUnrealImporter.h
+    include/TestUnrealInstancedMesh.h
+    include/TestUnrealKinds.h
+    include/TestUnrealLandscape.h
+    include/TestUnrealLandscapeMaterial.h
     include/TestUnrealLegacyForms.h
+    include/TestUnrealLevelBlueprints.h
+    include/TestUnrealLevelConverter.h
+    include/TestUnrealLevelReader.h
+    include/TestUnrealLevelSequence.h
+    include/TestUnrealLights.h
+    include/TestUnrealLodSettings.h
     include/TestUnrealMesh.h
+    include/TestUnrealModel.h
+    include/TestUnrealMovieScene.h
     include/TestUnrealNiagara.h
     include/TestUnrealOodle.h
     include/TestUnrealPackRecogniser.h
     include/TestUnrealPackTriage.h
     include/TestUnrealPackage.h
+    include/TestUnrealPoseAsset.h
     include/TestUnrealProperties.h
+    include/TestUnrealRigs.h
     include/TestUnrealRobustness.h
+    include/TestUnrealSequenceBinding.h
+    include/TestUnrealSockets.h
     include/TestUnrealSound.h
+    include/TestUnrealSplineMesh.h
     include/TestUnrealSupport.h
     include/TestUnrealTexture.h
+    include/TestUnrealTextureCube.h
+    include/TestUnrealTransitionRule.h
+    include/TestUnrealWind.h
     include/TestUnrealWriter.h
   )
 
@@ -129,21 +299,55 @@ elseif (WIN32)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/TestUnrealAnimAssets.cpp
+    src/TestUnrealAnimBlueprint.cpp
+    src/TestUnrealAnimSequence.cpp
+    src/TestUnrealAnimSequencer.cpp
+    src/TestUnrealBlendSpace.cpp
+    src/TestUnrealBlueprint.cpp
+    src/TestUnrealBlueprintConverter.cpp
+    src/TestUnrealCascade.cpp
+    src/TestUnrealCascadeConverter.cpp
     src/TestUnrealCharacter.cpp
+    src/TestUnrealCollision.cpp
+    src/TestUnrealControlRig.cpp
     src/TestUnrealDeltaTexture.cpp
+    src/TestUnrealEdGraphPinsLegacy.cpp
+    src/TestUnrealFoliage.cpp
+    src/TestUnrealFoliageActor.cpp
     src/TestUnrealImporter.cpp
+    src/TestUnrealInstancedMesh.cpp
+    src/TestUnrealKinds.cpp
+    src/TestUnrealLandscape.cpp
+    src/TestUnrealLandscapeMaterial.cpp
     src/TestUnrealLegacyForms.cpp
+    src/TestUnrealLevelBlueprints.cpp
+    src/TestUnrealLevelConverter.cpp
+    src/TestUnrealLevelReader.cpp
+    src/TestUnrealLevelSequence.cpp
+    src/TestUnrealLights.cpp
+    src/TestUnrealLodSettings.cpp
     src/TestUnrealMesh.cpp
+    src/TestUnrealModel.cpp
+    src/TestUnrealMovieScene.cpp
     src/TestUnrealNiagara.cpp
     src/TestUnrealOodle.cpp
     src/TestUnrealPackRecogniser.cpp
     src/TestUnrealPackTriage.cpp
     src/TestUnrealPackage.cpp
+    src/TestUnrealPoseAsset.cpp
     src/TestUnrealProperties.cpp
+    src/TestUnrealRigs.cpp
     src/TestUnrealRobustness.cpp
+    src/TestUnrealSequenceBinding.cpp
+    src/TestUnrealSockets.cpp
     src/TestUnrealSound.cpp
+    src/TestUnrealSplineMesh.cpp
     src/TestUnrealSupport.cpp
     src/TestUnrealTexture.cpp
+    src/TestUnrealTextureCube.cpp
+    src/TestUnrealTransitionRule.cpp
+    src/TestUnrealWind.cpp
     src/TestUnrealWriter.cpp
     src/assetpluginUNREAL_TestApp.cpp
   )
@@ -153,21 +357,55 @@ elseif (WIN32)
 
 elseif (WIN64)
   set( PLATFORM_HEADER_FILES 
+    include/TestUnrealAnimAssets.h
+    include/TestUnrealAnimBlueprint.h
+    include/TestUnrealAnimSequence.h
+    include/TestUnrealAnimSequencer.h
+    include/TestUnrealBlendSpace.h
+    include/TestUnrealBlueprint.h
+    include/TestUnrealBlueprintConverter.h
+    include/TestUnrealCascade.h
+    include/TestUnrealCascadeConverter.h
     include/TestUnrealCharacter.h
+    include/TestUnrealCollision.h
+    include/TestUnrealControlRig.h
     include/TestUnrealDeltaTexture.h
+    include/TestUnrealEdGraphPinsLegacy.h
+    include/TestUnrealFoliage.h
+    include/TestUnrealFoliageActor.h
     include/TestUnrealImporter.h
+    include/TestUnrealInstancedMesh.h
+    include/TestUnrealKinds.h
+    include/TestUnrealLandscape.h
+    include/TestUnrealLandscapeMaterial.h
     include/TestUnrealLegacyForms.h
+    include/TestUnrealLevelBlueprints.h
+    include/TestUnrealLevelConverter.h
+    include/TestUnrealLevelReader.h
+    include/TestUnrealLevelSequence.h
+    include/TestUnrealLights.h
+    include/TestUnrealLodSettings.h
     include/TestUnrealMesh.h
+    include/TestUnrealModel.h
+    include/TestUnrealMovieScene.h
     include/TestUnrealNiagara.h
     include/TestUnrealOodle.h
     include/TestUnrealPackRecogniser.h
     include/TestUnrealPackTriage.h
     include/TestUnrealPackage.h
+    include/TestUnrealPoseAsset.h
     include/TestUnrealProperties.h
+    include/TestUnrealRigs.h
     include/TestUnrealRobustness.h
+    include/TestUnrealSequenceBinding.h
+    include/TestUnrealSockets.h
     include/TestUnrealSound.h
+    include/TestUnrealSplineMesh.h
     include/TestUnrealSupport.h
     include/TestUnrealTexture.h
+    include/TestUnrealTextureCube.h
+    include/TestUnrealTransitionRule.h
+    include/TestUnrealWind.h
     include/TestUnrealWriter.h
   )
 
@@ -175,21 +413,55 @@ elseif (WIN64)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/TestUnrealAnimAssets.cpp
+    src/TestUnrealAnimBlueprint.cpp
+    src/TestUnrealAnimSequence.cpp
+    src/TestUnrealAnimSequencer.cpp
+    src/TestUnrealBlendSpace.cpp
+    src/TestUnrealBlueprint.cpp
+    src/TestUnrealBlueprintConverter.cpp
+    src/TestUnrealCascade.cpp
+    src/TestUnrealCascadeConverter.cpp
     src/TestUnrealCharacter.cpp
+    src/TestUnrealCollision.cpp
+    src/TestUnrealControlRig.cpp
     src/TestUnrealDeltaTexture.cpp
+    src/TestUnrealEdGraphPinsLegacy.cpp
+    src/TestUnrealFoliage.cpp
+    src/TestUnrealFoliageActor.cpp
     src/TestUnrealImporter.cpp
+    src/TestUnrealInstancedMesh.cpp
+    src/TestUnrealKinds.cpp
+    src/TestUnrealLandscape.cpp
+    src/TestUnrealLandscapeMaterial.cpp
     src/TestUnrealLegacyForms.cpp
+    src/TestUnrealLevelBlueprints.cpp
+    src/TestUnrealLevelConverter.cpp
+    src/TestUnrealLevelReader.cpp
+    src/TestUnrealLevelSequence.cpp
+    src/TestUnrealLights.cpp
+    src/TestUnrealLodSettings.cpp
     src/TestUnrealMesh.cpp
+    src/TestUnrealModel.cpp
+    src/TestUnrealMovieScene.cpp
     src/TestUnrealNiagara.cpp
     src/TestUnrealOodle.cpp
     src/TestUnrealPackRecogniser.cpp
     src/TestUnrealPackTriage.cpp
     src/TestUnrealPackage.cpp
+    src/TestUnrealPoseAsset.cpp
     src/TestUnrealProperties.cpp
+    src/TestUnrealRigs.cpp
     src/TestUnrealRobustness.cpp
+    src/TestUnrealSequenceBinding.cpp
+    src/TestUnrealSockets.cpp
     src/TestUnrealSound.cpp
+    src/TestUnrealSplineMesh.cpp
     src/TestUnrealSupport.cpp
     src/TestUnrealTexture.cpp
+    src/TestUnrealTextureCube.cpp
+    src/TestUnrealTransitionRule.cpp
+    src/TestUnrealWind.cpp
     src/TestUnrealWriter.cpp
     src/assetpluginUNREAL_TestApp.cpp
   )

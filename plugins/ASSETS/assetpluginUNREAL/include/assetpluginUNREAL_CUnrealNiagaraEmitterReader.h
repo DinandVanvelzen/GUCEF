@@ -35,6 +35,11 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALNIAGARAPARAMETERSTORE_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALNIAGARAPARAMETERSTORE_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALOBJECTPATHRESOLVER_H
+#include "assetpluginUNREAL_CUnrealObjectPathResolver.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALOBJECTPATHRESOLVER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALOBJECTPATHRESOLVER_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALNIAGARAVALUE_H
 #include "assetpluginUNREAL_CUnrealNiagaraValue.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALNIAGARAVALUE_H
@@ -137,6 +142,30 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealNiagaraEmitterReader
 
     CUnrealPackage* GetPackage( void ) const;
 
+    /**
+     *  Gives the parameter (an engine, system or module output parameter) this value in every evaluation until cleared.
+     *  The overrides come before every other source of a parameter
+     */
+    void SetParameterOverride( const CORE::CString& name, const CUnrealNiagaraValue& value );
+    void ClearParameterOverrides( void );
+
+    /**
+     *  The duration in seconds of the loop of the emitter. With it the age parameters in seconds (Emitter.Age,
+     *  Emitter.LoopedAge, System.Age, System.LoopedAge) are the normalised loop age times this duration; without it
+     *  (0, the initial value) those parameters are not known
+     */
+    void SetLoopDuration( Float32 seconds ) const;
+
+    /**
+     *  The names and types of the parameters the graph of the script of the module reads (output pins of the parameter
+     *  map get nodes) and writes (input pins of the parameter map set nodes), as "<name>|<type>", the type being the last
+     *  segment of the path of the pin's type object (NiagaraFloat, NiagaraBool, ENiagaraExecutionState, ...). The script
+     *  is searched in this package, then in the package the resolver gives for its object path. False when the script
+     *  graph cannot be read
+     */
+    bool GetModuleScriptParameters( const SModule& module, const CUnrealObjectPathResolver* resolver,
+                                    CORE::CString::StringVector& reads, CORE::CString::StringVector& writes ) const;
+
     private:
 
     CUnrealNiagaraValue GetParameterAt( const CORE::CString& name, UInt32 depth ) const;
@@ -163,6 +192,8 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealNiagaraEmitterReader
     GUCEF::vector< UInt32 > m_renderers;
     CORE::CString::StringVector m_usages;
     mutable GUCEF::map< UInt32, CORE::CDataNode > m_exportProperties;
+    GUCEF::map< CORE::CString, CUnrealNiagaraValue > m_overrides;
+    mutable Float32 m_loopDuration;
 };
 
 /*-------------------------------------------------------------------------//

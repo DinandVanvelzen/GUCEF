@@ -170,6 +170,102 @@ ApplyInstance( const CORE::CDataNode& root, CUnrealResolvedMaterial& out )
 
 /*-------------------------------------------------------------------------*/
 
+/**
+ *  The export that holds the editor-only data of a material (UE 5.1 and later keep the outputs of the material, EmissiveColor,
+ *  BaseColor, Opacity and so on, in a MaterialEditorOnlyData object next to the material): the object the EditorOnlyData
+ *  property names, else the export of that class that has the material as its outer. -1 when the package has none.
+ */
+static Int32
+FindEditorOnlyData( CUnrealPackage& package, UInt32 masterExport, const CORE::CDataNode& root )
+{GUCEF_TRACE;
+
+    const CUnrealPackage::TExportVector& exports = package.GetExports();
+    const CORE::CDataNode* property = root.FindChild( "EditorOnlyData" );
+    if ( GUCEF_NULL != property )
+    {
+        const Int32 index = property->GetValue().AsInt32( 0 );
+        if ( index > 0 && CUnrealPackageIndex( index ).ToExportIndex() < exports.size() )
+            return (Int32) CUnrealPackageIndex( index ).ToExportIndex();
+    }
+    for ( size_t e=0; e<exports.size(); ++e )
+    {
+        if ( e == masterExport || !exports[ e ].outerIndex.IsExport() || exports[ e ].outerIndex.ToExportIndex() != masterExport )
+            continue;
+        if ( "MaterialEditorOnlyData" == package.GetClassName( exports[ e ] ) )
+            return (Int32) e;
+    }
+    return -1;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The defaults of the parameters of the collections the graph reads (CollectionParameter expressions, also those of the
+ *  material functions of the pack). The collection package is read from the pack; the values are what the collection
+ *  holds, the game may change them at runtime.
+ */
+static void
+ReadCollections( const CUnrealMaterialGraph& graph, const CUnrealObjectPathResolver& resolver, CORE::CString::StringSet& done, CUnrealResolvedMaterial& out )
+{GUCEF_TRACE;
+
+    for ( CUnrealMaterialGraph::TNodeMap::const_iterator n = graph.nodes.begin(); n != graph.nodes.end(); ++n )
+    {
+        if ( "CollectionParameter" != (*n).second.className )
+            continue;
+        const CORE::CString collectionPath = ObjectPathOf( (*n).second.properties.FindChild( "Collection" ) );
+        if ( collectionPath.IsNULLOrEmpty() || !done.insert( collectionPath ).second )
+            continue;
+
+        CORE::CString vfsPath;
+        CUnrealPackage package;
+        if ( !resolver.ResolveReference( collectionPath, ASSETCONVERTER::CAssetReference::KindDependsOn, vfsPath, true ) )
+        {
+            out.problems.push_back( "The parameter collection " + collectionPath + " is not in the pack: its values are 0" );
+            continue;
+        }
+        if ( !package.Open( vfsPath ) )
+        {
+            out.problems.push_back( "The parameter collection " + collectionPath + " cannot be read: " + package.GetError() + ": its values are 0" );
+            continue;
+        }
+        Int32 collectionExport = -1;
+        for ( size_t e=0; e<package.GetExports().size() && collectionExport < 0; ++e )
+        {
+            if ( package.GetExports()[ e ].outerIndex.IsNull() && "MaterialParameterCollection" == package.GetClassName( package.GetExports()[ e ] ) )
+                collectionExport = (Int32) e;
+        }
+        CUnrealArchiveReader reader;
+        CORE::CDataNode root( "root" );
+        CUnrealPropertyReader properties( package );
+        if ( collectionExport < 0 || !package.OpenExportRange( (UInt32) collectionExport, reader ) || !properties.ReadExport( reader, root, "MaterialParameterCollection" ) )
+        {
+            out.problems.push_back( "The package of the parameter collection " + collectionPath + " holds no readable collection: its values are 0" );
+            continue;
+        }
+        const CORE::CDataNode* scalars = root.FindChild( "ScalarParameters" );
+        for ( UInt32 i=0; GUCEF_NULL != scalars && i<scalars->GetNrOfDirectChildNodes(); ++i )
+        {
+            const CORE::CDataNode* entry = scalars->GetChildAtIndex( i );
+            const CORE::CDataNode* name = entry->FindChild( "ParameterName" );
+            const CORE::CDataNode* value = entry->FindChild( "DefaultValue" );
+            if ( GUCEF_NULL != name )
+                out.collectionScalars[ CUnrealResolvedMaterial::CollectionKey( collectionPath, name->GetValue().AsString() ) ] = GUCEF_NULL != value ? value->GetValue().AsFloat64( 0.0 ) : 0.0;
+        }
+        const CORE::CDataNode* vectors = root.FindChild( "VectorParameters" );
+        for ( UInt32 i=0; GUCEF_NULL != vectors && i<vectors->GetNrOfDirectChildNodes(); ++i )
+        {
+            const CORE::CDataNode* entry = vectors->GetChildAtIndex( i );
+            const CORE::CDataNode* name = entry->FindChild( "ParameterName" );
+            if ( GUCEF_NULL != name )
+                out.collectionColours[ CUnrealResolvedMaterial::CollectionKey( collectionPath, name->GetValue().AsString() ) ] = ColourOf( entry->FindChild( "DefaultValue" ) );
+        }
+    }
+    for ( CUnrealMaterialGraph::TFunctionMap::const_iterator f = graph.functions.begin(); f != graph.functions.end(); ++f )
+        ReadCollections( (*f).second, resolver, done, out );
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** The master material: base properties, then the defaults of the parameter expressions for the parameters nobody set */
 static void
 ApplyMaster( CUnrealPackage& package, UInt32 masterExport, const CORE::CDataNode& root, const CUnrealObjectPathResolver& resolver, CUnrealResolvedMaterial& out )
@@ -193,9 +289,33 @@ ApplyMaster( CUnrealPackage& package, UInt32 masterExport, const CORE::CDataNode
         out.hasClipValue = true;
     }
 
+    // the outputs of the material: on the material itself, or in its editor-only data (UE 5.1 and later); the material wins
+    CORE::CDataNode merged( root );
+    const Int32 editorOnly = FindEditorOnlyData( package, masterExport, root );
+    if ( editorOnly >= 0 )
+    {
+        const CORE::CString editorName = package.GetExports()[ (size_t) editorOnly ].objectName;
+        CUnrealArchiveReader editorReader;
+        CORE::CDataNode editorData( "root" );
+        CUnrealPropertyReader editorProperties( package );
+        if ( !package.OpenExportRange( (UInt32) editorOnly, editorReader ) || !editorProperties.ReadExport( editorReader, editorData, "MaterialEditorOnlyData" ) )
+            out.problems.push_back( "The editor-only data of " + editorName + " cannot be read" );
+        else
+        {
+            for ( UInt32 c=0; c<editorData.GetNrOfDirectChildNodes(); ++c )
+            {
+                const CORE::CDataNode* child = editorData.GetChildAtIndex( c );
+                if ( GUCEF_NULL == merged.FindChild( child->GetName() ) )
+                    merged.AddChild( *child );
+            }
+        }
+    }
+
     // the expression graph
-    out.graph.Read( package, masterExport, &root, &resolver );
+    out.graph.Read( package, masterExport, &merged, &resolver );
     out.problems.insert( out.problems.end(), out.graph.problems.begin(), out.graph.problems.end() );
+    CORE::CString::StringSet readCollections;
+    ReadCollections( out.graph, resolver, readCollections, out );
     // the expressions that are parameters; a value that equals the default of its property is not stored, so it is 0 or false
     const CUnrealPackage::TExportVector& exports = package.GetExports();
     for ( size_t e=0; e<exports.size(); ++e )

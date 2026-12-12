@@ -142,7 +142,7 @@ class CCursor
         const UInt32 length = ReadUInt32();
         if ( HasError() )
             return false;
-        if ( 0 == length || length > 4096 || length > m_size - m_position )
+        if ( 0 == length || length > m_size - m_position )
             return Fail( "A name of the mesh description has a length that is not possible" );
         // the name of the attribute Position is stored with a blank behind it: trailing blanks are no part of a name
         UInt32 characters = length - 1;
@@ -304,7 +304,7 @@ ReadAttribute( CCursor& cursor, UInt32 slotCount, CUnrealMeshDescription::SAttri
     if ( cursor.HasError() )
         return false;
     const UInt32 typeBytes = BytesOfType( attribute.type );
-    if ( attribute.type > CUnrealMeshDescription::ATTRIBUTE_NAME || attribute.valuesPerId < 1 || attribute.valuesPerId > 64 || attribute.slotCount != slotCount || blockCount > 64 )
+    if ( attribute.type > CUnrealMeshDescription::ATTRIBUTE_NAME || attribute.valuesPerId < 1 || attribute.valuesPerId > 64 || attribute.slotCount != slotCount || (UInt64) blockCount * 8 > cursor.GetRemaining() )
         return cursor.Fail( "The attribute " + attribute.name + " has a type, count or shape that is not known" );
     attribute.bytesPerValue = typeBytes;
     for ( UInt32 b=0; b<blockCount; ++b )
@@ -404,7 +404,7 @@ CUnrealMeshDescription::Read( const UInt8* bytes, UInt64 size )
     m_error.Clear();
     CCursor cursor( bytes, size );
     const UInt32 elementCount = cursor.ReadUInt32();
-    if ( cursor.HasError() || elementCount < 1 || elementCount > 64 )
+    if ( cursor.HasError() || elementCount < 1 || (UInt64) elementCount * 8 > cursor.GetRemaining() )
     {
         cursor.Fail( "The mesh description does not start with a plausible number of elements" );
         m_error = cursor.GetError();
@@ -418,7 +418,7 @@ CUnrealMeshDescription::Read( const UInt8* bytes, UInt64 size )
         const UInt32 channelCount = cursor.ReadUInt32();
         if ( cursor.HasError() )
             break;
-        if ( channelCount < 1 || channelCount > 256 )
+        if ( channelCount < 1 || (UInt64) channelCount * 16 > cursor.GetRemaining() )
         {
             cursor.Fail( "The element " + element.name + " has a number of channels that is not possible" );
             break;
@@ -430,7 +430,7 @@ CUnrealMeshDescription::Read( const UInt8* bytes, UInt64 size )
             if ( cursor.HasError() )
                 break;
             const UInt64 words = ( (UInt64) channel.slotCount + 31 ) / 32;
-            if ( channel.slotCount > 0x7FFFFFF || words * 4 > cursor.GetRemaining() )
+            if ( words * 4 > cursor.GetRemaining() )
             {
                 cursor.Fail( "The element " + element.name + " has more slots than the payload can hold" );
                 break;
@@ -451,7 +451,7 @@ CUnrealMeshDescription::Read( const UInt8* bytes, UInt64 size )
             const UInt32 attributeCount = cursor.ReadUInt32();
             if ( cursor.HasError() )
                 break;
-            if ( 0 != freeCount || slotsAgain != channel.slotCount || attributeCount > 256 )
+            if ( 0 != freeCount || slotsAgain != channel.slotCount || (UInt64) attributeCount * 20 > cursor.GetRemaining() )
             {
                 cursor.Fail( "The element " + element.name + " has a list of free slots or a slot count that this reader does not know" );
                 break;
@@ -525,7 +525,7 @@ ReadUe4Attribute( CCursor& cursor, UInt32 slotCount, CUnrealMeshDescription::SAt
     const UInt32 channelCount = cursor.ReadUInt32();
     if ( cursor.HasError() )
         return false;
-    if ( attribute.type > CUnrealMeshDescription::ATTRIBUTE_NAME || count != slotCount || channelCount > 64 )
+    if ( attribute.type > CUnrealMeshDescription::ATTRIBUTE_NAME || count != slotCount || (UInt64) channelCount * 4 > cursor.GetRemaining() )
         return cursor.Fail( "The attribute " + attribute.name + " has a type, count or number of channels that is not known" );
     const UInt32 typeBytes = BytesOfType( attribute.type );
     attribute.valuesPerId = 1;
@@ -595,7 +595,7 @@ ReadUe4AttributeSet( CCursor& cursor, const char* what, CUnrealMeshDescription::
     UInt32 usedCount = channel.slotCount;
     while ( usedCount > 0 && !channel.IsAllocated( usedCount - 1 ) )
         --usedCount;
-    if ( elementCount < usedCount || elementCount > channel.slotCount || attributeCount > 256 )
+    if ( elementCount < usedCount || elementCount > channel.slotCount || (UInt64) attributeCount * 16 > cursor.GetRemaining() )
         return cursor.Fail( CORE::CString( "The attributes of the " ) + what + " are for " + CORE::UInt32ToString( elementCount ) + " ids where the element has " + CORE::UInt32ToString( channel.slotCount ) );
     for ( UInt32 a=0; a<attributeCount; ++a )
     {
@@ -831,7 +831,30 @@ CUnrealMeshDescription::ReadRawMesh( const UInt8* bytes, UInt64 size, const GUCE
         instances.channels[ 0 ].attributes.push_back( colour );
     }
 
-    // triangles: one per face, its corners the wedges of the face, its polygon group the material slot of the face
+    // triangles: one per face, its corners the wedges of the face, its polygon group the one of the material slot of the face.
+    // The groups are numbered in the order of their slots, one per slot in use: the number of groups never exceeds the number
+    // of faces, whatever the values of the slots are
+    GUCEF::vector< Int32 > faceSlots( faceCount );
+    GUCEF::map< Int32, UInt32 > groupOfSlot;
+    for ( UInt32 f=0; f<faceCount; ++f )
+    {
+        Int32 material = 0;
+        memcpy( &material, bytes + faceMaterials.offset + (UInt64) f * 4, 4 );
+        if ( material >= 0 && (size_t) material < sectionMaterials.size() && sectionMaterials[ (size_t) material ] >= 0 )
+            material = sectionMaterials[ (size_t) material ];
+        if ( material < 0 )
+            material = 0;
+        faceSlots[ f ] = material;
+        groupOfSlot[ material ] = 0;
+    }
+    UInt32 groupCount = 0;
+    GUCEF::vector< Int32 > slotOfGroup;
+    for ( GUCEF::map< Int32, UInt32 >::iterator i = groupOfSlot.begin(); i != groupOfSlot.end(); ++i )
+    {
+        (*i).second = groupCount++;
+        slotOfGroup.push_back( (*i).first );
+    }
+
     SElement triangles;
     triangles.name = "Triangles";
     triangles.channels.push_back( FullChannel( faceCount ) );
@@ -839,7 +862,6 @@ CUnrealMeshDescription::ReadRawMesh( const UInt8* bytes, UInt64 size, const GUCE
     corners.blocks.push_back( GUCEF::vector< UInt8 >( (size_t) faceCount * 12 ) );
     SAttribute group = MakeAttribute( "PolygonGroupIndex", ATTRIBUTE_INT32, 1, 4, faceCount );
     group.blocks.push_back( GUCEF::vector< UInt8 >( (size_t) faceCount * 4 ) );
-    Int32 groupCount = 0;
     for ( UInt32 f=0; f<faceCount; ++f )
     {
         for ( UInt32 c=0; c<3; ++c )
@@ -847,22 +869,21 @@ CUnrealMeshDescription::ReadRawMesh( const UInt8* bytes, UInt64 size, const GUCE
             const Int32 wedge = (Int32) ( f * 3 + c );
             memcpy( &corners.blocks[ 0 ][ (size_t) f * 12 + c * 4 ], &wedge, 4 );
         }
-        Int32 material = 0;
-        memcpy( &material, bytes + faceMaterials.offset + (UInt64) f * 4, 4 );
-        if ( material >= 0 && (size_t) material < sectionMaterials.size() && sectionMaterials[ (size_t) material ] >= 0 )
-            material = sectionMaterials[ (size_t) material ];
-        if ( material < 0 )
-            material = 0;
-        if ( material + 1 > groupCount )
-            groupCount = material + 1;
-        memcpy( &group.blocks[ 0 ][ (size_t) f * 4 ], &material, 4 );
+        const Int32 groupId = (Int32) groupOfSlot[ faceSlots[ f ] ];
+        memcpy( &group.blocks[ 0 ][ (size_t) f * 4 ], &groupId, 4 );
     }
     triangles.channels[ 0 ].attributes.push_back( corners );
     triangles.channels[ 0 ].attributes.push_back( group );
 
+    // the material slot of each group
     SElement groups;
     groups.name = "PolygonGroups";
-    groups.channels.push_back( FullChannel( (UInt32) groupCount ) );
+    groups.channels.push_back( FullChannel( groupCount ) );
+    SAttribute slotIndex = MakeAttribute( "MaterialSlotIndex", ATTRIBUTE_INT32, 1, 4, groupCount );
+    slotIndex.blocks.push_back( GUCEF::vector< UInt8 >( (size_t) groupCount * 4 ) );
+    for ( UInt32 g=0; g<groupCount; ++g )
+        memcpy( &slotIndex.blocks[ 0 ][ (size_t) g * 4 ], &slotOfGroup[ g ], 4 );
+    groups.channels[ 0 ].attributes.push_back( slotIndex );
 
     m_elements.push_back( vertices );
     m_elements.push_back( instances );

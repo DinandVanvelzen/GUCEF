@@ -80,6 +80,8 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALTEXTURECONVERTER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALTEXTURECONVERTER_H ? */
 
+#include <math.h>
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -128,13 +130,7 @@ static CORE::CString
 HexOfStart( const UInt8* bytes, UInt32 size )
 {GUCEF_TRACE;
 
-    CORE::CString text;
-    for ( UInt32 i=0; i<8 && i<size; ++i )
-    {
-        char hex[ 8 ];
-        sprintf( hex, "%02x ", (unsigned int) bytes[ i ] );
-        text += hex;
-    }
+    const CORE::CString text = CORE::ConvertBytesToHexString( bytes, size < 8 ? size : 8, true, false );
     return text.IsNULLOrEmpty() ? CORE::CString( "nothing" ) : text;
 }
 
@@ -201,7 +197,36 @@ ConvertRaw( const CUnrealTextureReader::STextureSource& source, const UInt8* dat
         }
         return true;
     }
+    if ( "TSF_BGRE8" == source.format || "TSF_RGBE8" == source.format )
+    {
+        // shared exponent colours, linear: values above 1 (light above white) are clipped
+        channels = 4; bits = 8;
+        reduced = true;
+        const bool bgr = "TSF_BGRE8" == source.format;
+        pixels.resize( count * 4 );
+        for ( size_t i=0; i<count; ++i )
+        {
+            const UInt8* in = data + i * 4;
+            const Float32 scale = 0 == in[ 3 ] ? 0.0f : (Float32) ldexp( 1.0, (int) in[ 3 ] - ( 128 + 8 ) );
+            for ( UInt32 c=0; c<3; ++c )
+            {
+                const Float32 value = (Float32) in[ bgr ? 2 - c : c ] * scale;
+                pixels[ i * 4 + c ] = (UInt8) ( ( value < 1.0f ? value : 1.0f ) * 255.0f + 0.5f );
+            }
+            pixels[ i * 4 + 3 ] = 255;
+        }
+        return true;
+    }
     return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealTextureConverter::DecodeRawPixels( const CUnrealTextureReader::STextureSource& source, const UInt8* data, GUCEF::vector< UInt8 >& pixels, UInt32& channels, UInt32& bitsPerChannel, bool& reducedTo8Bit )
+{GUCEF_TRACE;
+
+    return ConvertRaw( source, data, pixels, channels, bitsPerChannel, reducedTo8Bit );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -260,6 +285,54 @@ CUnrealTextureConverter::ConvertWithPixels( CUnrealPackage& package             
 /*-------------------------------------------------------------------------*/
 
 bool
+CUnrealTextureConverter::ReadSourceBytes( CUnrealPackage& package                       ,
+                                          const CUnrealTextureReader::STextureSource& source ,
+                                          CIUnrealOodleProvider* provider               ,
+                                          const ASSETCONVERTER::CConversionReport* cancellation ,
+                                          CORE::CDynamicBuffer& data                    ,
+                                          SResult& result                               )
+{GUCEF_TRACE;
+
+    if ( !source.hasPayload || CUnrealPayloadReference::KIND_EMPTY == source.payload.kind )
+    {
+        result.error = "The texture holds no source data";
+        return false;
+    }
+    if ( !source.payload.IsReadable() )
+    {
+        result.error = "The source data is not in this package: " + source.payload.reason;
+        return false;
+    }
+    if ( source.isLegacyPayload )
+    {
+        // stored as it is, or compressed with zlib in chunks (flag 0x2 of the bulk data, as the engines up to UE 4.27 store it)
+        bool codecMissing = false;
+        if ( !CUnrealLegacyPayloadReader::Read( package, source.payload, data, codecMissing, result.error ) )
+        {
+            result.providerMissing = codecMissing;
+            return false;
+        }
+    }
+    else
+    {
+        CUnrealCompressedBuffer buffer( package, provider );
+        buffer.SetCancellationSource( cancellation );
+        if ( !buffer.Open( source.payload ) || !buffer.ReadAll( data ) )
+        {
+            result.error = buffer.GetError();
+            result.providerMissing = buffer.IsProviderMissing();
+            result.cancelled = buffer.IsCancelled();
+            result.toolCode = buffer.GetToolCode();
+            return false;
+        }
+    }
+
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CUnrealTextureConverter::ConvertSource( CUnrealPackage& package                       ,
                                         UInt32 exportIndex                            ,
                                         CIUnrealOodleProvider* provider               ,
@@ -297,42 +370,10 @@ CUnrealTextureConverter::ConvertSource( CUnrealPackage& package                 
         result.error = "The source compression format " + source.compressionFormat + " is not known to this reader";
         return false;
     }
-    if ( !source.hasPayload || CUnrealPayloadReference::KIND_EMPTY == source.payload.kind )
-    {
-        result.error = "The texture holds no source data";
-        return false;
-    }
-    if ( !source.payload.IsReadable() )
-    {
-        result.error = "The source data is not in this package: " + source.payload.reason;
-        return false;
-    }
-
     // the bytes of the source
     CORE::CDynamicBuffer data;
-    if ( source.isLegacyPayload )
-    {
-        // stored as it is, or compressed with zlib in chunks (flag 0x2 of the bulk data, as the engines up to UE 4.27 store it)
-        bool codecMissing = false;
-        if ( !CUnrealLegacyPayloadReader::Read( package, source.payload, data, codecMissing, result.error ) )
-        {
-            result.providerMissing = codecMissing;
-            return false;
-        }
-    }
-    else
-    {
-        CUnrealCompressedBuffer buffer( package, provider );
-        buffer.SetCancellationSource( cancellation );
-        if ( !buffer.Open( source.payload ) || !buffer.ReadAll( data ) )
-        {
-            result.error = buffer.GetError();
-            result.providerMissing = buffer.IsProviderMissing();
-            result.cancelled = buffer.IsCancelled();
-            result.toolCode = buffer.GetToolCode();
-            return false;
-        }
-    }
+    if ( !ReadSourceBytes( package, source, provider, cancellation, data, result ) )
+        return false;
 
     // the file
     const UInt8* bytes = static_cast< const UInt8* >( data.GetConstBufferPtr() );

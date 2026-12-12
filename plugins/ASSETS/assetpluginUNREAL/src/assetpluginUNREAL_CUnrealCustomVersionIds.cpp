@@ -70,6 +70,9 @@ static const SCustomVersionName g_names[] =
     { 0xF2AED0AC, 0x9AFE416F, 0x8664AA7F, 0xFA26D6FC, "NiagaraObjectVersion" },
     { 0xE21E1CAA, 0xAF47425E, 0x89BF6AD4, 0x4C44A8BB, "InstancedStructCustomVersion" },
     { 0x5579F886, 0x933A4C1F, 0x83BA087B, 0x6361B92F, "RecomputeTangentCustomVersion" },
+    { 0x7B5AE74C, 0xD2704C10, 0xA9585798, 0x0B212A5A, "SequencerObjectVersion" },
+    { 0x59DA5D52, 0x12324948, 0xB8785978, 0x70B8E98B, "UE5SpecialProjectStreamObjectVersion" },
+    { 0x430C4D19, 0x71544970, 0x87699B69, 0xDF90B0E5, "FoliageCustomVersion" },
     { 0, 0, 0, 0, GUCEF_NULL }
 };
 

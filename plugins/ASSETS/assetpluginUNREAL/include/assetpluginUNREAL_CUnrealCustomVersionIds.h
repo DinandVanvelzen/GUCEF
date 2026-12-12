@@ -70,6 +70,9 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealCustomVersionIds
     static CUnrealGuid NiagaraObjectVersion( void ) { return CUnrealGuid( 0xF2AED0AC, 0x9AFE416F, 0x8664AA7F, 0xFA26D6FC ); }
     static CUnrealGuid InstancedStructCustomVersion( void ) { return CUnrealGuid( 0xE21E1CAA, 0xAF47425E, 0x89BF6AD4, 0x4C44A8BB ); }
     static CUnrealGuid RecomputeTangentCustomVersion( void ) { return CUnrealGuid( 0x5579F886, 0x933A4C1F, 0x83BA087B, 0x6361B92F ); }
+    static CUnrealGuid SequencerObjectVersion( void ) { return CUnrealGuid( 0x7B5AE74C, 0xD2704C10, 0xA9585798, 0x0B212A5A ); }
+    static CUnrealGuid Ue5SpecialProjectStreamObjectVersion( void ) { return CUnrealGuid( 0x59DA5D52, 0x12324948, 0xB8785978, 0x70B8E98B ); }
+    static CUnrealGuid FoliageCustomVersion( void ) { return CUnrealGuid( 0x430C4D19, 0x71544970, 0x87699B69, 0xDF90B0E5 ); }
 
     /** The name of a known custom version, or NULL when the GUID is not one of the known ones */
     static const char* GetName( const CUnrealGuid& id );

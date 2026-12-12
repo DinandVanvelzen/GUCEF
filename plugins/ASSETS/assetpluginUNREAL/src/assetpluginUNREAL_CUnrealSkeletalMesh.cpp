@@ -51,6 +51,8 @@ CUnrealSkeletalMesh::CUnrealSkeletalMesh( void )
     , lods()
     , skeletonAsset()
     , morphTargetCount( 0 )
+    , morphTargetObjects()
+    , morphTargets()
     , socketCount( 0 )
 {GUCEF_TRACE;
 
@@ -75,6 +77,8 @@ CUnrealSkeletalMesh::Clear( void )
     lods.clear();
     skeletonAsset = CUnrealPackageIndex();
     morphTargetCount = 0;
+    morphTargetObjects.clear();
+    morphTargets.clear();
     socketCount = 0;
 }
 

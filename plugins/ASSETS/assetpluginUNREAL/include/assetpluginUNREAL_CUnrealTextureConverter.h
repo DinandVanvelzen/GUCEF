@@ -72,8 +72,9 @@ namespace UNREAL {
  *
  *   - TSCF_PNG and TSCF_JPEG: the file as it is stored (its sizes and channels are read from its header; the texture baker decodes it
  *     with the image codecs of gucefIMAGE).
- *   - TSCF_None with the formats TSF_G8, TSF_BGRA8, TSF_RGBA8, TSF_RGBA16 and TSF_G16: raw pixels, written as a PNG file; 16 bit
- *     channels are reduced to 8 bits and the report says so.
+ *   - TSCF_None with the formats TSF_G8, TSF_BGRA8, TSF_RGBA8, TSF_RGBA16, TSF_G16, TSF_RGBA16F, TSF_BGRE8 and TSF_RGBE8: raw pixels,
+ *     written as a PNG file; 16 bit, floating point and shared exponent channels are reduced to 8 bits (values above 1 are clipped)
+ *     and the report says so.
  *   - TSCF_UEDELTA, the form of the MetaHuman textures of UE 5.6 and later: raw pixels behind a row prediction, reversed by
  *     CUnrealDeltaTextureDecoder and then written as the raw formats are. Formats and sizes whose layout is not established are
  *     reported as unsupported with the reason, before the payload is read.
@@ -162,6 +163,24 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealTextureConverter
                                      const CORE::CString& folder               ,
                                      ASSETCONVERTER::CAssetScene& scene        ,
                                      ASSETCONVERTER::CConversionReport& report );
+
+    /**
+     *  The bytes of the source of a texture export, as the package stores them: all slices and mips of a raw source, or the file of a
+     *  PNG or JPEG source. The failures are described in result.error, result.providerMissing, result.cancelled and result.toolCode.
+     */
+    static bool ReadSourceBytes( CUnrealPackage& package                       ,
+                                 const CUnrealTextureReader::STextureSource& source ,
+                                 CIUnrealOodleProvider* provider               ,
+                                 const ASSETCONVERTER::CConversionReport* cancellation ,
+                                 CORE::CDynamicBuffer& data                    ,
+                                 SResult& result                               );
+
+    /**
+     *  Raw pixels of one image of the source (width x height of the source) to the channels and bits of a PNG file: 8 bit samples, red
+     *  first, one channel for the grey formats, else four. 16 bit and floating point formats are reduced to 8 bits (reducedTo8Bit).
+     *  False for the formats that are not handled.
+     */
+    static bool DecodeRawPixels( const CUnrealTextureReader::STextureSource& source, const UInt8* data, GUCEF::vector< UInt8 >& pixels, UInt32& channels, UInt32& bitsPerChannel, bool& reducedTo8Bit );
 
     private:
 

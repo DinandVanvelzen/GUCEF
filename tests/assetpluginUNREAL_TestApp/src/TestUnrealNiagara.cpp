@@ -45,6 +45,29 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALGRAPHEVALUATOR_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALGRAPHEVALUATOR_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALNIAGARAEMITTERREADER_H
+#include "assetpluginUNREAL_CUnrealNiagaraEmitterReader.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALNIAGARAEMITTERREADER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALNIAGARAEMITTERREADER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALNIAGARASYSTEMCONVERTER_H
+#include "assetpluginUNREAL_CUnrealNiagaraSystemConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALNIAGARASYSTEMCONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALNIAGARASYSTEMCONVERTER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALINSTANCEREADER_H
+#include "assetpluginUNREAL_CUnrealMaterialInstanceReader.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALINSTANCEREADER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALINSTANCEREADER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALOBJECTPATHRESOLVER_H
+#include "assetpluginUNREAL_CUnrealObjectPathResolver.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALOBJECTPATHRESOLVER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALOBJECTPATHRESOLVER_H ? */
+
+#include "TestUnrealSupport.h"
+#include "TestUnrealWriter.h"
+
 #include "TestUnrealNiagara.h"
 
 /*-------------------------------------------------------------------------//
@@ -101,6 +124,51 @@ SetProperty( TGraphNode& node, const char* name, const CORE::CString& value )
     child->SetValue( value );
 }
 
+/** The volume of a sound that is 0.8 until its fade starts at 1 s before 2 s of system age */
+static bool
+FadeInFunction( void*, Float32 t, Float32, Float32& value )
+{
+    const Float32 x = t - 2.0f;
+    const Float32 c = x <= -1.0f ? 1.0f : ( x < 0.0f ? -x : 0.0f );
+    value = 0.8f * c;
+    return true;
+}
+
+/** max( 0, 1 - t / 5 ) */
+static bool
+LinearDownFunction( void*, Float32 t, Float32, Float32& value )
+{
+    value = 1.0f - t / 5.0f;
+    if ( value < 0.0f )
+        value = 0.0f;
+    return true;
+}
+
+/** 0.5 * ( 1 - fade ), the same at every system age */
+static bool
+HalfFadeFunction( void*, Float32, Float32 fade, Float32& value )
+{
+    value = 0.5f * ( 1.0f - fade );
+    return true;
+}
+
+/** ( t < 1 ? 1 : 0.5 ) - 0.25 * fade: the fade depends on the system age */
+static bool
+AgeDependentFadeFunction( void*, Float32 t, Float32 fade, Float32& value )
+{
+    value = ( t < 1.0f ? 1.0f : 0.5f ) - 0.25f * fade;
+    return true;
+}
+
+static CORE::CString::StringVector
+Strings( const char* const* items, UInt32 count )
+{
+    CORE::CString::StringVector out;
+    for ( UInt32 i=0; i<count; ++i )
+        out.push_back( items[ i ] );
+    return out;
+}
+
 /** A texture whose colour is its coordinate: red u, green v */
 class CCoordinateTexture : public CUnrealMaterialGraphEvaluator::CITextureSampler
 {
@@ -125,6 +193,158 @@ class CNoTextures : public CUnrealMaterialGraphEvaluator::CITextureSampler
         return false;
     }
 };
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The package of a material whose emissive output links to a vector parameter: export 0 the Material, export 1 the parameter
+ *  Tint (2, 1, 0.5), export 2 the editor-only data. editorOnly false: no editor-only export, the output sits on the material
+ *  (the layout before UE 5.1). editorOnly true: the output sits in the export of MaterialEditorOnlyData, named by the
+ *  EditorOnlyData property of the material unless unnamed is true.
+ */
+static void
+BuildEditorOnlyMaterialPackage( bool editorOnly, bool unnamed, bool materialHoldsOutput, GUCEF::vector< UInt8 >& bytes )
+{
+    CTestPackageWriter writer( -8, 522, 1009 );
+    writer.packageName = "/Game/Fx/M_Test";
+    const Int32 scriptPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Script/Engine" );
+    const Int32 materialClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "Material" );
+    const Int32 parameterClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "MaterialExpressionVectorParameter" );
+    const Int32 dataClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "MaterialEditorOnlyData" );
+
+    // the input struct: expression (package index), output, input name, masks, constant flag, constant colour
+    #define WRITE_EMISSIVE( p, body, writerRef ) \
+    { \
+        CTestPropertyWriter::SOpen link = p.Begin( "EmissiveColor", StructType( "ColorMaterialInput" ), false, 0, true ); \
+        body.I32( 2 ); body.I32( 0 ); writerRef.names.WriteName( body, "None" ); \
+        for ( UInt32 m=0; m<5; ++m ) body.I32( 0 ); \
+        body.U32( 0 ); body.U8( 0 ); body.U8( 0 ); body.U8( 0 ); body.U8( 255 ); \
+        p.End( link ); \
+    }
+
+    CTestByteWriter material;
+    writer.BeginBody( material );
+    CTestPropertyWriter m( material, writer.names, writer.ue4, writer.ue5 );
+    CTestPropertyWriter::SOpen o = m.Begin( "BlendMode", CTestType( "ByteProperty", CTestType( "EBlendMode" ) ) );
+    writer.names.WriteName( material, "BLEND_Additive" );
+    m.End( o );
+    if ( editorOnly && !unnamed )
+    {
+        o = m.Begin( "EditorOnlyData", CTestType( "ObjectProperty" ) );
+        material.I32( 3 );
+        m.End( o );
+    }
+    if ( materialHoldsOutput )
+        WRITE_EMISSIVE( m, material, writer )
+    m.None();
+    const Int32 materialExport = writer.AddExport( materialClass, 0, "M_Test", material );
+
+    CTestByteWriter parameter;
+    writer.BeginBody( parameter );
+    CTestPropertyWriter p( parameter, writer.names, writer.ue4, writer.ue5 );
+    o = p.Begin( "ParameterName", CTestType( "NameProperty" ) );
+    writer.names.WriteName( parameter, "Tint" );
+    p.End( o );
+    o = p.Begin( "DefaultValue", StructType( "LinearColor" ), false, 0, true );
+    parameter.F32( 2.0f ); parameter.F32( 1.0f ); parameter.F32( 0.5f ); parameter.F32( 1.0f );
+    p.End( o );
+    p.None();
+    writer.AddExport( parameterClass, materialExport, "MaterialExpressionVectorParameter_0", parameter );
+
+    if ( editorOnly )
+    {
+        CTestByteWriter data;
+        writer.BeginBody( data );
+        CTestPropertyWriter d( data, writer.names, writer.ue4, writer.ue5 );
+        WRITE_EMISSIVE( d, data, writer )
+        d.None();
+        writer.AddExport( dataClass, materialExport, "MaterialEditorOnlyData_0", data );
+    }
+    #undef WRITE_EMISSIVE
+    writer.Build( bytes );
+}
+
+/**
+ *  The package of a parameter collection with the scalar Glow = 3 and the vector Tint = (0.5, 1, 0, 1) as defaults.
+ */
+static void
+BuildCollectionPackage( GUCEF::vector< UInt8 >& bytes )
+{
+    CTestPackageWriter writer( -8, 522, 1009 );
+    writer.packageName = "/Game/Fx/MPC_Test";
+    const Int32 scriptPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Script/Engine" );
+    const Int32 collectionClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "MaterialParameterCollection" );
+
+    CTestByteWriter body;
+    writer.BeginBody( body );
+    CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 );
+    CTestPropertyWriter::SOpen o = p.Begin( "ScalarParameters", CTestType( "ArrayProperty", StructType( "CollectionScalarParameter" ) ) );
+    body.I32( 1 );
+    CTestPropertyWriter::SOpen inner;
+    if ( !p.IsNewLayout() )
+        inner = p.BeginInnerStructTag( "ScalarParameters", "CollectionScalarParameter" );
+    CTestPropertyWriter::SOpen a = p.Begin( "ParameterName", CTestType( "NameProperty" ) ); writer.names.WriteName( body, "Glow" ); p.End( a );
+    a = p.Begin( "DefaultValue", CTestType( "FloatProperty" ) ); body.F32( 3.0f ); p.End( a );
+    p.None();
+    if ( !p.IsNewLayout() )
+        p.End( inner );
+    p.End( o );
+    o = p.Begin( "VectorParameters", CTestType( "ArrayProperty", StructType( "CollectionVectorParameter" ) ) );
+    body.I32( 1 );
+    if ( !p.IsNewLayout() )
+        inner = p.BeginInnerStructTag( "VectorParameters", "CollectionVectorParameter" );
+    a = p.Begin( "ParameterName", CTestType( "NameProperty" ) ); writer.names.WriteName( body, "Tint" ); p.End( a );
+    a = p.Begin( "DefaultValue", StructType( "LinearColor" ), false, 0, true );
+    body.F32( 0.5f ); body.F32( 1.0f ); body.F32( 0.0f ); body.F32( 1.0f );
+    p.End( a );
+    p.None();
+    if ( !p.IsNewLayout() )
+        p.End( inner );
+    p.End( o );
+    p.None();
+    writer.AddExport( collectionClass, 0, "MPC_Test", body );
+    writer.Build( bytes );
+}
+
+/**
+ *  The package of a material whose EmissiveColor links to a CollectionParameter of the collection /Game/Fx/MPC_Test:
+ *  export 0 the Material, export 1 the expression reading the parameter 'parameterName'.
+ */
+static void
+BuildCollectionMaterialPackage( const char* parameterName, GUCEF::vector< UInt8 >& bytes )
+{
+    CTestPackageWriter writer( -8, 522, 1009 );
+    writer.packageName = "/Game/Fx/M_Coll";
+    const Int32 scriptPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Script/Engine" );
+    const Int32 materialClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "Material" );
+    const Int32 expressionClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "MaterialExpressionCollectionParameter" );
+    const Int32 collectionPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Game/Fx/MPC_Test" );
+    const Int32 collectionObject = writer.AddImport( "/Script/Engine", "MaterialParameterCollection", collectionPackage, "MPC_Test" );
+
+    CTestByteWriter material;
+    writer.BeginBody( material );
+    CTestPropertyWriter m( material, writer.names, writer.ue4, writer.ue5 );
+    CTestPropertyWriter::SOpen link = m.Begin( "EmissiveColor", StructType( "ColorMaterialInput" ), false, 0, true );
+    material.I32( 2 ); material.I32( 0 ); writer.names.WriteName( material, "None" );
+    for ( UInt32 i=0; i<5; ++i ) material.I32( 0 );
+    material.U32( 0 ); material.U8( 0 ); material.U8( 0 ); material.U8( 0 ); material.U8( 255 );
+    m.End( link );
+    m.None();
+    const Int32 materialExport = writer.AddExport( materialClass, 0, "M_Coll", material );
+
+    CTestByteWriter expression;
+    writer.BeginBody( expression );
+    CTestPropertyWriter p( expression, writer.names, writer.ue4, writer.ue5 );
+    CTestPropertyWriter::SOpen o = p.Begin( "Collection", CTestType( "ObjectProperty" ) );
+    expression.I32( collectionObject );
+    p.End( o );
+    o = p.Begin( "ParameterName", CTestType( "NameProperty" ) );
+    writer.names.WriteName( expression, parameterName );
+    p.End( o );
+    p.None();
+    writer.AddExport( expressionClass, materialExport, "MaterialExpressionCollectionParameter_0", expression );
+    writer.Build( bytes );
+}
 
 namespace {
 
@@ -441,6 +661,276 @@ PerformUnrealNiagaraTests( void )
             // phase 0.6 of 4 frames: frame 2, column 0 and row 1; the centre of the quad is (0.25, 0.75) of the texture
             ASSERT_TRUE( evaluator.Evaluate( "EmissiveColor", 0.5f, 0.5f, value ) );
             ASSERT_TRUE( 3 == value.count && Near( value.Get( 0 ), 0.25f ) && Near( value.Get( 1 ), 0.75f ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Niagara reader: a parameter override gives the value of an engine parameter until it is cleared" )
+        try
+        {
+            CUnrealNiagaraEmitterReader reader;
+            ASSERT_FALSE( reader.GetParameter( "Engine.System.Age" ).known );
+            reader.SetParameterOverride( "Engine.System.Age", CUnrealNiagaraValue::Scalar( 2.5f ) );
+            const CUnrealNiagaraValue value = reader.GetParameter( "Engine.System.Age" );
+            ASSERT_TRUE( value.known && Near( value.GetAverage( 0 ), 2.5f ) );
+            reader.ClearParameterOverrides();
+            ASSERT_FALSE( reader.GetParameter( "Engine.System.Age" ).known );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Niagara time curve: a curve sampled at the system age minus an offset becomes a linear curve over seconds" )
+        try
+        {
+            AUDIO::TAudioFxCurve curve;
+            bool settled = false;
+            ASSERT_TRUE( CUnrealNiagaraSystemConverter::SampleOverSystemAge( &FadeInFunction, GUCEF_NULL, 4.0f, 1000.0f, curve, settled ) );
+            ASSERT_TRUE( settled );
+            ASSERT_TRUE( 3 == curve.GetKeyCount() );
+            ASSERT_TRUE( Near( curve.GetKey( 0 ).time, 0.0f ) && Near( curve.GetKey( 0 ).value, 0.8f ) );
+            ASSERT_TRUE( Near( curve.GetKey( 1 ).time, 1.0f ) && Near( curve.GetKey( 1 ).value, 0.8f ) );
+            ASSERT_TRUE( Near( curve.GetKey( 2 ).time, 2.0f ) && Near( curve.GetKey( 2 ).value, 0.0f ) );
+            ASSERT_TRUE( Near( curve.Evaluate( 1.5f ), 0.4f ) );
+            ASSERT_TRUE( Near( curve.Evaluate( 0.5f ), 0.8f ) );
+            ASSERT_TRUE( Near( curve.Evaluate( 3.5f ), 0.0f ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Niagara time curve: the horizon doubles while the value still changes" )
+        try
+        {
+            AUDIO::TAudioFxCurve curve;
+            bool settled = false;
+            ASSERT_TRUE( CUnrealNiagaraSystemConverter::SampleOverSystemAge( &LinearDownFunction, GUCEF_NULL, 2.0f, 1000.0f, curve, settled ) );
+            ASSERT_TRUE( settled );
+            ASSERT_TRUE( 2 == curve.GetKeyCount() );
+            ASSERT_TRUE( Near( curve.GetKey( 1 ).time, 5.0f ) && Near( curve.GetKey( 1 ).value, 0.0f ) );
+            ASSERT_TRUE( Near( curve.Evaluate( 2.5f ), 0.5f ) );
+
+            AUDIO::TAudioFxCurve limited;
+            ASSERT_TRUE( CUnrealNiagaraSystemConverter::SampleOverSystemAge( &LinearDownFunction, GUCEF_NULL, 2.0f, 3.0f, limited, settled ) );
+            ASSERT_FALSE( settled );
+            ASSERT_TRUE( limited.GetKeyCount() >= 2 );
+            ASSERT_TRUE( limited.GetKey( limited.GetKeyCount() - 1 ).time <= 3.0f + 1.0e-4f );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Niagara time curve: the volume after a stop from a fade value" )
+        try
+        {
+            GUCEF::vector< Float32 > times;
+            times.push_back( 0.0f );
+            times.push_back( 1.0f );
+            AUDIO::TAudioFxCurve curve;
+            bool separable = false;
+            ASSERT_TRUE( CUnrealNiagaraSystemConverter::SampleAfterStop( &HalfFadeFunction, GUCEF_NULL, times, 0.3f, curve, separable ) );
+            ASSERT_TRUE( separable );
+            ASSERT_TRUE( 2 == curve.GetKeyCount() );
+            ASSERT_TRUE( Near( curve.GetKey( 0 ).time, 0.0f ) && Near( curve.GetKey( 0 ).value, 1.0f ) );
+            ASSERT_TRUE( Near( curve.GetKey( 1 ).time, 0.3f ) && Near( curve.GetKey( 1 ).value, 0.0f ) );
+            ASSERT_TRUE( Near( curve.Evaluate( 0.15f ), 0.5f ) );
+
+            GUCEF::vector< Float32 > ages;
+            ages.push_back( 0.0f );
+            ages.push_back( 2.0f );
+            AUDIO::TAudioFxCurve dependent;
+            ASSERT_TRUE( CUnrealNiagaraSystemConverter::SampleAfterStop( &AgeDependentFadeFunction, GUCEF_NULL, ages, 0.3f, dependent, separable ) );
+            ASSERT_FALSE( separable );
+            ASSERT_TRUE( dependent.GetKeyCount() >= 2 );
+            ASSERT_TRUE( Near( dependent.GetKey( dependent.GetKeyCount() - 1 ).time, 0.3f ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Niagara deactivation fade: recognised from what its script reads and writes" )
+        try
+        {
+            static const char* const reads[] = { "Engine.Owner.ExecutionState|ENiagaraExecutionState", "Engine.Time|NiagaraFloat", "Module.Seconds|NiagaraFloat",
+                                                 "Module.State|ENiagaraExecutionState", "Particles.StopTime|NiagaraFloat" };
+            static const char* const writes[] = { "DataInstance.Alive|NiagaraBool", "Output.Module.Ramp|NiagaraFloat", "Particles.StopTime|NiagaraFloat" };
+            CORE::CString output, duration;
+            ASSERT_TRUE( CUnrealNiagaraSystemConverter::RecogniseDeactivationFade( Strings( reads, 5 ), Strings( writes, 3 ), output, duration ) );
+            ASSERT_TRUE( "Ramp" == output && "Seconds" == duration );
+
+            // no read of the state the owner asks for
+            static const char* const noState[] = { "Engine.Time|NiagaraFloat", "Module.Seconds|NiagaraFloat", "Particles.StopTime|NiagaraFloat" };
+            ASSERT_FALSE( CUnrealNiagaraSystemConverter::RecogniseDeactivationFade( Strings( noState, 3 ), Strings( writes, 3 ), output, duration ) );
+
+            // two float outputs
+            static const char* const twoOutputs[] = { "DataInstance.Alive|NiagaraBool", "Output.Module.Ramp|NiagaraFloat", "Output.Module.Other|NiagaraFloat" };
+            ASSERT_FALSE( CUnrealNiagaraSystemConverter::RecogniseDeactivationFade( Strings( reads, 5 ), Strings( twoOutputs, 3 ), output, duration ) );
+
+            // no write of the liveness of the particle
+            static const char* const noAlive[] = { "Output.Module.Ramp|NiagaraFloat", "Particles.StopTime|NiagaraFloat" };
+            ASSERT_FALSE( CUnrealNiagaraSystemConverter::RecogniseDeactivationFade( Strings( reads, 5 ), Strings( noAlive, 2 ), output, duration ) );
+
+            // two float inputs
+            static const char* const twoInputs[] = { "Engine.Owner.ExecutionState|ENiagaraExecutionState", "Engine.Time|NiagaraFloat", "Module.Seconds|NiagaraFloat",
+                                                     "Module.Extra|NiagaraFloat" };
+            ASSERT_FALSE( CUnrealNiagaraSystemConverter::RecogniseDeactivationFade( Strings( twoInputs, 4 ), Strings( writes, 3 ), output, duration ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Material outputs: the outputs held by the editor-only data export (UE 5.1 and later) are part of the graph" )
+        try
+        {
+            // the export named by the EditorOnlyData property, and the export found by its class and outer
+            for ( UInt32 form=0; form<2; ++form )
+            {
+                GUCEF::vector< UInt8 > bytes;
+                BuildEditorOnlyMaterialPackage( true, 1 == form, false, bytes );
+                ASSERT_TRUE( WriteWorkFile( "material/M_Test.uasset", bytes ) );
+                CUnrealObjectPathResolver resolver;
+                CUnrealResolvedMaterial material;
+                ASSERT_TRUE( CUnrealMaterialInstanceReader::Resolve( WorkVfsPath( "material/M_Test.uasset" ), resolver, material ) );
+                ASSERT_TRUE( "BLEND_Additive" == material.blendMode );
+                CNoTextures textures;
+                CUnrealMaterialGraphEvaluator evaluator( material, textures );
+                ASSERT_TRUE( evaluator.HasOutput( "EmissiveColor" ) );
+                CUnrealMaterialGraphEvaluator::SValue value;
+                ASSERT_TRUE( evaluator.Evaluate( "EmissiveColor", 0.5f, 0.5f, value ) );
+                ASSERT_TRUE( Near( value.Get( 0 ), 2.0f ) && Near( value.Get( 1 ), 1.0f ) && Near( value.Get( 2 ), 0.5f ) );
+            }
+
+            // no editor-only export and no output: no output
+            GUCEF::vector< UInt8 > bare;
+            BuildEditorOnlyMaterialPackage( false, false, false, bare );
+            ASSERT_TRUE( WriteWorkFile( "material/M_Bare.uasset", bare ) );
+            CUnrealObjectPathResolver resolver;
+            CUnrealResolvedMaterial bareMaterial;
+            ASSERT_TRUE( CUnrealMaterialInstanceReader::Resolve( WorkVfsPath( "material/M_Bare.uasset" ), resolver, bareMaterial ) );
+            CNoTextures textures;
+            CUnrealMaterialGraphEvaluator bareEvaluator( bareMaterial, textures );
+            ASSERT_FALSE( bareEvaluator.HasOutput( "EmissiveColor" ) );
+
+            // the layout before UE 5.1: the output on the material itself
+            GUCEF::vector< UInt8 > old;
+            BuildEditorOnlyMaterialPackage( false, false, true, old );
+            ASSERT_TRUE( WriteWorkFile( "material/M_Old.uasset", old ) );
+            CUnrealResolvedMaterial oldMaterial;
+            ASSERT_TRUE( CUnrealMaterialInstanceReader::Resolve( WorkVfsPath( "material/M_Old.uasset" ), resolver, oldMaterial ) );
+            CUnrealMaterialGraphEvaluator oldEvaluator( oldMaterial, textures );
+            CUnrealMaterialGraphEvaluator::SValue oldValue;
+            ASSERT_TRUE( oldEvaluator.HasOutput( "EmissiveColor" ) && oldEvaluator.Evaluate( "EmissiveColor", 0.5f, 0.5f, oldValue ) );
+            ASSERT_TRUE( Near( oldValue.Get( 0 ), 2.0f ) && Near( oldValue.Get( 2 ), 0.5f ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Material graph: a collection parameter reads the default of the collection of the pack, and 0 with a problem line when the collection is not in the pack" )
+        try
+        {
+            GUCEF::vector< UInt8 > collectionBytes;
+            BuildCollectionPackage( collectionBytes );
+            ASSERT_TRUE( WriteWorkFile( "material/MPC_Test.uasset", collectionBytes ) );
+            CNoTextures textures;
+
+            // the scalar Glow = 3, then the vector Tint = (0.5, 1, 0, 1)
+            for ( UInt32 form=0; form<2; ++form )
+            {
+                GUCEF::vector< UInt8 > bytes;
+                BuildCollectionMaterialPackage( 0 == form ? "Glow" : "Tint", bytes );
+                ASSERT_TRUE( WriteWorkFile( "material/M_Coll.uasset", bytes ) );
+                CUnrealObjectPathResolver resolver;
+                resolver.AddPackage( "/Game/Fx/MPC_Test", WorkVfsPath( "material/MPC_Test.uasset" ) );
+                CUnrealResolvedMaterial material;
+                ASSERT_TRUE( CUnrealMaterialInstanceReader::Resolve( WorkVfsPath( "material/M_Coll.uasset" ), resolver, material ) );
+                ASSERT_TRUE( material.problems.empty() );
+                CUnrealMaterialGraphEvaluator evaluator( material, textures );
+                CUnrealMaterialGraphEvaluator::SValue value;
+                ASSERT_TRUE( evaluator.Evaluate( "EmissiveColor", 0.5f, 0.5f, value ) );
+                if ( 0 == form )
+                    ASSERT_TRUE( Near( value.Get( 0 ), 3.0f ) );
+                else
+                    ASSERT_TRUE( Near( value.Get( 0 ), 0.5f ) && Near( value.Get( 1 ), 1.0f ) && Near( value.Get( 2 ), 0.0f ) );
+                ASSERT_TRUE( evaluator.GetUnsupported().empty() );
+            }
+
+            // a collection outside the pack: 0 and one problem line
+            GUCEF::vector< UInt8 > bytes;
+            BuildCollectionMaterialPackage( "Glow", bytes );
+            ASSERT_TRUE( WriteWorkFile( "material/M_Coll.uasset", bytes ) );
+            CUnrealObjectPathResolver emptyResolver;
+            CUnrealResolvedMaterial missing;
+            ASSERT_TRUE( CUnrealMaterialInstanceReader::Resolve( WorkVfsPath( "material/M_Coll.uasset" ), emptyResolver, missing ) );
+            ASSERT_TRUE( 1 == missing.problems.size() && missing.problems[ 0 ].HasSubstr( "MPC_Test is not in the pack" ) >= 0 );
+            CUnrealMaterialGraphEvaluator evaluator( missing, textures );
+            CUnrealMaterialGraphEvaluator::SValue value;
+            ASSERT_TRUE( evaluator.Evaluate( "EmissiveColor", 0.5f, 0.5f, value ) && Near( value.Get( 0 ), 0.0f ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+    GUCEF_TESTFW_TESTCASE( "Niagara mapping: a velocity vortex is an orbit at the radius of the spawn shape and not an acceleration" )
+        try
+        {
+            const Float32 up[ 3 ] = { 0.0f, 0.0f, 2.0f };
+            ASSETCONVERTER::CAssetParticleSystem ring;
+            ring.shape.type = ASSETCONVERTER::PARTICLESHAPE_CIRCLE;
+            ring.shape.radius = 50.0f;
+            CORE::CString::StringVector notes;
+            CUnrealNiagaraSystemConverter::ApplyVortexVelocity( V::Scalar( 100.0f ), V::Constant( 3, up ), "NMS_VortexVelocity", ring, notes );
+            ASSERT_TRUE( ring.orbitalVelocity.enabled );
+            ASSERT_TRUE( Near( ring.orbitalVelocity.z.GetAverage(), 2.0f ) && Near( ring.orbitalVelocity.x.GetAverage(), 0.0f ) && Near( ring.orbitalVelocity.y.GetAverage(), 0.0f ) );
+            ASSERT_TRUE( Near( ring.tangentialAcceleration.GetAverage(), 0.0f ) && Near( ring.radialAcceleration.GetAverage(), 0.0f ) );
+            ASSERT_TRUE( 1 == notes.size() );
+
+            // a point has no radius: the vortex is left out and reported
+            ASSETCONVERTER::CAssetParticleSystem point;
+            point.shape.type = ASSETCONVERTER::PARTICLESHAPE_POINT;
+            CORE::CString::StringVector pointNotes;
+            CUnrealNiagaraSystemConverter::ApplyVortexVelocity( V::Scalar( 100.0f ), V::Constant( 3, up ), "NMS_VortexVelocity", point, pointNotes );
+            ASSERT_FALSE( point.orbitalVelocity.enabled );
+            ASSERT_TRUE( 1 == pointNotes.size() );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Niagara mapping: a sprite size of 0 becomes the Niagara default of 50 centimetres with a note, a set size stays" )
+        try
+        {
+            ASSETCONVERTER::CAssetParticleSystem empty;
+            empty.name = "NE_Test";
+            empty.startSize = ASSETCONVERTER::CAssetParticleCurve( 0.0f );
+            CORE::CString::StringVector notes;
+            CUnrealNiagaraSystemConverter::ApplySpriteSizeDefault( empty, notes );
+            ASSERT_TRUE( Near( empty.startSize.GetMaximum(), 50.0f ) );
+            ASSERT_TRUE( 1 == notes.size() && notes[ 0 ].HasSubstr( "NE_Test" ) >= 0 );
+
+            ASSETCONVERTER::CAssetParticleSystem set;
+            set.startSize = ASSETCONVERTER::CAssetParticleCurve( 17.5f );
+            CORE::CString::StringVector setNotes;
+            CUnrealNiagaraSystemConverter::ApplySpriteSizeDefault( set, setNotes );
+            ASSERT_TRUE( Near( set.startSize.GetMaximum(), 17.5f ) && setNotes.empty() );
         }
         catch ( ... )
         {

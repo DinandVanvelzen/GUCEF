@@ -155,6 +155,8 @@ CUnrealNiagaraEmitterReader::CUnrealNiagaraEmitterReader( void )
     , m_renderers()
     , m_usages()
     , m_exportProperties()
+    , m_overrides()
+    , m_loopDuration( 0.0f )
 {GUCEF_TRACE;
 
 }
@@ -692,6 +694,12 @@ CUnrealNiagaraEmitterReader::GetParameterAt( const CORE::CString& name, UInt32 d
 
     if ( depth > MAX_EVALUATION_DEPTH )
         return V::Unknown( "the parameters refer to each other too deep" );
+    if ( !m_overrides.empty() )
+    {
+        GUCEF::map< CORE::CString, CUnrealNiagaraValue >::const_iterator overridden = m_overrides.find( name );
+        if ( overridden != m_overrides.end() )
+            return (*overridden).second;
+    }
     if ( 0 == name.HasSubstr( "User." ) && GUCEF_NULL != m_user )
     {
         const CUnrealNiagaraParameterStore::SParameter* parameter = m_user->Find( name );
@@ -710,6 +718,8 @@ CUnrealNiagaraEmitterReader::GetParameterAt( const CORE::CString& name, UInt32 d
         return V::Ramp( V::DOMAIN_PARTICLE_AGE );
     if ( "Emitter.NormalizedLoopAge" == name || "Emitter.NormalizedAge" == name || "System.NormalizedLoopAge" == name )
         return V::Ramp( V::DOMAIN_EMITTER_AGE );
+    if ( m_loopDuration > 0.0f && ( "Emitter.Age" == name || "Emitter.LoopedAge" == name || "System.Age" == name || "System.LoopedAge" == name ) )
+        return V::Combine( V::Ramp( V::DOMAIN_EMITTER_AGE ), V::Scalar( m_loopDuration ), V::OPERATION_MULTIPLY );
     if ( "Engine.DeltaTime" == name || "Engine.InverseDeltaTime" == name )
         return V::Scalar( "Engine.DeltaTime" == name ? 1.0f / 60.0f : 60.0f );
     if ( "Engine.Owner.Scale" == name )
@@ -739,6 +749,107 @@ CUnrealNiagaraEmitterReader::GetParameterAt( const CORE::CString& name, UInt32 d
     if ( 0 == name.HasSubstr( "Particles." ) || 0 == name.HasSubstr( "Emitter." ) || 0 == name.HasSubstr( "System." ) || 0 == name.HasSubstr( "Local." ) )
         return GetAssignedValue( name, depth );
     return V::Unknown( "the parameter " + name );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUnrealNiagaraEmitterReader::SetLoopDuration( Float32 seconds ) const
+{GUCEF_TRACE;
+
+    m_loopDuration = seconds;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUnrealNiagaraEmitterReader::SetParameterOverride( const CORE::CString& name, const CUnrealNiagaraValue& value )
+{GUCEF_TRACE;
+
+    m_overrides[ name ] = value;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUnrealNiagaraEmitterReader::ClearParameterOverrides( void )
+{GUCEF_TRACE;
+
+    m_overrides.clear();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealNiagaraEmitterReader::GetModuleScriptParameters( const SModule& module, const CUnrealObjectPathResolver* resolver,
+                                                         CORE::CString::StringVector& reads, CORE::CString::StringVector& writes ) const
+{GUCEF_TRACE;
+
+    reads.clear();
+    writes.clear();
+    if ( GUCEF_NULL == m_package || module.scriptPath.IsNULLOrEmpty() )
+        return false;
+
+    // the graph of the script: <script path>:<source>:<graph>
+    const CORE::CString prefix = module.scriptPath + ":";
+    CUnrealPackage* package = m_package;
+    CUnrealPackage opened;
+    Int32 graphExport = -1;
+    for ( int attempt=0; attempt<2 && graphExport < 0; ++attempt )
+    {
+        if ( 1 == attempt )
+        {
+            CORE::CString vfsPath;
+            if ( GUCEF_NULL == resolver || !resolver->Resolve( module.scriptPath, vfsPath ) || !opened.Open( vfsPath ) )
+                return false;
+            package = &opened;
+        }
+        const CUnrealPackage::TExportVector& exports = package->GetExports();
+        for ( UInt32 e=0; e<(UInt32) exports.size(); ++e )
+        {
+            if ( "NiagaraGraph" != package->GetClassName( exports[ e ] ) )
+                continue;
+            if ( 0 == package->GetExportPath( e ).HasSubstr( prefix ) )
+            {
+                graphExport = (Int32) e;
+                break;
+            }
+        }
+    }
+    if ( graphExport < 0 )
+        return false;
+
+    CUnrealNiagaraGraph graph;
+    if ( !graph.Load( *package, (UInt32) graphExport ) )
+        return false;
+
+    const CUnrealNiagaraGraph::TNodeVector& nodes = graph.GetNodes();
+    for ( size_t n=0; n<nodes.size(); ++n )
+    {
+        const bool isGet = "ParameterMapGet" == nodes[ n ].className;
+        if ( !isGet && "ParameterMapSet" != nodes[ n ].className )
+            continue;
+        for ( size_t p=0; p<nodes[ n ].pins.size(); ++p )
+        {
+            const CUnrealEdGraphPin& pin = nodes[ n ].pins[ p ];
+            if ( pin.name.IsNULLOrEmpty() || "Source" == pin.name || "Add" == pin.name || "Dest" == pin.name || "None" == pin.name )
+                continue;
+            if ( pin.subCategoryObject.HasSubstr( "NiagaraParameterMap" ) >= 0 )
+                continue;
+            if ( isGet != ( CUnrealEdGraphPin::DIRECTION_OUTPUT == pin.direction ) )
+                continue;
+            const Int32 dot = pin.subCategoryObject.HasChar( '.', false );
+            const CORE::CString type = dot < 0 ? pin.subCategoryObject : pin.subCategoryObject.SubstrFromRange( (UInt32) dot + 1, pin.subCategoryObject.Length() );
+            const CORE::CString entry = pin.name + "|" + type;
+            CORE::CString::StringVector& list = isGet ? reads : writes;
+            bool known = false;
+            for ( size_t k=0; k<list.size() && !known; ++k )
+                known = list[ k ] == entry;
+            if ( !known )
+                list.push_back( entry );
+        }
+    }
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/

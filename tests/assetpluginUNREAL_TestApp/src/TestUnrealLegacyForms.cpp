@@ -1104,7 +1104,7 @@ PerformUnrealLegacyFormTests( void )
         const SCase cases[] =
         {
             { "Content/MI_Only.uasset", "MaterialInstanceConstant", false, ASSETSTATUS_SKIPPED, "a material is converted with the meshes that use it" },
-            { "Content/BP_Only.uasset", "Blueprint", false, ASSETSTATUS_SKIPPED, "Class Blueprint: the asset kind is not yet supported" },
+            { "Content/Unknown_Only.uasset", "GucefTestUnknownKind", false, ASSETSTATUS_SKIPPED, "Class GucefTestUnknownKind: the asset kind is not yet supported" },
             { "Content/__ExternalActors__/A/B/XYZ.uasset", "StaticMeshActor", true, ASSETSTATUS_SKIPPED, "holds no asset of its own" }
         };
         for ( UInt32 c=0; c<3; ++c )

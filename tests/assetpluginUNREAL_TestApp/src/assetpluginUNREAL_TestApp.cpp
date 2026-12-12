@@ -55,6 +55,40 @@
 #include "TestUnrealLegacyForms.h"
 #include "TestUnrealNiagara.h"
 #include "TestUnrealSound.h"
+#include "TestUnrealKinds.h"
+#include "TestUnrealMovieScene.h"
+#include "TestUnrealCollision.h"
+#include "TestUnrealAnimSequence.h"
+#include "TestUnrealAnimSequencer.h"
+#include "TestUnrealBlueprint.h"
+#include "TestUnrealBlueprintConverter.h"
+#include "TestUnrealCascade.h"
+#include "TestUnrealCascadeConverter.h"
+#include "TestUnrealLevelSequence.h"
+#include "TestUnrealTextureCube.h"
+#include "TestUnrealAnimAssets.h"
+#include "TestUnrealBlendSpace.h"
+#include "TestUnrealPoseAsset.h"
+#include "TestUnrealAnimBlueprint.h"
+#include "TestUnrealTransitionRule.h"
+#include "TestUnrealEdGraphPinsLegacy.h"
+#include "TestUnrealSockets.h"
+#include "TestUnrealLandscape.h"
+#include "TestUnrealLandscapeMaterial.h"
+#include "TestUnrealFoliage.h"
+#include "TestUnrealFoliageActor.h"
+#include "TestUnrealWind.h"
+#include "TestUnrealInstancedMesh.h"
+#include "TestUnrealLevelReader.h"
+#include "TestUnrealLevelConverter.h"
+#include "TestUnrealLights.h"
+#include "TestUnrealLevelBlueprints.h"
+#include "TestUnrealRigs.h"
+#include "TestUnrealControlRig.h"
+#include "TestUnrealLodSettings.h"
+#include "TestUnrealModel.h"
+#include "TestUnrealSplineMesh.h"
+#include "TestUnrealSequenceBinding.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -126,6 +160,40 @@ GUCEF_OSMAIN_BEGIN
             if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "forms" ) >= 0 ) PerformUnrealLegacyFormTests();
             if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "niagara" ) >= 0 ) PerformUnrealNiagaraTests();
             if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "sound" ) >= 0 ) PerformUnrealSoundTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "kinds" ) >= 0 ) PerformUnrealKindsTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "moviescene" ) >= 0 ) PerformUnrealMovieSceneTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "collision" ) >= 0 ) PerformUnrealCollisionTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "animsequence" ) >= 0 ) PerformUnrealAnimSequenceTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "animsequencer" ) >= 0 ) PerformUnrealAnimSequencerTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "blueprint" ) >= 0 ) PerformUnrealBlueprintTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "blueprintconverter" ) >= 0 ) PerformUnrealBlueprintConverterTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "cascade" ) >= 0 ) PerformUnrealCascadeTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "cascadeconverter" ) >= 0 ) PerformUnrealCascadeConverterTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "levelsequence" ) >= 0 ) PerformUnrealLevelSequenceTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "texturecube" ) >= 0 ) PerformUnrealTextureCubeTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "animassets" ) >= 0 ) PerformUnrealAnimAssetsTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "blendspace" ) >= 0 ) PerformUnrealBlendSpaceTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "poseasset" ) >= 0 ) PerformUnrealPoseAssetTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "animblueprint" ) >= 0 ) PerformUnrealAnimBlueprintTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "transitionrule" ) >= 0 ) PerformUnrealTransitionRuleTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "edgraphpinslegacy" ) >= 0 ) PerformUnrealEdGraphPinsLegacyTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "sockets" ) >= 0 ) PerformUnrealSocketsTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "landscape" ) >= 0 ) PerformUnrealLandscapeTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "landscapematerial" ) >= 0 ) PerformUnrealLandscapeMaterialTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "foliage" ) >= 0 ) PerformUnrealFoliageTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "foliageactor" ) >= 0 ) PerformUnrealFoliageActorTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "wind" ) >= 0 ) PerformUnrealWindTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "instancedmesh" ) >= 0 ) PerformUnrealInstancedMeshTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "levelreader" ) >= 0 ) PerformUnrealLevelReaderTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "levelconverter" ) >= 0 ) PerformUnrealLevelConverterTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "lights" ) >= 0 ) PerformUnrealLightsTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "levelblueprints" ) >= 0 ) PerformUnrealLevelBlueprintsTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "rigs" ) >= 0 ) PerformUnrealRigTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "controlrig" ) >= 0 ) PerformUnrealControlRigTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "lodsettings" ) >= 0 ) PerformUnrealLodSettingsTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "bspmodel" ) >= 0 ) PerformUnrealModelTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "splinemesh" ) >= 0 ) PerformUnrealSplineMeshTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "sequencebinding" ) >= 0 ) PerformUnrealSequenceBindingTests();
             if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "triage" ) >= 0 ) PerformUnrealPackTriage();
         }
         TearDownUnrealTests();

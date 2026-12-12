@@ -158,6 +158,20 @@ CUnrealObjectProperties::GetCount( const CORE::CString& path ) const
 
 /*-------------------------------------------------------------------------*/
 
+const CORE::CDataNode*
+CUnrealObjectProperties::FindStaticArrayElement( const CORE::CDataNode& parent, const CORE::CString& name, UInt32 index )
+{GUCEF_TRACE;
+
+    for ( const CORE::CDataNode* child = parent.GetFirstChild(); GUCEF_NULL != child; child = child->GetNext() )
+    {
+        if ( child->GetName() == name && child->GetAttributeValue( "index" ).AsUInt32( 0, true ) == index )
+            return child;
+    }
+    return GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
 CORE::CString
 CUnrealObjectProperties::GetType( const CORE::CString& path ) const
 {GUCEF_TRACE;
