@@ -333,6 +333,13 @@ CNativeHttpClientRequest::Start( void )
     // The proxy that is asked for in the options, else the one of the environment
     m_viaProxy = false;
     const bool pinned = !m_options.connectAddress.IsNULLOrEmpty();
+    if ( pinned && !CNativeHttpClientBackend::IsNumericIPv4Address( m_options.connectAddress ) )
+    {
+        // a name here would be resolved again, which is what pinning the address is to prevent
+        m_transferInfo.errorClass = HTTPERRORCLASS_OTHER;
+        Finish( false, "the connect address is not a numeric IPv4 address" );
+        return false;
+    }
     if ( pinned )
     {
         // a proxy would resolve the host itself
@@ -1055,6 +1062,45 @@ CNativeHttpClientBackend::GetBackendName( void ) const
 {GUCEF_TRACE;
 
     return BackendName;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CNativeHttpClientBackend::IsNumericIPv4Address( const CString& address )
+{GUCEF_TRACE;
+
+    // strict: the resolver of the system also takes "127.1", "0x7f.0.0.1" and octal "0177.0.0.1"
+    const char* text = address.C_String();
+    const UInt32 length = address.ByteSize() > 0 ? address.ByteSize()-1 : 0;
+    UInt32 parts = 0;
+    UInt32 i = 0;
+    while ( i < length )
+    {
+        UInt32 digits = 0;
+        UInt32 value = 0;
+        const UInt32 start = i;
+        while ( i < length && text[ i ] >= '0' && text[ i ] <= '9' )
+        {
+            value = value * 10 + (UInt32) ( text[ i ] - '0' );
+            ++digits;
+            ++i;
+            if ( digits > 3 )
+                return false;
+        }
+        if ( 0 == digits || value > 255 || ( digits > 1 && '0' == text[ start ] ) )
+            return false;
+        ++parts;
+        if ( i < length )
+        {
+            if ( '.' != text[ i ] || parts == 4 )
+                return false;
+            ++i;
+            if ( i == length )
+                return false;
+        }
+    }
+    return 4 == parts;
 }
 
 /*-------------------------------------------------------------------------*/

@@ -143,6 +143,11 @@
 #define GUCEF_WEB_CHTTPPROXYENVIRONMENT_H
 #endif /* GUCEF_WEB_CHTTPPROXYENVIRONMENT_H ? */
 
+#ifndef GUCEF_WEB_CNATIVEHTTPCLIENTBACKEND_H
+#include "gucefWEB_CNativeHttpClientBackend.h"
+#define GUCEF_WEB_CNATIVEHTTPCLIENTBACKEND_H
+#endif /* GUCEF_WEB_CNATIVEHTTPCLIENTBACKEND_H ? */
+
 #include "TestHttpClient.h"
 
 #ifndef GUCEF_WEB_TESTAPP_TESTHTTPLOGREDACTION_H
@@ -2610,6 +2615,62 @@ PerformHttpClientTests( void )
                 ASSERT_FALSE( client.Execute( request, client.GetDefaultOptions(), response, &info ) );
                 ASSERT_TRUE( info.errorDescription.HasSubstr( "https", true ) >= 0 );
             }
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: The native backend connects to a pinned address only when it is a numeric IPv4 address" )
+        try
+        {
+            ASSERT_TRUE( WEB::CNativeHttpClientBackend::IsNumericIPv4Address( "127.0.0.1" ) );
+            ASSERT_TRUE( WEB::CNativeHttpClientBackend::IsNumericIPv4Address( "0.0.0.0" ) );
+            ASSERT_TRUE( WEB::CNativeHttpClientBackend::IsNumericIPv4Address( "255.255.255.255" ) );
+            ASSERT_TRUE( WEB::CNativeHttpClientBackend::IsNumericIPv4Address( "192.0.2.10" ) );
+            ASSERT_FALSE( WEB::CNativeHttpClientBackend::IsNumericIPv4Address( "" ) );
+            ASSERT_FALSE( WEB::CNativeHttpClientBackend::IsNumericIPv4Address( "localhost" ) );
+            ASSERT_FALSE( WEB::CNativeHttpClientBackend::IsNumericIPv4Address( "example.com" ) );
+            ASSERT_FALSE( WEB::CNativeHttpClientBackend::IsNumericIPv4Address( "127.1" ) );
+            ASSERT_FALSE( WEB::CNativeHttpClientBackend::IsNumericIPv4Address( "0x7f.0.0.1" ) );
+            ASSERT_FALSE( WEB::CNativeHttpClientBackend::IsNumericIPv4Address( "0177.0.0.1" ) );
+            ASSERT_FALSE( WEB::CNativeHttpClientBackend::IsNumericIPv4Address( "127.0.0.01" ) );
+            ASSERT_FALSE( WEB::CNativeHttpClientBackend::IsNumericIPv4Address( "127.0.0.256" ) );
+            ASSERT_FALSE( WEB::CNativeHttpClientBackend::IsNumericIPv4Address( "1234.0.0.1" ) );
+            ASSERT_FALSE( WEB::CNativeHttpClientBackend::IsNumericIPv4Address( "127.0.0.1." ) );
+            ASSERT_FALSE( WEB::CNativeHttpClientBackend::IsNumericIPv4Address( ".127.0.0.1" ) );
+            ASSERT_FALSE( WEB::CNativeHttpClientBackend::IsNumericIPv4Address( "1..2.3" ) );
+            ASSERT_FALSE( WEB::CNativeHttpClientBackend::IsNumericIPv4Address( "1.2.3.4.5" ) );
+            ASSERT_FALSE( WEB::CNativeHttpClientBackend::IsNumericIPv4Address( "127.0.0.1:80" ) );
+            ASSERT_FALSE( WEB::CNativeHttpClientBackend::IsNumericIPv4Address( " 127.0.0.1" ) );
+            ASSERT_FALSE( WEB::CNativeHttpClientBackend::IsNumericIPv4Address( "::1" ) );
+
+            WEB::CHTTPClient nativeClient;
+            CORE::CString::StringVector preferred;
+            preferred.push_back( "native" );
+            nativeClient.SetPreferredBackends( preferred );
+            WEB::CHttpClientRequestOptions options = nativeClient.GetDefaultOptions();
+            options.useEnvironmentProxy = false;
+            options.followRedirects = false;
+
+            WEB::CHttpRequestData request;
+            request.SetUrl( "http://127.0.0.1:" + CORE::ToString( g_scriptedServerPort ) + "/hello" );
+
+            // a name is refused: it would be resolved again
+            options.connectAddress = "localhost";
+            WEB::CHttpResponseData refusedResponse;
+            WEB::CHttpClientTransferInfo refusedInfo;
+            ASSERT_FALSE( nativeClient.Execute( request, options, refusedResponse, &refusedInfo ) );
+            ASSERT_TRUE( refusedInfo.errorDescription.HasSubstr( "numeric IPv4", true ) >= 0 );
+            ASSERT_TRUE( 0 == refusedResponse.statusCode );
+
+            options.connectAddress = "127.0.0.1";
+            WEB::CHttpResponseData response;
+            WEB::CHttpClientTransferInfo info;
+            ASSERT_TRUE( nativeClient.Execute( request, options, response, &info ) );
+            ASSERT_TRUE( 200 == response.statusCode );
+            ASSERT_TRUE( info.backendName == "native" );
         }
         catch ( ... )
         {

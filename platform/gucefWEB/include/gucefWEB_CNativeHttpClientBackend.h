@@ -78,6 +78,12 @@ class GUCEF_WEB_PUBLIC_CPP CNativeHttpClientBackend : public CIHttpClientBackend
     /** Whether https can be carried out right now: a TLS provider is available. When not, whyNot says why */
     static bool IsHttpsAvailable( CString& whyNot );
 
+    /**
+     *  Whether the text is an IPv4 address in dotted decimal: four numbers of 0 to 255 without leading zeros, nothing
+     *  else. What options.connectAddress has to be: a request with anything else there fails without connecting
+     */
+    static bool IsNumericIPv4Address( const CString& address );
+
     virtual CIHttpClientBackendRequestPtr StartRequest( const CHttpRequestData& request          ,
                                                         const CHttpClientRequestOptions& options ,
                                                         CHttpResponseData& response              ,
