@@ -52,6 +52,7 @@ LOCAL_SRC_FILES := \
   src/TestSkeletonDefinition.cpp \
   src/TestSkeletonSignature.cpp \
   src/TestSkeletonSimilarity.cpp \
+  src/TestSockets.cpp \
   src/TestTracks.cpp \
   src/gucefANIMATION_TestApp.cpp
 

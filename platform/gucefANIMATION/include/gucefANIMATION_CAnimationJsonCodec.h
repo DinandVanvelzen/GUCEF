@@ -70,6 +70,11 @@
 #define GUCEF_ANIMATION_CBONEMASKDEFINITION_H
 #endif /* GUCEF_ANIMATION_CBONEMASKDEFINITION_H ? */
 
+#ifndef GUCEF_ANIMATION_CSOCKETSET_H
+#include "gucefANIMATION_CSocketSet.h"
+#define GUCEF_ANIMATION_CSOCKETSET_H
+#endif /* GUCEF_ANIMATION_CSOCKETSET_H ? */
+
 #ifndef GUCEF_ANIMATION_CANIMATIONTAGVOCABULARY_H
 #include "gucefANIMATION_CAnimationTagVocabulary.h"
 #define GUCEF_ANIMATION_CANIMATIONTAGVOCABULARY_H
@@ -93,7 +98,7 @@ namespace ANIMATION {
 /**
  *  The JSON form of the animation definitions: skeletons (.gucskel.json), clips (.gucanim.json), rig profiles
  *  (.rigprofile.json), alias and synonym tables (.rigaliases.json, .rigsynonyms.json), rig mappings (.rigmap.json)
- *  bone masks (.bonemask.json) and tag vocabularies (.tags.json). The definitions map themselves onto a
+ *  bone masks (.bonemask.json), tag vocabularies (.tags.json) and socket sets (.sockets.json). The definitions map themselves onto a
  *  DataNode tree; the text is made and parsed by the data store codec "json" of gucefCORE, which an application gets
  *  by loading the plugin dstorepluginJSONPARSER. The data goes through CIOAccess, as handed out by the VFS.
  */
@@ -117,6 +122,7 @@ class GUCEF_ANIMATION_PUBLIC_CPP CAnimationJsonCodec
     static const char* const BoneMaskFileExtension;         /**< "bonemask.json" */
     static const char* const GraphFileExtension;            /**< "animgraph.json" */
     static const char* const TagVocabularyFileExtension;    /**< "tags.json" */
+    static const char* const SocketSetFileExtension;        /**< "sockets.json" */
 
     CAnimationJsonCodec( void );
 
@@ -170,6 +176,11 @@ class GUCEF_ANIMATION_PUBLIC_CPP CAnimationJsonCodec
 
     /** False, leaving 'vocabulary' unchanged, when the data is not a valid tag vocabulary */
     bool ReadTagVocabulary( CORE::CIOAccess& in, CAnimationTagVocabulary& vocabulary ) const;
+
+    bool WriteSocketSet( const CSocketSet& sockets, CORE::CIOAccess& out ) const;
+
+    /** False, leaving 'sockets' unchanged, when the data is not a valid socket set */
+    bool ReadSocketSet( CORE::CIOAccess& in, CSocketSet& sockets ) const;
 
     bool WriteGraph( const CAnimationGraphDefinition& graph, CORE::CIOAccess& out ) const;
 

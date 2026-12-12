@@ -43,6 +43,7 @@ set( HEADER_FILES
   include/TestSkeletonDefinition.h
   include/TestSkeletonSignature.h
   include/TestSkeletonSimilarity.h
+  include/TestSockets.h
   include/TestTracks.h
 )
 
@@ -78,6 +79,7 @@ set( SOURCE_FILES
   src/TestSkeletonDefinition.cpp
   src/TestSkeletonSignature.cpp
   src/TestSkeletonSimilarity.cpp
+  src/TestSockets.cpp
   src/TestTracks.cpp
   src/gucefANIMATION_TestApp.cpp
 )

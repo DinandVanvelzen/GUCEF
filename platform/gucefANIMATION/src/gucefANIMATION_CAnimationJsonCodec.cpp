@@ -71,6 +71,7 @@ const char* const CAnimationJsonCodec::TagVocabularyFileExtension = "tags.json";
 const char* const CAnimationJsonCodec::RigMappingFileExtension = "rigmap.json";
 const char* const CAnimationJsonCodec::BoneMaskFileExtension = "bonemask.json";
 const char* const CAnimationJsonCodec::GraphFileExtension = "animgraph.json";
+const char* const CAnimationJsonCodec::SocketSetFileExtension = "sockets.json";
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -377,6 +378,24 @@ CAnimationJsonCodec::ReadBoneMask( CORE::CIOAccess& in, CBoneMaskDefinition& mas
 {GUCEF_TRACE;
 
     return ReadDocument( in, "bone mask", CBoneMaskDefinition::FormatName, mask );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAnimationJsonCodec::WriteSocketSet( const CSocketSet& sockets, CORE::CIOAccess& out ) const
+{GUCEF_TRACE;
+
+    return WriteDocument( sockets, "socket set", sockets.id, out );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAnimationJsonCodec::ReadSocketSet( CORE::CIOAccess& in, CSocketSet& sockets ) const
+{GUCEF_TRACE;
+
+    return ReadDocument( in, "socket set", CSocketSet::FormatName, sockets );
 }
 
 /*-------------------------------------------------------------------------*/

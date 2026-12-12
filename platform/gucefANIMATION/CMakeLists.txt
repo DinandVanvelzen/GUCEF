@@ -63,11 +63,13 @@ set( HEADER_FILES
   include/gucefANIMATION_CBoneMaskBuilder.h
   include/gucefANIMATION_CBoneMaskDefinition.h
   include/gucefANIMATION_CBoneNameNormalizer.h
+  include/gucefANIMATION_CBreathingGenerator.h
   include/gucefANIMATION_CBreathingModifier.h
   include/gucefANIMATION_CChainResampler.h
   include/gucefANIMATION_CClipBaker.h
   include/gucefANIMATION_CClipBinding.h
   include/gucefANIMATION_CClipNode.h
+  include/gucefANIMATION_CClipQualityAnalyzer.h
   include/gucefANIMATION_CExternalPoseNode.h
   include/gucefANIMATION_CGucAnimBinaryCodec.h
   include/gucefANIMATION_CGucAnimJsonCodec.h
@@ -123,9 +125,6 @@ set( HEADER_FILES
   include/gucefANIMATION_CScalarTrack.h
   include/gucefANIMATION_CSelectNode.h
   include/gucefANIMATION_CSerpentSlitherGenerator.h
-  include/gucefANIMATION_CBreathingGenerator.h
-  include/gucefANIMATION_CSwayGenerator.h
-  include/gucefANIMATION_CClipQualityAnalyzer.h
   include/gucefANIMATION_CSetClipInfoCommand.h
   include/gucefANIMATION_CSetEventCommand.h
   include/gucefANIMATION_CSetKeyCommand.h
@@ -137,9 +136,11 @@ set( HEADER_FILES
   include/gucefANIMATION_CSkeletonSimilarity.h
   include/gucefANIMATION_CSkeletonTopologyAnalyzer.h
   include/gucefANIMATION_CSkinningPalette.h
+  include/gucefANIMATION_CSocketSet.h
   include/gucefANIMATION_CSpringChainModifier.h
   include/gucefANIMATION_CStateMachineNode.h
   include/gucefANIMATION_CSubGraphNode.h
+  include/gucefANIMATION_CSwayGenerator.h
   include/gucefANIMATION_CSwingTwist.h
   include/gucefANIMATION_CSyncMarkerTrack.h
   include/gucefANIMATION_CTAnimationValueTrack.h
@@ -209,11 +210,13 @@ set( SOURCE_FILES
   src/gucefANIMATION_CBoneMaskBuilder.cpp
   src/gucefANIMATION_CBoneMaskDefinition.cpp
   src/gucefANIMATION_CBoneNameNormalizer.cpp
+  src/gucefANIMATION_CBreathingGenerator.cpp
   src/gucefANIMATION_CBreathingModifier.cpp
   src/gucefANIMATION_CChainResampler.cpp
   src/gucefANIMATION_CClipBaker.cpp
   src/gucefANIMATION_CClipBinding.cpp
   src/gucefANIMATION_CClipNode.cpp
+  src/gucefANIMATION_CClipQualityAnalyzer.cpp
   src/gucefANIMATION_CExternalPoseNode.cpp
   src/gucefANIMATION_CGucAnimBinaryCodec.cpp
   src/gucefANIMATION_CGucAnimJsonCodec.cpp
@@ -269,9 +272,6 @@ set( SOURCE_FILES
   src/gucefANIMATION_CScalarTrack.cpp
   src/gucefANIMATION_CSelectNode.cpp
   src/gucefANIMATION_CSerpentSlitherGenerator.cpp
-  src/gucefANIMATION_CBreathingGenerator.cpp
-  src/gucefANIMATION_CSwayGenerator.cpp
-  src/gucefANIMATION_CClipQualityAnalyzer.cpp
   src/gucefANIMATION_CSetClipInfoCommand.cpp
   src/gucefANIMATION_CSetEventCommand.cpp
   src/gucefANIMATION_CSetKeyCommand.cpp
@@ -283,9 +283,11 @@ set( SOURCE_FILES
   src/gucefANIMATION_CSkeletonSimilarity.cpp
   src/gucefANIMATION_CSkeletonTopologyAnalyzer.cpp
   src/gucefANIMATION_CSkinningPalette.cpp
+  src/gucefANIMATION_CSocketSet.cpp
   src/gucefANIMATION_CSpringChainModifier.cpp
   src/gucefANIMATION_CStateMachineNode.cpp
   src/gucefANIMATION_CSubGraphNode.cpp
+  src/gucefANIMATION_CSwayGenerator.cpp
   src/gucefANIMATION_CSwingTwist.cpp
   src/gucefANIMATION_CSyncMarkerTrack.cpp
   src/gucefANIMATION_CTimeWindowEventCollector.cpp

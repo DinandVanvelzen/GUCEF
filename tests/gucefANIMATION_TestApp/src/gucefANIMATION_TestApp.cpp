@@ -48,6 +48,7 @@
 #include "TestAllocationFree.h"
 #include "TestAutoMapper.h"
 #include "TestBoneNameNormalizer.h"
+#include "TestSockets.h"
 #include "TestChainResample.h"
 #include "TestClipCodecs.h"
 #include "TestClipEditor.h"
@@ -118,6 +119,7 @@ GUCEF_OSMAIN_BEGIN
         PerformPlayerTests();
         PerformBlendSpaceTests();
         PerformGraphTests();
+        PerformSocketSetTests();
         PerformProceduralTests();
         PerformParallelBatchTests();
         PerformAllocationFreeTests();
