@@ -157,6 +157,8 @@ CUnityModel::CUnityModel( void )
     , fileUnitMetres( 1.0 )
     , scale( 1.0 )
     , m_fileNames()
+    , m_computedIds()
+    , m_idsComputed( false )
 {GUCEF_TRACE;
 
 }
@@ -327,8 +329,96 @@ CUnityModel::Load( CUnityProject& project, const CORE::CString& modelVfsPath )
         }
     }
     scene.coordinateSystem = unity;
+    AddAutomaticLodGroups( project, subject );
     MakeNamesUnique();
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnityModel::ParseLodName( const CORE::CString& name, CORE::CString& baseName, UInt32& level )
+{GUCEF_TRACE;
+
+    // the bytes: the suffix is ASCII, and what is before it is kept as it is
+    const std::string text = name.STL_String();
+    size_t digits = text.size();
+    while ( digits > 0 && text[ digits - 1 ] >= '0' && text[ digits - 1 ] <= '9' )
+        --digits;
+    if ( digits == text.size() || digits < 4 || text.size() - digits > 6 )
+        return false;
+    const size_t marker = digits - 4;
+    if ( '_' != text[ marker ] || ( 'l' != text[ marker + 1 ] && 'L' != text[ marker + 1 ] ) ||
+         ( 'o' != text[ marker + 2 ] && 'O' != text[ marker + 2 ] ) || ( 'd' != text[ marker + 3 ] && 'D' != text[ marker + 3 ] ) )
+        return false;
+    UInt32 value = 0;
+    for ( size_t i=digits; i<text.size(); ++i )
+        value = value * 10 + (UInt32) ( text[ i ] - '0' );
+    baseName = CORE::CString( text.substr( 0, marker ) );
+    level = value;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUnityModel::AddAutomaticLodGroups( CUnityProject& project, const CORE::CString& subject )
+{GUCEF_TRACE;
+
+    // per parent (-1: top level) and name before the suffix: the nodes by level
+    typedef std::pair< Int32, CORE::CString > TGroupKey;
+    typedef GUCEF::map< UInt32, UInt32 > TLevelNodeMap;
+    typedef GUCEF::map< TGroupKey, TLevelNodeMap > TGroupMap;
+    TGroupMap groups;
+    UInt32 duplicates = 0;
+    for ( size_t n=0; n<scene.nodes.size(); ++n )
+    {
+        CORE::CString baseName;
+        UInt32 level = 0;
+        if ( !ParseLodName( scene.nodes[ n ].name, baseName, level ) || scene.IsLodLevel( (UInt32) n ) )
+            continue;
+        TLevelNodeMap& levels = groups[ TGroupKey( scene.nodes[ n ].parent, baseName ) ];
+        if ( levels.find( level ) != levels.end() )
+        {
+            ++duplicates;
+            continue;
+        }
+        levels[ level ] = (UInt32) n;
+    }
+
+    UInt32 made = 0;
+    bool defaultHeights = false;
+    for ( TGroupMap::const_iterator g = groups.begin(); g != groups.end(); ++g )
+    {
+        const TLevelNodeMap& levels = (*g).second;
+        if ( levels.size() < 2 )
+            continue;
+        ASSETCONVERTER::CAssetLodGroup group;
+        group.name = (*g).first.second;
+        // the heights of the .meta file by level, else those of the automatic groups in Unity's prefabs: 25 %, halved per
+        // level, and 1 % for the last level
+        UInt32 position = 0;
+        Float32 defaultHeight = 0.25f;
+        for ( TLevelNodeMap::const_iterator l = levels.begin(); l != levels.end(); ++l, ++position )
+        {
+            Float32 height = position + 1 == levels.size() ? 0.01f : defaultHeight;
+            defaultHeight *= 0.5f;
+            if ( hasMeta && position < meta.lodScreenPercentages.size() && meta.lodScreenPercentages[ position ] >= 0.0f )
+                height = meta.lodScreenPercentages[ position ];
+            else
+                defaultHeights = true;
+            group.AddLevel( (*l).second, height );
+        }
+        scene.lodGroups.push_back( group );
+        const Int32 parent = (*g).first.first;
+        if ( parent >= 0 && (size_t) parent < scene.nodes.size() && scene.nodes[ parent ].lodGroup < 0 )
+            scene.nodes[ parent ].lodGroup = (Int32) scene.lodGroups.size() - 1;
+        ++made;
+    }
+    if ( duplicates > 0 )
+        project.Approximate( subject, CORE::UInt32ToString( duplicates ) + " node(s) named _LOD<n> repeat a level of their LOD group: only the first node of a level is in the group" );
+    if ( made > 0 && defaultHeights )
+        project.Approximate( subject, CORE::UInt32ToString( made ) + " LOD group(s) of the nodes named _LOD<n> have no heights in the .meta file: they take those of the automatic LOD groups in Unity's prefabs (25 %, halved per level, 1 % for the last level)" );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -348,6 +438,119 @@ CUnityModel::MakeNamesUnique( void )
         taken.insert( name );
         scene.nodes[ n ].name = name;
     }
+    m_computedIds.clear();
+    m_idsComputed = false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUnityModel::AddComputedId( const CORE::CString& typeName, const CORE::CString& identifier, Int32 node, TIdCounts& counts ) const
+{GUCEF_TRACE;
+
+    // the objects with the same type and identifier count up from 0
+    UInt32& count = counts[ typeName + "->" + identifier ];
+    const Int64 id = CUnityBuiltins::ComputeModelObjectId( typeName, identifier, count );
+    ++count;
+    if ( m_computedIds.find( id ) == m_computedIds.end() )
+        m_computedIds[ id ] = node;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUnityModel::AddComputedIds( UInt32 node, const CORE::CString& name, const CORE::CString& path, TIdCounts& nameCounts, TIdCounts& pathCounts ) const
+{GUCEF_TRACE;
+
+    // Unity has computed the IDs in two ways. By name: the GameObject and its components by the name of the node,
+    // "//RootNode" for the root object. By path: the GameObject by the path of the node from "//RootNode/root", its
+    // components by that path and their type
+    static const char* const types[] = { "GameObject", "Transform", "MeshFilter", "MeshRenderer", "SkinnedMeshRenderer", "MeshCollider" };
+    for ( size_t t=0; t<sizeof( types ) / sizeof( types[ 0 ] ); ++t )
+    {
+        AddComputedId( types[ t ], name, (Int32) node, nameCounts );
+        AddComputedId( types[ t ], 0 == t ? path : path + "/" + types[ t ], (Int32) node, pathCounts );
+    }
+
+    const ASSETCONVERTER::CAssetNode& item = scene.nodes[ node ];
+    for ( size_t c=0; c<item.children.size(); ++c )
+    {
+        const UInt32 child = item.children[ c ];
+        if ( child >= scene.nodes.size() )
+            continue;
+        const CORE::CString& childName = child < m_fileNames.size() ? m_fileNames[ child ] : scene.nodes[ child ].name;
+        AddComputedIds( child, childName, path + "/" + childName, nameCounts, pathCounts );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUnityModel::ComputeIds( void ) const
+{GUCEF_TRACE;
+
+    if ( m_idsComputed )
+        return;
+    m_idsComputed = true;
+    m_computedIds.clear();
+
+    // the only top-level node of the file is the root object of the model; several hang below a root of their own,
+    // which no node of the scene stands for
+    TIdCounts nameCounts;
+    TIdCounts pathCounts;
+    static const CORE::CString rootName = "//RootNode";
+    static const CORE::CString rootPath = "//RootNode/root";
+    if ( 1 == scene.rootNodes.size() )
+    {
+        AddComputedIds( scene.rootNodes[ 0 ], rootName, rootPath, nameCounts, pathCounts );
+    }
+    else
+    {
+        for ( size_t r=0; r<scene.rootNodes.size(); ++r )
+        {
+            const UInt32 top = scene.rootNodes[ r ];
+            if ( top >= scene.nodes.size() )
+                continue;
+            const CORE::CString& topName = top < m_fileNames.size() ? m_fileNames[ top ] : scene.nodes[ top ].name;
+            AddComputedIds( top, topName, rootPath + "/" + topName, nameCounts, pathCounts );
+        }
+    }
+
+    // the meshes by their names: Unity names the mesh of a node after the node
+    for ( size_t n=0; n<scene.nodes.size(); ++n )
+    {
+        if ( scene.nodes[ n ].mesh < 0 )
+            continue;
+        const CORE::CString& fileName = n < m_fileNames.size() ? m_fileNames[ n ] : scene.nodes[ n ].name;
+        AddComputedId( "Mesh", fileName, (Int32) n, nameCounts );
+        const UInt32 mesh = (UInt32) scene.nodes[ n ].mesh;
+        if ( mesh < scene.meshes.size() && !scene.meshes[ mesh ].name.IsNULLOrEmpty() && scene.meshes[ mesh ].name != fileName )
+        {
+            TIdCounts own;
+            AddComputedId( "Mesh", scene.meshes[ mesh ].name, (Int32) n, own );
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CUnityModel::TIdNodeMap&
+CUnityModel::GetComputedIds( void ) const
+{GUCEF_TRACE;
+
+    ComputeIds();
+    return m_computedIds;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Int32
+CUnityModel::FindComputedId( Int64 fileId ) const
+{GUCEF_TRACE;
+
+    ComputeIds();
+    TIdNodeMap::const_iterator i = m_computedIds.find( fileId );
+    return i == m_computedIds.end() ? -1 : (*i).second;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -385,7 +588,12 @@ CUnityModel::FindMeshNode( Int64 fileId, const CORE::CString& nameHint, bool* gu
     CUnityMeta::SIdEntry entry;
     if ( !hasMeta || !meta.TryGetIdEntry( fileId, entry ) )
     {
-        // without an entry: the only mesh of the model, else the mesh node with the name of the user
+        // without an entry: the ID Unity computes from the name of the mesh
+        const Int32 computed = FindComputedId( fileId );
+        if ( computed >= 0 && scene.nodes[ computed ].mesh >= 0 )
+            return computed;
+
+        // else the only mesh of the model, else the mesh node with the name of the user
         Int32 found = -1;
         bool single = true;
         for ( size_t n=0; n<scene.nodes.size(); ++n )
@@ -441,7 +649,11 @@ CUnityModel::FindNode( Int64 fileId ) const
 
     CUnityMeta::SIdEntry entry;
     if ( !hasMeta || !meta.TryGetIdEntry( fileId, entry ) )
-        return CUnityBuiltins::IsModelRootObjectId( fileId ) ? GetRootNode() : -1;
+    {
+        if ( CUnityBuiltins::IsModelRootObjectId( fileId ) )
+            return GetRootNode();
+        return FindComputedId( fileId );
+    }
     if ( "//RootNode" == entry.name )
         return GetRootNode();
     if ( 43 == entry.classId )

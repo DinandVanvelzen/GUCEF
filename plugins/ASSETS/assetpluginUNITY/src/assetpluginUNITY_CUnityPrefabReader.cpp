@@ -131,6 +131,7 @@ CUnityPrefabReader::CUnityPrefabReader( CUnityProject& project, CUnityMaterialRe
     , m_stack()
     , m_inactive()
     , m_sourceMeshCount( 0 )
+    , m_renderMeshes()
     , m_instanceCount( 0 )
     , m_unresolvedCount( 0 )
 {GUCEF_TRACE;
@@ -346,10 +347,44 @@ CUnityPrefabReader::ExpandModelInstance( const CORE::CString& modelPath, const C
     }
     inner.roots.push_back( (UInt32) root );
 
-    // the objects by their IDs: the root objects, and the entries of the ID table
-    const Int64 rootIds[ 3 ] = { (Int64) 919132149155446097LL, (Int64) -8679921383154817045LL, (Int64) -7511558181221131132LL };
-    for ( UInt32 i=0; i<3; ++i )
-        inner.nodes[ rootIds[ i ] ] = root;
+    // the LOD groups of the model; one of top-level nodes belongs to the root
+    GUCEF::vector< Int32 > instanceLodGroups;
+    for ( size_t g=0; g<source.lodGroups.size(); ++g )
+    {
+        ASSETCONVERTER::CAssetLodGroup group;
+        group.name = source.lodGroups[ g ].name;
+        for ( size_t l=0; l<source.lodGroups[ g ].levels.size(); ++l )
+        {
+            const UInt32 levelNode = source.lodGroups[ g ].levels[ l ].node;
+            if ( levelNode < nodeOf.size() )
+                group.AddLevel( (UInt32) nodeOf[ levelNode ], source.lodGroups[ g ].levels[ l ].screenRelativeHeight );
+        }
+        if ( group.levels.empty() )
+            continue;
+        scene.lodGroups.push_back( group );
+        const Int32 index = (Int32) scene.lodGroups.size() - 1;
+        instanceLodGroups.push_back( index );
+        Int32 owner = root;
+        for ( size_t n=0; n<source.nodes.size(); ++n )
+            if ( (Int32) g == source.nodes[ n ].lodGroup )
+                owner = nodeOf[ n ];
+        if ( scene.nodes[ owner ].lodGroup < 0 )
+            scene.nodes[ owner ].lodGroup = index;
+    }
+
+    // the objects by their IDs: the IDs computed from names, the root objects, and the entries of the ID table
+    const CUnityModel::TIdNodeMap& computedIds = model->GetComputedIds();
+    for ( CUnityModel::TIdNodeMap::const_iterator c = computedIds.begin(); c != computedIds.end(); ++c )
+    {
+        if ( (*c).second >= 0 && (size_t) (*c).second < nodeOf.size() )
+            inner.nodes[ (*c).first ] = nodeOf[ (*c).second ];
+    }
+    static const char* const rootTypes[] = { "GameObject", "Transform", "MeshFilter", "MeshRenderer", "SkinnedMeshRenderer", "MeshCollider", "Animator", "LODGroup" };
+    for ( size_t t=0; t<sizeof( rootTypes ) / sizeof( rootTypes[ 0 ] ); ++t )
+    {
+        inner.nodes[ CUnityBuiltins::GetModelRootObjectId( rootTypes[ t ], false ) ] = root;
+        inner.nodes[ CUnityBuiltins::GetModelRootObjectId( rootTypes[ t ], true ) ] = root;
+    }
     if ( model->hasMeta )
     {
         for ( CUnityMeta::TIdTable::const_iterator e = model->meta.idTable.begin(); e != model->meta.idTable.end(); ++e )
@@ -371,6 +406,7 @@ CUnityPrefabReader::ExpandModelInstance( const CORE::CString& modelPath, const C
     GUCEF::set< Int32 > noRenderer;
     CORE::CDataNode* recorded = record.overrides.FindChild( "modifications" );
     UInt32 unapplied = 0;
+    bool lodSizeSet = false;
     for ( size_t m=0; m<modifications.size(); ++m )
     {
         const CORE::CDataNode& item = *modifications[ m ];
@@ -379,7 +415,17 @@ CUnityPrefabReader::ExpandModelInstance( const CORE::CString& modelPath, const C
         const CORE::CString propertyPath = CUnityYamlReader::GetString( item, "propertyPath" );
         const CORE::CString value = CUnityYamlReader::GetString( item, "value" );
         TObjectNodeMap::const_iterator found = inner.nodes.find( target.fileId );
-        Int32 node = found != inner.nodes.end() ? (*found).second : ( 1 == source.nodes.size() ? root : -1 );
+        Int32 node = found != inner.nodes.end() ? (*found).second : -1;
+        if ( node < 0 )
+        {
+            // an object the table does not have: the IDs Unity computes from the names of the objects
+            const Int32 computed = model->FindNode( target.fileId );
+            if ( computed >= 0 && (size_t) computed < nodeOf.size() )
+                node = nodeOf[ computed ];
+            else
+            if ( 1 == source.nodes.size() )
+                node = root;
+        }
         bool applied = false;
         if ( node >= 0 )
         {
@@ -415,6 +461,32 @@ CUnityPrefabReader::ExpandModelInstance( const CORE::CString& modelPath, const C
             if ( "m_Name" == propertyPath )
             {
                 object.name = value;
+                applied = true;
+            }
+            else
+            if ( propertyPath.StartsWith( "m_LODs.Array.data[" ) && propertyPath.EndsWith( "].screenRelativeHeight" ) && numeric && !instanceLodGroups.empty() )
+            {
+                // the LOD group Unity makes on the root: its levels are those of the groups of the model
+                Int64 level = -1;
+                const CORE::CString index = propertyPath.SubstrFromRange( 18, propertyPath.Length() - 22 );
+                if ( CUnityYamlReader::ParseInt64( index, level ) && level >= 0 )
+                {
+                    for ( size_t g=0; g<instanceLodGroups.size(); ++g )
+                    {
+                        ASSETCONVERTER::CAssetLodGroup& group = scene.lodGroups[ instanceLodGroups[ g ] ];
+                        if ( (size_t) level < group.levels.size() )
+                            group.levels[ (size_t) level ].screenRelativeHeight = (Float32) number;
+                    }
+                    applied = true;
+                }
+            }
+            else
+            if ( ( "m_Size" == propertyPath || propertyPath.StartsWith( "m_LocalReferencePoint." ) ) && !instanceLodGroups.empty() )
+            {
+                // the size and centre of the LOD group set the screen height of the object: the cooker takes the bounds of the levels
+                if ( !lodSizeSet )
+                    m_project.Approximate( subject, "the size and reference point of the LOD group of " + m_project.Describe( modelPath ) + " are set by the instance: the bounds of the levels are used" );
+                lodSizeSet = true;
                 applied = true;
             }
             else
@@ -472,7 +544,8 @@ CUnityPrefabReader::ExpandModelInstance( const CORE::CString& modelPath, const C
         CUnityReference removed;
         removed.Read( removedItems[ r ] );
         TObjectNodeMap::const_iterator found = inner.nodes.find( removed.fileId );
-        if ( found != inner.nodes.end() && (Int64) -7511558181221131132LL == removed.fileId )
+        if ( found != inner.nodes.end() && ( CUnityBuiltins::GetModelRootObjectId( "MeshRenderer", false ) == removed.fileId ||
+                                             CUnityBuiltins::GetModelRootObjectId( "MeshRenderer", true ) == removed.fileId ) )
             noRenderer.insert( (*found).second );
     }
     if ( unapplied > 0 )
@@ -580,6 +653,8 @@ CUnityPrefabReader::ExpandInstance( const CUnityYamlDocument& instance, const CO
         m_project.AddUnresolvedReference( ASSETCONVERTER::CAssetReference::KindInstancesPrefab, source.guid );
 
     // the modifications, on copies of the objects of the source prefab
+    const CUnityMeta* ownMeta = m_project.GetMeta( vfsPath );
+    const CORE::CString ownGuid = GUCEF_NULL != ownMeta ? ownMeta->guid.Lowercase() : CORE::CString::Empty;
     TObjectOverrideMap overrides;
     TIdSet removed;
     UInt32 unapplied = 0;
@@ -591,6 +666,17 @@ CUnityPrefabReader::ExpandInstance( const CUnityYamlDocument& instance, const CO
         const CORE::CString propertyPath = CUnityYamlReader::GetString( item, "propertyPath" );
         const CORE::CString value = CUnityYamlReader::GetString( item, "value" );
         const CORE::CDataNode* objectReference = item.FindChild( "objectReference" );
+
+        // an object reference without a GUID is an object of the file with the modification (a Mesh of the scene, say),
+        // not of the source prefab the copy belongs to: it gets the GUID of that file
+        CORE::CDataNode localReference;
+        CUnityReference referenced;
+        if ( referenced.Read( objectReference ) && 0 != referenced.fileId && referenced.guid.IsNULLOrEmpty() && !ownGuid.IsNULLOrEmpty() )
+        {
+            localReference = *objectReference;
+            localReference.SetAttribute( "guid", ownGuid );
+            objectReference = &localReference;
+        }
 
         bool applied = false;
         const CUnityYamlDocument* document = GUCEF_NULL != sourceFile ? sourceFile->FindDocument( target.fileId ) : GUCEF_NULL;
@@ -621,7 +707,8 @@ CUnityPrefabReader::ExpandInstance( const CUnityYamlDocument& instance, const CO
     }
     if ( modelSource )
         return ExpandModelInstance( sourcePath, modifications, removedItems, subject, inner, record );
-    if ( unapplied > 0 )
+    // without the source prefab, the warning about it says what is missing
+    if ( unapplied > 0 && GUCEF_NULL != sourceFile )
         m_project.Warn( subject, CORE::UInt32ToString( unapplied ) + " modification(s) of the prefab instance name objects that are not in its source prefab: they stay in the sidecar" );
     record.overrides.SetAttribute( "unapplied", unapplied );
 
@@ -705,7 +792,13 @@ CUnityPrefabReader::GetSourceMesh( const CUnityReference& reference, const CORE:
                                    ( 1 == source->scene.meshes.size() ? CORE::CString( "the only mesh of the model is used" ) : "the mesh of the node " + source->scene.nodes[ node ].name + " is used" ) );
         if ( node < 0 || source->scene.nodes[ node ].mesh < 0 )
         {
-            m_project.Warn( subject, "uses the mesh " + reference.ToString() + ", which the ID table of " + m_project.Describe( path ) + ".meta does not tie to a mesh of the model: the node has no mesh" );
+            // an ID table from an earlier export of the model names meshes the model no longer holds: Unity finds no mesh either
+            CUnityMeta::SIdEntry entry;
+            if ( source->hasMeta && source->meta.TryGetIdEntry( reference.fileId, entry ) && 43 == entry.classId && node < 0 )
+                m_project.Warn( subject, "uses the mesh " + reference.ToString() + ", which the ID table of " + m_project.Describe( path ) + ".meta names " + entry.name +
+                                ", a mesh the model does not hold (a table of an earlier export; Unity finds no mesh either): the node has no mesh" );
+            else
+                m_project.Warn( subject, "uses the mesh " + reference.ToString() + ", which the ID table of " + m_project.Describe( path ) + ".meta does not tie to a mesh of the model: the node has no mesh" );
             return false;
         }
         mesh = source->scene.meshes[ source->scene.nodes[ node ].mesh ];
@@ -784,6 +877,34 @@ CUnityPrefabReader::GetRenderMesh( const CUnityReference& reference, const CORE:
     CORE::CString materialKey;
     for ( size_t m=0; m<materials.size(); ++m )
         materialKey += "|" + CORE::Int32ToString( materials[ m ] );
+
+    // the same renderer again (an instance of a prefab): its reports were made the first time, under the same subject
+    const CORE::CString renderKey = vfsPath + "|" + reference.ToString() + "|" + userName + materialKey;
+    TRenderMeshMap::const_iterator made = m_renderMeshes.find( renderKey );
+    if ( made != m_renderMeshes.end() )
+    {
+        skin = (*made).second.skin;
+        model = (*made).second.model;
+        return (*made).second.index;
+    }
+    const Int32 index = MakeRenderMesh( reference, vfsPath, materials, materialKey, subject, userName, skin, model );
+    SRenderMesh entry;
+    entry.index = index;
+    entry.skin = skin;
+    entry.model = model;
+    m_renderMeshes[ renderKey ] = entry;
+    return index;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Int32
+CUnityPrefabReader::MakeRenderMesh( const CUnityReference& reference, const CORE::CString& vfsPath, const GUCEF::vector< Int32 >& materials,
+                                    const CORE::CString& materialKey, const CORE::CString& subject, const CORE::CString& userName,
+                                    const ASSETCONVERTER::CAssetSkin*& skin, const CUnityModel*& model )
+{GUCEF_TRACE;
+
+    CORE::CString sourceKey;
     Int32 index = -1;
     if ( TryGetMeshKey( reference, vfsPath, userName, sourceKey, skin, model ) )
     {
@@ -995,7 +1116,16 @@ CUnityPrefabReader::ReadCollider( const CUnityYamlDocument& document, const CORE
                 m_project.Warn( subject, "the mesh collider has no mesh: it is left out" );
                 return;
             }
-            CORE::CString key = "collider|" + ( meshReference.guid.IsNULLOrEmpty() ? vfsPath + "|" : CORE::CString::Empty ) + meshReference.ToString() + "|" + scene.nodes[ node ].name;
+            // a definite source mesh is one collision mesh for every collider that uses it; a mesh found by the name of
+            // the node is one per node name
+            CORE::CString meshKey;
+            const ASSETCONVERTER::CAssetSkin* keySkin = GUCEF_NULL;
+            const CUnityModel* keyModel = GUCEF_NULL;
+            CORE::CString key;
+            if ( TryGetMeshKey( meshReference, vfsPath, scene.nodes[ node ].name, meshKey, keySkin, keyModel ) )
+                key = "collider|" + meshKey;
+            else
+                key = "collider|" + ( meshReference.guid.IsNULLOrEmpty() ? vfsPath + "|" : CORE::CString::Empty ) + meshReference.ToString() + "|" + scene.nodes[ node ].name;
             Int32 index = -1;
             if ( !m_project.TryGetCached( key, index ) )
             {
@@ -1174,17 +1304,31 @@ CUnityPrefabReader::ReadLodGroup( const CORE::CDataNode& body, UInt32 node, cons
         const Float32 height = CUnityYamlReader::GetFloat( *levels[ l ], "screenRelativeHeight", -1.0f );
         CUnityYamlReader::TNodeList renderers;
         CUnityYamlReader::GetItems( levels[ l ]->FindChild( "renderers" ), renderers );
+        // the level is the first renderer that draws a mesh; renderers without one (a collision mesh, a removed filter) draw nothing
         Int32 levelNode = -1;
-        for ( size_t r=0; r<renderers.size() && levelNode < 0; ++r )
+        Int32 firstNode = -1;
+        UInt32 drawing = 0;
+        for ( size_t r=0; r<renderers.size(); ++r )
         {
             CUnityReference reference;
             reference.Read( renderers[ r ]->FindChild( "renderer" ) );
             TObjectNodeMap::const_iterator found = result.nodes.find( reference.fileId );
-            if ( found != result.nodes.end() )
-                levelNode = (*found).second;
+            if ( found == result.nodes.end() )
+                continue;
+            const Int32 rendererNode = (*found).second;
+            if ( firstNode < 0 )
+                firstNode = rendererNode;
+            if ( rendererNode >= 0 && (size_t) rendererNode < scene.nodes.size() && scene.nodes[ rendererNode ].mesh >= 0 )
+            {
+                if ( levelNode < 0 )
+                    levelNode = rendererNode;
+                ++drawing;
+            }
         }
-        if ( renderers.size() > 1 )
-            m_project.Approximate( group.name, "LOD level " + CORE::UInt32ToString( (UInt32) l ) + " has " + CORE::UInt32ToString( (UInt32) renderers.size() ) + " renderers: the node of the first is the level" );
+        if ( levelNode < 0 )
+            levelNode = firstNode;
+        if ( drawing > 1 )
+            m_project.Approximate( group.name, "LOD level " + CORE::UInt32ToString( (UInt32) l ) + " has " + CORE::UInt32ToString( drawing ) + " renderers that draw a mesh: the node of the first is the level" );
         if ( levelNode < 0 )
         {
             m_project.Warn( group.name, "LOD level " + CORE::UInt32ToString( (UInt32) l ) + " has no renderer of the prefab: it is left out" );
@@ -1236,6 +1380,14 @@ CUnityPrefabReader::ReadFile( const CORE::CString& vfsPath, const TObjectOverrid
             instanceOrder.push_back( document.fileId );
             instanceRecords[ document.fileId ] = instance;
         }
+    }
+
+    // the objects of the instances, by the IDs Unity gives them in this file: the ID in the source XOR the ID of the
+    // instance, without the sign bit. The objects of the file itself and its placeholders come after and take precedence
+    for ( TInstanceMap::const_iterator i = instances.begin(); i != instances.end(); ++i )
+    {
+        for ( TObjectNodeMap::const_iterator n = (*i).second.nodes.begin(); n != (*i).second.nodes.end(); ++n )
+            result.nodes[ CUnityBuiltins::CombineNestedObjectId( (*n).first, (*i).first ) ] = (*n).second;
     }
 
     // the GameObjects
@@ -1611,15 +1763,27 @@ CUnityPrefabReader::ReadAsset( const CORE::CString& vfsPath )
                         " expanded, " + CORE::UInt32ToString( m_unresolvedCount ) + " unresolved (an empty node stands in for each)" );
 
     // node names made unique, in the order of the hierarchy: skeletons and the cookers' lookups by name need it
+    // per name the suffix to try next: the ones below it are taken, and taken names stay taken
     GUCEF::set< CORE::CString > taken;
+    GUCEF::map< CORE::CString, UInt32 > nextSuffix;
     UInt32 renamed = 0;
     GUCEF::vector< UInt32 > order( 1, root );
     for ( size_t i=0; i<order.size(); ++i )
     {
         ASSETCONVERTER::CAssetNode& node = scene.nodes[ order[ i ] ];
         const CORE::CString original = node.name;
-        for ( UInt32 suffix=1; taken.find( node.name ) != taken.end(); ++suffix )
-            node.name = original + " " + CORE::UInt32ToString( suffix );
+        if ( taken.find( node.name ) != taken.end() )
+        {
+            UInt32& suffix = nextSuffix[ original ];
+            if ( 0 == suffix )
+                suffix = 1;
+            do
+            {
+                node.name = original + " " + CORE::UInt32ToString( suffix );
+                ++suffix;
+            }
+            while ( taken.find( node.name ) != taken.end() );
+        }
         if ( node.name != original )
             ++renamed;
         taken.insert( node.name );

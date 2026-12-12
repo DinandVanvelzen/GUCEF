@@ -46,6 +46,11 @@
 #define GUCEF_CORE_CUTF8STRING_H
 #endif /* GUCEF_CORE_CUTF8STRING_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNITY_CUNITYSERIALIZEDFILEREADER_H
+#include "assetpluginUNITY_CUnitySerializedFileReader.h"
+#define GUCEF_ASSETPLUGIN_UNITY_CUNITYSERIALIZEDFILEREADER_H
+#endif /* GUCEF_ASSETPLUGIN_UNITY_CUNITYSERIALIZEDFILEREADER_H ? */
+
 #include "assetpluginUNITY_CUnityYamlReader.h"
 
 /*-------------------------------------------------------------------------//
@@ -1061,7 +1066,11 @@ CUnityYamlReader::Load( const CORE::CString& vfsPath, CUnityYamlFile& file, CORE
         problem = "the file cannot be read";
         return false;
     }
-    return Parse( static_cast< const char* >( buffer.GetConstBufferPtr() ), buffer.GetDataSize(), file, problem, cancelSource );
+    // the binary form of the same objects, as projects of the mixed or binary serialization mode save them
+    const char* bytes = static_cast< const char* >( buffer.GetConstBufferPtr() );
+    if ( CUnitySerializedFileReader::IsSerializedFile( bytes, buffer.GetDataSize() ) )
+        return CUnitySerializedFileReader::Parse( bytes, buffer.GetDataSize(), file, problem );
+    return Parse( bytes, buffer.GetDataSize(), file, problem, cancelSource );
 }
 
 /*-------------------------------------------------------------------------*/

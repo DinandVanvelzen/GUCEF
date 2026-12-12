@@ -71,18 +71,20 @@ const char* const GuidMissing = "c0000000000000000000000000009999";
 const char* const PackagePath = "scenes/many.unitypackage";
 const char* const YamlHeader = "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n";
 
-/** The prefab: a cube with a box collider */
+/** The prefab: a cube with a box collider and a convex mesh collider of the cube */
 TText
 MakeCratePrefab( void )
 {
     TText text = YamlHeader;
     text += "--- !u!1 &100\nGameObject:\n  m_ObjectHideFlags: 0\n  serializedVersion: 6\n  m_Component:\n  - component: {fileID: 400}\n  - component: {fileID: 3300}\n"
-            "  - component: {fileID: 2300}\n  - component: {fileID: 6500}\n  m_Layer: 0\n  m_Name: Crate\n  m_IsActive: 1\n";
+            "  - component: {fileID: 2300}\n  - component: {fileID: 6500}\n  - component: {fileID: 6400}\n  m_Layer: 0\n  m_Name: Crate\n  m_IsActive: 1\n";
     text += "--- !u!4 &400\nTransform:\n  m_GameObject: {fileID: 100}\n  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}\n  m_LocalPosition: {x: 0, y: 0, z: 0}\n"
             "  m_LocalScale: {x: 1, y: 1, z: 1}\n  m_Children: []\n  m_Father: {fileID: 0}\n";
     text += "--- !u!33 &3300\nMeshFilter:\n  m_GameObject: {fileID: 100}\n  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}\n";
     text += "--- !u!23 &2300\nMeshRenderer:\n  m_GameObject: {fileID: 100}\n  m_Enabled: 1\n  m_Materials:\n  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}\n";
     text += "--- !u!65 &6500\nBoxCollider:\n  m_GameObject: {fileID: 100}\n  m_IsTrigger: 0\n  m_Enabled: 1\n  m_Size: {x: 1, y: 1, z: 1}\n  m_Center: {x: 0, y: 0, z: 0}\n";
+    text += "--- !u!64 &6400\nMeshCollider:\n  m_GameObject: {fileID: 100}\n  m_IsTrigger: 0\n  m_Enabled: 1\n  m_Convex: 1\n"
+            "  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}\n";
     return text;
 }
 
@@ -305,24 +307,33 @@ PerformUnitySceneTests( void )
         ASSERT_TRUE( prefabs.ReadAsset( vfsPath ) );
         const Float64 elapsed = MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() - started );
 
-        // the work does not grow with the instances: the scene and the prefab are read once, the cube is fetched once
+        // the work does not grow with the instances: the scene and the prefab are read once, the cube is fetched once for
+        // the renderers and once for the mesh colliders
         ASSERT_TRUE( 2 == project.GetYamlLoadCount() );
         ASSERT_TRUE( 0 == project.GetModelLoadCount() );
-        ASSERT_TRUE( 1 == prefabs.GetSourceMeshCount() );
+        ASSERT_TRUE( 2 == prefabs.GetSourceMeshCount() );
         // a generous bound as a guard against the work growing with the square of the instances; the counts above are the test
         ASSERT_TRUE( elapsed < 120000 );
 
-        // the counts: a root with the camera object, the 3000 crates and the stand-ins of the instances of the missing prefab
-        ASSERT_TRUE( 1 == scene.meshes.size() );
+        // the counts: a root with the camera object, the 3000 crates and the stand-ins of the instances of the missing prefab;
+        // the mesh colliders of all crates share one collision mesh
+        ASSERT_TRUE( 2 == scene.meshes.size() );
         ASSERT_TRUE( InstanceCount == scene.prefabs[ 0 ].instances.size() + 0 || InstanceCount + UnresolvedCount == scene.prefabs[ 0 ].instances.size() );
         UInt32 colliders = 0;
         UInt32 withMesh = 0;
+        GUCEF::set< Int32 > collisionMeshes;
         for ( size_t n=0; n<scene.nodes.size(); ++n )
         {
             colliders += (UInt32) scene.nodes[ n ].colliders.size();
             withMesh += scene.nodes[ n ].mesh >= 0 ? 1 : 0;
+            for ( size_t c=0; c<scene.nodes[ n ].colliders.size(); ++c )
+                if ( scene.nodes[ n ].colliders[ c ].IsMeshShape() )
+                    collisionMeshes.insert( scene.nodes[ n ].colliders[ c ].meshIndex );
         }
-        ASSERT_TRUE( InstanceCount == colliders );
+        ASSERT_TRUE( 2 * InstanceCount == colliders );
+        ASSERT_TRUE( 1 == collisionMeshes.size() );
+        const Int32 crate = scene.FindNode( "Crate (0)" );
+        ASSERT_TRUE( crate >= 0 && 1 == collisionMeshes.size() && *collisionMeshes.begin() != scene.nodes[ crate ].mesh );
         ASSERT_TRUE( InstanceCount == withMesh );
         const Int32 first = scene.FindNode( "Crate (0)" );
         const Int32 last = scene.FindNode( "Crate (2999)" );
@@ -431,8 +442,8 @@ PerformUnitySceneTests( void )
             ( 0 == run ? first : second ) = Describe( scene );
         }
         ASSERT_TRUE( first == second );
-        ASSERT_TRUE( first.HasSubstr( "meshes=1\n" ) >= 0 );
-        ASSERT_TRUE( first.HasSubstr( "colliders=3000\n" ) >= 0 );
+        ASSERT_TRUE( first.HasSubstr( "meshes=2\n" ) >= 0 );
+        ASSERT_TRUE( first.HasSubstr( "colliders=6000\n" ) >= 0 );
         ASSERT_TRUE( first.HasSubstr( "instances=3002\n" ) >= 0 );
     }
     catch ( ... )
@@ -538,7 +549,7 @@ PerformUnitySceneTests( void )
             scene.settings = settings;
             report.SelectAsset( "Assets/Scenes/Many.unity" );
             ASSERT_TRUE( again.Import( context.ToVfsPath( "Assets/Scenes/Many.unity" ), context, scene, report ) );
-            ASSERT_TRUE( never.polls > 0 && 0 == never.firstStopTick && 1 == scene.meshes.size() );
+            ASSERT_TRUE( never.polls > 0 && 0 == never.firstStopTick && 2 == scene.meshes.size() );
         }
     }
     catch ( ... )

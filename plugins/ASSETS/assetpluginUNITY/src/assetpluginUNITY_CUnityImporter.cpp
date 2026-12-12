@@ -230,11 +230,15 @@ CUnityImporter::ReadGuid( const CORE::CString& metaText )
     const Int32 at = metaText.HasSubstr( "guid:", true );
     if ( at < 0 )
         return CORE::CString::Empty;
+    // the value runs to the end of the line, which ends with "\n" or, in files written on Windows, with "\r\n"
     CORE::CString rest = metaText.SubstrFromRange( (UInt32) at + 5, metaText.Length() );
     const Int32 end = rest.HasChar( '\n', true );
     if ( end >= 0 )
         rest = rest.SubstrFromRange( 0, (UInt32) end );
-    return rest.Trim( true ).Trim( false ).Lowercase();
+    rest = rest.Trim( true ).Trim( false );
+    while ( rest.Length() > 0 && '\r' == rest[ rest.Length() - 1 ] )
+        rest = rest.SubstrFromRange( 0, rest.Length() - 1 ).Trim( false );
+    return rest.Lowercase();
 }
 
 /*-------------------------------------------------------------------------*/

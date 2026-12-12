@@ -145,6 +145,23 @@ CUnityMaterialReader::GetDefaultMaterial( void )
 /*-------------------------------------------------------------------------*/
 
 Int32
+CUnityMaterialReader::GetDefaultParticleMaterial( void )
+{GUCEF_TRACE;
+
+    Int32 index = -1;
+    if ( m_project.TryGetCached( "material|defaultParticle", index ) )
+        return index;
+    CAssetMaterial material;
+    CUnityBuiltins::MakeDefaultParticleMaterial( material );
+    m_project.GetScene().materials.push_back( material );
+    index = (Int32) m_project.GetScene().materials.size() - 1;
+    m_project.SetCached( "material|defaultParticle", index );
+    return index;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Int32
 CUnityMaterialReader::GetModelMaterial( const CUnityModel& model, UInt32 materialIndex )
 {GUCEF_TRACE;
 
@@ -229,6 +246,20 @@ CUnityMaterialReader::GetMaterial( const CUnityReference& reference, const CORE:
     if ( m_project.TryGetCached( key, index ) )
         return index;
 
+    CORE::CString pipelineMaterial;
+    if ( CUnityBuiltins::IsDefaultParticleMaterial( reference.guid, reference.fileId ) && ( reference.IsBuiltin() || !m_project.ResolveGuid( reference.guid, pipelineMaterial ) ) )
+    {
+        m_project.Info( user, "uses Unity's default particle material (" + reference.ToString() + "): white, unlit and alpha blended, drawn with the soft round dot of Default-Particle" );
+        index = GetDefaultParticleMaterial();
+    }
+    else
+    if ( !reference.IsBuiltin() && CUnityBuiltins::IsPipelineDefaultMaterial( reference.guid, pipelineMaterial ) && !m_project.ResolveGuid( reference.guid, pipelineMaterial ) )
+    {
+        CUnityBuiltins::IsPipelineDefaultMaterial( reference.guid, pipelineMaterial );
+        m_project.Info( user, "uses " + pipelineMaterial + " (" + reference.ToString() + "), which is in the render pipeline package: the default material, white with smoothness 0.5 as that material, is used" );
+        index = GetDefaultMaterial();
+    }
+    else
     if ( reference.IsBuiltin() )
     {
         if ( CUnityBuiltins::DefaultMaterialId == reference.fileId )
@@ -437,10 +468,10 @@ CUnityMaterialReader::MapMaterial( const CORE::CDataNode& materialObject, const 
             m_project.Warn( values.subject, "the material uses the unknown built-in shader " + shader.ToString() + ": its properties are mapped by name" );
     }
     else
-    if ( shader.guid == CUnityBuiltins::UrpLitShaderGuid )
+    if ( CUnityBuiltins::SHADERKIND_MISSING != CUnityBuiltins::ClassifyPipelineShader( shader.guid, values.shaderName ) )
     {
-        values.kind = CUnityBuiltins::SHADERKIND_URPLIT;
-        values.shaderName = "Universal Render Pipeline/Lit";
+        // a shader of the render pipeline packages, which the asset packages do not hold
+        values.kind = CUnityBuiltins::ClassifyPipelineShader( shader.guid, values.shaderName );
     }
     else
     {
@@ -485,7 +516,12 @@ CUnityMaterialReader::MapMaterial( const CORE::CDataNode& materialObject, const 
         case CUnityBuiltins::SHADERKIND_STANDARDSPECULAR: MapStandard( values, material, true ); break;
         case CUnityBuiltins::SHADERKIND_LEGACYDIFFUSE: MapLegacyDiffuse( values, material ); break;
         case CUnityBuiltins::SHADERKIND_URPLIT: MapUrpLit( values, material ); break;
+        case CUnityBuiltins::SHADERKIND_URPSIMPLELIT: MapUrpSimpleLit( values, material ); break;
+        case CUnityBuiltins::SHADERKIND_URPUNLIT: MapUrpUnlit( values, material ); break;
+        case CUnityBuiltins::SHADERKIND_URPPARTICLESUNLIT: MapUrpParticles( values, material, false ); break;
+        case CUnityBuiltins::SHADERKIND_URPPARTICLESLIT: MapUrpParticles( values, material, true ); break;
         case CUnityBuiltins::SHADERKIND_HDRPLIT: MapHdrpLit( values, material ); break;
+        case CUnityBuiltins::SHADERKIND_HDRPUNLIT: MapHdrpUnlit( values, material ); break;
         default: MapByHeuristic( values, material ); break;
     }
     return true;
@@ -844,7 +880,7 @@ CUnityMaterialReader::MapLegacyDiffuse( SValues& values, CAssetMaterial& materia
 /*-------------------------------------------------------------------------*/
 
 void
-CUnityMaterialReader::MapUrpLit( SValues& values, CAssetMaterial& material )
+CUnityMaterialReader::MapUrpSurface( SValues& values, CAssetMaterial& material, bool particles )
 {GUCEF_TRACE;
 
     Float32 colour[ 4 ];
@@ -861,7 +897,7 @@ CUnityMaterialReader::MapUrpLit( SValues& values, CAssetMaterial& material )
     {
         material.alphaMode = ASSETCONVERTER::ALPHAMODE_BLEND;
         const Int32 blend = (Int32) GetFloat( values, "_Blend", 0.0f );
-        if ( 0 != blend )
+        if ( 0 != blend && !particles )
             m_project.Approximate( values.subject, "the URP blend mode " + CORE::Int32ToString( blend ) + " (1 premultiply, 2 additive, 3 multiply) is written as alpha blending" );
     }
     else
@@ -871,6 +907,15 @@ CUnityMaterialReader::MapUrpLit( SValues& values, CAssetMaterial& material )
         material.alphaCutoff = GetFloat( values, "_Cutoff", 0.5f );
     }
     material.doubleSided = 0 == (Int32) GetFloat( values, "_Cull", 2.0f );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUnityMaterialReader::MapUrpLit( SValues& values, CAssetMaterial& material )
+{GUCEF_TRACE;
+
+    MapUrpSurface( values, material, false );
 
     if ( HasTexture( values, "_BumpMap" ) && values.keywords.find( "_NORMALMAP" ) != values.keywords.end() )
     {
@@ -931,6 +976,137 @@ CUnityMaterialReader::MapUrpLit( SValues& values, CAssetMaterial& material )
         clearcoat->SetAttribute( "clearcoatRoughnessFactor", 1.0f - GetFloat( values, "_ClearCoatSmoothness", 0.0f ) );
         values.mapping->SetAttribute( "KHR_materials_clearcoat", "_ClearCoatMask, 1 - _ClearCoatSmoothness" );
     }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUnityMaterialReader::MapUrpSimpleLit( SValues& values, CAssetMaterial& material )
+{GUCEF_TRACE;
+
+    MapUrpSurface( values, material, false );
+    if ( HasTexture( values, "_BumpMap" ) && values.keywords.find( "_NORMALMAP" ) != values.keywords.end() )
+    {
+        material.normalTexture = UseTexture( values, "_BumpMap", ASSETCONVERTER::TEXTUREUSAGE_NORMAL, "normalTexture", "_BaseMap" );
+        material.normalTexture.scale = GetFloat( values, "_BumpScale", 1.0f );
+    }
+
+    // Blinn-Phong: a specular colour (or map) and a smoothness, from the map's alpha or the base map's (_SmoothnessSource 1)
+    const Float32 smoothness = GetFloat( values, "_Smoothness", 0.5f );
+    const bool smoothnessFromBase = 1 == (Int32) GetFloat( values, "_SmoothnessSource", 0.0f );
+    const bool useMap = HasTexture( values, "_SpecGlossMap" ) && values.keywords.find( "_SPECGLOSSMAP" ) != values.keywords.end();
+    material.metallicFactor = 0.0f;
+    if ( useMap )
+        material.metallicRoughnessTexture = UseMetallicGloss( values, "_SpecGlossMap", smoothnessFromBase ? "_BaseMap" : "_SpecGlossMap", smoothness, false, "_BaseMap" );
+    if ( useMap && material.metallicRoughnessTexture.IsUsed() )
+    {
+        material.roughnessFactor = 1.0f;
+    }
+    else
+    {
+        material.roughnessFactor = 1.0f - smoothness;
+        values.mapping->SetAttribute( "roughnessFactor", "1 - _Smoothness" );
+    }
+    const bool highlights = values.keywords.find( "_SPECULAR_COLOR" ) != values.keywords.end() || useMap;
+    if ( highlights )
+    {
+        Float32 specColour[ 4 ] = { 0.5f, 0.5f, 0.5f, 1.0f };
+        GetColour( values, "_SpecColor", specColour );
+        CORE::CDataNode* extension = material.extensions.AddChild( "KHR_materials_specular", GUCEF_DATATYPE_OBJECT );
+        extension->SetAttribute( "specularFactor", 1.0f );
+        CORE::CDataNode* colourNode = extension->AddChild( "specularColorFactor", GUCEF_DATATYPE_ARRAY );
+        for ( UInt32 c=0; c<3; ++c )
+            colourNode->AddValueAsChild( CORE::CVariant( specColour[ c ] ) );
+        values.mapping->SetAttribute( "KHR_materials_specular", "_SpecColor" );
+    }
+    else
+    {
+        CORE::CDataNode* extension = material.extensions.AddChild( "KHR_materials_specular", GUCEF_DATATYPE_OBJECT );
+        extension->SetAttribute( "specularFactor", 0.0f );
+        values.mapping->SetAttribute( "KHR_materials_specular", "0: no specular highlights" );
+    }
+    m_project.Approximate( values.subject, "Simple Lit (Blinn-Phong) is written as metal-roughness with metallic 0, roughness one minus the smoothness and the specular colour as KHR_materials_specular" );
+    SetEmission( values, material, "_EmissionMap", "_EmissionColor", true, "_BaseMap" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUnityMaterialReader::MapUrpUnlit( SValues& values, CAssetMaterial& material )
+{GUCEF_TRACE;
+
+    MapUrpSurface( values, material, false );
+    material.unlit = true;
+    material.metallicFactor = 0.0f;
+    material.roughnessFactor = 1.0f;
+    if ( values.shaderName.HasSubstr( "Baked Lit" ) >= 0 )
+    {
+        if ( HasTexture( values, "_BumpMap" ) )
+            material.normalTexture = UseTexture( values, "_BumpMap", ASSETCONVERTER::TEXTUREUSAGE_NORMAL, "normalTexture", "_BaseMap" );
+        m_project.Approximate( values.subject, "Baked Lit is lit by the baked lighting only, which is not carried: it is written unlit" );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUnityMaterialReader::MapUrpParticles( SValues& values, CAssetMaterial& material, bool lit )
+{GUCEF_TRACE;
+
+    MapUrpSurface( values, material, true );
+    material.unlit = !lit;
+    material.metallicFactor = lit ? GetFloat( values, "_Metallic", 0.0f ) : 0.0f;
+    material.roughnessFactor = lit ? 1.0f - GetFloat( values, "_Smoothness", 0.5f ) : 1.0f;
+    if ( lit && HasTexture( values, "_BumpMap" ) && values.keywords.find( "_NORMALMAP" ) != values.keywords.end() )
+    {
+        material.normalTexture = UseTexture( values, "_BumpMap", ASSETCONVERTER::TEXTUREUSAGE_NORMAL, "normalTexture", "_BaseMap" );
+        material.normalTexture.scale = GetFloat( values, "_BumpScale", 1.0f );
+    }
+    SetEmission( values, material, "_EmissionMap", "_EmissionColor", true, "_BaseMap" );
+
+    // how the particle colour combines with the texture: _ColorMode 0 multiply (what the particle model draws)
+    const Int32 colourMode = (Int32) GetFloat( values, "_ColorMode", 0.0f );
+    if ( 0 != colourMode )
+    {
+        static const char* const modes[] = { "multiply", "additive", "subtractive", "overlay", "colour", "difference" };
+        const CORE::CString mode = colourMode > 0 && colourMode < 6 ? modes[ colourMode ] : CORE::Int32ToString( colourMode );
+        m_project.Approximate( values.subject, "the particle colour combines with the texture by " + mode + " in the source: it is drawn multiplied" );
+    }
+    if ( values.keywords.find( "_FLIPBOOKBLENDING_ON" ) != values.keywords.end() )
+        m_project.Approximate( values.subject, "the blending between the frames of the flipbook is not carried: the frames switch" );
+    if ( values.keywords.find( "_FADING_ON" ) != values.keywords.end() )
+        m_project.Skip( values.subject, "the fading of the particles near the camera has no counterpart" );
+    if ( values.keywords.find( "_DISTORTION_ON" ) != values.keywords.end() )
+        m_project.Skip( values.subject, "the distortion of what is behind the particles has no counterpart" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUnityMaterialReader::MapHdrpUnlit( SValues& values, CAssetMaterial& material )
+{GUCEF_TRACE;
+
+    Float32 colour[ 4 ];
+    if ( GetColour( values, "_UnlitColor", colour ) )
+    {
+        for ( UInt32 c=0; c<4; ++c )
+            material.baseColorFactor[ c ] = colour[ c ];
+        values.mapping->SetAttribute( "baseColorFactor", "_UnlitColor" );
+    }
+    material.baseColorTexture = UseTexture( values, "_UnlitColorMap", ASSETCONVERTER::TEXTUREUSAGE_COLOUR, "baseColorTexture" );
+    material.unlit = true;
+    material.metallicFactor = 0.0f;
+    material.roughnessFactor = 1.0f;
+    if ( 1 == (Int32) GetFloat( values, "_SurfaceType", 0.0f ) )
+        material.alphaMode = ASSETCONVERTER::ALPHAMODE_BLEND;
+    else
+    if ( 1 == (Int32) GetFloat( values, "_AlphaCutoffEnable", 0.0f ) )
+    {
+        material.alphaMode = ASSETCONVERTER::ALPHAMODE_MASK;
+        material.alphaCutoff = GetFloat( values, "_AlphaCutoff", 0.5f );
+    }
+    material.doubleSided = 1 == (Int32) GetFloat( values, "_DoubleSidedEnable", 0.0f );
+    SetEmission( values, material, "_EmissiveColorMap", "_EmissiveColor", false );
 }
 
 /*-------------------------------------------------------------------------*/

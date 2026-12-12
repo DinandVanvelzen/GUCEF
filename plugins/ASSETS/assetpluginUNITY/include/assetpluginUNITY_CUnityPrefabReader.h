@@ -155,6 +155,10 @@ class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityPrefabReader
     Int32 GetRenderMesh( const CUnityReference& reference, const CORE::CString& vfsPath, const GUCEF::vector< Int32 >& materials, const CORE::CString& subject,
                          const CORE::CString& userName, const ASSETCONVERTER::CAssetSkin*& skin, const CUnityModel*& model );
 
+    /** Makes the render mesh of GetRenderMesh, which keeps what it made per renderer */
+    Int32 MakeRenderMesh( const CUnityReference& reference, const CORE::CString& vfsPath, const GUCEF::vector< Int32 >& materials, const CORE::CString& materialKey,
+                          const CORE::CString& subject, const CORE::CString& userName, const ASSETCONVERTER::CAssetSkin*& skin, const CUnityModel*& model );
+
     void ReadRenderer( const CORE::CDataNode& renderer, const CUnityReference& meshReference, UInt32 node, const CORE::CString& vfsPath, bool skinned,
                        const SFileResult& result );
 
@@ -173,6 +177,16 @@ class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityPrefabReader
     CORE::CString::StringVector m_stack;
     TIdSet m_inactive;
     UInt32 m_sourceMeshCount;       /**< the source meshes fetched */
+
+    /** A render mesh made for a renderer: its index in the scene (-1: none) with the skin and the model of its source */
+    struct SRenderMesh
+    {
+        Int32 index;
+        const ASSETCONVERTER::CAssetSkin* skin;
+        const CUnityModel* model;
+    };
+    typedef GUCEF::map< CORE::CString, SRenderMesh > TRenderMeshMap;
+    TRenderMeshMap m_renderMeshes;  /**< by file, mesh reference, node name and materials: the instances of a prefab share them */
     UInt32 m_instanceCount;         /**< the prefab instances met, nested ones included */
     UInt32 m_unresolvedCount;       /**< of those, the ones whose prefab is not in the package or nests too deep: an empty node stands in */
 };

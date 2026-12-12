@@ -26,6 +26,7 @@ set( HEADER_FILES
   include/assetpluginUNITY_CUnityPrefabReader.h
   include/assetpluginUNITY_CUnityProject.h
   include/assetpluginUNITY_CUnityReference.h
+  include/assetpluginUNITY_CUnitySerializedFileReader.h
   include/assetpluginUNITY_CUnityShaderInfo.h
   include/assetpluginUNITY_CUnityYamlDocument.h
   include/assetpluginUNITY_CUnityYamlFile.h
@@ -49,6 +50,7 @@ set( SOURCE_FILES
   src/assetpluginUNITY_CUnityPrefabReader.cpp
   src/assetpluginUNITY_CUnityProject.cpp
   src/assetpluginUNITY_CUnityReference.cpp
+  src/assetpluginUNITY_CUnitySerializedFileReader.cpp
   src/assetpluginUNITY_CUnityShaderInfo.cpp
   src/assetpluginUNITY_CUnityYamlDocument.cpp
   src/assetpluginUNITY_CUnityYamlFile.cpp

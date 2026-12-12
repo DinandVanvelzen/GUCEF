@@ -139,7 +139,7 @@ PerformUnityCliTests( void )
         ASSERT_TRUE( CAssetConverterApp::ExitSuccess == RunCommandLine( commandLine, &report ) );
         ASSERT_TRUE( 0 == report.GetAssetCount( ASSETSTATUS_FAILED ) && 0 == report.GetItemCount( REPORTITEM_ERROR ) );
         // five prefabs, the scene, six models and the clip
-        ASSERT_TRUE( 13 == report.GetAssetCount( ASSETSTATUS_CONVERTED ) + report.GetAssetCount( ASSETSTATUS_APPROXIMATED ) );
+        ASSERT_TRUE( 20 == report.GetAssetCount( ASSETSTATUS_CONVERTED ) + report.GetAssetCount( ASSETSTATUS_APPROXIMATED ) );
         ASSERT_TRUE( report.GetItemCount( REPORTITEM_WARNING ) > 0 );
 
         const CORE::CString intermediate = WorkDiskPath( "cli/manifest/intermediate" );
@@ -169,7 +169,7 @@ PerformUnityCliTests( void )
 
         // again: from the cache
         ASSERT_TRUE( CAssetConverterApp::ExitSuccess == RunCommandLine( commandLine, &report ) );
-        ASSERT_TRUE( 13 == report.GetAssetCount( ASSETSTATUS_CACHED ) );
+        ASSERT_TRUE( 20 == report.GetAssetCount( ASSETSTATUS_CACHED ) );
     }
     catch ( ... )
     {

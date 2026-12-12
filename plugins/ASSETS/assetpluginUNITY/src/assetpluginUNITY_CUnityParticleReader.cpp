@@ -125,6 +125,7 @@ CUnityParticleReader::CUnityParticleReader( CUnityProject& project, CUnityMateri
     , m_materials( materials )
     , m_name()
     , m_weighted( false )
+    , m_ribbonTrails( false )
 {GUCEF_TRACE;
 
 }
@@ -521,11 +522,26 @@ CUnityParticleReader::ReadModules( const CORE::CDataNode& system, TSystem& out, 
         out.velocity.space = CUnityYamlReader::GetBool( *module, "inWorldSpace", false ) ? ASSETCONVERTER::PARTICLESPACE_WORLD : ASSETCONVERTER::PARTICLESPACE_LOCAL;
         if ( GUCEF_NULL != module->FindChild( "speedModifier" ) )
             out.speedModifier = Curve( *module, "speedModifier" );
-        const char* const unsupported[] = { "orbitalX", "orbitalY", "orbitalZ", "orbitalOffsetX", "orbitalOffsetY", "orbitalOffsetZ", "radial" };
-        for ( UInt32 i=0; i<sizeof( unsupported ) / sizeof( unsupported[ 0 ] ); ++i )
+        // the orbit (radians per second about the axes of the module's space) around the system plus the offset, and the radial speed
+        if ( GUCEF_NULL != module->FindChild( "orbitalX" ) )
+            out.orbitalVelocity.x = Curve( *module, "orbitalX" );
+        if ( GUCEF_NULL != module->FindChild( "orbitalY" ) )
+            out.orbitalVelocity.y = Curve( *module, "orbitalY" );
+        if ( GUCEF_NULL != module->FindChild( "orbitalZ" ) )
+            out.orbitalVelocity.z = Curve( *module, "orbitalZ" );
+        if ( GUCEF_NULL != module->FindChild( "radial" ) )
+            out.radialVelocity = Curve( *module, "radial" );
+        out.orbitalVelocity.space = out.velocity.space;
+        out.orbitalVelocity.enabled = !out.orbitalVelocity.x.IsZero() || !out.orbitalVelocity.y.IsZero() || !out.orbitalVelocity.z.IsZero() || !out.radialVelocity.IsZero();
+        const char* const offsets[ 3 ] = { "orbitalOffsetX", "orbitalOffsetY", "orbitalOffsetZ" };
+        for ( UInt32 i=0; i<3; ++i )
         {
-            if ( GUCEF_NULL != module->FindChild( unsupported[ i ] ) && !Curve( *module, unsupported[ i ] ).IsZero() )
-                m_project.Skip( m_name, CORE::CString( "the velocity over the lifetime " ) + unsupported[ i ] + " has no counterpart in the model" );
+            if ( GUCEF_NULL == module->FindChild( offsets[ i ] ) )
+                continue;
+            const ASSETCONVERTER::CAssetParticleCurve offset = Curve( *module, offsets[ i ] );
+            out.orbitalOffset[ i ] = offset.GetAverage();
+            if ( out.orbitalVelocity.enabled && !offset.IsConstant() )
+                m_project.Approximate( m_name, CORE::CString( "the centre of the orbit that varies (" ) + offsets[ i ] + ") is its mean" );
         }
     }
     if ( Enabled( system, "ForceModule", module ) )
@@ -626,8 +642,7 @@ CUnityParticleReader::ReadModules( const CORE::CDataNode& system, TSystem& out, 
         out.trails.minVertexDistance = CUnityYamlReader::GetFloat( *module, "minVertexDistance", 0.2f );
         out.trails.worldSpace = CUnityYamlReader::GetBool( *module, "worldSpace", false );
         out.trails.inheritColour = CUnityYamlReader::GetBool( *module, "inheritParticleColor", true );
-        if ( 0 != CUnityYamlReader::GetInt32( *module, "mode", 0 ) )
-            m_project.Approximate( m_name, "ribbon trails (connecting the particles) are particle trails" );
+        m_ribbonTrails = 0 != CUnityYamlReader::GetInt32( *module, "mode", 0 );
     }
 
     const char* const reported[] = { "InheritVelocityModule", "LifetimeByEmitterSpeedModule", "ExternalForcesModule", "SizeBySpeedModule",
@@ -718,7 +733,14 @@ CUnityParticleReader::ReadMaterial( TSystem& out )
         out.renderer.tint[ 3 ] = factor * colour->GetAttributeValue( "a" ).AsFloat32( 1.0f );
         break;
     }
-    out.renderer.lit = "standard" == kind || "standardSpecular" == kind || "urpLit" == kind || "hdrpLit" == kind || "legacyDiffuse" == kind;
+    out.renderer.lit = "standard" == kind || "standardSpecular" == kind || "urpLit" == kind || "hdrpLit" == kind || "legacyDiffuse" == kind ||
+                       "urpSimpleLit" == kind || "urpParticlesLit" == kind;
+
+    // the particle shaders fade the particles near the surfaces behind them with the soft particles keyword
+    CORE::CString::StringSet keywords;
+    source.properties.GetValuesOfChildByName( "keywords", keywords );
+    if ( keywords.find( "_SOFTPARTICLES_ON" ) != keywords.end() )
+        out.renderer.softParticles = true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -730,6 +752,7 @@ CUnityParticleReader::ReadRenderer( const CORE::CDataNode& renderer, TSystem& ou
     if ( !CUnityYamlReader::GetBool( renderer, "m_Enabled", true ) )
     {
         out.renderer.mode = ASSETCONVERTER::PARTICLERENDER_NONE;
+        out.trails.enabled = false;
         m_project.Skip( m_name, "the renderer of the particles is disabled: nothing is drawn" );
         return;
     }
@@ -742,6 +765,18 @@ CUnityParticleReader::ReadRenderer( const CORE::CDataNode& renderer, TSystem& ou
         case 5: out.renderer.mode = ASSETCONVERTER::PARTICLERENDER_NONE; break;
         default: out.renderer.mode = ASSETCONVERTER::PARTICLERENDER_BILLBOARD; break;
     }
+    // a system that draws only its trails: those that connect the particles are a ribbon through them
+    const bool trailsOnly = ASSETCONVERTER::PARTICLERENDER_NONE == out.renderer.mode && out.trails.enabled;
+    if ( trailsOnly && m_ribbonTrails )
+    {
+        out.renderer.mode = ASSETCONVERTER::PARTICLERENDER_RIBBON;
+        out.trails.enabled = false;
+        if ( !out.trails.widthOverTrail.IsConstant() || !out.trails.colourOverTrail.IsConstant() )
+            m_project.Approximate( m_name, "the ribbon through the particles has the width and colour of the particles: the curves over the trail are not carried" );
+    }
+    else
+    if ( out.trails.enabled && m_ribbonTrails )
+        m_project.Approximate( m_name, "the ribbon through the particles is drawn as trails of the particles" );
     if ( ASSETCONVERTER::PARTICLERENDER_BILLBOARD == out.renderer.mode )
     {
         // m_RenderAlignment: 0 view, 1 world, 2 local, 3 facing, 4 velocity
@@ -781,8 +816,12 @@ CUnityParticleReader::ReadRenderer( const CORE::CDataNode& renderer, TSystem& ou
         if ( reference.IsNull() )
             continue;
         const Int32 material = m_materials.GetMaterial( reference, m_name );
+        // what draws only trails is drawn with the material of the trails
         if ( 0 == i )
             out.renderer.material = material;
+        else
+        if ( trailsOnly )
+            out.renderer.material = out.renderer.trailMaterial = material;
         else
         if ( out.trails.enabled )
             out.renderer.trailMaterial = material;
@@ -802,6 +841,7 @@ CUnityParticleReader::Read( const CORE::CDataNode& system              ,
 
     m_name = name;
     m_weighted = false;
+    m_ribbonTrails = false;
     meshReference = CUnityReference();
     subEmitters.clear();
 
@@ -822,6 +862,7 @@ CUnityParticleReader::Read( const CORE::CDataNode& system              ,
     else
     {
         out.renderer.mode = ASSETCONVERTER::PARTICLERENDER_NONE;
+        out.trails.enabled = false;
         m_project.Skip( m_name, "the particle system has no renderer: nothing is drawn" );
     }
     if ( m_weighted )

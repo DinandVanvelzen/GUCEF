@@ -24,6 +24,11 @@
 
 #include <math.h>
 
+#ifndef GUCEF_CORE_CXXHASH64_H
+#include "gucefCORE_CXxHash64.h"
+#define GUCEF_CORE_CXXHASH64_H
+#endif /* GUCEF_CORE_CXXHASH64_H ? */
+
 #include "assetpluginUNITY_CUnityBuiltins.h"
 
 /*-------------------------------------------------------------------------//
@@ -51,6 +56,7 @@ const Int64 CUnityBuiltins::MonoScriptMainObjectId;
 const Int64 CUnityBuiltins::PrefabMainObjectId;
 const Int64 CUnityBuiltins::AvatarObjectId;
 const Int64 CUnityBuiltins::DefaultMaterialId;
+const Int64 CUnityBuiltins::DefaultParticleMaterialId;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -130,7 +136,43 @@ bool
 CUnityBuiltins::IsModelRootObjectId( Int64 fileId )
 {GUCEF_TRACE;
 
-    return (Int64) 919132149155446097LL == fileId || (Int64) -8679921383154817045LL == fileId || (Int64) -7511558181221131132LL == fileId;
+    static const char* const types[] = { "GameObject", "Transform", "MeshFilter", "MeshRenderer", "SkinnedMeshRenderer", "MeshCollider", "Animator", "LODGroup" };
+    for ( size_t t=0; t<sizeof( types ) / sizeof( types[ 0 ] ); ++t )
+    {
+        if ( GetModelRootObjectId( types[ t ], false ) == fileId || GetModelRootObjectId( types[ t ], true ) == fileId )
+            return true;
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Int64
+CUnityBuiltins::GetModelRootObjectId( const CORE::CString& typeName, bool byPath )
+{GUCEF_TRACE;
+
+    if ( !byPath )
+        return ComputeModelObjectId( typeName, "//RootNode" );
+    return ComputeModelObjectId( typeName, "GameObject" == typeName ? CORE::CString( "//RootNode/root" ) : "//RootNode/root/" + typeName );
+}
+
+/*-------------------------------------------------------------------------*/
+
+Int64
+CUnityBuiltins::CombineNestedObjectId( Int64 sourceObjectId, Int64 prefabInstanceId )
+{GUCEF_TRACE;
+
+    return (Int64) ( ( (UInt64) sourceObjectId ^ (UInt64) prefabInstanceId ) & 0x7FFFFFFFFFFFFFFFULL );
+}
+
+/*-------------------------------------------------------------------------*/
+
+Int64
+CUnityBuiltins::ComputeModelObjectId( const CORE::CString& typeName, const CORE::CString& identifier, UInt32 index )
+{GUCEF_TRACE;
+
+    const CORE::CString key = "Type:" + typeName + "->" + identifier + CORE::UInt32ToString( index );
+    return (Int64) CORE::CXxHash64::Hash( key.C_String(), key.ByteSize() > 0 ? key.ByteSize() - 1 : 0, 0 );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -140,7 +182,8 @@ CUnityBuiltins::GetShaderKindName( TShaderKind kind )
 {GUCEF_TRACE;
 
     static const char* const names[] = { "standard", "standardSpecular", "legacyDiffuse", "urpLit", "hdrpLit", "shaderGraph", "custom",
-                                         "builtinParticle", "builtinSprite", "builtinUnknown", "missing" };
+                                         "builtinParticle", "builtinSprite", "builtinUnknown", "missing", "urpSimpleLit", "urpUnlit",
+                                         "urpParticlesUnlit", "urpParticlesLit", "hdrpUnlit", "renderPipeline" };
     return kind < SHADERKIND_COUNT ? names[ kind ] : "";
 }
 
@@ -169,6 +212,87 @@ CUnityBuiltins::ClassifyBuiltinShader( Int64 fileId, CORE::CString& name )
     }
     name = "built-in shader " + CORE::Int64ToString( fileId );
     return SHADERKIND_BUILTINUNKNOWN;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CUnityBuiltins::TShaderKind
+CUnityBuiltins::ClassifyPipelineShader( const CORE::CString& guid, CORE::CString& name )
+{GUCEF_TRACE;
+
+    // the GUIDs of the .meta files of the shaders in Unity's render pipeline packages
+    struct SShader { const char* guid; const char* name; TShaderKind kind; };
+    static const SShader shaders[] =
+    {
+        { "933532a4fcc9baf4fa0491de14d08ed7", "Universal Render Pipeline/Lit", SHADERKIND_URPLIT },
+        { "8d2bb70cbf9db8d4da26e15b26e74248", "Universal Render Pipeline/Simple Lit", SHADERKIND_URPSIMPLELIT },
+        { "650dd9526735d5b46b79224bc6e94025", "Universal Render Pipeline/Unlit", SHADERKIND_URPUNLIT },
+        { "0ca6dca7396eb48e5849247ffd444914", "Universal Render Pipeline/Baked Lit", SHADERKIND_URPUNLIT },
+        { "0406db5a14f94604a8c57ccfbc9f3b46", "Universal Render Pipeline/Particles/Unlit", SHADERKIND_URPPARTICLESUNLIT },
+        { "b7839dad95683814aa64166edc107ae2", "Universal Render Pipeline/Particles/Lit", SHADERKIND_URPPARTICLESLIT },
+        { "8516d7a69675844a7a0b7095af7c46af", "Universal Render Pipeline/Particles/Simple Lit", SHADERKIND_URPPARTICLESLIT },
+        { "69c1f799e772cb6438f56c23efccb782", "Universal Render Pipeline/Terrain/Lit", SHADERKIND_RENDERPIPELINE },
+        { "99134b1f0c27d54469a840832a28fadf", "Universal Render Pipeline/Nature/SpeedTree8", SHADERKIND_RENDERPIPELINE },
+        { "6e4ae4064600d784cac1e41a9e6f2e59", "HDRP/Lit", SHADERKIND_HDRPLIT },
+        { "c4edd00ff2db5b24391a4fcb1762e459", "HDRP/Unlit", SHADERKIND_HDRPUNLIT },
+        { "81d02e8644315b742b154842a3a2f98c", "HDRP/LayeredLit", SHADERKIND_RENDERPIPELINE },
+        { "1d64af84bdc970c4fae0c1e06dd95b73", "HDRP/Decal", SHADERKIND_RENDERPIPELINE }
+    };
+    for ( size_t i=0; i<sizeof( shaders ) / sizeof( shaders[ 0 ] ); ++i )
+    {
+        if ( guid == shaders[ i ].guid )
+        {
+            name = shaders[ i ].name;
+            return shaders[ i ].kind;
+        }
+    }
+    return SHADERKIND_MISSING;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnityBuiltins::IsDefaultParticleMaterial( const CORE::CString& guid, Int64 fileId )
+{GUCEF_TRACE;
+
+    // the built-in Default-Particle and Default-ParticleSystem, and URP's Runtime/Materials/ParticlesUnlit.mat
+    return ( "0000000000000000f000000000000000" == guid && ( DefaultParticleMaterialId == fileId || DefaultParticleSystemMaterialId == fileId ) ) ||
+           "e823cd5b5d27c0f4b8256e7c12ee3e6d" == guid;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnityBuiltins::IsPipelineDefaultMaterial( const CORE::CString& guid, CORE::CString& name )
+{GUCEF_TRACE;
+
+    if ( "31321ba15b8f8eb4c954353edc038b1d" == guid ) { name = "the Lit material of URP"; return true; }
+    if ( "6a1143ee683302f4aa628c052723efc1" == guid ) { name = "the Simple Lit material of URP"; return true; }
+    if ( "73c176f402d2c2f4d929aa5da7585d17" == guid ) { name = "the default material of HDRP"; return true; }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUnityBuiltins::MakeDefaultParticleMaterial( ASSETCONVERTER::CAssetMaterial& material )
+{GUCEF_TRACE;
+
+    material = ASSETCONVERTER::CAssetMaterial();
+    material.name = "Default-Particle";
+    for ( UInt32 c=0; c<4; ++c )
+        material.baseColorFactor[ c ] = 1.0f;
+    material.metallicFactor = 0.0f;
+    material.roughnessFactor = 1.0f;
+    material.unlit = true;
+    material.alphaMode = ASSETCONVERTER::ALPHAMODE_BLEND;
+    material.source.shaderName = "Universal Render Pipeline/Particles/Unlit";
+    material.source.properties.SetAttribute( "builtin", (Int64) DefaultParticleMaterialId );
+    material.source.properties.SetAttribute( "shaderKind", GetShaderKindName( SHADERKIND_URPPARTICLESUNLIT ) );
+    // what the particle reader takes the blending from: a transparent surface, alpha blended
+    CORE::CDataNode* floats = material.source.properties.AddChild( "floats", GUCEF_DATATYPE_OBJECT );
+    floats->SetAttribute( "_Surface", 1.0f );
+    floats->SetAttribute( "_Blend", 0.0f );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -262,6 +386,86 @@ CUnityBuiltins::MakeBuiltinMesh( Int64 fileId, ASSETCONVERTER::CAssetMesh& mesh 
                         AddTriangle( subMesh, a, a + 1, b );
                     if ( r + 1 < rings )
                         AddTriangle( subMesh, a + 1, b + 1, b );
+                }
+            }
+            break;
+        }
+        case 10208:
+        {
+            // the capsule: radius 0.5, two units high; the hemispheres of a sphere 0.5 above and below the middle,
+            // the equator row twice for the band between them
+            const UInt32 segments = 24;
+            const UInt32 rings = 16;
+            const UInt32 half = rings / 2;
+            const UInt32 rows = rings + 2;
+            const Float32 pi = 3.14159265358979f;
+            for ( UInt32 r=0; r<rows; ++r )
+            {
+                const UInt32 ring = r <= half ? r : r - 1;
+                const Float32 shift = r <= half ? 0.5f : -0.5f;
+                const Float32 theta = pi * (Float32) ring / (Float32) rings;
+                const Float32 height = shift + 0.5f * cosf( theta );
+                for ( UInt32 s=0; s<=segments; ++s )
+                {
+                    const Float32 phi = 2.0f * pi * (Float32) s / (Float32) segments;
+                    const Float32 nx = sinf( theta ) * cosf( phi );
+                    const Float32 ny = cosf( theta );
+                    const Float32 nz = sinf( theta ) * sinf( phi );
+                    AddVertex( subMesh, 0.5f * nx, height, 0.5f * nz, nx, ny, nz, (Float32) s / (Float32) segments, 0.5f + 0.25f * height );
+                }
+            }
+            for ( UInt32 r=0; r+1<rows; ++r )
+            {
+                for ( UInt32 s=0; s<segments; ++s )
+                {
+                    const UInt32 a = r * ( segments + 1 ) + s;
+                    const UInt32 b = a + segments + 1;
+                    if ( r > 0 )
+                        AddTriangle( subMesh, a, a + 1, b );
+                    if ( r + 2 < rows )
+                        AddTriangle( subMesh, a + 1, b + 1, b );
+                }
+            }
+            break;
+        }
+        case 10206:
+        {
+            // the cylinder: radius 0.5, two units high, 20 sides and the two caps
+            const UInt32 segments = 20;
+            const Float32 pi = 3.14159265358979f;
+            for ( UInt32 r=0; r<2; ++r )
+            {
+                const Float32 y = 0 == r ? 1.0f : -1.0f;
+                for ( UInt32 s=0; s<=segments; ++s )
+                {
+                    const Float32 phi = 2.0f * pi * (Float32) s / (Float32) segments;
+                    AddVertex( subMesh, 0.5f * cosf( phi ), y, 0.5f * sinf( phi ), cosf( phi ), 0.0f, sinf( phi ), (Float32) s / (Float32) segments, 0 == r ? 1.0f : 0.0f );
+                }
+            }
+            for ( UInt32 s=0; s<segments; ++s )
+            {
+                const UInt32 a = s;
+                const UInt32 b = a + segments + 1;
+                AddTriangle( subMesh, a, a + 1, b );
+                AddTriangle( subMesh, a + 1, b + 1, b );
+            }
+            for ( UInt32 r=0; r<2; ++r )
+            {
+                const Float32 y = 0 == r ? 1.0f : -1.0f;
+                const UInt32 centre = (UInt32) ( subMesh.positions.size() / 3 );
+                AddVertex( subMesh, 0.0f, y, 0.0f, 0.0f, y, 0.0f, 0.5f, 0.5f );
+                for ( UInt32 s=0; s<=segments; ++s )
+                {
+                    const Float32 phi = 2.0f * pi * (Float32) s / (Float32) segments;
+                    AddVertex( subMesh, 0.5f * cosf( phi ), y, 0.5f * sinf( phi ), 0.0f, y, 0.0f, 0.5f + 0.5f * cosf( phi ), 0.5f + 0.5f * sinf( phi ) );
+                }
+                for ( UInt32 s=0; s<segments; ++s )
+                {
+                    const UInt32 a = centre + 1 + s;
+                    if ( 0 == r )
+                        AddTriangle( subMesh, centre, a + 1, a );
+                    else
+                        AddTriangle( subMesh, a, a + 1, centre );
                 }
             }
             break;

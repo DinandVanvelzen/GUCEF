@@ -34,6 +34,8 @@
 #include "assetpluginUNITY_CUnityImporter.h"
 #include "assetpluginUNITY_CUnityProject.h"
 #include "assetpluginUNITY_CUnityHumanoidFacts.h"
+#include "assetpluginUNITY_CUnityModel.h"
+#include "assetpluginUNITY_CUnityBuiltins.h"
 
 #include "TestUnitySupport.h"
 #include "TestUnityContent.h"
@@ -300,6 +302,62 @@ PerformUnityImportTests( void )
             ASSERT_FALSE( importer.CanImport( context.ToVfsPath( "Assets/Textures/albedo.png" ), context ) );
         }
         ASSERT_TRUE( "work/x" == CUnityImporter::GetProjectRoot( "/work/x/Assets/Prefabs" ) && "work/x" == CUnityImporter::GetProjectRoot( "/work/x" ) );
+
+        // the GUID of a .meta file, with the line ends of Unix and of Windows, and as the last line without a line end
+        ASSERT_TRUE( "abc00000000002027134571601812669" == CUnityImporter::ReadGuid( "fileFormatVersion: 2\nguid: abc00000000002027134571601812669\nPrefabImporter:\n" ) );
+        ASSERT_TRUE( "abc00000000002027134571601812669" == CUnityImporter::ReadGuid( "fileFormatVersion: 2\r\nguid: abc00000000002027134571601812669\r\nPrefabImporter:\r\n" ) );
+        ASSERT_TRUE( "0123456789abcdef0123456789abcdef" == CUnityImporter::ReadGuid( "fileFormatVersion: 2\r\nguid: 0123456789ABCDEF0123456789ABCDEF \r" ) );
+        ASSERT_TRUE( CUnityImporter::ReadGuid( "fileFormatVersion: 2\r\nfolderAsset: yes\r\n" ).IsNULLOrEmpty() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Model IDs: the IDs Unity computes from names and from paths find the GameObjects, components and meshes of a model" )
+    try
+    {
+        // the hash of "Type:<type>-><identifier><collision index>": the root object and its components
+        ASSERT_TRUE( 919132149155446097LL == CUnityBuiltins::ComputeModelObjectId( "GameObject", "//RootNode/root" ) );
+        ASSERT_TRUE( -8679921383154817045LL == CUnityBuiltins::ComputeModelObjectId( "Transform", "//RootNode/root/Transform" ) );
+        ASSERT_TRUE( -7511558181221131132LL == CUnityBuiltins::ComputeModelObjectId( "MeshRenderer", "//RootNode/root/MeshRenderer" ) );
+
+        // Bed (mesh Bed_Mesh) with two children Leg (meshes Leg): the second Leg has collision index 1
+        CUnityModel model;
+        model.hasMeta = false;
+        model.scene.nodes.resize( 3 );
+        model.scene.meshes.resize( 3 );
+        model.scene.nodes[ 0 ].name = "Bed";
+        model.scene.nodes[ 0 ].mesh = 0;
+        model.scene.nodes[ 0 ].children.push_back( 1 );
+        model.scene.nodes[ 0 ].children.push_back( 2 );
+        model.scene.nodes[ 1 ].name = "Leg";
+        model.scene.nodes[ 1 ].mesh = 1;
+        model.scene.nodes[ 2 ].name = "Leg";
+        model.scene.nodes[ 2 ].mesh = 2;
+        model.scene.meshes[ 0 ].name = "Bed_Mesh";
+        model.scene.meshes[ 1 ].name = "Leg";
+        model.scene.meshes[ 2 ].name = "Leg";
+        model.scene.rootNodes.push_back( 0 );
+
+        ASSERT_TRUE( 0 == model.FindNode( 919132149155446097LL ) );
+        ASSERT_TRUE( 0 == model.FindNode( -8679921383154817045LL ) );
+        ASSERT_TRUE( 1 == model.FindNode( -1450400270514423276LL ) );       // GameObject //RootNode/root/Leg
+        ASSERT_TRUE( 2 == model.FindNode( -7076094886485346951LL ) );       // the second one
+        ASSERT_TRUE( 2 == model.FindNode( 643043797756296295LL ) );         // its MeshRenderer
+        ASSERT_TRUE( -1 == model.FindNode( 12345LL ) );
+
+        // the IDs by name: "//RootNode" for the root object, the name of the node for the others, the components alike
+        ASSERT_TRUE( 0 == model.FindNode( -927199367670048503LL ) && 0 == model.FindNode( -4216859302048453862LL ) );
+        ASSERT_TRUE( CUnityBuiltins::IsModelRootObjectId( -927199367670048503LL ) && CUnityBuiltins::IsModelRootObjectId( 919132149155446097LL ) );
+        ASSERT_TRUE( 2 == model.FindNode( -3851162496869260360LL ) );      // GameObject Leg, index 1
+        ASSERT_TRUE( 1 == model.FindNode( 5247559756184013540LL ) );       // MeshFilter Leg, index 0
+
+        bool guessed = true;
+        ASSERT_TRUE( 2 == model.FindMeshNode( 7659725073227712866LL, CORE::CString::Empty, &guessed ) && !guessed );   // Mesh Leg, index 1
+        ASSERT_TRUE( 0 == model.FindMeshNode( 6508942946276188115LL, CORE::CString::Empty, &guessed ) && !guessed );   // Mesh Bed, by the node
+        ASSERT_TRUE( 0 == model.FindMeshNode( -6186509797801302002LL, CORE::CString::Empty, &guessed ) && !guessed );  // Mesh Bed_Mesh, by the mesh
     }
     catch ( ... )
     {
@@ -670,6 +728,75 @@ PerformUnityImportTests( void )
         CAssetScene pair;
         ASSERT_TRUE( ImportAsset( true, "Assets/Prefabs/Pair.prefab", pair, report ) );
         ASSERT_TRUE( Near( MeshSize( pair, "Right", 1 ), 2.0f, 1e-4f ) && CountItems( report, REPORTITEM_APPROXIMATION, "computed from names" ) >= 1 );
+
+        // a modification that gives the instance a Mesh of the instancing file (a reference without a GUID)
+        CAssetScene patched;
+        CConversionReport patchedReport;
+        ASSERT_TRUE( ImportAsset( true, "Assets/Prefabs/Patched.prefab", patched, patchedReport ) );
+        const Int32 patchedMesh = MeshOf( patched, "Patched" );
+        ASSERT_TRUE( patchedMesh >= 0 && 4 == patched.meshes[ patchedMesh ].GetVertexCount() && Near( MeshSize( patched, "Patched", 1 ), 1.0f, 1e-4f ) );
+        ASSERT_TRUE( 0 == CountItems( patchedReport, REPORTITEM_WARNING, "no Mesh object" ) );
+
+        // modifications and a placeholder that name the objects of a model by the IDs computed from the node names
+        CAssetScene pairInstance;
+        CConversionReport pairReport;
+        ASSERT_TRUE( ImportAsset( true, "Assets/Prefabs/PairInstance.prefab", pairInstance, pairReport ) );
+        const Int32 renamed = pairInstance.FindNode( "RightRenamed" );
+        const Int32 left = pairInstance.FindNode( "Left" );
+        const Int32 tag = pairInstance.FindNode( "Tag" );
+        ASSERT_TRUE( renamed >= 0 && left >= 0 && tag >= 0 && pairInstance.nodes[ tag ].parent == left );
+        ASSERT_TRUE( left >= 0 && pairInstance.nodes[ left ].parent >= 0 && Near( pairInstance.nodes[ pairInstance.nodes[ left ].parent ].transform.position.x, 3.0f ) );
+        ASSERT_TRUE( 0 == CountItems( pairReport, REPORTITEM_WARNING, "not known" ) && 0 == CountItems( pairReport, REPORTITEM_WARNING, "placeholder" ) );
+
+        // a placeholder of an object of a nested instance: the ID in its source XOR the ID of the instance, without the sign bit
+        ASSERT_TRUE( 6 == CUnityBuiltins::CombineNestedObjectId( 5, 3 ) && 0x7FFFFFFFFFFFFFFELL == CUnityBuiltins::CombineNestedObjectId( -1, 1 ) );
+        CAssetScene nested;
+        CConversionReport nestedReport;
+        ASSERT_TRUE( ImportAsset( true, "Assets/Prefabs/Nested.prefab", nested, nestedReport ) );
+        const Int32 marker = nested.FindNode( "Marker" );
+        const Int32 right = nested.FindNode( "Right" );
+        ASSERT_TRUE( marker >= 0 && right >= 0 && nested.nodes[ marker ].parent == right );
+        ASSERT_TRUE( 0 == CountItems( nestedReport, REPORTITEM_WARNING, "placeholder" ) );
+
+        // the LOD group Unity makes for the nodes named _LOD<n>: the heights of the .meta file, in the model and in an
+        // instance, whose modifications of the LODGroup of the root change a height and approximate the size
+        CORE::CString baseName;
+        UInt32 level = 0;
+        ASSERT_TRUE( CUnityModel::ParseLodName( "Chair_lod12", baseName, level ) && "Chair" == baseName && 12 == level );
+        ASSERT_FALSE( CUnityModel::ParseLodName( "Chair_LOD", baseName, level ) || CUnityModel::ParseLodName( "Chair_LOD1a", baseName, level ) || CUnityModel::ParseLodName( "ChairLOD1", baseName, level ) );
+        ASSERT_TRUE( CUnityBuiltins::IsModelRootObjectId( 5551014577142218206LL ) );
+        CAssetScene chair;
+        CConversionReport chairReport;
+        ASSERT_TRUE( ImportAsset( true, "Assets/Models/chair.fbx", chair, chairReport ) );
+        ASSERT_TRUE( 1 == chair.lodGroups.size() );
+        if ( 1 == chair.lodGroups.size() )
+        {
+            const CAssetLodGroup& group = chair.lodGroups[ 0 ];
+            ASSERT_TRUE( 3 == group.levels.size() && "Chair_LOD0" == chair.nodes[ group.levels[ 0 ].node ].name && "Chair_LOD2" == chair.nodes[ group.levels[ 2 ].node ].name );
+            ASSERT_TRUE( 3 == group.levels.size() && Near( group.levels[ 0 ].screenRelativeHeight, 0.5f ) && Near( group.levels[ 1 ].screenRelativeHeight, 0.25f ) && Near( group.levels[ 2 ].screenRelativeHeight, 0.1f ) );
+        }
+        ASSERT_TRUE( 0 == CountItems( chairReport, REPORTITEM_APPROXIMATION, "no heights in the .meta file" ) );
+        // without heights in the .meta file: those of Unity's automatic groups
+        CAssetScene plain;
+        CConversionReport plainReport;
+        ASSERT_TRUE( ImportAsset( true, "Assets/Models/chair_plain.fbx", plain, plainReport ) );
+        ASSERT_TRUE( 1 == plain.lodGroups.size() && 3 == plain.lodGroups[ 0 ].levels.size() );
+        if ( 1 == plain.lodGroups.size() && 3 == plain.lodGroups[ 0 ].levels.size() )
+            ASSERT_TRUE( Near( plain.lodGroups[ 0 ].levels[ 0 ].screenRelativeHeight, 0.25f ) && Near( plain.lodGroups[ 0 ].levels[ 1 ].screenRelativeHeight, 0.125f ) &&
+                         Near( plain.lodGroups[ 0 ].levels[ 2 ].screenRelativeHeight, 0.01f ) );
+        ASSERT_TRUE( 1 == CountItems( plainReport, REPORTITEM_APPROXIMATION, "no heights in the .meta file" ) );
+        CAssetScene chairInstance;
+        CConversionReport chairInstanceReport;
+        ASSERT_TRUE( ImportAsset( true, "Assets/Prefabs/ChairInstance.prefab", chairInstance, chairInstanceReport ) );
+        ASSERT_TRUE( 1 == chairInstance.lodGroups.size() );
+        if ( 1 == chairInstance.lodGroups.size() )
+        {
+            const CAssetLodGroup& group = chairInstance.lodGroups[ 0 ];
+            ASSERT_TRUE( 3 == group.levels.size() && "Chair_LOD1" == chairInstance.nodes[ group.levels[ 1 ].node ].name );
+            ASSERT_TRUE( 3 == group.levels.size() && Near( group.levels[ 1 ].screenRelativeHeight, 0.3f ) && Near( group.levels[ 2 ].screenRelativeHeight, 0.1f ) );
+        }
+        ASSERT_TRUE( 0 == CountItems( chairInstanceReport, REPORTITEM_WARNING, "not known" ) );
+        ASSERT_TRUE( 1 == CountItems( chairInstanceReport, REPORTITEM_APPROXIMATION, "size and reference point" ) );
     }
     catch ( ... )
     {

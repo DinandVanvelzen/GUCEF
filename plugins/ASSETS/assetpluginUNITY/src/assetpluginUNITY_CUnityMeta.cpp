@@ -212,6 +212,15 @@ CUnityMeta::Read( const CORE::CDataNode& mapping )
         useFileUnits = CUnityYamlReader::GetBool( *meshes, "useFileUnits", true );
         addColliders = CUnityYamlReader::GetBool( *meshes, "addColliders", false );
         bakeAxisConversion = CUnityYamlReader::GetBool( *meshes, "bakeAxisConversion", false );
+        CUnityYamlReader::TNodeList percentages;
+        CUnityYamlReader::GetItems( meshes->FindChild( "lODScreenPercentages" ), percentages );
+        for ( size_t p=0; p<percentages.size(); ++p )
+        {
+            Float64 height = -1.0;
+            if ( !CUnityYamlReader::ParseFloat( CUnityYamlReader::GetItemText( *percentages[ p ] ), height ) )
+                height = -1.0;
+            lodScreenPercentages.push_back( (Float32) height );
+        }
     }
     // a few files of other versions have the scale keys at the top level of the importer
     if ( GUCEF_NULL == meshes && CUnityYamlReader::HasScalar( *importer, "globalScale" ) )

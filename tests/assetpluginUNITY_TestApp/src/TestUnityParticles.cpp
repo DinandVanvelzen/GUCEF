@@ -29,6 +29,7 @@
 
 #include "assetpluginUNITY_CUnityImporter.h"
 #include "assetpluginUNITY_CUnityParticleReader.h"
+#include "assetpluginUNITY_CUnityBuiltins.h"
 
 #include "TestUnitySupport.h"
 #include "TestUnityContent.h"
@@ -115,10 +116,10 @@ Transform( const char* id, const char* gameObject, const char* father, const TTe
 }
 
 TText
-Renderer( const char* id, const char* gameObject, int renderMode, int sortMode )
+Renderer( const char* id, const char* gameObject, int renderMode, int sortMode, const TText& material = "{fileID: 2100000, guid: " + TText( GuidSparkMaterial ) + ", type: 2}" )
 {
     return "--- !u!199 &" + TText( id ) + "\nParticleSystemRenderer:\n  serializedVersion: 6\n  m_ObjectHideFlags: 0\n  m_GameObject: {fileID: " + TText( gameObject ) + "}\n"
-           "  m_Enabled: 1\n  m_Materials:\n  - {fileID: 2100000, guid: " + TText( GuidSparkMaterial ) + ", type: 2}\n  m_RenderMode: " + CORE::Int32ToString( renderMode ) + "\n"
+           "  m_Enabled: 1\n  m_Materials:\n  - " + material + "\n  m_RenderMode: " + CORE::Int32ToString( renderMode ) + "\n"
            "  m_SortMode: " + CORE::Int32ToString( sortMode ) + "\n  m_LengthScale: 3\n  m_VelocityScale: 0.1\n  m_CameraVelocityScale: 0\n  m_RenderAlignment: 0\n"
            "  m_Pivot: {x: 0, y: 0.5, z: 0}\n  m_Flip: {x: 0, y: 0, z: 0}\n  m_Mesh: {fileID: 0}\n";
 }
@@ -155,7 +156,9 @@ SparkPrefab( void )
             "    cycles: 2\n    rowMode: 0\n" + MinMaxCurve( m, "frameOverTime", 1, "0.9999", "0.9999", Key( "        ", "0", "0", "1", "1" ) + Key( "        ", "1", "1", "1", "1" ) ) +
             MinMaxCurve( m, "startFrame", 3, "0.9999", "0", "" );
     rain += "  VelocityModule:\n    enabled: 1\n" + MinMaxCurve( m, "x", 0, "0", "0", "" ) + MinMaxCurve( m, "y", 0, "1", "0", "" ) + MinMaxCurve( m, "z", 0, "0", "0", "" ) +
-            MinMaxCurve( m, "radial", 0, "0", "0", "" ) + "    inWorldSpace: 1\n";
+            MinMaxCurve( m, "orbitalX", 0, "0", "0", "" ) + MinMaxCurve( m, "orbitalY", 3, "1.5", "0.5", "" ) + MinMaxCurve( m, "orbitalZ", 0, "0", "0", "" ) +
+            MinMaxCurve( m, "orbitalOffsetX", 0, "2", "0", "" ) + MinMaxCurve( m, "orbitalOffsetY", 0, "0", "0", "" ) + MinMaxCurve( m, "orbitalOffsetZ", 0, "0", "0", "" ) +
+            MinMaxCurve( m, "radial", 0, "0.25", "0", "" ) + "    inWorldSpace: 1\n";
     rain += "  NoiseModule:\n    enabled: 1\n" + MinMaxCurve( m, "strength", 0, "0.5", "0.5", "" ) + "    frequency: 2\n    octaves: 1\n" + MinMaxCurve( m, "scrollSpeed", 0, "0", "0", "" );
     rain += "  CollisionModule:\n    enabled: 1\n    type: 1\n" + MinMaxCurve( m, "m_Bounce", 0, "0.5", "0", "" );
     rain += "  SubModule:\n    enabled: 1\n    subEmitters:\n    - serializedVersion: 3\n      emitter: {fileID: 198000002}\n      type: 1\n      properties: 0\n      emitProbability: 1\n";
@@ -178,6 +181,60 @@ SparkPrefab( void )
     text += Transform( "400002", "100002", "400001", "" );
     text += splash;
     text += Renderer( "199000002", "100002", 0, 0 );
+    return text;
+}
+
+const char* const GuidFireMaterial = "a1000000000000000000000000000003";
+const char* const GuidPipelinePrefab = "a1000000000000000000000000000004";
+
+/** A system of the 2017 layout that emits a few particles */
+TText
+SmallSystem( const char* id, const char* gameObject )
+{
+    const TText m = "    ";
+    return "--- !u!198 &" + TText( id ) + "\nParticleSystem:\n  m_ObjectHideFlags: 0\n  m_GameObject: {fileID: " + TText( gameObject ) + "}\n  serializedVersion: 5\n"
+           "  lengthInSec: 1\n  simulationSpeed: 1\n  looping: 1\n  prewarm: 0\n  playOnAwake: 1\n  moveWithTransform: 0\n"
+           "  InitialModule:\n    enabled: 1\n" + MinMaxCurve( m, "startLifetime", 0, "1", "0", "" ) + MinMaxCurve( m, "startSpeed", 0, "1", "0", "" ) +
+           MinMaxCurve( m, "startSize", 0, "0.1", "0", "" ) + "    maxNumParticles: 20\n"
+           "  EmissionModule:\n    enabled: 1\n" + MinMaxCurve( m, "rateOverTime", 0, "10", "0", "" );
+}
+
+/** Fire: a material of URP's Particles Unlit shader, which the package does not hold; Dots: Unity's built-in Default-Particle material */
+TText
+PipelinePrefab( void )
+{
+    TText text = "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n";
+    text += GameObject( "100001", "Fire", "400001", "198000001", "199000001" );
+    text += Transform( "400001", "100001", "0", "  - {fileID: 400002}\n" );
+    text += SmallSystem( "198000001", "100001" );
+    text += Renderer( "199000001", "100001", 0, 0, "{fileID: 2100000, guid: " + TText( GuidFireMaterial ) + ", type: 2}" );
+    text += GameObject( "100002", "Dots", "400002", "198000002", "199000002" );
+    text += Transform( "400002", "100002", "400001", "" );
+    text += SmallSystem( "198000002", "100002" );
+    text += Renderer( "199000002", "100002", 0, 0, "{fileID: 10301, guid: 0000000000000000f000000000000000, type: 0}" );
+    return text;
+}
+
+const char* const GuidTrailPrefab = "a1000000000000000000000000000005";
+
+/** Two systems that draw only their trails (render mode None): Streaks has a trail per particle, Ribbon one ribbon through its particles */
+TText
+TrailPrefab( void )
+{
+    const TText m = "    ";
+    const TText trails = "  TrailModule:\n    enabled: 1\n" + MinMaxCurve( m, "lifetime", 0, "0.5", "0", "" ) + "    minVertexDistance: 0.3\n" +
+                         MinMaxCurve( m, "widthOverTrail", 0, "0.25", "0", "" ) + "    colorOverTrail:\n      serializedVersion: 2\n      minMaxState: 0\n"
+                         "      maxColor: {r: 1, g: 1, b: 1, a: 1}\n";
+    const TText materials = "{fileID: 0}\n  - {fileID: 2100000, guid: " + TText( GuidSparkMaterial ) + ", type: 2}";
+    TText text = "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n";
+    text += GameObject( "100001", "Streaks", "400001", "198000001", "199000001" );
+    text += Transform( "400001", "100001", "0", "  - {fileID: 400002}\n" );
+    text += SmallSystem( "198000001", "100001" ) + trails + "    mode: 0\n";
+    text += Renderer( "199000001", "100001", 5, 0, materials );
+    text += GameObject( "100002", "Ribbon", "400002", "198000002", "199000002" );
+    text += Transform( "400002", "100002", "400001", "" );
+    text += SmallSystem( "198000002", "100002" ) + trails + "    mode: 1\n";
+    text += Renderer( "199000002", "100002", 5, 0, materials );
     return text;
 }
 
@@ -286,6 +343,9 @@ PerformUnityParticleTests( void )
         ASSERT_TRUE( rain.colourOverLifetimeEnabled && Near( 0.5f, rgba[ 3 ], 1e-3f ) );
         ASSERT_TRUE( rain.textureSheet.enabled && 4 == rain.textureSheet.tilesX && 2 == rain.textureSheet.tilesY && Near( 2.0f, rain.textureSheet.cycles ) && !rain.textureSheet.startFrame.IsConstant() );
         ASSERT_TRUE( rain.velocity.enabled && Near( 1.0f, rain.velocity.y.GetAverage() ) && PARTICLESPACE_WORLD == rain.velocity.space );
+        ASSERT_TRUE( rain.orbitalVelocity.enabled && Near( 0.5f, rain.orbitalVelocity.y.GetMinimum() ) && Near( 1.5f, rain.orbitalVelocity.y.GetMaximum() ) && rain.orbitalVelocity.x.IsZero() );
+        ASSERT_TRUE( Near( 2.0f, rain.orbitalOffset[ 0 ] ) && Near( 0.25f, rain.radialVelocity.GetAverage() ) && PARTICLESPACE_WORLD == rain.orbitalVelocity.space );
+        ASSERT_TRUE( 0 == CountItems( report, REPORTITEM_SKIPPED, "orbital" ) && 0 == CountItems( report, REPORTITEM_SKIPPED, "radial" ) );
         ASSERT_TRUE( rain.noise.enabled && Near( 0.5f, rain.noise.strength.GetAverage() ) && Near( 2.0f, rain.noise.frequency ) );
         ASSERT_TRUE( rain.collision.enabled && rain.collision.world && Near( 0.5f, rain.collision.bounce ) );
         ASSERT_TRUE( PARTICLERENDER_STRETCHED == rain.renderer.mode && Near( 3.0f, rain.renderer.lengthScale ) && Near( 0.5f, rain.renderer.pivot[ 1 ] ) && PARTICLESORT_DISTANCE == rain.renderer.sortMode );
@@ -303,6 +363,95 @@ PerformUnityParticleTests( void )
         ASSERT_TRUE( Near( 2.0f, splash.shape.boxSize[ 0 ] ) && Near( 4.0f, splash.shape.boxSize[ 1 ] ) && Near( 3.0f, splash.shape.boxSize[ 2 ] ) );
         ASSERT_TRUE( 1 == splash.bursts.size() && Near( 6.0f, splash.bursts[ 0 ].count.GetAverage() ) && 1 == splash.bursts[ 0 ].cycles );
         ASSERT_TRUE( CAssetParticleSystem::IsSubEmitter( scene.particleSystems, (UInt32) scene.nodes[ splashNode ].particleSystem ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Particles: the shaders and the default particle material of the render pipeline packages, which the packages do not hold, are known by their GUIDs" )
+    try
+    {
+        MakeWorkFolder( "unitypipeline" );
+        CTestUnityProject project;
+        project.AddText( "Assets/Materials/Fire.mat", GuidFireMaterial,
+            "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!21 &2100000\nMaterial:\n  serializedVersion: 8\n  m_Name: Fire\n"
+            "  m_Shader: {fileID: 4800000, guid: 0406db5a14f94604a8c57ccfbc9f3b46, type: 3}\n  m_ValidKeywords:\n  - _SOFTPARTICLES_ON\n  - _SURFACE_TYPE_TRANSPARENT\n"
+            "  m_SavedProperties:\n    serializedVersion: 3\n    m_TexEnvs: []\n    m_Floats:\n    - _Blend: 2\n    - _ColorMode: 1\n    - _Surface: 1\n"
+            "    m_Colors:\n    - _BaseColor: {r: 1, g: 0.5, b: 0.25, a: 1}\n",
+            MakeMeta( GuidFireMaterial, "NativeFormatImporter:\n  mainObjectFileID: 2100000\n  userData: \n" ) );
+        project.AddText( "Assets/Prefabs/Pipeline.prefab", GuidPipelinePrefab, PipelinePrefab(), MakeMeta( GuidPipelinePrefab, "PrefabImporter:\n  userData: \n" ) );
+        REQUIRE( project.WriteFolder( WorkDiskPath( "unitypipeline/project" ) ) );
+
+        CAssetScene scene;
+        CConversionReport report;
+        REQUIRE( ImportPrefab( "/work/unitypipeline/project", "Assets/Prefabs/Pipeline.prefab", scene, report ) );
+        REQUIRE( 2 == scene.particleSystems.size() );
+        ASSERT_TRUE( 0 == CountItems( report, REPORTITEM_WARNING, "not in the package" ) );
+        ASSERT_TRUE( 0 == CountItems( report, REPORTITEM_APPROXIMATION, "does not say how it blends" ) );
+
+        const Int32 fireNode = FindNode( scene, "Fire" );
+        REQUIRE( fireNode >= 0 && scene.nodes[ fireNode ].particleSystem >= 0 );
+        const CAssetParticleSystem& fire = scene.particleSystems[ scene.nodes[ fireNode ].particleSystem ];
+        ASSERT_TRUE( PARTICLEBLEND_ADDITIVE == fire.renderer.blendMode && fire.renderer.softParticles && !fire.renderer.lit );
+        REQUIRE( fire.renderer.material >= 0 );
+        const CAssetMaterial& fireMaterial = scene.materials[ fire.renderer.material ];
+        ASSERT_TRUE( "Universal Render Pipeline/Particles/Unlit" == fireMaterial.source.shaderName && fireMaterial.unlit && ALPHAMODE_BLEND == fireMaterial.alphaMode );
+        ASSERT_TRUE( "urpParticlesUnlit" == fireMaterial.source.properties.GetAttributeValue( "shaderKind" ).AsString() );
+        ASSERT_TRUE( Near( 0.5f, fire.renderer.tint[ 1 ] ) );
+        ASSERT_TRUE( CountItems( report, REPORTITEM_APPROXIMATION, "by additive in the source" ) > 0 );
+
+        const Int32 dotsNode = FindNode( scene, "Dots" );
+        REQUIRE( dotsNode >= 0 && scene.nodes[ dotsNode ].particleSystem >= 0 );
+        const CAssetParticleSystem& dots = scene.particleSystems[ scene.nodes[ dotsNode ].particleSystem ];
+        ASSERT_TRUE( PARTICLEBLEND_ALPHA == dots.renderer.blendMode && !dots.renderer.lit && !dots.renderer.softParticles );
+        REQUIRE( dots.renderer.material >= 0 );
+        const CAssetMaterial& dotsMaterial = scene.materials[ dots.renderer.material ];
+        ASSERT_TRUE( "Default-Particle" == dotsMaterial.name && dotsMaterial.unlit && ALPHAMODE_BLEND == dotsMaterial.alphaMode && !dotsMaterial.baseColorTexture.IsUsed() );
+        ASSERT_TRUE( CountItems( report, REPORTITEM_INFO, "default particle material" ) > 0 );
+
+        // Default-ParticleSystem of the built-in extra resources looks the same
+        ASSERT_TRUE( CUnityBuiltins::IsDefaultParticleMaterial( "0000000000000000f000000000000000", 10308 ) );
+        ASSERT_FALSE( CUnityBuiltins::IsDefaultParticleMaterial( "0000000000000000f000000000000000", 10303 ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Particles: a system that draws only its trails keeps them with the trail material; ribbon trails become a ribbon through the particles" )
+    try
+    {
+        MakeWorkFolder( "unitytrails" );
+        CTestUnityProject project;
+        project.AddText( "Assets/Materials/Spark.mat", GuidSparkMaterial,
+            "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!21 &2100000\nMaterial:\n  serializedVersion: 6\n  m_Name: Spark\n"
+            "  m_Shader: {fileID: 200, guid: 0000000000000000f000000000000000, type: 0}\n  m_ShaderKeywords: \n  m_SavedProperties:\n    serializedVersion: 3\n"
+            "    m_TexEnvs: []\n    m_Floats:\n    - _SrcBlend: 5\n    - _DstBlend: 1\n    m_Colors:\n    - _TintColor: {r: 0.5, g: 0.5, b: 0.5, a: 0.5}\n",
+            MakeMeta( GuidSparkMaterial, "NativeFormatImporter:\n  mainObjectFileID: 2100000\n  userData: \n" ) );
+        project.AddText( "Assets/Prefabs/Trails.prefab", GuidTrailPrefab, TrailPrefab(), MakeMeta( GuidTrailPrefab, "PrefabImporter:\n  userData: \n" ) );
+        REQUIRE( project.WriteFolder( WorkDiskPath( "unitytrails/project" ) ) );
+
+        CAssetScene scene;
+        CConversionReport report;
+        REQUIRE( ImportPrefab( "/work/unitytrails/project", "Assets/Prefabs/Trails.prefab", scene, report ) );
+        REQUIRE( 2 == scene.particleSystems.size() );
+
+        const Int32 streaksNode = FindNode( scene, "Streaks" );
+        REQUIRE( streaksNode >= 0 && scene.nodes[ streaksNode ].particleSystem >= 0 );
+        const CAssetParticleSystem& streaks = scene.particleSystems[ scene.nodes[ streaksNode ].particleSystem ];
+        ASSERT_TRUE( PARTICLERENDER_NONE == streaks.renderer.mode && streaks.trails.enabled );
+        ASSERT_TRUE( Near( 0.5f, streaks.trails.lifetime.GetAverage() ) && Near( 0.3f, streaks.trails.minVertexDistance ) && Near( 0.25f, streaks.trails.widthOverTrail.GetAverage() ) );
+        ASSERT_TRUE( streaks.renderer.material >= 0 && streaks.renderer.material == streaks.renderer.trailMaterial );
+        ASSERT_TRUE( PARTICLEBLEND_ADDITIVE == streaks.renderer.blendMode );
+
+        const Int32 ribbonNode = FindNode( scene, "Ribbon" );
+        REQUIRE( ribbonNode >= 0 && scene.nodes[ ribbonNode ].particleSystem >= 0 );
+        const CAssetParticleSystem& ribbon = scene.particleSystems[ scene.nodes[ ribbonNode ].particleSystem ];
+        ASSERT_TRUE( PARTICLERENDER_RIBBON == ribbon.renderer.mode && !ribbon.trails.enabled && ribbon.renderer.material >= 0 );
+        ASSERT_TRUE( 0 == CountItems( report, REPORTITEM_APPROXIMATION, "ribbon through the particles" ) );
     }
     catch ( ... )
     {

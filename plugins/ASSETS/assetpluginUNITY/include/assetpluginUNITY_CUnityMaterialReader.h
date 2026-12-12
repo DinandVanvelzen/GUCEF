@@ -105,6 +105,9 @@ class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityMaterialReader
     /** The default material of the editor, made once per scene */
     Int32 GetDefaultMaterial( void );
 
+    /** Unity's default particle material (built-in Default-Particle, URP's ParticlesUnlit), made once per scene */
+    Int32 GetDefaultParticleMaterial( void );
+
     /** Maps the object of a Material document; 'vfsPath' is its file */
     bool MapMaterial( const CORE::CDataNode& materialObject, const CORE::CString& vfsPath, ASSETCONVERTER::CAssetMaterial& material );
 
@@ -144,7 +147,13 @@ class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityMaterialReader
     void MapStandard( SValues& values, ASSETCONVERTER::CAssetMaterial& material, bool specular );
     void MapLegacyDiffuse( SValues& values, ASSETCONVERTER::CAssetMaterial& material );
     void MapUrpLit( SValues& values, ASSETCONVERTER::CAssetMaterial& material );
+    /** Base colour and map, surface, alpha clip and culling of the URP shaders; 'particles': the particle reader carries the blend mode */
+    void MapUrpSurface( SValues& values, ASSETCONVERTER::CAssetMaterial& material, bool particles );
+    void MapUrpSimpleLit( SValues& values, ASSETCONVERTER::CAssetMaterial& material );
+    void MapUrpUnlit( SValues& values, ASSETCONVERTER::CAssetMaterial& material );
+    void MapUrpParticles( SValues& values, ASSETCONVERTER::CAssetMaterial& material, bool lit );
     void MapHdrpLit( SValues& values, ASSETCONVERTER::CAssetMaterial& material );
+    void MapHdrpUnlit( SValues& values, ASSETCONVERTER::CAssetMaterial& material );
     void MapByHeuristic( SValues& values, ASSETCONVERTER::CAssetMaterial& material );
 
     bool HasTexture( const SValues& values, const CORE::CString& property ) const;

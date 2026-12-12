@@ -110,12 +110,27 @@ class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityModel
     /** The node that is the root object of the model in Unity: the only top-level node, -1 when there are several */
     Int32 GetRootNode( void ) const;
 
+    typedef GUCEF::map< Int64, Int32 > TIdNodeMap;
+
+    /**
+     *  The IDs Unity computes from names (CUnityBuiltins::ComputeModelObjectId()) of the GameObjects, components and
+     *  meshes of the model, both forms: their nodes. The root objects of a model with several top-level nodes have no
+     *  node and are not in it
+     */
+    const TIdNodeMap& GetComputedIds( void ) const;
+
     /**
      *  Splits the takes into the clips of the .meta file (clipAnimations: the frames of a take, its loop flag), or
      *  names the takes after the class-74 entries of the ID table when the file defines no clips. Takes without
      *  importAnimation are removed. The clips record their ID of the .meta file in 'clipIds' (by clip name).
      */
     void ApplyClips( CUnityProject& project, CORE::CDataNode& clipIds );
+
+    /**
+     *  Whether a node name ends with _LOD<n> (any case), as the nodes of the LOD group Unity makes for a model: the
+     *  name before the suffix and the level
+     */
+    static bool ParseLodName( const CORE::CString& name, CORE::CString& baseName, UInt32& level );
 
     /** Copies the frames from 'from' to 'to' (in seconds of the take) of a sampled clip, starting at 0 */
     static void CutAnimation( const ASSETCONVERTER::CAssetAnimation& take, Float32 from, Float32 to, ASSETCONVERTER::CAssetAnimation& clip );
@@ -127,7 +142,25 @@ class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityModel
     /** Makes the node names unique the way Unity does; the names of the file are kept in 'm_fileNames' */
     void MakeNamesUnique( void );
 
+    /** The node of an ID Unity computes from names (CUnityBuiltins::ComputeModelObjectId()); -1 when none has it */
+    Int32 FindComputedId( Int64 fileId ) const;
+
+    typedef GUCEF::map< CORE::CString, UInt32 > TIdCounts;    /**< per "<type>-><identifier>": the objects that had it so far */
+
+    /**
+     *  The LOD groups Unity makes for the nodes named <name>_LOD<n>: one group per parent and name, the levels by n, the
+     *  heights from the .meta file or the default ones of Unity. The group belongs to the parent; top-level nodes have no
+     *  parent node.
+     */
+    void AddAutomaticLodGroups( CUnityProject& project, const CORE::CString& subject );
+
+    void ComputeIds( void ) const;
+    void AddComputedIds( UInt32 node, const CORE::CString& name, const CORE::CString& path, TIdCounts& nameCounts, TIdCounts& pathCounts ) const;
+    void AddComputedId( const CORE::CString& typeName, const CORE::CString& identifier, Int32 node, TIdCounts& counts ) const;
+
     CORE::CString::StringVector m_fileNames;
+    mutable TIdNodeMap m_computedIds;   /**< the IDs of the later scheme of the GameObjects, components and meshes: their nodes */
+    mutable bool m_idsComputed;
 };
 
 /*-------------------------------------------------------------------------//

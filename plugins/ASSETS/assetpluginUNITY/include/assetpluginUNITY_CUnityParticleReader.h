@@ -121,6 +121,7 @@ class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityParticleReader
     CUnityMaterialReader& m_materials;
     CORE::CString m_name;
     bool m_weighted;
+    bool m_ribbonTrails;                /**< the trail module connects the particles (mode Ribbon) */
 };
 
 /*-------------------------------------------------------------------------//

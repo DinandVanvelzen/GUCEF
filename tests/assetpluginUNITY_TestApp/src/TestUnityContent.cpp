@@ -73,6 +73,10 @@ const char* const GuidCrateModel = "b0000000000000000000000000000005";
 const char* const GuidPairModel = "b0000000000000000000000000000006";
 const char* const GuidCratePrefab = "f0000000000000000000000000000006";
 const char* const GuidPairPrefab = "f0000000000000000000000000000007";
+const char* const GuidPatchedPrefab = "f0000000000000000000000000000008";
+const char* const GuidPairInstancePrefab = "f0000000000000000000000000000009";
+const char* const GuidLodModel = "b0000000000000000000000000000017";
+const char* const GuidLodInstancePrefab = "f000000000000000000000000000000a";
 
 typedef CORE::CString TText;
 
@@ -648,6 +652,68 @@ BuildTestProject( CTestUnityProject& project )
     pair += "--- !u!33 &3300000000000000011\nMeshFilter:\n  m_GameObject: {fileID: 1000000000000000011}\n  m_Mesh: {fileID: 5444477770160502568, guid: " + TText( GuidPairModel ) + ", type: 3}\n";
     pair += "--- !u!23 &2300000000000000011\nMeshRenderer:\n  m_GameObject: {fileID: 1000000000000000011}\n  m_Enabled: 1\n  m_Materials:\n" + MaterialRef( GuidStandard );
     project.AddText( "Assets/Prefabs/Pair.prefab", GuidPairPrefab, pair, MakeMeta( GuidPairPrefab, "PrefabImporter:\n  externalObjects: {}\n  userData: \n" ) );
+
+    // an instance of the pair model whose modifications and placeholder use the IDs computed from the names of the nodes
+    const TText pairTarget = ", guid: " + TText( GuidPairModel ) + ", type: 3}";
+    TText pairInstance = YamlHeader;
+    pairInstance += "--- !u!1001 &7012961101115699342\nPrefabInstance:\n  m_ObjectHideFlags: 0\n  serializedVersion: 2\n  m_Modification:\n    serializedVersion: 3\n"
+                    "    m_TransformParent: {fileID: 0}\n    m_Modifications:\n"
+                    "    - target: {fileID: -9151263520005620247" + pairTarget + "\n      propertyPath: m_Name\n      value: RightRenamed\n      objectReference: {fileID: 0}\n"
+                    "    - target: {fileID: -4216859302048453862" + pairTarget + "\n      propertyPath: m_LocalPosition.x\n      value: 3\n      objectReference: {fileID: 0}\n"
+                    "    m_RemovedComponents: []\n  m_SourcePrefab: {fileID: 100100000" + pairTarget + "\n";
+    pairInstance += "--- !u!4 &5000000000000000021 stripped\nTransform:\n  m_CorrespondingSourceObject: {fileID: 6495092461395397894" + pairTarget + "\n"
+                    "  m_PrefabInstance: {fileID: 7012961101115699342}\n  m_PrefabAsset: {fileID: 0}\n";
+    pairInstance += "--- !u!1 &1000000000000000021\nGameObject:\n  m_ObjectHideFlags: 0\n  serializedVersion: 6\n  m_Component:\n  - component: {fileID: 4000000000000000021}\n"
+                    "  m_Name: Tag\n  m_IsActive: 1\n";
+    pairInstance += "--- !u!4 &4000000000000000021\nTransform:\n  m_GameObject: {fileID: 1000000000000000021}\n  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}\n"
+                    "  m_LocalPosition: {x: 0, y: 1, z: 0}\n  m_LocalScale: {x: 1, y: 1, z: 1}\n  m_Children: []\n  m_Father: {fileID: 5000000000000000021}\n";
+    project.AddText( "Assets/Prefabs/PairInstance.prefab", GuidPairInstancePrefab, pairInstance, MakeMeta( GuidPairInstancePrefab, "PrefabImporter:\n  externalObjects: {}\n  userData: \n" ) );
+
+    // a model with nodes named _LOD<n>, for which Unity makes a LOD group with the heights of the .meta file, and an
+    // instance that changes a height and the size of that LOD group (the ID Unity computes for the LODGroup of the root)
+    const TText lodMeta = laterMeta.ReplaceSubstr( "    lODScreenPercentages: []\n", "    lODScreenPercentages:\n    - 0.5\n    - 0.25\n    - 0.1\n" );
+    const STestFbxNode lodNodes[] = { { "Chair", -1, { 0, 0, 0 }, 0 }, { "Chair_LOD0", 0, { 0, 0, 0 }, 100 }, { "Chair_LOD1", 0, { 0, 0, 0 }, 90 }, { "Chair_LOD2", 0, { 0, 0, 0 }, 80 } };
+    project.AddText( "Assets/Models/chair.fbx", GuidLodModel, MakeNodesFbx( FbxYUpCentimetres(), lodNodes, 4 ), MakeMeta( GuidLodModel, lodMeta ) );
+    project.AddText( "Assets/Models/chair_plain.fbx", "b0000000000000000000000000000018", MakeNodesFbx( FbxYUpCentimetres(), lodNodes, 4 ), MakeMeta( "b0000000000000000000000000000018", laterMeta ) );
+    const TText lodTarget = ", guid: " + TText( GuidLodModel ) + ", type: 3}";
+    TText lodInstance = YamlHeader;
+    lodInstance += "--- !u!1001 &7012961101115699343\nPrefabInstance:\n  m_ObjectHideFlags: 0\n  serializedVersion: 2\n  m_Modification:\n    serializedVersion: 3\n"
+                   "    m_TransformParent: {fileID: 0}\n    m_Modifications:\n"
+                   "    - target: {fileID: 5551014577142218206" + lodTarget + "\n      propertyPath: m_LODs.Array.data[1].screenRelativeHeight\n      value: 0.3\n      objectReference: {fileID: 0}\n"
+                   "    - target: {fileID: 5551014577142218206" + lodTarget + "\n      propertyPath: m_Size\n      value: 2\n      objectReference: {fileID: 0}\n"
+                   "    - target: {fileID: 5551014577142218206" + lodTarget + "\n      propertyPath: m_LocalReferencePoint.y\n      value: 0.5\n      objectReference: {fileID: 0}\n"
+                   "    m_RemovedComponents: []\n  m_SourcePrefab: {fileID: 100100000" + lodTarget + "\n";
+    project.AddText( "Assets/Prefabs/ChairInstance.prefab", GuidLodInstancePrefab, lodInstance, MakeMeta( GuidLodInstancePrefab, "PrefabImporter:\n  externalObjects: {}\n  userData: \n" ) );
+
+    // a prefab that holds an instance of Pair.prefab, and a prefab with an instance of that one whose placeholder names the
+    // Transform of Pair.prefab by the ID it has in the holder: its ID in Pair.prefab XOR the ID of the instance
+    TText holder = YamlHeader;
+    holder += "--- !u!1001 &5000000000000000100\nPrefabInstance:\n  m_ObjectHideFlags: 0\n  serializedVersion: 2\n  m_Modification:\n    serializedVersion: 3\n"
+              "    m_TransformParent: {fileID: 0}\n    m_Modifications: []\n    m_RemovedComponents: []\n"
+              "  m_SourcePrefab: {fileID: 100100000, guid: " + TText( GuidPairPrefab ) + ", type: 3}\n";
+    project.AddText( "Assets/Prefabs/Holder.prefab", "f000000000000000000000000000000b", holder, MakeMeta( "f000000000000000000000000000000b", "PrefabImporter:\n  externalObjects: {}\n  userData: \n" ) );
+    TText nested = YamlHeader;
+    nested += "--- !u!1001 &5000000000000000200\nPrefabInstance:\n  m_ObjectHideFlags: 0\n  serializedVersion: 2\n  m_Modification:\n    serializedVersion: 3\n"
+              "    m_TransformParent: {fileID: 0}\n    m_Modifications: []\n    m_RemovedComponents: []\n"
+              "  m_SourcePrefab: {fileID: 100100000, guid: f000000000000000000000000000000b, type: 3}\n";
+    nested += "--- !u!4 &5000000000000000201 stripped\nTransform:\n  m_CorrespondingSourceObject: {fileID: 8277980383520489583, guid: f000000000000000000000000000000b, type: 3}\n"
+              "  m_PrefabInstance: {fileID: 5000000000000000200}\n  m_PrefabAsset: {fileID: 0}\n";
+    nested += "--- !u!1 &1000000000000000202\nGameObject:\n  m_ObjectHideFlags: 0\n  serializedVersion: 6\n  m_Component:\n  - component: {fileID: 4000000000000000202}\n"
+              "  m_Name: Marker\n  m_IsActive: 1\n";
+    nested += "--- !u!4 &4000000000000000202\nTransform:\n  m_GameObject: {fileID: 1000000000000000202}\n  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}\n"
+              "  m_LocalPosition: {x: 0, y: 1, z: 0}\n  m_LocalScale: {x: 1, y: 1, z: 1}\n  m_Children: []\n  m_Father: {fileID: 5000000000000000201}\n";
+    project.AddText( "Assets/Prefabs/Nested.prefab", "f000000000000000000000000000000c", nested, MakeMeta( "f000000000000000000000000000000c", "PrefabImporter:\n  externalObjects: {}\n  userData: \n" ) );
+
+    // an instance of the newer house whose modification gives it a Mesh of the prefab itself: a reference without a GUID
+    const TText newHouseTarget = ", guid: " + TText( GuidNewPrefab ) + ", type: 3}";
+    TText patched = YamlHeader;
+    patched += "--- !u!1001 &7012961101115699341\nPrefabInstance:\n  m_ObjectHideFlags: 0\n  serializedVersion: 2\n  m_Modification:\n    serializedVersion: 3\n"
+               "    m_TransformParent: {fileID: 0}\n    m_Modifications:\n"
+               "    - target: {fileID: 100000" + newHouseTarget + "\n      propertyPath: m_Name\n      value: Patched\n      objectReference: {fileID: 0}\n"
+               "    - target: {fileID: 3300000" + newHouseTarget + "\n      propertyPath: m_Mesh\n      value: \n      objectReference: {fileID: 4300000000000000077}\n"
+               "    m_RemovedComponents: []\n  m_SourcePrefab: {fileID: 100100000" + newHouseTarget + "\n";
+    patched += convex.SubstrFromRange( (UInt32) convex.HasSubstr( "--- !u!43 " ), convex.Length() ).ReplaceSubstr( "43361272355599466", "4300000000000000077" );
+    project.AddText( "Assets/Prefabs/Patched.prefab", GuidPatchedPrefab, patched, MakeMeta( GuidPatchedPrefab, "PrefabImporter:\n  externalObjects: {}\n  userData: \n" ) );
 
     // a package inside the package with a variant of a material under the same GUID, as render-pipeline variants ship
     CTestUnityProject overlay;
