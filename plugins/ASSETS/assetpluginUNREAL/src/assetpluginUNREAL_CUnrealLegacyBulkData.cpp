@@ -22,6 +22,8 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <stdio.h>
+
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALLEGACYBULKDATA_H
 #include "assetpluginUNREAL_CUnrealLegacyBulkData.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALLEGACYBULKDATA_H
@@ -115,7 +117,10 @@ CUnrealLegacyBulkData::ToReference( Int64 bulkDataStartOffset, UInt64 headerEnd,
     }
     if ( offset > packageSize || reference.storedSize > packageSize - offset )
     {
-        reference.reason = "Payload lies outside the package";
+        char details[ 160 ];
+        sprintf( details, " (flags 0x%X, offset %lld, bulk data start %lld, size %lld, package size %llu)", (unsigned int) flags, (long long) offsetInFile,
+                 (long long) bulkDataStartOffset, (long long) sizeOnDisk, (unsigned long long) packageSize );
+        reference.reason = CORE::CString( "Payload lies outside the package" ) + details;
         return;
     }
     reference.kind = CUnrealPayloadReference::KIND_INLINE;

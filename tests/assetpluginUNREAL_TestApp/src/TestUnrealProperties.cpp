@@ -168,10 +168,13 @@ WriteSoftPathValue( CTestPackageWriter& package, CTestByteWriter& b )
         b.Str( path.subPath );
     }
     else
+    if ( package.ue4 >= UE4_ADDED_SOFT_OBJECT_PATH )
     {
         package.names.WriteName( b, path.packageName + "." + path.assetName );
         b.Str( path.subPath );
     }
+    else
+        b.Str( path.packageName + "." + path.assetName + ":" + path.subPath );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -393,6 +396,9 @@ WriteContainers( CTestPackageWriter& package, CTestPropertyWriter& p, CTestByteW
     if ( !p.IsNewLayout() ) { inner = p.BeginInnerStructTag( "NoItems", "MyItem" ); p.End( inner ); }
     p.End( o );
 
+    // sets and maps are properties from 4.15
+    if ( package.ue4 < UE4_PROPERTY_TAG_SET_MAP_SUPPORT )
+        return;
     o = p.Begin( "Unique", T( "SetProperty", T( "IntProperty" ) ) ); b.I32( 0 ); b.I32( 2 ); b.I32( 5 ); b.I32( 6 ); p.End( o );
     o = p.Begin( "Lookup", T( "MapProperty", T( "NameProperty" ), T( "IntProperty" ) ) ); b.I32( 0 ); b.I32( 2 );
     package.names.WriteName( b, "K1" ); b.I32( 11 ); package.names.WriteName( b, "K2" ); b.I32( 22 ); p.End( o );
@@ -405,7 +411,7 @@ WriteContainers( CTestPackageWriter& package, CTestPropertyWriter& p, CTestByteW
 /*-------------------------------------------------------------------------*/
 
 static bool
-VerifyContainers( const CORE::CDataNode& root )
+VerifyContainers( const CORE::CDataNode& root, bool setsAndMaps )
 {
     CUnrealObjectProperties v( root );
     bool ok = true;
@@ -436,6 +442,8 @@ VerifyContainers( const CORE::CDataNode& root )
     VCHECK( 101 == v.GetInt32( "Items/1/Id" ) );
     VCHECK( 0 == v.GetCount( "NoItems" ) );
     VCHECK( v.Has( "NoItems" ) );
+    if ( !setsAndMaps )
+        return ok && !v.Has( "Unique" );
     VCHECK( 2 == v.GetCount( "Unique" ) );
     VCHECK( 6 == v.GetInt32( "Unique/1" ) );
     VCHECK( 2 == v.GetCount( "Lookup" ) );
@@ -639,10 +647,10 @@ PerformUnrealPropertyTests( void )
         {
             CPropertyFixture fixture( versions[ i ].legacy, versions[ i ].ue4, versions[ i ].ue5 );
             const bool ok = fixture.Run( WriteContainers );
-            if ( !ok || !fixture.mismatches.empty() || !VerifyContainers( fixture.root ) )
+            if ( !ok || !fixture.mismatches.empty() || !VerifyContainers( fixture.root, versions[ i ].ue4 >= UE4_PROPERTY_TAG_SET_MAP_SUPPORT ) )
                 GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Containers failed for " << versions[ i ].name << ": " << ( fixture.mismatches.empty() ? CORE::CString( "values" ) : fixture.mismatches[ 0 ] ) );
             ASSERT_TRUE( ok && fixture.mismatches.empty() );
-            ASSERT_TRUE( VerifyContainers( fixture.root ) );
+            ASSERT_TRUE( VerifyContainers( fixture.root, versions[ i ].ue4 >= UE4_PROPERTY_TAG_SET_MAP_SUPPORT ) );
         }
     }
     catch ( ... )
@@ -658,7 +666,7 @@ PerformUnrealPropertyTests( void )
         {
             CPropertyFixture fixture( versions[ i ].legacy, versions[ i ].ue4, versions[ i ].ue5 );
             ASSERT_TRUE( fixture.Run( WriteAll ) );
-            ASSERT_TRUE( fixture.mismatches.empty() && VerifyScalars( fixture.root ) && VerifyNativeStructs( fixture.root ) && VerifyContainers( fixture.root ) );
+            ASSERT_TRUE( fixture.mismatches.empty() && VerifyScalars( fixture.root ) && VerifyNativeStructs( fixture.root ) && VerifyContainers( fixture.root, versions[ i ].ue4 >= UE4_PROPERTY_TAG_SET_MAP_SUPPORT ) );
             ASSERT_TRUE( fixture.root.GetNrOfDirectChildNodes() == fixture.propertyCount - 4 || fixture.root.GetNrOfDirectChildNodes() > 40 );
         }
     }

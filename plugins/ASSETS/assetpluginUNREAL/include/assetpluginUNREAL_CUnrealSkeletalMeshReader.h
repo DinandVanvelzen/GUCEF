@@ -84,12 +84,26 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealSkeletalMeshReader
         bool sectionRayTracingFlag; /**< sections and their source user data have the visible in ray tracing flag */
         bool weights16;             /**< bone weights are 16 bit, else 8 bit */
         bool modelStripFlags;       /**< strip flags in front of the LOD model array */
+        UInt32 influences;          /**< bone influences per vertex: 12, or 8 and 4 in the releases before 4.25 */
+        bool bones16;               /**< bone indices are 16 bit, else 8 bit */
+        bool sectionClothLodFlag;   /**< sections have the cloth LOD byte (SkeletalMeshCustomVersion before RemoveEnableClothLOD) */
+        bool sectionRecompute;      /**< sections have the recompute tangent flag (RecomputeTangentCustomVersion 1) */
+        bool sectionRecomputeMask;  /**< sections have the vertex colour channel of the recompute tangent mask (RecomputeTangentCustomVersion 2) */
+        bool bulkDataLodTail;       /**< the releases before 4.25: raw point indices and the raw mesh are bulk data, no imported mesh infos */
+        bool rawPointsBulkData;     /**< the raw point indices are legacy bulk data (UE 4), else an array (UE 5) */
+        bool importedMeshInfos;     /**< LOD models have the imported mesh infos (UE 5 releases; UE 4 has none) */
+        bool legacyMaterialSlots;   /**< material slots are the material and the shadow casting flag (the releases before the slot names) */
+        bool chunkClothFields;      /**< the chunked layout: sections and chunks have the APEX cloth fields */
+        bool chunkIndexCpuFlag;     /**< the chunked layout: the index container starts with the CPU access flag */
     };
 
     bool ReadHeader( CUnrealPackage& package, CUnrealArchiveReader& reader, const SVariant& variant, CUnrealSkeletalMesh& mesh );
     bool ReadLods( CUnrealArchiveReader& reader, const SVariant& variant, CUnrealSkeletalMesh& mesh );
     bool ReadLod( CUnrealArchiveReader& reader, const SVariant& variant, CUnrealSkeletalMesh::SLod& lod );
     bool ReadSection( CUnrealArchiveReader& reader, const SVariant& variant, CUnrealSkeletalMesh::SSection& section );
+    bool ReadChunkedLods( CUnrealArchiveReader& reader, const SVariant& variant, bool hasVertexColors, CUnrealSkeletalMesh& mesh );
+    bool ReadChunkedLod( CUnrealArchiveReader& reader, const SVariant& variant, bool hasVertexColors, bool last, CUnrealSkeletalMesh::SLod& lod );
+    bool ReadChunkedVertices( CUnrealArchiveReader& reader, bool soft, UInt32 influences, CUnrealSkeletalMesh::TVertexVector& vertices );
     void ReadProperties( const CORE::CDataNode& root, CUnrealSkeletalMesh& mesh );
     bool Fail( const CUnrealArchiveReader& reader, UInt32 line );
 

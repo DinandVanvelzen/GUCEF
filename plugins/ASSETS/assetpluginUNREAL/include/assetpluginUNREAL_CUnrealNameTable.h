@@ -69,7 +69,7 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealNameTable
     void Clear( void );
 
     /** Reads count names (each a string and two 16 bit hashes) from the reader position */
-    bool Read( CUnrealArchiveReader& reader, UInt32 count, const CUnrealReaderLimits& limits );
+    bool Read( CUnrealArchiveReader& reader, UInt32 count, const CUnrealReaderLimits& limits, bool withHashes = true );
 
     /** Adds a name and returns its index (also for the test writers and the class readers) */
     UInt32 Add( const CORE::CString& name );

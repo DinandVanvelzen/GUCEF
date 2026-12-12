@@ -86,6 +86,9 @@ namespace UNREAL {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+/** EditorObjectVersion: the material slots of a mesh have names and a native form */
+static const Int32 EDITOR_REFACTOR_MESH_EDITOR_MATERIALS = 8;
+
 CUnrealStaticMeshReader::CUnrealStaticMeshReader( void )
     : m_error()
     , m_providerMissing( false )
@@ -93,6 +96,7 @@ CUnrealStaticMeshReader::CUnrealStaticMeshReader( void )
     , m_cancelled( false )
     , m_toolCode( 0 )
     , m_notes()
+    , m_properties( "root" )
 {GUCEF_TRACE;
 
 }
@@ -291,6 +295,7 @@ CUnrealStaticMeshReader::Read( CUnrealPackage& package, UInt32 exportIndex, CIUn
         return Fail( "The properties of the static mesh cannot be read: " + reader.GetError() );
     const CUnrealObjectProperties values( root );
 
+    m_properties = root;
     const UInt32 slotCount = values.GetCount( "StaticMaterials" );
     for ( UInt32 s=0; s<slotCount && s<4096; ++s )
     {
@@ -303,6 +308,17 @@ CUnrealStaticMeshReader::Read( CUnrealPackage& package, UInt32 exportIndex, CIUn
             slot.uvDensities[ d ] = (Float32) values.GetDouble( base + "UVChannelData/LocalUVDensities", 0.0 );
         out.materialSlots.push_back( slot );
     }
+    if ( 0 == slotCount )
+    {
+        // the engines before 4.14: the materials of the mesh, one per slot
+        const UInt32 materialCount = values.GetCount( "Materials" );
+        for ( UInt32 s=0; s<materialCount && s<4096; ++s )
+        {
+            CUnrealSkeletalMesh::SMaterialSlot slot;
+            slot.material = CUnrealPackageIndex( values.GetInt32( "Materials/" + CORE::UInt32ToString( s ), 0 ) );
+            out.materialSlots.push_back( slot );
+        }
+    }
     static const char* const components[ 3 ] = { "x", "y", "z" };
     for ( UInt32 c=0; c<3; ++c )
     {
@@ -312,7 +328,7 @@ CUnrealStaticMeshReader::Read( CUnrealPackage& package, UInt32 exportIndex, CIUn
 
     const UInt32 modelCount = values.GetCount( "SourceModels" );
     if ( 0 == modelCount )
-        return Fail( "The static mesh has no source models: it holds no editor data (a cooked package) or is of the UE 4 raw mesh form, which this reader does not read" );
+        return Fail( "The static mesh has no source models: it holds no editor data (a cooked package)" );
     if ( !package.GetVersions().IsAtLeast( UE5_INITIAL_VERSION ) )
     {
         // UE 4: the mesh descriptions are legacy bulk data in the native data of the mesh itself
@@ -391,12 +407,11 @@ CUnrealStaticMeshReader::ReadUe4SourceModels( CUnrealPackage& package, CUnrealAr
 
     const CUnrealVersionContext& versions = package.GetVersions();
     const Int32 editorVersion = versions.GetCustomVersion( CUnrealCustomVersionIds::EditorObjectVersion() );
-    if ( !versions.IsAtLeast( UE4_ADDED_PACKAGE_OWNER ) || editorVersion < 38 )
-        return Fail( "The source models of this UE 4 static mesh (UE4 file version " + CORE::Int32ToString( versions.GetUe4Version() ) + ", editor object version " + CORE::Int32ToString( editorVersion ) +
-                     ") are in the raw mesh form of the engines before 4.25, which this reader does not read" );
+    const bool rawMeshes = !versions.IsAtLeast( UE4_ADDED_PACKAGE_OWNER ) || editorVersion < 38;
 
     // the native data after the properties: the object guid, the strip flags, the cooked flag, the body setup and the navigation
-    // collision, two values of the editor data, the lighting guid, the sockets, then per source model a flag and its mesh description
+    // collision, two values of the editor data, the lighting guid, the sockets, then per source model its mesh: a flag and a mesh
+    // description (4.25 and newer), or a raw mesh (the engines before)
     if ( reader.ReadBool32() )
     {
         CUnrealGuid guid;
@@ -422,6 +437,8 @@ CUnrealStaticMeshReader::ReadUe4SourceModels( CUnrealPackage& package, CUnrealAr
     if ( 0 != cooked )
         return Fail( "The static mesh is cooked: its source models are not in the package" );
     reader.Skip( (UInt64) socketCount * 4 );
+    if ( rawMeshes )
+        return ReadRawMeshes( package, reader, slots, modelCount, out );
 
     for ( UInt32 m=0; m<modelCount; ++m )
     {
@@ -473,6 +490,200 @@ CUnrealStaticMeshReader::ReadUe4SourceModels( CUnrealPackage& package, CUnrealAr
     {
         m_withoutGeometry = true;
         return Fail( "The static mesh has no geometry data in the package: none of its source models holds a mesh description (stripped or empty)" );
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUnrealStaticMeshReader::ReadNativeMaterials( CUnrealPackage& package, CUnrealArchiveReader& reader, CUnrealSkeletalMesh::TMaterialSlotVector& slots )
+{GUCEF_TRACE;
+
+    // behind the section info map: the SpeedTree wind flag, then (EditorObjectVersion RefactorMeshEditorMaterials and newer) the
+    // material slots in their native form: material, slot name, imported slot name and the UV channel data of the releases that
+    // have it. The engines of 4.14 to 4.24 keep the material of a slot only here; it fills the slots whose properties have none
+    const UInt64 start = reader.GetPosition();
+    const Int32 editorVersion = package.GetVersions().GetCustomVersion( CUnrealCustomVersionIds::EditorObjectVersion() );
+    const UInt32 speedTree = reader.ReadUInt32();
+    const Int32 count = reader.ReadInt32();
+    if ( reader.HasError() || 0 != speedTree || editorVersion < EDITOR_REFACTOR_MESH_EDITOR_MATERIALS || count < 1 || count > 4096 || !reader.CheckCount( (UInt64) count, 20, "native material slots" ) )
+    {
+        reader.ClearError();
+        reader.Seek( start );
+        return;
+    }
+    CUnrealSkeletalMesh::TMaterialSlotVector native( (size_t) count );
+    for ( Int32 i=0; i<count; ++i )
+    {
+        CUnrealSkeletalMesh::SMaterialSlot& slot = native[ (size_t) i ];
+        slot.material = CUnrealPackageIndex( reader.ReadInt32() );
+        const bool known = slot.material.IsNull() || ( slot.material.IsImport() && slot.material.ToImportIndex() < package.GetImports().size() ) ||
+                           ( slot.material.IsExport() && slot.material.ToExportIndex() < package.GetExports().size() );
+        if ( !known || !package.GetNames().ReadName( reader, slot.slotName ) || !package.GetNames().ReadName( reader, slot.importedSlotName ) )
+        {
+            reader.ClearError();
+            reader.Seek( start );
+            return;
+        }
+        // the UV channel data: two flags and four densities, recognised by its flags
+        const UInt64 uvStart = reader.GetPosition();
+        const UInt32 initialised = reader.ReadUInt32();
+        const UInt32 overridden = reader.ReadUInt32();
+        if ( reader.HasError() || initialised > 1 || overridden > 1 || !reader.Skip( 16 ) )
+        {
+            reader.ClearError();
+            reader.Seek( uvStart );
+        }
+    }
+    for ( size_t i=0; i<slots.size() && i<native.size(); ++i )
+    {
+        if ( slots[ i ].material.IsNull() )
+            slots[ i ].material = native[ i ].material;
+        if ( slots[ i ].slotName.IsNULLOrEmpty() )
+            slots[ i ].slotName = native[ i ].slotName;
+    }
+    for ( size_t i=slots.size(); i<native.size(); ++i )
+        slots.push_back( native[ i ] );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealStaticMeshReader::ReadRawMeshes( CUnrealPackage& package, CUnrealArchiveReader& reader, const CUnrealSkeletalMesh::TMaterialSlotVector& slots, UInt32 modelCount, CUnrealStaticMesh& out )
+{GUCEF_TRACE;
+
+    // per source model: the bulk data of its mesh, a guid and whether the guid is a hash; the engines from 4.24 write a flag in
+    // front that says whether the model holds a mesh. The form whose fields make sense is taken, the one of the version first
+    const CUnrealVersionContext& versions = package.GetVersions();
+    const UInt64 packageSize = package.GetSource().GetSize();
+    const bool flagFirst = versions.IsAtLeast( UE4_ADDED_PACKAGE_OWNER );
+    GUCEF::vector< CUnrealPayloadReference > payloads;
+    for ( UInt32 m=0; m<modelCount; ++m )
+    {
+        const UInt64 start = reader.GetPosition();
+        bool read = false;
+        for ( UInt32 attempt=0; attempt<2 && !read; ++attempt )
+        {
+            const bool withFlag = ( 0 == attempt ) == flagFirst;
+            reader.ClearError();
+            reader.Seek( start );
+            if ( withFlag )
+            {
+                const UInt32 valid = reader.ReadUInt32();
+                if ( reader.HasError() || valid > 1 )
+                    continue;
+                if ( 0 == valid )
+                {
+                    CUnrealPayloadReference none;
+                    none.kind = CUnrealPayloadReference::KIND_EMPTY;
+                    payloads.push_back( none );
+                    read = true;
+                    continue;
+                }
+            }
+            CUnrealLegacyBulkData bulk;
+            if ( !bulk.Read( reader, versions ) || (UInt64) bulk.sizeOnDisk > packageSize || bulk.elementCount < 0 )
+                continue;
+            CUnrealPayloadReference payload;
+            bulk.ToReference( package.GetSummary().bulkDataStartOffset, reader.GetPosition(), packageSize, payload );
+            if ( 0 != ( bulk.flags & CUnrealLegacyBulkData::FLAG_FORCE_INLINE_PAYLOAD ) && bulk.sizeOnDisk > 0 && !reader.Skip( (UInt64) bulk.sizeOnDisk ) )
+                continue;
+            CUnrealGuid guid;
+            reader.ReadGuid( guid );
+            const UInt32 guidIsHash = reader.ReadUInt32();
+            if ( reader.HasError() || guidIsHash > 1 || CUnrealPayloadReference::KIND_UNAVAILABLE == payload.kind )
+                continue;
+            payloads.push_back( payload );
+            read = true;
+        }
+        if ( !read )
+            return Fail( "The native data of the static mesh does not match the layout of the engines before 4.25 at source model " + CORE::UInt32ToString( m ) );
+    }
+
+    // the section info map: per level of detail and section the material slot. The engines that keep it in the native data
+    // write it next: a count, then per entry the key (level << 16 | section), the material index and two flags; the others
+    // keep it in the property SectionInfoMap
+    GUCEF::vector< GUCEF::vector< Int32 > > sectionMaterials( modelCount );
+    const UInt64 mapStart = reader.GetPosition();
+    const bool propertyMap = CUnrealObjectProperties( m_properties ).GetCount( "SectionInfoMap/Map" ) > 0;
+    const Int32 entries = propertyMap ? -1 : reader.ReadInt32();
+    bool nativeMap = !propertyMap && !reader.HasError() && entries >= 0 && entries <= 65536 && reader.CheckCount( (UInt64) entries, 16, "section info entries" );
+    for ( Int32 e=0; e<entries && nativeMap; ++e )
+    {
+        const UInt32 key = reader.ReadUInt32();
+        const Int32 material = reader.ReadInt32();
+        const UInt32 collision = reader.ReadUInt32();
+        const UInt32 shadow = reader.ReadUInt32();
+        const UInt32 level = key >> 16;
+        const UInt32 section = key & 0xFFFF;
+        nativeMap = !reader.HasError() && collision <= 1 && shadow <= 1 && material >= 0 && material < 65536;
+        if ( nativeMap && level < modelCount )
+        {
+            if ( sectionMaterials[ level ].size() <= section )
+                sectionMaterials[ level ].resize( section + 1, -1 );
+            sectionMaterials[ level ][ section ] = material;
+        }
+    }
+    if ( !nativeMap )
+    {
+        reader.ClearError();
+        reader.Seek( mapStart );
+        sectionMaterials.assign( modelCount, GUCEF::vector< Int32 >() );
+        const CUnrealObjectProperties values( m_properties );
+        const UInt32 count = values.GetCount( "SectionInfoMap/Map" );
+        for ( UInt32 e=0; e<count && e<65536; ++e )
+        {
+            const CORE::CString base = "SectionInfoMap/Map/" + CORE::UInt32ToString( e ) + "/";
+            const UInt32 key = (UInt32) values.GetInt32( base + "key", 0 );
+            const Int32 material = values.GetInt32( base + "value/MaterialIndex", -1 );
+            if ( ( key >> 16 ) < modelCount && material >= 0 )
+            {
+                GUCEF::vector< Int32 >& map = sectionMaterials[ key >> 16 ];
+                if ( map.size() <= ( key & 0xFFFF ) )
+                    map.resize( ( key & 0xFFFF ) + 1, -1 );
+                map[ key & 0xFFFF ] = material;
+            }
+        }
+    }
+
+    ReadNativeMaterials( package, reader, out.materialSlots );
+
+    for ( UInt32 m=0; m<modelCount; ++m )
+    {
+        if ( CUnrealPayloadReference::KIND_EMPTY == payloads[ m ].kind )
+        {
+            m_notes.push_back( "Source model " + CORE::UInt32ToString( m ) + " holds no raw mesh (a level the engine makes itself): left out" );
+            continue;
+        }
+        CORE::CDynamicBuffer data;
+        bool codecMissing = false;
+        CORE::CString error;
+        if ( !CUnrealLegacyPayloadReader::Read( package, payloads[ m ], data, codecMissing, error ) )
+        {
+            m_providerMissing = codecMissing;
+            return Fail( "The raw mesh of source model " + CORE::UInt32ToString( m ) + " cannot be read: " + error );
+        }
+        // a raw mesh, or the mesh description of 4.25 that some 4.24 packages already hold
+        CUnrealMeshDescription description;
+        const UInt8* bytes = static_cast< const UInt8* >( data.GetConstBufferPtr() );
+        if ( !description.ReadRawMesh( bytes, data.GetDataSize(), sectionMaterials[ m ] ) )
+        {
+            const CORE::CString rawError = description.GetError();
+            if ( !description.ReadUe4Layout( bytes, data.GetDataSize() ) )
+                return Fail( "The mesh of source model " + CORE::UInt32ToString( m ) + " is neither a raw mesh (" + rawError + ") nor a mesh description (" + description.GetError() + ")" );
+        }
+        CUnrealStaticMesh::SLod lod;
+        if ( !BuildLod( description, slots, lod, error ) )
+            return Fail( "Source model " + CORE::UInt32ToString( m ) + ": " + error );
+        if ( lod.sourceUvSetCount > lod.uvSetCount )
+            m_notes.push_back( "Source model " + CORE::UInt32ToString( m ) + " has " + CORE::UInt32ToString( lod.sourceUvSetCount ) + " UV sets: the first four are read" );
+        out.lods.push_back( lod );
+    }
+    if ( out.lods.empty() )
+    {
+        m_withoutGeometry = true;
+        return Fail( "The static mesh has no geometry data in the package: none of its source models holds a raw mesh" );
     }
     return true;
 }

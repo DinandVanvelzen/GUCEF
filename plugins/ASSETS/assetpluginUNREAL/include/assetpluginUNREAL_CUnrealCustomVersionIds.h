@@ -69,6 +69,7 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealCustomVersionIds
     static CUnrealGuid BlueprintsObjectVersion( void ) { return CUnrealGuid( 0xB0D832E4, 0x1F894F0D, 0xACCF7EB7, 0x36FD4AA2 ); }
     static CUnrealGuid NiagaraObjectVersion( void ) { return CUnrealGuid( 0xF2AED0AC, 0x9AFE416F, 0x8664AA7F, 0xFA26D6FC ); }
     static CUnrealGuid InstancedStructCustomVersion( void ) { return CUnrealGuid( 0xE21E1CAA, 0xAF47425E, 0x89BF6AD4, 0x4C44A8BB ); }
+    static CUnrealGuid RecomputeTangentCustomVersion( void ) { return CUnrealGuid( 0x5579F886, 0x933A4C1F, 0x83BA087B, 0x6361B92F ); }
 
     /** The name of a known custom version, or NULL when the GUID is not one of the known ones */
     static const char* GetName( const CUnrealGuid& id );

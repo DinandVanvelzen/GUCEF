@@ -108,7 +108,8 @@ CUnrealObjectExport::Read( CUnrealArchiveReader& reader, const CUnrealNameTable&
     if ( versions.IsAtLeast( UE5_TRACK_OBJECT_EXPORT_IS_INHERITED ) )
         isInheritedInstance = reader.ReadBool32();
     packageFlags = reader.ReadUInt32();
-    notAlwaysLoadedForEditorGame = reader.ReadBool32();
+    if ( versions.IsAtLeast( UE4_LOAD_FOR_EDITOR_GAME ) )
+        notAlwaysLoadedForEditorGame = reader.ReadBool32();
     if ( versions.IsAtLeast( UE4_COOKED_ASSETS_IN_EDITOR_SUPPORT ) )
         isAsset = reader.ReadBool32();
     if ( versions.IsAtLeast( UE5_OPTIONAL_RESOURCES ) )

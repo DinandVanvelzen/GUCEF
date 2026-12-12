@@ -134,16 +134,34 @@ bool
 CUnrealPackageSummary::ReadCustomVersions( CUnrealArchiveReader& reader )
 {GUCEF_TRACE;
 
+    // three layouts by legacy file version: -2 an enum tag and a version (engine versions that no reader asks for),
+    // -3 to -5 a guid, a version and a friendly name, -6 and newer a guid and a version
+    const Int32 legacyFileVersion = versions.GetLegacyFileVersion();
+    const bool enumKeys = -2 == legacyFileVersion;
+    const bool friendlyNames = legacyFileVersion <= -3 && legacyFileVersion >= -5;
     const Int32 count = reader.ReadInt32();
     if ( reader.HasError() )
         return false;
-    if ( count < 0 || !reader.CheckCount( (UInt64) count, 20, "custom versions" ) )
+    if ( count < 0 || !reader.CheckCount( (UInt64) count, enumKeys ? 8 : ( friendlyNames ? 24 : 20 ), "custom versions" ) )
         return reader.SetError( "Custom version count " + CORE::Int32ToString( count ) + " is not valid" );
     for ( Int32 i=0; i<count; ++i )
     {
+        if ( enumKeys )
+        {
+            reader.ReadInt32();
+            reader.ReadInt32();
+            if ( reader.HasError() )
+                return false;
+            continue;
+        }
         CUnrealGuid key;
         reader.ReadGuid( key );
         const Int32 value = reader.ReadInt32();
+        if ( friendlyNames )
+        {
+            CORE::CString friendlyName;
+            reader.ReadString( friendlyName );
+        }
         if ( reader.HasError() )
             return false;
         versions.SetCustomVersion( key, value );
@@ -219,7 +237,7 @@ CUnrealPackageSummary::Read( CUnrealArchiveReader& reader, const CUnrealReaderLi
         hasSavedHash = true;
         totalHeaderSize = reader.ReadInt32();
     }
-    if ( !ReadCustomVersions( reader ) )
+    if ( legacyFileVersion <= -2 && !ReadCustomVersions( reader ) )
     {
         problem = "The custom versions cannot be read: " + reader.GetError();
         return false;
@@ -301,7 +319,10 @@ CUnrealPackageSummary::Read( CUnrealArchiveReader& reader, const CUnrealReaderLi
         generation.nameCount = reader.ReadInt32();
         generations.push_back( generation );
     }
-    ReadEngineVersion( reader, savedByEngineVersion );
+    if ( versions.IsAtLeast( UE4_ENGINE_VERSION_OBJECT ) )
+        ReadEngineVersion( reader, savedByEngineVersion );
+    else
+        savedByEngineVersion.changelist = reader.ReadUInt32();   // the changelist alone
     if ( versions.IsAtLeast( UE4_PACKAGE_SUMMARY_HAS_COMPATIBLE_ENGINE_VERSION ) )
         ReadEngineVersion( reader, compatibleWithEngineVersion );
     else
@@ -330,11 +351,22 @@ CUnrealPackageSummary::Read( CUnrealArchiveReader& reader, const CUnrealReaderLi
         CORE::CString ignored;
         reader.ReadString( ignored );
     }
+    if ( legacyFileVersion > -7 )
+    {
+        // the texture allocations of the packages before legacy file version -7: none in a package that the engine saved
+        const Int32 textureAllocations = reader.ReadInt32();
+        if ( reader.HasError() || 0 != textureAllocations )
+        {
+            problem = "Texture allocation count " + CORE::Int32ToString( textureAllocations ) + " is not valid";
+            return false;
+        }
+    }
     if ( versions.IsAtLeast( UE4_ASSET_REGISTRY_TAGS ) )
         assetRegistryDataOffset = reader.ReadInt32();
     if ( versions.IsAtLeast( UE4_SUMMARY_HAS_BULKDATA_OFFSET ) )
         bulkDataStartOffset = reader.ReadInt64();
-    worldTileInfoDataOffset = reader.ReadInt32();
+    if ( versions.IsAtLeast( UE4_WORLD_LEVEL_INFO ) )
+        worldTileInfoDataOffset = reader.ReadInt32();
     if ( versions.IsAtLeast( UE4_CHANGED_CHUNKID_TO_BE_AN_ARRAY_OF_CHUNKIDS ) )
     {
         const Int32 chunkCount = reader.ReadInt32();
@@ -346,6 +378,9 @@ CUnrealPackageSummary::Read( CUnrealArchiveReader& reader, const CUnrealReaderLi
         for ( Int32 i=0; i<chunkCount; ++i )
             chunkIds.push_back( reader.ReadInt32() );
     }
+    else
+    if ( versions.IsAtLeast( UE4_ADDED_CHUNKID_TO_ASSETDATA_AND_UPACKAGE ) )
+        chunkIds.push_back( reader.ReadInt32() );
     if ( versions.IsAtLeast( UE4_PRELOAD_DEPENDENCIES_IN_COOKED_EXPORTS ) )
     {
         preloadDependencyCount = reader.ReadInt32();

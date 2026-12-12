@@ -132,6 +132,13 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealPropertyReader
 
     bool ReadStruct( CUnrealArchiveReader& reader, const CORE::CString& structName, bool native, Int64 declaredSize, CORE::CDataNode& node, UInt32 depth );
 
+    /**
+     *  The element type of an array whose tag does not state it (UE4 file versions before 282, where the engine takes it
+     *  from the class): structs by the tag in front of the elements, object references, names, strings and numbers by
+     *  the layout of the data. False when the data does not tell; the reader position is not changed.
+     */
+    bool InferArrayElementType( CUnrealArchiveReader& reader, const CUnrealPropertyTag& tag, CUnrealPropertyTypeName& type );
+
     bool ReadContainer( CUnrealArchiveReader& reader, const CUnrealPropertyTag* tag, const CUnrealPropertyTypeName& type, EKind kind, bool nativeHint, CORE::CDataNode& node, UInt32 depth );
 
     /** NiagaraVariableBase, NiagaraVariableWithOffset and NiagaraVariable: the name as the attribute "name", the type

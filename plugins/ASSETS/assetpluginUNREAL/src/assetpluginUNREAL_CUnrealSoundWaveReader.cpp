@@ -153,7 +153,13 @@ CUnrealSoundWaveReader::Read( CUnrealPackage& package, UInt32 exportIndex, SSoun
     if ( GUCEF_NULL != attenuation )
         out.attenuation = attenuation->GetAttributeValue( "path" ).AsString();
 
-    // the native data: bCooked, then (on older engines) the name of the compression, then RawData
+    // the native data: the object guid (a flag, the guid when set), bCooked, then (on older engines) the name of the
+    // compression, then RawData
+    if ( reader.ReadBool32() )
+    {
+        CUnrealGuid objectGuid;
+        reader.ReadGuid( objectGuid );
+    }
     if ( reader.ReadBool32() )
     {
         m_error = "The sound is cooked: the package holds the compressed forms of the platforms, not the imported file";
@@ -177,8 +183,8 @@ CUnrealSoundWaveReader::ReadRawData( CUnrealArchiveReader& reader, CUnrealPackag
     const UInt64 packageSize = package.GetSource().GetSize();
     const UInt64 start = reader.GetPosition();
 
-    // the bulk data right after bCooked, else after a 4 byte field (UE 4.27) or the name of the compression the older engines
-    // write there: the first position whose header makes sense and whose payload is in the package. A UE5 package holds
+    // the bulk data right after bCooked, else after a 4 byte field or the name of the compression the older engines write
+    // there: the first position whose header makes sense and whose payload is in the package. A UE5 package holds
     // editor bulk data, or the legacy bulk data of the engines before it (the early UE5 versions kept that for sounds)
     static const UInt64 shifts[] = { 0, 4, NameSize };
     const bool editorFirst = versions.IsAtLeast( UE5_PAYLOAD_TOC );
@@ -207,12 +213,12 @@ CUnrealSoundWaveReader::ReadRawData( CUnrealArchiveReader& reader, CUnrealPackag
             candidate.isLegacyPayload = true;
         }
         candidate.hasPayload = CUnrealPayloadReference::KIND_NONE != candidate.payload.kind;
-        if ( CUnrealPayloadReference::KIND_UNAVAILABLE != candidate.payload.kind )
+        if ( CUnrealPayloadReference::KIND_UNAVAILABLE != candidate.payload.kind && CUnrealPayloadReference::KIND_EMPTY != candidate.payload.kind )
         {
             out = candidate;
             return true;
         }
-        if ( !havePlausible )
+        if ( !havePlausible || ( CUnrealPayloadReference::KIND_EMPTY == candidate.payload.kind && CUnrealPayloadReference::KIND_EMPTY != plausible.payload.kind ) )
         {
             havePlausible = true;
             plausible = candidate;
@@ -220,7 +226,7 @@ CUnrealSoundWaveReader::ReadRawData( CUnrealArchiveReader& reader, CUnrealPackag
     }
     if ( havePlausible )
     {
-        // no position gives a payload that is in the package: the first header that made sense says why
+        // no position gives a payload that is in the package: an empty one, else the first header that made sense says why
         out = plausible;
         return true;
     }

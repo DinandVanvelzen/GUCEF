@@ -136,6 +136,17 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMeshDescription
      */
     bool ReadUe4Layout( const UInt8* bytes, UInt64 size );
 
+    /**
+     *  Reads the raw mesh form of the engines before 4.25 (FRawMesh: a version and a licensee version, then the arrays of the
+     *  face material indices, face smoothing masks, vertex positions, wedge indices, the three tangent axes per wedge, eight
+     *  UV sets per wedge, the wedge colours, and from version 1 the material index to import index map), up to the last byte.
+     *  The result has the elements and attributes of the UE 5 layout: a vertex instance per wedge, a triangle per face, a
+     *  polygon group per material. 'sectionMaterials' maps the material index of a face (a section) to the material slot
+     *  (the section info map of the mesh); a face whose index it does not map keeps it. False with GetError() when the bytes
+     *  do not follow the layout.
+     */
+    bool ReadRawMesh( const UInt8* bytes, UInt64 size, const GUCEF::vector< Int32 >& sectionMaterials );
+
     const CORE::CString& GetError( void ) const;
 
     const SElement* FindElement( const CORE::CString& name ) const;

@@ -22,6 +22,8 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <math.h>
+#include <string.h>
 #include <vector>
 
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_UNREALVERSIONS_H
@@ -520,6 +522,108 @@ CUnrealPropertyReader::ReadValue( CUnrealArchiveReader& reader, const CUnrealPro
 /*-------------------------------------------------------------------------*/
 
 bool
+CUnrealPropertyReader::InferArrayElementType( CUnrealArchiveReader& reader, const CUnrealPropertyTag& tag, CUnrealPropertyTypeName& type )
+{GUCEF_TRACE;
+
+    const UInt64 start = reader.GetPosition();
+    const Int32 count = reader.ReadInt32();
+    if ( reader.HasError() || count < 0 || tag.size < 4 )
+    {
+        reader.ClearError();
+        reader.Seek( start );
+        return false;
+    }
+    const UInt64 payload = (UInt64) tag.size - 4;
+    const UInt64 end = start + (UInt64) tag.size;
+    CORE::CString element;
+    CORE::CString structName;
+
+    if ( 0 == count )
+        element = "IntProperty";        // no elements: any type reads them
+
+    // structs: the tag in front of the elements carries the property name and the struct
+    if ( element.IsNULLOrEmpty() )
+    {
+        CUnrealPropertyTag inner;
+        bool isNone = false;
+        if ( inner.Read( reader, *m_names, *m_versions, m_limits, isNone ) && !isNone && inner.name == tag.name &&
+             "StructProperty" == inner.type.GetName() && !inner.structName.IsNULLOrEmpty() )
+        {
+            element = "StructProperty";
+            structName = inner.structName;
+        }
+        reader.ClearError();
+        reader.Seek( start + 4 );
+    }
+
+    // fixed size elements: object references, names, numbers, bytes
+    if ( element.IsNULLOrEmpty() && payload == (UInt64) count * 4 )
+    {
+        const Int64 imports = GUCEF_NULL != m_package ? (Int64) m_package->GetImports().size() : 0;
+        const Int64 exports = GUCEF_NULL != m_package ? (Int64) m_package->GetExports().size() : 0;
+        bool references = GUCEF_NULL != m_package;
+        bool numbers = true;
+        for ( Int32 i=0; i<count && ( references || numbers ); ++i )
+        {
+            const UInt32 bits = reader.ReadUInt32();
+            const Int32 index = (Int32) bits;
+            if ( index < -imports || index > exports )
+                references = false;
+            Float32 value = 0.0f;
+            memcpy( &value, &bits, 4 );
+            const Float32 magnitude = fabsf( value );
+            if ( !( magnitude == 0.0f || ( magnitude > 1.0e-7f && magnitude < 1.0e9f ) ) )
+                numbers = false;
+        }
+        element = references ? "ObjectProperty" : ( numbers ? "FloatProperty" : "IntProperty" );
+    }
+    else
+    if ( element.IsNULLOrEmpty() && payload == (UInt64) count * 8 )
+    {
+        bool names = true;
+        for ( Int32 i=0; i<count && names; ++i )
+        {
+            const UInt32 index = reader.ReadUInt32();
+            const UInt32 number = reader.ReadUInt32();
+            names = index < m_names->GetCount() && number < 0x10000;
+        }
+        element = names ? "NameProperty" : "Int64Property";
+    }
+    else
+    if ( element.IsNULLOrEmpty() && payload == (UInt64) count )
+        element = "ByteProperty";
+    else
+    if ( element.IsNULLOrEmpty() )
+    {
+        // strings: the elements read as strings fill the data exactly
+        bool strings = true;
+        for ( Int32 i=0; i<count && strings; ++i )
+        {
+            CORE::CString text;
+            strings = reader.ReadString( text, m_limits.maxNameLength ) && reader.GetPosition() <= end;
+        }
+        if ( strings && reader.GetPosition() == end )
+            element = "StrProperty";
+    }
+    reader.ClearError();
+    reader.Seek( start );
+    if ( element.IsNULLOrEmpty() )
+        return false;
+    type = CUnrealPropertyTypeName();
+    type.AddNode( "ArrayProperty", 1 );
+    if ( "StructProperty" == element )
+    {
+        type.AddNode( element, 1 );
+        type.AddNode( structName, 0 );
+    }
+    else
+        type.AddNode( element, 0 );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CUnrealPropertyReader::ReadContainer( CUnrealArchiveReader& reader, const CUnrealPropertyTag* tag, const CUnrealPropertyTypeName& type, EKind kind, bool nativeHint, CORE::CDataNode& node, UInt32 depth )
 {GUCEF_TRACE;
 
@@ -553,6 +657,28 @@ CUnrealPropertyReader::ReadContainer( CUnrealArchiveReader& reader, const CUnrea
             reader.ClearError();
         }
         return reader.SetError( "Optional property value could not be read" );
+    }
+
+    if ( K_ARRAY == kind && 0 == type.GetParameterCount() && GUCEF_NULL != tag )
+    {
+        // an array of the layout before the element type was in the tag
+        CUnrealPropertyTypeName inferred;
+        if ( InferArrayElementType( reader, *tag, inferred ) )
+            return ReadContainer( reader, tag, inferred, kind, nativeHint, node, depth );
+        if ( tag->size < 4 || !reader.CheckCount( (UInt64) tag->size, 1, "array bytes" ) )
+            return reader.SetError( "Array " + tag->name + " of a size that is not valid" );
+        const Int32 count = reader.ReadInt32();
+        const UInt32 payload = (UInt32) tag->size - 4;
+        GUCEF::vector< UInt8 > block( payload > 0 ? (size_t) payload : 1 );
+        if ( payload > 0 && !reader.Read( &block[ 0 ], payload ) )
+            return false;
+        node.SetValue( CORE::CVariant( &block[ 0 ], payload ) );
+        node.SetAttribute( CORE::CString( "packed" ), CORE::CVariant( true ) );
+        node.SetAttribute( CORE::CString( "count" ), CORE::CVariant( count ) );
+        node.SetAttribute( CORE::CString( "elementType" ), CORE::CVariant( CORE::CString( "unknown" ) ) );
+        if ( count > 0 && 0 == payload % (UInt32) count )
+            node.SetAttribute( CORE::CString( "elementBytes" ), CORE::CVariant( payload / (UInt32) count ) );
+        return true;
     }
 
     const bool isMap = K_MAP == kind;

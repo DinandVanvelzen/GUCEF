@@ -169,7 +169,8 @@ CUnrealPropertyTag::Read( CUnrealArchiveReader& reader, const CUnrealNameTable& 
                 type.AddNode( enumName, 0 );
         }
         else
-        if ( kind == "ArrayProperty" || kind == "SetProperty" )
+        if ( ( kind == "ArrayProperty" && versions.IsAtLeast( UE4_ARRAY_PROPERTY_INNER_TAGS ) ) ||
+             ( kind == "SetProperty" && versions.IsAtLeast( UE4_PROPERTY_TAG_SET_MAP_SUPPORT ) ) )
         {
             CORE::CString inner;
             names.ReadName( reader, inner );
@@ -177,7 +178,7 @@ CUnrealPropertyTag::Read( CUnrealArchiveReader& reader, const CUnrealNameTable& 
             type.AddNode( inner, 0 );
         }
         else
-        if ( kind == "MapProperty" )
+        if ( kind == "MapProperty" && versions.IsAtLeast( UE4_PROPERTY_TAG_SET_MAP_SUPPORT ) )
         {
             CORE::CString key;
             CORE::CString value;

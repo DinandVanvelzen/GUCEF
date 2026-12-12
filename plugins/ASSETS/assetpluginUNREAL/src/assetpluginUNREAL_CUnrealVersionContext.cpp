@@ -208,7 +208,7 @@ CUnrealVersionContext::CheckSupported( CORE::CString& text ) const
     }
     if ( m_ue4Version < (Int32) UE4_MINIMUM_SUPPORTED )
     {
-        text = "UE4 file version " + CORE::Int32ToString( m_ue4Version ) + " is older than the oldest supported (" + CORE::Int32ToString( (Int32) UE4_MINIMUM_SUPPORTED ) + ", engine 4.14)";
+        text = "UE4 file version " + CORE::Int32ToString( m_ue4Version ) + " is older than the oldest supported (" + CORE::Int32ToString( (Int32) UE4_MINIMUM_SUPPORTED ) + ")";
         return false;
     }
     if ( m_ue5Version > (Int32) UE5_NEWEST_SUPPORTED )
@@ -252,6 +252,10 @@ CUnrealVersionContext::GuessEngineRelease( Int32 ue4Version, Int32 ue5Version )
     if ( ue4Version >= 522 ) return "4.27";
     if ( ue4Version >= 517 ) return "4.22 to 4.26";
     if ( ue4Version >= 508 ) return "4.14 to 4.21";
+    if ( ue4Version >= 482 ) return "4.9 to 4.13";
+    if ( ue4Version >= 434 ) return "4.7 to 4.8";
+    if ( ue4Version >= 342 ) return "4.0 to 4.6";
+    if ( ue4Version >= 214 ) return "a preview release of 4.0";
     return CORE::CString();
 }
 

@@ -61,13 +61,13 @@ CUnrealNameTable::Clear( void )
 /*-------------------------------------------------------------------------*/
 
 bool
-CUnrealNameTable::Read( CUnrealArchiveReader& reader, UInt32 count, const CUnrealReaderLimits& limits )
+CUnrealNameTable::Read( CUnrealArchiveReader& reader, UInt32 count, const CUnrealReaderLimits& limits, bool withHashes )
 {GUCEF_TRACE;
 
     m_names.clear();
     if ( count > limits.maxTableEntries )
         return reader.SetError( "Name count " + CORE::UInt32ToString( count ) + " exceeds the limit" );
-    if ( !reader.CheckCount( count, 8, "names" ) )
+    if ( !reader.CheckCount( count, withHashes ? 8 : 4, "names" ) )
         return false;
     m_names.reserve( count );
     for ( UInt32 i=0; i<count; ++i )
@@ -75,7 +75,8 @@ CUnrealNameTable::Read( CUnrealArchiveReader& reader, UInt32 count, const CUnrea
         CORE::CString name;
         if ( !reader.ReadString( name, limits.maxNameLength ) )
             return false;
-        reader.ReadUInt32(); // the two hashes of the name, not needed
+        if ( withHashes )
+            reader.ReadUInt32(); // the two hashes of the name, not needed
         if ( reader.HasError() )
             return false;
         m_names.push_back( name );

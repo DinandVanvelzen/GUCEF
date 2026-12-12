@@ -253,10 +253,10 @@ CTestPropertyWriter::Begin( const CORE::CString& name, const CTestType& type, bo
         if ( "ByteProperty" == type.name || "EnumProperty" == type.name )
             m_names.WriteName( m_out, type.inner.empty() ? CORE::CString( "None" ) : type.inner[ 0 ].name );
         else
-        if ( "ArrayProperty" == type.name || "SetProperty" == type.name )
+        if ( ( "ArrayProperty" == type.name && m_ue4 >= UE4_ARRAY_PROPERTY_INNER_TAGS ) || ( "SetProperty" == type.name && m_ue4 >= UE4_PROPERTY_TAG_SET_MAP_SUPPORT ) )
             m_names.WriteName( m_out, type.inner[ 0 ].name );
         else
-        if ( "MapProperty" == type.name )
+        if ( "MapProperty" == type.name && m_ue4 >= UE4_PROPERTY_TAG_SET_MAP_SUPPORT )
         {
             m_names.WriteName( m_out, type.inner[ 0 ].name );
             m_names.WriteName( m_out, type.inner[ 1 ].name );
@@ -430,11 +430,20 @@ CTestPackageWriter::WriteSummary( CTestByteWriter& w, Int32 headerSize, Int32 na
             w.U8( (UInt8) ( 0xA0 + i ) );
         w.I32( headerSize );
     }
-    w.I32( (Int32) customVersions.size() );
-    for ( size_t i=0; i<customVersions.size(); ++i )
+    if ( legacy <= -2 )
     {
-        w.Guid( customVersions[ i ].key );
-        w.I32( customVersions[ i ].version );
+        // -2: an enum tag and a version; -3 to -5: a guid, a version and a friendly name; -6 and newer: a guid and a version
+        w.I32( (Int32) customVersions.size() );
+        for ( size_t i=0; i<customVersions.size(); ++i )
+        {
+            if ( -2 == legacy )
+                w.I32( (Int32) i );
+            else
+                w.Guid( customVersions[ i ].key );
+            w.I32( customVersions[ i ].version );
+            if ( legacy <= -3 && legacy >= -5 )
+                w.Str( "Friendly" + CORE::UInt32ToString( (UInt32) i ) );
+        }
     }
     if ( ue5 < UE5_PACKAGE_SAVED_HASH )
         w.I32( headerSize );
@@ -486,6 +495,11 @@ CTestPackageWriter::WriteSummary( CTestByteWriter& w, Int32 headerSize, Int32 na
     {
         if ( 1 == pass && ue4 < UE4_PACKAGE_SUMMARY_HAS_COMPATIBLE_ENGINE_VERSION )
             break;
+        if ( ue4 < UE4_ENGINE_VERSION_OBJECT )
+        {
+            w.U32( engineChangelist );
+            continue;
+        }
         w.U16( engineMajor ); w.U16( engineMinor ); w.U16( enginePatch ); w.U32( engineChangelist ); w.Str( engineBranch );
     }
     w.U32( 0 );
@@ -494,13 +508,19 @@ CTestPackageWriter::WriteSummary( CTestByteWriter& w, Int32 headerSize, Int32 na
         w.Zero( 20 );
     w.U32( 0xCAFE );
     w.I32( 0 );
+    if ( legacy > -7 )
+        w.I32( 0 ); // texture allocations
     if ( ue4 >= UE4_ASSET_REGISTRY_TAGS )
         w.I32( 0 );
     if ( ue4 >= UE4_SUMMARY_HAS_BULKDATA_OFFSET )
         w.I64( 0 );
-    w.I32( 0 ); // world tile info
+    if ( ue4 >= UE4_WORLD_LEVEL_INFO )
+        w.I32( 0 ); // world tile info
     if ( ue4 >= UE4_CHANGED_CHUNKID_TO_BE_AN_ARRAY_OF_CHUNKIDS )
         w.I32( 0 );
+    else
+    if ( ue4 >= UE4_ADDED_CHUNKID_TO_ASSETDATA_AND_UPACKAGE )
+        w.I32( 7 ); // one chunk id
     if ( ue4 >= UE4_PRELOAD_DEPENDENCIES_IN_COOKED_EXPORTS )
         w.Zero( 8 );
     if ( ue5 >= UE5_NAMES_REFERENCED_FROM_EXPORT_DATA )
@@ -565,7 +585,8 @@ CTestPackageWriter::WriteExport( CTestByteWriter& w, const SExport& object, Int6
     if ( ue5 >= UE5_TRACK_OBJECT_EXPORT_IS_INHERITED )
         w.Bool32( false );
     w.U32( 0 );
-    w.Bool32( false );
+    if ( ue4 >= UE4_LOAD_FOR_EDITOR_GAME )
+        w.Bool32( false );
     if ( ue4 >= UE4_COOKED_ASSETS_IN_EDITOR_SUPPORT )
         w.Bool32( true );
     if ( ue5 >= UE5_OPTIONAL_RESOURCES )
@@ -603,7 +624,8 @@ CTestPackageWriter::Build( GUCEF::vector< UInt8 >& out )
     for ( size_t i=0; i<names.names.size(); ++i )
     {
         nameTable.Str( names.names[ i ] );
-        nameTable.U32( 0x12345678 );
+        if ( ue4 >= UE4_NAME_HASHES_SERIALIZED )
+            nameTable.U32( 0x12345678 );
     }
     const Int32 nameOffset = (Int32) summaryProbe.Size();
     const Int32 softOffset = nameOffset + (Int32) nameTable.Size();

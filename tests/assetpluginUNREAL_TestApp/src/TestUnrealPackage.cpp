@@ -54,6 +54,16 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALCUSTOMVERSIONIDS_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALCUSTOMVERSIONIDS_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALPROPERTYREADER_H
+#include "assetpluginUNREAL_CUnrealPropertyReader.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALPROPERTYREADER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALPROPERTYREADER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALOBJECTPROPERTIES_H
+#include "assetpluginUNREAL_CUnrealObjectProperties.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALOBJECTPROPERTIES_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALOBJECTPROPERTIES_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_TESTUNREALSUPPORT_H
 #include "TestUnrealSupport.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_TESTUNREALSUPPORT_H
@@ -229,6 +239,55 @@ PerformUnrealPackageTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Summary: the layouts of the legacy file versions -1 to -6 and the UE4 file versions from 214 (engines up to 4.13) are read with their tables and properties" )
+    try
+    {
+        struct SCase { Int32 legacy; Int32 ue4; UInt32 customVersions; };
+        const SCase cases[] =
+        {
+            { -1, 214, 0 }, { -2, 230, 0 }, { -3, 280, 2 }, { -3, 342, 2 }, { -3, 397, 2 }, { -4, 401, 2 }, { -5, 451, 2 },
+            { -6, 490, 2 }, { -6, 502, 2 }, { -6, 503, 2 }, { -6, 504, 2 }, { -6, 506, 2 }, { -7, 507, 2 }
+        };
+        for ( UInt32 i=0; i<sizeof( cases ) / sizeof( cases[ 0 ] ); ++i )
+        {
+            CTestPackageWriter writer( cases[ i ].legacy, cases[ i ].ue4, 0 );
+            GUCEF::vector< UInt8 > bytes;
+            BuildBasicPackage( writer, bytes );
+            CUnrealPackage package;
+            const bool opened = package.OpenMemory( &bytes[ 0 ], (UInt32) bytes.size(), "test", CUnrealReaderLimits() );
+            if ( !opened )
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Legacy " << cases[ i ].legacy << ", UE4 " << cases[ i ].ue4 << ": " << package.GetError() );
+            ASSERT_TRUE( opened );
+            if ( !opened )
+                continue;
+            const CUnrealPackageSummary& summary = package.GetSummary();
+            ASSERT_TRUE( cases[ i ].legacy == summary.versions.GetLegacyFileVersion() && cases[ i ].ue4 == summary.versions.GetUe4Version() );
+            ASSERT_TRUE( 3 == package.GetImports().size() && 2 == package.GetExports().size() && package.GetNames().GetCount() == writer.names.names.size() );
+            ASSERT_TRUE( "SM_Test" == package.GetExports()[ 0 ].objectName && "Inner_3" == package.GetExports()[ 1 ].objectName );
+            ASSERT_TRUE( "StaticMesh" == package.GetClassName( package.GetExports()[ 0 ] ) );
+            ASSERT_TRUE( 12345 == summary.savedByEngineVersion.changelist && package.GetProblems().empty() );
+            ASSERT_TRUE( cases[ i ].customVersions == summary.versions.GetCustomVersions().size() );
+            if ( 2 == cases[ i ].customVersions )
+                ASSERT_TRUE( 40 == summary.versions.GetCustomVersion( CUnrealCustomVersionIds::EditorObjectVersion() ) );
+            if ( cases[ i ].ue4 >= UE4_ADDED_CHUNKID_TO_ASSETDATA_AND_UPACKAGE && cases[ i ].ue4 < UE4_CHANGED_CHUNKID_TO_BE_AN_ARRAY_OF_CHUNKIDS )
+                ASSERT_TRUE( 1 == summary.chunkIds.size() && 7 == summary.chunkIds[ 0 ] );
+            ASSERT_FALSE( CUnrealVersionContext::GuessEngineRelease( cases[ i ].ue4, 0 ).IsNULLOrEmpty() );
+
+            // the property of the first export, in the tag layout of the version
+            CUnrealArchiveReader reader;
+            ASSERT_TRUE( package.OpenExportRange( 0, reader ) );
+            CUnrealPropertyReader properties( package );
+            CORE::CDataNode root( "root" );
+            ASSERT_TRUE( properties.ReadExport( reader, root, "StaticMesh" ) );
+            ASSERT_TRUE( 77 == CUnrealObjectProperties( root ).GetInt32( "Count", 0 ) );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Summary: packages of the three engine generations are opened through the VFS" )
     try
     {
@@ -262,14 +321,14 @@ PerformUnrealPackageTests( void )
         {
             { -9, 522, 1019, 0, UE_PACKAGE_FILE_TAG, 0, "UE5 file version 1019 is newer than the newest supported (1018)" },
             { -10, 522, 1018, 0, UE_PACKAGE_FILE_TAG, 0, "Legacy file version -10 is newer than the newest supported (-9)" },
-            { -6, 508, 0, 0, UE_PACKAGE_FILE_TAG, 0, "Legacy file version -6 is older than the oldest supported (-7)" },
-            { -7, 507, 0, 0, UE_PACKAGE_FILE_TAG, 0, "UE4 file version 507 is older than the oldest supported (508, engine 4.14)" },
+            { 0, 508, 0, 0, UE_PACKAGE_FILE_TAG, 0, "Legacy file version 0: packages of the engine generation before UE4 are not supported" },
+            { -7, 213, 0, 0, UE_PACKAGE_FILE_TAG, 0, "UE4 file version 213 is older than the oldest supported (214)" },
             { -9, 522, 1018, 5, UE_PACKAGE_FILE_TAG, 0, "Licensee version 5 is not supported" },
             { -9, 522, 1018, 0, 0x12345678, 0, "Not an Unreal package: the tag is 0x12345678" },
             { -9, 522, 1018, 0, 0xC1832A9E, 0, "byte swapped" },
             { -9, 522, 1018, 0, UE_PACKAGE_FILE_TAG, 2, "Package compression (2 compressed chunks) is not supported" },
             { -9, 522, 999, 0, UE_PACKAGE_FILE_TAG, 0, "UE5 file version 999 is not a version of the format" },
-            { -8, 400, 1009, 0, UE_PACKAGE_FILE_TAG, 0, "UE4 file version 400 is older than the oldest supported (508, engine 4.14)" }
+            { -8, 200, 1009, 0, UE_PACKAGE_FILE_TAG, 0, "UE4 file version 200 is older than the oldest supported (214)" }
         };
         for ( UInt32 i=0; i<10; ++i )
         {
@@ -394,7 +453,7 @@ PerformUnrealPackageTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Soft object paths: the name form of UE4, the top level form of UE5 1007 and the list form of 1008" )
+    GUCEF_TESTFW_TESTCASE( "Soft object paths: the string form of UE4 before 514, the name form of UE4, the top level form of UE5 1007 and the list form of 1008" )
     try
     {
         // UE4: one name with the whole path and a sub path string
@@ -413,6 +472,24 @@ PerformUnrealPackageTests( void )
             CUnrealSoftObjectPath path;
             ASSERT_TRUE( path.Read( reader, table, versions, GUCEF_NULL ) );
             ASSERT_TRUE( "/Game/Dir/Pkg" == path.packageName && "Asset" == path.assetName && "Sub" == path.subPath && "/Game/Dir/Pkg.Asset:Sub" == path.ToString() );
+        }
+        // UE4 before 514: one string with the whole path and the sub path after a colon
+        {
+            CTestByteWriter w;
+            w.Str( "/Game/Dir/Pkg.Asset:Sub" );
+            w.Str( "None" );
+            CUnrealNameTable table;
+            CUnrealVersionContext versions;
+            versions.SetFileVersions( -6, 864, 490, 0, 0 );
+            CUnrealPackageSource source;
+            source.OpenMemory( &w.bytes[ 0 ], (UInt32) w.bytes.size(), "s" );
+            CUnrealArchiveReader reader;
+            source.OpenRange( 0, w.bytes.size(), reader, 4096 );
+            CUnrealSoftObjectPath path;
+            ASSERT_TRUE( path.Read( reader, table, versions, GUCEF_NULL ) );
+            ASSERT_TRUE( "/Game/Dir/Pkg" == path.packageName && "Asset" == path.assetName && "Sub" == path.subPath );
+            CUnrealSoftObjectPath none;
+            ASSERT_TRUE( none.Read( reader, table, versions, GUCEF_NULL ) && none.packageName.IsNULLOrEmpty() );
         }
         // UE5 1007: two names; 1008 with a list: an index
         for ( Int32 ue5=1007; ue5<=1008; ++ue5 )

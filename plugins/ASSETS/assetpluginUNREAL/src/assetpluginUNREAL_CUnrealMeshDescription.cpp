@@ -22,6 +22,7 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <math.h>
 #include <string.h>
 
 #ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
@@ -590,13 +591,26 @@ ReadUe4AttributeSet( CCursor& cursor, const char* what, CUnrealMeshDescription::
     const UInt32 attributeCount = cursor.ReadUInt32();
     if ( cursor.HasError() )
         return false;
-    if ( elementCount != channel.slotCount || attributeCount > 256 )
+    // the releases before 4.25 keep the values up to the highest allocated id: the ids behind it are free and get defaults
+    UInt32 usedCount = channel.slotCount;
+    while ( usedCount > 0 && !channel.IsAllocated( usedCount - 1 ) )
+        --usedCount;
+    if ( elementCount < usedCount || elementCount > channel.slotCount || attributeCount > 256 )
         return cursor.Fail( CORE::CString( "The attributes of the " ) + what + " are for " + CORE::UInt32ToString( elementCount ) + " ids where the element has " + CORE::UInt32ToString( channel.slotCount ) );
     for ( UInt32 a=0; a<attributeCount; ++a )
     {
         CUnrealMeshDescription::SAttribute attribute;
-        if ( !ReadUe4Attribute( cursor, channel.slotCount, attribute ) )
+        if ( !ReadUe4Attribute( cursor, elementCount, attribute ) )
             return false;
+        if ( elementCount < channel.slotCount )
+        {
+            attribute.slotCount = channel.slotCount;
+            for ( size_t b=0; b<attribute.blocks.size(); ++b )
+                if ( CUnrealMeshDescription::ATTRIBUTE_NAME != attribute.type )
+                    attribute.blocks[ b ].resize( (size_t) channel.slotCount * attribute.valuesPerId * attribute.bytesPerValue, 0 );
+            for ( size_t n=0; n<attribute.names.size(); ++n )
+                attribute.names[ n ].resize( channel.slotCount );
+        }
         channel.attributes.push_back( attribute );
     }
     return true;
@@ -623,6 +637,238 @@ static void
 SetIndexValue( CUnrealMeshDescription::SAttribute& attribute, UInt32 id, UInt32 index, UInt32 value )
 {
     memcpy( &attribute.blocks[ 0 ][ ( (size_t) id * attribute.valuesPerId + index ) * 4 ], &value, 4 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+namespace {
+
+/** A channel of 'count' ids, all allocated */
+CUnrealMeshDescription::SChannel
+FullChannel( UInt32 count )
+{
+    CUnrealMeshDescription::SChannel channel;
+    channel.slotCount = count;
+    channel.allocated.assign( count, 1 );
+    return channel;
+}
+
+/** An attribute of 'count' ids with one block per entry of 'blocks' */
+CUnrealMeshDescription::SAttribute
+MakeAttribute( const char* name, UInt32 type, UInt32 valuesPerId, UInt32 bytesPerValue, UInt32 count )
+{
+    CUnrealMeshDescription::SAttribute attribute;
+    attribute.name = name;
+    attribute.type = type;
+    attribute.valuesPerId = valuesPerId;
+    attribute.bytesPerValue = bytesPerValue;
+    attribute.slotCount = count;
+    return attribute;
+}
+
+/** The linear value of a colour byte in sRGB, as the engine converts a colour of a raw mesh */
+Float32
+SrgbToLinear( UInt8 value )
+{
+    const Float32 v = (Float32) value / 255.0f;
+    return v <= 0.04045f ? v / 12.92f : powf( ( v + 0.055f ) / 1.055f, 2.4f );
+}
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealMeshDescription::ReadRawMesh( const UInt8* bytes, UInt64 size, const GUCEF::vector< Int32 >& sectionMaterials )
+{GUCEF_TRACE;
+
+    m_elements.clear();
+    m_error.Clear();
+    UInt64 offset = 0;
+    struct SArray
+    {
+        UInt64 offset;
+        UInt32 count;
+    };
+    // an array: a count, then count elements of 'elementBytes' bytes, checked against what remains
+    #define GUCEF_RAWMESH_ARRAY( target, elementBytes, label )                                                              \
+        {                                                                                                                   \
+            if ( offset + 4 > size )                                                                                        \
+            {                                                                                                               \
+                m_error = CORE::CString( "The raw mesh ends before the array " ) + label;                                   \
+                return false;                                                                                               \
+            }                                                                                                               \
+            Int32 n = 0;                                                                                                    \
+            memcpy( &n, bytes + offset, 4 );                                                                                \
+            offset += 4;                                                                                                    \
+            if ( n < 0 || (UInt64) n * (elementBytes) > size - offset )                                                     \
+            {                                                                                                               \
+                m_error = CORE::CString( "The raw mesh array " ) + label + " has a count that is not valid at " + CORE::UInt64ToString( offset - 4 ); \
+                return false;                                                                                               \
+            }                                                                                                               \
+            target.offset = offset;                                                                                         \
+            target.count = (UInt32) n;                                                                                      \
+            offset += (UInt64) n * (elementBytes);                                                                          \
+        }
+
+    if ( size < 8 )
+    {
+        m_error = "The raw mesh is too small to hold its version";
+        return false;
+    }
+    Int32 version = 0;
+    memcpy( &version, bytes, 4 );
+    offset = 8;
+    SArray faceMaterials, smoothing, positions, wedges, tangentX, tangentY, tangentZ, uvs[ 8 ], colours, importMap;
+    GUCEF_RAWMESH_ARRAY( faceMaterials, 4, "of face materials" );
+    GUCEF_RAWMESH_ARRAY( smoothing, 4, "of smoothing masks" );
+    GUCEF_RAWMESH_ARRAY( positions, 12, "of vertex positions" );
+    GUCEF_RAWMESH_ARRAY( wedges, 4, "of wedge indices" );
+    GUCEF_RAWMESH_ARRAY( tangentX, 12, "of tangents" );
+    GUCEF_RAWMESH_ARRAY( tangentY, 12, "of binormals" );
+    GUCEF_RAWMESH_ARRAY( tangentZ, 12, "of normals" );
+    for ( UInt32 u=0; u<8; ++u )
+        GUCEF_RAWMESH_ARRAY( uvs[ u ], 8, "of texture coordinates" );
+    GUCEF_RAWMESH_ARRAY( colours, 4, "of colours" );
+    if ( version >= 1 )
+        GUCEF_RAWMESH_ARRAY( importMap, 4, "of import indices" );
+    #undef GUCEF_RAWMESH_ARRAY
+    if ( offset != size )
+    {
+        m_error = "The raw mesh has " + CORE::UInt64ToString( size - offset ) + " bytes after its last array (version " + CORE::Int32ToString( version ) + ")";
+        return false;
+    }
+
+    const UInt32 wedgeCount = wedges.count;
+    const UInt32 faceCount = wedgeCount / 3;
+    if ( 0 != wedgeCount % 3 || faceMaterials.count != faceCount )
+    {
+        m_error = "The raw mesh has " + CORE::UInt32ToString( wedgeCount ) + " wedges for " + CORE::UInt32ToString( faceMaterials.count ) + " faces";
+        return false;
+    }
+    for ( UInt32 w=0; w<wedgeCount; ++w )
+    {
+        UInt32 vertex = 0;
+        memcpy( &vertex, bytes + wedges.offset + (UInt64) w * 4, 4 );
+        if ( vertex >= positions.count )
+        {
+            m_error = "A wedge of the raw mesh refers to a vertex that does not exist";
+            return false;
+        }
+    }
+    const SArray* perWedge[] = { &tangentX, &tangentY, &tangentZ, &colours };
+    for ( UInt32 a=0; a<4; ++a )
+        if ( 0 != perWedge[ a ]->count && perWedge[ a ]->count != wedgeCount )
+        {
+            m_error = "A wedge attribute of the raw mesh does not have one value per wedge";
+            return false;
+        }
+
+    // vertices
+    SElement vertices;
+    vertices.name = "Vertices";
+    vertices.channels.push_back( FullChannel( positions.count ) );
+    SAttribute position = MakeAttribute( "Position", ATTRIBUTE_VECTOR3, 1, 12, positions.count );
+    position.blocks.push_back( GUCEF::vector< UInt8 >( bytes + positions.offset, bytes + positions.offset + (size_t) positions.count * 12 ) );
+    vertices.channels[ 0 ].attributes.push_back( position );
+
+    // vertex instances: one per wedge
+    SElement instances;
+    instances.name = "VertexInstances";
+    instances.channels.push_back( FullChannel( wedgeCount ) );
+    SAttribute vertexIndex = MakeAttribute( "VertexIndex", ATTRIBUTE_INT32, 1, 4, wedgeCount );
+    vertexIndex.blocks.push_back( GUCEF::vector< UInt8 >( bytes + wedges.offset, bytes + wedges.offset + (size_t) wedgeCount * 4 ) );
+    instances.channels[ 0 ].attributes.push_back( vertexIndex );
+    if ( 0 != tangentZ.count )
+    {
+        SAttribute normal = MakeAttribute( "Normal", ATTRIBUTE_VECTOR3, 1, 12, wedgeCount );
+        normal.blocks.push_back( GUCEF::vector< UInt8 >( bytes + tangentZ.offset, bytes + tangentZ.offset + (size_t) wedgeCount * 12 ) );
+        instances.channels[ 0 ].attributes.push_back( normal );
+    }
+    if ( 0 != tangentX.count )
+    {
+        SAttribute tangent = MakeAttribute( "Tangent", ATTRIBUTE_VECTOR3, 1, 12, wedgeCount );
+        tangent.blocks.push_back( GUCEF::vector< UInt8 >( bytes + tangentX.offset, bytes + tangentX.offset + (size_t) wedgeCount * 12 ) );
+        instances.channels[ 0 ].attributes.push_back( tangent );
+        if ( 0 != tangentY.count && 0 != tangentZ.count )
+        {
+            // the sign of the determinant of the tangent basis
+            SAttribute sign = MakeAttribute( "BinormalSign", ATTRIBUTE_FLOAT, 1, 4, wedgeCount );
+            sign.blocks.push_back( GUCEF::vector< UInt8 >( (size_t) wedgeCount * 4 ) );
+            for ( UInt32 w=0; w<wedgeCount; ++w )
+            {
+                Float32 x[ 3 ], y[ 3 ], z[ 3 ];
+                memcpy( x, bytes + tangentX.offset + (UInt64) w * 12, 12 );
+                memcpy( y, bytes + tangentY.offset + (UInt64) w * 12, 12 );
+                memcpy( z, bytes + tangentZ.offset + (UInt64) w * 12, 12 );
+                const Float32 determinant = x[ 0 ] * ( y[ 1 ] * z[ 2 ] - y[ 2 ] * z[ 1 ] ) - x[ 1 ] * ( y[ 0 ] * z[ 2 ] - y[ 2 ] * z[ 0 ] ) + x[ 2 ] * ( y[ 0 ] * z[ 1 ] - y[ 1 ] * z[ 0 ] );
+                const Float32 value = determinant < 0.0f ? -1.0f : 1.0f;
+                memcpy( &sign.blocks[ 0 ][ (size_t) w * 4 ], &value, 4 );
+            }
+            instances.channels[ 0 ].attributes.push_back( sign );
+        }
+    }
+    SAttribute uv = MakeAttribute( "TextureCoordinate", ATTRIBUTE_VECTOR2, 1, 8, wedgeCount );
+    for ( UInt32 u=0; u<8; ++u )
+    {
+        if ( uvs[ u ].count != wedgeCount || 0 == wedgeCount )
+            break;      // the sets in use come first
+        uv.blocks.push_back( GUCEF::vector< UInt8 >( bytes + uvs[ u ].offset, bytes + uvs[ u ].offset + (size_t) wedgeCount * 8 ) );
+    }
+    if ( !uv.blocks.empty() )
+        instances.channels[ 0 ].attributes.push_back( uv );
+    if ( 0 != colours.count )
+    {
+        // a colour is four bytes, blue green red alpha; the engine takes it as sRGB
+        SAttribute colour = MakeAttribute( "Color", ATTRIBUTE_VECTOR4, 1, 16, wedgeCount );
+        colour.blocks.push_back( GUCEF::vector< UInt8 >( (size_t) wedgeCount * 16 ) );
+        for ( UInt32 w=0; w<wedgeCount; ++w )
+        {
+            const UInt8* bgra = bytes + colours.offset + (UInt64) w * 4;
+            const Float32 value[ 4 ] = { SrgbToLinear( bgra[ 2 ] ), SrgbToLinear( bgra[ 1 ] ), SrgbToLinear( bgra[ 0 ] ), (Float32) bgra[ 3 ] / 255.0f };
+            memcpy( &colour.blocks[ 0 ][ (size_t) w * 16 ], value, 16 );
+        }
+        instances.channels[ 0 ].attributes.push_back( colour );
+    }
+
+    // triangles: one per face, its corners the wedges of the face, its polygon group the material slot of the face
+    SElement triangles;
+    triangles.name = "Triangles";
+    triangles.channels.push_back( FullChannel( faceCount ) );
+    SAttribute corners = MakeAttribute( "VertexInstanceIndex", ATTRIBUTE_INT32, 3, 4, faceCount );
+    corners.blocks.push_back( GUCEF::vector< UInt8 >( (size_t) faceCount * 12 ) );
+    SAttribute group = MakeAttribute( "PolygonGroupIndex", ATTRIBUTE_INT32, 1, 4, faceCount );
+    group.blocks.push_back( GUCEF::vector< UInt8 >( (size_t) faceCount * 4 ) );
+    Int32 groupCount = 0;
+    for ( UInt32 f=0; f<faceCount; ++f )
+    {
+        for ( UInt32 c=0; c<3; ++c )
+        {
+            const Int32 wedge = (Int32) ( f * 3 + c );
+            memcpy( &corners.blocks[ 0 ][ (size_t) f * 12 + c * 4 ], &wedge, 4 );
+        }
+        Int32 material = 0;
+        memcpy( &material, bytes + faceMaterials.offset + (UInt64) f * 4, 4 );
+        if ( material >= 0 && (size_t) material < sectionMaterials.size() && sectionMaterials[ (size_t) material ] >= 0 )
+            material = sectionMaterials[ (size_t) material ];
+        if ( material < 0 )
+            material = 0;
+        if ( material + 1 > groupCount )
+            groupCount = material + 1;
+        memcpy( &group.blocks[ 0 ][ (size_t) f * 4 ], &material, 4 );
+    }
+    triangles.channels[ 0 ].attributes.push_back( corners );
+    triangles.channels[ 0 ].attributes.push_back( group );
+
+    SElement groups;
+    groups.name = "PolygonGroups";
+    groups.channels.push_back( FullChannel( (UInt32) groupCount ) );
+
+    m_elements.push_back( vertices );
+    m_elements.push_back( instances );
+    m_elements.push_back( triangles );
+    m_elements.push_back( groups );
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/

@@ -232,7 +232,7 @@ CUnrealPackage::Load( const CUnrealReaderLimits& limits )
         return false;
     if ( m_summary.nameCount > 0 )
     {
-        if ( !headerReader.Seek( (UInt64) m_summary.nameOffset ) || !m_names.Read( headerReader, (UInt32) m_summary.nameCount, limits ) )
+        if ( !headerReader.Seek( (UInt64) m_summary.nameOffset ) || !m_names.Read( headerReader, (UInt32) m_summary.nameCount, limits, m_summary.versions.IsAtLeast( UE4_NAME_HASHES_SERIALIZED ) ) )
         {
             m_error = "The name table cannot be read: " + headerReader.GetError();
             return false;

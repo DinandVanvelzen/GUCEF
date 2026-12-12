@@ -47,9 +47,11 @@ namespace UNREAL {
 enum EUnrealUe4Version
 {
     UE4_ASSET_REGISTRY_TAGS                             = 112,
+    UE4_OLDEST_LOADABLE_PACKAGE                         = 214,
+    UE4_WORLD_LEVEL_INFO                                = 224,
     UE4_ADDED_CHUNKID_TO_ASSETDATA_AND_UPACKAGE         = 278,
-    UE4_PROPERTY_GUID_IN_PROPERTY_TAG                   = 282,
     UE4_ARRAY_PROPERTY_INNER_TAGS                       = 282,
+    UE4_LOAD_FOR_EDITOR_GAME                            = 365,
     UE4_SUMMARY_HAS_BULKDATA_OFFSET                     = 326,
     UE4_CHANGED_CHUNKID_TO_BE_AN_ARRAY_OF_CHUNKIDS      = 326,
     UE4_ENGINE_VERSION_OBJECT                           = 336,
@@ -58,9 +60,11 @@ enum EUnrealUe4Version
     UE4_SERIALIZE_TEXT_IN_PACKAGES                      = 459,
     UE4_PACKAGE_SUMMARY_HAS_COMPATIBLE_ENGINE_VERSION  = 444,
     UE4_COOKED_ASSETS_IN_EDITOR_SUPPORT                 = 485,
+    UE4_PROPERTY_GUID_IN_PROPERTY_TAG                   = 503,
     UE4_NAME_HASHES_SERIALIZED                          = 504,
     UE4_PRELOAD_DEPENDENCIES_IN_COOKED_EXPORTS         = 507,
     UE4_TEMPLATE_INDEX_IN_COOKED_EXPORTS                = 508,
+    UE4_ADDED_SOFT_OBJECT_PATH                          = 514,
     UE4_PROPERTY_TAG_SET_MAP_SUPPORT                    = 509,
     UE4_ADDED_SEARCHABLE_NAMES                          = 510,
     UE4_64BIT_EXPORTMAP_SERIALSIZES                     = 511,
@@ -69,7 +73,7 @@ enum EUnrealUe4Version
     UE4_NON_OUTER_PACKAGE_IMPORT                        = 520,
     UE4_NEWEST_KNOWN                                    = 522,
 
-    UE4_MINIMUM_SUPPORTED                               = 508     /**< the oldest engine release read: 4.14 */
+    UE4_MINIMUM_SUPPORTED                               = UE4_OLDEST_LOADABLE_PACKAGE     /**< the oldest package the engine itself loads */
 };
 
 /*-------------------------------------------------------------------------*/
@@ -102,11 +106,11 @@ enum EUnrealUe5Version
 
 /*-------------------------------------------------------------------------*/
 
-/** The legacy file version of the summary: 7, 8 and 9 are the values read (stored negative in the file) */
+/** The legacy file version of the summary, stored negative in the file: -1 to -9 are the values of the UE4 and UE5 packages */
 enum EUnrealLegacyFileVersion
 {
     UE_LEGACY_NEWEST_SUPPORTED = -9,
-    UE_LEGACY_OLDEST_SUPPORTED = -7
+    UE_LEGACY_OLDEST_SUPPORTED = -1
 };
 
 /*-------------------------------------------------------------------------*/

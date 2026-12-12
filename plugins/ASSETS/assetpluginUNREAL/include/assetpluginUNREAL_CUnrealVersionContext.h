@@ -96,7 +96,7 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealVersionContext
     /** Whether the package may be read; when not, text names the value found and what is supported */
     bool CheckSupported( CORE::CString& text ) const;
 
-    /** The name of the engine release a pair of file versions belongs to, "4.14" to "5.8", or an empty string */
+    /** The name of the engine release a pair of file versions belongs to, "4.0" to "5.8", or an empty string */
     static CORE::CString GuessEngineRelease( Int32 ue4Version, Int32 ue5Version );
 
     private:

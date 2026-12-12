@@ -107,6 +107,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealStaticMeshReader
     bool Fail( const CORE::CString& reason );
 
     /** The source models of a UE 4 mesh, from the native data after the properties at the position of the reader */
+    /** The raw meshes of the source models (the engines before 4.25), from the reader position behind the sockets */
+    bool ReadRawMeshes( CUnrealPackage& package, CUnrealArchiveReader& reader, const CUnrealSkeletalMesh::TMaterialSlotVector& slots, UInt32 modelCount, CUnrealStaticMesh& out );
+    void ReadNativeMaterials( CUnrealPackage& package, CUnrealArchiveReader& reader, CUnrealSkeletalMesh::TMaterialSlotVector& slots );
+
     bool ReadUe4SourceModels( CUnrealPackage& package, CUnrealArchiveReader& reader, const CUnrealSkeletalMesh::TMaterialSlotVector& slots, UInt32 modelCount, CUnrealStaticMesh& out );
 
     private:
@@ -116,6 +120,7 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealStaticMeshReader
     bool m_cancelled;
     Int32 m_toolCode;
     CORE::CString::StringVector m_notes;
+    CORE::CDataNode m_properties;               /**< the properties of the mesh being read */
 };
 
 /*-------------------------------------------------------------------------//

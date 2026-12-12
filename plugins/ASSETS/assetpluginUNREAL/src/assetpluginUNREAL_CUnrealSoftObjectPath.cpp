@@ -90,6 +90,30 @@ CUnrealSoftObjectPath::ReadListEntry( CUnrealArchiveReader& reader, const CUnrea
     packageName.Clear();
     assetName.Clear();
     subPath.Clear();
+    if ( !versions.IsAtLeast( UE4_ADDED_SOFT_OBJECT_PATH ) )
+    {
+        // one string with the whole path: "/Game/Dir/Package.Asset", a sub path after a colon
+        CORE::CString path;
+        if ( !reader.ReadString( path ) )
+            return false;
+        const Int32 colon = path.HasChar( ':' );
+        if ( colon >= 0 )
+        {
+            subPath = path.SubstrFromRange( (UInt32) colon + 1, path.Length() );
+            path = path.SubstrFromRange( 0, (UInt32) colon );
+        }
+        const Int32 dot = path.HasChar( '.' );
+        if ( dot >= 0 )
+        {
+            packageName = path.SubstrFromRange( 0, (UInt32) dot );
+            assetName = path.SubstrFromRange( (UInt32) dot + 1, path.Length() );
+        }
+        else
+            packageName = path;
+        if ( packageName == "None" )
+            packageName.Clear();
+        return !reader.HasError();
+    }
     if ( versions.IsAtLeast( UE5_SOFTOBJECTPATH_REMOVE_ASSET_PATH_FNAMES ) )
     {
         names.ReadName( reader, packageName );

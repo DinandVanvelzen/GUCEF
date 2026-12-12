@@ -22,6 +22,7 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <math.h>
 #include <string.h>
 
 #ifndef GUCEF_TEST_FRAMEWORK_H
@@ -253,10 +254,11 @@ PushFloats( GUCEF::vector< UInt8 >& out, const Float32* values, UInt32 count )
 
 /**
  *  A quad in the mesh description layout of UE 4.25 to 4.27: four vertices, six vertex instances (0 1 2 and 0 2 3), two polygons
- *  with a triangle each; with two groups the second triangle is in polygon group 1 ("Mat_B"), else both are in group 0 ("Mat_A")
+ *  with a triangle each; with two groups the second triangle is in polygon group 1 ("Mat_B"), else both are in group 0 ("Mat_A");
+ *  'freeEdgeIds' adds two free ids behind the edges, whose attributes stop at the last allocated id as 4.22 to 4.24 write them
  */
 static void
-BuildUe4QuadDescription( bool twoGroups, GUCEF::vector< UInt8 >& bytes )
+BuildUe4QuadDescription( bool twoGroups, GUCEF::vector< UInt8 >& bytes, bool freeEdgeIds = false )
 {
     CTestByteWriter w;
     const UInt32 groups = twoGroups ? 2 : 1;
@@ -264,7 +266,7 @@ BuildUe4QuadDescription( bool twoGroups, GUCEF::vector< UInt8 >& bytes )
     AllBits( w, 6 );                                                    // vertex instances and their vertices
     const Int32 instanceVertex[ 6 ] = { 0, 1, 2, 0, 2, 3 };
     for ( UInt32 i=0; i<6; ++i ) w.I32( instanceVertex[ i ] );
-    AllBits( w, 5 );                                                    // edges and their vertices
+    if ( freeEdgeIds ) { w.U32( 7 ); w.U32( 0x1F ); } else AllBits( w, 5 );      // edges and their vertices
     const Int32 edges[ 10 ] = { 0, 1, 1, 2, 2, 0, 2, 3, 3, 0 };
     for ( UInt32 i=0; i<10; ++i ) w.I32( edges[ i ] );
     AllBits( w, 2 );                                                    // polygons: an empty perimeter and the group
@@ -372,6 +374,153 @@ BuildUe4StaticMeshPackage( Int32 ue4, Int32 editorVersion, const GUCEF::vector< 
     if ( modelValid && 0 == ( flags & CUnrealLegacyBulkData::FLAG_FORCE_INLINE_PAYLOAD ) )
     {
         // the payload follows the package: its offset is known once the package is built, the layout does not change with it
+        writer.exports[ 0 ].body.Patch64( offsetField, (Int64) bytes.size() );
+        const size_t size = bytes.size();
+        writer.Build( bytes );
+        if ( size != bytes.size() )
+            return false;
+        bytes.insert( bytes.end(), stored.begin(), stored.end() );
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  A quad as a raw mesh (the source of a static mesh before 4.25): four vertices, two faces of material 0 and 1, six wedges
+ *  with normals up, two UV sets and, when 'colours' is set, a colour per wedge (red, as blue green red alpha bytes)
+ */
+static void
+BuildRawQuad( bool colours, GUCEF::vector< UInt8 >& bytes )
+{
+    CTestByteWriter w;
+    w.I32( 1 ); w.I32( 0 );                                     // version, licensee version
+    w.I32( 2 ); w.I32( 0 ); w.I32( 1 );                         // face materials
+    w.I32( 2 ); w.U32( 1 ); w.U32( 1 );                         // smoothing masks
+    const Float32 corners[ 4 ][ 3 ] = { { 0, 0, 0 }, { 100, 0, 0 }, { 100, 100, 0 }, { 0, 100, 0 } };
+    w.I32( 4 );
+    for ( UInt32 v=0; v<4; ++v )
+        for ( UInt32 k=0; k<3; ++k )
+            w.F32( corners[ v ][ k ] );
+    const UInt32 wedges[ 6 ] = { 0, 2, 1, 0, 3, 2 };
+    w.I32( 6 );
+    for ( UInt32 i=0; i<6; ++i )
+        w.U32( wedges[ i ] );
+    const Float32 axes[ 3 ][ 3 ] = { { 1, 0, 0 }, { 0, -1, 0 }, { 0, 0, 1 } };   // tangent, binormal, normal: a basis of determinant -1
+    for ( UInt32 a=0; a<3; ++a )
+    {
+        w.I32( 6 );
+        for ( UInt32 i=0; i<6; ++i )
+            for ( UInt32 k=0; k<3; ++k )
+                w.F32( axes[ a ][ k ] );
+    }
+    for ( UInt32 u=0; u<8; ++u )
+    {
+        w.I32( u < 2 ? 6 : 0 );
+        for ( UInt32 i=0; u<2 && i<6; ++i )
+        {
+            w.F32( corners[ wedges[ i ] ][ 0 ] / 100.0f + (Float32) u );
+            w.F32( corners[ wedges[ i ] ][ 1 ] / 100.0f );
+        }
+    }
+    w.I32( colours ? 6 : 0 );
+    for ( UInt32 i=0; colours && i<6; ++i )
+    {
+        w.U8( 0 ); w.U8( 0 ); w.U8( 255 ); w.U8( 128 );
+    }
+    w.I32( 0 );                                                 // material index to import index
+    bytes = w.bytes;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  A static mesh package of the engines before 4.25 with the raw mesh 'raw' as its source model: legacy file version
+ *  'legacy', UE4 file version 'ue4', the materials in "Materials" (before 4.14) or "StaticMaterials", and the native
+ *  section info map that swaps the two sections when 'sectionMap' is set
+ */
+static bool
+BuildRawMeshPackage( Int32 legacy, Int32 ue4, const GUCEF::vector< UInt8 >& raw, UInt32 flags, bool sectionMap, GUCEF::vector< UInt8 >& bytes )
+{
+    GUCEF::vector< UInt8 > stored = raw;
+    if ( 0 != ( flags & CUnrealLegacyBulkData::FLAG_COMPRESSED_ZLIB ) && !BuildZlibChunks( raw, 64, stored ) )
+        return false;
+
+    CTestPackageWriter writer( legacy, ue4, 0 );
+    writer.packageName = "/Game/Meshes/SM_Raw";
+    if ( legacy <= -2 )
+        writer.customVersions.push_back( CUnrealCustomVersion( CUnrealCustomVersionIds::EditorObjectVersion(), 20 ) );
+    const Int32 scriptPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Script/Engine" );
+    writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "StaticMesh" );
+    const Int32 materialPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Game/Materials" );
+    const Int32 materialA = writer.AddImport( "/Script/Engine", "Material", materialPackage, "M_A" );
+    const Int32 materialB = writer.AddImport( "/Script/Engine", "Material", materialPackage, "M_B" );
+    CTestByteWriter body;
+    writer.BeginBody( body );
+    CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 );
+    CTestPropertyWriter::SOpen o;
+    CTestPropertyWriter::SOpen inner;
+    if ( ue4 < 508 )
+    {
+        o = p.Begin( "Materials", T( "ArrayProperty", T( "ObjectProperty" ) ) );
+        body.I32( 2 ); body.I32( materialA ); body.I32( materialB );
+        p.End( o );
+    }
+    else
+    {
+        o = p.Begin( "StaticMaterials", T( "ArrayProperty", StructType( "StaticMaterial" ) ) );
+        body.I32( 2 );
+        inner = p.BeginInnerStructTag( "StaticMaterials", "StaticMaterial" );
+        for ( UInt32 s=0; s<2; ++s )
+        {
+            CTestPropertyWriter::SOpen a = p.Begin( "MaterialInterface", T( "ObjectProperty" ) ); body.I32( 0 == s ? materialA : materialB ); p.End( a );
+            p.None();
+        }
+        p.End( inner );
+        p.End( o );
+    }
+    o = p.Begin( "SourceModels", T( "ArrayProperty", StructType( "StaticMeshSourceModel" ) ) );
+    body.I32( 1 );
+    inner = p.BeginInnerStructTag( "SourceModels", "StaticMeshSourceModel" );
+    p.None();
+    p.End( inner );
+    p.End( o );
+    p.None();
+    const Int64 scriptEnd = (Int64) body.Size();
+
+    // the native data: guid flag, strip flags, cooked flag, body setup, navigation collision, the high resolution source name
+    // and its checksum, lighting guid, sockets; then the raw mesh: legacy bulk data, its guid and whether that is a hash
+    body.Bool32( false );
+    body.U8( 0 ); body.U8( 0 );
+    body.U32( 0 );
+    body.I32( 0 ); body.I32( 0 );
+    body.I32( 0 ); body.U32( 0 );
+    body.Guid( CUnrealGuid( 0x11, 0x22, 0x33, 0x44 ) );
+    body.I32( 0 );
+    body.U32( flags );
+    body.I32( (Int32) raw.size() );
+    body.I32( (Int32) stored.size() );
+    const size_t offsetField = body.Size();
+    body.I64( 0 );
+    if ( 0 != ( flags & CUnrealLegacyBulkData::FLAG_FORCE_INLINE_PAYLOAD ) )
+        body.Raw( &stored[ 0 ], stored.size() );
+    body.Guid( CUnrealGuid( 5, 6, 7, 8 ) );
+    body.U32( 0 );
+    if ( sectionMap )
+    {
+        // section 0 shows material 1, section 1 material 0
+        body.I32( 2 );
+        for ( UInt32 section=0; section<2; ++section )
+        {
+            body.U32( section ); body.I32( 1 - (Int32) section ); body.Bool32( true ); body.Bool32( true );
+        }
+    }
+    body.I32( 0 );
+    writer.AddExport( -2, 0, "SM_Raw", body, scriptEnd );
+    writer.Build( bytes );
+    if ( 0 == ( flags & CUnrealLegacyBulkData::FLAG_FORCE_INLINE_PAYLOAD ) )
+    {
+        // the payload follows the package, at the bulk data offset (0 in this writer) plus the stored offset
         writer.exports[ 0 ].body.Patch64( offsetField, (Int64) bytes.size() );
         const size_t size = bytes.size();
         writer.Build( bytes );
@@ -596,6 +745,22 @@ PerformUnrealLegacyFormTests( void )
                 CUnrealStaticMeshReader::BuildLod( part, slots, broken, error );
             }
         }
+        // free ids behind the last edge (4.22 to 4.24): the attributes stop at the last allocated id, the rest get defaults
+        GUCEF::vector< UInt8 > freeIds;
+        BuildUe4QuadDescription( true, freeIds, true );
+        CUnrealMeshDescription withFree;
+        ASSERT_TRUE( withFree.ReadUe4Layout( &freeIds[ 0 ], freeIds.size() ) );
+        const CUnrealMeshDescription::SElement* freeEdges = withFree.FindElement( "Edges" );
+        ASSERT_TRUE( GUCEF_NULL != freeEdges && 7 == freeEdges->channels[ 0 ].slotCount && 5 == freeEdges->channels[ 0 ].GetAllocatedCount() );
+        if ( GUCEF_NULL != freeEdges && GUCEF_NULL != freeEdges->channels[ 0 ].Find( "IsHard" ) )
+            ASSERT_TRUE( 7 == freeEdges->channels[ 0 ].Find( "IsHard" )->slotCount && 7 == freeEdges->channels[ 0 ].Find( "IsHard" )->blocks[ 0 ].size() );
+        ASSERT_TRUE( CUnrealStaticMeshReader::BuildLod( withFree, slots, lod, error ) && 2 == lod.sections.size() );
+        // a sixth allocated edge that the data and the attributes do not hold is refused
+        GUCEF::vector< UInt8 > tooFew = freeIds;
+        tooFew[ 4 * ( 2 + 2 + 6 ) + 4 ] = 0x3F;   // the word of the edge bits
+        CUnrealMeshDescription refusedFew;
+        ASSERT_FALSE( refusedFew.ReadUe4Layout( &tooFew[ 0 ], tooFew.size() ) );
+
         // the UE 5 reader refuses the UE 4 layout and the other way round
         CUnrealMeshDescription crossed;
         ASSERT_FALSE( crossed.Read( &bytes[ 0 ], bytes.size() ) );
@@ -658,7 +823,134 @@ PerformUnrealLegacyFormTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "UE 4 static mesh (4.25 to 4.27): the mesh description of the source model in legacy bulk data (zlib in chunks, stored, inline) converts; empty and stripped meshes have no geometry; older forms are refused" )
+    GUCEF_TESTFW_TESTCASE( "Raw mesh (the engines before 4.25): the wedges, faces and materials read into the elements of the UE 5 layout; the section info map assigns the slots; damage never crashes" )
+    try
+    {
+        GUCEF::vector< UInt8 > raw;
+        BuildRawQuad( true, raw );
+        GUCEF::vector< Int32 > identity;
+        CUnrealMeshDescription description;
+        ASSERT_TRUE( description.ReadRawMesh( &raw[ 0 ], raw.size(), identity ) );
+        const CUnrealMeshDescription::SElement* vertices = description.FindElement( "Vertices" );
+        const CUnrealMeshDescription::SElement* instances = description.FindElement( "VertexInstances" );
+        const CUnrealMeshDescription::SElement* triangles = description.FindElement( "Triangles" );
+        ASSERT_TRUE( GUCEF_NULL != vertices && GUCEF_NULL != instances && GUCEF_NULL != triangles && GUCEF_NULL != description.FindElement( "PolygonGroups" ) );
+        if ( GUCEF_NULL != vertices && GUCEF_NULL != instances && GUCEF_NULL != triangles )
+        {
+            ASSERT_TRUE( 4 == vertices->channels[ 0 ].GetAllocatedCount() && 100.0f == vertices->channels[ 0 ].Find( "Position" )->GetFloat( 0, 2, 0, 1 ) );
+            ASSERT_TRUE( 6 == instances->channels[ 0 ].GetAllocatedCount() && 3 == instances->channels[ 0 ].Find( "VertexIndex" )->GetInt32( 0, 4, 0 ) );
+            ASSERT_TRUE( 2 == instances->channels[ 0 ].Find( "TextureCoordinate" )->blocks.size() );
+            ASSERT_TRUE( 1.0f == instances->channels[ 0 ].Find( "Normal" )->GetFloat( 0, 0, 0, 2 ) && -1.0f == instances->channels[ 0 ].Find( "BinormalSign" )->GetFloat( 0, 0, 0, 0 ) );
+            const CUnrealMeshDescription::SAttribute* colour = instances->channels[ 0 ].Find( "Color" );
+            ASSERT_TRUE( GUCEF_NULL != colour && 1.0f == colour->GetFloat( 0, 0, 0, 0 ) && 0.0f == colour->GetFloat( 0, 0, 0, 2 ) && fabsf( colour->GetFloat( 0, 0, 0, 3 ) - 128.0f / 255.0f ) < 1.0e-6f );
+            ASSERT_TRUE( 2 == triangles->channels[ 0 ].GetAllocatedCount() && 4 == triangles->channels[ 0 ].Find( "VertexInstanceIndex" )->GetInt32( 0, 1, 1 ) );
+            ASSERT_TRUE( 0 == triangles->channels[ 0 ].Find( "PolygonGroupIndex" )->GetInt32( 0, 0, 0 ) && 1 == triangles->channels[ 0 ].Find( "PolygonGroupIndex" )->GetInt32( 0, 1, 0 ) );
+        }
+        CUnrealSkeletalMesh::TMaterialSlotVector slots( 2 );
+        CUnrealStaticMesh::SLod lod;
+        CORE::CString error;
+        ASSERT_TRUE( CUnrealStaticMeshReader::BuildLod( description, slots, lod, error ) );
+        ASSERT_TRUE( 2 == lod.sections.size() && 2 == lod.triangleCount && 6 == lod.vertexCount && 2 == lod.uvSetCount );
+        if ( 2 == lod.sections.size() )
+            ASSERT_TRUE( 0 == lod.sections[ 0 ].slot && 1 == lod.sections[ 1 ].slot && 12 == lod.sections[ 0 ].colours.size() );
+
+        // the section info map: the material of a section is the slot of its faces
+        GUCEF::vector< Int32 > swapped( 2 );
+        swapped[ 0 ] = 1;
+        swapped[ 1 ] = 0;
+        CUnrealMeshDescription remapped;
+        ASSERT_TRUE( remapped.ReadRawMesh( &raw[ 0 ], raw.size(), swapped ) && CUnrealStaticMeshReader::BuildLod( remapped, slots, lod, error ) );
+        ASSERT_TRUE( 2 == lod.sections.size() && 1 == lod.sections[ 0 ].slot && 0 == lod.sections[ 1 ].slot );
+
+        // without colours: none on the sections
+        GUCEF::vector< UInt8 > plain;
+        BuildRawQuad( false, plain );
+        CUnrealMeshDescription uncoloured;
+        ASSERT_TRUE( uncoloured.ReadRawMesh( &plain[ 0 ], plain.size(), identity ) && CUnrealStaticMeshReader::BuildLod( uncoloured, slots, lod, error ) && lod.sections[ 0 ].colours.empty() );
+
+        // a byte too many, every cut, flipped bytes: a reason or a result, never a crash
+        GUCEF::vector< UInt8 > longer = raw;
+        longer.push_back( 0 );
+        CUnrealMeshDescription tail;
+        ASSERT_TRUE( !tail.ReadRawMesh( &longer[ 0 ], longer.size(), identity ) && tail.GetError().HasSubstr( "after its last array" ) >= 0 );
+        UInt32 refused = 0;
+        for ( size_t cut=0; cut<raw.size(); ++cut )
+        {
+            CUnrealMeshDescription part;
+            if ( !part.ReadRawMesh( &raw[ 0 ], cut, identity ) )
+                ++refused;
+        }
+        ASSERT_TRUE( raw.size() == refused );
+        UInt32 state = 17;
+        for ( UInt32 round=0; round<3000; ++round )
+        {
+            GUCEF::vector< UInt8 > bad = raw;
+            for ( UInt32 flips=0; flips<1 + round % 3; ++flips )
+            {
+                state = state * 1664525U + 1013904223U;
+                bad[ ( state >> 8 ) % bad.size() ] = (UInt8) ( state >> 3 );
+            }
+            CUnrealMeshDescription part;
+            if ( part.ReadRawMesh( &bad[ 0 ], bad.size(), identity ) )
+            {
+                CUnrealStaticMesh::SLod broken;
+                CUnrealStaticMeshReader::BuildLod( part, slots, broken, error );
+            }
+        }
+
+        // static mesh packages of 4.4 (legacy file version -3, materials in "Materials", the section info map in the native
+        // data) and of 4.24 (StaticMaterials, no section map): the raw mesh at the end of the file, stored and compressed, or inline
+        struct SCase { Int32 legacy; Int32 ue4; UInt32 flags; bool sectionMap; };
+        const SCase cases[] =
+        {
+            { -3, 397, CUnrealLegacyBulkData::FLAG_PAYLOAD_AT_END_OF_FILE, true },
+            { -6, 490, CUnrealLegacyBulkData::FLAG_PAYLOAD_AT_END_OF_FILE | CUnrealLegacyBulkData::FLAG_COMPRESSED_ZLIB, true },
+            { -7, 517, CUnrealLegacyBulkData::FLAG_PAYLOAD_AT_END_OF_FILE | CUnrealLegacyBulkData::FLAG_COMPRESSED_ZLIB, false },
+            { -7, 516, CUnrealLegacyBulkData::FLAG_FORCE_INLINE_PAYLOAD, false }
+        };
+        for ( UInt32 c=0; c<sizeof( cases ) / sizeof( cases[ 0 ] ); ++c )
+        {
+            GUCEF::vector< UInt8 > bytes;
+            ASSERT_TRUE( BuildRawMeshPackage( cases[ c ].legacy, cases[ c ].ue4, raw, cases[ c ].flags, cases[ c ].sectionMap, bytes ) );
+            CUnrealPackage package;
+            const bool opened = package.OpenMemory( &bytes[ 0 ], (UInt32) bytes.size(), "SM_Raw.uasset" );
+            if ( !opened )
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Raw mesh case " << c << ": " << package.GetError() );
+            ASSERT_TRUE( opened );
+            if ( !opened )
+                continue;
+            CUnrealStaticMeshReader reader;
+            CUnrealStaticMesh mesh;
+            const bool read = reader.Read( package, 0, GUCEF_NULL, GUCEF_NULL, mesh );
+            if ( !read )
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Raw mesh case " << c << ": " << reader.GetError() );
+            ASSERT_TRUE( read && 1 == mesh.lods.size() && 2 == mesh.materialSlots.size() );
+            if ( read && 1 == mesh.lods.size() && 2 == mesh.lods[ 0 ].sections.size() )
+            {
+                ASSERT_TRUE( 2 == mesh.lods[ 0 ].triangleCount && 6 == mesh.lods[ 0 ].vertexCount );
+                ASSERT_TRUE( ( cases[ c ].sectionMap ? 1 : 0 ) == mesh.lods[ 0 ].sections[ 0 ].slot && ( cases[ c ].sectionMap ? 0 : 1 ) == mesh.lods[ 0 ].sections[ 1 ].slot );
+                ASSERT_TRUE( -4 == mesh.materialSlots[ 0 ].material.index && -5 == mesh.materialSlots[ 1 ].material.index );
+            }
+        }
+
+        // through the importer: the old mesh converts
+        GUCEF::vector< UInt8 > bytes;
+        ASSERT_TRUE( BuildRawMeshPackage( -3, 397, raw, CUnrealLegacyBulkData::FLAG_PAYLOAD_AT_END_OF_FILE, true, bytes ) );
+        ASSERT_TRUE( WriteWorkFile( "forms/Content/SM_Raw.uasset", bytes ) );
+        CConversionReport report;
+        CORE::CString reason;
+        const TAssetStatus status = ImportAsPipeline( "Content/SM_Raw.uasset", report, reason );
+        if ( ASSETSTATUS_CONVERTED != status && ASSETSTATUS_APPROXIMATED != status )
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Raw mesh through the importer: " << ToString( status ) << ", " << reason );
+        ASSERT_TRUE( ASSETSTATUS_CONVERTED == status || ASSETSTATUS_APPROXIMATED == status );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "UE 4 static mesh (4.25 to 4.27): the mesh description of the source model in legacy bulk data (zlib in chunks, stored, inline) converts; empty and stripped meshes have no geometry" )
     try
     {
         GUCEF::vector< UInt8 > description;
@@ -719,15 +1011,6 @@ PerformUnrealLegacyFormTests( void )
             ASSERT_TRUE( !reader.Read( package, 0, GUCEF_NULL, GUCEF_NULL, mesh ) && reader.IsWithoutGeometry() && reader.GetError().HasSubstr( "stripped" ) >= 0 );
         }
 
-        // the raw mesh form before 4.25: refused with the reason, not misread
-        ASSERT_TRUE( BuildUe4StaticMeshPackage( 517, 30, description, cases[ 0 ].flags, true, false, bytes ) );
-        {
-            CUnrealPackage package;
-            ASSERT_TRUE( package.OpenMemory( &bytes[ 0 ], (UInt32) bytes.size(), "SM_Quad.uasset" ) );
-            CUnrealStaticMeshReader reader;
-            CUnrealStaticMesh mesh;
-            ASSERT_TRUE( !reader.Read( package, 0, GUCEF_NULL, GUCEF_NULL, mesh ) && !reader.IsWithoutGeometry() && reader.GetError().HasSubstr( "raw mesh form" ) >= 0 );
-        }
 
         // damaged native data: a reason, never a crash
         ASSERT_TRUE( BuildUe4StaticMeshPackage( 522, 40, description, cases[ 0 ].flags, true, false, bytes ) );

@@ -62,6 +62,11 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALIMPORTER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALIMPORTER_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALCUSTOMVERSIONIDS_H
+#include "assetpluginUNREAL_CUnrealCustomVersionIds.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALCUSTOMVERSIONIDS_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALCUSTOMVERSIONIDS_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALSKELETALMESHREADER_H
 #include "assetpluginUNREAL_CUnrealSkeletalMeshReader.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALSKELETALMESHREADER_H
@@ -128,12 +133,14 @@ struct SLayout
     bool weights16;
     bool modelStripFlags;
     UInt32 importedInfos;           /**< imported mesh infos per LOD: the parts of the import (several in packages of UE 5.4) */
+    bool ue4Package;                /**< a UE 4 package: no imported mesh infos (set by BuildMeshPackage) */
+    bool release424;                /**< the 4.24 form: cloth LOD byte, no recompute mask, 8 influences of 8 bit, bulk data LOD tail */
 };
 
 /*-------------------------------------------------------------------------*/
 
 static void
-WriteVertex( CTestByteWriter& w, UInt32 section, UInt32 i, bool weights16 )
+WriteVertex( CTestByteWriter& w, UInt32 section, UInt32 i, bool weights16, bool release424 )
 {
     const Float32 base = (Float32) ( section * 10 + i );
     w.F32( base ); w.F32( base * 2.0f ); w.F32( base * 3.0f );                  // position
@@ -146,9 +153,12 @@ WriteVertex( CTestByteWriter& w, UInt32 section, UInt32 i, bool weights16 )
         w.F32( 0 == u ? 0.5f : 0.0f );
     }
     w.U8( 30 ); w.U8( 20 ); w.U8( (UInt8) ( 10 * i ) ); w.U8( 255 );          // B, G, R, A
-    for ( UInt32 b=0; b<12; ++b )
-        w.U16( b < 2 ? (UInt16) b : 0 );
-    for ( UInt32 b=0; b<12; ++b )
+    const UInt32 influences = release424 ? 8 : 12;
+    for ( UInt32 b=0; b<influences; ++b )
+    {
+        if ( release424 ) w.U8( b < 2 ? (UInt8) b : 0 ); else w.U16( b < 2 ? (UInt16) b : 0 );
+    }
+    for ( UInt32 b=0; b<influences; ++b )
     {
         const UInt16 weight = 0 == b ? 40000 : ( 1 == b ? 25535 : 0 );
         if ( weights16 ) w.U16( weight ); else w.U8( (UInt8) ( weight / 257 ) );
@@ -165,15 +175,16 @@ WriteSection( CTestByteWriter& w, const SLayout& layout, UInt32 sectionId, UInt3
     w.U16( (UInt16) material );
     w.U32( baseIndex );
     w.U32( triangles );
+    if ( layout.release424 ) w.U8( 0xCD );          // cloth LOD (an uninitialised byte, as the engine wrote it)
     w.Bool32( false );                              // recompute tangents
-    w.U8( 3 );                                      // colour channel
+    if ( !layout.release424 ) w.U8( 3 );            // colour channel
     w.Bool32( true );                               // cast shadow
     if ( layout.rayTracingFlag ) w.Bool32( true );
     w.U32( baseVertex );
     w.I32( (Int32) vertices );
     for ( UInt32 i=0; i<vertices; ++i )
-        WriteVertex( w, sectionId, i, layout.weights16 );
-    w.Bool32( false );                              // 16 bit bone indices
+        WriteVertex( w, sectionId, i, layout.weights16, layout.release424 );
+    if ( !layout.release424 ) w.Bool32( false );    // 16 bit bone indices
     w.I32( (Int32) boneMapCount );
     for ( UInt32 b=0; b<boneMapCount; ++b )
         w.U16( (UInt16) ( 1 == boneMapCount ? 0 : ( b + 1 ) % 3 ) );
@@ -212,7 +223,9 @@ WriteLod( CTestByteWriter& w, CTestNames& names, const SLayout& layout, bool sec
     for ( UInt32 s=0; s<sections; ++s )
     {
         w.I32( (Int32) s );
-        w.U8( 0 ); w.U8( 0 ); w.Bool32( false ); w.U8( 3 ); w.Bool32( true );
+        w.U8( 0 ); w.U8( 0 ); w.Bool32( false );
+        if ( !layout.release424 ) w.U8( 3 );
+        w.Bool32( true );
         if ( layout.rayTracingFlag ) w.Bool32( true );
         w.Bool32( false ); w.I32( -1 ); w.U16( 0xFFFF ); w.Zero( 16 ); w.I32( -1 );
     }
@@ -228,7 +241,8 @@ WriteLod( CTestByteWriter& w, CTestNames& names, const SLayout& layout, bool sec
         w.I32( 3 ); w.U32( 0 ); w.U32( 1 ); w.U32( 2 );
     }
     w.I32( 2 ); w.U16( 0 ); w.U16( 1 );             // active bones
-    w.I32( (Int32) layout.importedInfos );          // imported mesh infos: name, vertex count, first imported vertex
+    if ( !layout.ue4Package )
+        w.I32( (Int32) layout.importedInfos );      // imported mesh infos (UE 5): name, vertex count, first imported vertex
     for ( UInt32 i=0; i<layout.importedInfos; ++i )
     {
         names.WriteName( w, "Part_" + CORE::UInt32ToString( i ) );
@@ -238,9 +252,27 @@ WriteLod( CTestByteWriter& w, CTestNames& names, const SLayout& layout, bool sec
     w.I32( 0 );                                     // size
     w.I32( second ? 3 : 7 );                        // vertex count
     w.I32( 3 ); w.U16( 0 ); w.U16( 1 ); w.U16( 2 ); // required bones
-    w.I32( 1 ); w.I32( 0 );                         // raw point indices
-    w.Str( "A1F7003559E431EB83122131C8550394" );
-    w.Bool32( true ); w.Bool32( false );
+    if ( layout.release424 )
+    {
+        // the raw point indices as inline bulk data, the raw mesh as bulk data at the end of the file with its guid and hash flag
+        w.U32( 0x40 ); w.I32( 1 ); w.I32( 4 ); w.I64( 0 ); w.I32( 0 );
+        w.U8( 0 ); w.U8( 0 );
+        w.U32( 0x01 ); w.I32( 0 ); w.I32( 0 ); w.I64( 4 );
+        w.Zero( 16 ); w.Bool32( false );
+    }
+    else
+    {
+        if ( layout.ue4Package )
+        {
+            w.U32( 0x01 ); w.I32( 1 ); w.I32( 4 ); w.I64( 0 );  // raw point indices: bulk data at the end of the file (UE 4)
+        }
+        else
+        {
+            w.I32( 1 ); w.I32( 0 );                 // raw point indices (UE 5)
+        }
+        w.Str( "A1F7003559E431EB83122131C8550394" );
+        w.Bool32( true ); w.Bool32( false );
+    }
     w.I32( 1 ); w.I32( 0 ); w.I32( 0 );             // vertex to imported vertex map and the highest imported vertex
     w.I32( 1 );                                     // UV sets
     w.I32( 0 );                                     // skin weight profiles
@@ -307,6 +339,13 @@ static void
 BuildMeshPackage( Int32 legacy, Int32 ue4, Int32 ue5, const SLayout& layout, GUCEF::vector< UInt8 >& bytes )
 {
     CTestPackageWriter writer( legacy, ue4, ue5 );
+    SLayout packageLayout = layout;
+    packageLayout.ue4Package = 0 == ue5;
+    if ( layout.release424 )
+    {
+        writer.customVersions.push_back( CUnrealCustomVersion( CUnrealCustomVersionIds::SkeletalMeshCustomVersion(), 17 ) );
+        writer.customVersions.push_back( CUnrealCustomVersion( CUnrealCustomVersionIds::RecomputeTangentCustomVersion(), 1 ) );
+    }
     const Int32 scriptPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Script/Engine" );
     writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "SkeletalMesh" );
     CTestByteWriter body;
@@ -314,7 +353,7 @@ BuildMeshPackage( Int32 legacy, Int32 ue4, Int32 ue5, const SLayout& layout, GUC
     CTestPropertyWriter props( body, writer.names, writer.ue4, writer.ue5 );
     props.None();
     const Int64 scriptEnd = (Int64) body.Size();
-    WriteSkeletalMeshNative( body, writer.names, layout, true );
+    WriteSkeletalMeshNative( body, writer.names, packageLayout, true );
     writer.AddExport( -2, 0, "SK_Test", body, scriptEnd );
     writer.Build( bytes );
 }
@@ -345,6 +384,8 @@ CheckMesh( const CUnrealSkeletalMesh& mesh, const SLayout& layout )
     // 8 bit weights are widened: 155 * 257 is not 40000 but within one step of it
     const Int32 w0 = v.weights[ 0 ];
     if ( layout.weights16 ? 40000 != w0 : abs( w0 - 40000 ) > 257 )
+        return false;
+    if ( layout.release424 && ( 0 != v.weights[ 8 ] || 0 != v.bones[ 8 ] ) )
         return false;
     if ( v.bones[ 1 ] != 1 || mesh.lods[ 1 ].sections.size() != 1 || mesh.lods[ 1 ].sections[ 0 ].boneMap.size() != 3 || mesh.lods[ 1 ].uvSetCount != 1 )
         return false;
@@ -549,6 +590,165 @@ DumpNode( const CORE::CDataNode& node, UInt32 depth, CORE::CString& text )
 
 /*-------------------------------------------------------------------------*/
 
+/** A vertex of the chunked layout: position, packed tangent basis, four UV sets, colour, then one bone or 8 / 4 bones and weights */
+static void
+WriteChunkedVertex( CTestByteWriter& w, UInt32 chunk, UInt32 i, bool soft, UInt32 influences )
+{
+    const Float32 base = (Float32) ( chunk * 10 + i );
+    w.F32( base ); w.F32( base * 2.0f ); w.F32( base * 3.0f );
+    w.U8( 255 ); w.U8( 128 ); w.U8( 128 ); w.U8( 128 );        // tangent x: +x
+    w.U8( 128 ); w.U8( 255 ); w.U8( 128 ); w.U8( 128 );        // tangent y: +y
+    w.U8( 128 ); w.U8( 128 ); w.U8( 255 ); w.U8( 0 == i % 2 ? 255 : 0 );   // tangent z: +z, the sign in w
+    for ( UInt32 u=0; u<4; ++u )
+    {
+        w.F32( 0 == u ? (Float32) i * 0.25f : 0.0f );
+        w.F32( 0 == u ? 0.5f : 0.0f );
+    }
+    w.U8( 30 ); w.U8( 20 ); w.U8( (UInt8) ( 10 * i ) ); w.U8( 255 );
+    if ( !soft )
+    {
+        w.U8( 1 );
+        return;
+    }
+    for ( UInt32 b=0; b<influences; ++b ) w.U8( b < 2 ? (UInt8) b : 0 );
+    for ( UInt32 b=0; b<influences; ++b ) w.U8( 0 == b ? 155 : ( 1 == b ? 100 : 0 ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** A chunk: 'rigid' rigid and 'soft' soft vertices from 'baseVertex' */
+static void
+WriteChunk( CTestByteWriter& w, UInt32 chunk, UInt32 baseVertex, UInt32 rigid, UInt32 soft, UInt32 influences, UInt32 boneMapCount )
+{
+    w.U8( 0 ); w.U8( 0 );
+    w.U32( baseVertex );
+    w.I32( (Int32) rigid );
+    for ( UInt32 i=0; i<rigid; ++i ) WriteChunkedVertex( w, chunk, i, false, influences );
+    w.I32( (Int32) soft );
+    for ( UInt32 i=0; i<soft; ++i ) WriteChunkedVertex( w, chunk, rigid + i, true, influences );
+    w.I32( (Int32) boneMapCount );
+    for ( UInt32 b=0; b<boneMapCount; ++b ) w.U16( (UInt16) ( b % 3 ) );
+    w.I32( (Int32) rigid ); w.I32( (Int32) soft ); w.I32( 2 );
+    w.I32( 0 ); w.I32( 0 ); w.I32( 0 );             // cloth mapping, physical mesh vertices and normals
+    w.U16( 0xFFFF ); w.U16( 0xFFFF );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** A LOD model of the releases before 4.13: sections that refer to chunks, the indices, the chunks, and the render data */
+static void
+WriteChunkedLod( CTestByteWriter& w, UInt32 influences, bool second, bool last )
+{
+    w.U8( 0 ); w.U8( 0 );
+    const UInt32 sections = second ? 1 : 2;
+    w.I32( (Int32) sections );
+    for ( UInt32 s=0; s<sections; ++s )
+    {
+        w.U8( 0 ); w.U8( 0 );
+        w.U16( (UInt16) s ); w.U16( (UInt16) s );   // material, chunk
+        w.U32( 0 == s ? 0 : 6 ); w.U32( 0 == s && !second ? 2 : 1 );
+        w.U8( 0 );                                  // triangle sorting
+        w.Bool32( false ); w.U16( 0xFFFF ); w.U8( 0xCD );
+    }
+    const UInt16 indices[] = { 0, 1, 2, 2, 1, 3, 4, 5, 6 };
+    const UInt32 indexCount = second ? 3 : 9;
+    w.U8( 2 ); w.I32( 2 ); w.I32( (Int32) indexCount );
+    for ( UInt32 i=0; i<indexCount; ++i ) w.U16( indices[ i ] );
+    w.I32( 2 ); w.U16( 0 ); w.U16( 1 );             // active bones
+    w.I32( (Int32) sections );
+    if ( second )
+        WriteChunk( w, 0, 0, 0, 3, influences, 3 );
+    else
+    {
+        WriteChunk( w, 0, 0, 2, 2, influences, 2 );
+        WriteChunk( w, 1, 4, 0, 3, influences, 2 );
+    }
+    const UInt32 vertices = second ? 3 : 7;
+    w.I32( 0 ); w.U32( vertices );                  // size, vertex count
+    w.I32( 3 ); w.U16( 0 ); w.U16( 1 ); w.U16( 2 ); // required bones
+    w.U32( 0x01 ); w.I32( (Int32) vertices ); w.I32( (Int32) vertices * 4 ); w.I64( 0 );    // raw point indices at the end of the file
+    w.I32( (Int32) vertices );
+    for ( UInt32 i=0; i<vertices; ++i ) w.I32( (Int32) i );
+    w.I32( (Int32) vertices - 1 );
+    w.U32( 1 );                                     // UV sets
+    if ( last )
+        return;
+    // the render data: the GPU skin vertex buffer and the adjacency indices
+    w.U8( 0 ); w.U8( 0 );
+    w.U32( 1 ); w.Bool32( false );
+    if ( 8 == influences ) w.Bool32( false );
+    w.F32( 1.0f ); w.F32( 1.0f ); w.F32( 1.0f ); w.F32( 0.0f ); w.F32( 0.0f ); w.F32( 0.0f );
+    w.I32( 32 ); w.I32( (Int32) vertices ); w.Zero( 32 * vertices );
+    w.U8( 2 ); w.I32( 2 ); w.I32( (Int32) indexCount * 4 ); w.Zero( 2 * indexCount * 4 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+BuildChunkedMeshPackage( UInt32 influences, GUCEF::vector< UInt8 >& bytes )
+{
+    CTestPackageWriter writer( -5, 451, 0 );
+    const Int32 scriptPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Script/Engine" );
+    writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "SkeletalMesh" );
+    CTestByteWriter body;
+    writer.BeginBody( body );
+    CTestPropertyWriter props( body, writer.names, writer.ue4, writer.ue5 );
+    props.None();
+    const Int64 scriptEnd = (Int64) body.Size();
+    body.Bool32( false );
+    body.U8( 0 ); body.U8( 0 );
+    const Float32 bounds[] = { 1.0f, 2.0f, 3.0f, 40.0f, 50.0f, 60.0f, 90.0f };
+    for ( UInt32 i=0; i<7; ++i ) body.F32( bounds[ i ] );
+    body.I32( 2 );                                  // material slots: the material and the shadow casting flag
+    body.I32( -3 ); body.Bool32( true );
+    body.I32( -3 ); body.Bool32( false );
+    const char* boneNames[] = { "root", "spine_01", "head" };
+    body.I32( 3 );
+    for ( UInt32 b=0; b<3; ++b ) { writer.names.WriteName( body, boneNames[ b ] ); body.I32( (Int32) b - 1 ); body.Str( boneNames[ b ] ); }
+    body.I32( 3 );
+    for ( UInt32 b=0; b<3; ++b )
+    {
+        const Float32 pose[] = { 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, (Float32) b * 10.0f, 1.0f, 1.0f, 1.0f };
+        for ( UInt32 i=0; i<10; ++i ) body.F32( pose[ i ] );
+    }
+    body.I32( 3 );
+    for ( UInt32 b=0; b<3; ++b ) { writer.names.WriteName( body, boneNames[ b ] ); body.I32( (Int32) b ); }
+    body.I32( 2 );
+    WriteChunkedLod( body, influences, false, false );
+    WriteChunkedLod( body, influences, true, true );
+    body.Zero( 28 );
+    writer.AddExport( -2, 0, "SK_Test", body, scriptEnd );
+    writer.Build( bytes );
+}
+
+/*-------------------------------------------------------------------------*/
+
+static bool
+CheckChunkedMesh( const CUnrealSkeletalMesh& mesh )
+{
+    if ( mesh.materialSlots.size() != 2 || mesh.skeleton.GetBones().size() != 3 || mesh.lods.size() != 2 || mesh.boundsRadius != 90.0 )
+        return false;
+    const CUnrealSkeletalMesh::SLod& lod0 = mesh.lods[ 0 ];
+    if ( lod0.sections.size() != 2 || lod0.indices.size() != 9 || lod0.indices[ 8 ] != 6 || lod0.requiredBones.size() != 3 || lod0.uvSetCount != 1 )
+        return false;
+    const CUnrealSkeletalMesh::SSection& s0 = lod0.sections[ 0 ];
+    const CUnrealSkeletalMesh::SSection& s1 = lod0.sections[ 1 ];
+    if ( s0.vertices.size() != 4 || s1.vertices.size() != 3 || s1.baseVertexIndex != 4 || s1.materialIndex != 1 || s0.boneMap.size() != 2 || s0.maxInfluences != 2 )
+        return false;
+    // a rigid vertex: one bone with all the weight; a soft vertex: its two bones
+    const CUnrealSkeletalMesh::SVertex& rigid = s0.vertices[ 1 ];
+    const CUnrealSkeletalMesh::SVertex& soft = s0.vertices[ 3 ];
+    if ( rigid.bones[ 0 ] != 1 || rigid.weights[ 0 ] != 65535 || rigid.weights[ 1 ] != 0 || rigid.tangentZ[ 3 ] != -1.0f )
+        return false;
+    if ( soft.position[ 0 ] != 3.0f || soft.position[ 2 ] != 9.0f || soft.bones[ 1 ] != 1 || soft.weights[ 0 ] != 155 * 257 || soft.weights[ 1 ] != 100 * 257 || soft.uv[ 0 ][ 0 ] != 0.75f )
+        return false;
+    if ( soft.tangentX[ 0 ] != 1.0f || fabs( soft.tangentX[ 1 ] ) > 0.01f || soft.tangentZ[ 2 ] != 1.0f || soft.colour[ 0 ] != 30 || soft.colour[ 3 ] != 255 )
+        return false;
+    return mesh.lods[ 1 ].sections.size() == 1 && mesh.lods[ 1 ].sections[ 0 ].vertices.size() == 3 && mesh.GetTriangleCount( 0 ) == 3;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformUnrealMeshTests( void )
 {GUCEF_TRACE;
@@ -582,6 +782,64 @@ PerformUnrealMeshTests( void )
                 if ( !CheckMesh( mesh, layout ) )
                     GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Mesh of version " << v << ", combination " << combination << " has the wrong content" );
                 ASSERT_TRUE( CheckMesh( mesh, layout ) );
+            }
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Mesh: a 4.24 skeletal mesh (cloth LOD byte, no recompute mask, 8 influences of 8 bit, bulk data LOD tail) is read in every layout combination" )
+    try
+    {
+        for ( UInt32 combination=0; combination<6; ++combination )
+        {
+            SLayout layout = SLayout();
+            layout.release424 = true;
+            layout.materialSlotWords = 5 + combination % 3;
+            layout.modelStripFlags = 0 != ( ( combination / 3 ) & 1 );
+            GUCEF::vector< UInt8 > bytes;
+            BuildMeshPackage( -7, 518, 0, layout, bytes );
+            CUnrealSkeletalMesh mesh;
+            CORE::CString problem;
+            const bool ok = ReadMeshFromBytes( bytes, mesh, problem );
+            if ( !ok )
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "4.24 mesh, combination " << combination << ": " << problem );
+            ASSERT_TRUE( ok );
+            ASSERT_TRUE( CheckMesh( mesh, layout ) );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Mesh: a skeletal mesh of the releases before 4.13 (sections that refer to chunks of rigid and soft vertices) is read with 8 and 4 influences" )
+    try
+    {
+        const UInt32 influences[] = { 8, 4 };
+        for ( UInt32 i=0; i<2; ++i )
+        {
+            GUCEF::vector< UInt8 > bytes;
+            BuildChunkedMeshPackage( influences[ i ], bytes );
+            CUnrealSkeletalMesh mesh;
+            CORE::CString problem;
+            const bool ok = ReadMeshFromBytes( bytes, mesh, problem );
+            if ( !ok )
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Chunked mesh with " << influences[ i ] << " influences: " << problem );
+            ASSERT_TRUE( ok );
+            ASSERT_TRUE( CheckChunkedMesh( mesh ) );
+
+            // cut short anywhere in its last part, it fails cleanly
+            for ( size_t cut=bytes.size() - 1; cut + 1200 > bytes.size() && cut > 0; cut -= 7 )
+            {
+                GUCEF::vector< UInt8 > shorter( bytes.begin(), bytes.begin() + (std::ptrdiff_t) cut );
+                CUnrealSkeletalMesh broken;
+                CORE::CString brokenProblem;
+                ReadMeshFromBytes( shorter, broken, brokenProblem );
             }
         }
     }

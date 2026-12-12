@@ -69,6 +69,7 @@ static const SCustomVersionName g_names[] =
     { 0xB0D832E4, 0x1F894F0D, 0xACCF7EB7, 0x36FD4AA2, "BlueprintsObjectVersion" },
     { 0xF2AED0AC, 0x9AFE416F, 0x8664AA7F, 0xFA26D6FC, "NiagaraObjectVersion" },
     { 0xE21E1CAA, 0xAF47425E, 0x89BF6AD4, 0x4C44A8BB, "InstancedStructCustomVersion" },
+    { 0x5579F886, 0x933A4C1F, 0x83BA087B, 0x6361B92F, "RecomputeTangentCustomVersion" },
     { 0, 0, 0, 0, GUCEF_NULL }
 };
 
