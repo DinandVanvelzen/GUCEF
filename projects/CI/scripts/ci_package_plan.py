@@ -33,6 +33,12 @@
 # describes the module to ProjectGenerator without the sources.
 # Needs the whole history of the repository (not a shallow clone).
 #
+# usage: ci_package_plan.py --repo DIR --foreign
+# Prints one line per module of the projects the project depends on (Project.xml <ProjectDependencies>), tab separated:
+# module, interface. The interface is the one the package of the module provides: it is computed in the checkout of
+# that project, found through PROJECT_ROOT_<NAME> or <NAME>_HOME, and is empty when the checkout has no git index.
+# Nothing for a project without dependency projects.
+#
 # usage: ci_package_plan.py --repo DIR --tests --publish MODULE,... --target NAME...
 # Prints one line per test target to run, tab separated: test target, the module it tests.
 #
@@ -40,6 +46,7 @@
 # REPORT is the report.json ci_cell.sh wrote for those tests; a test it does not list counts as failed. Prints one line
 # per module of the targets that is held back, tab separated: module, the failed test targets that hold it back. A module
 # that is not about to be published is listed too: a program that contains it is held back.
+# Test targets are named CI_TARGET_PREFIX (default GUCEF_exe_) and the name of the test.
 import argparse
 import hashlib
 import json
@@ -116,6 +123,66 @@ def read_project(file_name):
     return modules, targets
 
 
+def split_links(modules, name):
+    """What a module links: the packaged modules, directly or not, and the modules built into its own binary."""
+    linked, built_in = set(), set()
+    # (module, whether it is reached without passing through another binary)
+    wanted = [(d, True) for d in modules[name].dependencies]
+    seen = set()
+    while wanted:
+        other, own = wanted.pop()
+        if other not in modules or other == name or (other, own) in seen:
+            continue
+        seen.add((other, own))
+        packaged = modules[other].type in PACKAGED
+        if packaged:
+            linked.add(other)
+        elif own:
+            built_in.add(other)
+        wanted += [(d, own and not packaged) for d in modules[other].dependencies]
+    return linked, built_in
+
+
+def header_specs(directories):
+    return {":(glob)%s/**/%s" % (d, pattern) for d in directories if d != "." for pattern in HEADERS}
+
+
+def interface_of(modules, name, ls_files):
+    """The fingerprint of the public headers of a module and of the modules it links, from 'git ls-files -s'."""
+    linked, _ = split_links(modules, name)
+    directories = set()
+    for part in {name} | linked:
+        directories |= modules[part].public_includes
+    specs = header_specs(directories)
+    listing = ls_files(sorted(specs)) if specs else ""
+    return hashlib.sha256(listing.encode("utf-8")).hexdigest()[:10]
+
+
+def project_root_variable(name):
+    return "PROJECT_ROOT_" + re.sub("[^A-Z0-9]", "_", name.upper())
+
+
+def print_foreign(repo):
+    """The modules of the projects the project depends on, with the interfaces their packages provide."""
+    dependencies = [d.get("Name") for d in ET.parse(os.path.join(repo, "Project.xml")).getroot().findall("ProjectDependencies/ProjectDependency")]
+    for name in dependencies:
+        variable = project_root_variable(name)
+        root = os.environ.get(variable) or os.environ.get(variable[len("PROJECT_ROOT_"):] + "_HOME")
+        if not root or not os.path.isfile(os.path.join(root, "Project.xml")):
+            sys.exit("ci_package_plan: the root of the project %s is not known: set %s" % (name, variable))
+        root = os.path.realpath(root)
+        modules, _ = read_project(os.path.join(root, "Project.xml"))
+        has_index = subprocess.run(("git", "-c", "safe.directory=*", "-C", root, "rev-parse", "--git-dir"),
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+
+        def ls_files(specs):
+            return subprocess.run(("git", "-c", "safe.directory=*", "-C", root, "ls-files", "-s", "--") + tuple(specs),
+                                  check=True, stdout=subprocess.PIPE).stdout.decode("utf-8", "replace")
+        for module in sorted(modules):
+            interface = interface_of(modules, module, ls_files) if has_index and modules[module].type in PACKAGED else ""
+            print("%s\t%s" % (module, interface))
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--repo", required=True)
@@ -123,6 +190,7 @@ def main():
     parser.add_argument("--target", action="append", default=[])
     parser.add_argument("--descriptor")
     parser.add_argument("--publish", default="")
+    parser.add_argument("--foreign", action="store_true")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--tests", action="store_true")
     mode.add_argument("--gate")
@@ -138,6 +206,9 @@ def main():
                 sys.stdout.write(ET.tostring(entry, encoding="unicode"))
                 return
         sys.exit("ci_package_plan: Project.xml has no module %s" % args.descriptor)
+    if args.foreign:
+        print_foreign(repo)
+        return
     if not args.target:
         parser.error("--target is required")
 
@@ -152,23 +223,7 @@ def main():
     modules, targets = read_project(os.path.join(repo, "Project.xml"))
 
     def split(name):
-        """What a module links: the packaged modules, directly or not, and the modules built into its own binary."""
-        linked, built_in = set(), set()
-        # (module, whether it is reached without passing through another binary)
-        wanted = [(d, True) for d in modules[name].dependencies]
-        seen = set()
-        while wanted:
-            other, own = wanted.pop()
-            if other not in modules or other == name or (other, own) in seen:
-                continue
-            seen.add((other, own))
-            packaged = modules[other].type in PACKAGED
-            if packaged:
-                linked.add(other)
-            elif own:
-                built_in.add(other)
-            wanted += [(d, own and not packaged) for d in modules[other].dependencies]
-        return linked, built_in
+        return split_links(modules, name)
 
     needed = {}
 
@@ -205,7 +260,8 @@ def main():
             parts = name.split("_")
             owners = ["_".join(parts[:i]) for i in range(len(parts) - 1, 0, -1)]
             owner = next((o for o in owners if o in modules and modules[o].type in PACKAGED), None)
-            test_target = "GUCEF_exe_" + name
+            test_target = os.environ.get("CI_TARGET_PREFIX") or "GUCEF_exe_"
+            test_target += name
             if owner not in candidates or test_target not in targets:
                 continue
             if not os.path.isdir(os.path.join(repo, "projects/CI/targets/linux64", test_target)):
@@ -247,9 +303,6 @@ def main():
                 print("%s\t%s" % (name, ",".join(sorted(reasons))))
         return
 
-    def header_specs(directories):
-        return {":(glob)%s/**/%s" % (d, pattern) for d in directories if d != "." for pattern in HEADERS}
-
     def public_headers(names):
         directories = set()
         for name in names:
@@ -270,9 +323,7 @@ def main():
                 inputs |= modules[part].source_directories
                 inputs |= header_specs(modules[part].used_includes)
             inputs |= public_headers(linked)
-            specs = public_headers({name} | linked)
-            listing = git("ls-files", "-s", "--", *sorted(specs)) if specs else ""
-            known[name] = (inputs, hashlib.sha256(listing.encode("utf-8")).hexdigest()[:10])
+            known[name] = (inputs, interface_of(modules, name, lambda specs: git("ls-files", "-s", "--", *specs)))
         return known[name]
 
     for argument in args.target:

@@ -34,14 +34,15 @@ def changed_files_since_commit(before):
     """Files changed between a known previous commit and HEAD, None when the commit is not available."""
     if not before or set(before) == {"0"}:
         return None
-    r = subprocess.run(["git", "diff", "--name-only", before, "HEAD"], capture_output=True, text=True)
+    # --relative: paths relative to the current dir, the root of the project, which may be a subdir of the repository
+    r = subprocess.run(["git", "diff", "--name-only", "--relative", before, "HEAD"], capture_output=True, text=True)
     if r.returncode != 0:
         return None
     return sorted({line.strip() for line in r.stdout.splitlines() if line.strip()})
 
 
 def changed_files(hours):
-    out = subprocess.run(["git", "log", "--since=%s hours ago" % hours, "--name-only", "--pretty=format:"],
+    out = subprocess.run(["git", "log", "--since=%s hours ago" % hours, "--name-only", "--relative", "--pretty=format:"],
                          capture_output=True, text=True, check=True).stdout
     return sorted({line.strip() for line in out.splitlines() if line.strip()})
 
@@ -104,8 +105,9 @@ def main():
     files = changed_files_since_commit(os.environ.get("CI_BEFORE", ""))
     if files is None:
         files = changed_files(os.environ.get("CI_SINCE_HOURS", "25"))
-    # Files shared by every product (build system, CI definition) rebuild everything
-    everything = force or any(f.startswith(("projects/CMake/", "projects/CI/", ".forgejo/")) for f in files)
+    # Files shared by every product (build system, CI definition) rebuild everything: the path prefixes of CI_GLOBAL_PATHS
+    global_paths = tuple(env_list("CI_GLOBAL_PATHS")) or ("projects/CMake/", "projects/CI/", ".forgejo/")
+    everything = force or any(f.startswith(global_paths) for f in files)
 
     only_std = set(env_list("CI_CPP_STANDARDS"))
     only_tc = set(env_list("CI_TOOLCHAINS"))
@@ -120,10 +122,15 @@ def main():
             print("WARNING: toolchain '%s' in CI_TOOLCHAINS is disabled (no runner)" % name, file=sys.stderr)
 
     # A product depends on the same sources on every platform: the lists of all its platforms are combined,
-    # since the list of a platform can be empty when its module definitions come from another platform
+    # since the list of a platform can be empty when its module definitions come from another platform.
+    # A platform list holds only what that platform adds; the paths every platform shares are in the list
+    # of the platform dir 'all' next to it
     globs_by_name = {}
     for p in products:
-        globs_by_name.setdefault(p["name"], set()).update(read_globs(p["globpaths"]))
+        globs = globs_by_name.setdefault(p["name"], set())
+        globs.update(read_globs(p["globpaths"]))
+        platform_dir = os.path.dirname(os.path.dirname(p["globpaths"]))
+        globs.update(read_globs(os.path.join(os.path.dirname(platform_dir), "all", p["name"], "globpaths.txt")))
 
     affected = []
     for p in products:

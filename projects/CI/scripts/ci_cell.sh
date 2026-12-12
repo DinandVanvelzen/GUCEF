@@ -20,7 +20,8 @@
 # The cell exits non-zero when any product failed.
 
 set -u
-REPO_ROOT="${GITHUB_WORKSPACE:-$(pwd)}"
+# CI_PROJECT_DIR: the root of the project that is built, when that is a subdir of the repository (GITHUB_WORKSPACE)
+REPO_ROOT="${CI_PROJECT_DIR:-${GITHUB_WORKSPACE:-$(pwd)}}"
 cd "${REPO_ROOT}" || exit 1
 source "$(dirname "${BASH_SOURCE[0]}")/ci_names.sh"
 MATRIX_DIR="${CI_MATRIX_DIR:-projects/CI/matrix}"

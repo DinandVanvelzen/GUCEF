@@ -58,19 +58,29 @@
 #   CI_DEB_KEEP_DIR      keeps a copy of every package that is made there. A dry run also writes the apt index and the
 #                        package set there, which makes it a package feed a build can use
 #   CI_DEB_SKIP_TESTS=1  only with a dry run: builds the packages without running tests
+#   CI_PROJECT_DIR       root of the project that is built, when that is a subdir of the repository (GITHUB_WORKSPACE)
+#   CI_SET_NAME          name of the package sets in the generic registry (default gucef-set)
+#   CI_TARGET_PREFIX, CI_PACKAGE_PREFIX, CI_PACKAGE_KEEP_PREFIXES, CI_VENDOR   the naming of the project (ci_names.sh)
+# A project that depends on other projects (Project.xml <ProjectDependencies>, such as a project built on GUCEF) packages
+# only its own modules. The modules of the projects it depends on come from their own packages: a package of the project
+# depends on them by their names and by the interface the checkout of that project gives them (ci_package_plan.py
+# --foreign), and gucef-cmake-dev is that of GUCEF. The helpers come from the GUCEF tree of this script.
 # Writes distribution=<name>, manifest=<JSON: for each program of CI_IMAGES, the packages (<name>_<version>) it needs>
 # and blocked=<JSON: for each program a failed test concerns, those tests; such a program is in the manifest only when
 # it was published anyway> to GITHUB_OUTPUT. A target that fails does not stop
 # the others; the exit code is non-zero when any build, upload or test failed.
 
 set -u
-REPO_ROOT="${GITHUB_WORKSPACE:-$(pwd)}"
+REPO_ROOT="${CI_PROJECT_DIR:-${GITHUB_WORKSPACE:-$(pwd)}}"
 cd "${REPO_ROOT}" || exit 1
-source "$(dirname "${BASH_SOURCE[0]}")/ci_names.sh"
-source "$(dirname "${BASH_SOURCE[0]}")/ci_package_common.sh"
+SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# the GUCEF tree of this script, which holds the helpers
+CI_TOOLS_ROOT="$(cd "${SCRIPTS_DIR}/../../.." && pwd)"
+source "${SCRIPTS_DIR}/ci_names.sh"
+source "${SCRIPTS_DIR}/ci_package_common.sh"
 MATRIX_DIR="${CI_MATRIX_DIR:-projects/CI/matrix}"
 TARGET_LIST_DIR="${CI_TARGET_LIST_DIR:-projects/CI/targets/linux64}"
-STAGE_SCRIPT="${REPO_ROOT}/infra/k3s/gucef_service/scripts/stage_install.sh"
+STAGE_SCRIPT="${CI_TOOLS_ROOT}/infra/k3s/gucef_service/scripts/stage_install.sh"
 DRY_RUN="${CI_DEB_DRY_RUN:-}"
 
 DISTRIBUTION="${CI_DEB_DISTRIBUTION:-$(. /etc/os-release 2>/dev/null && echo "${VERSION_CODENAME:-}")}"
@@ -110,6 +120,11 @@ fi
 for tool in cmake ninja patchelf dpkg-deb objcopy readelf python3; do
     command -v "${tool}" >/dev/null || { echo "Debian packages: ${tool} is not installed"; exit 1; }
 done
+# the modules of the projects this one depends on: not packaged here
+ci_load_foreign_modules "${REPO_ROOT}" "${SCRIPTS_DIR}/ci_package_plan.py" || { echo "Debian packages: the modules of the dependency projects could not be read"; exit 1; }
+DEPENDENT_PROJECT=false
+[ ${#CI_FOREIGN_MODULES[@]} -gt 0 ] && DEPENDENT_PROJECT=true
+
 # the targets share most of their libraries: ccache compiles each source once
 LAUNCHER=()
 if command -v ccache >/dev/null; then
@@ -119,7 +134,7 @@ fi
 # ---------------------------------------------------------------------------
 # The targets: those of CI_PACKAGES and those behind CI_IMAGES. One line each: target, service file or '-'
 # ---------------------------------------------------------------------------
-SELECTION="$(CI_PACKAGES="${CI_PACKAGES:-}" CI_IMAGES="${CI_IMAGES:-}" python3 -I "$(dirname "${BASH_SOURCE[0]}")/ci_select_targets.py" "${MATRIX_DIR}/images.json" "${TARGET_LIST_DIR}")" || exit 1
+SELECTION="$(CI_PACKAGES="${CI_PACKAGES:-}" CI_IMAGES="${CI_IMAGES:-}" CI_TARGET_PREFIX="${CI_TARGET_PREFIX}" python3 -I "${SCRIPTS_DIR}/ci_select_targets.py" "${MATRIX_DIR}/images.json" "${TARGET_LIST_DIR}")" || exit 1
 [ -n "${SELECTION}" ] || { echo "Debian packages: nothing selected"; exit 0; }
 
 SCRATCH=false
@@ -196,6 +211,9 @@ read_plan()
     SOURCE_VERSION=()
     INTERFACE=()
     KIND=()
+    for module in "${!CI_FOREIGN_INTERFACE[@]}"; do
+        INTERFACE["$(ci_package_name "${module}")"]="${CI_FOREIGN_INTERFACE[${module}]}"
+    done
     while IFS=$'\t' read -r target module version interface kind; do
         [ "${target}" = "$1" ] || continue
         package="$(ci_package_name "${module}")"
@@ -208,7 +226,8 @@ read_plan()
             *) PLANNED+=( "${package}" "${package}-dev" ) ;;
         esac
     done <<< "${PLAN}"
-    if [ ${#PLANNED[@]} -gt 0 ]; then
+    # a project that depends on GUCEF uses the build files package of GUCEF
+    if [ ${#PLANNED[@]} -gt 0 ] && ! ${DEPENDENT_PROJECT}; then
         SOURCE_VERSION["${BUILD_FILES_PACKAGE}"]="${BUILD_FILES_VERSION}"
         PLANNED+=( "${BUILD_FILES_PACKAGE}" )
     fi
@@ -257,7 +276,12 @@ build_deb()
         depends="${depends:+${depends}, }${module}"
     done
     for module in $(echo "${linked}" | sort -u); do
-        depends="${depends:+${depends}, }${module}-abi-${INTERFACE[${module}]}"
+        if [ -n "${INTERFACE[${module}]:-}" ]; then
+            depends="${depends:+${depends}, }${module}-abi-${INTERFACE[${module}]}"
+        else
+            # a module of another project whose checkout gives no interface: by name only
+            depends="${depends:+${depends}, }${module}"
+        fi
     done
     [ -n "${system}" ] && depends="${depends:+${depends}, }${system}"
     local provides=""
@@ -274,7 +298,7 @@ pack_deb()
         echo "Package: ${package}"
         echo "Version: ${version}"
         echo "Architecture: ${ARCH}"
-        echo "Maintainer: GUCEF CI"
+        echo "Maintainer: ${CI_VENDOR} CI"
         [ -n "${depends}" ] && echo "Depends: ${depends}"
         [ -n "${provides}" ] && echo "Provides: ${provides}"
         echo "Section: devel"
@@ -381,7 +405,7 @@ make_dev()
             mkdir -p "${share}/data"
             cp -a "${devstage}/share/gucef/data/${module}" "${share}/data/" || return 1
         fi
-        python3 -I "${REPO_ROOT}/projects/CI/scripts/ci_package_plan.py" --repo "${REPO_ROOT}" --descriptor "${module}" \
+        python3 -I "${SCRIPTS_DIR}/ci_package_plan.py" --repo "${REPO_ROOT}" --descriptor "${module}" \
             > "${share}/modules/${module}/ModuleInfo.xml" || return 1
         for dependency in $(cmake_dependencies "${config}" | sort -u); do
             depends="${depends}, $(ci_package_name "${dependency}")-dev"
@@ -390,14 +414,14 @@ make_dev()
         echo "${dev}: the build installed no CMake package for ${module}"
         return 1
     fi
-    pack_deb "${dev}" "${version}" "${tree}" "${depends}" "" "GUCEF ${module}: headers, CMake package and debug symbols"
+    pack_deb "${dev}" "${version}" "${tree}" "${depends}" "" "${CI_VENDOR} ${module}: headers, CMake package and debug symbols"
 }
 
 # make_build_files: the package with the build files the CMake packages need
 make_build_files()
 {
     local tree root
-    if have "${BUILD_FILES_PACKAGE}"; then
+    if ${DEPENDENT_PROJECT} || have "${BUILD_FILES_PACKAGE}"; then
         return 0
     fi
     tree="${WORK}/tree-${BUILD_FILES_PACKAGE}"
@@ -434,7 +458,7 @@ make_module()
     split_debug "${tree}" "${debug}" || return 1
     local linked
     linked="$(module_depends "${stage}" "${package}" "${files[@]}")"
-    build_deb "${stage}" "${package}" "${tree}" "GUCEF module ${stem}" "${linked}" "${linked}" || return 1
+    build_deb "${stage}" "${package}" "${tree}" "${CI_VENDOR} module ${stem}" "${linked}" "${linked}" || return 1
     make_dev "${stem}" "${package}" "${devstage}" "${debug}" ${plugin} || return 1
     rm -rf "${debug}"
 }
@@ -470,7 +494,7 @@ make_program()
 {
     local target="$1" service="$2" program package build stage devstage debug tree root file name dir extra extra_name extra_package planned
     local stage_args extras=() modules="" files=()
-    program="${target#GUCEF_exe_}"
+    program="${target#"${CI_TARGET_PREFIX}"}"
     package="$(ci_package_name "${target}")"
     build="${BUILD_ROOT}/${target}"
     stage="${WORK}/stage-${package}"
@@ -501,6 +525,8 @@ make_program()
             # a link of --plugin-links into plugins/ is not a module of its own
             [ -e "${file}" ] || continue
             [ "${dir}" = "lib" ] && [ -e "${stage}/plugins/${file##*/}" ] && continue
+            # a module of another project is a package of that project
+            [ -n "${CI_FOREIGN_MODULES[$(stem_of "${file}")]:-}" ] && continue
             make_module "${stage}" "${dir}" "$(stem_of "${file}")" "${devstage}" || return 1
         done
     done
@@ -528,7 +554,7 @@ make_program()
             ln -s "${PREFIX}/${extra_package}/bin/${extra_name}" "${tree}/usr/bin/${extra_package}"
             local extra_linked
             extra_linked="$(module_depends "${stage}" "${extra_package}" "${root}/bin/${extra_name}")"
-            build_deb "${stage}" "${extra_package}" "${tree}" "${extra_name} of GUCEF" "${extra_linked}" "${extra_linked}" || return 1
+            build_deb "${stage}" "${extra_package}" "${tree}" "${extra_name} of ${CI_VENDOR}" "${extra_linked}" "${extra_linked}" || return 1
             make_dev "${extra_name}" "${extra_package}" "${devstage}" "${debug}" || return 1
             rm -rf "${debug}"
         fi
@@ -563,7 +589,7 @@ make_program()
     local linked
     linked="$(module_depends "${stage}" "${package}" "${files[@]}")"
     modules="${modules}${linked}"
-    build_deb "${stage}" "${package}" "${tree}" "${program} of GUCEF" "${modules}" "${linked}" || return 1
+    build_deb "${stage}" "${package}" "${tree}" "${program} of ${CI_VENDOR}" "${modules}" "${linked}" || return 1
     make_dev "${program}" "${package}" "${devstage}" "${debug}" || return 1
     rm -rf "${stage}" "${devstage}" "${debug}"
 }
@@ -583,11 +609,14 @@ while read -r target service; do
         PLAN_ARGS+=( --target "${target}" )
     fi
 done <<< "${SELECTION}"
-PLAN="$(python3 -I "$(dirname "${BASH_SOURCE[0]}")/ci_package_plan.py" --repo "${REPO_ROOT}" "${PLAN_ARGS[@]}")" \
+PLAN="$(python3 -I "${SCRIPTS_DIR}/ci_package_plan.py" --repo "${REPO_ROOT}" "${PLAN_ARGS[@]}")" \
     || { echo "Debian packages: the packages could not be determined"; exit 1; }
-BUILD_FILES_VERSION="$(git -c safe.directory='*' log -1 --format='0.1.0+%ct.g%h' --abbrev=12 -- ':(glob)projects/CMake/*.cmake' \
-    projects/CMake/Utils projects/CMake/Templates projects/CMake/ProjectGenTemplates common/include common/test/include projects/CI/scripts/ci_deb.sh)"
-[ -n "${BUILD_FILES_VERSION}" ] || { echo "Debian packages: no commit touches the build files"; exit 1; }
+BUILD_FILES_VERSION=""
+if ! ${DEPENDENT_PROJECT}; then
+    BUILD_FILES_VERSION="$(git -c safe.directory='*' log -1 --format='0.1.0+%ct.g%h' --abbrev=12 -- ':(glob)projects/CMake/*.cmake' \
+        projects/CMake/Utils projects/CMake/Templates projects/CMake/ProjectGenTemplates common/include common/test/include projects/CI/scripts/ci_deb.sh)"
+    [ -n "${BUILD_FILES_VERSION}" ] || { echo "Debian packages: no commit touches the build files"; exit 1; }
+fi
 
 # what the feed holds. A dry run compares with nothing and so builds everything
 if [ -z "${DRY_RUN}" ]; then
@@ -636,8 +665,8 @@ done <<< "${SELECTION}"
 awk -F'\t' 'NR == FNR { if ($4 == "true") tool[$1] = 1; next } { OFS = "\t"; if ($1 in tool) $4 = "true"; print }' \
     "${WORK}/set.tsv" "${WORK}/set.tsv" | sort -u > "${WORK}/set.sorted" && mv "${WORK}/set.sorted" "${WORK}/set.tsv"
 
-SET_SCRIPT="${REPO_ROOT}/projects/CI/scripts/ci_package_set.py"
-SET_URL="${SERVER%/}/api/packages/${OWNER}/generic/gucef-set"
+SET_SCRIPT="${SCRIPTS_DIR}/ci_package_set.py"
+SET_URL="${SERVER%/}/api/packages/${OWNER}/generic/${CI_SET_NAME:-gucef-set}"
 HAVE_LATEST_SET=false
 if [ -z "${DRY_RUN}" ] && ! ${SCRATCH}; then
     code="$(curl -s -o "${WORK}/latest.xml" -w '%{http_code}' --max-time 120 -H @"${WORK}/header" "${SET_URL}/latest-${DISTRIBUTION}/set.xml")"
@@ -764,7 +793,7 @@ mkdir -p "${REPORT_ROOT}/packages"
 OWNER="${OWNER}" DISTRIBUTION="${DISTRIBUTION}" ARCH="${ARCH}" SCRATCH="${SCRATCH}" PUBLISH_FAILED="${PUBLISH_FAILED}" \
 JOB_FAILED="$([ -n "${FAILED}" ] || ${TESTS_FAILED} && echo true || echo false)" \
 RUN_ID="${CI_RUN_ID:-}" COMMIT="${CI_SHA:-${GITHUB_SHA:-}}" REF="${REF}" \
-python3 -I "$(dirname "${BASH_SOURCE[0]}")/ci_package_report.py" "${REPORT_ROOT}/packages/report.json" "${WORK}/packages.tsv" "${WORK}/programs.tsv"
+python3 -I "${SCRIPTS_DIR}/ci_package_report.py" "${REPORT_ROOT}/packages/report.json" "${WORK}/packages.tsv" "${WORK}/programs.tsv"
 ci_upload_report "${CI_REPORT_UPLOAD_URL:-}" "${REPORT_TOKEN}" "${CI_RUN_ID:-local}-packages" "${WORK}" \
     "${REPORT_ROOT}/packages/report.json" "${REPORT_ROOT}/packages/"*.log.gz
 
