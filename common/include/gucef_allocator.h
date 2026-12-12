@@ -49,6 +49,11 @@
 #define GUCEF_CPP_H
 #endif /* GUCEF_CPP_H ? */
 
+#ifndef GUCEF_SFINAE_H
+#include "gucef_SFINAE.h"
+#define GUCEF_SFINAE_H
+#endif /* GUCEF_SFINAE_H ? */
+
 #ifndef GUCEF_MEMORY_H
 #include "gucef_memory.h"       
 #define GUCEF_MEMORY_H
