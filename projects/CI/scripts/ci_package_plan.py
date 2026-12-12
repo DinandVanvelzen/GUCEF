@@ -281,7 +281,10 @@ def main():
             for test_target in sorted(tests):
                 print("%s\t%s" % (test_target, tests[test_target]))
             return
+        # a test target passed when its own product did, or when its test application passed in a product that built
+        # several of them (CELL_PRODUCT_TARGETS of ci_cell.sh)
         passed = set()
+        prefix = os.environ.get("CI_TARGET_PREFIX") or "GUCEF_exe_"
         try:
             with open(args.gate, encoding="utf-8") as f:
                 for product in json.load(f)["products"]:
@@ -289,6 +292,12 @@ def main():
                               for t in product.get("tests", []))
                     if product.get("status") == "ok" and not bad:
                         passed.add(product.get("name"))
+                    for t in product.get("tests", []):
+                        app = t.get("name", "")
+                        if app.endswith("_d"):
+                            app = app[:-2]
+                        if t.get("status") == "ok" and not t.get("failedCases"):
+                            passed.add(prefix + app)
         except (OSError, ValueError, KeyError) as e:
             print("ci_package_plan: no usable test report, every test counts as failed: %s" % e, file=sys.stderr)
         failed = {}

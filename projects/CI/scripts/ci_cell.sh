@@ -5,9 +5,15 @@
 #   CELL_MODE            'build' (default): configure and build; 'test': also run the built test applications
 #   CELL_REPORT_DIR      root of the reports (default ci-report): <root>/<cell>/report.json and <product>.log.gz
 #   CELL_TEST_TIMEOUT    seconds per test application (default 300)
+#   GUCEF_TEST_SELECT    the test cases that run (common/test/include/gucef_test_framework.h); default functional,short:
+#                        the performance and long running cases do not run in the matrix
 #   CELL_BUILD_JOBS      parallel build jobs (default: the build tool's default)
 #   CELL_BUILD_ROOT      build directories <root>/<cell>/<product> (default common/bin)
 #   CELL_CLEAN_BUILDS    1: removes the build directory of a product once it is done
+#   CELL_PRODUCT_TARGETS space separated <product>=<target>,<target>...: of such a product only these CMake targets are
+#                        built, each one that can be (the build keeps going past a failed target), and in test mode
+#                        only the test applications among them run, also when another one failed to build. A listed
+#                        test application that was not built counts as failed
 #   CI_MATRIX_DIR        directory with products.json and test-skip.txt (default projects/CI/matrix)
 #   CI_RUN_ID            id of the CI run, part of the report package version
 #   CI_REPORT_UPLOAD_URL base URL of a Forgejo generic package registry, for example
@@ -36,6 +42,7 @@ case "${CELL_MODE}" in
     *) echo "Unknown CELL_MODE '${CELL_MODE}', expected build or test"; exit 1 ;;
 esac
 TEST_TIMEOUT="${CELL_TEST_TIMEOUT:-300}"
+export GUCEF_TEST_SELECT="${GUCEF_TEST_SELECT:-functional,short}"
 LOG_TAIL_LINES=200
 TEST_LOG_TAIL_LINES=50
 
@@ -93,15 +100,28 @@ run_logged()
     return "${PIPESTATUS[0]}"
 }
 
-# Runs the test applications of one product build. Writes one line per application to <work>/<product>.tests:
-# name, status, exit code, seconds, directory with its results (tab separated). Returns non-zero when any failed.
+# targets_of <product>: the CMake targets CELL_PRODUCT_TARGETS lists for the product, space separated; empty: all
+targets_of()
+{
+    local entry
+    for entry in ${CELL_PRODUCT_TARGETS:-}; do
+        if [ "${entry%%=*}" = "$1" ]; then
+            echo "${entry#*=}" | tr ',' ' '
+            return
+        fi
+    done
+}
+
+# Runs the test applications of one product build, or when a list of targets is given only the test applications in
+# it. Writes one line per application to <work>/<product>.tests: name, status, exit code, seconds, directory with its
+# results (tab separated). Returns non-zero when any failed.
 run_tests()
 {
-    local product="$1" build_abs="$2" log="$3"
+    local product="$1" build_abs="$2" log="$3" listed="${4:-}"
     local records="${WORK_DIR}/${product}.tests"
-    local any_failed=0 exe app name dir start rc status
+    local any_failed=0 exe app name dir start rc status ran=" " wanted
     : > "${records}"
-    if [ ! -d "${build_abs}/bin" ]; then
+    if [ ! -d "${build_abs}/bin" ] && [ -z "${listed}" ]; then
         echo "No bin directory in ${build_abs}: no test applications" | tee -a "${log}"
         return 0
     fi
@@ -109,6 +129,10 @@ run_tests()
         [ -f "${exe}" ] && [ -x "${exe}" ] || continue
         app="$(basename "${exe}")"
         name="${app%_d}"
+        if [ -n "${listed}" ] && [[ " ${listed} " != *" ${name} "* ]]; then
+            continue
+        fi
+        ran="${ran}${name} "
         if [[ "${SKIP_APPS}" == *" ${name} "* ]]; then
             echo "=== test ${app}: skipped (test-skip.txt)" | tee -a "${log}"
             printf '%s\t%s\t%s\t%s\t%s\n' "${app}" "skipped" "0" "0" "" >> "${records}"
@@ -135,6 +159,13 @@ run_tests()
         echo "=== test ${app}: ${status} (exit code ${rc}, $((SECONDS - start)) s)" | tee -a "${log}"
         printf '%s\t%s\t%s\t%s\t%s\n' "${app}" "${status}" "${rc}" "$((SECONDS - start))" "${dir}" >> "${records}"
     done
+    for wanted in ${listed}; do
+        case "${wanted}" in *TestApp) ;; *) continue ;; esac
+        [[ "${ran}" == *" ${wanted} "* ]] || [[ "${SKIP_APPS}" == *" ${wanted} "* ]] && continue
+        echo "=== test ${wanted}: failed (not built)" | tee -a "${log}"
+        printf '%s\t%s\t%s\t%s\t%s\n' "${wanted}" "failed" "127" "0" "" >> "${records}"
+        any_failed=1
+    done
     return ${any_failed}
 }
 
@@ -158,15 +189,22 @@ for product in ${CELL_PRODUCTS}; do
         run_logged "${log}" cmake -S "${project}" -B "${build_dir}" ${GENERATOR} -DCMAKE_BUILD_TYPE="${CELL_BUILD_TYPE}" \
                    ${CELL_CPP_STANDARD:+-DCMAKE_CXX_STANDARD="${CELL_CPP_STANDARD}"} ${COMPILER_ARGS} ${EXTRA_ARGS}
         rc=$?
+        build_targets="$(targets_of "${product}")"
         if [ ${rc} -eq 0 ]; then
             phase="build"
-            run_logged "${log}" cmake --build "${build_dir}" ${PARALLEL}
+            if [ -n "${build_targets}" ]; then
+                keep_going=( -- -k ); [ -n "${GENERATOR}" ] && keep_going=( -- -k 0 )
+                run_logged "${log}" cmake --build "${build_dir}" ${PARALLEL} --target ${build_targets} "${keep_going[@]}"
+            else
+                run_logged "${log}" cmake --build "${build_dir}" ${PARALLEL}
+            fi
             rc=$?
         fi
-        if [ ${rc} -eq 0 ] && [ "${CELL_MODE}" = "test" ]; then
-            phase="test"
-            run_tests "${product}" "${build_dir}" "${log}"
-            rc=$?
+        if [ "${CELL_MODE}" = "test" ] && { [ ${rc} -eq 0 ] || { [ "${phase}" = "build" ] && [ -n "${build_targets}" ]; }; }; then
+            [ ${rc} -eq 0 ] && phase="test"
+            run_tests "${product}" "${build_dir}" "${log}" "${build_targets}"
+            test_rc=$?
+            [ ${rc} -eq 0 ] && rc=${test_rc}
         fi
     fi
     echo "::endgroup::"

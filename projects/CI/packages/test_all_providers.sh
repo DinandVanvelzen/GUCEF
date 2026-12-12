@@ -1,7 +1,9 @@
 #!/bin/bash
 # Runs the tests of every package provider plugin of ProjectGenerator (debian, conan, rpm, nuget, cargo) against a package
 # server that runs on this machine: each test makes packages, serves them (a static http server, or conan_server) and runs
-# update, fetch and status through projects/CI/scripts/gucef_packages.sh. Nothing is published and no secret is used. No root.
+# update, fetch and status through projects/CI/scripts/gucef_packages.sh. Nothing is published and no secret is used. No
+# root, apart from installing cmake and ninja-build with apt where they are missing and ProjectGenerator has to be built
+# (Debian based CI images).
 #
 # usage: test_all_providers.sh [provider...]       (default: all of them)
 # Environment:
@@ -62,11 +64,20 @@ if ! tool_ready; then
         echo "${PROJECTGENERATOR_DIR} has no ProjectGenerator with the five package plugins and PACKAGE_TESTS_NO_BUILD is set"
         exit 1
     fi
+    need=""
+    command -v cmake >/dev/null || need="${need} cmake"
+    command -v ninja >/dev/null || need="${need} ninja-build"
+    if [ -n "${need}" ]; then
+        echo "Installing:${need}"
+        SUDO=""; [ "$(id -u)" -ne 0 ] && SUDO="sudo"
+        ${SUDO} apt-get update -qq && ${SUDO} apt-get install -y -qq ${need} >/dev/null || { echo "Could not install${need}"; exit 1; }
+    fi
     echo "Building ProjectGenerator in ${PROJECTGENERATOR_DIR}"
     cmake -G Ninja -S "${GUCEF_HOME}/projects/CMake/targets/GUCEF_exe_ProjectGenerator" -B "${PROJECTGENERATOR_DIR}" \
         -DCMAKE_BUILD_TYPE=debug -DBUILD_SHARED_LIBS=ON -DCMAKE_POLICY_VERSION_MINIMUM=3.5 > "${LOG_DIR}/build-configure.log" 2>&1 \
         && ninja -C "${PROJECTGENERATOR_DIR}" > "${LOG_DIR}/build.log" 2>&1 \
-        || { echo "The build of ProjectGenerator failed, see ${LOG_DIR}/build-configure.log and build.log"; tail -n 30 "${LOG_DIR}/build.log" 2>/dev/null; exit 1; }
+        || { echo "The build of ProjectGenerator failed, see ${LOG_DIR}/build-configure.log and build.log"
+             tail -n 30 "${LOG_DIR}/build-configure.log" "${LOG_DIR}/build.log" 2>/dev/null; exit 1; }
     tool_ready || { echo "ProjectGenerator was built but lacks a package plugin"; exit 1; }
 fi
 
