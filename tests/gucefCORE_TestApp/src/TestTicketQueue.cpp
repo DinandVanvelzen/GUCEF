@@ -388,6 +388,68 @@ PerformTicketQueueTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
+    // Test 10: in the fair order owners take turns, and an owner that was served goes behind those that waited
+    GUCEF_TESTFW_TESTCASE( "Test 10: fair order takes turns across owners" )
+        try
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Test 10: fair order takes turns across owners" );
+            CORE::CTicketQueue queue( 1 );
+            queue.SetOrder( CORE::CTicketQueue::ORDER_FAIR );
+            ASSERT_TRUE( CORE::CTicketQueue::ORDER_FAIR == queue.GetOrder() );
+
+            // the chatty owner a joins three times before b and c join once
+            CORE::UInt64 a1 = queue.Join( CORE::CString::Empty, CORE::CString( "a1" ), CORE::CString( "a" ), 0 );
+            CORE::UInt64 a2 = queue.Join( CORE::CString::Empty, CORE::CString( "a2" ), CORE::CString( "a" ), 0 );
+            CORE::UInt64 a3 = queue.Join( CORE::CString::Empty, CORE::CString( "a3" ), CORE::CString( "a" ), 0 );
+            CORE::UInt64 b1 = queue.Join( CORE::CString::Empty, CORE::CString( "b1" ), CORE::CString( "b" ), 0 );
+            CORE::UInt64 c1 = queue.Join( CORE::CString::Empty, CORE::CString( "c1" ), CORE::CString( "c" ), 0 );
+
+            CORE::CTicketQueue::TEntryVector entries;
+            queue.GetEntries( entries );
+            ASSERT_EQUAL( 5, entries.size() );
+            ASSERT_TRUE( entries[ 0 ].ticket == a1 && entries[ 1 ].ticket == b1 && entries[ 2 ].ticket == c1 &&
+                         entries[ 3 ].ticket == a2 && entries[ 4 ].ticket == a3 );
+
+            ASSERT_FALSE( queue.TryEnter( b1 ) );
+            ASSERT_TRUE( queue.TryEnter( a1 ) );
+            queue.Exit();
+            // a was served: b and c are ahead of its next one
+            ASSERT_EQUAL( 2, queue.CountAhead( a2 ) );
+            ASSERT_TRUE( queue.TryEnter( b1 ) );
+            queue.Exit();
+            ASSERT_TRUE( queue.TryEnter( c1 ) );
+            queue.Exit();
+            ASSERT_TRUE( queue.TryEnter( a2 ) );
+            queue.Exit();
+
+            // a higher priority goes first, whoever waits
+            CORE::UInt64 d1 = queue.Join( CORE::CString::Empty, CORE::CString( "d1" ), CORE::CString( "d" ), 2 );
+            CORE::UInt32 position = 0;
+            CORE::UInt32 length = 0;
+            ASSERT_TRUE( queue.GetPosition( d1, position, length ) );
+            ASSERT_EQUAL( 1, position );
+            ASSERT_EQUAL( 2, length );
+            ASSERT_FALSE( queue.TryEnter( a3 ) );
+            ASSERT_TRUE( queue.TryEnter( d1 ) );
+            queue.Exit();
+            ASSERT_TRUE( queue.TryEnter( a3 ) );
+            queue.Exit();
+            ASSERT_EQUAL( 0, queue.GetLength() );
+            ASSERT_EQUAL( 0, queue.GetRunning() );
+
+            // in the first come order owner and priority change nothing
+            CORE::CTicketQueue plain( 1 );
+            CORE::UInt64 p1 = plain.Join( CORE::CString::Empty, CORE::CString( "p1" ), CORE::CString( "a" ), 0 );
+            CORE::UInt64 p2 = plain.Join( CORE::CString::Empty, CORE::CString( "p2" ), CORE::CString( "b" ), 5 );
+            ASSERT_FALSE( plain.TryEnter( p2 ) );
+            ASSERT_TRUE( plain.TryEnter( p1 ) );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
     CORE::CLogStreamScope::FlushLogs();
 }
 

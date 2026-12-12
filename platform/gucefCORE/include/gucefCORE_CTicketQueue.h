@@ -82,10 +82,26 @@ class GUCEF_CORE_PUBLIC_CPP CITicketFilter
  *  with a filter whether others have waited longer; it then takes its ticket out with Leave().
  *
  *  No call blocks: a waiter polls at a pace of its own and can report its position meanwhile.
+ *
+ *  The order of the waiters is ORDER_FIRST_COME (the default): the order of joining. In ORDER_FAIR each waiter also has
+ *  an owner (who it waits for: a person, a conversation) and a priority, and the waiters are ranked by:
+ *    1. priority, higher first;
+ *    2. round: the n-th waiting ticket of an owner is in round n (from 0), so owners take turns;
+ *    3. the turn of the owner: the sequence number of the last TryEnter() it got, or, for an owner that had no waiter
+ *       left, the sequence number at the moment it joined again; so an owner that was just served goes behind the
+ *       owners that waited meanwhile, and a new owner behind those that wait already;
+ *    4. ticket.
+ *  TryEnter(), CountAhead(), GetPosition() and GetEntries() follow the order.
  */
 class GUCEF_CORE_PUBLIC_CPP CTicketQueue
 {
     public:
+
+    enum EOrder
+    {
+        ORDER_FIRST_COME = 0,   /**< the order of joining */
+        ORDER_FAIR              /**< priority, then round robin across owners: see the class */
+    };
 
     struct SEntry
     {
@@ -93,6 +109,8 @@ class GUCEF_CORE_PUBLIC_CPP CTicketQueue
         CString key;            /**< what the waiter can be served by, as the user defines it */
         CString what;           /**< a description of the waiter for status reports */
         UInt64 sinceTicks;      /**< MT::PrecisionTickCount() at joining */
+        CString owner;          /**< ORDER_FAIR: who it waits for */
+        Int32 priority;         /**< ORDER_FAIR: higher goes first */
     };
     typedef std::vector< SEntry > TEntryVector;
 
@@ -102,6 +120,17 @@ class GUCEF_CORE_PUBLIC_CPP CTicketQueue
 
     /** @return the ticket, never 0 */
     UInt64 Join( const CString& key = CString::Empty, const CString& what = CString::Empty );
+
+    /**
+     *  Joins with an owner and a priority, which order the waiters in ORDER_FAIR; in ORDER_FIRST_COME they are only kept
+     *  @return the ticket, never 0
+     */
+    UInt64 Join( const CString& key, const CString& what, const CString& owner, Int32 priority );
+
+    /** Sets how the waiters are ordered; can change at any time */
+    void SetOrder( EOrder order );
+
+    EOrder GetOrder( void ) const;
 
     /** @return false when the ticket is not queued */
     bool Leave( UInt64 ticket );
@@ -116,13 +145,13 @@ class GUCEF_CORE_PUBLIC_CPP CTicketQueue
     /**
      *  @param ticket  of a waiter; 0: of one that is not queued, so behind everyone
      *  @param filter  counts only the waiters it accepts; GUCEF_NULL: all
-     *  @return the number of waiters that joined before the ticket
+     *  @return the number of waiters ahead of the ticket in the order of the queue
      */
     UInt32 CountAhead( UInt64 ticket, const CITicketFilter* filter = GUCEF_NULL ) const;
 
     UInt32 GetLength( void ) const;
 
-    /** The waiters in the order they joined */
+    /** The waiters in the order of the queue */
     void GetEntries( TEntryVector& entries ) const;
 
     /** How many TryEnter() lets in at once; at least 1, the default. Lowering it lets nobody out */
@@ -150,11 +179,24 @@ class GUCEF_CORE_PUBLIC_CPP CTicketQueue
     CTicketQueue& operator=( const CTicketQueue& src );   /**< not implemented */
 
     typedef std::map< UInt64, SEntry > TEntryMap;         /**< by ticket: the order of joining */
+    typedef std::map< CString, UInt64 > TOwnerTurnMap;
+    typedef std::vector< UInt64 > TTicketVector;
+
+    /** The tickets in the order of the queue; with the lock held */
+    void OrderLocked( TTicketVector& order ) const;
+
+    /** The tickets ahead of 'ticket' that the filter accepts; with the lock held */
+    UInt32 CountAheadLocked( UInt64 ticket, const CITicketFilter* filter ) const;
+
+    UInt64 JoinLocked( const CString& key, const CString& what, const CString& owner, Int32 priority );
 
     TEntryMap m_entries;
     UInt64 m_lastTicket;
     UInt32 m_capacity;
     UInt32 m_running;
+    EOrder m_order;
+    TOwnerTurnMap m_ownerTurns;     /**< per owner with waiters: its turn, see the class */
+    UInt64 m_turnSequence;          /**< raised by every TryEnter() that lets a waiter in */
     mutable MT::CMutex m_lock;
 };
 

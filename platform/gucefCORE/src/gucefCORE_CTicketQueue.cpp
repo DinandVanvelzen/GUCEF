@@ -23,6 +23,8 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <algorithm>
+
 #ifndef GUCEF_MT_CSCOPEMUTEX_H
 #include "gucefMT_CScopeMutex.h"
 #define GUCEF_MT_CSCOPEMUTEX_H
@@ -72,6 +74,9 @@ CTicketQueue::CTicketQueue( void )
     , m_lastTicket( 0 )
     , m_capacity( 1 )
     , m_running( 0 )
+    , m_order( ORDER_FIRST_COME )
+    , m_ownerTurns()
+    , m_turnSequence( 0 )
     , m_lock()
 {GUCEF_TRACE;
 
@@ -84,6 +89,9 @@ CTicketQueue::CTicketQueue( UInt32 capacity )
     , m_lastTicket( 0 )
     , m_capacity( capacity > 0 ? capacity : 1 )
     , m_running( 0 )
+    , m_order( ORDER_FIRST_COME )
+    , m_ownerTurns()
+    , m_turnSequence( 0 )
     , m_lock()
 {GUCEF_TRACE;
 
@@ -99,17 +107,158 @@ CTicketQueue::~CTicketQueue()
 /*-------------------------------------------------------------------------*/
 
 UInt64
-CTicketQueue::Join( const CString& key, const CString& what )
+CTicketQueue::JoinLocked( const CString& key, const CString& what, const CString& owner, Int32 priority )
 {GUCEF_TRACE;
 
-    MT::CScopeMutex lock( m_lock );
     const UInt64 ticket = ++m_lastTicket;
     SEntry& entry = m_entries[ ticket ];
     entry.ticket = ticket;
     entry.key = key;
     entry.what = what;
     entry.sinceTicks = MT::PrecisionTickCount();
+    entry.owner = owner;
+    entry.priority = priority;
+    // an owner without waiters joins at the current turn: behind the owners that wait already
+    if ( m_ownerTurns.end() == m_ownerTurns.find( owner ) )
+        m_ownerTurns[ owner ] = m_turnSequence;
     return ticket;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt64
+CTicketQueue::Join( const CString& key, const CString& what )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_lock );
+    return JoinLocked( key, what, CString::Empty, 0 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt64
+CTicketQueue::Join( const CString& key, const CString& what, const CString& owner, Int32 priority )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_lock );
+    return JoinLocked( key, what, owner, priority );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTicketQueue::SetOrder( EOrder order )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_lock );
+    m_order = order;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CTicketQueue::EOrder
+CTicketQueue::GetOrder( void ) const
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_lock );
+    return m_order;
+}
+
+/*-------------------------------------------------------------------------*/
+
+namespace {
+
+/** The rank of a waiter in ORDER_FAIR: compared field by field */
+struct SFairRank
+{
+    Int32 priority;
+    UInt32 round;
+    UInt64 turn;
+    UInt64 ticket;
+
+    bool operator<( const SFairRank& other ) const
+    {
+        if ( priority != other.priority )
+            return priority > other.priority;
+        if ( round != other.round )
+            return round < other.round;
+        if ( turn != other.turn )
+            return turn < other.turn;
+        return ticket < other.ticket;
+    }
+};
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTicketQueue::OrderLocked( TTicketVector& order ) const
+{GUCEF_TRACE;
+
+    order.clear();
+    order.reserve( m_entries.size() );
+    if ( ORDER_FIRST_COME == m_order )
+    {
+        for ( TEntryMap::const_iterator i = m_entries.begin(); i != m_entries.end(); ++i )
+            order.push_back( (*i).first );
+        return;
+    }
+    std::map< CString, UInt32 > rounds;
+    std::vector< SFairRank > ranks;
+    ranks.reserve( m_entries.size() );
+    for ( TEntryMap::const_iterator i = m_entries.begin(); i != m_entries.end(); ++i )
+    {
+        const SEntry& entry = (*i).second;
+        SFairRank rank;
+        rank.priority = entry.priority;
+        rank.round = rounds[ entry.owner ]++;
+        TOwnerTurnMap::const_iterator t = m_ownerTurns.find( entry.owner );
+        rank.turn = t != m_ownerTurns.end() ? (*t).second : 0;
+        rank.ticket = entry.ticket;
+        ranks.push_back( rank );
+    }
+    std::sort( ranks.begin(), ranks.end() );
+    for ( size_t i=0; i<ranks.size(); ++i )
+        order.push_back( ranks[ i ].ticket );
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CTicketQueue::CountAheadLocked( UInt64 ticket, const CITicketFilter* filter ) const
+{GUCEF_TRACE;
+
+    UInt32 count = 0;
+    if ( ORDER_FIRST_COME == m_order )
+    {
+        for ( TEntryMap::const_iterator i = m_entries.begin(); i != m_entries.end(); ++i )
+        {
+            if ( 0 != ticket && (*i).first >= ticket )
+                break;
+            if ( GUCEF_NULL == filter || filter->Accepts( (*i).second.key ) )
+                ++count;
+        }
+        return count;
+    }
+    // in the fair order a ticket that is not queued is behind everyone, as ticket 0 is
+    if ( 0 != ticket && m_entries.end() == m_entries.find( ticket ) )
+        ticket = 0;
+    TTicketVector order;
+    OrderLocked( order );
+    for ( size_t i=0; i<order.size(); ++i )
+    {
+        if ( 0 != ticket && order[ i ] == ticket )
+            break;
+        if ( GUCEF_NULL != filter )
+        {
+            TEntryMap::const_iterator e = m_entries.find( order[ i ] );
+            if ( !filter->Accepts( (*e).second.key ) )
+                continue;
+        }
+        ++count;
+    }
+    return count;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -119,7 +268,17 @@ CTicketQueue::Leave( UInt64 ticket )
 {GUCEF_TRACE;
 
     MT::CScopeMutex lock( m_lock );
-    return m_entries.erase( ticket ) > 0;
+    TEntryMap::iterator i = m_entries.find( ticket );
+    if ( i == m_entries.end() )
+        return false;
+    const CString owner = (*i).second.owner;
+    m_entries.erase( i );
+    bool ownerWaits = false;
+    for ( TEntryMap::const_iterator e = m_entries.begin(); e != m_entries.end() && !ownerWaits; ++e )
+        ownerWaits = (*e).second.owner == owner;
+    if ( !ownerWaits )
+        m_ownerTurns.erase( owner );
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -131,13 +290,13 @@ CTicketQueue::GetPosition( UInt64 ticket, UInt32& position, UInt32& length ) con
     MT::CScopeMutex lock( m_lock );
     position = 0;
     length = (UInt32) m_entries.size();
-    UInt32 at = 0;
-    for ( TEntryMap::const_iterator i = m_entries.begin(); i != m_entries.end(); ++i )
+    TTicketVector order;
+    OrderLocked( order );
+    for ( size_t i=0; i<order.size(); ++i )
     {
-        ++at;
-        if ( (*i).first == ticket )
+        if ( order[ i ] == ticket )
         {
-            position = at;
+            position = (UInt32) i + 1;
             return true;
         }
     }
@@ -151,15 +310,7 @@ CTicketQueue::CountAhead( UInt64 ticket, const CITicketFilter* filter ) const
 {GUCEF_TRACE;
 
     MT::CScopeMutex lock( m_lock );
-    UInt32 count = 0;
-    for ( TEntryMap::const_iterator i = m_entries.begin(); i != m_entries.end(); ++i )
-    {
-        if ( 0 != ticket && (*i).first >= ticket )
-            break;
-        if ( GUCEF_NULL == filter || filter->Accepts( (*i).second.key ) )
-            ++count;
-    }
-    return count;
+    return CountAheadLocked( ticket, filter );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -181,8 +332,10 @@ CTicketQueue::GetEntries( TEntryVector& entries ) const
     MT::CScopeMutex lock( m_lock );
     entries.clear();
     entries.reserve( m_entries.size() );
-    for ( TEntryMap::const_iterator i = m_entries.begin(); i != m_entries.end(); ++i )
-        entries.push_back( (*i).second );
+    TTicketVector order;
+    OrderLocked( order );
+    for ( size_t i=0; i<order.size(); ++i )
+        entries.push_back( (*m_entries.find( order[ i ] )).second );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -226,16 +379,24 @@ CTicketQueue::TryEnter( UInt64 ticket )
         return false;
     if ( m_running >= m_capacity )
         return false;
-    UInt32 ahead = 0;
-    for ( TEntryMap::const_iterator i = m_entries.begin(); i != m_entries.end(); ++i )
-    {
-        if ( 0 != ticket && (*i).first >= ticket )
-            break;
-        ++ahead;
-    }
+    const UInt32 ahead = CountAheadLocked( ticket, GUCEF_NULL );
     if ( ahead >= m_capacity - m_running )
         return false;
-    m_entries.erase( ticket );
+    TEntryMap::iterator i = m_entries.find( ticket );
+    if ( i != m_entries.end() )
+    {
+        const CString owner = (*i).second.owner;
+        m_entries.erase( i );
+        // the owner was served: its next waiter takes its turn behind the owners that waited meanwhile
+        ++m_turnSequence;
+        bool ownerWaits = false;
+        for ( TEntryMap::const_iterator e = m_entries.begin(); e != m_entries.end() && !ownerWaits; ++e )
+            ownerWaits = (*e).second.owner == owner;
+        if ( ownerWaits )
+            m_ownerTurns[ owner ] = m_turnSequence;
+        else
+            m_ownerTurns.erase( owner );
+    }
     ++m_running;
     return true;
 }
