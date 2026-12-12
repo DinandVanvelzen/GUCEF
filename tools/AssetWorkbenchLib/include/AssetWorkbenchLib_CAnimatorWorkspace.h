@@ -125,6 +125,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAnimatorWorkspace : public GUI::CWorkspace
     static const CORE::CString ActionPose;          /**< "animator.pose": joint edit as a pose to key (on or off) */
     static const CORE::CString ActionGizmo;         /**< "animator.gizmo": the gizmo rotates or moves */
     static const CORE::CString ActionSkeleton;      /**< "animator.skeleton": the skeleton on, through the model, off */
+    static const CORE::CString ActionEffects;       /**< "animator.effects": the "fx.*" events of the clips play their effects, or not */
     static const CORE::CString ActionKey;           /**< "animator.key": key the posed and selected joints (K) */
     static const CORE::CString ActionKeyAll;        /**< "animator.keyall": key all bones (Shift+K) */
     static const CORE::CString ActionDeleteKeys;    /**< "animator.deletekeys" (Delete) */

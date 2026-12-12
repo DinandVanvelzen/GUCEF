@@ -287,8 +287,16 @@ CModelAnimator::CModelAnimator( void )
     , m_companionPlayers()
     , m_companionBones()
     , m_companionPose()
+    , m_fxPlayer( GUCEF_NULL )
+    , m_sockets()
+    , m_fx()
+    , m_fxTarget( 0 )
+    , m_socketSet()
+    , m_clipEvents()
+    , m_socketsOnBones( false )
 {GUCEF_TRACE;
 
+    ANIMATION::CSocketSet::CreateHumanoidDefaults( m_socketSet );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -338,6 +346,7 @@ CModelAnimator::Attach( Ogre::Entity* entity, CORE::CString& problem )
     ListSources();
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CModelAnimator: " << definition->GetBoneCount() << " bones, mapping " << DescribeMapping() << ", "
         << (UInt32) m_sources.size() << " animation sources" );
+    BindEffects();
     return true;
 }
 
@@ -347,6 +356,8 @@ void
 CModelAnimator::Detach( void )
 {GUCEF_TRACE;
 
+    // the target goes from the player before the sockets and the bones it reads
+    UnbindEffects();
     Unbind();
     if ( m_animated.IsBound() )
         m_animated.Unbind( true );
@@ -451,6 +462,8 @@ CModelAnimator::SetMapping( const ANIMATION::CRigMapping& mapping, CORE::CString
         if ( index >= 0 )
             Select( index, ignored );
     }
+    // the role sockets resolve through the new mapping
+    BindEffects();
     return true;
 }
 
@@ -854,19 +867,25 @@ CModelAnimator::Select( Int32 index, CORE::CString& problem )
         problem = GUCEF_NULL == m_entity ? "no model with a skeleton is shown" : "there is no such animation";
         return false;
     }
+    // the effects of the clip events of what played end with it
+    m_fx.OnClipEnded( -1, false );
     Unbind();
     m_eventLog.clear();
     if ( index < 0 )
     {
-        if ( m_animated.IsBound() )
-            m_animated.Unbind( true );
+        UnbindAnimated();
         m_selected = -1;
         return true;
     }
-    if ( !m_animated.IsBound() && !m_animated.Bind( m_entity, m_skeleton ) )
+    if ( !m_animated.IsBound() )
     {
-        problem = "the skeleton of the model cannot be driven";
-        return false;
+        if ( !m_animated.Bind( m_entity, m_skeleton ) )
+        {
+            problem = "the skeleton of the model cannot be driven";
+            return false;
+        }
+        // the sockets follow the bones from now on
+        BindEffects();
     }
     if ( m_layerClip.IsNULLOrEmpty() || index != m_selected )
         m_layerClip.Clear();
@@ -874,7 +893,7 @@ CModelAnimator::Select( Int32 index, CORE::CString& problem )
     if ( !BindSelected( problem ) )
     {
         Unbind();
-        m_animated.Unbind( true );
+        UnbindAnimated();
         m_selected = -1;
         return false;
     }
@@ -1169,12 +1188,12 @@ CModelAnimator::SetAuthoredClip( const ANIMATION::TAnimationClipPtr& clip, Int32
         if ( !BindSelected( problem ) )
         {
             Unbind();
-            m_animated.Unbind( true );
+            UnbindAnimated();
             m_selected = -1;
             ok = false;
         }
         else
-            SetTime( time, false );
+            SetTime( time, false );     // not continuous: the effects of the edited events are replayed at once
     }
     if ( !previous.IsNULL() && previous != clip && GUCEF_NULL != m_bindings )
         m_bindings->RemoveClip( previous );
@@ -1251,6 +1270,7 @@ CModelAnimator::SetTime( Float64 seconds, bool continuous )
     if ( m_selected < 0 || m_selected >= (Int32) m_sources.size() || !m_animated.IsBound() )
         return;
     const SSource& source = m_sources[ m_selected ];
+    bool stepped = false;       // a graph ran on from the time before: its event buffer holds the events of this step
     if ( m_player.IsBound() )
     {
         m_player.EvaluateAt( seconds, m_pose );
@@ -1274,6 +1294,7 @@ CModelAnimator::SetTime( Float64 seconds, bool continuous )
             m_graph.Update( (Float32) dt );
             CollectEvents();
             m_graph.Evaluate( m_pose );
+            stepped = true;
         }
         else
         {
@@ -1287,6 +1308,7 @@ CModelAnimator::SetTime( Float64 seconds, bool continuous )
     }
     else
         return;
+    FeedEffects( seconds, m_player.IsBound() ? continuous : stepped );
     m_time = seconds;
     m_hasTime = true;
     Apply();
@@ -1318,6 +1340,9 @@ CModelAnimator::Apply( void )
 {GUCEF_TRACE;
 
     m_animated.ApplyPose( m_pose );
+    // the sockets of the effects follow the same pose (the player places the effects on its next update)
+    if ( m_socketsOnBones && m_sockets.IsBound() )
+        m_sockets.UpdatePose( m_pose );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1565,6 +1590,194 @@ CModelAnimator::DescribeState( void ) const
     if ( ANIMATION::ROOTMOTIONMODE_IN_PLACE != m_rootMotionMode )
         text += " (x " + CORE::FloatToString( m_rootMotion.x ) + ", z " + CORE::FloatToString( m_rootMotion.z ) + ", yaw " + CORE::FloatToString( m_rootMotion.yaw * 57.29578f ) + " degrees)";
     return text;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CModelAnimator::SetEffectPlayer( PLUGINGLUE::OGRE::CEffectPlayer* player )
+{GUCEF_TRACE;
+
+    if ( player == m_fxPlayer )
+        return;
+    UnbindEffects();
+    m_fxPlayer = player;
+    m_fx.SetPlayer( player );
+    BindEffects();
+    // the events of the clip up to the time it shows play their effects at once
+    if ( GUCEF_NULL != m_fxPlayer && 0 != m_fxTarget && m_hasTime && m_player.IsBound() &&
+         m_selected >= 0 && m_selected < (Int32) m_sources.size() && !m_sources[ m_selected ].clip.IsNULL() )
+        m_fx.SeekTo( *m_sources[ m_selected ].clip, (Float32) m_player.GetPositionAt( m_time ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+PLUGINGLUE::OGRE::CEffectPlayer*
+CModelAnimator::GetEffectPlayer( void ) const
+{GUCEF_TRACE;
+
+    return m_fxPlayer;
+}
+
+/*-------------------------------------------------------------------------*/
+
+PLUGINGLUE::OGRE::TEffectTargetId
+CModelAnimator::GetEffectTarget( void ) const
+{GUCEF_TRACE;
+
+    return m_fxTarget;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CModelAnimator::SetSocketSet( const ANIMATION::CSocketSet& sockets )
+{GUCEF_TRACE;
+
+    m_socketSet = sockets;
+    BindEffects();
+}
+
+/*-------------------------------------------------------------------------*/
+
+const ANIMATION::CSocketSet&
+CModelAnimator::GetSocketSet( void ) const
+{GUCEF_TRACE;
+
+    return m_socketSet;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const ANIMPLUGINOGRE::COgreSocketAttacher&
+CModelAnimator::GetSocketAttacher( void ) const
+{GUCEF_TRACE;
+
+    return m_sockets;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CModelAnimator::BindEffects( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_fxPlayer || !m_fxPlayer->IsInitialized() || GUCEF_NULL == m_entity || GUCEF_NULL == m_entity->getParentSceneNode() )
+        return;
+
+    // the sockets on the bones while the skeleton is driven, else those on the model origin
+    m_sockets.Unbind();
+    m_socketsOnBones = false;
+    bool bound = false;
+    if ( m_animated.IsBound() )
+    {
+        bound = m_sockets.Bind( m_animated, m_socketSet, m_mapping.GetPointer(), 0.0f );
+        m_socketsOnBones = bound;
+        if ( bound && m_hasTime && !m_skeleton.IsNULL() && m_pose.GetBoneCount() == m_skeleton->GetBoneCount() )
+            m_sockets.UpdatePose( m_pose );
+    }
+    if ( !bound )
+        bound = m_sockets.BindStatic( *m_entity, m_socketSet, 0.0f );
+
+    PLUGINGLUE::OGRE::CEffectTarget target;
+    if ( bound )
+        target = m_sockets.MakeTarget();
+    else
+    {
+        target = PLUGINGLUE::OGRE::CEffectTarget( m_entity->getParentSceneNode(), m_entity->getBoundingRadius() > 0.0f ? m_entity->getBoundingRadius() : 1.0f );
+        target.entities.push_back( m_entity );
+    }
+    if ( 0 != m_fxTarget && m_fxPlayer->IsTarget( m_fxTarget ) )
+        m_fxPlayer->UpdateTarget( m_fxTarget, target );
+    else
+        m_fxTarget = m_fxPlayer->RegisterTarget( target );
+    m_fx.SetPlayer( m_fxPlayer );
+    m_fx.SetTarget( m_fxTarget );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CModelAnimator::UnbindEffects( void )
+{GUCEF_TRACE;
+
+    m_fx.Reset( true );
+    if ( GUCEF_NULL != m_fxPlayer && 0 != m_fxTarget )
+        m_fxPlayer->ReleaseTarget( m_fxTarget );
+    m_fxTarget = 0;
+    m_fx.SetTarget( 0 );
+    m_sockets.Unbind();
+    m_socketsOnBones = false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CModelAnimator::UnbindAnimated( void )
+{GUCEF_TRACE;
+
+    // the sockets read the bound skeleton: they go first, and come back on the model origin
+    if ( m_socketsOnBones )
+    {
+        m_sockets.Unbind();
+        m_socketsOnBones = false;
+    }
+    if ( m_animated.IsBound() )
+        m_animated.Unbind( true );
+    BindEffects();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CModelAnimator::FeedEffects( Float64 seconds, bool continuous )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_fxPlayer || 0 == m_fxTarget || m_selected < 0 || m_selected >= (Int32) m_sources.size() )
+        return;
+    const SSource& source = m_sources[ m_selected ];
+    if ( m_player.IsBound() && !source.clip.IsNULL() )
+    {
+        const ANIMATION::CAnimationClip& clip = *source.clip;
+        const Float32 clipTime = (Float32) m_player.GetPositionAt( seconds );
+        if ( !continuous || !m_hasTime )
+        {
+            // a scrub, a step or a pause: the effects of the events up to the time, at their ages
+            m_fx.SeekTo( clip, clipTime );
+            return;
+        }
+        // the events of the step (m_time, seconds], across the loop of the clip in the order they are passed
+        const Float32 before = (Float32) m_player.GetPositionAt( m_time );
+        const ANIMATION::CAnimationEventTrack& track = clip.GetEvents();
+        const UInt32 count = track.GetEventCount();
+        m_clipEvents.Clear();
+        if ( clipTime >= before )
+        {
+            for ( UInt32 e=0; e<count; ++e )
+                if ( track.GetEvent( e ).time > before && track.GetEvent( e ).time <= clipTime )
+                    m_clipEvents.AddEvent( clip, e, 1.0f, 0 );
+        }
+        else
+        {
+            for ( UInt32 e=0; e<count; ++e )
+                if ( track.GetEvent( e ).time > before )
+                    m_clipEvents.AddEvent( clip, e, 1.0f, 0 );
+            for ( UInt32 e=0; e<count; ++e )
+                if ( track.GetEvent( e ).time <= clipTime )
+                    m_clipEvents.AddEvent( clip, e, 1.0f, 0 );
+        }
+        if ( m_clipEvents.GetCount() > 0 )
+            m_fx.Consume( m_clipEvents, clipTime );
+        return;
+    }
+    if ( m_graph.IsInstantiated() )
+    {
+        // a graph runs on: the events its update collected; a jump forgets what its clips started
+        if ( continuous )
+            m_fx.Consume( m_graph.GetEventBuffer(), (Float32) seconds );
+        else
+            m_fx.Reset( true );
+    }
 }
 
 /*-------------------------------------------------------------------------//

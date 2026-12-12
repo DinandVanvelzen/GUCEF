@@ -111,6 +111,7 @@ const CORE::CString CAnimatorWorkspace::ToggleSet = "animator";
 const CORE::CString CAnimatorWorkspace::ActionPose = "animator.pose";
 const CORE::CString CAnimatorWorkspace::ActionGizmo = "animator.gizmo";
 const CORE::CString CAnimatorWorkspace::ActionSkeleton = "animator.skeleton";
+const CORE::CString CAnimatorWorkspace::ActionEffects = "animator.effects";
 const CORE::CString CAnimatorWorkspace::ActionKey = "animator.key";
 const CORE::CString CAnimatorWorkspace::ActionKeyAll = "animator.keyall";
 const CORE::CString CAnimatorWorkspace::ActionDeleteKeys = "animator.deletekeys";
@@ -611,6 +612,7 @@ CAnimatorWorkspace::Build( GUI::CGUIContext& context, GUI::CWidget& root )
     AddToolbarButton( context, ActionPose, "Pose", "Pose", "Pose the joints with the gizmo to key them (the pose is a test: it changes no rig)", 60, 48, 0 );
     AddToolbarButton( context, ActionGizmo, "Gizmo: rotate", "Rotate", "The gizmo of the pose rotates or moves the selected joint", 112, 64, 0 );
     AddToolbarButton( context, ActionSkeleton, "Skeleton: on", "Skel.", "The skeleton on, seen through the model, or off", 116, 52, 0 );
+    AddToolbarButton( context, ActionEffects, "Effects: off", "FX", "The effects of the \"fx.play\" and \"fx.stop\" events of the clip play on the model (payload \"<effect id>[@<socket>]\"), or not", 96, 40, 0 );
     AddToolbarButton( context, ActionKey, "Key", "Key", "Key the posed and selected joints at the time of the time line (K)", 52, 40, 1 );
     AddToolbarButton( context, ActionKeyAll, "Key all", "All", "Key every bone at the time of the time line (Shift+K)", 70, 40, 1 );
     AddToolbarButton( context, CWorkbenchShell::ActionDocumentUndo, "Undo", "Undo", "Undo the last change of the clip (Ctrl+Z)", 56, 46, 2 );
@@ -1287,6 +1289,19 @@ CAnimatorWorkspace::HandleAction( const CORE::CString& actionId )
         UpdateToolbar();
         return true;
     }
+    if ( ActionEffects == actionId )
+    {
+        CEffectPreview& effects = m_shell.GetEffectPreview();
+        if ( !effects.IsInitialized() )
+            return false;
+        // the effect files of the packs, for the ids the events name
+        if ( !effects.IsAnimatorEffects() && 0 == effects.GetLibrary().GetCount() )
+            effects.LoadMountedEffects( m_shell.GetMounter() );
+        effects.SetAnimatorEffects( !effects.IsAnimatorEffects() );
+        m_shell.GetStage().MarkDirty();
+        UpdateToolbar();
+        return true;
+    }
     if ( ActionSkeleton == actionId )
     {
         CModelView& model = m_shell.GetModelView();
@@ -1704,6 +1719,9 @@ CAnimatorWorkspace::UpdateToolbar( void )
         if ( ActionPose == id || ActionSkeleton == id || ActionNewClip == id || ActionFixMapping == id )
             enabled = skeleton;
         else
+        if ( ActionEffects == id )
+            enabled = skeleton && m_shell.GetEffectPreview().IsInitialized();
+        else
         if ( ActionEditCopy == id )
             enabled = skeleton && !m_shell.GetModelView().GetAnimator().GetSources().empty();
         else
@@ -1728,6 +1746,9 @@ CAnimatorWorkspace::UpdateToolbar( void )
         else
         if ( ActionSkeleton == id )
             text = !model.IsSkeletonVisible() ? "Skeleton: off" : ( overlay.GetXRay() ? "Skeleton: X-ray" : "Skeleton: on" );
+        else
+        if ( ActionEffects == id )
+            text = m_shell.GetEffectPreview().IsAnimatorEffects() ? "Effects: on" : "Effects: off";
         else
         if ( CWorkbenchShell::ActionDocumentSave == id )
             text = authoring && clip.IsModified() ? "Save*" : "Save";

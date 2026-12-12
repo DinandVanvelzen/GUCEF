@@ -691,9 +691,9 @@ TestWindowArrangement( void )
         CWorkbenchFrame& frame = *shell.GetFrame();
         GUI::CWidget* deck = frame.GetDeckHost();
         const Int32 height = (Int32) fixture.context->GetLogicalHeight();
-        // the Asset Catalog (Ctrl+1), Import and Conversion (Ctrl+2), Photobooth (Ctrl+3), Animator (Ctrl+4), Rigging (Ctrl+5); the shell starts in the
-        // Catalog (the application chooses the mode of the last session)
-        ASSERT_TRUE( 5 == frame.GetWorkspaces().GetCount() && CCatalogWorkspace::WorkspaceId == frame.GetWorkspaces().GetActiveId() );
+        // the Asset Catalog (Ctrl+1), Import and Conversion (Ctrl+2), Photobooth (Ctrl+3), Animator (Ctrl+4), Rigging (Ctrl+5), Effects (Ctrl+6); the shell
+        // starts in the Catalog (the application chooses the mode of the last session)
+        ASSERT_TRUE( 6 == frame.GetWorkspaces().GetCount() && CCatalogWorkspace::WorkspaceId == frame.GetWorkspaces().GetActiveId() );
         ASSERT_TRUE( CCatalogWorkspace::WorkspaceId == frame.GetWorkspaces().GetAt( 0 )->GetId() && CImportWorkspace::WorkspaceId == frame.GetWorkspaces().GetAt( 1 )->GetId() &&
                      CPhotoboothWorkspace::WorkspaceId == frame.GetWorkspaces().GetAt( 2 )->GetId() && CAnimatorWorkspace::WorkspaceId == frame.GetWorkspaces().GetAt( 3 )->GetId() &&
                      CRiggingWorkspace::WorkspaceId == frame.GetWorkspaces().GetAt( 4 )->GetId() );

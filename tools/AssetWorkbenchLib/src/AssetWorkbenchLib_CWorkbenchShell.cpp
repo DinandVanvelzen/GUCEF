@@ -150,6 +150,11 @@
 #define ASSETWORKBENCHLIB_CANIMATORWORKSPACE_H
 #endif /* ASSETWORKBENCHLIB_CANIMATORWORKSPACE_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CEFFECTSWORKSPACE_H
+#include "AssetWorkbenchLib_CEffectsWorkspace.h"
+#define ASSETWORKBENCHLIB_CEFFECTSWORKSPACE_H
+#endif /* ASSETWORKBENCHLIB_CEFFECTSWORKSPACE_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CWORKBENCHHELP_H
 #include "AssetWorkbenchLib_CWorkbenchHelp.h"
 #define ASSETWORKBENCHLIB_CWORKBENCHHELP_H
@@ -586,6 +591,12 @@ const CWorkbenchShell::TActionInfo g_riggingActions[] =
     { "rigging.cook", "Apply and cook the rig edits", INPUT::KEYCODE_K, INPUT::KEYMOD_CTRL | INPUT::KEYMOD_SHIFT }
 };
 
+const CWorkbenchShell::TActionInfo g_effectsActions[] =
+{
+    { "effects.play", "Play or stop the effect", INPUT::KEYCODE_SPACE, 0 },
+    { "effects.restart", "Play the effect from its start", INPUT::KEYCODE_HOME, 0 }
+};
+
 /** The action tables of the modes, by the id of the mode */
 struct SModeActions
 {
@@ -603,7 +614,8 @@ const SModeActions g_modeActions[] =
     { "import", "Import and Conversion", g_importActions, ASSETWORKBENCH_ACTION_COUNT( g_importActions ) },
     { "photobooth", "Photobooth", g_photoboothActions, ASSETWORKBENCH_ACTION_COUNT( g_photoboothActions ) },
     { "animator", "Animator", g_animatorActions, ASSETWORKBENCH_ACTION_COUNT( g_animatorActions ) },
-    { "rigging", "Rigging", g_riggingActions, ASSETWORKBENCH_ACTION_COUNT( g_riggingActions ) }
+    { "rigging", "Rigging", g_riggingActions, ASSETWORKBENCH_ACTION_COUNT( g_riggingActions ) },
+    { "effects", "Effects", g_effectsActions, ASSETWORKBENCH_ACTION_COUNT( g_effectsActions ) }
 };
 
 /** The help document of each mode, for the root of the mode (F1 where no part of it has a topic of its own) and Help, Help of this mode */
@@ -723,6 +735,9 @@ CWorkbenchShell::CWorkbenchShell( CAssetMounter& mounter )
     , m_clickTool()
     , m_rigSelection()
     , m_model( m_stage )
+    , m_audio()
+    , m_audioTick( 0 )
+    , m_effects()
     , m_jointPick( m_stage, m_controller, m_model.GetSkeletonOverlay(), m_rigSelection )
     , m_rigSession( &m_activity )
     , m_jointEdit( m_stage, m_controller, m_model, m_rigSelection, m_rigSession )
@@ -761,6 +776,7 @@ CWorkbenchShell::CWorkbenchShell( CAssetMounter& mounter )
     , m_importWorkspace( GUCEF_NULL )
     , m_riggingWorkspace( GUCEF_NULL )
     , m_animatorWorkspace( GUCEF_NULL )
+    , m_effectsWorkspace( GUCEF_NULL )
     , m_extraItemActions()
     , m_jobsOverviewButton( GUCEF_NULL )
     , m_recentMenu( GUCEF_NULL )
@@ -960,17 +976,20 @@ CWorkbenchShell::BuildLayout( void )
     }
     m_formHome->SetVisibility( false );
 
-    // the workspaces: the Asset Catalog (Ctrl+1), Import and Conversion (Ctrl+2), Photobooth (Ctrl+3), Animator (Ctrl+4), Rigging (Ctrl+5).
+    // the workspaces: the Asset Catalog (Ctrl+1), Import and Conversion (Ctrl+2), Photobooth (Ctrl+3), Animator (Ctrl+4), Rigging (Ctrl+5),
+    // Effects (Ctrl+6).
     // The window starts in the Catalog; the application switches to the mode of the last session (CWorkbenchApp)
     m_catalogWorkspace = GUCEF_NEW CCatalogWorkspace( *this );
     m_importWorkspace = GUCEF_NEW CImportWorkspace( *this );
     m_photoboothWorkspace = GUCEF_NEW CPhotoboothWorkspace( *this );
     m_animatorWorkspace = GUCEF_NEW CAnimatorWorkspace( *this );
     m_riggingWorkspace = GUCEF_NEW CRiggingWorkspace( *this );
+    m_effectsWorkspace = GUCEF_NEW CEffectsWorkspace( *this );
     GUI::CWorkspaceManager& workspaces = m_frame->GetWorkspaces();
     TEventCallback workspaceChangedCallback( this, &CWorkbenchShell::OnWorkspaceChanged );
     SubscribeTo( &workspaces, GUI::CWorkspaceManager::WorkspaceChangedEvent, workspaceChangedCallback );
-    if ( !workspaces.Add( *m_catalogWorkspace ) || !workspaces.Add( *m_importWorkspace ) || !workspaces.Add( *m_photoboothWorkspace ) || !workspaces.Add( *m_animatorWorkspace ) || !workspaces.Add( *m_riggingWorkspace ) )
+    if ( !workspaces.Add( *m_catalogWorkspace ) || !workspaces.Add( *m_importWorkspace ) || !workspaces.Add( *m_photoboothWorkspace ) || !workspaces.Add( *m_animatorWorkspace ) || !workspaces.Add( *m_riggingWorkspace ) ||
+         !workspaces.Add( *m_effectsWorkspace ) )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CWorkbenchShell: The workspaces of the workbench cannot be added" );
         return false;
@@ -1177,7 +1196,12 @@ CWorkbenchShell::Initialize( GUI::CGUIContext& context, CAssetCapture* capture, 
 
     const bool stageMade = m_stage.Initialize( 512, 512 );
     if ( stageMade )
+    {
         ApplyActiveLightRig();
+        // the effects of the Effects and the Animator modes play in the scene of the stage
+        m_effects.Initialize( m_stage.GetSceneManager(), m_stage.GetCamera(), &m_model.GetAnimator() );
+        m_audio.SetCamera( m_stage.GetCamera() );
+    }
     if ( !stageMade || !BuildLayout() )
     {
         Shutdown();
@@ -1442,6 +1466,8 @@ CWorkbenchShell::Shutdown( void )
         m_riggingWorkspace->OnLeave();
     if ( GUCEF_NULL != m_animatorWorkspace && m_animatorWorkspace->IsActive() )
         m_animatorWorkspace->OnLeave();
+    if ( GUCEF_NULL != m_effectsWorkspace && m_effectsWorkspace->IsActive() )
+        m_effectsWorkspace->OnLeave();
     GUCEF_DELETE m_photobooth;
     m_photobooth = GUCEF_NULL;
     GUCEF_DELETE m_handoff;
@@ -1490,6 +1516,7 @@ CWorkbenchShell::Shutdown( void )
     GUCEF_DELETE m_importWorkspace; m_importWorkspace = GUCEF_NULL;
     GUCEF_DELETE m_riggingWorkspace; m_riggingWorkspace = GUCEF_NULL;
     GUCEF_DELETE m_animatorWorkspace; m_animatorWorkspace = GUCEF_NULL;
+    GUCEF_DELETE m_effectsWorkspace; m_effectsWorkspace = GUCEF_NULL;
     m_extraItemActions.clear();
     if ( GUCEF_NULL != m_recentMenu && GUCEF_NULL != m_context )
         m_context->DestroyWidget( m_recentMenu );
@@ -1569,6 +1596,10 @@ CWorkbenchShell::Shutdown( void )
         m_weightPaint = GUCEF_NULL;
     }
     m_jointEdit.Shutdown();
+    // the player and its objects go before the scene of the stage (the animator of the model lets go of its target first)
+    m_effects.Shutdown();
+    m_effects.SetAudio( GUCEF_NULL );
+    m_audio.Shutdown();
     m_stage.Shutdown();
     m_context = GUCEF_NULL;
     m_initialized = false;
@@ -1997,6 +2028,13 @@ CWorkbenchShell::OpenAssetInteractive( const CORE::CString& vfsPath )
 {GUCEF_TRACE;
 
     // rig edits and clip changes that were not saved are not dropped without asking: the asset context asks the documents (OnAssetChanging())
+    // an effect definition plays over what is shown (the character it is for): no change of the asset
+    const EAssetKind openedKind = CAssetTypeResolver::GetKind( CAssetMounter::NormalizePath( vfsPath ) );
+    if ( ASSETKIND_EFFECT == openedKind || ASSETKIND_SPECIAL_EFFECT == openedKind || ASSETKIND_AUDIO_EFFECT == openedKind )
+        return OpenEffect( vfsPath );
+    // a sound plays over what is shown too
+    if ( ASSETKIND_AUDIO == openedKind )
+        return PlayAudioFile( vfsPath );
     if ( !m_assetContext.RequestChange( vfsPath ) )
         return true;
 
@@ -2419,6 +2457,13 @@ CWorkbenchShell::OnTimeChanged( CORE::CNotifier* notifier, const CORE::CEvent& e
     if ( m_stage.IsCaptureFrozen() )
         return;
     const GUI::CTimelineForm::TTimeChangedEventData* change = static_cast< const GUI::CTimelineForm::TTimeChangedEventData* >( eventData );
+    // the effect clip of the effect preview: the selected effect on its own time line
+    if ( GUCEF_NULL != change && m_effects.HasOwnClip() )
+    {
+        m_effects.OnTimelineTime( change->GetData().timeInMs, !change->GetData().scrubbed && m_timeline->IsPlaying(), m_timeline->GetClipLength() );
+        m_stage.MarkDirty();
+        return;
+    }
     if ( GUCEF_NULL != change && m_presenter->m_particleClip )
     {
         // the particles follow the time line: on while it plays (also across a loop), from the start after a scrub or a
@@ -2442,7 +2487,12 @@ CWorkbenchShell::OnTimeChanged( CORE::CNotifier* notifier, const CORE::CEvent& e
     }
     // while the time line plays a graph runs on from the time before; a scrub or a step is evaluated from the start
     if ( GUCEF_NULL != change && ASSETKIND_MODEL == m_assetContext.GetShownKind() )
-        m_model.SetClipTime( change->GetData().timeInMs, !change->GetData().scrubbed && m_timeline->IsPlaying() );
+    {
+        const bool continuous = !change->GetData().scrubbed && m_timeline->IsPlaying();
+        m_model.SetClipTime( change->GetData().timeInMs, continuous );
+        // the effects follow the clip of the model: those of its clip events and the selected one of the effect preview
+        m_effects.OnTimelineTime( change->GetData().timeInMs, continuous, m_timeline->GetClipLength() );
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -3030,6 +3080,115 @@ CPhotoboothWorkspace* CWorkbenchShell::GetPhotoboothWorkspace( void ) const { re
 CImportWorkspace* CWorkbenchShell::GetImportWorkspace( void ) const { return m_importWorkspace; }
 CRiggingWorkspace* CWorkbenchShell::GetRiggingWorkspace( void ) const { return m_riggingWorkspace; }
 CAnimatorWorkspace* CWorkbenchShell::GetAnimatorWorkspace( void ) const { return m_animatorWorkspace; }
+CEffectsWorkspace* CWorkbenchShell::GetEffectsWorkspace( void ) const { return m_effectsWorkspace; }
+CEffectPreview& CWorkbenchShell::GetEffectPreview( void ) { return m_effects; }
+CAudioPreview& CWorkbenchShell::GetAudioPreview( void ) { return m_audio; }
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::StartAudio( const AUDIO::CAudioSettings& settings, bool silent )
+{GUCEF_TRACE;
+
+    // the effect preview lets go of the sounds of the device that closes
+    m_effects.SetAudio( GUCEF_NULL );
+    m_audio.Shutdown();
+    const bool started = m_audio.Initialize( settings, silent );
+    m_audio.SetCamera( m_stage.GetCamera() );
+    m_audioTick = MT::PrecisionTickCount();
+    if ( started )
+        m_effects.SetAudio( &m_audio );
+    return started;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::PlayAudioFile( const CORE::CString& vfsPath )
+{GUCEF_TRACE;
+
+    const CORE::CString path = CAssetMounter::NormalizePath( vfsPath );
+    if ( !m_audio.IsInitialized() )
+    {
+        ReportProblem( path, "There is no audio device to play the sound on (see the audio settings)" );
+        return false;
+    }
+    if ( !m_audio.PlayFile( path ) )
+    {
+        ReportProblem( path, "The sound cannot be played" );
+        return false;
+    }
+    m_assetContext.AddRecentAsset( path );
+    return true;
+}
+CAssetMounter& CWorkbenchShell::GetMounter( void ) { return m_mounter; }
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::HasModelClips( void ) const
+{GUCEF_TRACE;
+
+    return ASSETKIND_MODEL == m_assetContext.GetShownKind() && !m_model.GetClips().empty();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::StartEffectClip( void )
+{GUCEF_TRACE;
+
+    const UInt32 length = m_effects.GetEffectLengthInMs();
+    if ( GUCEF_NULL == m_timeline || 0 == length || HasModelClips() )
+        return false;
+    // the effect takes the time line from the particles of a particle script
+    m_presenter->m_particleClip = false;
+    GUI::CTimelineForm::TClipVector clips;
+    clips.push_back( GUI::CTimelineForm::TClip( CEffectPreview::ClipName, length ) );
+    m_effects.SetOwnClip( true );
+    m_timeline->SetClips( clips );
+    m_timeline->SelectClip( 0 );
+    m_timeline->SetLooping( true );
+    m_timeline->Play();
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::StopEffectClip( void )
+{GUCEF_TRACE;
+
+    if ( !m_effects.HasOwnClip() )
+        return;
+    m_effects.SetOwnClip( false );
+    if ( GUCEF_NULL != m_timeline )
+        m_timeline->ClearClips();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::OpenEffect( const CORE::CString& vfsPath )
+{GUCEF_TRACE;
+
+    const CORE::CString path = CAssetMounter::NormalizePath( vfsPath );
+    CORE::CString id;
+    if ( !m_effects.LoadFile( path, id ) )
+    {
+        ReportProblem( path, "The effect definition cannot be read" );
+        return false;
+    }
+    m_effects.SetEffect( id, CEffectPreview::KindOfFile( path ) );
+    m_assetContext.AddRecentAsset( path );
+    // the Effects mode shows it; it picks the effect up from the preview when it enters
+    if ( GUCEF_NULL != m_frame && GUCEF_NULL != m_effectsWorkspace && CEffectsWorkspace::WorkspaceId != m_frame->GetWorkspaces().GetActiveId() )
+        m_frame->GetWorkspaces().SwitchTo( CEffectsWorkspace::WorkspaceId, path );
+    else
+    if ( GUCEF_NULL != m_effectsWorkspace )
+        m_effectsWorkspace->OnEffectOpened( id );
+    return true;
+}
 GUI::CWidget* CWorkbenchShell::GetRigBanner( void ) const { return m_rigBanner; }
 GUI::CWidget* CWorkbenchShell::GetChainFormHost( void ) const { return m_chainFormHost; }
 
@@ -5277,6 +5436,18 @@ CWorkbenchShell::Update( UInt32 thumbnailBudgetInMs )
         m_riggingWorkspace->Update();
     if ( GUCEF_NULL != m_animatorWorkspace )
         m_animatorWorkspace->Update();
+    m_effects.Update();
+    if ( m_audio.IsInitialized() )
+    {
+        // the sounds advance in real time; the listener follows the camera of the stage
+        const UInt64 now = MT::PrecisionTickCount();
+        const UInt64 resolution = MT::PrecisionTimerResolution();
+        const Float32 seconds = 0 != resolution && 0 != m_audioTick ? (Float32) ( (Float64) ( now - m_audioTick ) / (Float64) resolution ) : 0.0f;
+        m_audioTick = now;
+        m_audio.Update( seconds < 0.25f ? seconds : 0.25f );
+    }
+    if ( GUCEF_NULL != m_effectsWorkspace )
+        m_effectsWorkspace->Update();
     if ( GUCEF_NULL != m_handoff )
         m_handoff->Update();
     if ( GUCEF_NULL != m_packs )

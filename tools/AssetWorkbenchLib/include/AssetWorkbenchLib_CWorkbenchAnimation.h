@@ -267,6 +267,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchAnimation : public CORE::CObserving
 
     bool AddEvent( const CORE::CString& name, CORE::CString& problem );
 
+    /** An event with a string and an integer payload at the time of the time line */
+    bool AddEvent( const CORE::CString& name, const CORE::CString& stringValue, Int32 intValue, CORE::CString& problem );
+
     /** The name, length, loop and tags of the clip */
     bool SetClipSettings( const CORE::CString& name, Float32 duration, bool loop, const CORE::CString::StringVector& tags, CORE::CString& problem );
 

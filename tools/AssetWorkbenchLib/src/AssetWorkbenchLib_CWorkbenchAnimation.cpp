@@ -1818,9 +1818,18 @@ bool
 CWorkbenchAnimation::AddEvent( const CORE::CString& name, CORE::CString& problem )
 {GUCEF_TRACE;
 
-    if ( !m_authoring.AddEvent( GetTimelineTime(), name, problem ) )
+    return AddEvent( name, CORE::CString::Empty, 0, problem );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchAnimation::AddEvent( const CORE::CString& name, const CORE::CString& stringValue, Int32 intValue, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    if ( !m_authoring.AddEvent( GetTimelineTime(), name, stringValue, intValue, problem ) )
         return false;
-    Say( true, "Event " + name + " at " + CORE::FloatToString( GetTimelineTime() ) + " s" );
+    Say( true, "Event " + name + ( stringValue.IsNULLOrEmpty() ? CORE::CString::Empty : " (" + stringValue + ")" ) + " at " + CORE::FloatToString( GetTimelineTime() ) + " s" );
     return true;
 }
 
@@ -2094,7 +2103,7 @@ CWorkbenchAnimation::RunAuthoringAction( const CORE::CString& action )
         done = Mirror( "mirrorclip" == action, problem );
     else
     if ( "addevent" == action )
-        done = AddEvent( m_authoringForm->GetEventName(), problem );
+        done = AddEvent( m_authoringForm->GetEventName(), m_authoringForm->GetEventPayload(), m_authoringForm->GetEventSlot(), problem );
     else
     if ( "undo" == action )
         done = UndoClip();

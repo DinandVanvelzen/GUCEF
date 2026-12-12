@@ -345,6 +345,8 @@ CWorkbenchAssetPresenter::UnloadViews( void )
     m_shell.ClearViewMessage();
     m_particles.Clear();
     m_particleClip = false;
+    // the time line goes to what is shown next; the Effects mode gives the effect its clip again where nothing else has one
+    m_shell.m_effects.SetOwnClip( false );
     m_showcase.Unload();
     m_hasPresentation = false;
     m_autoCapturePending = false;
@@ -520,6 +522,11 @@ CWorkbenchAssetPresenter::OpenAsset( const CORE::CString& vfsPath )
     // a package is a pack: it is presented, there is nothing to view
     if ( m_shell.IsPackageFile( path ) )
         return m_shell.OpenPackageFile( path );
+    // an effect definition plays over what is shown, in the Effects mode; a sound plays over it too
+    if ( ASSETKIND_EFFECT == kind || ASSETKIND_SPECIAL_EFFECT == kind || ASSETKIND_AUDIO_EFFECT == kind )
+        return m_shell.OpenEffect( path );
+    if ( ASSETKIND_AUDIO == kind )
+        return m_shell.PlayAudioFile( path );
     // something else than the model that is waited for is opened: that model is not shown when it is ready
     if ( "/" + path != m_shell.m_modelPath )
     {
@@ -838,6 +845,18 @@ CWorkbenchAssetPresenter::OpenAssetAsync( const CORE::CString& vfsPath )
     if ( m_shell.IsPackageFile( path ) )
     {
         m_shell.OpenPackageFile( path );
+        return CORE::CFutureResult( CORE::TASKSTATUS_QUEUEING_FAILED );
+    }
+    // an effect definition is read on this thread (it is small) and plays over what is shown: there is no job
+    if ( ASSETKIND_EFFECT == kind || ASSETKIND_SPECIAL_EFFECT == kind || ASSETKIND_AUDIO_EFFECT == kind )
+    {
+        m_shell.OpenEffect( path );
+        return CORE::CFutureResult( CORE::TASKSTATUS_QUEUEING_FAILED );
+    }
+    // a sound plays over what is shown: there is no job either
+    if ( ASSETKIND_AUDIO == kind )
+    {
+        m_shell.PlayAudioFile( path );
         return CORE::CFutureResult( CORE::TASKSTATUS_QUEUEING_FAILED );
     }
     if ( !CAssetTypeResolver::HasView( path ) )

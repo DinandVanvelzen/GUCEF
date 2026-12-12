@@ -23,6 +23,7 @@
 //-------------------------------------------------------------------------*/
 
 #include <string.h>
+#include <algorithm>
 
 #include <Ogre.h>
 
@@ -71,6 +72,16 @@
 #define ASSETWORKBENCHLIB_CPARTICLEPREVIEW_H
 #endif /* ASSETWORKBENCHLIB_CPARTICLEPREVIEW_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CEFFECTPREVIEW_H
+#include "AssetWorkbenchLib_CEffectPreview.h"
+#define ASSETWORKBENCHLIB_CEFFECTPREVIEW_H
+#endif /* ASSETWORKBENCHLIB_CEFFECTPREVIEW_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CAUDIOPREVIEW_H
+#include "AssetWorkbenchLib_CAudioPreview.h"
+#define ASSETWORKBENCHLIB_CAUDIOPREVIEW_H
+#endif /* ASSETWORKBENCHLIB_CAUDIOPREVIEW_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CMATERIALVIEW_H
 #include "AssetWorkbenchLib_CMaterialView.h"
 #define ASSETWORKBENCHLIB_CMATERIALVIEW_H
@@ -112,6 +123,34 @@ namespace {
 
 /** How long particle systems run before a capture: long enough for most effects to fill */
 const Float32 CaptureParticleTime = 3.0f;
+
+/** The steps an effect is advanced in before a capture, as a game would */
+const Float32 CaptureEffectStep = 1.0f / 30.0f;
+
+/** The sphere around the placed particle systems of a scene manager; false when none has particles */
+bool
+GetParticleBounds( Ogre::SceneManager* sceneManager, COrbitController::SVector3& center, Float32& radius )
+{GUCEF_TRACE;
+
+    Ogre::AxisAlignedBox box;
+    for ( const auto& object : sceneManager->getMovableObjects( "ParticleSystem" ) )
+    {
+        Ogre::ParticleSystem* system = static_cast< Ogre::ParticleSystem* >( object.second );
+        if ( !system->isInScene() || !system->isVisible() || 0 == system->getNumParticles() )
+            continue;
+        const Ogre::AxisAlignedBox& bounds = system->getWorldBoundingBox( true );
+        if ( bounds.isFinite() )
+            box.merge( bounds );
+    }
+    if ( !box.isFinite() )
+        return false;
+    const Ogre::Vector3 middle = box.getCenter();
+    center.x = middle.x;
+    center.y = middle.y;
+    center.z = middle.z;
+    radius = std::max( 0.1f, (Float32) box.getHalfSize().length() );
+    return true;
+}
 
 const UInt8 SheetRed = 20;
 const UInt8 SheetGreen = 21;
@@ -499,6 +538,8 @@ CAssetCapture::CaptureNonTexture( CAssetMounter& mounter, const CORE::CString& v
     CMaterialView material( m_stage );
     CSceneView scene( m_stage );
     CParticlePreview particles;
+    CAudioPreview audio;            // before the effect preview, which stops its sounds when it goes
+    CEffectPreview effect;
     CModelView* shown = GUCEF_NULL;
     switch ( kind )
     {
@@ -574,6 +615,50 @@ CAssetCapture::CaptureNonTexture( CAssetMounter& mounter, const CORE::CString& v
             COrbitController::SVector3 center;
             Float32 radius = 1.0f;
             particles.GetBoundingSphere( center, radius );
+            controller.SetBounds( center, radius );
+            break;
+        }
+        case ASSETKIND_EFFECT:
+        case ASSETKIND_SPECIAL_EFFECT:
+        {
+            // the particle templates and materials of the effect are in the scripts next to it
+            CParticlePreview::ParseScriptsNear( group, relative );
+            // the sounds of a special effect play on the null driver: a capture is silent
+            if ( ASSETKIND_SPECIAL_EFFECT == kind && audio.Initialize( AUDIO::CAudioSettings(), true ) )
+                effect.SetAudio( &audio );
+            CORE::CString id;
+            if ( !effect.Initialize( m_stage.GetSceneManager(), m_stage.GetCamera(), GUCEF_NULL ) ||
+                 !effect.LoadFile( vfsPath, id ) || !effect.SetEffect( id ) )
+                return false;
+            // shown at the step with the most particles in its first seconds: one-shot effects are over long before a looping
+            // one fills; the player is seeded, so playing it again to that step shows the same particles
+            UInt32 bestStep = 0;
+            UInt32 mostParticles = 0;
+            const UInt32 steps = (UInt32) ( CaptureParticleTime / CaptureEffectStep );
+            effect.SetTime( 0.0f );
+            for ( UInt32 s=1; s<=steps; ++s )
+            {
+                effect.Advance( CaptureEffectStep );
+                const UInt32 particleCount = effect.GetPlayer().GetStats().particles;
+                if ( particleCount >= mostParticles )
+                {
+                    mostParticles = particleCount;
+                    bestStep = s;
+                }
+            }
+            if ( bestStep < steps )
+            {
+                effect.SetTime( 0.0f );
+                for ( UInt32 s=1; s<=bestStep; ++s )
+                    effect.Advance( CaptureEffectStep );
+            }
+            COrbitController::SVector3 center;
+            Float32 radius = 1.0f;
+            if ( !GetParticleBounds( m_stage.GetSceneManager(), center, radius ) )
+            {
+                center.x = center.y = center.z = 0.0f;
+                radius = 1.0f;
+            }
             controller.SetBounds( center, radius );
             break;
         }

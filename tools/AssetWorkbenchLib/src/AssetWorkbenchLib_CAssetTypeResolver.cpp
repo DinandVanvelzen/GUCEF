@@ -162,7 +162,11 @@ CAssetTypeResolver::HasViewForExtension( EAssetKind kind, const CORE::CString& e
         case ASSETKIND_IMAGE:
         case ASSETKIND_TEXTURE:
         case ASSETKIND_SKELETON:
-        case ASSETKIND_PARTICLE:    return true;
+        case ASSETKIND_PARTICLE:
+        case ASSETKIND_EFFECT:
+        case ASSETKIND_SPECIAL_EFFECT: return true; // played by the effect preview, in the Effects mode
+        case ASSETKIND_AUDIO_EFFECT:
+        case ASSETKIND_AUDIO:       return true;    // heard through the audio preview, over what is shown
         // the views read the scripts of Ogre: the .material of a material kind, the .scene of a scene kind. A Wavefront
         // material library (.mtl) is shown through the material script it is translated to
         case ASSETKIND_MATERIAL:    return "material" == extension.Lowercase() || "mtl" == extension.Lowercase();

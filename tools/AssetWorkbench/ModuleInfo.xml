@@ -18,6 +18,7 @@
             <Dependency Name="gucefCORE" />
             <Dependency Name="gucefVFS" />
             <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefAUDIO" />
             <Dependency Name="gucefINPUT" />
             <Dependency Name="gucefGUI" />
             <Dependency Name="gucefCOMCORE" />
@@ -34,6 +35,7 @@
             <Dependency Name="gucefCORE" />
             <Dependency Name="gucefVFS" />
             <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefAUDIO" />
             <Dependency Name="gucefINPUT" />
             <Dependency Name="gucefGUI" />
             <Dependency Name="gucefCOMCORE" />
@@ -50,6 +52,8 @@
         <Compiler MinCppStandard="14" />
         <RuntimeDependencies>
             <RuntimeDependency Name="dstorepluginJSONPARSER" />
+            <RuntimeDependency Name="audiocodecpluginFLAC" />
+            <RuntimeDependency Name="audiocodecpluginOGG" />
             <RuntimeDependency Name="tablecodecpluginPARQUET" />
             <RuntimeDependency Name="dbpluginVFSTABLES" />
             <RuntimeDependency Name="codecspluginZLIB" />
@@ -75,6 +79,7 @@
             <RuntimeDependency Name="OgreCodec_Assimp" />
             <RuntimeDependency Name="OgrePlugin_DotScene" />
             <RuntimeDependency Name="OgrePlugin_ParticleFX" />
+            <RuntimeDependency Name="OgrePlugin_GucefParticleFX" />
             <RuntimeDependency Name="OgreRenderSystem_GL3Plus" />
             <RuntimeDependency Name="OgreRenderSystem_Vulkan" />
             <RuntimeDependency Name="OgrePlugin_GLSLangProgramManager" />
@@ -83,6 +88,7 @@
     <Module Platform="linux">
         <RuntimeDependencies>
             <RuntimeDependency Name="guidriverXWinGL" />
+            <RuntimeDependency Name="audiodriverALSA" />
             <RuntimeDependency Name="inputdriverXWINMSG" />
             <RuntimeDependency Name="ooz_extract" />
         </RuntimeDependencies>
@@ -90,6 +96,7 @@
     <Module Platform="mswin">
         <RuntimeDependencies>
             <RuntimeDependency Name="guidriverWin32" />
+            <RuntimeDependency Name="audiodriverWASAPI" />
             <RuntimeDependency Name="inputdriverMSWINMSG" />
             <RuntimeDependency Name="ooz_extract" />
         </RuntimeDependencies>

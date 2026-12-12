@@ -1213,6 +1213,9 @@ CWorkbenchApp::StartInteractive( void )
     }
     if ( !CreateInput() && !m_headless )
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": The window has no input, the workbench cannot be used" );
+    // the sounds of the previews: the device of the audio settings, the null driver without a screen
+    if ( !m_shell->StartAudio( m_audioSettings, m_headless ) )
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, AppName << ": No audio device opens, the effects and sounds play without sound" );
     // the layout of the last session comes back, and is kept again when the user shapes it
     m_shell->SetPreferences( &m_preferences );
     m_shell->SetPhotoboothLimits( m_photoboothLimits );
@@ -1461,6 +1464,9 @@ CWorkbenchApp::OnSettingsApplied( CORE::CNotifier* notifier, const CORE::CEvent&
     m_generalSettings = m_layer->GetGeneralSettings();
     m_audioSettings = m_layer->GetAudioSettings();
     m_settingsDirty = true;
+    // the audio of the previews opens the device of the applied settings
+    if ( GUCEF_NULL != m_shell )
+        m_shell->StartAudio( m_audioSettings, m_headless );
     if ( GUCEF_NULL != m_agentAccess )
     {
         m_agentAccess->ApplySettings( m_preferences.agentAccess );

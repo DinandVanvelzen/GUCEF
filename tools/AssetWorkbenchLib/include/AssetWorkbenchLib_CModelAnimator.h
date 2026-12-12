@@ -55,6 +55,16 @@
 #define GUCEF_ANIMPLUGIN_OGRE_COGREANIMATEDENTITY_H
 #endif /* GUCEF_ANIMPLUGIN_OGRE_COGREANIMATEDENTITY_H ? */
 
+#ifndef GUCEF_ANIMPLUGIN_OGRE_COGRESOCKETATTACHER_H
+#include "animpluginOGRE_COgreSocketAttacher.h"
+#define GUCEF_ANIMPLUGIN_OGRE_COGRESOCKETATTACHER_H
+#endif /* GUCEF_ANIMPLUGIN_OGRE_COGRESOCKETATTACHER_H ? */
+
+#ifndef GUCEF_ANIMPLUGIN_OGRE_CANIMATIONEFFECTBRIDGE_H
+#include "animpluginOGRE_CAnimationEffectBridge.h"
+#define GUCEF_ANIMPLUGIN_OGRE_CANIMATIONEFFECTBRIDGE_H
+#endif /* GUCEF_ANIMPLUGIN_OGRE_CANIMATIONEFFECTBRIDGE_H ? */
+
 #ifndef ASSETWORKBENCHLIB_MACROS_H
 #include "AssetWorkbenchLib_macros.h"
 #define ASSETWORKBENCHLIB_MACROS_H
@@ -274,6 +284,29 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CModelAnimator
     /** The source, the time, the parameters and the root motion in words */
     CORE::CString DescribeState( void ) const;
 
+    /*
+     *  Effects
+     */
+
+    /**
+     *  Connects the model to an effect player (NULL disconnects): the entity is registered as a target with the sockets of
+     *  the socket set (on the bones while a source plays, else only those on the model origin), and the "fx.*" events of
+     *  what plays start and stop effects (CAnimationEffectBridge). The player must outlive the connection: disconnect
+     *  before it is shut down. Clip events are collected per time step while the time line plays; a scrub replays them
+     */
+    void SetEffectPlayer( PLUGINGLUE::OGRE::CEffectPlayer* player );
+    PLUGINGLUE::OGRE::CEffectPlayer* GetEffectPlayer( void ) const;
+
+    /** The target of the entity in the effect player; 0 while not connected or no model is attached */
+    PLUGINGLUE::OGRE::TEffectTargetId GetEffectTarget( void ) const;
+
+    /** The sockets of the model (the humanoid defaults until set); the target is bound again with them */
+    void SetSocketSet( const ANIMATION::CSocketSet& sockets );
+    const ANIMATION::CSocketSet& GetSocketSet( void ) const;
+
+    /** The sockets resolved on the entity, for socket gizmos and editors */
+    const ANIMPLUGINOGRE::COgreSocketAttacher& GetSocketAttacher( void ) const;
+
     private:
 
     CModelAnimator( const CModelAnimator& src );
@@ -291,6 +324,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CModelAnimator
     void CollectEvents( void );
     void UnbindCompanions( void );
     bool BindCompanions( const SSource& source, CORE::CString& problem );
+    void BindEffects( void );
+    void UnbindEffects( void );
+    void UnbindAnimated( void );
+    void FeedEffects( Float64 seconds, bool continuous );
 
     private:
 
@@ -321,6 +358,13 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CModelAnimator
     GUCEF::vector< ANIMATION::CAnimationPlayer* > m_companionPlayers;
     GUCEF::vector< GUCEF::vector< UInt32 > > m_companionBones;  /**< per companion the bones of its profile */
     ANIMATION::CPose m_companionPose;
+    PLUGINGLUE::OGRE::CEffectPlayer* m_fxPlayer;
+    ANIMPLUGINOGRE::COgreSocketAttacher m_sockets;
+    ANIMPLUGINOGRE::CAnimationEffectBridge m_fx;
+    PLUGINGLUE::OGRE::TEffectTargetId m_fxTarget;
+    ANIMATION::CSocketSet m_socketSet;
+    ANIMATION::CAnimationEventBuffer m_clipEvents;  /**< the clip events of one time step, for the bridge */
+    bool m_socketsOnBones;                          /**< the sockets are bound to m_animated, not on the origin only */
 };
 
 /*-------------------------------------------------------------------------//

@@ -58,7 +58,8 @@ namespace ASSETWORKBENCH {
 /**
  *  The kinds of files: the vocabulary of the kind registry of the converter library (CAssetKindRegistry), which holds the table of
  *  extensions that the resolver consults. The workbench has a view for model, image, texture, material (.material), scene (.scene),
- *  skeleton and particle files; the other kinds are listed and typed only.
+ *  skeleton and particle files, and effect definitions (.gupvfx) play in the effect preview of the Effects mode; the other kinds, socket
+ *  sets included, are listed and typed only.
  */
 using ASSETCONVERTER::EAssetKind;
 using ASSETCONVERTER::ASSETKIND_OTHER;
@@ -79,6 +80,10 @@ using ASSETCONVERTER::ASSETKIND_DOCUMENT;
 using ASSETCONVERTER::ASSETKIND_DATA;
 using ASSETCONVERTER::ASSETKIND_PACKAGE;
 using ASSETCONVERTER::ASSETKIND_METADATA;
+using ASSETCONVERTER::ASSETKIND_EFFECT;
+using ASSETCONVERTER::ASSETKIND_SOCKETS;
+using ASSETCONVERTER::ASSETKIND_AUDIO_EFFECT;
+using ASSETCONVERTER::ASSETKIND_SPECIAL_EFFECT;
 using ASSETCONVERTER::ASSETKIND_COUNT;
 
 /*-------------------------------------------------------------------------//

@@ -87,6 +87,14 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CClipAuthoringForm : public GUI::CFormEx
     CORE::CString GetEventName( void ) const;
     void SetEventName( const CORE::CString& name );
 
+    /** The string payload of an event to add ("<effect id>[@<socket>]" for "fx.play"); empty for none */
+    CORE::CString GetEventPayload( void ) const;
+    void SetEventPayload( const CORE::CString& payload );
+
+    /** The integer payload of an event to add (the slot that pairs an "fx.play" with its "fx.stop"); 0 when the field is empty or no number */
+    Int32 GetEventSlot( void ) const;
+    void SetEventSlot( Int32 slot );
+
     /** What the clip is (Describe() of the session) and what happened last */
     void SetSummary( const CORE::CString& summary );
     void SetStatus( const CORE::CString& status );

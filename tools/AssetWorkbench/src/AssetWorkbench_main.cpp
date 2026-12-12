@@ -37,6 +37,11 @@
 #define GUCEF_IMAGE_CIMAGEGLOBAL_H
 #endif /* GUCEF_IMAGE_CIMAGEGLOBAL_H ? */
 
+#ifndef GUCEF_AUDIO_CAUDIOGLOBAL_H
+#include "gucefAUDIO_CAudioGlobal.h"
+#define GUCEF_AUDIO_CAUDIOGLOBAL_H
+#endif /* GUCEF_AUDIO_CAUDIOGLOBAL_H ? */
+
 #ifndef GUCEF_INPUT_CINPUTGLOBAL_H
 #include "gucefINPUT_CInputGlobal.h"
 #define GUCEF_INPUT_CINPUTGLOBAL_H
@@ -156,6 +161,7 @@ GUCEF_OSMAIN_BEGIN
     GUCEF::CORE::CCoreGlobal::Instance();
     GUCEF::VFS::CVfsGlobal::Instance();
     GUCEF::IMAGE::CImageGlobal::Instance();
+    GUCEF::AUDIO::CAudioGlobal::Instance();
     GUCEF::GUI::CGuiGlobal::Instance();
     GUCEF::INPUT::CInputGlobal::Instance();
     GUCEF::COMCORE::CComCoreGlobal::Instance();

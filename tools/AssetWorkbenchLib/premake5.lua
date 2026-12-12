@@ -67,40 +67,40 @@ configuration( { "WIN64" } )
 kind( "SharedLib" )
 
 configuration( { "LINUX32" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "Ogre", "OgreRTShaderSystem", "animpluginOGRE", "gucefANIMATION", "gucefASSETSTORE", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "Ogre", "OgreRTShaderSystem", "animpluginOGRE", "gucefANIMATION", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
 
 configuration( { "LINUX32" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "Ogre", "OgreRTShaderSystem", "animpluginOGRE", "gucefANIMATION", "gucefASSETSTORE", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "Ogre", "OgreRTShaderSystem", "animpluginOGRE", "gucefANIMATION", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
 
 
 configuration( { "LINUX32" } )
 defines( { "ASSETWORKBENCHLIB_BUILD_MODULE", "MODULE_NAME=AssetWorkbenchLib", "MODULE_SEMVER=0_1_0_0" } )
 
 configuration( { "LINUX64" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "Ogre", "OgreRTShaderSystem", "animpluginOGRE", "gucefANIMATION", "gucefASSETSTORE", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "Ogre", "OgreRTShaderSystem", "animpluginOGRE", "gucefANIMATION", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
 
 configuration( { "LINUX64" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "Ogre", "OgreRTShaderSystem", "animpluginOGRE", "gucefANIMATION", "gucefASSETSTORE", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "Ogre", "OgreRTShaderSystem", "animpluginOGRE", "gucefANIMATION", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
 
 
 configuration( { "LINUX64" } )
 defines( { "ASSETWORKBENCHLIB_BUILD_MODULE", "MODULE_NAME=AssetWorkbenchLib", "MODULE_SEMVER=0_1_0_0" } )
 
 configuration( { "WIN32" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "Ogre", "OgreRTShaderSystem", "animpluginOGRE", "gucefANIMATION", "gucefASSETSTORE", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "Ogre", "OgreRTShaderSystem", "animpluginOGRE", "gucefANIMATION", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
 
 configuration( { "WIN32" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "Ogre", "OgreRTShaderSystem", "animpluginOGRE", "gucefANIMATION", "gucefASSETSTORE", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "Ogre", "OgreRTShaderSystem", "animpluginOGRE", "gucefANIMATION", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
 
 
 configuration( { "WIN32" } )
 defines( { "ASSETWORKBENCHLIB_BUILD_MODULE", "MODULE_NAME=AssetWorkbenchLib", "MODULE_SEMVER=0_1_0_0" } )
 
 configuration( { "WIN64" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "Ogre", "OgreRTShaderSystem", "animpluginOGRE", "gucefANIMATION", "gucefASSETSTORE", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "Ogre", "OgreRTShaderSystem", "animpluginOGRE", "gucefANIMATION", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
 
 configuration( { "WIN64" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "Ogre", "OgreRTShaderSystem", "animpluginOGRE", "gucefANIMATION", "gucefASSETSTORE", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "Ogre", "OgreRTShaderSystem", "animpluginOGRE", "gucefANIMATION", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
 
 
 configuration( { "WIN64" } )
@@ -132,6 +132,7 @@ configuration( { "LINUX32" } )
       "include/AssetWorkbenchLib_CAssetTypeResolver.h",
       "include/AssetWorkbenchLib_CAssetWorkingCopy.h",
       "include/AssetWorkbenchLib_CAssetWorkingCopyStore.h",
+      "include/AssetWorkbenchLib_CAudioPreview.h",
       "include/AssetWorkbenchLib_CAutoThumbnailStore.h",
       "include/AssetWorkbenchLib_CBlockDecoder.h",
       "include/AssetWorkbenchLib_CBoundsShadowCameraSetup.h",
@@ -149,6 +150,9 @@ configuration( { "LINUX32" } )
       "include/AssetWorkbenchLib_CClipLibraryForm.h",
       "include/AssetWorkbenchLib_CCookedOutputResolver.h",
       "include/AssetWorkbenchLib_CDifferenceMatte.h",
+      "include/AssetWorkbenchLib_CEffectLayerForm.h",
+      "include/AssetWorkbenchLib_CEffectPreview.h",
+      "include/AssetWorkbenchLib_CEffectsWorkspace.h",
       "include/AssetWorkbenchLib_CIAssetLoadJob.h",
       "include/AssetWorkbenchLib_CIWorkbenchSessionHost.h",
       "include/AssetWorkbenchLib_CImportWorkspace.h",
@@ -222,6 +226,7 @@ configuration( { "LINUX32" } )
       "include/AssetWorkbenchLib_CShowcaseView.h",
       "include/AssetWorkbenchLib_CSkeletonOverlay.h",
       "include/AssetWorkbenchLib_CSkinWeightDisplay.h",
+      "include/AssetWorkbenchLib_CSocketEditorForm.h",
       "include/AssetWorkbenchLib_CStageCaptureScope.h",
       "include/AssetWorkbenchLib_CStageCaptureTarget.h",
       "include/AssetWorkbenchLib_CStageLightRig.h",
@@ -341,6 +346,7 @@ configuration( { "LINUX32" } )
       "src/AssetWorkbenchLib_CAssetTypeResolver.cpp",
       "src/AssetWorkbenchLib_CAssetWorkingCopy.cpp",
       "src/AssetWorkbenchLib_CAssetWorkingCopyStore.cpp",
+      "src/AssetWorkbenchLib_CAudioPreview.cpp",
       "src/AssetWorkbenchLib_CAutoThumbnailStore.cpp",
       "src/AssetWorkbenchLib_CBlockDecoder.cpp",
       "src/AssetWorkbenchLib_CBoundsShadowCameraSetup.cpp",
@@ -358,6 +364,9 @@ configuration( { "LINUX32" } )
       "src/AssetWorkbenchLib_CClipLibraryForm.cpp",
       "src/AssetWorkbenchLib_CCookedOutputResolver.cpp",
       "src/AssetWorkbenchLib_CDifferenceMatte.cpp",
+      "src/AssetWorkbenchLib_CEffectLayerForm.cpp",
+      "src/AssetWorkbenchLib_CEffectPreview.cpp",
+      "src/AssetWorkbenchLib_CEffectsWorkspace.cpp",
       "src/AssetWorkbenchLib_CImportWorkspace.cpp",
       "src/AssetWorkbenchLib_CJointEditTool.cpp",
       "src/AssetWorkbenchLib_CJointPickTool.cpp",
@@ -429,6 +438,7 @@ configuration( { "LINUX32" } )
       "src/AssetWorkbenchLib_CShowcaseView.cpp",
       "src/AssetWorkbenchLib_CSkeletonOverlay.cpp",
       "src/AssetWorkbenchLib_CSkinWeightDisplay.cpp",
+      "src/AssetWorkbenchLib_CSocketEditorForm.cpp",
       "src/AssetWorkbenchLib_CStageCaptureScope.cpp",
       "src/AssetWorkbenchLib_CStageCaptureTarget.cpp",
       "src/AssetWorkbenchLib_CStageLightRig.cpp",
@@ -550,6 +560,7 @@ configuration( { "LINUX64" } )
       "include/AssetWorkbenchLib_CAssetTypeResolver.h",
       "include/AssetWorkbenchLib_CAssetWorkingCopy.h",
       "include/AssetWorkbenchLib_CAssetWorkingCopyStore.h",
+      "include/AssetWorkbenchLib_CAudioPreview.h",
       "include/AssetWorkbenchLib_CAutoThumbnailStore.h",
       "include/AssetWorkbenchLib_CBlockDecoder.h",
       "include/AssetWorkbenchLib_CBoundsShadowCameraSetup.h",
@@ -567,6 +578,9 @@ configuration( { "LINUX64" } )
       "include/AssetWorkbenchLib_CClipLibraryForm.h",
       "include/AssetWorkbenchLib_CCookedOutputResolver.h",
       "include/AssetWorkbenchLib_CDifferenceMatte.h",
+      "include/AssetWorkbenchLib_CEffectLayerForm.h",
+      "include/AssetWorkbenchLib_CEffectPreview.h",
+      "include/AssetWorkbenchLib_CEffectsWorkspace.h",
       "include/AssetWorkbenchLib_CIAssetLoadJob.h",
       "include/AssetWorkbenchLib_CIWorkbenchSessionHost.h",
       "include/AssetWorkbenchLib_CImportWorkspace.h",
@@ -640,6 +654,7 @@ configuration( { "LINUX64" } )
       "include/AssetWorkbenchLib_CShowcaseView.h",
       "include/AssetWorkbenchLib_CSkeletonOverlay.h",
       "include/AssetWorkbenchLib_CSkinWeightDisplay.h",
+      "include/AssetWorkbenchLib_CSocketEditorForm.h",
       "include/AssetWorkbenchLib_CStageCaptureScope.h",
       "include/AssetWorkbenchLib_CStageCaptureTarget.h",
       "include/AssetWorkbenchLib_CStageLightRig.h",
@@ -759,6 +774,7 @@ configuration( { "LINUX64" } )
       "src/AssetWorkbenchLib_CAssetTypeResolver.cpp",
       "src/AssetWorkbenchLib_CAssetWorkingCopy.cpp",
       "src/AssetWorkbenchLib_CAssetWorkingCopyStore.cpp",
+      "src/AssetWorkbenchLib_CAudioPreview.cpp",
       "src/AssetWorkbenchLib_CAutoThumbnailStore.cpp",
       "src/AssetWorkbenchLib_CBlockDecoder.cpp",
       "src/AssetWorkbenchLib_CBoundsShadowCameraSetup.cpp",
@@ -776,6 +792,9 @@ configuration( { "LINUX64" } )
       "src/AssetWorkbenchLib_CClipLibraryForm.cpp",
       "src/AssetWorkbenchLib_CCookedOutputResolver.cpp",
       "src/AssetWorkbenchLib_CDifferenceMatte.cpp",
+      "src/AssetWorkbenchLib_CEffectLayerForm.cpp",
+      "src/AssetWorkbenchLib_CEffectPreview.cpp",
+      "src/AssetWorkbenchLib_CEffectsWorkspace.cpp",
       "src/AssetWorkbenchLib_CImportWorkspace.cpp",
       "src/AssetWorkbenchLib_CJointEditTool.cpp",
       "src/AssetWorkbenchLib_CJointPickTool.cpp",
@@ -847,6 +866,7 @@ configuration( { "LINUX64" } )
       "src/AssetWorkbenchLib_CShowcaseView.cpp",
       "src/AssetWorkbenchLib_CSkeletonOverlay.cpp",
       "src/AssetWorkbenchLib_CSkinWeightDisplay.cpp",
+      "src/AssetWorkbenchLib_CSocketEditorForm.cpp",
       "src/AssetWorkbenchLib_CStageCaptureScope.cpp",
       "src/AssetWorkbenchLib_CStageCaptureTarget.cpp",
       "src/AssetWorkbenchLib_CStageLightRig.cpp",
@@ -968,6 +988,7 @@ configuration( { "WIN32" } )
       "include/AssetWorkbenchLib_CAssetTypeResolver.h",
       "include/AssetWorkbenchLib_CAssetWorkingCopy.h",
       "include/AssetWorkbenchLib_CAssetWorkingCopyStore.h",
+      "include/AssetWorkbenchLib_CAudioPreview.h",
       "include/AssetWorkbenchLib_CAutoThumbnailStore.h",
       "include/AssetWorkbenchLib_CBlockDecoder.h",
       "include/AssetWorkbenchLib_CBoundsShadowCameraSetup.h",
@@ -985,6 +1006,9 @@ configuration( { "WIN32" } )
       "include/AssetWorkbenchLib_CClipLibraryForm.h",
       "include/AssetWorkbenchLib_CCookedOutputResolver.h",
       "include/AssetWorkbenchLib_CDifferenceMatte.h",
+      "include/AssetWorkbenchLib_CEffectLayerForm.h",
+      "include/AssetWorkbenchLib_CEffectPreview.h",
+      "include/AssetWorkbenchLib_CEffectsWorkspace.h",
       "include/AssetWorkbenchLib_CIAssetLoadJob.h",
       "include/AssetWorkbenchLib_CIWorkbenchSessionHost.h",
       "include/AssetWorkbenchLib_CImportWorkspace.h",
@@ -1058,6 +1082,7 @@ configuration( { "WIN32" } )
       "include/AssetWorkbenchLib_CShowcaseView.h",
       "include/AssetWorkbenchLib_CSkeletonOverlay.h",
       "include/AssetWorkbenchLib_CSkinWeightDisplay.h",
+      "include/AssetWorkbenchLib_CSocketEditorForm.h",
       "include/AssetWorkbenchLib_CStageCaptureScope.h",
       "include/AssetWorkbenchLib_CStageCaptureTarget.h",
       "include/AssetWorkbenchLib_CStageLightRig.h",
@@ -1177,6 +1202,7 @@ configuration( { "WIN32" } )
       "src/AssetWorkbenchLib_CAssetTypeResolver.cpp",
       "src/AssetWorkbenchLib_CAssetWorkingCopy.cpp",
       "src/AssetWorkbenchLib_CAssetWorkingCopyStore.cpp",
+      "src/AssetWorkbenchLib_CAudioPreview.cpp",
       "src/AssetWorkbenchLib_CAutoThumbnailStore.cpp",
       "src/AssetWorkbenchLib_CBlockDecoder.cpp",
       "src/AssetWorkbenchLib_CBoundsShadowCameraSetup.cpp",
@@ -1194,6 +1220,9 @@ configuration( { "WIN32" } )
       "src/AssetWorkbenchLib_CClipLibraryForm.cpp",
       "src/AssetWorkbenchLib_CCookedOutputResolver.cpp",
       "src/AssetWorkbenchLib_CDifferenceMatte.cpp",
+      "src/AssetWorkbenchLib_CEffectLayerForm.cpp",
+      "src/AssetWorkbenchLib_CEffectPreview.cpp",
+      "src/AssetWorkbenchLib_CEffectsWorkspace.cpp",
       "src/AssetWorkbenchLib_CImportWorkspace.cpp",
       "src/AssetWorkbenchLib_CJointEditTool.cpp",
       "src/AssetWorkbenchLib_CJointPickTool.cpp",
@@ -1265,6 +1294,7 @@ configuration( { "WIN32" } )
       "src/AssetWorkbenchLib_CShowcaseView.cpp",
       "src/AssetWorkbenchLib_CSkeletonOverlay.cpp",
       "src/AssetWorkbenchLib_CSkinWeightDisplay.cpp",
+      "src/AssetWorkbenchLib_CSocketEditorForm.cpp",
       "src/AssetWorkbenchLib_CStageCaptureScope.cpp",
       "src/AssetWorkbenchLib_CStageCaptureTarget.cpp",
       "src/AssetWorkbenchLib_CStageLightRig.cpp",
@@ -1386,6 +1416,7 @@ configuration( { "WIN64" } )
       "include/AssetWorkbenchLib_CAssetTypeResolver.h",
       "include/AssetWorkbenchLib_CAssetWorkingCopy.h",
       "include/AssetWorkbenchLib_CAssetWorkingCopyStore.h",
+      "include/AssetWorkbenchLib_CAudioPreview.h",
       "include/AssetWorkbenchLib_CAutoThumbnailStore.h",
       "include/AssetWorkbenchLib_CBlockDecoder.h",
       "include/AssetWorkbenchLib_CBoundsShadowCameraSetup.h",
@@ -1403,6 +1434,9 @@ configuration( { "WIN64" } )
       "include/AssetWorkbenchLib_CClipLibraryForm.h",
       "include/AssetWorkbenchLib_CCookedOutputResolver.h",
       "include/AssetWorkbenchLib_CDifferenceMatte.h",
+      "include/AssetWorkbenchLib_CEffectLayerForm.h",
+      "include/AssetWorkbenchLib_CEffectPreview.h",
+      "include/AssetWorkbenchLib_CEffectsWorkspace.h",
       "include/AssetWorkbenchLib_CIAssetLoadJob.h",
       "include/AssetWorkbenchLib_CIWorkbenchSessionHost.h",
       "include/AssetWorkbenchLib_CImportWorkspace.h",
@@ -1476,6 +1510,7 @@ configuration( { "WIN64" } )
       "include/AssetWorkbenchLib_CShowcaseView.h",
       "include/AssetWorkbenchLib_CSkeletonOverlay.h",
       "include/AssetWorkbenchLib_CSkinWeightDisplay.h",
+      "include/AssetWorkbenchLib_CSocketEditorForm.h",
       "include/AssetWorkbenchLib_CStageCaptureScope.h",
       "include/AssetWorkbenchLib_CStageCaptureTarget.h",
       "include/AssetWorkbenchLib_CStageLightRig.h",
@@ -1595,6 +1630,7 @@ configuration( { "WIN64" } )
       "src/AssetWorkbenchLib_CAssetTypeResolver.cpp",
       "src/AssetWorkbenchLib_CAssetWorkingCopy.cpp",
       "src/AssetWorkbenchLib_CAssetWorkingCopyStore.cpp",
+      "src/AssetWorkbenchLib_CAudioPreview.cpp",
       "src/AssetWorkbenchLib_CAutoThumbnailStore.cpp",
       "src/AssetWorkbenchLib_CBlockDecoder.cpp",
       "src/AssetWorkbenchLib_CBoundsShadowCameraSetup.cpp",
@@ -1612,6 +1648,9 @@ configuration( { "WIN64" } )
       "src/AssetWorkbenchLib_CClipLibraryForm.cpp",
       "src/AssetWorkbenchLib_CCookedOutputResolver.cpp",
       "src/AssetWorkbenchLib_CDifferenceMatte.cpp",
+      "src/AssetWorkbenchLib_CEffectLayerForm.cpp",
+      "src/AssetWorkbenchLib_CEffectPreview.cpp",
+      "src/AssetWorkbenchLib_CEffectsWorkspace.cpp",
       "src/AssetWorkbenchLib_CImportWorkspace.cpp",
       "src/AssetWorkbenchLib_CJointEditTool.cpp",
       "src/AssetWorkbenchLib_CJointPickTool.cpp",
@@ -1683,6 +1722,7 @@ configuration( { "WIN64" } )
       "src/AssetWorkbenchLib_CShowcaseView.cpp",
       "src/AssetWorkbenchLib_CSkeletonOverlay.cpp",
       "src/AssetWorkbenchLib_CSkinWeightDisplay.cpp",
+      "src/AssetWorkbenchLib_CSocketEditorForm.cpp",
       "src/AssetWorkbenchLib_CStageCaptureScope.cpp",
       "src/AssetWorkbenchLib_CStageCaptureTarget.cpp",
       "src/AssetWorkbenchLib_CStageLightRig.cpp",

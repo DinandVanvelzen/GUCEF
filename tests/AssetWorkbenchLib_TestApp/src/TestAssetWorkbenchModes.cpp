@@ -52,6 +52,9 @@
 #endif /* GUCEF_GUI_CTEXTBOX_H ? */
 
 #include "AssetWorkbenchLib.h"
+#include "AssetWorkbenchLib_CEffectsWorkspace.h"
+#include "AssetWorkbenchLib_CEffectLayerForm.h"
+#include "AssetWorkbenchLib_CSocketEditorForm.h"
 
 #include "TestAssetWorkbenchSupport.h"
 #include "TestAssetWorkbenchAssets.h"
@@ -1111,7 +1114,7 @@ TestRiggingMode( void )
             return;
 
         // the order of the modes: Catalog, Import, Photobooth, Animator, Rigging (Ctrl+5), and no other
-        ASSERT_TRUE( 4 == workspaces.GetIndexOf( CRiggingWorkspace::WorkspaceId ) && 5 == workspaces.GetCount() );
+        ASSERT_TRUE( 4 == workspaces.GetIndexOf( CRiggingWorkspace::WorkspaceId ) && 6 == workspaces.GetCount() );
 
         // where the forms of the shell are at home
         GUI::CWidget* treeHome = shell.GetSceneBrowser()->GetRootWidget()->GetParentWidget()->GetParentWidget();
@@ -1422,7 +1425,7 @@ TestModeNavigation( void )
         ASSERT_TRUE( "workbench.rigging" == CWorkbenchShell::GetModeHelpTopic( CRiggingWorkspace::WorkspaceId ) && CWorkbenchHelp::TopicOverview == CWorkbenchShell::GetModeHelpTopic( "nonsense" ) );
 
         // the action tables: one per mode, bound in the map of the mode; the same chord in two modes is no conflict
-        ASSERT_TRUE( 5 == CWorkbenchShell::GetModeActionTableCount() );
+        ASSERT_TRUE( 6 == CWorkbenchShell::GetModeActionTableCount() );
         CORE::CString modeId, title;
         UInt32 count = 0;
         for ( UInt32 m=0; m<CWorkbenchShell::GetModeActionTableCount(); ++m )
@@ -1516,6 +1519,63 @@ TestModeNavigation( void )
 
 /*-------------------------------------------------------------------------*/
 
+static void
+TestEffectsMode( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Effects: the Effects mode is the sixth (Ctrl+6): the mode switches to it and back, the 3D view is borrowed and given back, its tab forms are built and the console and the menu of the modes reach it" )
+    try
+    {
+        if ( GetMainTestWindow().IsNULL() )
+            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
+        CModesFixture fixture( "modes_effects" );
+        ASSERT_TRUE( fixture.ready );
+        if ( !fixture.ready )
+            return;
+        CWorkbenchShell& shell = *fixture.shell;
+        GUI::CWorkspaceManager& workspaces = fixture.Workspaces();
+        CEffectsWorkspace* effects = shell.GetEffectsWorkspace();
+        ASSERT_TRUE( GUCEF_NULL != effects );
+        if ( GUCEF_NULL == effects )
+            return;
+        ASSERT_TRUE( 5 == workspaces.GetIndexOf( CEffectsWorkspace::WorkspaceId ) && 6 == workspaces.GetCount() );
+        GUI::CWidget* homeOfView = shell.GetStageView().GetHost();
+
+        ASSERT_TRUE( workspaces.SwitchTo( CEffectsWorkspace::WorkspaceId ) );
+        fixture.Frames( 3 );
+        ASSERT_TRUE( CEffectsWorkspace::WorkspaceId == workspaces.GetActiveId() && effects->IsActive() );
+        ASSERT_TRUE( GUCEF_NULL != effects->GetLayerForm() && GUCEF_NULL != effects->GetSocketForm() && !effects->GetLayerForm()->HasEffect() );
+        ASSERT_TRUE( shell.GetStageView().GetHost() != homeOfView );
+
+        // out and in again, and by the menu of the modes
+        ASSERT_TRUE( workspaces.SwitchTo( CCatalogWorkspace::WorkspaceId ) );
+        fixture.Frames( 2 );
+        ASSERT_TRUE( !effects->IsActive() && shell.GetStageView().GetHost() == homeOfView );
+        const CORE::CString::StringVector paths = shell.GetMenuPaths();
+        bool found = false;
+        for ( size_t i=0; i<paths.size(); ++i )
+            found = found || paths[ i ].HasSubstr( "Mode/Effects   Ctrl+6" ) >= 0;
+        ASSERT_TRUE( found );
+        ASSERT_TRUE( shell.ActivateMenuPath( "Mode/Effects   Ctrl+6" ) && CEffectsWorkspace::WorkspaceId == workspaces.GetActiveId() );
+        fixture.Frames( 2 );
+        ASSERT_TRUE( effects->IsActive() );
+        ASSERT_TRUE( workspaces.SwitchTo( CCatalogWorkspace::WorkspaceId ) );
+        fixture.Frames( 2 );
+        ASSERT_TRUE( !effects->IsActive() && CCatalogWorkspace::WorkspaceId == workspaces.GetActiveId() );
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformAssetWorkbenchModeTests( void )
 {GUCEF_TRACE;
@@ -1531,6 +1591,7 @@ PerformAssetWorkbenchModeTests( void )
     TestImportMode();
     TestRiggingMode();
     TestAnimatorMode();
+    TestEffectsMode();
     TestModeNavigation();
 }
 

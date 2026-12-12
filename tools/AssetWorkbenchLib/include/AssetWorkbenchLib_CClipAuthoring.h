@@ -202,6 +202,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CClipAuthoring : public CORE::CNotifier
 
     bool AddEvent( Float32 time, const CORE::CString& name, CORE::CString& problem );
 
+    /** An event with a string and an integer payload ("fx.play" with "<effect id>[@<socket>]" and its slot) */
+    bool AddEvent( Float32 time, const CORE::CString& name, const CORE::CString& stringValue, Int32 intValue, CORE::CString& problem );
+
     /** Deletes an event by its index in time order */
     bool RemoveEvent( UInt32 index, CORE::CString& problem );
 

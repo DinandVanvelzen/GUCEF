@@ -533,9 +533,9 @@ TestSettingsInput( void )
 
         // F9, F10 and F11 of the layouts, F1 of the help, Ctrl+O and Ctrl+Shift+O of the dialogs, Ctrl+, of the settings, the key of the console, F12 and Ctrl+F12 of the
         // photobooth, Ctrl+Z, Ctrl+Y and Ctrl+S of the rig edits, Ctrl+Shift+P of weight painting, Ctrl+M and Ctrl+J of the drawer
-        ASSERT_TRUE( 17 + 26 == input->GetActionCount() );
-        // the keys of the five modes are a group each, in the map of the mode
-        ASSERT_TRUE( 5 == input->GetGroupCount() );
+        ASSERT_TRUE( 17 + 28 == input->GetActionCount() );
+        // the keys of the six modes are a group each, in the map of the mode
+        ASSERT_TRUE( 6 == input->GetGroupCount() );
         CORE::CString groupLines;
         const CORE::CString::StringVector listLines = input->GetListLines();
         for ( size_t i=0; i<listLines.size(); ++i )

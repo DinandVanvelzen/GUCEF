@@ -23,6 +23,7 @@
             <Dependency Name="AssetWorkbenchLib" />
             <Dependency Name="Ogre.CommonInclude" />
             <Dependency Name="Ogre" />
+            <Dependency Name="gucefAUDIO" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefMT" />
@@ -44,6 +45,7 @@
             <Dependency Name="guidriverImGuiOgre" />
             <Dependency Name="AssetWorkbenchLib" />
             <Dependency Name="Ogre" />
+            <Dependency Name="gucefAUDIO" />
         </Linker>
         <Preprocessor>
             <Define String="ASSETWORKBENCHLIB_TESTAPP_BUILD_MODULE" />
@@ -61,6 +63,7 @@
             <RuntimeDependency Name="OgreCodec_Assimp" />
             <RuntimeDependency Name="OgrePlugin_DotScene" />
             <RuntimeDependency Name="OgrePlugin_ParticleFX" />
+            <RuntimeDependency Name="OgrePlugin_GucefParticleFX" />
             <RuntimeDependency Name="fontpluginFREETYPE" />
             <RuntimeDependency Name="imgpluginFreeImage" />
             <RuntimeDependency Name="codecspluginZLIB" />

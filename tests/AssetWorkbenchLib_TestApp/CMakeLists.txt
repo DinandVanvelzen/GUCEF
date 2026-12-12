@@ -15,20 +15,22 @@
 
 if (LINUX32)
   set( PLATFORM_HEADER_FILES 
+    include/TestAssetWorkbenchAgentAccess.h
     include/TestAssetWorkbenchAnimation.h
     include/TestAssetWorkbenchAssets.h
+    include/TestAssetWorkbenchAudio.h
     include/TestAssetWorkbenchAutomation.h
     include/TestAssetWorkbenchBasic.h
     include/TestAssetWorkbenchBoneAuthoring.h
+    include/TestAssetWorkbenchChangeSet.h
+    include/TestAssetWorkbenchChangesUi.h
     include/TestAssetWorkbenchCookedOutput.h
+    include/TestAssetWorkbenchEffects.h
+    include/TestAssetWorkbenchHeadless.h
     include/TestAssetWorkbenchJobs.h
     include/TestAssetWorkbenchLayout.h
     include/TestAssetWorkbenchLoading.h
     include/TestAssetWorkbenchMcp.h
-    include/TestAssetWorkbenchChangeSet.h
-    include/TestAssetWorkbenchChangesUi.h
-    include/TestAssetWorkbenchAgentAccess.h
-    include/TestAssetWorkbenchHeadless.h
     include/TestAssetWorkbenchModes.h
     include/TestAssetWorkbenchOpen.h
     include/TestAssetWorkbenchPackIndexSource.h
@@ -66,20 +68,22 @@ if (LINUX32)
     ../gucefAUTH_TestApp/src/TestFakeLoginSite.cpp
     ../gucefAUTH_TestApp/src/TestFakeSignInBrowser.cpp
     src/AssetWorkbenchLib_TestApp.cpp
+    src/TestAssetWorkbenchAgentAccess.cpp
     src/TestAssetWorkbenchAnimation.cpp
     src/TestAssetWorkbenchAssets.cpp
+    src/TestAssetWorkbenchAudio.cpp
     src/TestAssetWorkbenchAutomation.cpp
     src/TestAssetWorkbenchBasic.cpp
     src/TestAssetWorkbenchBoneAuthoring.cpp
+    src/TestAssetWorkbenchChangeSet.cpp
+    src/TestAssetWorkbenchChangesUi.cpp
     src/TestAssetWorkbenchCookedOutput.cpp
+    src/TestAssetWorkbenchEffects.cpp
+    src/TestAssetWorkbenchHeadless.cpp
     src/TestAssetWorkbenchJobs.cpp
     src/TestAssetWorkbenchLayout.cpp
     src/TestAssetWorkbenchLoading.cpp
     src/TestAssetWorkbenchMcp.cpp
-    src/TestAssetWorkbenchChangeSet.cpp
-    src/TestAssetWorkbenchChangesUi.cpp
-    src/TestAssetWorkbenchAgentAccess.cpp
-    src/TestAssetWorkbenchHeadless.cpp
     src/TestAssetWorkbenchModes.cpp
     src/TestAssetWorkbenchOpen.cpp
     src/TestAssetWorkbenchPackIndexSource.cpp
@@ -108,20 +112,22 @@ if (LINUX32)
 
 elseif (LINUX64)
   set( PLATFORM_HEADER_FILES 
+    include/TestAssetWorkbenchAgentAccess.h
     include/TestAssetWorkbenchAnimation.h
     include/TestAssetWorkbenchAssets.h
+    include/TestAssetWorkbenchAudio.h
     include/TestAssetWorkbenchAutomation.h
     include/TestAssetWorkbenchBasic.h
     include/TestAssetWorkbenchBoneAuthoring.h
+    include/TestAssetWorkbenchChangeSet.h
+    include/TestAssetWorkbenchChangesUi.h
     include/TestAssetWorkbenchCookedOutput.h
+    include/TestAssetWorkbenchEffects.h
+    include/TestAssetWorkbenchHeadless.h
     include/TestAssetWorkbenchJobs.h
     include/TestAssetWorkbenchLayout.h
     include/TestAssetWorkbenchLoading.h
     include/TestAssetWorkbenchMcp.h
-    include/TestAssetWorkbenchChangeSet.h
-    include/TestAssetWorkbenchChangesUi.h
-    include/TestAssetWorkbenchAgentAccess.h
-    include/TestAssetWorkbenchHeadless.h
     include/TestAssetWorkbenchModes.h
     include/TestAssetWorkbenchOpen.h
     include/TestAssetWorkbenchPackIndexSource.h
@@ -159,20 +165,22 @@ elseif (LINUX64)
     ../gucefAUTH_TestApp/src/TestFakeLoginSite.cpp
     ../gucefAUTH_TestApp/src/TestFakeSignInBrowser.cpp
     src/AssetWorkbenchLib_TestApp.cpp
+    src/TestAssetWorkbenchAgentAccess.cpp
     src/TestAssetWorkbenchAnimation.cpp
     src/TestAssetWorkbenchAssets.cpp
+    src/TestAssetWorkbenchAudio.cpp
     src/TestAssetWorkbenchAutomation.cpp
     src/TestAssetWorkbenchBasic.cpp
     src/TestAssetWorkbenchBoneAuthoring.cpp
+    src/TestAssetWorkbenchChangeSet.cpp
+    src/TestAssetWorkbenchChangesUi.cpp
     src/TestAssetWorkbenchCookedOutput.cpp
+    src/TestAssetWorkbenchEffects.cpp
+    src/TestAssetWorkbenchHeadless.cpp
     src/TestAssetWorkbenchJobs.cpp
     src/TestAssetWorkbenchLayout.cpp
     src/TestAssetWorkbenchLoading.cpp
     src/TestAssetWorkbenchMcp.cpp
-    src/TestAssetWorkbenchChangeSet.cpp
-    src/TestAssetWorkbenchChangesUi.cpp
-    src/TestAssetWorkbenchAgentAccess.cpp
-    src/TestAssetWorkbenchHeadless.cpp
     src/TestAssetWorkbenchModes.cpp
     src/TestAssetWorkbenchOpen.cpp
     src/TestAssetWorkbenchPackIndexSource.cpp
@@ -201,20 +209,22 @@ elseif (LINUX64)
 
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
+    include/TestAssetWorkbenchAgentAccess.h
     include/TestAssetWorkbenchAnimation.h
     include/TestAssetWorkbenchAssets.h
+    include/TestAssetWorkbenchAudio.h
     include/TestAssetWorkbenchAutomation.h
     include/TestAssetWorkbenchBasic.h
     include/TestAssetWorkbenchBoneAuthoring.h
+    include/TestAssetWorkbenchChangeSet.h
+    include/TestAssetWorkbenchChangesUi.h
     include/TestAssetWorkbenchCookedOutput.h
+    include/TestAssetWorkbenchEffects.h
+    include/TestAssetWorkbenchHeadless.h
     include/TestAssetWorkbenchJobs.h
     include/TestAssetWorkbenchLayout.h
     include/TestAssetWorkbenchLoading.h
     include/TestAssetWorkbenchMcp.h
-    include/TestAssetWorkbenchChangeSet.h
-    include/TestAssetWorkbenchChangesUi.h
-    include/TestAssetWorkbenchAgentAccess.h
-    include/TestAssetWorkbenchHeadless.h
     include/TestAssetWorkbenchModes.h
     include/TestAssetWorkbenchOpen.h
     include/TestAssetWorkbenchPackIndexSource.h
@@ -252,20 +262,22 @@ elseif (WIN32)
     ../gucefAUTH_TestApp/src/TestFakeLoginSite.cpp
     ../gucefAUTH_TestApp/src/TestFakeSignInBrowser.cpp
     src/AssetWorkbenchLib_TestApp.cpp
+    src/TestAssetWorkbenchAgentAccess.cpp
     src/TestAssetWorkbenchAnimation.cpp
     src/TestAssetWorkbenchAssets.cpp
+    src/TestAssetWorkbenchAudio.cpp
     src/TestAssetWorkbenchAutomation.cpp
     src/TestAssetWorkbenchBasic.cpp
     src/TestAssetWorkbenchBoneAuthoring.cpp
+    src/TestAssetWorkbenchChangeSet.cpp
+    src/TestAssetWorkbenchChangesUi.cpp
     src/TestAssetWorkbenchCookedOutput.cpp
+    src/TestAssetWorkbenchEffects.cpp
+    src/TestAssetWorkbenchHeadless.cpp
     src/TestAssetWorkbenchJobs.cpp
     src/TestAssetWorkbenchLayout.cpp
     src/TestAssetWorkbenchLoading.cpp
     src/TestAssetWorkbenchMcp.cpp
-    src/TestAssetWorkbenchChangeSet.cpp
-    src/TestAssetWorkbenchChangesUi.cpp
-    src/TestAssetWorkbenchAgentAccess.cpp
-    src/TestAssetWorkbenchHeadless.cpp
     src/TestAssetWorkbenchModes.cpp
     src/TestAssetWorkbenchOpen.cpp
     src/TestAssetWorkbenchPackIndexSource.cpp
@@ -294,20 +306,22 @@ elseif (WIN32)
 
 elseif (WIN64)
   set( PLATFORM_HEADER_FILES 
+    include/TestAssetWorkbenchAgentAccess.h
     include/TestAssetWorkbenchAnimation.h
     include/TestAssetWorkbenchAssets.h
+    include/TestAssetWorkbenchAudio.h
     include/TestAssetWorkbenchAutomation.h
     include/TestAssetWorkbenchBasic.h
     include/TestAssetWorkbenchBoneAuthoring.h
+    include/TestAssetWorkbenchChangeSet.h
+    include/TestAssetWorkbenchChangesUi.h
     include/TestAssetWorkbenchCookedOutput.h
+    include/TestAssetWorkbenchEffects.h
+    include/TestAssetWorkbenchHeadless.h
     include/TestAssetWorkbenchJobs.h
     include/TestAssetWorkbenchLayout.h
     include/TestAssetWorkbenchLoading.h
     include/TestAssetWorkbenchMcp.h
-    include/TestAssetWorkbenchChangeSet.h
-    include/TestAssetWorkbenchChangesUi.h
-    include/TestAssetWorkbenchAgentAccess.h
-    include/TestAssetWorkbenchHeadless.h
     include/TestAssetWorkbenchModes.h
     include/TestAssetWorkbenchOpen.h
     include/TestAssetWorkbenchPackIndexSource.h
@@ -345,20 +359,22 @@ elseif (WIN64)
     ../gucefAUTH_TestApp/src/TestFakeLoginSite.cpp
     ../gucefAUTH_TestApp/src/TestFakeSignInBrowser.cpp
     src/AssetWorkbenchLib_TestApp.cpp
+    src/TestAssetWorkbenchAgentAccess.cpp
     src/TestAssetWorkbenchAnimation.cpp
     src/TestAssetWorkbenchAssets.cpp
+    src/TestAssetWorkbenchAudio.cpp
     src/TestAssetWorkbenchAutomation.cpp
     src/TestAssetWorkbenchBasic.cpp
     src/TestAssetWorkbenchBoneAuthoring.cpp
+    src/TestAssetWorkbenchChangeSet.cpp
+    src/TestAssetWorkbenchChangesUi.cpp
     src/TestAssetWorkbenchCookedOutput.cpp
+    src/TestAssetWorkbenchEffects.cpp
+    src/TestAssetWorkbenchHeadless.cpp
     src/TestAssetWorkbenchJobs.cpp
     src/TestAssetWorkbenchLayout.cpp
     src/TestAssetWorkbenchLoading.cpp
     src/TestAssetWorkbenchMcp.cpp
-    src/TestAssetWorkbenchChangeSet.cpp
-    src/TestAssetWorkbenchChangesUi.cpp
-    src/TestAssetWorkbenchAgentAccess.cpp
-    src/TestAssetWorkbenchHeadless.cpp
     src/TestAssetWorkbenchModes.cpp
     src/TestAssetWorkbenchOpen.cpp
     src/TestAssetWorkbenchPackIndexSource.cpp
@@ -430,29 +446,29 @@ elseif( WIN64 )
 endif()
 
 if ( LINUX32 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre gucefASSETSTORE gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre gucefASSETSTORE gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETWORKBENCHLIB_TESTAPP_BUILD_MODULE;MODULE_NAME=AssetWorkbenchLib_TestApp" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre gucefASSETSTORE gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre gucefASSETSTORE gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETWORKBENCHLIB_TESTAPP_BUILD_MODULE;MODULE_NAME=AssetWorkbenchLib_TestApp" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( LINUX64 )
 
 if ( WIN32 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre gucefASSETSTORE gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre gucefASSETSTORE gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETWORKBENCHLIB_TESTAPP_BUILD_MODULE;MODULE_NAME=AssetWorkbenchLib_TestApp" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( WIN32 )
 
 if ( WIN64 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre gucefASSETSTORE gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre gucefASSETSTORE gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETWORKBENCHLIB_TESTAPP_BUILD_MODULE;MODULE_NAME=AssetWorkbenchLib_TestApp" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( WIN64 )

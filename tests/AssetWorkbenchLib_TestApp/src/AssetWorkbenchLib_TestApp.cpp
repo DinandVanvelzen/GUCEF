@@ -83,6 +83,8 @@ using namespace GUCEF;
 #include "TestAssetWorkbenchOpen.h"
 #include "TestAssetWorkbenchLoading.h"
 #include "TestAssetWorkbenchParticles.h"
+#include "TestAssetWorkbenchEffects.h"
+#include "TestAssetWorkbenchAudio.h"
 #include "TestAssetWorkbenchPhotobooth.h"
 #include "TestAssetWorkbenchPhotoboothApp.h"
 #include "TestAssetWorkbenchPackPresentation.h"
@@ -191,6 +193,14 @@ GUCEF_OSMAIN_BEGIN
         const bool onlyChanges = !GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_ONLY_CHANGES" ).empty();
         // GUCEF_TEST_ONLY_PHOTOBOOTH=1 runs only the suites of the photobooth (the stage, the photos, the files and the use of it), =app only the latter
         const bool onlyPhotobooth = !GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_ONLY_PHOTOBOOTH" ).empty();
+        // GUCEF_TEST_ONLY_EFFECTS=1 runs only the suites of the Effects mode and of its sounds
+        const bool onlyEffects = !GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_ONLY_EFFECTS" ).empty();
+        if ( onlyEffects )
+        {
+            PerformAssetWorkbenchEffectsTests();
+            PerformAssetWorkbenchAudioTests();
+        }
+        else
         if ( onlyPhotobooth )
         {
             if ( GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_ONLY_PHOTOBOOTH" ) != "app" )
@@ -359,6 +369,8 @@ GUCEF_OSMAIN_BEGIN
             PerformAssetWorkbenchAnimationTests();
             PerformAssetWorkbenchViewTests();
             PerformAssetWorkbenchParticleTests();
+            PerformAssetWorkbenchEffectsTests();
+            PerformAssetWorkbenchAudioTests();
             PerformAssetWorkbenchPackPresentationTests();
             PerformAssetWorkbenchResourceViewTests();
             PerformAssetWorkbenchPackIndexSourceTests();
@@ -375,9 +387,9 @@ GUCEF_OSMAIN_BEGIN
             PerformAssetWorkbenchModeTests();
             PerformAssetWorkbenchLayoutTests();
         }
-        for ( UInt32 repeat=onlyViews ? 0 : 1; !onlyPhotobooth && !onlySettings && !onlyPacks && !onlyJobs && !onlySources && !onlyAnimation && !onlyRemote && !onlyBasic && repeat<viewRepeats && !onlyChanges; ++repeat )
+        for ( UInt32 repeat=onlyViews ? 0 : 1; !onlyEffects && !onlyPhotobooth && !onlySettings && !onlyPacks && !onlyJobs && !onlySources && !onlyAnimation && !onlyRemote && !onlyBasic && repeat<viewRepeats && !onlyChanges; ++repeat )
             PerformAssetWorkbenchViewTests();
-        if ( !onlyPhotobooth && !onlySettings && !onlyJobs && !onlySources && !onlyAnimation && !onlyRemote && !onlyPacks && !onlyViews && !onlyBasic && !onlyChanges )
+        if ( !onlyEffects && !onlyPhotobooth && !onlySettings && !onlyJobs && !onlySources && !onlyAnimation && !onlyRemote && !onlyPacks && !onlyViews && !onlyBasic && !onlyChanges )
             PerformAssetWorkbenchMemberOutputTests();
         TearDownWorkbenchTests();
 

@@ -67,40 +67,40 @@ configuration( { "WIN64" } )
 kind( "WindowedApp" )
 
 configuration( { "LINUX32" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUTHGUI", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTHGUI", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS" } )
 
 configuration( { "LINUX32" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUTHGUI", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTHGUI", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "LINUX32" } )
 defines( { "ASSETWORKBENCH_BUILD_MODULE", "MODULE_NAME=AssetWorkbench", "MODULE_SEMVER=0_1_0_0" } )
 
 configuration( { "LINUX64" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUTHGUI", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTHGUI", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS" } )
 
 configuration( { "LINUX64" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUTHGUI", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTHGUI", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "LINUX64" } )
 defines( { "ASSETWORKBENCH_BUILD_MODULE", "MODULE_NAME=AssetWorkbench", "MODULE_SEMVER=0_1_0_0" } )
 
 configuration( { "WIN32" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUTHGUI", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTHGUI", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS" } )
 
 configuration( { "WIN32" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUTHGUI", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTHGUI", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "WIN32" } )
 defines( { "ASSETWORKBENCH_BUILD_MODULE", "MODULE_NAME=AssetWorkbench", "MODULE_SEMVER=0_1_0_0" } )
 
 configuration( { "WIN64" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUTHGUI", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTHGUI", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS" } )
 
 configuration( { "WIN64" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUTHGUI", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTHGUI", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "WIN64" } )

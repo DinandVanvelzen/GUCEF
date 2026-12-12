@@ -182,7 +182,9 @@ TestResolver( void )
         // only what the views read is opened: a .umap has a kind of its own but no view
         ASSERT_TRUE( CAssetTypeResolver::HasView( "a.mtl" ) && ASSETKIND_MATERIAL == CAssetTypeResolver::GetKind( "a.mtl" ) );
         ASSERT_TRUE( CAssetTypeResolver::HasView( "a.fbx" ) && CAssetTypeResolver::HasView( "a.png" ) && CAssetTypeResolver::HasView( "a.dds" ) && CAssetTypeResolver::HasView( "a.material" ) && CAssetTypeResolver::HasView( "a.scene" ) );
-        ASSERT_TRUE( !CAssetTypeResolver::HasView( "a.umap" ) && !CAssetTypeResolver::HasView( "a.wav" ) && !CAssetTypeResolver::HasView( "a.meta" ) );
+        ASSERT_TRUE( !CAssetTypeResolver::HasView( "a.umap" ) && !CAssetTypeResolver::HasView( "a.meta" ) );
+        // a sound plays through the audio preview, an effect of any kind through the effect preview
+        ASSERT_TRUE( CAssetTypeResolver::HasView( "a.wav" ) && CAssetTypeResolver::HasView( "a.flac" ) && CAssetTypeResolver::HasView( "a.gupafx" ) && CAssetTypeResolver::HasView( "a.gupsfx" ) );
         ASSERT_TRUE( resolver.IsSidecar( "a.png.meta", false ) && !resolver.IsSidecar( "a.png", false ) && !resolver.IsSidecar( "meta", true ) );
         CORE::CString::StringVector imageExtensions, textureExtensions;
         CAssetTypeResolver::GetExtensions( ASSETKIND_IMAGE, imageExtensions );

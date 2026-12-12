@@ -64,8 +64,7 @@ namespace ASSETWORKBENCH {
 
 namespace {
 
-/** The longest step of a particle update */
-const Float32 StepInSeconds = 1.0f / 30.0f;
+typedef PLUGINGLUE::OGRE::COgreParticleStepping TStepping;
 
 /** The material scripts parsed so far, as "<group>|<file>", with the first material each defines ("" for none) */
 GUCEF::map< CORE::CString, CORE::CString >&
@@ -195,24 +194,6 @@ MakeSystemName( const CORE::CString& templateName )
     static UInt32 counter = 0;
     ++counter;
     return ( "Preview#" + CORE::UInt32ToString( counter ) + "#" + templateName ).STL_String();
-}
-
-Float32
-GetPrewarm( Ogre::SceneNode* node )
-{
-    if ( GUCEF_NULL == node )
-        return 0.0f;
-    const Ogre::Any value = node->getUserObjectBindings().getUserAny( "particlePrewarm" );
-    if ( !value.has_value() )
-        return 0.0f;
-    try
-    {
-        return (Float32) Ogre::any_cast< Ogre::Real >( value );
-    }
-    catch ( ... )
-    {
-        return 0.0f;
-    }
 }
 
 }
@@ -382,10 +363,10 @@ CParticlePreview::CollectBelow( Ogre::SceneNode* node )
             continue;
         SSystem entry;
         entry.system = static_cast< Ogre::ParticleSystem* >( object );
-        entry.prewarm = GetPrewarm( node );
+        entry.prewarm = TStepping::GetPrewarm( node );
         entry.owned = false;
         // the time line drives the system, not Ogre's frame time
-        entry.system->setSpeedFactor( 0.0f );
+        TStepping::TakeOver( *entry.system );
         m_systems.push_back( entry );
     }
     Ogre::Node::ChildNodeMap::const_iterator c = node->getChildren().begin();
@@ -430,7 +411,7 @@ CParticlePreview::CreateFromTemplates( Ogre::SceneManager* sceneManager, Ogre::S
             Ogre::ParticleSystem* system = sceneManager->createParticleSystem( MakeSystemName( templates[ t ] ), templates[ t ].STL_String() );
             Ogre::SceneNode* node = parent->createChildSceneNode( Ogre::Vector3( start + spacing * (Float32) t, 0.0f, 0.0f ) );
             node->attachObject( system );
-            system->setSpeedFactor( 0.0f );
+            TStepping::TakeOver( *system );
             SSystem entry;
             entry.system = system;
             entry.prewarm = 0.0f;
@@ -501,22 +482,13 @@ UInt32
 CParticlePreview::GetLengthInMs( void ) const
 {GUCEF_TRACE;
 
+    // at least a second (GetLength() gives at least that per system)
     Float32 longest = 1.0f;
     for ( size_t s=0; s<m_systems.size(); ++s )
     {
-        Ogre::ParticleSystem* system = m_systems[ s ].system;
-        for ( unsigned short e=0; e<system->getNumEmitters(); ++e )
-        {
-            const Ogre::ParticleEmitter* emitter = system->getEmitter( e );
-            Float32 length = (Float32) emitter->getMaxTimeToLive();
-            if ( emitter->getMaxDuration() > 0.0f )
-                length += (Float32) emitter->getMaxDuration();
-            if ( emitter->getMaxRepeatDelay() > 0.0f )
-                length += (Float32) emitter->getMaxRepeatDelay();
-            longest = length > longest ? length : longest;
-        }
+        const Float32 length = TStepping::GetLength( *m_systems[ s ].system );
+        longest = length > longest ? length : longest;
     }
-    longest = longest > 60.0f ? 60.0f : longest;
     return (UInt32) ( longest * 1000.0f + 0.5f );
 }
 
@@ -546,21 +518,8 @@ CParticlePreview::Advance( Float32 seconds )
 
     if ( seconds <= 0.0f || m_systems.empty() )
         return;
-    Float32 remaining = seconds;
-    while ( remaining > 0.0f )
-    {
-        const Float32 step = remaining > StepInSeconds ? StepInSeconds : remaining;
-        for ( size_t s=0; s<m_systems.size(); ++s )
-        {
-            Ogre::ParticleSystem* system = m_systems[ s ].system;
-            if ( GUCEF_NULL == system->getParentSceneNode() )
-                continue;
-            system->setSpeedFactor( 1.0f );
-            system->_update( step );
-            system->setSpeedFactor( 0.0f );
-        }
-        remaining -= step;
-    }
+    for ( size_t s=0; s<m_systems.size(); ++s )
+        TStepping::Advance( *m_systems[ s ].system, m_systems[ s ].stepping, seconds );
     m_time += seconds;
     Observe();
 }
@@ -571,29 +530,10 @@ void
 CParticlePreview::Restart( void )
 {GUCEF_TRACE;
 
+    // seeded per system by its place, so every restart replays the same particles
     for ( size_t s=0; s<m_systems.size(); ++s )
-    {
-        Ogre::ParticleSystem* system = m_systems[ s ].system;
-        system->clear();
-        for ( unsigned short e=0; e<system->getNumEmitters(); ++e )
-            system->getEmitter( e )->setEnabled( true );
-    }
+        TStepping::Restart( *m_systems[ s ].system, m_systems[ s ].stepping, (UInt32) s, m_systems[ s ].prewarm );
     m_time = 0.0f;
-    for ( size_t s=0; s<m_systems.size(); ++s )
-    {
-        if ( m_systems[ s ].prewarm <= 0.0f )
-            continue;
-        Ogre::ParticleSystem* system = m_systems[ s ].system;
-        Float32 remaining = m_systems[ s ].prewarm;
-        while ( remaining > 0.0f && GUCEF_NULL != system->getParentSceneNode() )
-        {
-            const Float32 step = remaining > StepInSeconds ? StepInSeconds : remaining;
-            system->setSpeedFactor( 1.0f );
-            system->_update( step );
-            system->setSpeedFactor( 0.0f );
-            remaining -= step;
-        }
-    }
     Observe();
 }
 

@@ -40,6 +40,11 @@
 #define ASSETWORKBENCHLIB_CORBITCONTROLLER_H
 #endif /* ASSETWORKBENCHLIB_CORBITCONTROLLER_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_COGREPARTICLESTEPPING_H
+#include "pluginglueOGRE_COgreParticleStepping.h"
+#define GUCEF_PLUGINGLUE_OGRE_COGREPARTICLESTEPPING_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_COGREPARTICLESTEPPING_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -62,10 +67,12 @@ namespace ASSETWORKBENCH {
 
 /**
  *  Plays the Ogre particle systems below a scene node (those a DotScene made) or of the templates of a particle script,
- *  driven by the workbench's time line instead of Ogre's frame time: their speed factor is 0, and Advance() runs their
- *  updates in steps of at most 1/30 s. SetTime() clears the systems, starts their emitters again, applies the prewarm
- *  (the "particlePrewarm" user data the cooker writes on the node) and runs them up to the time, so a scrub shows the
- *  state at that time. Needs the ParticleFX plugin of Ogre for the emitters and affectors of the scripts.
+ *  driven by the workbench's time line instead of Ogre's frame time, with the stepping of the effect player
+ *  (PLUGINGLUE::OGRE::COgreParticleStepping): their speed factor is 0, and Advance() runs their updates in exact steps of
+ *  1/60 s with a seeded random sequence per system, keeping the remainder for the next call. SetTime() clears the systems,
+ *  starts their emitters again, applies the prewarm (the "particlePrewarm" user data the cooker writes on the node) and
+ *  runs them up to the time, so a scrub shows the same state as playing up to that time. Needs the ParticleFX plugin of
+ *  Ogre for the emitters and affectors of the scripts.
  */
 class ASSETWORKBENCHLIB_PUBLIC_CPP CParticlePreview
 {
@@ -167,6 +174,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CParticlePreview
         Ogre::ParticleSystem* system;
         Float32 prewarm;
         bool owned;
+        PLUGINGLUE::OGRE::COgreParticleStepping::SState stepping;
     };
     typedef GUCEF::vector< SSystem > TSystemVector;
 

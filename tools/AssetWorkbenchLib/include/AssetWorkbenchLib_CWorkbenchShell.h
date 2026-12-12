@@ -320,6 +320,16 @@
 #define ASSETWORKBENCHLIB_CMODELVIEW_H
 #endif /* ASSETWORKBENCHLIB_CMODELVIEW_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CAUDIOPREVIEW_H
+#include "AssetWorkbenchLib_CAudioPreview.h"
+#define ASSETWORKBENCHLIB_CAUDIOPREVIEW_H
+#endif /* ASSETWORKBENCHLIB_CAUDIOPREVIEW_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CEFFECTPREVIEW_H
+#include "AssetWorkbenchLib_CEffectPreview.h"
+#define ASSETWORKBENCHLIB_CEFFECTPREVIEW_H
+#endif /* ASSETWORKBENCHLIB_CEFFECTPREVIEW_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CMATERIALVIEW_H
 #include "AssetWorkbenchLib_CMaterialView.h"
 #define ASSETWORKBENCHLIB_CMATERIALVIEW_H
@@ -395,6 +405,7 @@ class CPhotoboothWorkspace;
 class CImportWorkspace;
 class CRiggingWorkspace;
 class CAnimatorWorkspace;
+class CEffectsWorkspace;
 class CWorkbenchAnimation;
 class CWorkbenchWeightPaint;
 class CWorkbenchAssetPresenter;
@@ -669,6 +680,43 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     CWorkbenchStage& GetStage( void );
     COrbitController& GetController( void );
     CModelView& GetModelView( void );
+
+    /** The effect preview on the stage, shared by the Effects and the Animator modes */
+    CEffectPreview& GetEffectPreview( void );
+
+    /** The audio of the previews: the sounds of the effects and the audio files that are opened */
+    CAudioPreview& GetAudioPreview( void );
+
+    /**
+     *  Opens the audio device of the settings ('silent': the null driver) for the previews, closing the one that was
+     *  open; the application calls it after Initialize() and when the audio settings change. False when no device opens:
+     *  the previews then play without sound
+     */
+    bool StartAudio( const AUDIO::CAudioSettings& settings, bool silent );
+
+    /** Plays an audio file of the VFS (or a .gupafx) once, over what is shown; false (reported) when it cannot */
+    bool PlayAudioFile( const CORE::CString& vfsPath );
+
+    /** The mounts of the workbench (the local and remote stores, the folders and archives of the disk) */
+    CAssetMounter& GetMounter( void );
+
+    /**
+     *  Gives the time line to the selected effect of the effect preview: a looping "effect" clip of its length, playing. Not
+     *  while a model with clips is shown: the effect follows the clip of the model then. False when it does not take the time line
+     */
+    bool StartEffectClip( void );
+
+    /** Takes the "effect" clip from the time line when it has it */
+    void StopEffectClip( void );
+
+    /** Whether the time line shows the clips of a model that is shown, which effects follow */
+    bool HasModelClips( void ) const;
+
+    /**
+     *  Opens an effect definition (.gupvfx): it is read into the library of the effect preview and selected, and the Effects mode
+     *  is shown with it. The asset that is shown stays (the character the effect plays on). False when it cannot be read
+     */
+    bool OpenEffect( const CORE::CString& vfsPath );
 
     /** The capture of the window given to Initialize(); NULL before it or when none was given */
     CAssetCapture* GetCapture( void ) const;
@@ -1014,6 +1062,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
 
     /** The Rigging mode (Ctrl+5): the bones, joint edit, the bone tools, the skin weights and the rig mapping */
     CRiggingWorkspace* GetRiggingWorkspace( void ) const;
+
+    /** The Effects mode (Ctrl+6): effect definitions on the stage, on nothing or on a character */
+    CEffectsWorkspace* GetEffectsWorkspace( void ) const;
 
     /**
      *  The document actions (Ctrl+Z, Ctrl+Y, Ctrl+S): their keys are in the table of the shortcuts, and a key of them goes to the
@@ -1533,6 +1584,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     CViewportClickTool m_clickTool;                 /**< before the camera in the chain: a click picks, a drag orbits */
     CRigSelection m_rigSelection;                   /**< before the model: the skeleton overlay of the model follows it until it goes */
     CModelView m_model;
+    CAudioPreview m_audio;                          /**< before the effect preview: it stops its sounds when it goes */
+    UInt64 m_audioTick;                             /**< the precision tick of the last audio update */
+    CEffectPreview m_effects;                       /**< after the model: it disconnects the animator of the model when it goes */
     CJointPickTool m_jointPick;                     /**< between the click tool and the camera in the chain */
     CRigEditSession m_rigSession;                   /**< the rig edit of the model that is shown */
     CJointEditTool m_jointEdit;                     /**< first in the chain: the gizmo takes the pointer when it is on a handle */
@@ -1572,6 +1626,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     CImportWorkspace* m_importWorkspace;
     CRiggingWorkspace* m_riggingWorkspace;
     CAnimatorWorkspace* m_animatorWorkspace;
+    CEffectsWorkspace* m_effectsWorkspace;
     GUCEF::vector< TMenuEntry > m_menuEntries;       /**< the items of the menu bar with their actions */
     GUI::TContextMenuItemVector m_extraItemActions;    /**< what the active workspace adds to the menu of the browser */
     GUI::CWidget* m_jobsOverviewButton;

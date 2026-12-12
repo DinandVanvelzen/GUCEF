@@ -139,40 +139,40 @@ configuration( { "WIN64" } )
 kind( "WindowedApp" )
 
 configuration( { "LINUX32" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
 
 configuration( { "LINUX32" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
 
 
 configuration( { "LINUX32" } )
 defines( { "ASSETWORKBENCHLIB_TESTAPP_BUILD_MODULE", "MODULE_NAME=AssetWorkbenchLib_TestApp" } )
 
 configuration( { "LINUX64" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
 
 configuration( { "LINUX64" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
 
 
 configuration( { "LINUX64" } )
 defines( { "ASSETWORKBENCHLIB_TESTAPP_BUILD_MODULE", "MODULE_NAME=AssetWorkbenchLib_TestApp" } )
 
 configuration( { "WIN32" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
 
 configuration( { "WIN32" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
 
 
 configuration( { "WIN32" } )
 defines( { "ASSETWORKBENCHLIB_TESTAPP_BUILD_MODULE", "MODULE_NAME=AssetWorkbenchLib_TestApp" } )
 
 configuration( { "WIN64" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
 
 configuration( { "WIN64" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
 
 
 configuration( { "WIN64" } )
@@ -315,12 +315,14 @@ configuration( { "LINUX32" } )
       "include/TestAssetWorkbenchAgentAccess.h",
       "include/TestAssetWorkbenchAnimation.h",
       "include/TestAssetWorkbenchAssets.h",
+      "include/TestAssetWorkbenchAudio.h",
       "include/TestAssetWorkbenchAutomation.h",
       "include/TestAssetWorkbenchBasic.h",
       "include/TestAssetWorkbenchBoneAuthoring.h",
       "include/TestAssetWorkbenchChangeSet.h",
       "include/TestAssetWorkbenchChangesUi.h",
       "include/TestAssetWorkbenchCookedOutput.h",
+      "include/TestAssetWorkbenchEffects.h",
       "include/TestAssetWorkbenchHeadless.h",
       "include/TestAssetWorkbenchJobs.h",
       "include/TestAssetWorkbenchLayout.h",
@@ -364,12 +366,14 @@ configuration( { "LINUX32" } )
       "src/TestAssetWorkbenchAgentAccess.cpp",
       "src/TestAssetWorkbenchAnimation.cpp",
       "src/TestAssetWorkbenchAssets.cpp",
+      "src/TestAssetWorkbenchAudio.cpp",
       "src/TestAssetWorkbenchAutomation.cpp",
       "src/TestAssetWorkbenchBasic.cpp",
       "src/TestAssetWorkbenchBoneAuthoring.cpp",
       "src/TestAssetWorkbenchChangeSet.cpp",
       "src/TestAssetWorkbenchChangesUi.cpp",
       "src/TestAssetWorkbenchCookedOutput.cpp",
+      "src/TestAssetWorkbenchEffects.cpp",
       "src/TestAssetWorkbenchHeadless.cpp",
       "src/TestAssetWorkbenchJobs.cpp",
       "src/TestAssetWorkbenchLayout.cpp",
@@ -406,12 +410,14 @@ configuration( { "LINUX64" } )
       "include/TestAssetWorkbenchAgentAccess.h",
       "include/TestAssetWorkbenchAnimation.h",
       "include/TestAssetWorkbenchAssets.h",
+      "include/TestAssetWorkbenchAudio.h",
       "include/TestAssetWorkbenchAutomation.h",
       "include/TestAssetWorkbenchBasic.h",
       "include/TestAssetWorkbenchBoneAuthoring.h",
       "include/TestAssetWorkbenchChangeSet.h",
       "include/TestAssetWorkbenchChangesUi.h",
       "include/TestAssetWorkbenchCookedOutput.h",
+      "include/TestAssetWorkbenchEffects.h",
       "include/TestAssetWorkbenchHeadless.h",
       "include/TestAssetWorkbenchJobs.h",
       "include/TestAssetWorkbenchLayout.h",
@@ -455,12 +461,14 @@ configuration( { "LINUX64" } )
       "src/TestAssetWorkbenchAgentAccess.cpp",
       "src/TestAssetWorkbenchAnimation.cpp",
       "src/TestAssetWorkbenchAssets.cpp",
+      "src/TestAssetWorkbenchAudio.cpp",
       "src/TestAssetWorkbenchAutomation.cpp",
       "src/TestAssetWorkbenchBasic.cpp",
       "src/TestAssetWorkbenchBoneAuthoring.cpp",
       "src/TestAssetWorkbenchChangeSet.cpp",
       "src/TestAssetWorkbenchChangesUi.cpp",
       "src/TestAssetWorkbenchCookedOutput.cpp",
+      "src/TestAssetWorkbenchEffects.cpp",
       "src/TestAssetWorkbenchHeadless.cpp",
       "src/TestAssetWorkbenchJobs.cpp",
       "src/TestAssetWorkbenchLayout.cpp",
@@ -597,12 +605,14 @@ configuration( { "WIN32" } )
       "include/TestAssetWorkbenchAgentAccess.h",
       "include/TestAssetWorkbenchAnimation.h",
       "include/TestAssetWorkbenchAssets.h",
+      "include/TestAssetWorkbenchAudio.h",
       "include/TestAssetWorkbenchAutomation.h",
       "include/TestAssetWorkbenchBasic.h",
       "include/TestAssetWorkbenchBoneAuthoring.h",
       "include/TestAssetWorkbenchChangeSet.h",
       "include/TestAssetWorkbenchChangesUi.h",
       "include/TestAssetWorkbenchCookedOutput.h",
+      "include/TestAssetWorkbenchEffects.h",
       "include/TestAssetWorkbenchHeadless.h",
       "include/TestAssetWorkbenchJobs.h",
       "include/TestAssetWorkbenchLayout.h",
@@ -646,12 +656,14 @@ configuration( { "WIN32" } )
       "src/TestAssetWorkbenchAgentAccess.cpp",
       "src/TestAssetWorkbenchAnimation.cpp",
       "src/TestAssetWorkbenchAssets.cpp",
+      "src/TestAssetWorkbenchAudio.cpp",
       "src/TestAssetWorkbenchAutomation.cpp",
       "src/TestAssetWorkbenchBasic.cpp",
       "src/TestAssetWorkbenchBoneAuthoring.cpp",
       "src/TestAssetWorkbenchChangeSet.cpp",
       "src/TestAssetWorkbenchChangesUi.cpp",
       "src/TestAssetWorkbenchCookedOutput.cpp",
+      "src/TestAssetWorkbenchEffects.cpp",
       "src/TestAssetWorkbenchHeadless.cpp",
       "src/TestAssetWorkbenchJobs.cpp",
       "src/TestAssetWorkbenchLayout.cpp",
@@ -688,12 +700,14 @@ configuration( { "WIN64" } )
       "include/TestAssetWorkbenchAgentAccess.h",
       "include/TestAssetWorkbenchAnimation.h",
       "include/TestAssetWorkbenchAssets.h",
+      "include/TestAssetWorkbenchAudio.h",
       "include/TestAssetWorkbenchAutomation.h",
       "include/TestAssetWorkbenchBasic.h",
       "include/TestAssetWorkbenchBoneAuthoring.h",
       "include/TestAssetWorkbenchChangeSet.h",
       "include/TestAssetWorkbenchChangesUi.h",
       "include/TestAssetWorkbenchCookedOutput.h",
+      "include/TestAssetWorkbenchEffects.h",
       "include/TestAssetWorkbenchHeadless.h",
       "include/TestAssetWorkbenchJobs.h",
       "include/TestAssetWorkbenchLayout.h",
@@ -737,12 +751,14 @@ configuration( { "WIN64" } )
       "src/TestAssetWorkbenchAgentAccess.cpp",
       "src/TestAssetWorkbenchAnimation.cpp",
       "src/TestAssetWorkbenchAssets.cpp",
+      "src/TestAssetWorkbenchAudio.cpp",
       "src/TestAssetWorkbenchAutomation.cpp",
       "src/TestAssetWorkbenchBasic.cpp",
       "src/TestAssetWorkbenchBoneAuthoring.cpp",
       "src/TestAssetWorkbenchChangeSet.cpp",
       "src/TestAssetWorkbenchChangesUi.cpp",
       "src/TestAssetWorkbenchCookedOutput.cpp",
+      "src/TestAssetWorkbenchEffects.cpp",
       "src/TestAssetWorkbenchHeadless.cpp",
       "src/TestAssetWorkbenchJobs.cpp",
       "src/TestAssetWorkbenchLayout.cpp",

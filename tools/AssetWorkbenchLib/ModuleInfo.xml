@@ -37,6 +37,7 @@
             <Dependency Name="Ogre.CommonInclude" />
             <Dependency Name="Ogre" />
             <Dependency Name="OgreRTShaderSystem" />
+            <Dependency Name="gucefAUDIO" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefMT" />
@@ -62,6 +63,7 @@
             <Dependency Name="guidriverImGuiOgre" />
             <Dependency Name="Ogre" />
             <Dependency Name="OgreRTShaderSystem" />
+            <Dependency Name="gucefAUDIO" />
         </Linker>
         <Preprocessor>
             <Define String="ASSETWORKBENCHLIB_BUILD_MODULE" />

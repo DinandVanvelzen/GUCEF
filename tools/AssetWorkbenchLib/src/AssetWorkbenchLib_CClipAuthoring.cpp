@@ -674,6 +674,15 @@ bool
 CClipAuthoring::AddEvent( Float32 time, const CORE::CString& name, CORE::CString& problem )
 {GUCEF_TRACE;
 
+    return AddEvent( time, name, CORE::CString::Empty, 0, problem );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CClipAuthoring::AddEvent( Float32 time, const CORE::CString& name, const CORE::CString& stringValue, Int32 intValue, CORE::CString& problem )
+{GUCEF_TRACE;
+
     if ( name.IsNULLOrEmpty() )
         return Refuse( problem, "the event needs a name" );
     if ( m_editor.IsOpen() && !( time >= 0.0f && time <= m_editor.GetInfo().duration + KeyMargin ) )
@@ -681,6 +690,8 @@ CClipAuthoring::AddEvent( Float32 time, const CORE::CString& name, CORE::CString
     ANIMATION::CAnimationClipEditor::SEvent event;
     event.time = time;
     event.name = name;
+    event.stringValue = stringValue;
+    event.intValue = intValue;
     TCommandVector commands;
     commands.push_back( GUCEF_NEW ANIMATION::CSetEventCommand( event ) );
     return Run( commands, "Event " + name + " at " + CORE::FloatToString( time ) + " s", problem );

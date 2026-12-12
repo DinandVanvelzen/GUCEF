@@ -1276,7 +1276,8 @@ CWorkbenchSessionTool::RunViewCapture( CWorkbenchAutomation& automation, const C
         return STEP_DONE;
     }
     if ( ASSETKIND_AUDIO == kind || ASSETKIND_FONT == kind || ASSETKIND_DOCUMENT == kind || ASSETKIND_DATA == kind ||
-         ASSETKIND_SHADER == kind || ASSETKIND_METADATA == kind || ASSETKIND_PACKAGE == kind )
+         ASSETKIND_SHADER == kind || ASSETKIND_METADATA == kind || ASSETKIND_PACKAGE == kind ||
+         ASSETKIND_EFFECT == kind || ASSETKIND_SOCKETS == kind || ASSETKIND_AUDIO_EFFECT == kind || ASSETKIND_SPECIAL_EFFECT == kind )
     {
         SetToolError( result, "not-possible", "The open asset is neither a 3D asset nor a picture: there is nothing to picture", false );
         return STEP_DONE;

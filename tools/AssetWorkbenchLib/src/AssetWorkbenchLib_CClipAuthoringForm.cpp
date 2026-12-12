@@ -301,6 +301,8 @@ CClipAuthoringForm::Build( GUI::CWidget* placeholder )
     AddButtonRow( *content, "MirrorRow", mirrorRow, 2 );
     CORE::CDataNode* eventName = AddFieldWithButton( *content, "Editbox", "EventName", "The name of an event to add at the time of the time line", "AddEvent" );
     Set( eventName, GUI::EWidgetProperty_Text, "event" );
+    AddField( *content, "Payload", "Editbox", "EventPayload", "the text of the event to add; for fx.play and fx.stop: <effect id>[@<socket>], such as burn@chest" );
+    AddField( *content, "Slot", "Editbox", "EventSlot", "the number of the event to add; for fx.play and fx.stop: the slot that pairs a play with its stop" );
     const char* const historyRow[] = { "Undo", "Redo" };
     AddButtonRow( *content, "HistoryRow", historyRow, 2 );
     AddLabel( *content, "Status", CORE::CString::Empty, 66, true, "What the last action did" );
@@ -423,6 +425,49 @@ CClipAuthoringForm::SetEventName( const CORE::CString& name )
     GUI::CWidget* widget = GetWidget( "EventName" );
     if ( GUCEF_NULL != widget )
         widget->SetProperty( GUI::EWidgetProperty_Text, name );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CClipAuthoringForm::GetEventPayload( void ) const
+{GUCEF_TRACE;
+
+    GUI::CWidget* widget = const_cast< CClipAuthoringForm* >( this )->GetWidget( "EventPayload" );
+    return GUCEF_NULL != widget ? widget->GetProperty( GUI::EWidgetProperty_Text ).Trim( true ).Trim( false ) : CORE::CString::Empty;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CClipAuthoringForm::SetEventPayload( const CORE::CString& payload )
+{GUCEF_TRACE;
+
+    GUI::CWidget* widget = GetWidget( "EventPayload" );
+    if ( GUCEF_NULL != widget )
+        widget->SetProperty( GUI::EWidgetProperty_Text, payload );
+}
+
+/*-------------------------------------------------------------------------*/
+
+Int32
+CClipAuthoringForm::GetEventSlot( void ) const
+{GUCEF_TRACE;
+
+    GUI::CWidget* widget = const_cast< CClipAuthoringForm* >( this )->GetWidget( "EventSlot" );
+    const CORE::CString text = GUCEF_NULL != widget ? widget->GetProperty( GUI::EWidgetProperty_Text ).Trim( true ).Trim( false ) : CORE::CString::Empty;
+    return text.IsNULLOrEmpty() ? 0 : CORE::StringToInt32( text, 0 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CClipAuthoringForm::SetEventSlot( Int32 slot )
+{GUCEF_TRACE;
+
+    GUI::CWidget* widget = GetWidget( "EventSlot" );
+    if ( GUCEF_NULL != widget )
+        widget->SetProperty( GUI::EWidgetProperty_Text, 0 == slot ? CORE::CString::Empty : CORE::Int32ToString( slot ) );
 }
 
 /*-------------------------------------------------------------------------*/
