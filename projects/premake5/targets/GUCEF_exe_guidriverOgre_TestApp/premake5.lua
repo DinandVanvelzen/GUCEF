@@ -21,7 +21,9 @@ workspace( "GUCEF_exe_guidriverOgre_TestApp" )
   --
 
 filter "LINUX32"
+  include( "dependencies/Ogre/Components/Paging" )
   include( "dependencies/Ogre/Components/RTShaderSystem" )
+  include( "dependencies/Ogre/Components/Terrain" )
   include( "dependencies/Ogre/OgreMain" )
   include( "dependencies/Ogre/PlugIns/GLSLang" )
   include( "dependencies/Ogre/RenderSystems/GL3Plus" )
@@ -55,7 +57,9 @@ filter "LINUX32"
   include( "tests/guidriverOgre_TestApp" )
 
 filter "LINUX64"
+  include( "dependencies/Ogre/Components/Paging" )
   include( "dependencies/Ogre/Components/RTShaderSystem" )
+  include( "dependencies/Ogre/Components/Terrain" )
   include( "dependencies/Ogre/OgreMain" )
   include( "dependencies/Ogre/PlugIns/GLSLang" )
   include( "dependencies/Ogre/RenderSystems/GL3Plus" )
@@ -89,7 +93,9 @@ filter "LINUX64"
   include( "tests/guidriverOgre_TestApp" )
 
 filter "WIN32"
+  include( "dependencies/Ogre/Components/Paging" )
   include( "dependencies/Ogre/Components/RTShaderSystem" )
+  include( "dependencies/Ogre/Components/Terrain" )
   include( "dependencies/Ogre/OgreMain" )
   include( "dependencies/Ogre/PlugIns/GLSLang" )
   include( "dependencies/Ogre/RenderSystems/GL3Plus" )
@@ -118,7 +124,9 @@ filter "WIN32"
   include( "tests/guidriverOgre_TestApp" )
 
 filter "WIN64"
+  include( "dependencies/Ogre/Components/Paging" )
   include( "dependencies/Ogre/Components/RTShaderSystem" )
+  include( "dependencies/Ogre/Components/Terrain" )
   include( "dependencies/Ogre/OgreMain" )
   include( "dependencies/Ogre/PlugIns/GLSLang" )
   include( "dependencies/Ogre/RenderSystems/GL3Plus" )

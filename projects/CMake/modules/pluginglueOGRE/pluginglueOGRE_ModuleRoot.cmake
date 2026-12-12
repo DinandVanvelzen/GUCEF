@@ -11,6 +11,24 @@
 
 # Packages of the modules pluginglueOGRE depends on
 set( MODULE_DEPENDENCIES Ogre Ogre.CommonInclude OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefHeaders gucefMATH gucefMT gucefVFS pluginglueOGRECOMMON )
+if ( ANDROID32 )
+  list( APPEND MODULE_DEPENDENCIES OgrePaging OgreTerrain )
+endif( ANDROID32 )
+if ( ANDROID64 )
+  list( APPEND MODULE_DEPENDENCIES OgrePaging OgreTerrain )
+endif( ANDROID64 )
+if ( LINUX32 )
+  list( APPEND MODULE_DEPENDENCIES OgrePaging OgreTerrain )
+endif( LINUX32 )
+if ( LINUX64 )
+  list( APPEND MODULE_DEPENDENCIES OgrePaging OgreTerrain )
+endif( LINUX64 )
+if ( WIN32 )
+  list( APPEND MODULE_DEPENDENCIES OgrePaging OgreTerrain )
+endif( WIN32 )
+if ( WIN64 )
+  list( APPEND MODULE_DEPENDENCIES OgrePaging OgreTerrain )
+endif( WIN64 )
 
 # The minimum C++ standard of pluginglueOGRE and the modules it depends on
 set( MODULE_MIN_CPP_STANDARD 14 )

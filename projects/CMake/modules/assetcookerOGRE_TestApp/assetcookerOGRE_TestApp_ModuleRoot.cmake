@@ -12,16 +12,16 @@
 # Packages of the modules assetcookerOGRE_TestApp depends on
 set( MODULE_DEPENDENCIES gucefHeaders )
 if ( LINUX32 )
-  list( APPEND MODULE_DEPENDENCIES AssetConverterLib Ogre Ogre.CommonInclude OgrePlugin_GucefParticleFX OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefTestHeaders gucefVFS pluginglueOGRE pluginglueOGRECOMMON )
+  list( APPEND MODULE_DEPENDENCIES AssetConverterLib Ogre Ogre.CommonInclude OgrePlugin_GucefParticleFX OgreRTShaderSystem assetcookerOGRE gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefTestHeaders gucefVFS pluginglueOGRE pluginglueOGRECOMMON )
 endif( LINUX32 )
 if ( LINUX64 )
-  list( APPEND MODULE_DEPENDENCIES AssetConverterLib Ogre Ogre.CommonInclude OgrePlugin_GucefParticleFX OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefTestHeaders gucefVFS pluginglueOGRE pluginglueOGRECOMMON )
+  list( APPEND MODULE_DEPENDENCIES AssetConverterLib Ogre Ogre.CommonInclude OgrePlugin_GucefParticleFX OgreRTShaderSystem assetcookerOGRE gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefTestHeaders gucefVFS pluginglueOGRE pluginglueOGRECOMMON )
 endif( LINUX64 )
 if ( WIN32 )
-  list( APPEND MODULE_DEPENDENCIES AssetConverterLib Ogre Ogre.CommonInclude OgrePlugin_GucefParticleFX OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefTestHeaders gucefVFS pluginglueOGRE pluginglueOGRECOMMON )
+  list( APPEND MODULE_DEPENDENCIES AssetConverterLib Ogre Ogre.CommonInclude OgrePlugin_GucefParticleFX OgreRTShaderSystem assetcookerOGRE gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefTestHeaders gucefVFS pluginglueOGRE pluginglueOGRECOMMON )
 endif( WIN32 )
 if ( WIN64 )
-  list( APPEND MODULE_DEPENDENCIES AssetConverterLib Ogre Ogre.CommonInclude OgrePlugin_GucefParticleFX OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefTestHeaders gucefVFS pluginglueOGRE pluginglueOGRECOMMON )
+  list( APPEND MODULE_DEPENDENCIES AssetConverterLib Ogre Ogre.CommonInclude OgrePlugin_GucefParticleFX OgreRTShaderSystem assetcookerOGRE gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefTestHeaders gucefVFS pluginglueOGRE pluginglueOGRECOMMON )
 endif( WIN64 )
 
 # The minimum C++ standard of assetcookerOGRE_TestApp and the modules it depends on

@@ -22,7 +22,9 @@ workspace( "GUCEF_exe_pluginglueOGRE_TestApp" )
 
 filter "LINUX32"
   include( "dependencies/FreeImage" )
+  include( "dependencies/Ogre/Components/Paging" )
   include( "dependencies/Ogre/Components/RTShaderSystem" )
+  include( "dependencies/Ogre/Components/Terrain" )
   include( "dependencies/Ogre/OgreMain" )
   include( "dependencies/Ogre/PlugIns/ParticleFX" )
   include( "dependencies/Ogre/RenderSystems/GL3Plus" )
@@ -52,7 +54,9 @@ filter "LINUX32"
 
 filter "LINUX64"
   include( "dependencies/FreeImage" )
+  include( "dependencies/Ogre/Components/Paging" )
   include( "dependencies/Ogre/Components/RTShaderSystem" )
+  include( "dependencies/Ogre/Components/Terrain" )
   include( "dependencies/Ogre/OgreMain" )
   include( "dependencies/Ogre/PlugIns/ParticleFX" )
   include( "dependencies/Ogre/RenderSystems/GL3Plus" )
@@ -82,7 +86,9 @@ filter "LINUX64"
 
 filter "WIN32"
   include( "dependencies/FreeImage" )
+  include( "dependencies/Ogre/Components/Paging" )
   include( "dependencies/Ogre/Components/RTShaderSystem" )
+  include( "dependencies/Ogre/Components/Terrain" )
   include( "dependencies/Ogre/OgreMain" )
   include( "dependencies/Ogre/PlugIns/ParticleFX" )
   include( "dependencies/Ogre/RenderSystems/GL3Plus" )
@@ -112,7 +118,9 @@ filter "WIN32"
 
 filter "WIN64"
   include( "dependencies/FreeImage" )
+  include( "dependencies/Ogre/Components/Paging" )
   include( "dependencies/Ogre/Components/RTShaderSystem" )
+  include( "dependencies/Ogre/Components/Terrain" )
   include( "dependencies/Ogre/OgreMain" )
   include( "dependencies/Ogre/PlugIns/ParticleFX" )
   include( "dependencies/Ogre/RenderSystems/GL3Plus" )

@@ -120,7 +120,9 @@ filter "ANDROID"
 
 filter "ANDROID32"
   include( "dependencies/Ogre/Components/MeshLodGenerator" )
+  include( "dependencies/Ogre/Components/Paging" )
   include( "dependencies/Ogre/Components/RTShaderSystem" )
+  include( "dependencies/Ogre/Components/Terrain" )
   include( "dependencies/Ogre/OgreMain" )
   include( "dependencies/cgltf" )
   include( "dependencies/json-builder" )
@@ -169,7 +171,9 @@ filter "ANDROID32"
 
 filter "ANDROID64"
   include( "dependencies/Ogre/Components/MeshLodGenerator" )
+  include( "dependencies/Ogre/Components/Paging" )
   include( "dependencies/Ogre/Components/RTShaderSystem" )
+  include( "dependencies/Ogre/Components/Terrain" )
   include( "dependencies/Ogre/OgreMain" )
   include( "dependencies/cgltf" )
   include( "dependencies/json-builder" )
@@ -615,7 +619,9 @@ filter "LINUX"
 filter "LINUX32"
   include( "dependencies/FreeImage" )
   include( "dependencies/Ogre/Components/MeshLodGenerator" )
+  include( "dependencies/Ogre/Components/Paging" )
   include( "dependencies/Ogre/Components/RTShaderSystem" )
+  include( "dependencies/Ogre/Components/Terrain" )
   include( "dependencies/Ogre/OgreMain" )
   include( "dependencies/cgltf" )
   include( "dependencies/json-builder" )
@@ -670,7 +676,9 @@ filter "LINUX32"
 filter "LINUX64"
   include( "dependencies/FreeImage" )
   include( "dependencies/Ogre/Components/MeshLodGenerator" )
+  include( "dependencies/Ogre/Components/Paging" )
   include( "dependencies/Ogre/Components/RTShaderSystem" )
+  include( "dependencies/Ogre/Components/Terrain" )
   include( "dependencies/Ogre/OgreMain" )
   include( "dependencies/cgltf" )
   include( "dependencies/json-builder" )
@@ -971,7 +979,9 @@ filter "OSX"
 filter "WIN32"
   include( "dependencies/FreeImage" )
   include( "dependencies/Ogre/Components/MeshLodGenerator" )
+  include( "dependencies/Ogre/Components/Paging" )
   include( "dependencies/Ogre/Components/RTShaderSystem" )
+  include( "dependencies/Ogre/Components/Terrain" )
   include( "dependencies/Ogre/OgreMain" )
   include( "dependencies/cgltf" )
   include( "dependencies/json-builder" )
@@ -1026,7 +1036,9 @@ filter "WIN32"
 filter "WIN64"
   include( "dependencies/FreeImage" )
   include( "dependencies/Ogre/Components/MeshLodGenerator" )
+  include( "dependencies/Ogre/Components/Paging" )
   include( "dependencies/Ogre/Components/RTShaderSystem" )
+  include( "dependencies/Ogre/Components/Terrain" )
   include( "dependencies/Ogre/OgreMain" )
   include( "dependencies/cgltf" )
   include( "dependencies/json-builder" )

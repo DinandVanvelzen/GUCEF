@@ -150,9 +150,13 @@ add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tools/itvExporter ${CM
 
 
 if (ANDROID32)
+add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../dependencies/Ogre/Components/Paging ${CMAKE_BINARY_DIR}/OgrePaging )
+add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../dependencies/Ogre/Components/Terrain ${CMAKE_BINARY_DIR}/OgreTerrain )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../dependencies/opus ${CMAKE_BINARY_DIR}/opus )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/AUDIO/audiovoicecodecOPUS ${CMAKE_BINARY_DIR}/audiovoicecodecOPUS )
 elseif (ANDROID64)
+add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../dependencies/Ogre/Components/Paging ${CMAKE_BINARY_DIR}/OgrePaging )
+add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../dependencies/Ogre/Components/Terrain ${CMAKE_BINARY_DIR}/OgreTerrain )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../dependencies/opus ${CMAKE_BINARY_DIR}/opus )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/AUDIO/audiovoicecodecOPUS ${CMAKE_BINARY_DIR}/audiovoicecodecOPUS )
 elseif (EMSCRIPTEN32)

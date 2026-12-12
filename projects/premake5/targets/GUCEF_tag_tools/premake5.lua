@@ -164,10 +164,14 @@ filter "ALL"
 filter "ANDROID"
 
 filter "ANDROID32"
+  include( "dependencies/Ogre/Components/Paging" )
+  include( "dependencies/Ogre/Components/Terrain" )
   include( "dependencies/opus" )
   include( "plugins/AUDIO/audiovoicecodecOPUS" )
 
 filter "ANDROID64"
+  include( "dependencies/Ogre/Components/Paging" )
+  include( "dependencies/Ogre/Components/Terrain" )
   include( "dependencies/opus" )
   include( "plugins/AUDIO/audiovoicecodecOPUS" )
 
