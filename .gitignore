@@ -63,3 +63,10 @@ gucefMT_TestApp_Log.txt
 gucefMT_TestApp_Results.xml
 infra/k3s/llm/models.local/
 infra/k3s/postgresql/sealed-secret.yaml
+
+# CI reports, Python byte code, test app output in the root, backups of replaced files
+ci-report/
+__pycache__/
+*_TestApp_Log.txt
+*_TestApp_Results.xml
+*.old
