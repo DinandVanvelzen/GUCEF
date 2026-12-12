@@ -39,6 +39,7 @@ set( HEADER_FILES
   include/TestAudioEngineReopen.h
   include/TestAudioEqualizer.h
   include/TestAudioFormat.h
+  include/TestAudioFx.h
   include/TestAudioGeoSpace.h
   include/TestAudioHalfDuplex.h
   include/TestAudioIntercomHardware.h
@@ -103,6 +104,7 @@ set( SOURCE_FILES
   src/TestAudioEngineReopen.cpp
   src/TestAudioEqualizer.cpp
   src/TestAudioFormat.cpp
+  src/TestAudioFx.cpp
   src/TestAudioGeoSpace.cpp
   src/TestAudioHalfDuplex.cpp
   src/TestAudioIntercomHardware.cpp

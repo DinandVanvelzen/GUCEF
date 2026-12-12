@@ -52,6 +52,8 @@ LOCAL_SRC_FILES := \
   src/gucefAUDIO_CAudioEngineParams.cpp \
   src/gucefAUDIO_CAudioFormat.cpp \
   src/gucefAUDIO_CAudioFrameRing.cpp \
+  src/gucefAUDIO_CAudioFxDefinition.cpp \
+  src/gucefAUDIO_CAudioFxPlayer.cpp \
   src/gucefAUDIO_CAudioGlobal.cpp \
   src/gucefAUDIO_CAudioLevelMeter.cpp \
   src/gucefAUDIO_CAudioListener.cpp \

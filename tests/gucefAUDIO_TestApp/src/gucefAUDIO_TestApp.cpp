@@ -107,6 +107,7 @@
 #include "TestAudioIntercomHardware.h"
 #include "TestAudioSpatial.h"
 #include "TestAudioSpatialVoice.h"
+#include "TestAudioFx.h"
 #include "TestAudioGeoSpace.h"
 
 /*-------------------------------------------------------------------------//
@@ -179,6 +180,7 @@ GUCEF_OSMAIN_BEGIN
         PerformAudioBusLayoutTests();
         PerformAudioSpatialTests();
         PerformAudioSpatialVoiceTests();
+        PerformAudioFxTests();
         PerformAudioGeoSpaceTests();
         PerformAudioSincResamplerTests();
         PerformAudioPcmStreamConverterTests();

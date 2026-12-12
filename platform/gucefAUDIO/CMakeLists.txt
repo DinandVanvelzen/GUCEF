@@ -43,6 +43,8 @@ set( HEADER_FILES
   include/gucefAUDIO_CAudioEngineParams.h
   include/gucefAUDIO_CAudioFormat.h
   include/gucefAUDIO_CAudioFrameRing.h
+  include/gucefAUDIO_CAudioFxDefinition.h
+  include/gucefAUDIO_CAudioFxPlayer.h
   include/gucefAUDIO_CAudioGlobal.h
   include/gucefAUDIO_CAudioLevelMeter.h
   include/gucefAUDIO_CAudioListener.h
@@ -163,6 +165,8 @@ set( SOURCE_FILES
   src/gucefAUDIO_CAudioEngineParams.cpp
   src/gucefAUDIO_CAudioFormat.cpp
   src/gucefAUDIO_CAudioFrameRing.cpp
+  src/gucefAUDIO_CAudioFxDefinition.cpp
+  src/gucefAUDIO_CAudioFxPlayer.cpp
   src/gucefAUDIO_CAudioGlobal.cpp
   src/gucefAUDIO_CAudioLevelMeter.cpp
   src/gucefAUDIO_CAudioListener.cpp

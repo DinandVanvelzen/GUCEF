@@ -44,6 +44,7 @@ LOCAL_SRC_FILES := \
   src/TestAudioEngineReopen.cpp \
   src/TestAudioEqualizer.cpp \
   src/TestAudioFormat.cpp \
+  src/TestAudioFx.cpp \
   src/TestAudioGeoSpace.cpp \
   src/TestAudioHalfDuplex.cpp \
   src/TestAudioIntercomHardware.cpp \
