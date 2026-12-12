@@ -46,7 +46,7 @@ configuration( { "WIN32" } )
 links( { "gucefCORE", "gucefGUI", "gucefMT" } )
 
 configuration( { "WIN32" } )
-links( { "d3d9", "d3dx9", "gucefCORE", "gucefGUI", "gucefMT" } )
+links( { "d3d9", "d3dx10", "d3dx11", "d3dx9", "gucefCORE", "gucefGUI", "gucefMT" } )
 
 
 configuration( { "WIN32" } )
@@ -56,7 +56,7 @@ configuration( { "WIN64" } )
 links( { "gucefCORE", "gucefGUI", "gucefMT" } )
 
 configuration( { "WIN64" } )
-links( { "d3d9", "d3dx9", "gucefCORE", "gucefGUI", "gucefMT" } )
+links( { "d3d9", "d3dx10", "d3dx11", "d3dx9", "gucefCORE", "gucefGUI", "gucefMT" } )
 
 
 configuration( { "WIN64" } )
@@ -89,7 +89,7 @@ configuration( {} )
 includedirs( { "../../../common/include", "../../../platform/gucefAUDIO/include", "../../../platform/gucefAUDIO/include/c_api", "../../../platform/gucefCOM/include", "../../../platform/gucefCOMCORE/include", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefGEOMETRY/include", "../../../platform/gucefGUI/include", "../../../platform/gucefIMAGE/include", "../../../platform/gucefINPUT/include", "../../../platform/gucefMATH/include", "../../../platform/gucefMATH/src", "../../../platform/gucefMT/include", "../../../platform/gucefVECTORGFX/include", "../../../platform/gucefVECTORGFX/src", "../../../platform/gucefVFS/include", "../../../platform/gucefVIDEO/include", "../../../platform/gucefVIDEO/include/c_api", "../../../platform/gucefWEB/include", "include" } )
 
 configuration( { "WIN32" } )
-includedirs( { "#$#ENVVAR:DXSDK_DIR#$#\Include", "../../../platform/gucefCORE/include/mswin", "../../../platform/gucefMT/include/mswin" } )
+includedirs( { "#$#ENVVAR:DXSDK_DIR#$#\Include", "../../../dependencies/external/nuget-org/Microsoft.DXSDK.D3DX/nuget-packages/microsoft.dxsdk.d3dx/9.29.952.8/build/native/include", "../../../platform/gucefCORE/include/mswin", "../../../platform/gucefMT/include/mswin" } )
 
 configuration( { "WIN64" } )
-includedirs( { "#$#ENVVAR:DXSDK_DIR#$#\Include", "../../../platform/gucefCORE/include/mswin", "../../../platform/gucefMT/include/mswin" } )
+includedirs( { "#$#ENVVAR:DXSDK_DIR#$#\Include", "../../../dependencies/external/nuget-org/Microsoft.DXSDK.D3DX/nuget-packages/microsoft.dxsdk.d3dx/9.29.952.8/build/native/include", "../../../platform/gucefCORE/include/mswin", "../../../platform/gucefMT/include/mswin" } )

@@ -4,10 +4,12 @@
             <Dependency Name="CEGUI" />
             <Dependency Name="CEGUI.Includes" />
             <Dependency Name="Direct3D10" />
+            <Dependency Name="D3DX" />
         </Dependencies>
         <Linker>
             <Dependency Name="CEGUI" />
             <Dependency Name="Direct3D10" />
+            <Dependency Name="D3DX" />
         </Linker>
         <Preprocessor>
             <Define String="CEGUIDIRECT3D10RENDERER_EXPORTS" />

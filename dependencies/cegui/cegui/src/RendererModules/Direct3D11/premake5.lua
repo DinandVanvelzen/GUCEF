@@ -48,7 +48,7 @@ configuration( { "WIN32" } )
 links( { "CEGUI" } )
 
 configuration( { "WIN32" } )
-links( { "CEGUI", "d3d10", "d3d11", "d3dcompiler", "d3dx10", "d3dx11" } )
+links( { "CEGUI", "d3d10", "d3d11", "d3dcompiler", "d3dx10", "d3dx11", "d3dx9" } )
 
 
 configuration( { "WIN32" } )
@@ -58,7 +58,7 @@ configuration( { "WIN64" } )
 links( { "CEGUI" } )
 
 configuration( { "WIN64" } )
-links( { "CEGUI", "d3d10", "d3d11", "d3dcompiler", "d3dx10", "d3dx11" } )
+links( { "CEGUI", "d3d10", "d3d11", "d3dcompiler", "d3dx10", "d3dx11", "d3dx9" } )
 
 
 configuration( { "WIN64" } )
@@ -92,7 +92,7 @@ configuration( {} )
 includedirs( { "../../../include" } )
 
 configuration( { "WIN32" } )
-includedirs( { "#$#ENVVAR:DXSDK_DIR#$#\Include" } )
+includedirs( { "#$#ENVVAR:DXSDK_DIR#$#\Include", "../../../../../external/nuget-org/Microsoft.DXSDK.D3DX/nuget-packages/microsoft.dxsdk.d3dx/9.29.952.8/build/native/include" } )
 
 configuration( { "WIN64" } )
-includedirs( { "#$#ENVVAR:DXSDK_DIR#$#\Include" } )
+includedirs( { "#$#ENVVAR:DXSDK_DIR#$#\Include", "../../../../../external/nuget-org/Microsoft.DXSDK.D3DX/nuget-packages/microsoft.dxsdk.d3dx/9.29.952.8/build/native/include" } )

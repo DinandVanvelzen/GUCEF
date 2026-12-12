@@ -47,10 +47,10 @@ set( ALL_FILES ${HEADER_FILES} ${SOURCE_FILES} ${PLATFORM_HEADER_FILES} ${PLATFO
 
 # Per CMake limitation, we must set any additional library search paths before defining the target
 if ( WIN32 )
-  link_directories( $ENV{DXSDK_DIR}/Lib/x86 )
+  link_directories( $ENV{DXSDK_DIR}/Lib/x86 ../../../../../external/nuget-org/Microsoft.DXSDK.D3DX/nuget-packages/microsoft.dxsdk.d3dx/9.29.952.8/build/native/release/lib/x86 )
 endif( WIN32 )
 if ( WIN64 )
-  link_directories( $ENV{DXSDK_DIR}/Lib/x64 )
+  link_directories( $ENV{DXSDK_DIR}/Lib/x64 ../../../../../external/nuget-org/Microsoft.DXSDK.D3DX/nuget-packages/microsoft.dxsdk.d3dx/9.29.952.8/build/native/release/lib/x64 )
 endif( WIN64 )
 
 
@@ -68,24 +68,26 @@ endif()
 if ( WIN32 )
   add_dependencies( ${MODULE_NAME} CEGUI )
   target_link_libraries( ${MODULE_NAME} PUBLIC CEGUI )
-target_link_libraries( ${MODULE_NAME} PRIVATE d3d10 d3dx10 )
+target_link_libraries( ${MODULE_NAME} PRIVATE d3d10 d3dx10 d3dx11 d3dx9 )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "CEGUIDIRECT3D10RENDERER_EXPORTS;MODULE_NAME=CEGUI_RendererModule_Direct3D10" )
 endif( WIN32 )
 
 if ( WIN64 )
   add_dependencies( ${MODULE_NAME} CEGUI )
   target_link_libraries( ${MODULE_NAME} PUBLIC CEGUI )
-target_link_libraries( ${MODULE_NAME} PRIVATE d3d10 d3dx10 )
+target_link_libraries( ${MODULE_NAME} PRIVATE d3d10 d3dx10 d3dx11 d3dx9 )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "CEGUIDIRECT3D10RENDERER_EXPORTS;MODULE_NAME=CEGUI_RendererModule_Direct3D10" )
 endif( WIN64 )
 
 if ( WIN32 )
   include_directories( $ENV{DXSDK_DIR}/Include )
+  GUCEF_dependency_include_directories( dependencies.root ../../../../../external/nuget-org/Microsoft.DXSDK.D3DX/nuget-packages/microsoft.dxsdk.d3dx/9.29.952.8/build/native/include )
   GUCEF_dependency_include_directories( CEGUI.Includes ../../../include )
 endif( WIN32 )
 
 if ( WIN64 )
   include_directories( $ENV{DXSDK_DIR}/Include )
+  GUCEF_dependency_include_directories( dependencies.root ../../../../../external/nuget-org/Microsoft.DXSDK.D3DX/nuget-packages/microsoft.dxsdk.d3dx/9.29.952.8/build/native/include )
   GUCEF_dependency_include_directories( CEGUI.Includes ../../../include )
 endif( WIN64 )
 

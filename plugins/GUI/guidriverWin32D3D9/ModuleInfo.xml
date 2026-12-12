@@ -5,12 +5,14 @@
             <Dependency Name="gucefCORE" />
             <Dependency Name="gucefMT" />
             <Dependency Name="Direct3D9" />
+            <Dependency Name="D3DX" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefGUI" />
             <Dependency Name="gucefCORE" />
             <Dependency Name="gucefMT" />
             <Dependency Name="Direct3D9" />
+            <Dependency Name="D3DX" />
         </Linker>
         <Preprocessor>
             <Define String="GUIDRIVERWIN32D3D9_BUILD_MODULE" />
