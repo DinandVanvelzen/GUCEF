@@ -589,6 +589,47 @@ PerformUnityPackageTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Test: A package inside a mounted package mounts and reads through both levels" )
+        try
+        {
+            // an outer package whose asset is the basic package, as store downloads carry a package per render pipeline
+            const CORE::CString outerPath = CORE::CombinePath( dir, "outer.unitypackage" );
+            const CORE::CString innerGuid = "55555555555555555555555555555555";
+            {
+                CORE::CFileAccess output( outerPath, "wb" );
+                VFS::CVFS::TArchiveWriterPtr writer = vfs.CreateArchiveWriter( "tgz" );
+                ASSERT_FALSE( writer.IsNULL() );
+                if ( !writer.IsNULL() )
+                {
+                    ASSERT_TRUE( writer->Open( output ) );
+                    VFS::CArchiveWriterEntrySettings settings;
+                    ASSERT_TRUE( writer->AddFileFromPath( innerGuid + "/asset", packagePath, settings ) );
+                    ASSERT_TRUE( AddEntry( *writer, innerGuid + "/asset.meta", MakeContent( "fileFormatVersion: 2\nguid: " + innerGuid + "\n" ) ) );
+                    ASSERT_TRUE( AddEntry( *writer, innerGuid + "/pathname", MakeContent( "Assets/RenderPipelines/Variant.unitypackage\n" ) ) );
+                    ASSERT_TRUE( writer->Close() );
+                }
+            }
+
+            ASSERT_TRUE( vfs.MountArchive( "upkgnestouter", "upkgtemp/outer.unitypackage", "unitypackage", "upkgnestouter", false, false ) );
+            VFS::TBasicVfsResourcePtr inner = vfs.GetFile( "upkgnestouter/Assets/RenderPipelines/Variant.unitypackage", "rb", false );
+            ASSERT_FALSE( inner.IsNULL() );
+            ASSERT_TRUE( vfs.MountArchive( "upkgnestinner", inner, "unitypackage", "upkgnestinner", false ) );
+            inner = VFS::TBasicVfsResourcePtr();
+
+            ASSERT_TRUE( ReadEquals( vfs, "upkgnestinner/Assets/Models/Hero.fbx", HeroAsset ) );
+            ASSERT_TRUE( ReadEquals( vfs, "upkgnestinner/Assets/Models/Textures/Skin.png", SkinAsset ) );
+            ASSERT_TRUE( ReadEquals( vfs, "upkgnestinner/Assets/Prefabs/Deep/Nested/Thing.prefab", PrefabAsset ) );
+
+            ASSERT_TRUE( ReadEquals( vfs, "upkgnestinner/Assets/Models/Hero.fbx.meta", HeroMeta ) );
+            ASSERT_TRUE( vfs.UnmountArchiveByName( "upkgnestinner" ) );
+            ASSERT_TRUE( vfs.UnmountArchiveByName( "upkgnestouter" ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Test: A package inside a zip opens in place as a folder from a stored and from a deflated member of the zip, and closes again" )
         try
         {

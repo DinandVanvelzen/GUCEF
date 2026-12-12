@@ -204,6 +204,7 @@ class GUCEF_CORE_PUBLIC_CPP CDynamicBufferAccess : public CIOAccess ,
 
     virtual void Flush( void ) GUCEF_VIRTUAL_OVERRIDE;
 
+    /** An access of its own over a copy of the data, at offset 0; writes to it do not reach this access's buffer */
     virtual CICloneable* Clone( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     private:

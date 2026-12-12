@@ -236,6 +236,49 @@ PerformDynamicBufferTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "DynamicBuffer: A clone of a buffer access reads the same data from offset 0 and outlives the original" )
+    try
+    {
+        CORE::CIOAccess* clone = GUCEF_NULL;
+        {
+            CORE::CDynamicBuffer buffer;
+            CORE::CDynamicBufferAccess access( buffer, CORE::CDynamicBuffer::GROWTHSTRATEGY_GEOMETRIC );
+            for ( UInt32 i=0; i<1000; ++i )
+            {
+                const UInt8 value = (UInt8) ( i % 251 );
+                ASSERT_TRUE( 1 == access.Write( &value, 1, 1 ) );
+            }
+            MT::CICloneable* cloned = access.Clone();
+            ASSERT_TRUE( GUCEF_NULL != cloned );
+            clone = dynamic_cast< CORE::CIOAccess* >( cloned );
+            ASSERT_TRUE( GUCEF_NULL != clone );
+            ASSERT_TRUE( 1000 == access.Tell() );
+            ASSERT_TRUE( 0 == clone->Tell() );
+
+            // writes to the clone stay in the clone
+            ASSERT_TRUE( 0 == clone->Seek( 0, SEEK_END ) );
+            ASSERT_TRUE( 1 == clone->Write( "x", 1, 1 ) );
+            ASSERT_TRUE( 1000 == buffer.GetDataSize() );
+            ASSERT_TRUE( 0 == clone->Seek( 0, SEEK_SET ) );
+        }
+
+        // the original access and its buffer are gone
+        ASSERT_TRUE( 1001 == clone->GetSize() );
+        bool same = true;
+        for ( UInt32 i=0; i<1000 && same; ++i )
+        {
+            UInt8 value = 0;
+            same = 1 == clone->Read( &value, 1, 1 ) && value == (UInt8) ( i % 251 );
+        }
+        ASSERT_TRUE( same );
+        GUCEF_DELETE clone;
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "DynamicBuffer: Explicit sizing stays exact and the strategy travels with copies, moves and swaps" )
     try
     {

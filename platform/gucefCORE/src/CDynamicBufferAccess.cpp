@@ -551,9 +551,15 @@ CDynamicBufferAccess::GetSize( void ) const
 CICloneable* 
 CDynamicBufferAccess::Clone( void ) const
 {GUCEF_TRACE;
-        
-    // Cannot be cloned
-    return GUCEF_NULL;
+
+    // A clone is an access of its own: it owns a copy of the data, so it does not depend on the lifetime of this
+    // access or of the buffer, and starts at offset 0 as a newly opened access does
+    if ( GUCEF_NULL == m_buffer )
+        return GUCEF_NULL;
+    CDynamicBufferAccess* clone = GUCEF_NEW CDynamicBufferAccess( GUCEF_NEW CDynamicBuffer( *m_buffer ), true );
+    if ( m_hasOwnGrowthStrategy )
+        clone->SetGrowthStrategy( m_growthStrategy, m_growthStrategyParam );
+    return clone;
 }
 
 /*-------------------------------------------------------------------------//

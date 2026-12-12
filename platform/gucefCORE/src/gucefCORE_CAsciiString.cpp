@@ -1207,11 +1207,10 @@ CAsciiString::Trim( bool frontToBack ) const
             return CutChars( charsToCut, frontToBack );
         }
 
-        UInt32 i=m_length-1;
+        // from the last character back, without passing the first: a string of only white space is cut whole
         UInt32 charsToCut = 0;
-        while ( i>=0 && ( m_string[ i ] == ' ' ||  m_string[ i ] == '\t' ) )
+        while ( charsToCut < m_length && ( m_string[ m_length - 1 - charsToCut ] == ' ' || m_string[ m_length - 1 - charsToCut ] == '\t' ) )
         {
-            --i;
             ++charsToCut;
         }
         return CutChars( charsToCut, frontToBack );

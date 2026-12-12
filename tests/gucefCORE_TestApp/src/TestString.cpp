@@ -995,6 +995,19 @@ PerformAsciiStringLinkedAndViewTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     /* ------------------------------------------------------------------ */
+    GUCEF_TESTFW_TESTCASE( "[CAsciiString] Trimming from the back stops at the first character: white space only is cut whole" )
+    try
+    {
+        ASSERT_TRUE( CORE::CAsciiString( " \t  " ).Trim( false ).IsNULLOrEmpty() );
+        ASSERT_TRUE( CORE::CAsciiString( " \t  " ).Trim( true ).IsNULLOrEmpty() );
+        ASSERT_TRUE( CORE::CAsciiString( " a b \t" ).Trim( false ) == " a b" );
+        ASSERT_TRUE( CORE::CAsciiString( "\t a b " ).Trim( true ) == "a b " );
+        ASSERT_TRUE( CORE::CAsciiString( "ab" ).Trim( false ) == "ab" );
+    }
+    catch( ... ) { ERRORHERE; }
+    GUCEF_TESTFW_TESTCASE_END
+
+    /* ------------------------------------------------------------------ */
     GUCEF_TESTFW_TESTCASE( "[CAsciiString] LinkTo(const char*, UInt32): buffer borrowed" )
     try
     {
