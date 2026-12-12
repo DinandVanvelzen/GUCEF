@@ -76,7 +76,8 @@ static CORE::CString
 ConvertEnvVarStrings( const CORE::CString& inStr )
 {GUCEF_TRACE;
 
-    return inStr.ReplaceEnvelopingSubstr( "$ENVVAR:", "$", "os.getenv( ", " )" );
+    // the ABI of an Android build is the environment variable ANDROID_ABI
+    return inStr.ReplaceSubstr( "#$#TARGETABI#$#", "$ENVVAR:ANDROID_ABI$" ).ReplaceEnvelopingSubstr( "$ENVVAR:", "$", "os.getenv( ", " )" );
 }
 
 /*-------------------------------------------------------------------------*/

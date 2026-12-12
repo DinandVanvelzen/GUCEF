@@ -52,6 +52,11 @@
 
 #ifndef GUCEF_PROJECTGEN_CCONANRECIPEGENERATOR_H
 #include "gucefProjectGen_CConanRecipeGenerator.h"
+
+#ifndef GUCEF_PROJECTGEN_CZIPARCHIVE_H
+#include "gucefProjectGen_CZipArchive.h"
+#define GUCEF_PROJECTGEN_CZIPARCHIVE_H
+#endif /* GUCEF_PROJECTGEN_CZIPARCHIVE_H ? */
 #define GUCEF_PROJECTGEN_CCONANRECIPEGENERATOR_H
 #endif /* GUCEF_PROJECTGEN_CCONANRECIPEGENERATOR_H ? */
 
@@ -704,53 +709,13 @@ CNuGetPackageProvider::Unpack( const CPackageFeed& feed      ,
         return false;
     }
 
-    // nothing is unpacked before the archive is known to stay inside its dir: unzip and tar are not trusted with that
-    TZipEntryVector entries;
-    CORE::CString problem;
-    if ( !CNuGetUtils::ReadZipEntries( filePath, entries ) )
-    {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "NuGetPackageProvider: " + filePath + " is not a package archive" );
-        return false;
-    }
-    if ( !CNuGetUtils::ValidateZipEntries( entries, problem ) )
-    {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "NuGetPackageProvider: Refusing " + package.name + " " + package.version + ": " + problem );
-        return false;
-    }
-
     CORE::CString packageDir = CORE::CombinePath( CORE::CombinePath( CORE::CombinePath( destDir, g_packagesDirName ), package.name.Lowercase() ), package.version );
-    CORE::DeleteDir( packageDir, true );
-    if ( !CORE::CreateDirs( packageDir ) )
-        return false;
-
-    std::vector< CORE::CString > args;
-    bool success = false;
-    #if GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN
-    // the tar of Windows is bsdtar, which reads zip files
-    args.push_back( "-xf" ); args.push_back( filePath ); args.push_back( "-C" ); args.push_back( packageDir );
-    success = RunProgram( "tar", args );
-    #else
-    args.push_back( "-q" ); args.push_back( "-o" ); args.push_back( filePath ); args.push_back( "-d" ); args.push_back( packageDir );
-    success = RunProgram( "unzip", args );
-    if ( !success )
-    {
-        args.clear();
-        args.push_back( "-xf" ); args.push_back( filePath ); args.push_back( "-C" ); args.push_back( packageDir );
-        success = RunProgram( "bsdtar", args );
-    }
-    #endif
-
-    if ( success && !CNuGetUtils::ValidateLinks( packageDir, problem ) )
-    {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "NuGetPackageProvider: Refusing " + package.name + " " + package.version + ": " + problem );
-        success = false;
-    }
-    if ( !success )
+    if ( !CZipArchive::Extract( filePath, packageDir ) )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "NuGetPackageProvider: Unable to unpack " + package.name + " " + package.version );
-        CORE::DeleteDir( packageDir, true );
+        return false;
     }
-    return success;
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/

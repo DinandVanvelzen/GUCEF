@@ -207,6 +207,28 @@ CIPackageProvider::~CIPackageProvider()
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CIPackageProvider::ServesPackageDefinitions( void ) const
+{GUCEF_TRACE;
+
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CIPackageProvider::DescribePackage( const CPackageFeed& feed                       ,
+                                    const CPackageRecord& package                  ,
+                                    const CPackageFeed::SRequirement& definition   ,
+                                    const CORE::CString& packageDir                )
+{GUCEF_TRACE;
+
+    GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "PackageProvider: The provider of feed \"" + feed.name + "\" does not serve BinaryPackage definitions" );
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
 CORE::CString
 CIPackageProvider::GetPackageFileName( const CPackageRecord& package ) const
 {GUCEF_TRACE;

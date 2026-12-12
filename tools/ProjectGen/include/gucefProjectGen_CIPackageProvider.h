@@ -67,11 +67,19 @@ class GUCEF_PROJECTGEN_PUBLIC_CPP CPackageFeed
 {
     public:
 
-    /** A package or module of the feed that is wanted. One of the two members is set */
+    /**
+     *  A package or module of the feed that is wanted. One of packageName and moduleName is set.
+     *  A package named by a BinaryPackage definition (the Package element of a module in the packages dir, see
+     *  CPackageReference) has the name of the package in the context of the feed in packageName, the exact version in
+     *  version, the alias of the definition in definitionModule and the other attributes of the element in options.
+     */
     struct SRequirement
     {
         CORE::CString packageName;
         CORE::CString moduleName;
+        CORE::CString version;                  /**< exact version wanted, empty for any */
+        CORE::CString definitionModule;         /**< alias of the BinaryPackage definition that names the package, empty for a <Require> */
+        CORE::CStringMap options;               /**< provider options of the definition */
     };
     typedef std::vector< SRequirement > TRequirementVector;
 
@@ -165,6 +173,25 @@ class GUCEF_PROJECTGEN_PUBLIC_CPP CIPackageProvider
                           const CORE::CString& snapshotId   ,
                           const CORE::CString& workDir      ,
                           CPackageSnapshot& snapshot        ) = 0;
+
+    /**
+     *  Whether the provider serves BinaryPackage definitions: packages named by a definition (see
+     *  CPackageFeed::SRequirement) are unpacked by Unpack() into a dir of their own, instead of the dir shared by the
+     *  packages of the feed, and described by DescribePackage(). A provider that does not says so here and its feeds
+     *  take no definitions.
+     */
+    virtual bool ServesPackageDefinitions( void ) const;
+
+    /**
+     *  Writes the file ModuleInfo.xml into the dir of an unpacked package that a definition names. It has what the package
+     *  adds to the module of the definition: include dirs and library dirs relative to the dir of the package, the libraries
+     *  to link and what else the package carries for the dependents. The library dirs may use the token #$#TARGETABI#$#
+     *  for the ABI of the build.
+     */
+    virtual bool DescribePackage( const CPackageFeed& feed                       ,
+                                  const CPackageRecord& package                  ,
+                                  const CPackageFeed::SRequirement& definition   ,
+                                  const CORE::CString& packageDir                );
 
     /** The name of the file a package is downloaded as */
     virtual CORE::CString GetPackageFileName( const CPackageRecord& package ) const;

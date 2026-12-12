@@ -44,8 +44,10 @@ LOCAL_SRC_FILES := \
   src/gucefProjectGen_CModuleInfo.cpp \
   src/gucefProjectGen_CModuleInfoEntry.cpp \
   src/gucefProjectGen_CModuleMetaData.cpp \
+  src/gucefProjectGen_CPackageDefinitionResolver.cpp \
   src/gucefProjectGen_CPackageManager.cpp \
   src/gucefProjectGen_CPackageProviderManager.cpp \
+  src/gucefProjectGen_CPackageReference.cpp \
   src/gucefProjectGen_CPremake4ProjectGenerator.cpp \
   src/gucefProjectGen_CPremake5ProjectGenerator.cpp \
   src/gucefProjectGen_CProjectGenGlobal.cpp \
@@ -55,6 +57,7 @@ LOCAL_SRC_FILES := \
   src/gucefProjectGen_CProjectTargetInfoBundle.cpp \
   src/gucefProjectGen_CScratchGeneration.cpp \
   src/gucefProjectGen_CXmlProjectGenerator.cpp \
+  src/gucefProjectGen_CZipArchive.cpp \
   src/gucefProjectGen_DataTypes.cpp
 
 LOCAL_C_INCLUDES := \

@@ -80,6 +80,7 @@ CModuleInfo::CModuleInfo( void )
     , ignoreModule( false )
     , hasIgnoreModule( false )
     , metadata()
+    , package()
     , androidSettings()
     , m_platformName()
     , m_namesOfDependencies()
@@ -109,6 +110,7 @@ CModuleInfo::CModuleInfo( const CModuleInfo& src )
     , ignoreModule( src.ignoreModule )
     , hasIgnoreModule( src.hasIgnoreModule )
     , metadata( src.metadata )
+    , package( src.package )
     , androidSettings( src.androidSettings )
     , m_platformName( src.m_platformName )
     , m_namesOfDependencies( src.m_namesOfDependencies )
@@ -140,6 +142,7 @@ CModuleInfo::CModuleInfo( CModuleInfo&& src ) GUCEF_NOEXCEPT
     , ignoreModule( src.ignoreModule )
     , hasIgnoreModule( src.hasIgnoreModule )
     , metadata( GUCEF_MOVE( src.metadata ) )
+    , package( GUCEF_MOVE( src.package ) )
     , androidSettings( GUCEF_MOVE( src.androidSettings ) )
     , m_platformName( GUCEF_MOVE( src.m_platformName ) )
     , m_namesOfDependencies( GUCEF_MOVE( src.m_namesOfDependencies ) )
@@ -181,6 +184,7 @@ CModuleInfo::Clear( void )
     ignoreModule = false;
     hasIgnoreModule = false;
     metadata.Clear();
+    package.Clear();
     androidSettings.Clear();
 
     m_platformName.Clear();
@@ -229,6 +233,7 @@ CModuleInfo::Merge( CModuleInfoPtr moduleInfoToMergeIn ,
     MergeStringSet( runtimeDependencies, moduleInfoToMergeIn->runtimeDependencies, true );
 
     totalSuccess = metadata.Merge( moduleInfoToMergeIn->metadata, onConflictOriginalInfoStays ) && totalSuccess;
+    totalSuccess = package.Merge( moduleInfoToMergeIn->package, onConflictOriginalInfoStays ) && totalSuccess;
     totalSuccess = androidSettings.Merge( moduleInfoToMergeIn->androidSettings, onConflictOriginalInfoStays ) && totalSuccess;
     totalSuccess = linkerSettings.Merge( moduleInfoToMergeIn->linkerSettings, onConflictOriginalInfoStays ) && totalSuccess;
     totalSuccess = compilerSettings.Merge( moduleInfoToMergeIn->compilerSettings, onConflictOriginalInfoStays ) && totalSuccess;
@@ -486,6 +491,7 @@ CModuleInfo::Deserialize( const CORE::CDataNode& domRootNode                  ,
     metadata.Deserialize( *moduleInfoNode, serializableSettings );
 
     // Go through all Android related settings, if any exist
+    package.Deserialize( *moduleInfoNode, serializableSettings );
     androidSettings.Deserialize( *moduleInfoNode, serializableSettings );
 
     return true;

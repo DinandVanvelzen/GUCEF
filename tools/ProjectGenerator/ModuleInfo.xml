@@ -21,6 +21,7 @@
 			<RuntimeDependency Name="ProjectGenConanPackages" />
 			<RuntimeDependency Name="ProjectGenRpmPackages" />
 			<RuntimeDependency Name="ProjectGenNuGetPackages" />
+			<RuntimeDependency Name="ProjectGenMavenPackages" />
 			<RuntimeDependency Name="ProjectGenCargoPackages" />
 			<RuntimeDependency Name="ProjectGenDependsFilter" />
         </RuntimeDependencies> 

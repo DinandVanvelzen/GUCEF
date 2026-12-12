@@ -35,8 +35,10 @@ set( HEADER_FILES
   include/gucefProjectGen_CModuleInfo.h
   include/gucefProjectGen_CModuleInfoEntry.h
   include/gucefProjectGen_CModuleMetaData.h
+  include/gucefProjectGen_CPackageDefinitionResolver.h
   include/gucefProjectGen_CPackageManager.h
   include/gucefProjectGen_CPackageProviderManager.h
+  include/gucefProjectGen_CPackageReference.h
   include/gucefProjectGen_CPremake4ProjectGenerator.h
   include/gucefProjectGen_CPremake5ProjectGenerator.h
   include/gucefProjectGen_CProjectGenGlobal.h
@@ -46,6 +48,7 @@ set( HEADER_FILES
   include/gucefProjectGen_CProjectTargetInfoBundle.h
   include/gucefProjectGen_CScratchGeneration.h
   include/gucefProjectGen_CXmlProjectGenerator.h
+  include/gucefProjectGen_CZipArchive.h
   include/gucefProjectGen_DataTypes.h
   include/gucefProjectGen_ETypes.h
   include/gucefProjectGen_SAppClosure.h
@@ -76,8 +79,10 @@ set( SOURCE_FILES
   src/gucefProjectGen_CModuleInfo.cpp
   src/gucefProjectGen_CModuleInfoEntry.cpp
   src/gucefProjectGen_CModuleMetaData.cpp
+  src/gucefProjectGen_CPackageDefinitionResolver.cpp
   src/gucefProjectGen_CPackageManager.cpp
   src/gucefProjectGen_CPackageProviderManager.cpp
+  src/gucefProjectGen_CPackageReference.cpp
   src/gucefProjectGen_CPremake4ProjectGenerator.cpp
   src/gucefProjectGen_CPremake5ProjectGenerator.cpp
   src/gucefProjectGen_CProjectGenGlobal.cpp
@@ -87,6 +92,7 @@ set( SOURCE_FILES
   src/gucefProjectGen_CProjectTargetInfoBundle.cpp
   src/gucefProjectGen_CScratchGeneration.cpp
   src/gucefProjectGen_CXmlProjectGenerator.cpp
+  src/gucefProjectGen_CZipArchive.cpp
   src/gucefProjectGen_DataTypes.cpp
 )
 

@@ -57,6 +57,11 @@
 #define GUCEF_PROJECTGEN_CPACKAGEPROVIDERMANAGER_H
 #endif /* GUCEF_PROJECTGEN_CPACKAGEPROVIDERMANAGER_H ? */
 
+#ifndef GUCEF_PROJECTGEN_CPACKAGEREFERENCE_H
+#include "gucefProjectGen_CPackageReference.h"
+#define GUCEF_PROJECTGEN_CPACKAGEREFERENCE_H
+#endif /* GUCEF_PROJECTGEN_CPACKAGEREFERENCE_H ? */
+
 #include "gucefProjectGen_CPackageManager.h"
 
 /*-------------------------------------------------------------------------//
@@ -78,6 +83,7 @@ const char* CPackageManager::FeedsFileName = "PackageFeeds.xml";
 const char* CPackageManager::LockFileName = "Packages.lock.xml";
 const char* CPackageManager::CMakeFileName = "Packages.cmake";
 const char* CPackageManager::FeedMarkerFileName = "ProjectGenPackageFeed.xml";
+const char* CPackageManager::DefinitionsFileName = "ModuleInfo.xml";
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -176,7 +182,7 @@ IsCMakeIdentifier( const CORE::CString& name )
 
 /** What the lock says about a feed, as one hash: changes whenever the packages to unpack change */
 static CORE::CString
-FingerprintOf( const CPackageSnapshot& locked )
+FingerprintOf( const CPackageFeed& feed, const CPackageSnapshot& locked )
 {GUCEF_TRACE;
 
     CORE::CString result = locked.id;
@@ -186,7 +192,85 @@ FingerprintOf( const CPackageSnapshot& locked )
         result += "|" + (*i).name + "=" + (*i).version + "=" + (*i).checksum;
         ++i;
     }
+
+    // what a definition asks of its package decides what is unpacked: a feed without definitions has no such part
+    CPackageFeed::TRequirementVector::const_iterator r = feed.requirements.begin();
+    while ( r != feed.requirements.end() )
+    {
+        if ( !(*r).definitionModule.IsNULLOrEmpty() )
+        {
+            result += "|definition:" + (*r).definitionModule + "=" + (*r).packageName + "@" + (*r).version;
+            CORE::CStringMap::const_iterator o = (*r).options.begin();
+            while ( o != (*r).options.end() )
+            {
+                result += ";" + (*o).first + "=" + (*o).second;
+                ++o;
+            }
+        }
+        ++r;
+    }
     return result;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The requirement of the feed that is the BinaryPackage definition of the package, if there is one */
+static const CPackageFeed::SRequirement*
+FindDefinitionOfPackage( const CPackageFeed& feed, const CPackageRecord& package )
+{GUCEF_TRACE;
+
+    CPackageFeed::TRequirementVector::const_iterator r = feed.requirements.begin();
+    while ( r != feed.requirements.end() )
+    {
+        if ( !(*r).definitionModule.IsNULLOrEmpty() && (*r).packageName == package.name )
+            return &(*r);
+        ++r;
+    }
+    return GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+CollectDefinitions( const CORE::CDataNode& node, std::vector< std::pair< CORE::CString, CPackageReference > >& found, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    if ( node.GetName() == "ModuleInfoEntry" )
+    {
+        // the entry with the name of the module is the template, the entries with only a platform add to it
+        CORE::CString alias;
+        CORE::CDataNode::const_iterator i = node.ConstBegin();
+        while ( i != node.ConstEnd() && alias.IsNULLOrEmpty() )
+        {
+            if ( (*i)->GetName() == "Module" )
+                alias = AttributeOf( **i, "Name" );
+            ++i;
+        }
+
+        i = node.ConstBegin();
+        while ( i != node.ConstEnd() )
+        {
+            if ( (*i)->GetName() == "Module" && GUCEF_NULL != (*i)->Find( "Package" ) )
+            {
+                CPackageReference reference;
+                CORE::CDataNodeSerializableSettings settings;
+                reference.Deserialize( **i, settings );
+                if ( alias.IsNULLOrEmpty() || !reference.IsSet() )
+                    problem = "a Package element needs a module with a Name, and a Feed and an ExternalPackageName";
+                else
+                    found.push_back( std::make_pair( alias, reference ) );
+            }
+            ++i;
+        }
+        return;
+    }
+
+    CORE::CDataNode::const_iterator c = node.ConstBegin();
+    while ( c != node.ConstEnd() )
+    {
+        CollectDefinitions( **c, found, problem );
+        ++c;
+    }
 }
 
 /*-------------------------------------------------------------------------//
@@ -267,7 +351,114 @@ CPackageManager::LoadFeeds( TPackageFeedVector& feeds ) const
         }
         ++i;
     }
+
+    // the packages that BinaryPackage definitions name are requirements of their feeds
+    TDefinitionVector definitions;
+    if ( !LoadDefinitions( definitions ) )
+        return false;
+    TDefinitionVector::const_iterator d = definitions.begin();
+    while ( d != definitions.end() )
+    {
+        TPackageFeedVector::iterator f = feeds.begin();
+        while ( f != feeds.end() && (*f).name != (*d).feedName )
+            ++f;
+        if ( f == feeds.end() )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "PackageManager: The definition of " + (*d).requirement.definitionModule + " names feed \"" +
+                (*d).feedName + "\", which is not in " + FeedsFileName );
+            return false;
+        }
+        (*f).requirements.push_back( (*d).requirement );
+        ++d;
+    }
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CPackageManager::LoadDefinitions( TDefinitionVector& definitions ) const
+{GUCEF_TRACE;
+
+    CORE::CString filePath = GetPathInPackagesDir( DefinitionsFileName );
+    if ( !CORE::FileExists( filePath ) )
+        return true;
+
+    CORE::CDStoreCodecRegistry::TDStoreCodecPtr codec = GetXmlDStoreCodec();
+    CORE::CDataNode document;
+    if ( codec.IsNULL() || !codec->BuildDataTree( &document, filePath ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "PackageManager: Unable to load \"" + filePath + "\"" );
+        return false;
+    }
+
+    std::vector< std::pair< CORE::CString, CPackageReference > > found;
+    CORE::CString problem;
+    CollectDefinitions( document, found, problem );
+    if ( !problem.IsNULLOrEmpty() )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "PackageManager: " + filePath + ": " + problem );
+        return false;
+    }
+
+    for ( size_t i=0; i<found.size(); ++i )
+    {
+        const CORE::CString& alias = found[ i ].first;
+        const CPackageReference& reference = found[ i ].second;
+        if ( !IsPlainName( alias ) || !IsPlainName( reference.feedName ) || reference.version.IsNULLOrEmpty() ||
+             !IsPlainName( GetPackageDirName( reference.externalPackageName ) ) )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "PackageManager: The definition of " + alias + " in " + filePath +
+                " needs a module name, a feed, a package name and the exact version of the package, all usable as a name in a path" );
+            return false;
+        }
+
+        // the same package on several platforms is one requirement
+        bool known = false;
+        for ( size_t k=0; k<definitions.size() && !known; ++k )
+        {
+            const CPackageFeed::SRequirement& other = definitions[ k ].requirement;
+            if ( definitions[ k ].feedName == reference.feedName && other.packageName == reference.externalPackageName )
+            {
+                if ( other.version != reference.version || other.definitionModule != alias )
+                {
+                    GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "PackageManager: Package " + reference.externalPackageName + " of feed " + reference.feedName +
+                        " is named by definitions with different versions or aliases in " + filePath );
+                    return false;
+                }
+                known = true;
+            }
+        }
+        if ( !known )
+        {
+            SDefinition definition;
+            definition.feedName = reference.feedName;
+            definition.requirement.packageName = reference.externalPackageName;
+            definition.requirement.version = reference.version;
+            definition.requirement.definitionModule = alias;
+            definition.requirement.options = reference.options;
+            definitions.push_back( definition );
+        }
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CPackageManager::GetPackageDirName( const CORE::CString& externalPackageName )
+{GUCEF_TRACE;
+
+    return externalPackageName.ReplaceChar( ':', '_' ).ReplaceChar( '/', '_' ).ReplaceChar( '\\', '_' );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CPackageManager::GetPackageDir( const CORE::CString& feedName, const CORE::CString& externalPackageName ) const
+{GUCEF_TRACE;
+
+    return CORE::CombinePath( GetPathInPackagesDir( feedName ), GetPackageDirName( externalPackageName ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -395,7 +586,8 @@ CPackageManager::SelectPackages( const CPackageFeed& feed          ,
         for ( size_t i=0; i<available.packages.size(); ++i )
         {
             const CPackageRecord& package = available.packages[ i ];
-            if ( ( !(*r).packageName.IsNULLOrEmpty() && package.name == (*r).packageName ) ||
+            if ( ( !(*r).packageName.IsNULLOrEmpty() && package.name == (*r).packageName &&
+                   ( (*r).version.IsNULLOrEmpty() || package.version == (*r).version ) ) ||
                  ( !(*r).moduleName.IsNULLOrEmpty() && package.modules.end() != package.modules.find( (*r).moduleName ) ) )
             {
                 toVisit.push_back( i );
@@ -537,7 +729,7 @@ CPackageManager::IsFeedFetched( const CPackageFeed& feed, const CPackageSnapshot
     const CORE::CDataNode* root = GUCEF_NULL;
     if ( !LoadXmlFile( markerPath, "ProjectGenPackageFeed", document, root ) )
         return false;
-    return AttributeOf( *root, "Fingerprint" ) == FingerprintOf( locked );
+    return AttributeOf( *root, "Fingerprint" ) == FingerprintOf( feed, locked );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -596,6 +788,36 @@ CPackageManager::FetchFeed( const CPackageFeed& feed, const CPackageSnapshot& lo
 
     for ( size_t i=0; i<files.size(); ++i )
     {
+        const CPackageFeed::SRequirement* definition = FindDefinitionOfPackage( feed, locked.packages[ i ] );
+        if ( GUCEF_NULL != definition )
+        {
+            // a package that a definition names has a dir of its own, with the description the provider wrote for it
+            if ( !provider->ServesPackageDefinitions() )
+            {
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "PackageManager: The provider of feed \"" + feed.name + "\" does not serve BinaryPackage definitions, " +
+                    "which is what names " + locked.packages[ i ].name );
+                return false;
+            }
+            CORE::CString packageDirName = GetPackageDirName( locked.packages[ i ].name );
+            if ( packageDirName == "downloads" || packageDirName == "prefix" || packageDirName == "modules" || packageDirName == "work" )
+            {
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "PackageManager: The package " + locked.packages[ i ].name + " has a name that is used for a dir of the feed" );
+                return false;
+            }
+            CORE::CString packageDir = CORE::CombinePath( feedDir, packageDirName );
+            if ( ( CORE::DirExists( packageDir ) && !CORE::DeleteDir( packageDir, true ) ) || !CORE::CreateDirs( packageDir ) )
+            {
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "PackageManager: Unable to clear " + packageDir );
+                return false;
+            }
+            if ( !provider->Unpack( feed, locked.packages[ i ], files[ i ], packageDir ) ||
+                 !provider->DescribePackage( feed, locked.packages[ i ], *definition, packageDir ) )
+            {
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "PackageManager: Unable to unpack " + files[ i ] );
+                return false;
+            }
+        }
+        else
         if ( !provider->Unpack( feed, locked.packages[ i ], files[ i ], prefixDir ) )
         {
             GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "PackageManager: Unable to unpack " + files[ i ] );
@@ -630,7 +852,7 @@ CPackageManager::FetchFeed( const CPackageFeed& feed, const CPackageSnapshot& lo
                            "<ProjectGenPackageFeed Name=\"" + XmlEscape( feed.name ) + "\" Snapshot=\"" + XmlEscape( locked.id ) +
                            "\" SourceRevision=\"" + XmlEscape( locked.sourceRevision ) +
                            "\" SourceRootVariable=\"" + XmlEscape( feed.GetAttribute( "SourceRootVariable" ) ) +
-                           "\" Fingerprint=\"" + XmlEscape( FingerprintOf( locked ) ) + "\">\n";
+                           "\" Fingerprint=\"" + XmlEscape( FingerprintOf( feed, locked ) ) + "\">\n";
 
     struct SDirKind { const char* element; const CORE::CStringSet* dirs; };
     CORE::CStringSet buildFilesDirs;
@@ -784,6 +1006,149 @@ CPackageManager::Fetch( void )
         ++f;
     }
     return WriteCMakeFile( feeds );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CPackageManager::EnsureDefinitions( const CORE::CStringSet& moduleAliases, bool mayLock )
+{GUCEF_TRACE;
+
+    TDefinitionVector definitions;
+    if ( !LoadDefinitions( definitions ) )
+        return false;
+
+    TDefinitionVector needed;
+    TDefinitionVector::const_iterator d = definitions.begin();
+    while ( d != definitions.end() )
+    {
+        if ( moduleAliases.end() != moduleAliases.find( (*d).requirement.definitionModule ) )
+            needed.push_back( *d );
+        ++d;
+    }
+    if ( needed.empty() )
+        return true;
+
+    TPackageFeedVector feeds;
+    if ( !LoadFeeds( feeds ) )
+        return false;
+    TStringToPackageSnapshotMap lock;
+    if ( CORE::FileExists( GetPathInPackagesDir( LockFileName ) ) && !LoadLock( lock ) )
+        return false;
+
+    // what is not locked, or locked at another version, per feed
+    typedef std::map< CORE::CString, CPackageFeed::TRequirementVector > TStringToRequirementsMap;
+    TStringToRequirementsMap missing;
+    CORE::CStringSet neededFeedNames;
+    for ( size_t i=0; i<needed.size(); ++i )
+    {
+        neededFeedNames.insert( needed[ i ].feedName );
+        bool locked = false;
+        TStringToPackageSnapshotMap::const_iterator s = lock.find( needed[ i ].feedName );
+        if ( s != lock.end() )
+        {
+            CPackageSnapshot::TPackageRecordVector::const_iterator p = (*s).second.packages.begin();
+            while ( p != (*s).second.packages.end() )
+            {
+                locked = locked || ( (*p).name == needed[ i ].requirement.packageName && (*p).version == needed[ i ].requirement.version );
+                ++p;
+            }
+        }
+        if ( !locked )
+            missing[ needed[ i ].feedName ].push_back( needed[ i ].requirement );
+    }
+
+    if ( !missing.empty() )
+    {
+        if ( !mayLock )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "PackageManager: " + needed[ 0 ].requirement.packageName + " " + needed[ 0 ].requirement.version +
+                " (or another package a definition names) is not in " + LockFileName + ", run packages=update" );
+            return false;
+        }
+
+        TStringToRequirementsMap::const_iterator m = missing.begin();
+        while ( m != missing.end() )
+        {
+            TPackageFeedVector::const_iterator f = feeds.begin();
+            while ( f != feeds.end() && (*f).name != (*m).first )
+                ++f;
+            if ( f == feeds.end() )
+                return false;
+
+            CPackageProviderLease provider = CProjectGenGlobal::Instance()->GetPackageProviderManager().GetPackageProvider( (*f).type );
+            if ( GUCEF_NULL == provider )
+            {
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "PackageManager: No package provider plugin is loaded for \"" + (*f).type + "\" feeds" );
+                return false;
+            }
+            if ( !provider->ServesPackageDefinitions() )
+            {
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "PackageManager: The provider of feed \"" + (*f).name + "\" does not serve BinaryPackage definitions" );
+                return false;
+            }
+
+            // only what the definitions need is resolved: the rest of the lock stays as it is
+            CPackageFeed resolveFeed = (*f);
+            resolveFeed.requirements = (*m).second;
+
+            CORE::CString workDir = CORE::CombinePath( GetPathInPackagesDir( (*f).name ), "work" );
+            CORE::CreateDirs( workDir );
+            CPackageSnapshot available;
+            const bool resolved = provider->Resolve( resolveFeed, CORE::CString::Empty, workDir, available );
+            CORE::DeleteDir( workDir, true );
+            if ( !resolved )
+            {
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "PackageManager: Unable to resolve the packages of the definitions of feed \"" + (*f).name + "\"" );
+                return false;
+            }
+            CPackageSnapshot selected;
+            if ( !SelectPackages( resolveFeed, available, selected ) )
+                return false;
+
+            CPackageSnapshot& snapshot = lock[ (*f).name ];
+            if ( snapshot.id.IsNULLOrEmpty() )
+                snapshot.id = selected.id;
+            for ( size_t s=0; s<selected.packages.size(); ++s )
+            {
+                bool replaced = false;
+                for ( size_t p=0; p<snapshot.packages.size() && !replaced; ++p )
+                {
+                    if ( snapshot.packages[ p ].name == selected.packages[ s ].name )
+                    {
+                        snapshot.packages[ p ] = selected.packages[ s ];
+                        replaced = true;
+                    }
+                }
+                if ( !replaced )
+                    snapshot.packages.push_back( selected.packages[ s ] );
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "PackageManager: Feed \"" + (*f).name + "\": locked " + selected.packages[ s ].name + " " + selected.packages[ s ].version );
+            }
+            ++m;
+        }
+        if ( !SaveLock( lock, feeds ) )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "PackageManager: Unable to write the lock file" );
+            return false;
+        }
+    }
+
+    TPackageFeedVector::const_iterator f = feeds.begin();
+    while ( f != feeds.end() )
+    {
+        if ( neededFeedNames.end() != neededFeedNames.find( (*f).name ) )
+        {
+            const CPackageSnapshot& locked = lock[ (*f).name ];
+            if ( !IsFeedFetched( *f, locked ) )
+            {
+                if ( !FetchFeed( *f, locked ) )
+                    return false;
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "PackageManager: Feed \"" + (*f).name + "\": fetched what the definitions need" );
+            }
+        }
+        ++f;
+    }
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/

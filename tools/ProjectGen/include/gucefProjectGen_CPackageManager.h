@@ -66,6 +66,7 @@ class GUCEF_PROJECTGEN_PUBLIC_CPP CPackageManager
     static const char* LockFileName;            /**< "Packages.lock.xml" */
     static const char* CMakeFileName;           /**< "Packages.cmake" */
     static const char* FeedMarkerFileName;      /**< "ProjectGenPackageFeed.xml" */
+    static const char* DefinitionsFileName;     /**< "ModuleInfo.xml", the listing of the BinaryPackage definitions in the packages dir */
 
     typedef std::vector< CPackageFeed > TPackageFeedVector;
     typedef std::map< CORE::CString, CPackageSnapshot > TStringToPackageSnapshotMap;
@@ -87,6 +88,23 @@ class GUCEF_PROJECTGEN_PUBLIC_CPP CPackageManager
 
     /** Logs the state per feed. True when everything locked has been fetched */
     bool Status( void );
+
+    /**
+     *  Makes the packages that the BinaryPackage definitions with one of the given aliases name available: a package that
+     *  is not in the lock is resolved and locked when mayLock is set (the checksum comes from the feed), and fails
+     *  otherwise. A package that is locked and not in place is fetched. Packages of definitions with other aliases and the
+     *  other requirements of the feeds are left alone. Does nothing when no such definition exists.
+     */
+    bool EnsureDefinitions( const CORE::CStringSet& moduleAliases, bool mayLock );
+
+    /**
+     *  The dir the package is in once fetched: below the dir of its feed, named after the package. Holds the ModuleInfo.xml
+     *  that the provider wrote for it
+     */
+    CORE::CString GetPackageDir( const CORE::CString& feedName, const CORE::CString& externalPackageName ) const;
+
+    /** The name of the dir of a package: the name of the package in the context of its feed, usable as a dir name */
+    static CORE::CString GetPackageDirName( const CORE::CString& externalPackageName );
 
     /** Reads the lock file: the packages per feed name */
     bool LoadLock( TStringToPackageSnapshotMap& lock ) const;
@@ -114,6 +132,16 @@ class GUCEF_PROJECTGEN_PUBLIC_CPP CPackageManager
     CPackageManager& operator=( const CPackageManager& src );
 
     CORE::CString GetPathInPackagesDir( const CORE::CString& name ) const;
+
+    struct SDefinition
+    {
+        CORE::CString feedName;
+        CPackageFeed::SRequirement requirement;
+    };
+    typedef std::vector< SDefinition > TDefinitionVector;
+
+    /** Reads the Package elements of the ModuleInfo.xml in the packages dir. Nothing to read is no failure */
+    bool LoadDefinitions( TDefinitionVector& definitions ) const;
 
     bool SaveLock( const TStringToPackageSnapshotMap& lock, const TPackageFeedVector& feeds ) const;
 

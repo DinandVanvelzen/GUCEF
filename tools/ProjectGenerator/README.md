@@ -334,6 +334,8 @@ Nightly build matrix (Forgejo Actions / GitHub Actions style runners). Generates
 - `cihelpergen:Matrix:PackageRunnerLabel` - Runner of that job (default `gucef-linux`)
 - `cihelpergen:Matrix:ConanPackages` - `true` adds a job `conan` that builds one Conan 2 package per library, plugin, static library and header location with `conan create` and uploads what the feed lacks (`projects/CI/scripts/ci_conan.sh`). It shares the plan, the tests gate and the retention rules with the Debian job and records its package sets as `set-conan.xml`. The feed is the Conan registry of the Forgejo owner, or the URL in the repository variable `CONAN_FEED_URL` (`CONAN_FEED_SCRATCH_URL` for scratch refs); the secret `CI_REGISTRY_TOKEN` is the password. See `infra/k3s/forgejo/README.md`
 - `cihelpergen:Matrix:RpmPackages`, `cihelpergen:Matrix:NugetPackages`, `cihelpergen:Matrix:CargoPackages` - `true` adds a job `rpm`, `nuget` or `cargo` that runs `projects/CI/scripts/ci_rpm.sh`, `ci_nuget.sh` or `ci_cargo.sh`. Each job is built like the `conan` job: it runs when the input `packages` (manual run) or the variable `CI_PUBLISH_PACKAGES` is set, publishes only what its script's test gate lets through, uploads to the registry of the repository owner (the scratch owner for refs that are not push branches) with the secret `CI_REGISTRY_TOKEN`, and uploads its report and package set. The feed URLs of NuGet and Cargo can be set with the repository variables `NUGET_FEED_URL`, `NUGET_FEED_SCRATCH_URL`, `CARGO_FEED_URL` and `CARGO_FEED_SCRATCH_URL`. The scripts install missing tools (`rpm`, `patchelf`, `python3`, `cmake`, `ninja`, conan) on the runner when they can (apt, `sudo -n`)
+- `cihelpergen:Matrix:AndroidPackages` - `true` adds a job `android` that runs `projects/CI/scripts/ci_android.sh` for the applications among the requested packages (the Gradle projects of `projects/Android/gradle`, one per module with `<Android><App>`). It builds each one in the three variants of the PC builds, `release`, `relWithDebInfo` (release with the symbols kept in the native libraries) and `debug` (`projects/Android/build-apk.sh <dir> <type> --bundle`; `CI_ANDROID_BUILD_TYPES` limits the variants) and uploads the APK (side-loading) and the Android App Bundle (Google Play upload) of each variant to the generic package `<package>-android`, as `<package>-<version>-release[-debugkey].*`, `<package>-<version>-relWithDebInfo[-debugkey].*` and `<package>-<version>-debug.*` of the owner (the scratch owner for refs that are not push branches). A run of a push branch with the repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (and `ANDROID_KEY_PASSWORD`) signs the release and relWithDebInfo variants with that key; any other run signs them with the debug key of the SDK and marks the file names with `-debugkey`. The debug variant is always signed with the debug key. The job runs when the input `packages` or the variable `CI_PUBLISH_PACKAGES` is set, so its runner has to exist before the key is switched on
+- `cihelpergen:Matrix:AndroidRunnerLabel` - Runner of that job (default `gucef-android`): a runner with the Android SDK, NDK and JDK of `projects/Android/install-android-sdk.sh`. The NDK runs on x86-64 Linux hosts, so Android builds do not belong on ARM64 runners. In `test` mode the cells of an Android toolchain (platform `android64`, ABI from `-DANDROID_ABI` in its `CMakeArgs`) run each test application on the device that adb reaches, so the runner needs one (`adb connect <host>:<port>` for a board on the network; `ANDROID_SERIAL` selects it)
 - `cihelpergen:Matrix:PackageProviderTests` - `true` adds a job `package-providers` that runs `projects/CI/packages/test_all_providers.sh` (or the script in `cihelpergen:Matrix:PackageProviderTestScript`) on every push and on a manual run, on the runner of `cihelpergen:Matrix:PackageRunnerLabel`. The job needs no plan, matrix cell or secret and publishes nothing: the tests of the package providers run against package servers on the runner itself
 - `cihelpergen:GenerateGlobPatternPathListPerTarget` - Generate glob patterns
 
@@ -382,7 +384,7 @@ A module becomes an Android app with an `<Android>` element in its `ModuleInfo.x
   <App ApplicationId="com.example.app" Label="Example" Activity="com.vanvelzensoftware.gucef.GucefActivity"
        VersionCode="1" VersionName="0.1.0" MinSdk="26" Orientation="sensorLandscape" Assets="config" />
   <JavaSources Path="java" />
-  <MavenDependency Coordinate="androidx.games:games-activity:$gamesActivityVersion$" />
+  <MavenDependency Coordinate="androidx.appcompat:appcompat:$appcompatVersion$" />
   <Permission Name="android.permission.INTERNET" />
   <Permission Name="android.permission.ACCESS_LOCAL_NETWORK" Runtime="true" />
 </Android>
@@ -390,7 +392,7 @@ A module becomes an Android app with an `<Android>` element in its `ModuleInfo.x
 
 - `App`: `ApplicationId` (required), `Label`, `Activity` (default `com.vanvelzensoftware.gucef.GucefActivity`), `VersionCode` (default 1), `VersionName` (default the `SemVer` of the module), `MinSdk` (default from the versions file), `Orientation` (default `unspecified`), `Assets` (a directory of the module, copied to `bin/` of the app resource directory `$APPRESOURCEDIR$`).
 - `JavaSources`: a directory of the module with Java sources, relative to the module root. Every module in the closure of the app can have one.
-- `MavenDependency`: an `implementation` dependency of the APK. `$name$` is replaced by the value of the key `name` of the versions file. Two versions of one `group:artifact` in the closure are an error.
+- `MavenDependency`: an `implementation` dependency of the APK. A package of a feed that a module depends on (see Binary package dependencies) brings its coordinate by itself. `$name$` is replaced by the value of the key `name` of the versions file. Two versions of one `group:artifact` in the closure are an error.
 - `Permission`: a permission of the manifest; `Runtime="true"` makes the activity request it at start.
 - Every module in the closure with a `data/` directory has it copied to `data/<module>` of the app resource directory.
 
@@ -497,6 +499,50 @@ A packaged module is an ordinary dependency: the generator reads its `ModuleInfo
 module is not in the source trees it scans, and writes no build files for it. In the build, `GUCEF_DEPENDENCIES=SOURCE`
 or `PACKAGES` and `GUCEF_SOURCE_MODULES` choose where each module declared with `GUCEF_add_module()` comes from
 (`projects/CMake/Utils/GUCEFConfigTargets.cmake`).
+
+### Binary package dependencies
+
+A module can depend on a binary package that a feed serves: a library that is not built from source in the tree. The
+package is defined once, in the `ModuleInfo.xml` of the packages dir (the same file that defines `BinaryPackage` modules for
+SDKs on the machine), as a module of the type `BinaryPackage` with a `<Package>` element. The name of the module is the alias
+that other modules use as a dependency:
+
+```xml
+<!-- dependencies/external/ModuleInfo.xml -->
+<ModuleInfoEntry>
+  <Module Name="GameActivity" Type="BinaryPackage" Platform="android">
+    <Package Feed="google-maven" ExternalPackageName="androidx.games:games-activity" Version="4.4.2" Prefab="game-activity" />
+  </Module>
+</ModuleInfoEntry>
+```
+
+```xml
+<!-- platform/gucefANDROIDGLUE/ModuleInfo.xml: the alias is a dependency like any other -->
+<Dependency Name="GameActivity" />
+```
+
+`Feed` names a feed of `PackageFeeds.xml` (which only says where the feed is and what type it is: nothing about specific
+packages), `ExternalPackageName` is the name of the package in that feed and `Version` is exact. The other attributes are
+options of the provider of the feed type. A package that no module depends on is not fetched.
+
+When the generator runs and a module depends on the alias:
+
+1. a package that is not in the lock is resolved and locked in `Packages.lock.xml` (`packagesOnGenerate=lock`, the default).
+   With `packagesOnGenerate=fetch` the lock is never changed: a package that it does not pin is an error. `off` leaves the
+   packages alone and adds nothing of them;
+2. a package that is not in place is fetched, checked against the checksum of the lock and unpacked into the dir of its own,
+   `<feed>/<package>/` below the packages dir (`androidx.games_games-activity`: `:`, `/` and `\` become `_`);
+3. the provider writes `ModuleInfo.xml` into that dir. It supplements the definition: include dirs and library dirs relative
+   to the package, the libraries to link, and what else the package carries, such as the Maven coordinate for Gradle
+   (`<Android><MavenDependency Coordinate="..." /></Android>`). The generator reads it, rebases the paths to the dir of the
+   definition and merges it into the module of the alias;
+4. the modules that depend on the alias get the include dirs, library dirs and libraries in their build files, as paths
+   relative to themselves. The ABI of an Android build is left to the build: `#$#TARGETABI#$#` in a library dir becomes
+   `${ANDROID_ABI}` in CMake and the environment variable `ANDROID_ABI` in the premake generators.
+
+The build files of the modules that depend on the package are committed like all generated files, so someone who builds only
+has to fetch: `packages=fetch` downloads what the lock pins and does nothing else. A change of `Version` is locked again on the
+next run and the dir of the package is made again.
 
 ### The `debian` provider
 
@@ -622,6 +668,32 @@ the prefix has the layout of the install tree of a GUCEF module. Native packages
 The test of the provider against a local NuGet v3 server is `projects/CI/nuget/test_nuget_provider.sh`; the settings of the
 registry of Forgejo are in `infra/k3s/forgejo/nuget.md`.
 
+### The `maven` provider
+
+Plugin `plugins/PROJECTGEN/ProjectGenMavenPackages`. It serves the packages that a `BinaryPackage` definition names (see Binary
+package dependencies) from a Maven repository, such as Google Maven or Maven Central: `ExternalPackageName` is
+`<group>:<artifact>` and `Version` is exact. Needs `curl` for http feeds and `unzip` (on Windows the `tar` of the system).
+Attributes of the feed: `Url` (the base URL of the repository, for example `https://dl.google.com/android/maven2`), `Abis` (the
+ABIs whose libraries are kept, separated by `,` or `;`, `arm64-v8a,x86_64` by default) and the common `TokenEnvVar`. Options of
+the `<Package>` element: `Packaging` (`aar` by default) and `Prefab` (the prefab modules to use, separated by `;`, all of them
+by default).
+
+```xml
+<!-- PackageFeeds.xml -->
+<PackageFeeds>
+  <Feed Name="google-maven" Type="maven" Url="https://dl.google.com/android/maven2" />
+</PackageFeeds>
+```
+
+The artifact is `<group path>/<artifact>/<version>/<artifact>-<version>.<packaging>`. The lock holds the SHA-256 that the
+repository publishes next to it (`.sha256`); a repository that publishes none gets the SHA-256 of the file as it is when the
+lock is made, with a warning. Every download is checked against it. The archive is read before anything is unpacked, as for
+`nuget`, and only its `prefab/` dir is unpacked, without the libraries of the ABIs the feed does not name. The description of
+the package has the include dir of every prefab module (`prefab/modules/<module>/include`), the library dir
+`prefab/modules/<module>/libs/android.#$#TARGETABI#$#`, the libraries that are there (`lib<name>.a` is linked as `<name>`) and
+the Maven coordinate for the Gradle project of the app. A library that is only Java (`androidx.appcompat:appcompat`) has no
+prefab package: it is a `<MavenDependency>` of the module that needs it, with its version in `projects/Android/versions.properties`.
+
 ### Testing the providers
 
 `projects/CI/packages/test_all_providers.sh [debian|conan|rpm|nuget|cargo]...` runs the test of every provider against a
@@ -641,7 +713,7 @@ A test whose tools are missing exits with code 2 and is reported as skipped (`PA
 pip from pypi.org, without root; a Python without `ensurepip` gets the pip wheel of pypi.org, checked against its sha256.
 Without a ProjectGenerator build that has the five plugins the script builds one. `cihelpergen:Matrix:PackageProviderTests`
 puts the script in the Forgejo workflow. The C++ side of the providers is tested by `tests/ProjectGen_TestApp`
-(`TestConanPackages.cpp`, `TestRpmProvider.cpp`, `TestNuGetPackages.cpp`, `TestCargoPackages.cpp`).
+(`TestConanPackages.cpp`, `TestRpmProvider.cpp`, `TestNuGetPackages.cpp`, `TestMavenPackages.cpp`, `TestCargoPackages.cpp`, and `TestPackageDefinitions.cpp` for the definitions).
 
 `projects/CI/packages/test_cross_provider.sh [provider...]` is the test across feed types: it makes the packages of one fixed
 target (`GUCEF_exe_FileDiff`, or `CROSS_TARGET`) into a local feed of each type with the dry run and keep dir

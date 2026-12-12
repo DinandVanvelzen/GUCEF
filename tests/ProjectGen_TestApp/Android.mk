@@ -29,9 +29,11 @@ LOCAL_SRC_FILES := \
   src/TestGeneratorFeatures.cpp \
   src/TestIncludeDirInstruction.cpp \
   src/TestIncrementalProjectInfo.cpp \
+  src/TestMavenPackages.cpp \
   src/TestModuleInfoMerge.cpp \
   src/TestMsvcCompilerFlags.cpp \
   src/TestNuGetPackages.cpp \
+  src/TestPackageDefinitions.cpp \
   src/TestPackageFeedSafety.cpp \
   src/TestPackageProviderManager.cpp \
   src/TestRpmProvider.cpp
@@ -45,6 +47,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../platform/gucefMT/include \
   $(MY_MODULE_PATH)/../../plugins/PROJECTGEN/ProjectGenCargoPackages/include \
   $(MY_MODULE_PATH)/../../plugins/PROJECTGEN/ProjectGenConanPackages/include \
+  $(MY_MODULE_PATH)/../../plugins/PROJECTGEN/ProjectGenMavenPackages/include \
   $(MY_MODULE_PATH)/../../plugins/PROJECTGEN/ProjectGenNuGetPackages/include \
   $(MY_MODULE_PATH)/../../plugins/PROJECTGEN/ProjectGenRpmPackages/include \
   $(MY_MODULE_PATH)/../../tools/ProjectGen/include
@@ -56,6 +59,7 @@ LOCAL_SHARED_LIBRARIES := \
   ProjectGen \
   ProjectGenCargoPackages \
   ProjectGenConanPackages \
+  ProjectGenMavenPackages \
   ProjectGenNuGetPackages \
   ProjectGenRpmPackages \
   gucefCORE \

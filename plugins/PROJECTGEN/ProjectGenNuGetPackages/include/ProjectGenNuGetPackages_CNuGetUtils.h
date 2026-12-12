@@ -57,20 +57,6 @@ namespace NUGETPACKAGES {
 //-------------------------------------------------------------------------*/
 
 /**
- *  An entry of the central directory of a zip file, which is what a .nupkg is
- */
-struct SZipEntry
-{
-    std::string name;
-    bool isDirectory;
-    bool isSymbolicLink;
-    CORE::UInt64 uncompressedSize;
-};
-typedef std::vector< SZipEntry > TZipEntryVector;
-
-/*-------------------------------------------------------------------------*/
-
-/**
  *  NuGet versions, the safety checks of a package archive and what is needed to verify one
  */
 class PROJECTGENNUGETPACKAGES_EXPORT_CPP CNuGetUtils
@@ -89,19 +75,6 @@ class PROJECTGENNUGETPACKAGES_EXPORT_CPP CNuGetUtils
 
     /** True for names that can be a single dir name below the packages dir: letters, digits, '.', '-', '_' and '+', not starting with '.' */
     static bool IsPlainName( const CORE::CString& name );
-
-    /** Reads the central directory of a zip file. False when the file is not a zip file or the directory is damaged */
-    static bool ReadZipEntries( const CORE::CString& filePath, TZipEntryVector& entries );
-
-    /**
-     *  Checks that unpacking the entries stays inside the dir they are unpacked into: no absolute or drive paths, no
-     *  parent dir parts, no control characters, no entry below a symbolic link entry, and symbolic links only for shared
-     *  library names. The problem is described when false
-     */
-    static bool ValidateZipEntries( const TZipEntryVector& entries, CORE::CString& problem );
-
-    /** Checks that every symbolic link below a dir points at a file of the same dir by plain name */
-    static bool ValidateLinks( const CORE::CString& dir, CORE::CString& problem );
 
     /** The hex form, lower case, of a base64 string. Empty when it is not base64 */
     static CORE::CString Base64ToHex( const std::string& base64 );

@@ -1,0 +1,4 @@
+<PackageFeeds>
+  <!-- Where packages come from. The packages themselves are defined as BinaryPackage modules in ModuleInfo.xml -->
+  <Feed Name="google-maven" Type="maven" Url="https://dl.google.com/android/maven2" />
+</PackageFeeds>

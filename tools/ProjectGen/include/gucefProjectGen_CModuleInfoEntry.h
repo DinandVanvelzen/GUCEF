@@ -418,6 +418,14 @@ class GUCEF_PROJECTGEN_PUBLIC_CPP CModuleInfoEntry : public CORE::CIDataNodeSeri
                                            bool autoConsiderAllPlatforms = true ) const;
 
     /**
+     *  Provides the library dirs of the linker settings for the given platform, as paths from the given 'from' path.
+     *  Paths with an environment variable and absolute paths are given as they are.
+     */
+    void GetPathsToLibraryDirsForPlatform( const CORE::CString& platformName  ,
+                                           const CORE::CString& otherFromPath ,
+                                           TStringSet& pathsToLibraryDirs     ) const;
+
+    /**
      *  Function to double check dependency includes vc include file paths etc to remove redundancies
      */
     void CleanupIncludeDirs( void );

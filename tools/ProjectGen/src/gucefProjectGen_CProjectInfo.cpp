@@ -55,6 +55,11 @@
 #endif /* GUCEF_PROJECTGEN_DATATYPES_H ? */
 
 #include "gucefProjectGen_CProjectInfo.h"
+#ifndef GUCEF_PROJECTGEN_CPACKAGEDEFINITIONRESOLVER_H
+#include "gucefProjectGen_CPackageDefinitionResolver.h"
+#define GUCEF_PROJECTGEN_CPACKAGEDEFINITIONRESOLVER_H
+#endif /* GUCEF_PROJECTGEN_CPACKAGEDEFINITIONRESOLVER_H ? */
+
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -2999,7 +3004,19 @@ CProjectInfo::MergeBinaryPackageInfoIntoModules( CModuleInfoEntryPtr binaryPacka
                     {
                         // We need to merge in the linker dependencies and paths (additive)
                         mergeSuccess = depModuleInfo->linkerSettings.MoveLinkedLibraryToLogicalLibraries( moduleName ) && mergeSuccess;
-                        mergeSuccess = depModuleInfo->linkerSettings.MergeLinkedLibraries( moduleInfo->linkerSettings, true ) && mergeSuccess;
+                        if ( moduleInfo->package.IsSet() )
+                        {
+                            // the library dirs of a package are relative to the dir of the definition, give them relative to the dependent
+                            CLinkerSettings settingsToMerge( moduleInfo->linkerSettings );
+                            TStringSet libraryDirs;
+                            binaryPackageModule->GetPathsToLibraryDirsForPlatform( targetPlatform, depModuleInfoEntry->GetAbsolutePathToModuleRootDir(), libraryDirs );
+                            settingsToMerge.SetLibraryPaths( libraryDirs );
+                            mergeSuccess = depModuleInfo->linkerSettings.MergeLinkedLibraries( settingsToMerge, true ) && mergeSuccess;
+                        }
+                        else
+                        {
+                            mergeSuccess = depModuleInfo->linkerSettings.MergeLinkedLibraries( moduleInfo->linkerSettings, true ) && mergeSuccess;
+                        }
                     }
 
                     if ( depModuleInfoEntry->HasDependency( targetPlatformOfDependent, moduleName, true ) )
@@ -5057,6 +5074,9 @@ CProjectInfo::BulkPostProcessAllModuleInfo( bool isLoadFromProjectInfo )
         // Merge headers and code from integration locations into modules
         // We apply this early on to make sure modules have all the header and source files properly accounted for
         totalSuccess = MergeIntegrationLocationsIntoModules() && totalSuccess;
+
+        // Binary packages that come from a package feed: fetch what modules depend on and take what the package says about itself
+        totalSuccess = CPackageDefinitionResolver::ResolvePackageDefinitions( *this ) && totalSuccess;
 
         // Merge info from binary packages into modules
         totalSuccess = MergeAllBinaryPackageInfoIntoModules() && totalSuccess;

@@ -14,6 +14,7 @@ add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../platform/gucefMT ${CMA
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/CORE/dstorepluginPARSIFALXML ${CMAKE_BINARY_DIR}/dstorepluginPARSIFALXML )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/PROJECTGEN/ProjectGenCargoPackages ${CMAKE_BINARY_DIR}/ProjectGenCargoPackages )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/PROJECTGEN/ProjectGenConanPackages ${CMAKE_BINARY_DIR}/ProjectGenConanPackages )
+add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/PROJECTGEN/ProjectGenMavenPackages ${CMAKE_BINARY_DIR}/ProjectGenMavenPackages )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/PROJECTGEN/ProjectGenNuGetPackages ${CMAKE_BINARY_DIR}/ProjectGenNuGetPackages )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/PROJECTGEN/ProjectGenRpmPackages ${CMAKE_BINARY_DIR}/ProjectGenRpmPackages )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tests/ProjectGen_TestApp ${CMAKE_BINARY_DIR}/ProjectGen_TestApp )

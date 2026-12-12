@@ -47,6 +47,11 @@
 #define GUCEF_PROJECTGEN_CIPACKAGEPROVIDER_H
 #endif /* GUCEF_PROJECTGEN_CIPACKAGEPROVIDER_H ? */
 
+#ifndef GUCEF_PROJECTGEN_CZIPARCHIVE_H
+#include "gucefProjectGen_CZipArchive.h"
+#define GUCEF_PROJECTGEN_CZIPARCHIVE_H
+#endif /* GUCEF_PROJECTGEN_CZIPARCHIVE_H ? */
+
 #ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
 #define GUCEF_TEST_FRAMEWORK_H
@@ -57,6 +62,7 @@
 #include "ProjectGenNuGetPackages_CNuGetPackageProvider.h"
 
 #include "TestNuGetPackages.h"
+#include "TestZipFixture.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -76,6 +82,7 @@
 
 using namespace GUCEF;
 using namespace GUCEF::PROJECTGEN::NUGETPACKAGES;
+using namespace GUCEF::PROJECTGEN::TESTFIXTURE;
 
 /*-------------------------------------------------------------------------*/
 
@@ -101,106 +108,6 @@ EnsureXmlCodecIsAvailable( void )
         pluginControl.AddPluginFromDir( secondPluginPath, "test", true );
 
     return coreGlobal->GetDStoreCodecRegistry().TryLookup( "xml", xmlCodec, false );
-}
-
-/*-------------------------------------------------------------------------*/
-
-/** A file of a fixture archive */
-struct SFixtureFile
-{
-    std::string name;
-    std::string data;
-    bool isSymbolicLink;
-};
-typedef std::vector< SFixtureFile > TFixtureFileVector;
-
-static SFixtureFile
-File( const std::string& name, const std::string& data )
-{GUCEF_TRACE;
-
-    SFixtureFile file;
-    file.name = name;
-    file.data = data;
-    file.isSymbolicLink = false;
-    return file;
-}
-
-static SFixtureFile
-Link( const std::string& name, const std::string& target )
-{GUCEF_TRACE;
-
-    SFixtureFile file = File( name, target );
-    file.isSymbolicLink = true;
-    return file;
-}
-
-/*-------------------------------------------------------------------------*/
-
-static void
-PutLe16( std::string& out, unsigned long value )
-{GUCEF_TRACE;
-
-    out += (char) ( value & 0xFF );
-    out += (char) ( ( value >> 8 ) & 0xFF );
-}
-
-static void
-PutLe32( std::string& out, unsigned long value )
-{GUCEF_TRACE;
-
-    PutLe16( out, value & 0xFFFF );
-    PutLe16( out, ( value >> 16 ) & 0xFFFF );
-}
-
-static unsigned long
-Crc32( const std::string& data )
-{GUCEF_TRACE;
-
-    unsigned long crc = 0xFFFFFFFFUL;
-    for ( size_t i=0; i<data.size(); ++i )
-    {
-        crc ^= (unsigned char) data[ i ];
-        for ( int k=0; k<8; ++k )
-            crc = ( crc >> 1 ) ^ ( 0xEDB88320UL & ( 0UL - ( crc & 1UL ) ) );
-    }
-    return ( ~crc ) & 0xFFFFFFFFUL;
-}
-
-/** Writes a zip file whose entries are stored, which is all a fixture needs */
-static bool
-WriteZip( const CORE::CString& path, const TFixtureFileVector& files )
-{GUCEF_TRACE;
-
-    std::string body, directory;
-    for ( size_t i=0; i<files.size(); ++i )
-    {
-        const SFixtureFile& file = files[ i ];
-        const unsigned long crc = Crc32( file.data );
-        const unsigned long offset = (unsigned long) body.size();
-
-        PutLe32( body, 0x04034b50UL ); PutLe16( body, 20 ); PutLe16( body, 0 ); PutLe16( body, 0 );
-        PutLe16( body, 0 ); PutLe16( body, 0x21 ); PutLe32( body, crc );
-        PutLe32( body, (unsigned long) file.data.size() ); PutLe32( body, (unsigned long) file.data.size() );
-        PutLe16( body, (unsigned long) file.name.size() ); PutLe16( body, 0 );
-        body += file.name; body += file.data;
-
-        PutLe32( directory, 0x02014b50UL ); PutLe16( directory, ( 3 << 8 ) | 20 ); PutLe16( directory, 20 ); PutLe16( directory, 0 );
-        PutLe16( directory, 0 ); PutLe16( directory, 0 ); PutLe16( directory, 0x21 ); PutLe32( directory, crc );
-        PutLe32( directory, (unsigned long) file.data.size() ); PutLe32( directory, (unsigned long) file.data.size() );
-        PutLe16( directory, (unsigned long) file.name.size() ); PutLe16( directory, 0 ); PutLe16( directory, 0 );
-        PutLe16( directory, 0 ); PutLe16( directory, 0 );
-        PutLe32( directory, ( file.isSymbolicLink ? 0120777UL : 0100644UL ) << 16 );
-        PutLe32( directory, offset );
-        directory += file.name;
-    }
-    std::string zip = body + directory;
-    PutLe32( zip, 0x06054b50UL ); PutLe16( zip, 0 ); PutLe16( zip, 0 );
-    PutLe16( zip, (unsigned long) files.size() ); PutLe16( zip, (unsigned long) files.size() );
-    PutLe32( zip, (unsigned long) directory.size() ); PutLe32( zip, (unsigned long) body.size() ); PutLe16( zip, 0 );
-
-    if ( !CORE::CreateDirs( CORE::StripFilename( path ) ) )
-        return false;
-    return CORE::WriteFileAtomically( path, zip.data(), (CORE::UInt32) zip.size(), true );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -414,11 +321,11 @@ PerformNuGetPackagesTests( void )
         good.push_back( File( "runtimes/linux-x64/native/libx.so.1.2", "ELF" ) );
         good.push_back( Link( "runtimes/linux-x64/native/libx.so.1", "libx.so.1.2" ) );
         ASSERT_TRUE( WriteZip( CORE::CombinePath( dir, "good.nupkg" ), good ) );
-        TZipEntryVector entries;
-        ASSERT_TRUE( CNuGetUtils::ReadZipEntries( CORE::CombinePath( dir, "good.nupkg" ), entries ) );
+        PROJECTGEN::TZipEntryVector entries;
+        ASSERT_TRUE( PROJECTGEN::CZipArchive::ReadEntries( CORE::CombinePath( dir, "good.nupkg" ), entries ) );
         ASSERT_TRUE( entries.size() == 3 );
         ASSERT_TRUE( entries[ 2 ].isSymbolicLink && !entries[ 1 ].isSymbolicLink );
-        ASSERT_TRUE( CNuGetUtils::ValidateZipEntries( entries, problem ) );
+        ASSERT_TRUE( PROJECTGEN::CZipArchive::ValidateEntries( entries, problem ) );
 
         const char* badNames[] = { "../evil.txt", "a/../../evil.txt", "/etc/passwd", "C:/evil.txt", "a\\..\\..\\evil.txt", GUCEF_NULL };
         for ( int i=0; GUCEF_NULL != badNames[ i ]; ++i )
@@ -426,25 +333,25 @@ PerformNuGetPackagesTests( void )
             TFixtureFileVector bad;
             bad.push_back( File( badNames[ i ], "x" ) );
             ASSERT_TRUE( WriteZip( CORE::CombinePath( dir, "bad.nupkg" ), bad ) );
-            ASSERT_TRUE( CNuGetUtils::ReadZipEntries( CORE::CombinePath( dir, "bad.nupkg" ), entries ) );
-            ASSERT_FALSE( CNuGetUtils::ValidateZipEntries( entries, problem ) );
+            ASSERT_TRUE( PROJECTGEN::CZipArchive::ReadEntries( CORE::CombinePath( dir, "bad.nupkg" ), entries ) );
+            ASSERT_FALSE( PROJECTGEN::CZipArchive::ValidateEntries( entries, problem ) );
         }
 
         TFixtureFileVector links;
         links.push_back( Link( "evil", "/etc" ) );
         ASSERT_TRUE( WriteZip( CORE::CombinePath( dir, "link.nupkg" ), links ) );
-        ASSERT_TRUE( CNuGetUtils::ReadZipEntries( CORE::CombinePath( dir, "link.nupkg" ), entries ) );
-        ASSERT_FALSE( CNuGetUtils::ValidateZipEntries( entries, problem ) );
+        ASSERT_TRUE( PROJECTGEN::CZipArchive::ReadEntries( CORE::CombinePath( dir, "link.nupkg" ), entries ) );
+        ASSERT_FALSE( PROJECTGEN::CZipArchive::ValidateEntries( entries, problem ) );
 
         links.clear();
         links.push_back( Link( "lib/libx.so", "libx.so.1" ) );
         links.push_back( File( "lib/libx.so/payload", "x" ) );
         ASSERT_TRUE( WriteZip( CORE::CombinePath( dir, "through.nupkg" ), links ) );
-        ASSERT_TRUE( CNuGetUtils::ReadZipEntries( CORE::CombinePath( dir, "through.nupkg" ), entries ) );
-        ASSERT_FALSE( CNuGetUtils::ValidateZipEntries( entries, problem ) );
+        ASSERT_TRUE( PROJECTGEN::CZipArchive::ReadEntries( CORE::CombinePath( dir, "through.nupkg" ), entries ) );
+        ASSERT_FALSE( PROJECTGEN::CZipArchive::ValidateEntries( entries, problem ) );
 
         ASSERT_TRUE( WriteText( CORE::CombinePath( dir, "notzip.nupkg" ), "this is not a zip file at all, not even close" ) );
-        ASSERT_FALSE( CNuGetUtils::ReadZipEntries( CORE::CombinePath( dir, "notzip.nupkg" ), entries ) );
+        ASSERT_FALSE( PROJECTGEN::CZipArchive::ReadEntries( CORE::CombinePath( dir, "notzip.nupkg" ), entries ) );
 
         CORE::DeleteDir( dir, true );
     }

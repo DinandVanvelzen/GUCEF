@@ -813,6 +813,7 @@ SerializeModuleInfo( const CModuleInfoEntryPtr& moduleEntry ,
     CORE::CDataNodeSerializableSettings defaultSettings;
     moduleInfo->linkerSettings.Serialize( moduleInfoNode, defaultSettings );
     moduleInfo->compilerSettings.Serialize( moduleInfoNode, defaultSettings );
+    moduleInfo->package.Serialize( moduleInfoNode, defaultSettings );
     moduleInfo->androidSettings.Serialize( moduleInfoNode, defaultSettings );
 
     // Add all the info for this module to the overall project
@@ -1952,6 +1953,36 @@ CModuleInfoEntry::GetPathsToIncludeDirsForPlatform( const CORE::CString& platfor
             pathsToSubDirPaths.insert( subPath );
         }
 
+        ++i;
+    }
+}
+
+/*---------------------------------------------------------------------------*/
+
+void
+CModuleInfoEntry::GetPathsToLibraryDirsForPlatform( const CORE::CString& platformName  ,
+                                                    const CORE::CString& otherFromPath ,
+                                                    TStringSet& pathsToLibraryDirs     ) const
+{GUCEF_TRACE;
+
+    CModuleInfoPtr moduleInfo = FindModuleInfoForPlatform( platformName );
+    if ( moduleInfo.IsNULL() )
+        return;
+
+    const TStringSet& libraryDirs = moduleInfo->linkerSettings.GetLibraryPaths();
+    TStringSet::const_iterator i = libraryDirs.begin();
+    while ( i != libraryDirs.end() )
+    {
+        const CORE::CString& subPath = (*i);
+        if ( !CORE::IsAbsolutePath( subPath ) && 0 != subPath.HasSubstr( "#$#ENVVAR:", true ) )
+        {
+            CORE::CString fullLocalPath = CORE::CombinePath( m_absRootDir, subPath );
+            pathsToLibraryDirs.insert( CORE::GetRelativePathToOtherPathRoot( otherFromPath, fullLocalPath, true ) );
+        }
+        else
+        {
+            pathsToLibraryDirs.insert( subPath );
+        }
         ++i;
     }
 }

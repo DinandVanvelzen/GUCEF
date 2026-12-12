@@ -1867,8 +1867,8 @@ FindSubDirsWithFileTypes( const CProjectInfo& projectInfo                       
         {
             CORE::CString subDir = CORE::CombinePath( curRootDir, (*i) );
 
-            // Do not recurse into other module dirs
-            if ( !IsDirAModuleDir( subDir ) )
+            // Do not recurse into other module dirs, nor into the dirs of fetched packages
+            if ( !IsDirAModuleDir( subDir ) && !CORE::FileExists( CORE::CombinePath( subDir, CPackageManager::FeedMarkerFileName ) ) )
             {
                 CORE::CString subDirSeg = curRootDirSeg;
                 subDirSeg = CORE::CombinePath( subDirSeg, (*i) );

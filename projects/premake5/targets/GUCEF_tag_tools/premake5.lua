@@ -111,6 +111,7 @@ filter "ALL"
   include( "plugins/PROJECTGEN/ProjectGenConanPackages" )
   include( "plugins/PROJECTGEN/ProjectGenDebianPackages" )
   include( "plugins/PROJECTGEN/ProjectGenDependsFilter" )
+  include( "plugins/PROJECTGEN/ProjectGenMavenPackages" )
   include( "plugins/PROJECTGEN/ProjectGenNuGetPackages" )
   include( "plugins/PROJECTGEN/ProjectGenRpmPackages" )
   include( "plugins/PROJECTGEN/ProjectGenVSImporter" )

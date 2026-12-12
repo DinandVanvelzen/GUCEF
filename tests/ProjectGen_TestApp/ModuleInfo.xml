@@ -9,6 +9,7 @@
             <Dependency Name="ProjectGenConanPackages" />
             <Dependency Name="ProjectGenRpmPackages" />
             <Dependency Name="ProjectGenNuGetPackages" />
+            <Dependency Name="ProjectGenMavenPackages" />
             <Dependency Name="ProjectGenCargoPackages" />
         </Dependencies>
         <Linker>
@@ -18,6 +19,7 @@
             <Dependency Name="ProjectGenConanPackages" />
             <Dependency Name="ProjectGenRpmPackages" />
             <Dependency Name="ProjectGenNuGetPackages" />
+            <Dependency Name="ProjectGenMavenPackages" />
             <Dependency Name="ProjectGenCargoPackages" />
         </Linker>
         <Preprocessor>

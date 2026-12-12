@@ -60,6 +60,8 @@
 #include "TestCargoPackages.h"
 #include "TestMsvcCompilerFlags.h"
 #include "TestNuGetPackages.h"
+#include "TestPackageDefinitions.h"
+#include "TestMavenPackages.h"
 #include "TestRpmProvider.h"
 #include "TestPackageFeedSafety.h"
 #include "TestPackageProviderManager.h"
@@ -95,6 +97,7 @@ GUCEF_OSMAIN_BEGIN
         GUCEF::CORE::CString xmlPath = GUCEF::CORE::RelativePath( "$CURWORKDIR$" );
         GUCEF::CORE::AppendToPath( xmlPath, "ProjectGen_TestApp_Results.xml" );
 
+        PerformPackageDefinitionTests();
         PerformIncludeDirInstructionTests();
         PerformModuleInfoMergeTests();
         PerformGeneratorFeatureTests();
@@ -104,6 +107,7 @@ GUCEF_OSMAIN_BEGIN
         PerformCargoPackageTests();
         PerformMsvcCompilerFlagsTests();
         PerformNuGetPackagesTests();
+        PerformMavenPackagesTests();
         PerformRpmProviderTests();
         PerformPackageFeedSafetyTests();
         PerformPackageProviderManagerTests();

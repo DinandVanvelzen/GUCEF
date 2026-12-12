@@ -105,6 +105,7 @@ filter "ALL"
   include( "plugins/PRODMAN/prodmanpluginSTEAM" )
   include( "plugins/PROJECTGEN/ProjectGenCargoPackages" )
   include( "plugins/PROJECTGEN/ProjectGenConanPackages" )
+  include( "plugins/PROJECTGEN/ProjectGenMavenPackages" )
   include( "plugins/PROJECTGEN/ProjectGenNuGetPackages" )
   include( "plugins/PROJECTGEN/ProjectGenRpmPackages" )
   include( "plugins/PUBSUB/pubsubpluginFIX" )

@@ -89,7 +89,9 @@ ConvertEnvVarStrings( const CString& inStr )
 
     // We support 2 variants of this, 1 is the standard th GU platform uses but first we also
     // check for an alternate which would intentionally never be resolve by those functions
-    CString result = inStr.ReplaceEnvelopingSubstr( "#$#ENVVAR:", "#$#", "$ENV{", "}" );
+    // the ABI of the build is a CMake variable of the Android toolchain
+    CString result = inStr.ReplaceSubstr( "#$#TARGETABI#$#", "${ANDROID_ABI}" );
+    result = result.ReplaceEnvelopingSubstr( "#$#ENVVAR:", "#$#", "$ENV{", "}" );
     return result.ReplaceEnvelopingSubstr( "$ENVVAR:", "$", "$ENV{", "}" );
 }
 

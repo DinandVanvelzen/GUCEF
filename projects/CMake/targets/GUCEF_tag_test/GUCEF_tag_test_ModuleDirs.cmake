@@ -92,6 +92,7 @@ add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/PRODMAN/prodma
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/PRODMAN/prodmanpluginSTEAM ${CMAKE_BINARY_DIR}/prodmanpluginSTEAM )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/PROJECTGEN/ProjectGenCargoPackages ${CMAKE_BINARY_DIR}/ProjectGenCargoPackages )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/PROJECTGEN/ProjectGenConanPackages ${CMAKE_BINARY_DIR}/ProjectGenConanPackages )
+add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/PROJECTGEN/ProjectGenMavenPackages ${CMAKE_BINARY_DIR}/ProjectGenMavenPackages )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/PROJECTGEN/ProjectGenNuGetPackages ${CMAKE_BINARY_DIR}/ProjectGenNuGetPackages )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/PROJECTGEN/ProjectGenRpmPackages ${CMAKE_BINARY_DIR}/ProjectGenRpmPackages )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/PUBSUB/pubsubpluginFIX ${CMAKE_BINARY_DIR}/pubsubpluginFIX )

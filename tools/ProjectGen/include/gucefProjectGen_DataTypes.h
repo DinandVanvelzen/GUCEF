@@ -290,6 +290,8 @@ class GUCEF_PROJECTGEN_PUBLIC_CPP CLinkerSettings : public CORE::CTSharedObjCrea
     const TStringSet& GetLibraryPaths( void ) const;
 
     bool MergeLibraryPaths( const TStringSet& libPathsToMergeIn );
+    /** Replaces the hint paths where to look for libraries */
+    void SetLibraryPaths( const TStringSet& libPaths );
 
     void SetTargetName( const CORE::CString& targetName );
 

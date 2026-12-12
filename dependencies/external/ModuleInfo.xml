@@ -101,4 +101,13 @@
         </Linker>
     </Module>
 </ModuleInfoEntry>
+<ModuleInfoEntry>
+    <!-- AGDK GameActivity with GameTextInput and the native app glue (android_app, android_main). The package comes from the
+         feed google-maven (see PackageFeeds.xml) into google-maven/androidx.games_games-activity when a module that depends on
+         it is generated or when ProjectGenerator is run with packages=fetch. The Java half of the same package is the Maven
+         dependency of the Gradle project of the app -->
+    <Module Name="GameActivity" Type="BinaryPackage" Platform="android">
+        <Package Feed="google-maven" ExternalPackageName="androidx.games:games-activity" Version="4.4.2" Prefab="game-activity" />
+    </Module>
+</ModuleInfoEntry>
 </root>

@@ -2508,6 +2508,15 @@ CLinkerSettings::GetListOfLinkedLibraries( CORE::CStringSet& linkedLibraries ) c
 
 /*---------------------------------------------------------------------------*/
 
+void
+CLinkerSettings::SetLibraryPaths( const TStringSet& libPaths )
+{GUCEF_TRACE;
+
+    m_libPaths = libPaths;
+}
+
+/*---------------------------------------------------------------------------*/
+
 bool
 CLinkerSettings::MergeLibraryPaths( const TStringSet& libPathsToMergeIn )
 {GUCEF_TRACE;
