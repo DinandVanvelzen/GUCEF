@@ -23,6 +23,7 @@
 //-------------------------------------------------------------------------*/
 
 #include <math.h>
+#include <limits>
 #include <string.h>
 
 #ifndef GUCEFAUDIO_H
@@ -138,6 +139,17 @@ MakeSine( UInt32 frames, Float64 frequency, Float32 amplitude )
     AUDIO::CAudioBuffer audio( AUDIO::CAudioFormat( Rate, 1, AUDIO::SAMPLETYPE_FLOAT32 ), frames );
     for ( UInt32 f=0; f<frames; ++f )
         audio.SetSampleFromFloat( f, 0, amplitude * (Float32) sin( 2.0 * Pi * frequency * (Float64) f / (Float64) Rate ) );
+    return AUDIO::TAudioClipPtr( GUCEF_NEW AUDIO::CAudioClip( audio ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+AUDIO::TAudioClipPtr
+MakeDc( UInt32 frames, Float32 value )
+{
+    AUDIO::CAudioBuffer audio( AUDIO::CAudioFormat( Rate, 1, AUDIO::SAMPLETYPE_FLOAT32 ), frames );
+    for ( UInt32 f=0; f<frames; ++f )
+        audio.SetSampleFromFloat( f, 0, value );
     return AUDIO::TAudioClipPtr( GUCEF_NEW AUDIO::CAudioClip( audio ) );
 }
 
@@ -331,6 +343,7 @@ AddGeneratedClips( CTestClipLoader& loader )
     loader.Add( "clipA.wav", MakeSine( 2 * Rate, 440.0, 0.5f ) );      // 2 s
     loader.Add( "clipB.wav", MakeSine( 4800, 880.0, 0.5f ) );          // 0.1 s
     loader.Add( "clipC.wav", MakeSine( 4800, 660.0, 0.5f ) );          // 0.1 s
+    loader.Add( "dc.wav", MakeDc( Rate, 1.0f ) );                      // 1 s at full scale
     loader.Add( "stereo.wav", MakeStereoSine( Rate, 330.0, 0.5f ) );   // 1 s, two channels
 }
 
@@ -1439,6 +1452,146 @@ PerformAudioFxTests( void )
             {
                 GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "AudioFx: the json codec is not there, the file part of the test is skipped" );
             }
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "AudioFx: A limiter node limits its subtree per voice, gains below it before it and gains above it after it" )
+        try
+        {
+            const Float32 halfDb = (Float32) ( 20.0 * log10( 0.5 ) );
+            CTestClipLoader loader;
+            AddGeneratedClips( loader );
+
+            // the rendered level of a definition after the first block, both channels, and the first frame that is not silent
+            struct SRender
+            {
+                static bool Level( const AUDIO::CAudioFxDefinition& definition, CTestClipLoader& clips, Float32& left, Float32& right, UInt32& firstSound )
+                {
+                    AUDIO::CAudioEngine engine;
+                    if ( !engine.Initialize( NullParams() ) )
+                        return false;
+                    AUDIO::CAudioFxPlayer player;
+                    if ( !player.Initialize( &engine, &clips ) )
+                        return false;
+                    player.Play( Shared( definition ) );
+                    RenderBlocks( engine, 20 );
+                    const AUDIO::CAudioBuffer& rendered = engine.GetDevice()->AsNullDevice()->GetRenderedAudio();
+                    if ( rendered.GetFrameCount() < 20 * Block )
+                        return false;
+                    left = rendered.GetSampleAsFloat( 10 * Block, 0 );
+                    right = rendered.GetSampleAsFloat( 10 * Block, 1 );
+                    firstSound = rendered.GetFrameCount();
+                    for ( UInt32 f=0; f<rendered.GetFrameCount(); ++f )
+                        if ( 0.0f != rendered.GetSampleAsFloat( f, 0 ) )
+                        {
+                            firstSound = f;
+                            break;
+                        }
+                    return true;
+                }
+            };
+
+            Float32 left = 0.0f, right = 0.0f;
+            UInt32 firstSound = 0;
+            AUDIO::SAudioFxNode limiter = Node( AUDIO::AUDIOFXNODE_LIMITER );
+            limiter.limiter.thresholdDb = halfDb;
+
+            // limiter over the clip
+            AUDIO::CAudioFxDefinition limited = Graph( "limited" );
+            const UInt32 root = AddNode( limited, limiter );
+            AddNode( limited, Node( AUDIO::AUDIOFXNODE_CLIP, "dc.wav" ), root );
+            ASSERT_TRUE( SRender::Level( limited, loader, left, right, firstSound ) );
+            ASSERT_TRUE( Close( left, 0.5f, 1.0e-4f ) && Close( right, 0.5f, 1.0e-4f ) );
+            const UInt32 firstWithoutLookahead = firstSound;
+
+            // the definition volume is above the limiter
+            AUDIO::CAudioFxDefinition quieter = limited;
+            quieter.id = "quieter";
+            quieter.volume = 0.5f;
+            ASSERT_TRUE( SRender::Level( quieter, loader, left, right, firstSound ) );
+            ASSERT_TRUE( Close( left, 0.25f, 1.0e-4f ) );
+
+            // a modulator below the limiter: its gain comes before the limiting, so a quarter is not limited
+            AUDIO::CAudioFxDefinition below = Graph( "below" );
+            const UInt32 belowLimiter = AddNode( below, limiter );
+            AUDIO::SAudioFxNode modulator = Node( AUDIO::AUDIOFXNODE_MODULATOR );
+            modulator.volumeMin = 0.25f;
+            modulator.volumeMax = 0.25f;
+            const UInt32 belowModulator = AddNode( below, modulator, belowLimiter );
+            AddNode( below, Node( AUDIO::AUDIOFXNODE_CLIP, "dc.wav" ), belowModulator );
+            ASSERT_TRUE( SRender::Level( below, loader, left, right, firstSound ) );
+            ASSERT_TRUE( Close( left, 0.25f, 1.0e-4f ) );
+
+            // a modulator above the limiter: the limited level is scaled
+            AUDIO::CAudioFxDefinition above = Graph( "above" );
+            const UInt32 aboveModulator = AddNode( above, modulator );
+            const UInt32 aboveLimiter = AddNode( above, limiter, aboveModulator );
+            AddNode( above, Node( AUDIO::AUDIOFXNODE_CLIP, "dc.wav" ), aboveLimiter );
+            ASSERT_TRUE( SRender::Level( above, loader, left, right, firstSound ) );
+            ASSERT_TRUE( Close( left, 0.125f, 1.0e-4f ) );
+
+            // the lookahead delays the audio by its length
+            AUDIO::CAudioFxDefinition ahead = Graph( "ahead" );
+            AUDIO::SAudioFxNode lookingAhead = limiter;
+            lookingAhead.limiter.lookAheadTime = 0.01f;
+            const UInt32 aheadRoot = AddNode( ahead, lookingAhead );
+            AddNode( ahead, Node( AUDIO::AUDIOFXNODE_CLIP, "dc.wav" ), aheadRoot );
+            ASSERT_TRUE( SRender::Level( ahead, loader, left, right, firstSound ) );
+            ASSERT_TRUE( firstSound == firstWithoutLookahead + 480 );
+
+            // format: a limiter makes version 3, any other graph stays at version 2, a newer version is refused
+            AUDIO::SAudioFxLimiter& settings = limited.nodes[ 0 ].limiter;
+            settings.inputGainDb = -9.0f;
+            settings.thresholdDb = -3.0f;
+            settings.attackTime = 0.002f;
+            settings.releaseTime = 0.25f;
+            settings.lookAheadTime = 0.01f;
+            settings.kneeWidthDb = 10.0f;
+            settings.outputGainDb = 1.5f;
+            CORE::CString problem;
+            ASSERT_TRUE( limited.Validate( problem ) );
+            CORE::CDataNode document( "audiofx", GUCEF_DATATYPE_OBJECT );
+            CORE::CDataNodeSerializableSettings serializeSettings;
+            ASSERT_TRUE( limited.Serialize( document, serializeSettings ) );
+            ASSERT_TRUE( 3 == document.GetAttributeValueOrChildValueByName( "version" ).AsUInt32( 0, true ) );
+            AUDIO::CAudioFxDefinition back;
+            ASSERT_TRUE( AUDIO::CAudioFxLibrary::ReadDefinition( document, back ) );
+            ASSERT_TRUE( AUDIO::AUDIOFXNODE_LIMITER == back.nodes[ 0 ].kind );
+            ASSERT_TRUE( limited.nodes[ 0 ].limiter == back.nodes[ 0 ].limiter );
+            ASSERT_FALSE( limited.nodes[ 0 ].limiter != back.nodes[ 0 ].limiter );
+
+            if ( LoadJsonCodecForTests() )
+            {
+                CORE::CString json;
+                ASSERT_TRUE( AUDIO::CAudioFxLibrary::WriteDefinitionToJson( limited, json ) );
+                AUDIO::CAudioFxDefinition fromJson;
+                ASSERT_TRUE( AUDIO::CAudioFxLibrary::ReadDefinitionFromJson( json, fromJson ) );
+                ASSERT_TRUE( limited.nodes[ 0 ].limiter == fromJson.nodes[ 0 ].limiter );
+            }
+
+            AUDIO::CAudioFxDefinition plain = Graph( "plain" );
+            const UInt32 plainMixer = AddNode( plain, Node( AUDIO::AUDIOFXNODE_MIXER ) );
+            AddNode( plain, Node( AUDIO::AUDIOFXNODE_CLIP, "dc.wav" ), plainMixer );
+            CORE::CDataNode plainDocument( "audiofx", GUCEF_DATATYPE_OBJECT );
+            ASSERT_TRUE( plain.Serialize( plainDocument, serializeSettings ) );
+            ASSERT_TRUE( 2 == plainDocument.GetAttributeValueOrChildValueByName( "version" ).AsUInt32( 0, true ) );
+            AUDIO::CAudioFxDefinition plainBack;
+            ASSERT_TRUE( AUDIO::CAudioFxLibrary::ReadDefinition( plainDocument, plainBack ) );
+
+            document.SetAttribute( "version", (UInt32) 4 );
+            AUDIO::CAudioFxDefinition refused;
+            ASSERT_FALSE( AUDIO::CAudioFxLibrary::ReadDefinition( document, refused ) );
+
+            AUDIO::CAudioFxDefinition negative = limited;
+            negative.nodes[ 0 ].limiter.releaseTime = -1.0f;
+            ASSERT_FALSE( negative.Validate( problem ) );
+            AUDIO::CAudioFxDefinition notANumber = limited;
+            notANumber.nodes[ 0 ].limiter.kneeWidthDb = std::numeric_limits< Float32 >::quiet_NaN();
+            ASSERT_FALSE( notANumber.Validate( problem ) );
         }
         catch ( ... )
         {

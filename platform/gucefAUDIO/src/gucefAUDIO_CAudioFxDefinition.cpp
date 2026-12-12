@@ -387,6 +387,19 @@ IsRange( Float32 minValue, Float32 maxValue )
 
 /*-------------------------------------------------------------------------*/
 
+/** The lowest format version that holds the definition */
+UInt32
+RequiredVersion( const CAudioFxDefinition& definition )
+{GUCEF_TRACE;
+
+    for ( size_t i = 0; i < definition.nodes.size(); ++i )
+        if ( AUDIOFXNODE_LIMITER == definition.nodes[ i ].kind )
+            return 3;
+    return 2;
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** The node can have at most one child */
 bool
 IsSingleChildKind( TAudioFxNodeKind kind )
@@ -402,6 +415,7 @@ IsSingleChildKind( TAudioFxNodeKind kind )
         case AUDIOFXNODE_OSCILLATOR:
         case AUDIOFXNODE_ATTENUATION:
         case AUDIOFXNODE_DOPPLER:
+        case AUDIOFXNODE_LIMITER:
             return true;
         default:
             return false;
@@ -584,6 +598,44 @@ SAudioFxOscillator::SAudioFxOscillator( void )
     , offsetMin( 0.0f ), offsetMax( 0.0f )
 {GUCEF_TRACE;
 
+}
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      SAudioFxLimiter                                                    //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+SAudioFxLimiter::SAudioFxLimiter( void )
+    : inputGainDb( 0.0f )
+    , thresholdDb( 0.0f )
+    , attackTime( 0.0f )
+    , releaseTime( 0.1f )
+    , lookAheadTime( 0.0f )
+    , kneeWidthDb( 0.0f )
+    , outputGainDb( 0.0f )
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+SAudioFxLimiter::operator==( const SAudioFxLimiter& other ) const
+{GUCEF_TRACE;
+
+    return inputGainDb == other.inputGainDb && thresholdDb == other.thresholdDb && attackTime == other.attackTime &&
+           releaseTime == other.releaseTime && lookAheadTime == other.lookAheadTime && kneeWidthDb == other.kneeWidthDb &&
+           outputGainDb == other.outputGainDb;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+SAudioFxLimiter::operator!=( const SAudioFxLimiter& other ) const
+{GUCEF_TRACE;
+
+    return !( *this == other );
 }
 
 /*-------------------------------------------------------------------------//
@@ -902,6 +954,7 @@ SAudioFxNode::SAudioFxNode( void )
     , attenuation()
     , spatial( true )
     , dopplerFactor( 1.0f )
+    , limiter()
 {GUCEF_TRACE;
 
 }
@@ -1042,6 +1095,18 @@ SerializeNode( CORE::CDataNode& node, const SAudioFxNode& n )
         }
         case AUDIOFXNODE_DOPPLER:
             return node.SetAttribute( "dopplerFactor", n.dopplerFactor );
+        case AUDIOFXNODE_LIMITER:
+        {
+            const SAudioFxLimiter& l = n.limiter;
+            const SAudioFxLimiter ld;
+            return WriteFloat( node, "inputGainDb", l.inputGainDb, ld.inputGainDb ) &&
+                   WriteFloat( node, "thresholdDb", l.thresholdDb, ld.thresholdDb ) &&
+                   WriteFloat( node, "attackTime", l.attackTime, ld.attackTime )     &&
+                   WriteFloat( node, "releaseTime", l.releaseTime, ld.releaseTime )  &&
+                   WriteFloat( node, "lookAheadTime", l.lookAheadTime, ld.lookAheadTime ) &&
+                   WriteFloat( node, "kneeWidthDb", l.kneeWidthDb, ld.kneeWidthDb )  &&
+                   WriteFloat( node, "outputGainDb", l.outputGainDb, ld.outputGainDb );
+        }
         default:
             return true;
     }
@@ -1159,6 +1224,15 @@ DeserializeNode( const CORE::CDataNode& node, SAudioFxNode& n )
         case AUDIOFXNODE_DOPPLER:
             n.dopplerFactor = ReadFloat( node, "dopplerFactor", n.dopplerFactor );
             return true;
+        case AUDIOFXNODE_LIMITER:
+            n.limiter.inputGainDb = ReadFloat( node, "inputGainDb", n.limiter.inputGainDb );
+            n.limiter.thresholdDb = ReadFloat( node, "thresholdDb", n.limiter.thresholdDb );
+            n.limiter.attackTime = ReadFloat( node, "attackTime", n.limiter.attackTime );
+            n.limiter.releaseTime = ReadFloat( node, "releaseTime", n.limiter.releaseTime );
+            n.limiter.lookAheadTime = ReadFloat( node, "lookAheadTime", n.limiter.lookAheadTime );
+            n.limiter.kneeWidthDb = ReadFloat( node, "kneeWidthDb", n.limiter.kneeWidthDb );
+            n.limiter.outputGainDb = ReadFloat( node, "outputGainDb", n.limiter.outputGainDb );
+            return true;
         default:
             return true;
     }
@@ -1270,6 +1344,18 @@ ValidateNode( const CAudioFxDefinition& definition, size_t index, CString& probl
     {
         problem = where + ": a doppler factor that is negative or not a finite number";
         return false;
+    }
+    if ( AUDIOFXNODE_LIMITER == n.kind )
+    {
+        const SAudioFxLimiter& l = n.limiter;
+        if ( !IsFiniteNumber( l.inputGainDb ) || !IsFiniteNumber( l.thresholdDb ) || !IsFiniteNumber( l.outputGainDb ) ||
+             !IsFiniteNumber( l.attackTime ) || !IsFiniteNumber( l.releaseTime ) || !IsFiniteNumber( l.lookAheadTime ) ||
+             !IsFiniteNumber( l.kneeWidthDb ) || l.attackTime < 0.0f || l.releaseTime < 0.0f || l.lookAheadTime < 0.0f ||
+             l.kneeWidthDb < 0.0f )
+        {
+            problem = where + ": the limiter has a time or knee that is negative or not a finite number";
+            return false;
+        }
     }
     CString attenuationProblem;
     if ( AUDIOFXNODE_ATTENUATION == n.kind && !n.attenuation.Validate( attenuationProblem ) )
@@ -1775,7 +1861,7 @@ CAudioFxDefinition::Serialize( CORE::CDataNode& domRootNode                     
 
     const CAudioFxDefinition d;
     if ( !domRootNode.SetAttribute( "format", CString( FormatName ) ) ||
-         !domRootNode.SetAttribute( "version", FormatVersion )        ||
+         !domRootNode.SetAttribute( "version", RequiredVersion( *this ) ) ||
          !domRootNode.SetAttribute( "id", id )                        )
         return false;
 
@@ -2012,7 +2098,7 @@ IndexOfName( const CString& str, const char* const* names, UInt32 count )
 const char* const PlayModeNames[] = { "random", "sequence", "all" };
 const char* const NodeKindNames[] = { "clip", "random", "mixer", "sequence", "modulator", "continuousModulator", "looping", "delay",
                                       "enveloper", "oscillator", "branch", "switch", "paramCrossFade", "distanceCrossFade",
-                                      "attenuation", "doppler", "qualityLevel" };
+                                      "attenuation", "doppler", "qualityLevel", "limiter" };
 const char* const ParameterTypeNames[] = { "float", "int", "bool" };
 const char* const ParamMapModeNames[] = { "normal", "absolute", "direct" };
 const char* const ShapeNames[] = { "sphere", "capsule", "box", "cone" };

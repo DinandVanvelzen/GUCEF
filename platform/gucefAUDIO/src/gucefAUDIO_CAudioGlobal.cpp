@@ -92,6 +92,11 @@
 #define GUCEF_AUDIO_CLIMITEREFFECT_H
 #endif /* GUCEF_AUDIO_CLIMITEREFFECT_H ? */
 
+#ifndef GUCEF_AUDIO_CDYNAMICSLIMITEREFFECT_H
+#include "gucefAUDIO_CDynamicsLimiterEffect.h"
+#define GUCEF_AUDIO_CDYNAMICSLIMITEREFFECT_H
+#endif /* GUCEF_AUDIO_CDYNAMICSLIMITEREFFECT_H ? */
+
 #ifndef GUCEF_AUDIO_CCOMPRESSOREFFECT_H
 #include "gucefAUDIO_CCompressorEffect.h"
 #define GUCEF_AUDIO_CCOMPRESSOREFFECT_H
@@ -336,6 +341,7 @@ CAudioGlobal::Initialize( void )
 
     // The effects that need nothing but the library itself
     m_audioEffectRegistry->RegisterFactory( TAudioEffectFactoryPtr( GUCEF_NEW CTAudioEffectFactory< CLimiterEffect >() ), true );
+    m_audioEffectRegistry->RegisterFactory( TAudioEffectFactoryPtr( GUCEF_NEW CTAudioEffectFactory< CDynamicsLimiterEffect >() ), true );
     m_audioEffectRegistry->RegisterFactory( TAudioEffectFactoryPtr( GUCEF_NEW CTAudioEffectFactory< CCompressorEffect >() ), true );
     m_audioEffectRegistry->RegisterFactory( TAudioEffectFactoryPtr( GUCEF_NEW CTAudioEffectFactory< CEqualizerEffect >() ), true );
     m_audioEffectRegistry->RegisterFactory( TAudioEffectFactoryPtr( GUCEF_NEW CTAudioEffectFactory< CFilterEffect >() ), true );

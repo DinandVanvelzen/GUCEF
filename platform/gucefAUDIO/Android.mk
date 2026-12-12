@@ -75,6 +75,7 @@ LOCAL_SRC_FILES := \
   src/gucefAUDIO_CDelayEffect.cpp \
   src/gucefAUDIO_CDelayLine.cpp \
   src/gucefAUDIO_CDuckerEffect.cpp \
+  src/gucefAUDIO_CDynamicsLimiterEffect.cpp \
   src/gucefAUDIO_CEchoCancellerSettings.cpp \
   src/gucefAUDIO_CEchoDelayEstimator.cpp \
   src/gucefAUDIO_CEnvelopeFollower.cpp \

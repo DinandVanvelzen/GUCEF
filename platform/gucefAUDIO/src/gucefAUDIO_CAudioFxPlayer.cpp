@@ -69,6 +69,11 @@
 #define GUCEF_AUDIO_CAUDIOENGINE_H
 #endif /* GUCEF_AUDIO_CAUDIOENGINE_H ? */
 
+#ifndef GUCEF_MATH_CTDEGREE_H
+#include "gucefMATH_CTDegree.h"
+#define GUCEF_MATH_CTDEGREE_H
+#endif /* GUCEF_MATH_CTDEGREE_H ? */
+
 #ifndef GUCEF_MATH_CPCG32_H
 #include "gucefMATH_CPcg32.h"
 #define GUCEF_MATH_CPCG32_H
@@ -78,6 +83,11 @@
 #include "gucefAUDIO_CFilterEffect.h"
 #define GUCEF_AUDIO_CFILTEREFFECT_H
 #endif /* GUCEF_AUDIO_CFILTEREFFECT_H ? */
+
+#ifndef GUCEF_AUDIO_CDYNAMICSLIMITEREFFECT_H
+#include "gucefAUDIO_CDynamicsLimiterEffect.h"
+#define GUCEF_AUDIO_CDYNAMICSLIMITEREFFECT_H
+#endif /* GUCEF_AUDIO_CDYNAMICSLIMITEREFFECT_H ? */
 
 #ifndef GUCEF_AUDIO_CAUDIOEMITTER_H
 #include "gucefAUDIO_CAudioEmitter.h"
@@ -235,26 +245,34 @@ const UInt32 MaxSettleRounds = 4096;
 const UInt32 MaxSimulationSteps = 200000;
 const Float32 MaxSimulatedLength = 86400.0f;
 
-/** Vector arithmetic on plain components */
-struct V3
-{
-    Float32 x, y, z;
+typedef MATH::TFloat32Vector3D V3;
 
-    V3( void ) : x( 0.0f ), y( 0.0f ), z( 0.0f ) {}
-    V3( Float32 a, Float32 b, Float32 c ) : x( a ), y( b ), z( c ) {}
-    explicit V3( const CAudioFxPlayer::TPoint3& p ) : x( p.x ), y( p.y ), z( p.z ) {}
-    explicit V3( const CAudioFxPlayer::TVector3& v ) : x( v.x ), y( v.y ), z( v.z ) {}
+/** The unit vector of 'v', or 'fallback' for a vector too short to have a direction */
+V3
+NormalizedOr( const V3& v, const V3& fallback )
+{GUCEF_TRACE;
 
-    V3 operator+( const V3& o ) const { return V3( x + o.x, y + o.y, z + o.z ); }
-    V3 operator-( const V3& o ) const { return V3( x - o.x, y - o.y, z - o.z ); }
-    V3 operator*( Float32 f ) const { return V3( x * f, y * f, z * f ); }
-    Float32 Dot( const V3& o ) const { return x * o.x + y * o.y + z * o.z; }
-    V3 Cross( const V3& o ) const { return V3( y * o.z - z * o.y, z * o.x - x * o.z, x * o.y - y * o.x ); }
-    Float32 Length( void ) const { return (Float32) sqrt( (Float64) Dot( *this ) ); }
-    V3 Normalized( const V3& fallback ) const { const Float32 l = Length(); return l > 1.0e-6f ? *this * ( 1.0f / l ) : fallback; }
-    CAudioFxPlayer::TPoint3 ToPoint( void ) const { return CAudioFxPlayer::TPoint3( x, y, z ); }
-    CAudioFxPlayer::TVector3 ToVector( void ) const { return CAudioFxPlayer::TVector3( x, y, z ); }
-};
+    V3 unit;
+    return v.TryNormalize( unit, 1.0e-6f ) ? unit : fallback;
+}
+
+/*-------------------------------------------------------------------------*/
+
+V3
+ToV3( const CAudioFxPlayer::TPoint3& p )
+{GUCEF_TRACE;
+
+    return V3( p.x, p.y, p.z );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CAudioFxPlayer::TPoint3
+ToPoint( const V3& v )
+{GUCEF_TRACE;
+
+    return CAudioFxPlayer::TPoint3( v.x, v.y, v.z );
+}
 
 /*-------------------------------------------------------------------------*/
 
@@ -349,11 +367,12 @@ struct CAudioFxPlayer::SInstance
     GUCEF::vector< TAudioVoicePtr > voices;     /**< CLIP: one, or two for a stereo spread */
     GUCEF::vector< TAudioEmitterPtr > spreadEmitters;
     GUCEF::vector< TAudioEffectPtr > lowPasses;
+    GUCEF::vector< GUCEF::vector< TAudioEffectPtr > > limiters; /**< CLIP: per voice, the effects of the LIMITER ancestors, innermost first */
 
     SInstance( void )
         : node( 0 ), parent( -1 ), context( 0 ), live( false ), age( 0.0f ), position( 0 ), selected( -1 ), waiting( false ), children()
         , liveChildren( 0 ), delay( 0.0f ), volume( 1.0f ), pitch( 1.0f ), amplitude( 0.0f ), center( 1.0f ), frequency( 0.0f ), offset( 0.0f )
-        , clip(), length( 0.0f ), started( false ), voices(), spreadEmitters(), lowPasses()
+        , clip(), length( 0.0f ), started( false ), voices(), spreadEmitters(), lowPasses(), limiters()
     {
     }
 };
@@ -863,7 +882,7 @@ CAudioFxPlayer::StartInstance( SPlay& play, UInt32 node, Int32 parent, Int32 par
         }
         default:
         {
-            // LOOPING, CONTINUOUS_MODULATOR, ATTENUATION, DOPPLER: the one child
+            // LOOPING, CONTINUOUS_MODULATOR, ATTENUATION, DOPPLER, LIMITER: the one child
             if ( !n.children.empty() )
                 StartChild( play, index, 0 );
             break;
@@ -1010,7 +1029,8 @@ CAudioFxPlayer::StartVoices( SPlay& play, Int32 instance, Float32 offsetSeconds 
         sources.push_back( leaf.clip );
 
     Float32 pitch = 1.0f;
-    const Float32 gain = InstanceGain( play, instance, pitch );
+    GUCEF::vector< Float32 > segments;
+    const Float32 gain = InstanceGain( play, instance, pitch, &segments );
     for ( size_t s=0; s<sources.size(); ++s )
     {
         TAudioSourcePtr audioSource = sources[ s ]->CreateSource();
@@ -1021,7 +1041,9 @@ CAudioFxPlayer::StartVoices( SPlay& play, Int32 instance, Float32 offsetSeconds 
         TAudioVoicePtr voice = m_engine->CreateVoice( audioSource, m_bus );
         if ( voice.IsNULL() )
             continue;
-        voice->SetVolume( m_muted ? 0.0f : gain );
+        GUCEF::vector< TAudioEffectPtr > limiters;
+        AddLimiters( play, instance, *voice, segments, limiters );
+        voice->SetVolume( m_muted ? 0.0f : UnlimitedGain( gain, segments, limiters.size() ) );
         voice->SetPlaybackRate( pitch );
         voice->SetLoopCount( plays );
         if ( context.spatial && !context.emitter.IsNULL() )
@@ -1054,6 +1076,7 @@ CAudioFxPlayer::StartVoices( SPlay& play, Int32 instance, Float32 offsetSeconds 
         }
         m_engine->Start( voice );
         play.instances[ instance ].voices.push_back( voice );
+        play.instances[ instance ].limiters.push_back( limiters );
     }
 }
 
@@ -1145,7 +1168,50 @@ CAudioFxPlayer::EndInstance( SPlay& play, Int32 instance )
 /*-------------------------------------------------------------------------*/
 
 Float32
-CAudioFxPlayer::InstanceGain( const SPlay& play, Int32 instance, Float32& pitch ) const
+CAudioFxPlayer::UnlimitedGain( Float32 gain, const GUCEF::vector< Float32 >& segments, size_t limiterCount )
+{GUCEF_TRACE;
+
+    // the gains below a limiter that has no effect on the voice are applied to the voice itself
+    for ( size_t k=limiterCount; k<segments.size(); ++k )
+        gain *= segments[ k ];
+    return gain;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAudioFxPlayer::AddLimiters( const SPlay& play, Int32 instance, CAudioVoice& voice, const GUCEF::vector< Float32 >& segments, GUCEF::vector< TAudioEffectPtr >& limiters ) const
+{GUCEF_TRACE;
+
+    // the LIMITER ancestors of the clip, innermost first: the same order as the segments of InstanceGain()
+    Int32 current = instance;
+    size_t k = 0;
+    while ( current >= 0 && k < segments.size() )
+    {
+        const SInstance& here = play.instances[ current ];
+        const SAudioFxNode& node = play.graph[ here.node ];
+        if ( AUDIOFXNODE_LIMITER == node.kind )
+        {
+            CDynamicsLimiterEffect* limiter = GUCEF_NEW CDynamicsLimiterEffect();
+            limiter->Configure( node.limiter );
+            limiter->SetPreGain( segments[ k ] );
+            TAudioEffectPtr effect( limiter );
+            if ( !voice.AddEffect( effect ) )
+            {
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "AudioFxPlayer: The voice has no room for the limiter \"" << node.name << "\": the audio is not limited there" );
+                return;
+            }
+            limiters.push_back( effect );
+            ++k;
+        }
+        current = here.parent;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float32
+CAudioFxPlayer::InstanceGain( const SPlay& play, Int32 instance, Float32& pitch, GUCEF::vector< Float32 >* limiterGains ) const
 {GUCEF_TRACE;
 
     Float32 volume = 1.0f;
@@ -1188,6 +1254,18 @@ CAudioFxPlayer::InstanceGain( const SPlay& play, Int32 instance, Float32& pitch 
                     volume *= wave;
                 if ( node.oscillator.modulatePitch )
                     pitch *= wave;
+                break;
+            }
+            case AUDIOFXNODE_LIMITER:
+            {
+                if ( GUCEF_NULL != limiterGains )
+                {
+                    // what is gathered below the limiter is applied before it, the rest after it
+                    limiterGains->push_back( volume );
+                    volume = 1.0f;
+                }
+                else
+                    volume *= (Float32) pow( 10.0, (Float64) ( node.limiter.inputGainDb + node.limiter.outputGainDb ) / 20.0 );
                 break;
             }
             default:
@@ -1401,13 +1479,13 @@ CAudioFxPlayer::Place( SPlay& play, Float32 deltaSeconds )
 
     SListenerState listener;
     m_engine->GetListener().GetState( listener );
-    const V3 L( listener.position );
-    const V3 listenerForward = V3( listener.forward ).Normalized( V3( 0.0f, 0.0f, -1.0f ) );
-    const V3 listenerUp = V3( listener.up ).Normalized( V3( 0.0f, 1.0f, 0.0f ) );
-    const V3 P( play.params.position );
-    const V3 F = V3( play.params.forward ).Normalized( V3( 0.0f, 0.0f, -1.0f ) );
-    const V3 U = V3( play.params.up ).Normalized( V3( 0.0f, 1.0f, 0.0f ) );
-    const V3 R = F.Cross( U ).Normalized( V3( 1.0f, 0.0f, 0.0f ) );
+    const V3 L = ToV3( listener.position );
+    const V3 listenerForward = NormalizedOr( listener.forward, V3( 0.0f, 0.0f, -1.0f ) );
+    const V3 listenerUp = NormalizedOr( listener.up, V3( 0.0f, 1.0f, 0.0f ) );
+    const V3 P = ToV3( play.params.position );
+    const V3 F = NormalizedOr( play.params.forward, V3( 0.0f, 0.0f, -1.0f ) );
+    const V3 U = NormalizedOr( play.params.up, V3( 0.0f, 1.0f, 0.0f ) );
+    const V3 R = NormalizedOr( F.Cross( U ), V3( 1.0f, 0.0f, 0.0f ) );
 
     for ( size_t c=0; c<play.contexts.size(); ++c )
     {
@@ -1436,7 +1514,7 @@ CAudioFxPlayer::Place( SPlay& play, Float32 deltaSeconds )
                 h = h < -a.extents.x ? -a.extents.x : ( h > a.extents.x ? a.extents.x : h );
                 const V3 S = P + U * h;
                 const V3 toListener = L - S;
-                const Float32 length = toListener.Length();
+                const Float32 length = toListener.GetLength();
                 Q = length > a.extents.y ? S + toListener * ( a.extents.y / length ) : L;
                 break;
             }
@@ -1448,7 +1526,7 @@ CAudioFxPlayer::Place( SPlay& play, Float32 deltaSeconds )
             default:
                 break;
         }
-        context.distance = ( L - Q ).Length();
+        context.distance = ( L - Q ).GetLength();
 
         // listener focus
         Float32 focus = 1.0f;
@@ -1457,10 +1535,8 @@ CAudioFxPlayer::Place( SPlay& play, Float32 deltaSeconds )
         context.priorityScale = 1.0f;
         if ( a.focus )
         {
-            const V3 direction = ( Q - L ).Normalized( listenerForward );
-            Float32 cosine = direction.Dot( listenerForward );
-            cosine = cosine < -1.0f ? -1.0f : ( cosine > 1.0f ? 1.0f : cosine );
-            const Float32 azimuth = (Float32) ( acos( (Float64) cosine ) * 180.0 / 3.14159265358979 );
+            const V3 direction = NormalizedOr( Q - L, listenerForward );
+            const Float32 azimuth = MATH::TFloat32Degree( V3::Angle( direction, listenerForward ) ).GetValue();
             focus = 1.0f - Fraction( azimuth, a.focusAzimuth, a.nonFocusAzimuth );
             distanceScale = Lerp( a.nonFocusDistanceScale, a.focusDistanceScale, focus );
             context.gain = Lerp( a.nonFocusVolume, a.focusVolume, focus );
@@ -1487,7 +1563,7 @@ CAudioFxPlayer::Place( SPlay& play, Float32 deltaSeconds )
             context.priorityScale *= Lerp( a.priorityMax, a.priorityMin, Fraction( distance, a.priorityDistanceMin, a.priorityDistanceMax ) );
         if ( a.occlusion )
         {
-            const Float32 target = GUCEF_NULL != m_occlusionSource ? Clamp01( m_occlusionSource->GetOcclusion( L.ToPoint(), Q.ToPoint() ) ) : play.occlusion;
+            const Float32 target = GUCEF_NULL != m_occlusionSource ? Clamp01( m_occlusionSource->GetOcclusion( ToPoint( L ), ToPoint( Q ) ) ) : play.occlusion;
             const Float32 step = a.occlusionInterpolationTime > 0.0f ? Clamp01( deltaSeconds / a.occlusionInterpolationTime ) : 1.0f;
             context.occlusion += ( target - context.occlusion ) * step;
         }
@@ -1501,9 +1577,9 @@ CAudioFxPlayer::Place( SPlay& play, Float32 deltaSeconds )
             continue;
         if ( a.spatialize )
         {
-            context.emitter->SetPosition( context.heard.ToPoint() );
+            context.emitter->SetPosition( ToPoint( context.heard ) );
             if ( AUDIOFXSHAPE_CONE == a.shape )
-                context.emitter->SetDirection( F.ToVector() );
+                context.emitter->SetDirection( F );
         }
         if ( a.occlusion )
             context.emitter->SetOcclusion( context.occlusion );
@@ -1516,10 +1592,10 @@ CAudioFxPlayer::Place( SPlay& play, Float32 deltaSeconds )
         if ( !leaf.live || leaf.spreadEmitters.size() < 2 )
             continue;
         const SContext& context = play.contexts[ leaf.context ];
-        const V3 side = ( context.heard - L ).Cross( listenerUp ).Normalized( R );
+        const V3 side = NormalizedOr( ( context.heard - L ).Cross( listenerUp ), R );
         const Float32 half = 0.5f * context.attenuation.stereoSpread;
-        leaf.spreadEmitters[ 0 ]->SetPosition( ( context.heard - side * half ).ToPoint() );
-        leaf.spreadEmitters[ 1 ]->SetPosition( ( context.heard + side * half ).ToPoint() );
+        leaf.spreadEmitters[ 0 ]->SetPosition( ToPoint( context.heard - side * half ) );
+        leaf.spreadEmitters[ 1 ]->SetPosition( ToPoint( context.heard + side * half ) );
         if ( context.attenuation.occlusion )
         {
             leaf.spreadEmitters[ 0 ]->SetOcclusion( context.occlusion );
@@ -1542,15 +1618,24 @@ CAudioFxPlayer::ApplyVoices( SPlay& play )
         if ( !leaf.live || leaf.voices.empty() )
             continue;
         Float32 pitch = 1.0f;
-        const Float32 gain = InstanceGain( play, (Int32) i, pitch );
-        if ( gain > play.volumeNow )
-            play.volumeNow = gain;
+        const Float32 level = InstanceGain( play, (Int32) i, pitch );
+        if ( level > play.volumeNow )
+            play.volumeNow = level;
+        GUCEF::vector< Float32 > segments;
+        const Float32 gain = InstanceGain( play, (Int32) i, pitch, &segments );
         const SContext& context = play.contexts[ leaf.context ];
         for ( size_t v=0; v<leaf.voices.size(); ++v )
         {
             if ( IsEnded( leaf.voices[ v ] ) )
                 continue;
-            leaf.voices[ v ]->SetVolume( m_muted ? 0.0f : gain );
+            const size_t limiterCount = v < leaf.limiters.size() ? leaf.limiters[ v ].size() : 0;
+            for ( size_t k=0; k<limiterCount && k<segments.size(); ++k )
+            {
+                CDynamicsLimiterEffect* limiter = static_cast< CDynamicsLimiterEffect* >( leaf.limiters[ v ][ k ].GetPointerAlways() );
+                if ( GUCEF_NULL != limiter )
+                    limiter->SetPreGain( segments[ k ] );
+            }
+            leaf.voices[ v ]->SetVolume( m_muted ? 0.0f : UnlimitedGain( gain, segments, limiterCount ) );
             leaf.voices[ v ]->SetPlaybackRate( pitch );
             if ( context.attenuation.reverbSend && GUCEF_NULL != m_reverbBus )
                 leaf.voices[ v ]->SetSendLevel( 0, context.reverbLevel );
@@ -1608,7 +1693,7 @@ CAudioFxPlayer::ResolveConcurrency( const CAudioFxDefinition& definition, const 
     {
         SListenerState listener;
         m_engine->GetListener().GetState( listener );
-        newDistance = ( V3( params.position ) - V3( listener.position ) ).Length();
+        newDistance = ( ToV3( params.position ) - ToV3( listener.position ) ).GetLength();
     }
 
     THandle victim = 0;

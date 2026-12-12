@@ -117,6 +117,9 @@ class GUCEF_AUDIO_PUBLIC_CPP CIAudioFxOcclusionSource
  *  to the listener, listener focus, low pass over distance, occlusion, reverb send, stereo spread and the
  *  non-spatialized radius follow the listener every Update().
  *
+ *  LIMITER nodes limit each voice of their subtree (CDynamicsLimiterEffect); the gains below a limiter are applied
+ *  before it, the gains above it after it.
+ *
  *  A play with a start age begins as if it had been playing that long: the graph is run ahead without sound, then the
  *  sounding clips start at their point. That is how an editor timeline seeks.
  *
@@ -286,7 +289,14 @@ class GUCEF_AUDIO_PUBLIC_CPP CAudioFxPlayer
     Int32 ContextOf( SPlay& play, UInt32 node, Int32 parentContext );
     void Place( SPlay& play, Float32 deltaSeconds );
     void ApplyVoices( SPlay& play );
-    Float32 InstanceGain( const SPlay& play, Int32 instance, Float32& pitch ) const;
+    /**
+     *  The volume of a clip instance and its pitch. With 'limiterGains' the gains below each LIMITER ancestor (innermost
+     *  first) are returned there, and the volume is that above the outermost limiter; without it the volume is the
+     *  full product, with the input and output gain of every limiter on the path
+     */
+    Float32 InstanceGain( const SPlay& play, Int32 instance, Float32& pitch, GUCEF::vector< Float32 >* limiterGains = GUCEF_NULL ) const;
+    static Float32 UnlimitedGain( Float32 gain, const GUCEF::vector< Float32 >& segments, size_t limiterCount );
+    void AddLimiters( const SPlay& play, Int32 instance, CAudioVoice& voice, const GUCEF::vector< Float32 >& segments, GUCEF::vector< TAudioEffectPtr >& limiters ) const;
     Float32 Unit( const SPlay& play, UInt32 node, UInt32 counter, UInt32 salt ) const;
     bool PlayEnded( const SPlay& play ) const;
 

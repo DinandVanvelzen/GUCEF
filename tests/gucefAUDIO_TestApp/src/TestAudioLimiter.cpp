@@ -41,6 +41,11 @@
 #define GUCEF_AUDIO_CLIMITEREFFECT_H
 #endif /* GUCEF_AUDIO_CLIMITEREFFECT_H ? */
 
+#ifndef GUCEF_AUDIO_CDYNAMICSLIMITEREFFECT_H
+#include "gucefAUDIO_CDynamicsLimiterEffect.h"
+#define GUCEF_AUDIO_CDYNAMICSLIMITEREFFECT_H
+#endif /* GUCEF_AUDIO_CDYNAMICSLIMITEREFFECT_H ? */
+
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
@@ -762,6 +767,161 @@ PerformParameterTests( void )
 
 /*-------------------------------------------------------------------------*/
 
+static void
+PerformDynamicsLimiterTests( void )
+{GUCEF_TRACE;
+
+    const Float32 halfDb = (Float32) DecibelsOf( 0.5 );
+
+    GUCEF_TESTFW_TESTCASE( "AudioDynamicsLimiter: a hard knee follows a step at once and releases with the one pole" )
+    try
+    {
+        AUDIO::CDynamicsLimiterEffect limiter;
+        limiter.SetThresholdInDecibels( halfDb );
+        limiter.SetReleaseInMs( 100.0f );
+        ASSERT_TRUE( limiter.Prepare( AUDIO::CAudioFormat( 48000, 1, AUDIO::SAMPLETYPE_FLOAT32 ), 256 ) );
+        ASSERT_TRUE( 0 == limiter.GetLatencyInFrames() );
+
+        TSamples audio( 100, 0.25f );
+        audio.insert( audio.end(), 4800, 1.0f );
+        audio.insert( audio.end(), 8000, 0.25f );
+        Run( limiter, audio, 1, 256 );
+        ASSERT_TRUE( fabs( audio[ 99 ] - 0.25 ) < 1.0e-5 );
+        ASSERT_TRUE( fabs( audio[ 100 ] - 0.5 ) < 1.0e-5 );
+        ASSERT_TRUE( fabs( audio[ 4899 ] - 0.5 ) < 1.0e-5 );
+        ASSERT_TRUE( fabs( audio[ 4900 ] - 0.1250196 ) < 1.0e-5 );
+        ASSERT_TRUE( fabs( audio[ 4901 ] - 0.1250392 ) < 1.0e-5 );
+        ASSERT_TRUE( fabs( audio[ 4900 + 2399 ] - 0.1774676 ) < 1.0e-5 );
+        ASSERT_TRUE( fabs( audio[ 4900 + 5259 ] - 0.2499805 ) < 1.0e-5 );
+        ASSERT_TRUE( fabs( audio[ 4900 + 5260 ] - 0.25 ) < 1.0e-5 );
+        ASSERT_TRUE( fabs( audio[ 12899 ] - 0.25 ) < 1.0e-5 );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "AudioDynamicsLimiter: the lookahead delays the audio and lets the gain fall before the step arrives" )
+    try
+    {
+        AUDIO::CDynamicsLimiterEffect limiter;
+        limiter.SetThresholdInDecibels( halfDb );
+        limiter.SetLookaheadInMs( 1.0f );
+        ASSERT_TRUE( limiter.Prepare( AUDIO::CAudioFormat( 48000, 1, AUDIO::SAMPLETYPE_FLOAT32 ), 256 ) );
+        ASSERT_TRUE( 48 == limiter.GetLatencyInFrames() );
+
+        TSamples audio( 100, 0.25f );
+        audio.insert( audio.end(), 400, 1.0f );
+        Run( limiter, audio, 1, 256 );
+        ASSERT_TRUE( 0.0f == audio[ 10 ] );
+        ASSERT_TRUE( fabs( audio[ 60 ] - 0.25 ) < 1.0e-5 );
+        ASSERT_TRUE( fabs( audio[ 120 ] - 0.125 ) < 1.0e-5 );
+        ASSERT_TRUE( fabs( audio[ 148 ] - 0.5 ) < 1.0e-5 );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "AudioDynamicsLimiter: a soft knee blends the reduction in over the knee width" )
+    try
+    {
+        const Float32 levels[ 3 ] = { 0.316228f, 0.199526f, 0.562341f };
+        const Float32 expected[ 3 ] = { 0.269153f, 0.199526f, 0.251189f };
+        for ( UInt32 i=0; i<3; ++i )
+        {
+            AUDIO::CDynamicsLimiterEffect limiter;
+            limiter.SetThresholdInDecibels( -12.0f );
+            limiter.SetKneeInDecibels( 10.0f );
+            ASSERT_TRUE( limiter.Prepare( AUDIO::CAudioFormat( 48000, 1, AUDIO::SAMPLETYPE_FLOAT32 ), 256 ) );
+            TSamples audio = MakeConstant( 256, 1, levels[ i ] );
+            Run( limiter, audio, 1, 256 );
+            ASSERT_TRUE( fabs( audio[ 255 ] - expected[ i ] ) < 1.0e-5 );
+        }
+
+        // the upper knee point is held at 0 dB: a threshold of 0 dB with a knee of 10 dB reduces 2 dB over by 2.8 dB
+        AUDIO::CDynamicsLimiterEffect limiter;
+        limiter.SetThresholdInDecibels( 0.0f );
+        limiter.SetKneeInDecibels( 10.0f );
+        ASSERT_TRUE( limiter.Prepare( AUDIO::CAudioFormat( 48000, 1, AUDIO::SAMPLETYPE_FLOAT32 ), 256 ) );
+        const Float32 level = (Float32) LinearOf( 2.0 );
+        TSamples audio = MakeConstant( 256, 1, level );
+        Run( limiter, audio, 1, 256 );
+        ASSERT_TRUE( fabs( DecibelsOf( audio[ 255 ] / level ) + 2.8 ) < 1.0e-3 );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "AudioDynamicsLimiter: channels are limited on their own, with input and output gain" )
+    try
+    {
+        AUDIO::CDynamicsLimiterEffect limiter;
+        limiter.SetThresholdInDecibels( halfDb );
+        ASSERT_TRUE( limiter.Prepare( AUDIO::CAudioFormat( 48000, 2, AUDIO::SAMPLETYPE_FLOAT32 ), 256 ) );
+        TSamples audio( 512, 0.0f );
+        for ( size_t f=0; f<256; ++f )
+        {
+            audio[ f * 2 ] = 1.0f;
+            audio[ f * 2 + 1 ] = 0.25f;
+        }
+        Run( limiter, audio, 2, 256 );
+        ASSERT_TRUE( fabs( audio[ 255 * 2 ] - 0.5 ) < 1.0e-5 );
+        ASSERT_TRUE( fabs( audio[ 255 * 2 + 1 ] - 0.25 ) < 1.0e-5 );
+
+        AUDIO::CDynamicsLimiterEffect quieter;
+        quieter.SetThresholdInDecibels( halfDb );
+        quieter.SetInputGainInDecibels( halfDb );
+        ASSERT_TRUE( quieter.Prepare( AUDIO::CAudioFormat( 48000, 1, AUDIO::SAMPLETYPE_FLOAT32 ), 256 ) );
+        TSamples dc = MakeConstant( 256, 1, 1.0f );
+        Run( quieter, dc, 1, 256 );
+        ASSERT_TRUE( fabs( dc[ 255 ] - 0.5 ) < 1.0e-4 );
+
+        AUDIO::CDynamicsLimiterEffect louder;
+        louder.SetOutputGainInDecibels( (Float32) DecibelsOf( 2.0 ) );
+        ASSERT_TRUE( louder.Prepare( AUDIO::CAudioFormat( 48000, 1, AUDIO::SAMPLETYPE_FLOAT32 ), 256 ) );
+        TSamples quarter = MakeConstant( 256, 1, 0.25f );
+        Run( louder, quarter, 1, 256 );
+        ASSERT_TRUE( fabs( quarter[ 255 ] - 0.5 ) < 1.0e-5 );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "AudioDynamicsLimiter: the pre gain applies before the limiting and ramps over the block in which it changes" )
+    try
+    {
+        AUDIO::CDynamicsLimiterEffect limiter;
+        limiter.SetThresholdInDecibels( halfDb );
+        limiter.SetPreGain( 0.25f );
+        ASSERT_TRUE( limiter.Prepare( AUDIO::CAudioFormat( 48000, 1, AUDIO::SAMPLETYPE_FLOAT32 ), 256 ) );
+        TSamples audio = MakeConstant( 256, 1, 1.0f );
+        Run( limiter, audio, 1, 256 );
+        ASSERT_TRUE( fabs( audio[ 255 ] - 0.25 ) < 1.0e-5 );
+
+        limiter.SetPreGain( 4.0f );
+        TSamples ramp = MakeConstant( 256, 1, 1.0f );
+        Run( limiter, ramp, 1, 256 );
+        TSamples settled = MakeConstant( 256, 1, 1.0f );
+        Run( limiter, settled, 1, 256 );
+        ASSERT_TRUE( fabs( settled[ 255 ] - 0.5 ) < 1.0e-5 );
+        ASSERT_TRUE( ramp[ 0 ] < settled[ 255 ] );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformAudioLimiterTests( void )
 {GUCEF_TRACE;
@@ -774,6 +934,7 @@ PerformAudioLimiterTests( void )
     PerformLookaheadTests();
     PerformLatencyAndReleaseTests();
     PerformParameterTests();
+    PerformDynamicsLimiterTests();
 }
 
 /*-------------------------------------------------------------------------*/

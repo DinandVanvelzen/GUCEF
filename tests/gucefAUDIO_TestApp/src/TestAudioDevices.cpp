@@ -466,14 +466,14 @@ PerformRegistryTests( void )
         ASSERT_TRUE( global->GetAudioCodecRegistry().IsBuiltIn( "raw" ) );
         ASSERT_TRUE( global->GetAudioSpatializerRegistry().IsBuiltIn( "panning" ) );
 
-        // the ten effects and the PCM voice codec of the module, whatever plugins added next to them
+        // the eleven effects and the PCM voice codec of the module, whatever plugins added next to them
         CORE::CString::StringVector names;
         global->GetAudioEffectRegistry().GetRegisteredObjNames( names );
         UInt32 builtInEffects = 0;
         for ( UInt32 i=0; i<names.size(); ++i )
             if ( global->GetAudioEffectRegistry().IsBuiltIn( names[ i ] ) )
                 ++builtInEffects;
-        ASSERT_TRUE( 10 == builtInEffects );
+        ASSERT_TRUE( 11 == builtInEffects );
 
         names.clear();
         global->GetVoiceCodecRegistry().GetRegisteredObjNames( names );

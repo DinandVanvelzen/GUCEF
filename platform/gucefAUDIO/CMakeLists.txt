@@ -66,6 +66,7 @@ set( HEADER_FILES
   include/gucefAUDIO_CDelayEffect.h
   include/gucefAUDIO_CDelayLine.h
   include/gucefAUDIO_CDuckerEffect.h
+  include/gucefAUDIO_CDynamicsLimiterEffect.h
   include/gucefAUDIO_CEchoCancellerSettings.h
   include/gucefAUDIO_CEchoDelayEstimator.h
   include/gucefAUDIO_CEnvelopeFollower.h
@@ -188,6 +189,7 @@ set( SOURCE_FILES
   src/gucefAUDIO_CDelayEffect.cpp
   src/gucefAUDIO_CDelayLine.cpp
   src/gucefAUDIO_CDuckerEffect.cpp
+  src/gucefAUDIO_CDynamicsLimiterEffect.cpp
   src/gucefAUDIO_CEchoCancellerSettings.cpp
   src/gucefAUDIO_CEchoDelayEstimator.cpp
   src/gucefAUDIO_CEnvelopeFollower.cpp

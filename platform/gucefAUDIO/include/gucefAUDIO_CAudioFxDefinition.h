@@ -101,6 +101,7 @@ enum EAudioFxNodeKind
     AUDIOFXNODE_ATTENUATION             ,   /**< its subtree has its own attenuation, in place of the one of the effect */
     AUDIOFXNODE_DOPPLER                 ,   /**< its subtree has its own doppler factor */
     AUDIOFXNODE_QUALITY_LEVEL           ,   /**< plays the child of the quality level of the player (the last child for a level past the end) */
+    AUDIOFXNODE_LIMITER                 ,   /**< limits the peaks of the audio of its subtree, each voice on its own (see SAudioFxLimiter) */
 
     AUDIOFXNODE_COUNT
 };
@@ -221,6 +222,28 @@ struct GUCEF_AUDIO_PUBLIC_CPP SAudioFxCrossFade
 
     /** The gain at a parameter value or distance */
     Float32 Gain( Float32 value ) const;
+};
+
+/**
+ *  A peak limiter over the audio of its subtree: a one pole peak detector per channel (the time in which it follows a
+ *  step for 63.3 %: coefficient exp( -1.00239343 / ( time * rate ) ), 0 follows at once), a threshold with an optional
+ *  soft knee, input gain before detection and output gain after. The gain from the detector applies to the audio
+ *  delayed by the lookahead. Each channel is limited on its own.
+ */
+struct GUCEF_AUDIO_PUBLIC_CPP SAudioFxLimiter
+{
+    Float32 inputGainDb;                        /**< dB, before detection; default 0 */
+    Float32 thresholdDb;                        /**< dBFS; default 0 */
+    Float32 attackTime;                         /**< seconds, >= 0; default 0 */
+    Float32 releaseTime;                        /**< seconds, >= 0; default 0.1 */
+    Float32 lookAheadTime;                      /**< seconds, >= 0; default 0 */
+    Float32 kneeWidthDb;                        /**< dB, >= 0; 0: hard knee; default 0 */
+    Float32 outputGainDb;                       /**< dB; default 0 */
+
+    SAudioFxLimiter( void );
+
+    bool operator==( const SAudioFxLimiter& other ) const;
+    bool operator!=( const SAudioFxLimiter& other ) const;
 };
 
 /** Volume and pitch over the time since the node started, with a loop of the curve time */
@@ -364,6 +387,8 @@ struct GUCEF_AUDIO_PUBLIC_CPP SAudioFxNode
 
     Float32 dopplerFactor;                      /**< DOPPLER */
 
+    SAudioFxLimiter limiter;                    /**< LIMITER */
+
     SAudioFxNode( void );
 
     /** The weight or input volume of child 'index' */
@@ -380,6 +405,7 @@ struct GUCEF_AUDIO_PUBLIC_CPP SAudioFxNode
  *  - graph: 'nodes', root at index 0, the leaves are clips. The flat members other than the ones of the whole effect
  *    (attenuation, spatial, concurrency, priority, category, parameters) are then unused and 'variations' is empty.
  *  ToGraph() gives the graph of either form: the player plays that.
+ *  Version 3 adds the limiter node. A definition is written as the lowest version that holds it.
  *
  *  Distances are in world units: metres for the converted assets.
  */
@@ -393,7 +419,7 @@ class GUCEF_AUDIO_PUBLIC_CPP CAudioFxDefinition : public CORE::CIDataNodeSeriali
 
     /** The value of the format member of the stand-alone DataNode form */
     static const char* const FormatName;        /**< "gupafx" */
-    static const UInt32 FormatVersion = 2;
+    static const UInt32 FormatVersion = 3;
     static const char* const FileExtension;     /**< "gupafx" */
     static const UInt32 MaxNodes = 4096;
     static const UInt32 MaxDepth = 64;
