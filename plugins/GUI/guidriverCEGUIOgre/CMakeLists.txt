@@ -65,7 +65,7 @@ GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/in
 GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
 GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
 GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
-GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include )
+GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
 GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
 GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
 GUCEF_dependency_include_directories( gucefWEB ../../../platform/gucefWEB/include )

@@ -219,6 +219,7 @@ Ogre::TexturePtr MakeSolidTexture( const char* name, UInt32 width, UInt32 height
 /** The test suites */
 void PerformImGuiOgreContextTests( void );
 void PerformImGuiOgreRenderTests( void );
+void PerformImGuiOgreEffectTests( void );
 void PerformImGuiOgreTearDownTests( void );
 
 /*-------------------------------------------------------------------------//

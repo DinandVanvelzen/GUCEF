@@ -24,6 +24,7 @@ if (LINUX32)
 
   set( PLATFORM_SOURCE_FILES 
     src/TestImGuiOgreContext.cpp
+    src/TestImGuiOgreEffects.cpp
     src/TestImGuiOgreRender.cpp
     src/TestImGuiOgreScenes.cpp
     src/TestImGuiOgreSupport.cpp
@@ -44,6 +45,7 @@ elseif (LINUX64)
 
   set( PLATFORM_SOURCE_FILES 
     src/TestImGuiOgreContext.cpp
+    src/TestImGuiOgreEffects.cpp
     src/TestImGuiOgreRender.cpp
     src/TestImGuiOgreScenes.cpp
     src/TestImGuiOgreSupport.cpp
@@ -64,6 +66,7 @@ elseif (WIN32)
 
   set( PLATFORM_SOURCE_FILES 
     src/TestImGuiOgreContext.cpp
+    src/TestImGuiOgreEffects.cpp
     src/TestImGuiOgreRender.cpp
     src/TestImGuiOgreScenes.cpp
     src/TestImGuiOgreSupport.cpp
@@ -84,6 +87,7 @@ elseif (WIN64)
 
   set( PLATFORM_SOURCE_FILES 
     src/TestImGuiOgreContext.cpp
+    src/TestImGuiOgreEffects.cpp
     src/TestImGuiOgreRender.cpp
     src/TestImGuiOgreScenes.cpp
     src/TestImGuiOgreSupport.cpp
@@ -138,29 +142,29 @@ elseif( WIN64 )
 endif()
 
 if ( LINUX32 )
-  add_dependencies( ${MODULE_NAME} Ogre gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS guidriverImGui guidriverImGuiOgre guidriverOgre imgui pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC Ogre gucefCORE gucefGUI gucefIMAGE gucefMT gucefVFS guidriverImGui guidriverImGuiOgre guidriverOgre imgui pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} Ogre gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVECTORGFX gucefVFS guidriverImGui guidriverImGuiOgre guidriverOgre imgui pluginglueOGRE )
+  target_link_libraries( ${MODULE_NAME} PUBLIC Ogre gucefCORE gucefGUI gucefIMAGE gucefMT gucefVECTORGFX gucefVFS guidriverImGui guidriverImGuiOgre guidriverOgre imgui pluginglueOGRE )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUIDRIVERIMGUIOGRE_TESTAPP_BUILD_MODULE;MODULE_NAME=guidriverImGuiOgre_TestApp" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  add_dependencies( ${MODULE_NAME} Ogre gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS guidriverImGui guidriverImGuiOgre guidriverOgre imgui pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC Ogre gucefCORE gucefGUI gucefIMAGE gucefMT gucefVFS guidriverImGui guidriverImGuiOgre guidriverOgre imgui pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} Ogre gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVECTORGFX gucefVFS guidriverImGui guidriverImGuiOgre guidriverOgre imgui pluginglueOGRE )
+  target_link_libraries( ${MODULE_NAME} PUBLIC Ogre gucefCORE gucefGUI gucefIMAGE gucefMT gucefVECTORGFX gucefVFS guidriverImGui guidriverImGuiOgre guidriverOgre imgui pluginglueOGRE )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUIDRIVERIMGUIOGRE_TESTAPP_BUILD_MODULE;MODULE_NAME=guidriverImGuiOgre_TestApp" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( LINUX64 )
 
 if ( WIN32 )
-  add_dependencies( ${MODULE_NAME} Ogre gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS guidriverImGui guidriverImGuiOgre guidriverOgre imgui pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC Ogre gucefCORE gucefGUI gucefIMAGE gucefMT gucefVFS guidriverImGui guidriverImGuiOgre guidriverOgre imgui pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} Ogre gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVECTORGFX gucefVFS guidriverImGui guidriverImGuiOgre guidriverOgre imgui pluginglueOGRE )
+  target_link_libraries( ${MODULE_NAME} PUBLIC Ogre gucefCORE gucefGUI gucefIMAGE gucefMT gucefVECTORGFX gucefVFS guidriverImGui guidriverImGuiOgre guidriverOgre imgui pluginglueOGRE )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUIDRIVERIMGUIOGRE_TESTAPP_BUILD_MODULE;MODULE_NAME=guidriverImGuiOgre_TestApp" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( WIN32 )
 
 if ( WIN64 )
-  add_dependencies( ${MODULE_NAME} Ogre gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS guidriverImGui guidriverImGuiOgre guidriverOgre imgui pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC Ogre gucefCORE gucefGUI gucefIMAGE gucefMT gucefVFS guidriverImGui guidriverImGuiOgre guidriverOgre imgui pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} Ogre gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVECTORGFX gucefVFS guidriverImGui guidriverImGuiOgre guidriverOgre imgui pluginglueOGRE )
+  target_link_libraries( ${MODULE_NAME} PUBLIC Ogre gucefCORE gucefGUI gucefIMAGE gucefMT gucefVECTORGFX gucefVFS guidriverImGui guidriverImGuiOgre guidriverOgre imgui pluginglueOGRE )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUIDRIVERIMGUIOGRE_TESTAPP_BUILD_MODULE;MODULE_NAME=guidriverImGuiOgre_TestApp" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( WIN64 )
@@ -182,7 +186,7 @@ if ( LINUX32 )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
-  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
@@ -211,7 +215,7 @@ if ( LINUX64 )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
-  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
@@ -240,7 +244,7 @@ if ( WIN32 )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin )
-  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
@@ -269,7 +273,7 @@ if ( WIN64 )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin )
-  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )

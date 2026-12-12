@@ -106,6 +106,8 @@ CRmlUIOgreGuiDriver::CreateGUIContext( GUI::TWindowContextPtr windowContext )
         m_rendererDescription = CORE::CString( "Ogre " ) + window->GetOgreRoot()->getRenderSystem()->getName().c_str();
 
     CRmlUIOgreContext* context = GUCEF_NEW CRmlUIOgreContext( this, windowContext, renderer );
+    if ( renderer->AreEffectsAvailable() )
+        context->SetGpuEffectsSupported( true, renderer->GetEffectNote() );
     GUI::TGuiContextPtr contextPtr( context );
     if ( !context->IsValid() )
         return GUI::TGuiContextPtr();

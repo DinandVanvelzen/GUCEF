@@ -112,6 +112,9 @@ class GUIDRIVERIMGUI_PUBLIC_CPP CImGuiDrawListPainter
     void PaintLine( Int32 x0, Int32 y0, Int32 x1, Int32 y1, Int32 thickness, const GUI::CColour& colour, Float32 opacity );
     void PaintImage( const GUI::CDrawSurface::TCommand& command, const GUI::CRect& target, Float32 opacity );
 
+    /** A GPU effect: a callback in the draw list that makes the renderer draw it there, when the renderer can (CGUIContext::IsEffectAvailable()) */
+    void PaintEffect( const GUI::CDrawSurface::TCommand& command, const GUI::CRect& target, Float32 opacity );
+
     /** The triangles of the mesh of a vector command, written to the draw list as they are with the colours of the vertices (Dear ImGui blends straight colours) */
     void PaintVector( const GUI::CDrawSurface::TCommand& command, const GUI::CRect& target, Float32 opacity );
     void PaintGlyphs( const GUI::CDrawSurface::TCommand& command, Int32 x, Int32 y, Float32 opacity );

@@ -15,6 +15,7 @@ set( HEADER_FILES
   include/guidriverRmlUI.h
   include/guidriverRmlUI_CRmlUIContext.h
   include/guidriverRmlUI_CRmlUIDriver.h
+  include/guidriverRmlUI_CRmlUIEffectDraw.h
   include/guidriverRmlUI_CRmlUIFormBackend.h
   include/guidriverRmlUI_CRmlUISystemInterface.h
   include/guidriverRmlUI_CRmlUIVFSInterface.h
@@ -30,6 +31,7 @@ set( SOURCE_FILES
   src/guidriverRmlUI.cpp
   src/guidriverRmlUI_CRmlUIContext.cpp
   src/guidriverRmlUI_CRmlUIDriver.cpp
+  src/guidriverRmlUI_CRmlUIEffectDraw.cpp
   src/guidriverRmlUI_CRmlUIFormBackend.cpp
   src/guidriverRmlUI_CRmlUISystemInterface.cpp
   src/guidriverRmlUI_CRmlUIVFSInterface.cpp
@@ -75,7 +77,7 @@ GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/in
 GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
 GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
 GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
-GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include )
+GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
 GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
 GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
 GUCEF_dependency_include_directories( gucefWEB ../../../platform/gucefWEB/include )

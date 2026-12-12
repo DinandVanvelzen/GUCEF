@@ -139,6 +139,8 @@ CImGuiOpenGLContext::CImGuiOpenGLContext( GUIDRIVERIMGUI::CImGuiDriver* driver  
     , m_getProcAddress( getProcAddress )
     , m_glslVersion( glslVersion )
     , m_framebuffer( m_gl )
+    , m_effects()
+    , m_renderData( GUCEF_NULL )
     , m_drawnFrames( 0 )
     , m_backendReady( false )
 {GUCEF_TRACE;
@@ -170,6 +172,10 @@ CImGuiOpenGLContext::CImGuiOpenGLContext( GUIDRIVERIMGUI::CImGuiDriver* driver  
     // the backend set its own draw callbacks (the retained painter picks them up from the platform IO) and the texture protocol
     ImGui::GetIO().BackendRendererName = "gucefGUI OpenGL";
     m_backendReady = true;
+
+    // the GPU effects of the GUI, when the GL has what they need
+    if ( m_effects.Initialise( m_getProcAddress, m_glslVersion ) )
+        SetGpuEffectsSupported( true, m_effects.GetNote() );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -239,6 +245,7 @@ CImGuiOpenGLContext::OnRendererNewFrame( void )
     if ( !m_backendReady || !CImGuiGLFunctions::EnsureBackendLoader( m_getProcAddress ) )
         return false;
     ImGui_ImplOpenGL3_NewFrame();
+    m_effects.CollectUnused( *this );
     return true;
 }
 
@@ -269,7 +276,9 @@ CImGuiOpenGLContext::RenderDrawData( ImDrawData& drawData )
 
     // the logical picture in the present rectangle of the window; the backend takes viewport, projection and scissor from it
     SetDrawDataMapping( drawData, GetPresentMapping() );
+    m_renderData = &drawData;
     ImGui_ImplOpenGL3_RenderDrawData( &drawData );
+    m_renderData = GUCEF_NULL;
     m_gl.BindFramebuffer( CImGuiGLFunctions::GLC_FRAMEBUFFER, target );
     ++m_drawnFrames;
     return true;
@@ -296,7 +305,9 @@ CImGuiOpenGLContext::RenderDrawDataOffscreen( ImDrawData& drawData, UInt32 width
     m_framebuffer.Clear( 0.0f, 0.0f, 0.0f, 1.0f );
     ImVector< ImTextureData* >* textures = drawData.Textures;
     drawData.Textures = GUCEF_NULL;
+    m_renderData = &drawData;
     ImGui_ImplOpenGL3_RenderDrawData( &drawData );
+    m_renderData = GUCEF_NULL;
     drawData.Textures = textures;
     const bool read = m_framebuffer.ReadPixels( pixels );
 
@@ -341,7 +352,18 @@ CImGuiOpenGLContext::ReleaseRenderer( void )
         ImGui_ImplOpenGL3_UpdateTexture( texture );
     }
     m_framebuffer.Release();
+    m_effects.Release();
     ImGui_ImplOpenGL3_Shutdown();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CImGuiOpenGLContext::OnEffectDraw( const CEffectDraw& draw, const ::ImDrawCmd& command )
+{GUCEF_TRACE;
+
+    if ( m_backendReady && GUCEF_NULL != m_renderData )
+        m_effects.Draw( *this, draw, *m_renderData, command );
 }
 
 /*-------------------------------------------------------------------------*/

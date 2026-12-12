@@ -27,6 +27,7 @@ LOCAL_SRC_FILES := \
   src/guidriverRmlUIOpenGL_CGLPresenter.cpp \
   src/guidriverRmlUIOpenGL_CRmlUIGuiDriver.cpp \
   src/guidriverRmlUIOpenGL_CRmlUIOpenGLContext.cpp \
+  src/guidriverRmlUIOpenGL_CRmlUIOpenGLRenderInterface.cpp \
   src/guidriverRmlUIOpenGL_pluginAPI.cpp
 
 LOCAL_C_INCLUDES := \
@@ -69,6 +70,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../platform/gucefMATH/src \
   $(MY_MODULE_PATH)/../../../platform/gucefMT/include \
   $(MY_MODULE_PATH)/../../../platform/gucefVECTORGFX/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefVECTORGFX/src \
   $(MY_MODULE_PATH)/../../../platform/gucefVFS/include \
   $(MY_MODULE_PATH)/../../../platform/gucefVIDEO/include \
   $(MY_MODULE_PATH)/../../../platform/gucefVIDEO/include/c_api \

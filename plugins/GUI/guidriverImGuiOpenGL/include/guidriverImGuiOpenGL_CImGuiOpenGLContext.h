@@ -40,6 +40,11 @@
 #define GUIDRIVERIMGUIGL_CIMGUIGLFRAMEBUFFER_H
 #endif /* GUIDRIVERIMGUIGL_CIMGUIGLFRAMEBUFFER_H ? */
 
+#ifndef GUIDRIVERIMGUIGL_CIMGUIGLEFFECTS_H
+#include "guidriverImGuiOpenGL_CImGuiGLEffects.h"
+#define GUIDRIVERIMGUIGL_CIMGUIGLEFFECTS_H
+#endif /* GUIDRIVERIMGUIGL_CIMGUIGLEFFECTS_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -129,6 +134,8 @@ class GUIDRIVERIMGUIGL_PUBLIC_CPP CImGuiOpenGLContext : public GUIDRIVERIMGUI::C
 
     virtual void ReleaseRenderer( void ) GUCEF_VIRTUAL_OVERRIDE;
 
+    virtual void OnEffectDraw( const CEffectDraw& draw, const ::ImDrawCmd& command ) GUCEF_VIRTUAL_OVERRIDE;
+
     private:
 
     CImGuiOpenGLContext( const CImGuiOpenGLContext& src );
@@ -142,6 +149,8 @@ class GUIDRIVERIMGUIGL_PUBLIC_CPP CImGuiOpenGLContext : public GUIDRIVERIMGUI::C
     CImGuiGLFunctions::TGetProcAddress m_getProcAddress;
     CORE::CString m_glslVersion;
     CImGuiGLFramebuffer m_framebuffer;
+    CImGuiGLEffects m_effects;
+    const ImDrawData* m_renderData;         /**< the draw data being drawn: what the effects of its commands map to */
     UInt32 m_drawnFrames;
     bool m_backendReady;
 };

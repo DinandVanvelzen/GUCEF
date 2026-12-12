@@ -357,7 +357,7 @@ COgreWindowContext::Initialize( const GUI::CString& title                ,
     // the Root of the support library, initialised with the renderer of the video settings when it is available there,
     // with the render system of its configuration otherwise
     PLUGINGLUE::OGRE::COgreRootSetup& rootSetup = PLUGINGLUE::OGRE::COgreGlobal::Instance()->GetRootSetup();
-    if ( !rootSetup.CreateRoot() || !rootSetup.InitialiseRoot( videoSettings.GetRenderer() ) )
+    if ( !rootSetup.CreateRoot() || !rootSetup.InitialiseRoot( videoSettings.GetWindowRenderer() ) )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "OgreWindowContext: There is no initialised Ogre Root with a render system, no window is made" );
         return false;

@@ -56,6 +56,8 @@ class RenderInterface_GL3;
 namespace GUCEF {
 namespace GUIDRIVERRMLUIGL {
 
+class CRmlUIOpenGLRenderInterface;
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      CLASSES                                                            //
@@ -78,7 +80,7 @@ class GUIDRIVERRMLUIGL_PUBLIC_CPP CRmlUIOpenGLContext : public guidriverRmlUI::C
     /** Takes the renderer, which must have been made in the window's GL context */
     CRmlUIOpenGLContext( GUI::CGUIDriver* driver              ,
                          GUI::TWindowContextPtr windowContext ,
-                         RenderInterface_GL3* renderer        );
+                         CRmlUIOpenGLRenderInterface* renderer );
 
     virtual ~CRmlUIOpenGLContext();
 
@@ -126,7 +128,7 @@ class GUIDRIVERRMLUIGL_PUBLIC_CPP CRmlUIOpenGLContext : public guidriverRmlUI::C
 
     private:
 
-    RenderInterface_GL3* m_renderer;
+    CRmlUIOpenGLRenderInterface* m_renderer;
     CGLPresenter m_presenter;
     CGLHookShader m_filter;
     CORE::CString m_filterName;

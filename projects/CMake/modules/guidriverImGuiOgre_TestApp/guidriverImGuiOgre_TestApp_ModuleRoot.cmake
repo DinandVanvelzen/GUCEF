@@ -12,16 +12,16 @@
 # Packages of the modules guidriverImGuiOgre_TestApp depends on
 set( MODULE_DEPENDENCIES gucefHeaders )
 if ( LINUX32 )
-  list( APPEND MODULE_DEPENDENCIES Ogre Ogre.CommonInclude gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefTestHeaders gucefVFS guidriverImGui guidriverImGuiOgre guidriverOgre imgui pluginglueOGRE pluginglueOGRECOMMON )
+  list( APPEND MODULE_DEPENDENCIES Ogre Ogre.CommonInclude gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefTestHeaders gucefVECTORGFX gucefVFS guidriverImGui guidriverImGuiOgre guidriverOgre imgui pluginglueOGRE pluginglueOGRECOMMON )
 endif( LINUX32 )
 if ( LINUX64 )
-  list( APPEND MODULE_DEPENDENCIES Ogre Ogre.CommonInclude gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefTestHeaders gucefVFS guidriverImGui guidriverImGuiOgre guidriverOgre imgui pluginglueOGRE pluginglueOGRECOMMON )
+  list( APPEND MODULE_DEPENDENCIES Ogre Ogre.CommonInclude gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefTestHeaders gucefVECTORGFX gucefVFS guidriverImGui guidriverImGuiOgre guidriverOgre imgui pluginglueOGRE pluginglueOGRECOMMON )
 endif( LINUX64 )
 if ( WIN32 )
-  list( APPEND MODULE_DEPENDENCIES Ogre Ogre.CommonInclude gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefTestHeaders gucefVFS guidriverImGui guidriverImGuiOgre guidriverOgre imgui pluginglueOGRE pluginglueOGRECOMMON )
+  list( APPEND MODULE_DEPENDENCIES Ogre Ogre.CommonInclude gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefTestHeaders gucefVECTORGFX gucefVFS guidriverImGui guidriverImGuiOgre guidriverOgre imgui pluginglueOGRE pluginglueOGRECOMMON )
 endif( WIN32 )
 if ( WIN64 )
-  list( APPEND MODULE_DEPENDENCIES Ogre Ogre.CommonInclude gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefTestHeaders gucefVFS guidriverImGui guidriverImGuiOgre guidriverOgre imgui pluginglueOGRE pluginglueOGRECOMMON )
+  list( APPEND MODULE_DEPENDENCIES Ogre Ogre.CommonInclude gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefTestHeaders gucefVECTORGFX gucefVFS guidriverImGui guidriverImGuiOgre guidriverOgre imgui pluginglueOGRE pluginglueOGRECOMMON )
 endif( WIN64 )
 
 # The minimum C++ standard of guidriverImGuiOgre_TestApp and the modules it depends on

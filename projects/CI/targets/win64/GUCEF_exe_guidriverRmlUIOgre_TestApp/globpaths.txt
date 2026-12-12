@@ -8,6 +8,8 @@ dependencies/Ogre/include/*
 dependencies/RmlUi/Include/*
 dependencies/RmlUi/Source/Core/*
 dependencies/freetype/*
+dependencies/json-builder/*
+dependencies/json-parser/*
 dependencies/zlib/*
 platform/gucefAUDIO/*
 platform/gucefCOM/*
@@ -23,6 +25,7 @@ platform/gucefVECTORGFX/*
 platform/gucefVFS/*
 platform/gucefVIDEO/*
 platform/gucefWEB/*
+plugins/CORE/dstorepluginJSONPARSER/*
 plugins/GUI/guidriverNull/*
 plugins/GUI/guidriverOgre/*
 plugins/GUI/guidriverRmlUI/*

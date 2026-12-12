@@ -171,6 +171,7 @@ CRmlUIOgreContext::RenderOverlay( Ogre::RenderSystem& renderSystem ,
     m_renderer->BeginFrame( renderSystem, viewport, offsetX, offsetY, scaleX, scaleY );
     RenderRml();
     m_renderer->EndFrame();
+    m_renderer->CollectUnused( *this );
 }
 
 /*-------------------------------------------------------------------------*/

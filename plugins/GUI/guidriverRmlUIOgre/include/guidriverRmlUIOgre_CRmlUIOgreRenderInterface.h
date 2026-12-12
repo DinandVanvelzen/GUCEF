@@ -40,6 +40,11 @@
 #define GUIDRIVEROGRE_COGREGUIMATERIAL_H
 #endif /* GUIDRIVEROGRE_COGREGUIMATERIAL_H ? */
 
+#ifndef GUIDRIVEROGRE_COGREGUIEFFECTS_H
+#include "guidriverOgre_COgreGuiEffects.h"
+#define GUIDRIVEROGRE_COGREGUIEFFECTS_H
+#endif /* GUIDRIVEROGRE_COGREGUIEFFECTS_H ? */
+
 #ifndef GUIDRIVERRMLUIOGRE_MACROS_H
 #include "guidriverRmlUIOgre_macros.h"
 #define GUIDRIVERRMLUIOGRE_MACROS_H
@@ -54,6 +59,7 @@ namespace Ogre { class RenderSystem; class Viewport; }
 //-------------------------------------------------------------------------*/
 
 namespace GUCEF {
+namespace guidriverRmlUI { class CRmlUIEffectDraw; }
 namespace GUIDRIVERRMLUIOGRE {
 
 /*-------------------------------------------------------------------------//
@@ -76,7 +82,9 @@ namespace GUIDRIVERRMLUIOGRE {
  *  - Drawing state: the premultiplied GUI material of guidriverOgre (COgreGuiMaterial), point sampling as the
  *    OpenGL renderer of RmlUi in gucefGUI. Translation and SetTransform() are program parameters; the scissor
  *    region becomes RenderSystem::setScissorTest(); the clip mask is drawn into the stencil buffer.
- *  - Layers, filters and shaders of RmlUi are not supported: the defaults of Rml::RenderInterface apply.
+ *  - GUI effects (GUI::CGuiEffect): the RmlUi shader "gucef-effect" (guidriverRmlUI::CRmlUIEffectDraw) is drawn by COgreGuiEffects
+ *    over the geometry, where the render system has GLSL or GLSL ES (AreEffectsAvailable()).
+ *  - Layers, filters and the other shaders of RmlUi are not supported: the defaults of Rml::RenderInterface apply.
  *
  *  Drawing happens between BeginFrame() and EndFrame(), on the render thread, with the viewport of the render target
  *  set on the render system. RmlUi works in pixels of the frame of the GUI context; BeginFrame() says where those
@@ -122,6 +130,19 @@ class GUIDRIVERRMLUIOGRE_PUBLIC_CPP CRmlUIOgreRenderInterface : public Rml::Rend
      */
     bool UpdateTextureRegion( Rml::TextureHandle texture, Int32 x, Int32 y, Int32 width, Int32 height, const Rml::byte* pixels, size_t rowBytes );
 
+    /** True when the render system draws GUI effects; the context is told with GUI::CGUIContext::SetGpuEffectsSupported() */
+    bool AreEffectsAvailable( void ) const;
+
+    /** For the log: how effects are drawn, or why they are not */
+    CORE::CString GetEffectNote( void ) const;
+
+    /** Lets go of the Ogre textures and programs of what the context no longer has; call it once a frame */
+    void CollectUnused( GUI::CGUIContext& context );
+
+    /** For tests: the programs and textures of effects that exist */
+    UInt32 GetEffectProgramCount( void ) const;
+    UInt32 GetEffectTextureCount( void ) const;
+
     /** The Ogre texture of a texture handle, NULL for none */
     static Ogre::TexturePtr GetOgreTexture( Rml::TextureHandle texture );
 
@@ -155,6 +176,10 @@ class GUIDRIVERRMLUIOGRE_PUBLIC_CPP CRmlUIOgreRenderInterface : public Rml::Rend
 
     virtual void SetTransform( const Rml::Matrix4f* transform ) GUCEF_VIRTUAL_OVERRIDE;
 
+    virtual Rml::CompiledShaderHandle CompileShader( const Rml::String& name, const Rml::Dictionary& parameters ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual void RenderShader( Rml::CompiledShaderHandle shader, Rml::CompiledGeometryHandle geometry, Rml::Vector2f translation, Rml::TextureHandle texture ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual void ReleaseShader( Rml::CompiledShaderHandle shader ) GUCEF_VIRTUAL_OVERRIDE;
+
     private:
 
     void ApplyScissor( void );
@@ -163,7 +188,11 @@ class GUIDRIVERRMLUIOGRE_PUBLIC_CPP CRmlUIOgreRenderInterface : public Rml::Rend
 
     private:
 
+    typedef GUCEF::set< guidriverRmlUI::CRmlUIEffectDraw* > TCompiledSet;
+
     GUIDRIVEROGRE::COgreGuiMaterial m_material;
+    GUIDRIVEROGRE::COgreGuiEffects m_effects;
+    TCompiledSet m_compiled;
     Ogre::RenderSystem* m_renderSystem;
     Ogre::Viewport* m_viewport;
     float m_offsetX;

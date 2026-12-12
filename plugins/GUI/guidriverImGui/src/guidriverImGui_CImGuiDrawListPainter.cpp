@@ -181,6 +181,44 @@ CImGuiDrawListPainter::FillRect( Int32 left, Int32 top, Int32 width, Int32 heigh
 /*-------------------------------------------------------------------------*/
 
 void
+CImGuiDrawListPainter::PaintEffect( const GUI::CDrawSurface::TCommand& command, const GUI::CRect& target, Float32 opacity )
+{GUCEF_TRACE;
+
+    const UInt32 alpha = ScaledAlpha( command.colour.a, opacity );
+    if ( 0 == alpha || target.IsEmpty() || !m_context.IsEffectAvailable( command.image ) )
+        return;
+    const GUI::CGuiEffect* effect = m_context.GetEffect( command.image );
+    if ( GUCEF_NULL == effect || !effect->IsValid( command.effect ) )
+        return;
+    const ImGuiPlatformIO& platformIO = ImGui::GetPlatformIO();
+    if ( GUCEF_NULL == platformIO.DrawCallback_ResetRenderState )
+        return;
+
+    UInt32 scale = m_context.GetRenderScale();
+    if ( 0 == scale )
+        scale = 1;
+    CImGuiContext::CEffectDraw draw;
+    draw.SetEffect( command.image );
+    draw.SetParameters( command.effect );
+    draw.SetLeft( (Float32) target.left );
+    draw.SetTop( (Float32) target.top );
+    draw.SetRight( (Float32) target.Right() );
+    draw.SetBottom( (Float32) target.Bottom() );
+    draw.SetWidth( (Float32) ( target.width * (Int32) scale ) );
+    draw.SetHeight( (Float32) ( target.height * (Int32) scale ) );
+    draw.SetScale( (Float32) scale );
+    draw.SetOpacity( (Float32) alpha / 255.0f );
+    const CImGuiContext::CEffectDraw* stored = m_context.AddEffectDraw( draw );
+
+    // the renderer draws the effect between the commands and then sets its state up again, which also puts the sampling back to linear
+    m_drawList.AddCallback( &CImGuiContext::EffectDrawCallback, const_cast< CImGuiContext::CEffectDraw* >( stored ) );
+    m_drawList.AddCallback( platformIO.DrawCallback_ResetRenderState, GUCEF_NULL );
+    m_nearest = false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CImGuiDrawListPainter::PaintLine( Int32 x0, Int32 y0, Int32 x1, Int32 y1, Int32 thickness, const GUI::CColour& colour, Float32 opacity )
 {GUCEF_TRACE;
 
@@ -445,6 +483,11 @@ CImGuiDrawListPainter::Execute( const TCommandVector& commands, Int32 offsetX, I
             case GUI::CDrawSurface::COMMAND_VECTOR:
             {
                 PaintVector( command, rect, opacity );
+                break;
+            }
+            case GUI::CDrawSurface::COMMAND_EFFECT:
+            {
+                PaintEffect( command, rect, opacity );
                 break;
             }
             case GUI::CDrawSurface::COMMAND_TEXT:

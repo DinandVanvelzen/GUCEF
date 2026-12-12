@@ -27,6 +27,8 @@
 
 #include <RmlUi/Core/Vertex.h>
 #include <RmlUi/Core/Matrix4.h>
+#include <RmlUi/Core/Variant.h>
+#include <RmlUi/Core/Dictionary.h>
 
 #include <Ogre.h>
 #include <OgreHardwareBufferManager.h>
@@ -36,6 +38,11 @@
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
+
+#ifndef GUCEF_GUIDRIVERRMLUI_CRMLUIEFFECTDRAW_H
+#include "guidriverRmlUI_CRmlUIEffectDraw.h"
+#define GUCEF_GUIDRIVERRMLUI_CRMLUIEFFECTDRAW_H
+#endif /* GUCEF_GUIDRIVERRMLUI_CRMLUIEFFECTDRAW_H ? */
 
 #include "guidriverRmlUIOgre_CRmlUIOgreRenderInterface.h"
 
@@ -95,6 +102,8 @@ GetVfsArchive( const Ogre::String& directory )
 CRmlUIOgreRenderInterface::CRmlUIOgreRenderInterface( void )
     : Rml::RenderInterface()
     , m_material( GUIDRIVEROGRE::COgreGuiMaterial::BLENDMODE_PREMULTIPLIED )
+    , m_effects()
+    , m_compiled()
     , m_renderSystem( GUCEF_NULL )
     , m_viewport( GUCEF_NULL )
     , m_offsetX( 0.0f )
@@ -126,6 +135,10 @@ CRmlUIOgreRenderInterface::~CRmlUIOgreRenderInterface()
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "RmlUIOgreRenderInterface: Destroyed while RmlUi still has " << m_geometryCount
             << " geometries and " << m_textureCount << " textures of it" );
     }
+    for ( TCompiledSet::iterator i = m_compiled.begin(); i != m_compiled.end(); ++i )
+        delete *i;
+    m_compiled.clear();
+    m_effects.Release();
     m_material.Release();
 }
 
@@ -135,7 +148,62 @@ bool
 CRmlUIOgreRenderInterface::Initialize( void )
 {GUCEF_TRACE;
 
-    return m_material.Initialize();
+    if ( !m_material.Initialize() )
+        return false;
+    if ( m_effects.Initialise() )
+    {
+        GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "RmlUIOgreRenderInterface: " << m_effects.GetNote() );
+    }
+    else
+    {
+        GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "RmlUIOgreRenderInterface: GUI effects are not drawn: " << m_effects.GetNote() );
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CRmlUIOgreRenderInterface::AreEffectsAvailable( void ) const
+{GUCEF_TRACE;
+
+    return m_effects.IsAvailable();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CRmlUIOgreRenderInterface::GetEffectNote( void ) const
+{GUCEF_TRACE;
+
+    return m_effects.GetNote();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CRmlUIOgreRenderInterface::CollectUnused( GUI::CGUIContext& context )
+{GUCEF_TRACE;
+
+    m_effects.CollectUnused( context );
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CRmlUIOgreRenderInterface::GetEffectProgramCount( void ) const
+{GUCEF_TRACE;
+
+    return m_effects.GetProgramCount();
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CRmlUIOgreRenderInterface::GetEffectTextureCount( void ) const
+{GUCEF_TRACE;
+
+    return m_effects.GetTextureCount();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -677,6 +745,56 @@ CRmlUIOgreRenderInterface::SetTransform( const Rml::Matrix4f* transform )
                 m_transform[ row ][ column ] = transform->GetRow( row )[ column ];
     }
     m_material.SetTransform( &m_transform );
+}
+
+Rml::CompiledShaderHandle
+CRmlUIOgreRenderInterface::CompileShader( const Rml::String& name, const Rml::Dictionary& parameters )
+{GUCEF_TRACE;
+
+    if ( name != guidriverRmlUI::RmlUIEffectShaderName || !m_effects.IsAvailable() )
+        return Rml::CompiledShaderHandle();
+    Rml::Dictionary::const_iterator found = parameters.find( guidriverRmlUI::RmlUIEffectDrawParameter );
+    if ( found == parameters.end() || Rml::Variant::VOIDPTR != found->second.GetType() )
+        return Rml::CompiledShaderHandle();
+    const guidriverRmlUI::CRmlUIEffectDraw* draw = (const guidriverRmlUI::CRmlUIEffectDraw*) found->second.Get< void* >();
+    if ( GUCEF_NULL == draw || GUCEF_NULL == draw->GetContext() )
+        return Rml::CompiledShaderHandle();
+
+    guidriverRmlUI::CRmlUIEffectDraw* compiled = GUCEF_NEW guidriverRmlUI::CRmlUIEffectDraw( *draw );
+    m_compiled.insert( compiled );
+    return reinterpret_cast< Rml::CompiledShaderHandle >( compiled );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CRmlUIOgreRenderInterface::RenderShader( Rml::CompiledShaderHandle shader, Rml::CompiledGeometryHandle geometry, Rml::Vector2f translation, Rml::TextureHandle texture )
+{GUCEF_TRACE;
+
+    guidriverRmlUI::CRmlUIEffectDraw* compiled = reinterpret_cast< guidriverRmlUI::CRmlUIEffectDraw* >( shader );
+    if ( GUCEF_NULL == m_renderSystem || 0 == geometry || m_compiled.find( compiled ) == m_compiled.end() )
+        return;
+    const SGeometry* geometryData = reinterpret_cast< const SGeometry* >( geometry );
+    if ( GUCEF_NULL == geometryData->vertexData || GUCEF_NULL == geometryData->indexData )
+        return;
+    m_material.SetTranslation( translation.x, translation.y );
+    if ( m_effects.Draw( m_material, *m_renderSystem, *compiled->GetContext(), compiled->GetEffect(), compiled->GetParameters(),
+                         compiled->GetWidth(), compiled->GetHeight(), compiled->GetScale(), geometryData->operation ) )
+        ++m_drawCalls;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CRmlUIOgreRenderInterface::ReleaseShader( Rml::CompiledShaderHandle shader )
+{GUCEF_TRACE;
+
+    guidriverRmlUI::CRmlUIEffectDraw* compiled = reinterpret_cast< guidriverRmlUI::CRmlUIEffectDraw* >( shader );
+    TCompiledSet::iterator found = m_compiled.find( compiled );
+    if ( found == m_compiled.end() )
+        return;
+    m_compiled.erase( found );
+    delete compiled;
 }
 
 /*-------------------------------------------------------------------------//

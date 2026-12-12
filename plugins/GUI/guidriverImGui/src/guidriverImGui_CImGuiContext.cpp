@@ -370,6 +370,7 @@ CImGuiContext::~CImGuiContext()
     m_fontLoader = GUCEF_NULL;
     GUCEF_DELETE m_softwareRenderer;
     m_softwareRenderer = GUCEF_NULL;
+    ClearEffectDraws();
     GUCEF_DELETE m_unscaledStyle;
     m_unscaledStyle = GUCEF_NULL;
     if ( m_registered )
@@ -895,6 +896,7 @@ CImGuiContext::OnRender( void )
     io.DeltaTime = ( delta < 1 ? 1 : delta ) / 1000.0f;
 
     m_textureCache->Update();
+    ClearEffectDraws();         // the draw data of the last frame is not needed any more, nor is a capture of it
     if ( !OnRendererNewFrame() )
         return;
     ImGui::NewFrame();
@@ -940,6 +942,265 @@ CImGuiContext::OnRendererNewFrame( void )
 {GUCEF_TRACE;
 
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CImGuiContext::CEffectDraw::CEffectDraw( void )
+    : m_context( GUCEF_NULL )
+    , m_effect(  )
+    , m_parameters(  )
+    , m_left( 0.0f )
+    , m_top( 0.0f )
+    , m_right( 0.0f )
+    , m_bottom( 0.0f )
+    , m_width( 0.0f )
+    , m_height( 0.0f )
+    , m_scale( 1.0f )
+    , m_opacity( 1.0f )
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CImGuiContext::CEffectDraw::SetContext( CImGuiContext* context )
+{GUCEF_TRACE;
+
+    m_context = context;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CImGuiContext*
+CImGuiContext::CEffectDraw::GetContext( void ) const
+{GUCEF_TRACE;
+
+    return m_context;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CImGuiContext::CEffectDraw::SetEffect( const CString& effect )
+{GUCEF_TRACE;
+
+    m_effect = effect;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CString&
+CImGuiContext::CEffectDraw::GetEffect( void ) const
+{GUCEF_TRACE;
+
+    return m_effect;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CImGuiContext::CEffectDraw::SetParameters( const GUI::CEffectParameters& parameters )
+{GUCEF_TRACE;
+
+    m_parameters = parameters;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const GUI::CEffectParameters&
+CImGuiContext::CEffectDraw::GetParameters( void ) const
+{GUCEF_TRACE;
+
+    return m_parameters;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CImGuiContext::CEffectDraw::SetLeft( Float32 left )
+{GUCEF_TRACE;
+
+    m_left = left;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float32
+CImGuiContext::CEffectDraw::GetLeft( void ) const
+{GUCEF_TRACE;
+
+    return m_left;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CImGuiContext::CEffectDraw::SetTop( Float32 top )
+{GUCEF_TRACE;
+
+    m_top = top;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float32
+CImGuiContext::CEffectDraw::GetTop( void ) const
+{GUCEF_TRACE;
+
+    return m_top;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CImGuiContext::CEffectDraw::SetRight( Float32 right )
+{GUCEF_TRACE;
+
+    m_right = right;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float32
+CImGuiContext::CEffectDraw::GetRight( void ) const
+{GUCEF_TRACE;
+
+    return m_right;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CImGuiContext::CEffectDraw::SetBottom( Float32 bottom )
+{GUCEF_TRACE;
+
+    m_bottom = bottom;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float32
+CImGuiContext::CEffectDraw::GetBottom( void ) const
+{GUCEF_TRACE;
+
+    return m_bottom;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CImGuiContext::CEffectDraw::SetWidth( Float32 width )
+{GUCEF_TRACE;
+
+    m_width = width;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float32
+CImGuiContext::CEffectDraw::GetWidth( void ) const
+{GUCEF_TRACE;
+
+    return m_width;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CImGuiContext::CEffectDraw::SetHeight( Float32 height )
+{GUCEF_TRACE;
+
+    m_height = height;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float32
+CImGuiContext::CEffectDraw::GetHeight( void ) const
+{GUCEF_TRACE;
+
+    return m_height;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CImGuiContext::CEffectDraw::SetScale( Float32 scale )
+{GUCEF_TRACE;
+
+    m_scale = scale;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float32
+CImGuiContext::CEffectDraw::GetScale( void ) const
+{GUCEF_TRACE;
+
+    return m_scale;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CImGuiContext::CEffectDraw::SetOpacity( Float32 opacity )
+{GUCEF_TRACE;
+
+    m_opacity = opacity;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float32
+CImGuiContext::CEffectDraw::GetOpacity( void ) const
+{GUCEF_TRACE;
+
+    return m_opacity;
+}
+/*-------------------------------------------------------------------------*/
+
+const CImGuiContext::CEffectDraw*
+CImGuiContext::AddEffectDraw( const CEffectDraw& draw )
+{GUCEF_TRACE;
+
+    CEffectDraw* stored = GUCEF_NEW CEffectDraw( draw );
+    stored->SetContext( this );
+    m_effectDraws.push_back( stored );
+    return stored;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CImGuiContext::ClearEffectDraws( void )
+{GUCEF_TRACE;
+
+    for ( size_t i=0; i<m_effectDraws.size(); ++i )
+        GUCEF_DELETE m_effectDraws[ i ];
+    m_effectDraws.clear();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CImGuiContext::EffectDrawCallback( const ::ImDrawList* drawList, const ::ImDrawCmd* command )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == command || GUCEF_NULL == command->UserCallbackData )
+        return;
+    const CEffectDraw* draw = static_cast< const CEffectDraw* >( command->UserCallbackData );
+    if ( GUCEF_NULL != draw->GetContext() )
+        draw->GetContext()->OnEffectDraw( *draw, *command );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CImGuiContext::OnEffectDraw( const CEffectDraw& draw, const ::ImDrawCmd& command )
+{GUCEF_TRACE;
+
 }
 
 /*-------------------------------------------------------------------------*/

@@ -23,6 +23,7 @@ LOCAL_MODULE_FILENAME := libguidriverOgre
 
 LOCAL_SRC_FILES := \
   src/guidriverOgre_CIOgreWindowOverlay.cpp \
+  src/guidriverOgre_COgreGuiEffects.cpp \
   src/guidriverOgre_COgreGuiMaterial.cpp \
   src/guidriverOgre_COgrePlatformWindowSupport.cpp \
   src/guidriverOgre_COgreSurfaceState.cpp \
@@ -56,6 +57,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../platform/gucefMATH/src \
   $(MY_MODULE_PATH)/../../../platform/gucefMT/include \
   $(MY_MODULE_PATH)/../../../platform/gucefVECTORGFX/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefVECTORGFX/src \
   $(MY_MODULE_PATH)/../../../platform/gucefVFS/include \
   $(MY_MODULE_PATH)/../../../platform/gucefVIDEO/include \
   $(MY_MODULE_PATH)/../../../platform/gucefVIDEO/include/c_api \

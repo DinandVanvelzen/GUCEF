@@ -140,6 +140,8 @@ class GUIDRIVERIMGUIOGRE_PUBLIC_CPP CImGuiOgreContext : public GUIDRIVERIMGUI::C
 
     virtual void ReleaseRenderer( void ) GUCEF_VIRTUAL_OVERRIDE;
 
+    virtual void OnEffectDraw( const CEffectDraw& draw, const ::ImDrawCmd& command ) GUCEF_VIRTUAL_OVERRIDE;
+
     private:
 
     CImGuiOgreContext( const CImGuiOgreContext& src );

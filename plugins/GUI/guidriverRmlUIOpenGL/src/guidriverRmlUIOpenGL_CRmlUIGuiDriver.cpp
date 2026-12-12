@@ -35,6 +35,11 @@
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
 
+#ifndef GUCEF_GUIDRIVERRMLUIGL_CRMLUIOPENGLRENDERINTERFACE_H
+#include "guidriverRmlUIOpenGL_CRmlUIOpenGLRenderInterface.h"
+#define GUCEF_GUIDRIVERRMLUIGL_CRMLUIOPENGLRENDERINTERFACE_H
+#endif /* GUCEF_GUIDRIVERRMLUIGL_CRMLUIOPENGLRENDERINTERFACE_H ? */
+
 #ifndef GUCEF_GUIDRIVERRMLUIGL_CRMLUIOPENGLCONTEXT_H
 #include "guidriverRmlUIOpenGL_CRmlUIOpenGLContext.h"
 #define GUCEF_GUIDRIVERRMLUIGL_CRMLUIOPENGLCONTEXT_H
@@ -117,7 +122,8 @@ CRmlUIGuiDriver::CreateGUIContext( GUI::TWindowContextPtr windowContext )
 
     // retro art stays sharp when scaled
     RenderInterface_GL3::SetTextureFilterNearest( true );
-    RenderInterface_GL3* renderer = GUCEF_NEW RenderInterface_GL3();
+    // RmlUi's renderer with the GUI effects of gucefGUI added
+    CRmlUIOpenGLRenderInterface* renderer = GUCEF_NEW CRmlUIOpenGLRenderInterface();
     if ( !(*renderer) )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "RmlUIGuiDriver: The OpenGL renderer could not be made (shaders)" );
@@ -126,6 +132,8 @@ CRmlUIGuiDriver::CreateGUIContext( GUI::TWindowContextPtr windowContext )
     }
 
     CRmlUIOpenGLContext* context = GUCEF_NEW CRmlUIOpenGLContext( this, windowContext, renderer );
+    renderer->SetGuiContext( context );
+    context->SetGpuEffectsSupported( true, renderer->GetEffectNote() );
     GUI::TGuiContextPtr contextPtr( context );
     if ( !context->IsValid() )
         return GUI::TGuiContextPtr();

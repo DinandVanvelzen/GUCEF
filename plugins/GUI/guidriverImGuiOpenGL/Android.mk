@@ -22,6 +22,7 @@ LOCAL_MODULE_FILENAME := libguidriverImGuiOpenGL
 @echo Module name: $(LOCAL_MODULE)
 
 LOCAL_SRC_FILES := \
+  src/guidriverImGuiOpenGL_CImGuiGLEffects.cpp \
   src/guidriverImGuiOpenGL_CImGuiGLFramebuffer.cpp \
   src/guidriverImGuiOpenGL_CImGuiGLFunctions.cpp \
   src/guidriverImGuiOpenGL_CImGuiOpenGLContext.cpp \
@@ -48,6 +49,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../platform/gucefMATH/src \
   $(MY_MODULE_PATH)/../../../platform/gucefMT/include \
   $(MY_MODULE_PATH)/../../../platform/gucefVECTORGFX/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefVECTORGFX/src \
   $(MY_MODULE_PATH)/../../../platform/gucefVFS/include \
   $(MY_MODULE_PATH)/../../../platform/gucefVIDEO/include \
   $(MY_MODULE_PATH)/../../../platform/gucefVIDEO/include/c_api \

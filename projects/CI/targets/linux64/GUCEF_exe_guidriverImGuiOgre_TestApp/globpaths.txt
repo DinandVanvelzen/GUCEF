@@ -9,6 +9,8 @@ dependencies/RmlUi/Include/*
 dependencies/RmlUi/Source/Core/*
 dependencies/freetype/*
 dependencies/imgui/*
+dependencies/json-builder/*
+dependencies/json-parser/*
 dependencies/zlib/*
 platform/gucefAUDIO/*
 platform/gucefCOM/*
@@ -24,6 +26,7 @@ platform/gucefVECTORGFX/*
 platform/gucefVFS/*
 platform/gucefVIDEO/*
 platform/gucefWEB/*
+plugins/CORE/dstorepluginJSONPARSER/*
 plugins/GUI/fontpluginFREETYPE/*
 plugins/GUI/guidriverImGui/*
 plugins/GUI/guidriverImGuiOgre/*

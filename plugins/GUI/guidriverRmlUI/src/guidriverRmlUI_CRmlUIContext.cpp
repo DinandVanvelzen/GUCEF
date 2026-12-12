@@ -660,6 +660,7 @@ CRmlUIContext::OnImageRegionChanged( const CString& alias, const GUI::CRect& reg
     UInt32 revision = 0;
     if ( texture == m_imageTextures.end() || handle == m_imageHandles.end() || 0 == (*handle).second ||
          !ResolveImage( alias, pixels, revision ) || pixels.IsNULL() || (*texture).second.pixels != pixels.GetPointerAlways() ||
+         (*texture).second.width != (Int32) pixels->GetWidthInPixels() || (*texture).second.height != (Int32) pixels->GetHeightInPixels() ||
          IMAGE::PSF_RGBA != pixels->GetPixelStorageFormat() || pixels->GetTotalSizeInBytes() != (size_t) pixels->GetWidthInPixels() * pixels->GetHeightInPixels() * 4 )
     {
         OnImageChanged( alias );

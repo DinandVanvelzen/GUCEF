@@ -67,40 +67,40 @@ configuration( { "WIN64" } )
 kind( "WindowedApp" )
 
 configuration( { "LINUX32" } )
-links( { "Ogre", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverImGui", "guidriverImGuiOgre", "guidriverOgre", "imgui", "pluginglueOGRE" } )
+links( { "Ogre", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVECTORGFX", "gucefVFS", "guidriverImGui", "guidriverImGuiOgre", "guidriverOgre", "imgui", "pluginglueOGRE" } )
 
 configuration( { "LINUX32" } )
-links( { "Ogre", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVFS", "guidriverImGui", "guidriverImGuiOgre", "guidriverOgre", "imgui", "pluginglueOGRE" } )
+links( { "Ogre", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVECTORGFX", "gucefVFS", "guidriverImGui", "guidriverImGuiOgre", "guidriverOgre", "imgui", "pluginglueOGRE" } )
 
 
 configuration( { "LINUX32" } )
 defines( { "GUIDRIVERIMGUIOGRE_TESTAPP_BUILD_MODULE", "MODULE_NAME=guidriverImGuiOgre_TestApp" } )
 
 configuration( { "LINUX64" } )
-links( { "Ogre", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverImGui", "guidriverImGuiOgre", "guidriverOgre", "imgui", "pluginglueOGRE" } )
+links( { "Ogre", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVECTORGFX", "gucefVFS", "guidriverImGui", "guidriverImGuiOgre", "guidriverOgre", "imgui", "pluginglueOGRE" } )
 
 configuration( { "LINUX64" } )
-links( { "Ogre", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVFS", "guidriverImGui", "guidriverImGuiOgre", "guidriverOgre", "imgui", "pluginglueOGRE" } )
+links( { "Ogre", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVECTORGFX", "gucefVFS", "guidriverImGui", "guidriverImGuiOgre", "guidriverOgre", "imgui", "pluginglueOGRE" } )
 
 
 configuration( { "LINUX64" } )
 defines( { "GUIDRIVERIMGUIOGRE_TESTAPP_BUILD_MODULE", "MODULE_NAME=guidriverImGuiOgre_TestApp" } )
 
 configuration( { "WIN32" } )
-links( { "Ogre", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverImGui", "guidriverImGuiOgre", "guidriverOgre", "imgui", "pluginglueOGRE" } )
+links( { "Ogre", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVECTORGFX", "gucefVFS", "guidriverImGui", "guidriverImGuiOgre", "guidriverOgre", "imgui", "pluginglueOGRE" } )
 
 configuration( { "WIN32" } )
-links( { "Ogre", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVFS", "guidriverImGui", "guidriverImGuiOgre", "guidriverOgre", "imgui", "pluginglueOGRE" } )
+links( { "Ogre", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVECTORGFX", "gucefVFS", "guidriverImGui", "guidriverImGuiOgre", "guidriverOgre", "imgui", "pluginglueOGRE" } )
 
 
 configuration( { "WIN32" } )
 defines( { "GUIDRIVERIMGUIOGRE_TESTAPP_BUILD_MODULE", "MODULE_NAME=guidriverImGuiOgre_TestApp" } )
 
 configuration( { "WIN64" } )
-links( { "Ogre", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverImGui", "guidriverImGuiOgre", "guidriverOgre", "imgui", "pluginglueOGRE" } )
+links( { "Ogre", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVECTORGFX", "gucefVFS", "guidriverImGui", "guidriverImGuiOgre", "guidriverOgre", "imgui", "pluginglueOGRE" } )
 
 configuration( { "WIN64" } )
-links( { "Ogre", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVFS", "guidriverImGui", "guidriverImGuiOgre", "guidriverOgre", "imgui", "pluginglueOGRE" } )
+links( { "Ogre", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVECTORGFX", "gucefVFS", "guidriverImGui", "guidriverImGuiOgre", "guidriverOgre", "imgui", "pluginglueOGRE" } )
 
 
 configuration( { "WIN64" } )
@@ -117,6 +117,7 @@ configuration( { "LINUX32" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/TestImGuiOgreContext.cpp",
+      "src/TestImGuiOgreEffects.cpp",
       "src/TestImGuiOgreRender.cpp",
       "src/TestImGuiOgreScenes.cpp",
       "src/TestImGuiOgreSupport.cpp",
@@ -135,6 +136,7 @@ configuration( { "LINUX64" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/TestImGuiOgreContext.cpp",
+      "src/TestImGuiOgreEffects.cpp",
       "src/TestImGuiOgreRender.cpp",
       "src/TestImGuiOgreScenes.cpp",
       "src/TestImGuiOgreSupport.cpp",
@@ -153,6 +155,7 @@ configuration( { "WIN32" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/TestImGuiOgreContext.cpp",
+      "src/TestImGuiOgreEffects.cpp",
       "src/TestImGuiOgreRender.cpp",
       "src/TestImGuiOgreScenes.cpp",
       "src/TestImGuiOgreSupport.cpp",
@@ -171,6 +174,7 @@ configuration( { "WIN64" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/TestImGuiOgreContext.cpp",
+      "src/TestImGuiOgreEffects.cpp",
       "src/TestImGuiOgreRender.cpp",
       "src/TestImGuiOgreScenes.cpp",
       "src/TestImGuiOgreSupport.cpp",
@@ -179,7 +183,7 @@ configuration( { "WIN64" } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../common/test/include", "../../dependencies/Ogre/Components/RTShaderSystem/include", "../../dependencies/Ogre/Components/RTShaderSystem/src", "../../dependencies/Ogre/OgreMain/include", "../../dependencies/Ogre/OgreMain/include/Threading", "../../dependencies/Ogre/OgreMain/src", "../../dependencies/Ogre/OgreMain/src/zip", "../../dependencies/Ogre/include", "../../dependencies/imgui", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGEOMETRY/include", "../../platform/gucefGUI/include", "../../platform/gucefIMAGE/include", "../../platform/gucefINPUT/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVECTORGFX/include", "../../platform/gucefVFS/include", "../../platform/gucefVIDEO/include", "../../platform/gucefVIDEO/include/c_api", "../../platform/gucefWEB/include", "../../plugins/GUI/guidriverImGui/include", "../../plugins/GUI/guidriverImGuiOgre/include", "../../plugins/GUI/guidriverOgre/include", "../../plugins/SHARED/pluginglueOGRE/include", "../../plugins/SHARED/pluginglueOGRECOMMON", "../../plugins/SHARED/pluginglueOGRECOMMON/include" } )
+includedirs( { "../../common/include", "../../common/test/include", "../../dependencies/Ogre/Components/RTShaderSystem/include", "../../dependencies/Ogre/Components/RTShaderSystem/src", "../../dependencies/Ogre/OgreMain/include", "../../dependencies/Ogre/OgreMain/include/Threading", "../../dependencies/Ogre/OgreMain/src", "../../dependencies/Ogre/OgreMain/src/zip", "../../dependencies/Ogre/include", "../../dependencies/imgui", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGEOMETRY/include", "../../platform/gucefGUI/include", "../../platform/gucefIMAGE/include", "../../platform/gucefINPUT/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVECTORGFX/include", "../../platform/gucefVECTORGFX/src", "../../platform/gucefVFS/include", "../../platform/gucefVIDEO/include", "../../platform/gucefVIDEO/include/c_api", "../../platform/gucefWEB/include", "../../plugins/GUI/guidriverImGui/include", "../../plugins/GUI/guidriverImGuiOgre/include", "../../plugins/GUI/guidriverOgre/include", "../../plugins/SHARED/pluginglueOGRE/include", "../../plugins/SHARED/pluginglueOGRECOMMON", "../../plugins/SHARED/pluginglueOGRECOMMON/include" } )
 
 configuration( { "LINUX32" } )
 includedirs( { "../../dependencies/Ogre/OgreMain/src", "../../platform/gucefCORE/include/linux", "include" } )

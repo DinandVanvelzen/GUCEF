@@ -42,6 +42,11 @@
 
 #include "guidriverRmlUI_CRmlUIWidgetElement.h"
 
+#ifndef GUCEF_GUIDRIVERRMLUI_CRMLUIEFFECTDRAW_H
+#include "guidriverRmlUI_CRmlUIEffectDraw.h"
+#define GUCEF_GUIDRIVERRMLUI_CRMLUIEFFECTDRAW_H
+#endif /* GUCEF_GUIDRIVERRMLUI_CRMLUIEFFECTDRAW_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -97,6 +102,8 @@ SameCommand( const GUI::CDrawSurface::TCommand& a, const GUI::CDrawSurface::TCom
             return a.source == b.source && a.image == b.image;
         case GUI::CDrawSurface::COMMAND_VECTOR:
             return a.x0 == b.x0 && a.y0 == b.y0 && a.image == b.image && a.text == b.text;
+        case GUI::CDrawSurface::COMMAND_EFFECT:
+            return a.image == b.image && a.effect == b.effect;
         case GUI::CDrawSurface::COMMAND_TEXT:
             return a.x0 == b.x0 && a.y0 == b.y0 && a.font == b.font && a.text == b.text;
         case GUI::CDrawSurface::COMMAND_POINTS:
@@ -214,6 +221,12 @@ class CRmlUIQuadBuilder
     }
 
     void Execute( const GUI::CDrawSurface::TCommandVector& commands, const GUI::CRect& clip, Float32 opacity, Int32 offsetX, Int32 offsetY );
+
+    /**
+     *  A GUI effect over 'destination' (pixels of the frame), cut to the clip, in a batch of its own that is drawn with the shader the
+     *  render interface compiles for it: the texture coordinates are the uv of the effect over the whole destination
+     */
+    void Effect( const GUI::CDrawSurface::TCommand& command, const GUI::CRect& destination, const GUI::CRect& clip, Rml::ColourbPremultiplied colour );
 
     private:
 
@@ -486,6 +499,50 @@ CRmlUIQuadBuilder::Glyphs( const CString& font, const CString& text, Int32 x, In
 /*-------------------------------------------------------------------------*/
 
 void
+CRmlUIQuadBuilder::Effect( const GUI::CDrawSurface::TCommand& command, const GUI::CRect& destination, const GUI::CRect& clip, Rml::ColourbPremultiplied colour )
+{
+    const GUI::CRect area = destination.Intersection( clip );
+    if ( area.IsEmpty() || destination.IsEmpty() || 0 == colour.alpha || !m_context.IsEffectAvailable( command.image ) )
+        return;
+    const GUI::CGuiEffect* effect = m_context.GetEffect( command.image );
+    if ( GUCEF_NULL == effect || !effect->IsValid( command.effect ) )
+        return;
+
+    CRmlUIEffectDraw draw;
+    draw.SetContext( &m_context );
+    draw.SetEffect( command.image );
+    draw.SetParameters( command.effect );
+    draw.SetWidth( (float) destination.width );
+    draw.SetHeight( (float) destination.height );
+    draw.SetScale( (float) m_scale );
+    Rml::Dictionary parameters;
+    parameters[ RmlUIEffectDrawParameter ] = Rml::Variant( (void*) &draw );
+    Rml::CompiledShader shader = m_renderManager.CompileShader( RmlUIEffectShaderName, parameters );
+    if ( !shader )
+        return;
+
+    Flush();
+    const float u0 = (float) ( area.left - destination.left ) / (float) destination.width;
+    const float u1 = (float) ( area.Right() - destination.left ) / (float) destination.width;
+    const float v0 = (float) ( area.top - destination.top ) / (float) destination.height;
+    const float v1 = (float) ( area.Bottom() - destination.top ) / (float) destination.height;
+    AddQuad( (float) area.left, (float) area.top, (float) area.Right(), (float) area.Bottom(), u0, v0, u1, v1, colour );
+
+    CRmlUIWidgetElement::TBatch batch;
+    batch.geometry = m_renderManager.MakeGeometry( std::move( m_mesh ) );
+    batch.isFont = false;
+    batch.textureWidth = 0;
+    batch.textureHeight = 0;
+    batch.density = 1;
+    batch.effect = command.image;
+    batch.shader = std::move( shader );
+    m_batches.push_back( std::move( batch ) );
+    m_mesh = Rml::Mesh();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CRmlUIQuadBuilder::Execute( const GUI::CDrawSurface::TCommandVector& commands, const GUI::CRect& clip, Float32 opacity, Int32 offsetX, Int32 offsetY )
 {
     // the commands are in logical pixels, the frame is drawn at the render scale (as the software renderer does)
@@ -553,6 +610,11 @@ CRmlUIQuadBuilder::Execute( const GUI::CDrawSurface::TCommandVector& commands, c
                     Vector( *mesh, rect.left * m_scale, rect.top * m_scale, current, command.colour, opacity );
                 break;
             }
+            case GUI::CDrawSurface::COMMAND_EFFECT:
+            {
+                Effect( command, ToFrame( rect ), current, colour );
+                break;
+            }
             case GUI::CDrawSurface::COMMAND_TEXT:
             {
                 Glyphs( command.font, command.text, command.x0 + offsetX, command.y0 + offsetY, current, command.colour, opacity );
@@ -598,6 +660,7 @@ CRmlUIWidgetElement::CRmlUIWidgetElement( const Rml::String& tag )
     , m_clip()
     , m_opacity( 1.0f )
     , m_renderScale( 1 )
+    , m_effectsRevision( 0 )
     , m_batches()
     , m_buildCount( 0 )
 {GUCEF_TRACE;
@@ -663,11 +726,19 @@ CRmlUIWidgetElement::IsUpToDate( const GUI::CDrawSurface::TCommandVector& comman
     for ( size_t i=0; i<commands.size(); ++i )
         if ( !SameCommand( commands[ i ], m_commands[ i ] ) )
             return false;
+    // an effect left out or drawn before may be drawn differently now that effects changed
+    if ( m_context->GetEffectsRevision() != m_effectsRevision )
+        for ( size_t i=0; i<commands.size(); ++i )
+            if ( GUI::CDrawSurface::COMMAND_EFFECT == commands[ i ].type )
+                return false;
 
     // a picture that changed size moves its texture coordinates
     for ( size_t i=0; i<m_batches.size(); ++i )
     {
         const TBatch& batch = m_batches[ i ];
+        // an effect that was registered again or switched off is compiled anew or left out
+        if ( !batch.effect.IsNULLOrEmpty() && !m_context->IsEffectAvailable( batch.effect ) )
+            return false;
         if ( batch.texture.IsNULLOrEmpty() )
             continue;
         Int32 width = 0, height = 0;
@@ -716,6 +787,7 @@ CRmlUIWidgetElement::Build( const GUI::CDrawSurface::TCommandVector& commands, c
     m_clip = clip;
     m_opacity = opacity;
     m_renderScale = m_context->GetRenderScale();
+    m_effectsRevision = m_context->GetEffectsRevision();
     m_valid = true;
     ++m_buildCount;
 }
@@ -769,7 +841,12 @@ CRmlUIWidgetElement::OnRender( void )
     for ( size_t i=0; i<m_batches.size(); ++i )
     {
         const TBatch& batch = m_batches[ i ];
-        if ( batch.texture.IsNULLOrEmpty() )
+        if ( !batch.effect.IsNULLOrEmpty() )
+        {
+            if ( batch.shader && m_context->IsEffectAvailable( batch.effect ) )
+                batch.geometry.Render( Rml::Vector2f( 0.0f, 0.0f ), Rml::Texture(), batch.shader );
+        }
+        else if ( batch.texture.IsNULLOrEmpty() )
         {
             batch.geometry.Render( Rml::Vector2f( 0.0f, 0.0f ) );
         }

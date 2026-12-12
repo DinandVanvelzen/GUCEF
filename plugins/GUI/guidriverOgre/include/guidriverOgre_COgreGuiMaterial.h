@@ -145,6 +145,13 @@ class GUIDRIVEROGRE_PUBLIC_CPP COgreGuiMaterial
     void Render( Ogre::RenderSystem& renderSystem, const Ogre::RenderOperation& operation );
 
     /**
+     *  Draws with another fragment program than the one of the material, for GUI effects (COgreGuiEffects): the vertex program,
+     *  the state and the blending are those of the material. The fragment program of the material is bound again afterwards
+     */
+    void RenderWithProgram( Ogre::RenderSystem& renderSystem, const Ogre::RenderOperation& operation, const Ogre::GpuProgramPtr& fragmentProgram,
+                            const Ogre::GpuProgramParametersPtr& fragmentParameters );
+
+    /**
      *  A projection for drawing in pixels of the GUI (x right, y down) on a render target of the given size: GUI pixel
      *  (x, y) lands on target pixel ( offsetX + x * scaleX, offsetY + y * scaleY ). 'flipY' is the
      *  requiresTextureFlipping() of the render target (OpenGL render textures)

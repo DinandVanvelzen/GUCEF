@@ -27,6 +27,7 @@
 
 #include <RmlUi/Core/Element.h>
 #include <RmlUi/Core/Geometry.h>
+#include <RmlUi/Core/CompiledFilterShader.h>
 
 #ifndef GUCEF_GUI_CDRAWSURFACE_H
 #include "gucefGUI_CDrawSurface.h"
@@ -100,6 +101,8 @@ class GUCEF_guidriverRmlUI_PUBLIC_CPP CRmlUIWidgetElement : public Rml::Element
         Int32 textureWidth;
         Int32 textureHeight;
         UInt32 density;         /**< of the image or font when the batch was made */
+        CString effect;         /**< for a GUI effect: its name; the batch is drawn with 'shader' */
+        Rml::CompiledShader shader;
     };
     typedef struct SBatch TBatch;
     typedef GUCEF::vector< TBatch > TBatchVector;
@@ -123,6 +126,7 @@ class GUCEF_guidriverRmlUI_PUBLIC_CPP CRmlUIWidgetElement : public Rml::Element
     GUI::CRect m_clip;
     Float32 m_opacity;
     UInt32 m_renderScale;       /**< of the context when the batches were made */
+    UInt32 m_effectsRevision;   /**< GetEffectsRevision() of the context when the batches were made */
     TBatchVector m_batches;
     UInt32 m_buildCount;
 };

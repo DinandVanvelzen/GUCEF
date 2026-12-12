@@ -243,6 +243,89 @@ class GUIDRIVERIMGUI_PUBLIC_CPP CImGuiContext : public GUI::CGUIContext
 
     virtual const CString& GetClassTypeName( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
+    /**
+         *  One draw of a GPU effect (GUI::CDrawSurface::DrawEffect()) in the draw data of a frame. The painter gives the draw list a
+         *  callback (EffectDrawCallback()) with a pointer to one of these, which lives until the next frame is built; a renderer that
+         *  draws effects (OnEffectDraw()) reads it there. Coordinates are those of Dear ImGui (logical pixels)
+         */
+    class GUIDRIVERIMGUI_PUBLIC_CPP CEffectDraw
+    {
+        public:
+
+        CEffectDraw( void );
+
+        /** The context that made the draw: the effect and its textures are registered with it */
+        void SetContext( CImGuiContext* context );
+
+        CImGuiContext* GetContext( void ) const;
+
+        /** The name of the effect */
+        void SetEffect( const CString& effect );
+
+        const CString& GetEffect( void ) const;
+
+        /** Its textures and numbers */
+        void SetParameters( const GUI::CEffectParameters& parameters );
+
+        const GUI::CEffectParameters& GetParameters( void ) const;
+
+        /** The rectangle the effect fills */
+        void SetLeft( Float32 left );
+
+        Float32 GetLeft( void ) const;
+
+        void SetTop( Float32 top );
+
+        Float32 GetTop( void ) const;
+
+        void SetRight( Float32 right );
+
+        Float32 GetRight( void ) const;
+
+        void SetBottom( Float32 bottom );
+
+        Float32 GetBottom( void ) const;
+
+        /** gucef_Size: the size of the rectangle in pixels of the frame (logical size times the render scale) */
+        void SetWidth( Float32 width );
+
+        Float32 GetWidth( void ) const;
+
+        void SetHeight( Float32 height );
+
+        Float32 GetHeight( void ) const;
+
+        /** gucef_Scale: the render scale */
+        void SetScale( Float32 scale );
+
+        Float32 GetScale( void ) const;
+
+        /** The alpha of the tint, 0 to 1 */
+        void SetOpacity( Float32 opacity );
+
+        Float32 GetOpacity( void ) const;
+
+        private:
+
+        CImGuiContext* m_context;
+        CString m_effect;
+        GUI::CEffectParameters m_parameters;
+        Float32 m_left;
+        Float32 m_top;
+        Float32 m_right;
+        Float32 m_bottom;
+        Float32 m_width;
+        Float32 m_height;
+        Float32 m_scale;
+        Float32 m_opacity;
+    };
+
+    /** Keeps a draw of an effect until the next frame is built; for the painter. The pointer stays valid until then */
+    const CEffectDraw* AddEffectDraw( const CEffectDraw& draw );
+
+    /** The callback in the draw list of a draw of an effect: 'command->UserCallbackData' is the CEffectDraw. Calls OnEffectDraw() of its context */
+    static void EffectDrawCallback( const ::ImDrawList* drawList, const ::ImDrawCmd* command );
+
     protected:
 
     virtual void OnRender( void ) GUCEF_VIRTUAL_OVERRIDE;
@@ -283,6 +366,14 @@ class GUIDRIVERIMGUI_PUBLIC_CPP CImGuiContext : public GUI::CGUIContext
      */
     virtual bool RenderDrawDataOffscreen( ImDrawData& drawData, UInt32 width, UInt32 height, IMAGE::TPixelMapPtr& pixels );
 
+    /**
+     *  Draws an effect while the renderer draws the draw data: called by the callback of the draw list, between the commands, at the
+     *  place where the effect is in the frame, with the clip rectangle of the command. The renderer draws the effect over the rectangle
+     *  and leaves its state as the standard callback DrawCallback_ResetRenderState can restore it (the painter adds that callback after
+     *  this one). Nothing by default: a renderer that draws no effects makes IsEffectAvailable() false, so none are added
+     */
+    virtual void OnEffectDraw( const CEffectDraw& draw, const ::ImDrawCmd& command );
+
     /** Destroys what the renderer made: its textures (those of platform_io.Textures included) and its backend */
     virtual void ReleaseRenderer( void );
 
@@ -307,6 +398,8 @@ class GUIDRIVERIMGUI_PUBLIC_CPP CImGuiContext : public GUI::CGUIContext
 
     bool CheckThread( const char* action ) const;
 
+    void ClearEffectDraws( void );
+
     private:
 
     CImGuiDriver* m_imguiDriver;
@@ -314,6 +407,7 @@ class GUIDRIVERIMGUI_PUBLIC_CPP CImGuiContext : public GUI::CGUIContext
     CImGuiFontLoader* m_fontLoader;
     CImGuiTextureCache* m_textureCache;
     CImGuiSoftwareRenderer* m_softwareRenderer;
+    GUCEF::vector< CEffectDraw* > m_effectDraws;        /**< those of the frame that was built last */
     ImGuiStyle* m_unscaledStyle;
     Float32 m_uiScale;
     CString m_styleName;

@@ -97,6 +97,9 @@ CImGuiOgreContext::CImGuiOgreContext( GUIDRIVERIMGUI::CImGuiDriver* driver, GUI:
     platformIO.DrawCallback_SetSamplerNearest = &CImGuiOgreRenderer::SetSamplerNearestCallback;
     platformIO.DrawCallback_ResetRenderState = &CImGuiOgreRenderer::ResetRenderStateCallback;
 
+    if ( m_renderer->AreEffectsAvailable() )
+        SetGpuEffectsSupported( true, m_renderer->GetEffectNote() );
+
     window->RegisterOverlay( this );
     m_registered = true;
 }
@@ -295,6 +298,7 @@ CImGuiOgreContext::RenderOverlay( Ogre::RenderSystem& renderSystem ,
     if ( !IsRendererReady() || GUCEF_NULL == m_drawData || !m_drawData->Valid )
         return;
     m_renderer->Render( renderSystem, viewport, *m_drawData );
+    m_renderer->CollectUnusedEffects( *this );
     if ( !isCapture )
         ++m_overlayDrawCount;
 }
@@ -327,6 +331,16 @@ CImGuiOgreContext::CapturePresentedFrame( IMAGE::TPixelMapPtr& pixels )
     if ( GUCEF_NULL == window )
         return false;
     return window->RenderFrame( &pixels );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CImGuiOgreContext::OnEffectDraw( const CEffectDraw& draw, const ::ImDrawCmd& command )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL != m_renderer )
+        m_renderer->DrawEffect( *this, draw.GetEffect(), draw.GetParameters(), draw.GetLeft(), draw.GetTop(), draw.GetRight(), draw.GetBottom(), draw.GetWidth(), draw.GetHeight(), draw.GetScale(), draw.GetOpacity(), command );
 }
 
 /*-------------------------------------------------------------------------*/

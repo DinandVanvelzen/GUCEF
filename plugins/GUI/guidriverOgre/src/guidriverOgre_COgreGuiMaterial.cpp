@@ -538,6 +538,30 @@ COgreGuiMaterial::Render( Ogre::RenderSystem& renderSystem, const Ogre::RenderOp
     renderSystem._render( operation );
 }
 
+void
+COgreGuiMaterial::RenderWithProgram( Ogre::RenderSystem& renderSystem, const Ogre::RenderOperation& operation, const Ogre::GpuProgramPtr& fragmentProgram,
+                                     const Ogre::GpuProgramParametersPtr& fragmentParameters )
+{GUCEF_TRACE;
+
+    if ( !m_initialized || !fragmentProgram )
+        return;
+    // the effects give premultiplied colours, whatever the material blends otherwise
+    Ogre::ColourBlendState blend;
+    blend.operation = Ogre::SBO_ADD;
+    blend.alphaOperation = Ogre::SBO_ADD;
+    blend.sourceFactor = Ogre::SBF_ONE;
+    blend.destFactor = Ogre::SBF_ONE_MINUS_SOURCE_ALPHA;
+    blend.sourceFactorAlpha = Ogre::SBF_ONE;
+    blend.destFactorAlpha = Ogre::SBF_ONE_MINUS_SOURCE_ALPHA;
+    renderSystem.setColourBlendState( blend );
+    renderSystem.bindGpuProgram( fragmentProgram->_getBindingDelegate() );
+    renderSystem.bindGpuProgramParameters( Ogre::GPT_VERTEX_PROGRAM, m_vertexParameters, Ogre::GPV_ALL );
+    renderSystem.bindGpuProgramParameters( Ogre::GPT_FRAGMENT_PROGRAM, fragmentParameters, Ogre::GPV_ALL );
+    renderSystem._render( operation );
+    renderSystem.bindGpuProgram( g_shared.fragmentProgram->_getBindingDelegate() );
+    SetColourWriteEnabled( renderSystem, true );
+}
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //

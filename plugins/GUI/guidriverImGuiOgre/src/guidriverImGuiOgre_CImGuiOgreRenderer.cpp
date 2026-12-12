@@ -65,6 +65,11 @@ const UInt32 MinimumIndexCapacity = 10000;
 
 CImGuiOgreRenderer::CImGuiOgreRenderer( void )
     : m_material( GUIDRIVEROGRE::COgreGuiMaterial::BLENDMODE_STRAIGHT )
+    , m_effects()
+    , m_renderSystem( GUCEF_NULL )
+    , m_drawData( GUCEF_NULL )
+    , m_targetWidth( 0 )
+    , m_targetHeight( 0 )
     , m_vertexData( GUCEF_NULL )
     , m_indexData( GUCEF_NULL )
     , m_vertexBuffer()
@@ -101,7 +106,103 @@ CImGuiOgreRenderer::Initialize( void )
     if ( !m_material.Initialize() )
         return false;
     m_material.SetNearestFiltering( false );
+    if ( m_effects.Initialise() )
+    {
+        GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "Ogre GUI effects: " << m_effects.GetNote() );
+    }
+    else
+    {
+        GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "Ogre GUI effects are not drawn: " << m_effects.GetNote() );
+    }
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CImGuiOgreRenderer::AreEffectsAvailable( void ) const
+{GUCEF_TRACE;
+
+    return m_effects.IsAvailable();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CImGuiOgreRenderer::GetEffectNote( void ) const
+{GUCEF_TRACE;
+
+    return m_effects.GetNote();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CImGuiOgreRenderer::CollectUnusedEffects( GUI::CGUIContext& context )
+{GUCEF_TRACE;
+
+    m_effects.CollectUnused( context );
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CImGuiOgreRenderer::GetEffectProgramCount( void ) const
+{GUCEF_TRACE;
+
+    return m_effects.GetProgramCount();
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CImGuiOgreRenderer::GetEffectTextureCount( void ) const
+{GUCEF_TRACE;
+
+    return m_effects.GetTextureCount();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CImGuiOgreRenderer::ApplyClipRect( Ogre::RenderSystem& renderSystem, const ImDrawData& drawData, const ImDrawCmd& command, Int32 targetWidth, Int32 targetHeight )
+{GUCEF_TRACE;
+
+    // the clip rectangle in pixels of the target, to the pixels whose centre is inside it (left and top edges
+    // included, right and bottom edges not: the rule of the fills) and cut to the target
+    const float scaleX = drawData.FramebufferScale.x;
+    const float scaleY = drawData.FramebufferScale.y;
+    float left = ( command.ClipRect.x - drawData.DisplayPos.x ) * scaleX;
+    float top = ( command.ClipRect.y - drawData.DisplayPos.y ) * scaleY;
+    float right = ( command.ClipRect.z - drawData.DisplayPos.x ) * scaleX;
+    float bottom = ( command.ClipRect.w - drawData.DisplayPos.y ) * scaleY;
+    long scissorLeft = (long) ceilf( left - 0.5f );
+    long scissorTop = (long) ceilf( top - 0.5f );
+    long scissorRight = (long) ceilf( right - 0.5f );
+    long scissorBottom = (long) ceilf( bottom - 0.5f );
+    if ( scissorLeft < 0 ) scissorLeft = 0;
+    if ( scissorTop < 0 ) scissorTop = 0;
+    if ( scissorRight > (long) targetWidth ) scissorRight = (long) targetWidth;
+    if ( scissorBottom > (long) targetHeight ) scissorBottom = (long) targetHeight;
+    if ( scissorRight <= scissorLeft || scissorBottom <= scissorTop )
+        return false;
+    renderSystem.setScissorTest( true, Ogre::Rect( scissorLeft, scissorTop, scissorRight, scissorBottom ) );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CImGuiOgreRenderer::DrawEffect( GUI::CGUIContext& context, const CORE::CString& effect, const GUI::CEffectParameters& parameters,
+                                float left, float top, float right, float bottom, float width, float height, float scale, float opacity,
+                                const ImDrawCmd& command )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_renderSystem || GUCEF_NULL == m_drawData )
+        return false;
+    if ( !ApplyClipRect( *m_renderSystem, *m_drawData, command, m_targetWidth, m_targetHeight ) )
+        return false;
+    return m_effects.DrawRectangle( m_material, *m_renderSystem, context, effect, parameters, left, top, right, bottom, width, height, scale, opacity );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -120,6 +221,7 @@ CImGuiOgreRenderer::Release( void )
 {GUCEF_TRACE;
 
     ReleaseBuffers();
+    m_effects.Release();
     m_material.Release();
 }
 
@@ -331,12 +433,13 @@ CImGuiOgreRenderer::Render( Ogre::RenderSystem& renderSystem, Ogre::Viewport& vi
         return false;
     const Int32 targetWidth = (Int32) viewport.getActualWidth();
     const Int32 targetHeight = (Int32) viewport.getActualHeight();
-    if ( drawData.CmdLists.Size <= 0 || drawData.TotalVtxCount <= 0 || drawData.TotalIdxCount <= 0 || targetWidth <= 0 || targetHeight <= 0 )
+    // a frame of effects alone has no vertices: its draw lists only hold callbacks
+    if ( drawData.CmdLists.Size <= 0 || targetWidth <= 0 || targetHeight <= 0 )
         return true;
 
     try
     {
-        EnsureBuffers( (UInt32) drawData.TotalVtxCount, (UInt32) drawData.TotalIdxCount );
+        EnsureBuffers( drawData.TotalVtxCount > 0 ? (UInt32) drawData.TotalVtxCount : 1, drawData.TotalIdxCount > 0 ? (UInt32) drawData.TotalIdxCount : 1 );
 
         // all the lists into the two buffers, one after the other
         {
@@ -363,6 +466,10 @@ CImGuiOgreRenderer::Render( Ogre::RenderSystem& renderSystem, Ogre::Viewport& vi
         const Ogre::Matrix4 projection = GUIDRIVEROGRE::COgreGuiMaterial::MakeProjection( offsetX, offsetY, scaleX, scaleY,
                                                                                          (UInt32) targetWidth, (UInt32) targetHeight, flip );
         m_material.BeginDrawing( renderSystem, projection );
+        m_renderSystem = &renderSystem;
+        m_drawData = &drawData;
+        m_targetWidth = targetWidth;
+        m_targetHeight = targetHeight;
 
         Ogre::RenderOperation operation;
         operation.vertexData = m_vertexData;
@@ -411,23 +518,8 @@ CImGuiOgreRenderer::Render( Ogre::RenderSystem& renderSystem, Ogre::Viewport& vi
                 if ( 0 == command.ElemCount )
                     continue;
 
-                // the clip rectangle in pixels of the target, to the pixels whose centre is inside it (left and top edges
-                // included, right and bottom edges not: the rule of the fills) and cut to the target
-                float left = ( command.ClipRect.x - drawData.DisplayPos.x ) * scaleX;
-                float top = ( command.ClipRect.y - drawData.DisplayPos.y ) * scaleY;
-                float right = ( command.ClipRect.z - drawData.DisplayPos.x ) * scaleX;
-                float bottom = ( command.ClipRect.w - drawData.DisplayPos.y ) * scaleY;
-                long scissorLeft = (long) ceilf( left - 0.5f );
-                long scissorTop = (long) ceilf( top - 0.5f );
-                long scissorRight = (long) ceilf( right - 0.5f );
-                long scissorBottom = (long) ceilf( bottom - 0.5f );
-                if ( scissorLeft < 0 ) scissorLeft = 0;
-                if ( scissorTop < 0 ) scissorTop = 0;
-                if ( scissorRight > (long) targetWidth ) scissorRight = (long) targetWidth;
-                if ( scissorBottom > (long) targetHeight ) scissorBottom = (long) targetHeight;
-                if ( scissorRight <= scissorLeft || scissorBottom <= scissorTop )
+                if ( !ApplyClipRect( renderSystem, drawData, command, targetWidth, targetHeight ) )
                     continue;
-                renderSystem.setScissorTest( true, Ogre::Rect( scissorLeft, scissorTop, scissorRight, scissorBottom ) );
 
                 // the texture of the command: by resource handle
                 const ImTextureID textureId = command.GetTexID();
@@ -452,9 +544,13 @@ CImGuiOgreRenderer::Render( Ogre::RenderSystem& renderSystem, Ogre::Viewport& vi
         }
         renderSystem.setScissorTest( false );
         m_material.SetNearestFiltering( false );
+        m_renderSystem = GUCEF_NULL;
+        m_drawData = GUCEF_NULL;
     }
     catch ( const Ogre::Exception& e )
     {
+        m_renderSystem = GUCEF_NULL;
+        m_drawData = GUCEF_NULL;
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "ImGuiOgreRenderer: Drawing failed: " << e.getFullDescription() );
         m_lastRenderFailed = true;
         return false;

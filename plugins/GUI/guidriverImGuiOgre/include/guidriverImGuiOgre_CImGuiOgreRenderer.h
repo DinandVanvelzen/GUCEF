@@ -37,6 +37,11 @@
 #define GUIDRIVEROGRE_COGREGUIMATERIAL_H
 #endif /* GUIDRIVEROGRE_COGREGUIMATERIAL_H ? */
 
+#ifndef GUIDRIVEROGRE_COGREGUIEFFECTS_H
+#include "guidriverOgre_COgreGuiEffects.h"
+#define GUIDRIVEROGRE_COGREGUIEFFECTS_H
+#endif /* GUIDRIVEROGRE_COGREGUIEFFECTS_H ? */
+
 #ifndef GUIDRIVERIMGUIOGRE_MACROS_H
 #include "guidriverImGuiOgre_macros.h"
 #define GUIDRIVERIMGUIOGRE_MACROS_H
@@ -103,6 +108,27 @@ class GUIDRIVERIMGUIOGRE_PUBLIC_CPP CImGuiOgreRenderer
      */
     bool Render( Ogre::RenderSystem& renderSystem, Ogre::Viewport& viewport, const ImDrawData& drawData );
 
+    /** True when the render system draws GUI effects (GLSL or GLSL ES); the context is told with SetGpuEffectsSupported() */
+    bool AreEffectsAvailable( void ) const;
+
+    /** For the log: how effects are drawn, or why they are not */
+    CORE::CString GetEffectNote( void ) const;
+
+    /**
+     *  Draws a GUI effect over a rectangle (in the coordinates of Dear ImGui) during Render(), cut to the clip rectangle of the draw
+     *  command that holds the callback of the effect. Outside of Render() it does nothing
+     */
+    bool DrawEffect( GUI::CGUIContext& context, const CORE::CString& effect, const GUI::CEffectParameters& parameters,
+                     float left, float top, float right, float bottom, float width, float height, float scale, float opacity,
+                     const ImDrawCmd& command );
+
+    /** Lets go of the Ogre textures and programs of the effects of what the context no longer has; call it once a frame */
+    void CollectUnusedEffects( GUI::CGUIContext& context );
+
+    /** For tests: the programs and textures of effects that exist */
+    UInt32 GetEffectProgramCount( void ) const;
+    UInt32 GetEffectTextureCount( void ) const;
+
     /** The Ogre texture that an ImTextureID stands for, NULL when it is not (or no longer) there */
     static Ogre::TexturePtr GetOgreTexture( ImTextureID textureId );
 
@@ -126,11 +152,19 @@ class GUIDRIVERIMGUIOGRE_PUBLIC_CPP CImGuiOgreRenderer
     CImGuiOgreRenderer& operator=( const CImGuiOgreRenderer& src );
 
     bool EnsureBuffers( UInt32 vertexCount, UInt32 indexCount );
+
+    /** Sets the scissor of the render system to the clip rectangle of a command; false when nothing of it is on the target */
+    static bool ApplyClipRect( Ogre::RenderSystem& renderSystem, const ImDrawData& drawData, const ImDrawCmd& command, Int32 targetWidth, Int32 targetHeight );
     void ReleaseBuffers( void );
 
     private:
 
     GUIDRIVEROGRE::COgreGuiMaterial m_material;
+    GUIDRIVEROGRE::COgreGuiEffects m_effects;
+    Ogre::RenderSystem* m_renderSystem;         /**< only while Render() runs */
+    const ImDrawData* m_drawData;
+    Int32 m_targetWidth;
+    Int32 m_targetHeight;
     Ogre::VertexData* m_vertexData;
     Ogre::IndexData* m_indexData;
     Ogre::HardwareVertexBufferSharedPtr m_vertexBuffer;

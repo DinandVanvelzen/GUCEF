@@ -58,6 +58,7 @@
 #define GUCEF_GUI_CGUIGLOBAL_H
 #endif /* GUCEF_GUI_CGUIGLOBAL_H ? */
 
+#include "guidriverRmlUIOpenGL_CRmlUIOpenGLRenderInterface.h"
 #include "guidriverRmlUIOpenGL_CRmlUIOpenGLContext.h"
 
 /*-------------------------------------------------------------------------//
@@ -107,7 +108,7 @@ GetPresentFilterPath( const SPresentFilter& filter )
 
 CRmlUIOpenGLContext::CRmlUIOpenGLContext( GUI::CGUIDriver* driver              ,
                                           GUI::TWindowContextPtr windowContext ,
-                                          RenderInterface_GL3* renderer        )
+                                          CRmlUIOpenGLRenderInterface* renderer )
     : guidriverRmlUI::CRmlUIContext( driver, windowContext, renderer )
     , m_renderer( renderer )
     , m_presenter()
@@ -228,6 +229,7 @@ CRmlUIOpenGLContext::RenderPicture( void )
     glClearColor( 0.0f, 0.0f, 0.0f, alpha );
     glClear( GL_COLOR_BUFFER_BIT );
 
+    m_renderer->CollectUnused();
     m_renderer->SetViewport( (int) width, (int) height );
     m_renderer->SetTargetFramebuffer( m_framebuffer );
     m_renderer->BeginFrame();

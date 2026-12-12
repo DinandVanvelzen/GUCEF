@@ -90,6 +90,7 @@ GUCEF_OSMAIN_BEGIN
         {
             GUCEF::IMGUIOGRETEST::PerformImGuiOgreContextTests();
             GUCEF::IMGUIOGRETEST::PerformImGuiOgreRenderTests();
+            GUCEF::IMGUIOGRETEST::PerformImGuiOgreEffectTests();
         }
         GUCEF::IMGUIOGRETEST::PerformImGuiOgreTearDownTests();
         GUCEF::IMGUIOGRETEST::DestroySoftwareDriver();

@@ -8,6 +8,7 @@
             <Dependency Name="gucefIMAGE" />
             <Dependency Name="gucefINPUT" />
             <Dependency Name="gucefGUI" />
+            <Dependency Name="gucefVECTORGFX" />
             <Dependency Name="imgui" />
             <Dependency Name="guidriverImGui" />
             <Dependency Name="pluginglueOGRECOMMON" />
@@ -23,6 +24,7 @@
             <Dependency Name="gucefVFS" />
             <Dependency Name="gucefIMAGE" />
             <Dependency Name="gucefGUI" />
+            <Dependency Name="gucefVECTORGFX" />
             <Dependency Name="imgui" />
             <Dependency Name="guidriverImGui" />
             <Dependency Name="pluginglueOGRE" />
@@ -41,6 +43,7 @@
             <RuntimeDependency Name="fontpluginFREETYPE" />
             <RuntimeDependency Name="guidriverRmlUI" />
             <RuntimeDependency Name="guidriverRmlUIOgre" />
+            <RuntimeDependency Name="dstorepluginJSONPARSER" />
         </RuntimeDependencies>
     </Module>
     <Module Platform="linux">

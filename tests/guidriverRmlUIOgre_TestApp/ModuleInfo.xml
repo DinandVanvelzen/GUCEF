@@ -8,6 +8,7 @@
             <Dependency Name="gucefIMAGE" />
             <Dependency Name="gucefINPUT" />
             <Dependency Name="gucefGUI" />
+            <Dependency Name="gucefVECTORGFX" />
             <Dependency Name="RmlUI_Core" />
             <Dependency Name="guidriverRmlUI" />
             <Dependency Name="pluginglueOGRECOMMON" />
@@ -23,6 +24,7 @@
             <Dependency Name="gucefVFS" />
             <Dependency Name="gucefIMAGE" />
             <Dependency Name="gucefGUI" />
+            <Dependency Name="gucefVECTORGFX" />
             <Dependency Name="RmlUI_Core" />
             <Dependency Name="guidriverRmlUI" />
             <Dependency Name="pluginglueOGRE" />
@@ -40,6 +42,7 @@
             <RuntimeDependency Name="OgreCodec_GucefIMAGE" />
             <RuntimeDependency Name="guidriverNull" />
             <RuntimeDependency Name="guidriverRmlUIOpenGL" />
+            <RuntimeDependency Name="dstorepluginJSONPARSER" />
         </RuntimeDependencies>
     </Module>
     <Module Platform="linux">
