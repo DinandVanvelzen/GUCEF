@@ -22,13 +22,19 @@ LOCAL_MODULE := gucefChatHub
 
 LOCAL_SRC_FILES := \
   src/gucefChatHub_CAudioCallServer.cpp \
+  src/gucefChatHub_CBackendRegistry.cpp \
   src/gucefChatHub_CBotCall.cpp \
   src/gucefChatHub_CCallMedia.cpp \
+  src/gucefChatHub_CImageBot.cpp \
   src/gucefChatHub_CIrcBackend.cpp \
   src/gucefChatHub_CMatrixBackend.cpp \
+  src/gucefChatHub_CMatrixWiper.cpp \
+  src/gucefChatHub_CScopedChatBackend.cpp \
   src/gucefChatHub_CSpeakerGate.cpp \
   src/gucefChatHub_CVoiceCatalogue.cpp \
   src/gucefChatHub_CVoiceprintStore.cpp \
+  src/gucefChatHub_CVolatileAccounts.cpp \
+  src/gucefChatHub_CWipeService.cpp \
   src/gucefChatHub_IChatBackend.cpp \
   src/gucefChatHub_LlmBot.cpp \
   src/gucefChatHub_SpeakerSetup.cpp \

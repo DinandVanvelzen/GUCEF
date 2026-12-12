@@ -16,8 +16,10 @@ builds and deploys it. One hub serves one chat server; run two for both.
 - A message that comes in while the model is still answering in the same conversation is answered next, together
   with any others that came in meanwhile.
 - Commands, as a message of their own (in a shared room addressed to the bot): `!help`, `!reset` (forget the
-  conversation), `!model`, `!usage` (tokens used today). A bot that may switch voice also takes `!voices`, `!voice`,
-  `!voice NAME` and `!voice default`.
+  conversation), `!model`, `!usage` (tokens used today), `!status` (how busy the model servers are) and `!stop` (stop
+  the answers the bot is still working on in this conversation). A bot that may switch voice also takes `!voices`, `!voice`,
+  `!voice NAME` and `!voice default`. In a private chat `!wipe` (or `!forgetme`) and `!wipe voiceprint`: see Wiping
+  the data of an account.
 - A bot never answers another bot of the hub, nor messages from before it started or replayed from a history.
 - Optional per-person daily token limit per bot (UTC day).
 - **Voice messages**: a recording that comes with a message (a Matrix voice message in the room of the bot or in a private
@@ -48,6 +50,60 @@ was in a room or a private chat, tokens.
 On Matrix a thread of the pool holds the sync request that brings in what happens (up to 10 s at a time) and another
 sends what the bot says; the hub adds two threads per bot to `threads`. A lost session is made again, with increasing
 delays up to a minute.
+
+### Backends from a shared library
+
+`"backend": "plugin"` takes the chat system from a shared library next to the hub: `"backendPlugin": { "library": "name or path", ... }`.
+The library exports `GucefChatHubCreateBackendPlugin` (see `include/gucefChatHub_BackendPlugin.h`): the hub gives the object
+`backendPlugin` to `IChatBackendPlugin::Open()`, so the plugin reads its own settings from it, and asks it for one
+`IChatBackend` per bot. A backend that keeps what is said itself removes it on `!wipe` through
+`IChatBackend::WipeAccountData()` and hears about volatile mode through `IChatBackend::OnAccountVolatileChanged()`.
+
+## Several chat servers at once
+
+One hub serves several chat servers at the same time: a `backends` list instead of the single `backend`. Each entry
+has a `name`, a `type` (`irc`, `matrix` or `plugin`) and the settings of that type (for IRC `server`, `port`, ...
+directly in the entry; for Matrix a `matrix` object and its own `wipe` and `audioCalls`; for a plugin a
+`backendPlugin` object). A bot is on all backends, or on those its `backends` list names (`"backends": "family, work"`);
+on each it logs in as an account of its own and keeps its own conversations and background tasks.
+
+```json
+  "backends": [
+    { "name": "family", "type": "matrix", "scope": "",
+      "matrix": { "homeserverUrl": "http://synapse.matrix.svc.cluster.local:8008", "serverName": "chat.example.org" },
+      "wipe": { "adminAccount": "hub-admin", "passwordEnv": "MATRIX_WIPE_ADMIN_PASSWORD" } },
+    { "name": "irc", "type": "irc", "server": "ergo.irc.svc.cluster.local", "port": 6697, "caFile": "/irc-tls/ca.crt" }
+  ],
+```
+
+The backends do not know about each other. The same account name on two chat servers is two people: inside the hub an
+account is `scope/account` (and a private chat `private:scope/account`), so memory, token limits, `!wipe`, volatile
+mode, background tasks and the wipe index of one backend never reach another. `scope` defaults to the name of the
+backend (1 to 32 letters, digits, `-` or `_`, unique). At most one backend has the empty scope: its accounts keep their
+plain names, which is how the single `backend` form works and how a hub that moves to the list keeps its saved data
+(give that backend `"scope": ""`). Account lists of a bot (`tools[].users`, `taskUsers`, picture `users`) take
+`scope/name`, `scope/*` and `*`; a plain name matches only on the backend with the empty scope.
+
+The task state of a bot is `<nick>.tasks.json` on the backend with the empty scope and `<nick>.<scope>.tasks.json` on
+the others; the wipe index of a Matrix backend is `wipe-events.txt` (empty scope) or `wipe-events.<name>.txt`.
+
+## Sharing the model servers
+
+All bots on all backends reach the model servers through one gateway (`AGENTIC::CModelGateway`). Each model server
+has a number of slots, requests that find no free slot wait in a queue, and a server with several addresses gets the
+request on the address with the most free slots. The queue takes turns: a call is served before a typed message, a
+typed message before background work, and among equals each conversation gets a turn before one conversation gets a
+second. A request that waits longer than `queueTimeoutSecs` gets "the model is busy" as its answer; `!stop` takes the
+waiting and running requests of the conversation out.
+
+```json
+  "modelGateway": { "defaultSlots": 4, "queueTimeoutSecs": 120, "statusLogSecs": 60,
+                    "pools": [ { "name": "qwen", "slots": 2, "urls": "http://gpu-a:8080/v1, http://gpu-b:8080/v1" } ] },
+```
+
+A server no pool lists is a pool of its own with `defaultSlots` slots. While anything runs or waits, the hub logs the
+load every `statusLogSecs` (0: never) and once more when it is idle again; `!status` shows it in the chat. Only counts
+are logged, not who asks.
 
 ## Vendors
 
@@ -253,11 +309,108 @@ A bot with `"tasks": true` can hand a longer job to an agent of another server: 
   and reported after a restart.
 - A kind may set its own `url`, `caFile` and `tokenFileMode`; `use` tells the model what the kind is for.
 
+## Picture bots
+
+A bot with `"kind": "image"` (the default is `"llm"`) has no language model: the text a person sends it is, as it is,
+the prompt of the tool `image_generate` (`tools/gucefMcpImage`) of its tool source, and the picture is posted back with
+a line that gives its seed. What people write to it never reaches a language model.
+
+```json
+"bots": [ { "nick": "imagegenerator", "passwordEnv": "MATRIX_BOT_PASSWORD_imagegenerator", "displayName": "ImageGenerator",
+            "kind": "image", "room": "imagegenerator", "channels": "family", "tools": "images",
+            "maxWaiting": 4, "maxPromptLength": 2000 } ]
+```
+
+- Who may use it: the `users` and `rooms` of its tool sources, for accounts the chat server vouches for, as for the
+  tools of other bots. Messages of anyone else are ignored. A source with `privateResults`, `needsVoice` or a
+  `specialist`, or whose pictures may not be shown (content from outside), is left out for it with a warning; a picture
+  bot without a usable source is left out. It needs no `vendor`, `baseUrl`, `model` or key.
+- In a private chat every message is a prompt. In a room, its own room too, only a message that starts with its name or
+  mentions it is one (the text after the address); everything else in the room is ignored.
+- Follow-ups, per chat, as the first word (case ignored): `again` or `variation`, alone or with a new description,
+  reuses the seed of the previous picture (alone: also its description); `change: TEXT` adds `, TEXT` to the previous
+  description and reuses the seed. Anything else is a new picture with a new seed. `!help` shows this.
+- One picture at a time per chat, with the typing indicator while it is made; up to `maxWaiting` (4) wait their turn,
+  more are refused with "busy". A prompt longer than `maxPromptLength` (2000, that of the picture tool) is refused.
+- A failure is reported in one line; the reason of the tool only when it is short and holds no address.
+- It takes no calls: a call is refused, and the audio socket does not know picture bots.
+
 ## Memory
 
 With `"sessionsDir": "<directory>"` in the configuration the text of each conversation is kept there, one file per bot and
 conversation, readable by the user of the hub only, and read again after a restart. `!reset` removes it. Without it a bot
 remembers until the hub stops.
+
+## Wiping the data of an account
+
+`!wipe` (alias `!forgetme`) removes everything the hub and, on Matrix, the chat server keep of the account that sends
+it. Every bot takes it, in a private chat only (in a room the bot says so and does nothing), for the sender's own
+account as the chat server vouches for it, never for a bot or the administration account. It runs at once; one wipe
+per account runs at a time and a second `!wipe` while it runs is ignored. Repeating it later is safe.
+
+In the hub: the private conversations of the account with every bot, its turns in shared rooms (with the answers to
+them), waiting questions, the answers of jobs still running (they are dropped), the token usage of the day, the last
+prompt and seed of a picture bot, the saved conversations in `sessionsDir` (the files of its private chats; its turns
+in the files of rooms) and its delegated tasks (running ones are cancelled).
+
+On Matrix, with a `wipe` section that has an administrator, in a background task:
+
+1. the answers and pictures the bots posted for the account are redacted by the bot that posted them, their pictures
+   deleted with the admin API. The hub knows them from an index of event ids (no text) it writes when it sends:
+   `indexFile`, readable by the user of the hub only, at most 2000 entries per account;
+2. the uploads of the account are deleted (`DELETE /_synapse/admin/v1/users/{id}/media`);
+3. the messages of the account in every room it is in are redacted (`POST /_synapse/admin/v1/user/{id}/redact`,
+   followed with `redact_status`);
+4. its private chats with the bots (the account and one bot as the only members, not a configured room) are purged
+   (`DELETE /_synapse/admin/v2/rooms/{id}` with `purge`), the chat the command came from last.
+
+Before that last purge the bot says what was removed, with counts ("Wiped: 12 chat entries, your messages in 3 rooms,
+2 images, 1 room."), what failed and why, and that the chat is removed now. The voiceprint stays: the answer says so,
+and `!wipe voiceprint` asks for `!wipe voiceprint confirm <code>` with a random code within `confirmSeconds`; any
+other message cancels. On IRC, or without the administrator, only the memory of the hub is wiped and the answer says
+what stays on the server.
+
+The administrator logs in when the hub starts (`/_matrix/client/v3/login`, again after a refused token); its token is
+kept in memory and never written or logged. Ids in addresses are percent-encoded, the account must be a local account
+the server knows and is not a server administrator. The admin API must be reachable for the hub only, not through an
+ingress.
+
+## Volatile mode
+
+`!volatile on` (private chat only, own account as the chat server vouches for it, never a bot or the administration
+account) puts the account in volatile mode ahead of time; `!volatile off` ends it and `!volatile` tells how it is.
+While it is on the hub keeps no content of that account on disk:
+
+- the private conversations live in memory (`CVolatileSessionStore` in front of the session store; what the store
+  kept before the mode is read, not changed). In shared rooms the turns of the account stay in the memory of the bot
+  and are left out of what is saved for the room;
+- the background tasks of the account stay out of the state file of the tasks (`IDelegatedTaskPersistence`);
+- the ids of the messages the bots post for the account, and of the messages the account itself sends, are kept by
+  the event index in memory only (`CMatrixEventIndex::SetVolatileAccounts()`); the index file does not get them;
+- waiting picture jobs and prompts are in memory as always; no voiceprint is enrolled for the account;
+- the hub logs counts, never message content. The log does hold metadata, such as the account id and when it was
+  active.
+
+The mode ends with `!volatile off`, after `volatile.idleMinutes` without a message from the account (default 30,
+0: never) and at the shutdown of the hub (best effort, `CWipeService::EndVolatileOnShutdown()`). Ending it makes the
+bots forget the account (the conversations, the turns in rooms, the tasks) and, on Matrix with the `wipe` server
+part, redacts what the bots posted for it and what it said while the mode was on, and deletes the pictures. The
+Matrix backend notes the id of every event of the account in the rooms the bots are in (messages, edits,
+reactions); the end redacts those events one by one as the account, with a token from
+`POST /_synapse/admin/v1/users/{id}/login` that expires within an hour and is logged out when done. When the server
+gives no token the bulk call `POST /_synapse/admin/v1/user/{id}/redact` with `rooms` and `limit` redacts the latest
+messages of the account in each room instead. Rooms without a bot of the hub are not seen. Answers and pictures that
+are still being made when the mode ends are not posted. The report counts messages redacted, pictures deleted, chat entries forgotten and tasks removed, and
+says what failed. A normal `!wipe` works for a volatile account too and leaves the mode on.
+
+The reply to `!volatile on` says what the mode does and what it does not. On Matrix it warns that the hub
+redacts the chat afterwards but cannot properly wipe data on disk: the Synapse database, its write-ahead logs,
+backups and the media store may keep remnants, and federated copies and the client history of the person are not
+covered. Other backends say that the chat server and its logs are outside the hub. The state of the mode is in
+memory only: a restart of the hub ends it, and what was said before is then not redacted by itself (`!wipe` does it).
+Files uploaded by the account itself are not deleted at the end of the mode (there is no way to tell which ones were
+sent meanwhile): `!wipe` removes them. Memory is not encrypted or locked: the claim is that nothing is written to disk
+by the hub, not that the memory of the process is protected.
 
 ## Configuration
 
@@ -275,6 +428,9 @@ in the file: the attributes ending in `Env` name the environment variables that 
   "calls": { "enabled": true, "udpPort": 30510, "announcedAddress": "192.168.1.20" },
   "audioCalls": { "enabled": true, "port": 30511, "tokenFile": "/etc/gucef-chat-hub-audio/token", "tokenFileMode": "mounted-secret" },
   "threads": 8,
+  "wipe": { "enabled": true, "adminAccount": "hub-admin", "passwordEnv": "MATRIX_WIPE_ADMIN_PASSWORD",
+            "confirmSeconds": 120, "indexFile": "" },
+  "volatile": { "enabled": true, "idleMinutes": 30 },
   "bots": [
     { "nick": "qwen", "passwordEnv": "MATRIX_BOT_PASSWORD_qwen", "displayName": "Qwen, running on our own server",
       "room": "qwen", "channels": "family", "vendor": "llamacpp",
@@ -286,6 +442,13 @@ in the file: the attributes ending in `Env` name the environment variables that 
   ]
 }
 ```
+
+`wipe`: `enabled` (default true) switches `!wipe` on; `adminAccount` and `passwordEnv` give the server administrator
+for the Matrix part (without a password only the memory of the hub is wiped); `indexFile` defaults to
+`wipe-events.txt` in `sessionsDir`.
+
+`volatile`: `enabled` (default false) switches `!volatile` on; `idleMinutes` (default 30, 0: never) ends the mode of an
+account without a message. See Volatile mode.
 
 `calls` (Matrix only): `udpPort` is the UDP port of the media of all calls and `announcedAddress` the IPv4 address the
 peers reach it at (the node, the router or a VPN address), both required; calls are off when the object is absent, when
@@ -299,6 +462,9 @@ on; `stop`; `off`), `endOfTurnMs` the pause that ends what a person says, `maxCa
 says goodbye and hangs up. `{name}` in the greeting and the prompt is the name of the bot, `{date}` in the prompt the
 day (UTC); an empty `callSystemPrompt` is the system prompt of the bot with the rules for speech. A bot takes two calls
 at a time.
+
+`backends` and `modelGateway`: see Several chat servers at once and Sharing the model servers. Per bot `backends`
+names the backends the bot is on (default: all); a bot on none of the known backends is left out.
 
 For IRC (`"backend": "irc"`, the default) the server instead:
 
@@ -329,9 +495,12 @@ vendor, is left out.
 |---|---|
 | `gucefChatHub_IChatBackend.h` | the interface of a chat system: connect, messages for the bot, replies, typing, recordings |
 | `gucefChatHub_CIrcBackend.*`, `gucefChatHub_CMatrixBackend.*` | the two backends |
+| `gucefChatHub_CBackendRegistry.*` | the `backend` and `backends` configuration and the kinds of backend by type |
+| `gucefChatHub_CScopedChatBackend.*` | the account scope of a backend: `scope/account` inside the hub, the plain name towards the chat server |
 | `gucefChatHub_CVoiceCatalogue.*` | the speech engines and their voices, and the mark with which a model switches voice |
 | `gucefChatHub_LlmBot.*` | the bot: conversations, memory, commands, usage limits, voice, jobs on the thread pool |
-| `platform/gucefAGENTIC` | the model APIs |
+| `gucefChatHub_CImageBot.*` | the picture bot: a prompt per message for `image_generate`, its queue and follow-ups |
+| `platform/gucefAGENTIC` | the model APIs, and the gateway (`CModelGateway`) the bots share the model servers through |
 | `gucefChatHub_CCallMedia.*` | the thread of the WebRTC endpoint that calls come in on |
 | `gucefChatHub_CBotCall.*` | one call: its audio into a spoken conversation and the speech back |
 | `gucefChatHub_CAudioCallServer.*` | the web socket a bridge moves the audio of calls over, with bearer authentication |
@@ -340,5 +509,6 @@ vendor, is left out.
 The tests are in `tests/gucefChatHub_TestApp`: the addressing rules, the Matrix backend against a fake Matrix server (login,
 joins, invitations, sync, mentions, answers, typing, recordings, call events), the model APIs, and the bot with voice
 messages and with calls (a simulated caller over UDP: checks, DTLS-SRTP handshake, Opus speech both ways) against fake
-model, recognition and synthesis services. The WebRTC building blocks are tested in `tests/gucefWEB_TestApp`, speech in
+model, recognition and synthesis services, and several backends at once: the same account name on two backends, a bot
+on two backends, wipe and volatile mode per backend, and the slots, turns, priorities, timeout and cancel of the gateway. The WebRTC building blocks are tested in `tests/gucefWEB_TestApp`, speech in
 `tests/gucefSPEECH_TestApp`.

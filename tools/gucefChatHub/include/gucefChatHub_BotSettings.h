@@ -31,6 +31,7 @@
 #endif /* GUCEF_SPEECH_SPEECHTYPES_H ? */
 
 #include "gucefAGENTIC_CIChatModel.h"
+#include "gucefAGENTIC_CModelGateway.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -43,6 +44,7 @@
 #include "gucefAGENTIC_CIAgentSessionStore.h"
 #include "gucefAGENTIC_CIAgentToolProvider.h"
 #include "gucefAGENTIC_CDelegatedTasks.h"
+#include "gucefChatHub_CVolatileAccounts.h"
 #include "gucefChatHub_CSpeakerGate.h"
 
 namespace GUCEFChatHub {
@@ -122,9 +124,19 @@ typedef std::vector< SBotToolSource > TBotToolSourceVector;
 
 /*-------------------------------------------------------------------------*/
 
+/** What kind of bot an entry of the configuration is ("kind") */
+enum EBotKind
+{
+    BOTKIND_LLM = 0,        /**< "llm" (default): a language model answers, CLlmBot */
+    BOTKIND_IMAGE           /**< "image": no language model; what people write is the prompt of a picture tool, CImageBot */
+};
+
+/*-------------------------------------------------------------------------*/
+
 /** One bot: who it is on the chat server, where it answers and which model answers */
 struct SBotSettings
 {
+    EBotKind kind;
     GUCEF::CORE::CString nick;                          /**< its name on the chat server, also the account it logs in with */
     GUCEF::CORE::CString password;
     GUCEF::CORE::CString displayName;                   /**< what the model is, for people: "Claude (Anthropic, claude-opus-5-5)" */
@@ -143,8 +155,14 @@ struct SBotSettings
     GUCEF::AGENTIC::CDelegatedTasksPtr tasks;           /**< longer jobs it can start in the background for people; empty: none */
     GUCEF::CORE::CString::StringVector taskUsers;       /**< the accounts that may start them, in private chats and calls only. Empty: nobody */
     GUCEF::AGENTIC::CIAgentSessionStorePtr sessions;    /**< where conversations are kept across restarts; empty: in memory only */
+    TVolatileAccountsPtr volatileAccounts;              /**< accounts in volatile mode: their turns are not saved in the conversations of rooms; empty: none */
     GUCEF::UInt32 speakerWindowSecs;                    /**< without a speaker gate: how long a CLlmBot::NoteVoiceVerified() counts for the sources that need voice */
     TSpeakerGatePtr speaker;                            /**< the speaker verification of spoken turns; empty: none, and a source that needs voice is offered only after a NoteVoiceVerified() from elsewhere */
+    GUCEF::UInt32 maxWaiting;                           /**< image bot: requests that wait per room while a picture is made; more are refused */
+    GUCEF::UInt32 maxPromptLength;                      /**< image bot: the longest prompt in characters, that of the picture tool */
+    GUCEF::AGENTIC::CModelGatewayPtr gateway;           /**< where the model calls of the bot wait for their turn; empty: they go straight to the model */
+    GUCEF::CORE::CString::StringVector backends;        /**< the names of the backends of the hub the bot logs in to; empty: all */
+    GUCEF::CORE::CString accountScope;                  /**< the account scope of the backend this bot instance is on (CScopedChatBackend); empty: none */
 
     SBotSettings( void );
 };

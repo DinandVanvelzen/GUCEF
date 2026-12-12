@@ -4,8 +4,10 @@
         <ITEM NAME="../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp" TYPE="FILE" />
         <ITEM NAME="../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp" TYPE="FILE" />
         <ITEM NAME="../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp" TYPE="FILE" />
+        <ITEM NAME="../../tools/gucefChatHub/src/gucefChatHub_CImageBot.cpp" TYPE="FILE" />
         <ITEM NAME="../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp" TYPE="FILE" />
         <ITEM NAME="../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp" TYPE="FILE" />
+        <ITEM NAME="../../tools/gucefChatHub/src/gucefChatHub_CMatrixWiper.cpp" TYPE="FILE" />
         <ITEM NAME="../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp" TYPE="FILE" />
         <ITEM NAME="../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp" TYPE="FILE" />
         <ITEM NAME="../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp" TYPE="FILE" />
@@ -13,5 +15,9 @@
         <ITEM NAME="../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp" TYPE="FILE" />
         <ITEM NAME="../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp" TYPE="FILE" />
         <ITEM NAME="../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp" TYPE="FILE" />
+        <ITEM NAME="../../tools/gucefChatHub/src/gucefChatHub_CWipeService.cpp" TYPE="FILE" />
+        <ITEM NAME="../../tools/gucefChatHub/src/gucefChatHub_CVolatileAccounts.cpp" TYPE="FILE" />
+        <ITEM NAME="../../tools/gucefChatHub/src/gucefChatHub_CScopedChatBackend.cpp" TYPE="FILE" />
+        <ITEM NAME="../../tools/gucefChatHub/src/gucefChatHub_CBackendRegistry.cpp" TYPE="FILE" />
     </INCLUDES>
 </PROJECTGENERATOR>

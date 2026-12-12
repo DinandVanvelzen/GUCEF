@@ -72,6 +72,7 @@
 #include "gucefAGENTIC_CAgentTool.h"
 #include "gucefAGENTIC_CAgentSpokenResponder.h"
 #include "gucefChatHub_LlmBot.h"
+#include "gucefChatHub_CScopedChatBackend.h"
 #include "gucefSPEECH_CSpeakerSession.h"
 
 /*-------------------------------------------------------------------------//
@@ -110,7 +111,8 @@ static const char* SpokenRules =
 //-------------------------------------------------------------------------*/
 
 SBotSettings::SBotSettings( void )
-    : nick()
+    : kind( BOTKIND_LLM )
+    , nick()
     , password()
     , displayName()
     , room()
@@ -129,6 +131,11 @@ SBotSettings::SBotSettings( void )
     , sessions()
     , speakerWindowSecs( 120 )
     , speaker()
+    , maxWaiting( 4 )
+    , maxPromptLength( 2000 )
+    , gateway()
+    , backends()
+    , accountScope()
 {
 }
 
@@ -312,13 +319,17 @@ class CSpeechCancelQuery : public WEB::CIHttpClientCancelQuery
 {
     public:
 
-    explicit CSpeechCancelQuery( const SPEECH::TSpeechCancelTokenPtr& token ) : m_token( token ) {}
+    explicit CSpeechCancelQuery( const SPEECH::TSpeechCancelTokenPtr& token ) : m_token( token ), m_other() {}
 
-    virtual bool IsCancelRequested( void ) const GUCEF_VIRTUAL_OVERRIDE { return SPEECH::IsSpeechCancelled( m_token ); }
+    /** Stops when either token is cancelled */
+    CSpeechCancelQuery( const SPEECH::TSpeechCancelTokenPtr& token, const SPEECH::TSpeechCancelTokenPtr& other ) : m_token( token ), m_other( other ) {}
+
+    virtual bool IsCancelRequested( void ) const GUCEF_VIRTUAL_OVERRIDE { return SPEECH::IsSpeechCancelled( m_token ) || SPEECH::IsSpeechCancelled( m_other ); }
 
     private:
 
     SPEECH::TSpeechCancelTokenPtr m_token;
+    SPEECH::TSpeechCancelTokenPtr m_other;
 };
 
 /*-------------------------------------------------------------------------*/
@@ -604,7 +615,14 @@ class CLlmBot::CCallDialog : public SPEECH::ISpokenConversationResponder ,
         CVoiceRequest voiceRequest( *this, request.voices );
         CVoiceMarkFilter filter( delta, &voiceRequest );
         CFilteredAnswerSink filtered( filter );
-        AGENTIC::CToolLoopAgent agent( AGENTIC::CreateChatModel( m_llm ) );
+        // a person listens: the turn goes before typed text in the queue of the model, and an interruption ends its wait
+        CSpeechCancelQuery interrupted( cancel );
+        AGENTIC::CModelCallContext context;
+        context.owner = call->GetCall().conversationKey;
+        context.priority = AGENTIC::MODELCALL_PRIORITY_INTERACTIVE;
+        context.what = "call turn of " + m_bot.m_settings.nick;
+        context.cancel = &interrupted;
+        AGENTIC::CToolLoopAgent agent( AGENTIC::CModelGateway::CreateChatModel( m_bot.m_settings.gateway, m_llm, context ) );
         AGENTIC::CAgentRequest question;
         question.system = request.tools.empty() ? request.system : request.system + ToolRules;
         question.messages = request.turns;
@@ -624,7 +642,7 @@ class CLlmBot::CCallDialog : public SPEECH::ISpokenConversationResponder ,
             m_privateUsed[ turn.id ] = AnyUsed( request.privateTools );
         }
         // a picture made during a call appears in the chat of the call; the backend sends it in the background
-        m_bot.ShowAttachments( call->GetCall().replyTarget, CHATSCOPE_PRIVATE, CORE::CString::Empty, responder.GetResult().attachments );
+        m_bot.ShowAttachments( call->GetCall().replyTarget, CHATSCOPE_PRIVATE, CORE::CString::Empty, responder.GetResult().attachments, call->GetCall().accountId );
         return complete;
     }
 
@@ -931,6 +949,9 @@ CLlmBot::CLlmBot( const SBotSettings& settings                ,
     , m_settings( settings )
     , m_backend( backend )
     , m_calls( GUCEF_NULL )
+    , m_wipe( GUCEF_NULL )
+    , m_volatileSenders()
+    , m_wipedJobs()
     , m_activeCalls()
     , m_overCalls()
     , m_speech( speech )
@@ -1069,7 +1090,12 @@ CLlmBot::AddToolSource( SBotSettings& bot, const SBotToolSource& source )
         if ( llm.maxTokens < 1024 )
             llm.maxTokens = 1024;
         llm.thinking = false;
-        AGENTIC::CIAgentPtr agent( GUCEF_NEW AGENTIC::CToolLoopAgent( AGENTIC::CreateChatModel( llm ) ) );
+        // the lookups of the specialist take their turns at the model of the bot like its other requests
+        AGENTIC::CModelCallContext context;
+        context.owner = "specialist " + bot.nick + " " + source.name;
+        context.priority = AGENTIC::MODELCALL_PRIORITY_TEXT;
+        context.what = "specialist " + source.name + " of " + bot.nick;
+        AGENTIC::CIAgentPtr agent( GUCEF_NEW AGENTIC::CToolLoopAgent( AGENTIC::CModelGateway::CreateChatModel( bot.gateway, llm, context ) ) );
         AGENTIC::TAgentToolProviderVector tools;
         tools.push_back( source.provider );
         const AGENTIC::CAgentToolSettings settings = "web" == source.specialist ? AGENTIC::CAgentToolSettings::WebLookup()
@@ -1172,6 +1198,8 @@ CLlmBot::OnTimer( void )
 {GUCEF_TRACE;
 
     m_backend->Pulse();
+    if ( GUCEF_NULL != m_wipe )
+        m_wipe->Pulse();
 
     // the answers of the model, sent from this thread
     std::vector< SJob > finished;
@@ -1252,6 +1280,10 @@ void
 CLlmBot::OnChatMessage( const SChatMessage& message )
 {GUCEF_TRACE;
 
+    if ( GUCEF_NULL != m_wipe && m_wipe->HandleMessage( message, *m_backend ) )
+        return;
+    if ( CHATSCOPE_PRIVATE != message.scope && !m_settings.volatileAccounts.IsNULL() && m_settings.volatileAccounts->IsVolatile( message.accountId ) )
+        m_volatileSenders[ TurnPrefixOf( message ) ] = message.accountId;
     if ( HandleCommand( message ) )
         return;
 
@@ -1282,6 +1314,137 @@ CLlmBot::SetCallMedia( CCallMedia* media )
 {GUCEF_TRACE;
 
     m_calls = media;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CLlmBot::SetWipeService( CWipeService* wipe )
+{GUCEF_TRACE;
+
+    m_wipe = wipe;
+}
+
+/*-------------------------------------------------------------------------*/
+
+IChatBackend*
+CLlmBot::GetBackend( void ) const
+{
+    return m_backend;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CLlmBot::ForgetAccount( const SWipeSubject& subject, std::map< CORE::CString, UInt32 >& removedTurns, SWipeReport& report )
+{GUCEF_TRACE;
+
+    const CORE::CString account = LowerCase( subject.accountId );
+    const std::string prefix = subject.roomTurnPrefix.STL_String();
+    TConversationMap::iterator i = m_conversations.begin();
+    while ( i != m_conversations.end() )
+    {
+        SConversation& conversation = (*i).second;
+        const CORE::CString key = (*i).first;
+        UInt32 removed = 0;
+        if ( key == subject.privateKey )
+        {
+            removed = (UInt32) ( conversation.history.size() + conversation.pending.size() + conversation.afterAnswer.size() );
+            if ( conversation.busy )
+            {
+                // a request runs in it: what it answers is not kept (m_wipedJobs), the rest goes now
+                conversation.history.clear();
+                conversation.pending.clear();
+                conversation.afterAnswer.clear();
+                conversation.pendingAccount = CORE::CString::Empty;
+                conversation.pendingNick = CORE::CString::Empty;
+                conversation.voice = CORE::CString::Empty;
+                ++i;
+            }
+            else
+            {
+                m_conversations.erase( i++ );
+            }
+        }
+        else
+        {
+            if ( 0 != key.STL_String().compare( 0, 8, "private:" ) )
+            {
+                removed = CWipeService::RemoveTurnsOf( conversation.history, subject.roomTurnPrefix );
+                // what the person wrote while a request ran
+                for ( AGENTIC::TChatMessageVector::iterator p = conversation.pending.begin(); p != conversation.pending.end(); )
+                {
+                    if ( !prefix.empty() && 0 == (*p).content.STL_String().compare( 0, prefix.size(), prefix ) )
+                    {
+                        p = conversation.pending.erase( p );
+                        ++removed;
+                    }
+                    else
+                    {
+                        ++p;
+                    }
+                }
+                if ( LowerCase( conversation.pendingAccount ) == account )
+                {
+                    conversation.pendingAccount = CORE::CString::Empty;
+                    conversation.pendingNick = CORE::CString::Empty;
+                    conversation.pendingVerified = false;
+                }
+                if ( removed > 0 )
+                    Remember( key );
+            }
+            ++i;
+        }
+        if ( removed > 0 )
+        {
+            UInt32& turns = removedTurns[ CWipeService::SessionKeyOf( m_settings.nick, key ) ];
+            if ( removed > turns )
+                turns = removed;
+        }
+    }
+
+    {
+        MT::CScopeMutex lock( m_jobLock );
+        for ( TJobMap::const_iterator j = m_jobs.begin(); j != m_jobs.end(); ++j )
+        {
+            if ( LowerCase( (*j).second.account ) != account )
+                continue;
+            m_wipedJobs.insert( (*j).first );
+            // the mode ended: what is still made for it would reach the server, and the index on disk, after the end
+            if ( subject.volatileEnd )
+                m_silencedJobs.insert( (*j).first );
+        }
+        m_voiceVerifiedAt.erase( account );
+    }
+    for ( std::map< CORE::CString, CORE::CString >::iterator v = m_volatileSenders.begin(); v != m_volatileSenders.end(); )
+    {
+        if ( LowerCase( (*v).second ) == account )
+            m_volatileSenders.erase( v++ );
+        else
+            ++v;
+    }
+    UsageToday( account );
+    for ( TUsageMap::iterator u = m_usage.begin(); u != m_usage.end(); )
+    {
+        if ( LowerCase( (*u).first ) == account )
+            m_usage.erase( u++ );
+        else
+            ++u;
+    }
+    if ( !m_settings.tasks.IsNULL() )
+        report.tasks += m_settings.tasks->RemoveTasksOf( account );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CLlmBot::OnVolatileChanged( const CORE::CString& accountId, bool on )
+{GUCEF_TRACE;
+
+    (void) accountId;
+    // the state file of the background tasks no longer holds the tasks of the account
+    if ( on && !m_settings.tasks.IsNULL() )
+        m_settings.tasks->RewriteState();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1461,7 +1624,7 @@ void
 CLlmBot::ReplyToCaller( const SChatCall& call, const CORE::CString& text )
 {GUCEF_TRACE;
 
-    Reply( call.replyTarget, CHATSCOPE_PRIVATE, CORE::CString::Empty, text );
+    Reply( call.replyTarget, CHATSCOPE_PRIVATE, CORE::CString::Empty, text, call.accountId );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1728,7 +1891,10 @@ CLlmBot::HandleCommand( const SChatMessage& message )
             help += "In a private message I answer everything";
         if ( !m_settings.channels.empty() )
             help += "; in the other rooms only what starts with \"" + m_settings.nick + ":\"";
-        help += ". !reset makes me forget this conversation, !model tells which model I am, !usage how much you used today.";
+        help += ". !reset makes me forget this conversation, !model tells which model I am, !usage how much you used today, "
+                "!status how busy the models are, !stop stops my answer.";
+        if ( GUCEF_NULL != m_wipe )
+            help += " In a private chat, !wipe wipes all your data here at once (and !wipe voiceprint your voiceprint).";
         if ( !m_recognizer.IsNULL() )
             help += " You can also send me a voice message.";
         if ( CanTakeCalls() )
@@ -1753,11 +1919,31 @@ CLlmBot::HandleCommand( const SChatMessage& message )
             }
             ++c;
         }
+        // the requests of the conversation that wait for the model or run
+        {
+            MT::CScopeMutex lock( m_jobLock );
+            for ( TJobMap::iterator j = m_jobs.begin(); j != m_jobs.end(); ++j )
+            {
+                if ( (*j).second.conversationKey == message.conversationKey && !(*j).second.done && !(*j).second.stop.IsNULL() )
+                {
+                    (*j).second.stop->Cancel();
+                    stopped = true;
+                }
+            }
+        }
         if ( stopped )
         {
             Reply( message, "Okay." );
             return true;
         }
+    }
+    if ( "!status" == name )
+    {
+        if ( m_settings.gateway.IsNULL() )
+            Reply( message, "My model calls do not queue here: each goes to the model at once." );
+        else
+            Reply( message, "Model load: " + m_settings.gateway->DescribeLoad() + "." );
+        return true;
     }
     if ( "!reset" == name )
     {
@@ -1821,7 +2007,7 @@ CLlmBot::Ask( const SChatMessage& message )
 
     SConversation& conversation = Conversation( message.conversationKey );
     conversation.roomName = message.roomName;
-    const CORE::CString prefix = CHATSCOPE_PRIVATE == message.scope ? CORE::CString::Empty : message.senderName + ": ";
+    const CORE::CString prefix = CHATSCOPE_PRIVATE == message.scope ? CORE::CString::Empty : TurnPrefixOf( message );
     AGENTIC::CChatMessage turn;
     turn.role = "user";
     turn.content = prefix + message.text;
@@ -2182,7 +2368,7 @@ CLlmBot::ToolsFor( const CORE::CString& accountId, bool accountVerified, EChatSc
             continue;
         for ( size_t u=0; u<source.users.size(); ++u )
         {
-            if ( "*" == source.users[ u ] || LowerCase( source.users[ u ] ) == account )
+            if ( AccountMatches( source.users[ u ], account ) )
             {
                 if ( source.localModelOnly && !localModel )
                 {
@@ -2223,7 +2409,7 @@ CLlmBot::ToolsFor( const CORE::CString& accountId, bool accountVerified, EChatSc
     {
         for ( size_t u=0; u<m_settings.taskUsers.size(); ++u )
         {
-            if ( LowerCase( m_settings.taskUsers[ u ] ) == account )
+            if ( AccountMatches( m_settings.taskUsers[ u ], account ) )
             {
                 CORE::CString::StringMap origin;
                 origin[ "bot" ] = m_settings.nick;
@@ -2278,7 +2464,7 @@ CLlmBot::ReportTask( const AGENTIC::CDelegatedTask& task )
         text += "\n\nWhat the agent reports (its own words, check before relying on them):\n" + task.report;
     if ( !task.changes.IsNULLOrEmpty() )
         text += "\n\nChanges it made in its own copy, not applied anywhere:\n" + task.changes;
-    Reply( (*target).second, CHATSCOPE_PRIVATE, CORE::CString::Empty, text );
+    Reply( (*target).second, CHATSCOPE_PRIVATE, CORE::CString::Empty, text, task.owner );
 
     // remembered as written after content from outside: a later request with tools that change things does not see it
     AGENTIC::CChatMessage turn;
@@ -2338,8 +2524,20 @@ void
 CLlmBot::Remember( const CORE::CString& conversationKey )
 {GUCEF_TRACE;
 
-    if ( !m_settings.sessions.IsNULL() )
-        m_settings.sessions->Save( m_settings.nick + "\n" + conversationKey, Conversation( conversationKey ).history );
+    if ( m_settings.sessions.IsNULL() )
+        return;
+    const AGENTIC::TChatMessageVector& history = Conversation( conversationKey ).history;
+    // a room is shared: the turns of accounts in volatile mode stay out of what is kept
+    if ( !m_volatileSenders.empty() && !m_settings.volatileAccounts.IsNULL() && 0 != conversationKey.STL_String().compare( 0, 8, "private:" ) )
+    {
+        AGENTIC::TChatMessageVector kept( history );
+        for ( std::map< CORE::CString, CORE::CString >::const_iterator v = m_volatileSenders.begin(); v != m_volatileSenders.end(); ++v )
+            if ( m_settings.volatileAccounts->IsVolatile( (*v).second ) )
+                CWipeService::RemoveTurnsOf( kept, (*v).first );
+        m_settings.sessions->Save( m_settings.nick + "\n" + conversationKey, kept );
+        return;
+    }
+    m_settings.sessions->Save( m_settings.nick + "\n" + conversationKey, history );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2382,6 +2580,7 @@ CLlmBot::StartJob( const CORE::CString& conversationKey ,
         job.account = message.accountId;
         job.system = system;
         job.cancel = m_stopping;
+        job.stop = SPEECH::MakeSpeechCancelToken();
         job.turns = AlternatingTurns( conversation.history );
         // a voice message is scored before the tools are chosen: RunJob does that with the recording
         job.toolsAfterSpeakerCheck = message.hasAudio;
@@ -2391,7 +2590,7 @@ CLlmBot::StartJob( const CORE::CString& conversationKey ,
                                   false, VOICECHECK_NONE, &job.privateTools );
         job.hasAudio = message.hasAudio;
         job.audio = message.audio;
-        job.turnPrefix = CHATSCOPE_PRIVATE == message.scope ? CORE::CString::Empty : message.senderName + ": ";
+        job.turnPrefix = CHATSCOPE_PRIVATE == message.scope ? CORE::CString::Empty : TurnPrefixOf( message );
         ++m_jobsRunning;
     }
     m_backend->SendTyping( message.replyTarget, true );
@@ -2494,7 +2693,7 @@ void
 CLlmBot::FinishBackgroundCall( const SBackgroundCall& finished )
 {GUCEF_TRACE;
 
-    ShowAttachments( finished.replyTarget, CHATSCOPE_PRIVATE, CORE::CString::Empty, finished.attachments );
+    ShowAttachments( finished.replyTarget, CHATSCOPE_PRIVATE, CORE::CString::Empty, finished.attachments, CORE::CString::Empty );
 
     const CORE::CString took = CORE::UInt32ToString( finished.tookSecs ) + " seconds";
     CORE::CString text;
@@ -2506,7 +2705,7 @@ CLlmBot::FinishBackgroundCall( const SBackgroundCall& finished )
     else
         text = "Your picture is ready, it is in our chat. It took " + took + ".";
     // the reason of a failure is read, not listened to
-    Reply( finished.replyTarget, CHATSCOPE_PRIVATE, CORE::CString::Empty, finished.worked ? text : text + "\n" + finished.result );
+    Reply( finished.replyTarget, CHATSCOPE_PRIVATE, CORE::CString::Empty, finished.worked ? text : text + "\n" + finished.result, CORE::CString::Empty );
 
     // the arguments of a call that a request with a private source started can hold what that source returned
     AGENTIC::CChatMessage turn;
@@ -2539,6 +2738,7 @@ CLlmBot::RunJob( UInt32 jobId )
     SChatAudio audio;
     CORE::CString turnPrefix;
     SPEECH::TSpeechCancelTokenPtr cancel;
+    SPEECH::TSpeechCancelTokenPtr stop;
     {
         MT::CScopeMutex lock( m_jobLock );
         TJobMap::iterator i = m_jobs.find( jobId );
@@ -2547,6 +2747,7 @@ CLlmBot::RunJob( UInt32 jobId )
             --m_jobsRunning;
             return false;
         }
+        stop = (*i).second.stop;
         system = (*i).second.system;
         turns = (*i).second.turns;
         tools = (*i).second.tools;
@@ -2635,16 +2836,22 @@ CLlmBot::RunJob( UInt32 jobId )
     }
     if ( heard )
     {
-        AGENTIC::CToolLoopAgent agent( AGENTIC::CreateChatModel( m_settings.llm ) );
         AGENTIC::CAgentRequest question;
         question.system = tools.empty() ? system : system + ToolRules;
         question.messages = turns;
         question.tools = tools;
         AGENTIC::CAgentRun run;
         run.maxDurationInMs = m_settings.llm.timeoutInMs;
-        // the bot stops: no model request or tool call is started any more, and tool calls that heed it end
-        CSpeechCancelQuery stopping( cancel );
+        // the bot stops, or !stop in the conversation: no model request or tool call is started any more, a wait for the
+        // model ends, and tool calls that heed it end
+        CSpeechCancelQuery stopping( cancel, stop );
         run.SetOuterCancelQuery( &stopping );
+        AGENTIC::CModelCallContext context;
+        context.owner = conversationKey;
+        context.priority = AGENTIC::MODELCALL_PRIORITY_TEXT;
+        context.what = "request of " + m_settings.nick;
+        context.cancel = &run;
+        AGENTIC::CToolLoopAgent agent( AGENTIC::CModelGateway::CreateChatModel( m_settings.gateway, m_settings.llm, context ) );
         AGENTIC::CAgentResult answer;
         if ( agent.Run( question, run, GUCEF_NULL, answer ) )
             result.answer = answer.answer;
@@ -2680,13 +2887,28 @@ CLlmBot::FinishJob( SJob& job )
     m_backend->SendTyping( job.replyTarget, false );
     SConversation& conversation = Conversation( job.conversationKey );
     conversation.busy = false;
+    // the person was wiped while the request ran: the answer is still given, but nothing of it is kept; at the end of
+    // volatile mode it is not even posted
+    const bool forget = m_wipedJobs.erase( job.id ) > 0;
+    bool silent = false;
+    {
+        MT::CScopeMutex lock( m_jobLock );
+        silent = m_silencedJobs.erase( job.id ) > 0;
+    }
+    if ( silent )
+    {
+        GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "gucefChatHub: Bot " + m_settings.nick + ": an answer is not posted: the volatile mode of the account ended while it was made" );
+        job.result.answer = CORE::CString::Empty;
+        job.attachments.clear();
+    }
 
     const UInt64 tokens = (UInt64) job.result.inputTokens + job.result.outputTokens;
     UsageToday( job.account );
-    m_usage[ job.account ] += tokens;
+    if ( !forget )
+        m_usage[ job.account ] += tokens;
 
     // what was heard is what the conversation remembers
-    if ( job.hasAudio && !job.transcript.IsNULLOrEmpty() && !conversation.history.empty() && "user" == conversation.history.back().role )
+    if ( !forget && job.hasAudio && !job.transcript.IsNULLOrEmpty() && !conversation.history.empty() && "user" == conversation.history.back().role )
         conversation.history.back().content = job.turnPrefix + job.transcript;
 
     if ( !job.result.answer.IsNULLOrEmpty() )
@@ -2712,27 +2934,42 @@ CLlmBot::FinishJob( SJob& job )
         // an answer that used a private source is posted to the person, but not kept
         turn.content = AnyUsed( job.privateTools ) ? PrivateAnswerPlaceholder() : job.result.answer;
         turn.fromOutside = job.readOutside;
-        conversation.history.push_back( turn );
+        if ( !forget )
+            conversation.history.push_back( turn );
         if ( job.hasAudio && m_speech.echoTranscript && !job.transcript.IsNULLOrEmpty() )
-            Reply( job.replyTarget, job.scope, job.replyNick, "I heard: " + job.transcript );
-        Reply( job.replyTarget, job.scope, job.replyNick, job.result.answer );
-        ShowAttachments( job.replyTarget, job.scope, job.replyNick, job.attachments );
+            Reply( job.replyTarget, job.scope, job.replyNick, "I heard: " + job.transcript, job.account );
+        Reply( job.replyTarget, job.scope, job.replyNick, job.result.answer, job.account );
+        ShowAttachments( job.replyTarget, job.scope, job.replyNick, job.attachments, job.account );
+    }
+    else
+    if ( silent )
+    {
+        if ( !forget && !conversation.history.empty() && "user" == conversation.history.back().role )
+            conversation.history.pop_back();
     }
     else
     {
         // what was made is shown, also when the model could not finish its answer
-        ShowAttachments( job.replyTarget, job.scope, job.replyNick, job.attachments );
-        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "gucefChatHub: Bot " + m_settings.nick + " got no answer: " + job.result.error );
+        ShowAttachments( job.replyTarget, job.scope, job.replyNick, job.attachments, job.account );
+        // the reason can echo what was asked: not in the log for an account in volatile mode
+        const bool volatileAccount = !m_settings.volatileAccounts.IsNULL() && m_settings.volatileAccounts->IsVolatile( job.account );
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "gucefChatHub: Bot " + m_settings.nick + " got no answer" +
+                           ( volatileAccount ? CORE::CString( " (the reason is not logged: volatile mode)" ) : ": " + job.result.error ) );
         // the question stays out of the memory, so a conversation keeps taking turns
-        if ( !conversation.history.empty() && "user" == conversation.history.back().role )
+        if ( !forget && !conversation.history.empty() && "user" == conversation.history.back().role )
             conversation.history.pop_back();
+        if ( SPEECH::IsSpeechCancelled( job.stop ) )
+        {
+            GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "gucefChatHub: Bot " + m_settings.nick + ": a request was stopped with !stop" );
+        }
+        else
         if ( job.result.refused )
-            Reply( job.replyTarget, job.scope, job.replyNick, "Sorry, I can't help with that one." );
+            Reply( job.replyTarget, job.scope, job.replyNick, "Sorry, I can't help with that one.", job.account );
         else
         if ( job.hasAudio && job.transcript.IsNULLOrEmpty() )
-            Reply( job.replyTarget, job.scope, job.replyNick, "Sorry, " + job.result.error + "." );
+            Reply( job.replyTarget, job.scope, job.replyNick, "Sorry, " + job.result.error + ".", job.account );
         else
-            Reply( job.replyTarget, job.scope, job.replyNick, "Sorry, I could not get an answer from " + m_settings.displayName + ": " + job.result.error );
+            Reply( job.replyTarget, job.scope, job.replyNick, "Sorry, I could not get an answer from " + m_settings.displayName + ": " + job.result.error, job.account );
     }
 
     // what ended in the background while the request ran follows its answer
@@ -2772,16 +3009,17 @@ void
 CLlmBot::ShowAttachments( const CORE::CString& target                       ,
                           EChatScope scope                                  ,
                           const CORE::CString& nick                         ,
-                          const AGENTIC::TAgentAttachmentVector& attachments )
+                          const AGENTIC::TAgentAttachmentVector& attachments ,
+                          const CORE::CString& account                      )
 {GUCEF_TRACE;
 
     if ( attachments.empty() || !m_backend->IsReady() )
         return;
     bool shown = true;
     for ( size_t i=0; i<attachments.size(); ++i )
-        shown = m_backend->SendImage( target, attachments[ i ].mimeType, attachments[ i ].data, attachments[ i ].description ) && shown;
+        shown = m_backend->SendImage( target, attachments[ i ].mimeType, attachments[ i ].data, attachments[ i ].description, account ) && shown;
     if ( !shown )
-        Reply( target, scope, nick, "(I made a picture, but " + m_backend->GetSystemName() + " cannot show it here.)" );
+        Reply( target, scope, nick, "(I made a picture, but " + m_backend->GetSystemName() + " cannot show it here.)", account );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2790,18 +3028,27 @@ void
 CLlmBot::Reply( const SChatMessage& to, const CORE::CString& text )
 {GUCEF_TRACE;
 
-    Reply( to.replyTarget, to.scope, CHATSCOPE_PRIVATE == to.scope ? CORE::CString::Empty : to.senderName, text );
+    Reply( to.replyTarget, to.scope, CHATSCOPE_PRIVATE == to.scope ? CORE::CString::Empty : to.senderName, text, to.accountId );
 }
 
 /*-------------------------------------------------------------------------*/
 
 void
-CLlmBot::Reply( const CORE::CString& target, EChatScope scope, const CORE::CString& nick, const CORE::CString& text )
+CLlmBot::Reply( const CORE::CString& target, EChatScope scope, const CORE::CString& nick, const CORE::CString& text, const CORE::CString& account )
 {GUCEF_TRACE;
 
     if ( !m_backend->IsReady() )
         return;
-    m_backend->SendReply( target, scope, nick, text );
+    m_backend->SendReply( target, scope, nick, text, account );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CLlmBot::TurnPrefixOf( const SChatMessage& message ) const
+{GUCEF_TRACE;
+
+    return CWipeService::RoomTurnPrefix( m_settings.accountScope, message.senderName, message.accountId, message.accountVerified );
 }
 
 /*-------------------------------------------------------------------------*/

@@ -315,6 +315,17 @@ PulseUntil( CMatrixBackend& backend, TCondition condition, UInt32 timeoutInMs )
 
 /*-------------------------------------------------------------------------*/
 
+/** What an account in volatile mode does in a room of the bot that is not for the bot: a message, an edit, a reaction; and bob */
+const char* SyncOfVolatileAccount =
+    "{\"next_batch\":\"s3\",\"rooms\":{\"join\":{"
+    "\"!fam:test.local\":{\"timeline\":{\"events\":["
+    "{\"type\":\"m.room.message\",\"sender\":\"@alice:test.local\",\"event_id\":\"$v1\",\"content\":{\"msgtype\":\"m.text\",\"body\":\"not for the bot\"}},"
+    "{\"type\":\"m.room.message\",\"sender\":\"@alice:test.local\",\"event_id\":\"$v2\",\"content\":{\"msgtype\":\"m.text\",\"body\":\"* edited\","
+    "\"m.relates_to\":{\"rel_type\":\"m.replace\",\"event_id\":\"$v1\"}}},"
+    "{\"type\":\"m.reaction\",\"sender\":\"@alice:test.local\",\"event_id\":\"$v3\",\"content\":{\"m.relates_to\":{\"rel_type\":\"m.annotation\",\"event_id\":\"$8\",\"key\":\"+1\"}}},"
+    "{\"type\":\"m.room.message\",\"sender\":\"@bob:test.local\",\"event_id\":\"$v4\",\"content\":{\"msgtype\":\"m.text\",\"body\":\"bob talks\"}}"
+    "]}}}}}";
+
 const char* SyncWithEvents =
     "{\"next_batch\":\"s2\",\"rooms\":{\"join\":{"
     // the room of the bot: a message, a mention of someone else, its own message, a recording, an edit
@@ -481,8 +492,10 @@ PerformChatHubMatrixTests( void )
 
             CORE::CString::StringVector otherBots;
             CCollectingSink sink;
+            CMatrixEventIndex index( CORE::CString::Empty );
             CMatrixBackend backend( TestBot(), TestServer( http.GetUrl() ), otherBots, ThreadPoolName );
             backend.SetSink( &sink );
+            backend.SetEventIndex( &index );
             ASSERT_TRUE( backend.Connect() );
 
             // logged in, joined, and the state of the rooms learned
@@ -523,8 +536,8 @@ PerformChatHubMatrixTests( void )
 
             // answers: in a room with the name of the person and a mention of them, in a chat of two plain
             backend.SendTyping( "!own:test.local", true );
-            backend.SendReply( "!own:test.local", CHATSCOPE_OWN_ROOM, "alice", "hi \"there\"" );
-            backend.SendReply( "!inv:test.local", CHATSCOPE_PRIVATE, "carol", "plain answer" );
+            backend.SendReply( "!own:test.local", CHATSCOPE_OWN_ROOM, "alice", "hi \"there\"", "alice" );
+            backend.SendReply( "!inv:test.local", CHATSCOPE_PRIVATE, "carol", "plain answer", "carol" );
             ASSERT_TRUE( PulseUntil( backend, [&matrix]() { return matrix.SentCount() >= 2 && matrix.Typing() >= 1; }, 15000 ) );
             const CORE::CString first = matrix.Sent( 0 );
             ASSERT_TRUE( Contains( first, "!own:test.local" ) || Contains( first, "%21own%3Atest.local" ) );
@@ -554,8 +567,8 @@ PerformChatHubMatrixTests( void )
             const unsigned char png[ 24 ] = { 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, 'I', 'H', 'D', 'R', 0, 0, 4, 0, 0, 0, 3, 0 };
             CORE::CDynamicBuffer picture;
             picture.CopyFrom( sizeof( png ), png );
-            ASSERT_TRUE( backend.SendImage( "!inv:test.local", "image/png", picture, "a red fox" ) );
-            ASSERT_FALSE( backend.SendImage( "!inv:test.local", "image/png", CORE::CDynamicBuffer(), "nothing" ) );
+            ASSERT_TRUE( backend.SendImage( "!inv:test.local", "image/png", picture, "a red fox", "carol" ) );
+            ASSERT_FALSE( backend.SendImage( "!inv:test.local", "image/png", CORE::CDynamicBuffer(), "nothing", "carol" ) );
             ASSERT_TRUE( PulseUntil( backend, [&matrix]() { return matrix.SentCount() >= 6; }, 15000 ) );
             ASSERT_TRUE( matrix.Upload( 0 ) == "image/png 24" );
             const CORE::CString image = matrix.Sent( 5 );
@@ -563,6 +576,46 @@ PerformChatHubMatrixTests( void )
             ASSERT_TRUE( Contains( image, "\"msgtype\":\"m.image\"" ) && Contains( image, "\"url\":\"mxc://test.local/pic1\"" ) );
             ASSERT_TRUE( Contains( image, "\"body\":\"a red fox\"" ) && Contains( image, "\"filename\":\"picture.png\"" ) );
             ASSERT_TRUE( Contains( image, "\"mimetype\":\"image/png\",\"size\":24,\"w\":1024,\"h\":768" ) );
+
+            // what the bot posted is in the index with the account it answered: call events and typing are not.
+            // The server has the last message before the backend has its reply, so wait for the entry
+            ASSERT_TRUE( PulseUntil( backend, [&index]() { return index.GetCount() >= 3; }, 15000 ) );
+            TMatrixPostedEventVector forAlice = index.EntriesOf( "alice" );
+            ASSERT_TRUE( 1 == forAlice.size() && forAlice[ 0 ].roomId == "!own:test.local" && forAlice[ 0 ].eventId == "$sent" && forAlice[ 0 ].bot == "bot" );
+            TMatrixPostedEventVector forCarol = index.EntriesOf( "carol" );
+            ASSERT_TRUE( 2 == forCarol.size() );
+            if ( 2 == forCarol.size() )
+                ASSERT_TRUE( forCarol[ 0 ].mediaUri.IsNULLOrEmpty() && forCarol[ 1 ].mediaUri == "mxc://test.local/pic1" && forCarol[ 1 ].roomId == "!inv:test.local" );
+            ASSERT_TRUE( 3 == index.GetCount() );
+            ASSERT_TRUE( backend.IsPrivateChat( "!inv:test.local" ) && !backend.IsPrivateChat( "!own:test.local" ) );
+
+            // a picture and an answer in a room are noted for the account the bot says they are for, not for whoever
+            // addressed the bot last there (alice); an account of another server is mentioned by its own id
+            backend.SendImage( "!own:test.local", "image/png", picture, "for dave", "dave" );
+            backend.SendReply( "!own:test.local", CHATSCOPE_OWN_ROOM, "eve", "hi eve", "@eve:other.example" );
+            ASSERT_TRUE( PulseUntil( backend, [&index]() { return index.GetCount() >= 5; }, 15000 ) );
+            ASSERT_TRUE( 1 == index.EntriesOf( "dave" ).size() && 1 == index.EntriesOf( "alice" ).size() );
+            ASSERT_TRUE( 1 == index.EntriesOf( "@eve:other.example" ).size() && index.EntriesOf( "eve" ).empty() );
+            ASSERT_TRUE( PulseUntil( backend, [&matrix]() { return matrix.SentCount() >= 8; }, 15000 ) );
+            ASSERT_TRUE( Contains( matrix.Sent( 6 ) + matrix.Sent( 7 ), "\"m.mentions\":{\"user_ids\":[\"@eve:other.example\"]}" ) );
+
+            // every event of an account in volatile mode in a room of the bot is noted for the end of the mode: also
+            // what is not for the bot, edits and reactions; nothing of other accounts
+            SVolatileSettings volatileSettings;
+            volatileSettings.enabled = true;
+            TVolatileAccountsPtr volatileAccounts( GUCEF_NEW CVolatileAccounts( volatileSettings ) );
+            ASSERT_TRUE( volatileAccounts->Activate( "alice" ) );
+            index.SetVolatileAccounts( volatileAccounts );
+            const size_t messagesBefore = sink.MessageCount();
+            matrix.Queue( SyncOfVolatileAccount );
+            ASSERT_TRUE( PulseUntil( backend, [&index]() { return index.VolatileEntriesOf( "alice", true ).size() >= 3; }, 15000 ) );
+            TMatrixPostedEventVector noted = index.VolatileEntriesOf( "alice", true );
+            ASSERT_TRUE( 3 == noted.size() );
+            if ( 3 == noted.size() )
+                ASSERT_TRUE( noted[ 0 ].eventId == "$v1" && noted[ 1 ].eventId == "$v2" && noted[ 2 ].eventId == "$v3" && noted[ 2 ].roomId == "!fam:test.local" );
+            ASSERT_TRUE( index.VolatileEntriesOf( "bob", true ).empty() );
+            ASSERT_TRUE( messagesBefore == sink.MessageCount() );
+            index.SetVolatileAccounts( TVolatileAccountsPtr() );
 
             // the recording
             CORE::CDynamicBuffer bytes;

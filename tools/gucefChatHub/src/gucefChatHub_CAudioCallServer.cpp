@@ -79,6 +79,7 @@
 
 #include "gucefChatHub_CMatrixBackend.h"
 #include "gucefChatHub_CAudioCallServer.h"
+#include "gucefChatHub_CScopedChatBackend.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -170,6 +171,8 @@ SAudioCallSettings::SAudioCallSettings( void )
     , tokenFile()
     , tokenFileMode( "mounted-secret" )
     , serverName()
+    , accountScope()
+    , otherScopes()
     , accountsVerified( true )
     , startTimeoutInMs( 10000 )
 {GUCEF_TRACE;
@@ -604,6 +607,19 @@ CAudioCallServer::StartCall( SSession& session, const CORE::CDataNode& message )
     call.senderName = call.accountId;
     call.accountVerified = m_settings.accountsVerified;
     call.conversationKey = ConversationKeyOf( call.accountId );
+    // the backend with the empty scope passes ids as they are: one that looks like an account of another backend is
+    // refused, as CScopedChatBackend does for the messages of that backend
+    if ( m_settings.accountScope.IsNULLOrEmpty() &&
+         ( CollidesWithScopes( m_settings.otherScopes, call.accountId ) || CollidesWithScopes( m_settings.otherScopes, call.conversationKey ) ) )
+    {
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "gucefChatHub: An audio call is refused: its account looks like one of another backend" );
+        SendError( session, "bad_user", "that user is not one of this backend" );
+        EndSession( connectionId, true, CORE::CString::Empty );
+        return;
+    }
+    // the call is one of an account of the backend the socket belongs to, as that backend hands its accounts to the bots
+    call.accountId = ScopedAccountId( m_settings.accountScope, call.accountId );
+    call.conversationKey = ScopedConversationKey( m_settings.accountScope, call.conversationKey );
     call.replyTarget = room;
 
     CBotCall* botCall = bot->OpenAudioCall( call, problem );

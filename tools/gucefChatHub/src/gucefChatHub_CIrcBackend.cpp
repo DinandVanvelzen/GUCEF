@@ -407,6 +407,7 @@ CIrcBackend::OnMessage( const COM::CIrcMessageEventData& data )
         return;
 
     message.scope = isRoom ? CHATSCOPE_OWN_ROOM : CHATSCOPE_SHARED_ROOM;
+    message.addressed = addressed;
     message.conversationKey = LowerCase( data.target );
     message.replyTarget = data.target;
     message.roomName = data.target;
@@ -420,8 +421,12 @@ void
 CIrcBackend::SendReply( const CORE::CString& replyTarget ,
                         EChatScope scope                 ,
                         const CORE::CString& addressee   ,
-                        const CORE::CString& text        )
+                        const CORE::CString& text        ,
+                        const CORE::CString& forAccount  )
 {GUCEF_TRACE;
+
+    // IRC keeps nothing the hub could remove: whom a line answers is not noted
+    (void) forAccount;
 
     if ( !m_irc.IsRegistered() )
         return;

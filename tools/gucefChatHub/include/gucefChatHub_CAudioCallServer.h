@@ -72,6 +72,8 @@ struct SAudioCallSettings
     GUCEF::CORE::CString tokenFileMode;     /**< "mounted-secret": a read only secret volume, checked as CORE::ReadMountedSecretFile() does;
                                                  "owner-only": the file is made when it is missing and only its owner can read it */
     GUCEF::CORE::CString serverName;        /**< the Matrix server of the accounts: "@alice:server" is the account "alice" (CMatrixBackend::AccountOf()) */
+    GUCEF::CORE::CString accountScope;      /**< the account scope of the backend the accounts are of (CScopedChatBackend); empty: none */
+    GUCEF::CORE::CString::StringVector otherScopes;     /**< the scopes of the other backends: with the empty accountScope a call of an account that looks like one of them is refused */
     bool accountsVerified;                  /**< the transport vouches for the account of a call, as a chat server does (SChatCall::accountVerified) */
     GUCEF::UInt32 startTimeoutInMs;         /**< a client that does not send "start" within this time is dropped */
 

@@ -81,6 +81,10 @@ GUCEF_OSMAIN_BEGIN
         PerformChatHubMatrixTests();
         PerformChatHubVoiceTests();
         PerformChatHubAudioCallTests();
+        PerformChatHubImageTests();
+        PerformChatHubWipeTests();
+        PerformChatHubVolatileTests();
+        PerformChatHubMultiBackendTests();
 
         CORE::CLogStreamScope::FlushLogs();
 

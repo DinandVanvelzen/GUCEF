@@ -12,15 +12,22 @@
 # Configuration for module: gucefChatHub
 
 set( HEADER_FILES 
+  include/gucefChatHub_BackendPlugin.h
   include/gucefChatHub_BotSettings.h
   include/gucefChatHub_CAudioCallServer.h
+  include/gucefChatHub_CBackendRegistry.h
   include/gucefChatHub_CBotCall.h
   include/gucefChatHub_CCallMedia.h
+  include/gucefChatHub_CImageBot.h
   include/gucefChatHub_CIrcBackend.h
   include/gucefChatHub_CMatrixBackend.h
+  include/gucefChatHub_CMatrixWiper.h
+  include/gucefChatHub_CScopedChatBackend.h
   include/gucefChatHub_CSpeakerGate.h
   include/gucefChatHub_CVoiceCatalogue.h
   include/gucefChatHub_CVoiceprintStore.h
+  include/gucefChatHub_CVolatileAccounts.h
+  include/gucefChatHub_CWipeService.h
   include/gucefChatHub_IChatBackend.h
   include/gucefChatHub_LlmBot.h
   include/gucefChatHub_SpeakerSetup.h
@@ -29,13 +36,19 @@ set( HEADER_FILES
 
 set( SOURCE_FILES 
   src/gucefChatHub_CAudioCallServer.cpp
+  src/gucefChatHub_CBackendRegistry.cpp
   src/gucefChatHub_CBotCall.cpp
   src/gucefChatHub_CCallMedia.cpp
+  src/gucefChatHub_CImageBot.cpp
   src/gucefChatHub_CIrcBackend.cpp
   src/gucefChatHub_CMatrixBackend.cpp
+  src/gucefChatHub_CMatrixWiper.cpp
+  src/gucefChatHub_CScopedChatBackend.cpp
   src/gucefChatHub_CSpeakerGate.cpp
   src/gucefChatHub_CVoiceCatalogue.cpp
   src/gucefChatHub_CVoiceprintStore.cpp
+  src/gucefChatHub_CVolatileAccounts.cpp
+  src/gucefChatHub_CWipeService.cpp
   src/gucefChatHub_IChatBackend.cpp
   src/gucefChatHub_LlmBot.cpp
   src/gucefChatHub_SpeakerSetup.cpp

@@ -348,6 +348,8 @@ CMatrixBackend::CMatrixBackend( const SBotSettings& settings                    
     , m_inbox()
     , m_outbox()
     , m_nextTransactionId( 1 )
+    , m_index( GUCEF_NULL )
+    , m_privateChatAccounts()
 {GUCEF_TRACE;
 
     std::string url = m_server.homeserverUrl.STL_String();
@@ -636,6 +638,7 @@ CMatrixBackend::Classify( const CORE::CString& roomId                       ,
 
     message = SChatMessage();
     message.scope = scope;
+    message.addressed = CHATSCOPE_PRIVATE != scope && ( addressed || mentionsMe );
     message.text = isAudio ? CORE::CString::Empty : body;
     message.senderName = localPart;
     message.accountId = AccountOf( sender, m_server.serverName );
@@ -643,6 +646,13 @@ CMatrixBackend::Classify( const CORE::CString& roomId                       ,
     message.replyTarget = roomId;
     message.roomName = CHATSCOPE_PRIVATE == scope ? CORE::CString::Empty : roomName;
     message.conversationKey = CHATSCOPE_PRIVATE == scope ? CORE::CString( PrivateKeyPrefix ) + message.accountId : roomId;
+
+    // whom the answers in a private chat are for, for the index of posted messages
+    if ( CHATSCOPE_PRIVATE == scope )
+    {
+        MT::CScopeMutex lock( m_lock );
+        m_privateChatAccounts[ roomId ] = message.accountId;
+    }
     return true;
 }
 
@@ -877,6 +887,21 @@ CMatrixBackend::HandleEvent( const CORE::CString& roomId, const CORE::CDataNode&
     const CORE::CString type = NodeText( event, "type" );
     const CORE::CString sender = NodeText( event, "sender" );
 
+    // what an account in volatile mode says, edits, reactions and messages for others included, is noted (in memory
+    // only) so that the end of the mode redacts exactly those events; the index leaves out every other account
+    if ( GUCEF_NULL != m_index && !sender.IsNULLOrEmpty() && "m.room.redaction" != type && GUCEF_NULL == event.FindChild( "state_key" ) &&
+         GUCEF_NULL == event.GetAttribute( CORE::CString( "state_key" ) ) )
+    {
+        CORE::CString myUserId;
+        {
+            MT::CScopeMutex lock( m_lock );
+            myUserId = m_userId;
+        }
+        const CORE::CString eventId = NodeText( event, "event_id" );
+        if ( sender != myUserId && !eventId.IsNULLOrEmpty() )
+            m_index->RecordOwn( AccountOf( sender, m_server.serverName ), roomId, eventId );
+    }
+
     if ( "m.room.member" == type )
     {
         // the members of a room, for telling a chat of two from a room
@@ -949,6 +974,7 @@ CMatrixBackend::HandleEvent( const CORE::CString& roomId, const CORE::CDataNode&
     SChatMessage message;
     if ( !Classify( roomId, sender, NodeText( *content, "body" ), mentions, isAudio, message ) )
         return;
+    message.eventId = NodeText( event, "event_id" );
 
     if ( isAudio )
     {
@@ -1065,7 +1091,8 @@ void
 CMatrixBackend::SendReply( const CORE::CString& replyTarget ,
                            EChatScope scope                 ,
                            const CORE::CString& addressee   ,
-                           const CORE::CString& text        )
+                           const CORE::CString& text        ,
+                           const CORE::CString& forAccount  )
 {GUCEF_TRACE;
 
     SOutgoing item;
@@ -1078,13 +1105,17 @@ CMatrixBackend::SendReply( const CORE::CString& replyTarget ,
     if ( CHATSCOPE_PRIVATE != scope && !addressee.IsNULLOrEmpty() )
     {
         body = addressee + ": " + body;
-        // a mention puts the message in the notifications of the person
+        // a mention puts the message in the notifications of the person: the account asked, of this server or another
         MT::CScopeMutex lock( m_lock );
         const std::string::size_type colon = m_userId.STL_String().find( ':' );
+        if ( !forAccount.IsNULLOrEmpty() && '@' == forAccount.STL_String()[ 0 ] )
+            item.mentionUserId = forAccount;
+        else
         if ( std::string::npos != colon )
-            item.mentionUserId = "@" + addressee + m_userId.STL_String().substr( colon );
+            item.mentionUserId = "@" + ( forAccount.IsNULLOrEmpty() ? addressee : forAccount ) + m_userId.STL_String().substr( colon );
     }
     item.text = body;
+    item.account = AnsweredAccount( replyTarget, forAccount );
     QueueOutgoing( item );
 }
 
@@ -1156,6 +1187,7 @@ CMatrixBackend::HandleCallEvent( const CORE::CString& roomId, const CORE::CStrin
     if ( item.call.offerSdp.IsNULLOrEmpty() )
         return;
     MT::CScopeMutex lock( m_lock );
+    m_privateChatAccounts[ roomId ] = item.call.accountId;
     m_callInbox.push_back( item );
 }
 
@@ -1215,7 +1247,8 @@ bool
 CMatrixBackend::SendImage( const CORE::CString& replyTarget         ,
                            const CORE::CString& mimeType            ,
                            const CORE::CDynamicBuffer& bytes        ,
-                           const CORE::CString& description         )
+                           const CORE::CString& description         ,
+                           const CORE::CString& forAccount          )
 {GUCEF_TRACE;
 
     if ( mimeType.IsNULLOrEmpty() || 0 == bytes.GetDataSize() )
@@ -1227,6 +1260,7 @@ CMatrixBackend::SendImage( const CORE::CString& replyTarget         ,
     item.text = description;
     item.imageMimeType = mimeType;
     item.imageBytes = bytes;
+    item.account = AnsweredAccount( replyTarget, forAccount );
     QueueOutgoing( item );
     return true;
 }
@@ -1291,7 +1325,7 @@ CMatrixBackend::QueueOutgoing( const SOutgoing& item )
 /*-------------------------------------------------------------------------*/
 
 bool
-CMatrixBackend::SendOutgoing( const SOutgoing& item )
+CMatrixBackend::SendOutgoing( const SOutgoing& item, CORE::CString* eventId )
 {GUCEF_TRACE;
 
     CORE::CString userId;
@@ -1303,9 +1337,9 @@ CMatrixBackend::SendOutgoing( const SOutgoing& item )
     }
     CORE::CString url;
     CORE::CString json;
+    CORE::CString contentUri;
     if ( !item.imageMimeType.IsNULLOrEmpty() )
     {
-        CORE::CString contentUri;
         if ( !UploadMedia( item.imageMimeType, item.imageBytes, contentUri ) )
             return false;
         url = ApiUrl( "/_matrix/client/v3/rooms/" + UrlEncode( item.roomId ) + "/send/m.room.message/chathub" +
@@ -1358,9 +1392,153 @@ CMatrixBackend::SendOutgoing( const SOutgoing& item )
                                CORE::Int32ToString( reply.statusCode ) + " " + BufferAsText( reply.body, 200 ) );
             return false;
         }
+        CORE::CString madeEventId;
+        CORE::CDataNode root;
+        if ( !item.typing && COM::CJsonRpcEndpoint::ParseJsonText( BufferAsText( reply.body, reply.body.GetDataSize() ), root ) )
+            madeEventId = NodeText( root, "event_id" );
+        if ( GUCEF_NULL != eventId )
+            *eventId = madeEventId;
+        // what the bot said for a person, so that a wipe of that person can remove it
+        if ( GUCEF_NULL != m_index && !item.account.IsNULLOrEmpty() && !madeEventId.IsNULLOrEmpty() && item.eventType.IsNULLOrEmpty() && !item.typing )
+        {
+            SMatrixPostedEvent entry;
+            entry.account = item.account;
+            entry.bot = m_settings.nick;
+            entry.roomId = item.roomId;
+            entry.eventId = madeEventId;
+            entry.mediaUri = contentUri;
+            m_index->Record( entry );
+        }
         return true;
     }
     return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CMatrixBackend::AnsweredAccount( const CORE::CString& roomId, const CORE::CString& forAccount ) const
+{GUCEF_TRACE;
+
+    // the account the bot says it answers; in a private chat without one, the person in it. Never guessed in a room
+    if ( !forAccount.IsNULLOrEmpty() )
+        return forAccount;
+    MT::CScopeMutex lock( m_lock );
+    std::map< CORE::CString, CORE::CString >::const_iterator p = m_privateChatAccounts.find( roomId );
+    TRoomMap::const_iterator r = m_rooms.find( roomId );
+    const bool privateChat = r != m_rooms.end() && !(*r).second.configured;
+    if ( privateChat && p != m_privateChatAccounts.end() )
+        return (*p).second;
+    return CORE::CString::Empty;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMatrixBackend::SetEventIndex( CMatrixEventIndex* index )
+{GUCEF_TRACE;
+
+    m_index = index;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMatrixBackend::SupportsServerWipe( void ) const
+{
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMatrixBackend::IsPrivateChat( const CORE::CString& roomId ) const
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_lock );
+    TRoomMap::const_iterator r = m_rooms.find( roomId );
+    return r != m_rooms.end() && !(*r).second.configured && 2 == (*r).second.memberCount;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMatrixBackend::PutJson( const CORE::CString& url, const CORE::CString& json, CORE::CString& response, CORE::CString& error )
+{GUCEF_TRACE;
+
+    if ( AuthToken().IsNULLOrEmpty() )
+    {
+        error = "the bot is not logged in";
+        return false;
+    }
+    CORE::CDynamicBuffer body;
+    body.Append( json.STL_String().data(), (UInt32) json.STL_String().size() );
+    CORE::CString::StringMap headers;
+    headers[ "Authorization" ] = "Bearer " + AuthToken();
+    for ( UInt32 attempt=0; attempt<5; ++attempt )
+    {
+        SHttpReply reply;
+        if ( !HttpExchange( "PUT", url, headers, &body, "application/json", m_server.requestTimeoutInMs, reply, false ) )
+        {
+            error = "the server did not answer";
+            return false;
+        }
+        if ( 429 == reply.statusCode )
+        {
+            MT::ThreadDelay( 1000 );
+            continue;
+        }
+        if ( reply.statusCode < 200 || reply.statusCode > 299 )
+        {
+            error = 403 == reply.statusCode ? CORE::CString( "server refused" ) : "server refused (" + CORE::Int32ToString( reply.statusCode ) + ")";
+            return false;
+        }
+        response = BufferAsText( reply.body, reply.body.GetDataSize() );
+        return true;
+    }
+    error = "the server is too busy";
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMatrixBackend::RedactOwnEvent( const CORE::CString& roomId, const CORE::CString& eventId, CORE::CString& error )
+{GUCEF_TRACE;
+
+    UInt32 transactionId = 0;
+    {
+        MT::CScopeMutex lock( m_lock );
+        transactionId = m_nextTransactionId++;
+    }
+    const CORE::CString url = ApiUrl( "/_matrix/client/v3/rooms/" + UrlEncode( roomId ) + "/redact/" + UrlEncode( eventId ) + "/chathubwipe" +
+                                      CORE::UInt32ToString( (UInt32) MT::PrecisionTickCount() ) + "x" + CORE::UInt32ToString( transactionId ) );
+    CORE::CString response;
+    return PutJson( url, "{\"reason\":\"removed at the request of the person it was for\"}", response, error );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMatrixBackend::SendTextNow( const CORE::CString& replyTarget, const CORE::CString& text, CORE::CString& error )
+{GUCEF_TRACE;
+
+    SOutgoing item;
+    item.typing = false;
+    item.typingActive = false;
+    item.roomId = replyTarget;
+    item.text = text;
+    if ( AuthToken().IsNULLOrEmpty() )
+    {
+        error = "the bot is not logged in";
+        return false;
+    }
+    if ( !SendOutgoing( item ) )
+    {
+        error = "the message could not be sent";
+        return false;
+    }
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/

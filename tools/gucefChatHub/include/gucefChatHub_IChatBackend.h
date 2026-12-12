@@ -88,7 +88,9 @@ struct SChatMessage
     GUCEF::CORE::CString conversationKey;   /**< one memory per key: the room, or the private chat with the person */
     GUCEF::CORE::CString replyTarget;       /**< what IChatBackend::SendReply() needs to answer: the room or the person */
     GUCEF::CORE::CString roomName;          /**< the name of the room for the log; empty in a private chat */
+    GUCEF::CORE::CString eventId;           /**< the id the chat server gave the message, when it has ids (Matrix); empty otherwise */
     EChatScope scope;
+    bool addressed;                         /**< in a room: the message started with the address of the bot or mentioned it; false in a private chat */
     bool hasAudio;                          /**< the message is, or has, a recording: see audio */
     SChatAudio audio;
 
@@ -163,22 +165,28 @@ class IChatBackend
 
     /**
      *  Says text in a room or to a person. Never blocks for long. The backend splits and limits the text as the chat system needs.
-     *  @param addressee  the name of the person to address in a room, empty for none; ignored in a private chat
+     *  @param addressee   the name of the person to address in a room, empty for none; ignored in a private chat
+     *  @param forAccount  the account the text answers (SChatMessage::accountId of the request), so that a wipe of that
+     *                     account can remove it; empty: no one in particular
      */
     virtual void SendReply( const GUCEF::CORE::CString& replyTarget ,
                             EChatScope scope                        ,
                             const GUCEF::CORE::CString& addressee   ,
-                            const GUCEF::CORE::CString& text        ) = 0;
+                            const GUCEF::CORE::CString& text        ,
+                            const GUCEF::CORE::CString& forAccount  ) = 0;
 
     /**
      *  Shows a picture in a room or to a person. Never blocks for long: the backend sends it in the background.
      *  @param description  what it shows, as the text of the picture for those who cannot see it; may be empty
+     *  @param forAccount   the account the picture was made for, as with SendReply()
      *  @return false when the chat system cannot show pictures (nothing is sent)
      */
     virtual bool SendImage( const GUCEF::CORE::CString& replyTarget        ,
                             const GUCEF::CORE::CString& mimeType           ,
                             const GUCEF::CORE::CDynamicBuffer& bytes       ,
-                            const GUCEF::CORE::CString& description        ) { (void) replyTarget; (void) mimeType; (void) bytes; (void) description; return false; }
+                            const GUCEF::CORE::CString& description        ,
+                            const GUCEF::CORE::CString& forAccount         )
+        { (void) replyTarget; (void) mimeType; (void) bytes; (void) description; (void) forAccount; return false; }
 
     /** Shows or hides that the bot is working on an answer, where the chat system has such a thing */
     virtual void SendTyping( const GUCEF::CORE::CString& replyTarget, bool active ) = 0;
@@ -205,6 +213,42 @@ class IChatBackend
 
     /** The answer of the bot is shown without formatting: no Markdown, one paragraph per message line */
     virtual bool ShowsPlainTextOnly( void ) const = 0;
+
+    /*
+     *  What a wipe of the data of a person (CWipeService, CMatrixWiper) needs of the chat server, done as the bot. The
+     *  defaults are those of a chat system that keeps nothing the hub can remove (IRC): not supported.
+     */
+
+    /** Whether the chat server keeps what is said, so that a wipe can remove it there */
+    virtual bool SupportsServerWipe( void ) const { return false; }
+
+    /** Removes the content of a message the bot posted. Blocks: call it from a worker thread. False with the reason */
+    virtual bool RedactOwnEvent( const GUCEF::CORE::CString& roomId, const GUCEF::CORE::CString& eventId, GUCEF::CORE::CString& error )
+        { (void) roomId; (void) eventId; error = "not supported"; return false; }
+
+    /** Says text in a private chat and returns once the server has it. Blocks: call it from a worker thread */
+    virtual bool SendTextNow( const GUCEF::CORE::CString& replyTarget, const GUCEF::CORE::CString& text, GUCEF::CORE::CString& error )
+        { (void) replyTarget; (void) text; error = "not supported"; return false; }
+
+    /** Whether the room is a chat of two the bot was invited to, as opposed to one of its configured rooms */
+    virtual bool IsPrivateChat( const GUCEF::CORE::CString& roomId ) const { (void) roomId; return false; }
+
+    /**
+     *  A chat system that keeps what is said itself (not the hub, not a server the bot removes things from) removes it
+     *  here when a person wipes their data. Called on the thread that pulses the application.
+     *  @return how many messages and files were removed
+     */
+    virtual GUCEF::UInt32 WipeAccountData( const GUCEF::CORE::CString& accountId ) { (void) accountId; return 0; }
+
+    /** The account turned volatile mode on or off: while it is on, nothing of the account is to be kept by the backend */
+    virtual void OnAccountVolatileChanged( const GUCEF::CORE::CString& accountId, bool isVolatile ) { (void) accountId; (void) isVolatile; }
+
+    /**
+     *  The accounts that the configuration of the chat system itself makes volatile for good. The hub treats them as in
+     *  volatile mode from the start (CVolatileAccounts::Pin()): nothing of them reaches its disk, and neither the end of
+     *  a volatile period nor idle time ends it. Called on the thread that pulses the application, once the backend is made.
+     */
+    virtual void GetVolatileAccountsByConfiguration( GUCEF::CORE::CString::StringVector& accountIds ) const { (void) accountIds; }
 };
 
 /*-------------------------------------------------------------------------*/

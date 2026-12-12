@@ -26,6 +26,7 @@
 //-------------------------------------------------------------------------*/
 
 #include <map>
+#include <set>
 #include <vector>
 
 #ifndef GUCEF_MT_CMUTEX_H
@@ -49,6 +50,7 @@
 #include "gucefChatHub_CBotCall.h"
 #include "gucefChatHub_CCallMedia.h"
 #include "gucefChatHub_CVoiceCatalogue.h"
+#include "gucefChatHub_CWipeService.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -125,7 +127,13 @@ enum EVoiceCheck
  *    private chats and calls only, never in a room, whatever SBotToolSource::inRooms says.
  *
  *  Commands, as a message of their own (in a shared room addressed to it): !help, !reset (forget the conversation),
- *  !model, !usage, and !stop (stop talking in a call).
+ *  !model, !usage, !status (the load of the models: counts of the SBotSettings::gateway), !stop (stop talking in a
+ *  call, and stop the requests of the conversation that wait for the model or run), and with a CWipeService
+ *  (SetWipeService()) !wipe and !wipe voiceprint, which it handles.
+ *
+ *  Model calls (SBotSettings::gateway): every request asks the model through the gateway, which the bots of every
+ *  backend share: a typed or voice message with MODELCALL_PRIORITY_TEXT, the turn of a call with
+ *  MODELCALL_PRIORITY_INTERACTIVE, each with its conversation as owner in the fair order.
  *
  *  The requests to the speech to text service and to the model run on the thread pool given; their answers are sent
  *  from the thread that pulses the application. Results of background tool calls and tasks that end while a request of
@@ -133,7 +141,8 @@ enum EVoiceCheck
  */
 class CLlmBot : public GUCEF::CORE::CObserver ,
                 public IChatBackendSink        ,
-                public ICallListener
+                public ICallListener           ,
+                public IWipeParticipant
 {
     public:
 
@@ -155,6 +164,15 @@ class CLlmBot : public GUCEF::CORE::CObserver ,
      *  outlive the bot. Without it, or without a speech recognizer, a call is refused politely.
      */
     void SetCallMedia( CCallMedia* media );
+
+    /** Lets people wipe their data with "!wipe": the service is shared by the bots of the hub and has to outlive the bot */
+    void SetWipeService( CWipeService* wipe );
+
+    virtual void ForgetAccount( const SWipeSubject& subject, std::map< GUCEF::CORE::CString, GUCEF::UInt32 >& removedTurns, SWipeReport& report ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual void OnVolatileChanged( const GUCEF::CORE::CString& accountId, bool on ) GUCEF_VIRTUAL_OVERRIDE;
+
+    /** The backend of the bot, for the CWipeService */
+    IChatBackend* GetBackend( void ) const;
 
     /**
      *  Takes a call whose audio a transport moves instead of the WebRTC media (CAudioCallServer): the call is the same
@@ -329,11 +347,12 @@ class CLlmBot : public GUCEF::CORE::CObserver ,
         bool readOutside;                       /**< the answer was written after content from outside was read */
         GUCEF::AGENTIC::TAgentAttachmentVector attachments;     /**< what the tools made, such as pictures: shown after the answer */
         GUCEF::SPEECH::TSpeechCancelTokenPtr cancel;            /**< that of the bot when it started: cancelled when the bot stops */
+        GUCEF::SPEECH::TSpeechCancelTokenPtr stop;              /**< of this request: cancelled by !stop in its conversation */
         bool done;
 
         SJob( void ) : id( 0 ), conversationKey(), replyTarget(), replyNick(), account(), system(), scope( CHATSCOPE_PRIVATE ), turns(), tools(), privateTools(),
                        hasAudio( false ), toolsAfterSpeakerCheck( false ), accountVerified( false ), audio(), turnPrefix(), transcript(), result(), readOutside( false ), attachments(),
-                       cancel(), done( false ) {}
+                       cancel(), stop(), done( false ) {}
     };
     typedef std::map< GUCEF::UInt32, SJob > TJobMap;
     typedef std::map< GUCEF::CORE::CString, GUCEF::UInt64 > TUsageMap;
@@ -342,7 +361,8 @@ class CLlmBot : public GUCEF::CORE::CObserver ,
     CLlmBot& operator=( const CLlmBot& src );
 
     void OnTimer( void );
-    void ShowAttachments( const GUCEF::CORE::CString& target, EChatScope scope, const GUCEF::CORE::CString& nick, const GUCEF::AGENTIC::TAgentAttachmentVector& attachments );
+    void ShowAttachments( const GUCEF::CORE::CString& target, EChatScope scope, const GUCEF::CORE::CString& nick, const GUCEF::AGENTIC::TAgentAttachmentVector& attachments,
+                          const GUCEF::CORE::CString& account );
     bool CanTakeCalls( void ) const;
     bool CanSpeak( void ) const;
     void PulseCalls( void );
@@ -364,7 +384,10 @@ class CLlmBot : public GUCEF::CORE::CObserver ,
     void StartJob( const GUCEF::CORE::CString& conversationKey, SConversation& conversation, const SChatMessage& message );
     void FinishJob( SJob& job );
     void Reply( const SChatMessage& to, const GUCEF::CORE::CString& text );
-    void Reply( const GUCEF::CORE::CString& target, EChatScope scope, const GUCEF::CORE::CString& nick, const GUCEF::CORE::CString& text );
+    /** @param account  the account the answer is for (IChatBackend::SendReply()); empty: nobody in particular */
+    void Reply( const GUCEF::CORE::CString& target, EChatScope scope, const GUCEF::CORE::CString& nick, const GUCEF::CORE::CString& text, const GUCEF::CORE::CString& account );
+    /** How a turn of the sender starts in the memory of a room */
+    GUCEF::CORE::CString TurnPrefixOf( const SChatMessage& message ) const;
     /**
      *  The tools that may be used for what an account asks. The background tasks of the bot come with them for the
      *  accounts of SBotSettings::taskUsers in a private chat or call: their results are reported in 'replyTarget' and
@@ -391,6 +414,10 @@ class CLlmBot : public GUCEF::CORE::CObserver ,
     SBotSettings m_settings;
     IChatBackend* m_backend;
     CCallMedia* m_calls;
+    CWipeService* m_wipe;                       /**< not owned; NULL: no wipe commands */
+    std::map< GUCEF::CORE::CString, GUCEF::CORE::CString > m_volatileSenders;  /**< "name: " that starts the turns of an account in volatile mode in rooms, to its account; left out of what is saved */
+    std::set< GUCEF::UInt32 > m_wipedJobs;      /**< requests of an account that was wiped while they ran: their answers are not kept */
+    std::set< GUCEF::UInt32 > m_silencedJobs;   /**< requests of an account whose volatile mode ended while they ran: their answers are not posted either */
     TCallMap m_activeCalls;                     /**< by the id of the call */
     std::vector< GUCEF::CORE::CString > m_overCalls;    /**< calls that ended inside a callback: closed from the timer */
     SSpeechSettings m_speech;

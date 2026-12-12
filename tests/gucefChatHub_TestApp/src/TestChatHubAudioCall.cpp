@@ -351,9 +351,9 @@ class CAudioClient : public CORE::CObserver
         return client.Connect( "ws://127.0.0.1:" + CORE::UInt32ToString( port ) + "/call" + query, protocols, headers );
     }
 
-    void SendStart( const CORE::CString& bot, const CORE::CString& callId = CORE::CString::Empty )
+    void SendStart( const CORE::CString& bot, const CORE::CString& callId = CORE::CString::Empty, const CORE::CString& user = "@Alice:test.local" )
     {
-        client.SendText( "{\"type\":\"start\",\"bot\":\"" + bot + "\",\"user\":\"@Alice:test.local\",\"room\":\"!dm:test.local\",\"sampleRate\":16000" +
+        client.SendText( "{\"type\":\"start\",\"bot\":\"" + bot + "\",\"user\":\"" + user + "\",\"room\":\"!dm:test.local\",\"sampleRate\":16000" +
                          ( callId.IsNULLOrEmpty() ? CORE::CString::Empty : ",\"call\":\"" + callId + "\"" ) + "}" );
     }
 
@@ -490,7 +490,7 @@ struct SCase
     CAudioCallServer* server;
     bool ready;
 
-    SCase( const SBotSettings& tools, UInt16 port, UInt32 startTimeoutInMs = 10000 )
+    SCase( const SBotSettings& tools, UInt16 port, UInt32 startTimeoutInMs = 10000, const CORE::CString::StringVector& otherScopes = CORE::CString::StringVector() )
         : services(), http( &services ), backend( GUCEF_NULL ), bot( GUCEF_NULL ), server( GUCEF_NULL ), ready( false )
     {
         if ( !http.Start() )
@@ -506,6 +506,7 @@ struct SCase
         audio.token = TestToken;
         audio.serverName = "test.local";
         audio.startTimeoutInMs = startTimeoutInMs;
+        audio.otherScopes = otherScopes;
         server = GUCEF_NEW CAudioCallServer( audio );
         server->AddBot( bot );
         CORE::CString error;
@@ -829,6 +830,40 @@ PerformChatHubAudioCallTests( void )
                 ASSERT_TRUE( "cannot_take_call" == third.ErrorCode() && 1 == third.closes );
                 ASSERT_TRUE( "unknown_type" == first.ErrorCode() );
                 ASSERT_TRUE( 2 == c.server->GetSessionCount() );
+            }
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: the audio socket of the backend with the empty scope refuses a call of an account that looks like one of another backend" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !PrepareEnvironment(), "the JSON codec or speech plugins are not next to the test application" );
+            CORE::CString::StringVector otherScopes;
+            otherScopes.push_back( "irc" );
+            SCase c( SpokenBot( CORE::CString::Empty ), 39901, 10000, otherScopes );
+            GUCEF_TESTFW_SKIP_IF( !c.ready, "the audio socket cannot open: the SHA-1 codec plugin is not next to the test application or the port is taken" );
+            {
+                // @irc/dinand:test.local would be the account irc/dinand: one of the irc backend to the rest of the hub
+                CAudioClient client;
+                ASSERT_TRUE( client.Connect( 39901, TestToken ) );
+                WAIT_FOR( 1 == client.connects, 5000 );
+                client.SendStart( "jarvis", CORE::CString::Empty, "@IRC/dinand:test.local" );
+                WAIT_FOR( client.closes > 0, 3000 );
+                ASSERT_TRUE( "bad_user" == client.ErrorCode() && 1 == client.closes );
+                ASSERT_TRUE( 0 == client.Count( "started" ) );
+            }
+            {
+                // an account of its own still calls
+                CAudioClient client;
+                ASSERT_TRUE( client.Connect( 39901, TestToken ) );
+                WAIT_FOR( 1 == client.connects, 5000 );
+                client.SendStart( "jarvis", CORE::CString::Empty, "@ircfan:test.local" );
+                WAIT_FOR( client.Count( "started" ) > 0, 5000 );
+                ASSERT_TRUE( client.Count( "started" ) > 0 );
             }
         }
         catch ( ... )

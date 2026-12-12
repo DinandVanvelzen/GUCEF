@@ -25,6 +25,7 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <set>
 #include <vector>
 
 #ifndef GUCEF_MT_CACTIVEOBJECT_H
@@ -148,6 +149,7 @@ class CFakeBackend : public GUCEFChatHub::IChatBackend
         GUCEFChatHub::EChatScope scope;
         GUCEF::CORE::CString addressee;
         GUCEF::CORE::CString text;
+        GUCEF::CORE::CString account;       /**< the forAccount it was sent with */
     };
 
     CFakeBackend( void );
@@ -160,6 +162,7 @@ class CFakeBackend : public GUCEFChatHub::IChatBackend
         GUCEF::CORE::CString target;
         GUCEF::CORE::CString mimeType;
         GUCEF::UInt32 size;
+        GUCEF::CORE::CString account;       /**< the forAccount it was sent with */
     };
 
     std::vector< SReply > GetReplies( void ) const;
@@ -172,15 +175,28 @@ class CFakeBackend : public GUCEFChatHub::IChatBackend
     virtual void Disconnect( const GUCEF::CORE::CString& reason ) GUCEF_VIRTUAL_OVERRIDE;
     virtual bool IsReady( void ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual void Pulse( void ) GUCEF_VIRTUAL_OVERRIDE;
-    virtual void SendReply( const GUCEF::CORE::CString& replyTarget, GUCEFChatHub::EChatScope scope, const GUCEF::CORE::CString& addressee, const GUCEF::CORE::CString& text ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual void SendReply( const GUCEF::CORE::CString& replyTarget, GUCEFChatHub::EChatScope scope, const GUCEF::CORE::CString& addressee, const GUCEF::CORE::CString& text, const GUCEF::CORE::CString& forAccount ) GUCEF_VIRTUAL_OVERRIDE;
     virtual void SendTyping( const GUCEF::CORE::CString& replyTarget, bool active ) GUCEF_VIRTUAL_OVERRIDE;
-    virtual bool SendImage( const GUCEF::CORE::CString& replyTarget, const GUCEF::CORE::CString& mimeType, const GUCEF::CORE::CDynamicBuffer& bytes, const GUCEF::CORE::CString& description ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool SendImage( const GUCEF::CORE::CString& replyTarget, const GUCEF::CORE::CString& mimeType, const GUCEF::CORE::CDynamicBuffer& bytes, const GUCEF::CORE::CString& description, const GUCEF::CORE::CString& forAccount ) GUCEF_VIRTUAL_OVERRIDE;
     virtual bool FetchAudio( const GUCEFChatHub::SChatAudio& audio, GUCEF::CORE::CDynamicBuffer& bytes, GUCEF::CORE::CString& error ) GUCEF_VIRTUAL_OVERRIDE;
     virtual GUCEF::CORE::CString GetSystemName( void ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual GUCEF::CORE::CString GetRoomLabel( const GUCEF::CORE::CString& room ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual bool ShowsPlainTextOnly( void ) const GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool SupportsServerWipe( void ) const GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool RedactOwnEvent( const GUCEF::CORE::CString& roomId, const GUCEF::CORE::CString& eventId, GUCEF::CORE::CString& error ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool SendTextNow( const GUCEF::CORE::CString& replyTarget, const GUCEF::CORE::CString& text, GUCEF::CORE::CString& error ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool IsPrivateChat( const GUCEF::CORE::CString& roomId ) const GUCEF_VIRTUAL_OVERRIDE;
+
+    /** "room event" per RedactOwnEvent() that worked */
+    std::vector< GUCEF::CORE::CString > GetRedactions( void ) const;
+    /** What SendTextNow() said, as "target text" */
+    std::vector< GUCEF::CORE::CString > GetTextsNow( void ) const;
 
     GUCEFChatHub::IChatBackendSink* sink;
+    GUCEF::CORE::CString systemName;            /**< "Fake" */
+    bool serverWipe;                            /**< SupportsServerWipe() */
+    bool failRedactions;                        /**< RedactOwnEvent() fails */
+    std::set< GUCEF::CORE::CString > privateChats;  /**< IsPrivateChat() */
 
     private:
 
@@ -190,6 +206,8 @@ class CFakeBackend : public GUCEFChatHub::IChatBackend
     GUCEF::CORE::CString m_audioBytes;
     GUCEF::CORE::CString m_audioError;
     GUCEF::CORE::CString m_audioSource;
+    std::vector< GUCEF::CORE::CString > m_redactions;
+    std::vector< GUCEF::CORE::CString > m_textsNow;
 };
 
 /*-------------------------------------------------------------------------*/

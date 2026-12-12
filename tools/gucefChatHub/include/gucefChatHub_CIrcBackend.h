@@ -91,7 +91,7 @@ class CIrcBackend : public IChatBackend ,
     virtual void Disconnect( const GUCEF::CORE::CString& reason ) GUCEF_VIRTUAL_OVERRIDE;
     virtual bool IsReady( void ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual void Pulse( void ) GUCEF_VIRTUAL_OVERRIDE;
-    virtual void SendReply( const GUCEF::CORE::CString& replyTarget, EChatScope scope, const GUCEF::CORE::CString& addressee, const GUCEF::CORE::CString& text ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual void SendReply( const GUCEF::CORE::CString& replyTarget, EChatScope scope, const GUCEF::CORE::CString& addressee, const GUCEF::CORE::CString& text, const GUCEF::CORE::CString& forAccount ) GUCEF_VIRTUAL_OVERRIDE;
     virtual void SendTyping( const GUCEF::CORE::CString& replyTarget, bool active ) GUCEF_VIRTUAL_OVERRIDE;
     virtual bool FetchAudio( const SChatAudio& audio, GUCEF::CORE::CDynamicBuffer& bytes, GUCEF::CORE::CString& error ) GUCEF_VIRTUAL_OVERRIDE;
     virtual GUCEF::CORE::CString GetSystemName( void ) const GUCEF_VIRTUAL_OVERRIDE;

@@ -379,6 +379,10 @@ PumpUntil( bool* done, UInt32 timeoutInMs )
 CFakeBackend::CFakeBackend( void )
     : IChatBackend()
     , sink( GUCEF_NULL )
+    , systemName( "Fake" )
+    , serverWipe( false )
+    , failRedactions( false )
+    , privateChats()
     , m_lock()
     , m_replies()
     , m_audioBytes()
@@ -418,12 +422,13 @@ CFakeBackend::GetImages( void ) const
 /*-------------------------------------------------------------------------*/
 
 bool
-CFakeBackend::SendImage( const CORE::CString& replyTarget, const CORE::CString& mimeType, const CORE::CDynamicBuffer& bytes, const CORE::CString& )
+CFakeBackend::SendImage( const CORE::CString& replyTarget, const CORE::CString& mimeType, const CORE::CDynamicBuffer& bytes, const CORE::CString&, const CORE::CString& forAccount )
 {
     SImage image;
     image.target = replyTarget;
     image.mimeType = mimeType;
     image.size = bytes.GetDataSize();
+    image.account = forAccount;
     MT::CScopeMutex lock( m_lock );
     m_images.push_back( image );
     return true;
@@ -455,20 +460,58 @@ void CFakeBackend::Disconnect( const CORE::CString& ) {}
 bool CFakeBackend::IsReady( void ) const { return true; }
 void CFakeBackend::Pulse( void ) {}
 void CFakeBackend::SendTyping( const CORE::CString&, bool ) {}
-CORE::CString CFakeBackend::GetSystemName( void ) const { return "Fake"; }
+CORE::CString CFakeBackend::GetSystemName( void ) const { return systemName; }
+bool CFakeBackend::SupportsServerWipe( void ) const { return serverWipe; }
+bool CFakeBackend::IsPrivateChat( const CORE::CString& roomId ) const { return privateChats.end() != privateChats.find( roomId ); }
+
+bool
+CFakeBackend::RedactOwnEvent( const CORE::CString& roomId, const CORE::CString& eventId, CORE::CString& error )
+{
+    if ( failRedactions )
+    {
+        error = "server refused";
+        return false;
+    }
+    MT::CScopeMutex lock( m_lock );
+    m_redactions.push_back( roomId + " " + eventId );
+    return true;
+}
+
+bool
+CFakeBackend::SendTextNow( const CORE::CString& replyTarget, const CORE::CString& text, CORE::CString& error )
+{
+    MT::CScopeMutex lock( m_lock );
+    m_textsNow.push_back( replyTarget + " " + text );
+    return true;
+}
+
+std::vector< CORE::CString >
+CFakeBackend::GetRedactions( void ) const
+{
+    MT::CScopeMutex lock( m_lock );
+    return m_redactions;
+}
+
+std::vector< CORE::CString >
+CFakeBackend::GetTextsNow( void ) const
+{
+    MT::CScopeMutex lock( m_lock );
+    return m_textsNow;
+}
 CORE::CString CFakeBackend::GetRoomLabel( const CORE::CString& room ) const { return "room " + room; }
 bool CFakeBackend::ShowsPlainTextOnly( void ) const { return true; }
 
 /*-------------------------------------------------------------------------*/
 
 void
-CFakeBackend::SendReply( const CORE::CString& replyTarget, GUCEFChatHub::EChatScope scope, const CORE::CString& addressee, const CORE::CString& text )
+CFakeBackend::SendReply( const CORE::CString& replyTarget, GUCEFChatHub::EChatScope scope, const CORE::CString& addressee, const CORE::CString& text, const CORE::CString& forAccount )
 {
     SReply reply;
     reply.target = replyTarget;
     reply.scope = scope;
     reply.addressee = addressee;
     reply.text = text;
+    reply.account = forAccount;
     MT::CScopeMutex lock( m_lock );
     m_replies.push_back( reply );
 }

@@ -31,4 +31,16 @@ void PerformChatHubVoiceTests( void );
 /** The audio socket: a call whose audio a client moves, with the conversation, tools and rules of a call of the bot */
 void PerformChatHubAudioCallTests( void );
 
+/** The image bot: prompts and follow-ups, rights, rooms, the queue and failures */
+void PerformChatHubImageTests( void );
+
+/** !wipe: the report, the commands, the memory of the bots, the saved sessions, the voiceprint and the Matrix server part */
+void PerformChatHubWipeTests( void );
+
+/** !volatile: nothing of an account on disk, the end of the mode on Matrix, idle expiry and shutdown */
+void PerformChatHubVolatileTests( void );
+
+/** Several backends at once: the configuration, account scopes, a bot on two backends, wipe and volatile per backend, and the shared model gateway */
+void PerformChatHubMultiBackendTests( void );
+
 #endif /* GUCEF_CHATHUB_TESTAPP_TESTCHATHUB_H ? */

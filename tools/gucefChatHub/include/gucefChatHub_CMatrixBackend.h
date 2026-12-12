@@ -42,6 +42,7 @@
 
 #include "gucefChatHub_IChatBackend.h"
 #include "gucefChatHub_BotSettings.h"
+#include "gucefChatHub_CMatrixWiper.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -114,9 +115,9 @@ class CMatrixBackend : public IChatBackend
     virtual void Disconnect( const GUCEF::CORE::CString& reason ) GUCEF_VIRTUAL_OVERRIDE;
     virtual bool IsReady( void ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual void Pulse( void ) GUCEF_VIRTUAL_OVERRIDE;
-    virtual void SendReply( const GUCEF::CORE::CString& replyTarget, EChatScope scope, const GUCEF::CORE::CString& addressee, const GUCEF::CORE::CString& text ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual void SendReply( const GUCEF::CORE::CString& replyTarget, EChatScope scope, const GUCEF::CORE::CString& addressee, const GUCEF::CORE::CString& text, const GUCEF::CORE::CString& forAccount ) GUCEF_VIRTUAL_OVERRIDE;
     virtual void SendTyping( const GUCEF::CORE::CString& replyTarget, bool active ) GUCEF_VIRTUAL_OVERRIDE;
-    virtual bool SendImage( const GUCEF::CORE::CString& replyTarget, const GUCEF::CORE::CString& mimeType, const GUCEF::CORE::CDynamicBuffer& bytes, const GUCEF::CORE::CString& description ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool SendImage( const GUCEF::CORE::CString& replyTarget, const GUCEF::CORE::CString& mimeType, const GUCEF::CORE::CDynamicBuffer& bytes, const GUCEF::CORE::CString& description, const GUCEF::CORE::CString& forAccount ) GUCEF_VIRTUAL_OVERRIDE;
     virtual bool FetchAudio( const SChatAudio& audio, GUCEF::CORE::CDynamicBuffer& bytes, GUCEF::CORE::CString& error ) GUCEF_VIRTUAL_OVERRIDE;
     virtual bool SupportsCalls( void ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual void AnswerCall( const SChatCall& call, const GUCEF::CORE::CString& answerSdp ) GUCEF_VIRTUAL_OVERRIDE;
@@ -124,6 +125,19 @@ class CMatrixBackend : public IChatBackend
     virtual GUCEF::CORE::CString GetSystemName( void ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual GUCEF::CORE::CString GetRoomLabel( const GUCEF::CORE::CString& room ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual bool ShowsPlainTextOnly( void ) const GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool SupportsServerWipe( void ) const GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool RedactOwnEvent( const GUCEF::CORE::CString& roomId, const GUCEF::CORE::CString& eventId, GUCEF::CORE::CString& error ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool SendTextNow( const GUCEF::CORE::CString& replyTarget, const GUCEF::CORE::CString& text, GUCEF::CORE::CString& error ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool IsPrivateChat( const GUCEF::CORE::CString& roomId ) const GUCEF_VIRTUAL_OVERRIDE;
+
+    /**
+     *  Records the messages the bot posts in the index, with the account they answer: the forAccount of SendReply()
+     *  and SendImage(), and in a private chat without one the person of the chat. Typing, call events and messages
+     *  for no account are not recorded. Also notes every event of an account in volatile mode in the rooms of the bot
+     *  (CMatrixEventIndex::RecordOwn()), edits and reactions included. Not owned; NULL: nothing is recorded.
+     *  Set before Connect()
+     */
+    void SetEventIndex( CMatrixEventIndex* index );
 
     /** The loops of the two threads; called by the thread pool */
     bool RunSyncLoop( GUCEF::UInt32 unused );
@@ -205,6 +219,7 @@ class CMatrixBackend : public IChatBackend
         GUCEF::CORE::CString rawJson;
         GUCEF::CORE::CString imageMimeType;     /**< not empty: a picture, uploaded first, with text as its description */
         GUCEF::CORE::CDynamicBuffer imageBytes;
+        GUCEF::CORE::CString account;           /**< the account the message answers, for the index; empty: none */
     };
 
     struct SCallEvent
@@ -226,8 +241,13 @@ class CMatrixBackend : public IChatBackend
     void HandleEvent( const GUCEF::CORE::CString& roomId, const GUCEF::CORE::CDataNode& event );
     void HandleCallEvent( const GUCEF::CORE::CString& roomId, const GUCEF::CORE::CString& type, const GUCEF::CORE::CString& sender, const GUCEF::CORE::CDataNode& event );
     void QueueOutgoing( const SOutgoing& item );
-    bool SendOutgoing( const SOutgoing& item );
+    /** @param eventId  receives the id of the event the server made */
+    bool SendOutgoing( const SOutgoing& item, GUCEF::CORE::CString* eventId = GUCEF_NULL );
+    /** The account a message to the room answers: see SetEventIndex() */
+    GUCEF::CORE::CString AnsweredAccount( const GUCEF::CORE::CString& roomId, const GUCEF::CORE::CString& forAccount ) const;
     bool UploadMedia( const GUCEF::CORE::CString& mimeType, const GUCEF::CORE::CDynamicBuffer& bytes, GUCEF::CORE::CString& contentUri );
+    /** A PUT of JSON with the token of the bot, tried again when rate limited. The response body in 'response' */
+    bool PutJson( const GUCEF::CORE::CString& url, const GUCEF::CORE::CString& json, GUCEF::CORE::CString& response, GUCEF::CORE::CString& error );
     GUCEF::CORE::CString ApiUrl( const GUCEF::CORE::CString& path ) const;
     GUCEF::CORE::CString AuthToken( void ) const;
     bool IsOtherBot( const GUCEF::CORE::CString& localPart ) const;
@@ -253,6 +273,8 @@ class CMatrixBackend : public IChatBackend
     std::vector< SCallEvent > m_callInbox;
     std::deque< SOutgoing > m_outbox;
     GUCEF::UInt32 m_nextTransactionId;
+    CMatrixEventIndex* m_index;
+    std::map< GUCEF::CORE::CString, GUCEF::CORE::CString > m_privateChatAccounts;  /**< per private chat the account of the person in it */
 };
 
 /*-------------------------------------------------------------------------*/

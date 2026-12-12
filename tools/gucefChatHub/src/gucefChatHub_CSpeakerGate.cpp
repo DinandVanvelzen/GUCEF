@@ -127,6 +127,7 @@ CSpeakerGate::CSpeakerGate( const SPEECH::CISpeakerEmbedderBackendPtr& embedder 
     , m_verifier( verifierSettings )
     , m_store( store )
     , m_windows( windows )
+    , m_volatile()
     , m_enrolSamples( enrolSamples < verifierSettings.enrolMinSamples ? verifierSettings.enrolMinSamples : enrolSamples )
     , m_lock()
     , m_enrolling()
@@ -213,6 +214,16 @@ CSpeakerGate::CheckRecording( const CORE::CString& accountId                 ,
 
 /*-------------------------------------------------------------------------*/
 
+void
+CSpeakerGate::SetVolatileAccounts( const TVolatileAccountsPtr& accounts )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex scope( m_lock );
+    m_volatile = accounts;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CSpeakerGate::IsEnrolmentOpen( const CORE::CString& accountId )
 {GUCEF_TRACE;
@@ -243,6 +254,13 @@ CSpeakerGate::EnrolmentTurn( const CORE::CString& accountId, const SPEECH::CSpea
         MT::CScopeMutex scope( m_lock );
         m_enrolling.erase( key );
         return CORE::CString();
+    }
+
+    if ( !m_volatile.IsNULL() && m_volatile->IsVolatile( accountId ) )
+    {
+        MT::CScopeMutex scope( m_lock );
+        m_enrolling.erase( key );
+        return "Your account is in volatile mode, so I do not keep anything of you on disk, and that includes a voiceprint. Send !volatile off first if you want to enrol your voice.";
     }
 
     MT::CScopeMutex scope( m_lock );

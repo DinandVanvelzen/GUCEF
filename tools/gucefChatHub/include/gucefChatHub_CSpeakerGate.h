@@ -48,6 +48,8 @@
 #define GUCEF_SPEECH_CSPEAKERSESSION_H
 #endif /* GUCEF_SPEECH_CSPEAKERSESSION_H ? */
 
+#include "gucefChatHub_CVolatileAccounts.h"
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -142,6 +144,12 @@ class CSpeakerGate
                                                  const GUCEF::SPEECH::TSpeechCancelTokenPtr& cancel       ,
                                                  GUCEF::UInt64 nowMs                                      );
 
+    /**
+     *  The accounts in volatile mode: a voiceprint is not enrolled for them, as that would keep a voiceprint on disk.
+     *  Recognising an enrolled voice is not changed. Set before the gate is used.
+     */
+    void SetVolatileAccounts( const TVolatileAccountsPtr& accounts );
+
     /** Whether the window of the account is open now */
     bool IsEnrolmentOpen( const GUCEF::CORE::CString& accountId );
 
@@ -167,6 +175,7 @@ class CSpeakerGate
     GUCEF::SPEECH::CSpeakerVerifier m_verifier;
     GUCEF::SPEECH::TVoiceprintStorePtr m_store;
     TEnrolmentWindowsPtr m_windows;
+    TVolatileAccountsPtr m_volatile;
     GUCEF::UInt32 m_enrolSamples;
     GUCEF::MT::CMutex m_lock;
     std::map< GUCEF::CORE::CString, std::vector< GUCEF::SPEECH::CSpeakerEmbeddingResult > > m_enrolling;     /**< under m_lock: the samples of the accounts that started */

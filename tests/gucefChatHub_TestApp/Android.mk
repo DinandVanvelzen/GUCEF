@@ -22,22 +22,32 @@ LOCAL_MODULE := gucefChatHub_TestApp
 
 LOCAL_SRC_FILES := \
   ../../tools/gucefChatHub/src/gucefChatHub_CAudioCallServer.cpp \
+  ../../tools/gucefChatHub/src/gucefChatHub_CBackendRegistry.cpp \
   ../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp \
   ../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp \
+  ../../tools/gucefChatHub/src/gucefChatHub_CImageBot.cpp \
   ../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp \
   ../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp \
+  ../../tools/gucefChatHub/src/gucefChatHub_CMatrixWiper.cpp \
+  ../../tools/gucefChatHub/src/gucefChatHub_CScopedChatBackend.cpp \
   ../../tools/gucefChatHub/src/gucefChatHub_CSpeakerGate.cpp \
   ../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp \
   ../../tools/gucefChatHub/src/gucefChatHub_CVoiceprintStore.cpp \
+  ../../tools/gucefChatHub/src/gucefChatHub_CVolatileAccounts.cpp \
+  ../../tools/gucefChatHub/src/gucefChatHub_CWipeService.cpp \
   ../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp \
   ../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp \
   ../../tools/gucefChatHub/src/gucefChatHub_SpeakerSetup.cpp \
   ../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp \
   src/TestChatHubAudioCall.cpp \
+  src/TestChatHubImage.cpp \
   src/TestChatHubMatrix.cpp \
+  src/TestChatHubMultiBackend.cpp \
   src/TestChatHubSupport.cpp \
   src/TestChatHubText.cpp \
   src/TestChatHubVoice.cpp \
+  src/TestChatHubVolatile.cpp \
+  src/TestChatHubWipe.cpp \
   src/gucefChatHub_TestApp_main.cpp
 
 LOCAL_C_INCLUDES := \
