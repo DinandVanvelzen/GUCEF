@@ -157,6 +157,23 @@ IsPlainName( const CORE::CString& name )
 
 /*-------------------------------------------------------------------------*/
 
+/** Empty, or letters, digits and '_': a name that can follow PACKAGES_ROOT_ in a CMake variable name */
+static bool
+IsCMakeIdentifier( const CORE::CString& name )
+{GUCEF_TRACE;
+
+    const std::string text = name.STL_String();
+    for ( size_t i=0; i<text.size(); ++i )
+    {
+        const char c = text[ i ];
+        if ( !( ( c >= 'a' && c <= 'z' ) || ( c >= 'A' && c <= 'Z' ) || ( c >= '0' && c <= '9' ) || '_' == c ) )
+            return false;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** What the lock says about a feed, as one hash: changes whenever the packages to unpack change */
 static CORE::CString
 FingerprintOf( const CPackageSnapshot& locked )
@@ -464,7 +481,7 @@ CPackageManager::Update( const CORE::CString& feedName, const CORE::CString& sna
             continue;
         matchedAFeed = true;
 
-        CIPackageProvider* provider = CProjectGenGlobal::Instance()->GetPackageProviderManager().GetPackageProvider( feed.type );
+        CPackageProviderLease provider = CProjectGenGlobal::Instance()->GetPackageProviderManager().GetPackageProvider( feed.type );
         if ( GUCEF_NULL == provider )
         {
             GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "PackageManager: No package provider plugin is loaded for \"" + feed.type + "\" feeds" );
@@ -529,7 +546,7 @@ bool
 CPackageManager::FetchFeed( const CPackageFeed& feed, const CPackageSnapshot& locked ) const
 {GUCEF_TRACE;
 
-    CIPackageProvider* provider = CProjectGenGlobal::Instance()->GetPackageProviderManager().GetPackageProvider( feed.type );
+    CPackageProviderLease provider = CProjectGenGlobal::Instance()->GetPackageProviderManager().GetPackageProvider( feed.type );
     if ( GUCEF_NULL == provider )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "PackageManager: No package provider plugin is loaded for \"" + feed.type + "\" feeds" );
@@ -640,6 +657,35 @@ CPackageManager::FetchFeed( const CPackageFeed& feed, const CPackageSnapshot& lo
 
 /*-------------------------------------------------------------------------*/
 
+CORE::CString
+CPackageManager::EscapeCMakeQuotedArgument( const CORE::CString& text )
+{GUCEF_TRACE;
+
+    const std::string in = text.STL_String();
+    std::string out;
+    out.reserve( in.size() );
+    for ( size_t i=0; i<in.size(); ++i )
+    {
+        const char c = in[ i ];
+        if ( '\\' == c || '"' == c || '$' == c || ';' == c )
+        {
+            out += '\\';
+            out += c;
+        }
+        else
+        if ( '\n' == c )
+            out += "\\n";
+        else
+        if ( '\r' == c )
+            out += "\\r";
+        else
+            out += c;
+    }
+    return CORE::CString( out );
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CPackageManager::WriteCMakeFile( const TPackageFeedVector& feeds ) const
 {GUCEF_TRACE;
@@ -661,10 +707,17 @@ CPackageManager::WriteCMakeFile( const TPackageFeedVector& feeds ) const
             return false;
 
         CORE::CString sourceRootVariable = AttributeOf( *root, "SourceRootVariable" );
+        if ( !IsCMakeIdentifier( sourceRootVariable ) )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "PackageManager: The SourceRootVariable of feed \"" + (*f).name +
+                "\" is not a usable CMake variable name: letters, digits and '_' only" );
+            return false;
+        }
         CORE::CDataNode::const_iterator i = root->ConstBegin();
         while ( i != root->ConstEnd() )
         {
-            CORE::CString path = "\"${CMAKE_CURRENT_LIST_DIR}/" + (*f).name + "/" + AttributeOf( **i, "Path" ) + "\"";
+            // the dirs are named after what the packages hold
+            CORE::CString path = "\"${CMAKE_CURRENT_LIST_DIR}/" + EscapeCMakeQuotedArgument( (*f).name + "/" + AttributeOf( **i, "Path" ) ) + "\"";
             if ( (*i)->GetName() == "CMakePrefixDir" )
                 prefixDirs += "\n    " + path;
             else

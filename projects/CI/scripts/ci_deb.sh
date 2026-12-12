@@ -67,6 +67,7 @@ set -u
 REPO_ROOT="${GITHUB_WORKSPACE:-$(pwd)}"
 cd "${REPO_ROOT}" || exit 1
 source "$(dirname "${BASH_SOURCE[0]}")/ci_names.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/ci_package_common.sh"
 MATRIX_DIR="${CI_MATRIX_DIR:-projects/CI/matrix}"
 TARGET_LIST_DIR="${CI_TARGET_LIST_DIR:-projects/CI/targets/linux64}"
 STAGE_SCRIPT="${REPO_ROOT}/infra/k3s/gucef_service/scripts/stage_install.sh"
@@ -79,15 +80,9 @@ DISTRIBUTION="${DISTRIBUTION:-stable}"
 wanted="$(echo "${CI_PACKAGES:-},${CI_IMAGES:-}" | tr -d ', ')"
 [ -n "${wanted}" ] || { echo "No packages requested"; exit 0; }
 
-TOKEN="${CI_PACKAGE_TOKEN:-}"
-if [ -z "${TOKEN}" ] && [ -n "${CI_PACKAGE_TOKEN_FILE:-}" ] && [ -r "${CI_PACKAGE_TOKEN_FILE}" ]; then
-    TOKEN="$(tr -d '\r\n' < "${CI_PACKAGE_TOKEN_FILE}")"
-fi
+TOKEN="$(ci_read_secret "${CI_PACKAGE_TOKEN:-}" "${CI_PACKAGE_TOKEN_FILE:-}")"
 unset CI_PACKAGE_TOKEN CI_PACKAGE_TOKEN_FILE
-REPORT_TOKEN="${CI_REPORT_TOKEN:-}"
-if [ -z "${REPORT_TOKEN}" ] && [ -n "${CI_REPORT_TOKEN_FILE:-}" ] && [ -r "${CI_REPORT_TOKEN_FILE}" ]; then
-    REPORT_TOKEN="$(tr -d '\r\n' < "${CI_REPORT_TOKEN_FILE}")"
-fi
+REPORT_TOKEN="$(ci_read_secret "${CI_REPORT_TOKEN:-}" "${CI_REPORT_TOKEN_FILE:-}")"
 unset CI_REPORT_TOKEN CI_REPORT_TOKEN_FILE
 PUBLISH_FAILED=false
 case "${CI_PUBLISH_FAILED_TESTS:-}" in true|1) PUBLISH_FAILED=true ;; esac
@@ -124,49 +119,7 @@ fi
 # ---------------------------------------------------------------------------
 # The targets: those of CI_PACKAGES and those behind CI_IMAGES. One line each: target, service file or '-'
 # ---------------------------------------------------------------------------
-SELECTION="$(CI_PACKAGES="${CI_PACKAGES:-}" CI_IMAGES="${CI_IMAGES:-}" python3 -I - "${MATRIX_DIR}/images.json" "${TARGET_LIST_DIR}" <<'PY'
-import json, os, re, sys
-
-images_file, list_dir = sys.argv[1:3]
-targets = sorted(t for t in os.listdir(list_dir) if t.startswith("GUCEF_exe_"))
-words = lambda name: [w.strip() for w in os.environ.get(name, "").split(",") if w.strip()]
-
-def env_value(path, key):
-    value = ""
-    with open(path, encoding="utf-8") as f:
-        for line in f:
-            if line.startswith(key + "="):
-                value = line[len(key) + 1:].strip().strip("\"'")
-    return value
-
-with open(images_file, encoding="utf-8") as f:
-    images = json.load(f)["images"]
-services = {}
-for image in images:
-    for target in env_value(image["serviceEnv"], "IMAGE_TARGETS").split():
-        services[target] = (image["name"], image["serviceEnv"])
-
-selected, unknown = [], []
-for word in words("CI_PACKAGES"):
-    if word == "all":
-        selected += [t for t in targets if not re.search("test", t, re.I)]
-        continue
-    match = [t for t in targets if t == word or t == "GUCEF_exe_" + word]
-    if match:
-        selected += match
-    else:
-        unknown.append(word)
-wanted_images = words("CI_IMAGES")
-for target, (name, _) in services.items():
-    if "all" in wanted_images or name in wanted_images:
-        selected.append(target)
-if unknown:
-    print("ERROR: no executable target for: %s" % ", ".join(unknown), file=sys.stderr)
-    sys.exit(1)
-for target in dict.fromkeys(selected):
-    print(target, services.get(target, ("", "-"))[1])
-PY
-)" || exit 1
+SELECTION="$(CI_PACKAGES="${CI_PACKAGES:-}" CI_IMAGES="${CI_IMAGES:-}" python3 -I "$(dirname "${BASH_SOURCE[0]}")/ci_select_targets.py" "${MATRIX_DIR}/images.json" "${TARGET_LIST_DIR}")" || exit 1
 [ -n "${SELECTION}" ] || { echo "Debian packages: nothing selected"; exit 0; }
 
 SCRATCH=false
@@ -499,7 +452,7 @@ install_header_modules()
                 [ -d "${devstage}/lib/cmake/${dependency}" ] && continue
                 [ -d "projects/CMake/modules/${dependency}" ] || continue
                 build="${BUILD_ROOT}/module-${dependency}"
-                cmake -S "projects/CMake/modules/${dependency}" -B "${build}" -G Ninja "${BUILD_ARGS[@]}" "${LAUNCHER[@]}" >> "${log}" 2>&1 \
+                cmake -S "projects/CMake/modules/${dependency}" -B "${build}" -G Ninja "${BUILD_ARGS[@]}" -DCMAKE_PREFIX_PATH="${devstage}" "${LAUNCHER[@]}" >> "${log}" 2>&1 \
                     && ninja -C "${build}" >> "${log}" 2>&1 \
                     && cmake --install "${build}" --prefix "${devstage}" >> "${log}" 2>&1 \
                     || return 1
@@ -710,29 +663,17 @@ fi
 TESTS_FAILED=false
 rm -rf "${REPORT_ROOT}/packages"
 if [ -n "${publish_list}" ] && ! { [ -n "${DRY_RUN}" ] && [ -n "${CI_DEB_SKIP_TESTS:-}" ]; }; then
-    PLANNER="$(dirname "${BASH_SOURCE[0]}")/ci_package_plan.py"
-    tests="$(python3 -I "${PLANNER}" --repo "${REPO_ROOT}" "${PLAN_ARGS[@]}" --tests --publish "${publish_list}")" \
-        || { echo "Debian packages: the tests could not be determined"; exit 1; }
-    if [ -z "${tests}" ]; then
-        echo "No tests cover what is about to be published"
-    else
-        test_targets="$(echo "${tests}" | cut -f1 | tr '\n' ' ')"
-        echo "Tests before publishing: ${test_targets}"
-        # the test code gets neither of the tokens
-        env GITHUB_WORKSPACE="${REPO_ROOT}" CI_REPORT_UPLOAD_URL= CELL_ID=packages CELL_MODE=test CELL_PLATFORM=linux64 \
-            CELL_COMPILER=gcc CELL_CPP_STANDARD= CELL_BUILD_TYPE=RelWithDebInfo CELL_PRODUCTS="${test_targets}" \
-            CELL_BUILD_ROOT="${BUILD_ROOT}/tests" CELL_CLEAN_BUILDS=1 CELL_REPORT_DIR="${REPORT_ROOT}" \
-            CELL_CMAKE_ARGS="-DBUILD_SHARED_LIBS=ON -DCMAKE_POLICY_VERSION_MINIMUM=3.5 ${LAUNCHER[*]}" \
-            bash "$(dirname "${BASH_SOURCE[0]}")/ci_cell.sh"
-        gate="$(python3 -I "${PLANNER}" --repo "${REPO_ROOT}" "${PLAN_ARGS[@]}" --gate "${REPORT_ROOT}/packages/report.json" --publish "${publish_list}")" \
-            || { echo "Debian packages: the test results could not be evaluated, nothing is published"; exit 1; }
-        while IFS=$'\t' read -r module failed_tests; do
-            [ -n "${module}" ] || continue
-            BLOCKED["$(ci_package_name "${module}")"]="${failed_tests}"
-            BLOCKED["$(ci_package_name "${module}")-dev"]="${failed_tests}"
-            TESTS_FAILED=true
-        done <<< "${gate}"
-    fi
+    ci_package_tests "${publish_list}" packages
+    case $? in
+        2) echo "Debian packages: the tests could not be determined"; exit 1 ;;
+        3) echo "Debian packages: the test results could not be evaluated, nothing is published"; exit 1 ;;
+    esac
+    while IFS=$'\t' read -r module failed_tests; do
+        [ -n "${module}" ] || continue
+        BLOCKED["$(ci_package_name "${module}")"]="${failed_tests}"
+        BLOCKED["$(ci_package_name "${module}")-dev"]="${failed_tests}"
+        TESTS_FAILED=true
+    done <<< "${GATE}"
 fi
 
 # ---------------------------------------------------------------------------
@@ -823,49 +764,7 @@ mkdir -p "${REPORT_ROOT}/packages"
 OWNER="${OWNER}" DISTRIBUTION="${DISTRIBUTION}" ARCH="${ARCH}" SCRATCH="${SCRATCH}" PUBLISH_FAILED="${PUBLISH_FAILED}" \
 JOB_FAILED="$([ -n "${FAILED}" ] || ${TESTS_FAILED} && echo true || echo false)" \
 RUN_ID="${CI_RUN_ID:-}" COMMIT="${CI_SHA:-${GITHUB_SHA:-}}" REF="${REF}" \
-python3 -I - "${REPORT_ROOT}/packages/report.json" "${WORK}/packages.tsv" "${WORK}/programs.tsv" <<'PY'
-import json, os, sys
-
-path, packages_file, programs_file = sys.argv[1:4]
-env = os.environ
-try:
-    with open(path, encoding="utf-8") as f:
-        report = json.load(f)
-except (OSError, ValueError):
-    report = {"schema": 1, "cell": "packages", "platform": "linux64", "compiler": "gcc", "cppStandard": "",
-              "buildType": "RelWithDebInfo", "mode": "test", "runId": env["RUN_ID"], "commit": env["COMMIT"], "ref": env["REF"],
-              "products": []}
-
-def rows(name):
-    with open(name, encoding="utf-8") as f:
-        return [line.rstrip("\n").split("\t") for line in f if line.strip()]
-
-def listed(text):
-    return [t for t in text.split(",") if t]
-
-packages = [{"name": n, "module": m, "version": v, "status": s, "blockedBy": listed(b)}
-            for n, m, v, s, b in sorted(rows(packages_file))]
-def needed(words):
-    # "name_version" of each package of a program, quoted and comma separated
-    return [dict(zip(("name", "version"), entry.split("_", 1))) for entry in json.loads("[%s]" % words)]
-
-programs = [{"name": t, "package": p, "status": s, "blockedBy": listed(b), "packages": needed(w)}
-            for t, p, s, b, w in rows(programs_file)]
-states = {e["status"] for e in packages + programs}
-if "failed" in states:
-    status = "failed"
-elif "blocked" in states:
-    status = "partial" if "published" in states else "blocked"
-else:
-    status = "ok"
-report["status"] = "failed" if env["JOB_FAILED"] == "true" else "ok"
-report["publish"] = {"owner": env["OWNER"], "distribution": env["DISTRIBUTION"], "arch": env["ARCH"], "scratch": env["SCRATCH"] == "true",
-                     "publishFailedTests": env["PUBLISH_FAILED"] == "true", "status": status,
-                     "packages": packages, "programs": programs}
-with open(path, "w", encoding="utf-8") as f:
-    json.dump(report, f, indent=2)
-    f.write("\n")
-PY
+python3 -I "$(dirname "${BASH_SOURCE[0]}")/ci_package_report.py" "${REPORT_ROOT}/packages/report.json" "${WORK}/packages.tsv" "${WORK}/programs.tsv"
 ci_upload_report "${CI_REPORT_UPLOAD_URL:-}" "${REPORT_TOKEN}" "${CI_RUN_ID:-local}-packages" "${WORK}" \
     "${REPORT_ROOT}/packages/report.json" "${REPORT_ROOT}/packages/"*.log.gz
 

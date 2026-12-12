@@ -18,9 +18,11 @@ set( HEADER_FILES
   include/gucefProjectGen_CCIHelperGenerator.h
   include/gucefProjectGen_CCIMatrixGenerator.h
   include/gucefProjectGen_CCMakeProjectGenerator.h
+  include/gucefProjectGen_CConanRecipeGenerator.h
   include/gucefProjectGen_CDirCrawlingProjectInfoGatherer.h
   include/gucefProjectGen_CDirPreprocessorManager.h
   include/gucefProjectGen_CIDirPreprocessor.h
+  include/gucefProjectGen_CIncrementalProjectInfo.h
   include/gucefProjectGen_CIPackageProvider.h
   include/gucefProjectGen_CIProjectGenerator.h
   include/gucefProjectGen_CIProjectInfoGatherer.h
@@ -38,6 +40,7 @@ set( HEADER_FILES
   include/gucefProjectGen_CProjectPreprocessorManager.h
   include/gucefProjectGen_CProjectTargetInfo.h
   include/gucefProjectGen_CProjectTargetInfoBundle.h
+  include/gucefProjectGen_CScratchGeneration.h
   include/gucefProjectGen_CXmlProjectGenerator.h
   include/gucefProjectGen_DataTypes.h
   include/gucefProjectGen_ETypes.h
@@ -51,9 +54,11 @@ set( SOURCE_FILES
   src/gucefProjectGen_CCIHelperGenerator.cpp
   src/gucefProjectGen_CCIMatrixGenerator.cpp
   src/gucefProjectGen_CCMakeProjectGenerator.cpp
+  src/gucefProjectGen_CConanRecipeGenerator.cpp
   src/gucefProjectGen_CDirCrawlingProjectInfoGatherer.cpp
   src/gucefProjectGen_CDirPreprocessorManager.cpp
   src/gucefProjectGen_CIDirPreprocessor.cpp
+  src/gucefProjectGen_CIncrementalProjectInfo.cpp
   src/gucefProjectGen_CIPackageProvider.cpp
   src/gucefProjectGen_CIProjectGenerator.cpp
   src/gucefProjectGen_CIProjectInfoGatherer.cpp
@@ -71,6 +76,7 @@ set( SOURCE_FILES
   src/gucefProjectGen_CProjectPreprocessorManager.cpp
   src/gucefProjectGen_CProjectTargetInfo.cpp
   src/gucefProjectGen_CProjectTargetInfoBundle.cpp
+  src/gucefProjectGen_CScratchGeneration.cpp
   src/gucefProjectGen_CXmlProjectGenerator.cpp
   src/gucefProjectGen_DataTypes.cpp
 )

@@ -10,7 +10,7 @@
 #
 
 # Packages of the modules PackageUpgrader depends on
-set( MODULE_DEPENDENCIES gucefCOM gucefCOMCORE gucefCORE gucefHeaders gucefMT )
+set( MODULE_DEPENDENCIES gucefCOMCORE gucefCORE gucefHeaders gucefMT gucefWEB )
 list( REMOVE_DUPLICATES MODULE_DEPENDENCIES )
 foreach( MODULE_DEPENDENCY ${MODULE_DEPENDENCIES} )
   find_package( ${MODULE_DEPENDENCY} CONFIG REQUIRED )

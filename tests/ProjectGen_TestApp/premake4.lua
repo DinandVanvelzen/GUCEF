@@ -35,10 +35,10 @@ configuration( {} )
 kind( "ConsoleApp" )
 
 configuration( {} )
-links( { "ProjectGen", "gucefCORE", "gucefMT" } )
+links( { "ProjectGen", "ProjectGenCargoPackages", "ProjectGenConanPackages", "ProjectGenNuGetPackages", "ProjectGenRpmPackages", "gucefCORE", "gucefMT" } )
 
 configuration( {} )
-links( { "ProjectGen", "gucefCORE", "gucefMT" } )
+links( { "ProjectGen", "ProjectGenCargoPackages", "ProjectGenConanPackages", "ProjectGenNuGetPackages", "ProjectGenRpmPackages", "gucefCORE", "gucefMT" } )
 
 
 configuration( {} )
@@ -48,10 +48,18 @@ defines( { "MODULE_CONSENSUS_NAME=ProjectGen_TestApp", "MODULE_NAME=ProjectGen_T
 configuration( {} )
 vpaths { ["Headers"] = { "**.h", "**.hpp", "**.hxx" } }
 files( {
+  "include/TestCargoPackages.h",
+  "include/TestConanPackages.h",
+  "include/TestConanRecipe.h",
   "include/TestGeneratorFeatures.h",
   "include/TestIncludeDirInstruction.h",
+  "include/TestIncrementalProjectInfo.h",
   "include/TestModuleInfoMerge.h",
-  "include/TestMsvcCompilerFlags.h"
+  "include/TestMsvcCompilerFlags.h",
+  "include/TestNuGetPackages.h",
+  "include/TestPackageFeedSafety.h",
+  "include/TestPackageProviderManager.h",
+  "include/TestRpmProvider.h"
  } )
 
 
@@ -60,15 +68,23 @@ configuration( {} )
 vpaths { ["Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
 files( {
   "src/ProjectGen_TestApp_main.cpp",
+  "src/TestCargoPackages.cpp",
+  "src/TestConanPackages.cpp",
+  "src/TestConanRecipe.cpp",
   "src/TestGeneratorFeatures.cpp",
   "src/TestIncludeDirInstruction.cpp",
+  "src/TestIncrementalProjectInfo.cpp",
   "src/TestModuleInfoMerge.cpp",
-  "src/TestMsvcCompilerFlags.cpp"
+  "src/TestMsvcCompilerFlags.cpp",
+  "src/TestNuGetPackages.cpp",
+  "src/TestPackageFeedSafety.cpp",
+  "src/TestPackageProviderManager.cpp",
+  "src/TestRpmProvider.cpp"
  } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../common/test/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefMT/include", "../../tools/ProjectGen/include", "include" } )
+includedirs( { "../../common/include", "../../common/test/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefMT/include", "../../plugins/PROJECTGEN/ProjectGenCargoPackages/include", "../../plugins/PROJECTGEN/ProjectGenConanPackages/include", "../../plugins/PROJECTGEN/ProjectGenNuGetPackages/include", "../../plugins/PROJECTGEN/ProjectGenRpmPackages/include", "../../tools/ProjectGen/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../../platform/gucefCORE/include/android" } )
@@ -83,7 +99,7 @@ configuration( { "LINUX64" } )
 includedirs( { "../../platform/gucefCORE/include/linux" } )
 
 configuration( { "OSX" } )
-includedirs( { "../../platform/gucefCORE/include/osx" } )
+includedirs( { "../../platform/gucefCORE/src/osx" } )
 
 configuration( { "WIN32" } )
 includedirs( { "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin" } )

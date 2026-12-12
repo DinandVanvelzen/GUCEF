@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 # Deletes the package versions of the scratch owner that are older than MAX_AGE_HOURS. Environment: FORGEJO_URL,
 # SCRATCH_OWNER (its name ends in -scratch: nothing is ever deleted of another owner), MAX_AGE_HOURS (default 24),
-# TOKEN (write:package of a user that may delete the packages of the owner), DRY_RUN=1 only lists.
+# TOKEN (write:package of a user that may delete the packages of the owner), DRY_RUN=1 only lists. Packages of every type
+# are deleted: Debian, Conan, container and generic ones. Names and versions are quoted, so a Conan version such as
+# 0.1.0+1796453758.gf7eb74f2e407 reaches the API as one path segment.
 import datetime
 import json
 import os

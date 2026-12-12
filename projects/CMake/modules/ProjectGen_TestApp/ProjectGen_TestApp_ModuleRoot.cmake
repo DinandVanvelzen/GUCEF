@@ -10,7 +10,7 @@
 #
 
 # Packages of the modules ProjectGen_TestApp depends on
-set( MODULE_DEPENDENCIES ProjectGen gucefCORE gucefHeaders gucefMT gucefTestHeaders )
+set( MODULE_DEPENDENCIES ProjectGen ProjectGenCargoPackages ProjectGenConanPackages ProjectGenNuGetPackages ProjectGenRpmPackages gucefCORE gucefHeaders gucefMT gucefTestHeaders )
 list( REMOVE_DUPLICATES MODULE_DEPENDENCIES )
 foreach( MODULE_DEPENDENCY ${MODULE_DEPENDENCIES} )
   find_package( ${MODULE_DEPENDENCY} CONFIG REQUIRED )

@@ -102,6 +102,12 @@ class GUCEF_PROJECTGEN_PUBLIC_CPP CPackageManager
                                 const CPackageSnapshot& available ,
                                 CPackageSnapshot& selected        );
 
+    /**
+     *  The text as the content of a quoted CMake argument ("..."): backslashes, quotes, '$' and ';' escaped, line ends
+     *  as \n, so that a name from a package cannot end the argument, refer to a variable or split a list
+     */
+    static CORE::CString EscapeCMakeQuotedArgument( const CORE::CString& text );
+
     private:
 
     CPackageManager( const CPackageManager& src );

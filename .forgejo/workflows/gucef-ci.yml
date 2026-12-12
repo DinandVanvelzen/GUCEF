@@ -49,7 +49,7 @@ on:
         required: false
         default: 'build'
       packages:
-        description: 'Debian packages to build and upload: comma separated programs or executable targets, all, empty: none'
+        description: 'Debian, Conan, RPM, NuGet, Cargo packages to build and upload: comma separated programs or executable targets, all, empty: none'
         required: false
         default: ''
       publishFailedTests:
@@ -144,6 +144,124 @@ jobs:
           CI_REPORT_UPLOAD_URL: ${{ github.server_url }}/api/packages/ci-bot/generic
           CI_REPORT_TOKEN: ${{ secrets.CI_REPORT_TOKEN }}
         run: bash projects/CI/scripts/ci_deb.sh
+
+  conan:
+    needs: plan
+    if: always() && needs.plan.outputs.any == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.packages != '') || (github.event_name != 'workflow_dispatch' && vars.CI_PUBLISH_PACKAGES != ''))
+    runs-on: gucef-linux
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Build and upload the Conan packages
+        env:
+          CI_RUN_ID: ${{ github.run_id }}
+          CI_SERVER_URL: ${{ github.server_url }}
+          CI_REF: ${{ github.ref }}
+          CI_SHA: ${{ github.sha }}
+          CI_PACKAGES: ${{ github.event_name == 'workflow_dispatch' && inputs.packages || vars.CI_PUBLISH_PACKAGES }}
+          CI_PUSH_BRANCHES: 'master,main'
+          CI_MATRIX_DIR: projects/CI/matrix
+          CI_PACKAGE_OWNER: ${{ github.repository_owner }}
+          CI_SCRATCH_OWNER: ${{ vars.CI_SCRATCH_OWNER || 'ci-scratch' }}
+          CI_PACKAGE_USER: ${{ vars.CI_REGISTRY_USER || 'ci-bot' }}
+          CI_PACKAGE_TOKEN: ${{ secrets.CI_REGISTRY_TOKEN }}
+          CONAN_FEED_URL: ${{ vars.CONAN_FEED_URL }}
+          CONAN_FEED_SCRATCH_URL: ${{ vars.CONAN_FEED_SCRATCH_URL }}
+          CI_PUBLISH_FAILED_TESTS: ${{ github.event_name == 'workflow_dispatch' && inputs.publishFailedTests || vars.CI_PUBLISH_FAILED_TESTS }}
+          CI_REPORT_UPLOAD_URL: ${{ github.server_url }}/api/packages/ci-bot/generic
+          CI_REPORT_TOKEN: ${{ secrets.CI_REPORT_TOKEN }}
+        run: bash projects/CI/scripts/ci_conan.sh
+
+  rpm:
+    needs: plan
+    if: always() && needs.plan.outputs.any == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.packages != '') || (github.event_name != 'workflow_dispatch' && vars.CI_PUBLISH_PACKAGES != ''))
+    runs-on: gucef-linux
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Build and upload the RPM packages
+        env:
+          CI_RUN_ID: ${{ github.run_id }}
+          CI_SERVER_URL: ${{ github.server_url }}
+          CI_REF: ${{ github.ref }}
+          CI_SHA: ${{ github.sha }}
+          CI_PACKAGES: ${{ github.event_name == 'workflow_dispatch' && inputs.packages || vars.CI_PUBLISH_PACKAGES }}
+          CI_PUSH_BRANCHES: 'master,main'
+          CI_MATRIX_DIR: projects/CI/matrix
+          CI_PACKAGE_OWNER: ${{ github.repository_owner }}
+          CI_SCRATCH_OWNER: ${{ vars.CI_SCRATCH_OWNER || 'ci-scratch' }}
+          CI_PACKAGE_USER: ${{ vars.CI_REGISTRY_USER || 'ci-bot' }}
+          CI_PACKAGE_TOKEN: ${{ secrets.CI_REGISTRY_TOKEN }}
+          CI_PUBLISH_FAILED_TESTS: ${{ github.event_name == 'workflow_dispatch' && inputs.publishFailedTests || vars.CI_PUBLISH_FAILED_TESTS }}
+          CI_REPORT_UPLOAD_URL: ${{ github.server_url }}/api/packages/ci-bot/generic
+          CI_REPORT_TOKEN: ${{ secrets.CI_REPORT_TOKEN }}
+        run: bash projects/CI/scripts/ci_rpm.sh
+
+  nuget:
+    needs: plan
+    if: always() && needs.plan.outputs.any == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.packages != '') || (github.event_name != 'workflow_dispatch' && vars.CI_PUBLISH_PACKAGES != ''))
+    runs-on: gucef-linux
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Build and upload the NuGet packages
+        env:
+          CI_RUN_ID: ${{ github.run_id }}
+          CI_SERVER_URL: ${{ github.server_url }}
+          CI_REF: ${{ github.ref }}
+          CI_SHA: ${{ github.sha }}
+          CI_PACKAGES: ${{ github.event_name == 'workflow_dispatch' && inputs.packages || vars.CI_PUBLISH_PACKAGES }}
+          CI_PUSH_BRANCHES: 'master,main'
+          CI_MATRIX_DIR: projects/CI/matrix
+          CI_PACKAGE_OWNER: ${{ github.repository_owner }}
+          CI_SCRATCH_OWNER: ${{ vars.CI_SCRATCH_OWNER || 'ci-scratch' }}
+          CI_PACKAGE_USER: ${{ vars.CI_REGISTRY_USER || 'ci-bot' }}
+          CI_PACKAGE_TOKEN: ${{ secrets.CI_REGISTRY_TOKEN }}
+          NUGET_FEED_URL: ${{ vars.NUGET_FEED_URL }}
+          NUGET_FEED_SCRATCH_URL: ${{ vars.NUGET_FEED_SCRATCH_URL }}
+          CI_PUBLISH_FAILED_TESTS: ${{ github.event_name == 'workflow_dispatch' && inputs.publishFailedTests || vars.CI_PUBLISH_FAILED_TESTS }}
+          CI_REPORT_UPLOAD_URL: ${{ github.server_url }}/api/packages/ci-bot/generic
+          CI_REPORT_TOKEN: ${{ secrets.CI_REPORT_TOKEN }}
+        run: bash projects/CI/scripts/ci_nuget.sh
+
+  cargo:
+    needs: plan
+    if: always() && needs.plan.outputs.any == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.packages != '') || (github.event_name != 'workflow_dispatch' && vars.CI_PUBLISH_PACKAGES != ''))
+    runs-on: gucef-linux
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Build and upload the Cargo packages
+        env:
+          CI_RUN_ID: ${{ github.run_id }}
+          CI_SERVER_URL: ${{ github.server_url }}
+          CI_REF: ${{ github.ref }}
+          CI_SHA: ${{ github.sha }}
+          CI_PACKAGES: ${{ github.event_name == 'workflow_dispatch' && inputs.packages || vars.CI_PUBLISH_PACKAGES }}
+          CI_PUSH_BRANCHES: 'master,main'
+          CI_MATRIX_DIR: projects/CI/matrix
+          CI_PACKAGE_OWNER: ${{ github.repository_owner }}
+          CI_SCRATCH_OWNER: ${{ vars.CI_SCRATCH_OWNER || 'ci-scratch' }}
+          CI_PACKAGE_USER: ${{ vars.CI_REGISTRY_USER || 'ci-bot' }}
+          CI_PACKAGE_TOKEN: ${{ secrets.CI_REGISTRY_TOKEN }}
+          CARGO_FEED_URL: ${{ vars.CARGO_FEED_URL }}
+          CARGO_FEED_SCRATCH_URL: ${{ vars.CARGO_FEED_SCRATCH_URL }}
+          CI_PUBLISH_FAILED_TESTS: ${{ github.event_name == 'workflow_dispatch' && inputs.publishFailedTests || vars.CI_PUBLISH_FAILED_TESTS }}
+          CI_REPORT_UPLOAD_URL: ${{ github.server_url }}/api/packages/ci-bot/generic
+          CI_REPORT_TOKEN: ${{ secrets.CI_REPORT_TOKEN }}
+        run: bash projects/CI/scripts/ci_cargo.sh
+
+  package-providers:
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: gucef-linux
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test the package providers against local package servers
+        run: bash projects/CI/packages/test_all_providers.sh
 
   images:
     needs: [plan, packages]

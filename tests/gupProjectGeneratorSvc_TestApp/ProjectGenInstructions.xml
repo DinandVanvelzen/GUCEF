@@ -1,0 +1,9 @@
+<PROJECTGENERATOR>
+    <!-- gupProjectGeneratorSvc is a program without a library of its own: its sources are compiled into this test
+         application, next to the tests of the incremental project information of the ProjectGen library -->
+    <INCLUDES PLATFORM="All">
+        <ITEM NAME="../../tools/gupProjectGeneratorSvc/src/gupProjectGeneratorSvc_CService.cpp" TYPE="FILE" />
+        <ITEM NAME="../../tools/gupProjectGeneratorSvc/src/gupProjectGeneratorSvc_Tools.cpp" TYPE="FILE" />
+        <ITEM NAME="../ProjectGen_TestApp/src/TestIncrementalProjectInfo.cpp" TYPE="FILE" />
+    </INCLUDES>
+</PROJECTGENERATOR>

@@ -3,8 +3,12 @@ dependencies/libparsifal/*
 platform/gucefCORE/*
 platform/gucefMT/*
 plugins/CORE/dstorepluginPARSIFALXML/*
+plugins/PROJECTGEN/ProjectGenCargoPackages/*
+plugins/PROJECTGEN/ProjectGenConanPackages/*
 plugins/PROJECTGEN/ProjectGenDebianPackages/*
 plugins/PROJECTGEN/ProjectGenDependsFilter/*
+plugins/PROJECTGEN/ProjectGenNuGetPackages/*
+plugins/PROJECTGEN/ProjectGenRpmPackages/*
 plugins/PROJECTGEN/ProjectGenVSImporter/*
 tools/ProjectGen/*
 tools/ProjectGenerator/*

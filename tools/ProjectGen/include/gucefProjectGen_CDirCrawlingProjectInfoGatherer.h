@@ -84,6 +84,55 @@ class GUCEF_PROJECTGEN_PUBLIC_CPP CDirCrawlingProjectInfoGatherer : public CIPro
                                   const CProjectInfo& projectInfo ,
                                   CORE::CString& fingerprint      );
                               
+    typedef GUCEF::map< CORE::CString, TStringToModuleInfoEntryPtrMap > TModuleDirEntriesMap;
+
+    /**
+     *  The steps of GatherInfo() on their own, for callers that keep the result per module dir and redo only the module
+     *  dirs that changed (see CIncrementalProjectInfo). The module information that comes out of GatherModuleDirs() is the
+     *  information as read from disk: the post processing of the project (CProjectInfo::BulkPostProcessAllModuleInfo())
+     *  has not been applied to it.
+     */
+
+    /**
+     *  Loads the processing instructions of the root dirs into the project info and finds the module dirs below
+     *  the root dirs and the dirs with fetched packages. The root dirs are added to the project info.
+     */
+    bool LocateModuleDirs( CProjectInfoPtr projectInfo           ,
+                           const TStringVector& rootDirs         ,
+                           CORE::CStringSet& moduleDirs          ,
+                           CORE::CStringSet& packageFeedDirs     ,
+                           bool loadProcessingInstructions       );
+
+    /**
+     *  Reads the module information of each of the module dirs. The module dirs are processed in parallel.
+     *  The processing instructions that are found on the way are merged into the project info.
+     *  The work goes to the thread pool 'threadPoolToUse', or when empty to the pool GatherThreadPoolName, which is made
+     *  with a worker per logical CPU when it does not exist yet; the size of an existing pool is left as it is. Only the
+     *  tasks of this call are waited for. When the calling thread is a thread of that pool the module dirs are read on
+     *  the calling thread: waiting for tasks of the pool one runs in can wait forever.
+     */
+    bool GatherModuleDirs( CProjectInfoPtr projectInfo                               ,
+                           const CORE::CStringSet& moduleDirs                        ,
+                           TModuleDirEntriesMap& entriesPerModuleDir                 ,
+                           const CORE::CString& threadPoolToUse = CORE::CString::Empty );
+
+    /** The thread pool GatherModuleDirs() uses when it is given none */
+    static const CORE::CString GatherThreadPoolName;
+
+    /** Adds the modules of fetched packages that are not defined by the sources */
+    bool AddPackagedModules( CProjectInfoPtr projectInfo               ,
+                             const CORE::CStringSet& packageFeedDirs   ,
+                             const CORE::CValueList& params            );
+
+    /**
+     *  A fingerprint of everything the module information of one module dir is read from: the names of the source and header
+     *  files, the definition files and the dirs below the module dir.
+     *  Equal fingerprints mean that GatherModuleDirs() produces the same module information.
+     */
+    bool ComputeModuleFingerprint( const CProjectInfo& projectInfo    ,
+                                   const CORE::CString& moduleDir     ,
+                                   CORE::CString& fingerprint         );
+
     private:
     
     CDirCrawlingProjectInfoGatherer( const CDirCrawlingProjectInfoGatherer& src );

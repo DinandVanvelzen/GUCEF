@@ -5,7 +5,10 @@ dependencies/libparsifal/*
 platform/gucefCOM/*
 platform/gucefCOMCORE/*
 platform/gucefCORE/*
+platform/gucefIMAGE/*
 platform/gucefMT/*
+platform/gucefVFS/*
+platform/gucefWEB/*
 plugins/CORE/dstorepluginJSONPARSER/*
 plugins/CORE/dstorepluginPARSIFALXML/*
 tools/PackageUpgrader/*

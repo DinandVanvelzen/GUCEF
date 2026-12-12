@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="ISO-8859-1" ?>
+<ModuleInfoEntry>
+    <Module Name="gupProjectGeneratorSvc_TestApp" Platform="All" Type="Executable" Tags="test" >
+        <Dependencies>
+            <Dependency Name="gucefTestHeaders" />
+            <Dependency Name="gucefAGENTIC" />
+            <Dependency Name="ProjectGen" />
+            <Dependency Name="gucefCOM" />
+            <Dependency Name="gucefCOMCORE" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefWEB" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefAGENTIC" />
+            <Dependency Name="ProjectGen" />
+            <Dependency Name="gucefCOM" />
+            <Dependency Name="gucefCOMCORE" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefWEB" />
+        </Linker>
+        <Preprocessor>
+            <Define String="GUP_PROJECTGENERATORSVC_TESTAPP_BUILD_MODULE" />
+        </Preprocessor>
+        <!-- the headers of the program under test, and those of the ProjectGen tests whose sources come in through
+             ProjectGenInstructions.xml -->
+        <Includes Source="Dependency">
+            <Include Path="../../tools/gupProjectGeneratorSvc/include" />
+            <Include Path="../ProjectGen_TestApp/include" />
+        </Includes>
+        <RuntimeDependencies>
+            <RuntimeDependency Name="dstorepluginPARSIFALXML" />
+            <RuntimeDependency Name="dstorepluginJSONPARSER" />
+            <RuntimeDependency Name="codecspluginSTBRUMMEHASH" />
+        </RuntimeDependencies>
+    </Module>
+</ModuleInfoEntry>

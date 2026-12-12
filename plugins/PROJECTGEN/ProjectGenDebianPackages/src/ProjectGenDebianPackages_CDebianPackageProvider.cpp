@@ -84,7 +84,7 @@ static CORE::CString
 JoinUrl( const CORE::CString& base, const CORE::CString& path )
 {GUCEF_TRACE;
 
-    if ( path.HasSubstr( "://" ) >= 0 || path.StartsWith( "/" ) )
+    if ( CIPackageProvider::IsAbsoluteLocation( path ) )
         return path;
     return base.EndsWith( "/" ) ? base + path : base + "/" + path;
 }
@@ -203,53 +203,7 @@ CDebianPackageProvider::ResolveFromSetManifest( const CPackageFeed& feed        
 
     CORE::CString id = snapshotId.IsNULLOrEmpty() ? "latest-" + feed.GetAttribute( "Distribution" ) : snapshotId;
     CORE::CString url = feed.GetAttribute( "SetUrl" ).ReplaceSubstr( "{set}", id );
-    CORE::CString manifestPath = CORE::CombinePath( workDir, "set.xml" );
-    if ( !FetchUrl( feed, url, manifestPath ) )
-        return false;
-
-    CORE::CDStoreCodecRegistry::TDStoreCodecPtr codec = GetXmlDStoreCodec();
-    CORE::CDataNode document;
-    if ( codec.IsNULL() || !codec->BuildDataTree( &document, manifestPath ) )
-    {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "DebianPackageProvider: Unable to read the package set from " + url );
-        return false;
-    }
-    const CORE::CDataNode* root = document.GetName() == "PackageSet" ? &document : document.Find( "PackageSet" );
-    if ( GUCEF_NULL == root )
-    {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "DebianPackageProvider: What " + url + " returns is not a package set" );
-        return false;
-    }
-
-    snapshot.id = root->GetAttributeValueOrChildValueByName( "Snapshot" ).AsString();
-    snapshot.sourceRevision = root->GetAttributeValueOrChildValueByName( "SourceRevision" ).AsString();
-
-    CORE::CDataNode::const_iterator i = root->ConstBegin();
-    while ( i != root->ConstEnd() )
-    {
-        const CORE::CDataNode* node = (*i);
-        if ( node->GetName() == "Package" )
-        {
-            CPackageRecord package;
-            package.name = node->GetAttributeValueOrChildValueByName( "Name" ).AsString();
-            package.version = node->GetAttributeValueOrChildValueByName( "Version" ).AsString();
-            package.location = node->GetAttributeValueOrChildValueByName( "Location" ).AsString();
-            package.checksum = node->GetAttributeValueOrChildValueByName( "Checksum" ).AsString();
-            package.modules = node->GetAttributeValueOrChildValueByName( "Modules" ).AsString().ParseUniqueElements( ';', false );
-            package.dependencies = node->GetAttributeValueOrChildValueByName( "Depends" ).AsString().ParseUniqueElements( ';', false );
-            package.provides = node->GetAttributeValueOrChildValueByName( "Provides" ).AsString().ParseUniqueElements( ';', false );
-            package.isBuildTool = node->GetAttributeValueOrChildValueByName( "Tool" ).AsString() == "true";
-            snapshot.packages.push_back( package );
-        }
-        ++i;
-    }
-
-    if ( snapshot.id.IsNULLOrEmpty() || snapshot.packages.empty() )
-    {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "DebianPackageProvider: The package set at " + url + " is empty or has no id" );
-        return false;
-    }
-    return true;
+    return ReadPackageSet( feed, url, workDir, snapshot );
 }
 
 /*-------------------------------------------------------------------------*/

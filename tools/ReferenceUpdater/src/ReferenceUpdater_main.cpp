@@ -64,6 +64,11 @@
 #define GUCEF_CORE_CFILEACCESS_H
 #endif /* GUCEF_CORE_CFILEACCESS_H ? */
 
+#ifndef GUCEF_CORE_CCOREGLOBAL_H
+#include "gucefCORE_CCoreGlobal.h"
+#define GUCEF_CORE_CCOREGLOBAL_H
+#endif /* GUCEF_CORE_CCOREGLOBAL_H ? */
+
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
@@ -1022,11 +1027,11 @@ PrintHelp( void )
 /*-------------------------------------------------------------------------*/
 
 TStringSet
-VectorToSet( const TStringVector& src )
+VectorToSet( const CORE::CString::StringVector& src )
 {GUCEF_TRACE;
 
     TStringSet set;
-    TStringVector::const_iterator i = src.begin();
+    CORE::CString::StringVector::const_iterator i = src.begin();
     while ( i != src.end() )
     {
         set.insert( (*i) );
@@ -1119,7 +1124,7 @@ GUCEF_OSMAIN_BEGIN
         CORE::CString destIncludeDir = argList.GetValueAlways( "DestIncludeDir" );
         CORE::CString srcBinDir = argList.GetValueAlways( "SrcBinDir" );
         CORE::CString destBinDir = argList.GetValueAlways( "DestBinDir" );
-        TStringSet dirsToIgnore = VectorToSet( argList.GetValueAlways( "DirsToIgnore" ).Lowercase().ParseElements( ';', false ) );
+        TStringSet dirsToIgnore = VectorToSet( argList.GetValueAlways( "DirsToIgnore" ).AsString().Lowercase().ParseElements( ';', false ) );
         CORE::CString mirrorExistingFilesOnlyStr = argList.GetValueAlways( "MirrorExistingFilesOnly" );
         bool mirrorExistingFilesOnly = true;
         if ( !mirrorExistingFilesOnlyStr.IsNULLOrEmpty() )

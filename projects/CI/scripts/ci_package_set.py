@@ -8,6 +8,12 @@
 #   TSV        one line per package of the set, tab separated: package, version, module, tool (true or false)
 # Writes the set. Fails when the index lacks one of the packages.
 #
+# usage: ci_package_set.py write-conan --revisions TSV --packages TSV --snapshot ID --revision SHA --out FILE
+#   The same set for a Conan feed. Conan has no package index file: REVISIONS has one line per package, tab separated:
+#   package, version, recipe revision, package id, package revision, the packages it depends on (comma separated). The
+#   Location of a package is its Conan reference name/version#recipe revision:package id#package revision, which names one
+#   binary, and its Checksum is conan-prev:<package revision>, the content hash Conan computes of the binary.
+#
 # usage: ci_package_set.py covers NEW OLD
 # Exit code 0 when the set NEW has every package name the set OLD has, so that it can take its place as the latest.
 #
@@ -76,12 +82,42 @@ def write(args):
         f.write("\n".join(lines) + "\n")
 
 
+def write_conan(args):
+    revisions = {}
+    for fields in read_rows(args.revisions):
+        revisions[(fields[0], fields[1])] = fields[2:] + [""] * (5 - len(fields[2:]))
+    lines = ['<?xml version="1.0" encoding="UTF-8"?>',
+             "<PackageSet Snapshot=%s SourceRevision=%s Feed=\"conan\">" % (quoteattr(args.snapshot), quoteattr(args.revision))]
+    missing = []
+    for package, version, module, tool in sorted(set(map(tuple, read_rows(args.packages)))):
+        found = revisions.get((package, version))
+        if not found or not found[0] or not found[1] or not found[2]:
+            missing.append("%s %s" % (package, version))
+            continue
+        recipe_revision, package_id, package_revision, depends = found[:4]
+        attributes = [("Name", package), ("Version", version),
+                      ("Location", "%s/%s#%s:%s#%s" % (package, version, recipe_revision, package_id, package_revision)),
+                      ("Checksum", "conan-prev:" + package_revision), ("Modules", module),
+                      ("Depends", depends.replace(",", ";")), ("Provides", "")]
+        if tool == "true":
+            attributes.append(("Tool", "true"))
+        lines.append("  <Package %s />" % " ".join("%s=%s" % (k, quoteattr(v)) for k, v in attributes))
+    if missing:
+        sys.exit("ci_package_set: the feed does not have: %s" % ", ".join(missing))
+    lines.append("</PackageSet>")
+    with open(args.out, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+
+
 def main():
     parser = argparse.ArgumentParser()
     commands = parser.add_subparsers(dest="command", required=True)
     writer = commands.add_parser("write")
     for name in ("index", "packages", "snapshot", "revision", "distribution", "out"):
         writer.add_argument("--" + name, required=True)
+    conan = commands.add_parser("write-conan")
+    for name in ("revisions", "packages", "snapshot", "revision", "out"):
+        conan.add_argument("--" + name, required=True)
     covers = commands.add_parser("covers")
     covers.add_argument("new")
     covers.add_argument("old")
@@ -92,6 +128,8 @@ def main():
 
     if args.command == "write":
         write(args)
+    elif args.command == "write-conan":
+        write_conan(args)
     elif args.command == "covers":
         missing = {n for n, _ in read_set(args.old)} - {n for n, _ in read_set(args.new)}
         if missing:

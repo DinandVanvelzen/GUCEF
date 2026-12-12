@@ -1,0 +1,40 @@
+# systemd user unit of gupProjectGeneratorSvc
+#
+# Install:
+#   mkdir -p ~/.config/systemd/user ~/.config/gupProjectGeneratorSvc
+#   cp gupProjectGeneratorSvc.service ~/.config/systemd/user/
+#   (adjust the paths below; the token file is made on the first start when missing)
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now gupProjectGeneratorSvc
+#   loginctl enable-linger $USER     # keeps it running without a login session
+#
+# The service listens on 127.0.0.1:38797, follows the tree below --root-dir and writes generated files to the scratch
+# dir only. Add --allow-tree-writes to let the regenerate tool write to the tree.
+[Unit]
+Description=ProjectGen service with the project information in memory and an MCP interface
+After=network.target
+
+[Service]
+Type=simple
+# GUCEF_HOME is where the generator ini and its templates are: the repository
+Environment=GUCEF_HOME=%h/CODE/GUCEF
+Environment=GUCEF_CONSOLE_LOGGER=none
+WorkingDirectory=%h/CODE/GUCEF
+ExecStart=%h/CODE/GUCEF/common/bin/CBNINJA_gupProjectGeneratorSvc/bin/gupProjectGeneratorSvc \
+    --root-dir %h/CODE/GUCEF \
+    --config %h/CODE/GUCEF/projects/ProjectGenerator.ini \
+    --scratch-dir %h/.cache/gupProjectGeneratorSvc/scratch \
+    --token-file %h/.config/gupProjectGeneratorSvc/token \
+    --watch-ignore common \
+    --listen 127.0.0.1:38797
+Environment=LD_LIBRARY_PATH=%h/CODE/GUCEF/common/bin/CBNINJA_gupProjectGeneratorSvc/lib
+Restart=on-failure
+RestartSec=5
+# the tree is read; the scratch dir and the token file are the only places written to, unless --allow-tree-writes is given
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=%h/.cache/gupProjectGeneratorSvc %h/.config/gupProjectGeneratorSvc
+
+[Install]
+WantedBy=default.target

@@ -12,18 +12,34 @@
 # Configuration for module: ProjectGen_TestApp
 
 set( HEADER_FILES 
+  include/TestCargoPackages.h
+  include/TestConanPackages.h
+  include/TestConanRecipe.h
   include/TestGeneratorFeatures.h
   include/TestIncludeDirInstruction.h
+  include/TestIncrementalProjectInfo.h
   include/TestModuleInfoMerge.h
   include/TestMsvcCompilerFlags.h
+  include/TestNuGetPackages.h
+  include/TestPackageFeedSafety.h
+  include/TestPackageProviderManager.h
+  include/TestRpmProvider.h
 )
 
 set( SOURCE_FILES 
   src/ProjectGen_TestApp_main.cpp
+  src/TestCargoPackages.cpp
+  src/TestConanPackages.cpp
+  src/TestConanRecipe.cpp
   src/TestGeneratorFeatures.cpp
   src/TestIncludeDirInstruction.cpp
+  src/TestIncrementalProjectInfo.cpp
   src/TestModuleInfoMerge.cpp
   src/TestMsvcCompilerFlags.cpp
+  src/TestNuGetPackages.cpp
+  src/TestPackageFeedSafety.cpp
+  src/TestPackageProviderManager.cpp
+  src/TestRpmProvider.cpp
 )
 
 # Make sure the PLATFORM_HEADER_FILES variable is always defined
@@ -41,14 +57,18 @@ if ( WIN32 )
 else()
   add_executable( ${MODULE_NAME} ${ALL_FILES} )
 endif()
-add_dependencies( ${MODULE_NAME} ProjectGen gucefCORE gucefMT )
-target_link_libraries( ${MODULE_NAME} PUBLIC ProjectGen gucefCORE gucefMT )
+add_dependencies( ${MODULE_NAME} ProjectGen ProjectGenCargoPackages ProjectGenConanPackages ProjectGenNuGetPackages ProjectGenRpmPackages gucefCORE gucefMT )
+target_link_libraries( ${MODULE_NAME} PUBLIC ProjectGen ProjectGenCargoPackages ProjectGenConanPackages ProjectGenNuGetPackages ProjectGenRpmPackages gucefCORE gucefMT )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "MODULE_CONSENSUS_NAME=ProjectGen_TestApp;MODULE_NAME=ProjectGen_TestApp;PROJECTGEN_TESTAPP_BUILD_MODULE" )
 
 GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
 GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
 GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api )
 GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
+GUCEF_dependency_include_directories( ProjectGenCargoPackages ../../plugins/PROJECTGEN/ProjectGenCargoPackages/include )
+GUCEF_dependency_include_directories( ProjectGenConanPackages ../../plugins/PROJECTGEN/ProjectGenConanPackages/include )
+GUCEF_dependency_include_directories( ProjectGenNuGetPackages ../../plugins/PROJECTGEN/ProjectGenNuGetPackages/include )
+GUCEF_dependency_include_directories( ProjectGenRpmPackages ../../plugins/PROJECTGEN/ProjectGenRpmPackages/include )
 GUCEF_dependency_include_directories( ProjectGen ../../tools/ProjectGen/include )
 include_directories( include )
 
@@ -69,7 +89,7 @@ if ( LINUX64 )
 endif( LINUX64 )
 
 if ( OSX )
-  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include/osx )
+  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/src/osx )
 endif( OSX )
 
 if ( WIN32 )

@@ -54,7 +54,14 @@
 #include "TestModuleInfoMerge.h"
 
 #include "TestGeneratorFeatures.h"
+#include "TestConanRecipe.h"
+#include "TestConanPackages.h"
+#include "TestCargoPackages.h"
 #include "TestMsvcCompilerFlags.h"
+#include "TestNuGetPackages.h"
+#include "TestRpmProvider.h"
+#include "TestPackageFeedSafety.h"
+#include "TestPackageProviderManager.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -90,7 +97,14 @@ GUCEF_OSMAIN_BEGIN
         PerformIncludeDirInstructionTests();
         PerformModuleInfoMergeTests();
         PerformGeneratorFeatureTests();
+        PerformConanRecipeTests();
+        PerformConanPackagesTests();
+        PerformCargoPackageTests();
         PerformMsvcCompilerFlagsTests();
+        PerformNuGetPackagesTests();
+        PerformRpmProviderTests();
+        PerformPackageFeedSafetyTests();
+        PerformPackageProviderManagerTests();
 
         GUCEF::CORE::CLogStreamScope::FlushLogs();
         GUCEF_TESTFW_WRITE_RESULTS( xmlPath.C_String() );

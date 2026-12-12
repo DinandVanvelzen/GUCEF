@@ -1,0 +1,18 @@
+<ModuleInfoEntry>
+    <Module Name="ProjectGenCargoPackages" Type="SharedLibrary" Platform="All" Tags="plugin">
+        <Dependencies>
+            <Dependency Name="gucefHeaders" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="ProjectGen" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="ProjectGen" />
+        </Linker>
+        <Preprocessor>
+            <Define String="PROJECTGENCARGOPACKAGES_BUILD_MODULE" />
+        </Preprocessor>
+    </Module>
+</ModuleInfoEntry>

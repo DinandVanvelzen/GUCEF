@@ -4,5 +4,9 @@ dependencies/libparsifal/*
 platform/gucefCORE/*
 platform/gucefMT/*
 plugins/CORE/dstorepluginPARSIFALXML/*
+plugins/PROJECTGEN/ProjectGenCargoPackages/*
+plugins/PROJECTGEN/ProjectGenConanPackages/*
+plugins/PROJECTGEN/ProjectGenNuGetPackages/*
+plugins/PROJECTGEN/ProjectGenRpmPackages/*
 tests/ProjectGen_TestApp/*
 tools/ProjectGen/*

@@ -114,6 +114,11 @@
 #define GUCEF_PROJECTGEN_CCHIHELPERGENERATOR_H
 #endif /* GUCEF_PROJECTGEN_CCHIHELPERGENERATOR_H ? */
 
+#ifndef GUCEF_PROJECTGEN_CCONANRECIPEGENERATOR_H
+#include "gucefProjectGen_CConanRecipeGenerator.h"
+#define GUCEF_PROJECTGEN_CCONANRECIPEGENERATOR_H
+#endif /* GUCEF_PROJECTGEN_CCONANRECIPEGENERATOR_H ? */
+
 #ifndef GUCEF_PROJECTGEN_CPROJECTGENGLOBAL_H
 #include "gucefProjectGen_CProjectGenGlobal.h"
 #define GUCEF_PROJECTGEN_CPROJECTGENGLOBAL_H
@@ -435,6 +440,15 @@ ProjectGenerator::PerformWork( void )
                                                outputDir                  ,
                                                addToolCompileTimeToOutput ,
                                                m_params                   );
+        }
+        else
+        if ( (*i).Lowercase() == "conan" )
+        {
+            CConanRecipeGenerator conanGenerator;
+            conanGenerator.GenerateProject( *projectInfo.GetPointerAlways()                ,
+                                            outputDir                  ,
+                                            addToolCompileTimeToOutput ,
+                                            m_params                   );
         }
         else
         if ( (*i).Lowercase() == "cihelper" )

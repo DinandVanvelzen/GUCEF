@@ -27,10 +27,10 @@
 #define GUCEF_CORE_CTASKMANAGER_H
 #endif /* GUCEF_CORE_CTASKMANAGER_H */
 
-#ifndef GUCEF_COM_CDUMMYHTTPSERVERRESOURCE_H
-#include "gucefCOM_CDummyHTTPServerResource.h"
-#define GUCEF_COM_CDUMMYHTTPSERVERRESOURCE_H
-#endif /* GUCEF_COM_CDUMMYHTTPSERVERRESOURCE_H ? */
+#ifndef GUCEF_WEB_CDUMMYHTTPSERVERRESOURCE_H
+#include "gucefWEB_CDummyHTTPServerResource.h"
+#define GUCEF_WEB_CDUMMYHTTPSERVERRESOURCE_H
+#endif /* GUCEF_WEB_CDUMMYHTTPSERVERRESOURCE_H ? */
 
 #include "PackageUpgrader.h"
 
@@ -51,7 +51,7 @@
 
 
 RestApiPackageUpgraderPackagesResource::RestApiPackageUpgraderPackagesResource( PackageUpgrader* app )
-    : COM::CCodecBasedHTTPServerResource()
+    : WEB::CCodecBasedHTTPServerResource()
     , m_app( app )
 {GUCEF_TRACE;
 
@@ -68,8 +68,10 @@ RestApiPackageUpgraderPackagesResource::~RestApiPackageUpgraderPackagesResource(
 /*-------------------------------------------------------------------------*/
 
 bool
-RestApiPackageUpgraderPackagesResource::Serialize( CORE::CDataNode& output             ,
-                                                   const CORE::CString& representation )
+RestApiPackageUpgraderPackagesResource::Serialize( const CORE::CString& resourcePath   ,
+                                                   CORE::CDataNode& output             ,
+                                                   const CORE::CString& representation ,
+                                                   const CORE::CString& params         )
 {GUCEF_TRACE;
 
 
@@ -79,8 +81,10 @@ RestApiPackageUpgraderPackagesResource::Serialize( CORE::CDataNode& output      
 /*-------------------------------------------------------------------------*/
 
 RestApiPackageUpgraderPackagesResource::TDeserializeState 
-RestApiPackageUpgraderPackagesResource::Deserialize( const CORE::CDataNode& input        ,
-                                                     const CORE::CString& representation ) 
+RestApiPackageUpgraderPackagesResource::Deserialize( const CORE::CString& resourcePath   ,
+                                                     const CORE::CDataNode& input        ,
+                                                     const CORE::CString& representation ,
+                                                     bool isDeltaUpdateOnly              ) 
 {GUCEF_TRACE;
 
 
@@ -90,7 +94,7 @@ RestApiPackageUpgraderPackagesResource::Deserialize( const CORE::CDataNode& inpu
 /*-------------------------------------------------------------------------*/
 
 RestApiPackageUpgraderInfoResource::RestApiPackageUpgraderInfoResource( PackageUpgrader* app )
-    : COM::CCodecBasedHTTPServerResource()
+    : WEB::CCodecBasedHTTPServerResource()
     , m_app( app )
 {GUCEF_TRACE;
 
@@ -107,8 +111,10 @@ RestApiPackageUpgraderInfoResource::~RestApiPackageUpgraderInfoResource()
 /*-------------------------------------------------------------------------*/
 
 bool
-RestApiPackageUpgraderInfoResource::Serialize( CORE::CDataNode& output             ,
-                                               const CORE::CString& representation )
+RestApiPackageUpgraderInfoResource::Serialize( const CORE::CString& resourcePath   ,
+                                               CORE::CDataNode& output             ,
+                                               const CORE::CString& representation ,
+                                               const CORE::CString& params         )
 {GUCEF_TRACE;
 
     output.SetName( "info" );
@@ -125,7 +131,7 @@ RestApiPackageUpgraderInfoResource::Serialize( CORE::CDataNode& output          
 /*-------------------------------------------------------------------------*/
 
 RestApiPackageUpgraderConfigResource::RestApiPackageUpgraderConfigResource( PackageUpgrader* app, bool appConfig )
-    : COM::CCodecBasedHTTPServerResource()
+    : WEB::CCodecBasedHTTPServerResource()
     , m_app( app )
     , m_appConfig( appConfig )
 {GUCEF_TRACE;
@@ -143,8 +149,10 @@ RestApiPackageUpgraderConfigResource::~RestApiPackageUpgraderConfigResource()
 /*-------------------------------------------------------------------------*/
 
 bool
-RestApiPackageUpgraderConfigResource::Serialize( CORE::CDataNode& output             ,
-                                                 const CORE::CString& representation )
+RestApiPackageUpgraderConfigResource::Serialize( const CORE::CString& resourcePath   ,
+                                                 CORE::CDataNode& output             ,
+                                                 const CORE::CString& representation ,
+                                                 const CORE::CString& params         )
 {GUCEF_TRACE;
 
     if ( m_appConfig )
@@ -237,7 +245,7 @@ PackageUpgrader::LoadConfig( const CORE::CValueList& appConfig   ,
                        const CORE::CDataNode& globalConfig )
 {GUCEF_TRACE;
 
-    CORE::CString modeAsString = appConfig.GetValueAlways( "Mode", "Receiver" ).Lowercase();
+    CORE::CString modeAsString = appConfig.GetValueAlways( "Mode", "Receiver" ).AsString().Lowercase();
     GUCEF_LOG( CORE::LOGLEVEL_IMPORTANT, "PackageUpgrader: Application mode: " + modeAsString );
         
     m_httpServer.SetPort( CORE::StringToUInt16( CORE::ResolveVars( appConfig.GetValueAlways( "RestApiPort", "10000" ) ) ) );
@@ -246,7 +254,7 @@ PackageUpgrader::LoadConfig( const CORE::CValueList& appConfig   ,
     m_httpRouter.SetResourceMapping( "/info", RestApiPackageUpgraderInfoResource::THTTPServerResourcePtr( new RestApiPackageUpgraderInfoResource( this ) )  );
     m_httpRouter.SetResourceMapping( "/config/appargs", RestApiPackageUpgraderInfoResource::THTTPServerResourcePtr( new RestApiPackageUpgraderConfigResource( this, true ) )  );
     m_httpRouter.SetResourceMapping( "/config", RestApiPackageUpgraderInfoResource::THTTPServerResourcePtr( new RestApiPackageUpgraderConfigResource( this, false ) )  );
-    m_httpRouter.SetResourceMapping(  appConfig.GetValueAlways( "RestBasicHealthUri", "/health/basic" ), RestApiPackageUpgraderInfoResource::THTTPServerResourcePtr( new COM::CDummyHTTPServerResource() )  );
+    m_httpRouter.SetResourceMapping(  appConfig.GetValueAlways( "RestBasicHealthUri", "/health/basic" ), RestApiPackageUpgraderInfoResource::THTTPServerResourcePtr( new WEB::CDummyHTTPServerResource() )  );
     
     m_httpServer.GetRouterController()->AddRouterMapping( &m_httpRouter, "", "" );
 

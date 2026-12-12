@@ -38,10 +38,10 @@
 #define GUCEF_CORE_CVALUELIST_H
 #endif /* GUCEF_CORE_CVALUELIST_H ? */
 
-#ifndef GUCEF_CORE_CTRACER_H
-#include "CTracer.h"
-#define GUCEF_CORE_CTRACER_H
-#endif /* GUCEF_CORE_CTRACER_H ? */
+#ifndef GUCEF_CORE_LOGGINGMACROS_H
+#include "gucefCORE_LoggingMacros.h"
+#define GUCEF_CORE_LOGGINGMACROS_H
+#endif /* GUCEF_CORE_LOGGINGMACROS_H ? */
 
 #ifndef GUCEF_CORE_DVFILEUTILS_H
 #include "dvfileutils.h"
@@ -232,9 +232,9 @@ GUCEF_OSMAIN_BEGIN
 	                 argv    ,
 	                 argList );
 
-        for ( GUCEF::CORE::UInt32 i=0; i<argList.GetCount(); ++i )
+        for ( GUCEF::CORE::UInt32 i=0; i<argList.GetKeyCount(); ++i )
         {
-            GUCEF::CORE::CString destPath = argList.GetKey( i );
+            GUCEF::CORE::CString destPath = argList.GetKey( i ).AsString();
             if ( GUCEF::CORE::FileExists( destPath ) )
             {
                 if ( !GUCEF::CORE::DeleteFile( destPath ) )

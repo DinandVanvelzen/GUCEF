@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="ISO-8859-1" ?>
+<ModuleInfoEntry>
+    <Module Name="gupProjectGeneratorSvc" Platform="All" Type="Executable" Tags="tools" >
+        <Dependencies>
+            <Dependency Name="ProjectGen" />
+            <Dependency Name="gucefCOM" />
+            <Dependency Name="gucefCOMCORE" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefWEB" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="ProjectGen" />
+            <Dependency Name="gucefCOM" />
+            <Dependency Name="gucefCOMCORE" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefWEB" />
+        </Linker>
+        <RuntimeDependencies>
+            <RuntimeDependency Name="dstorepluginPARSIFALXML" />
+            <RuntimeDependency Name="dstorepluginJSONPARSER" />
+            <RuntimeDependency Name="codecspluginSTBRUMMEHASH" />
+            <RuntimeDependency Name="ProjectGenDebianPackages" />
+            <RuntimeDependency Name="ProjectGenConanPackages" />
+            <RuntimeDependency Name="ProjectGenRpmPackages" />
+            <RuntimeDependency Name="ProjectGenNuGetPackages" />
+            <RuntimeDependency Name="ProjectGenCargoPackages" />
+        </RuntimeDependencies>
+    </Module>
+</ModuleInfoEntry>

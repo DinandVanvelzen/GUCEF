@@ -24,10 +24,10 @@
 
 #include <queue>
 
-#ifndef GUCEF_CORE_CITASKCONSUMER_H
-#include "gucefCORE_CITaskConsumer.h"
-#define GUCEF_CORE_CITASKCONSUMER_H
-#endif /* GUCEF_CORE_CITASKCONSUMER_H ? */
+#ifndef GUCEF_CORE_CTASKCONSUMER_H
+#include "gucefCORE_CTaskConsumer.h"
+#define GUCEF_CORE_CTASKCONSUMER_H
+#endif /* GUCEF_CORE_CTASKCONSUMER_H ? */
 
 #ifndef GUCEF_CORE_CICONFIGURABLE_H
 #include "CIConfigurable.h"
@@ -49,20 +49,20 @@
 #define GUCEF_CORE_CTIMER_H
 #endif /* GUCEF_CORE_CTIMER_H ? */
 
-#ifndef GUCEF_COM_CHTTPSERVER_H
-#include "gucefCOM_CHTTPServer.h"
-#define GUCEF_COM_CHTTPSERVER_H
-#endif /* GUCEF_COM_CHTTPSERVER_H ? */
+#ifndef GUCEF_WEB_CHTTPSERVER_H
+#include "gucefWEB_CHTTPServer.h"
+#define GUCEF_WEB_CHTTPSERVER_H
+#endif /* GUCEF_WEB_CHTTPSERVER_H ? */
 
-#ifndef GUCEF_COM_CDEFAULTHTTPSERVERROUTER_H
-#include "gucefCOM_CDefaultHTTPServerRouter.h"
-#define GUCEF_COM_CDEFAULTHTTPSERVERROUTER_H
-#endif /* GUCEF_COM_CDEFAULTHTTPSERVERROUTER_H ? */
+#ifndef GUCEF_WEB_CDEFAULTHTTPSERVERROUTER_H
+#include "gucefWEB_CDefaultHTTPServerRouter.h"
+#define GUCEF_WEB_CDEFAULTHTTPSERVERROUTER_H
+#endif /* GUCEF_WEB_CDEFAULTHTTPSERVERROUTER_H ? */
 
-#ifndef GUCEF_COM_CCODECBASEDHTTPSERVERRESOURCE_H
-#include "gucefCOM_CCodecBasedHTTPServerResource.h"
-#define GUCEF_COM_CCODECBASEDHTTPSERVERRESOURCE_H
-#endif /* GUCEF_COM_CCODECBASEDHTTPSERVERRESOURCE_H ? */
+#ifndef GUCEF_WEB_CCODECBASEDHTTPSERVERRESOURCE_H
+#include "gucefWEB_CCodecBasedHTTPServerResource.h"
+#define GUCEF_WEB_CCODECBASEDHTTPSERVERRESOURCE_H
+#endif /* GUCEF_WEB_CCODECBASEDHTTPSERVERRESOURCE_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -80,7 +80,7 @@ using namespace GUCEF;
 
 class PackageUpgrader;
 
-class RestApiPackageUpgraderPackagesResource : public COM::CCodecBasedHTTPServerResource
+class RestApiPackageUpgraderPackagesResource : public WEB::CCodecBasedHTTPServerResource
 {
     public:
 
@@ -88,11 +88,15 @@ class RestApiPackageUpgraderPackagesResource : public COM::CCodecBasedHTTPServer
 
     virtual ~RestApiPackageUpgraderPackagesResource();
 
-    virtual bool Serialize( CORE::CDataNode& output             ,
-                            const CORE::CString& representation ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool Serialize( const CORE::CString& resourcePath   ,
+                            CORE::CDataNode& output             ,
+                            const CORE::CString& representation ,
+                            const CORE::CString& params         ) GUCEF_VIRTUAL_OVERRIDE;
 
-    virtual TDeserializeState Deserialize( const CORE::CDataNode& input        ,
-                                           const CORE::CString& representation ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual TDeserializeState Deserialize( const CORE::CString& resourcePath   ,
+                                           const CORE::CDataNode& input        ,
+                                           const CORE::CString& representation ,
+                                           bool isDeltaUpdateOnly              ) GUCEF_VIRTUAL_OVERRIDE;
 
     private:
 
@@ -101,7 +105,7 @@ class RestApiPackageUpgraderPackagesResource : public COM::CCodecBasedHTTPServer
 
 /*-------------------------------------------------------------------------*/
 
-class RestApiPackageUpgraderInfoResource : public COM::CCodecBasedHTTPServerResource
+class RestApiPackageUpgraderInfoResource : public WEB::CCodecBasedHTTPServerResource
 {
     public:
 
@@ -109,8 +113,10 @@ class RestApiPackageUpgraderInfoResource : public COM::CCodecBasedHTTPServerReso
 
     virtual ~RestApiPackageUpgraderInfoResource();
 
-    virtual bool Serialize( CORE::CDataNode& output             ,
-                            const CORE::CString& representation );
+    virtual bool Serialize( const CORE::CString& resourcePath   ,
+                            CORE::CDataNode& output             ,
+                            const CORE::CString& representation ,
+                            const CORE::CString& params         );
 
     private:
 
@@ -119,7 +125,7 @@ class RestApiPackageUpgraderInfoResource : public COM::CCodecBasedHTTPServerReso
 
 /*-------------------------------------------------------------------------*/
 
-class RestApiPackageUpgraderConfigResource : public COM::CCodecBasedHTTPServerResource
+class RestApiPackageUpgraderConfigResource : public WEB::CCodecBasedHTTPServerResource
 {
     public:
 
@@ -127,8 +133,10 @@ class RestApiPackageUpgraderConfigResource : public COM::CCodecBasedHTTPServerRe
 
     virtual ~RestApiPackageUpgraderConfigResource();
 
-    virtual bool Serialize( CORE::CDataNode& output             ,
-                            const CORE::CString& representation ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool Serialize( const CORE::CString& resourcePath   ,
+                            CORE::CDataNode& output             ,
+                            const CORE::CString& representation ,
+                            const CORE::CString& params         ) GUCEF_VIRTUAL_OVERRIDE;
 
     private:
 
@@ -167,8 +175,8 @@ class PackageUpgrader : public CORE::CObservingNotifier
 
     typedef CORE::CTEventHandlerFunctor< PackageUpgrader > TEventCallback;
 
-    COM::CHTTPServer m_httpServer;
-    COM::CDefaultHTTPServerRouter m_httpRouter;
+    WEB::CHTTPServer m_httpServer;
+    WEB::CDefaultHTTPServerRouter m_httpRouter;
     CORE::CValueList m_appConfig;
     CORE::CDataNode m_globalConfig;
 

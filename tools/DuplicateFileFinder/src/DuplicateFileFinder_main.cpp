@@ -455,11 +455,6 @@ GUCEF_OSMAIN_BEGIN
     }
     catch ( GUCEF::CORE::CException& e )
     {
-        #ifdef GUCEF_CORE_DEBUG_MODE
-        GUCEF::CORE::GUCEF_PrintCallstack();
-        GUCEF::CORE::GUCEF_DumpCallstack( "DuplicateFileFinder_callstack.txt" );
-        #endif /* GUCEF_CORE_DEBUG_MODE ? */
-            
         GUCEF::CORE::CString msg( "GUCEF exception during program execution\n\n" );
         msg += "file: " + GUCEF::CORE::CString( e.GetOriginFile() ) + "\n" + "line: " + GUCEF::CORE::Int32ToString( e.GetOriginLineNr() );
         
@@ -468,33 +463,18 @@ GUCEF_OSMAIN_BEGIN
     }
     catch( std::bad_alloc& e )
     {
-        #ifdef GUCEF_CORE_DEBUG_MODE
-        GUCEF::CORE::GUCEF_PrintCallstack();
-        GUCEF::CORE::GUCEF_DumpCallstack( "DuplicateFileFinder_callstack.txt" );
-        #endif /* GUCEF_CORE_DEBUG_MODE ? */
-        
         GUCEF::CORE::CString msg( "Memory allocation failure during program execution\n\n" + GUCEF::CORE::CString( e.what() ) );
         GUCEF::CORE::ShowErrorMessage( "Unhandled STL bad_alloc exception" ,
                                        msg.C_String()                      );    
     }
     catch( std::exception& e )
     {
-        #ifdef GUCEF_CORE_DEBUG_MODE
-        GUCEF::CORE::GUCEF_PrintCallstack();
-        GUCEF::CORE::GUCEF_DumpCallstack( "DuplicateFileFinder_callstack.txt" );
-        #endif /* GUCEF_CORE_DEBUG_MODE ? */
-        
         GUCEF::CORE::CString msg( "STL exception during program execution\n\n" + GUCEF::CORE::CString( e.what() ) );
         GUCEF::CORE::ShowErrorMessage( "Unhandled STL exception" ,
                                        msg.C_String()            );        
     }
     catch ( ... )
     {
-        #ifdef GUCEF_CORE_DEBUG_MODE
-        GUCEF::CORE::GUCEF_PrintCallstack();
-        GUCEF::CORE::GUCEF_DumpCallstack( "DuplicateFileFinder_callstack.txt" );
-        #endif /* GUCEF_CORE_DEBUG_MODE ? */
-        
         GUCEF::CORE::ShowErrorMessage( "Unknown exception"                                                                 ,
                                        "Unhandled exception during program execution, the application will now terminate"  );                                                         
     }

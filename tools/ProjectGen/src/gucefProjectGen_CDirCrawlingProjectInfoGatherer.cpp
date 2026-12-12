@@ -72,6 +72,16 @@
 #define GUCEF_CORE_CCOREGLOBAL_H
 #endif /* GUCEF_CORE_CCOREGLOBAL_H ? */
 
+#ifndef GUCEF_CORE_DVCPPOSWRAP_H
+#include "DVCPPOSWRAP.h"
+#define GUCEF_CORE_DVCPPOSWRAP_H
+#endif /* GUCEF_CORE_DVCPPOSWRAP_H ? */
+
+#ifndef GUCEF_CORE_CFUTURERESULTGROUP_H
+#include "gucefCORE_CFutureResultGroup.h"
+#define GUCEF_CORE_CFUTURERESULTGROUP_H
+#endif /* GUCEF_CORE_CFUTURERESULTGROUP_H ? */
+
 #ifndef GUCEF_CORE_CTASKMANAGER_H
 #include "gucefCORE_CTaskManager.h"
 #define GUCEF_CORE_CTASKMANAGER_H
@@ -2848,6 +2858,36 @@ DescribeDirForInputFingerprint( const CProjectInfo& projectInfo                 
 
 /*-------------------------------------------------------------------------*/
 
+const CORE::CString CDirCrawlingProjectInfoGatherer::GatherThreadPoolName = "ProjectGen.GatherModuleDirs";
+
+/*-------------------------------------------------------------------------*/
+
+namespace {
+
+/** The pool GatherModuleDirs() queues its tasks to: the one asked for, else its own pool, made with a worker per logical CPU */
+CORE::ThreadPoolPtr
+GetGatherThreadPool( const CORE::CString& threadPoolToUse )
+{GUCEF_TRACE;
+
+    CORE::CTaskManager& taskManager = CORE::CCoreGlobal::Instance()->GetTaskManager();
+    if ( !threadPoolToUse.IsNULLOrEmpty() )
+        return taskManager.GetOrCreateThreadPool( threadPoolToUse );
+
+    // Sized when made: a pool of others is not resized from here
+    CORE::ThreadPoolPtr threadPool = taskManager.GetOrCreateThreadPool( CDirCrawlingProjectInfoGatherer::GatherThreadPoolName, false );
+    if ( threadPool.IsNULL() )
+    {
+        threadPool = taskManager.GetOrCreateThreadPool( CDirCrawlingProjectInfoGatherer::GatherThreadPoolName, true );
+        if ( !threadPool.IsNULL() )
+            threadPool->SetNrOfWorkerThreadsToLogicalCPUs( 1 );
+    }
+    return threadPool;
+}
+
+}
+
+/*-------------------------------------------------------------------------*/
+
 CDirCrawlingProjectInfoGatherer::CDirCrawlingProjectInfoGatherer( void )
 {GUCEF_TRACE;
 
@@ -2982,6 +3022,183 @@ CDirCrawlingProjectInfoGatherer::ComputeInputFingerprint( const TStringVector& r
     CORE::CDateTime end = CORE::CDateTime::NowUTCDateTime();
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "ComputeInputFingerprint: Fingerprint " + fingerprint + " over " + CORE::ToString( lines.size() ) +
         " entries took " + CORE::ToString( start.GetTimeDifferenceInMillisecondsTowards( end ) ) + "ms" );
+    return true;
+}
+
+bool
+CDirCrawlingProjectInfoGatherer::LocateModuleDirs( CProjectInfoPtr projectInfo       ,
+                                                   const TStringVector& rootDirs     ,
+                                                   CORE::CStringSet& moduleDirs      ,
+                                                   CORE::CStringSet& packageFeedDirs ,
+                                                   bool loadProcessingInstructions   )
+{GUCEF_TRACE;
+
+    try
+    {
+        if ( loadProcessingInstructions )
+        {
+            TDirProcessingInstructionsMap loadedProcessingInstructions;
+            for ( size_t i=0; i<rootDirs.size(); ++i )
+                LoadAllProcessingInstructions( *projectInfo.GetPointerAlways(), CORE::RelativePath( rootDirs[ i ] ), loadedProcessingInstructions );
+            MergeDirProcessingInstructionsMap( projectInfo->dirProcessingInstructions, loadedProcessingInstructions, true );
+        }
+
+        TDirProcessingInstructionsMap newProcessingInstructions;
+        for ( size_t i=0; i<rootDirs.size(); ++i )
+        {
+            CORE::CString resolvedPath = CORE::RelativePath( rootDirs[ i ], true );
+            LocateModuleDirsRecursively( *projectInfo.GetPointerAlways(), resolvedPath, moduleDirs, packageFeedDirs, newProcessingInstructions );
+        }
+        MergeDirProcessingInstructionsMap( projectInfo->dirProcessingInstructions, newProcessingInstructions, true );
+        return true;
+    }
+    catch ( const std::exception& e )
+    {
+        GUCEF_EXCEPTION_LOG( CORE::LOGLEVEL_NORMAL, "Exception occurred while locating module dirs: " + CORE::CString( e.what() ) );
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDirCrawlingProjectInfoGatherer::GatherModuleDirs( CProjectInfoPtr projectInfo               ,
+                                                   const CORE::CStringSet& moduleDirs        ,
+                                                   TModuleDirEntriesMap& entriesPerModuleDir ,
+                                                   const CORE::CString& threadPoolToUse      )
+{GUCEF_TRACE;
+
+    try
+    {
+        GUCEF::vector< CORE::CString > dirs;
+        GUCEF::vector< TStringToModuleInfoEntryPtrMapPtr > entries;
+        GUCEF::vector< TDirProcessingInstructionsMapPtr > instructions;
+
+        CORE::CStringSet::const_iterator d = moduleDirs.begin();
+        while ( d != moduleDirs.end() )
+        {
+            dirs.push_back( (*d) );
+            entries.push_back( TStringToModuleInfoEntryPtrMapPtr( GUCEF_NEW TStringToModuleInfoEntryPtrMap() ) );
+            instructions.push_back( TDirProcessingInstructionsMapPtr( GUCEF_NEW TDirProcessingInstructionsMap() ) );
+            ++d;
+        }
+
+        if ( dirs.size() <= 2 )
+        {
+            // not worth the thread pool
+            for ( size_t i=0; i<dirs.size(); ++i )
+                ProcessProjectDir( projectInfo, dirs[ i ], entries[ i ], instructions[ i ] );
+        }
+        else
+        {
+            CORE::ThreadPoolPtr threadPool = GetGatherThreadPool( threadPoolToUse );
+            if ( threadPool.IsNULL() )
+            {
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "GatherModuleDirs: The thread pool \"" + threadPoolToUse + "\" is not available" );
+                return false;
+            }
+
+            if ( threadPool->IsCallingThreadOfThisPool() )
+            {
+                // The tasks would wait for a worker of the pool the caller occupies
+                for ( size_t i=0; i<dirs.size(); ++i )
+                    ProcessProjectDir( projectInfo, dirs[ i ], entries[ i ], instructions[ i ] );
+            }
+            else
+            {
+                // Only the tasks of this call are waited for: the pool may run other work, which can take any time
+                CORE::CFutureResultGroup tasks;
+                bool queued = true;
+                CORE::CASync asyncTasks( threadPool );
+                for ( size_t i=0; i<dirs.size(); ++i )
+                {
+                    CORE::CFutureResult future = asyncTasks.QueueCallback( &ProcessProjectDir, projectInfo, dirs[ i ], entries[ i ], instructions[ i ] );
+                    asyncTasks.ClearChain();
+                    if ( future.HasNoFuture() )
+                    {
+                        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Encountered an error queueing processing task for module dir: " + dirs[ i ] );
+                        queued = false;
+                        break;
+                    }
+                    tasks.Add( future );
+                }
+                if ( !queued )
+                    tasks.RequestCancellation();
+
+                // The tasks write to the entries of this call: they are waited for also when the result is not used
+                while ( !tasks.AwaitAll( 5000 ) )
+                {
+                    if ( CORE::IsProcessExiting() )
+                        return false;
+                    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Waiting for " + CORE::ToString( tasks.GetPendingCount() ) + " processing tasks to finish for module dirs" );
+                }
+                if ( !queued )
+                    return false;
+                if ( !tasks.IsAllReady() || tasks.GetCancelledCount() > 0 )
+                {
+                    GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "GatherModuleDirs: " + CORE::ToString( tasks.GetCancelledCount() ) + " of the processing tasks for module dirs did not run to the end" );
+                    return false;
+                }
+            }
+        }
+
+        MT::CObjectScopeLock projectInfoWriterLock( projectInfo.GetPointerAlways() );
+        for ( size_t i=0; i<dirs.size(); ++i )
+        {
+            MergeDirProcessingInstructionsMap( projectInfo->dirProcessingInstructions, *instructions[ i ].GetPointer(), true );
+            entriesPerModuleDir[ dirs[ i ] ] = *entries[ i ].GetPointer();
+        }
+        return true;
+    }
+    catch ( const std::exception& e )
+    {
+        GUCEF_EXCEPTION_LOG( CORE::LOGLEVEL_NORMAL, "Exception occurred while gathering module dirs: " + CORE::CString( e.what() ) );
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDirCrawlingProjectInfoGatherer::AddPackagedModules( CProjectInfoPtr projectInfo             ,
+                                                     const CORE::CStringSet& packageFeedDirs ,
+                                                     const CORE::CValueList& params          )
+{GUCEF_TRACE;
+
+    return PROJECTGEN::AddPackagedModules( projectInfo, packageFeedDirs, params );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDirCrawlingProjectInfoGatherer::ComputeModuleFingerprint( const CProjectInfo& projectInfo ,
+                                                           const CORE::CString& moduleDir  ,
+                                                           CORE::CString& fingerprint      )
+{GUCEF_TRACE;
+
+    if ( !CORE::DirExists( moduleDir ) )
+        return false;
+
+    TStringSet lines;
+    lines.insert( CORE::CString( "V " ) + g_inputFingerprintFormat );
+
+    TStringSet lcDefinitionFileNames;
+    GetProjectDefinitionFileNames( lcDefinitionFileNames );
+
+    TDirProcessingInstructionsMap processingInstructions;
+    DescribeDirForInputFingerprint( projectInfo, moduleDir, "M", lcDefinitionFileNames, lines, processingInstructions );
+
+    CORE::CSha256 sha256;
+    TStringSet::iterator n = lines.begin();
+    while ( n != lines.end() )
+    {
+        sha256.Update( (*n).C_String(), (*n).ByteSize() );
+        sha256.Update( "\n", 1 );
+        ++n;
+    }
+    UInt8 digest[ CORE::CSha256::DigestSize ];
+    sha256.Final( digest );
+    fingerprint = CORE::Base16Encode( digest, CORE::CSha256::DigestSize );
     return true;
 }
 

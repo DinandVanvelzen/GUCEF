@@ -21,7 +21,7 @@ ProjectGenerator is an intelligent build system generator that transforms minima
 - **Dependency Resolution**: Simple name-based dependency references with automatic path resolution
 
 ### Multi-Target Generation
-Supports **7 different output generators**:
+Supports **8 different output generators**:
 
 | Generator | Description | Use Case |
 |-----------|-------------|----------|
@@ -32,6 +32,7 @@ Supports **7 different output generators**:
 | **Android Make** | Android.mk makefiles | Android NDK development |
 | **Arduino CLI** | Arduino IDE projects | Microcontroller development |
 | **CI Helper** | CI/CD automation files | GitHub Actions, GitLab CI |
+| **Conan** | Conan 2 recipes (`conanfile.py`) per module | Binary packages of modules and plugins |
 
 ### Advanced CI/CD Integration
 - **Smart Build Triggering**: Only builds targets affected by code changes
@@ -327,7 +328,17 @@ Nightly build matrix (Forgejo Actions / GitHub Actions style runners). Generates
 - `cihelpergen:Matrix:ScratchPackageOwner` - Owner of the packages and images of every other ref (default `ci-scratch`; the repository variable `CI_SCRATCH_OWNER` overrides it)
 - `cihelpergen:Matrix:DebianPackages` - `true` adds a job that builds executable targets and uploads one Debian package per module and program, building only what changed according to `Project.xml` and the history (`projects/CI/scripts/ci_deb.sh`). Tests of what is about to be published run first and hold back what depends on a failed one, unless the dispatch input `publishFailedTests` (or the repository variable `CI_PUBLISH_FAILED_TESTS`) is `true`; the image job needs it, the images are made from the packages
 - `cihelpergen:Matrix:PackageRunnerLabel` - Runner of that job (default `gucef-linux`)
+- `cihelpergen:Matrix:ConanPackages` - `true` adds a job `conan` that builds one Conan 2 package per library, plugin, static library and header location with `conan create` and uploads what the feed lacks (`projects/CI/scripts/ci_conan.sh`). It shares the plan, the tests gate and the retention rules with the Debian job and records its package sets as `set-conan.xml`. The feed is the Conan registry of the Forgejo owner, or the URL in the repository variable `CONAN_FEED_URL` (`CONAN_FEED_SCRATCH_URL` for scratch refs); the secret `CI_REGISTRY_TOKEN` is the password. See `infra/k3s/forgejo/README.md`
+- `cihelpergen:Matrix:RpmPackages`, `cihelpergen:Matrix:NugetPackages`, `cihelpergen:Matrix:CargoPackages` - `true` adds a job `rpm`, `nuget` or `cargo` that runs `projects/CI/scripts/ci_rpm.sh`, `ci_nuget.sh` or `ci_cargo.sh`. Each job is built like the `conan` job: it runs when the input `packages` (manual run) or the variable `CI_PUBLISH_PACKAGES` is set, publishes only what its script's test gate lets through, uploads to the registry of the repository owner (the scratch owner for refs that are not push branches) with the secret `CI_REGISTRY_TOKEN`, and uploads its report and package set. The feed URLs of NuGet and Cargo can be set with the repository variables `NUGET_FEED_URL`, `NUGET_FEED_SCRATCH_URL`, `CARGO_FEED_URL` and `CARGO_FEED_SCRATCH_URL`. The scripts install missing tools (`rpm`, `patchelf`, `python3`, `cmake`, `ninja`, conan) on the runner when they can (apt, `sudo -n`)
+- `cihelpergen:Matrix:PackageProviderTests` - `true` adds a job `package-providers` that runs `projects/CI/packages/test_all_providers.sh` (or the script in `cihelpergen:Matrix:PackageProviderTestScript`) on every push and on a manual run, on the runner of `cihelpergen:Matrix:PackageRunnerLabel`. The job needs no plan, matrix cell or secret and publishes nothing: the tests of the package providers run against package servers on the runner itself
 - `cihelpergen:GenerateGlobPatternPathListPerTarget` - Generate glob patterns
+
+#### Conan Generator
+Generator name `conan`. Writes `conanfile.py` into the module root (`projects/CMake/modules/<module>`) of every shared library, plugin, static library and header location, next to the `CMakeLists.txt` that the CMake generator writes there. Executables get none. The recipe builds that module root and installs it with `GUCEF_install_module_package`, so the package holds the same CMake config package as the Debian packages: the CMake package is the contract, the feed type only the transport. The recipe is made from the template `ConanRecipe.cnt` in the template dir.
+- `conangen:ModulesDir` - Where the module roots are (default: `cmakegen:ModulesDir`)
+- `conangen:TemplateDir` - Dir with `ConanRecipe.cnt` (default: `cmakegen:TemplateDir`)
+
+Package names are lowercase and follow the Debian names: `gucefCORE` gives `gucefcore`, `dstorepluginJSONPARSER` gives `gucef-dstorepluginjsonparser`. The package id holds the settings `os`, `arch`, `compiler` and `build_type` and the options `shared`, `allocator` (1 standard, 2 diagnostic), `memtrack_debug` and `memtrack_release`: a consumer with other settings or options gets another package id, and `conan` reports the binary as missing instead of linking an incompatible one. Header locations have the package type `header-library` and no settings, except `gucefHeaders`, which keeps the allocator and memtracking options because `gucef_config.h` is generated from them. The requires between modules are ranges (`[>=V <1]`) of the versions that `projects/CI/scripts/ci_package_plan.py` computes for the Debian packages; scratch versions are required exactly. The package `gucef-cmake-dev` (`projects/CI/conan/gucef-cmake-dev`) holds the build files of `projects/CMake` and is required by `gucefHeaders`.
 
 #### Premake Generators
 - `premake4gen:TemplateDir` - Template directory for Premake4
@@ -386,6 +397,177 @@ Plugin `plugins/PROJECTGEN/ProjectGenDebianPackages`. Attributes: `Url` (the apt
 `latest-<Distribution>`. Without `SetUrl` the newest version of every package in the apt index is taken. Needs `curl` for
 http feeds and `dpkg-deb`.
 
+### The `conan` provider
+
+Plugin `plugins/PROJECTGEN/ProjectGenConanPackages`. Needs Conan 2 (`conan` on the path, or the attribute `Conan`). Attributes: `Url` (the Conan remote), `Remote` (the name of the remote in the Conan home of the provider, default `gucef-feed`), `SetUrl` (where the package set manifests `set-conan.xml` are, with `{set}` standing for a set id or `latest-conan`; required), `User` (the Conan user, with the token of `TokenEnvVar` as password), `Conan` (the conan program). The provider uses its own Conan home below the dir of the feed, so it does not touch the one of the user. A package is downloaded with `conan download`, saved as a `.conan.tgz` with `conan cache save`, checked (the package revision in the set must be the one in the archive) and unpacked into `<feed>/prefix/conan`, which has the layout of the install tree of a GUCEF module.
+
+```xml
+<Feed Name="gucef" Type="conan" SourceRootVariable="GUCEF_SOURCE_DIR" Remote="gucef-feed"
+      Url="$ENVVAR:GUCEF_FEED_URL$" SetUrl="$ENVVAR:GUCEF_FEED_SET_URL$"
+      User="$ENVVAR:GUCEF_FEED_USER$" TokenEnvVar="GUCEF_FEED_TOKEN">
+  <Require Module="gucefCORE" />
+</Feed>
+```
+
+For users of plain Conan, without ProjectGenerator: add the remote (`conan remote add gucef-feed <url>`), use the profile `projects/CI/conan/profiles/gucef-linux-gcc` (adjust the compiler version) and require the packages in a `conanfile.txt` (`[requires] gucefcore/[>=0.1 <1]`, `[generators] CMakeDeps CMakeToolchain`), run `conan install . -r gucef-feed -pr:h projects/CI/conan/profiles/gucef-linux-gcc -pr:b default` and configure with `-DCMAKE_TOOLCHAIN_FILE=conan_toolchain.cmake`: `find_package( gucefCORE )` finds the CMake config package of the package, and `gucefCORE` is the target to link.
+
+### The `rpm` provider
+
+Plugin `plugins/PROJECTGEN/ProjectGenRpmPackages`, for RPM repositories (`repodata/repomd.xml`), for example the RPM
+registry of Forgejo (`<server>/api/packages/<owner>/rpm`). Attributes: `Url` (the repository: the dir that has
+`repodata/`; a local dir works too), `Architecture` (default `x86_64`; `noarch` packages are always taken), `Distribution`
+(names the series of package sets, default `rpm`) and `SetUrl`: where the package set manifests are (`set-rpm.xml`), with
+`{set}` standing for a set id or `latest-<Distribution>`. Without `SetUrl` the newest version of every package in the
+`primary` metadata of the repository is taken, in the order rpm uses (epoch, version, release). The metadata is checked
+against the sha256 of `repomd.xml`, a package against the sha256 of the metadata or of the set. The package versions are
+`[epoch:]version-release`. The modules of a package are the names it provides as `gucef-module(<module>)`. Needs `curl` for
+http feeds, `gzip`, `xz` or `zstd` for the compression of the metadata, and `rpm2cpio` and `cpio` to unpack (Linux hosts).
+The packages are unpacked below the packages dir, nothing is installed and no root is needed; the layout is that of the
+Debian packages (`/opt/gucef/...`, debug symbols in `/usr/lib/debug`).
+
+```xml
+<Feed Name="gucef" Type="rpm" SourceRootVariable="GUCEF_SOURCE_DIR"
+      Url="$ENVVAR:GUCEF_FEED_URL$" SetUrl="$ENVVAR:GUCEF_FEED_SET_URL$" TokenEnvVar="GUCEF_FEED_TOKEN">
+  <Require Module="gucefCORE" />
+</Feed>
+```
+
+### The `cargo` provider
+
+Plugin `plugins/PROJECTGEN/ProjectGenCargoPackages`. Reads a Cargo registry with the sparse protocol (`config.json`, the
+index files by crate name prefix `1/`, `2/`, `3/<a>/` and `<ab>/<cd>/`, the `dl` template with its markers, the `cksum` of
+each version) and takes crates (`.crate`, a gzip compressed tar archive), checks their SHA-256 and unpacks each into
+`<feed>/prefix/<name>-<version>`. Needs `curl` (http feeds) and `tar`. Attributes: `Url` (where `config.json` is; a
+`sparse+` prefix is removed; a local dir or `file://` URL is a registry of static files), `SetUrl` (package set manifests
+`set-cargo.xml`, `{set}` standing for a set id or `latest-cargo`), `Crates` (crates to take besides the `<Require>`s,
+separated by `;`) and `TokenEnvVar`. Without `SetUrl` a `<Require Package=".."/>` is a crate and a `<Require Module=".."/>`
+the crate `ci_cargo.sh` makes of the module (`gucefCORE` is `gucefcore`); the newest version that is not yanked is taken,
+and for each normal, non optional dependency without a target the newest version that fits its requirement.
+
+What a crate offers is declared in its `Cargo.toml`:
+
+```toml
+[package.metadata.gucef]
+module            = "gucefCORE"      # name of the module and of the CMake package, default the crate name
+include-dirs      = ["include"]      # header dirs, relative to the crate
+lib-dirs          = ["lib"]          # dirs with libraries to link
+lib-names         = ["gucefCORE"]    # default: the name of the [lib] of the crate
+runtime-lib-dirs  = ["lib"]          # dirs with shared libraries and plugins for run time
+cmake-prefix      = "."              # a dir with lib/cmake/<package>, when the crate has CMake config files
+module-info       = ["share/gucef/modules/gucefCORE/ModuleInfo.xml"]
+build-files-dir   = "share/gucef"
+debug-symbol-dirs = ["lib/debug"]
+```
+
+A crate with `[lib] crate-type` `cdylib` or `staticlib` and no such table offers `target/release` as library and run time
+dir and `include` (the headers of cbindgen). A crate with `include-dirs` or `lib-dirs` but no CMake config files gets a
+generated CMake package (`<feed>/prefix/.gucef-cargo/<crate>`) with an imported target named after the module. Paths that
+leave the crate are ignored. `projects/CI/scripts/ci_cargo.sh` publishes the GUCEF modules in this layout;
+`projects/CI/cargo/test_cargo_provider.sh` tests the provider against a registry of static files served over http.
+
+### The `nuget` provider
+
+Plugin `plugins/PROJECTGEN/ProjectGenNuGetPackages`. It reads any NuGet v3 feed (the NuGet registry of Forgejo, nuget.org,
+a local server): the service index, the registration resource (versions, dependencies, package hash) and the flat container
+(`PackageBaseAddress`) the files come from. Needs `curl` for http feeds and `unzip` (on Windows the `tar` of the system). Attributes:
+`Url` (the service index), `SetUrl` (where the package set manifests `set-nuget.xml` are, with `{set}` standing for a set id
+or `latest-nuget`), `Prerelease` (`true`: versions with a pre-release label, such as the scratch versions of CI, count),
+`RuntimeId` (the runtime identifier whose files are used, `linux-x64` on a 64 bit Linux by default) and the common
+`TokenEnvVar` (sent as `Authorization: token`).
+
+A `<Require Module="gucefCORE" />` names the packages `gucefcore` and `gucefcore.dev` that `projects/CI/scripts/ci_nuget.sh`
+makes of a module; `<Require Package="Some.Id" />` names a package by its id as the feed spells it. Without `SetUrl` the
+provider takes the newest listed version of each and of everything it depends on, and a dependency the feed does not have is
+left out. A feed has no list of its packages, so such a feed needs `<Require>` entries.
+
+The lock records the hash of the registration resource (`sha512:`) when the feed gives one, as nuget.org does, and the sha256
+of the file as it is when the lock is made otherwise (Forgejo gives none). Every download is checked against it. A package is
+a zip file: the provider reads its central directory first and refuses a package with an absolute path, a `..` part, a
+control character, a symbolic link that is not for a shared library, or an entry below such a link; a package that unpacks to
+more than 16 GiB is refused too.
+
+A package is unpacked into `<feed>/prefix/nuget-packages/<id>/<version>`; Describe maps the files of all of them into
+`<feed>/prefix/nuget`, which is what CMake looks in (`CMAKE_PREFIX_PATH`):
+
+| In the package | In `prefix/nuget` |
+| --- | --- |
+| `include/`, `build/native/include/` | `include/` |
+| `lib/native/<rid>/`, `build/native/lib/`, `build/native/lib/<rid>/` | `lib/` (also holds `lib/cmake/<module>`) |
+| `runtimes/<rid>/native/`, its `plugins/` dir | `lib/`, `plugins/` (both are runtime library dirs) |
+| `share/`, `build/native/share/` | `share/` (module definitions in `share/gucef/modules/<module>`) |
+| `debug/<rid>/` | `debug/` (debug symbols by build id) |
+
+Files of other runtime identifiers are left out, as are the NuGet files of the package. The packages of GUCEF modules
+(`ci_nuget.sh`) put the CMake package, the headers and the module definition in `<module>.dev` below `build/native`, the
+binaries in `<module>` below `runtimes/<rid>/native`, and the split debug symbols in `<module>.dev` below `debug/<rid>`, so
+the prefix has the layout of the install tree of a GUCEF module. Native packages of other makers that have `include/` and
+`lib/native/<rid>` or `runtimes/<rid>/native` work without a CMake package: CMake finds them with `find_library` and
+`find_path`.
+
+```xml
+<Feed Name="gucef" Type="nuget" SourceRootVariable="GUCEF_SOURCE_DIR" RuntimeId="linux-x64"
+      Url="$ENVVAR:GUCEF_FEED_URL$" SetUrl="$ENVVAR:GUCEF_FEED_SET_URL$" TokenEnvVar="GUCEF_FEED_TOKEN">
+  <Require Module="gucefCORE" />
+</Feed>
+```
+
+The test of the provider against a local NuGet v3 server is `projects/CI/nuget/test_nuget_provider.sh`; the settings of the
+registry of Forgejo are in `infra/k3s/forgejo/nuget.md`.
+
+### Testing the providers
+
+`projects/CI/packages/test_all_providers.sh [debian|conan|rpm|nuget|cargo]...` runs the test of every provider against a
+package server on the machine itself, with no root, no secret and no publishing. Each test makes packages, serves them and
+runs `update`, `fetch` and `status` of `gucef_packages.sh`, and checks that a tampered package is refused:
+
+| Provider | Test | Server |
+| --- | --- | --- |
+| `debian` | `projects/CI/deb/test_deb_provider.sh` | apt repository made with `dpkg-deb` and `dpkg-scanpackages`, a local dir and `python3 -m http.server` |
+| `conan` | `projects/CI/conan/test_conan_local_server.sh`, then `test_conan_provider.sh` | `conan_server` on the loopback address |
+| `rpm` | `projects/CI/rpm/test_rpm_provider.sh` | repository metadata of `ci_rpm_repo.py`, a local dir and `http.server` |
+| `nuget` | `projects/CI/nuget/test_nuget_provider.sh` | `nuget_fixture_server.py` |
+| `cargo` | `projects/CI/cargo/test_cargo_provider.sh` | static sparse registry over `http.server` |
+
+A test whose tools are missing exits with code 2 and is reported as skipped (`PACKAGE_TESTS_STRICT=1`: as failed). Conan and
+`conan_server` are taken from the path, or installed into a venv (`CONAN_VENV`, default `~/.cache/gucef-ci/conan-venv`) with
+pip from pypi.org, without root; a Python without `ensurepip` gets the pip wheel of pypi.org, checked against its sha256.
+Without a ProjectGenerator build that has the five plugins the script builds one. `cihelpergen:Matrix:PackageProviderTests`
+puts the script in the Forgejo workflow. The C++ side of the providers is tested by `tests/ProjectGen_TestApp`
+(`TestConanPackages.cpp`, `TestRpmProvider.cpp`, `TestNuGetPackages.cpp`, `TestCargoPackages.cpp`).
+
+`projects/CI/packages/test_cross_provider.sh [provider...]` is the test across feed types: it makes the packages of one fixed
+target (`GUCEF_exe_FileDiff`, or `CROSS_TARGET`) into a local feed of each type with the dry run and keep dir
+modes of `ci_deb.sh`, `ci_conan.sh` (uploaded to a `conan_server` on the loopback address), `ci_rpm.sh`, `ci_nuget.sh` and
+`ci_cargo.sh`, fetches them with `gucef_packages.sh update`, builds the scratch consumer `projects/CI/packages/consumer`
+(a target with one small module that uses gucefCORE) against them with `GUCEF_DEPENDENCIES=PACKAGES`, runs it and compares
+the GUCEF libraries it has loaded: the same for every feed. Every feed makes the packages again, a full build of the target;
+it is not part of `test_all_providers.sh` and not of the workflow. The `cargo` provider unpacks every crate in a prefix of its
+own, so a library of one crate does not find the libraries of the others by the `$ORIGIN` based rpath of the packages: the
+consumer puts `PACKAGES_LIBRARY_DIRS` of `Packages.cmake` into its rpath (as `RPATH`: a `RUNPATH` is not searched for the
+libraries of libraries). The other feed types unpack everything into one prefix.
+
+### Platform support of the providers
+
+What has been run is Linux only (x86_64, Debian family). The C++ of the plugins uses the platform abstractions of GUCEF CORE
+and compiles on every platform; what it starts as a program is what limits a provider. Windows and macOS have not been run
+at all: the table says what the code does there, not what has been observed.
+
+| Provider | Programs it starts | Linux | macOS | Windows |
+| --- | --- | --- | --- | --- |
+| all | `curl` for http(s) feeds (local dirs and `file://` need none) | tested | `curl` is part of the system | `curl.exe` is part of Windows 10 and later |
+| `debian` | `dpkg` (version order), `dpkg-deb` (unpack) | tested | needs dpkg from a package manager, not in the system | not supported |
+| `conan` | `conan` (Conan 2) | tested against `conan_server` | Conan runs there; symbolic links of a package are kept as links | Conan runs there; a package that holds symbolic links needs the privilege to make them |
+| `rpm` | `gzip`, `xz` or `zstd` (metadata), `sh` with `rpm2cpio` and `cpio` (Linux), `tar` (macOS, Windows) | tested | unpacks with the bsdtar of the system, `gzip` is part of it, `xz` and `zstd` are not | unpacks with the bsdtar of the system; the metadata needs `gzip`, `xz` or `zstd` on the path |
+| `nuget` | `unzip` (`bsdtar` as fallback), `tar` on Windows | tested | `unzip` is part of the system | unpacks with `tar` (bsdtar) |
+| `cargo` | `tar` with `--strip-components` and `--no-same-owner` | tested | bsdtar understands both options | bsdtar understands both options |
+
+Locations that are absolute paths with a drive letter or `file:///C:/dir` URLs are recognised as local on every platform.
+The scripts are bash and python3: `gucef_packages.sh`, `ci_*.sh` and the `test_*.sh` scripts need a Linux host (GNU
+coreutils, `sha256sum`, `dpkg-deb`, `patchelf`, `objcopy`, `readelf`, `rpmbuild` for the RPM test). On Windows run
+ProjectGenerator itself (`packages=fetch`, see above) or use Git Bash for `gucef_packages.sh`. There are no CI cells for
+the package tests of Windows and macOS: the job `package-providers` runs on the Linux package runner, the Windows and macOS
+toolchains of the matrix are disabled for lack of runners.
+
 ### Adding a provider
 
 1. Create a plugin `plugins/PROJECTGEN/ProjectGen<Type>Packages` with a class derived from `PROJECTGEN::CIPackageProvider`
@@ -399,6 +581,7 @@ http feeds and `dpkg-deb`.
 3. Add the plugin to the `<RuntimeDependencies>` of `tools/ProjectGenerator/ModuleInfo.xml` and regenerate.
 4. Use `Type="<type>"` in `PackageFeeds.xml`. `gucef_packages.sh` picks up any `libProjectGen*Packages*` plugin next to
    the ProjectGenerator it uses; downloading ProjectGenerator itself works from `debian` feeds only.
+5. A provider that reads package sets can use `CIPackageProvider::ReadPackageSet()` to read the manifest from `SetUrl`.
 
 ## Architecture
 

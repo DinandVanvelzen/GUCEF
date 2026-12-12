@@ -90,8 +90,8 @@ Security notes:
   default and rootless BuildKit fails there. The daemon container runs with seccomp and AppArmor `Unconfined` (both filters
   block the mounts it makes inside its namespaces) and with `--oci-worker-no-process-sandbox` (build steps share the PID
   namespace of the daemon), as the upstream rootless example does. Bind the runner to a node that allows them with
-  `FORGEJO_RUNNER_OCI_NODE` (in this cluster: worker-x299 with Ubuntu 22.04 allows them, workstationznix with
-  Ubuntu 26.04 restricts them; both read from `/proc/sys/kernel`, not tested with a running daemon).
+  `FORGEJO_RUNNER_OCI_NODE` (a node with Ubuntu 22.04 allows them, one with Ubuntu 26.04 restricts them; both read from
+  `/proc/sys/kernel`, not tested with a running daemon).
 - `FORGEJO_BUILDKIT_MODE=privileged` is the fallback: a privileged daemon container (`moby/buildkit:<version>`), as the
   Docker-in-Docker sidecar of `forgejo-runner` is. A job can then reach a privileged daemon through the socket.
 - Every job of this runner can use the builder and the registry credentials it is given: only image jobs are routed here
@@ -188,7 +188,7 @@ Forgejo can read and clone it without signing in.
 
 ## CI artifacts
 
-CI publishes Debian packages and container images to the package registry of Forgejo.
+CI publishes Debian packages, RPM packages, Conan packages and container images to the package registry of Forgejo.
 
 | Build | Owner of the packages | Readable by | Kept |
 |---|---|---|---|
@@ -216,6 +216,64 @@ of the mirror; the mirror holds that of `ci-publish`. The CronJob `package-reten
   of a library (its headers), so a fix that changes no header replaces only the package of that library; `apt upgrade`
   picks it up. A scratch build builds everything it is asked for. `Project.xml` has to be regenerated and committed with
   a change of modules or dependencies; a build that makes a module `Project.xml` does not list fails.
+
+- **Conan**: one Conan 2 package per library, plugin, static library and header location of those targets, made by
+  `projects/CI/scripts/ci_conan.sh` when the workflow has the job `conan` (`cihelpergen:Matrix:ConanPackages`), from the
+  recipes ProjectGenerator generates. It uses the same owners, the same token (`CI_REGISTRY_TOKEN`, written by
+  `publish-setup.sh`; Conan sends it as the password of the user `CI_REGISTRY_USER`) and the same retention as the
+  Debian packages: the registry of an owner is `http://<forgejo>:32001/api/packages/<owner>/conan`. The Conan packages of
+  `ci-scratch` are deleted by the same CronJob. The settings of a package are part of its package id, so the feed holds
+  one binary per profile. To use the feed of a public owner:
+
+      conan remote add gucef http://<forgejo>:32001/api/packages/<owner>/conan
+      conan install --requires=gucefcore/<version> -pr:h projects/CI/conan/profiles/gucef-linux-gcc -r gucef
+
+  Another Conan server takes over with the repository variables `CONAN_FEED_URL` (published branches) and
+  `CONAN_FEED_SCRATCH_URL`.
+
+- **RPM**: the packages of the Debian feed as RPM packages, made by `projects/CI/scripts/ci_rpm.sh` with the same names
+  (`gucefcore`, `gucefcore-devel`, `gucef-cmake-devel`, ...), layout, versions (release 1) and gates. Same owners, same
+  token (`CI_REGISTRY_TOKEN`, sent as `Authorization: token`) and same retention; the repository of an owner is
+  `http://<forgejo>:32001/api/packages/<owner>/rpm`, or `.../rpm/<group>` with the group `CI_RPM_GROUP`. A package is
+  uploaded with `PUT .../rpm/[<group>/]upload`; the registry makes `repodata/` itself and signs it with the key at
+  `.../rpm/repository.key`. Needs `rpmbuild` (package `rpm` or `rpm-build`) on the runner. The package sets are
+  `gucef-set/<id>/set-rpm.xml` in the generic registry. To use the feed of a public owner:
+
+      sudo dnf config-manager addrepo --from-repofile=http://<forgejo>:32001/api/packages/<owner>/rpm.repo
+      sudo dnf install gucefchathub
+
+  ProjectGenerator reads the feed with the `rpm` package provider (`plugins/PROJECTGEN/ProjectGenRpmPackages`,
+  `Type="rpm"`, `Url` the repository, `SetUrl` `.../gucef-set/{set}/set-rpm.xml`, `Distribution` `rpm` or the group).
+
+- **Cargo**: the library, plugin, static library and header location modules of those targets as crates in the Cargo
+  registry of an owner, `http://<forgejo>:32001/api/packages/<owner>/cargo`, made by `projects/CI/scripts/ci_cargo.sh`
+  (helpers: `ci_cargo_tools.py`). Same owners, same token (`CI_REGISTRY_TOKEN`, sent as `Authorization: token`), same
+  test gates and the same retention as the other feeds; the package sets are `gucef-set/<id>/set-cargo.xml` in
+  the generic registry. The registry settings are the base URL above (`CARGO_FEED_URL` and `CARGO_FEED_SCRATCH_URL` take
+  another registry with the sparse protocol), the token (`CARGO_FEED_TOKEN` or `CARGO_FEED_TOKEN_FILE`, default the
+  package token) and the publish API (`CARGO_FEED_API_URL`, default the base URL). A crate is the name of the Debian
+  package of the module (`gucefcore`), `gucef-cmake-dev` for the build files, and its version is
+  `0.1.<commit time>` (`0.0.0-scratch<run>.g<commit>` for a scratch build). Layout of a crate, below `<name>-<version>/`:
+  `Cargo.toml` (with the table `[package.metadata.gucef]` and an `include` list of the dirs that are carried), an empty
+  `src/lib.rs`, `include/<module>/`, `lib/lib<module>.so*` or `.a`, `lib/cmake/<module>/` (the CMake package),
+  `share/gucef/modules/<module>/ModuleInfo.xml` and `share/gucef/data/<module>/`. The dependencies of a crate are the
+  crates of the modules its CMake package finds, with exact versions. A crate is made without `cargo`: the archive is
+  written by `ci_cargo_tools.py` and uploaded with the publish API of the registry (`PUT .../api/v1/crates/new`).
+  To use the registry with ProjectGenerator (`Type="cargo"`, `Url` the base URL, optional `SetUrl`
+  `.../gucef-set/{set}/set-cargo.xml`, `Crates`, `TokenEnvVar`; see the README of ProjectGenerator), or with cargo:
+
+      # ~/.cargo/config.toml
+      [registries.gucef]
+      index = "sparse+http://<forgejo>:32001/api/packages/<owner>/cargo/"
+
+  Limitations. A crate holds prebuilt binaries that cargo neither builds nor checks: it is a transport for C++ consumers,
+  not a Rust library. crates.io and other registries with a size limit refuse them; the Forgejo limit for Cargo packages
+  (`[packages] LIMIT_SIZE_CARGO`) applies, and a debug build of a large library needs it raised. The binaries are Linux
+  x86-64 RelWithDebInfo builds, stripped of their symbols (no split debug symbols), and symbolic links of a library stay
+  links inside the archive. A registry knows one crate per name and version: a crate cannot be built for several
+  platforms or compilers, so a feed per platform is needed. The sparse index and the publish API of Forgejo were not
+  available for the verification of this feed: it was tested against a registry of static files and a stand-in of the
+  publish API.
 
 - **Container images**: those of `projects/CI/matrix/images.json`, as `<forgejo>:32001/<owner>/<name>:sha-<commit>`,
   each as soon as the packages of its program exist: a product that fails to build, in the packages job or in a matrix

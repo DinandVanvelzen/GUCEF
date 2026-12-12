@@ -1,5 +1,7 @@
 #!/bin/bash
-# Sets up where CI publishes its artifacts (Debian packages and container images) in the package registry of Forgejo:
+# Sets up where CI publishes its artifacts (Debian packages, RPM packages, Conan packages and container images) in the package registry of
+# Forgejo. The owners, the teams and the tokens serve every package type; the Conan registry of an owner is
+# <Forgejo>/api/packages/<owner>/conan, the RPM registry <Forgejo>/api/packages/<owner>/rpm[/<group>]:
 #   - published branches: the owner of the mirror in repos.conf. Only the mirror gets the upload token, of the user
 #     ci-publish, so a scratch build cannot write there.
 #   - scratch builds: the private organization <CI owner>-scratch, written by the CI bot. A CronJob deletes its packages
@@ -36,19 +38,28 @@ ${KC} -n ${NAMESPACE} get deploy ${RELEASE} >/dev/null 2>&1 || fj_fail "Forgejo 
 fj() { ${KC} -n ${NAMESPACE} exec deploy/${RELEASE} -c forgejo -- forgejo "$@"; }
 new_token() { fj admin user generate-access-token --username "$1" --token-name "$2-$(date +%s)" --scopes "$3" --raw 2>/dev/null | tail -n 1 | tr -d '\r\n '; }
 
-TOKEN_NAME="publish-setup-$(date +%s)"
-TOKEN=$(fj admin user generate-access-token --username "${ADMIN_USER}" --token-name "${TOKEN_NAME}" --scopes all --raw 2>/dev/null | tail -n 1 | tr -d '\r\n ')
-[ -n "${TOKEN}" ] || fj_fail "Could not generate an admin API token."
-LOCAL_PORT=13002
-API="http://127.0.0.1:${LOCAL_PORT}/api/v1"
 WORK="$(mktemp -d)" || exit 1
-${KC} -n ${NAMESPACE} port-forward svc/${RELEASE}-http ${LOCAL_PORT}:${FORGEJO_HTTP_PORT} >/dev/null 2>&1 &
+# a free local port, chosen by kubectl: it prints "Forwarding from 127.0.0.1:<port> -> ..."
+${KC} -n ${NAMESPACE} port-forward --address 127.0.0.1 svc/${RELEASE}-http :${FORGEJO_HTTP_PORT} > "${WORK}/port-forward.log" 2>&1 &
 PF_PID=$!
-trap 'fj_delete_admin_token "${API}" "${TOKEN_NAME}"; kill ${PF_PID} 2>/dev/null; rm -rf "${WORK}"' EXIT
+API=""
+trap '[ -z "${API}" ] || [ -z "${TOKEN_NAME:-}" ] || fj_delete_admin_token "${API}" "${TOKEN_NAME}"; kill ${PF_PID} 2>/dev/null; rm -rf "${WORK}"' EXIT
+LOCAL_PORT=""
+for _ in $(seq 1 40); do
+    LOCAL_PORT=$(sed -nE 's/^Forwarding from 127\.0\.0\.1:([0-9]+) .*/\1/p' "${WORK}/port-forward.log" | head -n 1)
+    [ -n "${LOCAL_PORT}" ] || ! kill -0 ${PF_PID} 2>/dev/null || { sleep 0.5; continue; }
+    break
+done
+[ -n "${LOCAL_PORT}" ] || fj_fail "The port forward to Forgejo did not start." "$(head -c 300 "${WORK}/port-forward.log")"
+API="http://127.0.0.1:${LOCAL_PORT}/api/v1"
 for _ in $(seq 1 20); do
     curl -s -o /dev/null "${API}/version" && break
     sleep 1
 done
+# the admin token of this run, once its deletion at exit can reach the API
+TOKEN_NAME="publish-setup-$(date +%s)"
+TOKEN=$(fj admin user generate-access-token --username "${ADMIN_USER}" --token-name "${TOKEN_NAME}" --scopes all --raw 2>/dev/null | tail -n 1 | tr -d '\r\n ')
+[ -n "${TOKEN}" ] || fj_fail "Could not generate an admin API token."
 ( umask 077 && printf 'Authorization: token %s\n' "${TOKEN}" > "${WORK}/header" )
 
 # req METHOD PATH [JSON]: sets CODE; the response is in ${WORK}/body. The JSON goes to curl on stdin.
@@ -137,7 +148,9 @@ ${KC} -n ${NAMESPACE} create configmap package-retention --from-file=purge.py="$
     --dry-run=client -o yaml | ${KC} apply -f - >/dev/null || exit 1
 sed -e "s/__HTTP_PORT__/${FORGEJO_HTTP_PORT}/" -e "s/__SCRATCH_OWNER__/${SCRATCH_OWNER}/" -e "s/__MAX_AGE_HOURS__/${RETENTION_HOURS}/" \
     "${SCRIPT_DIR}/package-retention/cronjob.yaml.tmpl" | ${KC} apply -f - >/dev/null || exit 1
-echo "Packages of ${SCRATCH_OWNER} are deleted after ${RETENTION_HOURS} hours"
+echo "Packages of ${SCRATCH_OWNER} (Debian, RPM, Conan and generic ones) are deleted after ${RETENTION_HOURS} hours"
+echo "Conan registry of the scratch builds: http://<forgejo>:${FORGEJO_HTTP_PORT}/api/packages/${SCRATCH_OWNER}/conan"
+echo "RPM registry of the scratch builds: http://<forgejo>:${FORGEJO_HTTP_PORT}/api/packages/${SCRATCH_OWNER}/rpm"
 
 # ---------------------------------------------------------------------------
 # Published packages
@@ -167,3 +180,5 @@ set_variable "${MIRROR_PATH}" CI_PUBLISH_PACKAGES "${FORGEJO_CI_PUBLISH_PACKAGES
 set_variable "${MIRROR_PATH}" CI_PUBLISH_IMAGES "${FORGEJO_CI_PUBLISH_IMAGES:-all}"
 set_variable "${MIRROR_PATH}" CI_PUBLISH_FAILED_TESTS "${FORGEJO_CI_PUBLISH_FAILED_TESTS:-false}"
 echo "Builds of ${MIRROR_PATH} publish to ${MIRROR_OWNER}"
+echo "Conan registry of ${MIRROR_OWNER}: http://<forgejo>:${FORGEJO_HTTP_PORT}/api/packages/${MIRROR_OWNER}/conan (user ${PUBLISH_USER}, the token is the secret CI_REGISTRY_TOKEN)"
+echo "RPM registry of ${MIRROR_OWNER}: http://<forgejo>:${FORGEJO_HTTP_PORT}/api/packages/${MIRROR_OWNER}/rpm (the same token)"

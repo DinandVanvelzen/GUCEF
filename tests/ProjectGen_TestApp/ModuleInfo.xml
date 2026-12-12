@@ -6,11 +6,19 @@
             <Dependency Name="gucefMT" />
             <Dependency Name="gucefCORE" />
             <Dependency Name="ProjectGen" />
+            <Dependency Name="ProjectGenConanPackages" />
+            <Dependency Name="ProjectGenRpmPackages" />
+            <Dependency Name="ProjectGenNuGetPackages" />
+            <Dependency Name="ProjectGenCargoPackages" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefMT" />
             <Dependency Name="gucefCORE" />
             <Dependency Name="ProjectGen" />
+            <Dependency Name="ProjectGenConanPackages" />
+            <Dependency Name="ProjectGenRpmPackages" />
+            <Dependency Name="ProjectGenNuGetPackages" />
+            <Dependency Name="ProjectGenCargoPackages" />
         </Linker>
         <Preprocessor>
             <Define String="PROJECTGEN_TESTAPP_BUILD_MODULE" />

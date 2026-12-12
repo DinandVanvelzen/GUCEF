@@ -22,10 +22,18 @@ LOCAL_MODULE := ProjectGen_TestApp
 
 LOCAL_SRC_FILES := \
   src/ProjectGen_TestApp_main.cpp \
+  src/TestCargoPackages.cpp \
+  src/TestConanPackages.cpp \
+  src/TestConanRecipe.cpp \
   src/TestGeneratorFeatures.cpp \
   src/TestIncludeDirInstruction.cpp \
+  src/TestIncrementalProjectInfo.cpp \
   src/TestModuleInfoMerge.cpp \
-  src/TestMsvcCompilerFlags.cpp
+  src/TestMsvcCompilerFlags.cpp \
+  src/TestNuGetPackages.cpp \
+  src/TestPackageFeedSafety.cpp \
+  src/TestPackageProviderManager.cpp \
+  src/TestRpmProvider.cpp
 
 LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/include \
@@ -34,6 +42,10 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../platform/gucefCORE/include \
   $(MY_MODULE_PATH)/../../platform/gucefCORE/include/c_api \
   $(MY_MODULE_PATH)/../../platform/gucefMT/include \
+  $(MY_MODULE_PATH)/../../plugins/PROJECTGEN/ProjectGenCargoPackages/include \
+  $(MY_MODULE_PATH)/../../plugins/PROJECTGEN/ProjectGenConanPackages/include \
+  $(MY_MODULE_PATH)/../../plugins/PROJECTGEN/ProjectGenNuGetPackages/include \
+  $(MY_MODULE_PATH)/../../plugins/PROJECTGEN/ProjectGenRpmPackages/include \
   $(MY_MODULE_PATH)/../../tools/ProjectGen/include
 
 LOCAL_CFLAGS := -DMODULE_CONSENSUS_NAME=ProjectGen_TestApp -DMODULE_NAME=ProjectGen_TestApp -DPROJECTGEN_TESTAPP_BUILD_MODULE
@@ -41,6 +53,10 @@ LOCAL_CFLAGS := -DMODULE_CONSENSUS_NAME=ProjectGen_TestApp -DMODULE_NAME=Project
 
 LOCAL_SHARED_LIBRARIES := \
   ProjectGen \
+  ProjectGenCargoPackages \
+  ProjectGenConanPackages \
+  ProjectGenNuGetPackages \
+  ProjectGenRpmPackages \
   gucefCORE \
   gucefMT
 

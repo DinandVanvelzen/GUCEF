@@ -2,13 +2,13 @@
 <ModuleInfoEntry>
 	<Module Name="PackageUpgrader" Platform="All" Type="Executable" >
 		<Dependencies>
-			<Dependency Name="gucefCOM" />
+			<Dependency Name="gucefWEB" />
 			<Dependency Name="gucefCOMCORE" />
 			<Dependency Name="gucefCORE" />
 			<Dependency Name="gucefMT" />
 		</Dependencies>
 		<Linker>
-			<Dependency Name="gucefCOM" />
+			<Dependency Name="gucefWEB" />
 			<Dependency Name="gucefCOMCORE" />
 			<Dependency Name="gucefCORE" />
 			<Dependency Name="gucefMT" />

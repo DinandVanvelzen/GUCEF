@@ -432,6 +432,95 @@ GeneratePackagesJob( const CORE::CValueList& params      ,
 
 /*-------------------------------------------------------------------------*/
 
+/**
+ *  The job that builds the packages of one feed type (Conan, RPM, NuGet or Cargo) and uploads them to the registry of
+ *  Forgejo with the script of that type (ci_conan.sh, ci_rpm.sh, ci_nuget.sh, ci_cargo.sh). Emitted only when the key
+ *  cihelpergen:Matrix:ConanPackages, RpmPackages, NugetPackages or CargoPackages is true. It takes the same inputs and
+ *  variables as the Debian package job and runs beside it. feedUrlPrefix is the prefix of the repository variables that
+ *  hold the feed URLs ("CONAN_FEED"), empty when the feed is always the registry of the owner.
+ */
+CORE::CString
+GenerateFeedPackagesJob( const CORE::CValueList& params      ,
+                         const CORE::CString& checkout       ,
+                         const CORE::CString& pushBranchList ,
+                         const CORE::CString& reportOwner    ,
+                         const CORE::CString& matrixDir      ,
+                         const CORE::CString& jobId          ,
+                         const CORE::CString& label          ,
+                         const CORE::CString& script         ,
+                         const CORE::CString& feedUrlPrefix  )
+{GUCEF_TRACE;
+
+    CORE::CString runner = params.GetValueAlways( "cihelpergen:Matrix:PackageRunnerLabel" ).AsString( "gucef-linux", true );
+    CORE::CString scratchOwner = params.GetValueAlways( "cihelpergen:Matrix:ScratchPackageOwner" ).AsString( "ci-scratch", true );
+
+    CORE::CString feedVars;
+    if ( !feedUrlPrefix.IsNULLOrEmpty() )
+    {
+        feedVars =
+            "          " + feedUrlPrefix + "_URL: ${{ vars." + feedUrlPrefix + "_URL }}\n"
+            "          " + feedUrlPrefix + "_SCRATCH_URL: ${{ vars." + feedUrlPrefix + "_SCRATCH_URL }}\n";
+    }
+
+    return
+        "\n"
+        "  " + jobId + ":\n"
+        "    needs: plan\n"
+        "    if: always() && needs.plan.outputs.any == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.packages != '') || (github.event_name != 'workflow_dispatch' && vars.CI_PUBLISH_PACKAGES != ''))\n"
+        "    runs-on: " + runner + "\n"
+        "    steps:\n"
+        "      - uses: " + checkout + "\n"
+        "        with:\n"
+        "          fetch-depth: 0\n"
+        "      - name: Build and upload the " + label + " packages\n"
+        "        env:\n"
+        "          CI_RUN_ID: ${{ github.run_id }}\n"
+        "          CI_SERVER_URL: ${{ github.server_url }}\n"
+        "          CI_REF: ${{ github.ref }}\n"
+        "          CI_SHA: ${{ github.sha }}\n"
+        "          CI_PACKAGES: ${{ github.event_name == 'workflow_dispatch' && inputs.packages || vars.CI_PUBLISH_PACKAGES }}\n"
+        "          CI_PUSH_BRANCHES: '" + pushBranchList + "'\n"
+        "          CI_MATRIX_DIR: " + matrixDir + "\n"
+        "          CI_PACKAGE_OWNER: ${{ github.repository_owner }}\n"
+        "          CI_SCRATCH_OWNER: ${{ vars.CI_SCRATCH_OWNER || '" + scratchOwner + "' }}\n"
+        "          CI_PACKAGE_USER: ${{ vars.CI_REGISTRY_USER || 'ci-bot' }}\n"
+        "          CI_PACKAGE_TOKEN: ${{ secrets.CI_REGISTRY_TOKEN }}\n" +
+        feedVars +
+        "          CI_PUBLISH_FAILED_TESTS: ${{ github.event_name == 'workflow_dispatch' && inputs.publishFailedTests || vars.CI_PUBLISH_FAILED_TESTS }}\n"
+        "          CI_REPORT_UPLOAD_URL: ${{ github.server_url }}/api/packages/" + reportOwner + "/generic\n"
+        "          CI_REPORT_TOKEN: ${{ secrets.CI_REPORT_TOKEN }}\n"
+        "        run: bash projects/CI/scripts/" + script + "\n";
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The job that runs the tests of the package provider plugins of ProjectGenerator against local package servers
+ *  (projects/CI/packages/test_all_providers.sh: Debian, Conan, RPM, NuGet and Cargo). It is a job of its own: it needs
+ *  no plan and no matrix cell, publishes nothing and gets no secret. It runs on every push and on a manual run.
+ *  Emitted only when cihelpergen:Matrix:PackageProviderTests is true. The script is
+ *  cihelpergen:Matrix:PackageProviderTestScript.
+ */
+CORE::CString
+GeneratePackageProviderTestsJob( const CORE::CValueList& params, const CORE::CString& checkout )
+{GUCEF_TRACE;
+
+    CORE::CString runner = params.GetValueAlways( "cihelpergen:Matrix:PackageRunnerLabel" ).AsString( "gucef-linux", true );
+    CORE::CString script = params.GetValueAlways( "cihelpergen:Matrix:PackageProviderTestScript" ).AsString( "projects/CI/packages/test_all_providers.sh", true );
+
+    return
+        "\n"
+        "  package-providers:\n"
+        "    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'\n"
+        "    runs-on: " + runner + "\n"
+        "    steps:\n"
+        "      - uses: " + checkout + "\n"
+        "      - name: Test the package providers against local package servers\n"
+        "        run: bash " + script + "\n";
+}
+
+/*-------------------------------------------------------------------------*/
+
 CORE::CString
 GenerateNightlyWorkflow( const CORE::CValueList& params, const CORE::CString& pathToMatrixDir )
 {GUCEF_TRACE;
@@ -463,10 +552,20 @@ GenerateNightlyWorkflow( const CORE::CValueList& params, const CORE::CString& pa
     // Optional package and image jobs: off by default, so the workflow of a configuration without the keys stays as it
     // was. The images are made from the packages
     bool packages = CORE::StringToBool( params.GetValueAlways( "cihelpergen:Matrix:DebianPackages" ), false );
+    bool conanPackages = CORE::StringToBool( params.GetValueAlways( "cihelpergen:Matrix:ConanPackages" ), false );
+    bool rpmPackages = CORE::StringToBool( params.GetValueAlways( "cihelpergen:Matrix:RpmPackages" ), false );
+    bool nugetPackages = CORE::StringToBool( params.GetValueAlways( "cihelpergen:Matrix:NugetPackages" ), false );
+    bool cargoPackages = CORE::StringToBool( params.GetValueAlways( "cihelpergen:Matrix:CargoPackages" ), false );
+    CORE::CString packageKinds;
+    if ( packages )      packageKinds += "Debian";
+    if ( conanPackages ) packageKinds += ( packageKinds.IsNULLOrEmpty() ? "" : ", " ) + CORE::CString( "Conan" );
+    if ( rpmPackages )   packageKinds += ( packageKinds.IsNULLOrEmpty() ? "" : ", " ) + CORE::CString( "RPM" );
+    if ( nugetPackages ) packageKinds += ( packageKinds.IsNULLOrEmpty() ? "" : ", " ) + CORE::CString( "NuGet" );
+    if ( cargoPackages ) packageKinds += ( packageKinds.IsNULLOrEmpty() ? "" : ", " ) + CORE::CString( "Cargo" );
     bool images = packages && CORE::StringToBool( params.GetValueAlways( "cihelpergen:Matrix:Images" ), false );
     CORE::CString packagesHeader;
     CORE::CString packagesInput;
-    if ( packages )
+    if ( !packageKinds.IsNULLOrEmpty() )
     {
         packagesHeader =
             "# Executable targets are built as one Debian package each: those of the input 'packages' in a manual run, those of\n"
@@ -477,7 +576,7 @@ GenerateNightlyWorkflow( const CORE::CValueList& params, const CORE::CString& pa
             "# one, the repository variable CI_PUBLISH_FAILED_TESTS is true.\n";
         packagesInput =
             "      packages:\n"
-            "        description: 'Debian packages to build and upload: comma separated programs or executable targets, all, empty: none'\n"
+            "        description: '" + packageKinds + " packages to build and upload: comma separated programs or executable targets, all, empty: none'\n"
             "        required: false\n"
             "        default: ''\n"
             "      publishFailedTests:\n"
@@ -598,6 +697,21 @@ GenerateNightlyWorkflow( const CORE::CValueList& params, const CORE::CString& pa
 
     if ( packages )
         yml += GeneratePackagesJob( params, checkout, pushBranchList, reportOwner, dir );
+
+    if ( conanPackages )
+        yml += GenerateFeedPackagesJob( params, checkout, pushBranchList, reportOwner, dir, "conan", "Conan", "ci_conan.sh", "CONAN_FEED" );
+
+    if ( rpmPackages )
+        yml += GenerateFeedPackagesJob( params, checkout, pushBranchList, reportOwner, dir, "rpm", "RPM", "ci_rpm.sh", "" );
+
+    if ( nugetPackages )
+        yml += GenerateFeedPackagesJob( params, checkout, pushBranchList, reportOwner, dir, "nuget", "NuGet", "ci_nuget.sh", "NUGET_FEED" );
+
+    if ( cargoPackages )
+        yml += GenerateFeedPackagesJob( params, checkout, pushBranchList, reportOwner, dir, "cargo", "Cargo", "ci_cargo.sh", "CARGO_FEED" );
+
+    if ( CORE::StringToBool( params.GetValueAlways( "cihelpergen:Matrix:PackageProviderTests" ), false ) )
+        yml += GeneratePackageProviderTestsJob( params, checkout );
 
     if ( images )
         yml += GenerateImagesJob( params, checkout, pushBranchList, reportOwner, dir );

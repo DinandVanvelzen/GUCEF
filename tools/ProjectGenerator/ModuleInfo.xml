@@ -18,6 +18,10 @@
             <RuntimeDependency Name="dstorepluginPARSIFALXML" />
 			<RuntimeDependency Name="ProjectGenVSImporter" />
 			<RuntimeDependency Name="ProjectGenDebianPackages" />
+			<RuntimeDependency Name="ProjectGenConanPackages" />
+			<RuntimeDependency Name="ProjectGenRpmPackages" />
+			<RuntimeDependency Name="ProjectGenNuGetPackages" />
+			<RuntimeDependency Name="ProjectGenCargoPackages" />
 			<RuntimeDependency Name="ProjectGenDependsFilter" />
         </RuntimeDependencies> 
     </Module>

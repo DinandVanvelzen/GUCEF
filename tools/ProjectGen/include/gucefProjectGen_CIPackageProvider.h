@@ -26,6 +26,7 @@
 //-------------------------------------------------------------------------*/
 
 #include <vector>
+#include <string>
 
 #ifndef GUCEF_CORE_CSTRING_H
 #include "gucefCORE_CString.h"
@@ -59,7 +60,8 @@ namespace PROJECTGEN {
 
 /**
  *  A package feed as configured in PackageFeeds.xml. What the attributes mean is up to the provider of the feed type,
- *  except for: Name, Type, TokenEnvVar and SourceRootVariable.
+ *  except for: Name, Type, TokenEnvVar, TokenOrigins, AllowLocalLocations and SourceRootVariable (see
+ *  CIPackageProvider::FetchUrl()).
  */
 class GUCEF_PROJECTGEN_PUBLIC_CPP CPackageFeed
 {
@@ -189,16 +191,79 @@ class GUCEF_PROJECTGEN_PUBLIC_CPP CIPackageProvider
                            CPackageContent& content      ) = 0;
 
     /**
-     *  Gets a file from a http, https or file URL, or from a local path. A token is sent as an authorization header,
-     *  read from the environment variable named by the TokenEnvVar attribute of the feed.
+     *  Gets a file from a http, https or file URL, or from a local path.
+     *  A feed whose Url or SetUrl is on a server (IsRemoteFeed()) only gets http and https URLs: the locations its
+     *  metadata names can be any text, a path or a file URL there would read a file of this computer. Local locations in
+     *  the dir of a local Url or SetUrl of the feed (the part of a template before its first '{') are configuration,
+     *  they are got. The feed attribute AllowLocalLocations="true" allows all local locations.
+     *  A token is sent as an authorization header, read from the environment variable named by the TokenEnvVar attribute
+     *  of the feed, and only to the URLs of the servers of the feed (IsTokenOrigin()), not to every server its metadata
+     *  names.
      */
     static bool FetchUrl( const CPackageFeed& feed          ,
                           const CORE::CString& url          ,
                           const CORE::CString& destFilePath );
 
+    /**
+     *  Reads a package set manifest (ci_package_set.py) from a http, https or file URL: the snapshot a feed offers,
+     *  with for each package its name, version, location, checksum, modules, dependencies and whether it is a build tool.
+     *  For providers whose feed has package sets.
+     */
+    static bool ReadPackageSet( const CPackageFeed& feed        ,
+                                const CORE::CString& url        ,
+                                const CORE::CString& workDir    ,
+                                CPackageSnapshot& snapshot      );
+
     /** Runs a program and waits for it. True when it exited with code 0 */
     static bool RunProgram( const CORE::CString& program               ,
                             const std::vector< CORE::CString >& args );
+
+    /**
+     *  Runs a program with environment variables set for it only, on top of the environment of this process, and waits
+     *  for it. True when it exited with code 0. The variables are not set in this process: other threads and the other
+     *  programs it starts do not see them.
+     */
+    static bool RunProgram( const CORE::CString& program               ,
+                            const std::vector< CORE::CString >& args   ,
+                            const CORE::CStringMap& envOverrides       );
+
+    /**
+     *  Runs a program, with environment variables for it only, and gives what it wrote to its standard output. True when
+     *  it exited with code 0
+     */
+    static bool RunProgramForOutput( const CORE::CString& program               ,
+                                     const std::vector< CORE::CString >& args   ,
+                                     const CORE::CStringMap& envOverrides       ,
+                                     std::string& output                        );
+
+    /**
+     *  Checks the member names of an archive (as "tar -t" lists them, a dir ending with '/') before anything is unpacked:
+     *  no absolute paths, drive letters or backslashes, no ".." parts, and no member below a member that is not a dir
+     *  (which would be written through a link). False with the problem otherwise
+     */
+    static bool ValidateArchiveMemberNames( const std::vector< CORE::CString >& names, CORE::CString& problem );
+
+    /**
+     *  "scheme://host:port" of a http or https URL, scheme and host in lower case and the port filled in when the URL has
+     *  none. A "sparse+" prefix is left out. Empty for other URLs and for an authority that is not plain.
+     */
+    static CORE::CString GetUrlOrigin( const CORE::CString& url );
+
+    /**
+     *  Whether the token of the feed may be sent with a request for the URL: the URL is on the server (same scheme, host
+     *  and port) of the Url or the SetUrl attribute of the feed, or of one of the URLs in its TokenOrigins attribute
+     *  (separated by ';')
+     */
+    static bool IsTokenOrigin( const CPackageFeed& feed, const CORE::CString& url );
+
+    /** Whether the Url or the SetUrl of the feed is a URL with a scheme other than file */
+    static bool IsRemoteFeed( const CPackageFeed& feed );
+
+    /**
+     *  True when the location is a URL (scheme://), an absolute path ("/dir", "C:\dir", "C:/dir") or a UNC path, which a
+     *  feed location is not joined to the base of the feed
+     */
+    static bool IsAbsoluteLocation( const CORE::CString& location );
 
     /** The SHA-256 of a file in lower case hex, empty when the file cannot be read */
     static CORE::CString Sha256OfFile( const CORE::CString& filePath );
