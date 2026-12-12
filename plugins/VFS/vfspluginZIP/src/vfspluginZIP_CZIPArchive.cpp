@@ -144,47 +144,87 @@ getZzipErrorDescription( zzip_error_t zzipError )
 
 /*-------------------------------------------------------------------------*/
 
-/** A path in the archive with '/' between its parts and none at its start or end */
-static CORE::CString
-NormalizeZipPath( const CORE::CString& path )
-{GUCEF_TRACE;
-
-    CORE::CString result = path.ReplaceChar( '\\', '/' );
-    while ( result.Length() > 0 && '/' == result[ 0 ] )
-        result = result.CutChars( 1, true );
-    while ( result.Length() > 0 && '/' == result[ result.Length()-1 ] )
-        result = result.CutChars( 1, false );
-    return result;
-}
-
-/*-------------------------------------------------------------------------*/
-
-/** The last part of a path in the archive */
-static CORE::CString
-LastPathSegment( const CORE::CString& path )
-{GUCEF_TRACE;
-
-    Int32 separator = path.HasChar( '/', false );
-    if ( separator < 0 )
-        return path;
-    return path.CutChars( (UInt32) separator + 1, true );
-}
-
-/*-------------------------------------------------------------------------*/
-
-/** The path of the folder a path in the archive is in, empty at the root */
-static CORE::CString
-ParentPath( const CORE::CString& path )
-{GUCEF_TRACE;
-
-    Int32 separator = path.HasChar( '/', false );
-    if ( separator < 0 )
-        return CORE::CString();
-    return path.SubstrFromRange( 0, (UInt32) separator );
-}
-
+/** A path in the archive with '/' between its parts and none at its start or end */
 
-/*-------------------------------------------------------------------------*/
+static CORE::CString
+
+NormalizeZipPath( const CORE::CString& path )
+
+{GUCEF_TRACE;
+
+
+
+    CORE::CString result = path.ReplaceChar( '\\', '/' );
+
+    while ( result.Length() > 0 && '/' == result[ 0 ] )
+
+        result = result.CutChars( 1, true );
+
+    while ( result.Length() > 0 && '/' == result[ result.Length()-1 ] )
+
+        result = result.CutChars( 1, false );
+
+    return result;
+
+}
+
+
+
+/*-------------------------------------------------------------------------*/
+
+
+
+/** The last part of a path in the archive */
+
+static CORE::CString
+
+LastPathSegment( const CORE::CString& path )
+
+{GUCEF_TRACE;
+
+
+
+    Int32 separator = path.HasChar( '/', false );
+
+    if ( separator < 0 )
+
+        return path;
+
+    return path.CutChars( (UInt32) separator + 1, true );
+
+}
+
+
+
+/*-------------------------------------------------------------------------*/
+
+
+
+/** The path of the folder a path in the archive is in, empty at the root */
+
+static CORE::CString
+
+ParentPath( const CORE::CString& path )
+
+{GUCEF_TRACE;
+
+
+
+    Int32 separator = path.HasChar( '/', false );
+
+    if ( separator < 0 )
+
+        return CORE::CString();
+
+    return path.SubstrFromRange( 0, (UInt32) separator );
+
+}
+
+
+
+
+/*-------------------------------------------------------------------------*/
+
 /**
  *  The resources that zip archives are read from, for the IO functions that zziplib calls. The name that is handed to
  *  zziplib is the key of a resource in this table, the number that zziplib gets as the handle of the file is the
@@ -195,7 +235,8 @@ ParentPath( const CORE::CString& path )
 class CZipResourceTable
 {
     public:
-    CZipResourceTable( void )
+
+    CZipResourceTable( void )
         : m_lock()
         , m_slots()
         , m_nextKey( 1 )
@@ -401,16 +442,20 @@ static zzip_plugin_io_handlers zipResourceIo = { { &ZipResourceOpen, &ZipResourc
 
 /*-------------------------------------------------------------------------*/
 
-CZIPArchive::CZIPArchive( void )    : CArchive()        ,
+CZIPArchive::CZIPArchive( void )
+    : CArchive()        ,
       m_archiveName()   ,
       m_archivePath()   ,
       m_zipRoot( GUCEF_NULL ) ,
-      m_fileList()      ,
-      m_dirs()          ,      m_lowercaseDirs() ,
+      m_fileList()      ,
+
+      m_dirs()          ,
+      m_lowercaseDirs() ,
       m_resource()      ,
       m_resourceKey( 0 ) ,
       m_loadFailureReason()
-{GUCEF_TRACE;
+{GUCEF_TRACE;
+
 }
 
 /*-------------------------------------------------------------------------*/
@@ -499,75 +544,140 @@ CZIPArchive::StoreAsFile( const CORE::CString& filepath    ,
 /*-------------------------------------------------------------------------*/
 
 void
-CZIPArchive::GetFileList( TStringVector& outputList                   ,
-                          const CORE::CString& mountLocation          , 
-                          const CORE::CString& archiveLocation        ,
-                          bool recursive                              ,
-                          bool includePathInFilename                  ,
-                          const CORE::CString::StringSet& nameFilters ,
-                          UInt32 maxListEntries                       ) const
-{GUCEF_TRACE;
-
-    // the location is matched ignoring case, as the files are
-    CORE::CString location = NormalizeZipPath( archiveLocation ).Lowercase();
-    CORE::CString prefix = location.IsNULLOrEmpty() ? CORE::CString() : location + '/';
-
-    TZipEntryVector::const_iterator i = m_fileList.begin();
-    while ( i != m_fileList.end() && outputList.size() < maxListEntries )
-    {
-        const TZipEntry& entry = (*i);
-        ++i;
-        if ( entry.isDir )
-            continue;
-        CORE::CString path = NormalizeZipPath( entry.path );
-        if ( !prefix.IsNULLOrEmpty() && 0 != path.Lowercase().HasSubstr( prefix, true ) )
-            continue;
-        CORE::CString remainder = path.CutChars( prefix.Length(), true );
-        if ( !recursive && remainder.HasChar( '/' ) >= 0 )
-            continue;
-        CORE::CString filename = LastPathSegment( path );
-        if ( !VFS::CVFS::FilterValidation( filename, nameFilters ) )
-            continue;
-        if ( includePathInFilename )
-            outputList.push_back( CORE::CombinePath( mountLocation, path ).ReplaceChar( '\\', '/' ) );
-        else
-            outputList.push_back( filename );
-    }
-}
+CZIPArchive::GetFileList( TStringVector& outputList                   ,
+
+                          const CORE::CString& mountLocation          , 
+
+                          const CORE::CString& archiveLocation        ,
+
+                          bool recursive                              ,
+
+                          bool includePathInFilename                  ,
+
+                          const CORE::CString::StringSet& nameFilters ,
+
+                          UInt32 maxListEntries                       ) const
+
+{GUCEF_TRACE;
+
+
+
+    // the location is matched ignoring case, as the files are
+
+    CORE::CString location = NormalizeZipPath( archiveLocation ).Lowercase();
+
+    CORE::CString prefix = location.IsNULLOrEmpty() ? CORE::CString() : location + '/';
+
+
+
+    TZipEntryVector::const_iterator i = m_fileList.begin();
+
+    while ( i != m_fileList.end() && outputList.size() < maxListEntries )
+
+    {
+
+        const TZipEntry& entry = (*i);
+
+        ++i;
+
+        if ( entry.isDir )
+
+            continue;
+
+        CORE::CString path = NormalizeZipPath( entry.path );
+
+        if ( !prefix.IsNULLOrEmpty() && 0 != path.Lowercase().HasSubstr( prefix, true ) )
+
+            continue;
+
+        CORE::CString remainder = path.CutChars( prefix.Length(), true );
+
+        if ( !recursive && remainder.HasChar( '/' ) >= 0 )
+
+            continue;
+
+        CORE::CString filename = LastPathSegment( path );
+
+        if ( !VFS::CVFS::FilterValidation( filename, nameFilters ) )
+
+            continue;
+
+        if ( includePathInFilename )
+
+            outputList.push_back( CORE::CombinePath( mountLocation, path ).ReplaceChar( '\\', '/' ) );
+
+        else
+
+            outputList.push_back( filename );
+
+    }
+
+}
+
 
 /*-------------------------------------------------------------------------*/
 
 void
-CZIPArchive::GetDirList( TStringVector& outputList                   ,
-                         const CORE::CString& mountLocation          , 
-                         const CORE::CString& archiveLocation        ,
-                         bool recursive                              ,
-                         bool includeParentDirInName                 ,
-                         const CORE::CString::StringSet& nameFilters ,
-                         UInt32 maxListEntries                       ) const
-{GUCEF_TRACE;
-
-    CORE::CString location = NormalizeZipPath( archiveLocation ).Lowercase();
-    CORE::CString prefix = location.IsNULLOrEmpty() ? CORE::CString() : location + '/';
-
-    TDirSet::const_iterator i = m_dirs.begin();
-    while ( i != m_dirs.end() && outputList.size() < maxListEntries )
-    {
-        const CORE::CString& path = (*i);
-        ++i;
-        if ( !prefix.IsNULLOrEmpty() && 0 != path.Lowercase().HasSubstr( prefix, true ) )
-            continue;
-        CORE::CString remainder = path.CutChars( prefix.Length(), true );
-        if ( remainder.IsNULLOrEmpty() || ( !recursive && remainder.HasChar( '/' ) >= 0 ) )
-            continue;
-        if ( !VFS::CVFS::FilterValidation( LastPathSegment( path ), nameFilters ) )
-            continue;
-        if ( includeParentDirInName )
-            outputList.push_back( CORE::CombinePath( mountLocation, path ).ReplaceChar( '\\', '/' ) + '/' );
-        else
-            outputList.push_back( remainder + '/' );
-    }
-}
+CZIPArchive::GetDirList( TStringVector& outputList                   ,
+
+                         const CORE::CString& mountLocation          , 
+
+                         const CORE::CString& archiveLocation        ,
+
+                         bool recursive                              ,
+
+                         bool includeParentDirInName                 ,
+
+                         const CORE::CString::StringSet& nameFilters ,
+
+                         UInt32 maxListEntries                       ) const
+
+{GUCEF_TRACE;
+
+
+
+    CORE::CString location = NormalizeZipPath( archiveLocation ).Lowercase();
+
+    CORE::CString prefix = location.IsNULLOrEmpty() ? CORE::CString() : location + '/';
+
+
+
+    TDirSet::const_iterator i = m_dirs.begin();
+
+    while ( i != m_dirs.end() && outputList.size() < maxListEntries )
+
+    {
+
+        const CORE::CString& path = (*i);
+
+        ++i;
+
+        if ( !prefix.IsNULLOrEmpty() && 0 != path.Lowercase().HasSubstr( prefix, true ) )
+
+            continue;
+
+        CORE::CString remainder = path.CutChars( prefix.Length(), true );
+
+        if ( remainder.IsNULLOrEmpty() || ( !recursive && remainder.HasChar( '/' ) >= 0 ) )
+
+            continue;
+
+        if ( !VFS::CVFS::FilterValidation( LastPathSegment( path ), nameFilters ) )
+
+            continue;
+
+        if ( includeParentDirInName )
+
+            outputList.push_back( CORE::CombinePath( mountLocation, path ).ReplaceChar( '\\', '/' ) + '/' );
+
+        else
+
+            outputList.push_back( remainder + '/' );
+
+    }
+
+}
+
 
 /*-------------------------------------------------------------------------*/
 
@@ -580,14 +690,22 @@ CZIPArchive::GetFileMetaData( const VFS::CString& filePath      ,
     
     GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "CZIPArchive: request for file size for file: " +  filePath );
     
-    if ( GUCEF_NULL != m_zipRoot )
-    {
-        // Get uncompressed size too
-        ZZIP_STAT zstat;
-        if ( ZZIP_NO_ERROR != zzip_dir_stat( m_zipRoot, filePath.C_String(), &zstat, ZZIP_CASEINSENSITIVE ) )
-            return false;
-
-        metaData.resourceExists = true;
+    if ( GUCEF_NULL != m_zipRoot )
+
+    {
+
+        // Get uncompressed size too
+
+        ZZIP_STAT zstat;
+
+        if ( ZZIP_NO_ERROR != zzip_dir_stat( m_zipRoot, filePath.C_String(), &zstat, ZZIP_CASEINSENSITIVE ) )
+
+            return false;
+
+
+
+        metaData.resourceExists = true;
+
         metaData.resourceSizeInBytes = zstat.st_size;
         metaData.hasResourceSizeInBytes = true;
         metaData.name = zstat.d_name;
@@ -614,18 +732,26 @@ CZIPArchive::FileExists( const VFS::CString& filePath ) const
 /*-------------------------------------------------------------------------*/
 
 bool 
-CZIPArchive::DirExists( const VFS::CString& dirPath ) const
-{GUCEF_TRACE;
-
+CZIPArchive::DirExists( const VFS::CString& dirPath ) const
+
+{GUCEF_TRACE;
+
+
+
     // the root of the archive is a folder of it
     if ( GUCEF_NULL != m_zipRoot && NormalizeZipPath( dirPath ).IsNULLOrEmpty() )
         return true;
 
-    // also the folders that only exist in the paths of files, which have no entry of their own
-    if ( m_lowercaseDirs.find( NormalizeZipPath( dirPath ).Lowercase() ) != m_lowercaseDirs.end() )
-        return true;
-
-    ZZIP_STAT zstat;
+    // also the folders that only exist in the paths of files, which have no entry of their own
+
+    if ( m_lowercaseDirs.find( NormalizeZipPath( dirPath ).Lowercase() ) != m_lowercaseDirs.end() )
+
+        return true;
+
+
+
+    ZZIP_STAT zstat;
+
     int res = zzip_dir_stat( m_zipRoot, dirPath.C_String(), &zstat, ZZIP_CASEINSENSITIVE );
 
     return (res == ZZIP_NO_ERROR);
@@ -640,11 +766,16 @@ CZIPArchive::GetFileSize( const VFS::CString& filePath ) const
     if ( GUCEF_NULL != m_zipRoot )
     {
         // Get uncompressed size too
-        ZZIP_STAT zstat;
-        if ( ZZIP_NO_ERROR != zzip_dir_stat( m_zipRoot, filePath.C_String(), &zstat, ZZIP_CASEINSENSITIVE ) )
-            return 0;
-
-        return zstat.st_size;
+        ZZIP_STAT zstat;
+
+        if ( ZZIP_NO_ERROR != zzip_dir_stat( m_zipRoot, filePath.C_String(), &zstat, ZZIP_CASEINSENSITIVE ) )
+
+            return 0;
+
+
+
+        return zstat.st_size;
+
     }
     return 0;
 }
@@ -713,11 +844,7 @@ CZIPArchive::GetFileHash( const VFS::CString& file ) const
         {
             fileAccess.Unlink();
 
-            char md5_str[ 48 ];
-            CORE::md5tostring( digest, md5_str );
-            VFS::CString md5Str;
-            md5Str.Set( md5_str, 48 );
-            return md5Str;
+            return CORE::MD5ToString( digest );
         }
 
         fileAccess.Unlink();
@@ -828,8 +955,10 @@ CZIPArchive::LoadArchive( const VFS::CArchiveSettings& settings )
         m_archivePath = settings.GetArchivePath();
 
         CacheEntries();
-    }
-    return true;
+    }
+
+    return true;
+
 }
 
 /*-------------------------------------------------------------------------*/
@@ -939,7 +1068,10 @@ CZIPArchive::UnloadArchive( void )
         zzip_dir_close( m_zipRoot );
         m_zipRoot = GUCEF_NULL;
 
-        m_fileList.clear();        m_dirs.clear();        m_lowercaseDirs.clear();
+        m_fileList.clear();
+        m_dirs.clear();
+        m_lowercaseDirs.clear();
+
         // the table lets go of the resource when zziplib closed the zip, which is at the last member that was open when the zip has one
         m_resource.Unlink();
         m_resourceKey = 0;

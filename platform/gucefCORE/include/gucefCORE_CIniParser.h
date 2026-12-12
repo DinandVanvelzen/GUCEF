@@ -119,9 +119,12 @@ class GUCEF_CORE_PUBLIC_CPP CIniParser
 
     private:
 
-    bool LoadFrom( const CDataNode& node       ,
-                   TIniSection* currentSection ,
-                   bool& foundASection         );
+    /**
+     *  @param currentSection index in m_iniData of the section the entries are added to, NO_SECTION for none
+     */
+    bool LoadFrom( const CDataNode& node ,
+                   UInt32 currentSection ,
+                   bool& foundASection   );
     
     static bool IsCharIndexWithinQuotes( const CString& testString  , 
                                          UInt32 charIndex           ,
@@ -135,6 +138,8 @@ class GUCEF_CORE_PUBLIC_CPP CIniParser
     static bool HasChildWithValueOrAttribs( const CDataNode& node );
 
     private:
+
+    static const UInt32 NO_SECTION = 0xFFFFFFFF;
     
     TIniData m_iniData;
 };

@@ -38,6 +38,11 @@
 #define GUCEF_CORE_DVMD5UTILS_H
 #endif /* GUCEF_CORE_DVMD5UTILS_H ? */
 
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #ifndef GUCEF_VFS_CVFSHANDLE_H
 #include "gucefVFS_CVFSHandle.h"
 #define GUCEF_VFS_CVFSHANDLE_H
@@ -675,9 +680,7 @@ CLibArchiveArchive::GetFileHash( const VFS::CString& file ) const
     GUCEF_DELETE access;
     if ( hashed )
     {
-        char md5Str[ 48 ];
-        CORE::md5tostring( digest, md5Str );
-        return VFS::CString( md5Str );
+        return CORE::MD5ToString( digest );
     }
     return VFS::CString();
 }

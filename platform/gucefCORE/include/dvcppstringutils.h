@@ -84,26 +84,26 @@ RelativePath( const CString& relpath  ,
  *      - $PID$        -> Is resolved to the process ID of the current process
  *      - $CACHEDIR$   -> Is resolved to the per user directory for data that can be made again (SPECIALDIR_CACHE_DIR),
  *                        the temp dir when the platform has none
- *      - $APPDATADIR$ -> Is resolved to the per user directory for data of the user on this machine that should stay
- *                        (SPECIALDIR_LOCAL_APPDATA_DIR), the temp dir when the platform has none
+ *      - $APPDATADIR$ -> Is resolved to the per user directory for data of the user on this machine that should stay
+ *                        (SPECIALDIR_LOCAL_APPDATA_DIR), the temp dir when the platform has none
  *      - $APPRESOURCEDIR$ -> Is resolved to the directory with the resources shipped with the application (SPECIALDIR_APP_RESOURCE_DIR),
  *                        the module dir unless a platform layer overrides it
- *      - $APPCONFIGDIR$ -> Is resolved to the per user directory for the settings of applications (SPECIALDIR_APP_CONFIG_DIR),
- *                        else as $APPDATADIR$
- */
-GUCEF_CORE_PUBLIC_CPP CString
-ResolveVars( const CString& strWithVars );
-
-/*-------------------------------------------------------------------------*/
-
-/**
- *  The other way round: a path in the form with the variable of the directory it is in, for example
- *  "$APPCONFIGDIR$/MyApp" for the settings directory of the user, so that it stays right on another machine or for
- *  another user. The variable whose directory is the longest start of the path is used, of $APPCONFIGDIR$,
- *  $APPDATADIR$, $CACHEDIR$, $MODULEDIR$ and $TEMPDIR$; a path in none of them is given back as it is
- */
-GUCEF_CORE_PUBLIC_CPP CString
-UnresolveVars( const CString& path );
+ *      - $APPCONFIGDIR$ -> Is resolved to the per user directory for the settings of applications (SPECIALDIR_APP_CONFIG_DIR),
+ *                        else as $APPDATADIR$
+ */
+GUCEF_CORE_PUBLIC_CPP CString
+ResolveVars( const CString& strWithVars );
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The other way round: a path in the form with the variable of the directory it is in, for example
+ *  "$APPCONFIGDIR$/MyApp" for the settings directory of the user, so that it stays right on another machine or for
+ *  another user. The variable whose directory is the longest start of the path is used, of $APPCONFIGDIR$,
+ *  $APPDATADIR$, $CACHEDIR$, $MODULEDIR$ and $TEMPDIR$; a path in none of them is given back as it is
+ */
+GUCEF_CORE_PUBLIC_CPP CString
+UnresolveVars( const CString& path );
 
 /*-------------------------------------------------------------------------*/
 
@@ -335,6 +335,11 @@ StringToMD5String( const CString& str );
 
 /*-------------------------------------------------------------------------*/
 
+/**
+ *  The string form of an md5 digest as md5tostring() produces it: exactly 48 characters, the decimal value of each of
+ *  the 16 digest bytes zero padded to 3 digits. This is not hexadecimal. Use this instead of building a string
+ *  from the unterminated buffer of md5tostring().
+ */
 GUCEF_CORE_PUBLIC_CPP CString
 MD5ToString( const UInt8 md5Digest[ 16 ] );
 

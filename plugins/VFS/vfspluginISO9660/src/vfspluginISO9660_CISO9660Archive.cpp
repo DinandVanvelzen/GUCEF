@@ -991,9 +991,7 @@ CISO9660Archive::GetFileHash( const VFS::CString& file ) const
     VFS::UInt8 digest[ 16 ];
     if ( 0 != CORE::md5fromfile( access->CStyleAccess(), digest ) )
     {
-        char md5Str[ 48 ];
-        CORE::md5tostring( digest, md5Str );
-        return VFS::CString( md5Str );
+        return CORE::MD5ToString( digest );
     }
     return VFS::CString::Empty;
 }

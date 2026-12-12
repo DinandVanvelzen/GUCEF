@@ -225,7 +225,7 @@ CIniParser::LoadFrom( const CDataNode& rootNode )
 {GUCEF_TRACE;
 
     bool foundASection = false;
-    bool loadSuccess = LoadFrom( rootNode, GUCEF_NULL, foundASection );
+    bool loadSuccess = LoadFrom( rootNode, NO_SECTION, foundASection );
     if ( !foundASection && loadSuccess )
     {
         // If this parser is used to decode data that is not really following ini rules
@@ -237,9 +237,8 @@ CIniParser::LoadFrom( const CDataNode& rootNode )
         else
             defaultSection.sectionName = "default";
         m_iniData.push_back( defaultSection );
-        TIniSection* iniSection = &(*m_iniData.rbegin());
         
-        loadSuccess = LoadFrom( rootNode, iniSection, foundASection );
+        loadSuccess = LoadFrom( rootNode, m_iniData.size()-1, foundASection );
     }
     return loadSuccess;
 }
@@ -268,12 +267,14 @@ CIniParser::HasChildWithValueOrAttribs( const CDataNode& node )
 /*-------------------------------------------------------------------------*/
 
 bool
-CIniParser::LoadFrom( const CDataNode& node       ,
-                      TIniSection* currentSection ,
-                      bool& foundASection         )
+CIniParser::LoadFrom( const CDataNode& node ,
+                      UInt32 currentSection ,
+                      bool& foundASection   )
 {GUCEF_TRACE;
 
-    TIniSection* iniSection = currentSection;
+    // Sections are referred to by their index: adding a section to m_iniData can move all the sections,
+    // which would leave a pointer to a section held by one of the callers up the recursion dangling
+    UInt32 iniSection = currentSection;
 
     // A node is a section node if it has no value set and no attributes
     const CString& value = node.GetValue();
@@ -292,19 +293,20 @@ CIniParser::LoadFrom( const CDataNode& node       ,
             // Add each attribute as a key value pair is this section
             TIniSection dummySection;
             m_iniData.push_back( dummySection );
-            iniSection = &(*m_iniData.rbegin());
-            iniSection->sectionName = sectionName;
+            iniSection = m_iniData.size()-1;
+            m_iniData[ iniSection ].sectionName = sectionName;
 
             foundASection = true;
         }
     }
     else
     {
-        if ( GUCEF_NULL != iniSection )
+        if ( NO_SECTION != iniSection )
         {
+            CValueList& sectionData = m_iniData[ iniSection ].sectionData;
             if ( !value.IsNULLOrEmpty() )
             {
-                iniSection->sectionData.Set( node.GetName(), node.GetValue() );
+                sectionData.Set( node.GetName(), node.GetValue() );
             }
 
             // Add this section if there are attributes for this section
@@ -316,7 +318,7 @@ CIniParser::LoadFrom( const CDataNode& node       ,
                 CDataNode::TAttributeMap::const_iterator i = node.AttributeBegin();
                 while ( i != node.AttributeEnd() )
                 {
-                    iniSection->sectionData.Set( (*i).first, (*i).second );
+                    sectionData.Set( (*i).first, (*i).second );
                     ++i;
                 }
             }

@@ -67,9 +67,14 @@ md5fromfile( TIOAccess* access  ,
 /*--------------------------------------------------------------------------*/
 
 /**
- *	Converts an md5 digest into a string 48 chars long.
- *	Each digest value is converted to 3 characters.
- *	A null terminator is not included.
+ *  Converts an md5 digest into a string 48 chars long.
+ *  Each digest value is converted to 3 characters.
+ *  The characters are the decimal value of each digest byte, zero padded
+ *  to 3 digits: this is not a hexadecimal representation.
+ *  A null terminator is NOT written: the buffer holds exactly 48 characters
+ *  and is not a C string. Do not pass it to anything that expects a
+ *  terminated string; C++ code should use CORE::MD5ToString() from
+ *  dvcppstringutils.h which takes exactly the 48 characters.
  */
 GUCEF_CORE_PUBLIC_C void
 md5tostring( const UInt8 digest[ 16 ] ,

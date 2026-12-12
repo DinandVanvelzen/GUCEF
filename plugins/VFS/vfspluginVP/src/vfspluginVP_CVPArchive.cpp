@@ -464,11 +464,7 @@ CVPArchive::GetFileHash( const VFS::CString& file ) const
         {
             fileAccess.Unlink();
 
-            char md5_str[ 48 ];
-            CORE::md5tostring( digest, md5_str );
-            VFS::CString md5Str;
-            md5Str.Set( md5_str, 48 );
-            return md5Str;
+            return CORE::MD5ToString( digest );
         }
 
         fileAccess.Unlink();

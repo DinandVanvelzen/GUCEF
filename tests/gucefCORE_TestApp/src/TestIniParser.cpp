@@ -28,6 +28,26 @@
 #define GUCEF_CORE_CINIPARSER_H
 #endif /* GUCEF_CORE_CINIPARSER_H ? */
 
+#ifndef GUCEF_CORE_CDATANODE_H
+#include "CDataNode.h"
+#define GUCEF_CORE_CDATANODE_H
+#endif /* GUCEF_CORE_CDATANODE_H ? */
+
+#ifndef GUCEF_CORE_CDYNAMICBUFFER_H
+#include "CDynamicBuffer.h"
+#define GUCEF_CORE_CDYNAMICBUFFER_H
+#endif /* GUCEF_CORE_CDYNAMICBUFFER_H ? */
+
+#ifndef GUCEF_CORE_CDYNAMICBUFFERACCESS_H
+#include "CDynamicBufferAccess.h"
+#define GUCEF_CORE_CDYNAMICBUFFERACCESS_H
+#endif /* GUCEF_CORE_CDYNAMICBUFFERACCESS_H ? */
+
+#ifndef GUCEF_CORE_CINIDATASTORECODEC_H
+#include "gucefCORE_CIniDataStoreCodec.h"
+#define GUCEF_CORE_CINIDATASTORECODEC_H
+#endif /* GUCEF_CORE_CINIDATASTORECODEC_H ? */
+
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
@@ -116,6 +136,82 @@ PerformIniParserTests( void )
             ASSERT_TRUE( section.sectionData.GetValueAlways( "name" ) == "Gr\xC3\xBC\xC3\x9F" "e \xE2\x82\xAC" );
             ASSERT_TRUE( section.sectionData.GetValueAlways( "end" ) == "done" );
             ASSERT_TRUE( section.sectionData.GetValueAlways( "last" ) == "\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E" );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    // The sections of a nested tree are appended to the ini data while the sections above them are still being filled:
+    // the entries after a nested section land in their own section, however many sections were added in between
+    GUCEF_TESTFW_TESTCASE( "Test: nested data node tree is loaded into ini sections" )
+        try
+        {
+            const UInt32 nestedSectionCount = 40;
+
+            CORE::CDataNode root;
+            CORE::CDataNode* outer = root.AddChild( "outer" );
+            outer->AddChildWithValue( "first", "1" );
+            for ( UInt32 i=0; i<nestedSectionCount; ++i )
+            {
+                CORE::CDataNode* inner = outer->AddChild( "inner" + CORE::ToString( i ) );
+                inner->AddChildWithValue( "key", "value" + CORE::ToString( i ) );
+                inner->AddChildWithValue( "more", "more" + CORE::ToString( i ) );
+            }
+            outer->AddChildWithValue( "last", "2" );
+
+            CORE::CIniParser iniParser;
+            ASSERT_TRUE( iniParser.LoadFrom( root ) );
+            ASSERT_TRUE( nestedSectionCount+1 == iniParser.GetData().size() );
+
+            const CORE::CIniParser::TIniSection& outerSection = iniParser.GetData()[ 0 ];
+            ASSERT_TRUE( outerSection.sectionName == "outer" );
+            ASSERT_TRUE( outerSection.sectionData.GetValueAlways( "first" ) == "1" );
+            ASSERT_TRUE( outerSection.sectionData.GetValueAlways( "last" ) == "2" );
+
+            for ( UInt32 i=0; i<nestedSectionCount; ++i )
+            {
+                const CORE::CIniParser::TIniSection& innerSection = iniParser.GetData()[ i+1 ];
+                ASSERT_TRUE( innerSection.sectionName == "outer\\inner" + CORE::ToString( i ) );
+                ASSERT_TRUE( innerSection.sectionData.GetValueAlways( "key" ) == "value" + CORE::ToString( i ) );
+                ASSERT_TRUE( innerSection.sectionData.GetValueAlways( "more" ) == "more" + CORE::ToString( i ) );
+            }
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: nested data node tree stored through the ini codec" )
+        try
+        {
+            const UInt32 nestedSectionCount = 40;
+
+            CORE::CDataNode root( "root" );
+            CORE::CDataNode* outer = root.AddChild( "outer" );
+            outer->AddChildWithValue( "first", "1" );
+            for ( UInt32 i=0; i<nestedSectionCount; ++i )
+            {
+                CORE::CDataNode* inner = outer->AddChild( "inner" + CORE::ToString( i ) );
+                inner->AddChildWithValue( "key", "value" + CORE::ToString( i ) );
+            }
+            outer->AddChildWithValue( "last", "2" );
+
+            CORE::CDynamicBuffer buffer;
+            CORE::CDynamicBufferAccess bufferAccess( &buffer, false );
+            CORE::CIniDataStoreCodec codec;
+            ASSERT_TRUE( codec.StoreDataTree( &root, &bufferAccess ) );
+            ASSERT_TRUE( buffer.GetDataSize() > 0 );
+
+            const CORE::CString iniText( buffer.AsConstTypePtr< char >(), buffer.GetDataSize() );
+
+            CORE::CIniParser iniParser;
+            ASSERT_TRUE( iniParser.LoadFrom( iniText ) );
+            ASSERT_TRUE( nestedSectionCount+1 == iniParser.GetData().size() );
+            ASSERT_TRUE( iniParser.GetData()[ 0 ].sectionData.GetValueAlways( "last" ) == "2" );
+            ASSERT_TRUE( iniParser.GetData()[ nestedSectionCount ].sectionData.GetValueAlways( "key" ) == "value" + CORE::ToString( nestedSectionCount-1 ) );
         }
         catch( ... )
         {

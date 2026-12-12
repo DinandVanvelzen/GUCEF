@@ -63,6 +63,11 @@
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
 
+#ifndef GUCEF_CORE_DVMD5UTILS_H
+#include "dvmd5utils.h"
+#define GUCEF_CORE_DVMD5UTILS_H
+#endif /* GUCEF_CORE_DVMD5UTILS_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      MACROS                                                             //
@@ -1837,6 +1842,54 @@ PerformLowerHexDigestTests( void )
 
 /*-------------------------------------------------------------------------*/
 
+#ifndef GUCEF_CORE_NO_MD5_SUPPORT
+
+/**
+ *  md5tostring() writes exactly 48 characters (16 numbers of 3 decimal digits) and no terminator: MD5ToString() takes
+ *  exactly those 48 characters and nothing beyond them
+ */
+static void
+PerformMd5DigestStringTests( void )
+{
+    GUCEF_TESTFW_TESTCASE( "MD5ToString: 48 decimal characters of 3 digits per digest byte, equal to md5tostring()" )
+    try
+    {
+        // the digest of the empty text is d41d8cd98f00b204e9800998ecf8427e
+        const CORE::UInt8 emptyDigest[ 16 ] = { 0xd4, 0x1d, 0x8c, 0xd9, 0x8f, 0x00, 0xb2, 0x04, 0xe9, 0x80, 0x09, 0x98, 0xec, 0xf8, 0x42, 0x7e };
+        const CORE::CString md5Str = CORE::MD5ToString( emptyDigest );
+        ASSERT_TRUE( 48 == md5Str.Length() );
+        ASSERT_TRUE( 48 == md5Str.ByteSize() - 1 );
+        ASSERT_TRUE( md5Str == "212029140217143000178004233128009152236248066126" );
+
+        // a heap buffer of exactly 48 bytes makes the tools report any read or write beyond it
+        char* raw = new char[ 48 ];
+        CORE::md5tostring( emptyDigest, raw );
+        CORE::CString fromRaw;
+        fromRaw.Set( raw, 48 );
+        delete[] raw;
+        ASSERT_TRUE( fromRaw == md5Str );
+
+        // padding of the numbers below 100 and the extremes
+        CORE::UInt8 edge[ 16 ];
+        for ( CORE::UInt32 i=0; i<16; ++i )
+            edge[ i ] = (CORE::UInt8) ( i % 2 == 0 ? 0 : 255 );
+        edge[ 2 ] = 9;
+        edge[ 3 ] = 10;
+        edge[ 4 ] = 99;
+        edge[ 5 ] = 100;
+        ASSERT_TRUE( CORE::MD5ToString( edge ) == "000255009010099100000255000255000255000255000255" );
+
+        // the text of the digest of a text
+        ASSERT_TRUE( CORE::StringToMD5String( CORE::CString::Empty ) == md5Str );
+    }
+    catch( ... ) { ERRORHERE; }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+#endif /* GUCEF_CORE_NO_MD5_SUPPORT ? */
+
+/*-------------------------------------------------------------------------*/
+
 /**
  *  A streamable string streams its bytes: Length() counts code points, so a string with multi byte characters was cut
  *  short and not terminated
@@ -2002,6 +2055,9 @@ PerformStringTests( void )
     PerformTypedEmptyStringTests< CORE::CUtf16String >();
     PerformTypedEmptyStringTests< CORE::CUtf32String >();
     PerformLowerHexDigestTests();
+    #ifndef GUCEF_CORE_NO_MD5_SUPPORT
+    PerformMd5DigestStringTests();
+    #endif
     PerformStreamableStringTests();
 
     CORE::CLogStreamScope::FlushLogs();

@@ -421,9 +421,7 @@ CCueBinArchive::GetFileHash( const VFS::CString& file ) const
         VFS::UInt8 digest[ 16 ];
         if ( access.Opened() && 0 != CORE::md5fromfile( access.CStyleAccess(), digest ) )
         {
-            char md5Str[ 48 ];
-            CORE::md5tostring( digest, md5Str );
-            return VFS::CString( md5Str );
+            return CORE::MD5ToString( digest );
         }
         return VFS::CString::Empty;
     }
@@ -609,9 +607,11 @@ CCueBinArchive::Load( const VFS::CString& archiveName ,
         else
         {
             SAudioTrack audio;
-            char name[ 32 ];
-            snprintf( name, sizeof( name ), "TRACK%02u.WAV", (unsigned) track.number );
-            audio.name = name;
+            audio.name = VFS::CString( "TRACK" );
+            if ( track.number < 10 )
+                audio.name += '0';
+            audio.name += CORE::UInt32ToString( track.number );
+            audio.name += ".WAV";
             audio.imagePath = imagePath;
             audio.layout = layout;
             MakeCdAudioWaveHeader( sectorCount * layout.payloadSize, audio.header );
