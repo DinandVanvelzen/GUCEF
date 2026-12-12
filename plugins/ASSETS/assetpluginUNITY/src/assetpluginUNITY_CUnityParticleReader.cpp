@@ -24,6 +24,11 @@
 
 #include <math.h>
 
+#ifndef GUCEF_MATH_QUATERNIONS_H
+#include "gucefMATH_quaternions.h"
+#define GUCEF_MATH_QUATERNIONS_H
+#endif /* GUCEF_MATH_QUATERNIONS_H ? */
+
 #include "assetpluginUNITY_CUnityParticleReader.h"
 
 /*-------------------------------------------------------------------------//
@@ -79,10 +84,9 @@ ReadKeys( const CORE::CDataNode* curve, Float32 scale, TCurve::TKeyVector& keys,
 void
 Multiply( const Float32 a[ 4 ], const Float32 b[ 4 ], Float32 out[ 4 ] )
 {
-    out[ 0 ] = a[ 3 ] * b[ 0 ] + a[ 0 ] * b[ 3 ] + a[ 1 ] * b[ 2 ] - a[ 2 ] * b[ 1 ];
-    out[ 1 ] = a[ 3 ] * b[ 1 ] - a[ 0 ] * b[ 2 ] + a[ 1 ] * b[ 3 ] + a[ 2 ] * b[ 0 ];
-    out[ 2 ] = a[ 3 ] * b[ 2 ] + a[ 0 ] * b[ 1 ] - a[ 1 ] * b[ 0 ] + a[ 2 ] * b[ 3 ];
-    out[ 3 ] = a[ 3 ] * b[ 3 ] - a[ 0 ] * b[ 0 ] - a[ 1 ] * b[ 1 ] - a[ 2 ] * b[ 2 ];
+    const MATH::TFloat32Quaternion product = MATH::TFloat32Quaternion::FromXYZW( a[ 0 ], a[ 1 ], a[ 2 ], a[ 3 ] ) *
+                                             MATH::TFloat32Quaternion::FromXYZW( b[ 0 ], b[ 1 ], b[ 2 ], b[ 3 ] );
+    out[ 0 ] = product.x; out[ 1 ] = product.y; out[ 2 ] = product.z; out[ 3 ] = product.w;
 }
 
 /** A value of the shape module that is a mapping with "value" in newer files and a plain number in older ones */
@@ -241,13 +245,10 @@ void
 CUnityParticleReader::EulerToQuaternion( const Float32 degrees[ 3 ], Float32 q[ 4 ] )
 {GUCEF_TRACE;
 
-    const Float32 toHalfRadians = 0.5f * 0.0174532925f;
-    const Float32 x[ 4 ] = { sinf( degrees[ 0 ] * toHalfRadians ), 0.0f, 0.0f, cosf( degrees[ 0 ] * toHalfRadians ) };
-    const Float32 y[ 4 ] = { 0.0f, sinf( degrees[ 1 ] * toHalfRadians ), 0.0f, cosf( degrees[ 1 ] * toHalfRadians ) };
-    const Float32 z[ 4 ] = { 0.0f, 0.0f, sinf( degrees[ 2 ] * toHalfRadians ), cosf( degrees[ 2 ] * toHalfRadians ) };
-    Float32 yx[ 4 ];
-    Multiply( y, x, yx );
-    Multiply( yx, z, q );
+    // Unity applies Z, then X, then Y: the intrinsic Y-X-Z order
+    const MATH::TFloat32Quaternion rotation = MATH::TFloat32EulerAngles( MATH::TFloat32Radian( MATH::Degrees( degrees[ 1 ] ) ), MATH::TFloat32Radian( MATH::Degrees( degrees[ 0 ] ) ),
+                                                                         MATH::TFloat32Radian( MATH::Degrees( degrees[ 2 ] ) ), MATH::EULERORDER_YXZ, MATH::EULERFRAME_INTRINSIC ).ToQuaternion();
+    q[ 0 ] = rotation.x; q[ 1 ] = rotation.y; q[ 2 ] = rotation.z; q[ 3 ] = rotation.w;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -669,6 +670,42 @@ CUnityParticleReader::ReadMaterial( TSystem& out )
     const CORE::CDataNode* colours = source.properties.FindChild( "colors" );
     const CORE::CString kind = source.properties.GetAttributeValue( "shaderKind" ).AsString();
 
+    // a built-in shader of the table: its own blend, colour and lighting, whatever left-over properties the material holds
+    const Int64 builtinId = source.properties.GetAttributeValue( "builtinShader" ).AsInt64( -1 );
+    const CUnityBuiltins::SBuiltinShader* builtin = builtinId >= 0 ? CUnityBuiltins::FindBuiltinShader( builtinId ) : GUCEF_NULL;
+    if ( GUCEF_NULL != builtin && builtin->mapped )
+    {
+        ASSETCONVERTER::TAlphaMode alphaMode = ASSETCONVERTER::ALPHAMODE_BLEND;
+        bool cutout = false;
+        if ( builtin->blendFromMode )
+        {
+            const Int32 mode = BlendFactor( floats, "_Mode" );
+            out.renderer.blendMode = CUnityBuiltins::GetStandardParticleBlend( mode < 0 ? 0 : mode, alphaMode, cutout );
+        }
+        else
+        {
+            out.renderer.blendMode = builtin->blend;
+            alphaMode = builtin->alphaMode;
+        }
+        if ( ASSETCONVERTER::ALPHAMODE_MASK == alphaMode && 0 != builtin->cutoffProperty[ 0 ] && GUCEF_NULL != floats )
+        {
+            const Float32 cutoff = floats->GetAttributeValue( builtin->cutoffProperty ).AsFloat32( 0.5f );
+            out.renderer.alphaCutoff = cutoff > 0.0f && cutoff < 1.0f ? cutoff : 0.0f;
+        }
+        for ( UInt32 c=0; c<4; ++c )
+            out.renderer.tint[ c ] = 1.0f;
+        const CORE::CDataNode* colour = 0 != builtin->colourProperty[ 0 ] && GUCEF_NULL != colours ? colours->FindChild( builtin->colourProperty ) : GUCEF_NULL;
+        if ( GUCEF_NULL != colour )
+        {
+            out.renderer.tint[ 0 ] = builtin->colourScale * colour->GetAttributeValue( "r" ).AsFloat32( 1.0f );
+            out.renderer.tint[ 1 ] = builtin->colourScale * colour->GetAttributeValue( "g" ).AsFloat32( 1.0f );
+            out.renderer.tint[ 2 ] = builtin->colourScale * colour->GetAttributeValue( "b" ).AsFloat32( 1.0f );
+            out.renderer.tint[ 3 ] = builtin->colourScale * colour->GetAttributeValue( "a" ).AsFloat32( 1.0f );
+        }
+        out.renderer.lit = builtin->lit;
+        return;
+    }
+
     // the explicit blend factors (UnityEngine.Rendering.BlendMode: 0 zero, 1 one, 2 dst colour, 3 src colour, 5 src
     // alpha, 10 one minus src alpha) say the most; then the URP surface and blend modes
     const Int32 sourceFactor = BlendFactor( floats, "_SrcBlend" );
@@ -719,7 +756,7 @@ CUnityParticleReader::ReadMaterial( TSystem& out )
     }
 
     // the tint: _BaseColor (URP and the shader graphs), else _TintColor of the legacy particle shaders, which double
-    // it (unverified), else _Color
+    // it (2.0 * vertex colour * _TintColor * texture), else _Color
     const char* const names[] = { "_BaseColor", "_TintColor", "_Color" };
     for ( UInt32 n=0; n<3; ++n )
     {

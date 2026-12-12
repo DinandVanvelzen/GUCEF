@@ -31,6 +31,7 @@
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
 
 #include "assetpluginFBX_CFbxMeshReader.h"
+#include "assetpluginFBX_CFbxInBetweenWeights.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -146,6 +147,41 @@ CFbxMeshReader::GetBlendChannels( const ufbx_mesh& mesh, GUCEF::vector< const uf
 
 /*-------------------------------------------------------------------------*/
 
+void
+CFbxMeshReader::GetBlendTargets( const ufbx_mesh& mesh, TBlendTargetVector& targets )
+{GUCEF_TRACE;
+
+    targets.clear();
+    GUCEF::vector< const ufbx_blend_channel* > channels;
+    GetBlendChannels( mesh, channels );
+    for ( size_t c=0; c<channels.size(); ++c )
+    {
+        SBlendTarget target;
+        target.channel = channels[ c ];
+        target.firstTarget = targets.size();
+        for ( size_t k=0; k<channels[ c ]->keyframes.count; ++k )
+        {
+            target.keyframe = k;
+            targets.push_back( target );
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CFbxMeshReader::GetBlendTargetName( const SBlendTarget& target )
+{GUCEF_TRACE;
+
+    const CORE::CString name = ToString( target.channel->name );
+    if ( target.keyframe + 1 >= target.channel->keyframes.count )
+        return name;
+    const Int32 percent = (Int32) floor( target.channel->keyframes.data[ target.keyframe ].target_weight * 100.0 + 0.5 );
+    return name + "@" + CORE::Int32ToString( percent );
+}
+
+/*-------------------------------------------------------------------------*/
+
 Int32
 CFbxMeshReader::ReadSkin( const ufbx_skin_deformer& deformer, GUCEF::vector< Int32 >& jointOfCluster )
 {GUCEF_TRACE;
@@ -192,7 +228,7 @@ CFbxMeshReader::ReadSkin( const ufbx_skin_deformer& deformer, GUCEF::vector< Int
 
 bool
 CFbxMeshReader::BuildSubMesh( const ufbx_mesh& mesh, const SPart& part, const ufbx_skin_deformer* deformer, const GUCEF::vector< Int32 >& jointOfCluster,
-                              const TDenseVector& positionDeltas, const TDenseVector& normalDeltas, const GUCEF::vector< const ufbx_blend_channel* >& channels,
+                              const TDenseVector& positionDeltas, const TDenseVector& normalDeltas, const TBlendTargetVector& targets,
                               Int32 materialIndex, ASSETCONVERTER::CAssetSubMesh& subMesh )
 {GUCEF_TRACE;
 
@@ -338,11 +374,20 @@ CFbxMeshReader::BuildSubMesh( const ufbx_mesh& mesh, const SPart& part, const uf
     }
 
     // the morph targets
-    for ( size_t c=0; c<channels.size(); ++c )
+    CFbxInBetweenWeights::TFloatVector defaultWeights;
+    for ( size_t c=0; c<targets.size(); ++c )
     {
         ASSETCONVERTER::CAssetMorphTarget target;
-        target.name = ToString( channels[ c ]->name );
-        target.defaultWeight = (Float32) channels[ c ]->weight;
+        target.name = GetBlendTargetName( targets[ c ] );
+        if ( 0 == targets[ c ].keyframe )
+        {
+            const ufbx_blend_channel& channel = *targets[ c ].channel;
+            CFbxInBetweenWeights::TFloatVector targetWeights;
+            for ( size_t k=0; k<channel.keyframes.count; ++k )
+                targetWeights.push_back( (Float32) channel.keyframes.data[ k ].target_weight );
+            CFbxInBetweenWeights::Map( targetWeights, (Float32) channel.weight, defaultWeights );
+        }
+        target.defaultWeight = defaultWeights[ targets[ c ].keyframe ];
         target.positionDeltas.resize( sourceVertex.size() * 3, 0.0f );
         for ( size_t v=0; v<sourceVertex.size(); ++v )
             for ( UInt32 a=0; a<3; ++a )
@@ -431,19 +476,21 @@ CFbxMeshReader::ReadNodeMesh( const ufbx_node& node, Int32& meshIndex, Int32& sk
     }
 
     // the blend shapes, as the offsets of every vertex
-    GUCEF::vector< const ufbx_blend_channel* > channels;
-    GetBlendChannels( *mesh, channels );
+    TBlendTargetVector channels;
+    GetBlendTargets( *mesh, channels );
     TDenseVector positionDeltas;
     TDenseVector normalDeltas;
     positionDeltas.resize( channels.size() );
     normalDeltas.resize( channels.size() );
     for ( size_t c=0; c<channels.size(); ++c )
     {
-        const ufbx_blend_channel& channel = *channels[ c ];
-        if ( channel.keyframes.count > 1 )
-            m_report.AddApproximation( SourceName, subject, "blend channel " + ToString( channel.name ) + " has in-between shapes: the shape at the full weight is used" );
-        const ufbx_blend_shape* shape = channel.keyframes.data[ channel.keyframes.count - 1 ].shape;
+        const ufbx_blend_channel& channel = *channels[ c ].channel;
+        if ( 0 == channels[ c ].keyframe && channel.keyframes.count > 1 )
+            m_report.AddInfo( SourceName, subject, "blend channel " + ToString( channel.name ) + " has " + CORE::UInt32ToString( (UInt32) channel.keyframes.count ) + " in-between shapes: one morph target each" );
+        const ufbx_blend_shape* shape = channel.keyframes.data[ channels[ c ].keyframe ].shape;
         positionDeltas[ c ].assign( mesh->num_vertices * 3, 0.0f );
+        if ( GUCEF_NULL == shape )
+            continue;
         if ( shape->normal_offsets.count == shape->num_offsets && shape->num_offsets > 0 )
             normalDeltas[ c ].assign( mesh->num_vertices * 3, 0.0f );
         for ( size_t o=0; o<shape->num_offsets; ++o )

@@ -396,8 +396,8 @@ MakePbrFbx( const SFbxAxes& axes, const CORE::CString& baseColorTexture, const C
 
 /*-------------------------------------------------------------------------*/
 
-CORE::CString
-MakeBlendShapeFbx( const SFbxAxes& axes, bool animated )
+static CORE::CString
+MakeBlendShapePlaneFbx( const SFbxAxes& axes, bool animated, bool inBetween )
 {GUCEF_TRACE;
 
     CFbxText file( axes );
@@ -413,12 +413,26 @@ MakeBlendShapeFbx( const SFbxAxes& axes, bool animated )
     const double offsets[ 12 ] = { 0, 0.5, 0, 0, 0.5, 0, 0, 0.5, 0, 0, 0.5, 0 };
     const double normals[ 12 ] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     file.AddObject( "    Deformer: 5001, \"Deformer::Shapes\", \"BlendShape\" {\n        Version: 100\n    }\n" );
-    file.AddObject( "    Deformer: 5002, \"SubDeformer::Lift\", \"BlendShapeChannel\" {\n        Version: 100\n        DeformPercent: 50\n        FullWeights: *1 {\n            a: 100\n        }\n    }\n" );
-    file.AddObject( "    Geometry: 5003, \"Geometry::Lift\", \"Shape\" {\n        Version: 100\n        Indexes: *4 {\n            a: " + Ints( indexes, 4 ) + "\n        }\n"
+    file.AddObject( CORE::CString( "    Deformer: 5002, \"SubDeformer::Lift\", \"BlendShapeChannel\" {\n        Version: 100\n        DeformPercent: " ) + ( inBetween ? "25" : "50" ) + "\n" +
+                    ( inBetween ? "        FullWeights: *2 {\n            a: 50,100\n        }\n    }\n" : "        FullWeights: *1 {\n            a: 100\n        }\n    }\n" ) );
+    if ( !inBetween )
+        file.AddObject( "    Geometry: 5003, \"Geometry::Lift\", \"Shape\" {\n        Version: 100\n        Indexes: *4 {\n            a: " + Ints( indexes, 4 ) + "\n        }\n"
                     "        Vertices: *12 {\n            a: " + Numbers( offsets, 12 ) + "\n        }\n        Normals: *12 {\n            a: " + Numbers( normals, 12 ) + "\n        }\n    }\n" );
+    if ( inBetween )
+    {
+        // the in-between shape at 50 percent lifts by 0.2, the shape at the full weight by 1.0
+        const double smallOffsets[ 12 ] = { 0, 0.2, 0, 0, 0.2, 0, 0, 0.2, 0, 0, 0.2, 0 };
+        const double fullOffsets[ 12 ] = { 0, 1.0, 0, 0, 1.0, 0, 0, 1.0, 0, 0, 1.0, 0 };
+        file.AddObject( "    Geometry: 5003, \"Geometry::Lift_50\", \"Shape\" {\n        Version: 100\n        Indexes: *4 {\n            a: " + Ints( indexes, 4 ) + "\n        }\n"
+                        "        Vertices: *12 {\n            a: " + Numbers( smallOffsets, 12 ) + "\n        }\n        Normals: *12 {\n            a: " + Numbers( normals, 12 ) + "\n        }\n    }\n" );
+        file.AddObject( "    Geometry: 5004, \"Geometry::Lift_100\", \"Shape\" {\n        Version: 100\n        Indexes: *4 {\n            a: " + Ints( indexes, 4 ) + "\n        }\n"
+                        "        Vertices: *12 {\n            a: " + Numbers( fullOffsets, 12 ) + "\n        }\n        Normals: *12 {\n            a: " + Numbers( normals, 12 ) + "\n        }\n    }\n" );
+    }
     file.Connect( 5001, 1001 );
     file.Connect( 5002, 5001 );
     file.Connect( 5003, 5002 );
+    if ( inBetween )
+        file.Connect( 5004, 5002 );
 
     if ( animated )
     {
@@ -429,7 +443,7 @@ MakeBlendShapeFbx( const SFbxAxes& axes, bool animated )
         file.AddObject( "    AnimationLayer: 7002, \"AnimLayer::BaseLayer\", \"\" {\n    }\n" );
         file.AddObject( "    AnimationCurveNode: 7003, \"AnimCurveNode::DeformPercent\", \"\" {\n        Properties70:  {\n            P: \"d|DeformPercent\", \"Number\", \"\", \"A\",0\n        }\n    }\n" );
         file.AddObject( "    AnimationCurve: 7004, \"AnimCurve::\", \"\" {\n        Default: 0\n        KeyVer: 4009\n        KeyTime: *2 {\n            a: 0," + Id( second ) + "\n        }\n"
-                        "        KeyValueFloat: *2 {\n            a: 0,100\n        }\n        KeyAttrFlags: *1 {\n            a: 2328\n        }\n"
+                        "        KeyValueFloat: *2 {\n            a: 0,100\n        }\n        KeyAttrFlags: *1 {\n            a: " + CORE::CString( inBetween ? "4" : "2328" ) + "\n        }\n"
                         "        KeyAttrDataFloat: *4 {\n            a: 0,0,0,0\n        }\n        KeyAttrRefCount: *1 {\n            a: 2\n        }\n    }\n" );
         file.Connect( 7002, 7001 );
         file.Connect( 7003, 7002 );
@@ -437,6 +451,24 @@ MakeBlendShapeFbx( const SFbxAxes& axes, bool animated )
         file.Connect( 7004, 7003, "d|DeformPercent" );
     }
     return file.ToText();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+MakeBlendShapeFbx( const SFbxAxes& axes, bool animated )
+{GUCEF_TRACE;
+
+    return MakeBlendShapePlaneFbx( axes, animated, false );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+MakeInBetweenFbx( const SFbxAxes& axes, bool animated )
+{GUCEF_TRACE;
+
+    return MakeBlendShapePlaneFbx( axes, animated, true );
 }
 
 /*-------------------------------------------------------------------------*/

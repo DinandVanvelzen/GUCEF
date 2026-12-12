@@ -154,6 +154,8 @@ class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityMaterialReader
     void MapUrpParticles( SValues& values, ASSETCONVERTER::CAssetMaterial& material, bool lit );
     void MapHdrpLit( SValues& values, ASSETCONVERTER::CAssetMaterial& material );
     void MapHdrpUnlit( SValues& values, ASSETCONVERTER::CAssetMaterial& material );
+    /** A built-in shader of the table of CUnityBuiltins: the blend, colour and lighting the shader defines, whatever left-over properties the material holds */
+    void MapBuiltinShader( SValues& values, ASSETCONVERTER::CAssetMaterial& material, const CUnityBuiltins::SBuiltinShader& shader );
     void MapByHeuristic( SValues& values, ASSETCONVERTER::CAssetMaterial& material );
 
     bool HasTexture( const SValues& values, const CORE::CString& property ) const;

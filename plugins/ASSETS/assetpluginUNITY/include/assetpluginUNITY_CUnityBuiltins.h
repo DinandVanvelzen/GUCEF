@@ -59,9 +59,11 @@ namespace UNITY {
 /**
  *  What the importer knows of the built-in resources of the Unity editor and of the well-known IDs of Unity files.
  *  The packages name built-in shaders only by number ({fileID: <id>, guid: 0000000000000000f000000000000000, type: 0});
- *  the table holds the ids whose meaning is known (46 Standard, 45 Standard specular setup, 7 legacy diffuse) and the
- *  ranges of the particle shaders and of the sprite, UI and sky shaders, whose names are not stated anywhere. Other
- *  ids are unknown built-ins.
+ *  the table holds the ids whose meaning is known: 46 Standard, 45 Standard specular setup, 7 legacy diffuse and the
+ *  table of SBuiltinShader (the legacy and mobile particle shaders, Particles/Standard, Unlit, sprite and UI shaders,
+ *  skyboxes), with the blend state and the colour handling of each as the shader source of Unity defines them. The file
+ *  ids and names follow the built-in extra resources as uTinyRipper lists them. Ids in the particle and sprite ranges
+ *  that the table does not hold are generic particle or sprite shaders, other ids unknown built-ins.
  *
  *  The built-in primitive meshes (guid 0000000000000000e000000000000000) are made here as Unity has them, in Unity's
  *  coordinates: the cube, the sphere, the plane and the quad.
@@ -81,7 +83,7 @@ class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityBuiltins
         SHADERKIND_SHADERGRAPH          ,   /**< a shader graph of the package */
         SHADERKIND_CUSTOM               ,   /**< a .shader of the package */
         SHADERKIND_BUILTINPARTICLE      ,   /**< a built-in particle or effect shader */
-        SHADERKIND_BUILTINSPRITE        ,   /**< a built-in sprite, UI or sky shader */
+        SHADERKIND_BUILTINSPRITE        ,   /**< a built-in sprite or UI shader */
         SHADERKIND_BUILTINUNKNOWN       ,   /**< another built-in id */
         SHADERKIND_MISSING              ,   /**< a shader outside the package, or none */
         SHADERKIND_URPSIMPLELIT         ,   /**< URP Simple Lit (Blinn-Phong), by its GUID */
@@ -90,9 +92,37 @@ class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityBuiltins
         SHADERKIND_URPPARTICLESLIT      ,   /**< URP Particles Lit and Particles Simple Lit, by their GUIDs */
         SHADERKIND_HDRPUNLIT            ,   /**< HDRP Unlit, by its GUID */
         SHADERKIND_RENDERPIPELINE       ,   /**< another shader of the URP or HDRP package, known by name only */
+        SHADERKIND_BUILTINUNLIT         ,   /**< a built-in Unlit/ shader */
+        SHADERKIND_BUILTINSKY           ,   /**< a built-in skybox shader */
         SHADERKIND_COUNT
     };
     typedef enum EShaderKind TShaderKind;
+
+    /** A built-in shader of the extra resources (guid 0000000000000000f000000000000000) by its file ID */
+    struct SBuiltinShader
+    {
+        Int64 fileId;
+        const char* name;                               /**< Unity's name (2018 and later) */
+        TShaderKind kind;
+        bool mapped;                                    /**< false: known by name only, its properties are mapped by name */
+        ASSETCONVERTER::TParticleBlendMode blend;       /**< how particles blend; unused when blendFromMode */
+        bool blendFromMode;                             /**< Particles/Standard Surface and Unlit: the blend is the material's _Mode */
+        ASSETCONVERTER::TAlphaMode alphaMode;           /**< of the material on a mesh */
+        const char* mainTexture;                        /**< "" for none */
+        const char* colourProperty;                     /**< "" for none: the colour is white whatever the material holds */
+        Float32 colourScale;                            /**< 2 for the _TintColor of the legacy particle shaders */
+        const char* emissionProperty;                   /**< "" for none */
+        const char* cutoffProperty;                     /**< "" for none */
+        bool lit;
+        bool cullOff;                                   /**< drawn from both sides; 210/211 read _Cull */
+        const char* approximation;                      /**< what the conversion does not reproduce, GUCEF_NULL for nothing */
+    };
+
+    /** The built-in shader with the file ID, GUCEF_NULL for an ID the table does not hold */
+    static const SBuiltinShader* FindBuiltinShader( Int64 fileId );
+
+    /** The particle blend and the material alpha mode of the _Mode of Particles/Standard Surface and Unlit; 'cutout' for mode 1 */
+    static ASSETCONVERTER::TParticleBlendMode GetStandardParticleBlend( Int32 mode, ASSETCONVERTER::TAlphaMode& alphaMode, bool& cutout );
 
     static const CORE::CString UrpLitShaderGuid;            /**< "933532a4fcc9baf4fa0491de14d08ed7" */
 

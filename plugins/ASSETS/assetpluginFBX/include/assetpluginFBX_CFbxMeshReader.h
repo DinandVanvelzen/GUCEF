@@ -67,8 +67,9 @@ namespace FBX {
  *  - A skin deformer becomes a skin: its clusters give the joints and their inverse bind matrices, and every
  *    influence of a vertex is kept (the influences per vertex of the submesh are the highest count of the mesh),
  *    ordered by weight, the weights summing to one.
- *  - A blend deformer becomes morph targets, one per channel, from the shape at the full weight of the channel;
- *    channels with in-between shapes are approximated by the last shape (reported).
+ *  - A blend deformer becomes morph targets: one per shape of every channel, in channel order and keyframe order. The
+ *    shape of the last keyframe of a channel is named after the channel, the in-between shapes "<channel>@<percent>".
+ *    The default weights of the targets of a channel follow from the weight of the channel (CFbxInBetweenWeights).
  *  - A mesh that several nodes share is read once for the same materials.
  */
 class GUCEF_ASSETPLUGIN_FBX_EXPORT_CPP CFbxMeshReader
@@ -91,6 +92,21 @@ class GUCEF_ASSETPLUGIN_FBX_EXPORT_CPP CFbxMeshReader
     /** The blend channels of a mesh in the order of its morph targets */
     static void GetBlendChannels( const ufbx_mesh& mesh, GUCEF::vector< const ufbx_blend_channel* >& channels );
 
+    /** The shapes of a blend channel, one morph target each: a channel yields one morph target per keyframe */
+    struct SBlendTarget
+    {
+        const ufbx_blend_channel* channel;
+        size_t keyframe;                    /**< index in the keyframes of the channel */
+        size_t firstTarget;                 /**< index of the first morph target of the channel in the target list */
+    };
+    typedef GUCEF::vector< SBlendTarget > TBlendTargetVector;
+
+    /** The morph targets of a mesh in order: for each channel, for each keyframe */
+    static void GetBlendTargets( const ufbx_mesh& mesh, TBlendTargetVector& targets );
+
+    /** The name of a morph target: the channel name for the last keyframe, "<channel>@<percent>" for an in-between shape */
+    static CORE::CString GetBlendTargetName( const SBlendTarget& target );
+
     private:
 
     CFbxMeshReader( const CFbxMeshReader& src );                /**< not implemented */
@@ -112,7 +128,7 @@ class GUCEF_ASSETPLUGIN_FBX_EXPORT_CPP CFbxMeshReader
 
     Int32 ReadSkin( const ufbx_skin_deformer& deformer, GUCEF::vector< Int32 >& jointOfCluster );
     bool BuildSubMesh( const ufbx_mesh& mesh, const SPart& part, const ufbx_skin_deformer* deformer, const GUCEF::vector< Int32 >& jointOfCluster,
-                       const TDenseVector& positionDeltas, const TDenseVector& normalDeltas, const GUCEF::vector< const ufbx_blend_channel* >& channels,
+                       const TDenseVector& positionDeltas, const TDenseVector& normalDeltas, const TBlendTargetVector& targets,
                        Int32 materialIndex, ASSETCONVERTER::CAssetSubMesh& subMesh );
 
     private:

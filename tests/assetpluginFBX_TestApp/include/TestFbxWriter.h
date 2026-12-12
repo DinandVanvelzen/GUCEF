@@ -77,6 +77,10 @@ GUCEF::CORE::CString MakePbrFbx( const SFbxAxes& axes, const GUCEF::CORE::CStrin
 /** A plane of four vertices with one blend shape that lifts them, the channel at half weight; with 'animated' one take moves the weight from 0 to 100 percent in one second */
 GUCEF::CORE::CString MakeBlendShapeFbx( const SFbxAxes& axes, bool animated );
 
+/** As MakeBlendShapeFbx with two shapes on the channel "Lift": an in-between shape at 50 percent (lifts 0.2) and the shape at 100 percent (lifts 1.0),
+    the channel at 25 percent; with 'animated' one take moves the weight linearly from 0 to 100 percent in one second */
+GUCEF::CORE::CString MakeInBetweenFbx( const SFbxAxes& axes, bool animated );
+
 /*-------------------------------------------------------------------------*/
 
 #endif /* GUCEF_ASSETPLUGIN_FBX_TESTAPP_TESTFBXWRITER_H ? */

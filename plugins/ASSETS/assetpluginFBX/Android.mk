@@ -26,6 +26,7 @@ LOCAL_SRC_FILES := \
   src/assetpluginFBX_CFbxAnimationReader.cpp \
   src/assetpluginFBX_CFbxDocument.cpp \
   src/assetpluginFBX_CFbxImporter.cpp \
+  src/assetpluginFBX_CFbxInBetweenWeights.cpp \
   src/assetpluginFBX_CFbxMaterialReader.cpp \
   src/assetpluginFBX_CFbxMeshReader.cpp \
   src/assetpluginFBX_CFbxSceneReader.cpp

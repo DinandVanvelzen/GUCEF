@@ -719,6 +719,32 @@ CUnityModel::ApplyClips( CUnityProject& project, CORE::CDataNode& clipIds )
 
     const CORE::CString subject = project.Describe( vfsPath );
     clipIds = CORE::CDataNode( "clips", GUCEF_DATATYPE_ARRAY );
+    if ( hasMeta && !meta.importBlendShapes )
+    {
+        UInt32 dropped = 0;
+        for ( size_t m=0; m<scene.meshes.size(); ++m )
+            for ( size_t s=0; s<scene.meshes[ m ].subMeshes.size(); ++s )
+            {
+                dropped += (UInt32) scene.meshes[ m ].subMeshes[ s ].morphTargets.size();
+                scene.meshes[ m ].subMeshes[ s ].morphTargets.clear();
+            }
+        UInt32 droppedChannels = 0;
+        for ( size_t a=0; a<scene.animations.size(); ++a )
+        {
+            ASSETCONVERTER::CAssetAnimation::TChannelVector kept;
+            for ( size_t c=0; c<scene.animations[ a ].channels.size(); ++c )
+            {
+                if ( ASSETCONVERTER::ANIMATIONPATH_WEIGHTS == scene.animations[ a ].channels[ c ].path )
+                    ++droppedChannels;
+                else
+                    kept.push_back( scene.animations[ a ].channels[ c ] );
+            }
+            scene.animations[ a ].channels.swap( kept );
+        }
+        if ( dropped > 0 || droppedChannels > 0 )
+            project.Info( subject, "the .meta file does not import blend shapes: " + CORE::UInt32ToString( dropped ) + " morph target(s) and " +
+                          CORE::UInt32ToString( droppedChannels ) + " weights channel(s) left out" );
+    }
     if ( hasMeta && !meta.importAnimation )
     {
         if ( !scene.animations.empty() )

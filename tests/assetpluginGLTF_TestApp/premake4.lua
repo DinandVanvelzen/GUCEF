@@ -112,7 +112,9 @@ configuration( { "LINUX32" } )
     files( {
       "include/TestGltfAnimation.h",
       "include/TestGltfCli.h",
+      "include/TestGltfEnvironment.h",
       "include/TestGltfImport.h",
+      "include/TestGltfInstanceBatch.h",
       "include/TestGltfRoundTrip.h",
       "include/TestGltfScenes.h",
       "include/TestGltfSupport.h"
@@ -122,7 +124,9 @@ configuration( { "LINUX32" } )
     files( {
       "src/TestGltfAnimation.cpp",
       "src/TestGltfCli.cpp",
+      "src/TestGltfEnvironment.cpp",
       "src/TestGltfImport.cpp",
+      "src/TestGltfInstanceBatch.cpp",
       "src/TestGltfRoundTrip.cpp",
       "src/TestGltfScenes.cpp",
       "src/TestGltfSupport.cpp",
@@ -136,7 +140,9 @@ configuration( { "LINUX64" } )
     files( {
       "include/TestGltfAnimation.h",
       "include/TestGltfCli.h",
+      "include/TestGltfEnvironment.h",
       "include/TestGltfImport.h",
+      "include/TestGltfInstanceBatch.h",
       "include/TestGltfRoundTrip.h",
       "include/TestGltfScenes.h",
       "include/TestGltfSupport.h"
@@ -146,7 +152,9 @@ configuration( { "LINUX64" } )
     files( {
       "src/TestGltfAnimation.cpp",
       "src/TestGltfCli.cpp",
+      "src/TestGltfEnvironment.cpp",
       "src/TestGltfImport.cpp",
+      "src/TestGltfInstanceBatch.cpp",
       "src/TestGltfRoundTrip.cpp",
       "src/TestGltfScenes.cpp",
       "src/TestGltfSupport.cpp",
@@ -160,7 +168,9 @@ configuration( { "WIN32" } )
     files( {
       "include/TestGltfAnimation.h",
       "include/TestGltfCli.h",
+      "include/TestGltfEnvironment.h",
       "include/TestGltfImport.h",
+      "include/TestGltfInstanceBatch.h",
       "include/TestGltfRoundTrip.h",
       "include/TestGltfScenes.h",
       "include/TestGltfSupport.h"
@@ -170,7 +180,9 @@ configuration( { "WIN32" } )
     files( {
       "src/TestGltfAnimation.cpp",
       "src/TestGltfCli.cpp",
+      "src/TestGltfEnvironment.cpp",
       "src/TestGltfImport.cpp",
+      "src/TestGltfInstanceBatch.cpp",
       "src/TestGltfRoundTrip.cpp",
       "src/TestGltfScenes.cpp",
       "src/TestGltfSupport.cpp",
@@ -184,7 +196,9 @@ configuration( { "WIN64" } )
     files( {
       "include/TestGltfAnimation.h",
       "include/TestGltfCli.h",
+      "include/TestGltfEnvironment.h",
       "include/TestGltfImport.h",
+      "include/TestGltfInstanceBatch.h",
       "include/TestGltfRoundTrip.h",
       "include/TestGltfScenes.h",
       "include/TestGltfSupport.h"
@@ -194,7 +208,9 @@ configuration( { "WIN64" } )
     files( {
       "src/TestGltfAnimation.cpp",
       "src/TestGltfCli.cpp",
+      "src/TestGltfEnvironment.cpp",
       "src/TestGltfImport.cpp",
+      "src/TestGltfInstanceBatch.cpp",
       "src/TestGltfRoundTrip.cpp",
       "src/TestGltfScenes.cpp",
       "src/TestGltfSupport.cpp",

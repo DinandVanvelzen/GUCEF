@@ -183,8 +183,80 @@ CUnityBuiltins::GetShaderKindName( TShaderKind kind )
 
     static const char* const names[] = { "standard", "standardSpecular", "legacyDiffuse", "urpLit", "hdrpLit", "shaderGraph", "custom",
                                          "builtinParticle", "builtinSprite", "builtinUnknown", "missing", "urpSimpleLit", "urpUnlit",
-                                         "urpParticlesUnlit", "urpParticlesLit", "hdrpUnlit", "renderPipeline" };
+                                         "urpParticlesUnlit", "urpParticlesLit", "hdrpUnlit", "renderPipeline", "builtinUnlit", "builtinSky" };
     return kind < SHADERKIND_COUNT ? names[ kind ] : "";
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CUnityBuiltins::SBuiltinShader*
+CUnityBuiltins::FindBuiltinShader( Int64 fileId )
+{GUCEF_TRACE;
+
+    // the file ids and names of the built-in extra resources; the blend state and colour handling are those of the
+    // shader sources of Unity (Legacy Shaders/Particles/*, Mobile/Particles/*, Particles/Standard*, Unlit/*, Sprites/*, UI/Default)
+    static const SBuiltinShader shaders[] =
+    {
+        { 200, "Legacy Shaders/Particles/Additive", SHADERKIND_BUILTINPARTICLE, true, ASSETCONVERTER::PARTICLEBLEND_ADDITIVE, false, ASSETCONVERTER::ALPHAMODE_BLEND, "_MainTex", "_TintColor", 2.0f, "", "", false, true, GUCEF_NULL },
+        { 201, "Legacy Shaders/Particles/~Additive-Multiply", SHADERKIND_BUILTINPARTICLE, true, ASSETCONVERTER::PARTICLEBLEND_PREMULTIPLIED, false, ASSETCONVERTER::ALPHAMODE_BLEND, "_MainTex", "_TintColor", 2.0f, "", "", false, true, "~Additive-Multiply adds the colour and darkens by the inverse of the texture alpha: it is drawn premultiplied" },
+        { 202, "Legacy Shaders/Particles/Additive (Soft)", SHADERKIND_BUILTINPARTICLE, true, ASSETCONVERTER::PARTICLEBLEND_SOFTADDITIVE, false, ASSETCONVERTER::ALPHAMODE_BLEND, "_MainTex", "", 1.0f, "", "", false, true, "Additive (Soft) blends one, one minus the source colour with the colour premultiplied by its alpha: it is drawn as soft additive with the source alpha" },
+        { 203, "Legacy Shaders/Particles/Alpha Blended", SHADERKIND_BUILTINPARTICLE, true, ASSETCONVERTER::PARTICLEBLEND_ALPHA, false, ASSETCONVERTER::ALPHAMODE_BLEND, "_MainTex", "_TintColor", 2.0f, "", "", false, true, GUCEF_NULL },
+        { 205, "Legacy Shaders/Particles/Multiply", SHADERKIND_BUILTINPARTICLE, true, ASSETCONVERTER::PARTICLEBLEND_MULTIPLY, false, ASSETCONVERTER::ALPHAMODE_BLEND, "_MainTex", "", 1.0f, "", "", false, true, "Multiply fades the colour to white by its alpha before it multiplies: the fade is not applied" },
+        { 206, "Legacy Shaders/Particles/Multiply (Double)", SHADERKIND_BUILTINPARTICLE, true, ASSETCONVERTER::PARTICLEBLEND_MULTIPLY, false, ASSETCONVERTER::ALPHAMODE_BLEND, "_MainTex", "", 1.0f, "", "", false, true, "Multiply (Double) multiplies twice the colour faded to grey by its alpha: it is drawn as multiply" },
+        { 207, "Legacy Shaders/Particles/Alpha Blended Premultiply", SHADERKIND_BUILTINPARTICLE, true, ASSETCONVERTER::PARTICLEBLEND_PREMULTIPLIED, false, ASSETCONVERTER::ALPHAMODE_BLEND, "_MainTex", "", 1.0f, "", "", false, true, "Alpha Blended Premultiply multiplies the colour by the particle alpha before it blends: the texture is taken as premultiplied" },
+        { 208, "Legacy Shaders/Particles/VertexLit Blended", SHADERKIND_BUILTINPARTICLE, true, ASSETCONVERTER::PARTICLEBLEND_ALPHA, false, ASSETCONVERTER::ALPHAMODE_BLEND, "_MainTex", "", 1.0f, "_EmisColor", "", true, true, GUCEF_NULL },
+        { 209, "Legacy Shaders/Particles/Anim Alpha Blended", SHADERKIND_BUILTINPARTICLE, true, ASSETCONVERTER::PARTICLEBLEND_ALPHA, false, ASSETCONVERTER::ALPHAMODE_BLEND, "_MainTex", "_TintColor", 2.0f, "", "", false, true, "the blending between the frames of the flipbook is not carried: the frames switch" },
+        { 210, "Particles/Standard Surface", SHADERKIND_BUILTINPARTICLE, true, ASSETCONVERTER::PARTICLEBLEND_ALPHA, true, ASSETCONVERTER::ALPHAMODE_BLEND, "_MainTex", "_Color", 1.0f, "_EmissionColor", "_Cutoff", true, false, GUCEF_NULL },
+        { 211, "Particles/Standard Unlit", SHADERKIND_BUILTINPARTICLE, true, ASSETCONVERTER::PARTICLEBLEND_ALPHA, true, ASSETCONVERTER::ALPHAMODE_BLEND, "_MainTex", "_Color", 1.0f, "_EmissionColor", "_Cutoff", false, false, GUCEF_NULL },
+        { 10720, "Mobile/Particles/Additive", SHADERKIND_BUILTINPARTICLE, true, ASSETCONVERTER::PARTICLEBLEND_ADDITIVE, false, ASSETCONVERTER::ALPHAMODE_BLEND, "_MainTex", "", 1.0f, "", "", false, true, GUCEF_NULL },
+        { 10721, "Mobile/Particles/Alpha Blended", SHADERKIND_BUILTINPARTICLE, true, ASSETCONVERTER::PARTICLEBLEND_ALPHA, false, ASSETCONVERTER::ALPHAMODE_BLEND, "_MainTex", "", 1.0f, "", "", false, true, GUCEF_NULL },
+        { 10722, "Mobile/Particles/VertexLit Blended", SHADERKIND_BUILTINPARTICLE, true, ASSETCONVERTER::PARTICLEBLEND_ALPHA, false, ASSETCONVERTER::ALPHAMODE_BLEND, "_MainTex", "", 1.0f, "_EmisColor", "", true, true, GUCEF_NULL },
+        { 10723, "Mobile/Particles/Multiply", SHADERKIND_BUILTINPARTICLE, true, ASSETCONVERTER::PARTICLEBLEND_MULTIPLY, false, ASSETCONVERTER::ALPHAMODE_BLEND, "_MainTex", "", 1.0f, "", "", false, true, "Multiply fades the colour to white by its alpha before it multiplies: the fade is not applied" },
+        { 10750, "Unlit/Transparent", SHADERKIND_BUILTINUNLIT, true, ASSETCONVERTER::PARTICLEBLEND_ALPHA, false, ASSETCONVERTER::ALPHAMODE_BLEND, "_MainTex", "", 1.0f, "", "", false, false, GUCEF_NULL },
+        { 10751, "Unlit/Transparent Cutout", SHADERKIND_BUILTINUNLIT, true, ASSETCONVERTER::PARTICLEBLEND_OPAQUE, false, ASSETCONVERTER::ALPHAMODE_MASK, "_MainTex", "", 1.0f, "", "_Cutoff", false, false, GUCEF_NULL },
+        { 10752, "Unlit/Texture", SHADERKIND_BUILTINUNLIT, true, ASSETCONVERTER::PARTICLEBLEND_OPAQUE, false, ASSETCONVERTER::ALPHAMODE_OPAQUE, "_MainTex", "", 1.0f, "", "", false, false, GUCEF_NULL },
+        { 10755, "Unlit/Color", SHADERKIND_BUILTINUNLIT, true, ASSETCONVERTER::PARTICLEBLEND_OPAQUE, false, ASSETCONVERTER::ALPHAMODE_OPAQUE, "", "_Color", 1.0f, "", "", false, false, GUCEF_NULL },
+        { 10708, "Mobile/Unlit (Supports Lightmap)", SHADERKIND_BUILTINUNLIT, true, ASSETCONVERTER::PARTICLEBLEND_OPAQUE, false, ASSETCONVERTER::ALPHAMODE_OPAQUE, "_MainTex", "", 1.0f, "", "", false, false, GUCEF_NULL },
+        { 10753, "Sprites/Default", SHADERKIND_BUILTINSPRITE, true, ASSETCONVERTER::PARTICLEBLEND_ALPHA, false, ASSETCONVERTER::ALPHAMODE_BLEND, "_MainTex", "_Color", 1.0f, "", "", false, true, GUCEF_NULL },
+        { 10770, "UI/Default", SHADERKIND_BUILTINSPRITE, true, ASSETCONVERTER::PARTICLEBLEND_ALPHA, false, ASSETCONVERTER::ALPHAMODE_BLEND, "_MainTex", "_Color", 1.0f, "", "", false, true, GUCEF_NULL },
+        { 10800, "Sprites/Diffuse", SHADERKIND_BUILTINSPRITE, true, ASSETCONVERTER::PARTICLEBLEND_ALPHA, false, ASSETCONVERTER::ALPHAMODE_BLEND, "_MainTex", "_Color", 1.0f, "", "", true, true, GUCEF_NULL },
+        { 103, "Skybox/Cubemap", SHADERKIND_BUILTINSKY, false, ASSETCONVERTER::PARTICLEBLEND_ALPHA, false, ASSETCONVERTER::ALPHAMODE_BLEND, "", "", 1.0f, "", "", false, false, GUCEF_NULL },
+        { 104, "Skybox/6 Sided", SHADERKIND_BUILTINSKY, false, ASSETCONVERTER::PARTICLEBLEND_ALPHA, false, ASSETCONVERTER::ALPHAMODE_BLEND, "", "", 1.0f, "", "", false, false, GUCEF_NULL },
+        { 106, "Skybox/Procedural", SHADERKIND_BUILTINSKY, false, ASSETCONVERTER::PARTICLEBLEND_ALPHA, false, ASSETCONVERTER::ALPHAMODE_BLEND, "", "", 1.0f, "", "", false, false, GUCEF_NULL },
+        { 108, "Skybox/Panoramic", SHADERKIND_BUILTINSKY, false, ASSETCONVERTER::PARTICLEBLEND_ALPHA, false, ASSETCONVERTER::ALPHAMODE_BLEND, "", "", 1.0f, "", "", false, false, GUCEF_NULL },
+        { 10700, "Mobile/Skybox", SHADERKIND_BUILTINSKY, false, ASSETCONVERTER::PARTICLEBLEND_ALPHA, false, ASSETCONVERTER::ALPHAMODE_BLEND, "", "", 1.0f, "", "", false, false, GUCEF_NULL },
+        { 47, "Autodesk Interactive", SHADERKIND_BUILTINUNKNOWN, false, ASSETCONVERTER::PARTICLEBLEND_ALPHA, false, ASSETCONVERTER::ALPHAMODE_BLEND, "", "", 1.0f, "", "", false, false, GUCEF_NULL },
+        { 10701, "Mobile/VertexLit", SHADERKIND_BUILTINUNKNOWN, false, ASSETCONVERTER::PARTICLEBLEND_ALPHA, false, ASSETCONVERTER::ALPHAMODE_BLEND, "", "", 1.0f, "", "", false, false, GUCEF_NULL },
+        { 10703, "Mobile/Diffuse", SHADERKIND_BUILTINUNKNOWN, false, ASSETCONVERTER::PARTICLEBLEND_ALPHA, false, ASSETCONVERTER::ALPHAMODE_BLEND, "", "", 1.0f, "", "", false, false, GUCEF_NULL },
+        { 10704, "Mobile/Bumped Diffuse", SHADERKIND_BUILTINUNKNOWN, false, ASSETCONVERTER::PARTICLEBLEND_ALPHA, false, ASSETCONVERTER::ALPHAMODE_BLEND, "", "", 1.0f, "", "", false, false, GUCEF_NULL },
+        { 10705, "Mobile/Bumped Specular", SHADERKIND_BUILTINUNKNOWN, false, ASSETCONVERTER::PARTICLEBLEND_ALPHA, false, ASSETCONVERTER::ALPHAMODE_BLEND, "", "", 1.0f, "", "", false, false, GUCEF_NULL },
+        { 10706, "Mobile/Bumped Specular (1 Directional Light)", SHADERKIND_BUILTINUNKNOWN, false, ASSETCONVERTER::PARTICLEBLEND_ALPHA, false, ASSETCONVERTER::ALPHAMODE_BLEND, "", "", 1.0f, "", "", false, false, GUCEF_NULL },
+        { 10707, "Mobile/VertexLit (Only Directional Lights)", SHADERKIND_BUILTINUNKNOWN, false, ASSETCONVERTER::PARTICLEBLEND_ALPHA, false, ASSETCONVERTER::ALPHAMODE_BLEND, "", "", 1.0f, "", "", false, false, GUCEF_NULL }
+    };
+    for ( size_t i=0; i<sizeof( shaders ) / sizeof( shaders[ 0 ] ); ++i )
+        if ( shaders[ i ].fileId == fileId )
+            return &shaders[ i ];
+    return GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+ASSETCONVERTER::TParticleBlendMode
+CUnityBuiltins::GetStandardParticleBlend( Int32 mode, ASSETCONVERTER::TAlphaMode& alphaMode, bool& cutout )
+{GUCEF_TRACE;
+
+    cutout = false;
+    alphaMode = ASSETCONVERTER::ALPHAMODE_BLEND;
+    switch ( mode )
+    {
+        case 0: alphaMode = ASSETCONVERTER::ALPHAMODE_OPAQUE; return ASSETCONVERTER::PARTICLEBLEND_OPAQUE;
+        case 1: alphaMode = ASSETCONVERTER::ALPHAMODE_MASK; cutout = true; return ASSETCONVERTER::PARTICLEBLEND_OPAQUE;
+        case 3: return ASSETCONVERTER::PARTICLEBLEND_PREMULTIPLIED;
+        case 4: return ASSETCONVERTER::PARTICLEBLEND_ADDITIVE;
+        case 5: return ASSETCONVERTER::PARTICLEBLEND_SUBTRACT;
+        case 6: return ASSETCONVERTER::PARTICLEBLEND_MULTIPLY;
+        default: return ASSETCONVERTER::PARTICLEBLEND_ALPHA;
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -199,6 +271,12 @@ CUnityBuiltins::ClassifyBuiltinShader( Int64 fileId, CORE::CString& name )
         case 45: name = "Standard (Specular setup)"; return SHADERKIND_STANDARDSPECULAR;
         case 7: name = "Legacy Shaders/Diffuse"; return SHADERKIND_LEGACYDIFFUSE;
         default: break;
+    }
+    const SBuiltinShader* known = FindBuiltinShader( fileId );
+    if ( GUCEF_NULL != known )
+    {
+        name = known->name;
+        return known->kind;
     }
     if ( fileId >= 200 && fileId < 300 )
     {

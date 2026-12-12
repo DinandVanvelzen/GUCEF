@@ -49,6 +49,11 @@
 #define GUCEF_ASSETPLUGIN_UNITY_CUNITYMESHDECODER_H
 #endif /* GUCEF_ASSETPLUGIN_UNITY_CUNITYMESHDECODER_H ? */
 
+#ifndef ASSETCONVERTERLIB_CASSETANIMATIONGRAPHEXPORTER_H
+#include "AssetConverterLib_CAssetAnimationGraphExporter.h"
+#define ASSETCONVERTERLIB_CASSETANIMATIONGRAPHEXPORTER_H
+#endif /* ASSETCONVERTERLIB_CASSETANIMATIONGRAPHEXPORTER_H ? */
+
 #include "assetpluginUNITY_CUnityPrefabReader.h"
 
 /*-------------------------------------------------------------------------//
@@ -976,6 +981,23 @@ CUnityPrefabReader::ReadRenderer( const CORE::CDataNode& renderer, const CUnityR
 
     if ( !skinned )
         return;
+
+    // the blend shape weights of the renderer, in percent
+    CUnityYamlReader::TNodeList weightItems;
+    CUnityYamlReader::GetItems( renderer.FindChild( "m_BlendShapeWeights" ), weightItems );
+    bool anyWeight = false;
+    ASSETCONVERTER::CAssetNode::TFloatVector morphWeights;
+    for ( size_t w=0; w<weightItems.size(); ++w )
+    {
+        Float64 percent = 0.0;
+        if ( !CUnityYamlReader::ParseFloat( CUnityYamlReader::GetItemText( *weightItems[ w ] ), percent ) )
+            percent = 0.0;
+        morphWeights.push_back( (Float32) ( percent / 100.0 ) );
+        anyWeight = anyWeight || 0.0 != percent;
+    }
+    if ( anyWeight )
+        scene.nodes[ node ].morphWeights = morphWeights;
+
     if ( GUCEF_NULL == modelSkin || GUCEF_NULL == model )
     {
         m_project.Warn( subject, "the skinned renderer's mesh has no skin in its model: it is drawn unskinned" );
@@ -1224,6 +1246,44 @@ CUnityPrefabReader::RecordComponent( const CUnityYamlDocument& document, const C
         camera->SetAttribute( "farClip", CUnityYamlReader::GetFloat( body, "far clip plane", 1000.0f ) );
         camera->SetAttribute( "depth", CUnityYamlReader::GetFloat( body, "m_Depth", 0.0f ) );
         camera->SetAttribute( "enabled", 0 != CUnityYamlReader::GetInt32( body, "m_Enabled", 1 ) );
+    }
+    else
+    if ( "Animator" == typeName )
+    {
+        // the graph of the controller: the file the graph exporter writes for the controller, relative to the intermediate root
+        CORE::CDataNode* animator = target.extras.FindOrAddChild( "animator", GUCEF_DATATYPE_OBJECT );
+        animator->SetAttribute( "applyRootMotion", CUnityYamlReader::GetBool( body, "m_ApplyRootMotion", false ) );
+        animator->SetAttribute( "cullingMode", CUnityYamlReader::GetInt32( body, "m_CullingMode", 0 ) );
+        const CUnityReference avatar = CUnityReference::Get( body, "m_Avatar" );
+        CORE::CString avatarPath;
+        if ( !avatar.IsNull() && m_project.ResolveGuid( avatar.guid, avatarPath ) )
+            animator->SetAttribute( "avatar", m_project.Describe( avatarPath ) );
+        const CUnityReference controller = CUnityReference::Get( body, "m_Controller" );
+        CORE::CString controllerPath;
+        if ( !controller.IsNull() )
+        {
+            if ( m_project.ResolveGuid( controller.guid, controllerPath ) )
+            {
+                m_project.AddReference( ASSETCONVERTER::CAssetReference::KindDependsOn, controllerPath, controller.guid, true );
+                CORE::CString graphName = ASSETCONVERTER::CVfsPaths::StemOf( controllerPath );
+                const CUnityYamlFile* file = m_project.GetYaml( controllerPath );
+                const CUnityYamlDocument* document = GUCEF_NULL == file ? GUCEF_NULL : file->FindFirstOfClass( 91 );
+                if ( GUCEF_NULL == document && GUCEF_NULL != file )
+                    document = file->FindFirstOfClass( 221 );
+                if ( GUCEF_NULL != document )
+                {
+                    const CORE::CString ownName = CUnityYamlReader::GetString( document->body, "m_Name" );
+                    if ( !ownName.IsNULLOrEmpty() )
+                        graphName = ownName;
+                }
+                animator->SetAttribute( "animationGraph", ASSETCONVERTER::CAssetAnimationGraphExporter::PredictGraphPath( CORE::CString::Empty, m_project.Describe( controllerPath ), graphName ) );
+            }
+            else
+            {
+                m_project.AddUnresolvedReference( ASSETCONVERTER::CAssetReference::KindDependsOn, controller.guid, true );
+                m_project.Warn( target.name, "the controller of the Animator is not in the package: the node has no animation graph" );
+            }
+        }
     }
     else
     if ( "AudioSource" == typeName )

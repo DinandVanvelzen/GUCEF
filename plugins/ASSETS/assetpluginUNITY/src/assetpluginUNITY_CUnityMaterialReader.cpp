@@ -464,8 +464,19 @@ CUnityMaterialReader::MapMaterial( const CORE::CDataNode& materialObject, const 
     if ( shader.IsBuiltin() || ( 0 == shader.type && shader.guid.IsNULLOrEmpty() ) )
     {
         values.kind = CUnityBuiltins::ClassifyBuiltinShader( shader.fileId, values.shaderName );
-        if ( CUnityBuiltins::SHADERKIND_BUILTINPARTICLE == values.kind || CUnityBuiltins::SHADERKIND_BUILTINSPRITE == values.kind || CUnityBuiltins::SHADERKIND_BUILTINUNKNOWN == values.kind )
-            m_project.Warn( values.subject, "the material uses the unknown built-in shader " + shader.ToString() + ": its properties are mapped by name" );
+        const CUnityBuiltins::SBuiltinShader* builtin = CUnityBuiltins::FindBuiltinShader( shader.fileId );
+        if ( CUnityBuiltins::SHADERKIND_BUILTINSKY == values.kind )
+            m_project.Info( values.subject, "the material uses the skybox shader " + values.shaderName + ": the sky is not part of the converted scene, the properties are mapped by name" );
+        else
+        if ( CUnityBuiltins::SHADERKIND_BUILTINPARTICLE == values.kind || CUnityBuiltins::SHADERKIND_BUILTINSPRITE == values.kind || CUnityBuiltins::SHADERKIND_BUILTINUNKNOWN == values.kind ||
+             CUnityBuiltins::SHADERKIND_BUILTINUNLIT == values.kind )
+        {
+            if ( GUCEF_NULL == builtin )
+                m_project.Warn( values.subject, "the material uses the unknown built-in shader " + shader.ToString() + ": its properties are mapped by name" );
+            else
+            if ( !builtin->mapped )
+                m_project.Warn( values.subject, "the material uses the built-in shader " + values.shaderName + " " + shader.ToString() + ", which is mapped by its property names" );
+        }
     }
     else
     if ( CUnityBuiltins::SHADERKIND_MISSING != CUnityBuiltins::ClassifyPipelineShader( shader.guid, values.shaderName ) )
@@ -502,6 +513,8 @@ CUnityMaterialReader::MapMaterial( const CORE::CDataNode& materialObject, const 
     }
 
     RecordSource( values, shader, material );
+    if ( shader.IsBuiltin() || ( 0 == shader.type && shader.guid.IsNULLOrEmpty() && !shader.IsNull() ) )
+        material.source.properties.SetAttribute( "builtinShader", (Int64) shader.fileId );
     values.mapping = material.source.properties.AddChild( "mapping", GUCEF_DATATYPE_OBJECT );
     values.mapping->SetAttribute( "colours", "sRGB to linear" );
     values.mapping->SetAttribute( "colourSpaceOfTextures", "by slot" );
@@ -522,6 +535,17 @@ CUnityMaterialReader::MapMaterial( const CORE::CDataNode& materialObject, const 
         case CUnityBuiltins::SHADERKIND_URPPARTICLESLIT: MapUrpParticles( values, material, true ); break;
         case CUnityBuiltins::SHADERKIND_HDRPLIT: MapHdrpLit( values, material ); break;
         case CUnityBuiltins::SHADERKIND_HDRPUNLIT: MapHdrpUnlit( values, material ); break;
+        case CUnityBuiltins::SHADERKIND_BUILTINPARTICLE:
+        case CUnityBuiltins::SHADERKIND_BUILTINSPRITE:
+        case CUnityBuiltins::SHADERKIND_BUILTINUNLIT:
+        {
+            const CUnityBuiltins::SBuiltinShader* builtin = CUnityBuiltins::FindBuiltinShader( shader.fileId );
+            if ( GUCEF_NULL != builtin && builtin->mapped )
+                MapBuiltinShader( values, material, *builtin );
+            else
+                MapByHeuristic( values, material );
+            break;
+        }
         default: MapByHeuristic( values, material ); break;
     }
     return true;
@@ -1155,6 +1179,100 @@ CUnityMaterialReader::MapHdrpLit( SValues& values, CAssetMaterial& material )
     SetEmission( values, material, "_EmissiveColorMap", "_EmissiveColor", false );
     if ( material.emissiveStrength != 1.0f || material.emissiveFactor[ 0 ] > 0.0f || material.emissiveFactor[ 1 ] > 0.0f || material.emissiveFactor[ 2 ] > 0.0f )
         m_project.Approximate( values.subject, "the HDRP emission is in physical units: its value is used as the emissive strength without a unit conversion" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUnityMaterialReader::MapBuiltinShader( SValues& values, CAssetMaterial& material, const CUnityBuiltins::SBuiltinShader& shader )
+{GUCEF_TRACE;
+
+    const CORE::CString colourProperty = shader.colourProperty;
+    material.unlit = !shader.lit;
+    material.metallicFactor = 0.0f;
+    material.roughnessFactor = 1.0f;
+    if ( shader.lit && shader.blendFromMode )
+    {
+        material.metallicFactor = GetFloat( values, "_Metallic", 0.0f );
+        material.roughnessFactor = 1.0f - GetFloat( values, "_Glossiness", 0.5f );
+        if ( HasTexture( values, "_BumpMap" ) && values.keywords.find( "_NORMALMAP" ) != values.keywords.end() )
+        {
+            material.normalTexture = UseTexture( values, "_BumpMap", ASSETCONVERTER::TEXTUREUSAGE_NORMAL, "normalTexture", shader.mainTexture );
+            material.normalTexture.scale = GetFloat( values, "_BumpScale", 1.0f );
+        }
+    }
+
+    if ( 0 != shader.mainTexture[ 0 ] )
+        material.baseColorTexture = UseTexture( values, shader.mainTexture, ASSETCONVERTER::TEXTUREUSAGE_COLOUR, "baseColorTexture" );
+
+    // the colour of the shader only: left-over properties of earlier shaders of the material are not read
+    for ( UInt32 c=0; c<4; ++c )
+        material.baseColorFactor[ c ] = 1.0f;
+    if ( !colourProperty.IsNULLOrEmpty() )
+    {
+        TColourMap::const_iterator colour = values.colours.find( colourProperty );
+        if ( colour != values.colours.end() )
+        {
+            for ( UInt32 c=0; c<3; ++c )
+            {
+                const Float32 scaled = shader.colourScale * (*colour).second[ c ];
+                material.baseColorFactor[ c ] = SrgbToLinear( scaled > 1.0f ? 1.0f : scaled );
+            }
+            const Float32 alpha = shader.colourScale * (*colour).second[ 3 ];
+            material.baseColorFactor[ 3 ] = alpha > 1.0f ? 1.0f : alpha;
+            values.mapping->SetAttribute( "baseColorFactor", shader.colourScale > 1.0f ? "2 x " + colourProperty + ", clamped to 1" : colourProperty );
+        }
+    }
+
+    if ( 0 != shader.emissionProperty[ 0 ] )
+    {
+        if ( shader.blendFromMode )
+        {
+            SetEmission( values, material, "_EmissionMap", shader.emissionProperty, true );
+        }
+        else
+        {
+            Float32 emission[ 4 ];
+            if ( GetColour( values, shader.emissionProperty, emission ) )
+            {
+                for ( UInt32 c=0; c<3; ++c )
+                    material.emissiveFactor[ c ] = emission[ c ];
+                values.mapping->SetAttribute( "emissiveFactor", shader.emissionProperty );
+            }
+        }
+    }
+
+    // blend and alpha mode
+    ASSETCONVERTER::TParticleBlendMode blend = shader.blend;
+    ASSETCONVERTER::TAlphaMode alphaMode = shader.alphaMode;
+    bool cutout = false;
+    if ( shader.blendFromMode )
+        blend = CUnityBuiltins::GetStandardParticleBlend( (Int32) GetFloat( values, "_Mode", 0.0f ), alphaMode, cutout );
+    material.alphaMode = alphaMode;
+    if ( ASSETCONVERTER::ALPHAMODE_MASK == alphaMode )
+        material.alphaCutoff = GetFloat( values, shader.cutoffProperty, 0.5f );
+    material.doubleSided = shader.blendFromMode ? 0 == (Int32) GetFloat( values, "_Cull", 2.0f ) : shader.cullOff;
+
+    values.mapping->SetAttribute( "blend", ASSETCONVERTER::ToString( blend ) );
+    values.mapping->SetAttribute( "table", "built-in shader " + CORE::Int64ToString( shader.fileId ) );
+
+    if ( GUCEF_NULL != shader.approximation )
+        m_project.Approximate( values.subject, shader.approximation );
+    if ( ASSETCONVERTER::PARTICLEBLEND_ADDITIVE == blend || ASSETCONVERTER::PARTICLEBLEND_SOFTADDITIVE == blend || ASSETCONVERTER::PARTICLEBLEND_MULTIPLY == blend ||
+         ASSETCONVERTER::PARTICLEBLEND_SUBTRACT == blend || ASSETCONVERTER::PARTICLEBLEND_PREMULTIPLIED == blend )
+    {
+        m_project.Approximate( values.subject, CORE::CString( shader.name ) + " blends " + ASSETCONVERTER::ToString( blend ) + ": particle systems draw it so, a mesh draws the material alpha blended" );
+    }
+    if ( shader.blendFromMode )
+    {
+        const Int32 colourMode = (Int32) GetFloat( values, "_ColorMode", 0.0f );
+        if ( 0 != colourMode )
+        {
+            static const char* const modes[] = { "multiply", "additive", "subtractive", "overlay", "colour", "difference" };
+            const CORE::CString mode = colourMode > 0 && colourMode < 6 ? modes[ colourMode ] : CORE::Int32ToString( colourMode );
+            m_project.Approximate( values.subject, "the particle colour combines with the texture by " + mode + " in the source: it is drawn multiplied" );
+        }
+    }
 }
 
 /*-------------------------------------------------------------------------*/

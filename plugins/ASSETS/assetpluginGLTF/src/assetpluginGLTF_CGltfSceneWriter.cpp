@@ -37,6 +37,11 @@
 #define GUCEF_ASSETPLUGIN_GLTF_CGLTFURI_H
 #endif /* GUCEF_ASSETPLUGIN_GLTF_CGLTFURI_H ? */
 
+#ifndef ASSETCONVERTERLIB_CASSETMORPHWEIGHTBINDER_H
+#include "AssetConverterLib_CAssetMorphWeightBinder.h"
+#define ASSETCONVERTERLIB_CASSETMORPHWEIGHTBINDER_H
+#endif /* ASSETCONVERTERLIB_CASSETMORPHWEIGHTBINDER_H ? */
+
 #include "assetpluginGLTF_CGltfSceneWriter.h"
 
 /*-------------------------------------------------------------------------//
@@ -66,6 +71,8 @@ static const char* const ExtUnlit = "KHR_materials_unlit";
 static const char* const ExtLod = "MSFT_lod";
 static const char* const ExtPhysicsShape = "OMI_physics_shape";
 static const char* const ExtPhysicsBody = "OMI_physics_body";
+static const char* const ExtInstanceBatch = "GUCEF_instance_batch";
+static const char* const ExtDecal = "GUCEF_decal";
 
 bool
 IsIdentity( const MATH::TFloat32Transform3D& transform )
@@ -322,11 +329,55 @@ CGltfSceneWriter::WriteNodeTransform( const ASSETCONVERTER::CAssetNode& node )
 /*-------------------------------------------------------------------------*/
 
 void
+CGltfSceneWriter::WriteInstanceBatch( UInt32 batchIndex )
+{GUCEF_TRACE;
+
+    // the transforms as three accessors of the shape of EXT_mesh_gpu_instancing; the mesh is in another asset, so the
+    // extension of the specification cannot be used
+    typedef CGltfBufferBuilder TBuilder;
+    const ASSETCONVERTER::CAssetInstanceBatch& batch = m_scene.instanceBatches[ batchIndex ];
+    m_extensionsUsed.insert( ExtInstanceBatch );
+    m_writer.Key( ExtInstanceBatch );
+    m_writer.BeginObject();
+    m_writer.Member( "batch", batchIndex );
+    const UInt32 count = batch.GetInstanceCount();
+    if ( count > 0 )
+    {
+        GUCEF::vector< Float32 > translations, rotations, scales;
+        translations.reserve( (size_t) count * 3 );
+        rotations.reserve( (size_t) count * 4 );
+        scales.reserve( (size_t) count * 3 );
+        for ( UInt32 i=0; i<count; ++i )
+        {
+            const Float32* values = &batch.transforms[ (size_t) i * ASSETCONVERTER::CAssetInstanceBatch::FloatsPerInstance ];
+            translations.insert( translations.end(), values, values + 3 );
+            rotations.insert( rotations.end(), values + 3, values + 7 );
+            scales.insert( scales.end(), values + 7, values + 10 );
+        }
+        m_writer.Member( "TRANSLATION", m_binary.AddFloats( &translations[ 0 ], count, TBuilder::ELEMENT_VEC3, TBuilder::TARGET_NONE, true ) );
+        m_writer.Member( "ROTATION", m_binary.AddFloats( &rotations[ 0 ], count, TBuilder::ELEMENT_VEC4, TBuilder::TARGET_NONE, false ) );
+        m_writer.Member( "SCALE", m_binary.AddFloats( &scales[ 0 ], count, TBuilder::ELEMENT_VEC3, TBuilder::TARGET_NONE, false ) );
+    }
+    m_writer.EndObject();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CGltfSceneWriter::WriteNodes( void )
 {GUCEF_TRACE;
 
     if ( m_scene.nodes.empty() )
         return;
+
+    // the instance batch of each node: the first one that names it, a node holds one
+    GUCEF::map< UInt32, UInt32 > batchOfNode;
+    for ( size_t b=0; b<m_scene.instanceBatches.size(); ++b )
+    {
+        const UInt32 batchNode = m_scene.instanceBatches[ b ].node;
+        if ( batchNode >= m_scene.nodes.size() || !batchOfNode.insert( GUCEF::map< UInt32, UInt32 >::value_type( batchNode, (UInt32) b ) ).second )
+            m_report.AddWarning( SourceName, m_scene.instanceBatches[ b ].name, "the instance batch has no node of its own: its instances are not written" );
+    }
 
     m_writer.Key( "nodes" );
     m_writer.BeginArray();
@@ -354,6 +405,18 @@ CGltfSceneWriter::WriteNodes( void )
             m_writer.Member( "mesh", (Int32) node.mesh );
             if ( node.skin >= 0 && (size_t) node.skin < m_scene.skins.size() )
                 m_writer.Member( "skin", (Int32) node.skin );
+            if ( !node.morphWeights.empty() )
+            {
+                const ASSETCONVERTER::CAssetSubMesh::TMorphTargetVector* targets = ASSETCONVERTER::CAssetMorphWeightBinder::GetTargets( m_scene, node.mesh );
+                if ( GUCEF_NULL != targets && !targets->empty() )
+                {
+                    // one weight per target of the mesh: missing weights are the defaults of the targets, extra weights are dropped
+                    GUCEF::vector< Float32 > weights;
+                    for ( size_t w=0; w<targets->size(); ++w )
+                        weights.push_back( w < node.morphWeights.size() ? node.morphWeights[ w ] : (*targets)[ w ].defaultWeight );
+                    m_writer.MemberFloatArray( "weights", &weights[ 0 ], (UInt32) weights.size() );
+                }
+            }
         }
         else
         if ( node.skin >= 0 )
@@ -366,10 +429,24 @@ CGltfSceneWriter::WriteNodes( void )
         const bool hasLight = node.light >= 0 && (size_t) node.light < m_scene.lights.size();
         GUCEF::map< UInt32, UInt32 >::const_iterator lodGroup = m_lodGroupOfFirstLevel.find( (UInt32) n );
         const bool hasLod = lodGroup != m_lodGroupOfFirstLevel.end() && m_scene.lodGroups[ (*lodGroup).second ].levels.size() > 1;
-        if ( hasLight || hasLod )
+        GUCEF::map< UInt32, UInt32 >::const_iterator instanceBatch = batchOfNode.find( (UInt32) n );
+        const bool hasInstanceBatch = instanceBatch != batchOfNode.end();
+        const bool hasDecal = node.decal >= 0 && (size_t) node.decal < m_scene.decals.size();
+        if ( hasLight || hasLod || hasInstanceBatch || hasDecal )
         {
             m_writer.Key( "extensions" );
             m_writer.BeginObject();
+            if ( hasInstanceBatch )
+                WriteInstanceBatch( (*instanceBatch).second );
+            if ( hasDecal )
+            {
+                // the decal itself is in the "decals" list of the sidecar: the extension holds the index
+                m_extensionsUsed.insert( ExtDecal );
+                m_writer.Key( ExtDecal );
+                m_writer.BeginObject();
+                m_writer.Member( "decal", (Int32) node.decal );
+                m_writer.EndObject();
+            }
             if ( hasLight )
             {
                 m_extensionsUsed.insert( ExtLights );
@@ -418,6 +495,9 @@ CGltfSceneWriter::WriteNodes( void )
         // glTF has no particles: the system is in the "particles" list of the sidecar
         if ( node.particleSystem >= 0 )
             extras.SetAttribute( "gucefParticleSystem", node.particleSystem );
+        // glTF has no terrains: the terrain is in the "terrains" list of the sidecar
+        if ( node.terrain >= 0 )
+            extras.SetAttribute( "gucefTerrain", node.terrain );
         if ( extras.GetAttCount() > 0 || extras.HasChildren() )
             m_writer.MemberNode( "extras", extras );
         m_writer.EndObject();
@@ -716,11 +796,21 @@ CGltfSceneWriter::WriteAnimations( void )
 
         // the channels that can be written: keys of the right number, a node that is there
         GUCEF::vector< const ASSETCONVERTER::CAssetAnimationChannel* > channels;
+        GUCEF::vector< const ASSETCONVERTER::CAssetAnimationChannel* > namedChannels;
         for ( size_t c=0; c<animation.channels.size(); ++c )
         {
             const ASSETCONVERTER::CAssetAnimationChannel& channel = animation.channels[ c ];
             const UInt32 keys = (UInt32) channel.times.size();
             const UInt32 multiplier = ASSETCONVERTER::ANIMATIONINTERPOLATION_CUBICSPLINE == channel.interpolation ? 3 : 1;
+            if ( ASSETCONVERTER::ANIMATIONPATH_WEIGHTS == channel.path && !channel.targetNames.empty() )
+            {
+                // weights by name are no glTF channel: they travel in the extras of the animation
+                if ( keys > 0 && channel.targetNode < m_scene.nodes.size() && channel.values.size() == (size_t) keys * multiplier * channel.targetNames.size() )
+                    namedChannels.push_back( &channel );
+                else
+                    m_report.AddWarning( SourceName, animation.name, "a channel of the animation does not match its keys and is left out" );
+                continue;
+            }
             bool valid = keys > 0 && channel.targetNode < m_scene.nodes.size() && !channel.values.empty();
             if ( valid )
             {
@@ -788,6 +878,27 @@ CGltfSceneWriter::WriteAnimations( void )
         m_writer.Member( "sampled", animation.sampled );
         if ( !animation.sourceTake.IsNULLOrEmpty() )
             m_writer.Member( "sourceTake", animation.sourceTake );
+        if ( !namedChannels.empty() )
+        {
+            m_writer.Key( "namedWeights" );
+            m_writer.BeginArray();
+            for ( size_t c=0; c<namedChannels.size(); ++c )
+            {
+                const ASSETCONVERTER::CAssetAnimationChannel& channel = *namedChannels[ c ];
+                m_writer.BeginObject();
+                m_writer.Member( "node", channel.targetNode );
+                m_writer.Key( "names" );
+                m_writer.BeginArray();
+                for ( size_t n=0; n<channel.targetNames.size(); ++n )
+                    m_writer.String( channel.targetNames[ n ] );
+                m_writer.EndArray();
+                m_writer.Member( "interpolation", ASSETCONVERTER::ToString( channel.interpolation ) );
+                m_writer.MemberFloatArray( "times", &channel.times[ 0 ], (UInt32) channel.times.size() );
+                m_writer.MemberFloatArray( "values", &channel.values[ 0 ], (UInt32) channel.values.size() );
+                m_writer.EndObject();
+            }
+            m_writer.EndArray();
+        }
         m_writer.EndObject();
         m_writer.EndObject();
     }
@@ -908,6 +1019,19 @@ CGltfSceneWriter::WriteMaterials( void )
             }
             m_writer.EndObject();
         }
+
+        // the domain and the decal facts of a decal material, and the exposure weight of the emissive light
+        CORE::CDataNode extras( "extras", GUCEF_DATATYPE_OBJECT );
+        if ( ASSETCONVERTER::CAssetMaterial::DOMAIN_DECAL == material.domain )
+        {
+            extras.SetAttribute( "domain", "decal" );
+            extras.SetAttribute( "decalBlend", ASSETCONVERTER::CAssetMaterial::GetDecalBlendName( material.decalBlend ) );
+            extras.SetAttribute( "decalAffects", material.decalAffects );
+        }
+        if ( 1.0f != material.emissiveExposureWeight )
+            extras.SetAttribute( "emissiveExposureWeight", material.emissiveExposureWeight );
+        if ( extras.GetAttCount() > 0 )
+            m_writer.MemberNode( "extras", extras );
         m_writer.EndObject();
     }
     m_writer.EndArray();
@@ -949,6 +1073,11 @@ CGltfSceneWriter::WriteTextures( void )
             uri = CGltfUri::MakeRelative( m_folder, texture.bakedPath );
         }
         else
+        if ( texture.IsCube() )
+        {
+            // glTF has no cube image: the entry stays so that texture indices hold, its extras name the shape and the faces
+        }
+        else
         if ( !texture.sources.empty() )
         {
             uri = CGltfUri::MakeRelative( m_folder, texture.sources[ 0 ] );
@@ -973,6 +1102,15 @@ CGltfSceneWriter::WriteTextures( void )
         m_writer.Key( "extras" );
         m_writer.BeginObject();
         m_writer.Member( "usage", ASSETCONVERTER::ToString( m_scene.textures[ t ].usage ) );
+        if ( ASSETCONVERTER::TEXTURESHAPE_2D != m_scene.textures[ t ].shape )
+        {
+            m_writer.Member( "shape", ASSETCONVERTER::ToString( m_scene.textures[ t ].shape ) );
+            m_writer.Key( "faces" );
+            m_writer.BeginArray();
+            for ( size_t f=0; f<m_scene.textures[ t ].faceFiles.size(); ++f )
+                m_writer.String( CGltfUri::MakeRelative( m_folder, m_scene.textures[ t ].faceFiles[ f ] ) );
+            m_writer.EndArray();
+        }
         m_writer.EndObject();
         m_writer.EndObject();
     }
@@ -1026,17 +1164,19 @@ CGltfSceneWriter::WriteExtensions( void )
                 m_writer.BeginObject();
                 if ( !light.name.IsNULLOrEmpty() )
                     m_writer.Member( "name", light.name );
-                m_writer.Member( "type", ASSETCONVERTER::ToString( light.type ) );
+                // glTF has no area light: a rect light is written as a spot over the half space, the sidecar keeps its type and size
+                const bool isRect = ASSETCONVERTER::LIGHTTYPE_RECT == light.type;
+                m_writer.Member( "type", isRect ? CORE::CString( "spot" ) : ASSETCONVERTER::ToString( light.type ) );
                 m_writer.MemberFloatArray( "color", light.colour, 3 );
                 m_writer.Member( "intensity", light.intensity );
                 if ( light.range > 0.0f )
                     m_writer.Member( "range", light.range );
-                if ( ASSETCONVERTER::LIGHTTYPE_SPOT == light.type )
+                if ( ASSETCONVERTER::LIGHTTYPE_SPOT == light.type || isRect )
                 {
                     m_writer.Key( "spot" );
                     m_writer.BeginObject();
-                    m_writer.Member( "innerConeAngle", light.innerConeAngle );
-                    m_writer.Member( "outerConeAngle", light.outerConeAngle );
+                    m_writer.Member( "innerConeAngle", isRect ? 0.0f : light.innerConeAngle );
+                    m_writer.Member( "outerConeAngle", isRect ? 1.57079633f : light.outerConeAngle );
                     m_writer.EndObject();
                 }
                 m_writer.EndObject();

@@ -451,6 +451,23 @@ CGltfSceneReader::ReadTextures( void )
         else
             texture.name = "texture" + CORE::UInt32ToString( (UInt32) t );
 
+        // a cube texture has no image: the writer names its shape and the six face files in the extras
+        const CORE::CDataNode* cubeExtras = GetMember( GetElement( &m_json, "textures", t ), "extras" );
+        const CORE::CDataNode* cubeFaces = GetMember( cubeExtras, "faces" );
+        ASSETCONVERTER::TTextureShape shape = ASSETCONVERTER::TEXTURESHAPE_2D;
+        if ( GUCEF_NULL != cubeFaces && ASSETCONVERTER::FromString( GetValue( cubeExtras, "shape" ).AsString(), shape ) &&
+             ASSETCONVERTER::TEXTURESHAPE_CUBE == shape )
+        {
+            texture.shape = shape;
+            for ( CORE::CDataNode::const_iterator f = cubeFaces->ConstBegin(); f != cubeFaces->ConstEnd(); ++f )
+                texture.faceFiles.push_back( CGltfUri::Resolve( folder, (*f)->GetValue().AsString() ) );
+            if ( !texture.IsCube() )
+            {
+                texture.missing = true;
+                m_report.AddSkipped( SourceName, texture.name, "the cube texture does not list its six faces" );
+            }
+        }
+        else
         if ( GUCEF_NULL == image )
         {
             texture.missing = true;
@@ -577,6 +594,19 @@ CGltfSceneReader::ReadMaterials( void )
         material.alphaCutoff = source.alpha_cutoff;
         material.doubleSided = 0 != source.double_sided;
         material.unlit = 0 != source.unlit;
+
+        // the domain and the decal facts of a decal material, and the exposure weight of the emissive light
+        const CORE::CDataNode* materialExtras = GetMember( GetElement( &m_json, "materials", m ), "extras" );
+        if ( GUCEF_NULL != materialExtras )
+        {
+            if ( GetValue( materialExtras, "domain" ).AsString() == "decal" )
+            {
+                material.domain = ASSETCONVERTER::CAssetMaterial::DOMAIN_DECAL;
+                ASSETCONVERTER::CAssetMaterial::FindDecalBlend( GetValue( materialExtras, "decalBlend" ).AsString(), material.decalBlend );
+                material.decalAffects = GetValue( materialExtras, "decalAffects" ).AsUInt32( material.decalAffects );
+            }
+            material.emissiveExposureWeight = GetValue( materialExtras, "emissiveExposureWeight" ).AsFloat32( material.emissiveExposureWeight );
+        }
 
         // the data of the other extensions, as the file has it
         const CORE::CDataNode* extensions = GetMember( GetElement( &m_json, "materials", m ), "extensions" );
@@ -922,6 +952,54 @@ CGltfSceneReader::ReadLights( void )
 /*-------------------------------------------------------------------------*/
 
 void
+CGltfSceneReader::ReadInstanceBatch( const CORE::CDataNode& extension, UInt32 node )
+{GUCEF_TRACE;
+
+    const cgltf_data* data = m_document.GetData();
+    const Int32 index = GetValue( &extension, "batch" ).AsInt32( -1 );
+    if ( index < 0 )
+    {
+        m_report.AddSkipped( SourceName, m_scene.nodes[ node ].name, "the instance batch of the node has no index and is skipped" );
+        return;
+    }
+    if ( m_scene.instanceBatches.size() <= (size_t) index )
+        m_scene.instanceBatches.resize( (size_t) index + 1 );
+    ASSETCONVERTER::CAssetInstanceBatch& batch = m_scene.instanceBatches[ index ];
+    batch.node = node;
+    batch.transforms.clear();
+    if ( !extension.IsAttribute( "TRANSLATION" ) && GUCEF_NULL == extension.FindChild( "TRANSLATION" ) )
+        return;     // a batch without instances
+
+    const Int32 accessorIndices[ 3 ] = { GetValue( &extension, "TRANSLATION" ).AsInt32( -1 ), GetValue( &extension, "ROTATION" ).AsInt32( -1 ), GetValue( &extension, "SCALE" ).AsInt32( -1 ) };
+    const UInt32 components[ 3 ] = { 3, 4, 3 };
+    TFloatVector streams[ 3 ];
+    for ( UInt32 s=0; s<3; ++s )
+    {
+        if ( accessorIndices[ s ] < 0 || (cgltf_size) accessorIndices[ s ] >= data->accessors_count ||
+             !ReadFloats( &data->accessors[ accessorIndices[ s ] ], components[ s ], streams[ s ] ) )
+        {
+            m_report.AddSkipped( SourceName, m_scene.nodes[ node ].name, "the transforms of the instance batch cannot be read and are skipped" );
+            return;
+        }
+    }
+    const size_t count = streams[ 0 ].size() / 3;
+    if ( streams[ 1 ].size() != count * 4 || streams[ 2 ].size() != count * 3 )
+    {
+        m_report.AddSkipped( SourceName, m_scene.nodes[ node ].name, "the translations, rotations and scales of the instance batch differ in number and are skipped" );
+        return;
+    }
+    batch.transforms.reserve( count * ASSETCONVERTER::CAssetInstanceBatch::FloatsPerInstance );
+    for ( size_t i=0; i<count; ++i )
+    {
+        batch.transforms.insert( batch.transforms.end(), &streams[ 0 ][ i * 3 ], &streams[ 0 ][ i * 3 ] + 3 );
+        batch.transforms.insert( batch.transforms.end(), &streams[ 1 ][ i * 4 ], &streams[ 1 ][ i * 4 ] + 4 );
+        batch.transforms.insert( batch.transforms.end(), &streams[ 2 ][ i * 3 ], &streams[ 2 ][ i * 3 ] + 3 );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CGltfSceneReader::ReadNodes( void )
 {GUCEF_TRACE;
 
@@ -967,7 +1045,7 @@ CGltfSceneReader::ReadNodes( void )
             }
         }
         if ( source.weights_count > 0 )
-            m_report.AddApproximation( SourceName, node.name, "the node sets weights of its morph targets: the default weights of the mesh are used" );
+            node.morphWeights.assign( source.weights, source.weights + source.weights_count );
 
         // the extras of the node, without what this converter wrote for its own structure
         const CORE::CDataNode* extras = GetMember( GetElement( &m_json, "nodes", n ), "extras" );
@@ -976,8 +1054,10 @@ CGltfSceneReader::ReadNodes( void )
             CORE::CDataNode copy( *extras );
             node.prefabInstance = GetValue( &copy, "prefabInstance" ).AsString();
             node.particleSystem = GetValue( &copy, "gucefParticleSystem" ).AsInt32( -1 );
+            node.terrain = GetValue( &copy, "gucefTerrain" ).AsInt32( -1 );
             copy.DelAttribute( "prefabInstance" );
             copy.DelAttribute( "gucefParticleSystem" );
+            copy.DelAttribute( "gucefTerrain" );
             copy.DelAttribute( "gucefParent" );
             copy.DelAttribute( "gucefCollider" );
             copy.DelChild( "gucefLodGroup" );
@@ -985,6 +1065,16 @@ CGltfSceneReader::ReadNodes( void )
             node.extras = copy;
             node.extras.SetName( "extras" );
         }
+
+        // the transforms of an instance batch; its other facts are in the sidecar
+        const CORE::CDataNode* batchExtension = GetMember( GetMember( GetElement( &m_json, "nodes", n ), "extensions" ), "GUCEF_instance_batch" );
+        if ( GUCEF_NULL != batchExtension )
+            ReadInstanceBatch( *batchExtension, (UInt32) n );
+
+        // the decal of the node: the index into the "decals" list of the sidecar
+        const CORE::CDataNode* decalExtension = GetMember( GetMember( GetElement( &m_json, "nodes", n ), "extensions" ), "GUCEF_decal" );
+        if ( GUCEF_NULL != decalExtension )
+            node.decal = GetValue( decalExtension, "decal" ).AsInt32( -1 );
     }
 
     // the roots: those of every scene, the default scene first
@@ -1101,6 +1191,35 @@ CGltfSceneReader::ReadAnimations( void )
         animation.frameRate = GetValue( extras, "frameRate" ).AsFloat32( 30.0f );
         animation.firstFrame = GetValue( extras, "firstFrame" ).AsFloat32( 0.0f );
         animation.lastFrame = GUCEF_NULL != extras && !GetValue( extras, "lastFrame" ).IsNULLOrEmpty() ? GetValue( extras, "lastFrame" ).AsFloat32() : animation.GetDuration() * animation.frameRate;
+
+        // the weights by name the writer kept in the extras: channels with target names
+        const CORE::CDataNode* named = GetMember( extras, "namedWeights" );
+        if ( GUCEF_NULL != named )
+        {
+            for ( CORE::CDataNode::const_iterator i = named->ConstBegin(); i != named->ConstEnd(); ++i )
+            {
+                const CORE::CDataNode* entry = (*i);
+                ASSETCONVERTER::CAssetAnimationChannel result;
+                result.path = ASSETCONVERTER::ANIMATIONPATH_WEIGHTS;
+                result.targetNode = (UInt32) GetValue( entry, "node" ).AsInt32( -1 );
+                if ( !ASSETCONVERTER::FromString( GetValue( entry, "interpolation" ).AsString(), result.interpolation ) )
+                    result.interpolation = ASSETCONVERTER::ANIMATIONINTERPOLATION_LINEAR;
+                const CORE::CDataNode* names = GetMember( entry, "names" );
+                if ( GUCEF_NULL != names )
+                    for ( CORE::CDataNode::const_iterator n = names->ConstBegin(); n != names->ConstEnd(); ++n )
+                        result.targetNames.push_back( (*n)->GetValue().AsString() );
+                GetNumbers( entry, "times", result.times );
+                GetNumbers( entry, "values", result.values );
+                const size_t multiplier = ASSETCONVERTER::ANIMATIONINTERPOLATION_CUBICSPLINE == result.interpolation ? 3 : 1;
+                if ( result.targetNode >= data->nodes_count || result.times.empty() || result.targetNames.empty() ||
+                     result.values.size() != result.times.size() * multiplier * result.targetNames.size() )
+                {
+                    m_report.AddSkipped( SourceName, animation.name, "a channel of weights by name does not match its keys and is skipped" );
+                    continue;
+                }
+                animation.channels.push_back( result );
+            }
+        }
         m_scene.animations.push_back( animation );
     }
 }

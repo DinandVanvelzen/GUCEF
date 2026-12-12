@@ -488,6 +488,59 @@ PerformFbxImportTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "In-between shapes: each shape of a channel becomes a morph target, the channel weight is spread over them" )
+    try
+    {
+        MakeWorkFolder( "inbetween" );
+        ASSERT_TRUE( WriteWorkText( "inbetween/plane.fbx", MakeInBetweenFbx( FbxYUpMetres(), false ) ) );
+        CAssetScene scene;
+        CConversionReport report;
+        REQUIRE( ImportFile( "work/inbetween", "plane.fbx", scene, report ) );
+        REQUIRE( 1 == scene.meshes.size() && 1 == scene.meshes[ 0 ].subMeshes.size() );
+        const CAssetSubMesh& subMesh = scene.meshes[ 0 ].subMeshes[ 0 ];
+        REQUIRE( 2 == subMesh.morphTargets.size() );
+        const CAssetMorphTarget& inBetween = subMesh.morphTargets[ 0 ];
+        const CAssetMorphTarget& full = subMesh.morphTargets[ 1 ];
+        ASSERT_TRUE( "Lift@50" == inBetween.name && "Lift" == full.name );
+        ASSERT_TRUE( Near( inBetween.defaultWeight, 0.5f, 1e-4f ) && Near( full.defaultWeight, 0.0f, 1e-4f ) );
+        ASSERT_TRUE( inBetween.positionDeltas.size() == subMesh.positions.size() && full.positionDeltas.size() == subMesh.positions.size() );
+        for ( UInt32 v=0; v<subMesh.GetVertexCount() && inBetween.positionDeltas.size() == subMesh.positions.size() && full.positionDeltas.size() == subMesh.positions.size(); ++v )
+            ASSERT_TRUE( Near( inBetween.positionDeltas[ v*3+1 ], 0.2f, 1e-4f ) && Near( full.positionDeltas[ v*3+1 ], 1.0f, 1e-4f ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "In-between shapes animation: the weights channel has a time where the channel weight crosses the in-between shape" )
+    try
+    {
+        MakeWorkFolder( "inbetweenanim" );
+        ASSERT_TRUE( WriteWorkText( "inbetweenanim/plane.fbx", MakeInBetweenFbx( FbxYUpMetres(), true ) ) );
+        CAssetScene scene;
+        CConversionReport report;
+        REQUIRE( ImportFile( "work/inbetweenanim", "plane.fbx", scene, report ) );
+        REQUIRE( 1 == scene.animations.size() && 1 == scene.animations[ 0 ].channels.size() );
+        const CAssetAnimationChannel& channel = scene.animations[ 0 ].channels[ 0 ];
+        ASSERT_TRUE( ANIMATIONPATH_WEIGHTS == channel.path );
+        REQUIRE( channel.times.size() >= 3 && 2 * channel.times.size() == channel.values.size() );
+        const size_t last = channel.times.size() - 1;
+        ASSERT_TRUE( Near( channel.times[ 0 ], 0.0f ) && Near( channel.times[ last ], 1.0f, 1e-3f ) );
+        ASSERT_TRUE( Near( channel.values[ 0 ], 0.0f, 1e-3f ) && Near( channel.values[ 1 ], 0.0f, 1e-3f ) );
+        ASSERT_TRUE( Near( channel.values[ last * 2 ], 0.0f, 1e-3f ) && Near( channel.values[ last * 2 + 1 ], 1.0f, 1e-3f ) );
+        bool crossing = false;
+        for ( size_t t=0; t<channel.times.size(); ++t )
+            if ( Near( channel.times[ t ], 0.5f, 1e-3f ) )
+                crossing = Near( channel.values[ t * 2 ], 1.0f, 1e-3f ) && Near( channel.values[ t * 2 + 1 ], 0.0f, 1e-3f );
+        ASSERT_TRUE( crossing );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "PBR: the property set of a 3ds Max metal/rough material gives base colour, roughness, metalness and its textures" )
     try
     {

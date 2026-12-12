@@ -29,6 +29,7 @@
 
 #include "AssetConverterLib_CAssetPluginRegistry.h"
 #include "AssetConverterLib_CAssetConverterGlobal.h"
+#include "AssetConverterLib_CAssetAnimationGraphExporter.h"
 #include "assetpluginUNITY_CUnityImporter.h"
 #include "assetpluginUNITY_CUnityProject.h"
 #include "assetpluginUNITY_CUnityMaterialReader.h"
@@ -68,6 +69,10 @@ const char* const GuidCrate = "c0000000000000000000000000000001";
 const char* const GuidScript = "c0000000000000000000000000000002";
 const char* const GuidScene = "c0000000000000000000000000000003";
 const char* const GuidMissing = "c0000000000000000000000000009999";
+const char* const GuidHero = "c0000000000000000000000000000021";
+const char* const GuidController = "c0000000000000000000000000000022";
+const char* const GuidAvatar = "c0000000000000000000000000000023";
+const char* const AnimatorPackagePath = "scenes/animator.unitypackage";
 const char* const PackagePath = "scenes/many.unitypackage";
 const char* const YamlHeader = "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n";
 
@@ -134,6 +139,26 @@ WriteScenePackage( void )
     project.AddText( "Assets/Scripts/Mover.cs", GuidScript, "public class Mover {}\n", MakeMeta( GuidScript, "MonoImporter:\n  userData: \n" ) );
     project.AddText( "Assets/Scenes/Many.unity", GuidScene, MakeScene(), MakeMeta( GuidScene, "DefaultImporter:\n  userData: \n" ) );
     return project.WritePackage( WorkDiskPath( PackagePath ) );
+}
+
+/** A prefab with an Animator: the controller is in the package, the avatar is not */
+bool
+WriteAnimatorPackage( void )
+{
+    TText hero = YamlHeader;
+    hero += "--- !u!1 &100\nGameObject:\n  m_ObjectHideFlags: 0\n  serializedVersion: 6\n  m_Component:\n  - component: {fileID: 400}\n  - component: {fileID: 9500}\n"
+            "  m_Layer: 0\n  m_Name: Hero\n  m_IsActive: 1\n";
+    hero += "--- !u!4 &400\nTransform:\n  m_GameObject: {fileID: 100}\n  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}\n  m_LocalPosition: {x: 0, y: 0, z: 0}\n"
+            "  m_LocalScale: {x: 1, y: 1, z: 1}\n  m_Children: []\n  m_Father: {fileID: 0}\n";
+    hero += "--- !u!95 &9500\nAnimator:\n  m_GameObject: {fileID: 100}\n  m_Enabled: 1\n  m_Avatar: {fileID: 9000000, guid: " + TText( GuidAvatar ) + ", type: 3}\n"
+            "  m_Controller: {fileID: 9100000, guid: " + TText( GuidController ) + ", type: 2}\n  m_CullingMode: 1\n  m_ApplyRootMotion: 1\n";
+    TText controller = YamlHeader;
+    controller += "--- !u!91 &9100000\nAnimatorController:\n  m_ObjectHideFlags: 0\n  m_Name: Locomotion\n  serializedVersion: 5\n  m_AnimatorParameters: []\n  m_AnimatorLayers: []\n";
+    CTestUnityProject project;
+    project.AddFolder( "Assets", "c0000000000000000000000000000010" );
+    project.AddText( "Assets/Hero.prefab", GuidHero, hero, MakeMeta( GuidHero, "PrefabImporter:\n  userData: \n" ) );
+    project.AddText( "Assets/Controllers/Hero Controller.controller", GuidController, controller, MakeMeta( GuidController, "NativeFormatImporter:\n  userData: \n" ) );
+    return project.WritePackage( WorkDiskPath( AnimatorPackagePath ) );
 }
 
 bool
@@ -417,6 +442,45 @@ PerformUnitySceneTests( void )
             const CORE::CDataNode* skybox = render->FindChild( "m_SkyboxMaterial" );
             ASSERT_TRUE( GUCEF_NULL != skybox && skybox->GetAttributeValueOrChildValueByName( "path" ).AsString().EndsWith( "Assets/Scripts/Mover.cs" ) );
         }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Prefab Animator: the node carries the path of the graph of its controller, the root motion, the culling mode and the avatar" )
+    try
+    {
+        ASSERT_TRUE( WriteAnimatorPackage() );
+        CAssetPackContext context;
+        ASSERT_TRUE( OpenPack( context, "/work/scenes/animator.unitypackage", "prefabanimator" ) );
+        CUnityImporter importer;
+        ASSERT_TRUE( importer.IndexPack( context ) );
+        CAssetScene scene;
+        CConversionReport report;
+        ASSERT_TRUE( ImportScene( context, importer, "Assets/Hero.prefab", scene, report ) );
+        const Int32 hero = scene.FindNode( "Hero" );
+        ASSERT_TRUE( hero >= 0 );
+        if ( hero >= 0 )
+        {
+            const CORE::CDataNode* animator = scene.nodes[ hero ].extras.FindChild( "animator" );
+            ASSERT_TRUE( GUCEF_NULL != animator );
+            if ( GUCEF_NULL != animator )
+            {
+                // the controller is named by its m_Name, in the folder of its file
+                ASSERT_TRUE( CAssetAnimationGraphExporter::PredictGraphPath( CORE::CString::Empty, "Assets/Controllers/Hero Controller.controller", "Locomotion" ) ==
+                             animator->GetAttributeValueOrChildValueByName( "animationGraph" ).AsString() );
+                ASSERT_TRUE( animator->GetAttributeValueOrChildValueByName( "animationGraph" ).AsString().EndsWith( ".animgraphs/Locomotion.animgraph.json" ) );
+                ASSERT_TRUE( animator->GetAttributeValueOrChildValueByName( "applyRootMotion" ).AsBool( false, true ) );
+                ASSERT_TRUE( 1 == animator->GetAttributeValueOrChildValueByName( "cullingMode" ).AsInt32( 0, true ) );
+            }
+        }
+        bool dependsOnController = false;
+        for ( size_t r=0; r<scene.references.size(); ++r )
+            if ( scene.references[ r ].target.EndsWith( "Hero Controller.controller" ) )
+                dependsOnController = true;
+        ASSERT_TRUE( dependsOnController );
     }
     catch ( ... )
     {

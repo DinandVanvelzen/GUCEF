@@ -125,6 +125,7 @@ class GUCEF_ASSETPLUGIN_GLTF_EXPORT_CPP CGltfSceneWriter
     void WriteAsset( void );
     void WriteScenes( void );
     void WriteNodes( void );
+    void WriteInstanceBatch( UInt32 batchIndex );    /**< the extension GUCEF_instance_batch of the node of the batch, as a member of the open "extensions" object */
     void WriteNodeTransform( const ASSETCONVERTER::CAssetNode& node );
     void WriteMeshes( void );
     bool WritePrimitive( const ASSETCONVERTER::CAssetSubMesh& subMesh, UInt32 morphTargetCount );

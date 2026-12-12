@@ -17,7 +17,9 @@ if (LINUX32)
   set( PLATFORM_HEADER_FILES 
     include/TestGltfAnimation.h
     include/TestGltfCli.h
+    include/TestGltfEnvironment.h
     include/TestGltfImport.h
+    include/TestGltfInstanceBatch.h
     include/TestGltfRoundTrip.h
     include/TestGltfScenes.h
     include/TestGltfSupport.h
@@ -29,7 +31,9 @@ if (LINUX32)
   set( PLATFORM_SOURCE_FILES 
     src/TestGltfAnimation.cpp
     src/TestGltfCli.cpp
+    src/TestGltfEnvironment.cpp
     src/TestGltfImport.cpp
+    src/TestGltfInstanceBatch.cpp
     src/TestGltfRoundTrip.cpp
     src/TestGltfScenes.cpp
     src/TestGltfSupport.cpp
@@ -43,7 +47,9 @@ elseif (LINUX64)
   set( PLATFORM_HEADER_FILES 
     include/TestGltfAnimation.h
     include/TestGltfCli.h
+    include/TestGltfEnvironment.h
     include/TestGltfImport.h
+    include/TestGltfInstanceBatch.h
     include/TestGltfRoundTrip.h
     include/TestGltfScenes.h
     include/TestGltfSupport.h
@@ -55,7 +61,9 @@ elseif (LINUX64)
   set( PLATFORM_SOURCE_FILES 
     src/TestGltfAnimation.cpp
     src/TestGltfCli.cpp
+    src/TestGltfEnvironment.cpp
     src/TestGltfImport.cpp
+    src/TestGltfInstanceBatch.cpp
     src/TestGltfRoundTrip.cpp
     src/TestGltfScenes.cpp
     src/TestGltfSupport.cpp
@@ -69,7 +77,9 @@ elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
     include/TestGltfAnimation.h
     include/TestGltfCli.h
+    include/TestGltfEnvironment.h
     include/TestGltfImport.h
+    include/TestGltfInstanceBatch.h
     include/TestGltfRoundTrip.h
     include/TestGltfScenes.h
     include/TestGltfSupport.h
@@ -81,7 +91,9 @@ elseif (WIN32)
   set( PLATFORM_SOURCE_FILES 
     src/TestGltfAnimation.cpp
     src/TestGltfCli.cpp
+    src/TestGltfEnvironment.cpp
     src/TestGltfImport.cpp
+    src/TestGltfInstanceBatch.cpp
     src/TestGltfRoundTrip.cpp
     src/TestGltfScenes.cpp
     src/TestGltfSupport.cpp
@@ -95,7 +107,9 @@ elseif (WIN64)
   set( PLATFORM_HEADER_FILES 
     include/TestGltfAnimation.h
     include/TestGltfCli.h
+    include/TestGltfEnvironment.h
     include/TestGltfImport.h
+    include/TestGltfInstanceBatch.h
     include/TestGltfRoundTrip.h
     include/TestGltfScenes.h
     include/TestGltfSupport.h
@@ -107,7 +121,9 @@ elseif (WIN64)
   set( PLATFORM_SOURCE_FILES 
     src/TestGltfAnimation.cpp
     src/TestGltfCli.cpp
+    src/TestGltfEnvironment.cpp
     src/TestGltfImport.cpp
+    src/TestGltfInstanceBatch.cpp
     src/TestGltfRoundTrip.cpp
     src/TestGltfScenes.cpp
     src/TestGltfSupport.cpp

@@ -40,6 +40,8 @@
 
 #include "TestGltfSupport.h"
 #include "TestGltfRoundTrip.h"
+#include "TestGltfInstanceBatch.h"
+#include "TestGltfEnvironment.h"
 #include "TestGltfImport.h"
 #include "TestGltfCli.h"
 #include "TestGltfAnimation.h"
@@ -99,6 +101,8 @@ GUCEF_OSMAIN_BEGIN
         if ( ready )
         {
             PerformGltfRoundTripTests();
+            PerformGltfInstanceBatchTests();
+            PerformGltfEnvironmentTests();
             PerformGltfImportTests();
             PerformGltfAnimationTests();
             PerformGltfCliTests();

@@ -69,6 +69,7 @@ const char* const GuidConvex = "e1000000000000000000000000000001";
 const char* const GuidScene = "f0000000000000000000000000000003";
 const char* const GuidAnim = "f0000000000000000000000000000004";
 const char* const GuidNewPrefab = "f0000000000000000000000000000005";
+const char* const GuidMorphPrefab = "f00000000000000000000000000000a1";
 const char* const GuidCrateModel = "b0000000000000000000000000000005";
 const char* const GuidPairModel = "b0000000000000000000000000000006";
 const char* const GuidCratePrefab = "f0000000000000000000000000000006";
@@ -552,6 +553,18 @@ BuildTestProject( CTestUnityProject& project )
     newHouse += MeshFilter( "3300000", "100000", ModelMesh( "-2345678901234567890", GuidHouseNew ) );
     newHouse += MeshRenderer( "2300000", "100000", MaterialRef( GuidStandard ) );
     project.AddText( "Assets/Prefabs/NewHouse.prefab", GuidNewPrefab, newHouse, MakeMeta( GuidNewPrefab, "NativeFormatImporter:\n  userData: \n" ) );
+
+    // a prefab with a SkinnedMeshRenderer that has blend shape weights in percent: 25 and 0, and one that has all zero
+    TText morph = YamlHeader;
+    morph += OldGameObject( "100000", "Face", "4:400000 137:13700000" );
+    morph += OldGameObject( "100002", "Calm", "4:400002 137:13700002" );
+    morph += OldTransform( "400000", "100000", "{x: 0, y: 0, z: 0}", "0", "" );
+    morph += OldTransform( "400002", "100002", "{x: 1, y: 0, z: 0}", "0", "" );
+    for ( int s=0; s<2; ++s )
+        morph += TText( "--- !u!137 &" ) + ( 0 == s ? "13700000" : "13700002" ) + "\nSkinnedMeshRenderer:\n  m_ObjectHideFlags: 1\n  m_PrefabParentObject: {fileID: 0}\n  m_PrefabInternal: {fileID: 100100000}\n"
+                 "  m_GameObject: {fileID: " + ( 0 == s ? "100000" : "100002" ) + "}\n  m_Enabled: 1\n  m_Materials:\n" + MaterialRef( GuidStandard ) +
+                 "  m_Mesh: " + ModelMesh( "4300000", GuidMover ) + "\n  m_Bones: []\n  m_BlendShapeWeights:\n" + ( 0 == s ? "  - 25\n  - 0\n" : "  - 0\n  - 0\n" );
+    project.AddText( "Assets/Prefabs/Morph.prefab", GuidMorphPrefab, morph, MakeMeta( GuidMorphPrefab, "NativeFormatImporter:\n  userData: \n" ) );
 
     // the newer prefab: a prefab instance of the house with modifications, a removed component and an added child
     const TText target = ", guid: " + TText( GuidHousePrefab ) + ", type: 3}";

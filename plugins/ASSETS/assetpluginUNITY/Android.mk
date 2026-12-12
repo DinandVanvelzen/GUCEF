@@ -24,6 +24,8 @@ LOCAL_MODULE_FILENAME := libassetpluginUNITY
 LOCAL_SRC_FILES := \
   src/assetpluginUNITY.cpp \
   src/assetpluginUNITY_CUnityAnimationClipReader.cpp \
+  src/assetpluginUNITY_CUnityAnimatorController.cpp \
+  src/assetpluginUNITY_CUnityAnimatorControllerReader.cpp \
   src/assetpluginUNITY_CUnityBuiltins.cpp \
   src/assetpluginUNITY_CUnityClipAnimation.cpp \
   src/assetpluginUNITY_CUnityHumanoidFacts.cpp \

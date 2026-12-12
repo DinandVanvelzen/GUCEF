@@ -64,6 +64,7 @@ files( {
   "include/assetpluginFBX_CFbxAnimationReader.h",
   "include/assetpluginFBX_CFbxDocument.h",
   "include/assetpluginFBX_CFbxImporter.h",
+  "include/assetpluginFBX_CFbxInBetweenWeights.h",
   "include/assetpluginFBX_CFbxMaterialReader.h",
   "include/assetpluginFBX_CFbxMeshReader.h",
   "include/assetpluginFBX_CFbxSceneReader.h",
@@ -80,6 +81,7 @@ files( {
   "src/assetpluginFBX_CFbxAnimationReader.cpp",
   "src/assetpluginFBX_CFbxDocument.cpp",
   "src/assetpluginFBX_CFbxImporter.cpp",
+  "src/assetpluginFBX_CFbxInBetweenWeights.cpp",
   "src/assetpluginFBX_CFbxMaterialReader.cpp",
   "src/assetpluginFBX_CFbxMeshReader.cpp",
   "src/assetpluginFBX_CFbxSceneReader.cpp"

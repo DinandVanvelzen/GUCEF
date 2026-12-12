@@ -291,6 +291,8 @@ BuildFullScene( CAssetScene& scene, const CORE::CString& name )
     scene.nodes[ body ].mesh = 0;
     scene.nodes[ body ].skin = 0;
     scene.nodes[ prop ].mesh = 1;
+    scene.nodes[ prop ].morphWeights.push_back( 0.3f );
+    scene.nodes[ prop ].morphWeights.push_back( 0.7f );
     scene.nodes[ level0 ].mesh = 2;
     scene.nodes[ level1 ].mesh = 2;
     scene.nodes[ level2 ].mesh = 2;
@@ -372,6 +374,15 @@ BuildFullScene( CAssetScene& scene, const CORE::CString& name )
         breathe.times.push_back( 0.0f ); breathe.times.push_back( 3.0f );
         Append( breathe.values, 1.0f, 1.0f, 1.0f ); Append( breathe.values, 1.0f, 1.05f, 1.0f );
         idle.channels.push_back( breathe );
+
+        CAssetAnimationChannel named;
+        named.targetNode = spine;
+        named.path = ANIMATIONPATH_WEIGHTS;
+        named.interpolation = ANIMATIONINTERPOLATION_STEP;
+        named.targetNames.push_back( "Smile" );
+        named.times.push_back( 0.0f ); named.times.push_back( 1.5f );
+        named.values.push_back( 0.0f ); named.values.push_back( 0.75f );
+        idle.channels.push_back( named );
         scene.animations.push_back( idle );
     }
 
@@ -513,6 +524,7 @@ CompareScenes( const CAssetScene& a, const CAssetScene& b, CORE::CString& proble
         CHECK( SameTransform( x.transform, y.transform ), "node transform" + at );
         CHECK( x.mesh == y.mesh && x.skin == y.skin && x.light == y.light && x.lodGroup == y.lodGroup, "node references" + at );
         CHECK( x.prefabInstance == y.prefabInstance, "node prefab instance" + at );
+        CHECK( SameFloats( x.morphWeights, y.morphWeights, 0.0f ), "node morph weights" + at );
         CHECK( CCanonicalJson::ToJson( x.extras ) == CCanonicalJson::ToJson( y.extras ), "node extras" + at );
         CHECK( x.colliders.size() == y.colliders.size(), "collider count" + at );
         for ( size_t c=0; c<x.colliders.size(); ++c )
@@ -590,6 +602,7 @@ CompareScenes( const CAssetScene& a, const CAssetScene& b, CORE::CString& proble
             CHECK( x.channels[ c ].targetNode == y.channels[ c ].targetNode && x.channels[ c ].path == y.channels[ c ].path && x.channels[ c ].interpolation == y.channels[ c ].interpolation, "channel kind" + at );
             CHECK( SameFloats( x.channels[ c ].times, y.channels[ c ].times, 1e-6f ), "channel times" + at );
             CHECK( SameFloats( x.channels[ c ].values, y.channels[ c ].values, 1e-6f ), "channel values" + at );
+            CHECK( x.channels[ c ].targetNames == y.channels[ c ].targetNames, "channel target names" + at );
         }
     }
 

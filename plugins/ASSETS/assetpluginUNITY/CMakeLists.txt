@@ -14,6 +14,8 @@
 set( HEADER_FILES 
   include/assetpluginUNITY.h
   include/assetpluginUNITY_CUnityAnimationClipReader.h
+  include/assetpluginUNITY_CUnityAnimatorController.h
+  include/assetpluginUNITY_CUnityAnimatorControllerReader.h
   include/assetpluginUNITY_CUnityBuiltins.h
   include/assetpluginUNITY_CUnityClipAnimation.h
   include/assetpluginUNITY_CUnityHumanoidFacts.h
@@ -38,6 +40,8 @@ set( HEADER_FILES
 set( SOURCE_FILES 
   src/assetpluginUNITY.cpp
   src/assetpluginUNITY_CUnityAnimationClipReader.cpp
+  src/assetpluginUNITY_CUnityAnimatorController.cpp
+  src/assetpluginUNITY_CUnityAnimatorControllerReader.cpp
   src/assetpluginUNITY_CUnityBuiltins.cpp
   src/assetpluginUNITY_CUnityClipAnimation.cpp
   src/assetpluginUNITY_CUnityHumanoidFacts.cpp

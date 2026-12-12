@@ -101,6 +101,7 @@ class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityMeta
     Int32 materialImportMode;           /**< -1 when absent */
     bool addColliders;
     TFloat32Vector lodScreenPercentages; /**< meshes.lODScreenPercentages: the screen relative height per level of the LOD group Unity makes for nodes named <name>_LOD<n>; empty: Unity's defaults */
+    bool importBlendShapes;             /**< importBlendShapes of the model importer (meshes section): false drops the morph targets and their weight curves */
     bool importAnimation;
     Int32 animationType;                /**< 0 none, 1 legacy, 2 generic, 3 humanoid */
     TClipVector clips;

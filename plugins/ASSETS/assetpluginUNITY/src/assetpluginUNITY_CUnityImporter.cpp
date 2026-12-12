@@ -92,6 +92,11 @@
 #define GUCEF_ASSETPLUGIN_UNITY_CUNITYHUMANOIDFACTS_H
 #endif /* GUCEF_ASSETPLUGIN_UNITY_CUNITYHUMANOIDFACTS_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNITY_CUNITYANIMATORCONTROLLERREADER_H
+#include "assetpluginUNITY_CUnityAnimatorControllerReader.h"
+#define GUCEF_ASSETPLUGIN_UNITY_CUNITYANIMATORCONTROLLERREADER_H
+#endif /* GUCEF_ASSETPLUGIN_UNITY_CUNITYANIMATORCONTROLLERREADER_H ? */
+
 #include "assetpluginUNITY_CUnityImporter.h"
 
 /*-------------------------------------------------------------------------//
@@ -173,7 +178,8 @@ CUnityImporter::GetVersion( void ) const
     // 3: records the normalized relations of the GUIDs it resolves (materials, textures, meshes, nested prefabs, clips, shaders,
     //    scripts, audio clips), the GUIDs that are not in the package kept unresolved
     // 4: keeps the muscle space curves of humanoid clips and the avatar description of humanoid models in the rig facts
-    return 4;
+    // 5: converts AnimatorControllers and AnimatorOverrideControllers into animation graphs
+    return 5;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -195,7 +201,7 @@ CUnityImporter::CanImport( const CORE::CString& vfsPath, ASSETCONVERTER::CAssetP
 {GUCEF_TRACE;
 
     const CORE::CString extension = ASSETCONVERTER::CVfsPaths::ExtensionOf( vfsPath );
-    if ( "prefab" == extension || "anim" == extension )
+    if ( "prefab" == extension || "anim" == extension || "controller" == extension || "overridecontroller" == extension )
         return true;
     if ( "unity" == extension )
         return GetPackRule( context, "importScenes", true );
@@ -514,6 +520,16 @@ CUnityImporter::Import( const CORE::CString& vfsPath, ASSETCONVERTER::CAssetPack
     {
         CUnityAnimationClipReader clips( project );
         ok = clips.ReadAsset( vfsPath );
+    }
+    else
+    if ( "controller" == extension || "overridecontroller" == extension )
+    {
+        CUnityAnimatorControllerReader controllers( project );
+        CUnityAnimatorController controller;
+        ASSETCONVERTER::CAssetAnimationGraph graph;
+        ok = controllers.ReadAsset( vfsPath, controller ) && controllers.BuildGraph( controller, graph );
+        if ( ok )
+            out.animationGraphs.push_back( graph );
     }
     else
     if ( CUnityModel::IsModelExtension( extension ) )

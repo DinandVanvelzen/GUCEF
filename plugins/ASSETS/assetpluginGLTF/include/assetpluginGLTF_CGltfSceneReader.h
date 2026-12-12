@@ -112,6 +112,7 @@ class GUCEF_ASSETPLUGIN_GLTF_EXPORT_CPP CGltfSceneReader
     void ReadMorphTargets( const cgltf_mesh& mesh, const cgltf_primitive& primitive, ASSETCONVERTER::CAssetSubMesh& subMesh );
     void ReadLights( void );
     void ReadNodes( void );
+    void ReadInstanceBatch( const CORE::CDataNode& extension, UInt32 node );    /**< the transforms of the batch in the extension GUCEF_instance_batch of a node */
     void ReadSkins( void );
     void ReadAnimations( void );
     void ReadLodGroups( void );

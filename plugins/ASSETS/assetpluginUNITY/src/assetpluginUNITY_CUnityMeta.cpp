@@ -63,6 +63,7 @@ CUnityMeta::CUnityMeta( void )
     , materialSearch( 1 )
     , materialImportMode( -1 )
     , addColliders( false )
+    , importBlendShapes( true )
     , importAnimation( true )
     , animationType( 0 )
     , clips()
@@ -212,6 +213,7 @@ CUnityMeta::Read( const CORE::CDataNode& mapping )
         useFileUnits = CUnityYamlReader::GetBool( *meshes, "useFileUnits", true );
         addColliders = CUnityYamlReader::GetBool( *meshes, "addColliders", false );
         bakeAxisConversion = CUnityYamlReader::GetBool( *meshes, "bakeAxisConversion", false );
+        importBlendShapes = CUnityYamlReader::GetBool( *meshes, "importBlendShapes", true );
         CUnityYamlReader::TNodeList percentages;
         CUnityYamlReader::GetItems( meshes->FindChild( "lODScreenPercentages" ), percentages );
         for ( size_t p=0; p<percentages.size(); ++p )
@@ -243,6 +245,8 @@ CUnityMeta::Read( const CORE::CDataNode& mapping )
         materialImportMode = CUnityYamlReader::GetInt32( *importer, "materialImportMode", -1 );
     if ( materialImportMode == 0 )
         importMaterials = false;
+    if ( CUnityYamlReader::HasScalar( *importer, "importBlendShapes" ) )
+        importBlendShapes = CUnityYamlReader::GetBool( *importer, "importBlendShapes", true );
     importAnimation = CUnityYamlReader::GetBool( *importer, "importAnimation", true );
     animationType = CUnityYamlReader::GetInt32( *importer, "animationType", 0 );
     const CORE::CDataNode* animations = importer->FindChild( "animations" );

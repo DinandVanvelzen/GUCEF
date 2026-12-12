@@ -269,6 +269,50 @@ ImportPrefab( const CORE::CString& folder, const CORE::CString& assetPath, CAsse
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+/** The guid of a material of the legacy built-in shader test: 06 and up */
+TText
+LegacyGuid( UInt32 index )
+{
+    static const char* const digits = "0123456789abcdef";
+    TText guid = "a100000000000000000000000000000";
+    guid += digits[ index & 15 ];
+    return guid;
+}
+
+const char* const GuidLegacyPrefab = "a1000000000000000000000000000010";
+
+/** A material of a built-in shader by file ID with the floats and colours given as YAML list entries */
+TText
+LegacyMaterial( const char* name, int shaderId, const TText& floats, const TText& colours )
+{
+    return "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!21 &2100000\nMaterial:\n  serializedVersion: 6\n  m_Name: " + TText( name ) + "\n"
+           "  m_Shader: {fileID: " + CORE::Int32ToString( shaderId ) + ", guid: 0000000000000000f000000000000000, type: 0}\n  m_ShaderKeywords: \n  m_SavedProperties:\n"
+           "    serializedVersion: 3\n    m_TexEnvs: []\n    m_Floats:\n" + floats + "    m_Colors:\n" + colours;
+}
+
+/** Seven systems, each with the legacy material of the same index (GUIDs from LegacyGuid( 6 )) */
+TText
+LegacyPrefab( void )
+{
+    static const char* const names[ 7 ] = { "Soft", "Birds", "Smoke", "Dark", "Minus", "Cut", "Odd" };
+    TText children;
+    for ( UInt32 n=1; n<7; ++n )
+        children += "  - {fileID: " + CORE::UInt32ToString( 400001 + n ) + "}\n";
+    TText text = "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n";
+    for ( UInt32 n=0; n<7; ++n )
+    {
+        const TText object = CORE::UInt32ToString( 100001 + n );
+        const TText transform = CORE::UInt32ToString( 400001 + n );
+        const TText system = CORE::UInt32ToString( 198000001 + n );
+        const TText renderer = CORE::UInt32ToString( 199000001 + n );
+        text += GameObject( object.C_String(), names[ n ], transform.C_String(), system.C_String(), renderer.C_String() );
+        text += 0 == n ? Transform( transform.C_String(), object.C_String(), "0", children ) : Transform( transform.C_String(), object.C_String(), "400001", "" );
+        text += SmallSystem( system.C_String(), object.C_String() );
+        text += Renderer( renderer.C_String(), object.C_String(), 0, 0, "{fileID: 2100000, guid: " + LegacyGuid( 6 + n ) + ", type: 2}" );
+    }
+    return text;
+}
+
 void
 PerformUnityParticleTests( void )
 {GUCEF_TRACE;
@@ -452,6 +496,82 @@ PerformUnityParticleTests( void )
         const CAssetParticleSystem& ribbon = scene.particleSystems[ scene.nodes[ ribbonNode ].particleSystem ];
         ASSERT_TRUE( PARTICLERENDER_RIBBON == ribbon.renderer.mode && !ribbon.trails.enabled && ribbon.renderer.material >= 0 );
         ASSERT_TRUE( 0 == CountItems( report, REPORTITEM_APPROXIMATION, "ribbon through the particles" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+    GUCEF_TESTFW_TESTCASE( "Particles: the built-in legacy particle shaders by their table: blend, tint and lighting, whatever left-over properties the material holds" )
+    try
+    {
+        MakeWorkFolder( "unitylegacy" );
+        CTestUnityProject project;
+        const TText meta = "NativeFormatImporter:\n  mainObjectFileID: 2100000\n  userData: \n";
+        const TText grey = "{r: 0.25, g: 0.25, b: 0.25, a: 0.25}";
+        project.AddText( "Assets/Materials/Soft.mat", LegacyGuid( 6 ), LegacyMaterial( "Soft", 202, "    - _SrcBlend: 1\n    - _DstBlend: 10\n    - _InvFade: 1\n",
+                         "    - _TintColor: {r: 0.1, g: 0.1, b: 0.1, a: 0.1}\n    - _BaseColor: {r: 0.2, g: 0.2, b: 0.2, a: 1}\n" ), MakeMeta( LegacyGuid( 6 ), meta ) );
+        project.AddText( "Assets/Materials/Birds.mat", LegacyGuid( 7 ), LegacyMaterial( "Birds", 203, "    - _SrcBlend: 1\n    - _DstBlend: 0\n",
+                         "    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}\n    - _TintColor: {r: 0.5, g: 0.25, b: 0.5, a: 0.5}\n" ), MakeMeta( LegacyGuid( 7 ), meta ) );
+        project.AddText( "Assets/Materials/Smoke.mat", LegacyGuid( 8 ), LegacyMaterial( "Smoke", 208, "",
+                         "    - _EmisColor: {r: 0.2, g: 0.2, b: 0.2, a: 0}\n    - _TintColor: {r: 0.25, g: 0.25, b: 0.25, a: 0.25}\n" ), MakeMeta( LegacyGuid( 8 ), meta ) );
+        project.AddText( "Assets/Materials/Dark.mat", LegacyGuid( 9 ), LegacyMaterial( "Dark", 10723, "", "    - _TintColor: " + grey + "\n" ), MakeMeta( LegacyGuid( 9 ), meta ) );
+        project.AddText( "Assets/Materials/Minus.mat", LegacyGuid( 10 ), LegacyMaterial( "Minus", 211, "    - _Mode: 5\n    - _SrcBlend: 5\n    - _DstBlend: 1\n",
+                         "    - _Color: {r: 1, g: 0.5, b: 1, a: 1}\n" ), MakeMeta( LegacyGuid( 10 ), meta ) );
+        project.AddText( "Assets/Materials/Cut.mat", LegacyGuid( 11 ), LegacyMaterial( "Cut", 211, "    - _Mode: 1\n    - _Cutoff: 0.4\n", "" ), MakeMeta( LegacyGuid( 11 ), meta ) );
+        project.AddText( "Assets/Materials/Odd.mat", LegacyGuid( 12 ), LegacyMaterial( "Odd", 204, "    - _SrcBlend: 1\n    - _DstBlend: 0\n", "" ), MakeMeta( LegacyGuid( 12 ), meta ) );
+        project.AddText( "Assets/Prefabs/Legacy.prefab", GuidLegacyPrefab, LegacyPrefab(), MakeMeta( GuidLegacyPrefab, "PrefabImporter:\n  userData: \n" ) );
+        REQUIRE( project.WriteFolder( WorkDiskPath( "unitylegacy/project" ) ) );
+
+        CAssetScene scene;
+        CConversionReport report;
+        REQUIRE( ImportPrefab( "/work/unitylegacy/project", "Assets/Prefabs/Legacy.prefab", scene, report ) );
+        REQUIRE( 7 == scene.particleSystems.size() );
+        ASSERT_TRUE( 1 == CountItems( report, REPORTITEM_WARNING, "unknown built-in shader" ) );
+        ASSERT_TRUE( CountItems( report, REPORTITEM_APPROXIMATION, "not named in the package" ) >= 1 );
+        ASSERT_TRUE( CountItems( report, REPORTITEM_APPROXIMATION, "soft additive" ) >= 1 );
+        ASSERT_TRUE( CountItems( report, REPORTITEM_APPROXIMATION, "fades the colour to white" ) >= 1 );
+
+        const char* const names[ 7 ] = { "Soft", "Birds", "Smoke", "Dark", "Minus", "Cut", "Odd" };
+        const CAssetParticleSystem* systems[ 7 ];
+        const CAssetMaterial* materials[ 7 ];
+        for ( UInt32 n=0; n<7; ++n )
+        {
+            const Int32 node = FindNode( scene, names[ n ] );
+            REQUIRE( node >= 0 && scene.nodes[ node ].particleSystem >= 0 );
+            systems[ n ] = &scene.particleSystems[ scene.nodes[ node ].particleSystem ];
+            REQUIRE( systems[ n ]->renderer.material >= 0 );
+            materials[ n ] = &scene.materials[ systems[ n ]->renderer.material ];
+        }
+
+        // Additive (Soft): its own blend, no tint property, whatever the left-over HDRP properties say
+        ASSERT_TRUE( PARTICLEBLEND_SOFTADDITIVE == systems[ 0 ]->renderer.blendMode && !systems[ 0 ]->renderer.lit && !systems[ 0 ]->renderer.softParticles );
+        ASSERT_TRUE( Near( 1.0f, systems[ 0 ]->renderer.tint[ 0 ] ) && Near( 1.0f, systems[ 0 ]->renderer.tint[ 3 ] ) );
+        ASSERT_TRUE( "Legacy Shaders/Particles/Additive (Soft)" == materials[ 0 ]->source.shaderName && materials[ 0 ]->unlit && ALPHAMODE_BLEND == materials[ 0 ]->alphaMode && materials[ 0 ]->doubleSided );
+        ASSERT_TRUE( Near( 1.0f, materials[ 0 ]->baseColorFactor[ 0 ] ) && Near( 1.0f, materials[ 0 ]->baseColorFactor[ 3 ] ) );
+        ASSERT_TRUE( "builtinParticle" == materials[ 0 ]->source.properties.GetAttributeValue( "shaderKind" ).AsString() );
+
+        // Alpha Blended: _TintColor doubled
+        ASSERT_TRUE( PARTICLEBLEND_ALPHA == systems[ 1 ]->renderer.blendMode );
+        ASSERT_TRUE( Near( 1.0f, systems[ 1 ]->renderer.tint[ 0 ] ) && Near( 0.5f, systems[ 1 ]->renderer.tint[ 1 ] ) && Near( 1.0f, systems[ 1 ]->renderer.tint[ 2 ] ) && Near( 1.0f, systems[ 1 ]->renderer.tint[ 3 ] ) );
+        ASSERT_TRUE( Near( 1.0f, materials[ 1 ]->baseColorFactor[ 0 ] ) && Near( 0.2140f, materials[ 1 ]->baseColorFactor[ 1 ], 1e-3f ) && Near( 1.0f, materials[ 1 ]->baseColorFactor[ 3 ] ) );
+
+        // VertexLit Blended: lit, the emission colour, no tint
+        ASSERT_TRUE( PARTICLEBLEND_ALPHA == systems[ 2 ]->renderer.blendMode && systems[ 2 ]->renderer.lit );
+        ASSERT_TRUE( Near( 1.0f, systems[ 2 ]->renderer.tint[ 0 ] ) && Near( 1.0f, systems[ 2 ]->renderer.tint[ 3 ] ) );
+        ASSERT_TRUE( !materials[ 2 ]->unlit && Near( 0.0331f, materials[ 2 ]->emissiveFactor[ 0 ], 1e-3f ) );
+
+        // Mobile Multiply
+        ASSERT_TRUE( PARTICLEBLEND_MULTIPLY == systems[ 3 ]->renderer.blendMode && Near( 1.0f, systems[ 3 ]->renderer.tint[ 0 ] ) );
+
+        // Particles/Standard Unlit: the blend from _Mode
+        ASSERT_TRUE( PARTICLEBLEND_SUBTRACT == systems[ 4 ]->renderer.blendMode && Near( 1.0f, systems[ 4 ]->renderer.tint[ 0 ] ) && Near( 0.5f, systems[ 4 ]->renderer.tint[ 1 ] ) );
+        ASSERT_TRUE( ALPHAMODE_BLEND == materials[ 4 ]->alphaMode );
+        ASSERT_TRUE( PARTICLEBLEND_OPAQUE == systems[ 5 ]->renderer.blendMode && Near( 0.4f, systems[ 5 ]->renderer.alphaCutoff ) );
+        ASSERT_TRUE( ALPHAMODE_MASK == materials[ 5 ]->alphaMode && Near( 0.4f, materials[ 5 ]->alphaCutoff ) );
+
+        // an ID the table does not hold keeps the generic path
+        ASSERT_TRUE( PARTICLEBLEND_ALPHA == systems[ 6 ]->renderer.blendMode );
     }
     catch ( ... )
     {

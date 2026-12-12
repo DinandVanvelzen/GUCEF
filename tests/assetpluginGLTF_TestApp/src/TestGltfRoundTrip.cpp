@@ -421,6 +421,85 @@ PerformGltfRoundTripTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Round trip: node weights and weights by name are written only when the scene has them" )
+    try
+    {
+        MakeWorkFolder( "mw" );
+        CAssetScene plain;
+        BuildTriangleScene( plain, "plain" );
+        CConversionReport report;
+        CAssetScene result;
+        ASSERT_TRUE( RoundTrip( plain, "work/mw/plain", result, report ) );
+        const CORE::CString plainText = ReadVfsText( "work/mw/plain/plain.gltf" );
+        ASSERT_TRUE( plainText.HasSubstr( "\"weights\"" ) < 0 && plainText.HasSubstr( "namedWeights" ) < 0 );
+
+        CAssetScene source;
+        BuildFullScene( source, "full" );
+        ASSERT_TRUE( RoundTrip( source, "work/mw/full", result, report ) );
+        const CORE::CString fullText = ReadVfsText( "work/mw/full/full.gltf" );
+        ASSERT_TRUE( fullText.HasSubstr( "namedWeights" ) >= 0 && fullText.HasSubstr( "\"Smile\"" ) >= 0 );
+        bool found = false;
+        for ( size_t n=0; n<result.nodes.size(); ++n )
+            if ( 2 == result.nodes[ n ].morphWeights.size() )
+            {
+                found = true;
+                ASSERT_TRUE( 0.3f == result.nodes[ n ].morphWeights[ 0 ] && 0.7f == result.nodes[ n ].morphWeights[ 1 ] );
+            }
+        ASSERT_TRUE( found );
+        bool named = false;
+        for ( size_t a=0; a<result.animations.size(); ++a )
+            for ( size_t c=0; c<result.animations[ a ].channels.size(); ++c )
+                if ( 1 == result.animations[ a ].channels[ c ].targetNames.size() )
+                    named = "Smile" == result.animations[ a ].channels[ c ].targetNames[ 0 ];
+        ASSERT_TRUE( named );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Round trip: the terrain of a node travels in its extras and the extras of the node keep nothing of it" )
+    try
+    {
+        MakeWorkFolder( "terrain" );
+        CAssetScene source;
+        source.name = "land";
+        source.AddNode( "Root" );
+        source.AddNode( "Sky", 0 );
+        const UInt32 land = source.AddNode( "Land", 0 );
+        source.nodes[ land ].terrain = 0;
+        source.nodes[ land ].extras.SetAttribute( "tag", "ground" );
+        CAssetTerrain terrain;
+        terrain.name = "Hills";
+        terrain.columns = 2;
+        terrain.rows = 2;
+        terrain.heightFile = "hills.r16";
+        source.terrains.push_back( terrain );
+
+        CConversionReport report;
+        CAssetScene result;
+        ASSERT_TRUE( RoundTrip( source, "work/terrain/out", result, report ) );
+        CORE::CString problem;
+        ASSERT_TRUE( ValidateWithCgltf( WorkDiskPath( "terrain/out/land.gltf" ), problem ) );
+        ASSERT_TRUE( 3 == result.nodes.size() );
+        ASSERT_TRUE( -1 == result.nodes[ 0 ].terrain && -1 == result.nodes[ 1 ].terrain && 0 == result.nodes[ 2 ].terrain );
+        ASSERT_TRUE( "ground" == result.nodes[ 2 ].extras.GetAttributeValueOrChildValueByName( "tag" ).AsString() );
+        ASSERT_TRUE( GUCEF_NULL == result.nodes[ 2 ].extras.GetAttribute( "gucefTerrain" ) );
+        ASSERT_TRUE( ReadVfsText( "work/terrain/out/land.gltf" ).HasSubstr( "gucefTerrain" ) >= 0 );
+
+        // a scene without terrains writes no trace of them
+        CAssetScene plain;
+        BuildTriangleScene( plain, "plain" );
+        ASSERT_TRUE( RoundTrip( plain, "work/terrain/plain", result, report ) );
+        ASSERT_TRUE( ReadVfsText( "work/terrain/plain/plain.gltf" ).HasSubstr( "gucefTerrain" ) < 0 );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Determinism: the same scene gives byte-identical files, also after a trip through the importer" )
     try
     {
@@ -444,7 +523,7 @@ PerformGltfRoundTripTests( void )
         const CORE::CString gltfHash = CContentHash::HashFile( "work/det/one/full.gltf" );
         const CORE::CString binHash = CContentHash::HashFile( "work/det/one/full.bin" );
         GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "Golden: full.gltf " << gltfHash << " full.bin " << binHash );
-        ASSERT_TRUE( "28897fa49213143ac6fbdcb1a8522395ad18cd84a35d6761577fc4eb1a212b16" == gltfHash );
+        ASSERT_TRUE( "9a29241534d45872f40338e6c0467f9fa01d5af88f22261b20f2eaf6cbe8dc86" == gltfHash );
         ASSERT_TRUE( "fa0558d083c0a08525e51bf013e61448d24a421d68eeff7b3c5064aab7aef1a3" == binHash );
     }
     catch ( ... )

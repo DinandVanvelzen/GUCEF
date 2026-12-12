@@ -79,6 +79,18 @@ MuscleCurve( const char* attribute, const char* const* keys, UInt32 keyCount )
     return text;
 }
 
+/** A float curve of a SkinnedMeshRenderer (class 137) at the path "Body" */
+CORE::CString
+ShapeCurve( const char* attribute, const char* const* keys, UInt32 keyCount )
+{
+    CORE::CString text = "  - curve:\n      serializedVersion: 2\n      m_Curve:\n";
+    for ( UInt32 k=0; k<keyCount; ++k )
+        text += keys[ k ];
+    text += "      m_PreInfinity: 2\n      m_PostInfinity: 2\n      m_RotationOrder: 4\n    attribute: " + CORE::CString( attribute ) +
+            "\n    path: Body\n    classID: 137\n    script: {fileID: 0}\n";
+    return text;
+}
+
 CORE::CString
 Key( const char* time, const char* value, const char* inSlope, const char* outSlope, const char* weightedMode = "0" )
 {
@@ -158,6 +170,43 @@ PerformUnityHumanoidTests( void )
 {GUCEF_TRACE;
 
     GUCEF_TESTFW_SUITE_SCOPE( "assetpluginUNITY.Humanoid" );
+
+    GUCEF_TESTFW_TESTCASE( "Blend shapes: the SkinnedMeshRenderer curves of a path become one weights channel with target names, values 0..1 at the union of the key times" )
+    try
+    {
+        CORE::CString text = ClipHeader;
+        const CORE::CString smile[ 2 ] = { Key( "0", "0", "100", "100" ), Key( "1", "100", "100", "100" ) };
+        const CORE::CString blink[ 1 ] = { Key( "0", "50", "0", "0" ) };
+        const char* k1[ 2 ] = { smile[ 0 ].C_String(), smile[ 1 ].C_String() };
+        const char* k2[ 1 ] = { blink[ 0 ].C_String() };
+        text += ShapeCurve( "blendShape.Smile", k1, 2 ) + ShapeCurve( "blendShape.Blink", k2, 1 ) + ClipFooter;
+
+        CAssetScene scene;
+        CConversionReport report;
+        CAssetAnimation animation;
+        bool read = false;
+        ASSERT_TRUE( ReadClipText( text, scene, report, animation, read ) );
+        ASSERT_TRUE( read && 1 == animation.channels.size() );
+        ASSERT_TRUE( 0 == CountItems( report, REPORTITEM_SKIPPED, "blendShape" ) );
+        if ( 1 == animation.channels.size() )
+        {
+            const CAssetAnimationChannel& channel = animation.channels[ 0 ];
+            ASSERT_TRUE( ANIMATIONPATH_WEIGHTS == channel.path && ANIMATIONINTERPOLATION_LINEAR == channel.interpolation );
+            ASSERT_TRUE( "Body" == scene.nodes[ channel.targetNode ].name );
+            ASSERT_TRUE( 2 == channel.targetNames.size() && "Smile" == channel.targetNames[ 0 ] && "Blink" == channel.targetNames[ 1 ] );
+            ASSERT_TRUE( 2 == channel.times.size() && 4 == channel.values.size() );
+            if ( 2 == channel.times.size() && 4 == channel.values.size() )
+            {
+                ASSERT_TRUE( Near( channel.times[ 1 ], 1.0f ) );
+                ASSERT_TRUE( Near( channel.values[ 0 ], 0.0f ) && Near( channel.values[ 1 ], 0.5f ) && Near( channel.values[ 2 ], 1.0f ) && Near( channel.values[ 3 ], 0.5f ) );
+            }
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Humanoid: the muscle curves of a clip go to the rig facts with their Hermite keys; a clip of muscle curves only is read" )
     try

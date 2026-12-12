@@ -57,6 +57,9 @@ namespace UNITY {
  *  - humanoid curves of the Animator (muscles, body position and rotation, IK goals) are kept with their Hermite keys
  *    in the rig facts of the scene (CUnityHumanoidFacts) for the clip import, which decodes the muscle space; a clip of
  *    such curves only adds no animation to the scene;
+ *  - the blend shape curves of a SkinnedMeshRenderer (class 137, attribute blendShape.<name>, percent) of one path become
+ *    one weights channel with targetNames, values 0..1, at the union of the key times (steps stay steps; weighted or
+ *    mixed tangents are sampled at the sample rate of the clip);
  *  - curves of other components are reported as not convertible;
  *  - m_AnimationClipSettings gives the time range and the loop flag.
  */
@@ -91,6 +94,10 @@ class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityAnimationClipReader
     static Float32 Evaluate( const TKeyVector& keys, UInt32 component, Float32 time );
 
     UInt32 GetNode( UInt32 rootNode, const CORE::CString& path );
+
+    /** Adds the weights channel of the blend shape curves (in percent) of one node: values in 0..1 per target name, at the union of the key times */
+    void AddWeightsChannel( UInt32 node, const CORE::CString::StringVector& names, const GUCEF::vector< TKeyVector >& curves, Float32 sampleRate,
+                            const CORE::CString& subject, ASSETCONVERTER::CAssetAnimation& animation );
 
     void AddVectorChannel( const TKeyVector& keys, UInt32 node, ASSETCONVERTER::TAnimationPath path, UInt32 components, Float32 sampleRate, const CORE::CString& subject,
                            ASSETCONVERTER::CAssetAnimation& animation );

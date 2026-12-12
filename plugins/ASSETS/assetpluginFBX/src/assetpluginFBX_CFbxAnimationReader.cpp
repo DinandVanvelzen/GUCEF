@@ -26,6 +26,7 @@
 #include <string.h>
 
 #include "assetpluginFBX_CFbxMeshReader.h"
+#include "assetpluginFBX_CFbxInBetweenWeights.h"
 #include "assetpluginFBX_CFbxAnimationReader.h"
 
 /*-------------------------------------------------------------------------//
@@ -229,7 +230,10 @@ CFbxAnimationReader::ReadWeights( const ufbx_anim_stack& stack, const ufbx_baked
             continue;
         GUCEF::vector< const ufbx_blend_channel* > channels;
         CFbxMeshReader::GetBlendChannels( *node.mesh, channels );
-        if ( channels.empty() || m_scene.meshes[ meshIndex ].subMeshes.empty() || m_scene.meshes[ meshIndex ].subMeshes[ 0 ].morphTargets.size() != channels.size() )
+        size_t targetCount = 0;
+        for ( size_t c=0; c<channels.size(); ++c )
+            targetCount += channels[ c ]->keyframes.count;
+        if ( channels.empty() || m_scene.meshes[ meshIndex ].subMeshes.empty() || m_scene.meshes[ meshIndex ].subMeshes[ 0 ].morphTargets.size() != targetCount )
             continue;
 
         // the times of the keys of the animated channels
@@ -256,13 +260,44 @@ CFbxAnimationReader::ReadWeights( const ufbx_anim_stack& stack, const ufbx_baked
         ASSETCONVERTER::CAssetAnimationChannel channel;
         channel.targetNode = (UInt32) m_nodeMap[ n ];
         channel.path = ASSETCONVERTER::ANIMATIONPATH_WEIGHTS;
-        GUCEF::set< double >::const_iterator t = moments.begin();
-        while ( t != moments.end() )
+
+        // the target weights of every channel and its weight at the key times
+        typedef CFbxInBetweenWeights::TFloatVector TFloatVector;
+        GUCEF::vector< TFloatVector > targetWeights( channels.size() );
+        TFloatVector keyTimes;
         {
-            if ( AddTime( channel.times, *t ) )
-                for ( size_t c=0; c<channels.size(); ++c )
-                    channel.values.push_back( (Float32) ufbx_evaluate_blend_weight( stack.anim, channels[ c ], *t + stack.time_begin ) );
-            ++t;
+            GUCEF::set< double >::const_iterator t = moments.begin();
+            while ( t != moments.end() )
+            {
+                AddTime( keyTimes, *t );
+                ++t;
+            }
+        }
+        TFloatVector times = keyTimes;
+        for ( size_t c=0; c<channels.size(); ++c )
+        {
+            for ( size_t k=0; k<channels[ c ]->keyframes.count; ++k )
+                targetWeights[ c ].push_back( (Float32) channels[ c ]->keyframes.data[ k ].target_weight );
+            if ( channels[ c ]->keyframes.count < 2 )
+                continue;
+            TFloatVector sampleWeights;
+            for ( size_t k=0; k<keyTimes.size(); ++k )
+                sampleWeights.push_back( (Float32) ufbx_evaluate_blend_weight( stack.anim, channels[ c ], keyTimes[ k ] + stack.time_begin ) );
+            CFbxInBetweenWeights::AddCrossings( targetWeights[ c ], keyTimes, sampleWeights, times );
+        }
+
+        // the weights of every shape at every time
+        for ( size_t k=0; k<times.size(); ++k )
+        {
+            if ( !AddTime( channel.times, times[ k ] ) )
+                continue;
+            for ( size_t c=0; c<channels.size(); ++c )
+            {
+                const Float32 weight = (Float32) ufbx_evaluate_blend_weight( stack.anim, channels[ c ], times[ k ] + stack.time_begin );
+                TFloatVector shapeWeights;
+                CFbxInBetweenWeights::Map( targetWeights[ c ], weight, shapeWeights );
+                channel.values.insert( channel.values.end(), shapeWeights.begin(), shapeWeights.end() );
+            }
         }
         animation.channels.push_back( channel );
     }

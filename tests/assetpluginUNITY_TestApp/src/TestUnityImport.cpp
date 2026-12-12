@@ -35,7 +35,11 @@
 #include "assetpluginUNITY_CUnityProject.h"
 #include "assetpluginUNITY_CUnityHumanoidFacts.h"
 #include "assetpluginUNITY_CUnityModel.h"
+#include "AssetConverterLib_CAssetPackContext.h"
+#include "AssetConverterLib_CAssetMorphTarget.h"
 #include "assetpluginUNITY_CUnityBuiltins.h"
+#include "AssetConverterLib_CAssetAnimationGraphExporter.h"
+#include "AssetConverterLib_CAssetAnimationGraph.h"
 
 #include "TestUnitySupport.h"
 #include "TestUnityContent.h"
@@ -268,6 +272,8 @@ TestUnityPackRecogniser( void )
     GUCEF_TESTFW_TESTCASE_END
 }
 
+
+void PerformUnityAnimatorControllerTests( void );
 
 void
 PerformUnityImportTests( void )
@@ -804,6 +810,82 @@ PerformUnityImportTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Blend shapes: the weights of a SkinnedMeshRenderer in percent become the morph weights of its node, all zero leaves them empty" )
+    try
+    {
+        CAssetScene scene;
+        CConversionReport report;
+        ASSERT_TRUE( ImportAsset( true, "Assets/Prefabs/Morph.prefab", scene, report ) );
+        const Int32 face = scene.FindNode( "Face" );
+        const Int32 calm = scene.FindNode( "Calm" );
+        ASSERT_TRUE( face >= 0 && calm >= 0 );
+        if ( face >= 0 && calm >= 0 )
+        {
+            ASSERT_TRUE( 2 == scene.nodes[ face ].morphWeights.size() );
+            if ( 2 == scene.nodes[ face ].morphWeights.size() )
+                ASSERT_TRUE( Near( scene.nodes[ face ].morphWeights[ 0 ], 0.25f ) && Near( scene.nodes[ face ].morphWeights[ 1 ], 0.0f ) );
+            ASSERT_TRUE( scene.nodes[ calm ].morphWeights.empty() );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Blend shapes: importBlendShapes 0 of the .meta file drops the morph targets and the weights channels, 1 keeps them" )
+    try
+    {
+        for ( int import=0; import<2; ++import )
+        {
+            CUnityModel model;
+            CORE::CString problem;
+            ASSERT_TRUE( model.meta.Parse( "fileFormatVersion: 2\nguid: b00000000000000000000000000000f1\nModelImporter:\n  serializedVersion: 19\n"
+                                           "  meshes:\n    globalScale: 1\n    importBlendShapes: " + CORE::Int32ToString( import ) + "\n  importAnimation: 1\n", problem ) );
+            ASSERT_TRUE( 0 != import == model.meta.importBlendShapes );
+            model.hasMeta = true;
+            model.vfsPath = "Assets/Models/face.fbx";
+            CAssetMesh mesh;
+            mesh.subMeshes.push_back( CAssetSubMesh() );
+            mesh.subMeshes[ 0 ].morphTargets.push_back( CAssetMorphTarget() );
+            model.scene.meshes.push_back( mesh );
+            const UInt32 node = model.scene.AddNode( "Body", -1 );
+            CAssetAnimation take;
+            take.name = "Take 001";
+            CAssetAnimationChannel weights;
+            weights.targetNode = node;
+            weights.path = ANIMATIONPATH_WEIGHTS;
+            weights.interpolation = ANIMATIONINTERPOLATION_LINEAR;
+            weights.times.push_back( 0.0f );
+            weights.values.push_back( 0.0f );
+            CAssetAnimationChannel move;
+            move.targetNode = node;
+            move.path = ANIMATIONPATH_TRANSLATION;
+            move.interpolation = ANIMATIONINTERPOLATION_LINEAR;
+            move.times.push_back( 0.0f );
+            move.values.assign( 3, 0.0f );
+            take.channels.push_back( weights );
+            take.channels.push_back( move );
+            model.scene.animations.push_back( take );
+
+            CAssetScene scene;
+            CConversionReport report;
+            CAssetPackContext context;
+            CUnityProject project( context, scene, report, "Assets/Models/face.fbx" );
+            CORE::CDataNode clipIds;
+            model.ApplyClips( project, clipIds );
+            ASSERT_TRUE( 1 == model.scene.animations.size() );
+            if ( 1 == model.scene.animations.size() )
+                ASSERT_TRUE( ( 0 != import ? 2 : 1 ) == model.scene.animations[ 0 ].channels.size() );
+            ASSERT_TRUE( ( 0 != import ? 1 : 0 ) == model.scene.meshes[ 0 ].subMeshes[ 0 ].morphTargets.size() );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Clips: the take of a model split by clipAnimations into named clips with their loop flags and IDs" )
     try
     {
@@ -876,6 +958,466 @@ PerformUnityImportTests( void )
             const CORE::CDataNode* curves = humanoidClip.FindChild( "curves" );
             ASSERT_TRUE( GUCEF_NULL != curves && 1 == curves->GetNrOfDirectChildNodes() &&
                          "RootT.x" == (*curves->ConstBegin())->GetAttributeValueOrChildValueByName( "name" ).AsString() );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    PerformUnityAnimatorControllerTests();
+}
+
+/*-------------------------------------------------------------------------*/
+
+namespace {
+
+const char* const GuidCtrlIdle = "e2000000000000000000000000000001";
+const char* const GuidCtrlWalk = "e2000000000000000000000000000002";
+const char* const GuidCtrlRun = "e2000000000000000000000000000003";
+const char* const GuidCtrlJump = "e2000000000000000000000000000004";
+const char* const GuidCtrlIdle2 = "e2000000000000000000000000000005";
+const char* const GuidCtrlHero = "e2000000000000000000000000000006";
+const char* const GuidCtrlOverride = "e2000000000000000000000000000007";
+const char* const GuidCtrlCensus = "e2000000000000000000000000000008";
+const char* const GuidCtrlTwoLayers = "e2000000000000000000000000000009";
+const char* const GuidCtrlMask = "e2000000000000000000000000000010";
+
+const char* const CtrlHeader = "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n";
+
+/** An AnimationClip file; 'muscle' adds a humanoid curve */
+CORE::CString
+CtrlClip( const char* name, bool muscle )
+{
+    CORE::CString text = CORE::CString( CtrlHeader ) + "--- !u!74 &7400000\nAnimationClip:\n  m_ObjectHideFlags: 0\n  m_Name: " + name + "\n  serializedVersion: 6\n  m_Legacy: 0\n";
+    if ( muscle )
+        text += "  m_FloatCurves:\n  - curve:\n      serializedVersion: 2\n      m_Curve: []\n    attribute: RootT.x\n    path: \n    classID: 95\n    script: {fileID: 0}\n";
+    else
+        text += "  m_FloatCurves: []\n";
+    return text;
+}
+
+CORE::CString
+CtrlRef( const char* guid, const char* fileId = "7400000" )
+{
+    return CORE::CString( "{fileID: " ) + fileId + ", guid: " + guid + ", type: 2}";
+}
+
+CORE::CString
+CtrlState( const char* fileId, const char* name, const char* transitions, const CORE::CString& motion, const char* extra = "" )
+{
+    return CORE::CString( "--- !u!1102 &" ) + fileId + "\nAnimatorState:\n  m_ObjectHideFlags: 1\n  m_Name: " + name + "\n  m_Speed: 1\n  m_CycleOffset: 0\n  m_Transitions:" + ( '\0' == *transitions ? CORE::CString( " []\n" ) : CORE::CString( "\n" ) + transitions ) +
+           "  m_StateMachineBehaviours: []\n  m_Position: {x: 50, y: 50, z: 0}\n  m_Motion: " + motion + "\n  m_Tag: \n  m_SpeedParameterActive: 0\n  m_MirrorParameterActive: 0\n" +
+           "  m_CycleOffsetParameterActive: 0\n  m_TimeParameterActive: 0\n  m_SpeedParameter: \n" + extra;
+}
+
+/** An AnimatorStateTransition */
+CORE::CString
+CtrlTransition( const char* fileId, const char* conditions, const char* destination, bool exitTime, const char* exitValue, bool fixed, const char* duration, int interruption, bool self, const char* offset = "0" )
+{
+    return CORE::CString( "--- !u!1101 &" ) + fileId + "\nAnimatorStateTransition:\n  m_ObjectHideFlags: 1\n  m_Name: \n  m_Conditions:" + ( '\0' == *conditions ? " []\n" : CORE::CString( "\n" ) + conditions ) +
+           "  m_DstStateMachine: {fileID: 0}\n  m_DstState: {fileID: " + destination + "}\n  m_Solo: 0\n  m_Mute: 0\n  m_IsExit: 0\n  serializedVersion: 3\n  m_TransitionDuration: " + duration +
+           "\n  m_TransitionOffset: " + offset + "\n  m_ExitTime: " + exitValue + "\n  m_HasExitTime: " + ( exitTime ? "1" : "0" ) + "\n  m_HasFixedDuration: " + ( fixed ? "1" : "0" ) +
+           "\n  m_InterruptionSource: " + CORE::Int32ToString( interruption ) + "\n  m_OrderedInterruption: 1\n  m_CanTransitionToSelf: " + ( self ? "1" : "0" ) + "\n";
+}
+
+CORE::CString
+CtrlCondition( int mode, const char* parameter, const char* threshold )
+{
+    return CORE::CString( "  - m_ConditionMode: " ) + CORE::Int32ToString( mode ) + "\n    m_ConditionEvent: " + parameter + "\n    m_EventTreshold: " + threshold + "\n";
+}
+
+CORE::CString
+CtrlMachine( const char* fileId, const char* name, const char* states, const char* anyTransitions, const char* defaultState )
+{
+    return CORE::CString( "--- !u!1107 &" ) + fileId + "\nAnimatorStateMachine:\n  m_ObjectHideFlags: 1\n  m_Name: " + name + "\n  m_ChildStates:\n" + states +
+           "  m_ChildStateMachines: []\n  m_AnyStateTransitions:" + ( '\0' == *anyTransitions ? " []\n" : CORE::CString( "\n" ) + anyTransitions ) +
+           "  m_EntryTransitions: []\n  m_StateMachineTransitions: {}\n  m_DefaultState: {fileID: " + defaultState + "}\n";
+}
+
+CORE::CString
+CtrlChildState( const char* fileId )
+{
+    return CORE::CString( "  - serializedVersion: 1\n    m_State: {fileID: " ) + fileId + "}\n    m_Position: {x: 200, y: 0, z: 0}\n";
+}
+
+CORE::CString
+CtrlHead( const char* name, const char* parameters, const char* layers )
+{
+    return CORE::CString( CtrlHeader ) + "--- !u!91 &9100000\nAnimatorController:\n  m_ObjectHideFlags: 0\n  m_Name: " + name + "\n  serializedVersion: 5\n  m_AnimatorParameters:" +
+           ( '\0' == *parameters ? " []\n" : CORE::CString( "\n" ) + parameters ) + "  m_AnimatorLayers:\n" + layers;
+}
+
+CORE::CString
+CtrlLayer( const char* name, const char* machine, int blending, const char* weight, const char* mask = "{fileID: 0}" )
+{
+    return CORE::CString( "  - serializedVersion: 5\n    m_Name: " ) + name + "\n    m_StateMachine: {fileID: " + machine + "}\n    m_Mask: " + mask + "\n    m_Motions: []\n    m_Behaviours: []\n" +
+           "    m_BlendingMode: " + CORE::Int32ToString( blending ) + "\n    m_SyncedLayerIndex: -1\n    m_DefaultWeight: " + weight + "\n    m_IKPass: 0\n    m_SyncedLayerAffectsTiming: 0\n    m_Controller: {fileID: 9100000}\n";
+}
+
+CORE::CString
+CtrlParameter( const char* name, int type )
+{
+    return CORE::CString( "  - m_Name: " ) + name + "\n    m_Type: " + CORE::Int32ToString( type ) + "\n    m_DefaultFloat: 0\n    m_DefaultInt: 0\n    m_DefaultBool: 0\n    m_Controller: {fileID: 9100000}\n";
+}
+
+CORE::CString
+CtrlMeta( const char* guid )
+{
+    return MakeMeta( guid, "NativeFormatImporter:\n  mainObjectFileID: 9100000\n  userData: \n" );
+}
+
+CORE::CString
+CtrlClipMeta( const char* guid )
+{
+    return MakeMeta( guid, "NativeFormatImporter:\n  mainObjectFileID: 7400000\n  userData: \n" );
+}
+
+/** The controllers of the tests */
+bool
+WriteControllerProject( void )
+{
+    CTestUnityProject project;
+    project.AddFolder( "Assets", "c0000000000000000000000000000020" );
+    project.AddFolder( "Assets/Animation", "c0000000000000000000000000000021" );
+    project.AddText( "Assets/Animation/Idle.anim", GuidCtrlIdle, CtrlClip( "Idle", false ), CtrlClipMeta( GuidCtrlIdle ) );
+    project.AddText( "Assets/Animation/Walk.anim", GuidCtrlWalk, CtrlClip( "Walk", false ), CtrlClipMeta( GuidCtrlWalk ) );
+    project.AddText( "Assets/Animation/Run.anim", GuidCtrlRun, CtrlClip( "Run", true ), CtrlClipMeta( GuidCtrlRun ) );
+    project.AddText( "Assets/Animation/Jump.anim", GuidCtrlJump, CtrlClip( "Jump", false ), CtrlClipMeta( GuidCtrlJump ) );
+    project.AddText( "Assets/Animation/Idle2.anim", GuidCtrlIdle2, CtrlClip( "Idle2", false ), CtrlClipMeta( GuidCtrlIdle2 ) );
+
+    // Idle, Run (a blend tree on Speed) and Jump, with an Any State transition to Jump
+    CORE::CString hero = CtrlHead( "Hero", ( CtrlParameter( "Speed", 1 ) + CtrlParameter( "Jump", 9 ) ).C_String(), CtrlLayer( "Base Layer", "1107000000", 0, "0" ).C_String() );
+    hero += CtrlMachine( "1107000000", "Base Layer", ( CtrlChildState( "1102000001" ) + CtrlChildState( "1102000002" ) + CtrlChildState( "1102000003" ) ).C_String(), "  - {fileID: 1101000004}\n", "1102000001" );
+    hero += CtrlState( "1102000001", "Idle", "  - {fileID: 1101000001}\n", CtrlRef( GuidCtrlIdle ) );
+    hero += CtrlState( "1102000002", "Run", "  - {fileID: 1101000002}\n", "{fileID: 2060000001}" );
+    hero += CtrlState( "1102000003", "Jump", "  - {fileID: 1101000003}\n", CtrlRef( GuidCtrlJump ) );
+    hero += CtrlTransition( "1101000001", CtrlCondition( 3, "Speed", "0.1" ).C_String(), "1102000002", false, "0.75", true, "0.25", 0, true );
+    hero += CtrlTransition( "1101000002", CtrlCondition( 4, "Speed", "0.1" ).C_String(), "1102000001", false, "0.75", true, "0.25", 0, true );
+    hero += CtrlTransition( "1101000003", "", "1102000001", true, "0.9", true, "0.2", 1, true );
+    hero += CtrlTransition( "1101000004", CtrlCondition( 1, "Jump", "0" ).C_String(), "1102000003", false, "0.75", true, "0.1", 0, false );
+    hero += CORE::CString( "--- !u!206 &2060000001\nBlendTree:\n  m_ObjectHideFlags: 1\n  m_Name: Blend Tree\n  m_Childs:\n"
+                           "  - serializedVersion: 2\n    m_Motion: " ) + CtrlRef( GuidCtrlWalk ) + "\n    m_Threshold: 1\n    m_Position: {x: 0, y: 0}\n    m_TimeScale: 1\n    m_CycleOffset: 0\n    m_DirectBlendParameter: \n    m_Mirror: 0\n"
+            "  - serializedVersion: 2\n    m_Motion: " + CtrlRef( GuidCtrlRun ) + "\n    m_Threshold: 3\n    m_Position: {x: 0, y: 0}\n    m_TimeScale: 1.5\n    m_CycleOffset: 0\n    m_DirectBlendParameter: \n    m_Mirror: 0\n"
+            "  m_BlendParameter: Speed\n  m_BlendParameterY: Blend\n  m_MinThreshold: 1\n  m_MaxThreshold: 3\n  m_UseAutomaticThresholds: 0\n  m_NormalizedBlendValues: 0\n  m_BlendType: 0\n";
+    project.AddText( "Assets/Animation/Hero.controller", GuidCtrlHero, hero, CtrlMeta( GuidCtrlHero ) );
+
+    // the controller of the census: states that play one clip each, exit time transitions only, one relative duration
+    CORE::CString census = CtrlHead( "Census", "", CtrlLayer( "Base Layer", "1107000000", 0, "0" ).C_String() );
+    census += CtrlMachine( "1107000000", "Base Layer", ( CtrlChildState( "1102000001" ) + CtrlChildState( "1102000002" ) ).C_String(), "", "1102000001" );
+    census += CtrlState( "1102000001", "Stand", "  - {fileID: 1101000001}\n", CtrlRef( GuidCtrlIdle ) );
+    census += CtrlState( "1102000002", "Step", "  - {fileID: 1101000002}\n", CtrlRef( GuidCtrlWalk ) );
+    census += CtrlTransition( "1101000001", "", "1102000002", true, "0.78", true, "0.25", 0, true );
+    census += CtrlTransition( "1101000002", "", "1102000001", true, "0.98", false, "0.25", 0, true );
+    project.AddText( "Assets/Animation/Census.controller", GuidCtrlCensus, census, CtrlMeta( GuidCtrlCensus ) );
+
+    // an override of the Hero controller that replaces Idle by Idle2 and leaves Walk
+    CORE::CString overrideText = CORE::CString( CtrlHeader ) + "--- !u!221 &22100000\nAnimatorOverrideController:\n  m_ObjectHideFlags: 0\n  m_Name: HeroOverride\n  m_Controller: " +
+                                 CtrlRef( GuidCtrlHero, "9100000" ) + "\n  m_Clips:\n  - m_OriginalClip: " + CtrlRef( GuidCtrlIdle ) + "\n    m_OverrideClip: " + CtrlRef( GuidCtrlIdle2 ) +
+                                 "\n  - m_OriginalClip: " + CtrlRef( GuidCtrlWalk ) + "\n    m_OverrideClip: {fileID: 0}\n";
+    project.AddText( "Assets/Animation/HeroOverride.overrideController", GuidCtrlOverride, overrideText, MakeMeta( GuidCtrlOverride, "NativeFormatImporter:\n  mainObjectFileID: 22100000\n  userData: \n" ) );
+
+    // two layers: the second is additive, weighted and masked
+    CORE::CString mask = CORE::CString( CtrlHeader ) + "--- !u!319 &31900000\nAvatarMask:\n  m_ObjectHideFlags: 0\n  m_Name: Arms\n  m_Elements:\n  - m_Path: \n    m_Weight: 1\n  - m_Path: Hips/Spine/Arm\n    m_Weight: 1\n  - m_Path: Hips/Leg\n    m_Weight: 0\n";
+    project.AddText( "Assets/Animation/Arms.mask", GuidCtrlMask, mask, MakeMeta( GuidCtrlMask, "NativeFormatImporter:\n  mainObjectFileID: 31900000\n  userData: \n" ) );
+    CORE::CString layered = CtrlHead( "Layered", "", ( CtrlLayer( "Base Layer", "1107000000", 0, "1" ) + CtrlLayer( "Upper", "1107000001", 1, "0.5", ( "{fileID: 31900000, guid: " + CORE::CString( GuidCtrlMask ) + ", type: 2}" ).C_String() ) ).C_String() );
+    layered += CtrlMachine( "1107000000", "Base Layer", CtrlChildState( "1102000001" ).C_String(), "", "1102000001" );
+    layered += CtrlMachine( "1107000001", "Upper", CtrlChildState( "1102000002" ).C_String(), "", "1102000002" );
+    layered += CtrlState( "1102000001", "Stand", "", CtrlRef( GuidCtrlIdle ) );
+    layered += CtrlState( "1102000002", "Wave", "", CtrlRef( GuidCtrlJump ) );
+    project.AddText( "Assets/Animation/Layered.controller", GuidCtrlTwoLayers, layered, CtrlMeta( GuidCtrlTwoLayers ) );
+
+    MakeWorkFolder( "animctl" );
+    return project.WriteFolder( WorkDiskPath( "animctl/project" ) );
+}
+
+/** The whole import of an asset of the controller project, as the pipeline does it */
+bool
+ImportController( const CORE::CString& assetPath, CAssetScene& scene, CConversionReport& report )
+{
+    CAssetPackManifest manifest;
+    manifest.id = "unityfolder";
+    manifest.source = "/work/animctl/project";
+    manifest.importer = "unity";
+    manifest.intermediate = "/work/animctl/intermediate";
+    CAssetPackContext context;
+    if ( !context.Open( manifest ) )
+        return false;
+    CUnityImporter importer;
+    if ( !importer.IndexPack( context ) )
+        return false;
+    scene = CAssetScene();
+    scene.name = CVfsPaths::StemOf( assetPath );
+    CORE::CDataNode settings( "settings", GUCEF_DATATYPE_OBJECT );
+    importer.GetDefaultSettings( settings );
+    scene.settings = settings;
+    report.Clear();
+    report.SelectAsset( assetPath );
+    if ( !importer.CanImport( context.ToVfsPath( assetPath ), context ) )
+        return false;
+    return importer.Import( context.ToVfsPath( assetPath ), context, scene, report );
+}
+
+CORE::CString
+GraphText( const CORE::CDataNode& node, const char* name )
+{
+    return node.GetAttributeValueOrChildValueByName( name ).AsString();
+}
+
+Float32
+GraphNumber( const CORE::CDataNode& node, const char* name, Float32 defaultValue )
+{
+    const CORE::CVariant& value = node.GetAttributeValueOrChildValueByName( name );
+    return value.IsNULLOrEmpty() ? defaultValue : value.AsFloat32( defaultValue, true );
+}
+
+/** The clip a token of the graph names: the path of the asset and the animation name */
+bool
+ClipOfToken( const CAssetAnimationGraph& graph, const CORE::CString& token, CORE::CString& assetPath, CORE::CString& animation )
+{
+    UInt32 index = 0;
+    if ( !CAssetAnimationGraph::ParseClipToken( token, index ) || index >= graph.clips.size() )
+        return false;
+    assetPath = graph.clips[ index ].assetPath;
+    animation = graph.clips[ index ].animationName;
+    return true;
+}
+
+/** The transition of the machine from one state to another */
+const CORE::CDataNode*
+FindTransition( const CAssetAnimationGraph& graph, const char* from, const char* to )
+{
+    const CORE::CDataNode* machine = graph.FindNode( graph.root );
+    const CORE::CDataNode* transitions = GUCEF_NULL == machine ? GUCEF_NULL : machine->FindChild( "transitions" );
+    if ( GUCEF_NULL == transitions )
+        return GUCEF_NULL;
+    for ( CORE::CDataNode::const_iterator i = transitions->ConstBegin(); i != transitions->ConstEnd(); ++i )
+        if ( GraphText( *(*i), "from" ) == from && GraphText( *(*i), "to" ) == to )
+            return *i;
+    return GUCEF_NULL;
+}
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+PerformUnityAnimatorControllerTests( void )
+{GUCEF_TRACE;
+
+    bool written = false;
+    GUCEF_TESTFW_TESTCASE( "Animator controller: the project with controllers, clips, an override controller and an avatar mask is written" )
+    try
+    {
+        written = WriteControllerProject();
+        ASSERT_TRUE( written );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+    if ( !written )
+        return;
+
+    GUCEF_TESTFW_TESTCASE( "Animator controller: parameters, states with a clip and with a Simple1D blend tree, the transitions with conditions, exit time, duration, interruption and Any State" )
+    try
+    {
+        CAssetScene scene;
+        CConversionReport report;
+        ASSERT_TRUE( ImportController( "Assets/Animation/Hero.controller", scene, report ) );
+        ASSERT_TRUE( 1 == scene.animationGraphs.size() );
+        if ( 1 == scene.animationGraphs.size() )
+        {
+            const CAssetAnimationGraph& graph = scene.animationGraphs[ 0 ];
+            ASSERT_TRUE( "Hero" == graph.name && "source:unity" == graph.units && "Base Layer" == graph.root );
+            ASSERT_TRUE( "humanoid" == graph.profile );    // Run.anim holds a muscle curve
+            ASSERT_TRUE( 2 == graph.parameters.size() );
+            if ( 2 == graph.parameters.size() )
+            {
+                ASSERT_TRUE( "Speed" == graph.parameters[ 0 ].name && "float" == graph.parameters[ 0 ].type );
+                ASSERT_TRUE( "Jump" == graph.parameters[ 1 ].name && "trigger" == graph.parameters[ 1 ].type );
+            }
+            const CORE::CDataNode* machine = graph.FindNode( "Base Layer" );
+            ASSERT_TRUE( GUCEF_NULL != machine && "stateMachine" == GraphText( *machine, "kind" ) && "Idle" == GraphText( *machine, "entry" ) );
+            const CORE::CDataNode* states = GUCEF_NULL == machine ? GUCEF_NULL : machine->FindChild( "states" );
+            ASSERT_TRUE( GUCEF_NULL != states && 3 == states->GetNrOfDirectChildNodes() );
+
+            const CORE::CDataNode* idle = graph.FindNode( "Idle" );
+            ASSERT_TRUE( GUCEF_NULL != idle && "clip" == GraphText( *idle, "kind" ) );
+            CORE::CString assetPath;
+            CORE::CString animation;
+            ASSERT_TRUE( GUCEF_NULL != idle && ClipOfToken( graph, GraphText( *idle, "clip" ), assetPath, animation ) && "Idle" == animation && assetPath.HasSubstr( "Animation/Idle.anim" ) >= 0 );
+
+            const CORE::CDataNode* run = graph.FindNode( "Run" );
+            ASSERT_TRUE( GUCEF_NULL != run && "blendSpace1D" == GraphText( *run, "kind" ) && "Speed" == GraphText( *run, "parameter" ) );
+            const CORE::CDataNode* samples = GUCEF_NULL == run ? GUCEF_NULL : run->FindChild( "samples" );
+            ASSERT_TRUE( GUCEF_NULL != samples && 2 == samples->GetNrOfDirectChildNodes() );
+            if ( GUCEF_NULL != samples && 2 == samples->GetNrOfDirectChildNodes() )
+            {
+                const CORE::CDataNode& walk = *(*samples->ConstBegin());
+                const CORE::CDataNode& fast = *(*( ++samples->ConstBegin() ));
+                ASSERT_TRUE( Near( 1.0f, GraphNumber( walk, "at", -1.0f ) ) && Near( 3.0f, GraphNumber( fast, "at", -1.0f ) ) );
+                ASSERT_TRUE( walk.GetAttributeValueOrChildValueByName( "speed" ).IsNULLOrEmpty() );
+                ASSERT_TRUE( Near( 1.5f, GraphNumber( fast, "speed", 0.0f ) ) );
+                ASSERT_TRUE( ClipOfToken( graph, GraphText( fast, "clip" ), assetPath, animation ) && "Run" == animation );
+            }
+            const CORE::CDataNode* jump = graph.FindNode( "Jump" );
+            ASSERT_TRUE( GUCEF_NULL != jump && "clip" == GraphText( *jump, "kind" ) );
+
+            const CORE::CDataNode* idleRun = FindTransition( graph, "Idle", "Run" );
+            ASSERT_TRUE( GUCEF_NULL != idleRun );
+            if ( GUCEF_NULL != idleRun )
+            {
+                ASSERT_TRUE( Near( 0.25f, GraphNumber( *idleRun, "duration", 0.0f ) ) && idleRun->GetAttributeValueOrChildValueByName( "exitTime" ).IsNULLOrEmpty() );
+                const CORE::CDataNode* when = idleRun->FindChild( "when" );
+                ASSERT_TRUE( GUCEF_NULL != when && 1 == when->GetNrOfDirectChildNodes() );
+                if ( GUCEF_NULL != when && 1 == when->GetNrOfDirectChildNodes() )
+                {
+                    const CORE::CDataNode& group = *(*when->ConstBegin());
+                    ASSERT_TRUE( 1 == group.GetNrOfDirectChildNodes() );
+                    const CORE::CDataNode& atom = *(*group.ConstBegin());
+                    ASSERT_TRUE( "Speed" == GraphText( atom, "param" ) && ">" == GraphText( atom, "op" ) && Near( 0.1f, GraphNumber( atom, "value", 0.0f ) ) );
+                }
+            }
+            const CORE::CDataNode* runIdle = FindTransition( graph, "Run", "Idle" );
+            ASSERT_TRUE( GUCEF_NULL != runIdle );
+            if ( GUCEF_NULL != runIdle )
+            {
+                const CORE::CDataNode* when = runIdle->FindChild( "when" );
+                ASSERT_TRUE( GUCEF_NULL != when && 1 == when->GetNrOfDirectChildNodes() && "<" == GraphText( *(*(*when->ConstBegin())->ConstBegin()), "op" ) );
+            }
+            const CORE::CDataNode* jumpIdle = FindTransition( graph, "Jump", "Idle" );
+            ASSERT_TRUE( GUCEF_NULL != jumpIdle );
+            if ( GUCEF_NULL != jumpIdle )
+            {
+                ASSERT_TRUE( Near( 0.9f, GraphNumber( *jumpIdle, "exitTime", 0.0f ) ) && Near( 0.2f, GraphNumber( *jumpIdle, "duration", 0.0f ) ) );
+                ASSERT_TRUE( "source" == GraphText( *jumpIdle, "interruption" ) && GUCEF_NULL == jumpIdle->FindChild( "when" ) );
+            }
+            const CORE::CDataNode* anyJump = FindTransition( graph, "any", "Jump" );
+            ASSERT_TRUE( GUCEF_NULL != anyJump );
+            if ( GUCEF_NULL != anyJump )
+            {
+                const CORE::CDataNode* when = anyJump->FindChild( "when" );
+                ASSERT_TRUE( GUCEF_NULL != when && 1 == when->GetNrOfDirectChildNodes() );
+                if ( GUCEF_NULL != when && 1 == when->GetNrOfDirectChildNodes() )
+                {
+                    const CORE::CDataNode& atom = *(*(*when->ConstBegin())->ConstBegin());
+                    ASSERT_TRUE( "Jump" == GraphText( atom, "param" ) && GraphText( atom, "op" ).IsNULLOrEmpty() );
+                }
+                ASSERT_TRUE( Near( 0.1f, GraphNumber( *anyJump, "duration", 0.0f ) ) );
+            }
+
+            // the exporter checks the graph against the runtime
+            CAssetScene exported;
+            exported.animationGraphs.push_back( graph );
+            CConversionReport exportReport;
+            exportReport.SelectAsset( "Assets/Animation/Hero.controller" );
+            ASSERT_TRUE( CAssetAnimationGraphExporter::Export( exported, "work/animctl/intermediate", "Assets/Animation/Hero.controller", exportReport ) );
+            ASSERT_TRUE( 0 == exportReport.GetItemCount( REPORTITEM_ERROR ) && !exported.animationGraphs[ 0 ].exportedPath.IsNULLOrEmpty() );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Animator controller: the form of the census (exit time transitions only) gives exitTime and duration only, a relative duration gives durationFraction" )
+    try
+    {
+        CAssetScene scene;
+        CConversionReport report;
+        ASSERT_TRUE( ImportController( "Assets/Animation/Census.controller", scene, report ) );
+        ASSERT_TRUE( 1 == scene.animationGraphs.size() );
+        if ( 1 == scene.animationGraphs.size() )
+        {
+            const CAssetAnimationGraph& graph = scene.animationGraphs[ 0 ];
+            ASSERT_TRUE( graph.parameters.empty() && graph.profile.IsNULLOrEmpty() );
+            const CORE::CDataNode* forward = FindTransition( graph, "Stand", "Step" );
+            ASSERT_TRUE( GUCEF_NULL != forward );
+            if ( GUCEF_NULL != forward )
+            {
+                ASSERT_TRUE( Near( 0.78f, GraphNumber( *forward, "exitTime", 0.0f ) ) && Near( 0.25f, GraphNumber( *forward, "duration", 0.0f ) ) );
+                ASSERT_TRUE( GUCEF_NULL == forward->FindChild( "when" ) && forward->GetAttributeValueOrChildValueByName( "interruption" ).IsNULLOrEmpty() );
+            }
+            const CORE::CDataNode* back = FindTransition( graph, "Step", "Stand" );
+            ASSERT_TRUE( GUCEF_NULL != back );
+            if ( GUCEF_NULL != back )
+            {
+                ASSERT_TRUE( Near( 0.98f, GraphNumber( *back, "exitTime", 0.0f ) ) && Near( 0.25f, GraphNumber( *back, "durationFraction", 0.0f ) ) );
+                ASSERT_TRUE( back->GetAttributeValueOrChildValueByName( "duration" ).IsNULLOrEmpty() );
+            }
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Animator controller: an override controller reads the controller it overrides and plays the replacement clips" )
+    try
+    {
+        CAssetScene scene;
+        CConversionReport report;
+        ASSERT_TRUE( ImportController( "Assets/Animation/HeroOverride.overrideController", scene, report ) );
+        ASSERT_TRUE( 1 == scene.animationGraphs.size() );
+        if ( 1 == scene.animationGraphs.size() )
+        {
+            const CAssetAnimationGraph& graph = scene.animationGraphs[ 0 ];
+            ASSERT_TRUE( "HeroOverride" == graph.name && 2 == graph.parameters.size() );
+            const CORE::CDataNode* idle = graph.FindNode( "Idle" );
+            CORE::CString assetPath;
+            CORE::CString animation;
+            ASSERT_TRUE( GUCEF_NULL != idle && ClipOfToken( graph, GraphText( *idle, "clip" ), assetPath, animation ) );
+            ASSERT_TRUE( "Idle2" == animation && assetPath.HasSubstr( "Animation/Idle2.anim" ) >= 0 );
+            // Walk has no replacement
+            const CORE::CDataNode* run = graph.FindNode( "Run" );
+            const CORE::CDataNode* samples = GUCEF_NULL == run ? GUCEF_NULL : run->FindChild( "samples" );
+            ASSERT_TRUE( GUCEF_NULL != samples && 2 == samples->GetNrOfDirectChildNodes() );
+            if ( GUCEF_NULL != samples && 2 == samples->GetNrOfDirectChildNodes() )
+                ASSERT_TRUE( ClipOfToken( graph, GraphText( *(*samples->ConstBegin()), "clip" ), assetPath, animation ) && "Walk" == animation );
+            ASSERT_TRUE( GUCEF_NULL != FindTransition( graph, "any", "Jump" ) );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Animator controller: more layers become a layer node with the blend mode, the default weight and the bones of the avatar mask" )
+    try
+    {
+        CAssetScene scene;
+        CConversionReport report;
+        ASSERT_TRUE( ImportController( "Assets/Animation/Layered.controller", scene, report ) );
+        ASSERT_TRUE( 1 == scene.animationGraphs.size() );
+        if ( 1 == scene.animationGraphs.size() )
+        {
+            const CAssetAnimationGraph& graph = scene.animationGraphs[ 0 ];
+            const CORE::CDataNode* root = graph.FindNode( graph.root );
+            ASSERT_TRUE( GUCEF_NULL != root && "layer" == GraphText( *root, "kind" ) && "Base Layer" == GraphText( *root, "base" ) );
+            const CORE::CDataNode* layers = GUCEF_NULL == root ? GUCEF_NULL : root->FindChild( "layers" );
+            ASSERT_TRUE( GUCEF_NULL != layers && 1 == layers->GetNrOfDirectChildNodes() );
+            if ( GUCEF_NULL != layers && 1 == layers->GetNrOfDirectChildNodes() )
+            {
+                const CORE::CDataNode& upper = *(*layers->ConstBegin());
+                ASSERT_TRUE( "Upper" == GraphText( upper, "input" ) && "additive" == GraphText( upper, "mode" ) && Near( 0.5f, GraphNumber( upper, "weight", 0.0f ) ) );
+                const CORE::CDataNode* mask = upper.FindChild( "mask" );
+                const CORE::CDataNode* include = GUCEF_NULL == mask ? GUCEF_NULL : mask->FindChild( "include" );
+                ASSERT_TRUE( GUCEF_NULL != include && 1 == include->GetNrOfDirectChildNodes() );
+                if ( GUCEF_NULL != include && 1 == include->GetNrOfDirectChildNodes() )
+                    ASSERT_TRUE( "Arm" == GraphText( *(*include->ConstBegin()), "bone" ) );
+            }
+            CAssetScene exported;
+            exported.animationGraphs.push_back( graph );
+            CConversionReport exportReport;
+            exportReport.SelectAsset( "Assets/Animation/Layered.controller" );
+            CAssetAnimationGraphExporter::Export( exported, "work/animctl/intermediate", "Assets/Animation/Layered.controller", exportReport );
+            ASSERT_TRUE( 0 == exportReport.GetItemCount( REPORTITEM_ERROR ) );
         }
     }
     catch ( ... )

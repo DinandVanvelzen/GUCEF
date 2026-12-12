@@ -73,12 +73,16 @@ inline bool IsFiniteValue( Float32 value )
 MATH::TFloat32Quaternion
 EulerToQuaternion( Float32 x, Float32 y, Float32 z )
 {
-    const Float32 toHalfRadians = 0.5f * 0.0174532925f;
-    const MATH::TFloat32Quaternion qx = MATH::TFloat32Quaternion::FromXYZW( sinf( x * toHalfRadians ), 0.0f, 0.0f, cosf( x * toHalfRadians ) );
-    const MATH::TFloat32Quaternion qy = MATH::TFloat32Quaternion::FromXYZW( 0.0f, sinf( y * toHalfRadians ), 0.0f, cosf( y * toHalfRadians ) );
-    const MATH::TFloat32Quaternion qz = MATH::TFloat32Quaternion::FromXYZW( 0.0f, 0.0f, sinf( z * toHalfRadians ), cosf( z * toHalfRadians ) );
-    return ( qy * qx * qz ).Normalized();
+    return MATH::TFloat32EulerAngles( MATH::TFloat32Radian( MATH::Degrees( y ) ), MATH::TFloat32Radian( MATH::Degrees( x ) ),
+                                      MATH::TFloat32Radian( MATH::Degrees( z ) ), MATH::EULERORDER_YXZ, MATH::EULERFRAME_INTRINSIC ).ToQuaternion().Normalized();
 }
+
+/** The blend shape curves of the SkinnedMeshRenderer at one path of a clip, in the order they are first seen */
+struct SBlendShapeGroup
+{
+    UInt32 node;
+    CORE::CString::StringVector names;
+};
 
 /** A property of the Transform that float curves animate component by component */
 struct SFloatGroup
@@ -192,6 +196,71 @@ CUnityAnimationClipReader::GetNode( UInt32 rootNode, const CORE::CString& path )
 /*-------------------------------------------------------------------------*/
 
 void
+CUnityAnimationClipReader::AddWeightsChannel( UInt32 node, const CORE::CString::StringVector& names, const GUCEF::vector< TKeyVector >& curves, Float32 sampleRate,
+                                              const CORE::CString& subject, ASSETCONVERTER::CAssetAnimation& animation )
+{GUCEF_TRACE;
+
+    bool weighted = false;
+    bool anyInfinite = false;
+    bool allInfinite = true;
+    GUCEF::set< Float32 > keyTimes;
+    Float32 first = 1e30f, last = -1e30f;
+    for ( size_t c=0; c<curves.size(); ++c )
+    {
+        const TKeyVector& keys = curves[ c ];
+        for ( size_t k=0; k<keys.size(); ++k )
+        {
+            weighted = weighted || keys[ k ].weighted;
+            anyInfinite = anyInfinite || !IsFiniteValue( keys[ k ].outSlope[ 0 ] );
+            allInfinite = allInfinite && !IsFiniteValue( keys[ k ].outSlope[ 0 ] );
+            keyTimes.insert( keys[ k ].time );
+        }
+        if ( !keys.empty() )
+        {
+            if ( keys[ 0 ].time < first ) first = keys[ 0 ].time;
+            if ( keys.back().time > last ) last = keys.back().time;
+        }
+    }
+    if ( keyTimes.empty() )
+        return;
+
+    ASSETCONVERTER::CAssetAnimationChannel channel;
+    channel.targetNode = node;
+    channel.path = ASSETCONVERTER::ANIMATIONPATH_WEIGHTS;
+    channel.targetNames = names;
+    GUCEF::vector< Float32 > times;
+    if ( weighted || ( anyInfinite && !allInfinite ) )
+    {
+        // sampled at the rate of the clip
+        channel.interpolation = ASSETCONVERTER::ANIMATIONINTERPOLATION_LINEAR;
+        const Float32 step = 1.0f / ( sampleRate > 0.0f ? sampleRate : 60.0f );
+        for ( Float32 t = first; ; t += step )
+        {
+            times.push_back( t > last ? last : t );
+            if ( t >= last )
+                break;
+        }
+        animation.sampled = true;
+        m_project.Approximate( subject, "blend shape curves with weighted or mixed tangents are sampled at the rate of the clip" );
+    }
+    else
+    {
+        // the union of the key times; steps stay steps, other curves are linear between those times
+        channel.interpolation = anyInfinite ? ASSETCONVERTER::ANIMATIONINTERPOLATION_STEP : ASSETCONVERTER::ANIMATIONINTERPOLATION_LINEAR;
+        times.assign( keyTimes.begin(), keyTimes.end() );
+    }
+    for ( size_t t=0; t<times.size(); ++t )
+    {
+        channel.times.push_back( times[ t ] );
+        for ( size_t c=0; c<curves.size(); ++c )
+            channel.values.push_back( Evaluate( curves[ c ], 0, times[ t ] ) / 100.0f );
+    }
+    animation.channels.push_back( channel );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CUnityAnimationClipReader::AddVectorChannel( const TKeyVector& keys, UInt32 node, ASSETCONVERTER::TAnimationPath path, UInt32 components, Float32 sampleRate,
                                              const CORE::CString& subject, ASSETCONVERTER::CAssetAnimation& animation )
 {GUCEF_TRACE;
@@ -245,16 +314,15 @@ CUnityAnimationClipReader::AddVectorChannel( const TKeyVector& keys, UInt32 node
         {
             const Float32 time = t > last ? last : t;
             channel.times.push_back( time );
-            Float32 length = 0.0f;
             GUCEF::vector< Float32 > value( components, 0.0f );
             for ( UInt32 c=0; c<components; ++c )
-            {
                 value[ c ] = Evaluate( keys, c, time );
-                length += value[ c ] * value[ c ];
+            if ( ASSETCONVERTER::ANIMATIONPATH_ROTATION == path && 4 == components )
+            {
+                // a sampled rotation stays a unit quaternion
+                const MATH::TFloat32Quaternion rotation = MATH::TFloat32Quaternion::FromXYZW( value[ 0 ], value[ 1 ], value[ 2 ], value[ 3 ] ).Normalized();
+                value[ 0 ] = rotation.x; value[ 1 ] = rotation.y; value[ 2 ] = rotation.z; value[ 3 ] = rotation.w;
             }
-            if ( ASSETCONVERTER::ANIMATIONPATH_ROTATION == path && length > 0.0f )
-                for ( UInt32 c=0; c<components; ++c )
-                    value[ c ] /= sqrtf( length );
             channel.values.insert( channel.values.end(), value.begin(), value.end() );
             if ( time >= last )
                 break;
@@ -343,6 +411,8 @@ CUnityAnimationClipReader::ReadClip( const CORE::CDataNode& clipObject, const CO
     CUnityYamlReader::GetItems( clipObject.FindChild( "m_FloatCurves" ), curves );
     CUnityYamlReader::TNodeList humanoid;
     CORE::CString::StringSet others;
+    GUCEF::vector< SBlendShapeGroup > shapeGroups;
+    GUCEF::vector< GUCEF::vector< TKeyVector > > shapeKeys;
     for ( size_t c=0; c<curves.size(); ++c )
     {
         const CORE::CDataNode& curve = *curves[ c ];
@@ -353,6 +423,25 @@ CUnityAnimationClipReader::ReadClip( const CORE::CDataNode& clipObject, const CO
         {
             // a muscle, the body position and rotation or an IK goal of the Animator: kept as a curve of the clip
             humanoid.push_back( curves[ c ] );
+            continue;
+        }
+        if ( 137 == classId && attribute.Length() > 11 && attribute.SubstrFromRange( 0, 11 ) == "blendShape." )
+        {
+            // the weight of a blend shape of a SkinnedMeshRenderer, in percent: one weights channel per path
+            size_t g = 0;
+            const UInt32 shapeNode = GetNode( rootNode, path );
+            while ( g < shapeGroups.size() && shapeGroups[ g ].node != shapeNode )
+                ++g;
+            if ( g == shapeGroups.size() )
+            {
+                SBlendShapeGroup fresh;
+                fresh.node = shapeNode;
+                shapeGroups.push_back( fresh );
+                shapeKeys.push_back( GUCEF::vector< TKeyVector >() );
+            }
+            shapeGroups[ g ].names.push_back( attribute.SubstrFromRange( 11, attribute.Length() ) );
+            shapeKeys[ g ].push_back( TKeyVector() );
+            ReadKeys( curve.FindChild( "curve" ), 1, shapeKeys[ g ].back() );
             continue;
         }
         const Int32 dot = attribute.HasChar( '.', false );
@@ -430,6 +519,8 @@ CUnityAnimationClipReader::ReadClip( const CORE::CDataNode& clipObject, const CO
             list += ( list.IsNULLOrEmpty() ? "" : ", " ) + (*o);
         m_project.Skip( subject, "curves of properties other than the transform are not converted: " + list );
     }
+    for ( size_t g=0; g<shapeGroups.size(); ++g )
+        AddWeightsChannel( shapeGroups[ g ].node, shapeGroups[ g ].names, shapeKeys[ g ], sampleRate, subject, animation );
     for ( TGroupMap::const_iterator g = groups.begin(); g != groups.end(); ++g )
     {
         const SFloatGroup& group = (*g).second;
