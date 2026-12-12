@@ -339,6 +339,13 @@ class GUCEF_CORE_PUBLIC_CPP CTask : public CNotifier ,
     void ClearUseState( void );
 
     /**
+     *  Copies the chain task ids and the id of this task under the task lock. The chain members are looked up in the
+     *  thread pool from the copy, without the task lock: the lock order is pool lock first, task lock second (the pool
+     *  asks its tasks for their id, status and chain with its own lock held)
+     */
+    void GetChainTaskIds( TTaskIdVector& chainTaskIds, TIntegerTypeUsedForTaskId& ownTaskId ) const;
+
+    /**
      *  Monotonic time (CSystemMonotonicClock, ms) at which the task was queued and at which a thread started it, set by
      *  the thread pool at those transitions; 0 = not (yet). Relaxed atomic stores: the task info reads them from
      *  other threads

@@ -92,7 +92,7 @@ CSingleTaskDelegator::OnThreadCycle( void* )
         while ( attemptTimedOut );
         
         TaskCleanup( task );
-        m_task.Unlink();
+        ReleaseCurrentTaskPtr();
         return taskResult;
     }
     return true;

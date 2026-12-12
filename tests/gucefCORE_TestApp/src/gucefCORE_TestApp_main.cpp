@@ -343,6 +343,11 @@
 #define GUCEF_CORE_TESTAPP_TESTTHREADPOOLCANCELLATION_H
 #endif /* GUCEF_CORE_TESTAPP_TESTTHREADPOOLCANCELLATION_H ? */
 
+#ifndef GUCEF_CORE_TESTAPP_TESTTHREADPOOLLOCKSTRESS_H
+#include "TestThreadPoolLockStress.h"
+#define GUCEF_CORE_TESTAPP_TESTTHREADPOOLLOCKSTRESS_H
+#endif /* GUCEF_CORE_TESTAPP_TESTTHREADPOOLLOCKSTRESS_H ? */
+
 #ifndef GUCEF_CORE_TESTAPP_TESTTHREADPOOLSIZING_H
 #include "TestThreadPoolSizing.h"
 #define GUCEF_CORE_TESTAPP_TESTTHREADPOOLSIZING_H
@@ -718,6 +723,9 @@
 /** runs only the suites of the thread pool: cancellation, task retention, pulse requests, delegator wake-up, dedicated tasks */
 #define GUCEF_CORE_TESTAPP_THREAD_POOL_SUITES_ARG    "--thread-pool-suites"
 
+/** runs only the lock stress suite of the thread pool (a repeatable run, a deadlock ends the process with a failure) */
+#define GUCEF_CORE_TESTAPP_THREAD_POOL_LOCK_STRESS_ARG    "--thread-pool-lock-stress"
+
 /** runs only the suites about lock order between observers, notifiers and pulse threads, and the requests notifiers keep for observers (a quick, repeatable run) */
 #define GUCEF_CORE_TESTAPP_LOCK_ORDER_SUITES_ARG    "--lock-order-suites"
 #define GUCEF_CORE_TESTAPP_X11_CLIPBOARD_SUITES_ARG    "--x11-clipboard-suites"
@@ -836,9 +844,20 @@ GUCEF_OSMAIN_BEGIN
             return GUCEF_TESTFW_EXITCODE;
         }
 
+        if ( argc > 1 && 0 == strcmp( argv[ 1 ], GUCEF_CORE_TESTAPP_THREAD_POOL_LOCK_STRESS_ARG ) )
+        {
+            PerformThreadPoolLockStressTests();
+
+            GUCEF::CORE::CString subsetXmlPath = GUCEF::CORE::RelativePath( "$CURWORKDIR$" );
+            GUCEF::CORE::AppendToPath( subsetXmlPath, "gucefCORE_TestApp_Results.xml" );
+            GUCEF_TESTFW_WRITE_RESULTS( subsetXmlPath.C_String() );
+            return GUCEF_TESTFW_EXITCODE;
+        }
+
         if ( argc > 1 && 0 == strcmp( argv[ 1 ], GUCEF_CORE_TESTAPP_THREAD_POOL_SUITES_ARG ) )
         {
             PerformThreadPoolCancellationTests();
+            PerformThreadPoolLockStressTests();
             PerformThreadPoolSizingTests();
             PerformTaskMemoryRetentionTests();
             PerformTaskPulseRequestTests();
@@ -951,6 +970,7 @@ GUCEF_OSMAIN_BEGIN
         PerformFreeListTests();
         PerformASyncTests();
         PerformThreadPoolCancellationTests();
+        PerformThreadPoolLockStressTests();
         PerformThreadPoolSizingTests();
         PerformTaskMemoryRetentionTests();
         PerformTaskPulseRequestTests();

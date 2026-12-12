@@ -117,6 +117,11 @@
 #define GUCEF_CORE_CTASK_H
 #endif /* GUCEF_CORE_CTASK_H ? */
 
+#ifndef GUCEF_CORE_CTWEAKPTR_H
+#include "gucefCORE_CTWeakPtr.h"
+#define GUCEF_CORE_CTWEAKPTR_H
+#endif /* GUCEF_CORE_CTWEAKPTR_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -417,6 +422,12 @@ class GUCEF_CORE_PUBLIC_CPP CThreadPool : public CTSGNotifier ,
     void GetAllCurrentThreadIds( TThreadIdVector& threadIds ) const;
 
     /**
+     *  Whether the calling thread is one of the threads of this pool. Code that runs as a task of this pool and waits for
+     *  other tasks of it can wait forever once all threads of the pool wait like that: such code does the work itself instead
+     */
+    bool IsCallingThreadOfThisPool( void ) const;
+
+    /**
      *  Requests all tasks to stop and optionally waits for them to finish up to the specified timeout
      *  Note that if you do not specify to no longer accept new work the thread pool will continue to accept new work potentially
      *  and as such the 'stop' would only apply to the tasks known at the time of the beginning of the call
@@ -619,8 +630,32 @@ class GUCEF_CORE_PUBLIC_CPP CThreadPool : public CTSGNotifier ,
     private:
     friend class CTaskManager;
 
-    CThreadPool( PulseGeneratorPtr threadPoolPulseContext , 
+    CThreadPool( PulseGeneratorPtr threadPoolPulseContext ,
                  const CString& poolName                  );
+
+    /** Makes a pool owned by the returned pointer, whose shared data is allocated apart from the pool (see m_self) */
+    static ThreadPoolPtr Create( PulseGeneratorPtr threadPoolPulseContext ,
+                                 const CString& poolName                  );
+
+    /**
+     *  Ends the threads of a pool that is no longer registered and releases their delegators, so the threads are
+     *  joined while the caller waits instead of when the last reference to the pool goes, on whatever thread that is.
+     *  No new work is accepted from then on and all threads are asked to stop: a running task is asked to stop as
+     *  RequestAllThreadsToStop() does. The threads are waited for, joined, up to timeoutInMs in total. A task still
+     *  queued then has no thread left to start it: it is cancelled as RequestTaskCancellation() does. Then the delegators
+     *  of the threads that ended are released, outside of the pool lock. A delegator whose thread did not end within the time stays.
+     *  Called from a thread of this pool it does not wait: the threads of the pool can wait for each other.
+     *  The caller holds a reference to this pool and none of the locks of the pool or of the task manager.
+     *
+     *  @return whether all threads ended within the time
+     */
+    bool StopThreadsAndReleaseDelegators( Int32 timeoutInMs );
+
+    /**
+     *  A reference to this pool that shares the count of the pointer Create() made, NULL while the pool is destroyed.
+     *  The shared data of a pool is allocated apart from it so the delegators can refer to it weakly
+     */
+    virtual ThreadPoolPtr CreateBasicSharedPtr( CThreadPool* dummyForCppNameMangling = GUCEF_NULL ) const GUCEF_VIRTUAL_OVERRIDE;
 
     private:
 
@@ -697,12 +732,18 @@ class GUCEF_CORE_PUBLIC_CPP CThreadPool : public CTSGNotifier ,
 
     /**
      *  Releases the delegators which RemoveDelegator() retired, and the delegators whose thread ended but whose
-     *  ThreadFinishedEvent or ThreadKilledEvent did not reach this pool yet: a delegator references this pool, kept
-     *  it would keep this pool alive
-     *  A retired delegator can hold the last reference to this pool, the caller must hold its own reference
-     *  for the duration of the call so this pool cannot be destroyed from within its own member functions
+     *  ThreadFinishedEvent or ThreadKilledEvent did not reach this pool yet, outside of the pool lock
      */
     void ReleaseRetiredDelegators( void );
+
+    /**
+     *  The queued tasks as pointers, copied under the mailbox lock. The mailbox lock is a leaf: the task getters, which
+     *  take the task lock, are asked of the copies after it was released, not of the queue itself
+     */
+    void GetQueuedTasksSnapshot( TTaskPtrVector& tasks ) const;
+
+    /** Takes the given tasks out of the queue, matched by identity; the removed ones are handed back so they are released without the mailbox lock held */
+    UInt32 RemoveFromTaskQueue( const GUCEF::set< const CTask* >& tasksToRemove, TTaskPtrVector& removedTasks );
 
     /**
      *  Releases the consumers of the given type kept for reuse
@@ -733,6 +774,15 @@ class GUCEF_CORE_PUBLIC_CPP CThreadPool : public CTSGNotifier ,
                                          CDataNode* taskDataDom         ,
                                          bool consumerWasCreatedByPool  );
 
+    /**
+     *  StartTask() without the release of the retired delegators, for callers that hold the pool lock: a delegator
+     *  destroyed with the pool lock held waits for the delivery of its mail to this pool, which waits for the pool lock
+     *  (RemoveDelegator()). The callers release the retired delegators before they take the lock
+     */
+    CFutureResult StartTaskImpl( const CString& taskType        ,
+                                 CICloneable* taskData          ,
+                                 bool assumeOwnershipOfTaskData );
+
     CThreadPool( const CThreadPool& src );                   /**< not supported */
     CThreadPool& operator=( const CThreadPool& src );        /**< not supported */
 
@@ -750,7 +800,9 @@ class GUCEF_CORE_PUBLIC_CPP CThreadPool : public CTSGNotifier ,
     TTaskDelegatorSet m_taskDedicatedDelegators;
     TTaskDelegatorSet m_taskGenericDelegators;    
     TTaskDelegatorSet m_retiredDelegators;          /**< delegators whose threads ended, see ReleaseRetiredDelegators() */
-    bool m_acceptNewWork;
+    bool AcceptsNewWork( void ) const { return 0 != m_acceptNewWork.Load( MT::MEMORDER_RELAXED ); }
+
+    MT::CTAtomic< UInt32 > m_acceptNewWork;         /**< 0 when no new work is accepted, written by the stop requests while the task path reads it without a lock */
     bool m_allowAppThreadToWork;
     MT::CTAtomic< UInt64 > m_queuedTotal;           /**< the counters of GetCounters(): relaxed atomic adds on the task path */
     MT::CTAtomic< UInt64 > m_startedTotal;
@@ -762,6 +814,7 @@ class GUCEF_CORE_PUBLIC_CPP CThreadPool : public CTSGNotifier ,
     MT::CTAtomic< UInt64 > m_cumulativeRunMs;
     MT::CTAtomic< UInt32 > m_runningTasks;
     MT::CTAtomic< UInt32 > m_threadSequence;
+    CTWeakPtr< CThreadPool, MT::CMutex > m_self;    /**< this pool, set by Create(): CreateBasicSharedPtr() promotes it */
 };
 
 /*-------------------------------------------------------------------------*/

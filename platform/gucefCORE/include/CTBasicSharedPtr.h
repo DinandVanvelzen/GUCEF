@@ -1608,8 +1608,16 @@ CTBasicSharedPtr< T, LockType >::ReleaseReference( TBasicSharedPtrSharedData< Lo
                     // weak pointers owned by the object (a member holding a weak pointer to the object itself) release their reference while the object is destroyed:
                     // a count of our own keeps the shared data alive until we are done with it
                     if ( sharedDataIsIndependent ) { ++localSharedRef->m_weakCounter; destructorKeepsSharedData = true; }
+
+                    // Independent shared data is unlocked while the object is destroyed: the count is 0, so a weak pointer
+                    // that is promoted meanwhile gets NULL at once. With the lock held such a promotion would block until
+                    // the destructor ends, and a destructor that waits for the promoting thread would deadlock
+                    if ( sharedDataIsIndependent )
+                        localSharedRef->m_lock.Unlock();
                     GUCEF_CHECKALLOCPTR( originalAddressAsCreated );
                     voidDestructor->DestroyKnownVoidedObject( originalAddressAsCreated );
+                    if ( sharedDataIsIndependent )
+                        localSharedRef->m_lock.Lock();
                 }
                 else
                 if ( !sharedDataIsIndependent )

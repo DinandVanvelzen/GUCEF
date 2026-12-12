@@ -82,6 +82,34 @@ const UInt32 CTaskDelegator::IdleTaskWaitMs = 1000;
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+class CTaskDelegator::CThreadPoolRef
+{
+    public:
+
+    explicit CThreadPoolRef( const ThreadPoolWeakPtr& threadPool ) : m_ptr( threadPool.GetSharedPtr() ) {}
+    explicit CThreadPoolRef( const ThreadPoolPtr& threadPool ) : m_ptr( threadPool ) {}
+    ~CThreadPoolRef() { CTaskDelegator::ReleaseThreadPoolReference( m_ptr ); }
+
+    ThreadPoolPtr m_ptr;
+
+    private:
+
+    CThreadPoolRef( const CThreadPoolRef& src );                /**< not implemented */
+    CThreadPoolRef& operator=( const CThreadPoolRef& src );     /**< not implemented */
+};
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTaskDelegator::ReleaseThreadPoolReference( ThreadPoolPtr& threadPool )
+{GUCEF_TRACE;
+
+    if ( !threadPool.UnlinkUnlessLast() )
+        CCoreGlobal::Instance()->GetTaskManager().DeferThreadPoolRelease( threadPool );
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CTaskDelegator::RegisterEvents( void )
 {GUCEF_TRACE;
@@ -103,7 +131,6 @@ CTaskDelegator::CTaskDelegator( const ThreadPoolPtr& threadPool )
     , m_pulseGenerator()
     , m_threadPool( threadPool )
     , m_consumerBusy( false )
-    , m_cancelCurrentTask( false )
     , m_sendRegularPulses( false )
     , m_immediatePulseTickets( 0 )
     , m_immediatePulseTicketMax( 1 )
@@ -124,7 +151,7 @@ CTaskDelegator::CTaskDelegator( const ThreadPoolPtr& threadPool )
 
     RegisterEvents();
 
-    GUCEF_ASSERT( !m_threadPool.IsNULL() );
+    GUCEF_ASSERT( !m_threadPool.IsExpired() );
 
     m_pulseGenerator = CPulseGenerator::CreateSharedObj();
     m_pulseGenerator->SetPulseGeneratorDriver( this );
@@ -142,7 +169,6 @@ CTaskDelegator::CTaskDelegator( const ThreadPoolPtr& threadPool ,
     , m_task( task )
     , m_threadPool( threadPool )
     , m_consumerBusy( false )
-    , m_cancelCurrentTask( false )
     , m_sendRegularPulses( false )
     , m_immediatePulseTickets( 0 )
     , m_immediatePulseTicketMax( 1 )
@@ -164,7 +190,7 @@ CTaskDelegator::CTaskDelegator( const ThreadPoolPtr& threadPool ,
     RegisterEvents();
 
     // asserts to ensure we have the required objects for this internal implementation
-    GUCEF_ASSERT( !m_threadPool.IsNULL() );
+    GUCEF_ASSERT( !m_threadPool.IsExpired() );
     GUCEF_ASSERT( !m_task.IsNULL() );
 
     m_pulseGenerator = CPulseGenerator::CreateSharedObj();
@@ -205,7 +231,7 @@ ThreadPoolPtr
 CTaskDelegator::GetThreadPool( void )
 {GUCEF_TRACE;
 
-    return m_threadPool;
+    return m_threadPool.GetSharedPtr();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -312,12 +338,13 @@ CTaskDelegator::OnThreadStart( void* taskData )
 
     // the thread is known as <pool>#<n>, in the thread info and at the level of the operating system; where the
     // system keeps only a few bytes of a name the pool name is cut so the number stays
-    if ( !m_threadPool.IsNULL() )
+    CThreadPoolRef threadPool( m_threadPool );
+    if ( !threadPool.m_ptr.IsNULL() )
     {
-        UInt32 sequence = m_threadPool->NextThreadSequenceNumber();
+        UInt32 sequence = threadPool.m_ptr->NextThreadSequenceNumber();
         m_threadSequence.Store( sequence );
         CString suffix = "#" + ToString( sequence );
-        CString poolName = m_threadPool->GetThreadPoolName();
+        CString poolName = threadPool.m_ptr->GetThreadPoolName();
         UInt32 maxPoolNameBytes = GUCEF_MT_MAX_OS_THREAD_NAME_BYTES > suffix.Length() ? GUCEF_MT_MAX_OS_THREAD_NAME_BYTES - suffix.Length() : 0;
         if ( poolName.Length() > maxPoolNameBytes )
             poolName = poolName.SubstrToIndex( maxPoolNameBytes, true );
@@ -354,17 +381,18 @@ CTaskDelegator::TaskCleanup( CTaskPtr task )
             if ( !taskConsumer.IsNULL() ) 
                 taskConsumer->SetTaskDelegator( CTaskDelegatorPtr() );
 
-            if ( !m_threadPool.IsNULL() )
+            CThreadPoolRef threadPool( m_threadPool );
+            if ( !threadPool.m_ptr.IsNULL() )
             {
-                m_threadPool->TaskCleanup( task );
+                threadPool.m_ptr->TaskCleanup( task );
             }
             else
             {
-                // We should not get here but just in case
-                ThreadPoolPtr threadPool = task->GetThreadPool();
-                if ( !threadPool.IsNULL() )
+                // the destructor of this delegator, which let go of m_threadPool, or the pool is gone
+                CThreadPoolRef taskThreadPool( task->GetThreadPool() );
+                if ( !taskThreadPool.m_ptr.IsNULL() )
                 {
-                    threadPool->TaskCleanup( task );
+                    taskThreadPool.m_ptr->TaskCleanup( task );
                 }
             }
         }
@@ -387,9 +415,10 @@ bool
 CTaskDelegator::CancelCurrentTask( UInt32 taskId )
 {GUCEF_TRACE;
 
+    // Only woken: the thread stops on the cancellation mark of the task it carries out (IsStopOfCurrentTaskRequested()).
+    // A flag of the delegator set here could land after the task ended and stop the next task of the thread
     if ( GetCurrentTaskId() == taskId )
     {
-        m_cancelCurrentTask = true;
         WakeUp();   // the task ends now, not at the next cycle
         return true;
     }
@@ -402,7 +431,65 @@ bool
 CTaskDelegator::IsStopOfCurrentTaskRequested( void ) const
 {GUCEF_TRACE;
 
-    return m_cancelCurrentTask || IsDeactivationRequested();
+    // Asked on the delegator thread, which alone assigns m_task: it is the task being carried out
+    if ( IsDeactivationRequested() )
+        return true;
+    return !m_task.IsNULL() && m_task->IsCancellationRequested();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTaskDelegator::FetchQueuedTask( void )
+{GUCEF_TRACE;
+
+    CTaskPtr task;
+    CThreadPoolRef threadPool( m_threadPool );
+    if ( !threadPool.m_ptr.IsNULL() && threadPool.m_ptr->GetQueuedTask( task ) && !task.IsNULL() )
+    {
+        SetCurrentTaskPtr( task );
+        return true;
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTaskDelegator::SetCurrentTaskPtr( const CTaskPtr& task )
+{GUCEF_TRACE;
+
+    // the previous task is released after the lock: its destruction may take other locks
+    CTaskPtr previous;
+    {
+        MT::CScopeMutex lock( m_currentTaskInfoLock );
+        previous = m_task;
+        m_task = task;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTaskDelegator::ReleaseCurrentTaskPtr( void )
+{GUCEF_TRACE;
+
+    CTaskPtr previous;
+    {
+        MT::CScopeMutex lock( m_currentTaskInfoLock );
+        previous = m_task;
+        m_task.Unlink();
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+CTaskPtr
+CTaskDelegator::CopyCurrentTaskPtr( void ) const
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_currentTaskInfoLock );
+    return m_task;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -419,7 +506,7 @@ CTaskDelegator::WaitForQueuedTask( void )
     // A post that is not for a task (a pulse request made before the thread ran, a request to stop) does not end the
     // wait of a thread that is not asked to stop: it looks at the queue and waits on, so that the cycle delay of the
     // active object, which a cycle that ends at once is followed by, never keeps a task queued meanwhile waiting
-    if ( GUCEF_NULL == m_wakeUpSignal || IsDeactivationRequested() )
+    if ( GUCEF_NULL == m_wakeUpSignal || IsDeactivationRequested() || m_threadPool.IsExpired() )
         return false;
 
     const UInt64 waitStartTicks = MT::PrecisionTickCount();
@@ -427,7 +514,7 @@ CTaskDelegator::WaitForQueuedTask( void )
     for ( ;; )
     {
         m_waitingForTask.Store( true );
-        haveTask = m_threadPool->GetQueuedTask( m_task ) && !m_task.IsNULL();
+        haveTask = FetchQueuedTask();
         if ( haveTask )
             break;
 
@@ -445,13 +532,13 @@ CTaskDelegator::WaitForQueuedTask( void )
         m_waitingForTask.Store( false );
         if ( IsDeactivationRequested() || IsPauseRequested() )
             break;
-        haveTask = m_threadPool->GetQueuedTask( m_task ) && !m_task.IsNULL();
+        haveTask = FetchQueuedTask();
         if ( haveTask )
             break;
     }
     m_waitingForTask.Store( false );
     if ( !haveTask )
-        haveTask = !IsDeactivationRequested() && m_threadPool->GetQueuedTask( m_task ) && !m_task.IsNULL();
+        haveTask = !IsDeactivationRequested() && FetchQueuedTask();
     return haveTask;
 }
 
@@ -484,6 +571,10 @@ bool
 CTaskDelegator::OnThreadCycle( void* )
 {GUCEF_TRACE;
 
+    // the pool is gone: there is no work left for this thread, it ends
+    if ( m_threadPool.IsExpired() )
+        return true;
+
     ApplyRequestedPulseDelta();
 
     // A worker that finished a task looks at the queue again at once, as many times as there is work, and ends its
@@ -491,8 +582,7 @@ CTaskDelegator::OnThreadCycle( void* )
     // queued while the worker sleeps that delay would wait it out, and the pool's wake-up only reaches a worker that
     // waits for a task. A request to stop or to pause is honoured between two tasks, as the active object does between
     // two cycles. Without a working semaphore the thread leaves after every task and the cycle delay is the wait
-    bool haveTask = ( !m_threadPool.IsNULL() ) &&
-                    ( ( m_threadPool->GetQueuedTask( m_task ) && !m_task.IsNULL() ) || WaitForQueuedTask() );
+    bool haveTask = FetchQueuedTask() || WaitForQueuedTask();
     while ( haveTask )
     {
         try
@@ -524,10 +614,10 @@ CTaskDelegator::OnThreadCycle( void* )
         }
 
         TaskCleanup( m_task );
-        m_task.Unlink();
+        ReleaseCurrentTaskPtr();
 
         haveTask = GUCEF_NULL != m_wakeUpSignal && !IsDeactivationRequested() && !IsPauseRequested() &&
-                   ( ( m_threadPool->GetQueuedTask( m_task ) && !m_task.IsNULL() ) || WaitForQueuedTask() );
+                   ( FetchQueuedTask() || WaitForQueuedTask() );
     }
 
     // Return false, this is an infinite task worker thread
@@ -547,12 +637,12 @@ CTaskDelegator::ProcessTask( CTaskPtr task )
 
     // Create local refs for the invocation duration to avoid external interference
     PulseGeneratorPtr pulseGenerator = m_pulseGenerator;
-    ThreadPoolPtr threadPool = m_threadPool;
+    CThreadPoolRef threadPoolRef( m_threadPool );
+    ThreadPoolPtr& threadPool = threadPoolRef.m_ptr;
     if GUCEF_PREDICT_FALSE( pulseGenerator.IsNULL() || threadPool.IsNULL() || task.IsNULL()  )
         return false;
 
-    // A task which was asked to cancel before we got to it never starts
-    m_cancelCurrentTask = task->IsCancellationRequested();
+    // A task which was asked to cancel before we got to it never starts (IsStopOfCurrentTaskRequested())
 
     // At this point we should have a valid task which has a valid task consumer
     CTaskConsumerPtr taskConsumer = task->GetTaskConsumer();
@@ -590,7 +680,7 @@ CTaskDelegator::ProcessTask( CTaskPtr task )
 
         // Notify the thread pool directly
         task->SetTaskStatus( TASKSTATUS_STARTUP );
-        m_threadPool->OnTaskStartup( task );
+        threadPool->OnTaskStartup( task );
         SetCurrentTaskInfo( task );
         if ( taskConsumer->OnTaskStart( task ) )
         {
@@ -831,7 +921,7 @@ CTaskDelegator::OnThreadPausedForcibly( void* taskdata )
     ThreadPausedEventData id( GetThreadID() );
     if ( !NotifyObservers( ThreadPausedEvent, &id ) ) return;
 
-    CTaskPtr task = m_task;
+    CTaskPtr task = CopyCurrentTaskPtr();
     if ( !task.IsNULL() )
     {
         CTaskConsumerPtr taskConsumer = task->GetTaskConsumer();
@@ -840,11 +930,11 @@ CTaskDelegator::OnThreadPausedForcibly( void* taskdata )
             task->SetTaskStatus( TASKSTATUS_PAUSED );
             taskConsumer->OnTaskPaused( task, true );
 
-            ThreadPoolPtr threadPool = m_threadPool;
-            if ( !threadPool.IsNULL() )
+            CThreadPoolRef threadPool( m_threadPool );
+            if ( !threadPool.m_ptr.IsNULL() )
             {
                 // Notify the thread pool directly
-                threadPool->OnTaskPaused( task );
+                threadPool.m_ptr->OnTaskPaused( task );
             }
         }
     }
@@ -859,17 +949,17 @@ CTaskDelegator::OnThreadResumed( void* taskdata )
     ThreadResumedEventData id( GetThreadID() );
     if ( !NotifyObservers( ThreadResumedEvent, &id ) ) return;
 
-    CTaskPtr task = m_task;
+    CTaskPtr task = CopyCurrentTaskPtr();
     if ( !task.IsNULL() )
     {
         CTaskConsumerPtr taskConsumer = task->GetTaskConsumer();
         if ( !taskConsumer.IsNULL() )
         {        
-            ThreadPoolPtr threadPool = m_threadPool;
-            if ( !threadPool.IsNULL() )
+            CThreadPoolRef threadPool( m_threadPool );
+            if ( !threadPool.m_ptr.IsNULL() )
             {
                 // Notify the thread pool directly
-                threadPool->OnTaskResumed( task );
+                threadPool.m_ptr->OnTaskResumed( task );
             }
 
             task->SetTaskStatus( TASKSTATUS_RESUMED );
@@ -886,7 +976,7 @@ CTaskDelegator::OnThreadEnding( void* taskdata    ,
 {GUCEF_TRACE;
 
     // This is invoked from a different thread than the thread represented by the TaskDelegator
-    CTaskPtr task = m_task;
+    CTaskPtr task = CopyCurrentTaskPtr();
     if ( !task.IsNULL() )
     {
         CTaskConsumerPtr taskConsumer = task->GetTaskConsumer();
@@ -907,7 +997,7 @@ CTaskDelegator::OnThreadEnded( void* taskdata ,
     // if we get here and the m_consumerBusy flag is set then the task was killed
     // and we did not finish whatever the consumer was doing gracefully
     // We should give the consumer a chance to cleanup
-    CTaskPtr task = m_task;
+    CTaskPtr task = CopyCurrentTaskPtr();
     if ( !task.IsNULL() )
     {
         CTaskConsumerPtr taskConsumer = task->GetTaskConsumer();
@@ -923,8 +1013,9 @@ CTaskDelegator::OnThreadEnded( void* taskdata ,
         
             taskConsumer->OnTaskEnded( task, m_consumerBusy );
 
-            if ( !m_threadPool.IsNULL() )
-                m_threadPool->RemoveConsumer( task->GetTaskConsumer().GetPointerAlways() );
+            CThreadPoolRef threadPool( m_threadPool );
+            if ( !threadPool.m_ptr.IsNULL() )
+                threadPool.m_ptr->RemoveConsumer( task->GetTaskConsumer().GetPointerAlways() );
             taskConsumer->SetTaskDelegator( CTaskDelegatorPtr() );
         }
     }
@@ -954,7 +1045,7 @@ CTaskConsumerPtr
 CTaskDelegator::GetTaskConsumer( void ) const
 {GUCEF_TRACE;
 
-    CTaskPtr task = m_task;
+    CTaskPtr task = CopyCurrentTaskPtr();
     if ( !task.IsNULL() )
         return task->GetTaskConsumer();
     return CTaskConsumerPtr();
@@ -966,7 +1057,7 @@ bool
 CTaskDelegator::HasTaskData( UInt32 taskId ) const
 {GUCEF_TRACE;
 
-    CTaskPtr task = m_task;
+    CTaskPtr task = CopyCurrentTaskPtr();
     if ( !task.IsNULL() )
     {    
         if ( taskId == task->GetTaskId() )
@@ -981,7 +1072,7 @@ CTaskPtr
 CTaskDelegator::GetCurrentTask( void ) const
 {GUCEF_TRACE;
 
-    return m_task;
+    return CopyCurrentTaskPtr();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -990,7 +1081,7 @@ CTask::TIntegerTypeUsedForTaskId
 CTaskDelegator::GetCurrentTaskId( void ) const
 {GUCEF_TRACE;
 
-    CTaskPtr task = m_task;
+    CTaskPtr task = CopyCurrentTaskPtr();
     if ( !task.IsNULL() )
     {    
         return task->GetTaskId();
@@ -1008,8 +1099,12 @@ CTaskDelegator::GetThreadInfo( CThreadInfo& info ) const
     info.SetThreadStatus( GetThreadStatus() );
 
     UInt32 sequence = m_threadSequence.Load();
-    if ( 0 != sequence && !m_threadPool.IsNULL() )
-        info.SetThreadName( m_threadPool->GetThreadPoolName() + "#" + ToString( sequence ) );
+    if ( 0 != sequence )
+    {
+        CThreadPoolRef threadPool( m_threadPool );
+        if ( !threadPool.m_ptr.IsNULL() )
+            info.SetThreadName( threadPool.m_ptr->GetThreadPoolName() + "#" + ToString( sequence ) );
+    }
 
     // what the delegator thread noted of its current task: m_task itself is not read here, that thread assigns it
     {
@@ -1049,10 +1144,15 @@ void
 CTaskDelegator::SetCurrentTaskInfo( const CTaskPtr& task )
 {GUCEF_TRACE;
 
+    // the task getters take the task lock, which is taken before this leaf lock and not after it
+    UInt32 taskId = task->GetTaskId();
+    CString taskType = task->GetTaskType();
+    UInt64 startedAtMs = task->GetStartedAtMs();
+
     MT::CScopeMutex lock( m_currentTaskInfoLock );
-    m_currentTaskInfoId = task->GetTaskId();
-    m_currentTaskInfoType = task->GetTaskType();
-    m_currentTaskInfoBusySinceMs = task->GetStartedAtMs();
+    m_currentTaskInfoId = taskId;
+    m_currentTaskInfoType = taskType;
+    m_currentTaskInfoBusySinceMs = startedAtMs;
 }
 
 /*-------------------------------------------------------------------------*/

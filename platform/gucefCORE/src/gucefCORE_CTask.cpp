@@ -296,11 +296,13 @@ CTask::GetAllTasksInChain( TTaskPtrVector& tasks ) const
 
     tasks.clear();
 
-    MT::CScopeMutex lock( m_lock );
+    TTaskIdVector chainTaskIds;
+    TIntegerTypeUsedForTaskId ownTaskId = 0;
+    GetChainTaskIds( chainTaskIds, ownTaskId );
 
     // first check if this is even a chained task
     // if not we can just return ourselves
-    if ( m_chainTasks.empty() )
+    if ( chainTaskIds.empty() )
     {
         tasks.push_back( CreateBasicSharedPtr() );
         return true;
@@ -308,12 +310,12 @@ CTask::GetAllTasksInChain( TTaskPtrVector& tasks ) const
     else
     {
         bool totalSuccess = true;
-        tasks.reserve( m_chainTasks.size() );
+        tasks.reserve( chainTaskIds.size() );
 
         CThreadPoolPtr threadPool = GetThreadPool();  
-        for ( UInt32 i=0; i<m_chainTasks.size(); ++i )
+        for ( UInt32 i=0; i<chainTaskIds.size(); ++i )
         {
-            CTaskPtr task = threadPool->GetTaskObjById( m_chainTasks[ i ] );
+            CTaskPtr task = threadPool.IsNULL() ? CTaskPtr() : threadPool->GetTaskObjById( chainTaskIds[ i ] );
             if ( !task.IsNULL() )
             {
                 tasks.push_back( task );
@@ -321,7 +323,7 @@ CTask::GetAllTasksInChain( TTaskPtrVector& tasks ) const
             else
             {
                 totalSuccess = false;
-                GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "Task:GetAllTasksInChain: Failed to resolve chain task obj from id " + ToString( m_chainTasks[i] ) + " in chain for task with id " + ToString( m_taskId ) );
+                GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "Task:GetAllTasksInChain: Failed to resolve chain task obj from id " + ToString( chainTaskIds[i] ) + " in chain for task with id " + ToString( ownTaskId ) );
             }
         }
         return totalSuccess;
@@ -351,11 +353,13 @@ CTask::GetAllUpcomingTasksInChain( TTaskPtrSet& taskSet ) const
 
     taskSet.clear();
 
-    MT::CScopeMutex lock( m_lock );
+    TTaskIdVector chainTaskIds;
+    TIntegerTypeUsedForTaskId ownTaskId = 0;
+    GetChainTaskIds( chainTaskIds, ownTaskId );
 
     // first check if this is even a chained task
     // if not we can just return ourselves
-    if ( m_chainTasks.empty() )
+    if ( chainTaskIds.empty() )
     {
         // no chain, so no upcoming tasks
         return true;
@@ -365,13 +369,13 @@ CTask::GetAllUpcomingTasksInChain( TTaskPtrSet& taskSet ) const
         bool totalSuccess = true;
 
         CThreadPoolPtr threadPool = GetThreadPool();  
-        for ( UInt32 i=0; i<m_chainTasks.size(); ++i )
+        for ( UInt32 i=0; i<chainTaskIds.size(); ++i )
         {
-            if ( m_taskId == m_chainTasks[ i ] )
+            if ( ownTaskId == chainTaskIds[ i ] )
             {
-                for ( UInt32 n=i+1; n<m_chainTasks.size(); ++n )
+                for ( UInt32 n=i+1; n<chainTaskIds.size(); ++n )
                 {
-                    CTaskPtr task = threadPool.IsNULL() ? CTaskPtr() : threadPool->GetTaskObjById( m_chainTasks[ n ] );
+                    CTaskPtr task = threadPool.IsNULL() ? CTaskPtr() : threadPool->GetTaskObjById( chainTaskIds[ n ] );
                     if ( !task.IsNULL() )
                     {
                         taskSet.insert( task );
@@ -379,7 +383,7 @@ CTask::GetAllUpcomingTasksInChain( TTaskPtrSet& taskSet ) const
                     else
                     {
                         totalSuccess = false;
-                        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "Task:GetAllUpcomingTasksInChain: Failed to resolve chain task obj from id " + ToString( m_chainTasks[ n ] ) + " in chain for task with id " + ToString( m_taskId ) );
+                        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "Task:GetAllUpcomingTasksInChain: Failed to resolve chain task obj from id " + ToString( chainTaskIds[ n ] ) + " in chain for task with id " + ToString( ownTaskId ) );
                     }
                 }
                 break;
@@ -584,7 +588,18 @@ void
 CTask::ClearUseState( void )
 {GUCEF_TRACE;
 
+    // The consumer, the pool and the run link of this use are let go of after the task lock: the last reference destroys
+    // the object, and that takes locks which come before the task lock (the pool lock, the notification locks of the
+    // observers of a consumer)
+    CTaskConsumerPtr taskConsumer;
+    CThreadPoolPtr threadPool;
+    CJobSchedulerRunLinkPtr runLink;
+
     MT::CScopeMutex lock( m_lock );
+
+    taskConsumer = m_taskConsumer;
+    threadPool = m_threadPool;
+    runLink = m_runLink;
 
     SetTaskData( GUCEF_NULL, false );
     m_taskStatus = CORE::TASKSTATUS_UNDEFINED;
@@ -681,26 +696,35 @@ CTask::GetSerializedTaskDataCopy( CDataNode& domNode                            
                                   const CDataNodeSerializableSettings& serializerSettings ) const
 {GUCEF_TRACE;
 
-    MT::CScopeMutex lock( m_lock );
-
-    if ( m_serializedTaskData.GetNodeType() != GUCEF_DATATYPE_UNKNOWN )
+    CString taskType;
     {
-        // Deep copy the original task data dom
-        domNode = m_serializedTaskData;
-        return true;
+        MT::CScopeMutex lock( m_lock );
+
+        if ( m_serializedTaskData.GetNodeType() != GUCEF_DATATYPE_UNKNOWN )
+        {
+            // Deep copy the original task data dom
+            domNode = m_serializedTaskData;
+            return true;
+        }
+        if ( GUCEF_NULL == m_taskData )
+            return false;
+        taskType = m_taskType;
     }
 
     // It is also possible that while we were handed the instantiated data object instead of a serialized payload
-    // that the data object is in fact serializable
+    // that the data object is in fact serializable.
+    // The task manager is asked without the task lock: the task manager holds its own lock while it asks the pools
+    // about their tasks, which take the task lock (the lock order is task manager lock, pool lock, task lock)
+    if ( !CCoreGlobal::Instance()->GetTaskManager().IsCustomTaskDataForTaskTypeSerializable( taskType ) )
+        return false;
+
+    MT::CScopeMutex lock( m_lock );
     if ( GUCEF_NULL != m_taskData )
     {
-        if ( CCoreGlobal::Instance()->GetTaskManager().IsCustomTaskDataForTaskTypeSerializable( m_taskType ) )
+        const CIDataNodeSerializable* serializableTaskData = static_cast< const CIDataNodeSerializable* >( m_taskData );
+        if ( serializableTaskData->Serialize( domNode, serializerSettings ) )
         {
-            const CIDataNodeSerializable* serializableTaskData = static_cast< const CIDataNodeSerializable* >( m_taskData );
-            if ( serializableTaskData->Serialize( domNode, serializerSettings ) )
-            {
-                return true;
-            }
+            return true;
         }
     }
 
@@ -756,15 +780,17 @@ CTaskPtr
 CTask::GetFirstTaskInChain( void ) const
 {GUCEF_TRACE;
 
-    MT::CScopeMutex lock( m_lock );
+    TTaskIdVector chainTaskIds;
+    TIntegerTypeUsedForTaskId ownTaskId = 0;
+    GetChainTaskIds( chainTaskIds, ownTaskId );
 
-    if ( !m_chainTasks.empty() )
+    if ( !chainTaskIds.empty() )
     {
         CThreadPoolPtr threadPool = GetThreadPool();
         if ( !threadPool.IsNULL() )
         {
-            TIntegerTypeUsedForTaskId firstTaskId = m_chainTasks.front();
-            if ( GetTaskId() != firstTaskId )
+            TIntegerTypeUsedForTaskId firstTaskId = chainTaskIds.front();
+            if ( ownTaskId != firstTaskId )
             {
                 CTaskPtr task = threadPool->GetTaskObjById( firstTaskId );
                 return task;
@@ -786,15 +812,17 @@ CTaskPtr
 CTask::GetLastTaskInChain( void ) const
 {GUCEF_TRACE;
 
-    MT::CScopeMutex lock( m_lock );
+    TTaskIdVector chainTaskIds;
+    TIntegerTypeUsedForTaskId ownTaskId = 0;
+    GetChainTaskIds( chainTaskIds, ownTaskId );
 
-    if ( !m_chainTasks.empty() )
+    if ( !chainTaskIds.empty() )
     {
         CThreadPoolPtr threadPool = GetThreadPool();
         if ( !threadPool.IsNULL() )
         {
-            TIntegerTypeUsedForTaskId lastTaskId = m_chainTasks.back();
-            if ( GetTaskId() != lastTaskId )
+            TIntegerTypeUsedForTaskId lastTaskId = chainTaskIds.back();
+            if ( ownTaskId != lastTaskId )
             {
                 CTaskPtr task = threadPool->GetTaskObjById( lastTaskId );
                 return task;
@@ -847,6 +875,17 @@ CTask::UpdateTaskChainIds( const TTaskIdVector& taskIds )
 
 /*-------------------------------------------------------------------------*/
 
+void
+CTask::GetChainTaskIds( TTaskIdVector& chainTaskIds, TIntegerTypeUsedForTaskId& ownTaskId ) const
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_lock );
+    chainTaskIds = m_chainTasks;
+    ownTaskId = m_taskId;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CTask::ValidateTaskChainIdSequence( const TTaskIdVector& taskIds )
 {GUCEF_TRACE;
@@ -876,20 +915,22 @@ CTaskPtr
 CTask::GetNextTask( void ) const
 {GUCEF_TRACE;
 
-    MT::CScopeMutex lock( m_lock );
+    TTaskIdVector chainTaskIds;
+    TIntegerTypeUsedForTaskId ownTaskId = 0;
+    GetChainTaskIds( chainTaskIds, ownTaskId );
 
-    if ( !m_chainTasks.empty() )
+    if ( !chainTaskIds.empty() )
     {
         CThreadPoolPtr threadPool = GetThreadPool();
         if ( !threadPool.IsNULL() )
         {
-            for ( UInt32 i=0; i<m_chainTasks.size(); ++i )
+            for ( UInt32 i=0; i<chainTaskIds.size(); ++i )
             {
-                if ( m_taskId == m_chainTasks[ i ] )
+                if ( ownTaskId == chainTaskIds[ i ] )
                 {
-                    if ( i+1 < m_chainTasks.size() )
+                    if ( i+1 < chainTaskIds.size() )
                     {
-                        CTaskPtr nextTask = threadPool->GetTaskObjById( m_chainTasks[ i+1 ] );
+                        CTaskPtr nextTask = threadPool->GetTaskObjById( chainTaskIds[ i+1 ] );
                         return nextTask;
                     }
                     else
@@ -911,20 +952,22 @@ CTaskPtr
 CTask::GetPriorTask( void ) const
 {GUCEF_TRACE;
 
-    MT::CScopeMutex lock( m_lock );
+    TTaskIdVector chainTaskIds;
+    TIntegerTypeUsedForTaskId ownTaskId = 0;
+    GetChainTaskIds( chainTaskIds, ownTaskId );
 
-    if ( !m_chainTasks.empty() )
+    if ( !chainTaskIds.empty() )
     {
         CThreadPoolPtr threadPool = GetThreadPool();
         if ( !threadPool.IsNULL() )
         {
-            for ( UInt32 i=0; i<m_chainTasks.size(); ++i )
+            for ( UInt32 i=0; i<chainTaskIds.size(); ++i )
             {
-                if ( m_taskId == m_chainTasks[ i ] )
+                if ( ownTaskId == chainTaskIds[ i ] )
                 {
                     if ( i > 0 )
                     {
-                        CTaskPtr priorTask = threadPool->GetTaskObjById( m_chainTasks[ i-1 ] );
+                        CTaskPtr priorTask = threadPool->GetTaskObjById( chainTaskIds[ i-1 ] );
                         return priorTask;
                     }
                     else

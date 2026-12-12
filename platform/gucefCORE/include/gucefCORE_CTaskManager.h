@@ -437,6 +437,21 @@ class GUCEF_CORE_PUBLIC_CPP CTaskManager : public CTSGNotifier
     void ReleaseGlobalTaskId( CTask::TTaskId& taskId );
 
     private:
+    friend class CTaskDelegator;
+
+    /**
+     *  Takes over the last reference to a pool that a thread of that pool lets go of: destroyed there, the pool would
+     *  join that very thread. threadPool is NULL afterwards. The pool is destroyed by ReleaseDeferredThreadPools()
+     */
+    void DeferThreadPoolRelease( ThreadPoolPtr& threadPool );
+
+    /**
+     *  Lets go of the pools DeferThreadPoolRelease() took over, except those of which the calling thread is a thread.
+     *  Called from UnregisterThreadPool() and UnregisterAllThreadPools(), without the locks of the pools
+     */
+    void ReleaseDeferredThreadPools( void );
+
+    private:
     friend class CTaskManagerTestAccess;
 
     /**
@@ -502,6 +517,8 @@ class GUCEF_CORE_PUBLIC_CPP CTaskManager : public CTSGNotifier
     TExternalThreadMap m_externalThreads;
     UInt32 m_desiredGlobalNrOfThreads;
     Int32 m_activeGlobalNrOfThreads;
+    MT::CMutex m_deferredPoolReleaseLock;           /**< leaf lock of m_deferredPoolReleases */
+    ThreadPoolVector m_deferredPoolReleases;        /**< see DeferThreadPoolRelease() */
 };
 
 /*-------------------------------------------------------------------------//

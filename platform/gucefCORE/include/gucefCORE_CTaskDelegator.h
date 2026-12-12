@@ -70,6 +70,11 @@
 #define GUCEF_CORE_CIPULSEGENERATORDRIVER_H
 #endif /* GUCEF_CORE_CIPULSEGENERATORDRIVER_H ? */
 
+#ifndef GUCEF_CORE_CTWEAKPTR_H
+#include "gucefCORE_CTWeakPtr.h"
+#define GUCEF_CORE_CTWEAKPTR_H
+#endif /* GUCEF_CORE_CTWEAKPTR_H ? */
+
 #ifndef GUCEF_CORE_CTASKCONSUMER_H
 #include "gucefCORE_CTaskConsumer.h"
 #define GUCEF_CORE_CIASKCONSUMER_H
@@ -143,11 +148,13 @@ class GUCEF_CORE_PRIVATE_CPP CTaskDelegator : public MT::CActiveObject      ,
     public:
 
     typedef CTBasicSharedPtr< CThreadPool, MT::CMutex >     ThreadPoolPtr;
+    typedef CTWeakPtr< CThreadPool, MT::CMutex >            ThreadPoolWeakPtr;
     
     CTaskConsumerPtr GetTaskConsumer( void ) const;
 
     PulseGeneratorPtr GetPulseGenerator( void );
 
+    /** The pool of this delegator, NULL once the pool is gone or being destroyed */
     ThreadPoolPtr GetThreadPool( void );
 
     CTaskPtr GetCurrentTask( void ) const;
@@ -156,6 +163,9 @@ class GUCEF_CORE_PRIVATE_CPP CTaskDelegator : public MT::CActiveObject      ,
      *  Asks the delegator to stop working on the task with the given id, if that is the task it is carrying out now.
      *  Only the task ends: the consumer is given the chance to wrap up (OnTaskEnding / OnTaskEnded) and the task ends as
      *  cancelled, after which the thread of the delegator is free to pick up other work.
+     *  The caller marks the task itself first (CTask::SetCancellationRequested()): the delegator thread stops on that mark
+     *  of the task it carries out, this only wakes it. A request that comes after the task ended therefore cannot stop
+     *  the next task the thread took meanwhile
      *  @return true if the task is being carried out by this delegator
      */
     bool CancelCurrentTask( UInt32 taskId );
@@ -306,13 +316,33 @@ class GUCEF_CORE_PRIVATE_CPP CTaskDelegator : public MT::CActiveObject      ,
     CTaskDelegator( const ThreadPoolPtr& threadPool ,
                     const CTaskPtr& task            );
 
-    CTaskPtr m_task;
+    CTaskPtr m_task;                            /**< assigned and released on the delegator thread only, through SetCurrentTaskPtr() and ReleaseCurrentTaskPtr(); other threads read a copy made by CopyCurrentTaskPtr() */
+
+    /** On the delegator thread: takes a queued task of the pool into m_task; false without one */
+    bool FetchQueuedTask( void );
+
+    /** Assigns m_task on the delegator thread; the lock is only held for the pointer swap, the previous task is released after it */
+    void SetCurrentTaskPtr( const CTaskPtr& task );
+
+    /** Releases m_task on the delegator thread */
+    void ReleaseCurrentTaskPtr( void );
+
+    /** A copy of m_task, for the threads other than the delegator thread */
+    CTaskPtr CopyCurrentTaskPtr( void ) const;
 
     private:
 
-    ThreadPoolPtr m_threadPool;
-    bool m_consumerBusy;
-    MT::CTAtomic< bool > m_cancelCurrentTask;   /**< set when the task which is being carried out is asked to stop (from any thread), the thread itself carries on */
+    /** A reference to the pool for the duration of a scope, let go of through ReleaseThreadPoolReference() */
+    class CThreadPoolRef;
+
+    /**
+     *  Lets go of a reference to the pool. The last one goes to the task manager (CTaskManager::DeferThreadPoolRelease()):
+     *  this can be a thread of the pool, which the destruction of the pool would join
+     */
+    static void ReleaseThreadPoolReference( ThreadPoolPtr& threadPool );
+
+    ThreadPoolWeakPtr m_threadPool;             /**< weak: the pool owns its delegators */
+    MT::CTAtomic< bool > m_consumerBusy;        /**< written by the delegator thread, read by the thread that ends it */
     MT::CTAtomic< bool > m_sendRegularPulses;               /**< pulse requests come from any thread, the delegator thread reads them */
     MT::CTAtomic< Int32 > m_immediatePulseTickets;
     MT::CTAtomic< Int32 > m_immediatePulseTicketMax;
@@ -325,7 +355,7 @@ class GUCEF_CORE_PRIVATE_CPP CTaskDelegator : public MT::CActiveObject      ,
     MT::CTAtomic< bool > m_wakeUpPosted;    /**< whether m_wakeUpSignal holds a post the delegator thread did not take yet */
     MT::CTAtomic< bool > m_waitingForTask;  /**< set by the delegator thread while it has no task and waits for one, cleared by the thread pool that wakes it for a queued task */
     MT::CTAtomic< UInt32 > m_threadSequence;    /**< n of the thread name <pool>#<n>, set when the thread starts; 0 = no thread of its own (yet) */
-    MT::CMutex m_currentTaskInfoLock;           /**< leaf: what GetThreadInfo() shows of the task being carried out, written by the delegator thread */
+    MT::CMutex m_currentTaskInfoLock;           /**< leaf: guards m_task against readers on other threads and what GetThreadInfo() shows of the task being carried out, written by the delegator thread */
     UInt32 m_currentTaskInfoId;
     CString m_currentTaskInfoType;
     UInt64 m_currentTaskInfoBusySinceMs;

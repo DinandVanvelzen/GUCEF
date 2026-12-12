@@ -114,6 +114,9 @@ typedef CTFactory< CTaskConsumer, CGenericCallbackTaskConsumer, MT::CMutex >    
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+/** How long UnregisterThreadPool() waits in total for the threads of the pool to end: a running task ends once it sees the stop request */
+static const Int32 UnregisteredThreadPoolStopTimeoutInMs = 15000;
+
 const CEvent CTaskManager::ThreadPoolCreatedEvent = "GUCEF::CORE::CTaskManager::ThreadPoolCreatedEvent";
 const CEvent CTaskManager::ThreadPoolDestructionEvent = "GUCEF::CORE::CTaskManager::ThreadPoolDestructionEvent";
 const CEvent CTaskManager::ThreadPoolUnregisteredEvent = "GUCEF::CORE::CTaskManager::ThreadPoolUnregisteredEvent";
@@ -172,7 +175,7 @@ CTaskManager::CTaskManager( void )
 
     m_taskIdGenerator = TTaskIdGenerator::CreateSharedObj();
 
-    ThreadPoolPtr defaultPool = ( GUCEF_NEW CThreadPool( CORE::CCoreGlobal::Instance()->GetPulseGenerator(), DefaultThreadPoolName ) )->CreateSharedPtr();
+    ThreadPoolPtr defaultPool = CThreadPool::Create( CORE::CCoreGlobal::Instance()->GetPulseGenerator(), DefaultThreadPoolName );
     m_threadPools[ DefaultThreadPoolName ] = defaultPool;
 
     RegisterEventHandlers();
@@ -329,9 +332,16 @@ CTaskManager::OnThreadPoolDestruction( CNotifier* notifier    ,
         CThreadPool* threadPool = static_cast< CThreadPool* >( notifier );
         CString threadPoolName = threadPool->GetThreadPoolName();
 
-        // The threadpool should already be unregistered at this point but just in case lets make double sure
-        // no-op if it was already not registered
-        UnregisterThreadPool( threadPoolName );
+        // A registered pool is referenced by the registration and cannot be destroyed: a pool of this name that is
+        // registered is another pool, which stays registered
+        bool isRegistered = false;
+        {
+            MT::CObjectScopeReadOnlyLock lock( this, GUCEF_MT_LONG_LOCK_TIMEOUT );
+            ThreadPoolMap::const_iterator i = m_threadPools.find( threadPoolName );
+            isRegistered = i != m_threadPools.end() && (*i).second.GetPointerAlways() == threadPool;
+        }
+        if ( isRegistered )
+            UnregisterThreadPool( threadPoolName );
 
         // Now what we are mainly after: Notify observers of the threadpool's demise by name
         ThreadPoolDestructionEventData eventData( threadPoolName );
@@ -385,7 +395,7 @@ CTaskManager::GetOrCreateThreadPool( const CString& threadPoolName            ,
     // The pool is made without the lock: it subscribes to the pulse generator, whose notification lock the thread that pulses
     // holds while it notifies. With the lock held here a pool made on another thread would block that thread as soon as it
     // asks for any pool. Another thread may have made the same pool meanwhile: then that one is used and this one is dropped
-    ThreadPoolPtr newPool = ( GUCEF_NEW CThreadPool( threadPoolPulseContext, threadPoolName ) )->CreateSharedPtr();
+    ThreadPoolPtr newPool = CThreadPool::Create( threadPoolPulseContext, threadPoolName );
     {
         MT::CObjectScopeLock lock( this, GUCEF_MT_LONG_LOCK_TIMEOUT );
         ThreadPoolMap::iterator i = m_threadPools.find( threadPoolName );
@@ -428,15 +438,17 @@ CTaskManager::UnregisterThreadPool( const CString& threadPoolName )
 
         lock.EarlyUnlock();
 
-        // Delegators of ended threads reference their pool, the pool cannot release them from within itself
-        // safely once it is no longer registered, so we release them while we still hold a reference
+        // The threads are stopped and joined and the delegators released while we still hold a reference, without our
+        // lock (the ending threads and the pulse thread take the pool lock): whoever lets go of the last reference later
+        // does not join them
         if ( !threadPool.IsNULL() )
-            threadPool->ReleaseRetiredDelegators();
+            threadPool->StopThreadsAndReleaseDelegators( UnregisteredThreadPoolStopTimeoutInMs );
         
         ThreadPoolUnregisteredEventData eventData( threadPoolName );
         NotifyObserversFromThread( ThreadPoolUnregisteredEvent, &eventData );
     }
-    
+
+    ReleaseDeferredThreadPools();
     return true;
 }
 
@@ -469,6 +481,45 @@ CTaskManager::UnregisterAllThreadPools( void )
         UnregisterThreadPool( (*i) );
         ++i;
     }
+    ReleaseDeferredThreadPools();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTaskManager::DeferThreadPoolRelease( ThreadPoolPtr& threadPool )
+{GUCEF_TRACE;
+
+    // copied and let go of under the lock: ReleaseDeferredThreadPools() cannot let go of the copy in between, so the
+    // reference let go of here is never the last
+    MT::CScopeMutex lock( m_deferredPoolReleaseLock );
+    m_deferredPoolReleases.push_back( threadPool );
+    threadPool.Unlink();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTaskManager::ReleaseDeferredThreadPools( void )
+{GUCEF_TRACE;
+
+    ThreadPoolVector pools;
+    {
+        MT::CScopeMutex lock( m_deferredPoolReleaseLock );
+        if ( m_deferredPoolReleases.empty() )
+            return;
+        pools.swap( m_deferredPoolReleases );
+    }
+
+    // a pool of which the calling thread is a thread goes back, the others are destroyed here, without the leaf lock
+    ThreadPoolVector::iterator i = pools.begin();
+    while ( i != pools.end() )
+    {
+        if ( (*i)->IsCallingThreadOfThisPool() )
+            DeferThreadPoolRelease( (*i) );
+        ++i;
+    }
+    pools.clear();
 }
 
 /*-------------------------------------------------------------------------*/

@@ -156,7 +156,7 @@ CThreadPool::CThreadPool( PulseGeneratorPtr threadPoolPulseContext ,
     , m_taskDedicatedDelegators()
     , m_retiredDelegators()
     , m_taskGenericDelegators()
-    , m_acceptNewWork( true )
+    , m_acceptNewWork( 1 )
     , m_allowAppThreadToWork( false )
     , m_queuedTotal( 0 )
     , m_startedTotal( 0 )
@@ -180,33 +180,56 @@ CThreadPool::CThreadPool( PulseGeneratorPtr threadPoolPulseContext ,
 CThreadPool::~CThreadPool( void )
 {GUCEF_TRACE;
     
-    m_acceptNewWork = false;
+    m_acceptNewWork.Store( 0, MT::MEMORDER_RELAXED );
     if ( !NotifyObservers( DestructionEvent ) )
         return;
 
     m_taskQueue.SetAcceptsNewMail( false );
 
-    MT::CObjectScopeLock lock( this );
+    // The delegators refer to this pool weakly, their threads can still run: they are stopped, joined and released
+    // without our lock held (an ending thread and a delegator's destruction notify this pool). A thread of this pool
+    // never gets here: the last reference such a thread lets go of goes to the task manager (see CTaskDelegator)
+    TTaskDelegatorSet delegators;
+    {
+        MT::CObjectScopeLock lock( this );
+        delegators.insert( m_taskGenericDelegators.begin(), m_taskGenericDelegators.end() );
+        delegators.insert( m_taskDedicatedDelegators.begin(), m_taskDedicatedDelegators.end() );
+        delegators.insert( m_retiredDelegators.begin(), m_retiredDelegators.end() );
+        m_taskGenericDelegators.clear();
+        m_taskDedicatedDelegators.clear();
+        m_retiredDelegators.clear();
+    }
+    TTaskDelegatorSet::iterator i = delegators.begin();
+    while ( i != delegators.end() )
+    {
+        // Kill the task
+        TTaskDelegatorBasicPtr delegator = (*i);
+        delegator->Deactivate( true, true );
+        ++i;
+    }
+    delegators.clear();
+}
 
-    // Cleanup tasks
-    TTaskDelegatorSet::iterator i = m_taskGenericDelegators.begin();
-    while ( i != m_taskGenericDelegators.end() )
-    {
-        // Kill the task
-        TTaskDelegatorBasicPtr delegator = (*i);
-        delegator->Deactivate( true, true );
-        ++i;
-    }
-    m_taskGenericDelegators.clear();
-    i = m_taskDedicatedDelegators.begin();
-    while ( i != m_taskDedicatedDelegators.end() )
-    {
-        // Kill the task
-        TTaskDelegatorBasicPtr delegator = (*i);
-        delegator->Deactivate( true, true );
-        ++i;
-    }
-    m_taskDedicatedDelegators.clear();
+/*-------------------------------------------------------------------------*/
+
+CThreadPool::ThreadPoolPtr
+CThreadPool::Create( PulseGeneratorPtr threadPoolPulseContext ,
+                     const CString& poolName                  )
+{GUCEF_TRACE;
+
+    CThreadPool* threadPool = GUCEF_NEW CThreadPool( threadPoolPulseContext, poolName );
+    ThreadPoolPtr ptr( threadPool, &threadPool->m_objectDestructor, threadPool );
+    threadPool->m_self = ptr;
+    return ptr;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CThreadPool::ThreadPoolPtr
+CThreadPool::CreateBasicSharedPtr( CThreadPool* dummyForCppNameMangling ) const
+{GUCEF_TRACE;
+
+    return m_self.GetSharedPtr();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -268,9 +291,8 @@ void
 CThreadPool::RemoveDelegator( CNotifier* notifier )
 {GUCEF_TRACE;
 
-    // This runs while we handle the delegator's own event. The delegator references this pool and can hold
-    // the last reference to it, as happens once a pool has been unregistered, so it is retired here instead of
-    // released: releasing it could destroy this pool from within its own event handling
+    // This runs while we handle the delegator's own event, with our lock held, so it is retired here instead of
+    // released: releasing it here would destroy it from within that event handling
     // See ReleaseRetiredDelegators()
     MT::CObjectScopeLock lock( this );
     TTaskDelegatorSet::iterator i = m_taskDedicatedDelegators.begin();
@@ -327,6 +349,79 @@ CThreadPool::ReleaseRetiredDelegators( void )
         }
     }
     // the delegators are released here, outside of our lock
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CThreadPool::StopThreadsAndReleaseDelegators( Int32 timeoutInMs )
+{GUCEF_TRACE;
+
+    const bool callerIsThreadOfThisPool = IsCallingThreadOfThisPool();
+
+    // The flag is cleared and the threads are asked to stop under our lock: the setup of a task checks the flag under
+    // this lock before it adds a delegator, so the delegators copied here are all there will be
+    TTaskDelegatorSet delegators;
+    {
+        MT::CObjectScopeLock lock( this );
+        m_acceptNewWork.Store( 0, MT::MEMORDER_RELAXED );
+        EnforceDesiredNrOfThreads( 0, 0, true );
+
+        delegators.insert( m_taskGenericDelegators.begin(), m_taskGenericDelegators.end() );
+        delegators.insert( m_taskDedicatedDelegators.begin(), m_taskDedicatedDelegators.end() );
+        delegators.insert( m_retiredDelegators.begin(), m_retiredDelegators.end() );
+    }
+
+    // The waits join the threads, without any lock of ours held: an ending thread takes our lock (TaskCleanup(),
+    // RemoveConsumer()) and the pulse thread takes it to deliver the end (RemoveDelegator())
+    bool allThreadsEnded = true;
+    if ( callerIsThreadOfThisPool )
+    {
+        GUCEF_WARNING_LOG( LOGLEVEL_NORMAL, "ThreadPool(" + m_poolName + "):StopThreadsAndReleaseDelegators: Called from a thread of this pool, the threads are asked to stop but not waited for" );
+        allThreadsEnded = false;
+    }
+    else
+    {
+        const UInt64 waitStartTicks = MT::PrecisionTickCount();
+        TTaskDelegatorSet::iterator i = delegators.begin();
+        while ( i != delegators.end() )
+        {
+            Float64 waitedMs = MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() - waitStartTicks );
+            Int32 remainingMs = timeoutInMs - (Int32) waitedMs;
+            if ( remainingMs < 0 )
+                remainingMs = 0;
+
+            UInt32 waitResult = (*i)->WaitForThreadToFinish( remainingMs );
+            if ( GUCEF_THREAD_WAIT_OK != waitResult && GUCEF_THREAD_WAIT_ABANDONEND != waitResult )
+            {
+                GUCEF_ERROR_LOG( LOGLEVEL_NORMAL, "ThreadPool(" + m_poolName + "):StopThreadsAndReleaseDelegators: Thread " +
+                    ToString( (*i)->GetThreadID() ) + " did not end within " + ToString( timeoutInMs ) + " ms, its delegator stays" );
+                allThreadsEnded = false;
+            }
+            ++i;
+        }
+    }
+
+    // A queued task has no thread left to start it
+    TTaskPtrVector queuedTasks;
+    GetQueuedTasksSnapshot( queuedTasks );
+    TTaskPtrVector::iterator t = queuedTasks.begin();
+    while ( t != queuedTasks.end() )
+    {
+        RequestTaskCancellation( (*t)->GetTaskId(), false, true );
+        ++t;
+    }
+    queuedTasks.clear();
+
+    // The copies are let go of before the release: the sets hold the delegators which did not end, the release takes
+    // the others. A copy can be the last reference by now (another thread released the retired delegators meanwhile),
+    // its delegator is then destroyed here, without our lock held
+    delegators.clear();
+    ReleaseRetiredDelegators();
+
+    GUCEF_SYSTEM_LOG( LOGLEVEL_NORMAL, "ThreadPool(" + m_poolName + "):StopThreadsAndReleaseDelegators: " +
+        ( allThreadsEnded ? CString( "All threads ended" ) : CString( "Not all threads ended" ) ) );
+    return allThreadsEnded;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -418,6 +513,50 @@ CThreadPool::OnPumpedNotify( CNotifier* notifier    ,
 /*-------------------------------------------------------------------------*/
 
 void
+CThreadPool::GetQueuedTasksSnapshot( TTaskPtrVector& tasks ) const
+{GUCEF_TRACE;
+
+    MT::CScopeMutex mailboxReader( m_taskQueue.GetLock() );
+
+    TTaskMailbox::const_iterator i = m_taskQueue.begin( mailboxReader );
+    while ( i != m_taskQueue.end() )
+    {
+        const CTaskPtr& task = (*i).eventid;
+        if ( !task.IsNULL() )
+            tasks.push_back( task );
+        ++i;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CThreadPool::RemoveFromTaskQueue( const GUCEF::set< const CTask* >& tasksToRemove, TTaskPtrVector& removedTasks )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex mailboxWriter( m_taskQueue.GetLock() );
+
+    UInt32 removed = 0;
+    TTaskMailbox::iterator i = m_taskQueue.begin( mailboxWriter );
+    while ( i != m_taskQueue.end() )
+    {
+        const CTaskPtr& queuedTask = (*i).eventid;
+        if ( !queuedTask.IsNULL() && tasksToRemove.find( queuedTask.GetPointerAlways() ) != tasksToRemove.end() )
+        {
+            removedTasks.push_back( queuedTask );
+            ++removed;
+            m_taskQueue.erase( mailboxWriter, i );
+            i = m_taskQueue.begin( mailboxWriter );
+            continue;
+        }
+        ++i;
+    }
+    return removed;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CThreadPool::RemoveConsumer( const CTaskConsumer* taskConsumer )
 {GUCEF_TRACE;
 
@@ -427,28 +566,28 @@ CThreadPool::RemoveConsumer( const CTaskConsumer* taskConsumer )
     UInt32 queueItemsRemoved = 0;
     bool taskConsumerUnlinked = false;
 
-    MT::CScopeMutex mailboxWriter( m_taskQueue.GetLock() );
+    // The queue is not walked with the task getters: the mailbox lock stays a leaf (see GetQueuedTasksSnapshot())
+    // The copies keep the tasks referenced until they are taken out of the queue: a task that was let go of could be
+    // reused for another task meanwhile, which would then be taken out of the queue in its place (matched by identity)
+    TTaskPtrVector queuedTasks;
+    GetQueuedTasksSnapshot( queuedTasks );
 
-    TTaskMailbox::iterator i = m_taskQueue.begin( mailboxWriter );
-    while ( i != m_taskQueue.end() )
+    // Note that in the mailbox elements only have a task consumer if one was provided
+    // at the time the task was queued (as would be typical for an externally managed consumer)
+    GUCEF::set< const CTask* > tasksOfConsumer;
+    for ( TTaskPtrVector::const_iterator q = queuedTasks.begin(); q != queuedTasks.end(); ++q )
     {
-        TTaskMailbox::Mail& mailElement = (*i);
-        CTaskPtr& task = mailElement.eventid;
-
-        // Note that in the mailbox elements only have a task consumer if one was provided
-        // at the time the task was queued (as would be typical for an externally managed consumer)
-        CTaskConsumerPtr consumer = task->GetTaskConsumer();
+        const CTaskPtr& queuedTask = (*q);
+        CTaskConsumerPtr consumer = queuedTask->GetTaskConsumer();
         if ( !consumer.IsNULL() && taskConsumer == consumer )
-        {
-            ++queueItemsRemoved;
-            m_taskQueue.erase( mailboxWriter, i );
-            i = m_taskQueue.begin( mailboxWriter );
-            continue;
-        }
-        ++i;
+            tasksOfConsumer.insert( queuedTask.GetPointerAlways() );
     }
 
-    mailboxWriter.EarlyUnlock();
+    if ( !tasksOfConsumer.empty() )
+    {
+        TTaskPtrVector removedTasks;
+        queueItemsRemoved = RemoveFromTaskQueue( tasksOfConsumer, removedTasks );
+    }
 
     CTaskPtr consumerTask = taskConsumer->GetCurrentTask();
     if ( !consumerTask.IsNULL() )
@@ -730,7 +869,7 @@ CThreadPool::PrepTaskObj( const CString& taskType        ,
                           bool assumeOwnershipOfTaskData )
 {GUCEF_TRACE;
 
-    if ( !m_acceptNewWork )
+    if ( !AcceptsNewWork() )
         return CTask::CreateSharedObjWithParam( CORE::TASKSTATUS_RESOURCE_LIMIT_REACHED );
 
 /*
@@ -788,7 +927,7 @@ CThreadPool::ValidateTaskForIngress( CTaskPtr& task ) const
         GUCEF_ERROR_LOG( LOGLEVEL_NORMAL, "ThreadPool(" + m_poolName + "): Cannot queue task because it is in an error state" );
         return CORE::TASKSTATUS_QUEUEING_FAILED;
     }
-    if GUCEF_PREDICT_FALSE( !m_acceptNewWork )
+    if GUCEF_PREDICT_FALSE( !AcceptsNewWork() )
     {
         task->SetTaskStatus( CORE::TASKSTATUS_RESOURCE_LIMIT_REACHED );
         return CORE::TASKSTATUS_RESOURCE_LIMIT_REACHED ;
@@ -826,7 +965,7 @@ CThreadPool::ValidateTaskChainForIngress( const TTaskPtrVector& tasks ) const
         ++i;
     }
 
-    if GUCEF_PREDICT_FALSE( !m_acceptNewWork )
+    if GUCEF_PREDICT_FALSE( !AcceptsNewWork() )
     {
         TTaskPtrVector::const_iterator i = tasks.begin();
         while ( i != tasks.end() )
@@ -1188,6 +1327,8 @@ UInt32
 CThreadPool::GetActiveNrOfDedicatedThreads( void ) const
 {GUCEF_TRACE;
 
+    // the sets change under our lock, on the threads that set up tasks and on the pulse thread
+    MT::CObjectScopeReadOnlyLock lock( this );
     return (UInt32) m_taskDedicatedDelegators.size();
 }
 
@@ -1197,6 +1338,8 @@ UInt32
 CThreadPool::GetActiveNrOfWorkerThreads( void ) const
 {GUCEF_TRACE;
 
+    // the sets change under our lock, on the threads that set up tasks and on the pulse thread
+    MT::CObjectScopeReadOnlyLock lock( this );
     return (UInt32) m_taskGenericDelegators.size();
 }
 
@@ -1206,6 +1349,8 @@ UInt32
 CThreadPool::GetActiveNrOfThreads( void ) const
 {GUCEF_TRACE;
 
+    // the sets change under our lock, on the threads that set up tasks and on the pulse thread
+    MT::CObjectScopeReadOnlyLock lock( this );
     return (UInt32) m_taskDedicatedDelegators.size() + (UInt32) m_taskGenericDelegators.size();
 }
 
@@ -1451,7 +1596,7 @@ CThreadPool::SetupSingularTaskImpl( CTaskPtr task )
     MT::CObjectScopeLock lock( this );
 
     // Check if we are accepting new work, if not we refuse to do anything else
-    if ( !m_acceptNewWork )
+    if ( !AcceptsNewWork() )
     {
         GUCEF_SYSTEM_LOG( LOGLEVEL_NORMAL, "ThreadPool(" + m_poolName + "): Refusing to setup task immediately of type \"" + task->GetTaskType() +
             "\" with id " + ToString( task->GetTaskId() ) + " because the thread pool is not accepting new work" );
@@ -1523,7 +1668,7 @@ CThreadPool::SetupSingularTaskImpl( CTaskConsumerPtr taskConsumer  ,
     MT::CObjectScopeLock lock( this );
 
     // Check if we are accepting new work, if not we refuse to set up the task consumer
-    if ( !m_acceptNewWork )
+    if ( !AcceptsNewWork() )
     {
         GUCEF_SYSTEM_LOG( LOGLEVEL_NORMAL, "ThreadPool(" + m_poolName + "): Refusing to setup task immediately of type \"" + taskConsumer->GetType() + "\" because the thread pool is not accepting new work" );
         task->SetTaskStatus( CORE::TASKSTATUS_RESOURCE_LIMIT_REACHED );
@@ -1761,9 +1906,20 @@ CThreadPool::StartTask( const CString& taskType        ,
     // and the pulse that empties the mailbox may be waiting for our lock (RemoveDelegator()), a deadlock otherwise
     ReleaseRetiredDelegators();
 
+    return StartTaskImpl( taskType, taskData, assumeOwnershipOfTaskData );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CFutureResult
+CThreadPool::StartTaskImpl( const CString& taskType        ,
+                            CICloneable* taskData          ,
+                            bool assumeOwnershipOfTaskData )
+{GUCEF_TRACE;
+
     MT::CObjectScopeLock lock( this );
 
-    if ( !m_acceptNewWork )
+    if ( !AcceptsNewWork() )
     {        
         return CTask::CreateSharedObjWithParam( CORE::TASKSTATUS_RESOURCE_LIMIT_REACHED );
     }
@@ -1832,14 +1988,26 @@ CThreadPool::TaskOfTypeExists( const CString& taskType  ,
                                TTaskStatus* taskStatus  ) const
 {GUCEF_TRACE;
 
-    MT::CObjectScopeReadOnlyLock readerLock( this );
-    
-    TTaskId2TaskPtrMap::const_iterator i = m_inUseTaskObjs.begin();
-    while ( i != m_inUseTaskObjs.end() )
+    // The in-use tasks are copied under the pool lock and asked about their type after it was released: the pool lock
+    // is not held for the task locks of all tasks in use. The answer is a snapshot; StartTaskIfNoneExists() holds the
+    // pool lock around this check and the start
+    TTaskPtrVector inUseTasks;
     {
-        CTaskPtr task = (*i).second;
+        MT::CObjectScopeReadOnlyLock readerLock( this );
 
-        readerLock.EarlyReaderUnlock();
+        inUseTasks.reserve( m_inUseTaskObjs.size() );
+        TTaskId2TaskPtrMap::const_iterator i = m_inUseTaskObjs.begin();
+        while ( i != m_inUseTaskObjs.end() )
+        {
+            inUseTasks.push_back( (*i).second );
+            ++i;
+        }
+    }
+
+    TTaskPtrVector::const_iterator t = inUseTasks.begin();
+    while ( t != inUseTasks.end() )
+    {
+        const CTaskPtr& task = (*t);
 
         if ( !task.IsNULL() && taskType == task->GetTaskType() )
         {
@@ -1852,7 +2020,7 @@ CThreadPool::TaskOfTypeExists( const CString& taskType  ,
 
             return true;
         }
-        ++i;
+        ++t;
     }
 
     if ( GUCEF_NULL != taskIdIfExists )
@@ -1873,6 +2041,9 @@ CThreadPool::StartTaskIfNoneExists( const CString& taskType        ,
                                     bool assumeOwnershipOfTaskData )
 {GUCEF_TRACE;
 
+    // The retired delegators are released before the lock is taken, the start below runs with it held (see StartTaskImpl())
+    ReleaseRetiredDelegators();
+
     MT::CObjectScopeLock lock( this );
 
     // Check if a task of the type given already exists while we have the lock
@@ -1888,7 +2059,7 @@ CThreadPool::StartTaskIfNoneExists( const CString& taskType        ,
 
 
     // No such task exists, just create a new one    
-    return StartTask( taskType, taskData, assumeOwnershipOfTaskData );
+    return StartTaskImpl( taskType, taskData, assumeOwnershipOfTaskData );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1897,6 +2068,9 @@ CFutureResult
 CThreadPool::StartTaskIfNoneExists( const CString& taskType   ,
                                     const CDataNode& taskData )
 {GUCEF_TRACE;
+
+    // The retired delegators are released before the lock is taken, the start below runs with it held (see StartTaskImpl())
+    ReleaseRetiredDelegators();
 
     MT::CObjectScopeLock lock( this );
 
@@ -1929,7 +2103,7 @@ CThreadPool::StartTaskIfNoneExists( const CString& taskType   ,
     }
 
     // Now start the task with the data we constructed    
-    return StartTask( taskType, taskDataPtr.GetPointerAlways() );
+    return StartTaskImpl( taskType, taskDataPtr.GetPointerAlways(), false );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2379,22 +2553,27 @@ CThreadPool::RequestTaskCancellation( const UInt32 taskId    ,
         idsToCancel.insert( (*u)->GetTaskId() );
 
     // Whatever is still waiting in the queue is taken out of it and will never start
+    // The queue is not walked with the task getters (the mailbox lock stays a leaf, see GetQueuedTasksSnapshot()):
+    // the queued tasks to cancel are picked from a copy, which keeps them referenced, and then taken out of the queue
+    // by identity. A task a thread took from the queue meanwhile is not removed and is cancelled through its delegator
     TTaskIdSet idsRemovedFromQueue;
     {
-        MT::CScopeMutex mailboxWriter( m_taskQueue.GetLock() );
+        TTaskPtrVector queuedTasks;
+        GetQueuedTasksSnapshot( queuedTasks );
 
-        TTaskMailbox::iterator i = m_taskQueue.begin( mailboxWriter );
-        while ( i != m_taskQueue.end() )
+        GUCEF::set< const CTask* > tasksToRemove;
+        for ( TTaskPtrVector::const_iterator q = queuedTasks.begin(); q != queuedTasks.end(); ++q )
         {
-            const CTaskPtr& queuedTask = (*i).eventid;
-            if ( !queuedTask.IsNULL() && idsToCancel.find( queuedTask->GetTaskId() ) != idsToCancel.end() )
-            {
-                idsRemovedFromQueue.insert( queuedTask->GetTaskId() );
-                m_taskQueue.erase( mailboxWriter, i );
-                i = m_taskQueue.begin( mailboxWriter );
-                continue;
-            }
-            ++i;
+            if ( idsToCancel.find( (*q)->GetTaskId() ) != idsToCancel.end() )
+                tasksToRemove.insert( (*q).GetPointerAlways() );
+        }
+
+        if ( !tasksToRemove.empty() )
+        {
+            TTaskPtrVector removedTasks;
+            RemoveFromTaskQueue( tasksToRemove, removedTasks );
+            for ( TTaskPtrVector::const_iterator r = removedTasks.begin(); r != removedTasks.end(); ++r )
+                idsRemovedFromQueue.insert( (*r)->GetTaskId() );
         }
     }
 
@@ -2676,28 +2855,41 @@ void
 CThreadPool::GetAllTaskIdsForTasksWithWork( TTaskIdVector& taskIds, bool includeQueued ) const
 {GUCEF_TRACE;
 
-    MT::CObjectScopeReadOnlyLock readLock( this );
+    // The queued tasks are collected under the pool and mailbox locks and asked for their id after those were released:
+    // the mailbox lock stays a leaf. The in-use map is keyed by task id, no need to ask the tasks.
 
-    if ( includeQueued )
+    TTaskPtrVector queuedTasks;
+
     {
-        MT::CScopeMutex mailboxReader( m_taskQueue.GetLock() );
+        MT::CObjectScopeReadOnlyLock readLock( this );
 
-        TTaskMailbox::const_iterator i = m_taskQueue.begin( mailboxReader );
-        while ( i != m_taskQueue.end() )
+        if ( includeQueued )
         {
-            const TTaskMailbox::Mail& mailElement = (*i);
-            const CTaskPtr& task = mailElement.eventid;
-            taskIds.push_back( task->GetTaskId() );
+            MT::CScopeMutex mailboxReader( m_taskQueue.GetLock() );
 
-            ++i;
+            TTaskMailbox::const_iterator i = m_taskQueue.begin( mailboxReader );
+            while ( i != m_taskQueue.end() )
+            {
+                const TTaskMailbox::Mail& mailElement = (*i);
+                queuedTasks.push_back( mailElement.eventid );
+
+                ++i;
+            }
+        }
+
+        TTaskId2TaskPtrMap::const_iterator n = m_inUseTaskObjs.begin();
+        while ( n != m_inUseTaskObjs.end() )
+        {
+            taskIds.push_back( (*n).first );
+            ++n;
         }
     }
 
-    TTaskId2TaskPtrMap::const_iterator n = m_inUseTaskObjs.begin();
-    while ( n != m_inUseTaskObjs.end() )
+    TTaskPtrVector::const_iterator q = queuedTasks.begin();
+    while ( q != queuedTasks.end() )
     {
-        taskIds.push_back( (*n).second->GetTaskId() );
-        ++n;
+        taskIds.push_back( (*q)->GetTaskId() );
+        ++q;
     }
 }
 
@@ -2734,6 +2926,30 @@ CThreadPool::GetAllCurrentThreadIds( TThreadIdVector& threadIds ) const
 /*-------------------------------------------------------------------------*/
 
 bool
+CThreadPool::IsCallingThreadOfThisPool( void ) const
+{GUCEF_TRACE;
+
+    const TThreadId callerIdentity = MT::GetCurrentThreadID();
+
+    MT::CObjectScopeReadOnlyLock lock( this );
+
+    const TTaskDelegatorSet* delegatorSets[ 2 ] = { &m_taskDedicatedDelegators, &m_taskGenericDelegators };
+    for ( UInt32 s=0; s<2; ++s )
+    {
+        TTaskDelegatorSet::const_iterator i = delegatorSets[ s ]->begin();
+        while ( i != delegatorSets[ s ]->end() )
+        {
+            if ( !(*i).IsNULL() && (*i)->GetThreadIdentity() == callerIdentity )
+                return true;
+            ++i;
+        }
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CThreadPool::RequestAllTasksToStop( bool waitOnStop, bool acceptNewWork, Int32 timeoutInMs  )
 {GUCEF_TRACE;
 
@@ -2746,7 +2962,7 @@ CThreadPool::RequestAllTasksToStop( bool waitOnStop, bool acceptNewWork, Int32 t
 
     MT::CObjectScopeReadOnlyLock readLock( this );
 
-    m_acceptNewWork = acceptNewWork;
+    m_acceptNewWork.Store( acceptNewWork ? 1 : 0, MT::MEMORDER_RELAXED );
 
     TTaskId2TaskPtrMap::iterator i = m_inUseTaskObjs.begin();
     while ( i != m_inUseTaskObjs.end() )
@@ -2789,7 +3005,7 @@ CThreadPool::RequestAllThreadsToStop( bool waitOnStop, bool acceptNewWork, Int32
     GUCEF_SYSTEM_LOG( LOGLEVEL_NORMAL, "ThreadPool(" + m_poolName + "): Requesting all tasks to stop" );
 
     MT::CObjectScopeLock lock( this );
-    m_acceptNewWork = acceptNewWork;
+    m_acceptNewWork.Store( acceptNewWork ? 1 : 0, MT::MEMORDER_RELAXED );
     Int32 threadDeltaNeeded = EnforceDesiredNrOfThreads( 0, 0, true );
     lock.EarlyUnlock();
 
@@ -3102,20 +3318,39 @@ CThreadPool::GetAllTaskInfo( TTaskInfoMap& info                                 
 {GUCEF_TRACE;
 
     info.clear();
-    MT::CObjectScopeReadOnlyLock readerLock( this );
+
+    // Only the task ids are collected under the pool lock, GetTaskInfo() asks each task without it.
+    // A task that ended in between is no longer in use: it is left out, that is not a failure
+    typedef GUCEF::vector< UInt32 > TTaskIdList;
+    TTaskIdList taskIds;
+    {
+        MT::CObjectScopeReadOnlyLock readerLock( this );
+
+        taskIds.reserve( m_inUseTaskObjs.size() );
+        TTaskId2TaskPtrMap::const_iterator i = m_inUseTaskObjs.begin();
+        while ( i != m_inUseTaskObjs.end() )
+        {
+            taskIds.push_back( (*i).first );
+            ++i;
+        }
+    }
 
     bool totalSuccess = true;
-    TTaskId2TaskPtrMap::const_iterator i = m_inUseTaskObjs.begin();
-    while ( i != m_inUseTaskObjs.end() )
+    TTaskIdList::const_iterator n = taskIds.begin();
+    while ( n != taskIds.end() )
     {
-        UInt32 taskId = (*i).first;
+        UInt32 taskId = (*n);
         CTaskInfo& taskInfo = info[ taskId ];
 
-        totalSuccess = GetTaskInfo( taskId                       , 
-                                    taskInfo                     , 
-                                    obtainTaskDataCopyIfPossible , 
-                                    taskDataSerializerSettings   ) && totalSuccess;
-        ++i;
+        if ( !GetTaskInfo( taskId                       , 
+                           taskInfo                     , 
+                           obtainTaskDataCopyIfPossible , 
+                           taskDataSerializerSettings   ) )
+        {
+            // GetTaskInfo() fails only for a task that is not in use (any more)
+            info.erase( taskId );
+        }
+        ++n;
     }
 
     return totalSuccess;
