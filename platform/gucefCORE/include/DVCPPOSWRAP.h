@@ -277,7 +277,9 @@ GetProcessList( TProcessIdVector& processList );
 /**
  *  What the operating system reports about one logical CPU. A field the operating system does not report keeps
  *  its default value (0, false or empty).
- *  On Linux and Android the source is /proc/cpuinfo; the names of the fields are the names used there.
+ *  On Linux and Android the source is /proc/cpuinfo; the names of the fields are the names used there. On macOS it is
+ *  sysctl and on Windows the registry of the machine: those fill the fields that these report (vendor, model name,
+ *  speed and more on macOS), one description per logical CPU.
  */
 class GUCEF_CORE_PUBLIC_CPP CLogicalCpuDescription
 {

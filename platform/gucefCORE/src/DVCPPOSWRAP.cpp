@@ -3009,6 +3009,48 @@ GetArchitectureName( void )
 
 /*--------------------------------------------------------------------------*/
 
+#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+
+/** The registry of the machine has a key per logical processor: it is where Windows keeps what it reports about them */
+static std::wstring
+CpuRegistryKey( UInt32 processor )
+{GUCEF_TRACE;
+
+    return ToWString( CString( "HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\" ) + UInt32ToString( processor ) );
+}
+
+/*--------------------------------------------------------------------------*/
+
+static bool
+ReadCpuRegistryString( UInt32 processor, const wchar_t* valueName, CString& value )
+{GUCEF_TRACE;
+
+    wchar_t buffer[ 256 ] = { 0 };
+    DWORD sizeInBytes = sizeof( buffer ) - sizeof( wchar_t );
+    if ( ERROR_SUCCESS != ::RegGetValueW( HKEY_LOCAL_MACHINE, CpuRegistryKey( processor ).c_str(), valueName, RRF_RT_REG_SZ, GUCEF_NULL, buffer, &sizeInBytes ) )
+        return false;
+    value = ToString( buffer );
+    return true;
+}
+
+/*--------------------------------------------------------------------------*/
+
+static bool
+ReadCpuRegistryDword( UInt32 processor, const wchar_t* valueName, UInt32& value )
+{GUCEF_TRACE;
+
+    DWORD data = 0;
+    DWORD sizeInBytes = sizeof( data );
+    if ( ERROR_SUCCESS != ::RegGetValueW( HKEY_LOCAL_MACHINE, CpuRegistryKey( processor ).c_str(), valueName, RRF_RT_REG_DWORD, GUCEF_NULL, &data, &sizeInBytes ) )
+        return false;
+    value = (UInt32) data;
+    return true;
+}
+
+#endif
+
+/*--------------------------------------------------------------------------*/
+
 bool
 GetLogicalCpuDescriptions( TLogicalCpuDescriptionVector& descriptions )
 {GUCEF_TRACE;
@@ -3097,6 +3139,26 @@ GetLogicalCpuDescriptions( TLogicalCpuDescriptionVector& descriptions )
     {
         CLogicalCpuDescription description( prototype );
         description.processor = i;
+        descriptions.push_back( description );
+    }
+    return true;
+
+    #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+
+    // Windows reports the vendor, the model name and the speed of every logical processor in the registry
+    const UInt32 logicalCount = GetLogicalCPUCount();
+    if ( 0 == logicalCount )
+        return false;
+
+    for ( UInt32 i=0; i<logicalCount; ++i )
+    {
+        CLogicalCpuDescription description;
+        description.processor = i;
+        ReadCpuRegistryString( i, L"VendorIdentifier", description.vendorId );
+        ReadCpuRegistryString( i, L"ProcessorNameString", description.modelName );
+        UInt32 megaHertz = 0;
+        if ( ReadCpuRegistryDword( i, L"~MHz", megaHertz ) )
+            description.cpuMhz = (Float32) megaHertz;
         descriptions.push_back( description );
     }
     return true;

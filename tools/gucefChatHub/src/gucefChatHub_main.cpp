@@ -870,8 +870,8 @@ GUCEF_OSMAIN_BEGIN
         configPath = DefaultConfigPath;
 
     // a service: log lines on stderr, which is what kubectl logs shows, unless GUCEF_CONSOLE_LOGGER says otherwise
-    if ( GUCEF_NULL == getenv( "GUCEF_CONSOLE_LOGGER" ) )
-        setenv( "GUCEF_CONSOLE_LOGGER", "stderr", 0 );
+    if ( CORE::GetEnv( "GUCEF_CONSOLE_LOGGER" ).IsNULLOrEmpty() )
+        CORE::SetEnv( "GUCEF_CONSOLE_LOGGER", "stderr" );
     CORE::CPlatformNativeConsoleLogger console;
     CORE::CCoreGlobal::Instance()->GetLogManager().AddLogger( console.GetLogger() );
     CORE::CCoreGlobal::Instance()->GetLogManager().FlushBootstrapLogEntriesToLogs();

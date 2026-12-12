@@ -84,6 +84,14 @@
 #include "TestUpdateTargetFixture.h"
 #include "TestUpdateServiceMounts.h"
 
+/* near and far are macros of the Windows headers, undefine them so they can be used as identifiers */
+#ifdef near
+#undef near
+#endif
+#ifdef far
+#undef far
+#endif
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      MACROS                                                             //

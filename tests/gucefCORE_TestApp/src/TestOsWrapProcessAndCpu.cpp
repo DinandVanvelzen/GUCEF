@@ -349,6 +349,18 @@ PerformOsWrapProcessAndCpuTests( void )
         ASSERT_TRUE( cpus[ 0 ].HasFlag( "popcnt" ) == ( 0 != ( isa & GUCEF_CPU_ISA_POPCNT ) ) );
         #endif
 
+        #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+
+        // one description per logical CPU, with what the registry of the machine reports about it
+        CORE::TLogicalCpuDescriptionVector cpus;
+        ASSERT_TRUE( CORE::GetLogicalCpuDescriptions( cpus ) );
+        ASSERT_TRUE( cpus.size() > 0 && cpus.size() == CORE::GetLogicalCPUCount() );
+        for ( size_t i=0; i<cpus.size(); ++i )
+        {
+            ASSERT_TRUE( i == cpus[ i ].processor );
+            ASSERT_TRUE( !cpus[ i ].modelName.IsNULLOrEmpty() && !cpus[ i ].vendorId.IsNULLOrEmpty() );
+        }
+
         #endif
     }
     catch( ... )

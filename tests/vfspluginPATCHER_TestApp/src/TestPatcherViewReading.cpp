@@ -868,7 +868,7 @@ TestThreads( void )
 
         const UInt64 opensBefore = archive.GetBackend()->GetSourceOpenCount();
         {
-            VFS::CVfsThreadPolicyScope scope( VFS::CVfsThreadPolicy( VFS::MISSACTION_FAIL ) );
+            VFS::CVfsThreadPolicyScope scope( ( VFS::CVfsThreadPolicy( VFS::MISSACTION_FAIL ) ) );
             for ( UInt32 f=0; f<3; ++f )
             {
                 CORE::CDynamicBuffer content;
@@ -885,7 +885,7 @@ TestThreads( void )
         ASSERT_TRUE( opensBefore == archive.GetBackend()->GetSourceOpenCount() );
 
         {
-            VFS::CVfsThreadPolicyScope scope( VFS::CVfsThreadPolicy( VFS::MISSACTION_FAIL_AND_FETCH ) );
+            VFS::CVfsThreadPolicyScope scope( ( VFS::CVfsThreadPolicy( VFS::MISSACTION_FAIL_AND_FETCH ) ) );
             for ( UInt32 f=0; f<3; ++f )
             {
                 CORE::CDynamicBuffer content;
@@ -899,7 +899,7 @@ TestThreads( void )
 
         // the background fetch brought the bytes: the thread that must not wait reads them from the cache
         {
-            VFS::CVfsThreadPolicyScope scope( VFS::CVfsThreadPolicy( VFS::MISSACTION_FAIL ) );
+            VFS::CVfsThreadPolicyScope scope( ( VFS::CVfsThreadPolicy( VFS::MISSACTION_FAIL ) ) );
             for ( UInt32 f=0; f<3; ++f )
             {
                 CORE::CDynamicBuffer content;
@@ -982,7 +982,7 @@ TestThroughVfs( void )
 
         // what is in the cache is read by a thread that must not wait
         {
-            VFS::CVfsThreadPolicyScope scope( VFS::CVfsThreadPolicy( VFS::MISSACTION_FAIL ) );
+            VFS::CVfsThreadPolicyScope scope( ( VFS::CVfsThreadPolicy( VFS::MISSACTION_FAIL ) ) );
             CORE::CDynamicBuffer content;
             ASSERT_TRUE( vfs.LoadFile( content, root + RangeFile, "rb" ) && SameBytes( content, repository.FindFile( RangeFile )->content ) );
             // LoadFile() appends to what the buffer holds

@@ -51,6 +51,11 @@
 #define GUCEF_GUI_CWINDOWCONTEXT_H
 #endif /* GUCEF_GUI_CWINDOWCONTEXT_H ? */
 
+#ifndef GUCEF_GUI_CWINDOWMANAGERBACKEND_H
+#include "gucefGUI_CWindowManagerBackend.h"
+#define GUCEF_GUI_CWINDOWMANAGERBACKEND_H
+#endif /* GUCEF_GUI_CWINDOWMANAGERBACKEND_H ? */
+
 #include "guidriverWin32GL_CWin32GLWindowContext.h"
 
 /*-------------------------------------------------------------------------//
@@ -61,6 +66,34 @@
 
 namespace GUCEF {
 namespace GUIDRIVERWIN32GL {
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      UTILITIES                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+/** wglGetProcAddress, falling back to opengl32.dll for OpenGL 1.1 entry points */
+static void*
+GetGlProcAddress( const char* name )
+{
+    if ( GUCEF_NULL == name )
+        return GUCEF_NULL;
+    void* proc = (void*) ::wglGetProcAddress( name );
+    if ( GUCEF_NULL == proc ||
+         (void*) 0x1 == proc ||
+         (void*) 0x2 == proc ||
+         (void*) 0x3 == proc ||
+         (void*) -1 == proc )
+    {
+        static HMODULE openglModule = ::GetModuleHandleW( L"opengl32.dll" );
+        if ( GUCEF_NULL != openglModule )
+            proc = (void*) ::GetProcAddress( openglModule, name );
+        else
+            proc = GUCEF_NULL;
+    }
+    return proc;
+}
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -203,6 +236,26 @@ CWin32GLWindowContext::GetProperty( const GUI::CString& propertyName ) const
     if ( propertyName == "WINDOW" )
     {
         return CORE::PointerToString( m_window.GetHwnd() );
+    }
+    if ( propertyName == "GRAPHICS_API" )
+    {
+        return GUI::CWindowManagerBackend::GraphicsApiGL;
+    }
+    if ( propertyName == "GL_GETPROCADDRESS" )
+    {
+        return CORE::PointerToString( (const void*) &GetGlProcAddress );
+    }
+    if ( propertyName == "GL_FRAMEBUFFER" )
+    {
+        return "0";
+    }
+    if ( propertyName == "GL_API" )
+    {
+        return "GL";
+    }
+    if ( propertyName == "GL_VERSION" )
+    {
+        return "3.3";
     }
     return GUI::CString(); 
 }

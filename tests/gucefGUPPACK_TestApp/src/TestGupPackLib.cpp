@@ -23,12 +23,16 @@
 
 #include <string.h>
 #include <stdlib.h>
-#include <dlfcn.h>
 
 #ifndef GUCEF_CORE_H
 #include "gucefCORE.h"
 #define GUCEF_CORE_H
 #endif /* GUCEF_CORE_H ? */
+
+#ifndef GUCEF_CORE_DVCPPOSWRAP_H
+#include "DVCPPOSWRAP.h"
+#define GUCEF_CORE_DVCPPOSWRAP_H
+#endif /* GUCEF_CORE_DVCPPOSWRAP_H ? */
 
 #ifndef GUCEF_CORE_CMFILEACCESS_H
 #include "CMFileAccess.h"
@@ -2154,8 +2158,9 @@ PerformGupPackLibTests( void )
 
                 // when an allocation counter is preloaded (a measurement helper, not part of the plugin) the allocations of the read are reported
                 typedef unsigned long long ( *TCounterFunction )( void );
-                TCounterFunction allocCalls = (TCounterFunction) dlsym( RTLD_DEFAULT, "alloccount_calls" );
-                TCounterFunction allocBytes = (TCounterFunction) dlsym( RTLD_DEFAULT, "alloccount_bytes" );
+                void* processModule = CORE::GetModulePointer( CORE::CString::Empty );
+                TCounterFunction allocCalls = (TCounterFunction) CORE::GetFunctionAddress( processModule, "alloccount_calls", 0 ).funcPtr;
+                TCounterFunction allocBytes = (TCounterFunction) CORE::GetFunctionAddress( processModule, "alloccount_bytes", 0 ).funcPtr;
                 const unsigned long long callsBefore = GUCEF_NULL != allocCalls ? allocCalls() : 0;
                 const unsigned long long bytesBefore = GUCEF_NULL != allocBytes ? allocBytes() : 0;
                 const UInt64 readStart = MT::PrecisionTickCount();
