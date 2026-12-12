@@ -333,6 +333,9 @@ CWebSocketServer::OnWebSocketConnectionEstablished( CHTTPServer& server         
         peerInfo.requestUri += "?" + request.requestUriParams;
     for ( CHttpRequestData::TStringMap::const_iterator i = request.otherHeaders.begin(); i != request.otherHeaders.end(); ++i )
         peerInfo.headers[ (*i).first ] = (*i).second;
+    // the HTTP server keeps the cookie header apart from the others
+    if ( !request.transactionID.IsNULLOrEmpty() )
+        peerInfo.headers[ "cookie" ] = request.transactionID;
 
     UInt32 maxMessageSize = 0;
     TStringVector supported;
