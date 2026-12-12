@@ -6,6 +6,7 @@ platform/gucefMT/*
 plugins/CORE/dstorepluginPARSIFALXML/*
 plugins/PROJECTGEN/ProjectGenCargoPackages/*
 plugins/PROJECTGEN/ProjectGenConanPackages/*
+plugins/PROJECTGEN/ProjectGenMavenPackages/*
 plugins/PROJECTGEN/ProjectGenNuGetPackages/*
 plugins/PROJECTGEN/ProjectGenRpmPackages/*
 tests/ProjectGen_TestApp/*

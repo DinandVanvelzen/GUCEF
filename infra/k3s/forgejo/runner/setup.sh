@@ -7,7 +7,12 @@
 #                development image gucef-dev-base of the registry of Forgejo (infra/k3s/gucef_dev, pushed with
 #                registry/push-base-image.sh --build --forward, which this script runs when the image is missing): the daemon of the sidecar pulls it over the service address of
 #                Forgejo (insecure registry) with a read:package token of the CI bot in the secret forgejo-runner-registry.
-#                Without that image in the registry the jobs run in FORGEJO_RUNNER_JOB_IMAGE_FALLBACK.
+#                Without that image in the registry the jobs run in FORGEJO_RUNNER_JOB_IMAGE_FALLBACK. The label gucef-android runs
+#                the Android image ci/gucef-android:<tag> (JDK, Android SDK, NDK, Gradle; the tag hashes what it is made of,
+#                gucef_dev/android_image_tag.sh) for the Android builds of the workflow. FORGEJO_RUNNER_ANDROID=auto
+#                (default) builds and pushes it when the registry lacks that tag (registry/push-base-image.sh --android
+#                --build --forward, which needs docker) and registers the label; true: a missing image is an error;
+#                false: no label. A change of the toolchain versions gives a new tag, so a rerun updates the runner.
 #   --oci        the second, isolated runner forgejo-runner-oci for image builds: a BuildKit daemon beside the runner,
 #                the jobs run in host mode in the runner container with buildctl, no container daemon; label gucef-oci
 #                (settings FORGEJO_RUNNER_OCI_*, FORGEJO_BUILDKIT_*, FORGEJO_REGISTRY_HOST; ../README.md, "Image build
@@ -49,6 +54,7 @@ FORGEJO_RUNNER_STORAGE_SIZE="40Gi"
 FORGEJO_RUNNER_JOB_IMAGE=""   # empty: the development image ci/gucef-dev-base:latest of the registry of Forgejo when it is there, else the fallback
 FORGEJO_RUNNER_JOB_IMAGE_FALLBACK="node:20-bookworm"
 FORGEJO_RUNNER_LABELS=""   # empty: gucef-linux and docker, both running the job image
+FORGEJO_RUNNER_ANDROID="auto"   # the label gucef-android, running the Android image: auto (ensured when docker is there), true (must), false
 # the image build runner (--oci)
 FORGEJO_RUNNER_OCI_LABELS="gucef-oci:host"
 FORGEJO_RUNNER_OCI_CAPACITY="1"
@@ -599,7 +605,7 @@ if ! ${DRY_RUN} && ${CLUSTER_REACHABLE}; then
             FORGEJO_RUNNER_JOB_IMAGE="${JOB_IMAGE_DEV}"
         else
             echo "${JOB_IMAGE_DEV} is not in the registry (HTTP ${CODE:-none}): building and pushing the development image (registry/push-base-image.sh --build --forward)"
-            if command -v docker >/dev/null 2>&1 && KUBECONFIG_PATH="${KUBECONFIG_PATH}" bash "${SCRIPT_DIR}/registry/push-base-image.sh" --build --forward; then
+            if command -v docker >/dev/null 2>&1 && KUBECONFIG_PATH="${KUBECONFIG_PATH}" bash "${FORGEJO_DIR}/registry/push-base-image.sh" --build --forward; then
                 FORGEJO_RUNNER_JOB_IMAGE="${JOB_IMAGE_DEV}"
             else
                 FORGEJO_RUNNER_JOB_IMAGE="${FORGEJO_RUNNER_JOB_IMAGE_FALLBACK}"
@@ -611,8 +617,47 @@ else
     FORGEJO_RUNNER_JOB_IMAGE="${FORGEJO_RUNNER_JOB_IMAGE:-${JOB_IMAGE_DEV}}"
 fi
 
+# The Android job image, tagged by what it is made of (gucef_dev/android_image_tag.sh): ensured like the development image, so that
+# this script alone brings the runner to the current toolchain. false: no label gucef-android; auto: the label when the image
+# is in the registry or could be pushed; true: as auto, but a missing image is an error
+ANDROID_IMAGE=""
+case "${FORGEJO_RUNNER_ANDROID}" in
+    false) ;;
+    auto|true)
+        ANDROID_TAG="$("${FORGEJO_DIR}/../gucef_dev/android_image_tag.sh")"
+        ANDROID_IMAGE_CANDIDATE="${REGISTRY_INCLUSTER}/${FORGEJO_CI_OWNER:-ci}/gucef-android:${ANDROID_TAG}"
+        if ${DRY_RUN} || ! ${CLUSTER_REACHABLE}; then
+            ANDROID_IMAGE="${ANDROID_IMAGE_CANDIDATE}"
+        else
+            AUTH=$(${KC} -n ${NAMESPACE} get secret forgejo-runner-registry -o jsonpath='{.data.config\.json}' 2>/dev/null | base64 -d 2>/dev/null \
+                | python3 -I -c 'import json,sys;print(list(json.load(sys.stdin)["auths"].values())[0]["auth"])' 2>/dev/null)
+            CODE=""
+            if [ -n "${AUTH}" ]; then
+                CODE=$(printf 'Authorization: Basic %s\n' "${AUTH}" | ${KC} -n ${NAMESPACE} exec -i deploy/${RELEASE} -c forgejo -- \
+                    curl -s -o /dev/null -w '%{http_code}' -H @- -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.manifest.v1+json' \
+                    "http://${REGISTRY_INCLUSTER}/v2/${FORGEJO_CI_OWNER:-ci}/gucef-android/manifests/${ANDROID_TAG}" 2>/dev/null)
+            fi
+            unset AUTH
+            if [ "${CODE}" = "200" ]; then
+                ANDROID_IMAGE="${ANDROID_IMAGE_CANDIDATE}"
+            else
+                echo "${ANDROID_IMAGE_CANDIDATE} is not in the registry (HTTP ${CODE:-none}): building and pushing the Android image, several GB (registry/push-base-image.sh --android --build --forward)"
+                if command -v docker >/dev/null 2>&1 && KUBECONFIG_PATH="${KUBECONFIG_PATH}" bash "${FORGEJO_DIR}/registry/push-base-image.sh" --android --build --forward; then
+                    ANDROID_IMAGE="${ANDROID_IMAGE_CANDIDATE}"
+                elif [ "${FORGEJO_RUNNER_ANDROID}" = "true" ]; then
+                    fj_fail "The Android image could not be pushed." "It needs docker on this machine; run registry/push-base-image.sh --android --build --forward and runner/setup.sh again."
+                else
+                    echo "Note: the Android image could not be pushed (needs docker): the label gucef-android is not registered. Run runner/setup.sh on a machine with docker."
+                fi
+            fi
+        fi
+        ;;
+    *) fj_fail "FORGEJO_RUNNER_ANDROID '${FORGEJO_RUNNER_ANDROID}' is auto, true or false." ;;
+esac
+
 if [ -z "${FORGEJO_RUNNER_LABELS}" ]; then
     FORGEJO_RUNNER_LABELS="gucef-linux:docker://${FORGEJO_RUNNER_JOB_IMAGE},docker:docker://${FORGEJO_RUNNER_JOB_IMAGE}"
+    [ -z "${ANDROID_IMAGE}" ] || FORGEJO_RUNNER_LABELS="${FORGEJO_RUNNER_LABELS},gucef-android:docker://${ANDROID_IMAGE}"
 fi
 if [ -z "${FORGEJO_RUNNER_MTU}" ]; then
     if ${DRY_RUN}; then

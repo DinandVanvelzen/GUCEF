@@ -79,35 +79,46 @@ ci_package_version()
     fi
 }
 
-# ci_upload_report <base url> <token> <version> <scratch dir> <file>...: PUT to the Forgejo generic package registry,
-# package ci-reports; a file of an earlier attempt of the run is replaced. The token is never printed; failures are
-# warnings
-ci_upload_report()
+# ci_upload_generic <label> <base url> <token> <package> <version> <scratch dir> <file>...: PUT to the Forgejo generic
+# package registry, <base>/<package>/<version>/<file name>; a file of an earlier attempt of the run is replaced. The token
+# is never printed. Returns 0 when every file is uploaded or the upload is skipped (no URL or token), 1 when a file failed
+ci_upload_generic()
 {
-    local base="$1" token="$2" version="$3" header="$4/upload-header" file name code uploaded=0 failures=0 url
-    shift 4
+    local label="$1" base="$2" token="$3" package="$4" version="$5" header="$6/upload-header" file name code uploaded=0 failures=0 url
+    shift 6
     if [ -z "${base}" ] || [ -z "${token}" ]; then
-        echo "Report upload: skipped (CI_REPORT_UPLOAD_URL or CI_REPORT_TOKEN not set)"
+        echo "${label}: skipped (no upload URL or token)"
         return 0
     fi
-    command -v curl >/dev/null || { echo "WARNING: report upload skipped, curl is missing"; return 0; }
-    url="${base%/}/ci-reports/${version}"
+    command -v curl >/dev/null || { echo "WARNING: ${label} skipped, curl is missing"; return 0; }
+    url="${base%/}/${package}/${version}"
     ( umask 077 && printf 'Authorization: token %s\n' "${token}" > "${header}" )
     for file in "$@"; do
         [ -f "${file}" ] || continue
         name="$(basename "${file}")"
-        code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 120 -H @"${header}" -X PUT --upload-file "${file}" "${url}/${name}")"
+        code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 600 -H @"${header}" -X PUT --upload-file "${file}" "${url}/${name}")"
         if [ "${code}" = "409" ]; then
             curl -s -o /dev/null --max-time 60 -H @"${header}" -X DELETE "${url}/${name}"
-            code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 120 -H @"${header}" -X PUT --upload-file "${file}" "${url}/${name}")"
+            code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 600 -H @"${header}" -X PUT --upload-file "${file}" "${url}/${name}")"
         fi
         case "${code}" in
             200|201) uploaded=$((uploaded + 1)) ;;
-            *) failures=$((failures + 1)); echo "WARNING: report upload of ${name} failed (HTTP ${code})" ;;
+            *) failures=$((failures + 1)); echo "WARNING: ${label} of ${name} failed (HTTP ${code})" ;;
         esac
     done
     rm -f "${header}"
-    echo "Report upload: ${uploaded} file(s) to ${url}, ${failures} failed"
+    echo "${label}: ${uploaded} file(s) to ${url}, ${failures} failed"
+    [ "${failures}" -eq 0 ]
+}
+
+# ci_upload_report <base url> <token> <version> <scratch dir> <file>...: ci_upload_generic into the package ci-reports;
+# failures are warnings
+ci_upload_report()
+{
+    local base="$1" token="$2" version="$3" scratch="$4"
+    shift 4
+    ci_upload_generic "Report upload" "${base}" "${token}" ci-reports "${version}" "${scratch}" "$@" || true
+    return 0
 }
 
 # ci_env_value <service file> <key>: KEY=value, one pair of surrounding quotes removed

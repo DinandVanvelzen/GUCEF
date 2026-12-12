@@ -1,6 +1,7 @@
 common/include/*
 dependencies/RmlUi/Include/*
 dependencies/RmlUi/Source/Core/*
+dependencies/external/google-maven/androidx.games_games-activity/prefab/modules/game-activity/include/*
 dependencies/freetype/*
 platform/gucefANDROIDGLUE/*
 platform/gucefAUDIO/*

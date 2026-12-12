@@ -18,6 +18,7 @@ dependencies/Ogre/include/*
 dependencies/Vulkan-Headers/include/*
 dependencies/cegui/cegui/include/*
 dependencies/cegui/cegui/src/RendererModules/OpenGLES/*
+dependencies/external/google-maven/androidx.games_games-activity/prefab/modules/game-activity/include/*
 dependencies/freetype/include/*
 dependencies/freetype/src/*
 dependencies/glslang/*

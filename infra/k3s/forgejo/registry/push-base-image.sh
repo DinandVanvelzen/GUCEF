@@ -2,12 +2,13 @@
 # Pushes base images that exist on this machine to the container registry of the cluster, once, so that image builds
 # in the cluster (gucef_service/scripts/build_image.sh --builder buildkit) take them from there:
 #   the GUCEF development image vanvelzen/github-gucef-dev-base:latest   -> <registry>/<owner>/gucef-dev-base:latest
+#   with --android: the Android job image vanvelzen/github-gucef-android:<tag>   -> <registry>/<owner>/gucef-android:<tag> and :latest
 #   with --minideb TAG: bitnami/minideb:TAG                              -> <registry>/<owner>/minideb:TAG
 # The minideb tag stays the Debian release, because build_image.sh --runtime-base <registry>/<owner>/minideb uses the
 # release of the development image as the tag.
 #
 # Usage: registry/push-base-image.sh [--token-file FILE] [--registry HOST:PORT] [--owner NAME] [--user NAME]
-#                                    [--build] [--forward] [--image IMAGE [--name NAME]] [--minideb TAG [--minideb-only]] [--dry-run]
+#                                    [--android] [--build] [--forward] [--image IMAGE [--name NAME]] [--minideb TAG [--minideb-only]] [--dry-run]
 #   --token-file FILE    a token with the scope write:package of a user who may write the packages of the owner; it is
 #                        never printed and never on a command line
 #   --registry HOST:PORT default FORGEJO_REGISTRY_HOST of ../config.env, else FORGEJO_HOST:FORGEJO_HTTP_PORT of it
@@ -21,6 +22,13 @@
 #   --build              first builds the development image from ../../gucef_dev (docker build, the same image as
 #                        create_github_gucef_dev_base_image.sh, without the import into k3s); the job image of the
 #                        runner (runner/setup.sh) is this image
+#   --android            the Android job image (the label gucef-android of the runner) instead of the development image: the
+#                        development image plus a JDK, the Android SDK, the NDK and Gradle, ../../gucef_dev/
+#                        github_gucef_android_image.dockerfile. With --build it is built on the local development image, which
+#                        has to be in docker (run with --build first, or create_github_gucef_dev_base_image.sh); the versions
+#                        come from projects/Android/versions.properties and the image is several GB. The tag is that of
+#                        ../../gucef_dev/android_image_tag.sh (a hash of what the image is made of); latest is pushed too.
+#                        A development image that is not in docker is built first
 #   --image IMAGE        the local image to push (default vanvelzen/github-gucef-dev-base:latest)
 #   --name NAME          its name below the owner (default gucef-dev-base for the default image, else the last path
 #                        component of IMAGE without its tag); the tag of IMAGE is kept (latest when it has none)
@@ -37,6 +45,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 FORGEJO_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 DEV_IMAGE_DEFAULT="vanvelzen/github-gucef-dev-base:latest"
+ANDROID_IMAGE_TAG="$("${FORGEJO_DIR}/../gucef_dev/android_image_tag.sh")"
+ANDROID_IMAGE_DEFAULT="vanvelzen/github-gucef-android:${ANDROID_IMAGE_TAG}"
 
 usage() {
     sed -n '2,/^set -euo pipefail/p' "${BASH_SOURCE[0]}" | sed '$d' | sed 's/^# \{0,1\}//'
@@ -61,12 +71,14 @@ MINIDEB_ONLY=false
 DRY_RUN=false
 BUILD=false
 FORWARD=false
+ANDROID=false
 while [ $# -gt 0 ]; do
     case "$1" in
         --token-file) TOKEN_FILE="${2:?--token-file needs a file}"; shift ;;
         --registry) REGISTRY="${2:?--registry needs HOST:PORT}"; shift ;;
         --owner) OWNER="${2:?--owner needs a name}"; shift ;;
         --user) REGISTRY_USER="${2:?--user needs a name}"; shift ;;
+        --android) ANDROID=true ;;
         --build) BUILD=true ;;
         --forward) FORWARD=true ;;
         --image) IMAGE="${2:?--image needs an image}"; shift ;;
@@ -139,6 +151,10 @@ REGISTRY_USER="${REGISTRY_USER:-ci-bot}"
 ! ${MINIDEB_ONLY} || [ -n "${MINIDEB_TAG}" ] || usage_error "--minideb-only needs --minideb TAG"
 [ -z "${MINIDEB_TAG}" ] || [[ "${MINIDEB_TAG}" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]] || usage_error "--minideb '${MINIDEB_TAG}' is not a tag"
 
+if ${ANDROID} && [ "${IMAGE}" = "${DEV_IMAGE_DEFAULT}" ]; then
+    IMAGE="${ANDROID_IMAGE_DEFAULT}"
+fi
+
 # the pairs <local image> <registry reference>
 SOURCES=()
 TARGETS=()
@@ -151,11 +167,17 @@ if ! ${MINIDEB_ONLY}; then
         repository="${IMAGE%:*}"
     fi
     if [ -z "${NAME}" ]; then
-        if [ "${IMAGE}" = "${DEV_IMAGE_DEFAULT}" ]; then NAME="gucef-dev-base"; else NAME="${repository##*/}"; fi
+        if [ "${IMAGE}" = "${DEV_IMAGE_DEFAULT}" ]; then NAME="gucef-dev-base"
+        elif [ "${IMAGE}" = "${ANDROID_IMAGE_DEFAULT}" ]; then NAME="gucef-android"
+        else NAME="${repository##*/}"; fi
     fi
     [[ "${NAME}" =~ ^[a-z0-9]+([._-][a-z0-9]+)*$ ]] || usage_error "--name '${NAME}' is not an image name"
     SOURCES+=( "${repository}:${tag}" )
     TARGETS+=( "${REGISTRY}/${OWNER}/${NAME}:${tag}" )
+fi
+if ${ANDROID} && ! ${MINIDEB_ONLY} && [ "${IMAGE}" = "${ANDROID_IMAGE_DEFAULT}" ]; then
+    SOURCES+=( "${IMAGE%:*}:latest" )
+    TARGETS+=( "${REGISTRY}/${OWNER}/gucef-android:latest" )
 fi
 if [ -n "${MINIDEB_TAG}" ]; then
     SOURCES+=( "bitnami/minideb:${MINIDEB_TAG}" )
@@ -172,12 +194,27 @@ if ! command -v docker > /dev/null 2>&1; then
 fi
 
 if ${BUILD} && ! ${MINIDEB_ONLY}; then
-    [ "${IMAGE}" = "${DEV_IMAGE_DEFAULT}" ] || usage_error "--build builds the development image ${DEV_IMAGE_DEFAULT}; it cannot be combined with --image"
+    if ${ANDROID}; then
+        [ "${IMAGE}" = "${ANDROID_IMAGE_DEFAULT}" ] || usage_error "--build with --android builds ${ANDROID_IMAGE_DEFAULT}; it cannot be combined with --image"
+        ANDROID_DIR="$(cd "${FORGEJO_DIR}/../../.." && pwd)/projects/Android"
+        NDK_VERSION="$(sed -n 's/\r$//; s/^ndkVersion=//p' "${ANDROID_DIR}/versions.properties" 2> /dev/null | head -n 1)"
+        [ -n "${NDK_VERSION}" ] || fail "no ndkVersion in ${ANDROID_DIR}/versions.properties"
+        build_command=( docker build -f "${FORGEJO_DIR}/../gucef_dev/github_gucef_android_image.dockerfile" --build-context "android=${ANDROID_DIR}"
+                        --build-arg "NDK_VERSION=${NDK_VERSION}" "${FORGEJO_DIR}/../gucef_dev" -t "${ANDROID_IMAGE_DEFAULT}" -t "${ANDROID_IMAGE_DEFAULT%:*}:latest" )
+        # the image is made on the development image
+        if ! ${DRY_RUN} && ! docker image inspect "${DEV_IMAGE_DEFAULT}" > /dev/null 2>&1; then
+            echo "push-base-image: ${DEV_IMAGE_DEFAULT} is not in docker, building it first"
+            docker build -f "${FORGEJO_DIR}/../gucef_dev/github_gucef_dev_base_image.dockerfile" "${FORGEJO_DIR}/../gucef_dev" -t "${DEV_IMAGE_DEFAULT}" || fail "docker build of ${DEV_IMAGE_DEFAULT} failed"
+        fi
+    else
+        [ "${IMAGE}" = "${DEV_IMAGE_DEFAULT}" ] || usage_error "--build builds the development image ${DEV_IMAGE_DEFAULT}; it cannot be combined with --image"
+        build_command=( docker build -f "${FORGEJO_DIR}/../gucef_dev/github_gucef_dev_base_image.dockerfile" "${FORGEJO_DIR}/../gucef_dev" -t "${DEV_IMAGE_DEFAULT}" )
+    fi
     if ${DRY_RUN}; then
-        echo "push-base-image: (dry run) docker build -f ${FORGEJO_DIR}/../gucef_dev/github_gucef_dev_base_image.dockerfile ${FORGEJO_DIR}/../gucef_dev -t ${DEV_IMAGE_DEFAULT}"
+        echo "push-base-image: (dry run) ${build_command[*]}"
     else
         command -v docker > /dev/null 2>&1 || fail "--build needs docker"
-        docker build -f "${FORGEJO_DIR}/../gucef_dev/github_gucef_dev_base_image.dockerfile" "${FORGEJO_DIR}/../gucef_dev" -t "${DEV_IMAGE_DEFAULT}" || fail "docker build of ${DEV_IMAGE_DEFAULT} failed"
+        "${build_command[@]}" || fail "docker build of ${IMAGE} failed"
     fi
 fi
 

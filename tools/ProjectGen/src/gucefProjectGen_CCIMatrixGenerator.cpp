@@ -437,7 +437,8 @@ GeneratePackagesJob( const CORE::CValueList& params      ,
  *  Forgejo with the script of that type (ci_conan.sh, ci_rpm.sh, ci_nuget.sh, ci_cargo.sh). Emitted only when the key
  *  cihelpergen:Matrix:ConanPackages, RpmPackages, NugetPackages or CargoPackages is true. It takes the same inputs and
  *  variables as the Debian package job and runs beside it. feedUrlPrefix is the prefix of the repository variables that
- *  hold the feed URLs ("CONAN_FEED"), empty when the feed is always the registry of the owner.
+ *  hold the feed URLs ("CONAN_FEED"), empty when the feed is always the registry of the owner. runnerKey, defaultRunner
+ *  and extraEnv (ready made lines of the env block) are for a job that needs another runner or more variables.
  */
 CORE::CString
 GenerateFeedPackagesJob( const CORE::CValueList& params      ,
@@ -448,10 +449,13 @@ GenerateFeedPackagesJob( const CORE::CValueList& params      ,
                          const CORE::CString& jobId          ,
                          const CORE::CString& label          ,
                          const CORE::CString& script         ,
-                         const CORE::CString& feedUrlPrefix  )
+                         const CORE::CString& feedUrlPrefix  ,
+                         const CORE::CString& runnerKey      = "cihelpergen:Matrix:PackageRunnerLabel" ,
+                         const CORE::CString& defaultRunner  = "gucef-linux"                           ,
+                         const CORE::CString& extraEnv       = CORE::CString::Empty                    )
 {GUCEF_TRACE;
 
-    CORE::CString runner = params.GetValueAlways( "cihelpergen:Matrix:PackageRunnerLabel" ).AsString( "gucef-linux", true );
+    CORE::CString runner = params.GetValueAlways( runnerKey ).AsString( defaultRunner, true );
     CORE::CString scratchOwner = params.GetValueAlways( "cihelpergen:Matrix:ScratchPackageOwner" ).AsString( "ci-scratch", true );
 
     CORE::CString feedVars;
@@ -488,7 +492,8 @@ GenerateFeedPackagesJob( const CORE::CValueList& params      ,
         feedVars +
         "          CI_PUBLISH_FAILED_TESTS: ${{ github.event_name == 'workflow_dispatch' && inputs.publishFailedTests || vars.CI_PUBLISH_FAILED_TESTS }}\n"
         "          CI_REPORT_UPLOAD_URL: ${{ github.server_url }}/api/packages/" + reportOwner + "/generic\n"
-        "          CI_REPORT_TOKEN: ${{ secrets.CI_REPORT_TOKEN }}\n"
+        "          CI_REPORT_TOKEN: ${{ secrets.CI_REPORT_TOKEN }}\n" +
+        extraEnv +
         "        run: bash projects/CI/scripts/" + script + "\n";
 }
 
@@ -651,12 +656,14 @@ GenerateNightlyWorkflow( const CORE::CValueList& params, const CORE::CString& pa
     bool rpmPackages = CORE::StringToBool( params.GetValueAlways( "cihelpergen:Matrix:RpmPackages" ), false );
     bool nugetPackages = CORE::StringToBool( params.GetValueAlways( "cihelpergen:Matrix:NugetPackages" ), false );
     bool cargoPackages = CORE::StringToBool( params.GetValueAlways( "cihelpergen:Matrix:CargoPackages" ), false );
+    bool androidPackages = CORE::StringToBool( params.GetValueAlways( "cihelpergen:Matrix:AndroidPackages" ), false );
     CORE::CString packageKinds;
     if ( packages )      packageKinds += "Debian";
     if ( conanPackages ) packageKinds += ( packageKinds.IsNULLOrEmpty() ? "" : ", " ) + CORE::CString( "Conan" );
     if ( rpmPackages )   packageKinds += ( packageKinds.IsNULLOrEmpty() ? "" : ", " ) + CORE::CString( "RPM" );
     if ( nugetPackages ) packageKinds += ( packageKinds.IsNULLOrEmpty() ? "" : ", " ) + CORE::CString( "NuGet" );
     if ( cargoPackages ) packageKinds += ( packageKinds.IsNULLOrEmpty() ? "" : ", " ) + CORE::CString( "Cargo" );
+    if ( androidPackages ) packageKinds += ( packageKinds.IsNULLOrEmpty() ? "" : ", " ) + CORE::CString( "Android" );
     bool images = packages && CORE::StringToBool( params.GetValueAlways( "cihelpergen:Matrix:Images" ), false );
     CORE::CString packagesHeader;
     CORE::CString packagesInput;
@@ -804,6 +811,19 @@ GenerateNightlyWorkflow( const CORE::CValueList& params, const CORE::CString& pa
 
     if ( cargoPackages )
         yml += GenerateFeedPackagesJob( params, checkout, pushBranchList, reportOwner, dir, "cargo", "Cargo", "ci_cargo.sh", "CARGO_FEED" );
+
+    if ( androidPackages )
+    {
+        // The signing key of the store upload: the secrets of the repository. Without them the files are signed with the
+        // debug key, which is for side-loading only
+        CORE::CString signingEnv =
+            "          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}\n"
+            "          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}\n"
+            "          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}\n"
+            "          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}\n";
+        yml += GenerateFeedPackagesJob( params, checkout, pushBranchList, reportOwner, dir, "android", "Android (APK and AAB)", "ci_android.sh", "",
+                                        "cihelpergen:Matrix:AndroidRunnerLabel", "gucef-android", signingEnv );
+    }
 
     if ( CORE::StringToBool( params.GetValueAlways( "cihelpergen:Matrix:PackageProviderTests" ), false ) )
         yml += GeneratePackageProviderTestsJob( params, checkout );

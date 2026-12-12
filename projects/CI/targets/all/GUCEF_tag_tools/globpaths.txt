@@ -80,6 +80,7 @@ plugins/PROJECTGEN/ProjectGenCargoPackages/*
 plugins/PROJECTGEN/ProjectGenConanPackages/*
 plugins/PROJECTGEN/ProjectGenDebianPackages/*
 plugins/PROJECTGEN/ProjectGenDependsFilter/*
+plugins/PROJECTGEN/ProjectGenMavenPackages/*
 plugins/PROJECTGEN/ProjectGenNuGetPackages/*
 plugins/PROJECTGEN/ProjectGenRpmPackages/*
 plugins/PROJECTGEN/ProjectGenVSImporter/*

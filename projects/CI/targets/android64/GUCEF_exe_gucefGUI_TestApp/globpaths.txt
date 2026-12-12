@@ -14,6 +14,7 @@ dependencies/aws-cpp-sdk-s3/*
 dependencies/aws-crt-cpp/*
 dependencies/cegui/cegui/*
 dependencies/curl/*
+dependencies/external/google-maven/androidx.games_games-activity/prefab/modules/game-activity/include/*
 dependencies/flic/*
 dependencies/freetype/*
 dependencies/imgui/*

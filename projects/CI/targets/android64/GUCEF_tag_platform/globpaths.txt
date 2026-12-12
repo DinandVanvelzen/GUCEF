@@ -1,4 +1,5 @@
 common/include/*
+dependencies/external/google-maven/androidx.games_games-activity/prefab/modules/game-activity/include/*
 platform/gucefANDROIDGLUE/*
 platform/gucefCORE/include/*
 platform/gucefMT/include/*

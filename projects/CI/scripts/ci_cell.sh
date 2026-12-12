@@ -5,6 +5,10 @@
 #   CELL_MODE            'build' (default): configure and build; 'test': also run the built test applications
 #   CELL_REPORT_DIR      root of the reports (default ci-report): <root>/<cell>/report.json and <product>.log.gz
 #   CELL_TEST_TIMEOUT    seconds per test application (default 300)
+#                        In test mode a cell of platform android64 runs each test application on the Android device that adb
+#                        reaches (projects/Android/run-test-on-device.sh; ANDROID_SERIAL names the device when there are
+#                        several): the runner needs the SDK environment file of projects/Android/install-android-sdk.sh and
+#                        a device
 #   GUCEF_TEST_SELECT    the test cases that run (common/test/include/gucef_test_framework.h); default functional,short:
 #                        the performance and long running cases do not run in the matrix
 #   CELL_BUILD_JOBS      parallel build jobs (default: the build tool's default)
@@ -78,6 +82,12 @@ case "${CELL_COMPILER}" in
     clang) COMPILER_ARGS="-DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++" ;;
 esac
 EXTRA_ARGS="$(eval echo "${CELL_CMAKE_ARGS}")"
+# The test applications of an Android cell run on a device: the ABI the cell is built for names the libraries to push
+DEVICE_ABI=""
+if [ "${CELL_PLATFORM}" = "android64" ] && [ "${CELL_MODE}" = "test" ]; then
+    DEVICE_ABI="$(echo "${EXTRA_ARGS}" | sed -n 's/.*-DANDROID_ABI=\([^ ]*\).*/\1/p')"
+    DEVICE_ABI="${DEVICE_ABI:-arm64-v8a}"
+fi
 GENERATOR=""; command -v ninja >/dev/null && GENERATOR="-G Ninja"
 PARALLEL="--parallel"; [ -n "${CELL_BUILD_JOBS:-}" ] && PARALLEL="--parallel ${CELL_BUILD_JOBS}"
 BUILD_ROOT="${CELL_BUILD_ROOT:-common/bin}"
@@ -142,7 +152,16 @@ run_tests()
         mkdir -p "${dir}"
         echo "=== test ${app}" | tee -a "${log}"
         start=${SECONDS}
-        if ${HAVE_TIMEOUT}; then
+        if [ -n "${DEVICE_ABI}" ]; then
+            # cross compiled for Android: the application runs on the device that adb reaches (ANDROID_SERIAL names one)
+            if ${HAVE_TIMEOUT}; then
+                ( cd "${dir}" && GUCEF_ANDROID_BUILD_DIR="${build_abs}" timeout --kill-after=10 "${TEST_TIMEOUT}" \
+                      bash "${REPO_ROOT}/projects/Android/run-test-on-device.sh" "${name}" "${DEVICE_ABI}" ) > "${dir}/output.log" 2>&1 < /dev/null
+            else
+                ( cd "${dir}" && GUCEF_ANDROID_BUILD_DIR="${build_abs}" \
+                      bash "${REPO_ROOT}/projects/Android/run-test-on-device.sh" "${name}" "${DEVICE_ABI}" ) > "${dir}/output.log" 2>&1 < /dev/null
+            fi
+        elif ${HAVE_TIMEOUT}; then
             ( cd "${dir}" && GUCEF_CONSOLE_LOGGER=none LD_LIBRARY_PATH="${build_abs}/lib:${build_abs}/bin${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}" \
                   timeout --kill-after=10 "${TEST_TIMEOUT}" "${exe}" ) > "${dir}/output.log" 2>&1 < /dev/null
         else

@@ -10,6 +10,7 @@ dependencies/Ogre/include/*
 dependencies/RmlUi/Include/*
 dependencies/RmlUi/Source/Core/*
 dependencies/cegui/cegui/*
+dependencies/external/google-maven/androidx.games_games-activity/prefab/modules/game-activity/include/*
 dependencies/flic/*
 dependencies/freetype/*
 dependencies/imgui/*
