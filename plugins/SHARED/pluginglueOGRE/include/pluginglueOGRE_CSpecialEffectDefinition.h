@@ -30,6 +30,11 @@
 #define GUCEF_PLUGINGLUE_OGRE_CEFFECTDEFINITION_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CEFFECTDEFINITION_H ? */
 
+#ifndef GUCEF_AUDIO_CAUDIOFXDEFINITION_H
+#include "gucefAUDIO_CAudioFxDefinition.h"
+#define GUCEF_AUDIO_CAUDIOFXDEFINITION_H
+#endif /* GUCEF_AUDIO_CAUDIOFXDEFINITION_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -56,6 +61,17 @@ enum ESpecialEffectPartKind
 };
 typedef enum ESpecialEffectPartKind TSpecialEffectPartKind;
 
+/** When an audio part plays */
+enum ESpecialEffectTrigger
+{
+    SPECIALEFFECTTRIGGER_START = 0      ,   /**< once, at the start time of the part */
+    SPECIALEFFECTTRIGGER_PER_PARTICLE   ,   /**< once for every particle born in the layer, where it was born */
+    SPECIALEFFECTTRIGGER_PERSISTENT     ,   /**< one sound per live particle of the layer, which follows it and stops when it dies */
+
+    SPECIALEFFECTTRIGGER_COUNT
+};
+typedef enum ESpecialEffectTrigger TSpecialEffectTrigger;
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      CLASSES                                                            //
@@ -76,6 +92,21 @@ struct GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP SSpecialEffectPart
     Float32 pitch;                              /**< AFX: multiplies the pitch of the audio effect */
     bool follow;                                /**< AFX: the sound moves with the target; false: it stays where it started */
 
+    CORE::CString vfxPart;                      /**< AFX with a layer: the VFX part of that layer; empty: the first VFX part */
+    CORE::CString layer;                        /**< AFX: a layer of the visual effect of vfxPart: the sound is where the layer is
+                                                     (START) or where its particles are; empty: at the attach point (START only) */
+    TSpecialEffectTrigger trigger;              /**< AFX */
+    UInt32 maxPlaysPerUpdate;                   /**< AFX, PER_PARTICLE: sounds started per update at most, the oldest births first; 0: no limit */
+    Float32 clipStart;                          /**< AFX: seconds into the audio effect each sound starts at */
+    AUDIO::TAudioFxCurve volumeOverAge;         /**< AFX, PERSISTENT: volume factor over the normalised age of the particle
+                                                     (0: born, 1: dies); no keys: 1 */
+    AUDIO::TAudioFxCurve pitchOverAge;          /**< AFX, PERSISTENT: pitch factor, as volumeOverAge */
+    bool overrideAttenuation;                   /**< AFX: 'attenuation' replaces the one of the audio effect */
+    AUDIO::SAudioFxAttenuation attenuation;
+    bool overrideConcurrency;                   /**< AFX: maxInstances and resolution replace the ones of the audio effect */
+    UInt32 maxInstances;                        /**< 0: no limit */
+    AUDIO::TAudioFxResolution resolution;
+
     SSpecialEffectPart( void );
 };
 
@@ -92,12 +123,13 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSpecialEffectDefinition : public CORE::C
     typedef GUCEF::vector< SSpecialEffectPart > TPartVector;
 
     static const char* const FormatName;        /**< "gupsfx" */
-    static const UInt32 FormatVersion = 1;
+    static const UInt32 FormatVersion = 2;
     static const char* const FileExtension;     /**< "gupsfx" */
 
     CORE::CString id;
     Float32 duration;                           /**< seconds; <= 0: until the last part ends (or until stopped when one loops) */
     bool looping;                               /**< restarts every part after duration; needs duration > 0 */
+    UInt32 loopCount;                           /**< looping: times the effect plays in all; 0: until stopped */
     TPartVector parts;
 
     CSpecialEffectDefinition( void );
@@ -107,7 +139,10 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSpecialEffectDefinition : public CORE::C
 
     const SSpecialEffectPart* FindPart( const CORE::CString& name ) const;
 
-    /** A non-empty id, at least one part, unique part names, effect ids set, start times >= 0, looping with a duration */
+    /**
+     *  A non-empty id, at least one part, unique part names, effect ids set, start times >= 0, looping with a duration,
+     *  particle triggers with a layer, VFX parts that exist, valid overrides
+     */
     bool Validate( CORE::CString& problem ) const;
 
     virtual bool Serialize( CORE::CDataNode& domRootNode                        ,
@@ -122,6 +157,11 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSpecialEffectDefinition : public CORE::C
 
     static const char* PartKindToString( TSpecialEffectPartKind kind );
     static bool StringToPartKind( const CORE::CString& str, TSpecialEffectPartKind& kind );
+    static const char* TriggerToString( TSpecialEffectTrigger trigger );
+    static bool StringToTrigger( const CORE::CString& str, TSpecialEffectTrigger& trigger );
+
+    /** The VFX part an AFX part with a layer belongs to: its vfxPart, else the first VFX part; NULL when there is none */
+    const SSpecialEffectPart* FindLayerPart( const SSpecialEffectPart& part ) const;
 };
 
 /** A shared, immutable special effect definition */

@@ -62,6 +62,16 @@ namespace OGRE {
  *  The cooker writes the prewarm of a system as the user data "particlePrewarm" (float seconds) of its scene node;
  *  GetPrewarm() reads it. Use on the thread that renders.
  */
+/** Told after every fixed step of a particle system, to see the particles of each step (births, deaths) */
+class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CIParticleStepObserver
+{
+    public:
+
+    virtual ~CIParticleStepObserver();
+
+    virtual void OnParticleStep( Ogre::ParticleSystem& system, Float32 stepSeconds ) = 0;
+};
+
 class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP COgreParticleStepping
 {
     public:
@@ -86,10 +96,10 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP COgreParticleStepping
     static void TakeOver( Ogre::ParticleSystem& system );
 
     /** Advances by 'seconds' in whole steps, keeping the rest in 'state' */
-    static void Advance( Ogre::ParticleSystem& system, SState& state, Float32 seconds );
+    static void Advance( Ogre::ParticleSystem& system, SState& state, Float32 seconds, CIParticleStepObserver* observer = GUCEF_NULL );
 
     /** Clears the particles, turns the emitters on, reseeds 'state' with 'seed' and advances by 'prewarmSeconds' */
-    static void Restart( Ogre::ParticleSystem& system, SState& state, UInt32 seed, Float32 prewarmSeconds );
+    static void Restart( Ogre::ParticleSystem& system, SState& state, UInt32 seed, Float32 prewarmSeconds, CIParticleStepObserver* observer = GUCEF_NULL );
 
     /** The prewarm in the user data of a node; 0 without one */
     static Float32 GetPrewarm( const Ogre::SceneNode* node );

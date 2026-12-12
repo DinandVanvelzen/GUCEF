@@ -157,9 +157,24 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CEffectPlayer : public CORE::CNotifier
                                                      before the layer's own rotation: the way gameplay points an effect */
         bool hasAimPoint;                       /**< aimPoint is set */
         Ogre::Vector3 aimPoint;                 /**< world position that EFFECTORIENT_AIM layers point at */
+        const GUCEF::vector< CORE::CString >* trackedLayers;    /**< names of PARTICLE layers whose particles are followed
+                                                                     (TakeParticleBirths(), GetLiveParticles()); NULL: none;
+                                                                     read during the call only */
 
         SPlayParams( void );
     };
+
+    /** A particle of a followed PARTICLE layer */
+    struct GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP SParticle
+    {
+        UInt64 id;                              /**< the same over the life of the particle; unique within the layer of the play */
+        Ogre::Vector3 position;                 /**< world space: where it is (GetLiveParticles()), where it was born (TakeParticleBirths()) */
+        Float32 age;                            /**< seconds since it was born */
+        Float32 lifetime;                       /**< seconds it lives in all */
+
+        SParticle( void );
+    };
+    typedef GUCEF::vector< SParticle > TParticleVector;
 
     struct GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP SBudget
     {
@@ -287,6 +302,19 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CEffectPlayer : public CORE::CNotifier
      */
     bool GetAttachPoint( TEffectTargetId target, TEffectAttach attach, const CORE::CString& socket,
                          const Ogre::Vector3& offset, Ogre::Vector3& position ) const;
+
+    /**
+     *  The particles born in a followed layer (SPlayParams::trackedLayers) since the last call, each with its age now:
+     *  a start age or a long step gives the ones that were born during it, older. False for an unknown play or layer, or
+     *  a layer that is not followed
+     */
+    bool TakeParticleBirths( TEffectHandle handle, const CORE::CString& layer, TParticleVector& births );
+
+    /** The particles alive in a followed layer now; false as for TakeParticleBirths() */
+    bool GetLiveParticles( TEffectHandle handle, const CORE::CString& layer, TParticleVector& particles ) const;
+
+    /** Where a layer of a playing effect is: its attach point at the last step; false before its first step */
+    bool GetLayerPosition( TEffectHandle handle, const CORE::CString& layer, Ogre::Vector3& position ) const;
 
     // time
 

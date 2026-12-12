@@ -128,6 +128,15 @@ PerformCurve1DTests( void )
         curve.SetTangentMode( 2, CURVETANGENT_CONSTANT );
         ASSERT_TRUE( 1.0 == curve.Evaluate( 0.0 ) && 1.0 == curve.Evaluate( 0.999999 ) && 2.0 == curve.Evaluate( 1.0 ) && 2.0 == curve.Evaluate( 1.5 ) && 5.0 == curve.Evaluate( 2.0 ) );
         ASSERT_TRUE( 0.0 == curve.GetDerivative( 0.5 ) && 0.0 == curve.GetDerivative( 1.5 ) );
+
+        // the segment into a constant key follows the stored in tangent of that key: a straight ramp, then the step
+        CTCurve< Float64 > ramp;
+        ramp.AddKey( 0.0, 0.0, 1.0, 1.0 );
+        ramp.AddKey( 1.0, 1.0, 1.0, 0.0 );
+        ramp.AddKey( 2.0, 0.5 );
+        ramp.SetTangentMode( 0, CURVETANGENT_FREE );
+        ramp.SetTangentMode( 1, CURVETANGENT_CONSTANT );
+        ASSERT_TRUE( std::fabs( ramp.Evaluate( 0.5 ) - 0.5 ) < 1e-12 && 1.0 == ramp.Evaluate( 1.5 ) && 0.5 == ramp.Evaluate( 2.0 ) );
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Curve1D: wrap modes clamp, loop, ping-pong and offset loop" )

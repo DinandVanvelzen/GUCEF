@@ -319,6 +319,32 @@ CIEffectLayerInstance::GetParticleCount( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+void
+CIEffectLayerInstance::SetParticleTracking( bool /*track*/ )
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CIEffectLayerInstance::TakeParticleBirths( CEffectPlayer::TParticleVector& /*births*/ )
+{GUCEF_TRACE;
+
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CIEffectLayerInstance::GetLiveParticles( CEffectPlayer::TParticleVector& /*particles*/ ) const
+{GUCEF_TRACE;
+
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
 const SEffectLayer&
 CIEffectLayerInstance::GetLayer( void ) const
 {GUCEF_TRACE;
@@ -373,6 +399,18 @@ CEffectPlayer::SPlayParams::SPlayParams( void )
     , rotation( Ogre::Quaternion::IDENTITY )
     , hasAimPoint( false )
     , aimPoint( Ogre::Vector3::ZERO )
+    , trackedLayers( GUCEF_NULL )
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+CEffectPlayer::SParticle::SParticle( void )
+    : id( 0 )
+    , position( Ogre::Vector3::ZERO )
+    , age( 0.0f )
+    , lifetime( 0.0f )
 {GUCEF_TRACE;
 
 }
@@ -430,8 +468,10 @@ struct SEffectLayerRuntime
     bool fadeBegun;
     UInt32 seed;
     UInt32 socketIndex;
+    bool placed;                            /**< position holds the attach point of a step */
+    Ogre::Vector3 position;
 
-    SEffectLayerRuntime( void ) : instance( GUCEF_NULL ), started( false ), ended( false ), fadeBegun( false ), seed( 0 ), socketIndex( CIEffectSocketSource::InvalidSocket ) {}
+    SEffectLayerRuntime( void ) : instance( GUCEF_NULL ), started( false ), ended( false ), fadeBegun( false ), seed( 0 ), socketIndex( CIEffectSocketSource::InvalidSocket ), placed( false ), position( Ogre::Vector3::ZERO ) {}
 };
 
 /** A hop of a beam: a registered target or a fixed point */
@@ -530,6 +570,7 @@ class CEffectPlayerImpl
     bool SetRotation( TEffectHandle handle, const Ogre::Quaternion& rotation );
     bool SetAimPoint( TEffectHandle handle, const Ogre::Vector3& position );
     bool ClearAimPoint( TEffectHandle handle );
+    const SEffectLayerRuntime* FindLayer( TEffectHandle handle, const CORE::CString& layer ) const;
     bool GetAttachPoint( TEffectTargetId target, TEffectAttach attach, const CORE::CString& socket,
                          const Ogre::Vector3& offset, Ogre::Vector3& position ) const;
 
@@ -1082,6 +1123,21 @@ CEffectPlayerImpl::GroundHeightAt( const Ogre::Vector3& point ) const
 
 /*-------------------------------------------------------------------------*/
 
+const SEffectLayerRuntime*
+CEffectPlayerImpl::FindLayer( TEffectHandle handle, const CORE::CString& layer ) const
+{GUCEF_TRACE;
+
+    const SEffectInstance* instance = FindInstance( handle );
+    if ( GUCEF_NULL == instance || instance->definition.IsNULL() )
+        return GUCEF_NULL;
+    for ( size_t i=0; i<instance->layers.size() && i<instance->definition->layers.size(); ++i )
+        if ( instance->definition->layers[ i ].name == layer )
+            return &instance->layers[ i ];
+    return GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CEffectPlayerImpl::GetAttachPoint( TEffectTargetId target, TEffectAttach attach, const CORE::CString& socket,
                                    const Ogre::Vector3& offset, Ogre::Vector3& position ) const
@@ -1383,6 +1439,8 @@ CEffectPlayerImpl::StepInstance( SEffectInstance& instance, Float32 delta )
         frame.target = target;
         frame.handle = instance.handle;
         ComputeAttach( instance, layer, runtime, frame );
+        runtime.placed = true;
+        runtime.position = frame.position;
 
         bool firstFrame = false;
         if ( !runtime.started )
@@ -1588,6 +1646,10 @@ CEffectPlayerImpl::Play( const TEffectDefinitionPtr& definition, TEffectTargetId
             runtime.ended = true;
         else
         {
+            if ( GUCEF_NULL != params.trackedLayers )
+                for ( size_t t=0; t<params.trackedLayers->size(); ++t )
+                    if ( (*params.trackedLayers)[ t ] == definition->layers[ i ].name )
+                        runtime.instance->SetParticleTracking( true );
             instance->particleCost += runtime.instance->GetParticleQuota();
             instance->lightCost += runtime.instance->GetLightCount();
         }
@@ -2294,6 +2356,41 @@ CEffectPlayer::GetAttachPoint( TEffectTargetId target, TEffectAttach attach, con
 {GUCEF_TRACE;
 
     return m_impl->GetAttachPoint( target, attach, socket, offset, position );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CEffectPlayer::TakeParticleBirths( TEffectHandle handle, const CORE::CString& layer, TParticleVector& births )
+{GUCEF_TRACE;
+
+    births.clear();
+    const SEffectLayerRuntime* runtime = m_impl->FindLayer( handle, layer );
+    return GUCEF_NULL != runtime && GUCEF_NULL != runtime->instance && runtime->instance->TakeParticleBirths( births );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CEffectPlayer::GetLiveParticles( TEffectHandle handle, const CORE::CString& layer, TParticleVector& particles ) const
+{GUCEF_TRACE;
+
+    particles.clear();
+    const SEffectLayerRuntime* runtime = m_impl->FindLayer( handle, layer );
+    return GUCEF_NULL != runtime && GUCEF_NULL != runtime->instance && runtime->instance->GetLiveParticles( particles );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CEffectPlayer::GetLayerPosition( TEffectHandle handle, const CORE::CString& layer, Ogre::Vector3& position ) const
+{GUCEF_TRACE;
+
+    const SEffectLayerRuntime* runtime = m_impl->FindLayer( handle, layer );
+    if ( GUCEF_NULL == runtime || !runtime->placed )
+        return false;
+    position = runtime->position;
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/

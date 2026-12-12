@@ -23,6 +23,8 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <math.h>
+
 #ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
 #define GUCEF_TEST_FRAMEWORK_H
@@ -165,7 +167,11 @@ MakeCue( CORE::CDataNode& cue, Int32 firstNode )
 
 /*-------------------------------------------------------------------------*/
 
-/** The sounds of the synthetic cues: "/Game/A.A" (volume 0.5) and "/Game/B.B", others fail */
+/**
+ *  The sounds and assets of the synthetic cues: waves "/Game/A.A" (volume 0.5) and "/Game/B.B" (looping), others
+ *  fail; the attenuation "/Game/Far.Far" (natural sound, held), the sound class "/Game/Sfx.Sfx" (volume 0.5, pitch
+ *  2) under "/Game/Master.Master" (volume 0.8) and the concurrency "/Game/Limit.Limit" (3, prevent new)
+ */
 class CTestCueServices : public CIUnrealSoundCueServices
 {
     public:
@@ -177,20 +183,47 @@ class CTestCueServices : public CIUnrealSoundCueServices
         if ( "/Game/A.A" == objectPath )
             wave.volume = 0.5f;
         else
-        if ( "/Game/B.B" != objectPath )
+        if ( "/Game/B.B" == objectPath )
+            wave.looping = true;
+        else
             return false;
         return true;
     }
 
-    virtual bool GetAttenuation( const CORE::CString& objectPath, AUDIO::CAudioAttenuation& out, bool& attenuates ) GUCEF_VIRTUAL_OVERRIDE
+    virtual bool GetAsset( const CORE::CString& objectPath, const CORE::CString& className, CORE::CDataNode& properties ) GUCEF_VIRTUAL_OVERRIDE
     {
-        if ( "/Game/Far.Far" != objectPath )
-            return false;
-        out.SetModel( MATH::DISTANCEMODEL_INVERSE_CLAMPED );
-        out.SetMinDistance( 50.0f );
-        out.SetMaxDistance( 5000.0f );
-        attenuates = true;
-        return true;
+        properties = CORE::CDataNode( "root" );
+        if ( "/Game/Far.Far" == objectPath && "SoundAttenuation" == className )
+        {
+            CORE::CDataNode* settings = properties.AddChild( "Attenuation" );
+            AddText( *settings, "DistanceAlgorithm", "EAttenuationDistanceModel::NaturalSound" );
+            AddText( *settings, "FalloffMode", "ENaturalSoundFalloffMode::Hold" );
+            AddFloat( *settings, "FalloffDistance", 1000.0f );
+            AddFloat( *settings, "dBAttenuationAtMax", -40.0f );
+            return true;
+        }
+        if ( "/Game/Sfx.Sfx" == objectPath && "SoundClass" == className )
+        {
+            CORE::CDataNode* values = properties.AddChild( "Properties" );
+            AddFloat( *values, "Volume", 0.5f );
+            AddFloat( *values, "Pitch", 2.0f );
+            AddObject( properties, "ParentClass", -5, "/Game/Master.Master" );
+            return true;
+        }
+        if ( "/Game/Master.Master" == objectPath && "SoundClass" == className )
+        {
+            AddFloat( *properties.AddChild( "Properties" ), "Volume", 0.8f );
+            return true;
+        }
+        if ( "/Game/Limit.Limit" == objectPath && "SoundConcurrency" == className )
+        {
+            CORE::CDataNode* settings = properties.AddChild( "Concurrency" );
+            settings->AddChild( "MaxCount" )->SetValue( CORE::CVariant( (Int32) 3 ) );
+            AddText( *settings, "ResolutionRule", "EMaxConcurrentResolutionRule::PreventNew" );
+            AddFloat( *settings, "VolumeScale", 0.5f );
+            return true;
+        }
+        return false;
     }
 };
 
@@ -203,6 +236,230 @@ HasNote( const CORE::CString::StringVector& notes, const char* text )
         if ( notes[ n ].HasSubstr( text ) >= 0 )
             return true;
     return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The node of the graph at 'index', checked to be of 'kind' */
+static const AUDIO::SAudioFxNode*
+NodeOf( const AUDIO::CAudioFxDefinition& definition, size_t index, AUDIO::TAudioFxNodeKind kind )
+{
+    if ( index >= definition.nodes.size() || kind != definition.nodes[ index ].kind )
+        return GUCEF_NULL;
+    return &definition.nodes[ index ];
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** A rich curve key as the property reader makes it */
+static void
+AddKey( CORE::CDataNode& keys, UInt32 mode, Float32 time, Float32 value, Float32 arrive = 0.0f, Float32 leave = 0.0f )
+{
+    CORE::CDataNode* key = keys.AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+    key->SetAttribute( CORE::CString( "interpMode" ), CORE::CVariant( mode ) );
+    key->SetAttribute( CORE::CString( "time" ), CORE::CVariant( time ) );
+    key->SetAttribute( CORE::CString( "value" ), CORE::CVariant( value ) );
+    key->SetAttribute( CORE::CString( "arriveTangent" ), CORE::CVariant( arrive ) );
+    key->SetAttribute( CORE::CString( "leaveTangent" ), CORE::CVariant( leave ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** A class of a MetaSound document: id, namespace, name and type */
+static CORE::CDataNode&
+AddMetaSoundClass( CORE::CDataNode& document, const char* id, const char* nameSpace, const char* name, const char* type )
+{
+    CORE::CDataNode* dependencies = document.FindChild( "Dependencies" );
+    if ( GUCEF_NULL == dependencies )
+        dependencies = document.AddChild( "Dependencies", GUCEF_DATATYPE_ARRAY );
+    CORE::CDataNode* entry = dependencies->AddChild( CORE::UInt32ToString( dependencies->GetNrOfChildNodes() ) );
+    AddText( *entry, "ID", id );
+    CORE::CDataNode* metadata = entry->AddChild( "Metadata" );
+    CORE::CDataNode* className = metadata->AddChild( "ClassName" );
+    AddText( *className, "Namespace", nameSpace );
+    AddText( *className, "Name", name );
+    AddText( *metadata, "Type", type );
+    return *entry;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The vertex id of an input or output of a MetaSound node of the tests: "node/name" */
+static CORE::CString
+MetaSoundVertex( const char* node, const char* name )
+{
+    return CORE::CString( node ) + "/" + name;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** A node of a MetaSound graph; 'inputs' and 'outputs' are name, type pairs ending with null */
+static CORE::CDataNode&
+AddMetaSoundNode( CORE::CDataNode& document, const char* id, const char* classId, const char* name, const char* const* inputs, const char* const* outputs )
+{
+    CORE::CDataNode* nodes = document.FindChild( "RootGraph" )->FindChild( "Graph" )->FindChild( "Nodes" );
+    CORE::CDataNode* node = nodes->AddChild( CORE::UInt32ToString( nodes->GetNrOfChildNodes() ) );
+    AddText( *node, "ID", id );
+    AddText( *node, "ClassID", classId );
+    AddText( *node, "Name", name );
+    CORE::CDataNode* vertexSides = node->AddChild( "Interface" );
+    const char* const* sides[] = { inputs, outputs };
+    const char* sideNames[] = { "Inputs", "Outputs" };
+    for ( UInt32 s=0; s<2; ++s )
+    {
+        CORE::CDataNode* vertices = vertexSides->AddChild( sideNames[ s ], GUCEF_DATATYPE_ARRAY );
+        for ( UInt32 v=0; GUCEF_NULL != sides[ s ] && GUCEF_NULL != sides[ s ][ v ]; v += 2 )
+        {
+            CORE::CDataNode* vertex = vertices->AddChild( CORE::UInt32ToString( v / 2 ) );
+            AddText( *vertex, "Name", sides[ s ][ v ] );
+            AddText( *vertex, "TypeName", sides[ s ][ v + 1 ] );
+            AddText( *vertex, "VertexID", MetaSoundVertex( id, sides[ s ][ v ] ).C_String() );
+        }
+    }
+    node->AddChild( "InputLiterals", GUCEF_DATATYPE_ARRAY );
+    return *node;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** A literal of an input of a MetaSound node: 'kind' AsFloat, AsBoolean or AsUObject (then 'path' is the object path) */
+static void
+AddMetaSoundLiteral( CORE::CDataNode& node, const char* input, const char* kind, Float32 value, const char* path = GUCEF_NULL )
+{
+    CORE::CDataNode* literals = node.FindChild( "InputLiterals" );
+    CORE::CDataNode* literal = literals->AddChild( CORE::UInt32ToString( literals->GetNrOfChildNodes() ) );
+    const CORE::CString nodeId = node.FindChild( "ID" )->GetValue().AsString();
+    AddText( *literal, "VertexID", MetaSoundVertex( nodeId.C_String(), input ).C_String() );
+    CORE::CDataNode* values = literal->AddChild( "Value" )->AddChild( kind, GUCEF_DATATYPE_ARRAY );
+    if ( GUCEF_NULL != path )
+        AddObject( *values, "0", -3, path );
+    else
+    if ( CORE::CString( "AsBoolean" ) == kind )
+        AddBool( *values, "0", value != 0.0f );
+    else
+        AddFloat( *values, "0", value );
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+AddMetaSoundEdge( CORE::CDataNode& document, const char* from, const char* output, const char* to, const char* input )
+{
+    CORE::CDataNode* edges = document.FindChild( "RootGraph" )->FindChild( "Graph" )->FindChild( "Edges" );
+    CORE::CDataNode* edge = edges->AddChild( CORE::UInt32ToString( edges->GetNrOfChildNodes() ) );
+    AddText( *edge, "FromNodeID", from );
+    AddText( *edge, "FromVertexID", MetaSoundVertex( from, output ).C_String() );
+    AddText( *edge, "ToNodeID", to );
+    AddText( *edge, "ToVertexID", MetaSoundVertex( to, input ).C_String() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+enum EMetaSoundVariant
+{
+    METASOUND_ENGINE = 0,       /**< the engine sound below */
+    METASOUND_CONSTANT,         /**< the crossfade value a literal of 0.75, the limiter of a class without a counterpart */
+    METASOUND_NO_OUTPUT,        /**< nothing connected to the output */
+    METASOUND_STEREO,           /**< the idle loop alone, its left and right channel each through a limiter to the left and right output */
+    METASOUND_UNRELATED         /**< the left channel of the idle loop on the left output, the left channel of the drive loop on the right one */
+};
+
+/**
+ *  An engine sound as a MetaSound: "Speed" (default 0.25) crossfades from an idle loop (A, an octave up, through a
+ *  limiter at -6 dB) to a drive loop (B, its pitch shift -12..0 semitones over Speed 0..1); the crossfade value is
+ *  Speed 0..0.5 mapped to 0..1. The crossfade, which takes the left channel of the waves, feeds the left and the right
+ *  output.
+ */
+static void
+MakeMetaSound( CORE::CDataNode& source, EMetaSoundVariant variant )
+{
+    source = CORE::CDataNode( "root" );
+    CORE::CDataNode* document = source.AddChild( "RootMetasoundDocument" );
+    CORE::CDataNode* rootGraph = document->AddChild( "RootGraph" );
+    CORE::CDataNode* graphInputs = rootGraph->AddChild( "Interface" )->AddChild( "Inputs", GUCEF_DATATYPE_ARRAY );
+    CORE::CDataNode* speed = graphInputs->AddChild( "0" );
+    AddText( *speed, "Name", "Speed" );
+    AddText( *speed, "TypeName", "Float" );
+    AddFloat( *speed->AddChild( "DefaultLiteral" )->AddChild( "AsFloat", GUCEF_DATATYPE_ARRAY ), "0", 0.25f );
+    CORE::CDataNode* graph = rootGraph->AddChild( "Graph" );
+    graph->AddChild( "Nodes", GUCEF_DATATYPE_ARRAY );
+    graph->AddChild( "Edges", GUCEF_DATATYPE_ARRAY );
+
+    AddMetaSoundClass( *document, "c-play", "", "Trigger", "EMetasoundFrontendClassType::Input" );
+    AddMetaSoundClass( *document, "c-float", "", "Float", "EMetasoundFrontendClassType::Input" );
+    AddMetaSoundClass( *document, "c-out", "", "Audio", "EMetasoundFrontendClassType::Output" );
+    AddMetaSoundClass( *document, "c-wave", "UE", "Wave Player", "EMetasoundFrontendClassType::External" );
+    AddMetaSoundClass( *document, "c-fade", "Crossfade", "Crossfade (Audio, 2)", "EMetasoundFrontendClassType::External" );
+    AddMetaSoundClass( *document, "c-limit", "UE", METASOUND_CONSTANT == variant ? "Compressor" : "Limiter", "EMetasoundFrontendClassType::External" );
+    // a default of a class: In Range B of a MapRange is 1 unless the node sets it
+    CORE::CDataNode& mapClass = AddMetaSoundClass( *document, "c-map", "MapRange", "MapRange", "EMetasoundFrontendClassType::External" );
+    CORE::CDataNode* inRangeB = mapClass.AddChild( "Interface" )->AddChild( "Inputs", GUCEF_DATATYPE_ARRAY )->AddChild( "0" );
+    AddText( *inRangeB, "Name", "In Range B" );
+    AddFloat( *inRangeB->AddChild( "DefaultLiteral" )->AddChild( "AsFloat", GUCEF_DATATYPE_ARRAY ), "0", 1.0f );
+
+    const char* playOut[] = { "UE.Source.OnPlay", "Trigger", GUCEF_NULL };
+    AddMetaSoundNode( *document, "play", "c-play", "UE.Source.OnPlay", playOut, playOut );
+    const char* speedOut[] = { "Speed", "Float", GUCEF_NULL };
+    AddMetaSoundNode( *document, "speed", "c-float", "Speed", speedOut, speedOut );
+    const char* out0[] = { "UE.OutputFormat.Stereo.Audio:0", "Audio", GUCEF_NULL };
+    AddMetaSoundNode( *document, "out0", "c-out", out0[ 0 ], out0, out0 );
+    const char* out1[] = { "UE.OutputFormat.Stereo.Audio:1", "Audio", GUCEF_NULL };
+    AddMetaSoundNode( *document, "out1", "c-out", out1[ 0 ], out1, out1 );
+    const char* waveIn[] = { "Play", "Trigger", "Wave Asset", "WaveAsset", "Loop", "Bool", "Pitch Shift", "Float", GUCEF_NULL };
+    const char* waveOut[] = { "Out Left", "Audio", "Out Right", "Audio", GUCEF_NULL };
+    CORE::CDataNode& idle = AddMetaSoundNode( *document, "idle", "c-wave", "Wave Player", waveIn, waveOut );
+    AddMetaSoundLiteral( idle, "Wave Asset", "AsUObject", 0.0f, "/Game/A.A" );
+    AddMetaSoundLiteral( idle, "Loop", "AsBoolean", 1.0f );
+    AddMetaSoundLiteral( idle, "Pitch Shift", "AsFloat", 12.0f );
+    CORE::CDataNode& drive = AddMetaSoundNode( *document, "drive", "c-wave", "Wave Player", waveIn, waveOut );
+    AddMetaSoundLiteral( drive, "Wave Asset", "AsUObject", 0.0f, "/Game/B.B" );
+    AddMetaSoundLiteral( drive, "Loop", "AsBoolean", 1.0f );
+    const char* limitIn[] = { "Audio", "Audio", "Input Gain dB", "Float", GUCEF_NULL };
+    const char* limitOut[] = { "Audio", "Audio", GUCEF_NULL };
+    CORE::CDataNode& limit = AddMetaSoundNode( *document, "limit", "c-limit", "Limiter", limitIn, limitOut );
+    AddMetaSoundLiteral( limit, "Input Gain dB", "AsFloat", -6.0f );
+    const char* mapIn[] = { "In", "Float", "In Range A", "Float", "In Range B", "Float", "Out Range A", "Float", "Out Range B", "Float", GUCEF_NULL };
+    const char* mapOut[] = { "Out Value", "Float", GUCEF_NULL };
+    CORE::CDataNode& fadeMap = AddMetaSoundNode( *document, "fademap", "c-map", "MapRange", mapIn, mapOut );
+    AddMetaSoundLiteral( fadeMap, "In Range B", "AsFloat", 0.5f );
+    CORE::CDataNode& pitchMap = AddMetaSoundNode( *document, "pitchmap", "c-map", "MapRange", mapIn, mapOut );
+    AddMetaSoundLiteral( pitchMap, "Out Range A", "AsFloat", -12.0f );
+    AddMetaSoundLiteral( pitchMap, "Out Range B", "AsFloat", 0.0f );
+    const char* fadeIn[] = { "Crossfade Value", "Float", "In 0", "Audio", "In 1", "Audio", GUCEF_NULL };
+    const char* fadeOut[] = { "Out", "Audio", GUCEF_NULL };
+    CORE::CDataNode& fade = AddMetaSoundNode( *document, "fade", "c-fade", "Crossfade (Audio, 2)", fadeIn, fadeOut );
+
+    AddMetaSoundEdge( *document, "play", "UE.Source.OnPlay", "idle", "Play" );
+    AddMetaSoundEdge( *document, "play", "UE.Source.OnPlay", "drive", "Play" );
+    AddMetaSoundEdge( *document, "idle", "Out Left", "limit", "Audio" );
+    AddMetaSoundEdge( *document, "limit", "Audio", "fade", "In 0" );
+    AddMetaSoundEdge( *document, "drive", "Out Left", "fade", "In 1" );
+    AddMetaSoundEdge( *document, "speed", "Speed", "fademap", "In" );
+    AddMetaSoundEdge( *document, "speed", "Speed", "pitchmap", "In" );
+    AddMetaSoundEdge( *document, "pitchmap", "Out Value", "drive", "Pitch Shift" );
+    if ( METASOUND_CONSTANT == variant )
+        AddMetaSoundLiteral( fade, "Crossfade Value", "AsFloat", 0.75f );
+    else
+        AddMetaSoundEdge( *document, "fademap", "Out Value", "fade", "Crossfade Value" );
+    if ( METASOUND_ENGINE == variant || METASOUND_CONSTANT == variant )
+    {
+        AddMetaSoundEdge( *document, "fade", "Out", "out0", out0[ 0 ] );
+        AddMetaSoundEdge( *document, "fade", "Out", "out1", out1[ 0 ] );
+    }
+    if ( METASOUND_STEREO == variant )
+    {
+        CORE::CDataNode& limitRight = AddMetaSoundNode( *document, "limitR", "c-limit", "Limiter", limitIn, limitOut );
+        AddMetaSoundLiteral( limitRight, "Input Gain dB", "AsFloat", -6.0f );
+        AddMetaSoundEdge( *document, "idle", "Out Right", "limitR", "Audio" );
+        AddMetaSoundEdge( *document, "limit", "Audio", "out0", out0[ 0 ] );
+        AddMetaSoundEdge( *document, "limitR", "Audio", "out1", out1[ 0 ] );
+    }
+    if ( METASOUND_UNRELATED == variant )
+    {
+        AddMetaSoundEdge( *document, "limit", "Audio", "out0", out0[ 0 ] );
+        AddMetaSoundEdge( *document, "drive", "Out Left", "out1", out1[ 0 ] );
+    }
+    AddFloat( source, "Volume", 0.5f );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -245,45 +502,85 @@ PerformUnrealSoundTests( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "assetpluginUNREAL.Sound" );
 
-    GUCEF_TESTFW_TESTCASE( "Sound attenuation: the linear and the inverse model, the inner radius and the falloff become the minimum and maximum distance" )
+    GUCEF_TESTFW_TESTCASE( "Sound attenuation: the distance models (linear exactly, natural sound in decibels, the others as curves), the shapes in the axes of the play, and the filters, focus, occlusion, reverb and priority" )
     try
     {
-        AUDIO::CAudioAttenuation out;
-        bool attenuates = false;
+        CORE::CString::StringVector notes;
         {
+            // a struct that stores nothing keeps every default of the engine: attenuating, spatialised, linear, 400 + 3600, reverb send on
             CORE::CDataNode settings( "Attenuation" );
-            AddText( settings, "DistanceAlgorithm", "ATTENUATION_Linear" );
-            settings.AddChild( "AttenuationShapeExtents" )->SetAttribute( CORE::CString( "x" ), CORE::CVariant( (Float32) 500.0f ) );
-            AddFloat( settings, "FalloffDistance", 2000.0f );
-            ASSERT_TRUE( CUnrealSoundConverter::ReadAttenuation( settings, out, attenuates ) && attenuates );
-            ASSERT_TRUE( MATH::DISTANCEMODEL_LINEAR_CLAMPED == out.GetModel() );
-            ASSERT_TRUE( Near( 500.0f, out.GetMinDistance() ) && Near( 2500.0f, out.GetMaxDistance() ) );
+            AUDIO::SAudioFxAttenuation out;
+            CUnrealSoundConverter::ReadAttenuation( settings, out, notes );
+            ASSERT_TRUE( out.attenuate && out.spatialize && AUDIO::AUDIOFXSHAPE_SPHERE == out.shape );
+            ASSERT_TRUE( MATH::DISTANCEMODEL_LINEAR_CLAMPED == out.distance.GetModel() );
+            ASSERT_TRUE( Near( 400.0f, out.distance.GetMinDistance() ) && Near( 4000.0f, out.distance.GetMaxDistance() ) );
+            ASSERT_TRUE( Near( 200.0f, out.stereoSpread ) && out.reverbSend && Near( 400.0f, out.reverbDistanceMin ) && Near( 4000.0f, out.reverbDistanceMax ) );
+            ASSERT_TRUE( !out.lowPass && !out.focus && !out.occlusion && !out.priorityAttenuation && notes.empty() );
         }
         {
+            // logarithmic: full up to e^-2 of the falloff, silent past it
             CORE::CDataNode settings( "Attenuation" );
-            AddText( settings, "DistanceAlgorithm", "ATTENUATION_Inverse" );
-            AddFloat( settings, "FalloffDistance", 800.0f );
-            ASSERT_TRUE( CUnrealSoundConverter::ReadAttenuation( settings, out, attenuates ) && attenuates );
-            ASSERT_TRUE( MATH::DISTANCEMODEL_INVERSE_CLAMPED == out.GetModel() );
-            // the extents of the engine default (400) are the inner radius when the struct does not say
-            ASSERT_TRUE( Near( 400.0f, out.GetMinDistance() ) && Near( 1200.0f, out.GetMaxDistance() ) );
+            AddText( settings, "DistanceAlgorithm", "EAttenuationDistanceModel::Logarithmic" );
+            settings.AddChild( "AttenuationShapeExtents" )->SetAttribute( CORE::CString( "x" ), CORE::CVariant( (Float32) 100.0f ) );
+            AddFloat( settings, "FalloffDistance", 1000.0f );
+            AUDIO::SAudioFxAttenuation out;
+            CUnrealSoundConverter::ReadAttenuation( settings, out, notes );
+            ASSERT_TRUE( MATH::DISTANCEMODEL_CURVE == out.distance.GetModel() && Near( 100.0f, out.distance.GetMinDistance() ) );
+            ASSERT_TRUE( out.distance.Evaluate( 150.0f ) > 0.99f );
+            const Float32 half = out.distance.Evaluate( 600.0f );         // -0.5 ln( 0.5 ) = 0.347
+            ASSERT_TRUE( half > 0.30f && half < 0.40f );
+            ASSERT_TRUE( out.distance.Evaluate( 1200.0f ) < 0.001f );
+        }
+        {
+            // natural sound held: linear in decibels to dBAttenuationAtMax, then held
+            CORE::CDataNode settings( "Attenuation" );
+            AddText( settings, "DistanceAlgorithm", "ATTENUATION_NaturalSound" );
+            AddText( settings, "FalloffMode", "Hold" );
+            AddFloat( settings, "FalloffDistance", 1000.0f );
+            AddFloat( settings, "dBAttenuationAtMax", -40.0f );
+            AUDIO::SAudioFxAttenuation out;
+            CUnrealSoundConverter::ReadAttenuation( settings, out, notes );
+            ASSERT_TRUE( out.distance.Evaluate( 900.0f ) > 0.098f && out.distance.Evaluate( 900.0f ) < 0.102f );   // -20 dB at half the falloff
+            ASSERT_TRUE( out.distance.Evaluate( 5000.0f ) > 0.0099f && out.distance.Evaluate( 5000.0f ) < 0.0101f );
+        }
+        {
+            // a box: the extents of the source (forward x, right y, up z) in the axes of the play (right, up, forward); the falloff from the box
+            CORE::CDataNode settings( "Attenuation" );
+            AddText( settings, "AttenuationShape", "EAttenuationShape::Box" );
+            CORE::CDataNode* extents = settings.AddChild( "AttenuationShapeExtents" );
+            extents->SetAttribute( CORE::CString( "x" ), CORE::CVariant( (Float32) 10.0f ) );
+            extents->SetAttribute( CORE::CString( "y" ), CORE::CVariant( (Float32) 20.0f ) );
+            extents->SetAttribute( CORE::CString( "z" ), CORE::CVariant( (Float32) 30.0f ) );
+            AddFloat( settings, "FalloffDistance", 500.0f );
+            AddBool( settings, "bAttenuateWithLPF", true );
+            AddFloat( settings, "LPFFrequencyAtMax", 2000.0f );
+            AddBool( settings, "bEnableListenerFocus", true );
+            AddFloat( settings, "NonFocusVolumeAttenuation", 0.25f );
+            AddBool( settings, "bEnableOcclusion", true );
+            AddFloat( settings, "OcclusionVolumeAttenuation", 0.5f );
+            AddBool( settings, "bEnablePriorityAttenuation", true );
+            AddFloat( settings, "PriorityAttenuationMin", 0.2f );
+            AddBool( settings, "bSpatialize", false );
+            AddBool( settings, "bAttenuateWithHPF", true );
+            AUDIO::SAudioFxAttenuation out;
+            notes.clear();
+            CUnrealSoundConverter::ReadAttenuation( settings, out, notes );
+            ASSERT_TRUE( AUDIO::AUDIOFXSHAPE_BOX == out.shape && Near( 20.0f, out.extents.x ) && Near( 30.0f, out.extents.y ) && Near( 10.0f, out.extents.z ) );
+            ASSERT_TRUE( Near( 0.0f, out.distance.GetMinDistance() ) && Near( 500.0f, out.distance.GetMaxDistance() ) );
+            ASSERT_TRUE( out.lowPass && Near( 2000.0f, out.lowPassCutoffAtMax ) && Near( 3000.0f, out.lowPassRadiusMin ) );
+            ASSERT_TRUE( out.focus && Near( 0.25f, out.nonFocusVolume ) && Near( 30.0f, out.focusAzimuth ) );
+            ASSERT_TRUE( out.occlusion && Near( 0.5f, out.occlusionVolume ) );
+            ASSERT_TRUE( out.priorityAttenuation && Near( 0.2f, out.priorityMin ) && Near( 0.0f, out.priorityDistanceMin ) && Near( 500.0f, out.priorityDistanceMax ) );
+            ASSERT_TRUE( !out.spatialize && HasNote( notes, "high pass" ) );
         }
         {
             CORE::CDataNode settings( "Attenuation" );
             AddBool( settings, "bAttenuate", false );
-            AUDIO::CAudioAttenuation untouched;
-            AUDIO::CAudioAttenuation copy = untouched;
-            attenuates = true;
-            ASSERT_FALSE( CUnrealSoundConverter::ReadAttenuation( settings, copy, attenuates ) );
-            ASSERT_FALSE( attenuates );
-            ASSERT_TRUE( copy == untouched );
-        }
-        {
-            // a struct that stores nothing keeps every default of the engine: attenuating, linear, 400 + 3600
-            CORE::CDataNode settings( "Attenuation" );
-            ASSERT_TRUE( CUnrealSoundConverter::ReadAttenuation( settings, out, attenuates ) && attenuates );
-            ASSERT_TRUE( MATH::DISTANCEMODEL_LINEAR_CLAMPED == out.GetModel() );
-            ASSERT_TRUE( Near( 400.0f, out.GetMinDistance() ) && Near( 4000.0f, out.GetMaxDistance() ) );
+            AUDIO::SAudioFxAttenuation out;
+            CUnrealSoundConverter::ReadAttenuation( settings, out, notes );
+            ASSERT_FALSE( out.attenuate );
+            CORE::CString problem;
+            ASSERT_TRUE( out.Validate( problem ) );
         }
     }
     catch ( ... )
@@ -316,9 +613,10 @@ PerformUnrealSoundTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Sound cue graph: a random node with weights over a wave and a modulated looping wave" )
+    GUCEF_TESTFW_TESTCASE( "Sound cue graph: each node of the cue is a node of the graph (random, modulator, mixer, concatenator, looping, delay), clips with the looping of the player and the wave" )
     try
     {
+        CTestCueServices services;
         CUnrealSoundCueGraph::TNodeMap nodes;
         CORE::CDataNode cue( "root" );
         MakeCue( cue, 1 );
@@ -326,30 +624,55 @@ PerformUnrealSoundTests( void )
         CORE::CDataNode& random = MakeNode( nodes, 1, "SoundNodeRandom" );
         AddChildren( random, 2, 3 );
         AddFloats( random, "Weights", 1.0f, 3.0f );
-        MakeWavePlayer( nodes, 2, "/Game/A.A" );
+        AddBool( random, "bRandomizeWithoutReplacement", false );
+        CORE::CDataNode& mixer = MakeNode( nodes, 2, "SoundNodeMixer" );
+        AddChildren( mixer, 4, 5 );
+        AddFloats( mixer, "InputVolume", 1.0f, 0.25f );
         CORE::CDataNode& modulator = MakeNode( nodes, 3, "SoundNodeModulator" );
-        AddChildren( modulator, 4 );
+        AddChildren( modulator, 6 );
         AddFloat( modulator, "PitchMin", 0.8f );
         AddFloat( modulator, "PitchMax", 1.2f );
-        AddFloat( modulator, "VolumeMin", 0.9f );
-        AddFloat( modulator, "VolumeMax", 1.0f );
-        MakeWavePlayer( nodes, 4, "/Game/B.B", true );
+        CORE::CDataNode& looping = MakeNode( nodes, 6, "SoundNodeLooping" );
+        AddChildren( looping, 7 );
+        AddBool( looping, "bLoopIndefinitely", false );
+        looping.AddChild( "LoopCount" )->SetValue( CORE::CVariant( (Int32) 3 ) );
+        CORE::CDataNode& concatenator = MakeNode( nodes, 7, "SoundNodeConcatenator" );
+        AddChildren( concatenator, 8, 4 );
+        CORE::CDataNode& delay = MakeNode( nodes, 8, "SoundNodeDelay" );
+        AddChildren( delay, 4 );
+        AddFloat( delay, "DelayMin", 1.0f );
+        AddFloat( delay, "DelayMax", 3.0f );
+        MakeWavePlayer( nodes, 4, "/Game/A.A" );
+        MakeWavePlayer( nodes, 5, "/Game/B.B" );
 
-        CTestCueServices services;
         AUDIO::CAudioFxDefinition definition;
         CORE::CString::StringVector notes, problems;
         ASSERT_TRUE( CUnrealSoundCueGraph::Map( cue, nodes, services, definition, notes, problems ) );
-        ASSERT_TRUE( problems.empty() );
-        ASSERT_TRUE( AUDIO::AUDIOFXPLAYMODE_RANDOM == definition.playMode );
-        ASSERT_TRUE( 2 == definition.variations.size() );
-        ASSERT_TRUE( "/Game/A.A.flac" == definition.variations[ 0 ].clip && Near( 1.0f, definition.variations[ 0 ].weight ) && Near( 0.5f, definition.variations[ 0 ].volume ) );
-        ASSERT_TRUE( "/Game/B.B.flac" == definition.variations[ 1 ].clip && Near( 3.0f, definition.variations[ 1 ].weight ) && Near( 1.0f, definition.variations[ 1 ].volume ) );
-        ASSERT_TRUE( 0 == definition.loopCount );
-        // the widest range of the branches, times the multiplier of the cue (0.75 when the cue does not store one: the default of the engine)
-        ASSERT_TRUE( Near( 0.45f, definition.volumeMin ) && Near( 0.5f, definition.volumeMax ) );
-        ASSERT_TRUE( Near( 0.8f, definition.pitchMin ) && Near( 1.2f, definition.pitchMax ) );
-        ASSERT_TRUE( HasNote( notes, "ranges of the branches" ) );
-        ASSERT_FALSE( definition.spatial );
+        ASSERT_TRUE( problems.empty() && notes.empty() && definition.variations.empty() );
+        CORE::CString problem;
+        definition.id = "cue";
+        ASSERT_TRUE( definition.Validate( problem ) );
+        ASSERT_TRUE( Near( 0.5f, definition.volume ) && Near( 1.0f, definition.pitch ) && !definition.spatial );
+
+        const AUDIO::SAudioFxNode* root = NodeOf( definition, 0, AUDIO::AUDIOFXNODE_RANDOM );
+        ASSERT_TRUE( GUCEF_NULL != root && 2 == root->children.size() && !root->withoutReplacement );
+        ASSERT_TRUE( Near( 1.0f, root->ChildWeight( 0 ) ) && Near( 3.0f, root->ChildWeight( 1 ) ) );
+        const AUDIO::SAudioFxNode* mix = NodeOf( definition, root->children[ 0 ], AUDIO::AUDIOFXNODE_MIXER );
+        ASSERT_TRUE( GUCEF_NULL != mix && 2 == mix->children.size() && Near( 0.25f, mix->ChildWeight( 1 ) ) );
+        const AUDIO::SAudioFxNode* a = NodeOf( definition, mix->children[ 0 ], AUDIO::AUDIOFXNODE_CLIP );
+        const AUDIO::SAudioFxNode* b = NodeOf( definition, mix->children[ 1 ], AUDIO::AUDIOFXNODE_CLIP );
+        ASSERT_TRUE( GUCEF_NULL != a && "/Game/A.A.flac" == a->clip && Near( 0.5f, a->volume ) && 1 == a->loopCount );
+        ASSERT_TRUE( GUCEF_NULL != b && "/Game/B.B.flac" == b->clip && 0 == b->loopCount );     // the wave loops
+        const AUDIO::SAudioFxNode* mod = NodeOf( definition, root->children[ 1 ], AUDIO::AUDIOFXNODE_MODULATOR );
+        ASSERT_TRUE( GUCEF_NULL != mod && Near( 0.8f, mod->pitchMin ) && Near( 1.2f, mod->pitchMax ) && Near( 0.95f, mod->volumeMin ) );
+        const AUDIO::SAudioFxNode* loop = NodeOf( definition, mod->children[ 0 ], AUDIO::AUDIOFXNODE_LOOPING );
+        ASSERT_TRUE( GUCEF_NULL != loop && 3 == loop->loopCount );
+        const AUDIO::SAudioFxNode* sequence = NodeOf( definition, loop->children[ 0 ], AUDIO::AUDIOFXNODE_SEQUENCE );
+        ASSERT_TRUE( GUCEF_NULL != sequence && 2 == sequence->children.size() );
+        const AUDIO::SAudioFxNode* wait = NodeOf( definition, sequence->children[ 0 ], AUDIO::AUDIOFXNODE_DELAY );
+        ASSERT_TRUE( GUCEF_NULL != wait && Near( 1.0f, wait->delayMin ) && Near( 3.0f, wait->delayMax ) );
+        // a node shared by two parents is a node at each place
+        ASSERT_TRUE( GUCEF_NULL != NodeOf( definition, wait->children[ 0 ], AUDIO::AUDIOFXNODE_CLIP ) && GUCEF_NULL != NodeOf( definition, sequence->children[ 1 ], AUDIO::AUDIOFXNODE_CLIP ) );
     }
     catch ( ... )
     {
@@ -357,50 +680,105 @@ PerformUnrealSoundTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Sound cue graph: a mixer plays all its children at their input volumes, a concatenator in sequence with the delay and the loop count" )
+    GUCEF_TESTFW_TESTCASE( "Sound cue graph: parameters (branch, switch, continuous modulator, parameter crossfade), enveloper curves, the oscillator, distance crossfade, doppler and quality level" )
     try
     {
         CTestCueServices services;
-        {
-            CUnrealSoundCueGraph::TNodeMap nodes;
-            CORE::CDataNode cue( "root" );
-            MakeCue( cue, 1 );
-            CORE::CDataNode& mixer = MakeNode( nodes, 1, "SoundNodeMixer" );
-            AddChildren( mixer, 2, 3 );
-            AddFloats( mixer, "InputVolume", 1.0f, 0.5f );
-            MakeWavePlayer( nodes, 2, "/Game/A.A" );
-            MakeWavePlayer( nodes, 3, "/Game/B.B" );
-            AUDIO::CAudioFxDefinition definition;
-            CORE::CString::StringVector notes, problems;
-            ASSERT_TRUE( CUnrealSoundCueGraph::Map( cue, nodes, services, definition, notes, problems ) );
-            ASSERT_TRUE( AUDIO::AUDIOFXPLAYMODE_ALL == definition.playMode && 2 == definition.variations.size() );
-            ASSERT_TRUE( Near( 0.5f, definition.variations[ 0 ].volume ) && Near( 0.5f, definition.variations[ 1 ].volume ) );
-            ASSERT_TRUE( 1 == definition.loopCount && Near( 0.75f, definition.volumeMin ) && Near( 1.0f, definition.pitchMax ) );
-        }
-        {
-            // looping (3 times) over a concatenator of a delayed wave and a wave
-            CUnrealSoundCueGraph::TNodeMap nodes;
-            CORE::CDataNode cue( "root" );
-            MakeCue( cue, 1 );
-            CORE::CDataNode& looping = MakeNode( nodes, 1, "SoundNodeLooping" );
-            AddChildren( looping, 2 );
-            AddBool( looping, "bLoopIndefinitely", false );
-            looping.AddChild( "LoopCount" )->SetValue( CORE::CVariant( (Int32) 3 ) );
-            CORE::CDataNode& concatenator = MakeNode( nodes, 2, "SoundNodeConcatenator" );
-            AddChildren( concatenator, 3, 5 );
-            CORE::CDataNode& delay = MakeNode( nodes, 3, "SoundNodeDelay" );
-            AddChildren( delay, 4 );
-            AddFloat( delay, "DelayMin", 1.0f );
-            AddFloat( delay, "DelayMax", 3.0f );
-            MakeWavePlayer( nodes, 4, "/Game/A.A" );
-            MakeWavePlayer( nodes, 5, "/Game/B.B" );
-            AUDIO::CAudioFxDefinition definition;
-            CORE::CString::StringVector notes, problems;
-            ASSERT_TRUE( CUnrealSoundCueGraph::Map( cue, nodes, services, definition, notes, problems ) );
-            ASSERT_TRUE( AUDIO::AUDIOFXPLAYMODE_SEQUENCE == definition.playMode && 2 == definition.variations.size() );
-            ASSERT_TRUE( 3 == definition.loopCount );
-            ASSERT_TRUE( Near( 2.0f, definition.delay ) && HasNote( notes, "delays of the branches" ) );
-        }
+        CUnrealSoundCueGraph::TNodeMap nodes;
+        CORE::CDataNode cue( "root" );
+        MakeCue( cue, 1 );
+        CORE::CDataNode& quality = MakeNode( nodes, 1, "SoundNodeQualityLevel" );
+        AddChildren( quality, 2, 3 );
+        CORE::CDataNode& branch = MakeNode( nodes, 2, "SoundNodeBranch" );
+        AddText( branch, "BoolParameterName", "Indoors" );
+        CORE::CDataNode* pins = branch.AddChild( "ChildNodes", GUCEF_DATATYPE_ARRAY );
+        pins->AddChild( "0" )->SetValue( CORE::CVariant( (Int32) 4 ) );
+        pins->AddChild( "1" )->SetValue( CORE::CVariant( (Int32) 0 ) );
+        pins->AddChild( "2" )->SetValue( CORE::CVariant( (Int32) 5 ) );
+        CORE::CDataNode& sw = MakeNode( nodes, 3, "SoundNodeSwitch" );
+        AddText( sw, "IntParameterName", "Surface" );
+        AddChildren( sw, 6, 7 );
+
+        CORE::CDataNode& continuous = MakeNode( nodes, 4, "SoundNodeModulatorContinuous" );
+        AddChildren( continuous, 10 );
+        CORE::CDataNode* pitchParams = continuous.AddChild( "PitchModulationParams" );
+        AddText( *pitchParams, "ParameterName", "Rpm" );
+        AddFloat( *pitchParams, "MaxInput", 8000.0f );
+        AddFloat( *pitchParams, "MinOutput", 0.5f );
+        AddFloat( *pitchParams, "MaxOutput", 2.0f );
+        CORE::CDataNode* volumeParams = continuous.AddChild( "VolumeModulationParams" );
+        AddFloat( *volumeParams, "Default", 0.5f );         // no name: the default, mapped
+
+        CORE::CDataNode& envelope = MakeNode( nodes, 5, "SoundNodeEnveloper" );
+        AddChildren( envelope, 10 );
+        CORE::CDataNode* keys = envelope.AddChild( "VolumeCurve" )->AddChild( "EditorCurveData" )->AddChild( "Keys", GUCEF_DATATYPE_ARRAY );
+        AddKey( *keys, 0, 0.0f, 0.0f );           // linear up ...
+        AddKey( *keys, 1, 1.0f, 1.0f );           // ... a step held ...
+        AddKey( *keys, 2, 2.0f, 0.5f, 0.0f, 0.0f );
+        AddBool( envelope, "bLoop", true );
+        AddFloat( envelope, "LoopEnd", 2.0f );
+
+        CORE::CDataNode& fade = MakeNode( nodes, 6, "SoundNodeParamCrossFade" );
+        AddText( fade, "ParamName", "Speed" );
+        AddChildren( fade, 10, 11 );
+        CORE::CDataNode* inputs = fade.AddChild( "CrossFadeInput", GUCEF_DATATYPE_ARRAY );
+        AddFloat( *inputs->AddChild( "0" ), "FadeOutDistanceEnd", 10.0f );
+        AddFloat( *inputs->AddChild( "1" ), "FadeInDistanceStart", 5.0f );
+
+        CORE::CDataNode& distance = MakeNode( nodes, 7, "SoundNodeDistanceCrossFade" );
+        AddChildren( distance, 8 );
+        CORE::CDataNode& doppler = MakeNode( nodes, 8, "SoundNodeDoppler" );
+        AddFloat( doppler, "DopplerIntensity", 2.0f );
+        AddChildren( doppler, 9 );
+        CORE::CDataNode& oscillator = MakeNode( nodes, 9, "SoundNodeOscillator" );
+        AddChildren( oscillator, 10 );
+        AddBool( oscillator, "bModulateVolume", true );
+        AddFloat( oscillator, "FrequencyMin", 4.0f );
+        AddFloat( oscillator, "FrequencyMax", 6.0f );
+        MakeWavePlayer( nodes, 10, "/Game/A.A" );
+        MakeWavePlayer( nodes, 11, "/Game/B.B" );
+
+        AUDIO::CAudioFxDefinition definition;
+        CORE::CString::StringVector notes, problems;
+        ASSERT_TRUE( CUnrealSoundCueGraph::Map( cue, nodes, services, definition, notes, problems ) );
+        ASSERT_TRUE( problems.empty() && notes.empty() );
+        CORE::CString problem;
+        definition.id = "cue";
+        ASSERT_TRUE( definition.Validate( problem ) );
+
+        // the parameters the nodes read, declared once each without a default
+        ASSERT_TRUE( 4 == definition.parameters.size() );
+        const AUDIO::SAudioFxParameter* indoors = definition.FindParameter( "Indoors" );
+        ASSERT_TRUE( GUCEF_NULL != indoors && AUDIO::AUDIOFXPARAMETER_BOOL == indoors->type && !indoors->hasDefault );
+        ASSERT_TRUE( GUCEF_NULL != definition.FindParameter( "Surface" ) && AUDIO::AUDIOFXPARAMETER_INT == definition.FindParameter( "Surface" )->type );
+        ASSERT_TRUE( GUCEF_NULL != definition.FindParameter( "Rpm" ) && GUCEF_NULL != definition.FindParameter( "Speed" ) );
+
+        const AUDIO::SAudioFxNode* root = NodeOf( definition, 0, AUDIO::AUDIOFXNODE_QUALITY_LEVEL );
+        ASSERT_TRUE( GUCEF_NULL != root && 2 == root->children.size() );
+        // the empty pin of the branch keeps its place as a silent node
+        const AUDIO::SAudioFxNode* b = NodeOf( definition, root->children[ 0 ], AUDIO::AUDIOFXNODE_BRANCH );
+        ASSERT_TRUE( GUCEF_NULL != b && "Indoors" == b->parameter && 3 == b->children.size() );
+        const AUDIO::SAudioFxNode* silent = NodeOf( definition, b->children[ 1 ], AUDIO::AUDIOFXNODE_MIXER );
+        ASSERT_TRUE( GUCEF_NULL != silent && silent->children.empty() );
+        const AUDIO::SAudioFxNode* cm = NodeOf( definition, b->children[ 0 ], AUDIO::AUDIOFXNODE_CONTINUOUS_MODULATOR );
+        ASSERT_TRUE( GUCEF_NULL != cm && "Rpm" == cm->pitchParam.parameter && Near( 1.25f, cm->pitchParam.Map( 4000.0f ) ) );
+        ASSERT_TRUE( cm->volumeParam.parameter.IsNULLOrEmpty() && Near( 0.5f, cm->volumeParam.Map( cm->volumeParam.defaultValue ) ) );
+        const AUDIO::SAudioFxNode* env = NodeOf( definition, b->children[ 2 ], AUDIO::AUDIOFXNODE_ENVELOPER );
+        ASSERT_TRUE( GUCEF_NULL != env && env->envelope.loop && Near( 2.0f, env->envelope.loopEnd ) && 3 == env->envelope.volume.GetKeyCount() );
+        ASSERT_TRUE( Near( 0.5f, env->envelope.volume.Evaluate( 0.5f ) ) && Near( 1.0f, env->envelope.volume.Evaluate( 1.5f ) ) );
+
+        const AUDIO::SAudioFxNode* s = NodeOf( definition, root->children[ 1 ], AUDIO::AUDIOFXNODE_SWITCH );
+        ASSERT_TRUE( GUCEF_NULL != s && "Surface" == s->parameter && 2 == s->children.size() );
+        const AUDIO::SAudioFxNode* pf = NodeOf( definition, s->children[ 0 ], AUDIO::AUDIOFXNODE_PARAM_CROSSFADE );
+        ASSERT_TRUE( GUCEF_NULL != pf && "Speed" == pf->parameter && 2 == pf->crossFades.size() );
+        ASSERT_TRUE( Near( 10.0f, pf->crossFades[ 0 ].fadeOutEnd ) && Near( 5.0f, pf->crossFades[ 1 ].fadeInStart ) && Near( 1.0f, pf->crossFades[ 1 ].volume ) );
+        const AUDIO::SAudioFxNode* df = NodeOf( definition, s->children[ 1 ], AUDIO::AUDIOFXNODE_DISTANCE_CROSSFADE );
+        ASSERT_TRUE( GUCEF_NULL != df && 1 == df->children.size() && 1 == df->crossFades.size() );
+        const AUDIO::SAudioFxNode* d = NodeOf( definition, df->children[ 0 ], AUDIO::AUDIOFXNODE_DOPPLER );
+        ASSERT_TRUE( GUCEF_NULL != d && Near( 2.0f, d->dopplerFactor ) );
+        const AUDIO::SAudioFxNode* o = NodeOf( definition, d->children[ 0 ], AUDIO::AUDIOFXNODE_OSCILLATOR );
+        // the source counts its frequency in half cycles per second
+        ASSERT_TRUE( GUCEF_NULL != o && o->oscillator.modulateVolume && Near( 2.0f, o->oscillator.frequencyMin ) && Near( 3.0f, o->oscillator.frequencyMax ) );
     }
     catch ( ... )
     {
@@ -408,62 +786,42 @@ PerformUnrealSoundTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Sound cue graph: attenuation of a node (override and asset), the attenuation of the cue, nodes without a counterpart and waves that cannot be converted" )
+    GUCEF_TESTFW_TESTCASE( "Sound cue graph: the settings of the cue (attenuation asset, sound class and its parent, concurrency, priority), an attenuation node, nodes without a counterpart and waves that cannot be converted" )
     try
     {
         CTestCueServices services;
         {
-            // the override of the attenuation node: spatial, the inner radius and the falloff
             CUnrealSoundCueGraph::TNodeMap nodes;
             CORE::CDataNode cue( "root" );
             MakeCue( cue, 1 );
+            AddObject( cue, "AttenuationSettings", -1, "/Game/Far.Far" );
+            AddObject( cue, "SoundClassObject", -2, "/Game/Sfx.Sfx" );
+            AddObject( *cue.AddChild( "ConcurrencySet", GUCEF_DATATYPE_ARRAY ), "0", -3, "/Game/Limit.Limit" );
+            AddFloat( cue, "Priority", 2.5f );
             CORE::CDataNode& attenuation = MakeNode( nodes, 1, "SoundNodeAttenuation" );
             AddChildren( attenuation, 2 );
             AddBool( attenuation, "bOverrideAttenuation", true );
-            CORE::CDataNode* overrides = attenuation.AddChild( "AttenuationOverrides" );
-            overrides->AddChild( "AttenuationShapeExtents" )->SetAttribute( CORE::CString( "x" ), CORE::CVariant( (Float32) 100.0f ) );
-            AddFloat( *overrides, "FalloffDistance", 900.0f );
-            MakeWavePlayer( nodes, 2, "/Game/A.A" );
-            AUDIO::CAudioFxDefinition definition;
-            CORE::CString::StringVector notes, problems;
-            ASSERT_TRUE( CUnrealSoundCueGraph::Map( cue, nodes, services, definition, notes, problems ) );
-            ASSERT_TRUE( definition.spatial && Near( 100.0f, definition.attenuation.GetMinDistance() ) && Near( 1000.0f, definition.attenuation.GetMaxDistance() ) );
-        }
-        {
-            // the asset of the attenuation node, and an unknown node passed through to its first child
-            CUnrealSoundCueGraph::TNodeMap nodes;
-            CORE::CDataNode cue( "root" );
-            MakeCue( cue, 1 );
-            CORE::CDataNode& branch = MakeNode( nodes, 1, "SoundNodeBranch" );
-            AddChildren( branch, 2, 4 );
-            CORE::CDataNode& attenuation = MakeNode( nodes, 2, "SoundNodeAttenuation" );
-            AddChildren( attenuation, 3 );
-            AddObject( attenuation, "AttenuationSettings", 77, "/Game/Far.Far" );
-            MakeWavePlayer( nodes, 3, "/Game/B.B" );
+            AddFloat( *attenuation.AddChild( "AttenuationOverrides" ), "FalloffDistance", 900.0f );
+            CORE::CDataNode& random = MakeNode( nodes, 2, "SoundNodeRandom" );
+            AddChildren( random, 5, 3 );
+            CORE::CDataNode& mature = MakeNode( nodes, 5, "SoundNodeMature" );
+            AddChildren( mature, 4, 3 );
+            MakeWavePlayer( nodes, 3, "/Game/Missing.Missing" );
             MakeWavePlayer( nodes, 4, "/Game/A.A" );
             AUDIO::CAudioFxDefinition definition;
             CORE::CString::StringVector notes, problems;
             ASSERT_TRUE( CUnrealSoundCueGraph::Map( cue, nodes, services, definition, notes, problems ) );
-            ASSERT_TRUE( 1 == definition.variations.size() && "/Game/B.B.flac" == definition.variations[ 0 ].clip );
-            ASSERT_TRUE( definition.spatial && Near( 50.0f, definition.attenuation.GetMinDistance() ) && Near( 5000.0f, definition.attenuation.GetMaxDistance() ) );
-            ASSERT_TRUE( HasNote( notes, "SoundNodeBranch" ) );
-        }
-        {
-            // the attenuation the cue itself overrides reaches the waves below it; a wave that fails is a problem, the others play
-            CUnrealSoundCueGraph::TNodeMap nodes;
-            CORE::CDataNode cue( "root" );
-            MakeCue( cue, 1 );
-            AddBool( cue, "bOverrideAttenuation", true );
-            AddFloat( *cue.AddChild( "AttenuationOverrides" ), "FalloffDistance", 600.0f );
-            CORE::CDataNode& random = MakeNode( nodes, 1, "SoundNodeRandom" );
-            AddChildren( random, 2, 3 );
-            MakeWavePlayer( nodes, 2, "/Game/Missing.Missing" );
-            MakeWavePlayer( nodes, 3, "/Game/B.B" );
-            AUDIO::CAudioFxDefinition definition;
-            CORE::CString::StringVector notes, problems;
-            ASSERT_TRUE( CUnrealSoundCueGraph::Map( cue, nodes, services, definition, notes, problems ) );
-            ASSERT_TRUE( 1 == definition.variations.size() && 1 == problems.size() );
-            ASSERT_TRUE( definition.spatial && Near( 400.0f, definition.attenuation.GetMinDistance() ) && Near( 1000.0f, definition.attenuation.GetMaxDistance() ) );
+            // the cue: natural sound attenuation, volume 0.75 (the default multiplier) x 0.5 x 0.8, pitch 2, category, concurrency group
+            ASSERT_TRUE( definition.spatial && MATH::DISTANCEMODEL_CURVE == definition.attenuation.distance.GetModel() );
+            ASSERT_TRUE( Near( 0.3f, definition.volume ) && Near( 2.0f, definition.pitch ) && "Sfx" == definition.category );
+            ASSERT_TRUE( 3 == definition.maxInstances && AUDIO::AUDIOFXRESOLUTION_PREVENT_NEW == definition.resolution && "/Game/Limit.Limit" == definition.concurrencyGroup );
+            ASSERT_TRUE( Near( 0.5f, definition.concurrencyVolumeScale ) && 250 == definition.priority );
+            // the attenuation node; the node without a counterpart is its first child; the wave that fails is left out of the random node
+            const AUDIO::SAudioFxNode* node = NodeOf( definition, 0, AUDIO::AUDIOFXNODE_ATTENUATION );
+            ASSERT_TRUE( GUCEF_NULL != node && node->spatial && Near( 1300.0f, node->attenuation.distance.GetMaxDistance() ) );
+            ASSERT_TRUE( HasNote( notes, "SoundNodeMature" ) && 1 == problems.size() );
+            const AUDIO::SAudioFxNode* pick = NodeOf( definition, node->children[ 0 ], AUDIO::AUDIOFXNODE_RANDOM );
+            ASSERT_TRUE( GUCEF_NULL != pick && 1 == pick->children.size() && GUCEF_NULL != NodeOf( definition, pick->children[ 0 ], AUDIO::AUDIOFXNODE_CLIP ) );
         }
         {
             // no wave converts, no first node, a node that is not in the package: nothing to play
@@ -483,6 +841,115 @@ PerformUnrealSoundTests( void )
             problems.clear();
             ASSERT_FALSE( CUnrealSoundCueGraph::Map( noFirst, nodes, services, definition, notes, problems ) );
             ASSERT_TRUE( !problems.empty() );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "MetaSound: the graph from the audio output back (wave players, crossfade over a mapped parameter, limiter gain), the graph inputs as parameters and the notes of what is not carried" )
+    try
+    {
+        CTestCueServices services;
+        CORE::CDataNode source( "root" );
+        MakeMetaSound( source, METASOUND_ENGINE );
+        AUDIO::CAudioFxDefinition definition;
+        CORE::CString::StringVector notes, problems;
+        const bool mapped = CUnrealSoundCueGraph::MapMetaSound( source, services, definition, notes, problems );
+        for ( size_t p=0; p<problems.size(); ++p )
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "MetaSound problem: " + problems[ p ] );
+        ASSERT_TRUE( mapped && problems.empty() );
+        if ( !mapped )
+            throw 1;        // the nodes below are not there
+        ASSERT_TRUE( Near( definition.volume, 0.5f ) );
+        ASSERT_TRUE( 1 == definition.parameters.size() && "Speed" == definition.parameters[ 0 ].name );
+        ASSERT_TRUE( definition.parameters[ 0 ].hasDefault && Near( definition.parameters[ 0 ].defaultValue, 0.25f ) );
+        ASSERT_TRUE( AUDIO::AUDIOFXPARAMETER_FLOAT == definition.parameters[ 0 ].type );
+
+        // the crossfade: idle at full volume up to Speed 0, gone at 0.5; drive the other way round
+        const AUDIO::SAudioFxNode* fade = NodeOf( definition, 0, AUDIO::AUDIOFXNODE_PARAM_CROSSFADE );
+        ASSERT_TRUE( GUCEF_NULL != fade && "Speed" == fade->parameter && 2 == fade->children.size() && 2 == fade->crossFades.size() );
+        ASSERT_TRUE( Near( fade->crossFades[ 0 ].Gain( -1.0f ), 1.0f ) && Near( fade->crossFades[ 0 ].Gain( 0.25f ), 0.5f ) && Near( fade->crossFades[ 0 ].Gain( 0.5f ), 0.0f ) );
+        ASSERT_TRUE( Near( fade->crossFades[ 1 ].Gain( 0.0f ), 0.0f ) && Near( fade->crossFades[ 1 ].Gain( 0.25f ), 0.5f ) && Near( fade->crossFades[ 1 ].Gain( 5.0f ), 1.0f ) );
+
+        // the idle loop under the gain of the limiter, its pitch shift of an octave
+        const AUDIO::SAudioFxNode* gain = NodeOf( definition, fade->children[ 0 ], AUDIO::AUDIOFXNODE_MODULATOR );
+        ASSERT_TRUE( GUCEF_NULL != gain && Near( gain->volumeMin, 0.501187f ) && Near( gain->volumeMax, gain->volumeMin ) && Near( gain->pitchMin, 1.0f ) );
+        const AUDIO::SAudioFxNode* idle = NodeOf( definition, gain->children[ 0 ], AUDIO::AUDIOFXNODE_CLIP );
+        ASSERT_TRUE( GUCEF_NULL != idle && "/Game/A.A.flac" == idle->clip && 0 == idle->loopCount && Near( idle->pitch, 2.0f ) );
+        ASSERT_TRUE( 0 == idle->channel );      // the left channel of the wave, on both outputs
+
+        // the drive loop: its pitch follows Speed in semitones
+        const AUDIO::SAudioFxNode* shift = NodeOf( definition, fade->children[ 1 ], AUDIO::AUDIOFXNODE_CONTINUOUS_MODULATOR );
+        ASSERT_TRUE( GUCEF_NULL != shift && "Speed" == shift->pitchParam.parameter && shift->pitchParam.semitones );
+        ASSERT_TRUE( shift->volumeParam.parameter.IsNULLOrEmpty() && Near( shift->volumeParam.Map( shift->volumeParam.defaultValue ), 1.0f ) );
+        ASSERT_TRUE( Near( shift->pitchParam.Map( 0.0f ), 0.5f ) && Near( shift->pitchParam.Map( 1.0f ), 1.0f ) );
+        ASSERT_TRUE( Near( shift->pitchParam.Map( shift->pitchParam.defaultValue ), powf( 2.0f, -9.0f / 12.0f ) ) );
+        const AUDIO::SAudioFxNode* drive = NodeOf( definition, shift->children[ 0 ], AUDIO::AUDIOFXNODE_CLIP );
+        ASSERT_TRUE( GUCEF_NULL != drive && "/Game/B.B.flac" == drive->clip && 0 == drive->loopCount && 0 == drive->channel );
+
+        CORE::CString problem;
+        ASSERT_TRUE( definition.Validate( problem ) );
+        ASSERT_TRUE( HasNote( notes, "limiting" ) && HasNote( notes, "linear" ) );
+        ASSERT_FALSE( HasNote( notes, "channel" ) );
+
+        // the left and right channel of a wave through twin limiters to the left and right output: the wave in stereo
+        {
+            CORE::CDataNode stereo( "root" );
+            MakeMetaSound( stereo, METASOUND_STEREO );
+            AUDIO::CAudioFxDefinition paired;
+            CORE::CString::StringVector pairedNotes, pairedProblems;
+            ASSERT_TRUE( CUnrealSoundCueGraph::MapMetaSound( stereo, services, paired, pairedNotes, pairedProblems ) );
+            const AUDIO::SAudioFxNode* limiter = NodeOf( paired, 0, AUDIO::AUDIOFXNODE_MODULATOR );
+            ASSERT_TRUE( GUCEF_NULL != limiter && 1 == limiter->children.size() && Near( limiter->volumeMin, 0.501187f ) );
+            const AUDIO::SAudioFxNode* wave = NodeOf( paired, limiter->children[ 0 ], AUDIO::AUDIOFXNODE_CLIP );
+            ASSERT_TRUE( GUCEF_NULL != wave && "/Game/A.A.flac" == wave->clip && -1 == wave->channel );
+            ASSERT_FALSE( HasNote( pairedNotes, "channels" ) );
+            ASSERT_TRUE( 2 == paired.nodes.size() );
+        }
+
+        // unrelated signals on the left and right output: the left one plays, as one channel, and that is noted
+        {
+            CORE::CDataNode unrelated( "root" );
+            MakeMetaSound( unrelated, METASOUND_UNRELATED );
+            AUDIO::CAudioFxDefinition left;
+            CORE::CString::StringVector leftNotes, leftProblems;
+            ASSERT_TRUE( CUnrealSoundCueGraph::MapMetaSound( unrelated, services, left, leftNotes, leftProblems ) );
+            const AUDIO::SAudioFxNode* limiter = NodeOf( left, 0, AUDIO::AUDIOFXNODE_MODULATOR );
+            ASSERT_TRUE( GUCEF_NULL != limiter && 1 == limiter->children.size() );
+            const AUDIO::SAudioFxNode* wave = NodeOf( left, limiter->children[ 0 ], AUDIO::AUDIOFXNODE_CLIP );
+            ASSERT_TRUE( GUCEF_NULL != wave && "/Game/A.A.flac" == wave->clip && 0 == wave->channel );
+            ASSERT_TRUE( HasNote( leftNotes, "unrelated" ) );
+        }
+
+        // a constant crossfade value is a mixer; a node without a counterpart passes its audio on
+        {
+            CORE::CDataNode constant( "root" );
+            MakeMetaSound( constant, METASOUND_CONSTANT );
+            AUDIO::CAudioFxDefinition mixed;
+            CORE::CString::StringVector mixedNotes, mixedProblems;
+            ASSERT_TRUE( CUnrealSoundCueGraph::MapMetaSound( constant, services, mixed, mixedNotes, mixedProblems ) );
+            const AUDIO::SAudioFxNode* mixer = NodeOf( mixed, 0, AUDIO::AUDIOFXNODE_MIXER );
+            ASSERT_TRUE( GUCEF_NULL != mixer && 2 == mixer->childWeights.size() );
+            ASSERT_TRUE( Near( mixer->childWeights[ 0 ], 0.25f ) && Near( mixer->childWeights[ 1 ], 0.75f ) );
+            ASSERT_TRUE( GUCEF_NULL != NodeOf( mixed, mixer->children[ 0 ], AUDIO::AUDIOFXNODE_CLIP ) );
+            ASSERT_TRUE( HasNote( mixedNotes, "UE.Compressor has no counterpart" ) );
+        }
+
+        // no document, nothing on the output: nothing plays
+        {
+            AUDIO::CAudioFxDefinition none;
+            CORE::CString::StringVector noneNotes, noneProblems;
+            CORE::CDataNode empty( "root" );
+            ASSERT_FALSE( CUnrealSoundCueGraph::MapMetaSound( empty, services, none, noneNotes, noneProblems ) );
+            ASSERT_TRUE( !noneProblems.empty() );
+            CORE::CDataNode silent( "root" );
+            MakeMetaSound( silent, METASOUND_NO_OUTPUT );
+            noneProblems.clear();
+            ASSERT_FALSE( CUnrealSoundCueGraph::MapMetaSound( silent, services, none, noneNotes, noneProblems ) );
+            ASSERT_TRUE( !noneProblems.empty() );
         }
     }
     catch ( ... )

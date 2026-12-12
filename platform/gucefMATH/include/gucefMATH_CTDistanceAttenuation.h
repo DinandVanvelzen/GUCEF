@@ -89,7 +89,7 @@ namespace MATH {
  *      linear                clamp( 1 - R ( d' - dMin ) / ( dMax - dMin ), 0, 1 )
  *      exponent              ( d' / dMin ) ^ ( -R )
  *      curve                 10 ^ ( curve( ( d' - dMin ) / ( dMax - dMin ) ) / 20 ), the curve is a piecewise
- *                            linear function of up to 16 points in decibels over the normalised distance
+ *                            linear function of up to 64 points in decibels over the normalised distance
  *
  *  A degenerate configuration never produces NaN or an infinite gain: a denominator that is not positive, or a
  *  reference distance that is not positive, gives the gain 1; dMax <= dMin makes the linear and curve models
@@ -109,7 +109,7 @@ class CTDistanceAttenuation
     public:
 
     typedef T value_type;
-    typedef CTPiecewiseLinearCurve< T, 16 > TCurve;
+    typedef CTPiecewiseLinearCurve< T, 64 > TCurve;
 
     /** Inverse clamped model, dMin 1, dMax 100, rolloff 1: the default of OpenAL */
     CTDistanceAttenuation( void )

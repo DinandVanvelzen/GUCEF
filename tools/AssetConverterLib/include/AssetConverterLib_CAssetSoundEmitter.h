@@ -67,6 +67,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetAudioEffect
     typedef GUCEF::vector< CAssetAudioEffect > TAudioEffectVector;
 
     CORE::CString name;                         /**< unique within the scene; the cooked ".gupafx" is named after it */
+    CORE::CString source;                       /**< what the source calls the sound (an object path, a file): one audio effect per source */
     AUDIO::CAudioFxDefinition definition;       /**< its id is set by the cooker */
 
     CAssetAudioEffect( void );
@@ -80,10 +81,22 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetAudioEffect
 
 /*-------------------------------------------------------------------------*/
 
+/** When a sound emitter plays its audio effect */
+enum ESoundEmitterTrigger
+{
+    SOUNDEMITTERTRIGGER_START = 0,              /**< once, 'startTime' after the effect starts */
+    SOUNDEMITTERTRIGGER_PER_PARTICLE,           /**< at each birth of a particle of 'particleSystem', where the particle is born */
+    SOUNDEMITTERTRIGGER_PERSISTENT              /**< for each live particle of 'particleSystem': follows it, stops at its death */
+};
+typedef enum ESoundEmitterTrigger TSoundEmitterTrigger;
+
+/*-------------------------------------------------------------------------*/
+
 /**
- *  A sound an effect plays: an audio effect of the scene (CAssetScene::audioEffects), at a node, from a time on. The
- *  counterpart of a Niagara emitter with the PlayAudio module, of a Unity AudioSource on a particle system. The
- *  cooker makes a special effect (".gupsfx") of the visual effect of the asset and its sound emitters.
+ *  A sound an effect plays: an audio effect of the scene (CAssetScene::audioEffects), at a node or with the particles of
+ *  a particle system, from a time on. The counterpart of a Niagara emitter with the PlayAudio or PlayPersistentAudio
+ *  module, of a Unity AudioSource on a particle system. The cooker makes a special effect (".gupsfx") of the visual
+ *  effect of the asset and its sound emitters.
  */
 class ASSETCONVERTERLIB_PUBLIC_CPP CAssetSoundEmitter
 {
@@ -93,16 +106,34 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetSoundEmitter
 
     CORE::CString name;                         /**< unique within the scene (the emitter of the source) */
     Int32 node;                                 /**< where the sound is; -1: the root of the asset */
+    Int32 particleSystem;                       /**< index into CAssetScene::particleSystems: the sound is where that system
+                                                     (START) or its particles are; -1: at 'node' (START only) */
     UInt32 audioEffect;                         /**< index into CAssetScene::audioEffects */
+    TSoundEmitterTrigger trigger;
     Float32 startTime;                          /**< seconds after the effect starts */
+    Float32 clipStart;                          /**< seconds into the audio effect each sound starts at */
+    UInt32 maxPlaysPerUpdate;                   /**< PER_PARTICLE: sounds started per update (frame, tick) at most; 0: no limit */
     Float32 volume;                             /**< multiplies the volume of the audio effect */
     Float32 pitch;                              /**< multiplies the pitch of the audio effect */
     bool follow;                                /**< the sound moves with the node; false: it stays where it started */
-    bool perParticle;                           /**< the source plays it for every particle; it plays once per start */
+    AUDIO::TAudioFxCurve volumeOverAge;         /**< PERSISTENT: volume factor over the normalised age of the particle; no keys: 1 */
+    AUDIO::TAudioFxCurve pitchOverAge;          /**< PERSISTENT: pitch factor over the normalised age of the particle; no keys: 1 */
+    bool overrideAttenuation;                   /**< 'attenuation' replaces the one of the audio effect */
+    AUDIO::SAudioFxAttenuation attenuation;     /**< in the units of the scene: the normaliser scales its distances */
+    bool overrideConcurrency;                   /**< maxInstances and resolution replace the ones of the audio effect */
+    UInt32 maxInstances;                        /**< 0: no limit */
+    AUDIO::TAudioFxResolution resolution;
 
     CAssetSoundEmitter( void );
 
+    /** The name of the trigger in the sidecar: "start", "perParticle", "persistent" */
+    static const char* TriggerToString( TSoundEmitterTrigger trigger );
+    static bool StringToTrigger( const CORE::CString& str, TSoundEmitterTrigger& trigger );
+
+    /** Writes the attributes and the children "volumeOverAge", "pitchOverAge" and "attenuation" (the last only when overridden) */
     bool Serialize( CORE::CDataNode& node ) const;
+
+    /** Reads what Serialize() writes; "perParticle": true without a "trigger" reads as SOUNDEMITTERTRIGGER_PER_PARTICLE */
     bool Deserialize( const CORE::CDataNode& node );
 };
 

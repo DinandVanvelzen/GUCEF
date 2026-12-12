@@ -25,6 +25,8 @@
 #include "OgreSceneNode.h"
 #include "OgreParticleSystem.h"
 #include "OgreParticleSystemManager.h"
+#include "OgreParticle.h"
+#include "OgreParticle.h"
 
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
@@ -51,6 +53,152 @@ namespace OGRE {
 //-------------------------------------------------------------------------*/
 
 /**
+ *  Follows the particles of a system over its steps: a particle keeps its id while its age grows; Ogre reuses the
+ *  particle objects, so a younger particle in the same object is a new one. Births are kept, with the time they
+ *  happened, until they are taken.
+ */
+class CParticleTracker : public CIParticleStepObserver
+{
+    public:
+
+    CParticleTracker( void )
+        : m_node( GUCEF_NULL ), m_tracked(), m_births(), m_nextId( 1 ), m_clock( 0.0 )
+    {GUCEF_TRACE;
+    }
+
+    void Reset( const Ogre::SceneNode* node )
+    {GUCEF_TRACE;
+
+        m_node = node;
+        m_tracked.clear();
+        m_births.clear();
+        m_clock = 0.0;
+    }
+
+    virtual void OnParticleStep( Ogre::ParticleSystem& system, Float32 stepSeconds ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        // births kept at most between two takes: the oldest go first
+        const size_t MaxBirths = 4096;
+
+        m_clock += (Float64) stepSeconds;
+        for ( TTrackedMap::iterator i = m_tracked.begin(); i != m_tracked.end(); ++i )
+            (*i).second.seen = false;
+
+        const size_t count = system.getNumParticles();
+        for ( size_t n=0; n<count; ++n )
+        {
+            const Ogre::Particle* particle = system.getParticle( n );
+            if ( Ogre::Particle::Visual != particle->mParticleType )
+                continue;
+            const Float32 age = particle->mTotalTimeToLive - particle->mTimeToLive;
+            TTrackedMap::iterator found = m_tracked.find( particle );
+            if ( found == m_tracked.end() || age + 1.0e-6f < (*found).second.age )
+            {
+                STracked tracked;
+                tracked.id = m_nextId++;
+                tracked.age = age;
+                tracked.seen = true;
+                m_tracked[ particle ] = tracked;
+
+                SBirth birth;
+                birth.id = tracked.id;
+                birth.position = ToWorld( system, particle->mPosition );
+                birth.bornAt = m_clock - (Float64) age;
+                birth.lifetime = particle->mTotalTimeToLive;
+                if ( m_births.size() >= MaxBirths )
+                    m_births.erase( m_births.begin() );
+                m_births.push_back( birth );
+            }
+            else
+            {
+                (*found).second.age = age;
+                (*found).second.seen = true;
+            }
+        }
+
+        TTrackedMap::iterator i = m_tracked.begin();
+        while ( i != m_tracked.end() )
+        {
+            if ( (*i).second.seen )
+                ++i;
+            else
+                m_tracked.erase( i++ );
+        }
+    }
+
+    void TakeBirths( CEffectPlayer::TParticleVector& births )
+    {GUCEF_TRACE;
+
+        births.reserve( m_births.size() );
+        for ( size_t b=0; b<m_births.size(); ++b )
+        {
+            CEffectPlayer::SParticle particle;
+            particle.id = m_births[ b ].id;
+            particle.position = m_births[ b ].position;
+            particle.age = (Float32) ( m_clock - m_births[ b ].bornAt );
+            particle.lifetime = m_births[ b ].lifetime;
+            births.push_back( particle );
+        }
+        m_births.clear();
+    }
+
+    void GetLive( Ogre::ParticleSystem& system, CEffectPlayer::TParticleVector& particles ) const
+    {GUCEF_TRACE;
+
+        const size_t count = system.getNumParticles();
+        particles.reserve( count );
+        for ( size_t n=0; n<count; ++n )
+        {
+            const Ogre::Particle* source = system.getParticle( n );
+            TTrackedMap::const_iterator found = m_tracked.find( source );
+            if ( Ogre::Particle::Visual != source->mParticleType || found == m_tracked.end() )
+                continue;
+            CEffectPlayer::SParticle particle;
+            particle.id = (*found).second.id;
+            particle.position = ToWorld( system, source->mPosition );
+            particle.age = source->mTotalTimeToLive - source->mTimeToLive;
+            particle.lifetime = source->mTotalTimeToLive;
+            particles.push_back( particle );
+        }
+    }
+
+    private:
+
+    struct STracked
+    {
+        UInt64 id;
+        Float32 age;
+        bool seen;
+    };
+    typedef GUCEF::map< const Ogre::Particle*, STracked > TTrackedMap;
+
+    struct SBirth
+    {
+        UInt64 id;
+        Ogre::Vector3 position;
+        Float64 bornAt;                 /**< on the clock of the tracker */
+        Float32 lifetime;
+    };
+
+    Ogre::Vector3 ToWorld( const Ogre::ParticleSystem& system, const Ogre::Vector3& position ) const
+    {GUCEF_TRACE;
+
+        if ( !system.getKeepParticlesInLocalSpace() || GUCEF_NULL == m_node )
+            return position;
+        return m_node->_getFullTransform() * position;
+    }
+
+    const Ogre::SceneNode* m_node;
+    TTrackedMap m_tracked;
+    GUCEF::vector< SBirth > m_births;
+    UInt64 m_nextId;
+    Float64 m_clock;                    /**< seconds the tracker saw stepped */
+};
+
+/*-------------------------------------------------------------------------*/
+
+/**
  *  A particle system of a template, pooled per template and stepped by COgreParticleStepping on the age of the effect.
  *
  *  What a layer can do with ParticleFX: the node is placed and scaled (the scale moves the emitters and, for a system
@@ -72,6 +220,8 @@ class CEffectParticleLayer : public CIEffectLayerInstance
         , m_baseHeight( 0.0f )
         , m_fading( false )
         , m_scale( -1.0f )
+        , m_tracking( false )
+        , m_tracker()
     {GUCEF_TRACE;
     }
 
@@ -110,7 +260,9 @@ class CEffectParticleLayer : public CIEffectLayerInstance
 
         // placed before it starts: the particles of a world space system are made where the node is
         Place( frame );
-        COgreParticleStepping::Restart( *m_system, m_state, frame.seed, m_layer.particlePrewarm > 0.0f ? m_layer.particlePrewarm : COgreParticleStepping::GetPrewarm( m_node ) );
+        m_tracker.Reset( m_node );
+        COgreParticleStepping::Restart( *m_system, m_state, frame.seed, m_layer.particlePrewarm > 0.0f ? m_layer.particlePrewarm : COgreParticleStepping::GetPrewarm( m_node ),
+                                        m_tracking ? &m_tracker : GUCEF_NULL );
         return true;
     }
 
@@ -120,7 +272,7 @@ class CEffectParticleLayer : public CIEffectLayerInstance
         if ( GUCEF_NULL == m_system )
             return;
         Place( frame );
-        COgreParticleStepping::Advance( *m_system, m_state, frame.deltaSeconds );
+        COgreParticleStepping::Advance( *m_system, m_state, frame.deltaSeconds, m_tracking ? &m_tracker : GUCEF_NULL );
     }
 
     virtual void BeginFadeOut( SEffectLayerServices& /*services*/ ) GUCEF_VIRTUAL_OVERRIDE
@@ -166,6 +318,31 @@ class CEffectParticleLayer : public CIEffectLayerInstance
         return GUCEF_NULL != system ? (UInt32) system->getParticleQuota() : 0;
     }
 
+    virtual void SetParticleTracking( bool track ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        m_tracking = track;
+    }
+
+    virtual bool TakeParticleBirths( CEffectPlayer::TParticleVector& births ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        if ( !m_tracking )
+            return false;
+        m_tracker.TakeBirths( births );
+        return true;
+    }
+
+    virtual bool GetLiveParticles( CEffectPlayer::TParticleVector& particles ) const GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        if ( !m_tracking )
+            return false;
+        if ( GUCEF_NULL != m_system )
+            m_tracker.GetLive( *m_system, particles );
+        return true;
+    }
+
     private:
 
     void Place( const SEffectLayerFrame& frame )
@@ -198,6 +375,8 @@ class CEffectParticleLayer : public CIEffectLayerInstance
     Float32 m_baseHeight;
     bool m_fading;
     Float32 m_scale;
+    bool m_tracking;
+    CParticleTracker m_tracker;
 };
 
 /*-------------------------------------------------------------------------//

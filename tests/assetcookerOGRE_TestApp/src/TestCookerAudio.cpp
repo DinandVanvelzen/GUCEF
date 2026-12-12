@@ -134,7 +134,7 @@ MakeBoom( const CORE::CString& clip )
 
 /** A spark that plays on its own, with a sound at the start of the effect and one a second in */
 void
-BuildSpellScene( CAssetScene& scene, const CORE::CString& clip )
+BuildSpellScene( CAssetScene& scene, const CORE::CString& clip, bool silentSparks = false )
 {
     const UInt32 root = scene.AddNode( "Spell" );
     const UInt32 sparks = scene.AddNode( "Sparks", (Int32) root );
@@ -144,6 +144,8 @@ BuildSpellScene( CAssetScene& scene, const CORE::CString& clip )
     system.looping = false;
     system.rateOverTime = CAssetParticleCurve( 10.0f );
     system.startLifetime = CAssetParticleCurve( 1.0f );
+    if ( silentSparks )
+        system.renderer.mode = PARTICLERENDER_NONE;
     scene.particleSystems.push_back( system );
     scene.nodes[ sparks ].particleSystem = 0;
 
@@ -160,6 +162,28 @@ BuildSpellScene( CAssetScene& scene, const CORE::CString& clip )
     second.volume = 0.5f;
     second.follow = false;
     scene.soundEmitters.push_back( second );
+    // a sound at each birth of a spark, and one that lives with each spark
+    CAssetSoundEmitter crackle;
+    crackle.name = "Crackle";
+    crackle.audioEffect = 0;
+    crackle.particleSystem = 0;
+    crackle.trigger = SOUNDEMITTERTRIGGER_PER_PARTICLE;
+    crackle.maxPlaysPerUpdate = 4;
+    crackle.clipStart = 0.125f;
+    crackle.overrideAttenuation = true;
+    crackle.attenuation.distance.SetMaxDistance( 12.0f );
+    crackle.overrideConcurrency = true;
+    crackle.maxInstances = 6;
+    crackle.resolution = AUDIO::AUDIOFXRESOLUTION_PREVENT_NEW;
+    scene.soundEmitters.push_back( crackle );
+    CAssetSoundEmitter hiss;
+    hiss.name = "Hiss";
+    hiss.audioEffect = 0;
+    hiss.particleSystem = 0;
+    hiss.trigger = SOUNDEMITTERTRIGGER_PERSISTENT;
+    hiss.volumeOverAge.AddKey( 0.0f, 1.0f );
+    hiss.volumeOverAge.AddKey( 1.0f, 0.0f );
+    scene.soundEmitters.push_back( hiss );
 }
 
 }
@@ -214,7 +238,7 @@ PerformCookerAudioTests( void )
         ASSERT_TRUE( special.Deserialize( specialDocument, CORE::CDataNodeSerializableSettings() ) );
         CORE::CString problem;
         ASSERT_TRUE( special.Validate( problem ) );
-        ASSERT_TRUE( 3 == special.parts.size() );
+        ASSERT_TRUE( 5 == special.parts.size() );
 
         CORE::CDataNode visualDocument;
         PLUGINGLUE::OGRE::CEffectDefinition visual;
@@ -235,12 +259,71 @@ PerformCookerAudioTests( void )
                 ++audioParts;
                 ASSERT_TRUE( part.effect == audio.id );
                 if ( "Echo" == part.name )
-                    ASSERT_TRUE( Near( 1.0f, part.startTime ) && Near( 0.5f, part.volume ) && !part.follow );
+                    ASSERT_TRUE( Near( 1.0f, part.startTime ) && Near( 0.5f, part.volume ) && !part.follow && PLUGINGLUE::OGRE::SPECIALEFFECTTRIGGER_START == part.trigger );
+                // the sounds of the sparks play with the layer of the sparks, with their settings
+                if ( "Crackle" == part.name )
+                {
+                    ASSERT_TRUE( PLUGINGLUE::OGRE::SPECIALEFFECTTRIGGER_PER_PARTICLE == part.trigger && "visual" == part.vfxPart );
+                    ASSERT_TRUE( 1 == visual.layers.size() && part.layer == visual.layers[ 0 ].name );
+                    ASSERT_TRUE( 4 == part.maxPlaysPerUpdate && Near( 0.125f, part.clipStart ) );
+                    ASSERT_TRUE( part.overrideAttenuation && Near( 12.0f, part.attenuation.distance.GetMaxDistance() ) );
+                    ASSERT_TRUE( part.overrideConcurrency && 6 == part.maxInstances && AUDIO::AUDIOFXRESOLUTION_PREVENT_NEW == part.resolution );
+                }
+                if ( "Hiss" == part.name )
+                {
+                    ASSERT_TRUE( PLUGINGLUE::OGRE::SPECIALEFFECTTRIGGER_PERSISTENT == part.trigger && !part.layer.IsNULLOrEmpty() );
+                    ASSERT_TRUE( 2 == part.volumeOverAge.GetKeyCount() && 0 == part.pitchOverAge.GetKeyCount() );
+                }
             }
         }
-        ASSERT_TRUE( 1 == visualParts && 2 == audioParts );
+        ASSERT_TRUE( 1 == visualParts && 4 == audioParts );
+        ASSERT_FALSE( ReportHas( report, REPORTITEM_APPROXIMATION, "once per start" ) );
         // the effect is over when the later sound is: 1 s start and a quarter of a second
         ASSERT_TRUE( Near( 2.0f, special.duration, 1e-2f ) || special.duration > 1.2f );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Audio: particles that draw nothing but play sounds are simulated (a template with a material that draws nothing) and their sounds play with their layer" )
+    try
+    {
+        MakeWorkFolder( "audiosilent" );
+        ASSERT_TRUE( WriteTestWav( "work/audiosilent/inter/Fx/embedded/Spell/boom.wav" ) );
+        CAssetScene scene;
+        BuildSpellScene( scene, "work/audiosilent/inter/Fx/embedded/Spell/boom.wav", true );
+        CCookSettings settings;
+        CCookSettings::SAsset asset;
+        ASSERT_TRUE( MakeIntermediate( scene, "audiosilent", "Fx/Spell.tscn", asset ) );
+        settings.assets.push_back( asset );
+        CConversionReport report;
+        ASSERT_TRUE( CookIntermediate( "audiosilent", settings, report ) );
+        ASSERT_FALSE( report.HasFailures() );
+        ASSERT_FALSE( ReportHas( report, REPORTITEM_SKIPPED, "draws nothing" ) );
+
+        const CORE::CString folder = GetProfileDir( "audiosilent" ) + "/" + SpellFolder;
+        CORE::CDataNode visualDocument;
+        PLUGINGLUE::OGRE::CEffectDefinition visual;
+        ASSERT_TRUE( VfsFileExists( folder + "Spell.gupvfx" ) && CCanonicalJson::Load( folder + "Spell.gupvfx", visualDocument ) );
+        ASSERT_TRUE( visual.Deserialize( visualDocument, CORE::CDataNodeSerializableSettings() ) );
+        ASSERT_TRUE( 1 == visual.layers.size() );
+        CORE::CDataNode specialDocument;
+        PLUGINGLUE::OGRE::CSpecialEffectDefinition special;
+        ASSERT_TRUE( CCanonicalJson::Load( folder + "Spell.gupsfx", specialDocument ) && special.Deserialize( specialDocument, CORE::CDataNodeSerializableSettings() ) );
+        UInt32 layered = 0;
+        for ( size_t p=0; p<special.parts.size(); ++p )
+        {
+            const PLUGINGLUE::OGRE::SSpecialEffectPart& part = special.parts[ p ];
+            if ( "Crackle" == part.name || "Hiss" == part.name )
+            {
+                ASSERT_TRUE( 1 == visual.layers.size() && part.layer == visual.layers[ 0 ].name && "visual" == part.vfxPart );
+                ++layered;
+            }
+        }
+        ASSERT_TRUE( 2 == layered );
+        ASSERT_FALSE( ReportHas( report, REPORTITEM_APPROXIMATION, "once per start" ) );
     }
     catch ( ... )
     {

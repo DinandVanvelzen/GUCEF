@@ -58,6 +58,13 @@ namespace OGRE {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+CIParticleStepObserver::~CIParticleStepObserver()
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
 const Float32 COgreParticleStepping::StepInSeconds = 1.0f / 60.0f;
 const Float32 COgreParticleStepping::MaxLengthInSeconds = 60.0f;
 const char* const COgreParticleStepping::PrewarmUserDataKey = "particlePrewarm";
@@ -149,7 +156,7 @@ COgreParticleStepping::TakeOver( Ogre::ParticleSystem& system )
 /*-------------------------------------------------------------------------*/
 
 void
-COgreParticleStepping::Advance( Ogre::ParticleSystem& system, SState& state, Float32 seconds )
+COgreParticleStepping::Advance( Ogre::ParticleSystem& system, SState& state, Float32 seconds, CIParticleStepObserver* observer )
 {GUCEF_TRACE;
 
     // _update does nothing for a system without a node: no time passes for it then
@@ -177,7 +184,11 @@ COgreParticleStepping::Advance( Ogre::ParticleSystem& system, SState& state, Flo
         Ogre::Math::SetRandomValueProvider( &provider );
         system.setSpeedFactor( 1.0f );
         for ( UInt32 s=0; s<steps; ++s )
+        {
             system._update( StepInSeconds );
+            if ( GUCEF_NULL != observer )
+                observer->OnParticleStep( system, StepInSeconds );
+        }
         system.setSpeedFactor( 0.0f );
         // Ogre offers no way to read the provider that was installed: the default one (no provider) is what comes back
         Ogre::Math::SetRandomValueProvider( GUCEF_NULL );
@@ -193,7 +204,7 @@ COgreParticleStepping::Advance( Ogre::ParticleSystem& system, SState& state, Flo
 /*-------------------------------------------------------------------------*/
 
 void
-COgreParticleStepping::Restart( Ogre::ParticleSystem& system, SState& state, UInt32 seed, Float32 prewarmSeconds )
+COgreParticleStepping::Restart( Ogre::ParticleSystem& system, SState& state, UInt32 seed, Float32 prewarmSeconds, CIParticleStepObserver* observer )
 {GUCEF_TRACE;
 
     system.clear();
@@ -201,7 +212,7 @@ COgreParticleStepping::Restart( Ogre::ParticleSystem& system, SState& state, UIn
         system.getEmitter( e )->setEnabled( true );
     state = SState( seed );
     if ( prewarmSeconds > 0.0f )
-        Advance( system, state, prewarmSeconds );
+        Advance( system, state, prewarmSeconds, observer );
 }
 
 /*-------------------------------------------------------------------------*/

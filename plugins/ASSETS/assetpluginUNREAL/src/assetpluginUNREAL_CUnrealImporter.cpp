@@ -244,7 +244,7 @@ CORE::CString
 CUnrealImporter::GetCapabilities( void )
 {GUCEF_TRACE;
 
-    return CORE::CString( "Reads the package structure of editor packages of engine releases 4.14 to 5.8 (summary, tables, soft object paths, payload table) and their tagged properties in both tag layouts. Recognises .uasset, .umap and .mhpkg. Skeletal meshes with their skeletons and materials are converted, static meshes of 4.25 to 5.8 (their mesh descriptions) with their materials, textures with the source forms PNG, JPEG, raw and the delta form (Oodle payloads when the oodle tool is found, see CUnrealCapabilities; zlib payloads of UE 4 through the zlib codec); sounds of editor packages (a SoundWave becomes a lossless audio file and an audio effect, a SoundCue an audio effect with the variations, ranges, looping and attenuation of its node graph, SoundAttenuation through the sounds that use it, the PlayAudio of Niagara emitters a sound emitter); a .mhpkg archive becomes one character (the body and its garments on one skeleton, the stored PNG textures of the character asset, presentation hints for a portrait view); the raw meshes of releases before 4.25, animation, levels and other classes are not yet supported: packages that hold only those are skipped with the reason" ) + ". " + CUnrealCapabilities::GetOodleStatus();}
+    return CORE::CString( "Reads the package structure of editor packages of engine releases 4.14 to 5.8 (summary, tables, soft object paths, payload table) and their tagged properties in both tag layouts. Recognises .uasset, .umap and .mhpkg. Skeletal meshes with their skeletons and materials are converted, static meshes of 4.25 to 5.8 (their mesh descriptions) with their materials, textures with the source forms PNG, JPEG, raw and the delta form (Oodle payloads when the oodle tool is found, see CUnrealCapabilities; zlib payloads of UE 4 through the zlib codec); sounds of editor packages (a SoundWave becomes a lossless audio file and an audio effect, a SoundCue an audio effect with the variations, ranges, looping and attenuation of its node graph, SoundAttenuation through the sounds that use it, a MetaSoundSource an audio effect with its graph and parameters, the PlayAudio of Niagara emitters a sound emitter); a .mhpkg archive becomes one character (the body and its garments on one skeleton, the stored PNG textures of the character asset, presentation hints for a portrait view); the raw meshes of releases before 4.25, animation, levels and other classes are not yet supported: packages that hold only those are skipped with the reason" ) + ". " + CUnrealCapabilities::GetOodleStatus();}
 
 /*-------------------------------------------------------------------------*/
 
@@ -534,7 +534,7 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
                 ++state.textureCount;
             continue;
         }
-        if ( ( "SoundWave" == className || "SoundCue" == className ) && !state.assemble )
+        if ( ( "SoundWave" == className || "SoundCue" == className || "MetaSoundSource" == className ) && !state.assemble )
         {
             // the sound is the asset: one audio effect, its audio files in the intermediate folder
             if ( state.textureFolder.IsNULLOrEmpty() )
@@ -549,6 +549,9 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
                 continue;
             ASSETCONVERTER::CAssetAudioEffect effect;
             bool converted = false;
+            if ( "MetaSoundSource" == className )
+                converted = CUnrealSoundConverter::ConvertMetaSound( *state.resolver, package, (UInt32) i, state.provider, state.textureFolder, effect, report );
+            else
             if ( "SoundCue" == className )
                 converted = CUnrealSoundConverter::ConvertSoundCue( *state.resolver, package, (UInt32) i, state.provider, state.textureFolder, effect, report );
             else
@@ -556,7 +559,7 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
                 CORE::CString error;
                 bool unsupported = false;
                 bool providerMissing = false;
-                converted = CUnrealSoundConverter::ConvertSoundWave( state.resolver, package, (UInt32) i, state.provider, state.textureFolder, effect, error, unsupported, providerMissing );
+                converted = CUnrealSoundConverter::ConvertSoundWave( state.resolver, package, (UInt32) i, state.provider, state.textureFolder, effect, error, unsupported, providerMissing, &report );
                 if ( !converted )
                 {
                     if ( unsupported || providerMissing )
@@ -567,8 +570,8 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
             }
             if ( !converted )
             {
-                if ( "SoundCue" == className )
-                    report.AddSkipped( "unreal", exports[ i ].objectName, "Class SoundCue: none of its sounds could be converted" );
+                if ( "SoundCue" == className || "MetaSoundSource" == className )
+                    report.AddSkipped( "unreal", exports[ i ].objectName, "Class " + className + ": none of its sounds could be converted" );
                 continue;
             }
             effect.name = exports[ i ].objectName;

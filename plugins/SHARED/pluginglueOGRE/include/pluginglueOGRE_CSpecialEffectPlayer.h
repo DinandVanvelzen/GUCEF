@@ -171,8 +171,15 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSpecialEffectPlayer
     bool GetPartHandles( THandle handle, GUCEF::vector< UInt32 >& partHandles ) const;
 
     /**
-     *  Starts the parts that are due, moves the sounds that follow, restarts looping plays and forgets ended ones.
-     *  Call it before CEffectPlayer::Update() and CAudioFxPlayer::Update() with the same delta.
+     *  The audio plays of an audio part that are playing: the one of a START part, the ones of a PER_PARTICLE part that
+     *  did not end, one per live particle of a PERSISTENT part. For tests and editors
+     */
+    bool GetPartSounds( THandle handle, UInt32 partIndex, GUCEF::vector< UInt32 >& sounds ) const;
+
+    /**
+     *  Starts the parts that are due, moves the sounds that follow, plays the sounds of the particles born and alive in
+     *  the layers the audio parts listen to (as of the last CEffectPlayer::Update(), with their age), restarts looping
+     *  plays and forgets ended ones. Call it before CEffectPlayer::Update() and CAudioFxPlayer::Update() with the same delta.
      */
     void Update( Float32 deltaSeconds );
 
@@ -183,6 +190,10 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSpecialEffectPlayer
         bool started;
         UInt32 handle;                          /**< TEffectHandle or CAudioFxPlayer::THandle by the kind of the part */
         Ogre::Vector3 anchor;                   /**< AFX that do not follow: where they started */
+        AUDIO::TAudioFxDefinitionPtr audio;     /**< AFX: the audio effect, with the overrides of the part */
+        GUCEF::vector< UInt32 > sounds;         /**< PER_PARTICLE: the plays that may still sound */
+        GUCEF::map< UInt64, UInt32 > persistent;/**< PERSISTENT: the play of each live particle, by particle id */
+        UInt32 plays;                           /**< sounds started, for their seeds */
 
         SPartState( void );
     };
@@ -195,6 +206,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSpecialEffectPlayer
         Ogre::Vector3 position;                 /**< the world point of a play without a target */
         Ogre::Quaternion orientation;
         Float32 age;
+        UInt32 loops;                           /**< passes of a looping play that are over */
         GUCEF::vector< SPartState > parts;
     };
 
@@ -209,6 +221,8 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSpecialEffectPlayer
     bool StartPart( SPlay& play, size_t index, Float32 partAge );
     bool PartPosition( const SPlay& play, const SSpecialEffectPart& part, Ogre::Vector3& position ) const;
     bool IsPartPlaying( const SPlay& play, size_t index ) const;
+    void UpdateParticleParts( SPlay& play );
+    UInt32 PlaySound( SPlay& play, size_t index, const Ogre::Vector3& position, Float32 startAge, Float32 volume, Float32 pitch );
     void StopParts( SPlay& play, bool immediate );
 
     const CSpecialEffectLibrary* m_library;

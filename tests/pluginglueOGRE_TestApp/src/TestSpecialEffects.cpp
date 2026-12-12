@@ -29,6 +29,12 @@
 #include "OgreSceneManager.h"
 #include "OgreSceneNode.h"
 #include "OgreException.h"
+#include "OgreParticleSystemManager.h"
+#include "OgreParticleSystem.h"
+#include "OgreParticleEmitter.h"
+#include "OgreMaterialManager.h"
+#include "OgreTechnique.h"
+#include "OgrePass.h"
 
 #ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
@@ -161,6 +167,13 @@ SetUpOgre( void )
     entry->SetAttribute( "Path", "$MODULEDIR$" );
     entry->SetAttribute( "Filename", "OgreRenderSystem_GL3Plus" );
     entry->SetAttribute( "AltFilename", "OgreRenderSystem_GL3Plus_d" );
+    entry->SetAttribute( "Type", "OgrePlugin" );
+    entry->SetAttribute( "LoadFailAllowed", true );
+    entry = group->AddChild( "PluginMetaData" );
+    entry->SetAttribute( "Description", "OgrePlugin_ParticleFX" );
+    entry->SetAttribute( "Path", "$MODULEDIR$" );
+    entry->SetAttribute( "Filename", "OgrePlugin_ParticleFX" );
+    entry->SetAttribute( "AltFilename", "OgrePlugin_ParticleFX_d" );
     entry->SetAttribute( "Type", "OgrePlugin" );
     entry->SetAttribute( "LoadFailAllowed", true );
     CORE::CCoreGlobal::Instance()->GetPluginControl().LoadConfig( config );
@@ -863,6 +876,338 @@ TestLifetime( void )
     GUCEF_TESTFW_TESTCASE_END
 }
 
+/*-------------------------------------------------------------------------*/
+
+const char* const SparksTemplate = "gucef/test/specialeffects/sparks";
+const char* const SparksMaterial = "gucef/test/specialeffects/spark";
+
+/** Sparks that stay where they are born: 30 per second, each living 0.5 seconds */
+bool
+MakeSparksTemplate( void )
+{GUCEF_TRACE;
+
+    Ogre::ParticleSystemManager& psm = Ogre::ParticleSystemManager::getSingleton();
+    if ( GUCEF_NULL != psm.getTemplate( SparksTemplate ) )
+        return true;
+    try
+    {
+        if ( !Ogre::MaterialManager::getSingleton().resourceExists( SparksMaterial, Ogre::RGN_INTERNAL ) )
+            Ogre::MaterialManager::getSingleton().create( SparksMaterial, Ogre::RGN_INTERNAL )->getTechnique( 0 )->getPass( 0 )->setLightingEnabled( false );
+        Ogre::ParticleSystem* tmpl = psm.createTemplate( SparksTemplate, Ogre::RGN_INTERNAL );
+        tmpl->setMaterialName( SparksMaterial, Ogre::RGN_INTERNAL );
+        tmpl->setParticleQuota( 100 );
+        tmpl->setDefaultDimensions( 0.1f, 0.1f );
+        tmpl->setRenderer( "billboard" );
+        Ogre::ParticleEmitter* emitter = tmpl->addEmitter( "Point" );
+        emitter->setParameter( "emission_rate", "30" );
+        emitter->setParameter( "velocity", "0" );
+        emitter->setParameter( "time_to_live", "0.5" );
+        return true;
+    }
+    catch ( const Ogre::Exception& e )
+    {
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Special effect tests: no particle template: " << e.getFullDescription() );
+        return false;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Sparks on the base of the target for 'duration' seconds */
+TVisualDefinition
+MakeSparks( const char* id, Float32 duration )
+{GUCEF_TRACE;
+
+    TVisualDefinition def;
+    def.id = id;
+    def.duration = duration;
+    def.fadeOutTime = 0.0f;
+    PLUGINGLUE::OGRE::SEffectLayer layer;
+    layer.name = "sparks";
+    layer.kind = PLUGINGLUE::OGRE::EFFECTLAYERKIND_PARTICLE;
+    layer.attach = PLUGINGLUE::OGRE::EFFECTATTACH_SOCKET;
+    layer.particleTemplate = SparksTemplate;
+    layer.worldSpace = true;
+    def.layers.push_back( layer );
+    return def;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The sparks with a sound part on their layer */
+TDefinition
+MakeCrackle( const char* id, PLUGINGLUE::OGRE::TSpecialEffectTrigger trigger )
+{GUCEF_TRACE;
+
+    TDefinition def;
+    def.id = id;
+    def.parts.push_back( MakePart( "sparks", PLUGINGLUE::OGRE::SPECIALEFFECTPART_VFX, "fx/sparks", 0.0f ) );
+    TPart crackle = MakePart( "crackle", PLUGINGLUE::OGRE::SPECIALEFFECTPART_AFX, "sfx/hum", 0.0f );
+    crackle.vfxPart = "sparks";
+    crackle.layer = "sparks";
+    crackle.trigger = trigger;
+    def.parts.push_back( crackle );
+    return def;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+TestDefinitionVersion2( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Special effect definition: triggers, layers, clip start, curves over the particle age, overrides and the loop count go through the DataNode and JSON forms" )
+        try
+        {
+            TDefinition def = MakeCrackle( "spell/crackle", PLUGINGLUE::OGRE::SPECIALEFFECTTRIGGER_PERSISTENT );
+            def.duration = 2.0f;
+            def.looping = true;
+            def.loopCount = 3;
+            TPart& crackle = def.parts[ 1 ];
+            crackle.clipStart = 0.25f;
+            crackle.maxPlaysPerUpdate = 4;
+            crackle.volumeOverAge.AddKey( 0.0f, 1.0f );
+            crackle.volumeOverAge.AddKey( 1.0f, 0.0f );
+            crackle.pitchOverAge.AddKey( 0.5f, 1.5f );
+            crackle.overrideAttenuation = true;
+            crackle.attenuation.distance = AUDIO::CAudioAttenuation( MATH::DISTANCEMODEL_LINEAR, 1.0f, 30.0f, 1.0f );
+            crackle.attenuation.lowPass = true;
+            crackle.overrideConcurrency = true;
+            crackle.maxInstances = 6;
+            crackle.resolution = AUDIO::AUDIOFXRESOLUTION_STOP_QUIETEST;
+
+            CORE::CString problem;
+            ASSERT_TRUE( def.Validate( problem ) );
+            ASSERT_TRUE( def.FindLayerPart( crackle ) == &def.parts[ 0 ] );
+
+            CORE::CDataNode node( "specialeffect", GUCEF_DATATYPE_OBJECT );
+            CORE::CDataNodeSerializableSettings settings;
+            ASSERT_TRUE( def.Serialize( node, settings ) );
+            TDefinition back;
+            ASSERT_TRUE( back.Deserialize( node, settings ) );
+            ASSERT_TRUE( back.looping && 3 == back.loopCount && 2 == back.parts.size() );
+            const TPart& read = back.parts[ 1 ];
+            ASSERT_TRUE( PLUGINGLUE::OGRE::SPECIALEFFECTTRIGGER_PERSISTENT == read.trigger && read.layer == "sparks" && read.vfxPart == "sparks" );
+            ASSERT_TRUE( NearFloat( 0.25f, read.clipStart ) && 4 == read.maxPlaysPerUpdate );
+            ASSERT_TRUE( 2 == read.volumeOverAge.GetKeyCount() && 1 == read.pitchOverAge.GetKeyCount() );
+            ASSERT_TRUE( NearFloat( crackle.volumeOverAge.Evaluate( 0.3f ), read.volumeOverAge.Evaluate( 0.3f ) ) );
+            ASSERT_TRUE( read.overrideAttenuation && read.attenuation == crackle.attenuation );
+            ASSERT_TRUE( read.overrideConcurrency && 6 == read.maxInstances && AUDIO::AUDIOFXRESOLUTION_STOP_QUIETEST == read.resolution );
+            ASSERT_FALSE( back.parts[ 0 ].overrideAttenuation || back.parts[ 0 ].overrideConcurrency );
+
+            ASSERT_TRUE( LoadJsonCodec() );
+            CORE::CString json;
+            ASSERT_TRUE( TLibrary::WriteDefinitionToJson( def, json ) );
+            TDefinition fromJson;
+            ASSERT_TRUE( TLibrary::ReadDefinitionFromJson( json, fromJson ) );
+            ASSERT_TRUE( 3 == fromJson.loopCount && 2 == fromJson.parts[ 1 ].volumeOverAge.GetKeyCount() && fromJson.parts[ 1 ].attenuation == crackle.attenuation );
+
+            // a version 1 document reads with the defaults of what it does not have
+            ASSERT_TRUE( TLibrary::ReadDefinitionFromJson( "{\"format\":\"gupsfx\",\"version\":1,\"id\":\"old\",\"parts\":[{\"name\":\"a\",\"kind\":\"afx\",\"effect\":\"sfx/hum\"}]}", fromJson ) );
+            ASSERT_TRUE( PLUGINGLUE::OGRE::SPECIALEFFECTTRIGGER_START == fromJson.parts[ 0 ].trigger && 0 == fromJson.loopCount && !fromJson.parts[ 0 ].overrideAttenuation );
+
+            // the trigger names
+            PLUGINGLUE::OGRE::TSpecialEffectTrigger trigger = PLUGINGLUE::OGRE::SPECIALEFFECTTRIGGER_START;
+            ASSERT_TRUE( TDefinition::StringToTrigger( "PerParticle", trigger ) && PLUGINGLUE::OGRE::SPECIALEFFECTTRIGGER_PER_PARTICLE == trigger );
+            ASSERT_FALSE( TDefinition::StringToTrigger( "often", trigger ) );
+
+            // a particle trigger needs a layer of a VFX part that is there
+            TDefinition bad = def;
+            bad.parts[ 1 ].layer = "";
+            ASSERT_FALSE( bad.Validate( problem ) );
+            bad = def;
+            bad.parts[ 1 ].vfxPart = "nothing";
+            ASSERT_FALSE( bad.Validate( problem ) );
+            bad = def;
+            bad.parts.erase( bad.parts.begin() );
+            ASSERT_FALSE( bad.Validate( problem ) );
+            bad = def;
+            bad.parts[ 1 ].clipStart = -1.0f;
+            ASSERT_FALSE( bad.Validate( problem ) );
+            bad = def;
+            bad.parts[ 1 ].attenuation.distance = AUDIO::CAudioAttenuation( MATH::DISTANCEMODEL_LINEAR, 30.0f, 1.0f, 1.0f );
+            ASSERT_FALSE( bad.Validate( problem ) );
+            // without vfxPart the first VFX part has the layer
+            TDefinition first = def;
+            first.parts[ 1 ].vfxPart = "";
+            ASSERT_TRUE( first.Validate( problem ) && first.FindLayerPart( first.parts[ 1 ] ) == &first.parts[ 0 ] );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+TestParticleSounds( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Special effect player: the particles of a followed layer are born and live with ids and ages; per particle and persistent sounds, a sound at its layer, the loop count" )
+        try
+        {
+            ASSERT_TRUE( MakeSparksTemplate() );
+            SRig rig;
+            ASSERT_TRUE( rig.ok );
+            ASSERT_TRUE( rig.visualLibrary.Add( MakeSparks( "fx/sparks", 2.0f ) ) );
+            Ogre::SceneNode* base = rig.sm->getRootSceneNode()->createChildSceneNode( Ogre::Vector3( 3, 0, 0 ) );
+            const PLUGINGLUE::OGRE::TEffectTargetId target = rig.visualPlayer.RegisterTarget( TTarget( base ) );
+
+            // the effect player: births once, with ids, live particles with their age
+            GUCEF::vector< CORE::CString > tracked;
+            tracked.push_back( "sparks" );
+            TVisualPlayer::SPlayParams followed;
+            followed.trackedLayers = &tracked;
+            const PLUGINGLUE::OGRE::TEffectHandle sparks = rig.visualPlayer.Play( "fx/sparks", target, followed );
+            const PLUGINGLUE::OGRE::TEffectHandle untracked = rig.visualPlayer.Play( "fx/sparks", target );
+            ASSERT_TRUE( 0 != sparks && 0 != untracked );
+            for ( UInt32 s=0; s<30; ++s )
+                rig.visualPlayer.Update( Step );
+            TVisualPlayer::TParticleVector births, live;
+            ASSERT_TRUE( rig.visualPlayer.TakeParticleBirths( sparks, "sparks", births ) );
+            ASSERT_TRUE( births.size() >= 13 && births.size() <= 16 );
+            GUCEF::set< UInt64 > ids;
+            for ( size_t b=0; b<births.size(); ++b )
+            {
+                ids.insert( births[ b ].id );
+                ASSERT_TRUE( births[ b ].age >= 0.0f && births[ b ].age <= 0.5f + Step && NearFloat( 0.5f, births[ b ].lifetime ) );
+                ASSERT_TRUE( Near( births[ b ].position, Ogre::Vector3( 3, 0, 0 ) ) );
+            }
+            ASSERT_TRUE( ids.size() == births.size() );
+            ASSERT_TRUE( rig.visualPlayer.TakeParticleBirths( sparks, "sparks", births ) && births.empty() );
+            ASSERT_TRUE( rig.visualPlayer.GetLiveParticles( sparks, "sparks", live ) && !live.empty() );
+            for ( size_t l=0; l<live.size(); ++l )
+                ASSERT_TRUE( ids.find( live[ l ].id ) != ids.end() && live[ l ].age <= live[ l ].lifetime );
+            ASSERT_FALSE( rig.visualPlayer.TakeParticleBirths( untracked, "sparks", births ) );
+            ASSERT_FALSE( rig.visualPlayer.TakeParticleBirths( sparks, "nothing", births ) );
+            Ogre::Vector3 layerPosition;
+            ASSERT_TRUE( rig.visualPlayer.GetLayerPosition( sparks, "sparks", layerPosition ) && Near( layerPosition, Ogre::Vector3( 3, 0, 0 ) ) );
+            rig.visualPlayer.StopAll( true );
+
+            // a start age: the births of the time skipped, older
+            TVisualPlayer::SPlayParams seeking = followed;
+            seeking.startAge = 1.0f;
+            const PLUGINGLUE::OGRE::TEffectHandle seeked = rig.visualPlayer.Play( "fx/sparks", target, seeking );
+            rig.visualPlayer.Update( Step );
+            ASSERT_TRUE( rig.visualPlayer.TakeParticleBirths( seeked, "sparks", births ) && births.size() >= 29 );
+            Float32 oldest = 0.0f;
+            for ( size_t b=0; b<births.size(); ++b )
+                oldest = births[ b ].age > oldest ? births[ b ].age : oldest;
+            ASSERT_TRUE( oldest > 0.9f );
+            rig.visualPlayer.StopAll( true );
+
+            // per particle: a sound for every birth, where it was born
+            ASSERT_TRUE( rig.library.Add( MakeCrackle( "spell/perparticle", PLUGINGLUE::OGRE::SPECIALEFFECTTRIGGER_PER_PARTICLE ) ) );
+            ASSERT_TRUE( rig.Start() );
+            TPlayer::THandle handle = rig.player.Play( "spell/perparticle", target );
+            ASSERT_TRUE( 0 != handle );
+            for ( UInt32 u=0; u<10; ++u )
+                rig.Update( 0.1f );
+            rig.player.Update( 0.0f );
+            GUCEF::vector< UInt32 > sounds;
+            ASSERT_TRUE( rig.player.GetPartSounds( handle, 1, sounds ) );
+            ASSERT_TRUE( sounds.size() >= 28 && sounds.size() <= 31 );
+            Ogre::Vector3 heard;
+            ASSERT_TRUE( rig.VoicePosition( sounds[ 0 ], heard ) && Near( heard, Ogre::Vector3( 3, 0, 0 ) ) );
+            ASSERT_FALSE( rig.player.GetPartSounds( handle, 0, sounds ) );
+            rig.player.StopAll();
+            rig.Update( Step );
+            ASSERT_TRUE( 0 == rig.audioPlayer.GetStats().plays );
+
+            // at most so many plays per update
+            TDefinition capped = MakeCrackle( "spell/capped", PLUGINGLUE::OGRE::SPECIALEFFECTTRIGGER_PER_PARTICLE );
+            capped.parts[ 1 ].maxPlaysPerUpdate = 1;
+            ASSERT_TRUE( rig.library.Add( capped ) );
+            handle = rig.player.Play( "spell/capped", target );
+            for ( UInt32 u=0; u<10; ++u )
+                rig.Update( 0.1f );
+            rig.player.Update( 0.0f );
+            ASSERT_TRUE( rig.player.GetPartSounds( handle, 1, sounds ) && sounds.size() <= 10 && sounds.size() >= 9 );
+            rig.player.StopAll();
+
+            // the concurrency of the part over all its plays
+            TDefinition limited = MakeCrackle( "spell/limited", PLUGINGLUE::OGRE::SPECIALEFFECTTRIGGER_PER_PARTICLE );
+            limited.parts[ 1 ].overrideConcurrency = true;
+            limited.parts[ 1 ].maxInstances = 3;
+            limited.parts[ 1 ].resolution = AUDIO::AUDIOFXRESOLUTION_PREVENT_NEW;
+            ASSERT_TRUE( rig.library.Add( limited ) );
+            handle = rig.player.Play( "spell/limited", target );
+            for ( UInt32 u=0; u<10; ++u )
+                rig.Update( 0.1f );
+            ASSERT_TRUE( rig.player.GetPartSounds( handle, 1, sounds ) && 3 == sounds.size() );
+            rig.player.StopAll();
+            rig.Update( Step );
+
+            // persistent: a sound per live particle, quieter as it ages, gone with it
+            TDefinition persistent = MakeCrackle( "spell/persistent", PLUGINGLUE::OGRE::SPECIALEFFECTTRIGGER_PERSISTENT );
+            persistent.parts[ 1 ].volumeOverAge.AddKey( 0.0f, 1.0f );
+            persistent.parts[ 1 ].volumeOverAge.AddKey( 1.0f, 0.0f );
+            ASSERT_TRUE( rig.library.Add( persistent ) );
+            handle = rig.player.Play( "spell/persistent", target );
+            GUCEF::vector< UInt32 > visualParts;
+            for ( UInt32 u=0; u<10; ++u )
+                rig.Update( 0.1f );
+            rig.player.Update( 0.0f );
+            rig.audioPlayer.Update( 0.0f );
+            ASSERT_TRUE( rig.player.GetPartHandles( handle, visualParts ) && 0 != visualParts[ 0 ] );
+            ASSERT_TRUE( rig.visualPlayer.GetLiveParticles( visualParts[ 0 ], "sparks", live ) && !live.empty() );
+            ASSERT_TRUE( rig.player.GetPartSounds( handle, 1, sounds ) && sounds.size() == live.size() );
+            bool quieter = false;
+            for ( size_t s=0; s<sounds.size(); ++s )
+            {
+                const Float32 volume = rig.audioPlayer.GetVolume( sounds[ s ] );
+                ASSERT_TRUE( volume >= 0.0f && volume <= 1.0f );
+                quieter = quieter || volume < 0.8f;
+            }
+            ASSERT_TRUE( quieter );
+            // the sparks end at 2 seconds and their particles half a second later: so do the sounds, and the play
+            for ( UInt32 u=0; u<20 && rig.player.IsPlaying( handle ); ++u )
+                rig.Update( 0.1f );
+            ASSERT_FALSE( rig.player.IsPlaying( handle ) );
+            rig.Update( Step );
+            ASSERT_TRUE( 0 == rig.audioPlayer.GetStats().plays );
+
+            // a START sound of a layer is where the layer is, and follows it
+            TDefinition atLayer = MakeCrackle( "spell/atlayer", PLUGINGLUE::OGRE::SPECIALEFFECTTRIGGER_START );
+            atLayer.parts[ 1 ].startTime = 0.1f;
+            ASSERT_TRUE( rig.library.Add( atLayer ) );
+            handle = rig.player.Play( "spell/atlayer", target );
+            rig.Update( 0.05f );
+            rig.Update( 0.1f );
+            ASSERT_TRUE( rig.player.GetPartHandles( handle, visualParts ) && 0 != visualParts[ 1 ] );
+            ASSERT_TRUE( rig.VoicePosition( visualParts[ 1 ], heard ) && Near( heard, Ogre::Vector3( 3, 0, 0 ) ) );
+            base->setPosition( 5, 0, 0 );
+            rig.Update( 0.05f );
+            rig.Update( 0.05f );
+            ASSERT_TRUE( rig.VoicePosition( visualParts[ 1 ], heard ) && Near( heard, Ogre::Vector3( 5, 0, 0 ) ) );
+            rig.player.StopAll();
+
+            // a loop count: two passes of a second, then the play ends
+            TDefinition twice = MakeSpell( "spell/twice" );
+            twice.duration = 1.0f;
+            twice.looping = true;
+            twice.loopCount = 2;
+            ASSERT_TRUE( rig.library.Add( twice ) );
+            handle = rig.player.Play( "spell/twice", target );
+            rig.Update( 0.6f );
+            rig.Update( 0.6f );
+            ASSERT_TRUE( rig.player.IsPlaying( handle ) && NearFloat( 0.2f, rig.player.GetAge( handle ) ) );
+            rig.Update( 0.6f );
+            rig.Update( 0.3f );
+            ASSERT_FALSE( rig.player.IsPlaying( handle ) );
+
+            rig.player.StopAll();
+            rig.visualPlayer.ReleaseTarget( target );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
 }
 
 /*-------------------------------------------------------------------------//
@@ -878,6 +1223,7 @@ PerformSpecialEffectTests( void )
     GUCEF_TESTFW_SUITE_SCOPE( "pluginglueOGRE.SpecialEffects" );
 
     TestDefinition();
+    TestDefinitionVersion2();
     TestLibraryFiles();
 
     const CORE::CString reason = GetNoRenderReason();
@@ -909,6 +1255,7 @@ PerformSpecialEffectTests( void )
         TestParts();
         TestFollow();
         TestLifetime();
+        TestParticleSounds();
     }
     TearDownOgre();
 }

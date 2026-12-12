@@ -23,6 +23,7 @@
 //-------------------------------------------------------------------------*/
 
 #include <math.h>
+#include <algorithm>
 
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
@@ -514,6 +515,10 @@ CSpecialEffectPlayer::SPartState::SPartState( void )
     : started( false )
     , handle( 0 )
     , anchor( Ogre::Vector3::ZERO )
+    , audio()
+    , sounds()
+    , persistent()
+    , plays( 0 )
 {GUCEF_TRACE;
 
 }
@@ -647,6 +652,7 @@ CSpecialEffectPlayer::Start( const TSpecialEffectDefinitionPtr& definition, TEff
     play.position = position;
     play.orientation = orientation;
     play.age = params.visual.startAge > 0.0f ? params.visual.startAge : 0.0f;
+    play.loops = 0;
     play.parts.assign( definition->parts.size(), SPartState() );
 
     StartDueParts( play );
@@ -689,10 +695,21 @@ CSpecialEffectPlayer::StartPart( SPlay& play, size_t index, Float32 partAge )
 
     if ( SPECIALEFFECTPART_VFX == part.kind )
     {
+        // the layers the audio parts listen to are followed from the start
+        GUCEF::vector< CORE::CString > tracked;
+        for ( size_t p=0; p<play.definition->parts.size(); ++p )
+        {
+            const SSpecialEffectPart& listener = play.definition->parts[ p ];
+            if ( SPECIALEFFECTPART_AFX == listener.kind && SPECIALEFFECTTRIGGER_START != listener.trigger &&
+                 &part == play.definition->FindLayerPart( listener ) )
+                tracked.push_back( listener.layer );
+        }
         CEffectPlayer::SPlayParams visual = play.params.visual;
         visual.startAge = partAge;
         if ( !part.socket.IsNULLOrEmpty() )
             visual.socketOverride = part.socket.C_String();
+        if ( !tracked.empty() )
+            visual.trackedLayers = &tracked;
         if ( 0 != play.target )
             state.handle = m_visualPlayer->Play( part.effect, play.target, visual );
         else
@@ -702,21 +719,182 @@ CSpecialEffectPlayer::StartPart( SPlay& play, size_t index, Float32 partAge )
 
     if ( GUCEF_NULL == m_audioPlayer || GUCEF_NULL == m_audioLibrary )
         return false;
-    const AUDIO::TAudioFxDefinitionPtr audio = m_audioLibrary->Find( part.effect );
+    AUDIO::TAudioFxDefinitionPtr audio = m_audioLibrary->Find( part.effect );
     if ( audio.IsNULL() )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "SpecialEffectPlayer: The audio effect \"" << part.effect << "\" of \"" << play.definition->id << "\" is not in the audio library" );
         return false;
     }
+    if ( part.overrideAttenuation || part.overrideConcurrency )
+    {
+        CORE::CTSharedPtr< AUDIO::CAudioFxDefinition, MT::CMutex > copy( GUCEF_NEW AUDIO::CAudioFxDefinition( *audio ) );
+        if ( part.overrideAttenuation )
+        {
+            copy->spatial = true;
+            copy->attenuation = part.attenuation;
+        }
+        if ( part.overrideConcurrency )
+        {
+            // the sounds of this part, over all plays of the special effect, count together
+            copy->maxInstances = part.maxInstances;
+            copy->resolution = part.resolution;
+            copy->concurrencyGroup = play.definition->id + "#" + ( part.name.IsNULLOrEmpty() ? CORE::UInt32ToString( (UInt32) index ) : part.name );
+        }
+        audio = AUDIO::TAudioFxDefinitionPtr( copy );
+    }
+    state.audio = audio;
+
+    // the particle triggers play as the particles come
+    if ( SPECIALEFFECTTRIGGER_START != part.trigger )
+        return true;
+    state.handle = PlaySound( play, index, position, partAge + part.clipStart, play.params.volume * part.volume, part.pitch );
+    return 0 != state.handle;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CSpecialEffectPlayer::PlaySound( SPlay& play, size_t index, const Ogre::Vector3& position, Float32 startAge, Float32 volume, Float32 pitch )
+{GUCEF_TRACE;
+
+    SPartState& state = play.parts[ index ];
+    if ( GUCEF_NULL == m_audioPlayer || state.audio.IsNULL() )
+        return 0;
     AUDIO::CAudioFxPlayer::SPlayParams audioParams;
-    audioParams.startAge = partAge;
-    audioParams.seed = ( 0 != play.params.seed ? play.params.seed : SeedOfId( play.definition->id ) ) + (UInt32) index;
-    audioParams.volume = play.params.volume * part.volume;
-    audioParams.pitch = part.pitch;
+    audioParams.startAge = startAge;
+    audioParams.seed = ( 0 != play.params.seed ? play.params.seed : SeedOfId( play.definition->id ) ) + (UInt32) index + 7919u * state.plays;
+    ++state.plays;
+    audioParams.volume = volume;
+    audioParams.pitch = pitch;
     audioParams.hasPosition = true;
     audioParams.position = AUDIO::CAudioFxPlayer::TPoint3( position.x, position.y, position.z );
-    state.handle = m_audioPlayer->Play( audio, audioParams );
-    return 0 != state.handle;
+    return m_audioPlayer->Play( state.audio, audioParams );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CSpecialEffectPlayer::UpdateParticleParts( SPlay& play )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_audioPlayer )
+        return;
+    const CSpecialEffectDefinition& definition = *play.definition;
+
+    // the births of a layer are taken once and go to every part that listens to it
+    GUCEF::map< CORE::CString, CEffectPlayer::TParticleVector > births;
+    for ( size_t p=0; p<definition.parts.size(); ++p )
+    {
+        const SSpecialEffectPart& part = definition.parts[ p ];
+        if ( SPECIALEFFECTPART_AFX != part.kind || SPECIALEFFECTTRIGGER_START == part.trigger )
+            continue;
+        const SSpecialEffectPart* layerPart = definition.FindLayerPart( part );
+        if ( GUCEF_NULL == layerPart )
+            continue;
+        const size_t layerIndex = (size_t) ( layerPart - &definition.parts[ 0 ] );
+        const SPartState& layerState = play.parts[ layerIndex ];
+        if ( !layerState.started || 0 == layerState.handle )
+            continue;
+        SPartState& state = play.parts[ p ];
+
+        // a particle counts for the part when it was born after the part started
+        const Float32 layerAge = m_visualPlayer->GetAge( layerState.handle );
+        const Float32 sinceStart = layerAge >= 0.0f ? layerPart->startTime + layerAge - part.startTime : -1.0f;
+
+        if ( SPECIALEFFECTTRIGGER_PER_PARTICLE == part.trigger )
+        {
+            const CORE::CString key = CORE::UInt32ToString( (UInt32) layerIndex ) + "/" + part.layer;
+            GUCEF::map< CORE::CString, CEffectPlayer::TParticleVector >::iterator taken = births.find( key );
+            if ( taken == births.end() )
+            {
+                taken = births.insert( std::make_pair( key, CEffectPlayer::TParticleVector() ) ).first;
+                m_visualPlayer->TakeParticleBirths( layerState.handle, part.layer, (*taken).second );
+            }
+
+            // the plays of earlier births that ended are let go
+            GUCEF::vector< UInt32 >::iterator s = state.sounds.begin();
+            while ( s != state.sounds.end() )
+            {
+                if ( m_audioPlayer->IsPlaying( *s ) )
+                    ++s;
+                else
+                    s = state.sounds.erase( s );
+            }
+            if ( !state.started )
+                continue;
+
+            // the oldest births first
+            const CEffectPlayer::TParticleVector& born = (*taken).second;
+            GUCEF::vector< size_t > order;
+            for ( size_t b=0; b<born.size(); ++b )
+                if ( born[ b ].age <= sinceStart + 1.0e-4f )
+                    order.push_back( b );
+            for ( size_t a=1; a<order.size(); ++a )
+                for ( size_t c=a; c>0 && born[ order[ c ] ].age > born[ order[ c-1 ] ].age; --c )
+                    std::swap( order[ c ], order[ c-1 ] );
+            if ( 0 != part.maxPlaysPerUpdate && order.size() > part.maxPlaysPerUpdate )
+                order.resize( part.maxPlaysPerUpdate );
+            for ( size_t o=0; o<order.size(); ++o )
+            {
+                const CEffectPlayer::SParticle& particle = born[ order[ o ] ];
+                const UInt32 sound = PlaySound( play, p, particle.position, particle.age + part.clipStart, play.params.volume * part.volume, part.pitch );
+                if ( 0 != sound )
+                    state.sounds.push_back( sound );
+            }
+            continue;
+        }
+
+        // PERSISTENT: a sound per live particle
+        if ( !state.started )
+            continue;
+        CEffectPlayer::TParticleVector live;
+        m_visualPlayer->GetLiveParticles( layerState.handle, part.layer, live );
+        GUCEF::set< UInt64 > alive;
+        for ( size_t l=0; l<live.size(); ++l )
+        {
+            const CEffectPlayer::SParticle& particle = live[ l ];
+            alive.insert( particle.id );
+            const Float32 normalised = particle.lifetime > 0.0f ? particle.age / particle.lifetime : 0.0f;
+            Float32 volume = play.params.volume * part.volume;
+            Float32 pitch = part.pitch;
+            if ( part.volumeOverAge.GetKeyCount() > 0 )
+                volume *= part.volumeOverAge.Evaluate( normalised );
+            if ( part.pitchOverAge.GetKeyCount() > 0 )
+                pitch *= part.pitchOverAge.Evaluate( normalised );
+            if ( volume < 0.0f )
+                volume = 0.0f;
+            if ( !( pitch > 0.001f ) )
+                pitch = 0.001f;
+            GUCEF::map< UInt64, UInt32 >::iterator found = state.persistent.find( particle.id );
+            if ( found == state.persistent.end() )
+            {
+                // a particle born before the part started has no sound; a refused one is not asked again
+                const UInt32 sound = particle.age <= sinceStart + 1.0e-4f ?
+                    PlaySound( play, p, particle.position, particle.age + part.clipStart, volume, pitch ) : 0;
+                state.persistent[ particle.id ] = sound;
+                continue;
+            }
+            const UInt32 sound = (*found).second;
+            if ( 0 == sound )
+                continue;
+            m_audioPlayer->SetPosition( sound, AUDIO::CAudioFxPlayer::TPoint3( particle.position.x, particle.position.y, particle.position.z ) );
+            m_audioPlayer->SetVolume( sound, volume );
+            m_audioPlayer->SetPitch( sound, pitch );
+        }
+        // the sounds of the particles that died stop
+        GUCEF::map< UInt64, UInt32 >::iterator i = state.persistent.begin();
+        while ( i != state.persistent.end() )
+        {
+            if ( alive.find( (*i).first ) != alive.end() )
+            {
+                ++i;
+                continue;
+            }
+            if ( 0 != (*i).second )
+                m_audioPlayer->Stop( (*i).second );
+            state.persistent.erase( i++ );
+        }
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -726,6 +904,23 @@ CSpecialEffectPlayer::PartPosition( const SPlay& play, const SSpecialEffectPart&
 {GUCEF_TRACE;
 
     const Ogre::Vector3 offset( part.offset.x, part.offset.y, part.offset.z );
+
+    // a sound of a layer is where the layer is, once the layer was placed
+    if ( SPECIALEFFECTPART_AFX == part.kind && !part.layer.IsNULLOrEmpty() )
+    {
+        const SSpecialEffectPart* layerPart = play.definition->FindLayerPart( part );
+        if ( GUCEF_NULL != layerPart )
+        {
+            const SPartState& layerState = play.parts[ (size_t) ( layerPart - &play.definition->parts[ 0 ] ) ];
+            Ogre::Vector3 layerPosition;
+            if ( layerState.started && 0 != layerState.handle && m_visualPlayer->GetLayerPosition( layerState.handle, part.layer, layerPosition ) )
+            {
+                position = layerPosition + offset;
+                return true;
+            }
+        }
+    }
+
     if ( 0 == play.target )
     {
         // a play at a world point: the sounds stay at the point
@@ -750,9 +945,21 @@ CSpecialEffectPlayer::IsPartPlaying( const SPlay& play, size_t index ) const
 {GUCEF_TRACE;
 
     const SPartState& state = play.parts[ index ];
+    const SSpecialEffectPart& part = play.definition->parts[ index ];
+    if ( state.started && SPECIALEFFECTPART_AFX == part.kind && SPECIALEFFECTTRIGGER_START != part.trigger )
+    {
+        // a particle part plays while its layer may still make particles, or one of its sounds plays
+        if ( !state.persistent.empty() )
+            return true;
+        for ( size_t s=0; s<state.sounds.size(); ++s )
+            if ( GUCEF_NULL != m_audioPlayer && m_audioPlayer->IsPlaying( state.sounds[ s ] ) )
+                return true;
+        const SSpecialEffectPart* layerPart = play.definition->FindLayerPart( part );
+        return GUCEF_NULL != layerPart && IsPartPlaying( play, (size_t) ( layerPart - &play.definition->parts[ 0 ] ) );
+    }
     if ( !state.started || 0 == state.handle )
         return false;
-    if ( SPECIALEFFECTPART_VFX == play.definition->parts[ index ].kind )
+    if ( SPECIALEFFECTPART_VFX == part.kind )
         return m_visualPlayer->IsPlaying( state.handle );
     return GUCEF_NULL != m_audioPlayer && m_audioPlayer->IsPlaying( state.handle );
 }
@@ -766,6 +973,16 @@ CSpecialEffectPlayer::StopParts( SPlay& play, bool immediate )
     for ( size_t i=0; i<play.parts.size(); ++i )
     {
         SPartState& state = play.parts[ i ];
+        if ( GUCEF_NULL != m_audioPlayer )
+        {
+            for ( size_t s=0; s<state.sounds.size(); ++s )
+                m_audioPlayer->Stop( state.sounds[ s ] );
+            for ( GUCEF::map< UInt64, UInt32 >::const_iterator p = state.persistent.begin(); p != state.persistent.end(); ++p )
+                if ( 0 != (*p).second )
+                    m_audioPlayer->Stop( (*p).second );
+        }
+        state.sounds.clear();
+        state.persistent.clear();
         if ( !state.started || 0 == state.handle )
             continue;
         if ( SPECIALEFFECTPART_VFX == play.definition->parts[ i ].kind )
@@ -821,7 +1038,8 @@ CSpecialEffectPlayer::IsPlaying( THandle handle ) const
         return false;
     const SPlay& play = (*i).second;
     if ( play.definition->duration > 0.0f )
-        return play.definition->looping || play.age < play.definition->duration;
+        return play.age < play.definition->duration ||
+               ( play.definition->looping && ( 0 == play.definition->loopCount || play.loops + 1 < play.definition->loopCount ) );
     for ( size_t p=0; p<play.parts.size(); ++p )
         if ( !play.parts[ p ].started || IsPartPlaying( play, p ) )
             return true;
@@ -856,6 +1074,31 @@ CSpecialEffectPlayer::GetPartHandles( THandle handle, GUCEF::vector< UInt32 >& p
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CSpecialEffectPlayer::GetPartSounds( THandle handle, UInt32 partIndex, GUCEF::vector< UInt32 >& sounds ) const
+{GUCEF_TRACE;
+
+    sounds.clear();
+    TPlayMap::const_iterator i = m_plays.find( handle );
+    if ( i == m_plays.end() || partIndex >= (*i).second.parts.size() || GUCEF_NULL == m_audioPlayer )
+        return false;
+    const SPlay& play = (*i).second;
+    const SPartState& state = play.parts[ partIndex ];
+    if ( SPECIALEFFECTPART_AFX != play.definition->parts[ partIndex ].kind )
+        return false;
+    if ( 0 != state.handle && m_audioPlayer->IsPlaying( state.handle ) )
+        sounds.push_back( state.handle );
+    for ( size_t s=0; s<state.sounds.size(); ++s )
+        if ( m_audioPlayer->IsPlaying( state.sounds[ s ] ) )
+            sounds.push_back( state.sounds[ s ] );
+    for ( GUCEF::map< UInt64, UInt32 >::const_iterator p = state.persistent.begin(); p != state.persistent.end(); ++p )
+        if ( 0 != (*p).second && m_audioPlayer->IsPlaying( (*p).second ) )
+            sounds.push_back( (*p).second );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CSpecialEffectPlayer::Update( Float32 deltaSeconds )
 {GUCEF_TRACE;
@@ -873,9 +1116,10 @@ CSpecialEffectPlayer::Update( Float32 deltaSeconds )
         bool ended = false;
         if ( definition.duration > 0.0f && play.age >= definition.duration )
         {
-            if ( definition.looping )
+            if ( definition.looping && ( 0 == definition.loopCount || play.loops + 1 < definition.loopCount ) )
             {
                 // every part starts again, the age wrapped
+                ++play.loops;
                 StopParts( play, false );
                 play.age = (Float32) fmod( play.age, definition.duration );
                 for ( size_t p=0; p<play.parts.size(); ++p )
@@ -892,18 +1136,21 @@ CSpecialEffectPlayer::Update( Float32 deltaSeconds )
         {
             StartDueParts( play );
 
-            // the sounds that follow the target
+            // the sounds that follow the target or their layer
             for ( size_t p=0; p<play.parts.size(); ++p )
             {
                 const SSpecialEffectPart& part = definition.parts[ p ];
                 const SPartState& state = play.parts[ p ];
-                if ( SPECIALEFFECTPART_AFX != part.kind || !part.follow || 0 == play.target || EFFECTATTACH_WORLD == part.attach ||
+                const bool ofLayer = !part.layer.IsNULLOrEmpty();
+                if ( SPECIALEFFECTPART_AFX != part.kind || !part.follow || ( !ofLayer && ( 0 == play.target || EFFECTATTACH_WORLD == part.attach ) ) ||
                      !state.started || 0 == state.handle || GUCEF_NULL == m_audioPlayer )
                     continue;
                 Ogre::Vector3 position;
                 if ( PartPosition( play, part, position ) )
                     m_audioPlayer->SetPosition( state.handle, AUDIO::CAudioFxPlayer::TPoint3( position.x, position.y, position.z ) );
             }
+
+            UpdateParticleParts( play );
 
             // without a duration the play lasts until its last part ended
             if ( definition.duration <= 0.0f )

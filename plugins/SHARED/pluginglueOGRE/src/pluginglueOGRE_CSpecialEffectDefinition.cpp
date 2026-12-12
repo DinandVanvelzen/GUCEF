@@ -85,7 +85,7 @@ ReadFloat( const CORE::CDataNode& node, const char* name, Float32 defaultValue )
 {GUCEF_TRACE;
 
     const CORE::CVariant& value = node.GetAttributeValueOrChildValueByName( CORE::CString( name ) );
-    return value.IsNULL() ? defaultValue : value.AsFloat32( defaultValue, true );
+    return value.IsNULLOrEmpty() ? defaultValue : value.AsFloat32( defaultValue, true );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -95,7 +95,7 @@ ReadBool( const CORE::CDataNode& node, const char* name, bool defaultValue )
 {GUCEF_TRACE;
 
     const CORE::CVariant& value = node.GetAttributeValueOrChildValueByName( CORE::CString( name ) );
-    return value.IsNULL() ? defaultValue : value.AsBool( defaultValue, true );
+    return value.IsNULLOrEmpty() ? defaultValue : value.AsBool( defaultValue, true );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -105,7 +105,7 @@ ReadUInt32( const CORE::CDataNode& node, const char* name, UInt32 defaultValue )
 {GUCEF_TRACE;
 
     const CORE::CVariant& value = node.GetAttributeValueOrChildValueByName( CORE::CString( name ) );
-    return value.IsNULL() ? defaultValue : value.AsUInt32( defaultValue, true );
+    return value.IsNULLOrEmpty() ? defaultValue : value.AsUInt32( defaultValue, true );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -123,7 +123,7 @@ ReadFloat3( const CORE::CDataNode& arrayNode, Float32* values )
         if ( n >= 3 )
             return false;
         const CORE::CVariant& value = (*i)->GetValue();
-        if ( value.IsNULL() )
+        if ( value.IsNULLOrEmpty() )
             return false;
         const Float64 number = value.AsFloat64( 1.0e300, true );
         if ( !( number >= -3.0e38 && number <= 3.0e38 ) )
@@ -183,6 +183,18 @@ SSpecialEffectPart::SSpecialEffectPart( void )
     , volume( 1.0f )
     , pitch( 1.0f )
     , follow( true )
+    , vfxPart()
+    , layer()
+    , trigger( SPECIALEFFECTTRIGGER_START )
+    , maxPlaysPerUpdate( 0 )
+    , clipStart( 0.0f )
+    , volumeOverAge()
+    , pitchOverAge()
+    , overrideAttenuation( false )
+    , attenuation()
+    , overrideConcurrency( false )
+    , maxInstances( 0 )
+    , resolution( AUDIO::AUDIOFXRESOLUTION_STOP_FARTHEST_THEN_OLDEST )
 {GUCEF_TRACE;
 
 }
@@ -194,6 +206,7 @@ CSpecialEffectDefinition::CSpecialEffectDefinition( void )
     , id()
     , duration( 0.0f )
     , looping( false )
+    , loopCount( 0 )
     , parts()
 {GUCEF_TRACE;
 
@@ -206,6 +219,7 @@ CSpecialEffectDefinition::CSpecialEffectDefinition( const CSpecialEffectDefiniti
     , id( src.id )
     , duration( src.duration )
     , looping( src.looping )
+    , loopCount( src.loopCount )
     , parts( src.parts )
 {GUCEF_TRACE;
 
@@ -230,6 +244,7 @@ CSpecialEffectDefinition::operator=( const CSpecialEffectDefinition& src )
         id = src.id;
         duration = src.duration;
         looping = src.looping;
+        loopCount = src.loopCount;
         parts = src.parts;
     }
     return *this;
@@ -318,8 +333,62 @@ CSpecialEffectDefinition::Validate( CORE::CString& problem ) const
             problem = where + ": the offset is not finite";
             return false;
         }
+        if ( (UInt32) part.trigger >= (UInt32) SPECIALEFFECTTRIGGER_COUNT )
+        {
+            problem = where + ": an unknown trigger";
+            return false;
+        }
+        if ( !IsFiniteNumber( part.clipStart ) || part.clipStart < 0.0f )
+        {
+            problem = where + ": the clip start is negative or not a finite number";
+            return false;
+        }
+        if ( SPECIALEFFECTPART_AFX == part.kind )
+        {
+            if ( SPECIALEFFECTTRIGGER_START != part.trigger && part.layer.IsNULLOrEmpty() )
+            {
+                problem = where + ": a particle trigger without a layer";
+                return false;
+            }
+            if ( !part.layer.IsNULLOrEmpty() && GUCEF_NULL == FindLayerPart( part ) )
+            {
+                problem = where + ": the layer \"" + part.layer + "\" belongs to no VFX part" +
+                          ( part.vfxPart.IsNULLOrEmpty() ? CORE::CString::Empty : CORE::CString( " \"" ) + part.vfxPart + "\"" );
+                return false;
+            }
+            if ( part.overrideAttenuation )
+            {
+                CORE::CString attenuationProblem;
+                if ( !part.attenuation.Validate( attenuationProblem ) )
+                {
+                    problem = where + ": " + attenuationProblem;
+                    return false;
+                }
+            }
+            if ( part.overrideConcurrency && (UInt32) part.resolution >= (UInt32) AUDIO::AUDIOFXRESOLUTION_COUNT )
+            {
+                problem = where + ": an unknown resolution";
+                return false;
+            }
+        }
     }
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const SSpecialEffectPart*
+CSpecialEffectDefinition::FindLayerPart( const SSpecialEffectPart& part ) const
+{GUCEF_TRACE;
+
+    for ( size_t i=0; i<parts.size(); ++i )
+    {
+        if ( SPECIALEFFECTPART_VFX != parts[ i ].kind )
+            continue;
+        if ( part.vfxPart.IsNULLOrEmpty() || parts[ i ].name == part.vfxPart )
+            return &parts[ i ];
+    }
+    return GUCEF_NULL;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -341,6 +410,8 @@ CSpecialEffectDefinition::Serialize( CORE::CDataNode& domRootNode               
          !domRootNode.SetAttribute( "id", id )                              ||
          !domRootNode.SetAttribute( "duration", duration )                  ||
          !domRootNode.SetAttribute( "looping", looping )                    )
+        return false;
+    if ( looping && 0 != loopCount && !domRootNode.SetAttribute( "loopCount", loopCount ) )
         return false;
 
     CORE::CDataNode* partsNode = domRootNode.AddChild( "parts", GUCEF_DATATYPE_ARRAY );
@@ -383,6 +454,33 @@ CSpecialEffectDefinition::Serialize( CORE::CDataNode& domRootNode               
             return false;
         if ( part.follow != defaults.follow && !node->SetAttribute( "follow", part.follow ) )
             return false;
+        if ( SPECIALEFFECTPART_AFX != part.kind )
+            continue;
+        if ( !part.vfxPart.IsNULLOrEmpty() && !node->SetAttribute( "vfxPart", part.vfxPart ) )
+            return false;
+        if ( !part.layer.IsNULLOrEmpty() && !node->SetAttribute( "layer", part.layer ) )
+            return false;
+        if ( part.trigger != defaults.trigger && !node->SetAttribute( "trigger", CORE::CString( TriggerToString( part.trigger ) ) ) )
+            return false;
+        if ( 0 != part.maxPlaysPerUpdate && !node->SetAttribute( "maxPlaysPerUpdate", part.maxPlaysPerUpdate ) )
+            return false;
+        if ( 0.0f != part.clipStart && !node->SetAttribute( "clipStart", part.clipStart ) )
+            return false;
+        if ( !AUDIO::CAudioFxDefinition::WriteCurveNode( *node, "volumeOverAge", part.volumeOverAge ) ||
+             !AUDIO::CAudioFxDefinition::WriteCurveNode( *node, "pitchOverAge", part.pitchOverAge ) )
+            return false;
+        if ( part.overrideAttenuation )
+        {
+            CORE::CDataNode* attenuationNode = node->AddChild( "attenuation", GUCEF_DATATYPE_OBJECT );
+            if ( GUCEF_NULL == attenuationNode || !part.attenuation.Serialize( *attenuationNode ) )
+                return false;
+        }
+        if ( part.overrideConcurrency )
+        {
+            if ( !node->SetAttribute( "maxInstances", part.maxInstances ) ||
+                 !node->SetAttribute( "resolution", CORE::CString( AUDIO::CAudioFxDefinition::ResolutionToString( part.resolution ) ) ) )
+                return false;
+        }
     }
     return true;
 }
@@ -401,6 +499,7 @@ CSpecialEffectDefinition::Deserialize( const CORE::CDataNode& domRootNode       
     parsed.id = ReadString( domRootNode, "id" );
     parsed.duration = ReadFloat( domRootNode, "duration", parsed.duration );
     parsed.looping = ReadBool( domRootNode, "looping", parsed.looping );
+    parsed.loopCount = ReadUInt32( domRootNode, "loopCount", parsed.loopCount );
 
     const CORE::CDataNode* partsNode = domRootNode.FindChild( "parts" );
     if ( GUCEF_NULL != partsNode )
@@ -442,6 +541,43 @@ CSpecialEffectDefinition::Deserialize( const CORE::CDataNode& domRootNode       
             part.volume = ReadFloat( node, "volume", part.volume );
             part.pitch = ReadFloat( node, "pitch", part.pitch );
             part.follow = ReadBool( node, "follow", part.follow );
+            part.vfxPart = ReadString( node, "vfxPart" );
+            part.layer = ReadString( node, "layer" );
+            const CORE::CString trigger = ReadString( node, "trigger" );
+            if ( !trigger.IsNULLOrEmpty() && !StringToTrigger( trigger, part.trigger ) )
+            {
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "SpecialEffectDefinition: " << where << ": the trigger \"" << trigger << "\" is not known" );
+                return false;
+            }
+            part.maxPlaysPerUpdate = ReadUInt32( node, "maxPlaysPerUpdate", part.maxPlaysPerUpdate );
+            part.clipStart = ReadFloat( node, "clipStart", part.clipStart );
+            if ( !AUDIO::CAudioFxDefinition::ReadCurveNode( node, "volumeOverAge", part.volumeOverAge ) ||
+                 !AUDIO::CAudioFxDefinition::ReadCurveNode( node, "pitchOverAge", part.pitchOverAge ) )
+            {
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "SpecialEffectDefinition: " << where << ": a curve over the particle age is not valid" );
+                return false;
+            }
+            const CORE::CDataNode* attenuationNode = node.FindChild( "attenuation" );
+            if ( GUCEF_NULL != attenuationNode )
+            {
+                part.overrideAttenuation = true;
+                if ( !part.attenuation.Deserialize( *attenuationNode ) )
+                {
+                    GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "SpecialEffectDefinition: " << where << ": the attenuation is not valid" );
+                    return false;
+                }
+            }
+            const CORE::CString resolution = ReadString( node, "resolution" );
+            if ( !resolution.IsNULLOrEmpty() )
+            {
+                part.overrideConcurrency = true;
+                part.maxInstances = ReadUInt32( node, "maxInstances", 0 );
+                if ( !AUDIO::CAudioFxDefinition::StringToResolution( resolution, part.resolution ) )
+                {
+                    GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "SpecialEffectDefinition: " << where << ": the resolution \"" << resolution << "\" is not known" );
+                    return false;
+                }
+            }
             parsed.parts.push_back( part );
             ++i;
         }
@@ -502,6 +638,39 @@ CSpecialEffectDefinition::StringToPartKind( const CORE::CString& str, TSpecialEf
         if ( lower == CORE::CString( PartKindToString( (TSpecialEffectPartKind) k ) ) )
         {
             kind = (TSpecialEffectPartKind) k;
+            return true;
+        }
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const char*
+CSpecialEffectDefinition::TriggerToString( TSpecialEffectTrigger trigger )
+{GUCEF_TRACE;
+
+    switch ( trigger )
+    {
+        case SPECIALEFFECTTRIGGER_START:           return "start";
+        case SPECIALEFFECTTRIGGER_PER_PARTICLE:    return "perParticle";
+        case SPECIALEFFECTTRIGGER_PERSISTENT:      return "persistent";
+        default:                                   return "unknown";
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CSpecialEffectDefinition::StringToTrigger( const CORE::CString& str, TSpecialEffectTrigger& trigger )
+{GUCEF_TRACE;
+
+    const CORE::CString lower = str.Lowercase();
+    for ( UInt32 t=0; t<(UInt32) SPECIALEFFECTTRIGGER_COUNT; ++t )
+    {
+        if ( lower == CORE::CString( TriggerToString( (TSpecialEffectTrigger) t ) ).Lowercase() )
+        {
+            trigger = (TSpecialEffectTrigger) t;
             return true;
         }
     }

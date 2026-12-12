@@ -83,6 +83,12 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CEffectsWorkspace : public GUI::CWorkspace
     static const CORE::CString ActionStacksDown;    /**< "effects.stacksdown" */
     static const CORE::CString ActionRadiusUp;      /**< "effects.radiusup" */
     static const CORE::CString ActionRadiusDown;    /**< "effects.radiusdown" */
+    static const CORE::CString ActionParameter;     /**< "effects.parameter": the next game parameter of the selected effect */
+    static const CORE::CString ActionValueUp;       /**< "effects.valueup": the parameter up (a float by ParameterStep, an int by 1, a bool on) */
+    static const CORE::CString ActionValueDown;     /**< "effects.valuedown": the parameter down (a bool off) */
+    static const CORE::CString ActionQuality;       /**< "effects.quality": the next quality level of the audio, 0 after MaxQualityLevel */
+    static const Float32 ParameterStep;             /**< 0.1 */
+    static const UInt32 MaxQualityLevel = 3;
 
     /** The first entries of the host list; the models of the mounts follow them */
     enum EHostEntry
@@ -200,6 +206,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CEffectsWorkspace : public GUI::CWorkspace
     GUI::CWidget* m_timelineHost;
     GUI::CWidget* m_stats;
     GUI::CWidget* m_status;
+    UInt32 m_parameterIndex;                    /**< the parameter the value buttons change */
     GUI::CWidget* m_tabs;
     GUI::CWidget* m_layerPanel;
     GUI::CWidget* m_socketPanel;

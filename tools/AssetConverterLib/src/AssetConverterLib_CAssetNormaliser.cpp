@@ -223,11 +223,20 @@ CAssetNormaliser::ConvertCoordinateSystem( CAssetScene& scene, const MATH::CCoor
     for ( size_t p=0; p<scene.particleSystems.size(); ++p )
         scene.particleSystems[ p ].ConvertSpace( conversion.p, conversion.scale, conversion.determinant );
 
-    // audio effects: the attenuation distances of those that play in the world. A 2D effect has the attenuation of the
-    // defaults, which is in meters already and does not apply
+    // audio effects: every distance of the graph (attenuation nodes, distance crossfades), and the attenuation of the
+    // definition when it plays in the world. A 2D effect has the attenuation of the defaults, which is in meters
+    // already and does not apply
     for ( size_t a=0; a<scene.audioEffects.size(); ++a )
-        if ( scene.audioEffects[ a ].definition.spatial )
-            scene.audioEffects[ a ].definition.ScaleDistances( conversion.scale );
+    {
+        AUDIO::CAudioFxDefinition& definition = scene.audioEffects[ a ].definition;
+        const AUDIO::SAudioFxAttenuation unscaled = definition.attenuation;
+        definition.ScaleDistances( conversion.scale );
+        if ( !definition.spatial )
+            definition.attenuation = unscaled;
+    }
+    for ( size_t e=0; e<scene.soundEmitters.size(); ++e )
+        if ( scene.soundEmitters[ e ].overrideAttenuation )
+            scene.soundEmitters[ e ].attenuation.ScaleDistances( conversion.scale );
 }
 
 /*-------------------------------------------------------------------------*/

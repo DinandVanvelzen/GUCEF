@@ -152,6 +152,15 @@ class CIEffectLayerInstance
     /** Particles alive now; 0 for layers without particles */
     virtual UInt32 GetParticleCount( void ) const;
 
+    /** Follows the particles from the next step on (PARTICLE layers); called before Start() */
+    virtual void SetParticleTracking( bool track );
+
+    /** The particles born since the last call, aged to now; false for a layer that does not follow its particles */
+    virtual bool TakeParticleBirths( CEffectPlayer::TParticleVector& births );
+
+    /** The particles alive now; false for a layer that does not follow its particles */
+    virtual bool GetLiveParticles( CEffectPlayer::TParticleVector& particles ) const;
+
     const SEffectLayer& GetLayer( void ) const;
 
     protected:

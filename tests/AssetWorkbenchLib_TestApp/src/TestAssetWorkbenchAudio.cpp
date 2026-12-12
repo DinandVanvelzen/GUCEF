@@ -193,6 +193,54 @@ SoundJson( void )
     return json;
 }
 
+/**
+ *  An effect with a graph: by quality level a mixer of the two tones under a continuous modulator of the float
+ *  "Rpm" (default 0.2), or a branch on the bool "Indoors"
+ */
+CORE::CString
+EngineJson( void )
+{
+    AUDIO::CAudioFxDefinition def;
+    def.id = "test.engine";
+    AUDIO::SAudioFxNode quality;
+    quality.kind = AUDIO::AUDIOFXNODE_QUALITY_LEVEL;
+    quality.children.push_back( 1 );
+    quality.children.push_back( 3 );
+    def.nodes.push_back( quality );
+    AUDIO::SAudioFxNode modulator;
+    modulator.kind = AUDIO::AUDIOFXNODE_CONTINUOUS_MODULATOR;
+    modulator.pitchParam.parameter = "Rpm";
+    modulator.children.push_back( 2 );
+    def.nodes.push_back( modulator );
+    AUDIO::SAudioFxNode low;
+    low.kind = AUDIO::AUDIOFXNODE_CLIP;
+    low.clip = "low.wav";
+    low.loopCount = 0;
+    def.nodes.push_back( low );
+    AUDIO::SAudioFxNode branch;
+    branch.kind = AUDIO::AUDIOFXNODE_BRANCH;
+    branch.parameter = "Indoors";
+    branch.children.push_back( 4 );
+    def.nodes.push_back( branch );
+    AUDIO::SAudioFxNode high;
+    high.kind = AUDIO::AUDIOFXNODE_CLIP;
+    high.clip = "high.wav";
+    def.nodes.push_back( high );
+    AUDIO::SAudioFxParameter rpm;
+    rpm.name = "Rpm";
+    rpm.hasDefault = true;
+    rpm.defaultValue = 0.2f;
+    def.parameters.push_back( rpm );
+    AUDIO::SAudioFxParameter indoors;
+    indoors.name = "Indoors";
+    indoors.type = AUDIO::AUDIOFXPARAMETER_BOOL;
+    indoors.hasDefault = false;
+    def.parameters.push_back( indoors );
+    CORE::CString json;
+    AUDIO::CAudioFxLibrary::WriteDefinitionToJson( def, json );
+    return json;
+}
+
 /** The special effect: the light at once, the sound a quarter second later */
 CORE::CString
 SpecialJson( void )
@@ -246,7 +294,7 @@ class CAudioFixture
         dir = MakeCleanTestDir( name );
         if ( !WriteToneWav( dir + "/fx/low.wav", 0.5f, 220.0f ) || !WriteToneWav( dir + "/fx/high.wav", 0.5f, 880.0f ) ||
              !WriteTestFile( dir + "/fx/zap_glow.gupvfx", VisualJson() ) || !WriteTestFile( dir + "/fx/zap_sound.gupafx", SoundJson() ) ||
-             !WriteTestFile( dir + "/fx/zap.gupsfx", SpecialJson() ) )
+             !WriteTestFile( dir + "/fx/zap.gupsfx", SpecialJson() ) || !WriteTestFile( dir + "/fx/engine.gupafx", EngineJson() ) )
             return;
         if ( !mounter.Mount( AudioMount(), dir ) )
             return;
@@ -341,7 +389,7 @@ TestSpecialEffectOpenAndParts( void )
         if ( GUCEF_NULL != effects )
         {
             const CORE::CString::StringVector& listed = effects->GetListedEffects();
-            ASSERT_TRUE( 3 == listed.size() );
+            ASSERT_TRUE( 4 == listed.size() );      // the visual, the sound, the special effect and the engine sound
         }
         // the time line covers the sound: its start plus half a second of tone
         ASSERT_TRUE( preview.GetEffectLengthInMs() >= (UInt32) ( ( SoundStart + 0.5f ) * 1000.0f ) - 1 );
@@ -412,7 +460,7 @@ TestAudioEffectAndSoundFiles( void )
         ASSERT_TRUE( !preview.GetAudioEffect().IsNULL() && preview.GetAudioEffect()->variations.size() == 2 );
         // the clips are found next to the definition
         ASSERT_TRUE( preview.GetAudioEffect()->variations[ 0 ].clip.HasSubstr( "fx/low.wav" ) >= 0 );
-        ASSERT_TRUE( audio.GetClipLength( preview.GetAudioEffect()->variations[ 0 ].clip ) > 0.45f );
+        ASSERT_TRUE( audio.GetEffectLength( *preview.GetAudioEffect() ) > 0.45f );
         fixture.ScrubTo( 0 );
         ASSERT_TRUE( preview.IsPlaying() );
         preview.ClearEffect();
@@ -448,6 +496,77 @@ TestAudioEffectAndSoundFiles( void )
 /*-------------------------------------------------------------------------*/
 
 void
+TestEffectParameters( void )
+{
+    GUCEF_TESTFW_TESTCASE( "Audio: the game parameters of a .gupafx with a graph show in the Effects tool bar; the value buttons step a float by 0.1 and switch a bool, the player hears them, and the quality button steps the quality level" )
+    try
+    {
+        if ( GetMainTestWindow().IsNULL() )
+            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
+        CAudioFixture fixture( "afx_parameters" );
+        ASSERT_TRUE( fixture.ready );
+        if ( !fixture.ready )
+            return;
+        CWorkbenchShell& shell = *fixture.shell;
+        CEffectPreview& preview = shell.GetEffectPreview();
+        CAudioPreview& audio = shell.GetAudioPreview();
+        CEffectsWorkspace* effects = shell.GetEffectsWorkspace();
+        ASSERT_TRUE( GUCEF_NULL != effects );
+        if ( GUCEF_NULL == effects )
+            return;
+
+        ASSERT_TRUE( shell.OpenAsset( AudioPath( "fx/engine.gupafx" ) ) );
+        fixture.Frames( 2 );
+        ASSERT_TRUE( CEffectPreview::EFFECTKIND_AUDIO == preview.GetEffectKind() && "test.engine" == preview.GetEffectId() );
+        AUDIO::CAudioFxDefinition::TParameterVector parameters;
+        preview.GetParameters( parameters );
+        ASSERT_TRUE( 2 == parameters.size() && "Rpm" == parameters[ 0 ].name && "Indoors" == parameters[ 1 ].name );
+
+        // the first parameter: from its default up by a step, heard by the player
+        Float32 value = 0.0f;
+        ASSERT_TRUE( preview.GetParameter( "Rpm", value ) && fabs( value - 0.2f ) < 1e-4f );
+        ASSERT_TRUE( effects->HandleAction( CEffectsWorkspace::ActionValueUp ) );
+        ASSERT_TRUE( preview.GetParameter( "Rpm", value ) && fabs( value - 0.3f ) < 1e-4f );
+        ASSERT_TRUE( effects->HandleAction( CEffectsWorkspace::ActionValueDown ) && effects->HandleAction( CEffectsWorkspace::ActionValueDown ) );
+        ASSERT_TRUE( preview.GetParameter( "Rpm", value ) && fabs( value - 0.1f ) < 1e-4f );
+        AUDIO::CAudioFxPlayer* player = audio.GetPlayer();
+        ASSERT_TRUE( GUCEF_NULL != player );
+
+        // the next parameter, a bool: not set until a button sets it
+        ASSERT_TRUE( effects->HandleAction( CEffectsWorkspace::ActionParameter ) );
+        ASSERT_FALSE( preview.GetParameter( "Indoors", value ) );
+        ASSERT_TRUE( effects->HandleAction( CEffectsWorkspace::ActionValueUp ) && preview.GetParameter( "Indoors", value ) && value > 0.5f );
+        ASSERT_TRUE( effects->HandleAction( CEffectsWorkspace::ActionValueDown ) && preview.GetParameter( "Indoors", value ) && value < 0.5f );
+
+        // the quality level, around after the last
+        const UInt32 level = preview.GetQualityLevel();
+        ASSERT_TRUE( effects->HandleAction( CEffectsWorkspace::ActionQuality ) && ( level + 1 ) % ( CEffectsWorkspace::MaxQualityLevel + 1 ) == preview.GetQualityLevel() );
+        for ( UInt32 i=0; i<CEffectsWorkspace::MaxQualityLevel; ++i )
+            effects->HandleAction( CEffectsWorkspace::ActionQuality );
+        ASSERT_TRUE( level == preview.GetQualityLevel() );
+
+        // the effect plays with them
+        fixture.ScrubTo( 0 );
+        ASSERT_TRUE( preview.IsPlaying() );
+        preview.ClearEffect();
+        AUDIO::CAudioFxDefinition::TParameterVector none;
+        preview.GetParameters( none );
+        ASSERT_TRUE( none.empty() && !effects->HandleAction( CEffectsWorkspace::ActionParameter ) );
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 PerformAssetWorkbenchAudioTests( void )
 {GUCEF_TRACE;
 
@@ -455,6 +574,7 @@ PerformAssetWorkbenchAudioTests( void )
 
     TestSpecialEffectOpenAndParts();
     TestAudioEffectAndSoundFiles();
+    TestEffectParameters();
 }
 
 /*-------------------------------------------------------------------------*/

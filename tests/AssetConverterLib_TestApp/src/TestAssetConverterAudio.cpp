@@ -60,8 +60,8 @@ MakeEffect( const CORE::CString& name, const CORE::CString& clip, Float32 minDis
     AUDIO::SAudioFxVariation variation;
     variation.clip = clip;
     effect.definition.variations.push_back( variation );
-    effect.definition.attenuation.SetMinDistance( minDistance );
-    effect.definition.attenuation.SetMaxDistance( maxDistance );
+    effect.definition.attenuation.distance.SetMinDistance( minDistance );
+    effect.definition.attenuation.distance.SetMaxDistance( maxDistance );
     return effect;
 }
 
@@ -103,6 +103,19 @@ PerformAssetConverterAudioTests( void )
         scene.audioEffects.push_back( MakeEffect( "Hum", "embedded/fx/hum.flac", 2.0f, 20.0f ) );
         scene.soundEmitters.push_back( MakeEmitter( "BoomAtHand", (Int32) hand, 0, 0.25f ) );
         scene.soundEmitters.push_back( MakeEmitter( "HumAtRoot", -1, 1, 0.0f ) );
+        scene.audioEffects[ 1 ].source = "/Game/Fx/Hum.Hum";
+        CAssetSoundEmitter& hum = scene.soundEmitters.back();
+        hum.particleSystem = 0;
+        hum.trigger = SOUNDEMITTERTRIGGER_PERSISTENT;
+        hum.clipStart = 0.5f;
+        hum.maxPlaysPerUpdate = 3;
+        hum.pitchOverAge.AddKey( 0.0f, 1.0f );
+        hum.pitchOverAge.AddKey( 1.0f, 2.0f );
+        hum.overrideAttenuation = true;
+        hum.attenuation.distance.SetMaxDistance( 77.0f );
+        hum.overrideConcurrency = true;
+        hum.maxInstances = 2;
+        hum.resolution = AUDIO::AUDIOFXRESOLUTION_STOP_QUIETEST;
 
         CConversionReportEntry entry;
         CAssetPackContext context;
@@ -126,10 +139,23 @@ PerformAssetConverterAudioTests( void )
         {
             ASSERT_TRUE( "Boom" == effects[ 0 ].name && 1 == effects[ 0 ].definition.variations.size() );
             ASSERT_TRUE( "embedded/fx/boom.flac" == effects[ 0 ].definition.variations[ 0 ].clip );
-            ASSERT_TRUE( Near( 50.0f, effects[ 0 ].definition.attenuation.GetMaxDistance() ) && Near( 20.0f, effects[ 1 ].definition.attenuation.GetMaxDistance() ) );
+            ASSERT_TRUE( Near( 50.0f, effects[ 0 ].definition.attenuation.distance.GetMaxDistance() ) && Near( 20.0f, effects[ 1 ].definition.attenuation.distance.GetMaxDistance() ) );
             ASSERT_TRUE( "BoomAtHand" == emitters[ 0 ].name && (Int32) hand == emitters[ 0 ].node && 0 == emitters[ 0 ].audioEffect );
             ASSERT_TRUE( Near( 0.25f, emitters[ 0 ].startTime ) && Near( 0.5f, emitters[ 0 ].volume ) && Near( 1.25f, emitters[ 0 ].pitch ) && !emitters[ 0 ].follow );
             ASSERT_TRUE( -1 == emitters[ 1 ].node && 1 == emitters[ 1 ].audioEffect );
+            ASSERT_TRUE( SOUNDEMITTERTRIGGER_START == emitters[ 0 ].trigger && -1 == emitters[ 0 ].particleSystem && !emitters[ 0 ].overrideAttenuation );
+            ASSERT_TRUE( SOUNDEMITTERTRIGGER_PERSISTENT == emitters[ 1 ].trigger && 0 == emitters[ 1 ].particleSystem );
+            ASSERT_TRUE( Near( 0.5f, emitters[ 1 ].clipStart ) && 3 == emitters[ 1 ].maxPlaysPerUpdate && 2 == emitters[ 1 ].pitchOverAge.GetKeyCount() );
+            ASSERT_TRUE( emitters[ 1 ].overrideAttenuation && Near( 77.0f, emitters[ 1 ].attenuation.distance.GetMaxDistance() ) );
+            ASSERT_TRUE( emitters[ 1 ].overrideConcurrency && 2 == emitters[ 1 ].maxInstances && AUDIO::AUDIOFXRESOLUTION_STOP_QUIETEST == emitters[ 1 ].resolution );
+            ASSERT_TRUE( effects[ 0 ].source.IsNULLOrEmpty() && "/Game/Fx/Hum.Hum" == effects[ 1 ].source );
+
+            // an emitter with "perParticle" and no "trigger" plays per particle
+            CORE::CDataNode legacy( "emitter" );
+            legacy.SetAttribute( "name", "Old" );
+            legacy.SetAttribute( "perParticle", true );
+            CAssetSoundEmitter old;
+            ASSERT_TRUE( old.Deserialize( legacy ) && SOUNDEMITTERTRIGGER_PER_PARTICLE == old.trigger );
         }
 
         // an asset without sounds has no lists
@@ -176,7 +202,7 @@ PerformAssetConverterAudioTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Normalisation from centimetres scales the attenuation distances of the audio effects that play in the world by 0.01; a 2D effect keeps the default attenuation" )
+    GUCEF_TESTFW_TESTCASE( "Normalisation from centimetres scales the attenuation distances of the audio effects that play in the world, the distances of their graph and the attenuation overrides of the sound emitters by 0.01; a 2D effect keeps the default attenuation" )
     try
     {
         CAssetScene centimetres;
@@ -186,16 +212,29 @@ PerformAssetConverterAudioTests( void )
         centimetres.audioEffects.push_back( MakeEffect( "Boom", "boom.flac", 100.0f, 5000.0f ) );
         centimetres.audioEffects.back().definition.spatial = true;
         centimetres.audioEffects.push_back( MakeEffect( "Click", "click.flac", 1.0f, 100.0f ) );
-        const AUDIO::CAudioAttenuation flat = centimetres.audioEffects.back().definition.attenuation;
+        const AUDIO::SAudioFxAttenuation flat = centimetres.audioEffects.back().definition.attenuation;
+        // a 2D effect with a graph: its distance crossfade is in centimetres all the same
+        AUDIO::SAudioFxNode fade;
+        fade.kind = AUDIO::AUDIOFXNODE_DISTANCE_CROSSFADE;
+        AUDIO::SAudioFxCrossFade range;
+        range.fadeOutEnd = 2000.0f;
+        fade.crossFades.push_back( range );
+        centimetres.audioEffects.back().definition.nodes.push_back( fade );
+        CAssetSoundEmitter emitter;
+        emitter.overrideAttenuation = true;
+        emitter.attenuation.distance.SetMaxDistance( 300.0f );
+        centimetres.soundEmitters.push_back( emitter );
         CConversionReport report;
         report.SelectAsset( "audio.stub" );
         ASSERT_TRUE( CAssetNormaliser::Normalise( centimetres, report ) );
         ASSERT_TRUE( 2 == centimetres.audioEffects.size() );
         if ( 2 == centimetres.audioEffects.size() )
         {
-            ASSERT_TRUE( Near( 1.0f, centimetres.audioEffects[ 0 ].definition.attenuation.GetMinDistance(), 1e-3f ) );
-            ASSERT_TRUE( Near( 50.0f, centimetres.audioEffects[ 0 ].definition.attenuation.GetMaxDistance(), 1e-3f ) );
+            ASSERT_TRUE( Near( 1.0f, centimetres.audioEffects[ 0 ].definition.attenuation.distance.GetMinDistance(), 1e-3f ) );
+            ASSERT_TRUE( Near( 50.0f, centimetres.audioEffects[ 0 ].definition.attenuation.distance.GetMaxDistance(), 1e-3f ) );
             ASSERT_TRUE( flat == centimetres.audioEffects[ 1 ].definition.attenuation );
+            ASSERT_TRUE( Near( 20.0f, centimetres.audioEffects[ 1 ].definition.nodes[ 0 ].crossFades[ 0 ].fadeOutEnd, 1e-3f ) );
+            ASSERT_TRUE( Near( 3.0f, centimetres.soundEmitters[ 0 ].attenuation.distance.GetMaxDistance(), 1e-3f ) );
         }
     }
     catch ( ... )

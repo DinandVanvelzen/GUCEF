@@ -101,8 +101,10 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CAudioCook
 
     /**
      *  Writes the ".gupsfx" of the asset: the visual effect 'visualEffectId' (when not empty; its file 'visualEffectFile',
-     *  its length 'visualDuration', 0 when it plays until stopped) and a part per sound emitter. 'specialEffectFile'
-     *  receives the resource name of the file. False when it cannot be made or no part is left
+     *  its length 'visualDuration', 0 when it plays until stopped) and a part per sound emitter. 'systemLayers' holds
+     *  the layer of the visual effect of each particle system of the asset (empty for one that has none): a sound of a
+     *  particle system plays with that layer. 'specialEffectFile' receives the resource name of the file. False when
+     *  it cannot be made or no part is left
      */
     bool CookSpecialEffect( const CORE::CString& name                                                       ,
                             const ASSETCONVERTER::CAssetSoundEmitter::TSoundEmitterVector& emitters         ,
@@ -110,6 +112,7 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CAudioCook
                             const CORE::CString& visualEffectId                                             ,
                             const CORE::CString& visualEffectFile                                           ,
                             Float32 visualDuration                                                          ,
+                            const CORE::CString::StringVector& systemLayers                                 ,
                             CORE::CString& specialEffectFile                                                );
 
     private:

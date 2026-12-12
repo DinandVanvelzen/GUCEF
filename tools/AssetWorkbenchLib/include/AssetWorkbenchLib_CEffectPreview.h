@@ -262,6 +262,22 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CEffectPreview
     void SetRadius( Float32 radius );
     Float32 GetRadius( void ) const;
 
+    /**
+     *  The game parameters the selected effect reads: those of an audio effect, or those of the audio effects a
+     *  special effect plays, each name once
+     */
+    void GetParameters( AUDIO::CAudioFxDefinition::TParameterVector& parameters ) const;
+
+    /** Sets a game parameter for every play of the audio player: the effect that plays hears it at once; false without audio */
+    bool SetParameter( const CORE::CString& name, Float32 value );
+
+    /** The value SetParameter() set, else the default of the parameter in the selected effect; false when there is neither */
+    bool GetParameter( const CORE::CString& name, Float32& value ) const;
+
+    /** The quality level of the audio player: QUALITY_LEVEL nodes play the child of the level */
+    void SetQualityLevel( UInt32 level );
+    UInt32 GetQualityLevel( void ) const;
+
     /** BEAM layers run to this point (kept for the next plays) */
     void SetBeamTargetPosition( const Ogre::Vector3& position );
     void ClearBeamTarget( void );
@@ -359,6 +375,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CEffectPreview
     bool m_hasTime;
     bool m_ownClip;
     bool m_animatorEffects;
+    GUCEF::map< CORE::CString, Float32 > m_parameters;
 };
 
 /*-------------------------------------------------------------------------//

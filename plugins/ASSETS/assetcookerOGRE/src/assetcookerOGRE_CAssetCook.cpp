@@ -549,6 +549,21 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
     GUCEF::vector< Int32 > particleNodes;
     if ( !ASSETCONVERTER::CConversionSidecar::ReadParticleSystems( sidecar, particleSystems, particleNodes ) )
         m_report.AddWarning( SourceName, stem, "a particle system of the sidecar cannot be read" );
+    // a system that draws nothing but plays sounds for its particles is simulated: a template with a material that draws nothing
+    GUCEF::vector< bool > soundOnly( particleSystems.size(), false );
+    {
+        ASSETCONVERTER::CAssetSoundEmitter::TSoundEmitterVector emitters;
+        if ( ASSETCONVERTER::CConversionSidecar::ReadSoundEmitters( sidecar, emitters ) )
+            for ( size_t e=0; e<emitters.size(); ++e )
+            {
+                const Int32 system = emitters[ e ].particleSystem;
+                if ( system < 0 || (size_t) system >= particleSystems.size() || ASSETCONVERTER::SOUNDEMITTERTRIGGER_START == emitters[ e ].trigger ||
+                     ASSETCONVERTER::PARTICLERENDER_NONE != particleSystems[ (size_t) system ].renderer.mode )
+                    continue;
+                soundOnly[ (size_t) system ] = true;
+                particleSystems[ (size_t) system ].renderer.mode = ASSETCONVERTER::PARTICLERENDER_BILLBOARD;
+            }
+    }
     CORE::CString::StringVector particleTemplates;
     CORE::CString::StringVector particleMaterials;
     for ( size_t p=0; p<particleSystems.size(); ++p )
@@ -590,8 +605,13 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
             }
         }
         for ( size_t p=0; p<particleSystems.size(); ++p )
+        {
+            if ( soundOnly[ p ] )
+                script.AddHiddenMaterial( particleMaterials[ p ], "the particles of " + particleSystems[ p ].name + " draw nothing: they are simulated for the sounds they play" );
+            else
             if ( ASSETCONVERTER::PARTICLERENDER_NONE != particleSystems[ p ].renderer.mode && ASSETCONVERTER::PARTICLERENDER_LIGHT != particleSystems[ p ].renderer.mode )
                 script.AddParticleMaterial( particleMaterials[ p ], particleSystems[ p ] );
+        }
         CORE::CString::StringVector textureNames;
         for ( size_t r=0; r<script.GetReferences().size(); ++r )
         {
@@ -665,6 +685,7 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
     CORE::CString visualEffectId;
     CORE::CString visualEffectFile;
     Float32 visualEffectDuration = 0.0f;
+    CORE::CString::StringVector systemLayers( particleSystems.size() );     // the layer of the visual effect of each system
     if ( !particleSystems.empty() )
     {
         CParticleScriptWriter particles( scene, m_report );
@@ -718,6 +739,7 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
             layer.name = baseName;
             for ( UInt32 suffix=2; GUCEF_NULL != effect.FindLayer( layer.name ); ++suffix )
                 layer.name = baseName + "_" + CORE::UInt32ToString( suffix );
+            systemLayers[ system ] = layer.name;
             loops = loops || source.looping;
             if ( layer.startTime + layer.duration > length )
                 length = layer.startTime + layer.duration;
@@ -772,7 +794,8 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
         if ( !soundEmitters.empty() )
         {
             CORE::CString specialEffectFile;
-            audio.CookSpecialEffect( stem, soundEmitters, cookedAudio, visualEffectId, visualEffectFile, visualEffectDuration, specialEffectFile );
+            audio.CookSpecialEffect( stem, soundEmitters, cookedAudio, visualEffectId, visualEffectFile, visualEffectDuration,
+                                    visualEffectId.IsNULLOrEmpty() ? CORE::CString::StringVector() : systemLayers, specialEffectFile );
         }
     }
 

@@ -78,7 +78,7 @@ class GUCEF_AUDIO_PUBLIC_CPP CAudioAttenuation : public CORE::CIConfigurable
     typedef MATH::TDistanceModel TDistanceModel;
 
     static const CString ConfigSectionName;     /**< "Attenuation" */
-    static const UInt32 MaxCurvePoints = 16;    /**< points of the curve of the curve model */
+    static const UInt32 MaxCurvePoints = 64;    /**< points of the curve of the curve model */
 
     /** The default of OpenAL: inverse model, clamped, minimum distance 1, maximum distance 100, rolloff 1 */
     CAudioAttenuation( void );

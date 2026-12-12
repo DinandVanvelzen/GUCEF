@@ -34,6 +34,7 @@
 #include "gucefAUDIO_CAudioCodecRegistry.h"
 #include "gucefAUDIO_CIAudioCodec.h"
 #include "gucefAUDIO_CAudioFxDefinition.h"
+#include "gucefAUDIO_CAudioFxPlayer.h"
 #include "pluginglueOGRE_CSpecialEffectDefinition.h"
 #include "AssetConverterLib_CVfsPaths.h"
 #include "AssetConverterLib_CCanonicalJson.h"
@@ -59,6 +60,39 @@ namespace OGRE {
 static const char* const SourceName = "ogre";
 
 const char* const CAudioCook::QualitySetting = "audioQuality";
+
+/** How many seeds the length of an effect is taken over: random effects differ per play, the longest counts */
+static const UInt32 LengthSeeds = 32;
+
+namespace {
+
+/** The lengths of the cooked clips, by their source path, for the length of an effect */
+class CClipLengths : public AUDIO::CIAudioFxClipLoader
+{
+    public:
+
+    GUCEF::map< CORE::CString, Float32 > lengths;
+
+    CClipLengths( void ) : lengths() {}
+
+    virtual bool LoadClip( const CORE::CString& path, AUDIO::TAudioClipPtr& clip ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        return false;
+    }
+
+    virtual bool GetClipLength( const CORE::CString& path, Float32& seconds ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        GUCEF::map< CORE::CString, Float32 >::const_iterator i = lengths.find( path );
+        if ( i == lengths.end() )
+            return false;
+        seconds = (*i).second;
+        return true;
+    }
+};
+
+}
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -212,24 +246,24 @@ CAudioCook::CookEffects( const ASSETCONVERTER::CAssetAudioEffect::TAudioEffectVe
         result.id = definition.id;
 
         CORE::CString::StringVector clipFiles;
-        Float32 longest = 0.0f;
-        Float32 sum = 0.0f;
-        bool clipsOk = true;
-        for ( size_t v=0; v<definition.variations.size(); ++v )
+        GUCEF::vector< CORE::CString > sources;
+        definition.GetClips( sources );
+        CClipLengths lengths;
+        bool clipsOk = !sources.empty();
+        GUCEF::map< CORE::CString, CORE::CString > cookedNames;
+        for ( size_t c=0; c<sources.size(); ++c )
         {
             Float32 length = 0.0f;
-            const CORE::CString file = CookClip( definition.variations[ v ].clip, length );
+            const CORE::CString file = CookClip( sources[ c ], length );
             if ( file.IsNULLOrEmpty() )
             {
                 clipsOk = false;
                 continue;
             }
             // next to the ".gupafx": the file name is the reference
-            definition.variations[ v ].clip = ASSETCONVERTER::CVfsPaths::NameOf( file );
+            cookedNames[ sources[ c ] ] = ASSETCONVERTER::CVfsPaths::NameOf( file );
+            lengths.lengths[ sources[ c ] ] = length;
             clipFiles.push_back( file );
-            if ( length > longest )
-                longest = length;
-            sum += length;
         }
         if ( !clipsOk )
         {
@@ -239,9 +273,21 @@ CAudioCook::CookEffects( const ASSETCONVERTER::CAssetAudioEffect::TAudioEffectVe
             continue;
         }
 
-        const Float32 onePlay = AUDIO::AUDIOFXPLAYMODE_SEQUENCE == definition.playMode ? sum : longest;
-        result.endless = 0 == definition.loopCount;
-        result.duration = result.endless ? 0.0f : definition.delay + onePlay * (Float32) definition.loopCount;
+        // the length of the effect, over the graph, before the clips are renamed
+        {
+            CORE::CTSharedPtr< AUDIO::CAudioFxDefinition, MT::CMutex > copy( GUCEF_NEW AUDIO::CAudioFxDefinition( definition ) );
+            AUDIO::CAudioFxPlayer measure;
+            const Float32 length = measure.GetLongestLength( AUDIO::TAudioFxDefinitionPtr( copy ), LengthSeeds, &lengths );
+            result.endless = length < 0.0f;
+            result.duration = result.endless ? 0.0f : length;
+        }
+        // through placeholders: a cooked name may be the source name of another clip
+        UInt32 placeholder = 0;
+        for ( GUCEF::map< CORE::CString, CORE::CString >::const_iterator n = cookedNames.begin(); n != cookedNames.end(); ++n, ++placeholder )
+            definition.ReplaceClip( (*n).first, CORE::CString( "\x01" ) + CORE::UInt32ToString( placeholder ) );
+        placeholder = 0;
+        for ( GUCEF::map< CORE::CString, CORE::CString >::const_iterator n = cookedNames.begin(); n != cookedNames.end(); ++n, ++placeholder )
+            definition.ReplaceClip( CORE::CString( "\x01" ) + CORE::UInt32ToString( placeholder ), (*n).second );
 
         CORE::CString problem;
         CORE::CDataNode document;
@@ -283,6 +329,7 @@ CAudioCook::CookSpecialEffect( const CORE::CString& name                        
                                const CORE::CString& visualEffectId                                          ,
                                const CORE::CString& visualEffectFile                                        ,
                                Float32 visualDuration                                                       ,
+                               const CORE::CString::StringVector& systemLayers                              ,
                                CORE::CString& specialEffectFile                                             )
 {GUCEF_TRACE;
 
@@ -329,15 +376,48 @@ CAudioCook::CookSpecialEffect( const CORE::CString& name                        
         part.volume = emitter.volume;
         part.pitch = emitter.pitch;
         part.follow = emitter.follow;
+        part.clipStart = emitter.clipStart < 0.0f ? 0.0f : emitter.clipStart;
+        part.overrideAttenuation = emitter.overrideAttenuation;
+        part.attenuation = emitter.attenuation;
+        part.overrideConcurrency = emitter.overrideConcurrency;
+        part.maxInstances = emitter.maxInstances;
+        part.resolution = emitter.resolution;
+
+        // a sound of a particle system plays with the layer of that system: at it, or with its particles
+        const CORE::CString layer = emitter.particleSystem >= 0 && (size_t) emitter.particleSystem < systemLayers.size() ? systemLayers[ (size_t) emitter.particleSystem ] : CORE::CString::Empty;
+        if ( !layer.IsNULLOrEmpty() )
+        {
+            part.vfxPart = "visual";
+            part.layer = layer;
+            switch ( emitter.trigger )
+            {
+                case ASSETCONVERTER::SOUNDEMITTERTRIGGER_PER_PARTICLE:
+                    part.trigger = PLUGINGLUE::OGRE::SPECIALEFFECTTRIGGER_PER_PARTICLE;
+                    part.maxPlaysPerUpdate = emitter.maxPlaysPerUpdate;
+                    break;
+                case ASSETCONVERTER::SOUNDEMITTERTRIGGER_PERSISTENT:
+                    part.trigger = PLUGINGLUE::OGRE::SPECIALEFFECTTRIGGER_PERSISTENT;
+                    part.volumeOverAge = emitter.volumeOverAge;
+                    part.pitchOverAge = emitter.pitchOverAge;
+                    break;
+                default:
+                    part.trigger = PLUGINGLUE::OGRE::SPECIALEFFECTTRIGGER_START;
+                    break;
+            }
+        }
+        else
+        if ( ASSETCONVERTER::SOUNDEMITTERTRIGGER_START != emitter.trigger )
+            m_report.AddApproximation( SourceName, emitter.name, "the sound plays for the particles of a system that is no layer of the visual effect: it plays once per start" );
         effect.parts.push_back( part );
         references.push_back( ToVfsPath( played.fileName ) );
-        if ( played.endless )
+
+        // the length: a sound of the particles can start until the visual effect ends
+        const Float32 lastStart = PLUGINGLUE::OGRE::SPECIALEFFECTTRIGGER_START == part.trigger ? part.startTime : ( visualDuration > 0.0f ? visualDuration : 0.0f );
+        if ( played.endless || ( PLUGINGLUE::OGRE::SPECIALEFFECTTRIGGER_START != part.trigger && visualDuration <= 0.0f ) )
             endless = true;
         else
-        if ( part.startTime + played.duration > length )
-            length = part.startTime + played.duration;
-        if ( emitter.perParticle )
-            m_report.AddApproximation( SourceName, emitter.name, "the sound plays for every particle in the source: it plays once per start" );
+        if ( lastStart + played.duration > length )
+            length = lastStart + played.duration;
     }
 
     if ( effect.parts.empty() )

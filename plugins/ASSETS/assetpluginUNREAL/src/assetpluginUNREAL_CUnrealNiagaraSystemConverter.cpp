@@ -897,9 +897,9 @@ MapUpdateModule( const CMapping& mapping, const CUnrealNiagaraEmitterReader::SMo
     }
     if ( "ParticleState" == name || "EmitterState" == name || "SpawnRate" == name || "SpawnBurst_Instantaneous" == name || "SystemState" == name )
         return;
-    if ( "PlayAudio" == name || "PlayPersistentAudio" == name )
-        return;     // a sound emitter of the scene, made by AddSoundEmitters()
-    if ( "CameraOffset" == name || "DynamicMaterialParameters" == name || "UpdatePersistentAudio" == name ||
+    if ( "PlayAudio" == name || "PlayPersistentAudio" == name || "UpdatePersistentAudio" == name )
+        return;     // a sound emitter of the scene, made by AddSoundEmitters() (with the volume and pitch of UpdatePersistentAudio)
+    if ( "CameraOffset" == name || "DynamicMaterialParameters" == name ||
          "ApplyInitialForces" == name || "SpriteFacingAndAlignment" == name || "KillParticles" == name )
     {
         mapped = false;
@@ -1002,10 +1002,51 @@ AddSoundEmitters( const CUnrealNiagaraEmitterReader& emitter, const CUnrealNiaga
         sound.node = node;
         sound.audioEffect = (UInt32) effect;
         sound.startTime = startTime;
-        sound.volume = 1.0f;
-        sound.pitch = 1.0f;
         sound.follow = true;
         CORE::CString::StringVector notes;
+
+        // when the module plays: the stage of its script and its "Play Audio" condition
+        const bool persistent = "PlayPersistentAudio" == module.scriptName;
+        const bool particleScript = 0 == module.usage.HasSubstr( "Particle" );
+        const bool spawnScript = module.usage.HasSubstr( "Spawn" ) >= 0;
+        bool conditional = false;
+        if ( emitter.HasInput( module.functionName, "Play Audio" ) )
+        {
+            const CUnrealNiagaraValue play = emitter.GetInput( module.functionName, "Play Audio" );
+            if ( play.known && !play.IsRandom() && play.IsConstantOverTime() && play.GetAverage( 0 ) < 0.5f )
+            {
+                report.AddInfo( SourceName, subject, "the module " + module.functionName + " never plays: its Play Audio input is false" );
+                continue;
+            }
+            conditional = !play.known || play.IsRandom() || !play.IsConstantOverTime();
+        }
+        const Int32 system = node >= 0 && (size_t) node < scene.nodes.size() ? scene.nodes[ (size_t) node ].particleSystem : -1;
+        if ( particleScript )
+        {
+            if ( system < 0 )
+                notes.push_back( "the sound plays for the particles of an emitter that draws nothing: those are not simulated, it plays once per start" );
+            else
+            {
+                sound.particleSystem = system;
+                sound.trigger = persistent ? ASSETCONVERTER::SOUNDEMITTERTRIGGER_PERSISTENT : ASSETCONVERTER::SOUNDEMITTERTRIGGER_PER_PARTICLE;
+                sound.follow = persistent;
+                if ( !spawnScript && conditional )
+                    notes.push_back( "the sound plays for a particle when a condition of the particle update script holds: it plays " +
+                                     CORE::CString( persistent ? "for the life of each particle" : "at each birth" ) );
+                else
+                if ( !spawnScript && !persistent )
+                    notes.push_back( "the sound plays at every update of each particle in the source: it plays at each birth" );
+            }
+        }
+        else
+        {
+            if ( system >= 0 )
+                sound.particleSystem = system;
+            if ( !spawnScript && conditional )
+                notes.push_back( "the sound plays when a condition of the emitter update script holds: it plays once per start" );
+        }
+
+        // volume, pitch and the time into the sound; per particle values over the age of a persistent sound are curves
         const char* const inputs[] = { "Volume", "Pitch", "Start Time" };
         Float32 constants[ 3 ] = { 1.0f, 1.0f, 0.0f };
         for ( UInt32 i=0; i<3; ++i )
@@ -1013,26 +1054,101 @@ AddSoundEmitters( const CUnrealNiagaraEmitterReader& emitter, const CUnrealNiaga
             if ( !emitter.HasInput( module.functionName, inputs[ i ] ) )
                 continue;
             const CUnrealNiagaraValue value = emitter.GetInput( module.functionName, inputs[ i ] );
-            if ( value.known )
-                constants[ i ] = value.GetAverage( 0 );
-            else
+            if ( !value.known )
+            {
                 notes.push_back( CORE::CString( "the " ) + inputs[ i ] + " of the sound is not known (" + value.note + "): the default is used" );
+                continue;
+            }
+            constants[ i ] = value.GetAverage( 0 );
+            if ( value.IsRandom() )
+                notes.push_back( CORE::CString( "the " ) + inputs[ i ] + " of the sound is random per play in the source: the mean is used" );
+            else
+            if ( !value.IsConstantOverTime() )
+                notes.push_back( CORE::CString( "the " ) + inputs[ i ] + " of the sound changes over time in the source: the mean is used" );
         }
         sound.volume = constants[ 0 ];
         sound.pitch = constants[ 1 ];
-        if ( constants[ 2 ] > 0.0f )
-            notes.push_back( "the sound starts " + V::Scalar( constants[ 2 ] ).ToString() + " seconds into the audio in the source: it starts at the beginning" );
-        // a module of the particle scripts plays per particle, one of the emitter scripts per emitter update
-        sound.perParticle = 0 == module.usage.HasSubstr( "Particle" );
-        if ( sound.perParticle )
-            notes.push_back( "the sound plays once per start of the emitter, not once per particle" );
-        if ( "PlayPersistentAudio" == module.scriptName )
-            notes.push_back( "the persistent sound is played as a one-shot: its updates (volume, pitch, position) are not carried" );
-        if ( GUCEF_NULL != player && player->FindChild( "Attenuation" ) != GUCEF_NULL && !CUnrealObjectProperties( *player ).GetString( "Attenuation" ).IsNULLOrEmpty() )
-            notes.push_back( "the attenuation override of the audio player is not carried: the sound has the attenuation of its own settings" );
+        sound.clipStart = constants[ 2 ] > 0.0f ? constants[ 2 ] : 0.0f;
+        if ( persistent && ASSETCONVERTER::SOUNDEMITTERTRIGGER_PERSISTENT == sound.trigger )
+        {
+            const CUnrealNiagaraEmitterReader::SModule* update = emitter.FindModule( "UpdatePersistentAudio" );
+            if ( GUCEF_NULL != update )
+            {
+                const char* const factors[ 2 ][ 2 ] = { { "Volume Factor", "Volume" }, { "Pitch Factor", "Pitch" } };
+                AUDIO::TAudioFxCurve* curves[ 2 ] = { &sound.volumeOverAge, &sound.pitchOverAge };
+                for ( UInt32 f=0; f<2; ++f )
+                {
+                    const char* input = emitter.HasInput( update->functionName, factors[ f ][ 0 ] ) ? factors[ f ][ 0 ] :
+                                        ( emitter.HasInput( update->functionName, factors[ f ][ 1 ] ) ? factors[ f ][ 1 ] : GUCEF_NULL );
+                    if ( GUCEF_NULL == input )
+                        continue;
+                    const CUnrealNiagaraValue value = emitter.GetInput( update->functionName, input );
+                    if ( !value.known )
+                    {
+                        notes.push_back( CORE::CString( "the " ) + input + " of the persistent sound is not known (" + value.note + "): it is 1" );
+                        continue;
+                    }
+                    if ( value.IsRandom() )
+                        notes.push_back( CORE::CString( "the " ) + input + " of the persistent sound is random per particle in the source: the lower value is used" );
+                    if ( CUnrealNiagaraValue::DOMAIN_EMITTER_AGE == value.domain )
+                        notes.push_back( CORE::CString( "the " ) + input + " of the persistent sound follows the age of the emitter in the source: it follows the age of the particle" );
+                    const UInt32 samples = value.IsConstantOverTime() ? 1 : value.GetSampleCount();
+                    for ( UInt32 s=0; s<samples; ++s )
+                    {
+                        const Float32 t = samples > 1 ? (Float32) s / (Float32) ( samples - 1 ) : 0.0f;
+                        const UInt32 key = curves[ f ]->AddKey( t, value.GetLow( s, 0 ) );
+                        if ( AUDIO::TAudioFxCurve::INVALID_INDEX != key )
+                            curves[ f ]->SetTangentMode( key, MATH::CURVETANGENT_LINEAR );
+                    }
+                }
+            }
+        }
+
+        // the settings of the audio player: attenuation, concurrency and the plays per tick
+        const CORE::CDataNode noPlayer( "none" );
+        const CUnrealObjectProperties playerValues( GUCEF_NULL != player ? *player : noPlayer );
+        const CORE::CString attenuationPath = playerValues.GetString( "Attenuation" );
+        if ( !attenuationPath.IsNULLOrEmpty() && attenuationPath.HasChar( '/' ) >= 0 )
+        {
+            CORE::CDataNode properties( "root" );
+            if ( CUnrealSoundConverter::ReadAssetProperties( resolver, attenuationPath, "SoundAttenuation", properties ) )
+            {
+                const CORE::CDataNode* settings = properties.FindChild( "Attenuation" );
+                CORE::CDataNode empty( "Attenuation" );
+                CUnrealSoundConverter::ReadAttenuation( GUCEF_NULL != settings ? *settings : empty, sound.attenuation, notes );
+                sound.overrideAttenuation = true;
+            }
+            else
+                report.AddWarning( SourceName, subject, "the attenuation " + attenuationPath + " of the audio player cannot be read: the sound has the attenuation of its own settings" );
+        }
+        const CORE::CString concurrencyPath = playerValues.GetString( "Concurrency" );
+        if ( !concurrencyPath.IsNULLOrEmpty() && concurrencyPath.HasChar( '/' ) >= 0 )
+        {
+            CORE::CDataNode properties( "root" );
+            if ( CUnrealSoundConverter::ReadAssetProperties( resolver, concurrencyPath, "SoundConcurrency", properties ) )
+            {
+                const CORE::CDataNode* settings = properties.FindChild( "Concurrency" );
+                CORE::CDataNode empty( "Concurrency" );
+                AUDIO::CAudioFxDefinition concurrency;
+                CUnrealSoundConverter::ReadConcurrency( GUCEF_NULL != settings ? *settings : empty, concurrency, notes );
+                sound.overrideConcurrency = true;
+                sound.maxInstances = concurrency.maxInstances;
+                sound.resolution = concurrency.resolution;
+                if ( concurrency.concurrencyVolumeScale < 1.0f || concurrency.retriggerTime > 0.0f )
+                    notes.push_back( "the concurrency of the audio player scales the volume or holds off retriggers in the source: only its limit is carried" );
+            }
+            else
+                report.AddWarning( SourceName, subject, "the concurrency " + concurrencyPath + " of the audio player cannot be read: the sound has the concurrency of its own settings" );
+        }
+        if ( ASSETCONVERTER::SOUNDEMITTERTRIGGER_PER_PARTICLE == sound.trigger )
+            sound.maxPlaysPerUpdate = playerValues.GetBool( "bLimitPlaysPerTick", true ) ? (UInt32) std::max( 0, playerValues.GetInt32( "MaxPlaysPerTick", 10 ) ) : 0;
+        if ( playerValues.GetCount( "ParameterNames" ) > 0 )
+            notes.push_back( "the audio player passes particle attributes to the sound as parameters in the source: they are not passed" );
+
         scene.soundEmitters.push_back( sound );
         ++added;
-        report.AddInfo( SourceName, subject, "the emitter plays the sound " + scene.audioEffects[ (size_t) effect ].name );
+        report.AddInfo( SourceName, subject, "the emitter plays the sound " + scene.audioEffects[ (size_t) effect ].name + " (" +
+                        ASSETCONVERTER::CAssetSoundEmitter::TriggerToString( sound.trigger ) + ")" );
         for ( size_t n=0; n<notes.size(); ++n )
             report.AddApproximation( SourceName, subject, notes[ n ] );
     }
@@ -1364,6 +1480,23 @@ CUnrealNiagaraSystemConverter::AddToScene( CUnrealPackage& package, UInt32 syste
             scene.particleSystems.push_back( out );
             scene.nodes[ node ].particleSystem = (Int32) scene.particleSystems.size() - 1;
             ++drawn;
+        }
+        if ( 0 == drawn )
+        {
+            // an emitter that draws nothing but plays a sound for each of its particles keeps its particles: a system that draws nothing
+            bool particleSounds = false;
+            const CUnrealNiagaraEmitterReader::TModuleVector& modules = emitter.GetModules();
+            for ( size_t m=0; m<modules.size() && !particleSounds; ++m )
+                particleSounds = ( "PlayAudio" == modules[ m ].scriptName || "PlayPersistentAudio" == modules[ m ].scriptName ) && 0 == modules[ m ].usage.HasSubstr( "Particle" );
+            if ( particleSounds )
+            {
+                ASSETCONVERTER::CAssetParticleSystem silent = base;
+                silent.renderer.mode = ASSETCONVERTER::PARTICLERENDER_NONE;
+                const UInt32 node = scene.AddNode( handleName, (Int32) rootNode );
+                scene.particleSystems.push_back( silent );
+                scene.nodes[ node ].particleSystem = (Int32) scene.particleSystems.size() - 1;
+                emitterNode = (Int32) node;
+            }
         }
         const UInt32 sounds = AddSoundEmitters( emitter, user, subject, base.startDelay.GetAverage(), emitterNode, resolver, provider, audioFolder, rootNode, handleName, scene, report );
         if ( 0 == drawn && sounds > 0 )

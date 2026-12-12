@@ -52,7 +52,7 @@ enum ECurveTangentMode
 {
     CURVETANGENT_FREE = 0,      /**< the stored in and out tangents are used */
     CURVETANGENT_LINEAR,        /**< in: slope from the previous key, out: slope to the next key (0 without neighbour); a segment between two linear keys is a straight line */
-    CURVETANGENT_CONSTANT,      /**< the value of this key is held until the next key (a step); the in tangent is flat */
+    CURVETANGENT_CONSTANT,      /**< the value of this key is held until the next key (a step); the segment into the key uses the stored in tangent */
     CURVETANGENT_AUTO,          /**< Catmull-Rom: slope between the neighbouring keys, slope to the only neighbour at the ends */
     CURVETANGENT_CLAMPED_AUTO   /**< as AUTO, flat at local extrema and at the ends and limited to three times the smaller neighbouring secant slope (Fritsch-Carlson), so every segment is monotone and the curve never overshoots its keys */
 };
@@ -319,7 +319,7 @@ CTCurve< T >::GetEffectiveTangents( UInt32 index, T& inTangent, T& outTangent ) 
         }
         case CURVETANGENT_CONSTANT:
         {
-            inTangent = T( 0 );
+            inTangent = key.inTangent;
             outTangent = T( 0 );
             return true;
         }

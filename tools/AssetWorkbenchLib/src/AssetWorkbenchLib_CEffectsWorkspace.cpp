@@ -23,6 +23,7 @@
 //-------------------------------------------------------------------------*/
 
 #include <algorithm>
+#include <math.h>
 
 #ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
 #include "dvcppstringutils.h"
@@ -102,6 +103,11 @@ const CORE::CString CEffectsWorkspace::ActionStacksUp = "effects.stacksup";
 const CORE::CString CEffectsWorkspace::ActionStacksDown = "effects.stacksdown";
 const CORE::CString CEffectsWorkspace::ActionRadiusUp = "effects.radiusup";
 const CORE::CString CEffectsWorkspace::ActionRadiusDown = "effects.radiusdown";
+const CORE::CString CEffectsWorkspace::ActionParameter = "effects.parameter";
+const CORE::CString CEffectsWorkspace::ActionValueUp = "effects.valueup";
+const CORE::CString CEffectsWorkspace::ActionValueDown = "effects.valuedown";
+const CORE::CString CEffectsWorkspace::ActionQuality = "effects.quality";
+const Float32 CEffectsWorkspace::ParameterStep = 0.1f;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -225,6 +231,7 @@ CEffectsWorkspace::CEffectsWorkspace( CWorkbenchShell& shell )
     , m_timelineHost( GUCEF_NULL )
     , m_stats( GUCEF_NULL )
     , m_status( GUCEF_NULL )
+    , m_parameterIndex( 0 )
     , m_tabs( GUCEF_NULL )
     , m_layerPanel( GUCEF_NULL )
     , m_socketPanel( GUCEF_NULL )
@@ -349,7 +356,11 @@ CEffectsWorkspace::Build( GUI::CGUIContext& context, GUI::CWidget& root )
     AddButton( context, m_toolbar, ActionStacksUp, "Stacks +", "One stack more", "0,230 0,2", "0,70 0,26" );
     AddButton( context, m_toolbar, ActionRadiusDown, "Radius -", "A smaller play radius (GROUNDDECAL layers that use the play radius)", "0,312 0,2", "0,70 0,26" );
     AddButton( context, m_toolbar, ActionRadiusUp, "Radius +", "A larger play radius", "0,386 0,2", "0,70 0,26" );
-    m_status = MakeLabel( context, "effects.Status", m_toolbar, "0,466 0,0", "1,-470 1,0", CORE::CString::Empty );
+    AddButton( context, m_toolbar, ActionParameter, "Param", "The next game parameter of the audio of the effect", "0,466 0,2", "0,60 0,26" );
+    AddButton( context, m_toolbar, ActionValueDown, "Value -", "The game parameter down (a bool off)", "0,530 0,2", "0,64 0,26" );
+    AddButton( context, m_toolbar, ActionValueUp, "Value +", "The game parameter up (a bool on)", "0,598 0,2", "0,64 0,26" );
+    AddButton( context, m_toolbar, ActionQuality, "Quality", "The next quality level of the audio (quality level nodes)", "0,666 0,2", "0,64 0,26" );
+    m_status = MakeLabel( context, "effects.Status", m_toolbar, "0,736 0,0", "1,-740 1,0", CORE::CString::Empty );
     if ( GUCEF_NULL == m_status )
         return false;
     const CORE::CString below = CORE::Int32ToString( ToolbarHeight );
@@ -558,6 +569,39 @@ CEffectsWorkspace::HandleAction( const CORE::CString& actionId )
         const UInt32 stacks = preview.GetStacks();
         preview.SetStacks( ActionStacksUp == actionId ? ( stacks < MaxStacks ? stacks + 1 : stacks ) : ( stacks > 1 ? stacks - 1 : 1 ) );
         m_shell.GetStage().MarkDirty();
+        UpdateButtons();
+        return true;
+    }
+    if ( ActionParameter == actionId || ActionValueUp == actionId || ActionValueDown == actionId )
+    {
+        AUDIO::CAudioFxDefinition::TParameterVector parameters;
+        preview.GetParameters( parameters );
+        if ( parameters.empty() )
+            return false;
+        if ( ActionParameter == actionId )
+            ++m_parameterIndex;
+        m_parameterIndex %= (UInt32) parameters.size();
+        if ( ActionParameter != actionId )
+        {
+            const AUDIO::SAudioFxParameter& parameter = parameters[ m_parameterIndex ];
+            Float32 value = 0.0f;
+            preview.GetParameter( parameter.name, value );
+            const bool up = ActionValueUp == actionId;
+            switch ( parameter.type )
+            {
+                case AUDIO::AUDIOFXPARAMETER_BOOL: value = up ? 1.0f : 0.0f; break;
+                case AUDIO::AUDIOFXPARAMETER_INT: value = floorf( value + 0.5f ) + ( up ? 1.0f : -1.0f ); break;
+                default: value = floorf( ( value + ( up ? ParameterStep : -ParameterStep ) ) / ParameterStep + 0.5f ) * ParameterStep; break;
+            }
+            preview.SetParameter( parameter.name, value );
+        }
+        UpdateButtons();
+        return true;
+    }
+    if ( ActionQuality == actionId )
+    {
+        const UInt32 level = preview.GetQualityLevel();
+        preview.SetQualityLevel( level >= MaxQualityLevel ? 0 : level + 1 );
         UpdateButtons();
         return true;
     }
@@ -818,10 +862,17 @@ CEffectsWorkspace::UpdateButtons( void )
 
     const CEffectPreview& preview = m_shell.GetEffectPreview();
     const bool hasEffect = preview.HasEffect();
+    AUDIO::CAudioFxDefinition::TParameterVector parameters;
+    preview.GetParameters( parameters );
+    const bool hasAudio = CEffectPreview::EFFECTKIND_AUDIO == preview.GetEffectKind() || CEffectPreview::EFFECTKIND_SPECIAL == preview.GetEffectKind();
     for ( size_t i=0; i<m_buttons.size(); ++i )
     {
         SButton& button = m_buttons[ i ];
-        const bool enabled = ActionReload == button.actionId || hasEffect;
+        bool enabled = ActionReload == button.actionId || hasEffect;
+        if ( ActionParameter == button.actionId || ActionValueUp == button.actionId || ActionValueDown == button.actionId )
+            enabled = !parameters.empty();
+        if ( ActionQuality == button.actionId )
+            enabled = hasAudio;
         const CORE::CString enabledText = enabled ? "true" : "false";
         if ( button.widget->GetProperty( GUI::EWidgetProperty_Enabled ) != enabledText )
             button.widget->SetProperty( GUI::EWidgetProperty_Enabled, enabledText );
@@ -834,9 +885,18 @@ CEffectsWorkspace::UpdateButtons( void )
     }
     if ( GUCEF_NULL != m_status )
     {
-        const CORE::CString status = hasEffect ? preview.GetEffectId() + ": stacks " + CORE::UInt32ToString( preview.GetStacks() ) + ", radius " + CORE::FloatToString( preview.GetRadius() ) +
-                                                 ( CEffectPreview::HOST_CHARACTER == preview.GetHost() ? ( 0 != preview.GetCharacterTarget() ? ", on the character" : ", waiting for a character" ) : ", on the ground" )
-                                               : CORE::CString( "No effect selected" );
+        CORE::CString status = hasEffect ? preview.GetEffectId() + ": stacks " + CORE::UInt32ToString( preview.GetStacks() ) + ", radius " + CORE::FloatToString( preview.GetRadius() ) +
+                                           ( CEffectPreview::HOST_CHARACTER == preview.GetHost() ? ( 0 != preview.GetCharacterTarget() ? ", on the character" : ", waiting for a character" ) : ", on the ground" )
+                                         : CORE::CString( "No effect selected" );
+        if ( hasEffect && hasAudio )
+            status += ", quality " + CORE::UInt32ToString( preview.GetQualityLevel() );
+        if ( !parameters.empty() )
+        {
+            const AUDIO::SAudioFxParameter& parameter = parameters[ m_parameterIndex % (UInt32) parameters.size() ];
+            Float32 value = 0.0f;
+            status += ", " + parameter.name + " = " + ( preview.GetParameter( parameter.name, value ) ? CORE::FloatToString( value ) : CORE::CString( "not set" ) ) +
+                      " (" + CORE::UInt32ToString( m_parameterIndex % (UInt32) parameters.size() + 1 ) + "/" + CORE::UInt32ToString( (UInt32) parameters.size() ) + ")";
+        }
         if ( m_status->GetProperty( GUI::EWidgetProperty_Text ) != status )
             m_status->SetProperty( GUI::EWidgetProperty_Text, status );
     }

@@ -125,12 +125,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAudioPreview
 
     bool IsFilePlaying( void ) const;
 
-    /** Seconds an audio clip of the VFS lasts (read once, then remembered); 0 when it cannot be read */
-    Float32 GetClipLength( const CORE::CString& vfsPath );
-
     /**
-     *  Seconds an audio effect lasts at pitch 1: its delay plus its longest variation (all of them for a sequence) times
-     *  its loop count; < 0 for one that loops until stopped
+     *  Seconds an audio effect lasts with its default parameters, over its graph: the longest over a number of seeds
+     *  for one that picks at random; < 0 for one that plays until stopped
      */
     Float32 GetEffectLength( const AUDIO::CAudioFxDefinition& definition );
 
@@ -147,7 +144,6 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAudioPreview
     CORE::CString m_driverName;
     AUDIO::CAudioFxPlayer::THandle m_fileHandle;
     bool m_initialized;
-    GUCEF::map< CORE::CString, Float32 > m_clipLengths;
     Float64 m_nullFramesOwed;                       /**< the part of a frame the null device is behind the time */
 };
 

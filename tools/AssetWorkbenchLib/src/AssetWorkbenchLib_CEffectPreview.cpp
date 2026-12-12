@@ -1015,6 +1015,102 @@ CEffectPreview::GetStacks( void ) const
 /*-------------------------------------------------------------------------*/
 
 void
+CEffectPreview::GetParameters( AUDIO::CAudioFxDefinition::TParameterVector& parameters ) const
+{GUCEF_TRACE;
+
+    parameters.clear();
+    if ( GUCEF_NULL == m_audio )
+        return;
+    GUCEF::vector< AUDIO::TAudioFxDefinitionPtr > effects;
+    if ( EFFECTKIND_AUDIO == m_kind && !m_audioEffect.IsNULL() )
+        effects.push_back( m_audioEffect );
+    if ( EFFECTKIND_SPECIAL == m_kind && !m_special.IsNULL() )
+    {
+        for ( size_t p=0; p<m_special->parts.size(); ++p )
+        {
+            if ( PLUGINGLUE::OGRE::SPECIALEFFECTPART_AFX != m_special->parts[ p ].kind )
+                continue;
+            const AUDIO::TAudioFxDefinitionPtr effect = m_audio->GetLibrary().Find( m_special->parts[ p ].effect );
+            if ( !effect.IsNULL() )
+                effects.push_back( effect );
+        }
+    }
+    for ( size_t e=0; e<effects.size(); ++e )
+    {
+        for ( size_t p=0; p<effects[ e ]->parameters.size(); ++p )
+        {
+            bool known = false;
+            for ( size_t k=0; k<parameters.size() && !known; ++k )
+                known = parameters[ k ].name == effects[ e ]->parameters[ p ].name;
+            if ( !known )
+                parameters.push_back( effects[ e ]->parameters[ p ] );
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CEffectPreview::SetParameter( const CORE::CString& name, Float32 value )
+{GUCEF_TRACE;
+
+    AUDIO::CAudioFxPlayer* player = GUCEF_NULL != m_audio ? m_audio->GetPlayer() : GUCEF_NULL;
+    if ( GUCEF_NULL == player || name.IsNULLOrEmpty() )
+        return false;
+    player->SetGlobalParameter( name, value );
+    m_parameters[ name ] = value;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CEffectPreview::GetParameter( const CORE::CString& name, Float32& value ) const
+{GUCEF_TRACE;
+
+    GUCEF::map< CORE::CString, Float32 >::const_iterator found = m_parameters.find( name );
+    if ( found != m_parameters.end() )
+    {
+        value = (*found).second;
+        return true;
+    }
+    AUDIO::CAudioFxDefinition::TParameterVector parameters;
+    GetParameters( parameters );
+    for ( size_t p=0; p<parameters.size(); ++p )
+    {
+        if ( parameters[ p ].name == name && parameters[ p ].hasDefault )
+        {
+            value = parameters[ p ].defaultValue;
+            return true;
+        }
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CEffectPreview::SetQualityLevel( UInt32 level )
+{GUCEF_TRACE;
+
+    AUDIO::CAudioFxPlayer* player = GUCEF_NULL != m_audio ? m_audio->GetPlayer() : GUCEF_NULL;
+    if ( GUCEF_NULL != player )
+        player->SetQualityLevel( level );
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CEffectPreview::GetQualityLevel( void ) const
+{GUCEF_TRACE;
+
+    const AUDIO::CAudioFxPlayer* player = GUCEF_NULL != m_audio ? const_cast< CAudioPreview* >( m_audio )->GetPlayer() : GUCEF_NULL;
+    return GUCEF_NULL != player ? player->GetQualityLevel() : 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CEffectPreview::SetRadius( Float32 radius )
 {GUCEF_TRACE;
 

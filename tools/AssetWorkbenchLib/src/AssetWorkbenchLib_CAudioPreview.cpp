@@ -59,7 +59,6 @@ CAudioPreview::CAudioPreview( void )
     , m_driverName()
     , m_fileHandle( 0 )
     , m_initialized( false )
-    , m_clipLengths()
     , m_nullFramesOwed( 0.0 )
 {GUCEF_TRACE;
 
@@ -248,39 +247,18 @@ CAudioPreview::IsFilePlaying( void ) const
     return 0 != m_fileHandle && m_initialized && m_player.IsPlaying( m_fileHandle );
 }
 
-Float32
-CAudioPreview::GetClipLength( const CORE::CString& vfsPath )
-{GUCEF_TRACE;
-
-    GUCEF::map< CORE::CString, Float32 >::iterator i = m_clipLengths.find( vfsPath );
-    if ( i != m_clipLengths.end() )
-        return (*i).second;
-    AUDIO::TAudioClipPtr clip;
-    Float32 length = 0.0f;
-    if ( m_loader.LoadClip( vfsPath, clip ) && !clip.IsNULL() )
-        length = (Float32) clip->GetDurationInSeconds();
-    m_clipLengths[ vfsPath ] = length;
-    return length;
-}
-
 /*-------------------------------------------------------------------------*/
+
+/** How many seeds the length of an effect is taken over */
+static const UInt32 LengthSeeds = 32;
 
 Float32
 CAudioPreview::GetEffectLength( const AUDIO::CAudioFxDefinition& definition )
 {GUCEF_TRACE;
 
-    if ( 0 == definition.loopCount )
-        return -1.0f;
-    Float32 once = 0.0f;
-    for ( size_t v=0; v<definition.variations.size(); ++v )
-    {
-        const Float32 clip = GetClipLength( definition.variations[ v ].clip );
-        if ( AUDIO::AUDIOFXPLAYMODE_SEQUENCE == definition.playMode )
-            once += clip;
-        else
-            once = clip > once ? clip : once;
-    }
-    return definition.delay + once * (Float32) definition.loopCount;
+    // random effects differ per play: the longest of them
+    CORE::CTSharedPtr< AUDIO::CAudioFxDefinition, MT::CMutex > copy( GUCEF_NEW AUDIO::CAudioFxDefinition( definition ) );
+    return m_player.GetLongestLength( AUDIO::TAudioFxDefinitionPtr( copy ), LengthSeeds, &m_loader );
 }
 
 /*-------------------------------------------------------------------------*/

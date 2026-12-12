@@ -61,24 +61,15 @@ namespace UNREAL {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+class CIUnrealSoundCueServices;
+
 /**
  *  Makes audio effects of the sounds of Unreal: a SoundWave becomes a lossless audio file in the intermediate store
  *  (FLAC, else the WAV file as it is when no FLAC codec is registered) and an audio effect with that one variation; a
- *  SoundCue becomes an audio effect with the variations, ranges, looping and attenuation of its node graph, its
- *  waves converted as for a SoundWave; a SoundAttenuation asset (or the override in a cue or a wave) becomes the
- *  attenuation. Distances stay in centimetres: the normalisation of the scene scales them (CAudioFxDefinition::ScaleDistances).
- *
- *  The node graph of a cue, from FirstNode down the ChildNodes:
- *  - SoundNodeWavePlayer: a variation (its SoundWave); bLooping makes the effect loop.
- *  - SoundNodeRandom: the children are variations with the Weights of the node.
- *  - SoundNodeModulator: PitchMin/PitchMax and VolumeMin/VolumeMax multiply the ranges.
- *  - SoundNodeLooping: loopCount 0 (bLoopIndefinitely) or LoopCount.
- *  - SoundNodeDelay: DelayMin/DelayMax, the mean as the delay.
- *  - SoundNodeMixer: AUDIOFXPLAYMODE_ALL with the InputVolume per child as the variation volume.
- *  - SoundNodeConcatenator: AUDIOFXPLAYMODE_SEQUENCE.
- *  - SoundNodeAttenuation: its attenuation settings (asset or override).
- *  Other nodes (branches, switches, envelopes, distance cross-fades, ...) are passed through to their first child and
- *  reported as approximations. The VolumeMultiplier and PitchMultiplier of the cue multiply the ranges.
+ *  SoundCue becomes an audio effect whose graph is the node graph of the cue (CUnrealSoundCueGraph), its waves
+ *  converted as for a SoundWave. The settings of either sound (attenuation, sound class, concurrency, priority) apply
+ *  to the whole effect. Distances stay in centimetres: the normalisation of the scene scales them
+ *  (CAudioFxDefinition::ScaleDistances).
  */
 class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealSoundConverter
 {
@@ -98,9 +89,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealSoundConverter
 
     /**
      *  Converts a SoundWave export: the lossless file into 'folder' and an audio effect with one variation (its clip the
-     *  VFS path written), the looping, volume and pitch of the wave, and its attenuation settings when it has them and
-     *  'resolver' finds them. 'unsupported' tells that the sound is in a form this reader does not take (cooked, not in
-     *  the package); 'providerMissing' that it needs Oodle.
+     *  VFS path written), the looping, volume and pitch of the wave, and the settings of the sound (ReadSoundBase())
+     *  through 'resolver' when it is given. 'unsupported' tells that the sound is in a form this reader does not take
+     *  (cooked, not in the package); 'providerMissing' that it needs Oodle. What the settings cannot carry goes to
+     *  'report' when it is given.
      */
     static bool ConvertSoundWave( const CUnrealObjectPathResolver* resolver   ,
                                   CUnrealPackage& package                     ,
@@ -110,7 +102,8 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealSoundConverter
                                   ASSETCONVERTER::CAssetAudioEffect& effect   ,
                                   CORE::CString& error                        ,
                                   bool& unsupported                           ,
-                                  bool& providerMissing                       );
+                                  bool& providerMissing                       ,
+                                  ASSETCONVERTER::CConversionReport* report = GUCEF_NULL );
 
     /**
      *  Converts a SoundCue export into an audio effect: the node graph as the class says, every SoundWave it plays
@@ -126,17 +119,65 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealSoundConverter
                                  ASSETCONVERTER::CConversionReport& report   );
 
     /**
-     *  The attenuation of FSoundAttenuationSettings (the struct "Attenuation" of a SoundAttenuation asset, or the
-     *  "AttenuationOverrides" of a cue, wave or node): DistanceAlgorithm (ATTENUATION_Linear, _Logarithmic, _Inverse,
-     *  _NaturalSound, _Custom), AttenuationShapeExtents (the inner radius, X of the vector), FalloffDistance (the
-     *  outer radius is inner + falloff), dBAttenuationAtMax. False when 'settings' has no bAttenuate or it is off
-     *  ('attenuates' false: the sound is not spatial).
+     *  Converts a MetaSoundSource export into an audio effect: its frontend document as CUnrealSoundCueGraph::MapMetaSound()
+     *  says, every SoundWave it plays converted with ConvertSoundWave(), approximations and failures in 'report'.
+     *  False when no wave of the MetaSound could be converted.
      */
-    static bool ReadAttenuation( const CORE::CDataNode& settings, AUDIO::CAudioAttenuation& out, bool& attenuates );
+    static bool ConvertMetaSound( const CUnrealObjectPathResolver& resolver   ,
+                                  CUnrealPackage& package                     ,
+                                  UInt32 exportIndex                          ,
+                                  CIUnrealOodleProvider* provider             ,
+                                  const CORE::CString& folder                 ,
+                                  ASSETCONVERTER::CAssetAudioEffect& effect   ,
+                                  ASSETCONVERTER::CConversionReport& report   );
 
     /**
-     *  The audio effect of a sound an effect or a cue refers to by object path (a SoundCue or a SoundWave), converted
-     *  and added to scene.audioEffects once per object path (the name of the effect is the object name). The index in
+     *  FSoundAttenuationSettings (the struct "Attenuation" of a SoundAttenuation asset, or the "AttenuationOverrides"
+     *  of a sound or a node) as the attenuation of an audio effect, in the units of the source (centimetres):
+     *  - the distance model over DistanceAlgorithm: Linear exactly, NaturalSound exactly in decibels (with its
+     *    FalloffMode), Logarithmic, Inverse, LogReverse and Custom (CustomAttenuationCurve) as a curve of
+     *    CurveSamples points in decibels; silent past the falloff, as the source culls the sound there;
+     *  - AttenuationShape with AttenuationShapeExtents (the axes of the source, forward x, right y, up z) and ConeOffset;
+     *  - bAttenuate, bSpatialize, NonSpatializedRadiusStart/End (OmniRadius), StereoSpread, the low pass over
+     *    distance, listener focus, occlusion, the reverb send and priority attenuation with their ranges.
+     *  'notes' receive the settings that have no counterpart (a high pass over distance, submix sends, ...).
+     */
+    static void ReadAttenuation( const CORE::CDataNode& settings, AUDIO::SAudioFxAttenuation& out, CORE::CString::StringVector& notes );
+
+    /** The property tree of an asset of class 'className' (SoundAttenuation, SoundConcurrency, ...) by object path; false when it is not in the pack or cannot be read */
+    static bool ReadAssetProperties( const CUnrealObjectPathResolver& resolver, const CORE::CString& objectPath, const CORE::CString& className, CORE::CDataNode& properties );
+
+    /** Points of the decibel curve of a distance model that is not linear */
+    static const UInt32 CurveSamples = 32;
+
+    /**
+     *  The settings of a USoundBase (a SoundWave or a SoundCue) that apply to its whole effect: the attenuation
+     *  (bOverrideAttenuation with AttenuationOverrides, else the AttenuationSettings asset; 'spatial' with it), the
+     *  sound class (SoundClassObject: Volume and Pitch of the class and its parents multiplied into the effect, the
+     *  name of the class as the category), the concurrency (bOverrideConcurrency with ConcurrencyOverrides, else the
+     *  first SoundConcurrency of ConcurrencySet or SoundConcurrencySettings: its object path is the group) and the
+     *  priority (Priority, times 100). The assets come from 'services'.
+     */
+    static void ReadSoundBase( const CORE::CDataNode& sound                 ,
+                               CIUnrealSoundCueServices& services           ,
+                               AUDIO::CAudioFxDefinition& out               ,
+                               CORE::CString::StringVector& notes           ,
+                               CORE::CString::StringVector& problems        );
+
+    /** FSoundConcurrencySettings onto the effect: MaxCount, ResolutionRule, VolumeScale, RetriggerTime */
+    static void ReadConcurrency( const CORE::CDataNode& settings, AUDIO::CAudioFxDefinition& out, CORE::CString::StringVector& notes );
+
+    /**
+     *  The keys of an FRichCurve (a node with "Keys": interpMode, time, value, arriveTangent, leaveTangent) as a curve:
+     *  cubic keys with their tangents, linear segments as straight lines, constant keys as steps. No keys: the
+     *  "DefaultValue" as one key when it is there, else an empty curve.
+     */
+    static void ReadRichCurve( const CORE::CDataNode* curve, AUDIO::TAudioFxCurve& out );
+
+    /**
+     *  The audio effect of a sound an effect or a cue refers to by object path (a SoundCue, MetaSoundSource or SoundWave), converted
+     *  and added to scene.audioEffects once per object path (CAssetAudioEffect::source; the name of the effect is the
+     *  object name, made unique with a suffix). The index in
      *  'audioEffect', -1 when it could not be converted (a warning in 'report', or a skip for an unsupported form).
      */
     static bool AddToScene( const CUnrealObjectPathResolver& resolver   ,
@@ -150,20 +191,18 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealSoundConverter
 
 /*-------------------------------------------------------------------------*/
 
-/** What the walk of a sound cue graph asks of its surroundings: the converted sounds and the attenuation assets */
+/** What the mapping of a sound asks of its surroundings: the converted waves and the assets the sound refers to */
 class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CIUnrealSoundCueServices
 {
     public:
 
-    /** A converted SoundWave as the walk uses it */
+    /** A converted SoundWave as a cue plays it */
     struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SWave
     {
         CORE::CString clip;                         /**< the VFS path of the lossless audio file */
         Float32 volume;
         Float32 pitch;
         bool looping;
-        bool spatial;                               /**< the wave has attenuation settings of its own */
-        AUDIO::CAudioAttenuation attenuation;
 
         SWave( void );
     };
@@ -173,16 +212,24 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CIUnrealSoundCueServices
     /** The converted wave of an object path; false when it cannot be converted (the reason is the business of the implementation) */
     virtual bool GetWave( const CORE::CString& objectPath, SWave& wave ) = 0;
 
-    /** The attenuation of a SoundAttenuation asset by object path; false when it cannot be read */
-    virtual bool GetAttenuation( const CORE::CString& objectPath, AUDIO::CAudioAttenuation& out, bool& attenuates ) = 0;
+    /**
+     *  The property tree of an asset of class 'className' (SoundAttenuation, SoundClass, SoundConcurrency) by object
+     *  path; false when it cannot be read
+     */
+    virtual bool GetAsset( const CORE::CString& objectPath, const CORE::CString& className, CORE::CDataNode& properties ) = 0;
 };
 
 /**
  *  The mapping of the node graph of a cue onto an audio effect definition (see CUnrealSoundConverter for the rules),
  *  on property trees: no package is needed. The nodes are the property trees of the SoundNode exports, keyed by their
  *  package index (the value an object reference holds: the export index plus one) and marked with the attribute "class"
- *  (SoundNodeWavePlayer, ...). 'cue' is the property tree of the SoundCue (FirstNode, VolumeMultiplier, PitchMultiplier,
- *  bOverrideAttenuation, AttenuationOverrides, bOverrideConcurrency, ConcurrencyOverrides).
+ *  (SoundNodeWavePlayer, ...). 'cue' is the property tree of the SoundCue (FirstNode, VolumeMultiplier, PitchMultiplier
+ *  and the settings of CUnrealSoundConverter::ReadSoundBase()).
+ *
+ *  Each node of the cue is a node of the graph form: WavePlayer a clip (its looping and that of the wave), Random,
+ *  Mixer, Concatenator (a sequence), Modulator, ModulatorContinuous, Looping, Delay, Enveloper, Oscillator, Branch,
+ *  Switch, ParamCrossFade, DistanceCrossFade, Attenuation, Doppler and QualityLevel the node of that kind; the
+ *  parameters they read are declared. A node of another class plays its first child, with a note.
  */
 class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealSoundCueGraph
 {
@@ -191,7 +238,7 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealSoundCueGraph
     typedef GUCEF::map< Int32, CORE::CDataNode > TNodeMap;
 
     /**
-     *  Fills 'out' (variations, play mode, ranges, delay, looping, attenuation, concurrency). 'notes' receive the approximations,
+     *  Fills 'out': the nodes, the parameters and the settings of the whole effect. 'notes' receive the approximations,
      *  'problems' the nodes and waves that could not be taken. False when no wave of the graph is taken.
      */
     static bool Map( const CORE::CDataNode& cue                 ,
@@ -200,6 +247,26 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealSoundCueGraph
                      AUDIO::CAudioFxDefinition& out             ,
                      CORE::CString::StringVector& notes         ,
                      CORE::CString::StringVector& problems      );
+
+    /**
+     *  Fills 'out' from the property tree of a MetaSoundSource ('source': RootMetasoundDocument, Volume, Pitch and the
+     *  settings of CUnrealSoundConverter::ReadSoundBase()). The graph is read from the audio output back:
+     *  - a Wave Player is a clip (Loop: forever) with its Pitch Shift in semitones, under a continuous modulator with a
+     *    semitone pitch map when a parameter drives it;
+     *  - a Crossfade (namespace Crossfade) is a parameter crossfade, each input k at full volume where the crossfade
+     *    value is k and silent at k-1 and k+1 (the thresholds through the inverse of the map of the value); with a
+     *    constant value a mixer;
+     *  - an Audio Mixer (namespace AudioMixer) a mixer with its gains, a Limiter a fixed gain of its input and output gain;
+     *  - a float input is a literal (of the node, else the default of its class), a graph input (a parameter of the
+     *    effect with the default of the graph) or a MapRange of one (a parameter map).
+     *  Other nodes pass their first audio input on, with a note; so do the limiting of a limiter, a single channel of a
+     *  stereo wave player and the linear crossfade gains.
+     */
+    static bool MapMetaSound( const CORE::CDataNode& source             ,
+                              CIUnrealSoundCueServices& services         ,
+                              AUDIO::CAudioFxDefinition& out             ,
+                              CORE::CString::StringVector& notes         ,
+                              CORE::CString::StringVector& problems      );
 };
 
 /*-------------------------------------------------------------------------//

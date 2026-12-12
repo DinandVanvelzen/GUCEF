@@ -76,7 +76,7 @@ class CAssetPackContext;
  *  - "particles" (only when the asset has particle systems): every CAssetParticleSystem with "node" and "nodeIndex",
  *    the node it is attached to (the glTF node has "gucefParticleSystem" with the index into this list in its extras);
  *  - "audioEffects" and "soundEmitters" (only when the asset has them): every CAssetAudioEffect and CAssetSoundEmitter
- *    (the emitters with "node" as index and "nodeName");
+ *    (the emitters with "node" as index and "nodeName", "particleSystem" as index into "particles");
  *  - "lossySteps": every approximation and skipped item of the report of the asset;
  *  - "rig" (only when the asset has rig facts, CAssetScene::rig): "roles" (bone name to role) and "edits" (the rig edit
  *    document that was applied and the outcome of each operation, CRigEditPostProcessor) and "animation" (the

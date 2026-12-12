@@ -534,12 +534,12 @@ PerformAudioSpatialTests( void )
         ASSERT_TRUE( Near( pow( 10.0, -40.0 / 20.0 ), RtAttenuate( curve, 101.0f ), 1.0e-6 ) );
         ASSERT_TRUE( Near( pow( 10.0, -40.0 / 20.0 ), RtAttenuate( curve, 5000.0f ), 1.0e-6 ) );   // beyond dMax: the last point
 
-        // up to 16 points, a point at a distance that is there replaces its gain
+        // up to MaxCurvePoints points, a point at a distance that is there replaces its gain
         curve.ClearCurve();
         for ( UInt32 i = 0; i < AUDIO::CAudioAttenuation::MaxCurvePoints; ++i )
-            ASSERT_TRUE( curve.AddCurvePoint( (Float32) i / 16.0f, -(Float32) i ) );
+            ASSERT_TRUE( curve.AddCurvePoint( (Float32) i / (Float32) AUDIO::CAudioAttenuation::MaxCurvePoints, -(Float32) i ) );
         ASSERT_FALSE( curve.AddCurvePoint( 0.99f, -1.0f ) );
-        ASSERT_TRUE( curve.AddCurvePoint( 0.0f, -3.0f ) && -3.0f == curve.GetCurvePointGainInDecibels( 0 ) && 16 == curve.GetCurvePointCount() );
+        ASSERT_TRUE( curve.AddCurvePoint( 0.0f, -3.0f ) && -3.0f == curve.GetCurvePointGainInDecibels( 0 ) && AUDIO::CAudioAttenuation::MaxCurvePoints == curve.GetCurvePointCount() );
         ASSERT_FALSE( curve.AddCurvePoint( std::numeric_limits< Float32 >::quiet_NaN(), 0.0f ) );
 
         // the cutoff goes from the near value at dMin to the far value at dMax, logarithmically
