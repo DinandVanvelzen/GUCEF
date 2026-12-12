@@ -68,6 +68,7 @@ plugins/CORE/dstorepluginPROTOBUF/*
 plugins/CORE/dstorepluginYAML/*
 plugins/CORE/tablecodecpluginPARQUET/*
 plugins/DEVICECONTROL/devicecontrolpluginHOMEASSISTANT/*
+plugins/DEVICECONTROL/devicecontrolpluginRUSSOUND/*
 plugins/DEVICECONTROL/devicecontrolpluginWIIM/*
 plugins/GUI/fontpluginFREETYPE/*
 plugins/GUI/guidriverNull/*
@@ -75,8 +76,12 @@ plugins/GUI/guidriverRmlUI/*
 plugins/GUI/guidriverRmlUIOpenGL/*
 plugins/IMAGE/imgpluginFLIC/*
 plugins/IMAGE/imgpluginITV/*
+plugins/PROJECTGEN/ProjectGenCargoPackages/*
+plugins/PROJECTGEN/ProjectGenConanPackages/*
 plugins/PROJECTGEN/ProjectGenDebianPackages/*
 plugins/PROJECTGEN/ProjectGenDependsFilter/*
+plugins/PROJECTGEN/ProjectGenNuGetPackages/*
+plugins/PROJECTGEN/ProjectGenRpmPackages/*
 plugins/PROJECTGEN/ProjectGenVSImporter/*
 plugins/PUBSUB/pubsubpluginSTORAGE/*
 plugins/SHARED/pluginglueAWSSDK/*
@@ -84,6 +89,7 @@ plugins/SHARED/pluginglueOGRE/*
 plugins/SHARED/pluginglueOGRECOMMON/*
 plugins/SHARED/pluginglueOPENAI/*
 plugins/SPEECH/speechpluginOPENAI/*
+plugins/SPEECH/speechpluginVOICEPRINT/*
 plugins/SPEECH/speechpluginZONOS/*
 plugins/VFS/vfspluginAWSS3/*
 plugins/VFS/vfspluginDRN/*
@@ -121,4 +127,5 @@ tools/gucefMcpEcho/*
 tools/gucefMcpImage/*
 tools/gucefMcpLocalLlm/*
 tools/gucefMcpWeb/*
+tools/gupProjectGeneratorSvc/*
 tools/itvExporter/*

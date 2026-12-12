@@ -64,8 +64,10 @@ tests/gucefVECTORGFX_TestApp/*
 tests/gucefVFS_TestApp/*
 tests/gucefVIDEO_TestApp/*
 tests/gucefWEB_TestApp/*
+tests/gupProjectGeneratorSvc_TestApp/*
 tests/tablecodecpluginPARQUET_TestApp/*
 tests/tablecodecpluginXLSX_TestApp/*
+tests/vfspluginGIT_TestApp/*
 tests/vfspluginGUPPACK_TestApp/*
 tests/vfspluginPATCHER_TestApp/*
 tests/vfspluginUNITYPACKAGE_TestApp/*

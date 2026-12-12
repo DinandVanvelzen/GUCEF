@@ -78,10 +78,12 @@ tests/guidriverImGui_TestApp/*
 tests/guidriverMyGUI_TestApp/*
 tests/guidriverOgre_TestApp/*
 tests/guidriverRmlUIOgre_TestApp/*
+tests/gupProjectGeneratorSvc_TestApp/*
 tests/pluginglueOGRE_TestApp/*
 tests/tablecodecpluginPARQUET_TestApp/*
 tests/tablecodecpluginXLSX_TestApp/*
 tests/vfspluginDRN_TestApp/*
+tests/vfspluginGIT_TestApp/*
 tests/vfspluginGUPPACK_TestApp/*
 tests/vfspluginPATCHER_TestApp/*
 tests/vfspluginUNITYPACKAGE_TestApp/*
