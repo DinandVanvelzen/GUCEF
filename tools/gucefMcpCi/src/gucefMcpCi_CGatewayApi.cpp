@@ -270,7 +270,7 @@ CGatewayApi::SetMaxFullLogBytes( UInt32 maxBytes )
 /*-------------------------------------------------------------------------*/
 
 bool
-CGatewayApi::FindRoute( const CORE::CString& method, const CORE::CString& path, UInt32& maxBodyBytes, bool& pathKnown )
+CGatewayApi::FindRoute( const CORE::CString& method, const CORE::CString& path, UInt32 maxRequestBytes, UInt32& maxBodyBytes, bool& pathKnown )
 {GUCEF_TRACE;
 
     pathKnown = false;
@@ -281,7 +281,7 @@ CGatewayApi::FindRoute( const CORE::CString& method, const CORE::CString& path, 
         pathKnown = true;
         if ( method == Routes[ i ].method )
         {
-            maxBodyBytes = Routes[ i ].chunk ? CUploadStore::MaxChunkBytes : MaxJsonBodyBytes;
+            maxBodyBytes = Routes[ i ].chunk ? CUploadStore::MaxChunkBytes : maxRequestBytes;
             return true;
         }
     }

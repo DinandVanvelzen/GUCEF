@@ -283,6 +283,7 @@ CCiGateway::CSettings::CSettings( void )
     , privateKeyFile()
     , allowedHosts()
     , maxConnections( 64 )
+    , maxRequestBytes( CGatewayApi::DefaultMaxRequestBytes )
     , threads( 6 )
     , maxPending( 64 )
     , maxPendingPolls( 32 )
@@ -392,6 +393,8 @@ CCiGateway::Start( const CSettings& settings, CORE::CString& problem )
     m_settings = settings;
     if ( m_settings.threads < 1 )
         m_settings.threads = 1;
+    if ( m_settings.maxRequestBytes < 1024 )
+        m_settings.maxRequestBytes = 1024;
     if ( m_settings.maxPending < m_settings.threads )
         m_settings.maxPending = m_settings.threads;
     if ( m_settings.pollIntervalInMs < 50 )
@@ -424,7 +427,7 @@ CCiGateway::Start( const CSettings& settings, CORE::CString& problem )
     httpSettings.keepAliveConnections = true;
     httpSettings.processRequestsAsync = false;
     httpSettings.allowWebSocketUpgrades = false;
-    httpSettings.maxBodyBytes = CGatewayApi::MaxJsonBodyBytes;
+    httpSettings.maxBodyBytes = m_settings.maxRequestBytes;
     httpSettings.bodyTimeoutMs = BodyTimeoutInMs;
     if ( tls )
     {
@@ -438,7 +441,7 @@ CCiGateway::Start( const CSettings& settings, CORE::CString& problem )
     for ( size_t i=0; i<paths.size(); ++i )
     {
         // the chunk route takes the largest body; the checks of the headers hold every other method to less
-        const UInt32 maxBody = paths[ i ] == "/v1/uploads" ? CUploadStore::MaxChunkBytes : CGatewayApi::MaxJsonBodyBytes;
+        const UInt32 maxBody = paths[ i ] == "/v1/uploads" ? CUploadStore::MaxChunkBytes : m_settings.maxRequestBytes;
         if ( !m_server->RegisterRequestTakeoverHandler( paths[ i ], this, maxBody ) )
         {
             problem = "the gateway cannot take over " + paths[ i ];
@@ -637,7 +640,7 @@ CCiGateway::OnHttpRequestHeaders( WEB::CHTTPServer& server                 ,
     CGatewayApi::CResponse answer;
     UInt32 maxBody = 0;
     bool pathKnown = false;
-    if ( !CGatewayApi::FindRoute( request.requestType, request.requestUri, maxBody, pathKnown ) )
+    if ( !CGatewayApi::FindRoute( request.requestType, request.requestUri, m_settings.maxRequestBytes, maxBody, pathKnown ) )
     {
         CGatewayApi::SetError( answer, 405, "method", "the method " + request.requestType + " is not one of " + request.requestUri );
         FillResponse( response, answer );

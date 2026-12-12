@@ -235,6 +235,7 @@ struct CHTTPServer::SLimits
     UInt32 maxHeaderBytes;
     UInt32 maxHeaderCount;
     UInt32 maxBodyBytes;
+    UInt32 maxRouteBodyBytes;       /**< the largest body of a takeover route: a connection may hold that much, whatever maxBodyBytes is */
     UInt32 headerTimeoutMs;
     UInt32 bodyTimeoutMs;
     UInt32 idleTimeoutMs;
@@ -598,6 +599,12 @@ CHTTPServer::GetLimits( SLimits& limits ) const
     limits.maxHeaderBytes = m_settings.maxHeaderBytes > 0 ? m_settings.maxHeaderBytes : (UInt32) CHttpServerSettings::DefaultMaxHeaderBytes;
     limits.maxHeaderCount = m_settings.maxHeaderCount > 0 ? m_settings.maxHeaderCount : (UInt32) CHttpServerSettings::DefaultMaxHeaderCount;
     limits.maxBodyBytes = m_settings.maxBodyBytes;
+    limits.maxRouteBodyBytes = 0;
+    for ( TTakeoverRouteMap::const_iterator i = m_takeoverRoutes.begin(); i != m_takeoverRoutes.end(); ++i )
+    {
+        if ( (*i).second.maxBodyBytes > limits.maxRouteBodyBytes )
+            limits.maxRouteBodyBytes = (*i).second.maxBodyBytes;
+    }
     limits.headerTimeoutMs = m_settings.headerTimeoutMs;
     limits.bodyTimeoutMs = m_settings.bodyTimeoutMs;
     limits.idleTimeoutMs = m_settings.idleTimeoutMs;
@@ -1352,7 +1359,9 @@ CHTTPServer::ProcessConnectionData( CHttpServerConnectionState& state, const cha
 
     // What is held for a connection is bounded: the request coming in, and what waits behind the one being answered,
     // up to what one more request may hold
-    const UInt64 bound = (UInt64) limits.maxHeaderBytes + (UInt64) limits.maxBodyBytes + 65536;
+    // (a takeover route may take a larger body than the server does for the other paths)
+    const UInt32 largestBody = limits.maxRouteBodyBytes > limits.maxBodyBytes ? limits.maxRouteBodyBytes : limits.maxBodyBytes;
+    const UInt64 bound = (UInt64) limits.maxHeaderBytes + (UInt64) largestBody + 65536;
     if ( (UInt64) state.buffer.GetDataSize() + dataSize > bound )
     {
         GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "CHTTPServer(" << CORE::PointerToString( this ) << "): A client sent more than the server holds for a connection, the connection is closed" );
@@ -2446,4 +2455,4 @@ CHTTPServer::SendResponseASync( UInt32 connectionId                  ,
 } /* namespace COM */
 } /* namespace GUCEF */
 
-/*-------------------------------------------------------------------------*/
+/*-------------------------------------------------------------------------*/

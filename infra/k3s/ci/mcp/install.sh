@@ -224,6 +224,7 @@ CI_GATEWAY_URL="${CI_GATEWAY_URL:-}"
 CI_GATEWAY_TOKEN_FILE="${CI_GATEWAY_TOKEN_FILE:-}"
 CI_CA_FILE="${CI_CA_FILE:-}"
 CI_GATEWAY_PORT="${CI_GATEWAY_PORT:-8792}"
+CI_GATEWAY_MAX_REQUEST_KB="${CI_GATEWAY_MAX_REQUEST_KB:-}"
 CI_GATEWAY_USER="${CI_GATEWAY_USER:-gucef-ci}"
 CI_REGISTER_CLAUDE="${CI_REGISTER_CLAUDE:-true}"
 CI_ALLOW="${CI_ALLOW:-}"
@@ -251,6 +252,10 @@ case "${ROLE}" in
 esac
 if ! [[ "${CI_MCP_NAME}" =~ ^[A-Za-z0-9_-]+$ ]]; then
     echo "ERROR: CI_MCP_NAME=${CI_MCP_NAME}: letters, digits, - and _ only."
+    exit 1
+fi
+if [ -n "${CI_GATEWAY_MAX_REQUEST_KB}" ] && { ! [[ "${CI_GATEWAY_MAX_REQUEST_KB}" =~ ^[0-9]+$ ]] || [ "${CI_GATEWAY_MAX_REQUEST_KB}" -lt 1 ] || [ "${CI_GATEWAY_MAX_REQUEST_KB}" -gt 65536 ]; }; then
+    echo "ERROR: CI_GATEWAY_MAX_REQUEST_KB=${CI_GATEWAY_MAX_REQUEST_KB} is not a number from 1 to 65536."
     exit 1
 fi
 if ! [[ "${CI_GATEWAY_PORT}" =~ ^[0-9]+$ ]] || [ "${CI_GATEWAY_PORT}" -lt 1 ] || [ "${CI_GATEWAY_PORT}" -gt 65535 ]; then
@@ -709,6 +714,7 @@ EOF
     put_file "${GATEWAY_ENV}" 644 root:root "$(cat <<EOF
 # written by ci/mcp/install.sh from ${SETTINGS_FILE}
 CI_GATEWAY_PORT="${CI_GATEWAY_PORT}"
+CI_GATEWAY_MAX_REQUEST_KB="${CI_GATEWAY_MAX_REQUEST_KB}"
 # the registry the gateway was (re)started with: a change restarts it on the next run of install.sh
 CI_REGISTRY_SHA256="${REGISTRY_SHA256}"
 # deployments (ci/deployer/setup.sh): kubectl and the kubeconfig of the restricted ServiceAccounts, empty when off;
@@ -730,6 +736,10 @@ ARGS=(--mode gateway --listen-tls "0.0.0.0:\${CI_GATEWAY_PORT}" --tls-cert ${TLS
       --ci-config ${REGISTRY_FILE} --forgejo-token-file ${FORGEJO_TOKEN_FILE}
       --gateway-tokens-file ${GATEWAY_TOKENS_FILE} --lablink-ci-dir none
       --work-dir ${STATE_DIR}/work --log-dir ${STATE_DIR}/logs)
+# the largest body of a request other than an upload chunk, in KiB; empty: the default of the gateway
+if [ -n "\${CI_GATEWAY_MAX_REQUEST_KB:-}" ]; then
+    ARGS+=(--max-request-kb "\${CI_GATEWAY_MAX_REQUEST_KB}")
+fi
 # deployments: the kubeconfig of the restricted ServiceAccounts, one context per namespace. --allow-deploy is not
 # given: which machine may deploy is the scope of its gateway token in the tokens file of the hub
 if [ -n "\${CI_KUBECONFIG:-}" ] && [ -n "\${CI_KUBECTL:-}" ] && [ -r "\${CI_KUBECONFIG}" ]; then

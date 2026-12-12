@@ -243,6 +243,7 @@ using namespace GUCEF;
  *    --max-pending-polls N  statuses that wait for their run; default 32
  *    --gateway-threads N   threads of the gateway; default 6
  *    --max-requests-per-minute N  per machine; default 600, 0 for no limit
+ *    --max-request-kb N    the largest body of a request other than an upload chunk, 1 to 65536; default 64
  *    --help
  */
 struct SOptions
@@ -278,6 +279,7 @@ struct SOptions
     UInt32 maxPendingPolls;
     UInt32 gatewayThreads;
     UInt32 maxRequestsPerMinute;
+    UInt32 maxRequestKb;
     CORE::CString kubeconfig;
     CORE::CString kubectl;
     bool allowDeploy;
@@ -289,7 +291,7 @@ struct SOptions
     SOptions( void ) : mode( "auto" ), ciConfig(), forgejoTokenFile(), lablinkCiDir(), gatewayUrl(), gatewayTokenFile(), caFile(), reportsOwner(), logDir(), logFile(),
                        maxSnapshotMb( 500 ), machineName(), maxWaitSeconds( 600 ), pollIntervalInMs( 5000 ), stdio( false ), listen(), listenTls(), tlsCert(), tlsKey(),
                        tokenFile(), allowedHosts(), gatewayTokensFile(), workDir(), uploadChunkKb( 8192 ), uploadIdleSeconds( 600 ), maxUploads( 4 ),
-                       maxPendingRequests( 64 ), maxPendingPolls( 32 ), gatewayThreads( 6 ), maxRequestsPerMinute( 600 ),
+                       maxPendingRequests( 64 ), maxPendingPolls( 32 ), gatewayThreads( 6 ), maxRequestsPerMinute( 600 ), maxRequestKb( 64 ),
                        kubeconfig(), kubectl(), allowDeploy( false ), readOnly( false ), deployTimeoutSeconds( 600 ), registryTokenFile(), help( false ) {}
 };
 
@@ -302,7 +304,7 @@ ParseOptions( int argc, char* argv[], SOptions& options )
                                           "--ca-file", "--reports-owner", "--log-dir", "--log-file", "--max-snapshot-mb", "--machine-name", "--max-wait-seconds",
                                           "--poll-interval-ms", "--mcp-config", "--mcp-transport", "--listen", "--listen-tls", "--tls-cert", "--tls-key", "--token-file", "--allowed-host",
                                           "--gateway-tokens-file", "--work-dir", "--upload-chunk-kb", "--upload-idle-seconds", "--max-uploads",
-                                          "--max-pending-requests", "--max-pending-polls", "--gateway-threads", "--max-requests-per-minute",
+                                          "--max-pending-requests", "--max-pending-polls", "--gateway-threads", "--max-requests-per-minute", "--max-request-kb",
                                           "--kubeconfig", "--kubectl", "--deploy-timeout-seconds", "--registry-token-file" };
     for ( int i=1; i<argc; ++i )
     {
@@ -426,6 +428,9 @@ ParseOptions( int argc, char* argv[], SOptions& options )
         if ( arg == "--max-requests-per-minute" )
             options.maxRequestsPerMinute = CORE::StringToUInt32( value, 600 );
         else
+        if ( arg == "--max-request-kb" )
+            options.maxRequestKb = CORE::StringToUInt32( value, 64 );
+        else
         if ( arg == "--kubeconfig" )
             options.kubeconfig = value;
         else
@@ -519,6 +524,8 @@ ApplyDefaults( SOptions& options )
     options.workDir = GUCEFMcpCi::CCiUtils::MakeAbsolute( options.workDir );
     if ( 0 == options.uploadChunkKb || options.uploadChunkKb > 8192 )
         options.uploadChunkKb = 8192;
+    if ( 0 == options.maxRequestKb || options.maxRequestKb > 65536 )
+        options.maxRequestKb = 64;
     if ( options.kubeconfig.IsNULLOrEmpty() )
         options.kubeconfig = GUCEFMcpCi::CKubectlDeployer::DefaultKubeconfigPath;
     if ( options.kubectl.IsNULLOrEmpty() )
@@ -815,7 +822,7 @@ PrintUsage( void )
                                              "--poll-interval-ms N, --stdio, --listen ADDR:PORT, --listen-tls ADDR[:PORT], --tls-cert PATH, --tls-key PATH, "
                                              "--token-file PATH, --read-only, --allowed-host NAME (repeatable), --mcp-config FILE, --mcp-transport TYPE[,KEY=VALUE] (repeatable). Gateway: --gateway-tokens-file FILE, --work-dir DIR, "
                                              "--upload-chunk-kb N, --upload-idle-seconds N, --max-uploads N, --max-pending-requests N, --max-pending-polls N, "
-                                             "--gateway-threads N, --max-requests-per-minute N. Deployments: --kubeconfig FILE, --kubectl PATH, --allow-deploy, "
+                                             "--gateway-threads N, --max-requests-per-minute N, --max-request-kb N. Deployments: --kubeconfig FILE, --kubectl PATH, --allow-deploy, "
                                              "--deploy-timeout-seconds N, --registry-token-file FILE. Without --listen and --listen-tls it serves stdio." );
 }
 
@@ -947,6 +954,7 @@ RunGateway( const SOptions& options, const SConfiguration& config, int argc, cha
     settings.maxPendingPolls = options.maxPendingPolls;
     settings.maxPendingChunks = options.maxUploads * 2;
     settings.requestsPerMinute = options.maxRequestsPerMinute;
+    settings.maxRequestBytes = options.maxRequestKb * 1024;
     settings.requestBurst = options.maxRequestsPerMinute > 0 && options.maxRequestsPerMinute < 120 ? options.maxRequestsPerMinute : 120;
     settings.pollIntervalInMs = options.pollIntervalInMs;
     const UInt64 halfIdle = (UInt64) options.uploadIdleSeconds * 500;

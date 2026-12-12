@@ -129,14 +129,17 @@ class CGatewayApi
         CResponse( void );
     };
 
-    /** The routes: whether there is one for the method and the path, and the largest body it takes */
-    static bool FindRoute( const GUCEF::CORE::CString& method, const GUCEF::CORE::CString& path, GUCEF::UInt32& maxBodyBytes, bool& pathKnown );
+    /**
+     *  The routes: whether there is one for the method and the path, and the largest body it takes.
+     *  @param maxRequestBytes  the largest body of a request other than a chunk
+     */
+    static bool FindRoute( const GUCEF::CORE::CString& method, const GUCEF::CORE::CString& path, GUCEF::UInt32 maxRequestBytes, GUCEF::UInt32& maxBodyBytes, bool& pathKnown );
 
     /** The exact paths of the API */
     static GUCEF::CORE::CString::StringVector GetPaths( void );
 
-    /** The largest body of a request other than a chunk */
-    static const GUCEF::UInt32 MaxJsonBodyBytes = 65536;
+    /** The default of the largest body of a request other than a chunk (--max-request-kb) */
+    static const GUCEF::UInt32 DefaultMaxRequestBytes = 65536;
 
     /** The path of the call that answers with a file */
     static const char* ArtifactFilePath;

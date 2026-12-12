@@ -108,6 +108,7 @@ class CCiGateway : public GUCEF::CORE::CObserver ,
         GUCEF::CORE::CString privateKeyFile;
         GUCEF::CORE::CString::StringVector allowedHosts;    /**< names clients use for this machine, besides localhost and 127.0.0.1 */
         GUCEF::UInt32 maxConnections;
+        GUCEF::UInt32 maxRequestBytes;                  /**< the largest body of a request other than an upload chunk */
         GUCEF::UInt32 threads;
         GUCEF::UInt32 maxPending;
         GUCEF::UInt32 maxPendingPolls;

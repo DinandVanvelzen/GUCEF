@@ -899,6 +899,49 @@ PerformTakeoverTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Test: A takeover route takes a body larger than the body limit of the server and the connection bound that follows from it" )
+        try
+        {
+            // the server takes 1 KiB for the other paths, the route 1 MiB: a body far over what the settings of
+            // the server allow for a connection, but under what the route takes, is taken in whole
+            WEB::CHttpServerSettings settings;
+            settings.maxBodyBytes = 1024;
+            CBodyTestServer server( &settings );
+            CTestTakeoverHandler handler( CTestTakeoverHandler::ANSWER_NOW );
+            ASSERT_TRUE( server.GetServer().RegisterRequestTakeoverHandler( "/big", &handler, 1024 * 1024 ) );
+            ASSERT_TRUE( server.Start() );
+
+            const std::string bigText( 300000, 'x' );
+            const CORE::CString bigBody( bigText.c_str(), (UInt32) bigText.size() );
+            {
+                CTestHttpRawClient client;
+                ASSERT_TRUE( client.Connect( server.GetPort() ) );
+                ASSERT_TRUE( client.Send( PostRequest( "/big", bigBody ) ) );
+                ASSERT_TRUE( client.WaitForResponses( 1, 10000 ) );
+                TTestHttpResponseVector responses;
+                ASSERT_TRUE( 1 == client.GetResponses( responses ) );
+                if ( 1 == responses.size() )
+                {
+                    ASSERT_TRUE( 200 == responses[ 0 ].status );
+                    ASSERT_TRUE( responses[ 0 ].body.Length() == bigBody.Length() + 6 );     // "taken " and the body
+                }
+            }
+            {
+                // the same size for a path that is no route stays refused
+                CTestHttpRawClient client;
+                ASSERT_TRUE( client.Connect( server.GetPort() ) );
+                ASSERT_TRUE( client.Send( PostRequest( "/other", bigBody ) ) );
+                ASSERT_TRUE( client.WaitForClose( 5000 ) || client.WaitForResponses( 1, 2000 ) );
+                ASSERT_TRUE( 0 == server.GetRecorder().GetCount() );
+            }
+            ASSERT_TRUE( BodyTestSameCount( handler.requestCalls, 1, "taken requests" ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Test: A streamed response of three SSE events and an end: the client sees three events and the close" )
         try
         {
