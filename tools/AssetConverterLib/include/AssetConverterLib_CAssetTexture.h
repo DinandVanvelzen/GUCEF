@@ -63,6 +63,22 @@ namespace ASSETCONVERTER {
  *  and fills the members of the baked result.
  *
  *  Without a PACK step the chain works on the picture of the first source. A value type.
+ *
+ *  A cube texture (shape TEXTURESHAPE_CUBE) has no sources and no operation chain: the importer writes its six faces as image files
+ *  and lists them in faceFiles, and the baker leaves it as it is. The faces are named by the axes of the scene's coordinate
+ *  system, not by its numbers, so the normaliser has nothing to permute: the conversion between two coordinate systems maps
+ *  every physical direction to itself (right stays right, up stays up, forward stays forward), which is the same cube.
+ *  The order of faceFiles, with the direction a face looks along from the centre of the cube, and the orientation of its image:
+ *
+ *   - 0 right, 1 left, 2 up, 3 down, 4 forward, 5 backward
+ *   - a face is a square of faceSize x faceSize pixels, rows from the top, columns from the left
+ *   - the side faces (right, left, forward, backward) have the up axis at the top of the image and the columns run towards the
+ *     right hand of a viewer at the centre who looks at the face: the face 'forward' runs from left to right, 'right' from
+ *     forward to backward, 'left' from backward to forward, 'backward' from right to left
+ *   - the face 'up' has forward at the top of the image and right at its right, the face 'down' has backward at the top and
+ *     right at its right
+ *
+ *  This is the layout of Direct3D cube maps with its +X, -X, +Y, -Y, +Z, -Z read as right, left, up, down, forward, backward.
  */
 class ASSETCONVERTERLIB_PUBLIC_CPP CAssetTexture
 {
@@ -73,6 +89,9 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetTexture
     CORE::CString name;
     CORE::CString::StringVector sources;    /**< VFS paths; the first is the main source */
     TOperationVector operations;
+    TTextureShape shape;                    /**< a picture, or the six faces of a cube map */
+    CORE::CString::StringVector faceFiles;  /**< VFS paths of the six faces of a cube, in the order of the class description; empty for a 2D texture */
+    UInt32 faceSize;                        /**< width and height of the faces of a cube, 0 for a 2D texture */
     TTextureUsage usage;
     IMAGE::TWrapMode wrapS;
     IMAGE::TWrapMode wrapT;
@@ -84,6 +103,15 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetTexture
     bool missing;                           /**< a source could not be read or the chain failed */
 
     CAssetTexture( void );
+
+    /** The number of faces of a cube texture */
+    static const UInt32 CubeFaceCount = 6;
+
+    /** The names of the faces in the order of faceFiles: "right", "left", "up", "down", "forward", "backward" */
+    static const char* GetFaceName( UInt32 face );
+
+    /** Whether the shape is a cube and faceFiles holds its six files */
+    bool IsCube( void ) const;
 
     /** The colour space of the result: the last tag of the chain, else linear for normal maps and masks, sRGB for colour */
     IMAGE::TColourSpace GetColourSpace( void ) const;
@@ -97,7 +125,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetTexture
     /** Adds a green flip at the end of the chain: the normalisation of DirectX normal maps */
     void AddGreenFlip( void );
 
-    /** Name, sources, operations, usage, wrap modes and the baked file (without the sizes, which the summary has) */
+    /** Name, sources, operations, usage, wrap modes and the baked file (without the sizes, which the summary has); the shape and faces of a cube */
     bool Serialize( CORE::CDataNode& node ) const;
     bool Deserialize( const CORE::CDataNode& node );
 };

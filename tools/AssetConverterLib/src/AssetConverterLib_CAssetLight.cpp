@@ -46,6 +46,12 @@ CAssetLight::CAssetLight( void )
     , range( 0.0f )
     , innerConeAngle( 0.0f )
     , outerConeAngle( 0.785398163f )
+    , sourceWidth( 0.0f )
+    , sourceHeight( 0.0f )
+    , sourceRadius( 0.0f )
+    , lightProfile( -1 )
+    , profileBrightness( 1.0f )
+    , lightFunctionMaterial( -1 )
 {GUCEF_TRACE;
 
     colour[ 0 ] = colour[ 1 ] = colour[ 2 ] = 1.0f;
@@ -70,7 +76,59 @@ CAssetLight::Serialize( CORE::CDataNode& node ) const
         node.SetAttribute( "innerConeAngle", innerConeAngle );
         node.SetAttribute( "outerConeAngle", outerConeAngle );
     }
+    if ( sourceWidth != 0.0f )
+        node.SetAttribute( "sourceWidth", sourceWidth );
+    if ( sourceHeight != 0.0f )
+        node.SetAttribute( "sourceHeight", sourceHeight );
+    if ( sourceRadius != 0.0f )
+        node.SetAttribute( "sourceRadius", sourceRadius );
+    if ( lightProfile >= 0 )
+    {
+        node.SetAttribute( "lightProfile", lightProfile );
+        if ( 1.0f != profileBrightness )
+            node.SetAttribute( "profileBrightness", profileBrightness );
+    }
+    if ( lightFunctionMaterial >= 0 )
+        node.SetAttribute( "lightFunctionMaterial", lightFunctionMaterial );
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetLight::Deserialize( const CORE::CDataNode& node )
+{GUCEF_TRACE;
+
+    name = node.GetAttributeValueOrChildValueByName( "name" ).AsString();
+    if ( !FromString( node.GetAttributeValueOrChildValueByName( "type" ).AsString(), type ) )
+        return false;
+    CORE::CDataNode::TVariantVector values;
+    if ( node.GetValuesOfChildByName( "colour", values ) )
+        for ( size_t i=0; i<3 && i<values.size(); ++i )
+            colour[ i ] = values[ i ].AsFloat32( colour[ i ] );
+    intensity = node.GetAttributeValueOrChildValueByName( "intensity" ).AsFloat32( intensity );
+    range = node.GetAttributeValueOrChildValueByName( "range" ).AsFloat32( range );
+    innerConeAngle = node.GetAttributeValueOrChildValueByName( "innerConeAngle" ).AsFloat32( innerConeAngle );
+    outerConeAngle = node.GetAttributeValueOrChildValueByName( "outerConeAngle" ).AsFloat32( outerConeAngle );
+    sourceWidth = node.GetAttributeValueOrChildValueByName( "sourceWidth" ).AsFloat32( 0.0f );
+    sourceHeight = node.GetAttributeValueOrChildValueByName( "sourceHeight" ).AsFloat32( 0.0f );
+    sourceRadius = node.GetAttributeValueOrChildValueByName( "sourceRadius" ).AsFloat32( 0.0f );
+    lightProfile = node.GetAttributeValueOrChildValueByName( "lightProfile" ).AsInt32( -1 );
+    profileBrightness = node.GetAttributeValueOrChildValueByName( "profileBrightness" ).AsFloat32( 1.0f );
+    lightFunctionMaterial = node.GetAttributeValueOrChildValueByName( "lightFunctionMaterial" ).AsInt32( -1 );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetLight::ScaleDistances( Float32 scale )
+{GUCEF_TRACE;
+
+    range *= scale;
+    sourceWidth *= scale;
+    sourceHeight *= scale;
+    sourceRadius *= scale;
 }
 
 /*-------------------------------------------------------------------------//

@@ -1,0 +1,267 @@
+/*
+ *  AssetConverterLib: the engine-neutral material graph (IR)
+ *
+ *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
+ *
+ *  Licensed under the Apache License, Version 2.0 (the "License");
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *    http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+
+#ifndef ASSETCONVERTERLIB_CASSETMATERIALGRAPH_H
+#define ASSETCONVERTERLIB_CASSETMATERIALGRAPH_H
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      INCLUDES                                                           //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+#ifndef GUCEF_CORE_CDATANODE_H
+#include "CDataNode.h"
+#define GUCEF_CORE_CDATANODE_H
+#endif /* GUCEF_CORE_CDATANODE_H ? */
+
+#ifndef ASSETCONVERTERLIB_MACROS_H
+#include "AssetConverterLib_macros.h"
+#define ASSETCONVERTERLIB_MACROS_H
+#endif /* ASSETCONVERTERLIB_MACROS_H ? */
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      NAMESPACE                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+namespace GUCEF {
+namespace ASSETCONVERTER {
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      CLASSES                                                            //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+/**
+ *  A material as a graph of operations that no engine owns: what the lowering of an Unreal material graph, of a Unity
+ *  Shader Graph or of the PBR values of a material makes, what the cooker writes as a ".gupmatgraph" file (the codec
+ *  is the last extension, as with every data file: CDataFileCodec) and what the runtime compiles to a shader. The CPU
+ *  evaluator (CMaterialGraphEvaluator) runs the same graph.
+ *
+ *  The file is one object:
+ *  - "format": "gupmatgraph", "version": 1, "name", "source" ("unreal", "unity" or "template"), "unitsPerMetre" (the
+ *    distance unit of the source; the evaluator and the compiler multiply the distance inputs by it and divide the
+ *    position offset outputs by it);
+ *  - "domain": surface, decal, lightFunction, postProcess, volume or ui;
+ *  - "shadingModel": defaultLit, unlit, subsurface, subsurfaceProfile, preintegratedSkin, clearCoat, twoSidedFoliage, cloth,
+ *    thinTranslucent, singleLayerWater, hair, eye or perPixel (the output shadingModelId picks the model);
+ *  - "blend": opaque, masked, translucent, additive, modulate, alphaComposite or alphaHoldout; "twoSided",
+ *    "opacityMaskClip", "ditherOpacityMask", "tangentSpaceNormal";
+ *  - "translucencyLighting": volumetricNonDirectional, volumetricDirectional, volumetricPerVertexNonDirectional,
+ *    volumetricPerVertexDirectional, surface or surfacePerPixel; "refractionMode": indexOfRefraction, pixelNormalOffset or none;
+ *  - "decal": { "blendMode", "sortOrder" };
+ *  - "parameters": [ { "name", "type" (float, float2, float3, float4 or bool), "default" } ], "textures": [ { "name", "kind"
+ *    (2d, cube or 2dArray), "default" (a resource), "srgb", "address" (two of wrap, clamp, mirror), "filter" } ],
+ *    "collections": [ { "collection" (a resource), "parameter", "type" (float or float4), "default" } ];
+ *  - "nodes": [ { "op", "in": [node ids], "width", and the attributes of the op } ]: the id of a node is its index;
+ *  - "outputs": { output name: node id }.
+ *
+ *  The nodes are in SSA form: a node has a type of one to four floats (a bool is a float of 0 or 1), the inputs are
+ *  other nodes, there is no cycle. The operands of the componentwise ops have the same width or are scalars (a scalar is
+ *  broadcast); 'swizzle' and 'append' change the width. The semantics of every op are those of CMaterialGraphEvaluator
+ *  (the arithmetic) and CMaterialGraphIntrinsics (the intrinsics); the GLSL library of the runtime implements the same.
+ *
+ *  The ops, their inputs and results:
+ *  - values: const (attribute "value": 1 to 4 floats), bool (attribute "value"), param (attribute "name": a parameter),
+ *    textureObject (attribute "texture": a texture; it only feeds the sampling ops), collectionParam (attribute "index":
+ *    an entry of "collections");
+ *  - scene inputs, no operands: texCoord (attribute "set" 0..7, float2), vertexColor (4), time (1; attribute "kind": real,
+ *    game or period with "period"), worldPosition (3; "kind": absolute, noOffsets or cameraRelative), objectPosition,
+ *    objectBounds, objectOrientation, cameraPosition, cameraVector (the unit vector to the camera), vertexNormalWS,
+ *    vertexTangentWS, pixelNormalWS, reflectionVectorWS (all 3), objectRadius (1), screenPosition (2; "kind": viewport
+ *    in 0..1 or pixel), pixelDepth (1), twoSidedSign (1: 1 front face, -1 back face), perInstanceRandom, perInstanceFade,
+ *    particleRandom, exposure (1), viewSize (2), sunDirection, sunIlluminance (3), lightVector, decalPosition (3),
+ *    particleColor (4), dynamicParameter (4; attribute "group"); with an optional float2 uv operand: sceneDepth (1),
+ *    sceneColor (3); sceneTexture (4; attribute "id", optional uv operand);
+ *  - componentwise, two operands (width of the wider): add sub mul div min max pow fmod atan2 (in: y, x) step (in: edge, x);
+ *    one operand: abs sign floor ceil frac round saturate oneMinus negate sqrt rsqrt exp exp2 log log2 sin cos tan asin
+ *    acos atan ddx ddy; three operands: clamp (x, min, max), lerp (a, b, t), smoothstep (min, max, x); remap (x, inMin,
+ *    inMax, outMin, outMax); if (a, b, greater, equal, less; attribute "threshold"): a and b are scalars;
+ *  - vectors: dot (same widths, 1), cross (3, 3), length (1), distance (same widths, 1), normalize, swizzle (attribute
+ *    "mask": one to four of x y z w 0 1 and r g b a), append (two to four floats in total), transform (3; attributes
+ *    "from" and "to": tangent, local, world, view, camera or instance; "kind": vector or position), rotateAboutAxis
+ *    (axis, angle in radians, pivot, position: 3, the offset of the position);
+ *  - textures: sample2d (textureObject, uv: float4; attribute "mip": default, bias, level or grad, with the bias or level
+ *    as third operand or the two gradients as third and fourth), sampleCube (textureObject, direction), textureSize
+ *    (textureObject: float2);
+ *  - intrinsics: noise (position, optional filter width: 1; attributes of CMaterialGraphIntrinsics::SNoiseParameters:
+ *    "function" simplex, perlinGradient, fastGradient, gradient, value or voronoi, "quality", "levels", "scale",
+ *    "turbulence", "outputMin", "outputMax", "levelScale", "tiling", "repeatSize"), unityGradientNoise (uv, scale: 1),
+ *    unitySimpleNoise (uv, scale: 1), unityVoronoi (uv, angleOffset, cellDensity: float2 of the distance and the cell
+ *    value), dither (value, pixel position: width of the value), blackBody (kelvin: 3), sphereMask (a, b, radius, hardness:
+ *    1), fresnel (exponent, baseReflect, optional normal: 1), depthFade (opacity, fade distance: 1), pom (textureObject,
+ *    uv, heightRatio, minSteps, maxSteps, referencePlane; attributes "channel" 0..3 and "outputs": uv (2),
+ *    pixelDepthOffset (1) or shadow (1)), custom (the named inputs; attributes "code", "language" hlsl, "inputNames",
+ *    "outputWidth"; the CPU cannot run it), hueShift (colour, turns: 3), colourSpace (colour: 3; attributes "from" and
+ *    "to": rgb, linear or hsv).
+ *
+ *  The outputs (all optional, see GetOutputNames()): baseColor, metallic, specular, roughness, anisotropy, emissive,
+ *  opacity, opacityMask, normal, tangent, worldPositionOffset, positionOS, subsurfaceColor, subsurfaceMask,
+ *  diffusionProfile, clearCoat, clearCoatRoughness, clearCoatNormal, ambientOcclusion, refraction, pixelDepthOffset,
+ *  shadingModelId, customData0, customData1, thickness, transmissionTint, water.scattering, water.absorption,
+ *  water.phaseG, water.colorScaleBehind, lightFunction, emissiveOnly and customizedUV0 .. customizedUV7. An output node
+ *  has the width of the output or is a scalar.
+ */
+class ASSETCONVERTERLIB_PUBLIC_CPP CAssetMaterialGraph
+{
+    public:
+
+    /** The ops; GetOpName() gives the name of the file */
+    enum EOp
+    {
+        OP_CONST = 0, OP_BOOL, OP_PARAM, OP_TEXTUREOBJECT, OP_COLLECTIONPARAM,
+        OP_TEXCOORD, OP_VERTEXCOLOR, OP_TIME, OP_WORLDPOSITION, OP_OBJECTPOSITION, OP_OBJECTBOUNDS, OP_OBJECTRADIUS,
+        OP_OBJECTORIENTATION, OP_CAMERAPOSITION, OP_CAMERAVECTOR, OP_VERTEXNORMALWS, OP_VERTEXTANGENTWS, OP_PIXELNORMALWS,
+        OP_REFLECTIONVECTORWS, OP_SCREENPOSITION, OP_PIXELDEPTH, OP_SCENEDEPTH, OP_SCENECOLOR, OP_SCENETEXTURE,
+        OP_TWOSIDEDSIGN, OP_PERINSTANCERANDOM, OP_PERINSTANCEFADE, OP_VIEWSIZE, OP_EXPOSURE, OP_SUNDIRECTION,
+        OP_SUNILLUMINANCE, OP_LIGHTVECTOR, OP_DECALPOSITION, OP_PARTICLECOLOR, OP_PARTICLERANDOM, OP_DYNAMICPARAMETER,
+        OP_ADD, OP_SUB, OP_MUL, OP_DIV, OP_MIN, OP_MAX, OP_POW, OP_FMOD, OP_ATAN2, OP_STEP,
+        OP_ABS, OP_SIGN, OP_FLOOR, OP_CEIL, OP_FRAC, OP_ROUND, OP_SATURATE, OP_ONEMINUS, OP_NEGATE, OP_SQRT, OP_RSQRT,
+        OP_EXP, OP_EXP2, OP_LOG, OP_LOG2, OP_SIN, OP_COS, OP_TAN, OP_ASIN, OP_ACOS, OP_ATAN, OP_DDX, OP_DDY,
+        OP_CLAMP, OP_LERP, OP_SMOOTHSTEP, OP_REMAP, OP_IF,
+        OP_DOT, OP_CROSS, OP_LENGTH, OP_DISTANCE, OP_NORMALIZE, OP_SWIZZLE, OP_APPEND, OP_TRANSFORM, OP_ROTATEABOUTAXIS,
+        OP_SAMPLE2D, OP_SAMPLECUBE, OP_TEXTURESIZE,
+        OP_NOISE, OP_UNITYGRADIENTNOISE, OP_UNITYSIMPLENOISE, OP_UNITYVORONOI, OP_DITHER, OP_BLACKBODY, OP_SPHEREMASK,
+        OP_FRESNEL, OP_DEPTHFADE, OP_POM, OP_CUSTOM, OP_HUESHIFT, OP_COLOURSPACE,
+
+        OP_COUNT
+    };
+
+    struct ASSETCONVERTERLIB_PUBLIC_CPP SNode
+    {
+        CORE::CString op;
+        GUCEF::vector< Int32 > in;
+        CORE::CDataNode attributes;         /**< the attributes of the op: scalars as attributes, lists as children with values */
+        UInt32 width;                       /**< the number of floats of the result, 1 .. 4 */
+
+        SNode( void );
+    };
+    typedef GUCEF::vector< SNode > TNodeVector;
+    typedef GUCEF::vector< CAssetMaterialGraph > TGraphVector;
+
+    CORE::CString name, source, domain, shadingModel, blend, translucencyLighting, refractionMode;
+    Float32 unitsPerMetre;
+    bool twoSided;
+    Float32 opacityMaskClip;
+    bool ditherOpacityMask;
+    bool tangentSpaceNormal;
+    CORE::CDataNode decal, parameters, textures, collections;   /**< the arrays of the file: array nodes of object nodes */
+    TNodeVector nodes;
+    GUCEF::map< CORE::CString, Int32 > outputs;
+
+    CAssetMaterialGraph( void );
+
+    /** The id of the op of a name; -1 for another name */
+    static Int32 FindOp( const CORE::CString& name );
+
+    /** The name of the file of an op; empty for an id that is not one */
+    static const char* GetOpName( Int32 op );
+
+    /** The names of the outputs, in a fixed order */
+    static const char* const* GetOutputNames( UInt32& count );
+
+    /** The width of the node an output takes (1 for a scalar); 0 for a name that is not an output */
+    static UInt32 GetOutputWidth( const CORE::CString& output );
+
+    /**
+     *  The width of the result of an op for operands of the given widths and the attributes of the node; 0 when the op is
+     *  unknown, the operands do not fit it (their number, or widths that are neither equal nor scalar) or the width
+     *  depends on the graph (param and collectionParam are resolved by Validate())
+     */
+    static UInt32 WidthOf( const CORE::CString& op, const GUCEF::vector< UInt32 >& inputWidths, const CORE::CDataNode& attributes );
+
+    /**
+     *  The sources of the components of a 'swizzle' mask: 0 .. 3 for x y z w (or r g b a), 4 for the constant 0 and 5 for
+     *  the constant 1. The number of components (1 to 4), or -1 for a mask that is empty, longer than four or has another character
+     */
+    static Int32 ParseSwizzle( const CORE::CString& mask, Int32 components[ 4 ] );
+
+    /** Adds a node; returns its id. The attributes are those of the op */
+    Int32 AddNode( const CORE::CString& op, const GUCEF::vector< Int32 >& in, UInt32 width, const CORE::CDataNode* nodeAttributes = GUCEF_NULL );
+
+    /** Adds a 'const' node of 1 to 4 floats */
+    Int32 AddConstant( const Float32* values, UInt32 count );
+
+    /** Adds a 'param' node of the parameter, which has to be defined (AddParameter); -1 when it is not */
+    Int32 AddParameterNode( const CORE::CString& parameterName );
+
+    /** Adds a 'textureObject' node of the texture, which has to be defined (AddTexture); -1 when it is not */
+    Int32 AddTextureNode( const CORE::CString& textureName );
+
+    /** Adds a 'collectionParam' node of the entry of "collections"; -1 for an index that is not one */
+    Int32 AddCollectionNode( UInt32 collectionIndex );
+
+    /** Defines a parameter ("float", "float2", "float3", "float4" or "bool") with its default values; false for another type or a name that is taken */
+    bool AddParameter( const CORE::CString& parameterName, const CORE::CString& type, const Float32* defaults, UInt32 count );
+
+    /** Defines a texture; false for a name that is taken */
+    bool AddTexture( const CORE::CString& textureName, const CORE::CString& kind, bool srgb );
+
+    /** Defines an entry of "collections" ("float" or "float4"); its index */
+    UInt32 AddCollection( const CORE::CString& collection, const CORE::CString& parameter, const CORE::CString& type );
+
+    /** The number of floats of a parameter; 0 when it is not defined */
+    UInt32 GetParameterWidth( const CORE::CString& parameterName ) const;
+
+    /** The number of floats of an entry of "collections" (1 or 4); 0 for an index that is not one */
+    UInt32 GetCollectionWidth( UInt32 collectionIndex ) const;
+
+    /** Whether a texture is defined */
+    bool HasTexture( const CORE::CString& textureName ) const;
+
+    /**
+     *  Checks the graph: known ops and outputs, the number and widths of the operands, the references to parameters,
+     *  textures and collections, the widths of the nodes and of the outputs, no cycle. 'problem' names the first problem.
+     */
+    bool Validate( CORE::CString& problem ) const;
+
+    /**
+     *  The nodes that 'roots' need, operands before the nodes that use them, each once. False when the graph has a cycle
+     *  or a root or operand that is not a node.
+     */
+    bool GetEvaluationOrder( const GUCEF::vector< Int32 >& roots, GUCEF::vector< Int32 >& order ) const;
+
+    /** SHA-256 (hex) of the canonical JSON of the graph without its name: graphs that render the same share it */
+    CORE::CString GetHash( void ) const;
+
+    bool Serialize( CORE::CDataNode& node ) const;
+
+    /** Reads what Serialize() writes; a width that is not in the file is worked out. False for a file that is not a gupmatgraph or cannot be read */
+    bool Deserialize( const CORE::CDataNode& node );
+
+    private:
+
+    bool SerializeGraph( CORE::CDataNode& node, bool withName ) const;
+    bool ResolveWidths( void );
+};
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      NAMESPACE                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+}; /* namespace ASSETCONVERTER */
+}; /* namespace GUCEF */
+
+/*-------------------------------------------------------------------------*/
+
+#endif /* ASSETCONVERTERLIB_CASSETMATERIALGRAPH_H ? */

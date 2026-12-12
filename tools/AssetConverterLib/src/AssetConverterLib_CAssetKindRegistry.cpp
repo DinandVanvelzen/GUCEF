@@ -50,10 +50,14 @@ namespace {
 
 /** Adds the extensions (a null terminated list) as declarations of one kind */
 void
-AddList( TAssetFileKindVector& kinds, EAssetKind kind, const char* const* extensions )
+AddList( TAssetFileKindVector& kinds, EAssetKind kind, const char* const* extensions, bool isFollowedByCodec = false )
 {
     for ( ; GUCEF_NULL != *extensions; ++extensions )
-        kinds.push_back( CAssetFileKind( *extensions, kind ) );
+    {
+        CAssetFileKind entry( *extensions, kind );
+        entry.isFollowedByCodec = isFollowedByCodec;
+        kinds.push_back( entry );
+    }
 }
 
 }
@@ -97,6 +101,10 @@ CAssetKindRegistry::RegisterBuiltIns( void )
     static const char* const audioEffect[] = { "gupafx", GUCEF_NULL };
     static const char* const specialEffect[] = { "gupsfx", GUCEF_NULL };
     static const char* const sockets[] = { "sockets.json", GUCEF_NULL };
+    static const char* const dataObject[] = { "gupassetdata", GUCEF_NULL };
+    static const char* const inputBindings[] = { "gupinput", GUCEF_NULL };
+    static const char* const behaviorTree[] = { "gupbt", "gupbb", "gupeqs", GUCEF_NULL };
+    static const char* const uiLayout[] = { "guilayout", GUCEF_NULL };
     static const char* const animation[] = { "bvh", "anim", GUCEF_NULL };
     static const char* const shader[] = { "shader", "glsl", "hlsl", "vert", "frag", "wgsl", "spv", "cginc", "gdshader", GUCEF_NULL };
     static const char* const prefab[] = { "prefab", "tscn", GUCEF_NULL };
@@ -118,6 +126,11 @@ CAssetKindRegistry::RegisterBuiltIns( void )
     AddList( kinds, ASSETKIND_SOCKETS, sockets );
     AddList( kinds, ASSETKIND_AUDIO_EFFECT, audioEffect );
     AddList( kinds, ASSETKIND_SPECIAL_EFFECT, specialEffect );
+    // the files of the form "<name>.<kind>.<codec>": the kind is the first extension, the codec the last one
+    AddList( kinds, ASSETKIND_DATA_OBJECT, dataObject, true );
+    AddList( kinds, ASSETKIND_INPUT_BINDINGS, inputBindings, true );
+    AddList( kinds, ASSETKIND_BEHAVIOR_TREE, behaviorTree, true );
+    AddList( kinds, ASSETKIND_UI_LAYOUT, uiLayout, true );
     AddList( kinds, ASSETKIND_ANIMATION, animation );
     AddList( kinds, ASSETKIND_SHADER, shader );
     AddList( kinds, ASSETKIND_PREFAB, prefab );
@@ -250,6 +263,16 @@ CAssetKindRegistry::GetKindOfPath( const CORE::CString& path ) const
             const CAssetFileKind* entry = Find( name.SubstrFromRange( i+1, name.Length() ) );
             if ( GUCEF_NULL != entry )
                 return entry->kind;
+
+            // "<name>.<kind>.<codec>": the first extension names the kind and the last one, the only one after it, is the codec
+            const CORE::CString rest = name.SubstrFromRange( i+1, name.Length() );
+            const Int32 next = rest.HasChar( '.', true );
+            if ( next > 0 && (UInt32) next+1 < rest.Length() && next == rest.HasChar( '.', false ) )
+            {
+                entry = Find( rest.SubstrFromRange( 0, (UInt32) next ) );
+                if ( GUCEF_NULL != entry && entry->isFollowedByCodec )
+                    return entry->kind;
+            }
         }
     }
     return GetKindOfExtension( GetExtensionOfPath( path ) );
@@ -368,7 +391,8 @@ const SKindNames KindNames[ ASSETKIND_COUNT ] =
     { "shader", "Shader" }, { "prefab", "Prefab" }, { "audio", "Audio" }, { "font", "Font" }, { "document", "Document" },
     { "data", "Data" }, { "package", "Package" }, { "metadata", "Metadata" },
     { "effect", "Effect" }, { "sockets", "Sockets" },
-    { "audioeffect", "Audio effect" }, { "specialeffect", "Special effect" }
+    { "audioeffect", "Audio effect" }, { "specialeffect", "Special effect" },
+    { "dataobject", "Data object" }, { "inputbindings", "Input bindings" }, { "behaviortree", "Behaviour tree" }, { "uilayout", "UI layout" }
 };
 
 }

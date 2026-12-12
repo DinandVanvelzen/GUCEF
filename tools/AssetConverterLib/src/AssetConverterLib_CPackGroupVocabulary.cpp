@@ -150,6 +150,10 @@ CPackGroupVocabulary::GetGroupOfKind( EAssetKind kind )
         case ASSETKIND_FONT:        return Fonts;
         case ASSETKIND_DOCUMENT:    return Other;
         case ASSETKIND_DATA:        return Other;
+        case ASSETKIND_DATA_OBJECT:    return Other;
+        case ASSETKIND_INPUT_BINDINGS: return Other;
+        case ASSETKIND_BEHAVIOR_TREE:  return Other;
+        case ASSETKIND_UI_LAYOUT:      return Other;
         case ASSETKIND_PACKAGE:     return Packages;
         case ASSETKIND_OTHER:       return Other;
         default:                    return CORE::CString::Empty;

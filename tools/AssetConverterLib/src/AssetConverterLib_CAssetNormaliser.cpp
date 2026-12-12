@@ -47,6 +47,11 @@
 #define ASSETCONVERTERLIB_CCONVERSIONREPORT_H
 #endif /* ASSETCONVERTERLIB_CCONVERSIONREPORT_H ? */
 
+#ifndef ASSETCONVERTERLIB_CASSETMORPHWEIGHTBINDER_H
+#include "AssetConverterLib_CAssetMorphWeightBinder.h"
+#define ASSETCONVERTERLIB_CASSETMORPHWEIGHTBINDER_H
+#endif /* ASSETCONVERTERLIB_CASSETMORPHWEIGHTBINDER_H ? */
+
 #include "AssetConverterLib_CAssetNormaliser.h"
 
 /*-------------------------------------------------------------------------//
@@ -159,6 +164,10 @@ CAssetNormaliser::ConvertCoordinateSystem( CAssetScene& scene, const MATH::CCoor
         }
     }
 
+    // the sockets: relative to their node, converted like the local transform of a child node
+    for ( size_t k=0; k<scene.sockets.size(); ++k )
+        scene.sockets[ k ].SetTransform( source.ConvertTransform( target, scene.sockets[ k ].GetTransform() ) );
+
     // the geometry
     for ( size_t m=0; m<scene.meshes.size(); ++m )
     {
@@ -215,13 +224,42 @@ CAssetNormaliser::ConvertCoordinateSystem( CAssetScene& scene, const MATH::CCoor
         }
     }
 
-    // ranges of lights are distances
+    // ranges and source sizes of lights are distances
     for ( size_t l=0; l<scene.lights.size(); ++l )
-        scene.lights[ l ].range *= conversion.scale;
+        scene.lights[ l ].ScaleDistances( conversion.scale );
 
     // particle systems: their vectors, shape and distances
     for ( size_t p=0; p<scene.particleSystems.size(); ++p )
         scene.particleSystems[ p ].ConvertSpace( conversion.p, conversion.scale, conversion.determinant );
+
+    // terrains: their axes, spacing, heights and the repeat lengths of the layers
+    for ( size_t t=0; t<scene.terrains.size(); ++t )
+        scene.terrains[ t ].ConvertSpace( conversion.p, conversion.scale );
+
+    // foliage: the lengths and densities of the placement rules, the transforms and distances of the instance batches
+    for ( size_t f=0; f<scene.foliageTypes.size(); ++f )
+        scene.foliageTypes[ f ].ConvertSpace( conversion.scale );
+    for ( size_t g=0; g<scene.grassTypes.size(); ++g )
+        scene.grassTypes[ g ].ConvertSpace( conversion.scale );
+    for ( size_t b=0; b<scene.instanceBatches.size(); ++b )
+        scene.instanceBatches[ b ].ConvertSpace( conversion.p, conversion.scale, conversion.determinant );
+
+    // decals and look volumes: their sizes and distances are lengths along the semantic axes of their node; the sky and
+    // the fog of the environment are in metres already
+    for ( size_t d=0; d<scene.decals.size(); ++d )
+        scene.decals[ d ].ScaleDistances( conversion.scale );
+    for ( size_t v=0; v<scene.lookVolumes.size(); ++v )
+        scene.lookVolumes[ v ].ScaleDistances( conversion.scale );
+
+    // cloth simulations, hair and facial rigs: positions, widths and distances scale and swizzle with the axes; the
+    // coordinates that are not lengths (root UVs, barycentrics, the weights) stay. A rig that cannot be converted
+    // completely is marked in its extras and reported by Normalise()
+    for ( size_t c=0; c<scene.cloths.size(); ++c )
+        scene.cloths[ c ].ConvertSpace( conversion.p, conversion.scale, conversion.determinant );
+    for ( size_t g=0; g<scene.grooms.size(); ++g )
+        scene.grooms[ g ].ConvertSpace( conversion.p, conversion.scale );
+    for ( size_t r=0; r<scene.rigLogics.size(); ++r )
+        scene.rigLogics[ r ].ConvertSpace( conversion.p, conversion.scale, conversion.determinant );
 
     // audio effects: every distance of the graph (attenuation nodes, distance crossfades), and the attenuation of the
     // definition when it plays in the world. A 2D effect has the attenuation of the defaults, which is in meters
@@ -301,6 +339,10 @@ CAssetNormaliser::Normalise( CAssetScene& scene, CConversionReport& report )
     }
     scene.coordinateSystem = target;
 
+    for ( size_t r=0; r<scene.rigLogics.size(); ++r )
+        if ( scene.rigLogics[ r ].extras.GetAttributeValueOrChildValueByName( "spaceConversionIncomplete" ).AsBool( false ) )
+            report.AddWarning( source, "rigLogics", "rig logic \"" + scene.rigLogics[ r ].name + "\": joint outputs split over groups were not converted to the axes of " + target.ToString() );
+
     UInt32 flipped = 0;
     if ( NORMALMAPCONVENTION_DIRECTX == scene.normalMapConvention )
     {
@@ -310,6 +352,8 @@ CAssetNormaliser::Normalise( CAssetScene& scene, CConversionReport& report )
             report.AddInfo( source, "normal maps", "the green channel of " + CORE::UInt32ToString( flipped ) + " DirectX normal map(s) is flipped" );
     }
     scene.normalisation.SetAttribute( "normalMapsFlipped", flipped );
+
+    CAssetMorphWeightBinder::Bind( scene, &report );
     return true;
 }
 

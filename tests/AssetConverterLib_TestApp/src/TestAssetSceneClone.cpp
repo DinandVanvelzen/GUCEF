@@ -1,0 +1,216 @@
+/*
+ *  AssetConverterLib_TestApp: Tests of cloning and re-parenting of subtrees of a scene
+ *
+ *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
+ *
+ *  Licensed under the Apache License, Version 2.0 (the "License");
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *    http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      INCLUDES                                                           //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+#ifndef GUCEF_TEST_FRAMEWORK_H
+#include "gucef_test_framework.h"
+#define GUCEF_TEST_FRAMEWORK_H
+#endif /* GUCEF_TEST_FRAMEWORK_H ? */
+
+#include "TestAssetConverterSupport.h"
+#include "TestAssetSceneClone.h"
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      NAMESPACE                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+using namespace GUCEF;
+using namespace GUCEF::ASSETCONVERTER;
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      UTILITIES                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+#define ERRORHERE       GUCEF_TESTFW_ERRORHERE
+#define ASSERT_TRUE(t)  GUCEF_TESTFW_ASSERT_TRUE(t)
+#define ASSERT_FALSE(t) GUCEF_TESTFW_ASSERT_FALSE(t)
+
+namespace {
+
+/**
+ *  Root(0), Other(1) and Holder(2) under the root, below Holder: Lod0(3), Lod1(4) and Lamp(5), a LOD group over 3 and 4,
+ *  a box collider on Holder, meshes 0 and 1 on the LOD nodes, light 0 on Lamp, extras on Holder
+ */
+void
+BuildHolderScene( CAssetScene& scene )
+{
+    scene.AddNode( "Root" );
+    scene.AddNode( "Other", 0 );
+    const UInt32 holder = scene.AddNode( "Holder", 0 );
+    const UInt32 lod0 = scene.AddNode( "Lod0", holder );
+    const UInt32 lod1 = scene.AddNode( "Lod1", holder );
+    const UInt32 lamp = scene.AddNode( "Lamp", holder );
+    scene.meshes.push_back( CAssetMesh() );
+    scene.meshes.push_back( CAssetMesh() );
+    scene.lights.push_back( CAssetLight() );
+    scene.nodes[ lod0 ].mesh = 0;
+    scene.nodes[ lod1 ].mesh = 1;
+    scene.nodes[ lamp ].light = 0;
+    scene.nodes[ lamp ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 1.0f, 2.0f, 3.0f );
+    CAssetLodGroup group;
+    group.name = "Group";
+    group.AddLevel( lod0, 0.5f );
+    group.AddLevel( lod1, 0.1f );
+    scene.lodGroups.push_back( group );
+    scene.nodes[ lod0 ].lodGroup = 0;
+    scene.nodes[ lod1 ].lodGroup = 0;
+    CAssetCollider collider;
+    collider.shape = COLLIDERSHAPE_BOX;
+    collider.halfExtents[ 0 ] = 1.0f; collider.halfExtents[ 1 ] = 2.0f; collider.halfExtents[ 2 ] = 3.0f;
+    scene.nodes[ holder ].colliders.push_back( collider );
+    scene.nodes[ holder ].extras.SetAttribute( "unrealName", "Holder_C_1" );
+}
+
+}
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      IMPLEMENTATION                                                     //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+void
+PerformAssetSceneCloneTests( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "SceneClone: a holder with two LOD children, a LOD group, a collider and a light is copied as three new nodes and a new group" )
+    try
+    {
+        CAssetScene scene;
+        BuildHolderScene( scene );
+        const size_t nodeCount = scene.nodes.size();
+        UInt32 copy = 0;
+        ASSERT_TRUE( scene.CloneSubtree( 2, 0, copy ) );
+        ASSERT_TRUE( nodeCount + 4 == scene.nodes.size() && nodeCount == copy );
+
+        // the copy of the holder is a new child of the root, its children follow in order
+        ASSERT_TRUE( "Holder" == scene.nodes[ copy ].name && 0 == scene.nodes[ copy ].parent && 3 == scene.nodes[ 0 ].children.size() && copy == scene.nodes[ 0 ].children[ 2 ] );
+        ASSERT_TRUE( 3 == scene.nodes[ copy ].children.size() );
+        const UInt32 copyLod0 = scene.nodes[ copy ].children[ 0 ];
+        const UInt32 copyLod1 = scene.nodes[ copy ].children[ 1 ];
+        const UInt32 copyLamp = scene.nodes[ copy ].children[ 2 ];
+        ASSERT_TRUE( "Lod0" == scene.nodes[ copyLod0 ].name && "Lod1" == scene.nodes[ copyLod1 ].name && "Lamp" == scene.nodes[ copyLamp ].name );
+        ASSERT_TRUE( (Int32) copy == scene.nodes[ copyLod0 ].parent && (Int32) copy == scene.nodes[ copyLamp ].parent );
+        ASSERT_TRUE( copyLod0 > copy && copyLod1 > copyLod0 && copyLamp > copyLod1 );
+
+        // meshes and the light are shared, the transform is copied
+        ASSERT_TRUE( 0 == scene.nodes[ copyLod0 ].mesh && 1 == scene.nodes[ copyLod1 ].mesh && 2 == scene.meshes.size() );
+        ASSERT_TRUE( 0 == scene.nodes[ copyLamp ].light && 1 == scene.lights.size() );
+        ASSERT_TRUE( Near( 2.0f, scene.nodes[ copyLamp ].transform.position.y ) && Near( 3.0f, scene.nodes[ copyLamp ].transform.position.z ) );
+
+        // a new LOD group over the new LOD nodes
+        ASSERT_TRUE( 2 == scene.lodGroups.size() );
+        const Int32 newGroup = scene.nodes[ copyLod0 ].lodGroup;
+        ASSERT_TRUE( 1 == newGroup && newGroup == scene.nodes[ copyLod1 ].lodGroup );
+        ASSERT_TRUE( 2 == scene.lodGroups[ newGroup ].levels.size() );
+        ASSERT_TRUE( copyLod0 == scene.lodGroups[ newGroup ].levels[ 0 ].node && copyLod1 == scene.lodGroups[ newGroup ].levels[ 1 ].node );
+        ASSERT_TRUE( Near( 0.5f, scene.lodGroups[ newGroup ].levels[ 0 ].screenRelativeHeight ) && Near( 0.1f, scene.lodGroups[ newGroup ].levels[ 1 ].screenRelativeHeight ) );
+
+        // collider and extras are copied
+        ASSERT_TRUE( 1 == scene.nodes[ copy ].colliders.size() && COLLIDERSHAPE_BOX == scene.nodes[ copy ].colliders[ 0 ].shape && Near( 3.0f, scene.nodes[ copy ].colliders[ 0 ].halfExtents[ 2 ] ) );
+        ASSERT_TRUE( "Holder_C_1" == scene.nodes[ copy ].extras.GetAttributeValueOrChildValueByName( "unrealName" ).AsString() );
+
+        // the source subtree is unchanged
+        ASSERT_TRUE( 3 == scene.nodes[ 2 ].children.size() && 3 == scene.nodes[ 2 ].children[ 0 ] && 0 == scene.nodes[ 3 ].lodGroup );
+        ASSERT_TRUE( 3 == scene.lodGroups[ 0 ].levels[ 0 ].node && 4 == scene.lodGroups[ 0 ].levels[ 1 ].node );
+        ASSERT_TRUE( 1 == scene.nodes[ 2 ].colliders.size() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "SceneClone: cloning under -1 adds a root node, a subtree with a skin is refused and leaves the scene unchanged" )
+    try
+    {
+        CAssetScene scene;
+        BuildHolderScene( scene );
+        UInt32 copy = 0;
+        ASSERT_TRUE( scene.CloneSubtree( 2, -1, copy ) );
+        ASSERT_TRUE( 2 == scene.rootNodes.size() );
+        ASSERT_TRUE( scene.rootNodes.back() == copy && -1 == scene.nodes[ copy ].parent );
+
+        CAssetScene skinned;
+        BuildHolderScene( skinned );
+        skinned.skins.push_back( CAssetSkin() );
+        skinned.nodes[ 4 ].skin = 0;
+        const size_t nodeCount = skinned.nodes.size();
+        const size_t rootCount = skinned.rootNodes.size();
+        const size_t childCount = skinned.nodes[ 0 ].children.size();
+        copy = 77;
+        ASSERT_FALSE( skinned.CloneSubtree( 2, 0, copy ) );
+        ASSERT_TRUE( 77 == copy && nodeCount == skinned.nodes.size() && rootCount == skinned.rootNodes.size() );
+        ASSERT_TRUE( childCount == skinned.nodes[ 0 ].children.size() && 1 == skinned.lodGroups.size() );
+
+        // a node or a parent that does not exist is refused too
+        ASSERT_FALSE( scene.CloneSubtree( 99, 0, copy ) );
+        ASSERT_FALSE( scene.CloneSubtree( 2, 99, copy ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "SceneClone: SetParent moves a root node under another node and back to the root" )
+    try
+    {
+        CAssetScene scene;
+        const UInt32 a = scene.AddNode( "A" );
+        const UInt32 b = scene.AddNode( "B" );
+        const UInt32 c = scene.AddNode( "C", a );
+        ASSERT_TRUE( 2 == scene.rootNodes.size() );
+
+        scene.SetParent( b, (Int32) a );
+        ASSERT_TRUE( 1 == scene.rootNodes.size() && a == scene.rootNodes[ 0 ] );
+        ASSERT_TRUE( (Int32) a == scene.nodes[ b ].parent && 2 == scene.nodes[ a ].children.size() );
+        ASSERT_TRUE( c == scene.nodes[ a ].children[ 0 ] && b == scene.nodes[ a ].children[ 1 ] );
+
+        scene.SetParent( c, (Int32) b );
+        ASSERT_TRUE( 1 == scene.nodes[ a ].children.size() && b == scene.nodes[ a ].children[ 0 ] );
+        ASSERT_TRUE( 1 == scene.nodes[ b ].children.size() && c == scene.nodes[ b ].children[ 0 ] && (Int32) b == scene.nodes[ c ].parent );
+
+        scene.SetParent( b, -1 );
+        ASSERT_TRUE( 2 == scene.rootNodes.size() && b == scene.rootNodes[ 1 ] && -1 == scene.nodes[ b ].parent );
+        ASSERT_TRUE( scene.nodes[ a ].children.empty() );
+        ASSERT_TRUE( scene.IsInSubtree( c, b ) );
+
+        // under a node of its own subtree, or a node that does not exist: unchanged
+        scene.SetParent( b, (Int32) c );
+        ASSERT_TRUE( -1 == scene.nodes[ b ].parent && 2 == scene.rootNodes.size() );
+        scene.SetParent( b, 99 );
+        ASSERT_TRUE( -1 == scene.nodes[ b ].parent && 2 == scene.rootNodes.size() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/

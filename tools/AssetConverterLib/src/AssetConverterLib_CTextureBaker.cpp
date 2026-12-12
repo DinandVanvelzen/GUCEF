@@ -500,6 +500,28 @@ CTextureBaker::Bake( CAssetTexture& texture, CConversionReport& report )
 {GUCEF_TRACE;
 
     static const CORE::CString source = "TextureBaker";
+    if ( TEXTURESHAPE_CUBE == texture.shape )
+    {
+        // the importer wrote the faces; they are read as they are
+        for ( size_t i=0; i<texture.faceFiles.size(); ++i )
+        {
+            if ( CContentHash::HashFile( texture.faceFiles[ i ] ).IsNULLOrEmpty() )
+            {
+                texture.missing = true;
+                report.AddError( source, texture.name, "the face " + texture.faceFiles[ i ] + " of the cube texture cannot be read" );
+                return false;
+            }
+        }
+        if ( !texture.IsCube() )
+        {
+            texture.missing = true;
+            report.AddError( source, texture.name, "the cube texture has " + CORE::UInt32ToString( (UInt32) texture.faceFiles.size() ) + " faces instead of 6" );
+            return false;
+        }
+        texture.width = texture.faceSize;
+        texture.height = texture.faceSize;
+        return true;
+    }
     if ( texture.sources.empty() )
     {
         texture.missing = true;

@@ -206,6 +206,8 @@ PerformAssetConverterParticleTests( void )
     GUCEF_TESTFW_TESTCASE( "Particle system: every group survives the sidecar, through canonical JSON, with the node it is attached to" )
     try
     {
+        TParticleBlendMode softMode = PARTICLEBLEND_ALPHA;
+        ASSERT_TRUE( "softAdditive" == ToString( PARTICLEBLEND_SOFTADDITIVE ) && FromString( "softAdditive", softMode ) && PARTICLEBLEND_SOFTADDITIVE == softMode );
         CAssetScene scene;
         const UInt32 root = scene.AddNode( "Root" );
         const UInt32 fire = scene.AddNode( "Fire", (Int32) root );

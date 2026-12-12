@@ -45,6 +45,7 @@ CAssetAnimationChannel::CAssetAnimationChannel( void )
     , interpolation( ANIMATIONINTERPOLATION_LINEAR )
     , times()
     , values()
+    , targetNames()
 {GUCEF_TRACE;
 
 }
@@ -64,6 +65,8 @@ CAssetAnimationChannel::GetComponentCount( void ) const
             return 4;
         default:
         {
+            if ( !targetNames.empty() )
+                return (UInt32) targetNames.size();
             if ( times.empty() )
                 return 0;
             const UInt32 perKey = (UInt32) ( values.size() / times.size() );

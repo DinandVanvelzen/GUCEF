@@ -77,6 +77,10 @@ class CConversionReport;
  *  of the mapping, a muscle space clip those of the humanoid profile for its name). They are in the clip file info and, as "tags", in the facts of the clip. Without a mapping no
  *  profile is known and a clip gets none.
  *
+ *  The sockets of the scene (CAssetSocket) that hang below a joint of a skeleton are written as an ANIMATION::CSocketSet
+ *  "<stem>.sockets.json" (further skeletons "<stem>.<skin>.sockets.json"), with the skeleton file as its reference; the
+ *  facts of the skeleton have "sockets" (the count) and "socketsFile".
+ *
  *  The facts go into CAssetScene::rig as "animation": { "skeletons": [..], "clips": [..] }, which the sidecar carries
  *  and from which the pack index makes its "animation-clip" resources. The mapping files of the asset are
  *  dependencies of the import.
@@ -92,7 +96,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetAnimationExporter
     static const CORE::CString FactsName;           /**< "animation": the member of CAssetScene::rig and of "rig" in the sidecar */
     static const CORE::CString SkeletonSuffix;      /**< ".gucskel.json" */
     static const CORE::CString ClipFolderSuffix;    /**< ".clips" */
-    static const UInt32 Version = 3;
+    static const UInt32 Version = 4;
 
     struct ASSETCONVERTERLIB_PUBLIC_CPP SSettings
     {

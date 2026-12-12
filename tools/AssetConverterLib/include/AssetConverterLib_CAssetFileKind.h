@@ -81,6 +81,12 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetFileKind
     CORE::CString::StringVector ownerExtensions;
     /** Who declared it: "builtin", or the plugin; set by the kind registry */
     CORE::CString source;
+    /**
+     *  The extension is the first extension of "<name>.<extension>.<codec>": the codec (the data store codec of the last
+     *  extension, "json", "dnc", ...) is not part of the declaration. A path with such an extension followed by another
+     *  one is of this kind whatever the codec, as is a path that ends in the extension itself.
+     */
+    bool isFollowedByCodec;
 };
 
 /*-------------------------------------------------------------------------*/

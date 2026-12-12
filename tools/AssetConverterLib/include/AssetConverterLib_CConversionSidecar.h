@@ -70,11 +70,29 @@ class CAssetPackContext;
  *  - "normalisation": what the normalisation did;
  *  - "materials": the resolved values with the source material (shader and every original property);
  *  - "textures": sources (paths in the pack), operation chains and baked files (relative to the intermediate);
- *  - "lights", "colliders" (per node), "lodGroups", "prefabs" with the overrides of nested instances, "extras";
+ *  - "environment" (only when the asset has one): the CAssetEnvironment, with "sunNodeName" next to "sunNode";
+ *  - "lights" (rect lights with their sizes), "colliders" (per node), "lodGroups", "prefabs" with the overrides of nested instances, "extras";
  *  - "hiddenFaceSets" (only when the asset has them): every CAssetHiddenFaceSet; the glTF primitives name their sets in
  *    the extras ("gucefHiddenBy");
  *  - "particles" (only when the asset has particle systems): every CAssetParticleSystem with "node" and "nodeIndex",
  *    the node it is attached to (the glTF node has "gucefParticleSystem" with the index into this list in its extras);
+ *  - "terrains" (only when the asset has terrains): every CAssetTerrain with "node" and "nodeIndex", the node it is attached
+ *    to (the glTF node has "gucefTerrain" with the index into this list in its extras); each layer has "materialName";
+ *  - "foliageTypes", "grassTypes" (only when the asset has them): every CAssetFoliageType and CAssetGrassType, in the order
+ *    of the scene (CAssetInstanceBatch::foliageType indexes "foliageTypes");
+ *  - "dataObjects" (only when the asset has them): every CAssetDataObject, in the order of the scene, the targets of
+ *    their references as paths in the pack;
+ *  - "instanceBatches" (only when the asset has them): the metadata of every CAssetInstanceBatch (not its transforms:
+ *    those are in the buffer of the glTF, in the node extension GUCEF_instance_batch with the index into this list) with
+ *    "count" and "nodeName" next to "node";
+ *  - "decals" (only when the asset has them): every CAssetDecal, in the order of the scene (the glTF node extension
+ *    GUCEF_decal and CAssetNode::decal hold the index into this list), with "materialName" next to "material";
+ *  - "subsurfaceProfiles", "lightProfiles", "parameterCollections", "curves" (each only when the asset has them): every
+ *    CAssetSubsurfaceProfile, CAssetLightProfile, CAssetParameterCollection and CAssetCurve in the order of the scene
+ *    (the extension GUCEF_materials_shading and CAssetLight::lightProfile hold the index into these lists); a light with a light
+ *    function material has "lightFunctionMaterialName" next to "lightFunctionMaterial" in "lights";
+ *  - "lookVolumes" (only when the asset has them): every CAssetLookVolume with "nodeName" next to "node";
+ *  - "animationGraphs" (only when the asset has them): the facts of every CAssetAnimationGraph;
  *  - "audioEffects" and "soundEmitters" (only when the asset has them): every CAssetAudioEffect and CAssetSoundEmitter
  *    (the emitters with "node" as index and "nodeName", "particleSystem" as index into "particles");
  *  - "lossySteps": every approximation and skipped item of the report of the asset;
@@ -109,6 +127,57 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CConversionSidecar
     static bool ReadParticleSystems( const CORE::CDataNode& sidecar                            ,
                                      GUCEF::vector< CAssetParticleSystem >& systems             ,
                                      GUCEF::vector< Int32 >& nodes                              );
+
+    /**
+     *  Reads the "lights" list of a sidecar (in the order of the glTF lights). The sidecar keeps the light types glTF has
+     *  no place for (rect) and the sizes of the sources. False when an entry cannot be read; a sidecar without the list
+     *  gives an empty result.
+     */
+    static bool ReadLights( const CORE::CDataNode& sidecar, GUCEF::vector< CAssetLight >& lights );
+
+    /** Reads the "environment" entry of a sidecar; a sidecar without it gives an empty environment. False when it cannot be read */
+    static bool ReadEnvironment( const CORE::CDataNode& sidecar, CAssetEnvironment& environment );
+
+    /**
+     *  Reads the "terrains" list of a sidecar into 'terrains' (in the order of the list, so the indices are those of the
+     *  glTF node extras). 'nodes' receives the node index of each terrain (-1 when it has none). False when an entry
+     *  cannot be read; a sidecar without the list gives an empty result.
+     */
+    static bool ReadTerrains( const CORE::CDataNode& sidecar                    ,
+                              GUCEF::vector< CAssetTerrain >& terrains          ,
+                              GUCEF::vector< Int32 >& nodes                     );
+
+    /**
+     *  Reads the "foliageTypes" and "grassTypes" lists of a sidecar (in the order of the lists, so the indices of
+     *  CAssetInstanceBatch::foliageType hold). False when an entry cannot be read; a sidecar without the lists gives
+     *  empty results.
+     */
+    static bool ReadFoliageTypes( const CORE::CDataNode& sidecar                         ,
+                                  CAssetFoliageType::TFoliageTypeVector& types           ,
+                                  CAssetGrassType::TGrassTypeVector& grassTypes          );
+
+    /** Reads the "dataObjects" list of a sidecar (in the order of the list); a sidecar without it gives an empty result. False when an entry cannot be read */
+    static bool ReadDataObjects( const CORE::CDataNode& sidecar, CAssetDataObject::TDataObjectVector& objects );
+
+    /**
+     *  Reads the "instanceBatches" list of a sidecar: the metadata of every batch, without its transforms (in the order
+     *  of the list, so the indices are those of the glTF node extension). False when an entry cannot be read; a sidecar
+     *  without the list gives an empty result.
+     */
+    static bool ReadInstanceBatches( const CORE::CDataNode& sidecar                      ,
+                                     CAssetInstanceBatch::TInstanceBatchVector& batches  );
+
+    /** Reads the "decals" list of a sidecar (in the order of the list, so the indices are those of the glTF node extension); a sidecar without it gives an empty result. False when an entry cannot be read */
+    static bool ReadDecals( const CORE::CDataNode& sidecar, CAssetDecal::TDecalVector& decals );
+
+    /** Reads the "subsurfaceProfiles", "lightProfiles", "parameterCollections" and "curves" lists of a sidecar; a sidecar without the list gives an empty result. False when an entry cannot be read */
+    static bool ReadSubsurfaceProfiles( const CORE::CDataNode& sidecar, GUCEF::vector< CAssetSubsurfaceProfile >& profiles );
+    static bool ReadLightProfiles( const CORE::CDataNode& sidecar, GUCEF::vector< CAssetLightProfile >& profiles );
+    static bool ReadParameterCollections( const CORE::CDataNode& sidecar, GUCEF::vector< CAssetParameterCollection >& collections );
+    static bool ReadCurves( const CORE::CDataNode& sidecar, GUCEF::vector< CAssetCurve >& curves );
+
+    /** Reads the "lookVolumes" list of a sidecar (the node index in 'node'); a sidecar without it gives an empty result. False when an entry cannot be read */
+    static bool ReadLookVolumes( const CORE::CDataNode& sidecar, CAssetLookVolume::TLookVolumeVector& volumes );
 
     /** Reads the "audioEffects" list of a sidecar; a sidecar without it gives an empty result. False when an entry cannot be read */
     static bool ReadAudioEffects( const CORE::CDataNode& sidecar, CAssetAudioEffect::TAudioEffectVector& effects );

@@ -40,6 +40,11 @@
 #define ASSETCONVERTERLIB_CASSETTEXTUREREFERENCE_H
 #endif /* ASSETCONVERTERLIB_CASSETTEXTUREREFERENCE_H ? */
 
+#ifndef ASSETCONVERTERLIB_CASSETDECAL_H
+#include "AssetConverterLib_CAssetDecal.h"
+#define ASSETCONVERTERLIB_CASSETDECAL_H
+#endif /* ASSETCONVERTERLIB_CASSETDECAL_H ? */
+
 #ifndef ASSETCONVERTERLIB_CSOURCEMATERIAL_H
 #include "AssetConverterLib_CSourceMaterial.h"
 #define ASSETCONVERTERLIB_CSOURCEMATERIAL_H
@@ -71,6 +76,22 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetMaterial
 {
     public:
 
+    /** What the material is for: the surface of a mesh, or the paint of a decal that is projected onto surfaces */
+    enum EDomain
+    {
+        DOMAIN_SURFACE = 0,
+        DOMAIN_DECAL
+    };
+
+    /** How a decal material combines with the surface under it */
+    enum EDecalBlend
+    {
+        DECALBLEND_TRANSLUCENT = 0,     /**< replaces the affected properties by its own, weighted by its alpha */
+        DECALBLEND_STAIN,               /**< multiplies the base colour of the surface */
+        DECALBLEND_EMISSIVE,            /**< adds light */
+        DECALBLEND_ALPHACOMPOSITE       /**< like translucent with a premultiplied alpha */
+    };
+
     CORE::CString name;
     Float32 baseColorFactor[ 4 ];
     CAssetTextureReference baseColorTexture;
@@ -86,10 +107,20 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetMaterial
     Float32 alphaCutoff;
     bool doubleSided;
     bool unlit;
+    EDomain domain;
+    EDecalBlend decalBlend;                            /**< decal materials */
+    UInt32 decalAffects;                               /**< decal materials: the CAssetDecal::EAffects bits of the properties the decal changes */
+    Float32 emissiveExposureWeight;                    /**< 0..1: how much the exposure applies to the emissive light (1: like everything else) */
     CORE::CDataNode extensions;                         /**< by extension name: an object node */
     CSourceMaterial source;
 
     CAssetMaterial( void );
+
+    /** The name of the decal blend that the sidecar and the glTF extras use: "translucent", "stain", "emissive" or "alphaComposite" */
+    static const char* GetDecalBlendName( EDecalBlend blend );
+
+    /** The decal blend of a name that GetDecalBlendName() gives; false (and 'blend' unchanged) for another name */
+    static bool FindDecalBlend( const CORE::CString& name, EDecalBlend& blend );
 
     /** Whether the two render the same: every resolved value, texture and extension; the names and the sources are not compared */
     bool HasSameAppearance( const CAssetMaterial& other ) const;

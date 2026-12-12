@@ -52,6 +52,19 @@
 #include "TestAssetConverterSkinWeights.h"
 #include "TestAssetConverterRigQuality.h"
 #include "TestAssetConverterAnimation.h"
+#include "TestAssetConverterCubeTexture.h"
+#include "TestAssetConverterTerrain.h"
+#include "TestAssetFoliage.h"
+#include "TestAssetDataObject.h"
+#include "TestAssetConverterRigDocuments.h"
+#include "TestAssetEnvironment.h"
+#include "TestAssetLook.h"
+#include "TestAssetDecal.h"
+#include "TestAssetCameraSequence.h"
+#include "TestAssetSceneClone.h"
+#include "TestAssetClothGroomRig.h"
+#include "TestAssetMaterialGraph.h"
+#include "TestAssetMaterialData.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -118,6 +131,19 @@ GUCEF_OSMAIN_BEGIN
             PerformAssetConverterSkinWeightTests();
             PerformAssetConverterRigQualityTests();
             PerformAssetConverterAnimationTests();
+            PerformAssetConverterCubeTextureTests();
+            PerformAssetConverterTerrainTests();
+            PerformAssetFoliageTests();
+            PerformAssetDataObjectTests();
+            PerformAssetConverterRigDocumentTests();
+            PerformAssetEnvironmentTests();
+            PerformAssetLookTests();
+            PerformAssetDecalTests();
+            PerformAssetCameraSequenceTests();
+            PerformAssetSceneCloneTests();
+            PerformAssetClothGroomRigTests();
+            PerformAssetMaterialGraphTests();
+            PerformAssetMaterialDataTests();
             PerformAssetConverterCliTests();
         }
         TearDownConverterTests();

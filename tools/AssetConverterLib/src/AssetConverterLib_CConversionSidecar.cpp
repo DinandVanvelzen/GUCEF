@@ -124,12 +124,24 @@ CConversionSidecar::Build( const CAssetScene& scene                     ,
         CORE::CString baked;
         if ( !texture.bakedPath.IsNULLOrEmpty() && CVfsPaths::MakeRelative( intermediateDir, texture.bakedPath, baked ) )
             texture.bakedPath = baked;
+        for ( size_t f=0; f<texture.faceFiles.size(); ++f )
+        {
+            CORE::CString face;
+            if ( CVfsPaths::MakeRelative( intermediateDir, texture.faceFiles[ f ], face ) )
+                texture.faceFiles[ f ] = face;
+        }
         texture.Serialize( *textures->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
     }
 
     CORE::CDataNode* lights = sidecar.AddChild( "lights", GUCEF_DATATYPE_ARRAY );
     for ( size_t i=0; i<scene.lights.size(); ++i )
-        scene.lights[ i ].Serialize( *lights->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
+    {
+        CORE::CDataNode* entry = lights->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+        scene.lights[ i ].Serialize( *entry );
+        const Int32 functionMaterial = scene.lights[ i ].lightFunctionMaterial;
+        if ( functionMaterial >= 0 && (size_t) functionMaterial < scene.materials.size() )
+            entry->SetAttribute( "lightFunctionMaterialName", scene.materials[ functionMaterial ].name );
+    }
 
     CORE::CDataNode* colliders = sidecar.AddChild( "colliders", GUCEF_DATATYPE_ARRAY );
     for ( size_t n=0; n<scene.nodes.size(); ++n )
@@ -197,6 +209,134 @@ CConversionSidecar::Build( const CAssetScene& scene                     ,
         }
     }
 
+    if ( !scene.terrains.empty() )
+    {
+        // the node each terrain is attached to: the first node that names it
+        GUCEF::vector< Int32 > attachedTo( scene.terrains.size(), -1 );
+        for ( size_t n=0; n<scene.nodes.size(); ++n )
+        {
+            const Int32 terrain = scene.nodes[ n ].terrain;
+            if ( terrain >= 0 && (size_t) terrain < attachedTo.size() && attachedTo[ terrain ] < 0 )
+                attachedTo[ terrain ] = (Int32) n;
+        }
+        CORE::CDataNode* terrains = sidecar.AddChild( "terrains", GUCEF_DATATYPE_ARRAY );
+        for ( size_t t=0; t<scene.terrains.size(); ++t )
+        {
+            CORE::CDataNode* entry = terrains->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+            entry->SetAttribute( "node", NodeName( scene, attachedTo[ t ] ) );
+            entry->SetAttribute( "nodeIndex", attachedTo[ t ] );
+            // the layers name their material, which finds it again after the glTF round trip
+            CAssetTerrain terrain = scene.terrains[ t ];
+            for ( size_t l=0; l<terrain.layers.size(); ++l )
+            {
+                const Int32 material = terrain.layers[ l ].material;
+                if ( material >= 0 && (size_t) material < scene.materials.size() )
+                    terrain.layers[ l ].materialName = scene.materials[ material ].name;
+            }
+            terrain.Serialize( *entry );
+        }
+    }
+
+    if ( !scene.foliageTypes.empty() )
+    {
+        CORE::CDataNode* types = sidecar.AddChild( "foliageTypes", GUCEF_DATATYPE_ARRAY );
+        for ( size_t f=0; f<scene.foliageTypes.size(); ++f )
+            scene.foliageTypes[ f ].Serialize( *types->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
+    }
+
+    if ( !scene.grassTypes.empty() )
+    {
+        CORE::CDataNode* grassTypes = sidecar.AddChild( "grassTypes", GUCEF_DATATYPE_ARRAY );
+        for ( size_t g=0; g<scene.grassTypes.size(); ++g )
+            scene.grassTypes[ g ].Serialize( *grassTypes->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
+    }
+
+    if ( !scene.instanceBatches.empty() )
+    {
+        CORE::CDataNode* batches = sidecar.AddChild( "instanceBatches", GUCEF_DATATYPE_ARRAY );
+        for ( size_t b=0; b<scene.instanceBatches.size(); ++b )
+        {
+            CORE::CDataNode* entry = batches->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+            scene.instanceBatches[ b ].SerializeMetadata( *entry );
+            entry->SetAttribute( "nodeName", NodeName( scene, (Int32) scene.instanceBatches[ b ].node ) );
+        }
+    }
+
+    if ( !scene.decals.empty() )
+    {
+        // the glTF node extension GUCEF_decal holds the index into this list; the material is named so that it is found again
+        CORE::CDataNode* decals = sidecar.AddChild( "decals", GUCEF_DATATYPE_ARRAY );
+        for ( size_t d=0; d<scene.decals.size(); ++d )
+        {
+            CORE::CDataNode* entry = decals->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+            scene.decals[ d ].Serialize( *entry );
+            const Int32 material = scene.decals[ d ].material;
+            if ( material >= 0 && (size_t) material < scene.materials.size() )
+                entry->SetAttribute( "materialName", scene.materials[ material ].name );
+        }
+    }
+
+    // the data of the materials and the lights that the cookers read: the subsurface profiles that GUCEF_materials_shading names, the IES
+    // profiles that CAssetLight::lightProfile indexes, the parameter collections and the curves
+    #define GUCEF_ASSETCONVERTER_SIDECAR_LIST( member, listName ) \
+    if ( !scene.member.empty() ) \
+    { \
+        CORE::CDataNode* list = sidecar.AddChild( listName, GUCEF_DATATYPE_ARRAY ); \
+        for ( size_t i=0; i<scene.member.size(); ++i ) \
+            scene.member[ i ].Serialize( *list->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) ); \
+    }
+    GUCEF_ASSETCONVERTER_SIDECAR_LIST( subsurfaceProfiles, "subsurfaceProfiles" )
+    GUCEF_ASSETCONVERTER_SIDECAR_LIST( lightProfiles, "lightProfiles" )
+    GUCEF_ASSETCONVERTER_SIDECAR_LIST( parameterCollections, "parameterCollections" )
+    GUCEF_ASSETCONVERTER_SIDECAR_LIST( curves, "curves" )
+    #undef GUCEF_ASSETCONVERTER_SIDECAR_LIST
+
+    if ( !scene.lookVolumes.empty() )
+    {
+        CORE::CDataNode* volumes = sidecar.AddChild( "lookVolumes", GUCEF_DATATYPE_ARRAY );
+        for ( size_t v=0; v<scene.lookVolumes.size(); ++v )
+        {
+            CORE::CDataNode* entry = volumes->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+            scene.lookVolumes[ v ].Serialize( *entry );
+            entry->SetAttribute( "nodeName", NodeName( scene, scene.lookVolumes[ v ].node ) );
+        }
+    }
+
+    if ( !scene.environment.IsEmpty() )
+    {
+        CORE::CDataNode* environment = sidecar.AddChild( "environment", GUCEF_DATATYPE_OBJECT );
+        scene.environment.Serialize( *environment );
+        environment->SetAttribute( "sunNodeName", NodeName( scene, scene.environment.sunNode ) );
+    }
+
+    if ( !scene.sockets.empty() )
+    {
+        CORE::CDataNode* sockets = sidecar.AddChild( "sockets", GUCEF_DATATYPE_ARRAY );
+        for ( size_t k=0; k<scene.sockets.size(); ++k )
+        {
+            const CAssetSocket& socket = scene.sockets[ k ];
+            CORE::CDataNode* entry = sockets->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+            entry->SetAttribute( "name", socket.name );
+            entry->SetAttribute( "node", NodeName( scene, (Int32) socket.node ) );
+            CORE::CDataNode* translation = entry->AddChild( "translation", GUCEF_DATATYPE_ARRAY );
+            for ( UInt32 i=0; i<3; ++i )
+                translation->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_FLOAT32 )->SetValue( CORE::CVariant( socket.translation[ i ] ) );
+            CORE::CDataNode* rotation = entry->AddChild( "rotation", GUCEF_DATATYPE_ARRAY );
+            for ( UInt32 i=0; i<4; ++i )
+                rotation->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_FLOAT32 )->SetValue( CORE::CVariant( socket.rotation[ i ] ) );
+            CORE::CDataNode* scale = entry->AddChild( "scale", GUCEF_DATATYPE_ARRAY );
+            for ( UInt32 i=0; i<3; ++i )
+                scale->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_FLOAT32 )->SetValue( CORE::CVariant( socket.scale[ i ] ) );
+        }
+    }
+
+    if ( !scene.animationGraphs.empty() )
+    {
+        CORE::CDataNode* graphs = sidecar.AddChild( "animationGraphs", GUCEF_DATATYPE_ARRAY );
+        for ( size_t g=0; g<scene.animationGraphs.size(); ++g )
+            scene.animationGraphs[ g ].Serialize( *graphs->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
+    }
+
     if ( !scene.audioEffects.empty() )
     {
         CORE::CDataNode* sounds = sidecar.AddChild( "audioEffects", GUCEF_DATATYPE_ARRAY );
@@ -226,6 +366,17 @@ CConversionSidecar::Build( const CAssetScene& scene                     ,
         // the outfits whose faces of the body are hidden while they are worn; each submesh names its sets in the glTF extras
         CORE::CDataNode* sets = sidecar.AddChild( "hiddenFaceSets", GUCEF_DATATYPE_ARRAY );
         CAssetHiddenFaceSet::SerializeList( scene.hiddenFaceSets, *sets );
+    }
+
+    if ( !scene.dataObjects.empty() )
+    {
+        // the objects as they are, the files their references name as paths in the pack
+        CAssetDataObject::TDataObjectVector objects( scene.dataObjects );
+        for ( size_t d=0; d<objects.size(); ++d )
+            for ( size_t r=0; r<objects[ d ].references.size(); ++r )
+                if ( objects[ d ].references[ r ].IsResolved() )
+                    objects[ d ].references[ r ].target = InPack( context, objects[ d ].references[ r ].target );
+        CAssetDataObject::SerializeList( objects, sidecar, "dataObjects" );
     }
 
     CORE::CDataNode* extras = sidecar.AddChild( scene.extras );
@@ -272,9 +423,14 @@ CConversionSidecar::BuildRelations( const CAssetScene& scene                    
     relations.clear();
     const CORE::CString self = CVfsPaths::Normalize( assetPath );
     CORE::CString::StringSet recorded;
-    for ( size_t i=0; i<scene.references.size(); ++i )
+
+    // the relations the importer recorded and the files the data objects of the scene name
+    CAssetReference::TReferenceVector found( scene.references );
+    for ( size_t d=0; d<scene.dataObjects.size(); ++d )
+        found.insert( found.end(), scene.dataObjects[ d ].references.begin(), scene.dataObjects[ d ].references.end() );
+    for ( size_t i=0; i<found.size(); ++i )
     {
-        CAssetReference relation = scene.references[ i ];
+        CAssetReference relation = found[ i ];
         if ( relation.IsResolved() )
         {
             CORE::CString inPack;
@@ -333,6 +489,230 @@ CConversionSidecar::ReadParticleSystems( const CORE::CDataNode& sidecar         
         if ( !system.Deserialize( *entry ) )
             ok = false;
         systems.push_back( system );
+        nodes.push_back( entry->GetAttributeValueOrChildValueByName( "nodeIndex" ).AsInt32( -1 ) );
+    }
+    return ok;
+}
+
+bool
+CConversionSidecar::ReadFoliageTypes( const CORE::CDataNode& sidecar                ,
+                                      CAssetFoliageType::TFoliageTypeVector& types  ,
+                                      CAssetGrassType::TGrassTypeVector& grassTypes )
+{GUCEF_TRACE;
+
+    types.clear();
+    grassTypes.clear();
+    bool ok = true;
+    const CORE::CDataNode* typeList = sidecar.FindChild( "foliageTypes" );
+    if ( GUCEF_NULL != typeList )
+    {
+        for ( const CORE::CDataNode* entry = typeList->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
+        {
+            CAssetFoliageType type;
+            if ( !type.Deserialize( *entry ) )
+                ok = false;
+            types.push_back( type );
+        }
+    }
+    const CORE::CDataNode* grassList = sidecar.FindChild( "grassTypes" );
+    if ( GUCEF_NULL != grassList )
+    {
+        for ( const CORE::CDataNode* entry = grassList->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
+        {
+            CAssetGrassType grass;
+            if ( !grass.Deserialize( *entry ) )
+                ok = false;
+            grassTypes.push_back( grass );
+        }
+    }
+    return ok;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CConversionSidecar::ReadDataObjects( const CORE::CDataNode& sidecar, CAssetDataObject::TDataObjectVector& objects )
+{GUCEF_TRACE;
+
+    return CAssetDataObject::DeserializeList( sidecar, "dataObjects", objects );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CConversionSidecar::ReadInstanceBatches( const CORE::CDataNode& sidecar                     ,
+                                         CAssetInstanceBatch::TInstanceBatchVector& batches )
+{GUCEF_TRACE;
+
+    batches.clear();
+    const CORE::CDataNode* list = sidecar.FindChild( "instanceBatches" );
+    if ( GUCEF_NULL == list )
+        return true;
+    bool ok = true;
+    for ( const CORE::CDataNode* entry = list->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
+    {
+        CAssetInstanceBatch batch;
+        if ( !batch.DeserializeMetadata( *entry ) )
+            ok = false;
+        batches.push_back( batch );
+    }
+    return ok;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CConversionSidecar::ReadDecals( const CORE::CDataNode& sidecar, CAssetDecal::TDecalVector& decals )
+{GUCEF_TRACE;
+
+    decals.clear();
+    const CORE::CDataNode* list = sidecar.FindChild( "decals" );
+    if ( GUCEF_NULL == list )
+        return true;
+    bool ok = true;
+    for ( const CORE::CDataNode* entry = list->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
+    {
+        CAssetDecal decal;
+        if ( !decal.Deserialize( *entry ) )
+            ok = false;
+        decals.push_back( decal );
+    }
+    return ok;
+}
+
+/*-------------------------------------------------------------------------*/
+
+template< typename T >
+static bool
+ReadSidecarList( const CORE::CDataNode& sidecar, const char* listName, GUCEF::vector< T >& items )
+{GUCEF_TRACE;
+
+    items.clear();
+    const CORE::CDataNode* list = sidecar.FindChild( listName );
+    if ( GUCEF_NULL == list )
+        return true;
+    bool ok = true;
+    for ( const CORE::CDataNode* entry = list->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
+    {
+        T item;
+        if ( !item.Deserialize( *entry ) )
+            ok = false;
+        items.push_back( item );
+    }
+    return ok;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CConversionSidecar::ReadSubsurfaceProfiles( const CORE::CDataNode& sidecar, GUCEF::vector< CAssetSubsurfaceProfile >& profiles )
+{GUCEF_TRACE;
+
+    return ReadSidecarList( sidecar, "subsurfaceProfiles", profiles );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CConversionSidecar::ReadLightProfiles( const CORE::CDataNode& sidecar, GUCEF::vector< CAssetLightProfile >& profiles )
+{GUCEF_TRACE;
+
+    return ReadSidecarList( sidecar, "lightProfiles", profiles );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CConversionSidecar::ReadParameterCollections( const CORE::CDataNode& sidecar, GUCEF::vector< CAssetParameterCollection >& collections )
+{GUCEF_TRACE;
+
+    return ReadSidecarList( sidecar, "parameterCollections", collections );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CConversionSidecar::ReadCurves( const CORE::CDataNode& sidecar, GUCEF::vector< CAssetCurve >& curves )
+{GUCEF_TRACE;
+
+    return ReadSidecarList( sidecar, "curves", curves );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CConversionSidecar::ReadLookVolumes( const CORE::CDataNode& sidecar, CAssetLookVolume::TLookVolumeVector& volumes )
+{GUCEF_TRACE;
+
+    volumes.clear();
+    const CORE::CDataNode* list = sidecar.FindChild( "lookVolumes" );
+    if ( GUCEF_NULL == list )
+        return true;
+    bool ok = true;
+    for ( const CORE::CDataNode* entry = list->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
+    {
+        CAssetLookVolume volume;
+        if ( !volume.Deserialize( *entry ) )
+            ok = false;
+        volumes.push_back( volume );
+    }
+    return ok;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CConversionSidecar::ReadLights( const CORE::CDataNode& sidecar, GUCEF::vector< CAssetLight >& lights )
+{GUCEF_TRACE;
+
+    lights.clear();
+    const CORE::CDataNode* list = sidecar.FindChild( "lights" );
+    if ( GUCEF_NULL == list )
+        return true;
+    bool ok = true;
+    for ( const CORE::CDataNode* entry = list->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
+    {
+        CAssetLight light;
+        if ( !light.Deserialize( *entry ) )
+            ok = false;
+        lights.push_back( light );
+    }
+    return ok;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CConversionSidecar::ReadEnvironment( const CORE::CDataNode& sidecar, CAssetEnvironment& environment )
+{GUCEF_TRACE;
+
+    environment = CAssetEnvironment();
+    const CORE::CDataNode* entry = sidecar.FindChild( "environment" );
+    if ( GUCEF_NULL == entry )
+        return true;
+    return environment.Deserialize( *entry );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CConversionSidecar::ReadTerrains( const CORE::CDataNode& sidecar           ,
+                                  GUCEF::vector< CAssetTerrain >& terrains ,
+                                  GUCEF::vector< Int32 >& nodes            )
+{GUCEF_TRACE;
+
+    terrains.clear();
+    nodes.clear();
+    const CORE::CDataNode* list = sidecar.FindChild( "terrains" );
+    if ( GUCEF_NULL == list )
+        return true;
+    bool ok = true;
+    for ( const CORE::CDataNode* entry = list->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
+    {
+        CAssetTerrain terrain;
+        if ( !terrain.Deserialize( *entry ) )
+            ok = false;
+        terrains.push_back( terrain );
         nodes.push_back( entry->GetAttributeValueOrChildValueByName( "nodeIndex" ).AsInt32( -1 ) );
     }
     return ok;

@@ -118,6 +118,11 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetSoundEmitter
     bool follow;                                /**< the sound moves with the node; false: it stays where it started */
     AUDIO::TAudioFxCurve volumeOverAge;         /**< PERSISTENT: volume factor over the normalised age of the particle; no keys: 1 */
     AUDIO::TAudioFxCurve pitchOverAge;          /**< PERSISTENT: pitch factor over the normalised age of the particle; no keys: 1 */
+    AUDIO::TAudioFxCurve volumeOverTime;        /**< volume factor over the age of the effect in seconds (not wrapped by loops):
+                                                     PERSISTENT every update, START and PER_PARTICLE when the sound starts; no keys: 1 */
+    AUDIO::TAudioFxCurve pitchOverTime;         /**< pitch factor, as volumeOverTime */
+    AUDIO::TAudioFxCurve volumeAfterStop;       /**< volume factor over the seconds since the effect was stopped; the sounds end
+                                                     at the last key; no keys: the sounds stop with the effect */
     bool overrideAttenuation;                   /**< 'attenuation' replaces the one of the audio effect */
     AUDIO::SAudioFxAttenuation attenuation;     /**< in the units of the scene: the normaliser scales its distances */
     bool overrideConcurrency;                   /**< maxInstances and resolution replace the ones of the audio effect */
@@ -130,7 +135,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetSoundEmitter
     static const char* TriggerToString( TSoundEmitterTrigger trigger );
     static bool StringToTrigger( const CORE::CString& str, TSoundEmitterTrigger& trigger );
 
-    /** Writes the attributes and the children "volumeOverAge", "pitchOverAge" and "attenuation" (the last only when overridden) */
+    /** Writes the attributes and the children "volumeOverAge", "pitchOverAge", "volumeOverTime", "pitchOverTime", "volumeAfterStop" and "attenuation" (the last only when overridden) */
     bool Serialize( CORE::CDataNode& node ) const;
 
     /** Reads what Serialize() writes; "perParticle": true without a "trigger" reads as SOUNDEMITTERTRIGGER_PER_PARTICLE */

@@ -44,6 +44,7 @@ CAssetFileKind::CAssetFileKind( void )
     , kind( ASSETKIND_OTHER )
     , ownerExtensions()
     , source()
+    , isFollowedByCodec( false )
 {GUCEF_TRACE;
 
 }
@@ -55,6 +56,7 @@ CAssetFileKind::CAssetFileKind( const CORE::CString& fileExtension, EAssetKind f
     , kind( fileKind )
     , ownerExtensions()
     , source()
+    , isFollowedByCodec( false )
 {GUCEF_TRACE;
 
 }
@@ -66,6 +68,7 @@ CAssetFileKind::CAssetFileKind( const CORE::CString& fileExtension, EAssetKind f
     , kind( fileKind )
     , ownerExtensions( owners.Lowercase().ParseElements( ' ', false ) )
     , source()
+    , isFollowedByCodec( false )
 {GUCEF_TRACE;
 
 }

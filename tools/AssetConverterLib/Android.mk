@@ -26,21 +26,43 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CAssetAnimation.cpp \
   src/AssetConverterLib_CAssetAnimationChannel.cpp \
   src/AssetConverterLib_CAssetAnimationExporter.cpp \
+  src/AssetConverterLib_CAssetAnimationGraph.cpp \
+  src/AssetConverterLib_CAssetAnimationGraphExporter.cpp \
   src/AssetConverterLib_CAssetCacheEntry.cpp \
+  src/AssetConverterLib_CAssetCamera.cpp \
   src/AssetConverterLib_CAssetClipBuilder.cpp \
+  src/AssetConverterLib_CAssetCloth.cpp \
+  src/AssetConverterLib_CAssetClothParameter.cpp \
+  src/AssetConverterLib_CAssetClothWeightMap.cpp \
+  src/AssetConverterLib_CAssetCloudLayer.cpp \
   src/AssetConverterLib_CAssetCollider.cpp \
   src/AssetConverterLib_CAssetConversionJob.cpp \
   src/AssetConverterLib_CAssetConversionTaskConsumer.cpp \
   src/AssetConverterLib_CAssetConverterApp.cpp \
   src/AssetConverterLib_CAssetConverterGlobal.cpp \
+  src/AssetConverterLib_CAssetCurve.cpp \
+  src/AssetConverterLib_CAssetDataObject.cpp \
+  src/AssetConverterLib_CAssetDecal.cpp \
+  src/AssetConverterLib_CAssetEnvironment.cpp \
   src/AssetConverterLib_CAssetFileKind.cpp \
+  src/AssetConverterLib_CAssetFoliageType.cpp \
+  src/AssetConverterLib_CAssetGrassType.cpp \
+  src/AssetConverterLib_CAssetGroom.cpp \
+  src/AssetConverterLib_CAssetGroomGroup.cpp \
+  src/AssetConverterLib_CAssetGroomLod.cpp \
   src/AssetConverterLib_CAssetHiddenFaceSet.cpp \
+  src/AssetConverterLib_CAssetInstanceBatch.cpp \
   src/AssetConverterLib_CAssetKindRegistry.cpp \
   src/AssetConverterLib_CAssetLight.cpp \
+  src/AssetConverterLib_CAssetLightProfile.cpp \
   src/AssetConverterLib_CAssetLodGroup.cpp \
+  src/AssetConverterLib_CAssetLookSettings.cpp \
+  src/AssetConverterLib_CAssetLookVolume.cpp \
   src/AssetConverterLib_CAssetMaterial.cpp \
+  src/AssetConverterLib_CAssetMaterialGraph.cpp \
   src/AssetConverterLib_CAssetMesh.cpp \
   src/AssetConverterLib_CAssetMorphTarget.cpp \
+  src/AssetConverterLib_CAssetMorphWeightBinder.cpp \
   src/AssetConverterLib_CAssetMuscleClipBuilder.cpp \
   src/AssetConverterLib_CAssetNode.cpp \
   src/AssetConverterLib_CAssetNormaliser.cpp \
@@ -49,6 +71,7 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CAssetPackManifest.cpp \
   src/AssetConverterLib_CAssetPackPlan.cpp \
   src/AssetConverterLib_CAssetPackProfile.cpp \
+  src/AssetConverterLib_CAssetParameterCollection.cpp \
   src/AssetConverterLib_CAssetParticleCurve.cpp \
   src/AssetConverterLib_CAssetParticleGradient.cpp \
   src/AssetConverterLib_CAssetParticleSystem.cpp \
@@ -61,15 +84,26 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CAssetPreset.cpp \
   src/AssetConverterLib_CAssetProvenance.cpp \
   src/AssetConverterLib_CAssetReference.cpp \
+  src/AssetConverterLib_CAssetRigDocument.cpp \
+  src/AssetConverterLib_CAssetRigDocumentExporter.cpp \
+  src/AssetConverterLib_CAssetRigLogic.cpp \
   src/AssetConverterLib_CAssetRootMotionExtractor.cpp \
   src/AssetConverterLib_CAssetScene.cpp \
   src/AssetConverterLib_CAssetSceneSummary.cpp \
+  src/AssetConverterLib_CAssetSequence.cpp \
   src/AssetConverterLib_CAssetSkeletonBuilder.cpp \
   src/AssetConverterLib_CAssetSkin.cpp \
+  src/AssetConverterLib_CAssetSky.cpp \
+  src/AssetConverterLib_CAssetSocket.cpp \
   src/AssetConverterLib_CAssetSoundEmitter.cpp \
   src/AssetConverterLib_CAssetSubMesh.cpp \
+  src/AssetConverterLib_CAssetSubsurfaceProfile.cpp \
+  src/AssetConverterLib_CAssetSyncMarker.cpp \
+  src/AssetConverterLib_CAssetTerrain.cpp \
+  src/AssetConverterLib_CAssetTerrainLayer.cpp \
   src/AssetConverterLib_CAssetTexture.cpp \
   src/AssetConverterLib_CAssetTextureReference.cpp \
+  src/AssetConverterLib_CAssetValueCodec.cpp \
   src/AssetConverterLib_CAuthoredClips.cpp \
   src/AssetConverterLib_CAuthoredInputFiles.cpp \
   src/AssetConverterLib_CAuthoredReplacements.cpp \
@@ -85,6 +119,8 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CConversionSidecar.cpp \
   src/AssetConverterLib_CCookProfile.cpp \
   src/AssetConverterLib_CCookSettings.cpp \
+  src/AssetConverterLib_CDataFileCodec.cpp \
+  src/AssetConverterLib_CDdsImageWriter.cpp \
   src/AssetConverterLib_CEnvelopeVisibilitySkinWeightMethod.cpp \
   src/AssetConverterLib_CGenerateTangentsPostProcessor.cpp \
   src/AssetConverterLib_CGeodesicSkinWeightMethod.cpp \
@@ -96,12 +132,17 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CIAssetValidator.cpp \
   src/AssetConverterLib_CIPackIndexObserver.cpp \
   src/AssetConverterLib_CISkinWeightMethod.cpp \
+  src/AssetConverterLib_CIesProfileReader.cpp \
   src/AssetConverterLib_CImportActivityEntry.cpp \
   src/AssetConverterLib_CImportActivityLog.cpp \
   src/AssetConverterLib_CImportSettingsBuilder.cpp \
   src/AssetConverterLib_CIntermediateLock.cpp \
   src/AssetConverterLib_CLayerPenetrationValidator.cpp \
   src/AssetConverterLib_CLicenceRecord.cpp \
+  src/AssetConverterLib_CMaterialGraphEvaluator.cpp \
+  src/AssetConverterLib_CMaterialGraphExporter.cpp \
+  src/AssetConverterLib_CMaterialGraphIntrinsics.cpp \
+  src/AssetConverterLib_CMaterialGraphTemplateBuilder.cpp \
   src/AssetConverterLib_CMergeIdenticalMaterialsPostProcessor.cpp \
   src/AssetConverterLib_CMissingTexturesValidator.cpp \
   src/AssetConverterLib_CModule.cpp \

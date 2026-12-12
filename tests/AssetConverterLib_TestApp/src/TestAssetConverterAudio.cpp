@@ -111,6 +111,13 @@ PerformAssetConverterAudioTests( void )
         hum.maxPlaysPerUpdate = 3;
         hum.pitchOverAge.AddKey( 0.0f, 1.0f );
         hum.pitchOverAge.AddKey( 1.0f, 2.0f );
+        hum.volumeOverTime.AddKey( 0.0f, 0.5f );
+        hum.volumeOverTime.AddKey( 2.1f, 0.5f );
+        hum.volumeOverTime.AddKey( 3.1f, 0.0f );
+        hum.pitchOverTime.AddKey( 0.0f, 1.0f );
+        hum.pitchOverTime.AddKey( 1.0f, 2.0f );
+        hum.volumeAfterStop.AddKey( 0.0f, 1.0f );
+        hum.volumeAfterStop.AddKey( 0.3f, 0.0f );
         hum.overrideAttenuation = true;
         hum.attenuation.distance.SetMaxDistance( 77.0f );
         hum.overrideConcurrency = true;
@@ -146,6 +153,9 @@ PerformAssetConverterAudioTests( void )
             ASSERT_TRUE( SOUNDEMITTERTRIGGER_START == emitters[ 0 ].trigger && -1 == emitters[ 0 ].particleSystem && !emitters[ 0 ].overrideAttenuation );
             ASSERT_TRUE( SOUNDEMITTERTRIGGER_PERSISTENT == emitters[ 1 ].trigger && 0 == emitters[ 1 ].particleSystem );
             ASSERT_TRUE( Near( 0.5f, emitters[ 1 ].clipStart ) && 3 == emitters[ 1 ].maxPlaysPerUpdate && 2 == emitters[ 1 ].pitchOverAge.GetKeyCount() );
+            ASSERT_TRUE( 3 == emitters[ 1 ].volumeOverTime.GetKeyCount() && 2 == emitters[ 1 ].pitchOverTime.GetKeyCount() && 2 == emitters[ 1 ].volumeAfterStop.GetKeyCount() );
+            ASSERT_TRUE( Near( hum.volumeOverTime.Evaluate( 2.6f ), emitters[ 1 ].volumeOverTime.Evaluate( 2.6f ) ) && Near( hum.volumeAfterStop.Evaluate( 0.15f ), emitters[ 1 ].volumeAfterStop.Evaluate( 0.15f ) ) );
+            ASSERT_TRUE( 0 == emitters[ 0 ].volumeOverTime.GetKeyCount() && 0 == emitters[ 0 ].volumeAfterStop.GetKeyCount() );
             ASSERT_TRUE( emitters[ 1 ].overrideAttenuation && Near( 77.0f, emitters[ 1 ].attenuation.distance.GetMaxDistance() ) );
             ASSERT_TRUE( emitters[ 1 ].overrideConcurrency && 2 == emitters[ 1 ].maxInstances && AUDIO::AUDIOFXRESOLUTION_STOP_QUIETEST == emitters[ 1 ].resolution );
             ASSERT_TRUE( effects[ 0 ].source.IsNULLOrEmpty() && "/Game/Fx/Hum.Hum" == effects[ 1 ].source );

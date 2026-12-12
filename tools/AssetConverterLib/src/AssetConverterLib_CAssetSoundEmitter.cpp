@@ -126,6 +126,9 @@ CAssetSoundEmitter::CAssetSoundEmitter( void )
     , follow( true )
     , volumeOverAge()
     , pitchOverAge()
+    , volumeOverTime()
+    , pitchOverTime()
+    , volumeAfterStop()
     , overrideAttenuation( false )
     , attenuation()
     , overrideConcurrency( false )
@@ -187,7 +190,10 @@ CAssetSoundEmitter::Serialize( CORE::CDataNode& out ) const
     out.SetAttribute( "pitch", pitch );
     out.SetAttribute( "follow", follow );
     if ( !AUDIO::CAudioFxDefinition::WriteCurveNode( out, "volumeOverAge", volumeOverAge ) ||
-         !AUDIO::CAudioFxDefinition::WriteCurveNode( out, "pitchOverAge", pitchOverAge ) )
+         !AUDIO::CAudioFxDefinition::WriteCurveNode( out, "pitchOverAge", pitchOverAge ) ||
+         !AUDIO::CAudioFxDefinition::WriteCurveNode( out, "volumeOverTime", volumeOverTime ) ||
+         !AUDIO::CAudioFxDefinition::WriteCurveNode( out, "pitchOverTime", pitchOverTime ) ||
+         !AUDIO::CAudioFxDefinition::WriteCurveNode( out, "volumeAfterStop", volumeAfterStop ) )
         return false;
     out.SetAttribute( "overrideAttenuation", overrideAttenuation );
     if ( overrideAttenuation )
@@ -232,7 +238,10 @@ CAssetSoundEmitter::Deserialize( const CORE::CDataNode& in )
     e.pitch = in.GetAttributeValueOrChildValueByName( "pitch" ).AsFloat32( e.pitch );
     e.follow = in.GetAttributeValueOrChildValueByName( "follow" ).AsBool( e.follow );
     if ( !AUDIO::CAudioFxDefinition::ReadCurveNode( in, "volumeOverAge", e.volumeOverAge ) ||
-         !AUDIO::CAudioFxDefinition::ReadCurveNode( in, "pitchOverAge", e.pitchOverAge ) )
+         !AUDIO::CAudioFxDefinition::ReadCurveNode( in, "pitchOverAge", e.pitchOverAge ) ||
+         !AUDIO::CAudioFxDefinition::ReadCurveNode( in, "volumeOverTime", e.volumeOverTime ) ||
+         !AUDIO::CAudioFxDefinition::ReadCurveNode( in, "pitchOverTime", e.pitchOverTime ) ||
+         !AUDIO::CAudioFxDefinition::ReadCurveNode( in, "volumeAfterStop", e.volumeAfterStop ) )
         return false;
     e.overrideAttenuation = in.GetAttributeValueOrChildValueByName( "overrideAttenuation" ).AsBool( false );
     if ( e.overrideAttenuation )

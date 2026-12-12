@@ -57,6 +57,16 @@ enum ETextureUsage
 };
 typedef enum ETextureUsage TTextureUsage;
 
+/** The shape of a texture: one picture, or the six faces of a cube map (CAssetTexture::faceFiles) */
+enum ETextureShape
+{
+    TEXTURESHAPE_2D = 0,
+    TEXTURESHAPE_CUBE  ,
+
+    TEXTURESHAPE_COUNT
+};
+typedef enum ETextureShape TTextureShape;
+
 /**
  *  The kinds of files an asset tool tells apart, from the built-in table of the kind registry (CAssetKindRegistry) and what the
  *  importer and exporter plugins declare. An Image is a source raster picture, a Texture is GPU-ready data (and a picture in its
@@ -86,6 +96,10 @@ enum EAssetKind
     ASSETKIND_SOCKETS   ,   /**< a socket set: "<name>.sockets.json", a JSON document with "format": "gucsockets" */
     ASSETKIND_AUDIO_EFFECT   ,   /**< an audio effect definition: .gupafx, a JSON document with "format": "gupafx" */
     ASSETKIND_SPECIAL_EFFECT ,   /**< a special effect of a visual effect and audio effects: .gupsfx, a JSON document with "format": "gupsfx" */
+    ASSETKIND_DATA_OBJECT    ,   /**< data a game reads, in the generic container: "<name>.gupassetdata.<codec>", a data node document with "format": "gupassetdata" */
+    ASSETKIND_INPUT_BINDINGS ,   /**< the actions and mapping contexts of a pawn: "<name>.gupinput.<codec>", "format": "gupinput" */
+    ASSETKIND_BEHAVIOR_TREE  ,   /**< a behaviour tree, a blackboard or an environment query: "<name>.gupbt.<codec>", ".gupbb.<codec>", ".gupeqs.<codec>" */
+    ASSETKIND_UI_LAYOUT      ,   /**< a UI layout: "<name>.guilayout.<codec>" */
 
     ASSETKIND_COUNT
 };
@@ -162,6 +176,7 @@ enum ELightType
     LIGHTTYPE_DIRECTIONAL = 0,
     LIGHTTYPE_POINT          ,
     LIGHTTYPE_SPOT           ,
+    LIGHTTYPE_RECT           ,    /**< an area light; glTF has no such type, the glTF writer writes a spot and the sidecar keeps this type */
 
     LIGHTTYPE_COUNT
 };
@@ -379,6 +394,7 @@ enum EParticleBlendMode
     PARTICLEBLEND_MULTIPLY      ,
     PARTICLEBLEND_SUBTRACT      ,
     PARTICLEBLEND_OPAQUE        ,
+    PARTICLEBLEND_SOFTADDITIVE  ,   /**< one, one minus the source colour (Unity's Additive (Soft)) */
 
     PARTICLEBLEND_COUNT
 };
@@ -409,6 +425,37 @@ enum EParticleTrigger
 };
 typedef enum EParticleTrigger TParticleTrigger;
 
+/** How a terrain layer blends over the layers below it */
+enum ETerrainBlendMode
+{
+    TERRAINBLEND_WEIGHT = 0,    /**< the weight is the share of the layer, the shares are normalised */
+    TERRAINBLEND_ALPHA     ,   /**< the weight is the alpha of the layer over the layers below it */
+    TERRAINBLEND_HEIGHT    ,   /**< the weight is biased by the height of the layer textures */
+
+    TERRAINBLEND_COUNT
+};
+typedef enum ETerrainBlendMode TTerrainBlendMode;
+
+/** The engine system a cloth simulation comes from; it selects the parameter mapping of the cloth runtime */
+enum EClothSource
+{
+    CLOTHSOURCE_CHAOS = 0,  /**< Unreal Chaos cloth (ChaosClothAsset, ChaosOutfitAsset) */
+    CLOTHSOURCE_UNITY    ,  /**< Unity Cloth component */
+
+    CLOTHSOURCE_COUNT
+};
+typedef enum EClothSource TClothSource;
+
+/** How the vertices of the render mesh follow the simulation mesh of a cloth */
+enum EClothMapping
+{
+    CLOTHMAPPING_DIRECT = 0,    /**< a render vertex is a simulation vertex (or kinematic) */
+    CLOTHMAPPING_PROXY     ,    /**< a render vertex is placed from triangles of the simulation mesh (barycentric plus an offset along the normal) */
+
+    CLOTHMAPPING_COUNT
+};
+typedef enum EClothMapping TClothMapping;
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      UTILITIES                                                          //
@@ -418,12 +465,13 @@ typedef enum EParticleTrigger TParticleTrigger;
 /** The names of the values: in settings files, reports and the sidecar. FromString ignores letter case and leaves the value alone for an unknown name */
 
 inline const char* const* GetTextureUsageNames( void ) { static const char* const names[] = { "colour", "normal", "mask", "hdr" }; return names; }
+inline const char* const* GetTextureShapeNames( void ) { static const char* const names[] = { "2d", "cube" }; return names; }
 inline const char* const* GetTextureOperationNames( void ) { static const char* const names[] = { "extractChannel", "swizzle", "invert", "scaleBias", "pack", "greenFlip", "premultiplyAlpha", "unpremultiplyAlpha", "colourSpaceTag" }; return names; }
 inline const char* const* GetAlphaModeNames( void ) { static const char* const names[] = { "OPAQUE", "MASK", "BLEND" }; return names; }
 inline const char* const* GetAnimationPathNames( void ) { static const char* const names[] = { "translation", "rotation", "scale", "weights" }; return names; }
 inline const char* const* GetAnimationInterpolationNames( void ) { static const char* const names[] = { "LINEAR", "STEP", "CUBICSPLINE" }; return names; }
 inline const char* const* GetColliderShapeNames( void ) { static const char* const names[] = { "box", "sphere", "capsule", "cylinder", "convex", "trimesh" }; return names; }
-inline const char* const* GetLightTypeNames( void ) { static const char* const names[] = { "directional", "point", "spot" }; return names; }
+inline const char* const* GetLightTypeNames( void ) { static const char* const names[] = { "directional", "point", "spot", "rect" }; return names; }
 inline const char* const* GetNormalMapConventionNames( void ) { static const char* const names[] = { "opengl", "directx" }; return names; }
 inline const char* const* GetReportItemKindNames( void ) { static const char* const names[] = { "info", "approximation", "skipped", "warning", "error" }; return names; }
 inline const char* const* GetAssetStatusNames( void ) { static const char* const names[] = { "converted", "approximated", "skipped", "failed", "cached", "refused" }; return names; }
@@ -439,8 +487,11 @@ inline const char* const* GetParticleShapeNames( void ) { static const char* con
 inline const char* const* GetParticleDirectionModeNames( void ) { static const char* const names[] = { "fixed", "outward" }; return names; }
 inline const char* const* GetParticleRenderModeNames( void ) { static const char* const names[] = { "billboard", "stretched", "horizontal", "vertical", "aligned", "mesh", "none", "ribbon", "light", "decal" }; return names; }
 inline const char* const* GetParticleAlignmentNames( void ) { static const char* const names[] = { "view", "facing", "velocity" }; return names; }
-inline const char* const* GetParticleBlendModeNames( void ) { static const char* const names[] = { "alpha", "additive", "premultiplied", "multiply", "subtract", "opaque" }; return names; }
+inline const char* const* GetParticleBlendModeNames( void ) { static const char* const names[] = { "alpha", "additive", "premultiplied", "multiply", "subtract", "opaque", "softAdditive" }; return names; }
 inline const char* const* GetParticleSortModeNames( void ) { static const char* const names[] = { "none", "distance", "oldestFirst", "youngestFirst" }; return names; }
+inline const char* const* GetTerrainBlendModeNames( void ) { static const char* const names[] = { "weight", "alpha", "height" }; return names; }
+inline const char* const* GetClothSourceNames( void ) { static const char* const names[] = { "chaos", "unity" }; return names; }
+inline const char* const* GetClothMappingNames( void ) { static const char* const names[] = { "direct", "proxy" }; return names; }
 inline const char* const* GetParticleTriggerNames( void ) { static const char* const names[] = { "birth", "collision", "death", "trigger", "manual" }; return names; }
 
 /** The index of a name in a table of 'count' names, ignoring letter case; -1 when it is not there */
@@ -455,6 +506,7 @@ FindNameInTable( const CORE::CString& name, const char* const* names, Int32 coun
 }
 
 inline CORE::CString ToString( TTextureUsage value ) { return value < TEXTUREUSAGE_COUNT ? GetTextureUsageNames()[ value ] : ""; }
+inline CORE::CString ToString( TTextureShape value ) { return value < TEXTURESHAPE_COUNT ? GetTextureShapeNames()[ value ] : ""; }
 inline CORE::CString ToString( TTextureOperationType value ) { return value < TEXTUREOPERATION_COUNT ? GetTextureOperationNames()[ value ] : ""; }
 inline CORE::CString ToString( TAlphaMode value ) { return value < ALPHAMODE_COUNT ? GetAlphaModeNames()[ value ] : ""; }
 inline CORE::CString ToString( TAnimationPath value ) { return value < ANIMATIONPATH_COUNT ? GetAnimationPathNames()[ value ] : ""; }
@@ -478,9 +530,13 @@ inline CORE::CString ToString( TParticleRenderMode value ) { return value < PART
 inline CORE::CString ToString( TParticleAlignment value ) { return value < PARTICLEALIGNMENT_COUNT ? GetParticleAlignmentNames()[ value ] : ""; }
 inline CORE::CString ToString( TParticleBlendMode value ) { return value < PARTICLEBLEND_COUNT ? GetParticleBlendModeNames()[ value ] : ""; }
 inline CORE::CString ToString( TParticleSortMode value ) { return value < PARTICLESORT_COUNT ? GetParticleSortModeNames()[ value ] : ""; }
+inline CORE::CString ToString( TTerrainBlendMode value ) { return value < TERRAINBLEND_COUNT ? GetTerrainBlendModeNames()[ value ] : ""; }
+inline CORE::CString ToString( TClothSource value ) { return value < CLOTHSOURCE_COUNT ? GetClothSourceNames()[ value ] : ""; }
+inline CORE::CString ToString( TClothMapping value ) { return value < CLOTHMAPPING_COUNT ? GetClothMappingNames()[ value ] : ""; }
 inline CORE::CString ToString( TParticleTrigger value ) { return value < PARTICLETRIGGER_COUNT ? GetParticleTriggerNames()[ value ] : ""; }
 
 inline bool FromString( const CORE::CString& name, TTextureUsage& value ) { Int32 i = FindNameInTable( name, GetTextureUsageNames(), TEXTUREUSAGE_COUNT ); if ( i < 0 ) return false; value = (TTextureUsage) i; return true; }
+inline bool FromString( const CORE::CString& name, TTextureShape& value ) { Int32 i = FindNameInTable( name, GetTextureShapeNames(), TEXTURESHAPE_COUNT ); if ( i < 0 ) return false; value = (TTextureShape) i; return true; }
 inline bool FromString( const CORE::CString& name, TTextureOperationType& value ) { Int32 i = FindNameInTable( name, GetTextureOperationNames(), TEXTUREOPERATION_COUNT ); if ( i < 0 ) return false; value = (TTextureOperationType) i; return true; }
 inline bool FromString( const CORE::CString& name, TAlphaMode& value ) { Int32 i = FindNameInTable( name, GetAlphaModeNames(), ALPHAMODE_COUNT ); if ( i < 0 ) return false; value = (TAlphaMode) i; return true; }
 inline bool FromString( const CORE::CString& name, TAnimationPath& value ) { Int32 i = FindNameInTable( name, GetAnimationPathNames(), ANIMATIONPATH_COUNT ); if ( i < 0 ) return false; value = (TAnimationPath) i; return true; }
@@ -504,6 +560,9 @@ inline bool FromString( const CORE::CString& name, TParticleRenderMode& value ) 
 inline bool FromString( const CORE::CString& name, TParticleAlignment& value ) { Int32 i = FindNameInTable( name, GetParticleAlignmentNames(), PARTICLEALIGNMENT_COUNT ); if ( i < 0 ) return false; value = (TParticleAlignment) i; return true; }
 inline bool FromString( const CORE::CString& name, TParticleBlendMode& value ) { Int32 i = FindNameInTable( name, GetParticleBlendModeNames(), PARTICLEBLEND_COUNT ); if ( i < 0 ) return false; value = (TParticleBlendMode) i; return true; }
 inline bool FromString( const CORE::CString& name, TParticleSortMode& value ) { Int32 i = FindNameInTable( name, GetParticleSortModeNames(), PARTICLESORT_COUNT ); if ( i < 0 ) return false; value = (TParticleSortMode) i; return true; }
+inline bool FromString( const CORE::CString& name, TTerrainBlendMode& value ) { Int32 i = FindNameInTable( name, GetTerrainBlendModeNames(), TERRAINBLEND_COUNT ); if ( i < 0 ) return false; value = (TTerrainBlendMode) i; return true; }
+inline bool FromString( const CORE::CString& name, TClothSource& value ) { Int32 i = FindNameInTable( name, GetClothSourceNames(), CLOTHSOURCE_COUNT ); if ( i < 0 ) return false; value = (TClothSource) i; return true; }
+inline bool FromString( const CORE::CString& name, TClothMapping& value ) { Int32 i = FindNameInTable( name, GetClothMappingNames(), CLOTHMAPPING_COUNT ); if ( i < 0 ) return false; value = (TClothMapping) i; return true; }
 inline bool FromString( const CORE::CString& name, TParticleTrigger& value ) { Int32 i = FindNameInTable( name, GetParticleTriggerNames(), PARTICLETRIGGER_COUNT ); if ( i < 0 ) return false; value = (TParticleTrigger) i; return true; }
 
 /*-------------------------------------------------------------------------//

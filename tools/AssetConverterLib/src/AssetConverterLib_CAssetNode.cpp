@@ -49,9 +49,12 @@ CAssetNode::CAssetNode( void )
     , lodGroup( -1 )
     , light( -1 )
     , particleSystem( -1 )
+    , terrain( -1 )
+    , decal( -1 )
     , colliders()
     , prefabInstance()
     , extras( "extras", GUCEF_DATATYPE_OBJECT )
+    , morphWeights()
 {GUCEF_TRACE;
 
 }

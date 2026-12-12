@@ -89,6 +89,11 @@
 #define GUCEF_ANIMATION_CANIMATIONTAGBUILTINDATA_H
 #endif /* GUCEF_ANIMATION_CANIMATIONTAGBUILTINDATA_H ? */
 
+#ifndef GUCEF_ANIMATION_CTRANSLATIONRETARGET_H
+#include "gucefANIMATION_CTranslationRetarget.h"
+#define GUCEF_ANIMATION_CTRANSLATIONRETARGET_H
+#endif /* GUCEF_ANIMATION_CTRANSLATIONRETARGET_H ? */
+
 #ifndef GUCEF_ANIMATION_CRETARGETER_H
 #include "gucefANIMATION_CRetargeter.h"
 #define GUCEF_ANIMATION_CRETARGETER_H
@@ -109,6 +114,11 @@
 #define GUCEF_ANIMATION_CGUCANIMBINARYCODEC_H
 #endif /* GUCEF_ANIMATION_CGUCANIMBINARYCODEC_H ? */
 
+#ifndef GUCEF_ANIMATION_CSOCKETSET_H
+#include "gucefANIMATION_CSocketSet.h"
+#define GUCEF_ANIMATION_CSOCKETSET_H
+#endif /* GUCEF_ANIMATION_CSOCKETSET_H ? */
+
 #ifndef GUCEF_ANIMATION_CANIMATIONJSONCODEC_H
 #include "gucefANIMATION_CAnimationJsonCodec.h"
 #define GUCEF_ANIMATION_CANIMATIONJSONCODEC_H
@@ -123,6 +133,11 @@
 #include "AssetConverterLib_CAssetConverterGlobal.h"
 #define ASSETCONVERTERLIB_CASSETCONVERTERGLOBAL_H
 #endif /* ASSETCONVERTERLIB_CASSETCONVERTERGLOBAL_H ? */
+
+#ifndef ASSETCONVERTERLIB_CASSETSOCKET_H
+#include "AssetConverterLib_CAssetSocket.h"
+#define ASSETCONVERTERLIB_CASSETSOCKET_H
+#endif /* ASSETCONVERTERLIB_CASSETSOCKET_H ? */
 
 #ifndef ASSETCONVERTERLIB_CASSETSKELETONBUILDER_H
 #include "AssetConverterLib_CAssetSkeletonBuilder.h"
@@ -311,6 +326,29 @@ SetProvenance( const SSkeletonRun& run, const CAssetAnimation& animation, const 
     provenance->SetAttribute( "converterVersion", CAssetConverterGlobal::GetConverterVersion() );
 }
 
+/**
+ *  Records in the extras of a skeleton space clip the skeleton it was made for (the member "sourceSkeleton", the path
+ *  of the skeleton file) and, when the rig facts "clipRetargetSources" name a retarget source of that skeleton for the
+ *  take, the member "retargetSource". A clip played on another skeleton gets the translation retarget modes of that
+ *  skeleton applied, see CTranslationRetarget.
+ */
+void
+SetSourceSkeleton( const SSkeletonRun& run, const CAssetAnimation& animation, const CORE::CString& takeName, ANIMATION::CAnimationClip& clip )
+{GUCEF_TRACE;
+
+    if ( run.skeletonPath.IsNULLOrEmpty() )
+        return;
+    clip.GetExtras().SetAttribute( ANIMATION::CTranslationRetarget::SourceSkeletonMember, run.skeletonPath );
+
+    const CORE::CDataNode* sources = run.scene->rig.FindChild( "clipRetargetSources" );
+    if ( GUCEF_NULL == sources )
+        return;
+    const CORE::CString take = animation.sourceTake.IsNULLOrEmpty() ? takeName : animation.sourceTake;
+    const CORE::CString source = sources->GetAttributeValue( take ).AsString();
+    if ( !source.IsNULLOrEmpty() && GUCEF_NULL != run.skeleton.FindRetargetSource( source ) )
+        clip.GetExtras().SetAttribute( ANIMATION::CTranslationRetarget::RetargetSourceMember, source );
+}
+
 /** Per bone whether the animation has keys for its joint */
 void
 FindAnimatedBones( const SSkeletonRun& run, const CAssetAnimation& animation, TFlagVector& animated )
@@ -431,6 +469,66 @@ WriteRoleClips( SSkeletonRun& run, const ANIMATION::CAnimationClip& skeletonClip
     return written;
 }
 
+/**
+ *  Writes the sockets of the scene that hang below a joint of the skeleton of the run as an ANIMATION::CSocketSet next to
+ *  the skeleton file. A socket below a node that is no joint is expressed in the nearest ancestor joint; a socket that
+ *  has no joint of this skeleton above it is not of this skeleton. Returns the number of sockets written.
+ */
+UInt32
+WriteSockets( SSkeletonRun& run, CORE::CString& socketsPath )
+{GUCEF_TRACE;
+
+    const CAssetScene& scene = *run.scene;
+    if ( scene.sockets.empty() )
+        return 0;
+
+    ANIMATION::CSocketSet set;
+    set.id = run.skeleton.GetId();
+    for ( size_t s=0; s<scene.sockets.size(); ++s )
+    {
+        const CAssetSocket& source = scene.sockets[ s ];
+        MATH::TFloat32Transform3D offset = source.GetTransform();
+        Int32 bone = -1;
+        Int32 node = source.node < scene.nodes.size() ? (Int32) source.node : -1;
+        for ( size_t guard=0; node >= 0 && guard <= scene.nodes.size(); ++guard )
+        {
+            for ( size_t j=0; j<run.joints.size(); ++j )
+                if ( run.joints[ j ].node == (UInt32) node )
+                    bone = (Int32) j;
+            if ( bone >= 0 )
+                break;
+            offset = MATH::TFloat32Transform3D::Combine( scene.nodes[ node ].transform, offset );
+            node = scene.nodes[ node ].parent;
+        }
+        if ( bone < 0 || (UInt32) bone >= run.skeleton.GetBoneCount() )
+            continue;
+
+        ANIMATION::CSocketSet::SSocket socket;
+        socket.name = source.name;
+        socket.bone = run.skeleton.GetBone( (UInt32) bone ).name;
+        socket.offset = offset;
+        set.SetSocket( socket );
+    }
+    if ( set.sockets.empty() )
+        return 0;
+
+    socketsPath = CVfsPaths::WithoutExtension( CVfsPaths::WithoutExtension( run.skeletonPath ) ) + "." + ANIMATION::CAnimationJsonCodec::SocketSetFileExtension;
+    const ANIMATION::CAnimationJsonCodec codec;
+    CORE::CDynamicBuffer buffer( 1024, true );
+    CORE::CDynamicBufferAccess access( buffer );
+    if ( !codec.WriteSocketSet( set, access ) || !StoreBuffer( socketsPath, buffer ) )
+    {
+        run.report->AddError( ExporterSource, socketsPath, "the socket set cannot be written" );
+        run.writeFailed = true;
+        socketsPath = CORE::CString::Empty;
+        return 0;
+    }
+    CORE::CString::StringVector references;
+    references.push_back( run.skeletonPath );
+    run.report->AddOutputFile( socketsPath, references );
+    return (UInt32) set.sockets.size();
+}
+
 void
 WriteClips( SSkeletonRun& run )
 {
@@ -459,6 +557,7 @@ WriteClips( SSkeletonRun& run )
             if ( !run.mapping.bindings.empty() )
                 SuggestClipTags( takeName, run.mapping.bindings[ 0 ].profileId, clip );
         }
+        SetSourceSkeleton( run, animation, takeName, clip );
         WriteClip( run, clip, name, animation, (Int32) a );
     }
 }
@@ -725,6 +824,14 @@ CAssetAnimationExporter::Export( CAssetScene& scene                         ,
             for ( size_t b=0; b<run.mapping.bindings.size(); ++b )
                 profileIds.push_back( run.mapping.bindings[ b ].profileId );
             entry->SetValuesOfChildByName( "profiles", profileIds );
+        }
+
+        CORE::CString socketsPath;
+        const UInt32 socketCount = WriteSockets( run, socketsPath );
+        if ( socketCount > 0 )
+        {
+            entry->SetAttribute( "sockets", socketCount );
+            entry->SetAttribute( "socketsFile", RelativeTo( intermediateDir, socketsPath ) );
         }
 
         WriteClips( run );

@@ -59,7 +59,9 @@ namespace ASSETCONVERTER {
 /**
  *  The keys of one property of one node, as a glTF animation channel with its sampler: key times in seconds and the
  *  values, 3 per key for translation and scale, 4 (x, y, z, w) for rotation and one per morph target for weights.
- *  A cubic spline has an in tangent, the value and an out tangent per key.
+ *  A cubic spline has an in tangent, the value and an out tangent per key. A weights channel either follows the order of
+ *  the morph targets of the mesh of its target node, or, with targetNames, names the target of each value; the
+ *  CAssetMorphWeightBinder turns the second kind into the first.
  */
 class ASSETCONVERTERLIB_PUBLIC_CPP CAssetAnimationChannel
 {
@@ -72,10 +74,12 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetAnimationChannel
     TAnimationInterpolation interpolation;
     TFloatVector times;
     TFloatVector values;
+    CORE::CString::StringVector targetNames;   /**< weights only: the morph target name of each value of a key, in the order of the values;
+                                                    empty: the values are in the order of the targets of the mesh of targetNode */
 
     CAssetAnimationChannel( void );
 
-    /** The number of values of one key: 3, 4, or the number of morph targets for weights (values / keys) */
+    /** The number of values of one key: 3, 4, or the number of morph targets for weights (the number of names when there are any, else values / keys) */
     UInt32 GetComponentCount( void ) const;
 };
 

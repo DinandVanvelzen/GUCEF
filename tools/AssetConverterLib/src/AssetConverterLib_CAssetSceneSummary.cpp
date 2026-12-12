@@ -62,6 +62,25 @@ CAssetSceneSummary::CAssetSceneSummary( void )
     , prefabCount( 0 )
     , particleSystemCount( 0 )
     , audioEffectCount( 0 )
+    , terrainCount( 0 )
+    , terrainLayerCount( 0 )
+    , foliageTypeCount( 0 )
+    , grassTypeCount( 0 )
+    , instanceBatchCount( 0 )
+    , instanceCount( 0 )
+    , decalCount( 0 )
+    , subsurfaceProfileCount( 0 )
+    , lightProfileCount( 0 )
+    , parameterCollectionCount( 0 )
+    , curveCount( 0 )
+    , materialGraphCount( 0 )
+    , lookVolumeCount( 0 )
+    , clothCount( 0 )
+    , groomCount( 0 )
+    , groomStrandCount( 0 )
+    , rigLogicCount( 0 )
+    , dataObjectCount( 0 )
+    , dataObjectKinds()
     , hasBounds( false )
     , clips()
 {GUCEF_TRACE;
@@ -87,6 +106,29 @@ CAssetSceneSummary::Compute( const CAssetScene& scene )
     prefabCount = (UInt32) scene.prefabs.size();
     particleSystemCount = (UInt32) scene.particleSystems.size();
     audioEffectCount = (UInt32) scene.audioEffects.size();
+    terrainCount = (UInt32) scene.terrains.size();
+    for ( size_t t=0; t<scene.terrains.size(); ++t )
+        terrainLayerCount += (UInt32) scene.terrains[ t ].layers.size();
+    foliageTypeCount = (UInt32) scene.foliageTypes.size();
+    grassTypeCount = (UInt32) scene.grassTypes.size();
+    instanceBatchCount = (UInt32) scene.instanceBatches.size();
+    for ( size_t b=0; b<scene.instanceBatches.size(); ++b )
+        instanceCount += scene.instanceBatches[ b ].GetInstanceCount();
+    decalCount = (UInt32) scene.decals.size();
+    subsurfaceProfileCount = (UInt32) scene.subsurfaceProfiles.size();
+    lightProfileCount = (UInt32) scene.lightProfiles.size();
+    parameterCollectionCount = (UInt32) scene.parameterCollections.size();
+    curveCount = (UInt32) scene.curves.size();
+    materialGraphCount = (UInt32) scene.materialGraphs.size();
+    lookVolumeCount = (UInt32) scene.lookVolumes.size();
+    clothCount = (UInt32) scene.cloths.size();
+    groomCount = (UInt32) scene.grooms.size();
+    for ( size_t g=0; g<scene.grooms.size(); ++g )
+        groomStrandCount += scene.grooms[ g ].GetStrandCount();
+    rigLogicCount = (UInt32) scene.rigLogics.size();
+    dataObjectCount = (UInt32) scene.dataObjects.size();
+    for ( size_t d=0; d<scene.dataObjects.size(); ++d )
+        ++dataObjectKinds[ scene.dataObjects[ d ].kind ];
 
     for ( size_t m=0; m<scene.meshes.size(); ++m )
     {
@@ -169,6 +211,50 @@ CAssetSceneSummary::Serialize( CORE::CDataNode& node ) const
         node.SetAttribute( "particleSystems", particleSystemCount );
     if ( audioEffectCount > 0 )
         node.SetAttribute( "audioEffects", audioEffectCount );
+    if ( terrainCount > 0 )
+    {
+        node.SetAttribute( "terrains", terrainCount );
+        node.SetAttribute( "terrainLayers", terrainLayerCount );
+    }
+    if ( foliageTypeCount > 0 )
+        node.SetAttribute( "foliageTypes", foliageTypeCount );
+    if ( grassTypeCount > 0 )
+        node.SetAttribute( "grassTypes", grassTypeCount );
+    if ( instanceBatchCount > 0 )
+    {
+        node.SetAttribute( "instanceBatches", instanceBatchCount );
+        node.SetAttribute( "instances", instanceCount );
+    }
+    if ( decalCount > 0 )
+        node.SetAttribute( "decals", decalCount );
+    if ( subsurfaceProfileCount > 0 )
+        node.SetAttribute( "subsurfaceProfiles", subsurfaceProfileCount );
+    if ( lightProfileCount > 0 )
+        node.SetAttribute( "lightProfiles", lightProfileCount );
+    if ( parameterCollectionCount > 0 )
+        node.SetAttribute( "parameterCollections", parameterCollectionCount );
+    if ( curveCount > 0 )
+        node.SetAttribute( "curves", curveCount );
+    if ( materialGraphCount > 0 )
+        node.SetAttribute( "materialGraphs", materialGraphCount );
+    if ( lookVolumeCount > 0 )
+        node.SetAttribute( "lookVolumes", lookVolumeCount );
+    if ( clothCount > 0 )
+        node.SetAttribute( "cloths", clothCount );
+    if ( groomCount > 0 )
+    {
+        node.SetAttribute( "grooms", groomCount );
+        node.SetAttribute( "groomStrands", groomStrandCount );
+    }
+    if ( rigLogicCount > 0 )
+        node.SetAttribute( "rigLogics", rigLogicCount );
+    if ( dataObjectCount > 0 )
+    {
+        node.SetAttribute( "dataObjects", dataObjectCount );
+        CORE::CDataNode* kinds = node.AddChild( "dataObjectKinds", GUCEF_DATATYPE_OBJECT );
+        for ( TKindCountMap::const_iterator i = dataObjectKinds.begin(); i != dataObjectKinds.end(); ++i )
+            kinds->SetAttribute( i->first, i->second );
+    }
     if ( hasBounds )
     {
         CORE::CDataNode* bounds = node.AddChild( "bounds", GUCEF_DATATYPE_OBJECT );

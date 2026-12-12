@@ -65,6 +65,16 @@
 #define ASSETCONVERTERLIB_CASSETANIMATION_H
 #endif /* ASSETCONVERTERLIB_CASSETANIMATION_H ? */
 
+#ifndef ASSETCONVERTERLIB_CASSETANIMATIONGRAPH_H
+#include "AssetConverterLib_CAssetAnimationGraph.h"
+#define ASSETCONVERTERLIB_CASSETANIMATIONGRAPH_H
+#endif /* ASSETCONVERTERLIB_CASSETANIMATIONGRAPH_H ? */
+
+#ifndef ASSETCONVERTERLIB_CASSETSOCKET_H
+#include "AssetConverterLib_CAssetSocket.h"
+#define ASSETCONVERTERLIB_CASSETSOCKET_H
+#endif /* ASSETCONVERTERLIB_CASSETSOCKET_H ? */
+
 #ifndef ASSETCONVERTERLIB_CASSETMATERIAL_H
 #include "AssetConverterLib_CAssetMaterial.h"
 #define ASSETCONVERTERLIB_CASSETMATERIAL_H
@@ -95,6 +105,26 @@
 #define ASSETCONVERTERLIB_CASSETPARTICLESYSTEM_H
 #endif /* ASSETCONVERTERLIB_CASSETPARTICLESYSTEM_H ? */
 
+#ifndef ASSETCONVERTERLIB_CASSETTERRAIN_H
+#include "AssetConverterLib_CAssetTerrain.h"
+#define ASSETCONVERTERLIB_CASSETTERRAIN_H
+#endif /* ASSETCONVERTERLIB_CASSETTERRAIN_H ? */
+
+#ifndef ASSETCONVERTERLIB_CASSETGRASSTYPE_H
+#include "AssetConverterLib_CAssetGrassType.h"
+#define ASSETCONVERTERLIB_CASSETGRASSTYPE_H
+#endif /* ASSETCONVERTERLIB_CASSETGRASSTYPE_H ? */
+
+#ifndef ASSETCONVERTERLIB_CASSETINSTANCEBATCH_H
+#include "AssetConverterLib_CAssetInstanceBatch.h"
+#define ASSETCONVERTERLIB_CASSETINSTANCEBATCH_H
+#endif /* ASSETCONVERTERLIB_CASSETINSTANCEBATCH_H ? */
+
+#ifndef ASSETCONVERTERLIB_CASSETENVIRONMENT_H
+#include "AssetConverterLib_CAssetEnvironment.h"
+#define ASSETCONVERTERLIB_CASSETENVIRONMENT_H
+#endif /* ASSETCONVERTERLIB_CASSETENVIRONMENT_H ? */
+
 #ifndef ASSETCONVERTERLIB_CASSETHIDDENFACESET_H
 #include "AssetConverterLib_CAssetHiddenFaceSet.h"
 #define ASSETCONVERTERLIB_CASSETHIDDENFACESET_H
@@ -109,6 +139,66 @@
 #include "AssetConverterLib_CAssetReference.h"
 #define ASSETCONVERTERLIB_CASSETREFERENCE_H
 #endif /* ASSETCONVERTERLIB_CASSETREFERENCE_H ? */
+
+#ifndef ASSETCONVERTERLIB_CASSETDATAOBJECT_H
+#include "AssetConverterLib_CAssetDataObject.h"
+#define ASSETCONVERTERLIB_CASSETDATAOBJECT_H
+#endif /* ASSETCONVERTERLIB_CASSETDATAOBJECT_H ? */
+
+#ifndef ASSETCONVERTERLIB_CASSETRIGDOCUMENT_H
+#include "AssetConverterLib_CAssetRigDocument.h"
+#define ASSETCONVERTERLIB_CASSETRIGDOCUMENT_H
+#endif /* ASSETCONVERTERLIB_CASSETRIGDOCUMENT_H ? */
+
+#ifndef ASSETCONVERTERLIB_CASSETDECAL_H
+#include "AssetConverterLib_CAssetDecal.h"
+#define ASSETCONVERTERLIB_CASSETDECAL_H
+#endif /* ASSETCONVERTERLIB_CASSETDECAL_H ? */
+
+#ifndef ASSETCONVERTERLIB_CASSETSUBSURFACEPROFILE_H
+#include "AssetConverterLib_CAssetSubsurfaceProfile.h"
+#define ASSETCONVERTERLIB_CASSETSUBSURFACEPROFILE_H
+#endif /* ASSETCONVERTERLIB_CASSETSUBSURFACEPROFILE_H ? */
+
+#ifndef ASSETCONVERTERLIB_CASSETLIGHTPROFILE_H
+#include "AssetConverterLib_CAssetLightProfile.h"
+#define ASSETCONVERTERLIB_CASSETLIGHTPROFILE_H
+#endif /* ASSETCONVERTERLIB_CASSETLIGHTPROFILE_H ? */
+
+#ifndef ASSETCONVERTERLIB_CASSETPARAMETERCOLLECTION_H
+#include "AssetConverterLib_CAssetParameterCollection.h"
+#define ASSETCONVERTERLIB_CASSETPARAMETERCOLLECTION_H
+#endif /* ASSETCONVERTERLIB_CASSETPARAMETERCOLLECTION_H ? */
+
+#ifndef ASSETCONVERTERLIB_CASSETCURVE_H
+#include "AssetConverterLib_CAssetCurve.h"
+#define ASSETCONVERTERLIB_CASSETCURVE_H
+#endif /* ASSETCONVERTERLIB_CASSETCURVE_H ? */
+
+#ifndef ASSETCONVERTERLIB_CASSETMATERIALGRAPH_H
+#include "AssetConverterLib_CAssetMaterialGraph.h"
+#define ASSETCONVERTERLIB_CASSETMATERIALGRAPH_H
+#endif /* ASSETCONVERTERLIB_CASSETMATERIALGRAPH_H ? */
+
+#ifndef ASSETCONVERTERLIB_CASSETLOOKVOLUME_H
+#include "AssetConverterLib_CAssetLookVolume.h"
+#define ASSETCONVERTERLIB_CASSETLOOKVOLUME_H
+#endif /* ASSETCONVERTERLIB_CASSETLOOKVOLUME_H ? */
+
+#ifndef ASSETCONVERTERLIB_CASSETCLOTH_H
+#include "AssetConverterLib_CAssetCloth.h"
+#define ASSETCONVERTERLIB_CASSETCLOTH_H
+#endif /* ASSETCONVERTERLIB_CASSETCLOTH_H ? */
+
+#ifndef ASSETCONVERTERLIB_CASSETGROOM_H
+#include "AssetConverterLib_CAssetGroom.h"
+#define ASSETCONVERTERLIB_CASSETGROOM_H
+#endif /* ASSETCONVERTERLIB_CASSETGROOM_H ? */
+
+#ifndef ASSETCONVERTERLIB_CASSETRIGLOGIC_H
+#include "AssetConverterLib_CAssetRigLogic.h"
+#define ASSETCONVERTERLIB_CASSETRIGLOGIC_H
+#endif /* ASSETCONVERTERLIB_CASSETRIGLOGIC_H ? */
 
 
 /*-------------------------------------------------------------------------//
@@ -170,9 +260,28 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetScene
     TLodGroupVector lodGroups;
     TPrefabVector prefabs;
     TParticleSystemVector particleSystems;     /**< attached to nodes by CAssetNode::particleSystem */
+    CAssetTerrain::TTerrainVector terrains;         /**< attached to nodes by CAssetNode::terrain; the layer materials are materials of this scene */
+    CAssetSocket::TSocketVector sockets;            /**< attachment points below nodes (bones); the animation exporter writes those of a skeleton as a socket set */
+    CAssetAnimationGraph::TAnimationGraphVector animationGraphs;   /**< blend spaces, state machines and controllers as graphs; the graph exporter writes them */
     CAssetAudioEffect::TAudioEffectVector audioEffects;        /**< the sounds of the asset */
     CAssetSoundEmitter::TSoundEmitterVector soundEmitters;     /**< where and when the effect plays its audio effects */
+    CAssetFoliageType::TFoliageTypeVector foliageTypes;     /**< placement rules for one mesh each; CAssetInstanceBatch::foliageType indexes them */
+    CAssetGrassType::TGrassTypeVector grassTypes;           /**< named lists of placement rules that terrain layers scatter */
+    CAssetInstanceBatch::TInstanceBatchVector instanceBatches;   /**< many copies of one mesh asset as a transform list below a node */
+    CAssetEnvironment environment;                  /**< ambient, background, fog, sun and sky; the sidecar carries it when it is not empty */
     CAssetHiddenFaceSet::THiddenFaceSetVector hiddenFaceSets;  /**< the outfits whose faces of a body CAssetSubMesh::hiddenBy names, at most 32 */
+    CAssetDataObject::TDataObjectVector dataObjects;            /**< data a game reads (enumerations, structure types, data assets, controls, behaviour trees, ...); the sidecar carries them ("dataObjects") */
+    CAssetDecal::TDecalVector decals;                           /**< projected decals; CAssetNode::decal indexes them, their materials are materials of this scene */
+    GUCEF::vector< CAssetSubsurfaceProfile > subsurfaceProfiles;    /**< referenced by the "subsurfaceProfile" of the material extension GUCEF_materials_shading; the sidecar carries them */
+    GUCEF::vector< CAssetLightProfile > lightProfiles;              /**< IES candela distributions; CAssetLight::lightProfile indexes them */
+    GUCEF::vector< CAssetParameterCollection > parameterCollections;    /**< named scalar and vector values that the graphs of materials read as collections */
+    GUCEF::vector< CAssetCurve > curves;                            /**< curves (value, vector and colour curves) that the data of the asset refers to by index */
+    GUCEF::vector< CAssetMaterialGraph > materialGraphs;            /**< material graphs by hash; the extension GUCEF_material_graph of a material names one; the graph exporter writes them */
+    CAssetLookVolume::TLookVolumeVector lookVolumes;            /**< volumes that override the look (exposure, tonemapping, grading) of the environment inside their bounds */
+    CAssetRigDocument::TRigDocumentVector rigDocuments;         /**< IK rigs, retargeters and rig programs that gucefANIMATION executes; the rig document exporter writes them */
+    CAssetCloth::TClothVector cloths;                           /**< cloth simulations of garment meshes; CAssetCloth::mesh and ::skin index meshes and skins of this scene, ::colliderNodes nodes */
+    CAssetGroom::TGroomVector grooms;                           /**< hair: strands, levels of detail (cards and helmet meshes are meshes of this scene) and the binding to a skin */
+    CAssetRigLogic::TRigLogicVector rigLogics;                  /**< facial rig behaviour (controls, pose space deformers, joint and blend shape outputs) of a skin */
     CORE::CString::StringVector dependencies;
     CAssetReference::TReferenceVector references;    /**< the relations the import resolved, targets as VFS paths */
     CORE::CDataNode settings;
@@ -211,23 +320,48 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetScene
     bool IsAnimationTarget( UInt32 node ) const;
     bool IsLodLevel( UInt32 node ) const;
     bool IsPrefabNode( UInt32 node ) const;
+    bool IsInstanceBatchNode( UInt32 node ) const;     /**< whether an instance batch is attached to the node */
+    bool IsGroomNode( UInt32 node ) const;             /**< whether a groom sits on the node */
+    bool IsClothColliderNode( UInt32 node ) const;     /**< whether a cloth collides with the colliders of the node */
 
     /** Whether 'node' is 'ancestor' or below it */
     bool IsInSubtree( UInt32 node, UInt32 ancestor ) const;
+
+    /**
+     *  Copies the node 'root' and everything below it under 'newParent' (-1 for a root node); 'newRoot' receives the
+     *  index of the copy of 'root'. The copies have the names, transforms, meshes, light, particle system, terrain and decal
+     *  indices (shared, not copied), colliders, prefab instances (with their overrides), extras and morph weights of
+     *  the originals. A LOD group with a level in the subtree is copied as a new group whose levels in the subtree are
+     *  the copied nodes. Animation channels, sockets and instance batches are not copied. A subtree that holds a skin
+     *  is refused, as is a root or a parent that is not a node: false, and the scene is unchanged.
+     */
+    bool CloneSubtree( UInt32 root, Int32 newParent, UInt32& newRoot );
+
+    /**
+     *  Moves 'node' with everything below it under 'newParent' (-1 for a root node), at the end of its children; the
+     *  local transform is kept. A node that is not a node, a parent that is not a node, or a parent that is in the
+     *  subtree of 'node' leaves the scene unchanged.
+     */
+    void SetParent( UInt32 node, Int32 newParent );
 
     /**
      *  Removes the nodes and everything below them. Every reference to a node is updated: parents, children, the root
      *  nodes, the joints and roots of skins (a removed joint leaves its skin), the joint indices of the submeshes of a
      *  skinned mesh (an influence of a removed joint becomes joint 0 with weight 0, and a vertex that lost weight that
      *  way is normalised again), animation channels (the channels of a removed node go), LOD levels and prefabs (those
-     *  of a removed node go). The number of nodes removed.
+     *  of a removed node go), look volumes (the volume of a removed node goes), cloths (the collider nodes go; the joints
+     *  of the simulation skinning follow the skin like those of a mesh), grooms (the groom of a removed node goes; the
+     *  binding joints follow the skin) and rig logics (a joint of the rig that left the skin has no joint). The number of nodes removed.
      */
     UInt32 RemoveNodes( const TUInt32Set& nodesToRemove );
 
-    /** Removes the meshes; nodes, colliders and particle systems that used them use none. The number removed */
+    /**
+     *  Removes the meshes; nodes, colliders and particle systems that used them use none. A cloth of a removed mesh goes;
+     *  a groom that used one as cards or helmet mesh uses none and one that was bound to it is unbound. The number removed
+     */
     UInt32 RemoveMeshes( const TUInt32Set& meshesToRemove );
 
-    /** Removes meshes that no node and no collider uses; the number removed */
+    /** Removes meshes that no node, collider, particle system, instance batch, cloth or groom uses; the number removed */
     UInt32 RemoveUnusedMeshes( void );
 
     /** Removes the materials; submeshes and particle systems that used them use none. The number removed */
@@ -236,8 +370,26 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetScene
     /** Removes materials that no submesh and no particle system uses; the number removed */
     UInt32 RemoveUnusedMaterials( void );
 
-    /** Whether a node, a collider or a particle system uses the mesh */
+    /** Whether a node, a collider, a particle system, an instance batch, a cloth or a groom (as cards, helmet or binding target) uses the mesh */
     bool IsMeshUsed( UInt32 mesh ) const;
+
+    /** Removes the subsurface profiles that no material extension names; the number removed. The indices in the extensions and in the graphs are renumbered */
+    UInt32 RemoveUnusedSubsurfaceProfiles( void );
+
+    /** Removes the light profiles that no light uses; the number removed. CAssetLight::lightProfile is renumbered */
+    UInt32 RemoveUnusedLightProfiles( void );
+
+    /** Removes the graphs that no material names; the number removed */
+    UInt32 RemoveUnusedMaterialGraphs( void );
+
+    /**
+     *  Keeps the graph by its hash (CAssetMaterialGraph::GetHash(), which leaves out the name) and returns the hash; a graph
+     *  that is there already is not added twice
+     */
+    CORE::CString AddMaterialGraph( const CAssetMaterialGraph& graph );
+
+    /** Gives the material the graph: AddMaterialGraph() and the extension GUCEF_material_graph with the hash. False when the material does not exist */
+    bool SetMaterialGraph( UInt32 material, const CAssetMaterialGraph& graph );
 
     /** Removes textures that no material uses; the number removed */
     UInt32 RemoveUnusedTextures( void );

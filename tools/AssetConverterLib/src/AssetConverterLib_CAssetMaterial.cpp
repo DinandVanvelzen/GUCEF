@@ -46,6 +46,8 @@ namespace ASSETCONVERTER {
 
 namespace {
 
+const char* const DecalBlendNames[] = { "translucent", "stain", "emissive", "alphaComposite" };
+
 void
 SetFloats( CORE::CDataNode& node, const char* name, const Float32* values, UInt32 count )
 {
@@ -103,6 +105,10 @@ CAssetMaterial::CAssetMaterial( void )
     , alphaCutoff( 0.5f )
     , doubleSided( false )
     , unlit( false )
+    , domain( DOMAIN_SURFACE )
+    , decalBlend( DECALBLEND_TRANSLUCENT )
+    , decalAffects( CAssetDecal::AffectsDefault )
+    , emissiveExposureWeight( 1.0f )
     , extensions( "extensions", GUCEF_DATATYPE_OBJECT )
     , source()
 {GUCEF_TRACE;
@@ -111,6 +117,32 @@ CAssetMaterial::CAssetMaterial( void )
         baseColorFactor[ i ] = 1.0f;
     for ( UInt32 i=0; i<3; ++i )
         emissiveFactor[ i ] = 0.0f;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const char*
+CAssetMaterial::GetDecalBlendName( EDecalBlend blend )
+{GUCEF_TRACE;
+
+    return (UInt32) blend < 4 ? DecalBlendNames[ blend ] : DecalBlendNames[ 0 ];
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetMaterial::FindDecalBlend( const CORE::CString& name, EDecalBlend& blend )
+{GUCEF_TRACE;
+
+    for ( UInt32 i=0; i<4; ++i )
+    {
+        if ( name == DecalBlendNames[ i ] )
+        {
+            blend = (EDecalBlend) i;
+            return true;
+        }
+    }
+    return false;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -127,6 +159,8 @@ CAssetMaterial::HasSameAppearance( const CAssetMaterial& other ) const
             return false;
     if ( metallicFactor != other.metallicFactor || roughnessFactor != other.roughnessFactor || emissiveStrength != other.emissiveStrength ||
          alphaMode != other.alphaMode || doubleSided != other.doubleSided || unlit != other.unlit )
+        return false;
+    if ( domain != other.domain || decalBlend != other.decalBlend || decalAffects != other.decalAffects || emissiveExposureWeight != other.emissiveExposureWeight )
         return false;
     if ( ALPHAMODE_MASK == alphaMode && alphaCutoff != other.alphaCutoff )
         return false;
@@ -185,6 +219,14 @@ CAssetMaterial::Serialize( CORE::CDataNode& node ) const
     node.SetAttribute( "alphaCutoff", alphaCutoff );
     node.SetAttribute( "doubleSided", doubleSided );
     node.SetAttribute( "unlit", unlit );
+    if ( DOMAIN_DECAL == domain )
+    {
+        node.SetAttribute( "domain", "decal" );
+        node.SetAttribute( "decalBlend", GetDecalBlendName( decalBlend ) );
+        node.SetAttribute( "decalAffects", decalAffects );
+    }
+    if ( 1.0f != emissiveExposureWeight )
+        node.SetAttribute( "emissiveExposureWeight", emissiveExposureWeight );
     if ( 0 != extensions.GetAttCount() || extensions.HasChildren() )
     {
         CORE::CDataNode* ext = node.AddChild( extensions );
@@ -220,6 +262,13 @@ CAssetMaterial::Deserialize( const CORE::CDataNode& node )
     material.alphaCutoff = node.GetAttributeValueOrChildValueByName( "alphaCutoff" ).AsFloat32( 0.5f );
     material.doubleSided = node.GetAttributeValueOrChildValueByName( "doubleSided" ).AsBool( false );
     material.unlit = node.GetAttributeValueOrChildValueByName( "unlit" ).AsBool( false );
+    if ( node.GetAttributeValueOrChildValueByName( "domain" ).AsString() == "decal" )
+    {
+        material.domain = DOMAIN_DECAL;
+        FindDecalBlend( node.GetAttributeValueOrChildValueByName( "decalBlend" ).AsString(), material.decalBlend );
+        material.decalAffects = node.GetAttributeValueOrChildValueByName( "decalAffects" ).AsUInt32( CAssetDecal::AffectsDefault );
+    }
+    material.emissiveExposureWeight = node.GetAttributeValueOrChildValueByName( "emissiveExposureWeight" ).AsFloat32( 1.0f );
     const CORE::CDataNode* ext = node.FindChild( "extensions" );
     if ( GUCEF_NULL != ext )
         material.extensions = *ext;

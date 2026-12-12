@@ -110,7 +110,7 @@ CPruneEmptyNodesPostProcessor::Process( CAssetScene& scene, const CORE::CDataNod
                  !node.colliders.empty() || !node.prefabInstance.IsNULLOrEmpty() || 0 != node.extras.GetAttCount() || node.extras.HasChildren() )
                 continue;
             const UInt32 index = (UInt32) n;
-            if ( scene.IsJoint( index ) || scene.IsAnimationTarget( index ) || scene.IsLodLevel( index ) || scene.IsPrefabNode( index ) )
+            if ( scene.IsJoint( index ) || scene.IsAnimationTarget( index ) || scene.IsLodLevel( index ) || scene.IsPrefabNode( index ) || scene.IsInstanceBatchNode( index ) || scene.IsGroomNode( index ) || scene.IsClothColliderNode( index ) )
                 continue;
             empty.insert( index );
         }

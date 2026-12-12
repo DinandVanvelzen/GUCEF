@@ -31,6 +31,7 @@
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
 #include "TestAssetConverterSupport.h"
+#include "AssetConverterLib_CAssetMorphWeightBinder.h"
 #include "TestAssetConverterProcessing.h"
 
 /*-------------------------------------------------------------------------//
@@ -590,6 +591,25 @@ CountItems( const CConversionReport& report, TReportItemKind kind, const CORE::C
             if ( entries[ e ].items[ i ].kind == kind && entries[ e ].items[ i ].source == source )
                 ++count;
     return count;
+}
+
+/** A mesh of one submesh with one morph target per name, default weights as given, added to the scene; its index */
+UInt32
+AddMorphMesh( CAssetScene& scene, const char* const* names, const Float32* defaults, UInt32 count )
+{
+    CAssetMesh mesh;
+    mesh.name = "MorphMesh";
+    CAssetSubMesh sub;
+    for ( UInt32 t=0; t<count; ++t )
+    {
+        CAssetMorphTarget target;
+        target.name = names[ t ];
+        target.defaultWeight = defaults[ t ];
+        sub.morphTargets.push_back( target );
+    }
+    mesh.subMeshes.push_back( sub );
+    scene.meshes.push_back( mesh );
+    return (UInt32) scene.meshes.size() - 1;
 }
 
 const CAssetCollider*
@@ -1930,6 +1950,176 @@ PerformAssetConverterProcessingTests( void )
         source.tangents.clear();
         source.ExtractTriangles( both, out );
         ASSERT_TRUE( 4 == out.GetVertexCount() && 2 == out.GetTriangleCount() && out.tangents.empty() && 16 == out.masks.size() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "MorphWeightBinder: a named weights channel becomes a channel in the order of the targets of the mesh" )
+    try
+    {
+        CAssetScene scene;
+        const char* names[] = { "A", "B", "C" };
+        const Float32 defaults[] = { 0.0f, 0.25f, 0.0f };
+        const UInt32 mesh = AddMorphMesh( scene, names, defaults, 3 );
+        const UInt32 node = scene.AddNode( "Body" );
+        scene.nodes[ node ].mesh = (Int32) mesh;
+        CAssetAnimation animation;
+        animation.name = "Emote";
+        CAssetAnimationChannel channel;
+        channel.targetNode = node;
+        channel.path = ANIMATIONPATH_WEIGHTS;
+        channel.interpolation = ANIMATIONINTERPOLATION_LINEAR;
+        channel.targetNames.push_back( "C" ); channel.targetNames.push_back( "A" ); channel.targetNames.push_back( "X" );
+        channel.times.push_back( 0.0f ); channel.times.push_back( 1.0f );
+        const Float32 values[] = { 0.2f, 0.4f, 0.9f, 1.0f, 0.0f, 0.5f };
+        channel.values.assign( values, values + 6 );
+        ASSERT_TRUE( 3 == channel.GetComponentCount() );
+        animation.channels.push_back( channel );
+        scene.animations.push_back( animation );
+
+        CConversionReport report;
+        report.SelectAsset( "morph.stub" );
+        ASSERT_TRUE( 1 == CAssetMorphWeightBinder::Bind( scene, &report ) );
+        ASSERT_TRUE( 1 == scene.animations[ 0 ].channels.size() );
+        const CAssetAnimationChannel& bound = scene.animations[ 0 ].channels[ 0 ];
+        ASSERT_TRUE( node == bound.targetNode && bound.targetNames.empty() && ANIMATIONPATH_WEIGHTS == bound.path && 6 == bound.values.size() && 3 == bound.GetComponentCount() );
+        const Float32 expected[] = { 0.4f, 0.25f, 0.2f, 0.0f, 0.25f, 1.0f };
+        for ( UInt32 i=0; i<6; ++i )
+            ASSERT_TRUE( Near( expected[ i ], bound.values[ i ] ) );
+        ASSERT_TRUE( 1 == CountItems( report, REPORTITEM_INFO, "MorphWeightBinder" ) );
+        const CConversionReport::TEntryVector& entries = report.GetEntries();
+        ASSERT_TRUE( 1 == entries.size() && 1 == entries[ 0 ].items.size() && entries[ 0 ].items[ 0 ].message.HasSubstr( "X" ) >= 0 );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "MorphWeightBinder: a channel name with a prefix matches the target by the part after the last dot" )
+    try
+    {
+        CAssetScene scene;
+        const char* names[] = { "Lift" };
+        const Float32 defaults[] = { 0.0f };
+        const UInt32 mesh = AddMorphMesh( scene, names, defaults, 1 );
+        const UInt32 node = scene.AddNode( "Body" );
+        scene.nodes[ node ].mesh = (Int32) mesh;
+        ASSERT_TRUE( 0 == CAssetMorphWeightBinder::FindTarget( *CAssetMorphWeightBinder::GetTargets( scene, (Int32) mesh ), "Body.Lift" ) );
+        ASSERT_TRUE( -1 == CAssetMorphWeightBinder::FindTarget( *CAssetMorphWeightBinder::GetTargets( scene, (Int32) mesh ), "Body.Drop" ) );
+        CAssetAnimation animation;
+        CAssetAnimationChannel channel;
+        channel.targetNode = node;
+        channel.path = ANIMATIONPATH_WEIGHTS;
+        channel.targetNames.push_back( "Body.Lift" );
+        channel.times.push_back( 0.0f );
+        channel.values.push_back( 0.7f );
+        animation.channels.push_back( channel );
+        scene.animations.push_back( animation );
+        CConversionReport report;
+        report.SelectAsset( "morph.stub" );
+        ASSERT_TRUE( 1 == CAssetMorphWeightBinder::Bind( scene, &report ) );
+        ASSERT_TRUE( 1 == scene.animations[ 0 ].channels.size() && scene.animations[ 0 ].channels[ 0 ].targetNames.empty() && Near( 0.7f, scene.animations[ 0 ].channels[ 0 ].values[ 0 ] ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "MorphWeightBinder: a channel on a node without a mesh is bound to every mesh node below it" )
+    try
+    {
+        CAssetScene scene;
+        const char* names[] = { "A" };
+        const Float32 defaults[] = { 0.0f };
+        const UInt32 meshOne = AddMorphMesh( scene, names, defaults, 1 );
+        const UInt32 meshTwo = AddMorphMesh( scene, names, defaults, 1 );
+        const UInt32 root = scene.AddNode( "Root" );
+        const UInt32 first = scene.AddNode( "First", (Int32) root );
+        const UInt32 second = scene.AddNode( "Second", (Int32) root );
+        scene.nodes[ first ].mesh = (Int32) meshOne;
+        scene.nodes[ second ].mesh = (Int32) meshTwo;
+        CAssetAnimation animation;
+        CAssetAnimationChannel channel;
+        channel.targetNode = root;
+        channel.path = ANIMATIONPATH_WEIGHTS;
+        channel.targetNames.push_back( "A" );
+        channel.times.push_back( 0.0f );
+        channel.values.push_back( 0.5f );
+        animation.channels.push_back( channel );
+        scene.animations.push_back( animation );
+        CConversionReport report;
+        report.SelectAsset( "morph.stub" );
+        ASSERT_TRUE( 1 == CAssetMorphWeightBinder::Bind( scene, &report ) );
+        ASSERT_TRUE( 2 == scene.animations[ 0 ].channels.size() );
+        ASSERT_TRUE( first == scene.animations[ 0 ].channels[ 0 ].targetNode && second == scene.animations[ 0 ].channels[ 1 ].targetNode );
+        ASSERT_TRUE( 0 == CountItems( report, REPORTITEM_INFO, "MorphWeightBinder" ) && 0 == CountItems( report, REPORTITEM_APPROXIMATION, "MorphWeightBinder" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "MorphWeightBinder: the in tangents, values and out tangents of a cubic channel are reordered as blocks" )
+    try
+    {
+        CAssetScene scene;
+        const char* names[] = { "A", "B" };
+        const Float32 defaults[] = { 0.0f, 0.0f };
+        const UInt32 mesh = AddMorphMesh( scene, names, defaults, 2 );
+        const UInt32 node = scene.AddNode( "Body" );
+        scene.nodes[ node ].mesh = (Int32) mesh;
+        CAssetAnimation animation;
+        CAssetAnimationChannel channel;
+        channel.targetNode = node;
+        channel.path = ANIMATIONPATH_WEIGHTS;
+        channel.interpolation = ANIMATIONINTERPOLATION_CUBICSPLINE;
+        channel.targetNames.push_back( "B" ); channel.targetNames.push_back( "A" );
+        channel.times.push_back( 0.0f );
+        const Float32 values[] = { 1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f };
+        channel.values.assign( values, values + 6 );
+        ASSERT_TRUE( 2 == channel.GetComponentCount() );
+        animation.channels.push_back( channel );
+        scene.animations.push_back( animation );
+        CConversionReport report;
+        report.SelectAsset( "morph.stub" );
+        ASSERT_TRUE( 1 == CAssetMorphWeightBinder::Bind( scene, &report ) );
+        const CAssetAnimationChannel& bound = scene.animations[ 0 ].channels[ 0 ];
+        const Float32 expected[] = { 2.0f, 1.0f, 4.0f, 3.0f, 6.0f, 5.0f };
+        ASSERT_TRUE( 6 == bound.values.size() && 2 == bound.GetComponentCount() );
+        for ( UInt32 i=0; i<6; ++i )
+            ASSERT_TRUE( Near( expected[ i ], bound.values[ i ] ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "MorphWeightBinder: a channel with no mesh to drive stays named and is reported" )
+    try
+    {
+        CAssetScene scene;
+        const UInt32 node = scene.AddNode( "Empty" );
+        CAssetAnimation animation;
+        CAssetAnimationChannel channel;
+        channel.targetNode = node;
+        channel.path = ANIMATIONPATH_WEIGHTS;
+        channel.targetNames.push_back( "Smile" );
+        channel.times.push_back( 0.0f );
+        channel.values.push_back( 1.0f );
+        animation.channels.push_back( channel );
+        scene.animations.push_back( animation );
+        CConversionReport report;
+        report.SelectAsset( "morph.stub" );
+        ASSERT_TRUE( 0 == CAssetMorphWeightBinder::Bind( scene, &report ) );
+        ASSERT_TRUE( 1 == scene.animations[ 0 ].channels.size() && 1 == scene.animations[ 0 ].channels[ 0 ].targetNames.size() && node == scene.animations[ 0 ].channels[ 0 ].targetNode );
+        ASSERT_TRUE( 1 == CountItems( report, REPORTITEM_APPROXIMATION, "MorphWeightBinder" ) );
     }
     catch ( ... )
     {

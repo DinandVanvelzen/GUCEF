@@ -186,6 +186,16 @@
 #define ASSETCONVERTERLIB_CASSETANIMATIONEXPORTER_H
 #endif /* ASSETCONVERTERLIB_CASSETANIMATIONEXPORTER_H ? */
 
+#ifndef ASSETCONVERTERLIB_CMATERIALGRAPHEXPORTER_H
+#include "AssetConverterLib_CMaterialGraphExporter.h"
+#define ASSETCONVERTERLIB_CMATERIALGRAPHEXPORTER_H
+#endif /* ASSETCONVERTERLIB_CMATERIALGRAPHEXPORTER_H ? */
+
+#ifndef ASSETCONVERTERLIB_CASSETANIMATIONGRAPHEXPORTER_H
+#include "AssetConverterLib_CAssetAnimationGraphExporter.h"
+#define ASSETCONVERTERLIB_CASSETANIMATIONGRAPHEXPORTER_H
+#endif /* ASSETCONVERTERLIB_CASSETANIMATIONGRAPHEXPORTER_H ? */
+
 #ifndef ASSETCONVERTERLIB_CRIGMAPPINGLOOKUP_H
 #include "AssetConverterLib_CRigMappingLookup.h"
 #define ASSETCONVERTERLIB_CRIGMAPPINGLOOKUP_H
@@ -1718,6 +1728,17 @@ CAssetPipeline::ConvertAsset( CAssetConversionJob& job )
     }
     if ( report.IsCancellationRequested() )
         return FinishCancelled( job, entry, startTicks );
+    // the material graphs: written first, so the extensions of the materials in the intermediate name the files
+    if ( CMaterialGraphExporter::AppliesTo( scene ) )
+    {
+        CMaterialGraphExporter::Export( scene, intermediateDir, job.assetPath, report );
+        current.plugins[ "materialGraphs" ] = CMaterialGraphExporter::Version;
+        if ( entry.HasErrors() && !validationErrors )
+        {
+            Finish( job, ACTIVITYACTION_FAILED, reason, detail, startTicks );
+            return false;
+        }
+    }
     const CORE::CString exportDir = CVfsPaths::Join( intermediateDir, CVfsPaths::FolderOf( job.assetPath ) );
     if ( !job.exporter->Export( scene, exportDir, report ) )
     {
@@ -1738,6 +1759,18 @@ CAssetPipeline::ConvertAsset( CAssetConversionJob& job )
     {
         CAssetAnimationExporter::Export( scene, intermediateDir, job.assetPath, manifest.licenceRecord, report );
         current.plugins[ CAssetAnimationExporter::SettingsName ] = CAssetAnimationExporter::Version;
+        if ( entry.HasErrors() && !validationErrors )
+        {
+            Finish( job, ACTIVITYACTION_FAILED, reason, detail, startTicks );
+            return false;
+        }
+    }
+
+    // the animation graphs (blend spaces, state machines, controllers): the clip tokens become the paths of the clips
+    if ( CAssetAnimationGraphExporter::AppliesTo( scene ) )
+    {
+        CAssetAnimationGraphExporter::Export( scene, intermediateDir, job.assetPath, report );
+        current.plugins[ "animationGraphs" ] = CAssetAnimationGraphExporter::Version;
         if ( entry.HasErrors() && !validationErrors )
         {
             Finish( job, ACTIVITYACTION_FAILED, reason, detail, startTicks );

@@ -58,7 +58,7 @@ namespace ASSETCONVERTER {
 
 /**
  *  A node of the hierarchy: its name, its transform relative to the parent, its children, and what it holds by index
- *  into the lists of the scene (-1 for nothing): a mesh, the skin of that mesh, a LOD group, a light, a particle system. It also holds
+ *  into the lists of the scene (-1 for nothing): a mesh, the skin of that mesh, a LOD group, a light, a particle system, a terrain, a decal. It also holds
  *  its colliders, the asset path of the prefab it instances, if any, and extras of the source.
  */
 class ASSETCONVERTERLIB_PUBLIC_CPP CAssetNode
@@ -66,6 +66,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetNode
     public:
 
     typedef GUCEF::vector< UInt32 > TUInt32Vector;
+    typedef GUCEF::vector< Float32 > TFloatVector;
     typedef GUCEF::vector< CAssetCollider > TColliderVector;
 
     CORE::CString name;
@@ -77,9 +78,12 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetNode
     Int32 lodGroup;
     Int32 light;
     Int32 particleSystem;
+    Int32 terrain;                              /**< index into CAssetScene::terrains; -1: none */
+    Int32 decal;                                /**< index into CAssetScene::decals; -1: none. The decal projects along the forward axis of the node, as a light shines along it */
     TColliderVector colliders;
     CORE::CString prefabInstance;
     CORE::CDataNode extras;
+    TFloatVector morphWeights;                  /**< the weights of the morph targets of the node's mesh for this node, in target order; empty: the default weights of the mesh */
 
     CAssetNode( void );
 };

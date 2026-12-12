@@ -15,19 +15,32 @@
 
 if (LINUX32)
   set( PLATFORM_HEADER_FILES 
+    include/TestAssetCameraSequence.h
+    include/TestAssetClothGroomRig.h
     include/TestAssetConverterAnimation.h
     include/TestAssetConverterAudio.h
     include/TestAssetConverterCli.h
+    include/TestAssetConverterCubeTexture.h
     include/TestAssetConverterModel.h
     include/TestAssetConverterPackIndex.h
     include/TestAssetConverterParticles.h
     include/TestAssetConverterPipeline.h
     include/TestAssetConverterProcessing.h
+    include/TestAssetConverterRigDocuments.h
     include/TestAssetConverterRigEdit.h
     include/TestAssetConverterRigQuality.h
     include/TestAssetConverterRunModes.h
     include/TestAssetConverterSkinWeights.h
     include/TestAssetConverterSupport.h
+    include/TestAssetConverterTerrain.h
+    include/TestAssetDataObject.h
+    include/TestAssetDecal.h
+    include/TestAssetEnvironment.h
+    include/TestAssetFoliage.h
+    include/TestAssetLook.h
+    include/TestAssetMaterialData.h
+    include/TestAssetMaterialGraph.h
+    include/TestAssetSceneClone.h
   )
 
   set( PLATFORM_HEADER_INSTALL "LINUX32" )
@@ -35,19 +48,32 @@ if (LINUX32)
 
   set( PLATFORM_SOURCE_FILES 
     src/AssetConverterLib_TestApp.cpp
+    src/TestAssetCameraSequence.cpp
+    src/TestAssetClothGroomRig.cpp
     src/TestAssetConverterAnimation.cpp
     src/TestAssetConverterAudio.cpp
     src/TestAssetConverterCli.cpp
+    src/TestAssetConverterCubeTexture.cpp
     src/TestAssetConverterModel.cpp
     src/TestAssetConverterPackIndex.cpp
     src/TestAssetConverterParticles.cpp
     src/TestAssetConverterPipeline.cpp
     src/TestAssetConverterProcessing.cpp
+    src/TestAssetConverterRigDocuments.cpp
     src/TestAssetConverterRigEdit.cpp
     src/TestAssetConverterRigQuality.cpp
     src/TestAssetConverterRunModes.cpp
     src/TestAssetConverterSkinWeights.cpp
     src/TestAssetConverterSupport.cpp
+    src/TestAssetConverterTerrain.cpp
+    src/TestAssetDataObject.cpp
+    src/TestAssetDecal.cpp
+    src/TestAssetEnvironment.cpp
+    src/TestAssetFoliage.cpp
+    src/TestAssetLook.cpp
+    src/TestAssetMaterialData.cpp
+    src/TestAssetMaterialGraph.cpp
+    src/TestAssetSceneClone.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "LINUX32" )
@@ -55,19 +81,32 @@ if (LINUX32)
 
 elseif (LINUX64)
   set( PLATFORM_HEADER_FILES 
+    include/TestAssetCameraSequence.h
+    include/TestAssetClothGroomRig.h
     include/TestAssetConverterAnimation.h
     include/TestAssetConverterAudio.h
     include/TestAssetConverterCli.h
+    include/TestAssetConverterCubeTexture.h
     include/TestAssetConverterModel.h
     include/TestAssetConverterPackIndex.h
     include/TestAssetConverterParticles.h
     include/TestAssetConverterPipeline.h
     include/TestAssetConverterProcessing.h
+    include/TestAssetConverterRigDocuments.h
     include/TestAssetConverterRigEdit.h
     include/TestAssetConverterRigQuality.h
     include/TestAssetConverterRunModes.h
     include/TestAssetConverterSkinWeights.h
     include/TestAssetConverterSupport.h
+    include/TestAssetConverterTerrain.h
+    include/TestAssetDataObject.h
+    include/TestAssetDecal.h
+    include/TestAssetEnvironment.h
+    include/TestAssetFoliage.h
+    include/TestAssetLook.h
+    include/TestAssetMaterialData.h
+    include/TestAssetMaterialGraph.h
+    include/TestAssetSceneClone.h
   )
 
   set( PLATFORM_HEADER_INSTALL "LINUX64" )
@@ -75,19 +114,32 @@ elseif (LINUX64)
 
   set( PLATFORM_SOURCE_FILES 
     src/AssetConverterLib_TestApp.cpp
+    src/TestAssetCameraSequence.cpp
+    src/TestAssetClothGroomRig.cpp
     src/TestAssetConverterAnimation.cpp
     src/TestAssetConverterAudio.cpp
     src/TestAssetConverterCli.cpp
+    src/TestAssetConverterCubeTexture.cpp
     src/TestAssetConverterModel.cpp
     src/TestAssetConverterPackIndex.cpp
     src/TestAssetConverterParticles.cpp
     src/TestAssetConverterPipeline.cpp
     src/TestAssetConverterProcessing.cpp
+    src/TestAssetConverterRigDocuments.cpp
     src/TestAssetConverterRigEdit.cpp
     src/TestAssetConverterRigQuality.cpp
     src/TestAssetConverterRunModes.cpp
     src/TestAssetConverterSkinWeights.cpp
     src/TestAssetConverterSupport.cpp
+    src/TestAssetConverterTerrain.cpp
+    src/TestAssetDataObject.cpp
+    src/TestAssetDecal.cpp
+    src/TestAssetEnvironment.cpp
+    src/TestAssetFoliage.cpp
+    src/TestAssetLook.cpp
+    src/TestAssetMaterialData.cpp
+    src/TestAssetMaterialGraph.cpp
+    src/TestAssetSceneClone.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "LINUX64" )
@@ -95,19 +147,32 @@ elseif (LINUX64)
 
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
+    include/TestAssetCameraSequence.h
+    include/TestAssetClothGroomRig.h
     include/TestAssetConverterAnimation.h
     include/TestAssetConverterAudio.h
     include/TestAssetConverterCli.h
+    include/TestAssetConverterCubeTexture.h
     include/TestAssetConverterModel.h
     include/TestAssetConverterPackIndex.h
     include/TestAssetConverterParticles.h
     include/TestAssetConverterPipeline.h
     include/TestAssetConverterProcessing.h
+    include/TestAssetConverterRigDocuments.h
     include/TestAssetConverterRigEdit.h
     include/TestAssetConverterRigQuality.h
     include/TestAssetConverterRunModes.h
     include/TestAssetConverterSkinWeights.h
     include/TestAssetConverterSupport.h
+    include/TestAssetConverterTerrain.h
+    include/TestAssetDataObject.h
+    include/TestAssetDecal.h
+    include/TestAssetEnvironment.h
+    include/TestAssetFoliage.h
+    include/TestAssetLook.h
+    include/TestAssetMaterialData.h
+    include/TestAssetMaterialGraph.h
+    include/TestAssetSceneClone.h
   )
 
   set( PLATFORM_HEADER_INSTALL "WIN32" )
@@ -115,19 +180,32 @@ elseif (WIN32)
 
   set( PLATFORM_SOURCE_FILES 
     src/AssetConverterLib_TestApp.cpp
+    src/TestAssetCameraSequence.cpp
+    src/TestAssetClothGroomRig.cpp
     src/TestAssetConverterAnimation.cpp
     src/TestAssetConverterAudio.cpp
     src/TestAssetConverterCli.cpp
+    src/TestAssetConverterCubeTexture.cpp
     src/TestAssetConverterModel.cpp
     src/TestAssetConverterPackIndex.cpp
     src/TestAssetConverterParticles.cpp
     src/TestAssetConverterPipeline.cpp
     src/TestAssetConverterProcessing.cpp
+    src/TestAssetConverterRigDocuments.cpp
     src/TestAssetConverterRigEdit.cpp
     src/TestAssetConverterRigQuality.cpp
     src/TestAssetConverterRunModes.cpp
     src/TestAssetConverterSkinWeights.cpp
     src/TestAssetConverterSupport.cpp
+    src/TestAssetConverterTerrain.cpp
+    src/TestAssetDataObject.cpp
+    src/TestAssetDecal.cpp
+    src/TestAssetEnvironment.cpp
+    src/TestAssetFoliage.cpp
+    src/TestAssetLook.cpp
+    src/TestAssetMaterialData.cpp
+    src/TestAssetMaterialGraph.cpp
+    src/TestAssetSceneClone.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "WIN32" )
@@ -135,19 +213,32 @@ elseif (WIN32)
 
 elseif (WIN64)
   set( PLATFORM_HEADER_FILES 
+    include/TestAssetCameraSequence.h
+    include/TestAssetClothGroomRig.h
     include/TestAssetConverterAnimation.h
     include/TestAssetConverterAudio.h
     include/TestAssetConverterCli.h
+    include/TestAssetConverterCubeTexture.h
     include/TestAssetConverterModel.h
     include/TestAssetConverterPackIndex.h
     include/TestAssetConverterParticles.h
     include/TestAssetConverterPipeline.h
     include/TestAssetConverterProcessing.h
+    include/TestAssetConverterRigDocuments.h
     include/TestAssetConverterRigEdit.h
     include/TestAssetConverterRigQuality.h
     include/TestAssetConverterRunModes.h
     include/TestAssetConverterSkinWeights.h
     include/TestAssetConverterSupport.h
+    include/TestAssetConverterTerrain.h
+    include/TestAssetDataObject.h
+    include/TestAssetDecal.h
+    include/TestAssetEnvironment.h
+    include/TestAssetFoliage.h
+    include/TestAssetLook.h
+    include/TestAssetMaterialData.h
+    include/TestAssetMaterialGraph.h
+    include/TestAssetSceneClone.h
   )
 
   set( PLATFORM_HEADER_INSTALL "WIN64" )
@@ -155,19 +246,32 @@ elseif (WIN64)
 
   set( PLATFORM_SOURCE_FILES 
     src/AssetConverterLib_TestApp.cpp
+    src/TestAssetCameraSequence.cpp
+    src/TestAssetClothGroomRig.cpp
     src/TestAssetConverterAnimation.cpp
     src/TestAssetConverterAudio.cpp
     src/TestAssetConverterCli.cpp
+    src/TestAssetConverterCubeTexture.cpp
     src/TestAssetConverterModel.cpp
     src/TestAssetConverterPackIndex.cpp
     src/TestAssetConverterParticles.cpp
     src/TestAssetConverterPipeline.cpp
     src/TestAssetConverterProcessing.cpp
+    src/TestAssetConverterRigDocuments.cpp
     src/TestAssetConverterRigEdit.cpp
     src/TestAssetConverterRigQuality.cpp
     src/TestAssetConverterRunModes.cpp
     src/TestAssetConverterSkinWeights.cpp
     src/TestAssetConverterSupport.cpp
+    src/TestAssetConverterTerrain.cpp
+    src/TestAssetDataObject.cpp
+    src/TestAssetDecal.cpp
+    src/TestAssetEnvironment.cpp
+    src/TestAssetFoliage.cpp
+    src/TestAssetLook.cpp
+    src/TestAssetMaterialData.cpp
+    src/TestAssetMaterialGraph.cpp
+    src/TestAssetSceneClone.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "WIN64" )

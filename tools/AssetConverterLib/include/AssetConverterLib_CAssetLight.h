@@ -59,7 +59,7 @@ namespace ASSETCONVERTER {
 /**
  *  A light of KHR_lights_punctual. It points along the forward axis of the coordinate system of the scene from the
  *  node that holds it; after the normalisation that is -Z, the glTF convention. Cone angles in radians, the range 0
- *  for no range. A value type.
+ *  for no range. A rect light has a source width and height. A value type.
  */
 class ASSETCONVERTERLIB_PUBLIC_CPP CAssetLight
 {
@@ -72,10 +72,22 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetLight
     Float32 range;
     Float32 innerConeAngle;
     Float32 outerConeAngle;
+    Float32 sourceWidth;                        /**< the size of a rect light, scene units; 0 for the other types */
+    Float32 sourceHeight;
+    Float32 sourceRadius;                       /**< the radius of the emitting surface of a point or spot light, scene units; 0: a point */
+    Int32 lightProfile;                         /**< CAssetScene::lightProfiles (an IES profile: the candela distribution of the light), -1: none */
+    Float32 profileBrightness;                  /**< multiplier on the profile, 1 by default; only used with a light profile */
+    Int32 lightFunctionMaterial;                /**< CAssetScene::materials: a material with the domain lightFunction that modulates the light, -1: none */
 
     CAssetLight( void );
 
     bool Serialize( CORE::CDataNode& node ) const;
+
+    /** Reads what Serialize() writes; the entries that are absent keep their value */
+    bool Deserialize( const CORE::CDataNode& node );
+
+    /** Scales the distances: the range and the source sizes */
+    void ScaleDistances( Float32 scale );
 };
 
 /*-------------------------------------------------------------------------//

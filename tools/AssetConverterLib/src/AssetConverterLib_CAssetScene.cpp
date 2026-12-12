@@ -90,9 +90,28 @@ CAssetScene::CAssetScene( void )
     , lodGroups()
     , prefabs()
     , particleSystems()
+    , terrains()
+    , sockets()
+    , animationGraphs()
     , audioEffects()
     , soundEmitters()
+    , foliageTypes()
+    , grassTypes()
+    , instanceBatches()
+    , environment()
     , hiddenFaceSets()
+    , dataObjects()
+    , decals()
+    , subsurfaceProfiles()
+    , lightProfiles()
+    , parameterCollections()
+    , curves()
+    , materialGraphs()
+    , lookVolumes()
+    , rigDocuments()
+    , cloths()
+    , grooms()
+    , rigLogics()
     , dependencies()
     , references()
     , settings( "settings", GUCEF_DATATYPE_OBJECT )
@@ -282,6 +301,43 @@ CAssetScene::IsPrefabNode( UInt32 node ) const
 /*-------------------------------------------------------------------------*/
 
 bool
+CAssetScene::IsInstanceBatchNode( UInt32 node ) const
+{GUCEF_TRACE;
+
+    for ( size_t b=0; b<instanceBatches.size(); ++b )
+        if ( instanceBatches[ b ].node == node )
+            return true;
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetScene::IsGroomNode( UInt32 node ) const
+{GUCEF_TRACE;
+
+    for ( size_t g=0; g<grooms.size(); ++g )
+        if ( grooms[ g ].node == (Int32) node )
+            return true;
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetScene::IsClothColliderNode( UInt32 node ) const
+{GUCEF_TRACE;
+
+    for ( size_t c=0; c<cloths.size(); ++c )
+        for ( size_t n=0; n<cloths[ c ].colliderNodes.size(); ++n )
+            if ( cloths[ c ].colliderNodes[ n ] == node )
+                return true;
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CAssetScene::IsInSubtree( UInt32 node, UInt32 ancestor ) const
 {GUCEF_TRACE;
 
@@ -295,6 +351,130 @@ CAssetScene::IsInSubtree( UInt32 node, UInt32 ancestor ) const
         ++guard;
     }
     return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetScene::CloneSubtree( UInt32 root, Int32 newParent, UInt32& newRoot )
+{GUCEF_TRACE;
+
+    if ( (size_t) root >= nodes.size() )
+        return false;
+    if ( newParent >= 0 && (size_t) newParent >= nodes.size() )
+        return false;
+
+    // the subtree in the order of a depth first walk, the root first
+    TUInt32Vector order;
+    TUInt32Vector pending;
+    pending.push_back( root );
+    while ( !pending.empty() )
+    {
+        const UInt32 current = pending.back();
+        pending.pop_back();
+        if ( order.size() >= nodes.size() )
+            return false;
+        order.push_back( current );
+        const TUInt32Vector& children = nodes[ current ].children;
+        for ( size_t c=children.size(); c>0; --c )
+            pending.push_back( children[ c-1 ] );
+    }
+
+    TIndexMap map( nodes.size(), -1 );
+    const UInt32 base = (UInt32) nodes.size();
+    for ( size_t i=0; i<order.size(); ++i )
+    {
+        if ( nodes[ order[ i ] ].skin >= 0 )
+            return false;
+        map[ order[ i ] ] = (Int32) ( base + i );
+    }
+
+    TNodeVector copies;
+    copies.reserve( order.size() );
+    for ( size_t i=0; i<order.size(); ++i )
+    {
+        CAssetNode copy = nodes[ order[ i ] ];
+        copy.parent = 0 == i ? newParent : Remap( map, copy.parent );
+        RemapList( map, copy.children );
+        copies.push_back( copy );
+    }
+
+    // a LOD group with a level in the subtree is copied; the levels in the subtree follow the copied nodes
+    TIndexMap groupMap( lodGroups.size(), -1 );
+    const size_t groupCount = lodGroups.size();
+    for ( size_t g=0; g<groupCount; ++g )
+    {
+        bool inSubtree = false;
+        for ( size_t l=0; l<lodGroups[ g ].levels.size(); ++l )
+            if ( Remap( map, (Int32) lodGroups[ g ].levels[ l ].node ) >= 0 )
+                inSubtree = true;
+        if ( !inSubtree )
+            continue;
+        CAssetLodGroup group = lodGroups[ g ];
+        for ( size_t l=0; l<group.levels.size(); ++l )
+        {
+            const Int32 index = Remap( map, (Int32) group.levels[ l ].node );
+            if ( index >= 0 )
+                group.levels[ l ].node = (UInt32) index;
+        }
+        groupMap[ g ] = (Int32) lodGroups.size();
+        lodGroups.push_back( group );
+    }
+    for ( size_t i=0; i<copies.size(); ++i )
+        if ( copies[ i ].lodGroup >= 0 && (size_t) copies[ i ].lodGroup < groupMap.size() && groupMap[ copies[ i ].lodGroup ] >= 0 )
+            copies[ i ].lodGroup = groupMap[ copies[ i ].lodGroup ];
+
+    // the overrides of the prefab instances in the subtree go with the copies
+    for ( size_t p=0; p<prefabs.size(); ++p )
+    {
+        const size_t instanceCount = prefabs[ p ].instances.size();
+        for ( size_t i=0; i<instanceCount; ++i )
+        {
+            const Int32 node = Remap( map, (Int32) prefabs[ p ].instances[ i ].node );
+            if ( node < 0 )
+                continue;
+            CAssetPrefabInstance instance = prefabs[ p ].instances[ i ];
+            instance.node = (UInt32) node;
+            prefabs[ p ].instances.push_back( instance );
+        }
+    }
+
+    for ( size_t i=0; i<copies.size(); ++i )
+        nodes.push_back( copies[ i ] );
+    if ( newParent >= 0 )
+        nodes[ newParent ].children.push_back( base );
+    else
+        rootNodes.push_back( base );
+    newRoot = base;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetScene::SetParent( UInt32 node, Int32 newParent )
+{GUCEF_TRACE;
+
+    if ( (size_t) node >= nodes.size() )
+        return;
+    if ( newParent >= 0 && ( (size_t) newParent >= nodes.size() || IsInSubtree( (UInt32) newParent, node ) ) )
+        return;
+
+    const Int32 oldParent = nodes[ node ].parent;
+    TUInt32Vector& oldList = oldParent >= 0 && (size_t) oldParent < nodes.size() ? nodes[ oldParent ].children : rootNodes;
+    for ( size_t i=0; i<oldList.size(); ++i )
+    {
+        if ( oldList[ i ] == node )
+        {
+            oldList.erase( oldList.begin() + i );
+            break;
+        }
+    }
+    nodes[ node ].parent = newParent;
+    if ( newParent >= 0 )
+        nodes[ newParent ].children.push_back( node );
+    else
+        rootNodes.push_back( node );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -470,6 +650,78 @@ CAssetScene::RemoveNodes( const TUInt32Set& nodesToRemove )
     }
     prefabs = prefabsKept;
 
+    // an instance batch of a removed node goes with it; the others follow the node indices
+    CAssetInstanceBatch::TInstanceBatchVector batchesKept;
+    for ( size_t b=0; b<instanceBatches.size(); ++b )
+    {
+        const Int32 node = Remap( map, (Int32) instanceBatches[ b ].node );
+        if ( node < 0 )
+            continue;
+        batchesKept.push_back( instanceBatches[ b ] );
+        batchesKept.back().node = (UInt32) node;
+    }
+    instanceBatches = batchesKept;
+
+    // a look volume of a removed node goes with it; the others follow the node indices
+    CAssetLookVolume::TLookVolumeVector volumesKept;
+    for ( size_t v=0; v<lookVolumes.size(); ++v )
+    {
+        const Int32 node = Remap( map, lookVolumes[ v ].node );
+        if ( node < 0 )
+            continue;
+        volumesKept.push_back( lookVolumes[ v ] );
+        volumesKept.back().node = node;
+    }
+    lookVolumes = volumesKept;
+
+    // cloths: the collider nodes follow the node indices (those of removed nodes go), the joints of the simulation
+    // skinning follow the joints of the skin
+    for ( size_t c=0; c<cloths.size(); ++c )
+    {
+        RemapList( map, cloths[ c ].colliderNodes );
+        const Int32 skinIndex = cloths[ c ].skin;
+        if ( skinIndex >= 0 && (size_t) skinIndex < skins.size() )
+            cloths[ c ].RemapJoints( jointMaps[ skinIndex ] );
+    }
+
+    // a groom of a removed node goes with it; the others follow the node indices and the joints of their skin
+    CAssetGroom::TGroomVector groomsKept;
+    for ( size_t g=0; g<grooms.size(); ++g )
+    {
+        CAssetGroom groom = grooms[ g ];
+        if ( groom.node >= 0 )
+        {
+            groom.node = Remap( map, groom.node );
+            if ( groom.node < 0 )
+                continue;
+        }
+        if ( groom.skin >= 0 && (size_t) groom.skin < skins.size() )
+            for ( size_t q=0; q<groom.groups.size(); ++q )
+                groom.groups[ q ].RemapJoints( jointMaps[ groom.skin ] );
+        groomsKept.push_back( groom );
+    }
+    grooms = groomsKept;
+
+    // the joints of the outputs of a rig follow the joints of the skin
+    for ( size_t r=0; r<rigLogics.size(); ++r )
+    {
+        const Int32 skinIndex = rigLogics[ r ].skin;
+        if ( skinIndex >= 0 && (size_t) skinIndex < skins.size() )
+            rigLogics[ r ].RemapJoints( jointMaps[ skinIndex ] );
+    }
+
+    // a socket of a removed node goes with it; the others follow the node indices
+    CAssetSocket::TSocketVector socketsKept;
+    for ( size_t s=0; s<sockets.size(); ++s )
+    {
+        const Int32 node = Remap( map, (Int32) sockets[ s ].node );
+        if ( node < 0 )
+            continue;
+        socketsKept.push_back( sockets[ s ] );
+        socketsKept.back().node = (UInt32) node;
+    }
+    sockets = socketsKept;
+
     // a sound emitter of a removed node goes with it; the others follow the node indices
     CAssetSoundEmitter::TSoundEmitterVector emittersKept;
     for ( size_t e=0; e<soundEmitters.size(); ++e )
@@ -484,6 +736,10 @@ CAssetScene::RemoveNodes( const TUInt32Set& nodesToRemove )
         emittersKept.push_back( emitter );
     }
     soundEmitters = emittersKept;
+
+    // the sun of the environment follows the node indices
+    if ( environment.sunNode >= 0 )
+        environment.sunNode = Remap( map, environment.sunNode );
     return removedCount;
 }
 
@@ -517,6 +773,51 @@ CAssetScene::RemoveMeshes( const TUInt32Set& meshesToRemove )
         particleSystems[ p ].renderer.mesh = Remap( map, particleSystems[ p ].renderer.mesh );
         particleSystems[ p ].shape.mesh = Remap( map, particleSystems[ p ].shape.mesh );
     }
+    for ( size_t b=0; b<instanceBatches.size(); ++b )
+        instanceBatches[ b ].mesh = Remap( map, instanceBatches[ b ].mesh );
+
+    // a cloth of a removed mesh goes with it
+    CAssetCloth::TClothVector clothsKept;
+    for ( size_t c=0; c<cloths.size(); ++c )
+    {
+        if ( cloths[ c ].mesh < 0 )
+        {
+            clothsKept.push_back( cloths[ c ] );
+            continue;
+        }
+        const Int32 index = Remap( map, cloths[ c ].mesh );
+        if ( index < 0 )
+            continue;
+        clothsKept.push_back( cloths[ c ] );
+        clothsKept.back().mesh = index;
+    }
+    cloths = clothsKept;
+
+    // a groom keeps its strands: the cards and helmet meshes follow, a removed one is none, and a binding to a removed mesh is dropped
+    for ( size_t g=0; g<grooms.size(); ++g )
+    {
+        CAssetGroom& groom = grooms[ g ];
+        for ( size_t l=0; l<groom.lods.size(); ++l )
+            for ( size_t m=0; m<groom.lods[ l ].groupMeshes.size(); ++m )
+                groom.lods[ l ].groupMeshes[ m ] = Remap( map, groom.lods[ l ].groupMeshes[ m ] );
+        if ( groom.bindMesh >= 0 )
+        {
+            groom.bindMesh = Remap( map, groom.bindMesh );
+            if ( groom.bindMesh < 0 )
+            {
+                groom.bindSubMesh = -1;
+                for ( size_t q=0; q<groom.groups.size(); ++q )
+                {
+                    CAssetGroomGroup& group = groom.groups[ q ];
+                    group.bindTriangles.clear();
+                    group.bindBarycentrics.clear();
+                    group.bindJoints.clear();
+                    group.bindWeights.clear();
+                    group.bindInfluences = 0;
+                }
+            }
+        }
+    }
     return removedCount;
 }
 
@@ -537,6 +838,21 @@ CAssetScene::IsMeshUsed( UInt32 mesh ) const
     for ( size_t p=0; p<particleSystems.size(); ++p )
         if ( particleSystems[ p ].renderer.mesh == (Int32) mesh || particleSystems[ p ].shape.mesh == (Int32) mesh )
             return true;
+    for ( size_t b=0; b<instanceBatches.size(); ++b )
+        if ( instanceBatches[ b ].mesh == (Int32) mesh )
+            return true;
+    for ( size_t c=0; c<cloths.size(); ++c )
+        if ( cloths[ c ].mesh == (Int32) mesh )
+            return true;
+    for ( size_t g=0; g<grooms.size(); ++g )
+    {
+        if ( grooms[ g ].bindMesh == (Int32) mesh )
+            return true;
+        for ( size_t l=0; l<grooms[ g ].lods.size(); ++l )
+            for ( size_t m=0; m<grooms[ g ].lods[ l ].groupMeshes.size(); ++m )
+                if ( grooms[ g ].lods[ l ].groupMeshes[ m ] == (Int32) mesh )
+                    return true;
+    }
     return false;
 }
 
@@ -580,6 +896,16 @@ CAssetScene::RemoveMaterials( const TUInt32Set& materialsToRemove )
         particleSystems[ p ].renderer.material = Remap( map, particleSystems[ p ].renderer.material );
         particleSystems[ p ].renderer.trailMaterial = Remap( map, particleSystems[ p ].renderer.trailMaterial );
     }
+    for ( size_t t=0; t<terrains.size(); ++t )
+        for ( size_t l=0; l<terrains[ t ].layers.size(); ++l )
+            terrains[ t ].layers[ l ].material = Remap( map, terrains[ t ].layers[ l ].material );
+    for ( size_t d=0; d<decals.size(); ++d )
+        decals[ d ].material = Remap( map, decals[ d ].material );
+    for ( size_t g=0; g<grooms.size(); ++g )
+        for ( size_t q=0; q<grooms[ g ].groups.size(); ++q )
+            grooms[ g ].groups[ q ].material = Remap( map, grooms[ g ].groups[ q ].material );
+    for ( size_t l=0; l<lights.size(); ++l )
+        lights[ l ].lightFunctionMaterial = Remap( map, lights[ l ].lightFunctionMaterial );
     return removedCount;
 }
 
@@ -604,6 +930,26 @@ CAssetScene::RemoveUnusedMaterials( void )
             if ( refs[ r ] >= 0 && (size_t) refs[ r ] < materials.size() )
                 used[ refs[ r ] ] = true;
     }
+    for ( size_t t=0; t<terrains.size(); ++t )
+        for ( size_t l=0; l<terrains[ t ].layers.size(); ++l )
+        {
+            const Int32 material = terrains[ t ].layers[ l ].material;
+            if ( material >= 0 && (size_t) material < materials.size() )
+                used[ material ] = true;
+        }
+    for ( size_t d=0; d<decals.size(); ++d )
+        if ( decals[ d ].material >= 0 && (size_t) decals[ d ].material < materials.size() )
+            used[ decals[ d ].material ] = true;
+    for ( size_t g=0; g<grooms.size(); ++g )
+        for ( size_t q=0; q<grooms[ g ].groups.size(); ++q )
+        {
+            const Int32 material = grooms[ g ].groups[ q ].material;
+            if ( material >= 0 && (size_t) material < materials.size() )
+                used[ material ] = true;
+        }
+    for ( size_t l=0; l<lights.size(); ++l )
+        if ( lights[ l ].lightFunctionMaterial >= 0 && (size_t) lights[ l ].lightFunctionMaterial < materials.size() )
+            used[ lights[ l ].lightFunctionMaterial ] = true;
     TUInt32Set unused;
     for ( size_t i=0; i<materials.size(); ++i )
         if ( !used[ i ] )
@@ -613,11 +959,176 @@ CAssetScene::RemoveUnusedMaterials( void )
 
 /*-------------------------------------------------------------------------*/
 
+/** The extensions of a material that name a subsurface profile by index */
+static const char* const SubsurfaceProfileExtensions[] = { "GUCEF_materials_shading", "GUCEF_material_graph" };
+static const UInt32 SubsurfaceProfileExtensionCount = sizeof( SubsurfaceProfileExtensions ) / sizeof( SubsurfaceProfileExtensions[ 0 ] );
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CAssetScene::RemoveUnusedSubsurfaceProfiles( void )
+{GUCEF_TRACE;
+
+    GUCEF::vector< bool > used( subsurfaceProfiles.size(), false );
+    for ( size_t m=0; m<materials.size(); ++m )
+        for ( UInt32 e=0; e<SubsurfaceProfileExtensionCount; ++e )
+        {
+            const CORE::CDataNode* extension = materials[ m ].extensions.FindChild( SubsurfaceProfileExtensions[ e ] );
+            if ( GUCEF_NULL == extension )
+                continue;
+            const Int32 profile = extension->GetAttributeValueOrChildValueByName( "subsurfaceProfile" ).AsInt32( -1 );
+            if ( profile >= 0 && (size_t) profile < used.size() )
+                used[ profile ] = true;
+        }
+    TIndexMap map( subsurfaceProfiles.size(), -1 );
+    GUCEF::vector< CAssetSubsurfaceProfile > kept;
+    for ( size_t i=0; i<subsurfaceProfiles.size(); ++i )
+        if ( used[ i ] )
+        {
+            map[ i ] = (Int32) kept.size();
+            kept.push_back( subsurfaceProfiles[ i ] );
+        }
+    const UInt32 removedCount = (UInt32) ( subsurfaceProfiles.size() - kept.size() );
+    if ( 0 == removedCount )
+        return 0;
+    subsurfaceProfiles = kept;
+    for ( size_t m=0; m<materials.size(); ++m )
+        for ( UInt32 e=0; e<SubsurfaceProfileExtensionCount; ++e )
+        {
+            CORE::CDataNode* extension = materials[ m ].extensions.FindChild( SubsurfaceProfileExtensions[ e ] );
+            if ( GUCEF_NULL == extension )
+                continue;
+            const Int32 profile = extension->GetAttributeValueOrChildValueByName( "subsurfaceProfile" ).AsInt32( -1 );
+            if ( profile >= 0 )
+                extension->SetAttribute( "subsurfaceProfile", Remap( map, profile ) );
+        }
+    // the graphs that give the profile as the constant of the output diffusionProfile
+    for ( size_t g=0; g<materialGraphs.size(); ++g )
+    {
+        GUCEF::map< CORE::CString, Int32 >::const_iterator o = materialGraphs[ g ].outputs.find( "diffusionProfile" );
+        if ( o == materialGraphs[ g ].outputs.end() || (*o).second < 0 || (size_t) (*o).second >= materialGraphs[ g ].nodes.size() )
+            continue;
+        CAssetMaterialGraph::SNode& node = materialGraphs[ g ].nodes[ (*o).second ];
+        if ( "const" != node.op )
+            continue;
+        CORE::CDataNode::TVariantVector values;
+        if ( node.attributes.GetValuesOfChildByName( "value", values ) && !values.empty() )
+        {
+            values[ 0 ] = CORE::CVariant( (Float32) Remap( map, (Int32) ( values[ 0 ].AsFloat32( -1.0f ) + 0.5f ) ) );
+            node.attributes.DelChild( "value" );
+            node.attributes.SetValuesOfChildByName( "value", values );
+        }
+    }
+    return removedCount;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CAssetScene::RemoveUnusedLightProfiles( void )
+{GUCEF_TRACE;
+
+    GUCEF::vector< bool > used( lightProfiles.size(), false );
+    for ( size_t l=0; l<lights.size(); ++l )
+        if ( lights[ l ].lightProfile >= 0 && (size_t) lights[ l ].lightProfile < used.size() )
+            used[ lights[ l ].lightProfile ] = true;
+    TIndexMap map( lightProfiles.size(), -1 );
+    GUCEF::vector< CAssetLightProfile > kept;
+    for ( size_t i=0; i<lightProfiles.size(); ++i )
+        if ( used[ i ] )
+        {
+            map[ i ] = (Int32) kept.size();
+            kept.push_back( lightProfiles[ i ] );
+        }
+    const UInt32 removedCount = (UInt32) ( lightProfiles.size() - kept.size() );
+    if ( 0 == removedCount )
+        return 0;
+    lightProfiles = kept;
+    for ( size_t l=0; l<lights.size(); ++l )
+        lights[ l ].lightProfile = Remap( map, lights[ l ].lightProfile );
+    return removedCount;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CAssetScene::RemoveUnusedMaterialGraphs( void )
+{GUCEF_TRACE;
+
+    CORE::CString::StringSet named;
+    for ( size_t m=0; m<materials.size(); ++m )
+    {
+        const CORE::CDataNode* extension = materials[ m ].extensions.FindChild( "GUCEF_material_graph" );
+        if ( GUCEF_NULL != extension )
+            named.insert( extension->GetAttributeValueOrChildValueByName( "hash" ).AsString() );
+        if ( GUCEF_NULL != extension )
+            named.insert( extension->GetAttributeValueOrChildValueByName( "graph" ).AsString() );
+    }
+    GUCEF::vector< CAssetMaterialGraph > kept;
+    for ( size_t g=0; g<materialGraphs.size(); ++g )
+        if ( named.find( materialGraphs[ g ].GetHash() ) != named.end() )
+            kept.push_back( materialGraphs[ g ] );
+    const UInt32 removedCount = (UInt32) ( materialGraphs.size() - kept.size() );
+    materialGraphs = kept;
+    return removedCount;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CAssetScene::AddMaterialGraph( const CAssetMaterialGraph& graph )
+{GUCEF_TRACE;
+
+    const CORE::CString hash = graph.GetHash();
+    for ( size_t g=0; g<materialGraphs.size(); ++g )
+        if ( materialGraphs[ g ].GetHash() == hash )
+            return hash;
+    materialGraphs.push_back( graph );
+    return hash;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetScene::SetMaterialGraph( UInt32 material, const CAssetMaterialGraph& graph )
+{GUCEF_TRACE;
+
+    if ( material >= materials.size() )
+        return false;
+    const CORE::CString hash = AddMaterialGraph( graph );
+    CORE::CDataNode* extension = materials[ material ].extensions.FindChild( "GUCEF_material_graph" );
+    if ( GUCEF_NULL == extension )
+        extension = materials[ material ].extensions.AddChild( "GUCEF_material_graph", GUCEF_DATATYPE_OBJECT );
+    extension->SetAttribute( "graph", hash );
+    extension->SetAttribute( "hash", hash );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The texture indices of the environment and of the look volumes: the sky texture and the grading lookup tables */
+static void
+GetEnvironmentTextureSlots( CAssetEnvironment& environment, CAssetLookVolume::TLookVolumeVector& volumes, GUCEF::vector< Int32* >& slots )
+{GUCEF_TRACE;
+
+    slots.push_back( &environment.skyTexture );
+    slots.push_back( &environment.look.gradingLut );
+    for ( size_t v=0; v<volumes.size(); ++v )
+        slots.push_back( &volumes[ v ].settings.gradingLut );
+}
+
+/*-------------------------------------------------------------------------*/
+
 UInt32
 CAssetScene::RemoveUnusedTextures( void )
 {GUCEF_TRACE;
 
+    GUCEF::vector< Int32* > environmentSlots;
+    GetEnvironmentTextureSlots( environment, lookVolumes, environmentSlots );
     GUCEF::vector< bool > used( textures.size(), false );
+    for ( size_t e=0; e<environmentSlots.size(); ++e )
+        if ( *environmentSlots[ e ] >= 0 && (size_t) *environmentSlots[ e ] < textures.size() )
+            used[ *environmentSlots[ e ] ] = true;
     for ( size_t m=0; m<materials.size(); ++m )
     {
         GUCEF::vector< const CAssetTextureReference* > references;
@@ -630,7 +1141,7 @@ CAssetScene::RemoveUnusedTextures( void )
     TTextureVector kept;
     for ( size_t i=0; i<textures.size(); ++i )
     {
-        if ( !used[ i ] )
+        if ( !used[ i ] && !textures[ i ].IsCube() )    // no material slot takes a cube: it is kept
             continue;
         map[ i ] = (Int32) kept.size();
         kept.push_back( textures[ i ] );
@@ -647,6 +1158,8 @@ CAssetScene::RemoveUnusedTextures( void )
             if ( references[ r ]->IsUsed() )
                 references[ r ]->textureIndex = Remap( map, references[ r ]->textureIndex );
     }
+    for ( size_t e=0; e<environmentSlots.size(); ++e )
+        *environmentSlots[ e ] = Remap( map, *environmentSlots[ e ] );
     return removedCount;
 }
 
@@ -667,6 +1180,20 @@ CAssetScene::ReplaceMaterial( UInt32 from, UInt32 to )
         if ( particleSystems[ p ].renderer.trailMaterial == (Int32) from )
             particleSystems[ p ].renderer.trailMaterial = (Int32) to;
     }
+    for ( size_t t=0; t<terrains.size(); ++t )
+        for ( size_t l=0; l<terrains[ t ].layers.size(); ++l )
+            if ( terrains[ t ].layers[ l ].material == (Int32) from )
+                terrains[ t ].layers[ l ].material = (Int32) to;
+    for ( size_t d=0; d<decals.size(); ++d )
+        if ( decals[ d ].material == (Int32) from )
+            decals[ d ].material = (Int32) to;
+    for ( size_t g=0; g<grooms.size(); ++g )
+        for ( size_t q=0; q<grooms[ g ].groups.size(); ++q )
+            if ( grooms[ g ].groups[ q ].material == (Int32) from )
+                grooms[ g ].groups[ q ].material = (Int32) to;
+    for ( size_t l=0; l<lights.size(); ++l )
+        if ( lights[ l ].lightFunctionMaterial == (Int32) from )
+            lights[ l ].lightFunctionMaterial = (Int32) to;
 }
 
 /*-------------------------------------------------------------------------*/

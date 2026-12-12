@@ -49,6 +49,16 @@
 #define GUCEF_ANIMATION_CSKELETONDEFINITIONBUILDER_H
 #endif /* GUCEF_ANIMATION_CSKELETONDEFINITIONBUILDER_H ? */
 
+#ifndef GUCEF_ANIMATION_ENUMSTRINGS_H
+#include "gucefANIMATION_EnumStrings.h"
+#define GUCEF_ANIMATION_ENUMSTRINGS_H
+#endif /* GUCEF_ANIMATION_ENUMSTRINGS_H ? */
+
+#ifndef GUCEF_ANIMATION_CPOSE_H
+#include "gucefANIMATION_CPose.h"
+#define GUCEF_ANIMATION_CPOSE_H
+#endif /* GUCEF_ANIMATION_CPOSE_H ? */
+
 #ifndef ASSETCONVERTERLIB_CCONVERSIONREPORT_H
 #include "AssetConverterLib_CConversionReport.h"
 #define ASSETCONVERTERLIB_CCONVERSIONREPORT_H
@@ -222,6 +232,88 @@ CAssetSkeletonBuilder::GroupSkins( const CAssetScene& scene, TSkinGroupVector& g
         groups.push_back( found[ g ].skins );
 }
 
+namespace {
+
+/** The values of the array member 'name' of 'node' as floats; false when it does not hold exactly 'count' */
+bool
+ReadFloatArray( const CORE::CDataNode& node, const char* name, Float32* values, UInt32 count )
+{GUCEF_TRACE;
+
+    const CORE::CDataNode* array = node.FindChild( name );
+    if ( GUCEF_NULL == array )
+        return false;
+    UInt32 n = 0;
+    for ( const CORE::CDataNode* entry = array->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
+    {
+        if ( n >= count )
+            return false;
+        values[ n++ ] = entry->GetValue().AsFloat32( 0.0f );
+    }
+    return n == count;
+}
+
+/**
+ *  Applies the rig facts that concern the skeleton as a whole. "translationRetarget" has a member per bone, named
+ *  after the source node, whose value is the mode ("animation", "skeleton", "animationScaled", "animationRelative",
+ *  "orientAndScale"). "retargetSources" has an array per retarget source, named after the source, of objects with the
+ *  members "bone" (the source node name), "translation" (3 floats) and "rotation" (4 floats, x y z w) that hold the
+ *  local transform of the bone in that pose; bones the source does not list have their bind transform in it.
+ */
+void
+ApplyRigFacts( const CAssetScene& scene, const ANIMATION::CSkeletonDefinitionBuilder::TUInt32Vector& oldToNew, const CAssetSkeletonBuilder::TJointVector& inputJoints, ANIMATION::CSkeletonDefinition& skeleton, CConversionReport* report, const CORE::CString& subject )
+{GUCEF_TRACE;
+
+    // the bone of a source node name
+    typedef GUCEF::map< CORE::CString, UInt32 > TBoneByNode;
+    TBoneByNode boneOfNode;
+    for ( size_t i=0; i<inputJoints.size(); ++i )
+        boneOfNode[ scene.nodes[ inputJoints[ i ].node ].name ] = oldToNew[ i ];
+
+    const CORE::CDataNode* modes = scene.rig.FindChild( "translationRetarget" );
+    if ( GUCEF_NULL != modes )
+    {
+        for ( UInt32 a=0; a<modes->GetAttCount(); ++a )
+        {
+            const CORE::CDataNode::TKeyValuePair* attribute = modes->GetAttribute( a );
+            TBoneByNode::const_iterator bone = boneOfNode.find( attribute->first );
+            ANIMATION::TTranslationRetargetMode mode = ANIMATION::TRANSLATIONRETARGET_ANIMATION;
+            if ( bone == boneOfNode.end() || !ANIMATION::FromString( attribute->second.AsString(), mode ) || !skeleton.SetTranslationRetargetMode( (*bone).second, mode ) )
+            {
+                if ( GUCEF_NULL != report )
+                    report->AddApproximation( SkeletonSource, subject, "the translation retarget mode of \"" + attribute->first + "\" is not applied: the bone or the mode is not known" );
+            }
+        }
+    }
+
+    const CORE::CDataNode* sources = scene.rig.FindChild( "retargetSources" );
+    if ( GUCEF_NULL != sources )
+    {
+        for ( const CORE::CDataNode* source = sources->GetFirstChild(); GUCEF_NULL != source; source = source->GetNext() )
+        {
+            ANIMATION::CPose pose;
+            skeleton.GetBindPose( pose );
+            for ( const CORE::CDataNode* entry = source->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
+            {
+                TBoneByNode::const_iterator bone = boneOfNode.find( entry->GetAttributeValueOrChildValueByName( "bone" ).AsString() );
+                Float32 translation[ 3 ];
+                Float32 rotation[ 4 ];
+                if ( bone == boneOfNode.end() || !ReadFloatArray( *entry, "translation", translation, 3 ) || !ReadFloatArray( *entry, "rotation", rotation, 4 ) )
+                {
+                    if ( GUCEF_NULL != report )
+                        report->AddApproximation( SkeletonSource, subject, "an entry of the retarget source \"" + source->GetName() + "\" is not applied: the bone is not known or the transform is incomplete" );
+                    continue;
+                }
+                pose.SetTranslation( (*bone).second, MATH::TFloat32Vector3D( translation[ 0 ], translation[ 1 ], translation[ 2 ] ) );
+                pose.SetRotation( (*bone).second, MATH::TFloat32Quaternion::FromXYZW( rotation[ 0 ], rotation[ 1 ], rotation[ 2 ], rotation[ 3 ] ).Normalized() );
+            }
+            if ( !skeleton.SetRetargetSource( source->GetName(), pose ) && GUCEF_NULL != report )
+                report->AddApproximation( SkeletonSource, subject, "the retarget source \"" + source->GetName() + "\" is not applied: the skeleton refuses it" );
+        }
+    }
+}
+
+}
+
 /*-------------------------------------------------------------------------*/
 
 bool
@@ -391,6 +483,7 @@ CAssetSkeletonBuilder::Build( const CAssetScene& scene                 ,
     joints.assign( inputJoints.size(), SJoint() );
     for ( size_t i=0; i<inputJoints.size(); ++i )
         joints[ oldToNew[ i ] ] = inputJoints[ i ];
+    ApplyRigFacts( scene, oldToNew, inputJoints, built, report, subject );
     skeleton = built;
 
     if ( GUCEF_NULL != report )

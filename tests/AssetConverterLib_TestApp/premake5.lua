@@ -110,37 +110,63 @@ defines( { "ASSETCONVERTERLIB_TESTAPP_BUILD_MODULE", "GUCEF_MATH_NO_COORDINATESY
 configuration( { "LINUX32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestAssetCameraSequence.h",
+      "include/TestAssetClothGroomRig.h",
       "include/TestAssetConverterAnimation.h",
       "include/TestAssetConverterAudio.h",
       "include/TestAssetConverterCli.h",
+      "include/TestAssetConverterCubeTexture.h",
       "include/TestAssetConverterModel.h",
       "include/TestAssetConverterPackIndex.h",
       "include/TestAssetConverterParticles.h",
       "include/TestAssetConverterPipeline.h",
       "include/TestAssetConverterProcessing.h",
+      "include/TestAssetConverterRigDocuments.h",
       "include/TestAssetConverterRigEdit.h",
       "include/TestAssetConverterRigQuality.h",
       "include/TestAssetConverterRunModes.h",
       "include/TestAssetConverterSkinWeights.h",
-      "include/TestAssetConverterSupport.h"
+      "include/TestAssetConverterSupport.h",
+      "include/TestAssetConverterTerrain.h",
+      "include/TestAssetDataObject.h",
+      "include/TestAssetDecal.h",
+      "include/TestAssetEnvironment.h",
+      "include/TestAssetFoliage.h",
+      "include/TestAssetLook.h",
+      "include/TestAssetMaterialData.h",
+      "include/TestAssetMaterialGraph.h",
+      "include/TestAssetSceneClone.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/AssetConverterLib_TestApp.cpp",
+      "src/TestAssetCameraSequence.cpp",
+      "src/TestAssetClothGroomRig.cpp",
       "src/TestAssetConverterAnimation.cpp",
       "src/TestAssetConverterAudio.cpp",
       "src/TestAssetConverterCli.cpp",
+      "src/TestAssetConverterCubeTexture.cpp",
       "src/TestAssetConverterModel.cpp",
       "src/TestAssetConverterPackIndex.cpp",
       "src/TestAssetConverterParticles.cpp",
       "src/TestAssetConverterPipeline.cpp",
       "src/TestAssetConverterProcessing.cpp",
+      "src/TestAssetConverterRigDocuments.cpp",
       "src/TestAssetConverterRigEdit.cpp",
       "src/TestAssetConverterRigQuality.cpp",
       "src/TestAssetConverterRunModes.cpp",
       "src/TestAssetConverterSkinWeights.cpp",
-      "src/TestAssetConverterSupport.cpp"
+      "src/TestAssetConverterSupport.cpp",
+      "src/TestAssetConverterTerrain.cpp",
+      "src/TestAssetDataObject.cpp",
+      "src/TestAssetDecal.cpp",
+      "src/TestAssetEnvironment.cpp",
+      "src/TestAssetFoliage.cpp",
+      "src/TestAssetLook.cpp",
+      "src/TestAssetMaterialData.cpp",
+      "src/TestAssetMaterialGraph.cpp",
+      "src/TestAssetSceneClone.cpp"
     } )
 
 
@@ -148,37 +174,63 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestAssetCameraSequence.h",
+      "include/TestAssetClothGroomRig.h",
       "include/TestAssetConverterAnimation.h",
       "include/TestAssetConverterAudio.h",
       "include/TestAssetConverterCli.h",
+      "include/TestAssetConverterCubeTexture.h",
       "include/TestAssetConverterModel.h",
       "include/TestAssetConverterPackIndex.h",
       "include/TestAssetConverterParticles.h",
       "include/TestAssetConverterPipeline.h",
       "include/TestAssetConverterProcessing.h",
+      "include/TestAssetConverterRigDocuments.h",
       "include/TestAssetConverterRigEdit.h",
       "include/TestAssetConverterRigQuality.h",
       "include/TestAssetConverterRunModes.h",
       "include/TestAssetConverterSkinWeights.h",
-      "include/TestAssetConverterSupport.h"
+      "include/TestAssetConverterSupport.h",
+      "include/TestAssetConverterTerrain.h",
+      "include/TestAssetDataObject.h",
+      "include/TestAssetDecal.h",
+      "include/TestAssetEnvironment.h",
+      "include/TestAssetFoliage.h",
+      "include/TestAssetLook.h",
+      "include/TestAssetMaterialData.h",
+      "include/TestAssetMaterialGraph.h",
+      "include/TestAssetSceneClone.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/AssetConverterLib_TestApp.cpp",
+      "src/TestAssetCameraSequence.cpp",
+      "src/TestAssetClothGroomRig.cpp",
       "src/TestAssetConverterAnimation.cpp",
       "src/TestAssetConverterAudio.cpp",
       "src/TestAssetConverterCli.cpp",
+      "src/TestAssetConverterCubeTexture.cpp",
       "src/TestAssetConverterModel.cpp",
       "src/TestAssetConverterPackIndex.cpp",
       "src/TestAssetConverterParticles.cpp",
       "src/TestAssetConverterPipeline.cpp",
       "src/TestAssetConverterProcessing.cpp",
+      "src/TestAssetConverterRigDocuments.cpp",
       "src/TestAssetConverterRigEdit.cpp",
       "src/TestAssetConverterRigQuality.cpp",
       "src/TestAssetConverterRunModes.cpp",
       "src/TestAssetConverterSkinWeights.cpp",
-      "src/TestAssetConverterSupport.cpp"
+      "src/TestAssetConverterSupport.cpp",
+      "src/TestAssetConverterTerrain.cpp",
+      "src/TestAssetDataObject.cpp",
+      "src/TestAssetDecal.cpp",
+      "src/TestAssetEnvironment.cpp",
+      "src/TestAssetFoliage.cpp",
+      "src/TestAssetLook.cpp",
+      "src/TestAssetMaterialData.cpp",
+      "src/TestAssetMaterialGraph.cpp",
+      "src/TestAssetSceneClone.cpp"
     } )
 
 
@@ -186,37 +238,63 @@ configuration( { "LINUX64" } )
 configuration( { "WIN32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestAssetCameraSequence.h",
+      "include/TestAssetClothGroomRig.h",
       "include/TestAssetConverterAnimation.h",
       "include/TestAssetConverterAudio.h",
       "include/TestAssetConverterCli.h",
+      "include/TestAssetConverterCubeTexture.h",
       "include/TestAssetConverterModel.h",
       "include/TestAssetConverterPackIndex.h",
       "include/TestAssetConverterParticles.h",
       "include/TestAssetConverterPipeline.h",
       "include/TestAssetConverterProcessing.h",
+      "include/TestAssetConverterRigDocuments.h",
       "include/TestAssetConverterRigEdit.h",
       "include/TestAssetConverterRigQuality.h",
       "include/TestAssetConverterRunModes.h",
       "include/TestAssetConverterSkinWeights.h",
-      "include/TestAssetConverterSupport.h"
+      "include/TestAssetConverterSupport.h",
+      "include/TestAssetConverterTerrain.h",
+      "include/TestAssetDataObject.h",
+      "include/TestAssetDecal.h",
+      "include/TestAssetEnvironment.h",
+      "include/TestAssetFoliage.h",
+      "include/TestAssetLook.h",
+      "include/TestAssetMaterialData.h",
+      "include/TestAssetMaterialGraph.h",
+      "include/TestAssetSceneClone.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/AssetConverterLib_TestApp.cpp",
+      "src/TestAssetCameraSequence.cpp",
+      "src/TestAssetClothGroomRig.cpp",
       "src/TestAssetConverterAnimation.cpp",
       "src/TestAssetConverterAudio.cpp",
       "src/TestAssetConverterCli.cpp",
+      "src/TestAssetConverterCubeTexture.cpp",
       "src/TestAssetConverterModel.cpp",
       "src/TestAssetConverterPackIndex.cpp",
       "src/TestAssetConverterParticles.cpp",
       "src/TestAssetConverterPipeline.cpp",
       "src/TestAssetConverterProcessing.cpp",
+      "src/TestAssetConverterRigDocuments.cpp",
       "src/TestAssetConverterRigEdit.cpp",
       "src/TestAssetConverterRigQuality.cpp",
       "src/TestAssetConverterRunModes.cpp",
       "src/TestAssetConverterSkinWeights.cpp",
-      "src/TestAssetConverterSupport.cpp"
+      "src/TestAssetConverterSupport.cpp",
+      "src/TestAssetConverterTerrain.cpp",
+      "src/TestAssetDataObject.cpp",
+      "src/TestAssetDecal.cpp",
+      "src/TestAssetEnvironment.cpp",
+      "src/TestAssetFoliage.cpp",
+      "src/TestAssetLook.cpp",
+      "src/TestAssetMaterialData.cpp",
+      "src/TestAssetMaterialGraph.cpp",
+      "src/TestAssetSceneClone.cpp"
     } )
 
 
@@ -224,37 +302,63 @@ configuration( { "WIN32" } )
 configuration( { "WIN64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestAssetCameraSequence.h",
+      "include/TestAssetClothGroomRig.h",
       "include/TestAssetConverterAnimation.h",
       "include/TestAssetConverterAudio.h",
       "include/TestAssetConverterCli.h",
+      "include/TestAssetConverterCubeTexture.h",
       "include/TestAssetConverterModel.h",
       "include/TestAssetConverterPackIndex.h",
       "include/TestAssetConverterParticles.h",
       "include/TestAssetConverterPipeline.h",
       "include/TestAssetConverterProcessing.h",
+      "include/TestAssetConverterRigDocuments.h",
       "include/TestAssetConverterRigEdit.h",
       "include/TestAssetConverterRigQuality.h",
       "include/TestAssetConverterRunModes.h",
       "include/TestAssetConverterSkinWeights.h",
-      "include/TestAssetConverterSupport.h"
+      "include/TestAssetConverterSupport.h",
+      "include/TestAssetConverterTerrain.h",
+      "include/TestAssetDataObject.h",
+      "include/TestAssetDecal.h",
+      "include/TestAssetEnvironment.h",
+      "include/TestAssetFoliage.h",
+      "include/TestAssetLook.h",
+      "include/TestAssetMaterialData.h",
+      "include/TestAssetMaterialGraph.h",
+      "include/TestAssetSceneClone.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/AssetConverterLib_TestApp.cpp",
+      "src/TestAssetCameraSequence.cpp",
+      "src/TestAssetClothGroomRig.cpp",
       "src/TestAssetConverterAnimation.cpp",
       "src/TestAssetConverterAudio.cpp",
       "src/TestAssetConverterCli.cpp",
+      "src/TestAssetConverterCubeTexture.cpp",
       "src/TestAssetConverterModel.cpp",
       "src/TestAssetConverterPackIndex.cpp",
       "src/TestAssetConverterParticles.cpp",
       "src/TestAssetConverterPipeline.cpp",
       "src/TestAssetConverterProcessing.cpp",
+      "src/TestAssetConverterRigDocuments.cpp",
       "src/TestAssetConverterRigEdit.cpp",
       "src/TestAssetConverterRigQuality.cpp",
       "src/TestAssetConverterRunModes.cpp",
       "src/TestAssetConverterSkinWeights.cpp",
-      "src/TestAssetConverterSupport.cpp"
+      "src/TestAssetConverterSupport.cpp",
+      "src/TestAssetConverterTerrain.cpp",
+      "src/TestAssetDataObject.cpp",
+      "src/TestAssetDecal.cpp",
+      "src/TestAssetEnvironment.cpp",
+      "src/TestAssetFoliage.cpp",
+      "src/TestAssetLook.cpp",
+      "src/TestAssetMaterialData.cpp",
+      "src/TestAssetMaterialGraph.cpp",
+      "src/TestAssetSceneClone.cpp"
     } )
 
 

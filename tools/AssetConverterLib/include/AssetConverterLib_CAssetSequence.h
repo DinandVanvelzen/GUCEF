@@ -1,0 +1,212 @@
+/*
+ *  AssetConverterLib: A sequence of a scene: property tracks, camera cuts, events, audio, clips and sub sequences over time
+ *
+ *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
+ *
+ *  Licensed under the Apache License, Version 2.0 (the "License");
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *    http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+
+#ifndef ASSETCONVERTERLIB_CASSETSEQUENCE_H
+#define ASSETCONVERTERLIB_CASSETSEQUENCE_H
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      INCLUDES                                                           //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+#ifndef GUCEF_CORE_CSTRING_H
+#include "gucefCORE_CString.h"
+#define GUCEF_CORE_CSTRING_H
+#endif /* GUCEF_CORE_CSTRING_H ? */
+
+#ifndef GUCEF_CORE_CDATANODE_H
+#include "CDataNode.h"
+#define GUCEF_CORE_CDATANODE_H
+#endif /* GUCEF_CORE_CDATANODE_H ? */
+
+#ifndef ASSETCONVERTERLIB_MACROS_H
+#include "AssetConverterLib_macros.h"
+#define ASSETCONVERTERLIB_MACROS_H
+#endif /* ASSETCONVERTERLIB_MACROS_H ? */
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      NAMESPACE                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+namespace GUCEF {
+namespace ASSETCONVERTER {
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      CLASSES                                                            //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+/**
+ *  A level sequence: a timeline whose transform channels live in the animation of the scene it names ('animation') and whose other
+ *  tracks are kept here, keyed to nodes of the scene by index. Times are seconds. The tracks are data: the sequence plays through the
+ *  runtime that loads the cooked form (".gupseq").
+ *
+ *  Property tracks name a property of a node: "horizontalFov" (radians), "focalLength", "aperture", "focusDistance" (scene units),
+ *  "lightIntensity", "lightColour.r|g|b", "visible" and "spawned" (step, 0 or 1), "fade", "fadeColour.r|g|b", or
+ *  "<component>.<source property>" for a property that is kept as data.
+ *
+ *  STUB: RemapNodes(), ScaleDistances(), Serialize() and Deserialize() are filled in by the sub work package WS22g; the members and
+ *  their defaults are complete.
+ */
+class ASSETCONVERTERLIB_PUBLIC_CPP CAssetSequence
+{
+    public:
+
+    enum EInterpolation
+    {
+        INTERPOLATION_STEP = 0,
+        INTERPOLATION_LINEAR  ,
+        INTERPOLATION_CUBIC
+    };
+
+    struct ASSETCONVERTERLIB_PUBLIC_CPP SKey
+    {
+        Float32 time;
+        Float32 value;
+        Float32 inTangent;
+        Float32 outTangent;
+        UInt8 interpolation;            /**< an EInterpolation */
+
+        SKey( void );
+    };
+    typedef GUCEF::vector< SKey > TKeyVector;
+
+    struct ASSETCONVERTERLIB_PUBLIC_CPP SPropertyTrack
+    {
+        Int32 node;                     /**< index in CAssetScene::nodes */
+        CORE::CString property;
+        TKeyVector keys;
+
+        SPropertyTrack( void );
+    };
+
+    struct ASSETCONVERTERLIB_PUBLIC_CPP SCameraCut
+    {
+        Float32 time;
+        Int32 cameraNode;               /**< the node that holds the camera, -1 when the cut names none */
+
+        SCameraCut( void );
+    };
+
+    struct ASSETCONVERTERLIB_PUBLIC_CPP SEvent
+    {
+        Float32 time;
+        Float32 endTime;                /**< a repeater fires on each frame until endTime, else equal to time */
+        CORE::CString name;
+        CORE::CDataNode payload;
+        Int32 node;
+        bool forwards;                  /**< fires when the time runs forwards */
+        bool backwards;                 /**< fires when the time runs backwards */
+
+        SEvent( void );
+    };
+
+    struct ASSETCONVERTERLIB_PUBLIC_CPP SAudio
+    {
+        Float32 start;
+        Float32 end;
+        Float32 offset;
+        Int32 node;                     /**< the node the sound is played at, -1: not positional */
+        Int32 audioEffect;              /**< index in CAssetScene::audioEffects, -1 */
+        TKeyVector volume;
+        TKeyVector pitch;
+
+        SAudio( void );
+    };
+
+    struct ASSETCONVERTERLIB_PUBLIC_CPP SClip
+    {
+        Float32 start;
+        Float32 end;
+        Float32 offset;
+        Float32 playRate;
+        bool reverse;
+        Int32 node;
+        CORE::CString clip;             /**< the name of an animation of the scene, or the source path of the animation asset */
+
+        SClip( void );
+    };
+
+    struct ASSETCONVERTERLIB_PUBLIC_CPP SSubSequence
+    {
+        Float32 start;
+        Float32 end;
+        Float32 offset;
+        Float32 timeScale;
+        Int32 sequence;                 /**< index in CAssetScene::sequences, -1 */
+        CORE::CString source;           /**< the source path of the sequence */
+
+        SSubSequence( void );
+    };
+
+    typedef GUCEF::vector< CAssetSequence > TSequenceVector;
+
+    CORE::CString name;
+    Int32 node;                         /**< the node of the sequence actor, -1 */
+    Int32 animation;                    /**< index in CAssetScene::animations of the transform channels of the sequence, -1 */
+    Float32 start;                      /**< seconds, the playback range */
+    Float32 end;
+    Float32 frameRate;
+    bool autoPlay;
+    Int32 loopCount;                    /**< -1: forever */
+    Float32 playRate;
+    Float32 startTime;
+    bool randomStartTime;
+    bool restoreState;
+    bool disableCameraCuts;
+    bool pauseAtEnd;
+    GUCEF::vector< SPropertyTrack > properties;
+    GUCEF::vector< SCameraCut > cameraCuts;
+    GUCEF::vector< SEvent > events;
+    GUCEF::vector< SAudio > audio;
+    GUCEF::vector< SClip > clips;
+    GUCEF::vector< SSubSequence > subSequences;
+    CORE::CDataNode extras;             /**< unconverted data: camera shakes, actor references, source paths */
+
+    CAssetSequence( void );
+
+    /** Renumbers the nodes the tracks name; an entry of -1 drops the tracks of a removed node */
+    void RemapNodes( const GUCEF::vector< Int32 >& oldToNew );
+
+    /** Multiplies the distance valued property tracks ("focusDistance") */
+    void ScaleDistances( Float32 scale );
+
+    bool Serialize( CORE::CDataNode& dataNode ) const;
+
+    bool Deserialize( const CORE::CDataNode& dataNode );
+};
+
+/*-------------------------------------------------------------------------*/
+
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      NAMESPACE                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+}; /* namespace ASSETCONVERTER */
+}; /* namespace GUCEF */
+
+/*-------------------------------------------------------------------------*/
+
+#endif /* ASSETCONVERTERLIB_CASSETSEQUENCE_H ? */

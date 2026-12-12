@@ -66,6 +66,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetSceneSummary
         bool loop;
     };
     typedef GUCEF::vector< SClip > TClipVector;
+    typedef GUCEF::map< CORE::CString, UInt32 > TKindCountMap;
 
     UInt32 nodeCount;
     UInt32 meshCount;
@@ -84,6 +85,25 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetSceneSummary
     UInt32 prefabCount;
     UInt32 particleSystemCount;     /**< written only when there are particle systems */
     UInt32 audioEffectCount;        /**< written only when there are audio effects */
+    UInt32 terrainCount;            /**< written only when there are terrains */
+    UInt32 terrainLayerCount;       /**< the layers of all terrains; written only when there are terrains */
+    UInt32 foliageTypeCount;        /**< written only when there are foliage types */
+    UInt32 grassTypeCount;          /**< written only when there are grass types */
+    UInt32 instanceBatchCount;      /**< written only when there are instance batches */
+    UInt32 instanceCount;           /**< the instances of all batches; written only when there are instance batches */
+    UInt32 decalCount;              /**< written only when there are decals */
+    UInt32 subsurfaceProfileCount;  /**< written only when there are subsurface profiles ("subsurfaceProfiles") */
+    UInt32 lightProfileCount;       /**< written only when there are light profiles ("lightProfiles") */
+    UInt32 parameterCollectionCount;    /**< written only when there are parameter collections ("parameterCollections") */
+    UInt32 curveCount;              /**< written only when there are curves ("curves") */
+    UInt32 materialGraphCount;      /**< written only when there are material graphs ("materialGraphs") */
+    UInt32 lookVolumeCount;         /**< written only when there are look volumes */
+    UInt32 clothCount;              /**< written only when there are cloth simulations */
+    UInt32 groomCount;              /**< written only when there are grooms */
+    UInt32 groomStrandCount;        /**< the strands of all grooms ("groomStrands"); written only when there are grooms */
+    UInt32 rigLogicCount;           /**< written only when there are facial rig logics */
+    UInt32 dataObjectCount;         /**< written only when there are data objects */
+    TKindCountMap dataObjectKinds;  /**< the data objects per kind ("dataObjectKinds"); written only when there are data objects */
     bool hasBounds;
     Float32 boundsMin[ 3 ];
     Float32 boundsMax[ 3 ];

@@ -55,6 +55,9 @@ CAssetTexture::CAssetTexture( void )
     : name()
     , sources()
     , operations()
+    , shape( TEXTURESHAPE_2D )
+    , faceFiles()
+    , faceSize( 0 )
     , usage( TEXTUREUSAGE_COLOUR )
     , wrapS( IMAGE::WRAPMODE_REPEAT )
     , wrapT( IMAGE::WRAPMODE_REPEAT )
@@ -64,6 +67,25 @@ CAssetTexture::CAssetTexture( void )
     , missing( false )
 {GUCEF_TRACE;
 
+}
+
+/*-------------------------------------------------------------------------*/
+
+const char*
+CAssetTexture::GetFaceName( UInt32 face )
+{GUCEF_TRACE;
+
+    static const char* const names[ CubeFaceCount ] = { "right", "left", "up", "down", "forward", "backward" };
+    return face < CubeFaceCount ? names[ face ] : "";
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetTexture::IsCube( void ) const
+{GUCEF_TRACE;
+
+    return TEXTURESHAPE_CUBE == shape && CubeFaceCount == faceFiles.size();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -133,6 +155,12 @@ CAssetTexture::Serialize( CORE::CDataNode& node ) const
         CORE::CDataNode* op = ops->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
         operations[ i ].Serialize( *op );
     }
+    if ( TEXTURESHAPE_2D != shape )
+    {
+        node.SetAttribute( "shape", ToString( shape ) );
+        node.SetValuesOfChildByName( "faces", faceFiles );
+        node.SetAttribute( "faceSize", faceSize );
+    }
     node.SetAttribute( "usage", ToString( usage ) );
     node.SetAttribute( "wrapS", WrapModeName( wrapS ) );
     node.SetAttribute( "wrapT", WrapModeName( wrapT ) );
@@ -166,6 +194,11 @@ CAssetTexture::Deserialize( const CORE::CDataNode& node )
             ++i;
         }
     }
+    const CORE::CString shapeText = node.GetAttributeValueOrChildValueByName( "shape" ).AsString();
+    if ( !shapeText.IsNULLOrEmpty() && !FromString( shapeText, texture.shape ) )
+        return false;
+    node.GetValuesOfChildByName( "faces", texture.faceFiles );
+    texture.faceSize = node.GetAttributeValueOrChildValueByName( "faceSize" ).AsUInt32( 0 );
     FromString( node.GetAttributeValueOrChildValueByName( "usage" ).AsString(), texture.usage );
     IMAGE::FromString( node.GetAttributeValueOrChildValueByName( "wrapS" ).AsString(), texture.wrapS );
     IMAGE::FromString( node.GetAttributeValueOrChildValueByName( "wrapT" ).AsString(), texture.wrapT );
