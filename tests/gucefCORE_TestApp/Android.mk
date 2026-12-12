@@ -159,6 +159,7 @@ LOCAL_SRC_FILES := \
   src/TestX11ClipboardPeer.cpp \
   src/TestX11EventDispatcher.cpp \
   src/TestXmlDStoreCodec.cpp \
+  src/TestXxHash64.cpp \
   src/TestZonedCronWorkSource.cpp \
   src/gucefCORE_TestApp_main.cpp
 
@@ -168,6 +169,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../common/include \
   $(MY_MODULE_PATH)/../../common/test/include \
   $(MY_MODULE_PATH)/../../platform/gucefCORE/include \
+  $(MY_MODULE_PATH)/../../platform/gucefCORE/include/android \
   $(MY_MODULE_PATH)/../../platform/gucefCORE/include/c_api \
   $(MY_MODULE_PATH)/../../platform/gucefMT/include
 

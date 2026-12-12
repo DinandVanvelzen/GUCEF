@@ -49,7 +49,7 @@ LOCAL_C_INCLUDES := \
 
 LOCAL_CFLAGS := -DMODULE_NAME=OgreVolume -DMODULE_SEMVER=14_6_3_0 -DOgreVolume_EXPORTS
 
-LOCAL_CPPFLAGS +=-std=c++14 -fvisibility=hidden -fvisibility-inlines-hidden -fno-math-errno -ffp-contract=fast -fno-trapping-math
+LOCAL_CPPFLAGS +=-fvisibility=hidden -fvisibility-inlines-hidden -fno-math-errno -ffp-contract=fast -fno-trapping-math
 
 
 LOCAL_SHARED_LIBRARIES := \

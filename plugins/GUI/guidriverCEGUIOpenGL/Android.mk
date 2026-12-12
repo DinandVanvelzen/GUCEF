@@ -43,6 +43,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../platform/gucefCOM/include \
   $(MY_MODULE_PATH)/../../../platform/gucefCOMCORE/include \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/android \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/c_api \
   $(MY_MODULE_PATH)/../../../platform/gucefGEOMETRY/include \
   $(MY_MODULE_PATH)/../../../platform/gucefGUI/include \
@@ -63,6 +64,7 @@ LOCAL_CFLAGS := -DGUCEF_GUIDRIVERCEGUIGL_BUILD_MODULE -DMODULE_CONSENSUS_NAME=gu
 
 LOCAL_SHARED_LIBRARIES := \
   CEGUI \
+  CEGUI.RendererModule.OpenGLES \
   gucefCORE \
   gucefGUI \
   gucefIMAGE \
@@ -70,6 +72,10 @@ LOCAL_SHARED_LIBRARIES := \
   gucefMT \
   gucefVFS \
   guidriverCEGUI
+
+
+LOCAL_LDLIBS := \
+  -lGLESv1_CM
 
 include $(BUILD_SHARED_LIBRARY)
 

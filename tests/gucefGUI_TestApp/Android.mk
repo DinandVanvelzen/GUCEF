@@ -21,30 +21,134 @@ LOCAL_MODULE := gucefGUI_TestApp
 @echo Module name: $(LOCAL_MODULE)
 
 LOCAL_SRC_FILES := \
-  src/TestGuiGridColumnsAndExport.cpp
+  ../gucefWEB_TestApp/src/TestFakeWebSite.cpp \
+  ../gucefWEB_TestApp/src/TestFakeWebView.cpp \
+  ../gucefWEB_TestApp/src/TestFakeWebViewEngine.cpp \
+  src/TestAudioSettingsForm.cpp \
+  src/TestGuiActivityService.cpp \
+  src/TestGuiArbitration.cpp \
+  src/TestGuiAssetFormRender.cpp \
+  src/TestGuiAssetSearchForm.cpp \
+  src/TestGuiBrowser.cpp \
+  src/TestGuiCarousel.cpp \
+  src/TestGuiChart.cpp \
+  src/TestGuiChartMarkers.cpp \
+  src/TestGuiColourFieldForm.cpp \
+  src/TestGuiContentBrowserForm.cpp \
+  src/TestGuiCore.cpp \
+  src/TestGuiFileDialogs.cpp \
+  src/TestGuiFonts.cpp \
+  src/TestGuiGraphicsApi.cpp \
+  src/TestGuiGridClipboard.cpp \
+  src/TestGuiGridColumnsAndExport.cpp \
+  src/TestGuiGridEditRender.cpp \
+  src/TestGuiGridEditing.cpp \
+  src/TestGuiGridFix.cpp \
+  src/TestGuiGridLayout.cpp \
+  src/TestGuiGridModel.cpp \
+  src/TestGuiGridRender.cpp \
+  src/TestGuiGridSelection.cpp \
+  src/TestGuiGridUx.cpp \
+  src/TestGuiImageViewForm.cpp \
+  src/TestGuiInput.cpp \
+  src/TestGuiInstallSettings.cpp \
+  src/TestGuiLayout.cpp \
+  src/TestGuiLayoutLint.cpp \
+  src/TestGuiLightRigForm.cpp \
+  src/TestGuiLocalizedStrings.cpp \
+  src/TestGuiMedia.cpp \
+  src/TestGuiNavigationUx.cpp \
+  src/TestGuiOnScreenKeyboard.cpp \
+  src/TestGuiProperties.cpp \
+  src/TestGuiPropertyInspectorForm.cpp \
+  src/TestGuiRender.cpp \
+  src/TestGuiReportViewForm.cpp \
+  src/TestGuiRichTextView.cpp \
+  src/TestGuiScrollPanel.cpp \
+  src/TestGuiSecretInput.cpp \
+  src/TestGuiSettings.cpp \
+  src/TestGuiSkins.cpp \
+  src/TestGuiSoftKeyboard.cpp \
+  src/TestGuiSplitter.cpp \
+  src/TestGuiTextEditor.cpp \
+  src/TestGuiTicker.cpp \
+  src/TestGuiTimelineForm.cpp \
+  src/TestGuiTooltipAndHelp.cpp \
+  src/TestGuiTransferQueueForm.cpp \
+  src/TestGuiTransformGizmoController.cpp \
+  src/TestGuiUserActionLog.cpp \
+  src/TestGuiViewportForm.cpp \
+  src/TestGuiWebView.cpp \
+  src/TestGuiWidgets.cpp \
+  src/TestGuiWindow.cpp \
+  src/TestGuiWorkspaces.cpp \
   src/gucefGUI_TestApp.cpp
 
 LOCAL_C_INCLUDES := \
+  $(MY_MODULE_PATH)/include \
   $(MY_MODULE_PATH)/../../common/include \
+  $(MY_MODULE_PATH)/../../common/test/include \
+  $(MY_MODULE_PATH)/../../dependencies/RmlUi/Include \
+  $(MY_MODULE_PATH)/../../dependencies/RmlUi/Include/RmlUi \
+  $(MY_MODULE_PATH)/../../dependencies/RmlUi/Include/RmlUi/Config \
+  $(MY_MODULE_PATH)/../../dependencies/RmlUi/Include/RmlUi/Core \
+  $(MY_MODULE_PATH)/../../dependencies/RmlUi/Include/RmlUi/Core/Containers \
+  $(MY_MODULE_PATH)/../../dependencies/RmlUi/Include/RmlUi/Core/Containers/itlib \
+  $(MY_MODULE_PATH)/../../dependencies/RmlUi/Include/RmlUi/Core/Elements \
+  $(MY_MODULE_PATH)/../../dependencies/RmlUi/Include/RmlUi/Debugger \
+  $(MY_MODULE_PATH)/../../dependencies/RmlUi/Include/RmlUi/Lottie \
+  $(MY_MODULE_PATH)/../../dependencies/RmlUi/Include/RmlUi/Lua \
+  $(MY_MODULE_PATH)/../../dependencies/RmlUi/Include/RmlUi/SVG \
+  $(MY_MODULE_PATH)/../../dependencies/RmlUi/Source/Core \
+  $(MY_MODULE_PATH)/../../dependencies/RmlUi/Source/Core/Elements \
+  $(MY_MODULE_PATH)/../../dependencies/RmlUi/Source/Core/FontEngineDefault \
+  $(MY_MODULE_PATH)/../../dependencies/RmlUi/Source/Core/Layout \
+  $(MY_MODULE_PATH)/../../dependencies/freetype/include \
+  $(MY_MODULE_PATH)/../../dependencies/freetype/include/freetype \
+  $(MY_MODULE_PATH)/../../dependencies/freetype/include/freetype/config \
+  $(MY_MODULE_PATH)/../../dependencies/freetype/include/freetype/internal \
+  $(MY_MODULE_PATH)/../../dependencies/freetype/include/freetype/internal/services \
+  $(MY_MODULE_PATH)/../../dependencies/freetype/src \
+  $(MY_MODULE_PATH)/../../dependencies/freetype/src/winfonts \
+  $(MY_MODULE_PATH)/../../platform/gucefAUDIO/include \
+  $(MY_MODULE_PATH)/../../platform/gucefAUDIO/include/c_api \
+  $(MY_MODULE_PATH)/../../platform/gucefCOM/include \
+  $(MY_MODULE_PATH)/../../platform/gucefCOMCORE/include \
   $(MY_MODULE_PATH)/../../platform/gucefCORE/include \
   $(MY_MODULE_PATH)/../../platform/gucefCORE/include/android \
   $(MY_MODULE_PATH)/../../platform/gucefCORE/include/c_api \
+  $(MY_MODULE_PATH)/../../platform/gucefGEOMETRY/include \
   $(MY_MODULE_PATH)/../../platform/gucefGUI/include \
   $(MY_MODULE_PATH)/../../platform/gucefIMAGE/include \
   $(MY_MODULE_PATH)/../../platform/gucefINPUT/include \
+  $(MY_MODULE_PATH)/../../platform/gucefMATH/include \
+  $(MY_MODULE_PATH)/../../platform/gucefMATH/src \
   $(MY_MODULE_PATH)/../../platform/gucefMT/include \
-  $(MY_MODULE_PATH)/../../platform/gucefVFS/include
+  $(MY_MODULE_PATH)/../../platform/gucefVECTORGFX/include \
+  $(MY_MODULE_PATH)/../../platform/gucefVFS/include \
+  $(MY_MODULE_PATH)/../../platform/gucefVIDEO/include \
+  $(MY_MODULE_PATH)/../../platform/gucefVIDEO/include/c_api \
+  $(MY_MODULE_PATH)/../../platform/gucefWEB/include \
+  $(MY_MODULE_PATH)/../../plugins/GUI/fontpluginFREETYPE/include \
+  $(MY_MODULE_PATH)/../../plugins/GUI/guidriverNull/include \
+  $(MY_MODULE_PATH)/../../plugins/GUI/guidriverRmlUI/include \
+  $(MY_MODULE_PATH)/../../plugins/GUI/guidriverRmlUIOpenGL/include
 
-LOCAL_CFLAGS := -DGUCEF_GUI_TESTAPP_BUILD_MODULE
+LOCAL_CFLAGS := -DGUCEF_GUI_TESTAPP_BUILD_MODULE -DMODULE_NAME=gucefGUI_TestApp
 
 
 LOCAL_SHARED_LIBRARIES := \
+  gucefAUDIO \
   gucefCORE \
   gucefGUI \
   gucefIMAGE \
   gucefINPUT \
   gucefMT \
-  gucefVFS
+  gucefVFS \
+  gucefVIDEO \
+  gucefWEB \
+  guidriverNull \
+  guidriverRmlUI
 
 include $(BUILD_EXECUTABLE)
 

@@ -29,32 +29,46 @@ LOCAL_SRC_FILES := \
 LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/include \
   $(MY_MODULE_PATH)/../../../common/include \
+  $(MY_MODULE_PATH)/../../../dependencies/external/google-maven/androidx.games_games-activity/prefab/modules/game-activity/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefANDROIDGLUE/include/android \
+  $(MY_MODULE_PATH)/../../../platform/gucefAUDIO/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefAUDIO/include/c_api \
+  $(MY_MODULE_PATH)/../../../platform/gucefCOM/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefCOMCORE/include \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/android \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/c_api \
+  $(MY_MODULE_PATH)/../../../platform/gucefGEOMETRY/include \
   $(MY_MODULE_PATH)/../../../platform/gucefGUI/include \
   $(MY_MODULE_PATH)/../../../platform/gucefIMAGE/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefINPUT/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefMATH/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefMATH/src \
   $(MY_MODULE_PATH)/../../../platform/gucefMT/include \
-  $(MY_MODULE_PATH)/../../../platform/gucefVFS/include
+  $(MY_MODULE_PATH)/../../../platform/gucefVECTORGFX/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefVFS/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefVIDEO/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefVIDEO/include/c_api \
+  $(MY_MODULE_PATH)/../../../platform/gucefWEB/include
 
-LOCAL_CFLAGS := -DGUIDRIVERANDROIDGLES_BUILD_MODULE
+LOCAL_CFLAGS := -DGUIDRIVERANDROIDGLES_BUILD_MODULE -DMODULE_CONSENSUS_NAME=guidriverAndroidGLES -DMODULE_IS_PLUGIN=1 -DMODULE_NAME=guidriverAndroidGLES
 
 
 LOCAL_SHARED_LIBRARIES := \
+  gucefANDROIDGLUE \
   gucefCORE \
   gucefGUI \
   gucefMT
 
 
 LOCAL_STATIC_LIBRARIES := \
-  android_native_app_glue
+  game-activity
 
 
 LOCAL_LDLIBS := \
   -lEGL \
-  -lGLESv1_CM \
+  -lGLESv3 \
   -landroid
 
 include $(BUILD_SHARED_LIBRARY)
 
-$(call import-module,android/native_app_glue)

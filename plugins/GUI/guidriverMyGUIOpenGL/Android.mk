@@ -34,6 +34,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/include \
   $(MY_MODULE_PATH)/../../../common/include \
   $(MY_MODULE_PATH)/../../../dependencies/MyGui/MyGUIEngine/include \
+  $(MY_MODULE_PATH)/../../../dependencies/MyGui/Platforms/OpenGLESPlatform/include \
   $(MY_MODULE_PATH)/../../../dependencies/freetype/include \
   $(MY_MODULE_PATH)/../../../dependencies/freetype/include/freetype \
   $(MY_MODULE_PATH)/../../../dependencies/freetype/include/freetype/config \
@@ -54,6 +55,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../platform/gucefCOM/include \
   $(MY_MODULE_PATH)/../../../platform/gucefCOMCORE/include \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/android \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/c_api \
   $(MY_MODULE_PATH)/../../../platform/gucefGEOMETRY/include \
   $(MY_MODULE_PATH)/../../../platform/gucefGUI/include \
@@ -80,6 +82,15 @@ LOCAL_SHARED_LIBRARIES := \
   gucefMT \
   gucefVFS \
   guidriverMyGUI
+
+
+LOCAL_STATIC_LIBRARIES := \
+  MyGUI.OpenGLESPlatform
+
+
+LOCAL_LDLIBS := \
+  -lEGL \
+  -lGLESv3
 
 include $(BUILD_SHARED_LIBRARY)
 

@@ -38,6 +38,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../platform/gucefCOM/include \
   $(MY_MODULE_PATH)/../../../platform/gucefCOMCORE/include \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/android \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/c_api \
   $(MY_MODULE_PATH)/../../../platform/gucefGEOMETRY/include \
   $(MY_MODULE_PATH)/../../../platform/gucefGUI/include \
@@ -53,7 +54,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../platform/gucefWEB/include \
   $(MY_MODULE_PATH)/../guidriverImGui/include
 
-LOCAL_CFLAGS := -DGUIDRIVERIMGUIGL_BUILD_MODULE -DMODULE_CONSENSUS_NAME=guidriverImGuiOpenGL -DMODULE_IS_PLUGIN=1 -DMODULE_NAME=guidriverImGuiOpenGL -DMODULE_SEMVER=0_1_0_0
+LOCAL_CFLAGS := -DGUIDRIVERIMGUIGL_BUILD_MODULE -DIMGUI_IMPL_OPENGL_ES3 -DMODULE_CONSENSUS_NAME=guidriverImGuiOpenGL -DMODULE_IS_PLUGIN=1 -DMODULE_NAME=guidriverImGuiOpenGL -DMODULE_SEMVER=0_1_0_0
 
 
 LOCAL_SHARED_LIBRARIES := \
@@ -65,6 +66,11 @@ LOCAL_SHARED_LIBRARIES := \
   gucefVFS \
   guidriverImGui \
   imgui
+
+
+LOCAL_LDLIBS := \
+  -lEGL \
+  -lGLESv3
 
 include $(BUILD_SHARED_LIBRARY)
 

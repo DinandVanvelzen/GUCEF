@@ -44,6 +44,11 @@
 #define GUCEF_PROJECTGEN_CCMAKEPROJECTGENERATOR_H
 #endif /* GUCEF_PROJECTGEN_CCMAKEPROJECTGENERATOR_H ? */
 
+#ifndef GUCEF_PROJECTGEN_CANDROIDMAKEFILEGENERATOR_H
+#include "gucefProjectGen_CAndroidMakefileGenerator.h"
+#define GUCEF_PROJECTGEN_CANDROIDMAKEFILEGENERATOR_H
+#endif /* GUCEF_PROJECTGEN_CANDROIDMAKEFILEGENERATOR_H ? */
+
 #ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
 #define GUCEF_TEST_FRAMEWORK_H
@@ -470,6 +475,50 @@ PerformAndroidGradleTests( void )
 
         // GlueLib is not an application: no project of its own
         ASSERT_FALSE( CORE::DirExists( CORE::CombinePath( CORE::CombinePath( rootDir, "gradle" ), "AndroidTest_exe_GlueLib" ) ) );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "AndroidMakefile: a module of Android only gets a makefile, and the targets of the applications and of the whole project list the modules" )
+    try
+    {
+        ASSERT_TRUE( EnsureXmlCodecIsAvailable() );
+
+        CORE::CString rootDir = CORE::CombinePath( CORE::TempDir(), "ProjectGen_TestApp_AndroidMakefile" );
+        CORE::DeleteDir( rootDir, true );
+        ASSERT_TRUE( CreateAndroidTestProject( rootDir ) );
+        CORE::CString driverDir = CORE::CombinePath( rootDir, "DriverLib" );
+        ASSERT_TRUE( WriteTestFile( driverDir, "ModuleInfo.xml",
+                                    "<ModuleInfoEntry>\n"
+                                    "    <Module Name=\"DriverLib\" Type=\"SharedLibrary\" Platform=\"android\" Tags=\"plugin\" >\n"
+                                    "    </Module>\n"
+                                    "</ModuleInfoEntry>\n" ) );
+        ASSERT_TRUE( WriteTestFile( CORE::CombinePath( CORE::CombinePath( driverDir, "src" ), "android" ), "driver.cpp", "/* source */\n" ) );
+        PROJECTGEN::CProjectInfoPtr projectInfo = GatherAndroidTestProject( rootDir );
+        ASSERT_TRUE( !projectInfo.IsNULL() );
+        if ( projectInfo.IsNULL() )
+            return;
+
+        CORE::CString targetsDir = CORE::CombinePath( rootDir, "targets" );
+        CORE::CValueList params;
+        params.Set( "androidmakegen:TargetsDir", targetsDir );
+        params.Set( "androidmakegen:SplitTargets", "true" );
+        PROJECTGEN::CAndroidMakefileGenerator generator;
+        ASSERT_TRUE( generator.GenerateProject( *projectInfo, rootDir, false, params ) );
+
+        // the module of Android only, with its source of the platform directory
+        CORE::CString driver = LoadFile( CORE::CombinePath( driverDir, "Android.mk" ) );
+        ASSERT_TRUE( Has( driver, "LOCAL_MODULE := DriverLib" ) );
+        ASSERT_TRUE( Has( driver, "src/android/driver.cpp" ) );
+
+        // the target of the application lists the modules it depends on, the target of the project all of them
+        CORE::CString app = LoadFile( CORE::CombinePath( CORE::CombinePath( targetsDir, "AndroidTest_exe_AppLib" ), "Android.mk" ) );
+        ASSERT_TRUE( Has( app, "/GlueLib\n" ) && Has( app, "/AppLib\n" ) );
+        CORE::CString project = LoadFile( CORE::CombinePath( CORE::CombinePath( targetsDir, "AndroidTest" ), "Android.mk" ) );
+        ASSERT_TRUE( Has( project, "/GlueLib\n" ) && Has( project, "/AppLib\n" ) && Has( project, "/DriverLib\n" ) );
     }
     catch( ... )
     {

@@ -111,10 +111,11 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../OgreMain/include \
   $(MY_MODULE_PATH)/../../OgreMain/include/Threading \
   $(MY_MODULE_PATH)/../../OgreMain/src \
+  $(MY_MODULE_PATH)/../../OgreMain/src/Android \
   $(MY_MODULE_PATH)/../../OgreMain/src/zip \
   $(MY_MODULE_PATH)/../../include
 
-LOCAL_CFLAGS := -DCodec_Assimp_EXPORTS -DMODULE_CONSENSUS_NAME=OgreCodec_Assimp -DMODULE_IS_PLUGIN=1 -DMODULE_NAME=OgreCodec_Assimp -DMODULE_SEMVER=14_6_3_0 -DOGRE_GCC_VISIBILITY
+LOCAL_CFLAGS := -DCodec_Assimp_EXPORTS -DMODULE_API_PREFIX=OgreCodec_Assimp -DMODULE_CONSENSUS_NAME=OgreCodec_Assimp -DMODULE_IS_PLUGIN=1 -DMODULE_NAME=OgreCodec_Assimp -DMODULE_SEMVER=14_6_3_0 -DOGRE_GCC_VISIBILITY
 
 LOCAL_CPPFLAGS +=-fvisibility=hidden -fvisibility-inlines-hidden
 

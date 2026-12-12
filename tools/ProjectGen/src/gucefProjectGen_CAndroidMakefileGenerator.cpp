@@ -663,51 +663,23 @@ CreateAndroidMakefileOnDiskForEachModule( const CProjectInfo& projectInfo       
 
 /*-------------------------------------------------------------------------*/
 
-const CModuleInfoPtr
-FindFirstModuleAccordingToBuildOrder( const TModuleInfoEntryPairVector& mergeLinks )
+/** The merged modules ordered by their build order; modules with the same build order keep the order of the list */
+static void
+GetModulesInBuildOrder( const TModuleInfoEntryPairVector& mergeLinks ,
+                        GUCEF::vector< CModuleInfoPtr >& ordered     )
 {GUCEF_TRACE;
 
-    Int64 actualLowestBuildOrderFound = GUCEFCORE_INT32MAX;
-    CModuleInfoPtr candidateModule;
-
+    ordered.clear();
     TModuleInfoEntryPairVector::const_iterator i = mergeLinks.begin();
     while ( i != mergeLinks.end() )
     {
-        Int64 candidateBuildOrder = (*i).second->buildOrder;
-        if ( candidateBuildOrder < actualLowestBuildOrderFound )
-        {
-            candidateModule = (*i).second;
-            actualLowestBuildOrderFound = candidateBuildOrder;
-        }
+        const CModuleInfoPtr& module = (*i).second;
+        GUCEF::vector< CModuleInfoPtr >::iterator position = ordered.end();
+        while ( position != ordered.begin() && (*(position-1))->buildOrder > module->buildOrder )
+            --position;
+        ordered.insert( position, module );
         ++i;
     }
-    return candidateModule;
-}
-
-/*-------------------------------------------------------------------------*/
-
-const CModuleInfoPtr
-FindNextModuleAccordingToBuildOrder( const TModuleInfoEntryPairVector& mergeLinks ,
-                                     const CModuleInfoPtr& currentModule          )
-{GUCEF_TRACE;
-
-    Int64 lowestAllowedModuleBuildOrder = currentModule->buildOrder+1;
-    Int64 actualLowestBuildOrderFound = GUCEF_INT64MAX;
-    CModuleInfoPtr candidateModule;
-
-    TModuleInfoEntryPairVector::const_iterator i = mergeLinks.begin();
-    while ( i != mergeLinks.end() )
-    {
-        Int64 candidateBuildOrder = (*i).second->buildOrder;
-        if ( candidateBuildOrder >= lowestAllowedModuleBuildOrder && 
-             candidateBuildOrder < actualLowestBuildOrderFound     )
-        {
-            candidateModule = (*i).second;
-            actualLowestBuildOrderFound = candidateBuildOrder;
-        }
-        ++i;
-    }
-    return candidateModule;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -787,9 +759,11 @@ GenerateContentForAndroidProjectMakefile( const CProjectInfo& projectInfo       
 */
     // Include each module's makefile in the order listed as their build order
     TStringSet rootVariablesUsed;
-    CModuleInfoPtr currentModule = FindFirstModuleAccordingToBuildOrder( mergeLinks );
-    while ( !currentModule.IsNULL() )
+    GUCEF::vector< CModuleInfoPtr > modulesInBuildOrder;
+    GetModulesInBuildOrder( mergeLinks, modulesInBuildOrder );
+    for ( size_t m=0; m<modulesInBuildOrder.size(); ++m )
     {
+        const CModuleInfoPtr& currentModule = modulesInBuildOrder[ m ];
         if ( ( MODULETYPE_HEADER_INCLUDE_LOCATION != currentModule->moduleType )   &&
              ( MODULETYPE_HEADER_INTEGRATE_LOCATION != currentModule->moduleType ) &&
              ( MODULETYPE_CODE_INTEGRATE_LOCATION != currentModule->moduleType )    )
@@ -811,9 +785,6 @@ GenerateContentForAndroidProjectMakefile( const CProjectInfo& projectInfo       
             }
             moduleListSection += "include $(MY_MODULE_PATH)/Android.mk\n\n";
         }
-
-        // Done with this module, go to the next one
-        currentModule = FindNextModuleAccordingToBuildOrder( mergeLinks, currentModule );
     }
 
     return contentPrefix + GenerateAndroidProjectRootDefaults( rootVariablesUsed ) + moduleListSection;
@@ -881,11 +852,11 @@ WriteAndroidTargetsToDisk( const CProjectInfo& projectInfo               ,
                            const TStringSet& ndkModulesUsed              )
 {GUCEF_TRACE;
 
-    // Merge all the module info to give us a complete module definition for the Android platform
-    // per module. This makes is easy for us to process as we don't care about other platforms
+    // Merge all the module info to give us a complete module definition for Android per module. The platform keys are
+    // exact (android32, android64): the definitions of android64 stand for both, as in the Gradle generator
     TModuleInfoPtrVector mergedInfo;
     TModuleInfoEntryPairVector mergeLinks;
-    MergeAllModuleInfoForPlatform( projectTargetInfo->modules, "android", mergedInfo, mergeLinks ); 
+    MergeAllModuleInfoForPlatform( projectTargetInfo->modules, KnownPlatforms::Android64, mergedInfo, mergeLinks ); 
 
     CORE::CString targetOutputDir = CORE::CombinePath( targetsOutputDir, projectName );
     if ( CORE::CreateDirs( targetOutputDir ) )
@@ -924,11 +895,15 @@ WriteAndroidTargetsToDisk( const CProjectInfo& projectInfo         ,
         {
             const CORE::CString& projectName = (*t).first;
 
-            CORE::CString targetName = CProjectTargetInfoBundle::GetConsensusTargetName( (*t).second, "android" );
+            CORE::CString targetName = CProjectTargetInfoBundle::GetConsensusTargetName( (*t).second, KnownPlatforms::Android64 );
             if ( targetName.IsNULLOrEmpty() )
                 targetName = projectName;
             
-            CProjectTargetInfoPtr projectTargetInfo = targets.GetPlatformProjectTarget( targetName, "android" );
+            // the targets are kept by project name; the consensus name is the name of the main module's target. A target
+            // of every platform (the whole project) has no entry of its own for Android
+            CProjectTargetInfoPtr projectTargetInfo = targets.GetPlatformProjectTarget( projectName, KnownPlatforms::Android64 );
+            if ( GUCEF_NULL == projectTargetInfo )
+                projectTargetInfo = targets.GetPlatformProjectTarget( projectName, KnownPlatforms::AllPlatforms );
             if ( GUCEF_NULL != projectTargetInfo )
             {
                 WriteAndroidTargetsToDisk( projectInfo       ,
@@ -948,13 +923,9 @@ WriteAndroidTargetsToDisk( const CProjectInfo& projectInfo         ,
         CProjectTargetInfoBundle::TProjectTargetInfoPtrMapMap::const_iterator t = targets.GetAllTargets().find( projectInfo.GetProjectName() );
         if ( t != targets.GetAllTargets().end() )
         {
-            const CORE::CString& projectName = (*t).first;
-
-            CORE::CString targetName = CProjectTargetInfoBundle::GetConsensusTargetName( (*t).second, KnownPlatforms::AllPlatforms );
-            if ( targetName.IsNULLOrEmpty() )
-                targetName = projectName;
-
-            const CProjectTargetInfoPtr projectTargetInfo = targets.GetPlatformProjectTarget( targetName, KnownPlatforms::AllPlatforms );
+            CProjectTargetInfoPtr projectTargetInfo = targets.GetPlatformProjectTarget( (*t).first, KnownPlatforms::Android64 );
+            if ( GUCEF_NULL == projectTargetInfo )
+                projectTargetInfo = targets.GetPlatformProjectTarget( (*t).first, KnownPlatforms::AllPlatforms );
             if ( GUCEF_NULL != projectTargetInfo )
             {
                 WriteAndroidTargetsToDisk( projectInfo                  ,
@@ -1020,7 +991,7 @@ CAndroidMakefileGenerator::GenerateProject( const CProjectInfo& projectInfo     
     // per module. This makes is easy for us to process as we don't care about other platforms
     TModuleInfoPtrVector mergedInfo;
     TModuleInfoEntryPairVector mergeLinks;
-    MergeAllModuleInfoForPlatform( projectInfo.modules, "android", mergedInfo, mergeLinks ); 
+    MergeAllModuleInfoForPlatform( projectInfo.modules, KnownPlatforms::Android64, mergedInfo, mergeLinks ); 
 
     // First we create a makefile per module on disk
     TStringSet ndkModulesUsed;

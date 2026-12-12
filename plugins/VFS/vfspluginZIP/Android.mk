@@ -34,6 +34,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../dependencies/zziplib \
   $(MY_MODULE_PATH)/../../../dependencies/zziplib/zzip \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/android \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/c_api \
   $(MY_MODULE_PATH)/../../../platform/gucefMT/include \
   $(MY_MODULE_PATH)/../../../platform/gucefVFS/include
@@ -50,6 +51,10 @@ LOCAL_SHARED_LIBRARIES := \
 
 LOCAL_STATIC_LIBRARIES := \
   minizip
+
+
+LOCAL_LDLIBS := \
+  -lz
 
 include $(BUILD_SHARED_LIBRARY)
 

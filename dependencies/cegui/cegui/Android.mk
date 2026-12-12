@@ -62,6 +62,7 @@ LOCAL_SRC_FILES := \
   src/GUILayout_xmlHandler.cpp \
   src/GeometryBuffer.cpp \
   src/GlobalEventSet.cpp \
+  src/IconvStringTranscoder.cpp \
   src/Image.cpp \
   src/ImageCodec.cpp \
   src/ImageManager.cpp \

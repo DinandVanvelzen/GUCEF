@@ -145,12 +145,15 @@ LOCAL_SRC_FILES := \
   src/gucefCOMCORE_RpcEventData.cpp \
   src/gucefCOMCORE_RpcTypes.cpp \
   src/gucefCOMCORE_TlsTypes.cpp \
-  src/socketutils.cpp
+  src/socketutils.cpp \
+  src/android/gucefCOMCORE_CLinuxNetworkInterface.cpp
 
 LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/include \
+  $(MY_MODULE_PATH)/include/android \
   $(MY_MODULE_PATH)/../../common/include \
   $(MY_MODULE_PATH)/../gucefCORE/include \
+  $(MY_MODULE_PATH)/../gucefCORE/include/android \
   $(MY_MODULE_PATH)/../gucefCORE/include/c_api \
   $(MY_MODULE_PATH)/../gucefMT/include
 

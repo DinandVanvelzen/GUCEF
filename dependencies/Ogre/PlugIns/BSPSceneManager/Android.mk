@@ -41,9 +41,9 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../OgreMain/src/zip \
   $(MY_MODULE_PATH)/../../include
 
-LOCAL_CFLAGS := -DMODULE_NAME=OgrePlugin_BSPSceneManager -DMODULE_SEMVER=14_6_3_0 -DPlugin_BSPSceneManager_EXPORTS
+LOCAL_CFLAGS := -DGUCEF_OGRE_NO_NATIVE_ARCHIVES -DMODULE_IS_PLUGIN=1 -DMODULE_NAME=OgrePlugin_BSPSceneManager -DMODULE_SEMVER=14_6_3_0 -DPlugin_BSPSceneManager_EXPORTS
 
-LOCAL_CPPFLAGS +=-std=c++14 -fvisibility=hidden -fvisibility-inlines-hidden
+LOCAL_CPPFLAGS +=-fvisibility=hidden -fvisibility-inlines-hidden
 
 
 LOCAL_SHARED_LIBRARIES := \

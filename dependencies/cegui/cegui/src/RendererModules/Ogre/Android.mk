@@ -34,6 +34,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../../../Ogre/OgreMain/include \
   $(MY_MODULE_PATH)/../../../../../Ogre/OgreMain/include/Threading \
   $(MY_MODULE_PATH)/../../../../../Ogre/OgreMain/src \
+  $(MY_MODULE_PATH)/../../../../../Ogre/OgreMain/src/Android \
   $(MY_MODULE_PATH)/../../../../../Ogre/OgreMain/src/zip \
   $(MY_MODULE_PATH)/../../../../../Ogre/include \
   $(MY_MODULE_PATH)/../../../include

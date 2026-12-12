@@ -27,19 +27,24 @@ LOCAL_SRC_FILES := \
 LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/include \
   $(MY_MODULE_PATH)/../../../pugixml/src \
+  $(MY_MODULE_PATH)/../../Components/Paging/include \
+  $(MY_MODULE_PATH)/../../Components/Terrain/include \
+  $(MY_MODULE_PATH)/../../Components/Terrain/src \
   $(MY_MODULE_PATH)/../../OgreMain/include \
   $(MY_MODULE_PATH)/../../OgreMain/include/Threading \
   $(MY_MODULE_PATH)/../../OgreMain/src \
+  $(MY_MODULE_PATH)/../../OgreMain/src/Android \
   $(MY_MODULE_PATH)/../../OgreMain/src/zip \
   $(MY_MODULE_PATH)/../../include
 
-LOCAL_CFLAGS := -DMODULE_CONSENSUS_NAME=OgrePlugin_DotScene -DMODULE_IS_PLUGIN=1 -DMODULE_NAME=OgrePlugin_DotScene -DMODULE_SEMVER=14_6_3_0 -DOGRE_GCC_VISIBILITY -DPlugin_DotScene_EXPORTS
+LOCAL_CFLAGS := -DMODULE_API_PREFIX=OgrePlugin_DotScene -DMODULE_CONSENSUS_NAME=OgrePlugin_DotScene -DMODULE_IS_PLUGIN=1 -DMODULE_NAME=OgrePlugin_DotScene -DMODULE_SEMVER=14_6_3_0 -DOGRE_GCC_VISIBILITY -DPlugin_DotScene_EXPORTS
 
 LOCAL_CPPFLAGS +=-fvisibility=hidden -fvisibility-inlines-hidden
 
 
 LOCAL_SHARED_LIBRARIES := \
-  Ogre
+  Ogre \
+  OgreTerrain
 
 
 LOCAL_STATIC_LIBRARIES := \

@@ -36,6 +36,7 @@ LOCAL_SRC_FILES := \
   src/assetpluginUNITY_CUnityPrefabReader.cpp \
   src/assetpluginUNITY_CUnityProject.cpp \
   src/assetpluginUNITY_CUnityReference.cpp \
+  src/assetpluginUNITY_CUnitySerializedFileReader.cpp \
   src/assetpluginUNITY_CUnityShaderInfo.cpp \
   src/assetpluginUNITY_CUnityYamlDocument.cpp \
   src/assetpluginUNITY_CUnityYamlFile.cpp \
@@ -48,6 +49,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../platform/gucefAUDIO/include \
   $(MY_MODULE_PATH)/../../../platform/gucefAUDIO/include/c_api \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/android \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/c_api \
   $(MY_MODULE_PATH)/../../../platform/gucefGEOMETRY/include \
   $(MY_MODULE_PATH)/../../../platform/gucefIMAGE/include \

@@ -31,9 +31,11 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/include \
   $(MY_MODULE_PATH)/../../../common/include \
   $(MY_MODULE_PATH)/../../../dependencies/MyGui/MyGUIEngine/include \
+  $(MY_MODULE_PATH)/../../../dependencies/MyGui/Platforms/OgrePlatform/include \
   $(MY_MODULE_PATH)/../../../dependencies/Ogre/OgreMain/include \
   $(MY_MODULE_PATH)/../../../dependencies/Ogre/OgreMain/include/Threading \
   $(MY_MODULE_PATH)/../../../dependencies/Ogre/OgreMain/src \
+  $(MY_MODULE_PATH)/../../../dependencies/Ogre/OgreMain/src/Android \
   $(MY_MODULE_PATH)/../../../dependencies/Ogre/OgreMain/src/zip \
   $(MY_MODULE_PATH)/../../../dependencies/Ogre/include \
   $(MY_MODULE_PATH)/../../../dependencies/freetype/include \
@@ -56,6 +58,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../platform/gucefCOM/include \
   $(MY_MODULE_PATH)/../../../platform/gucefCOMCORE/include \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/android \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/c_api \
   $(MY_MODULE_PATH)/../../../platform/gucefGEOMETRY/include \
   $(MY_MODULE_PATH)/../../../platform/gucefGUI/include \
@@ -85,8 +88,8 @@ LOCAL_SHARED_LIBRARIES := \
   guidriverMyGUI
 
 
-LOCAL_LDLIBS := \
-  -lMyGUI.OgrePlatform
+LOCAL_STATIC_LIBRARIES := \
+  MyGUI.OgrePlatform
 
 include $(BUILD_SHARED_LIBRARY)
 

@@ -61,12 +61,11 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../GLSupport/include \
   $(MY_MODULE_PATH)/../GLSupport/include/EGL \
   $(MY_MODULE_PATH)/../GLSupport/include/EGL/Android/ \
-  $(MY_MODULE_PATH)/../GLSupport/include/EGL/Emscripten/ \
   $(MY_MODULE_PATH)/../GLSupport/include/GLSL
 
-LOCAL_CFLAGS := -DMODULE_NAME=OgreRenderSystem_GLES2 -DMODULE_SEMVER=14_6_3_0 -DOGRE_GCC_VISIBILITY -DRenderSystem_GLES2_EXPORTS
+LOCAL_CFLAGS := -DMODULE_API_PREFIX=OgreRenderSystem_GLES2 -DMODULE_IS_PLUGIN=1 -DMODULE_NAME=OgreRenderSystem_GLES2 -DMODULE_SEMVER=14_6_3_0 -DOGRE_GCC_VISIBILITY -DRenderSystem_GLES2_EXPORTS
 
-LOCAL_CPPFLAGS +=-std=c++14 -fvisibility=hidden -fvisibility-inlines-hidden
+LOCAL_CPPFLAGS +=-fvisibility=hidden -fvisibility-inlines-hidden
 
 
 LOCAL_SHARED_LIBRARIES := \
@@ -80,5 +79,5 @@ LOCAL_STATIC_LIBRARIES := \
 LOCAL_LDLIBS := \
   -ldl
 
-include $(BUILD_SHARED_LIBRARY)
+include $(BUILD_STATIC_LIBRARY)
 

@@ -64,6 +64,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../dependencies/aws-cpp-sdk-core/include/aws/core/utils/event \
   $(MY_MODULE_PATH)/../../../dependencies/aws-cpp-sdk-core/include/aws/core/utils/json \
   $(MY_MODULE_PATH)/../../../dependencies/aws-cpp-sdk-core/include/aws/core/utils/logging \
+  $(MY_MODULE_PATH)/../../../dependencies/aws-cpp-sdk-core/include/aws/core/utils/logging/android \
   $(MY_MODULE_PATH)/../../../dependencies/aws-cpp-sdk-core/include/aws/core/utils/memory \
   $(MY_MODULE_PATH)/../../../dependencies/aws-cpp-sdk-core/include/aws/core/utils/memory/stl \
   $(MY_MODULE_PATH)/../../../dependencies/aws-cpp-sdk-core/include/aws/core/utils/ratelimiter \
@@ -86,6 +87,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../dependencies/curl/include \
   $(MY_MODULE_PATH)/../../../dependencies/curl/lib \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/android \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/c_api \
   $(MY_MODULE_PATH)/../../../platform/gucefMT/include
 

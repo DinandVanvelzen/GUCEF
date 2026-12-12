@@ -109,6 +109,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../aws-cpp-sdk-core/include/aws/core/utils/event \
   $(MY_MODULE_PATH)/../aws-cpp-sdk-core/include/aws/core/utils/json \
   $(MY_MODULE_PATH)/../aws-cpp-sdk-core/include/aws/core/utils/logging \
+  $(MY_MODULE_PATH)/../aws-cpp-sdk-core/include/aws/core/utils/logging/android \
   $(MY_MODULE_PATH)/../aws-cpp-sdk-core/include/aws/core/utils/memory \
   $(MY_MODULE_PATH)/../aws-cpp-sdk-core/include/aws/core/utils/memory/stl \
   $(MY_MODULE_PATH)/../aws-cpp-sdk-core/include/aws/core/utils/ratelimiter \

@@ -25,7 +25,8 @@ LOCAL_SRC_FILES := \
   src/OgrePlugin_GucefParticleFX.cpp \
   src/OgrePlugin_GucefParticleFX_CGucefParticleFxPlugin.cpp \
   src/OgrePlugin_GucefParticleFX_CParticleAffectors.cpp \
-  src/OgrePlugin_GucefParticleFX_CRibbonRenderer.cpp
+  src/OgrePlugin_GucefParticleFX_CRibbonRenderer.cpp \
+  src/OgrePlugin_GucefParticleFX_CTrailRenderer.cpp
 
 LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/include \
@@ -33,9 +34,11 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../dependencies/Ogre/OgreMain/include \
   $(MY_MODULE_PATH)/../../../dependencies/Ogre/OgreMain/include/Threading \
   $(MY_MODULE_PATH)/../../../dependencies/Ogre/OgreMain/src \
+  $(MY_MODULE_PATH)/../../../dependencies/Ogre/OgreMain/src/Android \
   $(MY_MODULE_PATH)/../../../dependencies/Ogre/OgreMain/src/zip \
   $(MY_MODULE_PATH)/../../../dependencies/Ogre/include \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/android \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/c_api \
   $(MY_MODULE_PATH)/../../../platform/gucefMT/include
 

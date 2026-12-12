@@ -43,7 +43,7 @@ LOCAL_C_INCLUDES := \
 
 LOCAL_CFLAGS := -DMODULE_NAME=OgrePaging -DMODULE_SEMVER=14_6_3_0 -DOGRE_GCC_VISIBILITY -DOGRE_PAGING_EXPORTS
 
-LOCAL_CPPFLAGS +=-std=c++14 -fvisibility=hidden -fvisibility-inlines-hidden
+LOCAL_CPPFLAGS +=-fvisibility=hidden -fvisibility-inlines-hidden
 
 
 LOCAL_SHARED_LIBRARIES := \

@@ -63,6 +63,7 @@ LOCAL_SRC_FILES := \
   source/uri.c \
   source/uuid.c \
   source/xml_parser.c \
+  source/android/logging.c \
   source/arch/generic/cpuid.c \
   source/external/cJSON.c
 

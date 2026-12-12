@@ -408,6 +408,7 @@ LOCAL_SRC_FILES := \
   src/gucefCORE_CVariantView.cpp \
   src/gucefCORE_CVersion.cpp \
   src/gucefCORE_CVersionRange.cpp \
+  src/gucefCORE_CXxHash64.cpp \
   src/gucefCORE_CZonedCronWorkSource.cpp \
   src/gucefCORE_CoreCodecTypes.cpp \
   src/gucefCORE_DataTableTypes.cpp \
@@ -427,10 +428,17 @@ LOCAL_SRC_FILES := \
   src/streamables.cpp \
   src/streamers.cpp \
   src/tsprinting.c \
+  src/android/gucefCORE_AndroidClipboard.cpp \
+  src/android/gucefCORE_CAndroidLooperPulseGeneratorDriver.cpp \
+  src/android/gucefCORE_CAndroidPlatform.cpp \
+  src/android/gucefCORE_CAndroidSystemLogger.cpp \
+  src/android/gucefCORE_CILooperSourceHandler.cpp \
+  src/android/gucefCORE_CJniEnvScope.cpp \
   src/c_api/gucefCORE_c_variantdata.c
 
 LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/include \
+  $(MY_MODULE_PATH)/include/android \
   $(MY_MODULE_PATH)/include/c_api \
   $(MY_MODULE_PATH)/../../common/include \
   $(MY_MODULE_PATH)/../gucefMT/include
@@ -440,6 +448,11 @@ LOCAL_CFLAGS := -DGUCEF_CORE_BUILD_MODULE -DMODULE_CONSENSUS_NAME=gucefCORE -DMO
 
 LOCAL_SHARED_LIBRARIES := \
   gucefMT
+
+
+LOCAL_LDLIBS := \
+  -landroid \
+  -ldl
 
 include $(BUILD_SHARED_LIBRARY)
 

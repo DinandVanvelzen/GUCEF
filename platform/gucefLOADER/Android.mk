@@ -61,6 +61,8 @@ LOCAL_SRC_FILES := \
   ../gucefCORE/src/gucefCORE_SecureMemory.cpp \
   ../gucefCORE/src/gucefCORE_StdoutClaim.cpp \
   ../gucefCORE/src/md5.c \
+  ../gucefCORE/src/android/gucefCORE_CAndroidPlatform.cpp \
+  ../gucefCORE/src/android/gucefCORE_CAndroidSystemLogger.cpp \
   ../gucefCORE/src/c_api/gucefCORE_c_variantdata.c \
   ../gucefMT/src/gucefMT_CICloneable.cpp \
   ../gucefMT/src/gucefMT_CILockable.cpp \
@@ -77,6 +79,7 @@ LOCAL_SRC_FILES := \
 
 LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../gucefCORE/include/ \
+  $(MY_MODULE_PATH)/../gucefCORE/include/android/ \
   $(MY_MODULE_PATH)/../gucefCORE/include/c_api/ \
   $(MY_MODULE_PATH)/../gucefMT/include/ \
   $(MY_MODULE_PATH)/include \
@@ -84,11 +87,17 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../common/include \
   $(MY_MODULE_PATH)/../gucefCORE \
   $(MY_MODULE_PATH)/../gucefCORE/include \
+  $(MY_MODULE_PATH)/../gucefCORE/include/android \
   $(MY_MODULE_PATH)/../gucefCORE/include/c_api \
   $(MY_MODULE_PATH)/../gucefMT \
   $(MY_MODULE_PATH)/../gucefMT/include
 
 LOCAL_CFLAGS := -DGUCEF_CORE_EMBED_CODE -DGUCEF_LOADER_BUILD_MODULE -DGUCEF_MT_EMBED_CODE -DGUCEF_NO_LOGGING -DMODULE_CONSENSUS_NAME=gucefLOADER -DMODULE_NAME=gucefLOADER -DMODULE_SEMVER=0_1_0_0
+
+
+LOCAL_LDLIBS := \
+  -ldl \
+  -llog
 
 include $(BUILD_SHARED_LIBRARY)
 
