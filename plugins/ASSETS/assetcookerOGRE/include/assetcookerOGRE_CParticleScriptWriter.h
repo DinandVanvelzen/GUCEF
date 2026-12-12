@@ -64,7 +64,9 @@ namespace OGRE {
  *  OgrePlugin_GucefParticleFX plugin: GucefColourCurve for a colour curve beyond six clamped stages or a random start
  *  colour, GucefSizeCurve for a size curve that is not a line or differs per axis, GucefDrag for drag (also over the
  *  age and by the square of the speed), damping and a velocity limit, GucefVortex for radial and tangential
- *  acceleration, and GucefWind for wind. The simulation speed is baked into
+ *  acceleration, GucefWind for wind and GucefOrbit for the orbit and the radial motion of the positions, and its
+ *  renderers gucef_ribbon for a ribbon through the particles and gucef_trail for systems that draw only the trails
+ *  of their particles. The simulation speed is baked into
  *  times, rates and speeds.
  *  Every property that Ogre cannot express is reported per system, as an approximation or as skipped.
  */

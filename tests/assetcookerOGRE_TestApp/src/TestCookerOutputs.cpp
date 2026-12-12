@@ -262,7 +262,7 @@ PerformCookerOutputsTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Colliders: <asset>.collision.json holds the shapes in node space, the mesh of a convex shape included" )
+    GUCEF_TESTFW_TESTCASE( "Colliders: <asset>.collision.json holds the shapes in node space; <asset>.collision.bin holds each mesh of the convex and trimesh shapes once, repeated positions welded" )
     try
     {
         ASSERT_TRUE( cooked );
@@ -271,14 +271,60 @@ PerformCookerOutputsTests( void )
         ASSERT_TRUE( CCanonicalJson::Load( path, document ) );
         ASSERT_TRUE( "Models/House.fbx" == document.GetAttributeValueOrChildValueByName( "asset" ).AsString() );
         ASSERT_TRUE( ( HouseFolder + "House.scene" ) == document.GetAttributeValueOrChildValueByName( "scene" ).AsString() );
+        ASSERT_TRUE( ( HouseFolder + "House.collision.bin" ) == document.GetAttributeValueOrChildValueByName( "meshFile" ).AsString() );
+        const CORE::CDataNode* meshes = document.FindChild( "meshes" );
+        ASSERT_TRUE( GUCEF_NULL != meshes && 2 == meshes->GetNrOfDirectChildNodes() );
+        if ( GUCEF_NULL != meshes && 2 == meshes->GetNrOfDirectChildNodes() )
+        {
+            CORE::CDataNode::const_iterator m = meshes->ConstBegin();
+            const CORE::CDataNode& door = *(*m);
+            ++m;
+            const CORE::CDataNode& welded = *(*m);
+            ASSERT_TRUE( "DoorMesh" == door.GetAttributeValueOrChildValueByName( "name" ).AsString() );
+            ASSERT_TRUE( 12 == door.GetAttributeValueOrChildValueByName( "offset" ).AsUInt32() );
+            ASSERT_TRUE( 4 == door.GetAttributeValueOrChildValueByName( "vertexCount" ).AsUInt32() );
+            ASSERT_TRUE( 6 == door.GetAttributeValueOrChildValueByName( "indexCount" ).AsUInt32() );
+            // the corners the two submeshes repeat are one vertex each
+            ASSERT_TRUE( "DoorCollision" == welded.GetAttributeValueOrChildValueByName( "name" ).AsString() );
+            ASSERT_TRUE( 12 + 8 + 48 + 24 == welded.GetAttributeValueOrChildValueByName( "offset" ).AsUInt32() );
+            ASSERT_TRUE( 4 == welded.GetAttributeValueOrChildValueByName( "vertexCount" ).AsUInt32() );
+            ASSERT_TRUE( 12 == welded.GetAttributeValueOrChildValueByName( "indexCount" ).AsUInt32() );
+        }
+
+        // header, the door mesh (4 vertices, 6 indices), the welded mesh (4 vertices, 12 indices), little endian
+        CORE::CDynamicBuffer meshData;
+        VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+        ASSERT_TRUE( vfs.LoadFile( meshData, GetProfileDir( "house" ) + "/" + HouseFolder + "House.collision.bin", "rb" ) );
+        const UInt32 expectedSize = 12 + ( 8 + 48 + 24 ) + ( 8 + 48 + 48 );
+        ASSERT_TRUE( expectedSize == meshData.GetDataSize() );
+        if ( expectedSize == meshData.GetDataSize() )
+        {
+            const UInt8* bytes = static_cast< const UInt8* >( meshData.GetConstBufferPtr() );
+            ASSERT_TRUE( 0 == memcmp( bytes, "GCOL", 4 ) );
+            ASSERT_TRUE( 1 == bytes[ 4 ] && 0 == bytes[ 5 ] && 2 == bytes[ 8 ] && 0 == bytes[ 9 ] );
+            ASSERT_TRUE( 4 == bytes[ 12 ] && 6 == bytes[ 16 ] );
+            const UInt32 second = 12 + 8 + 48 + 24;
+            ASSERT_TRUE( 4 == bytes[ second ] && 12 == bytes[ second + 4 ] );
+            UInt32 maxIndex = 0;
+            for ( UInt32 i=0; i<12; ++i )
+            {
+                const UInt32 at = second + 8 + 48 + 4 * i;
+                const UInt32 index = bytes[ at ] | ( bytes[ at + 1 ] << 8 ) | ( bytes[ at + 2 ] << 16 ) | ( (UInt32) bytes[ at + 3 ] << 24 );
+                maxIndex = index > maxIndex ? index : maxIndex;
+            }
+            ASSERT_TRUE( 3 == maxIndex );
+        }
+
         const CORE::CDataNode* colliders = document.FindChild( "colliders" );
-        ASSERT_TRUE( GUCEF_NULL != colliders && 2 == colliders->GetNrOfDirectChildNodes() );
-        if ( GUCEF_NULL != colliders && 2 == colliders->GetNrOfDirectChildNodes() )
+        ASSERT_TRUE( GUCEF_NULL != colliders && 3 == colliders->GetNrOfDirectChildNodes() );
+        if ( GUCEF_NULL != colliders && 3 == colliders->GetNrOfDirectChildNodes() )
         {
             CORE::CDataNode::const_iterator i = colliders->ConstBegin();
             const CORE::CDataNode& box = *(*i);
             ++i;
             const CORE::CDataNode& hull = *(*i);
+            ++i;
+            const CORE::CDataNode& soup = *(*i);
             ASSERT_TRUE( "House" == box.GetAttributeValueOrChildValueByName( "node" ).AsString() && "box" == box.GetAttributeValueOrChildValueByName( "shape" ).AsString() );
             CORE::CString::StringVector values;
             box.GetValuesOfChildByName( "halfExtents", values );
@@ -286,17 +332,12 @@ PerformCookerOutputsTests( void )
             box.GetValuesOfChildByName( "translation", values );
             ASSERT_TRUE( 3 == values.size() && Near( CORE::StringToFloat( values[ 1 ] ), 2.0f ) );
             ASSERT_FALSE( box.GetAttributeValueOrChildValueByName( "trigger" ).AsBool() );
+            ASSERT_TRUE( box.GetAttributeValueOrChildValueByName( "mesh" ).IsNULLOrEmpty() );
             ASSERT_TRUE( "Door" == hull.GetAttributeValueOrChildValueByName( "node" ).AsString() && "House/Door" == hull.GetAttributeValueOrChildValueByName( "nodePath" ).AsString() );
             ASSERT_TRUE( "convex" == hull.GetAttributeValueOrChildValueByName( "shape" ).AsString() && hull.GetAttributeValueOrChildValueByName( "trigger" ).AsBool() );
-            const CORE::CDataNode* mesh = hull.FindChild( "mesh" );
-            ASSERT_TRUE( GUCEF_NULL != mesh );
-            if ( GUCEF_NULL != mesh )
-            {
-                mesh->GetValuesOfChildByName( "vertices", values );
-                ASSERT_TRUE( 12 == values.size() );
-                mesh->GetValuesOfChildByName( "indices", values );
-                ASSERT_TRUE( 6 == values.size() );
-            }
+            ASSERT_TRUE( 0 == hull.GetAttributeValueOrChildValueByName( "mesh" ).AsInt32( -1 ) );
+            ASSERT_TRUE( "trimesh" == soup.GetAttributeValueOrChildValueByName( "shape" ).AsString() );
+            ASSERT_TRUE( 1 == soup.GetAttributeValueOrChildValueByName( "mesh" ).AsInt32( -1 ) );
         }
     }
     catch ( ... )
@@ -314,6 +355,7 @@ PerformCookerOutputsTests( void )
         CORE::CString::StringVector expected;
         expected.push_back( "pack/Models/House/DoorMesh.mesh" );
         expected.push_back( "pack/Models/House/Doorway.scene" );
+        expected.push_back( "pack/Models/House/House.collision.bin" );
         expected.push_back( "pack/Models/House/House.collision.json" );
         expected.push_back( "pack/Models/House/House.material" );
         expected.push_back( "pack/Models/House/House.scene" );

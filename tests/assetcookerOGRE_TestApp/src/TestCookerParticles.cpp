@@ -31,6 +31,8 @@
 
 #include "AssetConverterLib_CCanonicalJson.h"
 #include "pluginglueOGRE_CEffectDefinition.h"
+#include "OgrePlugin_GucefParticleFX_CTrailRenderer.h"
+#include "OgrePlugin_GucefParticleFX_CParticleAffectors.h"
 
 #ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
@@ -218,6 +220,10 @@ BuildSwirlScene( CAssetScene& scene, const CORE::CString& textureFolder )
     swirl.speedLimit = CAssetParticleCurve( 3.0f );
     swirl.tangentialAcceleration = CAssetParticleCurve( 4.0f );
     swirl.radialAcceleration = CAssetParticleCurve( -1.0f );
+    swirl.orbitalVelocity.enabled = true;
+    swirl.orbitalVelocity.y = CAssetParticleCurve( 2.0f );
+    swirl.radialVelocity = CAssetParticleCurve::RandomBetween( 0.5f, 1.5f );
+    swirl.orbitalOffset[ 1 ] = 1.0f;
     swirl.renderer.material = 0;
     swirl.renderer.blendMode = PARTICLEBLEND_ADDITIVE;
     scene.particleSystems.push_back( swirl );
@@ -237,6 +243,25 @@ BuildSwirlScene( CAssetScene& scene, const CORE::CString& textureFolder )
     ribbon.renderer.blendMode = PARTICLEBLEND_ADDITIVE;
     scene.particleSystems.push_back( ribbon );
     scene.nodes[ ray ].particleSystem = 1;
+
+    // a third system that draws only the trails of its particles
+    const UInt32 streak = scene.AddNode( "Streak", (Int32) root );
+    CAssetParticleSystem trails;
+    trails.name = "Streak";
+    trails.maxParticles = 10;
+    trails.rateOverTime = CAssetParticleCurve( 5.0f );
+    trails.startLifetime = CAssetParticleCurve( 2.0f );
+    trails.startSpeed = CAssetParticleCurve( 2.0f );
+    trails.startSize = CAssetParticleCurve( 0.3f );
+    trails.renderer.mode = PARTICLERENDER_NONE;
+    trails.renderer.material = 0;
+    trails.renderer.blendMode = PARTICLEBLEND_ADDITIVE;
+    trails.trails.enabled = true;
+    trails.trails.lifetime = CAssetParticleCurve( 0.5f );
+    trails.trails.widthOverTrail = CAssetParticleCurve( 0.5f );
+    trails.trails.minVertexDistance = 0.1f;
+    scene.particleSystems.push_back( trails );
+    scene.nodes[ streak ].particleSystem = 2;
 }
 
 /** The name of the n-th template of a particle script */
@@ -439,6 +464,8 @@ PerformCookerParticlesTests( void )
         const CORE::CString swirlScript = ReadVfsText( GetProfileDir( "swirl" ) + "/pack/Fx/Swirl/Swirl.particle" );
         ASSERT_TRUE( swirlScript.HasSubstr( "affector GucefColourCurve" ) >= 0 && swirlScript.HasSubstr( "affector GucefSizeCurve" ) >= 0 );
         ASSERT_TRUE( swirlScript.HasSubstr( "affector GucefDrag" ) >= 0 && swirlScript.HasSubstr( "affector GucefVortex" ) >= 0 );
+        ASSERT_TRUE( swirlScript.HasSubstr( "affector GucefOrbit" ) >= 0 && swirlScript.HasSubstr( "keys_max" ) >= 0 );
+        ASSERT_FALSE( ReportHas( swirlReport, REPORTITEM_APPROXIMATION, "orbit" ) );
         ASSERT_TRUE( swirlScript.HasSubstr( "affector ColourInterpolator" ) < 0 && swirlScript.HasSubstr( "affector Scaler" ) < 0 );
         ASSERT_FALSE( ReportHas( swirlReport, REPORTITEM_SKIPPED, "drag" ) || ReportHas( swirlReport, REPORTITEM_SKIPPED, "tangential" ) );
         ASSERT_FALSE( ReportHas( swirlReport, REPORTITEM_APPROXIMATION, "drag" ) );
@@ -503,8 +530,32 @@ PerformCookerParticlesTests( void )
                     ASSERT_TRUE( Near( Ogre::StringConverter::parseReal( affector->getParameter( "tangential" ) ), 4.0f ) );
                     ASSERT_TRUE( Near( Ogre::StringConverter::parseReal( affector->getParameter( "radial" ) ), -1.0f ) );
                 }
+                else
+                if ( "GucefOrbit" == affector->getType() )
+                {
+                    // the centre 1 above the origin of the system; half a second turns a particle 1 radian about +Y and
+                    // moves it out by its random radial speed (0.5 to 1.5) times half a second
+                    ASSERT_TRUE( Ogre::StringConverter::parseVector3( affector->getParameter( "offset" ) ).positionEquals( Ogre::Vector3( 0.0f, 1.0f, 0.0f ), 1e-4f ) );
+                    ASSERT_TRUE( "false" == affector->getParameter( "world_axes" ) );
+                    Ogre::Particle orbiting;
+                    orbiting.mTotalTimeToLive = orbiting.mTimeToLive = 2.0f;
+                    orbiting.mPosition = Ogre::Vector3( 2.0f, 1.0f, 0.0f );
+                    CParticleList particles;
+                    particles.Add( &orbiting );
+                    affector->_affectParticles( &particles, 0.5f );
+                    const Ogre::Vector3 relative = orbiting.mPosition - Ogre::Vector3( 0.0f, 1.0f, 0.0f );
+                    const Float32 distance = (Float32) relative.length();
+                    ASSERT_TRUE( Near( relative.y, 0.0f ) && distance >= 2.25f - 1e-4f && distance <= 2.75f + 1e-4f );
+                    ASSERT_TRUE( Near( relative.x / distance, (Float32) Ogre::Math::Cos( 1.0f ) ) && Near( relative.z / distance, -(Float32) Ogre::Math::Sin( 1.0f ) ) );
+                }
             }
-            ASSERT_TRUE( HasAffector( system, "GucefColourCurve" ) && HasAffector( system, "GucefSizeCurve" ) && HasAffector( system, "GucefDrag" ) && HasAffector( system, "GucefVortex" ) && HasAffector( system, "GucefWind" ) );
+            ASSERT_TRUE( HasAffector( system, "GucefColourCurve" ) && HasAffector( system, "GucefSizeCurve" ) && HasAffector( system, "GucefDrag" ) && HasAffector( system, "GucefVortex" ) && HasAffector( system, "GucefWind" ) && HasAffector( system, "GucefOrbit" ) );
+
+            // a quarter turn about +Z per second, and towards the centre a particle stops at it
+            const Ogre::Vector3 turned = PLUGINGLUE::OGRE::COrbitAffector::Move( Ogre::Vector3( 1.0f, 0.0f, 0.0f ), Ogre::Vector3::ZERO, Ogre::Vector3( 0.0f, 0.0f, Ogre::Math::HALF_PI ), 0.0f, 1.0f );
+            ASSERT_TRUE( turned.positionEquals( Ogre::Vector3( 0.0f, 1.0f, 0.0f ), 1e-4f ) );
+            const Ogre::Vector3 pulled = PLUGINGLUE::OGRE::COrbitAffector::Move( Ogre::Vector3( 1.0f, 0.0f, 0.0f ), Ogre::Vector3::ZERO, Ogre::Vector3::ZERO, -3.0f, 1.0f );
+            ASSERT_TRUE( pulled.positionEquals( Ogre::Vector3::ZERO, 1e-4f ) );
         }
 
         // the ribbon: drawn by the renderer of the plugin
@@ -517,6 +568,47 @@ PerformCookerParticlesTests( void )
         {
             // (drawing it needs a render system, which this test runs without: the workbench capture draws it)
             ASSERT_TRUE( "age" == ray->getRenderer()->getParameter( "uv_mode" ) );
+        }
+
+        // the trails: drawn by the trail renderer of the plugin, which keeps the positions of each particle
+        ASSERT_TRUE( swirlScript.HasSubstr( "renderer gucef_trail" ) >= 0 && swirlScript.HasSubstr( "trail_lifetime 0.5" ) >= 0 );
+        ASSERT_FALSE( ReportHas( swirlReport, REPORTITEM_SKIPPED, "draws nothing" ) || ReportHas( swirlReport, REPORTITEM_SKIPPED, "trails" ) );
+        const Ogre::String streakName = TemplateName( swirlScript, 2 );
+        Ogre::ParticleSystem* streak = streakName.empty() ? GUCEF_NULL : sceneManager->createParticleSystem( "StreakTest", streakName );
+        ASSERT_TRUE( GUCEF_NULL != streak && PLUGINGLUE::OGRE::CTrailRenderer::TypeName == streak->getRendererName() );
+        if ( GUCEF_NULL != streak && PLUGINGLUE::OGRE::CTrailRenderer::TypeName == streak->getRendererName() )
+        {
+            PLUGINGLUE::OGRE::CTrailRenderer* renderer = static_cast< PLUGINGLUE::OGRE::CTrailRenderer* >( streak->getRenderer() );
+            ASSERT_TRUE( Near( renderer->trailLifetime, 0.5f ) && Near( renderer->minVertexDistance, 0.1f ) && 16 == renderer->widthKeys.size() );
+            // a particle of 2 s: a position per move of at least 0.1, kept for 0.5 * 2 s of its age
+            Ogre::Particle particle;
+            particle.mTotalTimeToLive = particle.mTimeToLive = 2.0f;
+            particle.mPosition = Ogre::Vector3::ZERO;
+            std::vector< Ogre::Particle* > particles( 1, &particle );
+            renderer->UpdateTrails( particles );
+            ASSERT_TRUE( 1 == renderer->GetTrailCount() && 1 == renderer->GetTrailPointCount( &particle ) );
+            particle.mTimeToLive = 1.9f;
+            particle.mPosition = Ogre::Vector3( 1.0f, 0.0f, 0.0f );
+            renderer->UpdateTrails( particles );
+            particle.mTimeToLive = 1.8f;
+            particle.mPosition = Ogre::Vector3( 1.05f, 0.0f, 0.0f );
+            renderer->UpdateTrails( particles );
+            ASSERT_TRUE( 2 == renderer->GetTrailPointCount( &particle ) );
+            particle.mTimeToLive = 0.5f;
+            particle.mPosition = Ogre::Vector3( 3.0f, 0.0f, 0.0f );
+            renderer->UpdateTrails( particles );
+            ASSERT_TRUE( 1 == renderer->GetTrailPointCount( &particle ) );
+            // the pooled particle starts again: a new trail; a particle that is gone takes its trail with it
+            particle.mTimeToLive = 2.0f;
+            renderer->UpdateTrails( particles );
+            ASSERT_TRUE( 1 == renderer->GetTrailPointCount( &particle ) );
+            renderer->UpdateTrails( std::vector< Ogre::Particle* >() );
+            ASSERT_TRUE( 0 == renderer->GetTrailCount() );
+            // the keys between their values
+            const float keys[] = { 0.0f, 1.0f, 1.0f, 0.0f };
+            float value = 0.0f;
+            PLUGINGLUE::OGRE::CTrailRenderer::EvaluateKeys( std::vector< float >( keys, keys + 4 ), 1, 0.25f, &value );
+            ASSERT_TRUE( Near( value, 0.75f ) );
         }
         Ogre::Root::getSingleton().destroySceneManager( sceneManager );
         DropOgreGroup( ParticleGroup );

@@ -62,7 +62,7 @@ namespace OGRE {
  *  a game adds that root as one recursive resource location and finds everything by these names:
  *
  *    <resource path>/<asset path without extension>/<mesh>.mesh, <skin>.skeleton, <stem>.material, <stem>.scene,
- *    <prefab>.scene, <stem>.collision.json
+ *    <prefab>.scene, <stem>.collision.json, <stem>.collision.bin
  *
  *  where the resource path is the folder of the cooked files of the pack below that root (for a store "<site>/<pack>",
  *  so the cooked files are at the same path below the cooked area as their originals below the original area). Packs

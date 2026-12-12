@@ -12,6 +12,7 @@
             <Dependency Name="AssetConverterLib" />
             <Dependency Name="pluginglueOGRECOMMON" />
             <Dependency Name="pluginglueOGRE" />
+            <Dependency Name="OgrePlugin_GucefParticleFX" />
             <Dependency Name="Ogre.CommonInclude" />
             <Dependency Name="Ogre" />
             <Dependency Name="OgreRTShaderSystem" />
@@ -26,6 +27,7 @@
             <Dependency Name="gucefGEOMETRY" />
             <Dependency Name="AssetConverterLib" />
             <Dependency Name="pluginglueOGRE" />
+            <Dependency Name="OgrePlugin_GucefParticleFX" />
             <Dependency Name="Ogre" />
             <Dependency Name="OgreRTShaderSystem" />
             <Dependency Name="gucefAUDIO" />
@@ -34,7 +36,7 @@
             <Define String="GUCEF_ASSETCOOKER_OGRE_TESTAPP_BUILD_MODULE" />
         </Preprocessor>
         <Compiler MinCppStandard="14" />
-        <!-- the plugins are loaded by name through GUCEF plugin control, so they are built along but not linked -->
+        <!-- the plugins are loaded by name through GUCEF plugin control, so they are built along; OgrePlugin_GucefParticleFX is also linked for the tests of its trail renderer -->
         <RuntimeDependencies>
             <RuntimeDependency Name="dstorepluginJSONPARSER" />
             <RuntimeDependency Name="audiocodecpluginFLAC" />

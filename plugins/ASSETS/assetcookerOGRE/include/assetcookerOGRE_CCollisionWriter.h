@@ -30,6 +30,11 @@
 #define GUCEF_CORE_CDATANODE_H
 #endif /* GUCEF_CORE_CDATANODE_H ? */
 
+#ifndef GUCEF_CORE_CDYNAMICBUFFER_H
+#include "CDynamicBuffer.h"
+#define GUCEF_CORE_CDYNAMICBUFFER_H
+#endif /* GUCEF_CORE_CDYNAMICBUFFER_H ? */
+
 #ifndef ASSETCONVERTERLIB_CASSETSCENE_H
 #include "AssetConverterLib_CAssetScene.h"
 #define ASSETCONVERTERLIB_CASSETSCENE_H
@@ -61,14 +66,25 @@ namespace OGRE {
  *  JSON of the converter:
  *
  *      { "asset": "<asset path>", "scene": "<the DotScene of the asset>",
+ *        "meshFile": "<the mesh file of the colliders>",
+ *        "meshes": [ { "name": "<mesh name>", "offset": <byte offset of the mesh record>, "vertexCount", "indexCount" }, ... ],
  *        "colliders": [ { "node": "<node name in that scene>", "nodePath": "<names of the nodes from the root, '/'>",
  *                         "name", "shape": "box|sphere|capsule|cylinder|convex|trimesh", "trigger",
  *                         "translation": [x, y, z], "rotation": [x, y, z, w], "scale": [x, y, z],
  *                         "halfExtents": [x, y, z] | "radius" | "radius" and "height",
- *                         "mesh": { "vertices": [x, y, z, ...], "indices": [a, b, c, ...] } }, ... ] }
+ *                         "mesh": <index in "meshes"> }, ... ] }
  *
  *  Shapes are in the space of their node, placed by their own transform; the mesh of a convex or trimesh shape is in the
- *  space of the shape, its submeshes joined.
+ *  space of the shape, its submeshes joined and repeated positions welded to one vertex. "meshFile" and "meshes" are present when a collider has a mesh; a collider
+ *  whose source mesh is missing has mesh -1.
+ *
+ *  Every mesh that colliders use is written once, in the mesh file <asset>.collision.bin, however many colliders share
+ *  it. All values are little endian:
+ *
+ *      header:      char[4] "GCOL", UInt32 version (1), UInt32 mesh count
+ *      per mesh:    UInt32 vertex count, UInt32 index count, Float32 x, y, z per vertex, UInt32 per index
+ *
+ *  Three indices make a triangle; the meshes follow each other in the order of "meshes".
  */
 class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CCollisionWriter
 {
@@ -76,12 +92,17 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CCollisionWriter
 
     typedef GUCEF::map< UInt32, CORE::CString > TNameMap;
 
-    /** The JSON tree of the colliders of the scene; false when it has none */
+    /**
+     *  The JSON tree of the colliders of the scene and the bytes of its mesh file; false when it has none.
+     *  meshData stays empty when no collider has a mesh; the document then names no mesh file.
+     */
     static bool Build( const ASSETCONVERTER::CAssetScene& scene      ,
                        const CORE::CString& assetPath                ,
                        const CORE::CString& sceneName                ,
+                       const CORE::CString& meshFileName             ,
                        const TNameMap& nodeNames                     ,
-                       CORE::CDataNode& document                     );
+                       CORE::CDataNode& document                     ,
+                       CORE::CDynamicBuffer& meshData                );
 
     /** The number of colliders of the scene */
     static UInt32 CountColliders( const ASSETCONVERTER::CAssetScene& scene );

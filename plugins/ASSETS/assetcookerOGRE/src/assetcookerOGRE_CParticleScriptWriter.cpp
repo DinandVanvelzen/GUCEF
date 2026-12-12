@@ -505,6 +505,32 @@ CParticleScriptWriter::WriteRenderer( const TSystem& system, Float32 speed, Floa
             break;
     }
 
+    if ( ASSETCONVERTER::PARTICLERENDER_NONE == renderer.mode && system.trails.enabled )
+    {
+        // only the trails of the particles are drawn, with the renderer of the GUCEF plugin; the curves along the trail
+        // are sampled at even steps
+        const UInt32 samples = 8;
+        CORE::CString widthKeys;
+        CORE::CString colourKeys;
+        for ( UInt32 i=0; i<samples; ++i )
+        {
+            const Float32 t = (Float32) i / (Float32) ( samples - 1 );
+            Float32 rgba[ 4 ] = { 1.0f, 1.0f, 1.0f, 1.0f };
+            system.trails.colourOverTrail.Evaluate( t, 0.5f, rgba );
+            widthKeys += CORE::CString( i > 0 ? " " : "" ) + FormatNumber( t ) + " " + FormatNumber( system.trails.widthOverTrail.Evaluate( t, 0.5f ) );
+            colourKeys += CORE::CString( i > 0 ? " " : "" ) + FormatNumber( t ) + " " + FormatNumber( rgba[ 0 ] ) + " " + FormatNumber( rgba[ 1 ] ) + " " +
+                          FormatNumber( rgba[ 2 ] ) + " " + FormatNumber( rgba[ 3 ] );
+        }
+        Line( 1, "renderer gucef_trail" );
+        Line( 1, "trail_lifetime " + FormatNumber( system.trails.lifetime.GetAverage() ) );
+        Line( 1, "min_vertex_distance " + FormatNumber( system.trails.minVertexDistance ) );
+        Line( 1, "width_keys " + widthKeys );
+        Line( 1, "colour_keys " + colourKeys );
+        Line( 1, CORE::CString( "inherit_colour " ) + ( system.trails.inheritColour ? "true" : "false" ) );
+        if ( !system.trails.lifetime.IsConstant() )
+            Approximated( "the lifetime of the trails varies: the trails keep their positions for its average" );
+        return;
+    }
     if ( ASSETCONVERTER::PARTICLERENDER_RIBBON == renderer.mode )
     {
         // one strip through the particles, youngest first, with the renderer of the GUCEF plugin
@@ -1118,6 +1144,47 @@ CParticleScriptWriter::WriteAffectors( const TSystem& system, Float32 speed, Flo
         Line( 1, "}" );
     }
 
+    // the orbit and the radial motion of the positions: the orbit of the GUCEF affector, keys over the age, a random range
+    if ( system.orbitalVelocity.enabled )
+    {
+        const TCurve* curves[ 4 ] = { &system.orbitalVelocity.x, &system.orbitalVelocity.y, &system.orbitalVelocity.z, &system.radialVelocity };
+        const GUCEF::vector< Float32 > times = AgeGrid( 64 );
+        GUCEF::vector< Float32 > low, high;
+        Float32 peak = 0.0f;
+        bool random = false;
+        for ( size_t t=0; t<times.size(); ++t )
+        {
+            for ( UInt32 c=0; c<4; ++c )
+            {
+                low.push_back( curves[ c ]->Evaluate( times[ t ], 0.0f ) * speed );
+                high.push_back( curves[ c ]->Evaluate( times[ t ], 1.0f ) * speed );
+                random = random || low.back() != high.back();
+                peak = (Float32) fabs( low.back() ) > peak ? (Float32) fabs( low.back() ) : peak;
+                peak = (Float32) fabs( high.back() ) > peak ? (Float32) fabs( high.back() ) : peak;
+            }
+        }
+        const Float32 tolerance = 0.01f * ( peak > 0.0f ? peak : 1.0f );
+        CORE::CString lowKeys, highKeys;
+        Float32 error = ReduceKeys( times, low, 4, tolerance, 32, lowKeys );
+        if ( random )
+        {
+            const Float32 highError = ReduceKeys( times, high, 4, tolerance, 32, highKeys );
+            error = highError > error ? highError : error;
+        }
+        if ( error > 5.0f * tolerance )
+            Approximated( "the orbit over the lifetime is reduced to 32 keys (largest difference " + FormatNumber( error ) + ")" );
+        Line( 1, "affector GucefOrbit" );
+        Line( 1, "{" );
+        Line( 2, "keys " + lowKeys );
+        if ( random )
+            Line( 2, "keys_max " + highKeys );
+        if ( Length( system.orbitalOffset ) > 0.0f )
+            Line( 2, "offset " + Vector( system.orbitalOffset ) );
+        if ( ASSETCONVERTER::PARTICLESPACE_WORLD == system.orbitalVelocity.space )
+            Line( 2, "world_axes true" );
+        Line( 1, "}" );
+    }
+
     // collision with planes
     if ( system.collision.enabled )
     {
@@ -1198,8 +1265,8 @@ CParticleScriptWriter::ReportUnsupported( const TSystem& system )
         Skipped( "the linear acceleration along the velocity has no counterpart in ParticleFX" );
     if ( !system.subEmitters.empty() )
         Skipped( "sub-emitters have no counterpart in ParticleFX (its emitted emitters share the system and its material)" );
-    if ( system.trails.enabled )
-        Skipped( "particle trails have no counterpart in ParticleFX (its ribbon trails follow nodes)" );
+    if ( system.trails.enabled && ASSETCONVERTER::PARTICLERENDER_NONE != system.renderer.mode )
+        Skipped( "the trails of particles that are drawn themselves as well are not drawn: a system has one renderer" );
     if ( system.renderer.softParticles )
         Skipped( "soft particles (the fade near surfaces) are not carried" );
     if ( system.renderer.lit )
@@ -1234,7 +1301,7 @@ CParticleScriptWriter::AddSystem( const CORE::CString& templateName, const CORE:
 {GUCEF_TRACE;
 
     m_subject = system.name.IsNULLOrEmpty() ? templateName : system.name;
-    if ( ASSETCONVERTER::PARTICLERENDER_NONE == system.renderer.mode )
+    if ( ASSETCONVERTER::PARTICLERENDER_NONE == system.renderer.mode && !system.trails.enabled )
     {
         Skipped( "the particle system draws nothing: no template is written" );
         return false;

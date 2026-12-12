@@ -832,13 +832,31 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
         }
         else
         {
-            CORE::CDataNode document;
-            CCollisionWriter::Build( scene, m_asset.assetPath, sceneName, nodeNames, document );
             const CORE::CString collisionName = m_names.MakeFileName( stem + ".collision", "json", "asset.collision" );
+            const CORE::CString meshFileName = m_names.MakeFileName( stem + ".collision", "bin", "asset.collision" );
+            CORE::CDataNode document;
+            CORE::CDynamicBuffer meshData;
+            CCollisionWriter::Build( scene, m_asset.assetPath, sceneName, meshFileName, nodeNames, document, meshData );
+            CORE::CString::StringVector references;
+            references.push_back( sceneName );
+            if ( meshData.GetDataSize() > 0 )
+            {
+                VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+                const CORE::CString meshPath = ToVfsPath( meshFileName );
+                vfs.CreateDir( ASSETCONVERTER::CVfsPaths::FolderOf( meshPath ) );
+                if ( vfs.StoreAsFile( meshPath, meshData, 0, true ) )
+                {
+                    AddFile( meshFileName, CORE::CString::StringVector() );
+                    references.push_back( meshFileName );
+                }
+                else
+                {
+                    m_report.AddError( SourceName, meshFileName, "the meshes of the colliders cannot be written" );
+                    m_ok = false;
+                }
+            }
             if ( ASSETCONVERTER::CCanonicalJson::Store( ToVfsPath( collisionName ), document ) )
             {
-                CORE::CString::StringVector references;
-                references.push_back( sceneName );
                 AddFile( collisionName, references );
             }
             else

@@ -552,6 +552,14 @@ BuildHouseScene( CAssetScene& scene, const CORE::CString& sourceTexture, const C
     door.materialIndex = 1;
     doorMesh.subMeshes.push_back( door );
     scene.meshes.push_back( doorMesh );
+    // a collision mesh only, no node shows it: two submeshes on the same corners (a split as for two materials)
+    CAssetMesh doorCollision;
+    doorCollision.name = "DoorCollision";
+    CAssetSubMesh front;
+    FillQuad( front, 0.5f );
+    doorCollision.subMeshes.push_back( front );
+    doorCollision.subMeshes.push_back( front );
+    scene.meshes.push_back( doorCollision );
 
     // 0 House, 1 Door, 2 Lamp, 3 Sign, 4 Fan
     const UInt32 house = scene.AddNode( "House" );
@@ -573,6 +581,11 @@ BuildHouseScene( CAssetScene& scene, const CORE::CString& sourceTexture, const C
     hull.meshIndex = 1;
     hull.trigger = true;
     scene.nodes[ doorNode ].colliders.push_back( hull );
+    CAssetCollider soup;
+    soup.name = "DoorSoup";
+    soup.shape = COLLIDERSHAPE_TRIMESH;
+    soup.meshIndex = 2;
+    scene.nodes[ doorNode ].colliders.push_back( soup );
 
     const UInt32 lamp = scene.AddNode( "Lamp", (Int32) house );
     SetPosition( scene.nodes[ lamp ], 0.0f, 3.0f, 0.0f );

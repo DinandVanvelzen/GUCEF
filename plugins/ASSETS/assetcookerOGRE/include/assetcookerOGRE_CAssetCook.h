@@ -80,7 +80,8 @@ class CSkeletonCooker;
  *      first level is cooked;
  *    - the DotScene of the asset (every root node), and one for every prefab of the sidecar (a prefab that is the whole
  *      asset only gives its overrides to the scene of the asset);
- *    - <asset>.collision.json with the colliders, unless the collider policy is "none".
+ *    - <asset>.collision.json with the colliders and <asset>.collision.bin with each of their meshes once, unless the
+ *      collider policy is "none" (CCollisionWriter).
  *
  *  Triangles of a body that hidden face sets hide (the outfits of a character, CAssetHiddenFaceSet) stay in the mesh, in
  *  submeshes named by CMeshCooker::GetHiddenFaceSubMeshName() with a material variant per material and sets. The variant draws
