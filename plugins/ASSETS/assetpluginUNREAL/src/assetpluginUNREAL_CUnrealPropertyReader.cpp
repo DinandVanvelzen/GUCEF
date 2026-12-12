@@ -22,6 +22,8 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <vector>
+
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_UNREALVERSIONS_H
 #include "assetpluginUNREAL_UnrealVersions.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_UNREALVERSIONS_H
@@ -330,13 +332,60 @@ CUnrealPropertyReader::ReadStruct( CUnrealArchiveReader& reader, const CORE::CSt
 {GUCEF_TRACE;
 
     node.SetAttribute( CORE::CString( "struct" ), CORE::CVariant( structName ) );
+    // the variables of Niagara serialise themselves in every tag layout: the name, the type definition as a tag list,
+    // then the offset into a parameter store or the bytes of the value
+    if ( structName == "NiagaraVariableBase" || structName == "NiagaraVariableWithOffset" || structName == "NiagaraVariable" )
+        return ReadNiagaraVariable( reader, structName, node, depth );
     if ( native )
     {
-        if ( !CUnrealNativeStructs::IsNative( structName ) )
+        if ( !CUnrealNativeStructs::IsNative( structName ) && !CUnrealNativeStructs::IsBinaryMaterialInput( structName, declaredSize ) )
             return reader.SetError( "Struct " + structName + " has a binary form that is not known" );
         return CUnrealNativeStructs::Read( reader, structName, *m_names, *m_versions, m_softPaths, declaredSize, node );
     }
     return ReadTags( reader, node, depth + 1 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealPropertyReader::ReadNiagaraVariable( CUnrealArchiveReader& reader, const CORE::CString& structName, CORE::CDataNode& node, UInt32 depth )
+{GUCEF_TRACE;
+
+    if ( depth > m_limits.maxDepth )
+        return reader.SetError( "The properties are nested deeper than " + CORE::UInt32ToString( m_limits.maxDepth ) );
+    CORE::CString name;
+    if ( !m_names->ReadName( reader, name ) )
+        return false;
+    node.SetAttribute( CORE::CString( "name" ), CORE::CVariant( name ) );
+    CORE::CDataNode* typeDef = node.AddChild( "TypeDef" );
+    if ( !ReadTags( reader, *typeDef, depth + 1 ) )
+        return false;
+    // the type: the name of the struct, class or enum the definition refers to
+    const CORE::CDataNode* type = typeDef->FindChild( "ClassStructOrEnum" );
+    if ( GUCEF_NULL != type )
+    {
+        CORE::CString path = type->GetAttributeValue( "path" ).AsString( CORE::CString::Empty, true );
+        const Int32 dot = path.HasChar( '.', false );
+        node.SetAttribute( CORE::CString( "typeName" ), CORE::CVariant( dot >= 0 ? path.SubstrToIndex( (UInt32) dot + 1, false ) : path ) );
+    }
+    if ( structName == "NiagaraVariableWithOffset" )
+        node.SetAttribute( CORE::CString( "offset" ), CORE::CVariant( reader.ReadInt32() ) );
+    else
+    if ( structName == "NiagaraVariable" )
+    {
+        const Int32 count = reader.ReadInt32();
+        if ( count < 0 || (UInt64) count > reader.GetRemaining() )
+            return reader.SetError( "The value of Niagara variable " + name + " has " + CORE::Int32ToString( count ) + " bytes, more than the data holds" );
+        node.SetAttribute( CORE::CString( "bytes" ), CORE::CVariant( (UInt32) count ) );
+        if ( count > 0 )
+        {
+            std::vector< UInt8 > bytes( (size_t) count );
+            if ( !reader.Read( &bytes[ 0 ], (UInt64) count ) )
+                return false;
+            node.SetValue( CORE::CVariant( &bytes[ 0 ], (UInt32) count, GUCEF_DATATYPE_BINARY_BLOB ) );
+        }
+    }
+    return !reader.HasError();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -457,7 +506,8 @@ CUnrealPropertyReader::ReadValue( CUnrealArchiveReader& reader, const CUnrealPro
         {
             const CORE::CString structName = GUCEF_NULL != tag ? tag->structName : type.GetParameterName( 0 );
             const bool classicLayout = !m_versions->IsAtLeast( UE5_PROPERTY_TAG_COMPLETE_TYPE_NAME );
-            const bool native = classicLayout ? CUnrealNativeStructs::IsNative( structName ) : nativeHint;
+            const Int64 declared = GUCEF_NULL != tag ? (Int64) tag->size : -1;
+            const bool native = CUnrealNativeStructs::IsBinaryMaterialInput( structName, declared ) || ( classicLayout ? CUnrealNativeStructs::IsNative( structName ) : nativeHint );
             return ReadStruct( reader, structName, native, GUCEF_NULL != tag ? tag->size : -1, node, depth );
         }
         case K_ARRAY: case K_SET: case K_MAP: case K_OPTIONAL:

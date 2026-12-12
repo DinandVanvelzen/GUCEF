@@ -88,13 +88,14 @@ ParameterNameOf( const CORE::CDataNode& entry )
 static CUnrealResolvedMaterial::SColour
 ColourOf( const CORE::CDataNode* node )
 {
+    // the members of a FLinearColor as CUnrealNativeStructs names them
     CUnrealResolvedMaterial::SColour colour = { 0.0, 0.0, 0.0, 1.0 };
     if ( GUCEF_NULL != node )
     {
-        colour.r = node->GetAttributeValue( "R" ).AsFloat64( 0.0 );
-        colour.g = node->GetAttributeValue( "G" ).AsFloat64( 0.0 );
-        colour.b = node->GetAttributeValue( "B" ).AsFloat64( 0.0 );
-        colour.a = node->GetAttributeValue( "A" ).AsFloat64( 1.0 );
+        colour.r = node->GetAttributeValue( "r" ).AsFloat64( 0.0 );
+        colour.g = node->GetAttributeValue( "g" ).AsFloat64( 0.0 );
+        colour.b = node->GetAttributeValue( "b" ).AsFloat64( 0.0 );
+        colour.a = node->GetAttributeValue( "a" ).AsFloat64( 1.0 );
     }
     return colour;
 }
@@ -171,7 +172,7 @@ ApplyInstance( const CORE::CDataNode& root, CUnrealResolvedMaterial& out )
 
 /** The master material: base properties, then the defaults of the parameter expressions for the parameters nobody set */
 static void
-ApplyMaster( CUnrealPackage& package, UInt32 masterExport, const CORE::CDataNode& root, CUnrealResolvedMaterial& out )
+ApplyMaster( CUnrealPackage& package, UInt32 masterExport, const CORE::CDataNode& root, const CUnrealObjectPathResolver& resolver, CUnrealResolvedMaterial& out )
 {
     const CORE::CDataNode* blend = root.FindChild( "BlendMode" );
     if ( out.blendMode.IsNULLOrEmpty() )
@@ -192,6 +193,9 @@ ApplyMaster( CUnrealPackage& package, UInt32 masterExport, const CORE::CDataNode
         out.hasClipValue = true;
     }
 
+    // the expression graph
+    out.graph.Read( package, masterExport, &root, &resolver );
+    out.problems.insert( out.problems.end(), out.graph.problems.begin(), out.graph.problems.end() );
     // the expressions that are parameters; a value that equals the default of its property is not stored, so it is 0 or false
     const CUnrealPackage::TExportVector& exports = package.GetExports();
     for ( size_t e=0; e<exports.size(); ++e )
@@ -203,7 +207,8 @@ ApplyMaster( CUnrealPackage& package, UInt32 masterExport, const CORE::CDataNode
         const bool isVector = "MaterialExpressionVectorParameter" == className;
         const bool isTexture = "MaterialExpressionTextureSampleParameter2D" == className;
         const bool isSwitch = "MaterialExpressionStaticSwitchParameter" == className || "MaterialExpressionStaticBoolParameter" == className;
-        if ( !isScalar && !isVector && !isTexture && !isSwitch )
+        const bool isSample = "MaterialExpressionTextureSample" == className;
+        if ( !isScalar && !isVector && !isTexture && !isSwitch && !isSample )
             continue;
         CUnrealArchiveReader reader;
         CORE::CDataNode expression( "root" );
@@ -211,6 +216,14 @@ ApplyMaster( CUnrealPackage& package, UInt32 masterExport, const CORE::CDataNode
         if ( !package.OpenExportRange( (UInt32) e, reader ) || !properties.ReadExport( reader, expression, className ) )
         {
             out.problems.push_back( "The parameter expression " + exports[ e ].objectName + " cannot be read" );
+            continue;
+        }
+        if ( isSample )
+        {
+            // a texture the master samples as it is, not as a parameter
+            const CORE::CString path = ObjectPathOf( expression.FindChild( "Texture" ) );
+            if ( !path.IsNULLOrEmpty() )
+                out.sampledTextures[ exports[ e ].objectName ] = path;
             continue;
         }
         const CORE::CDataNode* nameNode = expression.FindChild( "ParameterName" );
@@ -290,7 +303,7 @@ CUnrealMaterialInstanceReader::Resolve( const CORE::CString& materialPath, const
         if ( "Material" == className )
         {
             out.masterPath = package.GetSummary().packageName + "." + package.GetExports()[ (size_t) materialExport ].objectName;
-            ApplyMaster( package, (UInt32) materialExport, root, out );
+            ApplyMaster( package, (UInt32) materialExport, root, resolver, out );
             return true;
         }
 

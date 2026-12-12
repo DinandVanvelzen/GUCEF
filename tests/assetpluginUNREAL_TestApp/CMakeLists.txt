@@ -20,12 +20,14 @@ if (LINUX32)
     include/TestUnrealImporter.h
     include/TestUnrealLegacyForms.h
     include/TestUnrealMesh.h
+    include/TestUnrealNiagara.h
     include/TestUnrealOodle.h
     include/TestUnrealPackRecogniser.h
     include/TestUnrealPackTriage.h
     include/TestUnrealPackage.h
     include/TestUnrealProperties.h
     include/TestUnrealRobustness.h
+    include/TestUnrealSound.h
     include/TestUnrealSupport.h
     include/TestUnrealTexture.h
     include/TestUnrealWriter.h
@@ -40,12 +42,14 @@ if (LINUX32)
     src/TestUnrealImporter.cpp
     src/TestUnrealLegacyForms.cpp
     src/TestUnrealMesh.cpp
+    src/TestUnrealNiagara.cpp
     src/TestUnrealOodle.cpp
     src/TestUnrealPackRecogniser.cpp
     src/TestUnrealPackTriage.cpp
     src/TestUnrealPackage.cpp
     src/TestUnrealProperties.cpp
     src/TestUnrealRobustness.cpp
+    src/TestUnrealSound.cpp
     src/TestUnrealSupport.cpp
     src/TestUnrealTexture.cpp
     src/TestUnrealWriter.cpp
@@ -62,12 +66,14 @@ elseif (LINUX64)
     include/TestUnrealImporter.h
     include/TestUnrealLegacyForms.h
     include/TestUnrealMesh.h
+    include/TestUnrealNiagara.h
     include/TestUnrealOodle.h
     include/TestUnrealPackRecogniser.h
     include/TestUnrealPackTriage.h
     include/TestUnrealPackage.h
     include/TestUnrealProperties.h
     include/TestUnrealRobustness.h
+    include/TestUnrealSound.h
     include/TestUnrealSupport.h
     include/TestUnrealTexture.h
     include/TestUnrealWriter.h
@@ -82,12 +88,14 @@ elseif (LINUX64)
     src/TestUnrealImporter.cpp
     src/TestUnrealLegacyForms.cpp
     src/TestUnrealMesh.cpp
+    src/TestUnrealNiagara.cpp
     src/TestUnrealOodle.cpp
     src/TestUnrealPackRecogniser.cpp
     src/TestUnrealPackTriage.cpp
     src/TestUnrealPackage.cpp
     src/TestUnrealProperties.cpp
     src/TestUnrealRobustness.cpp
+    src/TestUnrealSound.cpp
     src/TestUnrealSupport.cpp
     src/TestUnrealTexture.cpp
     src/TestUnrealWriter.cpp
@@ -104,12 +112,14 @@ elseif (WIN32)
     include/TestUnrealImporter.h
     include/TestUnrealLegacyForms.h
     include/TestUnrealMesh.h
+    include/TestUnrealNiagara.h
     include/TestUnrealOodle.h
     include/TestUnrealPackRecogniser.h
     include/TestUnrealPackTriage.h
     include/TestUnrealPackage.h
     include/TestUnrealProperties.h
     include/TestUnrealRobustness.h
+    include/TestUnrealSound.h
     include/TestUnrealSupport.h
     include/TestUnrealTexture.h
     include/TestUnrealWriter.h
@@ -124,12 +134,14 @@ elseif (WIN32)
     src/TestUnrealImporter.cpp
     src/TestUnrealLegacyForms.cpp
     src/TestUnrealMesh.cpp
+    src/TestUnrealNiagara.cpp
     src/TestUnrealOodle.cpp
     src/TestUnrealPackRecogniser.cpp
     src/TestUnrealPackTriage.cpp
     src/TestUnrealPackage.cpp
     src/TestUnrealProperties.cpp
     src/TestUnrealRobustness.cpp
+    src/TestUnrealSound.cpp
     src/TestUnrealSupport.cpp
     src/TestUnrealTexture.cpp
     src/TestUnrealWriter.cpp
@@ -146,12 +158,14 @@ elseif (WIN64)
     include/TestUnrealImporter.h
     include/TestUnrealLegacyForms.h
     include/TestUnrealMesh.h
+    include/TestUnrealNiagara.h
     include/TestUnrealOodle.h
     include/TestUnrealPackRecogniser.h
     include/TestUnrealPackTriage.h
     include/TestUnrealPackage.h
     include/TestUnrealProperties.h
     include/TestUnrealRobustness.h
+    include/TestUnrealSound.h
     include/TestUnrealSupport.h
     include/TestUnrealTexture.h
     include/TestUnrealWriter.h
@@ -166,12 +180,14 @@ elseif (WIN64)
     src/TestUnrealImporter.cpp
     src/TestUnrealLegacyForms.cpp
     src/TestUnrealMesh.cpp
+    src/TestUnrealNiagara.cpp
     src/TestUnrealOodle.cpp
     src/TestUnrealPackRecogniser.cpp
     src/TestUnrealPackTriage.cpp
     src/TestUnrealPackage.cpp
     src/TestUnrealProperties.cpp
     src/TestUnrealRobustness.cpp
+    src/TestUnrealSound.cpp
     src/TestUnrealSupport.cpp
     src/TestUnrealTexture.cpp
     src/TestUnrealWriter.cpp
@@ -207,26 +223,26 @@ elseif( WIN64 )
 endif()
 
 if ( LINUX32 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib assetpluginUNREAL gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib assetpluginUNREAL gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib assetpluginUNREAL gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib assetpluginUNREAL gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_BUILD_MODULE;MODULE_NAME=assetpluginUNREAL_TestApp" )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib assetpluginUNREAL gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib assetpluginUNREAL gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib assetpluginUNREAL gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib assetpluginUNREAL gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_BUILD_MODULE;MODULE_NAME=assetpluginUNREAL_TestApp" )
 endif( LINUX64 )
 
 if ( WIN32 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib assetpluginUNREAL gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib assetpluginUNREAL gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib assetpluginUNREAL gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib assetpluginUNREAL gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_BUILD_MODULE;MODULE_NAME=assetpluginUNREAL_TestApp" )
 endif( WIN32 )
 
 if ( WIN64 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib assetpluginUNREAL gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib assetpluginUNREAL gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib assetpluginUNREAL gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib assetpluginUNREAL gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_BUILD_MODULE;MODULE_NAME=assetpluginUNREAL_TestApp" )
 endif( WIN64 )
 
@@ -234,6 +250,7 @@ if ( LINUX32 )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
@@ -249,6 +266,7 @@ if ( LINUX64 )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
@@ -264,6 +282,7 @@ if ( WIN32 )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
@@ -279,6 +298,7 @@ if ( WIN64 )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )

@@ -38,6 +38,8 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <string.h>
+
 namespace GUCEF {
 namespace ASSETPLUGIN {
 namespace UNREAL {
@@ -53,8 +55,45 @@ enum ENativeKind
     NK_VEC2, NK_VEC3, NK_VEC4, NK_ROTATOR, NK_QUAT, NK_PLANE, NK_MATRIX, NK_TRANSFORM, NK_BOX, NK_BOX2D,
     NK_LINEARCOLOR, NK_COLOR, NK_INTPOINT, NK_INTVECTOR, NK_INTVECTOR4, NK_GUID, NK_DATETIME, NK_TIMESPAN,
     NK_FRAMENUMBER, NK_SOFTPATH, NK_PERPLATFORM_FLOAT, NK_PERPLATFORM_INT, NK_PERPLATFORM_BOOL, NK_PERPLATFORM_FRAMERATE,
-    NK_PERQUALITY_FLOAT, NK_PERQUALITY_INT
+    NK_PERQUALITY_FLOAT, NK_PERQUALITY_INT, NK_RICHCURVEKEY, NK_SIMPLECURVEKEY, NK_MATERIALINPUT
 };
+
+/** A material expression input: the size of its constant after the 36 bytes of link and the 4 byte UseConstant flag */
+struct SMaterialInputDef
+{
+    const char* name;
+    Int32 constantBytes;            /**< -1: no UseConstant and no constant */
+    const char* constantKind;       /**< colour (FColor), scalar, vector2, vector3, uint32, mask (uint64) */
+};
+
+static const SMaterialInputDef g_materialInputs[] =
+{
+    { "ExpressionInput", -1, "" }, { "StrataMaterialInput", -1, "" }, { "SubstrateMaterialInput", -1, "" },
+    { "ColorMaterialInput", 4, "colour" }, { "ScalarMaterialInput", 4, "scalar" }, { "Vector2MaterialInput", 8, "vector2" },
+    { "VectorMaterialInput", 12, "vector3" }, { "ShadingModelMaterialInput", 4, "uint32" }, { "MaterialAttributesInput", 8, "mask" },
+    { GUCEF_NULL, 0, GUCEF_NULL }
+};
+static const Int64 MaterialInputLinkBytes = 36;
+
+static const SMaterialInputDef*
+FindMaterialInput( const CORE::CString& structName )
+{
+    for ( const SMaterialInputDef* def = g_materialInputs; GUCEF_NULL != def->name; ++def )
+        if ( structName == def->name )
+            return def;
+    return GUCEF_NULL;
+}
+
+static Int64
+MaterialInputSize( const SMaterialInputDef& def )
+{
+    if ( def.constantBytes < 0 )
+        return MaterialInputLinkBytes;
+    // MaterialAttributesInput holds its mask without a UseConstant flag
+    if ( 0 == strcmp( def.constantKind, "mask" ) )
+        return MaterialInputLinkBytes + def.constantBytes;
+    return MaterialInputLinkBytes + 4 + def.constantBytes;
+}
 
 /** width: 0 depends on the version, 1 always float, 2 always double */
 struct SNativeDef
@@ -83,6 +122,7 @@ static const SNativeDef g_nativeDefs[] =
     { "FrameNumber", NK_FRAMENUMBER, 1 }, { "SoftObjectPath", NK_SOFTPATH, 1 }, { "SoftClassPath", NK_SOFTPATH, 1 },
     { "PerPlatformFloat", NK_PERPLATFORM_FLOAT, 1 }, { "PerPlatformInt", NK_PERPLATFORM_INT, 1 }, { "PerPlatformBool", NK_PERPLATFORM_BOOL, 1 },
     { "PerPlatformFrameRate", NK_PERPLATFORM_FRAMERATE, 1 }, { "PerQualityLevelFloat", NK_PERQUALITY_FLOAT, 1 }, { "PerQualityLevelInt", NK_PERQUALITY_INT, 1 },
+    { "RichCurveKey", NK_RICHCURVEKEY, 1 }, { "SimpleCurveKey", NK_SIMPLECURVEKEY, 1 },
     { GUCEF_NULL, NK_VEC2, 0 }
 };
 
@@ -196,6 +236,16 @@ ReadPerValue( CUnrealArchiveReader& reader, ENativeKind kind, const CUnrealNameT
 /*-------------------------------------------------------------------------*/
 
 bool
+CUnrealNativeStructs::IsBinaryMaterialInput( const CORE::CString& structName, Int64 declaredSize )
+{GUCEF_TRACE;
+
+    const SMaterialInputDef* def = FindMaterialInput( structName );
+    return GUCEF_NULL != def && declaredSize == MaterialInputSize( *def );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CUnrealNativeStructs::IsNative( const CORE::CString& structName )
 {GUCEF_TRACE;
 
@@ -229,6 +279,8 @@ CUnrealNativeStructs::GetFixedSize( const CORE::CString& structName, const CUnre
         case NK_GUID: return 16;
         case NK_DATETIME: case NK_TIMESPAN: return 8;
         case NK_FRAMENUMBER: return 4;
+        case NK_RICHCURVEKEY: return 3 + 6 * 4;
+        case NK_SIMPLECURVEKEY: return 8;
         default: return 0;
     }
 }
@@ -238,6 +290,53 @@ CUnrealNativeStructs::GetFixedSize( const CORE::CString& structName, const CUnre
 bool
 CUnrealNativeStructs::Read( CUnrealArchiveReader& reader, const CORE::CString& structName, const CUnrealNameTable& names, const CUnrealVersionContext& versions, const CUnrealSoftObjectPath::TSoftObjectPathVector* softPaths, Int64 declaredSize, CORE::CDataNode& node )
 {GUCEF_TRACE;
+
+    const SMaterialInputDef* input = FindMaterialInput( structName );
+    if ( GUCEF_NULL != input && declaredSize == MaterialInputSize( *input ) )
+    {
+        // the link: the expression (a package index), its output, the input name, the masks; then the typed constant
+        node.SetAttribute( CORE::CString( "struct" ), CORE::CVariant( structName ) );
+        node.SetAttribute( CORE::CString( "expression" ), CORE::CVariant( reader.ReadInt32() ) );
+        node.SetAttribute( CORE::CString( "outputIndex" ), CORE::CVariant( reader.ReadInt32() ) );
+        CORE::CString inputName;
+        names.ReadName( reader, inputName );
+        node.SetAttribute( CORE::CString( "inputName" ), CORE::CVariant( inputName ) );
+        static const char* const masks[] = { "mask", "maskR", "maskG", "maskB", "maskA" };
+        for ( UInt32 m=0; m<5; ++m )
+            node.SetAttribute( CORE::CString( masks[ m ] ), CORE::CVariant( reader.ReadInt32() ) );
+        const CORE::CString kind = input->constantKind;
+        if ( "mask" == kind )
+            node.SetAttribute( CORE::CString( "connectedMask" ), CORE::CVariant( reader.ReadUInt64() ) );
+        else
+        if ( input->constantBytes >= 0 )
+        {
+            node.SetAttribute( CORE::CString( "useConstant" ), CORE::CVariant( 0 != reader.ReadUInt32() ) );
+            if ( "colour" == kind )
+            {
+                const UInt8 b = reader.ReadUInt8();
+                const UInt8 g = reader.ReadUInt8();
+                const UInt8 r = reader.ReadUInt8();
+                const UInt8 a = reader.ReadUInt8();
+                SetNumber( node, "r", r / 255.0 ); SetNumber( node, "g", g / 255.0 ); SetNumber( node, "b", b / 255.0 ); SetNumber( node, "a", a / 255.0 );
+            }
+            else
+            if ( "scalar" == kind )
+                SetNumber( node, "constant", reader.ReadFloat32() );
+            else
+            if ( "vector2" == kind )
+            {
+                SetNumber( node, "x", reader.ReadFloat32() ); SetNumber( node, "y", reader.ReadFloat32() );
+            }
+            else
+            if ( "vector3" == kind )
+            {
+                SetNumber( node, "x", reader.ReadFloat32() ); SetNumber( node, "y", reader.ReadFloat32() ); SetNumber( node, "z", reader.ReadFloat32() );
+            }
+            else
+                node.SetAttribute( CORE::CString( "constant" ), CORE::CVariant( reader.ReadUInt32() ) );
+        }
+        return !reader.HasError();
+    }
 
     const SNativeDef* def = FindDef( structName );
     if ( GUCEF_NULL == def )
@@ -361,6 +460,22 @@ CUnrealNativeStructs::Read( CUnrealArchiveReader& reader, const CORE::CString& s
         case NK_DATETIME: case NK_TIMESPAN:
             node.SetValue( CORE::CVariant( reader.ReadInt64() ) );
             break;
+        case NK_RICHCURVEKEY:
+        {
+            // the modes as bytes (interpolation, tangent, tangent weight), then time, value and the tangents with their weights
+            node.SetAttribute( CORE::CString( "interpMode" ), CORE::CVariant( (UInt32) reader.ReadUInt8() ) );
+            node.SetAttribute( CORE::CString( "tangentMode" ), CORE::CVariant( (UInt32) reader.ReadUInt8() ) );
+            node.SetAttribute( CORE::CString( "tangentWeightMode" ), CORE::CVariant( (UInt32) reader.ReadUInt8() ) );
+            static const char* const labels[] = { "time", "value", "arriveTangent", "arriveTangentWeight", "leaveTangent", "leaveTangentWeight" };
+            ReadComponents( reader, false, labels, 6, node );
+            break;
+        }
+        case NK_SIMPLECURVEKEY:
+        {
+            static const char* const labels[] = { "time", "value" };
+            ReadComponents( reader, false, labels, 2, node );
+            break;
+        }
         case NK_FRAMENUMBER:
             node.SetValue( CORE::CVariant( reader.ReadInt32() ) );
             break;

@@ -29,10 +29,10 @@ configuration( {} )
 kind( "SharedLib" )
 
 configuration( {} )
-links( { "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 configuration( {} )
-links( { "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 
 configuration( {} )
@@ -86,6 +86,7 @@ files( {
   "include/AssetConverterLib_CAssetSceneSummary.h",
   "include/AssetConverterLib_CAssetSkeletonBuilder.h",
   "include/AssetConverterLib_CAssetSkin.h",
+  "include/AssetConverterLib_CAssetSoundEmitter.h",
   "include/AssetConverterLib_CAssetSubMesh.h",
   "include/AssetConverterLib_CAssetTexture.h",
   "include/AssetConverterLib_CAssetTextureReference.h",
@@ -238,6 +239,7 @@ files( {
   "src/AssetConverterLib_CAssetSceneSummary.cpp",
   "src/AssetConverterLib_CAssetSkeletonBuilder.cpp",
   "src/AssetConverterLib_CAssetSkin.cpp",
+  "src/AssetConverterLib_CAssetSoundEmitter.cpp",
   "src/AssetConverterLib_CAssetSubMesh.cpp",
   "src/AssetConverterLib_CAssetTexture.cpp",
   "src/AssetConverterLib_CAssetTextureReference.cpp",
@@ -340,7 +342,7 @@ files( {
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../platform/gucefANIMATION/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGEOMETRY/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "include" } )
+includedirs( { "../../common/include", "../../platform/gucefANIMATION/include", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGEOMETRY/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../../platform/gucefCORE/include/android" } )

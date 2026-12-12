@@ -75,6 +75,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetReference
     static const CORE::CString KindFitsSkeleton;      /**< "fitsSkeleton": information, not followed */
     static const CORE::CString KindDependsOn;         /**< "dependsOn": another source the import read */
     static const CORE::CString KindUsesFile;          /**< "usesFile": a payload file without a meaning of its own (a buffer, a .meta file) */
+    static const CORE::CString KindUsesSound;         /**< "usesSound": a sound an effect or a sound cue plays */
 
     /** The bounds of a closure over relations */
     static const UInt32 MaxClosureDepth;              /**< 8 relation steps */

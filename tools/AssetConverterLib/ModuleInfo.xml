@@ -20,6 +20,7 @@
             <Dependency Name="gucefMATH" />
             <Dependency Name="gucefGEOMETRY" />
             <Dependency Name="gucefANIMATION" />
+            <Dependency Name="gucefAUDIO" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefMT" />
@@ -29,6 +30,7 @@
             <Dependency Name="gucefMATH" />
             <Dependency Name="gucefGEOMETRY" />
             <Dependency Name="gucefANIMATION" />
+            <Dependency Name="gucefAUDIO" />
         </Linker>
         <Preprocessor>
             <Define String="ASSETCONVERTERLIB_BUILD_MODULE" />

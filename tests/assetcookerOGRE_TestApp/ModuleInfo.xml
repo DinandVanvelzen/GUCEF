@@ -15,6 +15,7 @@
             <Dependency Name="Ogre.CommonInclude" />
             <Dependency Name="Ogre" />
             <Dependency Name="OgreRTShaderSystem" />
+            <Dependency Name="gucefAUDIO" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefMT" />
@@ -27,6 +28,7 @@
             <Dependency Name="pluginglueOGRE" />
             <Dependency Name="Ogre" />
             <Dependency Name="OgreRTShaderSystem" />
+            <Dependency Name="gucefAUDIO" />
         </Linker>
         <Preprocessor>
             <Define String="GUCEF_ASSETCOOKER_OGRE_TESTAPP_BUILD_MODULE" />
@@ -35,6 +37,8 @@
         <!-- the plugins are loaded by name through GUCEF plugin control, so they are built along but not linked -->
         <RuntimeDependencies>
             <RuntimeDependency Name="dstorepluginJSONPARSER" />
+            <RuntimeDependency Name="audiocodecpluginFLAC" />
+            <RuntimeDependency Name="audiocodecpluginOGG" />
             <RuntimeDependency Name="codecspluginZLIB" />
             <RuntimeDependency Name="imgpluginFreeImage" />
             <RuntimeDependency Name="assetpluginGLTF" />
@@ -42,6 +46,7 @@
             <RuntimeDependency Name="OgrePlugin_GucefVFS" />
             <RuntimeDependency Name="OgrePlugin_DotScene" />
             <RuntimeDependency Name="OgrePlugin_ParticleFX" />
+            <RuntimeDependency Name="OgrePlugin_GucefParticleFX" />
         </RuntimeDependencies>
     </Module>
 </ModuleInfoEntry>

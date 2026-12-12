@@ -540,11 +540,51 @@ CMaterialScriptWriter::AddParticleMaterial( const CORE::CString& materialName, c
 
     const Int32 index = system.renderer.material;
     CORE::CString name;
-    if ( index >= 0 && (size_t) index < m_scene.materials.size() && CookTexture( m_scene.materials[ index ].baseColorTexture, name ) )
+    bool cooked = false;
+    if ( index >= 0 && (size_t) index < m_scene.materials.size() )
+    {
+        const ASSETCONVERTER::CAssetTextureReference& reference = m_scene.materials[ index ].baseColorTexture;
+        const bool blended = ASSETCONVERTER::PARTICLEBLEND_ALPHA == system.renderer.blendMode || ASSETCONVERTER::PARTICLEBLEND_PREMULTIPLIED == system.renderer.blendMode;
+        if ( blended && reference.IsUsed() && reference.textureIndex >= 0 && (size_t) reference.textureIndex < m_scene.textures.size() &&
+             !m_scene.textures[ reference.textureIndex ].missing && m_textures.HasOpaqueAlpha( m_scene.textures[ reference.textureIndex ] ) )
+        {
+            // a blended particle whose texture has no transparency: the texture is a mask, its red channel is the opacity
+            // (as effect materials use it); a quad of the full texture would hide what is behind it
+            const ASSETCONVERTER::CAssetTexture& source = m_scene.textures[ reference.textureIndex ];
+            ASSETCONVERTER::CAssetTexture derived;
+            derived.name = source.name + " mask";
+            derived.usage = source.usage;
+            derived.wrapS = source.wrapS;
+            derived.wrapT = source.wrapT;
+            derived.sources.push_back( source.sources.empty() ? CORE::CString::Empty : source.sources[ 0 ] );
+            const Int32 sources[ 4 ] = { 0, 0, 0, 0 };
+            const UInt32 channels[ 4 ] = { 0, 0, 0, 0 };     // grey masks: also those with a single channel
+            derived.operations.push_back( ASSETCONVERTER::CTextureOperation::Pack( sources, channels ) );
+            derived.operations.push_back( ASSETCONVERTER::CTextureOperation::ColourSpaceTag( IMAGE::COLOURSPACE_SRGB ) );
+            cooked = CookDerived( derived, name );
+            if ( cooked )
+                m_report.AddApproximation( SourceName, m_scene.materials[ index ].name, "the texture " + source.name + " has no transparency: its red channel is the opacity of the particles" );
+        }
+        if ( !cooked )
+            cooked = CookTexture( reference, name );
+    }
+    if ( cooked )
     {
         const ASSETCONVERTER::CAssetTextureReference& reference = m_scene.materials[ index ].baseColorTexture;
         const bool sheet = system.textureSheet.enabled && system.textureSheet.tilesX * system.textureSheet.tilesY > 1;
         WriteTextureUnit( "BaseColour", name, reference, true, sheet ? "tex_address_mode clamp" : CORE::CString::Empty, m_scene.materials[ index ].name );
+    }
+    else
+    if ( m_textures.CookSoftDot( name, m_report ) )
+    {
+        // no material, or one that draws its shape without a texture (in its shader): a soft round dot, not a full quad
+        AddReference( name );
+        Line( 3, "texture_unit BaseColour" );
+        Line( 3, "{" );
+        Line( 4, "texture " + Quote( name ) + ( m_profile.generateMips ? CORE::CString::Empty : CORE::CString( " 0" ) ) );
+        Line( 4, "tex_address_mode clamp" );
+        Line( 3, "}" );
+        m_report.AddApproximation( SourceName, materialName, "the material of the particles has no texture: they are drawn as soft round dots" );
     }
     Line( 2, "}" );
     Line( 1, "}" );

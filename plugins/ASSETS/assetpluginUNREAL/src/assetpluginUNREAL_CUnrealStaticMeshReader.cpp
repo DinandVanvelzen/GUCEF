@@ -347,7 +347,7 @@ CUnrealStaticMeshReader::Read( CUnrealPackage& package, UInt32 exportIndex, CIUn
         if ( !bulk.Read( holderReader, package.GetVersions() ) )
             return Fail( "The bulk data record of source model " + CORE::UInt32ToString( m ) + " cannot be read: " + holderReader.GetError() );
         CUnrealPayloadReference payload;
-        bulk.ToReference( package.HasTrailer() ? &package.GetTrailer() : GUCEF_NULL, payload );
+        bulk.ToReference( package.HasTrailer() ? &package.GetTrailer() : GUCEF_NULL, package.GetSource().GetSize(), payload );
         if ( CUnrealPayloadReference::KIND_NONE == payload.kind || CUnrealPayloadReference::KIND_EMPTY == payload.kind )
         {
             m_notes.push_back( "Source model " + CORE::UInt32ToString( m ) + " holds no data (a level the engine makes itself): left out" );

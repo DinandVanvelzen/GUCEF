@@ -107,6 +107,9 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealPropertyReader
 
     UInt32 GetPropertyCount( void ) const;
 
+    /** Reads an FText (histories none, base and string table) into the value of node, with its flags, namespace and key as attributes */
+    bool ReadText( CUnrealArchiveReader& reader, CORE::CDataNode& node );
+
     private:
 
     CUnrealPropertyReader( const CUnrealPropertyReader& src );            /**< not implemented */
@@ -131,7 +134,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealPropertyReader
 
     bool ReadContainer( CUnrealArchiveReader& reader, const CUnrealPropertyTag* tag, const CUnrealPropertyTypeName& type, EKind kind, bool nativeHint, CORE::CDataNode& node, UInt32 depth );
 
-    bool ReadText( CUnrealArchiveReader& reader, CORE::CDataNode& node );
+    /** NiagaraVariableBase, NiagaraVariableWithOffset and NiagaraVariable: the name as the attribute "name", the type
+     *  definition as the child "TypeDef" (and its type as "typeName"), the offset as "offset", the value bytes as the value */
+    bool ReadNiagaraVariable( CUnrealArchiveReader& reader, const CORE::CString& structName, CORE::CDataNode& node, UInt32 depth );
+
 
     bool ReadObjectIndex( CUnrealArchiveReader& reader, CORE::CDataNode& node );
 

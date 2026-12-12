@@ -66,6 +66,7 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CAssetSceneSummary.cpp \
   src/AssetConverterLib_CAssetSkeletonBuilder.cpp \
   src/AssetConverterLib_CAssetSkin.cpp \
+  src/AssetConverterLib_CAssetSoundEmitter.cpp \
   src/AssetConverterLib_CAssetSubMesh.cpp \
   src/AssetConverterLib_CAssetTexture.cpp \
   src/AssetConverterLib_CAssetTextureReference.cpp \
@@ -169,6 +170,8 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/include \
   $(MY_MODULE_PATH)/../../common/include \
   $(MY_MODULE_PATH)/../../platform/gucefANIMATION/include \
+  $(MY_MODULE_PATH)/../../platform/gucefAUDIO/include \
+  $(MY_MODULE_PATH)/../../platform/gucefAUDIO/include/c_api \
   $(MY_MODULE_PATH)/../../platform/gucefCORE/include \
   $(MY_MODULE_PATH)/../../platform/gucefCORE/include/c_api \
   $(MY_MODULE_PATH)/../../platform/gucefGEOMETRY/include \
@@ -183,6 +186,7 @@ LOCAL_CFLAGS := -DASSETCONVERTERLIB_BUILD_MODULE -DMODULE_CONSENSUS_NAME=AssetCo
 
 LOCAL_SHARED_LIBRARIES := \
   gucefANIMATION \
+  gucefAUDIO \
   gucefCORE \
   gucefGEOMETRY \
   gucefIMAGE \

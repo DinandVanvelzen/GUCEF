@@ -411,7 +411,7 @@ ReadSummary( const CORE::CDataNode& sidecar, CPackIndexResource& resource )
     if ( GUCEF_NULL == summary )
         return;
     static const char* const names[][ 2 ] = { { "triangles", "triangles" }, { "vertices", "vertices" }, { "subMeshes", "subMeshes" }, { "bones", "bones" },
-                                              { "materials", "materials" }, { "lodLevels", "lods" }, { "particleSystems", "systems" } };
+                                              { "materials", "materials" }, { "lodLevels", "lods" }, { "particleSystems", "systems" }, { "audioEffects", "sounds" } };
     for ( size_t n=0; n<sizeof( names ) / sizeof( names[ 0 ] ); ++n )
         if ( CPackIndexSerial::HasMember( *summary, names[ n ][ 0 ] ) )
             resource.SetStat( names[ n ][ 1 ], CPackIndexSerial::GetCount( *summary, names[ n ][ 0 ] ) );

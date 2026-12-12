@@ -556,19 +556,38 @@ PerformUnrealPackageTests( void )
         record.flags = 0x200;
         record.ToReference( GUCEF_NULL, reference );
         ASSERT_TRUE( CUnrealPayloadReference::KIND_UNAVAILABLE == reference.kind && reference.reason.HasSubstr( "has none" ) >= 0 );
+        // neither virtualized nor in the trailer: in the package, at the offset that follows the record
+        CTestByteWriter inlineRecord;
+        inlineRecord.U32( 0x40 ); inlineRecord.Zero( 16 + 20 ); inlineRecord.U64( 50 ); inlineRecord.U64( 1000 );
+        CUnrealPackageSource inlineSource;
+        inlineSource.OpenMemory( &inlineRecord.bytes[ 0 ], (UInt32) inlineRecord.bytes.size(), "i" );
+        CUnrealArchiveReader inlineReader;
+        inlineSource.OpenRange( 0, inlineRecord.bytes.size(), inlineReader, 4096 );
+        CUnrealVersionContext versions;
+        versions.SetFileVersions( -8, 864, 522, 1005, 0 );
+        CUnrealEditorBulkData inlined;
+        ASSERT_TRUE( inlined.Read( inlineReader, versions ) && 56 == inlineReader.GetPosition() && 1000 == inlined.offsetInFile );
+        inlined.ToReference( GUCEF_NULL, 1500, reference );
+        ASSERT_TRUE( CUnrealPayloadReference::KIND_INLINE == reference.kind && 1000 == reference.offset && 500 == reference.storedSize && reference.IsReadable() );
+        inlined.ToReference( GUCEF_NULL, 900, reference );
+        ASSERT_TRUE( CUnrealPayloadReference::KIND_UNAVAILABLE == reference.kind && reference.reason.HasSubstr( "not in the file" ) >= 0 );
+        inlined.flags = 0x42;
+        inlined.ToReference( GUCEF_NULL, 1500, reference );
+        ASSERT_TRUE( CUnrealPayloadReference::KIND_UNAVAILABLE == reference.kind && reference.reason.HasSubstr( "sidecar" ) >= 0 );
         // the record has the same layout from the first version with the payload table (1002, UE 5.0 to 5.2 included); before it is refused
+        // (a record of flags 0 is followed by the offset of its payload in the file: 56 bytes)
         CTestByteWriter rec;
-        rec.Zero( 48 );
+        rec.Zero( 56 );
         CUnrealPackageSource source;
-        source.OpenMemory( &rec.bytes[ 0 ], 48, "r" );
+        source.OpenMemory( &rec.bytes[ 0 ], 56, "r" );
         CUnrealArchiveReader reader;
-        source.OpenRange( 0, 48, reader, 4096 );
+        source.OpenRange( 0, 56, reader, 4096 );
         CUnrealVersionContext early;
         early.SetFileVersions( -8, 864, 522, 1005, 0 );
         CUnrealEditorBulkData earlyRecord;
-        ASSERT_TRUE( earlyRecord.Read( reader, early ) && 48 == reader.GetPosition() );
+        ASSERT_TRUE( earlyRecord.Read( reader, early ) && 56 == reader.GetPosition() );
         CUnrealArchiveReader oldReader;
-        source.OpenRange( 0, 48, oldReader, 4096 );
+        source.OpenRange( 0, 56, oldReader, 4096 );
         CUnrealVersionContext old;
         old.SetFileVersions( -8, 864, 522, 1001, 0 );
         CUnrealEditorBulkData oldRecord;

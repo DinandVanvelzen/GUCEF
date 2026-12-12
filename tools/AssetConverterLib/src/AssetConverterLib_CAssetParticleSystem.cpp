@@ -323,6 +323,7 @@ CAssetParticleSystem::SRenderer::SRenderer( void )
     , lit( false )
     , softParticles( false )
     , sortMode( PARTICLESORT_NONE )
+    , lightRadius( 1.0f )
 {GUCEF_TRACE;
 
     quadSize[ 0 ] = quadSize[ 1 ] = 1.0f;
@@ -394,6 +395,8 @@ CAssetParticleSystem::CAssetParticleSystem( void )
     , speedLimit( 1.0f )
     , speedLimitDampen( 0.0f )
     , drag( 0.0f )
+    , quadraticDrag( 0.0f )
+    , windResponse( 0.0f )
     , sizeOverLifetimeEnabled( false )
     , sizeOverLifetime( 1.0f )
     , sizeOverLifetimeSeparate( false )
@@ -418,6 +421,7 @@ CAssetParticleSystem::CAssetParticleSystem( void )
     boundsMin[ 0 ] = boundsMin[ 1 ] = boundsMin[ 2 ] = 0.0f;
     boundsMax[ 0 ] = boundsMax[ 1 ] = boundsMax[ 2 ] = 0.0f;
     gravity[ 0 ] = gravity[ 1 ] = gravity[ 2 ] = 0.0f;
+    windVelocity[ 0 ] = windVelocity[ 1 ] = windVelocity[ 2 ] = 0.0f;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -429,6 +433,10 @@ CAssetParticleSystem::ConvertSpace( const Float32 p[ 9 ], Float32 scale, Float32
     Apply( p, shape.position, scale );
     Apply( p, shape.direction, 1.0f );
     Apply( p, gravity, scale );
+    Apply( p, windVelocity, scale );
+    if ( scale > 0.0f )
+        quadraticDrag /= scale;
+    renderer.lightRadius *= scale;
     if ( hasBounds )
     {
         Apply( p, boundsMin, scale );
@@ -587,6 +595,9 @@ CAssetParticleSystem::Serialize( CORE::CDataNode& node ) const
     SetCurve( *life, "speedLimit", speedLimit );
     life->SetAttribute( "speedLimitDampen", speedLimitDampen );
     SetCurve( *life, "drag", drag );
+    life->SetAttribute( "quadraticDrag", quadraticDrag );
+    SetVector( *life, "windVelocity", windVelocity, 3 );
+    life->SetAttribute( "windResponse", windResponse );
     life->SetAttribute( "sizeEnabled", sizeOverLifetimeEnabled );
     SetCurve( *life, "size", sizeOverLifetime );
     life->SetAttribute( "sizeSeparate", sizeOverLifetimeSeparate );
@@ -652,6 +663,7 @@ CAssetParticleSystem::Serialize( CORE::CDataNode& node ) const
     renderNode->SetAttribute( "lit", renderer.lit );
     renderNode->SetAttribute( "softParticles", renderer.softParticles );
     renderNode->SetAttribute( "sortMode", ToString( renderer.sortMode ) );
+    renderNode->SetAttribute( "lightRadius", renderer.lightRadius );
 
     CORE::CDataNode* subs = node.AddChild( "subEmitters", GUCEF_DATATYPE_ARRAY );
     for ( size_t i=0; i<subEmitters.size(); ++i )
@@ -772,6 +784,9 @@ CAssetParticleSystem::Deserialize( const CORE::CDataNode& node )
         GetCurve( *life, "speedLimit", s.speedLimit );
         s.speedLimitDampen = GetFloat( *life, "speedLimitDampen", 0.0f );
         GetCurve( *life, "drag", s.drag );
+        s.quadraticDrag = GetFloat( *life, "quadraticDrag", 0.0f );
+        GetVector( *life, "windVelocity", s.windVelocity, 3 );
+        s.windResponse = GetFloat( *life, "windResponse", 0.0f );
         s.sizeOverLifetimeEnabled = GetBool( *life, "sizeEnabled", false );
         GetCurve( *life, "size", s.sizeOverLifetime );
         s.sizeOverLifetimeSeparate = GetBool( *life, "sizeSeparate", false );
@@ -850,6 +865,7 @@ CAssetParticleSystem::Deserialize( const CORE::CDataNode& node )
         s.renderer.lit = GetBool( *renderNode, "lit", false );
         s.renderer.softParticles = GetBool( *renderNode, "softParticles", false );
         FromString( renderNode->GetAttributeValueOrChildValueByName( "sortMode" ).AsString(), s.renderer.sortMode );
+        s.renderer.lightRadius = GetFloat( *renderNode, "lightRadius", 1.0f );
     }
 
     const CORE::CDataNode* subs = node.FindChild( "subEmitters" );

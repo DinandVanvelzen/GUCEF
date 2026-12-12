@@ -26,7 +26,11 @@
 #include "OgreParticleSystemManager.h"
 #include "OgreParticleEmitter.h"
 #include "OgreParticleAffector.h"
+#include "OgreParticleSystemRenderer.h"
 #include "OgreCodec.h"
+
+#include "AssetConverterLib_CCanonicalJson.h"
+#include "pluginglueOGRE_CEffectDefinition.h"
 
 #ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
@@ -69,6 +73,8 @@ BuildCampfireScene( CAssetScene& scene, const CORE::CString& textureFolder )
     const UInt32 sparks = scene.AddNode( "Sparks", (Int32) root );
     const UInt32 ash = scene.AddNode( "Ash", (Int32) root );
     scene.nodes[ sparks ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 0.0f, 0.5f, 0.0f );
+    scene.nodes[ sparks ].transform.rotation.y = sqrtf( 0.5f );     // a quarter turn about up
+    scene.nodes[ sparks ].transform.rotation.w = sqrtf( 0.5f );
 
     CAssetTexture sheet;
     sheet.name = "fire.png";
@@ -152,6 +158,87 @@ BuildCampfireScene( CAssetScene& scene, const CORE::CString& textureFolder )
     scene.prefabs.push_back( prefab );
 }
 
+/**
+ *  A particle system that holds given particles, for an affector without a render system: Ogre fills the pool of a
+ *  system only with a configured renderer, whose material needs a render system. The active list is private to
+ *  Ogre's system, so the particles go in through the list an affector reads.
+ */
+class CParticleList : public Ogre::ParticleSystem
+{
+    public:
+
+    void Add( Ogre::Particle* particle ) { const_cast< std::vector< Ogre::Particle* >& >( _getActiveParticles() ).push_back( particle ); }
+};
+
+/*-------------------------------------------------------------------------*/
+
+/** A swirl: a size curve that rises and falls, a random start colour that fades, drag that rises over the age and by the square of the speed, a speed limit, a vortex and wind */
+void
+BuildSwirlScene( CAssetScene& scene, const CORE::CString& textureFolder )
+{
+    const UInt32 root = scene.AddNode( "Swirl" );
+    CAssetTexture dot;
+    dot.name = "dot.png";
+    dot.sources.push_back( textureFolder + "/dot.png" );
+    scene.textures.push_back( dot );
+    CAssetMaterial material;
+    material.name = "SwirlDot";
+    material.baseColorTexture = CAssetTextureReference( 0 );
+    scene.materials.push_back( material );
+
+    CAssetParticleSystem swirl;
+    swirl.name = "Swirl";
+    swirl.maxParticles = 40;
+    swirl.rateOverTime = CAssetParticleCurve( 20.0f );
+    swirl.startLifetime = CAssetParticleCurve( 2.0f );
+    swirl.startSpeed = CAssetParticleCurve( 2.0f );
+    swirl.startSize = CAssetParticleCurve( 1.0f );
+    const Float32 blue[ 4 ] = { 0.0f, 0.5f, 1.0f, 1.0f };
+    const Float32 white[ 4 ] = { 1.0f, 1.0f, 1.0f, 1.0f };
+    swirl.startColour = CAssetParticleGradient::RandomBetweenColours( blue, white );
+    CAssetParticleCurve::TKeyVector pulse;
+    pulse.push_back( CAssetParticleCurve::SKey( 0.0f, 0.0f, -1.0f, -1.0f ) );
+    pulse.push_back( CAssetParticleCurve::SKey( 0.25f, 2.0f, -1.0f, -1.0f ) );
+    pulse.push_back( CAssetParticleCurve::SKey( 1.0f, 0.0f, -1.0f, -1.0f ) );
+    swirl.sizeOverLifetimeEnabled = true;
+    swirl.sizeOverLifetime = CAssetParticleCurve::Curve( pulse );
+    CAssetParticleCurve::TKeyVector fade;
+    fade.push_back( CAssetParticleCurve::SKey( 0.0f, 1.0f, -1.0f, -1.0f ) );
+    fade.push_back( CAssetParticleCurve::SKey( 1.0f, 0.0f, -1.0f, -1.0f ) );
+    swirl.alphaOverLifetimeEnabled = true;
+    swirl.alphaOverLifetime = CAssetParticleCurve::Curve( fade );
+    CAssetParticleCurve::TKeyVector rising;
+    rising.push_back( CAssetParticleCurve::SKey( 0.0f, 0.0f, 1.0f, 1.0f ) );
+    rising.push_back( CAssetParticleCurve::SKey( 1.0f, 1.0f, 1.0f, 1.0f ) );
+    swirl.drag = CAssetParticleCurve::Curve( rising );
+    swirl.quadraticDrag = 0.5f;
+    swirl.windVelocity[ 0 ] = 1.0f;
+    swirl.windResponse = 2.0f;
+    swirl.limitSpeed = true;
+    swirl.speedLimit = CAssetParticleCurve( 3.0f );
+    swirl.tangentialAcceleration = CAssetParticleCurve( 4.0f );
+    swirl.radialAcceleration = CAssetParticleCurve( -1.0f );
+    swirl.renderer.material = 0;
+    swirl.renderer.blendMode = PARTICLEBLEND_ADDITIVE;
+    scene.particleSystems.push_back( swirl );
+    scene.nodes[ root ].particleSystem = 0;
+
+    // a ribbon through the particles of a second system
+    const UInt32 ray = scene.AddNode( "Ray", (Int32) root );
+    CAssetParticleSystem ribbon;
+    ribbon.name = "Ray";
+    ribbon.maxParticles = 30;
+    ribbon.rateOverTime = CAssetParticleCurve( 20.0f );
+    ribbon.startLifetime = CAssetParticleCurve( 1.0f );
+    ribbon.startSpeed = CAssetParticleCurve( 3.0f );
+    ribbon.startSize = CAssetParticleCurve( 0.2f );
+    ribbon.renderer.mode = PARTICLERENDER_RIBBON;
+    ribbon.renderer.material = 0;
+    ribbon.renderer.blendMode = PARTICLEBLEND_ADDITIVE;
+    scene.particleSystems.push_back( ribbon );
+    scene.nodes[ ray ].particleSystem = 1;
+}
+
 /** The name of the n-th template of a particle script */
 Ogre::String
 TemplateName( const CORE::CString& script, UInt32 index )
@@ -225,7 +312,7 @@ PerformCookerParticlesTests( void )
 
         // what Ogre cannot hold is reported
         ASSERT_TRUE( ReportHas( report, REPORTITEM_SKIPPED, "sub-emitters have no counterpart" ) );
-        ASSERT_TRUE( ReportHas( report, REPORTITEM_SKIPPED, "damping" ) );
+        ASSERT_TRUE( ReportHas( report, REPORTITEM_APPROXIMATION, "damping" ) && script.HasSubstr( "affector GucefDrag" ) >= 0 );
         ASSERT_TRUE( ReportHas( report, REPORTITEM_SKIPPED, "not attached to its node" ) );
         ASSERT_TRUE( ReportHas( report, REPORTITEM_APPROXIMATION, "prewarm" ) );
 
@@ -271,7 +358,7 @@ PerformCookerParticlesTests( void )
             }
         }
         Ogre::ParticleSystem* burst = sceneManager->createParticleSystem( "SparksTest", sparks );
-        ASSERT_TRUE( GUCEF_NULL != burst && 1 == burst->getNumEmitters() && HasAffector( burst, "Rotator" ) );
+        ASSERT_TRUE( GUCEF_NULL != burst && 1 == burst->getNumEmitters() && HasAffector( burst, "Rotator" ) && HasAffector( burst, "GucefDrag" ) );
         if ( GUCEF_NULL != burst && 1 == burst->getNumEmitters() )
             ASSERT_TRUE( Near( (float) burst->getEmitter( 0 )->getEmissionRate(), 8.0f ) && Near( (float) burst->getEmitter( 0 )->getMaxRepeatDelay(), 1.5f ) );
 
@@ -293,6 +380,226 @@ PerformCookerParticlesTests( void )
         Ogre::Root::getSingleton().destroySceneManager( loaded );
         Ogre::Root::getSingleton().destroySceneManager( sceneManager );
         DropOgreGroup( ParticleGroup );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Particles: the effect of the asset (.gupvfx) has a particle layer per attached system, placed as its node, with its delay, prewarm and template" )
+    try
+    {
+        ASSERT_TRUE( cooked );
+        const CORE::CString effectPath = GetProfileDir( "particles" ) + "/" + CampfireFolder + "Campfire.gupvfx";
+        ASSERT_TRUE( VfsFileExists( effectPath ) && ReportHasFile( report, effectPath ) );
+        CORE::CDataNode document;
+        ASSERT_TRUE( CCanonicalJson::Load( effectPath, document ) );
+        PLUGINGLUE::OGRE::CEffectDefinition effect;
+        ASSERT_TRUE( effect.Deserialize( document, CORE::CDataNodeSerializableSettings() ) );
+        CORE::CString problem;
+        ASSERT_TRUE( effect.Validate( problem ) );
+        ASSERT_TRUE( !effect.id.IsNULLOrEmpty() && effect.id.HasSubstr( "campfire" ) >= 0 );
+        // the flames loop: the effect plays until stopped; the ash is a sub-emitter and no layer
+        ASSERT_TRUE( effect.duration <= 0.0f && 2 == effect.layers.size() );
+        const PLUGINGLUE::OGRE::SEffectLayer* flames = effect.FindLayer( "Flames" );
+        const PLUGINGLUE::OGRE::SEffectLayer* sparks = effect.FindLayer( "Sparks" );
+        ASSERT_TRUE( GUCEF_NULL != flames && GUCEF_NULL != sparks && GUCEF_NULL == effect.FindLayer( "Ash" ) );
+        if ( GUCEF_NULL != flames && GUCEF_NULL != sparks )
+        {
+            ASSERT_TRUE( PLUGINGLUE::OGRE::EFFECTLAYERKIND_PARTICLE == flames->kind && PLUGINGLUE::OGRE::EFFECTATTACH_SOCKET == flames->attach && flames->socket.IsNULLOrEmpty() );
+            ASSERT_TRUE( PLUGINGLUE::OGRE::EFFECTORIENT_ATTACH == flames->orient );
+            ASSERT_TRUE( flames->particleTemplate == CORE::CString( TemplateName( script, 0 ) ) && sparks->particleTemplate == CORE::CString( TemplateName( script, 1 ) ) );
+            // the prewarm of 2 s at simulation speed 2 is 1 s of play; looping systems play for as long as the effect
+            ASSERT_TRUE( Near( flames->particlePrewarm, 1.0f ) && flames->duration <= 0.0f && Near( flames->startTime, 0.0f ) );
+            ASSERT_TRUE( Near( sparks->offset.y, 0.5f ) && Near( sparks->offset.x, 0.0f ) && Near( sparks->rotation.y, 90.0f ) && Near( sparks->rotation.x, 0.0f ) );
+            ASSERT_TRUE( Near( flames->offset.y, 0.0f ) && Near( flames->rotation.y, 0.0f ) && Near( flames->size, 1.0f ) );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Particles: what ParticleFX lacks is written with the GUCEF affectors, which load with their plugin" )
+    try
+    {
+        CConversionReport swirlReport;
+        MakeWorkFolder( "swirl" );
+        ASSERT_TRUE( WriteTestPng( "work/swirl/src/tex/dot.png", 16, 16, 255, 255, 255, 255 ) );
+        CAssetScene scene;
+        BuildSwirlScene( scene, "work/swirl/src/tex" );
+        CCookSettings settings;
+        CCookSettings::SAsset asset;
+        ASSERT_TRUE( MakeIntermediate( scene, "swirl", "Fx/Swirl.tscn", asset ) );
+        settings.assets.push_back( asset );
+        ASSERT_TRUE( CookIntermediate( "swirl", settings, swirlReport ) );
+        ASSERT_FALSE( swirlReport.HasFailures() );
+        const CORE::CString swirlScript = ReadVfsText( GetProfileDir( "swirl" ) + "/pack/Fx/Swirl/Swirl.particle" );
+        ASSERT_TRUE( swirlScript.HasSubstr( "affector GucefColourCurve" ) >= 0 && swirlScript.HasSubstr( "affector GucefSizeCurve" ) >= 0 );
+        ASSERT_TRUE( swirlScript.HasSubstr( "affector GucefDrag" ) >= 0 && swirlScript.HasSubstr( "affector GucefVortex" ) >= 0 );
+        ASSERT_TRUE( swirlScript.HasSubstr( "affector ColourInterpolator" ) < 0 && swirlScript.HasSubstr( "affector Scaler" ) < 0 );
+        ASSERT_FALSE( ReportHas( swirlReport, REPORTITEM_SKIPPED, "drag" ) || ReportHas( swirlReport, REPORTITEM_SKIPPED, "tangential" ) );
+        ASSERT_FALSE( ReportHas( swirlReport, REPORTITEM_APPROXIMATION, "drag" ) );
+
+        ASSERT_TRUE( UseOgreGroup( ParticleGroup, GetProfileDir( "swirl" ) ) );
+        const Ogre::String name = TemplateName( swirlScript, 0 );
+        ASSERT_TRUE( !name.empty() && GUCEF_NULL != Ogre::ParticleSystemManager::getSingleton().getTemplate( name ) );
+        Ogre::SceneManager* sceneManager = Ogre::Root::getSingleton().createSceneManager();
+        Ogre::ParticleSystem* system = sceneManager->createParticleSystem( "SwirlTest", name );
+        ASSERT_TRUE( GUCEF_NULL != system );
+        if ( GUCEF_NULL != system )
+        {
+            for ( unsigned short a=0; a<system->getNumAffectors(); ++a )
+            {
+                Ogre::ParticleAffector* affector = system->getAffector( a );
+                if ( "GucefSizeCurve" == affector->getType() )
+                {
+                    // the peak of the pulse is a key: t 0.25, factor 2 on both axes
+                    ASSERT_TRUE( affector->getParameter( "keys" ).find( "0.25 2 2" ) != Ogre::String::npos );
+                }
+                else
+                if ( "GucefDrag" == affector->getType() )
+                {
+                    // the mean as the drag, the rising curve as its keys: 0 at birth, 1 at the end of the life
+                    ASSERT_TRUE( Near( Ogre::StringConverter::parseReal( affector->getParameter( "drag" ) ), 0.5f ) );
+                    ASSERT_TRUE( "0 0 1 1" == affector->getParameter( "keys" ) );
+                    ASSERT_TRUE( Near( Ogre::StringConverter::parseReal( affector->getParameter( "quadratic" ) ), 0.5f ) );
+                    ASSERT_TRUE( Near( Ogre::StringConverter::parseReal( affector->getParameter( "speed_limit" ) ), 3.0f ) );
+
+                    // the drag of a particle is the key at its age: none for a new one, 1 per second at the end; then the
+                    // quadratic drag divides the speed by 1 + 0.5 * speed * dt
+                    Ogre::Particle young;
+                    Ogre::Particle old;
+                    young.mTotalTimeToLive = young.mTimeToLive = 2.0f;
+                    old.mTotalTimeToLive = 2.0f;
+                    old.mTimeToLive = 1e-6f;
+                    young.mDirection = old.mDirection = Ogre::Vector3( 1.0f, 0.0f, 0.0f );
+                    CParticleList particles;
+                    particles.Add( &young );
+                    particles.Add( &old );
+                    affector->_affectParticles( &particles, 1.0f );
+                    ASSERT_TRUE( Near( young.mDirection.x, 1.0f / 1.5f ) );
+                    const Float32 slowed = (Float32) Ogre::Math::Exp( -1.0f );
+                    ASSERT_TRUE( Near( old.mDirection.x, slowed / ( 1.0f + 0.5f * slowed ) ) );
+                }
+                else
+                if ( "GucefWind" == affector->getType() )
+                {
+                    // a particle at rest takes the wind's velocity by 1 - exp( -2 ) in a second
+                    ASSERT_TRUE( Near( Ogre::StringConverter::parseReal( affector->getParameter( "response" ) ), 2.0f ) );
+                    ASSERT_TRUE( Ogre::StringConverter::parseVector3( affector->getParameter( "velocity" ) ).positionEquals( Ogre::Vector3( 1.0f, 0.0f, 0.0f ), 1e-4f ) );
+                    Ogre::Particle still;
+                    still.mDirection = Ogre::Vector3::ZERO;
+                    CParticleList particles;
+                    particles.Add( &still );
+                    affector->_affectParticles( &particles, 1.0f );
+                    ASSERT_TRUE( Near( still.mDirection.x, 1.0f - (Float32) Ogre::Math::Exp( -2.0f ) ) && Near( still.mDirection.y, 0.0f ) );
+                }
+                else
+                if ( "GucefVortex" == affector->getType() )
+                {
+                    ASSERT_TRUE( Near( Ogre::StringConverter::parseReal( affector->getParameter( "tangential" ) ), 4.0f ) );
+                    ASSERT_TRUE( Near( Ogre::StringConverter::parseReal( affector->getParameter( "radial" ) ), -1.0f ) );
+                }
+            }
+            ASSERT_TRUE( HasAffector( system, "GucefColourCurve" ) && HasAffector( system, "GucefSizeCurve" ) && HasAffector( system, "GucefDrag" ) && HasAffector( system, "GucefVortex" ) && HasAffector( system, "GucefWind" ) );
+        }
+
+        // the ribbon: drawn by the renderer of the plugin
+        ASSERT_TRUE( swirlScript.HasSubstr( "renderer gucef_ribbon" ) >= 0 );
+        const Ogre::String rayName = TemplateName( swirlScript, 1 );
+        ASSERT_TRUE( !rayName.empty() && GUCEF_NULL != Ogre::ParticleSystemManager::getSingleton().getTemplate( rayName ) );
+        Ogre::ParticleSystem* ray = sceneManager->createParticleSystem( "RayTest", rayName );
+        ASSERT_TRUE( GUCEF_NULL != ray && "gucef_ribbon" == ray->getRendererName() );
+        if ( GUCEF_NULL != ray && "gucef_ribbon" == ray->getRendererName() )
+        {
+            // (drawing it needs a render system, which this test runs without: the workbench capture draws it)
+            ASSERT_TRUE( "age" == ray->getRenderer()->getParameter( "uv_mode" ) );
+        }
+        Ogre::Root::getSingleton().destroySceneManager( sceneManager );
+        DropOgreGroup( ParticleGroup );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Particles: systems that draw lights or decals become a light layer and a ground decal layer of the effect, not templates" )
+    try
+    {
+        CConversionReport glowReport;
+        MakeWorkFolder( "glow" );
+        ASSERT_TRUE( WriteTestPng( "work/glow/src/tex/ring.png", 16, 16, 255, 255, 255, 128 ) );
+        CAssetScene scene;
+        const UInt32 root = scene.AddNode( "Glow" );
+        const UInt32 lightNode = scene.AddNode( "Lamp", (Int32) root );
+        const UInt32 decalNode = scene.AddNode( "Ring", (Int32) root );
+        scene.nodes[ lightNode ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 0.0f, 1.0f, 0.0f );
+        CAssetTexture ring;
+        ring.name = "ring.png";
+        ring.sources.push_back( "work/glow/src/tex/ring.png" );
+        scene.textures.push_back( ring );
+        CAssetMaterial ringMaterial;
+        ringMaterial.name = "Ring";
+        ringMaterial.baseColorTexture = CAssetTextureReference( 0 );
+        scene.materials.push_back( ringMaterial );
+
+        // a light of 3 units, orange; on for the 1 s of emission and the 0.5 s life of its particle
+        CAssetParticleSystem lamp;
+        lamp.name = "Lamp";
+        lamp.duration = 1.0f;
+        lamp.looping = false;
+        lamp.startLifetime = CAssetParticleCurve( 0.5f );
+        const Float32 orange[ 4 ] = { 1.0f, 0.5f, 0.0f, 1.0f };
+        lamp.startColour = CAssetParticleGradient::Colour( orange );
+        lamp.renderer.mode = PARTICLERENDER_LIGHT;
+        lamp.renderer.lightRadius = 3.0f;
+        scene.particleSystems.push_back( lamp );
+        scene.nodes[ lightNode ].particleSystem = 0;
+
+        // a decal of particles 4 units across: a ground decal of radius 2 with the material of the system
+        CAssetParticleSystem decal;
+        decal.name = "Ring";
+        decal.looping = true;
+        decal.startSize = CAssetParticleCurve( 4.0f );
+        decal.renderer.mode = PARTICLERENDER_DECAL;
+        decal.renderer.material = 0;
+        scene.particleSystems.push_back( decal );
+        scene.nodes[ decalNode ].particleSystem = 1;
+
+        CCookSettings settings;
+        CCookSettings::SAsset asset;
+        ASSERT_TRUE( MakeIntermediate( scene, "glow", "Fx/Glow.tscn", asset ) );
+        settings.assets.push_back( asset );
+        ASSERT_TRUE( CookIntermediate( "glow", settings, glowReport ) );
+        ASSERT_FALSE( glowReport.HasFailures() );
+
+        // no particle template: nothing draws particles
+        ASSERT_FALSE( VfsFileExists( GetProfileDir( "glow" ) + "/pack/Fx/Glow/Glow.particle" ) );
+        const CORE::CString materials = ReadVfsText( GetProfileDir( "glow" ) + "/pack/Fx/Glow/Glow.material" );
+
+        CORE::CDataNode document;
+        ASSERT_TRUE( CCanonicalJson::Load( GetProfileDir( "glow" ) + "/pack/Fx/Glow/Glow.gupvfx", document ) );
+        PLUGINGLUE::OGRE::CEffectDefinition effect;
+        ASSERT_TRUE( effect.Deserialize( document, CORE::CDataNodeSerializableSettings() ) );
+        CORE::CString problem;
+        ASSERT_TRUE( effect.Validate( problem ) );
+        ASSERT_TRUE( 2 == effect.layers.size() );
+        const PLUGINGLUE::OGRE::SEffectLayer* light = effect.FindLayer( "Lamp" );
+        const PLUGINGLUE::OGRE::SEffectLayer* ground = effect.FindLayer( "Ring" );
+        ASSERT_TRUE( GUCEF_NULL != light && GUCEF_NULL != ground );
+        if ( GUCEF_NULL != light && GUCEF_NULL != ground )
+        {
+            ASSERT_TRUE( PLUGINGLUE::OGRE::EFFECTLAYERKIND_LIGHT == light->kind && light->particleTemplate.IsNULLOrEmpty() );
+            ASSERT_TRUE( Near( light->lightRange, 3.0f ) && Near( light->duration, 1.5f ) && Near( light->offset.y, 1.0f ) );
+            ASSERT_TRUE( Near( light->colour.r, 1.0f ) && Near( light->colour.g, 0.5f ) && Near( light->colour.b, 0.0f ) );
+            ASSERT_TRUE( PLUGINGLUE::OGRE::EFFECTLAYERKIND_GROUNDDECAL == ground->kind && PLUGINGLUE::OGRE::EFFECTATTACH_GROUND == ground->attach );
+            ASSERT_TRUE( Near( ground->size, 2.0f ) && ground->duration <= 0.0f );
+            ASSERT_TRUE( !ground->material.IsNULLOrEmpty() && materials.HasSubstr( "material \"" + ground->material + "\"" ) >= 0 );
+        }
     }
     catch ( ... )
     {

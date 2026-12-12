@@ -298,7 +298,10 @@ CUnrealMaterialMapper::Map( const CUnrealResolvedMaterial& resolved, const CORE:
         }
     }
 
-    // the shading model: metal-roughness stands in for the others
+    // the shading model: unlit, else metal-roughness stands in for the others
+    if ( "MSM_Unlit" == resolved.shadingModel )
+        out.unlit = true;
+    else
     if ( !resolved.shadingModel.IsNULLOrEmpty() && "MSM_DefaultLit" != resolved.shadingModel )
     {
         if ( "MSM_Cloth" == resolved.shadingModel )
@@ -327,6 +330,48 @@ CUnrealMaterialMapper::Map( const CUnrealResolvedMaterial& resolved, const CORE:
             slot->SetAttribute( "slot", CORE::CString( target ) );
         consumed.Add( (*t).first );
         ++textureCount;
+    }
+    // an effect material (unlit, or blended additive or translucent) without a base colour texture: the texture that most
+    // likely carries the shape (not a noise, distortion, flow or normal map), of the parameters, else of the fixed samples.
+    // A material that samples helper maps only makes its shape in the graph: it gets no base colour texture, so the
+    // cooker draws its particles with a soft dot instead of a square of the helper map
+    if ( !baseColourTexture && ( out.unlit || "BLEND_Additive" == resolved.blendMode || "BLEND_Translucent" == resolved.blendMode ) )
+    {
+        CORE::CString chosenName, chosenPath;
+        bool chosenIsShape = false;
+        const CUnrealResolvedMaterial::TTextureMap* sources[ 2 ] = { &resolved.textures, &resolved.sampledTextures };
+        for ( UInt32 m=0; m<2 && !chosenIsShape; ++m )
+            for ( CUnrealResolvedMaterial::TTextureMap::const_iterator t = sources[ m ]->begin(); t != sources[ m ]->end() && !chosenIsShape; ++t )
+            {
+                if ( (*t).second.IsNULLOrEmpty() || GUCEF_NULL != TextureSlotOf( (*t).first ) )
+                    continue;
+                const CORE::CString both = Normalise( (*t).first + " " + (*t).second );
+                const bool helper = both.HasSubstr( "noise" ) >= 0 || both.HasSubstr( "distort" ) >= 0 || both.HasSubstr( "flow" ) >= 0 || both.HasSubstr( "normal" ) >= 0 || both.HasSubstr( "erosion" ) >= 0;
+                if ( chosenPath.IsNULLOrEmpty() || !helper )
+                {
+                    chosenName = (*t).first;
+                    chosenPath = (*t).second;
+                    chosenIsShape = !helper;
+                }
+            }
+        if ( !chosenPath.IsNULLOrEmpty() && !chosenIsShape )
+        {
+            report.AddApproximation( SourceName, name, "the effect material samples only textures that look like helper maps (" + chosenName +
+                                     "): its shape comes from the material graph, which is not read; it gets no base colour texture" );
+        }
+        else
+        if ( !chosenPath.IsNULLOrEmpty() )
+        {
+            CORE::CDataNode* slot = out.source.textures.FindChild( chosenName );
+            if ( GUCEF_NULL == slot )
+            {
+                slot = out.source.textures.AddChild( chosenName, GUCEF_DATATYPE_OBJECT );
+                slot->SetAttribute( "object", chosenPath );
+                ++textureCount;
+            }
+            slot->SetAttribute( "slot", CORE::CString( "baseColorTexture" ) );
+            report.AddApproximation( SourceName, name, "the effect material draws the texture " + chosenName + " (" + chosenPath + ") as its base colour; how the material graph combines its textures is not read" );
+        }
     }
     if ( textureCount > 0 )
         report.AddApproximation( SourceName, name, CORE::UInt32ToString( textureCount ) + " texture parameters are recorded with the slot they are meant for; the importer puts the textures it can read in those slots (engine textures and textures that are not in the pack stay empty)" );

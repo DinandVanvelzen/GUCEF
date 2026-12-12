@@ -222,6 +222,12 @@ CAssetNormaliser::ConvertCoordinateSystem( CAssetScene& scene, const MATH::CCoor
     // particle systems: their vectors, shape and distances
     for ( size_t p=0; p<scene.particleSystems.size(); ++p )
         scene.particleSystems[ p ].ConvertSpace( conversion.p, conversion.scale, conversion.determinant );
+
+    // audio effects: the attenuation distances of those that play in the world. A 2D effect has the attenuation of the
+    // defaults, which is in meters already and does not apply
+    for ( size_t a=0; a<scene.audioEffects.size(); ++a )
+        if ( scene.audioEffects[ a ].definition.spatial )
+            scene.audioEffects[ a ].definition.ScaleDistances( conversion.scale );
 }
 
 /*-------------------------------------------------------------------------*/

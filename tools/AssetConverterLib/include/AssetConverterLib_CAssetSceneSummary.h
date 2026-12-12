@@ -83,6 +83,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetSceneSummary
     UInt32 lightCount;
     UInt32 prefabCount;
     UInt32 particleSystemCount;     /**< written only when there are particle systems */
+    UInt32 audioEffectCount;        /**< written only when there are audio effects */
     bool hasBounds;
     Float32 boundsMin[ 3 ];
     Float32 boundsMax[ 3 ];

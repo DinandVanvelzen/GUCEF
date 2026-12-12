@@ -467,6 +467,21 @@ CAssetScene::RemoveNodes( const TUInt32Set& nodesToRemove )
         prefabsKept.push_back( prefab );
     }
     prefabs = prefabsKept;
+
+    // a sound emitter of a removed node goes with it; the others follow the node indices
+    CAssetSoundEmitter::TSoundEmitterVector emittersKept;
+    for ( size_t e=0; e<soundEmitters.size(); ++e )
+    {
+        CAssetSoundEmitter emitter = soundEmitters[ e ];
+        if ( emitter.node >= 0 )
+        {
+            emitter.node = Remap( map, emitter.node );
+            if ( emitter.node < 0 )
+                continue;
+        }
+        emittersKept.push_back( emitter );
+    }
+    soundEmitters = emittersKept;
     return removedCount;
 }
 

@@ -61,6 +61,7 @@ CAssetSceneSummary::CAssetSceneSummary( void )
     , lightCount( 0 )
     , prefabCount( 0 )
     , particleSystemCount( 0 )
+    , audioEffectCount( 0 )
     , hasBounds( false )
     , clips()
 {GUCEF_TRACE;
@@ -85,6 +86,7 @@ CAssetSceneSummary::Compute( const CAssetScene& scene )
     lightCount = (UInt32) scene.lights.size();
     prefabCount = (UInt32) scene.prefabs.size();
     particleSystemCount = (UInt32) scene.particleSystems.size();
+    audioEffectCount = (UInt32) scene.audioEffects.size();
 
     for ( size_t m=0; m<scene.meshes.size(); ++m )
     {
@@ -165,6 +167,8 @@ CAssetSceneSummary::Serialize( CORE::CDataNode& node ) const
     node.SetAttribute( "prefabs", prefabCount );
     if ( particleSystemCount > 0 )
         node.SetAttribute( "particleSystems", particleSystemCount );
+    if ( audioEffectCount > 0 )
+        node.SetAttribute( "audioEffects", audioEffectCount );
     if ( hasBounds )
     {
         CORE::CDataNode* bounds = node.AddChild( "bounds", GUCEF_DATATYPE_OBJECT );

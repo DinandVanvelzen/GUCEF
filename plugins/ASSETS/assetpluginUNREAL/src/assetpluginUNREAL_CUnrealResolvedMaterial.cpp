@@ -51,6 +51,7 @@ CUnrealResolvedMaterial::CUnrealResolvedMaterial( void )
     , scalars()
     , colours()
     , textures()
+    , sampledTextures()
     , switches()
     , blendMode()
     , shadingModel()
@@ -58,6 +59,7 @@ CUnrealResolvedMaterial::CUnrealResolvedMaterial( void )
     , opacityMaskClipValue( 0.3333 )
     , hasTwoSided( false )
     , hasClipValue( false )
+    , graph()
 {GUCEF_TRACE;
 
 }

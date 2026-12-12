@@ -56,6 +56,7 @@ const CORE::CString CAssetReference::KindInScene = "inScene";
 const CORE::CString CAssetReference::KindFitsSkeleton = "fitsSkeleton";
 const CORE::CString CAssetReference::KindDependsOn = "dependsOn";
 const CORE::CString CAssetReference::KindUsesFile = "usesFile";
+const CORE::CString CAssetReference::KindUsesSound = "usesSound";
 
 const UInt32 CAssetReference::MaxClosureDepth = 8;
 const UInt32 CAssetReference::MaxClosureFiles = 4096;
@@ -156,7 +157,8 @@ CAssetReference::IsKnownKind( const CORE::CString& kind )
 {GUCEF_TRACE;
 
     return KindUsesMaterial == kind || KindUsesTexture == kind || KindUsesMesh == kind || KindUsesSkeleton == kind || KindUsesAnimation == kind ||
-           KindInstancesPrefab == kind || KindInScene == kind || KindFitsSkeleton == kind || KindDependsOn == kind || KindUsesFile == kind;
+           KindInstancesPrefab == kind || KindInScene == kind || KindFitsSkeleton == kind || KindDependsOn == kind || KindUsesFile == kind ||
+           KindUsesSound == kind;
 }
 
 /*-------------------------------------------------------------------------*/

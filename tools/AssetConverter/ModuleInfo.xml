@@ -17,6 +17,7 @@
             <Dependency Name="gucefCORE" />
             <Dependency Name="gucefVFS" />
             <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefAUDIO" />
             <Dependency Name="gucefMATH" />
             <Dependency Name="gucefGEOMETRY" />
             <Dependency Name="AssetConverterLib" />
@@ -26,6 +27,7 @@
             <Dependency Name="gucefCORE" />
             <Dependency Name="gucefVFS" />
             <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefAUDIO" />
             <Dependency Name="gucefMATH" />
             <Dependency Name="gucefGEOMETRY" />
             <Dependency Name="AssetConverterLib" />
@@ -35,6 +37,8 @@
         </Preprocessor>
         <RuntimeDependencies>
             <RuntimeDependency Name="dstorepluginJSONPARSER" />
+            <RuntimeDependency Name="audiocodecpluginFLAC" />
+            <RuntimeDependency Name="audiocodecpluginOGG" />
             <RuntimeDependency Name="codecspluginZLIB" />
             <RuntimeDependency Name="vfspluginLIBARCHIVE" />
             <RuntimeDependency Name="vfspluginUNITYPACKAGE" />

@@ -10,6 +10,7 @@
             <Dependency Name="gucefGEOMETRY" />
             <Dependency Name="AssetConverterLib" />
             <Dependency Name="assetpluginUNREAL" />
+            <Dependency Name="gucefAUDIO" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefMT" />
@@ -20,6 +21,7 @@
             <Dependency Name="gucefGEOMETRY" />
             <Dependency Name="AssetConverterLib" />
             <Dependency Name="assetpluginUNREAL" />
+            <Dependency Name="gucefAUDIO" />
         </Linker>
         <Preprocessor>
             <Define String="GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_BUILD_MODULE" />

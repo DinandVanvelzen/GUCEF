@@ -24,6 +24,7 @@ LOCAL_MODULE_FILENAME := libassetcookerOGRE
 LOCAL_SRC_FILES := \
   src/assetcookerOGRE.cpp \
   src/assetcookerOGRE_CAssetCook.cpp \
+  src/assetcookerOGRE_CAudioCook.cpp \
   src/assetcookerOGRE_CBoneSubsetSplitter.cpp \
   src/assetcookerOGRE_CBufferDataStream.cpp \
   src/assetcookerOGRE_CCollisionWriter.cpp \
@@ -54,6 +55,8 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../dependencies/Ogre/OgreMain/src/zip \
   $(MY_MODULE_PATH)/../../../dependencies/Ogre/include \
   $(MY_MODULE_PATH)/../../../platform/gucefANIMATION/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefAUDIO/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefAUDIO/include/c_api \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/c_api \
   $(MY_MODULE_PATH)/../../../platform/gucefGEOMETRY/include \
@@ -75,6 +78,7 @@ LOCAL_SHARED_LIBRARIES := \
   Ogre \
   OgreMeshLodGenerator \
   gucefANIMATION \
+  gucefAUDIO \
   gucefCORE \
   gucefGEOMETRY \
   gucefIMAGE \

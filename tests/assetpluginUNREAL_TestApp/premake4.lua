@@ -67,40 +67,40 @@ configuration( { "WIN64" } )
 kind( "WindowedApp" )
 
 configuration( { "LINUX32" } )
-links( { "AssetConverterLib", "assetpluginUNREAL", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "assetpluginUNREAL", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 configuration( { "LINUX32" } )
-links( { "AssetConverterLib", "assetpluginUNREAL", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "assetpluginUNREAL", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "LINUX32" } )
 defines( { "GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_BUILD_MODULE", "MODULE_NAME=assetpluginUNREAL_TestApp" } )
 
 configuration( { "LINUX64" } )
-links( { "AssetConverterLib", "assetpluginUNREAL", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "assetpluginUNREAL", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 configuration( { "LINUX64" } )
-links( { "AssetConverterLib", "assetpluginUNREAL", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "assetpluginUNREAL", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "LINUX64" } )
 defines( { "GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_BUILD_MODULE", "MODULE_NAME=assetpluginUNREAL_TestApp" } )
 
 configuration( { "WIN32" } )
-links( { "AssetConverterLib", "assetpluginUNREAL", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "assetpluginUNREAL", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 configuration( { "WIN32" } )
-links( { "AssetConverterLib", "assetpluginUNREAL", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "assetpluginUNREAL", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "WIN32" } )
 defines( { "GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_BUILD_MODULE", "MODULE_NAME=assetpluginUNREAL_TestApp" } )
 
 configuration( { "WIN64" } )
-links( { "AssetConverterLib", "assetpluginUNREAL", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "assetpluginUNREAL", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 configuration( { "WIN64" } )
-links( { "AssetConverterLib", "assetpluginUNREAL", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "assetpluginUNREAL", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "WIN64" } )
@@ -115,12 +115,14 @@ configuration( { "LINUX32" } )
       "include/TestUnrealImporter.h",
       "include/TestUnrealLegacyForms.h",
       "include/TestUnrealMesh.h",
+      "include/TestUnrealNiagara.h",
       "include/TestUnrealOodle.h",
       "include/TestUnrealPackRecogniser.h",
       "include/TestUnrealPackTriage.h",
       "include/TestUnrealPackage.h",
       "include/TestUnrealProperties.h",
       "include/TestUnrealRobustness.h",
+      "include/TestUnrealSound.h",
       "include/TestUnrealSupport.h",
       "include/TestUnrealTexture.h",
       "include/TestUnrealWriter.h"
@@ -133,12 +135,14 @@ configuration( { "LINUX32" } )
       "src/TestUnrealImporter.cpp",
       "src/TestUnrealLegacyForms.cpp",
       "src/TestUnrealMesh.cpp",
+      "src/TestUnrealNiagara.cpp",
       "src/TestUnrealOodle.cpp",
       "src/TestUnrealPackRecogniser.cpp",
       "src/TestUnrealPackTriage.cpp",
       "src/TestUnrealPackage.cpp",
       "src/TestUnrealProperties.cpp",
       "src/TestUnrealRobustness.cpp",
+      "src/TestUnrealSound.cpp",
       "src/TestUnrealSupport.cpp",
       "src/TestUnrealTexture.cpp",
       "src/TestUnrealWriter.cpp",
@@ -155,12 +159,14 @@ configuration( { "LINUX64" } )
       "include/TestUnrealImporter.h",
       "include/TestUnrealLegacyForms.h",
       "include/TestUnrealMesh.h",
+      "include/TestUnrealNiagara.h",
       "include/TestUnrealOodle.h",
       "include/TestUnrealPackRecogniser.h",
       "include/TestUnrealPackTriage.h",
       "include/TestUnrealPackage.h",
       "include/TestUnrealProperties.h",
       "include/TestUnrealRobustness.h",
+      "include/TestUnrealSound.h",
       "include/TestUnrealSupport.h",
       "include/TestUnrealTexture.h",
       "include/TestUnrealWriter.h"
@@ -173,12 +179,14 @@ configuration( { "LINUX64" } )
       "src/TestUnrealImporter.cpp",
       "src/TestUnrealLegacyForms.cpp",
       "src/TestUnrealMesh.cpp",
+      "src/TestUnrealNiagara.cpp",
       "src/TestUnrealOodle.cpp",
       "src/TestUnrealPackRecogniser.cpp",
       "src/TestUnrealPackTriage.cpp",
       "src/TestUnrealPackage.cpp",
       "src/TestUnrealProperties.cpp",
       "src/TestUnrealRobustness.cpp",
+      "src/TestUnrealSound.cpp",
       "src/TestUnrealSupport.cpp",
       "src/TestUnrealTexture.cpp",
       "src/TestUnrealWriter.cpp",
@@ -195,12 +203,14 @@ configuration( { "WIN32" } )
       "include/TestUnrealImporter.h",
       "include/TestUnrealLegacyForms.h",
       "include/TestUnrealMesh.h",
+      "include/TestUnrealNiagara.h",
       "include/TestUnrealOodle.h",
       "include/TestUnrealPackRecogniser.h",
       "include/TestUnrealPackTriage.h",
       "include/TestUnrealPackage.h",
       "include/TestUnrealProperties.h",
       "include/TestUnrealRobustness.h",
+      "include/TestUnrealSound.h",
       "include/TestUnrealSupport.h",
       "include/TestUnrealTexture.h",
       "include/TestUnrealWriter.h"
@@ -213,12 +223,14 @@ configuration( { "WIN32" } )
       "src/TestUnrealImporter.cpp",
       "src/TestUnrealLegacyForms.cpp",
       "src/TestUnrealMesh.cpp",
+      "src/TestUnrealNiagara.cpp",
       "src/TestUnrealOodle.cpp",
       "src/TestUnrealPackRecogniser.cpp",
       "src/TestUnrealPackTriage.cpp",
       "src/TestUnrealPackage.cpp",
       "src/TestUnrealProperties.cpp",
       "src/TestUnrealRobustness.cpp",
+      "src/TestUnrealSound.cpp",
       "src/TestUnrealSupport.cpp",
       "src/TestUnrealTexture.cpp",
       "src/TestUnrealWriter.cpp",
@@ -235,12 +247,14 @@ configuration( { "WIN64" } )
       "include/TestUnrealImporter.h",
       "include/TestUnrealLegacyForms.h",
       "include/TestUnrealMesh.h",
+      "include/TestUnrealNiagara.h",
       "include/TestUnrealOodle.h",
       "include/TestUnrealPackRecogniser.h",
       "include/TestUnrealPackTriage.h",
       "include/TestUnrealPackage.h",
       "include/TestUnrealProperties.h",
       "include/TestUnrealRobustness.h",
+      "include/TestUnrealSound.h",
       "include/TestUnrealSupport.h",
       "include/TestUnrealTexture.h",
       "include/TestUnrealWriter.h"
@@ -253,12 +267,14 @@ configuration( { "WIN64" } )
       "src/TestUnrealImporter.cpp",
       "src/TestUnrealLegacyForms.cpp",
       "src/TestUnrealMesh.cpp",
+      "src/TestUnrealNiagara.cpp",
       "src/TestUnrealOodle.cpp",
       "src/TestUnrealPackRecogniser.cpp",
       "src/TestUnrealPackTriage.cpp",
       "src/TestUnrealPackage.cpp",
       "src/TestUnrealProperties.cpp",
       "src/TestUnrealRobustness.cpp",
+      "src/TestUnrealSound.cpp",
       "src/TestUnrealSupport.cpp",
       "src/TestUnrealTexture.cpp",
       "src/TestUnrealWriter.cpp",
@@ -267,7 +283,7 @@ configuration( { "WIN64" } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../common/test/include", "../../platform/gucefANIMATION/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGEOMETRY/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "../../plugins/ASSETS/assetpluginUNREAL/include", "../../tools/AssetConverterLib/include" } )
+includedirs( { "../../common/include", "../../common/test/include", "../../platform/gucefANIMATION/include", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGEOMETRY/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "../../plugins/ASSETS/assetpluginUNREAL/include", "../../tools/AssetConverterLib/include" } )
 
 configuration( { "LINUX32" } )
 includedirs( { "../../platform/gucefCORE/include/linux", "include" } )

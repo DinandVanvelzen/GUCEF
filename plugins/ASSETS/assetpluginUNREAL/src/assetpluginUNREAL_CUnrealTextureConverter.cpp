@@ -25,6 +25,11 @@
 #include <string.h>
 #include <stdio.h>
 
+#ifndef GUCEF_MATH_CFLOAT16_H
+#include "gucefMATH_CFloat16.h"
+#define GUCEF_MATH_CFLOAT16_H
+#endif /* GUCEF_MATH_CFLOAT16_H ? */
+
 #ifndef GUCEF_VFS_CVFS_H
 #include "gucefVFS_CVFS.h"
 #define GUCEF_VFS_CVFS_H
@@ -177,6 +182,22 @@ ConvertRaw( const CUnrealTextureReader::STextureSource& source, const UInt8* dat
         {
             const UInt32 value = (UInt32) data[ i * 2 ] | ( (UInt32) data[ i * 2 + 1 ] << 8 );
             pixels[ i ] = (UInt8) ( ( value * 255 + 32767 ) / 65535 );
+        }
+        return true;
+    }
+    if ( "TSF_RGBA16F" == source.format )
+    {
+        // half floats, linear: values outside 0..1 (light above white) are clipped
+        channels = 4; bits = 8;
+        reduced = true;
+        const size_t values = count * 4;
+        pixels.resize( values );
+        for ( size_t i=0; i<values; ++i )
+        {
+            const UInt16 half = (UInt16) ( (UInt32) data[ i * 2 ] | ( (UInt32) data[ i * 2 + 1 ] << 8 ) );
+            Float32 value = MATH::CFloat16::FromBits( half ).ToFloat32();
+            value = value > 0.0f ? ( value < 1.0f ? value : 1.0f ) : 0.0f;     // NaN is 0 too
+            pixels[ i ] = (UInt8) ( value * 255.0f + 0.5f );
         }
         return true;
     }

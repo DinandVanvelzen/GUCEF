@@ -93,6 +93,10 @@ CAssetKindRegistry::RegisterBuiltIns( void )
     static const char* const scene[] = { "scene", "umap", GUCEF_NULL };
     static const char* const skeleton[] = { "skeleton", GUCEF_NULL };
     static const char* const particle[] = { "particle", GUCEF_NULL };
+    static const char* const effect[] = { "gupvfx", GUCEF_NULL };
+    static const char* const audioEffect[] = { "gupafx", GUCEF_NULL };
+    static const char* const specialEffect[] = { "gupsfx", GUCEF_NULL };
+    static const char* const sockets[] = { "sockets.json", GUCEF_NULL };
     static const char* const animation[] = { "bvh", "anim", GUCEF_NULL };
     static const char* const shader[] = { "shader", "glsl", "hlsl", "vert", "frag", "wgsl", "spv", "cginc", "gdshader", GUCEF_NULL };
     static const char* const prefab[] = { "prefab", "tscn", GUCEF_NULL };
@@ -110,6 +114,10 @@ CAssetKindRegistry::RegisterBuiltIns( void )
     AddList( kinds, ASSETKIND_SCENE, scene );
     AddList( kinds, ASSETKIND_SKELETON, skeleton );
     AddList( kinds, ASSETKIND_PARTICLE, particle );
+    AddList( kinds, ASSETKIND_EFFECT, effect );
+    AddList( kinds, ASSETKIND_SOCKETS, sockets );
+    AddList( kinds, ASSETKIND_AUDIO_EFFECT, audioEffect );
+    AddList( kinds, ASSETKIND_SPECIAL_EFFECT, specialEffect );
     AddList( kinds, ASSETKIND_ANIMATION, animation );
     AddList( kinds, ASSETKIND_SHADER, shader );
     AddList( kinds, ASSETKIND_PREFAB, prefab );
@@ -230,6 +238,20 @@ EAssetKind
 CAssetKindRegistry::GetKindOfPath( const CORE::CString& path ) const
 {GUCEF_TRACE;
 
+    // a compound extension ("sockets.json") that is declared goes before the last extension ("json"), the longest one first
+    const Int32 slash = path.HasChar( '/', false );
+    const CORE::CString name = ( slash < 0 ? path : path.SubstrFromRange( (UInt32) slash+1, path.Length() ) ).Lowercase();
+    {
+        MT::CScopeMutex lock( m_lock );
+        for ( UInt32 i=0; i+1<name.Length(); ++i )
+        {
+            if ( '.' != name[ i ] )
+                continue;
+            const CAssetFileKind* entry = Find( name.SubstrFromRange( i+1, name.Length() ) );
+            if ( GUCEF_NULL != entry )
+                return entry->kind;
+        }
+    }
     return GetKindOfExtension( GetExtensionOfPath( path ) );
 }
 
@@ -344,7 +366,9 @@ const SKindNames KindNames[ ASSETKIND_COUNT ] =
     { "other", "Other" }, { "model", "Model" }, { "texture", "Texture" }, { "material", "Material" }, { "scene", "Scene" },
     { "skeleton", "Skeleton" }, { "folder", "Folder" }, { "particle", "Particles" }, { "image", "Image" }, { "animation", "Animation" },
     { "shader", "Shader" }, { "prefab", "Prefab" }, { "audio", "Audio" }, { "font", "Font" }, { "document", "Document" },
-    { "data", "Data" }, { "package", "Package" }, { "metadata", "Metadata" }
+    { "data", "Data" }, { "package", "Package" }, { "metadata", "Metadata" },
+    { "effect", "Effect" }, { "sockets", "Sockets" },
+    { "audioeffect", "Audio effect" }, { "specialeffect", "Special effect" }
 };
 
 }

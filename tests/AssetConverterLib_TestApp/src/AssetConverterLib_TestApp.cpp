@@ -45,6 +45,7 @@
 #include "TestAssetConverterPipeline.h"
 #include "TestAssetConverterCli.h"
 #include "TestAssetConverterParticles.h"
+#include "TestAssetConverterAudio.h"
 #include "TestAssetConverterRunModes.h"
 #include "TestAssetConverterPackIndex.h"
 #include "TestAssetConverterRigEdit.h"
@@ -108,6 +109,7 @@ GUCEF_OSMAIN_BEGIN
         {
             PerformAssetConverterModelTests();
             PerformAssetConverterParticleTests();
+            PerformAssetConverterAudioTests();
             PerformAssetConverterProcessingTests();
             PerformAssetConverterPipelineTests();
             PerformAssetConverterRunModeTests();

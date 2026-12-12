@@ -30,6 +30,11 @@
 #define GUCEF_CORE_CSTRING_H
 #endif /* GUCEF_CORE_CSTRING_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALGRAPH_H
+#include "assetpluginUNREAL_CUnrealMaterialGraph.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALGRAPH_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALGRAPH_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_MACROS_H
 #include "assetpluginUNREAL_macros.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_MACROS_H
@@ -54,7 +59,8 @@ namespace UNREAL {
 /**
  *  What a material instance means after its parents are followed: the value of every scalar, vector, texture and static
  *  switch parameter (the instance overrides its parent instance, which overrides the master material, whose expressions
- *  hold the defaults) and the base properties (blend mode, shading model, two sided, mask clip value) of the chain.
+ *  hold the defaults), the base properties (blend mode, shading model, two sided, mask clip value) of the chain, and the
+ *  expression graph of the master material.
  *  The names are the names of the parameters as authored.
  */
 class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealResolvedMaterial
@@ -82,6 +88,7 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealResolvedMaterial
     TScalarMap scalars;
     TColourMap colours;
     TTextureMap textures;
+    TTextureMap sampledTextures;                /**< the textures the master samples without a parameter: expression name to object path */
     TSwitchMap switches;
     CORE::CString blendMode;                    /**< BLEND_Opaque, BLEND_Masked, ..., empty when not stated: opaque */
     CORE::CString shadingModel;                 /**< MSM_DefaultLit, ..., empty when not stated */
@@ -89,6 +96,7 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealResolvedMaterial
     Float64 opacityMaskClipValue;
     bool hasTwoSided;
     bool hasClipValue;
+    CUnrealMaterialGraph graph;                 /**< the expressions of the master material, empty when the chain ends before it */
 
     bool HasScalar( const CORE::CString& parameter ) const;
     bool HasColour( const CORE::CString& parameter ) const;

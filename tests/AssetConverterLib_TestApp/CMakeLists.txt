@@ -16,6 +16,7 @@
 if (LINUX32)
   set( PLATFORM_HEADER_FILES 
     include/TestAssetConverterAnimation.h
+    include/TestAssetConverterAudio.h
     include/TestAssetConverterCli.h
     include/TestAssetConverterModel.h
     include/TestAssetConverterPackIndex.h
@@ -35,6 +36,7 @@ if (LINUX32)
   set( PLATFORM_SOURCE_FILES 
     src/AssetConverterLib_TestApp.cpp
     src/TestAssetConverterAnimation.cpp
+    src/TestAssetConverterAudio.cpp
     src/TestAssetConverterCli.cpp
     src/TestAssetConverterModel.cpp
     src/TestAssetConverterPackIndex.cpp
@@ -54,6 +56,7 @@ if (LINUX32)
 elseif (LINUX64)
   set( PLATFORM_HEADER_FILES 
     include/TestAssetConverterAnimation.h
+    include/TestAssetConverterAudio.h
     include/TestAssetConverterCli.h
     include/TestAssetConverterModel.h
     include/TestAssetConverterPackIndex.h
@@ -73,6 +76,7 @@ elseif (LINUX64)
   set( PLATFORM_SOURCE_FILES 
     src/AssetConverterLib_TestApp.cpp
     src/TestAssetConverterAnimation.cpp
+    src/TestAssetConverterAudio.cpp
     src/TestAssetConverterCli.cpp
     src/TestAssetConverterModel.cpp
     src/TestAssetConverterPackIndex.cpp
@@ -92,6 +96,7 @@ elseif (LINUX64)
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
     include/TestAssetConverterAnimation.h
+    include/TestAssetConverterAudio.h
     include/TestAssetConverterCli.h
     include/TestAssetConverterModel.h
     include/TestAssetConverterPackIndex.h
@@ -111,6 +116,7 @@ elseif (WIN32)
   set( PLATFORM_SOURCE_FILES 
     src/AssetConverterLib_TestApp.cpp
     src/TestAssetConverterAnimation.cpp
+    src/TestAssetConverterAudio.cpp
     src/TestAssetConverterCli.cpp
     src/TestAssetConverterModel.cpp
     src/TestAssetConverterPackIndex.cpp
@@ -130,6 +136,7 @@ elseif (WIN32)
 elseif (WIN64)
   set( PLATFORM_HEADER_FILES 
     include/TestAssetConverterAnimation.h
+    include/TestAssetConverterAudio.h
     include/TestAssetConverterCli.h
     include/TestAssetConverterModel.h
     include/TestAssetConverterPackIndex.h
@@ -149,6 +156,7 @@ elseif (WIN64)
   set( PLATFORM_SOURCE_FILES 
     src/AssetConverterLib_TestApp.cpp
     src/TestAssetConverterAnimation.cpp
+    src/TestAssetConverterAudio.cpp
     src/TestAssetConverterCli.cpp
     src/TestAssetConverterModel.cpp
     src/TestAssetConverterPackIndex.cpp
@@ -191,26 +199,26 @@ elseif( WIN64 )
 endif()
 
 if ( LINUX32 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETCONVERTERLIB_TESTAPP_BUILD_MODULE;GUCEF_MATH_NO_COORDINATESYSTEM_VALIDITY_ASSERT;MODULE_NAME=AssetConverterLib_TestApp" )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETCONVERTERLIB_TESTAPP_BUILD_MODULE;GUCEF_MATH_NO_COORDINATESYSTEM_VALIDITY_ASSERT;MODULE_NAME=AssetConverterLib_TestApp" )
 endif( LINUX64 )
 
 if ( WIN32 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETCONVERTERLIB_TESTAPP_BUILD_MODULE;GUCEF_MATH_NO_COORDINATESYSTEM_VALIDITY_ASSERT;MODULE_NAME=AssetConverterLib_TestApp" )
 endif( WIN32 )
 
 if ( WIN64 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETCONVERTERLIB_TESTAPP_BUILD_MODULE;GUCEF_MATH_NO_COORDINATESYSTEM_VALIDITY_ASSERT;MODULE_NAME=AssetConverterLib_TestApp" )
 endif( WIN64 )
 
@@ -218,6 +226,7 @@ if ( LINUX32 )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
@@ -232,6 +241,7 @@ if ( LINUX64 )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
@@ -246,6 +256,7 @@ if ( WIN32 )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
@@ -260,6 +271,7 @@ if ( WIN64 )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )

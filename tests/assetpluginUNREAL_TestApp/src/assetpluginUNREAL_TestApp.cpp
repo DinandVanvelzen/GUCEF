@@ -53,6 +53,8 @@
 #include "TestUnrealPackRecogniser.h"
 #include "TestUnrealPackTriage.h"
 #include "TestUnrealLegacyForms.h"
+#include "TestUnrealNiagara.h"
+#include "TestUnrealSound.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -122,6 +124,8 @@ GUCEF_OSMAIN_BEGIN
             if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "delta" ) >= 0 ) PerformUnrealDeltaTextureTests();
             if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "recogniser" ) >= 0 ) PerformUnrealPackRecogniserTests();
             if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "forms" ) >= 0 ) PerformUnrealLegacyFormTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "niagara" ) >= 0 ) PerformUnrealNiagaraTests();
+            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "sound" ) >= 0 ) PerformUnrealSoundTests();
             if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "triage" ) >= 0 ) PerformUnrealPackTriage();
         }
         TearDownUnrealTests();

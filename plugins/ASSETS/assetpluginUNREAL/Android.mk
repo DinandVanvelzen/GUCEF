@@ -32,12 +32,15 @@ LOCAL_SRC_FILES := \
   src/assetpluginUNREAL_CUnrealCustomVersion.cpp \
   src/assetpluginUNREAL_CUnrealCustomVersionIds.cpp \
   src/assetpluginUNREAL_CUnrealDeltaTextureDecoder.cpp \
+  src/assetpluginUNREAL_CUnrealEdGraphPins.cpp \
   src/assetpluginUNREAL_CUnrealEditorBulkData.cpp \
   src/assetpluginUNREAL_CUnrealGuid.cpp \
   src/assetpluginUNREAL_CUnrealHiddenFaceMap.cpp \
   src/assetpluginUNREAL_CUnrealImporter.cpp \
   src/assetpluginUNREAL_CUnrealLegacyBulkData.cpp \
   src/assetpluginUNREAL_CUnrealLegacyPayloadReader.cpp \
+  src/assetpluginUNREAL_CUnrealMaterialGraph.cpp \
+  src/assetpluginUNREAL_CUnrealMaterialGraphEvaluator.cpp \
   src/assetpluginUNREAL_CUnrealMaterialImporter.cpp \
   src/assetpluginUNREAL_CUnrealMaterialInstanceReader.cpp \
   src/assetpluginUNREAL_CUnrealMaterialMapper.cpp \
@@ -46,6 +49,11 @@ LOCAL_SRC_FILES := \
   src/assetpluginUNREAL_CUnrealMetaHumanTextures.cpp \
   src/assetpluginUNREAL_CUnrealNameTable.cpp \
   src/assetpluginUNREAL_CUnrealNativeStructs.cpp \
+  src/assetpluginUNREAL_CUnrealNiagaraEmitterReader.cpp \
+  src/assetpluginUNREAL_CUnrealNiagaraGraph.cpp \
+  src/assetpluginUNREAL_CUnrealNiagaraParameterStore.cpp \
+  src/assetpluginUNREAL_CUnrealNiagaraSystemConverter.cpp \
+  src/assetpluginUNREAL_CUnrealNiagaraValue.cpp \
   src/assetpluginUNREAL_CUnrealObjectExport.cpp \
   src/assetpluginUNREAL_CUnrealObjectImport.cpp \
   src/assetpluginUNREAL_CUnrealObjectPathResolver.cpp \
@@ -56,6 +64,7 @@ LOCAL_SRC_FILES := \
   src/assetpluginUNREAL_CUnrealPackageSource.cpp \
   src/assetpluginUNREAL_CUnrealPackageSummary.cpp \
   src/assetpluginUNREAL_CUnrealPackageTrailer.cpp \
+  src/assetpluginUNREAL_CUnrealParticleMaterialBaker.cpp \
   src/assetpluginUNREAL_CUnrealPayloadReference.cpp \
   src/assetpluginUNREAL_CUnrealPayloadTocEntry.cpp \
   src/assetpluginUNREAL_CUnrealPngWriter.cpp \
@@ -71,6 +80,8 @@ LOCAL_SRC_FILES := \
   src/assetpluginUNREAL_CUnrealSkeletalMeshReader.cpp \
   src/assetpluginUNREAL_CUnrealSkeletonReader.cpp \
   src/assetpluginUNREAL_CUnrealSoftObjectPath.cpp \
+  src/assetpluginUNREAL_CUnrealSoundCueConverter.cpp \
+  src/assetpluginUNREAL_CUnrealSoundWaveReader.cpp \
   src/assetpluginUNREAL_CUnrealStaticMesh.cpp \
   src/assetpluginUNREAL_CUnrealStaticMeshConverter.cpp \
   src/assetpluginUNREAL_CUnrealStaticMeshReader.cpp \
@@ -84,6 +95,8 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/include \
   $(MY_MODULE_PATH)/../../../common/include \
   $(MY_MODULE_PATH)/../../../platform/gucefANIMATION/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefAUDIO/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefAUDIO/include/c_api \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/c_api \
   $(MY_MODULE_PATH)/../../../platform/gucefGEOMETRY/include \
@@ -99,6 +112,7 @@ LOCAL_CFLAGS := -DGUCEF_ASSETPLUGIN_UNREAL_BUILD_MODULE -DMODULE_CONSENSUS_NAME=
 
 LOCAL_SHARED_LIBRARIES := \
   AssetConverterLib \
+  gucefAUDIO \
   gucefCORE \
   gucefGEOMETRY \
   gucefIMAGE \

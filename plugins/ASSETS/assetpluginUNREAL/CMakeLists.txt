@@ -23,12 +23,15 @@ set( HEADER_FILES
   include/assetpluginUNREAL_CUnrealCustomVersion.h
   include/assetpluginUNREAL_CUnrealCustomVersionIds.h
   include/assetpluginUNREAL_CUnrealDeltaTextureDecoder.h
+  include/assetpluginUNREAL_CUnrealEdGraphPins.h
   include/assetpluginUNREAL_CUnrealEditorBulkData.h
   include/assetpluginUNREAL_CUnrealGuid.h
   include/assetpluginUNREAL_CUnrealHiddenFaceMap.h
   include/assetpluginUNREAL_CUnrealImporter.h
   include/assetpluginUNREAL_CUnrealLegacyBulkData.h
   include/assetpluginUNREAL_CUnrealLegacyPayloadReader.h
+  include/assetpluginUNREAL_CUnrealMaterialGraph.h
+  include/assetpluginUNREAL_CUnrealMaterialGraphEvaluator.h
   include/assetpluginUNREAL_CUnrealMaterialImporter.h
   include/assetpluginUNREAL_CUnrealMaterialInstanceReader.h
   include/assetpluginUNREAL_CUnrealMaterialMapper.h
@@ -37,6 +40,11 @@ set( HEADER_FILES
   include/assetpluginUNREAL_CUnrealMetaHumanTextures.h
   include/assetpluginUNREAL_CUnrealNameTable.h
   include/assetpluginUNREAL_CUnrealNativeStructs.h
+  include/assetpluginUNREAL_CUnrealNiagaraEmitterReader.h
+  include/assetpluginUNREAL_CUnrealNiagaraGraph.h
+  include/assetpluginUNREAL_CUnrealNiagaraParameterStore.h
+  include/assetpluginUNREAL_CUnrealNiagaraSystemConverter.h
+  include/assetpluginUNREAL_CUnrealNiagaraValue.h
   include/assetpluginUNREAL_CUnrealObjectExport.h
   include/assetpluginUNREAL_CUnrealObjectImport.h
   include/assetpluginUNREAL_CUnrealObjectPathResolver.h
@@ -47,6 +55,7 @@ set( HEADER_FILES
   include/assetpluginUNREAL_CUnrealPackageSource.h
   include/assetpluginUNREAL_CUnrealPackageSummary.h
   include/assetpluginUNREAL_CUnrealPackageTrailer.h
+  include/assetpluginUNREAL_CUnrealParticleMaterialBaker.h
   include/assetpluginUNREAL_CUnrealPayloadReference.h
   include/assetpluginUNREAL_CUnrealPayloadTocEntry.h
   include/assetpluginUNREAL_CUnrealPngWriter.h
@@ -62,6 +71,8 @@ set( HEADER_FILES
   include/assetpluginUNREAL_CUnrealSkeletalMeshReader.h
   include/assetpluginUNREAL_CUnrealSkeletonReader.h
   include/assetpluginUNREAL_CUnrealSoftObjectPath.h
+  include/assetpluginUNREAL_CUnrealSoundCueConverter.h
+  include/assetpluginUNREAL_CUnrealSoundWaveReader.h
   include/assetpluginUNREAL_CUnrealStaticMesh.h
   include/assetpluginUNREAL_CUnrealStaticMeshConverter.h
   include/assetpluginUNREAL_CUnrealStaticMeshReader.h
@@ -86,12 +97,15 @@ set( SOURCE_FILES
   src/assetpluginUNREAL_CUnrealCustomVersion.cpp
   src/assetpluginUNREAL_CUnrealCustomVersionIds.cpp
   src/assetpluginUNREAL_CUnrealDeltaTextureDecoder.cpp
+  src/assetpluginUNREAL_CUnrealEdGraphPins.cpp
   src/assetpluginUNREAL_CUnrealEditorBulkData.cpp
   src/assetpluginUNREAL_CUnrealGuid.cpp
   src/assetpluginUNREAL_CUnrealHiddenFaceMap.cpp
   src/assetpluginUNREAL_CUnrealImporter.cpp
   src/assetpluginUNREAL_CUnrealLegacyBulkData.cpp
   src/assetpluginUNREAL_CUnrealLegacyPayloadReader.cpp
+  src/assetpluginUNREAL_CUnrealMaterialGraph.cpp
+  src/assetpluginUNREAL_CUnrealMaterialGraphEvaluator.cpp
   src/assetpluginUNREAL_CUnrealMaterialImporter.cpp
   src/assetpluginUNREAL_CUnrealMaterialInstanceReader.cpp
   src/assetpluginUNREAL_CUnrealMaterialMapper.cpp
@@ -100,6 +114,11 @@ set( SOURCE_FILES
   src/assetpluginUNREAL_CUnrealMetaHumanTextures.cpp
   src/assetpluginUNREAL_CUnrealNameTable.cpp
   src/assetpluginUNREAL_CUnrealNativeStructs.cpp
+  src/assetpluginUNREAL_CUnrealNiagaraEmitterReader.cpp
+  src/assetpluginUNREAL_CUnrealNiagaraGraph.cpp
+  src/assetpluginUNREAL_CUnrealNiagaraParameterStore.cpp
+  src/assetpluginUNREAL_CUnrealNiagaraSystemConverter.cpp
+  src/assetpluginUNREAL_CUnrealNiagaraValue.cpp
   src/assetpluginUNREAL_CUnrealObjectExport.cpp
   src/assetpluginUNREAL_CUnrealObjectImport.cpp
   src/assetpluginUNREAL_CUnrealObjectPathResolver.cpp
@@ -110,6 +129,7 @@ set( SOURCE_FILES
   src/assetpluginUNREAL_CUnrealPackageSource.cpp
   src/assetpluginUNREAL_CUnrealPackageSummary.cpp
   src/assetpluginUNREAL_CUnrealPackageTrailer.cpp
+  src/assetpluginUNREAL_CUnrealParticleMaterialBaker.cpp
   src/assetpluginUNREAL_CUnrealPayloadReference.cpp
   src/assetpluginUNREAL_CUnrealPayloadTocEntry.cpp
   src/assetpluginUNREAL_CUnrealPngWriter.cpp
@@ -125,6 +145,8 @@ set( SOURCE_FILES
   src/assetpluginUNREAL_CUnrealSkeletalMeshReader.cpp
   src/assetpluginUNREAL_CUnrealSkeletonReader.cpp
   src/assetpluginUNREAL_CUnrealSoftObjectPath.cpp
+  src/assetpluginUNREAL_CUnrealSoundCueConverter.cpp
+  src/assetpluginUNREAL_CUnrealSoundWaveReader.cpp
   src/assetpluginUNREAL_CUnrealStaticMesh.cpp
   src/assetpluginUNREAL_CUnrealStaticMeshConverter.cpp
   src/assetpluginUNREAL_CUnrealStaticMeshReader.cpp
@@ -152,8 +174,8 @@ elseif( EMSCRIPTEN64 )
 else()
   add_library( ${MODULE_NAME} ${ALL_FILES} )
 endif()
-add_dependencies( ${MODULE_NAME} AssetConverterLib gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
-target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+add_dependencies( ${MODULE_NAME} AssetConverterLib gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ASSETPLUGIN_UNREAL_BUILD_MODULE;MODULE_CONSENSUS_NAME=assetpluginUNREAL;MODULE_IS_PLUGIN=1;MODULE_NAME=assetpluginUNREAL;MODULE_SEMVER=0_1_0_0" )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY VERSION 0.1.0.0 )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY SOVERSION 0.1.0.0 )
@@ -168,6 +190,7 @@ endif( EMSCRIPTEN64 )
 
 GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
 GUCEF_dependency_include_directories( gucefANIMATION ../../../platform/gucefANIMATION/include )
+GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
 GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
 GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
 GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )

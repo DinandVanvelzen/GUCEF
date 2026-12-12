@@ -22,7 +22,10 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <math.h>
+
 #include "OgreDefaultHardwareBufferManager.h"
+#include "OgreMatrix3.h"
 
 #ifndef GUCEF_VFS_CVFSGLOBAL_H
 #include "gucefVFS_CVfsGlobal.h"
@@ -55,8 +58,15 @@
 #include "assetcookerOGRE_CLodCooker.h"
 #include "assetcookerOGRE_CDotSceneWriter.h"
 #include "assetcookerOGRE_CCollisionWriter.h"
+#include "assetcookerOGRE_CAudioCook.h"
 #include "assetcookerOGRE_CParticleScriptWriter.h"
+#include "assetcookerOGRE_CSceneMath.h"
 #include "AssetConverterLib_CConversionSidecar.h"
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CEFFECTDEFINITION_H
+#include "pluginglueOGRE_CEffectDefinition.h"
+#define GUCEF_PLUGINGLUE_OGRE_CEFFECTDEFINITION_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CEFFECTDEFINITION_H ? */
 #include "assetcookerOGRE_CAssetCook.h"
 
 /*-------------------------------------------------------------------------//
@@ -76,6 +86,174 @@ namespace OGRE {
 //-------------------------------------------------------------------------*/
 
 static const char* const SourceName = "ogre";
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      UTILITIES                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+/** Seconds of a particle system in seconds of play: its simulation speed applied */
+static Float32
+PlaySeconds( const ASSETCONVERTER::CAssetParticleSystem& system, Float32 seconds )
+{GUCEF_TRACE;
+
+    return seconds / ( system.simulationSpeed > 0.0f ? system.simulationSpeed : 1.0f );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Degrees of an angle, with rounding noise near 0 written as 0 */
+static Float32
+CleanDegrees( const Ogre::Radian& angle )
+{GUCEF_TRACE;
+
+    const Float32 degrees = angle.valueDegrees();
+    return fabsf( degrees ) < 1.0e-4f ? 0.0f : degrees;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The particle layer of a system on a node of the scene: on the base of the target (the scene root), placed and turned
+ *  as the node is below the root, starting after the start delay of the system, for its duration unless it loops
+ */
+static PLUGINGLUE::OGRE::SEffectLayer
+MakeParticleLayer( const ASSETCONVERTER::CAssetScene& scene                     ,
+                   UInt32 node                                                  ,
+                   const ASSETCONVERTER::CAssetParticleSystem& system           ,
+                   const CORE::CString& templateName                            ,
+                   ASSETCONVERTER::CConversionReport& report                    )
+{GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::SEffectLayer layer;
+    layer.kind = PLUGINGLUE::OGRE::EFFECTLAYERKIND_PARTICLE;
+    layer.attach = PLUGINGLUE::OGRE::EFFECTATTACH_SOCKET;
+    layer.orient = PLUGINGLUE::OGRE::EFFECTORIENT_ATTACH;
+    layer.particleTemplate = templateName;
+    layer.worldSpace = ASSETCONVERTER::PARTICLESPACE_WORLD == system.simulationSpace;
+    layer.startTime = PlaySeconds( system, system.startDelay.GetAverage() );
+    layer.duration = system.looping ? 0.0f : PlaySeconds( system, system.duration );
+    layer.particlePrewarm = PlaySeconds( system, system.prewarm );
+
+    const CSceneMath::STrs trs = CSceneMath::Decompose( CSceneMath::GetWorld( scene, (Int32) node ) );
+    layer.offset = MATH::TFloat32Vector3D( trs.position.x, trs.position.y, trs.position.z );
+    Ogre::Matrix3 rotation;
+    trs.rotation.ToRotationMatrix( rotation );
+    Ogre::Radian yaw, pitch, roll;
+    rotation.ToEulerAnglesYXZ( yaw, pitch, roll );
+    layer.rotation = MATH::TFloat32Vector3D( CleanDegrees( pitch ), CleanDegrees( yaw ), CleanDegrees( roll ) );
+
+    const Float32 scale = ( fabsf( trs.scale.x ) + fabsf( trs.scale.y ) + fabsf( trs.scale.z ) ) / 3.0f;
+    layer.size = scale > 0.0f ? scale : 1.0f;
+    if ( fabsf( fabsf( trs.scale.x ) - scale ) > 1.0e-3f * scale || fabsf( fabsf( trs.scale.y ) - scale ) > 1.0e-3f * scale ||
+         fabsf( fabsf( trs.scale.z ) - scale ) > 1.0e-3f * scale )
+        report.AddApproximation( SourceName, system.name, "the effect scales the system by the mean of the non-uniform scale of its node" );
+    return layer;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Whether a system draws itself as particles (a template of the particle script), not as a light or a decal of the effect */
+static bool
+DrawsParticles( const ASSETCONVERTER::CAssetParticleSystem& system )
+{GUCEF_TRACE;
+
+    return ASSETCONVERTER::PARTICLERENDER_LIGHT != system.renderer.mode && ASSETCONVERTER::PARTICLERENDER_DECAL != system.renderer.mode;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The mean size of the particles of a system over their life, in the units of the system */
+static Float32
+MeanParticleSize( const ASSETCONVERTER::CAssetParticleSystem& system )
+{GUCEF_TRACE;
+
+    Float32 size = system.startSize.GetAverage();
+    if ( system.sizeOverLifetimeEnabled )
+    {
+        Float32 factor = 0.0f;
+        for ( UInt32 i=0; i<8; ++i )
+            factor += system.sizeOverLifetime.GetAverageAt( ( (Float32) i + 0.5f ) / 8.0f );
+        size *= factor / 8.0f;
+    }
+    return size > 0.0f ? size : 0.0f;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The mean colour of the particles of a system over their life */
+static MATH::TFloat32LinearColour
+MeanParticleColour( const ASSETCONVERTER::CAssetParticleSystem& system )
+{GUCEF_TRACE;
+
+    Float32 start[ 4 ];
+    system.startColour.GetAverageAt( 0.0f, start );
+    Float32 overLife[ 4 ] = { 1.0f, 1.0f, 1.0f, 1.0f };
+    if ( system.colourOverLifetimeEnabled )
+    {
+        overLife[ 0 ] = overLife[ 1 ] = overLife[ 2 ] = overLife[ 3 ] = 0.0f;
+        for ( UInt32 i=0; i<8; ++i )
+        {
+            Float32 rgba[ 4 ];
+            system.colourOverLifetime.GetAverageAt( ( (Float32) i + 0.5f ) / 8.0f, rgba );
+            for ( UInt32 c=0; c<4; ++c )
+                overLife[ c ] += rgba[ c ] / 8.0f;
+        }
+    }
+    return MATH::TFloat32LinearColour( start[ 0 ] * overLife[ 0 ], start[ 1 ] * overLife[ 1 ], start[ 2 ] * overLife[ 2 ], start[ 3 ] * overLife[ 3 ] );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The layer of a system that draws lights or decals: one light at the node, or one decal on the ground below it, for as
+ *  long as the system emits plus the mean life of its particles. The light has the mean colour of the particles and the
+ *  light radius of the system as its range; the decal a radius of half their mean size and the material of
+ *  the system.
+ */
+static PLUGINGLUE::OGRE::SEffectLayer
+MakeLightOrDecalLayer( const ASSETCONVERTER::CAssetScene& scene                 ,
+                       UInt32 node                                              ,
+                       const ASSETCONVERTER::CAssetParticleSystem& system       ,
+                       const CORE::CString& materialName                        ,
+                       ASSETCONVERTER::CConversionReport& report                )
+{GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::SEffectLayer layer = MakeParticleLayer( scene, node, system, CORE::CString::Empty, report );
+    layer.particleTemplate.Clear();
+    layer.particlePrewarm = 0.0f;
+    layer.worldSpace = false;
+    if ( !system.looping )
+        layer.duration = PlaySeconds( system, system.duration + system.startLifetime.GetAverage() );
+    const Float32 nodeScale = layer.size;
+    const Float32 size = MeanParticleSize( system ) * nodeScale;
+    layer.colour = MeanParticleColour( system );
+    if ( ASSETCONVERTER::PARTICLERENDER_LIGHT == system.renderer.mode )
+    {
+        layer.kind = PLUGINGLUE::OGRE::EFFECTLAYERKIND_LIGHT;
+        layer.size = 1.0f;
+        layer.lightRange = system.renderer.lightRadius * nodeScale;
+        if ( layer.lightRange <= 0.0f )
+        {
+            layer.lightRange = 1.0f;
+            report.AddApproximation( SourceName, system.name, "the light has no radius: it reaches 1 unit" );
+        }
+    }
+    else
+    {
+        layer.kind = PLUGINGLUE::OGRE::EFFECTLAYERKIND_GROUNDDECAL;
+        layer.attach = PLUGINGLUE::OGRE::EFFECTATTACH_GROUND;
+        layer.material = materialName;
+        layer.size = 0.5f * size;
+        if ( layer.size <= 0.0f )
+        {
+            layer.size = 0.5f;
+            report.AddApproximation( SourceName, system.name, "the particles of the decal have no size: the decal has a radius of 0.5 units" );
+        }
+    }
+    return layer;
+}
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -412,7 +590,7 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
             }
         }
         for ( size_t p=0; p<particleSystems.size(); ++p )
-            if ( ASSETCONVERTER::PARTICLERENDER_NONE != particleSystems[ p ].renderer.mode )
+            if ( ASSETCONVERTER::PARTICLERENDER_NONE != particleSystems[ p ].renderer.mode && ASSETCONVERTER::PARTICLERENDER_LIGHT != particleSystems[ p ].renderer.mode )
                 script.AddParticleMaterial( particleMaterials[ p ], particleSystems[ p ] );
         CORE::CString::StringVector textureNames;
         for ( size_t r=0; r<script.GetReferences().size(); ++r )
@@ -484,22 +662,36 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
 
     // the particle script: every system as a template; the systems that only a sub-emitter starts are not attached
     UInt32 particleCount = 0;
+    CORE::CString visualEffectId;
+    CORE::CString visualEffectFile;
+    Float32 visualEffectDuration = 0.0f;
     if ( !particleSystems.empty() )
     {
         CParticleScriptWriter particles( scene, m_report );
         GUCEF::vector< bool > written( particleSystems.size(), false );
+        bool lightsOrDecals = false;
         for ( size_t p=0; p<particleSystems.size(); ++p )
-            written[ p ] = particles.AddSystem( particleTemplates[ p ], particleMaterials[ p ], particleSystems[ p ] );
+        {
+            if ( DrawsParticles( particleSystems[ p ] ) )
+                written[ p ] = particles.AddSystem( particleTemplates[ p ], particleMaterials[ p ], particleSystems[ p ] );
+            else
+                written[ p ] = lightsOrDecals = true;
+        }
         particleCount = particles.GetSystemCount();
+        CORE::CString particleName;
         if ( particleCount > 0 )
         {
-            const CORE::CString particleName = m_names.MakeFileName( stem, "particle", "asset" );
+            particleName = m_names.MakeFileName( stem, "particle", "asset" );
             CORE::CString::StringVector references;
             if ( !m_materialScript.IsNULLOrEmpty() )
                 references.push_back( m_materialScript );
             if ( WriteText( particleName, particles.GetText() ) )
                 AddFile( particleName, references );
         }
+        // the effect of the asset: a particle layer per attached system that plays on its own
+        PLUGINGLUE::OGRE::CEffectDefinition effect;
+        bool loops = false;
+        Float32 length = 0.0f;
         for ( size_t n=0; n<scene.nodes.size(); ++n )
         {
             const Int32 system = scene.nodes[ n ].particleSystem;
@@ -511,8 +703,76 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
                 continue;
             }
             const ASSETCONVERTER::CAssetParticleSystem& source = particleSystems[ system ];
-            dotScene.SetParticleSystem( (UInt32) n, particleTemplates[ system ], source.prewarm / ( source.simulationSpeed > 0.0f ? source.simulationSpeed : 1.0f ),
-                                        source.startDelay.GetAverage() / ( source.simulationSpeed > 0.0f ? source.simulationSpeed : 1.0f ), source.playOnAwake );
+            const bool drawsParticles = DrawsParticles( source );
+            if ( drawsParticles )
+                dotScene.SetParticleSystem( (UInt32) n, particleTemplates[ system ], PlaySeconds( source, source.prewarm ),
+                                            PlaySeconds( source, source.startDelay.GetAverage() ), source.playOnAwake );
+            if ( !source.playOnAwake )
+            {
+                m_report.AddSkipped( SourceName, source.name, "the system does not play on awake (a script starts it): it is no layer of the effect" );
+                continue;
+            }
+            PLUGINGLUE::OGRE::SEffectLayer layer = drawsParticles ? MakeParticleLayer( scene, (UInt32) n, source, particleTemplates[ system ], m_report ) :
+                                                                    MakeLightOrDecalLayer( scene, (UInt32) n, source, particleMaterials[ system ], m_report );
+            const CORE::CString baseName = source.name.IsNULLOrEmpty() ? CORE::CString( drawsParticles ? "particles" : ( PLUGINGLUE::OGRE::EFFECTLAYERKIND_LIGHT == layer.kind ? "light" : "decal" ) ) : source.name;
+            layer.name = baseName;
+            for ( UInt32 suffix=2; GUCEF_NULL != effect.FindLayer( layer.name ); ++suffix )
+                layer.name = baseName + "_" + CORE::UInt32ToString( suffix );
+            loops = loops || source.looping;
+            if ( layer.startTime + layer.duration > length )
+                length = layer.startTime + layer.duration;
+            effect.layers.push_back( layer );
+        }
+        if ( ( particleCount > 0 || lightsOrDecals ) && !effect.layers.empty() )
+        {
+            effect.id = m_names.MakeMaterialName( "effect", "effect", "effect" );
+            effect.duration = loops ? 0.0f : length;
+            effect.looping = false;
+            CORE::CString problem;
+            CORE::CDataNode document;
+            const CORE::CString effectName = m_names.MakeFileName( stem, "gupvfx", "asset.effect" );
+            if ( !effect.Validate( problem ) || !effect.Serialize( document, CORE::CDataNodeSerializableSettings() ) )
+            {
+                m_report.AddError( SourceName, effectName, "the effect cannot be made: " + problem );
+                m_ok = false;
+            }
+            else
+            if ( ASSETCONVERTER::CCanonicalJson::Store( ToVfsPath( effectName ), document ) )
+            {
+                CORE::CString::StringVector references;
+                if ( !particleName.IsNULLOrEmpty() )
+                    references.push_back( particleName );
+                if ( lightsOrDecals && !m_materialScript.IsNULLOrEmpty() )
+                    references.push_back( m_materialScript );
+                AddFile( effectName, references );
+                visualEffectId = effect.id;
+                visualEffectFile = effectName;
+                visualEffectDuration = effect.duration;
+            }
+            else
+            {
+                m_report.AddError( SourceName, effectName, "the effect cannot be written" );
+                m_ok = false;
+            }
+        }
+    }
+
+    // the sounds of the asset: the cooked audio files with an audio effect each, and a special effect that plays the sounds with the visual effect
+    ASSETCONVERTER::CAssetAudioEffect::TAudioEffectVector audioEffects;
+    ASSETCONVERTER::CAssetSoundEmitter::TSoundEmitterVector soundEmitters;
+    if ( !ASSETCONVERTER::CConversionSidecar::ReadAudioEffects( sidecar, audioEffects ) ||
+         !ASSETCONVERTER::CConversionSidecar::ReadSoundEmitters( sidecar, soundEmitters ) )
+        m_report.AddWarning( SourceName, stem, "an audio effect or sound emitter of the sidecar cannot be read" );
+    if ( !audioEffects.empty() )
+    {
+        CAudioCook audio( m_settings, m_profileDir, m_names, m_report );
+        TCookedAudioEffectVector cookedAudio;
+        if ( !audio.CookEffects( audioEffects, cookedAudio ) )
+            m_ok = false;
+        if ( !soundEmitters.empty() )
+        {
+            CORE::CString specialEffectFile;
+            audio.CookSpecialEffect( stem, soundEmitters, cookedAudio, visualEffectId, visualEffectFile, visualEffectDuration, specialEffectFile );
         }
     }
 

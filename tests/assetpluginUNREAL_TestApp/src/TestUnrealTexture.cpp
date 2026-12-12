@@ -422,6 +422,26 @@ PerformUnrealTextureTests( void )
             ASSERT_TRUE( CUnrealTextureConverter::Convert( package3, 0, GUCEF_NULL, GUCEF_NULL, folder, result ) && result.file.HasSubstr( ".jpg" ) > 0 && 128 == result.width && 64 == result.height && 3 == result.channels );
         }
 
+        // half floats: linear values, clipped to 0..1, as 8 bits per channel
+        {
+            // one pixel: 1.0, 0.5, 2.0 (clipped), -1.0 (clipped); the second pixel 0.25 everywhere
+            const UInt16 halves[ 8 ] = { 0x3C00, 0x3800, 0x4000, 0xBC00, 0x3400, 0x3400, 0x3400, 0x3400 };
+            GUCEF::vector< UInt8 > raw( 16 ), bytes, pixels;
+            for ( UInt32 i=0; i<8; ++i )
+            {
+                raw[ i * 2 ] = (UInt8) ( halves[ i ] & 0xFF );
+                raw[ i * 2 + 1 ] = (UInt8) ( halves[ i ] >> 8 );
+            }
+            BuildTexturePackage( "TSCF_None", "TSF_RGBA16F", 2, 1, raw, false, bytes );
+            CUnrealPackage halfPackage;
+            ASSERT_TRUE( halfPackage.OpenMemory( &bytes[ 0 ], (UInt32) bytes.size(), "T_Test.uasset" ) );
+            CUnrealTextureConverter::SResult result;
+            ASSERT_TRUE( CUnrealTextureConverter::ConvertWithPixels( halfPackage, 0, GUCEF_NULL, GUCEF_NULL, CORE::CString::Empty, result, pixels ) );
+            ASSERT_TRUE( 4 == result.channels && 8 == result.bitsPerChannel && result.reducedTo8Bit && 8 == pixels.size() );
+            if ( 8 == pixels.size() )
+                ASSERT_TRUE( 255 == pixels[ 0 ] && 128 == pixels[ 1 ] && 255 == pixels[ 2 ] && 0 == pixels[ 3 ] && 64 == pixels[ 4 ] && 64 == pixels[ 7 ] );
+        }
+
         // forms that are not known, formats that are not handled
         {
             GUCEF::vector< UInt8 > raw( 64, 1 ), bytes;
@@ -430,10 +450,10 @@ PerformUnrealTextureTests( void )
             CUnrealPackage package2;
             ASSERT_TRUE( package2.OpenMemory( &bytes[ 0 ], (UInt32) bytes.size(), "T_Test.uasset" ) );
             ASSERT_TRUE( !CUnrealTextureConverter::Convert( package2, 0, GUCEF_NULL, GUCEF_NULL, folder, result ) && result.unsupported );
-            BuildTexturePackage( "TSCF_None", "TSF_RGBA16F", 2, 4, raw, false, bytes );
+            BuildTexturePackage( "TSCF_None", "TSF_RGBA32F", 2, 4, raw, false, bytes );
             CUnrealPackage package3;
             ASSERT_TRUE( package3.OpenMemory( &bytes[ 0 ], (UInt32) bytes.size(), "T_Test.uasset" ) );
-            ASSERT_TRUE( !CUnrealTextureConverter::Convert( package3, 0, GUCEF_NULL, GUCEF_NULL, folder, result ) && result.unsupported && result.error.HasSubstr( "TSF_RGBA16F" ) >= 0 );
+            ASSERT_TRUE( !CUnrealTextureConverter::Convert( package3, 0, GUCEF_NULL, GUCEF_NULL, folder, result ) && result.unsupported && result.error.HasSubstr( "TSF_RGBA32F" ) >= 0 );
             // a raw source that is smaller than the sizes say
             BuildTexturePackage( "TSCF_None", "TSF_BGRA8", 100, 100, raw, false, bytes );
             CUnrealPackage package4;

@@ -66,6 +66,7 @@ static const SCustomVersionName g_names[] =
     { 0xAF43A65D, 0x7FD34947, 0x98733E8E, 0xD9C1BB05, "AnimationObjectVersion" },
     { 0x29E575DD, 0xE0A34627, 0x9D10D276, 0x232CDCEA, "AnimationPhysicsObjectVersion" },
     { 0x375EC13C, 0x06E448FB, 0xB50084F0, 0x262A717E, "CoreObjectVersion" },
+    { 0xB0D832E4, 0x1F894F0D, 0xACCF7EB7, 0x36FD4AA2, "BlueprintsObjectVersion" },
     { 0xF2AED0AC, 0x9AFE416F, 0x8664AA7F, 0xFA26D6FC, "NiagaraObjectVersion" },
     { 0xE21E1CAA, 0xAF47425E, 0x89BF6AD4, 0x4C44A8BB, "InstancedStructCustomVersion" },
     { 0, 0, 0, 0, GUCEF_NULL }

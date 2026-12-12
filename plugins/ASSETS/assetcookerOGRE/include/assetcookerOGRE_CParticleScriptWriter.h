@@ -60,7 +60,12 @@ namespace OGRE {
  *  Writes the particle systems of an asset as the particle_system templates of one Ogre particle script, for the
  *  ParticleFX plugin of Ogre 14.6.3: the system with its billboard renderer options, an emitter
  *  for the rate and one per burst, and the affectors (LinearForce, ColourInterpolator, Scaler, Rotator,
- *  DirectionRandomiser, DeflectorPlane, TextureAnimator). The simulation speed is baked into times, rates and speeds.
+ *  DirectionRandomiser, DeflectorPlane, TextureAnimator). Where those fall short it writes the affectors of the
+ *  OgrePlugin_GucefParticleFX plugin: GucefColourCurve for a colour curve beyond six clamped stages or a random start
+ *  colour, GucefSizeCurve for a size curve that is not a line or differs per axis, GucefDrag for drag (also over the
+ *  age and by the square of the speed), damping and a velocity limit, GucefVortex for radial and tangential
+ *  acceleration, and GucefWind for wind. The simulation speed is baked into
+ *  times, rates and speeds.
  *  Every property that Ogre cannot express is reported per system, as an approximation or as skipped.
  */
 class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CParticleScriptWriter
@@ -117,6 +122,7 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CParticleScriptWriter
     CORE::CString m_subject;
     UInt32 m_count;
     bool m_colourAffector;
+    bool m_colourCurve;
 };
 
 /*-------------------------------------------------------------------------//

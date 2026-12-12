@@ -82,6 +82,10 @@ enum EAssetKind
     ASSETKIND_DATA      ,   /**< structured data: json, xml, yaml, csv */
     ASSETKIND_PACKAGE   ,   /**< a container of assets: unitypackage, zip, pck, mhpkg */
     ASSETKIND_METADATA  ,   /**< a file that belongs to an asset: Unity .meta, Godot .import, Unreal .uexp and .ubulk */
+    ASSETKIND_EFFECT    ,   /**< an effect definition: .gupvfx, a JSON document with "format": "gupvfx" */
+    ASSETKIND_SOCKETS   ,   /**< a socket set: "<name>.sockets.json", a JSON document with "format": "gucsockets" */
+    ASSETKIND_AUDIO_EFFECT   ,   /**< an audio effect definition: .gupafx, a JSON document with "format": "gupafx" */
+    ASSETKIND_SPECIAL_EFFECT ,   /**< a special effect of a visual effect and audio effects: .gupsfx, a JSON document with "format": "gupsfx" */
 
     ASSETKIND_COUNT
 };
@@ -347,6 +351,9 @@ enum EParticleRenderMode
     PARTICLERENDER_ALIGNED      ,
     PARTICLERENDER_MESH         ,
     PARTICLERENDER_NONE         ,
+    PARTICLERENDER_RIBBON       ,   /**< one strip through the particles in the order of their age (a Niagara ribbon) */
+    PARTICLERENDER_LIGHT        ,   /**< a point light per particle, its colour the particle colour (a Niagara light renderer) */
+    PARTICLERENDER_DECAL        ,   /**< a decal per particle, projected with the material (a Niagara decal renderer) */
 
     PARTICLERENDER_COUNT
 };
@@ -430,7 +437,7 @@ inline const char* const* GetParticleColourModeNames( void ) { static const char
 inline const char* const* GetParticleSpaceNames( void ) { static const char* const names[] = { "local", "world" }; return names; }
 inline const char* const* GetParticleShapeNames( void ) { static const char* const names[] = { "point", "sphere", "hemisphere", "cone", "box", "circle", "ring", "edge", "mesh", "points" }; return names; }
 inline const char* const* GetParticleDirectionModeNames( void ) { static const char* const names[] = { "fixed", "outward" }; return names; }
-inline const char* const* GetParticleRenderModeNames( void ) { static const char* const names[] = { "billboard", "stretched", "horizontal", "vertical", "aligned", "mesh", "none" }; return names; }
+inline const char* const* GetParticleRenderModeNames( void ) { static const char* const names[] = { "billboard", "stretched", "horizontal", "vertical", "aligned", "mesh", "none", "ribbon", "light", "decal" }; return names; }
 inline const char* const* GetParticleAlignmentNames( void ) { static const char* const names[] = { "view", "facing", "velocity" }; return names; }
 inline const char* const* GetParticleBlendModeNames( void ) { static const char* const names[] = { "alpha", "additive", "premultiplied", "multiply", "subtract", "opaque" }; return names; }
 inline const char* const* GetParticleSortModeNames( void ) { static const char* const names[] = { "none", "distance", "oldestFirst", "youngestFirst" }; return names; }

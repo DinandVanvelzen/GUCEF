@@ -86,6 +86,7 @@ CTextureCooker::CTextureCooker( const CORE::CString& profileDir      ,
     , m_profile( profile )
     , m_baker( ASSETCONVERTER::CVfsPaths::Join( profileDir, "textures/derived" ) )
     , m_cooked()
+    , m_opaqueAlpha()
     , m_owners()
     , m_written( 0 )
 {GUCEF_TRACE;
@@ -251,6 +252,81 @@ CTextureCooker::Cook( const ASSETCONVERTER::CAssetTexture& texture, CORE::CStrin
     ++m_written;
     m_cooked[ source ] = outputName;
     m_owners[ outputName.Lowercase() ] = source;
+    name = outputName;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTextureCooker::HasOpaqueAlpha( const ASSETCONVERTER::CAssetTexture& texture )
+{GUCEF_TRACE;
+
+    if ( texture.sources.empty() || texture.sources[ 0 ].IsNULLOrEmpty() )
+        return false;
+    const CORE::CString source = ASSETCONVERTER::CVfsPaths::Normalize( texture.sources[ 0 ] );
+    GUCEF::map< CORE::CString, bool >::const_iterator known = m_opaqueAlpha.find( source );
+    if ( known != m_opaqueAlpha.end() )
+        return (*known).second;
+    bool opaque = false;
+    IMAGE::TPixelMapPtr picture;
+    if ( ASSETCONVERTER::CTextureBaker::LoadPicture( source, picture ) && !picture.IsNULL() )
+    {
+        if ( !picture->GetHasAlpha() )
+            opaque = true;
+        else
+        if ( picture->ConvertFormatTo( IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8 ) )
+        {
+            const UInt8* pixels = static_cast< const UInt8* >( picture->GetDataPtr() );
+            const UInt32 count = picture->GetPixelCount();
+            opaque = true;
+            for ( UInt32 p=0; p<count && opaque; ++p )
+                opaque = 255 == pixels[ p * 4 + 3 ];
+        }
+    }
+    m_opaqueAlpha[ source ] = opaque;
+    return opaque;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTextureCooker::CookSoftDot( CORE::CString& name, ASSETCONVERTER::CConversionReport& report )
+{GUCEF_TRACE;
+
+    static const char* const SoftDotKey = "<generated soft dot>";
+    TStringMap::const_iterator done = m_cooked.find( SoftDotKey );
+    if ( done != m_cooked.end() )
+    {
+        name = (*done).second;
+        return true;
+    }
+    const UInt32 size = 64;
+    GUCEF::vector< UInt8 > pixels( size * size * 4 );
+    for ( UInt32 y=0; y<size; ++y )
+        for ( UInt32 x=0; x<size; ++x )
+        {
+            const Float32 dx = ( (Float32) x + 0.5f ) / (Float32) size * 2.0f - 1.0f;
+            const Float32 dy = ( (Float32) y + 0.5f ) / (Float32) size * 2.0f - 1.0f;
+            Float32 falloff = 1.0f - ( dx * dx + dy * dy );
+            falloff = falloff < 0.0f ? 0.0f : falloff * falloff;
+            const UInt8 value = (UInt8) ( falloff * 255.0f + 0.5f );
+            UInt8* pixel = &pixels[ ( y * size + x ) * 4 ];
+            pixel[ 0 ] = pixel[ 1 ] = pixel[ 2 ] = value;
+            pixel[ 3 ] = value;
+        }
+    const IMAGE::CPixelMap picture( &pixels[ 0 ], size, size, IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8 );
+    const CORE::CString outputName = "textures/gucef_soft_dot.png";
+    const CORE::CString target = ToVfsPath( outputName );
+    VFS::CVfsGlobal::Instance()->GetVfs().CreateDir( ASSETCONVERTER::CVfsPaths::FolderOf( target ) );
+    if ( !ASSETCONVERTER::CTextureBaker::SavePng( target, picture ) )
+    {
+        report.AddWarning( SourceName, outputName, "the generated soft dot cannot be written to " + target );
+        return false;
+    }
+    ++m_written;
+    m_cooked[ SoftDotKey ] = outputName;
+    m_owners[ outputName.Lowercase() ] = SoftDotKey;
     name = outputName;
     return true;
 }

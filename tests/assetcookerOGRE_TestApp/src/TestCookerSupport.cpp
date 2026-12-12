@@ -111,13 +111,22 @@ SetUpCookerTests( void )
     AddOgrePluginEntry( *group, "OgrePlugin_GucefVFS" );
     AddOgrePluginEntry( *group, "OgrePlugin_DotScene" );
     AddOgrePluginEntry( *group, "OgrePlugin_ParticleFX" );
+    AddOgrePluginEntry( *group, "OgrePlugin_GucefParticleFX" );
     if ( !CORE::CCoreGlobal::Instance()->GetPluginControl().LoadConfig( config ) )
         return false;
     g_bufferManager = OGRE_NEW Ogre::DefaultHardwareBufferManager();
     g_textureManager = OGRE_NEW Ogre::DefaultTextureManager();
     Ogre::MaterialManager::getSingleton().initialise();
     // the billboard renderer of particle systems, which Root::initialise() would register: the particle tests load scripts
-    if ( !Ogre::ParticleSystemManager::getSingleton().getRendererFactoryIterator().hasMoreElements() )
+    // (plugins register renderers of their own: the billboard renderer is looked for by its type)
+    bool billboardRenderer = false;
+    Ogre::ParticleSystemManager::ParticleRendererFactoryIterator renderers = Ogre::ParticleSystemManager::getSingleton().getRendererFactoryIterator();
+    while ( renderers.hasMoreElements() )
+    {
+        billboardRenderer = ( "billboard" == renderers.peekNextKey() ) || billboardRenderer;
+        renderers.moveNext();
+    }
+    if ( !billboardRenderer )
         Ogre::ParticleSystemManager::getSingleton()._initialise();
     // and the controllers of the time, which a particle system attached to a node uses
     if ( GUCEF_NULL == Ogre::ControllerManager::getSingletonPtr() )

@@ -56,6 +56,7 @@ set( HEADER_FILES
   include/AssetConverterLib_CAssetSceneSummary.h
   include/AssetConverterLib_CAssetSkeletonBuilder.h
   include/AssetConverterLib_CAssetSkin.h
+  include/AssetConverterLib_CAssetSoundEmitter.h
   include/AssetConverterLib_CAssetSubMesh.h
   include/AssetConverterLib_CAssetTexture.h
   include/AssetConverterLib_CAssetTextureReference.h
@@ -204,6 +205,7 @@ set( SOURCE_FILES
   src/AssetConverterLib_CAssetSceneSummary.cpp
   src/AssetConverterLib_CAssetSkeletonBuilder.cpp
   src/AssetConverterLib_CAssetSkin.cpp
+  src/AssetConverterLib_CAssetSoundEmitter.cpp
   src/AssetConverterLib_CAssetSubMesh.cpp
   src/AssetConverterLib_CAssetTexture.cpp
   src/AssetConverterLib_CAssetTextureReference.cpp
@@ -315,14 +317,15 @@ set( ALL_FILES ${HEADER_FILES} ${SOURCE_FILES} ${PLATFORM_HEADER_FILES} ${PLATFO
 
 set( MODULE_NAME "AssetConverterLib" )
 add_library( ${MODULE_NAME} ${ALL_FILES} )
-add_dependencies( ${MODULE_NAME} gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
-target_link_libraries( ${MODULE_NAME} PUBLIC gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+add_dependencies( ${MODULE_NAME} gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+target_link_libraries( ${MODULE_NAME} PUBLIC gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETCONVERTERLIB_BUILD_MODULE;MODULE_CONSENSUS_NAME=AssetConverterLib;MODULE_NAME=AssetConverterLib;MODULE_SEMVER=0_1_0_0" )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY VERSION 0.1.0.0 )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY SOVERSION 0.1.0.0 )
 
 GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
 GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
+GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
 GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api )
 GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
 GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )

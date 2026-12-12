@@ -115,6 +115,11 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALIMPORTER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALIMPORTER_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALPARTICLEMATERIALBAKER_H
+#include "assetpluginUNREAL_CUnrealParticleMaterialBaker.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALPARTICLEMATERIALBAKER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALPARTICLEMATERIALBAKER_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALCHARACTERASSEMBLER_H
 #include "assetpluginUNREAL_CUnrealCharacterAssembler.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALCHARACTERASSEMBLER_H
@@ -144,6 +149,16 @@
 #include "assetpluginUNREAL_CUnrealPresentationHints.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALPRESENTATIONHINTS_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALPRESENTATIONHINTS_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALNIAGARASYSTEMCONVERTER_H
+#include "assetpluginUNREAL_CUnrealNiagaraSystemConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALNIAGARASYSTEMCONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALNIAGARASYSTEMCONVERTER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALSOUNDCUECONVERTER_H
+#include "assetpluginUNREAL_CUnrealSoundCueConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALSOUNDCUECONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALSOUNDCUECONVERTER_H ? */
 
 #ifndef GUCEF_VFS_CVFS_H
 #include "gucefVFS_CVFS.h"
@@ -219,7 +234,8 @@ CUnrealImporter::GetVersion( void ) const
     // 5: records the normalized relations of the object paths it resolves, engine and plugin content kept unresolved
     // 6: static meshes of UE 4.25 to 4.27, texture sources compressed with zlib in chunks, the editor bulk data of UE 5.0 to 5.2,
     //    skeletal meshes with imported mesh infos; packages that hold nothing to convert are skipped with the reason
-    return 6;
+    // 7: sound waves and sound cues as audio effects with their lossless audio, the PlayAudio of Niagara emitters as sound emitters
+    return 7;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -228,7 +244,7 @@ CORE::CString
 CUnrealImporter::GetCapabilities( void )
 {GUCEF_TRACE;
 
-    return CORE::CString( "Reads the package structure of editor packages of engine releases 4.14 to 5.8 (summary, tables, soft object paths, payload table) and their tagged properties in both tag layouts. Recognises .uasset, .umap and .mhpkg. Skeletal meshes with their skeletons and materials are converted, static meshes of 4.25 to 5.8 (their mesh descriptions) with their materials, textures with the source forms PNG, JPEG, raw and the delta form (Oodle payloads when the oodle tool is found, see CUnrealCapabilities; zlib payloads of UE 4 through the zlib codec); a .mhpkg archive becomes one character (the body and its garments on one skeleton, the stored PNG textures of the character asset, presentation hints for a portrait view); the raw meshes of releases before 4.25, animation, levels and other classes are not yet supported: packages that hold only those are skipped with the reason" ) + ". " + CUnrealCapabilities::GetOodleStatus();}
+    return CORE::CString( "Reads the package structure of editor packages of engine releases 4.14 to 5.8 (summary, tables, soft object paths, payload table) and their tagged properties in both tag layouts. Recognises .uasset, .umap and .mhpkg. Skeletal meshes with their skeletons and materials are converted, static meshes of 4.25 to 5.8 (their mesh descriptions) with their materials, textures with the source forms PNG, JPEG, raw and the delta form (Oodle payloads when the oodle tool is found, see CUnrealCapabilities; zlib payloads of UE 4 through the zlib codec); sounds of editor packages (a SoundWave becomes a lossless audio file and an audio effect, a SoundCue an audio effect with the variations, ranges, looping and attenuation of its node graph, SoundAttenuation through the sounds that use it, the PlayAudio of Niagara emitters a sound emitter); a .mhpkg archive becomes one character (the body and its garments on one skeleton, the stored PNG textures of the character asset, presentation hints for a portrait view); the raw meshes of releases before 4.25, animation, levels and other classes are not yet supported: packages that hold only those are skipped with the reason" ) + ". " + CUnrealCapabilities::GetOodleStatus();}
 
 /*-------------------------------------------------------------------------*/
 
@@ -321,9 +337,10 @@ struct SImportState
     CIUnrealOodleProvider* provider;    /**< the oodle provider of this load session, started when the first payload needs it */
     CORE::CString textureFolder;        /**< the VFS folder that receives the image files of the textures, empty without an intermediate folder */
     UInt32 textureCount;
+    UInt32 soundCount;                  /**< the audio effects of sounds (SoundWave, SoundCue) of the package */
     GUCEF::vector< CUnrealWardrobeItem > wardrobeItems;     /**< the wardrobe items of the archive, for the hidden face maps of their outfits */
 
-    SImportState( void ) : scene( GUCEF_NULL ), report( GUCEF_NULL ), resolver( GUCEF_NULL ), meshCount( 0 ), sceneFactsSet( false ), assemble( false ), character( GUCEF_NULL ), haveCharacter( false ), socketCount( 0 ), virtualBoneCount( 0 ), provider( GUCEF_NULL ), textureCount( 0 ), wardrobeItems() {}
+    SImportState( void ) : scene( GUCEF_NULL ), report( GUCEF_NULL ), resolver( GUCEF_NULL ), meshCount( 0 ), sceneFactsSet( false ), assemble( false ), character( GUCEF_NULL ), haveCharacter( false ), socketCount( 0 ), virtualBoneCount( 0 ), provider( GUCEF_NULL ), textureCount( 0 ), soundCount( 0 ), wardrobeItems() {}
     ~SImportState() { for ( size_t i=0; i<pending.size(); ++i ) delete pending[ i ]; delete character; }
 };
 
@@ -497,12 +514,75 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
                 ++state.meshCount;
             continue;
         }
+        if ( "NiagaraSystem" == className && !state.assemble )
+        {
+            UInt32 rootNode = 0;
+            CUnrealNiagaraSystemConverter::AddToScene( package, (UInt32) i, *state.resolver, scene, report, rootNode, state.provider, state.textureFolder );
+            continue;
+        }
+        if ( ( "NiagaraEmitter" == className || "NiagaraScript" == className || "NiagaraParameterCollection" == className ) && !state.assemble )
+        {
+            if ( state.reportedClasses.insert( className ).second )
+                report.AddSkipped( "unreal", exports[ i ].objectName, "Class " + className + ": converted with the Niagara systems that use it" );
+            continue;
+        }
         if ( "Texture2D" == className && !state.assemble )
         {
             // a package of a project is the texture itself (the textures of a character archive are read when the character asks for them)
             Int32 textureIndex = -1;
             if ( CUnrealTextureConverter::AddToScene( package, (Int32) i, state.provider, state.textureFolder, scene, report, textureIndex, true ) )
                 ++state.textureCount;
+            continue;
+        }
+        if ( ( "SoundWave" == className || "SoundCue" == className ) && !state.assemble )
+        {
+            // the sound is the asset: one audio effect, its audio files in the intermediate folder
+            if ( state.textureFolder.IsNULLOrEmpty() )
+            {
+                report.AddSkipped( "unreal", exports[ i ].objectName, "Class " + className + ": there is no intermediate folder to write the audio files to" );
+                continue;
+            }
+            bool known = false;
+            for ( size_t a=0; a<scene.audioEffects.size(); ++a )
+                known = known || scene.audioEffects[ a ].name == exports[ i ].objectName;
+            if ( known )
+                continue;
+            ASSETCONVERTER::CAssetAudioEffect effect;
+            bool converted = false;
+            if ( "SoundCue" == className )
+                converted = CUnrealSoundConverter::ConvertSoundCue( *state.resolver, package, (UInt32) i, state.provider, state.textureFolder, effect, report );
+            else
+            {
+                CORE::CString error;
+                bool unsupported = false;
+                bool providerMissing = false;
+                converted = CUnrealSoundConverter::ConvertSoundWave( state.resolver, package, (UInt32) i, state.provider, state.textureFolder, effect, error, unsupported, providerMissing );
+                if ( !converted )
+                {
+                    if ( unsupported || providerMissing )
+                        report.AddSkipped( "unreal", exports[ i ].objectName, "Class SoundWave: " + error );
+                    else
+                        report.AddError( "unreal", exports[ i ].objectName, error );
+                }
+            }
+            if ( !converted )
+            {
+                if ( "SoundCue" == className )
+                    report.AddSkipped( "unreal", exports[ i ].objectName, "Class SoundCue: none of its sounds could be converted" );
+                continue;
+            }
+            effect.name = exports[ i ].objectName;
+            effect.definition.id = effect.name;
+            scene.audioEffects.push_back( effect );
+            ++state.soundCount;
+            report.AddInfo( "unreal", exports[ i ].objectName, "Audio effect: " + CORE::UInt64ToString( effect.definition.variations.size() ) + " variation(s)" );
+            continue;
+        }
+        if ( "SoundAttenuation" == className )
+        {
+            // read through the sounds that refer to it, an asset of its own is none
+            if ( state.reportedClasses.insert( className ).second )
+                report.AddSkipped( "unreal", exports[ i ].objectName, "Class SoundAttenuation: the attenuation is part of the audio effects of the sounds that use it" );
             continue;
         }
         if ( !state.reportedClasses.insert( className ).second )
@@ -889,6 +969,8 @@ CUnrealImporter::Import( const CORE::CString& vfsPath, ASSETCONVERTER::CAssetPac
         // the textures the materials name are packages of the archive: it stays mounted until they are read
         if ( !out.materials.empty() )
             CUnrealTextureConverter::AttachToMaterials( resolver, state.provider, state.textureFolder, out, report );
+        if ( !out.particleSystems.empty() )
+            CUnrealParticleMaterialBaker::Bake( resolver, state.provider, state.textureFolder, out, report );
         vfs.UnmountArchiveByName( mountName );
     }
     else
@@ -897,9 +979,11 @@ CUnrealImporter::Import( const CORE::CString& vfsPath, ASSETCONVERTER::CAssetPac
         // the textures the materials name, now that all their materials exist
         if ( !out.materials.empty() )
             CUnrealTextureConverter::AttachToMaterials( resolver, state.provider, state.textureFolder, out, report );
+        if ( !out.particleSystems.empty() )
+            CUnrealParticleMaterialBaker::Bake( resolver, state.provider, state.textureFolder, out, report );
     }
     oodle.Stop();
-    if ( state.meshCount > 0 || state.textureCount > 0 )
+    if ( state.meshCount > 0 || state.textureCount > 0 || state.soundCount > 0 || !out.particleSystems.empty() || !out.soundEmitters.empty() )
         return true;
 
     // nothing converted: when every part of the package was left out for a reason that is in the report (kinds that are not

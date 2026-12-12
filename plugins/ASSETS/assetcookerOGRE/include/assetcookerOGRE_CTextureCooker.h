@@ -103,6 +103,15 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CTextureCooker
     /** A texture made with the operations of the texture from its sources; its resource name in 'name' */
     bool CookDerived( const ASSETCONVERTER::CAssetTexture& derived, CORE::CString& name, ASSETCONVERTER::CConversionReport& report );
 
+    /** Whether the main source of the texture has no alpha channel or an alpha of 1 everywhere (results are kept per source) */
+    bool HasOpaqueAlpha( const ASSETCONVERTER::CAssetTexture& texture );
+
+    /**
+     *  Writes, once per cook, a generated round dot (white, colour and alpha falling off smoothly to the edge) and gives its
+     *  resource name: what a particle draws when its material has no texture the cooker can use
+     */
+    bool CookSoftDot( CORE::CString& name, ASSETCONVERTER::CConversionReport& report );
+
     /** The VFS path of a resource name */
     CORE::CString ToVfsPath( const CORE::CString& name ) const;
 
@@ -132,6 +141,7 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CTextureCooker
     ASSETCONVERTER::CCookProfile m_profile;
     ASSETCONVERTER::CTextureBaker m_baker;
     TStringMap m_cooked;            /**< source VFS path to the resource name written for it */
+    GUCEF::map< CORE::CString, bool > m_opaqueAlpha;    /**< HasOpaqueAlpha() per source */
     TStringMap m_owners;            /**< lower case resource name to the source VFS path it was written for */
     UInt32 m_written;
 };

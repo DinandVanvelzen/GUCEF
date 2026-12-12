@@ -67,40 +67,40 @@ configuration( { "WIN64" } )
 kind( "WindowedApp" )
 
 configuration( { "LINUX32" } )
-links( { "AssetConverterLib", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 configuration( { "LINUX32" } )
-links( { "AssetConverterLib", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "LINUX32" } )
 defines( { "ASSETCONVERTERLIB_TESTAPP_BUILD_MODULE", "GUCEF_MATH_NO_COORDINATESYSTEM_VALIDITY_ASSERT", "MODULE_NAME=AssetConverterLib_TestApp" } )
 
 configuration( { "LINUX64" } )
-links( { "AssetConverterLib", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 configuration( { "LINUX64" } )
-links( { "AssetConverterLib", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "LINUX64" } )
 defines( { "ASSETCONVERTERLIB_TESTAPP_BUILD_MODULE", "GUCEF_MATH_NO_COORDINATESYSTEM_VALIDITY_ASSERT", "MODULE_NAME=AssetConverterLib_TestApp" } )
 
 configuration( { "WIN32" } )
-links( { "AssetConverterLib", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 configuration( { "WIN32" } )
-links( { "AssetConverterLib", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "WIN32" } )
 defines( { "ASSETCONVERTERLIB_TESTAPP_BUILD_MODULE", "GUCEF_MATH_NO_COORDINATESYSTEM_VALIDITY_ASSERT", "MODULE_NAME=AssetConverterLib_TestApp" } )
 
 configuration( { "WIN64" } )
-links( { "AssetConverterLib", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 configuration( { "WIN64" } )
-links( { "AssetConverterLib", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "WIN64" } )
@@ -111,6 +111,7 @@ configuration( { "LINUX32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/TestAssetConverterAnimation.h",
+      "include/TestAssetConverterAudio.h",
       "include/TestAssetConverterCli.h",
       "include/TestAssetConverterModel.h",
       "include/TestAssetConverterPackIndex.h",
@@ -128,6 +129,7 @@ configuration( { "LINUX32" } )
     files( {
       "src/AssetConverterLib_TestApp.cpp",
       "src/TestAssetConverterAnimation.cpp",
+      "src/TestAssetConverterAudio.cpp",
       "src/TestAssetConverterCli.cpp",
       "src/TestAssetConverterModel.cpp",
       "src/TestAssetConverterPackIndex.cpp",
@@ -147,6 +149,7 @@ configuration( { "LINUX64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/TestAssetConverterAnimation.h",
+      "include/TestAssetConverterAudio.h",
       "include/TestAssetConverterCli.h",
       "include/TestAssetConverterModel.h",
       "include/TestAssetConverterPackIndex.h",
@@ -164,6 +167,7 @@ configuration( { "LINUX64" } )
     files( {
       "src/AssetConverterLib_TestApp.cpp",
       "src/TestAssetConverterAnimation.cpp",
+      "src/TestAssetConverterAudio.cpp",
       "src/TestAssetConverterCli.cpp",
       "src/TestAssetConverterModel.cpp",
       "src/TestAssetConverterPackIndex.cpp",
@@ -183,6 +187,7 @@ configuration( { "WIN32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/TestAssetConverterAnimation.h",
+      "include/TestAssetConverterAudio.h",
       "include/TestAssetConverterCli.h",
       "include/TestAssetConverterModel.h",
       "include/TestAssetConverterPackIndex.h",
@@ -200,6 +205,7 @@ configuration( { "WIN32" } )
     files( {
       "src/AssetConverterLib_TestApp.cpp",
       "src/TestAssetConverterAnimation.cpp",
+      "src/TestAssetConverterAudio.cpp",
       "src/TestAssetConverterCli.cpp",
       "src/TestAssetConverterModel.cpp",
       "src/TestAssetConverterPackIndex.cpp",
@@ -219,6 +225,7 @@ configuration( { "WIN64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/TestAssetConverterAnimation.h",
+      "include/TestAssetConverterAudio.h",
       "include/TestAssetConverterCli.h",
       "include/TestAssetConverterModel.h",
       "include/TestAssetConverterPackIndex.h",
@@ -236,6 +243,7 @@ configuration( { "WIN64" } )
     files( {
       "src/AssetConverterLib_TestApp.cpp",
       "src/TestAssetConverterAnimation.cpp",
+      "src/TestAssetConverterAudio.cpp",
       "src/TestAssetConverterCli.cpp",
       "src/TestAssetConverterModel.cpp",
       "src/TestAssetConverterPackIndex.cpp",
@@ -251,7 +259,7 @@ configuration( { "WIN64" } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../common/test/include", "../../platform/gucefANIMATION/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGEOMETRY/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "../../tools/AssetConverterLib/include" } )
+includedirs( { "../../common/include", "../../common/test/include", "../../platform/gucefANIMATION/include", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGEOMETRY/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "../../tools/AssetConverterLib/include" } )
 
 configuration( { "LINUX32" } )
 includedirs( { "../../platform/gucefCORE/include/linux", "include" } )

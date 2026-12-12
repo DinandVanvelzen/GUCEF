@@ -68,7 +68,7 @@ namespace UNREAL {
 
 /**
  *  Structs with a native binary serialisation: the vector family, rotator, quaternion, colours, integer points and
- *  vectors, box, plane, matrix, transform, GUID, date and time, frame number and soft object paths. Vector types are
+ *  vectors, box, plane, matrix, transform, GUID, date and time, frame number, soft object paths and the keys of curves (RichCurveKey, SimpleCurveKey). Vector types are
  *  stored as floats before UE5 file version 1004 and as doubles from then on, except the types that name their width
  *  (Vector3f, Vector3d, ...) and LinearColor, which is always float. In the result tree a struct is a node whose
  *  attributes hold the components (x, y, z, w, r, g, b, a, ...) and whose children hold sub structs.
@@ -79,6 +79,14 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealNativeStructs
 
     /** Whether a struct of this name is binary in the classic tag layout, and decoded here */
     static bool IsNative( const CORE::CString& structName );
+
+    /**
+     *  Whether a struct of this name is a material expression input (ExpressionInput and its typed forms) in its binary
+     *  form: the editor data of materials writes them with their own serializer without marking the tag. The form is
+     *  told by the size: 36 bytes of link (expression, output index, input name, masks) plus the constant of the typed
+     *  forms; a tagged older form has another size.
+     */
+    static bool IsBinaryMaterialInput( const CORE::CString& structName, Int64 declaredSize );
 
     /** The size in bytes of one struct of this name with the versions, 0 when its size is not fixed or the struct is not known */
     static UInt32 GetFixedSize( const CORE::CString& structName, const CUnrealVersionContext& versions );

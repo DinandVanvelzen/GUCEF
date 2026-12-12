@@ -1,0 +1,278 @@
+/*
+ *  assetcookerOGRE_TestApp: Test application for the Ogre cooker of the asset converter (assetcookerOGRE)
+ *
+ *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
+ *
+ *  Licensed under the Apache License, Version 2.0 (the "License");
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *    http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      INCLUDES                                                           //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+#include <math.h>
+
+#include "gucefAUDIO_CAudioGlobal.h"
+#include "gucefAUDIO_CAudioCodecRegistry.h"
+#include "gucefAUDIO_CAudioFxDefinition.h"
+#include "gucefAUDIO_CAudioFxPlayer.h"
+#include "AssetConverterLib_CCanonicalJson.h"
+#include "pluginglueOGRE_CSpecialEffectDefinition.h"
+
+#ifndef GUCEF_TEST_FRAMEWORK_H
+#include "gucef_test_framework.h"
+#define GUCEF_TEST_FRAMEWORK_H
+#endif /* GUCEF_TEST_FRAMEWORK_H ? */
+
+#include "TestCookerSupport.h"
+#include "TestCookerAudio.h"
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      NAMESPACE                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+using namespace GUCEF;
+using namespace GUCEF::ASSETCONVERTER;
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      UTILITIES                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+#define ERRORHERE       GUCEF_TESTFW_ERRORHERE
+#define ASSERT_TRUE(t)  GUCEF_TESTFW_ASSERT_TRUE(t)
+#define ASSERT_FALSE(t) GUCEF_TESTFW_ASSERT_FALSE(t)
+
+namespace {
+
+const CORE::CString SpellFolder = "pack/Fx/Spell/";
+const CORE::CString SoundsFolder = "pack/Fx/Sounds/";
+
+void
+Put16( CORE::CDynamicBuffer& buffer, UInt32 offset, UInt16 value )
+{
+    const UInt8 bytes[ 2 ] = { (UInt8) ( value & 0xFF ), (UInt8) ( value >> 8 ) };
+    buffer.CopyFrom( offset, 2, bytes );
+}
+
+void
+Put32( CORE::CDynamicBuffer& buffer, UInt32 offset, UInt32 value )
+{
+    const UInt8 bytes[ 4 ] = { (UInt8) ( value & 0xFF ), (UInt8) ( ( value >> 8 ) & 0xFF ), (UInt8) ( ( value >> 16 ) & 0xFF ), (UInt8) ( value >> 24 ) };
+    buffer.CopyFrom( offset, 4, bytes );
+}
+
+/** A mono 16 bit PCM WAV file of a sine, 8000 Hz, a quarter of a second */
+bool
+WriteTestWav( const CORE::CString& vfsPath )
+{
+    const UInt32 frames = 2000;
+    const UInt32 dataSize = frames * 2;
+    CORE::CDynamicBuffer wav;
+    wav.SetDataSize( 44 + dataSize );
+    wav.CopyFrom( 0, 4, "RIFF" );
+    Put32( wav, 4, 36 + dataSize );
+    wav.CopyFrom( 8, 4, "WAVE" );
+    wav.CopyFrom( 12, 4, "fmt " );
+    Put32( wav, 16, 16 );
+    Put16( wav, 20, 1 );            // PCM
+    Put16( wav, 22, 1 );            // mono
+    Put32( wav, 24, 8000 );
+    Put32( wav, 28, 16000 );
+    Put16( wav, 32, 2 );
+    Put16( wav, 34, 16 );
+    wav.CopyFrom( 36, 4, "data" );
+    Put32( wav, 40, dataSize );
+    for ( UInt32 i=0; i<frames; ++i )
+        Put16( wav, 44 + i * 2, (UInt16) (Int16) ( 8000.0 * sin( 2.0 * 3.14159265 * 440.0 * (double) i / 8000.0 ) ) );
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    vfs.CreateDir( CVfsPaths::FolderOf( vfsPath ) );
+    return vfs.StoreAsFile( vfsPath, wav, 0, true );
+}
+
+/** The ogg codec of the audio plugin, when it can be loaded here */
+bool
+HasOggEncoder( void )
+{
+    AUDIO::CAudioCodecRegistry::TAudioCodecPtr codec;
+    if ( !AUDIO::CAudioGlobal::Instance()->GetAudioCodecRegistry().TryFindCodec( "ogg", codec ) )
+    {
+        CORE::CPluginControl& pluginControl = CORE::CCoreGlobal::Instance()->GetPluginControl();
+        pluginControl.AddPluginFromDir( "$MODULEDIR$/audiocodecpluginOGG_d", "assetcookerOGRE_TestApp_Audio", true ) ||
+            pluginControl.AddPluginFromDir( "$MODULEDIR$/audiocodecpluginOGG", "assetcookerOGRE_TestApp_Audio", true );
+    }
+    return AUDIO::CAudioGlobal::Instance()->GetAudioCodecRegistry().TryFindCodec( "ogg", codec ) && codec != GUCEF_NULL && codec->CanEncode();
+}
+
+CAssetAudioEffect
+MakeBoom( const CORE::CString& clip )
+{
+    CAssetAudioEffect effect;
+    effect.name = "Boom";
+    effect.definition.id = "Boom";
+    AUDIO::SAudioFxVariation variation;
+    variation.clip = clip;
+    effect.definition.variations.push_back( variation );
+    effect.definition.loopCount = 1;
+    return effect;
+}
+
+/** A spark that plays on its own, with a sound at the start of the effect and one a second in */
+void
+BuildSpellScene( CAssetScene& scene, const CORE::CString& clip )
+{
+    const UInt32 root = scene.AddNode( "Spell" );
+    const UInt32 sparks = scene.AddNode( "Sparks", (Int32) root );
+    CAssetParticleSystem system;
+    system.name = "Sparks";
+    system.duration = 2.0f;
+    system.looping = false;
+    system.rateOverTime = CAssetParticleCurve( 10.0f );
+    system.startLifetime = CAssetParticleCurve( 1.0f );
+    scene.particleSystems.push_back( system );
+    scene.nodes[ sparks ].particleSystem = 0;
+
+    scene.audioEffects.push_back( MakeBoom( clip ) );
+    CAssetSoundEmitter first;
+    first.name = "Cast";
+    first.audioEffect = 0;
+    first.startTime = 0.0f;
+    scene.soundEmitters.push_back( first );
+    CAssetSoundEmitter second;
+    second.name = "Echo";
+    second.audioEffect = 0;
+    second.startTime = 1.0f;
+    second.volume = 0.5f;
+    second.follow = false;
+    scene.soundEmitters.push_back( second );
+}
+
+}
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      TESTS                                                              //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+void
+PerformCookerAudioTests( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_SUITE_SCOPE( "assetcookerOGRE.Audio" );
+
+    const bool ogg = HasOggEncoder();
+
+    GUCEF_TESTFW_TESTCASE( "Audio: an asset with particles, an audio effect and sound emitters gets the audio file, a .gupafx with the clip renamed and a .gupsfx with a vfx part and an afx part per emitter" )
+    try
+    {
+        MakeWorkFolder( "audiospell" );
+        ASSERT_TRUE( WriteTestWav( "work/audiospell/inter/Fx/embedded/Spell/boom.wav" ) );
+        CAssetScene scene;
+        BuildSpellScene( scene, "work/audiospell/inter/Fx/embedded/Spell/boom.wav" );
+        CCookSettings settings;
+        CCookSettings::SAsset asset;
+        ASSERT_TRUE( MakeIntermediate( scene, "audiospell", "Fx/Spell.tscn", asset ) );
+        settings.assets.push_back( asset );
+        CConversionReport report;
+        ASSERT_TRUE( CookIntermediate( "audiospell", settings, report ) );
+        ASSERT_FALSE( report.HasFailures() );
+
+        const CORE::CString folder = GetProfileDir( "audiospell" ) + "/" + SpellFolder;
+        const CORE::CString audioFile = ogg ? "boom.ogg" : "boom.wav";
+        ASSERT_TRUE( VfsFileExists( folder + audioFile ) && ReportHasFile( report, folder + audioFile ) );
+        ASSERT_TRUE( ogg || ReportHas( report, REPORTITEM_WARNING, "copied as they are" ) );
+
+        CORE::CDataNode document;
+        ASSERT_TRUE( VfsFileExists( folder + "Boom.gupafx" ) && ReportHasFile( report, folder + "Boom.gupafx" ) );
+        ASSERT_TRUE( CCanonicalJson::Load( folder + "Boom.gupafx", document ) );
+        AUDIO::CAudioFxDefinition audio;
+        ASSERT_TRUE( AUDIO::CAudioFxLibrary::ReadDefinition( document, audio ) );
+        ASSERT_TRUE( 1 == audio.variations.size() && !audio.id.IsNULLOrEmpty() );
+        if ( 1 == audio.variations.size() )
+            ASSERT_TRUE( audioFile == audio.variations[ 0 ].clip );
+
+        CORE::CDataNode specialDocument;
+        ASSERT_TRUE( VfsFileExists( folder + "Spell.gupsfx" ) && ReportHasFile( report, folder + "Spell.gupsfx" ) );
+        ASSERT_TRUE( CCanonicalJson::Load( folder + "Spell.gupsfx", specialDocument ) );
+        PLUGINGLUE::OGRE::CSpecialEffectDefinition special;
+        ASSERT_TRUE( special.Deserialize( specialDocument, CORE::CDataNodeSerializableSettings() ) );
+        CORE::CString problem;
+        ASSERT_TRUE( special.Validate( problem ) );
+        ASSERT_TRUE( 3 == special.parts.size() );
+
+        CORE::CDataNode visualDocument;
+        PLUGINGLUE::OGRE::CEffectDefinition visual;
+        ASSERT_TRUE( VfsFileExists( folder + "Spell.gupvfx" ) && CCanonicalJson::Load( folder + "Spell.gupvfx", visualDocument ) );
+        ASSERT_TRUE( visual.Deserialize( visualDocument, CORE::CDataNodeSerializableSettings() ) );
+        UInt32 visualParts = 0;
+        UInt32 audioParts = 0;
+        for ( size_t p=0; p<special.parts.size(); ++p )
+        {
+            const PLUGINGLUE::OGRE::SSpecialEffectPart& part = special.parts[ p ];
+            if ( PLUGINGLUE::OGRE::SPECIALEFFECTPART_VFX == part.kind )
+            {
+                ++visualParts;
+                ASSERT_TRUE( part.effect == visual.id );
+            }
+            else
+            {
+                ++audioParts;
+                ASSERT_TRUE( part.effect == audio.id );
+                if ( "Echo" == part.name )
+                    ASSERT_TRUE( Near( 1.0f, part.startTime ) && Near( 0.5f, part.volume ) && !part.follow );
+            }
+        }
+        ASSERT_TRUE( 1 == visualParts && 2 == audioParts );
+        // the effect is over when the later sound is: 1 s start and a quarter of a second
+        ASSERT_TRUE( Near( 2.0f, special.duration, 1e-2f ) || special.duration > 1.2f );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Audio: an asset with only an audio effect gets the audio file and the .gupafx, and no .gupsfx" )
+    try
+    {
+        MakeWorkFolder( "audiosounds" );
+        ASSERT_TRUE( WriteTestWav( "work/audiosounds/inter/Fx/embedded/Sounds/boom.wav" ) );
+        CAssetScene scene;
+        scene.AddNode( "Sounds" );
+        scene.audioEffects.push_back( MakeBoom( "work/audiosounds/inter/Fx/embedded/Sounds/boom.wav" ) );
+        CCookSettings settings;
+        CCookSettings::SAsset asset;
+        ASSERT_TRUE( MakeIntermediate( scene, "audiosounds", "Fx/Sounds.tscn", asset ) );
+        settings.assets.push_back( asset );
+        CConversionReport report;
+        ASSERT_TRUE( CookIntermediate( "audiosounds", settings, report ) );
+        ASSERT_FALSE( report.HasFailures() );
+
+        const CORE::CString folder = GetProfileDir( "audiosounds" ) + "/" + SoundsFolder;
+        ASSERT_TRUE( VfsFileExists( folder + ( ogg ? "boom.ogg" : "boom.wav" ) ) );
+        ASSERT_TRUE( VfsFileExists( folder + "Boom.gupafx" ) );
+        ASSERT_FALSE( VfsFileExists( folder + "Sounds.gupsfx" ) );
+        ASSERT_FALSE( VfsFileExists( folder + "Sounds.gupvfx" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}

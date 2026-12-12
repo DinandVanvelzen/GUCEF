@@ -83,6 +83,8 @@
 #include <OgreMaterialManager.h>
 
 #include "assetcookerOGRE_CAssetCook.h"
+#include "assetcookerOGRE_COutputNames.h"
+#include "assetcookerOGRE_CMaterialNameRegistry.h"
 #include "assetcookerOGRE_CMeshCooker.h"
 #include "assetcookerOGRE_CSkeletonCooker.h"
 #include "assetcookerOGRE_COgreCookEnvironment.h"
@@ -288,6 +290,59 @@ COgreCooker::ReleaseInMemory( const CORE::CDataNode& built )
 
 /*-------------------------------------------------------------------------*/
 
+/**
+ *  An effect definition (.gupvfx) or a socket set (.sockets.json) is cooked as it is: the file goes to the folder of its asset in
+ *  the output. The id of an effect is a script name of the pack ("material-names.json"), so that the store finds an id that
+ *  two packs define. 'file' is the file of the intermediate of the asset that has the kind.
+ */
+static bool
+CookPassThroughFile( const ASSETCONVERTER::CCookSettings& settings         ,
+                     const ASSETCONVERTER::CCookSettings::SAsset& asset    ,
+                     ASSETCONVERTER::EAssetKind kind                       ,
+                     const CORE::CString& file                             ,
+                     const CORE::CString& outFolder                        ,
+                     CMaterialNameRegistry& materialNames                  ,
+                     ASSETCONVERTER::CConversionReport& report             )
+{GUCEF_TRACE;
+
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    CORE::CDynamicBuffer bytes;
+    if ( !vfs.LoadFile( bytes, file ) )
+    {
+        report.AddError( "assetcookerOGRE", file, "the file cannot be read" );
+        return false;
+    }
+
+    // the stem of a socket set is the name before its compound extension: fx/hero.sockets.json goes to fx/hero/hero.sockets.json
+    const bool isEffect = ASSETCONVERTER::ASSETKIND_EFFECT == kind;
+    CORE::CString namePath = asset.assetPath;
+    if ( !isEffect && namePath.Lowercase().EndsWith( ".sockets.json" ) )
+        namePath = namePath.SubstrFromRange( 0, namePath.Length() - 13 ) + ".json";
+    COutputNames names( settings.resourcePath, settings.variantFolder, namePath, &materialNames );
+    const CORE::CString name = names.MakeFileName( names.GetAssetStem(), isEffect ? "gupvfx" : "sockets.json", "asset" );
+    const CORE::CString outPath = ASSETCONVERTER::CVfsPaths::Join( outFolder, COutputNames::ToOutputPath( name, settings.resourcePath ) );
+    vfs.CreateDir( ASSETCONVERTER::CVfsPaths::FolderOf( outPath ) );
+    if ( !vfs.StoreAsFile( outPath, bytes, 0, true ) )
+    {
+        report.AddError( "assetcookerOGRE", outPath, "the file cannot be written" );
+        return false;
+    }
+    report.AddOutputFile( outPath, CORE::CString::StringVector(), settings.profile.name );
+
+    if ( isEffect )
+    {
+        CORE::CDataNode document;
+        const CORE::CString id = ASSETCONVERTER::CCanonicalJson::Load( file, document ) ? document.GetAttributeValueOrChildValueByName( "id" ).AsString( CORE::CString::Empty, true ) : CORE::CString::Empty;
+        if ( id.IsNULLOrEmpty() )
+            report.AddWarning( "assetcookerOGRE", file, "the effect has no id: it is not in the script names of the pack" );
+        else if ( id != materialNames.Claim( id, asset.assetPath + "#effect" ) )
+            report.AddWarning( "assetcookerOGRE", file, "the effect id " + id + " is defined by another asset of the pack as well" );
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 COgreCooker::Cook( const CORE::CString& intermediateDir                 ,
                    const CORE::CString& outDir                          ,
@@ -350,6 +405,25 @@ COgreCooker::Cook( const CORE::CString& intermediateDir                 ,
         }
         if ( gltfPath.IsNULLOrEmpty() )
         {
+            // an effect definition or a socket set has no model to cook: its file is copied as it is
+            const ASSETCONVERTER::CAssetKindRegistry& kinds = ASSETCONVERTER::CAssetConverterGlobal::Instance()->GetPluginRegistry().GetKinds();
+            CORE::CString passThrough;
+            ASSETCONVERTER::EAssetKind passKind = ASSETCONVERTER::ASSETKIND_OTHER;
+            for ( size_t f=0; f<asset.files.size() && passThrough.IsNULLOrEmpty(); ++f )
+            {
+                const ASSETCONVERTER::EAssetKind kind = kinds.GetKindOfPath( asset.files[ f ] );
+                if ( ASSETCONVERTER::ASSETKIND_EFFECT == kind || ASSETCONVERTER::ASSETKIND_SOCKETS == kind )
+                {
+                    passThrough = asset.files[ f ];
+                    passKind = kind;
+                }
+            }
+            if ( !passThrough.IsNULLOrEmpty() )
+            {
+                if ( CookPassThroughFile( settings, asset, passKind, passThrough, outFolder, materialNames, report ) )
+                    ++cooked;
+                continue;
+            }
             report.AddError( TargetName, asset.assetPath, "the asset has no glTF in its intermediate" );
             continue;
         }

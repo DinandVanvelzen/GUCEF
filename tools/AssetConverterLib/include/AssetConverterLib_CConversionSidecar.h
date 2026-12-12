@@ -75,6 +75,8 @@ class CAssetPackContext;
  *    the extras ("gucefHiddenBy");
  *  - "particles" (only when the asset has particle systems): every CAssetParticleSystem with "node" and "nodeIndex",
  *    the node it is attached to (the glTF node has "gucefParticleSystem" with the index into this list in its extras);
+ *  - "audioEffects" and "soundEmitters" (only when the asset has them): every CAssetAudioEffect and CAssetSoundEmitter
+ *    (the emitters with "node" as index and "nodeName");
  *  - "lossySteps": every approximation and skipped item of the report of the asset;
  *  - "rig" (only when the asset has rig facts, CAssetScene::rig): "roles" (bone name to role) and "edits" (the rig edit
  *    document that was applied and the outcome of each operation, CRigEditPostProcessor) and "animation" (the
@@ -107,6 +109,12 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CConversionSidecar
     static bool ReadParticleSystems( const CORE::CDataNode& sidecar                            ,
                                      GUCEF::vector< CAssetParticleSystem >& systems             ,
                                      GUCEF::vector< Int32 >& nodes                              );
+
+    /** Reads the "audioEffects" list of a sidecar; a sidecar without it gives an empty result. False when an entry cannot be read */
+    static bool ReadAudioEffects( const CORE::CDataNode& sidecar, CAssetAudioEffect::TAudioEffectVector& effects );
+
+    /** Reads the "soundEmitters" list of a sidecar (node index in 'node'); a sidecar without it gives an empty result */
+    static bool ReadSoundEmitters( const CORE::CDataNode& sidecar, CAssetSoundEmitter::TSoundEmitterVector& emitters );
 
     /**
      *  The normalized relations of the asset: the references the importer recorded, with their targets as paths in the

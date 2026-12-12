@@ -1,0 +1,180 @@
+/*
+ *  assetpluginUNREAL: Evaluates the expression graph of an Unreal material at a texture coordinate
+ *
+ *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
+ *
+ *  Licensed under the Apache License, Version 2.0 (the "License");
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *    http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALGRAPHEVALUATOR_H
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALGRAPHEVALUATOR_H
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      INCLUDES                                                           //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALRESOLVEDMATERIAL_H
+#include "assetpluginUNREAL_CUnrealResolvedMaterial.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALRESOLVEDMATERIAL_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALRESOLVEDMATERIAL_H ? */
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      NAMESPACE                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+namespace GUCEF {
+namespace ASSETPLUGIN {
+namespace UNREAL {
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      CLASSES                                                            //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+/**
+ *  Evaluates an output of a material graph (EmissiveColor, Opacity, ...) at a texture coordinate of a particle, with the
+ *  parameter values of the resolved instance chain, the textures through a sampler, and the per particle inputs as
+ *  constants: the particle colour (white unless set), the dynamic parameters (their defaults unless set) and the time
+ *  (0: pans and rotations stand still). What depends on the scene (depth fade, the camera, world positions) is replaced
+ *  by the value of a sprite that faces the camera in open space, and named in GetApproximations().
+ *
+ *  An expression this evaluator does not know, a flipbook (its frame comes from the particle) and a texture the sampler
+ *  cannot read make the evaluation fail; GetUnsupported() names them. Values are linear, up to four components.
+ */
+class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMaterialGraphEvaluator
+{
+    public:
+
+    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SValue
+    {
+        Float32 v[ 4 ];
+        UInt32 count;
+        CORE::CString texture;      /**< the object path of a texture object value */
+
+        SValue( void );
+        static SValue Scalar( Float32 value );
+        static SValue Vector( const Float32* values, UInt32 count );
+        Float32 Get( UInt32 component ) const;      /**< a scalar answers every component */
+    };
+
+    /** Reads textures: linear RGBA at a texture coordinate, wrapped; false when the texture cannot be read */
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CITextureSampler
+    {
+        public:
+        virtual ~CITextureSampler();
+        virtual bool Sample( const CORE::CString& objectPath, Float32 u, Float32 v, Float32 rgba[ 4 ] ) = 0;
+    };
+
+    CUnrealMaterialGraphEvaluator( const CUnrealResolvedMaterial& material, CITextureSampler& sampler );
+
+    void SetParticleColour( const Float32 rgba[ 4 ] );
+
+    /** The values of the dynamic parameters of a group (0..3), which Niagara sets per particle */
+    void SetDynamicParameters( UInt32 group, const Float32 values[ 4 ] );
+
+    /**
+     *  Evaluates the graph as a flipbook of tilesX x tilesY frames, as a particle with that sub image size draws it: Evaluate()
+     *  then takes coordinates over the whole sheet, the texture coordinate of the graph is the coordinate within the frame,
+     *  and flipbook samples (TextureSampleParameterSubUV, ParticleSubUV) read the frame. 1 x 1 is no flipbook.
+     */
+    void SetSheet( UInt32 tilesX, UInt32 tilesY );
+
+    /** Whether an evaluation sampled a flipbook: the picture is a sheet of frames */
+    bool UsesSheet( void ) const;
+
+    /** Whether the material output is connected or uses a constant */
+    bool HasOutput( const CORE::CString& output ) const;
+
+    /** The value of a material output at (u, v); false when the graph cannot be evaluated (see GetUnsupported()) */
+    bool Evaluate( const CORE::CString& output, Float32 u, Float32 v, SValue& value );
+
+    const CORE::CString::StringSet& GetUnsupported( void ) const;
+    const CORE::CString::StringSet& GetApproximations( void ) const;
+
+    /** The textures the graph sampled, by object path */
+    const CORE::CString::StringSet& GetSampledTextures( void ) const;
+
+    private:
+
+    struct SFrame
+    {
+        const CUnrealMaterialGraph* graph;
+        const CUnrealMaterialGraph::SNode* call;    /**< the function call this graph is the function of, NULL for the material */
+        const SFrame* caller;
+    };
+
+    struct SKey
+    {
+        const void* graph;
+        const void* call;
+        Int32 node;
+        Int32 output;
+        bool operator<( const SKey& other ) const;
+    };
+    typedef GUCEF::map< SKey, SValue > TCache;
+
+    bool Link( const SFrame& frame, const CUnrealMaterialGraph::SNode& node, const CORE::CString& input, const SValue& fallback, SValue& out );
+    bool LinkValue( const SFrame& frame, const CUnrealMaterialGraph::SLink& link, SValue& out );
+    bool Node( const SFrame& frame, Int32 index, Int32 outputIndex, SValue& out );
+    bool Expression( const SFrame& frame, const CUnrealMaterialGraph::SNode& node, Int32 outputIndex, SValue& out );
+    bool FunctionCall( const SFrame& frame, const CUnrealMaterialGraph::SNode& node, Int32 outputIndex, SValue& out );
+    bool EngineFunction( const SFrame& frame, const CUnrealMaterialGraph::SNode& call, const CORE::CString& function, const CORE::CString& output, SValue& out );
+    bool FunctionInput( const SFrame& frame, const CUnrealMaterialGraph::SNode& node, SValue& out );
+    bool CallInput( const SFrame& frame, const CUnrealMaterialGraph::SNode& call, const CORE::CString& inputName, const SValue& fallback, SValue& out );
+    /** the input of a call whose name holds part (lowercase): engine function inputs carry suffixes such as "(0-1)" */
+    bool CallInputLike( const SFrame& frame, const CUnrealMaterialGraph::SNode& call, const CORE::CString& part, const SValue& fallback, SValue& out );
+    bool Sample( const CORE::CString& texture, const SValue& uv, SValue& out );
+    bool Fail( const CORE::CString& what );
+    void Approximate( const CORE::CString& what );
+
+    Float32 Property( const CUnrealMaterialGraph::SNode& node, const char* name, Float32 fallback ) const;
+    bool BoolProperty( const CUnrealMaterialGraph::SNode& node, const char* name, bool fallback ) const;
+    CORE::CString TextureOf( const CUnrealMaterialGraph::SNode& node ) const;
+    bool StaticSwitchValue( const SFrame& frame, const CUnrealMaterialGraph::SNode& node, SValue& out );
+
+    const CUnrealResolvedMaterial& m_material;
+    CITextureSampler& m_sampler;
+    Float32 m_u;
+    Float32 m_v;
+    UInt32 m_tilesX;
+    UInt32 m_tilesY;
+    UInt32 m_column;
+    UInt32 m_row;
+    bool m_usesSheet;
+    Float32 m_particleColour[ 4 ];
+    Float32 m_dynamic[ 4 ][ 4 ];
+    TCache m_cache;
+    UInt32 m_depth;
+    CORE::CString::StringSet m_unsupported;
+    CORE::CString::StringSet m_approximations;
+    CORE::CString::StringSet m_sampled;
+};
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      NAMESPACE                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+}; /* namespace UNREAL */
+}; /* namespace ASSETPLUGIN */
+}; /* namespace GUCEF */
+
+/*-------------------------------------------------------------------------*/
+
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALGRAPHEVALUATOR_H ? */

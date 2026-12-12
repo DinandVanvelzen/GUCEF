@@ -1,0 +1,1312 @@
+/*
+ *  assetpluginUNREAL: Evaluates the expression graph of an Unreal material at a texture coordinate
+ *
+ *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
+ *
+ *  Licensed under the Apache License, Version 2.0 (the "License");
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *    http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      INCLUDES                                                           //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+#include <math.h>
+
+#include "assetpluginUNREAL_CUnrealMaterialGraphEvaluator.h"
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      NAMESPACE                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+namespace GUCEF {
+namespace ASSETPLUGIN {
+namespace UNREAL {
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      UTILITIES                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+typedef CUnrealMaterialGraphEvaluator::SValue V;
+typedef CUnrealMaterialGraph::SNode N;
+
+static const UInt32 MaxDepth = 256;             /**< deeper is a loop through the functions */
+static const Float32 Pi = 3.14159265358979f;
+
+static Float32 Saturate( Float32 x ) { return x < 0.0f ? 0.0f : ( x > 1.0f ? 1.0f : x ); }
+
+/** The components of a binary operation: a scalar spreads over the other, else the shorter count */
+static UInt32
+CountOf( const V& a, const V& b )
+{
+    if ( 1 == a.count ) return b.count;
+    if ( 1 == b.count ) return a.count;
+    return a.count < b.count ? a.count : b.count;
+}
+
+enum EBinary { B_ADD, B_SUB, B_MUL, B_DIV, B_MIN, B_MAX, B_POW, B_STEP };
+
+static V
+Binary( const V& a, const V& b, EBinary op )
+{
+    V out;
+    out.count = CountOf( a, b );
+    for ( UInt32 c=0; c<out.count; ++c )
+    {
+        const Float32 x = a.Get( c );
+        const Float32 y = b.Get( c );
+        Float32 r = 0.0f;
+        switch ( op )
+        {
+            case B_ADD: r = x + y; break;
+            case B_SUB: r = x - y; break;
+            case B_MUL: r = x * y; break;
+            case B_DIV: r = 0.0f != y ? x / y : 0.0f; break;
+            case B_MIN: r = x < y ? x : y; break;
+            case B_MAX: r = x > y ? x : y; break;
+            case B_POW: r = (Float32) pow( (double) ( x > 0.0f ? x : 0.0f ), (double) y ); break;
+            case B_STEP: r = y >= x ? 1.0f : 0.0f; break;      // step( Y, X ): 1 where X >= Y
+        }
+        out.v[ c ] = r;
+    }
+    return out;
+}
+
+enum EUnary { U_ONEMINUS, U_SATURATE, U_ABS, U_FRAC, U_FLOOR, U_CEIL, U_ROUND, U_SQRT };
+
+static V
+Unary( const V& a, EUnary op )
+{
+    V out = a;
+    for ( UInt32 c=0; c<a.count; ++c )
+    {
+        const Float32 x = a.v[ c ];
+        switch ( op )
+        {
+            case U_ONEMINUS: out.v[ c ] = 1.0f - x; break;
+            case U_SATURATE: out.v[ c ] = Saturate( x ); break;
+            case U_ABS: out.v[ c ] = (Float32) fabs( x ); break;
+            case U_FRAC: out.v[ c ] = x - (Float32) floor( x ); break;
+            case U_FLOOR: out.v[ c ] = (Float32) floor( x ); break;
+            case U_CEIL: out.v[ c ] = (Float32) ceil( x ); break;
+            case U_ROUND: out.v[ c ] = (Float32) floor( x + 0.5f ); break;
+            case U_SQRT: out.v[ c ] = (Float32) sqrt( x > 0.0f ? x : 0.0f ); break;
+        }
+    }
+    return out;
+}
+
+static Float32
+Length( const V& a )
+{
+    Float32 sum = 0.0f;
+    for ( UInt32 c=0; c<a.count; ++c )
+        sum += a.v[ c ] * a.v[ c ];
+    return (Float32) sqrt( sum );
+}
+
+/** The components of an operation on several values: a scalar spreads over the others, else the shortest count */
+static UInt32
+CountOf( const V& a, const V& b, const V& c )
+{
+    UInt32 count = 1;
+    const V* values[ 3 ] = { &a, &b, &c };
+    for ( UInt32 i=0; i<3; ++i )
+        if ( values[ i ]->count > 1 )
+            count = 1 == count ? values[ i ]->count : ( values[ i ]->count < count ? values[ i ]->count : count );
+    return count;
+}
+
+static V
+Lerp( const V& a, const V& b, const V& t )
+{
+    V out;
+    out.count = CountOf( a, b, t );
+    for ( UInt32 c=0; c<out.count; ++c )
+        out.v[ c ] = a.Get( c ) + ( b.Get( c ) - a.Get( c ) ) * t.Get( c );
+    return out;
+}
+
+static V
+Append( const V& a, const V& b )
+{
+    V out = a;
+    for ( UInt32 c=0; c<b.count && out.count<4; ++c )
+        out.v[ out.count++ ] = b.v[ c ];
+    return out;
+}
+
+/** The components a link takes from the value of its expression */
+static V
+ApplyMask( const V& value, const CUnrealMaterialGraph::SLink& link )
+{
+    if ( !link.masked )
+        return value;
+    V out;
+    out.count = 0;
+    out.texture = value.texture;
+    for ( UInt32 c=0; c<4; ++c )
+        if ( link.components[ c ] )
+            out.v[ out.count++ ] = value.Get( c );
+    if ( 0 == out.count )
+        return value;
+    return out;
+}
+
+static void
+RgbToHsv( const Float32* rgb, Float32* hsv )
+{
+    const Float32 maximum = rgb[ 0 ] > rgb[ 1 ] ? ( rgb[ 0 ] > rgb[ 2 ] ? rgb[ 0 ] : rgb[ 2 ] ) : ( rgb[ 1 ] > rgb[ 2 ] ? rgb[ 1 ] : rgb[ 2 ] );
+    const Float32 minimum = rgb[ 0 ] < rgb[ 1 ] ? ( rgb[ 0 ] < rgb[ 2 ] ? rgb[ 0 ] : rgb[ 2 ] ) : ( rgb[ 1 ] < rgb[ 2 ] ? rgb[ 1 ] : rgb[ 2 ] );
+    const Float32 delta = maximum - minimum;
+    Float32 hue = 0.0f;
+    if ( delta > 1e-6f )
+    {
+        if ( maximum == rgb[ 0 ] ) hue = ( rgb[ 1 ] - rgb[ 2 ] ) / delta;
+        else if ( maximum == rgb[ 1 ] ) hue = 2.0f + ( rgb[ 2 ] - rgb[ 0 ] ) / delta;
+        else hue = 4.0f + ( rgb[ 0 ] - rgb[ 1 ] ) / delta;
+        hue /= 6.0f;
+        if ( hue < 0.0f ) hue += 1.0f;
+    }
+    hsv[ 0 ] = hue;
+    hsv[ 1 ] = maximum > 1e-6f ? delta / maximum : 0.0f;
+    hsv[ 2 ] = maximum;
+}
+
+static void
+HsvToRgb( const Float32* hsv, Float32* rgb )
+{
+    const Float32 h = ( hsv[ 0 ] - (Float32) floor( hsv[ 0 ] ) ) * 6.0f;
+    const Float32 s = hsv[ 1 ], v = hsv[ 2 ];
+    const Int32 sector = (Int32) h;
+    const Float32 f = h - (Float32) sector;
+    const Float32 p = v * ( 1.0f - s ), q = v * ( 1.0f - s * f ), t = v * ( 1.0f - s * ( 1.0f - f ) );
+    switch ( sector % 6 )
+    {
+        case 0: rgb[ 0 ] = v; rgb[ 1 ] = t; rgb[ 2 ] = p; break;
+        case 1: rgb[ 0 ] = q; rgb[ 1 ] = v; rgb[ 2 ] = p; break;
+        case 2: rgb[ 0 ] = p; rgb[ 1 ] = v; rgb[ 2 ] = t; break;
+        case 3: rgb[ 0 ] = p; rgb[ 1 ] = q; rgb[ 2 ] = v; break;
+        case 4: rgb[ 0 ] = t; rgb[ 1 ] = p; rgb[ 2 ] = v; break;
+        default: rgb[ 0 ] = v; rgb[ 1 ] = p; rgb[ 2 ] = q; break;
+    }
+}
+
+/** The colour of a LinearColor property (r, g, b, a attributes) */
+static bool
+ColourProperty( const N& node, const char* name, V& out )
+{
+    const CORE::CDataNode* child = node.properties.FindChild( name );
+    if ( GUCEF_NULL == child )
+        return false;
+    // the members of a FLinearColor as CUnrealNativeStructs names them; a member that is not there keeps the value of 'out'
+    static const char* const rgba[] = { "r", "g", "b", "a" };
+    out.count = 4;
+    for ( UInt32 c=0; c<4; ++c )
+        out.v[ c ] = child->GetAttributeValue( rgba[ c ] ).AsFloat32( out.v[ c ] );
+    return true;
+}
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      IMPLEMENTATION                                                     //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+CUnrealMaterialGraphEvaluator::SValue::SValue( void )
+    : count( 1 )
+    , texture()
+{GUCEF_TRACE;
+
+    v[ 0 ] = v[ 1 ] = v[ 2 ] = v[ 3 ] = 0.0f;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CUnrealMaterialGraphEvaluator::SValue
+CUnrealMaterialGraphEvaluator::SValue::Scalar( Float32 value )
+{GUCEF_TRACE;
+
+    SValue out;
+    out.v[ 0 ] = value;
+    out.count = 1;
+    return out;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CUnrealMaterialGraphEvaluator::SValue
+CUnrealMaterialGraphEvaluator::SValue::Vector( const Float32* values, UInt32 count )
+{GUCEF_TRACE;
+
+    SValue out;
+    out.count = count > 4 ? 4 : ( 0 == count ? 1 : count );
+    for ( UInt32 c=0; c<out.count; ++c )
+        out.v[ c ] = values[ c ];
+    return out;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float32
+CUnrealMaterialGraphEvaluator::SValue::Get( UInt32 component ) const
+{GUCEF_TRACE;
+
+    if ( 1 == count )
+        return v[ 0 ];
+    return component < count ? v[ component ] : 0.0f;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CUnrealMaterialGraphEvaluator::CITextureSampler::~CITextureSampler()
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealMaterialGraphEvaluator::SKey::operator<( const SKey& other ) const
+{
+    if ( graph != other.graph ) return graph < other.graph;
+    if ( call != other.call ) return call < other.call;
+    if ( node != other.node ) return node < other.node;
+    return output < other.output;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CUnrealMaterialGraphEvaluator::CUnrealMaterialGraphEvaluator( const CUnrealResolvedMaterial& material, CITextureSampler& sampler )
+    : m_material( material )
+    , m_sampler( sampler )
+    , m_u( 0.0f )
+    , m_v( 0.0f )
+    , m_tilesX( 1 )
+    , m_tilesY( 1 )
+    , m_column( 0 )
+    , m_row( 0 )
+    , m_usesSheet( false )
+    , m_cache()
+    , m_depth( 0 )
+    , m_unsupported()
+    , m_approximations()
+    , m_sampled()
+{GUCEF_TRACE;
+
+    for ( UInt32 c=0; c<4; ++c )
+        m_particleColour[ c ] = 1.0f;
+    for ( UInt32 g=0; g<4; ++g )
+        for ( UInt32 c=0; c<4; ++c )
+            m_dynamic[ g ][ c ] = -1e30f;       // unset: the default of the expression
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUnrealMaterialGraphEvaluator::SetParticleColour( const Float32 rgba[ 4 ] )
+{GUCEF_TRACE;
+
+    for ( UInt32 c=0; c<4; ++c )
+        m_particleColour[ c ] = rgba[ c ];
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUnrealMaterialGraphEvaluator::SetDynamicParameters( UInt32 group, const Float32 values[ 4 ] )
+{GUCEF_TRACE;
+
+    if ( group < 4 )
+        for ( UInt32 c=0; c<4; ++c )
+            m_dynamic[ group ][ c ] = values[ c ];
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUnrealMaterialGraphEvaluator::SetSheet( UInt32 tilesX, UInt32 tilesY )
+{GUCEF_TRACE;
+
+    m_tilesX = tilesX > 0 ? tilesX : 1;
+    m_tilesY = tilesY > 0 ? tilesY : 1;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealMaterialGraphEvaluator::UsesSheet( void ) const
+{GUCEF_TRACE;
+
+    return m_usesSheet;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CORE::CString::StringSet&
+CUnrealMaterialGraphEvaluator::GetUnsupported( void ) const
+{GUCEF_TRACE;
+
+    return m_unsupported;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CORE::CString::StringSet&
+CUnrealMaterialGraphEvaluator::GetApproximations( void ) const
+{GUCEF_TRACE;
+
+    return m_approximations;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CORE::CString::StringSet&
+CUnrealMaterialGraphEvaluator::GetSampledTextures( void ) const
+{GUCEF_TRACE;
+
+    return m_sampled;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealMaterialGraphEvaluator::Fail( const CORE::CString& what )
+{GUCEF_TRACE;
+
+    m_unsupported.insert( what );
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUnrealMaterialGraphEvaluator::Approximate( const CORE::CString& what )
+{GUCEF_TRACE;
+
+    m_approximations.insert( what );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealMaterialGraphEvaluator::HasOutput( const CORE::CString& output ) const
+{GUCEF_TRACE;
+
+    CUnrealMaterialGraph::TLinkMap::const_iterator i = m_material.graph.outputs.find( output );
+    return i != m_material.graph.outputs.end() && ( (*i).second.IsConnected() || (*i).second.useConstant );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealMaterialGraphEvaluator::Evaluate( const CORE::CString& output, Float32 u, Float32 v, SValue& value )
+{GUCEF_TRACE;
+
+    m_u = u;
+    m_v = v;
+    m_column = m_row = 0;
+    if ( m_tilesX * m_tilesY > 1 )
+    {
+        // the frame the coordinate is in, and the coordinate within it
+        const Float32 x = u * (Float32) m_tilesX;
+        const Float32 y = v * (Float32) m_tilesY;
+        m_column = x <= 0.0f ? 0 : ( (UInt32) x >= m_tilesX ? m_tilesX - 1 : (UInt32) x );
+        m_row = y <= 0.0f ? 0 : ( (UInt32) y >= m_tilesY ? m_tilesY - 1 : (UInt32) y );
+        m_u = x - (Float32) m_column;
+        m_v = y - (Float32) m_row;
+    }
+    m_cache.clear();
+    m_depth = 0;
+    CUnrealMaterialGraph::TLinkMap::const_iterator i = m_material.graph.outputs.find( output );
+    if ( i == m_material.graph.outputs.end() )
+        return Fail( "the output " + output + " is not there" );
+    const CUnrealMaterialGraph::SLink& link = (*i).second;
+    if ( !link.IsConnected() )
+    {
+        if ( link.useConstant && link.constantCount > 0 )
+        {
+            value = SValue::Vector( link.constant, link.constantCount );
+            return true;
+        }
+        return Fail( "the output " + output + " is not connected" );
+    }
+    SFrame frame = { &m_material.graph, GUCEF_NULL, GUCEF_NULL };
+    return LinkValue( frame, link, value );
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float32
+CUnrealMaterialGraphEvaluator::Property( const N& node, const char* name, Float32 fallback ) const
+{GUCEF_TRACE;
+
+    const CORE::CDataNode* child = node.properties.FindChild( name );
+    return GUCEF_NULL == child ? fallback : child->GetValue().AsFloat32( fallback );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealMaterialGraphEvaluator::BoolProperty( const N& node, const char* name, bool fallback ) const
+{GUCEF_TRACE;
+
+    const CORE::CDataNode* child = node.properties.FindChild( name );
+    return GUCEF_NULL == child ? fallback : child->GetValue().AsBool( fallback );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CUnrealMaterialGraphEvaluator::TextureOf( const N& node ) const
+{GUCEF_TRACE;
+
+    // a texture parameter takes the texture the instance chain gives it
+    const CORE::CDataNode* name = node.properties.FindChild( "ParameterName" );
+    if ( GUCEF_NULL != name )
+    {
+        CUnrealResolvedMaterial::TTextureMap::const_iterator i = m_material.textures.find( name->GetValue().AsString() );
+        if ( i != m_material.textures.end() && !(*i).second.IsNULLOrEmpty() )
+            return (*i).second;
+    }
+    const CORE::CDataNode* texture = node.properties.FindChild( "Texture" );
+    return GUCEF_NULL == texture ? CORE::CString() : texture->GetAttributeValue( "path" ).AsString();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealMaterialGraphEvaluator::LinkValue( const SFrame& frame, const CUnrealMaterialGraph::SLink& link, SValue& out )
+{GUCEF_TRACE;
+
+    SValue value;
+    if ( !Node( frame, link.node, link.outputIndex, value ) )
+        return false;
+    out = ApplyMask( value, link );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealMaterialGraphEvaluator::Link( const SFrame& frame, const N& node, const CORE::CString& input, const SValue& fallback, SValue& out )
+{GUCEF_TRACE;
+
+    CUnrealMaterialGraph::TLinkMap::const_iterator i = node.inputs.find( input );
+    if ( i == node.inputs.end() || !(*i).second.IsConnected() )
+    {
+        out = fallback;
+        return true;
+    }
+    return LinkValue( frame, (*i).second, out );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealMaterialGraphEvaluator::Node( const SFrame& frame, Int32 index, Int32 outputIndex, SValue& out )
+{GUCEF_TRACE;
+
+    const N* node = frame.graph->FindNode( index );
+    if ( GUCEF_NULL == node )
+        return Fail( "a link to an expression that is not there" );
+    SKey key = { frame.graph, frame.call, index, outputIndex };
+    TCache::const_iterator cached = m_cache.find( key );
+    if ( cached != m_cache.end() )
+    {
+        out = (*cached).second;
+        return true;
+    }
+    if ( ++m_depth > MaxDepth )
+        return Fail( "the graph loops" );
+    const bool ok = Expression( frame, *node, outputIndex, out );
+    --m_depth;
+    if ( ok )
+        m_cache[ key ] = out;
+    return ok;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealMaterialGraphEvaluator::Sample( const CORE::CString& texture, const SValue& uv, SValue& out )
+{GUCEF_TRACE;
+
+    if ( texture.IsNULLOrEmpty() )
+        return Fail( "a texture sample without a texture" );
+    Float32 rgba[ 4 ];
+    if ( !m_sampler.Sample( texture, uv.Get( 0 ), uv.count > 1 ? uv.v[ 1 ] : uv.Get( 0 ), rgba ) )
+        return Fail( "the texture " + texture + " cannot be read" );
+    m_sampled.insert( texture );
+    out = SValue::Vector( rgba, 4 );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealMaterialGraphEvaluator::StaticSwitchValue( const SFrame& frame, const N& node, SValue& out )
+{GUCEF_TRACE;
+
+    bool value = BoolProperty( node, "DefaultValue", false );
+    const CORE::CDataNode* name = node.properties.FindChild( "ParameterName" );
+    if ( GUCEF_NULL != name )
+    {
+        CUnrealResolvedMaterial::TSwitchMap::const_iterator i = m_material.switches.find( name->GetValue().AsString() );
+        if ( i != m_material.switches.end() )
+            value = (*i).second;
+    }
+    out = SValue::Scalar( value ? 1.0f : 0.0f );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealMaterialGraphEvaluator::Expression( const SFrame& frame, const N& node, Int32 outputIndex, SValue& out )
+{GUCEF_TRACE;
+
+    const CORE::CString& c = node.className;
+    const SValue zero = SValue::Scalar( 0.0f );
+    const SValue one = SValue::Scalar( 1.0f );
+    const Float32 uvValues[ 2 ] = { m_u, m_v };
+    const SValue uv = SValue::Vector( uvValues, 2 );
+    SValue a, b, t;
+
+    // arithmetic with the constants of the expression for inputs that are not connected
+    struct SBinary { const char* name; EBinary op; Float32 constA; Float32 constB; };
+    static const SBinary binaries[] = {
+        { "Add", B_ADD, 0.0f, 1.0f }, { "Subtract", B_SUB, 1.0f, 1.0f }, { "Multiply", B_MUL, 0.0f, 1.0f },
+        { "Divide", B_DIV, 1.0f, 2.0f }, { "Min", B_MIN, 0.0f, 1.0f }, { "Max", B_MAX, 0.0f, 1.0f }, { GUCEF_NULL, B_ADD, 0.0f, 0.0f } };
+    for ( const SBinary* op = binaries; GUCEF_NULL != op->name; ++op )
+    {
+        if ( c != op->name )
+            continue;
+        if ( !Link( frame, node, "A", SValue::Scalar( Property( node, "ConstA", op->constA ) ), a ) ||
+             !Link( frame, node, "B", SValue::Scalar( Property( node, "ConstB", op->constB ) ), b ) )
+            return false;
+        out = Binary( a, b, op->op );
+        return true;
+    }
+    struct SUnary { const char* name; EUnary op; };
+    static const SUnary unaries[] = {
+        { "OneMinus", U_ONEMINUS }, { "Saturate", U_SATURATE }, { "Abs", U_ABS }, { "Frac", U_FRAC }, { "Floor", U_FLOOR },
+        { "Ceil", U_CEIL }, { "Round", U_ROUND }, { "SquareRoot", U_SQRT }, { GUCEF_NULL, U_ABS } };
+    for ( const SUnary* op = unaries; GUCEF_NULL != op->name; ++op )
+    {
+        if ( c != op->name )
+            continue;
+        if ( !Link( frame, node, "Input", zero, a ) )
+            return false;
+        out = Unary( a, op->op );
+        return true;
+    }
+
+    if ( "Power" == c )
+    {
+        if ( !Link( frame, node, "Base", zero, a ) || !Link( frame, node, "Exponent", SValue::Scalar( Property( node, "ConstExponent", 2.0f ) ), b ) )
+            return false;
+        out = Binary( a, b, B_POW );
+        return true;
+    }
+    if ( "Step" == c )
+    {
+        if ( !Link( frame, node, "Y", SValue::Scalar( Property( node, "ConstY", 0.0f ) ), a ) || !Link( frame, node, "X", SValue::Scalar( Property( node, "ConstX", 1.0f ) ), b ) )
+            return false;
+        out = Binary( a, b, B_STEP );
+        return true;
+    }
+    if ( "LinearInterpolate" == c )
+    {
+        if ( !Link( frame, node, "A", SValue::Scalar( Property( node, "ConstA", 0.0f ) ), a ) ||
+             !Link( frame, node, "B", SValue::Scalar( Property( node, "ConstB", 1.0f ) ), b ) ||
+             !Link( frame, node, "Alpha", SValue::Scalar( Property( node, "ConstAlpha", 0.5f ) ), t ) )
+            return false;
+        out = Lerp( a, b, t );
+        return true;
+    }
+    if ( "SmoothStep" == c )
+    {
+        SValue x;
+        if ( !Link( frame, node, "Min", SValue::Scalar( Property( node, "ConstMin", 0.0f ) ), a ) ||
+             !Link( frame, node, "Max", SValue::Scalar( Property( node, "ConstMax", 1.0f ) ), b ) ||
+             !Link( frame, node, "Value", SValue::Scalar( Property( node, "ConstValue", 0.0f ) ), x ) )
+            return false;
+        out.count = CountOf( a, b, x );
+        for ( UInt32 i=0; i<out.count; ++i )
+        {
+            const Float32 range = b.Get( i ) - a.Get( i );
+            const Float32 s = Saturate( 0.0f != range ? ( x.Get( i ) - a.Get( i ) ) / range : 0.0f );
+            out.v[ i ] = s * s * ( 3.0f - 2.0f * s );
+        }
+        return true;
+    }
+    if ( "Clamp" == c )
+    {
+        if ( !Link( frame, node, "Input", zero, t ) ||
+             !Link( frame, node, "Min", SValue::Scalar( Property( node, "MinDefault", 0.0f ) ), a ) ||
+             !Link( frame, node, "Max", SValue::Scalar( Property( node, "MaxDefault", 1.0f ) ), b ) )
+            return false;
+        const CORE::CDataNode* mode = node.properties.FindChild( "ClampMode" );
+        const CORE::CString clampMode = GUCEF_NULL != mode ? mode->GetValue().AsString() : CORE::CString( "CMODE_Clamp" );
+        out = t;
+        if ( clampMode.HasSubstr( "ClampMax" ) < 0 )
+            out = Binary( out, a, B_MAX );
+        if ( clampMode.HasSubstr( "ClampMin" ) < 0 )
+            out = Binary( out, b, B_MIN );
+        return true;
+    }
+    if ( "AppendVector" == c )
+    {
+        if ( !Link( frame, node, "A", zero, a ) || !Link( frame, node, "B", zero, b ) )
+            return false;
+        out = Append( a, b );
+        return true;
+    }
+    if ( "ComponentMask" == c )
+    {
+        if ( !Link( frame, node, "Input", zero, a ) )
+            return false;
+        static const char* const flags[] = { "R", "G", "B", "A" };
+        out.count = 0;
+        for ( UInt32 i=0; i<4; ++i )
+            if ( BoolProperty( node, flags[ i ], false ) )
+                out.v[ out.count++ ] = a.Get( i );
+        if ( 0 == out.count )
+            out = a;
+        return true;
+    }
+    if ( "DotProduct" == c || "Distance" == c || "CrossProduct" == c )
+    {
+        if ( !Link( frame, node, "A", zero, a ) || !Link( frame, node, "B", zero, b ) )
+            return false;
+        if ( "CrossProduct" == c )
+        {
+            const Float32 r[ 3 ] = { a.Get( 1 ) * b.Get( 2 ) - a.Get( 2 ) * b.Get( 1 ), a.Get( 2 ) * b.Get( 0 ) - a.Get( 0 ) * b.Get( 2 ), a.Get( 0 ) * b.Get( 1 ) - a.Get( 1 ) * b.Get( 0 ) };
+            out = SValue::Vector( r, 3 );
+            return true;
+        }
+        if ( "Distance" == c )
+        {
+            out = SValue::Scalar( Length( Binary( a, b, B_SUB ) ) );
+            return true;
+        }
+        Float32 sum = 0.0f;
+        const UInt32 count = CountOf( a, b );
+        for ( UInt32 i=0; i<count; ++i )
+            sum += a.Get( i ) * b.Get( i );
+        out = SValue::Scalar( sum );
+        return true;
+    }
+    if ( "Length" == c || "Normalize" == c )
+    {
+        if ( !Link( frame, node, node.inputs.find( "VectorInput" ) != node.inputs.end() ? "VectorInput" : "Input", zero, a ) )
+            return false;
+        const Float32 length = Length( a );
+        if ( "Length" == c )
+            out = SValue::Scalar( length );
+        else
+        {
+            out = a;
+            for ( UInt32 i=0; i<a.count; ++i )
+                out.v[ i ] = length > 0.0f ? a.v[ i ] / length : 0.0f;
+        }
+        return true;
+    }
+    if ( "Sine" == c || "Cosine" == c )
+    {
+        if ( !Link( frame, node, "Input", zero, a ) )
+            return false;
+        const Float32 period = Property( node, "Period", 1.0f );
+        out = a;
+        for ( UInt32 i=0; i<a.count; ++i )
+        {
+            const Float32 x = 0.0f != period ? a.v[ i ] * 2.0f * Pi / period : a.v[ i ];
+            out.v[ i ] = "Sine" == c ? (Float32) sin( x ) : (Float32) cos( x );
+        }
+        return true;
+    }
+    if ( "Desaturation" == c )
+    {
+        if ( !Link( frame, node, "Input", zero, a ) || !Link( frame, node, "Fraction", one, t ) )
+            return false;
+        const Float32 defaults[ 4 ] = { 0.3f, 0.59f, 0.11f, 0.0f };
+        V factors = SValue::Vector( defaults, 4 );
+        ColourProperty( node, "LuminanceFactors", factors );
+        const Float32 luminance = a.Get( 0 ) * factors.v[ 0 ] + a.Get( 1 ) * factors.v[ 1 ] + a.Get( 2 ) * factors.v[ 2 ];
+        out = Lerp( a, SValue::Scalar( luminance ), t );
+        return true;
+    }
+    if ( "If" == c )
+    {
+        SValue gt, eq, lt;
+        if ( !Link( frame, node, "A", zero, a ) || !Link( frame, node, "B", SValue::Scalar( Property( node, "ConstB", 0.0f ) ), b ) ||
+             !Link( frame, node, "AGreaterThanB", zero, gt ) || !Link( frame, node, "ALessThanB", zero, lt ) )
+            return false;
+        const bool hasEquals = node.inputs.find( "AEqualsB" ) != node.inputs.end() && node.inputs.find( "AEqualsB" )->second.IsConnected();
+        const Float32 threshold = Property( node, "EqualsThreshold", 0.00001f );
+        const Float32 difference = a.Get( 0 ) - b.Get( 0 );
+        if ( hasEquals && fabs( difference ) <= threshold )
+            return Link( frame, node, "AEqualsB", zero, out );
+        out = difference > 0.0f ? gt : lt;
+        return true;
+    }
+
+    // constants and parameters
+    if ( "Constant" == c )
+    {
+        out = SValue::Scalar( Property( node, "R", 0.0f ) );
+        return true;
+    }
+    if ( "Constant2Vector" == c )
+    {
+        const Float32 values[ 2 ] = { Property( node, "R", 0.0f ), Property( node, "G", 0.0f ) };
+        out = SValue::Vector( values, 2 );
+        return true;
+    }
+    if ( "Constant3Vector" == c || "Constant4Vector" == c )
+    {
+        const Float32 values[ 4 ] = { 0.0f, 0.0f, 0.0f, 0.0f };
+        out = SValue::Vector( values, 4 );
+        ColourProperty( node, "Constant", out );
+        out.count = "Constant3Vector" == c ? 3 : 4;
+        return true;
+    }
+    if ( "ScalarParameter" == c || "CurveAtlasRowParameter" == c )
+    {
+        const CORE::CDataNode* name = node.properties.FindChild( "ParameterName" );
+        Float32 value = Property( node, "DefaultValue", 0.0f );
+        if ( GUCEF_NULL != name )
+        {
+            CUnrealResolvedMaterial::TScalarMap::const_iterator i = m_material.scalars.find( name->GetValue().AsString() );
+            if ( i != m_material.scalars.end() )
+                value = (Float32) (*i).second;
+        }
+        out = SValue::Scalar( value );
+        return true;
+    }
+    if ( "VectorParameter" == c )
+    {
+        const CORE::CDataNode* name = node.properties.FindChild( "ParameterName" );
+        const Float32 values[ 4 ] = { 0.0f, 0.0f, 0.0f, 0.0f };
+        out = SValue::Vector( values, 4 );
+        ColourProperty( node, "DefaultValue", out );
+        if ( GUCEF_NULL != name )
+        {
+            CUnrealResolvedMaterial::TColourMap::const_iterator i = m_material.colours.find( name->GetValue().AsString() );
+            if ( i != m_material.colours.end() )
+            {
+                const Float32 values[ 4 ] = { (Float32) (*i).second.r, (Float32) (*i).second.g, (Float32) (*i).second.b, (Float32) (*i).second.a };
+                out = SValue::Vector( values, 4 );
+            }
+        }
+        return true;
+    }
+    if ( "StaticBoolParameter" == c || "StaticBool" == c )
+        return StaticSwitchValue( frame, node, out );
+    if ( "StaticSwitchParameter" == c || "StaticSwitch" == c )
+    {
+        SValue condition;
+        if ( "StaticSwitch" == c )
+        {
+            if ( !Link( frame, node, "Value", SValue::Scalar( BoolProperty( node, "DefaultValue", false ) ? 1.0f : 0.0f ), condition ) )
+                return false;
+        }
+        else
+            StaticSwitchValue( frame, node, condition );
+        return Link( frame, node, condition.v[ 0 ] > 0.5f ? "A" : "B", zero, out );
+    }
+    if ( "Reroute" == c || "NamedRerouteDeclaration" == c )
+        return Link( frame, node, "Input", zero, out );
+    if ( "NamedRerouteUsage" == c )
+    {
+        const CORE::CDataNode* declaration = node.properties.FindChild( "Declaration" );
+        const CORE::CString path = GUCEF_NULL != declaration ? declaration->GetAttributeValue( "path" ).AsString() : CORE::CString();
+        for ( CUnrealMaterialGraph::TNodeMap::const_iterator i = frame.graph->nodes.begin(); i != frame.graph->nodes.end(); ++i )
+            if ( "NamedRerouteDeclaration" == (*i).second.className && path.HasSubstr( (*i).second.name ) >= 0 )
+                return Node( frame, (*i).first, 0, out );
+        return Fail( "a named reroute without its declaration" );
+    }
+
+    // the particle and the time
+    if ( "ParticleColor" == c || "VertexColor" == c )
+    {
+        out = SValue::Vector( m_particleColour, 4 );
+        return true;
+    }
+    if ( "DynamicParameter" == c )
+    {
+        UInt32 group = (UInt32) Property( node, "ParameterIndex", 0.0f );
+        group = group > 3 ? 3 : group;
+        const Float32 ones[ 4 ] = { 1.0f, 1.0f, 1.0f, 1.0f };
+        out = SValue::Vector( ones, 4 );
+        ColourProperty( node, "DefaultValue", out );
+        for ( UInt32 i=0; i<4; ++i )
+            if ( m_dynamic[ group ][ i ] > -1e29f )
+                out.v[ i ] = m_dynamic[ group ][ i ];
+        return true;
+    }
+    if ( "Time" == c || "ParticleRelativeTime" == c || "ParticleRandom" == c )
+    {
+        if ( "ParticleRandom" == c )
+            Approximate( "the random value of a particle is 0.5" );
+        out = SValue::Scalar( "ParticleRandom" == c ? 0.5f : 0.0f );
+        return true;
+    }
+    if ( "TextureCoordinate" == c )
+    {
+        const Float32 values[ 2 ] = { m_u * Property( node, "UTiling", 1.0f ), m_v * Property( node, "VTiling", 1.0f ) };
+        out = SValue::Vector( values, 2 );
+        return true;
+    }
+    if ( "Panner" == c )
+    {
+        SValue time, speed;
+        const Float32 speedValues[ 2 ] = { Property( node, "SpeedX", 0.0f ), Property( node, "SpeedY", 0.0f ) };
+        if ( !Link( frame, node, "Coordinate", uv, a ) || !Link( frame, node, "Time", zero, time ) || !Link( frame, node, "Speed", SValue::Vector( speedValues, 2 ), speed ) )
+            return false;
+        out = a;
+        if ( out.count < 2 ) { out.v[ 1 ] = out.v[ 0 ]; out.count = 2; }
+        out.v[ 0 ] += speed.Get( 0 ) * time.Get( 0 );
+        out.v[ 1 ] += ( speed.count > 1 ? speed.v[ 1 ] : speed.Get( 0 ) ) * time.Get( 0 );
+        if ( BoolProperty( node, "bFractionalPart", false ) )
+            out = Unary( out, U_FRAC );
+        return true;
+    }
+    if ( "Rotator" == c )
+    {
+        SValue time;
+        if ( !Link( frame, node, "Coordinate", uv, a ) || !Link( frame, node, "Time", zero, time ) )
+            return false;
+        const Float32 angle = time.Get( 0 ) * Property( node, "Speed", 0.25f ) * 2.0f * Pi;
+        const Float32 cx = Property( node, "CenterX", 0.5f ), cy = Property( node, "CenterY", 0.5f );
+        const Float32 x = a.Get( 0 ) - cx, y = ( a.count > 1 ? a.v[ 1 ] : a.Get( 0 ) ) - cy;
+        const Float32 values[ 2 ] = { cx + x * (Float32) cos( angle ) - y * (Float32) sin( angle ), cy + x * (Float32) sin( angle ) + y * (Float32) cos( angle ) };
+        out = SValue::Vector( values, 2 );
+        return true;
+    }
+
+    // textures
+    if ( "TextureObject" == c || "TextureObjectParameter" == c )
+    {
+        out = zero;
+        out.texture = TextureOf( node );
+        return true;
+    }
+    if ( "TextureSample" == c || "TextureSampleParameter2D" == c )
+    {
+        SValue object, coordinates;
+        if ( !Link( frame, node, "TextureObject", zero, object ) || !Link( frame, node, "Coordinates", uv, coordinates ) )
+            return false;
+        const CORE::CString texture = object.texture.IsNULLOrEmpty() ? TextureOf( node ) : object.texture;
+        return Sample( texture, coordinates, out );
+    }
+    if ( "TextureSampleParameterSubUV" == c || "ParticleSubUV" == c )
+    {
+        // the frame of the particle: the frame of the sheet being evaluated (SetSheet()), the whole texture without one
+        SValue object, coordinates;
+        if ( !Link( frame, node, "TextureObject", zero, object ) || !Link( frame, node, "Coordinates", uv, coordinates ) )
+            return false;
+        const CORE::CString texture = object.texture.IsNULLOrEmpty() ? TextureOf( node ) : object.texture;
+        const Float32 cu = coordinates.Get( 0 );
+        const Float32 cv = coordinates.count > 1 ? coordinates.v[ 1 ] : cu;
+        const Float32 inFrame[ 2 ] = { ( (Float32) m_column + ( cu - floorf( cu ) ) ) / (Float32) m_tilesX, ( (Float32) m_row + ( cv - floorf( cv ) ) ) / (Float32) m_tilesY };
+        m_usesSheet = true;
+        if ( BoolProperty( node, "bBlend", true ) && m_tilesX * m_tilesY > 1 )
+            Approximate( "the blend between flipbook frames is left out" );
+        return Sample( texture, SValue::Vector( inFrame, 2 ), out );
+    }
+
+    // what depends on the scene: the value of a sprite that faces the camera in open space
+    if ( "DepthFade" == c )
+    {
+        Approximate( "the depth fade is left out (no geometry behind the particle)" );
+        return Link( frame, node, "InOpacity", SValue::Scalar( Property( node, "OpacityDefault", 1.0f ) ), out );
+    }
+    if ( "Fresnel" == c )
+    {
+        Approximate( "the fresnel term is that of a surface facing the camera" );
+        out = SValue::Scalar( Property( node, "BaseReflectFractionIn", Property( node, "BaseReflectFraction", 0.04f ) ) );
+        return true;
+    }
+    if ( "TwoSidedSign" == c )
+    {
+        out = one;
+        return true;
+    }
+    if ( "WorldPosition" == c || "ObjectPositionWS" == c || "ActorPositionWS" == c || "CameraPositionWS" == c )
+    {
+        Approximate( "world positions are those of a particle at the origin" );
+        const Float32 values[ 3 ] = { 0.0f, 0.0f, 0.0f };
+        out = SValue::Vector( values, 3 );
+        return true;
+    }
+    if ( "ReflectionVectorWS" == c || "CameraVectorWS" == c || "VertexNormalWS" == c || "PixelNormalWS" == c )
+    {
+        Approximate( "the vectors of the view are those of a sprite facing the camera" );
+        const Float32 values[ 3 ] = { 0.0f, 0.0f, 1.0f };
+        out = SValue::Vector( values, 3 );
+        return true;
+    }
+    if ( "Transform" == c || "TransformPosition" == c )
+    {
+        Approximate( "transforms between spaces are left out" );
+        return Link( frame, node, "Input", zero, out );
+    }
+    if ( "BumpOffset" == c )
+    {
+        Approximate( "the bump offset is left out" );
+        return Link( frame, node, "Coordinate", uv, out );
+    }
+    if ( "CollectionParameter" == c )
+    {
+        Approximate( "parameter collections are 0 (they are set by the game)" );
+        out = zero;
+        return true;
+    }
+    if ( "BlackBody" == c )
+    {
+        // the colour of a black body by its temperature: a fit of red, green and blue over 1000..12000 K
+        if ( !Link( frame, node, "Temp", SValue::Scalar( 6500.0f ), a ) )
+            return false;
+        const Float32 k = a.Get( 0 ) / 100.0f;
+        Float32 rgb[ 3 ];
+        rgb[ 0 ] = k <= 66.0f ? 1.0f : Saturate( 1.292936f * (Float32) pow( k - 60.0f, -0.1332047592f ) );
+        rgb[ 1 ] = k <= 66.0f ? Saturate( 0.3900815788f * (Float32) log( k ) - 0.6318414438f ) : Saturate( 1.1298908609f * (Float32) pow( k - 60.0f, -0.0755148492f ) );
+        rgb[ 2 ] = k >= 66.0f ? 1.0f : ( k <= 19.0f ? 0.0f : Saturate( 0.5432067891f * (Float32) log( k - 10.0f ) - 1.1962540891f ) );
+        out = SValue::Vector( rgb, 3 );
+        return true;
+    }
+    if ( "SphereMask" == c )
+    {
+        SValue radius, hardness;
+        if ( !Link( frame, node, "A", zero, a ) || !Link( frame, node, "B", zero, b ) ||
+             !Link( frame, node, "Radius", SValue::Scalar( Property( node, "AttenuationRadius", 256.0f ) ), radius ) ||
+             !Link( frame, node, "Hardness", SValue::Scalar( Property( node, "HardnessPercent", 100.0f ) ), hardness ) )
+            return false;
+        const Float32 distance = Length( Binary( a, b, B_SUB ) );
+        const Float32 r = radius.Get( 0 ) > 1e-6f ? radius.Get( 0 ) : 1e-6f;
+        Float32 h = hardness.Get( 0 ) / 100.0f;
+        h = h > 0.9999f ? 0.9999f : ( h < 0.0f ? 0.0f : h );
+        out = SValue::Scalar( Saturate( ( 1.0f - distance / r ) / ( 1.0f - h ) ) );
+        return true;
+    }
+
+    // functions
+    if ( "MaterialFunctionCall" == c )
+        return FunctionCall( frame, node, outputIndex, out );
+    if ( "FunctionInput" == c )
+        return FunctionInput( frame, node, out );
+    if ( "FunctionOutput" == c )
+        return Link( frame, node, "A", zero, out );
+
+    return Fail( "the expression " + c );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealMaterialGraphEvaluator::FunctionCall( const SFrame& frame, const N& node, Int32 outputIndex, SValue& out )
+{GUCEF_TRACE;
+
+    const CORE::CDataNode* function = node.properties.FindChild( "MaterialFunction" );
+    const CORE::CString path = GUCEF_NULL != function ? function->GetAttributeValue( "path" ).AsString() : CORE::CString();
+
+    // the name of the output the link takes
+    CORE::CString outputName;
+    const CORE::CDataNode* outputs = node.properties.FindChild( "FunctionOutputs" );
+    if ( GUCEF_NULL != outputs && outputIndex >= 0 && (UInt32) outputIndex < outputs->GetNrOfDirectChildNodes() )
+    {
+        const CORE::CDataNode* output = outputs->GetChildAtIndex( (UInt32) outputIndex )->FindChild( "Output" );
+        const CORE::CDataNode* name = GUCEF_NULL != output ? output->FindChild( "OutputName" ) : GUCEF_NULL;
+        if ( GUCEF_NULL != name )
+            outputName = name->GetValue().AsString();
+    }
+
+    CUnrealMaterialGraph::TFunctionMap::const_iterator graph = m_material.graph.functions.find( path );
+    if ( graph == m_material.graph.functions.end() )
+    {
+        const Int32 dot = path.HasChar( '.', false );
+        const CORE::CString name = dot >= 0 ? path.SubstrFromRange( (UInt32) dot + 1, path.Length() ) : path;
+        return EngineFunction( frame, node, name, outputName, out );
+    }
+
+    // the function of the pack: its output of that name, evaluated with the inputs of this call
+    const CUnrealMaterialGraph& functionGraph = (*graph).second;
+    for ( CUnrealMaterialGraph::TNodeMap::const_iterator n = functionGraph.nodes.begin(); n != functionGraph.nodes.end(); ++n )
+    {
+        if ( "FunctionOutput" != (*n).second.className )
+            continue;
+        const CORE::CDataNode* name = (*n).second.properties.FindChild( "OutputName" );
+        const CORE::CString thisName = GUCEF_NULL != name ? name->GetValue().AsString() : CORE::CString( "Result" );
+        if ( !outputName.IsNULLOrEmpty() && thisName != outputName )
+            continue;
+        SFrame inner = { &functionGraph, &node, &frame };
+        return Node( inner, (*n).first, 0, out );
+    }
+    return Fail( "the output " + outputName + " of the function " + path );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealMaterialGraphEvaluator::CallInput( const SFrame& frame, const N& call, const CORE::CString& inputName, const SValue& fallback, SValue& out )
+{GUCEF_TRACE;
+
+    for ( CUnrealMaterialGraph::TLinkMap::const_iterator i = call.inputs.begin(); i != call.inputs.end(); ++i )
+        if ( (*i).second.inputName.Equals( inputName, false ) )
+        {
+            if ( !(*i).second.IsConnected() )
+                break;
+            return LinkValue( frame, (*i).second, out );
+        }
+    out = fallback;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealMaterialGraphEvaluator::CallInputLike( const SFrame& frame, const N& call, const CORE::CString& part, const SValue& fallback, SValue& out )
+{GUCEF_TRACE;
+
+    for ( CUnrealMaterialGraph::TLinkMap::const_iterator i = call.inputs.begin(); i != call.inputs.end(); ++i )
+        if ( (*i).second.inputName.Lowercase().HasSubstr( part ) >= 0 )
+        {
+            if ( !(*i).second.IsConnected() )
+                break;
+            return LinkValue( frame, (*i).second, out );
+        }
+    out = fallback;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealMaterialGraphEvaluator::FunctionInput( const SFrame& frame, const N& node, SValue& out )
+{GUCEF_TRACE;
+
+    const CORE::CDataNode* nameNode = node.properties.FindChild( "InputName" );
+    const CORE::CString name = GUCEF_NULL != nameNode ? nameNode->GetValue().AsString() : CORE::CString( "In" );
+
+    // the value the call gives, in the frame of the caller
+    if ( GUCEF_NULL != frame.call && GUCEF_NULL != frame.caller )
+        for ( CUnrealMaterialGraph::TLinkMap::const_iterator i = frame.call->inputs.begin(); i != frame.call->inputs.end(); ++i )
+            if ( (*i).second.inputName == name && (*i).second.IsConnected() )
+                return LinkValue( *frame.caller, (*i).second, out );
+
+    // else the preview: its link, else the preview value
+    CUnrealMaterialGraph::TLinkMap::const_iterator preview = node.inputs.find( "Preview" );
+    if ( preview != node.inputs.end() && (*preview).second.IsConnected() )
+        return LinkValue( frame, (*preview).second, out );
+    const CORE::CDataNode* value = node.properties.FindChild( "PreviewValue" );
+    Float32 values[ 4 ] = { 0.0f, 0.0f, 0.0f, 0.0f };
+    if ( GUCEF_NULL != value )
+    {
+        static const char* const xyzw[] = { "x", "y", "z", "w" };
+        for ( UInt32 c=0; c<4; ++c )
+            values[ c ] = value->GetAttributeValue( xyzw[ c ] ).AsFloat32( 0.0f );
+    }
+    const CORE::CDataNode* type = node.properties.FindChild( "InputType" );
+    const CORE::CString inputType = GUCEF_NULL != type ? type->GetValue().AsString() : CORE::CString( "FunctionInput_Vector3" );
+    UInt32 count = 3;
+    if ( inputType.HasSubstr( "Scalar" ) >= 0 || inputType.HasSubstr( "StaticBool" ) >= 0 ) count = 1;
+    else if ( inputType.HasSubstr( "Vector2" ) >= 0 ) count = 2;
+    else if ( inputType.HasSubstr( "Vector4" ) >= 0 ) count = 4;
+    else if ( inputType.HasSubstr( "Texture" ) >= 0 ) return Fail( "a texture input of a function without a texture" );
+    out = SValue::Vector( values, count );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealMaterialGraphEvaluator::EngineFunction( const SFrame& frame, const N& call, const CORE::CString& function, const CORE::CString& output, SValue& out )
+{GUCEF_TRACE;
+
+    const SValue zero = SValue::Scalar( 0.0f );
+    const SValue one = SValue::Scalar( 1.0f );
+    const Float32 uvValues[ 2 ] = { m_u, m_v };
+    const SValue uv = SValue::Vector( uvValues, 2 );
+    const Float32 centreValues[ 2 ] = { 0.5f, 0.5f };
+    const SValue centre = SValue::Vector( centreValues, 2 );
+    SValue a, b, t;
+
+    if ( "RadialGradientExponential" == function )
+    {
+        SValue radius, density, invert;
+        if ( !CallInput( frame, call, "UVs", uv, a ) || !CallInput( frame, call, "CenterPosition", centre, b ) ||
+             !CallInput( frame, call, "Radius", SValue::Scalar( 0.5f ), radius ) || !CallInput( frame, call, "Density", SValue::Scalar( 2.33f ), density ) ||
+             !CallInput( frame, call, "Invert Density", zero, invert ) )
+            return false;
+        const Float32 r = radius.Get( 0 ) > 1e-6f ? radius.Get( 0 ) : 1e-6f;
+        const Float32 distance = Length( Binary( a, b, B_SUB ) ) / r;
+        const Float32 gradient = (Float32) pow( (double) Saturate( 1.0f - distance ), (double) density.Get( 0 ) );
+        out = SValue::Scalar( invert.Get( 0 ) > 0.5f ? 1.0f - gradient : gradient );
+        return true;
+    }
+    if ( "VectorToRadialValue" == function )
+    {
+        if ( !CallInput( frame, call, "Vector or UVs", uv, a ) )
+            return false;
+        const Float32 x = a.Get( 0 ) - 0.5f, y = ( a.count > 1 ? a.v[ 1 ] : a.Get( 0 ) ) - 0.5f;
+        const Float32 angle = (Float32) atan2( (double) x, (double) y ) / ( 2.0f * Pi ) + 0.5f;
+        const Float32 distance = (Float32) sqrt( x * x + y * y ) * 2.0f;
+        const CORE::CString lower = output.Lowercase();
+        if ( lower.HasSubstr( "angle" ) >= 0 || lower.HasSubstr( "radial value" ) >= 0 )
+            out = SValue::Scalar( angle );
+        else
+        if ( lower.HasSubstr( "distance" ) >= 0 || lower.HasSubstr( "length" ) >= 0 )
+            out = SValue::Scalar( distance );
+        else
+        {
+            const Float32 values[ 2 ] = { angle, distance };
+            out = SValue::Vector( values, 2 );
+        }
+        return true;
+    }
+    if ( "VectorLength" == function )
+    {
+        if ( !CallInput( frame, call, "Vector", zero, a ) )
+            return false;
+        out = SValue::Scalar( Length( a ) );
+        return true;
+    }
+    if ( "DitherTemporalAA" == function )
+    {
+        Approximate( "the temporal dither of the opacity is left out" );
+        return CallInput( frame, call, "Alpha Threshold", SValue::Scalar( 0.5f ), out );
+    }
+    if ( "CheapContrast" == function )
+    {
+        SValue contrast;
+        if ( !CallInput( frame, call, "In", zero, a ) || !CallInput( frame, call, "Contrast", zero, contrast ) )
+            return false;
+        const Float32 k = contrast.Get( 0 );
+        out = a;
+        for ( UInt32 i=0; i<a.count; ++i )
+            out.v[ i ] = Saturate( -k + a.v[ i ] * ( 1.0f + 2.0f * k ) );
+        return true;
+    }
+    if ( "HueShift" == function )
+    {
+        SValue shift;
+        if ( !CallInput( frame, call, "Hue Shift Percentage", zero, shift ) || !CallInput( frame, call, "Color", zero, a ) )
+            return false;
+        Float32 rgb[ 3 ] = { a.Get( 0 ), a.Get( 1 ), a.Get( 2 ) }, hsv[ 3 ];
+        RgbToHsv( rgb, hsv );
+        hsv[ 0 ] += shift.Get( 0 );
+        HsvToRgb( hsv, rgb );
+        out = SValue::Vector( rgb, 3 );
+        return true;
+    }
+    if ( "SoftOpacity" == function )
+    {
+        Approximate( "the soft opacity keeps the opacity (no depth fade)" );
+        return CallInput( frame, call, "Opacity", one, out );
+    }
+    if ( "DeriveHDRfromLDR" == function )
+        return CallInput( frame, call, "LDR", zero, out );
+    if ( "Fresnel_Function" == function )
+    {
+        Approximate( "the fresnel term is that of a surface facing the camera" );
+        out = zero;
+        return true;
+    }
+    if ( "Blend_LinearBurn" == function || "Blend_ColorBurn" == function )
+    {
+        if ( !CallInput( frame, call, "Base", zero, a ) || !CallInput( frame, call, "Blend", zero, b ) )
+            return false;
+        out.count = CountOf( a, b );
+        for ( UInt32 i=0; i<out.count; ++i )
+            out.v[ i ] = "Blend_LinearBurn" == function ? Saturate( a.Get( i ) + b.Get( i ) - 1.0f ) : Saturate( 1.0f - ( 1.0f - a.Get( i ) ) / ( b.Get( i ) > 1e-4f ? b.Get( i ) : 1e-4f ) );
+        return true;
+    }
+    if ( "3ColorBlend" == function )
+    {
+        SValue third;
+        if ( !CallInput( frame, call, "A", zero, a ) || !CallInput( frame, call, "B", zero, b ) || !CallInput( frame, call, "C", zero, third ) || !CallInput( frame, call, "Alpha", zero, t ) )
+            return false;
+        const Float32 alpha = t.Get( 0 );
+        out = alpha < 0.5f ? Lerp( a, b, SValue::Scalar( alpha * 2.0f ) ) : Lerp( b, third, SValue::Scalar( alpha * 2.0f - 1.0f ) );
+        return true;
+    }
+    if ( "Motion_4WayChaos" == function )
+    {
+        // four pans of a texture, averaged; at time 0 they all sample the coordinate
+        SValue texture;
+        if ( !CallInput( frame, call, "Texture", zero, texture ) || !CallInput( frame, call, "Coordinates", uv, a ) )
+            return false;
+        Approximate( "the chaos motion of a texture stands still" );
+        return Sample( texture.texture, a, out );
+    }
+    if ( "FlipBook" == function )
+    {
+        // a frame of a sheet of rows x columns, left to right and top to bottom, picked by the phase 0..1
+        SValue texture, phase, rows, columns;
+        if ( !CallInputLike( frame, call, "texture", zero, texture ) || !CallInputLike( frame, call, "uv", uv, a ) ||
+             !CallInputLike( frame, call, "phase", zero, phase ) || !CallInputLike( frame, call, "rows", SValue::Scalar( 8.0f ), rows ) ||
+             !CallInputLike( frame, call, "columns", SValue::Scalar( 8.0f ), columns ) )
+            return false;
+        if ( texture.texture.IsNULLOrEmpty() )
+            return Fail( "a flipbook without a texture" );
+        const Int32 rowCount = rows.Get( 0 ) >= 1.0f ? (Int32) rows.Get( 0 ) : 1;
+        const Int32 columnCount = columns.Get( 0 ) >= 1.0f ? (Int32) columns.Get( 0 ) : 1;
+        const Int32 frames = rowCount * columnCount;
+        const Float32 p = phase.Get( 0 ) - floorf( phase.Get( 0 ) );
+        Int32 index = (Int32) floorf( p * (Float32) frames );
+        index = index < 0 ? 0 : ( index >= frames ? frames - 1 : index );
+        if ( frames > 1 )
+            Approximate( "the flipbook function draws the frame of its phase at time 0" );
+        const Float32 cu = a.Get( 0 );
+        const Float32 cv = a.count > 1 ? a.v[ 1 ] : cu;
+        const Float32 inFrame[ 2 ] = { ( (Float32) ( index % columnCount ) + ( cu - floorf( cu ) ) ) / (Float32) columnCount,
+                                       ( (Float32) ( index / columnCount ) + ( cv - floorf( cv ) ) ) / (Float32) rowCount };
+        SValue sample;
+        if ( !Sample( texture.texture, SValue::Vector( inFrame, 2 ), sample ) )
+            return false;
+        const CORE::CString lower = output.Lowercase();
+        static const char* const channels[] = { "r", "g", "b", "a" };
+        for ( UInt32 i=0; i<4; ++i )
+            if ( lower == channels[ i ] )
+            {
+                out = SValue::Scalar( sample.Get( i ) );
+                return true;
+            }
+        out = sample;
+        if ( "rgb" == lower && out.count > 3 )
+            out.count = 3;
+        return true;
+    }
+    if ( "CameraOffset" == function )
+        return Fail( "the camera offset of the vertices" );
+    return Fail( "the engine material function " + function );
+}
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      NAMESPACE                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+}; /* namespace UNREAL */
+}; /* namespace ASSETPLUGIN */
+}; /* namespace GUCEF */
+
+/*-------------------------------------------------------------------------*/

@@ -360,7 +360,7 @@ CUnrealMetaHumanCharacter::Read( CUnrealPackage& package, UInt32 exportIndex )
         if ( !bulk.Read( reader, package.GetVersions() ) )
             break;
         SRecord record;
-        bulk.ToReference( trailer, record.payload );
+        bulk.ToReference( trailer, package.GetSource().GetSize(), record.payload );
         if ( record.payload.IsReadable() )
         {
             // the header of the compressed buffer tells how the payload is stored; a stored one is a PNG file

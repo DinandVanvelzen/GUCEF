@@ -137,6 +137,10 @@ CPackGroupVocabulary::GetGroupOfKind( EAssetKind kind )
         case ASSETKIND_SCENE:       return Scenes;
         case ASSETKIND_ANIMATION:   return Animations;
         case ASSETKIND_PARTICLE:    return VisualEffects;
+        case ASSETKIND_EFFECT:      return VisualEffects;
+        case ASSETKIND_SOCKETS:     return VisualEffects;
+        case ASSETKIND_SPECIAL_EFFECT: return VisualEffects;
+        case ASSETKIND_AUDIO_EFFECT: return Audio;
         case ASSETKIND_MATERIAL:    return Materials;
         case ASSETKIND_TEXTURE:     return Textures;
         case ASSETKIND_IMAGE:       return Textures;

@@ -197,6 +197,30 @@ CConversionSidecar::Build( const CAssetScene& scene                     ,
         }
     }
 
+    if ( !scene.audioEffects.empty() )
+    {
+        CORE::CDataNode* sounds = sidecar.AddChild( "audioEffects", GUCEF_DATATYPE_ARRAY );
+        for ( size_t a=0; a<scene.audioEffects.size(); ++a )
+        {
+            // the definition only writes with an id; the cooker sets the final one
+            CAssetAudioEffect effect = scene.audioEffects[ a ];
+            if ( effect.definition.id.IsNULLOrEmpty() )
+                effect.definition.id = effect.name.IsNULLOrEmpty() ? "audio" + CORE::UInt32ToString( (UInt32) a ) : effect.name;
+            effect.Serialize( *sounds->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
+        }
+    }
+
+    if ( !scene.soundEmitters.empty() )
+    {
+        CORE::CDataNode* emitters = sidecar.AddChild( "soundEmitters", GUCEF_DATATYPE_ARRAY );
+        for ( size_t e=0; e<scene.soundEmitters.size(); ++e )
+        {
+            CORE::CDataNode* entry = emitters->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+            scene.soundEmitters[ e ].Serialize( *entry );
+            entry->SetAttribute( "nodeName", NodeName( scene, scene.soundEmitters[ e ].node ) );
+        }
+    }
+
     if ( !scene.hiddenFaceSets.empty() )
     {
         // the outfits whose faces of the body are hidden while they are worn; each submesh names its sets in the glTF extras
@@ -310,6 +334,46 @@ CConversionSidecar::ReadParticleSystems( const CORE::CDataNode& sidecar         
             ok = false;
         systems.push_back( system );
         nodes.push_back( entry->GetAttributeValueOrChildValueByName( "nodeIndex" ).AsInt32( -1 ) );
+    }
+    return ok;
+}
+
+bool
+CConversionSidecar::ReadAudioEffects( const CORE::CDataNode& sidecar, CAssetAudioEffect::TAudioEffectVector& effects )
+{GUCEF_TRACE;
+
+    effects.clear();
+    const CORE::CDataNode* list = sidecar.FindChild( "audioEffects" );
+    if ( GUCEF_NULL == list )
+        return true;
+    bool ok = true;
+    for ( const CORE::CDataNode* entry = list->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
+    {
+        CAssetAudioEffect effect;
+        if ( !effect.Deserialize( *entry ) )
+            ok = false;
+        effects.push_back( effect );
+    }
+    return ok;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CConversionSidecar::ReadSoundEmitters( const CORE::CDataNode& sidecar, CAssetSoundEmitter::TSoundEmitterVector& emitters )
+{GUCEF_TRACE;
+
+    emitters.clear();
+    const CORE::CDataNode* list = sidecar.FindChild( "soundEmitters" );
+    if ( GUCEF_NULL == list )
+        return true;
+    bool ok = true;
+    for ( const CORE::CDataNode* entry = list->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
+    {
+        CAssetSoundEmitter emitter;
+        if ( !emitter.Deserialize( *entry ) )
+            ok = false;
+        emitters.push_back( emitter );
     }
     return ok;
 }

@@ -66,6 +66,7 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealCustomVersionIds
     static CUnrealGuid AnimationObjectVersion( void ) { return CUnrealGuid( 0xAF43A65D, 0x7FD34947, 0x98733E8E, 0xD9C1BB05 ); }
     static CUnrealGuid AnimationPhysicsObjectVersion( void ) { return CUnrealGuid( 0x29E575DD, 0xE0A34627, 0x9D10D276, 0x232CDCEA ); }
     static CUnrealGuid CoreObjectVersion( void ) { return CUnrealGuid( 0x375EC13C, 0x06E448FB, 0xB50084F0, 0x262A717E ); }
+    static CUnrealGuid BlueprintsObjectVersion( void ) { return CUnrealGuid( 0xB0D832E4, 0x1F894F0D, 0xACCF7EB7, 0x36FD4AA2 ); }
     static CUnrealGuid NiagaraObjectVersion( void ) { return CUnrealGuid( 0xF2AED0AC, 0x9AFE416F, 0x8664AA7F, 0xFA26D6FC ); }
     static CUnrealGuid InstancedStructCustomVersion( void ) { return CUnrealGuid( 0xE21E1CAA, 0xAF47425E, 0x89BF6AD4, 0x4C44A8BB ); }
 

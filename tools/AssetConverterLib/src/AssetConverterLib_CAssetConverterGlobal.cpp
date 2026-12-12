@@ -52,6 +52,11 @@
 #define GUCEF_IMAGE_CIMAGEGLOBAL_H
 #endif /* GUCEF_IMAGE_CIMAGEGLOBAL_H ? */
 
+#ifndef GUCEF_AUDIO_CAUDIOGLOBAL_H
+#include "gucefAUDIO_CAudioGlobal.h"
+#define GUCEF_AUDIO_CAUDIOGLOBAL_H
+#endif /* GUCEF_AUDIO_CAUDIOGLOBAL_H ? */
+
 #ifndef GUCEF_MATH_CMATHGLOBAL_H
 #include "gucefMATH_CMathGlobal.h"
 #define GUCEF_MATH_CMATHGLOBAL_H
@@ -116,6 +121,8 @@ CAssetConverterGlobal::Instance( void )
         CORE::CCoreGlobal::Instance();
         VFS::CVfsGlobal::Instance();
         IMAGE::CImageGlobal::Instance();
+        // the audio codec registry and the plugin manager of the audio codec plugins, before plugins are loaded
+        AUDIO::CAudioGlobal::Instance();
         MATH::CMathGlobal::Instance();
         GEOMETRY::CGeometryGlobal::Instance();
         ANIMATION::CAnimationGlobal::Instance();

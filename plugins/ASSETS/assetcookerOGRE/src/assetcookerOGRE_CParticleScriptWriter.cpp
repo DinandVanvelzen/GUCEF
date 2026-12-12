@@ -67,6 +67,108 @@ namespace {
 typedef ASSETCONVERTER::CAssetParticleSystem TSystem;
 typedef ASSETCONVERTER::CAssetParticleCurve TCurve;
 
+/**
+ *  Whether the size over the lifetime is written as the curve of the GUCEF affector: when the line of Ogre's scaler
+ *  falls short, per axis, or for a quad that is not square (the scaler adds the same amount to both sides)
+ */
+bool
+UsesSizeCurve( const TSystem& system )
+{
+    if ( !system.sizeOverLifetimeEnabled )
+        return false;
+    Float32 intercept = 1.0f, slope = 0.0f, error = 0.0f;
+    system.sizeOverLifetime.GetLinearFit( intercept, slope, error );
+    const Float32 peak = (Float32) fabs( system.sizeOverLifetime.GetMaximum() );
+    return error > 0.05f * ( peak > 0.0f ? peak : 1.0f ) || system.sizeOverLifetimeSeparate ||
+           ( 0.0f != slope && system.renderer.quadSize[ 0 ] != system.renderer.quadSize[ 1 ] );
+}
+
+/** An even grid over the normalised age with 'count' steps */
+GUCEF::vector< Float32 >
+AgeGrid( UInt32 count )
+{
+    GUCEF::vector< Float32 > times;
+    for ( UInt32 i=0; i<=count; ++i )
+        times.push_back( (Float32) i / (Float32) count );
+    return times;
+}
+
+/**
+ *  Reduces rows of 'width' values sampled at 'times' to the keys of a piecewise linear curve: the ends, then the
+ *  sample with the largest error, until every sample is within 'tolerance' or 'maxKeys' are used. The keys are
+ *  written as "t v0 v1 ..." groups. Returns the largest remaining error.
+ */
+Float32
+ReduceKeys( const GUCEF::vector< Float32 >& times, const GUCEF::vector< Float32 >& values, UInt32 width, Float32 tolerance, UInt32 maxKeys, CORE::CString& keys )
+{
+    GUCEF::vector< size_t > chosen;
+    chosen.push_back( 0 );
+    if ( times.size() > 1 )
+        chosen.push_back( times.size() - 1 );
+    Float32 worst = 0.0f;
+    while ( true )
+    {
+        worst = 0.0f;
+        size_t worstIndex = 0;
+        for ( size_t s=0; s<times.size(); ++s )
+        {
+            size_t a = 0;
+            while ( a+1 < chosen.size() && times[ chosen[ a+1 ] ] <= times[ s ] )
+                ++a;
+            const size_t b = a+1 < chosen.size() ? a+1 : a;
+            const Float32 t0 = times[ chosen[ a ] ];
+            const Float32 t1 = times[ chosen[ b ] ];
+            const Float32 f = t1 > t0 ? ( times[ s ] - t0 ) / ( t1 - t0 ) : 0.0f;
+            for ( UInt32 c=0; c<width; ++c )
+            {
+                const Float32 v0 = values[ chosen[ a ] * width + c ];
+                const Float32 v1 = values[ chosen[ b ] * width + c ];
+                const Float32 error = (Float32) fabs( v0 + ( v1 - v0 ) * f - values[ s * width + c ] );
+                if ( error > worst )
+                {
+                    worst = error;
+                    worstIndex = s;
+                }
+            }
+        }
+        if ( worst <= tolerance || chosen.size() >= maxKeys )
+            break;
+        chosen.push_back( worstIndex );
+        std::sort( chosen.begin(), chosen.end() );
+    }
+    keys = CORE::CString::Empty;
+    for ( size_t k=0; k<chosen.size(); ++k )
+    {
+        keys += ( 0 == k ? "" : " " ) + CParticleScriptWriter::FormatNumber( times[ chosen[ k ] ] );
+        for ( UInt32 c=0; c<width; ++c )
+            keys += " " + CParticleScriptWriter::FormatNumber( values[ chosen[ k ] * width + c ] );
+    }
+    return worst;
+}
+
+/** The colour terms over the normalised age without the start colour: the tint, colour, alpha and emission over the lifetime */
+void
+SampleLifeColour( const TSystem& system, Float32 time, Float32 rgba[ 4 ] )
+{
+    for ( UInt32 i=0; i<4; ++i )
+        rgba[ i ] = system.renderer.tint[ i ];
+    if ( system.colourOverLifetimeEnabled )
+    {
+        Float32 colour[ 4 ];
+        system.colourOverLifetime.GetAverageAt( time, colour );
+        for ( UInt32 i=0; i<4; ++i )
+            rgba[ i ] *= colour[ i ];
+    }
+    if ( system.alphaOverLifetimeEnabled )
+        rgba[ 3 ] *= system.alphaOverLifetime.GetAverageAt( time );
+    if ( system.emissionOverLifetimeEnabled )
+    {
+        const Float32 brightening = 1.0f + system.emissionOverLifetime.GetAverageAt( time );
+        for ( UInt32 i=0; i<3; ++i )
+            rgba[ i ] *= brightening;
+    }
+}
+
 Float32
 Length( const Float32 v[ 3 ] )
 {
@@ -179,6 +281,7 @@ CParticleScriptWriter::CParticleScriptWriter( const ASSETCONVERTER::CAssetScene&
     , m_subject()
     , m_count( 0 )
     , m_colourAffector( false )
+    , m_colourCurve( false )
 {GUCEF_TRACE;
 
 }
@@ -252,23 +355,9 @@ CParticleScriptWriter::SampleColour( const TSystem& system, Float32 time, Float3
 
     Float32 start[ 4 ];
     system.startColour.GetAverageAt( 0.0f, start );
+    SampleLifeColour( system, time, rgba );
     for ( UInt32 i=0; i<4; ++i )
-        rgba[ i ] = start[ i ] * system.renderer.tint[ i ];
-    if ( system.colourOverLifetimeEnabled )
-    {
-        Float32 colour[ 4 ];
-        system.colourOverLifetime.GetAverageAt( time, colour );
-        for ( UInt32 i=0; i<4; ++i )
-            rgba[ i ] *= colour[ i ];
-    }
-    if ( system.alphaOverLifetimeEnabled )
-        rgba[ 3 ] *= system.alphaOverLifetime.GetAverageAt( time );
-    if ( system.emissionOverLifetimeEnabled )
-    {
-        const Float32 brightening = 1.0f + system.emissionOverLifetime.GetAverageAt( time );
-        for ( UInt32 i=0; i<3; ++i )
-            rgba[ i ] *= brightening;
-    }
+        rgba[ i ] *= start[ i ];
 }
 
 /*-------------------------------------------------------------------------*/
@@ -349,10 +438,11 @@ CParticleScriptWriter::WriteRenderer( const TSystem& system, Float32 speed, Floa
 
     const TSystem::SRenderer& renderer = system.renderer;
 
-    // the size: the quad times the mean start size times the intercept of the size curve's line
+    // the size: the quad times the mean start size times the intercept of the size curve's line; the curve of the
+    // GUCEF affector holds the whole size over the lifetime as factors of the quad times the mean start size
     const Float32 meanSize = system.startSize.GetAverage();
     Float32 factor = 1.0f;
-    if ( system.sizeOverLifetimeEnabled )
+    if ( system.sizeOverLifetimeEnabled && !UsesSizeCurve( system ) )
     {
         Float32 intercept = 1.0f, slope = 0.0f, error = 0.0f;
         system.sizeOverLifetime.GetLinearFit( intercept, slope, error );
@@ -415,6 +505,17 @@ CParticleScriptWriter::WriteRenderer( const TSystem& system, Float32 speed, Floa
             break;
     }
 
+    if ( ASSETCONVERTER::PARTICLERENDER_RIBBON == renderer.mode )
+    {
+        // one strip through the particles, youngest first, with the renderer of the GUCEF plugin
+        Line( 1, "renderer gucef_ribbon" );
+        Line( 1, "uv_mode age" );
+        if ( system.textureSheet.enabled && system.textureSheet.tilesX * system.textureSheet.tilesY > 1 )
+            Approximated( "the sprite sheet of a ribbon is drawn whole along the ribbon" );
+        if ( rotation )
+            Approximated( "the rotation of the particles does not turn a ribbon" );
+        return;
+    }
     Line( 1, "renderer billboard" );
     Line( 1, "billboard_type " + type );
     if ( ASSETCONVERTER::PARTICLERENDER_VERTICAL == renderer.mode )
@@ -799,7 +900,45 @@ CParticleScriptWriter::WriteAffectors( const TSystem& system, Float32 speed, Flo
         Line( 1, "}" );
     }
 
-    // the colour over the lifetime
+    // the colour over the lifetime: the curve of the GUCEF affector when Ogre's six clamped stages fall short or
+    // the start colour is random, otherwise Ogre's interpolator
+    if ( m_colourCurve )
+    {
+        const GUCEF::vector< Float32 > times = AgeGrid( 64 );
+        GUCEF::vector< Float32 > values;
+        for ( size_t s=0; s<times.size(); ++s )
+        {
+            Float32 rgba[ 4 ];
+            SampleLifeColour( system, times[ s ], rgba );
+            // linear per factor: the power of the sRGB curve is multiplicative, so the product stays linear
+            for ( UInt32 i=0; i<3; ++i )
+                rgba[ i ] = SrgbToLinear( rgba[ i ] );
+            values.insert( values.end(), rgba, rgba + 4 );
+        }
+        CORE::CString keys;
+        ReduceKeys( times, values, 4, 1.0f / 255.0f, 32, keys );
+        Float32 low[ 4 ], high[ 4 ];
+        system.startColour.Evaluate( 0.0f, 0.0f, low );
+        system.startColour.Evaluate( 0.0f, 1.0f, high );
+        if ( ASSETCONVERTER::PARTICLECOLOUR_RANDOMFROMGRADIENT == system.startColour.mode )
+        {
+            system.startColour.gradientMax.Evaluate( 0.0f, low );
+            system.startColour.gradientMax.Evaluate( 1.0f, high );
+            Approximated( "a start colour picked from a gradient is random between the gradient's ends" );
+        }
+        for ( UInt32 i=0; i<3; ++i )
+        {
+            low[ i ] = SrgbToLinear( low[ i ] );
+            high[ i ] = SrgbToLinear( high[ i ] );
+        }
+        Line( 1, "affector GucefColourCurve" );
+        Line( 1, "{" );
+        Line( 2, "keys " + keys );
+        Line( 2, "random_min " + FormatNumber( low[ 0 ] ) + " " + FormatNumber( low[ 1 ] ) + " " + FormatNumber( low[ 2 ] ) + " " + FormatNumber( low[ 3 ] ) );
+        Line( 2, "random_max " + FormatNumber( high[ 0 ] ) + " " + FormatNumber( high[ 1 ] ) + " " + FormatNumber( high[ 2 ] ) + " " + FormatNumber( high[ 3 ] ) );
+        Line( 1, "}" );
+    }
+    else
     if ( m_colourAffector )
     {
         TColourStageVector stages;
@@ -823,6 +962,27 @@ CParticleScriptWriter::WriteAffectors( const TSystem& system, Float32 speed, Flo
     const Float32 maxSize = system.startSize.GetMaximum();
     const Float32 meanSize = system.startSize.GetAverage();
     Float32 rate = 0.0f;
+    const bool sizeCurve = UsesSizeCurve( system );
+    if ( sizeCurve )
+    {
+        const GUCEF::vector< Float32 > times = AgeGrid( 64 );
+        GUCEF::vector< Float32 > values;
+        for ( size_t s=0; s<times.size(); ++s )
+        {
+            values.push_back( system.sizeOverLifetime.GetAverageAt( times[ s ] ) );
+            values.push_back( system.sizeOverLifetimeSeparate ? system.sizeOverLifetimeY.GetAverageAt( times[ s ] ) : values.back() );
+        }
+        CORE::CString keys;
+        const Float32 peak = (Float32) fabs( system.sizeOverLifetime.GetMaximum() );
+        ReduceKeys( times, values, 2, 0.01f * ( peak > 0.0f ? peak : 1.0f ), 32, keys );
+        Line( 1, "affector GucefSizeCurve" );
+        Line( 1, "{" );
+        Line( 2, "keys " + keys );
+        if ( meanSize > 0.0f && minSize != maxSize )
+            Line( 2, "scale_range " + FormatNumber( minSize / meanSize ) + " " + FormatNumber( maxSize / meanSize ) );
+        Line( 1, "}" );
+    }
+    else
     if ( system.sizeOverLifetimeEnabled )
     {
         Float32 intercept = 1.0f, slope = 0.0f, error = 0.0f;
@@ -841,7 +1001,7 @@ CParticleScriptWriter::WriteAffectors( const TSystem& system, Float32 speed, Flo
     if ( system.startSize3D )
         Approximated( "the 3D start size is the size of X" );
     const bool range = meanSize > 0.0f && ( minSize != maxSize );
-    if ( range || 0.0f != rate )
+    if ( !sizeCurve && ( range || 0.0f != rate ) )
     {
         Line( 1, "affector Scaler" );
         Line( 1, "{" );
@@ -880,6 +1040,84 @@ CParticleScriptWriter::WriteAffectors( const TSystem& system, Float32 speed, Flo
         Line( 1, "}" );
     }
 
+    // drag, damping and the speed limit: the drag of the GUCEF affector, a curve over the age when the drag varies
+    const Float32 meanStartSpeed = 0.5f * ( system.startSpeed.GetMinimum() + system.startSpeed.GetMaximum() ) * speed;
+    Float32 dampingDrag = 0.0f;
+    if ( !system.damping.IsZero() )
+    {
+        // a constant deceleration as the exponential drag that loses as much at the mean start speed
+        if ( meanStartSpeed > 0.0f )
+            dampingDrag = system.damping.GetAverage() * speed * speed / meanStartSpeed;
+        Approximated( "the damping of the velocity is a drag that loses as much at the mean start speed" );
+    }
+    Float32 drag = system.drag.GetAverage() * speed + dampingDrag;
+    CORE::CString dragKeys;
+    if ( !system.drag.IsZero() && !system.drag.IsConstant() )
+    {
+        const GUCEF::vector< Float32 > times = AgeGrid( 64 );
+        GUCEF::vector< Float32 > values;
+        Float32 peak = 0.0f;
+        for ( size_t s=0; s<times.size(); ++s )
+        {
+            values.push_back( system.drag.GetAverageAt( times[ s ] ) * speed + dampingDrag );
+            peak = (Float32) fabs( values.back() ) > peak ? (Float32) fabs( values.back() ) : peak;
+        }
+        const Float32 error = ReduceKeys( times, values, 1, 0.01f * ( peak > 0.0f ? peak : 1.0f ), 32, dragKeys );
+        if ( error > 0.05f * ( peak > 0.0f ? peak : 1.0f ) )
+            Approximated( "the drag over the lifetime is reduced to 32 keys (largest difference " + FormatNumber( error ) + ")" );
+    }
+    const Float32 speedLimit = system.limitSpeed ? system.speedLimit.GetAverage() * speed : 0.0f;
+    if ( system.limitSpeed )
+    {
+        if ( !system.speedLimit.IsConstant() )
+            Approximated( "the velocity limit that varies is its mean" );
+        if ( system.speedLimitDampen > 0.0f && system.speedLimitDampen < 1.0f )
+            Approximated( "the velocity limit holds at once, not by its dampening" );
+    }
+    // the quadratic drag keeps its coefficient under the simulation speed: speeds and 1/time scale alike
+    const Float32 quadratic = system.quadraticDrag > 0.0f ? system.quadraticDrag : 0.0f;
+    if ( drag > 0.0f || speedLimit > 0.0f || !dragKeys.IsNULLOrEmpty() || quadratic > 0.0f )
+    {
+        Line( 1, "affector GucefDrag" );
+        Line( 1, "{" );
+        Line( 2, "drag " + FormatNumber( drag ) );
+        if ( !dragKeys.IsNULLOrEmpty() )
+            Line( 2, "keys " + dragKeys );
+        if ( quadratic > 0.0f )
+            Line( 2, "quadratic " + FormatNumber( quadratic ) );
+        if ( speedLimit > 0.0f )
+            Line( 2, "speed_limit " + FormatNumber( speedLimit ) );
+        Line( 1, "}" );
+    }
+
+    // the wind: the velocity moves to the wind's, in the simulation space
+    if ( system.windResponse > 0.0f )
+    {
+        if ( ASSETCONVERTER::PARTICLESPACE_LOCAL == system.simulationSpace && Length( system.windVelocity ) > 0.0f )
+            Approximated( "the wind of a system that simulates in its own space turns with the node" );
+        const Float32 wind[ 3 ] = { system.windVelocity[ 0 ] * speed, system.windVelocity[ 1 ] * speed, system.windVelocity[ 2 ] * speed };
+        Line( 1, "affector GucefWind" );
+        Line( 1, "{" );
+        Line( 2, "velocity " + Vector( wind ) );
+        Line( 2, "response " + FormatNumber( system.windResponse * speed ) );
+        Line( 1, "}" );
+    }
+
+    // the radial and tangential acceleration: the vortex of the GUCEF affector around the up axis of the system
+    if ( !system.radialAcceleration.IsZero() || !system.tangentialAcceleration.IsZero() )
+    {
+        if ( !system.radialAcceleration.IsConstant() || !system.tangentialAcceleration.IsConstant() )
+            Approximated( "the radial and tangential acceleration that vary are their means" );
+        if ( !system.radialAcceleration.IsZero() )
+            Approximated( "the radial acceleration is away from the up axis through the system, not from its origin" );
+        Line( 1, "affector GucefVortex" );
+        Line( 1, "{" );
+        Line( 2, "axis 0 1 0" );
+        Line( 2, "tangential " + FormatNumber( system.tangentialAcceleration.GetAverage() * speed * speed ) );
+        Line( 2, "radial " + FormatNumber( system.radialAcceleration.GetAverage() * speed * speed ) );
+        Line( 1, "}" );
+    }
+
     // collision with planes
     if ( system.collision.enabled )
     {
@@ -900,7 +1138,7 @@ CParticleScriptWriter::WriteAffectors( const TSystem& system, Float32 speed, Flo
 
     // the sprite sheet
     const TSystem::STextureSheet& sheet = system.textureSheet;
-    if ( sheet.enabled && sheet.tilesX * sheet.tilesY > 1 )
+    if ( sheet.enabled && sheet.tilesX * sheet.tilesY > 1 && ASSETCONVERTER::PARTICLERENDER_RIBBON != system.renderer.mode )
     {
         const UInt32 frames = sheet.singleRow ? sheet.tilesX : sheet.tilesX * sheet.tilesY;
         UInt32 first = 0;
@@ -958,16 +1196,6 @@ CParticleScriptWriter::ReportUnsupported( const TSystem& system )
 
     if ( !system.linearAcceleration.IsZero() )
         Skipped( "the linear acceleration along the velocity has no counterpart in ParticleFX" );
-    if ( !system.radialAcceleration.IsZero() )
-        Skipped( "the radial acceleration has no counterpart in ParticleFX" );
-    if ( !system.tangentialAcceleration.IsZero() )
-        Skipped( "the tangential acceleration has no counterpart in ParticleFX" );
-    if ( !system.damping.IsZero() )
-        Skipped( "the damping of the velocity has no counterpart in ParticleFX" );
-    if ( system.limitSpeed )
-        Skipped( "the velocity limit and its dampening have no counterpart in ParticleFX" );
-    if ( !system.drag.IsZero() )
-        Skipped( "the drag has no counterpart in ParticleFX" );
     if ( !system.subEmitters.empty() )
         Skipped( "sub-emitters have no counterpart in ParticleFX (its emitted emitters share the system and its material)" );
     if ( system.trails.enabled )
@@ -1015,8 +1243,7 @@ CParticleScriptWriter::AddSystem( const CORE::CString& templateName, const CORE:
     TColourStageVector stages;
     Float32 error = 0.0f;
     m_colourAffector = system.renderer.useParticleColour && BuildColourStages( system, 6, stages, error );
-    if ( m_colourAffector && !system.startColour.IsConstant() )
-        Approximated( "a random start colour enters the colour over the lifetime as its mean" );
+    m_colourCurve = m_colourAffector && ( error > ColourTolerance || !system.startColour.IsConstant() );
 
     if ( 0 != m_count )
         Line( 0, "" );
@@ -1034,7 +1261,14 @@ CParticleScriptWriter::AddSystem( const CORE::CString& templateName, const CORE:
     Float32 width = 1.0f, height = 1.0f;
     WriteRenderer( system, speed, width, height );
 
-    // the size lines go before the renderer lines, at the place kept for them
+    // the size lines go before the renderer lines, at the place kept for them; Ogre takes no negative size (a source
+    // that mirrors a quad by a negative size draws it as large)
+    if ( width < 0.0f || height < 0.0f )
+    {
+        Approximated( "a negative particle size is drawn as its size (the quad is not mirrored)" );
+        width = (Float32) fabs( width );
+        height = (Float32) fabs( height );
+    }
     CORE::CString sizes = "    particle_width " + FormatNumber( width ) + "\n    particle_height " + FormatNumber( height ) + "\n";
     m_text = m_text.SubstrFromRange( 0, sizeLine ) + sizes + m_text.SubstrFromRange( sizeLine, m_text.Length() );
 

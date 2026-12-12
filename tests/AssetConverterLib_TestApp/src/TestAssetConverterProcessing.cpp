@@ -682,6 +682,13 @@ TestAssetKinds( void )
         ASSERT_TRUE( ASSETKIND_FONT == kinds.GetKindOfPath( "f.ttf" ) && ASSETKIND_DOCUMENT == kinds.GetKindOfPath( "readme.txt" ) && ASSETKIND_DATA == kinds.GetKindOfPath( "d.json" ) );
         ASSERT_TRUE( ASSETKIND_PACKAGE == kinds.GetKindOfPath( "a.zip" ) && ASSETKIND_PACKAGE == kinds.GetKindOfPath( "a.unitypackage" ) && ASSETKIND_PACKAGE == kinds.GetKindOfPath( "a.mhpkg" ) );
         ASSERT_TRUE( ASSETKIND_METADATA == kinds.GetKindOfPath( "a.png.meta" ) && ASSETKIND_METADATA == kinds.GetKindOfPath( "a.png.import" ) && ASSETKIND_METADATA == kinds.GetKindOfPath( "a.UEXP" ) );
+        // effect definitions and socket sets: the compound extension goes before the last one, nothing else changes
+        ASSERT_TRUE( ASSETKIND_EFFECT == kinds.GetKindOfPath( "fx/glow.gupvfx" ) && ASSETKIND_EFFECT == kinds.GetKindOfPath( "GLOW.GUPVFX" ) );
+        ASSERT_TRUE( ASSETKIND_SOCKETS == kinds.GetKindOfPath( "a.sockets.json" ) && ASSETKIND_SOCKETS == kinds.GetKindOfPath( "dir.d/A.Sockets.JSON" ) && ASSETKIND_DATA == kinds.GetKindOfPath( "sockets.json" ) );
+        ASSERT_TRUE( ASSETKIND_DATA == kinds.GetKindOfPath( "a.json" ) && ASSETKIND_DATA == kinds.GetKindOfPath( "a.rigmap.json" ) && ASSETKIND_DATA == kinds.GetKindOfPath( "a.bonemask.json" ) && ASSETKIND_DATA == kinds.GetKindOfPath( "a.sockets.xml.json" ) );
+        ASSERT_TRUE( ASSETKIND_EFFECT == kinds.GetKindOfExtension( "gupvfx" ) && ASSETKIND_SOCKETS == kinds.GetKindOfExtension( "sockets.json" ) );
+        ASSERT_TRUE( "effect" == CAssetKindRegistry::GetKindId( ASSETKIND_EFFECT ) && "sockets" == CAssetKindRegistry::GetKindId( ASSETKIND_SOCKETS ) );
+        ASSERT_TRUE( CPackGroupVocabulary::GetGroupOfKind( ASSETKIND_EFFECT ) == CPackGroupVocabulary::GetGroupOfKind( ASSETKIND_PARTICLE ) && CPackGroupVocabulary::GetGroupOfKind( ASSETKIND_SOCKETS ) == CPackGroupVocabulary::GetGroupOfKind( ASSETKIND_PARTICLE ) && CPackGroupVocabulary::GetGroupOfKind( ASSETKIND_DATA ) != CPackGroupVocabulary::GetGroupOfKind( ASSETKIND_SOCKETS ) );
         ASSERT_TRUE( ASSETKIND_OTHER == kinds.GetKindOfPath( "a.unknownext" ) && ASSETKIND_OTHER == kinds.GetKindOfPath( "noextension" ) && ASSETKIND_OTHER == kinds.GetKindOfPath( "folder.fbx/inside" ) && ASSETKIND_OTHER == kinds.GetKindOfPath( "" ) && ASSETKIND_OTHER == kinds.GetKindOfPath( "dot." ) );
 
         ASSERT_TRUE( "Image" == CAssetKindRegistry::GetKindName( ASSETKIND_IMAGE ) && "Texture" == CAssetKindRegistry::GetKindName( ASSETKIND_TEXTURE ) && "Other" == CAssetKindRegistry::GetKindName( ASSETKIND_OTHER ) );

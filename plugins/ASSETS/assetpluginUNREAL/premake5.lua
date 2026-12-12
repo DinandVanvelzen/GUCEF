@@ -39,10 +39,10 @@ configuration( {} )
 kind( "SharedLib" )
 
 configuration( {} )
-links( { "AssetConverterLib", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 configuration( {} )
-links( { "AssetConverterLib", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 
 configuration( {} )
@@ -71,12 +71,15 @@ files( {
   "include/assetpluginUNREAL_CUnrealCustomVersion.h",
   "include/assetpluginUNREAL_CUnrealCustomVersionIds.h",
   "include/assetpluginUNREAL_CUnrealDeltaTextureDecoder.h",
+  "include/assetpluginUNREAL_CUnrealEdGraphPins.h",
   "include/assetpluginUNREAL_CUnrealEditorBulkData.h",
   "include/assetpluginUNREAL_CUnrealGuid.h",
   "include/assetpluginUNREAL_CUnrealHiddenFaceMap.h",
   "include/assetpluginUNREAL_CUnrealImporter.h",
   "include/assetpluginUNREAL_CUnrealLegacyBulkData.h",
   "include/assetpluginUNREAL_CUnrealLegacyPayloadReader.h",
+  "include/assetpluginUNREAL_CUnrealMaterialGraph.h",
+  "include/assetpluginUNREAL_CUnrealMaterialGraphEvaluator.h",
   "include/assetpluginUNREAL_CUnrealMaterialImporter.h",
   "include/assetpluginUNREAL_CUnrealMaterialInstanceReader.h",
   "include/assetpluginUNREAL_CUnrealMaterialMapper.h",
@@ -85,6 +88,11 @@ files( {
   "include/assetpluginUNREAL_CUnrealMetaHumanTextures.h",
   "include/assetpluginUNREAL_CUnrealNameTable.h",
   "include/assetpluginUNREAL_CUnrealNativeStructs.h",
+  "include/assetpluginUNREAL_CUnrealNiagaraEmitterReader.h",
+  "include/assetpluginUNREAL_CUnrealNiagaraGraph.h",
+  "include/assetpluginUNREAL_CUnrealNiagaraParameterStore.h",
+  "include/assetpluginUNREAL_CUnrealNiagaraSystemConverter.h",
+  "include/assetpluginUNREAL_CUnrealNiagaraValue.h",
   "include/assetpluginUNREAL_CUnrealObjectExport.h",
   "include/assetpluginUNREAL_CUnrealObjectImport.h",
   "include/assetpluginUNREAL_CUnrealObjectPathResolver.h",
@@ -95,6 +103,7 @@ files( {
   "include/assetpluginUNREAL_CUnrealPackageSource.h",
   "include/assetpluginUNREAL_CUnrealPackageSummary.h",
   "include/assetpluginUNREAL_CUnrealPackageTrailer.h",
+  "include/assetpluginUNREAL_CUnrealParticleMaterialBaker.h",
   "include/assetpluginUNREAL_CUnrealPayloadReference.h",
   "include/assetpluginUNREAL_CUnrealPayloadTocEntry.h",
   "include/assetpluginUNREAL_CUnrealPngWriter.h",
@@ -110,6 +119,8 @@ files( {
   "include/assetpluginUNREAL_CUnrealSkeletalMeshReader.h",
   "include/assetpluginUNREAL_CUnrealSkeletonReader.h",
   "include/assetpluginUNREAL_CUnrealSoftObjectPath.h",
+  "include/assetpluginUNREAL_CUnrealSoundCueConverter.h",
+  "include/assetpluginUNREAL_CUnrealSoundWaveReader.h",
   "include/assetpluginUNREAL_CUnrealStaticMesh.h",
   "include/assetpluginUNREAL_CUnrealStaticMeshConverter.h",
   "include/assetpluginUNREAL_CUnrealStaticMeshReader.h",
@@ -138,12 +149,15 @@ files( {
   "src/assetpluginUNREAL_CUnrealCustomVersion.cpp",
   "src/assetpluginUNREAL_CUnrealCustomVersionIds.cpp",
   "src/assetpluginUNREAL_CUnrealDeltaTextureDecoder.cpp",
+  "src/assetpluginUNREAL_CUnrealEdGraphPins.cpp",
   "src/assetpluginUNREAL_CUnrealEditorBulkData.cpp",
   "src/assetpluginUNREAL_CUnrealGuid.cpp",
   "src/assetpluginUNREAL_CUnrealHiddenFaceMap.cpp",
   "src/assetpluginUNREAL_CUnrealImporter.cpp",
   "src/assetpluginUNREAL_CUnrealLegacyBulkData.cpp",
   "src/assetpluginUNREAL_CUnrealLegacyPayloadReader.cpp",
+  "src/assetpluginUNREAL_CUnrealMaterialGraph.cpp",
+  "src/assetpluginUNREAL_CUnrealMaterialGraphEvaluator.cpp",
   "src/assetpluginUNREAL_CUnrealMaterialImporter.cpp",
   "src/assetpluginUNREAL_CUnrealMaterialInstanceReader.cpp",
   "src/assetpluginUNREAL_CUnrealMaterialMapper.cpp",
@@ -152,6 +166,11 @@ files( {
   "src/assetpluginUNREAL_CUnrealMetaHumanTextures.cpp",
   "src/assetpluginUNREAL_CUnrealNameTable.cpp",
   "src/assetpluginUNREAL_CUnrealNativeStructs.cpp",
+  "src/assetpluginUNREAL_CUnrealNiagaraEmitterReader.cpp",
+  "src/assetpluginUNREAL_CUnrealNiagaraGraph.cpp",
+  "src/assetpluginUNREAL_CUnrealNiagaraParameterStore.cpp",
+  "src/assetpluginUNREAL_CUnrealNiagaraSystemConverter.cpp",
+  "src/assetpluginUNREAL_CUnrealNiagaraValue.cpp",
   "src/assetpluginUNREAL_CUnrealObjectExport.cpp",
   "src/assetpluginUNREAL_CUnrealObjectImport.cpp",
   "src/assetpluginUNREAL_CUnrealObjectPathResolver.cpp",
@@ -162,6 +181,7 @@ files( {
   "src/assetpluginUNREAL_CUnrealPackageSource.cpp",
   "src/assetpluginUNREAL_CUnrealPackageSummary.cpp",
   "src/assetpluginUNREAL_CUnrealPackageTrailer.cpp",
+  "src/assetpluginUNREAL_CUnrealParticleMaterialBaker.cpp",
   "src/assetpluginUNREAL_CUnrealPayloadReference.cpp",
   "src/assetpluginUNREAL_CUnrealPayloadTocEntry.cpp",
   "src/assetpluginUNREAL_CUnrealPngWriter.cpp",
@@ -177,6 +197,8 @@ files( {
   "src/assetpluginUNREAL_CUnrealSkeletalMeshReader.cpp",
   "src/assetpluginUNREAL_CUnrealSkeletonReader.cpp",
   "src/assetpluginUNREAL_CUnrealSoftObjectPath.cpp",
+  "src/assetpluginUNREAL_CUnrealSoundCueConverter.cpp",
+  "src/assetpluginUNREAL_CUnrealSoundWaveReader.cpp",
   "src/assetpluginUNREAL_CUnrealStaticMesh.cpp",
   "src/assetpluginUNREAL_CUnrealStaticMeshConverter.cpp",
   "src/assetpluginUNREAL_CUnrealStaticMeshReader.cpp",
@@ -189,7 +211,7 @@ files( {
 
 
 configuration( {} )
-includedirs( { "../../../common/include", "../../../platform/gucefANIMATION/include", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefGEOMETRY/include", "../../../platform/gucefIMAGE/include", "../../../platform/gucefMATH/include", "../../../platform/gucefMATH/src", "../../../platform/gucefMT/include", "../../../platform/gucefVFS/include", "../../../tools/AssetConverterLib/include", "include" } )
+includedirs( { "../../../common/include", "../../../platform/gucefANIMATION/include", "../../../platform/gucefAUDIO/include", "../../../platform/gucefAUDIO/include/c_api", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefGEOMETRY/include", "../../../platform/gucefIMAGE/include", "../../../platform/gucefMATH/include", "../../../platform/gucefMATH/src", "../../../platform/gucefMT/include", "../../../platform/gucefVFS/include", "../../../tools/AssetConverterLib/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../../../platform/gucefCORE/include/android" } )

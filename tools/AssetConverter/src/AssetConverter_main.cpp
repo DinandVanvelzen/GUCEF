@@ -37,6 +37,11 @@
 #define GUCEF_IMAGE_CIMAGEGLOBAL_H
 #endif /* GUCEF_IMAGE_CIMAGEGLOBAL_H ? */
 
+#ifndef GUCEF_AUDIO_CAUDIOGLOBAL_H
+#include "gucefAUDIO_CAudioGlobal.h"
+#define GUCEF_AUDIO_CAUDIOGLOBAL_H
+#endif /* GUCEF_AUDIO_CAUDIOGLOBAL_H ? */
+
 #ifndef GUCEF_OSMAIN_H
 #include "gucef_osmain.h"
 #define GUCEF_OSMAIN_H
@@ -96,6 +101,7 @@ GUCEF_OSMAIN_BEGIN
     GUCEF::CORE::CCoreGlobal::Instance();
     GUCEF::VFS::CVfsGlobal::Instance();
     GUCEF::IMAGE::CImageGlobal::Instance();
+    GUCEF::AUDIO::CAudioGlobal::Instance();
     GUCEF::ASSETCONVERTER::CAssetConverterGlobal::Instance();
 
     // the console, as the GUCEF_CONSOLE_LOGGER environment variable allows

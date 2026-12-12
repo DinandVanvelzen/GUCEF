@@ -44,6 +44,7 @@
 #include "TestCookerOutputs.h"
 #include "TestCookerPipeline.h"
 #include "TestCookerParticles.h"
+#include "TestCookerAudio.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -103,6 +104,7 @@ GUCEF_OSMAIN_BEGIN
             PerformCookerMaterialsTests();
             PerformCookerOutputsTests();
             PerformCookerParticlesTests();
+            PerformCookerAudioTests();
             PerformCookerPipelineTests();
         }
         TearDownCookerTests();

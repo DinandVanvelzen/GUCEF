@@ -27,6 +27,7 @@
             <Dependency Name="Ogre.CommonInclude" />
             <Dependency Name="Ogre" />
             <Dependency Name="OgreMeshLodGenerator" />
+            <Dependency Name="gucefAUDIO" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefMT" />
@@ -40,6 +41,7 @@
             <Dependency Name="pluginglueOGRE" />
             <Dependency Name="Ogre" />
             <Dependency Name="OgreMeshLodGenerator" />
+            <Dependency Name="gucefAUDIO" />
         </Linker>
         <Preprocessor>
             <Define String="GUCEF_ASSETCOOKER_OGRE_BUILD_MODULE" />

@@ -100,6 +100,11 @@
 #define ASSETCONVERTERLIB_CASSETHIDDENFACESET_H
 #endif /* ASSETCONVERTERLIB_CASSETHIDDENFACESET_H ? */
 
+#ifndef ASSETCONVERTERLIB_CASSETSOUNDEMITTER_H
+#include "AssetConverterLib_CAssetSoundEmitter.h"
+#define ASSETCONVERTERLIB_CASSETSOUNDEMITTER_H
+#endif /* ASSETCONVERTERLIB_CASSETSOUNDEMITTER_H ? */
+
 #ifndef ASSETCONVERTERLIB_CASSETREFERENCE_H
 #include "AssetConverterLib_CAssetReference.h"
 #define ASSETCONVERTERLIB_CASSETREFERENCE_H
@@ -165,6 +170,8 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetScene
     TLodGroupVector lodGroups;
     TPrefabVector prefabs;
     TParticleSystemVector particleSystems;     /**< attached to nodes by CAssetNode::particleSystem */
+    CAssetAudioEffect::TAudioEffectVector audioEffects;        /**< the sounds of the asset */
+    CAssetSoundEmitter::TSoundEmitterVector soundEmitters;     /**< where and when the effect plays its audio effects */
     CAssetHiddenFaceSet::THiddenFaceSetVector hiddenFaceSets;  /**< the outfits whose faces of a body CAssetSubMesh::hiddenBy names, at most 32 */
     CORE::CString::StringVector dependencies;
     CAssetReference::TReferenceVector references;    /**< the relations the import resolved, targets as VFS paths */

@@ -87,6 +87,10 @@ MakeFullSystem( void )
     system.shape.boxSize[ 0 ] = 4.0f;
     system.shape.directionMode = PARTICLEDIRECTION_OUTWARD;
     system.gravity[ 1 ] = -9.81f;
+    system.quadraticDrag = 0.25f;
+    system.windVelocity[ 0 ] = 3.0f;
+    system.windResponse = 1.5f;
+    system.renderer.lightRadius = 2.5f;
     system.velocity.enabled = true;
     system.velocity.z = CAssetParticleCurve( 1.0f );
     CAssetParticleCurve::TKeyVector keys;
@@ -249,6 +253,8 @@ PerformAssetConverterParticleTests( void )
             ASSERT_TRUE( Near( 0.5f, rgba[ 1 ] ) );
             ASSERT_TRUE( PARTICLESHAPE_CONE == s.shape.type && Near( 30.0f, s.shape.angle ) && Near( 2.0f, s.shape.position[ 2 ] ) && Near( 4.0f, s.shape.boxSize[ 0 ] ) && PARTICLEDIRECTION_OUTWARD == s.shape.directionMode );
             ASSERT_TRUE( Near( -9.81f, s.gravity[ 1 ] ) && s.velocity.enabled && Near( 1.0f, s.velocity.z.GetAverage() ) );
+            ASSERT_TRUE( Near( 0.25f, s.quadraticDrag ) && Near( 3.0f, s.windVelocity[ 0 ] ) && Near( 1.5f, s.windResponse ) );
+            ASSERT_TRUE( Near( 2.5f, s.renderer.lightRadius ) );
             ASSERT_TRUE( s.sizeOverLifetimeEnabled && Near( 0.5f, s.sizeOverLifetime.Evaluate( 0.5f, 0.0f ) ) );
             ASSERT_TRUE( s.colourOverLifetimeEnabled && !s.colourOverLifetime.IsConstantOverTime() );
             ASSERT_TRUE( s.textureSheet.enabled && 4 == s.textureSheet.tilesX && 2 == s.textureSheet.tilesY );
@@ -346,10 +352,17 @@ PerformAssetConverterParticleTests( void )
         small.shape.radius = 200.0f;
         small.shape.boxSize[ 0 ] = 100.0f;
         small.gravity[ 1 ] = -981.0f;
+        small.windVelocity[ 0 ] = 800.0f;
+        small.quadraticDrag = 0.001f;
+        small.renderer.mode = PARTICLERENDER_LIGHT;
+        small.renderer.lightRadius = 300.0f;
         centimetres.particleSystems.push_back( small );
         ASSERT_TRUE( CAssetNormaliser::Normalise( centimetres, report ) );
         const CAssetParticleSystem& metres = centimetres.particleSystems[ 0 ];
         ASSERT_TRUE( Near( 0.5f, metres.startSize.GetAverage() ) && Near( 2.0f, metres.shape.radius ) && Near( 1.0f, metres.shape.boxSize[ 0 ] ) && Near( -9.81f, metres.gravity[ 1 ], 1e-3f ) );
+        // the wind is a velocity (8 m/s); the quadratic drag is per unit of length (0.001 per cm is 0.1 per m)
+        ASSERT_TRUE( Near( 8.0f, metres.windVelocity[ 0 ], 1e-3f ) && Near( 0.1f, metres.quadraticDrag, 1e-4f ) );
+        ASSERT_TRUE( PARTICLERENDER_LIGHT == metres.renderer.mode && Near( 3.0f, metres.renderer.lightRadius, 1e-3f ) );
     }
     catch ( ... )
     {

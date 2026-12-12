@@ -188,6 +188,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetParticleSystem
         bool lit;
         bool softParticles;
         TParticleSortMode sortMode;
+        Float32 lightRadius;            /**< PARTICLERENDER_LIGHT: how far the light of a particle reaches */
 
         SRenderer( void );
     };
@@ -264,6 +265,9 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetParticleSystem
     CAssetParticleCurve speedLimit;
     Float32 speedLimitDampen;
     CAssetParticleCurve drag;
+    Float32 quadraticDrag;          /**< the drag by the square of the speed: dv/dt = -quadraticDrag * |v| * v, per unit of length */
+    Float32 windVelocity[ 3 ];      /**< the velocity of the wind in the simulation space */
+    Float32 windResponse;           /**< how fast a velocity moves to the wind: by 1 - exp( -windResponse * dt ), per second; 0: no wind */
     bool sizeOverLifetimeEnabled;
     CAssetParticleCurve sizeOverLifetime;
     bool sizeOverLifetimeSeparate;

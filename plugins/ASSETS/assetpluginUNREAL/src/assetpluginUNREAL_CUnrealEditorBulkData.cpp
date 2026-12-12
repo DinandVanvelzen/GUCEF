@@ -16,7 +16,6 @@
  *  limitations under the License.
  */
 
-#include <stdio.h>
 #include <string.h>
 
 /*-------------------------------------------------------------------------//
@@ -55,6 +54,7 @@ CUnrealEditorBulkData::CUnrealEditorBulkData( void )
     : flags( 0 )
     , bulkDataId()
     , payloadSize( 0 )
+    , offsetInFile( -1 )
 {GUCEF_TRACE;
 
     memset( payloadId, 0, sizeof( payloadId ) );
@@ -76,13 +76,32 @@ CUnrealEditorBulkData::Read( CUnrealArchiveReader& reader, const CUnrealVersionC
     payloadSize = reader.ReadInt64();
     if ( !reader.HasError() && payloadSize < 0 )
         return reader.SetError( "Editor bulk data record with a negative payload size" );
+    offsetInFile = HasOffsetInFile( flags ) ? reader.ReadInt64() : -1;
     return !reader.HasError();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealEditorBulkData::HasOffsetInFile( UInt32 flags )
+{GUCEF_TRACE;
+
+    return 0 == ( flags & ( FLAG_IS_VIRTUALIZED | FLAG_STORED_IN_PACKAGE_TRAILER ) );
 }
 
 /*-------------------------------------------------------------------------*/
 
 void
 CUnrealEditorBulkData::ToReference( const CUnrealPackageTrailer* trailer, CUnrealPayloadReference& reference ) const
+{GUCEF_TRACE;
+
+    ToReference( trailer, 0, reference );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUnrealEditorBulkData::ToReference( const CUnrealPackageTrailer* trailer, UInt64 packageSize, CUnrealPayloadReference& reference ) const
 {GUCEF_TRACE;
 
     reference = CUnrealPayloadReference();
@@ -96,13 +115,32 @@ CUnrealEditorBulkData::ToReference( const CUnrealPackageTrailer* trailer, CUnrea
         return;
     }
     reference.kind = CUnrealPayloadReference::KIND_UNAVAILABLE;
+    if ( 0 != ( flags & FLAG_IS_VIRTUALIZED ) )
+    {
+        reference.reason = "The payload is virtualized: it is in the store of the project, outside the package";
+        return;
+    }
     if ( 0 == ( flags & FLAG_STORED_IN_PACKAGE_TRAILER ) )
     {
+        if ( 0 != ( flags & FLAG_HAS_PAYLOAD_SIDECAR_FILE ) )
         {
-            char hex[ 16 ];
-            sprintf( hex, "%X", (unsigned int) flags );
-            reference.reason = CORE::CString( "Payload is not stored in the package trailer (flags 0x" ) + hex + "); it is virtualized outside the package";
+            reference.reason = "The payload is in a sidecar file (.upayload) next to the package";
+            return;
         }
+        if ( 0 != ( flags & FLAG_REFERENCES_LEGACY_FILE ) )
+        {
+            reference.reason = "The payload is in the bulk data file of an older form of the package";
+            return;
+        }
+        // in the package itself: a compressed buffer at the offset of the record
+        if ( offsetInFile < 0 || 0 == packageSize || (UInt64) offsetInFile >= packageSize )
+        {
+            reference.reason = "The payload is in the package at offset " + CORE::Int64ToString( offsetInFile ) + ", which is not in the file";
+            return;
+        }
+        reference.kind = CUnrealPayloadReference::KIND_INLINE;
+        reference.offset = (UInt64) offsetInFile;
+        reference.storedSize = packageSize - (UInt64) offsetInFile;
         return;
     }
     if ( GUCEF_NULL == trailer )

@@ -334,6 +334,37 @@ PerformCookerMaterialsTests( void )
         ERRORHERE;
     }
     GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Pass-through: an effect definition and a socket set are copied as they are, the effect id is a script name of the pack, a second definition of an id is reported" )
+    try
+    {
+        MakeWorkFolder( "passthrough" );
+        const CORE::CString vfx = "{ \"format\": \"gupvfx\", \"id\": \"fx.glow\" }";
+        const CORE::CString sockets = "{ \"format\": \"gucsockets\", \"sockets\": [] }";
+        ASSERT_TRUE( WriteWorkText( "passthrough/inter/fx/glow.gupvfx", vfx ) && WriteWorkText( "passthrough/inter/fx/glow2.gupvfx", vfx ) && WriteWorkText( "passthrough/inter/fx/hero.sockets.json", sockets ) );
+        CCookSettings settings;
+        const char* const paths[ 3 ] = { "fx/glow.gupvfx", "fx/glow2.gupvfx", "fx/hero.sockets.json" };
+        for ( UInt32 i=0; i<3; ++i )
+        {
+            CCookSettings::SAsset asset;
+            asset.assetPath = paths[ i ];
+            asset.files.push_back( CORE::CString( "work/passthrough/inter/" ) + paths[ i ] );
+            settings.assets.push_back( asset );
+        }
+        CConversionReport passReport;
+        ASSERT_TRUE( CookIntermediate( "passthrough", settings, passReport ) );
+        ASSERT_FALSE( passReport.HasFailures() );
+        const CORE::CString out = GetProfileDir( "passthrough" ) + "/pack/fx";
+        ASSERT_TRUE( vfx == ReadVfsText( out + "/glow/glow.gupvfx" ) && sockets == ReadVfsText( out + "/hero/hero.sockets.json" ) );
+        const CORE::CString names = ReadVfsText( GetProfileDir( "passthrough" ) + "/pack/material-names.json" );
+        ASSERT_TRUE( names.HasSubstr( "fx.glow" ) >= 0 );
+        ASSERT_TRUE( ReportHas( passReport, REPORTITEM_WARNING, "the effect id fx.glow is defined by another asset" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
 }
 
 /*-------------------------------------------------------------------------*/

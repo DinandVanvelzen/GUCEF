@@ -199,7 +199,7 @@ CUnrealTextureReader::Read( CUnrealPackage& package, UInt32 exportIndex, STextur
             m_error = "The bulk data record of the source cannot be read: " + reader.GetError();
             return false;
         }
-        bulk.ToReference( package.HasTrailer() ? &package.GetTrailer() : GUCEF_NULL, out.payload );
+        bulk.ToReference( package.HasTrailer() ? &package.GetTrailer() : GUCEF_NULL, package.GetSource().GetSize(), out.payload );
     }
     else
     {
