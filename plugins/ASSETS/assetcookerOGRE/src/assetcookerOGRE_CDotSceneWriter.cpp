@@ -32,6 +32,7 @@
 #define ASSETCONVERTERLIB_CCANONICALJSON_H
 #endif /* ASSETCONVERTERLIB_CCANONICALJSON_H ? */
 
+#include "assetcookerOGRE_CCookedAssetNames.h"
 #include "assetcookerOGRE_CNodeAnimationSampler.h"
 #include "assetcookerOGRE_COutputNames.h"
 #include "assetcookerOGRE_CDotSceneWriter.h"
@@ -86,7 +87,17 @@ CDotSceneWriter::CDotSceneWriter( const ASSETCONVERTER::CAssetScene& scene, ASSE
     , m_report( report )
     , m_entities()
     , m_particles()
+    , m_nodeProperties()
     , m_excluded()
+    , m_sceneExcluded()
+    , m_hasEnvironment( false )
+    , m_environment()
+    , m_skyTextureName()
+    , m_lights()
+    , m_referencedMeshes( false )
+    , m_resourcePath()
+    , m_notMeshAssets()
+    , m_writingScene( false )
     , m_materialNames()
     , m_prefab( GUCEF_NULL )
     , m_text()
@@ -122,10 +133,83 @@ CDotSceneWriter::SetEntityProperty( UInt32 node, const CORE::CString& name, cons
 
 /*-------------------------------------------------------------------------*/
 
+void
+CDotSceneWriter::SetNodeProperty( UInt32 node, const CORE::CString& type, const CORE::CString& name, const CORE::CString& value )
+{GUCEF_TRACE;
+
+    m_nodeProperties[ node ].push_back( "<property" + Attribute( "type", type ) + Attribute( "name", name ) + Attribute( "data", value ) + " />" );
+}
+
+/*-------------------------------------------------------------------------*/
+
 void CDotSceneWriter::Exclude( UInt32 node ) { m_excluded.insert( node ); }
+void CDotSceneWriter::ExcludeFromScene( UInt32 node ) { m_sceneExcluded.insert( node ); }
 void CDotSceneWriter::SetMaterialNames( const CORE::CString::StringVector& materialNames ) { m_materialNames = materialNames; }
 const CORE::CString::StringVector& CDotSceneWriter::GetReferences( void ) const { return m_references; }
 const CDotSceneWriter::TNameMap& CDotSceneWriter::GetNodeNames( void ) const { return m_names; }
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDotSceneWriter::SetEnvironment( const ASSETCONVERTER::CAssetEnvironment& environment, const CORE::CString& skyTextureName )
+{GUCEF_TRACE;
+
+    m_hasEnvironment = !environment.IsEmpty();
+    m_environment = environment;
+    m_skyTextureName = skyTextureName;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDotSceneWriter::SetLights( const GUCEF::vector< ASSETCONVERTER::CAssetLight >& lights )
+{GUCEF_TRACE;
+
+    m_lights = lights;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDotSceneWriter::SetReferencedMeshes( const CORE::CString& resourcePath, const CORE::CString::StringVector& notMeshAssets )
+{GUCEF_TRACE;
+
+    m_referencedMeshes = true;
+    m_resourcePath = resourcePath;
+    m_notMeshAssets = notMeshAssets;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CDotSceneWriter::GetReferencedMeshAsset( UInt32 node ) const
+{GUCEF_TRACE;
+
+    if ( !m_referencedMeshes || node >= m_scene.nodes.size() )
+        return CORE::CString::Empty;
+    const ASSETCONVERTER::CAssetNode& source = m_scene.nodes[ node ];
+    if ( source.prefabInstance.IsNULLOrEmpty() || source.mesh >= 0 || m_entities.find( node ) != m_entities.end() )
+        return CORE::CString::Empty;
+    for ( size_t i=0; i<m_notMeshAssets.size(); ++i )
+        if ( m_notMeshAssets[ i ] == source.prefabInstance )
+            return CORE::CString::Empty;
+    return source.prefabInstance;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CDotSceneWriter::GetEntityFlags( UInt32 node ) const
+{GUCEF_TRACE;
+
+    const CORE::CDataNode& extras = m_scene.nodes[ node ].extras;
+    CORE::CString flags;
+    if ( extras.IsAttribute( "castShadows" ) )
+        flags += Attribute( "castShadows", extras.GetAttributeValue( "castShadows" ).AsBool( true ) ? "true" : "false" );
+    if ( extras.IsAttribute( "visible" ) )
+        flags += Attribute( "visible", extras.GetAttributeValue( "visible" ).AsBool( true ) ? "true" : "false" );
+    return flags;
+}
 
 /*-------------------------------------------------------------------------*/
 
@@ -215,13 +299,16 @@ CDotSceneWriter::WriteLight( UInt32 node, UInt32 depth )
     const Int32 index = m_scene.nodes[ node ].light;
     if ( index < 0 || (size_t) index >= m_scene.lights.size() )
         return;
-    const ASSETCONVERTER::CAssetLight& light = m_scene.lights[ index ];
+    const ASSETCONVERTER::CAssetLight& light = m_lights.size() == m_scene.lights.size() ? m_lights[ index ] : m_scene.lights[ index ];
     const char* type = "point";
     if ( ASSETCONVERTER::LIGHTTYPE_DIRECTIONAL == light.type )
         type = "directional";
     else
     if ( ASSETCONVERTER::LIGHTTYPE_SPOT == light.type )
         type = "spot";
+    else
+    if ( ASSETCONVERTER::LIGHTTYPE_RECT == light.type )
+        type = "rect";
     Line( depth, "<light" + Attribute( "name", GetName( node ) ) + Attribute( "type", type ) + Attribute( "powerScale", Number( light.intensity ) ) + ">" );
     const CORE::CString colour = "r=\"" + Number( light.colour[ 0 ] ) + "\" g=\"" + Number( light.colour[ 1 ] ) + "\" b=\"" + Number( light.colour[ 2 ] ) + "\"";
     Line( depth+1, "<colourDiffuse " + colour + " />" );
@@ -233,7 +320,71 @@ CDotSceneWriter::WriteLight( UInt32 node, UInt32 depth )
     }
     if ( ASSETCONVERTER::LIGHTTYPE_SPOT == light.type )
         Line( depth+1, "<lightRange inner=\"" + Number( 2.0f * light.innerConeAngle ) + "\" outer=\"" + Number( 2.0f * light.outerConeAngle ) + "\" falloff=\"1\" />" );
+    if ( ASSETCONVERTER::LIGHTTYPE_RECT == light.type )
+        Line( depth+1, "<lightSourceSize width=\"" + Number( light.sourceWidth ) + "\" height=\"" + Number( light.sourceHeight ) + "\" />" );
     Line( depth, "</light>" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+static Float32
+Clamp01( Float32 value )
+{
+    return value < 0.0f ? 0.0f : ( value > 1.0f ? 1.0f : value );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDotSceneWriter::WriteEnvironment( UInt32 depth )
+{GUCEF_TRACE;
+
+    const ASSETCONVERTER::CAssetEnvironment& env = m_environment;
+    const bool fog = ASSETCONVERTER::CAssetEnvironment::FOGMODE_NONE != env.fogMode;
+    Line( depth, "<environment>" );
+    if ( fog )
+    {
+        const char* mode = "linear";
+        if ( ASSETCONVERTER::CAssetEnvironment::FOGMODE_EXP == env.fogMode )
+            mode = "exp";
+        else
+        if ( ASSETCONVERTER::CAssetEnvironment::FOGMODE_EXP2 == env.fogMode )
+            mode = "exp2";
+        Line( depth+1, "<fog" + Attribute( "mode", mode ) + Attribute( "density", Number( env.fogDensity ) ) +
+                       Attribute( "start", Number( env.fogStart ) ) + Attribute( "end", Number( env.fogEnd ) ) + ">" );
+        Line( depth+2, "<colour r=\"" + Number( Clamp01( env.fogColour[ 0 ] ) ) + "\" g=\"" + Number( Clamp01( env.fogColour[ 1 ] ) ) + "\" b=\"" + Number( Clamp01( env.fogColour[ 2 ] ) ) + "\" />" );
+        Line( depth+1, "</fog>" );
+    }
+    if ( env.hasAmbient )
+        Line( depth+1, "<colourAmbient r=\"" + Number( Clamp01( env.ambientColour[ 0 ] ) ) + "\" g=\"" + Number( Clamp01( env.ambientColour[ 1 ] ) ) + "\" b=\"" + Number( Clamp01( env.ambientColour[ 2 ] ) ) + "\" />" );
+    if ( env.hasBackground )
+        Line( depth+1, "<colourBackground r=\"" + Number( Clamp01( env.backgroundColour[ 0 ] ) ) + "\" g=\"" + Number( Clamp01( env.backgroundColour[ 1 ] ) ) + "\" b=\"" + Number( Clamp01( env.backgroundColour[ 2 ] ) ) + "\" />" );
+    Line( depth, "</environment>" );
+
+    // what the element cannot hold: the height fog, the sky and the sun
+    CORE::CString::StringVector lines;
+    if ( fog )
+    {
+        lines.push_back( "<property type=\"float\" name=\"fogHeight\"" + Attribute( "data", Number( env.fogHeight ) ) + " />" );
+        lines.push_back( "<property type=\"float\" name=\"fogHeightFalloff\"" + Attribute( "data", Number( env.fogHeightFalloff ) ) + " />" );
+        lines.push_back( "<property type=\"float\" name=\"fogMaxOpacity\"" + Attribute( "data", Number( env.fogMaxOpacity ) ) + " />" );
+    }
+    if ( !env.skyKind.IsNULLOrEmpty() )
+        lines.push_back( "<property type=\"str\" name=\"skyKind\"" + Attribute( "data", env.skyKind ) + " />" );
+    if ( !m_skyTextureName.IsNULLOrEmpty() )
+        lines.push_back( "<property type=\"str\" name=\"skyTexture\"" + Attribute( "data", m_skyTextureName ) + " />" );
+    if ( env.sunNode >= 0 )
+    {
+        TNameMap::const_iterator sun = m_names.find( (UInt32) env.sunNode );
+        if ( sun != m_names.end() )
+            lines.push_back( "<property type=\"str\" name=\"sunNode\"" + Attribute( "data", (*sun).second ) + " />" );
+    }
+    if ( lines.empty() )
+        return;
+    Line( depth, "<userData>" );
+    for ( size_t i=0; i<lines.size(); ++i )
+        Line( depth+1, lines[ i ] );
+    Line( depth, "</userData>" );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -277,6 +428,13 @@ CDotSceneWriter::WriteUserData( UInt32 node, UInt32 depth )
                 instance = m_prefab->instances[ i ].sourcePrefab;
     if ( !instance.IsNULLOrEmpty() )
         lines.push_back( "<property type=\"str\" name=\"prefabInstance\"" + Attribute( "data", instance ) + " />" );
+    const CORE::CString referenced = GetReferencedMeshAsset( node );
+    if ( !referenced.IsNULLOrEmpty() )
+    {
+        const CORE::CString scene = CCookedAssetNames::SceneOf( m_resourcePath, referenced );
+        if ( !scene.IsNULLOrEmpty() )
+            lines.push_back( "<property type=\"str\" name=\"prefabScene\"" + Attribute( "data", scene ) + " />" );
+    }
     TParticleMap::const_iterator particles = m_particles.find( node );
     if ( particles != m_particles.end() )
     {
@@ -304,6 +462,9 @@ CDotSceneWriter::WriteUserData( UInt32 node, UInt32 depth )
         lines.push_back( "<property" + Attribute( "type", type ) + Attribute( "name", (*a).first ) + Attribute( "data", data ) + " />" );
         ++a;
     }
+    GUCEF::map< UInt32, CORE::CString::StringVector >::const_iterator properties = m_nodeProperties.find( node );
+    if ( properties != m_nodeProperties.end() )
+        lines.insert( lines.end(), (*properties).second.begin(), (*properties).second.end() );
     if ( lines.empty() )
         return;
     Line( depth, "<userData>" );
@@ -371,13 +532,34 @@ CDotSceneWriter::WriteNode( UInt32 node, UInt32 depth )
 
     if ( node >= m_scene.nodes.size() || m_excluded.find( node ) != m_excluded.end() )
         return;
+    if ( m_writingScene && m_sceneExcluded.find( node ) != m_sceneExcluded.end() )
+        return;
     const ASSETCONVERTER::CAssetNode& source = m_scene.nodes[ node ];
     const CORE::CString name = GetName( node );
     Line( depth, "<node" + Attribute( "name", name ) + ">" );
     WriteTransform( CSceneMath::ToTrs( source.transform ), depth+1, false );
 
+    // an instance of the single mesh of another asset: the entity of that mesh
+    SEntity referencedEntity;
+    referencedEntity.skinned = false;
+    const SEntity* shown = GUCEF_NULL;
     TEntityMap::const_iterator entity = m_entities.find( node );
     if ( entity != m_entities.end() && !(*entity).second.skinned )
+    {
+        shown = &(*entity).second;
+    }
+    else
+    if ( entity == m_entities.end() )
+    {
+        const CORE::CString asset = GetReferencedMeshAsset( node );
+        if ( !asset.IsNULLOrEmpty() )
+        {
+            referencedEntity.mesh = CCookedAssetNames::MeshOf( m_resourcePath, asset, CORE::CString::Empty );
+            if ( !referencedEntity.mesh.IsNULLOrEmpty() )
+                shown = &referencedEntity;
+        }
+    }
+    if ( GUCEF_NULL != shown )
     {
         // the material overrides of a prefab instance on this node
         CORE::CString::StringVector overrides;
@@ -399,13 +581,13 @@ CDotSceneWriter::WriteNode( UInt32 node, UInt32 depth )
                 }
             }
         }
-        CORE::CString line = "<entity" + Attribute( "name", name ) + Attribute( "meshFile", (*entity).second.mesh );
+        CORE::CString line = "<entity" + Attribute( "name", name ) + Attribute( "meshFile", shown->mesh ) + GetEntityFlags( node );
         bool single = !overrides.empty();
         for ( size_t i=1; i<overrides.size() && single; ++i )
             single = overrides[ i ] == overrides[ 0 ];
         if ( single )
             line += Attribute( "material", overrides[ 0 ] );
-        CORE::CString::StringVector properties( (*entity).second.properties );
+        CORE::CString::StringVector properties( shown->properties );
         if ( !overrides.empty() && !single )
         {
             CORE::CString list;
@@ -426,7 +608,7 @@ CDotSceneWriter::WriteNode( UInt32 node, UInt32 depth )
             Line( depth+2, "</userData>" );
             Line( depth+1, "</entity>" );
         }
-        AddReference( (*entity).second.mesh );
+        AddReference( shown->mesh );
     }
     WriteLight( node, depth+1 );
     WriteParticleSystem( node, depth+1 );
@@ -448,6 +630,7 @@ CDotSceneWriter::Write( const TUInt32Vector& roots, const ASSETCONVERTER::CAsset
     m_references.clear();
     m_names.clear();
     m_usedNames.clear();
+    m_writingScene = spaceRoot < 0;
 
     Line( 0, "<scene formatVersion=\"1.1\">" );
     Line( 1, "<nodes>" );
@@ -468,7 +651,7 @@ CDotSceneWriter::Write( const TUInt32Vector& roots, const ASSETCONVERTER::CAsset
             const CORE::CString holder = COutputNames::MakeUnique( (*written).second + ".skin", CORE::CString::Empty, m_usedNames );
             Line( 2, "<node" + Attribute( "name", holder ) + ">" );
             WriteTransform( spaceTrs, 3, false );
-            const CORE::CString line = "<entity" + Attribute( "name", (*written).second ) + Attribute( "meshFile", (*e).second.mesh );
+            const CORE::CString line = "<entity" + Attribute( "name", (*written).second ) + Attribute( "meshFile", (*e).second.mesh ) + GetEntityFlags( (*e).first );
             if ( (*e).second.properties.empty() )
             {
                 Line( 3, line + " />" );
@@ -488,8 +671,11 @@ CDotSceneWriter::Write( const TUInt32Vector& roots, const ASSETCONVERTER::CAsset
         ++e;
     }
     Line( 1, "</nodes>" );
+    if ( m_writingScene && m_hasEnvironment )
+        WriteEnvironment( 1 );
     Line( 0, "</scene>" );
     m_prefab = GUCEF_NULL;
+    m_writingScene = false;
     return m_text;
 }
 

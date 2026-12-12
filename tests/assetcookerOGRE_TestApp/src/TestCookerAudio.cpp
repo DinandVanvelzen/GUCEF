@@ -161,6 +161,8 @@ BuildSpellScene( CAssetScene& scene, const CORE::CString& clip, bool silentSpark
     second.startTime = 1.0f;
     second.volume = 0.5f;
     second.follow = false;
+    second.volumeOverTime.AddKey( 0.0f, 1.0f );
+    second.volumeOverTime.AddKey( 4.0f, 0.5f );
     scene.soundEmitters.push_back( second );
     // a sound at each birth of a spark, and one that lives with each spark
     CAssetSoundEmitter crackle;
@@ -183,6 +185,11 @@ BuildSpellScene( CAssetScene& scene, const CORE::CString& clip, bool silentSpark
     hiss.trigger = SOUNDEMITTERTRIGGER_PERSISTENT;
     hiss.volumeOverAge.AddKey( 0.0f, 1.0f );
     hiss.volumeOverAge.AddKey( 1.0f, 0.0f );
+    hiss.volumeOverTime.AddKey( 0.0f, 0.5f );
+    hiss.volumeOverTime.AddKey( 2.0f, 0.5f );
+    hiss.volumeOverTime.AddKey( 3.0f, 0.0f );
+    hiss.volumeAfterStop.AddKey( 0.0f, 1.0f );
+    hiss.volumeAfterStop.AddKey( 0.3f, 0.0f );
     scene.soundEmitters.push_back( hiss );
 }
 
@@ -239,6 +246,7 @@ PerformCookerAudioTests( void )
         CORE::CString problem;
         ASSERT_TRUE( special.Validate( problem ) );
         ASSERT_TRUE( 5 == special.parts.size() );
+        ASSERT_TRUE( 3 == specialDocument.GetAttributeValueOrChildValueByName( "version" ).AsUInt32( 0 ) );
 
         CORE::CDataNode visualDocument;
         PLUGINGLUE::OGRE::CEffectDefinition visual;
@@ -259,7 +267,10 @@ PerformCookerAudioTests( void )
                 ++audioParts;
                 ASSERT_TRUE( part.effect == audio.id );
                 if ( "Echo" == part.name )
+                {
                     ASSERT_TRUE( Near( 1.0f, part.startTime ) && Near( 0.5f, part.volume ) && !part.follow && PLUGINGLUE::OGRE::SPECIALEFFECTTRIGGER_START == part.trigger );
+                    ASSERT_TRUE( 2 == part.volumeOverTime.GetKeyCount() && 0 == part.volumeAfterStop.GetKeyCount() );
+                }
                 // the sounds of the sparks play with the layer of the sparks, with their settings
                 if ( "Crackle" == part.name )
                 {
@@ -273,6 +284,7 @@ PerformCookerAudioTests( void )
                 {
                     ASSERT_TRUE( PLUGINGLUE::OGRE::SPECIALEFFECTTRIGGER_PERSISTENT == part.trigger && !part.layer.IsNULLOrEmpty() );
                     ASSERT_TRUE( 2 == part.volumeOverAge.GetKeyCount() && 0 == part.pitchOverAge.GetKeyCount() );
+                    ASSERT_TRUE( 3 == part.volumeOverTime.GetKeyCount() && 0 == part.pitchOverTime.GetKeyCount() && 2 == part.volumeAfterStop.GetKeyCount() );
                 }
             }
         }
@@ -339,6 +351,28 @@ PerformCookerAudioTests( void )
         CAssetScene scene;
         scene.AddNode( "Sounds" );
         scene.audioEffects.push_back( MakeBoom( "work/audiosounds/inter/Fx/embedded/Sounds/boom.wav" ) );
+        {
+            // an effect with a limiter node over a clip node
+            CAssetAudioEffect limited;
+            limited.name = "Limited";
+            limited.definition.id = "Limited";
+            AUDIO::SAudioFxNode limiter;
+            limiter.kind = AUDIO::AUDIOFXNODE_LIMITER;
+            limiter.limiter.inputGainDb = -9.0f;
+            limiter.limiter.thresholdDb = -3.0f;
+            limiter.limiter.releaseTime = 0.25f;
+            limiter.limiter.lookAheadTime = 0.01f;
+            limiter.limiter.kneeWidthDb = 10.0f;
+            limiter.children.push_back( 1 );
+            limiter.childWeights.push_back( 1.0f );
+            AUDIO::SAudioFxNode clip;
+            clip.kind = AUDIO::AUDIOFXNODE_CLIP;
+            clip.clip = "work/audiosounds/inter/Fx/embedded/Sounds/boom.wav";
+            clip.channel = 0;
+            limited.definition.nodes.push_back( limiter );
+            limited.definition.nodes.push_back( clip );
+            scene.audioEffects.push_back( limited );
+        }
         CCookSettings settings;
         CCookSettings::SAsset asset;
         ASSERT_TRUE( MakeIntermediate( scene, "audiosounds", "Fx/Sounds.tscn", asset ) );
@@ -352,6 +386,23 @@ PerformCookerAudioTests( void )
         ASSERT_TRUE( VfsFileExists( folder + "Boom.gupafx" ) );
         ASSERT_FALSE( VfsFileExists( folder + "Sounds.gupsfx" ) );
         ASSERT_FALSE( VfsFileExists( folder + "Sounds.gupvfx" ) );
+
+        // the limiter node and the clip node of the second effect arrive intact, the clip renamed
+        ASSERT_TRUE( VfsFileExists( folder + "Limited.gupafx" ) );
+        CORE::CDataNode document;
+        ASSERT_TRUE( CCanonicalJson::Load( folder + "Limited.gupafx", document ) );
+        AUDIO::CAudioFxDefinition audio;
+        ASSERT_TRUE( AUDIO::CAudioFxLibrary::ReadDefinition( document, audio ) );
+        ASSERT_TRUE( 2 == audio.nodes.size() );
+        if ( 2 == audio.nodes.size() )
+        {
+            ASSERT_TRUE( AUDIO::AUDIOFXNODE_LIMITER == audio.nodes[ 0 ].kind );
+            ASSERT_TRUE( audio.nodes[ 0 ].limiter.inputGainDb == -9.0f && audio.nodes[ 0 ].limiter.thresholdDb == -3.0f );
+            ASSERT_TRUE( audio.nodes[ 0 ].limiter.releaseTime == 0.25f && audio.nodes[ 0 ].limiter.lookAheadTime == 0.01f );
+            ASSERT_TRUE( audio.nodes[ 0 ].limiter.kneeWidthDb == 10.0f );
+            ASSERT_TRUE( AUDIO::AUDIOFXNODE_CLIP == audio.nodes[ 1 ].kind && 0 == audio.nodes[ 1 ].channel );
+            ASSERT_TRUE( ( ogg ? "boom.ogg" : "boom.wav" ) == audio.nodes[ 1 ].clip );
+        }
     }
     catch ( ... )
     {

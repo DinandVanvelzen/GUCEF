@@ -28,7 +28,14 @@ LOCAL_SRC_FILES := \
   src/assetcookerOGRE_CBoneSubsetSplitter.cpp \
   src/assetcookerOGRE_CBufferDataStream.cpp \
   src/assetcookerOGRE_CCollisionWriter.cpp \
+  src/assetcookerOGRE_CCookedAssetNames.cpp \
+  src/assetcookerOGRE_CDataObjectCook.cpp \
+  src/assetcookerOGRE_CDataObjectCookContext.cpp \
+  src/assetcookerOGRE_CDataObjectCookStepRegistry.cpp \
   src/assetcookerOGRE_CDotSceneWriter.cpp \
+  src/assetcookerOGRE_CFoliageCook.cpp \
+  src/assetcookerOGRE_CIDataObjectCookStep.cpp \
+  src/assetcookerOGRE_CInstanceExpansionCook.cpp \
   src/assetcookerOGRE_CLodCooker.cpp \
   src/assetcookerOGRE_CMaterialNameRegistry.cpp \
   src/assetcookerOGRE_CMaterialScriptWriter.cpp \
@@ -39,8 +46,11 @@ LOCAL_SRC_FILES := \
   src/assetcookerOGRE_COutputNames.cpp \
   src/assetcookerOGRE_CParticleScriptWriter.cpp \
   src/assetcookerOGRE_CSceneMath.cpp \
+  src/assetcookerOGRE_CSequenceCook.cpp \
   src/assetcookerOGRE_CSkeletonCooker.cpp \
-  src/assetcookerOGRE_CTextureCooker.cpp
+  src/assetcookerOGRE_CTerrainCooker.cpp \
+  src/assetcookerOGRE_CTextureCooker.cpp \
+  src/assetcookerOGRE_CWeightChannelSampler.cpp
 
 LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/include \

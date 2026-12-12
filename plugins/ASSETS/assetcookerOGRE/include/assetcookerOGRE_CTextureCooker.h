@@ -100,6 +100,22 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CTextureCooker
     /** The texture as the profile needs it; its resource name in 'name'. False, reported, when it cannot be written */
     bool Cook( const ASSETCONVERTER::CAssetTexture& texture, CORE::CString& name, ASSETCONVERTER::CConversionReport& report );
 
+    /**
+     *  Writes the six faces of a cube texture (TEXTURESHAPE_CUBE) as PNG files <base>_rt.png, <base>_lf.png, <base>_up.png,
+     *  <base>_dn.png, <base>_fr.png and <base>_bk.png, the suffixes Ogre appends to the name of a cube texture to find its faces
+     *  (faces 0 to 5 are +X, -X, +Y, -Y, +Z, -Z of the render system, the order of faceFiles: right, left, up, down, forward,
+     *  backward). The faces are written as they are: the orientation of the faces of the intermediate is that of Direct3D cube maps,
+     *  which is the layout of the face files of Ogre. 'name' is <base>.png, the name of the texture of a texture unit with the
+     *  type 'cubic'; the file of that name is not written. False, reported, when a face is missing, unreadable or the faces differ in size.
+     */
+    bool CookCube( const ASSETCONVERTER::CAssetTexture& texture, CORE::CString& name, ASSETCONVERTER::CConversionReport& report );
+
+    /** The suffix Ogre appends to the base name of a cube texture for the face (0 to 5): "_rt", "_lf", "_up", "_dn", "_fr", "_bk" */
+    static const char* GetCubeFaceSuffix( UInt32 face );
+
+    /** The resource names of the six face files of the cube texture with the name that CookCube() gave */
+    static void GetCubeFaceNames( const CORE::CString& name, CORE::CString::StringVector& faces );
+
     /** A texture made with the operations of the texture from its sources; its resource name in 'name' */
     bool CookDerived( const ASSETCONVERTER::CAssetTexture& derived, CORE::CString& name, ASSETCONVERTER::CConversionReport& report );
 

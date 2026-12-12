@@ -125,6 +125,15 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CAssetCook
 
     bool WriteText( const CORE::CString& name, const CORE::CString& text );
 
+    /** CFoliageCook::TFileCallback: writes the bytes of a file below the output folder and reports the file; 'context' is the CAssetCook */
+    static bool WriteFoliageFile( void* context, const CORE::CString& name, const CORE::CDynamicBuffer& bytes, const CORE::CString::StringVector& references );
+
+    /** CDataObjectCookContext::TFileCallback: writes the bytes of a file below the output folder and reports the file; 'context' is the CAssetCook */
+    static bool WriteDataObjectFile( void* context, const CORE::CString& name, const CORE::CDynamicBuffer& bytes, const CORE::CString::StringVector& references );
+
+    /** CTerrainCooker::TReferenceCallback: reports a file that is written already; 'context' is the CAssetCook */
+    static void ReportFile( void* context, const CORE::CString& name, const CORE::CString::StringVector& references );
+
     /** The cooked mesh of a mesh and skin, cooked when it is not cooked yet; empty when it fails */
     CORE::CString CookMesh( UInt32 mesh, Int32 skin, const TUInt32Vector& manualLevelNodes, const GUCEF::vector< Float32 >& manualLevelHeights );
 

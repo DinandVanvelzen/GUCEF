@@ -167,13 +167,33 @@ CMaterialScriptWriter::AddReference( const CORE::CString& textureName )
 /*-------------------------------------------------------------------------*/
 
 bool
+CMaterialScriptWriter::IsCubeReference( const ASSETCONVERTER::CAssetTextureReference& reference ) const
+{GUCEF_TRACE;
+
+    return reference.IsUsed() && reference.textureIndex >= 0 && (size_t) reference.textureIndex < m_scene.textures.size() &&
+           m_scene.textures[ reference.textureIndex ].IsCube();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CMaterialScriptWriter::CookTexture( const ASSETCONVERTER::CAssetTextureReference& reference, CORE::CString& name )
 {GUCEF_TRACE;
 
     if ( !reference.IsUsed() || reference.textureIndex < 0 || (size_t) reference.textureIndex >= m_scene.textures.size() )
         return false;
-    if ( !m_textures.Cook( m_scene.textures[ reference.textureIndex ], name, m_report ) )
+    const ASSETCONVERTER::CAssetTexture& texture = m_scene.textures[ reference.textureIndex ];
+    if ( !m_textures.Cook( texture, name, m_report ) )
         return false;
+    if ( texture.IsCube() )
+    {
+        // the name is the base name of the cube: the files are its six faces
+        CORE::CString::StringVector faces;
+        CTextureCooker::GetCubeFaceNames( name, faces );
+        for ( size_t f=0; f<faces.size(); ++f )
+            AddReference( faces[ f ] );
+        return true;
+    }
     AddReference( name );
     return true;
 }
@@ -204,6 +224,22 @@ CMaterialScriptWriter::WriteTextureUnit( const CORE::CString& unitName          
     const ASSETCONVERTER::CAssetTexture& texture = m_scene.textures[ reference.textureIndex ];
     Line( 3, "texture_unit " + unitName );
     Line( 3, "{" );
+    if ( texture.IsCube() )
+    {
+        // the six face files <base>_rt, _lf, _up, _dn, _fr, _bk of the name make a cube texture; it is looked up with the
+        // reflection vector, so the unit has no UV set, wrap modes or transform
+        CORE::CString cubeLine = "texture " + Quote( textureName ) + " cubic";
+        if ( !m_profile.generateMips )
+            cubeLine += " 0";
+        if ( sRgb )
+            cubeLine += " gamma";
+        Line( 4, cubeLine );
+        Line( 4, "env_map cubic_reflection" );
+        if ( reference.hasTransform || 0 != reference.texCoord )
+            m_report.AddApproximation( SourceName, materialName, "the cube texture of " + unitName + " is read with the reflection vector: its UV set and texture transform are left out" );
+        Line( 3, "}" );
+        return;
+    }
     CORE::CString textureLine = "texture " + Quote( textureName );
     if ( !m_profile.generateMips )
         textureLine += " 0";
@@ -247,8 +283,10 @@ CMaterialScriptWriter::GetMetalRoughness( const ASSETCONVERTER::CAssetMaterial& 
     occlusion = false;
     const ASSETCONVERTER::CAssetTextureReference& mr = material.metallicRoughnessTexture;
     const ASSETCONVERTER::CAssetTextureReference& ao = material.occlusionTexture;
-    const bool hasMr = mr.IsUsed() && mr.textureIndex >= 0 && (size_t) mr.textureIndex < m_scene.textures.size() && !m_scene.textures[ mr.textureIndex ].missing;
-    const bool hasAo = ao.IsUsed() && ao.textureIndex >= 0 && (size_t) ao.textureIndex < m_scene.textures.size() && !m_scene.textures[ ao.textureIndex ].missing;
+    if ( IsCubeReference( mr ) || IsCubeReference( ao ) )
+        m_report.AddApproximation( SourceName, material.name, "the metal-roughness or occlusion texture is a cube texture, which the metal_roughness stage cannot read: it is left out" );
+    const bool hasMr = mr.IsUsed() && mr.textureIndex >= 0 && (size_t) mr.textureIndex < m_scene.textures.size() && !m_scene.textures[ mr.textureIndex ].missing && !IsCubeReference( mr );
+    const bool hasAo = ao.IsUsed() && ao.textureIndex >= 0 && (size_t) ao.textureIndex < m_scene.textures.size() && !m_scene.textures[ ao.textureIndex ].missing && !IsCubeReference( ao );
     const bool aoInMr = hasMr && hasAo && ao.textureIndex == mr.textureIndex;
     const bool factors = !IsOne( material.metallicFactor ) || !IsOne( material.roughnessFactor );
 
@@ -310,10 +348,10 @@ CMaterialScriptWriter::GetMetalRoughness( const ASSETCONVERTER::CAssetMaterial& 
     }
     else
     {
-        // without a metal-roughness texture the channels hold the factors; the packed constants are 0 and the
-        // texels have 8 bits
-        derived.operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 0x2, 1.0f, material.roughnessFactor * 255.0f ) );
-        derived.operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 0x4, 1.0f, material.metallicFactor * 255.0f ) );
+        // without a metal-roughness texture the channels hold the factors; the packed constants are 0 and the bias is in the
+        // 0..1 range of the channel, whatever its data type
+        derived.operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 0x2, 1.0f, material.roughnessFactor ) );
+        derived.operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 0x4, 1.0f, material.metallicFactor ) );
     }
     derived.operations.push_back( ASSETCONVERTER::CTextureOperation::ColourSpaceTag( IMAGE::COLOURSPACE_LINEAR ) );
     if ( !CookDerived( derived, name ) )
@@ -345,6 +383,11 @@ CMaterialScriptWriter::GetEmissive( const ASSETCONVERTER::CAssetMaterial& materi
     }
     if ( black )
         return CORE::CString::Empty;
+    if ( IsCubeReference( reference ) )
+    {
+        m_report.AddApproximation( SourceName, material.name, "the emissive texture is a cube texture, which cannot be added as a colour: it is left out" );
+        return CORE::CString::Empty;
+    }
     CORE::CString name;
     if ( neutral )
         return CookTexture( reference, name ) ? name : CORE::CString::Empty;
@@ -450,6 +493,9 @@ CMaterialScriptWriter::AddMaterial( const CORE::CString& materialName, const ASS
     CORE::CString name;
     if ( CookTexture( material.baseColorTexture, name ) )
         WriteTextureUnit( "BaseColour", name, material.baseColorTexture, true, CORE::CString::Empty, material.name );
+    if ( !material.unlit && IsCubeReference( material.normalTexture ) )
+        m_report.AddApproximation( SourceName, material.name, "the normal map is a cube texture, which a normal map stage cannot read: it is left out" );
+    else
     if ( !material.unlit && CookTexture( material.normalTexture, name ) )
     {
         WriteTextureUnit( "NormalMap", name, material.normalTexture, false, "rtshader_system\n{\n    normal_map tangent_space\n}", material.name );
@@ -525,6 +571,10 @@ CMaterialScriptWriter::AddParticleMaterial( const CORE::CString& materialName, c
             Line( 3, "scene_blend src_alpha one" );
             Line( 3, "scene_blend_op reverse_subtract" );
             break;
+        case ASSETCONVERTER::PARTICLEBLEND_SOFTADDITIVE:
+            Line( 3, "scene_blend src_alpha one_minus_src_colour" );
+            m_report.AddApproximation( SourceName, materialName, "soft additive blending (one, one minus the source colour, the colour premultiplied by its alpha) is drawn with the source alpha as source factor" );
+            break;
         case ASSETCONVERTER::PARTICLEBLEND_OPAQUE: break;
         default: Line( 3, "scene_blend alpha_blend" ); break;
     }
@@ -572,7 +622,7 @@ CMaterialScriptWriter::AddParticleMaterial( const CORE::CString& materialName, c
     {
         const ASSETCONVERTER::CAssetTextureReference& reference = m_scene.materials[ index ].baseColorTexture;
         const bool sheet = system.textureSheet.enabled && system.textureSheet.tilesX * system.textureSheet.tilesY > 1;
-        WriteTextureUnit( "BaseColour", name, reference, true, sheet ? "tex_address_mode clamp" : CORE::CString::Empty, m_scene.materials[ index ].name );
+        WriteTextureUnit( "BaseColour", name, reference, false, sheet ? "tex_address_mode clamp" : CORE::CString::Empty, m_scene.materials[ index ].name );
     }
     else
     if ( m_textures.CookSoftDot( name, m_report ) )

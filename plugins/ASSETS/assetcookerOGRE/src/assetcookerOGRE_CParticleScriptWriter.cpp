@@ -169,6 +169,66 @@ SampleLifeColour( const TSystem& system, Float32 time, Float32 rgba[ 4 ] )
     }
 }
 
+/** The ends of the random range of the start colour; true when it is a range between the ends of a gradient */
+bool
+GetStartColourRange( const TSystem& system, Float32 low[ 4 ], Float32 high[ 4 ] )
+{
+    system.startColour.Evaluate( 0.0f, 0.0f, low );
+    system.startColour.Evaluate( 0.0f, 1.0f, high );
+    if ( ASSETCONVERTER::PARTICLECOLOUR_RANDOMFROMGRADIENT == system.startColour.mode )
+    {
+        system.startColour.gradientMax.Evaluate( 0.0f, low );
+        system.startColour.gradientMax.Evaluate( 1.0f, high );
+        return true;
+    }
+    return false;
+}
+
+/** The largest of the three colour channels */
+Float32
+BrightestChannel( const Float32 rgb[ 3 ] )
+{
+    Float32 k = rgb[ 0 ];
+    for ( UInt32 i=1; i<3; ++i )
+        k = rgb[ i ] > k ? rgb[ i ] : k;
+    return k;
+}
+
+/** Whether the colour of a particle gets a channel above 1: the colour over the lifetime times the start colour */
+bool
+HasHdrColour( const TSystem& system )
+{
+    Float32 low[ 4 ], high[ 4 ];
+    GetStartColourRange( system, low, high );
+    const Float32 lowest = BrightestChannel( low );
+    const Float32 highest = BrightestChannel( high );
+    const Float32 start = lowest > highest ? lowest : highest;
+    const GUCEF::vector< Float32 > times = AgeGrid( 64 );
+    for ( size_t s=0; s<times.size(); ++s )
+    {
+        Float32 rgba[ 4 ];
+        SampleLifeColour( system, times[ s ], rgba );
+        const Float32 peak = BrightestChannel( rgba );
+        if ( peak * start > 1.0f )
+            return true;
+    }
+    return false;
+}
+
+/** Colours brighter than 1 keep their energy in the alpha: the brightest channel becomes 1 and the alpha is multiplied by it
+ *  (the same fold as the 'hdr_fold' of the GUCEF colour curve affector) */
+void
+FoldHdr( Float32 rgba[ 4 ] )
+{
+    const Float32 k = BrightestChannel( rgba );
+    if ( k > 1.0f )
+    {
+        for ( UInt32 i=0; i<3; ++i )
+            rgba[ i ] /= k;
+        rgba[ 3 ] *= k;
+    }
+}
+
 Float32
 Length( const Float32 v[ 3 ] )
 {
@@ -217,24 +277,17 @@ Vector( const Float32 v[ 3 ] )
     return CParticleScriptWriter::FormatNumber( v[ 0 ] ) + " " + CParticleScriptWriter::FormatNumber( v[ 1 ] ) + " " + CParticleScriptWriter::FormatNumber( v[ 2 ] );
 }
 
-/** The sRGB value of a colour channel as linear, as the cooked materials decode their colour textures */
-Float32
-SrgbToLinear( Float32 value )
-{
-    if ( value <= 0.04045f )
-        return value / 12.92f;
-    return (Float32) pow( ( value + 0.055 ) / 1.055, 2.4 );
-}
-
-/** A colour for Ogre: clamped, the colour channels (authored in sRGB) linear, alpha as it is */
+/** A colour for Ogre: the colour channels as the target shows them (sRGB encoded, particles blend in gamma space); a channel
+ *  above 1 is folded into the alpha, then everything is clamped */
 CORE::CString
 Colour( const Float32 rgba[ 4 ] )
 {
     Float32 c[ 4 ];
     for ( UInt32 i=0; i<4; ++i )
-        c[ i ] = rgba[ i ] < 0.0f ? 0.0f : ( rgba[ i ] > 1.0f ? 1.0f : rgba[ i ] );
-    for ( UInt32 i=0; i<3; ++i )
-        c[ i ] = SrgbToLinear( c[ i ] );
+        c[ i ] = rgba[ i ] < 0.0f ? 0.0f : rgba[ i ];
+    FoldHdr( c );
+    for ( UInt32 i=0; i<4; ++i )
+        c[ i ] = c[ i ] > 1.0f ? 1.0f : c[ i ];
     return CParticleScriptWriter::FormatNumber( c[ 0 ] ) + " " + CParticleScriptWriter::FormatNumber( c[ 1 ] ) + " " +
            CParticleScriptWriter::FormatNumber( c[ 2 ] ) + " " + CParticleScriptWriter::FormatNumber( c[ 3 ] );
 }
@@ -790,14 +843,8 @@ CParticleScriptWriter::WriteEmitterBody( const TSystem& system, Float32 speed, b
     if ( withColour )
     {
         Float32 low[ 4 ], high[ 4 ];
-        system.startColour.Evaluate( 0.0f, 0.0f, low );
-        system.startColour.Evaluate( 0.0f, 1.0f, high );
-        if ( ASSETCONVERTER::PARTICLECOLOUR_RANDOMFROMGRADIENT == system.startColour.mode )
-        {
-            system.startColour.gradientMax.Evaluate( 0.0f, low );
-            system.startColour.gradientMax.Evaluate( 1.0f, high );
+        if ( GetStartColourRange( system, low, high ) )
             Approximated( "a start colour picked from a gradient is random between the gradient's ends" );
-        }
         for ( UInt32 i=0; i<4; ++i )
         {
             low[ i ] *= system.renderer.tint[ i ];
@@ -936,32 +983,20 @@ CParticleScriptWriter::WriteAffectors( const TSystem& system, Float32 speed, Flo
         {
             Float32 rgba[ 4 ];
             SampleLifeColour( system, times[ s ], rgba );
-            // linear per factor: the power of the sRGB curve is multiplicative, so the product stays linear
-            for ( UInt32 i=0; i<3; ++i )
-                rgba[ i ] = SrgbToLinear( rgba[ i ] );
             values.insert( values.end(), rgba, rgba + 4 );
         }
         CORE::CString keys;
         ReduceKeys( times, values, 4, 1.0f / 255.0f, 32, keys );
         Float32 low[ 4 ], high[ 4 ];
-        system.startColour.Evaluate( 0.0f, 0.0f, low );
-        system.startColour.Evaluate( 0.0f, 1.0f, high );
-        if ( ASSETCONVERTER::PARTICLECOLOUR_RANDOMFROMGRADIENT == system.startColour.mode )
-        {
-            system.startColour.gradientMax.Evaluate( 0.0f, low );
-            system.startColour.gradientMax.Evaluate( 1.0f, high );
+        if ( GetStartColourRange( system, low, high ) )
             Approximated( "a start colour picked from a gradient is random between the gradient's ends" );
-        }
-        for ( UInt32 i=0; i<3; ++i )
-        {
-            low[ i ] = SrgbToLinear( low[ i ] );
-            high[ i ] = SrgbToLinear( high[ i ] );
-        }
         Line( 1, "affector GucefColourCurve" );
         Line( 1, "{" );
         Line( 2, "keys " + keys );
         Line( 2, "random_min " + FormatNumber( low[ 0 ] ) + " " + FormatNumber( low[ 1 ] ) + " " + FormatNumber( low[ 2 ] ) + " " + FormatNumber( low[ 3 ] ) );
         Line( 2, "random_max " + FormatNumber( high[ 0 ] ) + " " + FormatNumber( high[ 1 ] ) + " " + FormatNumber( high[ 2 ] ) + " " + FormatNumber( high[ 3 ] ) );
+        if ( HasHdrColour( system ) )
+            Line( 2, "hdr_fold true" );
         Line( 1, "}" );
     }
     else
@@ -1276,12 +1311,12 @@ CParticleScriptWriter::ReportUnsupported( const TSystem& system )
     if ( system.prewarm > 0.0f )
         Approximated( "the prewarm time is not in the script: it is recorded on the node (particlePrewarm)" );
     if ( system.emissionOverLifetimeEnabled && system.emissionOverLifetime.GetMaximum() > 0.0f )
-        Approximated( "the brightening by the emission over the lifetime is clamped to the colour range of Ogre" );
+        Approximated( "the brightening by the emission over the lifetime above the colour range of Ogre is folded into the alpha" );
     for ( UInt32 i=0; i<4; ++i )
     {
         if ( system.renderer.tint[ i ] > 1.0f )
         {
-            Approximated( "a tint above 1 (HDR) is clamped" );
+            Approximated( "a tint above 1 (HDR) is folded into the alpha" );
             break;
         }
     }
@@ -1310,7 +1345,7 @@ CParticleScriptWriter::AddSystem( const CORE::CString& templateName, const CORE:
     TColourStageVector stages;
     Float32 error = 0.0f;
     m_colourAffector = system.renderer.useParticleColour && BuildColourStages( system, 6, stages, error );
-    m_colourCurve = m_colourAffector && ( error > ColourTolerance || !system.startColour.IsConstant() );
+    m_colourCurve = m_colourAffector && ( error > ColourTolerance || !system.startColour.IsConstant() || HasHdrColour( system ) );
 
     if ( 0 != m_count )
         Line( 0, "" );

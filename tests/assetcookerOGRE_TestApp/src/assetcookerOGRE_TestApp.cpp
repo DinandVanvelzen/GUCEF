@@ -45,6 +45,12 @@
 #include "TestCookerPipeline.h"
 #include "TestCookerParticles.h"
 #include "TestCookerAudio.h"
+#include "TestCookFoliage.h"
+#include "TestCookDataObject.h"
+#include "TestCookLevel.h"
+#include "TestCookerTerrain.h"
+#include "TestCookExpansion.h"
+#include "TestCookSequence.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -105,6 +111,12 @@ GUCEF_OSMAIN_BEGIN
             PerformCookerOutputsTests();
             PerformCookerParticlesTests();
             PerformCookerAudioTests();
+            PerformCookFoliageTests();
+            PerformCookDataObjectTests();
+            PerformCookLevelTests();
+            PerformCookerTerrainTests();
+            PerformCookExpansionTests();
+            PerformCookSequenceTests();
             PerformCookerPipelineTests();
         }
         TearDownCookerTests();

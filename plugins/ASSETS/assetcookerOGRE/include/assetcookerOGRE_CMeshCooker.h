@@ -77,7 +77,9 @@ namespace OGRE {
  *    works. The mesh links to the skeleton given; the bone of a weight is the index of its joint in the skin.
  *  - Morph targets become poses (one per target and submesh, offsets and, where the target has them, normal offsets)
  *    and every clip that animates the weights of a node that uses the mesh becomes a pose animation of the length of
- *    the clip, a key per key of the weights. Default weights other than 0 are reported: Ogre has no base weights.
+ *    the clip, with keys at the key times of the weights (CWeightChannelSampler adds those that step and cubic spline keys need).
+ *    Weights at rest other than 0 (node weights or default weights) are added to the rest shape when no clip animates them and
+ *    the nodes that use the mesh agree; otherwise they are reported: Ogre has no base weights.
  *  - Bounds: the box and sphere of the positions, with the morph offsets added.
  *
  *  Submeshes get their material by name: a material of that name that does not exist yet is made empty in the
@@ -171,7 +173,14 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMeshCooker
 
     bool BuildSubMesh( const ASSETCONVERTER::CAssetSubMesh& source, UInt32 index, const CORE::CString& materialName, bool skinned, Ogre::AxisAlignedBox& bounds );
 
-    void BuildPoses( const ASSETCONVERTER::CAssetMesh& mesh, const TUInt32Vector& animatedNodes );
+    /**
+     *  Adds the shape of the rest weights (those of the nodes that use the mesh, else the default weights of the targets) to the
+     *  positions and normals, when no clip animates the weights and the users agree. True when the rest weights are not 0 and
+     *  could not be baked: the mesh then rests at weight 0
+     */
+    bool BakeRestWeights( ASSETCONVERTER::CAssetMesh& mesh, const TUInt32Vector& animatedNodes );
+
+    void BuildPoses( const ASSETCONVERTER::CAssetMesh& mesh, const TUInt32Vector& animatedNodes, bool restWeightsUnbaked );
 
     void UseMaterial( Ogre::SubMesh* subMesh, const CORE::CString& materialName );
 

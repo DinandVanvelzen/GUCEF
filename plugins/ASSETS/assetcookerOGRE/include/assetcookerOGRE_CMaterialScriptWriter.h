@@ -89,6 +89,9 @@ namespace OGRE {
  *  other than 1 are therefore baked into a derived texture (CTextureCooker::CookDerived) that packs occlusion, roughness
  *  and metalness with the factors folded in. An emissive texture with a factor other than 1 is derived the same way
  *  (the factor applied to the sRGB values with an exponent of 1/2.2; values above 1 clamp, which is reported).
+ *  A base colour texture that is a cube texture (the six faces of CTextureCooker::CookCube) is written as a texture unit with
+ *  'texture "<base>.png" cubic' and 'env_map cubic_reflection' (no UV set, wrap mode or transform); a normal, metal-roughness,
+ *  occlusion or emissive texture that is a cube cannot be read by its stage and is left out, which is reported.
  *  Extensions without a counterpart in the RTSS (clearcoat, specular, sheen, transmission, ...) are reported.
  */
 class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMaterialScriptWriter
@@ -131,6 +134,8 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMaterialScriptWriter
     static CORE::CString FormatNumber( Float32 value );
 
     private:
+
+    bool IsCubeReference( const ASSETCONVERTER::CAssetTextureReference& reference ) const;
 
     bool CookTexture( const ASSETCONVERTER::CAssetTextureReference& reference, CORE::CString& name );
 

@@ -184,6 +184,8 @@ bool
 CTextureCooker::Cook( const ASSETCONVERTER::CAssetTexture& texture, CORE::CString& name, ASSETCONVERTER::CConversionReport& report )
 {GUCEF_TRACE;
 
+    if ( texture.IsCube() )
+        return CookCube( texture, name, report );
     if ( texture.sources.empty() || texture.sources[ 0 ].IsNULLOrEmpty() )
     {
         report.AddWarning( SourceName, texture.name, "the texture has no file: the material is cooked without it" );
@@ -258,6 +260,121 @@ CTextureCooker::Cook( const ASSETCONVERTER::CAssetTexture& texture, CORE::CStrin
 
 /*-------------------------------------------------------------------------*/
 
+const char*
+CTextureCooker::GetCubeFaceSuffix( UInt32 face )
+{GUCEF_TRACE;
+
+    static const char* const suffixes[ ASSETCONVERTER::CAssetTexture::CubeFaceCount ] = { "_rt", "_lf", "_up", "_dn", "_fr", "_bk" };
+    return face < ASSETCONVERTER::CAssetTexture::CubeFaceCount ? suffixes[ face ] : "";
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTextureCooker::GetCubeFaceNames( const CORE::CString& name, CORE::CString::StringVector& faces )
+{GUCEF_TRACE;
+
+    faces.clear();
+    const CORE::CString base = ASSETCONVERTER::CVfsPaths::WithoutExtension( name );
+    const CORE::CString extension = ASSETCONVERTER::CVfsPaths::ExtensionOf( name );
+    for ( UInt32 f=0; f<ASSETCONVERTER::CAssetTexture::CubeFaceCount; ++f )
+        faces.push_back( base + GetCubeFaceSuffix( f ) + ( extension.IsNULLOrEmpty() ? CORE::CString::Empty : "." + extension ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTextureCooker::CookCube( const ASSETCONVERTER::CAssetTexture& texture, CORE::CString& name, ASSETCONVERTER::CConversionReport& report )
+{GUCEF_TRACE;
+
+    if ( !texture.IsCube() )
+    {
+        report.AddWarning( SourceName, texture.name, "the cube texture does not list its six faces: the material is cooked without it" );
+        return false;
+    }
+
+    CORE::CString key = "<cube>";
+    CORE::CString::StringVector sources;
+    for ( UInt32 f=0; f<ASSETCONVERTER::CAssetTexture::CubeFaceCount; ++f )
+    {
+        sources.push_back( ASSETCONVERTER::CVfsPaths::Normalize( texture.faceFiles[ f ] ) );
+        key += "|" + sources[ f ];
+    }
+    TStringMap::const_iterator done = m_cooked.find( key );
+    if ( done != m_cooked.end() )
+    {
+        name = (*done).second;
+        return true;
+    }
+
+    // every face is a picture and the six are squares of one size
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    GUCEF::vector< IMAGE::TPixelMapPtr > pictures( ASSETCONVERTER::CAssetTexture::CubeFaceCount );
+    UInt32 size = 0;
+    for ( UInt32 f=0; f<ASSETCONVERTER::CAssetTexture::CubeFaceCount; ++f )
+    {
+        if ( sources[ f ].IsNULLOrEmpty() || !vfs.FileExists( sources[ f ] ) )
+        {
+            report.AddWarning( SourceName, texture.name, CORE::CString( "the face " ) + ASSETCONVERTER::CAssetTexture::GetFaceName( f ) + " of the cube texture is not there (" + sources[ f ] + "): the material is cooked without it" );
+            return false;
+        }
+        if ( !ASSETCONVERTER::CTextureBaker::LoadPicture( sources[ f ], pictures[ f ] ) || pictures[ f ].IsNULL() )
+        {
+            report.AddError( SourceName, texture.name, CORE::CString( "the face " ) + ASSETCONVERTER::CAssetTexture::GetFaceName( f ) + " of the cube texture cannot be read" );
+            return false;
+        }
+        const UInt32 width = pictures[ f ]->GetWidthInPixels();
+        if ( 0 == width || width != pictures[ f ]->GetHeightInPixels() || ( f > 0 && width != size ) )
+        {
+            report.AddError( SourceName, texture.name, "the faces of the cube texture are not squares of one size" );
+            return false;
+        }
+        size = width;
+    }
+
+    // the base name: the folder of the first face and the name of the texture; another cube that has the name gets a number
+    const CORE::CString folder = ASSETCONVERTER::CVfsPaths::FolderOf( GetOutputName( sources[ 0 ] ) );
+    const CORE::CString stem = COutputNames::Sanitize( texture.name, "cube" );
+    CORE::CString baseName;
+    CORE::CString::StringVector faceNames;
+    for ( UInt32 attempt=0; ; ++attempt )
+    {
+        baseName = ASSETCONVERTER::CVfsPaths::Join( folder, stem + ( 0 == attempt ? CORE::CString::Empty : "_" + CORE::UInt32ToString( attempt ) ) + ".png" );
+        GetCubeFaceNames( baseName, faceNames );
+        bool taken = false;
+        for ( size_t f=0; f<faceNames.size() && !taken; ++f )
+        {
+            TStringMap::const_iterator owner = m_owners.find( faceNames[ f ].Lowercase() );
+            taken = owner != m_owners.end() && (*owner).second != key;
+        }
+        if ( !taken )
+            break;
+    }
+
+    const CORE::CString format = m_profile.GetTextureFormat( texture.usage );
+    if ( !format.Equals( "png", false ) )
+        report.AddApproximation( SourceName, texture.name, "the profile " + m_profile.name + " asks for " + format + ", which is not made yet: the faces are written as png" );
+
+    for ( UInt32 f=0; f<ASSETCONVERTER::CAssetTexture::CubeFaceCount; ++f )
+    {
+        const CORE::CString target = ToVfsPath( faceNames[ f ] );
+        vfs.CreateDir( ASSETCONVERTER::CVfsPaths::FolderOf( target ) );
+        if ( !ASSETCONVERTER::CTextureBaker::SavePng( target, *pictures[ f ] ) )
+        {
+            report.AddError( SourceName, texture.name, "the face " + sources[ f ] + " of the cube texture cannot be written to " + target );
+            return false;
+        }
+        FitToProfile( target, texture, report );
+        m_owners[ faceNames[ f ].Lowercase() ] = key;
+        ++m_written;
+    }
+    m_cooked[ key ] = baseName;
+    name = baseName;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CTextureCooker::HasOpaqueAlpha( const ASSETCONVERTER::CAssetTexture& texture )
 {GUCEF_TRACE;
@@ -312,7 +429,7 @@ CTextureCooker::CookSoftDot( CORE::CString& name, ASSETCONVERTER::CConversionRep
             falloff = falloff < 0.0f ? 0.0f : falloff * falloff;
             const UInt8 value = (UInt8) ( falloff * 255.0f + 0.5f );
             UInt8* pixel = &pixels[ ( y * size + x ) * 4 ];
-            pixel[ 0 ] = pixel[ 1 ] = pixel[ 2 ] = value;
+            pixel[ 0 ] = pixel[ 1 ] = pixel[ 2 ] = 255;     // the shape is in the opacity only
             pixel[ 3 ] = value;
         }
     const IMAGE::CPixelMap picture( &pixels[ 0 ], size, size, IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8 );

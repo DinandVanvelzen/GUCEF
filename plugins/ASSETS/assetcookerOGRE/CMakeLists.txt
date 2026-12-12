@@ -18,7 +18,14 @@ set( HEADER_FILES
   include/assetcookerOGRE_CBoneSubsetSplitter.h
   include/assetcookerOGRE_CBufferDataStream.h
   include/assetcookerOGRE_CCollisionWriter.h
+  include/assetcookerOGRE_CCookedAssetNames.h
+  include/assetcookerOGRE_CDataObjectCook.h
+  include/assetcookerOGRE_CDataObjectCookContext.h
+  include/assetcookerOGRE_CDataObjectCookStepRegistry.h
   include/assetcookerOGRE_CDotSceneWriter.h
+  include/assetcookerOGRE_CFoliageCook.h
+  include/assetcookerOGRE_CIDataObjectCookStep.h
+  include/assetcookerOGRE_CInstanceExpansionCook.h
   include/assetcookerOGRE_CLodCooker.h
   include/assetcookerOGRE_CMaterialNameRegistry.h
   include/assetcookerOGRE_CMaterialScriptWriter.h
@@ -29,8 +36,11 @@ set( HEADER_FILES
   include/assetcookerOGRE_COutputNames.h
   include/assetcookerOGRE_CParticleScriptWriter.h
   include/assetcookerOGRE_CSceneMath.h
+  include/assetcookerOGRE_CSequenceCook.h
   include/assetcookerOGRE_CSkeletonCooker.h
+  include/assetcookerOGRE_CTerrainCooker.h
   include/assetcookerOGRE_CTextureCooker.h
+  include/assetcookerOGRE_CWeightChannelSampler.h
   include/assetcookerOGRE_config.h
   include/assetcookerOGRE_macros.h
 )
@@ -42,7 +52,14 @@ set( SOURCE_FILES
   src/assetcookerOGRE_CBoneSubsetSplitter.cpp
   src/assetcookerOGRE_CBufferDataStream.cpp
   src/assetcookerOGRE_CCollisionWriter.cpp
+  src/assetcookerOGRE_CCookedAssetNames.cpp
+  src/assetcookerOGRE_CDataObjectCook.cpp
+  src/assetcookerOGRE_CDataObjectCookContext.cpp
+  src/assetcookerOGRE_CDataObjectCookStepRegistry.cpp
   src/assetcookerOGRE_CDotSceneWriter.cpp
+  src/assetcookerOGRE_CFoliageCook.cpp
+  src/assetcookerOGRE_CIDataObjectCookStep.cpp
+  src/assetcookerOGRE_CInstanceExpansionCook.cpp
   src/assetcookerOGRE_CLodCooker.cpp
   src/assetcookerOGRE_CMaterialNameRegistry.cpp
   src/assetcookerOGRE_CMaterialScriptWriter.cpp
@@ -53,8 +70,11 @@ set( SOURCE_FILES
   src/assetcookerOGRE_COutputNames.cpp
   src/assetcookerOGRE_CParticleScriptWriter.cpp
   src/assetcookerOGRE_CSceneMath.cpp
+  src/assetcookerOGRE_CSequenceCook.cpp
   src/assetcookerOGRE_CSkeletonCooker.cpp
+  src/assetcookerOGRE_CTerrainCooker.cpp
   src/assetcookerOGRE_CTextureCooker.cpp
+  src/assetcookerOGRE_CWeightChannelSampler.cpp
 )
 
 # Make sure the PLATFORM_HEADER_FILES variable is always defined

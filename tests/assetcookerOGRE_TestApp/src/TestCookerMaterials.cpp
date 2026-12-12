@@ -335,6 +335,131 @@ PerformCookerMaterialsTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Cube textures: a material of a cube texture gets its six faces as files with the Ogre suffixes, one unit with a cubic texture and a reflection map, and the stages that cannot read a cube leave it out" )
+    try
+    {
+        MakeWorkFolder( "cube" );
+        // the faces are told apart by their red channel: right 10, left 20, up 30, down 40, forward 50, backward 60
+        for ( UInt32 f=0; f<CAssetTexture::CubeFaceCount; ++f )
+            ASSERT_TRUE( WriteTestPng( "work/cube/src/sky/face" + CORE::UInt32ToString( f ) + ".png", 8, 8, (UInt8) ( 10 * ( f + 1 ) ), 100, 200, 255 ) );
+        CAssetScene scene;
+        CAssetTexture cube;
+        cube.name = "Sky";
+        cube.shape = TEXTURESHAPE_CUBE;
+        cube.faceSize = 8;
+        cube.width = cube.height = 8;
+        cube.usage = TEXTUREUSAGE_COLOUR;
+        for ( UInt32 f=0; f<CAssetTexture::CubeFaceCount; ++f )
+            cube.faceFiles.push_back( "work/cube/src/sky/face" + CORE::UInt32ToString( f ) + ".png" );
+        scene.textures.push_back( cube );
+        CAssetMaterial mirror;
+        mirror.name = "Mirror";
+        mirror.baseColorTexture = CAssetTextureReference( 0 );
+        scene.materials.push_back( mirror );
+        CAssetMaterial bumpy;
+        bumpy.name = "Bumpy";
+        bumpy.normalTexture = CAssetTextureReference( 0 );
+        scene.materials.push_back( bumpy );
+        scene.AddNode( "Holder" );
+
+        CConversionReport cubeReport;
+        CCookSettings settings;
+        CCookSettings::SAsset asset;
+        ASSERT_TRUE( MakeIntermediate( scene, "cube", "Materials/Sky.fbx", asset ) );
+        settings.assets.push_back( asset );
+        ASSERT_TRUE( CookIntermediate( "cube", settings, cubeReport ) );
+        ASSERT_FALSE( cubeReport.HasFailures() );
+
+        // faces: right, left, up, down, forward, backward as _rt, _lf, _up, _dn, _fr, _bk, the colour of each face kept
+        const char* const suffixes[ 6 ] = { "_rt", "_lf", "_up", "_dn", "_fr", "_bk" };
+        const CORE::CString profileDir = GetProfileDir( "cube" );
+        for ( UInt32 f=0; f<CAssetTexture::CubeFaceCount; ++f )
+        {
+            const CORE::CString face = profileDir + "/pack/sky/Sky" + suffixes[ f ] + ".png";
+            ASSERT_TRUE( VfsFileExists( face ) );
+            UInt32 width = 0, height = 0;
+            UInt8 texel[ 4 ] = { 0, 0, 0, 0 };
+            ASSERT_TRUE( ReadTestPicture( face, width, height, texel ) );
+            ASSERT_TRUE( 8 == width && 8 == height && 10 * ( f + 1 ) == texel[ 0 ] && 100 == texel[ 1 ] && 200 == texel[ 2 ] );
+            ASSERT_TRUE( ReportHasFile( cubeReport, face ) );
+        }
+        // the base name is not a file: Ogre finds the faces by it
+        ASSERT_FALSE( VfsFileExists( profileDir + "/pack/sky/Sky.png" ) );
+        const CORE::CString cubeScript = ReadVfsText( profileDir + "/pack/Materials/Sky/Sky.material" );
+        ASSERT_TRUE( cubeScript.HasSubstr( "texture \"pack/sky/Sky.png\" cubic" ) >= 0 );
+        ASSERT_TRUE( cubeScript.HasSubstr( "env_map cubic_reflection" ) >= 0 );
+        ASSERT_TRUE( ReportHas( cubeReport, REPORTITEM_APPROXIMATION, "the normal map is a cube texture" ) );
+
+        // Ogre reads the script: the unit has a cube texture and the reflection map, the normal map is not there
+        ASSERT_TRUE( UseOgreGroup( "CookerCube", profileDir ) );
+        Ogre::MaterialPtr found = Ogre::MaterialManager::getSingleton().getByName( "materials_sky_mirror", "CookerCube" );
+        ASSERT_TRUE( found && found->getNumTechniques() > 0 && found->getTechnique( 0 )->getNumPasses() > 0 );
+        if ( found && found->getNumTechniques() > 0 && found->getTechnique( 0 )->getNumPasses() > 0 )
+        {
+            Ogre::Pass* pass = found->getTechnique( 0 )->getPass( 0 );
+            ASSERT_TRUE( 1 == pass->getNumTextureUnitStates() );
+            if ( 1 == pass->getNumTextureUnitStates() )
+            {
+                Ogre::TextureUnitState* unit = pass->getTextureUnitState( 0 );
+                ASSERT_TRUE( Ogre::TEX_TYPE_CUBE_MAP == unit->getTextureType() );
+                ASSERT_TRUE( unit->isHardwareGammaEnabled() );
+                ASSERT_TRUE( unit->getEffects().size() == 1 && Ogre::TextureUnitState::ET_ENVIRONMENT_MAP == unit->getEffects().begin()->second.type );
+            }
+        }
+        DropOgreGroup( "CookerCube" );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Cube textures: faces that are not squares of one size are an error and the material is cooked without the cube, a cube no material uses is not written" )
+    try
+    {
+        MakeWorkFolder( "cubebad" );
+        ASSERT_TRUE( WriteTestPng( "work/cubebad/src/sky/face0.png", 8, 8, 10, 10, 10, 255 ) );
+        ASSERT_TRUE( WriteTestPng( "work/cubebad/src/sky/face1.png", 8, 8, 10, 10, 10, 255 ) );
+        ASSERT_TRUE( WriteTestPng( "work/cubebad/src/sky/face2.png", 8, 8, 10, 10, 10, 255 ) );
+        ASSERT_TRUE( WriteTestPng( "work/cubebad/src/sky/face3.png", 8, 8, 10, 10, 10, 255 ) );
+        ASSERT_TRUE( WriteTestPng( "work/cubebad/src/sky/face4.png", 8, 8, 10, 10, 10, 255 ) );
+        ASSERT_TRUE( WriteTestPng( "work/cubebad/src/sky/face5.png", 8, 4, 10, 10, 10, 255 ) );
+        ASSERT_TRUE( WriteTestPng( "work/cubebad/src/sky/unused.png", 4, 4, 10, 10, 10, 255 ) );
+        CAssetScene scene;
+        for ( UInt32 c=0; c<2; ++c )
+        {
+            CAssetTexture cube;
+            cube.name = 0 == c ? "Bad" : "Unused";
+            cube.shape = TEXTURESHAPE_CUBE;
+            cube.faceSize = 8;
+            for ( UInt32 f=0; f<CAssetTexture::CubeFaceCount; ++f )
+                cube.faceFiles.push_back( 0 == c ? "work/cubebad/src/sky/face" + CORE::UInt32ToString( f ) + ".png" : CORE::CString( "work/cubebad/src/sky/unused.png" ) );
+            scene.textures.push_back( cube );
+        }
+        CAssetMaterial mirror;
+        mirror.name = "Mirror";
+        mirror.baseColorTexture = CAssetTextureReference( 0 );
+        scene.materials.push_back( mirror );
+        scene.AddNode( "Holder" );
+
+        CConversionReport badReport;
+        CCookSettings settings;
+        CCookSettings::SAsset asset;
+        ASSERT_TRUE( MakeIntermediate( scene, "cubebad", "Materials/Sky.fbx", asset ) );
+        settings.assets.push_back( asset );
+        CookIntermediate( "cubebad", settings, badReport );
+        ASSERT_TRUE( ReportHas( badReport, REPORTITEM_ERROR, "the faces of the cube texture are not squares of one size" ) );
+        const CORE::CString profileDir = GetProfileDir( "cubebad" );
+        ASSERT_FALSE( VfsFileExists( profileDir + "/pack/sky/Unused_rt.png" ) );
+        const CORE::CString badScript = ReadVfsText( profileDir + "/pack/Materials/Sky/Sky.material" );
+        ASSERT_TRUE( badScript.HasSubstr( "cubic" ) < 0 );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Pass-through: an effect definition and a socket set are copied as they are, the effect id is a script name of the pack, a second definition of an id is reported" )
     try
     {

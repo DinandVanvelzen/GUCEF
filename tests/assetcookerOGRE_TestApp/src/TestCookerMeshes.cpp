@@ -224,6 +224,126 @@ NearVector( const Ogre::Vector3& v, Float32 x, Float32 y, Float32 z )
 
 const Ogre::String NormalMapGroup = "CookerNormalMap";
 
+const Ogre::String PoseGroup = "CookerPoses";
+
+void
+AddVec3( GUCEF::vector< Float32 >& values, Float32 a, Float32 b, Float32 c )
+{
+    values.push_back( a ); values.push_back( b ); values.push_back( c );
+}
+
+/** A grid of n x n quads over [-size, size] in XY facing +Z, with the targets Smile and Blink (Smile moves vertex 3 up by 1, Blink vertex 0 forward by 0.5) */
+CAssetSubMesh
+MakePoseSubMesh( UInt32 n, Float32 size, Int32 material, Float32 smileDefault )
+{
+    CAssetSubMesh subMesh;
+    subMesh.materialIndex = material;
+    for ( UInt32 y=0; y<=n; ++y )
+    {
+        for ( UInt32 x=0; x<=n; ++x )
+        {
+            AddVec3( subMesh.positions, size * ( -1.0f + 2.0f * (Float32) x / (Float32) n ), size * ( -1.0f + 2.0f * (Float32) y / (Float32) n ), 0.0f );
+            AddVec3( subMesh.normals, 0.0f, 0.0f, 1.0f );
+            subMesh.uvSets[ 0 ].push_back( (Float32) x / (Float32) n );
+            subMesh.uvSets[ 0 ].push_back( (Float32) y / (Float32) n );
+        }
+    }
+    for ( UInt32 y=0; y<n; ++y )
+    {
+        for ( UInt32 x=0; x<n; ++x )
+        {
+            const UInt32 a = y * ( n + 1 ) + x;
+            const UInt32 indices[ 6 ] = { a, a + 1, a + n + 2, a, a + n + 2, a + n + 1 };
+            subMesh.indices.insert( subMesh.indices.end(), indices, indices + 6 );
+        }
+    }
+    const UInt32 vertexCount = ( n + 1 ) * ( n + 1 );
+    CAssetMorphTarget smile;
+    smile.name = "Smile";
+    smile.defaultWeight = smileDefault;
+    CAssetMorphTarget blink;
+    blink.name = "Blink";
+    for ( UInt32 v=0; v<vertexCount; ++v )
+    {
+        AddVec3( smile.positionDeltas, 0.0f, 3 == v ? 1.0f : 0.0f, 0.0f );
+        AddVec3( smile.normalDeltas, 0.0f, 0.0f, 0.0f );
+        AddVec3( blink.positionDeltas, 0.0f, 0.0f, 0 == v ? 0.5f : 0.0f );
+        AddVec3( blink.normalDeltas, 0.0f, 0.0f, 0.0f );
+    }
+    subMesh.morphTargets.push_back( smile );
+    subMesh.morphTargets.push_back( blink );
+    return subMesh;
+}
+
+/** A clip "name" of one weights channel on 'node' for the two targets; 'values' is per key: 2 values, or in tangent, value and out tangent (6) when cubic */
+CAssetAnimation
+MakeWeightsClip( const char* name, UInt32 node, TAnimationInterpolation interpolation, const Float32* times, UInt32 keyCount, const Float32* values )
+{
+    CAssetAnimation clip;
+    clip.name = name;
+    CAssetAnimationChannel channel;
+    channel.targetNode = node;
+    channel.path = ANIMATIONPATH_WEIGHTS;
+    channel.interpolation = interpolation;
+    const UInt32 perKey = ANIMATIONINTERPOLATION_CUBICSPLINE == interpolation ? 6 : 2;
+    for ( UInt32 k=0; k<keyCount; ++k )
+    {
+        channel.times.push_back( times[ k ] );
+        for ( UInt32 i=0; i<perKey; ++i )
+            channel.values.push_back( values[ k * perKey + i ] );
+    }
+    clip.channels.push_back( channel );
+    return clip;
+}
+
+/** Cooks the scene as "Props/Pose.fbx" into "work/<folder>"; the mesh PoseMesh is "pack/Props/Pose/PoseMesh.mesh" in the output */
+bool
+CookPoseScene( const CORE::CString& folder, const CAssetScene& scene, const CORE::CString& lodPolicy, const CORE::CDataNode* lodSettings, CConversionReport& report )
+{
+    MakeWorkFolder( folder );
+    CCookSettings settings;
+    settings.lodPolicy = lodPolicy;
+    if ( GUCEF_NULL != lodSettings )
+        settings.lodSettings = *lodSettings;
+    CCookSettings::SAsset asset;
+    if ( !MakeIntermediate( scene, folder, "Props/Pose.fbx", asset ) )
+        return false;
+    settings.assets.push_back( asset );
+    return CookIntermediate( folder, settings, report );
+}
+
+/** A scene of a node "Prop" that shows the mesh PoseMesh of 'subMeshCount' submeshes (grids of 'gridSize', materials M0, M1) */
+void
+BuildPoseScene( CAssetScene& scene, UInt32 subMeshCount, UInt32 gridSize, Float32 smileDefault )
+{
+    CAssetMaterial first;
+    first.name = "M0";
+    scene.materials.push_back( first );
+    CAssetMaterial second;
+    second.name = "M1";
+    scene.materials.push_back( second );
+    CAssetMesh mesh;
+    mesh.name = "PoseMesh";
+    for ( UInt32 s=0; s<subMeshCount; ++s )
+        mesh.subMeshes.push_back( MakePoseSubMesh( gridSize, 0.5f, (Int32) s, smileDefault ) );
+    scene.meshes.push_back( mesh );
+    const UInt32 prop = scene.AddNode( "Prop" );
+    scene.nodes[ prop ].mesh = 0;
+}
+
+/** The influence of the pose reference that has this pose index in a key frame, -1 without one */
+float
+InfluenceOfPose( const Ogre::VertexPoseKeyFrame* key, unsigned short poseIndex )
+{
+    const Ogre::VertexPoseKeyFrame::PoseRefList& references = key->getPoseReferences();
+    for ( size_t r=0; r<references.size(); ++r )
+        if ( references[ r ].poseIndex == poseIndex )
+            return references[ r ].influence;
+    return -1.0f;
+}
+
+
+
 /**
  *  A quad of the normal map test: in the XY plane facing +Z, the top of its texture at 'top' (+Y or +X) and the u axis
  *  of its UVs at +X, or mirrored at -X. The UVs follow glTF: v = 0 is the top of the texture. With 'tangent' the quad
@@ -1101,6 +1221,288 @@ PerformCookerMeshesTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
     DropOgreGroup( CharacterGroup );
+
+    GUCEF_TESTFW_TESTCASE( "Poses: two submeshes get a pose each per target, ordered by submesh, and a pose track per submesh" )
+    try
+    {
+        CAssetScene scene;
+        BuildPoseScene( scene, 2, 1, 0.0f );
+        const Float32 times[ 2 ] = { 0.0f, 1.0f };
+        const Float32 values[ 4 ] = { 0.0f, 0.0f, 1.0f, 0.5f };
+        scene.animations.push_back( MakeWeightsClip( "Face", 0, ANIMATIONINTERPOLATION_LINEAR, times, 2, values ) );
+        CConversionReport report;
+        ASSERT_TRUE( CookPoseScene( "poses2", scene, "none", GUCEF_NULL, report ) );
+        ASSERT_FALSE( report.HasFailures() );
+        ASSERT_TRUE( UseOgreGroup( PoseGroup, GetProfileDir( "poses2" ) ) );
+        Ogre::MeshPtr mesh = Ogre::MeshManager::getSingleton().load( "pack/Props/Pose/PoseMesh.mesh", PoseGroup );
+        ASSERT_TRUE( (bool) mesh );
+        if ( mesh )
+        {
+            ASSERT_TRUE( 2 == mesh->getNumSubMeshes() && 4 == mesh->getPoseCount() );
+            if ( 4 == mesh->getPoseCount() )
+            {
+                ASSERT_TRUE( "Smile" == mesh->getPose( 0 )->getName() && "Blink" == mesh->getPose( 1 )->getName() );
+                ASSERT_TRUE( "Smile" == mesh->getPose( 2 )->getName() && "Blink" == mesh->getPose( 3 )->getName() );
+                ASSERT_TRUE( 1 == mesh->getPose( 0 )->getTarget() && 1 == mesh->getPose( 1 )->getTarget() );
+                ASSERT_TRUE( 2 == mesh->getPose( 2 )->getTarget() && 2 == mesh->getPose( 3 )->getTarget() );
+            }
+            ASSERT_TRUE( mesh->hasAnimation( "Face" ) );
+            if ( mesh->hasAnimation( "Face" ) )
+            {
+                Ogre::Animation* face = mesh->getAnimation( "Face" );
+                ASSERT_TRUE( 2 == face->getNumVertexTracks() && face->hasVertexTrack( 1 ) && face->hasVertexTrack( 2 ) );
+                if ( face->hasVertexTrack( 2 ) )
+                {
+                    Ogre::VertexAnimationTrack* track = face->getVertexTrack( 2 );
+                    ASSERT_TRUE( 2 == track->getNumKeyFrames() );
+                    if ( 2 == track->getNumKeyFrames() )
+                    {
+                        const Ogre::VertexPoseKeyFrame* last = track->getVertexPoseKeyFrame( 1 );
+                        ASSERT_TRUE( 2 == last->getPoseReferences().size() );
+                        ASSERT_TRUE( Near( InfluenceOfPose( last, 2 ), 1.0f ) && Near( InfluenceOfPose( last, 3 ), 0.5f ) );
+                    }
+                }
+            }
+        }
+        mesh.reset();
+        DropOgreGroup( PoseGroup );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Poses: a skinned mesh gets the pose animation and the skeletal animation of one clip, of the same length" )
+    try
+    {
+        CAssetScene scene;
+        CAssetMaterial material;
+        material.name = "M0";
+        scene.materials.push_back( material );
+        const UInt32 root = scene.AddNode( "Root" );
+        const UInt32 boneA = scene.AddNode( "BoneA", (Int32) root );
+        const UInt32 boneB = scene.AddNode( "BoneB", (Int32) boneA );
+        scene.nodes[ boneB ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 0.0f, 1.0f, 0.0f );
+        const UInt32 body = scene.AddNode( "Body", (Int32) root );
+        CAssetSkin skin;
+        skin.name = "Rig";
+        skin.joints.push_back( boneA );
+        skin.joints.push_back( boneB );
+        MATH::TFloat32Matrix4D inverseA;
+        MATH::TFloat32Matrix4D inverseB;
+        inverseB.SetTranslation( MATH::TFloat32Matrix4D::TVector3( 0.0f, -1.0f, 0.0f ) );
+        skin.inverseBindMatrices.push_back( inverseA );
+        skin.inverseBindMatrices.push_back( inverseB );
+        skin.skeletonRoot = (Int32) boneA;
+        scene.skins.push_back( skin );
+        CAssetMesh mesh;
+        mesh.name = "PoseMesh";
+        CAssetSubMesh subMesh = MakePoseSubMesh( 1, 0.5f, 0, 0.0f );
+        subMesh.influencesPerVertex = 2;
+        for ( UInt32 v=0; v<4; ++v )
+        {
+            subMesh.joints.push_back( 0 ); subMesh.joints.push_back( 1 );
+            subMesh.weights.push_back( 0.5f ); subMesh.weights.push_back( 0.5f );
+        }
+        mesh.subMeshes.push_back( subMesh );
+        scene.meshes.push_back( mesh );
+        scene.nodes[ body ].mesh = 0;
+        scene.nodes[ body ].skin = 0;
+
+        const Float32 times[ 2 ] = { 0.0f, 1.5f };
+        const Float32 values[ 4 ] = { 0.0f, 0.0f, 1.0f, 1.0f };
+        CAssetAnimation clip = MakeWeightsClip( "Talk", body, ANIMATIONINTERPOLATION_LINEAR, times, 2, values );
+        CAssetAnimationChannel turn;
+        turn.targetNode = boneB;
+        turn.path = ANIMATIONPATH_ROTATION;
+        turn.times.push_back( 0.0f ); turn.times.push_back( 1.5f );
+        turn.values.push_back( 0.0f ); turn.values.push_back( 0.0f ); turn.values.push_back( 0.0f ); turn.values.push_back( 1.0f );
+        turn.values.push_back( 0.0f ); turn.values.push_back( 0.0f ); turn.values.push_back( 0.70710678f ); turn.values.push_back( 0.70710678f );
+        clip.channels.push_back( turn );
+        scene.animations.push_back( clip );
+
+        CConversionReport report;
+        ASSERT_TRUE( CookPoseScene( "posesskinned", scene, "none", GUCEF_NULL, report ) );
+        ASSERT_FALSE( report.HasFailures() );
+        ASSERT_TRUE( UseOgreGroup( PoseGroup, GetProfileDir( "posesskinned" ) ) );
+        Ogre::MeshPtr cooked = Ogre::MeshManager::getSingleton().load( "pack/Props/Pose/PoseMesh.mesh", PoseGroup );
+        ASSERT_TRUE( cooked && cooked->hasSkeleton() );
+        if ( cooked && cooked->hasSkeleton() )
+        {
+            ASSERT_TRUE( 2 == cooked->getPoseCount() );
+            ASSERT_TRUE( cooked->hasAnimation( "Talk" ) );
+            Ogre::SkeletonPtr skeleton = cooked->getSkeleton();
+            ASSERT_TRUE( (bool) skeleton && skeleton->hasAnimation( "Talk" ) );
+            if ( cooked->hasAnimation( "Talk" ) && skeleton && skeleton->hasAnimation( "Talk" ) )
+                ASSERT_TRUE( Near( (float) cooked->getAnimation( "Talk" )->getLength(), 1.5f ) && Near( (float) skeleton->getAnimation( "Talk" )->getLength(), 1.5f ) );
+        }
+        cooked.reset();
+        DropOgreGroup( PoseGroup );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Poses: step weights hold their value until just before the next key" )
+    try
+    {
+        CAssetScene scene;
+        BuildPoseScene( scene, 1, 1, 0.0f );
+        const Float32 times[ 2 ] = { 0.0f, 1.0f };
+        const Float32 values[ 4 ] = { 0.0f, 0.0f, 1.0f, 0.0f };
+        scene.animations.push_back( MakeWeightsClip( "Pop", 0, ANIMATIONINTERPOLATION_STEP, times, 2, values ) );
+        CConversionReport report;
+        ASSERT_TRUE( CookPoseScene( "posesstep", scene, "none", GUCEF_NULL, report ) );
+        ASSERT_FALSE( report.HasFailures() );
+        ASSERT_TRUE( UseOgreGroup( PoseGroup, GetProfileDir( "posesstep" ) ) );
+        Ogre::MeshPtr mesh = Ogre::MeshManager::getSingleton().load( "pack/Props/Pose/PoseMesh.mesh", PoseGroup );
+        ASSERT_TRUE( mesh && mesh->hasAnimation( "Pop" ) && mesh->getAnimation( "Pop" )->hasVertexTrack( 1 ) );
+        if ( mesh && mesh->hasAnimation( "Pop" ) && mesh->getAnimation( "Pop" )->hasVertexTrack( 1 ) )
+        {
+            Ogre::VertexAnimationTrack* track = mesh->getAnimation( "Pop" )->getVertexTrack( 1 );
+            ASSERT_TRUE( 3 == track->getNumKeyFrames() );
+            if ( 3 == track->getNumKeyFrames() )
+            {
+                ASSERT_TRUE( Near( (float) track->getKeyFrame( 0 )->getTime(), 0.0f ) );
+                ASSERT_TRUE( Near( (float) track->getKeyFrame( 1 )->getTime(), 0.9999f ) );
+                ASSERT_TRUE( Near( (float) track->getKeyFrame( 2 )->getTime(), 1.0f ) );
+                ASSERT_TRUE( Near( InfluenceOfPose( track->getVertexPoseKeyFrame( 0 ), 0 ), 0.0f ) );
+                ASSERT_TRUE( Near( InfluenceOfPose( track->getVertexPoseKeyFrame( 1 ), 0 ), 0.0f ) );
+                ASSERT_TRUE( Near( InfluenceOfPose( track->getVertexPoseKeyFrame( 2 ), 0 ), 1.0f ) );
+            }
+        }
+        ASSERT_FALSE( ReportHas( report, REPORTITEM_APPROXIMATION, "played back linearly" ) );
+        mesh.reset();
+        DropOgreGroup( PoseGroup );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Poses: cubic spline weights get key frames where linear playback would leave the curve" )
+    try
+    {
+        CAssetScene scene;
+        BuildPoseScene( scene, 1, 1, 0.0f );
+        const Float32 times[ 2 ] = { 0.0f, 1.0f };
+        // per key: in tangent, value, out tangent; flat tangents make the ease curve 3t^2 - 2t^3
+        const Float32 values[ 12 ] = { 0.0f, 0.0f,  0.0f, 0.0f,  0.0f, 0.0f,
+                                       0.0f, 0.0f,  1.0f, 1.0f,  0.0f, 0.0f };
+        scene.animations.push_back( MakeWeightsClip( "Ease", 0, ANIMATIONINTERPOLATION_CUBICSPLINE, times, 2, values ) );
+        CConversionReport report;
+        ASSERT_TRUE( CookPoseScene( "posescubic", scene, "none", GUCEF_NULL, report ) );
+        ASSERT_FALSE( report.HasFailures() );
+        ASSERT_TRUE( UseOgreGroup( PoseGroup, GetProfileDir( "posescubic" ) ) );
+        Ogre::MeshPtr mesh = Ogre::MeshManager::getSingleton().load( "pack/Props/Pose/PoseMesh.mesh", PoseGroup );
+        ASSERT_TRUE( mesh && mesh->hasAnimation( "Ease" ) && mesh->getAnimation( "Ease" )->hasVertexTrack( 1 ) );
+        if ( mesh && mesh->hasAnimation( "Ease" ) && mesh->getAnimation( "Ease" )->hasVertexTrack( 1 ) )
+        {
+            Ogre::VertexAnimationTrack* track = mesh->getAnimation( "Ease" )->getVertexTrack( 1 );
+            ASSERT_TRUE( track->getNumKeyFrames() > 2 );
+            size_t nearest = 0;
+            for ( size_t k=0; k<track->getNumKeyFrames(); ++k )
+                if ( fabsf( (float) track->getKeyFrame( k )->getTime() - 0.5f ) < fabsf( (float) track->getKeyFrame( nearest )->getTime() - 0.5f ) )
+                    nearest = k;
+            const float t = (float) track->getKeyFrame( nearest )->getTime();
+            ASSERT_TRUE( Near( InfluenceOfPose( track->getVertexPoseKeyFrame( nearest ), 0 ), 3.0f * t * t - 2.0f * t * t * t, 0.001f ) );
+            ASSERT_TRUE( Near( t, 0.5f, 0.01f ) );
+        }
+        mesh.reset();
+        DropOgreGroup( PoseGroup );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Poses: default weights are baked into the rest shape when nothing animates them, else reported" )
+    try
+    {
+        // vertex 3 of the grid is at y = 0.5; Smile moves it up by 1
+        CAssetScene still;
+        BuildPoseScene( still, 1, 1, 0.5f );
+        CConversionReport stillReport;
+        ASSERT_TRUE( CookPoseScene( "posesrest", still, "none", GUCEF_NULL, stillReport ) );
+        ASSERT_FALSE( stillReport.HasFailures() );
+        ASSERT_TRUE( ReportHas( stillReport, REPORTITEM_INFO, "default weights baked" ) );
+        ASSERT_FALSE( ReportHas( stillReport, REPORTITEM_APPROXIMATION, "default weight other than 0" ) );
+        ASSERT_TRUE( UseOgreGroup( PoseGroup, GetProfileDir( "posesrest" ) ) );
+        Ogre::MeshPtr baked = Ogre::MeshManager::getSingleton().load( "pack/Props/Pose/PoseMesh.mesh", PoseGroup );
+        ASSERT_TRUE( (bool) baked );
+        if ( baked )
+        {
+            float position[ 3 ] = { 0.0f, 0.0f, 0.0f };
+            ASSERT_TRUE( ReadVertexFloats( baked->getSubMesh( 0 ), Ogre::VES_POSITION, 3, position, 3 ) );
+            ASSERT_TRUE( Near( position[ 1 ], 1.0f ) );
+            ASSERT_TRUE( 2 == baked->getPoseCount() );
+        }
+        baked.reset();
+        DropOgreGroup( PoseGroup );
+
+        CAssetScene animated;
+        BuildPoseScene( animated, 1, 1, 0.5f );
+        const Float32 times[ 2 ] = { 0.0f, 1.0f };
+        const Float32 values[ 4 ] = { 0.0f, 0.0f, 1.0f, 0.0f };
+        animated.animations.push_back( MakeWeightsClip( "Grin", 0, ANIMATIONINTERPOLATION_LINEAR, times, 2, values ) );
+        CConversionReport animatedReport;
+        ASSERT_TRUE( CookPoseScene( "posesrestanim", animated, "none", GUCEF_NULL, animatedReport ) );
+        ASSERT_FALSE( animatedReport.HasFailures() );
+        ASSERT_TRUE( ReportHas( animatedReport, REPORTITEM_APPROXIMATION, "default weight other than 0" ) );
+        ASSERT_FALSE( ReportHas( animatedReport, REPORTITEM_INFO, "default weights baked" ) );
+        ASSERT_TRUE( UseOgreGroup( PoseGroup, GetProfileDir( "posesrestanim" ) ) );
+        Ogre::MeshPtr unbaked = Ogre::MeshManager::getSingleton().load( "pack/Props/Pose/PoseMesh.mesh", PoseGroup );
+        ASSERT_TRUE( (bool) unbaked );
+        if ( unbaked )
+        {
+            float position[ 3 ] = { 0.0f, 0.0f, 0.0f };
+            ASSERT_TRUE( ReadVertexFloats( unbaked->getSubMesh( 0 ), Ogre::VES_POSITION, 3, position, 3 ) );
+            ASSERT_TRUE( Near( position[ 1 ], 0.5f ) );
+        }
+        unbaked.reset();
+        DropOgreGroup( PoseGroup );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Poses: a mesh with poses gets generated LOD levels and keeps its poses" )
+    try
+    {
+        CAssetScene scene;
+        BuildPoseScene( scene, 1, 8, 0.0f );
+        CORE::CDataNode lod( "lod", GUCEF_DATATYPE_OBJECT );
+        lod.SetAttribute( "policy", "generate" );
+        CORE::CDataNode* levels = lod.AddChild( "levels", GUCEF_DATATYPE_ARRAY );
+        CORE::CDataNode* level = levels->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+        level->SetAttribute( "screenRelativeHeight", 0.5f );
+        level->SetAttribute( "reduction", 0.5f );
+        CConversionReport report;
+        ASSERT_TRUE( CookPoseScene( "poseslod", scene, "generate", &lod, report ) );
+        ASSERT_FALSE( report.HasFailures() );
+        ASSERT_TRUE( UseOgreGroup( PoseGroup, GetProfileDir( "poseslod" ) ) );
+        Ogre::MeshPtr mesh = Ogre::MeshManager::getSingleton().load( "pack/Props/Pose/PoseMesh.mesh", PoseGroup );
+        ASSERT_TRUE( (bool) mesh );
+        if ( mesh )
+        {
+            ASSERT_TRUE( 2 == mesh->getNumLodLevels() );
+            ASSERT_TRUE( 2 == mesh->getPoseCount() );
+        }
+        mesh.reset();
+        DropOgreGroup( PoseGroup );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "LOD: the levels of a LOD group become manual levels with the screen ratio pixel count strategy" )
     try

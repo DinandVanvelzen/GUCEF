@@ -377,6 +377,9 @@ CAudioCook::CookSpecialEffect( const CORE::CString& name                        
         part.pitch = emitter.pitch;
         part.follow = emitter.follow;
         part.clipStart = emitter.clipStart < 0.0f ? 0.0f : emitter.clipStart;
+        part.volumeOverTime = emitter.volumeOverTime;
+        part.pitchOverTime = emitter.pitchOverTime;
+        part.volumeAfterStop = emitter.volumeAfterStop;
         part.overrideAttenuation = emitter.overrideAttenuation;
         part.attenuation = emitter.attenuation;
         part.overrideConcurrency = emitter.overrideConcurrency;

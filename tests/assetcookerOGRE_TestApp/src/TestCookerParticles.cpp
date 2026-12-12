@@ -264,6 +264,43 @@ BuildSwirlScene( CAssetScene& scene, const CORE::CString& textureFolder )
     scene.nodes[ streak ].particleSystem = 2;
 }
 
+/** One particle system without a material: constant-size particles with the given start colour */
+void
+BuildPlainScene( CAssetScene& scene, const Float32 colour[ 4 ] )
+{
+    const UInt32 root = scene.AddNode( "Plain" );
+    CAssetParticleSystem plain;
+    plain.name = "Plain";
+    plain.maxParticles = 20;
+    plain.rateOverTime = CAssetParticleCurve( 10.0f );
+    plain.startLifetime = CAssetParticleCurve( 1.0f );
+    plain.startSpeed = CAssetParticleCurve( 1.0f );
+    plain.startSize = CAssetParticleCurve( 0.5f );
+    plain.startColour = CAssetParticleGradient::Colour( colour );
+    plain.renderer.material = -1;
+    plain.renderer.blendMode = PARTICLEBLEND_ADDITIVE;
+    scene.particleSystems.push_back( plain );
+    scene.nodes[ root ].particleSystem = 0;
+}
+
+/** The texel of a cooked picture */
+bool
+ReadTexel( const CORE::CString& vfsPath, UInt32 x, UInt32 y, UInt32& width, UInt32& height, UInt8 texel[ 4 ] )
+{
+    IMAGE::TPixelMapPtr picture;
+    if ( !CTextureBaker::LoadPicture( vfsPath, picture ) || picture.IsNULL() )
+        return false;
+    width = picture->GetWidthInPixels();
+    height = picture->GetHeightInPixels();
+    if ( x >= width || y >= height )
+        return false;
+    const UInt32 channels = picture->GetNumberOfChannelsPerPixel();
+    const UInt8* texels = static_cast< const UInt8* >( picture->GetDataPtr() ) + ( y * width + x ) * channels;
+    for ( UInt32 c=0; c<4; ++c )
+        texel[ c ] = c < channels ? texels[ c ] : 255;
+    return true;
+}
+
 /** The name of the n-th template of a particle script */
 Ogre::String
 TemplateName( const CORE::CString& script, UInt32 index )
@@ -343,6 +380,31 @@ PerformCookerParticlesTests( void )
 
         // the colour of the flames has its stages; the sparks keep the start colour of their emitter
         ASSERT_TRUE( script.HasSubstr( "time1 0.5" ) >= 0 && script.HasSubstr( "colour_range_start" ) >= 0 );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Particles: soft additive blending is cooked as a source alpha, one minus source colour blend and reported" )
+    try
+    {
+        MakeWorkFolder( "particlessoft" );
+        ASSERT_TRUE( WriteTestPng( "work/particlessoft/src/tex/fire.png", 16, 16, 255, 200, 100, 255 ) );
+        CAssetScene scene;
+        BuildCampfireScene( scene, "work/particlessoft/src/tex" );
+        scene.particleSystems[ 0 ].renderer.blendMode = PARTICLEBLEND_SOFTADDITIVE;
+        CCookSettings settings;
+        CCookSettings::SAsset asset;
+        ASSERT_TRUE( MakeIntermediate( scene, "particlessoft", "Fx/Campfire.tscn", asset ) );
+        settings.assets.push_back( asset );
+        CConversionReport softReport;
+        ASSERT_TRUE( CookIntermediate( "particlessoft", settings, softReport ) );
+        ASSERT_FALSE( softReport.HasFailures() );
+        const CORE::CString materials = ReadVfsText( GetProfileDir( "particlessoft" ) + "/" + CampfireFolder + "Campfire.material" );
+        ASSERT_TRUE( materials.HasSubstr( "scene_blend src_alpha one_minus_src_colour" ) >= 0 && materials.HasSubstr( "depth_write off" ) >= 0 );
+        ASSERT_TRUE( ReportHas( softReport, REPORTITEM_APPROXIMATION, "soft additive" ) );
     }
     catch ( ... )
     {
@@ -612,6 +674,179 @@ PerformCookerParticlesTests( void )
         }
         Ogre::Root::getSingleton().destroySceneManager( sceneManager );
         DropOgreGroup( ParticleGroup );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Particles: the generated soft dot is white with the shape in its opacity only" )
+    try
+    {
+        CConversionReport dotReport;
+        MakeWorkFolder( "softdot" );
+        CAssetScene scene;
+        const Float32 colour[ 4 ] = { 1.0f, 1.0f, 1.0f, 1.0f };
+        BuildPlainScene( scene, colour );
+        CCookSettings settings;
+        CCookSettings::SAsset asset;
+        ASSERT_TRUE( MakeIntermediate( scene, "softdot", "Fx/Plain.tscn", asset ) );
+        settings.assets.push_back( asset );
+        ASSERT_TRUE( CookIntermediate( "softdot", settings, dotReport ) );
+        ASSERT_FALSE( dotReport.HasFailures() );
+        ASSERT_TRUE( ReportHas( dotReport, REPORTITEM_APPROXIMATION, "soft round dots" ) );
+
+        const CORE::CString dotPath = GetProfileDir( "softdot" ) + "/pack/textures/gucef_soft_dot.png";
+        ASSERT_TRUE( VfsFileExists( dotPath ) );
+        UInt32 width = 0, height = 0;
+        UInt8 texel[ 4 ] = { 0, 0, 0, 0 };
+
+        // centre: full opacity
+        ASSERT_TRUE( ReadTexel( dotPath, 32, 32, width, height, texel ) );
+        ASSERT_TRUE( 64 == width && 64 == height );
+        ASSERT_TRUE( texel[ 0 ] >= 254 && texel[ 1 ] >= 254 && texel[ 2 ] >= 254 && texel[ 3 ] >= 254 );
+
+        // half way to the edge: (1 - 0.2659)^2 = 0.539 of the opacity, the colour untouched
+        ASSERT_TRUE( ReadTexel( dotPath, 48, 32, width, height, texel ) );
+        ASSERT_TRUE( 255 == texel[ 0 ] && 255 == texel[ 1 ] && 255 == texel[ 2 ] );
+        ASSERT_TRUE( texel[ 3 ] >= 135 && texel[ 3 ] <= 139 );
+
+        // corner: transparent, still white
+        ASSERT_TRUE( ReadTexel( dotPath, 0, 0, width, height, texel ) );
+        ASSERT_TRUE( 255 == texel[ 0 ] && 255 == texel[ 1 ] && 255 == texel[ 2 ] && 0 == texel[ 3 ] );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Particles: colours are cooked as authored (particles blend in gamma space) and the particle material does not decode its texture" )
+    try
+    {
+        // a start colour is written as it is: no linearisation
+        CConversionReport colourReport;
+        MakeWorkFolder( "colourplain" );
+        CAssetScene plain;
+        const Float32 start[ 4 ] = { 0.5f, 0.25f, 1.0f, 0.5f };
+        BuildPlainScene( plain, start );
+        CCookSettings plainSettings;
+        CCookSettings::SAsset plainAsset;
+        ASSERT_TRUE( MakeIntermediate( plain, "colourplain", "Fx/Plain.tscn", plainAsset ) );
+        plainSettings.assets.push_back( plainAsset );
+        ASSERT_TRUE( CookIntermediate( "colourplain", plainSettings, colourReport ) );
+        const CORE::CString plainScript = ReadVfsText( GetProfileDir( "colourplain" ) + "/pack/Fx/Plain/Plain.particle" );
+        ASSERT_TRUE( plainScript.HasSubstr( "colour_range_start 0.5 0.25 1 0.5" ) >= 0 && plainScript.HasSubstr( "colour_range_end 0.5 0.25 1 0.5" ) >= 0 );
+
+        // a colour curve key is written as it is, a colour in range needs no fold
+        CConversionReport curveReport;
+        MakeWorkFolder( "colourcurve" );
+        CAssetScene curved;
+        const Float32 white[ 4 ] = { 1.0f, 1.0f, 1.0f, 1.0f };
+        BuildPlainScene( curved, white );
+        const Float32 black[ 4 ] = { 0.0f, 0.0f, 0.0f, 1.0f };
+        const Float32 grey[ 4 ] = { 0.5f, 0.5f, 0.5f, 1.0f };
+        const Float32 greyGone[ 4 ] = { 0.5f, 0.5f, 0.5f, 0.0f };
+        curved.particleSystems[ 0 ].startColour = CAssetParticleGradient::RandomBetweenColours( black, white );
+        curved.particleSystems[ 0 ].colourOverLifetimeEnabled = true;
+        CAssetParticleGradient::SGradient greyFade;
+        greyFade.AddKey( 0.0f, grey );
+        greyFade.AddKey( 1.0f, greyGone );
+        curved.particleSystems[ 0 ].colourOverLifetime = CAssetParticleGradient::Gradient( greyFade );
+        CCookSettings curveSettings;
+        CCookSettings::SAsset curveAsset;
+        ASSERT_TRUE( MakeIntermediate( curved, "colourcurve", "Fx/Plain.tscn", curveAsset ) );
+        curveSettings.assets.push_back( curveAsset );
+        ASSERT_TRUE( CookIntermediate( "colourcurve", curveSettings, curveReport ) );
+        const CORE::CString curveScript = ReadVfsText( GetProfileDir( "colourcurve" ) + "/pack/Fx/Plain/Plain.particle" );
+        ASSERT_TRUE( curveScript.HasSubstr( "affector GucefColourCurve" ) >= 0 && curveScript.HasSubstr( "keys 0 0.5 0.5 0.5 1 1 0.5 0.5 0.5 0" ) >= 0 );
+        ASSERT_TRUE( curveScript.HasSubstr( "hdr_fold" ) < 0 );
+
+        // the material of a textured particle has no gamma on its texture
+        CConversionReport swirlReport;
+        MakeWorkFolder( "colourtex" );
+        ASSERT_TRUE( WriteTestPng( "work/colourtex/src/tex/dot.png", 16, 16, 255, 255, 255, 255 ) );
+        CAssetScene textured;
+        BuildSwirlScene( textured, "work/colourtex/src/tex" );
+        CCookSettings texSettings;
+        CCookSettings::SAsset texAsset;
+        ASSERT_TRUE( MakeIntermediate( textured, "colourtex", "Fx/Swirl.tscn", texAsset ) );
+        texSettings.assets.push_back( texAsset );
+        ASSERT_TRUE( CookIntermediate( "colourtex", texSettings, swirlReport ) );
+        const CORE::CString texMaterials = ReadVfsText( GetProfileDir( "colourtex" ) + "/pack/Fx/Swirl/Swirl.material" );
+        const Int32 particleMaterial = texMaterials.HasSubstr( "swirl_particles_material" );
+        ASSERT_TRUE( particleMaterial > 0 );
+        const CORE::CString meshPart = texMaterials.SubstrFromRange( 0, (UInt32) particleMaterial );
+        const CORE::CString particlePart = texMaterials.SubstrFromRange( (UInt32) particleMaterial, texMaterials.Length() );
+        ASSERT_TRUE( particlePart.HasSubstr( "texture \"pack/tex/dot.png\"" ) >= 0 && particlePart.HasSubstr( " gamma" ) < 0 );
+        ASSERT_TRUE( meshPart.HasSubstr( "texture \"pack/tex/dot.png\" gamma" ) >= 0 );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Particles: colours above 1 keep their energy in the alpha: folded when cooked, folded by the colour curve affector when enabled" )
+    try
+    {
+        // a constant HDR start colour (2, 1, 0.5, 0.25): the brightest channel becomes 1, the alpha is multiplied by 2
+        CConversionReport hdrReport;
+        MakeWorkFolder( "hdrplain" );
+        CAssetScene plain;
+        const Float32 start[ 4 ] = { 2.0f, 1.0f, 0.5f, 0.25f };
+        BuildPlainScene( plain, start );
+        CCookSettings plainSettings;
+        CCookSettings::SAsset plainAsset;
+        ASSERT_TRUE( MakeIntermediate( plain, "hdrplain", "Fx/Plain.tscn", plainAsset ) );
+        plainSettings.assets.push_back( plainAsset );
+        ASSERT_TRUE( CookIntermediate( "hdrplain", plainSettings, hdrReport ) );
+        const CORE::CString plainScript = ReadVfsText( GetProfileDir( "hdrplain" ) + "/pack/Fx/Plain/Plain.particle" );
+        ASSERT_TRUE( plainScript.HasSubstr( "colour_range_start 1 0.5 0.25 0.5" ) >= 0 );
+
+        // a curve with keys at 20: the curve is written unclamped with the fold enabled
+        CConversionReport curveReport;
+        MakeWorkFolder( "hdrcurve" );
+        CAssetScene curved;
+        const Float32 white[ 4 ] = { 1.0f, 1.0f, 1.0f, 1.0f };
+        BuildPlainScene( curved, white );
+        const Float32 hot[ 4 ] = { 20.0f, 20.0f, 20.0f, 1.0f };
+        curved.particleSystems[ 0 ].colourOverLifetimeEnabled = true;
+        const Float32 hotGone[ 4 ] = { 20.0f, 20.0f, 20.0f, 0.0f };
+        CAssetParticleGradient::SGradient hotFade;
+        hotFade.AddKey( 0.0f, hot );
+        hotFade.AddKey( 1.0f, hotGone );
+        curved.particleSystems[ 0 ].colourOverLifetime = CAssetParticleGradient::Gradient( hotFade );
+        CCookSettings curveSettings;
+        CCookSettings::SAsset curveAsset;
+        ASSERT_TRUE( MakeIntermediate( curved, "hdrcurve", "Fx/Plain.tscn", curveAsset ) );
+        curveSettings.assets.push_back( curveAsset );
+        ASSERT_TRUE( CookIntermediate( "hdrcurve", curveSettings, curveReport ) );
+        const CORE::CString curveScript = ReadVfsText( GetProfileDir( "hdrcurve" ) + "/pack/Fx/Plain/Plain.particle" );
+        ASSERT_TRUE( curveScript.HasSubstr( "affector GucefColourCurve" ) >= 0 && curveScript.HasSubstr( "keys 0 20 20 20 1 1 20 20 20 0" ) >= 0 );
+        ASSERT_TRUE( curveScript.HasSubstr( "hdr_fold true" ) >= 0 );
+
+        // the affector: keys of (4, 2, 1, 0.2) at age 0.5 give (1, 0.5, 0.25, 0.8) with the fold and a clamp without it
+        PLUGINGLUE::OGRE::CColourCurveAffector folding( GUCEF_NULL );
+        ASSERT_TRUE( "false" == folding.getParameter( "hdr_fold" ) );
+        folding.setParameter( "keys", "0 4 2 1 0.2 1 4 2 1 0.2" );
+        folding.setParameter( "hdr_fold", "true" );
+        ASSERT_TRUE( "true" == folding.getParameter( "hdr_fold" ) );
+        Ogre::Particle folded;
+        folded.mTotalTimeToLive = 1.0f;
+        folded.mTimeToLive = 0.5f;
+        folding._initParticle( &folded );
+        const UInt32 foldedBytes = folded.mColour;
+        ASSERT_TRUE( 255 == ( foldedBytes & 0xFF ) && 127 == ( ( foldedBytes >> 8 ) & 0xFF ) && 63 == ( ( foldedBytes >> 16 ) & 0xFF ) && 204 == ( ( foldedBytes >> 24 ) & 0xFF ) );
+
+        folding.setParameter( "hdr_fold", "false" );
+        Ogre::Particle clamped;
+        clamped.mTotalTimeToLive = 1.0f;
+        clamped.mTimeToLive = 0.5f;
+        folding._initParticle( &clamped );
+        const UInt32 clampedBytes = clamped.mColour;
+        ASSERT_TRUE( 255 == ( clampedBytes & 0xFF ) && 255 == ( ( clampedBytes >> 8 ) & 0xFF ) && 255 == ( ( clampedBytes >> 16 ) & 0xFF ) && 51 == ( ( clampedBytes >> 24 ) & 0xFF ) );
     }
     catch ( ... )
     {

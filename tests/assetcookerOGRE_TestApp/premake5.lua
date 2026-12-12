@@ -67,40 +67,40 @@ configuration( { "WIN64" } )
 kind( "WindowedApp" )
 
 configuration( { "LINUX32" } )
-links( { "AssetConverterLib", "Ogre", "OgrePlugin_GucefParticleFX", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "Ogre", "OgrePlugin_GucefParticleFX", "OgreRTShaderSystem", "assetcookerOGRE", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
 
 configuration( { "LINUX32" } )
-links( { "AssetConverterLib", "Ogre", "OgrePlugin_GucefParticleFX", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "Ogre", "OgrePlugin_GucefParticleFX", "OgreRTShaderSystem", "assetcookerOGRE", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
 
 
 configuration( { "LINUX32" } )
 defines( { "GUCEF_ASSETCOOKER_OGRE_TESTAPP_BUILD_MODULE", "MODULE_NAME=assetcookerOGRE_TestApp" } )
 
 configuration( { "LINUX64" } )
-links( { "AssetConverterLib", "Ogre", "OgrePlugin_GucefParticleFX", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "Ogre", "OgrePlugin_GucefParticleFX", "OgreRTShaderSystem", "assetcookerOGRE", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
 
 configuration( { "LINUX64" } )
-links( { "AssetConverterLib", "Ogre", "OgrePlugin_GucefParticleFX", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "Ogre", "OgrePlugin_GucefParticleFX", "OgreRTShaderSystem", "assetcookerOGRE", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
 
 
 configuration( { "LINUX64" } )
 defines( { "GUCEF_ASSETCOOKER_OGRE_TESTAPP_BUILD_MODULE", "MODULE_NAME=assetcookerOGRE_TestApp" } )
 
 configuration( { "WIN32" } )
-links( { "AssetConverterLib", "Ogre", "OgrePlugin_GucefParticleFX", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "Ogre", "OgrePlugin_GucefParticleFX", "OgreRTShaderSystem", "assetcookerOGRE", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
 
 configuration( { "WIN32" } )
-links( { "AssetConverterLib", "Ogre", "OgrePlugin_GucefParticleFX", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "Ogre", "OgrePlugin_GucefParticleFX", "OgreRTShaderSystem", "assetcookerOGRE", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
 
 
 configuration( { "WIN32" } )
 defines( { "GUCEF_ASSETCOOKER_OGRE_TESTAPP_BUILD_MODULE", "MODULE_NAME=assetcookerOGRE_TestApp" } )
 
 configuration( { "WIN64" } )
-links( { "AssetConverterLib", "Ogre", "OgrePlugin_GucefParticleFX", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "Ogre", "OgrePlugin_GucefParticleFX", "OgreRTShaderSystem", "assetcookerOGRE", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
 
 configuration( { "WIN64" } )
-links( { "AssetConverterLib", "Ogre", "OgrePlugin_GucefParticleFX", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "Ogre", "OgrePlugin_GucefParticleFX", "OgreRTShaderSystem", "assetcookerOGRE", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
 
 
 configuration( { "WIN64" } )
@@ -110,6 +110,11 @@ defines( { "GUCEF_ASSETCOOKER_OGRE_TESTAPP_BUILD_MODULE", "MODULE_NAME=assetcook
 configuration( { "LINUX32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestCookDataObject.h",
+      "include/TestCookExpansion.h",
+      "include/TestCookFoliage.h",
+      "include/TestCookLevel.h",
+      "include/TestCookSequence.h",
       "include/TestCookerAudio.h",
       "include/TestCookerMaterials.h",
       "include/TestCookerMeshes.h",
@@ -117,11 +122,17 @@ configuration( { "LINUX32" } )
       "include/TestCookerParticles.h",
       "include/TestCookerPipeline.h",
       "include/TestCookerScenes.h",
-      "include/TestCookerSupport.h"
+      "include/TestCookerSupport.h",
+      "include/TestCookerTerrain.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "src/TestCookDataObject.cpp",
+      "src/TestCookExpansion.cpp",
+      "src/TestCookFoliage.cpp",
+      "src/TestCookLevel.cpp",
+      "src/TestCookSequence.cpp",
       "src/TestCookerAudio.cpp",
       "src/TestCookerMaterials.cpp",
       "src/TestCookerMeshes.cpp",
@@ -130,6 +141,7 @@ configuration( { "LINUX32" } )
       "src/TestCookerPipeline.cpp",
       "src/TestCookerScenes.cpp",
       "src/TestCookerSupport.cpp",
+      "src/TestCookerTerrain.cpp",
       "src/assetcookerOGRE_TestApp.cpp"
     } )
 
@@ -138,6 +150,11 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestCookDataObject.h",
+      "include/TestCookExpansion.h",
+      "include/TestCookFoliage.h",
+      "include/TestCookLevel.h",
+      "include/TestCookSequence.h",
       "include/TestCookerAudio.h",
       "include/TestCookerMaterials.h",
       "include/TestCookerMeshes.h",
@@ -145,11 +162,17 @@ configuration( { "LINUX64" } )
       "include/TestCookerParticles.h",
       "include/TestCookerPipeline.h",
       "include/TestCookerScenes.h",
-      "include/TestCookerSupport.h"
+      "include/TestCookerSupport.h",
+      "include/TestCookerTerrain.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "src/TestCookDataObject.cpp",
+      "src/TestCookExpansion.cpp",
+      "src/TestCookFoliage.cpp",
+      "src/TestCookLevel.cpp",
+      "src/TestCookSequence.cpp",
       "src/TestCookerAudio.cpp",
       "src/TestCookerMaterials.cpp",
       "src/TestCookerMeshes.cpp",
@@ -158,6 +181,7 @@ configuration( { "LINUX64" } )
       "src/TestCookerPipeline.cpp",
       "src/TestCookerScenes.cpp",
       "src/TestCookerSupport.cpp",
+      "src/TestCookerTerrain.cpp",
       "src/assetcookerOGRE_TestApp.cpp"
     } )
 
@@ -166,6 +190,11 @@ configuration( { "LINUX64" } )
 configuration( { "WIN32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestCookDataObject.h",
+      "include/TestCookExpansion.h",
+      "include/TestCookFoliage.h",
+      "include/TestCookLevel.h",
+      "include/TestCookSequence.h",
       "include/TestCookerAudio.h",
       "include/TestCookerMaterials.h",
       "include/TestCookerMeshes.h",
@@ -173,11 +202,17 @@ configuration( { "WIN32" } )
       "include/TestCookerParticles.h",
       "include/TestCookerPipeline.h",
       "include/TestCookerScenes.h",
-      "include/TestCookerSupport.h"
+      "include/TestCookerSupport.h",
+      "include/TestCookerTerrain.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "src/TestCookDataObject.cpp",
+      "src/TestCookExpansion.cpp",
+      "src/TestCookFoliage.cpp",
+      "src/TestCookLevel.cpp",
+      "src/TestCookSequence.cpp",
       "src/TestCookerAudio.cpp",
       "src/TestCookerMaterials.cpp",
       "src/TestCookerMeshes.cpp",
@@ -186,6 +221,7 @@ configuration( { "WIN32" } )
       "src/TestCookerPipeline.cpp",
       "src/TestCookerScenes.cpp",
       "src/TestCookerSupport.cpp",
+      "src/TestCookerTerrain.cpp",
       "src/assetcookerOGRE_TestApp.cpp"
     } )
 
@@ -194,6 +230,11 @@ configuration( { "WIN32" } )
 configuration( { "WIN64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestCookDataObject.h",
+      "include/TestCookExpansion.h",
+      "include/TestCookFoliage.h",
+      "include/TestCookLevel.h",
+      "include/TestCookSequence.h",
       "include/TestCookerAudio.h",
       "include/TestCookerMaterials.h",
       "include/TestCookerMeshes.h",
@@ -201,11 +242,17 @@ configuration( { "WIN64" } )
       "include/TestCookerParticles.h",
       "include/TestCookerPipeline.h",
       "include/TestCookerScenes.h",
-      "include/TestCookerSupport.h"
+      "include/TestCookerSupport.h",
+      "include/TestCookerTerrain.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "src/TestCookDataObject.cpp",
+      "src/TestCookExpansion.cpp",
+      "src/TestCookFoliage.cpp",
+      "src/TestCookLevel.cpp",
+      "src/TestCookSequence.cpp",
       "src/TestCookerAudio.cpp",
       "src/TestCookerMaterials.cpp",
       "src/TestCookerMeshes.cpp",
@@ -214,12 +261,13 @@ configuration( { "WIN64" } )
       "src/TestCookerPipeline.cpp",
       "src/TestCookerScenes.cpp",
       "src/TestCookerSupport.cpp",
+      "src/TestCookerTerrain.cpp",
       "src/assetcookerOGRE_TestApp.cpp"
     } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../common/test/include", "../../dependencies/Ogre/Components/RTShaderSystem/include", "../../dependencies/Ogre/Components/RTShaderSystem/src", "../../dependencies/Ogre/OgreMain/include", "../../dependencies/Ogre/OgreMain/include/Threading", "../../dependencies/Ogre/OgreMain/src", "../../dependencies/Ogre/OgreMain/src/zip", "../../dependencies/Ogre/include", "../../platform/gucefANIMATION/include", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGEOMETRY/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "../../plugins/OGRE/OgrePlugin_GucefParticleFX/include", "../../plugins/SHARED/pluginglueOGRE/include", "../../plugins/SHARED/pluginglueOGRECOMMON", "../../plugins/SHARED/pluginglueOGRECOMMON/include", "../../tools/AssetConverterLib/include" } )
+includedirs( { "../../common/include", "../../common/test/include", "../../dependencies/Ogre/Components/MeshLodGenerator/include", "../../dependencies/Ogre/Components/MeshLodGenerator/src", "../../dependencies/Ogre/Components/RTShaderSystem/include", "../../dependencies/Ogre/Components/RTShaderSystem/src", "../../dependencies/Ogre/OgreMain/include", "../../dependencies/Ogre/OgreMain/include/Threading", "../../dependencies/Ogre/OgreMain/src", "../../dependencies/Ogre/OgreMain/src/zip", "../../dependencies/Ogre/include", "../../platform/gucefANIMATION/include", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGEOMETRY/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "../../plugins/ASSETS/assetcookerOGRE/include", "../../plugins/OGRE/OgrePlugin_GucefParticleFX/include", "../../plugins/SHARED/pluginglueOGRE/include", "../../plugins/SHARED/pluginglueOGRECOMMON", "../../plugins/SHARED/pluginglueOGRECOMMON/include", "../../tools/AssetConverterLib/include" } )
 
 configuration( { "LINUX32" } )
 includedirs( { "../../dependencies/Ogre/OgreMain/src", "../../platform/gucefCORE/include/linux", "include" } )

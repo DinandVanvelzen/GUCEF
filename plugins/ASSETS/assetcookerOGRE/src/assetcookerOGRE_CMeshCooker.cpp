@@ -45,6 +45,7 @@
 #include "assetcookerOGRE_CNodeAnimationSampler.h"
 #include "assetcookerOGRE_COgreCookEnvironment.h"
 #include "assetcookerOGRE_COutputNames.h"
+#include "assetcookerOGRE_CWeightChannelSampler.h"
 #include "assetcookerOGRE_CMeshCooker.h"
 
 /*-------------------------------------------------------------------------//
@@ -114,6 +115,39 @@ ToPercent( Float64 part )
 {
     const UInt32 tenths = (UInt32) ( 1000.0 * part + 0.5 );
     return CORE::UInt32ToString( tenths / 10 ) + "." + CORE::UInt32ToString( tenths % 10 );
+}
+
+/** The first weights channel of a clip that targets one of the nodes; null when none */
+const ASSETCONVERTER::CAssetAnimationChannel*
+FindWeightsChannel( const ASSETCONVERTER::CAssetAnimation& clip, const GUCEF::vector< UInt32 >& nodes )
+{GUCEF_TRACE;
+
+    for ( size_t c=0; c<clip.channels.size(); ++c )
+    {
+        if ( ASSETCONVERTER::ANIMATIONPATH_WEIGHTS != clip.channels[ c ].path || clip.channels[ c ].times.empty() )
+            continue;
+        if ( std::find( nodes.begin(), nodes.end(), clip.channels[ c ].targetNode ) != nodes.end() )
+            return &clip.channels[ c ];
+    }
+    return GUCEF_NULL;
+}
+
+/** Whether two weights channels play the same: same keys, values and interpolation */
+bool
+PlaysSame( const ASSETCONVERTER::CAssetAnimationChannel& a, const ASSETCONVERTER::CAssetAnimationChannel& b )
+{GUCEF_TRACE;
+
+    return a.interpolation == b.interpolation && a.times == b.times && a.values == b.values && a.targetNames == b.targetNames;
+}
+
+/** The weight of a target at rest for a node: the weight of the node when it has one for the target, else the default weight of the target */
+Float32
+RestWeightOf( const ASSETCONVERTER::CAssetNode* node, const ASSETCONVERTER::CAssetMorphTarget& target, size_t index )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL != node && index < node->morphWeights.size() )
+        return node->morphWeights[ index ];
+    return target.defaultWeight;
 }
 
 template< typename T >
@@ -600,13 +634,13 @@ CMeshCooker::BuildSubMesh( const ASSETCONVERTER::CAssetSubMesh& sourceSubMesh, U
 /*-------------------------------------------------------------------------*/
 
 void
-CMeshCooker::BuildPoses( const ASSETCONVERTER::CAssetMesh& mesh, const TUInt32Vector& animatedNodes )
+CMeshCooker::BuildPoses( const ASSETCONVERTER::CAssetMesh& mesh, const TUInt32Vector& animatedNodes, bool restWeightsUnbaked )
 {GUCEF_TRACE;
 
     // a pose per target and submesh; the index of each in the mesh
     GUCEF::vector< GUCEF::vector< Int32 > > poseIndex( mesh.subMeshes.size() );
     UInt32 targetCount = 0;
-    bool defaultWeights = false;
+    bool tangentDeltas = false;
     Ogre::AxisAlignedBox bounds = m_mesh->getBounds();
     for ( size_t s=0; s<mesh.subMeshes.size() && s<m_mesh->getNumSubMeshes(); ++s )
     {
@@ -617,7 +651,7 @@ CMeshCooker::BuildPoses( const ASSETCONVERTER::CAssetMesh& mesh, const TUInt32Ve
         for ( size_t t=0; t<subMesh.morphTargets.size(); ++t )
         {
             const ASSETCONVERTER::CAssetMorphTarget& target = subMesh.morphTargets[ t ];
-            defaultWeights = defaultWeights || 0.0f != target.defaultWeight;
+            tangentDeltas = tangentDeltas || !target.tangentDeltas.empty();
             const CORE::CString name = target.name.IsNULLOrEmpty() ? "target" + CORE::UInt32ToString( (UInt32) t ) : target.name;
             Ogre::Pose* pose = m_mesh->createPose( (unsigned short) ( s + 1 ), name.STL_String() );
             poseIndex[ s ].push_back( (Int32) m_mesh->getPoseCount() - 1 );
@@ -646,22 +680,17 @@ CMeshCooker::BuildPoses( const ASSETCONVERTER::CAssetMesh& mesh, const TUInt32Ve
         return;
     m_mesh->_setBounds( bounds, false );
     m_mesh->_setBoundingSphereRadius( std::max( bounds.getMaximum().length(), bounds.getMinimum().length() ) );
-    if ( defaultWeights )
+    if ( restWeightsUnbaked )
         m_report.AddApproximation( SourceName, m_name, "morph targets with a default weight other than 0: Ogre poses have no base weight, the mesh rests at weight 0" );
+    if ( tangentDeltas )
+        m_report.AddApproximation( SourceName, m_name, "tangent deltas of morph targets are not carried: Ogre poses have positions and normals" );
 
     // the clips that animate the weights of a node of the mesh
     CORE::CString::StringSet names;
     for ( size_t a=0; a<m_scene.animations.size(); ++a )
     {
         const ASSETCONVERTER::CAssetAnimation& clip = m_scene.animations[ a ];
-        const ASSETCONVERTER::CAssetAnimationChannel* weights = GUCEF_NULL;
-        for ( size_t c=0; c<clip.channels.size() && GUCEF_NULL == weights; ++c )
-        {
-            if ( ASSETCONVERTER::ANIMATIONPATH_WEIGHTS != clip.channels[ c ].path || clip.channels[ c ].times.empty() )
-                continue;
-            if ( std::find( animatedNodes.begin(), animatedNodes.end(), clip.channels[ c ].targetNode ) != animatedNodes.end() )
-                weights = &clip.channels[ c ];
-        }
+        const ASSETCONVERTER::CAssetAnimationChannel* weights = FindWeightsChannel( clip, animatedNodes );
         if ( GUCEF_NULL == weights )
             continue;
 
@@ -669,26 +698,119 @@ CMeshCooker::BuildPoses( const ASSETCONVERTER::CAssetMesh& mesh, const TUInt32Ve
         if ( length < 0.0f )
             length = 0.0f;
         const CORE::CString name = COutputNames::MakeUnique( clip.name.IsNULLOrEmpty() ? "clip" + CORE::UInt32ToString( (UInt32) a ) : clip.name, CORE::CString::Empty, names );
+
+        // the mesh is driven by one channel: another user of the mesh with weights that play differently cannot be followed
+        for ( size_t c=0; c<clip.channels.size(); ++c )
+        {
+            const ASSETCONVERTER::CAssetAnimationChannel& other = clip.channels[ c ];
+            if ( &other != weights && ASSETCONVERTER::ANIMATIONPATH_WEIGHTS == other.path && !other.times.empty() &&
+                 std::find( animatedNodes.begin(), animatedNodes.end(), other.targetNode ) != animatedNodes.end() && !PlaysSame( *weights, other ) )
+            {
+                m_report.AddApproximation( SourceName, clip.name, "the mesh is shared by nodes with different weight animations: the first is used" );
+                break;
+            }
+        }
+
         Ogre::Animation* animation = m_mesh->createAnimation( name.STL_String(), length );
         animation->setInterpolationMode( Ogre::Animation::IM_LINEAR );
+        const CWeightChannelSampler sampler( *weights, targetCount );
+        CWeightChannelSampler::TFloatVector playbackTimes;
+        sampler.GetPlaybackTimes( playbackTimes );
         GUCEF::vector< Float32 > values( targetCount, 0.0f );
         for ( size_t s=0; s<poseIndex.size(); ++s )
         {
             if ( poseIndex[ s ].empty() )
                 continue;
             Ogre::VertexAnimationTrack* track = animation->createVertexTrack( (unsigned short) ( s + 1 ), Ogre::VAT_POSE );
-            for ( size_t k=0; k<weights->times.size(); ++k )
+            for ( size_t k=0; k<playbackTimes.size(); ++k )
             {
-                CNodeAnimationSampler::ReadKey( *weights, (UInt32) k, targetCount, &values[ 0 ] );
-                const Float32 time = weights->times[ k ] < 0.0f ? 0.0f : ( weights->times[ k ] > length ? length : weights->times[ k ] );
+                sampler.Sample( playbackTimes[ k ], &values[ 0 ] );
+                const Float32 time = playbackTimes[ k ] < 0.0f ? 0.0f : ( playbackTimes[ k ] > length ? length : playbackTimes[ k ] );
                 Ogre::VertexPoseKeyFrame* key = track->createVertexPoseKeyFrame( time );
                 for ( size_t t=0; t<poseIndex[ s ].size(); ++t )
                     key->addPoseReference( (unsigned short) poseIndex[ s ][ t ], values[ t ] );
             }
         }
-        if ( ASSETCONVERTER::ANIMATIONINTERPOLATION_LINEAR != weights->interpolation && weights->times.size() > 1 )
-            m_report.AddApproximation( SourceName, clip.name, "step or cubic spline keys of the morph weights are played back linearly between their values" );
     }
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMeshCooker::BakeRestWeights( ASSETCONVERTER::CAssetMesh& mesh, const TUInt32Vector& animatedNodes )
+{GUCEF_TRACE;
+
+    // the rest weights of every user of the mesh: those of the node, else the defaults of the targets
+    size_t targetCount = 0;
+    for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
+        targetCount = std::max( targetCount, mesh.subMeshes[ s ].morphTargets.size() );
+    if ( 0 == targetCount )
+        return false;
+    const ASSETCONVERTER::CAssetSubMesh::TMorphTargetVector* targets = GUCEF_NULL;
+    for ( size_t s=0; s<mesh.subMeshes.size() && GUCEF_NULL == targets; ++s )
+        if ( mesh.subMeshes[ s ].morphTargets.size() == targetCount )
+            targets = &mesh.subMeshes[ s ].morphTargets;
+
+    GUCEF::vector< Float32 > rest( targetCount, 0.0f );
+    bool agree = true;
+    const size_t users = animatedNodes.empty() ? 1 : animatedNodes.size();
+    for ( size_t u=0; u<users; ++u )
+    {
+        const ASSETCONVERTER::CAssetNode* node = animatedNodes.empty() || animatedNodes[ u ] >= m_scene.nodes.size() ? GUCEF_NULL : &m_scene.nodes[ animatedNodes[ u ] ];
+        for ( size_t t=0; t<targetCount; ++t )
+        {
+            const Float32 weight = RestWeightOf( node, (*targets)[ t ], t );
+            if ( 0 == u )
+                rest[ t ] = weight;
+            else
+            if ( rest[ t ] != weight )
+                agree = false;
+        }
+    }
+    bool nonZero = false;
+    for ( size_t t=0; t<targetCount; ++t )
+        nonZero = nonZero || 0.0f != rest[ t ];
+    if ( !nonZero )
+        return false;
+
+    // weights that a clip animates, or that the users do not share, cannot be a base shape
+    bool animated = false;
+    for ( size_t a=0; a<m_scene.animations.size() && !animated; ++a )
+        animated = GUCEF_NULL != FindWeightsChannel( m_scene.animations[ a ], animatedNodes );
+    if ( animated || !agree )
+        return true;
+
+    for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
+    {
+        ASSETCONVERTER::CAssetSubMesh& subMesh = mesh.subMeshes[ s ];
+        const UInt32 vertexCount = subMesh.GetVertexCount();
+        const bool normals = subMesh.HasNormals();
+        for ( size_t t=0; t<subMesh.morphTargets.size() && t<targetCount; ++t )
+        {
+            const ASSETCONVERTER::CAssetMorphTarget& target = subMesh.morphTargets[ t ];
+            if ( 0.0f == rest[ t ] )
+                continue;
+            for ( size_t i=0; i<(size_t) vertexCount * 3 && i<target.positionDeltas.size(); ++i )
+                subMesh.positions[ i ] += rest[ t ] * target.positionDeltas[ i ];
+            if ( normals )
+                for ( size_t i=0; i<(size_t) vertexCount * 3 && i<target.normalDeltas.size(); ++i )
+                    subMesh.normals[ i ] += rest[ t ] * target.normalDeltas[ i ];
+        }
+        if ( normals )
+        {
+            for ( UInt32 v=0; v<vertexCount; ++v )
+            {
+                Float32* n = &subMesh.normals[ (size_t) v * 3 ];
+                const Float32 length = sqrtf( n[ 0 ]*n[ 0 ] + n[ 1 ]*n[ 1 ] + n[ 2 ]*n[ 2 ] );
+                if ( length > 1e-6f )
+                {
+                    n[ 0 ] /= length; n[ 1 ] /= length; n[ 2 ] /= length;
+                }
+            }
+        }
+    }
+    m_report.AddInfo( SourceName, m_name, "default weights baked into the rest shape" );
+    return false;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -732,6 +854,7 @@ CMeshCooker::Build( UInt32 meshIndex                                ,
                               CORE::UInt32ToString( skeleton->getNumBones() ) + " bones)" );
         }
     }
+    const bool restWeightsUnbaked = BakeRestWeights( mesh, animatedNodes );
     try
     {
         m_mesh = Ogre::MeshManager::getSingleton().createManual( resourceName.STL_String(), COgreCookEnvironment::ResourceGroupName.STL_String() );
@@ -768,7 +891,7 @@ CMeshCooker::Build( UInt32 meshIndex                                ,
 
         if ( skinned )
             m_mesh->_notifySkeleton( skeleton );
-        BuildPoses( built, animatedNodes );
+        BuildPoses( built, animatedNodes, restWeightsUnbaked );
     }
     catch ( const Ogre::Exception& e )
     {

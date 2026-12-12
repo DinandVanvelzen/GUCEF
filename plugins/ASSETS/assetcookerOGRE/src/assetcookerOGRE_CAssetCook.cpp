@@ -59,6 +59,9 @@
 #include "assetcookerOGRE_CDotSceneWriter.h"
 #include "assetcookerOGRE_CCollisionWriter.h"
 #include "assetcookerOGRE_CAudioCook.h"
+#include "assetcookerOGRE_CFoliageCook.h"
+#include "assetcookerOGRE_CDataObjectCook.h"
+#include "assetcookerOGRE_CTerrainCooker.h"
 #include "assetcookerOGRE_CParticleScriptWriter.h"
 #include "assetcookerOGRE_CSceneMath.h"
 #include "AssetConverterLib_CConversionSidecar.h"
@@ -335,6 +338,44 @@ CAssetCook::WriteText( const CORE::CString& name, const CORE::CString& text )
         return false;
     }
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetCook::WriteFoliageFile( void* context, const CORE::CString& name, const CORE::CDynamicBuffer& bytes, const CORE::CString::StringVector& references )
+{GUCEF_TRACE;
+
+    CAssetCook* cook = static_cast< CAssetCook* >( context );
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    const CORE::CString path = cook->ToVfsPath( name );
+    vfs.CreateDir( ASSETCONVERTER::CVfsPaths::FolderOf( path ) );
+    if ( !vfs.StoreAsFile( path, bytes, 0, true ) )
+    {
+        cook->m_report.AddError( SourceName, path, "the file cannot be written" );
+        cook->m_ok = false;
+        return false;
+    }
+    cook->AddFile( name, references );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetCook::WriteDataObjectFile( void* context, const CORE::CString& name, const CORE::CDynamicBuffer& bytes, const CORE::CString::StringVector& references )
+{GUCEF_TRACE;
+
+    return WriteFoliageFile( context, name, bytes, references );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetCook::ReportFile( void* context, const CORE::CString& name, const CORE::CString::StringVector& references )
+{GUCEF_TRACE;
+
+    static_cast< CAssetCook* >( context )->AddFile( name, references );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -799,17 +840,145 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
         }
     }
 
+    // the foliage: the placement rules and the instance batches, whose nodes name their batch in the scene
+    CFoliageCook foliage( scene, m_names, m_settings.resourcePath, m_report );
+    foliage.SetSidecar( sidecar );
+    if ( !foliage.Cook( m_materialNames, dotScene, &CAssetCook::WriteFoliageFile, this ) )
+        m_ok = false;
+
+    // the data objects: one file each, by the cook step of their kind or as the generic container
+    {
+        CDataObjectCook dataObjects( scene, m_names, m_settings, m_asset.assetPath, m_report );
+        dataObjects.SetSidecar( sidecar );
+        if ( !dataObjects.Cook( &CAssetCook::WriteDataObjectFile, this ) )
+            m_ok = false;
+    }
+
+    // the terrains: a definition with its heights, blend images and layer textures each, named by the property "terrain" of their node
+    CORE::CString::StringVector terrainFiles;
+    {
+        GUCEF::vector< ASSETCONVERTER::CAssetTerrain > terrains;
+        GUCEF::vector< Int32 > terrainNodes;
+        if ( !ASSETCONVERTER::CConversionSidecar::ReadTerrains( sidecar, terrains, terrainNodes ) )
+            m_report.AddWarning( SourceName, stem, "a terrain of the sidecar cannot be read" );
+        if ( terrains.empty() && !scene.terrains.empty() )
+        {
+            terrains = scene.terrains;
+            terrainNodes.assign( terrains.size(), -1 );
+        }
+        if ( !terrains.empty() )
+        {
+            CTerrainCooker terrainCook( m_names, m_textures, m_settings.resourcePath, m_report );
+            terrainCook.SetMaxLayers( m_settings.settings.GetAttributeValueOrChildValueByName( "terrainMaxLayers" ).AsUInt32( CTerrainCooker::DefaultMaxLayers ) );
+            for ( size_t t=0; t<terrains.size(); ++t )
+            {
+                Int32 node = terrainNodes[ t ];
+                if ( node < 0 || (size_t) node >= scene.nodes.size() )
+                {
+                    node = -1;
+                    for ( size_t n=0; n<scene.nodes.size() && node < 0; ++n )
+                        if ( scene.nodes[ n ].terrain == (Int32) t )
+                            node = (Int32) n;
+                }
+                CORE::CString definitionName;
+                CORE::CString::StringVector files;
+                if ( !terrainCook.Cook( terrains[ t ], scene, foliage.GetFoliageFile(), foliage.GetGrassTypes(), definitionName, files,
+                                        &CAssetCook::WriteFoliageFile, &CAssetCook::ReportFile, this ) )
+                {
+                    m_ok = false;
+                    continue;
+                }
+                terrainFiles.push_back( definitionName );
+                if ( node < 0 )
+                {
+                    m_report.AddWarning( SourceName, terrains[ t ].name, "the node of the terrain is not in the intermediate: the DotScene does not name its definition" );
+                    continue;
+                }
+                dotScene.SetNodeProperty( (UInt32) node, "str", "terrain", definitionName );
+                const Float32* offset = terrainCook.GetOffset();
+                if ( 0.0f != offset[ 0 ] )
+                    dotScene.SetNodeProperty( (UInt32) node, "float", "terrainOffsetX", CORE::FloatToString( offset[ 0 ] ) );
+                if ( 0.0f != offset[ 1 ] )
+                    dotScene.SetNodeProperty( (UInt32) node, "float", "terrainOffsetZ", CORE::FloatToString( offset[ 1 ] ) );
+            }
+        }
+    }
+
     // the scene of the asset and of its prefabs
     GUCEF::vector< ASSETCONVERTER::CAssetPrefab > prefabs;
     ReadPrefabs( sidecar, prefabs );
     const ASSETCONVERTER::CAssetPrefab* wholeAsset = GUCEF_NULL;
     if ( 1 == prefabs.size() && 1 == scene.rootNodes.size() && prefabs[ 0 ].rootNode == scene.rootNodes[ 0 ] )
         wholeAsset = &prefabs[ 0 ];
+
+    // the level: the lights as the sidecar keeps them, the environment, the meshes of other assets, and the templates left out
+    CORE::CString::StringVector skyFiles;
+    {
+        GUCEF::vector< ASSETCONVERTER::CAssetLight > sidecarLights;
+        if ( ASSETCONVERTER::CConversionSidecar::ReadLights( sidecar, sidecarLights ) && sidecarLights.size() == scene.lights.size() )
+            dotScene.SetLights( sidecarLights );
+
+        ASSETCONVERTER::CAssetEnvironment environment;
+        ASSETCONVERTER::CConversionSidecar::ReadEnvironment( sidecar, environment );
+        if ( environment.IsEmpty() )
+        {
+            environment = scene.environment;
+        }
+        else
+        {
+            // the node indices of the model that wrote the sidecar are not those of the intermediate read back: the sun is found by name
+            const CORE::CDataNode* entry = sidecar.FindChild( "environment" );
+            if ( GUCEF_NULL != entry && entry->IsAttribute( "sunNodeName" ) )
+                environment.sunNode = scene.FindNode( entry->GetAttributeValue( "sunNodeName" ).AsString() );
+        }
+        if ( !environment.IsEmpty() )
+        {
+            CORE::CString skyName;
+            if ( environment.skyTexture >= 0 && (size_t) environment.skyTexture < scene.textures.size() )
+            {
+                const ASSETCONVERTER::CAssetTexture& sky = scene.textures[ environment.skyTexture ];
+                if ( m_textures.Cook( sky, skyName, m_report ) )
+                {
+                    if ( sky.IsCube() )
+                        CTextureCooker::GetCubeFaceNames( skyName, skyFiles );
+                    else
+                        skyFiles.push_back( skyName );
+                    for ( size_t f=0; f<skyFiles.size(); ++f )
+                        AddFile( skyFiles[ f ], CORE::CString::StringVector() );
+                }
+                else
+                {
+                    skyName.Clear();
+                }
+            }
+            dotScene.SetEnvironment( environment, skyName );
+        }
+
+        // an instance of an asset that is a nested prefab is no mesh
+        CORE::CString::StringVector notMeshAssets;
+        ASSETCONVERTER::CAssetReference::TReferenceVector relations;
+        if ( ASSETCONVERTER::CConversionSidecar::ReadRelations( sidecar, relations ) )
+            for ( size_t r=0; r<relations.size(); ++r )
+                if ( relations[ r ].kind == ASSETCONVERTER::CAssetReference::KindInstancesPrefab )
+                    notMeshAssets.push_back( relations[ r ].target );
+        dotScene.SetReferencedMeshes( m_settings.resourcePath, notMeshAssets );
+
+        for ( size_t r=0; r<scene.rootNodes.size(); ++r )
+            if ( scene.nodes[ scene.rootNodes[ r ] ].extras.IsAttribute( "gucefTemplates" ) )
+                dotScene.ExcludeFromScene( scene.rootNodes[ r ] );
+    }
+
     const CORE::CString sceneName = m_names.MakeFileName( stem, "scene", "asset" );
     const CORE::CString sceneText = dotScene.Write( scene.rootNodes, wholeAsset, -1 );
     const CDotSceneWriter::TNameMap nodeNames = dotScene.GetNodeNames();
     if ( WriteText( sceneName, sceneText ) )
-        AddFile( sceneName, dotScene.GetReferences() );
+    {
+        CORE::CString::StringVector sceneReferences = dotScene.GetReferences();
+        sceneReferences.insert( sceneReferences.end(), foliage.GetFiles().begin(), foliage.GetFiles().end() );
+        sceneReferences.insert( sceneReferences.end(), terrainFiles.begin(), terrainFiles.end() );
+        sceneReferences.insert( sceneReferences.end(), skyFiles.begin(), skyFiles.end() );
+        AddFile( sceneName, sceneReferences );
+    }
     for ( size_t p=0; p<prefabs.size(); ++p )
     {
         if ( &prefabs[ p ] == wholeAsset )
