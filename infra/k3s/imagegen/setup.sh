@@ -19,6 +19,8 @@
 # Usage: setup.sh [--force-import]
 #   --force-import  import the images into k3s again (k3s was reinstalled, or its images were removed)
 # ---------------------------------------------------------------------------
+# builds and caches go to the folders of the user who runs this; it asks for sudo itself where it needs it
+[ "$(id -u)" -ne 0 ] || { echo "ERROR: Run this as your own user, not as root or through sudo: it asks for sudo itself where it needs it." >&2; exit 1; }
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 KUBECONFIG_PATH="/etc/rancher/k3s/k3s.yaml"

@@ -14,6 +14,10 @@
 #   code to the pod through standard input. The credentials of the device stay on the volume assettools-data. For a
 #   store outside this cluster (ASSETTOOLS_STORE) it asks for the code of a pairing window opened there.
 # - A NetworkPolicy lets only namespace matrix in, and lets the pod reach only the asset store service.
+# - Local clients (ASSETTOOLS_LOCAL_PORT, default 38798): the same tools on 127.0.0.1 of this machine, nothing on the
+#   LAN. The token goes to ~/.config/gucef-k3s/assettools-mcp.token of the user who runs this, mode
+#   600, and the server "assettools" is registered with that user's Claude Code (scope user); a header helper reads the
+#   token from that file, so it is not copied into the Claude Code settings.
 #
 # ../matrix/setup.sh runs this when MATRIX_ASSET_USERS is set. Settings: config.env (see config.env.example).
 #
@@ -34,6 +38,11 @@ fail()
     exit 1
 }
 
+# the image is built in the cache of the user and the token goes to the user's folder: run as that user; build-image.sh
+# asks for sudo itself, only to import the image into k3s
+[ "$(id -u)" -ne 0 ] || fail "Run this as your own user, not as root or through sudo." \
+    "It asks for sudo itself where it needs it. Files an earlier run as root left: sudo chown -R \$USER: ~/.cache/gucef-asset-tools"
+
 BUILD_ARGS=()
 PAIR_AGAIN=false
 for arg in "$@"; do
@@ -48,6 +57,8 @@ ASSETTOOLS_STORE=""
 ASSETTOOLS_STORE_NAMESPACE="assetstore"
 ASSETTOOLS_PAIRING_PORT="47401"
 ASSETTOOLS_DEVICE_NAME="chat assistant"
+ASSETTOOLS_LOCAL_PORT="38798"
+ASSETTOOLS_REGISTER_CLAUDE="true"
 if [ -f "${SCRIPT_DIR}/config.env" ]; then
     set -a
     source <(sed 's/\r//' "${SCRIPT_DIR}/config.env")
@@ -57,6 +68,11 @@ fi
     || fail "ASSETTOOLS_STORE must be HOST:PORT of the session port of the asset store service, such as 192.0.2.10:47400."
 [[ "${ASSETTOOLS_STORE_NAMESPACE}" =~ ^[a-z0-9-]+$ ]] || fail "ASSETTOOLS_STORE_NAMESPACE must be the name of a namespace."
 [[ "${ASSETTOOLS_PAIRING_PORT}" =~ ^[0-9]+$ ]] || fail "ASSETTOOLS_PAIRING_PORT must be a port number."
+# the server accepts a request only when the port of its Host header is the port it listens on (38798), so the local port
+# is that port too
+[ -z "${ASSETTOOLS_LOCAL_PORT}" ] || [ "${ASSETTOOLS_LOCAL_PORT}" = "38798" ] \
+    || fail "ASSETTOOLS_LOCAL_PORT must be empty (no local port) or 38798, the port of the server in the pod."
+[[ "${ASSETTOOLS_REGISTER_CLAUDE}" =~ ^(true|false)$ ]] || fail "ASSETTOOLS_REGISTER_CLAUDE must be true or false."
 [[ "${ASSETTOOLS_DEVICE_NAME}" =~ ^[A-Za-z0-9\ ._()-]{1,64}$ ]] || fail "ASSETTOOLS_DEVICE_NAME must be 1 to 64 letters, digits, spaces, dots, dashes or brackets."
 
 command -v openssl >/dev/null 2>&1 || fail "openssl is not installed." "sudo apt-get install -y openssl"
@@ -100,6 +116,24 @@ if [ "${STORE_IN_CLUSTER}" = "true" ]; then
 fi
 [ -n "${ASSETTOOLS_STORE_PEERS_YAML}" ] || fail "Could not find the address of the asset store service for the NetworkPolicy."
 
+# --- the local port --------------------------------------------------------------
+# A host port on the loopback address of the node: the portmap plugin of the pod network forwards it to the pod, with
+# the node's pod network gateway (the first address of its pod CIDR) or the node's own address as the source.
+ASSETTOOLS_LOCAL_PORT_YAML=""
+ASSETTOOLS_LOCAL_PEERS_YAML=""
+if [ -n "${ASSETTOOLS_LOCAL_PORT}" ]; then
+    POD_CIDR=$(${KC} get node "${ASSETTOOLS_NODE}" -o jsonpath='{.spec.podCIDR}' 2>/dev/null)
+    [[ "${POD_CIDR}" =~ ^([0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.)([0-9]{1,3})/[0-9]{1,2}$ ]] \
+        || fail "Could not read the pod CIDR of node ${ASSETTOOLS_NODE} for the local port." "Set ASSETTOOLS_LOCAL_PORT= in config.env to go without it."
+    POD_GATEWAY="${BASH_REMATCH[1]}$(( BASH_REMATCH[2] + 1 ))"
+    ASSETTOOLS_LOCAL_PORT_YAML=$'\n              hostPort: '"${ASSETTOOLS_LOCAL_PORT}"$'\n              hostIP: 127.0.0.1'
+    ASSETTOOLS_LOCAL_PEERS_YAML=$'\n        - ipBlock:\n            cidr: '"${POD_GATEWAY}/32"
+    for address in $(${KC} get node "${ASSETTOOLS_NODE}" -o jsonpath='{range .status.addresses[?(@.type=="InternalIP")]}{.address}{"\n"}{end}' \
+            | grep -E '^([0-9]{1,3}\.){3}[0-9]{1,3}$'); do
+        ASSETTOOLS_LOCAL_PEERS_YAML+=$'\n        - ipBlock:\n            cidr: '"${address}/32"
+    done
+fi
+
 # --- the image ---------------------------------------------------------------
 BUILD_LOG=$(mktemp)
 SECRET_DIR=$(mktemp -d)
@@ -134,9 +168,10 @@ render()
 }
 # a changed setting or token starts a new pod
 ASSETTOOLS_CONFIG_HASH=$( { cat "${SCRIPT_DIR}/deployment.yaml.tmpl" "${SCRIPT_DIR}/settings.json" "${SCRIPT_DIR}/exposure.json";
-    echo "${ASSETTOOLS_STORE}"; ${KC} -n ${NAMESPACE} get secret assettools-credentials -o jsonpath='{.data}'; } | sha256sum | cut -c1-16)
+    echo "${ASSETTOOLS_STORE} ${ASSETTOOLS_LOCAL_PORT}"; ${KC} -n ${NAMESPACE} get secret assettools-credentials -o jsonpath='{.data}'; } | sha256sum | cut -c1-16)
 render "${SCRIPT_DIR}/deployment.yaml.tmpl" ASSETTOOLS_CONFIG_HASH ASSETTOOLS_NODE ASSETTOOLS_IMAGE ASSETTOOLS_STORE \
-    ASSETTOOLS_STORE_PEERS_YAML ASSETTOOLS_STORE_PORT ASSETTOOLS_PAIRING_PORT | ${KC} apply -f - || fail "Applying the deployment failed."
+    ASSETTOOLS_STORE_PEERS_YAML ASSETTOOLS_STORE_PORT ASSETTOOLS_PAIRING_PORT ASSETTOOLS_LOCAL_PORT_YAML ASSETTOOLS_LOCAL_PEERS_YAML \
+    | ${KC} apply -f - || fail "Applying the deployment failed."
 ${KC} -n ${NAMESPACE} rollout status deployment/assettools --timeout=5m \
     || fail "The asset tools did not start." "Check: ${KC} -n ${NAMESPACE} logs deploy/assettools"
 
@@ -192,3 +227,43 @@ else
     echo "         ${KC} -n ${NAMESPACE} logs deploy/assettools" >&2
 fi
 echo "Tools (read only): store_search, store_asset, store_pack, render_sheet"
+
+# --- local clients -----------------------------------------------------------------
+if [ -n "${ASSETTOOLS_LOCAL_PORT}" ]; then
+    CONFIG_DIR="${HOME}/.config/gucef-k3s"
+    TOKEN_FILE="${CONFIG_DIR}/assettools-mcp.token"
+    HELPER_FILE="${CONFIG_DIR}/assettools-mcp-headers.sh"
+    install -d -m 700 "${CONFIG_DIR}" || fail "Could not make ${CONFIG_DIR}."
+    install -m 600 "${SECRET_DIR}/token" "${TOKEN_FILE}" || fail "Could not write ${TOKEN_FILE}."
+    # prints the header of the MCP requests; Claude Code runs it for each connection (headersHelper)
+    printf '%s\n' '#!/bin/sh' "exec printf '{\"Authorization\": \"Bearer %s\"}' \"\$(cat '${TOKEN_FILE}')\"" > "${SECRET_DIR}/helper"
+    install -m 700 "${SECRET_DIR}/helper" "${HELPER_FILE}" || fail "Could not write ${HELPER_FILE}."
+    LOCAL_URL="http://127.0.0.1:${ASSETTOOLS_LOCAL_PORT}/mcp"
+    SERVER_JSON='{"type":"http","url":"'"${LOCAL_URL}"'","headersHelper":"'"${HELPER_FILE}"'"}'
+
+    # whether the port answers: an MCP request without the token is refused (401), not left unanswered
+    STATUS=""
+    for attempt in 1 2 3 4 5 6; do
+        STATUS=$(curl -s -o /dev/null -w '%{http_code}' -m 5 -X POST "${LOCAL_URL}" -H 'Content-Type: application/json' -d '{}' 2>/dev/null)
+        [ "${STATUS}" = "401" ] && break
+        sleep 5
+    done
+    if [ "${STATUS}" = "401" ]; then
+        echo "Asset tools: local clients at ${LOCAL_URL} (token in ${TOKEN_FILE})."
+    else
+        echo "Asset tools: ${LOCAL_URL} does not answer as expected (HTTP ${STATUS:-none}); check the portmap plugin of the pod network." >&2
+    fi
+
+    if [ "${ASSETTOOLS_REGISTER_CLAUDE}" = "true" ]; then
+        if command -v claude >/dev/null 2>&1; then
+            claude mcp remove --scope user assettools >/dev/null 2>&1
+            if claude mcp add-json --scope user assettools "${SERVER_JSON}" >/dev/null; then
+                echo "Asset tools: registered as MCP server \"assettools\" with Claude Code; restart its sessions to load the tools."
+            else
+                echo "Asset tools: registering with Claude Code failed; by hand: claude mcp add-json --scope user assettools '${SERVER_JSON}'" >&2
+            fi
+        else
+            echo "Asset tools: Claude Code is not on the PATH; to register later: claude mcp add-json --scope user assettools '${SERVER_JSON}'"
+        fi
+    fi
+fi

@@ -77,12 +77,12 @@ spec:
             - /data
             # plain HTTP inside the cluster: the NetworkPolicy lets only the chat hub's namespace in
             - --mcp-transport
-            - "streamable-http,bindAddress=0.0.0.0,port=38798,allowNonLoopback=true,allowedHosts=assettools.assettools.svc.cluster.local,bearerTokenFile=/run/gucef-asset-tools/token"
+            - "streamable-http,bindAddress=0.0.0.0,port=38798,allowNonLoopback=true,allowedHosts=assettools.assettools.svc.cluster.local;localhost;127.0.0.1,bearerTokenFile=/run/gucef-asset-tools/token"
           env:
             - name: HOME
               value: /tmp
           ports:
-            - containerPort: 38798
+            - containerPort: 38798${ASSETTOOLS_LOCAL_PORT_YAML}
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -141,8 +141,9 @@ spec:
       port: 38798
       targetPort: 38798
 ---
-# In: the MCP port, from the chat hub's namespace. Out: name lookups and the session and pairing ports of the asset
-# store service, which runs on the network of its node; nothing else.
+# In: the MCP port, from the chat hub's namespace and, with ASSETTOOLS_LOCAL_PORT, from the node (its loopback port reaches
+# the pod with the address of the node's pod network gateway). Out: name lookups and the session and pairing ports of the
+# asset store service, which runs on the network of its node; nothing else.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -157,7 +158,7 @@ spec:
     - from:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: matrix
+              kubernetes.io/metadata.name: matrix${ASSETTOOLS_LOCAL_PEERS_YAML}
       ports:
         - protocol: TCP
           port: 38798

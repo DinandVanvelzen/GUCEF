@@ -15,6 +15,8 @@
 #                                (IRC_PASSWORD_<account>), e.g. after editing it there
 #   Both may be given more than once.
 # ---------------------------------------------------------------------------
+# builds and caches go to the folders of the user who runs this; it asks for sudo itself where it needs it
+[ "$(id -u)" -ne 0 ] || { echo "ERROR: Run this as your own user, not as root or through sudo: it asks for sudo itself where it needs it." >&2; exit 1; }
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${SCRIPT_DIR}/lib.sh"

@@ -15,6 +15,8 @@
 #   --render-dir DIR   with --dry-run: keep the rendered manifests in DIR
 #   --no-matrix        do not run ../matrix/setup.sh at the end
 # ---------------------------------------------------------------------------
+# builds and caches go to the folders of the user who runs this; it asks for sudo itself where it needs it
+[ "$(id -u)" -ne 0 ] || { echo "ERROR: Run this as your own user, not as root or through sudo: it asks for sudo itself where it needs it." >&2; exit 1; }
 
 # The variables are read by name in lk_render, which shellcheck cannot see
 # shellcheck disable=SC2034
