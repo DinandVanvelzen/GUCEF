@@ -63,6 +63,8 @@ set( HEADER_FILES
   include/TestDedicatedTasks.h
   include/TestDenormalFlushScope.h
   include/TestDesktopTerminalConsoleLogger.h
+  include/TestDirectoryWatcherRescan.h
+  include/TestDirectoryWatcherUtils.h
   include/TestDynamicBuffer.h
   include/TestDynamicBufferStringStream.h
   include/TestDynamicBufferSwap.h
@@ -204,6 +206,8 @@ set( SOURCE_FILES
   src/TestDedicatedTasks.cpp
   src/TestDenormalFlushScope.cpp
   src/TestDesktopTerminalConsoleLogger.cpp
+  src/TestDirectoryWatcherRescan.cpp
+  src/TestDirectoryWatcherUtils.cpp
   src/TestDynamicBuffer.cpp
   src/TestDynamicBufferStringStream.cpp
   src/TestDynamicBufferSwap.cpp

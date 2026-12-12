@@ -69,6 +69,15 @@ class GUCEF_CORE_PUBLIC_CPP CIDirectoryWatcher : public CDirectoryWatcherEvents
         bool watchForDirRenames;
         bool watchForDirModifications;
 
+        /**
+         *  With watchSubTree: dirs that are left out of the tree, given as the name of a dir (at any depth) or, when it has a '/',
+         *  as a path relative to the watched dir. Nothing is reported from these dirs: watchers that place a watch per dir
+         *  (Linux, Android) place none in them, where one watch covers the tree (MS Windows, macOS) their events are dropped,
+         *  the polling watcher does not read them. A rename into or out of such a dir is reported as a creation or a deletion
+         *  (MS Windows, macOS). CDirectoryWatcherUtils::IsInIgnoredDir() is the matching.
+         */
+        CString::StringSet ignoredDirs;
+
         CDirWatchOptions( bool watchDefault = true );
         CDirWatchOptions( const CDirWatchOptions& src );
         CDirWatchOptions& operator=( const CDirWatchOptions& src );

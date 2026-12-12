@@ -204,6 +204,7 @@ set( HEADER_FILES
   include/gucefCORE_CDeferredTask.h
   include/gucefCORE_CDenormalFlushScope.h
   include/gucefCORE_CDirectoryWatcherEvents.h
+  include/gucefCORE_CDirectoryWatcherUtils.h
   include/gucefCORE_CDocumentStreamWriter.h
   include/gucefCORE_CDynamicBufferStringStream.h
   include/gucefCORE_CDynamicBufferSwap.h
@@ -681,6 +682,7 @@ set( SOURCE_FILES
   src/gucefCORE_CDefaultCodecInstance.cpp
   src/gucefCORE_CDenormalFlushScope.cpp
   src/gucefCORE_CDirectoryWatcherEvents.cpp
+  src/gucefCORE_CDirectoryWatcherUtils.cpp
   src/gucefCORE_CDocumentStreamWriter.cpp
   src/gucefCORE_CDynamicBufferStringStream.cpp
   src/gucefCORE_CDynamicBufferSwap.cpp

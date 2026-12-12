@@ -713,6 +713,16 @@
 #define GUCEF_CORE_TESTAPP_TESTTASKMANAGERCOUNTERS_H
 #endif /* GUCEF_CORE_TESTAPP_TESTTASKMANAGERCOUNTERS_H ? */
 
+#ifndef GUCEF_CORE_TESTAPP_TESTDIRECTORYWATCHERRESCAN_H
+#include "TestDirectoryWatcherRescan.h"
+#define GUCEF_CORE_TESTAPP_TESTDIRECTORYWATCHERRESCAN_H
+#endif /* GUCEF_CORE_TESTAPP_TESTDIRECTORYWATCHERRESCAN_H ? */
+
+#ifndef GUCEF_CORE_TESTAPP_TESTDIRECTORYWATCHERUTILS_H
+#include "TestDirectoryWatcherUtils.h"
+#define GUCEF_CORE_TESTAPP_TESTDIRECTORYWATCHERUTILS_H
+#endif /* GUCEF_CORE_TESTAPP_TESTDIRECTORYWATCHERUTILS_H ? */
+
 /** runs only the suites of the job scheduler and the task manager counters (a quick run while working on them) */
 #define GUCEF_CORE_TESTAPP_JOB_SCHEDULER_SUITES_ARG    "--job-scheduler-suites"
 #define GUCEF_CORE_TESTAPP_SERVICE_PROCESS_KIT_SUITES_ARG    "--service-process-kit-suites"
@@ -729,6 +739,9 @@
 /** runs only the suites about lock order between observers, notifiers and pulse threads, and the requests notifiers keep for observers (a quick, repeatable run) */
 #define GUCEF_CORE_TESTAPP_LOCK_ORDER_SUITES_ARG    "--lock-order-suites"
 #define GUCEF_CORE_TESTAPP_X11_CLIPBOARD_SUITES_ARG    "--x11-clipboard-suites"
+
+/** runs only the suites of the directory watcher */
+#define GUCEF_CORE_TESTAPP_DIRECTORY_WATCHER_SUITES_ARG    "--directory-watcher-suites"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -881,6 +894,17 @@ GUCEF_OSMAIN_BEGIN
             return GUCEF_TESTFW_EXITCODE;
         }
 
+        if ( argc > 1 && 0 == strcmp( argv[ 1 ], GUCEF_CORE_TESTAPP_DIRECTORY_WATCHER_SUITES_ARG ) )
+        {
+            PerformDirectoryWatcherUtilsTests();
+            PerformDirectoryWatcherRescanTests();
+
+            GUCEF::CORE::CString subsetXmlPath = GUCEF::CORE::RelativePath( "$CURWORKDIR$" );
+            GUCEF::CORE::AppendToPath( subsetXmlPath, "gucefCORE_TestApp_Results.xml" );
+            GUCEF_TESTFW_WRITE_RESULTS( subsetXmlPath.C_String() );
+            return GUCEF_TESTFW_EXITCODE;
+        }
+
         if ( argc > 1 && 0 == strcmp( argv[ 1 ], GUCEF_CORE_TESTAPP_X11_CLIPBOARD_SUITES_ARG ) )
         {
             PerformX11EventDispatcherTests();
@@ -980,6 +1004,8 @@ GUCEF_OSMAIN_BEGIN
         PerformFutureResultGroupTests();
         PerformServiceControlTests();
         PerformFileSystemAccessTests();
+        PerformDirectoryWatcherUtilsTests();
+        PerformDirectoryWatcherRescanTests();
         PerformVariantMapAdapterTests();
         PerformExternalThreadTests();
         PerformDedicatedTaskTests();

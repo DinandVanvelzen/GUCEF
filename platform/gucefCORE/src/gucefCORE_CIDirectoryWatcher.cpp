@@ -55,6 +55,7 @@ CIDirectoryWatcher::CDirWatchOptions::CDirWatchOptions( bool watchDefault )
     , watchForDirDeletion( watchDefault )
     , watchForDirRenames( watchDefault )
     , watchForDirModifications( watchDefault )
+    , ignoredDirs()
 {GUCEF_TRACE;
 
 }
@@ -71,6 +72,7 @@ CIDirectoryWatcher::CDirWatchOptions::CDirWatchOptions( const CIDirectoryWatcher
     , watchForDirDeletion( src.watchForDirDeletion )
     , watchForDirRenames( src.watchForDirRenames )
     , watchForDirModifications( src.watchForDirModifications )
+    , ignoredDirs( src.ignoredDirs )
 {GUCEF_TRACE;
 
 }
@@ -92,6 +94,7 @@ CIDirectoryWatcher::CDirWatchOptions::operator=( const CIDirectoryWatcher::CDirW
         watchForDirDeletion = src.watchForDirDeletion;
         watchForDirRenames = src.watchForDirRenames;
         watchForDirModifications = src.watchForDirModifications;
+        ignoredDirs = src.ignoredDirs;
     }
     return *this;
 }

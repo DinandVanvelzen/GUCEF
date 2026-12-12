@@ -96,6 +96,15 @@ class GUCEF_CORE_PUBLIC_CPP CDirectoryWatcherEvents
     };
     typedef CTCloneableObj< struct SDirRenamedEventInfo > TDirRenamedEventData;
 
+    /**
+     *  Changes may have been missed: the notifications of the operating system overflowed, or a dir of a watched tree
+     *  could not be watched. A receiver that keeps state derived from the watched dirs reads them again.
+     *  The event data is the absolute path of the dir below which changes may have been missed.
+     */
+    static const CEvent RescanNeededEvent;
+
+    typedef TCloneableString TRescanNeededEventData;
+
     static void RegisterEvents( void );
 
     static bool IsDirectoryWatcherEvent( const CEvent& eventId );

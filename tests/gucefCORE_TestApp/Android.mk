@@ -67,6 +67,8 @@ LOCAL_SRC_FILES := \
   src/TestDedicatedTasks.cpp \
   src/TestDenormalFlushScope.cpp \
   src/TestDesktopTerminalConsoleLogger.cpp \
+  src/TestDirectoryWatcherRescan.cpp \
+  src/TestDirectoryWatcherUtils.cpp \
   src/TestDynamicBuffer.cpp \
   src/TestDynamicBufferStringStream.cpp \
   src/TestDynamicBufferSwap.cpp \

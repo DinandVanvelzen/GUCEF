@@ -55,6 +55,7 @@ const CEvent CDirectoryWatcherEvents::DirCreatedEvent                     = "GUC
 const CEvent CDirectoryWatcherEvents::DirModifiedEvent                    = "GUCEF::CORE::CDirectoryWatcherEvents::DirModifiedEvent";
 const CEvent CDirectoryWatcherEvents::DirRenamedEvent                     = "GUCEF::CORE::CDirectoryWatcherEvents::DirRenamedEvent";
 const CEvent CDirectoryWatcherEvents::DirDeletedEvent                     = "GUCEF::CORE::CDirectoryWatcherEvents::DirDeletedEvent";
+const CEvent CDirectoryWatcherEvents::RescanNeededEvent                   = "GUCEF::CORE::CDirectoryWatcherEvents::RescanNeededEvent";
 
 /*-------------------------------------------------------------------------*/
 
@@ -72,6 +73,7 @@ CDirectoryWatcherEvents::RegisterEvents( void )
     DirModifiedEvent.Initialize();
     DirRenamedEvent.Initialize();
     DirDeletedEvent.Initialize();
+    RescanNeededEvent.Initialize();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -89,7 +91,8 @@ CDirectoryWatcherEvents::IsDirectoryWatcherEvent( const CEvent& eventId )
            eventId == DirCreatedEvent ||
            eventId == DirModifiedEvent ||
            eventId == DirRenamedEvent ||
-           eventId == DirDeletedEvent;
+           eventId == DirDeletedEvent ||
+           eventId == RescanNeededEvent;
 }
 
 /*-------------------------------------------------------------------------*/
