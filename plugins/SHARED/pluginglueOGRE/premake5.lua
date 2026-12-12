@@ -48,6 +48,18 @@ links( { "Ogre", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY
 configuration( {} )
 defines( { "GUCEF_PLUGINGLUE_OGRE_BUILD_MODULE", "MODULE_CONSENSUS_NAME=pluginglueOGRE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=pluginglueOGRE", "MODULE_SEMVER=0_1_0_0" } )
 
+configuration( { "ANDROID32" } )
+links( { "OgrePaging", "OgreTerrain" } )
+
+configuration( { "ANDROID32" } )
+links( { "OgrePaging", "OgreTerrain" } )
+
+configuration( { "ANDROID64" } )
+links( { "OgrePaging", "OgreTerrain" } )
+
+configuration( { "ANDROID64" } )
+links( { "OgrePaging", "OgreTerrain" } )
+
 
 configuration( { "EMSCRIPTEN32" } )
 defines( { "MODULE_API_PREFIX=pluginglueOGRE" } )
@@ -56,18 +68,70 @@ defines( { "MODULE_API_PREFIX=pluginglueOGRE" } )
 configuration( { "EMSCRIPTEN64" } )
 defines( { "MODULE_API_PREFIX=pluginglueOGRE" } )
 
+configuration( { "LINUX32" } )
+links( { "OgrePaging", "OgreTerrain" } )
+
+configuration( { "LINUX32" } )
+links( { "OgrePaging", "OgreTerrain" } )
+
+configuration( { "LINUX64" } )
+links( { "OgrePaging", "OgreTerrain" } )
+
+configuration( { "LINUX64" } )
+links( { "OgrePaging", "OgreTerrain" } )
+
+configuration( { "WIN32" } )
+links( { "OgrePaging", "OgreTerrain" } )
+
+configuration( { "WIN32" } )
+links( { "OgrePaging", "OgreTerrain" } )
+
+configuration( { "WIN64" } )
+links( { "OgrePaging", "OgreTerrain" } )
+
+configuration( { "WIN64" } )
+links( { "OgrePaging", "OgreTerrain" } )
+
 
 configuration( {} )
 vpaths { ["Headers"] = { "**.h", "**.hpp", "**.hxx" } }
 files( {
   "include/pluginglueOGRE.h",
+  "include/pluginglueOGRE_CAtmosphereLuts.h",
+  "include/pluginglueOGRE_CAtmosphereModel.h",
+  "include/pluginglueOGRE_CCloudNoise.h",
+  "include/pluginglueOGRE_CColourGradingLut.h",
+  "include/pluginglueOGRE_CDecalBuilder.h",
+  "include/pluginglueOGRE_CDecalClipper.h",
+  "include/pluginglueOGRE_CDecalObject.h",
   "include/pluginglueOGRE_CEffectDefinition.h",
   "include/pluginglueOGRE_CEffectLibrary.h",
   "include/pluginglueOGRE_CEffectNodeSocketSource.h",
   "include/pluginglueOGRE_CEffectPlayer.h",
   "include/pluginglueOGRE_CEffectTarget.h",
+  "include/pluginglueOGRE_CExposureMath.h",
+  "include/pluginglueOGRE_CExposureSubRenderState.h",
+  "include/pluginglueOGRE_CExposureSubRenderStateFactory.h",
+  "include/pluginglueOGRE_CFoliageDefinition.h",
+  "include/pluginglueOGRE_CHeightFogSubRenderState.h",
+  "include/pluginglueOGRE_CHeightFogSubRenderStateFactory.h",
   "include/pluginglueOGRE_CIEffectGroundProbe.h",
   "include/pluginglueOGRE_CIEffectSocketSource.h",
+  "include/pluginglueOGRE_CInstanceBatchBuilder.h",
+  "include/pluginglueOGRE_CInstanceBatchFile.h",
+  "include/pluginglueOGRE_CInstanceCellPartition.h",
+  "include/pluginglueOGRE_CInstanceExpansionLoader.h",
+  "include/pluginglueOGRE_CInstancedCellRenderable.h",
+  "include/pluginglueOGRE_CLevelSequenceAudioEventData.h",
+  "include/pluginglueOGRE_CLevelSequenceCameraCutEventData.h",
+  "include/pluginglueOGRE_CLevelSequenceClipEventData.h",
+  "include/pluginglueOGRE_CLevelSequenceDefinition.h",
+  "include/pluginglueOGRE_CLevelSequenceEventData.h",
+  "include/pluginglueOGRE_CLevelSequenceFadeEventData.h",
+  "include/pluginglueOGRE_CLevelSequencePlayer.h",
+  "include/pluginglueOGRE_CLodHysteresisListener.h",
+  "include/pluginglueOGRE_CLookSettings.h",
+  "include/pluginglueOGRE_CMeshTriangleCache.h",
   "include/pluginglueOGRE_COgreDebugDrawLayer.h",
   "include/pluginglueOGRE_COgreDebugDrawRenderer.h",
   "include/pluginglueOGRE_COgreDebugDrawSection.h",
@@ -79,14 +143,21 @@ files( {
   "include/pluginglueOGRE_COgrePluginManager.h",
   "include/pluginglueOGRE_COgreResourceRequest.h",
   "include/pluginglueOGRE_COgreRootSetup.h",
+  "include/pluginglueOGRE_COgreShaderExtensions.h",
   "include/pluginglueOGRE_COgreShaderGeneratorSceneTracker.h",
   "include/pluginglueOGRE_COgreShaderTechniqueResolver.h",
   "include/pluginglueOGRE_COgreTaskWorkQueue.h",
   "include/pluginglueOGRE_COgreWorkQueueCore.h",
   "include/pluginglueOGRE_COgreWorkQueueTaskConsumer.h",
   "include/pluginglueOGRE_COgreWorkQueueTaskData.h",
+  "include/pluginglueOGRE_CSceneLook.h",
+  "include/pluginglueOGRE_CSceneLookDefinition.h",
+  "include/pluginglueOGRE_CSkyLightCapture.h",
+  "include/pluginglueOGRE_CSkyRenderable.h",
   "include/pluginglueOGRE_CSpecialEffectDefinition.h",
   "include/pluginglueOGRE_CSpecialEffectPlayer.h",
+  "include/pluginglueOGRE_CTerrainBuilder.h",
+  "include/pluginglueOGRE_CTerrainDefinition.h",
   "include/pluginglueOGRE_config.h",
   "include/pluginglueOGRE_macros.h",
   "include/pluginglueOGRE_pluginAPI.h",
@@ -99,6 +170,13 @@ files( {
 configuration( {} )
 vpaths { ["Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
 files( {
+  "src/pluginglueOGRE_CAtmosphereLuts.cpp",
+  "src/pluginglueOGRE_CAtmosphereModel.cpp",
+  "src/pluginglueOGRE_CCloudNoise.cpp",
+  "src/pluginglueOGRE_CColourGradingLut.cpp",
+  "src/pluginglueOGRE_CDecalBuilder.cpp",
+  "src/pluginglueOGRE_CDecalClipper.cpp",
+  "src/pluginglueOGRE_CDecalObject.cpp",
   "src/pluginglueOGRE_CEffectDefinition.cpp",
   "src/pluginglueOGRE_CEffectLayerBeam.cpp",
   "src/pluginglueOGRE_CEffectLayerGroundDecal.cpp",
@@ -113,8 +191,29 @@ files( {
   "src/pluginglueOGRE_CEffectObjectPool.cpp",
   "src/pluginglueOGRE_CEffectPlayer.cpp",
   "src/pluginglueOGRE_CEffectTarget.cpp",
+  "src/pluginglueOGRE_CExposureMath.cpp",
+  "src/pluginglueOGRE_CExposureSubRenderState.cpp",
+  "src/pluginglueOGRE_CExposureSubRenderStateFactory.cpp",
+  "src/pluginglueOGRE_CFoliageDefinition.cpp",
+  "src/pluginglueOGRE_CHeightFogSubRenderState.cpp",
+  "src/pluginglueOGRE_CHeightFogSubRenderStateFactory.cpp",
   "src/pluginglueOGRE_CIEffectGroundProbe.cpp",
   "src/pluginglueOGRE_CIEffectSocketSource.cpp",
+  "src/pluginglueOGRE_CInstanceBatchBuilder.cpp",
+  "src/pluginglueOGRE_CInstanceBatchFile.cpp",
+  "src/pluginglueOGRE_CInstanceCellPartition.cpp",
+  "src/pluginglueOGRE_CInstanceExpansionLoader.cpp",
+  "src/pluginglueOGRE_CInstancedCellRenderable.cpp",
+  "src/pluginglueOGRE_CLevelSequenceAudioEventData.cpp",
+  "src/pluginglueOGRE_CLevelSequenceCameraCutEventData.cpp",
+  "src/pluginglueOGRE_CLevelSequenceClipEventData.cpp",
+  "src/pluginglueOGRE_CLevelSequenceDefinition.cpp",
+  "src/pluginglueOGRE_CLevelSequenceEventData.cpp",
+  "src/pluginglueOGRE_CLevelSequenceFadeEventData.cpp",
+  "src/pluginglueOGRE_CLevelSequencePlayer.cpp",
+  "src/pluginglueOGRE_CLodHysteresisListener.cpp",
+  "src/pluginglueOGRE_CLookSettings.cpp",
+  "src/pluginglueOGRE_CMeshTriangleCache.cpp",
   "src/pluginglueOGRE_COgreDebugDrawLayer.cpp",
   "src/pluginglueOGRE_COgreDebugDrawRenderer.cpp",
   "src/pluginglueOGRE_COgreDebugDrawSection.cpp",
@@ -126,14 +225,21 @@ files( {
   "src/pluginglueOGRE_COgrePluginManager.cpp",
   "src/pluginglueOGRE_COgreResourceRequest.cpp",
   "src/pluginglueOGRE_COgreRootSetup.cpp",
+  "src/pluginglueOGRE_COgreShaderExtensions.cpp",
   "src/pluginglueOGRE_COgreShaderGeneratorSceneTracker.cpp",
   "src/pluginglueOGRE_COgreShaderTechniqueResolver.cpp",
   "src/pluginglueOGRE_COgreTaskWorkQueue.cpp",
   "src/pluginglueOGRE_COgreWorkQueueCore.cpp",
   "src/pluginglueOGRE_COgreWorkQueueTaskConsumer.cpp",
   "src/pluginglueOGRE_COgreWorkQueueTaskData.cpp",
+  "src/pluginglueOGRE_CSceneLook.cpp",
+  "src/pluginglueOGRE_CSceneLookDefinition.cpp",
+  "src/pluginglueOGRE_CSkyLightCapture.cpp",
+  "src/pluginglueOGRE_CSkyRenderable.cpp",
   "src/pluginglueOGRE_CSpecialEffectDefinition.cpp",
   "src/pluginglueOGRE_CSpecialEffectPlayer.cpp",
+  "src/pluginglueOGRE_CTerrainBuilder.cpp",
+  "src/pluginglueOGRE_CTerrainDefinition.cpp",
   "src/pluginglueOGRE_pluginAPI.cpp"
  } )
 
@@ -142,10 +248,10 @@ configuration( {} )
 includedirs( { "../../../common/include", "../../../dependencies/Ogre/Components/RTShaderSystem/include", "../../../dependencies/Ogre/Components/RTShaderSystem/src", "../../../dependencies/Ogre/OgreMain/include", "../../../dependencies/Ogre/OgreMain/include/Threading", "../../../dependencies/Ogre/OgreMain/src", "../../../dependencies/Ogre/OgreMain/src/zip", "../../../dependencies/Ogre/include", "../../../platform/gucefAUDIO/include", "../../../platform/gucefAUDIO/include/c_api", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefGEOMETRY/include", "../../../platform/gucefMATH/include", "../../../platform/gucefMATH/src", "../../../platform/gucefMT/include", "../../../platform/gucefVFS/include", "../pluginglueOGRECOMMON", "../pluginglueOGRECOMMON/include", "include" } )
 
 configuration( { "ANDROID32" } )
-includedirs( { "../../../dependencies/Ogre/OgreMain/src", "../../../dependencies/Ogre/OgreMain/src/Android", "../../../platform/gucefCORE/include/android" } )
+includedirs( { "../../../dependencies/Ogre/Components/Paging/include", "../../../dependencies/Ogre/Components/Terrain/include", "../../../dependencies/Ogre/Components/Terrain/src", "../../../dependencies/Ogre/OgreMain/src", "../../../dependencies/Ogre/OgreMain/src/Android", "../../../platform/gucefCORE/include/android" } )
 
 configuration( { "ANDROID64" } )
-includedirs( { "../../../dependencies/Ogre/OgreMain/src", "../../../dependencies/Ogre/OgreMain/src/Android", "../../../platform/gucefCORE/include/android" } )
+includedirs( { "../../../dependencies/Ogre/Components/Paging/include", "../../../dependencies/Ogre/Components/Terrain/include", "../../../dependencies/Ogre/Components/Terrain/src", "../../../dependencies/Ogre/OgreMain/src", "../../../dependencies/Ogre/OgreMain/src/Android", "../../../platform/gucefCORE/include/android" } )
 
 configuration( { "EMSCRIPTEN32" } )
 includedirs( { "../../../dependencies/Ogre/OgreMain/src" } )
@@ -154,16 +260,16 @@ configuration( { "EMSCRIPTEN64" } )
 includedirs( { "../../../dependencies/Ogre/OgreMain/src" } )
 
 configuration( { "LINUX32" } )
-includedirs( { "../../../dependencies/Ogre/OgreMain/src", "../../../platform/gucefCORE/include/linux" } )
+includedirs( { "../../../dependencies/Ogre/Components/Paging/include", "../../../dependencies/Ogre/Components/Terrain/include", "../../../dependencies/Ogre/Components/Terrain/src", "../../../dependencies/Ogre/OgreMain/src", "../../../platform/gucefCORE/include/linux" } )
 
 configuration( { "LINUX64" } )
-includedirs( { "../../../dependencies/Ogre/OgreMain/src", "../../../platform/gucefCORE/include/linux" } )
+includedirs( { "../../../dependencies/Ogre/Components/Paging/include", "../../../dependencies/Ogre/Components/Terrain/include", "../../../dependencies/Ogre/Components/Terrain/src", "../../../dependencies/Ogre/OgreMain/src", "../../../platform/gucefCORE/include/linux" } )
 
 configuration( { "OSX" } )
 includedirs( { "../../../platform/gucefCORE/src/osx" } )
 
 configuration( { "WIN32" } )
-includedirs( { "../../../platform/gucefCORE/include/mswin", "../../../platform/gucefMT/include/mswin" } )
+includedirs( { "../../../dependencies/Ogre/Components/Paging/include", "../../../dependencies/Ogre/Components/Terrain/include", "../../../dependencies/Ogre/Components/Terrain/src", "../../../platform/gucefCORE/include/mswin", "../../../platform/gucefMT/include/mswin" } )
 
 configuration( { "WIN64" } )
-includedirs( { "../../../platform/gucefCORE/include/mswin", "../../../platform/gucefMT/include/mswin" } )
+includedirs( { "../../../dependencies/Ogre/Components/Paging/include", "../../../dependencies/Ogre/Components/Terrain/include", "../../../dependencies/Ogre/Components/Terrain/src", "../../../platform/gucefCORE/include/mswin", "../../../platform/gucefMT/include/mswin" } )

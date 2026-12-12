@@ -1,0 +1,67 @@
+// The materials of the sky (CSkyRenderable) and of the atmosphere tables (CAtmosphereLuts).
+
+material GucefSky/Sky
+{
+    technique
+    {
+        pass
+        {
+            lighting off
+            depth_check off
+            depth_write off
+            cull_hardware none
+
+            vertex_program_ref GucefSky/SkyVP
+            {
+            }
+
+            fragment_program_ref GucefSky/SkyFP
+            {
+            }
+        }
+    }
+}
+
+material GucefAtmosphere/Lut
+{
+    technique
+    {
+        pass
+        {
+            lighting off
+            depth_check off
+            depth_write off
+            cull_hardware none
+
+            vertex_program_ref GucefSceneLook/QuadVP
+            {
+            }
+
+            fragment_program_ref GucefAtmosphere/LutFP
+            {
+            }
+        }
+    }
+}
+
+material GucefSky/Prefilter
+{
+    technique
+    {
+        pass
+        {
+            lighting off
+            depth_check off
+            depth_write off
+            cull_hardware none
+
+            vertex_program_ref GucefSceneLook/QuadVP
+            {
+            }
+
+            fragment_program_ref GucefSky/PrefilterFP
+            {
+            }
+        }
+    }
+}

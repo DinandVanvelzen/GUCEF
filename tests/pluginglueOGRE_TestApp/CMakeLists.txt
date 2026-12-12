@@ -15,19 +15,31 @@
 
 if (LINUX32)
   set( PLATFORM_HEADER_FILES 
+    include/TestDdsOgreCodec.h
     include/TestDebugDrawRenderer.h
+    include/TestDecals.h
     include/TestEffectLayersArea.h
     include/TestEffectLayersBeam.h
     include/TestEffects.h
+    include/TestFoliageFormats.h
     include/TestFutureBridge.h
     include/TestIOAccessArchive.h
     include/TestImageCodec.h
+    include/TestInstanceBatchBuilder.h
+    include/TestInstanceExpansionLoader.h
+    include/TestLevelSequencePlayer.h
     include/TestLogAdapter.h
     include/TestPluginLoading.h
     include/TestRootWithoutFiles.h
+    include/TestSceneLook.h
+    include/TestSceneLookRender.h
+    include/TestShaderExtensions.h
+    include/TestSky.h
     include/TestSpecialEffects.h
     include/TestStreamAdapters.h
     include/TestSupport.h
+    include/TestTerrainBuilder.h
+    include/TestTerrainDefinition.h
     include/TestVfsArchive.h
     include/TestWorkQueue.h
     include/TestWorkQueueBenchmark.h
@@ -37,19 +49,31 @@ if (LINUX32)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/TestDdsOgreCodec.cpp
     src/TestDebugDrawRenderer.cpp
+    src/TestDecals.cpp
     src/TestEffectLayersArea.cpp
     src/TestEffectLayersBeam.cpp
     src/TestEffects.cpp
+    src/TestFoliageFormats.cpp
     src/TestFutureBridge.cpp
     src/TestIOAccessArchive.cpp
     src/TestImageCodec.cpp
+    src/TestInstanceBatchBuilder.cpp
+    src/TestInstanceExpansionLoader.cpp
+    src/TestLevelSequencePlayer.cpp
     src/TestLogAdapter.cpp
     src/TestPluginLoading.cpp
     src/TestRootWithoutFiles.cpp
+    src/TestSceneLook.cpp
+    src/TestSceneLookRender.cpp
+    src/TestShaderExtensions.cpp
+    src/TestSky.cpp
     src/TestSpecialEffects.cpp
     src/TestStreamAdapters.cpp
     src/TestSupport.cpp
+    src/TestTerrainBuilder.cpp
+    src/TestTerrainDefinition.cpp
     src/TestVfsArchive.cpp
     src/TestWorkQueue.cpp
     src/TestWorkQueueBenchmark.cpp
@@ -61,19 +85,31 @@ if (LINUX32)
 
 elseif (LINUX64)
   set( PLATFORM_HEADER_FILES 
+    include/TestDdsOgreCodec.h
     include/TestDebugDrawRenderer.h
+    include/TestDecals.h
     include/TestEffectLayersArea.h
     include/TestEffectLayersBeam.h
     include/TestEffects.h
+    include/TestFoliageFormats.h
     include/TestFutureBridge.h
     include/TestIOAccessArchive.h
     include/TestImageCodec.h
+    include/TestInstanceBatchBuilder.h
+    include/TestInstanceExpansionLoader.h
+    include/TestLevelSequencePlayer.h
     include/TestLogAdapter.h
     include/TestPluginLoading.h
     include/TestRootWithoutFiles.h
+    include/TestSceneLook.h
+    include/TestSceneLookRender.h
+    include/TestShaderExtensions.h
+    include/TestSky.h
     include/TestSpecialEffects.h
     include/TestStreamAdapters.h
     include/TestSupport.h
+    include/TestTerrainBuilder.h
+    include/TestTerrainDefinition.h
     include/TestVfsArchive.h
     include/TestWorkQueue.h
     include/TestWorkQueueBenchmark.h
@@ -83,19 +119,31 @@ elseif (LINUX64)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/TestDdsOgreCodec.cpp
     src/TestDebugDrawRenderer.cpp
+    src/TestDecals.cpp
     src/TestEffectLayersArea.cpp
     src/TestEffectLayersBeam.cpp
     src/TestEffects.cpp
+    src/TestFoliageFormats.cpp
     src/TestFutureBridge.cpp
     src/TestIOAccessArchive.cpp
     src/TestImageCodec.cpp
+    src/TestInstanceBatchBuilder.cpp
+    src/TestInstanceExpansionLoader.cpp
+    src/TestLevelSequencePlayer.cpp
     src/TestLogAdapter.cpp
     src/TestPluginLoading.cpp
     src/TestRootWithoutFiles.cpp
+    src/TestSceneLook.cpp
+    src/TestSceneLookRender.cpp
+    src/TestShaderExtensions.cpp
+    src/TestSky.cpp
     src/TestSpecialEffects.cpp
     src/TestStreamAdapters.cpp
     src/TestSupport.cpp
+    src/TestTerrainBuilder.cpp
+    src/TestTerrainDefinition.cpp
     src/TestVfsArchive.cpp
     src/TestWorkQueue.cpp
     src/TestWorkQueueBenchmark.cpp
@@ -107,19 +155,31 @@ elseif (LINUX64)
 
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
+    include/TestDdsOgreCodec.h
     include/TestDebugDrawRenderer.h
+    include/TestDecals.h
     include/TestEffectLayersArea.h
     include/TestEffectLayersBeam.h
     include/TestEffects.h
+    include/TestFoliageFormats.h
     include/TestFutureBridge.h
     include/TestIOAccessArchive.h
     include/TestImageCodec.h
+    include/TestInstanceBatchBuilder.h
+    include/TestInstanceExpansionLoader.h
+    include/TestLevelSequencePlayer.h
     include/TestLogAdapter.h
     include/TestPluginLoading.h
     include/TestRootWithoutFiles.h
+    include/TestSceneLook.h
+    include/TestSceneLookRender.h
+    include/TestShaderExtensions.h
+    include/TestSky.h
     include/TestSpecialEffects.h
     include/TestStreamAdapters.h
     include/TestSupport.h
+    include/TestTerrainBuilder.h
+    include/TestTerrainDefinition.h
     include/TestVfsArchive.h
     include/TestWorkQueue.h
     include/TestWorkQueueBenchmark.h
@@ -129,19 +189,31 @@ elseif (WIN32)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/TestDdsOgreCodec.cpp
     src/TestDebugDrawRenderer.cpp
+    src/TestDecals.cpp
     src/TestEffectLayersArea.cpp
     src/TestEffectLayersBeam.cpp
     src/TestEffects.cpp
+    src/TestFoliageFormats.cpp
     src/TestFutureBridge.cpp
     src/TestIOAccessArchive.cpp
     src/TestImageCodec.cpp
+    src/TestInstanceBatchBuilder.cpp
+    src/TestInstanceExpansionLoader.cpp
+    src/TestLevelSequencePlayer.cpp
     src/TestLogAdapter.cpp
     src/TestPluginLoading.cpp
     src/TestRootWithoutFiles.cpp
+    src/TestSceneLook.cpp
+    src/TestSceneLookRender.cpp
+    src/TestShaderExtensions.cpp
+    src/TestSky.cpp
     src/TestSpecialEffects.cpp
     src/TestStreamAdapters.cpp
     src/TestSupport.cpp
+    src/TestTerrainBuilder.cpp
+    src/TestTerrainDefinition.cpp
     src/TestVfsArchive.cpp
     src/TestWorkQueue.cpp
     src/TestWorkQueueBenchmark.cpp
@@ -153,19 +225,31 @@ elseif (WIN32)
 
 elseif (WIN64)
   set( PLATFORM_HEADER_FILES 
+    include/TestDdsOgreCodec.h
     include/TestDebugDrawRenderer.h
+    include/TestDecals.h
     include/TestEffectLayersArea.h
     include/TestEffectLayersBeam.h
     include/TestEffects.h
+    include/TestFoliageFormats.h
     include/TestFutureBridge.h
     include/TestIOAccessArchive.h
     include/TestImageCodec.h
+    include/TestInstanceBatchBuilder.h
+    include/TestInstanceExpansionLoader.h
+    include/TestLevelSequencePlayer.h
     include/TestLogAdapter.h
     include/TestPluginLoading.h
     include/TestRootWithoutFiles.h
+    include/TestSceneLook.h
+    include/TestSceneLookRender.h
+    include/TestShaderExtensions.h
+    include/TestSky.h
     include/TestSpecialEffects.h
     include/TestStreamAdapters.h
     include/TestSupport.h
+    include/TestTerrainBuilder.h
+    include/TestTerrainDefinition.h
     include/TestVfsArchive.h
     include/TestWorkQueue.h
     include/TestWorkQueueBenchmark.h
@@ -175,19 +259,31 @@ elseif (WIN64)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/TestDdsOgreCodec.cpp
     src/TestDebugDrawRenderer.cpp
+    src/TestDecals.cpp
     src/TestEffectLayersArea.cpp
     src/TestEffectLayersBeam.cpp
     src/TestEffects.cpp
+    src/TestFoliageFormats.cpp
     src/TestFutureBridge.cpp
     src/TestIOAccessArchive.cpp
     src/TestImageCodec.cpp
+    src/TestInstanceBatchBuilder.cpp
+    src/TestInstanceExpansionLoader.cpp
+    src/TestLevelSequencePlayer.cpp
     src/TestLogAdapter.cpp
     src/TestPluginLoading.cpp
     src/TestRootWithoutFiles.cpp
+    src/TestSceneLook.cpp
+    src/TestSceneLookRender.cpp
+    src/TestShaderExtensions.cpp
+    src/TestSky.cpp
     src/TestSpecialEffects.cpp
     src/TestStreamAdapters.cpp
     src/TestSupport.cpp
+    src/TestTerrainBuilder.cpp
+    src/TestTerrainDefinition.cpp
     src/TestVfsArchive.cpp
     src/TestWorkQueue.cpp
     src/TestWorkQueueBenchmark.cpp
@@ -242,29 +338,29 @@ elseif( WIN64 )
 endif()
 
 if ( LINUX32 )
-  add_dependencies( ${MODULE_NAME} Ogre gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC Ogre gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS pluginglueOGRE )
+  target_link_libraries( ${MODULE_NAME} PUBLIC Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS pluginglueOGRE )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_PLUGINGLUE_OGRE_TESTAPP_BUILD_MODULE;MODULE_NAME=pluginglueOGRE_TestApp" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  add_dependencies( ${MODULE_NAME} Ogre gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC Ogre gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS pluginglueOGRE )
+  target_link_libraries( ${MODULE_NAME} PUBLIC Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS pluginglueOGRE )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_PLUGINGLUE_OGRE_TESTAPP_BUILD_MODULE;MODULE_NAME=pluginglueOGRE_TestApp" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( LINUX64 )
 
 if ( WIN32 )
-  add_dependencies( ${MODULE_NAME} Ogre gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC Ogre gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS pluginglueOGRE )
+  target_link_libraries( ${MODULE_NAME} PUBLIC Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS pluginglueOGRE )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_PLUGINGLUE_OGRE_TESTAPP_BUILD_MODULE;MODULE_NAME=pluginglueOGRE_TestApp" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( WIN32 )
 
 if ( WIN64 )
-  add_dependencies( ${MODULE_NAME} Ogre gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC Ogre gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS pluginglueOGRE )
+  target_link_libraries( ${MODULE_NAME} PUBLIC Ogre OgreRTShaderSystem gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS pluginglueOGRE )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_PLUGINGLUE_OGRE_TESTAPP_BUILD_MODULE;MODULE_NAME=pluginglueOGRE_TestApp" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( WIN64 )

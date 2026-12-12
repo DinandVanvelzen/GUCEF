@@ -1,0 +1,27 @@
+// The high dynamic range compositor of the scene look (CSceneLook): the scene is drawn into a 16 bit float target and the
+// final pass maps it to the display. The luminance chain, the grading lookup table and the bloom slot are added to this
+// script by the sub work package WS21c; until then the final pass copies the scene.
+
+compositor GucefSceneLook/Hdr
+{
+    technique
+    {
+        texture scene target_width target_height PF_FLOAT16_RGBA
+
+        target scene
+        {
+            input previous
+        }
+
+        target_output
+        {
+            input none
+
+            pass render_quad
+            {
+                material GucefSceneLook/Tonemap
+                input 0 scene
+            }
+        }
+    }
+}

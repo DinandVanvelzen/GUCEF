@@ -12,6 +12,7 @@
             <Dependency Name="pluginglueOGRE" />
             <Dependency Name="Ogre.CommonInclude" />
             <Dependency Name="Ogre" />
+            <Dependency Name="OgreRTShaderSystem" />
             <Dependency Name="gucefAUDIO" />
         </Dependencies>
         <Linker>
@@ -23,6 +24,7 @@
             <Dependency Name="gucefGEOMETRY" />
             <Dependency Name="pluginglueOGRE" />
             <Dependency Name="Ogre" />
+            <Dependency Name="OgreRTShaderSystem" />
             <Dependency Name="gucefAUDIO" />
         </Linker>
         <Preprocessor>

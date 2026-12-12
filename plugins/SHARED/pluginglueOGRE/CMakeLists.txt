@@ -13,13 +13,41 @@
 
 set( HEADER_FILES 
   include/pluginglueOGRE.h
+  include/pluginglueOGRE_CAtmosphereLuts.h
+  include/pluginglueOGRE_CAtmosphereModel.h
+  include/pluginglueOGRE_CCloudNoise.h
+  include/pluginglueOGRE_CColourGradingLut.h
+  include/pluginglueOGRE_CDecalBuilder.h
+  include/pluginglueOGRE_CDecalClipper.h
+  include/pluginglueOGRE_CDecalObject.h
   include/pluginglueOGRE_CEffectDefinition.h
   include/pluginglueOGRE_CEffectLibrary.h
   include/pluginglueOGRE_CEffectNodeSocketSource.h
   include/pluginglueOGRE_CEffectPlayer.h
   include/pluginglueOGRE_CEffectTarget.h
+  include/pluginglueOGRE_CExposureMath.h
+  include/pluginglueOGRE_CExposureSubRenderState.h
+  include/pluginglueOGRE_CExposureSubRenderStateFactory.h
+  include/pluginglueOGRE_CFoliageDefinition.h
+  include/pluginglueOGRE_CHeightFogSubRenderState.h
+  include/pluginglueOGRE_CHeightFogSubRenderStateFactory.h
   include/pluginglueOGRE_CIEffectGroundProbe.h
   include/pluginglueOGRE_CIEffectSocketSource.h
+  include/pluginglueOGRE_CInstanceBatchBuilder.h
+  include/pluginglueOGRE_CInstanceBatchFile.h
+  include/pluginglueOGRE_CInstanceCellPartition.h
+  include/pluginglueOGRE_CInstanceExpansionLoader.h
+  include/pluginglueOGRE_CInstancedCellRenderable.h
+  include/pluginglueOGRE_CLevelSequenceAudioEventData.h
+  include/pluginglueOGRE_CLevelSequenceCameraCutEventData.h
+  include/pluginglueOGRE_CLevelSequenceClipEventData.h
+  include/pluginglueOGRE_CLevelSequenceDefinition.h
+  include/pluginglueOGRE_CLevelSequenceEventData.h
+  include/pluginglueOGRE_CLevelSequenceFadeEventData.h
+  include/pluginglueOGRE_CLevelSequencePlayer.h
+  include/pluginglueOGRE_CLodHysteresisListener.h
+  include/pluginglueOGRE_CLookSettings.h
+  include/pluginglueOGRE_CMeshTriangleCache.h
   include/pluginglueOGRE_COgreDebugDrawLayer.h
   include/pluginglueOGRE_COgreDebugDrawRenderer.h
   include/pluginglueOGRE_COgreDebugDrawSection.h
@@ -31,14 +59,21 @@ set( HEADER_FILES
   include/pluginglueOGRE_COgrePluginManager.h
   include/pluginglueOGRE_COgreResourceRequest.h
   include/pluginglueOGRE_COgreRootSetup.h
+  include/pluginglueOGRE_COgreShaderExtensions.h
   include/pluginglueOGRE_COgreShaderGeneratorSceneTracker.h
   include/pluginglueOGRE_COgreShaderTechniqueResolver.h
   include/pluginglueOGRE_COgreTaskWorkQueue.h
   include/pluginglueOGRE_COgreWorkQueueCore.h
   include/pluginglueOGRE_COgreWorkQueueTaskConsumer.h
   include/pluginglueOGRE_COgreWorkQueueTaskData.h
+  include/pluginglueOGRE_CSceneLook.h
+  include/pluginglueOGRE_CSceneLookDefinition.h
+  include/pluginglueOGRE_CSkyLightCapture.h
+  include/pluginglueOGRE_CSkyRenderable.h
   include/pluginglueOGRE_CSpecialEffectDefinition.h
   include/pluginglueOGRE_CSpecialEffectPlayer.h
+  include/pluginglueOGRE_CTerrainBuilder.h
+  include/pluginglueOGRE_CTerrainDefinition.h
   include/pluginglueOGRE_config.h
   include/pluginglueOGRE_macros.h
   include/pluginglueOGRE_pluginAPI.h
@@ -47,6 +82,13 @@ set( HEADER_FILES
 )
 
 set( SOURCE_FILES 
+  src/pluginglueOGRE_CAtmosphereLuts.cpp
+  src/pluginglueOGRE_CAtmosphereModel.cpp
+  src/pluginglueOGRE_CCloudNoise.cpp
+  src/pluginglueOGRE_CColourGradingLut.cpp
+  src/pluginglueOGRE_CDecalBuilder.cpp
+  src/pluginglueOGRE_CDecalClipper.cpp
+  src/pluginglueOGRE_CDecalObject.cpp
   src/pluginglueOGRE_CEffectDefinition.cpp
   src/pluginglueOGRE_CEffectLayerBeam.cpp
   src/pluginglueOGRE_CEffectLayerGroundDecal.cpp
@@ -61,8 +103,29 @@ set( SOURCE_FILES
   src/pluginglueOGRE_CEffectObjectPool.cpp
   src/pluginglueOGRE_CEffectPlayer.cpp
   src/pluginglueOGRE_CEffectTarget.cpp
+  src/pluginglueOGRE_CExposureMath.cpp
+  src/pluginglueOGRE_CExposureSubRenderState.cpp
+  src/pluginglueOGRE_CExposureSubRenderStateFactory.cpp
+  src/pluginglueOGRE_CFoliageDefinition.cpp
+  src/pluginglueOGRE_CHeightFogSubRenderState.cpp
+  src/pluginglueOGRE_CHeightFogSubRenderStateFactory.cpp
   src/pluginglueOGRE_CIEffectGroundProbe.cpp
   src/pluginglueOGRE_CIEffectSocketSource.cpp
+  src/pluginglueOGRE_CInstanceBatchBuilder.cpp
+  src/pluginglueOGRE_CInstanceBatchFile.cpp
+  src/pluginglueOGRE_CInstanceCellPartition.cpp
+  src/pluginglueOGRE_CInstanceExpansionLoader.cpp
+  src/pluginglueOGRE_CInstancedCellRenderable.cpp
+  src/pluginglueOGRE_CLevelSequenceAudioEventData.cpp
+  src/pluginglueOGRE_CLevelSequenceCameraCutEventData.cpp
+  src/pluginglueOGRE_CLevelSequenceClipEventData.cpp
+  src/pluginglueOGRE_CLevelSequenceDefinition.cpp
+  src/pluginglueOGRE_CLevelSequenceEventData.cpp
+  src/pluginglueOGRE_CLevelSequenceFadeEventData.cpp
+  src/pluginglueOGRE_CLevelSequencePlayer.cpp
+  src/pluginglueOGRE_CLodHysteresisListener.cpp
+  src/pluginglueOGRE_CLookSettings.cpp
+  src/pluginglueOGRE_CMeshTriangleCache.cpp
   src/pluginglueOGRE_COgreDebugDrawLayer.cpp
   src/pluginglueOGRE_COgreDebugDrawRenderer.cpp
   src/pluginglueOGRE_COgreDebugDrawSection.cpp
@@ -74,14 +137,21 @@ set( SOURCE_FILES
   src/pluginglueOGRE_COgrePluginManager.cpp
   src/pluginglueOGRE_COgreResourceRequest.cpp
   src/pluginglueOGRE_COgreRootSetup.cpp
+  src/pluginglueOGRE_COgreShaderExtensions.cpp
   src/pluginglueOGRE_COgreShaderGeneratorSceneTracker.cpp
   src/pluginglueOGRE_COgreShaderTechniqueResolver.cpp
   src/pluginglueOGRE_COgreTaskWorkQueue.cpp
   src/pluginglueOGRE_COgreWorkQueueCore.cpp
   src/pluginglueOGRE_COgreWorkQueueTaskConsumer.cpp
   src/pluginglueOGRE_COgreWorkQueueTaskData.cpp
+  src/pluginglueOGRE_CSceneLook.cpp
+  src/pluginglueOGRE_CSceneLookDefinition.cpp
+  src/pluginglueOGRE_CSkyLightCapture.cpp
+  src/pluginglueOGRE_CSkyRenderable.cpp
   src/pluginglueOGRE_CSpecialEffectDefinition.cpp
   src/pluginglueOGRE_CSpecialEffectPlayer.cpp
+  src/pluginglueOGRE_CTerrainBuilder.cpp
+  src/pluginglueOGRE_CTerrainDefinition.cpp
   src/pluginglueOGRE_pluginAPI.cpp
 )
 
@@ -117,6 +187,16 @@ target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY VERSION 0.1.0.0 )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY SOVERSION 0.1.0.0 )
 
+if ( ANDROID32 )
+  add_dependencies( ${MODULE_NAME} OgrePaging OgreTerrain )
+  target_link_libraries( ${MODULE_NAME} PUBLIC OgrePaging OgreTerrain )
+endif( ANDROID32 )
+
+if ( ANDROID64 )
+  add_dependencies( ${MODULE_NAME} OgrePaging OgreTerrain )
+  target_link_libraries( ${MODULE_NAME} PUBLIC OgrePaging OgreTerrain )
+endif( ANDROID64 )
+
 if ( EMSCRIPTEN32 )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "MODULE_API_PREFIX=pluginglueOGRE" )
 endif( EMSCRIPTEN32 )
@@ -124,6 +204,26 @@ endif( EMSCRIPTEN32 )
 if ( EMSCRIPTEN64 )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "MODULE_API_PREFIX=pluginglueOGRE" )
 endif( EMSCRIPTEN64 )
+
+if ( LINUX32 )
+  add_dependencies( ${MODULE_NAME} OgrePaging OgreTerrain )
+  target_link_libraries( ${MODULE_NAME} PUBLIC OgrePaging OgreTerrain )
+endif( LINUX32 )
+
+if ( LINUX64 )
+  add_dependencies( ${MODULE_NAME} OgrePaging OgreTerrain )
+  target_link_libraries( ${MODULE_NAME} PUBLIC OgrePaging OgreTerrain )
+endif( LINUX64 )
+
+if ( WIN32 )
+  add_dependencies( ${MODULE_NAME} OgrePaging OgreTerrain )
+  target_link_libraries( ${MODULE_NAME} PUBLIC OgrePaging OgreTerrain )
+endif( WIN32 )
+
+if ( WIN64 )
+  add_dependencies( ${MODULE_NAME} OgrePaging OgreTerrain )
+  target_link_libraries( ${MODULE_NAME} PUBLIC OgrePaging OgreTerrain )
+endif( WIN64 )
 
 GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
 GUCEF_dependency_include_directories( OgreRTShaderSystem ../../../dependencies/Ogre/Components/RTShaderSystem/include ../../../dependencies/Ogre/Components/RTShaderSystem/src )
@@ -139,11 +239,15 @@ GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../pluginglueOGRECOMM
 include_directories( include )
 
 if ( ANDROID32 )
+  GUCEF_dependency_include_directories( OgrePaging ../../../dependencies/Ogre/Components/Paging/include )
+  GUCEF_dependency_include_directories( OgreTerrain ../../../dependencies/Ogre/Components/Terrain/include ../../../dependencies/Ogre/Components/Terrain/src )
   GUCEF_dependency_include_directories( Ogre ../../../dependencies/Ogre/OgreMain/src ../../../dependencies/Ogre/OgreMain/src/Android )
   GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include/android )
 endif( ANDROID32 )
 
 if ( ANDROID64 )
+  GUCEF_dependency_include_directories( OgrePaging ../../../dependencies/Ogre/Components/Paging/include )
+  GUCEF_dependency_include_directories( OgreTerrain ../../../dependencies/Ogre/Components/Terrain/include ../../../dependencies/Ogre/Components/Terrain/src )
   GUCEF_dependency_include_directories( Ogre ../../../dependencies/Ogre/OgreMain/src ../../../dependencies/Ogre/OgreMain/src/Android )
   GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include/android )
 endif( ANDROID64 )
@@ -157,11 +261,15 @@ if ( EMSCRIPTEN64 )
 endif( EMSCRIPTEN64 )
 
 if ( LINUX32 )
+  GUCEF_dependency_include_directories( OgrePaging ../../../dependencies/Ogre/Components/Paging/include )
+  GUCEF_dependency_include_directories( OgreTerrain ../../../dependencies/Ogre/Components/Terrain/include ../../../dependencies/Ogre/Components/Terrain/src )
   GUCEF_dependency_include_directories( Ogre ../../../dependencies/Ogre/OgreMain/src )
   GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include/linux )
 endif( LINUX32 )
 
 if ( LINUX64 )
+  GUCEF_dependency_include_directories( OgrePaging ../../../dependencies/Ogre/Components/Paging/include )
+  GUCEF_dependency_include_directories( OgreTerrain ../../../dependencies/Ogre/Components/Terrain/include ../../../dependencies/Ogre/Components/Terrain/src )
   GUCEF_dependency_include_directories( Ogre ../../../dependencies/Ogre/OgreMain/src )
   GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include/linux )
 endif( LINUX64 )
@@ -171,11 +279,15 @@ if ( OSX )
 endif( OSX )
 
 if ( WIN32 )
+  GUCEF_dependency_include_directories( OgrePaging ../../../dependencies/Ogre/Components/Paging/include )
+  GUCEF_dependency_include_directories( OgreTerrain ../../../dependencies/Ogre/Components/Terrain/include ../../../dependencies/Ogre/Components/Terrain/src )
   GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include/mswin )
   GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include/mswin )
 endif( WIN32 )
 
 if ( WIN64 )
+  GUCEF_dependency_include_directories( OgrePaging ../../../dependencies/Ogre/Components/Paging/include )
+  GUCEF_dependency_include_directories( OgreTerrain ../../../dependencies/Ogre/Components/Terrain/include ../../../dependencies/Ogre/Components/Terrain/src )
   GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include/mswin )
   GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include/mswin )
 endif( WIN64 )

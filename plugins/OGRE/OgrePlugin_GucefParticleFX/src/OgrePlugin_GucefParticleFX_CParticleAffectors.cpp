@@ -86,6 +86,9 @@ void SetRandomMax( CColourCurveAffector& a, const Ogre::String& v ) { a.randomMa
 CTParameter< CColourCurveAffector > g_colourKeys( GetColourKeys, SetColourKeys );
 CTParameter< CColourCurveAffector > g_randomMin( GetRandomMin, SetRandomMin );
 CTParameter< CColourCurveAffector > g_randomMax( GetRandomMax, SetRandomMax );
+Ogre::String GetHdrFold( const CColourCurveAffector& a ) { return Ogre::StringConverter::toString( a.hdrFold ); }
+void SetHdrFold( CColourCurveAffector& a, const Ogre::String& v ) { a.hdrFold = Ogre::StringConverter::parseBool( v, false ); }
+CTParameter< CColourCurveAffector > g_hdrFold( GetHdrFold, SetHdrFold );
 
 /* the parameters of the size curve */
 Ogre::String GetSizeKeys( const CSizeCurveAffector& a ) { return CParticleAffectorUtils::KeysToString( a.keys ); }
@@ -257,6 +260,7 @@ CColourCurveAffector::CColourCurveAffector( Ogre::ParticleSystem* system )
     , keys()
     , randomMin( Ogre::ColourValue::White )
     , randomMax( Ogre::ColourValue::White )
+    , hdrFold( false )
 {
     mType = "GucefColourCurve";
     if ( createParamDictionary( "GucefColourCurveAffector" ) )
@@ -265,6 +269,7 @@ CColourCurveAffector::CColourCurveAffector( Ogre::ParticleSystem* system )
         dictionary->addParameter( Ogre::ParameterDef( "keys", "groups of t r g b a over the normalised age", Ogre::PT_STRING ), &g_colourKeys );
         dictionary->addParameter( Ogre::ParameterDef( "random_min", "the lower random colour a particle is multiplied with", Ogre::PT_COLOURVALUE ), &g_randomMin );
         dictionary->addParameter( Ogre::ParameterDef( "random_max", "the upper random colour a particle is multiplied with", Ogre::PT_COLOURVALUE ), &g_randomMax );
+        dictionary->addParameter( Ogre::ParameterDef( "hdr_fold", "colours brighter than 1 keep their energy in the alpha", Ogre::PT_BOOL ), &g_hdrFold );
     }
 }
 
@@ -278,6 +283,19 @@ CColourCurveAffector::Apply( Ogre::Particle* particle ) const
     const float random = CParticleAffectorUtils::RandomOf( particle, ColourSalt );
     const Ogre::ColourValue factor = randomMin + ( randomMax - randomMin ) * random;
     Ogre::ColourValue colour( rgba[ 0 ] * factor.r, rgba[ 1 ] * factor.g, rgba[ 2 ] * factor.b, rgba[ 3 ] * factor.a );
+    if ( hdrFold )
+    {
+        // the brightest channel becomes 1, the alpha carries the factor: the light of an additive particle (colour x alpha) stays
+        // the same while the alpha stays below 1
+        const float k = colour.r > colour.g ? ( colour.r > colour.b ? colour.r : colour.b ) : ( colour.g > colour.b ? colour.g : colour.b );
+        if ( k > 1.0f )
+        {
+            colour.r /= k;
+            colour.g /= k;
+            colour.b /= k;
+            colour.a = colour.a * k > 1.0f ? 1.0f : colour.a * k;
+        }
+    }
     colour.saturate();
     particle->mColour = colour.getAsBYTE();
 }

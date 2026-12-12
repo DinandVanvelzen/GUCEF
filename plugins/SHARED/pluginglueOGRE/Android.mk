@@ -22,6 +22,13 @@ LOCAL_MODULE_FILENAME := libpluginglueOGRE
 @echo Module name: $(LOCAL_MODULE)
 
 LOCAL_SRC_FILES := \
+  src/pluginglueOGRE_CAtmosphereLuts.cpp \
+  src/pluginglueOGRE_CAtmosphereModel.cpp \
+  src/pluginglueOGRE_CCloudNoise.cpp \
+  src/pluginglueOGRE_CColourGradingLut.cpp \
+  src/pluginglueOGRE_CDecalBuilder.cpp \
+  src/pluginglueOGRE_CDecalClipper.cpp \
+  src/pluginglueOGRE_CDecalObject.cpp \
   src/pluginglueOGRE_CEffectDefinition.cpp \
   src/pluginglueOGRE_CEffectLayerBeam.cpp \
   src/pluginglueOGRE_CEffectLayerGroundDecal.cpp \
@@ -36,8 +43,29 @@ LOCAL_SRC_FILES := \
   src/pluginglueOGRE_CEffectObjectPool.cpp \
   src/pluginglueOGRE_CEffectPlayer.cpp \
   src/pluginglueOGRE_CEffectTarget.cpp \
+  src/pluginglueOGRE_CExposureMath.cpp \
+  src/pluginglueOGRE_CExposureSubRenderState.cpp \
+  src/pluginglueOGRE_CExposureSubRenderStateFactory.cpp \
+  src/pluginglueOGRE_CFoliageDefinition.cpp \
+  src/pluginglueOGRE_CHeightFogSubRenderState.cpp \
+  src/pluginglueOGRE_CHeightFogSubRenderStateFactory.cpp \
   src/pluginglueOGRE_CIEffectGroundProbe.cpp \
   src/pluginglueOGRE_CIEffectSocketSource.cpp \
+  src/pluginglueOGRE_CInstanceBatchBuilder.cpp \
+  src/pluginglueOGRE_CInstanceBatchFile.cpp \
+  src/pluginglueOGRE_CInstanceCellPartition.cpp \
+  src/pluginglueOGRE_CInstanceExpansionLoader.cpp \
+  src/pluginglueOGRE_CInstancedCellRenderable.cpp \
+  src/pluginglueOGRE_CLevelSequenceAudioEventData.cpp \
+  src/pluginglueOGRE_CLevelSequenceCameraCutEventData.cpp \
+  src/pluginglueOGRE_CLevelSequenceClipEventData.cpp \
+  src/pluginglueOGRE_CLevelSequenceDefinition.cpp \
+  src/pluginglueOGRE_CLevelSequenceEventData.cpp \
+  src/pluginglueOGRE_CLevelSequenceFadeEventData.cpp \
+  src/pluginglueOGRE_CLevelSequencePlayer.cpp \
+  src/pluginglueOGRE_CLodHysteresisListener.cpp \
+  src/pluginglueOGRE_CLookSettings.cpp \
+  src/pluginglueOGRE_CMeshTriangleCache.cpp \
   src/pluginglueOGRE_COgreDebugDrawLayer.cpp \
   src/pluginglueOGRE_COgreDebugDrawRenderer.cpp \
   src/pluginglueOGRE_COgreDebugDrawSection.cpp \
@@ -49,21 +77,31 @@ LOCAL_SRC_FILES := \
   src/pluginglueOGRE_COgrePluginManager.cpp \
   src/pluginglueOGRE_COgreResourceRequest.cpp \
   src/pluginglueOGRE_COgreRootSetup.cpp \
+  src/pluginglueOGRE_COgreShaderExtensions.cpp \
   src/pluginglueOGRE_COgreShaderGeneratorSceneTracker.cpp \
   src/pluginglueOGRE_COgreShaderTechniqueResolver.cpp \
   src/pluginglueOGRE_COgreTaskWorkQueue.cpp \
   src/pluginglueOGRE_COgreWorkQueueCore.cpp \
   src/pluginglueOGRE_COgreWorkQueueTaskConsumer.cpp \
   src/pluginglueOGRE_COgreWorkQueueTaskData.cpp \
+  src/pluginglueOGRE_CSceneLook.cpp \
+  src/pluginglueOGRE_CSceneLookDefinition.cpp \
+  src/pluginglueOGRE_CSkyLightCapture.cpp \
+  src/pluginglueOGRE_CSkyRenderable.cpp \
   src/pluginglueOGRE_CSpecialEffectDefinition.cpp \
   src/pluginglueOGRE_CSpecialEffectPlayer.cpp \
+  src/pluginglueOGRE_CTerrainBuilder.cpp \
+  src/pluginglueOGRE_CTerrainDefinition.cpp \
   src/pluginglueOGRE_pluginAPI.cpp
 
 LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/include \
   $(MY_MODULE_PATH)/../../../common/include \
+  $(MY_MODULE_PATH)/../../../dependencies/Ogre/Components/Paging/include \
   $(MY_MODULE_PATH)/../../../dependencies/Ogre/Components/RTShaderSystem/include \
   $(MY_MODULE_PATH)/../../../dependencies/Ogre/Components/RTShaderSystem/src \
+  $(MY_MODULE_PATH)/../../../dependencies/Ogre/Components/Terrain/include \
+  $(MY_MODULE_PATH)/../../../dependencies/Ogre/Components/Terrain/src \
   $(MY_MODULE_PATH)/../../../dependencies/Ogre/OgreMain/include \
   $(MY_MODULE_PATH)/../../../dependencies/Ogre/OgreMain/include/Threading \
   $(MY_MODULE_PATH)/../../../dependencies/Ogre/OgreMain/src \
@@ -88,7 +126,9 @@ LOCAL_CFLAGS := -DGUCEF_PLUGINGLUE_OGRE_BUILD_MODULE -DMODULE_CONSENSUS_NAME=plu
 
 LOCAL_SHARED_LIBRARIES := \
   Ogre \
+  OgrePaging \
   OgreRTShaderSystem \
+  OgreTerrain \
   gucefAUDIO \
   gucefCORE \
   gucefGEOMETRY \

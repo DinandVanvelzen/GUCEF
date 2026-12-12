@@ -151,6 +151,16 @@ ListFiles( VFS::CVFS::TStringVector& files, const CORE::CString& vfsDir, bool re
 
 /*-------------------------------------------------------------------------*/
 
+/** The factor of a curve over seconds at a time; 1 for a curve without keys */
+Float32
+TimeFactor( const AUDIO::TAudioFxCurve& curve, Float32 seconds )
+{GUCEF_TRACE;
+
+    return curve.GetKeyCount() > 0 ? curve.Evaluate( seconds ) : 1.0f;
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** The seed of the audio parts of a play that has none: the same effect plays the same */
 UInt32
 SeedOfId( const CORE::CString& id )
@@ -519,6 +529,7 @@ CSpecialEffectPlayer::SPartState::SPartState( void )
     , sounds()
     , persistent()
     , plays( 0 )
+    , baseVolumes()
 {GUCEF_TRACE;
 
 }
@@ -652,6 +663,10 @@ CSpecialEffectPlayer::Start( const TSpecialEffectDefinitionPtr& definition, TEff
     play.position = position;
     play.orientation = orientation;
     play.age = params.visual.startAge > 0.0f ? params.visual.startAge : 0.0f;
+    play.totalAge = play.age;
+    play.stopping = false;
+    play.stopAge = 0.0f;
+    play.stopLength = 0.0f;
     play.loops = 0;
     play.parts.assign( definition->parts.size(), SPartState() );
 
@@ -747,7 +762,11 @@ CSpecialEffectPlayer::StartPart( SPlay& play, size_t index, Float32 partAge )
     // the particle triggers play as the particles come
     if ( SPECIALEFFECTTRIGGER_START != part.trigger )
         return true;
-    state.handle = PlaySound( play, index, position, partAge + part.clipStart, play.params.volume * part.volume, part.pitch );
+    const Float32 startVolume = play.params.volume * part.volume * TimeFactor( part.volumeOverTime, play.totalAge );
+    const Float32 startPitch = part.pitch * TimeFactor( part.pitchOverTime, play.totalAge );
+    state.handle = PlaySound( play, index, position, partAge + part.clipStart, startVolume, startPitch > 0.001f ? startPitch : 0.001f );
+    if ( 0 != state.handle && part.volumeAfterStop.GetKeyCount() > 0 )
+        state.baseVolumes[ state.handle ] = startVolume;
     return 0 != state.handle;
 }
 
@@ -818,7 +837,10 @@ CSpecialEffectPlayer::UpdateParticleParts( SPlay& play )
                 if ( m_audioPlayer->IsPlaying( *s ) )
                     ++s;
                 else
+                {
+                    state.baseVolumes.erase( *s );
                     s = state.sounds.erase( s );
+                }
             }
             if ( !state.started )
                 continue;
@@ -837,9 +859,16 @@ CSpecialEffectPlayer::UpdateParticleParts( SPlay& play )
             for ( size_t o=0; o<order.size(); ++o )
             {
                 const CEffectPlayer::SParticle& particle = born[ order[ o ] ];
-                const UInt32 sound = PlaySound( play, p, particle.position, particle.age + part.clipStart, play.params.volume * part.volume, part.pitch );
+                const Float32 birthTime = play.totalAge > particle.age ? play.totalAge - particle.age : 0.0f;
+                const Float32 birthVolume = play.params.volume * part.volume * TimeFactor( part.volumeOverTime, birthTime );
+                const Float32 birthPitch = part.pitch * TimeFactor( part.pitchOverTime, birthTime );
+                const UInt32 sound = PlaySound( play, p, particle.position, particle.age + part.clipStart, birthVolume, birthPitch > 0.001f ? birthPitch : 0.001f );
                 if ( 0 != sound )
+                {
                     state.sounds.push_back( sound );
+                    if ( part.volumeAfterStop.GetKeyCount() > 0 )
+                        state.baseVolumes[ sound ] = birthVolume;
+                }
             }
             continue;
         }
@@ -861,6 +890,9 @@ CSpecialEffectPlayer::UpdateParticleParts( SPlay& play )
                 volume *= part.volumeOverAge.Evaluate( normalised );
             if ( part.pitchOverAge.GetKeyCount() > 0 )
                 pitch *= part.pitchOverAge.Evaluate( normalised );
+            const Float32 baseVolume = volume;
+            volume *= TimeFactor( part.volumeOverTime, play.totalAge );
+            pitch *= TimeFactor( part.pitchOverTime, play.totalAge );
             if ( volume < 0.0f )
                 volume = 0.0f;
             if ( !( pitch > 0.001f ) )
@@ -872,6 +904,8 @@ CSpecialEffectPlayer::UpdateParticleParts( SPlay& play )
                 const UInt32 sound = particle.age <= sinceStart + 1.0e-4f ?
                     PlaySound( play, p, particle.position, particle.age + part.clipStart, volume, pitch ) : 0;
                 state.persistent[ particle.id ] = sound;
+                if ( 0 != sound && part.volumeAfterStop.GetKeyCount() > 0 )
+                    state.baseVolumes[ sound ] = baseVolume;
                 continue;
             }
             const UInt32 sound = (*found).second;
@@ -880,6 +914,8 @@ CSpecialEffectPlayer::UpdateParticleParts( SPlay& play )
             m_audioPlayer->SetPosition( sound, AUDIO::CAudioFxPlayer::TPoint3( particle.position.x, particle.position.y, particle.position.z ) );
             m_audioPlayer->SetVolume( sound, volume );
             m_audioPlayer->SetPitch( sound, pitch );
+            if ( part.volumeAfterStop.GetKeyCount() > 0 )
+                state.baseVolumes[ sound ] = baseVolume;
         }
         // the sounds of the particles that died stop
         GUCEF::map< UInt64, UInt32 >::iterator i = state.persistent.begin();
@@ -891,7 +927,10 @@ CSpecialEffectPlayer::UpdateParticleParts( SPlay& play )
                 continue;
             }
             if ( 0 != (*i).second )
+            {
                 m_audioPlayer->Stop( (*i).second );
+                state.baseVolumes.erase( (*i).second );
+            }
             state.persistent.erase( i++ );
         }
     }
@@ -967,12 +1006,15 @@ CSpecialEffectPlayer::IsPartPlaying( const SPlay& play, size_t index ) const
 /*-------------------------------------------------------------------------*/
 
 void
-CSpecialEffectPlayer::StopParts( SPlay& play, bool immediate )
+CSpecialEffectPlayer::StopParts( SPlay& play, bool immediate, bool keepFadingAudio )
 {GUCEF_TRACE;
 
     for ( size_t i=0; i<play.parts.size(); ++i )
     {
         SPartState& state = play.parts[ i ];
+        if ( keepFadingAudio && state.started && SPECIALEFFECTPART_AFX == play.definition->parts[ i ].kind &&
+             play.definition->parts[ i ].volumeAfterStop.GetKeyCount() > 0 )
+            continue;
         if ( GUCEF_NULL != m_audioPlayer )
         {
             for ( size_t s=0; s<state.sounds.size(); ++s )
@@ -983,6 +1025,7 @@ CSpecialEffectPlayer::StopParts( SPlay& play, bool immediate )
         }
         state.sounds.clear();
         state.persistent.clear();
+        state.baseVolumes.clear();
         if ( !state.started || 0 == state.handle )
             continue;
         if ( SPECIALEFFECTPART_VFX == play.definition->parts[ i ].kind )
@@ -997,14 +1040,111 @@ CSpecialEffectPlayer::StopParts( SPlay& play, bool immediate )
 /*-------------------------------------------------------------------------*/
 
 bool
+CSpecialEffectPlayer::HasFadingAudio( const SPlay& play ) const
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_audioPlayer )
+        return false;
+    for ( size_t i=0; i<play.parts.size(); ++i )
+        if ( play.parts[ i ].started && SPECIALEFFECTPART_AFX == play.definition->parts[ i ].kind &&
+             play.definition->parts[ i ].volumeAfterStop.GetKeyCount() > 0 )
+            return true;
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CSpecialEffectPlayer::BeginStop( SPlay& play )
+{GUCEF_TRACE;
+
+    play.stopping = true;
+    play.stopAge = 0.0f;
+    play.stopLength = 0.0f;
+    for ( size_t i=0; i<play.parts.size(); ++i )
+    {
+        const SSpecialEffectPart& part = play.definition->parts[ i ];
+        if ( !play.parts[ i ].started || SPECIALEFFECTPART_AFX != part.kind || 0 == part.volumeAfterStop.GetKeyCount() )
+            continue;
+        const Float32 last = part.volumeAfterStop.GetKey( part.volumeAfterStop.GetKeyCount() - 1 ).time;
+        if ( last > play.stopLength )
+            play.stopLength = last;
+    }
+    StopParts( play, false, true );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CSpecialEffectPlayer::UpdateStopping( SPlay& play, Float32 deltaSeconds )
+{GUCEF_TRACE;
+
+    const Float32 delta = deltaSeconds > 0.0f ? deltaSeconds : 0.0f;
+    play.age += delta;
+    play.totalAge += delta;
+    play.stopAge += delta;
+
+    bool sounding = false;
+    if ( play.stopAge < play.stopLength )
+    {
+        for ( size_t p=0; p<play.parts.size(); ++p )
+        {
+            SPartState& state = play.parts[ p ];
+            const SSpecialEffectPart& part = play.definition->parts[ p ];
+            if ( !state.started || SPECIALEFFECTPART_AFX != part.kind || 0 == part.volumeAfterStop.GetKeyCount() )
+                continue;
+            const Float32 fade = part.volumeAfterStop.Evaluate( play.stopAge );
+            const bool persistent = SPECIALEFFECTTRIGGER_PERSISTENT == part.trigger;
+            const Float32 timeFactor = persistent ? TimeFactor( part.volumeOverTime, play.totalAge ) : 1.0f;
+
+            GUCEF::vector< UInt32 > sounds;
+            if ( 0 != state.handle )
+                sounds.push_back( state.handle );
+            sounds.insert( sounds.end(), state.sounds.begin(), state.sounds.end() );
+            for ( GUCEF::map< UInt64, UInt32 >::const_iterator s = state.persistent.begin(); s != state.persistent.end(); ++s )
+                if ( 0 != (*s).second )
+                    sounds.push_back( (*s).second );
+
+            for ( size_t s=0; s<sounds.size(); ++s )
+            {
+                if ( !m_audioPlayer->IsPlaying( sounds[ s ] ) )
+                    continue;
+                GUCEF::map< UInt32, Float32 >::const_iterator base = state.baseVolumes.find( sounds[ s ] );
+                if ( base == state.baseVolumes.end() )
+                    continue;
+                const Float32 volume = (*base).second * timeFactor * fade;
+                m_audioPlayer->SetVolume( sounds[ s ], volume > 0.0f ? volume : 0.0f );
+                sounding = true;
+            }
+        }
+    }
+    if ( sounding )
+        return true;
+    StopParts( play, false );
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CSpecialEffectPlayer::Stop( THandle handle, bool immediate )
 {GUCEF_TRACE;
 
     TPlayMap::iterator i = m_plays.find( handle );
     if ( i == m_plays.end() )
         return false;
+    SPlay& play = (*i).second;
     if ( IsInitialized() )
-        StopParts( (*i).second, immediate );
+    {
+        if ( play.stopping && !immediate )
+            return true;
+        if ( !immediate && !play.stopping && HasFadingAudio( play ) )
+        {
+            BeginStop( play );
+            return true;
+        }
+        StopParts( play, immediate );
+    }
     m_plays.erase( i );
     return true;
 }
@@ -1020,9 +1160,18 @@ CSpecialEffectPlayer::StopAll( bool immediate )
         TPlayMap::iterator i = m_plays.begin();
         while ( i != m_plays.end() )
         {
-            StopParts( (*i).second, immediate );
-            ++i;
+            SPlay& play = (*i).second;
+            if ( !immediate && ( play.stopping || HasFadingAudio( play ) ) )
+            {
+                if ( !play.stopping )
+                    BeginStop( play );
+                ++i;
+                continue;
+            }
+            StopParts( play, immediate );
+            m_plays.erase( i++ );
         }
+        return;
     }
     m_plays.clear();
 }
@@ -1037,6 +1186,8 @@ CSpecialEffectPlayer::IsPlaying( THandle handle ) const
     if ( i == m_plays.end() )
         return false;
     const SPlay& play = (*i).second;
+    if ( play.stopping )
+        return true;
     if ( play.definition->duration > 0.0f )
         return play.age < play.definition->duration ||
                ( play.definition->looping && ( 0 == play.definition->loopCount || play.loops + 1 < play.definition->loopCount ) );
@@ -1111,7 +1262,17 @@ CSpecialEffectPlayer::Update( Float32 deltaSeconds )
     {
         SPlay& play = (*i).second;
         const CSpecialEffectDefinition& definition = *play.definition;
-        play.age += deltaSeconds > 0.0f ? deltaSeconds : 0.0f;
+        if ( play.stopping )
+        {
+            if ( UpdateStopping( play, deltaSeconds ) )
+                ++i;
+            else
+                m_plays.erase( i++ );
+            continue;
+        }
+        const Float32 delta = deltaSeconds > 0.0f ? deltaSeconds : 0.0f;
+        play.age += delta;
+        play.totalAge += delta;
 
         bool ended = false;
         if ( definition.duration > 0.0f && play.age >= definition.duration )
@@ -1124,6 +1285,13 @@ CSpecialEffectPlayer::Update( Float32 deltaSeconds )
                 play.age = (Float32) fmod( play.age, definition.duration );
                 for ( size_t p=0; p<play.parts.size(); ++p )
                     play.parts[ p ] = SPartState();
+            }
+            else
+            if ( HasFadingAudio( play ) )
+            {
+                BeginStop( play );
+                ++i;
+                continue;
             }
             else
             {

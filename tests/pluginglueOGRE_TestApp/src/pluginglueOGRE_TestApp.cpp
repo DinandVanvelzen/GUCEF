@@ -57,6 +57,7 @@
 #include "TestVfsArchive.h"
 #include "TestIOAccessArchive.h"
 #include "TestImageCodec.h"
+#include "TestDdsOgreCodec.h"
 #include "TestWorkQueue.h"
 #include "TestFutureBridge.h"
 #include "TestWorkQueueBenchmark.h"
@@ -65,6 +66,17 @@
 #include "TestEffectLayersArea.h"
 #include "TestEffectLayersBeam.h"
 #include "TestSpecialEffects.h"
+#include "TestTerrainDefinition.h"
+#include "TestTerrainBuilder.h"
+#include "TestFoliageFormats.h"
+#include "TestInstanceBatchBuilder.h"
+#include "TestSceneLook.h"
+#include "TestSceneLookRender.h"
+#include "TestShaderExtensions.h"
+#include "TestSky.h"
+#include "TestDecals.h"
+#include "TestLevelSequencePlayer.h"
+#include "TestInstanceExpansionLoader.h"
 
 using namespace GUCEF;
 
@@ -101,6 +113,12 @@ GUCEF_OSMAIN_BEGIN
         GUCEF_TESTFW_INIT( "pluginglueOGRE_TestApp" );
         GUCEF_TESTFW_SET_CALLBACK( TESTFW::TestFrameworkLogCallback, GUCEF_NULL );
 
+        // data only: no Ogre systems
+        PerformTerrainDefinitionTests();
+        PerformTerrainBuilderTests();
+        PerformFoliageFormatTests();
+        PerformSceneLookTests();
+
         // these make their own Ogre systems, and need that there are none
         PerformStreamAdapterTests();
         PerformLogAdapterTests();
@@ -111,6 +129,7 @@ GUCEF_OSMAIN_BEGIN
         PerformVfsArchiveTests();
         PerformIOAccessArchiveTests();
         PerformImageCodecTests();
+        PerformDdsOgreCodecTests();
         PerformWorkQueueTests();
         PerformFutureBridgeTests();
         PerformWorkQueueBenchmarkTests();
@@ -118,6 +137,13 @@ GUCEF_OSMAIN_BEGIN
 
         // these make the Ogre systems again, with a render system
         PerformDebugDrawRendererTests();
+        PerformInstanceBatchBuilderTests();
+        PerformInstanceExpansionLoaderTests();
+        PerformLevelSequencePlayerTests();
+        PerformSceneLookRenderTests();
+        PerformShaderExtensionsTests();
+        PerformSkyTests();
+        PerformDecalTests();
         PerformEffectTests();
         PerformEffectLayersAreaTests();
         PerformEffectLayersBeamTests();

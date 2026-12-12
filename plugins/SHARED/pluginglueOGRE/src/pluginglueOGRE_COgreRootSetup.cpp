@@ -68,10 +68,20 @@
 #define GUCEF_PLUGINGLUE_OGRE_COGRESHADERTECHNIQUERESOLVER_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_COGRESHADERTECHNIQUERESOLVER_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_COGRESHADEREXTENSIONS_H
+#include "pluginglueOGRE_COgreShaderExtensions.h"
+#define GUCEF_PLUGINGLUE_OGRE_COGRESHADEREXTENSIONS_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_COGRESHADEREXTENSIONS_H ? */
+
 #ifndef GUCEF_PLUGINGLUE_OGRE_COGRESHADERGENERATORSCENETRACKER_H
 #include "pluginglueOGRE_COgreShaderGeneratorSceneTracker.h"
 #define GUCEF_PLUGINGLUE_OGRE_COGRESHADERGENERATORSCENETRACKER_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_COGRESHADERGENERATORSCENETRACKER_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CTERRAINBUILDER_H
+#include "pluginglueOGRE_CTerrainBuilder.h"
+#define GUCEF_PLUGINGLUE_OGRE_CTERRAINBUILDER_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CTERRAINBUILDER_H ? */
 
 #include "pluginglueOGRE_COgreRootSetup.h"
 
@@ -96,6 +106,8 @@ const CORE::CString COgreRootSetup::WorkQueueTypeGucef = "Gucef";
 const CORE::CString COgreRootSetup::WorkQueueTypeOgre = "Ogre";
 const CORE::CString COgreRootSetup::OgreMediaModuleName = "Ogre";
 const CORE::CString COgreRootSetup::RTShaderMediaModuleName = "OgreRTShaderSystem";
+const CORE::CString COgreRootSetup::TerrainMediaModuleName = "OgreTerrain";
+const CORE::CString COgreRootSetup::PluginglueMediaModuleName = "pluginglueOGRE";
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -480,12 +492,29 @@ COgreRootSetup::DeclareInternalResources( void )
 
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
     Ogre::ResourceGroupManager& groupManager = Ogre::ResourceGroupManager::getSingleton();
-    const CORE::CString modules[ 2 ] = { OgreMediaModuleName, RTShaderMediaModuleName };
+    const UInt32 moduleCount = 4;
+    const CORE::CString modules[ moduleCount ] = { OgreMediaModuleName, RTShaderMediaModuleName, TerrainMediaModuleName, PluginglueMediaModuleName };
+
+    // the data of pluginglueOGRE (scripts and shaders of the scene look and the sky) is copied next to the modules by the
+    // desktop builds; the other platforms may ship without it
+    #if ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) )
+    const bool pluginglueDataRequired = true;
+    #else
+    const bool pluginglueDataRequired = false;
+    #endif
+
     bool totalSuccess = true;
-    for ( UInt32 i=0; i<2; ++i )
+    for ( UInt32 i=0; i<moduleCount; ++i )
     {
+        // the terrain shader library is there where the Ogre terrain component is built
+        const bool required = i < 2 || ( 3 == i && pluginglueDataRequired );
         if ( !vfs.MountModuleData( modules[ i ] ) )
         {
+            if ( !required )
+            {
+                GUCEF_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "COgreRootSetup: The data of the module " << modules[ i ] << " is not there: the resources of that module are not available on this platform" );
+                continue;
+            }
             GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "COgreRootSetup: The data of the module " << modules[ i ]
                 << " cannot be mounted: the build copies it to data/" << modules[ i ] << " next to the modules" );
             totalSuccess = false;
@@ -548,6 +577,13 @@ COgreRootSetup::StartShaderGenerator( void )
             Ogre::RTShader::ShaderGenerator::destroy();
             return false;
         }
+        if ( !COgreShaderExtensions::Register( shaderGenerator ) )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "COgreRootSetup: The sub render states of pluginglueOGRE could not be added to the shader generator" );
+            Ogre::RTShader::ShaderGenerator::destroy();
+            COgreShaderExtensions::Unregister();
+            return false;
+        }
 
         if ( !m_shaderCachePath.IsNULLOrEmpty() )
         {
@@ -599,6 +635,7 @@ COgreRootSetup::StartShaderGenerator( void )
     StopShaderGenerator();
     if ( GUCEF_NULL != Ogre::RTShader::ShaderGenerator::getSingletonPtr() )
         Ogre::RTShader::ShaderGenerator::destroy();
+    COgreShaderExtensions::Unregister();
     return false;
 }
 
@@ -607,6 +644,9 @@ COgreRootSetup::StartShaderGenerator( void )
 void
 COgreRootSetup::StopShaderGenerator( void )
 {GUCEF_TRACE;
+
+    // the material generator of the Ogre terrain holds sub render states of the generator that goes below
+    CTerrainBuilder::Shutdown();
 
     if ( GUCEF_NULL == m_techniqueResolver && GUCEF_NULL == m_sceneTracker )
         return;
@@ -632,6 +672,9 @@ COgreRootSetup::StopShaderGenerator( void )
         }
         if ( GUCEF_NULL != Ogre::RTShader::ShaderGenerator::getSingletonPtr() )
             Ogre::RTShader::ShaderGenerator::destroy();
+
+        // the generator destroys the sub render states through their factories: the factories go after it
+        COgreShaderExtensions::Unregister();
         GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "COgreRootSetup: Stopped the run time shader system" );
     }
     catch ( const Ogre::Exception& e )

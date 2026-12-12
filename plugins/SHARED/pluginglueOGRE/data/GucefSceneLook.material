@@ -1,0 +1,57 @@
+// The materials of the scene look compositor (CSceneLook).
+
+material GucefSceneLook/Tonemap
+{
+    technique
+    {
+        pass
+        {
+            lighting off
+            depth_check off
+            depth_write off
+            cull_hardware none
+
+            vertex_program_ref GucefSceneLook/QuadVP
+            {
+            }
+
+            fragment_program_ref GucefSceneLook/TonemapFP
+            {
+            }
+
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+        }
+    }
+}
+
+material GucefSceneLook/Luminance
+{
+    technique
+    {
+        pass
+        {
+            lighting off
+            depth_check off
+            depth_write off
+            cull_hardware none
+
+            vertex_program_ref GucefSceneLook/QuadVP
+            {
+            }
+
+            fragment_program_ref GucefSceneLook/LuminanceFP
+            {
+            }
+
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering bilinear
+            }
+        }
+    }
+}

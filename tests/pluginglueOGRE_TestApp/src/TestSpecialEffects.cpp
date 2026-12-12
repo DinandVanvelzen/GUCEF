@@ -969,6 +969,17 @@ TestDefinitionVersion2( void )
             crackle.volumeOverAge.AddKey( 0.0f, 1.0f );
             crackle.volumeOverAge.AddKey( 1.0f, 0.0f );
             crackle.pitchOverAge.AddKey( 0.5f, 1.5f );
+            crackle.volumeOverTime.AddKey( 0.0f, 0.5f );
+            crackle.volumeOverTime.AddKey( 2.1f, 0.5f );
+            crackle.volumeOverTime.AddKey( 3.1f, 0.0f );
+            crackle.pitchOverTime.AddKey( 0.0f, 1.0f );
+            crackle.pitchOverTime.AddKey( 1.0f, 2.0f );
+            crackle.volumeAfterStop.AddKey( 0.0f, 1.0f );
+            crackle.volumeAfterStop.AddKey( 0.3f, 0.0f );
+            for ( UInt32 k=0; k<crackle.volumeOverTime.GetKeyCount(); ++k )
+                crackle.volumeOverTime.SetTangentMode( k, MATH::CURVETANGENT_LINEAR );
+            crackle.volumeAfterStop.SetTangentMode( 0, MATH::CURVETANGENT_LINEAR );
+            crackle.volumeAfterStop.SetTangentMode( 1, MATH::CURVETANGENT_LINEAR );
             crackle.overrideAttenuation = true;
             crackle.attenuation.distance = AUDIO::CAudioAttenuation( MATH::DISTANCEMODEL_LINEAR, 1.0f, 30.0f, 1.0f );
             crackle.attenuation.lowPass = true;
@@ -991,6 +1002,8 @@ TestDefinitionVersion2( void )
             ASSERT_TRUE( NearFloat( 0.25f, read.clipStart ) && 4 == read.maxPlaysPerUpdate );
             ASSERT_TRUE( 2 == read.volumeOverAge.GetKeyCount() && 1 == read.pitchOverAge.GetKeyCount() );
             ASSERT_TRUE( NearFloat( crackle.volumeOverAge.Evaluate( 0.3f ), read.volumeOverAge.Evaluate( 0.3f ) ) );
+            ASSERT_TRUE( 3 == read.volumeOverTime.GetKeyCount() && 2 == read.pitchOverTime.GetKeyCount() && 2 == read.volumeAfterStop.GetKeyCount() );
+            ASSERT_TRUE( NearFloat( 0.25f, read.volumeOverTime.Evaluate( 2.6f ) ) && NearFloat( 0.5f, read.volumeAfterStop.Evaluate( 0.15f ) ) );
             ASSERT_TRUE( read.overrideAttenuation && read.attenuation == crackle.attenuation );
             ASSERT_TRUE( read.overrideConcurrency && 6 == read.maxInstances && AUDIO::AUDIOFXRESOLUTION_STOP_QUIETEST == read.resolution );
             ASSERT_FALSE( back.parts[ 0 ].overrideAttenuation || back.parts[ 0 ].overrideConcurrency );
@@ -1001,6 +1014,14 @@ TestDefinitionVersion2( void )
             TDefinition fromJson;
             ASSERT_TRUE( TLibrary::ReadDefinitionFromJson( json, fromJson ) );
             ASSERT_TRUE( 3 == fromJson.loopCount && 2 == fromJson.parts[ 1 ].volumeOverAge.GetKeyCount() && fromJson.parts[ 1 ].attenuation == crackle.attenuation );
+            ASSERT_TRUE( 3 == fromJson.parts[ 1 ].volumeOverTime.GetKeyCount() && 2 == fromJson.parts[ 1 ].pitchOverTime.GetKeyCount() && 2 == fromJson.parts[ 1 ].volumeAfterStop.GetKeyCount() );
+            ASSERT_TRUE( NearFloat( 0.25f, fromJson.parts[ 1 ].volumeOverTime.Evaluate( 2.6f ) ) && NearFloat( 0.5f, fromJson.parts[ 1 ].volumeAfterStop.Evaluate( 0.15f ) ) );
+
+            // the writer writes version 3; versions 2 and 3 read, 4 does not, and a document without the curves has none
+            ASSERT_TRUE( 3 == TDefinition::FormatVersion && 3 == node.GetAttributeValueOrChildValueByName( "version" ).AsUInt32( 0 ) );
+            ASSERT_TRUE( TLibrary::ReadDefinitionFromJson( "{\"format\":\"gupsfx\",\"version\":2,\"id\":\"v2\",\"parts\":[{\"name\":\"a\",\"kind\":\"afx\",\"effect\":\"sfx/hum\"}]}", fromJson ) );
+            ASSERT_TRUE( 0 == fromJson.parts[ 0 ].volumeOverTime.GetKeyCount() && 0 == fromJson.parts[ 0 ].pitchOverTime.GetKeyCount() && 0 == fromJson.parts[ 0 ].volumeAfterStop.GetKeyCount() );
+            ASSERT_FALSE( TLibrary::ReadDefinitionFromJson( "{\"format\":\"gupsfx\",\"version\":4,\"id\":\"v4\",\"parts\":[{\"name\":\"a\",\"kind\":\"afx\",\"effect\":\"sfx/hum\"}]}", fromJson ) );
 
             // a version 1 document reads with the defaults of what it does not have
             ASSERT_TRUE( TLibrary::ReadDefinitionFromJson( "{\"format\":\"gupsfx\",\"version\":1,\"id\":\"old\",\"parts\":[{\"name\":\"a\",\"kind\":\"afx\",\"effect\":\"sfx/hum\"}]}", fromJson ) );
@@ -1023,6 +1044,9 @@ TestDefinitionVersion2( void )
             ASSERT_FALSE( bad.Validate( problem ) );
             bad = def;
             bad.parts[ 1 ].clipStart = -1.0f;
+            ASSERT_FALSE( bad.Validate( problem ) );
+            bad = def;
+            bad.parts[ 1 ].volumeAfterStop.AddKey( -0.1f, 1.0f );
             ASSERT_FALSE( bad.Validate( problem ) );
             bad = def;
             bad.parts[ 1 ].attenuation.distance = AUDIO::CAudioAttenuation( MATH::DISTANCEMODEL_LINEAR, 30.0f, 1.0f, 1.0f );
@@ -1208,6 +1232,113 @@ TestParticleSounds( void )
     GUCEF_TESTFW_TESTCASE_END
 }
 
+/*-------------------------------------------------------------------------*/
+
+void
+TestTimeCurves( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Special effect player: a persistent sound follows the curve over the age of the play; a stop fades the sounds over volumeAfterStop, an immediate stop does not" )
+        try
+        {
+            ASSERT_TRUE( MakeSparksTemplate() );
+            SRig rig;
+            ASSERT_TRUE( rig.ok );
+            ASSERT_TRUE( rig.visualLibrary.Add( MakeSparks( "fx/sparks", 2.0f ) ) );
+            Ogre::SceneNode* base = rig.sm->getRootSceneNode()->createChildSceneNode( Ogre::Vector3( 3, 0, 0 ) );
+            const PLUGINGLUE::OGRE::TEffectTargetId target = rig.visualPlayer.RegisterTarget( TTarget( base ) );
+
+            // persistent: the volume follows the curve over the seconds of the play
+            TDefinition persistent = MakeCrackle( "spell/overtime", PLUGINGLUE::OGRE::SPECIALEFFECTTRIGGER_PERSISTENT );
+            persistent.parts[ 1 ].volumeOverTime.SetTangentMode( persistent.parts[ 1 ].volumeOverTime.AddKey( 0.0f, 1.0f ), MATH::CURVETANGENT_LINEAR );
+            persistent.parts[ 1 ].volumeOverTime.SetTangentMode( persistent.parts[ 1 ].volumeOverTime.AddKey( 1.0f, 1.0f ), MATH::CURVETANGENT_LINEAR );
+            persistent.parts[ 1 ].volumeOverTime.SetTangentMode( persistent.parts[ 1 ].volumeOverTime.AddKey( 2.0f, 0.0f ), MATH::CURVETANGENT_LINEAR );
+            ASSERT_TRUE( rig.library.Add( persistent ) );
+            ASSERT_TRUE( rig.Start() );
+            TPlayer::THandle handle = rig.player.Play( "spell/overtime", target );
+            ASSERT_TRUE( 0 != handle );
+            for ( UInt32 u=0; u<15; ++u )
+                rig.Update( 0.1f );
+            rig.player.Update( 0.0f );
+            rig.audioPlayer.Update( 0.0f );
+            GUCEF::vector< UInt32 > sounds;
+            ASSERT_TRUE( rig.player.GetPartSounds( handle, 1, sounds ) && !sounds.empty() );
+            for ( size_t s=0; s<sounds.size(); ++s )
+                ASSERT_TRUE( NearFloat( 0.5f, rig.audioPlayer.GetVolume( sounds[ s ] ) ) );
+            for ( UInt32 u=0; u<4; ++u )
+                rig.Update( 0.1f );
+            rig.player.Update( 0.0f );
+            ASSERT_TRUE( rig.player.GetPartSounds( handle, 1, sounds ) && !sounds.empty() );
+            for ( size_t s=0; s<sounds.size(); ++s )
+                ASSERT_TRUE( NearFloat( 0.1f, rig.audioPlayer.GetVolume( sounds[ s ] ) ) );
+            rig.player.StopAll();
+            rig.Update( Step );
+
+            // a stop fades the sounds of the part that has the curve over the seconds after the stop
+            TDefinition fading = MakeSpell( "spell/fading" );
+            fading.parts[ 1 ].startTime = 0.0f;
+            fading.parts[ 1 ].volumeAfterStop.SetTangentMode( fading.parts[ 1 ].volumeAfterStop.AddKey( 0.0f, 1.0f ), MATH::CURVETANGENT_LINEAR );
+            fading.parts[ 1 ].volumeAfterStop.SetTangentMode( fading.parts[ 1 ].volumeAfterStop.AddKey( 0.4f, 0.0f ), MATH::CURVETANGENT_LINEAR );
+            ASSERT_TRUE( rig.library.Add( fading ) );
+            handle = rig.player.Play( "spell/fading", target );
+            ASSERT_TRUE( 0 != handle );
+            rig.Update( 0.5f );
+            ASSERT_TRUE( rig.player.IsPlaying( handle ) );
+            ASSERT_TRUE( rig.player.Stop( handle ) );
+            ASSERT_TRUE( rig.player.IsPlaying( handle ) );
+            rig.Update( 0.2f );
+            ASSERT_TRUE( rig.player.IsPlaying( handle ) );
+            ASSERT_TRUE( rig.player.GetPartSounds( handle, 1, sounds ) && 1 == sounds.size() );
+            ASSERT_TRUE( NearFloat( 0.5f, rig.audioPlayer.GetVolume( sounds[ 0 ] ) ) );
+            rig.Update( 0.25f );
+            ASSERT_FALSE( rig.player.IsPlaying( handle ) );
+            rig.Update( Step );
+            ASSERT_TRUE( 0 == rig.audioPlayer.GetStats().plays );
+
+            // an immediate stop does not fade, and ends a fade that is running
+            handle = rig.player.Play( "spell/fading", target );
+            rig.Update( 0.5f );
+            ASSERT_TRUE( rig.player.Stop( handle, true ) );
+            ASSERT_FALSE( rig.player.IsPlaying( handle ) );
+            handle = rig.player.Play( "spell/fading", target );
+            rig.Update( 0.5f );
+            ASSERT_TRUE( rig.player.Stop( handle ) && rig.player.IsPlaying( handle ) );
+            ASSERT_TRUE( rig.player.Stop( handle, true ) );
+            ASSERT_FALSE( rig.player.IsPlaying( handle ) );
+            rig.Update( Step );
+            ASSERT_TRUE( 0 == rig.audioPlayer.GetStats().plays );
+
+            // a part without the curve stops with the play
+            ASSERT_TRUE( rig.library.Add( MakeSpell( "spell/plain" ) ) );
+            handle = rig.player.Play( "spell/plain", target );
+            rig.Update( 0.6f );
+            ASSERT_TRUE( rig.player.Stop( handle ) );
+            ASSERT_FALSE( rig.player.IsPlaying( handle ) );
+
+            // the natural end of a play with a duration fades too
+            TDefinition timed = fading;
+            timed.id = "spell/timedfade";
+            timed.duration = 1.0f;
+            ASSERT_TRUE( rig.library.Add( timed ) );
+            handle = rig.player.Play( "spell/timedfade", target );
+            rig.Update( 0.55f );
+            rig.Update( 0.55f );
+            ASSERT_TRUE( rig.player.IsPlaying( handle ) );
+            rig.Update( 0.2f );
+            ASSERT_TRUE( rig.player.IsPlaying( handle ) );
+            rig.Update( 0.3f );
+            ASSERT_FALSE( rig.player.IsPlaying( handle ) );
+
+            rig.player.StopAll();
+            rig.visualPlayer.ReleaseTarget( target );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
 }
 
 /*-------------------------------------------------------------------------//
@@ -1256,6 +1387,7 @@ PerformSpecialEffectTests( void )
         TestFollow();
         TestLifetime();
         TestParticleSounds();
+        TestTimeCurves();
     }
     TearDownOgre();
 }

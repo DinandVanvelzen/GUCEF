@@ -101,6 +101,13 @@ struct GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP SSpecialEffectPart
     AUDIO::TAudioFxCurve volumeOverAge;         /**< AFX, PERSISTENT: volume factor over the normalised age of the particle
                                                      (0: born, 1: dies); no keys: 1 */
     AUDIO::TAudioFxCurve pitchOverAge;          /**< AFX, PERSISTENT: pitch factor, as volumeOverAge */
+    AUDIO::TAudioFxCurve volumeOverTime;        /**< AFX: volume factor over the age of the play in seconds, its start age included and
+                                                     not wrapped by loop passes; PERSISTENT every update, START and PER_PARTICLE when the
+                                                     sound starts; no keys: 1; evaluated with the constant (clamp) wrap of the curve */
+    AUDIO::TAudioFxCurve pitchOverTime;         /**< AFX: pitch factor, as volumeOverTime */
+    AUDIO::TAudioFxCurve volumeAfterStop;       /**< AFX: volume factor over the seconds since the play was stopped (Stop() without
+                                                     'immediate', or the natural end of a play with a duration); the sounds of the part
+                                                     keep playing until the last key; no keys: they stop with the play */
     bool overrideAttenuation;                   /**< AFX: 'attenuation' replaces the one of the audio effect */
     AUDIO::SAudioFxAttenuation attenuation;
     bool overrideConcurrency;                   /**< AFX: maxInstances and resolution replace the ones of the audio effect */
@@ -114,7 +121,8 @@ struct GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP SSpecialEffectPart
  *  A special effect: visual and audio effects played together, each part at its own time and place. A spell cast is
  *  one: a charge-up glow on the hand with its hum, then the burst with its bang. The parts refer to the visual effects
  *  (".gupvfx") and the audio effects (".gupafx") by id, so neither is copied. Authored as data, in the stand-alone
- *  DataNode form ".gupsfx" (JSON, "format": "gupsfx"), and played by CSpecialEffectPlayer.
+ *  DataNode form ".gupsfx" (JSON, "format": "gupsfx"), and played by CSpecialEffectPlayer. Version 3 adds the curves
+ *  volumeOverTime, pitchOverTime and volumeAfterStop to the audio parts; versions 1 and 2 read with those curves empty.
  */
 class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSpecialEffectDefinition : public CORE::CIDataNodeSerializable
 {
@@ -123,7 +131,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSpecialEffectDefinition : public CORE::C
     typedef GUCEF::vector< SSpecialEffectPart > TPartVector;
 
     static const char* const FormatName;        /**< "gupsfx" */
-    static const UInt32 FormatVersion = 2;
+    static const UInt32 FormatVersion = 3;
     static const char* const FileExtension;     /**< "gupsfx" */
 
     CORE::CString id;

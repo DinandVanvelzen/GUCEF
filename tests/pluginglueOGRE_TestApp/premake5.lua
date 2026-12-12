@@ -67,40 +67,40 @@ configuration( { "WIN64" } )
 kind( "WindowedApp" )
 
 configuration( { "LINUX32" } )
-links( { "Ogre", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
+links( { "Ogre", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
 
 configuration( { "LINUX32" } )
-links( { "Ogre", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
+links( { "Ogre", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
 
 
 configuration( { "LINUX32" } )
 defines( { "GUCEF_PLUGINGLUE_OGRE_TESTAPP_BUILD_MODULE", "MODULE_NAME=pluginglueOGRE_TestApp" } )
 
 configuration( { "LINUX64" } )
-links( { "Ogre", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
+links( { "Ogre", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
 
 configuration( { "LINUX64" } )
-links( { "Ogre", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
+links( { "Ogre", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
 
 
 configuration( { "LINUX64" } )
 defines( { "GUCEF_PLUGINGLUE_OGRE_TESTAPP_BUILD_MODULE", "MODULE_NAME=pluginglueOGRE_TestApp" } )
 
 configuration( { "WIN32" } )
-links( { "Ogre", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
+links( { "Ogre", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
 
 configuration( { "WIN32" } )
-links( { "Ogre", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
+links( { "Ogre", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
 
 
 configuration( { "WIN32" } )
 defines( { "GUCEF_PLUGINGLUE_OGRE_TESTAPP_BUILD_MODULE", "MODULE_NAME=pluginglueOGRE_TestApp" } )
 
 configuration( { "WIN64" } )
-links( { "Ogre", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
+links( { "Ogre", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
 
 configuration( { "WIN64" } )
-links( { "Ogre", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
+links( { "Ogre", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
 
 
 configuration( { "WIN64" } )
@@ -110,19 +110,31 @@ defines( { "GUCEF_PLUGINGLUE_OGRE_TESTAPP_BUILD_MODULE", "MODULE_NAME=pluginglue
 configuration( { "LINUX32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestDdsOgreCodec.h",
       "include/TestDebugDrawRenderer.h",
+      "include/TestDecals.h",
       "include/TestEffectLayersArea.h",
       "include/TestEffectLayersBeam.h",
       "include/TestEffects.h",
+      "include/TestFoliageFormats.h",
       "include/TestFutureBridge.h",
       "include/TestIOAccessArchive.h",
       "include/TestImageCodec.h",
+      "include/TestInstanceBatchBuilder.h",
+      "include/TestInstanceExpansionLoader.h",
+      "include/TestLevelSequencePlayer.h",
       "include/TestLogAdapter.h",
       "include/TestPluginLoading.h",
       "include/TestRootWithoutFiles.h",
+      "include/TestSceneLook.h",
+      "include/TestSceneLookRender.h",
+      "include/TestShaderExtensions.h",
+      "include/TestSky.h",
       "include/TestSpecialEffects.h",
       "include/TestStreamAdapters.h",
       "include/TestSupport.h",
+      "include/TestTerrainBuilder.h",
+      "include/TestTerrainDefinition.h",
       "include/TestVfsArchive.h",
       "include/TestWorkQueue.h",
       "include/TestWorkQueueBenchmark.h"
@@ -130,19 +142,31 @@ configuration( { "LINUX32" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "src/TestDdsOgreCodec.cpp",
       "src/TestDebugDrawRenderer.cpp",
+      "src/TestDecals.cpp",
       "src/TestEffectLayersArea.cpp",
       "src/TestEffectLayersBeam.cpp",
       "src/TestEffects.cpp",
+      "src/TestFoliageFormats.cpp",
       "src/TestFutureBridge.cpp",
       "src/TestIOAccessArchive.cpp",
       "src/TestImageCodec.cpp",
+      "src/TestInstanceBatchBuilder.cpp",
+      "src/TestInstanceExpansionLoader.cpp",
+      "src/TestLevelSequencePlayer.cpp",
       "src/TestLogAdapter.cpp",
       "src/TestPluginLoading.cpp",
       "src/TestRootWithoutFiles.cpp",
+      "src/TestSceneLook.cpp",
+      "src/TestSceneLookRender.cpp",
+      "src/TestShaderExtensions.cpp",
+      "src/TestSky.cpp",
       "src/TestSpecialEffects.cpp",
       "src/TestStreamAdapters.cpp",
       "src/TestSupport.cpp",
+      "src/TestTerrainBuilder.cpp",
+      "src/TestTerrainDefinition.cpp",
       "src/TestVfsArchive.cpp",
       "src/TestWorkQueue.cpp",
       "src/TestWorkQueueBenchmark.cpp",
@@ -154,19 +178,31 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestDdsOgreCodec.h",
       "include/TestDebugDrawRenderer.h",
+      "include/TestDecals.h",
       "include/TestEffectLayersArea.h",
       "include/TestEffectLayersBeam.h",
       "include/TestEffects.h",
+      "include/TestFoliageFormats.h",
       "include/TestFutureBridge.h",
       "include/TestIOAccessArchive.h",
       "include/TestImageCodec.h",
+      "include/TestInstanceBatchBuilder.h",
+      "include/TestInstanceExpansionLoader.h",
+      "include/TestLevelSequencePlayer.h",
       "include/TestLogAdapter.h",
       "include/TestPluginLoading.h",
       "include/TestRootWithoutFiles.h",
+      "include/TestSceneLook.h",
+      "include/TestSceneLookRender.h",
+      "include/TestShaderExtensions.h",
+      "include/TestSky.h",
       "include/TestSpecialEffects.h",
       "include/TestStreamAdapters.h",
       "include/TestSupport.h",
+      "include/TestTerrainBuilder.h",
+      "include/TestTerrainDefinition.h",
       "include/TestVfsArchive.h",
       "include/TestWorkQueue.h",
       "include/TestWorkQueueBenchmark.h"
@@ -174,19 +210,31 @@ configuration( { "LINUX64" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "src/TestDdsOgreCodec.cpp",
       "src/TestDebugDrawRenderer.cpp",
+      "src/TestDecals.cpp",
       "src/TestEffectLayersArea.cpp",
       "src/TestEffectLayersBeam.cpp",
       "src/TestEffects.cpp",
+      "src/TestFoliageFormats.cpp",
       "src/TestFutureBridge.cpp",
       "src/TestIOAccessArchive.cpp",
       "src/TestImageCodec.cpp",
+      "src/TestInstanceBatchBuilder.cpp",
+      "src/TestInstanceExpansionLoader.cpp",
+      "src/TestLevelSequencePlayer.cpp",
       "src/TestLogAdapter.cpp",
       "src/TestPluginLoading.cpp",
       "src/TestRootWithoutFiles.cpp",
+      "src/TestSceneLook.cpp",
+      "src/TestSceneLookRender.cpp",
+      "src/TestShaderExtensions.cpp",
+      "src/TestSky.cpp",
       "src/TestSpecialEffects.cpp",
       "src/TestStreamAdapters.cpp",
       "src/TestSupport.cpp",
+      "src/TestTerrainBuilder.cpp",
+      "src/TestTerrainDefinition.cpp",
       "src/TestVfsArchive.cpp",
       "src/TestWorkQueue.cpp",
       "src/TestWorkQueueBenchmark.cpp",
@@ -198,19 +246,31 @@ configuration( { "LINUX64" } )
 configuration( { "WIN32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestDdsOgreCodec.h",
       "include/TestDebugDrawRenderer.h",
+      "include/TestDecals.h",
       "include/TestEffectLayersArea.h",
       "include/TestEffectLayersBeam.h",
       "include/TestEffects.h",
+      "include/TestFoliageFormats.h",
       "include/TestFutureBridge.h",
       "include/TestIOAccessArchive.h",
       "include/TestImageCodec.h",
+      "include/TestInstanceBatchBuilder.h",
+      "include/TestInstanceExpansionLoader.h",
+      "include/TestLevelSequencePlayer.h",
       "include/TestLogAdapter.h",
       "include/TestPluginLoading.h",
       "include/TestRootWithoutFiles.h",
+      "include/TestSceneLook.h",
+      "include/TestSceneLookRender.h",
+      "include/TestShaderExtensions.h",
+      "include/TestSky.h",
       "include/TestSpecialEffects.h",
       "include/TestStreamAdapters.h",
       "include/TestSupport.h",
+      "include/TestTerrainBuilder.h",
+      "include/TestTerrainDefinition.h",
       "include/TestVfsArchive.h",
       "include/TestWorkQueue.h",
       "include/TestWorkQueueBenchmark.h"
@@ -218,19 +278,31 @@ configuration( { "WIN32" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "src/TestDdsOgreCodec.cpp",
       "src/TestDebugDrawRenderer.cpp",
+      "src/TestDecals.cpp",
       "src/TestEffectLayersArea.cpp",
       "src/TestEffectLayersBeam.cpp",
       "src/TestEffects.cpp",
+      "src/TestFoliageFormats.cpp",
       "src/TestFutureBridge.cpp",
       "src/TestIOAccessArchive.cpp",
       "src/TestImageCodec.cpp",
+      "src/TestInstanceBatchBuilder.cpp",
+      "src/TestInstanceExpansionLoader.cpp",
+      "src/TestLevelSequencePlayer.cpp",
       "src/TestLogAdapter.cpp",
       "src/TestPluginLoading.cpp",
       "src/TestRootWithoutFiles.cpp",
+      "src/TestSceneLook.cpp",
+      "src/TestSceneLookRender.cpp",
+      "src/TestShaderExtensions.cpp",
+      "src/TestSky.cpp",
       "src/TestSpecialEffects.cpp",
       "src/TestStreamAdapters.cpp",
       "src/TestSupport.cpp",
+      "src/TestTerrainBuilder.cpp",
+      "src/TestTerrainDefinition.cpp",
       "src/TestVfsArchive.cpp",
       "src/TestWorkQueue.cpp",
       "src/TestWorkQueueBenchmark.cpp",
@@ -242,19 +314,31 @@ configuration( { "WIN32" } )
 configuration( { "WIN64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestDdsOgreCodec.h",
       "include/TestDebugDrawRenderer.h",
+      "include/TestDecals.h",
       "include/TestEffectLayersArea.h",
       "include/TestEffectLayersBeam.h",
       "include/TestEffects.h",
+      "include/TestFoliageFormats.h",
       "include/TestFutureBridge.h",
       "include/TestIOAccessArchive.h",
       "include/TestImageCodec.h",
+      "include/TestInstanceBatchBuilder.h",
+      "include/TestInstanceExpansionLoader.h",
+      "include/TestLevelSequencePlayer.h",
       "include/TestLogAdapter.h",
       "include/TestPluginLoading.h",
       "include/TestRootWithoutFiles.h",
+      "include/TestSceneLook.h",
+      "include/TestSceneLookRender.h",
+      "include/TestShaderExtensions.h",
+      "include/TestSky.h",
       "include/TestSpecialEffects.h",
       "include/TestStreamAdapters.h",
       "include/TestSupport.h",
+      "include/TestTerrainBuilder.h",
+      "include/TestTerrainDefinition.h",
       "include/TestVfsArchive.h",
       "include/TestWorkQueue.h",
       "include/TestWorkQueueBenchmark.h"
@@ -262,19 +346,31 @@ configuration( { "WIN64" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "src/TestDdsOgreCodec.cpp",
       "src/TestDebugDrawRenderer.cpp",
+      "src/TestDecals.cpp",
       "src/TestEffectLayersArea.cpp",
       "src/TestEffectLayersBeam.cpp",
       "src/TestEffects.cpp",
+      "src/TestFoliageFormats.cpp",
       "src/TestFutureBridge.cpp",
       "src/TestIOAccessArchive.cpp",
       "src/TestImageCodec.cpp",
+      "src/TestInstanceBatchBuilder.cpp",
+      "src/TestInstanceExpansionLoader.cpp",
+      "src/TestLevelSequencePlayer.cpp",
       "src/TestLogAdapter.cpp",
       "src/TestPluginLoading.cpp",
       "src/TestRootWithoutFiles.cpp",
+      "src/TestSceneLook.cpp",
+      "src/TestSceneLookRender.cpp",
+      "src/TestShaderExtensions.cpp",
+      "src/TestSky.cpp",
       "src/TestSpecialEffects.cpp",
       "src/TestStreamAdapters.cpp",
       "src/TestSupport.cpp",
+      "src/TestTerrainBuilder.cpp",
+      "src/TestTerrainDefinition.cpp",
       "src/TestVfsArchive.cpp",
       "src/TestWorkQueue.cpp",
       "src/TestWorkQueueBenchmark.cpp",

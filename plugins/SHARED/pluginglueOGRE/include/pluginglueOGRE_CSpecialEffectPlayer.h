@@ -116,6 +116,13 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSpecialEffectLibrary
  *  where the target is on every Update() when the part follows. A play with a start age starts the parts that are due
  *  with the age they would have, so an editor timeline seeks; Stop() stops every part.
  *
+ *  Stopping phase: Stop() without 'immediate', and the natural end of a play with a duration, put a play in a stopping
+ *  phase when a started audio part has volumeAfterStop keys. The visual parts stop as usual and the audio parts without
+ *  the curve stop their sounds. The sounds of the other audio parts keep playing, every Update() with the volume
+ *  base * volumeAfterStop( seconds since the stop ) (a PERSISTENT sound also times volumeOverTime( age of the play )), and
+ *  stop at the last key time of the curves. Nothing new starts in this phase and IsPlaying() is true. Stop() with
+ *  'immediate', StopAll( true ) and Shutdown() end the phase at once. A loop pass restarts the parts without it.
+ *
  *  The effect player and the audio effect player are not owned: the special effects share them with the plays of
  *  plain visual and audio effects, and the budgets of the effect player apply to the visual parts. The audio player may
  *  be NULL (no audio device, a headless capture): the audio parts are then skipped.
@@ -157,7 +164,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSpecialEffectPlayer
     THandle PlayAt( const TSpecialEffectDefinitionPtr& definition, const Ogre::Vector3& position, const Ogre::Quaternion& orientation = Ogre::Quaternion::IDENTITY,
                     const SPlayParams& params = SPlayParams() );
 
-    /** Stops every part: the visual ones fade out unless 'immediate', the audio ones stop */
+    /** Stops every part: the visual ones fade out unless 'immediate', the audio ones stop, or fade out over their volumeAfterStop first unless 'immediate' */
     bool Stop( THandle handle, bool immediate = false );
     void StopAll( bool immediate = true );
 
@@ -194,6 +201,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSpecialEffectPlayer
         GUCEF::vector< UInt32 > sounds;         /**< PER_PARTICLE: the plays that may still sound */
         GUCEF::map< UInt64, UInt32 > persistent;/**< PERSISTENT: the play of each live particle, by particle id */
         UInt32 plays;                           /**< sounds started, for their seeds */
+        GUCEF::map< UInt32, Float32 > baseVolumes; /**< AFX with volumeAfterStop keys: the volume of each sound without that curve (and, for PERSISTENT, without volumeOverTime) */
 
         SPartState( void );
     };
@@ -206,6 +214,10 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSpecialEffectPlayer
         Ogre::Vector3 position;                 /**< the world point of a play without a target */
         Ogre::Quaternion orientation;
         Float32 age;
+        Float32 totalAge;                       /**< seconds since the play started, the start age included, not wrapped by loop passes */
+        bool stopping;                          /**< the stopping phase */
+        Float32 stopAge;                        /**< seconds since the stopping phase began */
+        Float32 stopLength;                     /**< the last key time of the volumeAfterStop curves of the started audio parts */
         UInt32 loops;                           /**< passes of a looping play that are over */
         GUCEF::vector< SPartState > parts;
     };
@@ -223,7 +235,10 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSpecialEffectPlayer
     bool IsPartPlaying( const SPlay& play, size_t index ) const;
     void UpdateParticleParts( SPlay& play );
     UInt32 PlaySound( SPlay& play, size_t index, const Ogre::Vector3& position, Float32 startAge, Float32 volume, Float32 pitch );
-    void StopParts( SPlay& play, bool immediate );
+    void StopParts( SPlay& play, bool immediate, bool keepFadingAudio = false );
+    bool HasFadingAudio( const SPlay& play ) const;
+    void BeginStop( SPlay& play );
+    bool UpdateStopping( SPlay& play, Float32 deltaSeconds );
 
     const CSpecialEffectLibrary* m_library;
     CEffectPlayer* m_visualPlayer;

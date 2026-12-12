@@ -44,6 +44,17 @@
             <Include Path="src" />
         </Includes>
     </Module>
+    <!-- OGRE_BUILD_COMPONENT_TERRAIN is on everywhere but WebAssembly (OgreComponents.h) -->
+    <Module Platform="linux;mswin;android">
+        <Dependencies>
+            <Dependency Name="OgreTerrain" />
+            <Dependency Name="OgrePaging" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="OgreTerrain" />
+            <Dependency Name="OgrePaging" />
+        </Linker>
+    </Module>
     <!-- WebAssembly builds link the library into the application, as a static library -->
     <Module Type="StaticLibrary" Platform="emscripten">
     </Module>

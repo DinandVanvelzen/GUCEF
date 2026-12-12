@@ -69,6 +69,20 @@ IsFiniteNumber( Float32 value )
     return value == value && ( value - value ) == 0.0f;
 }
 
+/** true when every key time of the curve is finite and not negative */
+bool
+TimeCurveIsValid( const AUDIO::TAudioFxCurve& curve )
+{GUCEF_TRACE;
+
+    for ( UInt32 i = 0; i < curve.GetKeyCount(); ++i )
+    {
+        const Float32 time = curve.GetKey( i ).time;
+        if ( !IsFiniteNumber( time ) || time < 0.0f )
+            return false;
+    }
+    return true;
+}
+
 /*-------------------------------------------------------------------------*/
 
 CORE::CString
@@ -190,6 +204,9 @@ SSpecialEffectPart::SSpecialEffectPart( void )
     , clipStart( 0.0f )
     , volumeOverAge()
     , pitchOverAge()
+    , volumeOverTime()
+    , pitchOverTime()
+    , volumeAfterStop()
     , overrideAttenuation( false )
     , attenuation()
     , overrideConcurrency( false )
@@ -365,6 +382,11 @@ CSpecialEffectDefinition::Validate( CORE::CString& problem ) const
                     return false;
                 }
             }
+            if ( !TimeCurveIsValid( part.volumeOverTime ) || !TimeCurveIsValid( part.pitchOverTime ) || !TimeCurveIsValid( part.volumeAfterStop ) )
+            {
+                problem = where + ": a curve over the time of the effect has a negative or non-finite time";
+                return false;
+            }
             if ( part.overrideConcurrency && (UInt32) part.resolution >= (UInt32) AUDIO::AUDIOFXRESOLUTION_COUNT )
             {
                 problem = where + ": an unknown resolution";
@@ -467,7 +489,10 @@ CSpecialEffectDefinition::Serialize( CORE::CDataNode& domRootNode               
         if ( 0.0f != part.clipStart && !node->SetAttribute( "clipStart", part.clipStart ) )
             return false;
         if ( !AUDIO::CAudioFxDefinition::WriteCurveNode( *node, "volumeOverAge", part.volumeOverAge ) ||
-             !AUDIO::CAudioFxDefinition::WriteCurveNode( *node, "pitchOverAge", part.pitchOverAge ) )
+             !AUDIO::CAudioFxDefinition::WriteCurveNode( *node, "pitchOverAge", part.pitchOverAge ) ||
+             !AUDIO::CAudioFxDefinition::WriteCurveNode( *node, "volumeOverTime", part.volumeOverTime ) ||
+             !AUDIO::CAudioFxDefinition::WriteCurveNode( *node, "pitchOverTime", part.pitchOverTime ) ||
+             !AUDIO::CAudioFxDefinition::WriteCurveNode( *node, "volumeAfterStop", part.volumeAfterStop ) )
             return false;
         if ( part.overrideAttenuation )
         {
@@ -555,6 +580,13 @@ CSpecialEffectDefinition::Deserialize( const CORE::CDataNode& domRootNode       
                  !AUDIO::CAudioFxDefinition::ReadCurveNode( node, "pitchOverAge", part.pitchOverAge ) )
             {
                 GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "SpecialEffectDefinition: " << where << ": a curve over the particle age is not valid" );
+                return false;
+            }
+            if ( !AUDIO::CAudioFxDefinition::ReadCurveNode( node, "volumeOverTime", part.volumeOverTime ) ||
+                 !AUDIO::CAudioFxDefinition::ReadCurveNode( node, "pitchOverTime", part.pitchOverTime ) ||
+                 !AUDIO::CAudioFxDefinition::ReadCurveNode( node, "volumeAfterStop", part.volumeAfterStop ) )
+            {
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "SpecialEffectDefinition: " << where << ": a curve over the time of the effect is not valid" );
                 return false;
             }
             const CORE::CDataNode* attenuationNode = node.FindChild( "attenuation" );

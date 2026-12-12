@@ -1,0 +1,20 @@
+// The programs of the scene look compositor (CSceneLook). Every source includes OgreUnifiedShader.h, so one source serves
+// GLSL, GLSL ES, HLSL and the Vulkan GLSL dialect.
+
+vertex_program GucefSceneLook/QuadVP glsl glsles hlsl glslang
+{
+    source GucefQuad_vs.glsl
+}
+
+// The tonemap pass: the high dynamic range scene colour (already multiplied by the exposure) to the display. The grading
+// lookup table and the vignette of the final pass are added to this program by the sub work package WS21c.
+fragment_program GucefSceneLook/TonemapFP glsl glsles hlsl glslang
+{
+    source GucefTonemap_ps.glsl
+}
+
+// The luminance chain: the log2 luminance of the scene colour, averaged by the downsample passes down to one pixel.
+fragment_program GucefSceneLook/LuminanceFP glsl glsles hlsl glslang
+{
+    source GucefLuminance_ps.glsl
+}

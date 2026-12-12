@@ -110,6 +110,7 @@ class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP CColourCurveAffector : public 
     std::vector< float > keys;              /**< t r g b a */
     Ogre::ColourValue randomMin;
     Ogre::ColourValue randomMax;
+    bool hdrFold;                           /**< colours brighter than 1 keep their energy in the alpha */
 
     private:
 

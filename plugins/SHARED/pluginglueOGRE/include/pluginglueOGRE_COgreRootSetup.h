@@ -120,6 +120,7 @@ class COgreShaderGeneratorSceneTracker;
  *      and adds them to Ogre's internal resource group with the archive type "GucefVFS" (DeclareInternalResources()),
  *      so OgrePlugin_GucefVFS has to be loaded;
  *    - makes the shader generator, with "shaderCachePath" as the folder its programs are written to (empty: none);
+ *    - adds the sub render states of pluginglueOGRE (COgreShaderExtensions);
  *    - installs COgreShaderTechniqueResolver, which gives materials techniques with generated shaders;
  *    - initialises the internal resource group, when nothing did that yet;
  *    - lets COgreShaderGeneratorSceneTracker keep the scene managers of the Root registered with the generator.
@@ -143,6 +144,8 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP COgreRootSetup : public CORE::CGloballyCo
     static const CORE::CString WorkQueueTypeOgre;       /**< "Ogre": Ogre's own DefaultWorkQueue */
     static const CORE::CString OgreMediaModuleName;     /**< "Ogre": the module whose data is Ogre's Media/Main */
     static const CORE::CString RTShaderMediaModuleName; /**< "OgreRTShaderSystem": the module whose data is Ogre's Media/RTShaderLib */
+    static const CORE::CString TerrainMediaModuleName;  /**< "OgreTerrain": the module whose data holds the shader library of the Ogre terrain; platforms without the terrain component have none */
+    static const CORE::CString PluginglueMediaModuleName; /**< "pluginglueOGRE": the module whose data holds the scripts and shaders of the scene look, the sky and the decals; required on the desktop platforms */
 
     COgreRootSetup( void );
 
@@ -229,7 +232,8 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP COgreRootSetup : public CORE::CGloballyCo
     bool GetWorkersCanAccessRenderSystem( void ) const;
 
     /**
-     *  Mounts the data of Ogre and of the RTSS in the VFS and adds them to Ogre's internal resource group, once.
+     *  Mounts the data of Ogre, of the RTSS, of the Ogre terrain (where it is built) and of pluginglueOGRE in the VFS and adds
+     *  them to Ogre's internal resource group, once. The data of pluginglueOGRE is required on the desktop platforms.
      *  False when there is no Root, a data folder is not there or the archive type "GucefVFS" is not registered
      */
     bool DeclareInternalResources( void );

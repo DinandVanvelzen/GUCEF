@@ -1,0 +1,24 @@
+// The programs of the sky (CSkyRenderable) and of the atmosphere tables (CAtmosphereLuts). Every source includes
+// OgreUnifiedShader.h, so one source serves GLSL, GLSL ES, HLSL and the Vulkan GLSL dialect.
+
+vertex_program GucefSky/SkyVP glsl glsles hlsl glslang
+{
+    source GucefSky_vs.glsl
+}
+
+fragment_program GucefSky/SkyFP glsl glsles hlsl glslang
+{
+    source GucefSky_ps.glsl
+}
+
+// The atmosphere tables: the transmittance, multiple scattering, sky view and aerial perspective passes are variants of
+// this source that the sub work package WS21e1 selects with preprocessor defines.
+fragment_program GucefAtmosphere/LutFP glsl glsles hlsl glslang
+{
+    source GucefAtmosphere_ps.glsl
+}
+
+fragment_program GucefSky/PrefilterFP glsl glsles hlsl glslang
+{
+    source GucefSkyPrefilter_ps.glsl
+}
