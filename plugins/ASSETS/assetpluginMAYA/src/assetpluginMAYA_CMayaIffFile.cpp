@@ -44,7 +44,7 @@ namespace MAYA {
 
 namespace {
 
-static const UInt32 MaxChunks = 4000000;
+static const UInt32 MaxChunks = 100000000;
 static const UInt32 MaxDepth = 32;
 
 static UInt32
@@ -193,27 +193,29 @@ CMayaIffFile::ParseChildren( UInt64 start, UInt64 end, Int32 parent, UInt32 word
             dataSize = end - dataStart;
             m_truncated = true;
         }
-        const CORE::CString tag( (const char*) header, 4 );
+        const UInt32 tag = CMayaIffChunk::MakeCode( (const char*) header );
         if ( formWord > 0 )
         {
-            if ( dataSize < word )
+            // the type of a form is four bytes whatever the word size, the children follow it
+            if ( dataSize < 4 )
             {
                 m_truncated = true;
                 return;
             }
-            const CORE::CString formType( (const char*) ( m_data + dataStart ), 4 );
+            const UInt32 formType = CMayaIffChunk::MakeCode( (const char*) ( m_data + dataStart ) );
             const Int32 index = (Int32) m_chunks.size();
-            m_chunks.push_back( CMayaIffChunk( tag, formType, true, parent, dataStart + word, dataSize - word ) );
+            m_chunks.push_back( CMayaIffChunk( tag, formType, true, parent, dataStart + 4, dataSize - 4 ) );
             if ( depth < MaxDepth )
-                ParseChildren( dataStart + word, dataStart + dataSize, index, word, depth + 1 );
+                ParseChildren( dataStart + 4, dataStart + dataSize, index, word, depth + 1 );
+            // the size of a form holds the padding of its children
+            position = dataStart + dataSize;
         }
         else
         {
-            m_chunks.push_back( CMayaIffChunk( tag, CORE::CString::Empty, false, parent, dataStart, dataSize ) );
+            m_chunks.push_back( CMayaIffChunk( tag, 0, false, parent, dataStart, dataSize ) );
+            // the data of a chunk is padded to the alignment
+            position = dataStart + ( dataSize + word - 1 ) / word * word;
         }
-        // the data of a chunk is padded to the alignment
-        const UInt64 padded = ( dataSize + word - 1 ) / word * word;
-        position = dataStart + padded;
         if ( position >= end )
             return;
     }

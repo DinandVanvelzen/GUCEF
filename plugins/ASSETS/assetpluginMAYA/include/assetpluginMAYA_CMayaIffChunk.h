@@ -61,14 +61,24 @@ class GUCEF_ASSETPLUGIN_MAYA_EXPORT_CPP CMayaIffChunk
 
     CMayaIffChunk( void );
 
-    CMayaIffChunk( const CORE::CString& tag, const CORE::CString& formType, bool isForm, Int32 parent, UInt64 dataOffset, UInt64 dataSize );
+    /** 'tag' and 'formType' are the four characters as a number, the first character in the highest byte */
+    CMayaIffChunk( UInt32 tag, UInt32 formType, bool isForm, Int32 parent, UInt64 dataOffset, UInt64 dataSize );
 
     ~CMayaIffChunk();
 
-    const CORE::CString& GetTag( void ) const;
+    CORE::CString GetTag( void ) const;
+
+    UInt32 GetTagCode( void ) const;
 
     /** The type of a form ("Maya", "HEAD"); empty for a chunk that is no form */
-    const CORE::CString& GetFormType( void ) const;
+    CORE::CString GetFormType( void ) const;
+
+    UInt32 GetFormTypeCode( void ) const;
+
+    /** The code of four characters */
+    static UInt32 MakeCode( const char* text );
+
+    static CORE::CString CodeToString( UInt32 code );
 
     bool IsForm( void ) const;
 
@@ -82,8 +92,8 @@ class GUCEF_ASSETPLUGIN_MAYA_EXPORT_CPP CMayaIffChunk
 
     private:
 
-    CORE::CString m_tag;
-    CORE::CString m_formType;
+    UInt32 m_tag;
+    UInt32 m_formType;
     bool m_isForm;
     Int32 m_parent;
     UInt64 m_dataOffset;

@@ -68,15 +68,6 @@ CTestMayaBinary::PutNumber( UInt64 value, UInt32 width )
 /*-------------------------------------------------------------------------*/
 
 void
-CTestMayaBinary::Pad( void )
-{
-    while ( 0 != m_bytes.size() % m_word )
-        m_bytes.push_back( 0 );
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
 CTestMayaBinary::BeginForm( const char* type )
 {
     PutTag( 4 == m_word ? "FOR4" : "FOR8" );
@@ -84,9 +75,8 @@ CTestMayaBinary::BeginForm( const char* type )
         PutNumber( 0, 4 );
     m_forms.push_back( m_bytes.size() );
     PutNumber( 0, m_word );
+    // the type of a form is four bytes whatever the word size
     PutTag( type );
-    if ( 8 == m_word )
-        PutNumber( 0, 4 );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -111,7 +101,9 @@ CTestMayaBinary::Chunk( const char* tag, const vector< UInt8 >& data )
         PutNumber( 0, 4 );
     PutNumber( data.size(), m_word );
     m_bytes.insert( m_bytes.end(), data.begin(), data.end() );
-    Pad();
+    // the data of a chunk is padded to the word size from the start of the data
+    for ( size_t b=data.size(); 0 != b % m_word; ++b )
+        m_bytes.push_back( 0 );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -125,119 +117,259 @@ PutString( vector< UInt8 >& data, const CORE::CString& text )
     data.push_back( 0 );
 }
 
+static void
+PutNumber32( vector< UInt8 >& data, UInt32 value )
+{
+    for ( UInt32 b=0; b<4; ++b )
+        data.push_back( (UInt8) ( value >> ( 8 * ( 3 - b ) ) ) );
+}
+
+static void
+PutDouble( vector< UInt8 >& data, Float64 value )
+{
+    UInt64 bits = 0;
+    memcpy( &bits, &value, 8 );
+    for ( UInt32 b=0; b<8; ++b )
+        data.push_back( (UInt8) ( bits >> ( 8 * ( 7 - b ) ) ) );
+}
+
+static void
+PutFloat( vector< UInt8 >& data, Float32 value )
+{
+    UInt32 bits = 0;
+    memcpy( &bits, &value, 4 );
+    PutNumber32( data, bits );
+}
+
 /*-------------------------------------------------------------------------*/
 
 void
-CTestMayaBinary::Text( const char* tag, const CORE::CString& first, const CORE::CString& second, const CORE::CString& third, UInt32 count )
+CTestMayaBinary::BeginScene( const CORE::CString& version )
+{
+    BeginForm( "Maya" );
+    BeginForm( "HEAD" );
+    vector< UInt8 > data;
+    PutString( data, version );
+    Chunk( "VERS", data );
+    data.clear(); PutString( data, "centimeter" ); Chunk( "LUNI", data );
+    data.clear(); PutString( data, "degree" ); Chunk( "AUNI", data );
+    data.clear(); PutString( data, "film" ); Chunk( "TUNI", data );
+    data.clear(); PutString( data, "application" ); PutString( data, "maya" ); Chunk( "FINF", data );
+    EndForm();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTestMayaBinary::BeginNode( const char* code, const CORE::CString& name, const CORE::CString& parent, bool shared, bool withNodeId )
+{
+    BeginForm( code );
+    vector< UInt8 > data;
+    // bit 7: no parent (files with node ids), bit 3 and 2: node kinds, bit 0: shared
+    data.push_back( (UInt8) ( ( parent.IsNULLOrEmpty() && withNodeId ? 0x80 : 0x0C ) | ( shared ? 0x01 : 0x00 ) ) );
+    PutString( data, name );
+    if ( !parent.IsNULLOrEmpty() )
+        PutString( data, parent );
+    if ( withNodeId )
+    {
+        for ( UInt32 b=0; b<16; ++b )
+            data.push_back( (UInt8) ( 0x90 + b ) );
+    }
+    Chunk( "CREA", data );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTestMayaBinary::BeginSelect( const CORE::CString& name )
+{
+    BeginForm( "SLCT" );
+    vector< UInt8 > data;
+    PutString( data, name );
+    Chunk( "SLCT", data );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTestMayaBinary::BeginConnections( void )
+{
+    BeginForm( "CONS" );
+    BeginForm( "CONN" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTestMayaBinary::Connect( const CORE::CString& source, const CORE::CString& destination, bool nextAvailable )
 {
     vector< UInt8 > data;
-    PutString( data, first );
-    if ( count >= 2 )
-        PutString( data, second );
-    if ( count >= 3 )
-        PutString( data, third );
+    data.push_back( nextAvailable ? 1 : 0 );
+    PutString( data, source );
+    PutString( data, destination );
+    Chunk( "CWFL", data );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTestMayaBinary::EndConnections( void )
+{
+    EndForm();
+    EndForm();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTestMayaBinary::Attribute( const char* tag, const CORE::CString& plug, UInt8 flags, const vector< UInt8 >& value )
+{
+    vector< UInt8 > data;
+    PutString( data, plug );
+    data.push_back( flags );
+    data.insert( data.end(), value.begin(), value.end() );
     Chunk( tag, data );
 }
 
 /*-------------------------------------------------------------------------*/
 
 void
-CTestMayaBinary::Create( const CORE::CString& type, const CORE::CString& name, const CORE::CString& parent )
+CTestMayaBinary::Doubles( const char* tag, const CORE::CString& plug, const vector< Float64 >& values )
 {
-    Text( "CREA", type, name, parent, parent.IsNULLOrEmpty() ? 2 : 3 );
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CTestMayaBinary::Select( const CORE::CString& name )
-{
-    Text( "SLCT", name );
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CTestMayaBinary::Connect( const CORE::CString& source, const CORE::CString& destination )
-{
-    Text( "CONN", source, destination, CORE::CString::Empty, 2 );
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CTestMayaBinary::AttributeNumbers( const CORE::CString& plug, const CORE::CString& type, const vector< Float64 >& values )
-{
-    vector< UInt8 > data;
-    PutString( data, plug );
-    PutString( data, type );
-    const bool isArray = type == "doubleArray" || type == "floatArray" || type == "Int32Array" || type == "vectorArray" || type == "pointArray";
-    const bool isFloat = type == "float" || type == "float2" || type == "float3" || type == "floatArray";
-    const bool isInteger = type == "long" || type == "long2" || type == "long3" || type == "Int32Array" || type == "int";
-    const bool isShort = type == "short" || type == "short2" || type == "short3";
-    const UInt32 perElement = type == "vectorArray" ? 3 : ( type == "pointArray" ? 4 : 1 );
-    if ( isArray )
-    {
-        const UInt32 count = (UInt32) ( values.size() / perElement );
-        for ( UInt32 b=0; b<4; ++b )
-            data.push_back( (UInt8) ( count >> ( 8 * ( 3 - b ) ) ) );
-    }
+    vector< UInt8 > value;
     for ( size_t v=0; v<values.size(); ++v )
+        PutDouble( value, values[ v ] );
+    Attribute( tag, plug, 0x20, value );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTestMayaBinary::Floats( const char* tag, const CORE::CString& plug, const vector< Float32 >& values )
+{
+    vector< UInt8 > value;
+    for ( size_t v=0; v<values.size(); ++v )
+        PutFloat( value, values[ v ] );
+    Attribute( tag, plug, 0x20, value );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTestMayaBinary::String( const CORE::CString& plug, const CORE::CString& text )
+{
+    vector< UInt8 > value;
+    PutString( value, text );
+    Attribute( "STR ", plug, 0x20, value );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTestMayaBinary::Matrix( const CORE::CString& plug, const vector< Float64 >& values )
+{
+    vector< UInt8 > value;
+    for ( size_t v=0; v<values.size(); ++v )
+        PutDouble( value, values[ v ] );
+    Attribute( "MATR", plug, 0x20, value );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTestMayaBinary::Size( const CORE::CString& plug, UInt32 size )
+{
+    vector< UInt8 > value;
+    PutNumber32( value, size );
+    Attribute( "FLGS", plug, 0x28, value );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTestMayaBinary::Ticks( const CORE::CString& plug, Int32 ticks )
+{
+    vector< UInt8 > value;
+    PutNumber32( value, (UInt32) ticks );
+    Attribute( "DBLE", plug, 0x20, value );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTestMayaBinary::Keys( const CORE::CString& plug, const vector< Int32 >& ticks, const vector< Float64 >& values )
+{
+    vector< UInt8 > value;
+    for ( size_t k=0; k<ticks.size(); ++k )
     {
-        if ( isFloat )
+        PutNumber32( value, (UInt32) ticks[ k ] );
+        PutDouble( value, values[ k ] );
+    }
+    Attribute( "CMPD", plug, 0x20, value );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTestMayaBinary::Compound( const CORE::CString& plug, UInt32 size )
+{
+    vector< UInt8 > value;
+    for ( UInt32 b=0; b<size; ++b )
+        value.push_back( (UInt8) ( 0x5A + b ) );
+    Attribute( "CMPD", plug, 0x20, value );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTestMayaBinary::Mesh( const vector< Float32 >& vertices, const vector< UInt32 >& edges, const vector< Int32 >& faceEdges, const vector< UInt32 >& faceSizes,
+                       const vector< Float32 >& normals, const CORE::CString& uvSetName, const vector< Float32 >& uvs, const vector< UInt32 >& uvIds, UInt32 uvSets )
+{
+    vector< UInt8 > value;
+    PutNumber32( value, (UInt32) vertices.size() );
+    for ( size_t v=0; v<vertices.size(); ++v )
+        PutFloat( value, vertices[ v ] );
+    // edges: start (top bit: hard edge), end
+    PutNumber32( value, (UInt32) ( edges.size() / 3 * 2 ) );
+    for ( size_t e=0; e+2<edges.size(); e+=3 )
+    {
+        PutNumber32( value, edges[ e ] | ( 0 == edges[ e + 2 ] ? 0x80000000u : 0u ) );
+        PutNumber32( value, edges[ e + 1 ] );
+    }
+    // the edges of the faces: bit 31 reversed, bits 30 and 29 the last edge of a face
+    PutNumber32( value, (UInt32) faceEdges.size() );
+    size_t at = 0;
+    for ( size_t f=0; f<faceSizes.size(); ++f )
+    {
+        for ( UInt32 e=0; e<faceSizes[ f ]; ++e, ++at )
         {
-            const Float32 value = (Float32) values[ v ];
-            UInt32 bits = 0;
-            memcpy( &bits, &value, 4 );
-            for ( UInt32 b=0; b<4; ++b )
-                data.push_back( (UInt8) ( bits >> ( 8 * ( 3 - b ) ) ) );
-        }
-        else if ( isInteger )
-        {
-            const UInt32 bits = (UInt32) (Int32) values[ v ];
-            for ( UInt32 b=0; b<4; ++b )
-                data.push_back( (UInt8) ( bits >> ( 8 * ( 3 - b ) ) ) );
-        }
-        else if ( isShort )
-        {
-            const UInt32 bits = (UInt32) (Int32) values[ v ];
-            data.push_back( (UInt8) ( bits >> 8 ) );
-            data.push_back( (UInt8) bits );
-        }
-        else
-        {
-            UInt64 bits = 0;
-            memcpy( &bits, &values[ v ], 8 );
-            for ( UInt32 b=0; b<8; ++b )
-                data.push_back( (UInt8) ( bits >> ( 8 * ( 7 - b ) ) ) );
+            const Int32 edge = faceEdges[ at ];
+            UInt32 word = edge < 0 ? ( (UInt32) ( -edge - 1 ) | 0x80000000u ) : (UInt32) edge;
+            if ( e + 1 == faceSizes[ f ] )
+                word |= 0x60000000u;
+            PutNumber32( value, word );
         }
     }
-    Chunk( "ATTR", data );
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CTestMayaBinary::AttributeString( const CORE::CString& plug, const CORE::CString& text )
-{
-    vector< UInt8 > data;
-    PutString( data, plug );
-    PutString( data, "string" );
-    PutString( data, text );
-    Chunk( "ATTR", data );
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CTestMayaBinary::AttributeOpaque( const CORE::CString& plug, const CORE::CString& type, UInt32 size )
-{
-    vector< UInt8 > data;
-    PutString( data, plug );
-    PutString( data, type );
-    for ( UInt32 b=0; b<size; ++b )
-        data.push_back( (UInt8) ( 0x5A + b ) );
-    Chunk( "ATTR", data );
+    PutNumber32( value, (UInt32) normals.size() );
+    for ( size_t n=0; n<normals.size(); ++n )
+        PutFloat( value, normals[ n ] );
+    if ( !normals.empty() )
+        PutNumber32( value, 0 );
+    PutNumber32( value, uvSets );
+    if ( uvSets > 0 )
+    {
+        PutNumber32( value, 0 );
+        PutString( value, uvSetName );
+        PutNumber32( value, (UInt32) uvs.size() );
+        for ( size_t u=0; u<uvs.size(); ++u )
+            PutFloat( value, uvs[ u ] );
+        PutNumber32( value, (UInt32) uvIds.size() );
+        for ( size_t u=0; u<uvIds.size(); ++u )
+            PutNumber32( value, uvIds[ u ] );
+    }
+    for ( UInt32 z=0; z<4; ++z )
+        PutNumber32( value, 0 );
+    Attribute( "MESH", "o", 0x20, value );
 }
 
 /*-------------------------------------------------------------------------*/

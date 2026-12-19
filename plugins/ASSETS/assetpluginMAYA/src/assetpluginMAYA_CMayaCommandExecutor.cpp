@@ -287,6 +287,22 @@ CMayaCommandExecutor::ExecuteSetAttr( const CMayaStatement& statement )
     if ( plugText.IsNULLOrEmpty() || values.empty() )
         return;
 
+    // a later range of an attribute of a token type is written without the type
+    if ( type.IsNULLOrEmpty() )
+    {
+        CMayaPlug existing;
+        if ( existing.Parse( plugText, false ) && existing.HasIndex() && !existing.GetKey().IsNULLOrEmpty() )
+        {
+            const Int32 existingNode = existing.GetNodeName().IsNULLOrEmpty() ? m_current : m_scene.FindNode( existing.GetNodeName() );
+            if ( existingNode >= 0 )
+            {
+                const CMayaAttribute* previous = m_scene.GetNode( (UInt32) existingNode ).FindAttribute( existing.GetKey() );
+                if ( GUCEF_NULL != previous && IsTokenType( previous->GetType() ) )
+                    type = previous->GetType();
+            }
+        }
+    }
+
     UInt32 components = 1;
     const bool counted = IsCountedType( type, components );
     const size_t start = counted ? 1 : 0;

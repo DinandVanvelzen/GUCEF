@@ -58,9 +58,11 @@ namespace MAYA {
 
 /**
  *  The chunk structure of a Maya binary file (.mb), an IFF file with big endian numbers. A "FOR4" form has four byte sizes and
- *  four byte alignment, a "FOR8" form (the files of Maya for 64 bit sizes) has eight byte sizes, a chunk header of 16 bytes and
- *  eight byte alignment. Forms nest ("LIS4" and "LIS8" hold lists of forms the same way). The data is not copied: the memory
- *  that is parsed has to outlive the object.
+ *  four byte alignment, a "FOR8" form (the files of Maya for 64 bit sizes) has eight byte sizes, a chunk header of 16 bytes (the
+ *  tag, four bytes of padding, the size) and eight byte alignment of the data of a chunk from its start. The type of a form is four
+ *  bytes in both, and the size of a form holds the type and the children, so the next element follows at the end of the form.
+ *  Forms nest ("LIS4" and "LIS8" hold lists of forms the same way). The data is not copied: the memory that is parsed has to
+ *  outlive the object.
  */
 class GUCEF_ASSETPLUGIN_MAYA_EXPORT_CPP CMayaIffFile
 {

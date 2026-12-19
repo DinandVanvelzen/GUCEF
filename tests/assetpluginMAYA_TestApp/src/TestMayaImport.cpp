@@ -24,11 +24,13 @@
 
 #include <math.h>
 #include <string.h>
+#include <stdio.h>
 #ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
 #define GUCEF_TEST_FRAMEWORK_H
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
+#include "DVCPPOSWRAP.h"
 #include "AssetConverterLib_CAssetPluginRegistry.h"
 #include "AssetConverterLib_CAssetConverterGlobal.h"
 #include "AssetConverterLib_CAssetKindRegistry.h"
@@ -1269,21 +1271,6 @@ TestDamagedAscii( void )
 
 /*-------------------------------------------------------------------------*/
 
-/** A binary scene with the units and the version chunks of a Maya file; the caller adds the nodes and ends the form */
-static void
-BeginBinaryScene( CTestMayaBinary& binary, const CORE::CString& version = "2020" )
-{
-    binary.BeginForm( "Maya" );
-    binary.Text( "VERS", version );
-    binary.Text( "UNIT", "x" );
-    binary.Text( "LUNI", "centimeter" );
-    binary.Text( "AUNI", "degree" );
-    binary.Text( "TUNI", "film" );
-    binary.Text( "FINF", "application", "maya", CORE::CString::Empty, 2 );
-}
-
-/*-------------------------------------------------------------------------*/
-
 static vector< Float64 >
 Numbers( Float64 a, Float64 b = 0.0, Float64 c = 0.0, UInt32 count = 3 )
 {
@@ -1298,54 +1285,96 @@ Numbers( Float64 a, Float64 b = 0.0, Float64 c = 0.0, UInt32 count = 3 )
 
 /*-------------------------------------------------------------------------*/
 
+static bool
+HasPosition( const CAssetSubMesh& subMesh, Float32 x, Float32 y, Float32 z )
+{
+    for ( size_t v=0; v+2<subMesh.positions.size(); v+=3 )
+    {
+        if ( Near( subMesh.positions[ v ], x ) && Near( subMesh.positions[ v + 1 ], y ) && Near( subMesh.positions[ v + 2 ], z ) )
+            return true;
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestFaceRanges( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Mesh: faces that are stored in several ranges of the polyFaces attribute (the later ranges are written without the type) are all converted" )
+    try
+    {
+        CTestMayaAscii ascii = NewScene();
+        ascii.CreateNode( "transform", "twoTriangles" );
+        ascii.CreateNode( "mesh", "twoTrianglesShape", "twoTriangles" );
+        ascii.Line( "\tsetAttr -s 4 \".vt[0:3]\"  0 0 0 1 0 0 1 1 0 0 1 0;" );
+        ascii.Line( "\tsetAttr -s 5 \".ed[0:4]\"  0 1 0 1 2 0 2 0 0 2 3 0 3 0 0;" );
+        ascii.Line( "\tsetAttr -s 2 \".fc[0:0]\" -type \"polyFaces\"" );
+        ascii.Line( "\t\tf 3 0 1 2;" );
+        ascii.Line( "\tsetAttr \".fc[1:1]\"" );
+        ascii.Line( "\t\tf 3 -3 3 4;" );
+        CAssetScene scene;
+        CConversionReport report;
+        REQUIRE( ImportAscii( ascii, "faceranges", scene, report ) );
+        REQUIRE( 1 == scene.meshes.size() && 1 == scene.meshes[ 0 ].subMeshes.size() );
+        ASSERT_TRUE( 2 == scene.meshes[ 0 ].subMeshes[ 0 ].GetTriangleCount() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
 static void
 TestBinary( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "Binary: FOR4 and FOR8 files give the nodes, the hierarchy, the attribute values of every stored width, the camera and the animation curves that the ASCII form gives" )
+    GUCEF_TESTFW_TESTCASE( "Binary: FOR4 and FOR8 files give the nodes, the hierarchy, the attribute values in the internal units (radians, ticks), the camera, the animation curves and the connections that the ASCII form gives" )
     try
     {
         for ( UInt32 word=4; word<=8; word+=4 )
         {
+            // files with node ids mark nodes without a parent in the flags, files without them do not
+            const bool withNodeId = 8 == word;
             CTestMayaBinary binary( word );
-            BeginBinaryScene( binary );
-            binary.Create( "transform", "rig" );
-            binary.Select( "rig" );
-            binary.AttributeNumbers( ".t", "double3", Numbers( 1.0, 2.0, 3.0 ) );
-            binary.AttributeNumbers( ".r", "float3", Numbers( 0.0, 90.0, 0.0 ) );
-            binary.AttributeNumbers( ".ro", "long", Numbers( 0.0, 0.0, 0.0, 1 ) );
-            binary.Create( "transform", "arm", "rig" );
-            binary.Select( "arm" );
-            binary.AttributeNumbers( ".s", "double3", Numbers( 2.0, 2.0, 2.0 ) );
-            binary.Create( "transform", "shotCamera" );
-            binary.Create( "camera", "shotCameraShape", "shotCamera" );
-            binary.Select( "shotCameraShape" );
-            binary.AttributeNumbers( ".fl", "double", Numbers( 50.0, 0.0, 0.0, 1 ) );
-            binary.Create( "transform", "mover" );
-            binary.Create( "animCurveTL", "mover_translateX" );
-            binary.Select( "mover_translateX" );
-            // the keys with the index range in the plug, as the ASCII form has them
+            binary.BeginScene();
+            binary.BeginNode( "XFRM", "rig", CORE::CString::Empty, false, withNodeId );
+            binary.Doubles( "DBL3", "t", Numbers( 1.0, 2.0, 3.0 ) );
+            binary.Doubles( "DBL3", "r", Numbers( 0.0, 1.57079632679489661923, 0.0 ) );
+            binary.Doubles( "DBLE", "ro", Numbers( 0.0, 0.0, 0.0, 1 ) );
+            binary.EndForm();
+            binary.BeginNode( "XFRM", "arm", "rig", false, withNodeId );
+            binary.Doubles( "DBL3", "s", Numbers( 2.0, 2.0, 2.0 ) );
+            binary.EndForm();
+            binary.BeginNode( "XFRM", "shotCamera", CORE::CString::Empty, false, withNodeId );
+            binary.EndForm();
+            binary.BeginNode( "DCAM", "shotCameraShape", "shotCamera", false, withNodeId );
+            binary.Doubles( "DBLE", "fl", Numbers( 50.0, 0.0, 0.0, 1 ) );
+            binary.EndForm();
+            binary.BeginNode( "XFRM", "mover", CORE::CString::Empty, false, withNodeId );
+            binary.EndForm();
+            binary.BeginNode( "PCTL", "mover_translateX", CORE::CString::Empty, false, withNodeId );
             {
-                vector< Float64 > keys;
-                keys.push_back( 1.0 ); keys.push_back( 0.0 ); keys.push_back( 25.0 ); keys.push_back( 10.0 );
-                binary.AttributeNumbers( ".ktv[0:1]", "double", keys );
-                vector< Float64 > tangents;
-                tangents.push_back( 2.0 ); tangents.push_back( 2.0 );
-                binary.AttributeNumbers( ".kit[0:1]", "long", tangents );
-                binary.AttributeNumbers( ".kot[0:1]", "long", tangents );
+                vector< Int32 > ticks;
+                ticks.push_back( 250 ); ticks.push_back( 6250 );
+                vector< Float64 > values;
+                values.push_back( 0.0 ); values.push_back( 10.0 );
+                binary.Size( "ktv", 2 );
+                binary.Keys( "ktv[0:1]", ticks, values );
             }
+            binary.EndForm();
+            binary.BeginSelect( "rig" );
+            binary.String( "notes", "a note" );
+            binary.Ticks( "o", 250 );
+            binary.EndForm();
+            binary.BeginConnections();
             binary.Connect( "mover_translateX.o", "mover.tx" );
-            binary.Create( "transform", "named" );
-            binary.Select( "named" );
-            binary.AttributeString( ".notes", "a note" );
-            binary.AttributeNumbers( ".s", "short", Numbers( 1.0, 0.0, 0.0, 1 ) );
-            // a mesh with the topology in a data type that the importer does not decode
-            binary.Create( "mesh", "meshShape", "named" );
-            binary.Select( "meshShape" );
-            binary.AttributeOpaque( ".fc[0]", "polyFaces", 12 );
-            // a chunk of a tag that is not part of the layout that is decoded
-            vector< UInt8 > other( 5, 7 );
-            binary.Chunk( "XXXX", other );
+            binary.Connect( "arm.message", "defaultLightSet.dsm", true );
+            binary.EndConnections();
             binary.EndForm();
 
             CAssetScene scene;
@@ -1354,6 +1383,7 @@ TestBinary( void )
             REQUIRE( ImportBinary( binary, folder, scene, report ) );
             ASSERT_TRUE( 0 == report.GetItemCount( REPORTITEM_ERROR ) );
             ASSERT_TRUE( "mb" == scene.provenance.sourceFormat && "2020" == scene.provenance.sourceFormatVersion );
+            // the numbers are centimetres whatever the units of the user interface are
             ASSERT_TRUE( Near( (Float32) scene.coordinateSystem.GetUnitsPerMetre(), 100.0f ) );
 
             const Int32 rig = scene.FindNode( "rig" );
@@ -1363,21 +1393,156 @@ TestBinary( void )
             ASSERT_TRUE( RotationIs( scene.nodes[ (size_t) rig ].transform, 0.0f, HalfSqrt, 0.0f, HalfSqrt ) );
             ASSERT_TRUE( Near( scene.nodes[ (size_t) arm ].transform.scale.y, 2.0f ) );
             ASSERT_TRUE( scene.nodes[ (size_t) arm ].parent == rig );
+            ASSERT_TRUE( scene.nodes[ (size_t) rig ].parent < 0 );
 
             const Int32 shot = scene.FindNode( "shotCamera" );
             REQUIRE( shot >= 0 && scene.nodes[ (size_t) shot ].camera >= 0 );
             ASSERT_TRUE( Near( scene.cameras[ (size_t) scene.nodes[ (size_t) shot ].camera ].focalLength, 50.0f ) );
 
+            // 250 ticks are 1/24 s, 6250 ticks are 25/24 s
             REQUIRE( 1 == scene.animations.size() );
             const CAssetAnimationChannel* move = FindChannel( scene.animations[ 0 ], (UInt32) scene.FindNode( "mover" ), ANIMATIONPATH_TRANSLATION );
             REQUIRE( GUCEF_NULL != move );
-            REQUIRE( 2 == move->times.size() );
-            ASSERT_TRUE( Near( move->times[ 1 ], 25.0f / 24.0f ) && Near( move->values[ 3 ], 10.0f ) );
-
-            // the part of the file that is not decoded is in the report and is not hidden
-            ASSERT_TRUE( CountReportItems( report, REPORTITEM_SKIPPED, "polyFaces" ) >= 1 );
-            ASSERT_TRUE( CountReportItems( report, REPORTITEM_SKIPPED, "XXXX" ) >= 1 );
+            // the tangent types are the defaults of the file (no chunk for them): the curve is sampled from the first key to the last
+            REQUIRE( move->times.size() >= 2 && move->values.size() == move->times.size() * 3 );
+            ASSERT_TRUE( Near( move->times[ 0 ], 250.0f / 6000.0f ) && Near( move->times[ move->times.size() - 1 ], 6250.0f / 6000.0f ) );
+            ASSERT_TRUE( Near( move->values[ 0 ], 0.0f ) && Near( move->values[ move->values.size() - 3 ], 10.0f ) );
         }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestBinaryMesh( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Binary: the MESH chunk gives the vertices, edges, faces with reversed edges, normals and the uv set of a polygon mesh" )
+    try
+    {
+        for ( UInt32 word=4; word<=8; word+=4 )
+        {
+            // a quad and a triangle that share the edge 1 (the triangle uses it reversed)
+            vector< Float32 > vertices;
+            const Float32 points[ 15 ] = { 0,0,0,  1,0,0,  1,1,0,  0,1,0,  2,0,0 };
+            vertices.assign( points, points + 15 );
+            vector< UInt32 > edges;
+            const UInt32 edgeData[ 21 ] = { 0,1,0,  1,2,1,  2,3,0,  3,0,0,  1,4,0,  4,2,0,  2,1,0 };
+            edges.assign( edgeData, edgeData + 21 );
+            vector< Int32 > faceEdges;
+            const Int32 faceEdgeData[ 7 ] = { 0, 1, 2, 3,  4, 5, -2 };
+            faceEdges.assign( faceEdgeData, faceEdgeData + 7 );
+            vector< UInt32 > faceSizes;
+            faceSizes.push_back( 4 ); faceSizes.push_back( 3 );
+            vector< Float32 > uvs;
+            const Float32 uvData[ 10 ] = { 0,0,  1,0,  1,1,  0,1,  2,0 };
+            uvs.assign( uvData, uvData + 10 );
+            vector< UInt32 > uvIds;
+            const UInt32 uvIdData[ 7 ] = { 0, 1, 2, 3,  1, 4, 2 };
+            uvIds.assign( uvIdData, uvIdData + 7 );
+
+            CTestMayaBinary binary( word );
+            binary.BeginScene();
+            binary.BeginNode( "XFRM", "box" );
+            binary.EndForm();
+            binary.BeginNode( "DMSH", "boxShape", "box" );
+            // the FOR8 file has an array of normals with an entry per vertex that is not set (1e20): no normal is locked
+            const vector< Float32 > normals( 8 == word ? 15 : 0, 1.0e20f );
+            binary.Mesh( vertices, edges, faceEdges, faceSizes, normals, "map1", uvs, uvIds );
+            binary.EndForm();
+            binary.EndForm();
+
+            CAssetScene scene;
+            CConversionReport report;
+            REQUIRE( ImportBinary( binary, "binarymesh" + CORE::UInt32ToString( word ), scene, report ) );
+            ASSERT_TRUE( 0 == report.GetItemCount( REPORTITEM_ERROR ) );
+            ASSERT_TRUE( 0 == report.GetItemCount( REPORTITEM_WARNING ) && 0 == CountReportItems( report, REPORTITEM_SKIPPED, "MESH" ) );
+            const Int32 box = scene.FindNode( "box" );
+            REQUIRE( box >= 0 && scene.nodes[ (size_t) box ].mesh >= 0 );
+            const CAssetMesh& mesh = scene.meshes[ (size_t) scene.nodes[ (size_t) box ].mesh ];
+            REQUIRE( 1 == mesh.subMeshes.size() );
+            const CAssetSubMesh& subMesh = mesh.subMeshes[ 0 ];
+            // two triangles for the quad, one for the triangle
+            ASSERT_TRUE( 9 == subMesh.indices.size() );
+            ASSERT_TRUE( HasPosition( subMesh, 0.0f, 1.0f, 0.0f ) && HasPosition( subMesh, 2.0f, 0.0f, 0.0f ) );
+            ASSERT_TRUE( subMesh.uvSets[ 0 ].size() == subMesh.positions.size() / 3 * 2 );
+            // the vertex at x = 2 has the uv (2, 0)
+            bool uvFound = false;
+            for ( size_t v=0; v<subMesh.positions.size() / 3; ++v )
+            {
+                // the model has v downwards: the importer gives 1 - v
+                if ( Near( subMesh.positions[ v * 3 ], 2.0f ) && subMesh.uvSets[ 0 ].size() > v * 2 + 1 )
+                    uvFound = Near( subMesh.uvSets[ 0 ][ v * 2 ], 2.0f ) && Near( subMesh.uvSets[ 0 ][ v * 2 + 1 ], 1.0f );
+            }
+            ASSERT_TRUE( uvFound );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestBinaryNotDecoded( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Binary: what is not decoded is reported by name and does not stop the rest: node types without a known code, compounds, matrices of other sizes, meshes with more uv sets" )
+    try
+    {
+        CTestMayaBinary binary( 8 );
+        binary.BeginScene();
+        binary.BeginNode( "XFRM", "kept" );
+        binary.Doubles( "DBL3", "t", Numbers( 4.0, 5.0, 6.0 ) );
+        binary.Compound( "covm[0]", 24 );
+        binary.Matrix( "xm[0]", vector< Float64 >( 25, 1.0 ) );
+        binary.EndForm();
+        binary.BeginNode( "ZZZZ", "alien" );
+        binary.EndForm();
+        binary.BeginNode( "\x00\x0b\x40\x10", "plugged" );
+        binary.EndForm();
+        {
+            vector< Float32 > vertices( 9, 0.0f );
+            vertices[ 3 ] = 1.0f; vertices[ 7 ] = 1.0f;
+            vector< UInt32 > edges;
+            const UInt32 edgeData[ 9 ] = { 0,1,0,  1,2,0,  2,0,0 };
+            edges.assign( edgeData, edgeData + 9 );
+            vector< Int32 > faceEdges;
+            faceEdges.push_back( 0 ); faceEdges.push_back( 1 ); faceEdges.push_back( 2 );
+            vector< UInt32 > faceSizes( 1, 3 );
+            vector< Float32 > uvs( 6, 0.5f );
+            vector< UInt32 > uvIds( 3, 0 );
+            binary.BeginNode( "XFRM", "tri" );
+            binary.EndForm();
+            binary.BeginNode( "DMSH", "triShape", "tri" );
+            binary.Mesh( vertices, edges, faceEdges, faceSizes, vector< Float32 >(), "map1", uvs, uvIds, 2 );
+            binary.EndForm();
+        }
+        vector< UInt8 > other( 5, 7 );
+        binary.Chunk( "XXXX", other );
+        binary.EndForm();
+
+        CAssetScene scene;
+        CConversionReport report;
+        REQUIRE( ImportBinary( binary, "binaryskipped", scene, report ) );
+        ASSERT_TRUE( 0 == report.GetItemCount( REPORTITEM_ERROR ) );
+        const Int32 kept = scene.FindNode( "kept" );
+        REQUIRE( kept >= 0 );
+        ASSERT_TRUE( PositionIs( scene.nodes[ (size_t) kept ].transform, 4.0f, 5.0f, 6.0f ) );
+        ASSERT_TRUE( CountReportItems( report, REPORTITEM_SKIPPED, "binary node type ZZZZ" ) >= 1 );
+        ASSERT_TRUE( CountReportItems( report, REPORTITEM_SKIPPED, "binary node type 0x000b4010" ) >= 1 );
+        ASSERT_TRUE( CountReportItems( report, REPORTITEM_SKIPPED, "CMPD covm" ) >= 1 );
+        ASSERT_TRUE( CountReportItems( report, REPORTITEM_SKIPPED, "MATR xm" ) >= 1 );
+        ASSERT_TRUE( CountReportItems( report, REPORTITEM_SKIPPED, "MESH uv sets" ) >= 1 );
+        ASSERT_TRUE( CountReportItems( report, REPORTITEM_SKIPPED, "Maya/XXXX" ) >= 1 );
     }
     catch ( ... )
     {
@@ -1392,18 +1557,19 @@ static void
 TestBinaryDamage( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "Binary: a cut off file gives the chunks it has and a warning, bytes that are no IFF file give an error, a chunk that declares more than it holds is reported" )
+    GUCEF_TESTFW_TESTCASE( "Binary: a cut off file gives the chunks it has and a warning, bytes that are no IFF file give an error, a mesh chunk that declares more than it holds is reported" )
     try
     {
         CTestMayaBinary whole( 4 );
-        BeginBinaryScene( whole );
-        whole.Create( "transform", "first" );
-        whole.Create( "transform", "second" );
-        whole.Select( "second" );
-        whole.AttributeNumbers( ".t", "double3", Numbers( 4.0, 5.0, 6.0 ) );
+        whole.BeginScene();
+        whole.BeginNode( "XFRM", "first" );
+        whole.EndForm();
+        whole.BeginNode( "XFRM", "second" );
+        whole.Doubles( "DBL3", "t", Numbers( 4.0, 5.0, 6.0 ) );
+        whole.EndForm();
         whole.EndForm();
         {
-            // cut after the creation of the first node
+            // cut inside the second node
             vector< UInt8 > bytes = whole.GetBytes();
             REQUIRE( bytes.size() > 40 );
             bytes.resize( bytes.size() - 30 );
@@ -1425,27 +1591,95 @@ TestBinaryDamage( void )
             ASSERT_TRUE( report.GetItemCount( REPORTITEM_ERROR ) >= 1 );
         }
         {
-            // an array that declares a million numbers and holds two
+            // a mesh chunk whose vertex count is a million and that holds two
             CTestMayaBinary binary( 4 );
-            BeginBinaryScene( binary );
-            binary.Create( "transform", "big" );
-            binary.Select( "big" );
+            binary.BeginScene();
+            binary.BeginNode( "XFRM", "big" );
+            binary.EndForm();
+            binary.BeginNode( "DMSH", "bigShape", "big" );
             vector< UInt8 > data;
-            const char* plug = ".t";
-            data.assign( plug, plug + 3 );
-            const char* type = "doubleArray";
-            data.insert( data.end(), type, type + 12 );
+            const char* plug = "o";
+            data.assign( plug, plug + 2 );
+            data.push_back( 0x20 );
             const UInt8 declared[ 4 ] = { 0, 0x0F, 0x42, 0x40 };
             data.insert( data.end(), declared, declared + 4 );
-            for ( UInt32 b=0; b<16; ++b )
+            for ( UInt32 b=0; b<8; ++b )
                 data.push_back( 0 );
-            binary.Chunk( "ATTR", data );
+            binary.Chunk( "MESH", data );
+            binary.EndForm();
             binary.EndForm();
             CAssetScene scene;
             CConversionReport report;
             REQUIRE( ImportBinary( binary, "bindamage3", scene, report ) );
-            ASSERT_TRUE( CountReportItems( report, REPORTITEM_WARNING, "too short" ) >= 1 );
+            ASSERT_TRUE( CountReportItems( report, REPORTITEM_WARNING, "unexpected layout" ) >= 1 );
+            ASSERT_TRUE( CountReportItems( report, REPORTITEM_SKIPPED, "MESH chunks" ) >= 1 );
             ASSERT_TRUE( scene.FindNode( "big" ) >= 0 );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Imports the files that the environment variable MAYA_TEST_FILES names (a list separated by semicolons) and writes one line
+ *  per file with the counts of the scene and the report to the file that MAYA_TEST_OUT names (with MAYA_TEST_MESHES set, a
+ *  line per mesh too). Without the variables nothing is imported: the case exists to measure the importer on files that are
+ *  not part of the repository.
+ */
+static void
+TestFilesFromEnvironment( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Files named by the environment: every file imports without a crash and the counts are written" )
+    try
+    {
+        const CORE::CString list = CORE::GetEnv( "MAYA_TEST_FILES" );
+        const CORE::CString out = CORE::GetEnv( "MAYA_TEST_OUT" );
+        if ( list.IsNULLOrEmpty() || out.IsNULLOrEmpty() )
+            return;
+        const CORE::CString::StringVector files = list.ParseElements( ';', false );
+        CORE::CString text;
+        for ( size_t f=0; f<files.size(); ++f )
+        {
+            vector< UInt8 > bytes;
+            FILE* file = fopen( files[ f ].C_String(), "rb" );
+            if ( GUCEF_NULL == file )
+                continue;
+            fseek( file, 0, SEEK_END );
+            const long length = ftell( file );
+            fseek( file, 0, SEEK_SET );
+            bytes.resize( (size_t) length );
+            if ( length > 0 && (size_t) length != fread( &bytes[ 0 ], 1, (size_t) length, file ) )
+                bytes.clear();
+            fclose( file );
+            CAssetScene scene;
+            CConversionReport report;
+            const bool ok = ImportBytes( CORE::CString::Empty, bytes, "envfile" + CORE::UInt32ToString( (UInt32) f ), "model.mb", scene, report );
+            UInt32 vertices = 0;
+            for ( size_t m=0; m<scene.meshes.size(); ++m )
+                vertices += scene.meshes[ m ].GetVertexCount();
+            if ( !CORE::GetEnv( "MAYA_TEST_MESHES" ).IsNULLOrEmpty() )
+            {
+                for ( size_t m=0; m<scene.meshes.size(); ++m )
+                    text += "mesh " + scene.meshes[ m ].name + " " + CORE::UInt32ToString( scene.meshes[ m ].GetVertexCount() ) + "\n";
+            }
+            text += "file " + CORE::UInt32ToString( (UInt32) f ) + " ok=" + CORE::UInt32ToString( ok ? 1 : 0 ) + " nodes=" + CORE::UInt32ToString( (UInt32) scene.nodes.size() ) +
+                    " meshes=" + CORE::UInt32ToString( (UInt32) scene.meshes.size() ) + " vertices=" + CORE::UInt32ToString( vertices ) +
+                    " materials=" + CORE::UInt32ToString( (UInt32) scene.materials.size() ) + " skins=" + CORE::UInt32ToString( (UInt32) scene.skins.size() ) +
+                    " animations=" + CORE::UInt32ToString( (UInt32) scene.animations.size() ) + " errors=" + CORE::UInt32ToString( report.GetItemCount( REPORTITEM_ERROR ) ) +
+                    " warnings=" + CORE::UInt32ToString( report.GetItemCount( REPORTITEM_WARNING ) ) + " skipped=" + CORE::UInt32ToString( report.GetItemCount( REPORTITEM_SKIPPED ) ) + "\n" +
+                    report.ToSummaryText() + "\n";
+        }
+        FILE* result = fopen( out.C_String(), "wb" );
+        if ( GUCEF_NULL != result )
+        {
+            fwrite( text.C_String(), 1, text.ByteSize() - 1, result );
+            fclose( result );
         }
     }
     catch ( ... )
@@ -1509,9 +1743,13 @@ PerformMayaImportTests( void )
     TestCamera();
     TestUnconvertedContent();
     TestDamagedAscii();
+    TestFaceRanges();
     TestBinary();
+    TestBinaryMesh();
+    TestBinaryNotDecoded();
     TestBinaryDamage();
     TestRepeatedImport();
+    TestFilesFromEnvironment();
 }
 
 /*-------------------------------------------------------------------------*/
