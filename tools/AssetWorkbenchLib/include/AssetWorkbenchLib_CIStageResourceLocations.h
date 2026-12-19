@@ -55,7 +55,7 @@ namespace ASSETWORKBENCH {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/** The places a backend finds resources in, and the material scripts it reads (from the engine part of CAssetMounter and the material helpers of CParticlePreview) */
+/** The places a backend finds resources in, and the material scripts it reads (from the engine part of CAssetMounter and the material helpers of COgreStageParticlePreview) */
 class ASSETWORKBENCHLIB_PUBLIC_CPP CIStageResourceLocations
 {
     public:

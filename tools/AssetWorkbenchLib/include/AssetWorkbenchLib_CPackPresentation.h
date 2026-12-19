@@ -158,6 +158,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackPresentation
     bool cooked;
     /** For a quick look: what the cooked output is ("cooked output: none (not converted yet), use Convert for Ogre", "cooked output: stale (...)"); empty when it was not asked */
     CORE::CString cookedNote;
+    /** The cook target of the window the presentation is for ("ogre"): the cooked output it can show and the words of its source description */
+    CORE::CString cookTarget;
 };
 
 /*-------------------------------------------------------------------------//

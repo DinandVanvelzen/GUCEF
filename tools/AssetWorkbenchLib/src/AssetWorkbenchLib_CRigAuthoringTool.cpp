@@ -25,8 +25,6 @@
 #include <math.h>
 #include <stdlib.h>
 
-#include <OgreSceneNode.h>
-
 #ifndef GUCEF_INPUT_KEYBOARD_H
 #include "gucefINPUT_keyboard.h"
 #define GUCEF_INPUT_KEYBOARD_H
@@ -75,14 +73,14 @@ CRigAuthoringTool::RegisterEvents( void )
 
 /*-------------------------------------------------------------------------*/
 
-CRigAuthoringTool::CRigAuthoringTool( CWorkbenchStage& stage, const COrbitController& controller, CRigSelection& selection, CRigEditSession& session )
+CRigAuthoringTool::CRigAuthoringTool( CIWorkbenchStage& stage, const COrbitController& controller, CRigSelection& selection, CRigEditSession& session )
     : CORE::CNotifier()
     , GUI::CIViewportController()
     , m_stage( stage )
     , m_controller( controller )
     , m_selection( selection )
     , m_session( session )
-    , m_renderer()
+    , m_overlay( stage, "rigauthoring", true )
     , m_list()
     , m_instruction()
     , m_lastCommitted()
@@ -96,6 +94,8 @@ CRigAuthoringTool::CRigAuthoringTool( CWorkbenchStage& stage, const COrbitContro
 {GUCEF_TRACE;
 
     RegisterEvents();
+    // the preview lies inside the model: it is seen through it
+    m_overlay.SetLayerXRayAlpha( (UInt8) PreviewLayer, 0.85f );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -113,8 +113,7 @@ CRigAuthoringTool::Shutdown( void )
 {GUCEF_TRACE;
 
     m_list.Clear();
-    if ( m_renderer.IsInitialized() )
-        m_renderer.Shutdown();
+    m_overlay.Release();
     m_active = false;
     m_instruction.Clear();
 }
@@ -251,21 +250,14 @@ CRigAuthoringTool::GetModelRay( Int32 surfaceX, Int32 surfaceY, TRay& ray ) cons
     if ( !m_stage.IsInitialized() || !m_stage.GetPickRay( m_controller, surfaceX, surfaceY, m_surfaceWidth, m_surfaceHeight, worldRay ) )
         return false;
     // the ray of the world in the space of the content node, where the model and its joints are
-    Ogre::Quaternion inverse = Ogre::Quaternion::IDENTITY;
-    Ogre::Vector3 offset = Ogre::Vector3::ZERO;
-    Float32 scale = 1.0f;
-    const Ogre::SceneNode* content = m_stage.GetContentNode();
-    if ( GUCEF_NULL != content )
-    {
-        inverse = content->_getDerivedOrientation().Inverse();
-        offset = content->_getDerivedPosition();
-        scale = content->_getDerivedScale().x;
-        if ( !( scale > 0.0f ) )
-            scale = 1.0f;
-    }
-    const Ogre::Vector3 origin = inverse * ( Ogre::Vector3( worldRay.origin.x, worldRay.origin.y, worldRay.origin.z ) - offset ) / scale;
-    const MATH::CTVector3D< Float32 > d = worldRay.direction.AsVector();
-    const Ogre::Vector3 direction = inverse * Ogre::Vector3( d.x, d.y, d.z );
+    MATH::CTTransform3D< Float32 > content;
+    m_stage.GetContentToWorld( content );
+    const MATH::CTQuaternion< Float32 > inverse = content.rotation.Inverse();
+    Float32 scale = content.scale.x;
+    if ( !( scale > 0.0f ) )
+        scale = 1.0f;
+    const MATH::CTVector3D< Float32 > origin = inverse.Rotate( MATH::CTVector3D< Float32 >( worldRay.origin.x, worldRay.origin.y, worldRay.origin.z ) - content.position ) / scale;
+    const MATH::CTVector3D< Float32 > direction = inverse.Rotate( worldRay.direction.AsVector() );
     return TRay::TryFromPoints( TPoint( origin.x, origin.y, origin.z ),
                                 TPoint( (Float64) origin.x + direction.x, (Float64) origin.y + direction.y, (Float64) origin.z + direction.z ), ray );
 }
@@ -279,21 +271,21 @@ CRigAuthoringTool::GetSurfacePoint( const TPoint& modelPoint, Int32& surfaceX, I
     UInt32 left = 0, top = 0, width = 0, height = 0;
     if ( 0 == m_surfaceWidth || 0 == m_surfaceHeight || !m_stage.IsInitialized() || !GetPerspectiveView( left, top, width, height ) )
         return false;
-    Ogre::Vector3 world( (Float32) modelPoint.x, (Float32) modelPoint.y, (Float32) modelPoint.z );
-    const Ogre::SceneNode* content = m_stage.GetContentNode();
-    if ( GUCEF_NULL != content )
-        world = content->_getDerivedOrientation() * ( content->_getDerivedScale() * world ) + content->_getDerivedPosition();
+    MATH::CTTransform3D< Float32 > content;
+    m_stage.GetContentToWorld( content );
+    const MATH::CTVector3D< Float32 > scaled( (Float32) modelPoint.x * content.scale.x, (Float32) modelPoint.y * content.scale.y, (Float32) modelPoint.z * content.scale.z );
+    const MATH::CTVector3D< Float32 > world = content.rotation.Rotate( scaled ) + content.position;
     const COrbitController::SVector3 eye = m_controller.GetEye();
     COrbitController::SVector3 f, r, u;
     m_controller.GetBasis( f, r, u );
-    const Ogre::Vector3 offset = world - Ogre::Vector3( eye.x, eye.y, eye.z );
-    const Float32 depth = offset.dotProduct( Ogre::Vector3( f.x, f.y, f.z ) );
+    const MATH::CTVector3D< Float32 > offset = world - MATH::CTVector3D< Float32 >( eye.x, eye.y, eye.z );
+    const Float32 depth = offset.Dot( MATH::CTVector3D< Float32 >( f.x, f.y, f.z ) );
     if ( depth <= 0.0f )
         return false;
     const Float32 halfHeight = depth * tanf( 0.5f * m_controller.GetFieldOfView() * 3.14159265f / 180.0f );
     const Float32 halfWidth = halfHeight * (Float32) width / (Float32) height;
-    const Float32 viewX = ( offset.dotProduct( Ogre::Vector3( r.x, r.y, r.z ) ) / halfWidth * 0.5f + 0.5f ) * (Float32) width;
-    const Float32 viewY = ( 0.5f - offset.dotProduct( Ogre::Vector3( u.x, u.y, u.z ) ) / halfHeight * 0.5f ) * (Float32) height;
+    const Float32 viewX = ( offset.Dot( MATH::CTVector3D< Float32 >( r.x, r.y, r.z ) ) / halfWidth * 0.5f + 0.5f ) * (Float32) width;
+    const Float32 viewY = ( 0.5f - offset.Dot( MATH::CTVector3D< Float32 >( u.x, u.y, u.z ) ) / halfHeight * 0.5f ) * (Float32) height;
     surfaceX = (Int32) ( ( viewX + (Float32) left ) * (Float32) m_surfaceWidth / (Float32) m_stage.GetWidth() );
     surfaceY = (Int32) ( ( viewY + (Float32) top ) * (Float32) m_surfaceHeight / (Float32) m_stage.GetHeight() );
     return true;
@@ -386,22 +378,14 @@ CRigAuthoringTool::Draw( void )
         BuildPreview( m_list );
     if ( m_list.IsEmpty() )
     {
-        if ( m_renderer.IsInitialized() )
+        if ( m_overlay.IsMade() )
         {
-            m_renderer.Clear();
+            m_overlay.Clear();
             m_stage.MarkDirty();
         }
         return;
     }
-    if ( !m_renderer.IsInitialized() )
-    {
-        if ( !m_stage.IsInitialized() || GUCEF_NULL == m_stage.GetSceneManager() || !m_renderer.Initialize( m_stage.GetSceneManager(), m_stage.GetContentNode() ) )
-            return;
-        // the preview lies inside the model: it is seen through it
-        m_renderer.SetLayerXRayAlpha( (UInt8) PreviewLayer, 0.85f );
-    }
-    m_renderer.SetVisible( true );
-    m_renderer.Render( m_list );
+    m_overlay.Draw( m_list );
     m_stage.MarkDirty();
 }
 

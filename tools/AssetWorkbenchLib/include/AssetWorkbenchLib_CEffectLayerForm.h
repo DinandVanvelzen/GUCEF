@@ -40,10 +40,10 @@
 #define GUCEF_GUI_CPROPERTYINSPECTORFORM_H
 #endif /* GUCEF_GUI_CPROPERTYINSPECTORFORM_H ? */
 
-#ifndef ASSETWORKBENCHLIB_CEFFECTPREVIEW_H
-#include "AssetWorkbenchLib_CEffectPreview.h"
-#define ASSETWORKBENCHLIB_CEFFECTPREVIEW_H
-#endif /* ASSETWORKBENCHLIB_CEFFECTPREVIEW_H ? */
+#ifndef ASSETWORKBENCHLIB_CISTAGEEFFECTPREVIEW_H
+#include "AssetWorkbenchLib_CIStageEffectPreview.h"
+#define ASSETWORKBENCHLIB_CISTAGEEFFECTPREVIEW_H
+#endif /* ASSETWORKBENCHLIB_CISTAGEEFFECTPREVIEW_H ? */
 
 #ifndef ASSETWORKBENCHLIB_MACROS_H
 #include "AssetWorkbenchLib_macros.h"
@@ -76,7 +76,7 @@ class CWorkbenchShell;
  *
  *  The form edits a copy of the definition. Every change is checked with CEffectDefinition::Validate(): a definition that is
  *  not valid is not applied (the problem is the status, the inspector shows the value it had), a valid one goes to the
- *  library of the preview with CEffectPreview::ApplyDefinition() and plays again at once. The property paths are those of
+ *  library of the preview with CIStageEffectPreview::ApplyDefinition() and plays again at once. The property paths are those of
  *  CPropertyInspectorForm: the effect fields are "@id", "@duration" ..., the layer fields "@name", "@size" ... and the fields
  *  of the kind of the layer "<kind>@<member>" ("beam@beamSegments").
  *
@@ -143,7 +143,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CEffectLayerForm : public GUI::CFormEx
     /** A new effect with one particle layer, selected and playing; its id is "new_effect" (a number is added while that id is taken) */
     bool NewEffect( CORE::CString& problem );
 
-    /** Writes the definition to the VFS path (CEffectPreview::SaveDefinition()), also the path of the next Save; false with the reason */
+    /** Writes the definition to the VFS path (CIStageEffectPreview::SaveDefinition()), also the path of the next Save; false with the reason */
     bool Save( const CORE::CString& vfsPath, CORE::CString& problem );
 
     /** The VFS path of the path field: where Save writes */
@@ -200,7 +200,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CEffectLayerForm : public GUI::CFormEx
     private:
 
     CWorkbenchShell& m_shell;
-    CEffectPreview& m_preview;
+    CIStageEffectPreview& m_preview;
     GUI::CPropertyInspectorForm* m_inspector;
     PLUGINGLUE::OGRE::CEffectDefinition m_edit;
     PLUGINGLUE::OGRE::TEffectDefinitionPtr m_basis;     /**< what the preview had when the form last took or applied it */

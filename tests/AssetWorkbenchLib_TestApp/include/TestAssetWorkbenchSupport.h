@@ -25,8 +25,6 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#include <OgreTexture.h>
-
 #ifndef GUCEF_CORE_H
 #include "gucefCORE.h"
 #define GUCEF_CORE_H
@@ -42,10 +40,6 @@
 #define GUCEF_GUI_H
 #endif /* GUCEF_GUI_H ? */
 
-#ifndef GUIDRIVEROGRE_COGREWINDOWCONTEXT_H
-#include "guidriverOgre_COgreWindowContext.h"
-#define GUIDRIVEROGRE_COGREWINDOWCONTEXT_H
-#endif /* GUIDRIVEROGRE_COGREWINDOWCONTEXT_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -53,12 +47,12 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/** Where the Ogre windows of the tests are made */
+/** Where the windows of the tests are made */
 enum ETestWindowMode
 {
     TESTWINDOWMODE_NONE = 0 ,   /**< no windows: GUCEF_TEST_RENDER_GPU=0, or a display server the tests may not use */
     TESTWINDOWMODE_X11      ,   /**< on XWinGL windows of the X server of DISPLAY, when GUCEF_TEST_X11_WINDOWS=1 (Xvfb) */
-    TESTWINDOWMODE_OFFSCREEN,   /**< Ogre's headless EGL surface, without any display server */
+    TESTWINDOWMODE_OFFSCREEN,   /**< the headless EGL surface of the engine, without any display server */
     TESTWINDOWMODE_WIN32        /**< on Win32 windows of the desktop of the session (Windows has no headless surface) */
 };
 
@@ -70,26 +64,44 @@ GUCEF::CORE::CString GetNoWindowReason( void );
 /** The renderer the tests ask for: GUCEF_TEST_OGRE_RENDERER ("OpenGL", "Vulkan"), "OpenGL" without it and always with the headless surface */
 GUCEF::CORE::CString GetTestRenderer( void );
 
+namespace GUCEF { namespace ASSETWORKBENCH { class CIWorkbenchStageBackend; } }
+
 /**
- *  Loads the Ogre support library, the Ogre plugins the workbench needs (render systems, the VFS archive, the image codec, the Assimp
- *  codec and DotScene), the window and GUI drivers, the font plugin and the zip archives of the VFS
+ *  Loads what the host of the application needs: the support library of its rendering line, the plugins that line has, the window
+ *  backend, the GUI driver and the plugins of the VFS and of the data of the workbench (LoadCommonTestPlugins()). False when the
+ *  host cannot be made; every test case that needs it is skipped then
  */
 bool SetUpWorkbenchTests( void );
 
-/** Unloads what SetUpWorkbenchTests() loaded; the Root goes with the support library */
+/** Unloads what SetUpWorkbenchTests() loaded */
 void TearDownWorkbenchTests( void );
 
-/** The first window, kept for all tests: the GL context that Ogre's resources live in belongs to it; NULL when none can be made */
+/** Loads one plugin of the GUI, the VFS or the data (a GUCEF generic plugin) into the plugin group of the tests; false when it is not there */
+bool LoadTestGuiPlugin( const char* moduleName );
+
+/** Unloads the plugin group of LoadTestGuiPlugin() */
+void UnloadTestGuiPlugins( void );
+
+/** The plugins every host loads: the archives of the VFS, the fonts, the JSON and compression codecs, the table codec and the table database of the VFS */
+void LoadCommonTestPlugins( void );
+
+/** The first window, kept for all tests; NULL when none can be made */
 GUCEF::GUI::TWindowContextPtr GetMainTestWindow( void );
 void ReleaseMainTestWindow( void );
-GUCEF::GUIDRIVEROGRE::COgreWindowContext* AsOgreWindow( GUCEF::GUI::TWindowContextPtr window );
 
-namespace GUCEF { namespace ASSETWORKBENCH { class CIWorkbenchStageBackend; } }
+/** The stage backend of the cook target the application is running for: the backend of the main test window */
+GUCEF::ASSETWORKBENCH::CIWorkbenchStageBackend& GetTestBackend( void );
 
-/** The stage backend of the cook target "ogre" that the library registers; the backend of the main test window */
-GUCEF::ASSETWORKBENCH::CIWorkbenchStageBackend& GetOgreTestBackend( void );
+/** The cook target of GetTestBackend() */
+GUCEF::CORE::CString GetTestTarget( void );
 
-/** An ImGuiOgre context in the main window with the font and the theme of the workbench, at the real resolution of the window */
+/**
+ *  Draws one frame of the main test window with the backend of its target and, when 'pixels' is given, reads the picture of the
+ *  whole window back; false when the frame was not drawn
+ */
+bool RenderTestWindowFrame( GUCEF::IMAGE::TPixelMapPtr* pixels = GUCEF_NULL );
+
+/** A GUI context in the main window with the font and the theme of the workbench, at the real resolution of the window */
 GUCEF::GUI::TGuiContextPtr CreateWorkbenchContext( void );
 
 /** The folder of everything the tests write, below the working folder */

@@ -80,7 +80,7 @@ namespace ASSETWORKBENCH {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-class CWorkbenchStage;
+class CIWorkbenchStage;
 
 /**
  *  The shared 3D view of the workbench: one viewport form (GUI::CViewportForm) on the render
@@ -143,7 +143,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchStageView : public CORE::CObserving
     };
     typedef struct SToggleSet TToggleSet;
 
-    CWorkbenchStageView( CWorkbenchStage& stage, COrbitController& controller );
+    CWorkbenchStageView( CIWorkbenchStage& stage, COrbitController& controller );
 
     virtual ~CWorkbenchStageView() GUCEF_VIRTUAL_OVERRIDE;
 
@@ -272,7 +272,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchStageView : public CORE::CObserving
 
     private:
 
-    CWorkbenchStage& m_stage;
+    CIWorkbenchStage& m_stage;
     COrbitController& m_controller;
     GUI::CGUIContext* m_context;
     CIWorkbenchStageBackend* m_backend;

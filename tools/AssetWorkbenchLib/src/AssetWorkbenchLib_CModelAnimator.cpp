@@ -24,7 +24,6 @@
 
 #include <math.h>
 
-#include <Ogre.h>
 
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
@@ -65,21 +64,6 @@
 #include "gucefANIMATION.h"
 #define GUCEF_ANIMATION_H
 #endif /* GUCEF_ANIMATION_H ? */
-
-#ifndef GUCEF_ANIMPLUGIN_OGRE_COGRESKELETONIMPORTER_H
-#include "animpluginOGRE_COgreSkeletonImporter.h"
-#define GUCEF_ANIMPLUGIN_OGRE_COGRESKELETONIMPORTER_H
-#endif /* GUCEF_ANIMPLUGIN_OGRE_COGRESKELETONIMPORTER_H ? */
-
-#ifndef GUCEF_ANIMPLUGIN_OGRE_COGRECLIPIMPORTER_H
-#include "animpluginOGRE_COgreClipImporter.h"
-#define GUCEF_ANIMPLUGIN_OGRE_COGRECLIPIMPORTER_H
-#endif /* GUCEF_ANIMPLUGIN_OGRE_COGRECLIPIMPORTER_H ? */
-
-#ifndef GUCEF_ANIMPLUGIN_OGRE_OGREMATHFUNCTIONS_H
-#include "animpluginOGRE_OgreMathFunctions.h"
-#define GUCEF_ANIMPLUGIN_OGRE_OGREMATHFUNCTIONS_H
-#endif /* GUCEF_ANIMPLUGIN_OGRE_OGREMATHFUNCTIONS_H ? */
 
 #ifndef ASSETCONVERTERLIB_CRIGMAPPINGLOOKUP_H
 #include "AssetConverterLib_CRigMappingLookup.h"
@@ -261,12 +245,12 @@ CModelAnimator::SSource::SSource( void )
 /*-------------------------------------------------------------------------*/
 
 CModelAnimator::CModelAnimator( void )
-    : m_entity( GUCEF_NULL )
+    : m_model( GUCEF_NULL )
     , m_skeleton()
     , m_proposal()
     , m_mapping()
     , m_bindings( GUCEF_NULL )
-    , m_animated()
+    , m_poseBound( false )
     , m_sources()
     , m_libraryClips()
     , m_selected( -1 )
@@ -287,13 +271,9 @@ CModelAnimator::CModelAnimator( void )
     , m_companionPlayers()
     , m_companionBones()
     , m_companionPose()
-    , m_fxPlayer( GUCEF_NULL )
-    , m_sockets()
-    , m_fx()
-    , m_fxTarget( 0 )
+    , m_effects( GUCEF_NULL )
     , m_socketSet()
     , m_clipEvents()
-    , m_socketsOnBones( false )
 {GUCEF_TRACE;
 
     ANIMATION::CSocketSet::CreateHumanoidDefaults( m_socketSet );
@@ -310,24 +290,19 @@ CModelAnimator::~CModelAnimator()
 /*-------------------------------------------------------------------------*/
 
 bool
-CModelAnimator::Attach( Ogre::Entity* entity, CORE::CString& problem )
+CModelAnimator::Attach( CIStageModel& model, CORE::CString& problem )
 {GUCEF_TRACE;
 
     Detach();
-    if ( GUCEF_NULL == entity || !entity->hasSkeleton() || !entity->getMesh() || !entity->getMesh()->getSkeleton() )
+    const ANIMATION::TSkeletonDefinitionPtr imported = model.GetSkeletonDefinition();
+    if ( imported.IsNULL() )
     {
         problem = "the model has no skeleton";
         return false;
     }
-    const Ogre::SkeletonPtr ogreSkeleton = entity->getMesh()->getSkeleton();
-    ANIMATION::CSkeletonDefinition* definition = GUCEF_NEW ANIMATION::CSkeletonDefinition();
-    if ( !ANIMPLUGINOGRE::COgreSkeletonImporter::Import( *ogreSkeleton, *definition, GUCEF_NULL, &problem ) )
-    {
-        GUCEF_DELETE definition;
-        problem = "the skeleton cannot be imported: " + problem;
-        return false;
-    }
-    m_entity = entity;
+    // the animator keeps a definition of its own: the model hands out the one it holds
+    ANIMATION::CSkeletonDefinition* definition = GUCEF_NEW ANIMATION::CSkeletonDefinition( *imported );
+    m_model = &model;
     m_skeleton = Share( definition );
     ++m_attachSerial;
     m_pose.Reserve( definition->GetBoneCount() );
@@ -359,8 +334,9 @@ CModelAnimator::Detach( void )
     // the target goes from the player before the sockets and the bones it reads
     UnbindEffects();
     Unbind();
-    if ( m_animated.IsBound() )
-        m_animated.Unbind( true );
+    if ( m_poseBound && GUCEF_NULL != m_model )
+        m_model->UnbindPose( true );
+    m_poseBound = false;
     m_selected = -1;
     m_sources.clear();
     m_libraryClips.clear();
@@ -372,7 +348,7 @@ CModelAnimator::Detach( void )
     GUCEF_DELETE m_bindings;
     m_bindings = GUCEF_NULL;
     m_skeleton = ANIMATION::TSkeletonDefinitionPtr();
-    m_entity = GUCEF_NULL;
+    m_model = GUCEF_NULL;
     m_layerClip.Clear();
     m_eventLog.clear();
 }
@@ -383,7 +359,7 @@ bool
 CModelAnimator::IsAttached( void ) const
 {GUCEF_TRACE;
 
-    return GUCEF_NULL != m_entity;
+    return GUCEF_NULL != m_model;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -503,29 +479,23 @@ CModelAnimator::ListSources( void )
 {GUCEF_TRACE;
 
     m_sources.clear();
-    if ( GUCEF_NULL == m_entity || m_skeleton.IsNULL() )
+    if ( GUCEF_NULL == m_model || m_skeleton.IsNULL() )
         return;
 
     // the animations of the model itself, as clips of its skeleton
-    const Ogre::SkeletonPtr ogreSkeleton = m_entity->getMesh()->getSkeleton();
-    for ( unsigned short a=0; a<ogreSkeleton->getNumAnimations(); ++a )
+    TClipPtrVector modelClips;
+    CORE::CString::StringVector modelClipNames;
+    CORE::CString importProblem;
+    m_model->ImportClips( modelClips, modelClipNames, importProblem );
+    for ( size_t a=0; a<modelClips.size() && a<modelClipNames.size(); ++a )
     {
-        const Ogre::Animation* animation = ogreSkeleton->getAnimation( a );
-        ANIMATION::CAnimationClip* clip = GUCEF_NEW ANIMATION::CAnimationClip();
-        CORE::CString problem;
-        if ( !ANIMPLUGINOGRE::COgreClipImporter::Import( *animation, *ogreSkeleton, *clip, m_skeleton.GetPointerAlways(), GUCEF_NULL, 0.0f, &problem ) )
-        {
-            GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CModelAnimator: The animation " << animation->getName() << " cannot be played: " << problem );
-            GUCEF_DELETE clip;
-            continue;
-        }
         SSource source;
-        source.name = animation->getName();
+        source.name = modelClipNames[ a ];
         source.kind = SOURCEKIND_MODEL_CLIP;
         source.description = "an animation of the model, played through gucefANIMATION";
-        source.lengthInMs = (UInt32) ( clip->GetInfo().duration * 1000.0f + 0.5f );
+        source.lengthInMs = (UInt32) ( modelClips[ a ]->GetInfo().duration * 1000.0f + 0.5f );
         source.loops = true;
-        source.clip = Share( clip );
+        source.clip = modelClips[ a ];
         m_sources.push_back( source );
     }
 
@@ -862,13 +832,14 @@ bool
 CModelAnimator::Select( Int32 index, CORE::CString& problem )
 {GUCEF_TRACE;
 
-    if ( GUCEF_NULL == m_entity || index >= (Int32) m_sources.size() )
+    if ( GUCEF_NULL == m_model || index >= (Int32) m_sources.size() )
     {
-        problem = GUCEF_NULL == m_entity ? "no model with a skeleton is shown" : "there is no such animation";
+        problem = GUCEF_NULL == m_model ? "no model with a skeleton is shown" : "there is no such animation";
         return false;
     }
     // the effects of the clip events of what played end with it
-    m_fx.OnClipEnded( -1, false );
+    if ( GUCEF_NULL != m_model )
+        m_model->GetSocketAttachment().OnClipEnded( -1, false );
     Unbind();
     m_eventLog.clear();
     if ( index < 0 )
@@ -877,13 +848,11 @@ CModelAnimator::Select( Int32 index, CORE::CString& problem )
         m_selected = -1;
         return true;
     }
-    if ( !m_animated.IsBound() )
+    if ( !m_poseBound )
     {
-        if ( !m_animated.Bind( m_entity, m_skeleton ) )
-        {
-            problem = "the skeleton of the model cannot be driven";
+        if ( !m_model->BindPose( problem ) )
             return false;
-        }
+        m_poseBound = true;
         // the sockets follow the bones from now on
         BindEffects();
     }
@@ -980,14 +949,11 @@ CModelAnimator::BindSelected( CORE::CString& problem )
             continue;
         Float32 height = 1.0f;
         Float32 forward = 1.0f;
-        if ( GUCEF_NULL != m_entity && m_entity->getMesh() )
+        GEOMETRY::CTAxisAlignedBox3D< Float32 > box;
+        if ( GUCEF_NULL != m_model && m_model->GetGeometryBounds( box, GUCEF_NULL, GUCEF_NULL ) )
         {
-            const Ogre::AxisAlignedBox& box = m_entity->getMesh()->getBounds();
-            if ( box.isFinite() )
-            {
-                height = box.getMaximum().y * 0.85f;
-                forward = box.getSize().length() * 0.6f;
-            }
+            height = box.max.y * 0.85f;
+            forward = ( box.max - box.min ).GetLength() * 0.6f;
         }
         parameters.SetVector3( p, 0.0f, height, forward );
     }
@@ -1003,7 +969,7 @@ CModelAnimator::AddLibraryClip( const CORE::CString& origin, const ANIMATION::TA
 {GUCEF_TRACE;
 
     index = -1;
-    if ( clip.IsNULL() || GUCEF_NULL == m_entity )
+    if ( clip.IsNULL() || GUCEF_NULL == m_model )
     {
         problem = clip.IsNULL() ? "no clip" : "no model with a skeleton is shown";
         return false;
@@ -1123,7 +1089,7 @@ CModelAnimator::SetAssetClips( const TSourceVector& clips )
     if ( clips.empty() && m_assetClips.empty() )
         return;
     m_assetClips = clips;
-    if ( GUCEF_NULL == m_entity || m_skeleton.IsNULL() )
+    if ( GUCEF_NULL == m_model || m_skeleton.IsNULL() )
         return;
     const CORE::CString selected = m_selected >= 0 && m_selected < (Int32) m_sources.size() ? m_sources[ m_selected ].name : CORE::CString::Empty;
     const Float64 time = m_time;
@@ -1141,8 +1107,11 @@ CModelAnimator::SetAssetClips( const TSourceVector& clips )
             SetTime( time, false );
         return;
     }
-    if ( !selected.IsNULLOrEmpty() && m_animated.IsBound() )
-        m_animated.Unbind( true );
+    if ( !selected.IsNULLOrEmpty() && m_poseBound )
+    {
+        m_model->UnbindPose( true );
+        m_poseBound = false;
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1152,7 +1121,7 @@ CModelAnimator::SetAuthoredClip( const ANIMATION::TAnimationClipPtr& clip, Int32
 {GUCEF_TRACE;
 
     index = -1;
-    if ( clip.IsNULL() || GUCEF_NULL == m_entity )
+    if ( clip.IsNULL() || GUCEF_NULL == m_model )
     {
         problem = clip.IsNULL() ? "no clip" : "no model with a skeleton is shown";
         return false;
@@ -1244,19 +1213,17 @@ bool
 CModelAnimator::ReadDisplayedPose( ANIMATION::CPose& pose ) const
 {GUCEF_TRACE;
 
-    if ( GUCEF_NULL == m_entity || m_skeleton.IsNULL() || GUCEF_NULL == m_entity->getSkeleton() )
+    if ( GUCEF_NULL == m_model || m_skeleton.IsNULL() )
         return false;
-    Ogre::SkeletonInstance* skeleton = m_entity->getSkeleton();
     m_skeleton->GetBindPose( pose );
     for ( UInt32 b=0; b<m_skeleton->GetBoneCount(); ++b )
     {
-        const CORE::CString& name = m_skeleton->GetBone( b ).name;
-        if ( !skeleton->hasBone( name.STL_String() ) )
+        MATH::CTTransform3D< Float32 > joint;
+        if ( !m_model->GetJointTransform( b, STAGEJOINTSPACE_POSED_LOCAL, joint ) )
             continue;
-        const Ogre::Bone* bone = skeleton->getBone( name.STL_String() );
-        pose.SetRotation( b, ANIMPLUGINOGRE::ToMathQuaternion( bone->getOrientation() ) );
-        pose.SetTranslation( b, ANIMPLUGINOGRE::ToMathVector( bone->getPosition() ) );
-        pose.SetScale( b, ANIMPLUGINOGRE::ToMathVector( bone->getScale() ) );
+        pose.SetRotation( b, joint.rotation );
+        pose.SetTranslation( b, joint.position );
+        pose.SetScale( b, joint.scale );
     }
     return true;
 }
@@ -1267,7 +1234,7 @@ void
 CModelAnimator::SetTime( Float64 seconds, bool continuous )
 {GUCEF_TRACE;
 
-    if ( m_selected < 0 || m_selected >= (Int32) m_sources.size() || !m_animated.IsBound() )
+    if ( m_selected < 0 || m_selected >= (Int32) m_sources.size() || !m_poseBound )
         return;
     const SSource& source = m_sources[ m_selected ];
     bool stepped = false;       // a graph ran on from the time before: its event buffer holds the events of this step
@@ -1339,10 +1306,9 @@ void
 CModelAnimator::Apply( void )
 {GUCEF_TRACE;
 
-    m_animated.ApplyPose( m_pose );
+    m_model->ApplyPose( m_pose );
     // the sockets of the effects follow the same pose (the player places the effects on its next update)
-    if ( m_socketsOnBones && m_sockets.IsBound() )
-        m_sockets.UpdatePose( m_pose );
+    m_model->GetSocketAttachment().UpdatePose( m_pose );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1598,7 +1564,7 @@ CORE::CString
 CModelAnimator::DescribeState( void ) const
 {GUCEF_TRACE;
 
-    if ( GUCEF_NULL == m_entity )
+    if ( GUCEF_NULL == m_model )
         return "no skeleton";
     CORE::CString text = CORE::UInt32ToString( (UInt32) m_sources.size() ) + " animations; mapping " + DescribeMapping() + "; ";
     if ( m_selected < 0 )
@@ -1623,37 +1589,36 @@ CModelAnimator::DescribeState( void ) const
 /*-------------------------------------------------------------------------*/
 
 void
-CModelAnimator::SetEffectPlayer( PLUGINGLUE::OGRE::CEffectPlayer* player )
+CModelAnimator::SetEffects( CIStageEffectPreview* effects )
 {GUCEF_TRACE;
 
-    if ( player == m_fxPlayer )
+    if ( effects == m_effects )
         return;
     UnbindEffects();
-    m_fxPlayer = player;
-    m_fx.SetPlayer( player );
+    m_effects = effects;
     BindEffects();
     // the events of the clip up to the time it shows play their effects at once
-    if ( GUCEF_NULL != m_fxPlayer && 0 != m_fxTarget && m_hasTime && m_player.IsBound() &&
+    if ( GUCEF_NULL != m_model && m_model->GetSocketAttachment().HasEffectTarget() && m_hasTime && m_player.IsBound() &&
          m_selected >= 0 && m_selected < (Int32) m_sources.size() && !m_sources[ m_selected ].clip.IsNULL() )
-        m_fx.SeekTo( *m_sources[ m_selected ].clip, (Float32) m_player.GetPositionAt( m_time ) );
+        m_model->GetSocketAttachment().SeekEffects( *m_sources[ m_selected ].clip, (Float32) m_player.GetPositionAt( m_time ) );
 }
 
 /*-------------------------------------------------------------------------*/
 
-PLUGINGLUE::OGRE::CEffectPlayer*
-CModelAnimator::GetEffectPlayer( void ) const
+CIStageEffectPreview*
+CModelAnimator::GetEffects( void ) const
 {GUCEF_TRACE;
 
-    return m_fxPlayer;
+    return m_effects;
 }
 
 /*-------------------------------------------------------------------------*/
 
-PLUGINGLUE::OGRE::TEffectTargetId
+UInt32
 CModelAnimator::GetEffectTarget( void ) const
 {GUCEF_TRACE;
 
-    return m_fxTarget;
+    return GUCEF_NULL != m_model ? m_model->GetSocketAttachment().GetEffectTarget() : 0;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1677,11 +1642,11 @@ CModelAnimator::GetSocketSet( void ) const
 
 /*-------------------------------------------------------------------------*/
 
-const ANIMPLUGINOGRE::COgreSocketAttacher&
-CModelAnimator::GetSocketAttacher( void ) const
+const CIStageSocketAttachment&
+CModelAnimator::GetSocketAttachment( void ) const
 {GUCEF_TRACE;
 
-    return m_sockets;
+    return m_model->GetSocketAttachment();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1690,37 +1655,13 @@ void
 CModelAnimator::BindEffects( void )
 {GUCEF_TRACE;
 
-    if ( GUCEF_NULL == m_fxPlayer || !m_fxPlayer->IsInitialized() || GUCEF_NULL == m_entity || GUCEF_NULL == m_entity->getParentSceneNode() )
+    if ( GUCEF_NULL == m_model )
         return;
-
     // the sockets on the bones while the skeleton is driven, else those on the model origin
-    m_sockets.Unbind();
-    m_socketsOnBones = false;
-    bool bound = false;
-    if ( m_animated.IsBound() )
-    {
-        bound = m_sockets.Bind( m_animated, m_socketSet, m_mapping.GetPointer(), 0.0f );
-        m_socketsOnBones = bound;
-        if ( bound && m_hasTime && !m_skeleton.IsNULL() && m_pose.GetBoneCount() == m_skeleton->GetBoneCount() )
-            m_sockets.UpdatePose( m_pose );
-    }
-    if ( !bound )
-        bound = m_sockets.BindStatic( *m_entity, m_socketSet, 0.0f );
-
-    PLUGINGLUE::OGRE::CEffectTarget target;
-    if ( bound )
-        target = m_sockets.MakeTarget();
-    else
-    {
-        target = PLUGINGLUE::OGRE::CEffectTarget( m_entity->getParentSceneNode(), m_entity->getBoundingRadius() > 0.0f ? m_entity->getBoundingRadius() : 1.0f );
-        target.entities.push_back( m_entity );
-    }
-    if ( 0 != m_fxTarget && m_fxPlayer->IsTarget( m_fxTarget ) )
-        m_fxPlayer->UpdateTarget( m_fxTarget, target );
-    else
-        m_fxTarget = m_fxPlayer->RegisterTarget( target );
-    m_fx.SetPlayer( m_fxPlayer );
-    m_fx.SetTarget( m_fxTarget );
+    CIStageSocketAttachment& attachment = m_model->GetSocketAttachment();
+    attachment.SetEffects( m_effects );
+    const bool poseKnown = m_poseBound && m_hasTime && !m_skeleton.IsNULL() && m_pose.GetBoneCount() == m_skeleton->GetBoneCount();
+    attachment.Bind( m_socketSet, m_mapping.GetPointer(), m_poseBound, poseKnown ? &m_pose : GUCEF_NULL );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1729,13 +1670,8 @@ void
 CModelAnimator::UnbindEffects( void )
 {GUCEF_TRACE;
 
-    m_fx.Reset( true );
-    if ( GUCEF_NULL != m_fxPlayer && 0 != m_fxTarget )
-        m_fxPlayer->ReleaseTarget( m_fxTarget );
-    m_fxTarget = 0;
-    m_fx.SetTarget( 0 );
-    m_sockets.Unbind();
-    m_socketsOnBones = false;
+    if ( GUCEF_NULL != m_model )
+        m_model->GetSocketAttachment().Unbind();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1745,13 +1681,12 @@ CModelAnimator::UnbindAnimated( void )
 {GUCEF_TRACE;
 
     // the sockets read the bound skeleton: they go first, and come back on the model origin
-    if ( m_socketsOnBones )
+    m_model->GetSocketAttachment().UnbindBoneSockets();
+    if ( m_poseBound )
     {
-        m_sockets.Unbind();
-        m_socketsOnBones = false;
+        m_model->UnbindPose( true );
+        m_poseBound = false;
     }
-    if ( m_animated.IsBound() )
-        m_animated.Unbind( true );
     BindEffects();
 }
 
@@ -1761,8 +1696,9 @@ void
 CModelAnimator::FeedEffects( Float64 seconds, bool continuous )
 {GUCEF_TRACE;
 
-    if ( GUCEF_NULL == m_fxPlayer || 0 == m_fxTarget || m_selected < 0 || m_selected >= (Int32) m_sources.size() )
+    if ( GUCEF_NULL == m_model || !m_model->GetSocketAttachment().HasEffectTarget() || m_selected < 0 || m_selected >= (Int32) m_sources.size() )
         return;
+    CIStageSocketAttachment& attachment = m_model->GetSocketAttachment();
     const SSource& source = m_sources[ m_selected ];
     if ( m_player.IsBound() && !source.clip.IsNULL() )
     {
@@ -1771,7 +1707,7 @@ CModelAnimator::FeedEffects( Float64 seconds, bool continuous )
         if ( !continuous || !m_hasTime )
         {
             // a scrub, a step or a pause: the effects of the events up to the time, at their ages
-            m_fx.SeekTo( clip, clipTime );
+            attachment.SeekEffects( clip, clipTime );
             return;
         }
         // the events of the step (m_time, seconds], across the loop of the clip in the order they are passed
@@ -1795,16 +1731,16 @@ CModelAnimator::FeedEffects( Float64 seconds, bool continuous )
                     m_clipEvents.AddEvent( clip, e, 1.0f, 0 );
         }
         if ( m_clipEvents.GetCount() > 0 )
-            m_fx.Consume( m_clipEvents, clipTime );
+            attachment.ConsumeEffects( m_clipEvents, clipTime );
         return;
     }
     if ( m_graph.IsInstantiated() )
     {
         // a graph runs on: the events its update collected; a jump forgets what its clips started
         if ( continuous )
-            m_fx.Consume( m_graph.GetEventBuffer(), (Float32) seconds );
+            attachment.ConsumeEffects( m_graph.GetEventBuffer(), (Float32) seconds );
         else
-            m_fx.Reset( true );
+            attachment.ResetEffects( true );
     }
 }
 

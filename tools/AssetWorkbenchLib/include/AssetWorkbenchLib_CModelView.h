@@ -70,10 +70,10 @@
 #define ASSETWORKBENCHLIB_CMESHINSPECTOR_H
 #endif /* ASSETWORKBENCHLIB_CMESHINSPECTOR_H ? */
 
-#ifndef ASSETWORKBENCHLIB_COGRESKINWEIGHTDISPLAY_H
-#include "AssetWorkbenchLib_COgreSkinWeightDisplay.h"
-#define ASSETWORKBENCHLIB_COGRESKINWEIGHTDISPLAY_H
-#endif /* ASSETWORKBENCHLIB_COGRESKINWEIGHTDISPLAY_H ? */
+#ifndef ASSETWORKBENCHLIB_CISTAGEMODEL_H
+#include "AssetWorkbenchLib_CIStageModel.h"
+#define ASSETWORKBENCHLIB_CISTAGEMODEL_H
+#endif /* ASSETWORKBENCHLIB_CISTAGEMODEL_H ? */
 
 #ifndef ASSETWORKBENCHLIB_CSKELETONOVERLAY_H
 #include "AssetWorkbenchLib_CSkeletonOverlay.h"
@@ -85,26 +85,16 @@
 #define ASSETWORKBENCHLIB_CMODELANIMATOR_H
 #endif /* ASSETWORKBENCHLIB_CMODELANIMATOR_H ? */
 
-#ifndef GUCEF_ANIMPLUGIN_OGRE_COGREMORPHWEIGHTAPPLIER_H
-#include "animpluginOGRE_COgreMorphWeightApplier.h"
-#define GUCEF_ANIMPLUGIN_OGRE_COGREMORPHWEIGHTAPPLIER_H
-#endif /* GUCEF_ANIMPLUGIN_OGRE_COGREMORPHWEIGHTAPPLIER_H ? */
-
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-namespace Ogre {
-class Entity;
-}
-
 namespace GUCEF {
 namespace ASSETWORKBENCH {
 
-class CWorkbenchStage;
-class COgreStageModel;
+class CIWorkbenchStage;
 class CRigSelection;
 
 /*-------------------------------------------------------------------------//
@@ -120,11 +110,11 @@ class CRigSelection;
  *    - display modes: shaded, wireframe (the polygon mode of the camera), normals and tangents (the vectors drawn as lines over
  *      the shaded model), UV checker (a checkerboard material on every sub mesh), vertex colours (an unlit material that shows
  *      the colours of the vertices), and for a skinned model bone weights (a heat map of the selected joints) and dominant bone;
- *      the skin weights are shown by a COgreSkinWeightDisplay that stands in for the entity and can change them (weight painting);
+ *      the skin weights are shown by the skin weight display of the model, which stands in for it and can change them (weight painting);
  *    - the bounding box and the bones of the skeleton as lines;
  *    - the animation of the skeleton through gucefANIMATION (CModelAnimator): its own clips, procedural motion, graphs and
  *      retargeted clips, played by time (SetClipTime());
- *    - the weights of the morph targets (the poses of the mesh) through a COgreMorphWeightApplier: the pose animations of a model
+ *    - the weights of the morph targets (the poses of the mesh) through the morph weights of the model: the pose animations of a model
  *      without a skeleton are its clips, the scalar tracks of the clip of an asset play on a model with one, and the weights can
  *      be set by hand (SetMorphWeight());
  *    - the level of detail: automatic by distance, or one level forced, and the distance and level of this frame;
@@ -180,9 +170,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CModelView
 
     /**
      *  The stage must outlive the view. The view makes its model with CIWorkbenchStage::CreateModel() and gives it back when it goes;
-     *  the animation, the skeleton overlay and the morph weights are driven on the Ogre objects of that model (COgreStageModel)
+     *  the animation, the skeleton overlay and the morph weights are driven on that model (CIStageModel)
      */
-    explicit CModelView( CWorkbenchStage& stage );
+    explicit CModelView( CIWorkbenchStage& stage );
 
     ~CModelView();
 
@@ -219,8 +209,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CModelView
     CIStageModel& GetStageModel( void );
     const CIStageModel& GetStageModel( void ) const;
 
-    /** The entity of Ogre that is shown; for what is still driven on it directly (the joint and weight tools, the sockets, the tests) */
-    Ogre::Entity* GetEntity( void ) const;
+    /** Counts the models that were loaded: what an owner of a view of the model compares to know that it shows another one */
+    UInt32 GetLoadSerial( void ) const;
+
     const SMeshStatistics& GetStatistics( void ) const;
     const CORE::CString& GetMeshName( void ) const;
     /** The resource group of Ogre the mesh was loaded from */
@@ -248,8 +239,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CModelView
      *  were changed in it stay shown in every display mode); false with the reason for a model without skin weights
      */
     bool EnsureWeightDisplay( CORE::CString& problem );
-    COgreSkinWeightDisplay& GetWeightDisplay( void );
-    const COgreSkinWeightDisplay& GetWeightDisplay( void ) const;
+    CIStageSkinWeightDisplay& GetWeightDisplay( void );
+    const CIStageSkinWeightDisplay& GetWeightDisplay( void ) const;
 
     /** The joints the heat map shows instead of the selected ones (the bone that is painted); empty: the selected ones again */
     void SetHeatBones( const CORE::CString::StringVector& names );
@@ -363,8 +354,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CModelView
      *  Morph targets
      */
 
-    /** What drives the weights of the morph targets of the entity; attached while a model with poses is loaded */
-    const ANIMPLUGINOGRE::COgreMorphWeightApplier& GetMorphApplier( void ) const;
+    /** What drives the weights of the morph targets of the model; attached while a model with poses is loaded */
+    const CIStageMorphWeights& GetMorphApplier( void ) const;
 
     /** Whether the model has morph targets (poses) that can be weighted */
     bool HasMorphWeights( void ) const;
@@ -435,9 +426,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CModelView
 
     private:
 
-    CWorkbenchStage& m_stage;
+    CIWorkbenchStage& m_stage;
     CIStageModel* m_model;
-    COgreStageModel* m_ogreModel;                   /**< the same object: for the animation, the morph weights and the skeleton overlay that are driven on the Ogre objects */
+    UInt32 m_loadSerial;                            /**< the number of models loaded */
     CORE::CString m_meshName;
     CORE::CString m_groupName;
     SMeshStatistics m_statistics;
@@ -452,7 +443,6 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CModelView
     Int32 m_selectedClip;
     TClipVector m_clips;
     CModelAnimator m_animator;
-    ANIMPLUGINOGRE::COgreMorphWeightApplier m_morph;
     bool m_morphClips;                              /**< the clips are the pose animations of the mesh */
     bool m_morphDriven;                             /**< the weights shown are those of the selected clip */
     CORE::CString::StringVector m_morphNames;       /**< scratch for the weights of the scalar tracks of a clip */

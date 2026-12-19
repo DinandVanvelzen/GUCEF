@@ -74,10 +74,15 @@
 #define GUCEF_VFS_CVFSGLOBAL_H
 #endif /* GUCEF_VFS_CVFSGLOBAL_H ? */
 
-#ifndef ASSETWORKBENCHLIB_COGRESTAGEIMAGEDECODER_H
-#include "AssetWorkbenchLib_COgreStageImageDecoder.h"
-#define ASSETWORKBENCHLIB_COGRESTAGEIMAGEDECODER_H
-#endif /* ASSETWORKBENCHLIB_COGRESTAGEIMAGEDECODER_H ? */
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHGLOBAL_H
+#include "AssetWorkbenchLib_CWorkbenchGlobal.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHGLOBAL_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHGLOBAL_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CISTAGEIMAGEDECODER_H
+#include "AssetWorkbenchLib_CIStageImageDecoder.h"
+#define ASSETWORKBENCHLIB_CISTAGEIMAGEDECODER_H
+#endif /* ASSETWORKBENCHLIB_CISTAGEIMAGEDECODER_H ? */
 
 #ifndef ASSETWORKBENCHLIB_CBLOCKDECODER_H
 #include "AssetWorkbenchLib_CBlockDecoder.h"
@@ -130,7 +135,7 @@ bool
 CWorkbenchImageReader::ReadPixelMap( const CORE::CString& vfsPath, IMAGE::TPixelMapPtr& rgba, CORE::CString& problem )
 {GUCEF_TRACE;
 
-    return ReadPixelMap( COgreStageImageDecoder::GetDefault(), vfsPath, rgba, problem );
+    return ReadPixelMap( CWorkbenchGlobal::GetDefaultImageDecoder(), vfsPath, rgba, problem );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -269,7 +274,7 @@ bool
 CWorkbenchImageReader::ReadPixelMapOfPath( const CORE::CString& path, IMAGE::TPixelMapPtr& rgba, CORE::CString& problem )
 {GUCEF_TRACE;
 
-    return ReadPixelMapOfPath( COgreStageImageDecoder::GetDefault(), path, rgba, problem );
+    return ReadPixelMapOfPath( CWorkbenchGlobal::GetDefaultImageDecoder(), path, rgba, problem );
 }
 
 /*-------------------------------------------------------------------------*/

@@ -63,6 +63,7 @@ const CORE::CString CBulkConversionSettings::ScopePack = "pack";
 const CORE::CString CBulkConversionSettings::ScopeGroup = "group";
 const CORE::CString CBulkConversionSettings::ScopeSavedSearch = "savedSearch";
 const CORE::CString CBulkConversionSettings::OgreTargetName = "gucef-ogre3d";
+const CORE::CString CBulkConversionSettings::OgreNextTargetName = "gucef-ogrenext";
 
 /*-------------------------------------------------------------------------*/
 
@@ -77,6 +78,7 @@ CBulkConversionSettings::CBulkConversionSettings( void )
     , assets()
     , intermediate( true )
     , ogreRuntime( true )
+    , ogrenextRuntime( false )
     , cookProfile()
     , force( false )
     , validateOnly( false )
@@ -138,10 +140,10 @@ CBulkConversionSettings::IsValid( CORE::CString& reason ) const
     if ( ( ScopeSelection == scopeKind || ScopeGroup == scopeKind ) && assets.empty() )
         reason = "The " + scopeKind + " has no assets";
     else
-    if ( !validateOnly && !cookOnly && !intermediate && !ogreRuntime )
+    if ( !validateOnly && !cookOnly && !intermediate && !ogreRuntime && !ogrenextRuntime )
         reason = "Choose at least one target";
     else
-    if ( cookOnly && !ogreRuntime )
+    if ( cookOnly && !ogreRuntime && !ogrenextRuntime )
         reason = "Cooking only needs the runtime files as a target";
     if ( reason.IsNULLOrEmpty() && validateOnly && cookOnly )
         reason = "Validate only and cook only exclude each other";
@@ -205,6 +207,8 @@ CBulkConversionSettings::MakeRequest( const CORE::CString& pack, const CORE::CSt
     {
         if ( ogreRuntime )
             request.cookTargets.push_back( OgreTargetName );
+        if ( ogrenextRuntime )
+            request.cookTargets.push_back( OgreNextTargetName );
         if ( !cookProfile.IsNULLOrEmpty() )
             request.profiles.push_back( cookProfile );
     }
@@ -212,7 +216,7 @@ CBulkConversionSettings::MakeRequest( const CORE::CString& pack, const CORE::CSt
         request.reimport = force;
     else
         request.force = false;
-    if ( !validateOnly && !cookOnly && !ogreRuntime )
+    if ( !validateOnly && !cookOnly && !ogreRuntime && !ogrenextRuntime )
         request.arguments.SetAttribute( "noCook", true );
     if ( analyse )
         request.arguments.SetAttribute( "analyse", true );
@@ -247,6 +251,8 @@ CBulkConversionSettings::Describe( void ) const
             targets += "intermediate";
         if ( ogreRuntime )
             targets += ( targets.IsNULLOrEmpty() ? "" : " and " ) + CORE::CString( "Ogre runtime files" );
+        if ( ogrenextRuntime )
+            targets += ( targets.IsNULLOrEmpty() ? "" : " and " ) + CORE::CString( "OgreNext runtime files" );
         if ( !cookProfile.IsNULLOrEmpty() )
             targets += " (profile " + cookProfile + ")";
     }
@@ -269,6 +275,7 @@ CBulkConversionSettings::Serialize( CORE::CDataNode& domRootNode, const CORE::CD
     success = domRootNode.SetValuesOfChildByName( "assets", assets ) && success;
     success = domRootNode.SetAttribute( "intermediate", intermediate ) && success;
     success = domRootNode.SetAttribute( "ogreRuntime", ogreRuntime ) && success;
+    success = domRootNode.SetAttribute( "ogrenextRuntime", ogrenextRuntime ) && success;
     success = domRootNode.SetAttribute( "cookProfile", cookProfile ) && success;
     success = domRootNode.SetAttribute( "force", force ) && success;
     success = domRootNode.SetAttribute( "validateOnly", validateOnly ) && success;
@@ -294,6 +301,7 @@ CBulkConversionSettings::Deserialize( const CORE::CDataNode& domRootNode, const 
     domRootNode.GetValuesOfChildByName( "assets", assets );
     intermediate = domRootNode.GetAttributeValueOrChildValueByName( "intermediate" ).AsBool( intermediate, true );
     ogreRuntime = domRootNode.GetAttributeValueOrChildValueByName( "ogreRuntime" ).AsBool( ogreRuntime, true );
+    ogrenextRuntime = domRootNode.GetAttributeValueOrChildValueByName( "ogrenextRuntime" ).AsBool( ogrenextRuntime, true );
     cookProfile = domRootNode.GetAttributeValueOrChildValueByName( "cookProfile" ).AsString( cookProfile );
     force = domRootNode.GetAttributeValueOrChildValueByName( "force" ).AsBool( force, true );
     validateOnly = domRootNode.GetAttributeValueOrChildValueByName( "validateOnly" ).AsBool( validateOnly, true );

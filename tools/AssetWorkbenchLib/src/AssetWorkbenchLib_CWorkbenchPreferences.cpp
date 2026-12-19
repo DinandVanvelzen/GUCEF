@@ -53,6 +53,7 @@ const CORE::CString CWorkbenchPreferences::OpenPacksInResourceViewName = "OpenPa
 const CORE::CString CWorkbenchPreferences::ResourceViewShownName = "ResourceViewShown";
 const CORE::CString CWorkbenchPreferences::AutomaticThumbnailsName = "AutomaticThumbnails";
 const CORE::CString CWorkbenchPreferences::PreferCookedOutputName = "PreferCookedOutput";
+const CORE::CString CWorkbenchPreferences::CookTargetsName = "CookTargets";
 const CORE::CString CWorkbenchPreferences::PackPresentationsName = "PackPresentations";
 const CORE::CString CWorkbenchPreferences::BulkTemplatesName = "BulkTemplates";
 const CORE::CString CWorkbenchPreferences::MaxSceneSecondsName = "MaxSceneSeconds";
@@ -80,6 +81,7 @@ CWorkbenchPreferences::CWorkbenchPreferences( void )
     , maxSceneSeconds( DefaultMaxSceneSeconds )
     , automaticThumbnails( true )
     , preferCookedOutput( true )
+    , cookTargets()
     , openPacksInResourceView( true )
     , resourceViewShown( false )
     , remoteEndpoint( DefaultRemoteEndpoint )
@@ -387,6 +389,8 @@ CWorkbenchPreferences::Save( CORE::CDataNode& section ) const
     section.SetAttribute( ResourceViewShownName, resourceViewShown );
     section.SetAttribute( AutomaticThumbnailsName, automaticThumbnails );
     section.SetAttribute( PreferCookedOutputName, preferCookedOutput );
+    section.DelChild( CookTargetsName );
+    section.SetValuesOfChildByName( CookTargetsName, cookTargets );
     section.SetAttribute( MaxSceneSecondsName, maxSceneSeconds );
     section.SetAttribute( RemoteEndpointName, remoteEndpoint );
     section.SetAttribute( RemotePairingPortName, remotePairingPort );
@@ -427,6 +431,8 @@ CWorkbenchPreferences::Load( const CORE::CDataNode& section )
     resourceViewShown = section.GetAttributeValueOrChildValueByName( ResourceViewShownName ).AsBool( false, true );
     automaticThumbnails = section.GetAttributeValueOrChildValueByName( AutomaticThumbnailsName ).AsBool( true, true );
     preferCookedOutput = section.GetAttributeValueOrChildValueByName( PreferCookedOutputName ).AsBool( true, true );
+    cookTargets.clear();
+    section.GetValuesOfChildByName( CookTargetsName, cookTargets );
     maxSceneSeconds = section.GetAttributeValueOrChildValueByName( MaxSceneSecondsName ).AsUInt32( DefaultMaxSceneSeconds, true );
     remoteEndpoint = section.GetAttributeValueOrChildValueByName( RemoteEndpointName ).AsString( DefaultRemoteEndpoint, true );
     remotePairingPort = section.GetAttributeValueOrChildValueByName( RemotePairingPortName ).AsUInt32( DefaultRemotePairingPort, true );

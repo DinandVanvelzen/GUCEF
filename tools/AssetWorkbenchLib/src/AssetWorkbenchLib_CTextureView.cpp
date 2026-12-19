@@ -52,10 +52,15 @@
 #define ASSETWORKBENCHLIB_CWORKBENCHIMAGEREADER_H
 #endif /* ASSETWORKBENCHLIB_CWORKBENCHIMAGEREADER_H ? */
 
-#ifndef ASSETWORKBENCHLIB_COGRESTAGEIMAGEDECODER_H
-#include "AssetWorkbenchLib_COgreStageImageDecoder.h"
-#define ASSETWORKBENCHLIB_COGRESTAGEIMAGEDECODER_H
-#endif /* ASSETWORKBENCHLIB_COGRESTAGEIMAGEDECODER_H ? */
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHGLOBAL_H
+#include "AssetWorkbenchLib_CWorkbenchGlobal.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHGLOBAL_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHGLOBAL_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CISTAGEIMAGEDECODER_H
+#include "AssetWorkbenchLib_CIStageImageDecoder.h"
+#define ASSETWORKBENCHLIB_CISTAGEIMAGEDECODER_H
+#endif /* ASSETWORKBENCHLIB_CISTAGEIMAGEDECODER_H ? */
 
 #include "AssetWorkbenchLib_CTextureView.h"
 
@@ -182,7 +187,7 @@ bool
 CTextureView::Load( const CORE::CString& vfsPath )
 {GUCEF_TRACE;
 
-    return Load( COgreStageImageDecoder::GetDefault(), vfsPath );
+    return Load( CWorkbenchGlobal::GetDefaultImageDecoder(), vfsPath );
 }
 
 /*-------------------------------------------------------------------------*/

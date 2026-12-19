@@ -51,7 +51,7 @@ namespace ASSETWORKBENCH {
 //-------------------------------------------------------------------------*/
 
 /**
- *  How the surface of a CWorkbenchStage is divided into views: a list of cells, each a rectangle of the surface (as fractions of
+ *  How the surface of a COgreWorkbenchStage is divided into views: a list of cells, each a rectangle of the surface (as fractions of
  *  its width and height, the origin at the top left) with a camera and what it displays. It is plain data: the stage makes a
  *  viewport and a camera for every cell. A cell is either a free perspective view (the camera is the orbit controller of the
  *  application) or an orthographic view from one of the three fixed directions, which looks at the point the controller looks at

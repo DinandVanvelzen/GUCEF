@@ -47,15 +47,20 @@
 #define ASSETCONVERTERLIB_CASSETCONVERTERGLOBAL_H
 #endif /* ASSETCONVERTERLIB_CASSETCONVERTERGLOBAL_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CNULLSTAGERESOURCELOCATIONS_H
+#include "AssetWorkbenchLib_CNullStageResourceLocations.h"
+#define ASSETWORKBENCHLIB_CNULLSTAGERESOURCELOCATIONS_H
+#endif /* ASSETWORKBENCHLIB_CNULLSTAGERESOURCELOCATIONS_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CNULLSTAGEIMAGEDECODER_H
+#include "AssetWorkbenchLib_CNullStageImageDecoder.h"
+#define ASSETWORKBENCHLIB_CNULLSTAGEIMAGEDECODER_H
+#endif /* ASSETWORKBENCHLIB_CNULLSTAGEIMAGEDECODER_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CWORKBENCHSTAGEBACKENDREGISTRY_H
 #include "AssetWorkbenchLib_CWorkbenchStageBackendRegistry.h"
 #define ASSETWORKBENCHLIB_CWORKBENCHSTAGEBACKENDREGISTRY_H
 #endif /* ASSETWORKBENCHLIB_CWORKBENCHSTAGEBACKENDREGISTRY_H ? */
-
-#ifndef ASSETWORKBENCHLIB_COGRESTAGEBACKEND_H
-#include "AssetWorkbenchLib_COgreStageBackend.h"
-#define ASSETWORKBENCHLIB_COGRESTAGEBACKEND_H
-#endif /* ASSETWORKBENCHLIB_COGRESTAGEBACKEND_H ? */
 
 #include "AssetWorkbenchLib_CWorkbenchGlobal.h"
 
@@ -132,7 +137,6 @@ CWorkbenchGlobal::Deinstance( void )
 
 CWorkbenchGlobal::CWorkbenchGlobal( void )
     : m_stageBackendRegistry( GUCEF_NULL )
-    , m_ogreStageBackend( GUCEF_NULL )
 {GUCEF_TRACE;
 
 }
@@ -146,8 +150,6 @@ CWorkbenchGlobal::Initialize( void )
     GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "Initializing AssetWorkbenchLib global systems" );
 
     m_stageBackendRegistry = GUCEF_NEW CWorkbenchStageBackendRegistry();
-    m_ogreStageBackend = GUCEF_NEW COgreStageBackend();
-    m_stageBackendRegistry->Register( *m_ogreStageBackend );
 
     CORE::CCoreGlobal::Instance()->GetPluginControl().ListModuleForLinkBack( "AssetWorkbenchLib" );
     GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetWorkbenchLib global systems initialized" );
@@ -162,10 +164,6 @@ CWorkbenchGlobal::~CWorkbenchGlobal()
     CORE::CCoreGlobal::Instance()->GetPluginControl().UnlistModuleForLinkBack( "AssetWorkbenchLib" );
 
     // reverse order of creation
-    if ( GUCEF_NULL != m_stageBackendRegistry && GUCEF_NULL != m_ogreStageBackend )
-        m_stageBackendRegistry->Unregister( *m_ogreStageBackend );
-    GUCEF_DELETE m_ogreStageBackend;
-    m_ogreStageBackend = GUCEF_NULL;
     GUCEF_DELETE m_stageBackendRegistry;
     m_stageBackendRegistry = GUCEF_NULL;
 }
@@ -177,6 +175,30 @@ CWorkbenchGlobal::GetStageBackendRegistry( void )
 {GUCEF_TRACE;
 
     return *m_stageBackendRegistry;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CIStageResourceLocations&
+CWorkbenchGlobal::GetDefaultResourceLocations( void )
+{GUCEF_TRACE;
+
+    CWorkbenchGlobal* global = InstanceIfCreated();
+    if ( GUCEF_NULL == global || GUCEF_NULL == global->m_stageBackendRegistry )
+        return CNullStageResourceLocations::GetInstance();
+    return global->m_stageBackendRegistry->GetDefaultResourceLocations();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CIStageImageDecoder&
+CWorkbenchGlobal::GetDefaultImageDecoder( void )
+{GUCEF_TRACE;
+
+    CWorkbenchGlobal* global = InstanceIfCreated();
+    if ( GUCEF_NULL == global || GUCEF_NULL == global->m_stageBackendRegistry )
+        return CNullStageImageDecoder::GetInstance();
+    return global->m_stageBackendRegistry->GetDefaultImageDecoder();
 }
 
 /*-------------------------------------------------------------------------*/

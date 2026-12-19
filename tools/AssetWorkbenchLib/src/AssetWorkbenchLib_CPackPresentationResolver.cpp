@@ -22,6 +22,8 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <algorithm>
+
 #ifndef ASSETCONVERTERLIB_CASSETCONVERTERGLOBAL_H
 #include "AssetConverterLib_CAssetConverterGlobal.h"
 #define ASSETCONVERTERLIB_CASSETCONVERTERGLOBAL_H
@@ -42,6 +44,11 @@
 #define ASSETWORKBENCHLIB_CPACKSHOWCASELAYOUT_H
 #endif /* ASSETWORKBENCHLIB_CPACKSHOWCASELAYOUT_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CCOOKEDOUTPUTRESOLVER_H
+#include "AssetWorkbenchLib_CCookedOutputResolver.h"
+#define ASSETWORKBENCHLIB_CCOOKEDOUTPUTRESOLVER_H
+#endif /* ASSETWORKBENCHLIB_CCOOKEDOUTPUTRESOLVER_H ? */
+
 #include "AssetWorkbenchLib_CPackPresentationResolver.h"
 
 /*-------------------------------------------------------------------------//
@@ -60,7 +67,7 @@ namespace ASSETWORKBENCH {
 //-------------------------------------------------------------------------*/
 
 CPackPresentationResolver::SCapabilities::SCapabilities( void )
-    : fourViews( true ), unityConverter( false ), godotConverter( false ), unrealConverter( false ), ogreCooker( false ), audioPlayer( false )
+    : fourViews( true ), unityConverter( false ), godotConverter( false ), unrealConverter( false ), cookerTargets(), cookTarget( "ogre" ), audioPlayer( false )
 {GUCEF_TRACE;
 
 }
@@ -84,10 +91,11 @@ CPackPresentationResolver::SInventory::SInventory( void )
 /*-------------------------------------------------------------------------*/
 
 void
-CPackPresentationResolver::DetectCapabilities( SCapabilities& capabilities )
+CPackPresentationResolver::DetectCapabilities( SCapabilities& capabilities, const CORE::CString& cookTarget )
 {GUCEF_TRACE;
 
     capabilities = SCapabilities();
+    capabilities.cookTarget = cookTarget;
     ASSETCONVERTER::CAssetConverterGlobal* global = ASSETCONVERTER::CAssetConverterGlobal::Instance();
     if ( GUCEF_NULL == global )
         return;
@@ -96,8 +104,38 @@ CPackPresentationResolver::DetectCapabilities( SCapabilities& capabilities )
     capabilities.unityConverter = registry.TryGetImporter( "unity", importer );
     capabilities.godotConverter = registry.TryGetImporter( "godot", importer );
     capabilities.unrealConverter = registry.TryGetImporter( "unreal", importer );
+    CORE::CString::StringVector registered;
+    global->GetPluginRegistry().GetCookers().GetRegisteredObjNames( registered );
+    for ( size_t i=0; i<registered.size(); ++i )
+        capabilities.cookerTargets.push_back( registered[ i ].Lowercase() );
+    std::sort( capabilities.cookerTargets.begin(), capabilities.cookerTargets.end() );
+    // an alias of the target of the window names the same cooker
     ASSETCONVERTER::TAssetCookerPtr cooker;
-    capabilities.ogreCooker = registry.TryGetCooker( "ogre", cooker );
+    const CORE::CString resolved = registry.ResolveCookerName( cookTarget );
+    if ( registry.TryGetCooker( cookTarget, cooker ) && !capabilities.HasCooker( resolved ) )
+        capabilities.cookerTargets.push_back( resolved.Lowercase() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CPackPresentationResolver::SCapabilities::HasCooker( const CORE::CString& target ) const
+{GUCEF_TRACE;
+
+    const CORE::CString wanted = target.Lowercase();
+    for ( size_t i=0; i<cookerTargets.size(); ++i )
+        if ( cookerTargets[ i ] == wanted )
+            return true;
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CPackPresentationResolver::SCapabilities::HasCooker( void ) const
+{GUCEF_TRACE;
+
+    return HasCooker( cookTarget );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -279,7 +317,7 @@ CPackPresentationResolver::Make( CPackPresentation::EKind kind, const ASSETCONVE
         }
         case CPackPresentation::KIND_EFFECT_FOUR_VIEW:
         {
-            presentation.requirement = "the four view layout; for engine prefabs the converter of the engine and the Ogre cooker";
+            presentation.requirement = "the four view layout; for engine prefabs the converter of the engine and the " + CCookedOutputResolver::GetCookTargetEngineName( caps.cookTarget ) + " cooker";
             if ( inventory.effects.empty() )
             {
                 problem = "The pack has no effects";
@@ -295,9 +333,9 @@ CPackPresentationResolver::Make( CPackPresentation::EKind kind, const ASSETCONVE
             if ( "prefab" == extension || "tscn" == extension )
             {
                 presentation.converter = "prefab" == extension ? "unity" : "godot";
-                if ( ( "unity" == presentation.converter && !caps.unityConverter ) || ( "godot" == presentation.converter && !caps.godotConverter ) || !caps.ogreCooker )
+                if ( ( "unity" == presentation.converter && !caps.unityConverter ) || ( "godot" == presentation.converter && !caps.godotConverter ) || !caps.HasCooker() )
                 {
-                    problem = "The effects are " + CORE::CString( "prefab" == extension ? "Unity prefabs" : "Godot scenes" ) + " and need the converter plugin of the engine and the Ogre cooker";
+                    problem = "The effects are " + CORE::CString( "prefab" == extension ? "Unity prefabs" : "Godot scenes" ) + " and need the converter plugin of the engine and the " + CCookedOutputResolver::GetCookTargetEngineName( caps.cookTarget ) + " cooker";
                     return false;
                 }
             }

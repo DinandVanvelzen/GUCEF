@@ -47,6 +47,16 @@
 #define GUCEF_ASSETSTORE_CPACKSTORAGELAYOUT_H
 #endif /* GUCEF_ASSETSTORE_CPACKSTORAGELAYOUT_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H
+#include "gucefASSETSTORE_CAssetStoreGlobal.h"
+#define GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H
+#endif /* GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H ? */
+
+#ifndef GUCEF_ASSETSTORE_CASSETTARGETTABLE_H
+#include "gucefASSETSTORE_CAssetTargetTable.h"
+#define GUCEF_ASSETSTORE_CASSETTARGETTABLE_H
+#endif /* GUCEF_ASSETSTORE_CASSETTARGETTABLE_H ? */
+
 #ifndef ASSETCONVERTERLIB_CASSETPIPELINE_H
 #include "AssetConverterLib_CAssetPipeline.h"
 #define ASSETCONVERTERLIB_CASSETPIPELINE_H
@@ -128,6 +138,8 @@ JoinSegments( const CORE::CString::StringVector& segments, size_t first, size_t 
 
 CCookedOutputResolver::SOptions::SOptions( void )
     : profile( "desktop" )
+    , cookTarget( ASSETSTORE::CAssetTargetTable::DefaultTargetId )
+    , cookedArea()
 {GUCEF_TRACE;
 
 }
@@ -144,6 +156,8 @@ CCookedOutputResolver::SCookedOutput::SCookedOutput( void )
     , intermediateFolder()
     , cookedFolder()
     , profile()
+    , cookTarget()
+    , cookedArea()
     , cacheKey()
     , mainFile()
     , sidecarFile()
@@ -182,7 +196,63 @@ CORE::CString
 CCookedOutputResolver::GetCookedLabel( void )
 {GUCEF_TRACE;
 
-    return "cooked Ogre v1 output (gucef-ogre3d)";
+    return GetCookedLabel( ASSETSTORE::CAssetTargetTable::DefaultTargetId );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CCookedOutputResolver::GetCookTargetLabel( const CORE::CString& cookTarget )
+{GUCEF_TRACE;
+
+    if ( "ogre" == cookTarget )
+        return "Ogre v1";
+    if ( "ogrenext" == cookTarget )
+        return "OgreNext";
+    return cookTarget;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CCookedOutputResolver::GetCookTargetEngineName( const CORE::CString& cookTarget )
+{GUCEF_TRACE;
+
+    if ( "ogre" == cookTarget )
+        return "Ogre";
+    if ( "ogrenext" == cookTarget )
+        return "OgreNext";
+    return cookTarget;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CCookedOutputResolver::GetCookedLabel( const CORE::CString& cookTarget )
+{GUCEF_TRACE;
+
+    return "cooked " + GetCookTargetLabel( cookTarget ) + " output (" + GetKnownArea( cookTarget ) + ")";
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CCookedOutputResolver::GetKnownArea( const CORE::CString& cookTarget )
+{GUCEF_TRACE;
+
+    const ASSETSTORE::CAssetTarget* row = ASSETSTORE::CAssetStoreGlobal::Instance()->GetTargetTable().Find( cookTarget );
+    return GUCEF_NULL != row && !row->area.IsNULLOrEmpty() ? row->area : cookTarget;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CCookedOutputResolver::GetCookedArea( const SOptions& options )
+{GUCEF_TRACE;
+
+    if ( !options.cookedArea.IsNULLOrEmpty() )
+        return options.cookedArea;
+    return ASSETSTORE::CPackStorageLayout::GetTargetArea( options.cookTarget );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -238,14 +308,20 @@ CCookedOutputResolver::SplitStorePath( const CORE::CString& vfsPath, CORE::CStri
     SplitSegments( ASSETCONVERTER::CVfsPaths::Normalize( vfsPath ), segments );
     // the last area folder of that name that has a pack of this name ("<site folder>/<pack name>") beside it in the other areas
     const size_t folderParts = ASSETSTORE::CPackStorageLayout::PackFolderParts;
+    CORE::CString::StringVector cookedAreas;
+    ASSETSTORE::CPackStorageLayout::GetTargetAreas( cookedAreas );
+    if ( cookedAreas.empty() )
+        cookedAreas.push_back( ASSETSTORE::CPackStorageLayout::CookedArea );
     for ( Int32 i=(Int32) segments.size()-1-(Int32) folderParts; i>=0; --i )
     {
         if ( segments[ (size_t) i ] != ASSETSTORE::CPackStorageLayout::OriginalArea )
             continue;
         const CORE::CString root = JoinSegments( segments, 0, (size_t) i );
         const CORE::CString pack = JoinSegments( segments, (size_t) i + 1, (size_t) i + 1 + folderParts );
-        if ( vfs.DirExists( ASSETSTORE::CPackStorageLayout::Join( ASSETSTORE::CPackStorageLayout::Join( root, ASSETSTORE::CPackStorageLayout::IntermediateArea ), pack ) ) ||
-             vfs.DirExists( ASSETSTORE::CPackStorageLayout::Join( ASSETSTORE::CPackStorageLayout::Join( root, ASSETSTORE::CPackStorageLayout::CookedArea ), pack ) ) )
+        bool inOtherArea = vfs.DirExists( ASSETSTORE::CPackStorageLayout::Join( ASSETSTORE::CPackStorageLayout::Join( root, ASSETSTORE::CPackStorageLayout::IntermediateArea ), pack ) );
+        for ( size_t a=0; a<cookedAreas.size() && !inOtherArea; ++a )
+            inOtherArea = vfs.DirExists( ASSETSTORE::CPackStorageLayout::Join( ASSETSTORE::CPackStorageLayout::Join( root, cookedAreas[ a ] ), pack ) );
+        if ( inOtherArea )
         {
             locationRoot = root;
             packFolder = pack;
@@ -259,12 +335,12 @@ CCookedOutputResolver::SplitStorePath( const CORE::CString& vfsPath, CORE::CStri
 /*-------------------------------------------------------------------------*/
 
 CORE::CString
-CCookedOutputResolver::Reroot( const CORE::CString& recorded, const CORE::CString& cookedFolder, const CORE::CString& profile )
+CCookedOutputResolver::Reroot( const CORE::CString& recorded, const CORE::CString& cookedFolder, const CORE::CString& cookedArea, const CORE::CString& profile )
 {GUCEF_TRACE;
 
     return ASSETSTORE::CPackStorageLayout::RelocateRecordedPath( ASSETCONVERTER::CVfsPaths::Normalize( recorded ),
                                                                  ASSETCONVERTER::CVfsPaths::Normalize( cookedFolder ),
-                                                                 ASSETSTORE::CPackStorageLayout::CookedArea, profile );
+                                                                 cookedArea, profile );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -279,11 +355,18 @@ CCookedOutputResolver::LocateInFolders( const CORE::CString& intermediateFolder,
     output.intermediateFolder = ASSETCONVERTER::CVfsPaths::Normalize( intermediateFolder );
     output.cookedFolder = ASSETCONVERTER::CVfsPaths::Normalize( cookedFolder );
     output.profile = options.profile;
+    output.cookTarget = options.cookTarget;
+    output.cookedArea = GetCookedArea( options );
 
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
     if ( output.assetPath.IsNULLOrEmpty() || output.intermediateFolder.IsNULLOrEmpty() )
     {
         output.reason = "the asset has no place in a pack";
+        return;
+    }
+    if ( output.cookedArea.IsNULLOrEmpty() )
+    {
+        output.reason = "the cook target " + options.cookTarget + " is not enabled in the store";
         return;
     }
     // the files of a remote store: its converter runs on the server, with plugins of its own versions
@@ -316,16 +399,16 @@ CCookedOutputResolver::LocateInFolders( const CORE::CString& intermediateFolder,
             otherProfile = true;
             continue;
         }
-        const CORE::CString path = Reroot( file.path, output.cookedFolder, options.profile );
+        const CORE::CString path = Reroot( file.path, output.cookedFolder, output.cookedArea, options.profile );
         output.files.push_back( path );
         if ( !vfs.FileExists( path ) )
             missing.push_back( path );
         for ( size_t r=0; r<file.references.size(); ++r )
-            referenced.push_back( Reroot( file.references[ r ], output.cookedFolder, options.profile ) );
+            referenced.push_back( Reroot( file.references[ r ], output.cookedFolder, output.cookedArea, options.profile ) );
     }
     if ( output.files.empty() )
     {
-        output.reason = otherProfile ? "cooked, but not for the profile " + options.profile : CORE::CString( "converted, not cooked for Ogre yet" );
+        output.reason = otherProfile ? "cooked, but not for the profile " + options.profile : "converted, not cooked for " + GetCookTargetLabel( options.cookTarget ) + " yet";
         return;
     }
 
@@ -392,12 +475,13 @@ CCookedOutputResolver::LocateInStore( const CORE::CString& vfsPath, const CORE::
     }
     const CORE::CString asset = assetPath.IsNULLOrEmpty() ? relative : ASSETCONVERTER::CVfsPaths::Normalize( assetPath );
     const CORE::CString intermediate = ASSETSTORE::CPackStorageLayout::Join( ASSETSTORE::CPackStorageLayout::Join( root, ASSETSTORE::CPackStorageLayout::IntermediateArea ), pack );
-    const CORE::CString cooked = ASSETSTORE::CPackStorageLayout::Join( ASSETSTORE::CPackStorageLayout::Join( root, ASSETSTORE::CPackStorageLayout::CookedArea ), pack );
+    const CORE::CString cookedArea = GetCookedArea( options );
+    const CORE::CString cooked = ASSETSTORE::CPackStorageLayout::Join( ASSETSTORE::CPackStorageLayout::Join( root, cookedArea ), pack );
     const CORE::CString source = ASSETSTORE::CPackStorageLayout::Join( ASSETSTORE::CPackStorageLayout::Join( ASSETSTORE::CPackStorageLayout::Join( root, ASSETSTORE::CPackStorageLayout::OriginalArea ), pack ), asset );
     LocateInFolders( intermediate, cooked, asset, source, options, output );
     output.origin = "store";
     if ( !output.mainFile.IsNULLOrEmpty() )
-        FindStoreResourceLocation( ASSETSTORE::CPackStorageLayout::Join( root, ASSETSTORE::CPackStorageLayout::CookedArea ), pack, output );
+        FindStoreResourceLocation( ASSETSTORE::CPackStorageLayout::Join( root, cookedArea ), pack, output );
 }
 
 /*-------------------------------------------------------------------------*/

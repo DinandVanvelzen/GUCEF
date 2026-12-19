@@ -60,7 +60,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAddBoneTool : public CRigAuthoringTool
 
     static const CORE::CString RootBoneName;
 
-    CAddBoneTool( CWorkbenchStage& stage, const COrbitController& controller, CRigSelection& selection, CRigEditSession& session );
+    CAddBoneTool( CIWorkbenchStage& stage, const COrbitController& controller, CRigSelection& selection, CRigEditSession& session );
     virtual ~CAddBoneTool();
 
     virtual bool Start( CORE::CString& problem ) GUCEF_VIRTUAL_OVERRIDE;

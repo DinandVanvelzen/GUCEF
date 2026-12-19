@@ -546,6 +546,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetSourcesPane : public CORE::CObservingNo
     ASSETSTORE::CAssetStoreLibraryFileSystemAccess* GetLibrary( const CORE::CString& storeId ) const;
     const CAssetSourcesSettings& GetSettings( void ) const;
 
+    /** The cook target of the window the page is for ("ogre" by default): the cooked folders of a model that is opened from a remote store are those of its area */
+    void SetCookTarget( const CORE::CString& cookTarget );
+    const CORE::CString& GetCookTarget( void ) const;
+
     /** A control of the page by its name ("Stores", "SourceStatus", "SignIn", "SignInSettings", "Format", "Keep", "Location", "Import", "AddToPrimary", "DiskPath", "AddDisk", "Convert"); NULL for another name */
     GUI::CWidget* GetControl( const CORE::CString& name ) const;
 
@@ -759,6 +763,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetSourcesPane : public CORE::CObservingNo
     CORE::CString m_remoteOpenText;
     GUCEF::map< CORE::CString, CORE::CString > m_remoteRootOfLocation;     /**< the VFS root of each location of the remote store, by its id */
     CORE::CString::StringSet m_keptPacks;                                    /**< the packs that were kept offline from this page */
+    CORE::CString m_cookTarget;                                              /**< the cook target of the window */
     UInt32 m_remoteOpens;
     UInt32 m_remoteChangedDelay;
     bool m_updatingWidgets;

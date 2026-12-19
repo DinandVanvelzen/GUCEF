@@ -181,8 +181,11 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchAssetPresenter : public CORE::CObse
      *  to that output when it is done. A pack or asset of the primary store is a convert_pack job of the asset store service (the bulk
      *  conversion, scope the shown asset or the pack); a pack of a local source with an importer is converted into the cache folder as
      *  a request of the loader. False, with the reason in the report, when there is nothing to convert or no way to do it
+     *
+     *  'cookTarget' is the target to cook for; empty is the target of the window. A pack of a local source is cooked for the target
+     *  of the window only
      */
-    bool ConvertForOgre( void );
+    bool ConvertForOgre( const CORE::CString& cookTarget = CORE::CString::Empty );
 
     /** Whether Convert for Ogre was started and the view still waits for its result */
     bool IsConvertForOgrePending( void ) const;
@@ -315,7 +318,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchAssetPresenter : public CORE::CObse
     CMaterialView m_material;
     CTextureView m_texture;
     CSceneView m_scene;
-    CParticlePreview m_particles;
+    CIStageParticlePreview* m_particles;
     bool m_particleClip;
     UInt32 m_particleTimeInMs;
     UInt32 m_particleInspectorMs;

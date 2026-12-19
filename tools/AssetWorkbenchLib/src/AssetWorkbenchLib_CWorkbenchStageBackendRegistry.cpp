@@ -37,6 +37,16 @@
 #define GUCEF_MT_CSCOPEMUTEX_H
 #endif /* GUCEF_MT_CSCOPEMUTEX_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CNULLSTAGERESOURCELOCATIONS_H
+#include "AssetWorkbenchLib_CNullStageResourceLocations.h"
+#define ASSETWORKBENCHLIB_CNULLSTAGERESOURCELOCATIONS_H
+#endif /* ASSETWORKBENCHLIB_CNULLSTAGERESOURCELOCATIONS_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CNULLSTAGEIMAGEDECODER_H
+#include "AssetWorkbenchLib_CNullStageImageDecoder.h"
+#define ASSETWORKBENCHLIB_CNULLSTAGEIMAGEDECODER_H
+#endif /* ASSETWORKBENCHLIB_CNULLSTAGEIMAGEDECODER_H ? */
+
 #include "AssetWorkbenchLib_CWorkbenchStageBackendRegistry.h"
 
 /*-------------------------------------------------------------------------//
@@ -156,6 +166,39 @@ CWorkbenchStageBackendRegistry::TryGet( const CORE::CString& cookTarget ) const
         if ( m_backends[ i ]->GetCookTarget() == cookTarget )
             return m_backends[ i ];
     return GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CIWorkbenchStageBackend*
+CWorkbenchStageBackendRegistry::TryGetDefault( void ) const
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_lock );
+    for ( size_t i=0; i<m_backends.size(); ++i )
+        if ( "ogre" == m_backends[ i ]->GetCookTarget() )
+            return m_backends[ i ];
+    return m_backends.empty() ? GUCEF_NULL : m_backends[ 0 ];
+}
+
+/*-------------------------------------------------------------------------*/
+
+CIStageResourceLocations&
+CWorkbenchStageBackendRegistry::GetDefaultResourceLocations( void ) const
+{GUCEF_TRACE;
+
+    CIWorkbenchStageBackend* backend = TryGetDefault();
+    return GUCEF_NULL != backend ? backend->GetResourceLocations() : CNullStageResourceLocations::GetInstance();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CIStageImageDecoder&
+CWorkbenchStageBackendRegistry::GetDefaultImageDecoder( void ) const
+{GUCEF_TRACE;
+
+    CIWorkbenchStageBackend* backend = TryGetDefault();
+    return GUCEF_NULL != backend ? backend->GetImageDecoder() : CNullStageImageDecoder::GetInstance();
 }
 
 /*-------------------------------------------------------------------------*/

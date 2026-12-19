@@ -22,6 +22,8 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <algorithm>
+
 #ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
 #include "dvcppstringutils.h"
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
@@ -107,6 +109,16 @@
 #define GUCEF_ASSETSTORE_CASSETADJUSTMENTKINDTABLE_H
 #endif /* GUCEF_ASSETSTORE_CASSETADJUSTMENTKINDTABLE_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETTARGETTABLE_H
+#include "gucefASSETSTORE_CAssetTargetTable.h"
+#define GUCEF_ASSETSTORE_CASSETTARGETTABLE_H
+#endif /* GUCEF_ASSETSTORE_CASSETTARGETTABLE_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CCOOKEDOUTPUTRESOLVER_H
+#include "AssetWorkbenchLib_CCookedOutputResolver.h"
+#define ASSETWORKBENCHLIB_CCOOKEDOUTPUTRESOLVER_H
+#endif /* ASSETWORKBENCHLIB_CCOOKEDOUTPUTRESOLVER_H ? */
+
 #include "AssetWorkbenchLib_CPackAssetConverter.h"
 #include "AssetWorkbenchLib_CPackPreviewPostProcessor.h"
 
@@ -126,7 +138,7 @@ namespace ASSETWORKBENCH {
 //-------------------------------------------------------------------------*/
 
 CPackAssetConverter::SRequest::SRequest( void )
-    : converter(), sourceFolder(), sourceDisk(), assetPath(), cacheFolder(), id(), cook( false ), force( false ), mergeStatic( false ), staticPreview( false )
+    : converter(), sourceFolder(), sourceDisk(), assetPath(), cacheFolder(), id(), cookTarget( "ogre" ), cookTargets(), cook( false ), force( false ), mergeStatic( false ), staticPreview( false )
 {GUCEF_TRACE;
 
 }
@@ -134,7 +146,7 @@ CPackAssetConverter::SRequest::SRequest( void )
 /*-------------------------------------------------------------------------*/
 
 CPackAssetConverter::SResult::SResult( void )
-    : ok( false ), problem(), mainFile(), sidecarFile(), files(), sidecar(), warningCount( 0 ), errorCount( 0 ), summary()
+    : ok( false ), problem(), mainFile(), sidecarFile(), files(), sidecar(), warningCount( 0 ), errorCount( 0 ), summary(), cookedTargets(), cookedScenes(), skippedTargets()
 {GUCEF_TRACE;
 
 }
@@ -143,6 +155,65 @@ CPackAssetConverter::SResult::SResult( void )
 
 CORE::CString CPackAssetConverter::GetCacheMountPoint( const SRequest& request ) { return "wbpw_" + request.id; }
 CORE::CString CPackAssetConverter::GetSourceMountPoint( const SRequest& request ) { return "wbps_" + request.id; }
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CPackAssetConverter::GetCookOutputFolder( const SRequest& request, const CORE::CString& target )
+{GUCEF_TRACE;
+
+    const CORE::CString desktop = ASSETCONVERTER::CVfsPaths::Join( ASSETCONVERTER::CVfsPaths::Join( GetCacheMountPoint( request ), "out" ), "desktop" );
+    if ( target.IsNULLOrEmpty() || target.Lowercase() == ASSETSTORE::CAssetTargetTable::DefaultTargetId )
+        return desktop;
+    return ASSETCONVERTER::CVfsPaths::Join( desktop, target.Lowercase() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CPackAssetConverter::GetCookTargets( const SRequest& request, CORE::CString::StringVector& targets, CORE::CString::StringVector& missing )
+{GUCEF_TRACE;
+
+    targets.clear();
+    missing.clear();
+    ASSETCONVERTER::CAssetConverterGlobal* global = ASSETCONVERTER::CAssetConverterGlobal::Instance();
+    if ( GUCEF_NULL == global )
+        return;
+    ASSETCONVERTER::CAssetPluginRegistry& registry = global->GetPluginRegistry();
+
+    CORE::CString::StringVector wanted;
+    wanted.push_back( request.cookTarget.IsNULLOrEmpty() ? CORE::CString( ASSETSTORE::CAssetTargetTable::DefaultTargetId ) : request.cookTarget );
+    if ( request.cookTargets.empty() )
+    {
+        CORE::CString::StringVector registered;
+        registry.GetCookers().GetRegisteredObjNames( registered );
+        std::sort( registered.begin(), registered.end() );
+        wanted.insert( wanted.end(), registered.begin(), registered.end() );
+    }
+    else
+    {
+        wanted.insert( wanted.end(), request.cookTargets.begin(), request.cookTargets.end() );
+    }
+
+    for ( size_t i=0; i<wanted.size(); ++i )
+    {
+        const CORE::CString target = registry.ResolveCookerName( wanted[ i ].Trim( true ).Trim( false ).Lowercase() );
+        if ( target.IsNULLOrEmpty() )
+            continue;
+        bool known = false;
+        for ( size_t k=0; k<targets.size() && !known; ++k )
+            known = targets[ k ] == target;
+        for ( size_t k=0; k<missing.size() && !known; ++k )
+            known = missing[ k ].HasSubstr( target + ": " ) == 0;
+        if ( known )
+            continue;
+        ASSETCONVERTER::TAssetCookerPtr cooker;
+        if ( registry.TryGetCooker( target, cooker ) )
+            targets.push_back( target );
+        else
+            missing.push_back( target + ": the " + CCookedOutputResolver::GetCookTargetEngineName( target ) + " cooker plugin is not loaded" );
+    }
+}
 
 /*-------------------------------------------------------------------------*/
 
@@ -220,6 +291,29 @@ CPackAssetConverter::Unmount( const SRequest& request )
 
 namespace {
 
+/** The index of the longest of the normalised folders (each ends in a slash) that holds the path; -1 when none does */
+Int32
+FindFolderOfPath( const CORE::CString::StringVector& folders, const CORE::CString& path )
+{GUCEF_TRACE;
+
+    const CORE::CString normalised = ASSETCONVERTER::CVfsPaths::Normalize( path );
+    Int32 found = -1;
+    UInt32 foundLength = 0;
+    for ( size_t i=0; i<folders.size(); ++i )
+        if ( folders[ i ].Length() > foundLength && 0 == normalised.HasSubstr( folders[ i ], true ) )
+        {
+            found = (Int32) i;
+            foundLength = folders[ i ].Length();
+        }
+    return found;
+}
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+namespace {
+
 /** What the importers of a long conversion look at: the load control of the job tells when the user cancelled or something else was opened */
 bool
 IsControlCancelled( void* context )
@@ -263,12 +357,32 @@ CPackAssetConverter::Convert( const SRequest& request, SResult& result, const CA
         return false;
     }
 
-    // the cooker is wanted before the import: its version is part of the key of the cache entry
+    // the cookers are wanted before the import: their versions are part of the key of the cache entry
     ASSETCONVERTER::TAssetCookerPtr cooker;
-    if ( request.cook && !registry.TryGetCooker( "ogre", cooker ) )
+    CORE::CString::StringVector cookTargets;
+    typedef GUCEF::vector< ASSETCONVERTER::TAssetCookerPtr > TCookerVector;
+    TCookerVector cookerList;
+    if ( request.cook )
     {
-        result.problem = "The Ogre cooker plugin is not loaded";
-        return false;
+        if ( !registry.TryGetCooker( request.cookTarget, cooker ) )
+        {
+            result.problem = "The " + CCookedOutputResolver::GetCookTargetEngineName( request.cookTarget ) + " cooker plugin is not loaded";
+            return false;
+        }
+        CORE::CString::StringVector missing;
+        GetCookTargets( request, cookTargets, missing );
+        for ( size_t i=0; i<missing.size(); ++i )
+        {
+            result.skippedTargets.push_back( missing[ i ] );
+            ++result.warningCount;
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "CPackAssetConverter: The cook of " << request.assetPath << " leaves out the target " << missing[ i ] );
+        }
+        for ( size_t i=0; i<cookTargets.size(); ++i )
+        {
+            ASSETCONVERTER::TAssetCookerPtr listed;
+            registry.TryGetCooker( cookTargets[ i ], listed );
+            cookerList.push_back( listed );
+        }
     }
 
     const CORE::CString cacheRoot = "/" + GetCacheMountPoint( request );
@@ -339,8 +453,8 @@ CPackAssetConverter::Convert( const SRequest& request, SResult& result, const CA
     job.reimport = request.force;
     // the files a store reads beside the intermediate of an asset (a working copy placed there) count here as they do there
     ASSETSTORE::CAssetStoreGlobal::Instance()->GetAdjustmentKindTable().GetAuthoredInputPlacements( job.authoredInputPlacements );
-    if ( request.cook )
-        job.cookerVersions[ "cooker:" + cooker->GetTargetName() ] = cooker->GetVersion();
+    for ( size_t i=0; i<cookerList.size(); ++i )
+        job.cookerVersions[ "cooker:" + cookerList[ i ]->GetTargetName() ] = cookerList[ i ]->GetVersion();
     if ( GUCEF_NULL != control )
     {
         // the importer stops within a moment of a cancel and reports how far it is to the activity of the job
@@ -363,7 +477,7 @@ CPackAssetConverter::Convert( const SRequest& request, SResult& result, const CA
             entry = &entries[ i ];
     if ( GUCEF_NULL != entry )
     {
-        result.warningCount = entry->GetItemCount( ASSETCONVERTER::REPORTITEM_WARNING );
+        result.warningCount += entry->GetItemCount( ASSETCONVERTER::REPORTITEM_WARNING );
         result.errorCount = entry->GetItemCount( ASSETCONVERTER::REPORTITEM_ERROR );
         for ( size_t f=0; f<entry->files.size(); ++f )
         {
@@ -392,86 +506,152 @@ CPackAssetConverter::Convert( const SRequest& request, SResult& result, const CA
     result.sidecarFile = ASSETCONVERTER::CConversionSidecar::GetPath( manifest.GetIntermediatePath(), request.assetPath );
     ASSETCONVERTER::CCanonicalJson::Load( result.sidecarFile, result.sidecar );
 
-    // effects: the cooker turns the intermediate into the scripts and the scene that Ogre reads
-    bool reusedCook = false;
-    if ( request.cook && job.cached && !job.cookPending && !request.force )
+    // effects: each cooker turns the intermediate into the scripts and the scene that its engine reads, in a folder of its own
+    if ( request.cook )
     {
-        // the cache entry is current and lists cooked files: they are used when they are all there (the work is done once)
+        const CORE::CString::StringVector intermediateFiles = result.files;
         VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
-        CORE::CString::StringVector found;
-        bool allThere = true;
-        for ( size_t f=0; f<job.cacheEntry.files.size(); ++f )
+        CORE::CString::StringVector folders;
+        for ( size_t t=0; t<cookTargets.size(); ++t )
+            folders.push_back( ASSETCONVERTER::CVfsPaths::Normalize( GetCookOutputFolder( request, cookTargets[ t ] ) ) + "/" );
+
+        // the files of the cache entry that are cooked output, by the target whose folder holds them
+        GUCEF::vector< CORE::CString::StringVector > entryFiles( cookTargets.size() );
+        if ( job.cached && !job.cookPending && !request.force )
+            for ( size_t f=0; f<job.cacheEntry.files.size(); ++f )
+                if ( job.cacheEntry.files[ f ].IsCooked() )
+                {
+                    const Int32 owner = FindFolderOfPath( folders, job.cacheEntry.files[ f ].path );
+                    if ( owner >= 0 )
+                        entryFiles[ (size_t) owner ].push_back( job.cacheEntry.files[ f ].path );
+                }
+
+        // what is found current is used when all of it is there for every target (the work is done once); otherwise every target is cooked
+        CORE::CString::StringVector sceneOfTarget( cookTargets.size() );
+        bool reuse = !cookTargets.empty();
+        for ( size_t t=0; t<cookTargets.size() && reuse; ++t )
         {
-            if ( !job.cacheEntry.files[ f ].IsCooked() )
-                continue;
-            found.push_back( job.cacheEntry.files[ f ].path );
-            allThere = allThere && vfs.FileExists( job.cacheEntry.files[ f ].path );
-        }
-        if ( allThere && !found.empty() )
-        {
-            for ( size_t f=0; f<found.size(); ++f )
+            reuse = !entryFiles[ t ].empty();
+            for ( size_t f=0; f<entryFiles[ t ].size(); ++f )
             {
-                result.files.push_back( found[ f ] );
-                if ( "scene" == ASSETCONVERTER::CVfsPaths::ExtensionOf( found[ f ] ).Lowercase() && "scene" != ASSETCONVERTER::CVfsPaths::ExtensionOf( result.mainFile ).Lowercase() )
-                    result.mainFile = found[ f ];
+                reuse = reuse && vfs.FileExists( entryFiles[ t ][ f ] );
+                if ( sceneOfTarget[ t ].IsNULLOrEmpty() && "scene" == ASSETCONVERTER::CVfsPaths::ExtensionOf( entryFiles[ t ][ f ] ).Lowercase() )
+                    sceneOfTarget[ t ] = entryFiles[ t ][ f ];
             }
-            reusedCook = !result.mainFile.IsNULLOrEmpty() && "scene" == ASSETCONVERTER::CVfsPaths::ExtensionOf( result.mainFile ).Lowercase();
+            reuse = reuse && !sceneOfTarget[ t ].IsNULLOrEmpty();
         }
-    }
-    if ( request.cook && !reusedCook )
-    {
-        ASSETCONVERTER::CCookSettings settings;
-        settings.target = "ogre";
-        settings.profile = ASSETCONVERTER::CCookProfile( "desktop" );
-        settings.packId = manifest.id;
-        settings.sourceRoot = context.GetSourceRoot();
-        settings.lodPolicy = manifest.GetLodPolicy();
-        settings.colliderPolicy = manifest.GetColliderPolicy();
-        settings.force = true;
-        manifest.GetPackSettings( settings.settings );
-        ASSETCONVERTER::CCookSettings::SAsset asset;
-        asset.assetPath = request.assetPath;
-        asset.sidecarFile = result.sidecarFile;
-        for ( size_t f=0; f<result.files.size(); ++f )
-            asset.files.push_back( result.files[ f ] );
-        settings.assets.push_back( asset );
-        const CORE::CString outDir = ASSETCONVERTER::CVfsPaths::Join( manifest.GetOutputPath(), "desktop" );
-        if ( !cooker->Cook( manifest.GetIntermediatePath(), outDir, settings, job.report ) )
+        CORE::CString::StringVector cookedNow;
+        bool cookedAny = false;
+        if ( reuse )
         {
-            result.problem = "The cooking of " + request.assetPath + " failed";
-            return false;
+            for ( size_t t=0; t<cookTargets.size(); ++t )
+                for ( size_t f=0; f<entryFiles[ t ].size(); ++f )
+                    result.files.push_back( entryFiles[ t ][ f ] );
         }
-        result.mainFile.Clear();
-        const ASSETCONVERTER::CConversionReport::TEntryVector& cooked = job.report.GetEntries();
-        // what the cooker could not make is in the report: the log says it, so that a missing mesh has a reason
-        for ( size_t i=0; i<cooked.size(); ++i )
-            for ( size_t k=0; k<cooked[ i ].items.size(); ++k )
-                if ( ASSETCONVERTER::REPORTITEM_ERROR == cooked[ i ].items[ k ].kind )
-                    GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "CPackAssetConverter: The cook of " << request.assetPath << ": " << cooked[ i ].items[ k ].source << ": " <<
-                                       cooked[ i ].items[ k ].subject << ": " << cooked[ i ].items[ k ].message );
-        for ( size_t i=0; i<cooked.size(); ++i )
+        else
         {
-            if ( cooked[ i ].assetPath != request.assetPath )
-                continue;
-            for ( size_t f=0; f<cooked[ i ].files.size(); ++f )
+            for ( size_t t=0; t<cookTargets.size(); ++t )
+                sceneOfTarget[ t ].Clear();
+        }
+        for ( size_t t=0; t<cookTargets.size() && !reuse; ++t )
+        {
+            ASSETCONVERTER::CCookSettings settings;
+            settings.target = cookTargets[ t ];
+            settings.profile = ASSETCONVERTER::CCookProfile( "desktop" );
+            settings.packId = manifest.id;
+            settings.sourceRoot = context.GetSourceRoot();
+            settings.lodPolicy = manifest.GetLodPolicy();
+            settings.colliderPolicy = manifest.GetColliderPolicy();
+            settings.force = true;
+            manifest.GetPackSettings( settings.settings );
+            ASSETCONVERTER::CCookSettings::SAsset asset;
+            asset.assetPath = request.assetPath;
+            asset.sidecarFile = result.sidecarFile;
+            for ( size_t f=0; f<intermediateFiles.size(); ++f )
+                asset.files.push_back( intermediateFiles[ f ] );
+            settings.assets.push_back( asset );
+            cookedAny = true;
+            const bool cookedWell = cookerList[ t ]->Cook( manifest.GetIntermediatePath(), "/" + GetCookOutputFolder( request, cookTargets[ t ] ), settings, job.report );
+            if ( !cookedWell )
             {
-                if ( !cooked[ i ].files[ f ].IsCooked() )
+                if ( 0 == t )
+                {
+                    result.problem = "The cooking of " + request.assetPath + " failed";
+                    return false;
+                }
+                result.skippedTargets.push_back( cookTargets[ t ] + ": the cooking of " + request.assetPath + " failed" );
+                ++result.warningCount;
+                GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "CPackAssetConverter: The cook of " << request.assetPath << " for the target " << cookTargets[ t ] << " failed" );
+                job.cookerVersions.erase( "cooker:" + cookerList[ t ]->GetTargetName() );
+                continue;
+            }
+            cookedNow.push_back( cookTargets[ t ] );
+        }
+
+        if ( cookedAny )
+        {
+            // what the cookers could not make is in the report: the log says it, so that a missing mesh has a reason
+            const ASSETCONVERTER::CConversionReport::TEntryVector& cooked = job.report.GetEntries();
+            for ( size_t i=0; i<cooked.size(); ++i )
+                for ( size_t k=0; k<cooked[ i ].items.size(); ++k )
+                    if ( ASSETCONVERTER::REPORTITEM_ERROR == cooked[ i ].items[ k ].kind )
+                        GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "CPackAssetConverter: The cook of " << request.assetPath << ": " << cooked[ i ].items[ k ].source << ": " <<
+                                           cooked[ i ].items[ k ].subject << ": " << cooked[ i ].items[ k ].message );
+            for ( size_t i=0; i<cooked.size(); ++i )
+            {
+                if ( cooked[ i ].assetPath != request.assetPath )
                     continue;
-                result.files.push_back( cooked[ i ].files[ f ].path );
-                if ( result.mainFile.IsNULLOrEmpty() && "scene" == ASSETCONVERTER::CVfsPaths::ExtensionOf( cooked[ i ].files[ f ].path ).Lowercase() )
-                    result.mainFile = cooked[ i ].files[ f ].path;
+                for ( size_t f=0; f<cooked[ i ].files.size(); ++f )
+                {
+                    if ( !cooked[ i ].files[ f ].IsCooked() )
+                        continue;
+                    const Int32 owner = FindFolderOfPath( folders, cooked[ i ].files[ f ].path );
+                    bool now = false;
+                    for ( size_t n=0; n<cookedNow.size() && owner >= 0; ++n )
+                        now = now || cookedNow[ n ] == cookTargets[ (size_t) owner ];
+                    if ( !now )
+                        continue;
+                    result.files.push_back( cooked[ i ].files[ f ].path );
+                    if ( sceneOfTarget[ (size_t) owner ].IsNULLOrEmpty() && "scene" == ASSETCONVERTER::CVfsPaths::ExtensionOf( cooked[ i ].files[ f ].path ).Lowercase() )
+                        sceneOfTarget[ (size_t) owner ] = cooked[ i ].files[ f ].path;
+                }
             }
         }
-        if ( result.mainFile.IsNULLOrEmpty() )
+
+        for ( size_t t=0; t<cookTargets.size(); ++t )
         {
-            result.problem = "The cooker wrote no scene for " + request.assetPath;
-            return false;
+            if ( sceneOfTarget[ t ].IsNULLOrEmpty() )
+            {
+                if ( 0 == t )
+                {
+                    result.problem = "The cooker wrote no scene for " + request.assetPath;
+                    return false;
+                }
+                bool reported = false;
+                for ( size_t k=0; k<result.skippedTargets.size() && !reported; ++k )
+                    reported = 0 == result.skippedTargets[ k ].HasSubstr( cookTargets[ t ] + ": " );
+                if ( !reported )
+                {
+                    result.skippedTargets.push_back( cookTargets[ t ] + ": the cooker wrote no scene for " + request.assetPath );
+                    ++result.warningCount;
+                    GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "CPackAssetConverter: The cooker of the target " << cookTargets[ t ] << " wrote no scene for " << request.assetPath );
+                }
+                job.cookerVersions.erase( "cooker:" + cookerList[ t ]->GetTargetName() );
+                continue;
+            }
+            result.cookedTargets.push_back( cookTargets[ t ] );
+            result.cookedScenes.push_back( sceneOfTarget[ t ] );
         }
-        // the entry now lists the cooked files, with the version of the cooker in its key: the next request finds them
-        const bool wasConverted = job.converted;
-        job.converted = true;
-        ASSETCONVERTER::CAssetPipeline::StoreCacheEntry( job, false );
-        job.converted = wasConverted;
+        result.mainFile = sceneOfTarget[ 0 ];
+
+        if ( cookedAny )
+        {
+            // the entry now lists the cooked files, with the versions of the cookers in its key: the next request finds them
+            const bool wasConverted = job.converted;
+            job.converted = true;
+            ASSETCONVERTER::CAssetPipeline::StoreCacheEntry( job, false );
+            job.converted = wasConverted;
+        }
     }
     if ( result.mainFile.IsNULLOrEmpty() )
     {

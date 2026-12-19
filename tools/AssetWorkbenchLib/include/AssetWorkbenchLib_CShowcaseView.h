@@ -25,17 +25,30 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#include <Ogre.h>
+#ifndef ASSETWORKBENCHLIB_CORBITCONTROLLER_H
+#include "AssetWorkbenchLib_COrbitController.h"
+#define ASSETWORKBENCHLIB_CORBITCONTROLLER_H
+#endif /* ASSETWORKBENCHLIB_CORBITCONTROLLER_H ? */
 
-#ifndef ASSETWORKBENCHLIB_CWORKBENCHSTAGE_H
-#include "AssetWorkbenchLib_CWorkbenchStage.h"
-#define ASSETWORKBENCHLIB_CWORKBENCHSTAGE_H
-#endif /* ASSETWORKBENCHLIB_CWORKBENCHSTAGE_H ? */
+#ifndef GUCEF_MATH_CTVECTOR3D_H
+#include "gucefMATH_CTVector3D.h"
+#define GUCEF_MATH_CTVECTOR3D_H
+#endif /* GUCEF_MATH_CTVECTOR3D_H ? */
 
-#ifndef ASSETWORKBENCHLIB_CMODELVIEW_H
-#include "AssetWorkbenchLib_CModelView.h"
-#define ASSETWORKBENCHLIB_CMODELVIEW_H
-#endif /* ASSETWORKBENCHLIB_CMODELVIEW_H ? */
+#ifndef ASSETWORKBENCHLIB_SSTAGELINEVERTEX_H
+#include "AssetWorkbenchLib_SStageLineVertex.h"
+#define ASSETWORKBENCHLIB_SSTAGELINEVERTEX_H
+#endif /* ASSETWORKBENCHLIB_SSTAGELINEVERTEX_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CISTAGEMODEL_H
+#include "AssetWorkbenchLib_CIStageModel.h"
+#define ASSETWORKBENCHLIB_CISTAGEMODEL_H
+#endif /* ASSETWORKBENCHLIB_CISTAGEMODEL_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CIWORKBENCHSTAGE_H
+#include "AssetWorkbenchLib_CIWorkbenchStage.h"
+#define ASSETWORKBENCHLIB_CIWORKBENCHSTAGE_H
+#endif /* ASSETWORKBENCHLIB_CIWORKBENCHSTAGE_H ? */
 
 #ifndef ASSETWORKBENCHLIB_CPACKSHOWCASELAYOUT_H
 #include "AssetWorkbenchLib_CPackShowcaseLayout.h"
@@ -61,8 +74,8 @@ namespace ASSETWORKBENCH {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Many models in the stage at once, arranged by CPackShowcaseLayout: one scene node below the content node of the stage holds one
- *  node per model, so the shared light set and the ground grid of the stage serve all of them. Models are added one at a time on the
+ *  Many models in the stage at once, arranged by CPackShowcaseLayout: one model of the stage per slot, each placed on its own
+ *  node below the content node, so the shared light set and the ground grid of the stage serve all of them. Models are added one at a time on the
  *  thread of the renderer (the work of a time slice of the loader); the preparation of the file is done on a thread of a pool
  *  (CIWorkbenchStageBackend::PrepareModel()). The name of every model is drawn as lines on the ground in front of it, through a line object of the stage.
  *  A model that cannot be read or has no geometry is skipped and counted.
@@ -71,7 +84,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CShowcaseView
 {
     public:
 
-    explicit CShowcaseView( CWorkbenchStage& stage );
+    explicit CShowcaseView( CIWorkbenchStage& stage );
     ~CShowcaseView();
 
     /** Adds a model: makes its mesh, entity and node. 'path' is the path in the pack, the label is its file name. False when it is skipped */
@@ -80,15 +93,15 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CShowcaseView
     /** Puts the models in the grid (and the labels in front of them); to be called after the last AddModel(), or in between to show the progress */
     bool Arrange( const CPackShowcaseLayout::SOptions& options );
 
-    /** Takes the models and labels out of the stage and out of Ogre */
+    /** Takes the models and labels out of the stage */
     void Unload( void );
 
     bool IsLoaded( void ) const;
     UInt32 GetModelCount( void ) const;
     UInt32 GetSkippedCount( void ) const;
     const CORE::CString& GetModelPath( UInt32 index ) const;
-    /** The node of a model, NULL for an index that is not there */
-    Ogre::SceneNode* GetModelNode( UInt32 index ) const;
+    /** The model of a slot, NULL for an index that is not there. It belongs to the stage and is destroyed by Unload() */
+    CIStageModel* GetModel( UInt32 index ) const;
     /** The cell of a model in the arrangement; false before Arrange() */
     bool GetModelCell( UInt32 index, CPackShowcaseLayout::SCell& cell ) const;
     const CPackShowcaseLayout& GetLayout( void ) const;
@@ -111,10 +124,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CShowcaseView
     Int32 GetSelectedModel( void ) const;
 
     /** The lines of a text on the ground, for the labels and the tests: the text in capitals of 5 by 7 dots, one line per run of dots, the left end of the text at (x, z), running along +X */
-    static void AddTextLines( CWorkbenchStage::TLineVertexVector& lines, const CORE::CString& text, Float32 x, Float32 z, Float32 height, Float32 red, Float32 green, Float32 blue );
+    static void AddTextLines( TStageLineVertexVector& lines, const CORE::CString& text, Float32 x, Float32 z, Float32 height, Float32 red, Float32 green, Float32 blue );
 
     /** The same text standing up in the plane z = 'z' (readable from the side of the camera), its baseline at y = 'y', running along +X */
-    static void AddUprightTextLines( CWorkbenchStage::TLineVertexVector& lines, const CORE::CString& text, Float32 x, Float32 y, Float32 z, Float32 height, Float32 red, Float32 green, Float32 blue );
+    static void AddUprightTextLines( TStageLineVertexVector& lines, const CORE::CString& text, Float32 x, Float32 y, Float32 z, Float32 height, Float32 red, Float32 green, Float32 blue );
 
     /**
      *  The height of the letters of a label, and the number of letters it keeps, for a text of 'length' letters in a cell that is 'pitch' wide:
@@ -129,33 +142,36 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CShowcaseView
 
     private:
 
-    struct SEntry
+    /** A slot: the model that stands in it, its names and the size of it as it stands */
+    class CEntry
     {
-        CORE::CString path;
-        CORE::CString label;
-        Ogre::MeshPtr mesh;
-        Ogre::Entity* entity;
-        Ogre::SceneNode* node;
-        Ogre::Vector3 size;             /**< the extents of the bounds as the model stands */
-        Ogre::Vector3 centre;           /**< the middle of the bounds as the model stands (before the scale) */
-        Float32 bottom;                 /**< the lowest point as the model stands */
-        CORE::CString::StringVector ownedMaterials;
-        CORE::CString::StringVector textureNames;
-        CORE::CString groupName;
-        UInt32 triangleCount;
-        SEntry( void );
+        public:
+
+        CEntry( void );
+
+        private:
+
+        friend class CShowcaseView;
+
+        CORE::CString m_path;
+        CORE::CString m_label;
+        CIStageModel* m_model;
+        MATH::CTVector3D< Float32 > m_size;             /**< the extents of the bounds as the model stands */
+        MATH::CTVector3D< Float32 > m_centre;           /**< the middle of the bounds as the model stands (before the scale) */
+        Float32 m_bottom;                               /**< the lowest point as the model stands */
+        UInt32 m_triangleCount;
     };
-    typedef GUCEF::vector< SEntry > TEntryVector;
+
+    typedef GUCEF::vector< CEntry > TEntryVector;
 
     CShowcaseView( const CShowcaseView& src );
     CShowcaseView& operator=( const CShowcaseView& src );
-    void DestroyEntry( SEntry& entry );
-    void RemoveFader( void );
+
+    void DestroyEntry( CEntry& entry );
 
     private:
 
-    CWorkbenchStage& m_stage;
-    Ogre::SceneNode* m_root;
+    CIWorkbenchStage& m_stage;
     TEntryVector m_entries;
     CPackShowcaseLayout m_layout;
     CORE::CString::StringVector m_sortedPaths;
@@ -163,8 +179,6 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CShowcaseView
     UInt32 m_skipped;
     bool m_arranged;
     Int32 m_selected;
-    class CLabelFader;
-    CLabelFader* m_fader;
 };
 
 /*-------------------------------------------------------------------------//

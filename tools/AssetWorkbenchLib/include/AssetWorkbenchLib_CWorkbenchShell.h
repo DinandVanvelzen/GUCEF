@@ -310,6 +310,11 @@
 #define ASSETWORKBENCHLIB_CWORKBENCHASSETCONTEXT_H
 #endif /* ASSETWORKBENCHLIB_CWORKBENCHASSETCONTEXT_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHSTAGEOWNER_H
+#include "AssetWorkbenchLib_CWorkbenchStageOwner.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHSTAGEOWNER_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHSTAGEOWNER_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CWORKBENCHSTAGEVIEW_H
 #include "AssetWorkbenchLib_CWorkbenchStageView.h"
 #define ASSETWORKBENCHLIB_CWORKBENCHSTAGEVIEW_H
@@ -325,10 +330,10 @@
 #define ASSETWORKBENCHLIB_CAUDIOPREVIEW_H
 #endif /* ASSETWORKBENCHLIB_CAUDIOPREVIEW_H ? */
 
-#ifndef ASSETWORKBENCHLIB_CEFFECTPREVIEW_H
-#include "AssetWorkbenchLib_CEffectPreview.h"
-#define ASSETWORKBENCHLIB_CEFFECTPREVIEW_H
-#endif /* ASSETWORKBENCHLIB_CEFFECTPREVIEW_H ? */
+#ifndef ASSETWORKBENCHLIB_CISTAGEEFFECTPREVIEW_H
+#include "AssetWorkbenchLib_CIStageEffectPreview.h"
+#define ASSETWORKBENCHLIB_CISTAGEEFFECTPREVIEW_H
+#endif /* ASSETWORKBENCHLIB_CISTAGEEFFECTPREVIEW_H ? */
 
 #ifndef ASSETWORKBENCHLIB_CMATERIALVIEW_H
 #include "AssetWorkbenchLib_CMaterialView.h"
@@ -345,10 +350,10 @@
 #define ASSETWORKBENCHLIB_CSCENEVIEW_H
 #endif /* ASSETWORKBENCHLIB_CSCENEVIEW_H ? */
 
-#ifndef ASSETWORKBENCHLIB_CPARTICLEPREVIEW_H
-#include "AssetWorkbenchLib_CParticlePreview.h"
-#define ASSETWORKBENCHLIB_CPARTICLEPREVIEW_H
-#endif /* ASSETWORKBENCHLIB_CPARTICLEPREVIEW_H ? */
+#ifndef ASSETWORKBENCHLIB_CISTAGEPARTICLEPREVIEW_H
+#include "AssetWorkbenchLib_CIStageParticlePreview.h"
+#define ASSETWORKBENCHLIB_CISTAGEPARTICLEPREVIEW_H
+#endif /* ASSETWORKBENCHLIB_CISTAGEPARTICLEPREVIEW_H ? */
 
 #ifndef ASSETWORKBENCHLIB_CSHOWCASEVIEW_H
 #include "AssetWorkbenchLib_CShowcaseView.h"
@@ -496,7 +501,11 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     static const CORE::CString ActionConvertForOgre;    /**< "ConvertForOgre": Convert for Ogre of what is shown */
     static const CORE::CString ActionOpenFile;
 
-    explicit CWorkbenchShell( CAssetMounter& mounter );
+    /**
+     *  The stage of the shell is made by 'backend'; without one by the backend of the default cook target of the
+     *  registry. The window the shell is initialized for has to belong to the same backend
+     */
+    explicit CWorkbenchShell( CAssetMounter& mounter, CIWorkbenchStageBackend* backend = GUCEF_NULL );
 
     virtual ~CWorkbenchShell() GUCEF_VIRTUAL_OVERRIDE;
 
@@ -677,12 +686,12 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     /** What opens assets into the stage and fills the views and the inspector of them */
     CWorkbenchAssetPresenter& GetPresenter( void );
 
-    CWorkbenchStage& GetStage( void );
+    CIWorkbenchStage& GetStage( void );
     COrbitController& GetController( void );
     CModelView& GetModelView( void );
 
     /** The effect preview on the stage, shared by the Effects and the Animator modes */
-    CEffectPreview& GetEffectPreview( void );
+    CIStageEffectPreview& GetEffectPreview( void );
 
     /** The audio of the previews: the sounds of the effects and the audio files that are opened */
     CAudioPreview& GetAudioPreview( void );
@@ -723,6 +732,15 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
 
     /** The backend of the window of the GUI context given to Initialize(): the one of the capture, else the one of the window; NULL before Initialize() */
     CIWorkbenchStageBackend* GetBackend( void ) const;
+
+    /** The cook target of the window: the one of its backend ("ogre", "ogrenext"); "ogre" before Initialize() */
+    CORE::CString GetCookTarget( void ) const;
+
+    /** Gives a conversion request the setting cookTargets: the cook targets that are cooked besides the one of the window (all registered ones when the setting is empty) */
+    void ApplyCookTargetSetting( CPackAssetConverter::SRequest& request ) const;
+
+    /** The options that look for the cooked output of the window's cook target (CCookedOutputResolver) */
+    CCookedOutputResolver::SOptions GetCookedOutputOptions( void ) const;
 
     /** The joints selected in the skeleton of the model, shared by the viewport, the bone tree (Scene tab, root Skeleton) and the inspector */
     CRigSelection& GetRigSelection( void );
@@ -890,7 +908,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     CSceneView& GetSceneView( void );
 
     /** The particle systems of the scene or particle script shown, played by the time line ("particles" clip) */
-    CParticlePreview& GetParticlePreview( void );
+    CIStageParticlePreview& GetParticlePreview( void );
 
     /** Which tab of the middle is in front: 0 the 3D view, 1 the texture, 2 the UV layout */
     Int32 GetCenterTab( void ) const;
@@ -1183,9 +1201,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
      *  Convert for Ogre: starts the conversion of what is shown into cooked Ogre output (gucef-ogre3d) as a job, and switches the view
      *  to that output when it is done. A pack or asset of the primary store is a convert_pack job of the asset store service (the bulk
      *  conversion, scope the shown asset or the pack); a pack of a local source with an importer is converted into the cache folder as
-     *  a request of the loader. False, with the reason in the report, when there is nothing to convert or no way to do it
+     *  a request of the loader. False, with the reason in the report, when there is nothing to convert or no way to do it.
+     *  'cookTarget' is the target to cook for; empty is the cook target of the window
      */
-    bool ConvertForOgre( void );
+    bool ConvertForOgre( const CORE::CString& cookTarget = CORE::CString::Empty );
     /** Whether Convert for Ogre was started and the view still waits for its result */
     bool IsConvertForOgrePending( void ) const;
 
@@ -1581,7 +1600,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     CWorkbenchModelConversion m_modelConversion;    /**< after the activity service it shows its operations in */
     CWorkbenchJobRegistry m_jobRegistry;
     CAssetLoader m_loader;
-    CWorkbenchStage m_stage;
+    CWorkbenchStageOwner m_stageOwner;              /**< gives the stage back to its backend after the members that were made with it */
+    CIWorkbenchStage& m_stage;
     COrbitController m_controller;
     CWorkbenchStageView m_stageView;                /**< the shared 3D view on the render texture of the stage */
     CViewportClickTool m_clickTool;                 /**< before the camera in the chain: a click picks, a drag orbits */
@@ -1589,7 +1609,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     CModelView m_model;
     CAudioPreview m_audio;                          /**< before the effect preview: it stops its sounds when it goes */
     UInt64 m_audioTick;                             /**< the precision tick of the last audio update */
-    CEffectPreview m_effects;                       /**< after the model: it disconnects the animator of the model when it goes */
+    CIStageEffectPreview* m_effects;                      /**< after the model: it disconnects the animator of the model when it goes */
     CJointPickTool m_jointPick;                     /**< between the click tool and the camera in the chain */
     CRigEditSession m_rigSession;                   /**< the rig edit of the model that is shown */
     CJointEditTool m_jointEdit;                     /**< first in the chain: the gizmo takes the pointer when it is on a handle */

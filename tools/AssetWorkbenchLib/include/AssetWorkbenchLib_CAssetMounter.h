@@ -99,7 +99,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetMounter
     static const CORE::CString LocalDiskMountRoot;      /**< "local-assetstore/local/disk": where folders and archives of the disk are mounted, by their path */
     static const CORE::CString RemoteStoreRoot;         /**< "remote-assetstore": where the shares of a remote store are mounted, the 'Remote VFS' of the workbench */
 
-    /** A mounter that makes its resource groups through the Ogre 1.x resource locations of the library */
+    /** A mounter that makes its resource groups through the resource locations of the default stage backend, looked up at every use */
     CAssetMounter( void );
 
     /** A mounter that makes its resource groups through the resource locations of a stage backend; they must outlive the mounter */

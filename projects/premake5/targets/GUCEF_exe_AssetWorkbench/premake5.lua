@@ -121,6 +121,7 @@ filter "LINUX32"
   include( "tools/AssetStoreConverterHook" )
   include( "tools/AssetWorkbench" )
   include( "tools/AssetWorkbenchLib" )
+  include( "tools/AssetWorkbenchStageOGRE" )
 
 filter "LINUX64"
   include( "dependencies/FreeImage" )
@@ -223,6 +224,7 @@ filter "LINUX64"
   include( "tools/AssetStoreConverterHook" )
   include( "tools/AssetWorkbench" )
   include( "tools/AssetWorkbenchLib" )
+  include( "tools/AssetWorkbenchStageOGRE" )
 
 filter "WIN32"
   include( "dependencies/FreeImage" )
@@ -325,6 +327,7 @@ filter "WIN32"
   include( "tools/AssetStoreConverterHook" )
   include( "tools/AssetWorkbench" )
   include( "tools/AssetWorkbenchLib" )
+  include( "tools/AssetWorkbenchStageOGRE" )
 
 filter "WIN64"
   include( "dependencies/FreeImage" )
@@ -427,3 +430,4 @@ filter "WIN64"
   include( "tools/AssetStoreConverterHook" )
   include( "tools/AssetWorkbench" )
   include( "tools/AssetWorkbenchLib" )
+  include( "tools/AssetWorkbenchStageOGRE" )

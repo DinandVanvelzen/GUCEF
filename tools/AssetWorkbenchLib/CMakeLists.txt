@@ -40,7 +40,6 @@ if (LINUX32)
     include/AssetWorkbenchLib_CAudioPreview.h
     include/AssetWorkbenchLib_CAutoThumbnailStore.h
     include/AssetWorkbenchLib_CBlockDecoder.h
-    include/AssetWorkbenchLib_CBoundsShadowCameraSetup.h
     include/AssetWorkbenchLib_CBulkConversionController.h
     include/AssetWorkbenchLib_CBulkConversionForm.h
     include/AssetWorkbenchLib_CBulkConversionPlan.h
@@ -56,21 +55,26 @@ if (LINUX32)
     include/AssetWorkbenchLib_CCookedOutputResolver.h
     include/AssetWorkbenchLib_CDifferenceMatte.h
     include/AssetWorkbenchLib_CEffectLayerForm.h
-    include/AssetWorkbenchLib_CEffectPreview.h
     include/AssetWorkbenchLib_CEffectsWorkspace.h
     include/AssetWorkbenchLib_CIAssetLoadJob.h
+    include/AssetWorkbenchLib_CIStageCaptureEffects.h
     include/AssetWorkbenchLib_CIStageCaptureTarget.h
     include/AssetWorkbenchLib_CIStageDebugOverlay.h
+    include/AssetWorkbenchLib_CIStageEffectPreview.h
     include/AssetWorkbenchLib_CIStageEffectsFeature.h
     include/AssetWorkbenchLib_CIStageFrameCallback.h
     include/AssetWorkbenchLib_CIStageImageDecoder.h
     include/AssetWorkbenchLib_CIStageLineSet.h
     include/AssetWorkbenchLib_CIStageMaterialPreview.h
     include/AssetWorkbenchLib_CIStageModel.h
+    include/AssetWorkbenchLib_CIStageMorphWeights.h
     include/AssetWorkbenchLib_CIStageObject.h
+    include/AssetWorkbenchLib_CIStageParticlePreview.h
     include/AssetWorkbenchLib_CIStagePreparedModel.h
     include/AssetWorkbenchLib_CIStageResourceLocations.h
     include/AssetWorkbenchLib_CIStageScene.h
+    include/AssetWorkbenchLib_CIStageSkinWeightDisplay.h
+    include/AssetWorkbenchLib_CIStageSocketAttachment.h
     include/AssetWorkbenchLib_CIWorkbenchSessionHost.h
     include/AssetWorkbenchLib_CIWorkbenchStage.h
     include/AssetWorkbenchLib_CIWorkbenchStageBackend.h
@@ -86,17 +90,8 @@ if (LINUX32)
     include/AssetWorkbenchLib_CModelView.h
     include/AssetWorkbenchLib_CModule.h
     include/AssetWorkbenchLib_CMorphWeightsForm.h
-    include/AssetWorkbenchLib_COgreMeshInspector.h
-    include/AssetWorkbenchLib_COgreSkinWeightDisplay.h
-    include/AssetWorkbenchLib_COgreStageBackend.h
-    include/AssetWorkbenchLib_COgreStageDebugOverlay.h
-    include/AssetWorkbenchLib_COgreStageImageDecoder.h
-    include/AssetWorkbenchLib_COgreStageLineSet.h
-    include/AssetWorkbenchLib_COgreStageMaterialPreview.h
-    include/AssetWorkbenchLib_COgreStageModel.h
-    include/AssetWorkbenchLib_COgreStagePreparedModel.h
-    include/AssetWorkbenchLib_COgreStageResourceLocations.h
-    include/AssetWorkbenchLib_COgreWorkbenchMaterials.h
+    include/AssetWorkbenchLib_CNullStageImageDecoder.h
+    include/AssetWorkbenchLib_CNullStageResourceLocations.h
     include/AssetWorkbenchLib_COrbitController.h
     include/AssetWorkbenchLib_CPackAssetConverter.h
     include/AssetWorkbenchLib_CPackIndexClientCache.h
@@ -107,7 +102,6 @@ if (LINUX32)
     include/AssetWorkbenchLib_CPackPreviewPostProcessor.h
     include/AssetWorkbenchLib_CPackShowcaseLayout.h
     include/AssetWorkbenchLib_CParticleFraming.h
-    include/AssetWorkbenchLib_CParticlePreview.h
     include/AssetWorkbenchLib_CPhotoBackgroundCompositor.h
     include/AssetWorkbenchLib_CPhotoFileNamer.h
     include/AssetWorkbenchLib_CPhotoOutputWriter.h
@@ -162,9 +156,10 @@ if (LINUX32)
     include/AssetWorkbenchLib_CStageBoneAssignments.h
     include/AssetWorkbenchLib_CStageCameraState.h
     include/AssetWorkbenchLib_CStageCapabilities.h
+    include/AssetWorkbenchLib_CStageCaptureEffectsScope.h
     include/AssetWorkbenchLib_CStageCaptureScope.h
-    include/AssetWorkbenchLib_CStageCaptureTarget.h
     include/AssetWorkbenchLib_CStageContentInfo.h
+    include/AssetWorkbenchLib_CStageDebugOverlayHolder.h
     include/AssetWorkbenchLib_CStageDecodedImage.h
     include/AssetWorkbenchLib_CStageLightRig.h
     include/AssetWorkbenchLib_CStageLineBuilder.h
@@ -244,8 +239,8 @@ if (LINUX32)
     include/AssetWorkbenchLib_CWorkbenchShell.h
     include/AssetWorkbenchLib_CWorkbenchSignIn.h
     include/AssetWorkbenchLib_CWorkbenchSourcesSettingsForm.h
-    include/AssetWorkbenchLib_CWorkbenchStage.h
     include/AssetWorkbenchLib_CWorkbenchStageBackendRegistry.h
+    include/AssetWorkbenchLib_CWorkbenchStageOwner.h
     include/AssetWorkbenchLib_CWorkbenchStageView.h
     include/AssetWorkbenchLib_CWorkbenchStartTargetResolver.h
     include/AssetWorkbenchLib_CWorkbenchStateFolder.h
@@ -308,7 +303,6 @@ if (LINUX32)
     src/AssetWorkbenchLib_CAudioPreview.cpp
     src/AssetWorkbenchLib_CAutoThumbnailStore.cpp
     src/AssetWorkbenchLib_CBlockDecoder.cpp
-    src/AssetWorkbenchLib_CBoundsShadowCameraSetup.cpp
     src/AssetWorkbenchLib_CBulkConversionController.cpp
     src/AssetWorkbenchLib_CBulkConversionForm.cpp
     src/AssetWorkbenchLib_CBulkConversionPlan.cpp
@@ -324,20 +318,25 @@ if (LINUX32)
     src/AssetWorkbenchLib_CCookedOutputResolver.cpp
     src/AssetWorkbenchLib_CDifferenceMatte.cpp
     src/AssetWorkbenchLib_CEffectLayerForm.cpp
-    src/AssetWorkbenchLib_CEffectPreview.cpp
     src/AssetWorkbenchLib_CEffectsWorkspace.cpp
+    src/AssetWorkbenchLib_CIStageCaptureEffects.cpp
     src/AssetWorkbenchLib_CIStageCaptureTarget.cpp
     src/AssetWorkbenchLib_CIStageDebugOverlay.cpp
+    src/AssetWorkbenchLib_CIStageEffectPreview.cpp
     src/AssetWorkbenchLib_CIStageEffectsFeature.cpp
     src/AssetWorkbenchLib_CIStageFrameCallback.cpp
     src/AssetWorkbenchLib_CIStageImageDecoder.cpp
     src/AssetWorkbenchLib_CIStageLineSet.cpp
     src/AssetWorkbenchLib_CIStageMaterialPreview.cpp
     src/AssetWorkbenchLib_CIStageModel.cpp
+    src/AssetWorkbenchLib_CIStageMorphWeights.cpp
     src/AssetWorkbenchLib_CIStageObject.cpp
+    src/AssetWorkbenchLib_CIStageParticlePreview.cpp
     src/AssetWorkbenchLib_CIStagePreparedModel.cpp
     src/AssetWorkbenchLib_CIStageResourceLocations.cpp
     src/AssetWorkbenchLib_CIStageScene.cpp
+    src/AssetWorkbenchLib_CIStageSkinWeightDisplay.cpp
+    src/AssetWorkbenchLib_CIStageSocketAttachment.cpp
     src/AssetWorkbenchLib_CIWorkbenchStage.cpp
     src/AssetWorkbenchLib_CIWorkbenchStageBackend.cpp
     src/AssetWorkbenchLib_CImportWorkspace.cpp
@@ -352,17 +351,8 @@ if (LINUX32)
     src/AssetWorkbenchLib_CModelView.cpp
     src/AssetWorkbenchLib_CModule.cpp
     src/AssetWorkbenchLib_CMorphWeightsForm.cpp
-    src/AssetWorkbenchLib_COgreMeshInspector.cpp
-    src/AssetWorkbenchLib_COgreSkinWeightDisplay.cpp
-    src/AssetWorkbenchLib_COgreStageBackend.cpp
-    src/AssetWorkbenchLib_COgreStageDebugOverlay.cpp
-    src/AssetWorkbenchLib_COgreStageImageDecoder.cpp
-    src/AssetWorkbenchLib_COgreStageLineSet.cpp
-    src/AssetWorkbenchLib_COgreStageMaterialPreview.cpp
-    src/AssetWorkbenchLib_COgreStageModel.cpp
-    src/AssetWorkbenchLib_COgreStagePreparedModel.cpp
-    src/AssetWorkbenchLib_COgreStageResourceLocations.cpp
-    src/AssetWorkbenchLib_COgreWorkbenchMaterials.cpp
+    src/AssetWorkbenchLib_CNullStageImageDecoder.cpp
+    src/AssetWorkbenchLib_CNullStageResourceLocations.cpp
     src/AssetWorkbenchLib_COrbitController.cpp
     src/AssetWorkbenchLib_CPackAssetConverter.cpp
     src/AssetWorkbenchLib_CPackIndexClientCache.cpp
@@ -373,7 +363,6 @@ if (LINUX32)
     src/AssetWorkbenchLib_CPackPreviewPostProcessor.cpp
     src/AssetWorkbenchLib_CPackShowcaseLayout.cpp
     src/AssetWorkbenchLib_CParticleFraming.cpp
-    src/AssetWorkbenchLib_CParticlePreview.cpp
     src/AssetWorkbenchLib_CPhotoBackgroundCompositor.cpp
     src/AssetWorkbenchLib_CPhotoFileNamer.cpp
     src/AssetWorkbenchLib_CPhotoOutputWriter.cpp
@@ -428,9 +417,10 @@ if (LINUX32)
     src/AssetWorkbenchLib_CStageBoneAssignments.cpp
     src/AssetWorkbenchLib_CStageCameraState.cpp
     src/AssetWorkbenchLib_CStageCapabilities.cpp
+    src/AssetWorkbenchLib_CStageCaptureEffectsScope.cpp
     src/AssetWorkbenchLib_CStageCaptureScope.cpp
-    src/AssetWorkbenchLib_CStageCaptureTarget.cpp
     src/AssetWorkbenchLib_CStageContentInfo.cpp
+    src/AssetWorkbenchLib_CStageDebugOverlayHolder.cpp
     src/AssetWorkbenchLib_CStageDecodedImage.cpp
     src/AssetWorkbenchLib_CStageLightRig.cpp
     src/AssetWorkbenchLib_CStageLineBuilder.cpp
@@ -510,8 +500,8 @@ if (LINUX32)
     src/AssetWorkbenchLib_CWorkbenchShell.cpp
     src/AssetWorkbenchLib_CWorkbenchSignIn.cpp
     src/AssetWorkbenchLib_CWorkbenchSourcesSettingsForm.cpp
-    src/AssetWorkbenchLib_CWorkbenchStage.cpp
     src/AssetWorkbenchLib_CWorkbenchStageBackendRegistry.cpp
+    src/AssetWorkbenchLib_CWorkbenchStageOwner.cpp
     src/AssetWorkbenchLib_CWorkbenchStageView.cpp
     src/AssetWorkbenchLib_CWorkbenchStartTargetResolver.cpp
     src/AssetWorkbenchLib_CWorkbenchStateFolder.cpp
@@ -565,7 +555,6 @@ elseif (LINUX64)
     include/AssetWorkbenchLib_CAudioPreview.h
     include/AssetWorkbenchLib_CAutoThumbnailStore.h
     include/AssetWorkbenchLib_CBlockDecoder.h
-    include/AssetWorkbenchLib_CBoundsShadowCameraSetup.h
     include/AssetWorkbenchLib_CBulkConversionController.h
     include/AssetWorkbenchLib_CBulkConversionForm.h
     include/AssetWorkbenchLib_CBulkConversionPlan.h
@@ -581,21 +570,26 @@ elseif (LINUX64)
     include/AssetWorkbenchLib_CCookedOutputResolver.h
     include/AssetWorkbenchLib_CDifferenceMatte.h
     include/AssetWorkbenchLib_CEffectLayerForm.h
-    include/AssetWorkbenchLib_CEffectPreview.h
     include/AssetWorkbenchLib_CEffectsWorkspace.h
     include/AssetWorkbenchLib_CIAssetLoadJob.h
+    include/AssetWorkbenchLib_CIStageCaptureEffects.h
     include/AssetWorkbenchLib_CIStageCaptureTarget.h
     include/AssetWorkbenchLib_CIStageDebugOverlay.h
+    include/AssetWorkbenchLib_CIStageEffectPreview.h
     include/AssetWorkbenchLib_CIStageEffectsFeature.h
     include/AssetWorkbenchLib_CIStageFrameCallback.h
     include/AssetWorkbenchLib_CIStageImageDecoder.h
     include/AssetWorkbenchLib_CIStageLineSet.h
     include/AssetWorkbenchLib_CIStageMaterialPreview.h
     include/AssetWorkbenchLib_CIStageModel.h
+    include/AssetWorkbenchLib_CIStageMorphWeights.h
     include/AssetWorkbenchLib_CIStageObject.h
+    include/AssetWorkbenchLib_CIStageParticlePreview.h
     include/AssetWorkbenchLib_CIStagePreparedModel.h
     include/AssetWorkbenchLib_CIStageResourceLocations.h
     include/AssetWorkbenchLib_CIStageScene.h
+    include/AssetWorkbenchLib_CIStageSkinWeightDisplay.h
+    include/AssetWorkbenchLib_CIStageSocketAttachment.h
     include/AssetWorkbenchLib_CIWorkbenchSessionHost.h
     include/AssetWorkbenchLib_CIWorkbenchStage.h
     include/AssetWorkbenchLib_CIWorkbenchStageBackend.h
@@ -611,17 +605,8 @@ elseif (LINUX64)
     include/AssetWorkbenchLib_CModelView.h
     include/AssetWorkbenchLib_CModule.h
     include/AssetWorkbenchLib_CMorphWeightsForm.h
-    include/AssetWorkbenchLib_COgreMeshInspector.h
-    include/AssetWorkbenchLib_COgreSkinWeightDisplay.h
-    include/AssetWorkbenchLib_COgreStageBackend.h
-    include/AssetWorkbenchLib_COgreStageDebugOverlay.h
-    include/AssetWorkbenchLib_COgreStageImageDecoder.h
-    include/AssetWorkbenchLib_COgreStageLineSet.h
-    include/AssetWorkbenchLib_COgreStageMaterialPreview.h
-    include/AssetWorkbenchLib_COgreStageModel.h
-    include/AssetWorkbenchLib_COgreStagePreparedModel.h
-    include/AssetWorkbenchLib_COgreStageResourceLocations.h
-    include/AssetWorkbenchLib_COgreWorkbenchMaterials.h
+    include/AssetWorkbenchLib_CNullStageImageDecoder.h
+    include/AssetWorkbenchLib_CNullStageResourceLocations.h
     include/AssetWorkbenchLib_COrbitController.h
     include/AssetWorkbenchLib_CPackAssetConverter.h
     include/AssetWorkbenchLib_CPackIndexClientCache.h
@@ -632,7 +617,6 @@ elseif (LINUX64)
     include/AssetWorkbenchLib_CPackPreviewPostProcessor.h
     include/AssetWorkbenchLib_CPackShowcaseLayout.h
     include/AssetWorkbenchLib_CParticleFraming.h
-    include/AssetWorkbenchLib_CParticlePreview.h
     include/AssetWorkbenchLib_CPhotoBackgroundCompositor.h
     include/AssetWorkbenchLib_CPhotoFileNamer.h
     include/AssetWorkbenchLib_CPhotoOutputWriter.h
@@ -687,9 +671,10 @@ elseif (LINUX64)
     include/AssetWorkbenchLib_CStageBoneAssignments.h
     include/AssetWorkbenchLib_CStageCameraState.h
     include/AssetWorkbenchLib_CStageCapabilities.h
+    include/AssetWorkbenchLib_CStageCaptureEffectsScope.h
     include/AssetWorkbenchLib_CStageCaptureScope.h
-    include/AssetWorkbenchLib_CStageCaptureTarget.h
     include/AssetWorkbenchLib_CStageContentInfo.h
+    include/AssetWorkbenchLib_CStageDebugOverlayHolder.h
     include/AssetWorkbenchLib_CStageDecodedImage.h
     include/AssetWorkbenchLib_CStageLightRig.h
     include/AssetWorkbenchLib_CStageLineBuilder.h
@@ -769,8 +754,8 @@ elseif (LINUX64)
     include/AssetWorkbenchLib_CWorkbenchShell.h
     include/AssetWorkbenchLib_CWorkbenchSignIn.h
     include/AssetWorkbenchLib_CWorkbenchSourcesSettingsForm.h
-    include/AssetWorkbenchLib_CWorkbenchStage.h
     include/AssetWorkbenchLib_CWorkbenchStageBackendRegistry.h
+    include/AssetWorkbenchLib_CWorkbenchStageOwner.h
     include/AssetWorkbenchLib_CWorkbenchStageView.h
     include/AssetWorkbenchLib_CWorkbenchStartTargetResolver.h
     include/AssetWorkbenchLib_CWorkbenchStateFolder.h
@@ -833,7 +818,6 @@ elseif (LINUX64)
     src/AssetWorkbenchLib_CAudioPreview.cpp
     src/AssetWorkbenchLib_CAutoThumbnailStore.cpp
     src/AssetWorkbenchLib_CBlockDecoder.cpp
-    src/AssetWorkbenchLib_CBoundsShadowCameraSetup.cpp
     src/AssetWorkbenchLib_CBulkConversionController.cpp
     src/AssetWorkbenchLib_CBulkConversionForm.cpp
     src/AssetWorkbenchLib_CBulkConversionPlan.cpp
@@ -849,20 +833,25 @@ elseif (LINUX64)
     src/AssetWorkbenchLib_CCookedOutputResolver.cpp
     src/AssetWorkbenchLib_CDifferenceMatte.cpp
     src/AssetWorkbenchLib_CEffectLayerForm.cpp
-    src/AssetWorkbenchLib_CEffectPreview.cpp
     src/AssetWorkbenchLib_CEffectsWorkspace.cpp
+    src/AssetWorkbenchLib_CIStageCaptureEffects.cpp
     src/AssetWorkbenchLib_CIStageCaptureTarget.cpp
     src/AssetWorkbenchLib_CIStageDebugOverlay.cpp
+    src/AssetWorkbenchLib_CIStageEffectPreview.cpp
     src/AssetWorkbenchLib_CIStageEffectsFeature.cpp
     src/AssetWorkbenchLib_CIStageFrameCallback.cpp
     src/AssetWorkbenchLib_CIStageImageDecoder.cpp
     src/AssetWorkbenchLib_CIStageLineSet.cpp
     src/AssetWorkbenchLib_CIStageMaterialPreview.cpp
     src/AssetWorkbenchLib_CIStageModel.cpp
+    src/AssetWorkbenchLib_CIStageMorphWeights.cpp
     src/AssetWorkbenchLib_CIStageObject.cpp
+    src/AssetWorkbenchLib_CIStageParticlePreview.cpp
     src/AssetWorkbenchLib_CIStagePreparedModel.cpp
     src/AssetWorkbenchLib_CIStageResourceLocations.cpp
     src/AssetWorkbenchLib_CIStageScene.cpp
+    src/AssetWorkbenchLib_CIStageSkinWeightDisplay.cpp
+    src/AssetWorkbenchLib_CIStageSocketAttachment.cpp
     src/AssetWorkbenchLib_CIWorkbenchStage.cpp
     src/AssetWorkbenchLib_CIWorkbenchStageBackend.cpp
     src/AssetWorkbenchLib_CImportWorkspace.cpp
@@ -877,17 +866,8 @@ elseif (LINUX64)
     src/AssetWorkbenchLib_CModelView.cpp
     src/AssetWorkbenchLib_CModule.cpp
     src/AssetWorkbenchLib_CMorphWeightsForm.cpp
-    src/AssetWorkbenchLib_COgreMeshInspector.cpp
-    src/AssetWorkbenchLib_COgreSkinWeightDisplay.cpp
-    src/AssetWorkbenchLib_COgreStageBackend.cpp
-    src/AssetWorkbenchLib_COgreStageDebugOverlay.cpp
-    src/AssetWorkbenchLib_COgreStageImageDecoder.cpp
-    src/AssetWorkbenchLib_COgreStageLineSet.cpp
-    src/AssetWorkbenchLib_COgreStageMaterialPreview.cpp
-    src/AssetWorkbenchLib_COgreStageModel.cpp
-    src/AssetWorkbenchLib_COgreStagePreparedModel.cpp
-    src/AssetWorkbenchLib_COgreStageResourceLocations.cpp
-    src/AssetWorkbenchLib_COgreWorkbenchMaterials.cpp
+    src/AssetWorkbenchLib_CNullStageImageDecoder.cpp
+    src/AssetWorkbenchLib_CNullStageResourceLocations.cpp
     src/AssetWorkbenchLib_COrbitController.cpp
     src/AssetWorkbenchLib_CPackAssetConverter.cpp
     src/AssetWorkbenchLib_CPackIndexClientCache.cpp
@@ -898,7 +878,6 @@ elseif (LINUX64)
     src/AssetWorkbenchLib_CPackPreviewPostProcessor.cpp
     src/AssetWorkbenchLib_CPackShowcaseLayout.cpp
     src/AssetWorkbenchLib_CParticleFraming.cpp
-    src/AssetWorkbenchLib_CParticlePreview.cpp
     src/AssetWorkbenchLib_CPhotoBackgroundCompositor.cpp
     src/AssetWorkbenchLib_CPhotoFileNamer.cpp
     src/AssetWorkbenchLib_CPhotoOutputWriter.cpp
@@ -953,9 +932,10 @@ elseif (LINUX64)
     src/AssetWorkbenchLib_CStageBoneAssignments.cpp
     src/AssetWorkbenchLib_CStageCameraState.cpp
     src/AssetWorkbenchLib_CStageCapabilities.cpp
+    src/AssetWorkbenchLib_CStageCaptureEffectsScope.cpp
     src/AssetWorkbenchLib_CStageCaptureScope.cpp
-    src/AssetWorkbenchLib_CStageCaptureTarget.cpp
     src/AssetWorkbenchLib_CStageContentInfo.cpp
+    src/AssetWorkbenchLib_CStageDebugOverlayHolder.cpp
     src/AssetWorkbenchLib_CStageDecodedImage.cpp
     src/AssetWorkbenchLib_CStageLightRig.cpp
     src/AssetWorkbenchLib_CStageLineBuilder.cpp
@@ -1035,8 +1015,8 @@ elseif (LINUX64)
     src/AssetWorkbenchLib_CWorkbenchShell.cpp
     src/AssetWorkbenchLib_CWorkbenchSignIn.cpp
     src/AssetWorkbenchLib_CWorkbenchSourcesSettingsForm.cpp
-    src/AssetWorkbenchLib_CWorkbenchStage.cpp
     src/AssetWorkbenchLib_CWorkbenchStageBackendRegistry.cpp
+    src/AssetWorkbenchLib_CWorkbenchStageOwner.cpp
     src/AssetWorkbenchLib_CWorkbenchStageView.cpp
     src/AssetWorkbenchLib_CWorkbenchStartTargetResolver.cpp
     src/AssetWorkbenchLib_CWorkbenchStateFolder.cpp
@@ -1090,7 +1070,6 @@ elseif (WIN32)
     include/AssetWorkbenchLib_CAudioPreview.h
     include/AssetWorkbenchLib_CAutoThumbnailStore.h
     include/AssetWorkbenchLib_CBlockDecoder.h
-    include/AssetWorkbenchLib_CBoundsShadowCameraSetup.h
     include/AssetWorkbenchLib_CBulkConversionController.h
     include/AssetWorkbenchLib_CBulkConversionForm.h
     include/AssetWorkbenchLib_CBulkConversionPlan.h
@@ -1106,21 +1085,26 @@ elseif (WIN32)
     include/AssetWorkbenchLib_CCookedOutputResolver.h
     include/AssetWorkbenchLib_CDifferenceMatte.h
     include/AssetWorkbenchLib_CEffectLayerForm.h
-    include/AssetWorkbenchLib_CEffectPreview.h
     include/AssetWorkbenchLib_CEffectsWorkspace.h
     include/AssetWorkbenchLib_CIAssetLoadJob.h
+    include/AssetWorkbenchLib_CIStageCaptureEffects.h
     include/AssetWorkbenchLib_CIStageCaptureTarget.h
     include/AssetWorkbenchLib_CIStageDebugOverlay.h
+    include/AssetWorkbenchLib_CIStageEffectPreview.h
     include/AssetWorkbenchLib_CIStageEffectsFeature.h
     include/AssetWorkbenchLib_CIStageFrameCallback.h
     include/AssetWorkbenchLib_CIStageImageDecoder.h
     include/AssetWorkbenchLib_CIStageLineSet.h
     include/AssetWorkbenchLib_CIStageMaterialPreview.h
     include/AssetWorkbenchLib_CIStageModel.h
+    include/AssetWorkbenchLib_CIStageMorphWeights.h
     include/AssetWorkbenchLib_CIStageObject.h
+    include/AssetWorkbenchLib_CIStageParticlePreview.h
     include/AssetWorkbenchLib_CIStagePreparedModel.h
     include/AssetWorkbenchLib_CIStageResourceLocations.h
     include/AssetWorkbenchLib_CIStageScene.h
+    include/AssetWorkbenchLib_CIStageSkinWeightDisplay.h
+    include/AssetWorkbenchLib_CIStageSocketAttachment.h
     include/AssetWorkbenchLib_CIWorkbenchSessionHost.h
     include/AssetWorkbenchLib_CIWorkbenchStage.h
     include/AssetWorkbenchLib_CIWorkbenchStageBackend.h
@@ -1136,17 +1120,8 @@ elseif (WIN32)
     include/AssetWorkbenchLib_CModelView.h
     include/AssetWorkbenchLib_CModule.h
     include/AssetWorkbenchLib_CMorphWeightsForm.h
-    include/AssetWorkbenchLib_COgreMeshInspector.h
-    include/AssetWorkbenchLib_COgreSkinWeightDisplay.h
-    include/AssetWorkbenchLib_COgreStageBackend.h
-    include/AssetWorkbenchLib_COgreStageDebugOverlay.h
-    include/AssetWorkbenchLib_COgreStageImageDecoder.h
-    include/AssetWorkbenchLib_COgreStageLineSet.h
-    include/AssetWorkbenchLib_COgreStageMaterialPreview.h
-    include/AssetWorkbenchLib_COgreStageModel.h
-    include/AssetWorkbenchLib_COgreStagePreparedModel.h
-    include/AssetWorkbenchLib_COgreStageResourceLocations.h
-    include/AssetWorkbenchLib_COgreWorkbenchMaterials.h
+    include/AssetWorkbenchLib_CNullStageImageDecoder.h
+    include/AssetWorkbenchLib_CNullStageResourceLocations.h
     include/AssetWorkbenchLib_COrbitController.h
     include/AssetWorkbenchLib_CPackAssetConverter.h
     include/AssetWorkbenchLib_CPackIndexClientCache.h
@@ -1157,7 +1132,6 @@ elseif (WIN32)
     include/AssetWorkbenchLib_CPackPreviewPostProcessor.h
     include/AssetWorkbenchLib_CPackShowcaseLayout.h
     include/AssetWorkbenchLib_CParticleFraming.h
-    include/AssetWorkbenchLib_CParticlePreview.h
     include/AssetWorkbenchLib_CPhotoBackgroundCompositor.h
     include/AssetWorkbenchLib_CPhotoFileNamer.h
     include/AssetWorkbenchLib_CPhotoOutputWriter.h
@@ -1212,9 +1186,10 @@ elseif (WIN32)
     include/AssetWorkbenchLib_CStageBoneAssignments.h
     include/AssetWorkbenchLib_CStageCameraState.h
     include/AssetWorkbenchLib_CStageCapabilities.h
+    include/AssetWorkbenchLib_CStageCaptureEffectsScope.h
     include/AssetWorkbenchLib_CStageCaptureScope.h
-    include/AssetWorkbenchLib_CStageCaptureTarget.h
     include/AssetWorkbenchLib_CStageContentInfo.h
+    include/AssetWorkbenchLib_CStageDebugOverlayHolder.h
     include/AssetWorkbenchLib_CStageDecodedImage.h
     include/AssetWorkbenchLib_CStageLightRig.h
     include/AssetWorkbenchLib_CStageLineBuilder.h
@@ -1294,8 +1269,8 @@ elseif (WIN32)
     include/AssetWorkbenchLib_CWorkbenchShell.h
     include/AssetWorkbenchLib_CWorkbenchSignIn.h
     include/AssetWorkbenchLib_CWorkbenchSourcesSettingsForm.h
-    include/AssetWorkbenchLib_CWorkbenchStage.h
     include/AssetWorkbenchLib_CWorkbenchStageBackendRegistry.h
+    include/AssetWorkbenchLib_CWorkbenchStageOwner.h
     include/AssetWorkbenchLib_CWorkbenchStageView.h
     include/AssetWorkbenchLib_CWorkbenchStartTargetResolver.h
     include/AssetWorkbenchLib_CWorkbenchStateFolder.h
@@ -1358,7 +1333,6 @@ elseif (WIN32)
     src/AssetWorkbenchLib_CAudioPreview.cpp
     src/AssetWorkbenchLib_CAutoThumbnailStore.cpp
     src/AssetWorkbenchLib_CBlockDecoder.cpp
-    src/AssetWorkbenchLib_CBoundsShadowCameraSetup.cpp
     src/AssetWorkbenchLib_CBulkConversionController.cpp
     src/AssetWorkbenchLib_CBulkConversionForm.cpp
     src/AssetWorkbenchLib_CBulkConversionPlan.cpp
@@ -1374,20 +1348,25 @@ elseif (WIN32)
     src/AssetWorkbenchLib_CCookedOutputResolver.cpp
     src/AssetWorkbenchLib_CDifferenceMatte.cpp
     src/AssetWorkbenchLib_CEffectLayerForm.cpp
-    src/AssetWorkbenchLib_CEffectPreview.cpp
     src/AssetWorkbenchLib_CEffectsWorkspace.cpp
+    src/AssetWorkbenchLib_CIStageCaptureEffects.cpp
     src/AssetWorkbenchLib_CIStageCaptureTarget.cpp
     src/AssetWorkbenchLib_CIStageDebugOverlay.cpp
+    src/AssetWorkbenchLib_CIStageEffectPreview.cpp
     src/AssetWorkbenchLib_CIStageEffectsFeature.cpp
     src/AssetWorkbenchLib_CIStageFrameCallback.cpp
     src/AssetWorkbenchLib_CIStageImageDecoder.cpp
     src/AssetWorkbenchLib_CIStageLineSet.cpp
     src/AssetWorkbenchLib_CIStageMaterialPreview.cpp
     src/AssetWorkbenchLib_CIStageModel.cpp
+    src/AssetWorkbenchLib_CIStageMorphWeights.cpp
     src/AssetWorkbenchLib_CIStageObject.cpp
+    src/AssetWorkbenchLib_CIStageParticlePreview.cpp
     src/AssetWorkbenchLib_CIStagePreparedModel.cpp
     src/AssetWorkbenchLib_CIStageResourceLocations.cpp
     src/AssetWorkbenchLib_CIStageScene.cpp
+    src/AssetWorkbenchLib_CIStageSkinWeightDisplay.cpp
+    src/AssetWorkbenchLib_CIStageSocketAttachment.cpp
     src/AssetWorkbenchLib_CIWorkbenchStage.cpp
     src/AssetWorkbenchLib_CIWorkbenchStageBackend.cpp
     src/AssetWorkbenchLib_CImportWorkspace.cpp
@@ -1402,17 +1381,8 @@ elseif (WIN32)
     src/AssetWorkbenchLib_CModelView.cpp
     src/AssetWorkbenchLib_CModule.cpp
     src/AssetWorkbenchLib_CMorphWeightsForm.cpp
-    src/AssetWorkbenchLib_COgreMeshInspector.cpp
-    src/AssetWorkbenchLib_COgreSkinWeightDisplay.cpp
-    src/AssetWorkbenchLib_COgreStageBackend.cpp
-    src/AssetWorkbenchLib_COgreStageDebugOverlay.cpp
-    src/AssetWorkbenchLib_COgreStageImageDecoder.cpp
-    src/AssetWorkbenchLib_COgreStageLineSet.cpp
-    src/AssetWorkbenchLib_COgreStageMaterialPreview.cpp
-    src/AssetWorkbenchLib_COgreStageModel.cpp
-    src/AssetWorkbenchLib_COgreStagePreparedModel.cpp
-    src/AssetWorkbenchLib_COgreStageResourceLocations.cpp
-    src/AssetWorkbenchLib_COgreWorkbenchMaterials.cpp
+    src/AssetWorkbenchLib_CNullStageImageDecoder.cpp
+    src/AssetWorkbenchLib_CNullStageResourceLocations.cpp
     src/AssetWorkbenchLib_COrbitController.cpp
     src/AssetWorkbenchLib_CPackAssetConverter.cpp
     src/AssetWorkbenchLib_CPackIndexClientCache.cpp
@@ -1423,7 +1393,6 @@ elseif (WIN32)
     src/AssetWorkbenchLib_CPackPreviewPostProcessor.cpp
     src/AssetWorkbenchLib_CPackShowcaseLayout.cpp
     src/AssetWorkbenchLib_CParticleFraming.cpp
-    src/AssetWorkbenchLib_CParticlePreview.cpp
     src/AssetWorkbenchLib_CPhotoBackgroundCompositor.cpp
     src/AssetWorkbenchLib_CPhotoFileNamer.cpp
     src/AssetWorkbenchLib_CPhotoOutputWriter.cpp
@@ -1478,9 +1447,10 @@ elseif (WIN32)
     src/AssetWorkbenchLib_CStageBoneAssignments.cpp
     src/AssetWorkbenchLib_CStageCameraState.cpp
     src/AssetWorkbenchLib_CStageCapabilities.cpp
+    src/AssetWorkbenchLib_CStageCaptureEffectsScope.cpp
     src/AssetWorkbenchLib_CStageCaptureScope.cpp
-    src/AssetWorkbenchLib_CStageCaptureTarget.cpp
     src/AssetWorkbenchLib_CStageContentInfo.cpp
+    src/AssetWorkbenchLib_CStageDebugOverlayHolder.cpp
     src/AssetWorkbenchLib_CStageDecodedImage.cpp
     src/AssetWorkbenchLib_CStageLightRig.cpp
     src/AssetWorkbenchLib_CStageLineBuilder.cpp
@@ -1560,8 +1530,8 @@ elseif (WIN32)
     src/AssetWorkbenchLib_CWorkbenchShell.cpp
     src/AssetWorkbenchLib_CWorkbenchSignIn.cpp
     src/AssetWorkbenchLib_CWorkbenchSourcesSettingsForm.cpp
-    src/AssetWorkbenchLib_CWorkbenchStage.cpp
     src/AssetWorkbenchLib_CWorkbenchStageBackendRegistry.cpp
+    src/AssetWorkbenchLib_CWorkbenchStageOwner.cpp
     src/AssetWorkbenchLib_CWorkbenchStageView.cpp
     src/AssetWorkbenchLib_CWorkbenchStartTargetResolver.cpp
     src/AssetWorkbenchLib_CWorkbenchStateFolder.cpp
@@ -1615,7 +1585,6 @@ elseif (WIN64)
     include/AssetWorkbenchLib_CAudioPreview.h
     include/AssetWorkbenchLib_CAutoThumbnailStore.h
     include/AssetWorkbenchLib_CBlockDecoder.h
-    include/AssetWorkbenchLib_CBoundsShadowCameraSetup.h
     include/AssetWorkbenchLib_CBulkConversionController.h
     include/AssetWorkbenchLib_CBulkConversionForm.h
     include/AssetWorkbenchLib_CBulkConversionPlan.h
@@ -1631,21 +1600,26 @@ elseif (WIN64)
     include/AssetWorkbenchLib_CCookedOutputResolver.h
     include/AssetWorkbenchLib_CDifferenceMatte.h
     include/AssetWorkbenchLib_CEffectLayerForm.h
-    include/AssetWorkbenchLib_CEffectPreview.h
     include/AssetWorkbenchLib_CEffectsWorkspace.h
     include/AssetWorkbenchLib_CIAssetLoadJob.h
+    include/AssetWorkbenchLib_CIStageCaptureEffects.h
     include/AssetWorkbenchLib_CIStageCaptureTarget.h
     include/AssetWorkbenchLib_CIStageDebugOverlay.h
+    include/AssetWorkbenchLib_CIStageEffectPreview.h
     include/AssetWorkbenchLib_CIStageEffectsFeature.h
     include/AssetWorkbenchLib_CIStageFrameCallback.h
     include/AssetWorkbenchLib_CIStageImageDecoder.h
     include/AssetWorkbenchLib_CIStageLineSet.h
     include/AssetWorkbenchLib_CIStageMaterialPreview.h
     include/AssetWorkbenchLib_CIStageModel.h
+    include/AssetWorkbenchLib_CIStageMorphWeights.h
     include/AssetWorkbenchLib_CIStageObject.h
+    include/AssetWorkbenchLib_CIStageParticlePreview.h
     include/AssetWorkbenchLib_CIStagePreparedModel.h
     include/AssetWorkbenchLib_CIStageResourceLocations.h
     include/AssetWorkbenchLib_CIStageScene.h
+    include/AssetWorkbenchLib_CIStageSkinWeightDisplay.h
+    include/AssetWorkbenchLib_CIStageSocketAttachment.h
     include/AssetWorkbenchLib_CIWorkbenchSessionHost.h
     include/AssetWorkbenchLib_CIWorkbenchStage.h
     include/AssetWorkbenchLib_CIWorkbenchStageBackend.h
@@ -1661,17 +1635,8 @@ elseif (WIN64)
     include/AssetWorkbenchLib_CModelView.h
     include/AssetWorkbenchLib_CModule.h
     include/AssetWorkbenchLib_CMorphWeightsForm.h
-    include/AssetWorkbenchLib_COgreMeshInspector.h
-    include/AssetWorkbenchLib_COgreSkinWeightDisplay.h
-    include/AssetWorkbenchLib_COgreStageBackend.h
-    include/AssetWorkbenchLib_COgreStageDebugOverlay.h
-    include/AssetWorkbenchLib_COgreStageImageDecoder.h
-    include/AssetWorkbenchLib_COgreStageLineSet.h
-    include/AssetWorkbenchLib_COgreStageMaterialPreview.h
-    include/AssetWorkbenchLib_COgreStageModel.h
-    include/AssetWorkbenchLib_COgreStagePreparedModel.h
-    include/AssetWorkbenchLib_COgreStageResourceLocations.h
-    include/AssetWorkbenchLib_COgreWorkbenchMaterials.h
+    include/AssetWorkbenchLib_CNullStageImageDecoder.h
+    include/AssetWorkbenchLib_CNullStageResourceLocations.h
     include/AssetWorkbenchLib_COrbitController.h
     include/AssetWorkbenchLib_CPackAssetConverter.h
     include/AssetWorkbenchLib_CPackIndexClientCache.h
@@ -1682,7 +1647,6 @@ elseif (WIN64)
     include/AssetWorkbenchLib_CPackPreviewPostProcessor.h
     include/AssetWorkbenchLib_CPackShowcaseLayout.h
     include/AssetWorkbenchLib_CParticleFraming.h
-    include/AssetWorkbenchLib_CParticlePreview.h
     include/AssetWorkbenchLib_CPhotoBackgroundCompositor.h
     include/AssetWorkbenchLib_CPhotoFileNamer.h
     include/AssetWorkbenchLib_CPhotoOutputWriter.h
@@ -1737,9 +1701,10 @@ elseif (WIN64)
     include/AssetWorkbenchLib_CStageBoneAssignments.h
     include/AssetWorkbenchLib_CStageCameraState.h
     include/AssetWorkbenchLib_CStageCapabilities.h
+    include/AssetWorkbenchLib_CStageCaptureEffectsScope.h
     include/AssetWorkbenchLib_CStageCaptureScope.h
-    include/AssetWorkbenchLib_CStageCaptureTarget.h
     include/AssetWorkbenchLib_CStageContentInfo.h
+    include/AssetWorkbenchLib_CStageDebugOverlayHolder.h
     include/AssetWorkbenchLib_CStageDecodedImage.h
     include/AssetWorkbenchLib_CStageLightRig.h
     include/AssetWorkbenchLib_CStageLineBuilder.h
@@ -1819,8 +1784,8 @@ elseif (WIN64)
     include/AssetWorkbenchLib_CWorkbenchShell.h
     include/AssetWorkbenchLib_CWorkbenchSignIn.h
     include/AssetWorkbenchLib_CWorkbenchSourcesSettingsForm.h
-    include/AssetWorkbenchLib_CWorkbenchStage.h
     include/AssetWorkbenchLib_CWorkbenchStageBackendRegistry.h
+    include/AssetWorkbenchLib_CWorkbenchStageOwner.h
     include/AssetWorkbenchLib_CWorkbenchStageView.h
     include/AssetWorkbenchLib_CWorkbenchStartTargetResolver.h
     include/AssetWorkbenchLib_CWorkbenchStateFolder.h
@@ -1883,7 +1848,6 @@ elseif (WIN64)
     src/AssetWorkbenchLib_CAudioPreview.cpp
     src/AssetWorkbenchLib_CAutoThumbnailStore.cpp
     src/AssetWorkbenchLib_CBlockDecoder.cpp
-    src/AssetWorkbenchLib_CBoundsShadowCameraSetup.cpp
     src/AssetWorkbenchLib_CBulkConversionController.cpp
     src/AssetWorkbenchLib_CBulkConversionForm.cpp
     src/AssetWorkbenchLib_CBulkConversionPlan.cpp
@@ -1899,20 +1863,25 @@ elseif (WIN64)
     src/AssetWorkbenchLib_CCookedOutputResolver.cpp
     src/AssetWorkbenchLib_CDifferenceMatte.cpp
     src/AssetWorkbenchLib_CEffectLayerForm.cpp
-    src/AssetWorkbenchLib_CEffectPreview.cpp
     src/AssetWorkbenchLib_CEffectsWorkspace.cpp
+    src/AssetWorkbenchLib_CIStageCaptureEffects.cpp
     src/AssetWorkbenchLib_CIStageCaptureTarget.cpp
     src/AssetWorkbenchLib_CIStageDebugOverlay.cpp
+    src/AssetWorkbenchLib_CIStageEffectPreview.cpp
     src/AssetWorkbenchLib_CIStageEffectsFeature.cpp
     src/AssetWorkbenchLib_CIStageFrameCallback.cpp
     src/AssetWorkbenchLib_CIStageImageDecoder.cpp
     src/AssetWorkbenchLib_CIStageLineSet.cpp
     src/AssetWorkbenchLib_CIStageMaterialPreview.cpp
     src/AssetWorkbenchLib_CIStageModel.cpp
+    src/AssetWorkbenchLib_CIStageMorphWeights.cpp
     src/AssetWorkbenchLib_CIStageObject.cpp
+    src/AssetWorkbenchLib_CIStageParticlePreview.cpp
     src/AssetWorkbenchLib_CIStagePreparedModel.cpp
     src/AssetWorkbenchLib_CIStageResourceLocations.cpp
     src/AssetWorkbenchLib_CIStageScene.cpp
+    src/AssetWorkbenchLib_CIStageSkinWeightDisplay.cpp
+    src/AssetWorkbenchLib_CIStageSocketAttachment.cpp
     src/AssetWorkbenchLib_CIWorkbenchStage.cpp
     src/AssetWorkbenchLib_CIWorkbenchStageBackend.cpp
     src/AssetWorkbenchLib_CImportWorkspace.cpp
@@ -1927,17 +1896,8 @@ elseif (WIN64)
     src/AssetWorkbenchLib_CModelView.cpp
     src/AssetWorkbenchLib_CModule.cpp
     src/AssetWorkbenchLib_CMorphWeightsForm.cpp
-    src/AssetWorkbenchLib_COgreMeshInspector.cpp
-    src/AssetWorkbenchLib_COgreSkinWeightDisplay.cpp
-    src/AssetWorkbenchLib_COgreStageBackend.cpp
-    src/AssetWorkbenchLib_COgreStageDebugOverlay.cpp
-    src/AssetWorkbenchLib_COgreStageImageDecoder.cpp
-    src/AssetWorkbenchLib_COgreStageLineSet.cpp
-    src/AssetWorkbenchLib_COgreStageMaterialPreview.cpp
-    src/AssetWorkbenchLib_COgreStageModel.cpp
-    src/AssetWorkbenchLib_COgreStagePreparedModel.cpp
-    src/AssetWorkbenchLib_COgreStageResourceLocations.cpp
-    src/AssetWorkbenchLib_COgreWorkbenchMaterials.cpp
+    src/AssetWorkbenchLib_CNullStageImageDecoder.cpp
+    src/AssetWorkbenchLib_CNullStageResourceLocations.cpp
     src/AssetWorkbenchLib_COrbitController.cpp
     src/AssetWorkbenchLib_CPackAssetConverter.cpp
     src/AssetWorkbenchLib_CPackIndexClientCache.cpp
@@ -1948,7 +1908,6 @@ elseif (WIN64)
     src/AssetWorkbenchLib_CPackPreviewPostProcessor.cpp
     src/AssetWorkbenchLib_CPackShowcaseLayout.cpp
     src/AssetWorkbenchLib_CParticleFraming.cpp
-    src/AssetWorkbenchLib_CParticlePreview.cpp
     src/AssetWorkbenchLib_CPhotoBackgroundCompositor.cpp
     src/AssetWorkbenchLib_CPhotoFileNamer.cpp
     src/AssetWorkbenchLib_CPhotoOutputWriter.cpp
@@ -2003,9 +1962,10 @@ elseif (WIN64)
     src/AssetWorkbenchLib_CStageBoneAssignments.cpp
     src/AssetWorkbenchLib_CStageCameraState.cpp
     src/AssetWorkbenchLib_CStageCapabilities.cpp
+    src/AssetWorkbenchLib_CStageCaptureEffectsScope.cpp
     src/AssetWorkbenchLib_CStageCaptureScope.cpp
-    src/AssetWorkbenchLib_CStageCaptureTarget.cpp
     src/AssetWorkbenchLib_CStageContentInfo.cpp
+    src/AssetWorkbenchLib_CStageDebugOverlayHolder.cpp
     src/AssetWorkbenchLib_CStageDecodedImage.cpp
     src/AssetWorkbenchLib_CStageLightRig.cpp
     src/AssetWorkbenchLib_CStageLineBuilder.cpp
@@ -2085,8 +2045,8 @@ elseif (WIN64)
     src/AssetWorkbenchLib_CWorkbenchShell.cpp
     src/AssetWorkbenchLib_CWorkbenchSignIn.cpp
     src/AssetWorkbenchLib_CWorkbenchSourcesSettingsForm.cpp
-    src/AssetWorkbenchLib_CWorkbenchStage.cpp
     src/AssetWorkbenchLib_CWorkbenchStageBackendRegistry.cpp
+    src/AssetWorkbenchLib_CWorkbenchStageOwner.cpp
     src/AssetWorkbenchLib_CWorkbenchStageView.cpp
     src/AssetWorkbenchLib_CWorkbenchStartTargetResolver.cpp
     src/AssetWorkbenchLib_CWorkbenchStateFolder.cpp
@@ -2158,29 +2118,29 @@ elseif( WIN64 )
 endif()
 
 if ( LINUX32 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook Ogre OgreRTShaderSystem animpluginOGRE gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook Ogre OgreRTShaderSystem animpluginOGRE gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVFS gucefWEB pluginglueOGRE )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVFS gucefWEB pluginglueOGRE )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETWORKBENCHLIB_BUILD_MODULE;MODULE_NAME=AssetWorkbenchLib;MODULE_SEMVER=0_1_0_0" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook Ogre OgreRTShaderSystem animpluginOGRE gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook Ogre OgreRTShaderSystem animpluginOGRE gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVFS gucefWEB pluginglueOGRE )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVFS gucefWEB pluginglueOGRE )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETWORKBENCHLIB_BUILD_MODULE;MODULE_NAME=AssetWorkbenchLib;MODULE_SEMVER=0_1_0_0" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( LINUX64 )
 
 if ( WIN32 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook Ogre OgreRTShaderSystem animpluginOGRE gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook Ogre OgreRTShaderSystem animpluginOGRE gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVFS gucefWEB pluginglueOGRE )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVFS gucefWEB pluginglueOGRE )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETWORKBENCHLIB_BUILD_MODULE;MODULE_NAME=AssetWorkbenchLib;MODULE_SEMVER=0_1_0_0" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( WIN32 )
 
 if ( WIN64 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook Ogre OgreRTShaderSystem animpluginOGRE gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook Ogre OgreRTShaderSystem animpluginOGRE gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVFS gucefWEB pluginglueOGRE )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVFS gucefWEB pluginglueOGRE )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETWORKBENCHLIB_BUILD_MODULE;MODULE_NAME=AssetWorkbenchLib;MODULE_SEMVER=0_1_0_0" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( WIN64 )
@@ -2190,7 +2150,6 @@ if ( LINUX32 )
   GUCEF_dependency_include_directories( OgreRTShaderSystem ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src )
   GUCEF_dependency_include_directories( Ogre ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip )
   GUCEF_dependency_include_directories( Ogre.CommonInclude ../../dependencies/Ogre/include )
-  GUCEF_dependency_include_directories( imgui ../../dependencies/imgui )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefASSETSTORE ../../platform/gucefASSETSTORE/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
@@ -2212,10 +2171,6 @@ if ( LINUX32 )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
-  GUCEF_dependency_include_directories( animpluginOGRE ../../plugins/ANIMATION/animpluginOGRE/include )
-  GUCEF_dependency_include_directories( guidriverImGui ../../plugins/GUI/guidriverImGui/include )
-  GUCEF_dependency_include_directories( guidriverImGuiOgre ../../plugins/GUI/guidriverImGuiOgre/include )
-  GUCEF_dependency_include_directories( guidriverOgre ../../plugins/GUI/guidriverOgre/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../AssetConverterLib/include )
@@ -2228,7 +2183,6 @@ if ( LINUX64 )
   GUCEF_dependency_include_directories( OgreRTShaderSystem ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src )
   GUCEF_dependency_include_directories( Ogre ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip )
   GUCEF_dependency_include_directories( Ogre.CommonInclude ../../dependencies/Ogre/include )
-  GUCEF_dependency_include_directories( imgui ../../dependencies/imgui )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefASSETSTORE ../../platform/gucefASSETSTORE/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
@@ -2250,10 +2204,6 @@ if ( LINUX64 )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
-  GUCEF_dependency_include_directories( animpluginOGRE ../../plugins/ANIMATION/animpluginOGRE/include )
-  GUCEF_dependency_include_directories( guidriverImGui ../../plugins/GUI/guidriverImGui/include )
-  GUCEF_dependency_include_directories( guidriverImGuiOgre ../../plugins/GUI/guidriverImGuiOgre/include )
-  GUCEF_dependency_include_directories( guidriverOgre ../../plugins/GUI/guidriverOgre/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../AssetConverterLib/include )
@@ -2266,7 +2216,6 @@ if ( WIN32 )
   GUCEF_dependency_include_directories( OgreRTShaderSystem ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src )
   GUCEF_dependency_include_directories( Ogre ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip )
   GUCEF_dependency_include_directories( Ogre.CommonInclude ../../dependencies/Ogre/include )
-  GUCEF_dependency_include_directories( imgui ../../dependencies/imgui )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefASSETSTORE ../../platform/gucefASSETSTORE/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
@@ -2288,10 +2237,6 @@ if ( WIN32 )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include ../../platform/gucefWEB/include/mswin )
-  GUCEF_dependency_include_directories( animpluginOGRE ../../plugins/ANIMATION/animpluginOGRE/include )
-  GUCEF_dependency_include_directories( guidriverImGui ../../plugins/GUI/guidriverImGui/include )
-  GUCEF_dependency_include_directories( guidriverImGuiOgre ../../plugins/GUI/guidriverImGuiOgre/include )
-  GUCEF_dependency_include_directories( guidriverOgre ../../plugins/GUI/guidriverOgre/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../AssetConverterLib/include )
@@ -2304,7 +2249,6 @@ if ( WIN64 )
   GUCEF_dependency_include_directories( OgreRTShaderSystem ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src )
   GUCEF_dependency_include_directories( Ogre ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip )
   GUCEF_dependency_include_directories( Ogre.CommonInclude ../../dependencies/Ogre/include )
-  GUCEF_dependency_include_directories( imgui ../../dependencies/imgui )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefASSETSTORE ../../platform/gucefASSETSTORE/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
@@ -2326,10 +2270,6 @@ if ( WIN64 )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include ../../platform/gucefWEB/include/mswin )
-  GUCEF_dependency_include_directories( animpluginOGRE ../../plugins/ANIMATION/animpluginOGRE/include )
-  GUCEF_dependency_include_directories( guidriverImGui ../../plugins/GUI/guidriverImGui/include )
-  GUCEF_dependency_include_directories( guidriverImGuiOgre ../../plugins/GUI/guidriverImGuiOgre/include )
-  GUCEF_dependency_include_directories( guidriverOgre ../../plugins/GUI/guidriverOgre/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../AssetConverterLib/include )
@@ -2340,19 +2280,15 @@ endif( WIN64 )
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build
 if ( LINUX32 )
   GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
-GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES Ogre.CommonInclude )
 endif( LINUX32 )
 if ( LINUX64 )
   GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
-GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES Ogre.CommonInclude )
 endif( LINUX64 )
 if ( WIN32 )
   GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
-GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES Ogre.CommonInclude )
 endif( WIN32 )
 if ( WIN64 )
   GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
-GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES Ogre.CommonInclude )
 endif( WIN64 )
 
 

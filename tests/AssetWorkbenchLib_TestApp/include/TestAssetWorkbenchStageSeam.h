@@ -21,8 +21,8 @@
 
 /**
  *  The tests that need no window and no render system: the registry of the stage backends (one backend per cook target, the
- *  events, the module global), the value classes of the stage interfaces (copy and compare), and the neutral line helpers against
- *  the line helper of the stage
+ *  events, the module global), the value classes of the stage interfaces (copy and compare), the resource locations and the image
+ *  decoders that the neutral code takes from a backend
  */
 void PerformAssetWorkbenchStageSeamTests( void );
 

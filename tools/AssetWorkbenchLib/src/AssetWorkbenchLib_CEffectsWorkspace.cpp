@@ -470,11 +470,11 @@ CEffectsWorkspace::OnEnter( const CORE::CString& previousId, const CORE::CString
     if ( !m_hostsRead )
         RefreshHosts();
 
-    CEffectPreview& preview = m_shell.GetEffectPreview();
+    CIStageEffectPreview& preview = m_shell.GetEffectPreview();
     // the host follows what is shown: a model that is shown is the character
     if ( HOSTENTRY_NONE == m_hostEntry && ASSETKIND_MODEL == m_shell.GetShownKind() )
         m_hostEntry = HOSTENTRY_SHOWN;
-    preview.SetHost( HOSTENTRY_NONE == m_hostEntry ? CEffectPreview::HOST_NONE : CEffectPreview::HOST_CHARACTER );
+    preview.SetHost( HOSTENTRY_NONE == m_hostEntry ? CIStageEffectPreview::HOST_NONE : CIStageEffectPreview::HOST_CHARACTER );
     ShowHosts();
     if ( !argument.IsNULLOrEmpty() && preview.HasEffect() )
         OnEffectOpened( preview.GetEffectId() );
@@ -506,10 +506,10 @@ CEffectsWorkspace::OnLeave( void )
     if ( GUCEF_NULL != m_socketForm )
         m_socketForm->SetGizmosVisible( false );
     // the selected effect stays selected for the next visit; it does not play in the other modes
-    CEffectPreview& preview = m_shell.GetEffectPreview();
+    CIStageEffectPreview& preview = m_shell.GetEffectPreview();
     preview.Stop( true );
     m_shell.StopEffectClip();
-    preview.SetHost( CEffectPreview::HOST_NONE );
+    preview.SetHost( CIStageEffectPreview::HOST_NONE );
     GiveBack();
     CWorkbenchStageView& stageView = m_shell.GetStageView();
     stageView.MoveHome();
@@ -522,7 +522,7 @@ bool
 CEffectsWorkspace::HandleAction( const CORE::CString& actionId )
 {GUCEF_TRACE;
 
-    CEffectPreview& preview = m_shell.GetEffectPreview();
+    CIStageEffectPreview& preview = m_shell.GetEffectPreview();
     if ( ActionReload == actionId )
     {
         ReloadEffects();
@@ -643,13 +643,13 @@ CEffectsWorkspace::Update( void )
 
     if ( !m_active )
         return;
-    CEffectPreview& preview = m_shell.GetEffectPreview();
+    CIStageEffectPreview& preview = m_shell.GetEffectPreview();
     // the effect has the time line where nothing else does (an asset that was opened took it, a model without clips gave it back)
     if ( preview.HasEffect() && !preview.HasOwnClip() && !m_shell.HasModelClips() )
         m_shell.StartEffectClip();
     // a model was opened from the host list, or the shown one went
-    if ( HOSTENTRY_SHOWN <= m_hostEntry && CEffectPreview::HOST_CHARACTER != preview.GetHost() )
-        preview.SetHost( CEffectPreview::HOST_CHARACTER );
+    if ( HOSTENTRY_SHOWN <= m_hostEntry && CIStageEffectPreview::HOST_CHARACTER != preview.GetHost() )
+        preview.SetHost( CIStageEffectPreview::HOST_CHARACTER );
     if ( GUCEF_NULL != m_layerForm )
         m_layerForm->Sync();
     if ( GUCEF_NULL != m_socketForm )
@@ -707,7 +707,7 @@ void
 CEffectsWorkspace::ShowEffects( void )
 {GUCEF_TRACE;
 
-    CEffectPreview& preview = m_shell.GetEffectPreview();
+    CIStageEffectPreview& preview = m_shell.GetEffectPreview();
     // the visual, special and audio effects: a special effect is named by its file (.gupsfx), as the others are
     CORE::CString::StringVector ids;
     preview.GetEffectIds( ids );
@@ -787,7 +787,7 @@ bool
 CEffectsWorkspace::SelectEffect( const CORE::CString& effectId )
 {GUCEF_TRACE;
 
-    CEffectPreview& preview = m_shell.GetEffectPreview();
+    CIStageEffectPreview& preview = m_shell.GetEffectPreview();
     if ( !preview.SetEffect( effectId ) )
         return false;
     OnEffectOpened( effectId );
@@ -804,15 +804,15 @@ CEffectsWorkspace::SelectHost( UInt32 entry )
     if ( entry >= (UInt32) HOSTENTRY_COUNT + (UInt32) m_hostModels.size() )
         return false;
     m_hostEntry = entry;
-    CEffectPreview& preview = m_shell.GetEffectPreview();
+    CIStageEffectPreview& preview = m_shell.GetEffectPreview();
     if ( HOSTENTRY_NONE == entry )
     {
-        preview.SetHost( CEffectPreview::HOST_NONE );
+        preview.SetHost( CIStageEffectPreview::HOST_NONE );
     }
     else
     {
-        preview.SetHost( CEffectPreview::HOST_CHARACTER );
-        // a model of the packs becomes the shown asset; the effect moves to it when it is there (CEffectPreview::Update())
+        preview.SetHost( CIStageEffectPreview::HOST_CHARACTER );
+        // a model of the packs becomes the shown asset; the effect moves to it when it is there (CIStageEffectPreview::Update())
         if ( entry >= (UInt32) HOSTENTRY_COUNT )
         {
             const CORE::CString& path = m_hostModels[ entry - (UInt32) HOSTENTRY_COUNT ];
@@ -860,11 +860,11 @@ void
 CEffectsWorkspace::UpdateButtons( void )
 {GUCEF_TRACE;
 
-    const CEffectPreview& preview = m_shell.GetEffectPreview();
+    const CIStageEffectPreview& preview = m_shell.GetEffectPreview();
     const bool hasEffect = preview.HasEffect();
     AUDIO::CAudioFxDefinition::TParameterVector parameters;
     preview.GetParameters( parameters );
-    const bool hasAudio = CEffectPreview::EFFECTKIND_AUDIO == preview.GetEffectKind() || CEffectPreview::EFFECTKIND_SPECIAL == preview.GetEffectKind();
+    const bool hasAudio = CIStageEffectPreview::EFFECTKIND_AUDIO == preview.GetEffectKind() || CIStageEffectPreview::EFFECTKIND_SPECIAL == preview.GetEffectKind();
     for ( size_t i=0; i<m_buttons.size(); ++i )
     {
         SButton& button = m_buttons[ i ];
@@ -886,7 +886,7 @@ CEffectsWorkspace::UpdateButtons( void )
     if ( GUCEF_NULL != m_status )
     {
         CORE::CString status = hasEffect ? preview.GetEffectId() + ": stacks " + CORE::UInt32ToString( preview.GetStacks() ) + ", radius " + CORE::FloatToString( preview.GetRadius() ) +
-                                           ( CEffectPreview::HOST_CHARACTER == preview.GetHost() ? ( 0 != preview.GetCharacterTarget() ? ", on the character" : ", waiting for a character" ) : ", on the ground" )
+                                           ( CIStageEffectPreview::HOST_CHARACTER == preview.GetHost() ? ( 0 != preview.GetCharacterTarget() ? ", on the character" : ", waiting for a character" ) : ", on the ground" )
                                          : CORE::CString( "No effect selected" );
         if ( hasEffect && hasAudio )
             status += ", quality " + CORE::UInt32ToString( preview.GetQualityLevel() );

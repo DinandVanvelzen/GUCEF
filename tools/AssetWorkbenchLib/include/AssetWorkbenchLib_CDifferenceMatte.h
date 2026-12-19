@@ -58,7 +58,7 @@ namespace ASSETWORKBENCH {
  *
  *  Additive light (src_alpha one) adds colour without coverage: a = 0 with F > 0, which straight alpha cannot hold. Such
  *  pixels are counted as glow; by default the glow is dropped, with keepGlow a := max( a, max( F.r, F.g, F.b ) ), which keeps
- *  it visible over dark backgrounds and darkens light ones. The renders are half float (CStageCaptureTarget), so the render
+ *  it visible over dark backgrounds and darkens light ones. The renders are half float (COgreStageCaptureTarget), so the render
  *  over white does not saturate and the rule works on exact values.
  *
  *  The result is a premultiplied pair ( F, a ) per pixel in the stored (display) space, as RGBA Float32.

@@ -25,10 +25,6 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#include <OgreEntity.h>
-#include <OgreQuaternion.h>
-#include <OgreVector.h>
-
 #ifndef GUCEF_CORE_CDATANODE_H
 #include "CDataNode.h"
 #define GUCEF_CORE_CDATANODE_H
@@ -69,15 +65,30 @@
 #define GUCEF_GEOMETRY_CTMESHBVH_H
 #endif /* GUCEF_GEOMETRY_CTMESHBVH_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_COGREDEBUGDRAWRENDERER_H
-#include "pluginglueOGRE_COgreDebugDrawRenderer.h"
-#define GUCEF_PLUGINGLUE_OGRE_COGREDEBUGDRAWRENDERER_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_COGREDEBUGDRAWRENDERER_H ? */
+#ifndef GUCEF_MATH_CTQUATERNION_H
+#include "gucefMATH_CTQuaternion.h"
+#define GUCEF_MATH_CTQUATERNION_H
+#endif /* GUCEF_MATH_CTQUATERNION_H ? */
 
-#ifndef ASSETWORKBENCHLIB_CWORKBENCHSTAGE_H
-#include "AssetWorkbenchLib_CWorkbenchStage.h"
-#define ASSETWORKBENCHLIB_CWORKBENCHSTAGE_H
-#endif /* ASSETWORKBENCHLIB_CWORKBENCHSTAGE_H ? */
+#ifndef ASSETWORKBENCHLIB_CIWORKBENCHSTAGE_H
+#include "AssetWorkbenchLib_CIWorkbenchStage.h"
+#define ASSETWORKBENCHLIB_CIWORKBENCHSTAGE_H
+#endif /* ASSETWORKBENCHLIB_CIWORKBENCHSTAGE_H ? */
+
+#ifndef ASSETWORKBENCHLIB_SSTAGELINEVERTEX_H
+#include "AssetWorkbenchLib_SStageLineVertex.h"
+#define ASSETWORKBENCHLIB_SSTAGELINEVERTEX_H
+#endif /* ASSETWORKBENCHLIB_SSTAGELINEVERTEX_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CSTAGEDEBUGOVERLAYHOLDER_H
+#include "AssetWorkbenchLib_CStageDebugOverlayHolder.h"
+#define ASSETWORKBENCHLIB_CSTAGEDEBUGOVERLAYHOLDER_H
+#endif /* ASSETWORKBENCHLIB_CSTAGEDEBUGOVERLAYHOLDER_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CISTAGEMODEL_H
+#include "AssetWorkbenchLib_CIStageModel.h"
+#define ASSETWORKBENCHLIB_CISTAGEMODEL_H
+#endif /* ASSETWORKBENCHLIB_CISTAGEMODEL_H ? */
 
 #ifndef ASSETWORKBENCHLIB_CORBITCONTROLLER_H
 #include "AssetWorkbenchLib_COrbitController.h"
@@ -115,10 +126,10 @@ namespace ASSETWORKBENCH {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Draws the skeleton of an entity of the stage: a sphere per joint, a tapered (octahedral) shape from a joint to each child,
+ *  Draws the skeleton of a model of the stage: a sphere per joint, a tapered (octahedral) shape from a joint to each child,
  *  a short stub at a leaf joint, the selected joints in orange with a ring, the joint under the pointer in yellow, and the names
  *  of joints as upright text that faces the camera, on a dark plate. It fills a GEOMETRY::CDebugDrawList and draws it with the
- *  COgreDebugDrawRenderer of the Ogre glue, on the content node of the stage: the points are in the space of the content node
+ *  debug overlay of the stage, in the content space of the stage: the points are in the space of the content node
  *  (the space of the mesh), so the overlay follows the up axis and the placement of the model.
  *
  *  - X-ray: on, the joints and bones are seen through the model (the parts behind it translucent) and can be picked there;
@@ -133,7 +144,7 @@ namespace ASSETWORKBENCH {
  *    the file "<name>.joint".
  *
  *  Use it on the thread of the renderer. The overlay is rebuilt when the skeleton, the selection, the camera or a setting
- *  changes; Refresh() reads the pose of the entity again (a clip or a pose changed it).
+ *  changes; Refresh() reads the pose of the model again (a clip or a pose changed it).
  */
 class ASSETWORKBENCHLIB_PUBLIC_CPP CSkeletonOverlay : public CORE::CObserver
 {
@@ -172,12 +183,11 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CSkeletonOverlay : public CORE::CObserver
         CORE::CString treePath;             /**< the folder of the joint in the bone tree */
         Int32 parent;                       /**< -1 for a root */
         UInt32 childCount;
-        UInt16 handle;                      /**< of the bone in the skeleton of Ogre */
         TPoint position;                    /**< as posed now, in the space of the content node */
         TPoint bindPosition;                /**< in the bind pose */
-        Ogre::Vector3 bindTranslation;      /**< local, relative to the parent */
-        Ogre::Quaternion bindRotation;
-        Ogre::Vector3 bindScale;
+        TVector bindTranslation;            /**< local, relative to the parent */
+        MATH::CTQuaternion< Float32 > bindRotation;
+        TVector bindScale;
         UInt32 influencedVertices;          /**< with a weight above 0 */
         UInt32 dominatedVertices;           /**< with a weight above 0.5 */
 
@@ -185,14 +195,14 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CSkeletonOverlay : public CORE::CObserver
     };
     typedef GUCEF::vector< SJoint > TJointVector;
 
-    explicit CSkeletonOverlay( CWorkbenchStage& stage );
+    explicit CSkeletonOverlay( CIWorkbenchStage& stage );
 
     virtual ~CSkeletonOverlay();
 
-    /** Reads the skeleton of the entity (false when it has none); the model radius sets the limits of the joint size */
-    bool Attach( Ogre::Entity* entity, Float32 modelRadius );
+    /** Reads the skeleton of the model (false when it has none); the model radius sets the limits of the joint size. The model must outlive the attachment */
+    bool Attach( CIStageModel& model, Float32 modelRadius );
 
-    /** Lets go of the entity and takes what was drawn out of the stage */
+    /** Lets go of the model and takes what was drawn out of the stage */
     void Detach( void );
 
     bool IsAttached( void ) const;
@@ -228,7 +238,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CSkeletonOverlay : public CORE::CObserver
     /** The camera the names face and are sized for: as the controller has it, for a view of this many pixels high */
     void SetCamera( const COrbitController& controller, UInt32 viewHeightInPixels );
 
-    /** Reads the pose of the entity again and draws it */
+    /** Reads the pose of the model again and draws it */
     void Refresh( void );
 
     /** Reads the bind pose of the skeleton again (it was changed: a joint moved in its rest pose) and draws it; the vertex counts stay */
@@ -261,7 +271,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CSkeletonOverlay : public CORE::CObserver
     /** What was drawn last */
     const GEOMETRY::CDebugDrawList& GetDrawList( void ) const;
 
-    PLUGINGLUE::OGRE::COgreDebugDrawRenderer& GetRenderer( void );
+    /** The overlay of the stage the joints are drawn with; NULL until something was drawn */
+    CIStageDebugOverlay* GetOverlay( void ) const;
 
     virtual const CORE::CString& GetClassTypeName( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
@@ -299,9 +310,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CSkeletonOverlay : public CORE::CObserver
     };
     typedef GUCEF::vector< SLabelBox > TLabelBoxVector;
 
-    CWorkbenchStage& m_stage;
-    Ogre::Entity* m_entity;
-    PLUGINGLUE::OGRE::COgreDebugDrawRenderer m_renderer;
+    CIWorkbenchStage& m_stage;
+    CIStageModel* m_model;
+    CStageDebugOverlayHolder m_overlay;
     GEOMETRY::CDebugDrawList m_list;
     TJointVector m_joints;
     CSceneTreeFileSystemAccess* m_tree;
@@ -325,7 +336,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CSkeletonOverlay : public CORE::CObserver
     UInt32 m_viewHeight;
 
     TLabelBoxVector m_labelBoxes;
-    CWorkbenchStage::TLineVertexVector m_textLines;
+    TStageLineVertexVector m_textLines;
 
     mutable GEOMETRY::CTTriangleMesh< Float32 > m_occluders;
     mutable GEOMETRY::CTMeshBvh< Float32 > m_occluderBvh;

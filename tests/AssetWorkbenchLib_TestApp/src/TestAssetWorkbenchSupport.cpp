@@ -25,18 +25,11 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <Ogre.h>
-
 // the workbench before the headers of X11, whose macros clash with names of GUCEF
 #ifndef ASSETWORKBENCHLIB_H
 #include "AssetWorkbenchLib.h"
 #define ASSETWORKBENCHLIB_H
 #endif /* ASSETWORKBENCHLIB_H ? */
-
-#ifndef ASSETWORKBENCHLIB_COGRESTAGEIMAGEDECODER_H
-#include "AssetWorkbenchLib_COgreStageImageDecoder.h"
-#define ASSETWORKBENCHLIB_COGRESTAGEIMAGEDECODER_H
-#endif /* ASSETWORKBENCHLIB_COGRESTAGEIMAGEDECODER_H ? */
 
 #ifndef ASSETWORKBENCHLIB_CWORKBENCHGLOBAL_H
 #include "AssetWorkbenchLib_CWorkbenchGlobal.h"
@@ -47,11 +40,6 @@
 #include "AssetWorkbenchLib_CWorkbenchStageBackendRegistry.h"
 #define ASSETWORKBENCHLIB_CWORKBENCHSTAGEBACKENDREGISTRY_H
 #endif /* ASSETWORKBENCHLIB_CWORKBENCHSTAGEBACKENDREGISTRY_H ? */
-
-#ifndef ASSETWORKBENCHLIB_COGRESTAGEBACKEND_H
-#include "AssetWorkbenchLib_COgreStageBackend.h"
-#define ASSETWORKBENCHLIB_COGRESTAGEBACKEND_H
-#endif /* ASSETWORKBENCHLIB_COGRESTAGEBACKEND_H ? */
 
 #include <stdexcept>
 
@@ -74,16 +62,6 @@
 #include "dvcppfileutils.h"
 #define GUCEF_CORE_DVCPPFILEUTILS_H
 #endif /* GUCEF_CORE_DVCPPFILEUTILS_H ? */
-
-#ifndef GUCEF_PLUGINGLUE_OGRE_COGREGLOBAL_H
-#include "pluginglueOGRE_COgreGlobal.h"
-#define GUCEF_PLUGINGLUE_OGRE_COGREGLOBAL_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_COGREGLOBAL_H ? */
-
-#ifndef GUCEF_PLUGINGLUE_OGRE_COGREROOTSETUP_H
-#include "pluginglueOGRE_COgreRootSetup.h"
-#define GUCEF_PLUGINGLUE_OGRE_COGREROOTSETUP_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_COGREROOTSETUP_H ? */
 
 #ifndef GUCEF_IMAGE_CPNGIMAGECODEC_H
 #include "gucefIMAGE_CPngImageCodec.h"
@@ -125,9 +103,19 @@ using namespace GUCEF;
 
 namespace {
 
-GUI::TWindowContextPtr g_mainWindow;
 const char* const GuiPluginGroup = "assetWorkbenchTestGuiPlugins";
-const char* const OgrePluginGroup = "assetWorkbenchTestOgrePlugins";
+
+/** Told at the start of a frame that only has to be drawn */
+class CIdleFrameCallback : public ASSETWORKBENCH::CIStageFrameCallback
+{
+    public:
+
+    CIdleFrameCallback( void ) : ASSETWORKBENCH::CIStageFrameCallback() {}
+
+    virtual void OnStageFrameStarted( Float32 secondsSinceLastFrame ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+    }
+};
 
 bool
 EnvIs( const char* name, char value )
@@ -141,26 +129,6 @@ HasDisplay( void )
 {
     const char* display = ::getenv( "DISPLAY" );
     return GUCEF_NULL != display && '\0' != display[ 0 ];
-}
-
-void
-AddOgrePluginEntry( CORE::CDataNode& group, const CORE::CString& pluginName, bool loadFailAllowed )
-{
-    CORE::CDataNode* entry = group.AddChild( "PluginMetaData" );
-    entry->SetAttribute( "Description", pluginName );
-    entry->SetAttribute( "Path", "$MODULEDIR$" );
-    entry->SetAttribute( "Filename", pluginName );
-    entry->SetAttribute( "AltFilename", pluginName + "_d" );
-    entry->SetAttribute( "Type", "OgrePlugin" );
-    entry->SetAttribute( "LoadFailAllowed", loadFailAllowed );
-}
-
-bool
-LoadGuiPlugin( const char* moduleName )
-{
-    CORE::CPluginControl& pluginControl = CORE::CCoreGlobal::Instance()->GetPluginControl();
-    const CORE::CString path = CORE::CString( "$MODULEDIR$/" ) + moduleName;
-    return pluginControl.AddPluginFromDir( path, GuiPluginGroup, true ) || pluginControl.AddPluginFromDir( path + "_d", GuiPluginGroup, true );
 }
 
 /** Whether the X server of DISPLAY can be reached: the windows of the tests are made on it, and nothing can be shown without it */
@@ -219,7 +187,7 @@ CORE::CString
 GetTestRenderer( void )
 {GUCEF_TRACE;
 
-    // Ogre's headless surface is one of EGL: offscreen windows are OpenGL ones
+    // the headless surface is one of EGL: offscreen windows are OpenGL ones
     const char* renderer = ::getenv( "GUCEF_TEST_OGRE_RENDERER" );
     if ( GUCEF_NULL == renderer || '\0' == renderer[ 0 ] || TESTWINDOWMODE_OFFSCREEN == GetTestWindowMode() )
         return "OpenGL";
@@ -227,186 +195,6 @@ GetTestRenderer( void )
 }
 
 /*-------------------------------------------------------------------------*/
-
-bool
-SetUpWorkbenchTests( void )
-{GUCEF_TRACE;
-
-    VFS::CVfsGlobal::Instance();
-    IMAGE::CImageGlobal::Instance();
-    GUI::CGuiGlobal::Instance();
-
-    // the systems of the support library, as its plugin entry point makes them when the bootstrap configuration loads it
-    if ( GUCEF_NULL == PLUGINGLUE::OGRE::COgreGlobal::Instance() )
-        return false;
-
-    // the image codecs come first: the Ogre plugin that hands them to Ogre makes its codecs of the ones that are there when it loads
-    LoadGuiPlugin( "imgpluginFreeImage" );
-
-    // the Ogre plugins as the bootstrap configuration lists them
-    CORE::CDataNode config;
-    CORE::CDataNode* group = config.AddChild( "PluginGroup" );
-    group->SetAttribute( "GroupName", OgrePluginGroup );
-    group->SetAttribute( "LoadImmediately", true );
-    AddOgrePluginEntry( *group, "OgreRenderSystem_GL3Plus", true );
-    AddOgrePluginEntry( *group, "OgreRenderSystem_Vulkan", true );
-    AddOgrePluginEntry( *group, "OgrePlugin_GLSLangProgramManager", true );
-    AddOgrePluginEntry( *group, "OgrePlugin_GucefVFS", true );
-    AddOgrePluginEntry( *group, "OgreCodec_GucefIMAGE", true );
-    AddOgrePluginEntry( *group, "OgreCodec_Assimp", true );
-    AddOgrePluginEntry( *group, "OgrePlugin_DotScene", true );
-    AddOgrePluginEntry( *group, "OgrePlugin_ParticleFX", true );
-    CORE::CCoreGlobal::Instance()->GetPluginControl().LoadConfig( config );
-
-    CORE::CString::StringVector renderSystems;
-    renderSystems.push_back( "OpenGL 3+ Rendering Subsystem" );
-    renderSystems.push_back( "Vulkan Rendering Subsystem" );
-    PLUGINGLUE::OGRE::COgreGlobal::Instance()->GetRootSetup().SetRenderSystems( renderSystems );
-
-    // the window backend, the platform window driver, the GUI driver, the fonts and the archives of the VFS
-    // the order of the programs: of two plugins that declare one archive type the one loaded last is used, so the disc image reader comes before libarchive
-    // (which also reads an iso) and the zip reader after it (libarchive reads zip members by scanning)
-    LoadGuiPlugin( "vfspluginISO9660" );
-    LoadGuiPlugin( "vfspluginLIBARCHIVE" );
-    LoadGuiPlugin( "vfspluginZIP" );
-    LoadGuiPlugin( "vfspluginUNITYPACKAGE" );
-    // the files of a remote asset store: its share is mounted as an archive of the type "drn"
-    LoadGuiPlugin( "vfspluginDRN" );
-    LoadGuiPlugin( "fontpluginFREETYPE" );
-    LoadGuiPlugin( "guidriverOgre" );
-    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
-    LoadGuiPlugin( "guidriverXWinGL" );
-    #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
-    LoadGuiPlugin( "guidriverWin32" );
-    #endif
-    LoadGuiPlugin( "guidriverImGuiOgre" );
-
-    // what the catalogue of the primary store needs: JSON and compression for its files, the table codec and the database of the VFS tables
-    LoadGuiPlugin( "dstorepluginJSONPARSER" );
-    LoadGuiPlugin( "codecspluginZLIB" );
-    // the sealing and key derivation of the credential stores of the sign in of the online stores
-    LoadGuiPlugin( "codecspluginMONOCYPHER" );
-    LoadGuiPlugin( "tablecodecpluginPARQUET" );
-    LoadGuiPlugin( "dbpluginVFSTABLES" );
-    return !GUI::CGuiGlobal::Instance()->GetWindowManager().GetBackend( "Ogre" ).IsNULL();
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-TearDownWorkbenchTests( void )
-{GUCEF_TRACE;
-
-    // the order of an application: the windows, the GUI and window plugins (their GPU resources go while the Root exists), the
-    // Root (Ogre shuts down while the code of its plugins is loaded), the Ogre plugin modules
-    ReleaseMainTestWindow();
-    CORE::CPluginControl& pluginControl = CORE::CCoreGlobal::Instance()->GetPluginControl();
-    pluginControl.UnloadPluginGroup( GuiPluginGroup );
-    PLUGINGLUE::OGRE::COgreGlobal::Instance()->GetRootSetup().DestroyRoot();
-    pluginControl.UnloadPluginGroup( OgrePluginGroup );
-    PLUGINGLUE::OGRE::COgreGlobal::Deinstance();
-}
-
-/*-------------------------------------------------------------------------*/
-
-GUI::TWindowContextPtr
-GetMainTestWindow( void )
-{GUCEF_TRACE;
-
-    if ( !g_mainWindow.IsNULL() )
-        return g_mainWindow;
-    GUI::TWindowManagerBackendPtr backend = GUI::CGuiGlobal::Instance()->GetWindowManager().GetBackend( "Ogre" );
-    if ( backend.IsNULL() || TESTWINDOWMODE_NONE == GetTestWindowMode() )
-        return GUI::TWindowContextPtr();
-
-    GUI::CVideoSettings settings;
-    // 1280 x 720, or the size that GUCEF_TEST_WINDOW_SIZE gives ("1600x900"), for the pictures that people look at
-    UInt32 width = 1280;
-    UInt32 height = 720;
-    const char* size = ::getenv( "GUCEF_TEST_WINDOW_SIZE" );
-    if ( GUCEF_NULL != size && '\0' != size[ 0 ] )
-    {
-        const CORE::CString text( size );
-        const CORE::CString::StringVector parts = text.ParseElements( 'x', false );
-        if ( 2 == parts.size() && CORE::StringToUInt32( parts[ 0 ], 0 ) >= 640 && CORE::StringToUInt32( parts[ 1 ], 0 ) >= 480 )
-        {
-            width = CORE::StringToUInt32( parts[ 0 ], 0 );
-            height = CORE::StringToUInt32( parts[ 1 ], 0 );
-        }
-    }
-    settings.SetResolution( width, height, 32 );
-    settings.SetFullscreenState( false );
-    settings.SetVSyncState( false );
-    settings.SetRenderer( GetTestRenderer() );
-    // the tests draw the frames themselves; the X11 window paces its own (60 a second) when the application pulses
-    settings.SetFrequency( TESTWINDOWMODE_OFFSCREEN == GetTestWindowMode() ? 0 : 60 );
-    CORE::CValueList params;
-    if ( TESTWINDOWMODE_OFFSCREEN == GetTestWindowMode() )
-        params.Set( GUIDRIVEROGRE::COgreWindowContext::PlatformBackendParameterName, GUIDRIVEROGRE::COgreWindowContext::OffscreenPlatformBackend );
-    else
-        params.Set( GUIDRIVEROGRE::COgreWindowContext::PlatformBackendParameterName, TESTWINDOWMODE_WIN32 == GetTestWindowMode() ? "Win32" : "XWinGL" );
-    g_mainWindow = backend->CreateWindowContext( "WorkbenchTest", settings, &params );
-    return g_mainWindow;
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-ReleaseMainTestWindow( void )
-{GUCEF_TRACE;
-
-    if ( g_mainWindow.IsNULL() )
-        return;
-    GUI::TWindowManagerBackendPtr backend = GUI::CGuiGlobal::Instance()->GetWindowManager().GetBackend( "Ogre" );
-    if ( !backend.IsNULL() )
-        backend->DestroyWindowContext( g_mainWindow );
-    g_mainWindow.Unlink();
-}
-
-/*-------------------------------------------------------------------------*/
-
-GUIDRIVEROGRE::COgreWindowContext*
-AsOgreWindow( GUI::TWindowContextPtr window )
-{GUCEF_TRACE;
-
-    if ( window.IsNULL() || GUIDRIVEROGRE::COgreWindowContext::ClassTypeName != window->GetClassTypeName() )
-        return GUCEF_NULL;
-    return static_cast< GUIDRIVEROGRE::COgreWindowContext* >( window.GetPointerAlways() );
-}
-
-/*-------------------------------------------------------------------------*/
-
-ASSETWORKBENCH::CIWorkbenchStageBackend&
-GetOgreTestBackend( void )
-{GUCEF_TRACE;
-
-    ASSETWORKBENCH::CIWorkbenchStageBackend* backend = ASSETWORKBENCH::CWorkbenchGlobal::Instance()->GetStageBackendRegistry().TryGet( ASSETWORKBENCH::COgreStageBackend::CookTarget );
-    if ( GUCEF_NULL == backend )
-        throw std::runtime_error( "The stage backend of the cook target ogre is not registered" );
-    return *backend;
-}
-
-/*-------------------------------------------------------------------------*/
-
-GUI::TGuiContextPtr
-CreateWorkbenchContext( void )
-{GUCEF_TRACE;
-
-    GUI::TWindowContextPtr window = GetMainTestWindow();
-    if ( window.IsNULL() )
-        return GUI::TGuiContextPtr();
-    GUI::TGuiContextPtr contextPtr = GUI::CGuiGlobal::Instance()->GetGuiManager().CreateGUIContext( "ImGuiOgre", window );
-    GUI::CGUIContext* context = contextPtr.IsNULL() ? GUCEF_NULL : contextPtr->AsGUIContext();
-    if ( GUCEF_NULL == context )
-        return GUI::TGuiContextPtr();
-    context->SetLogicalResolution( 0, 0 );
-    if ( !GUI::CGuiGlobal::Instance()->MountData() || !context->RegisterFont( "WorkbenchFont", GUI::CGuiGlobal::DefaultUiFontPath, 14 ) )
-        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CreateWorkbenchContext: The font of the forms cannot be made" );
-    CORE::CDataNode theme;
-    GUI::BuildDarkTheme( theme, "WorkbenchFont" );
-    context->SetTheme( theme );
-    return contextPtr;
-}
 
 /*-------------------------------------------------------------------------*/
 
@@ -530,27 +318,16 @@ ComparePictureWithBaseline( const IMAGE::TPixelMapPtr& pixels   ,
         report = "the picture cannot be read as RGBA: " + problem;
         return false;
     }
-    // decoded from memory: the VFS and the resource groups of Ogre stay as they are for the tests that follow
-    CORE::CDynamicBuffer baselineFile;
-    if ( !baselineFile.LoadContentFromFile( baselinePath ) || 0 == baselineFile.GetDataSize() )
+    // decoded by the image codecs of gucefIMAGE: the VFS and the resource groups of the engine stay as they are for the tests that follow
+    IMAGE::CImage baselineImage;
+    if ( !baselineImage.Load( baselinePath, "png" ) || baselineImage.GetPixelMap( 0 ).IsNULL() )
     {
-        report = "the baseline picture " + baselinePath + " cannot be read";
+        report = "the baseline picture " + baselinePath + " cannot be decoded";
         return false;
     }
-    try
+    if ( !ASSETWORKBENCH::CWorkbenchImageReader::ConvertToRgba8( *baselineImage.GetPixelMap( 0 ), baseline, problem ) )
     {
-        Ogre::Image baselineImage;
-        Ogre::DataStreamPtr stream( OGRE_NEW Ogre::MemoryDataStream( const_cast< void* >( baselineFile.GetConstBufferPtr() ), baselineFile.GetDataSize(), false, true ) );
-        baselineImage.load( stream, "png" );
-        if ( !ASSETWORKBENCH::COgreStageImageDecoder::ConvertPixelBox( baselineImage.getPixelBox(), baseline, problem ) )
-        {
-            report = "the baseline picture " + baselinePath + " cannot be converted: " + problem;
-            return false;
-        }
-    }
-    catch ( const Ogre::Exception& e )
-    {
-        report = "the baseline picture " + baselinePath + " cannot be decoded: " + e.getDescription().c_str();
+        report = "the baseline picture " + baselinePath + " cannot be converted: " + problem;
         return false;
     }
     if ( current->GetWidthInPixels() != baseline->GetWidthInPixels() || current->GetHeightInPixels() != baseline->GetHeightInPixels() )
@@ -739,3 +516,75 @@ GetWorkbenchPlace( const ASSETWORKBENCH::CWorkbenchShell& shell )
         return WORKBENCHPLACE_CONTENT;
     return ASSETWORKBENCH::CCatalogWorkspace::VIEWERPAGE_SCENE == catalog->GetViewerPage() ? WORKBENCHPLACE_SCENE : WORKBENCHPLACE_NONE;
 }
+
+/*-------------------------------------------------------------------------*/
+
+bool
+LoadTestGuiPlugin( const char* moduleName )
+{GUCEF_TRACE;
+
+    CORE::CPluginControl& pluginControl = CORE::CCoreGlobal::Instance()->GetPluginControl();
+    const CORE::CString path = CORE::CString( "$MODULEDIR$/" ) + moduleName;
+    return pluginControl.AddPluginFromDir( path, GuiPluginGroup, true ) || pluginControl.AddPluginFromDir( path + "_d", GuiPluginGroup, true );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+UnloadTestGuiPlugins( void )
+{GUCEF_TRACE;
+
+    CORE::CCoreGlobal::Instance()->GetPluginControl().UnloadPluginGroup( GuiPluginGroup );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+LoadCommonTestPlugins( void )
+{GUCEF_TRACE;
+
+    // the order of the programs: of two plugins that declare one archive type the one loaded last is used, so the disc image reader comes before libarchive
+    // (which also reads an iso) and the zip reader after it (libarchive reads zip members by scanning)
+    LoadTestGuiPlugin( "vfspluginISO9660" );
+    LoadTestGuiPlugin( "vfspluginLIBARCHIVE" );
+    LoadTestGuiPlugin( "vfspluginZIP" );
+    LoadTestGuiPlugin( "vfspluginUNITYPACKAGE" );
+    // the files of a remote asset store: its share is mounted as an archive of the type "drn"
+    LoadTestGuiPlugin( "vfspluginDRN" );
+    LoadTestGuiPlugin( "fontpluginFREETYPE" );
+
+    // what the catalogue of the primary store needs: JSON and compression for its files, the table codec and the database of the VFS tables
+    LoadTestGuiPlugin( "dstorepluginJSONPARSER" );
+    LoadTestGuiPlugin( "codecspluginZLIB" );
+    // the sealing and key derivation of the credential stores of the sign in of the online stores
+    LoadTestGuiPlugin( "codecspluginMONOCYPHER" );
+    LoadTestGuiPlugin( "tablecodecpluginPARQUET" );
+    LoadTestGuiPlugin( "dbpluginVFSTABLES" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+GetTestTarget( void )
+{GUCEF_TRACE;
+
+    return GetTestBackend().GetCookTarget();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+RenderTestWindowFrame( IMAGE::TPixelMapPtr* pixels )
+{GUCEF_TRACE;
+
+    GUI::TWindowContextPtr window = GetMainTestWindow();
+    if ( window.IsNULL() )
+        return false;
+    ASSETWORKBENCH::CIWorkbenchStageBackend& backend = GetTestBackend();
+    if ( GUCEF_NULL != pixels )
+        return backend.CaptureWindowFrame( window, *pixels );
+    CIdleFrameCallback callback;
+    return backend.DrawFrame( window, callback );
+}
+
+/*-------------------------------------------------------------------------*/

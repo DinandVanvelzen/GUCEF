@@ -301,6 +301,7 @@ CAssetSourcesPane::CAssetSourcesPane( CAssetMounter& mounter )
     , m_remoteOpenText()
     , m_remoteRootOfLocation()
     , m_keptPacks()
+    , m_cookTarget( "ogre" )
     , m_remoteOpens( 0 )
     , m_remoteChangedDelay( 0 )
     , m_updatingWidgets( false )
@@ -3653,6 +3654,7 @@ CAssetSourcesPane::OnFetchJobEnded( CORE::CNotifier* notifier, const CORE::CEven
     if ( ASSETKIND_MODEL == CAssetTypeResolver::GetKind( path ) || !cookedOf.IsNULLOrEmpty() )
     {
         CCookedOutputResolver::SOptions options;
+        options.cookTarget = m_cookTarget;
         CCookedOutputResolver::SCookedOutput cooked;
         CCookedOutputResolver::LocateInStore( cookedOf.IsNULLOrEmpty() ? path : cookedOf, CORE::CString::Empty, options, cooked );
         if ( cooked.IsLocated() && !cooked.cookedFolder.IsNULLOrEmpty() )
@@ -3863,6 +3865,25 @@ CAssetSourcesPane::GetControl( const CORE::CString& name ) const
         return widget;
     GUI::CWidget* actions = m_host->GetChildWidget( "Actions" );
     return GUCEF_NULL != actions ? actions->GetChildWidget( name ) : GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetSourcesPane::SetCookTarget( const CORE::CString& cookTarget )
+{GUCEF_TRACE;
+
+    if ( !cookTarget.IsNULLOrEmpty() )
+        m_cookTarget = cookTarget;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CORE::CString&
+CAssetSourcesPane::GetCookTarget( void ) const
+{GUCEF_TRACE;
+
+    return m_cookTarget;
 }
 
 /*-------------------------------------------------------------------------*/

@@ -91,6 +91,7 @@ CPackPresentation::CPackPresentation( void )
     , fallbackReason()
     , cooked( false )
     , cookedNote()
+    , cookTarget( "ogre" )
 {GUCEF_TRACE;
 
 }
@@ -132,12 +133,14 @@ CPackPresentation::GetSourceDescription( void ) const
 {GUCEF_TRACE;
 
     if ( cooked )
-        return CCookedOutputResolver::GetCookedLabel();
+        return CCookedOutputResolver::GetCookedLabel( cookTarget );
+    const CORE::CString engine = CCookedOutputResolver::GetCookTargetEngineName( cookTarget );
+    const CORE::CString area = CCookedOutputResolver::GetKnownArea( cookTarget );
     if ( KIND_EFFECT_FOUR_VIEW == kind )
-        return "cooked for Ogre in the cache folder by the " + converter + " converter and the Ogre cooker";
+        return "cooked for " + engine + " in the cache folder by the " + converter + " converter and the " + engine + " cooker";
     const CORE::CString note = cookedNote.IsNULLOrEmpty() ? CORE::CString::Empty : "; " + cookedNote;
     if ( !converter.IsNULLOrEmpty() )
-        return "quick look: converted to glTF in the cache folder by the " + converter + " converter and loaded through the Assimp codec, not the cooked gucef-ogre3d output" + note;
+        return "quick look: converted to glTF in the cache folder by the " + converter + " converter and loaded through the Assimp codec, not the cooked " + area + " output" + note;
     return "quick look: the original files loaded through the Assimp codec, not converted" + note;
 }
 

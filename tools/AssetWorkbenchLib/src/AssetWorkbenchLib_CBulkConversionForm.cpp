@@ -215,11 +215,12 @@ CBulkConversionForm::BuildLayout( CORE::CDataNode& layout )
     struct SCheck { const char* name; const char* text; const char* position; const char* size; bool checked; };
     const SCheck checks[] =
     {
-        { "Intermediate", "Intermediate glTF + sidecar", "0,8 0,42", "0,250 0,28", true }, { "OgreRuntime", "Ogre runtime files", "0,262 0,42", "0,190 0,28", true },
+        { "Intermediate", "Intermediate glTF", "0,8 0,42", "0,150 0,28", true }, { "OgreRuntime", "Ogre runtime files", "0,162 0,42", "0,140 0,28", true },
+        { "OgreNextRuntime", "OgreNext runtime files", "0,306 0,42", "0,150 0,28", false },
         { "Force", "Force reimport", "0,8 0,78", "0,150 0,28", false }, { "ValidateOnly", "Validate only", "0,162 0,78", "0,140 0,28", false },
         { "CookOnly", "Cook only", "0,306 0,78", "0,110 0,28", false }, { "Analyse", "Analyse", "0,420 0,78", "0,100 0,28", false }
     };
-    for ( UInt32 i=0; i<6; ++i )
+    for ( UInt32 i=0; i<7; ++i )
     {
         CORE::CDataNode* box = GUI::CFormLayout::AddWidgetNode( *c, "Checkbox", checks[ i ].name, checks[ i ].position, checks[ i ].size );
         GUI::CFormLayout::SetWidgetNodeProperty( *box, GUI::EWidgetProperty_Text, checks[ i ].text );
@@ -429,6 +430,7 @@ CBulkConversionForm::SetSettings( const CBulkConversionSettings& settings )
     SetText( "TemplateName", settings.name );
     SetChecked( "Intermediate", settings.intermediate );
     SetChecked( "OgreRuntime", settings.ogreRuntime );
+    SetChecked( "OgreNextRuntime", settings.ogrenextRuntime );
     SetChecked( "Force", settings.force );
     SetChecked( "ValidateOnly", settings.validateOnly );
     SetChecked( "CookOnly", settings.cookOnly );
@@ -460,6 +462,7 @@ CBulkConversionForm::GetSettings( void ) const
     settings.name = GetText( "TemplateName" ).Trim( true ).Trim( false );
     settings.intermediate = GetChecked( "Intermediate" );
     settings.ogreRuntime = GetChecked( "OgreRuntime" );
+    settings.ogrenextRuntime = GetChecked( "OgreNextRuntime" );
     settings.force = GetChecked( "Force" );
     settings.validateOnly = GetChecked( "ValidateOnly" );
     settings.cookOnly = GetChecked( "CookOnly" );

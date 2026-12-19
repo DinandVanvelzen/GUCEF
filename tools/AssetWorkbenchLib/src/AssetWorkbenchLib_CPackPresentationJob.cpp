@@ -22,7 +22,6 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#include <Ogre.h>
 
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
@@ -44,10 +43,15 @@
 #define ASSETCONVERTERLIB_CVFSPATHS_H
 #endif /* ASSETCONVERTERLIB_CVFSPATHS_H ? */
 
-#ifndef ASSETWORKBENCHLIB_CPARTICLEPREVIEW_H
-#include "AssetWorkbenchLib_CParticlePreview.h"
-#define ASSETWORKBENCHLIB_CPARTICLEPREVIEW_H
-#endif /* ASSETWORKBENCHLIB_CPARTICLEPREVIEW_H ? */
+#ifndef GUCEF_ASSETSTORE_CASSETTARGETTABLE_H
+#include "gucefASSETSTORE_CAssetTargetTable.h"
+#define GUCEF_ASSETSTORE_CASSETTARGETTABLE_H
+#endif /* GUCEF_ASSETSTORE_CASSETTARGETTABLE_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CISTAGEPARTICLEPREVIEW_H
+#include "AssetWorkbenchLib_CIStageParticlePreview.h"
+#define ASSETWORKBENCHLIB_CISTAGEPARTICLEPREVIEW_H
+#endif /* ASSETWORKBENCHLIB_CISTAGEPARTICLEPREVIEW_H ? */
 
 #ifndef ASSETWORKBENCHLIB_CASSETTYPERESOLVER_H
 #include "AssetWorkbenchLib_CAssetTypeResolver.h"
@@ -138,6 +142,7 @@ CPackPresentationJob::CPackPresentationJob( CWorkbenchShell& shell, const CPackP
     , m_cookedResult( false )
 {GUCEF_TRACE;
 
+    m_presentation.cookTarget = shell.GetCookTarget();
     shell.m_presenter->m_cookForPresentation = false;
     if ( !m_prefersCooked )
         m_presentation.cookedNote = "Prefer cooked output is off";
@@ -152,6 +157,8 @@ CPackPresentationJob::CPackPresentationJob( CWorkbenchShell& shell, const CPackP
         m_request.mergeStatic = CPackPresentation::KIND_SCENE_DEMO == presentation.kind;
         m_request.id = MakeId( packSource + "|" + presentation.assets[ 0 ] + ( m_request.staticPreview ? "|static" : "" ) + ( m_request.mergeStatic ? "|merged" : "" ) );
         m_request.cacheFolder = CORE::CombinePath( cacheFolder, m_request.id );
+        m_request.cookTarget = m_shell.GetCookTarget();
+        m_shell.ApplyCookTargetSetting( m_request );
         m_request.cook = CPackPresentation::KIND_EFFECT_FOUR_VIEW == presentation.kind;
         if ( "unreal" == presentation.converter && CORE::FileExists( CORE::RelativePath( packSource ) ) && !CORE::DirExists( CORE::RelativePath( packSource ) ) )
         {
@@ -169,7 +176,8 @@ CPackPresentationJob::CPackPresentationJob( CWorkbenchShell& shell, const CPackP
         m_cookRequest.staticPreview = false;
         m_cookRequest.mergeStatic = false;
         m_cookRequest.cook = true;
-        m_cookRequest.id = MakeId( packSource + "|" + presentation.assets[ 0 ] + "|ogre" );
+        // one folder for every target: the cooked output of each target is in it, and a window of the other target shows what is there
+        m_cookRequest.id = MakeId( packSource + "|" + presentation.assets[ 0 ] + "|" + ASSETSTORE::CAssetTargetTable::DefaultTargetId );
         m_cookRequest.cacheFolder = CORE::CombinePath( cacheFolder, m_cookRequest.id );
         if ( m_forceCook )
         {
@@ -313,7 +321,7 @@ CPackPresentationJob::ProbeCookedPack( const CORE::CString& packSource, const CO
 
     const CORE::CString& asset = m_presentation.assets[ 0 ];
     const CORE::CString root = m_presentation.packRoot.IsNULLOrEmpty() ? CORE::CString::Empty : m_presentation.packRoot + "/";
-    const CCookedOutputResolver::SOptions options;
+    const CCookedOutputResolver::SOptions options = m_shell.GetCookedOutputOptions();
 
     // the layout of a store first; a pack of a local source has its conversion in the cache folder of the workbench. A package file that is the
     // pack (a character package) is the file of the original area of the store: its place in the VFS is the place of its mount
@@ -658,7 +666,7 @@ CPackPresentationJob::StepCookedScene( void )
 
     const CORE::CString main = m_useCooked ? m_cooked.mainFile : m_mainVfs;
     const CORE::CString profileFolder = m_useCooked ? m_cooked.resourceRoot
-                                                     : ASSETCONVERTER::CVfsPaths::Join( ASSETCONVERTER::CVfsPaths::Join( CPackAssetConverter::GetCacheMountPoint( m_request ), "out" ), "desktop" );
+                                                     : CPackAssetConverter::GetCookOutputFolder( m_request, m_request.cookTarget );
     const CORE::CString profileScope = m_useCooked ? m_cooked.resourceScope : CORE::CString::Empty;
     // the folder that is shown already is the folder this job found: it stays mounted when the old view goes
     TakeOverShownConversion( m_useCooked ? m_cookRequest : m_request );
@@ -673,7 +681,7 @@ CPackPresentationJob::StepCookedScene( void )
         CORE::CString cookedRelative;
         m_shell.GetBackend()->GetResourceLocations().LoadCookedMaterialScripts( m_shell.m_mounter.GetResourceGroup( main, cookedRelative ), m_cooked.resourceRoot, m_cooked.files );
     }
-    m_shell.m_presenter->m_sourceText = CCookedOutputResolver::GetCookedLabel();
+    m_shell.m_presenter->m_sourceText = CCookedOutputResolver::GetCookedLabel( m_shell.GetCookTarget() );
     bool shown = false;
     if ( "scene" == CAssetTypeResolver::GetExtension( main ).Lowercase() )
     {
@@ -706,23 +714,23 @@ CPackPresentationJob::StepConvertedScene( void )
     m_shell.m_presenter->UnloadViews();
     // the cooked materials name their pictures from the folder of the cooked profile
     if ( m_converts )
-        m_shell.m_mounter.AddResourceLocation( CPackAssetConverter::GetCacheMountPoint( m_request ) + "/out/desktop" );
+        m_shell.m_mounter.AddResourceLocation( CPackAssetConverter::GetCookOutputFolder( m_request, m_request.cookTarget ) );
     const CORE::CString path = m_converts ? m_mainVfs : CAssetMounter::NormalizePath( ( m_presentation.packRoot.IsNULLOrEmpty() ? CORE::CString::Empty : m_presentation.packRoot + "/" ) + m_presentation.assets[ 0 ] );
     const bool particles = "particle" == CAssetTypeResolver::GetExtension( path ).Lowercase();
     if ( particles ? !m_shell.ShowParticles( path ) : !m_shell.ShowScene( path ) )
         return Failed( "The effect cannot be shown" );
     // an effect that has not run yet has no size: it is run for a moment to see how far it reaches, and the camera frames that
-    if ( m_shell.m_presenter->m_particles.GetSystemCount() > 0 )
+    if ( m_shell.m_presenter->m_particles->GetSystemCount() > 0 )
     {
-        m_shell.m_presenter->m_particles.SetTime( 0.8f );
+        m_shell.m_presenter->m_particles->SetTime( 0.8f );
         COrbitController::SVector3 center;
         Float32 radius = 0.0f;
-        if ( m_shell.m_presenter->m_particles.GetBoundingSphere( center, radius ) )
+        if ( m_shell.m_presenter->m_particles->GetBoundingSphere( center, radius ) )
         {
             m_shell.m_controller.SetBounds( center, radius * 1.6f > 0.3f ? radius * 1.6f : 0.3f );
             m_shell.m_stage.SetGridUnit( radius > 0.0f ? radius / 2.0f : 0.1f );
         }
-        m_shell.m_presenter->m_particles.SetTime( 0.0f );
+        m_shell.m_presenter->m_particles->SetTime( 0.0f );
     }
     m_shell.m_presenter->ApplyPresentationView( m_presentation.viewPreset );
     return Done();
@@ -780,7 +788,7 @@ CPackPresentationJob::StepSingle( void )
                 m_shell.m_presenter->UnloadViews();
                 if ( !m_models.empty() && m_models[ 0 ].useCooked )
                 {
-                    m_shell.m_presenter->m_sourceText = CCookedOutputResolver::GetCookedLabel();
+                    m_shell.m_presenter->m_sourceText = CCookedOutputResolver::GetCookedLabel( m_shell.GetCookTarget() );
                     m_shell.GetBackend()->GetResourceLocations().LoadMaterialScriptsNear( m_models[ 0 ].cookedGroup, m_models[ 0 ].cookedRelative );
                     const bool cookedShown = m_shell.m_presenter->ShowModelLoad( m_models[ 0 ].cooked.mainFile, m_models[ 0 ].prepared );
                     ReleasePrepared( m_models[ 0 ].prepared );

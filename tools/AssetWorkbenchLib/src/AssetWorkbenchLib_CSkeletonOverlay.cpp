@@ -25,12 +25,6 @@
 #include <algorithm>
 #include <math.h>
 
-#include <OgreBone.h>
-#include <OgreMatrix3.h>
-#include <OgreSceneManager.h>
-#include <OgreSkeletonInstance.h>
-#include <OgreSubMesh.h>
-
 #ifndef GUCEF_GEOMETRY_CTSPHERE_H
 #include "gucefGEOMETRY_CTSphere.h"
 #define GUCEF_GEOMETRY_CTSPHERE_H
@@ -41,10 +35,10 @@
 #define GUCEF_GEOMETRY_CTCAPSULE_H
 #endif /* GUCEF_GEOMETRY_CTCAPSULE_H ? */
 
-#ifndef ASSETWORKBENCHLIB_COGREMESHINSPECTOR_H
-#include "AssetWorkbenchLib_COgreMeshInspector.h"
-#define ASSETWORKBENCHLIB_COGREMESHINSPECTOR_H
-#endif /* ASSETWORKBENCHLIB_COGREMESHINSPECTOR_H ? */
+#ifndef GUCEF_MATH_CTEULERANGLES_H
+#include "gucefMATH_CTEulerAngles.h"
+#define GUCEF_MATH_CTEULERANGLES_H
+#endif /* GUCEF_MATH_CTEULERANGLES_H ? */
 
 #ifndef ASSETWORKBENCHLIB_CSHOWCASEVIEW_H
 #include "AssetWorkbenchLib_CShowcaseView.h"
@@ -92,31 +86,35 @@ const UInt32 OutlineColour = 0x1A2233FF;
 const UInt32 LabelPlateColour = 0x12141ADC;
 const Float32 LabelPadPixels = 3.0f;
 
+typedef MATH::CTVector3D< Float32 > TVec;
+
 /** The light that shades the faces of the bones, in the space of the content node */
-const Ogre::Vector3 ShadeLight = Ogre::Vector3( 0.35f, 0.8f, 0.45f ).normalisedCopy();
+const TVec ShadeLight = TVec( 0.35f, 0.8f, 0.45f ).Normalized();
 
-Ogre::Vector3
-ToOgre( const CSkeletonOverlay::TPoint& point )
+TVec
+ToVec( const CSkeletonOverlay::TPoint& point )
 {
-    return Ogre::Vector3( point.x, point.y, point.z );
-}
-
-Ogre::Vector3
-ToOgre( const CSkeletonOverlay::TVector& vector )
-{
-    return Ogre::Vector3( vector.x, vector.y, vector.z );
+    return TVec( point.x, point.y, point.z );
 }
 
 CSkeletonOverlay::TPoint
-ToPoint( const Ogre::Vector3& vector )
+ToPoint( const TVec& vector )
 {
     return CSkeletonOverlay::TPoint( vector.x, vector.y, vector.z );
 }
 
-CSkeletonOverlay::TVector
-ToVector( const Ogre::Vector3& vector )
+/** The rotation and the offset that take a point of the world into the space of the content node */
+void
+GetContentFrame( const CIWorkbenchStage& stage, MATH::CTQuaternion< Float32 >& inverse, TVec& offset )
 {
-    return CSkeletonOverlay::TVector( vector.x, vector.y, vector.z );
+    inverse = MATH::CTQuaternion< Float32 >();
+    offset = TVec();
+    if ( !stage.IsInitialized() )
+        return;
+    MATH::CTTransform3D< Float32 > contentToWorld;
+    stage.GetContentToWorld( contentToWorld );
+    inverse = contentToWorld.rotation.Inverse();
+    offset = contentToWorld.position;
 }
 
 /** The colour with its red, green and blue times a factor */
@@ -136,20 +134,17 @@ Number( Float64 value, Int32 decimals )
 }
 
 CORE::CString
-VectorText( const Ogre::Vector3& value, Int32 decimals )
+VectorText( const TVec& value, Int32 decimals )
 {
     return Number( value.x, decimals ) + ", " + Number( value.y, decimals ) + ", " + Number( value.z, decimals );
 }
 
 /** Euler angles in degrees, X then Y then Z */
 CORE::CString
-RotationText( const Ogre::Quaternion& rotation )
+RotationText( const MATH::CTQuaternion< Float32 >& rotation )
 {
-    Ogre::Matrix3 matrix;
-    rotation.ToRotationMatrix( matrix );
-    Ogre::Radian x, y, z;
-    matrix.ToEulerAnglesXYZ( x, y, z );
-    return Number( x.valueDegrees(), 1 ) + ", " + Number( y.valueDegrees(), 1 ) + ", " + Number( z.valueDegrees(), 1 );
+    const MATH::CTEulerAngles< Float32 > angles = MATH::CTEulerAngles< Float32 >::FromQuaternion( rotation, MATH::EULERORDER_XYZ, MATH::EULERFRAME_INTRINSIC );
+    return Number( angles.first.GetDegrees(), 1 ) + ", " + Number( angles.second.GetDegrees(), 1 ) + ", " + Number( angles.third.GetDegrees(), 1 );
 }
 
 /** A name of a joint as a name of a folder of the bone tree: no separators of paths */
@@ -173,12 +168,11 @@ CSkeletonOverlay::SJoint::SJoint( void )
     , treePath()
     , parent( -1 )
     , childCount( 0 )
-    , handle( 0 )
     , position()
     , bindPosition()
-    , bindTranslation( Ogre::Vector3::ZERO )
-    , bindRotation( Ogre::Quaternion::IDENTITY )
-    , bindScale( Ogre::Vector3::UNIT_SCALE )
+    , bindTranslation()
+    , bindRotation()
+    , bindScale( 1.0f, 1.0f, 1.0f )
     , influencedVertices( 0 )
     , dominatedVertices( 0 )
 {GUCEF_TRACE;
@@ -187,11 +181,11 @@ CSkeletonOverlay::SJoint::SJoint( void )
 
 /*-------------------------------------------------------------------------*/
 
-CSkeletonOverlay::CSkeletonOverlay( CWorkbenchStage& stage )
+CSkeletonOverlay::CSkeletonOverlay( CIWorkbenchStage& stage )
     : CORE::CObserver()
     , m_stage( stage )
-    , m_entity( GUCEF_NULL )
-    , m_renderer()
+    , m_model( GUCEF_NULL )
+    , m_overlay( stage, "skeleton", true )
     , m_list()
     , m_joints()
     , m_tree( GUCEF_NEW CSceneTreeFileSystemAccess( "Skeleton" ) )
@@ -220,6 +214,11 @@ CSkeletonOverlay::CSkeletonOverlay( CWorkbenchStage& stage )
 {GUCEF_TRACE;
 
     m_list.Reserve( 4096, 4096, 256, 0, 0 );
+    // the selection and the names are seen whole through the model
+    m_overlay.SetLayerXRayAlpha( LAYER_HIGHLIGHT, 1.0f );
+    m_overlay.SetLayerXRayAlpha( LAYER_LABELS, 1.0f );
+    // drawn in the views of the stage, not in the pictures of the capture and the photobooth (as the other overlays)
+    m_overlay.SetVisibilityKind( STAGEVISIBILITY_OVERLAY );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -234,13 +233,13 @@ CSkeletonOverlay::~CSkeletonOverlay()
 /*-------------------------------------------------------------------------*/
 
 bool
-CSkeletonOverlay::Attach( Ogre::Entity* entity, Float32 modelRadius )
+CSkeletonOverlay::Attach( CIStageModel& model, Float32 modelRadius )
 {GUCEF_TRACE;
 
     Detach();
-    if ( GUCEF_NULL == entity || !entity->hasSkeleton() || GUCEF_NULL == entity->getSkeleton() )
+    if ( model.GetSkeletonDefinition().IsNULL() )
         return false;
-    m_entity = entity;
+    m_model = &model;
     m_modelRadius = modelRadius > 0.0f ? modelRadius : 1.0f;
     ReadJoints();
     CountInfluences();
@@ -252,7 +251,7 @@ CSkeletonOverlay::Attach( Ogre::Entity* entity, Float32 modelRadius )
     {
         if ( m_joints[ i ].parent < 0 )
             continue;
-        const Float32 length = ( ToOgre( m_joints[ i ].bindPosition ) - ToOgre( m_joints[ (size_t) m_joints[ i ].parent ].bindPosition ) ).length();
+        const Float32 length = ( ToVec( m_joints[ i ].bindPosition ) - ToVec( m_joints[ (size_t) m_joints[ i ].parent ].bindPosition ) ).GetLength();
         if ( length > 1e-6f )
             lengths.push_back( length );
     }
@@ -273,7 +272,7 @@ void
 CSkeletonOverlay::Detach( void )
 {GUCEF_TRACE;
 
-    m_entity = GUCEF_NULL;
+    m_model = GUCEF_NULL;
     m_joints.clear();
     m_hovered = -1;
     m_hasWeights = false;
@@ -282,10 +281,10 @@ CSkeletonOverlay::Detach( void )
     m_occluderBvh.Clear();
     m_occluders = GEOMETRY::CTTriangleMesh< Float32 >();
     m_occludersRead = false;
-    // the renderer is made again on the scene manager of the stage when the next skeleton is shown
-    if ( m_renderer.IsInitialized() )
+    // the overlay is made again on the stage when the next skeleton is shown
+    if ( m_overlay.IsMade() )
     {
-        m_renderer.Shutdown();
+        m_overlay.Release();
         if ( m_stage.IsInitialized() )
             m_stage.MarkDirty();
     }
@@ -297,7 +296,7 @@ bool
 CSkeletonOverlay::IsAttached( void ) const
 {GUCEF_TRACE;
 
-    return GUCEF_NULL != m_entity;
+    return GUCEF_NULL != m_model;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -490,17 +489,13 @@ CSkeletonOverlay::SetCamera( const COrbitController& controller, UInt32 viewHeig
     COrbitController::SVector3 eye = controller.GetEye();
     COrbitController::SVector3 forward, right, up;
     controller.GetBasis( forward, right, up );
-    Ogre::Quaternion inverse = Ogre::Quaternion::IDENTITY;
-    Ogre::Vector3 offset = Ogre::Vector3::ZERO;
-    if ( m_stage.IsInitialized() && GUCEF_NULL != m_stage.GetContentNode() )
-    {
-        inverse = m_stage.GetContentNode()->getOrientation().Inverse();
-        offset = m_stage.GetContentNode()->getPosition();
-    }
-    m_eye = ToPoint( inverse * ( Ogre::Vector3( eye.x, eye.y, eye.z ) - offset ) );
-    m_forward = ToVector( inverse * Ogre::Vector3( forward.x, forward.y, forward.z ) );
-    m_right = ToVector( inverse * Ogre::Vector3( right.x, right.y, right.z ) );
-    m_up = ToVector( inverse * Ogre::Vector3( up.x, up.y, up.z ) );
+    MATH::CTQuaternion< Float32 > inverse;
+    TVec offset;
+    GetContentFrame( m_stage, inverse, offset );
+    m_eye = ToPoint( inverse.Rotate( TVec( eye.x, eye.y, eye.z ) - offset ) );
+    m_forward = inverse.Rotate( TVec( forward.x, forward.y, forward.z ) );
+    m_right = inverse.Rotate( TVec( right.x, right.y, right.z ) );
+    m_up = inverse.Rotate( TVec( up.x, up.y, up.z ) );
     m_tanHalfFieldOfView = tanf( 0.5f * controller.GetFieldOfView() * 3.14159265f / 180.0f );
     m_viewHeight = viewHeightInPixels;
     m_hasCamera = viewHeightInPixels > 0;
@@ -601,63 +596,27 @@ void
 CSkeletonOverlay::ReadJoints( void )
 {GUCEF_TRACE;
 
-    Ogre::SkeletonInstance* skeleton = m_entity->getSkeleton();
-    const UInt32 count = (UInt32) skeleton->getNumBones();
+    const ANIMATION::TSkeletonDefinitionPtr definition = m_model->GetSkeletonDefinition();
+    const UInt32 count = definition.IsNULL() ? 0 : definition->GetBoneCount();
     m_joints.assign( count, SJoint() );
     for ( UInt32 i=0; i<count; ++i )
     {
-        Ogre::Bone* bone = skeleton->getBone( (unsigned short) i );
         SJoint& joint = m_joints[ i ];
-        joint.name = bone->getName();
-        joint.handle = bone->getHandle();
-        const Ogre::Node* parent = bone->getParent();
-        joint.parent = GUCEF_NULL != parent ? (Int32) static_cast< const Ogre::Bone* >( parent )->getHandle() : -1;
-        joint.bindTranslation = bone->getInitialPosition();
-        joint.bindRotation = bone->getInitialOrientation();
-        joint.bindScale = bone->getInitialScale();
-    }
-
-    // the bind pose in the space of the mesh: the initial transforms of the bones from the roots down (a parent can have a higher handle)
-    GUCEF::vector< Ogre::Vector3 > positions( count, Ogre::Vector3::ZERO );
-    GUCEF::vector< Ogre::Quaternion > rotations( count, Ogre::Quaternion::IDENTITY );
-    GUCEF::vector< Ogre::Vector3 > scales( count, Ogre::Vector3::UNIT_SCALE );
-    GUCEF::vector< bool > done( count, false );
-    UInt32 remaining = count;
-    while ( remaining > 0 )
-    {
-        UInt32 progress = 0;
-        for ( UInt32 i=0; i<count; ++i )
+        joint.name = definition->GetBone( i ).name;
+        joint.parent = definition->GetBone( i ).parent;
+        MATH::CTTransform3D< Float32 > bind;
+        if ( m_model->GetJointTransform( i, STAGEJOINTSPACE_BIND_LOCAL, bind ) )
         {
-            if ( done[ i ] )
-                continue;
-            const SJoint& joint = m_joints[ i ];
-            if ( joint.parent >= 0 && (UInt32) joint.parent < count && !done[ (size_t) joint.parent ] )
-                continue;
-            if ( joint.parent < 0 || (UInt32) joint.parent >= count )
-            {
-                positions[ i ] = joint.bindTranslation;
-                rotations[ i ] = joint.bindRotation;
-                scales[ i ] = joint.bindScale;
-            }
-            else
-            {
-                const size_t p = (size_t) joint.parent;
-                positions[ i ] = positions[ p ] + rotations[ p ] * ( scales[ p ] * joint.bindTranslation );
-                rotations[ i ] = rotations[ p ] * joint.bindRotation;
-                scales[ i ] = scales[ p ] * joint.bindScale;
-            }
-            done[ i ] = true;
-            ++progress;
+            joint.bindTranslation = bind.position;
+            joint.bindRotation = bind.rotation;
+            joint.bindScale = bind.scale;
         }
-        if ( 0 == progress )
-            break;
-        remaining -= progress;
-    }
-    for ( UInt32 i=0; i<count; ++i )
-    {
-        m_joints[ i ].bindPosition = ToPoint( positions[ i ] );
-        if ( m_joints[ i ].parent >= 0 && (UInt32) m_joints[ i ].parent < count )
-            ++m_joints[ (size_t) m_joints[ i ].parent ].childCount;
+        // the bind pose in the space of the mesh
+        MATH::CTTransform3D< Float32 > bindModel;
+        if ( m_model->GetJointTransform( i, STAGEJOINTSPACE_BIND_MODEL, bindModel ) )
+            joint.bindPosition = ToPoint( bindModel.position );
+        if ( joint.parent >= 0 && (UInt32) joint.parent < count )
+            ++m_joints[ (size_t) joint.parent ].childCount;
     }
     ReadPose();
 }
@@ -668,15 +627,14 @@ void
 CSkeletonOverlay::ReadPose( void )
 {GUCEF_TRACE;
 
-    // the skeleton as the animation has it now. Another entity may stand in for this one and share its skeleton (the
-    // display of the skin weights): the mark moved bones are skinned by stays, or that entity keeps the old shape
-    Ogre::SkeletonInstance* skeleton = m_entity->getSkeleton();
-    const bool moved = skeleton->getManualBonesDirty();
-    m_entity->_updateAnimation();
-    for ( size_t i=0; i<m_joints.size() && i<(size_t) skeleton->getNumBones(); ++i )
-        m_joints[ i ].position = ToPoint( skeleton->getBone( (unsigned short) i )->_getDerivedPosition() );
-    if ( moved )
-        skeleton->_notifyManualBonesDirty();
+    // the skeleton as the animation has it now
+    m_model->RefreshJoints();
+    for ( UInt32 i=0; i<(UInt32) m_joints.size(); ++i )
+    {
+        MATH::CTTransform3D< Float32 > posed;
+        if ( m_model->GetJointTransform( i, STAGEJOINTSPACE_POSED_MODEL, posed ) )
+            m_joints[ i ].position = ToPoint( posed.position );
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -686,22 +644,25 @@ CSkeletonOverlay::CountInfluences( void )
 {GUCEF_TRACE;
 
     m_hasWeights = false;
-    const Ogre::MeshPtr& mesh = m_entity->getMesh();
-    if ( !mesh )
-        return;
-    for ( Int32 s=-1; s<(Int32) mesh->getNumSubMeshes(); ++s )
+    for ( UInt32 s=0; s<m_model->GetSubMeshCount(); ++s )
     {
-        // -1: the assignments of the shared vertices of the mesh
-        const Ogre::Mesh::VertexBoneAssignmentList& assignments = s < 0 ? mesh->getBoneAssignments() : mesh->getSubMesh( (unsigned short) s )->getBoneAssignments();
-        for ( Ogre::Mesh::VertexBoneAssignmentList::const_iterator i = assignments.begin(); i != assignments.end(); ++i )
+        CStageBoneAssignments assignments;
+        if ( !m_model->ReadBoneAssignments( s, assignments ) )
+            continue;
+        const UInt32 influences = assignments.GetInfluencesPerVertex();
+        for ( UInt32 v=0; v<assignments.GetVertexCount(); ++v )
         {
-            const Ogre::VertexBoneAssignment& assignment = (*i).second;
-            if ( (size_t) assignment.boneIndex >= m_joints.size() || assignment.weight <= 0.0f )
-                continue;
-            m_hasWeights = true;
-            ++m_joints[ assignment.boneIndex ].influencedVertices;
-            if ( assignment.weight > 0.5f )
-                ++m_joints[ assignment.boneIndex ].dominatedVertices;
+            for ( UInt32 k=0; k<influences; ++k )
+            {
+                const UInt16 joint = assignments.GetJoint( v, k );
+                const Float32 weight = assignments.GetWeight( v, k );
+                if ( (size_t) joint >= m_joints.size() || weight <= 0.0f )
+                    continue;
+                m_hasWeights = true;
+                ++m_joints[ joint ].influencedVertices;
+                if ( weight > 0.5f )
+                    ++m_joints[ joint ].dominatedVertices;
+            }
         }
     }
 }
@@ -769,33 +730,33 @@ void
 CSkeletonOverlay::AddBone( const TPoint& head, const TPoint& tail, Float32 width, UInt32 colour, UInt8 flags )
 {GUCEF_TRACE;
 
-    const Ogre::Vector3 from = ToOgre( head );
-    const Ogre::Vector3 to = ToOgre( tail );
-    const Ogre::Vector3 along = to - from;
-    const Float32 length = along.length();
+    const TVec from = ToVec( head );
+    const TVec to = ToVec( tail );
+    const TVec along = to - from;
+    const Float32 length = along.GetLength();
     if ( length < 1e-6f )
         return;
-    const Ogre::Vector3 direction = along / length;
-    const Ogre::Vector3 side = direction.crossProduct( fabsf( direction.y ) < 0.9f ? Ogre::Vector3::UNIT_Y : Ogre::Vector3::UNIT_X ).normalisedCopy();
-    const Ogre::Vector3 other = direction.crossProduct( side );
-    const Ogre::Vector3 waist = from + direction * ( 0.1f * length );
-    Ogre::Vector3 ring[ 4 ];
+    const TVec direction = along / length;
+    const TVec side = direction.Cross( fabsf( direction.y ) < 0.9f ? TVec( 0.0f, 1.0f, 0.0f ) : TVec( 1.0f, 0.0f, 0.0f ) ).Normalized();
+    const TVec other = direction.Cross( side );
+    const TVec waist = from + direction * ( 0.1f * length );
+    TVec ring[ 4 ];
     ring[ 0 ] = waist + side * width;
     ring[ 1 ] = waist + other * width;
     ring[ 2 ] = waist - side * width;
     ring[ 3 ] = waist - other * width;
     for ( UInt32 k=0; k<4; ++k )
     {
-        const Ogre::Vector3& a = ring[ k ];
-        const Ogre::Vector3& b = ring[ ( k+1 ) % 4 ];
-        const Ogre::Vector3 ends[ 2 ] = { from, to };
+        const TVec& a = ring[ k ];
+        const TVec& b = ring[ ( k+1 ) % 4 ];
+        const TVec ends[ 2 ] = { from, to };
         for ( UInt32 e=0; e<2; ++e )
         {
             // the faces are shaded by a fixed light, with the normal that points away from the axis
-            Ogre::Vector3 normal = ( a - ends[ e ] ).crossProduct( b - ends[ e ] ).normalisedCopy();
-            if ( normal.dotProduct( ( a + b ) * 0.5f - waist ) < 0.0f )
+            TVec normal = ( a - ends[ e ] ).Cross( b - ends[ e ] ).Normalized();
+            if ( normal.Dot( ( a + b ) * 0.5f - waist ) < 0.0f )
                 normal = -normal;
-            const Float32 light = normal.dotProduct( ShadeLight );
+            const Float32 light = normal.Dot( ShadeLight );
             const UInt32 shaded = Shade( colour, 0.55f + 0.45f * ( light > 0.0f ? light : 0.0f ) );
             m_list.AddTriangle( ToPoint( ends[ e ] ), ToPoint( a ), ToPoint( b ), shaded, LAYER_BONES, flags );
         }
@@ -816,20 +777,12 @@ CSkeletonOverlay::Rebuild( void )
     m_list.Clear();
     if ( !m_visible || !IsAttached() || m_joints.empty() || !m_stage.IsInitialized() )
     {
-        if ( m_renderer.IsInitialized() )
+        if ( m_overlay.IsMade() )
         {
-            m_renderer.Clear();
+            m_overlay.Clear();
             m_stage.MarkDirty();
         }
         return;
-    }
-    if ( !m_renderer.IsInitialized() )
-    {
-        if ( !m_renderer.Initialize( m_stage.GetSceneManager(), m_stage.GetContentNode() ) )
-            return;
-        // the selection and the names are seen whole through the model
-        m_renderer.SetLayerXRayAlpha( LAYER_HIGHLIGHT, 1.0f );
-        m_renderer.SetLayerXRayAlpha( LAYER_LABELS, 1.0f );
     }
 
     const UInt8 bodyFlags = m_xray ? (UInt8) TList::DRAWFLAG_XRAY : (UInt8) TList::DRAWFLAG_NONE;
@@ -843,15 +796,15 @@ CSkeletonOverlay::Rebuild( void )
         if ( joint.parent < 0 )
             continue;
         const SJoint& parent = m_joints[ (size_t) joint.parent ];
-        const Float32 length = ( ToOgre( joint.position ) - ToOgre( parent.position ) ).length();
+        const Float32 length = ( ToVec( joint.position ) - ToVec( parent.position ) ).GetLength();
         const UInt32 parentColour = GetJointColour( (UInt32) joint.parent );
         const UInt32 boneColour = JointColour == parentColour ? BoneColour : parentColour;
         AddBone( parent.position, joint.position, std::min( 0.1f * length, radius ), boneColour, bodyFlags );
         if ( 0 == joint.childCount && length > 1e-6f )
         {
-            const Ogre::Vector3 direction = ( ToOgre( joint.position ) - ToOgre( parent.position ) ) / length;
+            const TVec direction = ( ToVec( joint.position ) - ToVec( parent.position ) ) / length;
             const UInt32 jointColour = GetJointColour( i );
-            AddBone( joint.position, ToPoint( ToOgre( joint.position ) + direction * ( 2.5f * radius ) ), 0.5f * radius,
+            AddBone( joint.position, ToPoint( ToVec( joint.position ) + direction * ( 2.5f * radius ) ), 0.5f * radius,
                      JointColour == jointColour ? BoneColour : jointColour, bodyFlags );
         }
     }
@@ -878,15 +831,7 @@ CSkeletonOverlay::Rebuild( void )
 
     AddLabels( (UInt8) TList::DRAWFLAG_XRAY );
 
-    m_renderer.SetVisible( true );
-    m_renderer.Render( m_list );
-    // drawn in the views of the stage, not in the pictures of the capture and the photobooth (as the other overlays)
-    for ( UInt32 layer=LAYER_BONES; layer<=LAYER_LABELS; ++layer )
-    {
-        Ogre::MovableObject* object = m_renderer.GetLayerObject( (UInt8) layer );
-        if ( GUCEF_NULL != object )
-            object->setVisibilityFlags( CWorkbenchStage::VISIBILITY_OVERLAY );
-    }
+    m_overlay.Draw( m_list );
     m_stage.MarkDirty();
 }
 
@@ -930,13 +875,13 @@ bool
 CSkeletonOverlay::AddLabel( UInt32 index, bool emphasised, bool declutter )
 {GUCEF_TRACE;
 
-    const Ogre::Vector3 position = ToOgre( m_joints[ index ].position );
-    const Ogre::Vector3 eye = ToOgre( m_eye );
-    const Ogre::Vector3 forward = ToOgre( m_forward );
-    const Ogre::Vector3 right = ToOgre( m_right );
-    const Ogre::Vector3 up = ToOgre( m_up );
-    const Ogre::Vector3 toJoint = position - eye;
-    const Float32 depth = toJoint.dotProduct( forward );
+    const TVec position = ToVec( m_joints[ index ].position );
+    const TVec eye = ToVec( m_eye );
+    const TVec forward = m_forward;
+    const TVec right = m_right;
+    const TVec up = m_up;
+    const TVec toJoint = position - eye;
+    const Float32 depth = toJoint.Dot( forward );
     if ( depth <= 1e-4f || m_tanHalfFieldOfView <= 0.0f )
         return false;
 
@@ -949,8 +894,8 @@ CSkeletonOverlay::AddLabel( UInt32 index, bool emphasised, bool declutter )
         return false;
     const Float32 textPixels = letterPixels * ( 6.0f * (Float32) letters - 1.0f ) / 7.0f;
     const Float32 gapPixels = GetJointRadius() * pixelsPerUnit + 6.0f;
-    const Float32 screenX = toJoint.dotProduct( right ) * pixelsPerUnit;
-    const Float32 screenY = -toJoint.dotProduct( up ) * pixelsPerUnit;
+    const Float32 screenX = toJoint.Dot( right ) * pixelsPerUnit;
+    const Float32 screenY = -toJoint.Dot( up ) * pixelsPerUnit;
 
     SLabelBox box;
     box.left = screenX + gapPixels - LabelPadPixels;
@@ -970,12 +915,12 @@ CSkeletonOverlay::AddLabel( UInt32 index, bool emphasised, bool declutter )
 
     // the plate, then the letters on it, upright in the plane that faces the camera
     const Float32 unit = 1.0f / pixelsPerUnit;
-    const Ogre::Vector3 origin = position + right * ( gapPixels * unit ) - up * ( 0.5f * letterPixels * unit );
+    const TVec origin = position + right * ( gapPixels * unit ) - up * ( 0.5f * letterPixels * unit );
     const Float32 pad = LabelPadPixels * unit;
-    const Ogre::Vector3 corner0 = origin - right * pad - up * pad;
-    const Ogre::Vector3 corner1 = origin + right * ( textPixels * unit + pad ) - up * pad;
-    const Ogre::Vector3 corner2 = origin + right * ( textPixels * unit + pad ) + up * ( letterPixels * unit + pad );
-    const Ogre::Vector3 corner3 = origin - right * pad + up * ( letterPixels * unit + pad );
+    const TVec corner0 = origin - right * pad - up * pad;
+    const TVec corner1 = origin + right * ( textPixels * unit + pad ) - up * pad;
+    const TVec corner2 = origin + right * ( textPixels * unit + pad ) + up * ( letterPixels * unit + pad );
+    const TVec corner3 = origin - right * pad + up * ( letterPixels * unit + pad );
     const UInt8 flags = (UInt8) TList::DRAWFLAG_XRAY;
     m_list.AddTriangle( ToPoint( corner0 ), ToPoint( corner1 ), ToPoint( corner2 ), LabelPlateColour, LAYER_LABELS, flags );
     m_list.AddTriangle( ToPoint( corner0 ), ToPoint( corner2 ), ToPoint( corner3 ), LabelPlateColour, LAYER_LABELS, flags );
@@ -994,8 +939,8 @@ CSkeletonOverlay::AddLabel( UInt32 index, bool emphasised, bool declutter )
     const UInt32 colour = TList::MakeColour( (UInt8) ( red * 255.0f ), (UInt8) ( green * 255.0f ), (UInt8) ( blue * 255.0f ), 255 );
     for ( size_t v=0; v+1<m_textLines.size(); v+=2 )
     {
-        const CWorkbenchStage::SLineVertex& a = m_textLines[ v ];
-        const CWorkbenchStage::SLineVertex& b = m_textLines[ v+1 ];
+        const SStageLineVertex& a = m_textLines[ v ];
+        const SStageLineVertex& b = m_textLines[ v+1 ];
         m_list.AddSegment( ToPoint( origin + right * a.x + up * a.y ), ToPoint( origin + right * b.x + up * b.y ), colour, LAYER_LABELS, flags );
     }
     return true;
@@ -1013,11 +958,10 @@ CSkeletonOverlay::ReadOccluders( void ) const
     if ( !IsAttached() )
         return false;
     // the surface of the model in the bind pose, read once: what hides a joint when there is no x-ray
-    const Ogre::MeshPtr& mesh = m_entity->getMesh();
-    for ( UInt32 s=0; s<(UInt32) mesh->getNumSubMeshes(); ++s )
+    for ( UInt32 s=0; s<m_model->GetSubMeshCount(); ++s )
     {
         SSubMeshGeometry geometry;
-        if ( !COgreMeshInspector::ReadSubMesh( mesh, s, geometry ) )
+        if ( !m_model->ReadSubMesh( s, geometry ) )
             continue;
         const UInt32 first = m_occluders.GetVertexCount();
         for ( UInt32 v=0; v<geometry.vertexCount; ++v )
@@ -1034,17 +978,13 @@ bool
 CSkeletonOverlay::ToContentSpace( const TRay& worldRay, TRay& contentRay ) const
 {GUCEF_TRACE;
 
-    Ogre::Quaternion inverse = Ogre::Quaternion::IDENTITY;
-    Ogre::Vector3 offset = Ogre::Vector3::ZERO;
-    if ( m_stage.IsInitialized() && GUCEF_NULL != m_stage.GetContentNode() )
-    {
-        inverse = m_stage.GetContentNode()->getOrientation().Inverse();
-        offset = m_stage.GetContentNode()->getPosition();
-    }
-    const Ogre::Vector3 origin = inverse * ( Ogre::Vector3( worldRay.origin.x, worldRay.origin.y, worldRay.origin.z ) - offset );
-    const Ogre::Vector3 direction = inverse * Ogre::Vector3( worldRay.direction.GetX(), worldRay.direction.GetY(), worldRay.direction.GetZ() );
+    MATH::CTQuaternion< Float32 > inverse;
+    TVec offset;
+    GetContentFrame( m_stage, inverse, offset );
+    const TVec origin = inverse.Rotate( TVec( worldRay.origin.x, worldRay.origin.y, worldRay.origin.z ) - offset );
+    const TVec direction = inverse.Rotate( TVec( worldRay.direction.GetX(), worldRay.direction.GetY(), worldRay.direction.GetZ() ) );
     MATH::CTDirectionVector3D< Float32 > unit;
-    if ( !MATH::CTDirectionVector3D< Float32 >::TryCreate( ToVector( direction ), unit ) )
+    if ( !MATH::CTDirectionVector3D< Float32 >::TryCreate( direction, unit ) )
         return false;
     contentRay = TRay( ToPoint( origin ), unit );
     return true;
@@ -1076,7 +1016,7 @@ CSkeletonOverlay::PickJoint( const TRay& worldRay ) const
         const Int32 parent = m_joints[ i ].parent;
         if ( parent < 0 )
             continue;
-        const Float32 length = ( ToOgre( m_joints[ i ].position ) - ToOgre( m_joints[ (size_t) parent ].position ) ).length();
+        const Float32 length = ( ToVec( m_joints[ i ].position ) - ToVec( m_joints[ (size_t) parent ].position ) ).GetLength();
         const Float32 width = std::min( 0.1f * length, radius );
         if ( width <= 0.0f )
             continue;
@@ -1134,7 +1074,7 @@ CSkeletonOverlay::WriteJointInspectorData( UInt32 index, CORE::CDataNode& page )
     {
         if ( m_joints[ c ].parent == (Int32) index )
         {
-            length = Number( ( ToOgre( m_joints[ c ].bindPosition ) - ToOgre( joint.bindPosition ) ).length(), 3 );
+            length = Number( ( ToVec( m_joints[ c ].bindPosition ) - ToVec( joint.bindPosition ) ).GetLength(), 3 );
             if ( joint.childCount > 1 )
                 length += " (to " + m_joints[ c ].name + ")";
             break;
@@ -1145,16 +1085,12 @@ CSkeletonOverlay::WriteJointInspectorData( UInt32 index, CORE::CDataNode& page )
                                                   : CORE::CString( "the mesh has no bone weights" ) );
     page.SetAttribute( "Origin", "source" );
 
-    Ogre::Vector3 posePosition = Ogre::Vector3::ZERO;
-    Ogre::Quaternion poseRotation = Ogre::Quaternion::IDENTITY;
-    Ogre::Vector3 poseScale = Ogre::Vector3::UNIT_SCALE;
-    if ( IsAttached() && index < (UInt32) m_entity->getSkeleton()->getNumBones() )
-    {
-        const Ogre::Bone* bone = m_entity->getSkeleton()->getBone( (unsigned short) index );
-        posePosition = bone->getPosition();
-        poseRotation = bone->getOrientation();
-        poseScale = bone->getScale();
-    }
+    MATH::CTTransform3D< Float32 > posed;
+    if ( IsAttached() )
+        m_model->GetJointTransform( index, STAGEJOINTSPACE_POSED_LOCAL, posed );
+    const TVec posePosition = posed.position;
+    const MATH::CTQuaternion< Float32 > poseRotation = posed.rotation;
+    const TVec poseScale = posed.scale;
     CORE::CDataNode* pose = page.AddChild( "Pose" );
     pose->SetAttribute( "Position", VectorText( posePosition, 3 ) );
     pose->SetAttribute( "Rotation", RotationText( poseRotation ) );
@@ -1163,7 +1099,7 @@ CSkeletonOverlay::WriteJointInspectorData( UInt32 index, CORE::CDataNode& page )
     bind->SetAttribute( "Position", VectorText( joint.bindTranslation, 3 ) );
     bind->SetAttribute( "Rotation", RotationText( joint.bindRotation ) );
     bind->SetAttribute( "Scale", VectorText( joint.bindScale, 3 ) );
-    bind->SetAttribute( "ModelPosition", VectorText( ToOgre( joint.bindPosition ), 3 ) );
+    bind->SetAttribute( "ModelPosition", VectorText( ToVec( joint.bindPosition ), 3 ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1202,11 +1138,11 @@ CSkeletonOverlay::GetDrawList( void ) const
 
 /*-------------------------------------------------------------------------*/
 
-PLUGINGLUE::OGRE::COgreDebugDrawRenderer&
-CSkeletonOverlay::GetRenderer( void )
+CIStageDebugOverlay*
+CSkeletonOverlay::GetOverlay( void ) const
 {GUCEF_TRACE;
 
-    return m_renderer;
+    return m_overlay.GetOverlay();
 }
 
 /*-------------------------------------------------------------------------*/

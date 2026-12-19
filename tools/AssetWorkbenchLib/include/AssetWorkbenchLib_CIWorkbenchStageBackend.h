@@ -80,6 +80,11 @@
 #define ASSETWORKBENCHLIB_CISTAGEEFFECTSFEATURE_H
 #endif /* ASSETWORKBENCHLIB_CISTAGEEFFECTSFEATURE_H ? */
 
+#ifndef GUCEF_CORE_CDATANODE_H
+#include "CDataNode.h"
+#define GUCEF_CORE_CDATANODE_H
+#endif /* GUCEF_CORE_CDATANODE_H ? */
+
 #ifndef GUCEF_GUI_CWINDOWCONTEXT_H
 #include "gucefGUI_CWindowContext.h"
 #define GUCEF_GUI_CWINDOWCONTEXT_H
@@ -111,6 +116,7 @@ namespace ASSETWORKBENCH {
 //-------------------------------------------------------------------------*/
 
 class CAssetLoadControl;
+class CIStageCaptureEffects;
 
 /**
  *  What a cook target renders with. One backend per cook target (GetCookTarget(): "ogre", "ogrenext"); the backends of all loaded
@@ -205,6 +211,21 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CIWorkbenchStageBackend
 
     /** Effects and particles kept whole in the backend; NULL without the capability */
     virtual CIStageEffectsFeature* GetEffectsFeature( void ) = 0;
+
+    /**
+     *  The effects that a capture on a stage of this backend runs (CIStageCaptureEffects), given back with DestroyCaptureEffects().
+     *  NULL, the default, when the backend has none
+     */
+    virtual CIStageCaptureEffects* CreateCaptureEffects( CIWorkbenchStage& stage );
+
+    virtual void DestroyCaptureEffects( CIStageCaptureEffects* effects );
+
+    /**
+     *  The facts of a skeleton file of a resource group (the number of bones and clips, the bones with their parents, the clips with
+     *  their lengths) for the inspector: the root node 'data' is named and given its children. False with the reason in 'problem' when
+     *  the skeleton cannot be read, and, the default, when the backend reads no skeleton files of its own
+     */
+    virtual bool DescribeSkeleton( const CORE::CString& group, const CORE::CString& relativePath, const CORE::CString& title, CORE::CDataNode& data, CORE::CString& problem );
 
     protected:
 

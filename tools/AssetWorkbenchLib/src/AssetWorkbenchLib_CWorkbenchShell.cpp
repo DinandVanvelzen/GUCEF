@@ -23,7 +23,6 @@
 //-------------------------------------------------------------------------*/
 
 #include <math.h>
-#include <Ogre.h>
 
 #ifndef GUCEF_CORE_CCOREGLOBAL_H
 #include "gucefCORE_CCoreGlobal.h"
@@ -94,11 +93,6 @@
 #include "gucefGUI_CDrawSurface.h"
 #define GUCEF_GUI_CDRAWSURFACE_H
 #endif /* GUCEF_GUI_CDRAWSURFACE_H ? */
-
-#ifndef GUIDRIVERIMGUIOGRE_CIMGUIOGRERENDERCONTEXT_H
-#include "guidriverImGuiOgre_CImGuiOgreRenderContext.h"
-#define GUIDRIVERIMGUIOGRE_CIMGUIOGRERENDERCONTEXT_H
-#endif /* GUIDRIVERIMGUIOGRE_CIMGUIOGRERENDERCONTEXT_H ? */
 
 #ifndef GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H
 #include "gucefASSETSTORE_CAssetStoreGlobal.h"
@@ -210,6 +204,7 @@
 #include "AssetWorkbenchLib_CWorkbenchHandoff.h"
 #include "gucefVFS_CVfsGlobal.h"
 #include "gucefASSETSTORE_CPackStorageLayout.h"
+#include "gucefASSETSTORE_CAssetTargetTable.h"
 #include "AssetWorkbenchLib_CPackPresentationJob.h"
 #include "gucefASSETSTORE_CRemoteAssetShares.h"
 #include "AssetConverterLib_CRigEditDocument.h"
@@ -727,7 +722,7 @@ MakeRemoteVfsAccess( void )
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-CWorkbenchShell::CWorkbenchShell( CAssetMounter& mounter )
+CWorkbenchShell::CWorkbenchShell( CAssetMounter& mounter, CIWorkbenchStageBackend* backend )
     : CORE::CObservingNotifier()
     , m_mounter( mounter )
     , m_presenter( GUCEF_NULL )
@@ -738,7 +733,8 @@ CWorkbenchShell::CWorkbenchShell( CAssetMounter& mounter )
     , m_modelConversion( &m_activity )
     , m_jobRegistry()
     , m_loader( &m_activity )
-    , m_stage( "Workbench" )
+    , m_stageOwner( backend, "Workbench" )
+    , m_stage( *m_stageOwner.GetStage() )
     , m_controller()
     , m_stageView( m_stage, m_controller )
     , m_clickTool()
@@ -746,7 +742,7 @@ CWorkbenchShell::CWorkbenchShell( CAssetMounter& mounter )
     , m_model( m_stage )
     , m_audio()
     , m_audioTick( 0 )
-    , m_effects()
+    , m_effects( GUCEF_NULL )
     , m_jointPick( m_stage, m_controller, m_model.GetSkeletonOverlay(), m_rigSelection )
     , m_rigSession( &m_activity )
     , m_jointEdit( m_stage, m_controller, m_model, m_rigSelection, m_rigSession )
@@ -897,6 +893,9 @@ CWorkbenchShell::CWorkbenchShell( CAssetMounter& mounter )
 {GUCEF_TRACE;
 
     RegisterEvents();
+    CIWorkbenchStageBackend* stageBackend = m_stageOwner.GetBackend();
+    if ( GUCEF_NULL != stageBackend && GUCEF_NULL != stageBackend->GetEffectsFeature() )
+        m_effects = stageBackend->GetEffectsFeature()->CreateEffectPreview();
     m_presenter = GUCEF_NEW CWorkbenchAssetPresenter( *this );
 }
 
@@ -909,6 +908,11 @@ CWorkbenchShell::~CWorkbenchShell()
     UnsubscribeAllFromObserver();
     GUCEF_DELETE m_presenter;
     m_presenter = GUCEF_NULL;
+    // the effect preview disconnects the animator of the model: it goes before the model
+    CIWorkbenchStageBackend* stageBackend = m_stageOwner.GetBackend();
+    if ( GUCEF_NULL != m_effects && GUCEF_NULL != stageBackend && GUCEF_NULL != stageBackend->GetEffectsFeature() )
+        stageBackend->GetEffectsFeature()->DestroyEffectPreview( m_effects );
+    m_effects = GUCEF_NULL;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1212,6 +1216,12 @@ CWorkbenchShell::Initialize( GUI::CGUIContext& context, CAssetCapture* capture, 
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CWorkbenchShell: There is no stage backend for the window of the GUI context" );
         return false;
     }
+    if ( backend != m_stageOwner.GetBackend() )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CWorkbenchShell: The stage of the shell was made by the backend of the cook target " << m_stageOwner.GetBackend()->GetCookTarget() <<
+                         ", the window of the GUI context belongs to the backend of " << backend->GetCookTarget() );
+        return false;
+    }
     m_backend = backend;
     m_context = &context;
 
@@ -1223,8 +1233,9 @@ CWorkbenchShell::Initialize( GUI::CGUIContext& context, CAssetCapture* capture, 
     {
         ApplyActiveLightRig();
         // the effects of the Effects and the Animator modes play in the scene of the stage
-        m_effects.Initialize( m_stage.GetSceneManager(), m_stage.GetCamera(), &m_model.GetAnimator() );
-        m_audio.SetCamera( m_stage.GetCamera() );
+        if ( GUCEF_NULL != m_effects )
+            m_effects->Initialize( m_stage, &m_model.GetAnimator() );
+        m_audio.SetStage( &m_stage );
     }
     if ( !stageMade || !BuildLayout() )
     {
@@ -1237,6 +1248,8 @@ CWorkbenchShell::Initialize( GUI::CGUIContext& context, CAssetCapture* capture, 
     // the state of the pack files of the VFS roots: what the rows show, and how a pack is opened as a folder
     m_context->RegisterImage( CWorkbenchPackDecorator::PackGlyphName, MakePackGlyph() );
     m_packs = GUCEF_NEW CWorkbenchPackDecorator( VFS::CVfsGlobal::Instance()->GetVfs() );
+    m_packs->SetCookTarget( GetCookTarget() );
+    m_jointEdit.SetCookTarget( GetCookTarget() );
     m_packs->SetActivityService( &m_activity );
     m_browser->SetItemDecorator( m_packs );
 
@@ -1621,8 +1634,11 @@ CWorkbenchShell::Shutdown( void )
     }
     m_jointEdit.Shutdown();
     // the player and its objects go before the scene of the stage (the animator of the model lets go of its target first)
-    m_effects.Shutdown();
-    m_effects.SetAudio( GUCEF_NULL );
+    if ( GUCEF_NULL != m_effects )
+    {
+        m_effects->Shutdown();
+        m_effects->SetAudio( GUCEF_NULL );
+    }
     m_audio.Shutdown();
     m_stage.Shutdown();
     m_context = GUCEF_NULL;
@@ -1748,7 +1764,7 @@ CWorkbenchShell::RefreshInspector( void )
         case ASSETKIND_SCENE:
         {
             m_presenter->m_scene.WriteInspectorData( data );
-            m_presenter->m_particles.WriteInspectorData( data );
+            m_presenter->m_particles->WriteInspectorData( data );
             if ( !m_presenter->m_sourceText.IsNULLOrEmpty() )
                 data.SetAttribute( "Source", m_presenter->m_sourceText );
             break;
@@ -1757,7 +1773,7 @@ CWorkbenchShell::RefreshInspector( void )
         {
             data.SetName( "Particles" );
             data.SetAttribute( "Name", m_assetContext.GetShownPath() );
-            m_presenter->m_particles.WriteInspectorData( data );
+            m_presenter->m_particles->WriteInspectorData( data );
             break;
         }
         case ASSETKIND_IMAGE:
@@ -2483,9 +2499,9 @@ CWorkbenchShell::OnTimeChanged( CORE::CNotifier* notifier, const CORE::CEvent& e
         return;
     const GUI::CTimelineForm::TTimeChangedEventData* change = static_cast< const GUI::CTimelineForm::TTimeChangedEventData* >( eventData );
     // the effect clip of the effect preview: the selected effect on its own time line
-    if ( GUCEF_NULL != change && m_effects.HasOwnClip() )
+    if ( GUCEF_NULL != change && m_effects->HasOwnClip() )
     {
-        m_effects.OnTimelineTime( change->GetData().timeInMs, !change->GetData().scrubbed && m_timeline->IsPlaying(), m_timeline->GetClipLength() );
+        m_effects->OnTimelineTime( change->GetData().timeInMs, !change->GetData().scrubbed && m_timeline->IsPlaying(), m_timeline->GetClipLength() );
         m_stage.MarkDirty();
         return;
     }
@@ -2495,12 +2511,12 @@ CWorkbenchShell::OnTimeChanged( CORE::CNotifier* notifier, const CORE::CEvent& e
         // change while it does not play
         const UInt32 timeInMs = change->GetData().timeInMs;
         if ( change->GetData().scrubbed || !m_timeline->IsPlaying() )
-            m_presenter->m_particles.SetTime( 0.001f * (Float32) timeInMs );
+            m_presenter->m_particles->SetTime( 0.001f * (Float32) timeInMs );
         else
         if ( timeInMs >= m_presenter->m_particleTimeInMs )
-            m_presenter->m_particles.Advance( 0.001f * (Float32) ( timeInMs - m_presenter->m_particleTimeInMs ) );
+            m_presenter->m_particles->Advance( 0.001f * (Float32) ( timeInMs - m_presenter->m_particleTimeInMs ) );
         else
-            m_presenter->m_particles.Advance( 0.001f * (Float32) ( m_timeline->GetClipLength() - m_presenter->m_particleTimeInMs + timeInMs ) );
+            m_presenter->m_particles->Advance( 0.001f * (Float32) ( m_timeline->GetClipLength() - m_presenter->m_particleTimeInMs + timeInMs ) );
         m_presenter->m_particleTimeInMs = timeInMs;
         m_stage.MarkDirty();
         if ( timeInMs < m_presenter->m_particleInspectorMs || timeInMs >= m_presenter->m_particleInspectorMs + 500 )
@@ -2516,7 +2532,7 @@ CWorkbenchShell::OnTimeChanged( CORE::CNotifier* notifier, const CORE::CEvent& e
         const bool continuous = !change->GetData().scrubbed && m_timeline->IsPlaying();
         m_model.SetClipTime( change->GetData().timeInMs, continuous );
         // the effects follow the clip of the model: those of its clip events and the selected one of the effect preview
-        m_effects.OnTimelineTime( change->GetData().timeInMs, continuous, m_timeline->GetClipLength() );
+        m_effects->OnTimelineTime( change->GetData().timeInMs, continuous, m_timeline->GetClipLength() );
     }
 }
 
@@ -2528,7 +2544,7 @@ CWorkbenchShell::OnPlayStateChanged( CORE::CNotifier* notifier, const CORE::CEve
 
     const CORE::TCloneableBool* playing = static_cast< const CORE::TCloneableBool* >( eventData );
     if ( GUCEF_NULL != playing && m_presenter->m_particleClip )
-        m_presenter->m_particles.SetPlaying( playing->GetData() );
+        m_presenter->m_particles->SetPlaying( playing->GetData() );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2577,6 +2593,7 @@ CWorkbenchShell::InitializeSources( const CAssetSourcesSettings& settings )
     if ( !m_initialized || GUCEF_NULL != m_sources )
         return false;
     m_sources = GUCEF_NEW CAssetSourcesPane( m_mounter );
+    m_sources->SetCookTarget( GetCookTarget() );
     const bool opened = m_sources->Open( settings );
     if ( !m_sources->Initialize( *m_context, m_sourcesHost, m_inspector, m_transfers, m_thumbnails ) )
     {
@@ -3106,7 +3123,7 @@ CImportWorkspace* CWorkbenchShell::GetImportWorkspace( void ) const { return m_i
 CRiggingWorkspace* CWorkbenchShell::GetRiggingWorkspace( void ) const { return m_riggingWorkspace; }
 CAnimatorWorkspace* CWorkbenchShell::GetAnimatorWorkspace( void ) const { return m_animatorWorkspace; }
 CEffectsWorkspace* CWorkbenchShell::GetEffectsWorkspace( void ) const { return m_effectsWorkspace; }
-CEffectPreview& CWorkbenchShell::GetEffectPreview( void ) { return m_effects; }
+CIStageEffectPreview& CWorkbenchShell::GetEffectPreview( void ) { return *m_effects; }
 CAudioPreview& CWorkbenchShell::GetAudioPreview( void ) { return m_audio; }
 
 /*-------------------------------------------------------------------------*/
@@ -3116,13 +3133,13 @@ CWorkbenchShell::StartAudio( const AUDIO::CAudioSettings& settings, bool silent 
 {GUCEF_TRACE;
 
     // the effect preview lets go of the sounds of the device that closes
-    m_effects.SetAudio( GUCEF_NULL );
+    m_effects->SetAudio( GUCEF_NULL );
     m_audio.Shutdown();
     const bool started = m_audio.Initialize( settings, silent );
-    m_audio.SetCamera( m_stage.GetCamera() );
+    m_audio.SetStage( &m_stage );
     m_audioTick = MT::PrecisionTickCount();
     if ( started )
-        m_effects.SetAudio( &m_audio );
+        m_effects->SetAudio( &m_audio );
     return started;
 }
 
@@ -3163,14 +3180,14 @@ bool
 CWorkbenchShell::StartEffectClip( void )
 {GUCEF_TRACE;
 
-    const UInt32 length = m_effects.GetEffectLengthInMs();
+    const UInt32 length = m_effects->GetEffectLengthInMs();
     if ( GUCEF_NULL == m_timeline || 0 == length || HasModelClips() )
         return false;
     // the effect takes the time line from the particles of a particle script
     m_presenter->m_particleClip = false;
     GUI::CTimelineForm::TClipVector clips;
-    clips.push_back( GUI::CTimelineForm::TClip( CEffectPreview::ClipName, length ) );
-    m_effects.SetOwnClip( true );
+    clips.push_back( GUI::CTimelineForm::TClip( CIStageEffectPreview::ClipName, length ) );
+    m_effects->SetOwnClip( true );
     m_timeline->SetClips( clips );
     m_timeline->SelectClip( 0 );
     m_timeline->SetLooping( true );
@@ -3184,9 +3201,9 @@ void
 CWorkbenchShell::StopEffectClip( void )
 {GUCEF_TRACE;
 
-    if ( !m_effects.HasOwnClip() )
+    if ( !m_effects->HasOwnClip() )
         return;
-    m_effects.SetOwnClip( false );
+    m_effects->SetOwnClip( false );
     if ( GUCEF_NULL != m_timeline )
         m_timeline->ClearClips();
 }
@@ -3199,12 +3216,12 @@ CWorkbenchShell::OpenEffect( const CORE::CString& vfsPath )
 
     const CORE::CString path = CAssetMounter::NormalizePath( vfsPath );
     CORE::CString id;
-    if ( !m_effects.LoadFile( path, id ) )
+    if ( !m_effects->LoadFile( path, id ) )
     {
         ReportProblem( path, "The effect definition cannot be read" );
         return false;
     }
-    m_effects.SetEffect( id, CEffectPreview::KindOfFile( path ) );
+    m_effects->SetEffect( id, CIStageEffectPreview::KindOfFile( path ) );
     m_assetContext.AddRecentAsset( path );
     // the Effects mode shows it; it picks the effect up from the preview when it enters
     if ( GUCEF_NULL != m_frame && GUCEF_NULL != m_effectsWorkspace && CEffectsWorkspace::WorkspaceId != m_frame->GetWorkspaces().GetActiveId() )
@@ -5461,7 +5478,7 @@ CWorkbenchShell::Update( UInt32 thumbnailBudgetInMs )
         m_riggingWorkspace->Update();
     if ( GUCEF_NULL != m_animatorWorkspace )
         m_animatorWorkspace->Update();
-    m_effects.Update();
+    m_effects->Update();
     if ( m_audio.IsInitialized() )
     {
         // the sounds advance in real time; the listener follows the camera of the stage
@@ -5801,17 +5818,48 @@ GUI::CFileSystemDialogForm* CWorkbenchShell::GetFileDialog( void ) const { retur
 CAssetSourcesPane* CWorkbenchShell::GetSources( void ) const { return m_sources; }
 CWorkbenchSignIn* CWorkbenchShell::GetSignIn( void ) const { return m_signIn; }
 CThumbnailProvider* CWorkbenchShell::GetThumbnailProvider( void ) const { return m_thumbnails; }
-CWorkbenchStage& CWorkbenchShell::GetStage( void ) { return m_stage; }
+CIWorkbenchStage& CWorkbenchShell::GetStage( void ) { return m_stage; }
 COrbitController& CWorkbenchShell::GetController( void ) { return m_controller; }
 CAssetCapture* CWorkbenchShell::GetCapture( void ) const { return m_capture; }
 CIWorkbenchStageBackend* CWorkbenchShell::GetBackend( void ) const { return m_backend; }
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CWorkbenchShell::GetCookTarget( void ) const
+{GUCEF_TRACE;
+
+    return GUCEF_NULL != m_backend ? m_backend->GetCookTarget() : CORE::CString( ASSETSTORE::CAssetTargetTable::DefaultTargetId );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::ApplyCookTargetSetting( CPackAssetConverter::SRequest& request ) const
+{GUCEF_TRACE;
+
+    request.cookTargets = m_preferences->cookTargets;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CCookedOutputResolver::SOptions
+CWorkbenchShell::GetCookedOutputOptions( void ) const
+{GUCEF_TRACE;
+
+    CCookedOutputResolver::SOptions options;
+    options.cookTarget = GetCookTarget();
+    return options;
+}
+
+/*-------------------------------------------------------------------------*/
 CModelView& CWorkbenchShell::GetModelView( void ) { return m_model; }
 CRigSelection& CWorkbenchShell::GetRigSelection( void ) { return m_rigSelection; }
 CJointPickTool& CWorkbenchShell::GetJointPickTool( void ) { return m_jointPick; }
 CMaterialView& CWorkbenchShell::GetMaterialView( void ) { return m_presenter->m_material; }
 CTextureView& CWorkbenchShell::GetTextureView( void ) { return m_presenter->m_texture; }
 CSceneView& CWorkbenchShell::GetSceneView( void ) { return m_presenter->m_scene; }
-CParticlePreview& CWorkbenchShell::GetParticlePreview( void ) { return m_presenter->m_particles; }
+CIStageParticlePreview& CWorkbenchShell::GetParticlePreview( void ) { return *m_presenter->m_particles; }
 CWorkbenchAssetContext& CWorkbenchShell::GetAssetContext( void ) { return m_assetContext; }
 bool CWorkbenchShell::IsStageBound( void ) const { return m_stageView.IsStageBound(); }
 CWorkbenchStageView& CWorkbenchShell::GetStageView( void ) { return m_stageView; }
@@ -5874,7 +5922,7 @@ CORE::CString CWorkbenchShell::GetShownSourceDescription( void ) const { return 
 const CCookedOutputResolver::SCookedOutput& CWorkbenchShell::GetShownCookedOutput( void ) const { return m_presenter->GetShownCookedOutput(); }
 bool CWorkbenchShell::IsConvertForOgrePending( void ) const { return m_presenter->IsConvertForOgrePending(); }
 CORE::CString CWorkbenchShell::GetSourceReport( void ) const { return m_presenter->GetSourceReport(); }
-bool CWorkbenchShell::ConvertForOgre( void ) { return m_presenter->ConvertForOgre(); }
+bool CWorkbenchShell::ConvertForOgre( const CORE::CString& cookTarget ) { return m_presenter->ConvertForOgre( cookTarget ); }
 bool CWorkbenchShell::CaptureAutoThumbnail( void ) { return m_presenter->CaptureAutoThumbnail(); }
 UInt32 CWorkbenchShell::ClearAutoThumbnails( void ) { return m_presenter->ClearAutoThumbnails(); }
 void CWorkbenchShell::SetOpenPacksInResourceView( bool enabled ) { m_presenter->SetOpenPacksInResourceView( enabled ); }
@@ -6818,6 +6866,8 @@ CWorkbenchShell::GetRigEditPlace( const CORE::CString& modelPath, CRigEditSessio
         // Apply and cook converts the model in the workbench cache with the files of the working copy: what the service will make of them
         CPackAssetConverter::SRequest& request = place.cookRequest;
         request.id = "rigedit_" + CPackPresentationJob::MakeId( path );
+        request.cookTarget = GetCookTarget();
+        ApplyCookTargetSetting( request );
         request.sourceFolder = "/" + ASSETSTORE::CPackStorageLayout::Join( ASSETSTORE::CPackStorageLayout::Join( root, ASSETSTORE::CPackStorageLayout::OriginalArea ), packFolder );
         request.assetPath = relative;
         request.cacheFolder = CORE::CombinePath( CORE::CombinePath( m_packCacheFolder, "rigedit" ), request.id );
@@ -6829,6 +6879,8 @@ CWorkbenchShell::GetRigEditPlace( const CORE::CString& modelPath, CRigEditSessio
     const CORE::CString name = ASSETCONVERTER::CVfsPaths::NameOf( path );
     CPackAssetConverter::SRequest& request = place.cookRequest;
     request.id = "rigedit_" + CPackPresentationJob::MakeId( path );
+    request.cookTarget = GetCookTarget();
+    ApplyCookTargetSetting( request );
     request.sourceFolder = "/" + ASSETCONVERTER::CVfsPaths::FolderOf( path );
     request.assetPath = name;
     request.cacheFolder = CORE::CombinePath( CORE::CombinePath( m_packCacheFolder, "rigedit" ), request.id );
@@ -7399,7 +7451,7 @@ CWorkbenchShell::OnRigSessionEvent( CORE::CNotifier* notifier, const CORE::CEven
             m_mounter.Adopt( mountPoint );
             m_mounter.InvalidateResourceGroup( mesh );
             // the mesh names its skeleton and materials by their paths in the folder of the cook profile: that folder is a place of the group
-            m_mounter.AddResourceLocation( ASSETCONVERTER::CVfsPaths::Join( ASSETCONVERTER::CVfsPaths::Join( mountPoint, "out" ), "desktop" ) );
+            m_mounter.AddResourceLocation( CPackAssetConverter::GetCookOutputFolder( request, request.cookTarget ) );
             CORE::CString relative;
             const CORE::CString group = m_mounter.GetResourceGroup( mesh, relative );
             if ( !group.IsNULLOrEmpty() )

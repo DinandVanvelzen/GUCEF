@@ -70,9 +70,11 @@ namespace ASSETWORKBENCH {
 //-------------------------------------------------------------------------*/
 
 class CIWorkbenchStage;
+class CIStageEffectPreview;
+class CIStageParticlePreview;
 
 /**
- *  Effects and particles of a line, kept whole in its backend (the particle part of CParticlePreview, CEffectPreview and the engine
+ *  Effects and particles of a line, kept whole in its backend (the particle part of COgreStageParticlePreview, COgreStageEffectPreview and the engine
  *  part of CEffectLayerForm). A backend without the capability returns NULL from CIWorkbenchStageBackend::GetEffectsFeature().
  */
 class ASSETWORKBENCHLIB_PUBLIC_CPP CIStageEffectsFeature
@@ -107,6 +109,15 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CIStageEffectsFeature
 
     /** The content of the effect layer form that needs the engine, made as a child of 'host' */
     virtual GUI::CWidget* CreateLayerForm( GUI::CWidget* host ) = 0;
+
+    /**
+     *  The controllers of the Effects and Animator workspaces and of scene particles, made for one stage and given back with the
+     *  matching Destroy function. The effect preview is initialized with CIStageEffectPreview::Initialize()
+     */
+    virtual CIStageEffectPreview* CreateEffectPreview( void ) = 0;
+    virtual void DestroyEffectPreview( CIStageEffectPreview* preview ) = 0;
+    virtual CIStageParticlePreview* CreateParticlePreview( CIWorkbenchStage& stage ) = 0;
+    virtual void DestroyParticlePreview( CIStageParticlePreview* preview ) = 0;
 
     protected:
 

@@ -87,7 +87,7 @@ ChainPrefixOf( const CORE::CString& joint )
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-CAddChainTool::CAddChainTool( CWorkbenchStage& stage, const COrbitController& controller, CRigSelection& selection, CRigEditSession& session )
+CAddChainTool::CAddChainTool( CIWorkbenchStage& stage, const COrbitController& controller, CRigSelection& selection, CRigEditSession& session )
     : CRigAuthoringTool( stage, controller, selection, session )
     , m_options()
     , m_attach()

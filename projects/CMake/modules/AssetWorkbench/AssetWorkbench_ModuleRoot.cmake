@@ -12,16 +12,16 @@
 # Packages of the modules AssetWorkbench depends on
 set( MODULE_DEPENDENCIES gucefHeaders )
 if ( LINUX32 )
-  list( APPEND MODULE_DEPENDENCIES AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre Ogre.CommonInclude gucefASSETSTORE gucefAUDIO gucefAUTHGUI gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS )
+  list( APPEND MODULE_DEPENDENCIES AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib gucefASSETSTORE gucefAUDIO gucefAUTHGUI gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS )
 endif( LINUX32 )
 if ( LINUX64 )
-  list( APPEND MODULE_DEPENDENCIES AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre Ogre.CommonInclude gucefASSETSTORE gucefAUDIO gucefAUTHGUI gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS )
+  list( APPEND MODULE_DEPENDENCIES AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib gucefASSETSTORE gucefAUDIO gucefAUTHGUI gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS )
 endif( LINUX64 )
 if ( WIN32 )
-  list( APPEND MODULE_DEPENDENCIES AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre Ogre.CommonInclude gucefASSETSTORE gucefAUDIO gucefAUTHGUI gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS )
+  list( APPEND MODULE_DEPENDENCIES AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib gucefASSETSTORE gucefAUDIO gucefAUTHGUI gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS )
 endif( WIN32 )
 if ( WIN64 )
-  list( APPEND MODULE_DEPENDENCIES AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre Ogre.CommonInclude gucefASSETSTORE gucefAUDIO gucefAUTHGUI gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS )
+  list( APPEND MODULE_DEPENDENCIES AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib gucefASSETSTORE gucefAUDIO gucefAUTHGUI gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS )
 endif( WIN64 )
 
 # The minimum C++ standard of AssetWorkbench and the modules it depends on

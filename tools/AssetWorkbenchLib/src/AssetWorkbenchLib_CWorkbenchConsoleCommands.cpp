@@ -539,7 +539,8 @@ CWorkbenchConsoleCommands::GetCommands( UInt32& count )
           "lists the clips (clips), makes a draft clip of a procedural generator (generate) or of another clip (retarget), checks a clip for loop pops, joint limits, foot sliding and root drift (check); tab and tracks show the Animator mode with that tab or that filter of the key tracks",
           &CWorkbenchConsoleCommands::CommandAnim },
         { "source", "source [cooked | quicklook]", "tells which source the shown model, scene or pack comes from (the cooked Ogre output or the quick look) and what its cooked output is; cooked or quicklook switches the preference", &CWorkbenchConsoleCommands::CommandSource },
-        { "ogre", "ogre", "Convert for Ogre: converts the shown model, scene or pack into cooked Ogre output as a job, and shows that when it is done", &CWorkbenchConsoleCommands::CommandOgre },
+        { "convert-target", "convert-target [ogre | ogrenext]", "converts the shown model, scene or pack into the cooked output of a cook target as a job (the target of the main window without an argument), and shows that when it is done", &CWorkbenchConsoleCommands::CommandConvertTarget },
+        { "ogre", "ogre [ogre | ogrenext]", "the same command as convert-target", &CWorkbenchConsoleCommands::CommandConvertTarget },
         { "server", "server [settings [open] | set <key> <value> | reset <key>]", "the run-time settings of the remote asset store service the workbench is connected to: lists them (open: their page), changes one, or puts one back to the value of the site settings of the server", &CWorkbenchConsoleCommands::CommandServer }
     };
     count = (UInt32) ( sizeof( commands ) / sizeof( commands[ 0 ] ) );
@@ -2228,11 +2229,18 @@ CWorkbenchConsoleCommands::CommandSource( const CORE::CString& argument )
 /*-------------------------------------------------------------------------*/
 
 bool
-CWorkbenchConsoleCommands::CommandOgre( const CORE::CString& argument )
+CWorkbenchConsoleCommands::CommandConvertTarget( const CORE::CString& argument )
 {GUCEF_TRACE;
 
-    const bool started = m_shell.ConvertForOgre();
-    m_console.AppendLine( started ? CORE::CString( "Convert for Ogre is started; the view switches to the cooked output when it is done" ) : CORE::CString( "Convert for Ogre was not started: see the report" ) );
+    const CORE::CString requested = TrimArgument( argument ).Lowercase();
+    if ( !requested.IsNULLOrEmpty() && "ogre" != requested && "ogrenext" != requested )
+    {
+        m_console.AppendLine( "Usage: convert-target [ogre | ogrenext]" );
+        return true;
+    }
+    const CORE::CString engine = CCookedOutputResolver::GetCookTargetEngineName( requested.IsNULLOrEmpty() ? m_shell.GetCookTarget() : requested );
+    const bool started = m_shell.ConvertForOgre( requested );
+    m_console.AppendLine( started ? "Convert for " + engine + " is started; the view switches to the cooked output when it is done" : "Convert for " + engine + " was not started: see the report" );
     return true;
 }
 
@@ -2518,7 +2526,7 @@ CWorkbenchConsoleCommands::CommandRigPaint( const CORE::CString::StringVector& w
             // the joints a command before this one selected are the ones that count
             model.Update( m_shell.GetController() );
             UInt32 vertex = 0;
-            const COgreSkinWeightDisplay& display = model.GetWeightDisplay();
+            const CIStageSkinWeightDisplay& display = model.GetWeightDisplay();
             if ( !display.FindNearestVertex( CORE::StringToFloat( words[ 2 ], 0.0f ), CORE::StringToFloat( words[ 3 ], 0.0f ), CORE::StringToFloat( words[ 4 ], 0.0f ), vertex ) )
                 TellRig( m_console, "No heat map is shown: rig heat on" );
             else

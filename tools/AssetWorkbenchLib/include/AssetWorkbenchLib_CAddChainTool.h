@@ -66,7 +66,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAddChainTool : public CRigAuthoringTool
 {
     public:
 
-    CAddChainTool( CWorkbenchStage& stage, const COrbitController& controller, CRigSelection& selection, CRigEditSession& session );
+    CAddChainTool( CIWorkbenchStage& stage, const COrbitController& controller, CRigSelection& selection, CRigEditSession& session );
     virtual ~CAddChainTool();
 
     virtual bool Start( CORE::CString& problem ) GUCEF_VIRTUAL_OVERRIDE;

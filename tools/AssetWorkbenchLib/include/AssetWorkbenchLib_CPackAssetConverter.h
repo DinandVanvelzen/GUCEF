@@ -76,7 +76,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackAssetConverter
         CORE::CString assetPath;        /**< the path of the asset in the source, or the name of the file of 'sourceDisk' */
         CORE::CString cacheFolder;      /**< a folder of the disk where the result goes; it is made */
         CORE::CString id;               /**< a short name for the mounts and the manifest of this conversion */
-        bool cook;                      /**< also cook for Ogre: the cooked runtime files go to <cache folder>/out/desktop and are listed in the cache entry of the asset, so that a next request finds them (CCookedOutputResolver) */
+        CORE::CString cookTarget;       /**< the cook target whose cooker cooks: "ogre" (the target of the window the conversion is for); it is always cooked */
+        CORE::CString::StringVector cookTargets;    /**< the other cook targets that are cooked in the same request (the workbench setting cookTargets); empty: every target whose cooker is registered in the process. A target without a cooker is reported in SResult::skippedTargets and the others are cooked */
+        bool cook;                      /**< also cook: the cooked runtime files of each target go to the folder of GetCookOutputFolder() and are listed in the cache entry of the asset, so that a next request finds them (CCookedOutputResolver) */
         bool force;                     /**< convert and cook again, also what the cache entry says is current */
         bool mergeStatic;               /**< merge the static geometry of the scene by material for the preview (CPackPreviewPostProcessor, merging form): the scene of a pack with thousands of meshes */
         bool staticPreview;             /**< drop the rig and the levels of detail (CPackPreviewPostProcessor): the portrait of a character */
@@ -94,8 +96,24 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackAssetConverter
         UInt32 warningCount;
         UInt32 errorCount;
         CORE::CString summary;          /**< what the report says, for the log */
+        CORE::CString::StringVector cookedTargets;      /**< the cook targets whose cooked output is in the cache folder after the request: cooked now or found current */
+        CORE::CString::StringVector cookedScenes;       /**< the VFS path of the cooked scene of each of 'cookedTargets', in the same order; 'mainFile' is the one of the cook target of the request */
+        CORE::CString::StringVector skippedTargets;     /**< "<target>: <reason>" of each listed target that was not cooked */
         SResult( void );
     };
+
+    /**
+     *  The VFS folder the cooked runtime files of a target go to: <cache mount>/out/desktop for "ogre", <cache mount>/out/desktop/<target>
+     *  for every other target. A cooked file belongs to the target of the longest of these folders that holds it
+     */
+    static CORE::CString GetCookOutputFolder( const SRequest& request, const CORE::CString& target );
+
+    /**
+     *  The cook targets of a request that has a cooker: the cook target of the request first, then the others of 'cookTargets' (all
+     *  registered targets when it is empty) in the order given, or by name. A listed target without a cooker is put in 'missing', as
+     *  "<target>: the <engine> cooker plugin is not loaded"; the cook target of the request is taken in 'missing' too when it has none
+     */
+    static void GetCookTargets( const SRequest& request, CORE::CString::StringVector& targets, CORE::CString::StringVector& missing );
 
     /** The names of the two mounts of a request: the writable one of the cache folder and the read only one of the folder of the file of 'sourceDisk' */
     static CORE::CString GetCacheMountPoint( const SRequest& request );

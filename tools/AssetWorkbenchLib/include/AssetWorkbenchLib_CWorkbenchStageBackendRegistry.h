@@ -112,6 +112,18 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchStageBackendRegistry : public CORE:
      */
     CIWorkbenchStageBackend* TryGetForWindow( const GUI::TWindowContextPtr& window ) const;
 
+    /**
+     *  The backend that code without a window of its own uses: the one of the cook target "ogre" when it is registered, else the
+     *  first that was registered. NULL when there is none
+     */
+    CIWorkbenchStageBackend* TryGetDefault( void ) const;
+
+    /** The resource locations of the default backend; those of CNullStageResourceLocations without a backend */
+    CIStageResourceLocations& GetDefaultResourceLocations( void ) const;
+
+    /** The image decoder of the default backend; that of CNullStageImageDecoder without a backend */
+    CIStageImageDecoder& GetDefaultImageDecoder( void ) const;
+
     UInt32 GetBackendCount( void ) const;
 
     /** The cook targets that have a backend, in the order they were registered */

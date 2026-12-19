@@ -1,0 +1,75 @@
+<ModuleInfoEntry>
+    <Module Name="AssetWorkbenchStageOGRE" Type="SharedLibrary" Platform="mswin;linux" Tags="plugin">
+        <ModuleMetaData>
+            <License>Apache 2.0</License>
+            <SemVer>0.1.0.0</SemVer>
+            <DescriptionHeadline>The stage backend of the asset workbench for Ogre 1.x: stages, models, scenes, materials, effects and captures on the Ogre of the workbench</DescriptionHeadline>
+            <DescriptionDetails>The Ogre 1.x implementations of the stage interfaces of AssetWorkbenchLib (scene, camera, render texture and capture targets, models with their skeletons, morph weights and sockets, scenes, material previews, image decoding, resource locations over the VFS, particle and effect previews) and the plugin entry that registers the backend of the cook target "ogre" in the registry of the library when the plugin loads. Needs the C++ standard of the Ogre glue.</DescriptionDetails>
+            <Authors>
+                <Author>Dinand Vanvelzen</Author>
+            </Authors>
+            <Maintainers>
+                <Maintainer>Dinand Vanvelzen</Maintainer>
+            </Maintainers>
+        </ModuleMetaData>
+        <Dependencies>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefINPUT" />
+            <Dependency Name="gucefGUI" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefCOMCORE" />
+            <Dependency Name="gucefCOM" />
+            <Dependency Name="gucefWEB" />
+            <Dependency Name="gucefAUTH" />
+            <Dependency Name="gucefAUTHGUI" />
+            <Dependency Name="gucefANIMATION" />
+            <Dependency Name="gucefASSETSTORE" />
+            <Dependency Name="AssetConverterLib" />
+            <Dependency Name="AssetStoreConverterHook" />
+            <Dependency Name="AssetWorkbenchLib" />
+            <Dependency Name="pluginglueOGRE" />
+            <Dependency Name="animpluginOGRE" />
+            <Dependency Name="guidriverOgre" />
+            <Dependency Name="guidriverImGuiOgre" />
+            <Dependency Name="Ogre.CommonInclude" />
+            <Dependency Name="Ogre" />
+            <Dependency Name="OgreRTShaderSystem" />
+            <Dependency Name="gucefAUDIO" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefINPUT" />
+            <Dependency Name="gucefGUI" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefCOMCORE" />
+            <Dependency Name="gucefCOM" />
+            <Dependency Name="gucefWEB" />
+            <Dependency Name="gucefAUTH" />
+            <Dependency Name="gucefAUTHGUI" />
+            <Dependency Name="gucefANIMATION" />
+            <Dependency Name="gucefASSETSTORE" />
+            <Dependency Name="AssetConverterLib" />
+            <Dependency Name="AssetStoreConverterHook" />
+            <Dependency Name="AssetWorkbenchLib" />
+            <Dependency Name="pluginglueOGRE" />
+            <Dependency Name="animpluginOGRE" />
+            <Dependency Name="guidriverOgre" />
+            <Dependency Name="guidriverImGuiOgre" />
+            <Dependency Name="Ogre" />
+            <Dependency Name="OgreRTShaderSystem" />
+            <Dependency Name="gucefAUDIO" />
+        </Linker>
+        <Preprocessor>
+            <Define String="ASSETWORKBENCHSTAGEOGRE_BUILD_MODULE" />
+        </Preprocessor>
+        <Compiler MinCppStandard="14" />
+    </Module>
+</ModuleInfoEntry>

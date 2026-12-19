@@ -64,17 +64,13 @@
 #define ASSETWORKBENCHLIB_CWEIGHTPAINTPREPAREJOB_H
 #endif /* ASSETWORKBENCHLIB_CWEIGHTPAINTPREPAREJOB_H ? */
 
-#ifndef ASSETWORKBENCHLIB_CWORKBENCHSTAGE_H
-#include "AssetWorkbenchLib_CWorkbenchStage.h"
-#define ASSETWORKBENCHLIB_CWORKBENCHSTAGE_H
-#endif /* ASSETWORKBENCHLIB_CWORKBENCHSTAGE_H ? */
+#ifndef ASSETWORKBENCHLIB_CIWORKBENCHSTAGE_H
+#include "AssetWorkbenchLib_CIWorkbenchStage.h"
+#define ASSETWORKBENCHLIB_CIWORKBENCHSTAGE_H
+#endif /* ASSETWORKBENCHLIB_CIWORKBENCHSTAGE_H ? */
 
 #include "AssetWorkbenchLib_CWeightPaintTool.h"
 
-#include <OgreBone.h>
-#include <OgreSceneNode.h>
-#include <OgreSkeletonInstance.h>
-#include <OgreSceneManager.h>
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -158,7 +154,7 @@ CWeightPaintTool::RegisterEvents( void )
 
 /*-------------------------------------------------------------------------*/
 
-CWeightPaintTool::CWeightPaintTool( CWorkbenchStage& stage, const COrbitController& controller, CModelView& model, CRigSelection& selection,
+CWeightPaintTool::CWeightPaintTool( CIWorkbenchStage& stage, const COrbitController& controller, CModelView& model, CRigSelection& selection,
                                     CRigEditSession& session, CJointEditTool& jointEdit, GUI::CActivityService* activity )
     : CORE::CObservingNotifier()
     , GUI::CIViewportController()
@@ -207,7 +203,7 @@ CWeightPaintTool::CWeightPaintTool( CWorkbenchStage& stage, const COrbitControll
     , m_surfaceWidth( 0 )
     , m_surfaceHeight( 0 )
     , m_boneOffsets()
-    , m_renderer()
+    , m_overlay( stage, "weightpaint", true )
     , m_list()
 {GUCEF_TRACE;
 
@@ -233,8 +229,7 @@ CWeightPaintTool::~CWeightPaintTool()
     m_loader.Cancel();
     m_job = GUCEF_NULL;
     m_jobPtr = TAssetLoadJobPtr();
-    if ( m_renderer.IsInitialized() )
-        m_renderer.Shutdown();
+    m_overlay.Release();
     GUCEF_DELETE m_surface;
     m_surface = GUCEF_NULL;
 }
@@ -247,8 +242,7 @@ CWeightPaintTool::Shutdown( void )
 
     Stop();
     m_list.Clear();
-    if ( m_renderer.IsInitialized() )
-        m_renderer.Shutdown();
+    m_overlay.Release();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -791,21 +785,19 @@ CWeightPaintTool::GetModelRay( Int32 surfaceX, Int32 surfaceY, TRay& ray ) const
     if ( !m_stage.IsInitialized() || !m_stage.GetPickRay( m_controller, surfaceX, surfaceY, m_surfaceWidth, m_surfaceHeight, worldRay ) )
         return false;
     // the ray of the world in the space of the content node, where the model is
-    Ogre::Quaternion inverse = Ogre::Quaternion::IDENTITY;
-    Ogre::Vector3 offset = Ogre::Vector3::ZERO;
+    MATH::CTQuaternion< Float32 > inverse;
+    MATH::CTVector3D< Float32 > offset;
     Float32 scale = 1.0f;
-    const Ogre::SceneNode* content = m_stage.GetContentNode();
-    if ( GUCEF_NULL != content )
-    {
-        inverse = content->_getDerivedOrientation().Inverse();
-        offset = content->_getDerivedPosition();
-        scale = content->_getDerivedScale().x;
-        if ( !( scale > 0.0f ) )
-            scale = 1.0f;
-    }
-    const Ogre::Vector3 origin = inverse * ( Ogre::Vector3( worldRay.origin.x, worldRay.origin.y, worldRay.origin.z ) - offset ) / scale;
+    MATH::CTTransform3D< Float32 > contentToWorld;
+    m_stage.GetContentToWorld( contentToWorld );
+    inverse = contentToWorld.rotation.Inverse();
+    offset = contentToWorld.position;
+    scale = contentToWorld.scale.x;
+    if ( !( scale > 0.0f ) )
+        scale = 1.0f;
+    const MATH::CTVector3D< Float32 > origin = inverse.Rotate( MATH::CTVector3D< Float32 >( worldRay.origin.x, worldRay.origin.y, worldRay.origin.z ) - offset ) / scale;
     const MATH::CTVector3D< Float32 > d = worldRay.direction.AsVector();
-    const Ogre::Vector3 direction = inverse * Ogre::Vector3( d.x, d.y, d.z );
+    const MATH::CTVector3D< Float32 > direction = inverse.Rotate( MATH::CTVector3D< Float32 >( d.x, d.y, d.z ) );
     return TRay::TryFromPoints( TPoint( origin.x, origin.y, origin.z ), TPoint( origin.x + direction.x, origin.y + direction.y, origin.z + direction.z ), ray );
 }
 
@@ -818,21 +810,21 @@ CWeightPaintTool::GetSurfacePoint( const TPoint& modelPoint, Int32& surfaceX, In
     UInt32 left = 0, top = 0, width = 0, height = 0;
     if ( 0 == m_surfaceWidth || 0 == m_surfaceHeight || !m_stage.IsInitialized() || !GetPerspectiveView( left, top, width, height ) )
         return false;
-    Ogre::Vector3 world( modelPoint.x, modelPoint.y, modelPoint.z );
-    const Ogre::SceneNode* content = m_stage.GetContentNode();
-    if ( GUCEF_NULL != content )
-        world = content->_getDerivedOrientation() * ( content->_getDerivedScale() * world ) + content->_getDerivedPosition();
+    MATH::CTTransform3D< Float32 > contentToWorld;
+    m_stage.GetContentToWorld( contentToWorld );
+    const MATH::CTVector3D< Float32 > scaled( modelPoint.x * contentToWorld.scale.x, modelPoint.y * contentToWorld.scale.y, modelPoint.z * contentToWorld.scale.z );
+    const MATH::CTVector3D< Float32 > world = contentToWorld.rotation.Rotate( scaled ) + contentToWorld.position;
     const COrbitController::SVector3 eye = m_controller.GetEye();
     COrbitController::SVector3 f, r, u;
     m_controller.GetBasis( f, r, u );
-    const Ogre::Vector3 offset = world - Ogre::Vector3( eye.x, eye.y, eye.z );
-    const Float32 depth = offset.dotProduct( Ogre::Vector3( f.x, f.y, f.z ) );
+    const MATH::CTVector3D< Float32 > offset = world - MATH::CTVector3D< Float32 >( eye.x, eye.y, eye.z );
+    const Float32 depth = offset.x * f.x + offset.y * f.y + offset.z * f.z;
     if ( depth <= 0.0f )
         return false;
     const Float32 halfHeight = depth * tanf( 0.5f * m_controller.GetFieldOfView() * 3.14159265f / 180.0f );
     const Float32 halfWidth = halfHeight * (Float32) width / (Float32) height;
-    const Float32 viewX = ( offset.dotProduct( Ogre::Vector3( r.x, r.y, r.z ) ) / halfWidth * 0.5f + 0.5f ) * (Float32) width;
-    const Float32 viewY = ( 0.5f - offset.dotProduct( Ogre::Vector3( u.x, u.y, u.z ) ) / halfHeight * 0.5f ) * (Float32) height;
+    const Float32 viewX = ( ( offset.x * r.x + offset.y * r.y + offset.z * r.z ) / halfWidth * 0.5f + 0.5f ) * (Float32) width;
+    const Float32 viewY = ( 0.5f - ( offset.x * u.x + offset.y * u.y + offset.z * u.z ) / halfHeight * 0.5f ) * (Float32) height;
     surfaceX = (Int32) ( ( viewX + (Float32) left ) * (Float32) m_surfaceWidth / (Float32) m_stage.GetWidth() );
     surfaceY = (Int32) ( ( viewY + (Float32) top ) * (Float32) m_surfaceHeight / (Float32) m_stage.GetHeight() );
     return true;
@@ -847,54 +839,51 @@ CWeightPaintTool::FollowPose( void )
     if ( !m_poseStale || m_stroking || GUCEF_NULL == m_surface )
         return;
     m_poseStale = false;
-    Ogre::Entity* entity = m_model.GetEntity();
+    CIStageModel& stageModel = m_model.GetStageModel();
+    const ANIMATION::TSkeletonDefinitionPtr definition = stageModel.GetSkeletonDefinition();
     bool posed = false;
-    if ( GUCEF_NULL != entity && entity->hasSkeleton() )
+    if ( !definition.IsNULL() )
     {
-        const Ogre::SkeletonInstance* skeleton = entity->getSkeleton();
-        for ( unsigned short b=0; b<skeleton->getNumBones() && !posed; ++b )
-            posed = skeleton->getBone( b )->isManuallyControlled();
+        for ( UInt32 b=0; b<definition->GetBoneCount() && !posed; ++b )
+            posed = stageModel.IsJointPosedByHand( b );
     }
-    if ( !posed )
+    if ( !posed || !stageModel.GetSkinningMatrices( m_boneOffsets ) )
     {
         m_surface->ResetPositions();
         return;
     }
-    // the surface in the shape the skinning gives it, from the weights and the bones
-    Ogre::SkeletonInstance* skeleton = entity->getSkeleton();
-    // reading the bones must not take away the mark the entity skins moved bones by
-    const bool moved = skeleton->getManualBonesDirty();
-    skeleton->_updateTransforms();
-    if ( moved )
-        skeleton->_notifyManualBonesDirty();
-    m_boneOffsets.assign( m_boneNames.size(), Ogre::Affine3::IDENTITY );
+    // the surface in the shape the skinning gives it, from the weights and the matrices of the joints
+    // the weights address the joints by the order of m_boneNames: map them to the joints of the definition
+    GUCEF::vector< UInt32 > jointOfBone( m_boneNames.size(), 0xFFFFFFFFU );
     for ( size_t j=0; j<m_boneNames.size(); ++j )
     {
-        const Ogre::String name = m_boneNames[ j ].STL_String();
-        if ( skeleton->hasBone( name ) )
-            skeleton->getBone( name )->_getOffsetTransform( m_boneOffsets[ j ] );
+        const Int32 joint = definition->FindBone( m_boneNames[ j ] );
+        if ( joint >= 0 )
+            jointOfBone[ j ] = (UInt32) joint;
     }
     for ( UInt32 w=0; w<m_surface->GetWeldCount(); ++w )
     {
         const UInt32 vertex = m_surface->GetWeldVertices( w )[ 0 ];
         const TPoint& rest = m_surface->GetRestPosition( w );
-        const Ogre::Vector3 from( rest.x, rest.y, rest.z );
+        const TPoint from = rest;
         const UInt16* joints = m_buffer.GetJoints( vertex );
         const Float32* weights = m_buffer.GetWeights( vertex );
-        Ogre::Vector3 to = Ogre::Vector3::ZERO;
+        Float32 toX = 0.0f, toY = 0.0f, toZ = 0.0f;
         Float32 sum = 0.0f;
         for ( UInt32 k=0; k<CWeightPaintBuffer::Influences; ++k )
         {
-            if ( !( weights[ k ] > 0.0f ) || joints[ k ] >= m_boneOffsets.size() )
+            if ( !( weights[ k ] > 0.0f ) || joints[ k ] >= jointOfBone.size() || jointOfBone[ joints[ k ] ] >= m_boneOffsets.size() )
                 continue;
-            to += ( m_boneOffsets[ joints[ k ] ] * from ) * weights[ k ];
+            const TPoint moved = m_boneOffsets[ jointOfBone[ joints[ k ] ] ].TransformPoint( from );
+            toX += moved.x * weights[ k ];
+            toY += moved.y * weights[ k ];
+            toZ += moved.z * weights[ k ];
             sum += weights[ k ];
         }
         if ( sum > 0.0f )
-            to /= sum;
+            m_surface->SetPosition( w, TPoint( toX / sum, toY / sum, toZ / sum ) );
         else
-            to = from;
-        m_surface->SetPosition( w, TPoint( to.x, to.y, to.z ) );
+            m_surface->SetPosition( w, from );
     }
     m_surface->Refit();
 }
@@ -918,7 +907,7 @@ void
 CWeightPaintTool::PushChanged( void )
 {GUCEF_TRACE;
 
-    COgreSkinWeightDisplay& display = m_model.GetWeightDisplay();
+    CIStageSkinWeightDisplay& display = m_model.GetWeightDisplay();
     if ( !display.IsBound() )
         return;
     for ( UInt32 i=0; i<m_buffer.GetChangedCount(); ++i )
@@ -1361,19 +1350,17 @@ bool
 CWeightPaintTool::ApplyTest( const CRigPoseTester::SSettings& settings, CORE::CString& problem )
 {GUCEF_TRACE;
 
-    Ogre::Entity* entity = m_model.GetEntity();
-    if ( !m_session.IsActive() || !m_jointEdit.SyncDisplay( problem ) || GUCEF_NULL == m_model.GetEntity() )
+    if ( !m_session.IsActive() || !m_jointEdit.SyncDisplay( problem ) || !m_model.IsLoaded() || m_model.GetStageModel().GetSkeletonDefinition().IsNULL() )
     {
         if ( problem.IsNULLOrEmpty() )
             problem = "The deformation test needs a joint edit";
         return false;
     }
-    entity = m_model.GetEntity();
     // the joint of the test that runs stays while nothing else is selected
     CORE::CString joint = m_selection.GetPrimary();
     if ( joint.IsNULLOrEmpty() )
         joint = m_tester.GetJoint();
-    const bool applied = m_tester.Apply( *entity, joint, settings, problem );
+    const bool applied = m_tester.Apply( m_model.GetStageModel(), joint, settings, problem );
     m_poseStale = true;
     m_cursorStale = true;
     if ( m_model.GetSkeletonOverlay().IsAttached() )
@@ -1391,7 +1378,7 @@ CWeightPaintTool::ResetTest( void )
 
     if ( !m_tester.IsPosed() )
         return;
-    m_tester.Reset( m_model.GetEntity() );
+    m_tester.Reset( &m_model.GetStageModel() );
     m_poseStale = true;
     m_cursorStale = true;
     if ( m_model.GetSkeletonOverlay().IsAttached() )
@@ -1442,21 +1429,17 @@ CWeightPaintTool::DrawCursor( void )
     }
     if ( m_list.IsEmpty() )
     {
-        if ( m_renderer.IsInitialized() )
+        if ( m_overlay.IsMade() )
         {
-            m_renderer.Clear();
+            m_overlay.Clear();
             m_stage.MarkDirty();
         }
         return;
     }
-    if ( !m_renderer.IsInitialized() )
-    {
-        if ( !m_stage.IsInitialized() || GUCEF_NULL == m_stage.GetSceneManager() || !m_renderer.Initialize( m_stage.GetSceneManager(), m_stage.GetContentNode() ) )
-            return;
-        m_renderer.SetLayerXRayAlpha( (UInt8) CursorLayer, 0.55f );
-    }
-    m_renderer.SetVisible( true );
-    m_renderer.Render( m_list );
+    if ( !m_stage.IsInitialized() )
+        return;
+    m_overlay.SetLayerXRayAlpha( (UInt8) CursorLayer, 0.55f );
+    m_overlay.Draw( m_list );
     m_stage.MarkDirty();
 }
 

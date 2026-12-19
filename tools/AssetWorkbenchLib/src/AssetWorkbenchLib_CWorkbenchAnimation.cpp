@@ -24,7 +24,7 @@
 
 #include <algorithm>
 
-#include <Ogre.h>
+#include <math.h>
 
 #ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
 #include "dvcppstringutils.h"
@@ -611,17 +611,28 @@ CWorkbenchAnimation::FrameModelIfCut( void )
 {GUCEF_TRACE;
 
     CModelView& model = m_shell.GetModelView();
-    Ogre::Entity* entity = model.GetEntity();
-    Ogre::Camera* camera = m_shell.GetStage().GetCamera();
-    if ( GUCEF_NULL == entity || GUCEF_NULL == camera || ASSETKIND_MODEL != m_shell.GetShownKind() )
+    CIWorkbenchStage& stage = m_shell.GetStage();
+    CStageCameraState camera;
+    UInt32 left = 0, top = 0, width = 0, height = 0;
+    if ( !model.IsLoaded() || ASSETKIND_MODEL != m_shell.GetShownKind() || !stage.GetViewCamera( 0, camera ) || !stage.GetViewRect( 0, left, top, width, height ) ||
+         0 == width || 0 == height || CWorkbenchViewLayout::PROJECTION_PERSPECTIVE != camera.GetProjection() )
         return;
-    const Ogre::AxisAlignedBox& box = entity->getWorldBoundingBox( true );
-    if ( !box.isFinite() || box.isNull() )
+    GEOMETRY::CTAxisAlignedBox3D< Float32 > box;
+    stage.GetContentBounds( box );
+    if ( box.IsEmpty() )
         return;
-    const Ogre::AxisAlignedBox::Corners corners = box.getAllCorners();
+    // the corners of the box in the space of the camera, which looks down its negative z axis
+    const MATH::CTQuaternion< Float32 > toCamera = camera.GetOrientation().Conjugate();
+    const Float32 tanHalf = tanf( camera.GetFieldOfViewDegrees() * 0.5f * 0.017453292f );
+    const Float32 aspect = (Float32) width / (Float32) height;
     for ( UInt32 c=0; c<8; ++c )
     {
-        if ( camera->isVisible( corners[ c ] ) )
+        const GEOMETRY::CTAxisAlignedBox3D< Float32 >::TPoint corner = box.GetCorner( c );
+        const MATH::CTVector3D< Float32 > local = toCamera * ( MATH::CTVector3D< Float32 >( corner.x, corner.y, corner.z ) - camera.GetPosition() );
+        const Float32 depth = -local.z;
+        const bool visible = depth >= camera.GetNearClip() && depth <= camera.GetFarClip() &&
+                             fabsf( local.y ) <= depth * tanHalf && fabsf( local.x ) <= depth * tanHalf * aspect;
+        if ( visible )
             continue;
         // a part of the model is out of view (a joint was framed close up): the whole model
         model.FrameInController( m_shell.GetController() );
@@ -1401,7 +1412,7 @@ CWorkbenchAnimation::ShowMorphWeights( void )
     if ( GUCEF_NULL == m_morphForm )
         return;
     const CModelView& model = m_shell.GetModelView();
-    const ANIMPLUGINOGRE::COgreMorphWeightApplier& applier = model.GetMorphApplier();
+    const CIStageMorphWeights& applier = model.GetMorphApplier();
     m_morphNames.clear();
     m_morphValues.clear();
     for ( UInt32 w=0; w<applier.GetWeightCount(); ++w )

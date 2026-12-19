@@ -108,6 +108,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchPreferences
     static const CORE::CString AutomaticThumbnailsName;     /**< "AutomaticThumbnails" */
     static const CORE::CString OpenPacksInResourceViewName; /**< "OpenPacksInResourceView" */
     static const CORE::CString PreferCookedOutputName;      /**< "PreferCookedOutput" */
+    static const CORE::CString CookTargetsName;             /**< "CookTargets" */
     static const CORE::CString ResourceViewShownName;       /**< "ResourceViewShown" */
     static const CORE::CString PackPresentationsName;       /**< "PackPresentations" */
     static const CORE::CString BulkTemplatesName;           /**< "BulkTemplates" */
@@ -136,6 +137,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchPreferences
     UInt32 maxSceneSeconds;                             /**< how long a presentation waits for the conversion of the scene of a pack, whatever the size of the scene, before it cancels the conversion and shows the generated showcase instead: 600; the result of a conversion is kept, a next open of the pack is a cache hit */
     bool automaticThumbnails;                           /**< a worthwhile render of a pack or model is kept as its automatic thumbnail (on by default) */
     bool preferCookedOutput;                            /**< a model, scene or pack that has current cooked Ogre output (gucef-ogre3d) shows that instead of the quick look through the Assimp codec (on by default) */
+    CORE::CString::StringVector cookTargets;            /**< the cook targets a pack conversion cooks (CPackAssetConverter::SRequest::cookTargets); empty: every target whose cooker is registered in the process */
     bool openPacksInResourceView;                       /**< a pack that is opened starts in the resource view of the content browser: its resources by function, not its files (on by default) */
     bool resourceViewShown;                             /**< the switch Files or Resources of the content browser as the person left it */
     CORE::CString remoteEndpoint;                       /**< "host:port" of the session listener of the remote asset store service (never a secret); worker.lan:47400 by default */

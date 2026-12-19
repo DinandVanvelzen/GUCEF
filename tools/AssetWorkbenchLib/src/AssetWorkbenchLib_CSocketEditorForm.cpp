@@ -25,7 +25,6 @@
 #include <stdio.h>
 #include <math.h>
 
-#include <Ogre.h>
 
 #ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
 #include "dvcppstringutils.h"
@@ -218,10 +217,10 @@ CSocketEditorForm::CSocketEditorForm( CWorkbenchShell& shell )
     , m_inspector( GUCEF_NULL )
     , m_set()
     , m_modelPath()
-    , m_modelEntity( GUCEF_NULL )
+    , m_modelLoadSerial( 0 )
     , m_problems()
     , m_list()
-    , m_renderer()
+    , m_overlay( shell.GetStage(), "SocketGizmos", false )
     , m_signature()
     , m_selected( -1 )
     , m_modified( false )
@@ -410,7 +409,7 @@ CSocketEditorForm::LoadForShownModel( void )
     if ( path.IsNULLOrEmpty() )
         return false;
     m_modelPath = m_shell.GetShownPath();
-    m_modelEntity = m_shell.GetModelView().GetEntity();
+    m_modelLoadSerial = m_shell.GetModelView().GetLoadSerial();
 
     ANIMATION::CSocketSet loaded;
     CORE::CDynamicBuffer buffer;
@@ -446,10 +445,10 @@ CSocketEditorForm::Sync( void )
 
     if ( ASSETKIND_MODEL != m_shell.GetShownKind() || m_shell.GetShownPath().IsNULLOrEmpty() )
         return false;
-    if ( m_modelPath == m_shell.GetShownPath() && m_modelEntity == static_cast< const void* >( m_shell.GetModelView().GetEntity() ) )
+    if ( m_modelPath == m_shell.GetShownPath() && m_modelLoadSerial == m_shell.GetModelView().GetLoadSerial() )
         return false;
     // the entity is not there while the model loads: wait for it
-    if ( GUCEF_NULL == m_shell.GetModelView().GetEntity() )
+    if ( !m_shell.GetModelView().IsLoaded() )
         return false;
     return LoadForShownModel();
 }
@@ -491,7 +490,7 @@ CSocketEditorForm::Resolve( void )
     {
         ANIMATION::CSocketSet::TResolvedSocketVector resolved;
         CORE::CString problems;
-        if ( !m_set.Resolve( *animator.GetSkeleton(), animator.GetMapping().GetPointerAlways(), animator.GetSocketAttacher().GetBoundingRadius(), resolved, &problems ) )
+        if ( !m_set.Resolve( *animator.GetSkeleton(), animator.GetMapping().GetPointerAlways(), animator.GetSocketAttachment().GetBoundingRadius(), resolved, &problems ) )
             m_problems = problems.IsNULLOrEmpty() ? CORE::CString( "Some sockets cannot be bound to the skeleton" ) : problems;
     }
     ShowHeader();
@@ -975,8 +974,7 @@ CSocketEditorForm::ReleaseGizmos( void )
 
     m_list.Clear();
     m_signature.clear();
-    if ( m_renderer.IsInitialized() )
-        m_renderer.Shutdown();
+    m_overlay.Release();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -996,7 +994,9 @@ void
 CSocketEditorForm::DrawGizmos( void )
 {GUCEF_TRACE;
 
-    const ANIMPLUGINOGRE::COgreSocketAttacher& attacher = m_shell.GetModelView().GetAnimator().GetSocketAttacher();
+    if ( !m_shell.GetModelView().GetAnimator().IsAttached() )
+        return;
+    const CIStageSocketAttachment& attacher = m_shell.GetModelView().GetAnimator().GetSocketAttachment();
     const ANIMATION::CSocketSet::TResolvedSocketVector& resolved = attacher.GetResolvedSockets();
     const UInt32 count = attacher.GetSocketCount();
     const Float32 radius = attacher.GetBoundingRadius() > 0.0f ? attacher.GetBoundingRadius() : 1.0f;
@@ -1008,12 +1008,10 @@ CSocketEditorForm::DrawGizmos( void )
     GUCEF::vector< bool > selected;
     for ( UInt32 i=0; i<count && i<(UInt32) resolved.size(); ++i )
     {
-        Ogre::Vector3 ogrePosition;
-        Ogre::Quaternion ogreOrientation;
-        if ( !attacher.GetSocketWorldTransform( i, ogrePosition, ogreOrientation ) )
+        MATH::CTVector3D< Float32 > position;
+        MATH::CTQuaternion< Float32 > orientation;
+        if ( !attacher.GetSocketWorldTransform( i, position, orientation ) )
             continue;
-        const MATH::CTVector3D< Float32 > position( ogrePosition.x, ogrePosition.y, ogrePosition.z );
-        const MATH::CTQuaternion< Float32 > orientation = MATH::CTQuaternion< Float32 >::FromWXYZ( ogreOrientation.w, ogreOrientation.x, ogreOrientation.y, ogreOrientation.z );
         positions.push_back( position );
         orientations.push_back( orientation );
         const bool isSelected = m_selected >= 0 && m_selected < (Int32) m_set.sockets.size() && resolved[ i ].name == m_set.sockets[ (size_t) m_selected ].name;
@@ -1023,13 +1021,11 @@ CSocketEditorForm::DrawGizmos( void )
         signature.push_back( isSelected ? 1.0f : 0.0f );
     }
     signature.push_back( length );
-    if ( signature == m_signature && m_renderer.IsInitialized() )
+    if ( signature == m_signature && m_overlay.IsMade() )
         return;
     m_signature = signature;
 
-    if ( !m_renderer.IsInitialized() && !m_renderer.Initialize( m_shell.GetStage().GetSceneManager() ) )
-        return;
-    m_renderer.SetLayerXRayAlpha( GizmoLayer, 1.0f );
+    m_overlay.SetLayerXRayAlpha( GizmoLayer, 1.0f );
     m_list.Clear();
     const UInt8 flags = (UInt8) GEOMETRY::CDebugDrawList::DRAWFLAG_XRAY;
     for ( size_t i=0; i<positions.size(); ++i )
@@ -1042,8 +1038,8 @@ CSocketEditorForm::DrawGizmos( void )
         m_list.AddSphere( ToPoint( p ), selected[ i ] ? length * 0.3f : length * 0.12f, selected[ i ] ? ColourSelected : ColourBall, GizmoLayer,
                           (UInt8) ( flags | GEOMETRY::CDebugDrawList::DRAWFLAG_SOLID ) );
     }
-    m_renderer.SetVisible( true );
-    m_renderer.Render( m_list );
+    if ( !m_overlay.Draw( m_list ) )
+        return;
     m_shell.GetStage().MarkDirty();
 }
 

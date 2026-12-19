@@ -209,6 +209,7 @@ CWorkbenchPackDecorator::SEntry::SEntry( void )
 CWorkbenchPackDecorator::CWorkbenchPackDecorator( VFS::CVFS& vfs )
     : GUI::CIContentItemDecorator()
     , m_vfs( &vfs )
+    , m_cookTarget( "ogre" )
     , m_activity( GUCEF_NULL )
     , m_remoteFiles( GUCEF_NULL )
     , m_service( GUCEF_NULL )
@@ -242,6 +243,25 @@ CWorkbenchPackDecorator::CWorkbenchPackDecorator( VFS::CVFS& vfs )
     SubscribeTo( m_vfs, VFS::CRemoteArchiveEvents::FetchFailedEvent, arrivedCallback );
     SubscribeTo( m_vfs, VFS::CRemoteArchiveEvents::FileChangedEvent, arrivedCallback );
     SubscribeTo( m_vfs, VFS::CRemoteArchiveEvents::ConnectionStateChangedEvent, arrivedCallback );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchPackDecorator::SetCookTarget( const CORE::CString& cookTarget )
+{GUCEF_TRACE;
+
+    if ( !cookTarget.IsNULLOrEmpty() )
+        m_cookTarget = cookTarget;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CORE::CString&
+CWorkbenchPackDecorator::GetCookTarget( void ) const
+{GUCEF_TRACE;
+
+    return m_cookTarget;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -777,9 +797,10 @@ class CWorkbenchPackDecorator::CModelStateJob : public CIAssetLoadJob
 {
     public:
 
-    CModelStateJob( const CORE::CString& key, const CORE::CString& knownRevision, const CORE::CString& knownCacheKey, bool knownCurrent, bool inPack )
+    CModelStateJob( const CORE::CString& key, const CORE::CString& knownRevision, const CORE::CString& knownCacheKey, bool knownCurrent, bool inPack, const CORE::CString& cookTarget )
         : CIAssetLoadJob()
         , key( key )
+        , cookTarget( cookTarget )
         , inPack( inPack )
         , knownRevision( knownRevision )
         , knownCacheKey( knownCacheKey )
@@ -830,7 +851,9 @@ class CWorkbenchPackDecorator::CModelStateJob : public CIAssetLoadJob
             return true;
         }
 
-        CCookedOutputResolver::LocateInStore( path, CORE::CString::Empty, CCookedOutputResolver::SOptions(), cooked );
+        CCookedOutputResolver::SOptions cookedOptions;
+        cookedOptions.cookTarget = cookTarget;
+        CCookedOutputResolver::LocateInStore( path, CORE::CString::Empty, cookedOptions, cooked );
         cacheKey = cooked.cacheKey;
         if ( !cooked.IsLocated() )
         {
@@ -877,6 +900,7 @@ class CWorkbenchPackDecorator::CModelStateJob : public CIAssetLoadJob
     }
 
     CORE::CString key;
+    CORE::CString cookTarget;       /**< the cook target whose cooked output is looked for */
     bool inPack;                    /**< the catalogue says the folder of the model is in a pack */
     CORE::CString knownRevision;
     CORE::CString knownCacheKey;
@@ -1077,7 +1101,7 @@ CWorkbenchPackDecorator::StartNextModel( void )
         return;
     SModelEntry& entry = (*found).second;
     const bool knownCurrent = entry.answered && ( MODELSTATE_CURRENT == entry.info.state || MODELSTATE_CURRENT_CACHED == entry.info.state );
-    m_modelJob = TAssetLoadJobPtr( GUCEF_NEW CModelStateJob( path, entry.revision, entry.cacheKey, knownCurrent, MEMBERSHIP_PACK == membership ) );
+    m_modelJob = TAssetLoadJobPtr( GUCEF_NEW CModelStateJob( path, entry.revision, entry.cacheKey, knownCurrent, MEMBERSHIP_PACK == membership, m_cookTarget ) );
     m_modelRunning = path;
     ++m_modelJobs;
     if ( m_modelLoader.Begin( m_modelJob, "Cooked state of " + path ).HasNoFuture() )

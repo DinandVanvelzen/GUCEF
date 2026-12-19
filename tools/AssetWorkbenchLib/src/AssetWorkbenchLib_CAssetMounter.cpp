@@ -1,5 +1,5 @@
 /*
- *  AssetWorkbenchLib: mounting of folders and archives in the VFS and the resource groups of Ogre over them
+ *  AssetWorkbenchLib: mounting of folders and archives in the VFS and the resource groups of the stage backend over them
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -57,10 +57,15 @@
 #define ASSETWORKBENCHLIB_CASSETTYPERESOLVER_H
 #endif /* ASSETWORKBENCHLIB_CASSETTYPERESOLVER_H ? */
 
-#ifndef ASSETWORKBENCHLIB_COGRESTAGERESOURCELOCATIONS_H
-#include "AssetWorkbenchLib_COgreStageResourceLocations.h"
-#define ASSETWORKBENCHLIB_COGRESTAGERESOURCELOCATIONS_H
-#endif /* ASSETWORKBENCHLIB_COGRESTAGERESOURCELOCATIONS_H ? */
+#ifndef ASSETWORKBENCHLIB_CNULLSTAGERESOURCELOCATIONS_H
+#include "AssetWorkbenchLib_CNullStageResourceLocations.h"
+#define ASSETWORKBENCHLIB_CNULLSTAGERESOURCELOCATIONS_H
+#endif /* ASSETWORKBENCHLIB_CNULLSTAGERESOURCELOCATIONS_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHGLOBAL_H
+#include "AssetWorkbenchLib_CWorkbenchGlobal.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHGLOBAL_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHGLOBAL_H ? */
 
 #include "AssetWorkbenchLib_CAssetMounter.h"
 
@@ -129,7 +134,7 @@ CAssetMounter::SMount::SMount( void )
 
 CAssetMounter::CAssetMounter( void )
     : m_mounts()
-    , m_locations( &COgreStageResourceLocations::GetDefault() )
+    , m_locations( GUCEF_NULL )
 {GUCEF_TRACE;
 
 }
@@ -157,7 +162,11 @@ CIStageResourceLocations&
 CAssetMounter::GetResourceLocations( void ) const
 {GUCEF_TRACE;
 
-    return *m_locations;
+    if ( GUCEF_NULL != m_locations )
+        return *m_locations;
+
+    // the default backend can register after this mounter was made, so it is looked up at every use
+    return CWorkbenchGlobal::GetDefaultResourceLocations();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -546,7 +555,7 @@ CAssetMounter::AddScopedResourceLocation( const CORE::CString& root, const CORE:
     const CORE::CString group = GetResourceGroup( NormalizePath( ASSETCONVERTER::CVfsPaths::Join( folder, below ) ), relative );
     if ( group.IsNULLOrEmpty() || folder.IsNULLOrEmpty() )
         return false;
-    return m_locations->AddScopedLocation( group, folder, below );
+    return GetResourceLocations().AddScopedLocation( group, folder, below );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -558,7 +567,7 @@ CAssetMounter::AddResourceLocation( const CORE::CString& vfsFolder, const CORE::
     const CORE::CString folder = NormalizePath( vfsFolder );
     if ( group.IsNULLOrEmpty() || folder.IsNULLOrEmpty() )
         return false;
-    return m_locations->AddLocation( group, folder, true );
+    return GetResourceLocations().AddLocation( group, folder, true );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -608,12 +617,12 @@ CAssetMounter::DropResourceGroup( SMount& mount )
 {GUCEF_TRACE;
 
     for ( size_t a=0; a<mount.archiveFolders.size(); ++a )
-        m_locations->RemoveGroup( MakeGroupName( mount.archiveFolders[ a ] ) );
+        GetResourceLocations().RemoveGroup( MakeGroupName( mount.archiveFolders[ a ] ) );
     mount.archiveFolders.clear();
     if ( !mount.groupReady )
         return;
     mount.groupReady = false;
-    m_locations->RemoveGroup( mount.groupName );
+    GetResourceLocations().RemoveGroup( mount.groupName );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -691,10 +700,10 @@ CAssetMounter::EnsureResourceGroup( const CORE::CString& mountPoint )
         return false;
     if ( mount->groupReady )
         return true;
-    if ( !m_locations->IsAvailable() )
+    if ( !GetResourceLocations().IsAvailable() )
         return false;
 
-    m_locations->RemoveGroup( mount->groupName );
+    GetResourceLocations().RemoveGroup( mount->groupName );
 
     // a mount of a remote store service is not listed for its folders: the packs that are opened add theirs (AdoptRemotePack())
     UInt32 folders = 0;
@@ -726,7 +735,7 @@ CAssetMounter::AddAssetLocations( const CORE::CString& groupName, const CORE::CS
     folderCount = 0;
 
     // the folder as a whole: names relative to it
-    if ( !m_locations->AddLocation( groupName, folder, true ) )
+    if ( !GetResourceLocations().AddLocation( groupName, folder, true ) )
         return false;
 
     // and the folders with assets, for the names that a model gives the files next to it
@@ -744,7 +753,7 @@ CAssetMounter::AddAssetLocations( const CORE::CString& groupName, const CORE::CS
             folders.insert( below );
     }
     for ( GUCEF::set< CORE::CString >::const_iterator f = folders.begin(); f != folders.end(); ++f )
-        if ( !m_locations->AddLocation( groupName, folder + "/" + *f, false ) )
+        if ( !GetResourceLocations().AddLocation( groupName, folder + "/" + *f, false ) )
             return false;
     folderCount = (UInt32) folders.size();
     return true;
@@ -790,13 +799,13 @@ CAssetMounter::EnsureArchiveGroup( const CORE::CString& mountPoint, const CORE::
     for ( size_t i=0; i<m_mounts.size(); ++i )
         if ( m_mounts[ i ].mountPoint == mountPoint )
             mount = &m_mounts[ i ];
-    if ( GUCEF_NULL == mount || !m_locations->IsAvailable() )
+    if ( GUCEF_NULL == mount || !GetResourceLocations().IsAvailable() )
         return CORE::CString::Empty;
     const CORE::CString groupName = MakeGroupName( archiveFolder );
     bool known = false;
     for ( size_t a=0; a<mount->archiveFolders.size() && !known; ++a )
         known = mount->archiveFolders[ a ] == archiveFolder;
-    if ( known && m_locations->GroupExists( groupName ) )
+    if ( known && GetResourceLocations().GroupExists( groupName ) )
         return groupName;
     // opens the archive file; a thread that must not wait is answered no while that is under way, and no group is made of nothing
     if ( !VFS::CVfsGlobal::Instance()->GetVfs().DirExists( "/" + archiveFolder + "/" ) )
@@ -804,7 +813,7 @@ CAssetMounter::EnsureArchiveGroup( const CORE::CString& mountPoint, const CORE::
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CAssetMounter: The content of " << archiveFolder << " is not there (yet)" );
         return CORE::CString::Empty;
     }
-    m_locations->RemoveGroup( groupName );
+    GetResourceLocations().RemoveGroup( groupName );
     InvalidateArchiveListings( archiveFolder );
     if ( !known )
         mount->archiveFolders.push_back( archiveFolder );
@@ -824,7 +833,7 @@ UInt32
 CAssetMounter::InvalidateArchiveListings( const CORE::CString& vfsPath )
 {GUCEF_TRACE;
 
-    return m_locations->InvalidateListings( vfsPath );
+    return GetResourceLocations().InvalidateListings( vfsPath );
 }
 
 /*-------------------------------------------------------------------------*/

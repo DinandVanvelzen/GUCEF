@@ -25,9 +25,6 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#include <OgreVector.h>
-#include <OgreQuaternion.h>
-
 #ifndef GUCEF_CORE_COBSERVINGNOTIFIER_H
 #include "CObservingNotifier.h"
 #define GUCEF_CORE_COBSERVINGNOTIFIER_H
@@ -48,10 +45,20 @@
 #define GUCEF_GUI_CTRANSFORMGIZMOCONTROLLER_H
 #endif /* GUCEF_GUI_CTRANSFORMGIZMOCONTROLLER_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_COGREDEBUGDRAWRENDERER_H
-#include "pluginglueOGRE_COgreDebugDrawRenderer.h"
-#define GUCEF_PLUGINGLUE_OGRE_COGREDEBUGDRAWRENDERER_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_COGREDEBUGDRAWRENDERER_H ? */
+#ifndef GUCEF_MATH_CTTRANSFORM3D_H
+#include "gucefMATH_CTTransform3D.h"
+#define GUCEF_MATH_CTTRANSFORM3D_H
+#endif /* GUCEF_MATH_CTTRANSFORM3D_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CIWORKBENCHSTAGE_H
+#include "AssetWorkbenchLib_CIWorkbenchStage.h"
+#define ASSETWORKBENCHLIB_CIWORKBENCHSTAGE_H
+#endif /* ASSETWORKBENCHLIB_CIWORKBENCHSTAGE_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CSTAGEDEBUGOVERLAYHOLDER_H
+#include "AssetWorkbenchLib_CStageDebugOverlayHolder.h"
+#define ASSETWORKBENCHLIB_CSTAGEDEBUGOVERLAYHOLDER_H
+#endif /* ASSETWORKBENCHLIB_CSTAGEDEBUGOVERLAYHOLDER_H ? */
 
 #ifndef ASSETWORKBENCHLIB_CMODELVIEW_H
 #include "AssetWorkbenchLib_CModelView.h"
@@ -90,7 +97,7 @@ namespace ASSETWORKBENCH {
  *
  *  The model the session edits is shown as the cooker makes it: after the start of the session and after every change of
  *  its scene (a commit, undo, redo) the mesh and the skeleton are built from the scene with the in-memory build of the
- *  registered cooker of the target "ogre" (CIAssetCooker::BuildInMemory()), the materials of the model that was shown are
+ *  registered cooker of the target of the window (CIAssetCooker::BuildInMemory()), the materials of the model that was shown are
  *  used for it (the model view holds that model until ReleaseDisplay()). The built mesh stays shown after the session ends, until ReleaseDisplay() (another asset is opened).
  *
  *  Coordinates of the edit functions are in the space of the model (the content node of the stage), the space of the scene
@@ -109,9 +116,16 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CJointEditTool : public CORE::CObservingNotif
     /** The draw list layer of the gizmo */
     enum { GizmoLayer = 1 };
 
-    CJointEditTool( CWorkbenchStage& stage, const COrbitController& controller, CModelView& model, CRigSelection& selection, CRigEditSession& session );
+    CJointEditTool( CIWorkbenchStage& stage, const COrbitController& controller, CModelView& model, CRigSelection& selection, CRigEditSession& session );
 
     virtual ~CJointEditTool() GUCEF_VIRTUAL_OVERRIDE;
+
+    /**
+     *  The cook target of the window the tool works for ("ogre" by default): the cooker of that target builds the model that is
+     *  shown. A model that was built stays with the cooker that built it until it is replaced
+     */
+    void SetCookTarget( const CORE::CString& cookTarget );
+    const CORE::CString& GetCookTarget( void ) const;
 
     /** Takes the gizmo out of the stage and lets go of what was built: before the scene manager of the stage is cleared */
     void Shutdown( void );
@@ -228,15 +242,12 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CJointEditTool : public CORE::CObservingNotif
 
     typedef CORE::CTEventHandlerFunctor< CJointEditTool > TEventCallback;
 
-    /** A bone as it was when an edit started */
+    /** A joint as it was when an edit started; a struct of plain values that are copied around */
     struct SBoneStart
     {
         CORE::CString name;
-        Ogre::Vector3 localPosition;
-        Ogre::Quaternion localOrientation;
-        Ogre::Vector3 derivedPosition;
-        Ogre::Quaternion derivedOrientation;
-        Ogre::Vector3 derivedScale;
+        MATH::CTTransform3D< Float32 > local;       /**< relative to the parent joint */
+        MATH::CTTransform3D< Float32 > derived;     /**< relative to the model */
         bool manual;
     };
     typedef GUCEF::vector< SBoneStart > TBoneStartVector;
@@ -245,27 +256,26 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CJointEditTool : public CORE::CObservingNotif
     void OnGizmoEvent( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
 
     bool IsEditing( void ) const;
-    Ogre::Bone* FindBone( const CORE::CString& name ) const;
-    void UpdateSkeleton( void ) const;
+    /** The joint of the skeleton definition of the model with this name; -1 for none */
+    Int32 FindJoint( const CORE::CString& name ) const;
 
     /** Records the bone (and in bind mode its children) before an edit */
     bool BeginEdit( const CORE::CString& joint );
 
     /** Applies a delta (in the space of the model, the rotation about the joint) to the bone of the edit as it was at its start */
-    void PreviewEdit( const Ogre::Vector3& translation, const Ogre::Quaternion& rotation );
+    void PreviewEdit( const MATH::CTVector3D< Float32 >& translation, const MATH::CTQuaternion< Float32 >& rotation );
 
     /** Ends the edit: in bind mode commits the setBind of the delta; false with the reason when it was skipped */
-    bool CommitEdit( const Ogre::Vector3& translation, const Ogre::Quaternion& rotation, CORE::CString& message );
+    bool CommitEdit( const MATH::CTVector3D< Float32 >& translation, const MATH::CTQuaternion< Float32 >& rotation, CORE::CString& message );
 
     /** Puts the bones of the edit back as they were */
     void CancelEdit( void );
 
-    static void SetDerived( Ogre::Bone* bone, const Ogre::Vector3& position, const Ogre::Quaternion& orientation );
-
     /** The joint of the edit at its start and its parent, in the space of the model: the rest pose of the scene in bind mode, the pose of the display in pose mode */
-    bool GetEditFrames( Ogre::Vector3& position, Ogre::Quaternion& orientation, Ogre::Vector3& parentPosition, Ogre::Quaternion& parentOrientation, Ogre::Vector3& parentScale ) const;
+    bool GetEditFrames( MATH::CTVector3D< Float32 >& position, MATH::CTQuaternion< Float32 >& orientation, MATH::CTVector3D< Float32 >& parentPosition, MATH::CTQuaternion< Float32 >& parentOrientation, MATH::CTVector3D< Float32 >& parentScale ) const;
 
     bool BuildFromScene( const ASSETCONVERTER::CAssetScene& scene, CORE::CString& problem );
+    void ReleaseBuiltModel( void );
     void CopyMaterials( void );
     void ReleaseMaterialCopies( void );
     void SetGizmoColours( void );
@@ -273,7 +283,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CJointEditTool : public CORE::CObservingNotif
     void Draw( void );
     bool GetPerspectiveView( UInt32& left, UInt32& top, UInt32& width, UInt32& height ) const;
     bool ToViewPixel( Int32 surfaceX, Int32 surfaceY, Int32& viewX, Int32& viewY ) const;
-    void ToModel( const GUI::CTransformGizmoController::TGizmoDrag& drag, Ogre::Vector3& translation, Ogre::Quaternion& rotation ) const;
+    void ToModel( const GUI::CTransformGizmoController::TGizmoDrag& drag, MATH::CTVector3D< Float32 >& translation, MATH::CTQuaternion< Float32 >& rotation ) const;
     bool Forward( void );
 
     CJointEditTool( const CJointEditTool& src );
@@ -281,16 +291,18 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CJointEditTool : public CORE::CObservingNotif
 
     private:
 
-    CWorkbenchStage& m_stage;
+    CIWorkbenchStage& m_stage;
     const COrbitController& m_controller;
     CModelView& m_model;
     CRigSelection& m_selection;
     CRigEditSession& m_session;
     GUI::CTransformGizmoController m_gizmo;
-    PLUGINGLUE::OGRE::COgreDebugDrawRenderer m_renderer;
+    CStageDebugOverlayHolder m_overlay;
     GEOMETRY::CDebugDrawList m_list;
     CORE::CDataNode m_built;                    /**< what the cooker built for the display, for its release */
     bool m_hasBuilt;
+    CORE::CString m_cookTarget;                 /**< the cook target of the window: its cooker builds the display */
+    CORE::CString m_builtTarget;                /**< the cook target of the cooker that built m_built */
     UInt32 m_builtRevision;
     UInt32 m_builtStructure;                    /**< the structure revision of the session the model was built from */
     Int32 m_builtMesh;                          /**< the mesh of the scene that is shown, -1 for none */

@@ -1291,7 +1291,7 @@ CAnimatorWorkspace::HandleAction( const CORE::CString& actionId )
     }
     if ( ActionEffects == actionId )
     {
-        CEffectPreview& effects = m_shell.GetEffectPreview();
+        CIStageEffectPreview& effects = m_shell.GetEffectPreview();
         if ( !effects.IsInitialized() )
             return false;
         // the effect files of the packs, for the ids the events name

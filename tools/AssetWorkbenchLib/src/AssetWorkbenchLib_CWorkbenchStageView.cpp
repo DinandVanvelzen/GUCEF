@@ -29,10 +29,10 @@
 #define GUCEF_MT_DVMTOSWRAP_H
 #endif /* GUCEF_MT_DVMTOSWRAP_H ? */
 
-#ifndef ASSETWORKBENCHLIB_CWORKBENCHSTAGE_H
-#include "AssetWorkbenchLib_CWorkbenchStage.h"
-#define ASSETWORKBENCHLIB_CWORKBENCHSTAGE_H
-#endif /* ASSETWORKBENCHLIB_CWORKBENCHSTAGE_H ? */
+#ifndef ASSETWORKBENCHLIB_CIWORKBENCHSTAGE_H
+#include "AssetWorkbenchLib_CIWorkbenchStage.h"
+#define ASSETWORKBENCHLIB_CIWORKBENCHSTAGE_H
+#endif /* ASSETWORKBENCHLIB_CIWORKBENCHSTAGE_H ? */
 
 #ifndef ASSETWORKBENCHLIB_CORBITCONTROLLER_H
 #include "AssetWorkbenchLib_COrbitController.h"
@@ -100,7 +100,7 @@ CWorkbenchStageView::SToggleSet::SToggleSet( void )
 
 /*-------------------------------------------------------------------------*/
 
-CWorkbenchStageView::CWorkbenchStageView( CWorkbenchStage& stage, COrbitController& controller )
+CWorkbenchStageView::CWorkbenchStageView( CIWorkbenchStage& stage, COrbitController& controller )
     : CORE::CObservingNotifier()
     , m_stage( stage )
     , m_controller( controller )

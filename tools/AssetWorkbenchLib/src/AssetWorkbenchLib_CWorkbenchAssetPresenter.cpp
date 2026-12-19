@@ -23,7 +23,6 @@
 //-------------------------------------------------------------------------*/
 
 #include <math.h>
-#include <Ogre.h>
 
 #ifndef GUCEF_CORE_CCOREGLOBAL_H
 #include "gucefCORE_CCoreGlobal.h"
@@ -94,11 +93,6 @@
 #include "gucefGUI_CDrawSurface.h"
 #define GUCEF_GUI_CDRAWSURFACE_H
 #endif /* GUCEF_GUI_CDRAWSURFACE_H ? */
-
-#ifndef GUIDRIVERIMGUIOGRE_CIMGUIOGRERENDERCONTEXT_H
-#include "guidriverImGuiOgre_CImGuiOgreRenderContext.h"
-#define GUIDRIVERIMGUIOGRE_CIMGUIOGRERENDERCONTEXT_H
-#endif /* GUIDRIVERIMGUIOGRE_CIMGUIOGRERENDERCONTEXT_H ? */
 
 #ifndef GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H
 #include "gucefASSETSTORE_CAssetStoreGlobal.h"
@@ -236,7 +230,7 @@ CWorkbenchAssetPresenter::CWorkbenchAssetPresenter( CWorkbenchShell& shell )
     , m_material( shell.m_stage )
     , m_texture()
     , m_scene( shell.m_stage )
-    , m_particles()
+    , m_particles( GUCEF_NULL )
     , m_particleClip( false )
     , m_particleTimeInMs( 0 )
     , m_particleInspectorMs( 0 )
@@ -282,6 +276,10 @@ CWorkbenchAssetPresenter::CWorkbenchAssetPresenter( CWorkbenchShell& shell )
     , m_cookForPresentation( false )
 {GUCEF_TRACE;
 
+    CIWorkbenchStageBackend* stageBackend = shell.m_stageOwner.GetBackend();
+    if ( GUCEF_NULL != stageBackend && GUCEF_NULL != stageBackend->GetEffectsFeature() )
+        m_particles = stageBackend->GetEffectsFeature()->CreateParticlePreview( shell.m_stage );
+
 }
 
 /*-------------------------------------------------------------------------*/
@@ -290,6 +288,10 @@ CWorkbenchAssetPresenter::~CWorkbenchAssetPresenter()
 {GUCEF_TRACE;
 
     UnsubscribeAllFromObserver();
+    CIWorkbenchStageBackend* stageBackend = m_shell.m_stageOwner.GetBackend();
+    if ( GUCEF_NULL != m_particles && GUCEF_NULL != stageBackend && GUCEF_NULL != stageBackend->GetEffectsFeature() )
+        stageBackend->GetEffectsFeature()->DestroyParticlePreview( m_particles );
+    m_particles = GUCEF_NULL;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -343,10 +345,10 @@ CWorkbenchAssetPresenter::UnloadViews( void )
         m_shell.m_photobooth->OnSceneUnloading();
 
     m_shell.ClearViewMessage();
-    m_particles.Clear();
+    m_particles->Clear();
     m_particleClip = false;
     // the time line goes to what is shown next; the Effects mode gives the effect its clip again where nothing else has one
-    m_shell.m_effects.SetOwnClip( false );
+    m_shell.m_effects->SetOwnClip( false );
     m_showcase.Unload();
     m_hasPresentation = false;
     m_autoCapturePending = false;
@@ -714,20 +716,11 @@ class CWorkbenchAssetPresenter::COpenJob : public CIAssetLoadJob
             default:
             {
                 // scripts and scenes are small; they are read once here so that the mount has them ready for the thread of the renderer
-                if ( !m_group.IsNULLOrEmpty() )
+                if ( !m_group.IsNULLOrEmpty() && GUCEF_NULL != m_backend )
                 {
-                    try
-                    {
-                        Ogre::DataStreamPtr stream = Ogre::ResourceGroupManager::getSingleton().openResource( m_relative.STL_String(), m_group.STL_String() );
-                        char buffer[ 16384 ];
-                        while ( !stream->eof() && !control.IsCancelled() )
-                            if ( 0 == stream->read( buffer, sizeof( buffer ) ) )
-                                break;
-                    }
-                    catch ( const Ogre::Exception& )
-                    {
-                        // the view reports it
-                    }
+                    // a file that cannot be read is reported by the view
+                    CORE::CDynamicBuffer content;
+                    m_backend->GetResourceLocations().Open( m_group, m_relative, content );
                 }
                 return !control.IsCancelled();
             }
@@ -1039,20 +1032,20 @@ CWorkbenchAssetPresenter::PrepareNativeMesh( const CORE::CString& path, const CO
     const CORE::CString folder = ASSETCONVERTER::CVfsPaths::FolderOf( relative );
     const CORE::CString pattern = ( folder.IsNULLOrEmpty() ? CORE::CString::Empty : folder + "/" ) + "*.material";
     GUCEF::set< CORE::CString > names;
-    try
     {
-        Ogre::ResourceGroupManager& groups = Ogre::ResourceGroupManager::getSingleton();
-        Ogre::StringVectorPtr scripts = groups.findResourceNames( group.STL_String(), pattern.STL_String() );
-        for ( size_t i=0; scripts && i<scripts->size(); ++i )
+        CIStageResourceLocations& locations = m_shell.GetBackend()->GetResourceLocations();
+        CORE::CString::StringVector scripts;
+        locations.List( group, pattern, scripts );
+        for ( size_t i=0; i<scripts.size(); ++i )
         {
-            Ogre::DataStreamPtr stream = groups.openResource( (*scripts)[ i ], group.STL_String() );
-            CWorkbenchMaterials::GetScriptTextureNames( CORE::CString( stream->getAsString() ), names );
+            CORE::CDynamicBuffer content;
+            if ( !locations.Open( group, scripts[ i ], content ) )
+            {
+                GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchShell: The material script " << scripts[ i ] << " beside " << path << " cannot be read" );
+                return;
+            }
+            CWorkbenchMaterials::GetScriptTextureNames( CORE::CString( static_cast< const char* >( content.GetConstBufferPtr() ), content.GetDataSize() ), names );
         }
-    }
-    catch ( const Ogre::Exception& e )
-    {
-        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchShell: The material scripts beside " << path << " cannot be read: " << e.getDescription() );
-        return;
     }
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
     const CORE::CString meshFolder = ASSETCONVERTER::CVfsPaths::FolderOf( CAssetMounter::NormalizePath( path ) );
@@ -1139,12 +1132,16 @@ CWorkbenchAssetPresenter::ShowScene( const CORE::CString& path )
     const CORE::CString group = m_shell.m_mounter.GetResourceGroup( path, relative );
     // a scene of the cooked area of a pack names its meshes and pictures from that area, whichever way it is opened
     const CORE::CString normalised = CAssetMounter::NormalizePath( path );
-    const Int32 cookedAt = normalised.HasSubstr( "/" + ASSETSTORE::CPackStorageLayout::CookedArea + "/", true );
+    // the area of the cook target of the window; the default area when that target is not enabled
+    CORE::CString cookedArea = ASSETSTORE::CPackStorageLayout::GetTargetArea( m_shell.GetCookTarget() );
+    if ( cookedArea.IsNULLOrEmpty() )
+        cookedArea = ASSETSTORE::CPackStorageLayout::CookedArea;
+    const Int32 cookedAt = normalised.HasSubstr( "/" + cookedArea + "/", true );
     CORE::CString area, packFolder, below;
     if ( !group.IsNULLOrEmpty() && cookedAt > 0 &&
          ASSETSTORE::CPackStorageLayout::SplitAreaPath( normalised.CutChars( (UInt32) cookedAt + 1, true ), area, packFolder, below ) )
     {
-        m_shell.m_mounter.AddScopedResourceLocation( normalised.SubstrToIndex( (UInt32) cookedAt, true ) + "/" + ASSETSTORE::CPackStorageLayout::CookedArea, packFolder );
+        m_shell.m_mounter.AddScopedResourceLocation( normalised.SubstrToIndex( (UInt32) cookedAt, true ) + "/" + cookedArea, packFolder );
         m_shell.GetBackend()->GetResourceLocations().LoadMaterialScriptsNear( group, relative );
     }
     if ( group.IsNULLOrEmpty() || !m_scene.Load( group, relative ) )
@@ -1167,7 +1164,7 @@ CWorkbenchAssetPresenter::ShowScene( const CORE::CString& path )
     m_shell.ResetViewPreset( ASSETKIND_SCENE );
     m_shell.SetModelToggles( true );
     m_shell.m_timeline->ClearClips();
-    if ( m_particles.Collect( m_scene.GetRoot() ) > 0 )
+    if ( m_particles->CollectFromScene( m_scene.GetScene() ) > 0 )
         StartParticleClip();
     m_shell.m_sceneBrowser->Refresh();
     m_shell.m_sceneBrowser->NavigateTo( "Scene", "/" );
@@ -1221,36 +1218,15 @@ CWorkbenchAssetPresenter::ShowSkeleton( const CORE::CString& path )
         m_shell.ReportProblem( path, "The file is not in a mount" );
         return false;
     }
-    try
+    CORE::CDataNode data;
+    CORE::CString problem;
+    if ( !m_shell.GetBackend()->DescribeSkeleton( group, relative, path, data, problem ) )
     {
-        Ogre::SkeletonPtr skeleton = Ogre::static_pointer_cast< Ogre::Skeleton >( Ogre::SkeletonManager::getSingleton().load( relative.STL_String(), group.STL_String() ) );
-        CORE::CDataNode data;
-        data.SetName( "Skeleton" );
-        data.SetAttribute( "Name", path );
-        CORE::CDataNode* counts = data.AddChild( "Statistics" );
-        counts->SetAttribute( "Bones", CORE::UInt32ToString( skeleton->getNumBones() ) );
-        counts->SetAttribute( "Animations", CORE::UInt32ToString( skeleton->getNumAnimations() ) );
-        CORE::CDataNode* bones = data.AddChild( "Bones" );
-        for ( unsigned short i=0; i<skeleton->getNumBones(); ++i )
-        {
-            Ogre::Bone* bone = skeleton->getBone( i );
-            bones->SetAttribute( CORE::CString( bone->getName() ), bone->getParent() ? CORE::CString( "child of " ) + bone->getParent()->getName() : CORE::CString( "root" ) );
-        }
-        CORE::CDataNode* clips = data.AddChild( "Clips" );
-        for ( unsigned short i=0; i<skeleton->getNumAnimations(); ++i )
-        {
-            Ogre::Animation* animation = skeleton->getAnimation( i );
-            clips->SetAttribute( CORE::CString( animation->getName() ), GUI::CPropertyRowDescriptor::NumberToText( animation->getLength(), 2 ) + " s" );
-        }
-        m_shell.SetInspector( data, GUI::CPropertyInspectorForm::TDescriptorMap() );
-        Ogre::SkeletonManager::getSingleton().remove( skeleton );
-        return true;
-    }
-    catch ( const Ogre::Exception& e )
-    {
-        m_shell.ReportProblem( path, "The skeleton cannot be loaded: " + CORE::CString( e.getDescription() ) );
+        m_shell.ReportProblem( path, "The skeleton cannot be loaded: " + problem );
         return false;
     }
+    m_shell.SetInspector( data, GUI::CPropertyInspectorForm::TDescriptorMap() );
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1260,7 +1236,7 @@ CWorkbenchAssetPresenter::StartParticleClip( void )
 {GUCEF_TRACE;
 
     GUI::CTimelineForm::TClipVector clips;
-    clips.push_back( GUI::CTimelineForm::TClip( "particles", m_particles.GetLengthInMs() ) );
+    clips.push_back( GUI::CTimelineForm::TClip( "particles", m_particles->GetLengthInMs() ) );
     m_shell.m_timeline->SetClips( clips );
     m_shell.m_timeline->SelectClip( 0 );
     m_shell.m_timeline->SetLooping( true );
@@ -1279,20 +1255,20 @@ CWorkbenchAssetPresenter::ShowParticles( const CORE::CString& path )
     CORE::CString relative;
     const CORE::CString group = m_shell.m_mounter.GetResourceGroup( path, relative );
     CORE::CString::StringVector templates;
-    if ( group.IsNULLOrEmpty() || !CParticlePreview::ParseParticleScript( group, relative, templates ) )
+    if ( group.IsNULLOrEmpty() || !m_particles->ReadParticleScript( group, relative, templates ) )
     {
         m_shell.ReportProblem( path, "The particle script cannot be loaded (is the Ogre plugin OgrePlugin_ParticleFX loaded?)" );
         return false;
     }
-    if ( 0 == m_particles.CreateFromTemplates( m_shell.m_stage.GetSceneManager(), m_shell.m_stage.GetContentNode(), templates ) )
+    if ( 0 == m_particles->CreateFromTemplates( templates ) )
     {
         m_shell.ReportProblem( path, "No particle system of the script can be made" );
         return false;
     }
-    m_particles.Advance( 2.0f );
+    m_particles->Advance( 2.0f );
     COrbitController::SVector3 center;
     Float32 radius = 1.0f;
-    if ( !m_particles.GetBoundingSphere( center, radius ) )
+    if ( !m_particles->GetBoundingSphere( center, radius ) )
         center = COrbitController::SVector3();
     m_shell.m_controller.SetBounds( center, radius );
     FrameEffectExtent();
@@ -1303,7 +1279,7 @@ CWorkbenchAssetPresenter::ShowParticles( const CORE::CString& path )
     m_shell.SetModelToggles( true );
     m_shell.m_timeline->ClearClips();
     StartParticleClip();
-    m_particles.SetTime( 0.0f );
+    m_particles->SetTime( 0.0f );
     m_shell.m_assetContext.SetShown( path, ASSETKIND_PARTICLE );
     m_shell.RefreshInspector();
     m_shell.ShowCenterTab( CWorkbenchShell::CENTERTAB_3D );
@@ -1521,7 +1497,7 @@ CWorkbenchAssetPresenter::BeginPackPresentation( const CORE::CString& root, cons
         m_shell.RaisePreferencesChanged();
     }
     CPackPresentationResolver::SOptions options;
-    CPackPresentationResolver::DetectCapabilities( options.capabilities );
+    CPackPresentationResolver::DetectCapabilities( options.capabilities, m_shell.GetCookTarget() );
     options.maxAssets = m_presentationMaxAssets;
     options.requestedId = kindId;
     options.failedKind = failedKind;
@@ -1597,13 +1573,13 @@ void
 CWorkbenchAssetPresenter::FrameEffectExtent( void )
 {GUCEF_TRACE;
 
-    if ( 0 == m_particles.GetSystemCount() || m_shell.m_model.IsLoaded() )
+    if ( 0 == m_particles->GetSystemCount() || m_shell.m_model.IsLoaded() )
         return;
     COrbitController::SVector3 minimum, maximum;
     // how far the effect reaches is seen by running it for a moment, once: the time goes back to where it was
-    if ( !m_particles.HasObservedRun() )
-        m_particles.ObserveRun( EffectObserveSeconds );
-    if ( !m_particles.GetBoundingBox( minimum, maximum, MinimumEffectFrame ) )
+    if ( !m_particles->HasObservedRun() )
+        m_particles->ObserveRun( EffectObserveSeconds );
+    if ( !m_particles->GetBoundingBox( minimum, maximum, MinimumEffectFrame ) )
         return;
     m_shell.m_controller.SetBoundsBox( minimum, maximum, EffectFillFraction );
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchShell: The effect is framed by the box (" << minimum.x << ", " << minimum.y << ", " << minimum.z << ") to (" << maximum.x << ", " << maximum.y << ", " << maximum.z << ")" );
@@ -1619,7 +1595,11 @@ CWorkbenchAssetPresenter::ApplyPresentationCamera( const CPackPresentation& pres
     if ( CPackPresentation::KIND_PORTRAIT != presentation.kind )
         return;
     // the lights of a studio, whatever the character was shown with before
-    m_shell.m_stage.SetLightPreset( CWorkbenchStage::LIGHTPRESET_THREE_POINT );
+    // index 1 of the seeded rigs is "Three point"
+    const UInt32 ThreePointRigIndex = 1;
+    CStageLightRig studio;
+    if ( CStageLightRig::MakeSeeded( ThreePointRigIndex, studio ) )
+        m_shell.m_stage.SetLightRig( studio );
     m_shell.ShowLightRigLabel();
     if ( !presentation.camera.valid )
         return;
@@ -1766,7 +1746,7 @@ CWorkbenchAssetPresenter::ProbeCooked( const CORE::CString& vfsPath, CCookedOutp
     const CORE::CString extension = CAssetTypeResolver::GetExtension( vfsPath ).Lowercase();
     if ( CCookedOutputResolver::IsCookedMainExtension( extension ) )
         return false;
-    CCookedOutputResolver::LocateInStore( vfsPath, CORE::CString::Empty, CCookedOutputResolver::SOptions(), cooked );
+    CCookedOutputResolver::LocateInStore( vfsPath, CORE::CString::Empty, m_shell.GetCookedOutputOptions(), cooked );
     return cooked.IsLocated();
 }
 
@@ -1781,7 +1761,7 @@ CWorkbenchAssetPresenter::NoteSource( const CORE::CString& vfsPath, const CCooke
     m_cookedFor = vfsPath;
     if ( usedCooked )
     {
-        m_sourceText = CCookedOutputResolver::GetCookedLabel();
+        m_sourceText = CCookedOutputResolver::GetCookedLabel( m_shell.GetCookTarget() );
         return;
     }
     m_sourceText.Clear();
@@ -1874,11 +1854,12 @@ CWorkbenchAssetPresenter::OnBulkNotification( CORE::CNotifier* notifier, const C
 /*-------------------------------------------------------------------------*/
 
 bool
-CWorkbenchAssetPresenter::ConvertForOgre( void )
+CWorkbenchAssetPresenter::ConvertForOgre( const CORE::CString& cookTarget )
 {GUCEF_TRACE;
 
     if ( !m_shell.m_initialized )
         return false;
+    const CORE::CString engine = cookTarget.IsNULLOrEmpty() ? m_shell.GetCookTarget() : cookTarget;
     const CORE::CString target = m_hasPresentation ? m_packRoot : m_shell.m_assetContext.GetShownPath();
     if ( target.IsNULLOrEmpty() )
     {
@@ -1904,7 +1885,8 @@ CWorkbenchAssetPresenter::ConvertForOgre( void )
         if ( !relative.IsNULLOrEmpty() )
             settings.assets.push_back( relative );
         settings.intermediate = true;
-        settings.ogreRuntime = true;
+        settings.ogreRuntime = "ogre" == engine;
+        settings.ogrenextRuntime = "ogrenext" == engine;
         settings.cookProfile = CCookedOutputResolver::SOptions().profile;
         if ( !m_shell.m_bulkController->RequestPlan( settings ) || !m_shell.m_bulkController->CanStart() || 0 == m_shell.m_bulkController->Start() )
         {
@@ -1919,6 +1901,11 @@ CWorkbenchAssetPresenter::ConvertForOgre( void )
     // a pack of a local source with an importer: converted into the cache folder, shown when it is done
     if ( m_hasPresentation && !m_presentation.converter.IsNULLOrEmpty() )
     {
+        if ( engine != m_shell.GetCookTarget() )
+        {
+            m_shell.m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, target, "Convert for " + CCookedOutputResolver::GetCookTargetEngineName( engine ) + " is not possible here", "A pack of a local source is converted for the cook target of the window only (" + m_shell.GetCookTarget() + ")" );
+            return false;
+        }
         m_cookForPresentation = true;
         GUCEF_USER_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchShell: Convert for Ogre: converting " << target << " with the " << m_presentation.converter << " converter" );
         const CORE::CString kind = CPackPresentation::GetKindId( m_presentation.kind );

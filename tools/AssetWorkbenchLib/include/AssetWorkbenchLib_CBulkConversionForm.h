@@ -72,13 +72,13 @@ namespace ASSETWORKBENCH {
 
 /**
  *  The panel of the bulk conversion: choose the scope (selection, folder, pack, group of the resource view, saved
- *  search), the targets (the intermediate with its sidecar, the Ogre runtime files, a cook profile) and the options (force reimport,
+ *  search), the targets (the intermediate with its sidecar, the Ogre and OgreNext runtime files, a cook profile) and the options (force reimport,
  *  validate only, cook only, an asset filter, analyse), see the plan (what the pipeline would do per asset, with the reason and the
  *  work, and the licence refusal), start the job on the service, and follow it: the progress of the job, cancel, resume after an
  *  interruption, retry of the failed assets, and the notice when it is done. Named settings are kept as templates in the
  *  preferences. The job list of the workbench has the same job; the results open from there.
  *
- *  Widgets (by name): ScopeKind, Pack, ScopeDetail, Intermediate, OgreRuntime, CookProfile, Force, ValidateOnly, CookOnly, Analyse,
+ *  Widgets (by name): ScopeKind, Pack, ScopeDetail, Intermediate, OgreRuntime, OgreNextRuntime, CookProfile, Force, ValidateOnly, CookOnly, Analyse,
  *  AssetFilter, Templates, TemplateName, SaveTemplate, LoadTemplate, DeleteTemplate, Plan, Start, CancelJob, ResumeJob, RetryFailed,
  *  Close, PlanItems (the grid), PlanSummary, JobStatus, Notice.
  */

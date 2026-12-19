@@ -76,7 +76,7 @@ PointText( const CRigAuthoringTool::TPoint& p )
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-CAddBoneTool::CAddBoneTool( CWorkbenchStage& stage, const COrbitController& controller, CRigSelection& selection, CRigEditSession& session )
+CAddBoneTool::CAddBoneTool( CIWorkbenchStage& stage, const COrbitController& controller, CRigSelection& selection, CRigEditSession& session )
     : CRigAuthoringTool( stage, controller, selection, session )
     , m_parent()
     , m_name()

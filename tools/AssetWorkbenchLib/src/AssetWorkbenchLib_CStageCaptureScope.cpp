@@ -22,8 +22,6 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#include <Ogre.h>
-
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
@@ -47,18 +45,6 @@ namespace ASSETWORKBENCH {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
-//      UTILITIES                                                          //
-//                                                                         //
-//-------------------------------------------------------------------------*/
-
-namespace {
-
-const char* const MeshLodBiasKey = "AssetWorkbench/MeshLodBias";
-
-}
-
-/*-------------------------------------------------------------------------//
-//                                                                         //
 //      IMPLEMENTATION                                                     //
 //                                                                         //
 //-------------------------------------------------------------------------*/
@@ -76,35 +62,6 @@ CStageCaptureScope::~CStageCaptureScope()
 {GUCEF_TRACE;
 
     m_stage.EndCaptureFreeze();
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CStageCaptureScope::SetMeshLodBias( Ogre::Entity& entity, const SMeshLodBias& bias )
-{GUCEF_TRACE;
-
-    entity.setMeshLodBias( bias.factor, bias.maxDetailIndex, bias.minDetailIndex );
-    entity.getUserObjectBindings().setUserAny( MeshLodBiasKey, Ogre::Any( bias ) );
-}
-
-/*-------------------------------------------------------------------------*/
-
-CStageCaptureScope::SMeshLodBias
-CStageCaptureScope::GetMeshLodBias( const Ogre::Entity& entity )
-{GUCEF_TRACE;
-
-    const Ogre::Any& stored = entity.getUserObjectBindings().getUserAny( MeshLodBiasKey );
-    if ( !stored.has_value() )
-        return SMeshLodBias();
-    try
-    {
-        return Ogre::any_cast< SMeshLodBias >( stored );
-    }
-    catch ( const std::exception& )
-    {
-        return SMeshLodBias();
-    }
 }
 
 /*-------------------------------------------------------------------------//

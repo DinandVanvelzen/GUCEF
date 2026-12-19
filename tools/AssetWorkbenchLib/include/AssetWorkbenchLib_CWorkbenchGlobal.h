@@ -47,12 +47,13 @@ namespace ASSETWORKBENCH {
 
 class CModule;
 class CWorkbenchStageBackendRegistry;
-class COgreStageBackend;
+class CIStageResourceLocations;
+class CIStageImageDecoder;
 
 /**
  *  The global systems of the workbench library, created on first use after the globals of the modules it uses, and destroyed when
- *  the library unloads. It owns the registry of the stage backends and the backend of the cook target "ogre" (COgreStageBackend),
- *  which it registers there. The library is listed for plugin link-back, so the stage plugins that register their backend find it.
+ *  the library unloads. It owns the registry of the stage backends, where the stage plugins register the backend of their
+ *  cook target. The library is listed for plugin link-back, so the stage plugins that register their backend find it.
  */
 class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchGlobal
 {
@@ -64,6 +65,12 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchGlobal
     static CWorkbenchGlobal* InstanceIfCreated( void );
 
     CWorkbenchStageBackendRegistry& GetStageBackendRegistry( void );
+
+    /** The resource locations of the default stage backend of the registry; those of CNullStageResourceLocations without a backend or after the library unloaded */
+    static CIStageResourceLocations& GetDefaultResourceLocations( void );
+
+    /** The image decoder of the default stage backend of the registry; that of CNullStageImageDecoder without a backend or after the library unloaded */
+    static CIStageImageDecoder& GetDefaultImageDecoder( void );
 
     private:
 
@@ -85,7 +92,6 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchGlobal
     private:
 
     CWorkbenchStageBackendRegistry* m_stageBackendRegistry;
-    COgreStageBackend* m_ogreStageBackend;
 };
 
 /*-------------------------------------------------------------------------//

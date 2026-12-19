@@ -26,7 +26,6 @@
 #include <string.h>
 #include <algorithm>
 
-#include <Ogre.h>
 
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"

@@ -25,10 +25,6 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#include <OgreEntity.h>
-#include <OgreParticleSystem.h>
-#include <OgreSceneNode.h>
-
 #ifndef ASSETWORKBENCHLIB_MACROS_H
 #include "AssetWorkbenchLib_macros.h"
 #define ASSETWORKBENCHLIB_MACROS_H
@@ -56,10 +52,9 @@ class CIWorkbenchStage;
  *  on the renderer thread when a capture starts, destroyed when the last tile has been read. The scope calls
  *  CIWorkbenchStage::BeginCaptureFreeze() and EndCaptureFreeze(); the stage freezes the scene:
  *
- *    - the time factor of the controllers of Ogre is 0 (texture animation, scrolling);
+ *    - the time factor of the animated materials is 0 (texture animation, scrolling);
  *    - the particle systems below the content node have a speed factor of 0;
- *    - the entities below the content node draw their most detailed mesh level of detail (the bias they had is the one that
- *      SetMeshLodBias() gave them);
+ *    - the entities below the content node draw their most detailed mesh level of detail;
  *    - the stage says that it is frozen (CIWorkbenchStage::IsCaptureFrozen()), so the time line does not move the pose.
  *
  *  Scopes nest: only the outermost one changes and restores the scene. What is attached below the content node while a scope
@@ -72,25 +67,6 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CStageCaptureScope
     explicit CStageCaptureScope( CIWorkbenchStage& stage );
 
     ~CStageCaptureScope();
-
-    /** The arguments of Ogre::Entity::setMeshLodBias() */
-    struct SMeshLodBias
-    {
-        Float32 factor;
-        UInt16 maxDetailIndex;
-        UInt16 minDetailIndex;
-
-        SMeshLodBias( void ) : factor( 1.0f ), maxDetailIndex( 0 ), minDetailIndex( 99 ) {}     /**< the defaults of Ogre */
-    };
-
-    /**
-     *  Sets the mesh level of detail bias of an entity and remembers it with the entity, so that a scope can give it back: Ogre
-     *  has no getter for it. The workbench sets the bias of its entities through here
-     */
-    static void SetMeshLodBias( Ogre::Entity& entity, const SMeshLodBias& bias );
-
-    /** The bias that SetMeshLodBias() gave the entity; the defaults of Ogre for an entity it was not given to */
-    static SMeshLodBias GetMeshLodBias( const Ogre::Entity& entity );
 
     private:
 

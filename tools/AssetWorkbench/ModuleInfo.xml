@@ -27,8 +27,6 @@
             <Dependency Name="AssetConverterLib" />
             <Dependency Name="AssetStoreConverterHook" />
             <Dependency Name="AssetWorkbenchLib" />
-            <Dependency Name="Ogre.CommonInclude" />
-            <Dependency Name="Ogre" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefMT" />
@@ -44,7 +42,6 @@
             <Dependency Name="AssetConverterLib" />
             <Dependency Name="AssetStoreConverterHook" />
             <Dependency Name="AssetWorkbenchLib" />
-            <Dependency Name="Ogre" />
         </Linker>
         <Preprocessor>
             <Define String="ASSETWORKBENCH_BUILD_MODULE" />
@@ -81,6 +78,7 @@
             <RuntimeDependency Name="assetpluginUNREAL" />
             <RuntimeDependency Name="assetcookerOGRE" />
             <RuntimeDependency Name="pluginglueOGRE" />
+            <RuntimeDependency Name="AssetWorkbenchStageOGRE" />
             <RuntimeDependency Name="guidriverOgre" />
             <RuntimeDependency Name="guidriverImGuiOgre" />
             <RuntimeDependency Name="OgrePlugin_GucefVFS" />

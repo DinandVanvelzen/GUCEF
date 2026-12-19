@@ -25,8 +25,6 @@
 #include <string.h>
 #include <algorithm>
 
-#include <Ogre.h>
-
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
@@ -67,25 +65,10 @@
 #define ASSETWORKBENCHLIB_CSCENEVIEW_H
 #endif /* ASSETWORKBENCHLIB_CSCENEVIEW_H ? */
 
-#ifndef ASSETWORKBENCHLIB_CPARTICLEPREVIEW_H
-#include "AssetWorkbenchLib_CParticlePreview.h"
-#define ASSETWORKBENCHLIB_CPARTICLEPREVIEW_H
-#endif /* ASSETWORKBENCHLIB_CPARTICLEPREVIEW_H ? */
-
-#ifndef ASSETWORKBENCHLIB_CPARTICLEFRAMING_H
-#include "AssetWorkbenchLib_CParticleFraming.h"
-#define ASSETWORKBENCHLIB_CPARTICLEFRAMING_H
-#endif /* ASSETWORKBENCHLIB_CPARTICLEFRAMING_H ? */
-
-#ifndef ASSETWORKBENCHLIB_CEFFECTPREVIEW_H
-#include "AssetWorkbenchLib_CEffectPreview.h"
-#define ASSETWORKBENCHLIB_CEFFECTPREVIEW_H
-#endif /* ASSETWORKBENCHLIB_CEFFECTPREVIEW_H ? */
-
-#ifndef ASSETWORKBENCHLIB_CAUDIOPREVIEW_H
-#include "AssetWorkbenchLib_CAudioPreview.h"
-#define ASSETWORKBENCHLIB_CAUDIOPREVIEW_H
-#endif /* ASSETWORKBENCHLIB_CAUDIOPREVIEW_H ? */
+#ifndef ASSETWORKBENCHLIB_CSTAGECAPTUREEFFECTSSCOPE_H
+#include "AssetWorkbenchLib_CStageCaptureEffectsScope.h"
+#define ASSETWORKBENCHLIB_CSTAGECAPTUREEFFECTSSCOPE_H
+#endif /* ASSETWORKBENCHLIB_CSTAGECAPTUREEFFECTSSCOPE_H ? */
 
 #ifndef ASSETWORKBENCHLIB_CMATERIALVIEW_H
 #include "AssetWorkbenchLib_CMaterialView.h"
@@ -126,75 +109,6 @@ namespace ASSETWORKBENCH {
 
 namespace {
 
-/** How long particle systems run before a capture: long enough for most effects to fill */
-const Float32 CaptureParticleTime = 3.0f;
-
-/** The steps an effect is advanced in before a capture, as a game would */
-const Float32 CaptureEffectStep = 1.0f / 30.0f;
-
-/**
- *  The sphere around the placed particle systems of a scene manager; false when none has particles. The centre and radius
- *  come from the particles themselves (CParticleFraming), so that particles far from the rest do not shrink the effect; the
- *  merged world bounds of the systems are the fallback
- */
-bool
-GetParticleBounds( Ogre::SceneManager* sceneManager, COrbitController::SVector3& center, Float32& radius )
-{GUCEF_TRACE;
-
-    CParticleFraming framing;
-    Ogre::AxisAlignedBox box;
-    for ( const auto& object : sceneManager->getMovableObjects( "ParticleSystem" ) )
-    {
-        Ogre::ParticleSystem* system = static_cast< Ogre::ParticleSystem* >( object.second );
-        if ( !system->isInScene() || !system->isVisible() || 0 == system->getNumParticles() )
-            continue;
-
-        // world space particles are placed by the system itself, local space ones by the node of the system
-        const Ogre::Node* node = system->getParentNode();
-        const bool inLocalSpace = system->getKeepParticlesInLocalSpace() && GUCEF_NULL != node;
-        Ogre::Affine3 transform = Ogre::Affine3::IDENTITY;
-        Float32 scale = 1.0f;
-        if ( inLocalSpace )
-        {
-            transform = node->_getFullTransform();
-            const Ogre::Vector3 nodeScale = node->_getDerivedScale();
-            scale = std::max( std::abs( nodeScale.x ), std::max( std::abs( nodeScale.y ), std::abs( nodeScale.z ) ) );
-        }
-        const Float32 defaultSize = std::max( (Float32) system->getDefaultWidth(), (Float32) system->getDefaultHeight() );
-        const size_t particleCount = system->getNumParticles();
-        for ( size_t i=0; i<particleCount; ++i )
-        {
-            const Ogre::Particle* particle = system->getParticle( i );
-            if ( GUCEF_NULL == particle )
-                continue;
-            const Ogre::Vector3 position = inLocalSpace ? transform * particle->mPosition : particle->mPosition;
-            const Float32 size = std::max( particle->getOwnWidth(), particle->getOwnHeight() );
-            framing.Add( position.x, position.y, position.z, ( size > 0.0f ? size : defaultSize ) * scale );
-        }
-
-        const Ogre::AxisAlignedBox& bounds = system->getWorldBoundingBox( true );
-        if ( bounds.isFinite() )
-            box.merge( bounds );
-    }
-    Float32 x = 0.0f, y = 0.0f, z = 0.0f, framedRadius = 0.0f;
-    if ( framing.Compute( x, y, z, framedRadius ) )
-    {
-        center.x = x;
-        center.y = y;
-        center.z = z;
-        radius = framedRadius;
-        return true;
-    }
-    if ( !box.isFinite() )
-        return false;
-    const Ogre::Vector3 middle = box.getCenter();
-    center.x = middle.x;
-    center.y = middle.y;
-    center.z = middle.z;
-    radius = std::max( 0.1f, (Float32) box.getHalfSize().length() );
-    return true;
-}
-
 const UInt8 SheetRed = 20;
 const UInt8 SheetGreen = 21;
 const UInt8 SheetBlue = 25;
@@ -204,7 +118,7 @@ class CStageFrameListener : public CIStageFrameCallback
 {
     public:
 
-    explicit CStageFrameListener( CWorkbenchStage& stage ) : m_stage( stage ), m_rendered( false ) {}
+    explicit CStageFrameListener( CIWorkbenchStage& stage ) : m_stage( stage ), m_rendered( false ) {}
 
     virtual void OnStageFrameStarted( Float32 secondsSinceLastFrame ) GUCEF_VIRTUAL_OVERRIDE
     {
@@ -215,7 +129,7 @@ class CStageFrameListener : public CIStageFrameCallback
 
     private:
 
-    CWorkbenchStage& m_stage;
+    CIWorkbenchStage& m_stage;
     bool m_rendered;
 };
 
@@ -280,7 +194,7 @@ CAssetCapture::SSheetInfo::SSheetInfo( void )
 CAssetCapture::CAssetCapture( GUI::TWindowContextPtr window, CIWorkbenchStageBackend& backend )
     : m_window( window )
     , m_backend( backend )
-    , m_stage( "Capture" )
+    , m_stage( backend.CreateStage( "Capture" ) )
     , m_tileSize( 0 )
     , m_preferCooked( GUCEF_NULL )
     , m_sheetInfo( GUCEF_NULL )
@@ -303,6 +217,11 @@ CAssetCapture::~CAssetCapture()
 {GUCEF_TRACE;
 
     Shutdown();
+    if ( GUCEF_NULL != m_stage )
+    {
+        m_backend.DestroyStage( m_stage );
+        m_stage = GUCEF_NULL;
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -313,9 +232,11 @@ CAssetCapture::Initialize( UInt32 tileSize )
 
     if ( tileSize < 16 )
         tileSize = 16;
-    if ( m_stage.IsInitialized() )
-        return m_stage.Resize( tileSize, tileSize );
-    if ( !m_stage.Initialize( tileSize, tileSize ) )
+    if ( GUCEF_NULL == m_stage )
+        return false;
+    if ( m_stage->IsInitialized() )
+        return m_stage->Resize( tileSize, tileSize );
+    if ( !m_stage->Initialize( tileSize, tileSize ) )
         return false;
     m_tileSize = tileSize;
     return true;
@@ -327,7 +248,8 @@ void
 CAssetCapture::Shutdown( void )
 {GUCEF_TRACE;
 
-    m_stage.Shutdown();
+    if ( GUCEF_NULL != m_stage )
+        m_stage->Shutdown();
     m_tileSize = 0;
 }
 
@@ -337,7 +259,7 @@ bool
 CAssetCapture::IsInitialized( void ) const
 {GUCEF_TRACE;
 
-    return m_stage.IsInitialized();
+    return GUCEF_NULL != m_stage && m_stage->IsInitialized();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -351,11 +273,11 @@ CAssetCapture::GetTileSize( void ) const
 
 /*-------------------------------------------------------------------------*/
 
-CWorkbenchStage&
+CIWorkbenchStage&
 CAssetCapture::GetStage( void )
 {GUCEF_TRACE;
 
-    return m_stage;
+    return *m_stage;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -411,12 +333,12 @@ bool
 CAssetCapture::RenderStage( IMAGE::TPixelMapPtr& pixels )
 {GUCEF_TRACE;
 
-    if ( !m_stage.IsInitialized() )
+    if ( !IsInitialized() )
         return false;
-    CStageFrameListener listener( m_stage );
+    CStageFrameListener listener( *m_stage );
     if ( !m_backend.DrawFrame( m_window, listener ) || !listener.WasRendered() )
         return false;
-    return m_stage.ReadPixels( pixels );
+    return m_stage->ReadPixels( pixels );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -443,11 +365,11 @@ bool
 CAssetCapture::CaptureViewsOf( CModelView* model, COrbitController& controller, IMAGE::TPixelMapPtr& sheet )
 {GUCEF_TRACE;
 
-    if ( !m_stage.IsInitialized() )
+    if ( !IsInitialized() )
         return false;
-    const UInt32 tile = m_stage.GetWidth();
-    m_stage.SetGridVisible( true );
-    m_stage.SetAxesVisible( true );
+    const UInt32 tile = m_stage->GetWidth();
+    m_stage->SetGridVisible( true );
+    m_stage->SetAxesVisible( true );
     sheet = MakeSheet( GetSheetSize( tile ), GetSheetSize( tile ) );
     controller.SetAspectRatio( 1.0f );
     for ( UInt32 view=0; view<(UInt32) VIEWS_PER_SHEET; ++view )
@@ -455,7 +377,7 @@ CAssetCapture::CaptureViewsOf( CModelView* model, COrbitController& controller, 
         controller.ApplyPreset( static_cast< COrbitController::EViewPreset >( view ) );
         if ( GUCEF_NULL != model )
             model->Update( controller );
-        m_stage.ApplyController( controller );
+        m_stage->ApplyController( controller );
         IMAGE::TPixelMapPtr picture;
         if ( !RenderStage( picture ) )
         {
@@ -477,25 +399,25 @@ bool
 CAssetCapture::CaptureFourViewsOf( CModelView* model, COrbitController& controller, IMAGE::TPixelMapPtr& sheet )
 {GUCEF_TRACE;
 
-    if ( !m_stage.IsInitialized() )
+    if ( !IsInitialized() )
         return false;
-    const UInt32 tile = m_stage.GetWidth();
+    const UInt32 tile = m_stage->GetWidth();
     const UInt32 size = GetSheetSize( tile );
-    if ( !m_stage.SetViewLayout( CWorkbenchViewLayout::MakeFourViews() ) )
+    if ( !m_stage->SetViewLayout( CWorkbenchViewLayout::MakeFourViews() ) )
         return false;
-    m_stage.Resize( size, size );
-    m_stage.SetGridVisible( true );
-    m_stage.SetAxesVisible( true );
+    m_stage->Resize( size, size );
+    m_stage->SetGridVisible( true );
+    m_stage->SetAxesVisible( true );
     controller.SetAspectRatio( 1.0f );
     controller.ApplyPreset( COrbitController::VIEWPRESET_THREE_QUARTER );
     if ( GUCEF_NULL != model )
         model->Update( controller );
-    m_stage.ApplyController( controller );
+    m_stage->ApplyController( controller );
     const bool drawn = RenderStage( sheet );
     if ( drawn )
         MakeOpaque( sheet );
-    m_stage.SetViewLayout( CWorkbenchViewLayout::MakeSingle() );
-    m_stage.Resize( tile, tile );
+    m_stage->SetViewLayout( CWorkbenchViewLayout::MakeSingle() );
+    m_stage->Resize( tile, tile );
     if ( !drawn )
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CAssetCapture: The four views cannot be drawn" );
     return drawn;
@@ -507,10 +429,10 @@ bool
 CAssetCapture::CaptureMeshSheet( const CORE::CString& groupName, const CORE::CString& meshName, IMAGE::TPixelMapPtr& sheet, bool fourViews )
 {GUCEF_TRACE;
 
-    if ( !m_stage.IsInitialized() )
+    if ( !IsInitialized() )
         return false;
-    m_stage.Resize( m_tileSize, m_tileSize );
-    CModelView model( m_stage );
+    m_stage->Resize( m_tileSize, m_tileSize );
+    CModelView model( *m_stage );
     if ( !model.LoadMesh( groupName, meshName ) )
         return false;
     COrbitController controller;
@@ -569,7 +491,7 @@ bool
 CAssetCapture::CaptureNonTexture( CAssetMounter& mounter, const CORE::CString& vfsPath, EAssetKind kind, bool sheetNotThumbnail, UInt32 thumbnailSize, IMAGE::TPixelMapPtr& result, bool fourViews, const SPhotoRequest* photo )
 {GUCEF_TRACE;
 
-    if ( !m_stage.IsInitialized() )
+    if ( !IsInitialized() )
         return false;
     CORE::CString relative;
     const CORE::CString group = mounter.GetResourceGroup( vfsPath, relative );
@@ -579,22 +501,20 @@ CAssetCapture::CaptureNonTexture( CAssetMounter& mounter, const CORE::CString& v
         return false;
     }
     const UInt32 size = sheetNotThumbnail ? m_tileSize : thumbnailSize;
-    m_stage.Resize( size, size );
+    m_stage->Resize( size, size );
     COrbitController controller;
     controller.SetAspectRatio( 1.0f );
 
-    CModelView model( m_stage );
-    CMaterialView material( m_stage );
-    CSceneView scene( m_stage );
-    CParticlePreview particles;
-    CAudioPreview audio;            // before the effect preview, which stops its sounds when it goes
-    CEffectPreview effect;
+    CModelView model( *m_stage );
+    CMaterialView material( *m_stage );
+    CSceneView scene( *m_stage );
+    CStageCaptureEffectsScope effects( m_backend, *m_stage );
     CModelView* shown = GUCEF_NULL;
     switch ( kind )
     {
         case ASSETKIND_MODEL:
         {
-            // the cooked Ogre output of the model when it is there and current: the picture is of that, not of the quick look
+            // the cooked output of the model when it is there and current: the picture is of that, not of the quick look
             CORE::CString meshGroup = group, meshRelative = relative;
             const CORE::CString extension = CAssetTypeResolver::GetExtension( vfsPath ).Lowercase();
             if ( ( GUCEF_NULL == m_preferCooked || *m_preferCooked ) && !CCookedOutputResolver::IsCookedMainExtension( extension ) )
@@ -643,11 +563,9 @@ CAssetCapture::CaptureNonTexture( CAssetMounter& mounter, const CORE::CString& v
         {
             if ( !scene.Load( group, relative ) )
                 return false;
-            if ( GUCEF_NULL != m_sheetInfo && GUCEF_NULL != scene.GetRoot() )
-                CollectSceneInfo( scene.GetRoot(), *m_sheetInfo );
-            // particle systems are shown after they have run a while
-            if ( particles.Collect( scene.GetRoot() ) > 0 )
-                particles.SetTime( CaptureParticleTime );
+            if ( GUCEF_NULL != m_sheetInfo )
+                CollectSceneInfo( *m_sheetInfo );
+            effects.RunSceneParticles( scene );
             COrbitController::SVector3 center;
             Float32 radius = 1.0f;
             scene.GetBoundingSphere( center, radius );
@@ -656,59 +574,15 @@ CAssetCapture::CaptureNonTexture( CAssetMounter& mounter, const CORE::CString& v
         }
         case ASSETKIND_PARTICLE:
         {
-            CORE::CString::StringVector templates;
-            if ( !CParticlePreview::ParseParticleScript( group, relative, templates ) ||
-                 0 == particles.CreateFromTemplates( m_stage.GetSceneManager(), m_stage.GetContentNode(), templates ) )
+            if ( !effects.ShowParticleScript( group, relative, controller ) )
                 return false;
-            particles.SetTime( CaptureParticleTime );
-            COrbitController::SVector3 center;
-            Float32 radius = 1.0f;
-            particles.GetBoundingSphere( center, radius );
-            controller.SetBounds( center, radius );
             break;
         }
         case ASSETKIND_EFFECT:
         case ASSETKIND_SPECIAL_EFFECT:
         {
-            // the particle templates and materials of the effect are in the scripts next to it
-            CParticlePreview::ParseScriptsNear( group, relative );
-            // the sounds of a special effect play on the null driver: a capture is silent
-            if ( ASSETKIND_SPECIAL_EFFECT == kind && audio.Initialize( AUDIO::CAudioSettings(), true ) )
-                effect.SetAudio( &audio );
-            CORE::CString id;
-            if ( !effect.Initialize( m_stage.GetSceneManager(), m_stage.GetCamera(), GUCEF_NULL ) ||
-                 !effect.LoadFile( vfsPath, id ) || !effect.SetEffect( id ) )
+            if ( !effects.ShowEffect( group, relative, vfsPath, ASSETKIND_SPECIAL_EFFECT == kind, controller ) )
                 return false;
-            // shown at the step with the most particles in its first seconds: one-shot effects are over long before a looping
-            // one fills; the player is seeded, so playing it again to that step shows the same particles
-            UInt32 bestStep = 0;
-            UInt32 mostParticles = 0;
-            const UInt32 steps = (UInt32) ( CaptureParticleTime / CaptureEffectStep );
-            effect.SetTime( 0.0f );
-            for ( UInt32 s=1; s<=steps; ++s )
-            {
-                effect.Advance( CaptureEffectStep );
-                const UInt32 particleCount = effect.GetPlayer().GetStats().particles;
-                if ( particleCount >= mostParticles )
-                {
-                    mostParticles = particleCount;
-                    bestStep = s;
-                }
-            }
-            if ( bestStep < steps )
-            {
-                effect.SetTime( 0.0f );
-                for ( UInt32 s=1; s<=bestStep; ++s )
-                    effect.Advance( CaptureEffectStep );
-            }
-            COrbitController::SVector3 center;
-            Float32 radius = 1.0f;
-            if ( !GetParticleBounds( m_stage.GetSceneManager(), center, radius ) )
-            {
-                center.x = center.y = center.z = 0.0f;
-                radius = 1.0f;
-            }
-            controller.SetBounds( center, radius );
             break;
         }
         default:
@@ -724,12 +598,12 @@ CAssetCapture::CaptureNonTexture( CAssetMounter& mounter, const CORE::CString& v
         return fourViews ? CaptureFourViewsOf( shown, controller, result ) : CaptureViewsOf( shown, controller, result );
 
     // one picture, the three quarter view; without the grid, which is clutter at this size
-    m_stage.SetGridVisible( false );
-    m_stage.SetAxesVisible( false );
+    m_stage->SetGridVisible( false );
+    m_stage->SetAxesVisible( false );
     controller.ApplyPreset( COrbitController::VIEWPRESET_THREE_QUARTER );
     if ( GUCEF_NULL != shown )
         shown->Update( controller );
-    m_stage.ApplyController( controller );
+    m_stage->ApplyController( controller );
     if ( !RenderStage( result ) )
         return false;
     MakeOpaque( result );
@@ -746,10 +620,10 @@ CAssetCapture::TakePhotoOfStage( const CORE::CString& vfsPath, CModelView* model
     CPhotoboothSceneSetup::ApplyCamera( settings, controller );
     if ( GUCEF_NULL != model )
         model->Update( controller );
-    m_stage.SetLightRig( *photo.rig );
-    CPhotoboothSceneSetup::ApplyModelTransform( settings, m_stage, controller );
-    m_stage.SetMainProjection( settings.projection, 0.0f );
-    m_stage.ApplyController( controller );
+    m_stage->SetLightRig( *photo.rig );
+    CPhotoboothSceneSetup::ApplyModelTransform( settings, *m_stage, controller );
+    m_stage->SetMainProjection( settings.projection, 0.0f );
+    m_stage->ApplyController( controller );
     // the shot records the camera it was taken with
     CPhotoboothSceneSetup::StoreCamera( controller, settings );
     settings.lightRigName = photo.rig->name;
@@ -757,12 +631,12 @@ CAssetCapture::TakePhotoOfStage( const CORE::CString& vfsPath, CModelView* model
 
     bool taken = false;
     {
-        CPhotoboothJob job( m_stage, m_window, m_backend, GUCEF_NULL );
+        CPhotoboothJob job( *m_stage, m_window, m_backend, GUCEF_NULL );
         photo.limits->ApplyTo( job );
         taken = job.Run( settings, vfsPath, *photo.result );
     }
-    m_stage.ResetContentTransform();
-    m_stage.SetMainProjection( CWorkbenchViewLayout::PROJECTION_PERSPECTIVE, 0.0f );
+    m_stage->ResetContentTransform();
+    m_stage->SetMainProjection( CWorkbenchViewLayout::PROJECTION_PERSPECTIVE, 0.0f );
     return taken;
 }
 
@@ -797,13 +671,13 @@ CAssetCapture::TakePhoto( CAssetMounter& mounter, const CORE::CString& vfsPath, 
 /*-------------------------------------------------------------------------*/
 
 void
-CAssetCapture::CollectSceneInfo( Ogre::SceneNode* root, SSheetInfo& info )
+CAssetCapture::CollectSceneInfo( SSheetInfo& info )
 {GUCEF_TRACE;
 
     CStageContentInfo content;
     content.SetMeshCount( info.meshCount );
     content.SetStatistics( info.statistics );
-    CWorkbenchStage::CollectEntityInfo( root, content );
+    m_stage->CollectContentInfo( content );
     info.meshCount = content.GetMeshCount();
     info.statistics = content.GetStatistics();
     if ( content.HasBounds() )

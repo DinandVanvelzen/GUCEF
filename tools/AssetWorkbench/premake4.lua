@@ -67,40 +67,40 @@ configuration( { "WIN64" } )
 kind( "WindowedApp" )
 
 configuration( { "LINUX32" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTHGUI", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTHGUI", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS" } )
 
 configuration( { "LINUX32" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTHGUI", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTHGUI", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "LINUX32" } )
 defines( { "ASSETWORKBENCH_BUILD_MODULE", "MODULE_NAME=AssetWorkbench", "MODULE_SEMVER=0_1_0_0" } )
 
 configuration( { "LINUX64" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTHGUI", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTHGUI", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS" } )
 
 configuration( { "LINUX64" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTHGUI", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTHGUI", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "LINUX64" } )
 defines( { "ASSETWORKBENCH_BUILD_MODULE", "MODULE_NAME=AssetWorkbench", "MODULE_SEMVER=0_1_0_0" } )
 
 configuration( { "WIN32" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTHGUI", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTHGUI", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS" } )
 
 configuration( { "WIN32" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTHGUI", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTHGUI", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "WIN32" } )
 defines( { "ASSETWORKBENCH_BUILD_MODULE", "MODULE_NAME=AssetWorkbench", "MODULE_SEMVER=0_1_0_0" } )
 
 configuration( { "WIN64" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTHGUI", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTHGUI", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS" } )
 
 configuration( { "WIN64" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTHGUI", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTHGUI", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "WIN64" } )
@@ -139,13 +139,13 @@ configuration( { "WIN64" } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../dependencies/Ogre/OgreMain/include", "../../dependencies/Ogre/OgreMain/include/Threading", "../../dependencies/Ogre/OgreMain/src", "../../dependencies/Ogre/OgreMain/src/zip", "../../dependencies/Ogre/include", "../../platform/gucefANIMATION/include", "../../platform/gucefASSETSTORE/include", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefAUTH/include", "../../platform/gucefAUTHGUI/include", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefDRN/include", "../../platform/gucefDRNUTILS/include", "../../platform/gucefGEOMETRY/include", "../../platform/gucefGUI/include", "../../platform/gucefIMAGE/include", "../../platform/gucefINPUT/include", "../../platform/gucefMATERIAL/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVECTORGFX/include", "../../platform/gucefVECTORGFX/src", "../../platform/gucefVFS/include", "../../platform/gucefVIDEO/include", "../../platform/gucefVIDEO/include/c_api", "../../platform/gucefWEB/include", "../AssetConverterLib/include", "../AssetStoreConverterHook/include" } )
+includedirs( { "../../common/include", "../../platform/gucefANIMATION/include", "../../platform/gucefASSETSTORE/include", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefAUTH/include", "../../platform/gucefAUTHGUI/include", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefDRN/include", "../../platform/gucefDRNUTILS/include", "../../platform/gucefGEOMETRY/include", "../../platform/gucefGUI/include", "../../platform/gucefIMAGE/include", "../../platform/gucefINPUT/include", "../../platform/gucefMATERIAL/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVECTORGFX/include", "../../platform/gucefVECTORGFX/src", "../../platform/gucefVFS/include", "../../platform/gucefVIDEO/include", "../../platform/gucefVIDEO/include/c_api", "../../platform/gucefWEB/include", "../AssetConverterLib/include", "../AssetStoreConverterHook/include" } )
 
 configuration( { "LINUX32" } )
-includedirs( { "../../dependencies/Ogre/OgreMain/src", "../../platform/gucefCOMCORE/include/linux", "../../platform/gucefCORE/include/linux", "../AssetWorkbenchLib/include" } )
+includedirs( { "../../platform/gucefCOMCORE/include/linux", "../../platform/gucefCORE/include/linux", "../AssetWorkbenchLib/include" } )
 
 configuration( { "LINUX64" } )
-includedirs( { "../../dependencies/Ogre/OgreMain/src", "../../platform/gucefCOMCORE/include/linux", "../../platform/gucefCORE/include/linux", "../AssetWorkbenchLib/include" } )
+includedirs( { "../../platform/gucefCOMCORE/include/linux", "../../platform/gucefCORE/include/linux", "../AssetWorkbenchLib/include" } )
 
 configuration( { "WIN32" } )
 includedirs( { "../../platform/gucefCOMCORE/include/mswin", "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin", "../../platform/gucefWEB/include/mswin", "../AssetWorkbenchLib/include" } )

@@ -103,3 +103,4 @@ tools/AssetConverterLib/*
 tools/AssetStoreConverterHook/*
 tools/AssetWorkbench/*
 tools/AssetWorkbenchLib/*
+tools/AssetWorkbenchStageOGRE/*

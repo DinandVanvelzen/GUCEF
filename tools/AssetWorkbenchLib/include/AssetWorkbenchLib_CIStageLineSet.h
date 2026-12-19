@@ -72,6 +72,12 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CIStageLineSet
     /** Which kind of thing the set is, for the views that leave a kind out */
     virtual void SetVisibilityKind( EStageVisibilityKind kind ) = 0;
 
+    /**
+     *  Hides the set while letters of this height (in the units of the stage) would be smaller on screen than they can be read, seen
+     *  from the camera of the stage; judged before every picture of that camera. A height of zero or less takes the fading away
+     */
+    virtual void SetLetterFade( Float32 letterHeight ) = 0;
+
     protected:
 
     CIStageLineSet( void );

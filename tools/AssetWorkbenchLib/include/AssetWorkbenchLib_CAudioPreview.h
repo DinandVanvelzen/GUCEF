@@ -35,10 +35,10 @@
 #define GUCEF_AUDIO_CAUDIOSETTINGS_H
 #endif /* GUCEF_AUDIO_CAUDIOSETTINGS_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CSPECIALEFFECTPLAYER_H
-#include "pluginglueOGRE_CSpecialEffectPlayer.h"
-#define GUCEF_PLUGINGLUE_OGRE_CSPECIALEFFECTPLAYER_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CSPECIALEFFECTPLAYER_H ? */
+#ifndef GUCEF_AUDIO_CAUDIOFXPLAYER_H
+#include "gucefAUDIO_CAudioFxPlayer.h"
+#define GUCEF_AUDIO_CAUDIOFXPLAYER_H
+#endif /* GUCEF_AUDIO_CAUDIOFXPLAYER_H ? */
 
 #ifndef ASSETWORKBENCHLIB_MACROS_H
 #include "AssetWorkbenchLib_macros.h"
@@ -51,12 +51,15 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-namespace Ogre {
-class Camera;
-}
-
 namespace GUCEF {
+namespace PLUGINGLUE {
+namespace OGRE {
+class CVfsAudioFxClipLoader;
+}
+}
 namespace ASSETWORKBENCH {
+
+class CIWorkbenchStage;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -93,8 +96,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAudioPreview
     /** The name of the driver that plays; empty before Initialize() */
     const CORE::CString& GetDriverName( void ) const;
 
-    /** The camera the listener follows (not owned); NULL keeps the listener where it is */
-    void SetCamera( const Ogre::Camera* camera );
+    /** The stage whose first view camera the listener follows (GetViewCamera(); not owned); NULL keeps the listener where it is */
+    void SetStage( const CIWorkbenchStage* stage );
 
     /**
      *  Moves the listener to the camera, advances the audio effects by 'deltaSeconds' and pumps the engine. The null driver
@@ -139,8 +142,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAudioPreview
     AUDIO::CAudioEngine m_engine;
     AUDIO::CAudioFxPlayer m_player;
     AUDIO::CAudioFxLibrary m_library;
-    PLUGINGLUE::OGRE::CVfsAudioFxClipLoader m_loader;
-    const Ogre::Camera* m_camera;
+    PLUGINGLUE::OGRE::CVfsAudioFxClipLoader* m_loader;
+    const CIWorkbenchStage* m_stage;
     CORE::CString m_driverName;
     AUDIO::CAudioFxPlayer::THandle m_fileHandle;
     bool m_initialized;

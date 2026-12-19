@@ -1233,7 +1233,7 @@ CWorkbenchAutomation::CaptureCamera( const CPhotoboothSettings& settings, CPhoto
         return TResult::STATUS_WRONG_THREAD;
     COrbitController& controller = m_shell.GetController();
     CModelView& model = m_shell.GetModelView();
-    CWorkbenchStage& stage = m_shell.GetStage();
+    CIWorkbenchStage& stage = m_shell.GetStage();
     const COrbitController::SVector3 target = controller.GetTarget();
     const Float32 yaw = controller.GetYaw();
     const Float32 pitch = controller.GetPitch();

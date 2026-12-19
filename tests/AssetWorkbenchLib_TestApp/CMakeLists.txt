@@ -15,52 +15,22 @@
 
 if (LINUX32)
   set( PLATFORM_HEADER_FILES 
-    include/TestAssetWorkbenchAgentAccess.h
-    include/TestAssetWorkbenchAnimation.h
     include/TestAssetWorkbenchAssets.h
-    include/TestAssetWorkbenchAudio.h
-    include/TestAssetWorkbenchAutomation.h
-    include/TestAssetWorkbenchBasic.h
     include/TestAssetWorkbenchBoneAuthoring.h
-    include/TestAssetWorkbenchChangeSet.h
-    include/TestAssetWorkbenchChangesUi.h
-    include/TestAssetWorkbenchCookedOutput.h
-    include/TestAssetWorkbenchEffects.h
-    include/TestAssetWorkbenchFraming.h
     include/TestAssetWorkbenchHeadless.h
-    include/TestAssetWorkbenchJobs.h
-    include/TestAssetWorkbenchLayout.h
-    include/TestAssetWorkbenchLoading.h
-    include/TestAssetWorkbenchMcp.h
-    include/TestAssetWorkbenchModes.h
-    include/TestAssetWorkbenchOpen.h
     include/TestAssetWorkbenchPackIndexSource.h
-    include/TestAssetWorkbenchPackPresentation.h
-    include/TestAssetWorkbenchParticles.h
-    include/TestAssetWorkbenchPhotobooth.h
-    include/TestAssetWorkbenchPhotoboothApp.h
-    include/TestAssetWorkbenchRemoteStore.h
-    include/TestAssetWorkbenchRender.h
     include/TestAssetWorkbenchResourceView.h
-    include/TestAssetWorkbenchSceneHooks.h
-    include/TestAssetWorkbenchServerSettings.h
     include/TestAssetWorkbenchServiceAdapters.h
-    include/TestAssetWorkbenchSettings.h
-    include/TestAssetWorkbenchShell.h
-    include/TestAssetWorkbenchSignIn.h
-    include/TestAssetWorkbenchSources.h
-    include/TestAssetWorkbenchStageBackend.h
-    include/TestAssetWorkbenchStageInterface.h
     include/TestAssetWorkbenchStageSeam.h
     include/TestAssetWorkbenchSupport.h
-    include/TestAssetWorkbenchTerrain.h
-    include/TestAssetWorkbenchViews.h
+    include/TestAssetWorkbenchTargets.h
     include/TestAssetWorkbenchWeightPaint.h
     include/TestFakeAssetStoreService.h
     include/TestFakeConverterHook.h
     include/TestFakeLoginSite.h
     include/TestFakeSignInBrowser.h
     include/TestFakeSourceStore.h
+    include/TestStageBackend.h
     include/TestWorkbenchLayoutProbe.h
     include/TestWorkbenchLogWatch.h
     include/TestWorkbenchRemoteWorld.h
@@ -74,46 +44,16 @@ if (LINUX32)
     ../gucefAUTH_TestApp/src/TestFakeLoginSite.cpp
     ../gucefAUTH_TestApp/src/TestFakeSignInBrowser.cpp
     src/AssetWorkbenchLib_TestApp.cpp
-    src/TestAssetWorkbenchAgentAccess.cpp
-    src/TestAssetWorkbenchAnimation.cpp
     src/TestAssetWorkbenchAssets.cpp
-    src/TestAssetWorkbenchAudio.cpp
-    src/TestAssetWorkbenchAutomation.cpp
-    src/TestAssetWorkbenchBasic.cpp
     src/TestAssetWorkbenchBoneAuthoring.cpp
-    src/TestAssetWorkbenchChangeSet.cpp
-    src/TestAssetWorkbenchChangesUi.cpp
-    src/TestAssetWorkbenchCookedOutput.cpp
-    src/TestAssetWorkbenchEffects.cpp
-    src/TestAssetWorkbenchFraming.cpp
     src/TestAssetWorkbenchHeadless.cpp
-    src/TestAssetWorkbenchJobs.cpp
-    src/TestAssetWorkbenchLayout.cpp
-    src/TestAssetWorkbenchLoading.cpp
-    src/TestAssetWorkbenchMcp.cpp
-    src/TestAssetWorkbenchModes.cpp
-    src/TestAssetWorkbenchOpen.cpp
+    src/TestAssetWorkbenchNeutralHost.cpp
     src/TestAssetWorkbenchPackIndexSource.cpp
-    src/TestAssetWorkbenchPackPresentation.cpp
-    src/TestAssetWorkbenchParticles.cpp
-    src/TestAssetWorkbenchPhotobooth.cpp
-    src/TestAssetWorkbenchPhotoboothApp.cpp
-    src/TestAssetWorkbenchRemoteStore.cpp
-    src/TestAssetWorkbenchRender.cpp
     src/TestAssetWorkbenchResourceView.cpp
-    src/TestAssetWorkbenchSceneHooks.cpp
-    src/TestAssetWorkbenchServerSettings.cpp
     src/TestAssetWorkbenchServiceAdapters.cpp
-    src/TestAssetWorkbenchSettings.cpp
-    src/TestAssetWorkbenchShell.cpp
-    src/TestAssetWorkbenchSignIn.cpp
-    src/TestAssetWorkbenchSources.cpp
-    src/TestAssetWorkbenchStageBackend.cpp
-    src/TestAssetWorkbenchStageInterface.cpp
     src/TestAssetWorkbenchStageSeam.cpp
     src/TestAssetWorkbenchSupport.cpp
-    src/TestAssetWorkbenchTerrain.cpp
-    src/TestAssetWorkbenchViews.cpp
+    src/TestAssetWorkbenchTargets.cpp
     src/TestAssetWorkbenchWeightPaint.cpp
     src/TestFakeConverterHook.cpp
     src/TestFakeSourceStore.cpp
@@ -124,52 +64,22 @@ if (LINUX32)
 
 elseif (LINUX64)
   set( PLATFORM_HEADER_FILES 
-    include/TestAssetWorkbenchAgentAccess.h
-    include/TestAssetWorkbenchAnimation.h
     include/TestAssetWorkbenchAssets.h
-    include/TestAssetWorkbenchAudio.h
-    include/TestAssetWorkbenchAutomation.h
-    include/TestAssetWorkbenchBasic.h
     include/TestAssetWorkbenchBoneAuthoring.h
-    include/TestAssetWorkbenchChangeSet.h
-    include/TestAssetWorkbenchChangesUi.h
-    include/TestAssetWorkbenchCookedOutput.h
-    include/TestAssetWorkbenchEffects.h
-    include/TestAssetWorkbenchFraming.h
     include/TestAssetWorkbenchHeadless.h
-    include/TestAssetWorkbenchJobs.h
-    include/TestAssetWorkbenchLayout.h
-    include/TestAssetWorkbenchLoading.h
-    include/TestAssetWorkbenchMcp.h
-    include/TestAssetWorkbenchModes.h
-    include/TestAssetWorkbenchOpen.h
     include/TestAssetWorkbenchPackIndexSource.h
-    include/TestAssetWorkbenchPackPresentation.h
-    include/TestAssetWorkbenchParticles.h
-    include/TestAssetWorkbenchPhotobooth.h
-    include/TestAssetWorkbenchPhotoboothApp.h
-    include/TestAssetWorkbenchRemoteStore.h
-    include/TestAssetWorkbenchRender.h
     include/TestAssetWorkbenchResourceView.h
-    include/TestAssetWorkbenchSceneHooks.h
-    include/TestAssetWorkbenchServerSettings.h
     include/TestAssetWorkbenchServiceAdapters.h
-    include/TestAssetWorkbenchSettings.h
-    include/TestAssetWorkbenchShell.h
-    include/TestAssetWorkbenchSignIn.h
-    include/TestAssetWorkbenchSources.h
-    include/TestAssetWorkbenchStageBackend.h
-    include/TestAssetWorkbenchStageInterface.h
     include/TestAssetWorkbenchStageSeam.h
     include/TestAssetWorkbenchSupport.h
-    include/TestAssetWorkbenchTerrain.h
-    include/TestAssetWorkbenchViews.h
+    include/TestAssetWorkbenchTargets.h
     include/TestAssetWorkbenchWeightPaint.h
     include/TestFakeAssetStoreService.h
     include/TestFakeConverterHook.h
     include/TestFakeLoginSite.h
     include/TestFakeSignInBrowser.h
     include/TestFakeSourceStore.h
+    include/TestStageBackend.h
     include/TestWorkbenchLayoutProbe.h
     include/TestWorkbenchLogWatch.h
     include/TestWorkbenchRemoteWorld.h
@@ -183,46 +93,16 @@ elseif (LINUX64)
     ../gucefAUTH_TestApp/src/TestFakeLoginSite.cpp
     ../gucefAUTH_TestApp/src/TestFakeSignInBrowser.cpp
     src/AssetWorkbenchLib_TestApp.cpp
-    src/TestAssetWorkbenchAgentAccess.cpp
-    src/TestAssetWorkbenchAnimation.cpp
     src/TestAssetWorkbenchAssets.cpp
-    src/TestAssetWorkbenchAudio.cpp
-    src/TestAssetWorkbenchAutomation.cpp
-    src/TestAssetWorkbenchBasic.cpp
     src/TestAssetWorkbenchBoneAuthoring.cpp
-    src/TestAssetWorkbenchChangeSet.cpp
-    src/TestAssetWorkbenchChangesUi.cpp
-    src/TestAssetWorkbenchCookedOutput.cpp
-    src/TestAssetWorkbenchEffects.cpp
-    src/TestAssetWorkbenchFraming.cpp
     src/TestAssetWorkbenchHeadless.cpp
-    src/TestAssetWorkbenchJobs.cpp
-    src/TestAssetWorkbenchLayout.cpp
-    src/TestAssetWorkbenchLoading.cpp
-    src/TestAssetWorkbenchMcp.cpp
-    src/TestAssetWorkbenchModes.cpp
-    src/TestAssetWorkbenchOpen.cpp
+    src/TestAssetWorkbenchNeutralHost.cpp
     src/TestAssetWorkbenchPackIndexSource.cpp
-    src/TestAssetWorkbenchPackPresentation.cpp
-    src/TestAssetWorkbenchParticles.cpp
-    src/TestAssetWorkbenchPhotobooth.cpp
-    src/TestAssetWorkbenchPhotoboothApp.cpp
-    src/TestAssetWorkbenchRemoteStore.cpp
-    src/TestAssetWorkbenchRender.cpp
     src/TestAssetWorkbenchResourceView.cpp
-    src/TestAssetWorkbenchSceneHooks.cpp
-    src/TestAssetWorkbenchServerSettings.cpp
     src/TestAssetWorkbenchServiceAdapters.cpp
-    src/TestAssetWorkbenchSettings.cpp
-    src/TestAssetWorkbenchShell.cpp
-    src/TestAssetWorkbenchSignIn.cpp
-    src/TestAssetWorkbenchSources.cpp
-    src/TestAssetWorkbenchStageBackend.cpp
-    src/TestAssetWorkbenchStageInterface.cpp
     src/TestAssetWorkbenchStageSeam.cpp
     src/TestAssetWorkbenchSupport.cpp
-    src/TestAssetWorkbenchTerrain.cpp
-    src/TestAssetWorkbenchViews.cpp
+    src/TestAssetWorkbenchTargets.cpp
     src/TestAssetWorkbenchWeightPaint.cpp
     src/TestFakeConverterHook.cpp
     src/TestFakeSourceStore.cpp
@@ -233,52 +113,22 @@ elseif (LINUX64)
 
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
-    include/TestAssetWorkbenchAgentAccess.h
-    include/TestAssetWorkbenchAnimation.h
     include/TestAssetWorkbenchAssets.h
-    include/TestAssetWorkbenchAudio.h
-    include/TestAssetWorkbenchAutomation.h
-    include/TestAssetWorkbenchBasic.h
     include/TestAssetWorkbenchBoneAuthoring.h
-    include/TestAssetWorkbenchChangeSet.h
-    include/TestAssetWorkbenchChangesUi.h
-    include/TestAssetWorkbenchCookedOutput.h
-    include/TestAssetWorkbenchEffects.h
-    include/TestAssetWorkbenchFraming.h
     include/TestAssetWorkbenchHeadless.h
-    include/TestAssetWorkbenchJobs.h
-    include/TestAssetWorkbenchLayout.h
-    include/TestAssetWorkbenchLoading.h
-    include/TestAssetWorkbenchMcp.h
-    include/TestAssetWorkbenchModes.h
-    include/TestAssetWorkbenchOpen.h
     include/TestAssetWorkbenchPackIndexSource.h
-    include/TestAssetWorkbenchPackPresentation.h
-    include/TestAssetWorkbenchParticles.h
-    include/TestAssetWorkbenchPhotobooth.h
-    include/TestAssetWorkbenchPhotoboothApp.h
-    include/TestAssetWorkbenchRemoteStore.h
-    include/TestAssetWorkbenchRender.h
     include/TestAssetWorkbenchResourceView.h
-    include/TestAssetWorkbenchSceneHooks.h
-    include/TestAssetWorkbenchServerSettings.h
     include/TestAssetWorkbenchServiceAdapters.h
-    include/TestAssetWorkbenchSettings.h
-    include/TestAssetWorkbenchShell.h
-    include/TestAssetWorkbenchSignIn.h
-    include/TestAssetWorkbenchSources.h
-    include/TestAssetWorkbenchStageBackend.h
-    include/TestAssetWorkbenchStageInterface.h
     include/TestAssetWorkbenchStageSeam.h
     include/TestAssetWorkbenchSupport.h
-    include/TestAssetWorkbenchTerrain.h
-    include/TestAssetWorkbenchViews.h
+    include/TestAssetWorkbenchTargets.h
     include/TestAssetWorkbenchWeightPaint.h
     include/TestFakeAssetStoreService.h
     include/TestFakeConverterHook.h
     include/TestFakeLoginSite.h
     include/TestFakeSignInBrowser.h
     include/TestFakeSourceStore.h
+    include/TestStageBackend.h
     include/TestWorkbenchLayoutProbe.h
     include/TestWorkbenchLogWatch.h
     include/TestWorkbenchRemoteWorld.h
@@ -292,46 +142,16 @@ elseif (WIN32)
     ../gucefAUTH_TestApp/src/TestFakeLoginSite.cpp
     ../gucefAUTH_TestApp/src/TestFakeSignInBrowser.cpp
     src/AssetWorkbenchLib_TestApp.cpp
-    src/TestAssetWorkbenchAgentAccess.cpp
-    src/TestAssetWorkbenchAnimation.cpp
     src/TestAssetWorkbenchAssets.cpp
-    src/TestAssetWorkbenchAudio.cpp
-    src/TestAssetWorkbenchAutomation.cpp
-    src/TestAssetWorkbenchBasic.cpp
     src/TestAssetWorkbenchBoneAuthoring.cpp
-    src/TestAssetWorkbenchChangeSet.cpp
-    src/TestAssetWorkbenchChangesUi.cpp
-    src/TestAssetWorkbenchCookedOutput.cpp
-    src/TestAssetWorkbenchEffects.cpp
-    src/TestAssetWorkbenchFraming.cpp
     src/TestAssetWorkbenchHeadless.cpp
-    src/TestAssetWorkbenchJobs.cpp
-    src/TestAssetWorkbenchLayout.cpp
-    src/TestAssetWorkbenchLoading.cpp
-    src/TestAssetWorkbenchMcp.cpp
-    src/TestAssetWorkbenchModes.cpp
-    src/TestAssetWorkbenchOpen.cpp
+    src/TestAssetWorkbenchNeutralHost.cpp
     src/TestAssetWorkbenchPackIndexSource.cpp
-    src/TestAssetWorkbenchPackPresentation.cpp
-    src/TestAssetWorkbenchParticles.cpp
-    src/TestAssetWorkbenchPhotobooth.cpp
-    src/TestAssetWorkbenchPhotoboothApp.cpp
-    src/TestAssetWorkbenchRemoteStore.cpp
-    src/TestAssetWorkbenchRender.cpp
     src/TestAssetWorkbenchResourceView.cpp
-    src/TestAssetWorkbenchSceneHooks.cpp
-    src/TestAssetWorkbenchServerSettings.cpp
     src/TestAssetWorkbenchServiceAdapters.cpp
-    src/TestAssetWorkbenchSettings.cpp
-    src/TestAssetWorkbenchShell.cpp
-    src/TestAssetWorkbenchSignIn.cpp
-    src/TestAssetWorkbenchSources.cpp
-    src/TestAssetWorkbenchStageBackend.cpp
-    src/TestAssetWorkbenchStageInterface.cpp
     src/TestAssetWorkbenchStageSeam.cpp
     src/TestAssetWorkbenchSupport.cpp
-    src/TestAssetWorkbenchTerrain.cpp
-    src/TestAssetWorkbenchViews.cpp
+    src/TestAssetWorkbenchTargets.cpp
     src/TestAssetWorkbenchWeightPaint.cpp
     src/TestFakeConverterHook.cpp
     src/TestFakeSourceStore.cpp
@@ -342,52 +162,22 @@ elseif (WIN32)
 
 elseif (WIN64)
   set( PLATFORM_HEADER_FILES 
-    include/TestAssetWorkbenchAgentAccess.h
-    include/TestAssetWorkbenchAnimation.h
     include/TestAssetWorkbenchAssets.h
-    include/TestAssetWorkbenchAudio.h
-    include/TestAssetWorkbenchAutomation.h
-    include/TestAssetWorkbenchBasic.h
     include/TestAssetWorkbenchBoneAuthoring.h
-    include/TestAssetWorkbenchChangeSet.h
-    include/TestAssetWorkbenchChangesUi.h
-    include/TestAssetWorkbenchCookedOutput.h
-    include/TestAssetWorkbenchEffects.h
-    include/TestAssetWorkbenchFraming.h
     include/TestAssetWorkbenchHeadless.h
-    include/TestAssetWorkbenchJobs.h
-    include/TestAssetWorkbenchLayout.h
-    include/TestAssetWorkbenchLoading.h
-    include/TestAssetWorkbenchMcp.h
-    include/TestAssetWorkbenchModes.h
-    include/TestAssetWorkbenchOpen.h
     include/TestAssetWorkbenchPackIndexSource.h
-    include/TestAssetWorkbenchPackPresentation.h
-    include/TestAssetWorkbenchParticles.h
-    include/TestAssetWorkbenchPhotobooth.h
-    include/TestAssetWorkbenchPhotoboothApp.h
-    include/TestAssetWorkbenchRemoteStore.h
-    include/TestAssetWorkbenchRender.h
     include/TestAssetWorkbenchResourceView.h
-    include/TestAssetWorkbenchSceneHooks.h
-    include/TestAssetWorkbenchServerSettings.h
     include/TestAssetWorkbenchServiceAdapters.h
-    include/TestAssetWorkbenchSettings.h
-    include/TestAssetWorkbenchShell.h
-    include/TestAssetWorkbenchSignIn.h
-    include/TestAssetWorkbenchSources.h
-    include/TestAssetWorkbenchStageBackend.h
-    include/TestAssetWorkbenchStageInterface.h
     include/TestAssetWorkbenchStageSeam.h
     include/TestAssetWorkbenchSupport.h
-    include/TestAssetWorkbenchTerrain.h
-    include/TestAssetWorkbenchViews.h
+    include/TestAssetWorkbenchTargets.h
     include/TestAssetWorkbenchWeightPaint.h
     include/TestFakeAssetStoreService.h
     include/TestFakeConverterHook.h
     include/TestFakeLoginSite.h
     include/TestFakeSignInBrowser.h
     include/TestFakeSourceStore.h
+    include/TestStageBackend.h
     include/TestWorkbenchLayoutProbe.h
     include/TestWorkbenchLogWatch.h
     include/TestWorkbenchRemoteWorld.h
@@ -401,46 +191,16 @@ elseif (WIN64)
     ../gucefAUTH_TestApp/src/TestFakeLoginSite.cpp
     ../gucefAUTH_TestApp/src/TestFakeSignInBrowser.cpp
     src/AssetWorkbenchLib_TestApp.cpp
-    src/TestAssetWorkbenchAgentAccess.cpp
-    src/TestAssetWorkbenchAnimation.cpp
     src/TestAssetWorkbenchAssets.cpp
-    src/TestAssetWorkbenchAudio.cpp
-    src/TestAssetWorkbenchAutomation.cpp
-    src/TestAssetWorkbenchBasic.cpp
     src/TestAssetWorkbenchBoneAuthoring.cpp
-    src/TestAssetWorkbenchChangeSet.cpp
-    src/TestAssetWorkbenchChangesUi.cpp
-    src/TestAssetWorkbenchCookedOutput.cpp
-    src/TestAssetWorkbenchEffects.cpp
-    src/TestAssetWorkbenchFraming.cpp
     src/TestAssetWorkbenchHeadless.cpp
-    src/TestAssetWorkbenchJobs.cpp
-    src/TestAssetWorkbenchLayout.cpp
-    src/TestAssetWorkbenchLoading.cpp
-    src/TestAssetWorkbenchMcp.cpp
-    src/TestAssetWorkbenchModes.cpp
-    src/TestAssetWorkbenchOpen.cpp
+    src/TestAssetWorkbenchNeutralHost.cpp
     src/TestAssetWorkbenchPackIndexSource.cpp
-    src/TestAssetWorkbenchPackPresentation.cpp
-    src/TestAssetWorkbenchParticles.cpp
-    src/TestAssetWorkbenchPhotobooth.cpp
-    src/TestAssetWorkbenchPhotoboothApp.cpp
-    src/TestAssetWorkbenchRemoteStore.cpp
-    src/TestAssetWorkbenchRender.cpp
     src/TestAssetWorkbenchResourceView.cpp
-    src/TestAssetWorkbenchSceneHooks.cpp
-    src/TestAssetWorkbenchServerSettings.cpp
     src/TestAssetWorkbenchServiceAdapters.cpp
-    src/TestAssetWorkbenchSettings.cpp
-    src/TestAssetWorkbenchShell.cpp
-    src/TestAssetWorkbenchSignIn.cpp
-    src/TestAssetWorkbenchSources.cpp
-    src/TestAssetWorkbenchStageBackend.cpp
-    src/TestAssetWorkbenchStageInterface.cpp
     src/TestAssetWorkbenchStageSeam.cpp
     src/TestAssetWorkbenchSupport.cpp
-    src/TestAssetWorkbenchTerrain.cpp
-    src/TestAssetWorkbenchViews.cpp
+    src/TestAssetWorkbenchTargets.cpp
     src/TestAssetWorkbenchWeightPaint.cpp
     src/TestFakeConverterHook.cpp
     src/TestFakeSourceStore.cpp
@@ -494,29 +254,29 @@ elseif( WIN64 )
 endif()
 
 if ( LINUX32 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre OgreTerrain gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre OgreTerrain gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETWORKBENCHLIB_TESTAPP_BUILD_MODULE;MODULE_NAME=AssetWorkbenchLib_TestApp" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre OgreTerrain gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre OgreTerrain gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETWORKBENCHLIB_TESTAPP_BUILD_MODULE;MODULE_NAME=AssetWorkbenchLib_TestApp" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( LINUX64 )
 
 if ( WIN32 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre OgreTerrain gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre OgreTerrain gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETWORKBENCHLIB_TESTAPP_BUILD_MODULE;MODULE_NAME=AssetWorkbenchLib_TestApp" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( WIN32 )
 
 if ( WIN64 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre OgreTerrain gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre OgreTerrain gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETWORKBENCHLIB_TESTAPP_BUILD_MODULE;MODULE_NAME=AssetWorkbenchLib_TestApp" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( WIN64 )
@@ -524,10 +284,6 @@ endif( WIN64 )
 if ( ANDROID )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( OgreRTShaderSystem ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src )
-  GUCEF_dependency_include_directories( Ogre ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip )
-  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../dependencies/Ogre/include )
-  GUCEF_dependency_include_directories( imgui ../../dependencies/imgui )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefASSETSTORE ../../platform/gucefASSETSTORE/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
@@ -549,11 +305,6 @@ if ( ANDROID )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
-  GUCEF_dependency_include_directories( guidriverImGui ../../plugins/GUI/guidriverImGui/include )
-  GUCEF_dependency_include_directories( guidriverImGuiOgre ../../plugins/GUI/guidriverImGuiOgre/include )
-  GUCEF_dependency_include_directories( guidriverOgre ../../plugins/GUI/guidriverOgre/include )
-  GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
-  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../../tools/AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../../tools/AssetStoreConverterHook/include )
 endif( ANDROID )
@@ -561,10 +312,6 @@ endif( ANDROID )
 if ( ANDROID32 )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( OgreRTShaderSystem ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src )
-  GUCEF_dependency_include_directories( Ogre ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip )
-  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../dependencies/Ogre/include )
-  GUCEF_dependency_include_directories( imgui ../../dependencies/imgui )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefASSETSTORE ../../platform/gucefASSETSTORE/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
@@ -586,11 +333,6 @@ if ( ANDROID32 )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
-  GUCEF_dependency_include_directories( guidriverImGui ../../plugins/GUI/guidriverImGui/include )
-  GUCEF_dependency_include_directories( guidriverImGuiOgre ../../plugins/GUI/guidriverImGuiOgre/include )
-  GUCEF_dependency_include_directories( guidriverOgre ../../plugins/GUI/guidriverOgre/include )
-  GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
-  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../../tools/AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../../tools/AssetStoreConverterHook/include )
 endif( ANDROID32 )
@@ -598,10 +340,6 @@ endif( ANDROID32 )
 if ( ANDROID64 )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( OgreRTShaderSystem ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src )
-  GUCEF_dependency_include_directories( Ogre ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip )
-  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../dependencies/Ogre/include )
-  GUCEF_dependency_include_directories( imgui ../../dependencies/imgui )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefASSETSTORE ../../platform/gucefASSETSTORE/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
@@ -623,11 +361,6 @@ if ( ANDROID64 )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
-  GUCEF_dependency_include_directories( guidriverImGui ../../plugins/GUI/guidriverImGui/include )
-  GUCEF_dependency_include_directories( guidriverImGuiOgre ../../plugins/GUI/guidriverImGuiOgre/include )
-  GUCEF_dependency_include_directories( guidriverOgre ../../plugins/GUI/guidriverOgre/include )
-  GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
-  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../../tools/AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../../tools/AssetStoreConverterHook/include )
 endif( ANDROID64 )
@@ -635,10 +368,6 @@ endif( ANDROID64 )
 if ( ARDUINO )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( OgreRTShaderSystem ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src )
-  GUCEF_dependency_include_directories( Ogre ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip )
-  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../dependencies/Ogre/include )
-  GUCEF_dependency_include_directories( imgui ../../dependencies/imgui )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefASSETSTORE ../../platform/gucefASSETSTORE/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
@@ -660,11 +389,6 @@ if ( ARDUINO )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
-  GUCEF_dependency_include_directories( guidriverImGui ../../plugins/GUI/guidriverImGui/include )
-  GUCEF_dependency_include_directories( guidriverImGuiOgre ../../plugins/GUI/guidriverImGuiOgre/include )
-  GUCEF_dependency_include_directories( guidriverOgre ../../plugins/GUI/guidriverOgre/include )
-  GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
-  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../../tools/AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../../tools/AssetStoreConverterHook/include )
 endif( ARDUINO )
@@ -672,10 +396,6 @@ endif( ARDUINO )
 if ( EMSCRIPTEN )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( OgreRTShaderSystem ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src )
-  GUCEF_dependency_include_directories( Ogre ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip )
-  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../dependencies/Ogre/include )
-  GUCEF_dependency_include_directories( imgui ../../dependencies/imgui )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefASSETSTORE ../../platform/gucefASSETSTORE/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
@@ -697,11 +417,6 @@ if ( EMSCRIPTEN )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
-  GUCEF_dependency_include_directories( guidriverImGui ../../plugins/GUI/guidriverImGui/include )
-  GUCEF_dependency_include_directories( guidriverImGuiOgre ../../plugins/GUI/guidriverImGuiOgre/include )
-  GUCEF_dependency_include_directories( guidriverOgre ../../plugins/GUI/guidriverOgre/include )
-  GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
-  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../../tools/AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../../tools/AssetStoreConverterHook/include )
 endif( EMSCRIPTEN )
@@ -709,10 +424,6 @@ endif( EMSCRIPTEN )
 if ( EMSCRIPTEN32 )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( OgreRTShaderSystem ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src )
-  GUCEF_dependency_include_directories( Ogre ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip )
-  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../dependencies/Ogre/include )
-  GUCEF_dependency_include_directories( imgui ../../dependencies/imgui )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefASSETSTORE ../../platform/gucefASSETSTORE/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
@@ -734,11 +445,6 @@ if ( EMSCRIPTEN32 )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
-  GUCEF_dependency_include_directories( guidriverImGui ../../plugins/GUI/guidriverImGui/include )
-  GUCEF_dependency_include_directories( guidriverImGuiOgre ../../plugins/GUI/guidriverImGuiOgre/include )
-  GUCEF_dependency_include_directories( guidriverOgre ../../plugins/GUI/guidriverOgre/include )
-  GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
-  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../../tools/AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../../tools/AssetStoreConverterHook/include )
 endif( EMSCRIPTEN32 )
@@ -746,10 +452,6 @@ endif( EMSCRIPTEN32 )
 if ( EMSCRIPTEN64 )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( OgreRTShaderSystem ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src )
-  GUCEF_dependency_include_directories( Ogre ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip )
-  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../dependencies/Ogre/include )
-  GUCEF_dependency_include_directories( imgui ../../dependencies/imgui )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefASSETSTORE ../../platform/gucefASSETSTORE/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
@@ -771,11 +473,6 @@ if ( EMSCRIPTEN64 )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
-  GUCEF_dependency_include_directories( guidriverImGui ../../plugins/GUI/guidriverImGui/include )
-  GUCEF_dependency_include_directories( guidriverImGuiOgre ../../plugins/GUI/guidriverImGuiOgre/include )
-  GUCEF_dependency_include_directories( guidriverOgre ../../plugins/GUI/guidriverOgre/include )
-  GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
-  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../../tools/AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../../tools/AssetStoreConverterHook/include )
 endif( EMSCRIPTEN64 )
@@ -783,10 +480,6 @@ endif( EMSCRIPTEN64 )
 if ( GLX )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( OgreRTShaderSystem ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src )
-  GUCEF_dependency_include_directories( Ogre ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip )
-  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../dependencies/Ogre/include )
-  GUCEF_dependency_include_directories( imgui ../../dependencies/imgui )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefASSETSTORE ../../platform/gucefASSETSTORE/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
@@ -808,11 +501,6 @@ if ( GLX )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
-  GUCEF_dependency_include_directories( guidriverImGui ../../plugins/GUI/guidriverImGui/include )
-  GUCEF_dependency_include_directories( guidriverImGuiOgre ../../plugins/GUI/guidriverImGuiOgre/include )
-  GUCEF_dependency_include_directories( guidriverOgre ../../plugins/GUI/guidriverOgre/include )
-  GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
-  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../../tools/AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../../tools/AssetStoreConverterHook/include )
 endif( GLX )
@@ -820,10 +508,6 @@ endif( GLX )
 if ( GTK )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( OgreRTShaderSystem ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src )
-  GUCEF_dependency_include_directories( Ogre ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip )
-  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../dependencies/Ogre/include )
-  GUCEF_dependency_include_directories( imgui ../../dependencies/imgui )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefASSETSTORE ../../platform/gucefASSETSTORE/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
@@ -845,11 +529,6 @@ if ( GTK )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
-  GUCEF_dependency_include_directories( guidriverImGui ../../plugins/GUI/guidriverImGui/include )
-  GUCEF_dependency_include_directories( guidriverImGuiOgre ../../plugins/GUI/guidriverImGuiOgre/include )
-  GUCEF_dependency_include_directories( guidriverOgre ../../plugins/GUI/guidriverOgre/include )
-  GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
-  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../../tools/AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../../tools/AssetStoreConverterHook/include )
 endif( GTK )
@@ -857,10 +536,6 @@ endif( GTK )
 if ( IOS )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( OgreRTShaderSystem ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src )
-  GUCEF_dependency_include_directories( Ogre ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip )
-  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../dependencies/Ogre/include )
-  GUCEF_dependency_include_directories( imgui ../../dependencies/imgui )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefASSETSTORE ../../platform/gucefASSETSTORE/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
@@ -882,11 +557,6 @@ if ( IOS )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
-  GUCEF_dependency_include_directories( guidriverImGui ../../plugins/GUI/guidriverImGui/include )
-  GUCEF_dependency_include_directories( guidriverImGuiOgre ../../plugins/GUI/guidriverImGuiOgre/include )
-  GUCEF_dependency_include_directories( guidriverOgre ../../plugins/GUI/guidriverOgre/include )
-  GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
-  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../../tools/AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../../tools/AssetStoreConverterHook/include )
 endif( IOS )
@@ -894,10 +564,6 @@ endif( IOS )
 if ( IPHONE )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( OgreRTShaderSystem ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src )
-  GUCEF_dependency_include_directories( Ogre ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip )
-  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../dependencies/Ogre/include )
-  GUCEF_dependency_include_directories( imgui ../../dependencies/imgui )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefASSETSTORE ../../platform/gucefASSETSTORE/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
@@ -919,11 +585,6 @@ if ( IPHONE )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
-  GUCEF_dependency_include_directories( guidriverImGui ../../plugins/GUI/guidriverImGui/include )
-  GUCEF_dependency_include_directories( guidriverImGuiOgre ../../plugins/GUI/guidriverImGuiOgre/include )
-  GUCEF_dependency_include_directories( guidriverOgre ../../plugins/GUI/guidriverOgre/include )
-  GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
-  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../../tools/AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../../tools/AssetStoreConverterHook/include )
 endif( IPHONE )
@@ -931,10 +592,6 @@ endif( IPHONE )
 if ( IPHONEOS )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( OgreRTShaderSystem ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src )
-  GUCEF_dependency_include_directories( Ogre ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip )
-  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../dependencies/Ogre/include )
-  GUCEF_dependency_include_directories( imgui ../../dependencies/imgui )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefASSETSTORE ../../platform/gucefASSETSTORE/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
@@ -956,11 +613,6 @@ if ( IPHONEOS )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
-  GUCEF_dependency_include_directories( guidriverImGui ../../plugins/GUI/guidriverImGui/include )
-  GUCEF_dependency_include_directories( guidriverImGuiOgre ../../plugins/GUI/guidriverImGuiOgre/include )
-  GUCEF_dependency_include_directories( guidriverOgre ../../plugins/GUI/guidriverOgre/include )
-  GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
-  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../../tools/AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../../tools/AssetStoreConverterHook/include )
 endif( IPHONEOS )
@@ -968,10 +620,6 @@ endif( IPHONEOS )
 if ( LINUX )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( OgreRTShaderSystem ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src )
-  GUCEF_dependency_include_directories( Ogre ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip )
-  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../dependencies/Ogre/include )
-  GUCEF_dependency_include_directories( imgui ../../dependencies/imgui )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefASSETSTORE ../../platform/gucefASSETSTORE/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
@@ -993,11 +641,6 @@ if ( LINUX )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
-  GUCEF_dependency_include_directories( guidriverImGui ../../plugins/GUI/guidriverImGui/include )
-  GUCEF_dependency_include_directories( guidriverImGuiOgre ../../plugins/GUI/guidriverImGuiOgre/include )
-  GUCEF_dependency_include_directories( guidriverOgre ../../plugins/GUI/guidriverOgre/include )
-  GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
-  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../../tools/AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../../tools/AssetStoreConverterHook/include )
 endif( LINUX )
@@ -1005,12 +648,6 @@ endif( LINUX )
 if ( LINUX32 )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( OgrePaging ../../dependencies/Ogre/Components/Paging/include )
-  GUCEF_dependency_include_directories( OgreRTShaderSystem ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src )
-  GUCEF_dependency_include_directories( OgreTerrain ../../dependencies/Ogre/Components/Terrain/include ../../dependencies/Ogre/Components/Terrain/src )
-  GUCEF_dependency_include_directories( Ogre ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip )
-  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../dependencies/Ogre/include )
-  GUCEF_dependency_include_directories( imgui ../../dependencies/imgui )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefASSETSTORE ../../platform/gucefASSETSTORE/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
@@ -1032,11 +669,6 @@ if ( LINUX32 )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
-  GUCEF_dependency_include_directories( guidriverImGui ../../plugins/GUI/guidriverImGui/include )
-  GUCEF_dependency_include_directories( guidriverImGuiOgre ../../plugins/GUI/guidriverImGuiOgre/include )
-  GUCEF_dependency_include_directories( guidriverOgre ../../plugins/GUI/guidriverOgre/include )
-  GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
-  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../../tools/AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../../tools/AssetStoreConverterHook/include )
   GUCEF_dependency_include_directories( AssetWorkbenchLib ../../tools/AssetWorkbenchLib/include )
@@ -1046,12 +678,6 @@ endif( LINUX32 )
 if ( LINUX64 )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( OgrePaging ../../dependencies/Ogre/Components/Paging/include )
-  GUCEF_dependency_include_directories( OgreRTShaderSystem ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src )
-  GUCEF_dependency_include_directories( OgreTerrain ../../dependencies/Ogre/Components/Terrain/include ../../dependencies/Ogre/Components/Terrain/src )
-  GUCEF_dependency_include_directories( Ogre ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip )
-  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../dependencies/Ogre/include )
-  GUCEF_dependency_include_directories( imgui ../../dependencies/imgui )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefASSETSTORE ../../platform/gucefASSETSTORE/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
@@ -1073,11 +699,6 @@ if ( LINUX64 )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
-  GUCEF_dependency_include_directories( guidriverImGui ../../plugins/GUI/guidriverImGui/include )
-  GUCEF_dependency_include_directories( guidriverImGuiOgre ../../plugins/GUI/guidriverImGuiOgre/include )
-  GUCEF_dependency_include_directories( guidriverOgre ../../plugins/GUI/guidriverOgre/include )
-  GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
-  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../../tools/AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../../tools/AssetStoreConverterHook/include )
   GUCEF_dependency_include_directories( AssetWorkbenchLib ../../tools/AssetWorkbenchLib/include )
@@ -1087,10 +708,6 @@ endif( LINUX64 )
 if ( MAC )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( OgreRTShaderSystem ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src )
-  GUCEF_dependency_include_directories( Ogre ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip )
-  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../dependencies/Ogre/include )
-  GUCEF_dependency_include_directories( imgui ../../dependencies/imgui )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefASSETSTORE ../../platform/gucefASSETSTORE/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
@@ -1112,11 +729,6 @@ if ( MAC )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
-  GUCEF_dependency_include_directories( guidriverImGui ../../plugins/GUI/guidriverImGui/include )
-  GUCEF_dependency_include_directories( guidriverImGuiOgre ../../plugins/GUI/guidriverImGuiOgre/include )
-  GUCEF_dependency_include_directories( guidriverOgre ../../plugins/GUI/guidriverOgre/include )
-  GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
-  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../../tools/AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../../tools/AssetStoreConverterHook/include )
 endif( MAC )
@@ -1124,10 +736,6 @@ endif( MAC )
 if ( MACOS )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( OgreRTShaderSystem ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src )
-  GUCEF_dependency_include_directories( Ogre ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip )
-  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../dependencies/Ogre/include )
-  GUCEF_dependency_include_directories( imgui ../../dependencies/imgui )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefASSETSTORE ../../platform/gucefASSETSTORE/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
@@ -1149,11 +757,6 @@ if ( MACOS )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
-  GUCEF_dependency_include_directories( guidriverImGui ../../plugins/GUI/guidriverImGui/include )
-  GUCEF_dependency_include_directories( guidriverImGuiOgre ../../plugins/GUI/guidriverImGuiOgre/include )
-  GUCEF_dependency_include_directories( guidriverOgre ../../plugins/GUI/guidriverOgre/include )
-  GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
-  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../../tools/AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../../tools/AssetStoreConverterHook/include )
 endif( MACOS )
@@ -1161,10 +764,6 @@ endif( MACOS )
 if ( MACOSX )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( OgreRTShaderSystem ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src )
-  GUCEF_dependency_include_directories( Ogre ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip )
-  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../dependencies/Ogre/include )
-  GUCEF_dependency_include_directories( imgui ../../dependencies/imgui )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefASSETSTORE ../../platform/gucefASSETSTORE/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
@@ -1186,11 +785,6 @@ if ( MACOSX )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
-  GUCEF_dependency_include_directories( guidriverImGui ../../plugins/GUI/guidriverImGui/include )
-  GUCEF_dependency_include_directories( guidriverImGuiOgre ../../plugins/GUI/guidriverImGuiOgre/include )
-  GUCEF_dependency_include_directories( guidriverOgre ../../plugins/GUI/guidriverOgre/include )
-  GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
-  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../../tools/AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../../tools/AssetStoreConverterHook/include )
 endif( MACOSX )
@@ -1198,10 +792,6 @@ endif( MACOSX )
 if ( MSWIN )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( OgreRTShaderSystem ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src )
-  GUCEF_dependency_include_directories( Ogre ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip )
-  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../dependencies/Ogre/include )
-  GUCEF_dependency_include_directories( imgui ../../dependencies/imgui )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefASSETSTORE ../../platform/gucefASSETSTORE/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
@@ -1223,11 +813,6 @@ if ( MSWIN )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
-  GUCEF_dependency_include_directories( guidriverImGui ../../plugins/GUI/guidriverImGui/include )
-  GUCEF_dependency_include_directories( guidriverImGuiOgre ../../plugins/GUI/guidriverImGuiOgre/include )
-  GUCEF_dependency_include_directories( guidriverOgre ../../plugins/GUI/guidriverOgre/include )
-  GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
-  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../../tools/AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../../tools/AssetStoreConverterHook/include )
 endif( MSWIN )
@@ -1235,10 +820,6 @@ endif( MSWIN )
 if ( NACL )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( OgreRTShaderSystem ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src )
-  GUCEF_dependency_include_directories( Ogre ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip )
-  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../dependencies/Ogre/include )
-  GUCEF_dependency_include_directories( imgui ../../dependencies/imgui )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefASSETSTORE ../../platform/gucefASSETSTORE/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
@@ -1260,11 +841,6 @@ if ( NACL )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
-  GUCEF_dependency_include_directories( guidriverImGui ../../plugins/GUI/guidriverImGui/include )
-  GUCEF_dependency_include_directories( guidriverImGuiOgre ../../plugins/GUI/guidriverImGuiOgre/include )
-  GUCEF_dependency_include_directories( guidriverOgre ../../plugins/GUI/guidriverOgre/include )
-  GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
-  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../../tools/AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../../tools/AssetStoreConverterHook/include )
 endif( NACL )
@@ -1272,10 +848,6 @@ endif( NACL )
 if ( OSX )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( OgreRTShaderSystem ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src )
-  GUCEF_dependency_include_directories( Ogre ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip )
-  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../dependencies/Ogre/include )
-  GUCEF_dependency_include_directories( imgui ../../dependencies/imgui )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefASSETSTORE ../../platform/gucefASSETSTORE/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
@@ -1297,11 +869,6 @@ if ( OSX )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
-  GUCEF_dependency_include_directories( guidriverImGui ../../plugins/GUI/guidriverImGui/include )
-  GUCEF_dependency_include_directories( guidriverImGuiOgre ../../plugins/GUI/guidriverImGuiOgre/include )
-  GUCEF_dependency_include_directories( guidriverOgre ../../plugins/GUI/guidriverOgre/include )
-  GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
-  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../../tools/AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../../tools/AssetStoreConverterHook/include )
 endif( OSX )
@@ -1309,10 +876,6 @@ endif( OSX )
 if ( POSIX )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( OgreRTShaderSystem ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src )
-  GUCEF_dependency_include_directories( Ogre ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip )
-  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../dependencies/Ogre/include )
-  GUCEF_dependency_include_directories( imgui ../../dependencies/imgui )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefASSETSTORE ../../platform/gucefASSETSTORE/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
@@ -1334,11 +897,6 @@ if ( POSIX )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
-  GUCEF_dependency_include_directories( guidriverImGui ../../plugins/GUI/guidriverImGui/include )
-  GUCEF_dependency_include_directories( guidriverImGuiOgre ../../plugins/GUI/guidriverImGuiOgre/include )
-  GUCEF_dependency_include_directories( guidriverOgre ../../plugins/GUI/guidriverOgre/include )
-  GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
-  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../../tools/AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../../tools/AssetStoreConverterHook/include )
 endif( POSIX )
@@ -1346,10 +904,6 @@ endif( POSIX )
 if ( SDL )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( OgreRTShaderSystem ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src )
-  GUCEF_dependency_include_directories( Ogre ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip )
-  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../dependencies/Ogre/include )
-  GUCEF_dependency_include_directories( imgui ../../dependencies/imgui )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefASSETSTORE ../../platform/gucefASSETSTORE/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
@@ -1371,11 +925,6 @@ if ( SDL )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
-  GUCEF_dependency_include_directories( guidriverImGui ../../plugins/GUI/guidriverImGui/include )
-  GUCEF_dependency_include_directories( guidriverImGuiOgre ../../plugins/GUI/guidriverImGuiOgre/include )
-  GUCEF_dependency_include_directories( guidriverOgre ../../plugins/GUI/guidriverOgre/include )
-  GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
-  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../../tools/AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../../tools/AssetStoreConverterHook/include )
 endif( SDL )
@@ -1383,10 +932,6 @@ endif( SDL )
 if ( SYMBIAN )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( OgreRTShaderSystem ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src )
-  GUCEF_dependency_include_directories( Ogre ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip )
-  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../dependencies/Ogre/include )
-  GUCEF_dependency_include_directories( imgui ../../dependencies/imgui )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefASSETSTORE ../../platform/gucefASSETSTORE/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
@@ -1408,11 +953,6 @@ if ( SYMBIAN )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
-  GUCEF_dependency_include_directories( guidriverImGui ../../plugins/GUI/guidriverImGui/include )
-  GUCEF_dependency_include_directories( guidriverImGuiOgre ../../plugins/GUI/guidriverImGuiOgre/include )
-  GUCEF_dependency_include_directories( guidriverOgre ../../plugins/GUI/guidriverOgre/include )
-  GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
-  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../../tools/AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../../tools/AssetStoreConverterHook/include )
 endif( SYMBIAN )
@@ -1420,10 +960,6 @@ endif( SYMBIAN )
 if ( UNIX )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( OgreRTShaderSystem ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src )
-  GUCEF_dependency_include_directories( Ogre ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip )
-  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../dependencies/Ogre/include )
-  GUCEF_dependency_include_directories( imgui ../../dependencies/imgui )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefASSETSTORE ../../platform/gucefASSETSTORE/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
@@ -1445,11 +981,6 @@ if ( UNIX )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
-  GUCEF_dependency_include_directories( guidriverImGui ../../plugins/GUI/guidriverImGui/include )
-  GUCEF_dependency_include_directories( guidriverImGuiOgre ../../plugins/GUI/guidriverImGuiOgre/include )
-  GUCEF_dependency_include_directories( guidriverOgre ../../plugins/GUI/guidriverOgre/include )
-  GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
-  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../../tools/AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../../tools/AssetStoreConverterHook/include )
 endif( UNIX )
@@ -1457,12 +988,6 @@ endif( UNIX )
 if ( WIN32 )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( OgrePaging ../../dependencies/Ogre/Components/Paging/include )
-  GUCEF_dependency_include_directories( OgreRTShaderSystem ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src )
-  GUCEF_dependency_include_directories( OgreTerrain ../../dependencies/Ogre/Components/Terrain/include ../../dependencies/Ogre/Components/Terrain/src )
-  GUCEF_dependency_include_directories( Ogre ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip )
-  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../dependencies/Ogre/include )
-  GUCEF_dependency_include_directories( imgui ../../dependencies/imgui )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefASSETSTORE ../../platform/gucefASSETSTORE/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
@@ -1484,11 +1009,6 @@ if ( WIN32 )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include ../../platform/gucefWEB/include/mswin )
-  GUCEF_dependency_include_directories( guidriverImGui ../../plugins/GUI/guidriverImGui/include )
-  GUCEF_dependency_include_directories( guidriverImGuiOgre ../../plugins/GUI/guidriverImGuiOgre/include )
-  GUCEF_dependency_include_directories( guidriverOgre ../../plugins/GUI/guidriverOgre/include )
-  GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
-  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../../tools/AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../../tools/AssetStoreConverterHook/include )
   GUCEF_dependency_include_directories( AssetWorkbenchLib ../../tools/AssetWorkbenchLib/include )
@@ -1498,12 +1018,6 @@ endif( WIN32 )
 if ( WIN64 )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( OgrePaging ../../dependencies/Ogre/Components/Paging/include )
-  GUCEF_dependency_include_directories( OgreRTShaderSystem ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src )
-  GUCEF_dependency_include_directories( OgreTerrain ../../dependencies/Ogre/Components/Terrain/include ../../dependencies/Ogre/Components/Terrain/src )
-  GUCEF_dependency_include_directories( Ogre ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip )
-  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../dependencies/Ogre/include )
-  GUCEF_dependency_include_directories( imgui ../../dependencies/imgui )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefASSETSTORE ../../platform/gucefASSETSTORE/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
@@ -1525,11 +1039,6 @@ if ( WIN64 )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include ../../platform/gucefWEB/include/mswin )
-  GUCEF_dependency_include_directories( guidriverImGui ../../plugins/GUI/guidriverImGui/include )
-  GUCEF_dependency_include_directories( guidriverImGuiOgre ../../plugins/GUI/guidriverImGuiOgre/include )
-  GUCEF_dependency_include_directories( guidriverOgre ../../plugins/GUI/guidriverOgre/include )
-  GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
-  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../../tools/AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../../tools/AssetStoreConverterHook/include )
   GUCEF_dependency_include_directories( AssetWorkbenchLib ../../tools/AssetWorkbenchLib/include )
@@ -1539,10 +1048,6 @@ endif( WIN64 )
 if ( WINDOWS )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
-  GUCEF_dependency_include_directories( OgreRTShaderSystem ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src )
-  GUCEF_dependency_include_directories( Ogre ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip )
-  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../dependencies/Ogre/include )
-  GUCEF_dependency_include_directories( imgui ../../dependencies/imgui )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefASSETSTORE ../../platform/gucefASSETSTORE/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
@@ -1564,27 +1069,22 @@ if ( WINDOWS )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
-  GUCEF_dependency_include_directories( guidriverImGui ../../plugins/GUI/guidriverImGui/include )
-  GUCEF_dependency_include_directories( guidriverImGuiOgre ../../plugins/GUI/guidriverImGuiOgre/include )
-  GUCEF_dependency_include_directories( guidriverOgre ../../plugins/GUI/guidriverOgre/include )
-  GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
-  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../../tools/AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../../tools/AssetStoreConverterHook/include )
 endif( WINDOWS )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build
 if ( LINUX32 )
-  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES Ogre.CommonInclude gucefTestHeaders pluginglueOGRECOMMON )
+  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES gucefTestHeaders )
 endif( LINUX32 )
 if ( LINUX64 )
-  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES Ogre.CommonInclude gucefTestHeaders pluginglueOGRECOMMON )
+  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES gucefTestHeaders )
 endif( LINUX64 )
 if ( WIN32 )
-  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES Ogre.CommonInclude gucefTestHeaders pluginglueOGRECOMMON )
+  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES gucefTestHeaders )
 endif( WIN32 )
 if ( WIN64 )
-  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES Ogre.CommonInclude gucefTestHeaders pluginglueOGRECOMMON )
+  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES gucefTestHeaders )
 endif( WIN64 )
 
 

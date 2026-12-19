@@ -50,10 +50,10 @@
 #define GUCEF_GEOMETRY_CDEBUGDRAWLIST_H
 #endif /* GUCEF_GEOMETRY_CDEBUGDRAWLIST_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_COGREDEBUGDRAWRENDERER_H
-#include "pluginglueOGRE_COgreDebugDrawRenderer.h"
-#define GUCEF_PLUGINGLUE_OGRE_COGREDEBUGDRAWRENDERER_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_COGREDEBUGDRAWRENDERER_H ? */
+#ifndef ASSETWORKBENCHLIB_CSTAGEDEBUGOVERLAYHOLDER_H
+#include "AssetWorkbenchLib_CStageDebugOverlayHolder.h"
+#define ASSETWORKBENCHLIB_CSTAGEDEBUGOVERLAYHOLDER_H
+#endif /* ASSETWORKBENCHLIB_CSTAGEDEBUGOVERLAYHOLDER_H ? */
 
 #ifndef ASSETWORKBENCHLIB_MACROS_H
 #include "AssetWorkbenchLib_macros.h"
@@ -113,7 +113,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CSocketEditorForm : public GUI::CFormEx
     /** Every pulse: draws the gizmos when they changed, and shows the sockets that cannot be bound */
     void Update( void );
 
-    /** Shows or hides the gizmos in the 3D view (hidden while the mode is not shown); hiding frees the Ogre objects */
+    /** Shows or hides the gizmos in the 3D view (hidden while the mode is not shown); hiding frees the engine objects */
     void SetGizmosVisible( bool visible );
 
     bool AreGizmosVisible( void ) const;
@@ -203,10 +203,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CSocketEditorForm : public GUI::CFormEx
     GUI::CPropertyInspectorForm* m_inspector;
     ANIMATION::CSocketSet m_set;
     CORE::CString m_modelPath;                  /**< the model the set was read for */
-    const void* m_modelEntity;                  /**< the entity of the model view then */
+    UInt32 m_modelLoadSerial;                   /**< the load serial of the model view then */
     CORE::CString m_problems;
     GEOMETRY::CDebugDrawList m_list;
-    PLUGINGLUE::OGRE::COgreDebugDrawRenderer m_renderer;
+    CStageDebugOverlayHolder m_overlay;         /**< draws the gizmos in the world of the stage */
     GUCEF::vector< Float32 > m_signature;       /**< what the gizmos drew last */
     Int32 m_selected;
     bool m_modified;

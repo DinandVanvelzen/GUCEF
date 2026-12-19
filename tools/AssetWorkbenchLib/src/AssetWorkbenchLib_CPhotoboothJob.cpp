@@ -143,7 +143,7 @@ CPhotoboothJob::RegisterEvents( void )
 
 /*-------------------------------------------------------------------------*/
 
-CPhotoboothJob::CPhotoboothJob( CWorkbenchStage& stage, GUI::TWindowContextPtr window, CIWorkbenchStageBackend& backend, GUI::CActivityService* activity )
+CPhotoboothJob::CPhotoboothJob( CIWorkbenchStage& stage, GUI::TWindowContextPtr window, CIWorkbenchStageBackend& backend, GUI::CActivityService* activity )
     : CORE::CObservingNotifier()
     , m_capture( stage, window, backend )
     , m_activity( activity )

@@ -70,6 +70,8 @@ namespace ASSETWORKBENCH {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+class CModelView;
+
 /** The engine half of a material preview in a stage (the engine half of CMaterialView) */
 class ASSETWORKBENCHLIB_PUBLIC_CPP CIStageMaterialPreview : public CIStageObject
 {
@@ -91,6 +93,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CIStageMaterialPreview : public CIStageObject
     virtual bool ShowScript( const CORE::CString& group, const CORE::CString& scriptName, EStagePrimitive primitive, CORE::CString::StringVector& materialNames ) = 0;
 
     virtual void Clear( void ) = 0;
+
+    /** The preview shape as a model of the stage: the shell frames it and updates it like a model */
+    virtual CModelView& GetModelView( void ) = 0;
 
     virtual void WriteInspectorData( CORE::CDataNode& root ) const = 0;
 

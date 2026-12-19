@@ -75,7 +75,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CMaterialView
         SHAPE_COUNT
     };
 
-    explicit CMaterialView( CWorkbenchStage& stage );
+    explicit CMaterialView( CIWorkbenchStage& stage );
 
     ~CMaterialView();
 
@@ -95,8 +95,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CMaterialView
     static const char* GetShapeName( EShape shape );
 
     /**
-     *  The preview shape as a model of the stage: the shell frames it and updates it like a model. Only for a stage of the Ogre 1.x
-     *  line, which is what the constructor takes; the callers switch to GetPreviewObject() when the models are neutral
+     *  The preview shape as a model of the stage: the shell frames it and updates it like a model
      */
     CModelView& GetPreview( void );
 

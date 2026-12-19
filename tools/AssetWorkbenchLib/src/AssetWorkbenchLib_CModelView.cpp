@@ -45,10 +45,10 @@
 #define GUCEF_GUI_CPROPERTYROWDESCRIPTOR_H
 #endif /* GUCEF_GUI_CPROPERTYROWDESCRIPTOR_H ? */
 
-#ifndef ASSETWORKBENCHLIB_CWORKBENCHSTAGE_H
-#include "AssetWorkbenchLib_CWorkbenchStage.h"
-#define ASSETWORKBENCHLIB_CWORKBENCHSTAGE_H
-#endif /* ASSETWORKBENCHLIB_CWORKBENCHSTAGE_H ? */
+#ifndef ASSETWORKBENCHLIB_CIWORKBENCHSTAGE_H
+#include "AssetWorkbenchLib_CIWorkbenchStage.h"
+#define ASSETWORKBENCHLIB_CIWORKBENCHSTAGE_H
+#endif /* ASSETWORKBENCHLIB_CIWORKBENCHSTAGE_H ? */
 
 #ifndef ASSETWORKBENCHLIB_CSTAGELINEBUILDER_H
 #include "AssetWorkbenchLib_CStageLineBuilder.h"
@@ -59,11 +59,6 @@
 #include "AssetWorkbenchLib_CMeshInspector.h"
 #define ASSETWORKBENCHLIB_CMESHINSPECTOR_H
 #endif /* ASSETWORKBENCHLIB_CMESHINSPECTOR_H ? */
-
-#ifndef ASSETWORKBENCHLIB_COGRESTAGEMODEL_H
-#include "AssetWorkbenchLib_COgreStageModel.h"
-#define ASSETWORKBENCHLIB_COGRESTAGEMODEL_H
-#endif /* ASSETWORKBENCHLIB_COGRESTAGEMODEL_H ? */
 
 #ifndef ASSETWORKBENCHLIB_CSCENEVIEW_H
 #include "AssetWorkbenchLib_CSceneView.h"
@@ -192,10 +187,10 @@ Placed( const GEOMETRY::CTAxisAlignedBox3D< Float32 >& box, const MATH::CTQuater
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-CModelView::CModelView( CWorkbenchStage& stage )
+CModelView::CModelView( CIWorkbenchStage& stage )
     : m_stage( stage )
     , m_model( stage.CreateModel() )
-    , m_ogreModel( COgreStageModel::From( m_model ) )
+    , m_loadSerial( 0 )
     , m_meshName()
     , m_groupName()
     , m_statistics()
@@ -210,7 +205,6 @@ CModelView::CModelView( CWorkbenchStage& stage )
     , m_selectedClip( -1 )
     , m_clips()
     , m_animator()
-    , m_morph()
     , m_morphClips( false )
     , m_morphDriven( false )
     , m_morphNames()
@@ -239,7 +233,6 @@ CModelView::~CModelView()
     m_model->ReleaseHeld();
     m_stage.DestroyObject( m_model );
     m_model = GUCEF_NULL;
-    m_ogreModel = GUCEF_NULL;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -269,19 +262,20 @@ CModelView::LoadMesh( const CORE::CString& groupName, const CORE::CString& meshN
     }
 
     m_meshName = meshName;
+    ++m_loadSerial;
     m_groupName = groupName;
     m_model->GetStatistics( m_statistics );
     m_subMeshVisible.assign( m_model->GetSubMeshCount(), true );
     ReadGeometry();
     ApplyPresentation();
     CollectClips();
-    if ( m_ogreModel->HasSkeleton() )
+    if ( m_model->HasSkeleton() )
     {
         const MATH::CTVector3D< Float32 > halfSize = IsUsable( m_geometryBounds ) ? MATH::CTVector3D< Float32 >( ( m_geometryBounds.max.x - m_geometryBounds.min.x ) * 0.5f,
                                                                                                                    ( m_geometryBounds.max.y - m_geometryBounds.min.y ) * 0.5f,
                                                                                                                    ( m_geometryBounds.max.z - m_geometryBounds.min.z ) * 0.5f )
                                                                                 : MATH::CTVector3D< Float32 >( 1.0f, 1.0f, 1.0f );
-        m_skeleton.Attach( m_ogreModel->GetEntity(), halfSize.GetLength() );
+        m_skeleton.Attach( *m_model, halfSize.GetLength() );
         m_skeleton.SetVisible( m_skeletonVisible );
     }
     m_forcedLod = -1;
@@ -366,13 +360,13 @@ void
 CModelView::Unload( void )
 {GUCEF_TRACE;
 
-    if ( COgreStageModel::IsEngineAvailable() && m_stage.IsInitialized() )
+    if ( m_model->IsEngineUp() && m_stage.IsInitialized() )
     {
         ClearLines();
-        m_ogreModel->DetachWeightDisplay();
+        m_model->DetachWeightDisplay();
         m_skeleton.Detach();
         m_animator.Detach();
-        m_morph.Detach();
+        m_model->GetMorphWeights().Detach();
     }
     m_model->Unload();
     m_meshName.Clear();
@@ -419,11 +413,11 @@ CModelView::GetStageModel( void ) const
 
 /*-------------------------------------------------------------------------*/
 
-Ogre::Entity*
-CModelView::GetEntity( void ) const
+UInt32
+CModelView::GetLoadSerial( void ) const
 {GUCEF_TRACE;
 
-    return m_ogreModel->GetEntity();
+    return m_loadSerial;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -517,7 +511,7 @@ CModelView::SetDisplayMode( EDisplayMode mode )
     }
     const bool weights = IsWeightDisplayMode( mode );
     if ( weights )
-        m_ogreModel->SetDominantBoneColours( DISPLAYMODE_DOMINANT_BONE == mode );
+        m_model->SetDominantBoneColours( DISPLAYMODE_DOMINANT_BONE == mode );
     CORE::CString problem;
     if ( !m_model->SetDisplayMode( stageMode, problem ) )
     {
@@ -1006,15 +1000,15 @@ CModelView::CollectClips( void )
     if ( !m_model->IsLoaded() )
         return;
     // the poses of the mesh are the morph targets; the weights follow the clip that plays
-    m_morph.Attach( m_ogreModel->GetEntity() );
-    if ( !m_ogreModel->HasSkeleton() )
+    m_model->GetMorphWeights().Attach();
+    if ( !m_model->HasSkeleton() )
     {
         CollectMorphClips();
         return;
     }
     // the animation plays through gucefANIMATION: the clips of the skeleton, procedural motion, graphs and retargeted clips
     CORE::CString problem;
-    if ( !m_animator.IsAttached() && !m_animator.Attach( m_ogreModel->GetEntity(), problem ) )
+    if ( !m_animator.IsAttached() && !m_animator.Attach( *m_model, problem ) )
     {
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CModelView: The skeleton of " << m_meshName << " cannot be animated: " << problem );
         return;
@@ -1030,16 +1024,14 @@ CModelView::CollectMorphClips( void )
 
     m_clips.clear();
     m_morphClips = false;
-    if ( !m_model->IsLoaded() || !m_morph.IsAttached() )
+    if ( !m_model->IsLoaded() || !m_model->GetMorphWeights().IsAttached() )
         return;
     // the pose animations of the mesh: the animation the applier made for itself is not one of them
     CORE::CString::StringVector names;
     GUCEF::vector< UInt32 > lengths;
-    m_ogreModel->GetPoseAnimations( names, lengths );
+    m_model->GetMorphWeights().GetPoseAnimations( names, lengths );
     for ( size_t a=0; a<names.size(); ++a )
     {
-        if ( names[ a ] == ANIMPLUGINOGRE::COgreMorphWeightApplier::ManualAnimationName )
-            continue;
         SClip clip;
         clip.name = names[ a ];
         clip.lengthInMs = lengths[ a ];
@@ -1167,12 +1159,12 @@ void
 CModelView::ShowClipMorphWeights( UInt32 timeInMs )
 {GUCEF_TRACE;
 
-    if ( !m_morph.IsAttached() )
+    if ( !m_model->GetMorphWeights().IsAttached() )
         return;
     if ( m_morphClips )
     {
         // the selected pose animation of the mesh at the time
-        if ( m_selectedClip >= 0 && m_selectedClip < (Int32) m_clips.size() && m_morph.SampleMeshAnimation( m_clips[ m_selectedClip ].name, 0.001f * (Float32) timeInMs ) )
+        if ( m_selectedClip >= 0 && m_selectedClip < (Int32) m_clips.size() && m_model->GetMorphWeights().SampleMeshAnimation( m_clips[ m_selectedClip ].name, 0.001f * (Float32) timeInMs ) )
         {
             m_morphDriven = true;
             ShowMorphWeights();
@@ -1185,13 +1177,13 @@ CModelView::ShowClipMorphWeights( UInt32 timeInMs )
     // the scalar tracks of the clip of an asset that plays on the skeleton; weights it does not name are 0
     if ( m_animator.IsAttached() && m_animator.GetMorphWeights( m_morphNames, m_morphValues ) )
     {
-        for ( UInt32 w=0; w<m_morph.GetWeightCount(); ++w )
-            m_morph.SetWeight( w, 0.0f );
+        for ( UInt32 w=0; w<m_model->GetMorphWeights().GetWeightCount(); ++w )
+            m_model->GetMorphWeights().SetWeight( w, 0.0f );
         for ( size_t n=0; n<m_morphNames.size(); ++n )
         {
-            const Int32 weight = m_morph.FindWeight( m_morphNames[ n ] );
+            const Int32 weight = m_model->GetMorphWeights().FindWeight( m_morphNames[ n ] );
             if ( weight >= 0 )
-                m_morph.SetWeight( (UInt32) weight, m_morphValues[ n ] );
+                m_model->GetMorphWeights().SetWeight( (UInt32) weight, m_morphValues[ n ] );
         }
         m_morphDriven = true;
         ShowMorphWeights();
@@ -1207,17 +1199,17 @@ void
 CModelView::ShowMorphWeights( void )
 {GUCEF_TRACE;
 
-    m_morph.Apply();
+    m_model->GetMorphWeights().Apply();
     m_stage.MarkDirty();
 }
 
 /*-------------------------------------------------------------------------*/
 
-const ANIMPLUGINOGRE::COgreMorphWeightApplier&
+const CIStageMorphWeights&
 CModelView::GetMorphApplier( void ) const
 {GUCEF_TRACE;
 
-    return m_morph;
+    return m_model->GetMorphWeights();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1226,7 +1218,7 @@ bool
 CModelView::HasMorphWeights( void ) const
 {GUCEF_TRACE;
 
-    return m_morph.IsAttached() && m_morph.GetWeightCount() > 0;
+    return m_model->GetMorphWeights().IsAttached() && m_model->GetMorphWeights().GetWeightCount() > 0;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1244,7 +1236,7 @@ bool
 CModelView::IsMorphClipActive( void ) const
 {GUCEF_TRACE;
 
-    return m_morph.IsAttached() && m_morphDriven;
+    return m_model->GetMorphWeights().IsAttached() && m_morphDriven;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1253,7 +1245,7 @@ Float32
 CModelView::GetMorphWeight( UInt32 index ) const
 {GUCEF_TRACE;
 
-    return m_morph.GetWeight( index );
+    return m_model->GetMorphWeights().GetWeight( index );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1262,7 +1254,7 @@ bool
 CModelView::SetMorphWeight( UInt32 index, Float32 weight )
 {GUCEF_TRACE;
 
-    if ( !m_morph.IsAttached() || !m_morph.SetWeight( index, weight ) )
+    if ( !m_model->GetMorphWeights().IsAttached() || !m_model->GetMorphWeights().SetWeight( index, weight ) )
         return false;
     ShowMorphWeights();
     return true;
@@ -1274,7 +1266,7 @@ bool
 CModelView::SetMorphWeight( const CORE::CString& name, Float32 weight )
 {GUCEF_TRACE;
 
-    const Int32 index = m_morph.FindWeight( name );
+    const Int32 index = m_model->GetMorphWeights().FindWeight( name );
     return index >= 0 && SetMorphWeight( (UInt32) index, weight );
 }
 
@@ -1285,10 +1277,10 @@ CModelView::ResetMorphWeights( void )
 {GUCEF_TRACE;
 
     m_morphDriven = false;
-    if ( !m_morph.IsAttached() )
+    if ( !m_model->GetMorphWeights().IsAttached() )
         return;
-    for ( UInt32 w=0; w<m_morph.GetWeightCount(); ++w )
-        m_morph.SetWeight( w, 0.0f );
+    for ( UInt32 w=0; w<m_model->GetMorphWeights().GetWeightCount(); ++w )
+        m_model->GetMorphWeights().SetWeight( w, 0.0f );
     ShowMorphWeights();
 }
 
@@ -1330,9 +1322,9 @@ bool
 CModelView::EnsureWeightDisplay( CORE::CString& problem )
 {GUCEF_TRACE;
 
-    if ( m_ogreModel->GetWeightDisplay().IsAttached() )
+    if ( m_model->GetWeightDisplay().IsAttached() )
         return true;
-    if ( !m_ogreModel->EnsureWeightDisplay( problem ) )
+    if ( !m_model->EnsureWeightDisplay( problem ) )
         return false;
     UpdateWeightDisplay();
     return true;
@@ -1340,20 +1332,20 @@ CModelView::EnsureWeightDisplay( CORE::CString& problem )
 
 /*-------------------------------------------------------------------------*/
 
-COgreSkinWeightDisplay&
+CIStageSkinWeightDisplay&
 CModelView::GetWeightDisplay( void )
 {GUCEF_TRACE;
 
-    return m_ogreModel->GetWeightDisplay();
+    return m_model->GetWeightDisplay();
 }
 
 /*-------------------------------------------------------------------------*/
 
-const COgreSkinWeightDisplay&
+const CIStageSkinWeightDisplay&
 CModelView::GetWeightDisplay( void ) const
 {GUCEF_TRACE;
 
-    return m_ogreModel->GetWeightDisplay();
+    return m_model->GetWeightDisplay();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1383,7 +1375,7 @@ void
 CModelView::UpdateWeightDisplay( void )
 {GUCEF_TRACE;
 
-    COgreSkinWeightDisplay& weights = m_ogreModel->GetWeightDisplay();
+    CIStageSkinWeightDisplay& weights = m_model->GetWeightDisplay();
     if ( !weights.IsAttached() )
         return;
     const CORE::CString::StringVector& names = GetHeatBones();

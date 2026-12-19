@@ -23,7 +23,6 @@
 //-------------------------------------------------------------------------*/
 
 #include <math.h>
-#include <Ogre.h>
 
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
@@ -1198,7 +1197,7 @@ CWorkbenchRigTool::RunPoseTest( CWorkbenchAutomation& automation, const CORE::CD
         const CModelView::EDisplayMode displayMode = view.GetDisplayMode();
         if ( CModelView::IsWeightDisplayMode( displayMode ) )
             view.SetDisplayMode( CModelView::DISPLAYMODE_SHADED );
-        Ogre::Entity* entity = view.GetEntity();
+        const bool hasSkeleton = view.IsLoaded() && !view.GetStageModel().GetSkeletonDefinition().IsNULL();
         CORE::CString::StringVector names;
         GetStringListArgument( arguments, "views", names );
         if ( names.empty() )
@@ -1218,13 +1217,13 @@ CWorkbenchRigTool::RunPoseTest( CWorkbenchAutomation& automation, const CORE::CD
         CWorkbenchSessionTool* pictures = static_cast< CWorkbenchSessionTool* >( m_runtime->GetTool( "view_capture" ).GetPointerAlways() );
         CRigPoseTester tester;
         CORE::CString pictureProblem;
-        for ( UInt32 s=1; s<=steps && GUCEF_NULL != entity && GUCEF_NULL != pictures && pictureProblem.IsNULLOrEmpty(); ++s )
+        for ( UInt32 s=1; s<=steps && hasSkeleton && GUCEF_NULL != pictures && pictureProblem.IsNULLOrEmpty(); ++s )
         {
             CRigPoseTester::SSettings settings;
             settings.wholeChain = wholeChain;
             settings.bendDegrees = (Float32) ( bend * s / steps );
             settings.twistDegrees = (Float32) ( twist * s / steps );
-            if ( !tester.Apply( *entity, joint, settings, pictureProblem ) )
+            if ( !tester.Apply( view.GetStageModel(), joint, settings, pictureProblem ) )
                 break;
             if ( shell.GetModelView().GetSkeletonOverlay().IsAttached() )
                 shell.GetModelView().GetSkeletonOverlay().Refresh();
@@ -1233,14 +1232,14 @@ CWorkbenchRigTool::RunPoseTest( CWorkbenchAutomation& automation, const CORE::CD
             if ( CWorkbenchSessionTool::CaptureSheet( automation, names, angles, size, true, sheet, views, pictureProblem ) )
                 pictures->AddPicture( sheet, call, result, tags, pictureProblem );
         }
-        tester.Reset( entity );
+        tester.Reset( hasSkeleton ? &view.GetStageModel() : GUCEF_NULL );
         view.SetDisplayMode( displayMode );
         if ( shell.GetModelView().GetSkeletonOverlay().IsAttached() )
             shell.GetModelView().GetSkeletonOverlay().Refresh();
         shell.GetStage().MarkDirty();
         document.SetAttribute( "picturesWithheld", false );
         document.SetAttribute( "pictures", (UInt32) tags.size() );
-        SetTextOrNull( document, "pictureProblem", GUCEF_NULL == entity ? CORE::CString( "No model is shown" ) : pictureProblem );
+        SetTextOrNull( document, "pictureProblem", !hasSkeleton ? CORE::CString( "No model is shown" ) : pictureProblem );
     }
     SetStructured( result, document );
     return STEP_DONE;

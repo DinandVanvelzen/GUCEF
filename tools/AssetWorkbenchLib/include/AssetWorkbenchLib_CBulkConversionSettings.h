@@ -77,6 +77,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CBulkConversionSettings : public CORE::CIData
     static const CORE::CString ScopeGroup;          /**< "group" */
     static const CORE::CString ScopeSavedSearch;    /**< "savedSearch" */
     static const CORE::CString OgreTargetName;      /**< "gucef-ogre3d": the cooker of the runtime files of Ogre; the store keeps its output below gucef-ogre3d/<file>/<profile> */
+    static const CORE::CString OgreNextTargetName;  /**< "gucef-ogrenext": the cooker of the runtime files of OgreNext; the store keeps its output below gucef-ogrenext/<file>/<profile> */
 
     CORE::CString name;                         /**< the name of the template; empty for settings that are not kept */
     CORE::CString scopeKind;                    /**< one of the Scope... names */
@@ -87,6 +88,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CBulkConversionSettings : public CORE::CIData
     CORE::CString::StringVector assets;         /**< pack relative paths of the assets (selection, group) */
     bool intermediate;                          /**< the intermediate glTF and its sidecar (always made by a convert run) */
     bool ogreRuntime;                           /**< the runtime files of Ogre (gucef-ogre3d) */
+    bool ogrenextRuntime;                       /**< the runtime files of OgreNext (gucef-ogrenext); off by default, the target is enabled in the target table of the store first. Whatever the cook target of the main window is, either or both runtime files can be asked for */
     CORE::CString cookProfile;                  /**< a cook profile of the pack; empty for all of its profiles */
     bool force;                                 /**< convert again, also what is up to date (reimport) */
     bool validateOnly;

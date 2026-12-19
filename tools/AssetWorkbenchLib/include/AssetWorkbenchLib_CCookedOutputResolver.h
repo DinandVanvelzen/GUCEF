@@ -98,6 +98,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CCookedOutputResolver
     struct ASSETWORKBENCHLIB_PUBLIC_CPP SOptions
     {
         CORE::CString profile;      /**< the cook profile whose files are wanted: "desktop" */
+        CORE::CString cookTarget;   /**< the cook target whose files are wanted: "ogre" (the target of the window the answer is for) */
+        CORE::CString cookedArea;   /**< the area of the cook target in a location: empty takes the area of the enabled target from the target table of the store */
         SOptions( void );
     };
 
@@ -113,6 +115,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CCookedOutputResolver
         CORE::CString intermediateFolder;       /**< the VFS folder of the intermediate files of the pack */
         CORE::CString cookedFolder;             /**< the VFS folder of the cooked area of the pack (the folders of the profiles are below it) */
         CORE::CString profile;
+        CORE::CString cookTarget;               /**< the cook target the output was looked for */
+        CORE::CString cookedArea;               /**< the area of that target in the location ("gucef-ogre3d"); empty when the target is not enabled */
         CORE::CString cacheKey;                 /**< the key of the entry */
         CORE::CString mainFile;                 /**< the VFS path of the cooked file to show: the scene of the asset, else the mesh that no other cooked file refers to */
         CORE::CString sidecarFile;              /**< the VFS path of the conversion sidecar (the hints of a character are in it), empty when there is none */
@@ -160,8 +164,23 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CCookedOutputResolver
      */
     static bool SplitStorePath( const CORE::CString& vfsPath, CORE::CString& locationRoot, CORE::CString& packFolder, CORE::CString& relative );
 
-    /** The label for the inspector and the report: "cooked Ogre v1 output (gucef-ogre3d)" for a current output */
+    /** The label for the inspector and the report: "cooked Ogre v1 output (gucef-ogre3d)" for a current output of the default target */
     static CORE::CString GetCookedLabel( void );
+
+    /** The area the target table names for the target, enabled or not ("gucef-ogrenext" for "ogrenext"); the name of the target when the table has no row for it */
+    static CORE::CString GetKnownArea( const CORE::CString& cookTarget );
+
+    /** The label for the cook target of a window: "cooked <target label> output (<area>)" */
+    static CORE::CString GetCookedLabel( const CORE::CString& cookTarget );
+
+    /** The words for a cook target: "Ogre v1" for "ogre", "OgreNext" for "ogrenext", the name itself for another */
+    static CORE::CString GetCookTargetLabel( const CORE::CString& cookTarget );
+
+    /** The name of the engine for a sentence ("Convert for Ogre"): "Ogre" for "ogre", "OgreNext" for "ogrenext", the name itself for another */
+    static CORE::CString GetCookTargetEngineName( const CORE::CString& cookTarget );
+
+    /** The area of the cook target as the options name it: the area of the options, else the area of the enabled target in the target table; empty for a target that is not enabled */
+    static CORE::CString GetCookedArea( const SOptions& options );
 
     /** The words for a reason of a stale output: "original changed", "converter updated", "conversion incomplete"; empty for none */
     static CORE::CString GetStaleReasonText( EStaleReason reason );
@@ -176,7 +195,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CCookedOutputResolver
 
     CCookedOutputResolver( void );
 
-    static CORE::CString Reroot( const CORE::CString& recorded, const CORE::CString& cookedFolder, const CORE::CString& profile );
+    static CORE::CString Reroot( const CORE::CString& recorded, const CORE::CString& cookedFolder, const CORE::CString& cookedArea, const CORE::CString& profile );
 };
 
 /*-------------------------------------------------------------------------//

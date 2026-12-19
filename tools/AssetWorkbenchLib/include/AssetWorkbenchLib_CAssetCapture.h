@@ -45,10 +45,10 @@
 #define ASSETWORKBENCHLIB_CPHOTOBOOTHRESULT_H
 #endif /* ASSETWORKBENCHLIB_CPHOTOBOOTHRESULT_H ? */
 
-#ifndef ASSETWORKBENCHLIB_CWORKBENCHSTAGE_H
-#include "AssetWorkbenchLib_CWorkbenchStage.h"
-#define ASSETWORKBENCHLIB_CWORKBENCHSTAGE_H
-#endif /* ASSETWORKBENCHLIB_CWORKBENCHSTAGE_H ? */
+#ifndef ASSETWORKBENCHLIB_CIWORKBENCHSTAGE_H
+#include "AssetWorkbenchLib_CIWorkbenchStage.h"
+#define ASSETWORKBENCHLIB_CIWORKBENCHSTAGE_H
+#endif /* ASSETWORKBENCHLIB_CIWORKBENCHSTAGE_H ? */
 
 #ifndef ASSETWORKBENCHLIB_CMODELVIEW_H
 #include "AssetWorkbenchLib_CModelView.h"
@@ -134,7 +134,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetCapture
     bool Initialize( UInt32 tileSize );
 
     /**
-     *  Whether the picture of a model of a store is made from its current cooked Ogre output (CCookedOutputResolver) instead of the
+     *  Whether the picture of a model of a store is made from its current cooked output (CCookedOutputResolver) instead of the
      *  original through the Assimp codec; read at every capture. NULL (the start) or true prefers the cooked output
      */
     void SetPreferCookedFlag( const bool* preferCooked );
@@ -145,7 +145,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetCapture
 
     UInt32 GetTileSize( void ) const;
 
-    CWorkbenchStage& GetStage( void );
+    CIWorkbenchStage& GetStage( void );
 
     /** The window whose frames draw, as given to the constructor; may be NULL */
     GUI::TWindowContextPtr GetWindow( void ) const;
@@ -223,13 +223,13 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetCapture
 
     bool CaptureNonTexture( CAssetMounter& mounter, const CORE::CString& vfsPath, EAssetKind kind, bool sheetNotThumbnail, UInt32 thumbnailSize, IMAGE::TPixelMapPtr& result, bool fourViews = false, const SPhotoRequest* photo = GUCEF_NULL );
     bool TakePhotoOfStage( const CORE::CString& vfsPath, CModelView* model, COrbitController& controller, const SPhotoRequest& photo );
-    static void CollectSceneInfo( Ogre::SceneNode* root, SSheetInfo& info );
+    void CollectSceneInfo( SSheetInfo& info );
 
     private:
 
     GUI::TWindowContextPtr m_window;
     CIWorkbenchStageBackend& m_backend;
-    CWorkbenchStage m_stage;
+    CIWorkbenchStage* m_stage;      /**< made by the backend, given back to it */
     UInt32 m_tileSize;
     const bool* m_preferCooked;
     SSheetInfo* m_sheetInfo;        /**< what the running CaptureContactSheet() asked for, GUCEF_NULL otherwise */

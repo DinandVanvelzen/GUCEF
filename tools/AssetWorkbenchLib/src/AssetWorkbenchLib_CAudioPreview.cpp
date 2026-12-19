@@ -22,9 +22,6 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#include <OgreCamera.h>
-#include <OgreSceneNode.h>
-
 #include "gucefCORE_Logging.h"
 #include "gucefVFS_CVfsGlobal.h"
 #include "gucefVFS_CVFS.h"
@@ -33,7 +30,18 @@
 #include "gucefAUDIO_CNullAudioDriver.h"
 #include "AssetConverterLib_CVfsPaths.h"
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_CSPECIALEFFECTPLAYER_H
+#include "pluginglueOGRE_CSpecialEffectPlayer.h"
+#define GUCEF_PLUGINGLUE_OGRE_CSPECIALEFFECTPLAYER_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CSPECIALEFFECTPLAYER_H ? */
+
 #include "AssetWorkbenchLib_CAudioPreview.h"
+
+#ifndef ASSETWORKBENCHLIB_CIWORKBENCHSTAGE_H
+#include "AssetWorkbenchLib_CIWorkbenchStage.h"
+#define ASSETWORKBENCHLIB_CIWORKBENCHSTAGE_H
+#endif /* ASSETWORKBENCHLIB_CIWORKBENCHSTAGE_H ? */
+
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -54,8 +62,8 @@ CAudioPreview::CAudioPreview( void )
     : m_engine()
     , m_player()
     , m_library()
-    , m_loader()
-    , m_camera( GUCEF_NULL )
+    , m_loader( GUCEF_NEW PLUGINGLUE::OGRE::CVfsAudioFxClipLoader() )
+    , m_stage( GUCEF_NULL )
     , m_driverName()
     , m_fileHandle( 0 )
     , m_initialized( false )
@@ -70,6 +78,8 @@ CAudioPreview::~CAudioPreview()
 {GUCEF_TRACE;
 
     Shutdown();
+    GUCEF_DELETE m_loader;
+    m_loader = GUCEF_NULL;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -97,7 +107,7 @@ CAudioPreview::Initialize( const AUDIO::CAudioSettings& settings, bool silent )
         m_engine.Shutdown();
         return false;
     }
-    if ( !m_player.Initialize( &m_engine, &m_loader ) )
+    if ( !m_player.Initialize( &m_engine, m_loader ) )
     {
         m_engine.Shutdown();
         return false;
@@ -127,7 +137,7 @@ CAudioPreview::Shutdown( void )
 
 bool CAudioPreview::IsInitialized( void ) const { return m_initialized; }
 const CORE::CString& CAudioPreview::GetDriverName( void ) const { return m_driverName; }
-void CAudioPreview::SetCamera( const Ogre::Camera* camera ) { m_camera = camera; }
+void CAudioPreview::SetStage( const CIWorkbenchStage* stage ) { m_stage = stage; }
 AUDIO::CAudioFxLibrary& CAudioPreview::GetLibrary( void ) { return m_library; }
 const AUDIO::CAudioFxLibrary& CAudioPreview::GetLibrary( void ) const { return m_library; }
 AUDIO::CAudioFxPlayer* CAudioPreview::GetPlayer( void ) { return m_initialized ? &m_player : GUCEF_NULL; }
@@ -141,11 +151,12 @@ CAudioPreview::Update( Float32 deltaSeconds )
 
     if ( !m_initialized )
         return;
-    if ( GUCEF_NULL != m_camera )
+    CStageCameraState camera;
+    if ( GUCEF_NULL != m_stage && m_stage->GetViewCamera( 0, camera ) )
     {
-        const Ogre::Vector3 position = m_camera->getDerivedPosition();
-        const Ogre::Vector3 forward = m_camera->getDerivedDirection();
-        const Ogre::Vector3 up = m_camera->getDerivedUp();
+        const MATH::CTVector3D< Float32 >& position = camera.GetPosition();
+        const MATH::CTVector3D< Float32 > forward = camera.GetOrientation().Rotate( MATH::CTVector3D< Float32 >( 0.0f, 0.0f, -1.0f ) );
+        const MATH::CTVector3D< Float32 > up = camera.GetOrientation().Rotate( MATH::CTVector3D< Float32 >( 0.0f, 1.0f, 0.0f ) );
         m_engine.GetListener().SetPose( AUDIO::CAudioListener::TPoint3( position.x, position.y, position.z ),
                                         AUDIO::CAudioListener::TVector3( forward.x, forward.y, forward.z ),
                                         AUDIO::CAudioListener::TVector3( up.x, up.y, up.z ) );
@@ -258,7 +269,7 @@ CAudioPreview::GetEffectLength( const AUDIO::CAudioFxDefinition& definition )
 
     // random effects differ per play: the longest of them
     CORE::CTSharedPtr< AUDIO::CAudioFxDefinition, MT::CMutex > copy( GUCEF_NEW AUDIO::CAudioFxDefinition( definition ) );
-    return m_player.GetLongestLength( AUDIO::TAudioFxDefinitionPtr( copy ), LengthSeeds, &m_loader );
+    return m_player.GetLongestLength( AUDIO::TAudioFxDefinitionPtr( copy ), LengthSeeds, m_loader );
 }
 
 /*-------------------------------------------------------------------------*/

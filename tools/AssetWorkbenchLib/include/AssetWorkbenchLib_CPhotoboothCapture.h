@@ -35,10 +35,10 @@
 #define ASSETWORKBENCHLIB_CIWORKBENCHSTAGEBACKEND_H
 #endif /* ASSETWORKBENCHLIB_CIWORKBENCHSTAGEBACKEND_H ? */
 
-#ifndef ASSETWORKBENCHLIB_CWORKBENCHSTAGE_H
-#include "AssetWorkbenchLib_CWorkbenchStage.h"
-#define ASSETWORKBENCHLIB_CWORKBENCHSTAGE_H
-#endif /* ASSETWORKBENCHLIB_CWORKBENCHSTAGE_H ? */
+#ifndef ASSETWORKBENCHLIB_CIWORKBENCHSTAGE_H
+#include "AssetWorkbenchLib_CIWorkbenchStage.h"
+#define ASSETWORKBENCHLIB_CIWORKBENCHSTAGE_H
+#endif /* ASSETWORKBENCHLIB_CIWORKBENCHSTAGE_H ? */
 
 #ifndef ASSETWORKBENCHLIB_CPHOTOBOOTHSETTINGS_H
 #include "AssetWorkbenchLib_CPhotoboothSettings.h"
@@ -96,7 +96,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPhotoboothCapture
     public:
 
     /** 'window' draws the frames, NULL draws them with the Root of the backend alone; 'backend' is the one of the window and has to outlive this */
-    CPhotoboothCapture( CWorkbenchStage& stage, GUI::TWindowContextPtr window, CIWorkbenchStageBackend& backend );
+    CPhotoboothCapture( CIWorkbenchStage& stage, GUI::TWindowContextPtr window, CIWorkbenchStageBackend& backend );
 
     ~CPhotoboothCapture();
 
@@ -137,7 +137,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPhotoboothCapture
 
     private:
 
-    CWorkbenchStage& m_stage;
+    CIWorkbenchStage& m_stage;
     GUI::TWindowContextPtr m_window;
     CIWorkbenchStageBackend& m_backend;
     CStageCaptureScope* m_scope;

@@ -45,6 +45,11 @@
 #define GUCEF_GEOMETRY_CTAXISALIGNEDBOX3D_H
 #endif /* GUCEF_GEOMETRY_CTAXISALIGNEDBOX3D_H ? */
 
+#ifndef GUCEF_CORE_CDATANODE_H
+#include "CDataNode.h"
+#define GUCEF_CORE_CDATANODE_H
+#endif /* GUCEF_CORE_CDATANODE_H ? */
+
 #ifndef GUCEF_CORE_CSTRING_H
 #include "gucefCORE_CString.h"
 #define GUCEF_CORE_CSTRING_H
@@ -102,8 +107,46 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CIStageScene : public CIStageObject
 
     virtual void GetStatistics( SMeshStatistics& statistics ) const = 0;
 
+    /** Draws the box of one object of a node, by its place in the list of the node's objects; false for an object that is not there */
+    virtual bool SetHighlightedObject( UInt32 nodeId, UInt32 objectIndex ) = 0;
+
+    /**
+     *  What the inspector lists of a node (objectIndex -1: the transform, the number of children, what is attached and the terrains of
+     *  the node) or of one object of it (the kind and size, and what is particular to its kind), as children of 'root'
+     */
+    virtual void WriteInspectorData( UInt32 nodeId, Int32 objectIndex, CORE::CDataNode& root ) const = 0;
+
     /** A model view of an entity of the scene, for the model tools; NULL when the node has none. It belongs to the scene */
     virtual CIStageModel* GetModel( UInt32 nodeId ) = 0;
+
+    /** The mesh of the scene when it is one entity with a skeleton and no other entity; false otherwise */
+    virtual bool GetSingleSkinnedMesh( CORE::CString& meshName ) const = 0;
+
+    /*
+     *  Terrains and referenced scenes
+     */
+
+    /** How many terrains the scene has: nodes with the user data "terrain" (the resource name of a ".gupterrain") whose terrain was built */
+    virtual UInt32 GetTerrainCount( void ) const = 0;
+
+    /** Whether terrain 'index' was built with the mesh path instead of the terrain component of the engine; false for an index out of range */
+    virtual bool IsTerrainOnMeshPath( UInt32 index ) const = 0;
+
+    /** What the scene reported while it was built: terrains that could not be built, with the reason */
+    virtual const CORE::CString::StringVector& GetTerrainProblems( void ) const = 0;
+
+    /** How many nodes got a referenced scene loaded below them: nodes with the user data "prefabScene" (the resource name of a ".scene") and no entity */
+    virtual UInt32 GetReferencedSceneCount( void ) const = 0;
+
+    /** What the scene reported while its referenced scenes were loaded: scenes that are missing or fail, with the reason */
+    virtual const CORE::CString::StringVector& GetReferenceProblems( void ) const = 0;
+
+    /*
+     *  Time and camera
+     */
+
+    /** Advances what moves with time and what follows the camera of the stage (grass, terrain levels of detail, virtual texture clipmaps) */
+    virtual void Update( Float32 deltaSeconds ) = 0;
 
     protected:
 

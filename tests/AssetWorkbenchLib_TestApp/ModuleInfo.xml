@@ -16,14 +16,7 @@
             <Dependency Name="gucefASSETSTORE" />
             <Dependency Name="AssetConverterLib" />
             <Dependency Name="AssetStoreConverterHook" />
-            <Dependency Name="pluginglueOGRECOMMON" />
-            <Dependency Name="pluginglueOGRE" />
-            <Dependency Name="guidriverOgre" />
-            <Dependency Name="guidriverImGuiOgre" />
             <Dependency Name="AssetWorkbenchLib" />
-            <Dependency Name="Ogre.CommonInclude" />
-            <Dependency Name="Ogre" />
-            <Dependency Name="OgreTerrain" />
             <Dependency Name="gucefAUDIO" />
         </Dependencies>
         <Linker>
@@ -41,12 +34,7 @@
             <Dependency Name="gucefASSETSTORE" />
             <Dependency Name="AssetConverterLib" />
             <Dependency Name="AssetStoreConverterHook" />
-            <Dependency Name="pluginglueOGRE" />
-            <Dependency Name="guidriverOgre" />
-            <Dependency Name="guidriverImGuiOgre" />
             <Dependency Name="AssetWorkbenchLib" />
-            <Dependency Name="Ogre" />
-            <Dependency Name="OgreTerrain" />
             <Dependency Name="gucefAUDIO" />
         </Linker>
         <Preprocessor>
@@ -57,17 +45,7 @@
             <RuntimeDependency Name="dstorepluginJSONPARSER" />
             <RuntimeDependency Name="tablecodecpluginPARQUET" />
             <RuntimeDependency Name="dbpluginVFSTABLES" />
-            <RuntimeDependency Name="OgreRenderSystem_GL3Plus" />
-            <RuntimeDependency Name="OgreRenderSystem_Vulkan" />
-            <RuntimeDependency Name="OgrePlugin_GLSLangProgramManager" />
-            <RuntimeDependency Name="OgrePlugin_GucefVFS" />
-            <RuntimeDependency Name="OgreCodec_GucefIMAGE" />
-            <RuntimeDependency Name="OgreCodec_Assimp" />
-            <RuntimeDependency Name="OgrePlugin_DotScene" />
-            <RuntimeDependency Name="OgrePlugin_ParticleFX" />
-            <RuntimeDependency Name="OgrePlugin_GucefParticleFX" />
             <RuntimeDependency Name="fontpluginFREETYPE" />
-            <RuntimeDependency Name="imgpluginFreeImage" />
             <RuntimeDependency Name="codecspluginZLIB" />
             <RuntimeDependency Name="codecspluginMONOCYPHER" />
             <RuntimeDependency Name="vfspluginISO9660" />
@@ -75,18 +53,6 @@
             <RuntimeDependency Name="vfspluginZIP" />
             <RuntimeDependency Name="vfspluginUNITYPACKAGE" />
             <RuntimeDependency Name="vfspluginDRN" />
-        </RuntimeDependencies>
-    </Module>
-    <Module Platform="linux">
-        <RuntimeDependencies>
-            <RuntimeDependency Name="guidriverXWinGL" />
-            <RuntimeDependency Name="inputdriverXWINMSG" />
-        </RuntimeDependencies>
-    </Module>
-    <Module Platform="mswin">
-        <RuntimeDependencies>
-            <RuntimeDependency Name="guidriverWin32" />
-            <RuntimeDependency Name="inputdriverMSWINMSG" />
         </RuntimeDependencies>
     </Module>
 </ModuleInfoEntry>

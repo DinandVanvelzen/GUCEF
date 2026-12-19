@@ -49,7 +49,7 @@
 #define GUCEF_CORE_CVALUELIST_H
 #endif /* GUCEF_CORE_CVALUELIST_H ? */
 
-#include "AssetWorkbenchLib_CWorkbenchStage.h"
+#include "TestStageBackend.h"
 #include "AssetWorkbenchLib_CWorkbenchGlobal.h"
 #include "AssetWorkbenchLib_CWorkbenchStageBackendRegistry.h"
 #include "AssetWorkbenchLib_CIWorkbenchStageBackend.h"
@@ -112,43 +112,6 @@ using namespace GUCEF::ASSETWORKBENCH;
 //-------------------------------------------------------------------------*/
 
 namespace {
-
-/** The resource locations of a backend that has none: the answers of an empty group */
-class CSeamLocations : public CIStageResourceLocations
-{
-    public:
-
-    virtual bool IsAvailable( void ) const GUCEF_VIRTUAL_OVERRIDE { return false; }
-    virtual bool AddLocation( const CORE::CString&, const CORE::CString&, bool ) GUCEF_VIRTUAL_OVERRIDE { return false; }
-    virtual bool AddScopedLocation( const CORE::CString&, const CORE::CString&, const CORE::CString& ) GUCEF_VIRTUAL_OVERRIDE { return false; }
-    virtual void RemoveGroup( const CORE::CString& ) GUCEF_VIRTUAL_OVERRIDE {}
-    virtual bool GroupExists( const CORE::CString& ) const GUCEF_VIRTUAL_OVERRIDE { return false; }
-    virtual bool InitialiseGroup( const CORE::CString& ) GUCEF_VIRTUAL_OVERRIDE { return false; }
-    virtual bool Exists( const CORE::CString&, const CORE::CString& ) const GUCEF_VIRTUAL_OVERRIDE { return false; }
-    virtual void List( const CORE::CString&, const CORE::CString&, CORE::CString::StringVector& names ) const GUCEF_VIRTUAL_OVERRIDE { names.clear(); }
-    virtual bool Open( const CORE::CString&, const CORE::CString&, CORE::CDynamicBuffer& ) const GUCEF_VIRTUAL_OVERRIDE { return false; }
-    virtual UInt32 InvalidateListings( const CORE::CString& ) GUCEF_VIRTUAL_OVERRIDE { return 0; }
-    virtual UInt32 LoadMaterialScriptsNear( const CORE::CString&, const CORE::CString& ) GUCEF_VIRTUAL_OVERRIDE { return 0; }
-    virtual UInt32 LoadCookedMaterialScripts( const CORE::CString&, const CORE::CString&, const CORE::CString::StringVector& ) GUCEF_VIRTUAL_OVERRIDE { return 0; }
-};
-
-/** An image decoder that decodes nothing */
-class CSeamDecoder : public CIStageImageDecoder
-{
-    public:
-
-    virtual bool Read( const CORE::CString&, CStageDecodedImage& image, CORE::CString& problem ) GUCEF_VIRTUAL_OVERRIDE
-    {
-        image.Clear();
-        problem = "the seam test decoder reads nothing";
-        return false;
-    }
-
-    virtual bool ReadFirstPicture( const CORE::CString& vfsPath, CStageDecodedImage& image, CORE::CString& problem ) GUCEF_VIRTUAL_OVERRIDE
-    {
-        return Read( vfsPath, image, problem );
-    }
-};
 
 /** Resource locations that record what they are asked to do */
 class CRecordingLocations : public CIStageResourceLocations
@@ -253,56 +216,6 @@ MakeRgbaMap( UInt32 width, UInt32 height, UInt8 r, UInt8 g, UInt8 b )
     return map;
 }
 
-/** A backend that renders nothing: the interface of a backend as the registry sees it */
-class CSeamBackend : public CIWorkbenchStageBackend
-{
-    public:
-
-    explicit CSeamBackend( const CORE::CString& target ) : CIWorkbenchStageBackend(), m_target( target ), m_capabilities(), m_locations(), m_decoder() {}
-
-    CStageCapabilities& Capabilities( void ) { return m_capabilities; }
-
-    virtual CORE::CString GetCookTarget( void ) const GUCEF_VIRTUAL_OVERRIDE { return m_target; }
-    virtual CORE::CString GetDisplayName( void ) const GUCEF_VIRTUAL_OVERRIDE { return "Seam " + m_target; }
-    virtual bool CheckUsable( EStageUse use, CORE::CString& problem ) const GUCEF_VIRTUAL_OVERRIDE
-    {
-        if ( STAGEUSE_WINDOWS == use )
-            return true;
-        problem = "the seam backend makes no captures";
-        return false;
-    }
-    virtual CORE::CString GetWindowBackendName( void ) const GUCEF_VIRTUAL_OVERRIDE { return "SeamWindows"; }
-    virtual CORE::CString GetGuiDriverName( void ) const GUCEF_VIRTUAL_OVERRIDE { return "SeamGui"; }
-    virtual void GetOffscreenWindowParameters( CORE::CValueList& params ) const GUCEF_VIRTUAL_OVERRIDE { params.DeleteAll(); }
-    virtual CORE::CString GetActiveRendererName( void ) const GUCEF_VIRTUAL_OVERRIDE { return "none"; }
-    virtual const CStageCapabilities& GetCapabilities( void ) const GUCEF_VIRTUAL_OVERRIDE { return m_capabilities; }
-    virtual void GetDirectModelExtensions( CORE::CString::StringSet& extensions ) const GUCEF_VIRTUAL_OVERRIDE { extensions.clear(); }
-    virtual void GetDirectSceneExtensions( CORE::CString::StringSet& extensions ) const GUCEF_VIRTUAL_OVERRIDE { extensions.clear(); }
-    virtual void GetMaterialExtensions( CORE::CString::StringSet& extensions ) const GUCEF_VIRTUAL_OVERRIDE { extensions.clear(); }
-    virtual CIWorkbenchStage* CreateStage( const CORE::CString& ) GUCEF_VIRTUAL_OVERRIDE { return GUCEF_NULL; }
-    virtual void DestroyStage( CIWorkbenchStage* ) GUCEF_VIRTUAL_OVERRIDE {}
-    virtual CIStageResourceLocations& GetResourceLocations( void ) GUCEF_VIRTUAL_OVERRIDE { return m_locations; }
-    virtual CIStageImageDecoder& GetImageDecoder( void ) GUCEF_VIRTUAL_OVERRIDE { return m_decoder; }
-    virtual CIStagePreparedModel* PrepareModel( const CORE::CString&, const CORE::CString&, const CAssetLoadControl* ) GUCEF_VIRTUAL_OVERRIDE { return GUCEF_NULL; }
-    virtual void DiscardPrepared( CIStagePreparedModel* ) GUCEF_VIRTUAL_OVERRIDE {}
-    virtual bool BindStageToSurface( GUI::CDrawSurface&, CIWorkbenchStage&, const GUI::CRect& ) GUCEF_VIRTUAL_OVERRIDE { return false; }
-    virtual bool UnbindSurface( GUI::CDrawSurface& ) GUCEF_VIRTUAL_OVERRIDE { return false; }
-    virtual bool DrawFrame( GUI::TWindowContextPtr, CIStageFrameCallback& ) GUCEF_VIRTUAL_OVERRIDE { return false; }
-    virtual void AddFrameCallback( CIStageFrameCallback* ) GUCEF_VIRTUAL_OVERRIDE {}
-    virtual void RemoveFrameCallback( CIStageFrameCallback* ) GUCEF_VIRTUAL_OVERRIDE {}
-    virtual UInt32 ProbeMaxRenderTile( UInt32 wanted ) GUCEF_VIRTUAL_OVERRIDE { return wanted; }
-    virtual void SetShadowTextureFormat( EStageShadowTextureFormat ) GUCEF_VIRTUAL_OVERRIDE {}
-    virtual void SetShadowCasterDepthBias( Float32, Float32 ) GUCEF_VIRTUAL_OVERRIDE {}
-    virtual CIStageEffectsFeature* GetEffectsFeature( void ) GUCEF_VIRTUAL_OVERRIDE { return GUCEF_NULL; }
-
-    private:
-
-    CORE::CString m_target;
-    CStageCapabilities m_capabilities;
-    CSeamLocations m_locations;
-    CSeamDecoder m_decoder;
-};
-
 /** Records the events of a registry, and whether the backend of the event can still be found when it is told */
 class CRegistryWatcher : public CORE::CObserver
 {
@@ -346,35 +259,6 @@ class CRegistryWatcher : public CORE::CObserver
     CWorkbenchStageBackendRegistry& m_registry;
 };
 
-bool
-SameVertices( const TStageLineVertexVector& neutral, const CWorkbenchStage::TLineVertexVector& stage )
-{
-    if ( neutral.size() != stage.size() )
-        return false;
-    for ( size_t i=0; i<neutral.size(); ++i )
-    {
-        if ( neutral[ i ].x != stage[ i ].x || neutral[ i ].y != stage[ i ].y || neutral[ i ].z != stage[ i ].z ||
-             neutral[ i ].r != stage[ i ].r || neutral[ i ].g != stage[ i ].g || neutral[ i ].b != stage[ i ].b )
-            return false;
-    }
-    return true;
-}
-
-/** The same box for both line helpers: the neutral box and the one of the stage */
-bool
-BoxLinesAgree( Float32 x0, Float32 y0, Float32 z0, Float32 x1, Float32 y1, Float32 z1, UInt32& segments )
-{
-    GEOMETRY::CTAxisAlignedBox3D< Float32 > box( MATH::CTPoint3D< Float32 >( x0, y0, z0 ), MATH::CTPoint3D< Float32 >( x1, y1, z1 ) );
-    TStageLineVertexVector neutral;
-    CStageLineBuilder::AddBoxLines( neutral, box, 1.0f, 0.55f, 0.1f );
-
-    Ogre::AxisAlignedBox ogreBox( x0, y0, z0, x1, y1, z1 );
-    CWorkbenchStage::TLineVertexVector stage;
-    CWorkbenchStage::AddBoxLines( stage, ogreBox, 1.0f, 0.55f, 0.1f );
-    segments = (UInt32) ( neutral.size() / 2 );
-    return SameVertices( neutral, stage );
-}
-
 }
 
 /*-------------------------------------------------------------------------//
@@ -391,15 +275,16 @@ TestRegistryOneBackendPerTarget( void )
     try
     {
         CWorkbenchStageBackendRegistry registry;
-        CSeamBackend ogre( "ogre" );
-        CSeamBackend ogreNext( "ogrenext" );
-        CSeamBackend second( "ogre" );
-        CSeamBackend nameless( "" );
+        CTestStageBackend ogre( "ogre" );
+        CTestStageBackend ogreNext( "ogrenext" );
+        CTestStageBackend second( "ogre" );
+        CTestStageBackend nameless( "" );
 
         ASSERT_TRUE( 0 == registry.GetBackendCount() );
         ASSERT_TRUE( GUCEF_NULL == registry.TryGet( "ogre" ) );
 
         ASSERT_TRUE( registry.Register( ogre ) );
+        ogreNext.SetCapturesUsable( false );
         ASSERT_TRUE( registry.Register( ogreNext ) );
         ASSERT_TRUE( 2 == registry.GetBackendCount() );
 
@@ -443,9 +328,9 @@ TestRegistryTargetsAndUnregister( void )
     try
     {
         CWorkbenchStageBackendRegistry registry;
-        CSeamBackend a( "ogrenext" );
-        CSeamBackend b( "ogre" );
-        CSeamBackend c( "third" );
+        CTestStageBackend a( "ogrenext" );
+        CTestStageBackend b( "ogre" );
+        CTestStageBackend c( "third" );
 
         CORE::CString::StringVector targets;
         registry.GetTargets( targets );
@@ -465,7 +350,7 @@ TestRegistryTargetsAndUnregister( void )
         ASSERT_TRUE( 2 == targets.size() && "ogrenext" == targets[ 0 ] && "third" == targets[ 1 ] );
 
         // the target is free again
-        CSeamBackend replacement( "ogre" );
+        CTestStageBackend replacement( "ogre" );
         ASSERT_TRUE( registry.Register( replacement ) );
         ASSERT_TRUE( &replacement == registry.TryGet( "ogre" ) );
         registry.GetTargets( targets );
@@ -489,8 +374,8 @@ TestRegistryEvents( void )
     {
         CWorkbenchStageBackendRegistry registry;
         CRegistryWatcher watcher( registry );
-        CSeamBackend ogre( "ogre" );
-        CSeamBackend duplicate( "ogre" );
+        CTestStageBackend ogre( "ogre" );
+        CTestStageBackend duplicate( "ogre" );
 
         ASSERT_TRUE( registry.Register( ogre ) );
         ASSERT_TRUE( 1 == watcher.registeredCount && "ogre" == watcher.lastRegistered );
@@ -529,7 +414,7 @@ TestWorkbenchGlobalRegistry( void )
         CWorkbenchStageBackendRegistry& registry = global->GetStageBackendRegistry();
         ASSERT_TRUE( &registry == &CWorkbenchGlobal::Instance()->GetStageBackendRegistry() );
 
-        CSeamBackend seam( "seam-global-test" );
+        CTestStageBackend seam( "seam-global-test" );
         ASSERT_TRUE( registry.Register( seam ) );
         ASSERT_TRUE( &seam == CWorkbenchGlobal::Instance()->GetStageBackendRegistry().TryGet( "seam-global-test" ) );
         ASSERT_FALSE( registry.Register( seam ) );
@@ -750,99 +635,6 @@ TestValueClasses( void )
 /*-------------------------------------------------------------------------*/
 
 static void
-TestLineHelpers( void )
-{GUCEF_TRACE;
-
-    GUCEF_TESTFW_TESTCASE( "Stage line helpers: the box lines are the vertices of the AddBoxLines of the stage (also for a flat, a null and an infinite box), the grid and the axes are the lines the stage draws" )
-    try
-    {
-        UInt32 segments = 0;
-        ASSERT_TRUE( BoxLinesAgree( -1.0f, -2.0f, -3.0f, 4.0f, 5.0f, 6.0f, segments ) && 12 == segments );
-        ASSERT_TRUE( BoxLinesAgree( 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, segments ) && 12 == segments );
-        ASSERT_TRUE( BoxLinesAgree( 2.5f, -0.5f, 1.0f, 2.5f, 7.5f, 1.0f, segments ) && 12 == segments );
-
-        // a null box and an infinite box have no lines in either
-        TStageLineVertexVector lines;
-        CStageLineBuilder::AddBoxLines( lines, GEOMETRY::CTAxisAlignedBox3D< Float32 >(), 1.0f, 1.0f, 1.0f );
-        ASSERT_TRUE( lines.empty() );
-        CWorkbenchStage::TLineVertexVector stageLines;
-        CWorkbenchStage::AddBoxLines( stageLines, Ogre::AxisAlignedBox(), 1.0f, 1.0f, 1.0f );
-        ASSERT_TRUE( stageLines.empty() );
-        const Float32 infinity = std::numeric_limits< Float32 >::infinity();
-        CStageLineBuilder::AddBoxLines( lines, GEOMETRY::CTAxisAlignedBox3D< Float32 >( MATH::CTPoint3D< Float32 >( -infinity, -1.0f, -1.0f ), MATH::CTPoint3D< Float32 >( infinity, 1.0f, 1.0f ) ), 1.0f, 1.0f, 1.0f );
-        ASSERT_TRUE( lines.empty() );
-        CWorkbenchStage::AddBoxLines( stageLines, Ogre::AxisAlignedBox( Ogre::AxisAlignedBox::EXTENT_INFINITE ), 1.0f, 1.0f, 1.0f );
-        ASSERT_TRUE( stageLines.empty() );
-
-        // lines are appended to what is there
-        CStageLineBuilder::AddLine( lines, 0.0f, 0.0f, 0.0f, 1.0f, 2.0f, 3.0f, 0.1f, 0.2f, 0.3f );
-        CStageLineBuilder::AddBoxLines( lines, GEOMETRY::CTAxisAlignedBox3D< Float32 >( MATH::CTPoint3D< Float32 >( 0.0f, 0.0f, 0.0f ), MATH::CTPoint3D< Float32 >( 1.0f, 1.0f, 1.0f ) ), 1.0f, 1.0f, 1.0f );
-        ASSERT_TRUE( 2 + 24 == lines.size() && 3.0f == lines[ 1 ].z && 0.3f == lines[ 1 ].b );
-
-        // the grid: 8 cells on either side, the two middle lines left out, every fifth line lighter
-        TStageLineVertexVector grid;
-        CStageLineBuilder::AddGridLines( grid, 2.0f, (UInt32) CStageLineBuilder::DefaultGridHalfCells );
-        ASSERT_TRUE( 64 == grid.size() );
-        UInt32 light = 0;
-        for ( size_t i=0; i<grid.size(); i+=2 )
-        {
-            const SStageLineVertex& from = grid[ i ];
-            const SStageLineVertex& to = grid[ i + 1 ];
-            ASSERT_TRUE( 0.0f == from.y && 0.0f == to.y );
-            ASSERT_TRUE( from.r == from.g && from.g == from.b && to.r == from.r );
-            if ( from.z == to.z )
-            {
-                // along x at a z that is a multiple of the cell size, not the middle line
-                ASSERT_TRUE( -16.0f == from.x && 16.0f == to.x && 0.0f != from.z && 16.0f >= from.z && -16.0f <= from.z );
-            }
-            else
-            {
-                ASSERT_TRUE( from.x == to.x && -16.0f == from.z && 16.0f == to.z && 0.0f != from.x );
-            }
-            if ( 0.48f == from.r )
-            {
-                ++light;
-            }
-            else
-            {
-                ASSERT_TRUE( 0.30f == from.r );
-            }
-        }
-        ASSERT_TRUE( 4 == light );  // the lines 5 and -5, along x and along z
-        ASSERT_TRUE( -16.0f == grid[ 0 ].z && 0.30f == grid[ 0 ].r );   // the first line is the one at -8 cells
-
-        // the axes: x red, z blue, y green and half as long
-        TStageLineVertexVector axes;
-        CStageLineBuilder::AddAxesLines( axes, 2.0f, 8 );
-        ASSERT_TRUE( 6 == axes.size() );
-        ASSERT_TRUE( -16.0f == axes[ 0 ].x && 16.0f == axes[ 1 ].x && 0.75f == axes[ 0 ].r );
-        ASSERT_TRUE( -16.0f == axes[ 2 ].z && 16.0f == axes[ 3 ].z && 0.8f == axes[ 2 ].b );
-        ASSERT_TRUE( 0.0f == axes[ 4 ].y && 8.0f == axes[ 5 ].y && 0.8f == axes[ 5 ].g );
-
-        // no cells, no grid lines
-        TStageLineVertexVector none;
-        CStageLineBuilder::AddGridLines( none, 1.0f, 0 );
-        ASSERT_TRUE( none.empty() );
-
-        // the visibility masks are those of the stage
-        ASSERT_TRUE( CWorkbenchStage::GetCaptureMask( false ) == CStageVisibilityMask::GetCaptureMask( false ) );
-        ASSERT_TRUE( CWorkbenchStage::GetCaptureMask( true ) == CStageVisibilityMask::GetCaptureMask( true ) );
-        ASSERT_TRUE( (UInt32) CWorkbenchStage::VISIBILITY_GRID == (UInt32) STAGEVISIBILITY_GRID );
-        ASSERT_TRUE( (UInt32) CWorkbenchStage::VISIBILITY_AXES == (UInt32) STAGEVISIBILITY_AXES );
-        ASSERT_TRUE( (UInt32) CWorkbenchStage::VISIBILITY_BOUNDS == (UInt32) STAGEVISIBILITY_BOUNDS );
-        ASSERT_TRUE( (UInt32) CWorkbenchStage::VISIBILITY_OVERLAY == (UInt32) STAGEVISIBILITY_OVERLAY );
-        ASSERT_TRUE( (UInt32) CWorkbenchStage::VISIBILITY_BACKGROUNDIMAGE == (UInt32) STAGEVISIBILITY_BACKGROUNDIMAGE );
-    }
-    catch ( ... )
-    {
-        ERRORHERE;
-    }
-    GUCEF_TESTFW_TESTCASE_END
-}
-
-/*-------------------------------------------------------------------------*/
-
-static void
 TestMounterResourceLocations( void )
 {GUCEF_TRACE;
 
@@ -1035,7 +827,6 @@ PerformAssetWorkbenchStageSeamTests( void )
     TestWorkbenchGlobalRegistry();
     TestCapabilities();
     TestValueClasses();
-    TestLineHelpers();
     TestMounterResourceLocations();
     TestTextureViewDecoders();
     TestBlockFormatsOfTheDecoder();

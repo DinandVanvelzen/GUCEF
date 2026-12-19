@@ -212,6 +212,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchPackDecorator : public GUI::CIConte
 
     virtual ~CWorkbenchPackDecorator() GUCEF_VIRTUAL_OVERRIDE;
 
+    /** The cook target of the window the decorator is for ("ogre" by default): the cooked output of the models is looked for in its area. Set before the first state is asked for */
+    void SetCookTarget( const CORE::CString& cookTarget );
+    const CORE::CString& GetCookTarget( void ) const;
+
     /** The service that shows the opens as operations (not owned, NULL for none); it has to be there while it is set */
     void SetActivityService( GUI::CActivityService* activity );
 
@@ -444,6 +448,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchPackDecorator : public GUI::CIConte
     UInt64 NowInMs( void ) const;
 
     VFS::CVFS* m_vfs;
+    CORE::CString m_cookTarget;                         /**< the cook target of the window */
     GUI::CActivityService* m_activity;
     ASSETSTORE::CIRemoteFileSource* m_remoteFiles;
     ASSETSTORE::CIAssetStoreService* m_service;

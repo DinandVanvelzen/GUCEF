@@ -33,16 +33,6 @@
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
 
-#ifndef ASSETWORKBENCHLIB_CWORKBENCHSTAGE_H
-#include "AssetWorkbenchLib_CWorkbenchStage.h"
-#define ASSETWORKBENCHLIB_CWORKBENCHSTAGE_H
-#endif /* ASSETWORKBENCHLIB_CWORKBENCHSTAGE_H ? */
-
-#ifndef ASSETWORKBENCHLIB_COGRESTAGEMATERIALPREVIEW_H
-#include "AssetWorkbenchLib_COgreStageMaterialPreview.h"
-#define ASSETWORKBENCHLIB_COGRESTAGEMATERIALPREVIEW_H
-#endif /* ASSETWORKBENCHLIB_COGRESTAGEMATERIALPREVIEW_H ? */
-
 #include "AssetWorkbenchLib_CMaterialView.h"
 
 /*-------------------------------------------------------------------------//
@@ -172,7 +162,7 @@ ToPrimitive( CMaterialView::EShape shape )
 
 /*-------------------------------------------------------------------------*/
 
-CMaterialView::CMaterialView( CWorkbenchStage& stage )
+CMaterialView::CMaterialView( CIWorkbenchStage& stage )
     : m_stage( stage )
     , m_preview( stage.CreateMaterialPreview() )
     , m_materialNames()
@@ -210,8 +200,7 @@ CModelView&
 CMaterialView::GetPreview( void )
 {GUCEF_TRACE;
 
-    // the stage of this view is a CWorkbenchStage, which makes the preview of the Ogre 1.x line
-    return static_cast< COgreStageMaterialPreview* >( m_preview )->GetModelView();
+    return m_preview->GetModelView();
 }
 
 /*-------------------------------------------------------------------------*/

@@ -22,14 +22,7 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#include <OgreEntity.h>
-#include <OgreSubEntity.h>
-#include <OgreSkeletonInstance.h>
-#include <OgreBone.h>
-#include <OgreSceneNode.h>
-#include <OgreCamera.h>
-#include <OgreMaterialManager.h>
-#include <OgreMatrix3.h>
+#include <math.h>
 
 #include "gucefCORE_Logging.h"
 #include "dvcppstringutils.h"
@@ -37,10 +30,20 @@
 #include "AssetConverterLib_CAssetPluginRegistry.h"
 #include "AssetConverterLib_CConversionReport.h"
 #include "AssetConverterLib_CRigEditDocument.h"
+#ifndef GUCEF_MATH_CTEULERANGLES_H
+#include "gucefMATH_CTEulerAngles.h"
+#define GUCEF_MATH_CTEULERANGLES_H
+#endif /* GUCEF_MATH_CTEULERANGLES_H ? */
+
 #ifndef GUCEF_MT_DVMTOSWRAP_H
 #include "gucefMT_dvmtoswrap.h"
 #define GUCEF_MT_DVMTOSWRAP_H
 #endif /* GUCEF_MT_DVMTOSWRAP_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CCOOKEDOUTPUTRESOLVER_H
+#include "AssetWorkbenchLib_CCookedOutputResolver.h"
+#define ASSETWORKBENCHLIB_CCOOKEDOUTPUTRESOLVER_H
+#endif /* ASSETWORKBENCHLIB_CCOOKEDOUTPUTRESOLVER_H ? */
 
 #include "AssetWorkbenchLib_CJointEditTool.h"
 
@@ -63,24 +66,32 @@ const CORE::CEvent CJointEditTool::JointEditedEvent = "GUCEF::ASSETWORKBENCH::CJ
 
 namespace {
 
-const char* const CookerTarget = "ogre";
+typedef MATH::CTVector3D< Float32 > TVec;
+typedef MATH::CTQuaternion< Float32 > TQuat;
+typedef MATH::CTTransform3D< Float32 > TJointTransform;
 
-Ogre::Vector3
-ToOgre( const MATH::CTVector3D< Float32 >& v )
+/** The components multiplied one by one */
+TVec
+Multiply( const TVec& a, const TVec& b )
 {
-    return Ogre::Vector3( v.x, v.y, v.z );
+    return TVec( a.x * b.x, a.y * b.y, a.z * b.z );
 }
 
-Ogre::Quaternion
-ToOgre( const MATH::CTQuaternion< Float32 >& q )
+/** The components divided one by one */
+TVec
+Divide( const TVec& a, const TVec& b )
 {
-    return Ogre::Quaternion( q.w, q.x, q.y, q.z );
+    return TVec( a.x / b.x, a.y / b.y, a.z / b.z );
 }
 
-MATH::CTVector3D< Float32 >
-FromOgre( const Ogre::Vector3& v )
+/** A turn of an angle in degrees about an axis of any length but zero */
+TQuat
+MakeTurn( Float32 degrees, const TVec& axis )
 {
-    return MATH::CTVector3D< Float32 >( v.x, v.y, v.z );
+    MATH::CTDirectionVector3D< Float32 > direction;
+    if ( !MATH::CTDirectionVector3D< Float32 >::TryCreate( axis, direction ) )
+        return TQuat();
+    return TQuat::FromAxisAngle( direction, MATH::CTRadian< Float32 >( MATH::CTDegree< Float32 >( degrees ) ) );
 }
 
 /** "x, y, z" as three numbers; false when it is not that */
@@ -105,10 +116,10 @@ ParseVector( const CORE::CString& text, MATH::CTVector3D< Float32 >& value )
 MATH::CTQuaternion< Float32 >
 FromEulerDegrees( const MATH::CTVector3D< Float32 >& degrees )
 {
-    Ogre::Matrix3 matrix;
-    matrix.FromEulerAnglesXYZ( Ogre::Radian( Ogre::Degree( degrees.x ) ), Ogre::Radian( Ogre::Degree( degrees.y ) ), Ogre::Radian( Ogre::Degree( degrees.z ) ) );
-    const Ogre::Quaternion q( matrix );
-    return MATH::CTQuaternion< Float32 >::FromWXYZ( q.w, q.x, q.y, q.z );
+    // X then Y then Z about the axes of the turning body
+    const MATH::CTEulerAngles< Float32 > angles( MATH::CTRadian< Float32 >( MATH::CTDegree< Float32 >( degrees.x ) ), MATH::CTRadian< Float32 >( MATH::CTDegree< Float32 >( degrees.y ) ),
+                                                 MATH::CTRadian< Float32 >( MATH::CTDegree< Float32 >( degrees.z ) ), MATH::EULERORDER_XYZ, MATH::EULERFRAME_INTRINSIC );
+    return MATH::CTQuaternion< Float32 >::FromEuler( angles );
 }
 
 }
@@ -128,7 +139,7 @@ CJointEditTool::RegisterEvents( void )
 
 /*-------------------------------------------------------------------------*/
 
-CJointEditTool::CJointEditTool( CWorkbenchStage& stage, const COrbitController& controller, CModelView& model, CRigSelection& selection, CRigEditSession& session )
+CJointEditTool::CJointEditTool( CIWorkbenchStage& stage, const COrbitController& controller, CModelView& model, CRigSelection& selection, CRigEditSession& session )
     : CORE::CObservingNotifier()
     , GUI::CIViewportController()
     , m_stage( stage )
@@ -137,10 +148,12 @@ CJointEditTool::CJointEditTool( CWorkbenchStage& stage, const COrbitController& 
     , m_selection( selection )
     , m_session( session )
     , m_gizmo()
-    , m_renderer()
+    , m_overlay( stage, "jointedit", false )
     , m_list()
     , m_built()
     , m_hasBuilt( false )
+    , m_cookTarget( "ogre" )
+    , m_builtTarget()
     , m_builtRevision( 0 )
     , m_builtStructure( 0 )
     , m_builtMesh( -1 )
@@ -190,8 +203,7 @@ CJointEditTool::Shutdown( void )
 {GUCEF_TRACE;
 
     m_list.Clear();
-    if ( m_renderer.IsInitialized() )
-        m_renderer.Shutdown();
+    m_overlay.Release();
     m_posed.clear();
     m_editJoint.Clear();
     m_editStart.clear();
@@ -201,18 +213,46 @@ CJointEditTool::Shutdown( void )
 /*-------------------------------------------------------------------------*/
 
 void
+CJointEditTool::SetCookTarget( const CORE::CString& cookTarget )
+{GUCEF_TRACE;
+
+    if ( !cookTarget.IsNULLOrEmpty() )
+        m_cookTarget = cookTarget;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CORE::CString&
+CJointEditTool::GetCookTarget( void ) const
+{GUCEF_TRACE;
+
+    return m_cookTarget;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CJointEditTool::ReleaseBuiltModel( void )
+{GUCEF_TRACE;
+
+    if ( !m_hasBuilt )
+        return;
+    // the cooker that built the model takes it back, whichever target the tool has now
+    ASSETCONVERTER::CAssetConverterGlobal* global = ASSETCONVERTER::CAssetConverterGlobal::Instance();
+    ASSETCONVERTER::TAssetCookerPtr cooker;
+    if ( GUCEF_NULL != global && global->GetPluginRegistry().TryGetCooker( m_builtTarget, cooker ) )
+        cooker->ReleaseInMemory( m_built );
+    m_built.Clear();
+    m_hasBuilt = false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CJointEditTool::ReleaseDisplay( void )
 {GUCEF_TRACE;
 
-    if ( m_hasBuilt )
-    {
-        ASSETCONVERTER::CAssetConverterGlobal* global = ASSETCONVERTER::CAssetConverterGlobal::Instance();
-        ASSETCONVERTER::TAssetCookerPtr cooker;
-        if ( GUCEF_NULL != global && global->GetPluginRegistry().TryGetCooker( CookerTarget, cooker ) )
-            cooker->ReleaseInMemory( m_built );
-        m_built.Clear();
-        m_hasBuilt = false;
-    }
+    ReleaseBuiltModel();
     ReleaseMaterialCopies();
     m_posed.clear();
 }
@@ -248,13 +288,13 @@ CJointEditTool::CopyMaterials( void )
     // view keeps that model, its materials and their textures in Ogre when the built model replaces it, until the display is released
     ReleaseMaterialCopies();
     const ASSETCONVERTER::CAssetScene& scene = m_session.GetScene();
-    Ogre::Entity* entity = m_model.GetEntity();
+    const CIStageModel& stageModel = m_model.GetStageModel();
     const size_t count = scene.materials.size();
     m_materialCopies.assign( count, CORE::CString::Empty );
     m_materialCopyGroups.assign( count, CORE::CString::Empty );
-    if ( GUCEF_NULL == entity )
+    if ( !stageModel.IsLoaded() )
         return;
-    const UInt32 subEntities = (UInt32) entity->getNumSubEntities();
+    const UInt32 subMeshes = stageModel.GetSubMeshCount();
     // the material of the shown submesh in the order of the submeshes of the scene
     GUCEF::vector< Int32 > byOrder;
     for ( size_t m=0; m<scene.meshes.size(); ++m )
@@ -263,20 +303,20 @@ CJointEditTool::CopyMaterials( void )
     for ( size_t i=0; i<count; ++i )
     {
         const CORE::CString wanted = scene.materials[ i ].name;
-        Ogre::MaterialPtr found;
-        for ( UInt32 e=0; e<subEntities && !found && !wanted.IsNULLOrEmpty(); ++e )
+        Int32 found = -1;
+        for ( UInt32 e=0; e<subMeshes && found < 0 && !wanted.IsNULLOrEmpty(); ++e )
         {
-            const Ogre::MaterialPtr& material = entity->getSubEntity( e )->getMaterial();
-            if ( material && CORE::CString( material->getName() ).HasSubstr( wanted, true ) >= 0 )
-                found = material;
+            const CORE::CString material = stageModel.GetSubMeshMaterial( e );
+            if ( !material.IsNULLOrEmpty() && material.HasSubstr( wanted, true ) >= 0 )
+                found = (Int32) e;
         }
-        for ( UInt32 e=0; e<subEntities && e<(UInt32) byOrder.size() && !found; ++e )
+        for ( UInt32 e=0; e<subMeshes && e<(UInt32) byOrder.size() && found < 0; ++e )
             if ( byOrder[ e ] == (Int32) i )
-                found = entity->getSubEntity( e )->getMaterial();
-        if ( !found )
+                found = (Int32) e;
+        if ( found < 0 || stageModel.GetSubMeshMaterial( (UInt32) found ).IsNULLOrEmpty() )
             continue;
-        m_materialCopies[ i ] = found->getName();
-        m_materialCopyGroups[ i ] = found->getGroup();
+        m_materialCopies[ i ] = stageModel.GetSubMeshMaterial( (UInt32) found );
+        m_materialCopyGroups[ i ] = stageModel.GetSubMeshMaterialGroup( (UInt32) found );
     }
     m_model.HoldOnUnload();
 }
@@ -289,9 +329,9 @@ CJointEditTool::BuildFromScene( const ASSETCONVERTER::CAssetScene& scene, CORE::
 
     ASSETCONVERTER::CAssetConverterGlobal* global = ASSETCONVERTER::CAssetConverterGlobal::Instance();
     ASSETCONVERTER::TAssetCookerPtr cooker;
-    if ( GUCEF_NULL == global || !global->GetPluginRegistry().TryGetCooker( CookerTarget, cooker ) )
+    if ( GUCEF_NULL == global || !global->GetPluginRegistry().TryGetCooker( m_cookTarget, cooker ) )
     {
-        problem = "The Ogre cooker plugin is not loaded: the edited rig cannot be shown";
+        problem = "The " + CCookedOutputResolver::GetCookTargetEngineName( m_cookTarget ) + " cooker plugin is not loaded: the edited rig cannot be shown";
         return false;
     }
     if ( !m_hasBuilt && m_materialCopies.empty() )
@@ -342,20 +382,20 @@ CJointEditTool::BuildFromScene( const ASSETCONVERTER::CAssetScene& scene, CORE::
         return false;
     }
     // the copies of the materials of the model for the placeholders the cooker made of their names
-    Ogre::Entity* entity = m_model.GetEntity();
-    for ( UInt32 e=0; GUCEF_NULL != entity && e<(UInt32) entity->getNumSubEntities(); ++e )
+    const CIStageModel& builtModel = m_model.GetStageModel();
+    for ( UInt32 e=0; e<builtModel.GetSubMeshCount(); ++e )
     {
-        const CORE::CString name = entity->getSubEntity( e )->getMaterialName();
+        const CORE::CString name = builtModel.GetSubMeshMaterial( e );
         for ( size_t i=0; i<m_materialCopies.size(); ++i )
             if ( !m_materialCopies[ i ].IsNULLOrEmpty() && name == m_materialCopies[ i ] )
                 m_model.SetSubMeshMaterial( e, name, m_materialCopyGroups[ i ] );
     }
     // what the inspector tells of materials and textures is that of the copies, not of the placeholders
     m_model.RefreshMaterialStatistics();
-    if ( m_hasBuilt )
-        cooker->ReleaseInMemory( m_built );
+    ReleaseBuiltModel();
     m_built = built;
     m_hasBuilt = true;
+    m_builtTarget = m_cookTarget;
     m_builtMesh = sceneMesh;
     m_builtSkin = sceneSkin;
     if ( CModelView::IsWeightDisplayMode( displayMode ) )
@@ -441,7 +481,7 @@ CJointEditTool::BindWeightDisplay( CORE::CString& problem )
         problem = "The model has no skin weights";
         return false;
     }
-    COgreSkinWeightDisplay& display = m_model.GetWeightDisplay();
+    CIStageSkinWeightDisplay& display = m_model.GetWeightDisplay();
     if ( display.IsAttached() && display.IsBound() && m_boundBuild == m_buildSerial )
         return true;
     const UInt64 start = MT::PrecisionTickCount();
@@ -552,58 +592,20 @@ bool
 CJointEditTool::IsEditing( void ) const
 {GUCEF_TRACE;
 
-    return m_session.IsActive() && m_hasBuilt && GUCEF_NULL != m_model.GetEntity() && m_model.GetEntity()->hasSkeleton();
+    return m_session.IsActive() && m_hasBuilt && m_model.GetStageModel().IsLoaded() && !m_model.GetStageModel().GetSkeletonDefinition().IsNULL();
 }
 
 /*-------------------------------------------------------------------------*/
 
-Ogre::Bone*
-CJointEditTool::FindBone( const CORE::CString& name ) const
+Int32
+CJointEditTool::FindJoint( const CORE::CString& name ) const
 {GUCEF_TRACE;
 
-    Ogre::Entity* entity = m_model.GetEntity();
-    if ( name.IsNULLOrEmpty() || GUCEF_NULL == entity || !entity->hasSkeleton() )
-        return GUCEF_NULL;
-    Ogre::SkeletonInstance* skeleton = entity->getSkeleton();
-    if ( !skeleton->hasBone( name.STL_String() ) )
-        return GUCEF_NULL;
-    return skeleton->getBone( name.STL_String() );
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CJointEditTool::UpdateSkeleton( void ) const
-{GUCEF_TRACE;
-
-    Ogre::Entity* entity = m_model.GetEntity();
-    if ( GUCEF_NULL != entity && entity->hasSkeleton() )
-    {
-        // reading the joints must not take away the mark the entity skins moved bones by
-        Ogre::SkeletonInstance* skeleton = entity->getSkeleton();
-        const bool moved = skeleton->getManualBonesDirty();
-        skeleton->_updateTransforms();
-        if ( moved )
-            skeleton->_notifyManualBonesDirty();
-    }
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CJointEditTool::SetDerived( Ogre::Bone* bone, const Ogre::Vector3& position, const Ogre::Quaternion& orientation )
-{GUCEF_TRACE;
-
-    const Ogre::Node* parent = bone->getParent();
-    if ( GUCEF_NULL == parent )
-    {
-        bone->setPosition( position );
-        bone->setOrientation( orientation );
-        return;
-    }
-    const Ogre::Quaternion inverse = parent->_getDerivedOrientation().Inverse();
-    bone->setOrientation( inverse * orientation );
-    bone->setPosition( ( inverse * ( position - parent->_getDerivedPosition() ) ) / parent->_getDerivedScale() );
+    const CIStageModel& model = m_model.GetStageModel();
+    if ( name.IsNULLOrEmpty() || !model.IsLoaded() )
+        return -1;
+    const ANIMATION::TSkeletonDefinitionPtr skeleton = model.GetSkeletonDefinition();
+    return skeleton.IsNULL() ? -1 : skeleton->FindBone( name );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -616,34 +618,30 @@ CJointEditTool::BeginEdit( const CORE::CString& joint )
     m_editStart.clear();
     if ( !IsEditing() )
         return false;
-    Ogre::Bone* bone = FindBone( joint );
-    if ( GUCEF_NULL == bone )
+    const Int32 index = FindJoint( joint );
+    if ( index < 0 )
         return false;
-    UpdateSkeleton();
+    CIStageModel& model = m_model.GetStageModel();
     SBoneStart start;
     start.name = joint;
-    start.localPosition = bone->getPosition();
-    start.localOrientation = bone->getOrientation();
-    start.derivedPosition = bone->_getDerivedPosition();
-    start.derivedOrientation = bone->_getDerivedOrientation();
-    start.derivedScale = bone->_getDerivedScale();
-    start.manual = bone->isManuallyControlled();
+    model.GetJointTransform( (UInt32) index, STAGEJOINTSPACE_POSED_LOCAL, start.local );
+    model.GetJointTransform( (UInt32) index, STAGEJOINTSPACE_POSED_MODEL, start.derived );
+    start.manual = model.IsJointPosedByHand( (UInt32) index );
     m_editStart.push_back( start );
     if ( CRigEditSession::MODE_BIND == m_session.GetMode() )
     {
         if ( !m_session.GetBindWorld( joint, m_editBind ) )
             return false;
-        for ( unsigned short c=0; c<bone->numChildren(); ++c )
+        const ANIMATION::TSkeletonDefinitionPtr skeleton = model.GetSkeletonDefinition();
+        for ( UInt32 c=0; c<skeleton->GetBoneCount(); ++c )
         {
-            Ogre::Bone* child = static_cast< Ogre::Bone* >( bone->getChild( c ) );
+            if ( skeleton->GetBone( c ).parent != index )
+                continue;
             SBoneStart childStart;
-            childStart.name = child->getName();
-            childStart.localPosition = child->getPosition();
-            childStart.localOrientation = child->getOrientation();
-            childStart.derivedPosition = child->_getDerivedPosition();
-            childStart.derivedOrientation = child->_getDerivedOrientation();
-            childStart.derivedScale = child->_getDerivedScale();
-            childStart.manual = child->isManuallyControlled();
+            childStart.name = skeleton->GetBone( c ).name;
+            model.GetJointTransform( c, STAGEJOINTSPACE_POSED_LOCAL, childStart.local );
+            model.GetJointTransform( c, STAGEJOINTSPACE_POSED_MODEL, childStart.derived );
+            childStart.manual = model.IsJointPosedByHand( c );
             m_editStart.push_back( childStart );
         }
     }
@@ -654,23 +652,25 @@ CJointEditTool::BeginEdit( const CORE::CString& joint )
 /*-------------------------------------------------------------------------*/
 
 void
-CJointEditTool::PreviewEdit( const Ogre::Vector3& translation, const Ogre::Quaternion& rotation )
+CJointEditTool::PreviewEdit( const MATH::CTVector3D< Float32 >& translation, const MATH::CTQuaternion< Float32 >& rotation )
 {GUCEF_TRACE;
 
     if ( m_editJoint.IsNULLOrEmpty() || m_editStart.empty() )
         return;
-    Ogre::Bone* bone = FindBone( m_editJoint );
-    if ( GUCEF_NULL == bone )
+    const Int32 joint = FindJoint( m_editJoint );
+    if ( joint < 0 )
         return;
+    CIStageModel& model = m_model.GetStageModel();
     const SBoneStart& start = m_editStart[ 0 ];
-    const Ogre::Quaternion orientation = rotation * start.derivedOrientation;
-    const Ogre::Vector3 position = start.derivedPosition + translation;
+    TJointTransform target = start.derived;
+    target.rotation = rotation * start.derived.rotation;
+    target.position = start.derived.position + translation;
     CSkeletonOverlay& overlay = m_model.GetSkeletonOverlay();
     if ( CRigEditSession::MODE_POSE == m_session.GetMode() )
     {
         // a bone of the pose: controlled by hand, the mesh deforms, the children follow
-        bone->setManuallyControlled( true );
-        SetDerived( bone, position, orientation );
+        model.SetJointPosedByHand( (UInt32) joint, true );
+        model.SetJointTransform( (UInt32) joint, STAGEJOINTSPACE_POSED_MODEL, target );
         m_posed.insert( m_editJoint );
         overlay.Refresh();
     }
@@ -678,25 +678,21 @@ CJointEditTool::PreviewEdit( const Ogre::Vector3& translation, const Ogre::Quate
     {
         // the rest pose: the joint moves, its children keep their place (or follow), and the skeleton is bound again as it is
         // now, so the mesh stays where it is
-        SetDerived( bone, position, orientation );
-        const Ogre::Quaternion inverse = orientation.Inverse();
+        model.SetJointTransform( (UInt32) joint, STAGEJOINTSPACE_BIND_MODEL, target );
+        const TQuat inverse = target.rotation.Inverse();
         for ( size_t c=1; c<m_editStart.size(); ++c )
         {
-            Ogre::Bone* child = FindBone( m_editStart[ c ].name );
-            if ( GUCEF_NULL == child )
+            const Int32 child = FindJoint( m_editStart[ c ].name );
+            if ( child < 0 )
                 continue;
-            if ( m_childrenFollow )
+            TJointTransform local = m_editStart[ c ].local;
+            if ( !m_childrenFollow )
             {
-                child->setPosition( m_editStart[ c ].localPosition );
-                child->setOrientation( m_editStart[ c ].localOrientation );
+                local.rotation = inverse * m_editStart[ c ].derived.rotation;
+                local.position = Divide( inverse.Rotate( m_editStart[ c ].derived.position - target.position ), start.derived.scale );
             }
-            else
-            {
-                child->setOrientation( inverse * m_editStart[ c ].derivedOrientation );
-                child->setPosition( ( inverse * ( m_editStart[ c ].derivedPosition - position ) ) / start.derivedScale );
-            }
+            model.SetJointTransform( (UInt32) child, STAGEJOINTSPACE_BIND_LOCAL, local );
         }
-        m_model.GetEntity()->getSkeleton()->setBindingPose();
         overlay.RefreshBind();
     }
     m_stage.MarkDirty();
@@ -711,26 +707,22 @@ CJointEditTool::CancelEdit( void )
 
     if ( m_editJoint.IsNULLOrEmpty() )
         return;
+    CIStageModel& model = m_model.GetStageModel();
+    const bool bind = CRigEditSession::MODE_BIND == m_session.GetMode();
     for ( size_t i=0; i<m_editStart.size(); ++i )
     {
-        Ogre::Bone* bone = FindBone( m_editStart[ i ].name );
-        if ( GUCEF_NULL == bone )
+        const Int32 joint = FindJoint( m_editStart[ i ].name );
+        if ( joint < 0 )
             continue;
-        bone->setPosition( m_editStart[ i ].localPosition );
-        bone->setOrientation( m_editStart[ i ].localOrientation );
-        bone->setManuallyControlled( m_editStart[ i ].manual );
+        model.SetJointTransform( (UInt32) joint, bind ? STAGEJOINTSPACE_BIND_LOCAL : STAGEJOINTSPACE_POSED_LOCAL, m_editStart[ i ].local );
+        model.SetJointPosedByHand( (UInt32) joint, m_editStart[ i ].manual );
         if ( !m_editStart[ i ].manual )
             m_posed.erase( m_editStart[ i ].name );
     }
-    if ( CRigEditSession::MODE_BIND == m_session.GetMode() && GUCEF_NULL != m_model.GetEntity() )
-    {
-        m_model.GetEntity()->getSkeleton()->setBindingPose();
+    if ( bind && model.IsLoaded() )
         m_model.GetSkeletonOverlay().RefreshBind();
-    }
     else
-    {
         m_model.GetSkeletonOverlay().Refresh();
-    }
     m_editJoint.Clear();
     m_editStart.clear();
     m_stage.MarkDirty();
@@ -740,7 +732,7 @@ CJointEditTool::CancelEdit( void )
 /*-------------------------------------------------------------------------*/
 
 bool
-CJointEditTool::CommitEdit( const Ogre::Vector3& translation, const Ogre::Quaternion& rotation, CORE::CString& message )
+CJointEditTool::CommitEdit( const MATH::CTVector3D< Float32 >& translation, const MATH::CTQuaternion< Float32 >& rotation, CORE::CString& message )
 {GUCEF_TRACE;
 
     if ( m_editJoint.IsNULLOrEmpty() )
@@ -763,11 +755,8 @@ CJointEditTool::CommitEdit( const Ogre::Vector3& translation, const Ogre::Quater
         CancelEdit();
         return false;
     }
-    const Ogre::Quaternion orientation = rotation * ToOgre( transform.rotation );
-    transform.rotation = MATH::CTQuaternion< Float32 >::FromXYZW( orientation.x, orientation.y, orientation.z, orientation.w );
-    transform.position.x += translation.x;
-    transform.position.y += translation.y;
-    transform.position.z += translation.z;
+    transform.rotation = rotation * transform.rotation;
+    transform.position += translation;
     const CORE::CString joint = m_editJoint;
     // the scene changes and the display is built from it again
     m_editJoint.Clear();
@@ -792,7 +781,7 @@ CJointEditTool::MoveJoint( const CORE::CString& joint, const MATH::CTVector3D< F
         message = IsEditing() ? "There is no joint " + joint : CORE::CString( "Joint editing is off: set Skeleton to Pose or Bind (or Rig, Joint edit)" );
         return false;
     }
-    return CommitEdit( ToOgre( delta ), Ogre::Quaternion::IDENTITY, message );
+    return CommitEdit( delta, TQuat(), message );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -801,8 +790,7 @@ bool
 CJointEditTool::RotateJoint( const CORE::CString& joint, const MATH::CTVector3D< Float32 >& axis, Float32 degrees, CORE::CString& message )
 {GUCEF_TRACE;
 
-    const Ogre::Vector3 ogreAxis = ToOgre( axis );
-    if ( ogreAxis.isZeroLength() )
+    if ( axis.GetSquaredLength() < 1e-12f )
     {
         message = "The axis has no length";
         return false;
@@ -812,48 +800,51 @@ CJointEditTool::RotateJoint( const CORE::CString& joint, const MATH::CTVector3D<
         message = IsEditing() ? "There is no joint " + joint : CORE::CString( "Joint editing is off: set Skeleton to Pose or Bind (or Rig, Joint edit)" );
         return false;
     }
-    return CommitEdit( Ogre::Vector3::ZERO, Ogre::Quaternion( Ogre::Radian( Ogre::Degree( degrees ) ), ogreAxis.normalisedCopy() ), message );
+    return CommitEdit( TVec(), MakeTurn( degrees, axis ), message );
 }
 
 /*-------------------------------------------------------------------------*/
 
 bool
-CJointEditTool::GetEditFrames( Ogre::Vector3& position, Ogre::Quaternion& orientation, Ogre::Vector3& parentPosition, Ogre::Quaternion& parentOrientation, Ogre::Vector3& parentScale ) const
+CJointEditTool::GetEditFrames( MATH::CTVector3D< Float32 >& position, MATH::CTQuaternion< Float32 >& orientation, MATH::CTVector3D< Float32 >& parentPosition, MATH::CTQuaternion< Float32 >& parentOrientation, MATH::CTVector3D< Float32 >& parentScale ) const
 {GUCEF_TRACE;
 
     if ( m_editStart.empty() )
         return false;
-    parentPosition = Ogre::Vector3::ZERO;
-    parentOrientation = Ogre::Quaternion::IDENTITY;
-    parentScale = Ogre::Vector3::UNIT_SCALE;
+    parentPosition = TVec();
+    parentOrientation = TQuat();
+    parentScale = TVec( 1.0f, 1.0f, 1.0f );
     if ( CRigEditSession::MODE_BIND == m_session.GetMode() )
     {
         // the rest pose as the scene of the session has it: what the setBind is made of
         MATH::TFloat32Transform3D transform;
         if ( !ASSETCONVERTER::CRigEditDocument::MatrixToTransform( m_editBind, transform ) )
             return false;
-        position = ToOgre( transform.position );
-        orientation = ToOgre( transform.rotation );
+        position = transform.position;
+        orientation = transform.rotation;
         const CORE::CString parent = m_session.GetParentName( m_editJoint );
         MATH::TFloat32Matrix4D parentBind;
         if ( !parent.IsNULLOrEmpty() && m_session.GetBindWorld( parent, parentBind ) && ASSETCONVERTER::CRigEditDocument::MatrixToTransform( parentBind, transform ) )
         {
-            parentPosition = ToOgre( transform.position );
-            parentOrientation = ToOgre( transform.rotation );
-            parentScale = ToOgre( transform.scale );
+            parentPosition = transform.position;
+            parentOrientation = transform.rotation;
+            parentScale = transform.scale;
         }
         return true;
     }
     const SBoneStart& start = m_editStart[ 0 ];
-    position = start.derivedPosition;
-    orientation = start.derivedOrientation;
-    const Ogre::Bone* bone = FindBone( m_editJoint );
-    const Ogre::Node* parent = GUCEF_NULL != bone ? bone->getParent() : GUCEF_NULL;
-    if ( GUCEF_NULL != parent )
+    position = start.derived.position;
+    orientation = start.derived.rotation;
+    const CIStageModel& model = m_model.GetStageModel();
+    const ANIMATION::TSkeletonDefinitionPtr skeleton = model.GetSkeletonDefinition();
+    const Int32 joint = FindJoint( m_editJoint );
+    const Int32 parent = !skeleton.IsNULL() && joint >= 0 ? skeleton->GetBone( (UInt32) joint ).parent : -1;
+    TJointTransform parentTransform;
+    if ( parent >= 0 && model.GetJointTransform( (UInt32) parent, STAGEJOINTSPACE_POSED_MODEL, parentTransform ) )
     {
-        parentPosition = parent->_getDerivedPosition();
-        parentOrientation = parent->_getDerivedOrientation();
-        parentScale = parent->_getDerivedScale();
+        parentPosition = parentTransform.position;
+        parentOrientation = parentTransform.rotation;
+        parentScale = parentTransform.scale;
     }
     return true;
 }
@@ -864,14 +855,14 @@ bool
 CJointEditTool::SetJointModelPosition( const CORE::CString& joint, const MATH::CTVector3D< Float32 >& position, CORE::CString& message )
 {GUCEF_TRACE;
 
-    Ogre::Vector3 start, parentPosition, parentScale;
-    Ogre::Quaternion orientation, parentOrientation;
+    TVec start, parentPosition, parentScale;
+    TQuat orientation, parentOrientation;
     if ( !BeginEdit( joint ) || !GetEditFrames( start, orientation, parentPosition, parentOrientation, parentScale ) )
     {
         message = IsEditing() ? "There is no joint " + joint : CORE::CString( "Joint editing is off: set Skeleton to Pose or Bind (or Rig, Joint edit)" );
         return false;
     }
-    return CommitEdit( ToOgre( position ) - start, Ogre::Quaternion::IDENTITY, message );
+    return CommitEdit( position - start, TQuat(), message );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -880,19 +871,19 @@ bool
 CJointEditTool::SetJointLocal( const CORE::CString& joint, const MATH::CTVector3D< Float32 >* position, const MATH::CTQuaternion< Float32 >* rotation, CORE::CString& message )
 {GUCEF_TRACE;
 
-    Ogre::Vector3 start, parentPosition, parentScale;
-    Ogre::Quaternion orientation, parentOrientation;
+    TVec start, parentPosition, parentScale;
+    TQuat orientation, parentOrientation;
     if ( !BeginEdit( joint ) || !GetEditFrames( start, orientation, parentPosition, parentOrientation, parentScale ) )
     {
         message = IsEditing() ? "There is no joint " + joint : CORE::CString( "Joint editing is off: set Skeleton to Pose or Bind (or Rig, Joint edit)" );
         return false;
     }
     // what is not given stays as it is, relative to the parent
-    const Ogre::Quaternion inverse = parentOrientation.Inverse();
-    const Ogre::Vector3 local = GUCEF_NULL != position ? ToOgre( *position ) : ( inverse * ( start - parentPosition ) ) / parentScale;
-    const Ogre::Quaternion localRotation = GUCEF_NULL != rotation ? ToOgre( *rotation ) : inverse * orientation;
-    const Ogre::Vector3 derivedPosition = parentPosition + parentOrientation * ( parentScale * local );
-    const Ogre::Quaternion derivedOrientation = parentOrientation * localRotation;
+    const TQuat inverse = parentOrientation.Inverse();
+    const TVec local = GUCEF_NULL != position ? *position : Divide( inverse.Rotate( start - parentPosition ), parentScale );
+    const TQuat localRotation = GUCEF_NULL != rotation ? *rotation : inverse * orientation;
+    const TVec derivedPosition = parentPosition + parentOrientation.Rotate( Multiply( parentScale, local ) );
+    const TQuat derivedOrientation = parentOrientation * localRotation;
     return CommitEdit( derivedPosition - start, derivedOrientation * orientation.Inverse(), message );
 }
 
@@ -953,14 +944,17 @@ CJointEditTool::ResetPose( void )
 
     if ( m_posed.empty() )
         return;
+    CIStageModel& model = m_model.GetStageModel();
     GUCEF::set< CORE::CString >::const_iterator i = m_posed.begin();
     for ( ; i != m_posed.end(); ++i )
     {
-        Ogre::Bone* bone = FindBone( (*i) );
-        if ( GUCEF_NULL == bone )
+        const Int32 joint = FindJoint( *i );
+        if ( joint < 0 )
             continue;
-        bone->setManuallyControlled( false );
-        bone->reset();
+        TJointTransform rest;
+        if ( model.GetJointTransform( (UInt32) joint, STAGEJOINTSPACE_BIND_LOCAL, rest ) )
+            model.SetJointTransform( (UInt32) joint, STAGEJOINTSPACE_POSED_LOCAL, rest );
+        model.SetJointPosedByHand( (UInt32) joint, false );
     }
     m_posed.clear();
     if ( m_model.GetSkeletonOverlay().IsAttached() )
@@ -1023,22 +1017,18 @@ bool
 CJointEditTool::GetJointModelPosition( const CORE::CString& joint, MATH::CTVector3D< Float32 >& posed, MATH::CTVector3D< Float32 >& rest ) const
 {GUCEF_TRACE;
 
-    Ogre::Bone* bone = FindBone( joint );
-    if ( GUCEF_NULL == bone )
+    const Int32 index = FindJoint( joint );
+    if ( index < 0 )
         return false;
-    m_model.GetEntity()->_updateAnimation();
-    UpdateSkeleton();
-    posed = FromOgre( bone->_getDerivedPosition() );
+    CIStageModel& model = m_model.GetStageModel();
+    model.RefreshJoints();
+    MATH::CTTransform3D< Float32 > posedTransform;
+    MATH::CTTransform3D< Float32 > restTransform;
+    if ( !model.GetJointTransform( (UInt32) index, STAGEJOINTSPACE_POSED_MODEL, posedTransform ) || !model.GetJointTransform( (UInt32) index, STAGEJOINTSPACE_BIND_MODEL, restTransform ) )
+        return false;
+    posed = posedTransform.position;
     // the rest pose: the initial transforms from the root down
-    Ogre::Vector3 restPosition = bone->getInitialPosition();
-    const Ogre::Node* node = bone->getParent();
-    while ( GUCEF_NULL != node )
-    {
-        const Ogre::Bone* parent = static_cast< const Ogre::Bone* >( node );
-        restPosition = parent->getInitialPosition() + parent->getInitialOrientation() * ( parent->getInitialScale() * restPosition );
-        node = parent->getParent();
-    }
-    rest = FromOgre( restPosition );
+    rest = restTransform.position;
     return true;
 }
 
@@ -1127,17 +1117,17 @@ CJointEditTool::GetGizmoSurfacePoint( Int32& x, Int32& y ) const
     // the pivot seen with the camera of the gizmo
     const GUI::CViewportCamera& camera = m_gizmo.GetCamera();
     const MATH::CTPoint3D< Float32 >& pivot = m_gizmo.GetGizmo().GetPivot();
-    const Ogre::Vector3 offset( pivot.x - camera.GetEye().x, pivot.y - camera.GetEye().y, pivot.z - camera.GetEye().z );
-    const Ogre::Vector3 forward( camera.GetForward().x, camera.GetForward().y, camera.GetForward().z );
-    const Ogre::Vector3 right( camera.GetRight().x, camera.GetRight().y, camera.GetRight().z );
-    const Ogre::Vector3 up( camera.GetUp().x, camera.GetUp().y, camera.GetUp().z );
-    const Float32 depth = offset.dotProduct( forward );
+    const TVec offset( pivot.x - camera.GetEye().x, pivot.y - camera.GetEye().y, pivot.z - camera.GetEye().z );
+    const TVec forward( camera.GetForward().x, camera.GetForward().y, camera.GetForward().z );
+    const TVec right( camera.GetRight().x, camera.GetRight().y, camera.GetRight().z );
+    const TVec up( camera.GetUp().x, camera.GetUp().y, camera.GetUp().z );
+    const Float32 depth = offset.Dot( forward );
     if ( depth <= 0.0f )
         return false;
     const Float32 halfHeight = depth * tanf( camera.GetVerticalFov() * 0.5f );
     const Float32 halfWidth = halfHeight * camera.GetAspect();
-    const Float32 viewX = ( offset.dotProduct( right ) / halfWidth * 0.5f + 0.5f ) * (Float32) width;
-    const Float32 viewY = ( 0.5f - offset.dotProduct( up ) / halfHeight * 0.5f ) * (Float32) height;
+    const Float32 viewX = ( offset.Dot( right ) / halfWidth * 0.5f + 0.5f ) * (Float32) width;
+    const Float32 viewY = ( 0.5f - offset.Dot( up ) / halfHeight * 0.5f ) * (Float32) height;
     x = (Int32) ( ( viewX + (Float32) left ) * (Float32) m_surfaceWidth / (Float32) m_stage.GetWidth() );
     y = (Int32) ( ( viewY + (Float32) top ) * (Float32) m_surfaceHeight / (Float32) m_stage.GetHeight() );
     return true;
@@ -1169,14 +1159,15 @@ CJointEditTool::PlaceGizmo( void )
 
     if ( m_gizmo.IsDragging() )
         return;
-    Ogre::Bone* bone = FindBone( m_selection.GetPrimary() );
-    if ( GUCEF_NULL == bone )
+    const Int32 joint = FindJoint( m_selection.GetPrimary() );
+    TJointTransform derived;
+    if ( joint < 0 || !m_model.GetStageModel().GetJointTransform( (UInt32) joint, STAGEJOINTSPACE_POSED_MODEL, derived ) )
         return;
-    UpdateSkeleton();
-    Ogre::SceneNode* content = m_stage.GetContentNode();
-    const Ogre::Vector3 pivot = content->_getDerivedOrientation() * ( content->_getDerivedScale() * bone->_getDerivedPosition() ) + content->_getDerivedPosition();
-    const Ogre::Quaternion orientation = content->_getDerivedOrientation() * bone->_getDerivedOrientation();
-    m_gizmo.SetTargetTransform( MATH::CTPoint3D< Float32 >( pivot.x, pivot.y, pivot.z ), MATH::CTQuaternion< Float32 >::FromXYZW( orientation.x, orientation.y, orientation.z, orientation.w ) );
+    TJointTransform content;
+    m_stage.GetContentToWorld( content );
+    const TVec pivot = content.rotation.Rotate( Multiply( content.scale, derived.position ) ) + content.position;
+    const TQuat orientation = content.rotation * derived.rotation;
+    m_gizmo.SetTargetTransform( MATH::CTPoint3D< Float32 >( pivot.x, pivot.y, pivot.z ), orientation );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1190,22 +1181,14 @@ CJointEditTool::Draw( void )
         m_gizmo.BuildDrawList( m_list, (UInt8) GizmoLayer, (UInt8) GEOMETRY::CDebugDrawList::DRAWFLAG_XRAY );
     if ( m_list.IsEmpty() )
     {
-        if ( m_renderer.IsInitialized() )
+        if ( m_overlay.IsMade() )
         {
-            m_renderer.Clear();
+            m_overlay.Clear();
             m_stage.MarkDirty();
         }
         return;
     }
-    if ( !m_renderer.IsInitialized() )
-    {
-        if ( GUCEF_NULL == m_stage.GetSceneManager() || !m_renderer.Initialize( m_stage.GetSceneManager() ) )
-            return;
-        // the gizmo is drawn over everything
-        m_renderer.SetLayerXRayAlpha( (UInt8) GizmoLayer, 1.0f );
-    }
-    m_renderer.SetVisible( true );
-    m_renderer.Render( m_list );
+    m_overlay.Draw( m_list );
     m_stage.MarkDirty();
 }
 
@@ -1215,7 +1198,7 @@ void
 CJointEditTool::Update( void )
 {GUCEF_TRACE;
 
-    const bool wanted = !m_suspended && IsEditing() && GUCEF_NULL != FindBone( m_selection.GetPrimary() );
+    const bool wanted = !m_suspended && IsEditing() && FindJoint( m_selection.GetPrimary() ) >= 0;
     if ( wanted != m_gizmo.GetEnabled() )
     {
         m_gizmo.SetEnabled( wanted );
@@ -1232,14 +1215,15 @@ CJointEditTool::Update( void )
 /*-------------------------------------------------------------------------*/
 
 void
-CJointEditTool::ToModel( const GUI::CTransformGizmoController::TGizmoDrag& drag, Ogre::Vector3& translation, Ogre::Quaternion& rotation ) const
+CJointEditTool::ToModel( const GUI::CTransformGizmoController::TGizmoDrag& drag, MATH::CTVector3D< Float32 >& translation, MATH::CTQuaternion< Float32 >& rotation ) const
 {GUCEF_TRACE;
 
     // the delta of the gizmo is in the world; the joints are in the space of the content node
-    const Ogre::SceneNode* content = m_stage.GetContentNode();
-    const Ogre::Quaternion inverse = content->_getDerivedOrientation().Inverse();
-    translation = ( inverse * ToOgre( drag.delta.translation ) ) / content->_getDerivedScale();
-    rotation = inverse * ToOgre( drag.delta.rotation ) * content->_getDerivedOrientation();
+    TJointTransform content;
+    m_stage.GetContentToWorld( content );
+    const TQuat inverse = content.rotation.Inverse();
+    translation = Divide( inverse.Rotate( drag.delta.translation ), content.scale );
+    rotation = inverse * drag.delta.rotation * content.rotation;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1261,8 +1245,8 @@ CJointEditTool::OnGizmoEvent( CORE::CNotifier* notifier, const CORE::CEvent& eve
     }
     if ( GUCEF_NULL == data )
         return;
-    Ogre::Vector3 translation;
-    Ogre::Quaternion rotation;
+    TVec translation;
+    TQuat rotation;
     ToModel( data->GetData(), translation, rotation );
     if ( GUI::CTransformGizmoController::GizmoDraggedEvent == eventId )
     {

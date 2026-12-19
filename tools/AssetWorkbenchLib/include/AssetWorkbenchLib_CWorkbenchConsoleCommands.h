@@ -150,7 +150,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchConsoleCommands : public CORE::CObs
     bool CommandResourceView( const CORE::CString& argument );
     bool CommandThumbnails( const CORE::CString& argument );
     bool CommandSource( const CORE::CString& argument );
-    bool CommandOgre( const CORE::CString& argument );
+    bool CommandConvertTarget( const CORE::CString& argument );
     bool CommandRig( const CORE::CString& argument );
     /** The verbs of "rig" that add and restructure bones; false when the verb is not one of them */
     /** The weight painting words of "rig" (paint, brush, bone, dab, stroke, heat, test, export, ...); false when the words are not one of them */

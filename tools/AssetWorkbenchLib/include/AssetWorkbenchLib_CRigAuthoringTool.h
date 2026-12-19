@@ -40,15 +40,15 @@
 #define GUCEF_GUI_CIVIEWPORTCONTROLLER_H
 #endif /* GUCEF_GUI_CIVIEWPORTCONTROLLER_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_COGREDEBUGDRAWRENDERER_H
-#include "pluginglueOGRE_COgreDebugDrawRenderer.h"
-#define GUCEF_PLUGINGLUE_OGRE_COGREDEBUGDRAWRENDERER_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_COGREDEBUGDRAWRENDERER_H ? */
+#ifndef ASSETWORKBENCHLIB_CSTAGEDEBUGOVERLAYHOLDER_H
+#include "AssetWorkbenchLib_CStageDebugOverlayHolder.h"
+#define ASSETWORKBENCHLIB_CSTAGEDEBUGOVERLAYHOLDER_H
+#endif /* ASSETWORKBENCHLIB_CSTAGEDEBUGOVERLAYHOLDER_H ? */
 
-#ifndef ASSETWORKBENCHLIB_CWORKBENCHSTAGE_H
-#include "AssetWorkbenchLib_CWorkbenchStage.h"
-#define ASSETWORKBENCHLIB_CWORKBENCHSTAGE_H
-#endif /* ASSETWORKBENCHLIB_CWORKBENCHSTAGE_H ? */
+#ifndef ASSETWORKBENCHLIB_CIWORKBENCHSTAGE_H
+#include "AssetWorkbenchLib_CIWorkbenchStage.h"
+#define ASSETWORKBENCHLIB_CIWORKBENCHSTAGE_H
+#endif /* ASSETWORKBENCHLIB_CIWORKBENCHSTAGE_H ? */
 
 #ifndef ASSETWORKBENCHLIB_CRIGSELECTION_H
 #include "AssetWorkbenchLib_CRigSelection.h"
@@ -120,7 +120,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CRigAuthoringTool : public CORE::CNotifier
     typedef CRigSurfaceProbe::TRay TRay;
 
     /** None of them is owned */
-    CRigAuthoringTool( CWorkbenchStage& stage, const COrbitController& controller, CRigSelection& selection, CRigEditSession& session );
+    CRigAuthoringTool( CIWorkbenchStage& stage, const COrbitController& controller, CRigSelection& selection, CRigEditSession& session );
     virtual ~CRigAuthoringTool();
 
     /** Starts the tool on the rig edit session that runs; false with the reason (no session, no surface, no joint selected, ...) */
@@ -196,7 +196,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CRigAuthoringTool : public CORE::CNotifier
     static const UInt32 PreviewBoneColour;
     static const UInt32 PreviewMarkColour;
 
-    CWorkbenchStage& m_stage;
+    CIWorkbenchStage& m_stage;
     const COrbitController& m_controller;
     CRigSelection& m_selection;
     CRigEditSession& m_session;
@@ -211,7 +211,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CRigAuthoringTool : public CORE::CNotifier
 
     private:
 
-    PLUGINGLUE::OGRE::COgreDebugDrawRenderer m_renderer;
+    CStageDebugOverlayHolder m_overlay;
     GEOMETRY::CDebugDrawList m_list;
     CORE::CString m_instruction;
     CORE::CString::StringVector m_lastCommitted;

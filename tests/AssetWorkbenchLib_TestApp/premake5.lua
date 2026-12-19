@@ -139,40 +139,40 @@ configuration( { "WIN64" } )
 kind( "WindowedApp" )
 
 configuration( { "LINUX32" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "OgreTerrain", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB" } )
 
 configuration( { "LINUX32" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "OgreTerrain", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB" } )
 
 
 configuration( { "LINUX32" } )
 defines( { "ASSETWORKBENCHLIB_TESTAPP_BUILD_MODULE", "MODULE_NAME=AssetWorkbenchLib_TestApp" } )
 
 configuration( { "LINUX64" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "OgreTerrain", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB" } )
 
 configuration( { "LINUX64" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "OgreTerrain", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB" } )
 
 
 configuration( { "LINUX64" } )
 defines( { "ASSETWORKBENCHLIB_TESTAPP_BUILD_MODULE", "MODULE_NAME=AssetWorkbenchLib_TestApp" } )
 
 configuration( { "WIN32" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "OgreTerrain", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB" } )
 
 configuration( { "WIN32" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "OgreTerrain", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB" } )
 
 
 configuration( { "WIN32" } )
 defines( { "ASSETWORKBENCHLIB_TESTAPP_BUILD_MODULE", "MODULE_NAME=AssetWorkbenchLib_TestApp" } )
 
 configuration( { "WIN64" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "OgreTerrain", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB" } )
 
 configuration( { "WIN64" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "Ogre", "OgreTerrain", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "pluginglueOGRE" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB" } )
 
 
 configuration( { "WIN64" } )
@@ -312,52 +312,22 @@ configuration( { "LINUX" } )
 configuration( { "LINUX32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
-      "include/TestAssetWorkbenchAgentAccess.h",
-      "include/TestAssetWorkbenchAnimation.h",
       "include/TestAssetWorkbenchAssets.h",
-      "include/TestAssetWorkbenchAudio.h",
-      "include/TestAssetWorkbenchAutomation.h",
-      "include/TestAssetWorkbenchBasic.h",
       "include/TestAssetWorkbenchBoneAuthoring.h",
-      "include/TestAssetWorkbenchChangeSet.h",
-      "include/TestAssetWorkbenchChangesUi.h",
-      "include/TestAssetWorkbenchCookedOutput.h",
-      "include/TestAssetWorkbenchEffects.h",
-      "include/TestAssetWorkbenchFraming.h",
       "include/TestAssetWorkbenchHeadless.h",
-      "include/TestAssetWorkbenchJobs.h",
-      "include/TestAssetWorkbenchLayout.h",
-      "include/TestAssetWorkbenchLoading.h",
-      "include/TestAssetWorkbenchMcp.h",
-      "include/TestAssetWorkbenchModes.h",
-      "include/TestAssetWorkbenchOpen.h",
       "include/TestAssetWorkbenchPackIndexSource.h",
-      "include/TestAssetWorkbenchPackPresentation.h",
-      "include/TestAssetWorkbenchParticles.h",
-      "include/TestAssetWorkbenchPhotobooth.h",
-      "include/TestAssetWorkbenchPhotoboothApp.h",
-      "include/TestAssetWorkbenchRemoteStore.h",
-      "include/TestAssetWorkbenchRender.h",
       "include/TestAssetWorkbenchResourceView.h",
-      "include/TestAssetWorkbenchSceneHooks.h",
-      "include/TestAssetWorkbenchServerSettings.h",
       "include/TestAssetWorkbenchServiceAdapters.h",
-      "include/TestAssetWorkbenchSettings.h",
-      "include/TestAssetWorkbenchShell.h",
-      "include/TestAssetWorkbenchSignIn.h",
-      "include/TestAssetWorkbenchSources.h",
-      "include/TestAssetWorkbenchStageBackend.h",
-      "include/TestAssetWorkbenchStageInterface.h",
       "include/TestAssetWorkbenchStageSeam.h",
       "include/TestAssetWorkbenchSupport.h",
-      "include/TestAssetWorkbenchTerrain.h",
-      "include/TestAssetWorkbenchViews.h",
+      "include/TestAssetWorkbenchTargets.h",
       "include/TestAssetWorkbenchWeightPaint.h",
       "include/TestFakeAssetStoreService.h",
       "include/TestFakeConverterHook.h",
       "include/TestFakeLoginSite.h",
       "include/TestFakeSignInBrowser.h",
       "include/TestFakeSourceStore.h",
+      "include/TestStageBackend.h",
       "include/TestWorkbenchLayoutProbe.h",
       "include/TestWorkbenchLogWatch.h",
       "include/TestWorkbenchRemoteWorld.h"
@@ -369,46 +339,16 @@ configuration( { "LINUX32" } )
       "../gucefAUTH_TestApp/src/TestFakeLoginSite.cpp",
       "../gucefAUTH_TestApp/src/TestFakeSignInBrowser.cpp",
       "src/AssetWorkbenchLib_TestApp.cpp",
-      "src/TestAssetWorkbenchAgentAccess.cpp",
-      "src/TestAssetWorkbenchAnimation.cpp",
       "src/TestAssetWorkbenchAssets.cpp",
-      "src/TestAssetWorkbenchAudio.cpp",
-      "src/TestAssetWorkbenchAutomation.cpp",
-      "src/TestAssetWorkbenchBasic.cpp",
       "src/TestAssetWorkbenchBoneAuthoring.cpp",
-      "src/TestAssetWorkbenchChangeSet.cpp",
-      "src/TestAssetWorkbenchChangesUi.cpp",
-      "src/TestAssetWorkbenchCookedOutput.cpp",
-      "src/TestAssetWorkbenchEffects.cpp",
-      "src/TestAssetWorkbenchFraming.cpp",
       "src/TestAssetWorkbenchHeadless.cpp",
-      "src/TestAssetWorkbenchJobs.cpp",
-      "src/TestAssetWorkbenchLayout.cpp",
-      "src/TestAssetWorkbenchLoading.cpp",
-      "src/TestAssetWorkbenchMcp.cpp",
-      "src/TestAssetWorkbenchModes.cpp",
-      "src/TestAssetWorkbenchOpen.cpp",
+      "src/TestAssetWorkbenchNeutralHost.cpp",
       "src/TestAssetWorkbenchPackIndexSource.cpp",
-      "src/TestAssetWorkbenchPackPresentation.cpp",
-      "src/TestAssetWorkbenchParticles.cpp",
-      "src/TestAssetWorkbenchPhotobooth.cpp",
-      "src/TestAssetWorkbenchPhotoboothApp.cpp",
-      "src/TestAssetWorkbenchRemoteStore.cpp",
-      "src/TestAssetWorkbenchRender.cpp",
       "src/TestAssetWorkbenchResourceView.cpp",
-      "src/TestAssetWorkbenchSceneHooks.cpp",
-      "src/TestAssetWorkbenchServerSettings.cpp",
       "src/TestAssetWorkbenchServiceAdapters.cpp",
-      "src/TestAssetWorkbenchSettings.cpp",
-      "src/TestAssetWorkbenchShell.cpp",
-      "src/TestAssetWorkbenchSignIn.cpp",
-      "src/TestAssetWorkbenchSources.cpp",
-      "src/TestAssetWorkbenchStageBackend.cpp",
-      "src/TestAssetWorkbenchStageInterface.cpp",
       "src/TestAssetWorkbenchStageSeam.cpp",
       "src/TestAssetWorkbenchSupport.cpp",
-      "src/TestAssetWorkbenchTerrain.cpp",
-      "src/TestAssetWorkbenchViews.cpp",
+      "src/TestAssetWorkbenchTargets.cpp",
       "src/TestAssetWorkbenchWeightPaint.cpp",
       "src/TestFakeConverterHook.cpp",
       "src/TestFakeSourceStore.cpp"
@@ -419,52 +359,22 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
-      "include/TestAssetWorkbenchAgentAccess.h",
-      "include/TestAssetWorkbenchAnimation.h",
       "include/TestAssetWorkbenchAssets.h",
-      "include/TestAssetWorkbenchAudio.h",
-      "include/TestAssetWorkbenchAutomation.h",
-      "include/TestAssetWorkbenchBasic.h",
       "include/TestAssetWorkbenchBoneAuthoring.h",
-      "include/TestAssetWorkbenchChangeSet.h",
-      "include/TestAssetWorkbenchChangesUi.h",
-      "include/TestAssetWorkbenchCookedOutput.h",
-      "include/TestAssetWorkbenchEffects.h",
-      "include/TestAssetWorkbenchFraming.h",
       "include/TestAssetWorkbenchHeadless.h",
-      "include/TestAssetWorkbenchJobs.h",
-      "include/TestAssetWorkbenchLayout.h",
-      "include/TestAssetWorkbenchLoading.h",
-      "include/TestAssetWorkbenchMcp.h",
-      "include/TestAssetWorkbenchModes.h",
-      "include/TestAssetWorkbenchOpen.h",
       "include/TestAssetWorkbenchPackIndexSource.h",
-      "include/TestAssetWorkbenchPackPresentation.h",
-      "include/TestAssetWorkbenchParticles.h",
-      "include/TestAssetWorkbenchPhotobooth.h",
-      "include/TestAssetWorkbenchPhotoboothApp.h",
-      "include/TestAssetWorkbenchRemoteStore.h",
-      "include/TestAssetWorkbenchRender.h",
       "include/TestAssetWorkbenchResourceView.h",
-      "include/TestAssetWorkbenchSceneHooks.h",
-      "include/TestAssetWorkbenchServerSettings.h",
       "include/TestAssetWorkbenchServiceAdapters.h",
-      "include/TestAssetWorkbenchSettings.h",
-      "include/TestAssetWorkbenchShell.h",
-      "include/TestAssetWorkbenchSignIn.h",
-      "include/TestAssetWorkbenchSources.h",
-      "include/TestAssetWorkbenchStageBackend.h",
-      "include/TestAssetWorkbenchStageInterface.h",
       "include/TestAssetWorkbenchStageSeam.h",
       "include/TestAssetWorkbenchSupport.h",
-      "include/TestAssetWorkbenchTerrain.h",
-      "include/TestAssetWorkbenchViews.h",
+      "include/TestAssetWorkbenchTargets.h",
       "include/TestAssetWorkbenchWeightPaint.h",
       "include/TestFakeAssetStoreService.h",
       "include/TestFakeConverterHook.h",
       "include/TestFakeLoginSite.h",
       "include/TestFakeSignInBrowser.h",
       "include/TestFakeSourceStore.h",
+      "include/TestStageBackend.h",
       "include/TestWorkbenchLayoutProbe.h",
       "include/TestWorkbenchLogWatch.h",
       "include/TestWorkbenchRemoteWorld.h"
@@ -476,46 +386,16 @@ configuration( { "LINUX64" } )
       "../gucefAUTH_TestApp/src/TestFakeLoginSite.cpp",
       "../gucefAUTH_TestApp/src/TestFakeSignInBrowser.cpp",
       "src/AssetWorkbenchLib_TestApp.cpp",
-      "src/TestAssetWorkbenchAgentAccess.cpp",
-      "src/TestAssetWorkbenchAnimation.cpp",
       "src/TestAssetWorkbenchAssets.cpp",
-      "src/TestAssetWorkbenchAudio.cpp",
-      "src/TestAssetWorkbenchAutomation.cpp",
-      "src/TestAssetWorkbenchBasic.cpp",
       "src/TestAssetWorkbenchBoneAuthoring.cpp",
-      "src/TestAssetWorkbenchChangeSet.cpp",
-      "src/TestAssetWorkbenchChangesUi.cpp",
-      "src/TestAssetWorkbenchCookedOutput.cpp",
-      "src/TestAssetWorkbenchEffects.cpp",
-      "src/TestAssetWorkbenchFraming.cpp",
       "src/TestAssetWorkbenchHeadless.cpp",
-      "src/TestAssetWorkbenchJobs.cpp",
-      "src/TestAssetWorkbenchLayout.cpp",
-      "src/TestAssetWorkbenchLoading.cpp",
-      "src/TestAssetWorkbenchMcp.cpp",
-      "src/TestAssetWorkbenchModes.cpp",
-      "src/TestAssetWorkbenchOpen.cpp",
+      "src/TestAssetWorkbenchNeutralHost.cpp",
       "src/TestAssetWorkbenchPackIndexSource.cpp",
-      "src/TestAssetWorkbenchPackPresentation.cpp",
-      "src/TestAssetWorkbenchParticles.cpp",
-      "src/TestAssetWorkbenchPhotobooth.cpp",
-      "src/TestAssetWorkbenchPhotoboothApp.cpp",
-      "src/TestAssetWorkbenchRemoteStore.cpp",
-      "src/TestAssetWorkbenchRender.cpp",
       "src/TestAssetWorkbenchResourceView.cpp",
-      "src/TestAssetWorkbenchSceneHooks.cpp",
-      "src/TestAssetWorkbenchServerSettings.cpp",
       "src/TestAssetWorkbenchServiceAdapters.cpp",
-      "src/TestAssetWorkbenchSettings.cpp",
-      "src/TestAssetWorkbenchShell.cpp",
-      "src/TestAssetWorkbenchSignIn.cpp",
-      "src/TestAssetWorkbenchSources.cpp",
-      "src/TestAssetWorkbenchStageBackend.cpp",
-      "src/TestAssetWorkbenchStageInterface.cpp",
       "src/TestAssetWorkbenchStageSeam.cpp",
       "src/TestAssetWorkbenchSupport.cpp",
-      "src/TestAssetWorkbenchTerrain.cpp",
-      "src/TestAssetWorkbenchViews.cpp",
+      "src/TestAssetWorkbenchTargets.cpp",
       "src/TestAssetWorkbenchWeightPaint.cpp",
       "src/TestFakeConverterHook.cpp",
       "src/TestFakeSourceStore.cpp"
@@ -626,52 +506,22 @@ configuration( { "UNIX" } )
 configuration( { "WIN32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
-      "include/TestAssetWorkbenchAgentAccess.h",
-      "include/TestAssetWorkbenchAnimation.h",
       "include/TestAssetWorkbenchAssets.h",
-      "include/TestAssetWorkbenchAudio.h",
-      "include/TestAssetWorkbenchAutomation.h",
-      "include/TestAssetWorkbenchBasic.h",
       "include/TestAssetWorkbenchBoneAuthoring.h",
-      "include/TestAssetWorkbenchChangeSet.h",
-      "include/TestAssetWorkbenchChangesUi.h",
-      "include/TestAssetWorkbenchCookedOutput.h",
-      "include/TestAssetWorkbenchEffects.h",
-      "include/TestAssetWorkbenchFraming.h",
       "include/TestAssetWorkbenchHeadless.h",
-      "include/TestAssetWorkbenchJobs.h",
-      "include/TestAssetWorkbenchLayout.h",
-      "include/TestAssetWorkbenchLoading.h",
-      "include/TestAssetWorkbenchMcp.h",
-      "include/TestAssetWorkbenchModes.h",
-      "include/TestAssetWorkbenchOpen.h",
       "include/TestAssetWorkbenchPackIndexSource.h",
-      "include/TestAssetWorkbenchPackPresentation.h",
-      "include/TestAssetWorkbenchParticles.h",
-      "include/TestAssetWorkbenchPhotobooth.h",
-      "include/TestAssetWorkbenchPhotoboothApp.h",
-      "include/TestAssetWorkbenchRemoteStore.h",
-      "include/TestAssetWorkbenchRender.h",
       "include/TestAssetWorkbenchResourceView.h",
-      "include/TestAssetWorkbenchSceneHooks.h",
-      "include/TestAssetWorkbenchServerSettings.h",
       "include/TestAssetWorkbenchServiceAdapters.h",
-      "include/TestAssetWorkbenchSettings.h",
-      "include/TestAssetWorkbenchShell.h",
-      "include/TestAssetWorkbenchSignIn.h",
-      "include/TestAssetWorkbenchSources.h",
-      "include/TestAssetWorkbenchStageBackend.h",
-      "include/TestAssetWorkbenchStageInterface.h",
       "include/TestAssetWorkbenchStageSeam.h",
       "include/TestAssetWorkbenchSupport.h",
-      "include/TestAssetWorkbenchTerrain.h",
-      "include/TestAssetWorkbenchViews.h",
+      "include/TestAssetWorkbenchTargets.h",
       "include/TestAssetWorkbenchWeightPaint.h",
       "include/TestFakeAssetStoreService.h",
       "include/TestFakeConverterHook.h",
       "include/TestFakeLoginSite.h",
       "include/TestFakeSignInBrowser.h",
       "include/TestFakeSourceStore.h",
+      "include/TestStageBackend.h",
       "include/TestWorkbenchLayoutProbe.h",
       "include/TestWorkbenchLogWatch.h",
       "include/TestWorkbenchRemoteWorld.h"
@@ -683,46 +533,16 @@ configuration( { "WIN32" } )
       "../gucefAUTH_TestApp/src/TestFakeLoginSite.cpp",
       "../gucefAUTH_TestApp/src/TestFakeSignInBrowser.cpp",
       "src/AssetWorkbenchLib_TestApp.cpp",
-      "src/TestAssetWorkbenchAgentAccess.cpp",
-      "src/TestAssetWorkbenchAnimation.cpp",
       "src/TestAssetWorkbenchAssets.cpp",
-      "src/TestAssetWorkbenchAudio.cpp",
-      "src/TestAssetWorkbenchAutomation.cpp",
-      "src/TestAssetWorkbenchBasic.cpp",
       "src/TestAssetWorkbenchBoneAuthoring.cpp",
-      "src/TestAssetWorkbenchChangeSet.cpp",
-      "src/TestAssetWorkbenchChangesUi.cpp",
-      "src/TestAssetWorkbenchCookedOutput.cpp",
-      "src/TestAssetWorkbenchEffects.cpp",
-      "src/TestAssetWorkbenchFraming.cpp",
       "src/TestAssetWorkbenchHeadless.cpp",
-      "src/TestAssetWorkbenchJobs.cpp",
-      "src/TestAssetWorkbenchLayout.cpp",
-      "src/TestAssetWorkbenchLoading.cpp",
-      "src/TestAssetWorkbenchMcp.cpp",
-      "src/TestAssetWorkbenchModes.cpp",
-      "src/TestAssetWorkbenchOpen.cpp",
+      "src/TestAssetWorkbenchNeutralHost.cpp",
       "src/TestAssetWorkbenchPackIndexSource.cpp",
-      "src/TestAssetWorkbenchPackPresentation.cpp",
-      "src/TestAssetWorkbenchParticles.cpp",
-      "src/TestAssetWorkbenchPhotobooth.cpp",
-      "src/TestAssetWorkbenchPhotoboothApp.cpp",
-      "src/TestAssetWorkbenchRemoteStore.cpp",
-      "src/TestAssetWorkbenchRender.cpp",
       "src/TestAssetWorkbenchResourceView.cpp",
-      "src/TestAssetWorkbenchSceneHooks.cpp",
-      "src/TestAssetWorkbenchServerSettings.cpp",
       "src/TestAssetWorkbenchServiceAdapters.cpp",
-      "src/TestAssetWorkbenchSettings.cpp",
-      "src/TestAssetWorkbenchShell.cpp",
-      "src/TestAssetWorkbenchSignIn.cpp",
-      "src/TestAssetWorkbenchSources.cpp",
-      "src/TestAssetWorkbenchStageBackend.cpp",
-      "src/TestAssetWorkbenchStageInterface.cpp",
       "src/TestAssetWorkbenchStageSeam.cpp",
       "src/TestAssetWorkbenchSupport.cpp",
-      "src/TestAssetWorkbenchTerrain.cpp",
-      "src/TestAssetWorkbenchViews.cpp",
+      "src/TestAssetWorkbenchTargets.cpp",
       "src/TestAssetWorkbenchWeightPaint.cpp",
       "src/TestFakeConverterHook.cpp",
       "src/TestFakeSourceStore.cpp"
@@ -733,52 +553,22 @@ configuration( { "WIN32" } )
 configuration( { "WIN64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
-      "include/TestAssetWorkbenchAgentAccess.h",
-      "include/TestAssetWorkbenchAnimation.h",
       "include/TestAssetWorkbenchAssets.h",
-      "include/TestAssetWorkbenchAudio.h",
-      "include/TestAssetWorkbenchAutomation.h",
-      "include/TestAssetWorkbenchBasic.h",
       "include/TestAssetWorkbenchBoneAuthoring.h",
-      "include/TestAssetWorkbenchChangeSet.h",
-      "include/TestAssetWorkbenchChangesUi.h",
-      "include/TestAssetWorkbenchCookedOutput.h",
-      "include/TestAssetWorkbenchEffects.h",
-      "include/TestAssetWorkbenchFraming.h",
       "include/TestAssetWorkbenchHeadless.h",
-      "include/TestAssetWorkbenchJobs.h",
-      "include/TestAssetWorkbenchLayout.h",
-      "include/TestAssetWorkbenchLoading.h",
-      "include/TestAssetWorkbenchMcp.h",
-      "include/TestAssetWorkbenchModes.h",
-      "include/TestAssetWorkbenchOpen.h",
       "include/TestAssetWorkbenchPackIndexSource.h",
-      "include/TestAssetWorkbenchPackPresentation.h",
-      "include/TestAssetWorkbenchParticles.h",
-      "include/TestAssetWorkbenchPhotobooth.h",
-      "include/TestAssetWorkbenchPhotoboothApp.h",
-      "include/TestAssetWorkbenchRemoteStore.h",
-      "include/TestAssetWorkbenchRender.h",
       "include/TestAssetWorkbenchResourceView.h",
-      "include/TestAssetWorkbenchSceneHooks.h",
-      "include/TestAssetWorkbenchServerSettings.h",
       "include/TestAssetWorkbenchServiceAdapters.h",
-      "include/TestAssetWorkbenchSettings.h",
-      "include/TestAssetWorkbenchShell.h",
-      "include/TestAssetWorkbenchSignIn.h",
-      "include/TestAssetWorkbenchSources.h",
-      "include/TestAssetWorkbenchStageBackend.h",
-      "include/TestAssetWorkbenchStageInterface.h",
       "include/TestAssetWorkbenchStageSeam.h",
       "include/TestAssetWorkbenchSupport.h",
-      "include/TestAssetWorkbenchTerrain.h",
-      "include/TestAssetWorkbenchViews.h",
+      "include/TestAssetWorkbenchTargets.h",
       "include/TestAssetWorkbenchWeightPaint.h",
       "include/TestFakeAssetStoreService.h",
       "include/TestFakeConverterHook.h",
       "include/TestFakeLoginSite.h",
       "include/TestFakeSignInBrowser.h",
       "include/TestFakeSourceStore.h",
+      "include/TestStageBackend.h",
       "include/TestWorkbenchLayoutProbe.h",
       "include/TestWorkbenchLogWatch.h",
       "include/TestWorkbenchRemoteWorld.h"
@@ -790,46 +580,16 @@ configuration( { "WIN64" } )
       "../gucefAUTH_TestApp/src/TestFakeLoginSite.cpp",
       "../gucefAUTH_TestApp/src/TestFakeSignInBrowser.cpp",
       "src/AssetWorkbenchLib_TestApp.cpp",
-      "src/TestAssetWorkbenchAgentAccess.cpp",
-      "src/TestAssetWorkbenchAnimation.cpp",
       "src/TestAssetWorkbenchAssets.cpp",
-      "src/TestAssetWorkbenchAudio.cpp",
-      "src/TestAssetWorkbenchAutomation.cpp",
-      "src/TestAssetWorkbenchBasic.cpp",
       "src/TestAssetWorkbenchBoneAuthoring.cpp",
-      "src/TestAssetWorkbenchChangeSet.cpp",
-      "src/TestAssetWorkbenchChangesUi.cpp",
-      "src/TestAssetWorkbenchCookedOutput.cpp",
-      "src/TestAssetWorkbenchEffects.cpp",
-      "src/TestAssetWorkbenchFraming.cpp",
       "src/TestAssetWorkbenchHeadless.cpp",
-      "src/TestAssetWorkbenchJobs.cpp",
-      "src/TestAssetWorkbenchLayout.cpp",
-      "src/TestAssetWorkbenchLoading.cpp",
-      "src/TestAssetWorkbenchMcp.cpp",
-      "src/TestAssetWorkbenchModes.cpp",
-      "src/TestAssetWorkbenchOpen.cpp",
+      "src/TestAssetWorkbenchNeutralHost.cpp",
       "src/TestAssetWorkbenchPackIndexSource.cpp",
-      "src/TestAssetWorkbenchPackPresentation.cpp",
-      "src/TestAssetWorkbenchParticles.cpp",
-      "src/TestAssetWorkbenchPhotobooth.cpp",
-      "src/TestAssetWorkbenchPhotoboothApp.cpp",
-      "src/TestAssetWorkbenchRemoteStore.cpp",
-      "src/TestAssetWorkbenchRender.cpp",
       "src/TestAssetWorkbenchResourceView.cpp",
-      "src/TestAssetWorkbenchSceneHooks.cpp",
-      "src/TestAssetWorkbenchServerSettings.cpp",
       "src/TestAssetWorkbenchServiceAdapters.cpp",
-      "src/TestAssetWorkbenchSettings.cpp",
-      "src/TestAssetWorkbenchShell.cpp",
-      "src/TestAssetWorkbenchSignIn.cpp",
-      "src/TestAssetWorkbenchSources.cpp",
-      "src/TestAssetWorkbenchStageBackend.cpp",
-      "src/TestAssetWorkbenchStageInterface.cpp",
       "src/TestAssetWorkbenchStageSeam.cpp",
       "src/TestAssetWorkbenchSupport.cpp",
-      "src/TestAssetWorkbenchTerrain.cpp",
-      "src/TestAssetWorkbenchViews.cpp",
+      "src/TestAssetWorkbenchTargets.cpp",
       "src/TestAssetWorkbenchWeightPaint.cpp",
       "src/TestFakeConverterHook.cpp",
       "src/TestFakeSourceStore.cpp"
@@ -847,16 +607,16 @@ configuration( { "WINDOWS" } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../common/test/include", "../../dependencies/Ogre/Components/RTShaderSystem/include", "../../dependencies/Ogre/Components/RTShaderSystem/src", "../../dependencies/Ogre/OgreMain/include", "../../dependencies/Ogre/OgreMain/include/Threading", "../../dependencies/Ogre/OgreMain/src", "../../dependencies/Ogre/OgreMain/src/zip", "../../dependencies/Ogre/include", "../../dependencies/imgui", "../../platform/gucefANIMATION/include", "../../platform/gucefASSETSTORE/include", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefAUTH/include", "../../platform/gucefAUTHGUI/include", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefDRN/include", "../../platform/gucefDRNUTILS/include", "../../platform/gucefGEOMETRY/include", "../../platform/gucefGUI/include", "../../platform/gucefIMAGE/include", "../../platform/gucefINPUT/include", "../../platform/gucefMATERIAL/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVECTORGFX/include", "../../platform/gucefVECTORGFX/src", "../../platform/gucefVFS/include", "../../platform/gucefVIDEO/include", "../../platform/gucefVIDEO/include/c_api", "../../platform/gucefWEB/include", "../../plugins/GUI/guidriverImGui/include", "../../plugins/GUI/guidriverImGuiOgre/include", "../../plugins/GUI/guidriverOgre/include", "../../plugins/SHARED/pluginglueOGRE/include", "../../plugins/SHARED/pluginglueOGRECOMMON", "../../plugins/SHARED/pluginglueOGRECOMMON/include", "../../tools/AssetConverterLib/include", "../../tools/AssetStoreConverterHook/include" } )
+includedirs( { "../../common/include", "../../common/test/include", "../../platform/gucefANIMATION/include", "../../platform/gucefASSETSTORE/include", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefAUTH/include", "../../platform/gucefAUTHGUI/include", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefDRN/include", "../../platform/gucefDRNUTILS/include", "../../platform/gucefGEOMETRY/include", "../../platform/gucefGUI/include", "../../platform/gucefIMAGE/include", "../../platform/gucefINPUT/include", "../../platform/gucefMATERIAL/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVECTORGFX/include", "../../platform/gucefVECTORGFX/src", "../../platform/gucefVFS/include", "../../platform/gucefVIDEO/include", "../../platform/gucefVIDEO/include/c_api", "../../platform/gucefWEB/include", "../../tools/AssetConverterLib/include", "../../tools/AssetStoreConverterHook/include" } )
 
 configuration( { "LINUX32" } )
-includedirs( { "../../dependencies/Ogre/Components/Paging/include", "../../dependencies/Ogre/Components/Terrain/include", "../../dependencies/Ogre/Components/Terrain/src", "../../dependencies/Ogre/OgreMain/src", "../../platform/gucefCOMCORE/include/linux", "../../platform/gucefCORE/include/linux", "../../tools/AssetWorkbenchLib/include", "include" } )
+includedirs( { "../../platform/gucefCOMCORE/include/linux", "../../platform/gucefCORE/include/linux", "../../tools/AssetWorkbenchLib/include", "include" } )
 
 configuration( { "LINUX64" } )
-includedirs( { "../../dependencies/Ogre/Components/Paging/include", "../../dependencies/Ogre/Components/Terrain/include", "../../dependencies/Ogre/Components/Terrain/src", "../../dependencies/Ogre/OgreMain/src", "../../platform/gucefCOMCORE/include/linux", "../../platform/gucefCORE/include/linux", "../../tools/AssetWorkbenchLib/include", "include" } )
+includedirs( { "../../platform/gucefCOMCORE/include/linux", "../../platform/gucefCORE/include/linux", "../../tools/AssetWorkbenchLib/include", "include" } )
 
 configuration( { "WIN32" } )
-includedirs( { "../../dependencies/Ogre/Components/Paging/include", "../../dependencies/Ogre/Components/Terrain/include", "../../dependencies/Ogre/Components/Terrain/src", "../../platform/gucefCOMCORE/include/mswin", "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin", "../../platform/gucefWEB/include/mswin", "../../tools/AssetWorkbenchLib/include", "include" } )
+includedirs( { "../../platform/gucefCOMCORE/include/mswin", "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin", "../../platform/gucefWEB/include/mswin", "../../tools/AssetWorkbenchLib/include", "include" } )
 
 configuration( { "WIN64" } )
-includedirs( { "../../dependencies/Ogre/Components/Paging/include", "../../dependencies/Ogre/Components/Terrain/include", "../../dependencies/Ogre/Components/Terrain/src", "../../platform/gucefCOMCORE/include/mswin", "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin", "../../platform/gucefWEB/include/mswin", "../../tools/AssetWorkbenchLib/include", "include" } )
+includedirs( { "../../platform/gucefCOMCORE/include/mswin", "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin", "../../platform/gucefWEB/include/mswin", "../../tools/AssetWorkbenchLib/include", "include" } )

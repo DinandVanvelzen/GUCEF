@@ -22,8 +22,6 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#include <Ogre.h>
-
 #ifndef GUCEF_MT_DVMTOSWRAP_H
 #include "gucefMT_dvmtoswrap.h"
 #define GUCEF_MT_DVMTOSWRAP_H
@@ -59,15 +57,20 @@
 #define ASSETWORKBENCHLIB_CASSETCAPTURE_H
 #endif /* ASSETWORKBENCHLIB_CASSETCAPTURE_H ? */
 
-#ifndef ASSETWORKBENCHLIB_CSTAGECAPTURETARGET_H
-#include "AssetWorkbenchLib_CStageCaptureTarget.h"
-#define ASSETWORKBENCHLIB_CSTAGECAPTURETARGET_H
-#endif /* ASSETWORKBENCHLIB_CSTAGECAPTURETARGET_H ? */
+#ifndef ASSETWORKBENCHLIB_CISTAGECAPTURETARGET_H
+#include "AssetWorkbenchLib_CIStageCaptureTarget.h"
+#define ASSETWORKBENCHLIB_CISTAGECAPTURETARGET_H
+#endif /* ASSETWORKBENCHLIB_CISTAGECAPTURETARGET_H ? */
 
 #ifndef ASSETWORKBENCHLIB_CSTAGECAPTURESCOPE_H
 #include "AssetWorkbenchLib_CStageCaptureScope.h"
 #define ASSETWORKBENCHLIB_CSTAGECAPTURESCOPE_H
 #endif /* ASSETWORKBENCHLIB_CSTAGECAPTURESCOPE_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CSTAGEVISIBILITYMASK_H
+#include "AssetWorkbenchLib_CStageVisibilityMask.h"
+#define ASSETWORKBENCHLIB_CSTAGEVISIBILITYMASK_H
+#endif /* ASSETWORKBENCHLIB_CSTAGEVISIBILITYMASK_H ? */
 
 #ifndef ASSETWORKBENCHLIB_CPHOTOTILEPLAN_H
 #include "AssetWorkbenchLib_CPhotoTilePlan.h"
@@ -108,7 +111,7 @@ class CCaptureFrameListener : public CIStageFrameCallback
 {
     public:
 
-    explicit CCaptureFrameListener( CWorkbenchStage& stage ) : m_stage( stage ), m_rendered( false ) {}
+    explicit CCaptureFrameListener( CIWorkbenchStage& stage ) : m_stage( stage ), m_rendered( false ) {}
 
     virtual void OnStageFrameStarted( Float32 secondsSinceLastFrame ) GUCEF_VIRTUAL_OVERRIDE
     {
@@ -119,7 +122,7 @@ class CCaptureFrameListener : public CIStageFrameCallback
 
     private:
 
-    CWorkbenchStage& m_stage;
+    CIWorkbenchStage& m_stage;
     bool m_rendered;
 };
 
@@ -155,10 +158,13 @@ SetUpBackground( const CPhotoboothSettings& settings, CPhotoBackgroundCompositor
 
 /** Where the origin of the content node falls in the photo, through the capture camera with the extents of the whole picture */
 void
-FindPivot( CWorkbenchStage& stage, CStageCaptureTarget& target, const CPhotoboothSettings& settings, Float32 fullRight, Float32 fullTop, CPhotoboothResult& result )
+FindPivot( CIWorkbenchStage& stage, const CIStageCaptureTarget& target, const CPhotoboothSettings& settings, Float32 fullRight, Float32 fullTop, CPhotoboothResult& result )
 {
-    Ogre::SceneNode* node = target.GetCameraNode();
-    const Ogre::Vector3 inView = node->getOrientation().Inverse() * ( stage.GetContentNode()->_getDerivedPosition() - node->getPosition() );
+    CStageCameraState camera;
+    target.GetCameraState( camera );
+    MATH::CTTransform3D< Float32 > contentToWorld;
+    stage.GetContentToWorld( contentToWorld );
+    const MATH::CTVector3D< Float32 > inView = camera.GetOrientation().Inverse().Rotate( contentToWorld.position - camera.GetPosition() );
     Float32 x = inView.x;
     Float32 y = inView.y;
     if ( CWorkbenchViewLayout::PROJECTION_ORTHOGRAPHIC != settings.projection )
@@ -166,7 +172,7 @@ FindPivot( CWorkbenchStage& stage, CStageCaptureTarget& target, const CPhotoboot
         const Float32 depth = -inView.z;
         if ( depth <= 1e-6f )
             return;
-        const Float32 scale = target.GetCamera()->getNearClipDistance() / depth;
+        const Float32 scale = camera.GetNearClip() / depth;
         x *= scale;
         y *= scale;
     }
@@ -183,7 +189,7 @@ FindPivot( CWorkbenchStage& stage, CStageCaptureTarget& target, const CPhotoboot
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-CPhotoboothCapture::CPhotoboothCapture( CWorkbenchStage& stage, GUI::TWindowContextPtr window, CIWorkbenchStageBackend& backend )
+CPhotoboothCapture::CPhotoboothCapture( CIWorkbenchStage& stage, GUI::TWindowContextPtr window, CIWorkbenchStageBackend& backend )
     : m_stage( stage )
     , m_window( window )
     , m_backend( backend )
@@ -208,7 +214,7 @@ bool
 CPhotoboothCapture::RenderPass( Float32 red, Float32 green, Float32 blue, IMAGE::TPixelMapPtr& pixels )
 {GUCEF_TRACE;
 
-    CStageCaptureTarget* target = m_stage.GetExistingCaptureTarget();
+    CIStageCaptureTarget* target = m_stage.GetExistingCaptureTarget();
     if ( GUCEF_NULL == target )
         return false;
     target->SetClearColour( red, green, blue );
@@ -239,7 +245,7 @@ CPhotoboothCapture::Begin( CPhotoboothShot& shot )
         result.problem = "The stage " + m_stage.GetName() + " is not initialized";
         return false;
     }
-    const UInt32 renderTile = CStageCaptureTarget::ProbeMaxTileSize( settings.maxRenderTile );
+    const UInt32 renderTile = m_backend.ProbeMaxRenderTile( settings.maxRenderTile );
     if ( 0 == renderTile )
     {
         result.problem = "The render system makes no render texture for photos";
@@ -252,7 +258,7 @@ CPhotoboothCapture::Begin( CPhotoboothShot& shot )
     }
     UInt32 textureWidth = 0, textureHeight = 0;
     shot.plan.GetLargestRenderSize( textureWidth, textureHeight );
-    CStageCaptureTarget* target = m_stage.GetCaptureTarget( textureWidth, textureHeight );
+    CIStageCaptureTarget* target = m_stage.GetCaptureTarget( textureWidth, textureHeight );
     if ( GUCEF_NULL == target )
     {
         result.problem = "The capture texture of " + CORE::UInt32ToString( textureWidth ) + " x " + CORE::UInt32ToString( textureHeight ) + " pixels cannot be made";
@@ -272,12 +278,13 @@ CPhotoboothCapture::Begin( CPhotoboothShot& shot )
     GUCEF_DELETE m_scope;       // the scene of a capture that was not ended is given back first
     m_scope = GUCEF_NEW CStageCaptureScope( m_stage );
     target->CopyMainCamera( settings.projection );
-    target->SetVisibilityMask( CWorkbenchStage::GetCaptureMask( settings.includeOverlays ) );
-    Ogre::Camera* camera = target->GetCamera();
+    target->SetVisibilityMask( CStageVisibilityMask::GetCaptureMask( settings.includeOverlays ) );
+    CStageCameraState camera;
+    target->GetCameraState( camera );
     m_fullRight = 1.0f;
     m_fullTop = 1.0f;
-    shot.plan.GetFullExtents( CWorkbenchViewLayout::PROJECTION_ORTHOGRAPHIC == settings.projection, camera->getFOVy().valueDegrees(),
-                              camera->getNearClipDistance(), camera->getOrthoWindowHeight(), m_fullRight, m_fullTop );
+    shot.plan.GetFullExtents( CWorkbenchViewLayout::PROJECTION_ORTHOGRAPHIC == settings.projection, camera.GetFieldOfViewDegrees(),
+                              camera.GetNearClip(), camera.GetOrthoHeight(), m_fullRight, m_fullTop );
     FindPivot( m_stage, *target, settings, m_fullRight, m_fullTop, result );
     result.lightRig = m_stage.GetLightRig();
     return true;
@@ -291,7 +298,7 @@ CPhotoboothCapture::RenderTile( CPhotoboothShot& shot, UInt32 tileIndex, IMAGE::
 
     overBlack.Unlink();
     overWhite.Unlink();
-    CStageCaptureTarget* target = m_stage.GetExistingCaptureTarget();
+    CIStageCaptureTarget* target = m_stage.GetExistingCaptureTarget();
     if ( !IsRendering() || GUCEF_NULL == target || tileIndex >= shot.plan.GetTileCount() )
     {
         shot.result.problem = "There is no render tile " + CORE::UInt32ToString( tileIndex ) + " to draw";
@@ -327,7 +334,7 @@ CPhotoboothCapture::EndRendering( void )
 
     if ( GUCEF_NULL == m_scope )
         return;
-    CStageCaptureTarget* target = m_stage.GetExistingCaptureTarget();
+    CIStageCaptureTarget* target = m_stage.GetExistingCaptureTarget();
     if ( GUCEF_NULL != target )
         target->ResetFrustumExtents();
     GUCEF_DELETE m_scope;

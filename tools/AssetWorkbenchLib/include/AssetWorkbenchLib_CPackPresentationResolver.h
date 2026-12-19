@@ -77,9 +77,16 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackPresentationResolver
         bool unityConverter;        /**< the importer of the Unity plugin */
         bool godotConverter;
         bool unrealConverter;
-        bool ogreCooker;            /**< the cooker that makes particle scripts and scenes of an intermediate */
+        CORE::CString::StringVector cookerTargets;  /**< the cook targets that have a cooker in the process: the cookers that make particle scripts and scenes of an intermediate; a window offers the toggle to the targets in it */
+        CORE::CString cookTarget;   /**< the cook target of the window the presentation is for: "ogre" */
         bool audioPlayer;           /**< not built */
         SCapabilities( void );
+
+        /** Whether the cooker of 'target' is there */
+        bool HasCooker( const CORE::CString& target ) const;
+
+        /** Whether the cooker of 'cookTarget' is there */
+        bool HasCooker( void ) const;
     };
 
     struct ASSETWORKBENCHLIB_PUBLIC_CPP SOptions
@@ -109,8 +116,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackPresentationResolver
         SInventory( void );
     };
 
-    /** Asks the plugin registry which importers and cookers are there; the four views and the missing audio player are set here too */
-    static void DetectCapabilities( SCapabilities& capabilities );
+    /** Asks the plugin registry which importers and cookers are there, the cookers being those of all registered targets (the one of 'cookTarget' is what the presentation needs); the four views and the missing audio player are set here too */
+    static void DetectCapabilities( SCapabilities& capabilities, const CORE::CString& cookTarget = "ogre" );
 
     /** Counts what the pack holds; noise of the profile and metadata files are left out */
     static void MakeInventory( const ASSETCONVERTER::CAssetPackListing& listing, const ASSETCONVERTER::CAssetPackProfile& profile, SInventory& inventory );

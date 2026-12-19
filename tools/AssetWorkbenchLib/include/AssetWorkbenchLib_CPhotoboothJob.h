@@ -121,7 +121,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPhotoboothJob : public CORE::CObservingNotif
      *  The window whose frames draw the tiles (NULL: the Root of the backend alone), the backend of that window (it has to outlive
      *  the job) and the activity service (NULL: none); the activity service is not owned
      */
-    CPhotoboothJob( CWorkbenchStage& stage, GUI::TWindowContextPtr window, CIWorkbenchStageBackend& backend, GUI::CActivityService* activity );
+    CPhotoboothJob( CIWorkbenchStage& stage, GUI::TWindowContextPtr window, CIWorkbenchStageBackend& backend, GUI::CActivityService* activity );
 
     virtual ~CPhotoboothJob() GUCEF_VIRTUAL_OVERRIDE;
 

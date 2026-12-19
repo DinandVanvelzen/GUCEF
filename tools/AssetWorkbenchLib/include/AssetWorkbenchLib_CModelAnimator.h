@@ -50,20 +50,15 @@
 #define GUCEF_ANIMATION_CRIGMAPPINGPROPOSAL_H
 #endif /* GUCEF_ANIMATION_CRIGMAPPINGPROPOSAL_H ? */
 
-#ifndef GUCEF_ANIMPLUGIN_OGRE_COGREANIMATEDENTITY_H
-#include "animpluginOGRE_COgreAnimatedEntity.h"
-#define GUCEF_ANIMPLUGIN_OGRE_COGREANIMATEDENTITY_H
-#endif /* GUCEF_ANIMPLUGIN_OGRE_COGREANIMATEDENTITY_H ? */
+#ifndef ASSETWORKBENCHLIB_CISTAGEMODEL_H
+#include "AssetWorkbenchLib_CIStageModel.h"
+#define ASSETWORKBENCHLIB_CISTAGEMODEL_H
+#endif /* ASSETWORKBENCHLIB_CISTAGEMODEL_H ? */
 
-#ifndef GUCEF_ANIMPLUGIN_OGRE_COGRESOCKETATTACHER_H
-#include "animpluginOGRE_COgreSocketAttacher.h"
-#define GUCEF_ANIMPLUGIN_OGRE_COGRESOCKETATTACHER_H
-#endif /* GUCEF_ANIMPLUGIN_OGRE_COGRESOCKETATTACHER_H ? */
-
-#ifndef GUCEF_ANIMPLUGIN_OGRE_CANIMATIONEFFECTBRIDGE_H
-#include "animpluginOGRE_CAnimationEffectBridge.h"
-#define GUCEF_ANIMPLUGIN_OGRE_CANIMATIONEFFECTBRIDGE_H
-#endif /* GUCEF_ANIMPLUGIN_OGRE_CANIMATIONEFFECTBRIDGE_H ? */
+#ifndef ASSETWORKBENCHLIB_CISTAGEEFFECTPREVIEW_H
+#include "AssetWorkbenchLib_CIStageEffectPreview.h"
+#define ASSETWORKBENCHLIB_CISTAGEEFFECTPREVIEW_H
+#endif /* ASSETWORKBENCHLIB_CISTAGEEFFECTPREVIEW_H ? */
 
 #ifndef ASSETWORKBENCHLIB_MACROS_H
 #include "AssetWorkbenchLib_macros.h"
@@ -86,9 +81,9 @@ namespace ASSETWORKBENCH {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Plays animation on the skeleton of a model of the 3D view through gucefANIMATION and its Ogre glue (animpluginOGRE),
- *  the way a game does. Attach() imports the Ogre skeleton as a skeleton
- *  definition and every Ogre animation of it as a clip, and proposes a rig mapping with the auto mapper (with the
+ *  Plays animation on the skeleton of a model of the 3D view through gucefANIMATION and the pose of the stage model
+ *  (CIStageModel), the way a game does. Attach() takes the skeleton definition of the model and every animation of it as a
+ *  clip, and proposes a rig mapping with the auto mapper (with the
  *  reference pose corrections the converter solves). From the skeleton and the mapping it lists the sources the time
  *  line offers:
  *    - the clips of the model (cooked Ogre animations), skeleton space;
@@ -104,8 +99,8 @@ namespace ASSETWORKBENCH {
  *    - the clip being authored in the workbench (SetAuthoredClip()), skeleton space.
  *  A clip plays with a CAnimationPlayer at the time the time line gives (a pure function of time, so scrubbing is
  *  exact); a graph is updated by the time that passed while the time line plays and evaluated with EvaluateAt() when the
- *  time is set by hand. Parameters of graphs are set by name (SetParameter()). The pose goes to Ogre through
- *  COgreAnimatedEntity. Per frame nothing is allocated once a source is selected.
+ *  time is set by hand. Parameters of graphs are set by name (SetParameter()). The pose goes to the model through
+ *  CIStageModel::ApplyPose(). Per frame nothing is allocated once a source is selected.
  *  On the thread of the renderer only.
  */
 class ASSETWORKBENCHLIB_PUBLIC_CPP CModelAnimator
@@ -151,12 +146,13 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CModelAnimator
     ~CModelAnimator();
 
     /**
-     *  Imports the skeleton and the animations of the entity, proposes a mapping and lists the sources. False, with the
-     *  reason, for an entity without a skeleton; the animator is then not attached. Allocates
+     *  Takes the skeleton and the animations of the model, proposes a mapping and lists the sources. False, with the
+     *  reason, for a model without a skeleton; the animator is then not attached. The model must outlive the attachment
+     *  (Detach() before it is unloaded). Allocates
      */
-    bool Attach( Ogre::Entity* entity, CORE::CString& problem );
+    bool Attach( CIStageModel& model, CORE::CString& problem );
 
-    /** Hands the bones back to Ogre in their bind pose and forgets the entity */
+    /** Hands the joints back to the model in their bind pose and forgets the model */
     void Detach( void );
 
     bool IsAttached( void ) const;
@@ -296,23 +292,23 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CModelAnimator
      */
 
     /**
-     *  Connects the model to an effect player (NULL disconnects): the entity is registered as a target with the sockets of
+     *  Connects the model to an effect preview (NULL disconnects): the model is registered as a target with the sockets of
      *  the socket set (on the bones while a source plays, else only those on the model origin), and the "fx.*" events of
-     *  what plays start and stop effects (CAnimationEffectBridge). The player must outlive the connection: disconnect
-     *  before it is shut down. Clip events are collected per time step while the time line plays; a scrub replays them
+     *  what plays start and stop effects. The preview must outlive the connection: disconnect before it is shut down. Clip
+     *  events are collected per time step while the time line plays; a scrub replays them
      */
-    void SetEffectPlayer( PLUGINGLUE::OGRE::CEffectPlayer* player );
-    PLUGINGLUE::OGRE::CEffectPlayer* GetEffectPlayer( void ) const;
+    void SetEffects( CIStageEffectPreview* effects );
+    CIStageEffectPreview* GetEffects( void ) const;
 
-    /** The target of the entity in the effect player; 0 while not connected or no model is attached */
-    PLUGINGLUE::OGRE::TEffectTargetId GetEffectTarget( void ) const;
+    /** The target of the model in the effect preview; 0 while not connected or no model is attached */
+    UInt32 GetEffectTarget( void ) const;
 
     /** The sockets of the model (the humanoid defaults until set); the target is bound again with them */
     void SetSocketSet( const ANIMATION::CSocketSet& sockets );
     const ANIMATION::CSocketSet& GetSocketSet( void ) const;
 
-    /** The sockets resolved on the entity, for socket gizmos and editors */
-    const ANIMPLUGINOGRE::COgreSocketAttacher& GetSocketAttacher( void ) const;
+    /** The sockets resolved on the model, for socket gizmos and editors; only while a model is attached */
+    const CIStageSocketAttachment& GetSocketAttachment( void ) const;
 
     private:
 
@@ -338,12 +334,12 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CModelAnimator
 
     private:
 
-    Ogre::Entity* m_entity;
+    CIStageModel* m_model;
     ANIMATION::TSkeletonDefinitionPtr m_skeleton;
     ANIMATION::CRigMappingProposal m_proposal;
     ANIMATION::TRigMappingPtr m_mapping;
     ANIMATION::CAnimationBindingCache* m_bindings;
-    ANIMPLUGINOGRE::COgreAnimatedEntity m_animated;
+    bool m_poseBound;                       /**< the pose of the model is bound and driven by this animator */
     TSourceVector m_sources;
     TSourceVector m_libraryClips;           /**< kept over a new listing */
     TSourceVector m_assetClips;             /**< kept over a new listing */
@@ -365,13 +361,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CModelAnimator
     GUCEF::vector< ANIMATION::CAnimationPlayer* > m_companionPlayers;
     GUCEF::vector< GUCEF::vector< UInt32 > > m_companionBones;  /**< per companion the bones of its profile */
     ANIMATION::CPose m_companionPose;
-    PLUGINGLUE::OGRE::CEffectPlayer* m_fxPlayer;
-    ANIMPLUGINOGRE::COgreSocketAttacher m_sockets;
-    ANIMPLUGINOGRE::CAnimationEffectBridge m_fx;
-    PLUGINGLUE::OGRE::TEffectTargetId m_fxTarget;
+    CIStageEffectPreview* m_effects;
     ANIMATION::CSocketSet m_socketSet;
     ANIMATION::CAnimationEventBuffer m_clipEvents;  /**< the clip events of one time step, for the bridge */
-    bool m_socketsOnBones;                          /**< the sockets are bound to m_animated, not on the origin only */
 };
 
 /*-------------------------------------------------------------------------//

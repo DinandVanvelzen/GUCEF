@@ -24,9 +24,6 @@
 
 #include <stdio.h>
 
-#include <Ogre.h>
-#include <OgreParticleSystemManager.h>
-
 #ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
 #include "dvcppstringutils.h"
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
@@ -206,22 +203,16 @@ UniqueLayerName( const TDefinition& definition, const CORE::CString& base )
     return name;
 }
 
-/** The first particle template Ogre knows (the scripts of the mounted packs); a placeholder name when there is none */
+/** The first particle template the backend knows (the scripts of the mounted packs); a placeholder name when there is none */
 CORE::CString
-FirstParticleTemplate( void )
+FirstParticleTemplate( CIWorkbenchStageBackend* backend )
 {
-    if ( GUCEF_NULL == Ogre::ParticleSystemManager::getSingletonPtr() )
+    CIStageEffectsFeature* effects = GUCEF_NULL != backend ? backend->GetEffectsFeature() : GUCEF_NULL;
+    if ( GUCEF_NULL == effects )
         return DefaultParticleTemplate;
-    try
-    {
-        Ogre::ParticleSystemManager::ParticleSystemTemplateIterator templates = Ogre::ParticleSystemManager::getSingleton().getTemplateIterator();
-        if ( templates.hasMoreElements() )
-            return templates.peekNextKey().c_str();
-    }
-    catch ( const Ogre::Exception& )
-    {
-    }
-    return DefaultParticleTemplate;
+    CORE::CString::StringVector names;
+    effects->GetParticleTemplates( CORE::CString::Empty, names );
+    return names.empty() ? CORE::CString( DefaultParticleTemplate ) : names[ 0 ];
 }
 
 CORE::CString
@@ -415,7 +406,7 @@ ApplyEffectValue( TDefinition& definition, const CORE::CString& path, const CORE
 }
 
 bool
-ApplyLayerValue( TLayer& layer, const CORE::CString& path, const CORE::CString& value, CORE::CString& problem )
+ApplyLayerValue( CIWorkbenchStageBackend* backend, TLayer& layer, const CORE::CString& path, const CORE::CString& value, CORE::CString& problem )
 {
     CORE::CString prefix;
     const CORE::CString member = SplitPath( path, prefix );
@@ -443,7 +434,7 @@ ApplyLayerValue( TLayer& layer, const CORE::CString& path, const CORE::CString& 
             layer.kind = kind;
             // the members a kind needs
             if ( PLUGINGLUE::OGRE::EFFECTLAYERKIND_PARTICLE == kind && layer.particleTemplate.IsNULLOrEmpty() )
-                layer.particleTemplate = FirstParticleTemplate();
+                layer.particleTemplate = FirstParticleTemplate( backend );
             if ( PLUGINGLUE::OGRE::EFFECTLAYERKIND_MESHSHELL == kind && layer.mesh.IsNULLOrEmpty() )
                 layer.mesh = DefaultMesh;
             return true;
@@ -1037,7 +1028,7 @@ CEffectLayerForm::ApplyProperty( const CORE::CString& path, const CORE::CString&
     }
     TDefinition edited = m_edit;
     const bool ok = m_selected < 0 ? ApplyEffectValue( edited, path, value, problem )
-                                   : ApplyLayerValue( edited.layers[ (size_t) m_selected ], path, value, problem );
+                                   : ApplyLayerValue( m_shell.GetBackend(), edited.layers[ (size_t) m_selected ], path, value, problem );
     if ( !ok || !Commit( edited, problem ) )
     {
         SetStatus( problem );
@@ -1083,7 +1074,7 @@ CEffectLayerForm::AddLayer( PLUGINGLUE::OGRE::TEffectLayerKind kind, CORE::CStri
     layer.kind = kind;
     layer.name = UniqueLayerName( edited, LayerKindName( kind ) );
     if ( PLUGINGLUE::OGRE::EFFECTLAYERKIND_PARTICLE == kind )
-        layer.particleTemplate = FirstParticleTemplate();
+        layer.particleTemplate = FirstParticleTemplate( m_shell.GetBackend() );
     if ( PLUGINGLUE::OGRE::EFFECTLAYERKIND_MESHSHELL == kind )
         layer.mesh = DefaultMesh;
     if ( PLUGINGLUE::OGRE::EFFECTLAYERKIND_GROUNDDECAL == kind )
@@ -1195,7 +1186,7 @@ CEffectLayerForm::NewEffect( CORE::CString& problem )
     TLayer layer;
     layer.kind = PLUGINGLUE::OGRE::EFFECTLAYERKIND_PARTICLE;
     layer.name = "particles";
-    layer.particleTemplate = FirstParticleTemplate();
+    layer.particleTemplate = FirstParticleTemplate( m_shell.GetBackend() );
     definition.layers.push_back( layer );
     if ( !definition.Validate( problem ) || !m_preview.ApplyDefinition( definition ) || !m_preview.SetEffect( definition.id ) )
     {

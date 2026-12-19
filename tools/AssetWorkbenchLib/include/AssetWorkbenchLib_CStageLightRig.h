@@ -62,7 +62,7 @@ namespace ASSETWORKBENCH {
 
 /**
  *  The lights of a stage as data: an ambient colour and up to MaxLights lights, which is what the shader generator lights in
- *  one pass. CWorkbenchStage::SetLightRig() shows a rig.
+ *  one pass. COgreWorkbenchStage::SetLightRig() shows a rig.
  *
  *  SaveConfig() and LoadConfig() use the "LightRig" schema: the node "LightRig" with the attributes "name", "ambient",
  *  "shadows" and "shadowMapSize" and a list "Lights" of children "Light" (the list keeps the names of the members unique in

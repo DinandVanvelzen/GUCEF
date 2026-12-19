@@ -35,6 +35,11 @@
 #define ASSETWORKBENCHLIB_CWORKBENCHVIEWLAYOUT_H
 #endif /* ASSETWORKBENCHLIB_CWORKBENCHVIEWLAYOUT_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CSTAGECAMERASTATE_H
+#include "AssetWorkbenchLib_CStageCameraState.h"
+#define ASSETWORKBENCHLIB_CSTAGECAMERASTATE_H
+#endif /* ASSETWORKBENCHLIB_CSTAGECAMERASTATE_H ? */
+
 #ifndef ASSETWORKBENCHLIB_MACROS_H
 #include "AssetWorkbenchLib_macros.h"
 #define ASSETWORKBENCHLIB_MACROS_H
@@ -55,7 +60,7 @@ namespace ASSETWORKBENCH {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/** The half float render target with a camera of its own that the photos of a stage are drawn in (from CStageCaptureTarget) */
+/** The half float render target with a camera of its own that the photos of a stage are drawn in */
 class ASSETWORKBENCHLIB_PUBLIC_CPP CIStageCaptureTarget
 {
     public:
@@ -71,6 +76,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CIStageCaptureTarget
 
     /** Takes the pose, the field of view and the clip distances of the main camera of the stage, with the given projection */
     virtual void CopyMainCamera( CWorkbenchViewLayout::EProjection projection ) = 0;
+
+    /** The pose and the lens that the target draws with, as CopyMainCamera() set them; the extents set by SetFrustumExtents() are not part of it */
+    virtual void GetCameraState( CStageCameraState& camera ) const = 0;
 
     /** The kinds of objects the target draws, as the bits of EStageVisibilityKind (see CStageVisibilityMask) */
     virtual void SetVisibilityMask( UInt32 mask ) = 0;

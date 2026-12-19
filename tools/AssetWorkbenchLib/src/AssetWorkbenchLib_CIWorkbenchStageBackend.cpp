@@ -63,6 +63,33 @@ CIWorkbenchStageBackend::CaptureWindowFrame( GUI::TWindowContextPtr window, IMAG
 
 /*-------------------------------------------------------------------------*/
 
+CIStageCaptureEffects*
+CIWorkbenchStageBackend::CreateCaptureEffects( CIWorkbenchStage& stage )
+{GUCEF_TRACE;
+
+    return GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CIWorkbenchStageBackend::DestroyCaptureEffects( CIStageCaptureEffects* effects )
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CIWorkbenchStageBackend::DescribeSkeleton( const CORE::CString& group, const CORE::CString& relativePath, const CORE::CString& title, CORE::CDataNode& data, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    problem = "The stage backend reads no skeleton files";
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //

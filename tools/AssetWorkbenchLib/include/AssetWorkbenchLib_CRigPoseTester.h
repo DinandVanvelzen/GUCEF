@@ -35,7 +35,10 @@
 #define ASSETWORKBENCHLIB_MACROS_H
 #endif /* ASSETWORKBENCHLIB_MACROS_H ? */
 
-#include <OgreEntity.h>
+#ifndef ASSETWORKBENCHLIB_CISTAGEMODEL_H
+#include "AssetWorkbenchLib_CIStageModel.h"
+#define ASSETWORKBENCHLIB_CISTAGEMODEL_H
+#endif /* ASSETWORKBENCHLIB_CISTAGEMODEL_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -78,11 +81,11 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CRigPoseTester
 
     CRigPoseTester( void );
 
-    /** Puts back what was posed before and poses the joint (or its chain) of the skeleton of the entity; false with the reason */
-    bool Apply( Ogre::Entity& entity, const CORE::CString& joint, const SSettings& settings, CORE::CString& problem );
+    /** Puts back what was posed before and poses the joint (or its chain) of the skeleton of the model; false with the reason */
+    bool Apply( CIStageModel& model, const CORE::CString& joint, const SSettings& settings, CORE::CString& problem );
 
-    /** The bones this posed are back in their rest pose; 'entity' may be NULL (the model is gone: they are forgotten) */
-    void Reset( Ogre::Entity* entity );
+    /** The bones this posed are back in their rest pose; 'model' may be NULL (the model is gone: they are forgotten) */
+    void Reset( CIStageModel* model );
 
     bool IsPosed( void ) const;
 

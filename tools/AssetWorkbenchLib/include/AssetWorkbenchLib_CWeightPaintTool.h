@@ -45,10 +45,15 @@
 #define GUCEF_GEOMETRY_CDEBUGDRAWLIST_H
 #endif /* GUCEF_GEOMETRY_CDEBUGDRAWLIST_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_COGREDEBUGDRAWRENDERER_H
-#include "pluginglueOGRE_COgreDebugDrawRenderer.h"
-#define GUCEF_PLUGINGLUE_OGRE_COGREDEBUGDRAWRENDERER_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_COGREDEBUGDRAWRENDERER_H ? */
+#ifndef GUCEF_MATH_CTMATRIX4D_H
+#include "gucefMATH_CTMatrix4D.h"
+#define GUCEF_MATH_CTMATRIX4D_H
+#endif /* GUCEF_MATH_CTMATRIX4D_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CSTAGEDEBUGOVERLAYHOLDER_H
+#include "AssetWorkbenchLib_CStageDebugOverlayHolder.h"
+#define ASSETWORKBENCHLIB_CSTAGEDEBUGOVERLAYHOLDER_H
+#endif /* ASSETWORKBENCHLIB_CSTAGEDEBUGOVERLAYHOLDER_H ? */
 
 #ifndef ASSETWORKBENCHLIB_CASSETLOADER_H
 #include "AssetWorkbenchLib_CAssetLoader.h"
@@ -89,7 +94,7 @@
 namespace GUCEF {
 namespace ASSETWORKBENCH {
 
-class CWorkbenchStage;
+class CIWorkbenchStage;
 class COrbitController;
 class CModelView;
 class CRigSelection;
@@ -172,7 +177,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWeightPaintTool : public CORE::CObservingNot
     typedef GUCEF::vector< TPoint > TPointVector;
 
     /** None of them is owned; 'activity' may be NULL */
-    CWeightPaintTool( CWorkbenchStage& stage, const COrbitController& controller, CModelView& model, CRigSelection& selection,
+    CWeightPaintTool( CIWorkbenchStage& stage, const COrbitController& controller, CModelView& model, CRigSelection& selection,
                       CRigEditSession& session, CJointEditTool& jointEdit, GUI::CActivityService* activity );
     virtual ~CWeightPaintTool() GUCEF_VIRTUAL_OVERRIDE;
 
@@ -323,7 +328,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWeightPaintTool : public CORE::CObservingNot
 
     private:
 
-    CWorkbenchStage& m_stage;
+    CIWorkbenchStage& m_stage;
     const COrbitController& m_controller;
     CModelView& m_model;
     CRigSelection& m_selection;
@@ -371,8 +376,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWeightPaintTool : public CORE::CObservingNot
     UInt32 m_surfaceWidth;
     UInt32 m_surfaceHeight;
     Float32 m_cursorCamera[ 7 ];                    /**< the camera the ring was placed for */
-    GUCEF::vector< Ogre::Affine3 > m_boneOffsets;   /**< per joint of the skin, for the posed surface */
-    PLUGINGLUE::OGRE::COgreDebugDrawRenderer m_renderer;
+    GUCEF::vector< MATH::CTMatrix4D< Float32 > > m_boneOffsets; /**< per joint of the skin, for the posed surface */
+    CStageDebugOverlayHolder m_overlay;
     GEOMETRY::CDebugDrawList m_list;
 };
 

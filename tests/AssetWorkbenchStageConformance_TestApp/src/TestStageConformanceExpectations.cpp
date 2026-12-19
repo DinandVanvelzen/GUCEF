@@ -1,0 +1,85 @@
+/*
+ *  AssetWorkbenchStageConformance_TestApp: Test application for what every stage backend of the asset workbench has to do
+ *
+ *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
+ *
+ *  Licensed under the Apache License, Version 2.0 (the "License");
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *    http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      INCLUDES                                                           //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+#include "TestStageConformanceExpectations.h"
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      NAMESPACE                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+using namespace GUCEF;
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      IMPLEMENTATION                                                     //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+CStageConformanceExpectations::CStageConformanceExpectations( const CORE::CString& cookTarget )
+    : m_target( cookTarget )
+    , m_colourTolerance( 3 )
+    , m_lineTolerance( 90 )
+    , m_known( false )
+{GUCEF_TRACE;
+
+    // Ogre 1.x writes the clear colour as it is given
+    if ( "ogre" == cookTarget )
+    {
+        m_colourTolerance = 3;
+        m_lineTolerance = 90;
+        m_known = true;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+Int32
+CStageConformanceExpectations::GetColourTolerance( void ) const
+{GUCEF_TRACE;
+
+    return m_colourTolerance;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Int32
+CStageConformanceExpectations::GetLineTolerance( void ) const
+{GUCEF_TRACE;
+
+    return m_lineTolerance;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CStageConformanceExpectations::IsKnownTarget( void ) const
+{GUCEF_TRACE;
+
+    return m_known;
+}
+
+/*-------------------------------------------------------------------------*/
