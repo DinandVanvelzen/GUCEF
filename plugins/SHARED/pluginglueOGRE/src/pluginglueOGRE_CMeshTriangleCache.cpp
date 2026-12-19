@@ -22,6 +22,20 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include "OgreBitwise.h"
+#include "OgreException.h"
+#include "OgreHardwareBuffer.h"
+#include "OgreMesh.h"
+#include "OgreMeshManager.h"
+#include "OgreMeshSerializer.h"
+#include "OgreResourceGroupManager.h"
+#include "OgreSubMesh.h"
+
+#ifndef GUCEF_CORE_LOGGING_H
+#include "gucefCORE_Logging.h"
+#define GUCEF_CORE_LOGGING_H
+#endif /* GUCEF_CORE_LOGGING_H ? */
+
 #ifndef GUCEF_PLUGINGLUE_OGRE_CMESHTRIANGLECACHE_H
 #include "pluginglueOGRE_CMeshTriangleCache.h"
 #define GUCEF_PLUGINGLUE_OGRE_CMESHTRIANGLECACHE_H
@@ -36,6 +50,131 @@
 namespace GUCEF {
 namespace PLUGINGLUE {
 namespace OGRE {
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      UTILITIES                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+namespace {
+
+/** Reads up to 'count' values of an element of a vertex into 'out'; the float and half float types, false for others */
+bool
+ReadElement( const Ogre::VertexElement& element, const UInt8* vertex, Float32* out, UInt32 count )
+{GUCEF_TRACE;
+
+    const UInt8* data = vertex + element.getOffset();
+    const UInt32 available = (UInt32) Ogre::VertexElement::getTypeCount( element.getType() );
+    const UInt32 n = available < count ? available : count;
+    switch ( element.getType() )
+    {
+        case Ogre::VET_FLOAT1:
+        case Ogre::VET_FLOAT2:
+        case Ogre::VET_FLOAT3:
+        case Ogre::VET_FLOAT4:
+        {
+            const float* f = reinterpret_cast< const float* >( data );
+            for ( UInt32 i=0; i<n; ++i )
+                out[ i ] = f[ i ];
+            return true;
+        }
+        case Ogre::VET_HALF1:
+        case Ogre::VET_HALF2:
+        case Ogre::VET_HALF3:
+        case Ogre::VET_HALF4:
+        {
+            const Ogre::uint16* h = reinterpret_cast< const Ogre::uint16* >( data );
+            for ( UInt32 i=0; i<n; ++i )
+                out[ i ] = Ogre::Bitwise::halfToFloat( h[ i ] );
+            return true;
+        }
+        default:
+            return false;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The vertices of 'vertexData' that 'indices' (of a triangle list) use, appended to 'submesh' with remapped indices */
+bool
+CopyTriangles( const Ogre::VertexData& vertexData, const Ogre::IndexData* indexData, CMeshTriangleCache::SSubMesh& submesh, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    const Ogre::VertexDeclaration* declaration = vertexData.vertexDeclaration;
+    const Ogre::VertexElement* position = declaration->findElementBySemantic( Ogre::VES_POSITION );
+    if ( GUCEF_NULL == position )
+    {
+        problem = "a submesh has no positions";
+        return false;
+    }
+    const Ogre::VertexElement* normal = declaration->findElementBySemantic( Ogre::VES_NORMAL );
+    const Ogre::VertexElement* tangent = declaration->findElementBySemantic( Ogre::VES_TANGENT );
+    const Ogre::VertexElement* uv = declaration->findElementBySemantic( Ogre::VES_TEXTURE_COORDINATES, 0 );
+    const Ogre::VertexElement* elements[ 4 ] = { position, normal, tangent, uv };
+
+    // the buffers of the elements, read once
+    GUCEF::vector< GUCEF::vector< UInt8 > > bufferData( 4 );
+    for ( UInt32 e=0; e<4; ++e )
+    {
+        if ( GUCEF_NULL == elements[ e ] )
+            continue;
+        const Ogre::HardwareVertexBufferSharedPtr& buffer = vertexData.vertexBufferBinding->getBuffer( elements[ e ]->getSource() );
+        bufferData[ e ].resize( buffer->getSizeInBytes() );
+        if ( !bufferData[ e ].empty() )
+            buffer->readData( 0, buffer->getSizeInBytes(), &bufferData[ e ][ 0 ] );
+    }
+
+    const size_t base = submesh.vertices.size();
+    submesh.vertices.resize( base + vertexData.vertexCount );
+    for ( size_t v=0; v<vertexData.vertexCount; ++v )
+    {
+        CDecalClipper::SVertex& out = submesh.vertices[ base + v ];
+        for ( UInt32 e=0; e<4; ++e )
+        {
+            if ( GUCEF_NULL == elements[ e ] )
+                continue;
+            const Ogre::HardwareVertexBufferSharedPtr& buffer = vertexData.vertexBufferBinding->getBuffer( elements[ e ]->getSource() );
+            const UInt8* vertex = &bufferData[ e ][ 0 ] + ( vertexData.vertexStart + v ) * buffer->getVertexSize();
+            Float32* target = 0 == e ? out.position : ( 1 == e ? out.normal : ( 2 == e ? out.tangent : out.uv0 ) );
+            ReadElement( *elements[ e ], vertex, target, 0 == e || 1 == e ? 3 : ( 2 == e ? 4 : 2 ) );
+        }
+    }
+
+    if ( GUCEF_NULL == indexData || 0 == indexData->indexCount )
+    {
+        // not indexed: the vertices in order
+        for ( size_t v=0; v + 2 < vertexData.vertexCount; v += 3 )
+        {
+            submesh.indices.push_back( (UInt32) ( base + v ) );
+            submesh.indices.push_back( (UInt32) ( base + v + 1 ) );
+            submesh.indices.push_back( (UInt32) ( base + v + 2 ) );
+        }
+        return true;
+    }
+    const Ogre::HardwareIndexBufferSharedPtr& buffer = indexData->indexBuffer;
+    GUCEF::vector< UInt8 > indexBytes( indexData->indexCount * buffer->getIndexSize() );
+    buffer->readData( indexData->indexStart * buffer->getIndexSize(), indexBytes.size(), &indexBytes[ 0 ] );
+    const bool is32 = Ogre::HardwareIndexBuffer::IT_32BIT == buffer->getType();
+    for ( size_t i=0; i + 2 < indexData->indexCount; i += 3 )
+    {
+        for ( UInt32 k=0; k<3; ++k )
+        {
+            const size_t at = i + k;
+            const UInt32 index = is32 ? reinterpret_cast< const Ogre::uint32* >( &indexBytes[ 0 ] )[ at ]
+                                      : reinterpret_cast< const Ogre::uint16* >( &indexBytes[ 0 ] )[ at ];
+            if ( index >= vertexData.vertexCount )
+            {
+                problem = "an index is beyond the vertices of its submesh";
+                return false;
+            }
+            submesh.indices.push_back( (UInt32) ( base + index ) );
+        }
+    }
+    return true;
+}
+
+}
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -63,8 +202,68 @@ CMeshTriangleCache::GetTriangles( const CORE::CString& meshName, const CORE::CSt
 {GUCEF_TRACE;
 
     submeshes = GUCEF_NULL;
-    problem = "CMeshTriangleCache::GetTriangles: not implemented yet (WS21f)";
-    return false;
+    const CORE::CString key = meshName + "|" + resourceGroup;
+    TMeshMap::const_iterator found = m_meshes.find( key );
+    if ( found != m_meshes.end() )
+    {
+        submeshes = &found->second;
+        return true;
+    }
+
+    if ( GUCEF_NULL == Ogre::ResourceGroupManager::getSingletonPtr() || GUCEF_NULL == Ogre::MeshManager::getSingletonPtr() )
+    {
+        problem = "CMeshTriangleCache::GetTriangles: the mesh " + meshName + " cannot be read: there is no Ogre Root";
+        return false;
+    }
+
+    static UInt32 counter = 0;
+    const Ogre::String tempName = ( "GucefMeshTriangleCache/" + CORE::ToString( ++counter ) + "/" + meshName ).STL_String();
+    Ogre::MeshPtr mesh;
+    TSubMeshVector result;
+    try
+    {
+        Ogre::DataStreamPtr stream = Ogre::ResourceGroupManager::getSingleton().openResource( meshName.STL_String(), resourceGroup.STL_String() );
+        mesh = Ogre::MeshManager::getSingleton().createManual( tempName, resourceGroup.STL_String() );
+        // CPU only buffers: no render system is needed and nothing goes to the GPU
+        mesh->setVertexBufferPolicy( Ogre::HBU_CPU_ONLY, false );
+        mesh->setIndexBufferPolicy( Ogre::HBU_CPU_ONLY, false );
+        Ogre::MeshSerializer serializer;
+        serializer.importMesh( stream, mesh.get() );
+
+        for ( UInt16 s=0; s<mesh->getNumSubMeshes(); ++s )
+        {
+            const Ogre::SubMesh* subMesh = mesh->getSubMesh( s );
+            SSubMesh submesh;
+            submesh.materialName = subMesh->getMaterialName();
+            const Ogre::VertexData* vertexData = subMesh->useSharedVertices ? mesh->sharedVertexData : subMesh->vertexData;
+            if ( Ogre::RenderOperation::OT_TRIANGLE_LIST != subMesh->operationType || GUCEF_NULL == vertexData )
+            {
+                GUCEF_DEBUG_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "CMeshTriangleCache: Submesh " << s << " of " << meshName << " is not a triangle list: decals leave it out" );
+                result.push_back( submesh );
+                continue;
+            }
+            CORE::CString failure;
+            if ( !CopyTriangles( *vertexData, subMesh->indexData, submesh, failure ) )
+            {
+                problem = "CMeshTriangleCache::GetTriangles: the mesh " + meshName + ": " + failure;
+                Ogre::MeshManager::getSingleton().remove( mesh );
+                return false;
+            }
+            result.push_back( submesh );
+        }
+        Ogre::MeshManager::getSingleton().remove( mesh );
+    }
+    catch ( const Ogre::Exception& e )
+    {
+        problem = "CMeshTriangleCache::GetTriangles: the mesh " + meshName + " cannot be read: " + CORE::CString( e.getDescription() );
+        if ( mesh )
+            Ogre::MeshManager::getSingleton().remove( mesh );
+        return false;
+    }
+    TSubMeshVector& stored = m_meshes[ key ];
+    stored.swap( result );
+    submeshes = &stored;
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/

@@ -30,6 +30,14 @@
 #define GUCEF_PLUGINGLUE_OGRE_CINSTANCEBATCHFILE_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CINSTANCEBATCHFILE_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_CINSTANCECELLPARTITION_H
+#include "pluginglueOGRE_CInstanceCellPartition.h"
+#define GUCEF_PLUGINGLUE_OGRE_CINSTANCECELLPARTITION_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CINSTANCECELLPARTITION_H ? */
+
+#include "OgreMesh.h"
+#include "OgreMaterial.h"
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      FORWARD DECLARATIONS                                               //
@@ -66,7 +74,10 @@ class CInstancedCellRenderable;
  *  node places the batch, and the positions of the instances are relative to the origin of the batch.
  *
  *  The materials of the meshes are cloned once as "<name>/instanced<n>" (n is the texture coordinate with the instance
- *  matrix) with the 'instanced' transform stage of the run time shader system, so the run time shader system must run.
+ *  matrix; "<name>/instanced<n>/dither" with the level of detail dither) with the sub render state GUCEF_Transform
+ *  (CTransformSubRenderState, instanced on n) in place of the transform stage, so the run time shader system must run. The
+ *  settings of a GUCEF_Transform of the source material are kept. Every clone gets a shadow caster material
+ *  "<clone>/caster" with the same transform, so the instances cast their shadows where they are drawn.
  *  The scripts of the materials and the mesh resources must be available in the resource group when Build() is called.
  *  Everything made is taken out again by Clear(), which has to run before the scene nodes the batches hang under are destroyed.
  */
@@ -110,6 +121,27 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CInstanceBatchBuilder
     /** Reads a ".gupinst" file from a resource group of Ogre */
     static bool LoadBatchFile( const CORE::CString& resourceGroup, const CORE::CString& resourceName, CInstanceBatchFile& file, CORE::CString& problem );
 
+    /**
+     *  The dither band of the level of detail crossfade of the batches built from now on, as a fraction of a level value
+     *  (CInstancedCellRenderable::DefaultLodDitherBand is that of Unreal's dithered transition); 0 (the default): the
+     *  instanced materials get no dither, except those whose source material has a GUCEF_Transform with 'lod_dither',
+     *  whose objects get the default band
+     */
+    void SetLodDitherBand( Float32 band );
+    Float32 GetLodDitherBand( void ) const;
+
+    /** The index of the built batch with a name (CInstanceBatchFile::SBatch::name); -1 when there is none */
+    Int32 FindBuiltBatch( const CORE::CString& name ) const;
+
+    /** The objects of a built batch: one per entity of its mesh for every cell */
+    UInt32 GetBuiltObjectCount( UInt32 batchIndex ) const;
+
+    /**
+     *  An object of a built batch; 'instances' gets the indices (in the batch) of the instances it draws, in the order of the
+     *  instances of the object. NULL for an index out of range. The objects stay valid until Clear().
+     */
+    CInstancedCellRenderable* GetBuiltObject( UInt32 batchIndex, UInt32 objectIndex, const CInstanceCellPartition::TIndexVector*& instances ) const;
+
     /** Takes everything made out of the scene: the objects, the cell nodes and the cloned materials */
     void Clear( void );
 
@@ -123,22 +155,61 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CInstanceBatchBuilder
     /** The objects made: one per entity of the mesh of the batch for every cell */
     UInt32 GetObjectCount( void ) const;
 
+    /** The batches built since the last Clear(), for the decals that project onto their instances */
+    UInt32 GetBuiltBatchCount( void ) const;
+
+    /**
+     *  A built batch: the node it was built under and the batch with its instance transforms. The world transform of
+     *  instance i is that of 'parent' times the translation by the origin of the batch times the transform of the instance
+     *  (CInstanceCellPartition::MakeRows of its position, rotation and scale).
+     */
+    bool GetBuiltBatch( UInt32 batchIndex, Ogre::SceneNode*& parent, const CInstanceBatchFile::SBatch*& batch ) const;
+
+    /** The entities of the mesh of a built batch */
+    UInt32 GetBuiltEntityCount( UInt32 batchIndex ) const;
+
+    /**
+     *  An entity of a built batch: its mesh, the matrix that places it in the space of an instance (3 x 4, rows) and the
+     *  materials it is drawn with, one per submesh
+     */
+    bool GetBuiltEntity( UInt32 batchIndex, UInt32 entityIndex, Ogre::MeshPtr& mesh, Float32 rows[ 12 ], GUCEF::vector< Ogre::MaterialPtr >& materials ) const;
+
     private:
+
+    static const UInt32 NoBatch = 0xFFFFFFFF;
 
     struct SCell
     {
         Ogre::SceneNode* node;
         GUCEF::vector< CInstancedCellRenderable* > objects;
+        UInt32 batch;                                       /**< the built batch; NoBatch for a batch that failed */
+        CInstanceCellPartition::TIndexVector instances;     /**< the instances of the batch in the cell */
     };
     typedef GUCEF::vector< SCell > TCellVector;
+
+    class SBuiltBatch
+    {
+        public:
+
+        Ogre::SceneNode* parent;
+        CInstanceBatchFile::SBatch batch;
+        GUCEF::vector< Ogre::MeshPtr > meshes;
+        GUCEF::vector< Float32 > rows;                                      /**< 12 per entity */
+        GUCEF::vector< GUCEF::vector< Ogre::MaterialPtr > > materials;      /**< per entity, per submesh */
+    };
+    typedef GUCEF::vector< SBuiltBatch > TBuiltBatchVector;
 
     CInstanceBatchBuilder( const CInstanceBatchBuilder& src );
     CInstanceBatchBuilder& operator=( const CInstanceBatchBuilder& src );
 
+    void ForgetCells( size_t firstCell );
+
     Float32 m_cellSize;
     Ogre::SceneManager* m_scene;
     TCellVector m_cells;
-    CORE::CString::StringVector m_materialNames;        /**< the cloned materials made here, "name|group" */
+    TBuiltBatchVector m_builtBatches;
+    CORE::CString::StringVector m_materialNames;        /**< the cloned materials and shadow casters made here, "name|group" */
+    Float32 m_lodDitherBand;
     UInt32 m_batchCount;
     UInt32 m_instanceCount;
     UInt32 m_objectCount;

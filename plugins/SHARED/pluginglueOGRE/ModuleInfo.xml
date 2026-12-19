@@ -24,6 +24,7 @@
             <Dependency Name="Ogre" />
             <Dependency Name="OgreRTShaderSystem" />
             <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefMATERIAL" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefMT" />
@@ -34,6 +35,7 @@
             <Dependency Name="Ogre" />
             <Dependency Name="OgreRTShaderSystem" />
             <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefMATERIAL" />
         </Linker>
         <Preprocessor>
             <Define String="GUCEF_PLUGINGLUE_OGRE_BUILD_MODULE" />

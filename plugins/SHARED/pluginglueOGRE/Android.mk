@@ -24,7 +24,15 @@ LOCAL_MODULE_FILENAME := libpluginglueOGRE
 LOCAL_SRC_FILES := \
   src/pluginglueOGRE_CAtmosphereLuts.cpp \
   src/pluginglueOGRE_CAtmosphereModel.cpp \
+  src/pluginglueOGRE_CBakedLightingBuilder.cpp \
+  src/pluginglueOGRE_CBakedLightingData.cpp \
+  src/pluginglueOGRE_CBakedLightingDefinition.cpp \
+  src/pluginglueOGRE_CBakedLightingSubRenderState.cpp \
+  src/pluginglueOGRE_CBakedLightingSubRenderStateFactory.cpp \
   src/pluginglueOGRE_CCloudNoise.cpp \
+  src/pluginglueOGRE_CCloudShadowMap.cpp \
+  src/pluginglueOGRE_CCloudShadowSubRenderState.cpp \
+  src/pluginglueOGRE_CCloudShadowSubRenderStateFactory.cpp \
   src/pluginglueOGRE_CColourGradingLut.cpp \
   src/pluginglueOGRE_CDecalBuilder.cpp \
   src/pluginglueOGRE_CDecalClipper.cpp \
@@ -47,10 +55,19 @@ LOCAL_SRC_FILES := \
   src/pluginglueOGRE_CExposureSubRenderState.cpp \
   src/pluginglueOGRE_CExposureSubRenderStateFactory.cpp \
   src/pluginglueOGRE_CFoliageDefinition.cpp \
+  src/pluginglueOGRE_CFullscreenTriangle.cpp \
+  src/pluginglueOGRE_CGupTerrainLayerArrays.cpp \
+  src/pluginglueOGRE_CGupTerrainMaterialGenerator.cpp \
+  src/pluginglueOGRE_CGupTerrainSurface.cpp \
+  src/pluginglueOGRE_CGupTerrainSurfaceFactory.cpp \
   src/pluginglueOGRE_CHeightFogSubRenderState.cpp \
   src/pluginglueOGRE_CHeightFogSubRenderStateFactory.cpp \
   src/pluginglueOGRE_CIEffectGroundProbe.cpp \
   src/pluginglueOGRE_CIEffectSocketSource.cpp \
+  src/pluginglueOGRE_CImpostorDefinition.cpp \
+  src/pluginglueOGRE_CImpostorMath.cpp \
+  src/pluginglueOGRE_CImpostorSubRenderState.cpp \
+  src/pluginglueOGRE_CImpostorSubRenderStateFactory.cpp \
   src/pluginglueOGRE_CInstanceBatchBuilder.cpp \
   src/pluginglueOGRE_CInstanceBatchFile.cpp \
   src/pluginglueOGRE_CInstanceCellPartition.cpp \
@@ -63,8 +80,18 @@ LOCAL_SRC_FILES := \
   src/pluginglueOGRE_CLevelSequenceEventData.cpp \
   src/pluginglueOGRE_CLevelSequenceFadeEventData.cpp \
   src/pluginglueOGRE_CLevelSequencePlayer.cpp \
+  src/pluginglueOGRE_CLightProbeSampler.cpp \
+  src/pluginglueOGRE_CLightProfile.cpp \
+  src/pluginglueOGRE_CLightProfileBinder.cpp \
+  src/pluginglueOGRE_CLightProfileLibrary.cpp \
   src/pluginglueOGRE_CLodHysteresisListener.cpp \
   src/pluginglueOGRE_CLookSettings.cpp \
+  src/pluginglueOGRE_CMaterialGraphCompiler.cpp \
+  src/pluginglueOGRE_CMaterialGraphLibrary.cpp \
+  src/pluginglueOGRE_CMaterialGraphSubRenderState.cpp \
+  src/pluginglueOGRE_CMaterialGraphSubRenderStateFactory.cpp \
+  src/pluginglueOGRE_CMaterialGraphUniforms.cpp \
+  src/pluginglueOGRE_CMaterialParameterCollectionRegistry.cpp \
   src/pluginglueOGRE_CMeshTriangleCache.cpp \
   src/pluginglueOGRE_COgreDebugDrawLayer.cpp \
   src/pluginglueOGRE_COgreDebugDrawRenderer.cpp \
@@ -84,14 +111,28 @@ LOCAL_SRC_FILES := \
   src/pluginglueOGRE_COgreWorkQueueCore.cpp \
   src/pluginglueOGRE_COgreWorkQueueTaskConsumer.cpp \
   src/pluginglueOGRE_COgreWorkQueueTaskData.cpp \
+  src/pluginglueOGRE_CPbrLightingSubRenderState.cpp \
+  src/pluginglueOGRE_CPbrLightingSubRenderStateFactory.cpp \
+  src/pluginglueOGRE_CReflectionProbeSelector.cpp \
+  src/pluginglueOGRE_CRuntimeVirtualTexture.cpp \
   src/pluginglueOGRE_CSceneLook.cpp \
   src/pluginglueOGRE_CSceneLookDefinition.cpp \
+  src/pluginglueOGRE_CSkyAmbientSubRenderState.cpp \
+  src/pluginglueOGRE_CSkyAmbientSubRenderStateFactory.cpp \
   src/pluginglueOGRE_CSkyLightCapture.cpp \
+  src/pluginglueOGRE_CSkyReflectionSubRenderState.cpp \
+  src/pluginglueOGRE_CSkyReflectionSubRenderStateFactory.cpp \
   src/pluginglueOGRE_CSkyRenderable.cpp \
   src/pluginglueOGRE_CSpecialEffectDefinition.cpp \
   src/pluginglueOGRE_CSpecialEffectPlayer.cpp \
   src/pluginglueOGRE_CTerrainBuilder.cpp \
   src/pluginglueOGRE_CTerrainDefinition.cpp \
+  src/pluginglueOGRE_CTransformSubRenderState.cpp \
+  src/pluginglueOGRE_CTransformSubRenderStateFactory.cpp \
+  src/pluginglueOGRE_CVirtualTextureSampleSubRenderState.cpp \
+  src/pluginglueOGRE_CVirtualTextureSampleSubRenderStateFactory.cpp \
+  src/pluginglueOGRE_CWindSettings.cpp \
+  src/pluginglueOGRE_UserDataFunctions.cpp \
   src/pluginglueOGRE_pluginAPI.cpp
 
 LOCAL_C_INCLUDES := \
@@ -114,6 +155,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/android \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/c_api \
   $(MY_MODULE_PATH)/../../../platform/gucefGEOMETRY/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefMATERIAL/include \
   $(MY_MODULE_PATH)/../../../platform/gucefMATH/include \
   $(MY_MODULE_PATH)/../../../platform/gucefMATH/src \
   $(MY_MODULE_PATH)/../../../platform/gucefMT/include \
@@ -132,6 +174,7 @@ LOCAL_SHARED_LIBRARIES := \
   gucefAUDIO \
   gucefCORE \
   gucefGEOMETRY \
+  gucefMATERIAL \
   gucefMATH \
   gucefMT \
   gucefVFS

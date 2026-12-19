@@ -62,8 +62,7 @@ namespace OGRE {
  *  the import), the positions, normals, tangents and first texture coordinates of every submesh are copied into the
  *  vectors below and the Ogre mesh is dropped, so no GPU buffers are made and no render system is needed. Skeletal meshes
  *  give their bind pose. Not thread safe.
- *
- *  STUB: filled in by the sub work package WS21f. Until then GetTriangles() fails with a problem text.
+ *  Submeshes that are not triangle lists are kept without triangles, so the submesh indices match those of the mesh.
  */
 class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CMeshTriangleCache
 {

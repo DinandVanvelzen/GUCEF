@@ -62,6 +62,10 @@ Log2( Float64 value )
 
 /*-------------------------------------------------------------------------*/
 
+const Float32 CExposureMath::RectLightPowerScalePerLuminance = 0.25f;
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CExposureMath::IsImplemented( void )
 {GUCEF_TRACE;

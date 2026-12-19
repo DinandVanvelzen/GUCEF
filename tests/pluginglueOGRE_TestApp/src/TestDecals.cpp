@@ -53,9 +53,38 @@
 #endif /* GUCEF_PLUGINGLUE_OGRE_CDECALBUILDER_H ? */
 
 #include <math.h>
+#include <stdexcept>
+
+#include "OgreArchiveManager.h"
+#include "OgreDataStream.h"
+#include "OgreEntity.h"
+#include "OgreException.h"
+#include "OgreHardwarePixelBuffer.h"
+#include "OgreManualObject.h"
+#include "OgreMaterialManager.h"
+#include "OgreMesh.h"
+#include "OgreMeshManager.h"
+#include "OgreMeshSerializer.h"
+#include "OgreResourceGroupManager.h"
+#include "OgreRoot.h"
+#include "OgreSceneManager.h"
+#include "OgreSceneNode.h"
+#include "OgreTechnique.h"
+#include "OgreTextureManager.h"
+
+#ifndef GUCEF_PLUGINGLUE_OGRECOMMON_COGREIOACCESSARCHIVE_H
+#include "pluginglueOGRECOMMON_COgreIOAccessArchive.h"
+#define GUCEF_PLUGINGLUE_OGRECOMMON_COGREIOACCESSARCHIVE_H
+#endif /* GUCEF_PLUGINGLUE_OGRECOMMON_COGREIOACCESSARCHIVE_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CSCENELOOK_H
+#include "pluginglueOGRE_CSceneLook.h"
+#define GUCEF_PLUGINGLUE_OGRE_CSCENELOOK_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CSCENELOOK_H ? */
 
 #include "TestSupport.h"
 #include "TestDecals.h"
+#include "TestRenderScene.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -366,27 +395,574 @@ PerformDecalTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "WS21f placeholder: the decal classes exist; the tests of the sub work package WS21f replace this case" )
+    GUCEF_TESTFW_TESTCASE( "Decal objects: the classes before use, geometry from the clipper, the fade multiplier and a material that does not exist" )
         try
         {
-            PLUGINGLUE::OGRE::CDecalClipper::SDecalBox box;
-            ASSERT_TRUE( 1.0f == box.opacity );
-
             PLUGINGLUE::OGRE::CMeshTriangleCache cache;
             ASSERT_TRUE( 0 == cache.GetCachedMeshCount() );
+            const PLUGINGLUE::OGRE::CMeshTriangleCache::TSubMeshVector* submeshes = GUCEF_NULL;
+            CORE::CString problem;
+            ASSERT_FALSE( cache.GetTriangles( "", "", submeshes, problem ) );
+            ASSERT_FALSE( problem.IsNULLOrEmpty() );
 
-            PLUGINGLUE::OGRE::CDecalObject decal( "placeholderDecal" );
+            PLUGINGLUE::OGRE::CDecalObject decal( "decalWithoutGeometry" );
             ASSERT_TRUE( 0 == decal.GetTriangleCount() );
             ASSERT_TRUE( decal.getMovableType() == "GucefDecal" );
+            decal.SetFade( 2.0f );
+            ASSERT_TRUE( 1.0f == decal.GetFade() );
+            decal.SetFade( -1.0f );
+            ASSERT_TRUE( 0.0f == decal.GetFade() );
 
             PLUGINGLUE::OGRE::CDecalBuilder builder;
             ASSERT_TRUE( 0 == builder.GetDecalObjectCount() );
+            ASSERT_TRUE( GUCEF_NULL == builder.GetDecalObject( 0 ) );
+            ASSERT_FALSE( builder.BuildFromSceneNodes( GUCEF_NULL, GUCEF_NULL, "", GUCEF_NULL, problem ) );
         }
         catch ( ... )
         {
             ERRORHERE;
         }
     GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+namespace {
+
+const char* const DecalGroup = "pluginglueOGRE_TestApp/Decals";
+const char* const DecalLocation = "pluginglueOGRE_TestApp_DecalMemory";
+const char* const ReceiverMesh = "pluginglueOGRE_TestApp_DecalReceiver.mesh";
+const char* const ReceiverMaterial = "pluginglueOGRE_TestApp/Decals/Receiver";
+const Float32 ReceiverSize = 4.0f;
+const Float32 ReceiverGrey = 0.3f;
+const Float64 DecalPixelTolerance = 4.0e-3;
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Serialises a mesh of a square of ReceiverSize metres in the plane z = 0 facing +z with the vertex colour ReceiverGrey
+ *  and ReceiverMaterial into 'meshFile'; the decals take their receivers from mesh files
+ */
+bool
+WriteReceiverMesh( Ogre::SceneManager* sceneManager, CORE::CDynamicBuffer& meshFile )
+{GUCEF_TRACE;
+
+    Ogre::ManualObject* square = sceneManager->createManualObject();
+    square->begin( ReceiverMaterial, Ogre::RenderOperation::OT_TRIANGLE_LIST, DecalGroup );
+    const Float32 h = 0.5f * ReceiverSize;
+    const Float32 corners[ 4 ][ 2 ] = { { -h, -h }, { h, -h }, { h, h }, { -h, h } };
+    for ( UInt32 c=0; c<4; ++c )
+    {
+        square->position( corners[ c ][ 0 ], corners[ c ][ 1 ], 0.0f );
+        square->normal( 0.0f, 0.0f, 1.0f );
+        square->colour( ReceiverGrey, ReceiverGrey, ReceiverGrey, 1.0f );
+        square->textureCoord( corners[ c ][ 0 ] / ReceiverSize + 0.5f, 0.5f - corners[ c ][ 1 ] / ReceiverSize );
+    }
+    square->quad( 0, 1, 2, 3 );
+    square->end();
+    Ogre::MeshPtr mesh = square->convertToMesh( "pluginglueOGRE_TestApp/Decals/ReceiverSource", RenderTestGroup );
+    Ogre::MemoryDataStream* memory = OGRE_NEW Ogre::MemoryDataStream( 64 * 1024, true, false );
+    Ogre::DataStreamPtr stream( memory );
+    Ogre::MeshSerializer serializer;
+    serializer.exportMesh( mesh.get(), stream );
+    const size_t size = stream->tell();
+    meshFile.CopyFrom( (UInt32) size, memory->getPtr() );
+    Ogre::MeshManager::getSingleton().remove( mesh->getName(), mesh->getGroup() );
+    sceneManager->destroyManualObject( square );
+    return size > 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** A scene definition with relative units and no tonemapping: the scene texture holds the colours as drawn */
+PLUGINGLUE::OGRE::CSceneLookDefinition
+PlainLook( void )
+{GUCEF_TRACE;
+
+    PLUGINGLUE::OGRE::CSceneLookDefinition definition;
+    definition.lightingUnits = "relative";
+    definition.look.overrides = PLUGINGLUE::OGRE::CLookSettings::OVERRIDE_TONEMAP;
+    definition.look.tonemapper = PLUGINGLUE::OGRE::CLookSettings::TONEMAPPER_NONE;
+    return definition;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** An unlit decal material: a texture or, with an empty texture name, the colour 'colour' */
+void
+MakeDecalMaterial( const char* name, const char* texture, const Float32 colour[ 3 ] )
+{GUCEF_TRACE;
+
+    Ogre::MaterialPtr material = Ogre::MaterialManager::getSingleton().create( name, DecalGroup );
+    Ogre::Pass* pass = material->getTechnique( 0 )->getPass( 0 );
+    pass->setLightingEnabled( false );
+    pass->setDiffuse( colour[ 0 ], colour[ 1 ], colour[ 2 ], 1.0f );
+    if ( GUCEF_NULL != texture && '\0' != *texture )
+    {
+        Ogre::TextureUnitState* unit = pass->createTextureUnitState( texture );
+        unit->setTextureFiltering( Ogre::TFO_BILINEAR );
+        unit->setTextureAddressingMode( Ogre::TextureUnitState::TAM_CLAMP );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** A decal node with the user data of a cooked scene */
+Ogre::SceneNode*
+AddDecalNode( Ogre::SceneManager* sceneManager, const Ogre::Vector3& position, Float32 degreesAboutZ, const char* material,
+              const char* size, Float32 sortOrder, Float32 opacity, const char* fade )
+{GUCEF_TRACE;
+
+    Ogre::SceneNode* node = sceneManager->getRootSceneNode()->createChildSceneNode( position, Ogre::Quaternion( Ogre::Degree( degreesAboutZ ), Ogre::Vector3::UNIT_Z ) );
+    Ogre::UserObjectBindings& bindings = node->getUserObjectBindings();
+    bindings.setUserAny( "decalMaterial", Ogre::Any( Ogre::String( material ) ) );
+    bindings.setUserAny( "decalSize", Ogre::Any( Ogre::String( size ) ) );
+    bindings.setUserAny( "decalSortOrder", Ogre::Any( (Ogre::Real) sortOrder ) );
+    bindings.setUserAny( "decalOpacity", Ogre::Any( (Ogre::Real) opacity ) );
+    if ( GUCEF_NULL != fade )
+        bindings.setUserAny( "decalFade", Ogre::Any( Ogre::String( fade ) ) );
+    return node;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** A receiver entity of the receiver mesh centred at ( x, y, 0 ) */
+Ogre::SceneNode*
+AddReceiver( Ogre::SceneManager* sceneManager, Float32 x, Float32 y, bool receivesDecals )
+{GUCEF_TRACE;
+
+    static UInt32 counter = 0;
+    Ogre::Entity* entity = sceneManager->createEntity( "pluginglueOGRE_TestApp/Decals/Receiver" + CORE::ToString( ++counter ), ReceiverMesh, DecalGroup );
+    Ogre::SceneNode* node = sceneManager->getRootSceneNode()->createChildSceneNode( Ogre::Vector3( x, y, 0.0f ) );
+    node->attachObject( entity );
+    if ( !receivesDecals )
+        node->getUserObjectBindings().setUserAny( "receivesDecals", Ogre::Any( false ) );
+    return node;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The decal texture coordinate of the points of the plane z = 0 by CDecalClipper: the box of a decal node at 'position'
+ *  turned by 'degreesAboutZ' of 'sizeX' x 'sizeY' x 1 clips a large square; the coordinate is affine over the plane, so
+ *  u = coefficients[ 0 ] x + [ 1 ] y + [ 2 ], v = [ 3 ] x + [ 4 ] y + [ 5 ] from three corners of the output
+ */
+bool
+ClipperUvPlane( const Ogre::Vector3& position, Float32 degreesAboutZ, Float32 sizeX, Float32 sizeY, Float64 coefficients[ 6 ] )
+{GUCEF_TRACE;
+
+    const Ogre::Quaternion orientation( Ogre::Degree( degreesAboutZ ), Ogre::Vector3::UNIT_Z );
+    const Ogre::Vector3 right = orientation * Ogre::Vector3::UNIT_X;
+    const Ogre::Vector3 up = orientation * Ogre::Vector3::UNIT_Y;
+    const Ogre::Vector3 forward = orientation * Ogre::Vector3::NEGATIVE_UNIT_Z;
+    TClipper::SDecalBox box;
+    for ( UInt32 i=0; i<3; ++i )
+    {
+        box.centre[ i ] = position[ i ];
+        box.right[ i ] = right[ i ];
+        box.up[ i ] = up[ i ];
+        box.forward[ i ] = forward[ i ];
+    }
+    box.size[ 0 ] = sizeX;
+    box.size[ 1 ] = sizeY;
+    box.size[ 2 ] = 1.0f;
+
+    TClipper::TVertexVector vertices, outVertices;
+    TClipper::TIndexVector indices, outIndices;
+    MakeQuad( -20.0f, -20.0f, 20.0f, 20.0f, 0.0f, vertices, indices );
+    for ( size_t v=0; v<vertices.size(); ++v )
+        vertices[ v ].normal[ 2 ] = 1.0f;
+    CORE::CString problem;
+    if ( !TClipper::Clip( box, vertices, indices, outVertices, outIndices, problem ) || outIndices.size() < 3 )
+        return false;
+
+    const Float32* a = outVertices[ outIndices[ 0 ] ].position;
+    const Float32* b = outVertices[ outIndices[ 1 ] ].position;
+    const Float32* c = outVertices[ outIndices[ 2 ] ].position;
+    const Float64 determinant = ( (Float64) b[ 0 ] - a[ 0 ] ) * ( (Float64) c[ 1 ] - a[ 1 ] ) - ( (Float64) c[ 0 ] - a[ 0 ] ) * ( (Float64) b[ 1 ] - a[ 1 ] );
+    if ( ::fabs( determinant ) < 1.0e-9 )
+        return false;
+    for ( UInt32 k=0; k<2; ++k )
+    {
+        const Float64 fa = outVertices[ outIndices[ 0 ] ].decalUv[ k ];
+        const Float64 fb = outVertices[ outIndices[ 1 ] ].decalUv[ k ];
+        const Float64 fc = outVertices[ outIndices[ 2 ] ].decalUv[ k ];
+        const Float64 gx = ( ( fb - fa ) * ( c[ 1 ] - a[ 1 ] ) - ( fc - fa ) * ( b[ 1 ] - a[ 1 ] ) ) / determinant;
+        const Float64 gy = ( ( fc - fa ) * ( b[ 0 ] - a[ 0 ] ) - ( fb - fa ) * ( c[ 0 ] - a[ 0 ] ) ) / determinant;
+        coefficients[ k * 3 + 0 ] = gx;
+        coefficients[ k * 3 + 1 ] = gy;
+        coefficients[ k * 3 + 2 ] = fa - gx * a[ 0 ] - gy * a[ 1 ];
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Where the ray of a pixel meets the plane z = 0, the camera at ( 0, 0, 5 ) looking along -z */
+Ogre::Vector3
+PlanePoint( const CLookTestScene& scene, UInt32 x, UInt32 y )
+{GUCEF_TRACE;
+
+    const Ogre::Vector3 ray = scene.PixelRay( x, y );
+    return Ogre::Vector3( 0.0f, 0.0f, 5.0f ) + ray * ( 5.0f / -ray.z );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The decal texture: red is u and green v at the texel centres, blue 0.25 */
+Ogre::TexturePtr
+MakeUvTexture( const char* name )
+{GUCEF_TRACE;
+
+    const UInt32 size = 64;
+    GUCEF::vector< Float32 > texels( size * size * 4 );
+    for ( UInt32 y=0; y<size; ++y )
+    {
+        for ( UInt32 x=0; x<size; ++x )
+        {
+            Float32* t = &texels[ ( y * size + x ) * 4 ];
+            t[ 0 ] = ( x + 0.5f ) / size;
+            t[ 1 ] = ( y + 0.5f ) / size;
+            t[ 2 ] = 0.25f;
+            t[ 3 ] = 1.0f;
+        }
+    }
+    Ogre::TexturePtr texture = Ogre::TextureManager::getSingleton().createManual( name, DecalGroup, Ogre::TEX_TYPE_2D, size, size, 0, Ogre::PF_FLOAT32_RGBA );
+    texture->getBuffer()->blitFromMemory( Ogre::PixelBox( size, size, 1, Ogre::PF_FLOAT32_RGBA, &texels[ 0 ] ) );
+    return texture;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The scene colour of a plane point, found through the pixel whose ray meets the plane nearest to it in either row order */
+void
+PixelAt( const CLookTestScene& scene, UInt32 flip, Float32 px, Float32 py, Float64 rgb[ 3 ] )
+{GUCEF_TRACE;
+
+    UInt32 bestX = 0, bestY = 0;
+    Float32 bestDistance = 1.0e9f;
+    for ( UInt32 y=0; y<RenderTargetSize; ++y )
+    {
+        for ( UInt32 x=0; x<RenderTargetSize; ++x )
+        {
+            const Ogre::Vector3 p = PlanePoint( scene, x, 0 == flip ? y : RenderTargetSize - 1 - y );
+            const Float32 distance = ( p.x - px ) * ( p.x - px ) + ( p.y - py ) * ( p.y - py );
+            if ( distance < bestDistance )
+            {
+                bestDistance = distance;
+                bestX = x;
+                bestY = y;
+            }
+        }
+    }
+    for ( UInt32 c=0; c<3; ++c )
+        rgb[ c ] = scene.Hdr( bestX, bestY, c );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The receiver colour as the scene holds it, at a plane point without a decal: the look converts the vertex colour
+ *  ReceiverGrey to its linear value; grey and darker than ReceiverGrey
+ */
+bool
+ReceiverBase( const CLookTestScene& scene, Float32 px, Float32 py, Float64& base )
+{GUCEF_TRACE;
+
+    Float64 rgb[ 3 ];
+    PixelAt( scene, 0, px, py, rgb );
+    base = rgb[ 1 ];
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Decal tests: the receiver in the scene: " << rgb[ 0 ] << " " << rgb[ 1 ] << " " << rgb[ 2 ] );
+    return rgb[ 1 ] > 0.02 && rgb[ 1 ] <= ReceiverGrey + 0.002 && ::fabs( rgb[ 0 ] - rgb[ 1 ] ) < 0.002 && ::fabs( rgb[ 2 ] - rgb[ 1 ] ) < 0.002;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+TestDecalProjection( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Decal render: the pixels of a turned decal on a mesh receiver hold the decal texture at the texture coordinates of CDecalClipper, the receiver outside of it" )
+        try
+        {
+            CLookTestScene scene( "pluginglueOGRE_TestApp/Decals/Projection" );
+            const char* textureName = "pluginglueOGRE_TestApp/Decals/UvTexture";
+            const char* material = "pluginglueOGRE_TestApp/Decals/Pattern";
+            Ogre::TexturePtr texture = MakeUvTexture( textureName );
+            const Float32 white[ 3 ] = { 1.0f, 1.0f, 1.0f };
+            MakeDecalMaterial( material, textureName, white );
+            AddReceiver( scene.sceneManager, 0.0f, 0.0f, true );
+            AddReceiver( scene.sceneManager, 0.0f, ReceiverSize, true );
+            const Ogre::Vector3 position( 0.4f, 0.6f, 0.0f );
+            Ogre::SceneNode* decalNode = AddDecalNode( scene.sceneManager, position, 20.0f, material, "3 2.5 1", 0.0f, 1.0f, GUCEF_NULL );
+
+            PLUGINGLUE::OGRE::CDecalBuilder builder;
+            CORE::CString problem;
+            ASSERT_TRUE( builder.BuildFromSceneNodes( scene.sceneManager, scene.sceneManager->getRootSceneNode(), DecalGroup, GUCEF_NULL, problem ) );
+            ASSERT_TRUE( 1 == builder.GetDecalObjectCount() );
+            PLUGINGLUE::OGRE::CDecalObject* decal = builder.GetDecalObject( 0 );
+            ASSERT_TRUE( GUCEF_NULL != decal && decal->getParentSceneNode() == decalNode );
+            if ( GUCEF_NULL == decal )
+                throw std::runtime_error( "no decal object" );
+            ASSERT_TRUE( decal->GetTriangleCount() > 0 );
+            ASSERT_TRUE( Ogre::RENDER_QUEUE_MAIN + 1 == decal->getRenderQueueGroup() );
+
+            PLUGINGLUE::OGRE::CSceneLook look;
+            ASSERT_TRUE( look.Create( scene.sceneManager, scene.viewport, PlainLook(), RenderTestGroup, problem ) );
+            scene.Draw( &look );
+            scene.Draw( &look );
+
+            // the receivers cover x -2..2 and y -2..6 of the plane, the background (black) is around them
+            Float64 receiver = 0.0;
+            ASSERT_TRUE( ReceiverBase( scene, -1.7f, -1.7f, receiver ) );
+            Float64 uvPlane[ 6 ];
+            ASSERT_TRUE( ClipperUvPlane( position, 20.0f, 3.0f, 2.5f, uvPlane ) );
+            const Float64 margin = 0.03;
+            Float64 largest[ 2 ] = { 0.0, 0.0 };
+            UInt32 decalPixels[ 2 ] = { 0, 0 };
+            UInt32 receiverPixels[ 2 ] = { 0, 0 };
+            for ( UInt32 flip=0; flip<2; ++flip )
+            {
+                for ( UInt32 y=0; y<RenderTargetSize; ++y )
+                {
+                    for ( UInt32 x=0; x<RenderTargetSize; ++x )
+                    {
+                        const Ogre::Vector3 p = PlanePoint( scene, x, 0 == flip ? y : RenderTargetSize - 1 - y );
+                        const Float64 u = uvPlane[ 0 ] * p.x + uvPlane[ 1 ] * p.y + uvPlane[ 2 ];
+                        const Float64 v = uvPlane[ 3 ] * p.x + uvPlane[ 4 ] * p.y + uvPlane[ 5 ];
+                        Float64 expected[ 3 ];
+                        const Float32 receiverEdge = std::min( 2.0f - ::fabs( p.x ), p.y + 2.0f );
+                        if ( ::fabs( receiverEdge ) < 0.06f )
+                            continue;
+                        if ( receiverEdge < 0.0f )
+                        {
+                            expected[ 0 ] = expected[ 1 ] = expected[ 2 ] = 0.0;
+                        }
+                        else
+                        if ( u > margin && u < 1.0 - margin && v > margin && v < 1.0 - margin )
+                        {
+                            expected[ 0 ] = u; expected[ 1 ] = v; expected[ 2 ] = 0.25;
+                            ++decalPixels[ flip ];
+                        }
+                        else
+                        if ( u < -margin || u > 1.0 + margin || v < -margin || v > 1.0 + margin )
+                        {
+                            expected[ 0 ] = expected[ 1 ] = expected[ 2 ] = receiver;
+                            ++receiverPixels[ flip ];
+                        }
+                        else
+                            continue;
+                        for ( UInt32 c=0; c<3; ++c )
+                            largest[ flip ] = std::max( largest[ flip ], ::fabs( scene.Hdr( x, y, c ) - expected[ c ] ) );
+                    }
+                }
+            }
+            const UInt32 best = largest[ 0 ] <= largest[ 1 ] ? 0 : 1;
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Decal tests: projection: " << decalPixels[ best ] << " decal pixels, " << receiverPixels[ best ]
+                << " receiver pixels, largest difference to the CDecalClipper coordinates " << largest[ best ] << " (rows " << ( 0 == best ? "as read" : "mirrored" )
+                << ", the other order " << largest[ 1 - best ] << ")" );
+            ASSERT_TRUE( decalPixels[ best ] > 200 && receiverPixels[ best ] > 800 );
+            ASSERT_TRUE( 0 == best );
+            ASSERT_TRUE( largest[ best ] < DecalPixelTolerance );
+
+            look.Destroy();
+            builder.Clear();
+            ASSERT_FALSE( decal == GUCEF_NULL );
+            ASSERT_TRUE( 0 == decalNode->numAttachedObjects() );
+            Ogre::MaterialManager::getSingleton().remove( material, DecalGroup );
+            Ogre::TextureManager::getSingleton().remove( texture );
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_CRITICAL, "Decal tests: " << e.getFullDescription() );
+            ERRORHERE;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+TestDecalOrderFadeAndReceivers( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Decal render: the higher sort order on top, the opacity and the draw distance fade blend over the receiver, SetFade(), no decal on a receiver with receivesDecals false" )
+        try
+        {
+            CLookTestScene scene( "pluginglueOGRE_TestApp/Decals/Order" );
+            const char* redName = "pluginglueOGRE_TestApp/Decals/Red";
+            const char* greenName = "pluginglueOGRE_TestApp/Decals/Green";
+            const char* blueName = "pluginglueOGRE_TestApp/Decals/Blue";
+            const Float32 red[ 3 ] = { 1.0f, 0.0f, 0.0f };
+            const Float32 green[ 3 ] = { 0.0f, 1.0f, 0.0f };
+            const Float32 blue[ 3 ] = { 0.0f, 0.0f, 1.0f };
+            MakeDecalMaterial( redName, "", red );
+            MakeDecalMaterial( greenName, "", green );
+            MakeDecalMaterial( blueName, "", blue );
+            AddReceiver( scene.sceneManager, -2.0f, 0.0f, true );
+            AddReceiver( scene.sceneManager, 2.0f, 0.0f, false );
+
+            // red over [-2,0] x [-0.5,1.5], sort order 5; green under it over [-2,0] x [-1.5,0.5], sort order 1, half opaque and faded by distance
+            AddDecalNode( scene.sceneManager, Ogre::Vector3( -1.0f, 0.5f, 0.0f ), 0.0f, redName, "2 2 1", 5.0f, 1.0f, GUCEF_NULL );
+            AddDecalNode( scene.sceneManager, Ogre::Vector3( -1.0f, -0.5f, 0.0f ), 0.0f, greenName, "2 2 1", 1.0f, 0.5f, "0 0 0 10 0.2" );
+            // blue on the receiver that takes no decals
+            AddDecalNode( scene.sceneManager, Ogre::Vector3( 2.0f, 0.0f, 0.0f ), 0.0f, blueName, "2 2 1", 9.0f, 1.0f, GUCEF_NULL );
+
+            PLUGINGLUE::OGRE::CDecalBuilder builder;
+            CORE::CString problem;
+            ASSERT_TRUE( builder.BuildFromSceneNodes( scene.sceneManager, scene.sceneManager->getRootSceneNode(), DecalGroup, GUCEF_NULL, problem ) );
+            ASSERT_TRUE( 2 == builder.GetDecalObjectCount() );
+            PLUGINGLUE::OGRE::CDecalObject* redDecal = GUCEF_NULL;
+            PLUGINGLUE::OGRE::CDecalObject* greenDecal = GUCEF_NULL;
+            for ( UInt32 d=0; d<builder.GetDecalObjectCount(); ++d )
+            {
+                PLUGINGLUE::OGRE::CDecalObject* decal = builder.GetDecalObject( d );
+                if ( GUCEF_NULL == decal || GUCEF_NULL == decal->getParentSceneNode() )
+                    continue;
+                if ( decal->getParentSceneNode()->getPosition().y > 0.0f )
+                    redDecal = decal;
+                else
+                    greenDecal = decal;
+            }
+            ASSERT_TRUE( GUCEF_NULL != redDecal && GUCEF_NULL != greenDecal );
+            if ( GUCEF_NULL == redDecal || GUCEF_NULL == greenDecal )
+                throw std::runtime_error( "no decal objects" );
+
+            PLUGINGLUE::OGRE::CSceneLook look;
+            ASSERT_TRUE( look.Create( scene.sceneManager, scene.viewport, PlainLook(), RenderTestGroup, problem ) );
+            scene.Draw( &look );
+            scene.Draw( &look );
+
+            // the draw distance fade: from 10 x 0.2 metres to 0 at 10 metres, by the distance of the camera to the centre of the bounds
+            const Float32 distance = (Float32) Ogre::Vector3( 0.0f, 0.0f, 5.0f ).distance( greenDecal->getWorldBoundingBox( true ).getCenter() );
+            const Float64 distanceFade = ( 10.0 - distance ) / ( 10.0 - 2.0 );
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Decal tests: the draw distance fade at " << distance << " m: " << greenDecal->GetAppliedFade() << ", expected " << distanceFade );
+            ASSERT_TRUE( ::fabs( greenDecal->GetAppliedFade() - distanceFade ) < 0.02 );
+            ASSERT_TRUE( 1.0f == redDecal->GetAppliedFade() );
+
+            Float64 receiver = 0.0;
+            ASSERT_TRUE( ReceiverBase( scene, -1.0f, -1.9f, receiver ) );
+
+            // the green alpha as stored in 8 bits
+            const Float64 greenAlpha = ::floor( 0.5 * greenDecal->GetAppliedFade() * 255.0 + 0.5 ) / 255.0;
+            Float64 largest[ 2 ] = { 0.0, 0.0 };
+            for ( UInt32 flip=0; flip<2; ++flip )
+            {
+                Float64 rgb[ 3 ];
+                const Float32 points[ 5 ][ 2 ] = { { -1.0f, 1.0f }, { -1.0f, 0.0f }, { -1.0f, -1.0f }, { -1.0f, -1.9f }, { 2.0f, 0.0f } };
+                const Float64 g = receiver;
+                const Float64 expected[ 5 ][ 3 ] = { { 1.0, 0.0, 0.0 },                                                                     // red only
+                                                     { 1.0, 0.0, 0.0 },                                                                     // red over green
+                                                     { g * ( 1.0 - greenAlpha ), greenAlpha + g * ( 1.0 - greenAlpha ), g * ( 1.0 - greenAlpha ) },  // green over the receiver
+                                                     { g, g, g },                                                                           // no decal
+                                                     { g, g, g } };                                                                         // receivesDecals false
+                for ( UInt32 p=0; p<5; ++p )
+                {
+                    PixelAt( scene, flip, points[ p ][ 0 ], points[ p ][ 1 ], rgb );
+                    for ( UInt32 c=0; c<3; ++c )
+                        largest[ flip ] = std::max( largest[ flip ], ::fabs( rgb[ c ] - expected[ p ][ c ] ) );
+                }
+            }
+            const UInt32 best = largest[ 0 ] <= largest[ 1 ] ? 0 : 1;
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Decal tests: order, opacity and fade: largest difference " << largest[ best ] << " (the other row order " << largest[ 1 - best ] << ")" );
+            ASSERT_TRUE( largest[ best ] < DecalPixelTolerance );
+            ASSERT_TRUE( 0 == best );
+
+            // SetFade( 0 ) takes the red decal away: green over the receiver where they overlap
+            redDecal->SetFade( 0.0f );
+            scene.Draw( &look );
+            Float64 rgb[ 3 ];
+            PixelAt( scene, best, -1.0f, 0.0f, rgb );
+            const Float64 g = receiver;
+            ASSERT_TRUE( ::fabs( rgb[ 0 ] - g * ( 1.0 - greenAlpha ) ) < DecalPixelTolerance );
+            ASSERT_TRUE( ::fabs( rgb[ 1 ] - ( greenAlpha + g * ( 1.0 - greenAlpha ) ) ) < DecalPixelTolerance );
+            PixelAt( scene, best, -1.0f, 1.0f, rgb );
+            ASSERT_TRUE( ::fabs( rgb[ 0 ] - g ) < DecalPixelTolerance && ::fabs( rgb[ 1 ] - g ) < DecalPixelTolerance );
+
+            look.Destroy();
+            builder.Clear();
+            Ogre::MaterialManager::getSingleton().remove( redName, DecalGroup );
+            Ogre::MaterialManager::getSingleton().remove( greenName, DecalGroup );
+            Ogre::MaterialManager::getSingleton().remove( blueName, DecalGroup );
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_CRITICAL, "Decal tests: " << e.getFullDescription() );
+            ERRORHERE;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+PerformDecalRenderTests( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_SUITE_SCOPE( "pluginglueOGRE.DecalRender" );
+
+    bool isSetUp = false;
+    GUCEF_TESTFW_TESTCASE( "Decal render: the receiver mesh file in a memory archive of its resource group" )
+        try
+        {
+            // the mesh file is served from memory (COgreIOAccessArchive of OgrePlugin_GucefVFS)
+            Ogre::ArchiveManager& archives = Ogre::ArchiveManager::getSingleton();
+            ASSERT_TRUE( archives.hasArchiveFactory( "GucefIOAccess" ) );
+            Ogre::ResourceGroupManager& groups = Ogre::ResourceGroupManager::getSingleton();
+            groups.createResourceGroup( DecalGroup );
+            MakeVertexColourMaterial( ReceiverMaterial, DecalGroup );
+            Ogre::SceneManager* sceneManager = Ogre::Root::getSingleton().createSceneManager();
+            CORE::CDynamicBuffer meshFile;
+            const bool written = WriteReceiverMesh( sceneManager, meshFile );
+            Ogre::Root::getSingleton().destroySceneManager( sceneManager );
+            ASSERT_TRUE( written );
+            Ogre::Archive* archive = archives.load( DecalLocation, "GucefIOAccess", true );
+            PLUGINGLUE::OGRECOMMON::COgreIOAccessArchive* memory = PLUGINGLUE::OGRECOMMON::COgreIOAccessArchive::FromArchive( archive, "GucefIOAccess" );
+            ASSERT_TRUE( GUCEF_NULL != memory );
+            CORE::CDynamicBuffer* buffer = GUCEF_NEW CORE::CDynamicBuffer( meshFile );
+            ASSERT_TRUE( memory->AddResource( ReceiverMesh, CORE::IOAccessPtr( GUCEF_NEW CORE::CDynamicBufferAccess( buffer, true ) ) ) );
+            groups.addResourceLocation( DecalLocation, "GucefIOAccess", DecalGroup, true );
+            groups.initialiseResourceGroup( DecalGroup );
+            ASSERT_TRUE( groups.resourceExists( DecalGroup, ReceiverMesh ) );
+            isSetUp = true;
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_CRITICAL, "Decal tests: " << e.getFullDescription() );
+            ERRORHERE;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    if ( isSetUp )
+    {
+        TestDecalProjection();
+        TestDecalOrderFadeAndReceivers();
+    }
+
+    try
+    {
+        if ( Ogre::ResourceGroupManager::getSingleton().resourceGroupExists( DecalGroup ) )
+            Ogre::ResourceGroupManager::getSingleton().destroyResourceGroup( DecalGroup );
+        Ogre::ArchiveManager::getSingleton().unload( DecalLocation );
+    }
+    catch ( const Ogre::Exception& e )
+    {
+        GUCEF_LOG( CORE::LOGLEVEL_CRITICAL, "Decal tests: " << e.getFullDescription() );
+    }
 }
 
 /*-------------------------------------------------------------------------*/

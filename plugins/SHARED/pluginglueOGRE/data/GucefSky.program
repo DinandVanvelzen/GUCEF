@@ -1,4 +1,4 @@
-// The programs of the sky (CSkyRenderable) and of the atmosphere tables (CAtmosphereLuts). Every source includes
+// The programs of the sky (CSkyRenderable), of the atmosphere tables (CAtmosphereLuts) and of the cloud shadow map (CCloudShadowMap). Every source includes
 // OgreUnifiedShader.h, so one source serves GLSL, GLSL ES, HLSL and the Vulkan GLSL dialect.
 
 vertex_program GucefSky/SkyVP glsl glsles hlsl glslang
@@ -12,13 +12,38 @@ fragment_program GucefSky/SkyFP glsl glsles hlsl glslang
 }
 
 // The atmosphere tables: the transmittance, multiple scattering, sky view and aerial perspective passes are variants of
-// this source that the sub work package WS21e1 selects with preprocessor defines.
-fragment_program GucefAtmosphere/LutFP glsl glsles hlsl glslang
+// one source, selected with GUCEF_ATMOSPHERE_PASS.
+fragment_program GucefAtmosphere/TransmittanceFP glsl glsles hlsl glslang
 {
     source GucefAtmosphere_ps.glsl
+    preprocessor_defines GUCEF_ATMOSPHERE_PASS=1
+}
+
+fragment_program GucefAtmosphere/MultiScatteringFP glsl glsles hlsl glslang
+{
+    source GucefAtmosphere_ps.glsl
+    preprocessor_defines GUCEF_ATMOSPHERE_PASS=2
+}
+
+fragment_program GucefAtmosphere/SkyViewFP glsl glsles hlsl glslang
+{
+    source GucefAtmosphere_ps.glsl
+    preprocessor_defines GUCEF_ATMOSPHERE_PASS=3
+}
+
+fragment_program GucefAtmosphere/AerialPerspectiveFP glsl glsles hlsl glslang
+{
+    source GucefAtmosphere_ps.glsl
+    preprocessor_defines GUCEF_ATMOSPHERE_PASS=4
 }
 
 fragment_program GucefSky/PrefilterFP glsl glsles hlsl glslang
 {
     source GucefSkyPrefilter_ps.glsl
+}
+
+// The cloud shadow map of the scene look (CCloudShadowMap)
+fragment_program GucefCloudShadow/MapFP glsl glsles hlsl glslang
+{
+    source GucefCloudShadow_ps.glsl
 }

@@ -115,14 +115,15 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSceneLookDefinition : public CORE::CIDat
         Float32 start;                          /**< metres */
         Float32 end;                            /**< metres (linear) */
         Float32 height;                         /**< metres along the up axis */
-        Float32 heightFalloff;                  /**< per metre; 0: not height based */
+        Float32 heightFalloff;                  /**< per metre, natural exponent: the density is density x e^( -heightFalloff x ( h - height ) ); 0: not height based */
         Float32 maxOpacity;                     /**< 0..1 */
         Float32 directionalInscattering[ 3 ];   /**< the inscattering towards the sun, linear; zero: none */
         Float32 directionalExponent;
         Float32 directionalStart;               /**< metres from the camera */
         Float32 secondDensity;                  /**< the second exponential layer, per metre; 0: none */
-        Float32 secondHeightFalloff;
+        Float32 secondHeightFalloff;            /**< per metre, natural exponent, as 'heightFalloff' */
         Float32 secondHeightOffset;             /**< metres from 'height' */
+        Float32 cutoffDistance;                 /**< metres from the camera beyond which nothing is fogged (sky meshes); 0: none */
         SFog( void );
     };
 
@@ -186,6 +187,11 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSceneLookDefinition : public CORE::CIDat
         bool ambientFromSky;
         Float32 lowerHemisphereColour[ 3 ];
         bool lowerHemisphereBlack;
+        CORE::CString skyLightCubemap;          /**< resource name of the cube the sky light is made of instead of the sky as drawn (Unreal SLS_SpecifiedCubemap); empty: the sky */
+        Float32 skyLightCubemapAngle;           /**< radians about the up axis, as textureRotation (Unreal SourceCubemapAngle) */
+        Float32 skyLightIntensity;              /**< factor on the diffuse and the reflected sky light (Unreal SkyLight Intensity) */
+        Float32 skyLightRecaptureAngle;         /**< radians the sun may move before the sky light is captured again */
+        Float32 skyLightRecaptureInterval;      /**< seconds after which the sky light is captured again whatever changed; 0: only on a change */
         SSky( void );
     };
 

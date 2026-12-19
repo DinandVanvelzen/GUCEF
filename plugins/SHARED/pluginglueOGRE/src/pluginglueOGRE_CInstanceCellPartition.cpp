@@ -23,11 +23,17 @@
 //-------------------------------------------------------------------------*/
 
 #include <math.h>
+#include <limits>
 
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
+
+#ifndef GUCEF_MATH_CTMATHCONSTANTS_H
+#include "gucefMATH_CTMathConstants.h"
+#define GUCEF_MATH_CTMATHCONSTANTS_H
+#endif /* GUCEF_MATH_CTMATHCONSTANTS_H ? */
 
 #include "pluginglueOGRE_CInstanceCellPartition.h"
 
@@ -271,6 +277,98 @@ CInstanceCellPartition::ClampLodIndex( UInt32 wanted, UInt32 available )
     if ( 0 == available )
         return 0;
     return wanted < available ? wanted : available - 1;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float32
+CInstanceCellPartition::ComputeScreenRatio( Float32 radius, Float32 distanceSquared, Float32 p00, Float32 p11 )
+{GUCEF_TRACE;
+
+    if ( !( distanceSquared > 0.0f ) )
+        return std::numeric_limits< Float32 >::max();
+    const Float64 area = MATH::CTMathConstants< Float64 >::Pi() * (Float64) radius * (Float64) radius;
+    return (Float32) ( 0.25 * area * (Float64) p00 * (Float64) p11 / (Float64) distanceSquared );
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CInstanceCellPartition::SelectLod( Float32 value, const TFloatVector& lodValues )
+{GUCEF_TRACE;
+
+    UInt32 lod = 0;
+    for ( size_t i=0; i<lodValues.size(); ++i )
+    {
+        if ( value <= lodValues[ i ] )
+            lod = (UInt32) i;
+        else
+            break;
+    }
+    return lod;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float32
+CInstanceCellPartition::GetLargestScale( const Float32 rows[ 12 ] )
+{GUCEF_TRACE;
+
+    Float32 largest = 0.0f;
+    for ( UInt32 c=0; c<3; ++c )
+    {
+        const Float32 lengthSquared = rows[ c ] * rows[ c ] + rows[ 4 + c ] * rows[ 4 + c ] + rows[ 8 + c ] * rows[ 8 + c ];
+        if ( lengthSquared > largest )
+            largest = lengthSquared;
+    }
+    return sqrtf( largest );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInstanceCellPartition::BinByLod( const Float32* rows, UInt32 count, const Float32 cameraPos[ 3 ], Float32 radius, Float32 p00, Float32 p11,
+                                  const TFloatVector& lodValues, Float32 ditherBand, TIndexVectorVector& bins, TFloatVector& fades,
+                                  Float32 distanceTolerance )
+{GUCEF_TRACE;
+
+    const UInt32 levels = lodValues.empty() ? 1 : (UInt32) lodValues.size();
+    bins.clear();
+    bins.resize( levels );
+    fades.assign( count, 1.0f );
+    if ( GUCEF_NULL == rows )
+        return;
+    const Float32 band = ditherBand > 0.0f ? ditherBand : 0.0f;
+    const Float32 tolerance = distanceTolerance > 0.0f ? distanceTolerance : 0.0f;
+    const Float32 largest = std::numeric_limits< Float32 >::max();
+
+    for ( UInt32 i=0; i<count; ++i )
+    {
+        const Float32* m = rows + (size_t) i * 12;
+        const Float32 dx = m[ 3 ] - cameraPos[ 0 ];
+        const Float32 dy = m[ 7 ] - cameraPos[ 1 ];
+        const Float32 dz = m[ 11 ] - cameraPos[ 2 ];
+        const Float32 distance = sqrtf( dx * dx + dy * dy + dz * dz );
+        const Float32 r = radius * GetLargestScale( m );
+        const Float32 value = ComputeScreenRatio( r, distance * distance, p00, p11 );
+        const Float32 nearest = distance - tolerance;
+        const Float32 farthest = distance + tolerance;
+        const Float32 highest = nearest > 0.0f ? ComputeScreenRatio( r, nearest * nearest, p00, p11 ) : largest;
+        const Float32 lowest = ComputeScreenRatio( r, farthest * farthest, p00, p11 );
+
+        // level j covers ( lodValues[ j + 1 ], lodValues[ j ] * ( 1 + band ) ]; level 0 has no upper value, the last no lower
+        for ( UInt32 j=0; j<levels; ++j )
+        {
+            const bool isBelowTop = 0 == j || lowest <= lodValues[ j ] * ( 1.0f + band );
+            const bool isAboveBottom = j + 1 >= levels || highest > lodValues[ j + 1 ];
+            if ( isBelowTop && isAboveBottom )
+                bins[ j ].push_back( i );
+        }
+
+        const UInt32 lod = SelectLod( value, lodValues );
+        if ( band > 0.0f && lod + 1 < levels && lodValues[ lod + 1 ] > 0.0f && value <= lodValues[ lod + 1 ] * ( 1.0f + band ) )
+            fades[ i ] = ( value - lodValues[ lod + 1 ] ) / ( lodValues[ lod + 1 ] * band );
+    }
 }
 
 /*-------------------------------------------------------------------------//

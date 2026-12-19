@@ -1,5 +1,5 @@
 /*
- *  pluginglueOGRE: The definition of a terrain: heights, layers and pages, the data of a ".gupterrain" file
+ *  pluginglueOGRE: The definition of a terrain: heights, layers and pages, the data of a ".gupterrain.<codec>" file
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -28,6 +28,11 @@
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
+
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
 
 #ifndef GUCEF_CORE_CDATANODE_H
 #include "CDataNode.h"
@@ -75,6 +80,13 @@ namespace OGRE {
 const char* const CTerrainDefinition::FormatName = "gupterrain";
 const UInt32 CTerrainDefinition::FormatVersion;
 const char* const CTerrainDefinition::FileExtension = "gupterrain";
+const char* const CTerrainDefinition::DefaultCodec = "json";
+const char* const CTerrainDefinition::BlendWeight = "weight";
+const char* const CTerrainDefinition::BlendHeight = "height";
+const char* const CTerrainDefinition::BlendHeightTransition = "heightTransition";
+const char* const CTerrainDefinition::BlendAlpha = "alpha";
+const char* const CTerrainDefinition::DensityInstanceCount = "instanceCount";
+const char* const CTerrainDefinition::DensityCoverage = "coverage";
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -83,8 +95,6 @@ const char* const CTerrainDefinition::FileExtension = "gupterrain";
 //-------------------------------------------------------------------------*/
 
 namespace {
-
-const char* const DataStoreCodecType = "json";
 
 CORE::CString
 ReadString( const CORE::CDataNode& node, const char* name )
@@ -107,6 +117,47 @@ IsPowerOfTwo( UInt32 value )
     return 0 != value && 0 == ( value & ( value - 1 ) );
 }
 
+bool
+IsKnownBlend( const CORE::CString& blend )
+{GUCEF_TRACE;
+
+    return blend == CTerrainDefinition::BlendWeight || blend == CTerrainDefinition::BlendHeight || blend == CTerrainDefinition::BlendHeightTransition ||
+           blend == CTerrainDefinition::BlendAlpha;
+}
+
+bool
+IsKnownDensityMode( const CORE::CString& mode )
+{GUCEF_TRACE;
+
+    return mode == CTerrainDefinition::DensityInstanceCount || mode == CTerrainDefinition::DensityCoverage;
+}
+
+/** Writes two numbers as an array child */
+bool
+SetPair( CORE::CDataNode& node, const char* name, const Float32 values[ 2 ] )
+{GUCEF_TRACE;
+
+    CORE::CDataNode* pair = node.AddChild( name, GUCEF_DATATYPE_ARRAY );
+    if ( GUCEF_NULL == pair )
+        return false;
+    pair->AddValueAsChild( CORE::CVariant( values[ 0 ] ) );
+    pair->AddValueAsChild( CORE::CVariant( values[ 1 ] ) );
+    return true;
+}
+
+/** Reads two numbers of an array child; leaves 'values' alone when there is none */
+void
+GetPair( const CORE::CDataNode& node, const char* name, Float32 values[ 2 ] )
+{GUCEF_TRACE;
+
+    const CORE::CDataNode* pair = node.FindChild( name );
+    if ( GUCEF_NULL == pair )
+        return;
+    UInt32 i = 0;
+    for ( const CORE::CDataNode* value = pair->GetFirstChild(); GUCEF_NULL != value && i < 2; value = value->GetNext(), ++i )
+        values[ i ] = value->GetValue().AsFloat32( values[ i ] );
+}
+
 }
 
 /*-------------------------------------------------------------------------//
@@ -121,8 +172,16 @@ CTerrainDefinition::SLayer::SLayer( void )
     , normalHeight()
     , repeat( 1.0f )
     , grassTypes()
+    , repeatZ( 0.0f )
+    , rotation( 0.0f )
+    , surface()
+    , blend( CTerrainDefinition::BlendWeight )
+    , heightTransition( 0.1f )
+    , materialGraph()
 {GUCEF_TRACE;
 
+    offset[ 0 ] = 0.0f;
+    offset[ 1 ] = 0.0f;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -132,8 +191,25 @@ CTerrainDefinition::SPage::SPage( void )
     , z( 0 )
     , layers()
     , blend()
+    , holes()
 {GUCEF_TRACE;
 
+}
+
+/*-------------------------------------------------------------------------*/
+
+CTerrainDefinition::SDetail::SDetail( void )
+    : name()
+    , grassType()
+    , density()
+    , resolution( 0 )
+    , mode( CTerrainDefinition::DensityInstanceCount )
+    , densityScale( 1.0f )
+    , visibleTo( 0.0f )
+{GUCEF_TRACE;
+
+    extent[ 0 ] = 0.0f;
+    extent[ 1 ] = 0.0f;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -154,6 +230,12 @@ CTerrainDefinition::CTerrainDefinition( void )
     , layers()
     , pages()
     , approximations()
+    , holesPerQuad( false )
+    , castShadows( true )
+    , maxPixelError( 0.0f )
+    , compositeMapDistance( 0.0f )
+    , textureArraySize( 0 )
+    , details()
 {GUCEF_TRACE;
 
 }
@@ -176,6 +258,12 @@ CTerrainDefinition::CTerrainDefinition( const CTerrainDefinition& src )
     , layers( src.layers )
     , pages( src.pages )
     , approximations( src.approximations )
+    , holesPerQuad( src.holesPerQuad )
+    , castShadows( src.castShadows )
+    , maxPixelError( src.maxPixelError )
+    , compositeMapDistance( src.compositeMapDistance )
+    , textureArraySize( src.textureArraySize )
+    , details( src.details )
 {GUCEF_TRACE;
 
 }
@@ -209,6 +297,12 @@ CTerrainDefinition::operator=( const CTerrainDefinition& src )
         layers = src.layers;
         pages = src.pages;
         approximations = src.approximations;
+        holesPerQuad = src.holesPerQuad;
+        castShadows = src.castShadows;
+        maxPixelError = src.maxPixelError;
+        compositeMapDistance = src.compositeMapDistance;
+        textureArraySize = src.textureArraySize;
+        details = src.details;
     }
     return *this;
 }
@@ -256,11 +350,38 @@ CTerrainDefinition::Validate( CORE::CString& problem ) const
             problem = "the layer " + CORE::UInt32ToString( (UInt32) l ) + " has no textures";
             return false;
         }
-        if ( !IsFiniteNumber( layers[ l ].repeat ) || layers[ l ].repeat <= 0.0f )
+        const SLayer& layer = layers[ l ];
+        const CORE::CString where = "the layer " + CORE::UInt32ToString( (UInt32) l );
+        if ( !IsFiniteNumber( layer.repeat ) || layer.repeat <= 0.0f )
         {
-            problem = "the layer " + CORE::UInt32ToString( (UInt32) l ) + " has no positive repeat length";
+            problem = where + " has no positive repeat length";
             return false;
         }
+        if ( !IsFiniteNumber( layer.repeatZ ) || layer.repeatZ < 0.0f )
+        {
+            problem = where + " has a repeat length along z that is negative or not a finite number";
+            return false;
+        }
+        if ( !IsFiniteNumber( layer.offset[ 0 ] ) || !IsFiniteNumber( layer.offset[ 1 ] ) || !IsFiniteNumber( layer.rotation ) )
+        {
+            problem = where + " has an offset or a rotation that is not a finite number";
+            return false;
+        }
+        if ( !IsKnownBlend( layer.blend ) )
+        {
+            problem = where + " has the unknown blend \"" + layer.blend + "\"";
+            return false;
+        }
+        if ( !IsFiniteNumber( layer.heightTransition ) || layer.heightTransition < 0.0f )
+        {
+            problem = where + " has a height transition that is negative or not a finite number";
+            return false;
+        }
+    }
+    if ( !IsFiniteNumber( maxPixelError ) || maxPixelError < 0.0f || !IsFiniteNumber( compositeMapDistance ) || compositeMapDistance < 0.0f )
+    {
+        problem = "the maximum pixel error or the composite map distance is negative or not a finite number";
+        return false;
     }
     if ( (UInt64) pages.size() != (UInt64) pagesX * pagesZ )
     {
@@ -311,6 +432,41 @@ CTerrainDefinition::Validate( CORE::CString& problem ) const
             }
         }
     }
+    if ( !details.empty() && foliageFile.IsNULLOrEmpty() )
+    {
+        problem = "the terrain has details and no foliage file that holds their grass types";
+        return false;
+    }
+    for ( size_t d=0; d<details.size(); ++d )
+    {
+        const SDetail& detail = details[ d ];
+        const CORE::CString where = "the detail " + CORE::UInt32ToString( (UInt32) d );
+        if ( detail.grassType.IsNULLOrEmpty() )
+        {
+            problem = where + " has no grass type";
+            return false;
+        }
+        if ( detail.density.IsNULLOrEmpty() || 0 == detail.resolution )
+        {
+            problem = where + " has no density picture or a resolution of 0";
+            return false;
+        }
+        if ( !IsKnownDensityMode( detail.mode ) )
+        {
+            problem = where + " has the unknown mode \"" + detail.mode + "\"";
+            return false;
+        }
+        if ( !IsFiniteNumber( detail.extent[ 0 ] ) || !IsFiniteNumber( detail.extent[ 1 ] ) || detail.extent[ 0 ] <= 0.0f || detail.extent[ 1 ] <= 0.0f )
+        {
+            problem = where + " has no positive extent";
+            return false;
+        }
+        if ( !IsFiniteNumber( detail.densityScale ) || detail.densityScale < 0.0f || !IsFiniteNumber( detail.visibleTo ) || detail.visibleTo < 0.0f )
+        {
+            problem = where + " has a density scale or a visible distance that is negative or not a finite number";
+            return false;
+        }
+    }
     return true;
 }
 
@@ -334,7 +490,16 @@ CTerrainDefinition::Serialize( CORE::CDataNode& domRootNode                     
          !domRootNode.SetAttribute( "spacing", spacing )                    ||
          !domRootNode.SetAttribute( "pageQuads", pageQuads )                ||
          !domRootNode.SetAttribute( "pagesX", pagesX )                      ||
-         !domRootNode.SetAttribute( "pagesZ", pagesZ )                      )
+         !domRootNode.SetAttribute( "pagesZ", pagesZ )                      ||
+         !domRootNode.SetAttribute( "holesPerQuad", holesPerQuad )          ||
+         !domRootNode.SetAttribute( "castShadows", castShadows )            ||
+         !domRootNode.SetAttribute( "textureArraySize", textureArraySize )  )
+        return false;
+
+    CORE::CDataNode* lod = domRootNode.AddChild( "lod", GUCEF_DATATYPE_OBJECT );
+    if ( GUCEF_NULL == lod                                                          ||
+         !lod->SetAttribute( "maxPixelError", maxPixelError )                       ||
+         !lod->SetAttribute( "compositeMapDistance", compositeMapDistance )         )
         return false;
 
     CORE::CDataNode* heights = domRootNode.AddChild( "heights", GUCEF_DATATYPE_OBJECT );
@@ -363,6 +528,16 @@ CTerrainDefinition::Serialize( CORE::CDataNode& domRootNode                     
             return false;
         if ( !layers[ l ].grassTypes.empty() && !node->SetValuesOfChildByName( "grassTypes", layers[ l ].grassTypes ) )
             return false;
+        if ( !node->SetAttribute( "repeatZ", layers[ l ].repeatZ )                      ||
+             !SetPair( *node, "offset", layers[ l ].offset )                            ||
+             !node->SetAttribute( "rotation", layers[ l ].rotation )                    ||
+             !node->SetAttribute( "blend", layers[ l ].blend )                          ||
+             !node->SetAttribute( "heightTransition", layers[ l ].heightTransition )    )
+            return false;
+        if ( !layers[ l ].surface.IsNULLOrEmpty() && !node->SetAttribute( "surface", layers[ l ].surface ) )
+            return false;
+        if ( !layers[ l ].materialGraph.IsNULLOrEmpty() && !node->SetAttribute( "materialGraph", layers[ l ].materialGraph ) )
+            return false;
     }
 
     CORE::CDataNode* pageList = domRootNode.AddChild( "pages", GUCEF_DATATYPE_ARRAY );
@@ -381,6 +556,30 @@ CTerrainDefinition::Serialize( CORE::CDataNode& domRootNode                     
             indices->AddValueAsChild( CORE::CVariant( page.layers[ i ] ) );
         if ( !node->SetValuesOfChildByName( "blend", page.blend ) )
             return false;
+        if ( !page.holes.IsNULLOrEmpty() && !node->SetAttribute( "holes", page.holes ) )
+            return false;
+    }
+
+    if ( !details.empty() )
+    {
+        CORE::CDataNode* detailList = domRootNode.AddChild( "details", GUCEF_DATATYPE_ARRAY );
+        if ( GUCEF_NULL == detailList )
+            return false;
+        for ( size_t d=0; d<details.size(); ++d )
+        {
+            const SDetail& detail = details[ d ];
+            CORE::CDataNode* node = detailList->AddChild( "detail", GUCEF_DATATYPE_OBJECT );
+            if ( GUCEF_NULL == node                                             ||
+                 !node->SetAttribute( "name", detail.name )                     ||
+                 !node->SetAttribute( "grassType", detail.grassType )           ||
+                 !node->SetAttribute( "density", detail.density )               ||
+                 !node->SetAttribute( "resolution", detail.resolution )         ||
+                 !node->SetAttribute( "mode", detail.mode )                     ||
+                 !node->SetAttribute( "densityScale", detail.densityScale )     ||
+                 !SetPair( *node, "extent", detail.extent )                     ||
+                 !node->SetAttribute( "visibleTo", detail.visibleTo )           )
+                return false;
+        }
     }
 
     if ( !approximations.empty() && !domRootNode.SetValuesOfChildByName( "approximations", approximations ) )
@@ -411,6 +610,15 @@ CTerrainDefinition::Deserialize( const CORE::CDataNode& domRootNode             
     parsed.pageQuads = domRootNode.GetAttributeValueOrChildValueByName( "pageQuads" ).AsUInt32( 0 );
     parsed.pagesX = domRootNode.GetAttributeValueOrChildValueByName( "pagesX" ).AsUInt32( 0 );
     parsed.pagesZ = domRootNode.GetAttributeValueOrChildValueByName( "pagesZ" ).AsUInt32( 0 );
+    parsed.holesPerQuad = domRootNode.GetAttributeValueOrChildValueByName( "holesPerQuad" ).AsBool( parsed.holesPerQuad );
+    parsed.castShadows = domRootNode.GetAttributeValueOrChildValueByName( "castShadows" ).AsBool( parsed.castShadows );
+    parsed.textureArraySize = domRootNode.GetAttributeValueOrChildValueByName( "textureArraySize" ).AsUInt32( parsed.textureArraySize );
+    const CORE::CDataNode* lod = domRootNode.FindChild( "lod" );
+    if ( GUCEF_NULL != lod )
+    {
+        parsed.maxPixelError = lod->GetAttributeValueOrChildValueByName( "maxPixelError" ).AsFloat32( parsed.maxPixelError );
+        parsed.compositeMapDistance = lod->GetAttributeValueOrChildValueByName( "compositeMapDistance" ).AsFloat32( parsed.compositeMapDistance );
+    }
 
     const CORE::CDataNode* heights = domRootNode.FindChild( "heights" );
     if ( GUCEF_NULL == heights )
@@ -435,6 +643,15 @@ CTerrainDefinition::Deserialize( const CORE::CDataNode& domRootNode             
             layer.normalHeight = ReadString( *node, "normalHeight" );
             layer.repeat = node->GetAttributeValueOrChildValueByName( "repeat" ).AsFloat32( layer.repeat );
             node->GetValuesOfChildByName( "grassTypes", layer.grassTypes );
+            layer.repeatZ = node->GetAttributeValueOrChildValueByName( "repeatZ" ).AsFloat32( layer.repeatZ );
+            GetPair( *node, "offset", layer.offset );
+            layer.rotation = node->GetAttributeValueOrChildValueByName( "rotation" ).AsFloat32( layer.rotation );
+            layer.surface = ReadString( *node, "surface" );
+            layer.materialGraph = ReadString( *node, "materialGraph" );
+            const CORE::CString blend = ReadString( *node, "blend" );
+            if ( !blend.IsNULLOrEmpty() )
+                layer.blend = blend;
+            layer.heightTransition = node->GetAttributeValueOrChildValueByName( "heightTransition" ).AsFloat32( layer.heightTransition );
             parsed.layers.push_back( layer );
         }
     }
@@ -452,7 +669,28 @@ CTerrainDefinition::Deserialize( const CORE::CDataNode& domRootNode             
                 for ( const CORE::CDataNode* index = indices->GetFirstChild(); GUCEF_NULL != index; index = index->GetNext() )
                     page.layers.push_back( index->GetValue().AsUInt32( 0 ) );
             node->GetValuesOfChildByName( "blend", page.blend );
+            page.holes = ReadString( *node, "holes" );
             parsed.pages.push_back( page );
+        }
+    }
+
+    const CORE::CDataNode* detailList = domRootNode.FindChild( "details" );
+    if ( GUCEF_NULL != detailList )
+    {
+        for ( const CORE::CDataNode* node = detailList->GetFirstChild(); GUCEF_NULL != node; node = node->GetNext() )
+        {
+            SDetail detail;
+            detail.name = ReadString( *node, "name" );
+            detail.grassType = ReadString( *node, "grassType" );
+            detail.density = ReadString( *node, "density" );
+            detail.resolution = node->GetAttributeValueOrChildValueByName( "resolution" ).AsUInt32( 0 );
+            const CORE::CString mode = ReadString( *node, "mode" );
+            if ( !mode.IsNULLOrEmpty() )
+                detail.mode = mode;
+            detail.densityScale = node->GetAttributeValueOrChildValueByName( "densityScale" ).AsFloat32( detail.densityScale );
+            GetPair( *node, "extent", detail.extent );
+            detail.visibleTo = node->GetAttributeValueOrChildValueByName( "visibleTo" ).AsFloat32( detail.visibleTo );
+            parsed.details.push_back( detail );
         }
     }
     domRootNode.GetValuesOfChildByName( "approximations", parsed.approximations );
@@ -488,14 +726,27 @@ CTerrainDefinition::GetClassTypeName( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+CORE::CString
+CTerrainDefinition::GetCodecOfFileName( const CORE::CString& fileName )
+{GUCEF_TRACE;
+
+    const CORE::CString extension = CORE::ExtractFileExtention( fileName );
+    if ( extension.IsNULLOrEmpty() || extension.Equals( FileExtension, false ) )
+        return DefaultCodec;
+    return extension;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CTerrainDefinition::Load( const CORE::CString& vfsPath, CTerrainDefinition& out, CORE::CString& problem )
 {GUCEF_TRACE;
 
+    const CORE::CString codec = GetCodecOfFileName( vfsPath );
     CORE::CDataNode tree;
-    if ( !VFS::CVfsGlobal::Instance()->GetVfs().LoadFile( tree, vfsPath, DataStoreCodecType ) )
+    if ( !VFS::CVfsGlobal::Instance()->GetVfs().LoadFile( tree, vfsPath, codec ) )
     {
-        problem = "the file " + vfsPath + " cannot be read as " + DataStoreCodecType;
+        problem = "the file " + vfsPath + " cannot be read as " + codec;
         return false;
     }
     CTerrainDefinition parsed;
@@ -512,19 +763,20 @@ CTerrainDefinition::Load( const CORE::CString& vfsPath, CTerrainDefinition& out,
 /*-------------------------------------------------------------------------*/
 
 bool
-CTerrainDefinition::Load( CORE::CIOAccess& access, CTerrainDefinition& out, CORE::CString& problem )
+CTerrainDefinition::Load( CORE::CIOAccess& access, const CORE::CString& fileName, CTerrainDefinition& out, CORE::CString& problem )
 {GUCEF_TRACE;
 
+    const CORE::CString codecType = GetCodecOfFileName( fileName );
     CORE::CDStoreCodecRegistry::TDStoreCodecPtr codec;
-    if ( !CORE::CCoreGlobal::Instance()->GetDStoreCodecRegistry().TryLookup( DataStoreCodecType, codec, false ) || codec.IsNULL() )
+    if ( !CORE::CCoreGlobal::Instance()->GetDStoreCodecRegistry().TryLookup( codecType, codec, false ) || codec.IsNULL() )
     {
-        problem = CORE::CString( "there is no data store codec of type " ) + DataStoreCodecType;
+        problem = "there is no data store codec of type " + codecType;
         return false;
     }
     CORE::CDataNode tree;
     if ( !codec->BuildDataTree( &tree, &access ) )
     {
-        problem = CORE::CString( "the content cannot be read as " ) + DataStoreCodecType;
+        problem = "the content cannot be read as " + codecType;
         return false;
     }
     CTerrainDefinition parsed;
@@ -535,6 +787,39 @@ CTerrainDefinition::Load( CORE::CIOAccess& access, CTerrainDefinition& out, CORE
         return false;
     }
     out = parsed;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTerrainDefinition::Load( CORE::CIOAccess& access, CTerrainDefinition& out, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    return Load( access, CORE::CString( FileExtension ), out, problem );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTerrainDefinition::Save( const CORE::CString& vfsPath, const CTerrainDefinition& definition, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    if ( !definition.Validate( problem ) )
+        return false;
+    CORE::CDataNode tree( FormatName, GUCEF_DATATYPE_OBJECT );
+    const CORE::CDataNodeSerializableSettings settings;
+    if ( !definition.Serialize( tree, settings ) )
+    {
+        problem = "the terrain definition cannot be serialized";
+        return false;
+    }
+    const CORE::CString codec = GetCodecOfFileName( vfsPath );
+    if ( !VFS::CVfsGlobal::Instance()->GetVfs().StoreAsFile( vfsPath, tree, codec, true ) )
+    {
+        problem = "the file " + vfsPath + " cannot be written as " + codec;
+        return false;
+    }
     return true;
 }
 

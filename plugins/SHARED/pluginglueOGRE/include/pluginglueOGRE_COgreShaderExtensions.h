@@ -53,9 +53,9 @@ namespace OGRE {
  *  COgreRootSetup::StartShaderGenerator() calls Register() right after the shader generator was made and
  *  COgreRootSetup::StopShaderGenerator() calls Unregister() once the generator is gone.
  *
- *  Register() makes one factory object per sub render state (the list is made in CreateFactories(), in
- *  pluginglueOGRE_COgreShaderExtensions.cpp: a new sub render state adds one line there), adds each to the generator and
- *  keeps ownership. Unregister() takes the factories out of the generator, when it still exists, and deletes them. The
+ *  The factories are file statics of pluginglueOGRE_COgreShaderExtensions.cpp, one per sub render state; CreateFactories()
+ *  there lists them (a new sub render state adds a factory and one line). Register() adds each to the generator.
+ *  Unregister() takes the factories out of the generator, when it still exists, and forgets them. The
  *  generator destroys the sub render state instances through their factory while it goes, so the factories stay
  *  registered until the generator is destroyed: call Unregister() after ShaderGenerator::destroy().
  *
@@ -72,7 +72,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP COgreShaderExtensions
      */
     static bool Register( Ogre::RTShader::ShaderGenerator& generator );
 
-    /** Removes the factories from the generator they were added to, when that generator still exists, and deletes them */
+    /** Removes the factories from the generator they were added to, when that generator still exists, and forgets them */
     static void Unregister( void );
 
     /** True between a successful Register() and the next Unregister() */

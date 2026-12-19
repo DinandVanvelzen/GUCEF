@@ -113,6 +113,43 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CInstanceCellPartition
 
     /** The level of detail to draw when 'wanted' is asked for and 'available' levels exist (0 is the most detailed) */
     static UInt32 ClampLodIndex( UInt32 wanted, UInt32 available );
+
+    typedef GUCEF::vector< Float32 > TFloatVector;
+    typedef GUCEF::vector< TIndexVector > TIndexVectorVector;
+
+    /**
+     *  The value of the screen ratio level of detail strategy of Ogre (ScreenRatioPixelCountLodStrategy) for a sphere of
+     *  'radius' at the squared distance 'distanceSquared' from a perspective camera with the projection matrix elements
+     *  P[0][0] = 'p00' and P[1][1] = 'p11': 0.25 pi r r p00 p11 / d d, the part of the screen the sphere covers. The
+     *  largest Float32 for a distance of 0.
+     */
+    static Float32 ComputeScreenRatio( Float32 radius, Float32 distanceSquared, Float32 p00, Float32 p11 );
+
+    /**
+     *  The level of detail for a value of a descending strategy (larger is more detailed): the largest i with 'value' <=
+     *  lodValues[ i ], as Ogre's Mesh::getLodIndex() for such strategies; 'lodValues' holds the value of every level from
+     *  level 0, descending. 0 when there are no values or the value is above every one.
+     */
+    static UInt32 SelectLod( Float32 value, const TFloatVector& lodValues );
+
+    /**
+     *  Sorts instances by their level of detail. 'rows' has the 3x4 world matrix of each instance (12 Float32 per instance);
+     *  the value of an instance is ComputeScreenRatio() of 'radius' times its largest scale (the longest of the three first
+     *  columns of the matrix) at the distance from 'cameraPos' to its translation. 'lodValues' as SelectLod() takes them
+     *  (lodValues[ 0 ] for level 0, usually the largest Float32). 'bins' gets one list per level, with the instance indices
+     *  of that level in ascending order. 'ditherBand' (a fraction, 0: none) widens every level upwards: an instance with
+     *  lodValues[ l + 1 ] < value <= lodValues[ l + 1 ] * ( 1 + ditherBand ) is in the list of level l (its level) and of
+     *  level l + 1, and 'fades' (one per instance) gets its crossfade ( value - lodValues[ l + 1 ] ) / ( lodValues[ l + 1 ] *
+     *  ditherBand ), 1 for an instance outside a band. 'distanceTolerance' (metres) puts an instance in every level that a
+     *  camera within that distance of 'cameraPos' could give it, so lists made at one camera position hold every
+     *  instance a level needs while the camera stays within the tolerance.
+     */
+    static void BinByLod( const Float32* rows, UInt32 count, const Float32 cameraPos[ 3 ], Float32 radius, Float32 p00, Float32 p11,
+                          const TFloatVector& lodValues, Float32 ditherBand, TIndexVectorVector& bins, TFloatVector& fades,
+                          Float32 distanceTolerance = 0.0f );
+
+    /** The largest scale of a 3x4 matrix: the length of the longest of its first three columns */
+    static Float32 GetLargestScale( const Float32 rows[ 12 ] );
 };
 
 /*-------------------------------------------------------------------------*/

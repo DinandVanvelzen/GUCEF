@@ -25,7 +25,7 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/** The scaffolding of the level sequence runtime: the definition with its defaults and the player that is not bound */
+/** The level sequence runtime: the .gupseq definition (round trips, codec by the last extension) and the player in a scene without a render system */
 void PerformLevelSequencePlayerTests( void );
 
 /*-------------------------------------------------------------------------*/

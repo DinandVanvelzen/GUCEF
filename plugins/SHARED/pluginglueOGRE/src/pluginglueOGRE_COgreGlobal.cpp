@@ -37,6 +37,8 @@
 #define GUCEF_CORE_CTASKMANAGER_H
 #endif /* GUCEF_CORE_CTASKMANAGER_H ? */
 
+#include "OgreRoot.h"
+
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
@@ -61,6 +63,26 @@
 #include "pluginglueOGRE_COgreWorkQueueTaskConsumer.h"
 #define GUCEF_PLUGINGLUE_OGRE_COGREWORKQUEUETASKCONSUMER_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_COGREWORKQUEUETASKCONSUMER_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CMATERIALPARAMETERCOLLECTIONREGISTRY_H
+#include "pluginglueOGRE_CMaterialParameterCollectionRegistry.h"
+#define GUCEF_PLUGINGLUE_OGRE_CMATERIALPARAMETERCOLLECTIONREGISTRY_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CMATERIALPARAMETERCOLLECTIONREGISTRY_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CWINDSETTINGS_H
+#include "pluginglueOGRE_CWindSettings.h"
+#define GUCEF_PLUGINGLUE_OGRE_CWINDSETTINGS_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CWINDSETTINGS_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CMATERIALGRAPHLIBRARY_H
+#include "pluginglueOGRE_CMaterialGraphLibrary.h"
+#define GUCEF_PLUGINGLUE_OGRE_CMATERIALGRAPHLIBRARY_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CMATERIALGRAPHLIBRARY_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CLIGHTPROFILELIBRARY_H
+#include "pluginglueOGRE_CLightProfileLibrary.h"
+#define GUCEF_PLUGINGLUE_OGRE_CLIGHTPROFILELIBRARY_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CLIGHTPROFILELIBRARY_H ? */
 
 #include "pluginglueOGRE_COgreGlobal.h"
 
@@ -94,6 +116,10 @@ COgreGlobal::COgreGlobal( void )
     , m_rootSetup( GUCEF_NULL )
     , m_pluginManager( GUCEF_NULL )
     , m_futureBridge()
+    , m_collectionRegistry( GUCEF_NULL )
+    , m_windSettings( GUCEF_NULL )
+    , m_materialGraphLibrary( GUCEF_NULL )
+    , m_lightProfileLibrary( GUCEF_NULL )
     , m_workQueueTaskConsumerFactory( GUCEF_NULL )
 {GUCEF_TRACE;
 
@@ -107,6 +133,16 @@ COgreGlobal::~COgreGlobal()
     // opposite of the order of making: the Ogre plugins go before the Root they are installed in,
     // and the Root before the log it writes to
     m_futureBridge.Unlink();
+    if ( GUCEF_NULL != m_collectionRegistry && GUCEF_NULL != Ogre::Root::getSingletonPtr() )
+        Ogre::Root::getSingletonPtr()->removeFrameListener( m_collectionRegistry );
+    GUCEF_DELETE m_lightProfileLibrary;
+    m_lightProfileLibrary = GUCEF_NULL;
+    GUCEF_DELETE m_materialGraphLibrary;
+    m_materialGraphLibrary = GUCEF_NULL;
+    GUCEF_DELETE m_windSettings;
+    m_windSettings = GUCEF_NULL;
+    GUCEF_DELETE m_collectionRegistry;
+    m_collectionRegistry = GUCEF_NULL;
     delete m_pluginManager;
     m_pluginManager = GUCEF_NULL;
     delete m_rootSetup;
@@ -134,6 +170,12 @@ COgreGlobal::Initialize( void )
     m_rootSetup->CreateRoot();
     m_pluginManager = GUCEF_NEW COgrePluginManager();
     m_futureBridge = COgreFutureBridge::CreateSharedObj();
+    m_collectionRegistry = GUCEF_NEW CMaterialParameterCollectionRegistry();
+    m_windSettings = GUCEF_NEW CWindSettings( *m_collectionRegistry );
+    m_materialGraphLibrary = GUCEF_NEW CMaterialGraphLibrary();
+    m_lightProfileLibrary = GUCEF_NEW CLightProfileLibrary();
+    if ( GUCEF_NULL != Ogre::Root::getSingletonPtr() )
+        Ogre::Root::getSingletonPtr()->addFrameListener( m_collectionRegistry );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -196,6 +238,42 @@ COgreGlobal::GetFutureBridge( void )
 {GUCEF_TRACE;
 
     return *m_futureBridge;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CMaterialParameterCollectionRegistry&
+COgreGlobal::GetMaterialParameterCollectionRegistry( void )
+{GUCEF_TRACE;
+
+    return *m_collectionRegistry;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CWindSettings&
+COgreGlobal::GetWindSettings( void )
+{GUCEF_TRACE;
+
+    return *m_windSettings;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CMaterialGraphLibrary&
+COgreGlobal::GetMaterialGraphLibrary( void )
+{GUCEF_TRACE;
+
+    return *m_materialGraphLibrary;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CLightProfileLibrary&
+COgreGlobal::GetLightProfileLibrary( void )
+{GUCEF_TRACE;
+
+    return *m_lightProfileLibrary;
 }
 
 /*-------------------------------------------------------------------------//

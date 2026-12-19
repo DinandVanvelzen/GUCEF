@@ -1,4 +1,5 @@
-// The materials of the scene look compositor (CSceneLook).
+// The materials of the scene look compositor (CSceneLook). CSceneLook sets the parameters of the tonemap and luminance
+// passes and the grading table of the tonemap pass per instance of the compositor.
 
 material GucefSceneLook/Tonemap
 {
@@ -15,14 +16,27 @@ material GucefSceneLook/Tonemap
             {
             }
 
+            // lutParams: table size, shaper EV minimum and maximum, 1 when the pass encodes sRGB itself
+            // vignetteParams: intensity x 3, smoothness x 5
             fragment_program_ref GucefSceneLook/TonemapFP
             {
+                param_named lutParams float4 32 -12 12 1
+                param_named vignetteParams float4 0 1 0 0
+                param_named vignetteColour float4 0 0 0 1
             }
 
+            // the scene colour
             texture_unit
             {
                 tex_address_mode clamp
                 filtering none
+            }
+
+            // the grading table
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering bilinear
             }
         }
     }
@@ -43,8 +57,39 @@ material GucefSceneLook/Luminance
             {
             }
 
+            // meterParams: x 1 for centre weighting
             fragment_program_ref GucefSceneLook/LuminanceFP
             {
+                param_named meterParams float4 0 0 0 0
+            }
+
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering bilinear
+            }
+        }
+    }
+}
+
+material GucefSceneLook/Downsample
+{
+    technique
+    {
+        pass
+        {
+            lighting off
+            depth_check off
+            depth_write off
+            cull_hardware none
+
+            vertex_program_ref GucefSceneLook/QuadVP
+            {
+            }
+
+            fragment_program_ref GucefSceneLook/DownsampleFP
+            {
+                param_named_auto texelSize inverse_texture_size 0
             }
 
             texture_unit

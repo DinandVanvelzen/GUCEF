@@ -1,0 +1,1034 @@
+/*
+ *  pluginglueOGRE_TestApp: Render tests of the baked lighting: the sub render state GucefBakedLighting and CBakedLightingBuilder
+ *
+ *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
+ *
+ *  Licensed under the Apache License, Version 2.0 (the "License");
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *    http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+
+#include <math.h>
+#include <exception>
+
+#include "OgreException.h"
+#include "OgreHardwarePixelBuffer.h"
+#include "OgreMaterialManager.h"
+#include "OgrePass.h"
+#include "OgreSceneNode.h"
+#include "OgreEntity.h"
+#include "OgreManualObject.h"
+#include "OgreMeshManager.h"
+#include "OgreSubEntity.h"
+#include "OgreTechnique.h"
+#include "OgreTextureManager.h"
+#include "OgreShaderGenerator.h"
+
+#ifndef GUCEF_TEST_FRAMEWORK_H
+#include "gucef_test_framework.h"
+#define GUCEF_TEST_FRAMEWORK_H
+#endif /* GUCEF_TEST_FRAMEWORK_H ? */
+
+#ifndef GUCEF_CORE_H
+#include "gucefCORE.h"
+#define GUCEF_CORE_H
+#endif /* GUCEF_CORE_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CBAKEDLIGHTINGBUILDER_H
+#include "pluginglueOGRE_CBakedLightingBuilder.h"
+#define GUCEF_PLUGINGLUE_OGRE_CBAKEDLIGHTINGBUILDER_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CBAKEDLIGHTINGBUILDER_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CBAKEDLIGHTINGSUBRENDERSTATE_H
+#include "pluginglueOGRE_CBakedLightingSubRenderState.h"
+#define GUCEF_PLUGINGLUE_OGRE_CBAKEDLIGHTINGSUBRENDERSTATE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CBAKEDLIGHTINGSUBRENDERSTATE_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CINSTANCEBATCHBUILDER_H
+#include "pluginglueOGRE_CInstanceBatchBuilder.h"
+#define GUCEF_PLUGINGLUE_OGRE_CINSTANCEBATCHBUILDER_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CINSTANCEBATCHBUILDER_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CINSTANCEDCELLRENDERABLE_H
+#include "pluginglueOGRE_CInstancedCellRenderable.h"
+#define GUCEF_PLUGINGLUE_OGRE_CINSTANCEDCELLRENDERABLE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CINSTANCEDCELLRENDERABLE_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CSCENELOOK_H
+#include "pluginglueOGRE_CSceneLook.h"
+#define GUCEF_PLUGINGLUE_OGRE_CSCENELOOK_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CSCENELOOK_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CSKYAMBIENTSUBRENDERSTATE_H
+#include "pluginglueOGRE_CSkyAmbientSubRenderState.h"
+#define GUCEF_PLUGINGLUE_OGRE_CSKYAMBIENTSUBRENDERSTATE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CSKYAMBIENTSUBRENDERSTATE_H ? */
+
+#include "TestSupport.h"
+#include "TestRenderScene.h"
+#include "TestBakedLightingRender.h"
+
+#define ERRORHERE       GUCEF_TESTFW_ERRORHERE
+#define ASSERT_TRUE(t)  GUCEF_TESTFW_ASSERT_TRUE(t)
+#define ASSERT_FALSE(t) GUCEF_TESTFW_ASSERT_FALSE(t)
+
+using namespace GUCEF;
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      UTILITIES                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+namespace {
+
+typedef PLUGINGLUE::OGRE::CBakedLightingDefinition TDefinition;
+typedef PLUGINGLUE::OGRE::CBakedLightingData TData;
+typedef PLUGINGLUE::OGRE::CBakedLightingBuilder TBuilder;
+typedef PLUGINGLUE::OGRE::CBakedLightingSubRenderState TState;
+
+/** A lit fixed function material with the diffuse colour 1 and nothing else: it shows the baked diffuse light as it is */
+void
+MakeWhiteMaterial( const CORE::CString& name )
+{GUCEF_TRACE;
+
+    Ogre::MaterialPtr material = Ogre::MaterialManager::getSingleton().create( name.STL_String(), RenderTestGroup );
+    Ogre::Pass* pass = material->getTechnique( 0 )->getPass( 0 );
+    pass->setLightingEnabled( true );
+    pass->setAmbient( 1.0f, 1.0f, 1.0f );
+    pass->setDiffuse( 1.0f, 1.0f, 1.0f, 1.0f );
+    pass->setSpecular( 0.0f, 0.0f, 0.0f, 1.0f );
+    pass->setSelfIllumination( 0.0f, 0.0f, 0.0f );
+    pass->setCullingMode( Ogre::CULL_NONE );
+    material->load();
+}
+
+/** A 2 x 2 texture of 8 bit texels: the upper row 'top', the lower row 'bottom' */
+void
+MakePage( const char* name, const UInt8 top[ 4 ], const UInt8 bottom[ 4 ] )
+{GUCEF_TRACE;
+
+    Ogre::TexturePtr texture = Ogre::TextureManager::getSingleton().createManual( name, RenderTestGroup, Ogre::TEX_TYPE_2D, 2, 2, 0, Ogre::PF_BYTE_RGBA );
+    UInt8 texels[ 16 ];
+    for ( UInt32 i=0; i<4; ++i )
+        texels[ i ] = texels[ 4 + i ] = top[ i ], texels[ 8 + i ] = texels[ 12 + i ] = bottom[ i ];
+    texture->getBuffer()->blitFromMemory( Ogre::PixelBox( 2, 2, 1, Ogre::PF_BYTE_RGBA, texels ) );
+}
+
+/** Makes the shader generator follow the lights of a scene manager for as long as it lives */
+class CShaderGeneratorScene
+{
+    public:
+
+    explicit CShaderGeneratorScene( Ogre::SceneManager* sceneManager )
+        : m_sceneManager( sceneManager )
+    {GUCEF_TRACE;
+
+        Ogre::RTShader::ShaderGenerator::getSingleton().addSceneManager( m_sceneManager );
+    }
+
+    ~CShaderGeneratorScene()
+    {GUCEF_TRACE;
+
+        Ogre::RTShader::ShaderGenerator::getSingleton().removeSceneManager( m_sceneManager );
+    }
+
+    private:
+
+    Ogre::SceneManager* m_sceneManager;
+};
+
+/** A square of AddOrientedSquare() moved to a scene node of the given name: bindings name their nodes */
+Ogre::SceneNode*
+NamedSquare( CLookTestScene& scene, const char* name, const char* material, const Ogre::Vector3& centre, const Ogre::Vector3& right, const Ogre::Vector3& up )
+{GUCEF_TRACE;
+
+    const Float32 white[ 3 ] = { 1.0f, 1.0f, 1.0f };
+    Ogre::SceneNode* square = scene.AddOrientedSquare( material, RenderTestGroup, 1.0f, centre, right, up, white );
+    Ogre::SceneNode* named = scene.sceneManager->getRootSceneNode()->createChildSceneNode( name, square->_getDerivedPosition(), square->_getDerivedOrientation() );
+    named->setScale( square->_getDerivedScale() );
+    // as an entity: the builder binds the SubEntities of entities
+    Ogre::ManualObject* manual = static_cast< Ogre::ManualObject* >( square->getAttachedObject( 0 ) );
+    square->detachObject( manual );
+    const Ogre::String meshName = Ogre::String( name ) + "/Mesh";
+    manual->convertToMesh( meshName, RenderTestGroup );
+    scene.sceneManager->destroyManualObject( manual );
+    named->attachObject( scene.sceneManager->createEntity( name, meshName, RenderTestGroup ) );
+    return named;
+}
+
+/** The binding of a node with a page, the lightmap coordinate fixed at the centre of the page */
+TDefinition::CBinding
+CentreBinding( const Ogre::SceneNode* node, Int32 page )
+{GUCEF_TRACE;
+
+    TDefinition::CBinding binding;
+    binding.node = node->getName();
+    binding.uvSet = 0;
+    binding.page = page;
+    const Float32 scaleBias[ 4 ] = { 0.0f, 0.0f, 0.5f, 0.5f };
+    for ( UInt32 i=0; i<4; ++i )
+        binding.scaleBias[ i ] = scaleBias[ i ];
+    return binding;
+}
+
+Float64
+CentreByte( const CLookTestScene& scene, UInt32 x, UInt32 channel )
+{GUCEF_TRACE;
+
+    return 0.25 * ( scene.Byte( x, 31, channel ) + scene.Byte( x, 32, channel ) + scene.Byte( x + 1, 31, channel ) + scene.Byte( x + 1, 32, channel ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+TestLightmaps( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Baked lighting: a linear lightmap texel and an Unreal high quality page with a source basis against the CPU decode, the clone of the material, the custom parameters per SubEntity, the scene ambient left out and Remove" )
+        try
+        {
+            CLookTestScene scene( "pluginglueOGRE_TestApp/BakedLighting/Lightmaps" );
+            CShaderGeneratorScene registration( scene.sceneManager );
+            scene.sceneManager->setAmbientLight( Ogre::ColourValue( 0.5f, 0.5f, 0.5f ) );
+            MakeWhiteMaterial( "pluginglueOGRE_TestApp/BakedLighting/White" );
+            const Float32 white[ 3 ] = { 1.0f, 1.0f, 1.0f };
+            Ogre::SceneNode* linearNode = NamedSquare( scene, "Bake/linearNode", "pluginglueOGRE_TestApp/BakedLighting/White", Ogre::Vector3( -1.2f, 0.0f, 0.0f ), Ogre::Vector3::UNIT_X, Ogre::Vector3::UNIT_Y );
+            Ogre::SceneNode* unrealNode = NamedSquare( scene, "Bake/unrealNode", "pluginglueOGRE_TestApp/BakedLighting/White", Ogre::Vector3( 1.2f, 0.0f, 0.0f ), Ogre::Vector3::UNIT_X, Ogre::Vector3::UNIT_Y );
+            Ogre::SceneNode* plainNode = NamedSquare( scene, "Bake/plainNode", "pluginglueOGRE_TestApp/BakedLighting/White", Ogre::Vector3( 0.0f, 0.0f, 0.0f ), Ogre::Vector3::UNIT_X, Ogre::Vector3::UNIT_Y );
+
+            const UInt8 linear[ 4 ] = { 64, 128, 192, 255 };
+            MakePage( "pluginglueOGRE_TestApp/BakedLighting/Linear", linear, linear );
+            const UInt8 l0[ 4 ] = { 200, 150, 100, 128 }, l1[ 4 ] = { 180, 90, 60, 40 };
+            MakePage( "pluginglueOGRE_TestApp/BakedLighting/UnrealHq", l0, l1 );
+
+            TDefinition definition;
+            definition.source = "unreal";
+            definition.sourceAxes = "unreal";
+            // scene x = source y, scene y = source z, scene z = source x
+            const Float32 basis[ 9 ] = { 0, 1, 0, 0, 0, 1, 1, 0, 0 };
+            for ( UInt32 i=0; i<9; ++i )
+                definition.sourceBasis[ i ] = basis[ i ];
+            TDefinition::CPage page;
+            page.encoding = TDefinition::LIGHTMAPENCODING_LINEAR;
+            page.texture = "pluginglueOGRE_TestApp/BakedLighting/Linear";
+            page.width = page.height = 2;
+            definition.pages.push_back( page );
+            page.encoding = TDefinition::LIGHTMAPENCODING_UNREAL_HQ;
+            page.texture = "pluginglueOGRE_TestApp/BakedLighting/UnrealHq";
+            definition.pages.push_back( page );
+            definition.bindings.push_back( CentreBinding( linearNode, 0 ) );
+            TDefinition::CBinding unreal = CentreBinding( unrealNode, 1 );
+            const Float32 scale0[ 4 ] = { 1.2f, 1.0f, 0.8f, 8.0f }, add0[ 4 ] = { 0.1f, 0.1f, 0.1f, -4.0f };
+            const Float32 scale1[ 4 ] = { 0.5f, 0.5f, 0.5f, 0.0f }, add1[ 4 ] = { 0.0f, 0.0f, 0.0f, 0.6f };
+            for ( UInt32 i=0; i<4; ++i )
+            {
+                unreal.coefficientScale[ 0 ][ i ] = scale0[ i ];
+                unreal.coefficientAdd[ 0 ][ i ] = add0[ i ];
+                unreal.coefficientScale[ 1 ][ i ] = scale1[ i ];
+                unreal.coefficientAdd[ 1 ][ i ] = add1[ i ];
+            }
+            definition.bindings.push_back( unreal );
+
+            TBuilder builder;
+            CORE::CString problem;
+            const bool isApplied = builder.Apply( scene.sceneManager, definition, GUCEF_NULL, RenderTestGroup, problem );
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Baked lighting tests: Apply: " << isApplied << " " << problem );
+            ASSERT_TRUE( isApplied );
+            if ( !isApplied )
+                throw std::exception();
+            ASSERT_TRUE( 2 == builder.GetCloneNames().size() );
+            if ( 2 != builder.GetCloneNames().size() )
+                throw std::exception();
+            ASSERT_TRUE( builder.GetCloneNames()[ 0 ] == "pluginglueOGRE_TestApp/BakedLighting/White#bake0" );
+            ASSERT_TRUE( builder.GetCloneNames()[ 1 ] == "pluginglueOGRE_TestApp/BakedLighting/White#bake1" );
+            Ogre::SubEntity* unrealSub = static_cast< Ogre::Entity* >( unrealNode->getAttachedObject( 0 ) )->getSubEntity( 0 );
+            ASSERT_TRUE( unrealSub->getMaterialName() == "pluginglueOGRE_TestApp/BakedLighting/White#bake1" );
+            const Ogre::Vector4 a0 = unrealSub->getCustomParameter( TState::GetCustomParameterIndex( TState::SLOT_COEFFICIENT_ADD0 ) );
+            const Ogre::Vector4 b2 = unrealSub->getCustomParameter( TState::GetCustomParameterIndex( TState::SLOT_SOURCE_BASIS + 2 ) );
+            const Ogre::Vector4 sb = unrealSub->getCustomParameter( TState::GetCustomParameterIndex( TState::SLOT_LIGHTMAP_SCALE_BIAS ) );
+            ASSERT_TRUE( a0 == Ogre::Vector4( 0.1f, 0.1f, 0.1f, -4.0f ) );
+            ASSERT_TRUE( b2 == Ogre::Vector4( 0.0f, 1.0f, 0.0f, 0.0f ) );
+            ASSERT_TRUE( sb == Ogre::Vector4( 0.0f, 0.0f, 0.5f, 0.5f ) );
+            Ogre::MaterialPtr clone = Ogre::MaterialManager::getSingleton().getByName( builder.GetCloneNames()[ 0 ].STL_String(), RenderTestGroup );
+            ASSERT_TRUE( clone && clone->getTechnique( 0 )->getPass( 0 )->getAmbient() == Ogre::ColourValue::Black );
+
+            scene.Draw( GUCEF_NULL );
+            scene.Draw( GUCEF_NULL );
+
+            // the CPU decode: Unreal high quality with the world normal +z in the source axes ( 1, 0, 0 )
+            Float64 expected[ 2 ][ 3 ];
+            for ( UInt32 c=0; c<3; ++c )
+                expected[ 0 ][ c ] = linear[ c ] / 255.0;
+            const Float64 sourceNormal[ 3 ] = { 1.0, 0.0, 0.0 };
+            Float64 logL = l0[ 3 ] / 255.0 + l1[ 3 ] / 255.0 / 255.0 - 0.5 / 255.0;
+            logL = logL * scale0[ 3 ] + add0[ 3 ];
+            const Float64 luminance = ::pow( 2.0, logL ) - 0.01858136;
+            Float64 sh[ 4 ];
+            for ( UInt32 i=0; i<4; ++i )
+                sh[ i ] = l1[ i ] / 255.0 * scale1[ i ] + add1[ i ];
+            const Float64 directionality = std::max( 0.0, sh[ 0 ] * sourceNormal[ 1 ] + sh[ 1 ] * sourceNormal[ 2 ] + sh[ 2 ] * sourceNormal[ 0 ] + sh[ 3 ] );
+            for ( UInt32 c=0; c<3; ++c )
+            {
+                const Float64 t = l0[ c ] / 255.0;
+                expected[ 1 ][ c ] = ( t * t * scale0[ c ] + add0[ c ] ) * luminance * directionality;
+            }
+            const UInt32 columns[ 2 ] = { 17, 44 };
+            Float64 largest = 0.0;
+            for ( UInt32 s=0; s<2; ++s )
+            {
+                for ( UInt32 c=0; c<3; ++c )
+                {
+                    const Float64 gpu = CentreByte( scene, columns[ s ], c );
+                    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Baked lighting tests: square " << s << " channel " << c << ": GPU " << gpu << ", CPU " << 255.0 * expected[ s ][ c ] );
+                    largest = std::max( largest, ::fabs( gpu - 255.0 * std::min( expected[ s ][ c ], 1.0 ) ) );
+                }
+            }
+            // the plain square shows the scene ambient
+            const Float64 plain = CentreByte( scene, 31, 0 );
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Baked lighting tests: lightmaps: largest error " << largest << " of 255, plain square " << plain );
+            ASSERT_TRUE( largest <= 2.0 );
+            ASSERT_TRUE( plain > 40.0 );
+
+            builder.Remove();
+            ASSERT_TRUE( unrealSub->getMaterialName() == "pluginglueOGRE_TestApp/BakedLighting/White" );
+            ASSERT_FALSE( Ogre::MaterialManager::getSingleton().resourceExists( "pluginglueOGRE_TestApp/BakedLighting/White#bake0", RenderTestGroup ) );
+            ASSERT_TRUE( GUCEF_NULL != plainNode );
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_CRITICAL, "Baked lighting tests: " << e.getFullDescription() );
+            ERRORHERE;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+TestProbes( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Baked lighting: a light probe of known harmonics lights squares of several normals as CSphericalHarmonicsL2::EvaluateIrradiance, a binding without a lightmap and a movable entity" )
+        try
+        {
+            CLookTestScene scene( "pluginglueOGRE_TestApp/BakedLighting/Probes" );
+            CShaderGeneratorScene registration( scene.sceneManager );
+            MakeWhiteMaterial( "pluginglueOGRE_TestApp/BakedLighting/ProbeWhite" );
+            const Float32 white[ 3 ] = { 1.0f, 1.0f, 1.0f };
+            const Ogre::Vector3 normals[ 3 ] = { Ogre::Vector3( 0.0f, 0.0f, 1.0f ), Ogre::Vector3( 0.6f, 0.0f, 0.8f ), Ogre::Vector3( 0.0f, -0.6f, 0.8f ) };
+            Ogre::SceneNode* nodes[ 3 ];
+            for ( UInt32 i=0; i<3; ++i )
+            {
+                const Ogre::Vector3 helper = Ogre::Vector3::UNIT_Y;
+                const Ogre::Vector3 n = normals[ i ];
+                const Ogre::Vector3 up = ( helper - n * helper.dotProduct( n ) ).normalisedCopy();
+                const CORE::CString name = "BakeProbe" + CORE::UInt32ToString( i );
+                nodes[ i ] = NamedSquare( scene, name.C_String(), "pluginglueOGRE_TestApp/BakedLighting/ProbeWhite", Ogre::Vector3( -1.2f + 1.2f * i, 0.0f, 0.0f ), up.crossProduct( n ), up );
+            }
+
+            TData data;
+            TData::CProbeField field;
+            field.kind = TData::BLOCKKIND_SAMPLES;
+            field.shEncoding = TData::SHENCODING_RADIANCE;
+            const Float32 identity[ 9 ] = { 1, 0, 0, 0, 1, 0, 0, 0, 1 };
+            for ( UInt32 i=0; i<9; ++i )
+                field.basis[ i ] = identity[ i ];
+            field.positions.push_back( 0.0f );
+            field.positions.push_back( 0.0f );
+            field.positions.push_back( 0.0f );
+            field.radii.push_back( 100.0f );
+            const Float32 red[ 9 ] = { 1.4f, 0.3f, 0.5f, -0.4f, 0.05f, 0.0f, 0.1f, 0.0f, -0.05f };
+            for ( UInt32 c=0; c<3; ++c )
+                for ( UInt32 i=0; i<9; ++i )
+                    field.sh.push_back( red[ i ] * ( 1.0f - 0.25f * c ) );
+            data.fields.push_back( field );
+            TData::TBlockLocationVector fieldBlocks, biasBlocks;
+            data.GetBlockLocations( fieldBlocks, biasBlocks );
+
+            TDefinition definition;
+            definition.source = "gucef";
+            definition.sourceAxes = "scene";
+            TDefinition::CProbeField probeField;
+            probeField.kind = TDefinition::PROBEFIELDKIND_SAMPLES;
+            probeField.offset = fieldBlocks[ 0 ].offset;
+            probeField.length = fieldBlocks[ 0 ].length;
+            definition.probesFile = "pluginglueOGRE_TestApp/BakedLighting/Probes.gupprobes";
+            definition.probeFields.push_back( probeField );
+            for ( UInt32 i=0; i<2; ++i )
+            {
+                TDefinition::CBinding binding;
+                binding.node = nodes[ i ]->getName();
+                binding.usesProbes = true;
+                definition.bindings.push_back( binding );
+            }
+
+            TBuilder builder;
+            CORE::CString problem;
+            const bool isApplied = builder.Apply( scene.sceneManager, definition, &data, RenderTestGroup, problem );
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Baked lighting tests: Apply: " << isApplied << " " << problem );
+            ASSERT_TRUE( isApplied );
+            if ( !isApplied )
+                throw std::exception();
+            ASSERT_TRUE( builder.AddMovable( static_cast< Ogre::Entity* >( nodes[ 2 ]->getAttachedObject( 0 ) ) ) );
+            builder.Update();
+            scene.Draw( GUCEF_NULL );
+            scene.Draw( GUCEF_NULL );
+
+            MATH::CSphericalHarmonicsL2 radiance;
+            for ( UInt32 i=0; i<27; ++i )
+                radiance.coefficients[ i ] = field.sh[ i ];
+            const UInt32 columns[ 3 ] = { 17, 31, 44 };
+            Float64 largest = 0.0;
+            for ( UInt32 s=0; s<3; ++s )
+            {
+                const Ogre::Vector3 n = normals[ s ].normalisedCopy();
+                Float32 rgb[ 3 ];
+                radiance.EvaluateIrradiance( n.x, n.y, n.z, rgb );
+                for ( UInt32 c=0; c<3; ++c )
+                {
+                    const Float64 gpu = CentreByte( scene, columns[ s ], c );
+                    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Baked lighting tests: probe, normal " << s << " channel " << c << ": GPU " << gpu << ", CPU " << 255.0 * rgb[ c ] );
+                    largest = std::max( largest, ::fabs( gpu - 255.0 * std::min( std::max( (Float64) rgb[ c ], 0.0 ), 1.0 ) ) );
+                }
+            }
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Baked lighting tests: probes: largest error " << largest << " of 255" );
+            ASSERT_TRUE( largest <= 2.0 );
+            builder.Remove();
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_CRITICAL, "Baked lighting tests: " << e.getFullDescription() );
+            ERRORHERE;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/** A texture of 8 bit RGBA texels, rows from the top */
+void
+MakeImage( const char* name, UInt32 width, UInt32 height, const UInt8* texels )
+{GUCEF_TRACE;
+
+    Ogre::TexturePtr texture = Ogre::TextureManager::getSingleton().createManual( name, RenderTestGroup, Ogre::TEX_TYPE_2D, width, height, 0, Ogre::PF_BYTE_RGBA );
+    texture->getBuffer()->blitFromMemory( Ogre::PixelBox( width, height, 1, Ogre::PF_BYTE_RGBA, const_cast< UInt8* >( texels ) ) );
+}
+
+/** A float cube texture of 16 x 16 texels per face: texels whose direction has x below 0 in 'negative', the others in 'positive' */
+void
+MakeTwoColourCube( const char* name, const Float32 positive[ 3 ], const Float32 negative[ 3 ] )
+{GUCEF_TRACE;
+
+    Ogre::TexturePtr cube = Ogre::TextureManager::getSingleton().createManual( name, RenderTestGroup, Ogre::TEX_TYPE_CUBE_MAP, 16, 16, 0, Ogre::PF_FLOAT32_RGBA );
+    for ( UInt32 face=0; face<6; ++face )
+    {
+        Float32 texels[ 16 * 16 * 4 ];
+        for ( UInt32 t=0; t<256; ++t )
+        {
+            // faces +X, -X, +Y, -Y, +Z, -Z; the column s of +Y, -Y and +Z grows with x, that of -Z against it
+            const bool isLeftColumn = ( t % 16 ) < 8;
+            bool isNegative = 1 == face;
+            if ( 2 == face || 3 == face || 4 == face )
+                isNegative = isLeftColumn;
+            else if ( 5 == face )
+                isNegative = !isLeftColumn;
+            const Float32* colour = isNegative ? negative : positive;
+            for ( UInt32 c=0; c<3; ++c )
+                texels[ t * 4 + c ] = colour[ c ];
+            texels[ t * 4 + 3 ] = 1.0f;
+        }
+        cube->getBuffer( face, 0 )->blitFromMemory( Ogre::PixelBox( 16, 16, 1, Ogre::PF_FLOAT32_RGBA, texels ) );
+    }
+}
+
+/** A box reflection probe on a new scene node at 'centre' */
+TDefinition::CReflectionProbe
+BoxProbe( CLookTestScene& scene, const char* node, const Ogre::Vector3& centre, Float32 size, Float32 blend, Int32 priority, const char* cube )
+{GUCEF_TRACE;
+
+    scene.sceneManager->getRootSceneNode()->createChildSceneNode( node, centre );
+    TDefinition::CReflectionProbe probe;
+    probe.node = node;
+    probe.shape = TDefinition::REFLECTIONSHAPE_BOX;
+    for ( UInt32 a=0; a<3; ++a )
+        probe.box[ a ] = size;
+    probe.blend = blend;
+    probe.priority = priority;
+    probe.intensity = 1.0f;
+    probe.cube = cube;
+    probe.mips = TDefinition::MIPCONVENTION_FILAMENT;
+    return probe;
+}
+
+/** A metal mirror of the metal roughness lighting: roughness 0 (the shader clamps it to its minimum), metalness 1 */
+bool
+MakeMirrorMaterial( const char* name )
+{GUCEF_TRACE;
+
+    if ( !MakePbrMaterial( name, RenderTestGroup, 1.0f, 0.0f ) )
+        return false;
+    Ogre::MaterialPtr metal = Ogre::MaterialManager::getSingleton().getByName( name, RenderTestGroup );
+    if ( !metal )
+        return false;
+    metal->getTechnique( 0 )->getPass( 0 )->setSpecular( 0.0f, 1.0f, 0.0f, 1.0f );
+    return true;
+}
+
+Float64
+PixelByte( const CLookTestScene& scene, UInt32 x, UInt32 y, UInt32 channel )
+{GUCEF_TRACE;
+
+    return 0.5 * ( scene.Byte( x, y, channel ) + scene.Byte( x, y + 1, channel ) );
+}
+
+Float64
+PixelHdr( const CLookTestScene& scene, UInt32 x, UInt32 y, UInt32 channel )
+{GUCEF_TRACE;
+
+    return 0.25 * ( scene.Hdr( x, y, channel ) + scene.Hdr( x, y + 1, channel ) + scene.Hdr( x + 1, y, channel ) + scene.Hdr( x + 1, y + 1, channel ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+TestMixedLights( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Baked lighting: a mixed light on shadow mask channel 1 lights the lit half of a square as Ogre does and not the shadowed half (metal roughness and fixed function), a distance field channel with its penumbra scales it, an object without a shadow map keeps Ogre's light" )
+        try
+        {
+            CLookTestScene scene( "pluginglueOGRE_TestApp/BakedLighting/Mixed" );
+            CShaderGeneratorScene registration( scene.sceneManager );
+            scene.sceneManager->setAmbientLight( Ogre::ColourValue::Black );
+            ASSERT_TRUE( MakePbrMaterial( "pluginglueOGRE_TestApp/BakedLighting/MixedPbr", RenderTestGroup, 1.0f, 1.0f ) );
+            MakeWhiteMaterial( "pluginglueOGRE_TestApp/BakedLighting/MixedWhite" );
+            Ogre::MaterialPtr white = Ogre::MaterialManager::getSingleton().getByName( "pluginglueOGRE_TestApp/BakedLighting/MixedWhite", RenderTestGroup );
+            white->getTechnique( 0 )->getPass( 0 )->setAmbient( 0.0f, 0.0f, 0.0f );
+            const char* pbr = "pluginglueOGRE_TestApp/BakedLighting/MixedPbr";
+            Ogre::SceneNode* maskNode = NamedSquare( scene, "BakeMixed/mask", pbr, Ogre::Vector3( -1.2f, 0.0f, 0.0f ), Ogre::Vector3::UNIT_X, Ogre::Vector3::UNIT_Y );
+            Ogre::SceneNode* fieldNode = NamedSquare( scene, "BakeMixed/field", pbr, Ogre::Vector3( 0.0f, 0.0f, 0.0f ), Ogre::Vector3::UNIT_X, Ogre::Vector3::UNIT_Y );
+            NamedSquare( scene, "BakeMixed/plain", pbr, Ogre::Vector3( 1.2f, 0.0f, 0.0f ), Ogre::Vector3::UNIT_X, Ogre::Vector3::UNIT_Y );
+            Ogre::SceneNode* ffpNode = NamedSquare( scene, "BakeMixed/ffp", "pluginglueOGRE_TestApp/BakedLighting/MixedWhite", Ogre::Vector3( -1.2f, 1.2f, 0.0f ), Ogre::Vector3::UNIT_X, Ogre::Vector3::UNIT_Y );
+            Ogre::Light* light = scene.AddLight( Ogre::Light::LT_DIRECTIONAL, 0.7f, Ogre::Vector3( 0.0f, 0.0f, 10.0f ) );
+            const CORE::CString lightNode = light->getParentSceneNode()->getName();
+
+            // shadow mask: channel 1 lit in the left half, channel 0 the other way around; the distance field 0.6 everywhere
+            UInt8 mask[ 8 * 2 * 4 ], field[ 4 * 4 ];
+            for ( UInt32 t=0; t<16; ++t )
+            {
+                const bool isLeft = ( t % 8 ) < 4;
+                mask[ t * 4 + 0 ] = isLeft ? 0 : 255;
+                mask[ t * 4 + 1 ] = isLeft ? 255 : 0;
+                mask[ t * 4 + 2 ] = mask[ t * 4 + 3 ] = 0;
+            }
+            for ( UInt32 i=0; i<16; ++i )
+                field[ i ] = 153;
+            MakeImage( "pluginglueOGRE_TestApp/BakedLighting/Mask", 8, 2, mask );
+            MakeImage( "pluginglueOGRE_TestApp/BakedLighting/Field", 2, 2, field );
+
+            // Ogre's light on every square
+            scene.Draw( GUCEF_NULL );
+            scene.Draw( GUCEF_NULL );
+            const UInt32 columns[ 2 ] = { 15, 21 };
+            Float64 maskBefore[ 2 ], ffpBefore[ 2 ];
+            for ( UInt32 i=0; i<2; ++i )
+            {
+                maskBefore[ i ] = PixelByte( scene, columns[ i ], 31, 0 );
+                ffpBefore[ i ] = PixelByte( scene, columns[ i ], 18, 0 );
+            }
+            const Float64 fieldBefore = PixelByte( scene, 31, 31, 0 ), plainBefore = PixelByte( scene, 45, 31, 0 );
+
+            TDefinition definition;
+            definition.source = "unity";
+            definition.sourceAxes = "scene";
+            TDefinition::CPage page;
+            page.encoding = TDefinition::LIGHTMAPENCODING_SHADOWMASK;
+            page.texture = "pluginglueOGRE_TestApp/BakedLighting/Mask";
+            page.width = 8;
+            page.height = 2;
+            definition.pages.push_back( page );
+            page.encoding = TDefinition::LIGHTMAPENCODING_SHADOW_DISTANCE_FIELD;
+            page.texture = "pluginglueOGRE_TestApp/BakedLighting/Field";
+            page.width = page.height = 2;
+            definition.pages.push_back( page );
+            TDefinition::CLight mixed;
+            mixed.node = lightNode;
+            mixed.bakeMode = TDefinition::BAKEMODE_MIXED;
+            mixed.shadowChannel = 1;
+            definition.lights.push_back( mixed );
+            const Ogre::SceneNode* maskNodes[ 2 ] = { maskNode, ffpNode };
+            for ( UInt32 i=0; i<3; ++i )
+            {
+                TDefinition::CBinding binding;
+                binding.uvSet = 0;
+                binding.node = i < 2 ? maskNodes[ i ]->getName() : fieldNode->getName();
+                binding.shadowPage = i < 2 ? 0 : 1;
+                const Float32 scaleBias[ 4 ] = { 1.0f, 1.0f, 0.0f, 0.0f };
+                for ( UInt32 c=0; c<4; ++c )
+                {
+                    binding.shadowScaleBias[ c ] = scaleBias[ c ];
+                    binding.invPenumbra[ c ] = 2.0f;
+                }
+                binding.channelLights[ 1 ] = lightNode;
+                definition.bindings.push_back( binding );
+            }
+            TBuilder builder;
+            CORE::CString problem;
+            const bool isApplied = builder.Apply( scene.sceneManager, definition, GUCEF_NULL, RenderTestGroup, problem );
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Baked lighting tests: Apply: " << isApplied << " " << problem );
+            ASSERT_TRUE( isApplied );
+            ASSERT_TRUE( light->getLightMask() == TBuilder::StationaryLightMask );
+            scene.Draw( GUCEF_NULL );
+            scene.Draw( GUCEF_NULL );
+
+            Float64 maskAfter[ 2 ], ffpAfter[ 2 ];
+            for ( UInt32 i=0; i<2; ++i )
+            {
+                maskAfter[ i ] = PixelByte( scene, columns[ i ], 31, 0 );
+                ffpAfter[ i ] = PixelByte( scene, columns[ i ], 18, 0 );
+            }
+            const Float64 fieldAfter = PixelByte( scene, 31, 31, 0 ), plainAfter = PixelByte( scene, 45, 31, 0 );
+            // the distance field: saturate( ( 0.6 - 0.5 ) x 2 + 0.5 ) = 0.7
+            // the target holds sRGB encoded colours
+            const Float64 fieldExpected = 255.0 * ::pow( 0.7 * ::pow( fieldBefore / 255.0, 2.2 ), 1.0 / 2.2 );
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Baked lighting tests: mixed light: metal roughness lit half " << maskAfter[ 0 ] << " (Ogre " << maskBefore[ 0 ]
+                << "), shadowed half " << maskAfter[ 1 ] << " (Ogre " << maskBefore[ 1 ] << "); fixed function " << ffpAfter[ 0 ] << " (Ogre " << ffpBefore[ 0 ]
+                << "), " << ffpAfter[ 1 ] << "; distance field " << fieldAfter << " (expected " << fieldExpected << "); plain " << plainAfter << " (Ogre " << plainBefore << ")" );
+            ASSERT_TRUE( maskBefore[ 0 ] > 30.0 && ffpBefore[ 0 ] > 100.0 );
+            ASSERT_TRUE( ::fabs( maskAfter[ 0 ] - maskBefore[ 0 ] ) <= 2.0 );
+            ASSERT_TRUE( maskAfter[ 1 ] <= 1.0 );
+            ASSERT_TRUE( ::fabs( ffpAfter[ 0 ] - ffpBefore[ 0 ] ) <= 2.0 );
+            ASSERT_TRUE( ffpAfter[ 1 ] <= 1.0 );
+            ASSERT_TRUE( ::fabs( fieldAfter - fieldExpected ) <= 2.0 );
+            ASSERT_TRUE( ::fabs( plainAfter - plainBefore ) <= 1.0 );
+            builder.Remove();
+            ASSERT_TRUE( light->getLightMask() == 0xFFFFFFFF );
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_CRITICAL, "Baked lighting tests: " << e.getFullDescription() );
+            ERRORHERE;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+TestReflections( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Baked lighting: a box projected two colour cube against the CPU box projection per pixel, the same cube without the projection, and the weights of two overlapping probes (Unity priority and blend) in the ratio of their colours" )
+        try
+        {
+            CLookTestScene scene( "pluginglueOGRE_TestApp/BakedLighting/Reflections" );
+            CShaderGeneratorScene registration( scene.sceneManager );
+            scene.sceneManager->setAmbientLight( Ogre::ColourValue::Black );
+            const char* mirror = "pluginglueOGRE_TestApp/BakedLighting/Mirror";
+            ASSERT_TRUE( MakeMirrorMaterial( mirror ) );
+            const Float32 red[ 3 ] = { 1.0f, 0.0f, 0.0f }, green[ 3 ] = { 0.0f, 1.0f, 0.0f };
+            MakeTwoColourCube( "pluginglueOGRE_TestApp/BakedLighting/TwoColours", red, green );
+            MakeTwoColourCube( "pluginglueOGRE_TestApp/BakedLighting/Red", red, red );
+            MakeTwoColourCube( "pluginglueOGRE_TestApp/BakedLighting/Green", green, green );
+            const Ogre::Vector3 centres[ 3 ] = { Ogre::Vector3( -1.2f, -0.8f, 0.0f ), Ogre::Vector3( 1.2f, -0.8f, 0.0f ), Ogre::Vector3( 0.0f, 1.2f, 0.0f ) };
+            const char* names[ 3 ] = { "BakeReflect/projected", "BakeReflect/plain", "BakeReflect/weights" };
+            Ogre::SceneNode* nodes[ 3 ];
+            for ( UInt32 i=0; i<3; ++i )
+                nodes[ i ] = NamedSquare( scene, names[ i ], mirror, centres[ i ], Ogre::Vector3::UNIT_X, Ogre::Vector3::UNIT_Y );
+
+            TDefinition definition;
+            definition.source = "unity";
+            definition.sourceAxes = "scene";
+            TDefinition::CReflectionProbe projected = BoxProbe( scene, "BakeReflect/probe0", centres[ 0 ], 1.6f, 0.0f, 0, "pluginglueOGRE_TestApp/BakedLighting/TwoColours" );
+            projected.boxProjection = true;
+            projected.captureOffset[ 0 ] = -0.2f;
+            definition.reflectionProbes.push_back( projected );
+            definition.reflectionProbes.push_back( BoxProbe( scene, "BakeReflect/probe1", centres[ 1 ], 1.6f, 0.0f, 0, "pluginglueOGRE_TestApp/BakedLighting/TwoColours" ) );
+            // the weights: the first by priority with the influence 1 / 4 of its blend, the second takes ( 1 - 1 / 4 ) x 1
+            definition.reflectionProbes.push_back( BoxProbe( scene, "BakeReflect/probe2", centres[ 2 ], 2.0f, 4.0f, 1, "pluginglueOGRE_TestApp/BakedLighting/Red" ) );
+            definition.reflectionProbes.push_back( BoxProbe( scene, "BakeReflect/probe3", centres[ 2 ], 2.2f, 0.0f, 0, "pluginglueOGRE_TestApp/BakedLighting/Green" ) );
+            for ( UInt32 i=0; i<3; ++i )
+            {
+                TDefinition::CBinding binding;
+                binding.node = names[ i ];
+                definition.bindings.push_back( binding );
+            }
+            TBuilder builder;
+            CORE::CString problem;
+            const bool isApplied = builder.Apply( scene.sceneManager, definition, GUCEF_NULL, RenderTestGroup, problem );
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Baked lighting tests: Apply: " << isApplied << " " << problem );
+            ASSERT_TRUE( isApplied );
+            if ( !isApplied )
+                throw std::exception();
+            scene.Draw( GUCEF_NULL );
+            scene.Draw( GUCEF_NULL );
+
+            // per pixel of the two squares: the CPU reflection off the plane z = 0, box projected or not
+            const Ogre::Vector3 eye = scene.cameraNode->_getDerivedPosition();
+            UInt32 checked = 0, mismatches = 0, projectionMatters = 0, colours[ 2 ] = { 0, 0 };
+            for ( UInt32 s=0; s<2; ++s )
+            {
+                const Ogre::Vector3 boxMin = centres[ s ] - Ogre::Vector3( 0.8f, 0.8f, 0.8f ), boxMax = centres[ s ] + Ogre::Vector3( 0.8f, 0.8f, 0.8f );
+                const Ogre::Vector3 capture = centres[ s ] + Ogre::Vector3( 0 == s ? -0.2f : 0.0f, 0.0f, 0.0f );
+                for ( UInt32 y=0; y<64; ++y )
+                {
+                    for ( UInt32 x=0; x<64; ++x )
+                    {
+                        const Ogre::Vector3 d = scene.PixelRay( x, y );
+                        const Ogre::Vector3 p = eye + d * ( -eye.z / d.z );
+                        if ( ::fabs( p.x - centres[ s ].x ) > 0.4f || ::fabs( p.y - centres[ s ].y ) > 0.4f )
+                            continue;
+                        const Ogre::Vector3 r( d.x, d.y, -d.z );
+                        Ogre::Vector3 lookup = r;
+                        if ( 0 == s )
+                        {
+                            Float32 t = 1e30f;
+                            for ( UInt32 a=0; a<3; ++a )
+                            {
+                                if ( r[ a ] != 0.0f )
+                                    t = std::min( t, ( ( r[ a ] > 0.0f ? boxMax[ a ] : boxMin[ a ] ) - p[ a ] ) / r[ a ] );
+                            }
+                            lookup = p + r * t - capture;
+                            if ( ( lookup.x > 0.0f ) != ( r.x > 0.0f ) && ::fabs( r.x ) > 0.1f * ::fabs( r.z ) )
+                                ++projectionMatters;
+                        }
+                        // away from the edge of the colours that the filtering of the cube blends
+                        const Float32 lookupX = lookup.x;
+                        if ( ::fabs( lookupX ) < 0.15f * std::max( ::fabs( lookup.y ), ::fabs( lookup.z ) ) )
+                            continue;
+                        const Float64 gpuRed = scene.Byte( x, y, 0 ), gpuGreen = scene.Byte( x, y, 1 );
+                        const bool isRed = gpuRed > 4.0 * gpuGreen && gpuRed > 100.0;
+                        const bool isGreen = gpuGreen > 4.0 * gpuRed && gpuGreen > 100.0;
+                        ++checked;
+                        if ( lookupX > 0.0f ? !isRed : !isGreen )
+                        {
+                            if ( mismatches < 6 )
+                                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Baked lighting tests: reflection pixel " << x << " " << y << " of square " << s << ": GPU " << gpuRed << " " << gpuGreen << ", CPU lookup x " << lookupX );
+                            ++mismatches;
+                        }
+                        ++colours[ lookupX > 0.0f ? 0 : 1 ];
+                    }
+                }
+            }
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Baked lighting tests: reflections: " << checked << " pixels checked, " << mismatches << " not of the CPU colour, red "
+                << colours[ 0 ] << ", green " << colours[ 1 ] << ", pixels where the projection changes the side " << projectionMatters );
+            ASSERT_TRUE( checked > 100 && 0 == mismatches );
+            ASSERT_TRUE( colours[ 0 ] > 20 && colours[ 1 ] > 20 && projectionMatters > 5 );
+
+            // the weights
+            Ogre::SubEntity* sub = static_cast< Ogre::Entity* >( nodes[ 2 ]->getAttachedObject( 0 ) )->getSubEntity( 0 );
+            const Float32 w0 = sub->getCustomParameter( TState::GetCustomParameterIndex( TState::SLOT_REFLECTION ) ).w;
+            const Float32 w1 = sub->getCustomParameter( TState::GetCustomParameterIndex( TState::SLOT_REFLECTION + 4 ) ).w;
+            // the target holds sRGB encoded colours
+            const Float64 r = ::pow( PixelByte( scene, 31, 15, 0 ) / 255.0, 2.2 ), g = ::pow( PixelByte( scene, 31, 15, 1 ) / 255.0, 2.2 );
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Baked lighting tests: reflection weights " << w0 << " " << w1 << ", red " << r << ", green " << g );
+            ASSERT_TRUE( ::fabs( w0 - 0.25f ) < 1e-4f && ::fabs( w1 - 0.75f ) < 1e-4f );
+            ASSERT_TRUE( g > 0.3 && ::fabs( r / g - 1.0 / 3.0 ) < 0.03 );
+            builder.Remove();
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_CRITICAL, "Baked lighting tests: " << e.getFullDescription() );
+            ERRORHERE;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+TestUnderSkyLight( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Baked lighting under the sky light: a lightmapped square shows the lightmap only, a sky occlusion map adds the sky along its bent normal times its visibility, a reflection probe of weight w leaves 1 - w of the sky reflection; the indirect scale of the look tints and scales the baked diffuse light and the reflection intensity only the reflections" )
+        try
+        {
+            CLookTestScene scene( "pluginglueOGRE_TestApp/BakedLighting/Sky" );
+            CShaderGeneratorScene registration( scene.sceneManager );
+            MakeWhiteMaterial( "pluginglueOGRE_TestApp/BakedLighting/SkyWhite" );
+            const char* white = "pluginglueOGRE_TestApp/BakedLighting/SkyWhite";
+            const char* mirror = "pluginglueOGRE_TestApp/BakedLighting/SkyMirror";
+            ASSERT_TRUE( MakeMirrorMaterial( mirror ) );
+            Ogre::SceneNode* lightmapped = NamedSquare( scene, "BakeSky/lightmap", white, Ogre::Vector3( -1.2f, 0.0f, 0.0f ), Ogre::Vector3::UNIT_X, Ogre::Vector3::UNIT_Y );
+            Ogre::SceneNode* occluded = NamedSquare( scene, "BakeSky/occlusion", white, Ogre::Vector3( 0.0f, 0.0f, 0.0f ), Ogre::Vector3::UNIT_X, Ogre::Vector3::UNIT_Y );
+            Ogre::SceneNode* reflecting = NamedSquare( scene, "BakeSky/probe", mirror, Ogre::Vector3( 1.2f, 0.0f, 0.0f ), Ogre::Vector3::UNIT_X, Ogre::Vector3::UNIT_Y );
+            NamedSquare( scene, "BakeSky/sky", mirror, Ogre::Vector3( 1.2f, 1.3f, 0.0f ), Ogre::Vector3::UNIT_X, Ogre::Vector3::UNIT_Y );
+            const UInt8 linear[ 4 ] = { 64, 128, 192, 255 };
+            MakePage( "pluginglueOGRE_TestApp/BakedLighting/SkyLinear", linear, linear );
+            const UInt8 occlusion[ 4 ] = { 128, 128, 255, 128 };
+            MakePage( "pluginglueOGRE_TestApp/BakedLighting/SkyOcclusion", occlusion, occlusion );
+            const Float32 black[ 3 ] = { 0.0f, 0.0f, 0.0f };
+            MakeTwoColourCube( "pluginglueOGRE_TestApp/BakedLighting/Black", black, black );
+
+            TDefinition definition;
+            definition.source = "unity";
+            definition.sourceAxes = "scene";
+            TDefinition::CPage page;
+            page.encoding = TDefinition::LIGHTMAPENCODING_LINEAR;
+            page.texture = "pluginglueOGRE_TestApp/BakedLighting/SkyLinear";
+            page.width = page.height = 2;
+            definition.pages.push_back( page );
+            page.skyOcclusion = "pluginglueOGRE_TestApp/BakedLighting/SkyOcclusion";
+            definition.pages.push_back( page );
+            definition.bindings.push_back( CentreBinding( lightmapped, 0 ) );
+            definition.bindings.push_back( CentreBinding( occluded, 1 ) );
+            TDefinition::CBinding probeBinding;
+            probeBinding.node = reflecting->getName();
+            definition.bindings.push_back( probeBinding );
+            // influence 1 / 2 at the centre of the square: half way into the blend distance
+            definition.reflectionProbes.push_back( BoxProbe( scene, "BakeSky/probeNode", Ogre::Vector3( 1.2f, 0.0f, 0.0f ), 2.0f, 2.0f, 0, "pluginglueOGRE_TestApp/BakedLighting/Black" ) );
+            TBuilder builder;
+            CORE::CString problem;
+            const bool isApplied = builder.Apply( scene.sceneManager, definition, GUCEF_NULL, RenderTestGroup, problem );
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Baked lighting tests: Apply: " << isApplied << " " << problem );
+            ASSERT_TRUE( isApplied );
+            if ( !isApplied )
+                throw std::exception();
+
+            // a uniform sky of 1 nit lights a white surface to 1
+            PLUGINGLUE::OGRE::CSceneLookDefinition look;
+            look.lightingUnits = "relative";
+            look.look.overrides = PLUGINGLUE::OGRE::CLookSettings::OVERRIDE_TONEMAP;
+            look.look.tonemapper = PLUGINGLUE::OGRE::CLookSettings::TONEMAPPER_NONE;
+            look.sky.kind = "gradient";
+            look.sky.starsBrightness = 0.0f;
+            look.sky.sunDiscLuminanceScale = 0.0f;
+            for ( UInt32 c=0; c<3; ++c )
+                look.sky.zenithColour[ c ] = look.sky.horizonColour[ c ] = look.sky.groundColour[ c ] = look.sky.lowerHemisphereColour[ c ] = 1.0f;
+            look.sky.ambientFromSky = true;
+            Float64 before[ 4 ][ 3 ], after[ 4 ][ 3 ];
+            const UInt32 xs[ 4 ] = { 17, 31, 44, 44 }, ys[ 4 ] = { 31, 31, 31, 17 };
+            for ( UInt32 pass=0; pass<2; ++pass )
+            {
+                if ( 1 == pass )
+                {
+                    // the indirect scale: colour ( 1, 0.5, 0.25 ) x intensity 0.5, reflections 0.25
+                    look.look.overrides |= PLUGINGLUE::OGRE::CLookSettings::OVERRIDE_INDIRECT;
+                    const Float32 tint[ 3 ] = { 1.0f, 0.5f, 0.25f };
+                    for ( UInt32 c=0; c<3; ++c )
+                        look.look.indirectDiffuseColour[ c ] = tint[ c ];
+                    look.look.indirectDiffuseIntensity = 0.5f;
+                    look.look.reflectionIntensity = 0.25f;
+                }
+                PLUGINGLUE::OGRE::CSceneLook sceneLook;
+                ASSERT_TRUE( sceneLook.Create( scene.sceneManager, scene.viewport, look, RenderTestGroup, problem ) );
+                ASSERT_TRUE( sceneLook.IsSkyLightActive() );
+                scene.Draw( &sceneLook );
+                scene.Draw( &sceneLook );
+                for ( UInt32 i=0; i<4; ++i )
+                    for ( UInt32 c=0; c<3; ++c )
+                        ( 0 == pass ? before : after )[ i ][ c ] = PixelHdr( scene, xs[ i ], ys[ i ], c );
+                sceneLook.Destroy();
+            }
+            for ( UInt32 i=0; i<4; ++i )
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Baked lighting tests: under the sky, square " << i << ": " << before[ i ][ 0 ] << " " << before[ i ][ 1 ] << " " << before[ i ][ 2 ]
+                    << ", with the indirect scale " << after[ i ][ 0 ] << " " << after[ i ][ 1 ] << " " << after[ i ][ 2 ] );
+            const Float64 visibility = 128.0 / 255.0, scale[ 3 ] = { 0.5, 0.25, 0.125 };
+            Float64 largest = 0.0, largestScaled = 0.0;
+            for ( UInt32 c=0; c<3; ++c )
+            {
+                const Float64 lightmap = linear[ c ] / 255.0;
+                largest = std::max( largest, ::fabs( before[ 0 ][ c ] - lightmap ) );
+                largest = std::max( largest, ::fabs( before[ 1 ][ c ] - ( lightmap + visibility ) ) );
+                largestScaled = std::max( largestScaled, ::fabs( after[ 0 ][ c ] - lightmap * scale[ c ] ) );
+                largestScaled = std::max( largestScaled, ::fabs( after[ 1 ][ c ] - ( lightmap + visibility ) * scale[ c ] ) );
+            }
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Baked lighting tests: under the sky: largest error of the lightmap and the sky occlusion " << largest << ", with the indirect scale " << largestScaled );
+            ASSERT_TRUE( largest < 0.01 );
+            ASSERT_TRUE( largestScaled < 0.01 );
+            // the reflection: 1 - 1 / 2 of the sky, the black cube adds nothing; the reflection intensity 0.25 on both
+            ASSERT_TRUE( before[ 3 ][ 0 ] > 0.3 );
+            for ( UInt32 c=0; c<3; ++c )
+            {
+                ASSERT_TRUE( ::fabs( before[ 2 ][ c ] / before[ 3 ][ c ] - 0.5 ) < 0.01 );
+                ASSERT_TRUE( ::fabs( after[ 3 ][ c ] / before[ 3 ][ c ] - 0.25 ) < 0.01 );
+                ASSERT_TRUE( ::fabs( after[ 2 ][ c ] / before[ 2 ][ c ] - 0.25 ) < 0.01 );
+            }
+
+            // the look settings: the keys are written only when not default and read back
+            PLUGINGLUE::OGRE::CLookSettings settings, parsed;
+            CORE::CDataNode node;
+            ASSERT_TRUE( settings.Serialize( node ) );
+            ASSERT_TRUE( GUCEF_NULL == node.FindChild( "indirectDiffuseColour" ) && node.GetAttributeValueOrChildValueByName( "reflectionIntensity" ).IsNULLOrEmpty() );
+            CORE::CDataNode scaled;
+            ASSERT_TRUE( look.look.Serialize( scaled ) );
+            ASSERT_TRUE( parsed.Deserialize( scaled, problem ) );
+            ASSERT_TRUE( parsed.indirectDiffuseColour[ 1 ] == 0.5f && parsed.indirectDiffuseIntensity == 0.5f && parsed.reflectionIntensity == 0.25f );
+            ASSERT_TRUE( 0 != ( parsed.overrides & PLUGINGLUE::OGRE::CLookSettings::OVERRIDE_INDIRECT ) );
+            builder.Remove();
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_CRITICAL, "Baked lighting tests: " << e.getFullDescription() );
+            ERRORHERE;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+/*-------------------------------------------------------------------------*/
+
+void
+TestInstanceBiases( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Baked lighting: an instance batch binding gives each instance its lightmap texel through its own instance bias, as Unreal adds it to the lightmap coordinate; Remove restores the batch materials and drops the bias attribute" )
+        try
+        {
+            CLookTestScene scene( "pluginglueOGRE_TestApp/BakedLighting/InstanceBiases" );
+            CShaderGeneratorScene registration( scene.sceneManager );
+            MakeWhiteMaterial( "pluginglueOGRE_TestApp/BakedLighting/InstanceWhite" );
+            // the mesh of a square: its own entity is hidden, the batch draws the mesh
+            Ogre::SceneNode* source = NamedSquare( scene, "Bake/instanceSource", "pluginglueOGRE_TestApp/BakedLighting/InstanceWhite", Ogre::Vector3( 0.0f, 0.0f, 0.0f ), Ogre::Vector3::UNIT_X, Ogre::Vector3::UNIT_Y );
+            source->setVisible( false );
+            // the batch builder takes a mesh by a resource name ending in .mesh
+            Ogre::MeshManager::getSingleton().getByName( "Bake/instanceSource/Mesh", RenderTestGroup )->clone( "Bake/instanceSource.mesh", RenderTestGroup );
+
+            PLUGINGLUE::OGRE::CInstanceBatchFile::SBatch batch;
+            batch.name = "biased";
+            batch.mesh = "Bake/instanceSource.mesh";
+            const Float32 rotation[ 4 ] = { 0.0f, 0.0f, 0.0f, 1.0f };
+            const Float32 scales[ 3 ] = { 1.0f, 1.0f, 1.0f };
+            // both in one cell: the positions are relative to the origin
+            for ( UInt32 i=0; i<3; ++i )
+                batch.origin[ i ] = -10.0;
+            const Float32 left[ 3 ] = { 8.8f, 10.0f, 10.0f }, right[ 3 ] = { 11.2f, 10.0f, 10.0f };
+            batch.AddInstance( left, rotation, scales );
+            batch.AddInstance( right, rotation, scales );
+            PLUGINGLUE::OGRE::CInstanceBatchBuilder batches;
+            CORE::CString problem;
+            const bool isBuilt = batches.Build( *scene.sceneManager, *scene.sceneManager->getRootSceneNode(), batch, RenderTestGroup, problem );
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Baked lighting tests: instance biases: Build: " << isBuilt << " " << problem );
+            ASSERT_TRUE( isBuilt );
+            problem.Clear();
+
+            const UInt8 top[ 4 ] = { 200, 40, 40, 255 }, bottom[ 4 ] = { 40, 200, 40, 255 };
+            MakePage( "pluginglueOGRE_TestApp/BakedLighting/InstancePage", top, bottom );
+            TDefinition definition;
+            TDefinition::CPage page;
+            page.encoding = TDefinition::LIGHTMAPENCODING_LINEAR;
+            page.texture = "pluginglueOGRE_TestApp/BakedLighting/InstancePage";
+            page.width = page.height = 2;
+            definition.pages.push_back( page );
+            // the coordinate of the binding is the centre of the upper texels, the second instance moves it down half the page
+            TDefinition::CBinding binding;
+            binding.batch = "biased";
+            binding.uvSet = 0;
+            binding.page = 0;
+            const Float32 scaleBias[ 4 ] = { 0.0f, 0.0f, 0.5f, 0.25f };
+            for ( UInt32 i=0; i<4; ++i )
+                binding.scaleBias[ i ] = scaleBias[ i ];
+            TData data;
+            const Float32 biases[ 8 ] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.5f, 0.0f, 0.0f };
+            data.instanceBiases.push_back( TData::TFloatVector( biases, biases + 8 ) );
+            TData::TBlockLocationVector fieldBlocks, biasBlocks;
+            data.GetBlockLocations( fieldBlocks, biasBlocks );
+            ASSERT_TRUE( 1 == biasBlocks.size() );
+            if ( 1 != biasBlocks.size() )
+                throw std::exception();
+            binding.instanceBiasesOffset = biasBlocks[ 0 ].offset;
+            binding.instanceBiasesLength = 32;
+            definition.bindings.push_back( binding );
+
+            TBuilder builder;
+            builder.SetInstanceBatches( &batches );
+            const bool isApplied = builder.Apply( scene.sceneManager, definition, &data, RenderTestGroup, problem );
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Baked lighting tests: instance biases: Apply: " << isApplied << " " << problem );
+            ASSERT_TRUE( isApplied );
+            ASSERT_TRUE( 1 == batches.GetBuiltObjectCount( 0 ) );
+            const PLUGINGLUE::OGRE::CInstanceCellPartition::TIndexVector* instances = GUCEF_NULL;
+            PLUGINGLUE::OGRE::CInstancedCellRenderable* object = batches.GetBuiltObject( 0, 0, instances );
+            ASSERT_TRUE( GUCEF_NULL != object );
+            if ( GUCEF_NULL == object )
+                throw std::exception();
+            UInt32 texCoord = 0;
+            ASSERT_TRUE( object->GetInstanceAttributeTexCoord( TBuilder::GetInstanceBiasAttributeName(), texCoord ) );
+            const Ogre::String instanced = object->GetRenderableMaterial( 0 )->getName();
+            ASSERT_TRUE( 1 == builder.GetCloneNames().size() && instanced == builder.GetCloneNames()[ 0 ].STL_String() );
+
+            scene.Draw( GUCEF_NULL );
+            scene.Draw( GUCEF_NULL );
+            const UInt32 columns[ 2 ] = { 17, 44 };
+            const UInt8* expected[ 2 ] = { top, bottom };
+            Float64 largest = 0.0;
+            for ( UInt32 s=0; s<2; ++s )
+            {
+                for ( UInt32 c=0; c<3; ++c )
+                {
+                    const Float64 gpu = CentreByte( scene, columns[ s ], c );
+                    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Baked lighting tests: instance " << s << " channel " << c << ": GPU " << gpu << ", expected " << (UInt32) expected[ s ][ c ] );
+                    largest = std::max( largest, ::fabs( gpu - (Float64) expected[ s ][ c ] ) );
+                }
+            }
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Baked lighting tests: instance biases: largest error " << largest << " of 255" );
+            ASSERT_TRUE( largest <= 2.0 );
+
+            builder.Remove();
+            ASSERT_TRUE( 0 == object->GetInstanceAttributeCount() );
+            ASSERT_TRUE( object->GetRenderableMaterial( 0 )->getName() != instanced );
+            ASSERT_FALSE( Ogre::MaterialManager::getSingleton().resourceExists( instanced, RenderTestGroup ) );
+            batches.Clear();
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_CRITICAL, "Baked lighting tests: " << e.getFullDescription() );
+            ERRORHERE;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+}
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      IMPLEMENTATION                                                     //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+void
+PerformBakedLightingRenderTests( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_SUITE_SCOPE( "pluginglueOGRE.BakedLightingRender" );
+
+    TestLightmaps();
+    TestProbes();
+    TestMixedLights();
+    TestReflections();
+    TestUnderSkyLight();
+    TestInstanceBiases();
+}
+
+/*-------------------------------------------------------------------------*/

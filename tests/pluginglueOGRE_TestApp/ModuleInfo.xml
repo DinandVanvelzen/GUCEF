@@ -14,6 +14,7 @@
             <Dependency Name="Ogre" />
             <Dependency Name="OgreRTShaderSystem" />
             <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefMATERIAL" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefMT" />
@@ -26,6 +27,7 @@
             <Dependency Name="Ogre" />
             <Dependency Name="OgreRTShaderSystem" />
             <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefMATERIAL" />
         </Linker>
         <Preprocessor>
             <Define String="GUCEF_PLUGINGLUE_OGRE_TESTAPP_BUILD_MODULE" />
@@ -40,6 +42,7 @@
             <RuntimeDependency Name="imgpluginFLIC" />
             <RuntimeDependency Name="codecspluginZLIB" />
             <RuntimeDependency Name="OgrePlugin_ParticleFX" />
+            <RuntimeDependency Name="OgrePlugin_DotScene" />
             <RuntimeDependency Name="dstorepluginJSONPARSER" />
         </RuntimeDependencies>
     </Module>

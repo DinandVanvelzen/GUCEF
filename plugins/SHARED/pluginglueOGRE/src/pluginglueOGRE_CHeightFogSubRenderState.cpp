@@ -22,7 +22,25 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include "OgreGpuProgramManager.h"
+#include "OgreMaterial.h"
+#include "OgrePass.h"
+#include "OgreTechnique.h"
+#include "OgreTextureUnitState.h"
 #include "OgreShaderFFPRenderState.h"
+#include "OgreShaderProgramSet.h"
+#include "OgreShaderProgram.h"
+#include "OgreShaderFunction.h"
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CEXPOSURESUBRENDERSTATE_H
+#include "pluginglueOGRE_CExposureSubRenderState.h"
+#define GUCEF_PLUGINGLUE_OGRE_CEXPOSURESUBRENDERSTATE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CEXPOSURESUBRENDERSTATE_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CCLOUDSHADOWSUBRENDERSTATE_H
+#include "pluginglueOGRE_CCloudShadowSubRenderState.h"
+#define GUCEF_PLUGINGLUE_OGRE_CCLOUDSHADOWSUBRENDERSTATE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CCLOUDSHADOWSUBRENDERSTATE_H ? */
 
 #ifndef GUCEF_PLUGINGLUE_OGRE_CHEIGHTFOGSUBRENDERSTATE_H
 #include "pluginglueOGRE_CHeightFogSubRenderState.h"
@@ -41,9 +59,78 @@ namespace OGRE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
+//      UTILITIES                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+namespace {
+
+/** The indices of the shared constants, in the order of GucefHeightFog.glsl */
+enum EConstant
+{
+    CONSTANT_FOG0 = 0,
+    CONSTANT_FOG1,
+    CONSTANT_FOG2,
+    CONSTANT_FOG_COLOUR,
+    CONSTANT_FOG_DIRECTIONAL,
+    CONSTANT_SUN,
+    CONSTANT_SUN_ILLUMINANCE,
+    CONSTANT_AERIAL
+};
+
+/** The id of the world position that the vertex program hands to the fragment program, of this state only */
+const int WorldPositionContent = Ogre::RTShader::Parameter::SPC_CUSTOM_CONTENT_BEGIN + 2101;
+
+typedef GUCEF::map< Ogre::String, Ogre::TexturePtr > TSchemeTextureMap;
+
+/** The aerial perspective tables of the material schemes */
+TSchemeTextureMap&
+GetSchemeTextures( void )
+{GUCEF_TRACE;
+
+    static TSchemeTextureMap textures;
+    return textures;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The physical index of a constant in the set, false when the set lacks it */
+bool
+FindConstantIndex( const Ogre::GpuSharedParameters& parameters, const Ogre::String& name, size_t& physicalIndex )
+{GUCEF_TRACE;
+
+    const Ogre::GpuConstantDefinitionMap& definitions = parameters.getConstantDefinitions().map;
+    Ogre::GpuConstantDefinitionMap::const_iterator i = definitions.find( name );
+    if ( i == definitions.end() )
+        return false;
+    physicalIndex = (*i).second.physicalIndex;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+SetConstant( UInt32 index, Float32 x, Float32 y, Float32 z, Float32 w )
+{GUCEF_TRACE;
+
+    Ogre::GpuSharedParametersPtr parameters = CHeightFogSubRenderState::GetSharedParameters();
+    if ( !parameters )
+        return false;
+    parameters->setNamedConstant( CHeightFogSubRenderState::GetSharedConstantName( index ), Ogre::Vector4( x, y, z, w ) );
+    return true;
+}
+
+}
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
 //      IMPLEMENTATION                                                     //
 //                                                                         //
 //-------------------------------------------------------------------------*/
+
+const UInt32 CHeightFogSubRenderState::SharedConstantCount;
+
+/*-------------------------------------------------------------------------*/
 
 const Ogre::String&
 CHeightFogSubRenderState::GetTypeName( void )
@@ -55,10 +142,134 @@ CHeightFogSubRenderState::GetTypeName( void )
 
 /*-------------------------------------------------------------------------*/
 
-CHeightFogSubRenderState::CHeightFogSubRenderState( void )
-    : Ogre::RTShader::SubRenderState()
+const Ogre::String&
+CHeightFogSubRenderState::GetSharedConstantName( UInt32 index )
 {GUCEF_TRACE;
 
+    static const Ogre::String names[ SharedConstantCount ] = { "gucefFog0", "gucefFog1", "gucefFog2", "gucefFogColour", "gucefFogDirectional",
+                                                               "gucefSun", "gucefSunIlluminance", "gucefAerial" };
+    static const Ogre::String none;
+    return index < SharedConstantCount ? names[ index ] : none;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Ogre::GpuSharedParametersPtr
+CHeightFogSubRenderState::GetSharedParameters( void )
+{GUCEF_TRACE;
+
+    Ogre::GpuSharedParametersPtr parameters = CExposureSubRenderState::GetSharedParameters();
+    if ( !parameters )
+        return parameters;
+    size_t physicalIndex = 0;
+    if ( !FindConstantIndex( *parameters, GetSharedConstantName( 0 ), physicalIndex ) )
+    {
+        // fog off, the sun straight up above the atmosphere without illuminance, no clouds, no aerial perspective
+        const Ogre::Vector4 initial[ SharedConstantCount ] = { Ogre::Vector4( 0, 0, 0, 0 ), Ogre::Vector4( 0, 0, 1, 0 ), Ogre::Vector4( 0, 0, 0, 0 ),
+                                                               Ogre::Vector4( 0, 0, 0, 0 ), Ogre::Vector4( 0, 0, 0, 4 ), Ogre::Vector4( 0, 1, 0, 1 ),
+                                                               Ogre::Vector4( 0, 0, 0, 0 ), Ogre::Vector4( 0, 1, 0, 1 ) };
+        for ( UInt32 i=0; i<SharedConstantCount; ++i )
+        {
+            parameters->addConstantDefinition( GetSharedConstantName( i ), Ogre::GCT_FLOAT4 );
+            parameters->setNamedConstant( GetSharedConstantName( i ), initial[ i ] );
+        }
+    }
+    return parameters;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CHeightFogSubRenderState::SetSharedFog( const CSceneLookDefinition::SFog& fog )
+{GUCEF_TRACE;
+
+    Float32 mode = 0.0f;
+    switch ( fog.mode )
+    {
+        case CSceneLookDefinition::FOGMODE_EXP: mode = 1.0f; break;
+        case CSceneLookDefinition::FOGMODE_EXP2: mode = 2.0f; break;
+        case CSceneLookDefinition::FOGMODE_LINEAR: mode = 3.0f; break;
+        default: mode = 0.0f; break;
+    }
+    return SetConstant( CONSTANT_FOG0, fog.density, fog.heightFalloff, fog.height, mode ) &&
+           SetConstant( CONSTANT_FOG1, fog.start, fog.end, fog.maxOpacity, fog.cutoffDistance ) &&
+           SetConstant( CONSTANT_FOG2, fog.directionalStart, fog.secondDensity, fog.secondHeightFalloff, fog.height + fog.secondHeightOffset ) &&
+           SetConstant( CONSTANT_FOG_COLOUR, fog.colour[ 0 ], fog.colour[ 1 ], fog.colour[ 2 ], 0.0f ) &&
+           SetConstant( CONSTANT_FOG_DIRECTIONAL, fog.directionalInscattering[ 0 ], fog.directionalInscattering[ 1 ], fog.directionalInscattering[ 2 ],
+                        fog.directionalExponent );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CHeightFogSubRenderState::SetSharedSun( const Float32 direction[ 3 ], const Float32 illuminance[ 3 ], Float32 cloudTransmittance )
+{GUCEF_TRACE;
+
+    return SetConstant( CONSTANT_SUN, direction[ 0 ], direction[ 1 ], direction[ 2 ], cloudTransmittance ) &&
+           SetConstant( CONSTANT_SUN_ILLUMINANCE, illuminance[ 0 ], illuminance[ 1 ], illuminance[ 2 ], 0.0f );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CHeightFogSubRenderState::SetSharedAerialPerspective( bool enabled, Float32 maxDistance, Float32 startDistance, Float32 distanceScale )
+{GUCEF_TRACE;
+
+    return SetConstant( CONSTANT_AERIAL, enabled ? 1.0f : 0.0f, maxDistance > 0.0f ? maxDistance : 1.0f, startDistance, distanceScale );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CHeightFogSubRenderState::GetSharedConstant( UInt32 index, Float32 values[ 4 ] )
+{GUCEF_TRACE;
+
+    Ogre::GpuSharedParametersPtr parameters = GetSharedParameters();
+    size_t physicalIndex = 0;
+    if ( !parameters || index >= SharedConstantCount || !FindConstantIndex( *parameters, GetSharedConstantName( index ), physicalIndex ) )
+        return false;
+    const float* source = parameters->getFloatPointer( physicalIndex );
+    for ( UInt32 i=0; i<4; ++i )
+        values[ i ] = source[ i ];
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CHeightFogSubRenderState::SetAerialPerspectiveTexture( const Ogre::String& schemeName, const Ogre::TexturePtr& texture )
+{GUCEF_TRACE;
+
+    TSchemeTextureMap& textures = GetSchemeTextures();
+    if ( texture )
+        textures[ schemeName ] = texture;
+    else
+        textures.erase( schemeName );
+}
+
+/*-------------------------------------------------------------------------*/
+
+Ogre::TexturePtr
+CHeightFogSubRenderState::GetAerialPerspectiveTexture( const Ogre::String& schemeName )
+{GUCEF_TRACE;
+
+    const TSchemeTextureMap& textures = GetSchemeTextures();
+    TSchemeTextureMap::const_iterator i = textures.find( schemeName );
+    if ( i == textures.end() )
+        return Ogre::TexturePtr();
+    return (*i).second;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CHeightFogSubRenderState::CHeightFogSubRenderState( void )
+    : Ogre::RTShader::SubRenderState()
+    , m_sharedParameters()
+    , m_aerialSamplerIndex( -1 )
+{GUCEF_TRACE;
+
+    for ( UInt32 i=0; i<SharedConstantCount; ++i )
+        m_sharedIndices[ i ] = 0;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -92,6 +303,166 @@ void
 CHeightFogSubRenderState::copyFrom( const Ogre::RTShader::SubRenderState& rhs )
 {GUCEF_TRACE;
 
+    const CHeightFogSubRenderState& other = static_cast< const CHeightFogSubRenderState& >( rhs );
+    m_aerialSamplerIndex = other.m_aerialSamplerIndex;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CHeightFogSubRenderState::preAddToRenderState( const Ogre::RTShader::RenderState* renderState, Ogre::Pass* srcPass, Ogre::Pass* dstPass )
+{GUCEF_TRACE;
+
+    m_aerialSamplerIndex = -1;
+    if ( GUCEF_NULL == srcPass || GUCEF_NULL == dstPass )
+        return false;
+    // a material that switches the fog off keeps it off
+    if ( srcPass->getFogOverride() && Ogre::FOG_NONE == srcPass->getFogMode() )
+        return false;
+
+    const Ogre::Technique* technique = dstPass->getParent();
+    if ( GUCEF_NULL != technique )
+    {
+        Ogre::TexturePtr atlas = GetAerialPerspectiveTexture( technique->getSchemeName() );
+        if ( atlas )
+        {
+            Ogre::TextureUnitState* unit = dstPass->createTextureUnitState();
+            unit->setTexture( atlas );
+            unit->setTextureAddressingMode( Ogre::TextureUnitState::TAM_CLAMP );
+            unit->setTextureFiltering( Ogre::TFO_BILINEAR );
+            m_aerialSamplerIndex = (Int32) dstPass->getNumTextureUnitStates() - 1;
+        }
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CHeightFogSubRenderState::createCpuSubPrograms( Ogre::RTShader::ProgramSet* programSet )
+{GUCEF_TRACE;
+
+    using namespace Ogre::RTShader;
+
+    if ( GUCEF_NULL == programSet )
+        return false;
+    Program* vsProgram = programSet->getCpuProgram( Ogre::GPT_VERTEX_PROGRAM );
+    Program* psProgram = programSet->getCpuProgram( Ogre::GPT_FRAGMENT_PROGRAM );
+    if ( GUCEF_NULL == vsProgram || GUCEF_NULL == psProgram )
+        return false;
+
+    m_sharedParameters = GetSharedParameters();
+    if ( !m_sharedParameters )
+        return false;
+    for ( UInt32 i=0; i<SharedConstantCount; ++i )
+    {
+        if ( !FindConstantIndex( *m_sharedParameters, GetSharedConstantName( i ), m_sharedIndices[ i ] ) )
+            return false;
+    }
+
+    vsProgram->addDependency( "GucefHeightFog" );
+    psProgram->addDependency( "GucefHeightFog" );
+
+    // the world position from the clip space position of the transform stage
+    Function* vsMain = vsProgram->getEntryPointFunction();
+    ParameterPtr clipPosition = vsMain->resolveOutputParameter( Parameter::SPC_POSITION_PROJECTIVE_SPACE );
+    UniformParameterPtr invViewProj = vsProgram->resolveParameter( Ogre::GpuProgramParameters::ACT_INVERSE_VIEWPROJ_MATRIX );
+    ParameterPtr vsWorldPosition = vsMain->resolveOutputParameter( Parameter::SPS_TEXTURE_COORDINATES, -1, (Parameter::Content) WorldPositionContent, Ogre::GCT_FLOAT3 );
+    if ( !clipPosition || !invViewProj || !vsWorldPosition )
+        return false;
+    vsMain->getStage( FFP_VS_FOG ).callFunction( "GUCEF_heightFogWorldPosition", In( invViewProj ), In( clipPosition ), Out( vsWorldPosition ) );
+
+    Function* psMain = psProgram->getEntryPointFunction();
+    ParameterPtr worldPosition = psMain->resolveInputParameter( vsWorldPosition );
+    UniformParameterPtr cameraPosition = psProgram->resolveParameter( Ogre::GpuProgramParameters::ACT_CAMERA_POSITION );
+    ParameterPtr colour = psMain->resolveOutputParameter( Parameter::SPC_COLOR_DIFFUSE );
+    if ( !worldPosition || !cameraPosition || !colour )
+        return false;
+    for ( UInt32 i=0; i<SharedConstantCount; ++i )
+    {
+        m_constants[ i ] = psProgram->resolveParameter( Ogre::GCT_FLOAT4, GetSharedConstantName( i ) );
+        if ( !m_constants[ i ] )
+            return false;
+    }
+
+    // the sun through the clouds: the mean of the cloud shadow map along the ray when the program reads the map
+    UniformParameterPtr sun = m_constants[ CONSTANT_SUN ];
+    ParameterPtr fogSun = sun;
+    m_cloudShadowConstants[ 0 ].reset();
+    m_cloudShadowConstants[ 1 ].reset();
+    UniformParameterPtr cloudShadowMap = CCloudShadowSubRenderState::FindSampler( *psProgram );
+    if ( cloudShadowMap )
+    {
+        if ( !CCloudShadowSubRenderState::ResolveConstants( *psProgram, m_cloudShadowConstants ) )
+            return false;
+        psProgram->addDependency( "GucefCloudShadow" );
+        fogSun = psMain->resolveLocalParameter( Ogre::GCT_FLOAT4, "gucefFogSun" );
+        std::vector< Operand > operands;
+        operands.push_back( In( cloudShadowMap ) );
+        operands.push_back( In( m_cloudShadowConstants[ 0 ] ) );
+        operands.push_back( In( m_cloudShadowConstants[ 1 ] ) );
+        operands.push_back( In( worldPosition ) );
+        operands.push_back( In( cameraPosition ) );
+        operands.push_back( In( sun ) );
+        operands.push_back( In( m_constants[ CONSTANT_FOG1 ] ) );
+        operands.push_back( Out( fogSun ) );
+        psMain->getStage( FFP_PS_FOG + 1 ).callFunction( "GUCEF_cloudShadowFogSun", operands );
+    }
+
+    if ( 0 <= m_aerialSamplerIndex )
+    {
+        UniformParameterPtr atlas = psProgram->resolveParameter( Ogre::GCT_SAMPLER2D, "gucefAerialAtlas", m_aerialSamplerIndex );
+        if ( !atlas )
+            return false;
+        std::vector< Operand > operands;
+        operands.push_back( In( colour ) );
+        operands.push_back( In( worldPosition ) );
+        operands.push_back( In( cameraPosition ) );
+        operands.push_back( In( fogSun ) );
+        operands.push_back( In( m_constants[ CONSTANT_SUN_ILLUMINANCE ] ) );
+        operands.push_back( In( m_constants[ CONSTANT_AERIAL ] ) );
+        operands.push_back( In( atlas ) );
+        operands.push_back( Out( colour ) );
+        psMain->getStage( FFP_PS_FOG + 5 ).callFunction( "GUCEF_applyAerialPerspective", operands );
+    }
+    std::vector< Operand > operands;
+    operands.push_back( In( colour ) );
+    operands.push_back( In( worldPosition ) );
+    operands.push_back( In( cameraPosition ) );
+    for ( UInt32 i=CONSTANT_FOG0; i<CONSTANT_SUN; ++i )
+        operands.push_back( In( m_constants[ i ] ) );
+    operands.push_back( In( fogSun ) );
+    operands.push_back( Out( colour ) );
+    psMain->getStage( FFP_PS_FOG + 10 ).callFunction( "GUCEF_applyHeightFog", operands );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CHeightFogSubRenderState::updateGpuProgramsParams( Ogre::Renderable* rend                   ,
+                                                   const Ogre::Pass* pass                   ,
+                                                   const Ogre::AutoParamDataSource* source  ,
+                                                   const Ogre::LightList* lightList         )
+{GUCEF_TRACE;
+
+    if ( !m_sharedParameters )
+        return;
+    for ( UInt32 i=0; i<SharedConstantCount; ++i )
+    {
+        if ( m_constants[ i ] )
+            m_constants[ i ]->setGpuParameter( m_sharedParameters->getFloatPointer( m_sharedIndices[ i ] ), 1, 4 );
+    }
+    CCloudShadowSubRenderState::WriteConstants( m_cloudShadowConstants );
+}
+
+/*-------------------------------------------------------------------------*/
+
+Int32
+CHeightFogSubRenderState::GetAerialPerspectiveSamplerIndex( void ) const
+{GUCEF_TRACE;
+
+    return m_aerialSamplerIndex;
 }
 
 /*-------------------------------------------------------------------------//

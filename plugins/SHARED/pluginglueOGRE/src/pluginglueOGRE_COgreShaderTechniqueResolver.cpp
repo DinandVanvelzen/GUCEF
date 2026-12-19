@@ -24,9 +24,15 @@
 
 #include "OgreTechnique.h"
 #include "OgreMaterial.h"
+#include "OgreResourceGroupManager.h"
 #include "OgreShaderGenerator.h"
+#include "OgreShaderRenderState.h"
+#include "OgreShaderSubRenderState.h"
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_COGRESHADERTECHNIQUERESOLVER_H
 #include "pluginglueOGRE_COgreShaderTechniqueResolver.h"
+#define GUCEF_PLUGINGLUE_OGRE_COGRESHADERTECHNIQUERESOLVER_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_COGRESHADERTECHNIQUERESOLVER_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -99,8 +105,12 @@ COgreShaderTechniqueResolver::COgreShaderTechniqueResolver( Ogre::RTShader::Shad
     : Ogre::MaterialManager::Listener()
     , m_shaderGenerator( shaderGenerator )
     , m_techniquesCreated( 0 )
+    , m_schemeSubRenderStates()
+    , m_unexposedGroups()
+    , m_schemeMaterials()
 {GUCEF_TRACE;
 
+    m_unexposedGroups.insert( Ogre::RGN_INTERNAL );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -128,6 +138,11 @@ COgreShaderTechniqueResolver::handleSchemeNotFound( unsigned short schemeIndex  
         return GUCEF_NULL;
 
     CopyCustomRenderStates( m_shaderGenerator, *originalMaterial, schemeName );
+
+    m_schemeMaterials[ schemeName ][ originalMaterial->getGroup() ].insert( originalMaterial->getName() );
+    TSchemeSubRenderStatesMap::const_iterator look = m_schemeSubRenderStates.find( schemeName );
+    if ( look != m_schemeSubRenderStates.end() && !IsUnexposedResourceGroup( originalMaterial->getGroup() ) )
+        ApplySubRenderStates( schemeName, originalMaterial->getName(), originalMaterial->getGroup(), (*look).second, true, false );
 
     // the shaders are made now, not at the first frame that draws the material
     m_shaderGenerator.validateMaterial( schemeName, *originalMaterial );
@@ -179,6 +194,193 @@ COgreShaderTechniqueResolver::GetTechniquesCreated( void ) const
 {GUCEF_TRACE;
 
     return m_techniquesCreated;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreShaderTechniqueResolver::ApplySubRenderStates( const Ogre::String& schemeName   ,
+                                                    const Ogre::String& materialName ,
+                                                    const Ogre::String& groupName    ,
+                                                    const TStringVector& types       ,
+                                                    bool add                         ,
+                                                    bool invalidate                  )
+{GUCEF_TRACE;
+
+    if ( !m_shaderGenerator.hasRenderState( schemeName ) )
+        return;
+    Ogre::MaterialPtr material = Ogre::MaterialManager::getSingleton().getByName( materialName, groupName );
+    if ( !material )
+        return;
+    // the generator makes the technique of the scheme when it builds the shaders: until then the passes are those of
+    // the source technique of the default material scheme
+    const Ogre::Technique* technique = GUCEF_NULL;
+    const Ogre::Technique* source = GUCEF_NULL;
+    const Ogre::Material::Techniques& techniques = material->getTechniques();
+    for ( size_t i=0; i<techniques.size() && GUCEF_NULL == technique; ++i )
+    {
+        if ( techniques[ i ]->getSchemeName() == schemeName )
+            technique = techniques[ i ];
+        else
+        if ( GUCEF_NULL == source && techniques[ i ]->getSchemeName() == Ogre::MaterialManager::DEFAULT_SCHEME_NAME )
+            source = techniques[ i ];
+    }
+    if ( GUCEF_NULL == technique )
+        technique = source;
+    if ( GUCEF_NULL == technique )
+        return;
+
+    bool changed = false;
+    for ( unsigned short pass=0; pass<technique->getNumPasses(); ++pass )
+    {
+        Ogre::RTShader::RenderState* renderState = m_shaderGenerator.getRenderState( schemeName, materialName, groupName, pass );
+        if ( GUCEF_NULL == renderState )
+            continue;
+        for ( size_t i=0; i<types.size(); ++i )
+        {
+            Ogre::RTShader::SubRenderState* existing = renderState->getSubRenderState( types[ i ] );
+            if ( add && GUCEF_NULL == existing )
+            {
+                renderState->addTemplateSubRenderState( m_shaderGenerator.createSubRenderState( types[ i ] ) );
+                changed = true;
+            }
+            else
+            if ( !add && GUCEF_NULL != existing )
+            {
+                renderState->removeSubRenderState( existing );
+                changed = true;
+            }
+        }
+    }
+    if ( changed && invalidate )
+        m_shaderGenerator.invalidateMaterial( schemeName, materialName, groupName );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreShaderTechniqueResolver::ApplyToScheme( const Ogre::String& schemeName, const TStringVector& types, bool add )
+{GUCEF_TRACE;
+
+    TSchemeMaterialsMap::const_iterator scheme = m_schemeMaterials.find( schemeName );
+    if ( scheme == m_schemeMaterials.end() )
+        return;
+    const TGroupMaterialsMap& groups = (*scheme).second;
+    for ( TGroupMaterialsMap::const_iterator group = groups.begin(); group != groups.end(); ++group )
+    {
+        // a destroyed resource group took its materials with it
+        if ( IsUnexposedResourceGroup( (*group).first ) || !Ogre::ResourceGroupManager::getSingleton().resourceGroupExists( (*group).first ) )
+            continue;
+        const TNameSet& materials = (*group).second;
+        for ( TNameSet::const_iterator material = materials.begin(); material != materials.end(); ++material )
+            ApplySubRenderStates( schemeName, (*material), (*group).first, types, add, true );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreShaderTechniqueResolver::ApplyToGroup( const Ogre::String& groupName, bool add )
+{GUCEF_TRACE;
+
+    for ( TSchemeSubRenderStatesMap::const_iterator look = m_schemeSubRenderStates.begin(); look != m_schemeSubRenderStates.end(); ++look )
+    {
+        TSchemeMaterialsMap::const_iterator scheme = m_schemeMaterials.find( (*look).first );
+        if ( scheme == m_schemeMaterials.end() )
+            continue;
+        TGroupMaterialsMap::const_iterator group = (*scheme).second.find( groupName );
+        if ( group == (*scheme).second.end() )
+            continue;
+        const TNameSet& materials = (*group).second;
+        for ( TNameSet::const_iterator material = materials.begin(); material != materials.end(); ++material )
+            ApplySubRenderStates( (*look).first, (*material), groupName, (*look).second, add, true );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreShaderTechniqueResolver::SetSchemeSubRenderStates( const Ogre::String& schemeName, const TStringVector& subRenderStateTypes )
+{GUCEF_TRACE;
+
+    ClearSchemeSubRenderStates( schemeName );
+    m_schemeSubRenderStates[ schemeName ] = subRenderStateTypes;
+    ApplyToScheme( schemeName, subRenderStateTypes, true );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreShaderTechniqueResolver::ClearSchemeSubRenderStates( const Ogre::String& schemeName )
+{GUCEF_TRACE;
+
+    TSchemeSubRenderStatesMap::iterator look = m_schemeSubRenderStates.find( schemeName );
+    if ( look == m_schemeSubRenderStates.end() )
+        return;
+    const TStringVector types = (*look).second;
+    m_schemeSubRenderStates.erase( look );
+    ApplyToScheme( schemeName, types, false );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COgreShaderTechniqueResolver::HasSchemeSubRenderStates( const Ogre::String& schemeName ) const
+{GUCEF_TRACE;
+
+    return m_schemeSubRenderStates.find( schemeName ) != m_schemeSubRenderStates.end();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreShaderTechniqueResolver::GetSchemesWithSubRenderStates( TStringVector& schemeNames ) const
+{GUCEF_TRACE;
+
+    schemeNames.clear();
+    for ( TSchemeSubRenderStatesMap::const_iterator i = m_schemeSubRenderStates.begin(); i != m_schemeSubRenderStates.end(); ++i )
+        schemeNames.push_back( (*i).first );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreShaderTechniqueResolver::GetSchemeSubRenderStates( const Ogre::String& schemeName, TStringVector& subRenderStateTypes ) const
+{GUCEF_TRACE;
+
+    subRenderStateTypes.clear();
+    TSchemeSubRenderStatesMap::const_iterator i = m_schemeSubRenderStates.find( schemeName );
+    if ( i != m_schemeSubRenderStates.end() )
+        subRenderStateTypes = (*i).second;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreShaderTechniqueResolver::AddUnexposedResourceGroup( const Ogre::String& groupName )
+{GUCEF_TRACE;
+
+    if ( m_unexposedGroups.insert( groupName ).second )
+        ApplyToGroup( groupName, false );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreShaderTechniqueResolver::RemoveUnexposedResourceGroup( const Ogre::String& groupName )
+{GUCEF_TRACE;
+
+    if ( 0 < m_unexposedGroups.erase( groupName ) )
+        ApplyToGroup( groupName, true );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COgreShaderTechniqueResolver::IsUnexposedResourceGroup( const Ogre::String& groupName ) const
+{GUCEF_TRACE;
+
+    return m_unexposedGroups.find( groupName ) != m_unexposedGroups.end();
 }
 
 /*-------------------------------------------------------------------------//

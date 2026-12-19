@@ -69,14 +69,19 @@
 #include "TestTerrainDefinition.h"
 #include "TestTerrainBuilder.h"
 #include "TestFoliageFormats.h"
+#include "TestBakedLightingFormats.h"
 #include "TestInstanceBatchBuilder.h"
+#include "TestMaterialGraphRuntime.h"
+#include "TestMaterialGraphPixelStage.h"
 #include "TestSceneLook.h"
+#include "TestLodHysteresis.h"
 #include "TestSceneLookRender.h"
 #include "TestShaderExtensions.h"
 #include "TestSky.h"
 #include "TestDecals.h"
 #include "TestLevelSequencePlayer.h"
 #include "TestInstanceExpansionLoader.h"
+#include "TestImpostor.h"
 
 using namespace GUCEF;
 
@@ -117,7 +122,9 @@ GUCEF_OSMAIN_BEGIN
         PerformTerrainDefinitionTests();
         PerformTerrainBuilderTests();
         PerformFoliageFormatTests();
+        PerformBakedLightingFormatTests();
         PerformSceneLookTests();
+        PerformLodHysteresisTests();
 
         // these make their own Ogre systems, and need that there are none
         PerformStreamAdapterTests();
@@ -138,6 +145,8 @@ GUCEF_OSMAIN_BEGIN
         // these make the Ogre systems again, with a render system
         PerformDebugDrawRendererTests();
         PerformInstanceBatchBuilderTests();
+        PerformMaterialGraphRuntimeTests();
+        PerformMaterialGraphPixelStageTests();
         PerformInstanceExpansionLoaderTests();
         PerformLevelSequencePlayerTests();
         PerformSceneLookRenderTests();
@@ -148,6 +157,7 @@ GUCEF_OSMAIN_BEGIN
         PerformEffectLayersAreaTests();
         PerformEffectLayersBeamTests();
         PerformSpecialEffectTests();
+        PerformImpostorTests();
 
         RemoveTestWorkDir();
 

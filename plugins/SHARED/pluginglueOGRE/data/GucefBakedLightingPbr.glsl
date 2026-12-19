@@ -1,0 +1,96 @@
+// The shader library of the sub render state GucefBakedLighting for the metal roughness lighting of the shader generator
+// (Ogre's Cook Torrance sub render state): the baked diffuse light, the mixed lights masked by a channel of the baked shadow
+// map and the reflection probes. It uses PixelParams and evaluateLight of SGXLib_CookTorrance.glsl and the functions of
+// RTSLib_IBL.glsl: the programs include those first. The program that the shader generator writes includes
+// OgreUnifiedShader.h before its libraries: this library does not include it again.
+
+void GUCEF_addBakedDiffusePbr(in PixelParams pixel, in vec3 irradiance, inout vec3 colour)
+{
+    colour += pixel.diffuseColor * irradiance * pixel.ambientOcclusion;
+}
+
+// A mixed light: p0 ( world position or direction to the light, w 1 or 0 ), p1 ( colour, shadow channel or -1 ),
+// p2 attenuation, p3 ( spot direction, 0 ), p4 spot parameters, as Ogre's lights give them
+void GUCEF_addBakedLight(in PixelParams pixel, in vec3 viewNormal, in vec3 viewPos, in mat4 viewMat, in vec4 shadowMask,
+                         in vec4 p0, in vec4 p1, in vec4 p2, in vec4 p3, in vec4 p4, inout vec3 colour)
+{
+    PixelParams lit = pixel;
+    lit.energyCompensation = 1.0 + pixel.f0 * (1.0 / pixel.dfg.y - 1.0);
+    vec4 lightPos = mul(viewMat, p0);
+    vec4 lightDir = vec4(normalize(mul(viewMat, vec4(p3.xyz, 0.0)).xyz), 0.0);
+    float visibility = 1.0;
+    if (p1.w >= 0.0)
+    {
+        vec4 channels = vec4(abs(p1.w - 0.0) < 0.5 ? 1.0 : 0.0, abs(p1.w - 1.0) < 0.5 ? 1.0 : 0.0,
+                           abs(p1.w - 2.0) < 0.5 ? 1.0 : 0.0, abs(p1.w - 3.0) < 0.5 ? 1.0 : 0.0);
+        visibility = dot(shadowMask, channels);
+    }
+    // the colour as Ogre's Cook Torrance lighting takes it (light_diffuse_colour_power_scaled_array as it is)
+    colour += evaluateLight(viewNormal, viewPos, lightPos, p1.rgb, p2, lightDir, p4, lit) * visibility;
+}
+
+// The DFG term for the reflections; it is what GucefSkyReflection computes too
+void GUCEF_bakedReflectionDfg(inout PixelParams pixel, in vec3 viewNormal, in vec3 viewPos, in sampler2D dfgTex)
+{
+    vec3 n = normalize(viewNormal);
+    vec3 v = -normalize(viewPos);
+    float NoV = clampNoV(abs(dot(n, v)));
+    pixel.dfg = PrefilteredDFG_LUT(dfgTex, pixel.perceptualRoughness, NoV);
+}
+
+// One reflection cube: p0 ( capture position, weight ), p1 ( box minimum or sphere centre, projection: 0 none, 1 box, 2 sphere ),
+// p2 ( box maximum or ( sphere radius, 0, 0 ), intensity ), p3 ( average brightness of the capture, 0, 0, 0 ); 'levels' the
+// number of levels below the first, 'mips' the convention (0 Unreal, 1 Unity, 2 Filament), 'mixing' the factor of Unreal's
+// lightmap mixing (GUCEF_bakedReflectionMixing; 1 without), 'scale' the reflection intensity of the scene look. The cube is in
+// the texel space of Ogre's image based lighting (world ( x, y, z ) at texel ( x, y, -z )).
+void GUCEF_addBakedReflection(in PixelParams pixel, in vec3 viewNormal, in vec3 viewPos, in mat4 invViewMat,
+                              in samplerCube cube, in float levels, in float mips, in vec4 p0, in vec4 p1, in vec4 p2,
+                              in float mixing, in float scale, inout float weightSum, inout vec3 colour)
+{
+    vec3 n = normalize(viewNormal);
+    vec3 v = -normalize(viewPos);
+    vec3 r = getSpecularDominantDirection(n, reflect(-v, n), pixel.roughness);
+    r = normalize(mul(invViewMat, vec4(r, 0.0)).xyz);
+    vec3 worldPos = mul(invViewMat, vec4(viewPos, 1.0)).xyz;
+    if (p1.w > 1.5)
+    {
+        // Unreal's sphere parallax: the far intersection with the influence sphere, seen from the capture position
+        vec3 local = worldPos - p1.xyz;
+        float b = dot(r, local);
+        float determinant = b * b - (dot(local, local) - p2.x * p2.x);
+        if (determinant >= 0.0)
+            r = worldPos + r * (sqrt(determinant) - b) - p0.xyz;
+    }
+    else if (p1.w > 0.5)
+    {
+        // Unity's box projection
+        vec3 toMax = (p2.xyz - worldPos) / r;
+        vec3 toMin = (p1.xyz - worldPos) / r;
+        vec3 hit = vec3(r.x > 0.0 ? toMax.x : toMin.x, r.y > 0.0 ? toMax.y : toMin.y, r.z > 0.0 ? toMax.z : toMin.z);
+        float t = min(min(hit.x, hit.y), hit.z);
+        r = worldPos + r * t - p0.xyz;
+    }
+    r.z *= -1.0;
+    float pr = pixel.perceptualRoughness;
+    float lod;
+    if (mips < 0.5)
+        lod = levels - 1.0 + 1.2 * log2(max(pr, 0.001));
+    else if (mips < 1.5)
+        lod = pr * (1.7 - 0.7 * pr) * 6.0;
+    else
+        lod = perceptualRoughnessToLod(levels, pr);
+    lod = clamp(lod, 0.0, levels);
+    vec3 E = specularDFG(pixel);
+    colour += E * decodeDataForIBL(textureCubeLod(cube, r, lod)) * (p0.w * p2.w * mixing * scale) * pixel.ambientOcclusion;
+    weightSum += p0.w;
+}
+
+// Unreal's mixing of the reflection captures with the lightmap (ReflectionEnvironmentShared.ush ComputeMixingWeight): rough
+// surfaces take the low frequencies of the capture from the lightmap, the luminance of the baked irradiance over the average
+// brightness of the capture, at most 10000; the roughness range 0.1 .. 0.3 blends from 1 to that
+void GUCEF_bakedReflectionMixing(in PixelParams pixel, in vec3 irradiance, in vec4 p3, out float mixing)
+{
+    float alpha = smoothstep(0.0, 1.0, clamp(pixel.perceptualRoughness * 5.0 - 0.5, 0.0, 1.0));
+    float weight = min(dot(irradiance, vec3(0.3, 0.59, 0.11)) / max(p3.x, 0.0001), 10000.0);
+    mixing = mix(1.0, weight, alpha);
+}

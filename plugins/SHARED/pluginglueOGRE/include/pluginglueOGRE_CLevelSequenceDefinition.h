@@ -66,9 +66,7 @@ namespace OGRE {
  *  extension: Load() and Save() choose the data store codec from it, so a text and a binary data node file both work). It names the
  *  nodes, cameras and animation states by the names the cooked scene gives them, so that CLevelSequencePlayer finds them in a loaded
  *  scene. Times are seconds, distances metres, angles radians. This class holds data; the playing is CLevelSequencePlayer.
- *
- *  STUB: Serialize(), Deserialize(), Load() and Save() are filled in by the sub work package WS22k1; the members and their defaults
- *  are complete.
+
  */
 class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CLevelSequenceDefinition : public CORE::CIDataNodeSerializable
 {

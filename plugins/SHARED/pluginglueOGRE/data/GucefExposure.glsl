@@ -1,7 +1,7 @@
 // The shader library of the sub render state GucefExposure (CExposureSubRenderState): the function that the state calls
-// at the end of the fragment shader. 'exposure' is gucefExposure of the shared parameter set GucefSceneLook. The sub work
-// package WS21c adds the library to the shader generator and calls the function from the state.
-#include <OgreUnifiedShader.h>
+// after the fog stage of the fragment shader. 'exposure' is the uniform gucefExposure that the state sets from the shared
+// parameter set GucefSceneLook. The library does not include OgreUnifiedShader.h: the program that the shader generator
+// writes includes it once before its libraries, and the header has no include guard.
 
 void GUCEF_applyExposure(in vec4 colourIn, in float exposure, out vec4 colourOut)
 {
