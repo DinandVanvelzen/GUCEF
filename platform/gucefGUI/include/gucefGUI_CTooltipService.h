@@ -63,7 +63,8 @@ class CWidget;
  *
  *  Rest: a move of the pointer while no tooltip shows, and a change of the widget under it, start the rest again. A mouse
  *  button, the wheel or a key hides the tooltip until the pointer moves again. While a tooltip shows, a move within the
- *  widget keeps it shown and its text follows the part under the pointer. The time is the time of the context (the sum of
+ *  widget keeps it shown and its text follows the part under the pointer; a part without a tooltip hides it and starts the
+ *  rest again, so the next part waits for the delay as well. The time is the time of the context (the sum of
  *  the frame times), so a test drives it with RenderFrame().
  *
  *  Text: the tooltip of the widget's part (CWidget::GetTooltipAt()), else the brief of the help topic of the part
@@ -124,6 +125,22 @@ class GUCEF_GUI_PUBLIC_CPP CTooltipService
     void SetMoreHint( const CString& hint );
     const CString& GetMoreHint( void ) const;
 
+    /**
+     *  The skin of the context (CGUIContext::FindSkin()) that draws the box of a tooltip, in its normal state, in place of the fill and
+     *  the border of the colours; empty (the default), a name the context has no skin of, or a skin that cannot draw: the plain box
+     */
+    void SetSkin( const CString& skinName );
+    const CString& GetSkin( void ) const;
+
+    /** The room between the edge of the box and the text, in logical pixels; a skin with a frame wants more than the plain box (4, 2) */
+    void SetPadding( Int32 paddingX, Int32 paddingY );
+    Int32 GetPaddingX( void ) const;
+    Int32 GetPaddingY( void ) const;
+
+    /** The font of the text of a tooltip; empty (the default): the font of the widget under the pointer */
+    void SetFont( const CString& font );
+    const CString& GetFont( void ) const;
+
     /*
      *  State, told by the context
      */
@@ -173,6 +190,10 @@ class GUCEF_GUI_PUBLIC_CPP CTooltipService
     CColour m_text;
     THelpSourcePtr m_helpSource;
     CString m_moreHint;
+    CString m_skin;
+    Int32 m_paddingX;
+    Int32 m_paddingY;
+    CString m_font;
     const CITooltipTextProvider* m_textProvider;
     UInt64 m_restStartInMs;
     bool m_suppressed;

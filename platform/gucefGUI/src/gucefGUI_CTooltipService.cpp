@@ -63,6 +63,10 @@ CTooltipService::CTooltipService( void )
     , m_text( 0, 0, 0, 255 )
     , m_helpSource()
     , m_moreHint()
+    , m_skin()
+    , m_paddingX( (Int32) DefaultPaddingX )
+    , m_paddingY( (Int32) DefaultPaddingY )
+    , m_font()
     , m_textProvider( GUCEF_NULL )
     , m_restStartInMs( 0 )
     , m_suppressed( false )
@@ -115,7 +119,7 @@ void
 CTooltipService::SetMaxWidth( Int32 maxWidth )
 {GUCEF_TRACE;
 
-    m_maxWidth = maxWidth > 2 * (Int32) DefaultPaddingX ? maxWidth : (Int32) DefaultMaxWidth;
+    m_maxWidth = maxWidth > 2 * m_paddingX ? maxWidth : (Int32) DefaultMaxWidth;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -199,6 +203,70 @@ CTooltipService::GetMoreHint( void ) const
 {GUCEF_TRACE;
 
     return m_moreHint;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTooltipService::SetSkin( const CString& skinName )
+{GUCEF_TRACE;
+
+    m_skin = skinName;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CString&
+CTooltipService::GetSkin( void ) const
+{GUCEF_TRACE;
+
+    return m_skin;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTooltipService::SetPadding( Int32 paddingX, Int32 paddingY )
+{GUCEF_TRACE;
+
+    m_paddingX = paddingX > 0 ? paddingX : 0;
+    m_paddingY = paddingY > 0 ? paddingY : 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Int32
+CTooltipService::GetPaddingX( void ) const
+{GUCEF_TRACE;
+
+    return m_paddingX;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Int32
+CTooltipService::GetPaddingY( void ) const
+{GUCEF_TRACE;
+
+    return m_paddingY;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTooltipService::SetFont( const CString& font )
+{GUCEF_TRACE;
+
+    m_font = font;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CString&
+CTooltipService::GetFont( void ) const
+{GUCEF_TRACE;
+
+    return m_font;
 }
 
 /*-------------------------------------------------------------------------*/

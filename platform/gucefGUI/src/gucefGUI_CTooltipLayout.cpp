@@ -173,8 +173,8 @@ CTooltipLayout::Compute( CGUIContext& context, const CString& font, const CStrin
     if ( text.IsNULLOrEmpty() )
         return false;
 
-    paddingX = (Int32) CTooltipService::DefaultPaddingX;
-    paddingY = (Int32) CTooltipService::DefaultPaddingY;
+    paddingX = settings.GetPaddingX();
+    paddingY = settings.GetPaddingY();
     const Int32 areaWidth = (Int32) context.GetLogicalWidth();
     const Int32 areaHeight = (Int32) context.GetLogicalHeight();
     Int32 boxMax = settings.GetMaxWidth();

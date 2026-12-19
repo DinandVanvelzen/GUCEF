@@ -51,6 +51,8 @@ namespace GUI {
 //-------------------------------------------------------------------------*/
 
 class CTooltipService;
+class CGUIContext;
+class CWidget;
 
 /**
  *  The draw commands of a tooltip, as CGridViewPainter makes those of a grid: the box filled, its border, and one text
@@ -63,7 +65,15 @@ class GUCEF_GUI_PUBLIC_CPP CTooltipPainter
 
     typedef CDrawSurface::TCommandVector TCommandVector;
 
+    /** The plain box: filled and bordered in the colours of the service, then the lines */
     static void Paint( const CTooltipLayout& layout, const CString& font, const CTooltipService& settings, TCommandVector& commands );
+
+    /**
+     *  The box drawn by the skin of the service (CTooltipService::GetSkin()) in its normal state for 'widget', the widget the tooltip
+     *  belongs to, then the lines; the plain box when the service has no skin or the context cannot draw it
+     */
+    static void Paint( const CTooltipLayout& layout, const CString& font, const CTooltipService& settings, CGUIContext& context,
+                       const CWidget& widget, TCommandVector& commands );
 };
 
 /*-------------------------------------------------------------------------//

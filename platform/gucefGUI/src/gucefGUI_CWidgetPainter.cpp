@@ -1674,13 +1674,19 @@ CWidgetPainter::PaintOverlay( CGUIContext& context, TCommandVector& commands )
         const CString tooltip = tooltips.GetTooltipText( *hovered, context.GetPointerX() - hoveredRect.left, context.GetPointerY() - hoveredRect.top );
         if ( !tooltip.IsNULLOrEmpty() )
         {
-            const CString font = CFontOf( *hovered );
+            const CString font = tooltips.GetFont().IsNULLOrEmpty() ? CFontOf( *hovered ) : tooltips.GetFont();
             CTooltipLayout layout;
             if ( layout.Compute( context, font, tooltip, context.GetPointerX(), context.GetPointerY(), tooltips ) )
             {
-                CTooltipPainter::Paint( layout, font, tooltips, commands );
+                CTooltipPainter::Paint( layout, font, tooltips, context, *hovered, commands );
                 showing = true;
             }
+        }
+        else
+        if ( tooltips.IsShowing() )
+        {
+            // the pointer went on to a part without a tooltip: the next part waits for the delay again
+            tooltips.OnHoverChanged( context.GetTimeInMs() );
         }
     }
     tooltips.SetShowing( showing );

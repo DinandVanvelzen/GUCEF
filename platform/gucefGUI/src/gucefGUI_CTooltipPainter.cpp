@@ -27,6 +27,16 @@
 #define GUCEF_GUI_CTOOLTIPSERVICE_H
 #endif /* GUCEF_GUI_CTOOLTIPSERVICE_H ? */
 
+#ifndef GUCEF_GUI_CGUICONTEXT_H
+#include "gucefGUI_CGUIContext.h"
+#define GUCEF_GUI_CGUICONTEXT_H
+#endif /* GUCEF_GUI_CGUICONTEXT_H ? */
+
+#ifndef GUCEF_GUI_CISKIN_H
+#include "gucefGUI_CISkin.h"
+#define GUCEF_GUI_CISKIN_H
+#endif /* GUCEF_GUI_CISKIN_H ? */
+
 #include "gucefGUI_CTooltipPainter.h"
 
 /*-------------------------------------------------------------------------//
@@ -44,12 +54,12 @@ namespace GUI {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-void
-CTooltipPainter::Paint( const CTooltipLayout& layout, const CString& font, const CTooltipService& settings, TCommandVector& commands )
-{GUCEF_TRACE;
+namespace {
 
-    if ( layout.box.IsEmpty() || layout.lines.empty() )
-        return;
+/** The fill and the border of the plain box in the colours of the service */
+void
+AddPlainBox( const CTooltipLayout& layout, const CTooltipService& settings, CDrawSurface::TCommandVector& commands )
+{GUCEF_TRACE;
 
     CDrawSurface::TCommand fill;
     fill.type = CDrawSurface::COMMAND_FILLRECT;
@@ -63,6 +73,12 @@ CTooltipPainter::Paint( const CTooltipLayout& layout, const CString& font, const
     border.colour = settings.GetBorderColour();
     border.thickness = 1;
     commands.push_back( border );
+}
+
+/** One text command per line, inside the padding of the box */
+void
+AddLines( const CTooltipLayout& layout, const CString& font, const CTooltipService& settings, CDrawSurface::TCommandVector& commands )
+{GUCEF_TRACE;
 
     for ( UInt32 i=0; i<(UInt32)layout.lines.size(); ++i )
     {
@@ -77,6 +93,35 @@ CTooltipPainter::Paint( const CTooltipLayout& layout, const CString& font, const
         text.colour = settings.GetTextColour();
         commands.push_back( text );
     }
+}
+
+}; /* anonymous namespace */
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTooltipPainter::Paint( const CTooltipLayout& layout, const CString& font, const CTooltipService& settings, TCommandVector& commands )
+{GUCEF_TRACE;
+
+    if ( layout.box.IsEmpty() || layout.lines.empty() )
+        return;
+    AddPlainBox( layout, settings, commands );
+    AddLines( layout, font, settings, commands );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTooltipPainter::Paint( const CTooltipLayout& layout, const CString& font, const CTooltipService& settings, CGUIContext& context,
+                        const CWidget& widget, TCommandVector& commands )
+{GUCEF_TRACE;
+
+    if ( layout.box.IsEmpty() || layout.lines.empty() )
+        return;
+    const CISkin* skin = settings.GetSkin().IsNULLOrEmpty() ? GUCEF_NULL : context.FindSkin( settings.GetSkin() );
+    if ( GUCEF_NULL == skin || !skin->PaintInState( widget, context, layout.box, commands, 0 ) )
+        AddPlainBox( layout, settings, commands );
+    AddLines( layout, font, settings, commands );
 }
 
 /*-------------------------------------------------------------------------//

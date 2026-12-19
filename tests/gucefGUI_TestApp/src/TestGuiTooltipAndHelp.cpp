@@ -121,6 +121,57 @@ class CTestGridHelpProvider : public GUI::CIGridHelpProvider
     }
 };
 
+/** The tooltips of the parts of a widget: the left third and the right third have one, the middle none */
+class CTestPartsTooltips : public GUI::CITooltipTextProvider
+{
+    public:
+
+    CTestPartsTooltips( void ) : GUI::CITooltipTextProvider() {}
+
+    virtual TString GetTooltipFor( const GUI::CWidget& widget, Int32 localX, Int32 localY ) const GUCEF_VIRTUAL_OVERRIDE
+    {
+        const Int32 third = widget.GetRect().width / 3;
+        if ( localX < third )
+            return "Left part";
+        if ( localX >= 2 * third )
+            return "Right part";
+        return TString();
+    }
+};
+
+/** A skin that fills the area in its own colour and keeps where and in which state it was asked to draw */
+class CTestCardSkin : public GUI::CISkin
+{
+    public:
+
+    static const GUI::CColour Colour;
+
+    mutable GUI::CRect lastArea;
+    mutable UInt32 lastState;
+
+    CTestCardSkin( void ) : GUI::CISkin(), lastArea(), lastState( 0xFFFFFFFF ) {}
+
+    virtual const TString& GetKind( void ) const GUCEF_VIRTUAL_OVERRIDE
+    {
+        static const TString kind( "vector" );
+        return kind;
+    }
+
+    virtual bool PaintInState( const GUI::CWidget& widget, GUI::CGUIContext& context, const GUI::CRect& area, GUI::CDrawSurface::TCommandVector& commands, UInt32 state ) const GUCEF_VIRTUAL_OVERRIDE
+    {
+        lastArea = area;
+        lastState = state;
+        GUI::CDrawSurface::TCommand fill;
+        fill.type = GUI::CDrawSurface::COMMAND_FILLRECT;
+        fill.rect = area;
+        fill.colour = Colour;
+        commands.push_back( fill );
+        return true;
+    }
+};
+
+const GUI::CColour CTestCardSkin::Colour( 12, 34, 56, 255 );
+
 const char* const DocumentA =
     "@id test.a\n"
     "@title Alpha\n"
@@ -248,6 +299,109 @@ PerformGuiTooltipAndHelpTests( void )
         ASSERT_FALSE( OverlayShows( context, "Explained here" ) );
         context->RenderFrame( 1 );
         ASSERT_TRUE( OverlayShows( context, "Explained here" ) );
+        context->DestroyWidget( screen );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Tooltip: a widget with parts; a part without a tooltip hides it and the next part waits for the delay again" )
+    try
+    {
+        GUI::TGuiContextPtr contextPtr = CreateFormContext();
+        GUI::CGUIContext* context = static_cast< GUI::CGUIContext* >( contextPtr.GetPointerAlways() );
+        ASSERT_TRUE( GUCEF_NULL != context );
+        GUI::CTooltipService& tooltips = context->GetTooltipService();
+        tooltips.SetShowDelayInMs( 600 );
+
+        // the left and the right third of a panel have a tooltip from the provider, the middle has none
+        GUI::CWidget* screen = MakeScreen( context );
+        GUI::CWidget* panel = context->CreateWidget( "Panel", "Parts", screen );
+        panel->SetProperty( "Position", "0,100 0,100" );
+        panel->SetProperty( "Size", "0,300 0,60" );
+        context->FlushChanges();
+        CTestPartsTooltips parts;
+        tooltips.SetTextProvider( &parts );
+
+        context->InjectMouseMove( 120, 120 );
+        ASSERT_TRUE( panel == context->GetHovered() );
+        context->RenderFrame( 599 );
+        ASSERT_FALSE( OverlayShows( context, "Left part" ) );
+        context->RenderFrame( 1 );
+        ASSERT_TRUE( OverlayShows( context, "Left part" ) );
+
+        // the middle: hidden; on to the right part: the delay again
+        context->InjectMouseMove( 250, 120 );
+        ASSERT_FALSE( OverlayShows( context, "Left part" ) );
+        ASSERT_FALSE( tooltips.IsShowing() );
+        context->InjectMouseMove( 350, 120 );
+        context->RenderFrame( 300 );
+        ASSERT_FALSE( OverlayShows( context, "Right part" ) );
+        context->RenderFrame( 300 );
+        ASSERT_TRUE( OverlayShows( context, "Right part" ) );
+
+        // straight from one part to the other, both with a tooltip: the text follows the part
+        context->InjectMouseMove( 120, 120 );
+        ASSERT_TRUE( OverlayShows( context, "Left part" ) );
+        tooltips.SetTextProvider( GUCEF_NULL );
+        context->DestroyWidget( screen );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Tooltip: a skin draws the box in place of the plain one, the padding places the text, a font of the service is used" )
+    try
+    {
+        GUI::TGuiContextPtr contextPtr = CreateFormContext();
+        GUI::CGUIContext* context = static_cast< GUI::CGUIContext* >( contextPtr.GetPointerAlways() );
+        ASSERT_TRUE( GUCEF_NULL != context );
+        GUI::CTooltipService& tooltips = context->GetTooltipService();
+        ASSERT_TRUE( tooltips.GetSkin().IsNULLOrEmpty() && tooltips.GetFont().IsNULLOrEmpty() );
+        ASSERT_TRUE( 4 == tooltips.GetPaddingX() && 2 == tooltips.GetPaddingY() );
+
+        GUI::CWidget* screen = MakeScreen( context );
+        GUI::CWidget* button = context->CreateWidget( "Button", "Explained", screen );
+        button->SetProperty( "Position", "0,100 0,100" );
+        button->SetProperty( "Size", "0,120 0,40" );
+        button->SetProperty( "Tooltip", "Explained here" );
+        context->FlushChanges();
+        context->InjectMouseMove( 150, 120 );
+        context->RenderFrame( 1000 );
+
+        // the plain box: a fill and a border, the text 4 right of the left edge
+        GUI::CDrawSurface::TCommandVector overlay;
+        GUI::CWidgetPainter::PaintOverlay( *context, overlay );
+        ASSERT_TRUE( overlay.size() >= 3 && GUI::CDrawSurface::COMMAND_FILLRECT == overlay[ 0 ].type && GUI::CDrawSurface::COMMAND_STROKERECT == overlay[ 1 ].type );
+        ASSERT_TRUE( GUI::CDrawSurface::COMMAND_TEXT == overlay[ 2 ].type && overlay[ 2 ].x0 == overlay[ 0 ].rect.left + 4 && overlay[ 2 ].y0 == overlay[ 0 ].rect.top + 2 );
+
+        // a skin the context does not have: still the plain box
+        tooltips.SetSkin( "card" );
+        overlay.clear();
+        GUI::CWidgetPainter::PaintOverlay( *context, overlay );
+        ASSERT_TRUE( overlay.size() >= 3 && GUI::CDrawSurface::COMMAND_FILLRECT == overlay[ 0 ].type && GUI::CDrawSurface::COMMAND_STROKERECT == overlay[ 1 ].type );
+
+        // the skin of the context: its commands in place of the fill and the border, over the whole box, in the normal state
+        CTestCardSkin* card = GUCEF_NEW CTestCardSkin();
+        ASSERT_TRUE( context->RegisterSkin( "card", GUI::TSkinNoLockPtr( card ) ) );
+        tooltips.SetPadding( 10, 6 );
+        tooltips.SetFont( "TestTooltipFont" );
+        overlay.clear();
+        GUI::CWidgetPainter::PaintOverlay( *context, overlay );
+        ASSERT_TRUE( overlay.size() >= 2 && GUI::CDrawSurface::COMMAND_FILLRECT == overlay[ 0 ].type && CTestCardSkin::Colour == overlay[ 0 ].colour );
+        ASSERT_TRUE( 0 == card->lastState && card->lastArea == overlay[ 0 ].rect );
+        ASSERT_TRUE( GUI::CDrawSurface::COMMAND_TEXT == overlay[ 1 ].type && "Explained here" == overlay[ 1 ].text && "TestTooltipFont" == overlay[ 1 ].font );
+        ASSERT_TRUE( overlay[ 1 ].x0 == overlay[ 0 ].rect.left + 10 && overlay[ 1 ].y0 == overlay[ 0 ].rect.top + 6 );
+
+        // a negative padding is none
+        tooltips.SetPadding( -3, -1 );
+        ASSERT_TRUE( 0 == tooltips.GetPaddingX() && 0 == tooltips.GetPaddingY() );
+        tooltips.SetSkin( TString() );
+        tooltips.SetFont( TString() );
         context->DestroyWidget( screen );
     }
     catch ( ... )
