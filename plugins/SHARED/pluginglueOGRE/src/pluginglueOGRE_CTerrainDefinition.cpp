@@ -85,6 +85,7 @@ const char* const CTerrainDefinition::BlendWeight = "weight";
 const char* const CTerrainDefinition::BlendHeight = "height";
 const char* const CTerrainDefinition::BlendHeightTransition = "heightTransition";
 const char* const CTerrainDefinition::BlendAlpha = "alpha";
+const char* const CTerrainDefinition::GrassModeWeight = "weight";
 const char* const CTerrainDefinition::DensityInstanceCount = "instanceCount";
 const char* const CTerrainDefinition::DensityCoverage = "coverage";
 
@@ -177,11 +178,31 @@ CTerrainDefinition::SLayer::SLayer( void )
     , surface()
     , blend( CTerrainDefinition::BlendWeight )
     , heightTransition( 0.1f )
+    , grass()
     , materialGraph()
 {GUCEF_TRACE;
 
     offset[ 0 ] = 0.0f;
     offset[ 1 ] = 0.0f;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CTerrainDefinition::SGrassLink::SGrassLink( void )
+    : foliage()
+    , grassType()
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+CTerrainDefinition::SGrassMap::SGrassMap( void )
+    : grass()
+    , mode( CTerrainDefinition::GrassModeWeight )
+    , pages()
+{GUCEF_TRACE;
+
 }
 
 /*-------------------------------------------------------------------------*/
@@ -231,6 +252,7 @@ CTerrainDefinition::CTerrainDefinition( void )
     , pages()
     , approximations()
     , holesPerQuad( false )
+    , holeThreshold( 0.5f )
     , castShadows( true )
     , maxPixelError( 0.0f )
     , compositeMapDistance( 0.0f )
@@ -259,11 +281,13 @@ CTerrainDefinition::CTerrainDefinition( const CTerrainDefinition& src )
     , pages( src.pages )
     , approximations( src.approximations )
     , holesPerQuad( src.holesPerQuad )
+    , holeThreshold( src.holeThreshold )
     , castShadows( src.castShadows )
     , maxPixelError( src.maxPixelError )
     , compositeMapDistance( src.compositeMapDistance )
     , textureArraySize( src.textureArraySize )
     , details( src.details )
+    , grassMaps( src.grassMaps )
 {GUCEF_TRACE;
 
 }
@@ -298,11 +322,13 @@ CTerrainDefinition::operator=( const CTerrainDefinition& src )
         pages = src.pages;
         approximations = src.approximations;
         holesPerQuad = src.holesPerQuad;
+        holeThreshold = src.holeThreshold;
         castShadows = src.castShadows;
         maxPixelError = src.maxPixelError;
         compositeMapDistance = src.compositeMapDistance;
         textureArraySize = src.textureArraySize;
         details = src.details;
+        grassMaps = src.grassMaps;
     }
     return *this;
 }
@@ -381,6 +407,11 @@ CTerrainDefinition::Validate( CORE::CString& problem ) const
     if ( !IsFiniteNumber( maxPixelError ) || maxPixelError < 0.0f || !IsFiniteNumber( compositeMapDistance ) || compositeMapDistance < 0.0f )
     {
         problem = "the maximum pixel error or the composite map distance is negative or not a finite number";
+        return false;
+    }
+    if ( !IsFiniteNumber( holeThreshold ) || !( holeThreshold > 0.0f ) || holeThreshold > 1.0f )
+    {
+        problem = "the hole threshold is not in the range above 0 up to 1";
         return false;
     }
     if ( (UInt64) pages.size() != (UInt64) pagesX * pagesZ )
@@ -492,6 +523,7 @@ CTerrainDefinition::Serialize( CORE::CDataNode& domRootNode                     
          !domRootNode.SetAttribute( "pagesX", pagesX )                      ||
          !domRootNode.SetAttribute( "pagesZ", pagesZ )                      ||
          !domRootNode.SetAttribute( "holesPerQuad", holesPerQuad )          ||
+         !domRootNode.SetAttribute( "holeThreshold", holeThreshold )        ||
          !domRootNode.SetAttribute( "castShadows", castShadows )            ||
          !domRootNode.SetAttribute( "textureArraySize", textureArraySize )  )
         return false;
@@ -538,6 +570,18 @@ CTerrainDefinition::Serialize( CORE::CDataNode& domRootNode                     
             return false;
         if ( !layers[ l ].materialGraph.IsNULLOrEmpty() && !node->SetAttribute( "materialGraph", layers[ l ].materialGraph ) )
             return false;
+        if ( !layers[ l ].grass.empty() )
+        {
+            CORE::CDataNode* links = node->AddChild( "grass", GUCEF_DATATYPE_ARRAY );
+            if ( GUCEF_NULL == links )
+                return false;
+            for ( size_t k=0; k<layers[ l ].grass.size(); ++k )
+            {
+                CORE::CDataNode* link = links->AddChild( "link", GUCEF_DATATYPE_OBJECT );
+                if ( GUCEF_NULL == link || !link->SetAttribute( "foliage", layers[ l ].grass[ k ].foliage ) || !link->SetAttribute( "grassType", layers[ l ].grass[ k ].grassType ) )
+                    return false;
+            }
+        }
     }
 
     CORE::CDataNode* pageList = domRootNode.AddChild( "pages", GUCEF_DATATYPE_ARRAY );
@@ -582,6 +626,23 @@ CTerrainDefinition::Serialize( CORE::CDataNode& domRootNode                     
         }
     }
 
+    if ( !grassMaps.empty() )
+    {
+        CORE::CDataNode* mapList = domRootNode.AddChild( "grassMaps", GUCEF_DATATYPE_ARRAY );
+        if ( GUCEF_NULL == mapList )
+            return false;
+        for ( size_t m=0; m<grassMaps.size(); ++m )
+        {
+            CORE::CDataNode* node = mapList->AddChild( "grassMap", GUCEF_DATATYPE_OBJECT );
+            if ( GUCEF_NULL == node                                                 ||
+                 !node->SetAttribute( "foliage", grassMaps[ m ].grass.foliage )     ||
+                 !node->SetAttribute( "grassType", grassMaps[ m ].grass.grassType ) ||
+                 !node->SetAttribute( "mode", grassMaps[ m ].mode )                 ||
+                 !node->SetValuesOfChildByName( "pages", grassMaps[ m ].pages )    )
+                return false;
+        }
+    }
+
     if ( !approximations.empty() && !domRootNode.SetValuesOfChildByName( "approximations", approximations ) )
         return false;
     return true;
@@ -611,6 +672,7 @@ CTerrainDefinition::Deserialize( const CORE::CDataNode& domRootNode             
     parsed.pagesX = domRootNode.GetAttributeValueOrChildValueByName( "pagesX" ).AsUInt32( 0 );
     parsed.pagesZ = domRootNode.GetAttributeValueOrChildValueByName( "pagesZ" ).AsUInt32( 0 );
     parsed.holesPerQuad = domRootNode.GetAttributeValueOrChildValueByName( "holesPerQuad" ).AsBool( parsed.holesPerQuad );
+    parsed.holeThreshold = domRootNode.GetAttributeValueOrChildValueByName( "holeThreshold" ).AsFloat32( parsed.holeThreshold );
     parsed.castShadows = domRootNode.GetAttributeValueOrChildValueByName( "castShadows" ).AsBool( parsed.castShadows );
     parsed.textureArraySize = domRootNode.GetAttributeValueOrChildValueByName( "textureArraySize" ).AsUInt32( parsed.textureArraySize );
     const CORE::CDataNode* lod = domRootNode.FindChild( "lod" );
@@ -648,6 +710,15 @@ CTerrainDefinition::Deserialize( const CORE::CDataNode& domRootNode             
             layer.rotation = node->GetAttributeValueOrChildValueByName( "rotation" ).AsFloat32( layer.rotation );
             layer.surface = ReadString( *node, "surface" );
             layer.materialGraph = ReadString( *node, "materialGraph" );
+            const CORE::CDataNode* grassLinks = node->FindChild( "grass" );
+            for ( const CORE::CDataNode* link = GUCEF_NULL != grassLinks ? grassLinks->GetFirstChild() : GUCEF_NULL; GUCEF_NULL != link; link = link->GetNext() )
+            {
+                SGrassLink grassLink;
+                grassLink.foliage = ReadString( *link, "foliage" );
+                grassLink.grassType = ReadString( *link, "grassType" );
+                if ( !grassLink.foliage.IsNULLOrEmpty() && !grassLink.grassType.IsNULLOrEmpty() )
+                    layer.grass.push_back( grassLink );
+            }
             const CORE::CString blend = ReadString( *node, "blend" );
             if ( !blend.IsNULLOrEmpty() )
                 layer.blend = blend;
@@ -692,6 +763,18 @@ CTerrainDefinition::Deserialize( const CORE::CDataNode& domRootNode             
             detail.visibleTo = node->GetAttributeValueOrChildValueByName( "visibleTo" ).AsFloat32( detail.visibleTo );
             parsed.details.push_back( detail );
         }
+    }
+    const CORE::CDataNode* grassMapList = domRootNode.FindChild( "grassMaps" );
+    for ( const CORE::CDataNode* node = GUCEF_NULL != grassMapList ? grassMapList->GetFirstChild() : GUCEF_NULL; GUCEF_NULL != node; node = node->GetNext() )
+    {
+        SGrassMap map;
+        map.grass.foliage = ReadString( *node, "foliage" );
+        map.grass.grassType = ReadString( *node, "grassType" );
+        const CORE::CString mode = ReadString( *node, "mode" );
+        if ( !mode.IsNULLOrEmpty() )
+            map.mode = mode;
+        node->GetValuesOfChildByName( "pages", map.pages );
+        parsed.grassMaps.push_back( map );
     }
     domRootNode.GetValuesOfChildByName( "approximations", parsed.approximations );
 

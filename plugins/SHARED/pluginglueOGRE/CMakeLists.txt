@@ -38,6 +38,11 @@ set( HEADER_FILES
   include/pluginglueOGRE_CExposureSubRenderStateFactory.h
   include/pluginglueOGRE_CFoliageDefinition.h
   include/pluginglueOGRE_CFullscreenTriangle.h
+  include/pluginglueOGRE_CGrassCellJob.h
+  include/pluginglueOGRE_CGrassCellTaskConsumer.h
+  include/pluginglueOGRE_CGrassCellTaskData.h
+  include/pluginglueOGRE_CGrassField.h
+  include/pluginglueOGRE_CGrassScatter.h
   include/pluginglueOGRE_CGupTerrainLayerArrays.h
   include/pluginglueOGRE_CGupTerrainMaterialGenerator.h
   include/pluginglueOGRE_CGupTerrainSurface.h
@@ -97,6 +102,7 @@ set( HEADER_FILES
   include/pluginglueOGRE_CPbrLightingSubRenderStateFactory.h
   include/pluginglueOGRE_CReflectionProbeSelector.h
   include/pluginglueOGRE_CRuntimeVirtualTexture.h
+  include/pluginglueOGRE_CSceneLoaderHooks.h
   include/pluginglueOGRE_CSceneLook.h
   include/pluginglueOGRE_CSceneLookDefinition.h
   include/pluginglueOGRE_CSkyAmbientSubRenderState.h
@@ -109,6 +115,8 @@ set( HEADER_FILES
   include/pluginglueOGRE_CSpecialEffectPlayer.h
   include/pluginglueOGRE_CTerrainBuilder.h
   include/pluginglueOGRE_CTerrainDefinition.h
+  include/pluginglueOGRE_CTerrainHeightSampler.h
+  include/pluginglueOGRE_CTerrainMeshBuilder.h
   include/pluginglueOGRE_CTransformSubRenderState.h
   include/pluginglueOGRE_CTransformSubRenderStateFactory.h
   include/pluginglueOGRE_CVirtualTextureSampleSubRenderState.h
@@ -157,6 +165,11 @@ set( SOURCE_FILES
   src/pluginglueOGRE_CExposureSubRenderStateFactory.cpp
   src/pluginglueOGRE_CFoliageDefinition.cpp
   src/pluginglueOGRE_CFullscreenTriangle.cpp
+  src/pluginglueOGRE_CGrassCellJob.cpp
+  src/pluginglueOGRE_CGrassCellTaskConsumer.cpp
+  src/pluginglueOGRE_CGrassCellTaskData.cpp
+  src/pluginglueOGRE_CGrassField.cpp
+  src/pluginglueOGRE_CGrassScatter.cpp
   src/pluginglueOGRE_CGupTerrainLayerArrays.cpp
   src/pluginglueOGRE_CGupTerrainMaterialGenerator.cpp
   src/pluginglueOGRE_CGupTerrainSurface.cpp
@@ -216,6 +229,7 @@ set( SOURCE_FILES
   src/pluginglueOGRE_CPbrLightingSubRenderStateFactory.cpp
   src/pluginglueOGRE_CReflectionProbeSelector.cpp
   src/pluginglueOGRE_CRuntimeVirtualTexture.cpp
+  src/pluginglueOGRE_CSceneLoaderHooks.cpp
   src/pluginglueOGRE_CSceneLook.cpp
   src/pluginglueOGRE_CSceneLookDefinition.cpp
   src/pluginglueOGRE_CSkyAmbientSubRenderState.cpp
@@ -228,6 +242,8 @@ set( SOURCE_FILES
   src/pluginglueOGRE_CSpecialEffectPlayer.cpp
   src/pluginglueOGRE_CTerrainBuilder.cpp
   src/pluginglueOGRE_CTerrainDefinition.cpp
+  src/pluginglueOGRE_CTerrainHeightSampler.cpp
+  src/pluginglueOGRE_CTerrainMeshBuilder.cpp
   src/pluginglueOGRE_CTransformSubRenderState.cpp
   src/pluginglueOGRE_CTransformSubRenderStateFactory.cpp
   src/pluginglueOGRE_CVirtualTextureSampleSubRenderState.cpp

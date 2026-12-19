@@ -113,6 +113,7 @@ MakeTerrainV2( void )
     TDefinition d = MakeTerrain();
     d.foliageFile = "hills.gupfoliage.json";
     d.holesPerQuad = true;
+    d.holeThreshold = 0.7f;
     d.castShadows = false;
     d.maxPixelError = 5.0f;
     d.compositeMapDistance = 1000.0f;
@@ -161,7 +162,7 @@ Same( const TDefinition& a, const TDefinition& b )
          a.heightBias != b.heightBias || a.spacing != b.spacing || a.pageQuads != b.pageQuads || a.pagesX != b.pagesX || a.pagesZ != b.pagesZ ||
          a.layers.size() != b.layers.size() || a.pages.size() != b.pages.size() || a.approximations != b.approximations )
         return false;
-    if ( a.foliageFile != b.foliageFile || a.holesPerQuad != b.holesPerQuad || a.castShadows != b.castShadows || a.maxPixelError != b.maxPixelError ||
+    if ( a.foliageFile != b.foliageFile || a.holesPerQuad != b.holesPerQuad || a.holeThreshold != b.holeThreshold || a.castShadows != b.castShadows || a.maxPixelError != b.maxPixelError ||
          a.compositeMapDistance != b.compositeMapDistance || a.details.size() != b.details.size() )
         return false;
     for ( size_t l=0; l<a.layers.size(); ++l )
@@ -399,6 +400,7 @@ PerformTerrainDefinitionTests( void )
             ASSERT_TRUE( loaded.pages[ 0 ].holes.IsNULLOrEmpty() );
             ASSERT_TRUE( loaded.details.empty() );
             ASSERT_FALSE( loaded.holesPerQuad );
+            ASSERT_TRUE( 0.5f == loaded.holeThreshold );
             ASSERT_TRUE( loaded.castShadows );
             ASSERT_TRUE( 0.0f == loaded.maxPixelError && 0.0f == loaded.compositeMapDistance );
             vfs.UnmountArchiveByName( "ogre_test_terrain_v1" );
@@ -458,6 +460,15 @@ PerformTerrainDefinitionTests( void )
             d.maxPixelError = -1.0f;
             ASSERT_FALSE( d.Validate( problem ) );
 
+            d = MakeTerrainV2();
+            d.holeThreshold = 0.0f;
+            ASSERT_FALSE( d.Validate( problem ) );
+            ASSERT_TRUE( problem.HasSubstr( "hole threshold" ) >= 0 );
+            d.holeThreshold = 1.5f;
+            ASSERT_FALSE( d.Validate( problem ) );
+            d.holeThreshold = 1.0f;
+            ASSERT_TRUE( d.Validate( problem ) );
+
             // a page with holes outside the page grid
             d = MakeTerrainV2();
             d.pages[ 1 ].x = 2;
@@ -466,6 +477,46 @@ PerformTerrainDefinitionTests( void )
 
             d = MakeTerrainV2();
             ASSERT_TRUE( d.Validate( problem ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Terrain definition: the grass links of a layer and the grass maps survive serialisation, empty page entries included" )
+        try
+        {
+            TDefinition source = MakeTerrain();
+            TDefinition::SGrassLink link;
+            link.foliage = "level/grass.gupfoliage.json";
+            link.grassType = "GT_Meadow";
+            source.layers[ 0 ].grass.push_back( link );
+            TDefinition::SGrassMap map;
+            map.grass = link;
+            map.pages.push_back( "level.terrain_grass_0.png" );
+            map.pages.push_back( "layer:1" );
+            map.pages.push_back( CORE::CString() );
+            source.grassMaps.push_back( map );
+            CORE::CString problem;
+            ASSERT_TRUE( source.Validate( problem ) );
+
+            CORE::CDataNode document( "terrain", GUCEF_DATATYPE_OBJECT );
+            const CORE::CDataNodeSerializableSettings settings;
+            ASSERT_TRUE( source.Serialize( document, settings ) );
+            TDefinition back;
+            ASSERT_TRUE( back.Deserialize( document, settings ) );
+            ASSERT_TRUE( 1 == back.layers[ 0 ].grass.size() && link.foliage == back.layers[ 0 ].grass[ 0 ].foliage && link.grassType == back.layers[ 0 ].grass[ 0 ].grassType );
+            ASSERT_TRUE( back.layers[ 1 ].grass.empty() );
+            ASSERT_TRUE( 1 == back.grassMaps.size() && link.grassType == back.grassMaps[ 0 ].grass.grassType && link.foliage == back.grassMaps[ 0 ].grass.foliage );
+            ASSERT_TRUE( TDefinition::GrassModeWeight == back.grassMaps[ 0 ].mode );
+            ASSERT_TRUE( 3 == back.grassMaps[ 0 ].pages.size() && "layer:1" == back.grassMaps[ 0 ].pages[ 1 ] && back.grassMaps[ 0 ].pages[ 2 ].IsNULLOrEmpty() );
+            ASSERT_TRUE( "level.terrain_grass_0.png" == back.grassMaps[ 0 ].pages[ 0 ] );
+
+            // the copy and the clone keep them
+            CORE::CICloneable* clone = source.Clone();
+            ASSERT_TRUE( GUCEF_NULL != clone && 1 == static_cast< TDefinition* >( clone )->grassMaps.size() && 1 == static_cast< TDefinition* >( clone )->layers[ 0 ].grass.size() );
+            delete clone;
         }
         catch ( ... )
         {

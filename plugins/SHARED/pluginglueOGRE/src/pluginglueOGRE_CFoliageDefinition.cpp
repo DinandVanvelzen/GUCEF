@@ -30,6 +30,11 @@
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #ifndef GUCEF_VFS_CVFSGLOBAL_H
 #include "gucefVFS_CVfsGlobal.h"
 #define GUCEF_VFS_CVFSGLOBAL_H
@@ -61,6 +66,7 @@ namespace OGRE {
 const char* const CFoliageDefinition::FormatName = "gupfoliage";
 const UInt32 CFoliageDefinition::FormatVersion;
 const char* const CFoliageDefinition::FileExtension = "gupfoliage";
+const char* const CFoliageDefinition::DefaultCodec = "json";
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -69,8 +75,6 @@ const char* const CFoliageDefinition::FileExtension = "gupfoliage";
 //-------------------------------------------------------------------------*/
 
 namespace {
-
-const char* const DataStoreCodecType = "json";
 
 const char* const g_scalingNames[ FOLIAGESCALING_COUNT ] = { "uniform", "free", "lockXY", "lockXZ", "lockYZ" };
 
@@ -603,14 +607,27 @@ CFoliageDefinition::GetClassTypeName( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+CORE::CString
+CFoliageDefinition::GetCodecOfFileName( const CORE::CString& fileName )
+{GUCEF_TRACE;
+
+    const CORE::CString extension = CORE::ExtractFileExtention( fileName );
+    if ( extension.IsNULLOrEmpty() || extension.Equals( FileExtension, false ) )
+        return DefaultCodec;
+    return extension;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CFoliageDefinition::Load( const CORE::CString& vfsPath, CFoliageDefinition& out, CORE::CString& problem )
 {GUCEF_TRACE;
 
+    const CORE::CString codec = GetCodecOfFileName( vfsPath );
     CORE::CDataNode tree;
-    if ( !VFS::CVfsGlobal::Instance()->GetVfs().LoadFile( tree, vfsPath, DataStoreCodecType ) )
+    if ( !VFS::CVfsGlobal::Instance()->GetVfs().LoadFile( tree, vfsPath, codec ) )
     {
-        problem = "the file " + vfsPath + " cannot be read as " + DataStoreCodecType;
+        problem = "the file " + vfsPath + " cannot be read as " + codec;
         return false;
     }
     CFoliageDefinition parsed;

@@ -754,7 +754,7 @@ CGupTerrainSurface::createCpuSubPrograms( Ogre::RTShader::ProgramSet* programSet
     if ( m_holes )
     {
         ParameterPtr holes = psProgram->resolveParameter( Ogre::GCT_SAMPLER2D, "gupHoles", texUnit++ );
-        m_holeUniform = psProgram->resolveParameter( Ogre::GCT_FLOAT2, "gupHoleUV" );
+        m_holeUniform = psProgram->resolveParameter( Ogre::GCT_FLOAT3, "gupHoleUV" );
         psMain->getStage( FFP_PS_PRE_PROCESS + 1 ).callFunction( "GUP_terrainHoles", { In( holes ), In( uvPS ), In( m_holeUniform ) } );
     }
     if ( m_holesOnly )
@@ -1123,11 +1123,11 @@ CGupTerrainSurface::UpdateParams( void )
     const CTerrainDefinition::SPage* page = ( m_definition && m_page < m_definition->pages.size() ) ? &m_definition->pages[ m_page ] : GUCEF_NULL;
     if ( m_holeUniform )
     {
-        Ogre::Vector2 holeUV( 1.0f, 0.0f );
+        Ogre::Vector3 holeUV( 1.0f, 0.0f, m_definition ? (Ogre::Real) m_definition->holeThreshold : 0.5f );
         if ( m_definition && !m_definition->holesPerQuad )
         {
             const Ogre::Real q = (Ogre::Real) m_definition->pageQuads;
-            holeUV = Ogre::Vector2( q / ( q + 1.0f ), 0.5f / ( q + 1.0f ) );
+            holeUV = Ogre::Vector3( q / ( q + 1.0f ), 0.5f / ( q + 1.0f ), holeUV.z );
         }
         m_holeUniform->setGpuParameter( holeUV );
     }

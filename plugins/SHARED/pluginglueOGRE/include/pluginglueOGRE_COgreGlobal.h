@@ -130,6 +130,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP COgreGlobal
     CMaterialGraphLibrary* m_materialGraphLibrary;
     CLightProfileLibrary* m_lightProfileLibrary;
     CORE::CTaskManager::TTaskConsumerFactory* m_workQueueTaskConsumerFactory;
+    CORE::CTaskManager::TTaskConsumerFactory* m_grassCellTaskConsumerFactory;
 
     static COgreGlobal* g_instance;
     static MT::CMutex g_dataLock;

@@ -83,7 +83,7 @@ typedef enum EFoliageScaling TFoliageScaling;
 /**
  *  The placement rules of foliage and grass of an asset: how many instances of a mesh go where and how they look, the
  *  spawners that place them procedurally, and the wind that moves the vertices of the materials. Lengths are metres,
- *  angles degrees, densities instances per square metre. Stored as ".gupfoliage" (JSON, "format": "gupfoliage"). This
+ *  angles degrees, densities instances per square metre. Stored as ".gupfoliage.<codec>" ("format": "gupfoliage", the codec is the last extension; a name that ends in ".gupfoliage" is JSON). This
  *  class holds data only: the placing and the drawing are the business of the runtime.
  */
 class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CFoliageDefinition : public CORE::CIDataNodeSerializable
@@ -92,7 +92,8 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CFoliageDefinition : public CORE::CIDataN
 
     static const char* const FormatName;        /**< "gupfoliage" */
     static const UInt32 FormatVersion = 1;
-    static const char* const FileExtension;     /**< "gupfoliage" */
+    static const char* const FileExtension;     /**< "gupfoliage": the first of the two extensions, the codec is the second */
+    static const char* const DefaultCodec;      /**< "json": the codec of a file name that ends in the format extension */
 
     /** One placement rule for one mesh: a foliage type, or one variety of a grass type */
     struct GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP SType
@@ -178,7 +179,10 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CFoliageDefinition : public CORE::CIDataN
     static const char* ScalingToString( TFoliageScaling scaling );
     static bool StringToScaling( const CORE::CString& text, TFoliageScaling& scaling );
 
-    /** Reads a ".gupfoliage" file at a VFS path through the JSON codec and validates it; 'problem' says why not */
+    /** The data store codec of a file name: its last extension; "json" for a name that ends in ".gupfoliage" or has no extension */
+    static CORE::CString GetCodecOfFileName( const CORE::CString& fileName );
+
+    /** Reads a ".gupfoliage.<codec>" file at a VFS path through the data store codec of its last extension and validates it; 'problem' says why not */
     static bool Load( const CORE::CString& vfsPath, CFoliageDefinition& out, CORE::CString& problem );
 };
 

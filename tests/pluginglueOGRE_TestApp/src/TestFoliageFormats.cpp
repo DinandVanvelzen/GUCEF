@@ -51,6 +51,11 @@
 #define GUCEF_PLUGINGLUE_OGRE_CINSTANCEBATCHFILE_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CINSTANCEBATCHFILE_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_CGRASSSCATTER_H
+#include "pluginglueOGRE_CGrassScatter.h"
+#define GUCEF_PLUGINGLUE_OGRE_CGRASSSCATTER_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CGRASSSCATTER_H ? */
+
 #include "TestSupport.h"
 #include "TestFoliageFormats.h"
 
@@ -253,6 +258,57 @@ SameBatch( const TBatchFile::SBatch& a, const TBatchFile::SBatch& b )
 //      IMPLEMENTATION                                                     //
 //                                                                         //
 //-------------------------------------------------------------------------*/
+
+namespace {
+
+typedef PLUGINGLUE::OGRE::CGrassScatter TScatter;
+
+/** Flat ground at height 'user' (a Float32 pointer), normal up */
+bool
+FlatGround( void* user, Float32 /*x*/, Float32 /*z*/, Float32& height, Float32 normal[ 3 ] )
+{
+    height = *static_cast< Float32* >( user );
+    normal[ 0 ] = 0.0f; normal[ 1 ] = 1.0f; normal[ 2 ] = 0.0f;
+    return true;
+}
+
+/** A plane that rises 1 per metre along x: normal ( -sin 45, cos 45, 0 ) */
+bool
+SlopedGround( void* /*user*/, Float32 x, Float32 /*z*/, Float32& height, Float32 normal[ 3 ] )
+{
+    height = x;
+    normal[ 0 ] = -0.70710678f; normal[ 1 ] = 0.70710678f; normal[ 2 ] = 0.0f;
+    return true;
+}
+
+bool
+NoGround( void* /*user*/, Float32 /*x*/, Float32 /*z*/, Float32& /*height*/, Float32 /*normal*/[ 3 ] )
+{
+    return false;
+}
+
+Float32
+HalfWeight( void* /*user*/, Float32 /*x*/, Float32 /*z*/ )
+{
+    return 0.5f;
+}
+
+PLUGINGLUE::OGRE::CFoliageDefinition::SType
+MakeGrass( bool grid )
+{
+    PLUGINGLUE::OGRE::CFoliageDefinition::SType type;
+    type.name = "Blade";
+    type.densityPerSquareMetre = 1.0f;
+    type.useGrid = grid;
+    type.placementJitter = 0.0f;
+    type.scaleMin[ 0 ] = type.scaleMin[ 1 ] = type.scaleMin[ 2 ] = 1.0f;
+    type.scaleMax[ 0 ] = type.scaleMax[ 1 ] = type.scaleMax[ 2 ] = 1.0f;
+    return type;
+}
+
+}
+
+/*-------------------------------------------------------------------------*/
 
 void
 PerformFoliageFormatTests( void )
@@ -542,6 +598,118 @@ PerformFoliageFormatTests( void )
             ERRORHERE;
         }
     GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Grass scatter: density 1 per square metre on a grid without jitter gives the 16 centres of a 4 m cell; the same seed gives the same instances" )
+        try
+        {
+            Float32 ground = 2.0f;
+            PLUGINGLUE::OGRE::CInstanceBatchFile::SBatch batch;
+            ASSERT_TRUE( 16 == TScatter::ScatterCell( MakeGrass( true ), 7, 8.0f, -4.0f, 4.0f, GUCEF_NULL, GUCEF_NULL, &FlatGround, &ground, batch ) );
+            ASSERT_TRUE( 16 * PLUGINGLUE::OGRE::CInstanceBatchFile::FloatsPerInstance == batch.transforms.size() );
+            for ( UInt32 i=0; i<16; ++i )
+            {
+                const Float32* t = &batch.transforms[ i * 10 ];
+                ASSERT_TRUE( fabsf( t[ 0 ] - ( 8.5f + (Float32) ( i % 4 ) ) ) < 1.0e-4f && fabsf( t[ 2 ] - ( -3.5f + (Float32) ( i / 4 ) ) ) < 1.0e-4f );
+                ASSERT_TRUE( 2.0f == t[ 1 ] && 1.0f == t[ 6 ] && 1.0f == t[ 7 ] && 1.0f == t[ 9 ] );
+            }
+
+            // a weight of 0.5 thins the 256 candidates of a 16 m cell to about half, the same way for the same seed
+            PLUGINGLUE::OGRE::CInstanceBatchFile::SBatch a, b, c;
+            const UInt32 countA = TScatter::ScatterCell( MakeGrass( true ), 11, 0.0f, 0.0f, 16.0f, &HalfWeight, GUCEF_NULL, &FlatGround, &ground, a );
+            const UInt32 countB = TScatter::ScatterCell( MakeGrass( true ), 11, 0.0f, 0.0f, 16.0f, &HalfWeight, GUCEF_NULL, &FlatGround, &ground, b );
+            TScatter::ScatterCell( MakeGrass( true ), 12, 0.0f, 0.0f, 16.0f, &HalfWeight, GUCEF_NULL, &FlatGround, &ground, c );
+            ASSERT_TRUE( countA > 96 && countA < 160 );
+            ASSERT_TRUE( countA == countB && a.transforms == b.transforms );
+            ASSERT_TRUE( a.transforms != c.transforms );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Grass scatter: full jitter stays inside the cell, uniform scale is one factor in the range, random mode gives density times area instances" )
+        try
+        {
+            Float32 ground = 0.0f;
+            PLUGINGLUE::OGRE::CFoliageDefinition::SType type = MakeGrass( true );
+            type.placementJitter = 1.0f;
+            type.scaleMin[ 0 ] = 1.0f;
+            type.scaleMax[ 0 ] = 2.0f;
+            type.randomYaw = true;
+            PLUGINGLUE::OGRE::CInstanceBatchFile::SBatch batch;
+            ASSERT_TRUE( 100 == TScatter::ScatterCell( type, 3, -20.0f, 30.0f, 10.0f, GUCEF_NULL, GUCEF_NULL, &FlatGround, &ground, batch ) );
+            for ( UInt32 i=0; i<100; ++i )
+            {
+                const Float32* t = &batch.transforms[ i * 10 ];
+                ASSERT_TRUE( t[ 0 ] >= -20.0f && t[ 0 ] <= -10.0f && t[ 2 ] >= 30.0f && t[ 2 ] <= 40.0f );
+                ASSERT_TRUE( t[ 7 ] >= 1.0f && t[ 7 ] <= 2.0f && t[ 7 ] == t[ 8 ] && t[ 8 ] == t[ 9 ] );
+                ASSERT_TRUE( fabsf( t[ 3 ] * t[ 3 ] + t[ 4 ] * t[ 4 ] + t[ 5 ] * t[ 5 ] + t[ 6 ] * t[ 6 ] - 1.0f ) < 1.0e-5f && 0.0f == t[ 3 ] && 0.0f == t[ 5 ] );
+            }
+
+            // the Halton candidates: 20 x 20 m at 1 per square metre is 400 instances, all inside the cell
+            PLUGINGLUE::OGRE::CInstanceBatchFile::SBatch random;
+            ASSERT_TRUE( 400 == TScatter::ScatterCell( MakeGrass( false ), 5, 0.0f, 0.0f, 20.0f, GUCEF_NULL, GUCEF_NULL, &FlatGround, &ground, random ) );
+            for ( UInt32 i=0; i<400; ++i )
+                ASSERT_TRUE( random.transforms[ i * 10 ] >= 0.0f && random.transforms[ i * 10 ] < 20.0f && random.transforms[ i * 10 + 2 ] >= 0.0f && random.transforms[ i * 10 + 2 ] < 20.0f );
+
+            // a density of 0.5 per square metre in a 1 m cell: 0 or 1 instance by the draw, over many seeds close to one half
+            PLUGINGLUE::OGRE::CFoliageDefinition::SType sparse = MakeGrass( false );
+            sparse.densityPerSquareMetre = 0.5f;
+            UInt32 total = 0;
+            for ( UInt32 seed=0; seed<400; ++seed )
+            {
+                PLUGINGLUE::OGRE::CInstanceBatchFile::SBatch one;
+                total += TScatter::ScatterCell( sparse, seed, 0.0f, 0.0f, 1.0f, GUCEF_NULL, GUCEF_NULL, &FlatGround, &ground, one );
+            }
+            ASSERT_TRUE( total > 160 && total < 240 );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Grass scatter: align to the surface turns the up axis onto the normal, slope and ground limits leave instances out, the cell seed is stable" )
+        try
+        {
+            PLUGINGLUE::OGRE::CFoliageDefinition::SType type = MakeGrass( true );
+            type.alignToNormal = true;
+            PLUGINGLUE::OGRE::CInstanceBatchFile::SBatch batch;
+            ASSERT_TRUE( 4 == TScatter::ScatterCell( type, 1, 0.0f, 0.0f, 2.0f, GUCEF_NULL, GUCEF_NULL, &SlopedGround, GUCEF_NULL, batch ) );
+            for ( UInt32 i=0; i<4; ++i )
+            {
+                const Float32* t = &batch.transforms[ i * 10 ];
+                // the image of ( 0, 1, 0 ) under the quaternion ( x, y, z, w )
+                const Float32 up[ 3 ] = { 2.0f * ( t[ 3 ] * t[ 4 ] - t[ 5 ] * t[ 6 ] ), 1.0f - 2.0f * ( t[ 3 ] * t[ 3 ] + t[ 5 ] * t[ 5 ] ), 2.0f * ( t[ 4 ] * t[ 5 ] + t[ 3 ] * t[ 6 ] ) };
+                ASSERT_TRUE( fabsf( up[ 0 ] + 0.70710678f ) < 1.0e-5f && fabsf( up[ 1 ] - 0.70710678f ) < 1.0e-5f && fabsf( up[ 2 ] ) < 1.0e-5f );
+            }
+
+            // limited to 20 degrees of slope: the 45 degree plane has no instance; without ground there is none either
+            PLUGINGLUE::OGRE::CFoliageDefinition::SType flatOnly = MakeGrass( true );
+            flatOnly.groundSlopeMax = 20.0f;
+            PLUGINGLUE::OGRE::CInstanceBatchFile::SBatch none;
+            ASSERT_TRUE( 0 == TScatter::ScatterCell( flatOnly, 1, 0.0f, 0.0f, 2.0f, GUCEF_NULL, GUCEF_NULL, &SlopedGround, GUCEF_NULL, none ) );
+            ASSERT_TRUE( 0 == TScatter::ScatterCell( MakeGrass( true ), 1, 0.0f, 0.0f, 2.0f, GUCEF_NULL, GUCEF_NULL, &NoGround, GUCEF_NULL, none ) );
+            ASSERT_TRUE( none.transforms.empty() );
+
+            // a height window: the plane rises 1 per metre along x, instances above 1 m are left out: the two at x = 0.5 stay
+            PLUGINGLUE::OGRE::CFoliageDefinition::SType window = MakeGrass( true );
+            window.heightMin = 0.0f;
+            window.heightMax = 1.0f;
+            PLUGINGLUE::OGRE::CInstanceBatchFile::SBatch low;
+            ASSERT_TRUE( 2 == TScatter::ScatterCell( window, 1, 0.0f, 0.0f, 2.0f, GUCEF_NULL, GUCEF_NULL, &SlopedGround, GUCEF_NULL, low ) );
+
+            ASSERT_TRUE( 1772651675U == TScatter::CellSeed( "Landscape", "Grass", 1, 3, -2 ) );
+            ASSERT_TRUE( 2167611604U == TScatter::CellSeed( "Landscape", "Grass", 1, 4, -2 ) );
+            ASSERT_TRUE( TScatter::CellSeed( "Landscape", "Grass", 1, 3, -2 ) != TScatter::CellSeed( "Landscape", "Grass", 2, 3, -2 ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
 }
+
 
 /*-------------------------------------------------------------------------*/
