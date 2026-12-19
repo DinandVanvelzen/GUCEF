@@ -44,8 +44,10 @@
 #include "gucefVFS.h"
 #include "gucefMATH_CTMathConstants.h"
 #include "pluginglueOGRE_COgreRootSetup.h"
-#include "pluginglueOGRE_CLevelSequenceDefinition.h"
+#include "gucefSFX_CLevelSequenceDefinition.h"
 #include "pluginglueOGRE_CLevelSequencePlayer.h"
+#include "pluginglueOGRE_CMaterialParameterCollectionRegistry.h"
+#include "pluginglueOGRE_COgreGlobal.h"
 #include "pluginglueOGRE_CLevelSequenceCameraCutEventData.h"
 #include "pluginglueOGRE_CLevelSequenceEventData.h"
 #include "pluginglueOGRE_CLevelSequenceAudioEventData.h"
@@ -75,7 +77,7 @@ using namespace GUCEF;
 
 namespace {
 
-typedef PLUGINGLUE::OGRE::CLevelSequenceDefinition  TDefinition;
+typedef SFX::CLevelSequenceDefinition  TDefinition;
 typedef PLUGINGLUE::OGRE::CLevelSequencePlayer      TPlayer;
 
 const char* const MoverAnimation = "level/Flight/Mover";
@@ -231,6 +233,15 @@ MakeFull( void )
     sub.timeScale = 2.0f;
     sub.file = "level.shot.gupseq.json";
     d.subSequences.push_back( sub );
+    TDefinition::SMaterialTrack material;
+    material.material = "stone";
+    material.parameter = "Tint";
+    material.component = 2;
+    material.keys.push_back( MakeKey( 0.5f, 0.25f, 2, 0.1f, 0.2f ) );
+    d.materials.push_back( material );
+    material.material.Clear();
+    material.collection = "world.gupmpc";
+    d.materials.push_back( material );
     return d;
 }
 
@@ -259,6 +270,12 @@ Same( const TDefinition& a, const TDefinition& b )
          a.loopCount != b.loopCount || !Near( a.playRate, b.playRate ) || !Near( a.startTime, b.startTime ) || a.randomStartTime != b.randomStartTime ||
          a.restoreState != b.restoreState || a.disableCameraCuts != b.disableCameraCuts || a.pauseAtEnd != b.pauseAtEnd || a.animations != b.animations )
         return false;
+    if ( a.materials.size() != b.materials.size() )
+        return false;
+    for ( size_t i=0; i<a.materials.size(); ++i )
+        if ( a.materials[ i ].material != b.materials[ i ].material || a.materials[ i ].collection != b.materials[ i ].collection || a.materials[ i ].parameter != b.materials[ i ].parameter ||
+             a.materials[ i ].component != b.materials[ i ].component || !SameKeys( a.materials[ i ].keys, b.materials[ i ].keys ) )
+            return false;
     if ( a.cameraCuts.size() != b.cameraCuts.size() || a.properties.size() != b.properties.size() || a.events.size() != b.events.size() ||
          a.audio.size() != b.audio.size() || a.clips.size() != b.clips.size() || a.subSequences.size() != b.subSequences.size() )
         return false;
@@ -763,10 +780,25 @@ TestPlayer( void )
         CSequenceScene scene;
         TDefinition flight = MakeFlight();
         flight.restoreState = true;
+        // a parameter collection moves too, the parameter of a single material does not
+        PLUGINGLUE::OGRE::CMaterialParameterCollectionRegistry& collections = PLUGINGLUE::OGRE::COgreGlobal::Instance()->GetMaterialParameterCollectionRegistry();
+        collections.SetScalar( "sequencetest.gupmpc", "Level", 3.0f );
+        TDefinition::SMaterialTrack track;
+        track.collection = "sequencetest.gupmpc";
+        track.parameter = "Level";
+        track.keys.push_back( MakeKey( 0.0f, 0.0f, 1 ) );
+        track.keys.push_back( MakeKey( 2.0f, 8.0f, 1 ) );
+        flight.materials.push_back( track );
+        track.collection.Clear();
+        track.material = "stone";
+        flight.materials.push_back( track );
         TPlayer player;
         ASSERT_TRUE( player.Bind( *scene.sceneManager, flight, "" ) );
+        ASSERT_TRUE( 1 == player.GetUnresolvedNames().size() && player.GetUnresolvedNames()[ 0 ].HasSubstr( "stone" ) >= 0 );
         ASSERT_TRUE( player.Play() );
         ASSERT_TRUE( player.Update( 0.5f ) );
+        Float32 level[ 4 ] = { 0.0f, 0.0f, 0.0f, 0.0f };
+        ASSERT_TRUE( collections.GetValue( "sequencetest.gupmpc", "Level", level ) && Near( level[ 0 ], 2.0f ) );
         scene.sceneManager->_applySceneAnimations();
         ASSERT_TRUE( Near( scene.mover->getPosition().x, 3.5f ) );
         ASSERT_FALSE( scene.light->getVisible() );
@@ -777,6 +809,7 @@ TestPlayer( void )
         ASSERT_TRUE( scene.light->getVisible() );
         ASSERT_TRUE( Near( scene.light->getPowerScale(), 3.0f ) );
         ASSERT_TRUE( Near( scene.cameraA->getFOVy().valueRadians(), 0.5f ) );
+        ASSERT_TRUE( collections.GetValue( "sequencetest.gupmpc", "Level", level ) && Near( level[ 0 ], 3.0f ) );
         ASSERT_FALSE( scene.GetState()->getEnabled() );
         // the scene manager no longer moves it
         scene.sceneManager->_applySceneAnimations();
@@ -885,13 +918,12 @@ PerformLevelSequencePlayerTests( void )
 
     TestDefinition();
 
-    // the player needs scene managers, not a render system
-    PLUGINGLUE::OGRE::COgreRootSetup setup;
+    // the player needs scene managers, not a render system, and the parameter collections of the support library
     bool ready = false;
     GUCEF_TESTFW_TESTCASE( "LevelSequencePlayer: an Ogre Root without a render system for the scenes of the player" )
     try
     {
-        ready = setup.CreateRoot();
+        ready = PLUGINGLUE::OGRE::COgreGlobal::Instance()->GetRootSetup().CreateRoot();
         ASSERT_TRUE( ready );
     }
     catch( ... )
@@ -905,11 +937,11 @@ PerformLevelSequencePlayerTests( void )
 
     try
     {
-        setup.DestroyRoot();
+        PLUGINGLUE::OGRE::COgreGlobal::Deinstance();
     }
     catch( ... )
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "LevelSequencePlayer tests: the destruction of the Ogre Root threw" );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "LevelSequencePlayer tests: the destruction of the support library threw" );
     }
 }
 

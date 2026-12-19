@@ -768,6 +768,51 @@ TestSpriteSheetRenderer( void )
             ERRORHERE;
         }
     GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "ParticleFX plugin: the sprite sheet renderer plays a row per particle, a frame curve, passes over the life and a start phase" )
+        try
+        {
+            CParticleFxFixture fixture;
+            ASSERT_TRUE( fixture.Create( "gucef_sprite_sheet", 100 ) );
+            TSheet* sheet = dynamic_cast< TSheet* >( fixture.GetSystem()->getRenderer() );
+            ASSERT_TRUE( GUCEF_NULL != sheet );
+            if ( GUCEF_NULL == sheet )
+                throw std::exception();
+            sheet->setParameter( "stacks", "4" );
+            sheet->setParameter( "slices", "8" );
+            ASSERT_TRUE( sheet->setParameter( "random_row", "true" ) && "true" == sheet->getParameter( "random_row" ) );
+            fixture.Step( 60 );
+            Ogre::RenderableArray renderables;
+            ASSERT_TRUE( fixture.UpdateRenderQueue( renderables ) );
+            Ogre::list< Ogre::Particle* >::type particles;
+            fixture.GetParticles( particles );
+            const GUCEF::vector< Ogre::uint32 > frames = sheet->GetFrames();
+            ASSERT_TRUE( particles.size() > 10 && particles.size() == frames.size() );
+            Ogre::uint32 rows = 0;
+            size_t index = 0;
+            for ( Ogre::list< Ogre::Particle* >::type::iterator i = particles.begin(); i != particles.end() && index < frames.size(); ++i, ++index )
+            {
+                const float age = 1.0f - (*i)->mTimeToLive / (*i)->mTotalTimeToLive;
+                ASSERT_TRUE( frames[ index ] % 8 == (Ogre::uint32) ( age * 8.0f ) );
+                rows |= 1u << ( frames[ index ] / 8 );
+            }
+            ASSERT_TRUE( 0 != ( rows & ( rows - 1 ) ) && rows < 16 );
+
+            // the values between the parameters and the cells
+            const GUCEF::PLUGINGLUE::OGRENEXT::CSpriteSheetAnimation& animation = sheet->GetAnimation();
+            sheet->setParameter( "random_row", "false" );
+            ASSERT_TRUE( sheet->setParameter( "cycles", "2" ) && 0 == animation.GetCell( 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1, 8 ) && 4 == animation.GetCell( 0.25f, 1.0f, 0.0f, 0.0f, 0.0f, 1, 8 ) && 4 == animation.GetCell( 0.75f, 1.0f, 0.0f, 0.0f, 0.0f, 1, 8 ) );
+            sheet->setParameter( "cycles", "1" );
+            ASSERT_TRUE( sheet->setParameter( "frame_curve", "0 1 1 1 0 0.5" ) );
+            ASSERT_TRUE( 7 == animation.GetCell( 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1, 8 ) && 3 == animation.GetCell( 0.6f, 1.0f, 0.0f, 0.0f, 0.0f, 1, 8 ) && 5 == animation.GetCell( 0.6f, 1.0f, 0.0f, 0.0f, 1.0f, 1, 8 ) );
+            sheet->setParameter( "frame_curve", "" );
+            ASSERT_TRUE( sheet->setParameter( "start_phase", "0.25 0.5" ) && 2 == animation.GetCell( 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1, 8 ) && 4 == animation.GetCell( 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 1, 8 ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
 }
 
 /*-------------------------------------------------------------------------*/

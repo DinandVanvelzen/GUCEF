@@ -1,0 +1,43 @@
+//	The colour of the vertices of a mesh times the base colour and the opacity of the PBS, as the Unlit of OgreNext multiplies its colour. The
+//	values are linear. COgreNextHlmsPbs sets gucef_vertex_colour for a mesh with vertex colours whose material has no graph that reads them or
+//	makes the surface, in shadow maps only for a material with an alpha test.
+@property( gucef_vertex_colour )
+	@property( !gucef_graph )
+		@property( syntax == hlsl )
+			@piece( GucefVertexColour_vs_attributes )float4 colour : COLOR0;@end
+		@end
+		@property( syntax == metal )
+			@piece( GucefVertexColour_vs_attributes )float4 colour [[attribute(VES_DIFFUSE)]];@end
+		@end
+		@property( syntax != hlsl && syntax != metal )
+			@piece( GucefVertexColour_vs_attributes )vulkan_layout( OGRE_DIFFUSE ) in vec4 colour;@end
+		@end
+	@end
+	@property( syntax == hlsl || syntax == metal )
+		@piece( GucefVertexColourInput )input.colour@end
+	@else
+		@piece( GucefVertexColourInput )colour@end
+	@end
+	@piece( GucefVertexColour_VStoPS )
+		INTERPOLANT( float4 gucefVertexColour, @counter(texcoord) );
+	@end
+	@piece( GucefVertexColour_vs_posExecution )
+		outVs.gucefVertexColour = @insertpiece( GucefVertexColourInput );
+	@end
+	@piece( custom_ps_posSampleDiffuse )
+		pixelData.diffuse *= midf4_c( inPs.gucefVertexColour );
+	@end
+@end
+
+// the hooks of a shader without the other additions, see GucefHooks_piece_all.any
+@property( gucef_vertex_colour && !( gucef_extension || gucef_pass_features ) )
+	@piece( custom_vs_attributes )
+		@insertpiece( GucefVertexColour_vs_attributes )
+	@end
+	@piece( custom_VStoPS )
+		@insertpiece( GucefVertexColour_VStoPS )
+	@end
+	@piece( custom_vs_posExecution )
+		@insertpiece( GucefVertexColour_vs_posExecution )
+	@end
+@end

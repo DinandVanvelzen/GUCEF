@@ -314,6 +314,8 @@ class CImGuiScene
     {
         ImGui::SetCurrentContext( m_context );
         ImGui::UnregisterUserTexture( texture );
+        // the platform list is rebuilt by the next frame, until then it would name the deleted texture
+        ImGui::GetPlatformIO().Textures.find_erase( texture );
         IM_DELETE( texture );
     }
 
@@ -545,6 +547,7 @@ TestRendererCases( const char* rendererName, const char* renderSystemPlugin, EWi
             // no GUI pass is current here: there is nothing to begin drawing in
             ASSERT_FALSE( renderer.Render( noContext, *drawData ) );
             ASSERT_TRUE( renderer.GetLastRenderFailed() );
+            scene.Shutdown();
             rig.TearDown();
         }
         catch ( ... )
@@ -618,6 +621,7 @@ TestRendererCases( const char* rendererName, const char* renderSystemPlugin, EWi
             ASSERT_TRUE( PixelIs( pixels, 47, 5, 0, 128, 128, 3 ) );
             ASSERT_TRUE( PixelIs( pixels, 52, 5, 0, 128, 0, 3 ) );
             ASSERT_TRUE( PixelIs( pixels, 5, 20, 0, 0, 0 ) );
+            scene.Shutdown();
             rig.TearDown();
         }
         catch ( ... )
@@ -646,6 +650,7 @@ TestRendererCases( const char* rendererName, const char* renderSystemPlugin, EWi
             ASSERT_TRUE( PixelIs( pixels, 15, 10, 0, 0, 0 ) );
             ASSERT_TRUE( PixelIs( pixels, 10, 15, 0, 0, 0 ) );
             ASSERT_TRUE( PixelIs( pixels, 20, 20, 0, 0, 0 ) );
+            scene.Shutdown();
             rig.TearDown();
         }
         catch ( ... )
@@ -710,6 +715,7 @@ TestRendererCases( const char* rendererName, const char* renderSystemPlugin, EWi
             ASSERT_TRUE( 1 == renderer.GetTexturesDestroyed() && ImTextureStatus_Destroyed == texture->Status && ImTextureID_Invalid == texture->TexID );
             ASSERT_TRUE( existing - 1 == renderer.GetTextureCount() );
             scene.DropTexture( texture );
+            scene.Shutdown();
             rig.TearDown();
         }
         catch ( ... )
@@ -805,6 +811,7 @@ TestRendererCases( const char* rendererName, const char* renderSystemPlugin, EWi
             ASSERT_FALSE( renderer.IsIndexBuffer16Bit() );
             ASSERT_TRUE( PixelIs( pixels, 5, 5, 255, 0, 0 ) && PixelIs( pixels, 25, 25, 0, 0, 255 ) && PixelIs( pixels, 60, 44, 0, 255, 0 ) );
             ASSERT_TRUE( 0 == rig.m_overlay.renderFailures );
+            scene.Shutdown();
             rig.TearDown();
         }
         catch ( ... )
@@ -853,6 +860,8 @@ TestRendererCases( const char* rendererName, const char* renderSystemPlugin, EWi
             ASSERT_TRUE( growCount == renderer.GetBufferGrowCount() );
             ASSERT_TRUE( psoCount == renderer.GetMaterial().GetNumPipelineStateObjects() );
             ASSERT_TRUE( 0 == rig.m_overlay.renderFailures );
+            sceneA.Shutdown();
+            sceneB.Shutdown();
             rig.TearDown();
         }
         catch ( ... )
@@ -891,6 +900,7 @@ TestRendererCases( const char* rendererName, const char* renderSystemPlugin, EWi
             ASSERT_TRUE( rig.Capture( drawData, pixels ) );
             ASSERT_TRUE( ImTextureStatus_Destroyed == texture->Status );
             scene.DropTexture( texture );
+            scene.Shutdown();
             rig.TearDown();
         }
         catch ( ... )

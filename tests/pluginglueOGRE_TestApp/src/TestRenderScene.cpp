@@ -140,7 +140,7 @@ GetNoRenderReason( void )
 /*-------------------------------------------------------------------------*/
 
 bool
-SetUpRenderOgre( void )
+SetUpRenderOgre( const CORE::CString& shaderCachePath, bool programCache )
 {GUCEF_TRACE;
 
     if ( 1 != PLUGINGLUE::OGRE::GUCEFPlugin_Load( 0, GUCEF_NULL ) )
@@ -152,12 +152,26 @@ SetUpRenderOgre( void )
     AddPluginEntry( *group, "OgreRenderSystem_GL3Plus" );
     AddPluginEntry( *group, "OgrePlugin_GucefVFS" );
     AddPluginEntry( *group, "OgreCodec_GucefIMAGE" );
-    CORE::CCoreGlobal::Instance()->GetPluginControl().LoadConfig( config );
+    CORE::CPluginControl& pluginControl = CORE::CCoreGlobal::Instance()->GetPluginControl();
+    pluginControl.LoadConfig( config );
+
+    // the pictures of the tests are PNG files, which gucefIMAGE itself only writes
+    CORE::CPluginMetaData imagePlugin;
+    imagePlugin.SetPluginType( "GucefImageCodecPlugin" );
+    imagePlugin.SetFullModulePath( "$MODULEDIR$" );
+    imagePlugin.SetModuleFilename( "imgpluginFreeImage" );
+    imagePlugin.SetAltModuleFilename( "imgpluginFreeImage_d" );
+    imagePlugin.SetAllLinkBackModules( "gucefCORE,gucefIMAGE" );
+    if ( !pluginControl.AddPluginMetaData( imagePlugin, OgrePluginGroup, true, true ) )
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "The render tests have no codec that reads PNG" );
 
     PLUGINGLUE::OGRE::COgreRootSetup& setup = PLUGINGLUE::OGRE::COgreGlobal::Instance()->GetRootSetup();
     CORE::CString::StringVector renderSystems;
     renderSystems.push_back( "OpenGL 3+ Rendering Subsystem" );
     setup.SetRenderSystems( renderSystems );
+    if ( !shaderCachePath.IsNULLOrEmpty() )
+        setup.SetShaderCachePath( shaderCachePath );
+    setup.SetProgramCacheEnabled( programCache );
     if ( !setup.CreateRoot() || !setup.InitialiseRoot() )
         return false;
     Ogre::NameValuePairList params;

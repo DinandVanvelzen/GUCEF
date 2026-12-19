@@ -1,0 +1,274 @@
+//	The pixel shader of the material graphs, see GucefGraph_piece_all.any. The text of the graph is GucefGraph_ps_code: it declares the
+//	surface as variables whose names start with gucefSurface. They take the place of the textures and values of the material in the stock
+//	pieces; what follows the surface (decals, lights, environment) is the stock HLMS.
+@property( gucef_graph_layers )
+	// what the text of a layer sets (CMaterialGraphPieceWriter::WriteLayer): the normal is in the space of the tangents, the height
+	// from 0 to 1 is for the blending with the other layers
+	@piece( GucefGraph_ps_functions )
+		struct GucefLayerSurface
+		{
+			float3 baseColor;
+			float metallic;
+			float3 emissive;
+			float specular;
+			float3 normal;
+			float roughness;
+			float occlusion;
+			float height;
+		};
+	@end
+@end
+
+@property( gucef_graph_ps )
+	@piece( GucefGraph_ps_evaluate )
+		@property( gucef_graph_ps_position )
+			@property( hlms_shadowcaster )
+				float3 gucefWorldPos = inPs.gucefWorldPos;
+			@else
+				float3 gucefWorldPos = float3( dot( passBuf.gucefGraphInvView0, float4( inPs.pos, 1.0 ) ),
+											   dot( passBuf.gucefGraphInvView1, float4( inPs.pos, 1.0 ) ),
+											   dot( passBuf.gucefGraphInvView2, float4( inPs.pos, 1.0 ) ) );
+			@end
+		@end
+		@property( gucef_graph_ps_position_no_offset )
+			float3 gucefWorldPosNoOffset = inPs.gucefWorldPosNoOffset;
+		@end
+
+		float gucefFaceSign = 1.0;
+		@property( two_sided_lighting && !hlms_shadowcaster )
+			gucefFaceSign = 1.0 @insertpiece( two_sided_flip_normal );
+		@end
+
+		@property( gucef_graph_ps_normal )
+			@property( hlms_shadowcaster )
+				// shadow maps are drawn without normals: that of the triangle
+				float3 gucefNormal = GucefGraphNormalize( cross( OGRE_ddx( gucefWorldPos ), OGRE_ddy( gucefWorldPos ) ) );
+				gucefNormal *= dot( gucefNormal, passBuf.gucefGraphCamera.xyz - gucefWorldPos ) < 0.0 ? -1.0 : 1.0;
+			@else
+				float3 gucefViewNormal = float3( inPs.normal );
+				float3 gucefNormal = GucefGraphNormalize( float3( dot( passBuf.gucefGraphInvView0.xyz, gucefViewNormal ),
+																  dot( passBuf.gucefGraphInvView1.xyz, gucefViewNormal ),
+																  dot( passBuf.gucefGraphInvView2.xyz, gucefViewNormal ) ) ) * gucefFaceSign;
+			@end
+		@end
+		@property( gucef_graph_ps_tangent )
+			float gucefReflection = 1.0;
+			@property( normal_map && !hlms_shadowcaster )
+				float3 gucefViewTangent = float3( inPs.tangent );
+				float3 gucefTangent = GucefGraphNormalize( float3( dot( passBuf.gucefGraphInvView0.xyz, gucefViewTangent ),
+																   dot( passBuf.gucefGraphInvView1.xyz, gucefViewTangent ),
+																   dot( passBuf.gucefGraphInvView2.xyz, gucefViewTangent ) ) );
+				@property( hlms_qtangent || hlms_tangent4 )
+					gucefReflection = inPs.biNormalReflection;
+				@end
+			@else
+				// a mesh without tangents: any direction in the surface
+				float3 gucefTangent = abs( gucefNormal.x ) < 0.9 ? float3( 1.0, 0.0, 0.0 ) : float3( 0.0, 1.0, 0.0 );
+				gucefTangent = GucefGraphNormalize( gucefTangent - gucefNormal * dot( gucefNormal, gucefTangent ) );
+			@end
+			float3 gucefBitangent = cross( gucefNormal, gucefTangent ) * gucefReflection;
+		@end
+		@property( gucef_graph_ps_colour )
+			@property( hlms_colour )
+				float4 gucefColour = inPs.gucefColour;
+			@else
+				float4 gucefColour = float4( 1.0, 1.0, 1.0, 1.0 );
+			@end
+		@end
+		@property( gucef_graph_ps_object )
+			float3 gucefObjectX = inPs.gucefObjectX;
+			float3 gucefObjectY = inPs.gucefObjectY;
+			float3 gucefObjectZ = inPs.gucefObjectZ;
+			float3 gucefObjectPos = inPs.gucefObjectPos;
+		@end
+		@foreach( 8, n )
+			@property( gucef_graph_ps_uv@n )
+				@property( gucef_graph_custom_uv@n )
+					float2 gucefUv@n = inPs.gucefCustomUv@n;
+				@end
+				@property( !gucef_graph_custom_uv@n && hlms_uv_count > @n )
+					float2 gucefUv@n = inPs.uv@n.xy;
+				@end
+				@property( !gucef_graph_custom_uv@n && hlms_uv_count <= @n )
+					float2 gucefUv@n = float2( 0.0, 0.0 );
+				@end
+			@end
+		@end
+		@property( gucef_graph_ps_screen )
+			// the centre of the pixel, from the lower left corner of the viewport
+			float2 gucefPixelPos = gl_FragCoord.xy - passBuf.gucefGraphViewport.zw;
+			gucefPixelPos.y = passBuf.gucefGraphSun.w > 0.5 ? gucefPixelPos.y : passBuf.gucefGraphViewport.y - gucefPixelPos.y;
+		@end
+		@property( gucef_graph_ps_parameters )
+			uint gucefParameterOffset = uint( material.userValue[0].x );
+			@property( gucef_object_data )
+				gucefParameterOffset = GucefObjectData1.z > 0.0 ? uint( GucefObjectData1.z ) : gucefParameterOffset;
+			@end
+		@end
+		@insertpiece( GucefGraph_bounds )
+		@insertpiece( GucefGraph_ps_code )
+	@end
+
+	@property( gucef_graph_cube )
+		// the slot of the environment has a cube of the graph
+		@undefpiece( CubemapGlobal )
+		@piece( CubemapGlobal )@end
+	@end
+
+	@undefpiece( LoadDetailWeights )
+	@piece( LoadDetailWeights )@end
+	@undefpiece( SampleDetailMaps )
+	@piece( SampleDetailMaps )@end
+	@undefpiece( SampleAndApplyDetailNormalMaps )
+	@piece( SampleAndApplyDetailNormalMaps )@end
+
+	@undefpiece( SampleDiffuseMap )
+	@property( hlms_shadowcaster )
+		@piece( SampleDiffuseMap )
+			@insertpiece( GucefGraph_ps_evaluate )
+			if( gucefSurfaceOpacityMask < gucefSurfaceMaskClip )
+				discard;
+		@end
+	@else
+		@piece( GucefGraph_ps_posMaterialLoad )
+			@insertpiece( GucefGraph_ps_evaluate )
+			@property( alpha_test )
+				if( gucefSurfaceOpacityMask < gucefSurfaceMaskClip )
+					discard;
+			@end
+		@end
+
+		// the colour is divided by pi, as that of the material is
+		@piece( SampleDiffuseMap )
+			pixelData.diffuse = midf4_c( gucefSurfaceBaseColor * 0.318309886, gucefSurfaceOpacity );
+			@property( transparent_mode || hlms_screen_space_refractions )
+				pixelData.diffuse.xyz *= pixelData.diffuse.w * pixelData.diffuse.w;
+			@end
+		@end
+
+		// a specular value of 0.5 reflects 4 %
+		@undefpiece( SampleSpecularMap )
+		@piece( SampleSpecularMap )
+			@property( hlms_prepass && !alpha_test )
+				pixelData.diffuse = midf4_c( gucefSurfaceBaseColor * 0.318309886, gucefSurfaceOpacity );
+			@end
+			pixelData.specular.xyz = midf3_c( material.kS.xyz );
+			@property( gucef_shading_model == 5 )
+				// hair is a dielectric with the index of refraction 1.55, its output 'metallic' is the scatter
+				pixelData.F0 = make_float_fresnel( 0.04652 );
+			@else
+				midf gucefMetallic = midf_c( saturate( gucefSurfaceMetallic ) );
+				pixelData.F0 = lerp( make_float_fresnel( gucefSurfaceSpecular * 0.08 ), pixelData.diffuse.xyz * _h( 3.14159265 ), gucefMetallic );
+				pixelData.diffuse.xyz = pixelData.diffuse.xyz - pixelData.diffuse.xyz * gucefMetallic;
+			@end
+			@property( transparent_mode || hlms_screen_space_refractions )
+				pixelData.F0 *= pixelData.diffuse.w;
+			@end
+		@end
+
+		@property( clear_coat )
+			@undefpiece( LoadClearCoat )
+			@piece( LoadClearCoat )
+				pixelData.clearCoat = midf_c( saturate( gucefSurfaceClearCoat ) );
+				pixelData.clearCoatPerceptualRoughness = midf_c( saturate( gucefSurfaceClearCoatRoughness ) );
+				@property( perceptual_roughness )
+					pixelData.clearCoatRoughness = max( pixelData.clearCoatPerceptualRoughness * pixelData.clearCoatPerceptualRoughness, _h( 0.001 ) );
+				@else
+					pixelData.clearCoatRoughness = max( pixelData.clearCoatPerceptualRoughness, _h( 0.001 ) );
+				@end
+			@end
+		@end
+
+		@undefpiece( SampleRoughnessMap )
+		@piece( SampleRoughnessMap )
+			pixelData.perceptualRoughness = midf_c( saturate( gucefSurfaceRoughness ) );
+			@property( clear_coat )
+				// the base layer is at least as rough as the clear coat, as in the stock piece
+				pixelData.perceptualRoughness = lerp( pixelData.perceptualRoughness,
+													  max( pixelData.perceptualRoughness, pixelData.clearCoatPerceptualRoughness ),
+													  pixelData.clearCoat );
+			@end
+			@property( perceptual_roughness )
+				pixelData.roughness = max( pixelData.perceptualRoughness * pixelData.perceptualRoughness, _h( 0.001 ) );
+			@else
+				pixelData.roughness = max( pixelData.perceptualRoughness, _h( 0.001 ) );
+			@end
+		@end
+
+		// the stock text without its normal map: with tangents the normal goes through the matrix TBN behind the decals
+		@undefpiece( LoadNormalData )
+		@piece( LoadNormalData )
+			@property( normal_map )
+				midf3 vTangent = normalize( inPs.tangent );
+				@property( hlms_qtangent || hlms_tangent4 )
+					midf3 vBinormal = normalize( cross( pixelData.geomNormal, vTangent ) * inPs.biNormalReflection );
+				@else
+					midf3 vBinormal = normalize( cross( pixelData.geomNormal, vTangent ) );
+				@end
+				midf3x3 TBN = buildMidf3x3( vTangent, vBinormal, pixelData.geomNormal );
+				pixelData.normal = midf3_c( 0.0, 0.0, 1.0 );
+			@end
+			@property( gucef_graph_normal_tangent && normal_map )
+				pixelData.normal = midf3_c( gucefSurfaceNormal );
+			@end
+			@property( gucef_graph_normal_world )
+				float3 gucefNormalWS = GucefGraphNormalize( gucefSurfaceNormal );
+				midf3 gucefNormalVS = midf3_c( dot( passBuf.gucefGraphView0.xyz, gucefNormalWS ),
+											   dot( passBuf.gucefGraphView1.xyz, gucefNormalWS ),
+											   dot( passBuf.gucefGraphView2.xyz, gucefNormalWS ) ) * midf_c( gucefFaceSign );
+				@property( normal_map )
+					pixelData.normal = midf3_c( GucefGraphSolve( float3( vTangent ), float3( vBinormal ), float3( pixelData.geomNormal ), float3( gucefNormalVS ) ) );
+				@else
+					pixelData.normal = gucefNormalVS;
+				@end
+			@end
+		@end
+
+		@undefpiece( DoEmissiveLight )
+		@piece( DoEmissiveLight )
+			finalColour += midf3_c( gucefSurfaceEmissive );
+		@end
+
+		@property( gucef_graph_unlit )
+			// what the lights gave is not used, so the compiler leaves them out
+			@undefpiece( applyRefractions )
+			@piece( applyRefractions )
+				finalColour = midf3_c( gucefSurfaceEmissive );
+			@end
+		@end
+	@end
+
+	@property( gucef_graph_refraction && !hlms_shadowcaster && !hlms_prepass )
+		// the opaque scene behind the surface along the ray that the surface refracts, followed to the depth of the scene behind the pixel
+		@piece( GucefGraph_ps_posExecution )
+			{
+				float3 gucefRefractFrom = float3( inPs.pos );
+				float2 gucefRefractUv = float2( gucefPixelPos.x, passBuf.gucefGraphViewport.y - gucefPixelPos.y ) / passBuf.gucefGraphViewport.xy;
+				float gucefRefractDepth = @insertpiece( GucefScene_depthBegin )gucefRefractUv @insertpiece( GucefScene_depthEnd );
+				if( gucefSurfaceRefraction > 1.0 )
+				{
+					float3 incident = normalize( gucefRefractFrom );
+					float3 faced = float3( pixelData.normal );
+					faced = dot( faced, incident ) < 0.0 ? faced : -faced;
+					float eta = 1.0 / gucefSurfaceRefraction;
+					float cosine = dot( faced, incident );
+					float3 refracted = incident * eta - faced * ( eta * cosine + sqrt( max( 1.0 - eta * eta * ( 1.0 - cosine * cosine ), 0.0 ) ) );
+					float along = ( gucefRefractDepth + gucefRefractFrom.z ) / max( -refracted.z, 1.0e-4 );
+					if( refracted.z < -1.0e-4 && along > 0.0 )
+					{
+						// the step in the picture: the clip position of the pixel is known, that of the point behind it follows from the projection
+						@property( gucef_screen_depth )
+							float3 to = gucefRefractFrom + refracted * along;
+							gucefRefractUv = ( float2( passBuf.gucefScreenProj.x * to.x, -passBuf.gucefScreenProj.y * to.y ) / -to.z + float2( -passBuf.gucefScreenProj.z, passBuf.gucefScreenProj.w ) ) * 0.5 + 0.5;
+						@end
+					}
+				}
+				float3 gucefBehind = ( @insertpiece( GucefScene_colourBegin )gucefRefractUv @insertpiece( GucefScene_colourEnd ) ).xyz;
+				@property( !hw_gamma_write )
+					gucefBehind = sqrt( gucefBehind );
+				@end
+				outPs_colour0 = midf4_c( lerp( gucefBehind, float3( outPs_colour0.xyz ), float( gucefSurfaceOpacity ) ), 1.0 );
+			}
+		@end
+	@end
+@end

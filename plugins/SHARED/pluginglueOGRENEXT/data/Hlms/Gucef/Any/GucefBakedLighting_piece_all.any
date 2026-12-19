@@ -1,0 +1,154 @@
+//	The baked lighting of a scene (COgreNextBakedLighting of pluginglueOGRENEXT): lightmaps and the shadow masks of mixed directional lights.
+//	The place of an object in the pages is in its record (GucefObjectData_piece_all.any). The formulas are those of GucefBakedLighting.glsl of
+//	pluginglueOGRE for linear pages.
+//
+//		gucef_baked_light			the passes of a scene with baked light. Shadow maps have none
+//		gucef_baked_light_map		there are lightmaps, the irradiance over pi
+//		gucef_baked_direction_map	there are pages with the dominant direction and the balance to it
+//		gucef_baked_shadow_map		there are pages with the visibility of a light per channel
+//
+//	GucefOcclusion_piece_ps.any inserts GucefBaked_ambient, GucefLightVisibility_piece_all.any the visibility of the lights.
+@property( gucef_baked_light )
+	@piece( GucefBaked_passBuffer )
+		float4 gucefBakedBasis0;		// the rows of the turn from the world into the frame of the bake
+		float4 gucefBakedBasis1;
+		float4 gucefBakedBasis2;
+		float4 gucefBakedIntensity;
+		float4 gucefBakedChannels0;		// the mask channel of the directional lights 0 to 3 of the pass, -1 for none
+		float4 gucefBakedChannels1;		// of the lights 4 to 7
+	@end
+@end
+
+@property( gucef_baked_light && !hlms_shadowcaster )
+	@piece( GucefBaked_ps_uniformDeclaration )
+	@property( gucef_baked_light_map )
+		@property( syntax == glsl || syntax == glsles || syntax == glslvk )
+			vulkan_layout( ogre_t@value(gucefBakedLight) ) uniform texture2DArray gucefBakedLight;
+			vulkan( layout( ogre_s@value(gucefBakedLight) ) uniform sampler gucefBakedLightSampler );
+		@end
+		@property( syntax == hlsl )
+			Texture2DArray gucefBakedLight			: register(t@value(gucefBakedLight));
+			SamplerState gucefBakedLightSampler		: register(s@value(gucefBakedLight));
+		@end
+		@property( syntax == metal )
+			, texture2d_array<float> gucefBakedLight	[[texture(@value(gucefBakedLight))]]
+			, sampler gucefBakedLightSampler			[[sampler(@value(gucefBakedLight))]]
+		@end
+	@end
+	@property( gucef_baked_direction_map )
+		@property( syntax == glsl || syntax == glsles || syntax == glslvk )
+			vulkan_layout( ogre_t@value(gucefBakedDirection) ) uniform texture2DArray gucefBakedDirection;
+			vulkan( layout( ogre_s@value(gucefBakedDirection) ) uniform sampler gucefBakedDirectionSampler );
+		@end
+		@property( syntax == hlsl )
+			Texture2DArray gucefBakedDirection			: register(t@value(gucefBakedDirection));
+			SamplerState gucefBakedDirectionSampler		: register(s@value(gucefBakedDirection));
+		@end
+		@property( syntax == metal )
+			, texture2d_array<float> gucefBakedDirection	[[texture(@value(gucefBakedDirection))]]
+			, sampler gucefBakedDirectionSampler			[[sampler(@value(gucefBakedDirection))]]
+		@end
+	@end
+	@property( gucef_baked_shadow_map )
+		@property( syntax == glsl || syntax == glsles || syntax == glslvk )
+			vulkan_layout( ogre_t@value(gucefBakedShadow) ) uniform texture2DArray gucefBakedShadow;
+			vulkan( layout( ogre_s@value(gucefBakedShadow) ) uniform sampler gucefBakedShadowSampler );
+		@end
+		@property( syntax == hlsl )
+			Texture2DArray gucefBakedShadow			: register(t@value(gucefBakedShadow));
+			SamplerState gucefBakedShadowSampler		: register(s@value(gucefBakedShadow));
+		@end
+		@property( syntax == metal )
+			, texture2d_array<float> gucefBakedShadow	[[texture(@value(gucefBakedShadow))]]
+			, sampler gucefBakedShadowSampler			[[sampler(@value(gucefBakedShadow))]]
+		@end
+	@end
+	@end
+@end
+
+@property( gucef_baked_light && ( hlms_normal || hlms_qtangent ) && !hlms_shadowcaster && !hlms_prepass )
+	@piece( GucefBaked_ps_preLights )
+		float4 gucefBakedPlaces = GucefObjectData5;
+		float2 gucefBakedUv = float2( 0.0, 0.0 );
+		@foreach( hlms_uv_count, n )
+			@property( hlms_uv_count@n > 1 )
+				if( int( gucefBakedPlaces.z ) == @n )
+					gucefBakedUv = inPs.uv@n.xy;
+			@end
+		@end
+		@property( gucef_baked_shadow_map )
+			// a channel that has no light on this object shades nothing
+			float4 gucefBakedMask = OGRE_SampleArray2D( gucefBakedShadow, gucefBakedShadowSampler, gucefBakedUv * GucefObjectData4.xy + GucefObjectData4.zw, max( gucefBakedPlaces.y, 0.0 ) );
+			uint gucefBakedBits = gucefBakedPlaces.y >= 0.0 ? uint( gucefBakedPlaces.w ) : 0u;
+			gucefBakedMask.x = ( gucefBakedBits & 1u ) != 0u ? gucefBakedMask.x : 1.0;
+			gucefBakedMask.y = ( gucefBakedBits & 2u ) != 0u ? gucefBakedMask.y : 1.0;
+			gucefBakedMask.z = ( gucefBakedBits & 4u ) != 0u ? gucefBakedMask.z : 1.0;
+			gucefBakedMask.w = ( gucefBakedBits & 8u ) != 0u ? gucefBakedMask.w : 1.0;
+		@end
+	@end
+
+	@property( gucef_baked_shadow_map )
+		@piece( GucefBaked_ps_functions )
+			INLINE midf GucefBakedVisibility( float4 channels, float4 light, float4 mask )
+			{
+				float channel = dot( channels, light );
+				float4 chosen = float4( abs( channel ) < 0.5 ? 1.0 : 0.0, abs( channel - 1.0 ) < 0.5 ? 1.0 : 0.0, abs( channel - 2.0 ) < 0.5 ? 1.0 : 0.0, abs( channel - 3.0 ) < 0.5 ? 1.0 : 0.0 );
+				return midf_c( channel < -0.5 ? 1.0 : dot( mask, chosen ) );
+			}
+		@end
+
+		// the visibility of the directional light n, 1 for the lights behind the eighth
+		@piece( GucefBaked_select0 )passBuf.gucefBakedChannels0, float4( 1.0, 0.0, 0.0, 0.0 )@end
+		@piece( GucefBaked_select1 )passBuf.gucefBakedChannels0, float4( 0.0, 1.0, 0.0, 0.0 )@end
+		@piece( GucefBaked_select2 )passBuf.gucefBakedChannels0, float4( 0.0, 0.0, 1.0, 0.0 )@end
+		@piece( GucefBaked_select3 )passBuf.gucefBakedChannels0, float4( 0.0, 0.0, 0.0, 1.0 )@end
+		@piece( GucefBaked_select4 )passBuf.gucefBakedChannels1, float4( 1.0, 0.0, 0.0, 0.0 )@end
+		@piece( GucefBaked_select5 )passBuf.gucefBakedChannels1, float4( 0.0, 1.0, 0.0, 0.0 )@end
+		@piece( GucefBaked_select6 )passBuf.gucefBakedChannels1, float4( 0.0, 0.0, 1.0, 0.0 )@end
+		@piece( GucefBaked_select7 )passBuf.gucefBakedChannels1, float4( 0.0, 0.0, 0.0, 1.0 )@end
+		@foreach( 8, n )
+			@piece( GucefBaked_visibility@n )GucefBakedVisibility( @insertpiece( GucefBaked_select@n ), gucefBakedMask )@end
+		@end
+		@foreach( hlms_lights_directional_non_caster, n, 8 )
+			@piece( GucefBaked_visibility@n )_h( 1.0 )@end
+		@end
+	@end
+
+	@property( gucef_baked_light_map )
+		// before the stock text that adds the ambient light, then after it
+		@piece( GucefBaked_ambientBefore )
+			@property( needs_env_brdf )
+				midf3 gucefBakedEnvColourD = pixelData.envColourD;
+			@end
+		@end
+		@piece( GucefBaked_ambient )
+			bool gucefBakedIsLit = GucefObjectData1.x >= 0.0;
+			float3 gucefBakedIrradiance = float3( 0.0, 0.0, 0.0 );
+			{
+				float2 lightUv = gucefBakedUv * GucefObjectData0.xy + GucefObjectData0.zw;
+				float3 light = OGRE_SampleArray2D( gucefBakedLight, gucefBakedLightSampler, lightUv, max( GucefObjectData1.x, 0.0 ) ).xyz * passBuf.gucefBakedIntensity.xyz;
+				@property( gucef_baked_direction_map )
+					float4 direction = OGRE_SampleArray2D( gucefBakedDirection, gucefBakedDirectionSampler, lightUv, max( gucefBakedPlaces.x, 0.0 ) );
+					float3 normal = float3( pixelData.normal );
+					float3 worldNormal = float3( dot( passBuf.gucefGraphInvView0.xyz, normal ), dot( passBuf.gucefGraphInvView1.xyz, normal ), dot( passBuf.gucefGraphInvView2.xyz, normal ) );
+					float3 bakeNormal = float3( dot( passBuf.gucefBakedBasis0.xyz, worldNormal ), dot( passBuf.gucefBakedBasis1.xyz, worldNormal ), dot( passBuf.gucefBakedBasis2.xyz, worldNormal ) );
+					float balance = max( dot( bakeNormal, direction.xyz * 2.0 - 1.0 ) + 0.5, 0.0 ) / max( direction.w, 1.0e-4 );
+					light *= gucefBakedPlaces.x >= 0.0 ? balance : 1.0;
+				@end
+				// the baked light holds the ambient light of the object
+				if( gucefBakedIsLit )
+				{
+					gucefBakedIrradiance = light;
+					@property( needs_env_brdf )
+						pixelData.envColourD = gucefBakedEnvColourD;
+					@end
+					@property( ambient_fixed && !vct_num_probes )
+						finalColour -= midf3_c( passBuf.ambientUpperHemi.xyz ) * pixelData.diffuse.xyz;
+					@end
+				}
+			}
+			// the diffuse colour of the pixel data is divided by pi
+			finalColour += pixelData.diffuse.xyz * midf3_c( gucefBakedIrradiance * 3.141592654 );
+		@end
+	@end
+@end

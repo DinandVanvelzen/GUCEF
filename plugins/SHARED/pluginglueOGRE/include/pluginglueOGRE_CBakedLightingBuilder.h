@@ -31,25 +31,30 @@
 #include "OgreLight.h"
 #include "OgreShaderSubRenderState.h"
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CBAKEDLIGHTINGDEFINITION_H
-#include "pluginglueOGRE_CBakedLightingDefinition.h"
-#define GUCEF_PLUGINGLUE_OGRE_CBAKEDLIGHTINGDEFINITION_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CBAKEDLIGHTINGDEFINITION_H ? */
+#ifndef GUCEF_MATERIAL_CBAKEDLIGHTINGDEFINITION_H
+#include "gucefMATERIAL_CBakedLightingDefinition.h"
+#define GUCEF_MATERIAL_CBAKEDLIGHTINGDEFINITION_H
+#endif /* GUCEF_MATERIAL_CBAKEDLIGHTINGDEFINITION_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CBAKEDLIGHTINGDATA_H
-#include "pluginglueOGRE_CBakedLightingData.h"
-#define GUCEF_PLUGINGLUE_OGRE_CBAKEDLIGHTINGDATA_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CBAKEDLIGHTINGDATA_H ? */
+#ifndef GUCEF_MATERIAL_CBAKEDLIGHTINGDATA_H
+#include "gucefMATERIAL_CBakedLightingData.h"
+#define GUCEF_MATERIAL_CBAKEDLIGHTINGDATA_H
+#endif /* GUCEF_MATERIAL_CBAKEDLIGHTINGDATA_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CLIGHTPROBESAMPLER_H
-#include "pluginglueOGRE_CLightProbeSampler.h"
-#define GUCEF_PLUGINGLUE_OGRE_CLIGHTPROBESAMPLER_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CLIGHTPROBESAMPLER_H ? */
+#ifndef GUCEF_MATERIAL_CLIGHTPROBESAMPLER_H
+#include "gucefMATERIAL_CLightProbeSampler.h"
+#define GUCEF_MATERIAL_CLIGHTPROBESAMPLER_H
+#endif /* GUCEF_MATERIAL_CLIGHTPROBESAMPLER_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CREFLECTIONPROBESELECTOR_H
-#include "pluginglueOGRE_CReflectionProbeSelector.h"
-#define GUCEF_PLUGINGLUE_OGRE_CREFLECTIONPROBESELECTOR_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CREFLECTIONPROBESELECTOR_H ? */
+#ifndef GUCEF_MATERIAL_CREFLECTIONPROBESELECTOR_H
+#include "gucefMATERIAL_CReflectionProbeSelector.h"
+#define GUCEF_MATERIAL_CREFLECTIONPROBESELECTOR_H
+#endif /* GUCEF_MATERIAL_CREFLECTIONPROBESELECTOR_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_MACROS_H
+#include "pluginglueOGRE_macros.h"
+#define GUCEF_PLUGINGLUE_OGRE_MACROS_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_MACROS_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -71,7 +76,7 @@ class CInstancedCellRenderable;
 //-------------------------------------------------------------------------*/
 
 /**
- *  Applies a baked lighting definition (CBakedLightingDefinition with its CBakedLightingData) to a loaded scene: the
+ *  Applies a baked lighting definition (MATERIAL::CBakedLightingDefinition with its MATERIAL::CBakedLightingData) to a loaded scene: the
  *  SubEntities of the bound nodes get a clone of their material named "<material>#bake<n>", one per material and set of
  *  baked textures, with the sub render state GucefBakedLighting (CBakedLightingSubRenderState) in its passes for the default
  *  scheme of the shader generator (COgreShaderTechniqueResolver copies it into the look schemes) and the pass ambient black,
@@ -79,13 +84,13 @@ class CInstancedCellRenderable;
  *  BakedLightMask, mixed ones StationaryLightMask; entities with a lightmap or a shadow map lose both bits, so Ogre draws
  *  those lights only on the other objects and the state draws the mixed lights on the baked ones. Entities without a
  *  lightmap (a binding that uses the probes, or a movable object of AddMovable()) get the light probe harmonics at the
- *  centre of their world bounds; every entity gets up to 2 reflection probes chosen by CReflectionProbeSelector.
+ *  centre of their world bounds; every entity gets up to 2 reflection probes chosen by MATERIAL::CReflectionProbeSelector.
  *  Clones of lightmapped or shadow mapped passes also get a pass light mask without those two bits, which holds when the scene
  *  manager does not keep light lists per renderable. Unreal definitions mix the reflections with the lightmap luminance; a
  *  page with a sky occlusion map adds the sky light of the scene look along its bent normal.
  *  Instance batches: a binding with a batch name applies to the batch of that name that the builder given to
  *  SetInstanceBatches() built (CInstanceBatchBuilder), to the renderables of the binding's level of detail of every cell
- *  object of it. The per instance biases of the binding (the block of CBakedLightingData at instanceBiasesOffset, 4 floats
+ *  object of it. The per instance biases of the binding (the block of MATERIAL::CBakedLightingData at instanceBiasesOffset, 4 floats
  *  per instance in the order of the batch) become the instance attribute "gucefBakedBias" of each object, which the
  *  state adds to the lightmap and shadow map coordinates (instance_biases); the probes and the reflection probes are
  *  those at the centre of the world bounds of each cell object.
@@ -108,8 +113,8 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CBakedLightingBuilder
      *  lights and textures that are not there are logged and skipped.
      */
     bool Apply( Ogre::SceneManager* sceneManager                ,
-                const CBakedLightingDefinition& definition      ,
-                const CBakedLightingData* data                  ,
+                const MATERIAL::CBakedLightingDefinition& definition      ,
+                const MATERIAL::CBakedLightingData* data                  ,
                 const CORE::CString& resourceGroup              ,
                 CORE::CString& problem                          );
 
@@ -157,17 +162,17 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CBakedLightingBuilder
     typedef GUCEF::vector< Ogre::Entity* > TEntityVector;
 
     void ApplyToEntity( Ogre::Entity* entity, Int32 binding );
-    void ApplyToBatch( Int32 binding, const CBakedLightingData* data );
+    void ApplyToBatch( Int32 binding, const MATERIAL::CBakedLightingData* data );
     void ApplyToTarget( UInt32 target, const Ogre::Vector3& centre );
     void SetTargetMaterial( UInt32 target, const Ogre::MaterialPtr& material );
     Ogre::Light* FindLight( const CORE::CString& node ) const;
     CORE::CString GetClone( const Ogre::MaterialPtr& source, const CORE::CString& key, const Ogre::RTShader::SubRenderState& state );
 
     Ogre::SceneManager* m_sceneManager;
-    CBakedLightingDefinition m_definition;
+    MATERIAL::CBakedLightingDefinition m_definition;
     CORE::CString m_group;
-    CLightProbeSampler m_sampler;
-    CReflectionProbeSelector m_selector;
+    MATERIAL::CLightProbeSampler m_sampler;
+    MATERIAL::CReflectionProbeSelector m_selector;
     TStringVector m_probeCubes;             /**< per probe of the selector */
     TInt32Vector m_probeDefinitions;        /**< per probe of the selector: its index in the definition */
     TVector3Vector m_probeCaptures;         /**< per probe of the selector: the world capture position */

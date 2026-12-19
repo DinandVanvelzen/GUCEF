@@ -59,7 +59,7 @@ namespace OGRE {
 
 namespace {
 
-/** Reads up to 'count' values of an element of a vertex into 'out'; the float and half float types, false for others */
+/** Reads up to 'count' values of an element of a vertex into 'out'; the float, half float and packed types of normals, tangents and texture coordinates, false for others */
 bool
 ReadElement( const Ogre::VertexElement& element, const UInt8* vertex, Float32* out, UInt32 count )
 {GUCEF_TRACE;
@@ -87,6 +87,30 @@ ReadElement( const Ogre::VertexElement& element, const UInt8* vertex, Float32* o
             const Ogre::uint16* h = reinterpret_cast< const Ogre::uint16* >( data );
             for ( UInt32 i=0; i<n; ++i )
                 out[ i ] = Ogre::Bitwise::halfToFloat( h[ i ] );
+            return true;
+        }
+        case Ogre::VET_SHORT2_NORM:
+        case Ogre::VET_USHORT2_NORM:
+        {
+            for ( UInt32 i=0; i<n; ++i )
+            {
+                UInt16 bits = 0;
+                memcpy( &bits, data + i * sizeof( bits ), sizeof( bits ) );
+                out[ i ] = Ogre::VET_USHORT2_NORM == element.getType() ? (Float32) bits / 65535.0f : Ogre::Math::Clamp( (Float32) (Int16) bits / 32767.0f, -1.0f, 1.0f );
+            }
+            return true;
+        }
+        case Ogre::VET_INT_10_10_10_2_NORM:
+        {
+            UInt32 bits = 0;
+            memcpy( &bits, data, sizeof( bits ) );
+            for ( UInt32 i=0; i<3 && i<count; ++i )
+            {
+                const Int32 value = (Int32) ( bits << ( 22 - 10 * i ) ) >> 22;
+                out[ i ] = Ogre::Math::Clamp( (Float32) value / 511.0f, -1.0f, 1.0f );
+            }
+            if ( count > 3 )
+                out[ 3 ] = 0 != ( bits & 0x80000000u ) ? -1.0f : 1.0f;
             return true;
         }
         default:

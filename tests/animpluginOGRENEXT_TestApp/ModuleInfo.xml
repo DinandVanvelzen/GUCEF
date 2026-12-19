@@ -8,6 +8,8 @@
             <Dependency Name="gucefVFS" />
             <Dependency Name="gucefMATH" />
             <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefSFX" />
             <Dependency Name="gucefANIMATION" />
             <Dependency Name="pluginglueOGRECOMMON" />
             <Dependency Name="pluginglueOGRENEXT" />
@@ -23,6 +25,8 @@
             <Dependency Name="gucefVFS" />
             <Dependency Name="gucefMATH" />
             <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefSFX" />
             <Dependency Name="gucefANIMATION" />
             <Dependency Name="pluginglueOGRENEXT" />
             <Dependency Name="OgreNextMain" />

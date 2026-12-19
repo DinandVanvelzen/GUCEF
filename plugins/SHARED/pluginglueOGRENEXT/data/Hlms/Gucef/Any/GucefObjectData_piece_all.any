@@ -1,0 +1,82 @@
+//	The record of the drawn object (COgreNextObjectData of pluginglueOGRENEXT). Vertex and pixel shaders have the variable gucefObjectIndex
+//	and read the record with GucefObjectData0 to GucefObjectData6. Index 0 is the record of the objects that have none.
+//
+//	They are macros without arguments, which the preprocessor of the OpenGL render system asks for. On Metal the buffer is an argument of the main function: the macros work there and in no other function.
+@property( gucef_object_data )
+	@property( syntax == metal )
+		@piece( GucefObjectData_buffer )
+			, device const float4 *gucefObjectDataBuf [[buffer(TEX_SLOT_START+@value(gucefObjectDataBuf))]]
+		@end
+	@end
+	@property( syntax == hlsl )
+		@piece( GucefObjectData_buffer )
+			ReadOnlyBuffer( @value(gucefObjectDataBuf), float4, gucefObjectDataBuf );
+		@end
+	@end
+	@property( syntax != metal && syntax != hlsl )
+		@piece( GucefObjectData_buffer )
+			ReadOnlyBufferF( @value(gucefObjectDataBuf), float4, gucefObjectDataBuf );
+		@end
+	@end
+
+	@piece( GucefObjectData_macros )
+		#define GucefObjectData0 readOnlyFetch( gucefObjectDataBuf, int( gucefObjectIndex * 7u ) )
+		#define GucefObjectData1 readOnlyFetch( gucefObjectDataBuf, int( gucefObjectIndex * 7u + 1u ) )
+		#define GucefObjectData2 readOnlyFetch( gucefObjectDataBuf, int( gucefObjectIndex * 7u + 2u ) )
+		#define GucefObjectData3 readOnlyFetch( gucefObjectDataBuf, int( gucefObjectIndex * 7u + 3u ) )
+		#define GucefObjectData4 readOnlyFetch( gucefObjectDataBuf, int( gucefObjectIndex * 7u + 4u ) )
+		#define GucefObjectData5 readOnlyFetch( gucefObjectDataBuf, int( gucefObjectIndex * 7u + 5u ) )
+		#define GucefObjectData6 readOnlyFetch( gucefObjectDataBuf, int( gucefObjectIndex * 7u + 6u ) )
+	@end
+
+	@piece( GucefObjectData_VStoPS )
+		FLAT_INTERPOLANT( uint gucefObjectIndex, @counter(texcoord) );
+	@end
+
+	// the values of the draws, which the stock vertex shader has only in some of its forms
+	@property( !( hlms_skeleton || hlms_shadowcaster || hlms_pose || syntax == metal || lower_gpu_overhead ) )
+		@piece( GucefObjectData_vs_uniformStructDeclaration )
+			@insertpiece( InstanceStructDecl )
+		@end
+	@end
+
+	@piece( GucefObjectData_vs_uniformDeclaration )
+		@insertpiece( GucefObjectData_buffer )
+	@end
+
+	@piece( GucefObjectData_vs_preExecution )
+		@insertpiece( GucefObjectData_macros )
+		uint gucefObjectIndex = worldMaterialIdx[inVs_drawId].z;
+	@end
+
+	@piece( GucefObjectData_ps_uniformDeclaration )
+		@insertpiece( GucefObjectData_buffer )
+	@end
+
+	// a caster that writes only depth has no values from the vertex shader in GLSL
+	@property( !hlms_shadowcaster || !hlms_shadow_uses_depth_texture || alpha_test || exponential_shadow_maps )
+		@piece( GucefObjectData_vs_posExecution )
+			outVs.gucefObjectIndex = gucefObjectIndex;
+		@end
+		@piece( GucefObjectData_ps_preExecution )
+			@insertpiece( GucefObjectData_macros )
+			uint gucefObjectIndex = inPs.gucefObjectIndex;
+			// COgreNextDistanceFade: the pattern of pixels that an object leaves out more and more with the distance, and the pixels that are too near
+			@property( gucef_distance_fade && !hlms_shadowcaster )
+				float2 gucefFadeRange = GucefObjectData2.xy;
+				float gucefViewDistance = length( inPs.pos );
+				if( gucefViewDistance < GucefObjectData6.x || gucefFadeRange.y > 0.0 &&
+					gucefFadeRange.y - gucefViewDistance <= max( gucefFadeRange.y - gucefFadeRange.x, 0.0 ) * fract( 52.9829189 * fract( dot( gl_FragCoord.xy, float2( 0.06711056, 0.00583715 ) ) ) ) )
+				{
+					discard;
+				}
+			@end
+		@end
+	@else
+		@property( syntax == hlsl || syntax == metal )
+			@piece( GucefObjectData_vs_posExecution )
+				outVs.gucefObjectIndex = gucefObjectIndex;
+			@end
+		@end
+	@end
+@end

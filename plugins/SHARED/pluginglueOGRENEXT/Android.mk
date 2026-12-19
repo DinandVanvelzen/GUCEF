@@ -22,20 +22,89 @@ LOCAL_MODULE_FILENAME := libpluginglueOGRENEXT
 @echo Module name: $(LOCAL_MODULE)
 
 LOCAL_SRC_FILES := \
+  ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerBeam.cpp \
+  ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerGas.cpp \
+  ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerGroundDecal.cpp \
+  ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerIcon.cpp \
+  ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerLight.cpp \
+  ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerMeshShell.cpp \
+  ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerParticle.cpp \
+  ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerTint.cpp \
+  ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerTrail.cpp \
+  ../pluginglueOGRE/src/pluginglueOGRE_CEffectNodeSocketSource.cpp \
+  ../pluginglueOGRE/src/pluginglueOGRE_CEffectObjectPool.cpp \
+  ../pluginglueOGRE/src/pluginglueOGRE_CEffectPlayer.cpp \
+  ../pluginglueOGRE/src/pluginglueOGRE_CEffectTarget.cpp \
+  ../pluginglueOGRE/src/pluginglueOGRE_CGasGrid.cpp \
+  ../pluginglueOGRE/src/pluginglueOGRE_CGasGridSolver.cpp \
+  ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceAudioEventData.cpp \
+  ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceCameraCutEventData.cpp \
+  ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceClipEventData.cpp \
+  ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceEventData.cpp \
+  ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceFadeEventData.cpp \
+  ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequencePlayer.cpp \
+  ../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectPlayer.cpp \
+  src/pluginglueOGRENEXT_CEffectLine.cpp \
+  src/pluginglueOGRENEXT_CGraphMaterialBinding.cpp \
+  src/pluginglueOGRENEXT_CIOgreNextSceneImporter.cpp \
+  src/pluginglueOGRENEXT_CLevelSequenceLine.cpp \
+  src/pluginglueOGRENEXT_CMaterialGraphPieceWriter.cpp \
+  src/pluginglueOGRENEXT_COgreNextAerialPerspective.cpp \
+  src/pluginglueOGRENEXT_COgreNextBakedLighting.cpp \
+  src/pluginglueOGRENEXT_COgreNextBakedProbes.cpp \
+  src/pluginglueOGRENEXT_COgreNextBloom.cpp \
+  src/pluginglueOGRENEXT_COgreNextCloudShadow.cpp \
   src/pluginglueOGRENEXT_COgreNextDebugDrawLayer.cpp \
   src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp \
+  src/pluginglueOGRENEXT_COgreNextDecals.cpp \
+  src/pluginglueOGRENEXT_COgreNextDistanceFade.cpp \
+  src/pluginglueOGRENEXT_COgreNextExposureMeter.cpp \
+  src/pluginglueOGRENEXT_COgreNextGasVolume.cpp \
   src/pluginglueOGRENEXT_COgreNextGlobal.cpp \
+  src/pluginglueOGRENEXT_COgreNextGraphMaterials.cpp \
+  src/pluginglueOGRENEXT_COgreNextGraphPassData.cpp \
+  src/pluginglueOGRENEXT_COgreNextHeightFog.cpp \
+  src/pluginglueOGRENEXT_COgreNextHlmsListener.cpp \
+  src/pluginglueOGRENEXT_COgreNextHlmsPassFeature.cpp \
+  src/pluginglueOGRENEXT_COgreNextHlmsPbs.cpp \
   src/pluginglueOGRENEXT_COgreNextHlmsSetup.cpp \
+  src/pluginglueOGRENEXT_COgreNextImpostorMaterial.cpp \
+  src/pluginglueOGRENEXT_COgreNextIndirectLight.cpp \
+  src/pluginglueOGRENEXT_COgreNextInstanceBuilder.cpp \
+  src/pluginglueOGRENEXT_COgreNextInstanceCell.cpp \
+  src/pluginglueOGRENEXT_COgreNextInstanceField.cpp \
+  src/pluginglueOGRENEXT_COgreNextLevelMeshes.cpp \
+  src/pluginglueOGRENEXT_COgreNextLightProfiles.cpp \
   src/pluginglueOGRENEXT_COgreNextLineLockScope.cpp \
   src/pluginglueOGRENEXT_COgreNextLogAdapter.cpp \
+  src/pluginglueOGRENEXT_COgreNextLowLevelProgram.cpp \
+  src/pluginglueOGRENEXT_COgreNextMaterialExtension.cpp \
+  src/pluginglueOGRENEXT_COgreNextMorphPlayer.cpp \
+  src/pluginglueOGRENEXT_COgreNextObjectData.cpp \
+  src/pluginglueOGRENEXT_COgreNextObjectDataBuffer.cpp \
   src/pluginglueOGRENEXT_COgreNextParticleStepping.cpp \
   src/pluginglueOGRENEXT_COgreNextPluginAdapter.cpp \
   src/pluginglueOGRENEXT_COgreNextPluginManager.cpp \
+  src/pluginglueOGRENEXT_COgreNextQuadPass.cpp \
+  src/pluginglueOGRENEXT_COgreNextQuadTargets.cpp \
   src/pluginglueOGRENEXT_COgreNextRenderContextScope.cpp \
   src/pluginglueOGRENEXT_COgreNextRootSetup.cpp \
+  src/pluginglueOGRENEXT_COgreNextRuntimeVirtualTexture.cpp \
+  src/pluginglueOGRENEXT_COgreNextSceneBinder.cpp \
+  src/pluginglueOGRENEXT_COgreNextSceneExtras.cpp \
+  src/pluginglueOGRENEXT_COgreNextSceneLook.cpp \
+  src/pluginglueOGRENEXT_COgreNextScreenSpace.cpp \
   src/pluginglueOGRENEXT_COgreNextShaderCache.cpp \
+  src/pluginglueOGRENEXT_COgreNextSky.cpp \
+  src/pluginglueOGRENEXT_COgreNextSkyAtmosphere.cpp \
+  src/pluginglueOGRENEXT_COgreNextSkyLight.cpp \
+  src/pluginglueOGRENEXT_COgreNextSubsurface.cpp \
+  src/pluginglueOGRENEXT_COgreNextSubsurfaceKernels.cpp \
   src/pluginglueOGRENEXT_COgreNextThreadCurrentContextOwner.cpp \
   src/pluginglueOGRENEXT_COgreNextThreadRegistrar.cpp \
+  src/pluginglueOGRENEXT_COgreNextVectorBuffer.cpp \
+  src/pluginglueOGRENEXT_COgreNextVirtualTextureVolume.cpp \
+  src/pluginglueOGRENEXT_COgreNextVolumetricFog.cpp \
   src/pluginglueOGRENEXT_pluginAPI.cpp
 
 LOCAL_C_INCLUDES := \
@@ -78,14 +147,19 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../dependencies/OgreNext/OgreMain/include/ogrestd \
   $(MY_MODULE_PATH)/../../../dependencies/OgreNext/OgreMain/src \
   $(MY_MODULE_PATH)/../../../dependencies/OgreNext/include \
+  $(MY_MODULE_PATH)/../../../dependencies/rapidjson/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefAUDIO/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefAUDIO/include/c_api \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/android \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/c_api \
   $(MY_MODULE_PATH)/../../../platform/gucefGEOMETRY/include \
   $(MY_MODULE_PATH)/../../../platform/gucefIMAGE/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefMATERIAL/include \
   $(MY_MODULE_PATH)/../../../platform/gucefMATH/include \
   $(MY_MODULE_PATH)/../../../platform/gucefMATH/src \
   $(MY_MODULE_PATH)/../../../platform/gucefMT/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefSFX/include \
   $(MY_MODULE_PATH)/../../../platform/gucefVFS/include \
   $(MY_MODULE_PATH)/../pluginglueOGRECOMMON \
   $(MY_MODULE_PATH)/../pluginglueOGRECOMMON/include
@@ -97,11 +171,14 @@ LOCAL_SHARED_LIBRARIES := \
   OgreNextHlmsPbs \
   OgreNextHlmsUnlit \
   OgreNextMain \
+  gucefAUDIO \
   gucefCORE \
   gucefGEOMETRY \
   gucefIMAGE \
+  gucefMATERIAL \
   gucefMATH \
   gucefMT \
+  gucefSFX \
   gucefVFS
 
 include $(BUILD_SHARED_LIBRARY)

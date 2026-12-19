@@ -30,7 +30,9 @@
 #include "OgreResourceGroupManager.h"
 #include "OgreException.h"
 #include "OgreConfigOptionMap.h"
+#include "OgreGpuProgramManager.h"
 #include "OgreMaterialManager.h"
+#include "OgreMeshManager.h"
 #include "OgrePass.h"
 #include "OgreShaderGenerator.h"
 #include "OgreTextureManager.h"
@@ -55,10 +57,25 @@
 #define GUCEF_CORE_CDATANODE_H
 #endif /* GUCEF_CORE_CDATANODE_H ? */
 
+#ifndef GUCEF_CORE_CDYNAMICBUFFERACCESS_H
+#include "CDynamicBufferAccess.h"
+#define GUCEF_CORE_CDYNAMICBUFFERACCESS_H
+#endif /* GUCEF_CORE_CDYNAMICBUFFERACCESS_H ? */
+
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRECOMMON_CIOACCESSTOOGREDATASTREAM_H
+#include "pluginglueOGRECOMMON_CIOAccessToOgreDataStream.h"
+#define GUCEF_PLUGINGLUE_OGRECOMMON_CIOACCESSTOOGREDATASTREAM_H
+#endif /* GUCEF_PLUGINGLUE_OGRECOMMON_CIOACCESSTOOGREDATASTREAM_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRECOMMON_CSHADERCACHEFILE_H
+#include "pluginglueOGRECOMMON_CShaderCacheFile.h"
+#define GUCEF_PLUGINGLUE_OGRECOMMON_CSHADERCACHEFILE_H
+#endif /* GUCEF_PLUGINGLUE_OGRECOMMON_CSHADERCACHEFILE_H ? */
 
 #ifndef GUCEF_PLUGINGLUE_OGRE_COGRETASKWORKQUEUE_H
 #include "pluginglueOGRE_COgreTaskWorkQueue.h"
@@ -89,6 +106,11 @@
 #include "pluginglueOGRE_COgreRenderContextScope.h"
 #define GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CHARDWARESKINNINGSETUP_H
+#include "pluginglueOGRE_CHardwareSkinningSetup.h"
+#define GUCEF_PLUGINGLUE_OGRE_CHARDWARESKINNINGSETUP_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CHARDWARESKINNINGSETUP_H ? */
 
 #include "pluginglueOGRE_COgreRootSetup.h"
 
@@ -122,6 +144,15 @@ const CORE::CString COgreRootSetup::OgreMediaModuleName = "Ogre";
 const CORE::CString COgreRootSetup::RTShaderMediaModuleName = "OgreRTShaderSystem";
 const CORE::CString COgreRootSetup::TerrainMediaModuleName = "OgreTerrain";
 const CORE::CString COgreRootSetup::PluginglueMediaModuleName = "pluginglueOGRE";
+const CORE::CString COgreRootSetup::TextureFilteringAnisotropic = "Anisotropic";
+const CORE::CString COgreRootSetup::TextureFilteringTrilinear = "Trilinear";
+const CORE::CString COgreRootSetup::TextureFilteringBilinear = "Bilinear";
+const CORE::CString COgreRootSetup::TextureFilteringNone = "None";
+#if ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_APPLE_IPHONEOS ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_APPLE_IPADOS ) )
+const UInt32 COgreRootSetup::DefaultTextureAnisotropy = 2;
+#else
+const UInt32 COgreRootSetup::DefaultTextureAnisotropy = 8;
+#endif
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -143,9 +174,16 @@ COgreRootSetup::COgreRootSetup( void )
     , m_taskWorkQueue( GUCEF_NULL )
     , m_shaderGeneratorEnabled( true )
     , m_shaderCachePath()
+    , m_programCacheEnabled( true )
     , m_internalResourcesDeclared( false )
     , m_techniqueResolver( GUCEF_NULL )
     , m_sceneTracker( GUCEF_NULL )
+    , m_hardwareSkinningSetup( GUCEF_NULL )
+    , m_hardwareSkinningEnabled( true )
+    , m_hardwareSkinningBones( 0 )
+    , m_normalisedBlendWeights( true )
+    , m_textureFiltering( TextureFilteringAnisotropic )
+    , m_textureAnisotropy( DefaultTextureAnisotropy )
 {GUCEF_TRACE;
 
 }
@@ -196,6 +234,7 @@ COgreRootSetup::CreateRoot( void )
 
         // before anything can give the Root background work
         InstallWorkQueue();
+        ApplyBlendWeightType();
         return true;
     }
     catch ( const Ogre::Exception& e )
@@ -563,6 +602,7 @@ COgreRootSetup::StartShaderGenerator( void )
 
     if ( GUCEF_NULL != m_techniqueResolver )
         return true;
+    ApplyTextureFiltering();
     if ( !m_shaderGeneratorEnabled )
     {
         GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "COgreRootSetup: The run time shader system is disabled by the configuration" );
@@ -618,6 +658,7 @@ COgreRootSetup::StartShaderGenerator( void )
                 if ( '/' != cachePath[ cachePath.size()-1 ] && '\\' != cachePath[ cachePath.size()-1 ] )
                     cachePath += '/';
                 shaderGenerator.setShaderCachePath( cachePath );
+                LoadProgramCache();
             }
         }
 
@@ -645,6 +686,13 @@ COgreRootSetup::StartShaderGenerator( void )
             if ( groupManager.resourceExists( Ogre::RGN_INTERNAL, LtcTables[ i ] ) )
                 textures.createOrRetrieve( LtcTables[ i ], Ogre::RGN_INTERNAL );
         }
+
+        // before the first material is generated; without the shadow casters the materials still draw
+        m_hardwareSkinningSetup = new CHardwareSkinningSetup();
+        if ( m_hardwareSkinningEnabled )
+            m_hardwareSkinningSetup->Install( shaderGenerator, m_hardwareSkinningBones );
+        else
+            m_hardwareSkinningSetup->InstallDisabled();
 
         m_sceneTracker = new COgreShaderGeneratorSceneTracker( *m_root, shaderGenerator );
         m_sceneTracker->Start();
@@ -680,6 +728,7 @@ COgreRootSetup::StopShaderGenerator( void )
     if ( GUCEF_NULL == m_techniqueResolver && GUCEF_NULL == m_sceneTracker )
         return;
 
+    SaveProgramCache();
     try
     {
         if ( GUCEF_NULL != m_sceneTracker )
@@ -698,6 +747,12 @@ COgreRootSetup::StopShaderGenerator( void )
             }
             delete m_techniqueResolver;
             m_techniqueResolver = GUCEF_NULL;
+        }
+        if ( GUCEF_NULL != m_hardwareSkinningSetup )
+        {
+            m_hardwareSkinningSetup->Uninstall();
+            delete m_hardwareSkinningSetup;
+            m_hardwareSkinningSetup = GUCEF_NULL;
         }
         // the passes of removed materials wait in the pass graveyard of Ogre until the next frame, with the target render
         // states in their user bindings: they go now, while the generator that made their sub render states exists
@@ -764,6 +819,98 @@ COgreRootSetup::GetShaderCachePath( void ) const
 {GUCEF_TRACE;
 
     return m_shaderCachePath;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreRootSetup::SetProgramCacheEnabled( bool enabled )
+{GUCEF_TRACE;
+
+    m_programCacheEnabled = enabled;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COgreRootSetup::GetProgramCacheEnabled( void ) const
+{GUCEF_TRACE;
+
+    return m_programCacheEnabled;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+COgreRootSetup::GetProgramCacheFilePath( void ) const
+{GUCEF_TRACE;
+
+    if ( m_shaderCachePath.IsNULLOrEmpty() || GUCEF_NULL == m_root || GUCEF_NULL == m_root->getRenderSystem() )
+        return CORE::CString();
+    const CORE::CString renderer = OGRECOMMON::CShaderCacheFile::FileNamePart( GetRendererName( m_root->getRenderSystem()->getName() ) );
+    return CORE::CombinePath( m_shaderCachePath, "programs-" + renderer + ".cache" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+COgreRootSetup::GetProgramCacheIdentity( void ) const
+{GUCEF_TRACE;
+
+    Ogre::RenderSystem* renderSystem = m_root->getRenderSystem();
+    CORE::CString identity = "ogre=" + CORE::ToString( (UInt32) OGRE_VERSION ) + "|renderSystem=" + CORE::CString( renderSystem->getName() );
+    const Ogre::RenderSystemCapabilities* capabilities = renderSystem->getCapabilities();
+    if ( GUCEF_NULL != capabilities )
+        identity += "|device=" + CORE::CString( capabilities->getDeviceName() ) + "|driver=" + CORE::CString( capabilities->getDriverVersion().toString() );
+    return identity;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreRootSetup::LoadProgramCache( void )
+{GUCEF_TRACE;
+
+    const CORE::CString path = GetProgramCacheFilePath();
+    if ( !m_programCacheEnabled || path.IsNULLOrEmpty() || !Ogre::GpuProgramManager::canGetCompiledShaderBuffer() )
+        return;
+    Ogre::GpuProgramManager& programs = Ogre::GpuProgramManager::getSingleton();
+    programs.setSaveMicrocodesToCache( true );
+    CORE::CDynamicBuffer file;
+    UInt32 offset = 0, size = 0;
+    if ( !OGRECOMMON::CShaderCacheFile::Read( path, GetProgramCacheIdentity(), file, offset, size ) )
+        return;
+    CORE::CDynamicBuffer payload( file.AsConstTypePtr< char >( offset ), size );
+    CORE::CDynamicBufferAccess access( payload );
+    Ogre::DataStreamPtr stream( OGRE_NEW OGRECOMMON::CIOAccessToOgreDataStream( access, "programs", true ) );
+    programs.loadMicrocodeCache( stream );
+    GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "COgreRootSetup: Read the compiled programs of the last run from " << path );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreRootSetup::SaveProgramCache( void )
+{GUCEF_TRACE;
+
+    Ogre::GpuProgramManager* programs = Ogre::GpuProgramManager::getSingletonPtr();
+    const CORE::CString path = GetProgramCacheFilePath();
+    if ( !m_programCacheEnabled || path.IsNULLOrEmpty() || GUCEF_NULL == programs || !programs->getSaveMicrocodesToCache() || !programs->isCacheDirty() )
+        return;
+    try
+    {
+        CORE::CDynamicBuffer payload;
+        CORE::CDynamicBufferAccess access( payload );
+        Ogre::DataStreamPtr stream( OGRE_NEW OGRECOMMON::CIOAccessToOgreDataStream( access, "programs" ) );
+        programs->saveMicrocodeCache( stream );
+        stream->close();
+        if ( OGRECOMMON::CShaderCacheFile::Write( path, GetProgramCacheIdentity(), payload ) )
+            GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "COgreRootSetup: Kept the compiled programs in " << path );
+    }
+    catch ( const Ogre::Exception& e )
+    {
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "COgreRootSetup: The compiled programs cannot be kept: " << e.getFullDescription() );
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -975,6 +1122,153 @@ COgreRootSetup::GetWorkersCanAccessRenderSystem( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+void
+COgreRootSetup::SetHardwareSkinningEnabled( bool enabled )
+{GUCEF_TRACE;
+
+    m_hardwareSkinningEnabled = enabled;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COgreRootSetup::GetHardwareSkinningEnabled( void ) const
+{GUCEF_TRACE;
+
+    return m_hardwareSkinningEnabled;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreRootSetup::SetHardwareSkinningBones( UInt32 bones )
+{GUCEF_TRACE;
+
+    m_hardwareSkinningBones = std::min( bones, (UInt32) CHardwareSkinningSetup::MaxBones );
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+COgreRootSetup::GetHardwareSkinningBones( void ) const
+{GUCEF_TRACE;
+
+    return m_hardwareSkinningBones;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CHardwareSkinningSetup*
+COgreRootSetup::GetHardwareSkinningSetup( void ) const
+{GUCEF_TRACE;
+
+    return m_hardwareSkinningSetup;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreRootSetup::SetNormalisedBlendWeights( bool normalised )
+{GUCEF_TRACE;
+
+    m_normalisedBlendWeights = normalised;
+    if ( m_ownsRoot )
+        ApplyBlendWeightType();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COgreRootSetup::GetNormalisedBlendWeights( void ) const
+{GUCEF_TRACE;
+
+    return m_normalisedBlendWeights;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreRootSetup::ApplyBlendWeightType( void ) const
+{GUCEF_TRACE;
+
+    Ogre::MeshManager* meshes = Ogre::MeshManager::getSingletonPtr();
+    if ( GUCEF_NULL == meshes )
+        return;
+    meshes->setBlendWeightsBaseElementType( m_normalisedBlendWeights ? Ogre::VET_UBYTE4_NORM : Ogre::VET_FLOAT1 );
+    // an entity of which one material skins and another does not is skinned by the CPU: the vertex program that skins still
+    // reads the indices and weights of the skinned copy
+    Ogre::Root::getSingleton().setBlendIndicesGpuRedundant( false );
+    Ogre::Root::getSingleton().setBlendWeightsGpuRedundant( false );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COgreRootSetup::SetTextureFiltering( const CORE::CString& filtering )
+{GUCEF_TRACE;
+
+    const CORE::CString* const names[] = { &TextureFilteringAnisotropic, &TextureFilteringTrilinear, &TextureFilteringBilinear, &TextureFilteringNone };
+    for ( UInt32 i=0; i<(UInt32)( sizeof( names ) / sizeof( names[ 0 ] ) ); ++i )
+    {
+        if ( names[ i ]->Equals( filtering, false ) )
+        {
+            m_textureFiltering = *names[ i ];
+            ApplyTextureFiltering();
+            return true;
+        }
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CORE::CString&
+COgreRootSetup::GetTextureFiltering( void ) const
+{GUCEF_TRACE;
+
+    return m_textureFiltering;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreRootSetup::SetTextureAnisotropy( UInt32 anisotropy )
+{GUCEF_TRACE;
+
+    m_textureAnisotropy = std::max( anisotropy, (UInt32) 1 );
+    ApplyTextureFiltering();
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+COgreRootSetup::GetTextureAnisotropy( void ) const
+{GUCEF_TRACE;
+
+    return m_textureAnisotropy;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COgreRootSetup::ApplyTextureFiltering( void ) const
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == Ogre::TextureManager::getSingletonPtr() || GUCEF_NULL == Ogre::MaterialManager::getSingletonPtr() )
+        return false;
+
+    Ogre::MaterialManager& materials = Ogre::MaterialManager::getSingleton();
+    if ( TextureFilteringAnisotropic == m_textureFiltering )
+        materials.setDefaultTextureFiltering( Ogre::FO_ANISOTROPIC, Ogre::FO_ANISOTROPIC, Ogre::FO_LINEAR );
+    else
+        materials.setDefaultTextureFiltering( TextureFilteringTrilinear == m_textureFiltering ? Ogre::TFO_TRILINEAR
+                                                : ( TextureFilteringBilinear == m_textureFiltering ? Ogre::TFO_BILINEAR : Ogre::TFO_NONE ) );
+    materials.setDefaultAnisotropy( TextureFilteringAnisotropic == m_textureFiltering ? m_textureAnisotropy : 1 );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 COgreRootSetup::LoadConfig( const CORE::CDataNode& config )
 {GUCEF_TRACE;
@@ -1036,8 +1330,22 @@ COgreRootSetup::LoadConfig( const CORE::CDataNode& config )
     m_workersCanAccessRenderSystem = section->GetAttributeValueOrChildValueByName( "workersCanAccessRenderSystem" ).AsBool( 1 == OGRE_THREAD_SUPPORT, true );
     m_shaderGeneratorEnabled = section->GetAttributeValueOrChildValueByName( "shaderGenerator" ).AsBool( true, true );
     m_shaderCachePath = section->GetAttributeValueOrChildValueByName( "shaderCachePath" ).AsString( CORE::CString::Empty, true );
+    m_programCacheEnabled = section->GetAttributeValueOrChildValueByName( "programCache" ).AsBool( true, true );
+    m_hardwareSkinningEnabled = section->GetAttributeValueOrChildValueByName( "hardwareSkinning" ).AsBool( true, true );
+    SetHardwareSkinningBones( section->GetAttributeValueOrChildValueByName( "hardwareSkinningBones" ).AsUInt32( 0, true ) );
+    m_normalisedBlendWeights = section->GetAttributeValueOrChildValueByName( "normalisedBlendWeights" ).AsBool( true, true );
+    m_textureAnisotropy = std::max( section->GetAttributeValueOrChildValueByName( "textureAnisotropy" ).AsUInt32( DefaultTextureAnisotropy, true ), (UInt32) 1 );
+    const CORE::CString filtering = section->GetAttributeValueOrChildValueByName( "textureFiltering" ).AsString( TextureFilteringAnisotropic, true );
+    if ( !SetTextureFiltering( filtering ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "COgreRootSetup: Unknown texture filtering " << filtering << ", " << TextureFilteringAnisotropic << " is used" );
+        SetTextureFiltering( TextureFilteringAnisotropic );
+    }
     if ( m_ownsRoot && GUCEF_NULL != m_root )
+    {
         InstallWorkQueue();
+        ApplyBlendWeightType();
+    }
 
     GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "COgreRootSetup: Configuration loaded with " << m_renderSystems.size()
         << " render systems and " << m_resourceGroups.size() << " resource groups, work queue " << m_workQueueType
@@ -1067,6 +1375,13 @@ COgreRootSetup::SaveConfig( CORE::CDataNode& config ) const
     totalSuccess = section->SetAttribute( "workersCanAccessRenderSystem", m_workersCanAccessRenderSystem ) && totalSuccess;
     totalSuccess = section->SetAttribute( "shaderGenerator", m_shaderGeneratorEnabled ) && totalSuccess;
     totalSuccess = section->SetAttribute( "shaderCachePath", m_shaderCachePath ) && totalSuccess;
+    totalSuccess = section->SetAttribute( "programCache", m_programCacheEnabled ) && totalSuccess;
+
+    totalSuccess = section->SetAttribute( "hardwareSkinning", m_hardwareSkinningEnabled ) && totalSuccess;
+    totalSuccess = section->SetAttribute( "hardwareSkinningBones", m_hardwareSkinningBones ) && totalSuccess;
+    totalSuccess = section->SetAttribute( "normalisedBlendWeights", m_normalisedBlendWeights ) && totalSuccess;
+    totalSuccess = section->SetAttribute( "textureFiltering", m_textureFiltering ) && totalSuccess;
+    totalSuccess = section->SetAttribute( "textureAnisotropy", m_textureAnisotropy ) && totalSuccess;
 
     CORE::CDataNode* groups = section->AddChild( "ResourceGroups", GUCEF_DATATYPE_ARRAY );
     if ( GUCEF_NULL == groups )

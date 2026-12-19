@@ -88,6 +88,10 @@ class GUCEF_ANIMPLUGIN_OGRE_EXPORT_CPP COgreSkinnedSubMesh
     /** The most influences of a vertex */
     UInt32 GetInfluenceCount( void ) const;
 
+    /** The bone handle and the weight of influence 'influence' (below GetInfluenceCount()) of a vertex; an unused influence has the weight 0 */
+    UInt16 GetBoneHandle( UInt32 vertex, UInt32 influence ) const;
+    Float32 GetWeight( UInt32 vertex, UInt32 influence ) const;
+
     /** As in the mesh, 3 floats per vertex; the normals are 0 for a mesh without normals */
     const TFloat32Vector& GetPositions( void ) const;
     const TFloat32Vector& GetNormals( void ) const;

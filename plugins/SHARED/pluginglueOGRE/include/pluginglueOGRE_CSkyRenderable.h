@@ -30,10 +30,10 @@
 #define GUCEF_CORE_CSTRING_H
 #endif /* GUCEF_CORE_CSTRING_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CSCENELOOKDEFINITION_H
-#include "pluginglueOGRE_CSceneLookDefinition.h"
-#define GUCEF_PLUGINGLUE_OGRE_CSCENELOOKDEFINITION_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CSCENELOOKDEFINITION_H ? */
+#ifndef GUCEF_MATERIAL_CSCENELOOKDEFINITION_H
+#include "gucefMATERIAL_CSceneLookDefinition.h"
+#define GUCEF_MATERIAL_CSCENELOOKDEFINITION_H
+#endif /* GUCEF_MATERIAL_CSCENELOOKDEFINITION_H ? */
 
 #include "OgreMovableObject.h"
 
@@ -44,10 +44,15 @@
 #include "OgreAxisAlignedBox.h"
 #include "OgreTexture.h"
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CCLOUDNOISE_H
-#include "pluginglueOGRE_CCloudNoise.h"
-#define GUCEF_PLUGINGLUE_OGRE_CCLOUDNOISE_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CCLOUDNOISE_H ? */
+#ifndef GUCEF_MATERIAL_CCLOUDFIELD_H
+#include "gucefMATERIAL_CCloudField.h"
+#define GUCEF_MATERIAL_CCLOUDFIELD_H
+#endif /* GUCEF_MATERIAL_CCLOUDFIELD_H ? */
+
+#ifndef GUCEF_MATERIAL_CSKYCONSTANTS_H
+#include "gucefMATERIAL_CSkyConstants.h"
+#define GUCEF_MATERIAL_CSKYCONSTANTS_H
+#endif /* GUCEF_MATERIAL_CSKYCONSTANTS_H ? */
 
 #ifndef GUCEF_PLUGINGLUE_OGRE_CFULLSCREENTRIANGLE_H
 #include "pluginglueOGRE_CFullscreenTriangle.h"
@@ -95,7 +100,7 @@ namespace OGRE {
  *  The sky of a scene look: a movable object of the type "GucefSky" that is also its own renderable, one triangle that
  *  covers the screen at the far plane (CFullscreenTriangle) in the render queue RENDER_QUEUE_SKIES_EARLY with depth check
  *  and depth write off, so everything else draws over it. One shader ("GucefSky_ps.glsl") draws the kind of the sky
- *  (CSceneLookDefinition::SSky::kind):
+ *  (MATERIAL::CSceneLookDefinition::SSky::kind):
  *  - "atmosphere": the sky view table of CAtmosphereLuts times the sun illuminance and the sky luminance factor, with the
  *    sun disc (its full angle sunDiscAngle) through the transmittance of the atmosphere;
  *  - "sphere" (the Unreal sky sphere): with coloursFromSun the atmosphere at the sun position, else the gradient, both
@@ -112,13 +117,11 @@ namespace OGRE {
  *  Textures with 8 bit channels are taken as sRGB encoded, floating point textures as linear. The output is multiplied by
  *  'gucefExposure' of the shared parameter set "GucefSceneLook" (CExposureSubRenderState::GetSharedExposure()) when the
  *  object is queued for a camera. The clouds of SSky::clouds are drawn in the same pass (GucefCloud.glsl): the
- *  volumetric layer ray marched through the CCloudNoise volumes (seed CloudSeed) between its bottom altitude and its
+ *  volumetric layer ray marched through the MATERIAL::CCloudNoise volumes (seed MATERIAL::CCloudField::CloudSeed) between its bottom altitude and its
  *  top, or the 2D layer on its bottom altitude; the volumes are made once per object, when the first sky with clouds is
  *  set. The wind moves the clouds by windDirection x windSpeed x the time of SetTime(); the camera position of the
  *  frame (or of SetCameraPosition()) places the camera under the clouds and keeps the clouds fixed in the world.
- *  Lengths of the cloud parameters: the shape volume repeats every CloudShapeTile metres / shapeScale, the detail volume
- *  every CloudDetailTile metres / shapeScale, a cloud of density 1 has the extinction CloudExtinction per metre times
- *  SCloudLayer::density.
+ *  What the clouds are on the CPU is in MATERIAL::CCloudField.
  */
 class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSkyRenderable : public Ogre::MovableObject, public Ogre::Renderable
 {
@@ -128,7 +131,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSkyRenderable : public Ogre::MovableObje
     static const Ogre::String& GetMovableTypeName( void );
 
     /** Whether a sky needs the tables of CAtmosphereLuts: the kind "atmosphere" and the kind "sphere" with coloursFromSun */
-    static bool NeedsAtmosphere( const CSceneLookDefinition::SSky& sky );
+    static bool NeedsAtmosphere( const MATERIAL::CSceneLookDefinition::SSky& sky );
 
     CSkyRenderable( const CORE::CString& name );
 
@@ -141,7 +144,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSkyRenderable : public Ogre::MovableObje
      *  Sets the sky and loads its texture from the resource group; 'luts' (may be NULL for the kinds without an
      *  atmosphere, needed for NeedsAtmosphere()) must outlive the object
      */
-    bool SetSky( const CSceneLookDefinition::SSky& sky, CAtmosphereLuts* luts, CORE::CString& problem );
+    bool SetSky( const MATERIAL::CSceneLookDefinition::SSky& sky, CAtmosphereLuts* luts, CORE::CString& problem );
 
     /** The unit vector towards the sun, up is +Y */
     void SetSunDirection( const Float32 direction[ 3 ] );
@@ -149,30 +152,23 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSkyRenderable : public Ogre::MovableObje
     /** The illuminance of the sun above the atmosphere per colour channel: the illuminance in lux (or the power scale of a relative scene) times the colour */
     void SetSunIlluminance( const Float32 illuminance[ 3 ] );
 
-    static const UInt32 CloudSeed = 0x5EED;             /**< the seed of the cloud volumes */
-    static const Float32 CloudShapeTile;                /**< metres: 16000 */
-    static const Float32 CloudDetailTile;               /**< metres: 1500 */
-    static const Float32 CloudExtinction;               /**< per metre: 0.04 */
-    static const Float32 CloudMaxDistance;              /**< metres along a view ray through the volumetric layer: 60000 */
-
     /** The time in seconds that the wind of the clouds moves them by */
     void SetTime( Float32 seconds );
 
     /** The position of the camera in the world (metres, up is +Y), set by _notifyCurrentCamera() for each camera */
     void SetCameraPosition( const Float32 position[ 3 ] );
 
-    /**
-     *  The share of the sun light that reaches 'position' (world, metres) through the clouds, towards 'sunDirection':
-     *  exp( -optical depth ) of the cloud density without the detail erosion along the ray through the layer, computed on
-     *  the CPU from the shape volume (trilinear) like the shader; 1 without clouds or with the sun below the horizon
-     */
+    /** MATERIAL::CCloudField::GetTransmittance() of the clouds of this sky */
     Float32 GetCloudTransmittance( const Float32 position[ 3 ], const Float32 sunDirection[ 3 ] ) const;
 
-    /** The cloud density (0..1) of the shape volume without detail erosion at 'position' (world, metres), as the shader computes it */
+    /** MATERIAL::CCloudField::GetDensity() of the clouds of this sky */
     Float32 GetCloudDensity( const Float32 position[ 3 ] ) const;
 
-    /** The shape volume of the clouds (CCloudNoise, tileable, CloudShapeTile metres / shapeScale per tile); NULL without clouds */
+    /** The shape volume of the clouds (MATERIAL::CCloudNoise, tileable, MATERIAL::CCloudField::ShapeTile metres / shapeScale per tile); NULL without clouds */
     const Ogre::TexturePtr& GetCloudShapeVolume( void ) const;
+
+    /** The clouds at the time of SetTime(), seen from the camera position */
+    const MATERIAL::CCloudField& GetCloudField( void ) const;
 
     /** Whether the sky has the cloud volumes and a cloud kind other than CLOUDS_NONE */
     bool HasClouds( void ) const;
@@ -190,7 +186,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSkyRenderable : public Ogre::MovableObje
     void PrepareForDraw( Float32 exposure, bool withSunDisc = true );
 
     /** The sky as set with SetSky() */
-    const CSceneLookDefinition::SSky& GetSky( void ) const;
+    const MATERIAL::CSceneLookDefinition::SSky& GetSky( void ) const;
 
     /** The pass that draws the sky; NULL before Create() */
     Ogre::Pass* GetPass( void ) const;
@@ -236,16 +232,12 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSkyRenderable : public Ogre::MovableObje
     /** Makes the cloud volumes once */
     bool CreateCloudVolumes( CORE::CString& problem );
 
-    /** The shape volume at texel coordinates (wrapping), trilinear, channel by channel 0..1 */
-    void SampleShape( Float32 u, Float32 v, Float32 w, Float32 rgba[ 4 ] ) const;
-
     CORE::CString m_resourceGroup;
-    CSceneLookDefinition::SSky m_sky;
+    MATERIAL::CSceneLookDefinition::SSky m_sky;
     CAtmosphereLuts* m_luts;
     Float32 m_sunDirection[ 3 ];
     Float32 m_sunIlluminance[ 3 ];
-    Float32 m_time;
-    Float32 m_kindCode;
+    MATERIAL::CSkyConstants::EKind m_kind;
     bool m_isTextureEncoded;
     Ogre::MaterialPtr m_material;
     Ogre::TexturePtr m_skyTexture;
@@ -254,8 +246,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSkyRenderable : public Ogre::MovableObje
     Ogre::TexturePtr m_black3D;
     Ogre::TexturePtr m_cloudShape;
     Ogre::TexturePtr m_cloudDetail;
-    CCloudNoise::TByteVector m_cloudShapeTexels;
-    Float32 m_cameraPosition[ 3 ];
+    MATERIAL::CCloudField m_clouds;
     CFullscreenTriangle m_triangle;
     Ogre::AxisAlignedBox m_bounds;
     Ogre::LightList m_noLights;

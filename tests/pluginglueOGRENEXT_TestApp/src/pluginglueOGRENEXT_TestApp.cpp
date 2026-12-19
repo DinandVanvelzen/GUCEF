@@ -53,6 +53,12 @@
 #include "TestOgreNextSupport.h"
 #include "TestOgreNextLogAdapter.h"
 #include "TestOgreNextRoot.h"
+#include "TestOgreNextLevelSequence.h"
+#include "TestOgreNextSceneExtras.h"
+#include "TestOgreNextEffects.h"
+#include "TestOgreNextEffectLayers.h"
+#include "TestOgreNextSpecialEffects.h"
+#include "TestOgreNextEffectPictures.h"
 #include "TestOgreNextThreads.h"
 #include "TestOgreNextPluginLoading.h"
 #include "TestOgreNextRenderContextScope.h"
@@ -60,6 +66,18 @@
 #include "TestOgreNextVfsPlugin.h"
 #include "TestOgreNextParticleFx.h"
 #include "TestOgreNextHlms.h"
+#include "TestOgreNextHlmsPbs.h"
+#include "TestOgreNextHlmsExtension.h"
+#include "TestOgreNextImpostors.h"
+#include "TestOgreNextIndirectLight.h"
+#include "TestOgreNextIndirectPass.h"
+#include "TestOgreNextMaterialGraphs.h"
+#include "TestOgreNextShadingModels.h"
+#include "TestOgreNextSceneLook.h"
+#include "TestOgreNextPictureEffects.h"
+#include "TestOgreNextSky.h"
+#include "TestOgreNextVirtualTextures.h"
+#include "TestOgreNextSceneContent.h"
 #include "TestOgreNextDebugDraw.h"
 #include "TestOgreNextSymbols.h"
 #include "common/TestStreamAdapters.h"
@@ -141,9 +159,33 @@ GUCEF_OSMAIN_BEGIN
 
         // the HLMS registered from the data files of the modules through the VFS, and the shader caches
         PerformHlmsTests();
+        PerformOgreNextHlmsPbsTests();
+        PerformOgreNextHlmsExtensionTests();
+        PerformOgreNextIndirectPassTests();
+        PerformOgreNextMaterialGraphTests();
+        PerformOgreNextShadingModelTests();
+        PerformOgreNextSceneLookTests();
+        PerformOgreNextPictureEffectTests();
+        PerformOgreNextIndirectLightTests();
+        PerformOgreNextSkyTests();
+        PerformOgreNextSceneContentTests();
+        PerformOgreNextImpostorTests();
+        PerformOgreNextVirtualTextureTests();
 
         // the debug draw renderer and the particle stepping of the support library
         PerformDebugDrawTests();
+
+        // the loader of the documents beside cooked scenes, with prefabs that the tests make
+        PerformSceneExtrasTests();
+
+        // the effect player and its layers, shared with Ogre 1.x
+        PerformEffectTests();
+        PerformEffectLayerTests();
+        PerformSpecialEffectTests();
+        PerformEffectPictureTests();
+
+        // the level sequence player, shared with Ogre 1.x
+        PerformOgreNextLevelSequenceTests();
 
         // the owner of the OgreNext line in the arbiter and the line lock, with their own load and unload of the support library
         PerformRenderContextScopeTests();

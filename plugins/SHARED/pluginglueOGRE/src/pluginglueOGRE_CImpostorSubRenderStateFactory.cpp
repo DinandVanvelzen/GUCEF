@@ -147,12 +147,12 @@ CImpostorSubRenderStateFactory::writeInstance( Ogre::MaterialSerializer* seriali
         serializer->writeValue( "\"" + state.GetDefinitionResource() + "\"" );
         return;
     }
-    const CImpostorDefinition& definition = state.GetDefinition();
-    const CImpostorMath::TVector3& centre = definition.GetCentre();
+    const SFX::CImpostorDefinition& definition = state.GetDefinition();
+    const SFX::CImpostorMath::TVector3& centre = definition.GetCentre();
     serializer->writeValue( "frames" );
     serializer->writeValue( Ogre::StringConverter::toString( definition.GetFramesPerSide() ) );
     serializer->writeValue( "mapping" );
-    serializer->writeValue( CImpostorMath::GetMappingName( definition.GetMapping() ) );
+    serializer->writeValue( SFX::CImpostorMath::GetMappingName( definition.GetMapping() ) );
     serializer->writeValue( "centre" );
     serializer->writeValue( "\"" + Ogre::StringConverter::toString( Ogre::Vector3( centre.x, centre.y, centre.z ) ) + "\"" );
     serializer->writeValue( "radius" );

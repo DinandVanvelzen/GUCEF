@@ -28,10 +28,15 @@
 #include "OgreShaderSubRenderState.h"
 #include "OgreShaderParameter.h"
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CIMPOSTORDEFINITION_H
-#include "pluginglueOGRE_CImpostorDefinition.h"
-#define GUCEF_PLUGINGLUE_OGRE_CIMPOSTORDEFINITION_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CIMPOSTORDEFINITION_H ? */
+#ifndef GUCEF_SFX_CIMPOSTORDEFINITION_H
+#include "gucefSFX_CImpostorDefinition.h"
+#define GUCEF_SFX_CIMPOSTORDEFINITION_H
+#endif /* GUCEF_SFX_CIMPOSTORDEFINITION_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_MACROS_H
+#include "pluginglueOGRE_macros.h"
+#define GUCEF_PLUGINGLUE_OGRE_MACROS_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_MACROS_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -52,8 +57,8 @@ namespace OGRE {
 /**
  *  Draws the impostor LOD of a mesh: a quad mesh whose texture coordinates 0 (u to the right, v = 0 at the top) become a
  *  square facing the camera through the centre of the impostor, large enough to cover its sphere in a perspective view
- *  (CImpostorMath::BillboardHalfSize); each pixel blends the three atlas frames nearest to the view direction of the centre
- *  at the points where its ray meets their planes (CImpostorMath, data/GucefImpostor.glsl). Works in the space of the mesh,
+ *  (SFX::CImpostorMath::BillboardHalfSize); each pixel blends the three atlas frames nearest to the view direction of the centre
+ *  at the points where its ray meets their planes (SFX::CImpostorMath, data/GucefImpostor.glsl). Works in the space of the mesh,
  *  so it is exact for every affine object to world matrix, also the per instance matrices of GUCEF_Transform "instanced"
  *  (the state reads the instance texture coordinate from the GUCEF_Transform state of the same render state). Perspective
  *  cameras only (the ray of a pixel starts at the camera position).
@@ -65,7 +70,7 @@ namespace OGRE {
  *  lighting or with GucefPbrLighting is made without the state (error log naming the reason).
  *
  *  Parameters (setParameter, script "gucef_impostor <name> <value> ..."): "definition" (a "<name>.gupimpostor.<codec>"
- *  resource, CImpostorDefinition, read through the Ogre resource groups; sets all others), "frames" (frames per side),
+ *  resource, SFX::CImpostorDefinition, read through the Ogre resource groups; sets all others), "frames" (frames per side),
  *  "mapping" (hemiOctahedral | octahedral), "centre" ("x y z"), "radius", "albedo" (texture of the albedo/coverage atlas),
  *  "normal" (texture of the normal/depth atlas), "cutoff" (0..1). REFUSED BY NAME: "depth_offset" (the pixel depth of the
  *  depth channel is not written: IsUnavailableParameter).
@@ -97,7 +102,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CImpostorSubRenderState : public Ogre::RT
     virtual bool createCpuSubPrograms( Ogre::RTShader::ProgramSet* programSet ) GUCEF_VIRTUAL_OVERRIDE;
 
     /** The values of the impostor; the definition resource it was read from (empty when set by values) */
-    const CImpostorDefinition& GetDefinition( void ) const;
+    const SFX::CImpostorDefinition& GetDefinition( void ) const;
     const CORE::CString& GetDefinitionResource( void ) const;
 
     /** Whether the last pass made with the state is lit (uses the normal atlas) and instanced; false before */
@@ -106,7 +111,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CImpostorSubRenderState : public Ogre::RT
 
     private:
 
-    CImpostorDefinition m_definition;
+    SFX::CImpostorDefinition m_definition;
     CORE::CString m_definitionResource;
     bool m_isLit;
     UInt32 m_instanceTexCoord;

@@ -1,0 +1,103 @@
+//	The volumetric fog of the look of a scene (COgreNextVolumetricFog of pluginglueOGRENEXT) on the materials that are drawn after the
+//	opaque scene. The opaque scene and the sky get it in a pass over the picture (pass 10 of GucefPostProcess.any), whose formulas these are.
+//
+//		gucef_volumetric_fog	the passes that have it
+//
+//	The tables are atlases of the slices of the view: the light that the fog scatters per metre and its density, the light that reaches the
+//	camera from before each slice, and what is left of the light behind it.
+@property( gucef_volumetric_fog )
+	@piece( GucefVolumetric_passBuffer )
+		float4 gucefVolumeGrid;			// width, height and depth of the grid, the slices in a row of the atlas
+		float4 gucefVolumeExtinction;	// per metre, where the density is 1
+		float4 gucefVolumeRange;		// start and range in metres, the inverse of the size of the picture
+	@end
+@end
+
+@property( gucef_volumetric_fog && !hlms_shadowcaster )
+	@piece( GucefVolumetric_ps_uniformDeclaration )
+	@property( gucef_volumetric_fog )
+		@property( syntax == glsl || syntax == glsles || syntax == glslvk )
+			vulkan_layout( ogre_t@value(gucefVolumeInject) ) uniform texture2D gucefVolumeInject;
+			vulkan( layout( ogre_s@value(gucefVolumeInject) ) uniform sampler gucefVolumeInjectSampler );
+		@end
+		@property( syntax == hlsl )
+			Texture2D gucefVolumeInject				: register(t@value(gucefVolumeInject));
+			SamplerState gucefVolumeInjectSampler	: register(s@value(gucefVolumeInject));
+		@end
+		@property( syntax == metal )
+			, texture2d<float> gucefVolumeInject	[[texture(@value(gucefVolumeInject))]]
+			, sampler gucefVolumeInjectSampler	[[sampler(@value(gucefVolumeInject))]]
+		@end
+	@end
+	@property( gucef_volumetric_fog )
+		@property( syntax == glsl || syntax == glsles || syntax == glslvk )
+			vulkan_layout( ogre_t@value(gucefVolumeRadiance) ) uniform texture2D gucefVolumeRadiance;
+			vulkan( layout( ogre_s@value(gucefVolumeRadiance) ) uniform sampler gucefVolumeRadianceSampler );
+		@end
+		@property( syntax == hlsl )
+			Texture2D gucefVolumeRadiance				: register(t@value(gucefVolumeRadiance));
+			SamplerState gucefVolumeRadianceSampler	: register(s@value(gucefVolumeRadiance));
+		@end
+		@property( syntax == metal )
+			, texture2d<float> gucefVolumeRadiance	[[texture(@value(gucefVolumeRadiance))]]
+			, sampler gucefVolumeRadianceSampler	[[sampler(@value(gucefVolumeRadiance))]]
+		@end
+	@end
+	@property( gucef_volumetric_fog )
+		@property( syntax == glsl || syntax == glsles || syntax == glslvk )
+			vulkan_layout( ogre_t@value(gucefVolumeTransmittance) ) uniform texture2D gucefVolumeTransmittance;
+			vulkan( layout( ogre_s@value(gucefVolumeTransmittance) ) uniform sampler gucefVolumeTransmittanceSampler );
+		@end
+		@property( syntax == hlsl )
+			Texture2D gucefVolumeTransmittance				: register(t@value(gucefVolumeTransmittance));
+			SamplerState gucefVolumeTransmittanceSampler	: register(s@value(gucefVolumeTransmittance));
+		@end
+		@property( syntax == metal )
+			, texture2d<float> gucefVolumeTransmittance	[[texture(@value(gucefVolumeTransmittance))]]
+			, sampler gucefVolumeTransmittanceSampler	[[sampler(@value(gucefVolumeTransmittance))]]
+		@end
+	@end
+	@end
+@end
+
+@property( gucef_volumetric_fog && ( hlms_normal || hlms_qtangent ) && !hlms_shadowcaster && !hlms_prepass && !hlms_render_depth_only )
+	@piece( GucefVolumetric_ps_posExecution )
+		{
+			float3 gucefVolumePlace = float3( inPs.pos.xyz );
+			float gucefVolumeDepth = min( -gucefVolumePlace.z, passBuf.gucefVolumeRange.y );
+			if( gucefVolumeDepth > 0.0 )
+			{
+				float ratio = passBuf.gucefVolumeRange.y / passBuf.gucefVolumeRange.x;
+				float slices = passBuf.gucefVolumeGrid.z;
+				float slice = 0.0;
+				if( gucefVolumeDepth >= passBuf.gucefVolumeRange.x * pow( ratio, 1.0 / slices ) )
+					slice = min( floor( slices * log( gucefVolumeDepth / passBuf.gucefVolumeRange.x ) / log( ratio ) ), slices - 1.0 );
+				float start = slice < 0.5 ? 0.0 : passBuf.gucefVolumeRange.x * pow( ratio, slice / slices );
+				float row = floor( ( slice + 0.5 ) / passBuf.gucefVolumeGrid.w );
+				float2 half2 = float2( 0.5, 0.5 ) / passBuf.gucefVolumeGrid.xy;
+				float2 uv = clamp( gl_FragCoord.xy * passBuf.gucefVolumeRange.zw, half2, float2( 1.0, 1.0 ) - half2 );
+				uv = ( float2( slice - row * passBuf.gucefVolumeGrid.w, row ) + uv ) / float2( passBuf.gucefVolumeGrid.w, ceil( slices / passBuf.gucefVolumeGrid.w ) );
+				float4 injected = OGRE_SampleLevel( gucefVolumeInject, gucefVolumeInjectSampler, uv, 0.0 );
+				float3 radiance = OGRE_SampleLevel( gucefVolumeRadiance, gucefVolumeRadianceSampler, uv, 0.0 ).xyz;
+				float3 transmittance = OGRE_SampleLevel( gucefVolumeTransmittance, gucefVolumeTransmittanceSampler, uv, 0.0 ).xyz;
+				float3 extinction = max( injected.w * passBuf.gucefVolumeExtinction.xyz, float3( 1.0e-6, 1.0e-6, 1.0e-6 ) );
+				float3 through = exp( -extinction * ( ( gucefVolumeDepth - start ) * length( gucefVolumePlace ) / max( -gucefVolumePlace.z, 1.0e-4 ) ) );
+				radiance += transmittance * ( injected.xyz - injected.xyz * through ) / extinction;
+				transmittance *= through;
+
+				float3 fogged = float3( outPs_colour0.xyz );
+				@property( !hw_gamma_write )
+					fogged *= fogged;
+				@end
+				@property( gucef_premultiplied )
+					radiance *= float( outPs_colour0.w );
+				@end
+				fogged = fogged * transmittance + radiance;
+				@property( !hw_gamma_write )
+					fogged = sqrt( fogged );
+				@end
+				outPs_colour0.xyz = midf3_c( fogged );
+			}
+		}
+	@end
+@end

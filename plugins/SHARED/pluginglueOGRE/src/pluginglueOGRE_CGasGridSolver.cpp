@@ -39,7 +39,7 @@
 
 namespace GUCEF {
 namespace PLUGINGLUE {
-namespace OGRE {
+namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -760,7 +760,7 @@ CGasGridSolver::BakeLighting( const Float32 direction[ 3 ], Float32 shadowDensit
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace OGRE */
+}; /* namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE */
 }; /* namespace PLUGINGLUE */
 }; /* namespace GUCEF */
 

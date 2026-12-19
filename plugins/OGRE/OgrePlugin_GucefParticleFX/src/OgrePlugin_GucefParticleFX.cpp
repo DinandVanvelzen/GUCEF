@@ -59,6 +59,9 @@ extern "C" GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_EXPORT_C void
 dllStopPlugin( void )
 {GUCEF_TRACE;
 
+    if ( GUCEF_NULL == g_plugin )
+        return;
+
     Ogre::Root::getSingleton().uninstallPlugin( g_plugin );
     delete g_plugin;
     g_plugin = GUCEF_NULL;

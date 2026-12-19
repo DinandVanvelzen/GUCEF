@@ -87,10 +87,10 @@
 #define GUCEF_PLUGINGLUE_OGRE_CWINDSETTINGS_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CWINDSETTINGS_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CFOLIAGEDEFINITION_H
-#include "pluginglueOGRE_CFoliageDefinition.h"
-#define GUCEF_PLUGINGLUE_OGRE_CFOLIAGEDEFINITION_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CFOLIAGEDEFINITION_H ? */
+#ifndef GUCEF_SFX_CFOLIAGEDEFINITION_H
+#include "gucefSFX_CFoliageDefinition.h"
+#define GUCEF_SFX_CFOLIAGEDEFINITION_H
+#endif /* GUCEF_SFX_CFOLIAGEDEFINITION_H ? */
 
 #include "OgreArchiveManager.h"
 #include "OgreResourceGroupManager.h"
@@ -117,8 +117,8 @@ using namespace GUCEF;
 
 namespace {
 
-typedef PLUGINGLUE::OGRE::CBakedLightingDefinition TDefinition;
-typedef PLUGINGLUE::OGRE::CBakedLightingData TData;
+typedef MATERIAL::CBakedLightingDefinition TDefinition;
+typedef MATERIAL::CBakedLightingData TData;
 typedef PLUGINGLUE::OGRE::CBakedLightingBuilder TBuilder;
 typedef PLUGINGLUE::OGRE::CBakedLightingSubRenderState TState;
 
@@ -985,10 +985,10 @@ TestUnderSkyLight( void )
                 throw std::exception();
 
             // a uniform sky of 1 nit lights a white surface to 1
-            PLUGINGLUE::OGRE::CSceneLookDefinition look;
+            MATERIAL::CSceneLookDefinition look;
             look.lightingUnits = "relative";
-            look.look.overrides = PLUGINGLUE::OGRE::CLookSettings::OVERRIDE_TONEMAP;
-            look.look.tonemapper = PLUGINGLUE::OGRE::CLookSettings::TONEMAPPER_NONE;
+            look.look.overrides = MATERIAL::CLookSettings::OVERRIDE_TONEMAP;
+            look.look.tonemapper = MATERIAL::CLookSettings::TONEMAPPER_NONE;
             look.sky.kind = "gradient";
             look.sky.starsBrightness = 0.0f;
             look.sky.sunDiscLuminanceScale = 0.0f;
@@ -1002,7 +1002,7 @@ TestUnderSkyLight( void )
                 if ( 1 == pass )
                 {
                     // the indirect scale: colour ( 1, 0.5, 0.25 ) x intensity 0.5, reflections 0.25
-                    look.look.overrides |= PLUGINGLUE::OGRE::CLookSettings::OVERRIDE_INDIRECT;
+                    look.look.overrides |= MATERIAL::CLookSettings::OVERRIDE_INDIRECT;
                     const Float32 tint[ 3 ] = { 1.0f, 0.5f, 0.25f };
                     for ( UInt32 c=0; c<3; ++c )
                         look.look.indirectDiffuseColour[ c ] = tint[ c ];
@@ -1045,7 +1045,7 @@ TestUnderSkyLight( void )
             }
 
             // the look settings: the keys are written only when not default and read back
-            PLUGINGLUE::OGRE::CLookSettings settings, parsed;
+            MATERIAL::CLookSettings settings, parsed;
             CORE::CDataNode node;
             ASSERT_TRUE( settings.Serialize( node ) );
             ASSERT_TRUE( GUCEF_NULL == node.FindChild( "indirectDiffuseColour" ) && node.GetAttributeValueOrChildValueByName( "reflectionIntensity" ).IsNULLOrEmpty() );
@@ -1053,7 +1053,7 @@ TestUnderSkyLight( void )
             ASSERT_TRUE( look.look.Serialize( scaled ) );
             ASSERT_TRUE( parsed.Deserialize( scaled, problem ) );
             ASSERT_TRUE( parsed.indirectDiffuseColour[ 1 ] == 0.5f && parsed.indirectDiffuseIntensity == 0.5f && parsed.reflectionIntensity == 0.25f );
-            ASSERT_TRUE( 0 != ( parsed.overrides & PLUGINGLUE::OGRE::CLookSettings::OVERRIDE_INDIRECT ) );
+            ASSERT_TRUE( 0 != ( parsed.overrides & MATERIAL::CLookSettings::OVERRIDE_INDIRECT ) );
             builder.Remove();
         }
         catch ( const Ogre::Exception& e )
@@ -1088,7 +1088,7 @@ TestInstanceBiases( void )
             // the batch builder takes a mesh by a resource name ending in .mesh
             Ogre::MeshManager::getSingleton().getByName( "Bake/instanceSource/Mesh", RenderTestGroup )->clone( "Bake/instanceSource.mesh", RenderTestGroup );
 
-            PLUGINGLUE::OGRE::CInstanceBatchFile::SBatch batch;
+            SFX::CInstanceBatchFile::SBatch batch;
             batch.name = "biased";
             batch.mesh = "Bake/instanceSource.mesh";
             const Float32 rotation[ 4 ] = { 0.0f, 0.0f, 0.0f, 1.0f };
@@ -1400,10 +1400,10 @@ TestSceneHooksLook( void )
         {
             CLookTestScene scene( "pluginglueOGRE_TestApp/BakedLighting/HooksLook" );
             CShaderGeneratorScene registration( scene.sceneManager );
-            PLUGINGLUE::OGRE::CSceneLookDefinition look;
+            MATERIAL::CSceneLookDefinition look;
             look.lightingUnits = "relative";
-            look.look.overrides = PLUGINGLUE::OGRE::CLookSettings::OVERRIDE_TONEMAP;
-            look.look.tonemapper = PLUGINGLUE::OGRE::CLookSettings::TONEMAPPER_NONE;
+            look.look.overrides = MATERIAL::CLookSettings::OVERRIDE_TONEMAP;
+            look.look.tonemapper = MATERIAL::CLookSettings::TONEMAPPER_NONE;
             CORE::CDataNode tree( "guplook", GUCEF_DATATYPE_OBJECT );
             const CORE::CDataNodeSerializableSettings settings;
             ASSERT_TRUE( look.Serialize( tree, settings ) );
@@ -1441,7 +1441,7 @@ TestSceneHooksLook( void )
             ASSERT_TRUE( scene.viewport->getMaterialScheme() == hooks.GetLook()->GetSchemeName().STL_String() );
             hooks.Update( 0.1f );
             scene.Draw( hooks.GetLook() );
-            ASSERT_TRUE( hooks.GetLook()->GetCurrentSettings().tonemapper == PLUGINGLUE::OGRE::CLookSettings::TONEMAPPER_NONE );
+            ASSERT_TRUE( hooks.GetLook()->GetCurrentSettings().tonemapper == MATERIAL::CLookSettings::TONEMAPPER_NONE );
             // a second look on the same hooks
             hooks.ApplyScene( *scene.sceneManager, *root, RenderTestGroup, "hooks/level.scene" );
             ASSERT_TRUE( HasHooksProblem( hooks, "is made already" ) );
@@ -1469,7 +1469,7 @@ TestSceneHooksLook( void )
             Ogre::ResourceGroupManager::getSingleton().removeResourceLocation( "hookslook", RenderTestGroup );
 
             // the codec of a foliage definition is its last extension, never assumed
-            typedef PLUGINGLUE::OGRE::CFoliageDefinition TFoliage;
+            typedef SFX::CFoliageDefinition TFoliage;
             ASSERT_TRUE( "json" == TFoliage::GetCodecOfFileName( "level/a.gupfoliage" ) );
             ASSERT_TRUE( "json" == TFoliage::GetCodecOfFileName( "level/a.gupfoliage.json" ) );
             ASSERT_TRUE( "dnc" == TFoliage::GetCodecOfFileName( "level/a.gupfoliage.dnc" ) );

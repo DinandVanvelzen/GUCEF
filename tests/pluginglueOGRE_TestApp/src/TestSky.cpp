@@ -58,10 +58,10 @@
 #define GUCEF_PLUGINGLUE_OGRE_CSKYLIGHTCAPTURE_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CSKYLIGHTCAPTURE_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CATMOSPHEREMODEL_H
-#include "pluginglueOGRE_CAtmosphereModel.h"
-#define GUCEF_PLUGINGLUE_OGRE_CATMOSPHEREMODEL_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CATMOSPHEREMODEL_H ? */
+#ifndef GUCEF_MATERIAL_CATMOSPHEREMODEL_H
+#include "gucefMATERIAL_CAtmosphereModel.h"
+#define GUCEF_MATERIAL_CATMOSPHEREMODEL_H
+#endif /* GUCEF_MATERIAL_CATMOSPHEREMODEL_H ? */
 
 #ifndef GUCEF_PLUGINGLUE_OGRE_CSCENELOOK_H
 #include "pluginglueOGRE_CSceneLook.h"
@@ -133,7 +133,7 @@ PerformSkyTests( void )
             ASSERT_TRUE( GUCEF_NULL == sky.GetPass() );
             ASSERT_TRUE( sky.getMovableType() == "GucefSky" );
 
-            PLUGINGLUE::OGRE::CSceneLookDefinition::SSky definition;
+            MATERIAL::CSceneLookDefinition::SSky definition;
             definition.kind = "atmosphere";
             ASSERT_TRUE( PLUGINGLUE::OGRE::CSkyRenderable::NeedsAtmosphere( definition ) );
             definition.kind = "sphere";
@@ -210,7 +210,7 @@ PerformSkyTests( void )
             ASSERT_TRUE( 0.0f == capture.GetRecaptureAngle() && 0.0f == capture.GetRecaptureInterval() );
             ASSERT_TRUE( 0 == capture.GetCaptureCount() );
 
-            PLUGINGLUE::OGRE::CSceneLookDefinition definition;
+            MATERIAL::CSceneLookDefinition definition;
             ASSERT_TRUE( 1.0f == definition.sky.skyLightIntensity && definition.sky.skyLightCubemap.IsNULLOrEmpty() );
             definition.sky.skyLightCubemap = "skyLight.dds";
             definition.sky.skyLightCubemapAngle = 0.5f;
@@ -222,7 +222,7 @@ PerformSkyTests( void )
             CORE::CDataNode tree( "guplook", GUCEF_DATATYPE_OBJECT );
             const CORE::CDataNodeSerializableSettings settings;
             ASSERT_TRUE( definition.Serialize( tree, settings ) );
-            PLUGINGLUE::OGRE::CSceneLookDefinition back;
+            MATERIAL::CSceneLookDefinition back;
             ASSERT_TRUE( back.Deserialize( tree, settings ) );
             ASSERT_TRUE( back.sky.skyLightCubemap == "skyLight.dds" && 0.5f == back.sky.skyLightCubemapAngle && 2.5f == back.sky.skyLightIntensity &&
                          0.1f == back.sky.skyLightRecaptureAngle && 3.0f == back.sky.skyLightRecaptureInterval );
@@ -247,9 +247,9 @@ PerformSkyTests( void )
 namespace {
 
 typedef PLUGINGLUE::OGRE::CSceneLook TLook;
-typedef PLUGINGLUE::OGRE::CSceneLookDefinition TDefinition;
-typedef PLUGINGLUE::OGRE::CLookSettings TSettings;
-typedef PLUGINGLUE::OGRE::CAtmosphereModel TModel;
+typedef MATERIAL::CSceneLookDefinition TDefinition;
+typedef MATERIAL::CLookSettings TSettings;
+typedef MATERIAL::CAtmosphereModel TModel;
 
 const Float64 Pi = 3.14159265358979323846;
 
@@ -356,7 +356,7 @@ void
 TestTransmittanceTable( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "Sky: the transmittance table of the atmosphere tables against CAtmosphereModel::Transmittance over the table" )
+    GUCEF_TESTFW_TESTCASE( "Sky: the transmittance table of the atmosphere tables against MATERIAL::CAtmosphereModel::Transmittance over the table" )
         try
         {
             CLookTestScene scene( "pluginglueOGRE_TestApp/Sky/Transmittance" );
@@ -404,7 +404,7 @@ TestTransmittanceTable( void )
                     ++compared;
                 }
             }
-            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Sky tests: transmittance table: " << compared << " texels, largest difference to CAtmosphereModel " << largest );
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Sky tests: transmittance table: " << compared << " texels, largest difference to MATERIAL::CAtmosphereModel " << largest );
 
             // the multiple scattering table: texel ( i, j ) is the cosine of the sun zenith angle i / 31 * 2 - 1 at the height j / 31 of the atmosphere
             const UInt32 size = PLUGINGLUE::OGRE::CAtmosphereLuts::MultiScatteringSize;
@@ -426,7 +426,7 @@ TestTransmittanceTable( void )
                     }
                 }
             }
-            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Sky tests: multiple scattering table: largest relative difference to CAtmosphereModel::MultipleScattering " << largestMultiple );
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Sky tests: multiple scattering table: largest relative difference to MATERIAL::CAtmosphereModel::MultipleScattering " << largestMultiple );
             ASSERT_TRUE( largestMultiple < 0.02 );
             luts.Destroy();
             ASSERT_FALSE( luts.IsCreated() );
@@ -447,7 +447,7 @@ TestTransmittanceTable( void )
 
 /**
  *  Draws the atmosphere sky with the sun in 'sun' seen along 'view' and compares the middle 32 x 32 pixels with
- *  CAtmosphereModel::SkyLuminance (the better of the row and its mirror); 'largestRelative' is the largest relative
+ *  MATERIAL::CAtmosphereModel::SkyLuminance (the better of the row and its mirror); 'largestRelative' is the largest relative
  *  difference of the green channel, 'centre' the centre pixels
  */
 bool
@@ -496,7 +496,7 @@ DrawAtmosphere( const char* name, const Ogre::Vector3& view, const Float32 sun[ 
         }
     }
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Sky tests: atmosphere " << name << ": centre " << centre[ 0 ] << " " << centre[ 1 ] << " " << centre[ 2 ]
-        << ", largest relative difference to CAtmosphereModel::SkyLuminance " << largestRelative );
+        << ", largest relative difference to MATERIAL::CAtmosphereModel::SkyLuminance " << largestRelative );
     look.Destroy();
     return true;
 }
@@ -507,7 +507,7 @@ void
 TestAtmosphereSky( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "Sky: the atmosphere sky against CAtmosphereModel::SkyLuminance, blue at the zenith at noon, a bright horizon, the sun disc far above the sky and a dark sky with the sun 10 degrees below the horizon" )
+    GUCEF_TESTFW_TESTCASE( "Sky: the atmosphere sky against MATERIAL::CAtmosphereModel::SkyLuminance, blue at the zenith at noon, a bright horizon, the sun disc far above the sky and a dark sky with the sun 10 degrees below the horizon" )
         try
         {
             Float64 largest = 0.0;
@@ -558,7 +558,7 @@ void
 TestAerialPerspective( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "Sky: the aerial perspective over a black wall 2 km away against CAtmosphereModel::SkyLuminance with the ray ended at the wall" )
+    GUCEF_TESTFW_TESTCASE( "Sky: the aerial perspective over a black wall 2 km away against MATERIAL::CAtmosphereModel::SkyLuminance with the ray ended at the wall" )
         try
         {
             CLookTestScene scene( "pluginglueOGRE_TestApp/Sky/Aerial" );
@@ -1187,8 +1187,7 @@ TestSkyLightAmbient( void )
                 ASSERT_TRUE( Near( pbrGrey, grey, grey, grey, 0.01 ) );
                 ASSERT_TRUE( Near( ambient, 1.0, 1.0, 1.0, 0.01 ) );
 
-                // without the sky light the ambient light of the scene is back, as a colour in gamma space that Ogre's linear colour
-                // targets turn linear with the power 2.2
+                // without the sky light the ambient light of the scene is back, which is linear as the sky light is
                 look.Enable( TLook::FEATURE_SKY_LIGHT, false );
                 ASSERT_FALSE( look.IsSkyLightActive() );
                 ASSERT_TRUE( scene.sceneManager->getAmbientLight() == Ogre::ColourValue( 0.3f, 0.3f, 0.3f ) );
@@ -1196,8 +1195,7 @@ TestSkyLightAmbient( void )
                 for ( UInt32 c=0; c<3; ++c )
                     ambient[ c ] = 0.5 * ( scene.Hdr( 45, 31, c ) + scene.Hdr( 45, 32, c ) );
                 GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Sky light tests: without the sky light: fixed function " << ambient[ 0 ] << " " << ambient[ 1 ] << " " << ambient[ 2 ] );
-                const Float64 linearAmbient = ::pow( 0.3, 2.2 );
-                ASSERT_TRUE( Near( ambient, linearAmbient, linearAmbient, linearAmbient, 0.002 ) );
+                ASSERT_TRUE( Near( ambient, 0.3, 0.3, 0.3, 0.002 ) );
                 look.Destroy();
             }
 

@@ -97,7 +97,7 @@ namespace {
 typedef PLUGINGLUE::OGRE::CGrassField           TField;
 typedef PLUGINGLUE::OGRE::CGrassCellJob         TJob;
 typedef PLUGINGLUE::OGRE::CTerrainDefinition    TDefinition;
-typedef PLUGINGLUE::OGRE::CFoliageDefinition    TFoliage;
+typedef SFX::CFoliageDefinition    TFoliage;
 typedef PLUGINGLUE::OGRE::CTerrainHeightSampler TSampler;
 
 const char* const OgrePluginGroup = "ogregrasstests";
@@ -420,7 +420,7 @@ TestCellJob( void )
             ASSERT_TRUE( Near( (Float32) job.batch.origin[ 0 ], 8.0f - TJob::OriginMargin ) && Near( (Float32) job.batch.origin[ 2 ], 8.0f - TJob::OriginMargin ) );
             for ( UInt32 i=0; i<job.instanceCount; ++i )
             {
-                const Float32* t = &job.batch.transforms[ i * PLUGINGLUE::OGRE::CInstanceBatchFile::FloatsPerInstance ];
+                const Float32* t = &job.batch.transforms[ i * SFX::CInstanceBatchFile::FloatsPerInstance ];
                 ASSERT_TRUE( t[ 0 ] >= TJob::OriginMargin - 1e-4f && t[ 0 ] <= 8.0f + TJob::OriginMargin && t[ 1 ] >= TJob::OriginMargin - 1e-4f && t[ 2 ] >= TJob::OriginMargin - 1e-4f );
             }
 
@@ -442,7 +442,7 @@ TestCellJob( void )
             job.pages.push_back( page );
             job.maxInstances = 5;
             job.Run();
-            ASSERT_TRUE( 5 == job.instanceCount && 5 * PLUGINGLUE::OGRE::CInstanceBatchFile::FloatsPerInstance == job.batch.transforms.size() );
+            ASSERT_TRUE( 5 == job.instanceCount && 5 * SFX::CInstanceBatchFile::FloatsPerInstance == job.batch.transforms.size() );
 
             // a page that is not listed has no weight
             job.pages.clear();
@@ -469,7 +469,7 @@ TestCellJob( void )
             const TFoliage foliage = MakeMeadow( 50.0f, QuadMesh );
             const TFoliage::SType& variety = foliage.grassTypes[ 0 ].varieties[ 0 ];
             const Float32 counts[ 4 ] = { 4.0f, 0.0f, 8.0f, 2.0f };
-            PLUGINGLUE::OGRE::CInstanceBatchFile::SBatch whole, part, again, other, masked;
+            SFX::CInstanceBatchFile::SBatch whole, part, again, other, masked;
             const UInt32 seed = PLUGINGLUE::OGRE::CGrassScatter::CellSeed( "T", "Meadow", 0, 0, 0 );
             // the grass cell of 16 metres holds every count
             ASSERT_TRUE( 14 == PLUGINGLUE::OGRE::CGrassScatter::ScatterCountCell( variety, seed, 0.0f, 0.0f, 16.0f, 8.0f, 8.0f, 2, 2, &CountOf, (void*) counts, GUCEF_NULL, GUCEF_NULL,
@@ -477,7 +477,7 @@ TestCellJob( void )
             // a grass cell of 4 x 4 metres in the count cell (0,1) of 8 x 8 metres with the count 8: a quarter of it
             ASSERT_TRUE( 2 == PLUGINGLUE::OGRE::CGrassScatter::ScatterCountCell( variety, seed, 0.0f, 8.0f, 4.0f, 8.0f, 8.0f, 2, 2, &CountOf, (void*) counts, GUCEF_NULL, GUCEF_NULL,
                                                                                 &TSampler::GetSurfaceOf, (void*) &sampler, part ) );
-            for ( size_t i=0; i<part.transforms.size(); i+=PLUGINGLUE::OGRE::CInstanceBatchFile::FloatsPerInstance )
+            for ( size_t i=0; i<part.transforms.size(); i+=SFX::CInstanceBatchFile::FloatsPerInstance )
                 ASSERT_TRUE( part.transforms[ i ] >= 0.0f && part.transforms[ i ] <= 4.0f && part.transforms[ i + 2 ] >= 8.0f && part.transforms[ i + 2 ] <= 12.0f );
             // the same seed gives the same instances, another seed other ones
             PLUGINGLUE::OGRE::CGrassScatter::ScatterCountCell( variety, seed, 0.0f, 8.0f, 4.0f, 8.0f, 8.0f, 2, 2, &CountOf, (void*) counts, GUCEF_NULL, GUCEF_NULL, &TSampler::GetSurfaceOf, (void*) &sampler, again );
@@ -882,7 +882,7 @@ PerformGrassFieldRenderTests( void )
             for ( UInt32 b=0; b<field.GetBuilder().GetBuiltBatchCount(); ++b )
             {
                 Ogre::SceneNode* parent = GUCEF_NULL;
-                const PLUGINGLUE::OGRE::CInstanceBatchFile::SBatch* batch = GUCEF_NULL;
+                const SFX::CInstanceBatchFile::SBatch* batch = GUCEF_NULL;
                 if ( field.GetBuilder().GetBuiltBatch( b, parent, batch ) && batch->GetInstanceCount() > 0 )
                     before.push_back( batch->transforms[ 0 ] + batch->transforms[ 2 ] );
             }
@@ -898,7 +898,7 @@ PerformGrassFieldRenderTests( void )
             for ( UInt32 b=0; b<field.GetBuilder().GetBuiltBatchCount(); ++b )
             {
                 Ogre::SceneNode* parent = GUCEF_NULL;
-                const PLUGINGLUE::OGRE::CInstanceBatchFile::SBatch* batch = GUCEF_NULL;
+                const SFX::CInstanceBatchFile::SBatch* batch = GUCEF_NULL;
                 if ( field.GetBuilder().GetBuiltBatch( b, parent, batch ) && batch->GetInstanceCount() > 0 )
                     after.push_back( batch->transforms[ 0 ] + batch->transforms[ 2 ] );
             }

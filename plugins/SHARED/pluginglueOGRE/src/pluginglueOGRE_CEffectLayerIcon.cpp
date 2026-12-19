@@ -46,7 +46,7 @@
 
 namespace GUCEF {
 namespace PLUGINGLUE {
-namespace OGRE {
+namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -169,8 +169,8 @@ struct CEffectIconManager::SImpl
 
     struct SRow
     {
-        GUCEF::vector< Ogre::Billboard* > boards;
-        GUCEF::vector< Ogre::BillboardSet* > sets;      /**< the set of each billboard */
+        GUCEF::vector< OgreV1::Billboard* > boards;
+        GUCEF::vector< OgreV1::BillboardSet* > sets;      /**< the set of each billboard */
         bool dirty;
 
         SRow( void ) : boards(), sets(), dirty( true ) {}
@@ -179,9 +179,11 @@ struct CEffectIconManager::SImpl
     struct SSetRecord
     {
         TEffectPooledObjectPtr object;
-        Ogre::BillboardSet* set;
+        OgreV1::BillboardSet* set;
 
-        SSetRecord( void ) : object(), set( GUCEF_NULL ) {}
+        Float32 largest;                /**< the largest billboard the set had */
+
+        SSetRecord( void ) : object(), set( GUCEF_NULL ), largest( 0.0f ) {}
     };
 
     typedef GUCEF::vector< SEntry > TEntryVector;
@@ -196,8 +198,10 @@ struct CEffectIconManager::SImpl
     UInt32 sequence;
     Ogre::Vector3 right;
     const Ogre::Camera* camera;
+    GUCEF::vector< const SEntry* > members;     /**< the entries of the row that is built, kept for its memory */
+    GUCEF::vector< UInt32 > digitCounts;        /**< the digits of the stack count of each of them */
 
-    SImpl( void ) : context(), pools(), entries(), rows(), sets(), sequence( 0 ), right( Ogre::Vector3::UNIT_X ), camera( GUCEF_NULL ) {}
+    SImpl( void ) : context(), pools(), entries(), rows(), sets(), sequence( 0 ), right( Ogre::Vector3::UNIT_X ), camera( GUCEF_NULL ), members(), digitCounts() {}
 
     static const void* RowKey( const SEntry& entry )
     {GUCEF_TRACE;
@@ -228,14 +232,14 @@ struct CEffectIconManager::SImpl
         Ogre::SceneManager* sm = context->GetSceneManager();
         if ( GUCEF_NULL != sm )
         {
-            const Ogre::SceneManager::CameraList& cameras = sm->getCameras();
-            if ( !cameras.empty() )
-                return (*cameras.begin()).second->getDerivedRight();
+            const Ogre::Camera* first = CEffectLine::GetFirstCamera( *sm );
+            if ( GUCEF_NULL != first )
+                return first->getDerivedRight();
         }
         return Ogre::Vector3::UNIT_X;
     }
 
-    Ogre::BillboardSet* GetSet( const CORE::CString& material )
+    OgreV1::BillboardSet* GetSet( const CORE::CString& material )
     {GUCEF_TRACE;
 
         TSetMap::iterator i = sets.find( material );
@@ -246,26 +250,29 @@ struct CEffectIconManager::SImpl
         record.object = pools.Acquire( EFFECTPOOLEDKIND_BILLBOARDSET, material );
         if ( record.object.IsNULL() )
             return GUCEF_NULL;
-        record.set = static_cast< Ogre::BillboardSet* >( record.object->GetObject() );
+        record.set = static_cast< OgreV1::BillboardSet* >( record.object->GetObject() );
         record.set->clear();
-        record.set->setBillboardType( Ogre::BBT_POINT );
-        record.set->setBillboardOrigin( Ogre::BBO_CENTER );
+        record.set->setBillboardType( OgreV1::BBT_POINT );
+        record.set->setBillboardOrigin( OgreV1::BBO_CENTER );
         record.set->setDefaultDimensions( 1.0f, 1.0f );
         record.set->setVisible( true );
         sets[ material ] = record;
         return record.set;
     }
 
-    Ogre::Billboard* AddBillboard( const SEntry& entry, UInt32 cell, const Ogre::Vector3& position, Float32 size, SRow& row )
+    OgreV1::Billboard* AddBillboard( const SEntry& entry, UInt32 cell, const Ogre::Vector3& position, Float32 size, SRow& row )
     {GUCEF_TRACE;
 
-        Ogre::BillboardSet* set = GetSet( entry.material );
+        OgreV1::BillboardSet* set = GetSet( entry.material );
         if ( GUCEF_NULL == set )
             return GUCEF_NULL;
-        Ogre::Billboard* board = set->createBillboard( position, entry.colour );
+        OgreV1::Billboard* board = set->createBillboard( position, entry.colour );
         if ( GUCEF_NULL == board )
             return GUCEF_NULL;
         board->setDimensions( size, size );
+        SSetRecord& record = sets[ entry.material ];
+        if ( size > record.largest )
+            record.largest = size;
         const UInt32 columns = entry.columns > 0 ? entry.columns : 1;
         const UInt32 rowCount = entry.rows > 0 ? entry.rows : 1;
         const UInt32 index = cell % ( columns * rowCount );
@@ -292,7 +299,7 @@ struct CEffectIconManager::SImpl
 
         ClearRow( row );
 
-        GUCEF::vector< const SEntry* > members;
+        members.clear();
         for ( size_t i=0; i<entries.size(); ++i )
             if ( RowKey( entries[ i ] ) == key && entries[ i ].alpha > 0.0f && entries[ i ].size > 0.0f )
                 members.push_back( &entries[ i ] );
@@ -314,7 +321,7 @@ struct CEffectIconManager::SImpl
 
         // digits of the stack counts, and the width of the row
         Float32 width = 0.0f;
-        GUCEF::vector< UInt32 > digitCounts;
+        digitCounts.clear();
         for ( size_t i=0; i<members.size(); ++i )
         {
             const SEntry& entry = *members[ i ];
@@ -485,6 +492,7 @@ CEffectIconManager::Apply( void )
             }
         }
 
+        bool changed = false;
         SImpl::TRowMap::iterator r = m_impl->rows.begin();
         while ( r != m_impl->rows.end() )
         {
@@ -493,6 +501,7 @@ CEffectIconManager::Apply( void )
             {
                 m_impl->BuildRow( (*r).first, row );
                 row.dirty = false;
+                changed = true;
             }
             if ( row.boards.empty() )
             {
@@ -514,9 +523,13 @@ CEffectIconManager::Apply( void )
         while ( s != m_impl->sets.end() )
         {
             if ( 0 == (*s).second.set->getNumBillboards() )
+            {
                 m_impl->sets.erase( s++ );
-            else
-                ++s;
+                continue;
+            }
+            if ( changed )
+                CEffectLine::UpdateBounds( *(*s).second.set, (*s).second.largest );
+            ++s;
         }
     }
     catch ( const Ogre::Exception& e )
@@ -557,7 +570,7 @@ CEffectIconManager::Abandon( void )
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace OGRE */
+}; /* namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE */
 }; /* namespace PLUGINGLUE */
 }; /* namespace GUCEF */
 

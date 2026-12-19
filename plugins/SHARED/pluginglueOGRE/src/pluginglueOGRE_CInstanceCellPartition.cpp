@@ -139,7 +139,7 @@ CInstanceCellPartition::GetCellCentre( const SCellKey& key, Float32 cellSize, Fl
 /*-------------------------------------------------------------------------*/
 
 bool
-CInstanceCellPartition::SortIntoCells( const CInstanceBatchFile::SBatch& batch, Float32 cellSize, TCellMap& cells )
+CInstanceCellPartition::SortIntoCells( const SFX::CInstanceBatchFile::SBatch& batch, Float32 cellSize, TCellMap& cells )
 {GUCEF_TRACE;
 
     cells.clear();
@@ -149,7 +149,7 @@ CInstanceCellPartition::SortIntoCells( const CInstanceBatchFile::SBatch& batch, 
     for ( UInt32 i=0; i<count; ++i )
     {
         SCellKey key;
-        GetCellKey( &batch.transforms[ (size_t) i * CInstanceBatchFile::FloatsPerInstance ], cellSize, key );
+        GetCellKey( &batch.transforms[ (size_t) i * SFX::CInstanceBatchFile::FloatsPerInstance ], cellSize, key );
         cells[ key ].push_back( i );
     }
     return true;
@@ -221,7 +221,7 @@ LargestAxisLength( const Float32 rows[ 12 ] )
 /*-------------------------------------------------------------------------*/
 
 void
-CInstanceCellPartition::ComputeCellBounds( const CInstanceBatchFile::SBatch& batch, const TIndexVector& instances, const Float32 centre[ 3 ],
+CInstanceCellPartition::ComputeCellBounds( const SFX::CInstanceBatchFile::SBatch& batch, const TIndexVector& instances, const Float32 centre[ 3 ],
                                            Float32 meshRadius, const Float32 rowsOfMesh[ 12 ], Float32 boundsMin[ 3 ], Float32 boundsMax[ 3 ] )
 {GUCEF_TRACE;
 
@@ -237,7 +237,7 @@ CInstanceCellPartition::ComputeCellBounds( const CInstanceBatchFile::SBatch& bat
     {
         if ( instances[ n ] >= total )
             continue;
-        const Float32* t = &batch.transforms[ (size_t) instances[ n ] * CInstanceBatchFile::FloatsPerInstance ];
+        const Float32* t = &batch.transforms[ (size_t) instances[ n ] * SFX::CInstanceBatchFile::FloatsPerInstance ];
         Float32 largestScale = fabsf( t[ 7 ] );
         if ( fabsf( t[ 8 ] ) > largestScale )
             largestScale = fabsf( t[ 8 ] );

@@ -99,7 +99,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CHairRibbonSubRenderState : public Ogre::
     static UInt32 GetShadowDensityCustomIndex( void );
 
     /**
-     *  Makes the shadow caster material of a hair material if it is not there yet: no lighting, the alpha rejection, culling and first
+     *  Makes the shadow caster material of a hair material if it is not there yet: the ambient light as its colour, the alpha rejection, culling and first
      *  texture of its first pass, the ribbon on the position. The generated technique of the material is invalidated so it takes
      *  the caster. Call it outside the validation of the shader generator. Returns the caster, null (and 'problem') when the shader
      *  generator is not running or cannot make the technique.

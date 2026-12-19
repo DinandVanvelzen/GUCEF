@@ -85,8 +85,8 @@ using namespace GUCEF;
 namespace {
 
 typedef PLUGINGLUE::OGRE::CSceneLook TLook;
-typedef PLUGINGLUE::OGRE::CSceneLookDefinition TDefinition;
-typedef PLUGINGLUE::OGRE::CLookSettings TSettings;
+typedef MATERIAL::CSceneLookDefinition TDefinition;
+typedef MATERIAL::CLookSettings TSettings;
 
 /** The material of the surfaces: unlit black, so a pixel holds the fog alone */
 const char* const BlackMaterial = "pluginglueOGRE_TestApp/HeightFog/Black";

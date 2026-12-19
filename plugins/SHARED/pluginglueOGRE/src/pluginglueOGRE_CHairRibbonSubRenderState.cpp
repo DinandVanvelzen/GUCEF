@@ -26,13 +26,17 @@
 #include "OgreTechnique.h"
 #include "OgreMaterial.h"
 #include "OgreMaterialManager.h"
-#include "OgreTextureUnitState.h"
 #include "OgreShaderGenerator.h"
 #include "OgreShaderFFPRenderState.h"
 #include "OgreShaderProgramSet.h"
 #include "OgreShaderProgram.h"
 #include "OgreShaderFunction.h"
 #include "OgreShaderRenderState.h"
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CGUCEFSKINNINGSUBRENDERSTATE_H
+#include "pluginglueOGRE_CGucefSkinningSubRenderState.h"
+#define GUCEF_PLUGINGLUE_OGRE_CGUCEFSKINNINGSUBRENDERSTATE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CGUCEFSKINNINGSUBRENDERSTATE_H ? */
 
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
@@ -128,12 +132,7 @@ CHairRibbonSubRenderState::EnsureShadowCaster( Ogre::Material& material, CORE::C
 
     caster = materials.create( casterName, material.getGroup() );
     Ogre::Pass* pass = caster->getTechnique( (unsigned short) 0 )->getPass( (unsigned short) 0 );
-    pass->setLightingEnabled( false );
-    const Ogre::Pass* sourcePass = material.getTechnique( (unsigned short) 0 )->getPass( (unsigned short) 0 );
-    pass->setAlphaRejectSettings( sourcePass->getAlphaRejectFunction(), sourcePass->getAlphaRejectValue() );
-    pass->setCullingMode( sourcePass->getCullingMode() );
-    if ( Ogre::CMPF_ALWAYS_PASS != sourcePass->getAlphaRejectFunction() && sourcePass->getNumTextureUnitStates() > 0 )
-        (*pass->createTextureUnitState()) = (*sourcePass->getTextureUnitState( 0 ));
+    CGucefSkinningSubRenderState::SetUpShadowCasterPass( *material.getTechnique( (unsigned short) 0 )->getPass( (unsigned short) 0 ), *pass );
     caster->load();
     if ( !generator->createShaderBasedTechnique( *caster, Ogre::MaterialManager::DEFAULT_SCHEME_NAME, Ogre::MSN_SHADERGEN ) )
     {

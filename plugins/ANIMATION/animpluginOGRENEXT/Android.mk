@@ -22,6 +22,7 @@ LOCAL_MODULE_FILENAME := libanimpluginOGRENEXT
 @echo Module name: $(LOCAL_MODULE)
 
 LOCAL_SRC_FILES := \
+  ../animpluginOGRE/src/animpluginOGRE_CAnimationEffectBridge.cpp \
   ../animpluginOGRE/src/animpluginOGRE_COgreClipImporter.cpp \
   ../animpluginOGRE/src/animpluginOGRE_COgreSkeletonCodec.cpp \
   ../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp \
@@ -30,6 +31,7 @@ LOCAL_SRC_FILES := \
   src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp \
   src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp \
   src/animpluginOGRENEXT_COgreNextPoseApplier.cpp \
+  src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp \
   src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp
 
 LOCAL_C_INCLUDES := \
@@ -73,6 +75,8 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../dependencies/OgreNext/OgreMain/src \
   $(MY_MODULE_PATH)/../../../dependencies/OgreNext/include \
   $(MY_MODULE_PATH)/../../../platform/gucefANIMATION/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefAUDIO/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefAUDIO/include/c_api \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/android \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/c_api \
@@ -80,6 +84,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../platform/gucefMATH/include \
   $(MY_MODULE_PATH)/../../../platform/gucefMATH/src \
   $(MY_MODULE_PATH)/../../../platform/gucefMT/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefSFX/include \
   $(MY_MODULE_PATH)/../../../platform/gucefVFS/include \
   $(MY_MODULE_PATH)/../../SHARED/pluginglueOGRE/include/ \
   $(MY_MODULE_PATH)/../../SHARED/pluginglueOGRECOMMON \
@@ -92,10 +97,12 @@ LOCAL_CFLAGS := -DGUCEF_ANIMPLUGIN_OGRENEXT_BUILD_MODULE -DMODULE_IS_PLUGIN=1 -D
 LOCAL_SHARED_LIBRARIES := \
   OgreNextMain \
   gucefANIMATION \
+  gucefAUDIO \
   gucefCORE \
   gucefGEOMETRY \
   gucefMATH \
   gucefMT \
+  gucefSFX \
   gucefVFS \
   pluginglueOGRENEXT
 

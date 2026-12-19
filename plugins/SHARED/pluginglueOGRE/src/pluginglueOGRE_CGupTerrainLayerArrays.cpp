@@ -82,6 +82,30 @@ ReadPicture( const Ogre::String& name, const Ogre::String& group, Ogre::Image& r
     }
 }
 
+/*-------------------------------------------------------------------------*/
+
+/** Whether the render system samples the block compressed format. TextureManager::getNativeFormat() keeps formats that it does not have */
+bool
+HasBlockFormat( Ogre::PixelFormat format )
+{GUCEF_TRACE;
+
+    const Ogre::RenderSystemCapabilities* capabilities = Ogre::Root::getSingleton().getRenderSystem()->getCapabilities();
+    const Ogre::String name = Ogre::PixelUtil::getFormatName( format );
+    if ( !Ogre::PixelUtil::isCompressed( format ) )
+        return false;
+    if ( Ogre::StringUtil::startsWith( name, "PF_DXT", false ) )
+        return capabilities->hasCapability( Ogre::RSC_TEXTURE_COMPRESSION_DXT );
+    if ( Ogre::StringUtil::startsWith( name, "PF_BC4", false ) || Ogre::StringUtil::startsWith( name, "PF_BC5", false ) )
+        return capabilities->hasCapability( Ogre::RSC_TEXTURE_COMPRESSION_BC4_BC5 );
+    if ( Ogre::StringUtil::startsWith( name, "PF_BC6", false ) || Ogre::StringUtil::startsWith( name, "PF_BC7", false ) )
+        return capabilities->hasCapability( Ogre::RSC_TEXTURE_COMPRESSION_BC6H_BC7 );
+    if ( Ogre::StringUtil::startsWith( name, "PF_ETC2", false ) )
+        return capabilities->hasCapability( Ogre::RSC_TEXTURE_COMPRESSION_ETC2 );
+    if ( Ogre::StringUtil::startsWith( name, "PF_ASTC", false ) )
+        return capabilities->hasCapability( Ogre::RSC_TEXTURE_COMPRESSION_ASTC );
+    return false;
+}
+
 }
 
 /*-------------------------------------------------------------------------//
@@ -220,6 +244,73 @@ CGupTerrainLayerArrays::Get( const TStringVector& names, const Ogre::String& gro
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CGupTerrainLayerArrays: The texture array of " << names.size() << " layer pictures of " << side <<
                          " texels cannot be made: " << e.getDescription() );
+        if ( manager.resourceExists( arrayName, group ) )
+            manager.remove( arrayName, group );
+        return Ogre::TexturePtr();
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+Ogre::TexturePtr
+CGupTerrainLayerArrays::GetCompressed( const TStringVector& names, const Ogre::String& group )
+{GUCEF_TRACE;
+
+    if ( names.empty() || !IsSupported() )
+        return Ogre::TexturePtr();
+    Ogre::uint32 hash = 0;
+    for ( size_t i=0; i<names.size(); ++i )
+    {
+        if ( names[ i ].empty() )
+            return Ogre::TexturePtr();
+        hash = Ogre::FastHash( names[ i ].data(), names[ i ].size(), hash );
+        hash = Ogre::FastHash( "|", 1, hash );
+    }
+    const Ogre::String arrayName = "GupTerrainSlices_" + Ogre::StringConverter::toString( hash ) + "_" + Ogre::StringConverter::toString( (UInt32) names.size() );
+    Ogre::TextureManager& manager = Ogre::TextureManager::getSingleton();
+    Ogre::TexturePtr texture = manager.getByName( arrayName, group );
+    if ( texture )
+        return texture;
+    try
+    {
+        // one picture in memory at a time
+        for ( size_t slice=0; slice<names.size(); ++slice )
+        {
+            Ogre::Image picture;
+            picture.load( names[ slice ], group );
+            const Ogre::PixelFormat format = picture.getFormat();
+            const UInt32 mipmaps = (UInt32) picture.getNumMipmaps();
+            if ( 0 == slice )
+            {
+                if ( !HasBlockFormat( format ) || format != manager.getNativeFormat( Ogre::TEX_TYPE_2D_ARRAY, format, Ogre::TU_STATIC_WRITE_ONLY ) )
+                {
+                    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CGupTerrainLayerArrays: The slice " << names[ slice ] << " is " << Ogre::PixelUtil::getFormatName( format ) <<
+                                                      ", which the render system does not take as blocks: the pictures of the layers are used" );
+                    return Ogre::TexturePtr();
+                }
+                texture = manager.createManual( arrayName, group, Ogre::TEX_TYPE_2D_ARRAY, picture.getWidth(), picture.getHeight(), (Ogre::uint) names.size(),
+                                                (int) mipmaps, format, Ogre::TU_STATIC_WRITE_ONLY );
+            }
+            if ( format != texture->getFormat() || picture.getWidth() != texture->getWidth() || picture.getHeight() != texture->getHeight() || mipmaps != texture->getNumMipmaps() )
+            {
+                GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CGupTerrainLayerArrays: The slices " << names[ 0 ] << " and " << names[ slice ] <<
+                                   " are not alike in format, size and mipmaps: the pictures of the layers are used" );
+                manager.remove( arrayName, group );
+                return Ogre::TexturePtr();
+            }
+            for ( UInt32 m=0; m<=mipmaps; ++m )
+            {
+                const Ogre::PixelBox blocks = picture.getPixelBox( 0, m );
+                const Ogre::Box box( 0, 0, (Ogre::uint32) slice, blocks.getWidth(), blocks.getHeight(), (Ogre::uint32) slice + 1 );
+                texture->getBuffer( 0, (size_t) m )->blitFromMemory( blocks, box );
+            }
+        }
+        return texture;
+    }
+    catch ( const Ogre::Exception& e )
+    {
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CGupTerrainLayerArrays: The texture array of " << names.size() << " compressed slices cannot be made, the pictures of the layers are used: " <<
+                           e.getDescription() );
         if ( manager.resourceExists( arrayName, group ) )
             manager.remove( arrayName, group );
         return Ogre::TexturePtr();

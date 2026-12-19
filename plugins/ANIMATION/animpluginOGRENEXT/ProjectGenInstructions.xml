@@ -11,5 +11,7 @@
     <ITEM NAME="../animpluginOGRE/src/animpluginOGRE_COgreClipImporter.cpp" TYPE="FILE" />
     <ITEM NAME="../animpluginOGRE/include/animpluginOGRE_CPluginGlobal.h" TYPE="FILE" />
     <ITEM NAME="../animpluginOGRE/src/animpluginOGRE_CPluginGlobal.cpp" TYPE="FILE" />
+    <ITEM NAME="../animpluginOGRE/include/animpluginOGRE_CAnimationEffectBridge.h" TYPE="FILE" />
+    <ITEM NAME="../animpluginOGRE/src/animpluginOGRE_CAnimationEffectBridge.cpp" TYPE="FILE" />
   </INCLUDES>
 </PROJECTGENERATOR>

@@ -79,7 +79,8 @@ namespace OGRE {
  *  CTransformSubRenderState::LodParameterIndex of every renderable has the region of its level, by which the GPU draws
  *  each instance in exactly its level. With a dither band (SetLodDitherBand(), the materials need 'lod_dither') the
  *  instances in the band above a level boundary are drawn in both levels with complementary dither patterns. Other
- *  strategies and cameras get one level per cell: that of the mesh strategy at the centre of the cell.
+ *  strategies and cameras get one level per cell: that of the mesh strategy at the centre of the cell. A level that is a mesh of its
+ *  own (a manual level, an impostor) is not drawn: the last level before it goes on in its place.
  *
  *  Skinning: the blend data of Ogre's own skeletal animation is not drawn. A mesh with the vertex layout of GUCEF_Skinning
  *  (CSkinningLayout::HasLayout()) keeps its blend data and has the slot of the first matrix of the palette block of the

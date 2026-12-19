@@ -65,19 +65,15 @@ namespace OGRENEXT {
  *  manager) and the disk cache of each registered HLMS.
  *
  *  OgreNext identifies neither its build nor the device in the microcode cache and reads it without bounds checks.
- *  Each file is therefore written here with a header of its own: a magic, a format version, an identity (OgreNext
- *  version, render system name, device name and driver version), the size of the payload and a checksum of it. Only a
- *  payload whose header and checksum are as expected is handed to OgreNext; a file that fails is deleted and the cache
- *  starts empty.
+ *  Each file is therefore written here with a header of its own (OGRENEXTCOMMON::CShaderCacheFile), with an identity of
+ *  OgreNext version, render system name, device name and driver version. Only a payload whose header and checksum are as
+ *  expected is handed to OgreNext; a file that fails is deleted and the cache starts empty.
  *
  *  Files: "<folder>/microcode-<renderer>.cache" and "<folder>/hlms-<type>-<renderer>.cache".
  */
 class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextShaderCache
 {
     public:
-
-    static const CORE::CString FileMagic;       /**< the first 8 bytes of every file */
-    static const UInt32 FileFormatVersion;      /**< the version of the header layout */
 
     /** @param folder the folder of the cache files, made when a file is saved */
     explicit COgreNextShaderCache( const CORE::CString& folder );
@@ -128,11 +124,6 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextShaderCache
 
     COgreNextShaderCache( const COgreNextShaderCache& src );              /**< not implemented */
     COgreNextShaderCache& operator=( const COgreNextShaderCache& src );   /**< not implemented */
-
-    /** Reads a file and checks it, the file is deleted when it is rejected */
-    bool ReadCacheFile( const CORE::CString& path, const CORE::CString& identity, CORE::CDynamicBuffer& file, UInt32& payloadOffset, UInt32& payloadSize ) const;
-
-    bool WriteCacheFile( const CORE::CString& path, const CORE::CString& identity, const CORE::CDynamicBuffer& payload ) const;
 
     bool LoadMicrocodeCache( Ogre::RenderSystem& renderSystem ) const;
 

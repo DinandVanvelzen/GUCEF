@@ -70,7 +70,7 @@ namespace {
 
 /** The number of steps of 'range' degrees by the smallest step between the angles (and 'wrap' when not 0), within 1 .. MaxSamples - 1 */
 UInt32
-StepCount( const CLightProfile::TFloatVector& angles, Float32 range, bool wrap )
+StepCount( const MATERIAL::CLightProfile::TFloatVector& angles, Float32 range, bool wrap )
 {GUCEF_TRACE;
 
     Float32 smallest = range;
@@ -157,7 +157,7 @@ CLightProfileLibrary::Load( const CORE::CString& resourceName, CORE::CString& pr
     const CORE::CDataNode* root = &document;
     if ( root->GetName().IsNULLOrEmpty() && 1 == root->GetNrOfChildNodes() && root->GetFirstChild()->HasChildren() )
         root = root->GetFirstChild();
-    CLightProfile profile;
+    MATERIAL::CLightProfile profile;
     if ( !profile.Deserialize( *root ) )
     {
         problem = "the resource " + resourceName + " is no light profile (format gupies)";
@@ -176,7 +176,7 @@ CLightProfileLibrary::Load( const CORE::CString& resourceName, CORE::CString& pr
 /*-------------------------------------------------------------------------*/
 
 bool
-CLightProfileLibrary::Add( const CORE::CString& resourceName, const CLightProfile& profile, CORE::CString& problem )
+CLightProfileLibrary::Add( const CORE::CString& resourceName, const MATERIAL::CLightProfile& profile, CORE::CString& problem )
 {GUCEF_TRACE;
 
     CORE::CString validation;
@@ -215,7 +215,7 @@ CLightProfileLibrary::HasProfiles( void ) const
 /*-------------------------------------------------------------------------*/
 
 bool
-CLightProfileLibrary::GetProfile( const CORE::CString& resourceName, CLightProfile& profile ) const
+CLightProfileLibrary::GetProfile( const CORE::CString& resourceName, MATERIAL::CLightProfile& profile ) const
 {GUCEF_TRACE;
 
     MT::CScopeMutex lock( m_lock );

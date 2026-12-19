@@ -606,16 +606,16 @@ QuadrantReference( const CLookTestScene& scene, Float32 reference[ 4 ][ 3 ] )
 }
 
 /** A scene look with a fixed exposure and no tonemapper */
-PLUGINGLUE::OGRE::CSceneLookDefinition
+MATERIAL::CSceneLookDefinition
 LinearLook( void )
 {GUCEF_TRACE;
 
-    PLUGINGLUE::OGRE::CSceneLookDefinition definition;
+    MATERIAL::CSceneLookDefinition definition;
     definition.lightingUnits = "physical";
-    definition.look.overrides = PLUGINGLUE::OGRE::CLookSettings::OVERRIDE_EXPOSURE | PLUGINGLUE::OGRE::CLookSettings::OVERRIDE_TONEMAP;
-    definition.look.exposureMode = PLUGINGLUE::OGRE::CLookSettings::EXPOSUREMODE_FIXED;
+    definition.look.overrides = MATERIAL::CLookSettings::OVERRIDE_EXPOSURE | MATERIAL::CLookSettings::OVERRIDE_TONEMAP;
+    definition.look.exposureMode = MATERIAL::CLookSettings::EXPOSUREMODE_FIXED;
     definition.look.exposureEv100 = 15.0f;
-    definition.look.tonemapper = PLUGINGLUE::OGRE::CLookSettings::TONEMAPPER_NONE;
+    definition.look.tonemapper = MATERIAL::CLookSettings::TONEMAPPER_NONE;
     return definition;
 }
 
@@ -641,7 +641,7 @@ TestRefractionWithSceneLook( void )
             AddPane( scene, "SceneTexture/RefractionLook" );
 
             PLUGINGLUE::OGRE::CSceneLook look;
-            const PLUGINGLUE::OGRE::CSceneLookDefinition definition = LinearLook();
+            const MATERIAL::CSceneLookDefinition definition = LinearLook();
             CORE::CString problem;
             ASSERT_TRUE( look.Create( scene.sceneManager, scene.viewport, definition, TestGroup, problem ) );
 

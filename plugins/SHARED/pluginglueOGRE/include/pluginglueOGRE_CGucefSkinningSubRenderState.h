@@ -106,12 +106,18 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CGucefSkinningSubRenderState : public Ogr
 
     /**
      *  Makes the shadow caster material of a material that has GUCEF_Skinning in the render state of its first pass of the shader
-     *  generator scheme, if it is not there yet: no lighting, the alpha rejection, culling and first texture of that pass, the
-     *  skinning of the pass on the position (normals and tangents are not needed for a shadow). The generated technique of the
-     *  material is invalidated, so it takes the caster. Call it outside the validation of the shader generator. Returns the
+     *  generator scheme, if it is not there yet: a pass by SetUpShadowCasterPass() with the skinning of the pass on the
+     *  position (normals and tangents are not needed for a shadow). The generated technique of the material is invalidated, so it takes the caster. Call it outside the validation of the shader generator. Returns the
      *  caster, null (and 'problem') when the material has no skinning state or the shader generator is not running.
      */
     static Ogre::MaterialPtr EnsureShadowCaster( Ogre::Material& material, CORE::CString& problem );
+
+    /**
+     *  Gives the pass of a shadow caster what it needs of the pass that is drawn: the culling, and for an alpha rejection its
+     *  value and the first texture, of which only the opacity counts. The colour is the ambient light alone, which the scene manager
+     *  sets to the colour of the shadow while it draws a shadow texture: a pass without lighting would cast a white shadow.
+     */
+    static void SetUpShadowCasterPass( const Ogre::Pass& source, Ogre::Pass& caster );
 
     CGucefSkinningSubRenderState( void );
 

@@ -53,7 +53,7 @@
 
 namespace GUCEF {
 namespace PLUGINGLUE {
-namespace OGRE {
+namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -78,13 +78,13 @@ namespace OGRE {
  *  plain visual and audio effects, and the budgets of the effect player apply to the visual parts. The audio player may
  *  be NULL (no audio device, a headless capture): the audio parts are then skipped.
  */
-class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSpecialEffectPlayer
+class GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP CSpecialEffectPlayer
 {
     public:
 
     typedef UInt32 THandle;                     /**< 0 is never a valid handle */
 
-    struct GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP SPlayParams
+    struct GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP SPlayParams
     {
         CEffectPlayer::SPlayParams visual;      /**< for the visual parts; its startAge is the start age of the special effect */
         Float32 volume;                         /**< multiplies the volume of every audio part */
@@ -205,7 +205,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSpecialEffectPlayer
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace OGRE */
+}; /* namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE */
 }; /* namespace PLUGINGLUE */
 }; /* namespace GUCEF */
 

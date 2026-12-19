@@ -149,6 +149,9 @@ class COgreNextDebugDrawLayer
 
     void SetVisible( bool visible );
 
+    /** Whether the colours are written to the vertices as linear light, see COgreNextDebugDrawRenderer::SetLinearLight() */
+    void SetLinearLight( bool linear );
+
     /** The first of the three consecutive render queue groups: solid, hidden, visible */
     void SetRenderQueueGroup( UInt8 queueGroup );
 
@@ -182,6 +185,7 @@ class COgreNextDebugDrawLayer
     UInt32 m_hiddenAlpha;
     UInt8 m_queueGroup;
     bool m_visible;
+    bool m_linearLight;
 };
 
 /*-------------------------------------------------------------------------//

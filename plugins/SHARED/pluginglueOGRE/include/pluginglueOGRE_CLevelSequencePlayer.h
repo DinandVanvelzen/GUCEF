@@ -35,10 +35,10 @@
 #define GUCEF_CORE_CSTRING_H
 #endif /* GUCEF_CORE_CSTRING_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CLEVELSEQUENCEDEFINITION_H
-#include "pluginglueOGRE_CLevelSequenceDefinition.h"
-#define GUCEF_PLUGINGLUE_OGRE_CLEVELSEQUENCEDEFINITION_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CLEVELSEQUENCEDEFINITION_H ? */
+#ifndef GUCEF_SFX_CLEVELSEQUENCEDEFINITION_H
+#include "gucefSFX_CLevelSequenceDefinition.h"
+#define GUCEF_SFX_CLEVELSEQUENCEDEFINITION_H
+#endif /* GUCEF_SFX_CLEVELSEQUENCEDEFINITION_H ? */
 
 #ifndef GUCEF_PLUGINGLUE_OGRE_CLEVELSEQUENCECAMERACUTEVENTDATA_H
 #include "pluginglueOGRE_CLevelSequenceCameraCutEventData.h"
@@ -65,17 +65,22 @@
 #define GUCEF_PLUGINGLUE_OGRE_CLEVELSEQUENCEFADEEVENTDATA_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CLEVELSEQUENCEFADEEVENTDATA_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_MACROS_H
-#include "pluginglueOGRE_macros.h"
-#define GUCEF_PLUGINGLUE_OGRE_MACROS_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_MACROS_H ? */
+#ifndef GUCEF_PLUGINGLUE_OGRE_CLEVELSEQUENCELINE_H
+#include "pluginglueOGRE_CLevelSequenceLine.h"
+#define GUCEF_PLUGINGLUE_OGRE_CLEVELSEQUENCELINE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CLEVELSEQUENCELINE_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_OGRELINE_H
+#include "pluginglueOGRE_ogreline.h"
+#define GUCEF_PLUGINGLUE_OGRE_OGRELINE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_OGRELINE_H ? */
 
 #ifndef GUCEF_MATH_CPCG32_H
 #include "gucefMATH_CPcg32.h"
 #define GUCEF_MATH_CPCG32_H
 #endif /* GUCEF_MATH_CPCG32_H ? */
 
-namespace Ogre { class SceneManager; class SceneNode; class AnimationState; class Camera; class Light; class MovableObject; }
+namespace Ogre { class SceneManager; class SceneNode; class Camera; class Light; class MovableObject; }
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -85,7 +90,7 @@ namespace Ogre { class SceneManager; class SceneNode; class AnimationState; clas
 
 namespace GUCEF {
 namespace PLUGINGLUE {
-namespace OGRE {
+namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -94,7 +99,7 @@ namespace OGRE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Plays a CLevelSequenceDefinition in the scene of a loaded cooked DotScene. Bind() finds what the definition names in the scene
+ *  Plays a SFX::CLevelSequenceDefinition in the scene of a loaded cooked scene. Both Ogre lines compile this source. Bind() finds what the definition names in the scene
  *  manager: the animation states ("<prefix><name>"), the nodes, the cameras and the lights. Update() advances the time by the play
  *  rate, loops the declared number of times, and for the time it passed over: sets the time and the weight of every animation state,
  *  applies the property tracks (the field of view of a camera from the horizontal one and the aspect of the viewport, the focal
@@ -130,8 +135,11 @@ namespace OGRE {
  *  0.5 or more) its visibility with its children; "fade" and "fadeColour.r|g|b" go to FadeEvent; every other property is set as a
  *  user Any of type Ogre::Real under its name on the camera of the node ("focalLength", "aperture", "focusDistance") or else on the
  *  node, for the application to use.
+ *
+ *  Material tracks set a component of a parameter of a material, or of a parameter collection for all materials that read it. Ogre 1.x has
+ *  the collections only: the parameters of a single material are not found there and listed.
  */
-class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CLevelSequencePlayer : public CORE::CObservingNotifier
+class GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP CLevelSequencePlayer : public CORE::CObservingNotifier
 {
     public:
 
@@ -156,7 +164,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CLevelSequencePlayer : public CORE::CObse
     virtual ~CLevelSequencePlayer();
 
     /** Binds a copy of the definition to the scene; 'namePrefix' is the prefix the loader gave the animation states and nodes of the scene. False with GetProblem() set when nothing of the definition can be found */
-    bool Bind( Ogre::SceneManager& sceneManager, const CLevelSequenceDefinition& definition, const CORE::CString& namePrefix );
+    bool Bind( Ogre::SceneManager& sceneManager, const SFX::CLevelSequenceDefinition& definition, const CORE::CString& namePrefix );
 
     /** Releases the scene; a playing sequence stops */
     void Unbind( void );
@@ -183,7 +191,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CLevelSequencePlayer : public CORE::CObse
     Float32 GetViewportAspect( void ) const;
 
     /** Gives the definition of a sub sequence file the definition (or one of its sub sequences) names; Bind() uses it */
-    void SetSubSequenceDefinition( const CORE::CString& file, const CLevelSequenceDefinition& definition );
+    void SetSubSequenceDefinition( const CORE::CString& file, const SFX::CLevelSequenceDefinition& definition );
 
     /** The seed of the random start time (randomStartTime) */
     void SetRandomSeed( UInt64 seed );
@@ -206,7 +214,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CLevelSequencePlayer : public CORE::CObse
 
     bool IsPlaying( void ) const;
 
-    const CLevelSequenceDefinition& GetDefinition( void ) const;
+    const SFX::CLevelSequenceDefinition& GetDefinition( void ) const;
 
     /** Why the last Bind() failed */
     const CORE::CString& GetProblem( void ) const;
@@ -218,9 +226,9 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CLevelSequencePlayer : public CORE::CObse
 
     typedef GUCEF::vector< UInt32 > TIndexVector;
     typedef GUCEF::vector< CLevelSequencePlayer* > TPlayerVector;
-    typedef GUCEF::map< CORE::CString, CLevelSequenceDefinition > TDefinitionMap;
+    typedef GUCEF::map< CORE::CString, SFX::CLevelSequenceDefinition > TDefinitionMap;
 
-    bool BindDefinition( Ogre::SceneManager& sceneManager, const CLevelSequenceDefinition& definition, const CORE::CString& namePrefix,
+    bool BindDefinition( Ogre::SceneManager& sceneManager, const SFX::CLevelSequenceDefinition& definition, const CORE::CString& namePrefix,
                          UInt32 depth, const CORE::CString::StringVector& fileChain, CORE::CString::StringVector& unresolved, UInt32& resolved );
 
     Ogre::SceneNode* FindNode( const CORE::CString& name ) const;
@@ -257,7 +265,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CLevelSequencePlayer : public CORE::CObse
     private:
 
     Ogre::SceneManager* m_sceneManager;
-    CLevelSequenceDefinition m_definition;
+    SFX::CLevelSequenceDefinition m_definition;
     CORE::CString m_namePrefix;
     CORE::CString m_problem;
     Float32 m_time;
@@ -273,7 +281,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CLevelSequencePlayer : public CORE::CObse
     CORE::CString::StringVector m_unresolved;
     UInt32 m_resolvedCount;
 
-    GUCEF::vector< Ogre::AnimationState* > m_animationStates;
+    GUCEF::vector< TSequenceAnimationState* > m_animationStates;
     TIndexVector m_cutOrder;                                /**< the camera cuts by time */
     GUCEF::vector< Ogre::Camera* > m_cutCameras;            /**< per camera cut */
     CORE::CString::StringVector m_cutNames;                 /**< per camera cut: the name of the camera node in the scene */
@@ -282,6 +290,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CLevelSequencePlayer : public CORE::CObse
     GUCEF::vector< Ogre::SceneNode* > m_trackNodes;         /**< per property track */
     GUCEF::vector< Ogre::Camera* > m_trackCameras;          /**< per property track: the camera of its node */
     GUCEF::vector< Ogre::Light* > m_trackLights;            /**< per property track: the light of its node */
+    GUCEF::vector< UInt8 > m_hasMaterialValue;              /**< per material track: whether its parameter was found */
     CORE::CString::StringVector m_audioNodes;               /**< per audio section: the name of its node in the scene */
     GUCEF::vector< UInt8 > m_audioSounding;                 /**< per audio section */
     CORE::CString::StringVector m_clipNodes;                /**< per clip section: the name of its node in the scene */
@@ -295,6 +304,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CLevelSequencePlayer : public CORE::CObse
     GUCEF::vector< Float32 > m_restoreFovs;                 /**< per restore camera, radians */
     GUCEF::vector< Ogre::Light* > m_restoreLights;
     GUCEF::vector< Float32 > m_restoreLightValues;          /**< per restore light: power scale, diffuse r g b a */
+    GUCEF::vector< Float32 > m_restoreMaterialValues;       /**< per material track: four values */
 };
 
 /*-------------------------------------------------------------------------*/
@@ -306,7 +316,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CLevelSequencePlayer : public CORE::CObse
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace OGRE */
+}; /* namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE */
 }; /* namespace PLUGINGLUE */
 }; /* namespace GUCEF */
 

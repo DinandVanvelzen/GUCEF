@@ -15,21 +15,80 @@
 
 if (ANDROID32)
   set( PLATFORM_HEADER_FILES 
+    ../pluginglueOGRE/include/pluginglueOGRE_CEffectLine.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CEffectNodeSocketSource.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CEffectPlayer.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CEffectTarget.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CGasGrid.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CGasGridSolver.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceAudioEventData.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceCameraCutEventData.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceClipEventData.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceEventData.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceFadeEventData.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceLine.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequencePlayer.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectPlayer.h
     ../pluginglueOGRE/include/pluginglueOGRE_ogreline.h
+    include/pluginglueOGRENEXT_CGraphMaterialBinding.h
+    include/pluginglueOGRENEXT_CIOgreNextSceneImporter.h
+    include/pluginglueOGRENEXT_CMaterialGraphPieceWriter.h
+    include/pluginglueOGRENEXT_COgreNextAerialPerspective.h
+    include/pluginglueOGRENEXT_COgreNextBakedLighting.h
+    include/pluginglueOGRENEXT_COgreNextBakedProbes.h
+    include/pluginglueOGRENEXT_COgreNextBloom.h
+    include/pluginglueOGRENEXT_COgreNextCloudShadow.h
     include/pluginglueOGRENEXT_COgreNextDebugDrawLayer.h
     include/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.h
+    include/pluginglueOGRENEXT_COgreNextDecals.h
+    include/pluginglueOGRENEXT_COgreNextDistanceFade.h
+    include/pluginglueOGRENEXT_COgreNextExposureMeter.h
+    include/pluginglueOGRENEXT_COgreNextGasVolume.h
     include/pluginglueOGRENEXT_COgreNextGlobal.h
+    include/pluginglueOGRENEXT_COgreNextGraphMaterials.h
+    include/pluginglueOGRENEXT_COgreNextGraphPassData.h
+    include/pluginglueOGRENEXT_COgreNextHeightFog.h
+    include/pluginglueOGRENEXT_COgreNextHlmsListener.h
+    include/pluginglueOGRENEXT_COgreNextHlmsPassFeature.h
+    include/pluginglueOGRENEXT_COgreNextHlmsPbs.h
     include/pluginglueOGRENEXT_COgreNextHlmsSetup.h
+    include/pluginglueOGRENEXT_COgreNextImpostorMaterial.h
+    include/pluginglueOGRENEXT_COgreNextIndirectLight.h
+    include/pluginglueOGRENEXT_COgreNextInstanceBuilder.h
+    include/pluginglueOGRENEXT_COgreNextInstanceCell.h
+    include/pluginglueOGRENEXT_COgreNextInstanceField.h
+    include/pluginglueOGRENEXT_COgreNextLevelMeshes.h
+    include/pluginglueOGRENEXT_COgreNextLightProfiles.h
     include/pluginglueOGRENEXT_COgreNextLineLockScope.h
     include/pluginglueOGRENEXT_COgreNextLogAdapter.h
+    include/pluginglueOGRENEXT_COgreNextLowLevelProgram.h
+    include/pluginglueOGRENEXT_COgreNextMaterialExtension.h
+    include/pluginglueOGRENEXT_COgreNextMorphPlayer.h
+    include/pluginglueOGRENEXT_COgreNextObjectData.h
+    include/pluginglueOGRENEXT_COgreNextObjectDataBuffer.h
     include/pluginglueOGRENEXT_COgreNextParticleStepping.h
     include/pluginglueOGRENEXT_COgreNextPluginAdapter.h
     include/pluginglueOGRENEXT_COgreNextPluginManager.h
+    include/pluginglueOGRENEXT_COgreNextQuadPass.h
+    include/pluginglueOGRENEXT_COgreNextQuadTargets.h
     include/pluginglueOGRENEXT_COgreNextRenderContextScope.h
     include/pluginglueOGRENEXT_COgreNextRootSetup.h
+    include/pluginglueOGRENEXT_COgreNextRuntimeVirtualTexture.h
+    include/pluginglueOGRENEXT_COgreNextSceneBinder.h
+    include/pluginglueOGRENEXT_COgreNextSceneExtras.h
+    include/pluginglueOGRENEXT_COgreNextSceneLook.h
+    include/pluginglueOGRENEXT_COgreNextScreenSpace.h
     include/pluginglueOGRENEXT_COgreNextShaderCache.h
+    include/pluginglueOGRENEXT_COgreNextSky.h
+    include/pluginglueOGRENEXT_COgreNextSkyAtmosphere.h
+    include/pluginglueOGRENEXT_COgreNextSkyLight.h
+    include/pluginglueOGRENEXT_COgreNextSubsurface.h
+    include/pluginglueOGRENEXT_COgreNextSubsurfaceKernels.h
     include/pluginglueOGRENEXT_COgreNextThreadCurrentContextOwner.h
     include/pluginglueOGRENEXT_COgreNextThreadRegistrar.h
+    include/pluginglueOGRENEXT_COgreNextVectorBuffer.h
+    include/pluginglueOGRENEXT_COgreNextVirtualTextureVolume.h
+    include/pluginglueOGRENEXT_COgreNextVolumetricFog.h
     include/pluginglueOGRENEXT_config.h
     include/pluginglueOGRENEXT_macros.h
     include/pluginglueOGRENEXT_pluginAPI.h
@@ -39,20 +98,89 @@ if (ANDROID32)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerBeam.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerGas.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerGroundDecal.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerIcon.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerLight.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerMeshShell.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerParticle.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerTint.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerTrail.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectNodeSocketSource.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectObjectPool.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectPlayer.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectTarget.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CGasGrid.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CGasGridSolver.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceAudioEventData.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceCameraCutEventData.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceClipEventData.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceEventData.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceFadeEventData.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequencePlayer.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectPlayer.cpp
+    src/pluginglueOGRENEXT_CEffectLine.cpp
+    src/pluginglueOGRENEXT_CGraphMaterialBinding.cpp
+    src/pluginglueOGRENEXT_CIOgreNextSceneImporter.cpp
+    src/pluginglueOGRENEXT_CLevelSequenceLine.cpp
+    src/pluginglueOGRENEXT_CMaterialGraphPieceWriter.cpp
+    src/pluginglueOGRENEXT_COgreNextAerialPerspective.cpp
+    src/pluginglueOGRENEXT_COgreNextBakedLighting.cpp
+    src/pluginglueOGRENEXT_COgreNextBakedProbes.cpp
+    src/pluginglueOGRENEXT_COgreNextBloom.cpp
+    src/pluginglueOGRENEXT_COgreNextCloudShadow.cpp
     src/pluginglueOGRENEXT_COgreNextDebugDrawLayer.cpp
     src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp
+    src/pluginglueOGRENEXT_COgreNextDecals.cpp
+    src/pluginglueOGRENEXT_COgreNextDistanceFade.cpp
+    src/pluginglueOGRENEXT_COgreNextExposureMeter.cpp
+    src/pluginglueOGRENEXT_COgreNextGasVolume.cpp
     src/pluginglueOGRENEXT_COgreNextGlobal.cpp
+    src/pluginglueOGRENEXT_COgreNextGraphMaterials.cpp
+    src/pluginglueOGRENEXT_COgreNextGraphPassData.cpp
+    src/pluginglueOGRENEXT_COgreNextHeightFog.cpp
+    src/pluginglueOGRENEXT_COgreNextHlmsListener.cpp
+    src/pluginglueOGRENEXT_COgreNextHlmsPassFeature.cpp
+    src/pluginglueOGRENEXT_COgreNextHlmsPbs.cpp
     src/pluginglueOGRENEXT_COgreNextHlmsSetup.cpp
+    src/pluginglueOGRENEXT_COgreNextImpostorMaterial.cpp
+    src/pluginglueOGRENEXT_COgreNextIndirectLight.cpp
+    src/pluginglueOGRENEXT_COgreNextInstanceBuilder.cpp
+    src/pluginglueOGRENEXT_COgreNextInstanceCell.cpp
+    src/pluginglueOGRENEXT_COgreNextInstanceField.cpp
+    src/pluginglueOGRENEXT_COgreNextLevelMeshes.cpp
+    src/pluginglueOGRENEXT_COgreNextLightProfiles.cpp
     src/pluginglueOGRENEXT_COgreNextLineLockScope.cpp
     src/pluginglueOGRENEXT_COgreNextLogAdapter.cpp
+    src/pluginglueOGRENEXT_COgreNextLowLevelProgram.cpp
+    src/pluginglueOGRENEXT_COgreNextMaterialExtension.cpp
+    src/pluginglueOGRENEXT_COgreNextMorphPlayer.cpp
+    src/pluginglueOGRENEXT_COgreNextObjectData.cpp
+    src/pluginglueOGRENEXT_COgreNextObjectDataBuffer.cpp
     src/pluginglueOGRENEXT_COgreNextParticleStepping.cpp
     src/pluginglueOGRENEXT_COgreNextPluginAdapter.cpp
     src/pluginglueOGRENEXT_COgreNextPluginManager.cpp
+    src/pluginglueOGRENEXT_COgreNextQuadPass.cpp
+    src/pluginglueOGRENEXT_COgreNextQuadTargets.cpp
     src/pluginglueOGRENEXT_COgreNextRenderContextScope.cpp
     src/pluginglueOGRENEXT_COgreNextRootSetup.cpp
+    src/pluginglueOGRENEXT_COgreNextRuntimeVirtualTexture.cpp
+    src/pluginglueOGRENEXT_COgreNextSceneBinder.cpp
+    src/pluginglueOGRENEXT_COgreNextSceneExtras.cpp
+    src/pluginglueOGRENEXT_COgreNextSceneLook.cpp
+    src/pluginglueOGRENEXT_COgreNextScreenSpace.cpp
     src/pluginglueOGRENEXT_COgreNextShaderCache.cpp
+    src/pluginglueOGRENEXT_COgreNextSky.cpp
+    src/pluginglueOGRENEXT_COgreNextSkyAtmosphere.cpp
+    src/pluginglueOGRENEXT_COgreNextSkyLight.cpp
+    src/pluginglueOGRENEXT_COgreNextSubsurface.cpp
+    src/pluginglueOGRENEXT_COgreNextSubsurfaceKernels.cpp
     src/pluginglueOGRENEXT_COgreNextThreadCurrentContextOwner.cpp
     src/pluginglueOGRENEXT_COgreNextThreadRegistrar.cpp
+    src/pluginglueOGRENEXT_COgreNextVectorBuffer.cpp
+    src/pluginglueOGRENEXT_COgreNextVirtualTextureVolume.cpp
+    src/pluginglueOGRENEXT_COgreNextVolumetricFog.cpp
     src/pluginglueOGRENEXT_pluginAPI.cpp
   )
 
@@ -61,21 +189,80 @@ if (ANDROID32)
 
 elseif (ANDROID64)
   set( PLATFORM_HEADER_FILES 
+    ../pluginglueOGRE/include/pluginglueOGRE_CEffectLine.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CEffectNodeSocketSource.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CEffectPlayer.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CEffectTarget.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CGasGrid.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CGasGridSolver.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceAudioEventData.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceCameraCutEventData.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceClipEventData.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceEventData.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceFadeEventData.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceLine.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequencePlayer.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectPlayer.h
     ../pluginglueOGRE/include/pluginglueOGRE_ogreline.h
+    include/pluginglueOGRENEXT_CGraphMaterialBinding.h
+    include/pluginglueOGRENEXT_CIOgreNextSceneImporter.h
+    include/pluginglueOGRENEXT_CMaterialGraphPieceWriter.h
+    include/pluginglueOGRENEXT_COgreNextAerialPerspective.h
+    include/pluginglueOGRENEXT_COgreNextBakedLighting.h
+    include/pluginglueOGRENEXT_COgreNextBakedProbes.h
+    include/pluginglueOGRENEXT_COgreNextBloom.h
+    include/pluginglueOGRENEXT_COgreNextCloudShadow.h
     include/pluginglueOGRENEXT_COgreNextDebugDrawLayer.h
     include/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.h
+    include/pluginglueOGRENEXT_COgreNextDecals.h
+    include/pluginglueOGRENEXT_COgreNextDistanceFade.h
+    include/pluginglueOGRENEXT_COgreNextExposureMeter.h
+    include/pluginglueOGRENEXT_COgreNextGasVolume.h
     include/pluginglueOGRENEXT_COgreNextGlobal.h
+    include/pluginglueOGRENEXT_COgreNextGraphMaterials.h
+    include/pluginglueOGRENEXT_COgreNextGraphPassData.h
+    include/pluginglueOGRENEXT_COgreNextHeightFog.h
+    include/pluginglueOGRENEXT_COgreNextHlmsListener.h
+    include/pluginglueOGRENEXT_COgreNextHlmsPassFeature.h
+    include/pluginglueOGRENEXT_COgreNextHlmsPbs.h
     include/pluginglueOGRENEXT_COgreNextHlmsSetup.h
+    include/pluginglueOGRENEXT_COgreNextImpostorMaterial.h
+    include/pluginglueOGRENEXT_COgreNextIndirectLight.h
+    include/pluginglueOGRENEXT_COgreNextInstanceBuilder.h
+    include/pluginglueOGRENEXT_COgreNextInstanceCell.h
+    include/pluginglueOGRENEXT_COgreNextInstanceField.h
+    include/pluginglueOGRENEXT_COgreNextLevelMeshes.h
+    include/pluginglueOGRENEXT_COgreNextLightProfiles.h
     include/pluginglueOGRENEXT_COgreNextLineLockScope.h
     include/pluginglueOGRENEXT_COgreNextLogAdapter.h
+    include/pluginglueOGRENEXT_COgreNextLowLevelProgram.h
+    include/pluginglueOGRENEXT_COgreNextMaterialExtension.h
+    include/pluginglueOGRENEXT_COgreNextMorphPlayer.h
+    include/pluginglueOGRENEXT_COgreNextObjectData.h
+    include/pluginglueOGRENEXT_COgreNextObjectDataBuffer.h
     include/pluginglueOGRENEXT_COgreNextParticleStepping.h
     include/pluginglueOGRENEXT_COgreNextPluginAdapter.h
     include/pluginglueOGRENEXT_COgreNextPluginManager.h
+    include/pluginglueOGRENEXT_COgreNextQuadPass.h
+    include/pluginglueOGRENEXT_COgreNextQuadTargets.h
     include/pluginglueOGRENEXT_COgreNextRenderContextScope.h
     include/pluginglueOGRENEXT_COgreNextRootSetup.h
+    include/pluginglueOGRENEXT_COgreNextRuntimeVirtualTexture.h
+    include/pluginglueOGRENEXT_COgreNextSceneBinder.h
+    include/pluginglueOGRENEXT_COgreNextSceneExtras.h
+    include/pluginglueOGRENEXT_COgreNextSceneLook.h
+    include/pluginglueOGRENEXT_COgreNextScreenSpace.h
     include/pluginglueOGRENEXT_COgreNextShaderCache.h
+    include/pluginglueOGRENEXT_COgreNextSky.h
+    include/pluginglueOGRENEXT_COgreNextSkyAtmosphere.h
+    include/pluginglueOGRENEXT_COgreNextSkyLight.h
+    include/pluginglueOGRENEXT_COgreNextSubsurface.h
+    include/pluginglueOGRENEXT_COgreNextSubsurfaceKernels.h
     include/pluginglueOGRENEXT_COgreNextThreadCurrentContextOwner.h
     include/pluginglueOGRENEXT_COgreNextThreadRegistrar.h
+    include/pluginglueOGRENEXT_COgreNextVectorBuffer.h
+    include/pluginglueOGRENEXT_COgreNextVirtualTextureVolume.h
+    include/pluginglueOGRENEXT_COgreNextVolumetricFog.h
     include/pluginglueOGRENEXT_config.h
     include/pluginglueOGRENEXT_macros.h
     include/pluginglueOGRENEXT_pluginAPI.h
@@ -85,20 +272,89 @@ elseif (ANDROID64)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerBeam.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerGas.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerGroundDecal.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerIcon.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerLight.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerMeshShell.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerParticle.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerTint.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerTrail.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectNodeSocketSource.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectObjectPool.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectPlayer.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectTarget.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CGasGrid.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CGasGridSolver.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceAudioEventData.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceCameraCutEventData.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceClipEventData.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceEventData.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceFadeEventData.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequencePlayer.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectPlayer.cpp
+    src/pluginglueOGRENEXT_CEffectLine.cpp
+    src/pluginglueOGRENEXT_CGraphMaterialBinding.cpp
+    src/pluginglueOGRENEXT_CIOgreNextSceneImporter.cpp
+    src/pluginglueOGRENEXT_CLevelSequenceLine.cpp
+    src/pluginglueOGRENEXT_CMaterialGraphPieceWriter.cpp
+    src/pluginglueOGRENEXT_COgreNextAerialPerspective.cpp
+    src/pluginglueOGRENEXT_COgreNextBakedLighting.cpp
+    src/pluginglueOGRENEXT_COgreNextBakedProbes.cpp
+    src/pluginglueOGRENEXT_COgreNextBloom.cpp
+    src/pluginglueOGRENEXT_COgreNextCloudShadow.cpp
     src/pluginglueOGRENEXT_COgreNextDebugDrawLayer.cpp
     src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp
+    src/pluginglueOGRENEXT_COgreNextDecals.cpp
+    src/pluginglueOGRENEXT_COgreNextDistanceFade.cpp
+    src/pluginglueOGRENEXT_COgreNextExposureMeter.cpp
+    src/pluginglueOGRENEXT_COgreNextGasVolume.cpp
     src/pluginglueOGRENEXT_COgreNextGlobal.cpp
+    src/pluginglueOGRENEXT_COgreNextGraphMaterials.cpp
+    src/pluginglueOGRENEXT_COgreNextGraphPassData.cpp
+    src/pluginglueOGRENEXT_COgreNextHeightFog.cpp
+    src/pluginglueOGRENEXT_COgreNextHlmsListener.cpp
+    src/pluginglueOGRENEXT_COgreNextHlmsPassFeature.cpp
+    src/pluginglueOGRENEXT_COgreNextHlmsPbs.cpp
     src/pluginglueOGRENEXT_COgreNextHlmsSetup.cpp
+    src/pluginglueOGRENEXT_COgreNextImpostorMaterial.cpp
+    src/pluginglueOGRENEXT_COgreNextIndirectLight.cpp
+    src/pluginglueOGRENEXT_COgreNextInstanceBuilder.cpp
+    src/pluginglueOGRENEXT_COgreNextInstanceCell.cpp
+    src/pluginglueOGRENEXT_COgreNextInstanceField.cpp
+    src/pluginglueOGRENEXT_COgreNextLevelMeshes.cpp
+    src/pluginglueOGRENEXT_COgreNextLightProfiles.cpp
     src/pluginglueOGRENEXT_COgreNextLineLockScope.cpp
     src/pluginglueOGRENEXT_COgreNextLogAdapter.cpp
+    src/pluginglueOGRENEXT_COgreNextLowLevelProgram.cpp
+    src/pluginglueOGRENEXT_COgreNextMaterialExtension.cpp
+    src/pluginglueOGRENEXT_COgreNextMorphPlayer.cpp
+    src/pluginglueOGRENEXT_COgreNextObjectData.cpp
+    src/pluginglueOGRENEXT_COgreNextObjectDataBuffer.cpp
     src/pluginglueOGRENEXT_COgreNextParticleStepping.cpp
     src/pluginglueOGRENEXT_COgreNextPluginAdapter.cpp
     src/pluginglueOGRENEXT_COgreNextPluginManager.cpp
+    src/pluginglueOGRENEXT_COgreNextQuadPass.cpp
+    src/pluginglueOGRENEXT_COgreNextQuadTargets.cpp
     src/pluginglueOGRENEXT_COgreNextRenderContextScope.cpp
     src/pluginglueOGRENEXT_COgreNextRootSetup.cpp
+    src/pluginglueOGRENEXT_COgreNextRuntimeVirtualTexture.cpp
+    src/pluginglueOGRENEXT_COgreNextSceneBinder.cpp
+    src/pluginglueOGRENEXT_COgreNextSceneExtras.cpp
+    src/pluginglueOGRENEXT_COgreNextSceneLook.cpp
+    src/pluginglueOGRENEXT_COgreNextScreenSpace.cpp
     src/pluginglueOGRENEXT_COgreNextShaderCache.cpp
+    src/pluginglueOGRENEXT_COgreNextSky.cpp
+    src/pluginglueOGRENEXT_COgreNextSkyAtmosphere.cpp
+    src/pluginglueOGRENEXT_COgreNextSkyLight.cpp
+    src/pluginglueOGRENEXT_COgreNextSubsurface.cpp
+    src/pluginglueOGRENEXT_COgreNextSubsurfaceKernels.cpp
     src/pluginglueOGRENEXT_COgreNextThreadCurrentContextOwner.cpp
     src/pluginglueOGRENEXT_COgreNextThreadRegistrar.cpp
+    src/pluginglueOGRENEXT_COgreNextVectorBuffer.cpp
+    src/pluginglueOGRENEXT_COgreNextVirtualTextureVolume.cpp
+    src/pluginglueOGRENEXT_COgreNextVolumetricFog.cpp
     src/pluginglueOGRENEXT_pluginAPI.cpp
   )
 
@@ -107,21 +363,80 @@ elseif (ANDROID64)
 
 elseif (LINUX32)
   set( PLATFORM_HEADER_FILES 
+    ../pluginglueOGRE/include/pluginglueOGRE_CEffectLine.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CEffectNodeSocketSource.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CEffectPlayer.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CEffectTarget.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CGasGrid.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CGasGridSolver.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceAudioEventData.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceCameraCutEventData.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceClipEventData.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceEventData.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceFadeEventData.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceLine.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequencePlayer.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectPlayer.h
     ../pluginglueOGRE/include/pluginglueOGRE_ogreline.h
+    include/pluginglueOGRENEXT_CGraphMaterialBinding.h
+    include/pluginglueOGRENEXT_CIOgreNextSceneImporter.h
+    include/pluginglueOGRENEXT_CMaterialGraphPieceWriter.h
+    include/pluginglueOGRENEXT_COgreNextAerialPerspective.h
+    include/pluginglueOGRENEXT_COgreNextBakedLighting.h
+    include/pluginglueOGRENEXT_COgreNextBakedProbes.h
+    include/pluginglueOGRENEXT_COgreNextBloom.h
+    include/pluginglueOGRENEXT_COgreNextCloudShadow.h
     include/pluginglueOGRENEXT_COgreNextDebugDrawLayer.h
     include/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.h
+    include/pluginglueOGRENEXT_COgreNextDecals.h
+    include/pluginglueOGRENEXT_COgreNextDistanceFade.h
+    include/pluginglueOGRENEXT_COgreNextExposureMeter.h
+    include/pluginglueOGRENEXT_COgreNextGasVolume.h
     include/pluginglueOGRENEXT_COgreNextGlobal.h
+    include/pluginglueOGRENEXT_COgreNextGraphMaterials.h
+    include/pluginglueOGRENEXT_COgreNextGraphPassData.h
+    include/pluginglueOGRENEXT_COgreNextHeightFog.h
+    include/pluginglueOGRENEXT_COgreNextHlmsListener.h
+    include/pluginglueOGRENEXT_COgreNextHlmsPassFeature.h
+    include/pluginglueOGRENEXT_COgreNextHlmsPbs.h
     include/pluginglueOGRENEXT_COgreNextHlmsSetup.h
+    include/pluginglueOGRENEXT_COgreNextImpostorMaterial.h
+    include/pluginglueOGRENEXT_COgreNextIndirectLight.h
+    include/pluginglueOGRENEXT_COgreNextInstanceBuilder.h
+    include/pluginglueOGRENEXT_COgreNextInstanceCell.h
+    include/pluginglueOGRENEXT_COgreNextInstanceField.h
+    include/pluginglueOGRENEXT_COgreNextLevelMeshes.h
+    include/pluginglueOGRENEXT_COgreNextLightProfiles.h
     include/pluginglueOGRENEXT_COgreNextLineLockScope.h
     include/pluginglueOGRENEXT_COgreNextLogAdapter.h
+    include/pluginglueOGRENEXT_COgreNextLowLevelProgram.h
+    include/pluginglueOGRENEXT_COgreNextMaterialExtension.h
+    include/pluginglueOGRENEXT_COgreNextMorphPlayer.h
+    include/pluginglueOGRENEXT_COgreNextObjectData.h
+    include/pluginglueOGRENEXT_COgreNextObjectDataBuffer.h
     include/pluginglueOGRENEXT_COgreNextParticleStepping.h
     include/pluginglueOGRENEXT_COgreNextPluginAdapter.h
     include/pluginglueOGRENEXT_COgreNextPluginManager.h
+    include/pluginglueOGRENEXT_COgreNextQuadPass.h
+    include/pluginglueOGRENEXT_COgreNextQuadTargets.h
     include/pluginglueOGRENEXT_COgreNextRenderContextScope.h
     include/pluginglueOGRENEXT_COgreNextRootSetup.h
+    include/pluginglueOGRENEXT_COgreNextRuntimeVirtualTexture.h
+    include/pluginglueOGRENEXT_COgreNextSceneBinder.h
+    include/pluginglueOGRENEXT_COgreNextSceneExtras.h
+    include/pluginglueOGRENEXT_COgreNextSceneLook.h
+    include/pluginglueOGRENEXT_COgreNextScreenSpace.h
     include/pluginglueOGRENEXT_COgreNextShaderCache.h
+    include/pluginglueOGRENEXT_COgreNextSky.h
+    include/pluginglueOGRENEXT_COgreNextSkyAtmosphere.h
+    include/pluginglueOGRENEXT_COgreNextSkyLight.h
+    include/pluginglueOGRENEXT_COgreNextSubsurface.h
+    include/pluginglueOGRENEXT_COgreNextSubsurfaceKernels.h
     include/pluginglueOGRENEXT_COgreNextThreadCurrentContextOwner.h
     include/pluginglueOGRENEXT_COgreNextThreadRegistrar.h
+    include/pluginglueOGRENEXT_COgreNextVectorBuffer.h
+    include/pluginglueOGRENEXT_COgreNextVirtualTextureVolume.h
+    include/pluginglueOGRENEXT_COgreNextVolumetricFog.h
     include/pluginglueOGRENEXT_config.h
     include/pluginglueOGRENEXT_macros.h
     include/pluginglueOGRENEXT_pluginAPI.h
@@ -131,20 +446,89 @@ elseif (LINUX32)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerBeam.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerGas.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerGroundDecal.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerIcon.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerLight.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerMeshShell.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerParticle.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerTint.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerTrail.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectNodeSocketSource.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectObjectPool.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectPlayer.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectTarget.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CGasGrid.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CGasGridSolver.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceAudioEventData.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceCameraCutEventData.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceClipEventData.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceEventData.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceFadeEventData.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequencePlayer.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectPlayer.cpp
+    src/pluginglueOGRENEXT_CEffectLine.cpp
+    src/pluginglueOGRENEXT_CGraphMaterialBinding.cpp
+    src/pluginglueOGRENEXT_CIOgreNextSceneImporter.cpp
+    src/pluginglueOGRENEXT_CLevelSequenceLine.cpp
+    src/pluginglueOGRENEXT_CMaterialGraphPieceWriter.cpp
+    src/pluginglueOGRENEXT_COgreNextAerialPerspective.cpp
+    src/pluginglueOGRENEXT_COgreNextBakedLighting.cpp
+    src/pluginglueOGRENEXT_COgreNextBakedProbes.cpp
+    src/pluginglueOGRENEXT_COgreNextBloom.cpp
+    src/pluginglueOGRENEXT_COgreNextCloudShadow.cpp
     src/pluginglueOGRENEXT_COgreNextDebugDrawLayer.cpp
     src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp
+    src/pluginglueOGRENEXT_COgreNextDecals.cpp
+    src/pluginglueOGRENEXT_COgreNextDistanceFade.cpp
+    src/pluginglueOGRENEXT_COgreNextExposureMeter.cpp
+    src/pluginglueOGRENEXT_COgreNextGasVolume.cpp
     src/pluginglueOGRENEXT_COgreNextGlobal.cpp
+    src/pluginglueOGRENEXT_COgreNextGraphMaterials.cpp
+    src/pluginglueOGRENEXT_COgreNextGraphPassData.cpp
+    src/pluginglueOGRENEXT_COgreNextHeightFog.cpp
+    src/pluginglueOGRENEXT_COgreNextHlmsListener.cpp
+    src/pluginglueOGRENEXT_COgreNextHlmsPassFeature.cpp
+    src/pluginglueOGRENEXT_COgreNextHlmsPbs.cpp
     src/pluginglueOGRENEXT_COgreNextHlmsSetup.cpp
+    src/pluginglueOGRENEXT_COgreNextImpostorMaterial.cpp
+    src/pluginglueOGRENEXT_COgreNextIndirectLight.cpp
+    src/pluginglueOGRENEXT_COgreNextInstanceBuilder.cpp
+    src/pluginglueOGRENEXT_COgreNextInstanceCell.cpp
+    src/pluginglueOGRENEXT_COgreNextInstanceField.cpp
+    src/pluginglueOGRENEXT_COgreNextLevelMeshes.cpp
+    src/pluginglueOGRENEXT_COgreNextLightProfiles.cpp
     src/pluginglueOGRENEXT_COgreNextLineLockScope.cpp
     src/pluginglueOGRENEXT_COgreNextLogAdapter.cpp
+    src/pluginglueOGRENEXT_COgreNextLowLevelProgram.cpp
+    src/pluginglueOGRENEXT_COgreNextMaterialExtension.cpp
+    src/pluginglueOGRENEXT_COgreNextMorphPlayer.cpp
+    src/pluginglueOGRENEXT_COgreNextObjectData.cpp
+    src/pluginglueOGRENEXT_COgreNextObjectDataBuffer.cpp
     src/pluginglueOGRENEXT_COgreNextParticleStepping.cpp
     src/pluginglueOGRENEXT_COgreNextPluginAdapter.cpp
     src/pluginglueOGRENEXT_COgreNextPluginManager.cpp
+    src/pluginglueOGRENEXT_COgreNextQuadPass.cpp
+    src/pluginglueOGRENEXT_COgreNextQuadTargets.cpp
     src/pluginglueOGRENEXT_COgreNextRenderContextScope.cpp
     src/pluginglueOGRENEXT_COgreNextRootSetup.cpp
+    src/pluginglueOGRENEXT_COgreNextRuntimeVirtualTexture.cpp
+    src/pluginglueOGRENEXT_COgreNextSceneBinder.cpp
+    src/pluginglueOGRENEXT_COgreNextSceneExtras.cpp
+    src/pluginglueOGRENEXT_COgreNextSceneLook.cpp
+    src/pluginglueOGRENEXT_COgreNextScreenSpace.cpp
     src/pluginglueOGRENEXT_COgreNextShaderCache.cpp
+    src/pluginglueOGRENEXT_COgreNextSky.cpp
+    src/pluginglueOGRENEXT_COgreNextSkyAtmosphere.cpp
+    src/pluginglueOGRENEXT_COgreNextSkyLight.cpp
+    src/pluginglueOGRENEXT_COgreNextSubsurface.cpp
+    src/pluginglueOGRENEXT_COgreNextSubsurfaceKernels.cpp
     src/pluginglueOGRENEXT_COgreNextThreadCurrentContextOwner.cpp
     src/pluginglueOGRENEXT_COgreNextThreadRegistrar.cpp
+    src/pluginglueOGRENEXT_COgreNextVectorBuffer.cpp
+    src/pluginglueOGRENEXT_COgreNextVirtualTextureVolume.cpp
+    src/pluginglueOGRENEXT_COgreNextVolumetricFog.cpp
     src/pluginglueOGRENEXT_pluginAPI.cpp
   )
 
@@ -153,21 +537,80 @@ elseif (LINUX32)
 
 elseif (LINUX64)
   set( PLATFORM_HEADER_FILES 
+    ../pluginglueOGRE/include/pluginglueOGRE_CEffectLine.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CEffectNodeSocketSource.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CEffectPlayer.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CEffectTarget.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CGasGrid.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CGasGridSolver.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceAudioEventData.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceCameraCutEventData.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceClipEventData.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceEventData.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceFadeEventData.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceLine.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequencePlayer.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectPlayer.h
     ../pluginglueOGRE/include/pluginglueOGRE_ogreline.h
+    include/pluginglueOGRENEXT_CGraphMaterialBinding.h
+    include/pluginglueOGRENEXT_CIOgreNextSceneImporter.h
+    include/pluginglueOGRENEXT_CMaterialGraphPieceWriter.h
+    include/pluginglueOGRENEXT_COgreNextAerialPerspective.h
+    include/pluginglueOGRENEXT_COgreNextBakedLighting.h
+    include/pluginglueOGRENEXT_COgreNextBakedProbes.h
+    include/pluginglueOGRENEXT_COgreNextBloom.h
+    include/pluginglueOGRENEXT_COgreNextCloudShadow.h
     include/pluginglueOGRENEXT_COgreNextDebugDrawLayer.h
     include/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.h
+    include/pluginglueOGRENEXT_COgreNextDecals.h
+    include/pluginglueOGRENEXT_COgreNextDistanceFade.h
+    include/pluginglueOGRENEXT_COgreNextExposureMeter.h
+    include/pluginglueOGRENEXT_COgreNextGasVolume.h
     include/pluginglueOGRENEXT_COgreNextGlobal.h
+    include/pluginglueOGRENEXT_COgreNextGraphMaterials.h
+    include/pluginglueOGRENEXT_COgreNextGraphPassData.h
+    include/pluginglueOGRENEXT_COgreNextHeightFog.h
+    include/pluginglueOGRENEXT_COgreNextHlmsListener.h
+    include/pluginglueOGRENEXT_COgreNextHlmsPassFeature.h
+    include/pluginglueOGRENEXT_COgreNextHlmsPbs.h
     include/pluginglueOGRENEXT_COgreNextHlmsSetup.h
+    include/pluginglueOGRENEXT_COgreNextImpostorMaterial.h
+    include/pluginglueOGRENEXT_COgreNextIndirectLight.h
+    include/pluginglueOGRENEXT_COgreNextInstanceBuilder.h
+    include/pluginglueOGRENEXT_COgreNextInstanceCell.h
+    include/pluginglueOGRENEXT_COgreNextInstanceField.h
+    include/pluginglueOGRENEXT_COgreNextLevelMeshes.h
+    include/pluginglueOGRENEXT_COgreNextLightProfiles.h
     include/pluginglueOGRENEXT_COgreNextLineLockScope.h
     include/pluginglueOGRENEXT_COgreNextLogAdapter.h
+    include/pluginglueOGRENEXT_COgreNextLowLevelProgram.h
+    include/pluginglueOGRENEXT_COgreNextMaterialExtension.h
+    include/pluginglueOGRENEXT_COgreNextMorphPlayer.h
+    include/pluginglueOGRENEXT_COgreNextObjectData.h
+    include/pluginglueOGRENEXT_COgreNextObjectDataBuffer.h
     include/pluginglueOGRENEXT_COgreNextParticleStepping.h
     include/pluginglueOGRENEXT_COgreNextPluginAdapter.h
     include/pluginglueOGRENEXT_COgreNextPluginManager.h
+    include/pluginglueOGRENEXT_COgreNextQuadPass.h
+    include/pluginglueOGRENEXT_COgreNextQuadTargets.h
     include/pluginglueOGRENEXT_COgreNextRenderContextScope.h
     include/pluginglueOGRENEXT_COgreNextRootSetup.h
+    include/pluginglueOGRENEXT_COgreNextRuntimeVirtualTexture.h
+    include/pluginglueOGRENEXT_COgreNextSceneBinder.h
+    include/pluginglueOGRENEXT_COgreNextSceneExtras.h
+    include/pluginglueOGRENEXT_COgreNextSceneLook.h
+    include/pluginglueOGRENEXT_COgreNextScreenSpace.h
     include/pluginglueOGRENEXT_COgreNextShaderCache.h
+    include/pluginglueOGRENEXT_COgreNextSky.h
+    include/pluginglueOGRENEXT_COgreNextSkyAtmosphere.h
+    include/pluginglueOGRENEXT_COgreNextSkyLight.h
+    include/pluginglueOGRENEXT_COgreNextSubsurface.h
+    include/pluginglueOGRENEXT_COgreNextSubsurfaceKernels.h
     include/pluginglueOGRENEXT_COgreNextThreadCurrentContextOwner.h
     include/pluginglueOGRENEXT_COgreNextThreadRegistrar.h
+    include/pluginglueOGRENEXT_COgreNextVectorBuffer.h
+    include/pluginglueOGRENEXT_COgreNextVirtualTextureVolume.h
+    include/pluginglueOGRENEXT_COgreNextVolumetricFog.h
     include/pluginglueOGRENEXT_config.h
     include/pluginglueOGRENEXT_macros.h
     include/pluginglueOGRENEXT_pluginAPI.h
@@ -177,20 +620,89 @@ elseif (LINUX64)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerBeam.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerGas.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerGroundDecal.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerIcon.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerLight.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerMeshShell.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerParticle.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerTint.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerTrail.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectNodeSocketSource.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectObjectPool.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectPlayer.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectTarget.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CGasGrid.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CGasGridSolver.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceAudioEventData.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceCameraCutEventData.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceClipEventData.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceEventData.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceFadeEventData.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequencePlayer.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectPlayer.cpp
+    src/pluginglueOGRENEXT_CEffectLine.cpp
+    src/pluginglueOGRENEXT_CGraphMaterialBinding.cpp
+    src/pluginglueOGRENEXT_CIOgreNextSceneImporter.cpp
+    src/pluginglueOGRENEXT_CLevelSequenceLine.cpp
+    src/pluginglueOGRENEXT_CMaterialGraphPieceWriter.cpp
+    src/pluginglueOGRENEXT_COgreNextAerialPerspective.cpp
+    src/pluginglueOGRENEXT_COgreNextBakedLighting.cpp
+    src/pluginglueOGRENEXT_COgreNextBakedProbes.cpp
+    src/pluginglueOGRENEXT_COgreNextBloom.cpp
+    src/pluginglueOGRENEXT_COgreNextCloudShadow.cpp
     src/pluginglueOGRENEXT_COgreNextDebugDrawLayer.cpp
     src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp
+    src/pluginglueOGRENEXT_COgreNextDecals.cpp
+    src/pluginglueOGRENEXT_COgreNextDistanceFade.cpp
+    src/pluginglueOGRENEXT_COgreNextExposureMeter.cpp
+    src/pluginglueOGRENEXT_COgreNextGasVolume.cpp
     src/pluginglueOGRENEXT_COgreNextGlobal.cpp
+    src/pluginglueOGRENEXT_COgreNextGraphMaterials.cpp
+    src/pluginglueOGRENEXT_COgreNextGraphPassData.cpp
+    src/pluginglueOGRENEXT_COgreNextHeightFog.cpp
+    src/pluginglueOGRENEXT_COgreNextHlmsListener.cpp
+    src/pluginglueOGRENEXT_COgreNextHlmsPassFeature.cpp
+    src/pluginglueOGRENEXT_COgreNextHlmsPbs.cpp
     src/pluginglueOGRENEXT_COgreNextHlmsSetup.cpp
+    src/pluginglueOGRENEXT_COgreNextImpostorMaterial.cpp
+    src/pluginglueOGRENEXT_COgreNextIndirectLight.cpp
+    src/pluginglueOGRENEXT_COgreNextInstanceBuilder.cpp
+    src/pluginglueOGRENEXT_COgreNextInstanceCell.cpp
+    src/pluginglueOGRENEXT_COgreNextInstanceField.cpp
+    src/pluginglueOGRENEXT_COgreNextLevelMeshes.cpp
+    src/pluginglueOGRENEXT_COgreNextLightProfiles.cpp
     src/pluginglueOGRENEXT_COgreNextLineLockScope.cpp
     src/pluginglueOGRENEXT_COgreNextLogAdapter.cpp
+    src/pluginglueOGRENEXT_COgreNextLowLevelProgram.cpp
+    src/pluginglueOGRENEXT_COgreNextMaterialExtension.cpp
+    src/pluginglueOGRENEXT_COgreNextMorphPlayer.cpp
+    src/pluginglueOGRENEXT_COgreNextObjectData.cpp
+    src/pluginglueOGRENEXT_COgreNextObjectDataBuffer.cpp
     src/pluginglueOGRENEXT_COgreNextParticleStepping.cpp
     src/pluginglueOGRENEXT_COgreNextPluginAdapter.cpp
     src/pluginglueOGRENEXT_COgreNextPluginManager.cpp
+    src/pluginglueOGRENEXT_COgreNextQuadPass.cpp
+    src/pluginglueOGRENEXT_COgreNextQuadTargets.cpp
     src/pluginglueOGRENEXT_COgreNextRenderContextScope.cpp
     src/pluginglueOGRENEXT_COgreNextRootSetup.cpp
+    src/pluginglueOGRENEXT_COgreNextRuntimeVirtualTexture.cpp
+    src/pluginglueOGRENEXT_COgreNextSceneBinder.cpp
+    src/pluginglueOGRENEXT_COgreNextSceneExtras.cpp
+    src/pluginglueOGRENEXT_COgreNextSceneLook.cpp
+    src/pluginglueOGRENEXT_COgreNextScreenSpace.cpp
     src/pluginglueOGRENEXT_COgreNextShaderCache.cpp
+    src/pluginglueOGRENEXT_COgreNextSky.cpp
+    src/pluginglueOGRENEXT_COgreNextSkyAtmosphere.cpp
+    src/pluginglueOGRENEXT_COgreNextSkyLight.cpp
+    src/pluginglueOGRENEXT_COgreNextSubsurface.cpp
+    src/pluginglueOGRENEXT_COgreNextSubsurfaceKernels.cpp
     src/pluginglueOGRENEXT_COgreNextThreadCurrentContextOwner.cpp
     src/pluginglueOGRENEXT_COgreNextThreadRegistrar.cpp
+    src/pluginglueOGRENEXT_COgreNextVectorBuffer.cpp
+    src/pluginglueOGRENEXT_COgreNextVirtualTextureVolume.cpp
+    src/pluginglueOGRENEXT_COgreNextVolumetricFog.cpp
     src/pluginglueOGRENEXT_pluginAPI.cpp
   )
 
@@ -199,21 +711,80 @@ elseif (LINUX64)
 
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
+    ../pluginglueOGRE/include/pluginglueOGRE_CEffectLine.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CEffectNodeSocketSource.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CEffectPlayer.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CEffectTarget.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CGasGrid.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CGasGridSolver.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceAudioEventData.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceCameraCutEventData.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceClipEventData.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceEventData.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceFadeEventData.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceLine.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequencePlayer.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectPlayer.h
     ../pluginglueOGRE/include/pluginglueOGRE_ogreline.h
+    include/pluginglueOGRENEXT_CGraphMaterialBinding.h
+    include/pluginglueOGRENEXT_CIOgreNextSceneImporter.h
+    include/pluginglueOGRENEXT_CMaterialGraphPieceWriter.h
+    include/pluginglueOGRENEXT_COgreNextAerialPerspective.h
+    include/pluginglueOGRENEXT_COgreNextBakedLighting.h
+    include/pluginglueOGRENEXT_COgreNextBakedProbes.h
+    include/pluginglueOGRENEXT_COgreNextBloom.h
+    include/pluginglueOGRENEXT_COgreNextCloudShadow.h
     include/pluginglueOGRENEXT_COgreNextDebugDrawLayer.h
     include/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.h
+    include/pluginglueOGRENEXT_COgreNextDecals.h
+    include/pluginglueOGRENEXT_COgreNextDistanceFade.h
+    include/pluginglueOGRENEXT_COgreNextExposureMeter.h
+    include/pluginglueOGRENEXT_COgreNextGasVolume.h
     include/pluginglueOGRENEXT_COgreNextGlobal.h
+    include/pluginglueOGRENEXT_COgreNextGraphMaterials.h
+    include/pluginglueOGRENEXT_COgreNextGraphPassData.h
+    include/pluginglueOGRENEXT_COgreNextHeightFog.h
+    include/pluginglueOGRENEXT_COgreNextHlmsListener.h
+    include/pluginglueOGRENEXT_COgreNextHlmsPassFeature.h
+    include/pluginglueOGRENEXT_COgreNextHlmsPbs.h
     include/pluginglueOGRENEXT_COgreNextHlmsSetup.h
+    include/pluginglueOGRENEXT_COgreNextImpostorMaterial.h
+    include/pluginglueOGRENEXT_COgreNextIndirectLight.h
+    include/pluginglueOGRENEXT_COgreNextInstanceBuilder.h
+    include/pluginglueOGRENEXT_COgreNextInstanceCell.h
+    include/pluginglueOGRENEXT_COgreNextInstanceField.h
+    include/pluginglueOGRENEXT_COgreNextLevelMeshes.h
+    include/pluginglueOGRENEXT_COgreNextLightProfiles.h
     include/pluginglueOGRENEXT_COgreNextLineLockScope.h
     include/pluginglueOGRENEXT_COgreNextLogAdapter.h
+    include/pluginglueOGRENEXT_COgreNextLowLevelProgram.h
+    include/pluginglueOGRENEXT_COgreNextMaterialExtension.h
+    include/pluginglueOGRENEXT_COgreNextMorphPlayer.h
+    include/pluginglueOGRENEXT_COgreNextObjectData.h
+    include/pluginglueOGRENEXT_COgreNextObjectDataBuffer.h
     include/pluginglueOGRENEXT_COgreNextParticleStepping.h
     include/pluginglueOGRENEXT_COgreNextPluginAdapter.h
     include/pluginglueOGRENEXT_COgreNextPluginManager.h
+    include/pluginglueOGRENEXT_COgreNextQuadPass.h
+    include/pluginglueOGRENEXT_COgreNextQuadTargets.h
     include/pluginglueOGRENEXT_COgreNextRenderContextScope.h
     include/pluginglueOGRENEXT_COgreNextRootSetup.h
+    include/pluginglueOGRENEXT_COgreNextRuntimeVirtualTexture.h
+    include/pluginglueOGRENEXT_COgreNextSceneBinder.h
+    include/pluginglueOGRENEXT_COgreNextSceneExtras.h
+    include/pluginglueOGRENEXT_COgreNextSceneLook.h
+    include/pluginglueOGRENEXT_COgreNextScreenSpace.h
     include/pluginglueOGRENEXT_COgreNextShaderCache.h
+    include/pluginglueOGRENEXT_COgreNextSky.h
+    include/pluginglueOGRENEXT_COgreNextSkyAtmosphere.h
+    include/pluginglueOGRENEXT_COgreNextSkyLight.h
+    include/pluginglueOGRENEXT_COgreNextSubsurface.h
+    include/pluginglueOGRENEXT_COgreNextSubsurfaceKernels.h
     include/pluginglueOGRENEXT_COgreNextThreadCurrentContextOwner.h
     include/pluginglueOGRENEXT_COgreNextThreadRegistrar.h
+    include/pluginglueOGRENEXT_COgreNextVectorBuffer.h
+    include/pluginglueOGRENEXT_COgreNextVirtualTextureVolume.h
+    include/pluginglueOGRENEXT_COgreNextVolumetricFog.h
     include/pluginglueOGRENEXT_config.h
     include/pluginglueOGRENEXT_macros.h
     include/pluginglueOGRENEXT_pluginAPI.h
@@ -223,20 +794,89 @@ elseif (WIN32)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerBeam.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerGas.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerGroundDecal.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerIcon.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerLight.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerMeshShell.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerParticle.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerTint.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerTrail.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectNodeSocketSource.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectObjectPool.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectPlayer.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectTarget.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CGasGrid.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CGasGridSolver.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceAudioEventData.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceCameraCutEventData.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceClipEventData.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceEventData.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceFadeEventData.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequencePlayer.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectPlayer.cpp
+    src/pluginglueOGRENEXT_CEffectLine.cpp
+    src/pluginglueOGRENEXT_CGraphMaterialBinding.cpp
+    src/pluginglueOGRENEXT_CIOgreNextSceneImporter.cpp
+    src/pluginglueOGRENEXT_CLevelSequenceLine.cpp
+    src/pluginglueOGRENEXT_CMaterialGraphPieceWriter.cpp
+    src/pluginglueOGRENEXT_COgreNextAerialPerspective.cpp
+    src/pluginglueOGRENEXT_COgreNextBakedLighting.cpp
+    src/pluginglueOGRENEXT_COgreNextBakedProbes.cpp
+    src/pluginglueOGRENEXT_COgreNextBloom.cpp
+    src/pluginglueOGRENEXT_COgreNextCloudShadow.cpp
     src/pluginglueOGRENEXT_COgreNextDebugDrawLayer.cpp
     src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp
+    src/pluginglueOGRENEXT_COgreNextDecals.cpp
+    src/pluginglueOGRENEXT_COgreNextDistanceFade.cpp
+    src/pluginglueOGRENEXT_COgreNextExposureMeter.cpp
+    src/pluginglueOGRENEXT_COgreNextGasVolume.cpp
     src/pluginglueOGRENEXT_COgreNextGlobal.cpp
+    src/pluginglueOGRENEXT_COgreNextGraphMaterials.cpp
+    src/pluginglueOGRENEXT_COgreNextGraphPassData.cpp
+    src/pluginglueOGRENEXT_COgreNextHeightFog.cpp
+    src/pluginglueOGRENEXT_COgreNextHlmsListener.cpp
+    src/pluginglueOGRENEXT_COgreNextHlmsPassFeature.cpp
+    src/pluginglueOGRENEXT_COgreNextHlmsPbs.cpp
     src/pluginglueOGRENEXT_COgreNextHlmsSetup.cpp
+    src/pluginglueOGRENEXT_COgreNextImpostorMaterial.cpp
+    src/pluginglueOGRENEXT_COgreNextIndirectLight.cpp
+    src/pluginglueOGRENEXT_COgreNextInstanceBuilder.cpp
+    src/pluginglueOGRENEXT_COgreNextInstanceCell.cpp
+    src/pluginglueOGRENEXT_COgreNextInstanceField.cpp
+    src/pluginglueOGRENEXT_COgreNextLevelMeshes.cpp
+    src/pluginglueOGRENEXT_COgreNextLightProfiles.cpp
     src/pluginglueOGRENEXT_COgreNextLineLockScope.cpp
     src/pluginglueOGRENEXT_COgreNextLogAdapter.cpp
+    src/pluginglueOGRENEXT_COgreNextLowLevelProgram.cpp
+    src/pluginglueOGRENEXT_COgreNextMaterialExtension.cpp
+    src/pluginglueOGRENEXT_COgreNextMorphPlayer.cpp
+    src/pluginglueOGRENEXT_COgreNextObjectData.cpp
+    src/pluginglueOGRENEXT_COgreNextObjectDataBuffer.cpp
     src/pluginglueOGRENEXT_COgreNextParticleStepping.cpp
     src/pluginglueOGRENEXT_COgreNextPluginAdapter.cpp
     src/pluginglueOGRENEXT_COgreNextPluginManager.cpp
+    src/pluginglueOGRENEXT_COgreNextQuadPass.cpp
+    src/pluginglueOGRENEXT_COgreNextQuadTargets.cpp
     src/pluginglueOGRENEXT_COgreNextRenderContextScope.cpp
     src/pluginglueOGRENEXT_COgreNextRootSetup.cpp
+    src/pluginglueOGRENEXT_COgreNextRuntimeVirtualTexture.cpp
+    src/pluginglueOGRENEXT_COgreNextSceneBinder.cpp
+    src/pluginglueOGRENEXT_COgreNextSceneExtras.cpp
+    src/pluginglueOGRENEXT_COgreNextSceneLook.cpp
+    src/pluginglueOGRENEXT_COgreNextScreenSpace.cpp
     src/pluginglueOGRENEXT_COgreNextShaderCache.cpp
+    src/pluginglueOGRENEXT_COgreNextSky.cpp
+    src/pluginglueOGRENEXT_COgreNextSkyAtmosphere.cpp
+    src/pluginglueOGRENEXT_COgreNextSkyLight.cpp
+    src/pluginglueOGRENEXT_COgreNextSubsurface.cpp
+    src/pluginglueOGRENEXT_COgreNextSubsurfaceKernels.cpp
     src/pluginglueOGRENEXT_COgreNextThreadCurrentContextOwner.cpp
     src/pluginglueOGRENEXT_COgreNextThreadRegistrar.cpp
+    src/pluginglueOGRENEXT_COgreNextVectorBuffer.cpp
+    src/pluginglueOGRENEXT_COgreNextVirtualTextureVolume.cpp
+    src/pluginglueOGRENEXT_COgreNextVolumetricFog.cpp
     src/pluginglueOGRENEXT_pluginAPI.cpp
   )
 
@@ -245,21 +885,80 @@ elseif (WIN32)
 
 elseif (WIN64)
   set( PLATFORM_HEADER_FILES 
+    ../pluginglueOGRE/include/pluginglueOGRE_CEffectLine.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CEffectNodeSocketSource.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CEffectPlayer.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CEffectTarget.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CGasGrid.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CGasGridSolver.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceAudioEventData.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceCameraCutEventData.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceClipEventData.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceEventData.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceFadeEventData.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceLine.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequencePlayer.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectPlayer.h
     ../pluginglueOGRE/include/pluginglueOGRE_ogreline.h
+    include/pluginglueOGRENEXT_CGraphMaterialBinding.h
+    include/pluginglueOGRENEXT_CIOgreNextSceneImporter.h
+    include/pluginglueOGRENEXT_CMaterialGraphPieceWriter.h
+    include/pluginglueOGRENEXT_COgreNextAerialPerspective.h
+    include/pluginglueOGRENEXT_COgreNextBakedLighting.h
+    include/pluginglueOGRENEXT_COgreNextBakedProbes.h
+    include/pluginglueOGRENEXT_COgreNextBloom.h
+    include/pluginglueOGRENEXT_COgreNextCloudShadow.h
     include/pluginglueOGRENEXT_COgreNextDebugDrawLayer.h
     include/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.h
+    include/pluginglueOGRENEXT_COgreNextDecals.h
+    include/pluginglueOGRENEXT_COgreNextDistanceFade.h
+    include/pluginglueOGRENEXT_COgreNextExposureMeter.h
+    include/pluginglueOGRENEXT_COgreNextGasVolume.h
     include/pluginglueOGRENEXT_COgreNextGlobal.h
+    include/pluginglueOGRENEXT_COgreNextGraphMaterials.h
+    include/pluginglueOGRENEXT_COgreNextGraphPassData.h
+    include/pluginglueOGRENEXT_COgreNextHeightFog.h
+    include/pluginglueOGRENEXT_COgreNextHlmsListener.h
+    include/pluginglueOGRENEXT_COgreNextHlmsPassFeature.h
+    include/pluginglueOGRENEXT_COgreNextHlmsPbs.h
     include/pluginglueOGRENEXT_COgreNextHlmsSetup.h
+    include/pluginglueOGRENEXT_COgreNextImpostorMaterial.h
+    include/pluginglueOGRENEXT_COgreNextIndirectLight.h
+    include/pluginglueOGRENEXT_COgreNextInstanceBuilder.h
+    include/pluginglueOGRENEXT_COgreNextInstanceCell.h
+    include/pluginglueOGRENEXT_COgreNextInstanceField.h
+    include/pluginglueOGRENEXT_COgreNextLevelMeshes.h
+    include/pluginglueOGRENEXT_COgreNextLightProfiles.h
     include/pluginglueOGRENEXT_COgreNextLineLockScope.h
     include/pluginglueOGRENEXT_COgreNextLogAdapter.h
+    include/pluginglueOGRENEXT_COgreNextLowLevelProgram.h
+    include/pluginglueOGRENEXT_COgreNextMaterialExtension.h
+    include/pluginglueOGRENEXT_COgreNextMorphPlayer.h
+    include/pluginglueOGRENEXT_COgreNextObjectData.h
+    include/pluginglueOGRENEXT_COgreNextObjectDataBuffer.h
     include/pluginglueOGRENEXT_COgreNextParticleStepping.h
     include/pluginglueOGRENEXT_COgreNextPluginAdapter.h
     include/pluginglueOGRENEXT_COgreNextPluginManager.h
+    include/pluginglueOGRENEXT_COgreNextQuadPass.h
+    include/pluginglueOGRENEXT_COgreNextQuadTargets.h
     include/pluginglueOGRENEXT_COgreNextRenderContextScope.h
     include/pluginglueOGRENEXT_COgreNextRootSetup.h
+    include/pluginglueOGRENEXT_COgreNextRuntimeVirtualTexture.h
+    include/pluginglueOGRENEXT_COgreNextSceneBinder.h
+    include/pluginglueOGRENEXT_COgreNextSceneExtras.h
+    include/pluginglueOGRENEXT_COgreNextSceneLook.h
+    include/pluginglueOGRENEXT_COgreNextScreenSpace.h
     include/pluginglueOGRENEXT_COgreNextShaderCache.h
+    include/pluginglueOGRENEXT_COgreNextSky.h
+    include/pluginglueOGRENEXT_COgreNextSkyAtmosphere.h
+    include/pluginglueOGRENEXT_COgreNextSkyLight.h
+    include/pluginglueOGRENEXT_COgreNextSubsurface.h
+    include/pluginglueOGRENEXT_COgreNextSubsurfaceKernels.h
     include/pluginglueOGRENEXT_COgreNextThreadCurrentContextOwner.h
     include/pluginglueOGRENEXT_COgreNextThreadRegistrar.h
+    include/pluginglueOGRENEXT_COgreNextVectorBuffer.h
+    include/pluginglueOGRENEXT_COgreNextVirtualTextureVolume.h
+    include/pluginglueOGRENEXT_COgreNextVolumetricFog.h
     include/pluginglueOGRENEXT_config.h
     include/pluginglueOGRENEXT_macros.h
     include/pluginglueOGRENEXT_pluginAPI.h
@@ -269,20 +968,89 @@ elseif (WIN64)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerBeam.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerGas.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerGroundDecal.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerIcon.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerLight.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerMeshShell.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerParticle.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerTint.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectLayerTrail.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectNodeSocketSource.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectObjectPool.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectPlayer.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CEffectTarget.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CGasGrid.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CGasGridSolver.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceAudioEventData.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceCameraCutEventData.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceClipEventData.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceEventData.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceFadeEventData.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequencePlayer.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectPlayer.cpp
+    src/pluginglueOGRENEXT_CEffectLine.cpp
+    src/pluginglueOGRENEXT_CGraphMaterialBinding.cpp
+    src/pluginglueOGRENEXT_CIOgreNextSceneImporter.cpp
+    src/pluginglueOGRENEXT_CLevelSequenceLine.cpp
+    src/pluginglueOGRENEXT_CMaterialGraphPieceWriter.cpp
+    src/pluginglueOGRENEXT_COgreNextAerialPerspective.cpp
+    src/pluginglueOGRENEXT_COgreNextBakedLighting.cpp
+    src/pluginglueOGRENEXT_COgreNextBakedProbes.cpp
+    src/pluginglueOGRENEXT_COgreNextBloom.cpp
+    src/pluginglueOGRENEXT_COgreNextCloudShadow.cpp
     src/pluginglueOGRENEXT_COgreNextDebugDrawLayer.cpp
     src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp
+    src/pluginglueOGRENEXT_COgreNextDecals.cpp
+    src/pluginglueOGRENEXT_COgreNextDistanceFade.cpp
+    src/pluginglueOGRENEXT_COgreNextExposureMeter.cpp
+    src/pluginglueOGRENEXT_COgreNextGasVolume.cpp
     src/pluginglueOGRENEXT_COgreNextGlobal.cpp
+    src/pluginglueOGRENEXT_COgreNextGraphMaterials.cpp
+    src/pluginglueOGRENEXT_COgreNextGraphPassData.cpp
+    src/pluginglueOGRENEXT_COgreNextHeightFog.cpp
+    src/pluginglueOGRENEXT_COgreNextHlmsListener.cpp
+    src/pluginglueOGRENEXT_COgreNextHlmsPassFeature.cpp
+    src/pluginglueOGRENEXT_COgreNextHlmsPbs.cpp
     src/pluginglueOGRENEXT_COgreNextHlmsSetup.cpp
+    src/pluginglueOGRENEXT_COgreNextImpostorMaterial.cpp
+    src/pluginglueOGRENEXT_COgreNextIndirectLight.cpp
+    src/pluginglueOGRENEXT_COgreNextInstanceBuilder.cpp
+    src/pluginglueOGRENEXT_COgreNextInstanceCell.cpp
+    src/pluginglueOGRENEXT_COgreNextInstanceField.cpp
+    src/pluginglueOGRENEXT_COgreNextLevelMeshes.cpp
+    src/pluginglueOGRENEXT_COgreNextLightProfiles.cpp
     src/pluginglueOGRENEXT_COgreNextLineLockScope.cpp
     src/pluginglueOGRENEXT_COgreNextLogAdapter.cpp
+    src/pluginglueOGRENEXT_COgreNextLowLevelProgram.cpp
+    src/pluginglueOGRENEXT_COgreNextMaterialExtension.cpp
+    src/pluginglueOGRENEXT_COgreNextMorphPlayer.cpp
+    src/pluginglueOGRENEXT_COgreNextObjectData.cpp
+    src/pluginglueOGRENEXT_COgreNextObjectDataBuffer.cpp
     src/pluginglueOGRENEXT_COgreNextParticleStepping.cpp
     src/pluginglueOGRENEXT_COgreNextPluginAdapter.cpp
     src/pluginglueOGRENEXT_COgreNextPluginManager.cpp
+    src/pluginglueOGRENEXT_COgreNextQuadPass.cpp
+    src/pluginglueOGRENEXT_COgreNextQuadTargets.cpp
     src/pluginglueOGRENEXT_COgreNextRenderContextScope.cpp
     src/pluginglueOGRENEXT_COgreNextRootSetup.cpp
+    src/pluginglueOGRENEXT_COgreNextRuntimeVirtualTexture.cpp
+    src/pluginglueOGRENEXT_COgreNextSceneBinder.cpp
+    src/pluginglueOGRENEXT_COgreNextSceneExtras.cpp
+    src/pluginglueOGRENEXT_COgreNextSceneLook.cpp
+    src/pluginglueOGRENEXT_COgreNextScreenSpace.cpp
     src/pluginglueOGRENEXT_COgreNextShaderCache.cpp
+    src/pluginglueOGRENEXT_COgreNextSky.cpp
+    src/pluginglueOGRENEXT_COgreNextSkyAtmosphere.cpp
+    src/pluginglueOGRENEXT_COgreNextSkyLight.cpp
+    src/pluginglueOGRENEXT_COgreNextSubsurface.cpp
+    src/pluginglueOGRENEXT_COgreNextSubsurfaceKernels.cpp
     src/pluginglueOGRENEXT_COgreNextThreadCurrentContextOwner.cpp
     src/pluginglueOGRENEXT_COgreNextThreadRegistrar.cpp
+    src/pluginglueOGRENEXT_COgreNextVectorBuffer.cpp
+    src/pluginglueOGRENEXT_COgreNextVirtualTextureVolume.cpp
+    src/pluginglueOGRENEXT_COgreNextVolumetricFog.cpp
     src/pluginglueOGRENEXT_pluginAPI.cpp
   )
 
@@ -348,54 +1116,58 @@ elseif( WIN64 )
 endif()
 
 if ( ANDROID32 )
-  add_dependencies( ${MODULE_NAME} OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
-  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  add_dependencies( ${MODULE_NAME} OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS )
+  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_PLUGINGLUE_OGRENEXT_BUILD_MODULE;MODULE_IS_PLUGIN=1;MODULE_NAME=pluginglueOGRENEXT;MODULE_SEMVER=0_1_0_0;Ogre=OgreNext" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( ANDROID32 )
 
 if ( ANDROID64 )
-  add_dependencies( ${MODULE_NAME} OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
-  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  add_dependencies( ${MODULE_NAME} OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS )
+  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_PLUGINGLUE_OGRENEXT_BUILD_MODULE;MODULE_IS_PLUGIN=1;MODULE_NAME=pluginglueOGRENEXT;MODULE_SEMVER=0_1_0_0;Ogre=OgreNext" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( ANDROID64 )
 
 if ( LINUX32 )
-  add_dependencies( ${MODULE_NAME} OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
-  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  add_dependencies( ${MODULE_NAME} OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS )
+  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_PLUGINGLUE_OGRENEXT_BUILD_MODULE;MODULE_IS_PLUGIN=1;MODULE_NAME=pluginglueOGRENEXT;MODULE_SEMVER=0_1_0_0;Ogre=OgreNext" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  add_dependencies( ${MODULE_NAME} OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
-  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  add_dependencies( ${MODULE_NAME} OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS )
+  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_PLUGINGLUE_OGRENEXT_BUILD_MODULE;MODULE_IS_PLUGIN=1;MODULE_NAME=pluginglueOGRENEXT;MODULE_SEMVER=0_1_0_0;Ogre=OgreNext" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( LINUX64 )
 
 if ( WIN32 )
-  add_dependencies( ${MODULE_NAME} OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
-  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  add_dependencies( ${MODULE_NAME} OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS )
+  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_PLUGINGLUE_OGRENEXT_BUILD_MODULE;MODULE_IS_PLUGIN=1;MODULE_NAME=pluginglueOGRENEXT;MODULE_SEMVER=0_1_0_0;Ogre=OgreNext" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( WIN32 )
 
 if ( WIN64 )
-  add_dependencies( ${MODULE_NAME} OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
-  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  add_dependencies( ${MODULE_NAME} OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS )
+  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_PLUGINGLUE_OGRENEXT_BUILD_MODULE;MODULE_IS_PLUGIN=1;MODULE_NAME=pluginglueOGRENEXT;MODULE_SEMVER=0_1_0_0;Ogre=OgreNext" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( WIN64 )
 
 if ( ANDROID )
   GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( rapidjson.Includes ../../../dependencies/rapidjson/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../pluginglueOGRE/include/ )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../pluginglueOGRECOMMON ../pluginglueOGRECOMMON/include )
@@ -409,11 +1181,15 @@ if ( ANDROID32 )
   GUCEF_dependency_include_directories( OgreNextPlanarReflections ../../../dependencies/OgreNext/Components/PlanarReflections/include )
   GUCEF_dependency_include_directories( OgreNextMain ../../../dependencies/OgreNext/OgreMain/include ../../../dependencies/OgreNext/OgreMain/include/Android ../../../dependencies/OgreNext/OgreMain/include/CommandBuffer ../../../dependencies/OgreNext/OgreMain/include/Compositor ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp ../../../dependencies/OgreNext/OgreMain/include/Compute ../../../dependencies/OgreNext/OgreMain/include/Hash ../../../dependencies/OgreNext/OgreMain/include/Math/Array ../../../dependencies/OgreNext/OgreMain/include/Math/Simple ../../../dependencies/OgreNext/OgreMain/include/Threading ../../../dependencies/OgreNext/OgreMain/include/Vao ../../../dependencies/OgreNext/OgreMain/include/debugbreak ../../../dependencies/OgreNext/OgreMain/include/ogrestd ../../../dependencies/OgreNext/OgreMain/src )
   GUCEF_dependency_include_directories( OgreNext.CommonInclude ../../../dependencies/OgreNext/include )
+  GUCEF_dependency_include_directories( rapidjson.Includes ../../../dependencies/rapidjson/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/android ../../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../pluginglueOGRE/include/ )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../pluginglueOGRECOMMON ../pluginglueOGRECOMMON/include )
@@ -428,11 +1204,15 @@ if ( ANDROID64 )
   GUCEF_dependency_include_directories( OgreNextPlanarReflections ../../../dependencies/OgreNext/Components/PlanarReflections/include )
   GUCEF_dependency_include_directories( OgreNextMain ../../../dependencies/OgreNext/OgreMain/include ../../../dependencies/OgreNext/OgreMain/include/Android ../../../dependencies/OgreNext/OgreMain/include/CommandBuffer ../../../dependencies/OgreNext/OgreMain/include/Compositor ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp ../../../dependencies/OgreNext/OgreMain/include/Compute ../../../dependencies/OgreNext/OgreMain/include/Hash ../../../dependencies/OgreNext/OgreMain/include/Math/Array ../../../dependencies/OgreNext/OgreMain/include/Math/Simple ../../../dependencies/OgreNext/OgreMain/include/Threading ../../../dependencies/OgreNext/OgreMain/include/Vao ../../../dependencies/OgreNext/OgreMain/include/debugbreak ../../../dependencies/OgreNext/OgreMain/include/ogrestd ../../../dependencies/OgreNext/OgreMain/src )
   GUCEF_dependency_include_directories( OgreNext.CommonInclude ../../../dependencies/OgreNext/include )
+  GUCEF_dependency_include_directories( rapidjson.Includes ../../../dependencies/rapidjson/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/android ../../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../pluginglueOGRE/include/ )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../pluginglueOGRECOMMON ../pluginglueOGRECOMMON/include )
@@ -441,11 +1221,15 @@ endif( ANDROID64 )
 
 if ( ARDUINO )
   GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( rapidjson.Includes ../../../dependencies/rapidjson/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../pluginglueOGRE/include/ )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../pluginglueOGRECOMMON ../pluginglueOGRECOMMON/include )
@@ -453,11 +1237,15 @@ endif( ARDUINO )
 
 if ( EMSCRIPTEN )
   GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( rapidjson.Includes ../../../dependencies/rapidjson/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../pluginglueOGRE/include/ )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../pluginglueOGRECOMMON ../pluginglueOGRECOMMON/include )
@@ -465,11 +1253,15 @@ endif( EMSCRIPTEN )
 
 if ( EMSCRIPTEN32 )
   GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( rapidjson.Includes ../../../dependencies/rapidjson/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../pluginglueOGRE/include/ )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../pluginglueOGRECOMMON ../pluginglueOGRECOMMON/include )
@@ -477,11 +1269,15 @@ endif( EMSCRIPTEN32 )
 
 if ( EMSCRIPTEN64 )
   GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( rapidjson.Includes ../../../dependencies/rapidjson/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../pluginglueOGRE/include/ )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../pluginglueOGRECOMMON ../pluginglueOGRECOMMON/include )
@@ -489,11 +1285,15 @@ endif( EMSCRIPTEN64 )
 
 if ( GLX )
   GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( rapidjson.Includes ../../../dependencies/rapidjson/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../pluginglueOGRE/include/ )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../pluginglueOGRECOMMON ../pluginglueOGRECOMMON/include )
@@ -501,11 +1301,15 @@ endif( GLX )
 
 if ( GTK )
   GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( rapidjson.Includes ../../../dependencies/rapidjson/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../pluginglueOGRE/include/ )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../pluginglueOGRECOMMON ../pluginglueOGRECOMMON/include )
@@ -513,11 +1317,15 @@ endif( GTK )
 
 if ( IOS )
   GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( rapidjson.Includes ../../../dependencies/rapidjson/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../pluginglueOGRE/include/ )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../pluginglueOGRECOMMON ../pluginglueOGRECOMMON/include )
@@ -525,11 +1333,15 @@ endif( IOS )
 
 if ( IPHONE )
   GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( rapidjson.Includes ../../../dependencies/rapidjson/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../pluginglueOGRE/include/ )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../pluginglueOGRECOMMON ../pluginglueOGRECOMMON/include )
@@ -537,11 +1349,15 @@ endif( IPHONE )
 
 if ( IPHONEOS )
   GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( rapidjson.Includes ../../../dependencies/rapidjson/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../pluginglueOGRE/include/ )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../pluginglueOGRECOMMON ../pluginglueOGRECOMMON/include )
@@ -549,11 +1365,15 @@ endif( IPHONEOS )
 
 if ( LINUX )
   GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( rapidjson.Includes ../../../dependencies/rapidjson/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../pluginglueOGRE/include/ )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../pluginglueOGRECOMMON ../pluginglueOGRECOMMON/include )
@@ -567,11 +1387,15 @@ if ( LINUX32 )
   GUCEF_dependency_include_directories( OgreNextPlanarReflections ../../../dependencies/OgreNext/Components/PlanarReflections/include )
   GUCEF_dependency_include_directories( OgreNextMain ../../../dependencies/OgreNext/OgreMain/include ../../../dependencies/OgreNext/OgreMain/include/CommandBuffer ../../../dependencies/OgreNext/OgreMain/include/Compositor ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp ../../../dependencies/OgreNext/OgreMain/include/Compute ../../../dependencies/OgreNext/OgreMain/include/GLX ../../../dependencies/OgreNext/OgreMain/include/Hash ../../../dependencies/OgreNext/OgreMain/include/Math/Array ../../../dependencies/OgreNext/OgreMain/include/Math/Simple ../../../dependencies/OgreNext/OgreMain/include/Threading ../../../dependencies/OgreNext/OgreMain/include/Vao ../../../dependencies/OgreNext/OgreMain/include/debugbreak ../../../dependencies/OgreNext/OgreMain/include/ogrestd ../../../dependencies/OgreNext/OgreMain/src ../../../dependencies/OgreNext/OgreMain/src/GLX )
   GUCEF_dependency_include_directories( OgreNext.CommonInclude ../../../dependencies/OgreNext/include )
+  GUCEF_dependency_include_directories( rapidjson.Includes ../../../dependencies/rapidjson/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api ../../../platform/gucefCORE/include/linux )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../pluginglueOGRE/include/ )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../pluginglueOGRECOMMON ../pluginglueOGRECOMMON/include )
@@ -586,11 +1410,15 @@ if ( LINUX64 )
   GUCEF_dependency_include_directories( OgreNextPlanarReflections ../../../dependencies/OgreNext/Components/PlanarReflections/include )
   GUCEF_dependency_include_directories( OgreNextMain ../../../dependencies/OgreNext/OgreMain/include ../../../dependencies/OgreNext/OgreMain/include/CommandBuffer ../../../dependencies/OgreNext/OgreMain/include/Compositor ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp ../../../dependencies/OgreNext/OgreMain/include/Compute ../../../dependencies/OgreNext/OgreMain/include/GLX ../../../dependencies/OgreNext/OgreMain/include/Hash ../../../dependencies/OgreNext/OgreMain/include/Math/Array ../../../dependencies/OgreNext/OgreMain/include/Math/Simple ../../../dependencies/OgreNext/OgreMain/include/Threading ../../../dependencies/OgreNext/OgreMain/include/Vao ../../../dependencies/OgreNext/OgreMain/include/debugbreak ../../../dependencies/OgreNext/OgreMain/include/ogrestd ../../../dependencies/OgreNext/OgreMain/src ../../../dependencies/OgreNext/OgreMain/src/GLX )
   GUCEF_dependency_include_directories( OgreNext.CommonInclude ../../../dependencies/OgreNext/include )
+  GUCEF_dependency_include_directories( rapidjson.Includes ../../../dependencies/rapidjson/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api ../../../platform/gucefCORE/include/linux )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../pluginglueOGRE/include/ )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../pluginglueOGRECOMMON ../pluginglueOGRECOMMON/include )
@@ -599,11 +1427,15 @@ endif( LINUX64 )
 
 if ( MAC )
   GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( rapidjson.Includes ../../../dependencies/rapidjson/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../pluginglueOGRE/include/ )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../pluginglueOGRECOMMON ../pluginglueOGRECOMMON/include )
@@ -611,11 +1443,15 @@ endif( MAC )
 
 if ( MACOS )
   GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( rapidjson.Includes ../../../dependencies/rapidjson/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../pluginglueOGRE/include/ )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../pluginglueOGRECOMMON ../pluginglueOGRECOMMON/include )
@@ -623,11 +1459,15 @@ endif( MACOS )
 
 if ( MACOSX )
   GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( rapidjson.Includes ../../../dependencies/rapidjson/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../pluginglueOGRE/include/ )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../pluginglueOGRECOMMON ../pluginglueOGRECOMMON/include )
@@ -635,11 +1475,15 @@ endif( MACOSX )
 
 if ( MSWIN )
   GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( rapidjson.Includes ../../../dependencies/rapidjson/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../pluginglueOGRE/include/ )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../pluginglueOGRECOMMON ../pluginglueOGRECOMMON/include )
@@ -647,11 +1491,15 @@ endif( MSWIN )
 
 if ( NACL )
   GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( rapidjson.Includes ../../../dependencies/rapidjson/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../pluginglueOGRE/include/ )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../pluginglueOGRECOMMON ../pluginglueOGRECOMMON/include )
@@ -659,11 +1507,15 @@ endif( NACL )
 
 if ( OSX )
   GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( rapidjson.Includes ../../../dependencies/rapidjson/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../pluginglueOGRE/include/ )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../pluginglueOGRECOMMON ../pluginglueOGRECOMMON/include )
@@ -671,11 +1523,15 @@ endif( OSX )
 
 if ( POSIX )
   GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( rapidjson.Includes ../../../dependencies/rapidjson/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../pluginglueOGRE/include/ )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../pluginglueOGRECOMMON ../pluginglueOGRECOMMON/include )
@@ -683,11 +1539,15 @@ endif( POSIX )
 
 if ( SDL )
   GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( rapidjson.Includes ../../../dependencies/rapidjson/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../pluginglueOGRE/include/ )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../pluginglueOGRECOMMON ../pluginglueOGRECOMMON/include )
@@ -695,11 +1555,15 @@ endif( SDL )
 
 if ( SYMBIAN )
   GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( rapidjson.Includes ../../../dependencies/rapidjson/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../pluginglueOGRE/include/ )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../pluginglueOGRECOMMON ../pluginglueOGRECOMMON/include )
@@ -707,11 +1571,15 @@ endif( SYMBIAN )
 
 if ( UNIX )
   GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( rapidjson.Includes ../../../dependencies/rapidjson/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../pluginglueOGRE/include/ )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../pluginglueOGRECOMMON ../pluginglueOGRECOMMON/include )
@@ -725,11 +1593,15 @@ if ( WIN32 )
   GUCEF_dependency_include_directories( OgreNextPlanarReflections ../../../dependencies/OgreNext/Components/PlanarReflections/include )
   GUCEF_dependency_include_directories( OgreNextMain ../../../dependencies/OgreNext/OgreMain/include ../../../dependencies/OgreNext/OgreMain/include/CommandBuffer ../../../dependencies/OgreNext/OgreMain/include/Compositor ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp ../../../dependencies/OgreNext/OgreMain/include/Compute ../../../dependencies/OgreNext/OgreMain/include/Hash ../../../dependencies/OgreNext/OgreMain/include/Math/Array ../../../dependencies/OgreNext/OgreMain/include/Math/Simple ../../../dependencies/OgreNext/OgreMain/include/Threading ../../../dependencies/OgreNext/OgreMain/include/Vao ../../../dependencies/OgreNext/OgreMain/include/WIN32 ../../../dependencies/OgreNext/OgreMain/include/debugbreak ../../../dependencies/OgreNext/OgreMain/include/ogrestd ../../../dependencies/OgreNext/OgreMain/src ../../../dependencies/OgreNext/OgreMain/src/WIN32 )
   GUCEF_dependency_include_directories( OgreNext.CommonInclude ../../../dependencies/OgreNext/include )
+  GUCEF_dependency_include_directories( rapidjson.Includes ../../../dependencies/rapidjson/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api ../../../platform/gucefCORE/include/mswin )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include ../../../platform/gucefMT/include/mswin )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../pluginglueOGRE/include/ )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../pluginglueOGRECOMMON ../pluginglueOGRECOMMON/include )
@@ -744,11 +1616,15 @@ if ( WIN64 )
   GUCEF_dependency_include_directories( OgreNextPlanarReflections ../../../dependencies/OgreNext/Components/PlanarReflections/include )
   GUCEF_dependency_include_directories( OgreNextMain ../../../dependencies/OgreNext/OgreMain/include ../../../dependencies/OgreNext/OgreMain/include/CommandBuffer ../../../dependencies/OgreNext/OgreMain/include/Compositor ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp ../../../dependencies/OgreNext/OgreMain/include/Compute ../../../dependencies/OgreNext/OgreMain/include/Hash ../../../dependencies/OgreNext/OgreMain/include/Math/Array ../../../dependencies/OgreNext/OgreMain/include/Math/Simple ../../../dependencies/OgreNext/OgreMain/include/Threading ../../../dependencies/OgreNext/OgreMain/include/Vao ../../../dependencies/OgreNext/OgreMain/include/WIN32 ../../../dependencies/OgreNext/OgreMain/include/debugbreak ../../../dependencies/OgreNext/OgreMain/include/ogrestd ../../../dependencies/OgreNext/OgreMain/src ../../../dependencies/OgreNext/OgreMain/src/WIN32 )
   GUCEF_dependency_include_directories( OgreNext.CommonInclude ../../../dependencies/OgreNext/include )
+  GUCEF_dependency_include_directories( rapidjson.Includes ../../../dependencies/rapidjson/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api ../../../platform/gucefCORE/include/mswin )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include ../../../platform/gucefMT/include/mswin )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../pluginglueOGRE/include/ )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../pluginglueOGRECOMMON ../pluginglueOGRECOMMON/include )
@@ -757,11 +1633,15 @@ endif( WIN64 )
 
 if ( WINDOWS )
   GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( rapidjson.Includes ../../../dependencies/rapidjson/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
   GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../pluginglueOGRE/include/ )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../pluginglueOGRECOMMON ../pluginglueOGRECOMMON/include )
@@ -770,27 +1650,27 @@ endif( WINDOWS )
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build
 if ( ANDROID32 )
   GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
-GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude gucefHeaders pluginglueOGRECOMMON )
+GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude gucefHeaders pluginglueOGRECOMMON rapidjson.Includes )
 endif( ANDROID32 )
 if ( ANDROID64 )
   GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
-GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude gucefHeaders pluginglueOGRECOMMON )
+GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude gucefHeaders pluginglueOGRECOMMON rapidjson.Includes )
 endif( ANDROID64 )
 if ( LINUX32 )
   GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
-GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude gucefHeaders pluginglueOGRECOMMON )
+GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude gucefHeaders pluginglueOGRECOMMON rapidjson.Includes )
 endif( LINUX32 )
 if ( LINUX64 )
   GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
-GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude gucefHeaders pluginglueOGRECOMMON )
+GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude gucefHeaders pluginglueOGRECOMMON rapidjson.Includes )
 endif( LINUX64 )
 if ( WIN32 )
   GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
-GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude gucefHeaders pluginglueOGRECOMMON )
+GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude gucefHeaders pluginglueOGRECOMMON rapidjson.Includes )
 endif( WIN32 )
 if ( WIN64 )
   GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
-GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude gucefHeaders pluginglueOGRECOMMON )
+GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude gucefHeaders pluginglueOGRECOMMON rapidjson.Includes )
 endif( WIN64 )
 
 

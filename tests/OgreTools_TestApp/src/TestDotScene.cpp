@@ -27,6 +27,11 @@
 #include "Ogre.h"
 #include "OgreCodec.h"
 
+#ifndef GUCEF_CORE_DVCPPOSWRAP_H
+#include "DVCPPOSWRAP.h"
+#define GUCEF_CORE_DVCPPOSWRAP_H
+#endif /* GUCEF_CORE_DVCPPOSWRAP_H ? */
+
 #ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
 #define GUCEF_TEST_FRAMEWORK_H
@@ -183,12 +188,79 @@ TestSceneLoad( void )
 
 /*-------------------------------------------------------------------------*/
 
+/** The module OgrePlugin_DotScene, whose file is beside the program or in the lib directory next to it */
+static void*
+LoadDotSceneModule( void )
+{GUCEF_TRACE;
+
+    const CORE::CString directories[ 2 ] = { "$MODULEDIR$", "$MODULEDIR$/../lib" };
+    const char* const names[ 4 ] = { "OgrePlugin_DotScene_d", "OgrePlugin_DotScene", "libOgrePlugin_DotScene_d", "libOgrePlugin_DotScene" };
+    for ( UInt32 d=0; d<2; ++d )
+    {
+        for ( UInt32 n=0; n<4; ++n )
+        {
+            void* module = CORE::LoadModuleDynamicly( CORE::CombinePath( CORE::RelativePath( directories[ d ] ), CORE::CString( names[ n ] ) ) );
+            if ( GUCEF_NULL != module )
+                return module;
+        }
+    }
+    return GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestPluginInstalledTwice( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "OgrePlugin_DotScene: a second start of the loaded module keeps the codec, and the codec stays until the first start is stopped too" )
+        try
+        {
+            ASSERT_TRUE( Ogre::Codec::isCodecRegistered( "scene" ) );
+            Ogre::Codec* codec = Ogre::Codec::getCodec( "scene" );
+
+            void* module = LoadDotSceneModule();
+            ASSERT_TRUE( GUCEF_NULL != module );
+            CORE::TDefaultFuncPtr start = CORE::GetFunctionAddress( module, "dllStartPlugin", 0 ).funcPtr;
+            CORE::TDefaultFuncPtr stop = CORE::GetFunctionAddress( module, "dllStopPlugin", 0 ).funcPtr;
+            ASSERT_TRUE( GUCEF_NULL != start && GUCEF_NULL != stop );
+
+            const size_t plugins = Ogre::Root::getSingleton().getInstalledPlugins().size();
+            for ( UInt32 run=0; run<2; ++run )
+            {
+                start();
+                ASSERT_TRUE( plugins + 1 == Ogre::Root::getSingleton().getInstalledPlugins().size() );
+                ASSERT_TRUE( Ogre::Codec::isCodecRegistered( "scene" ) && codec == Ogre::Codec::getCodec( "scene" ) );
+                stop();
+                ASSERT_TRUE( plugins == Ogre::Root::getSingleton().getInstalledPlugins().size() );
+                ASSERT_TRUE( Ogre::Codec::isCodecRegistered( "scene" ) && codec == Ogre::Codec::getCodec( "scene" ) );
+            }
+
+            // the last stop takes the codec, a start after it makes one again
+            stop();
+            ASSERT_FALSE( Ogre::Codec::isCodecRegistered( "scene" ) );
+            start();
+            ASSERT_TRUE( Ogre::Codec::isCodecRegistered( "scene" ) );
+
+            CORE::UnloadModuleDynamicly( module );
+            ASSERT_TRUE( Ogre::Codec::isCodecRegistered( "scene" ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformDotSceneTests( void )
 {GUCEF_TRACE;
 
     GUCEF_TESTFW_SUITE_SCOPE( "OgreTools.DotScene" );
 
+    TestPluginInstalledTwice();
     TestSceneLoad();
 }
 

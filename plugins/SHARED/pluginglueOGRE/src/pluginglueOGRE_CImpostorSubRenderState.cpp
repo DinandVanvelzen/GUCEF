@@ -78,14 +78,14 @@ const int PointContent = Ogre::RTShader::Parameter::SPC_CUSTOM_CONTENT_BEGIN + 2
 const int CameraContent = Ogre::RTShader::Parameter::SPC_CUSTOM_CONTENT_BEGIN + 2181;
 const int NormalColumnContent = Ogre::RTShader::Parameter::SPC_CUSTOM_CONTENT_BEGIN + 2182;
 
-/** A texture unit of 'pass' for the texture 'name': clamped, bilinear, no mipmaps (a mip level would mix frames) */
+/** A texture unit of 'pass' for the texture 'name': clamped, trilinear (the program selects the level, see GUCEF_Impostor_Level) */
 void
 AddUnit( Ogre::Pass& pass, const CORE::CString& name )
 {GUCEF_TRACE;
 
     Ogre::SamplerPtr sampler = Ogre::TextureManager::getSingleton().createSampler();
     sampler->setAddressingMode( Ogre::TAM_CLAMP );
-    sampler->setFiltering( Ogre::FO_LINEAR, Ogre::FO_LINEAR, Ogre::FO_NONE );
+    sampler->setFiltering( Ogre::FO_LINEAR, Ogre::FO_LINEAR, Ogre::FO_LINEAR );
     Ogre::TextureUnitState* unit = pass.createTextureUnitState();
     unit->setTextureName( name.C_String() );
     unit->setSampler( sampler );
@@ -182,7 +182,7 @@ CImpostorSubRenderState::setParameter( const Ogre::String& name, const Ogre::Str
     {
         CORE::CDataNode document;
         CORE::CString problem;
-        CImpostorDefinition definition;
+        SFX::CImpostorDefinition definition;
         if ( !CMaterialGraphLibrary::LoadDocument( value, CORE::CString(), document, problem ) ||
              !definition.Deserialize( document, problem ) )
         {
@@ -203,8 +203,8 @@ CImpostorSubRenderState::setParameter( const Ogre::String& name, const Ogre::Str
     }
     if ( "mapping" == name )
     {
-        CImpostorMath::TMapping mapping = CImpostorMath::MAPPING_HEMI_OCTAHEDRAL;
-        if ( !CImpostorMath::ParseMapping( value, mapping ) )
+        SFX::CImpostorMath::TMapping mapping = SFX::CImpostorMath::MAPPING_HEMI_OCTAHEDRAL;
+        if ( !SFX::CImpostorMath::ParseMapping( value, mapping ) )
             return false;
         m_definition.SetMapping( mapping );
         return true;
@@ -214,7 +214,7 @@ CImpostorSubRenderState::setParameter( const Ogre::String& name, const Ogre::Str
         Ogre::Vector3 centre;
         if ( !Ogre::StringConverter::parse( value, centre ) )
             return false;
-        m_definition.SetCentre( CImpostorMath::TVector3( centre.x, centre.y, centre.z ) );
+        m_definition.SetCentre( SFX::CImpostorMath::TVector3( centre.x, centre.y, centre.z ) );
         return true;
     }
     if ( "radius" == name )
@@ -316,9 +316,10 @@ CImpostorSubRenderState::createCpuSubPrograms( Ogre::RTShader::ProgramSet* progr
     Function* vsMain = vsProgram->getMain();
     Function* psMain = psProgram->getMain();
 
-    const CImpostorMath::TVector3& centre = m_definition.GetCentre();
+    const SFX::CImpostorMath::TVector3& centre = m_definition.GetCentre();
     const Ogre::Vector4 params( centre.x, centre.y, centre.z, m_definition.GetRadius() );
-    const Ogre::Vector4 frames( (Ogre::Real) m_definition.GetFramesPerSide(), (Ogre::Real) m_definition.GetMapping(), m_definition.GetAlphaCutoff(), 0 );
+    const Float32 texelsPerUnit = (Float32) m_definition.GetAtlasSize() / ( 2.0f * m_definition.GetRadius() * (Float32) m_definition.GetFramesPerSide() );
+    const Ogre::Vector4 frames( (Ogre::Real) m_definition.GetFramesPerSide(), (Ogre::Real) m_definition.GetMapping(), m_definition.GetAlphaCutoff(), texelsPerUnit );
 
     // vertex program: the object to world matrix, the camera, the square facing it in place of the quad
     if ( 0 < m_instanceTexCoord )
@@ -404,7 +405,7 @@ CImpostorSubRenderState::createCpuSubPrograms( Ogre::RTShader::ProgramSet* progr
 
 /*-------------------------------------------------------------------------*/
 
-const CImpostorDefinition&
+const SFX::CImpostorDefinition&
 CImpostorSubRenderState::GetDefinition( void ) const
 {GUCEF_TRACE;
 

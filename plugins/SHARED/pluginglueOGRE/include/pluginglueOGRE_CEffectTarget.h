@@ -25,8 +25,6 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#include "OgreVector.h"
-#include "OgreQuaternion.h"
 #ifndef GUCEF_CORE_CSTRING_H
 #include "gucefCORE_CString.h"
 #define GUCEF_CORE_CSTRING_H
@@ -37,11 +35,18 @@
 #define GUCEF_SFX_CIEFFECTSOCKETSOURCE_H
 #endif /* GUCEF_SFX_CIEFFECTSOCKETSOURCE_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_MACROS_H
-#include "pluginglueOGRE_macros.h"
-#define GUCEF_PLUGINGLUE_OGRE_MACROS_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_MACROS_H ? */
+#ifndef GUCEF_PLUGINGLUE_OGRE_OGRELINE_H
+#include "pluginglueOGRE_ogreline.h"
+#define GUCEF_PLUGINGLUE_OGRE_OGRELINE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_OGRELINE_H ? */
 
+#include "OgrePrerequisites.h"
+#if GUCEF_PLUGINGLUE_OGRECOMMON_IS_OGRENEXT
+  #include "OgreVector3.h"
+#else
+  #include "OgreVector.h"
+#endif /* GUCEF_PLUGINGLUE_OGRECOMMON_IS_OGRENEXT ? */
+#include "OgreQuaternion.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -49,11 +54,22 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-namespace Ogre { class SceneNode; class Entity; }
-
 namespace GUCEF {
 namespace PLUGINGLUE {
-namespace OGRE {
+namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      TYPES                                                              //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+/** What shows a mesh in a scene: an Entity with sub entities in Ogre 1.x, an Item with sub items in OgreNext */
+#if GUCEF_PLUGINGLUE_OGRECOMMON_IS_OGRENEXT
+typedef Ogre::Item TEffectEntity;
+#else
+typedef Ogre::Entity TEffectEntity;
+#endif /* GUCEF_PLUGINGLUE_OGRECOMMON_IS_OGRENEXT ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -71,11 +87,11 @@ namespace OGRE {
  *  A plain value with raw pointers that owns nothing; the player keeps a copy per registered target. Release the
  *  target in the player (CEffectPlayer::ReleaseTarget) before its nodes, entities or socket source go.
  */
-class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CEffectTarget
+class GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP CEffectTarget
 {
     public:
 
-    typedef GUCEF::vector< Ogre::Entity* > TEntityVector;
+    typedef GUCEF::vector< TEffectEntity* > TEntityVector;
 
     Ogre::SceneNode* baseNode;                  /**< NULL: the target is at worldPosition */
     Ogre::Vector3 worldPosition;
@@ -98,7 +114,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CEffectTarget
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace OGRE */
+}; /* namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE */
 }; /* namespace PLUGINGLUE */
 }; /* namespace GUCEF */
 

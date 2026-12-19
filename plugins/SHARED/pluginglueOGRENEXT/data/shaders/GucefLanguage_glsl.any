@@ -1,0 +1,27 @@
+// What the shaders that are one source for all languages (the files that end with .any) are written with, for GLSL on OpenGL and Vulkan.
+// The file that includes this one starts with the version. GucefLanguage_hlsl.any is the same for HLSL. The loader
+// (COgreNextLowLevelProgram) puts the files in the place of the lines that include them.
+//
+// The source defines vec4 GucefMain( vec2 pixel, vec2 uv ): the colour for the place in the target in texels, whose first row is the first
+// row of the texture, and for the coordinates of the quad. It has no #elif: the preprocessor of the OpenGL render system also takes an #else
+// that follows a true #if and a false #elif.
+
+#define GUCEF_TEXTURE2D( name, slot ) vulkan_layout( ogre_t##slot ) uniform texture2D name; vulkan( layout( ogre_s##slot ) uniform sampler name##Sampler; )
+#define GUCEF_TEXTURE3D( name, slot ) vulkan_layout( ogre_t##slot ) uniform texture3D name; vulkan( layout( ogre_s##slot ) uniform sampler name##Sampler; )
+#define GUCEF_TEXTURECUBE( name, slot ) vulkan_layout( ogre_t##slot ) uniform textureCube name; vulkan( layout( ogre_s##slot ) uniform sampler name##Sampler; )
+#define GUCEF_SAMPLE2D( name, uv ) textureLod( vkSampler2D( name, name##Sampler ), uv, 0.0 )
+#define GUCEF_SAMPLE3D( name, uvw ) textureLod( vkSampler3D( name, name##Sampler ), uvw, 0.0 )
+#define GUCEF_SAMPLECUBE( name, direction ) textureLod( vkSamplerCube( name, name##Sampler ), direction, 0.0 )
+#define GUCEF_UNIFORMS_BEGIN vulkan( layout( ogre_P0 ) uniform Params { )
+#define GUCEF_UNIFORMS_END vulkan( }; )
+
+#define saturate( x ) clamp( x, 0.0, 1.0 )
+#define mul( a, b ) ( ( a ) * ( b ) )
+#define vec2_splat( x ) vec2( x )
+#define vec3_splat( x ) vec3( x )
+#define vec4_splat( x ) vec4( x )
+#define GUCEF_atan2( y, x ) atan( y, x )
+
+vulkan_layout( location = 0 ) in vec2 quadUv;
+
+vulkan_layout( location = 0 ) out vec4 fragColour;

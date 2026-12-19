@@ -22,6 +22,7 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <stdexcept>
 #include <math.h>
 
 #include "OgreComponents.h"
@@ -86,6 +87,11 @@
 #include "pluginglueOGRE_CGupTerrainSurface.h"
 #define GUCEF_PLUGINGLUE_OGRE_CGUPTERRAINSURFACE_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CGUPTERRAINSURFACE_H ? */
+
+#ifndef GUCEF_IMAGE_CDDSFILE_H
+#include "gucefIMAGE_CDdsFile.h"
+#define GUCEF_IMAGE_CDDSFILE_H
+#endif /* GUCEF_IMAGE_CDDSFILE_H ? */
 
 #ifndef GUCEF_PLUGINGLUE_OGRE_CGUPTERRAINLAYERARRAYS_H
 #include "pluginglueOGRE_CGupTerrainLayerArrays.h"
@@ -160,10 +166,11 @@ namespace {
 
 typedef PLUGINGLUE::OGRE::CTerrainDefinition TDefinition;
 typedef PLUGINGLUE::OGRE::CTerrainBuilder TBuilder;
+typedef PLUGINGLUE::OGRE::CGupTerrainLayerArrays TArrays;
 typedef PLUGINGLUE::OGRE::CGupTerrainMaterialGenerator TGenerator;
 typedef PLUGINGLUE::OGRE::CSceneLook TLook;
-typedef PLUGINGLUE::OGRE::CSceneLookDefinition TLookDefinition;
-typedef PLUGINGLUE::OGRE::CLookSettings TLookSettings;
+typedef MATERIAL::CSceneLookDefinition TLookDefinition;
+typedef MATERIAL::CLookSettings TLookSettings;
 
 /** The directory of the pictures, a resource location of RenderTestGroup while the tests run */
 CORE::CString g_pictureDir;
@@ -849,7 +856,8 @@ TestShadowHoles( void )
                                                                     Ogre::Vector3::UNIT_X, Ogre::Vector3::NEGATIVE_UNIT_Z, white );
             for ( unsigned short i=0; i<ground->numAttachedObjects(); ++i )
                 ground->getAttachedObject( i )->setCastShadows( false );
-            ASSERT_TRUE( test.Build( definition ) );
+            if ( !test.Build( definition ) )
+                throw std::runtime_error( "the terrain cannot be built" );
 
             // the terrain material has the caster of the generator in both techniques
             Ogre::Terrain* terrain = test.group->getTerrain( 0, 0 );
@@ -1304,6 +1312,87 @@ TestLayerWeights( void )
             ASSERT_TRUE( 256 == back.textureArraySize );
             ASSERT_TRUE( 2 == back.layers.size() && back.layers[ 1 ].blend == TDefinition::BlendAlpha );
             ASSERT_TRUE( 3 == TSurface::GetBlendMode( TDefinition::BlendAlpha ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** A DDS file of BC1 blocks of one colour, with its mipmaps */
+bool
+WriteSlice( const CORE::CString& name, UInt32 side, UInt16 colour )
+{GUCEF_TRACE;
+
+    IMAGE::CDdsFile dds;
+    if ( !dds.Create( IMAGE::CDdsFile::FORMAT_BC1, side, side, 1, TArrays::GetLevelCount( side ), 1, false ) )
+        return false;
+    for ( UInt32 m=0; m<dds.GetMipCount(); ++m )
+    {
+        UInt8* blocks = dds.GetLevelData( 0, m );
+        for ( size_t b=0; b<dds.GetLevelSize( m ); ++b )
+            blocks[ b ] = b % 8 < 4 ? (UInt8) ( 0 == b % 2 ? colour & 0xFF : colour >> 8 ) : 0;
+    }
+    return dds.Save( CORE::CombinePath( g_pictureDir, name ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+TestCompressedSlices( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "TerrainSurface: compressed slices of the layers go into a texture array as they are; slices that are not alike, or not there for every layer, leave the pictures" )
+        const bool isSupported = TArrays::IsSupported() && Ogre::Root::getSingleton().getRenderSystem()->getCapabilities()->hasCapability( Ogre::RSC_TEXTURE_COMPRESSION_DXT );
+        GUCEF_TESTFW_SKIP_IF( !isSupported, "the render system has no 2D texture arrays or no BC1" );
+        try
+        {
+            TArrays::TStringVector names( 2, "slice_red.dds" );
+            names[ 1 ] = "slice_blue.dds";
+            Ogre::TexturePtr slices = TArrays::GetCompressed( names, RenderTestGroup );
+            ASSERT_TRUE( slices && Ogre::TEX_TYPE_2D_ARRAY == slices->getTextureType() && Ogre::PF_DXT1 == slices->getFormat() );
+            ASSERT_TRUE( slices && 16 == slices->getWidth() && 2 == slices->getDepth() && 4 == slices->getNumMipmaps() );
+            ASSERT_TRUE( slices == TArrays::GetCompressed( names, RenderTestGroup ) );
+            names[ 1 ] = "slice_small.dds";
+            ASSERT_FALSE( TArrays::GetCompressed( names, RenderTestGroup ) );
+            names[ 1 ].clear();
+            ASSERT_FALSE( TArrays::GetCompressed( names, RenderTestGroup ) );
+            names[ 1 ] = "slice_that_is_not_there.dds";
+            ASSERT_FALSE( TArrays::GetCompressed( names, RenderTestGroup ) );
+
+            // a terrain whose slices are blue and whose pictures are not is drawn blue
+            CTerrainTestScene test( "pluginglueOGRE_TestApp_TerrainSurface_Slices", Ogre::Vector3( 32.0f, 60.0f, 16.0f ), SunDirection );
+            TDefinition definition;
+            ASSERT_TRUE( MakeManyLayerTerrain( definition, false ) );
+            for ( size_t l=0; l<definition.layers.size(); ++l )
+                definition.layers[ l ].albedoSpecularSlice = "slice_blue.dds";
+            if ( !test.Build( definition ) )
+                throw std::runtime_error( "the terrain cannot be built" );
+            const Ogre::TerrainGroup::TerrainSlotMap& slots = test.group->getTerrainSlots();
+            UInt32 checked = 0;
+            for ( Ogre::TerrainGroup::TerrainSlotMap::const_iterator i=slots.begin(); i!=slots.end(); ++i )
+            {
+                Ogre::Terrain* terrain = GUCEF_NULL != (*i).second ? (*i).second->instance : GUCEF_NULL;
+                if ( GUCEF_NULL == terrain )
+                    continue;
+                terrain->_dirtyCompositeMapRect( Ogre::Rect( 0, 0, terrain->getSize(), terrain->getSize() ) );
+                terrain->updateCompositeMap();
+                GUCEF::vector< UInt8 > composite;
+                UInt32 width = 0, height = 0;
+                ASSERT_TRUE( ReadTexels( terrain->getCompositeMap(), composite, width, height ) );
+                const size_t centre = ( (size_t) ( height / 2 ) * width + width / 2 ) * 4;
+                ASSERT_TRUE( composite.size() > centre + 2 && composite[ centre + 2 ] > 20 && 0 == composite[ centre ] && 0 == composite[ centre + 1 ] );
+                ++checked;
+            }
+            ASSERT_TRUE( 2 == checked );
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_CRITICAL, "TerrainSurface tests: " << e.getFullDescription() );
+            ERRORHERE;
         }
         catch ( ... )
         {
@@ -1964,7 +2053,8 @@ TestLayerGraph( void )
                 definition.pages[ 0 ].layers.push_back( 0 );
                 definition.pages[ 0 ].layers.push_back( 1 );
                 definition.pages[ 0 ].blend.push_back( "ts_half.png" );
-                ASSERT_TRUE( test.Build( definition ) );
+                if ( !test.Build( definition ) )
+                    throw std::runtime_error( "the terrain cannot be built" );
                 test.scene.Draw( GUCEF_NULL );
                 Ogre::Terrain* page = test.group->getTerrain( 0, 0 );
                 ASSERT_TRUE( GUCEF_NULL != page );
@@ -2080,7 +2170,7 @@ PerformTerrainSurfaceRenderTests( void )
         try
         {
             g_pictureDir = MakeCleanTestDir( "terrain_surface" );
-            ready = WriteTextures();
+            ready = WriteTextures() && WriteSlice( "slice_red.dds", 16, 0xF800 ) && WriteSlice( "slice_blue.dds", 16, 0x001F ) && WriteSlice( "slice_small.dds", 8, 0x001F );
             ASSERT_TRUE( ready );
             // the files reach Ogre through the VFS
             ready = ready && VFS::CVfsGlobal::Instance()->GetVfs().AddRoot( g_pictureDir, PictureArchive, false, false, PictureMount );
@@ -2113,6 +2203,7 @@ PerformTerrainSurfaceRenderTests( void )
     TestTerrainLook();
     TestLayerWeights();
     TestSevenLayers();
+    TestCompressedSlices();
     TestVirtualTextureVolume();
     TestVirtualTextureSurface();
     TestLayerGraph();

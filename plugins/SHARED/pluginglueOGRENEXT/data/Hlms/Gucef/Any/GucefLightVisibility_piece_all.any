@@ -1,0 +1,56 @@
+//	The directional lights with a visibility per light (pluginglueOGRENEXT): that of the baked shadow masks (GucefBakedLighting_piece_all.any)
+//	and that of the clouds for the sun (GucefCloudShadow_piece_all.any). The piece is the stock one with the visibility in it.
+@property( ( gucef_baked_shadow_map || gucef_cloud_shadow ) && ( hlms_normal || hlms_qtangent ) && !hlms_shadowcaster && !hlms_prepass )
+	@foreach( 8, n )
+		@piece( GucefLight_visibility@n )_h( 1.0 )
+			@property( gucef_baked_shadow_map ) * @insertpiece( GucefBaked_visibility@n )@end
+			@property( gucef_cloud_shadow ) * midf_c( passBuf.gucefCloudSun.x == @n.0 ? gucefCloudShade : 1.0 )@end
+		@end
+	@end
+	@foreach( hlms_lights_directional_non_caster, n, 8 )
+		@piece( GucefLight_visibility@n )_h( 1.0 )@end
+	@end
+
+	@undefpiece( DoDirectionalLights )
+	@piece( DoDirectionalLights )
+		@property( hlms_lights_directional )
+			@insertpiece( ObjLightMaskCmp )
+				finalColour += BRDF( midf3_c( light0Buf.lights[0].position.xyz ),
+									 midf3_c( light0Buf.lights[0].diffuse.xyz ),
+									 midf3_c( light0Buf.lights[0].specular ), pixelData PASSBUF_ARG )
+								@property( receive_shadows )* min( fShadow, @insertpiece( GucefLight_visibility0 ) ) @else * @insertpiece( GucefLight_visibility0 ) @end ;
+		@end
+		@foreach( hlms_lights_directional, n, 1 )
+			@insertpiece( ObjLightMaskCmp )
+				finalColour += BRDF( midf3_c( light0Buf.lights[@n].position.xyz ),
+									 midf3_c( light0Buf.lights[@n].diffuse.xyz ),
+									 midf3_c( light0Buf.lights[@n].specular ), pixelData PASSBUF_ARG )@insertpiece( DarkenWithShadow ) * @insertpiece( GucefLight_visibility@n );@end
+
+		@property( !hlms_static_branch_lights )
+			@foreach( hlms_lights_directional_non_caster, n, hlms_lights_directional )
+				@insertpiece( ObjLightMaskCmp )
+					finalColour += BRDF( midf3_c( light0Buf.lights[@n].position.xyz ),
+										 midf3_c( light0Buf.lights[@n].diffuse.xyz ),
+										 midf3_c( light0Buf.lights[@n].specular ), pixelData PASSBUF_ARG ) * @insertpiece( GucefLight_visibility@n );@end
+		@else
+			for( int n=0; n<floatBitsToInt( light0Buf.numNonCasterDirectionalLights ); ++n )
+			{
+				int i = @value( hlms_lights_directional ) + n;
+				midf gucefVisible = _h( 1.0 );
+				@property( gucef_baked_shadow_map )
+					float4 gucefBakedSelect = float4( ( i & 3 ) == 0 ? 1.0 : 0.0, ( i & 3 ) == 1 ? 1.0 : 0.0, ( i & 3 ) == 2 ? 1.0 : 0.0, ( i & 3 ) == 3 ? 1.0 : 0.0 );
+					gucefVisible = i < 8 ? GucefBakedVisibility( i < 4 ? passBuf.gucefBakedChannels0 : passBuf.gucefBakedChannels1, gucefBakedSelect, gucefBakedMask ) : _h( 1.0 );
+				@end
+				@property( gucef_cloud_shadow )
+					gucefVisible *= midf_c( i == int( passBuf.gucefCloudSun.x ) ? gucefCloudShade : 1.0 );
+				@end
+				@insertpiece( ObjLightMaskCmpNonCasterLoop )
+					finalColour += BRDF( midf3_c( light0Buf.lights[i].position.xyz ),
+										 midf3_c( light0Buf.lights[i].diffuse.xyz ),
+										 midf3_c( light0Buf.lights[i].specular ), pixelData PASSBUF_ARG ) * gucefVisible;
+			}
+			/// Increase fineMaskLightIdx to keep it working with spot/point lights
+			@insertpiece( ObjLightMaskCmpNonCasterLoopEnd )
+		@end
+	@end
+@end

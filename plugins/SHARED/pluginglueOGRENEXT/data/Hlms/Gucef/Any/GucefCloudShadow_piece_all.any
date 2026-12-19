@@ -1,0 +1,61 @@
+//	The shadow of the clouds of a sky (COgreNextCloudShadow of pluginglueOGRENEXT), in the world with +Y up. The formulas are those of the shader
+//	library GucefCloudShadow.glsl of pluginglueOGRE: a place takes the texel where its ray to the sun meets the bottom of the clouds.
+//
+//		gucef_cloud_shadow		the passes that have it. Shadow maps have none
+//
+//	GucefLightVisibility_piece_all.any darkens the sun with gucefCloudShade; the aerial perspective and the fog take gucefCloudSunShare.
+@property( gucef_cloud_shadow )
+	@piece( GucefCloudShadow_passBuffer )
+		float4 gucefCloudMapPlace;		// the centre of the map in x and z, how far along x and z a ray to the sun goes per metre that it rises
+		float4 gucefCloudMapScale;		// the bottom of the clouds, one over the extent of the map
+		float4 gucefCloudSun;			// the place of the sun among the directional lights of the pass, -1 when it is not there
+	@end
+@end
+
+@property( gucef_cloud_shadow && !hlms_shadowcaster )
+	@piece( GucefCloudShadow_ps_uniformDeclaration )
+		@property( syntax == glsl || syntax == glsles || syntax == glslvk )
+			vulkan_layout( ogre_t@value(gucefCloudMap) ) uniform texture2D gucefCloudMap;
+			vulkan( layout( ogre_s@value(gucefCloudMap) ) uniform sampler gucefCloudMapSampler );
+		@end
+		@property( syntax == hlsl )
+			Texture2D gucefCloudMap				: register(t@value(gucefCloudMap));
+			SamplerState gucefCloudMapSampler	: register(s@value(gucefCloudMap));
+		@end
+		@property( syntax == metal )
+			, texture2d<float> gucefCloudMap	[[texture(@value(gucefCloudMap))]]
+			, sampler gucefCloudMapSampler	[[sampler(@value(gucefCloudMap))]]
+		@end
+	@end
+@end
+
+@property( gucef_cloud_shadow && ( hlms_normal || hlms_qtangent ) && !hlms_shadowcaster && !hlms_prepass && !hlms_render_depth_only )
+	@piece( GucefCloudShadow_ps_functions )
+		INLINE float2 gucefCloudMapUv( float3 place, float4 mapPlace, float4 mapScale )
+		{
+			return ( place.xz + mapPlace.zw * ( mapScale.x - place.y ) - mapPlace.xy ) * mapScale.y + float2( 0.5, 0.5 );
+		}
+	@end
+	@piece( GucefCloudShadow_ps_preLights )
+		float3 gucefCloudPlace = float3( dot( passBuf.gucefGraphInvView0, float4( inPs.pos.xyz, 1.0 ) ),
+										 dot( passBuf.gucefGraphInvView1, float4( inPs.pos.xyz, 1.0 ) ),
+										 dot( passBuf.gucefGraphInvView2, float4( inPs.pos.xyz, 1.0 ) ) );
+		float gucefCloudShade = OGRE_SampleLevel( gucefCloudMap, gucefCloudMapSampler, gucefCloudMapUv( gucefCloudPlace, passBuf.gucefCloudMapPlace, passBuf.gucefCloudMapScale ), 0.0 ).x;
+	@end
+	@piece( GucefCloudShadow_ps_posExecution )
+		// the mean along the ray, beyond the start of the fog
+		float gucefCloudSunShare = 0.0;
+		{
+			float3 gucefCloudEye = float3( passBuf.gucefGraphInvView0.w, passBuf.gucefGraphInvView1.w, passBuf.gucefGraphInvView2.w );
+			float gucefCloudStart = 0.0;
+			@property( gucef_height_fog )
+				gucefCloudStart = min( passBuf.gucefFog1.x / max( length( inPs.pos.xyz ), 1.0e-4 ), 1.0 );
+			@end
+			for( int i=0; i<4; ++i )
+			{
+				float3 gucefCloudStep = lerp( gucefCloudEye, gucefCloudPlace, lerp( gucefCloudStart, 1.0, ( float( i ) + 0.5 ) * 0.25 ) );
+				gucefCloudSunShare += 0.25 * OGRE_SampleLevel( gucefCloudMap, gucefCloudMapSampler, gucefCloudMapUv( gucefCloudStep, passBuf.gucefCloudMapPlace, passBuf.gucefCloudMapScale ), 0.0 ).x;
+			}
+		}
+	@end
+@end

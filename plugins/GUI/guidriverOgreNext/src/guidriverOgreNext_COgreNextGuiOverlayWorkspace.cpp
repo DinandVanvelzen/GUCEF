@@ -57,7 +57,6 @@ namespace GUIDRIVEROGRENEXT {
 COgreNextGuiOverlayWorkspace::COgreNextGuiOverlayWorkspace( void )
     : m_target( GUCEF_NULL )
     , m_workspace( GUCEF_NULL )
-    , m_numWorkspaces( 0 )
     , m_clearsPicture( true )
 {GUCEF_TRACE;
 
@@ -107,7 +106,6 @@ COgreNextGuiOverlayWorkspace::AddWorkspace( void )
         m_workspace = manager->addWorkspace( provider->GetOverlaySceneManager(), m_target, provider->GetOverlayCamera(),
                                              COgreNextGuiPassProvider::OverlayWorkspaceName.C_String(), true, -1, GUCEF_NULL,
                                              GUCEF_NULL, Ogre::Vector4::ZERO, 0x00, 0xFF );
-        m_numWorkspaces = manager->getNumWorkspaces();
         SetClearsPicture( m_clearsPicture );
         return true;
     }
@@ -139,7 +137,6 @@ COgreNextGuiOverlayWorkspace::Destroy( void )
     }
     m_workspace = GUCEF_NULL;
     m_target = GUCEF_NULL;
-    m_numWorkspaces = 0;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -151,7 +148,7 @@ COgreNextGuiOverlayWorkspace::KeepLast( void )
     COgreNextGuiPassProvider* provider = COgreNextGuiPassProvider::GetInstance();
     if ( GUCEF_NULL == m_workspace || GUCEF_NULL == provider )
         return false;
-    if ( provider->GetCompositorManager()->getNumWorkspaces() == m_numWorkspaces )
+    if ( !provider->GetCompositorManager()->hasWorkspaceBehind( m_workspace ) )
         return false;
 
     // the workspaces that came after this one are updated after it: it is made again, which puts it at the end

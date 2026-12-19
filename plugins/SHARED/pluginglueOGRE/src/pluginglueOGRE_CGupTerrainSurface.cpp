@@ -616,7 +616,7 @@ CGupTerrainSurface::preAddToRenderState( const Ogre::RTShader::RenderState* /*re
     m_normalArray = false;
     if ( m_textureArrays && m_layerCount > 0 && CGupTerrainLayerArrays::IsSupported() )
     {
-        CGupTerrainLayerArrays::TStringVector albedoNames, normalNames, surfaceNames;
+        CGupTerrainLayerArrays::TStringVector albedoNames, normalNames, surfaceNames, albedoSlices, normalSlices, surfaceSlices;
         if ( m_definition )
         {
             for ( size_t d=0; d<m_definition->layers.size(); ++d )
@@ -624,6 +624,9 @@ CGupTerrainSurface::preAddToRenderState( const Ogre::RTShader::RenderState* /*re
                 albedoNames.push_back( m_definition->layers[ d ].albedoSpecular.STL_String() );
                 normalNames.push_back( m_definition->layers[ d ].normalHeight.STL_String() );
                 surfaceNames.push_back( m_definition->layers[ d ].surface.STL_String() );
+                albedoSlices.push_back( m_definition->layers[ d ].albedoSpecularSlice.STL_String() );
+                normalSlices.push_back( m_definition->layers[ d ].normalHeightSlice.STL_String() );
+                surfaceSlices.push_back( m_definition->layers[ d ].surfaceSlice.STL_String() );
             }
         }
         else
@@ -642,9 +645,16 @@ CGupTerrainSurface::preAddToRenderState( const Ogre::RTShader::RenderState* /*re
         static const UInt8 surfaceFill[ 4 ] = { 0, 255, 255, 255 };
         const bool normals = m_normalMapping && CGupTerrainLayerArrays::HasAny( normalNames );
         const bool surfaces = m_surfaceTextures && ( m_pbr || m_virtualTexture ) && CGupTerrainLayerArrays::HasAny( surfaceNames );
-        Ogre::TexturePtr albedoArray = CGupTerrainLayerArrays::Get( albedoNames, group, size, albedoFill );
-        Ogre::TexturePtr normalArray = normals ? CGupTerrainLayerArrays::Get( normalNames, group, size, normalFill ) : Ogre::TexturePtr();
-        Ogre::TexturePtr surfaceArray = surfaces ? CGupTerrainLayerArrays::Get( surfaceNames, group, size, surfaceFill ) : Ogre::TexturePtr();
+        // the compressed slices of the definition where the render system takes them, else the pictures
+        Ogre::TexturePtr albedoArray = CGupTerrainLayerArrays::GetCompressed( albedoSlices, group );
+        Ogre::TexturePtr normalArray = normals ? CGupTerrainLayerArrays::GetCompressed( normalSlices, group ) : Ogre::TexturePtr();
+        Ogre::TexturePtr surfaceArray = surfaces ? CGupTerrainLayerArrays::GetCompressed( surfaceSlices, group ) : Ogre::TexturePtr();
+        if ( !albedoArray )
+            albedoArray = CGupTerrainLayerArrays::Get( albedoNames, group, size, albedoFill );
+        if ( normals && !normalArray )
+            normalArray = CGupTerrainLayerArrays::Get( normalNames, group, size, normalFill );
+        if ( surfaces && !surfaceArray )
+            surfaceArray = CGupTerrainLayerArrays::Get( surfaceNames, group, size, surfaceFill );
         if ( albedoArray && ( !normals || normalArray ) && ( !surfaces || surfaceArray ) )
         {
             // the default sampler of the texture units (wrap), as the 2D layer textures have

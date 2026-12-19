@@ -204,9 +204,9 @@ COgreSkinnedSubMesh::ReadSkin( const Ogre::Mesh& mesh, UInt32 subMeshIndex, cons
     const Ogre::VertexElement* weights = declaration.findElementBySemantic( Ogre::VES_BLEND_WEIGHTS );
     if ( GUCEF_NULL == indices || GUCEF_NULL == weights )
         return true;
-    if ( Ogre::VET_FLOAT4 != weights->getType() && Ogre::VET_FLOAT3 != weights->getType() && Ogre::VET_FLOAT2 != weights->getType() && Ogre::VET_FLOAT1 != weights->getType() )
+    if ( Ogre::VET_UBYTE4_NORM != weights->getType() && Ogre::VET_FLOAT4 != weights->getType() && Ogre::VET_FLOAT3 != weights->getType() && Ogre::VET_FLOAT2 != weights->getType() && Ogre::VET_FLOAT1 != weights->getType() )
     {
-        problem = "the blend weights of the submesh " + CORE::UInt32ToString( subMeshIndex ) + " of the mesh " + CORE::CString( mesh.getName().c_str() ) + " are not floats";
+        problem = "the blend weights of the submesh " + CORE::UInt32ToString( subMeshIndex ) + " of the mesh " + CORE::CString( mesh.getName().c_str() ) + " are neither floats nor 4 normalised bytes";
         return false;
     }
     const bool isHandles = Ogre::VET_USHORT4 == indices->getType();
@@ -253,6 +253,7 @@ COgreSkinnedSubMesh::ReadSkin( const Ogre::Mesh& mesh, UInt32 subMeshIndex, cons
             return false;
         }
         const UInt32 weightCount = (UInt32) Ogre::VertexElement::getTypeCount( groups[ g ].weights->getType() );
+        const bool isByteWeight = Ogre::VET_UBYTE4_NORM == groups[ g ].weights->getType();
         for ( UInt32 v=0; v<m_vertexCount; ++v )
         {
             const UInt8* handleAt = ElementAt( *handleSource, *groups[ g ].indices, v );
@@ -260,6 +261,9 @@ COgreSkinnedSubMesh::ReadSkin( const Ogre::Mesh& mesh, UInt32 subMeshIndex, cons
             for ( UInt32 k=0; k<4; ++k )
             {
                 Float32 weight = 0.0f;
+                if ( isByteWeight )
+                    weight = weightAt[ k ] / 255.0f;
+                else
                 if ( k < weightCount )
                     memcpy( &weight, weightAt + k * 4, 4 );
                 UInt16 handle = 0;
@@ -313,6 +317,26 @@ COgreSkinnedSubMesh::GetInfluenceCount( void ) const
 {GUCEF_TRACE;
 
     return m_influences;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt16
+COgreSkinnedSubMesh::GetBoneHandle( UInt32 vertex, UInt32 influence ) const
+{GUCEF_TRACE;
+
+    const size_t at = (size_t) vertex * m_influences + influence;
+    return influence < m_influences && at < m_handles.size() ? m_handles[ at ] : (UInt16) 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float32
+COgreSkinnedSubMesh::GetWeight( UInt32 vertex, UInt32 influence ) const
+{GUCEF_TRACE;
+
+    const size_t at = (size_t) vertex * m_influences + influence;
+    return influence < m_influences && at < m_weights.size() ? m_weights[ at ] : 0.0f;
 }
 
 /*-------------------------------------------------------------------------*/

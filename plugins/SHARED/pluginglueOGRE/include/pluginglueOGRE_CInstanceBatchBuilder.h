@@ -25,15 +25,20 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CINSTANCEBATCHFILE_H
-#include "pluginglueOGRE_CInstanceBatchFile.h"
-#define GUCEF_PLUGINGLUE_OGRE_CINSTANCEBATCHFILE_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CINSTANCEBATCHFILE_H ? */
+#ifndef GUCEF_SFX_CINSTANCEBATCHFILE_H
+#include "gucefSFX_CInstanceBatchFile.h"
+#define GUCEF_SFX_CINSTANCEBATCHFILE_H
+#endif /* GUCEF_SFX_CINSTANCEBATCHFILE_H ? */
 
 #ifndef GUCEF_PLUGINGLUE_OGRE_CINSTANCECELLPARTITION_H
 #include "pluginglueOGRE_CInstanceCellPartition.h"
 #define GUCEF_PLUGINGLUE_OGRE_CINSTANCECELLPARTITION_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CINSTANCECELLPARTITION_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_MACROS_H
+#include "pluginglueOGRE_macros.h"
+#define GUCEF_PLUGINGLUE_OGRE_MACROS_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_MACROS_H ? */
 
 #include "OgreMesh.h"
 #include "OgreMaterial.h"
@@ -68,7 +73,7 @@ class CInstancedCellRenderable;
 //-------------------------------------------------------------------------*/
 
 /**
- *  Draws instance batches (CInstanceBatchFile) in an Ogre scene: the instances of a batch are sorted in the cells of a grid,
+ *  Draws instance batches (SFX::CInstanceBatchFile) in an Ogre scene: the instances of a batch are sorted in the cells of a grid,
  *  and every cell gets a scene node at its centre with one CInstancedCellRenderable for each entity of the cooked scene
  *  that the batch names as its mesh. The cells are children of the node the batch is built under, so the transform of that
  *  node places the batch, and the positions of the instances are relative to the origin of the batch.
@@ -79,6 +84,12 @@ class CInstancedCellRenderable;
  *  settings of a GUCEF_Transform of the source material are kept. Every clone gets a shadow caster material
  *  "<clone>/caster" with the same transform, so the instances cast their shadows where they are drawn.
  *  The scripts of the materials and the mesh resources must be available in the resource group when Build() is called.
+ *
+ *  A batch of objects that are single things of the scene ("instanceBatchStatic" of its node, what the cooker writes for the objects that
+ *  repeat a mesh) must be seen on every hardware: Build() with 'canUseEntities' makes an entity per instance where instances cannot be
+ *  drawn: the render system draws none, or the mesh has a transparent material (drawn from far to near, object by object), a skeleton, or
+ *  levels of detail that are meshes of their own.
+ *
  *  Everything made is taken out again by Clear(), which has to run before the scene nodes the batches hang under are destroyed.
  */
 class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CInstanceBatchBuilder
@@ -104,14 +115,23 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CInstanceBatchBuilder
      *  group; its entities with their transform in the scene are drawn once for every instance. A batch without instances
      *  succeeds and makes nothing. False with a text in 'problem' when the mesh cannot be loaded, the run time shader system
      *  does not run or a mesh does not fit; what was made for the batch up to then stays until Clear().
+     *  @param canUseEntities whether the instances are drawn as entities when they cannot be drawn as instances
      */
-    bool Build( Ogre::SceneManager& scene, Ogre::SceneNode& parent, const CInstanceBatchFile::SBatch& batch,
-                const CORE::CString& resourceGroup, CORE::CString& problem );
+    bool Build( Ogre::SceneManager& scene, Ogre::SceneNode& parent, const SFX::CInstanceBatchFile::SBatch& batch,
+                const CORE::CString& resourceGroup, CORE::CString& problem, bool canUseEntities = false );
+
+    /** False: batches with 'canUseEntities' are drawn as entities whatever the hardware can do. True until set */
+    void SetInstancingWanted( bool wanted );
+
+    bool IsInstancingWanted( void ) const;
+
+    /** The entities made for batches that are not drawn as instances */
+    UInt32 GetPlacedEntityCount( void ) const;
 
     /**
      *  Builds the batches that nodes of a loaded DotScene name: for every node below 'root' (root included) with the user
      *  data "instanceBatchFile" (the resource name of a ".gupinst" file) and "instanceBatch" (the index of the batch in
-     *  it, 0 when absent) the batch is built under that node. Every file is read once; 'prepare' (when set) is called for the mesh
+     *  it, 0 when absent) the batch is built under that node, with entities allowed when "instanceBatchStatic" is true. Every file is read once; 'prepare' (when set) is called for the mesh
      *  of each batch before it is built. Returns the number of batches built;
      *  a batch that fails is logged and skipped, the text of the first failure goes in 'problem'.
      */
@@ -119,7 +139,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CInstanceBatchBuilder
                               TPrepareResourceCallback prepare = GUCEF_NULL, void* userData = GUCEF_NULL );
 
     /** Reads a ".gupinst" file from a resource group of Ogre */
-    static bool LoadBatchFile( const CORE::CString& resourceGroup, const CORE::CString& resourceName, CInstanceBatchFile& file, CORE::CString& problem );
+    static bool LoadBatchFile( const CORE::CString& resourceGroup, const CORE::CString& resourceName, SFX::CInstanceBatchFile& file, CORE::CString& problem );
 
     /**
      *  The dither band of the level of detail crossfade of the batches built from now on, as a fraction of a level value
@@ -130,7 +150,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CInstanceBatchBuilder
     void SetLodDitherBand( Float32 band );
     Float32 GetLodDitherBand( void ) const;
 
-    /** The index of the built batch with a name (CInstanceBatchFile::SBatch::name); -1 when there is none */
+    /** The index of the built batch with a name (SFX::CInstanceBatchFile::SBatch::name); -1 when there is none */
     Int32 FindBuiltBatch( const CORE::CString& name ) const;
 
     /** The objects of a built batch: one per entity of its mesh for every cell */
@@ -170,7 +190,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CInstanceBatchBuilder
      *  instance i is that of 'parent' times the translation by the origin of the batch times the transform of the instance
      *  (CInstanceCellPartition::MakeRows of its position, rotation and scale).
      */
-    bool GetBuiltBatch( UInt32 batchIndex, Ogre::SceneNode*& parent, const CInstanceBatchFile::SBatch*& batch ) const;
+    bool GetBuiltBatch( UInt32 batchIndex, Ogre::SceneNode*& parent, const SFX::CInstanceBatchFile::SBatch*& batch ) const;
 
     /** The entities of the mesh of a built batch */
     UInt32 GetBuiltEntityCount( UInt32 batchIndex ) const;
@@ -189,6 +209,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CInstanceBatchBuilder
     {
         Ogre::SceneNode* node;
         GUCEF::vector< CInstancedCellRenderable* > objects;
+        bool hasEntities;                                   /**< the node has a node with entities per instance below it, and no objects */
         UInt32 batch;                                       /**< the built batch; NoBatch for a batch that failed */
         CInstanceCellPartition::TIndexVector instances;     /**< the instances of the batch in the cell */
     };
@@ -201,7 +222,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CInstanceBatchBuilder
         SBuiltBatch( void ) : parent( GUCEF_NULL ) {}
 
         Ogre::SceneNode* parent;                                            /**< NULL for an index that was released */
-        CInstanceBatchFile::SBatch batch;
+        SFX::CInstanceBatchFile::SBatch batch;
         GUCEF::vector< Ogre::MeshPtr > meshes;
         GUCEF::vector< Float32 > rows;                                      /**< 12 per entity */
         GUCEF::vector< GUCEF::vector< Ogre::MaterialPtr > > materials;      /**< per entity, per submesh */
@@ -213,6 +234,11 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CInstanceBatchBuilder
 
     void ForgetCells( size_t firstCell );
 
+    void DestroyCell( SCell& cell );
+
+    /** Keeps a batch that was built; its index */
+    UInt32 AddBuiltBatch( SBuiltBatch& built, Ogre::SceneNode& parent, const SFX::CInstanceBatchFile::SBatch& batch );
+
     Float32 m_cellSize;
     Ogre::SceneManager* m_scene;
     TCellVector m_cells;
@@ -220,6 +246,8 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CInstanceBatchBuilder
     GUCEF::vector< UInt32 > m_freeBatchSlots;           /**< indices of m_builtBatches that were released */
     CORE::CString::StringVector m_materialNames;        /**< the cloned materials and shadow casters made here, "name|group" */
     Float32 m_lodDitherBand;
+    bool m_isInstancingWanted;
+    UInt32 m_placedEntityCount;
     UInt32 m_batchCount;
     UInt32 m_instanceCount;
     UInt32 m_objectCount;

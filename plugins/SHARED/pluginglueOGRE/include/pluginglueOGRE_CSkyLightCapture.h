@@ -43,10 +43,10 @@
 #define GUCEF_PLUGINGLUE_OGRE_CFULLSCREENTRIANGLE_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CFULLSCREENTRIANGLE_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CSCENELOOKDEFINITION_H
-#include "pluginglueOGRE_CSceneLookDefinition.h"
-#define GUCEF_PLUGINGLUE_OGRE_CSCENELOOKDEFINITION_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CSCENELOOKDEFINITION_H ? */
+#ifndef GUCEF_MATERIAL_CSCENELOOKDEFINITION_H
+#include "gucefMATERIAL_CSceneLookDefinition.h"
+#define GUCEF_MATERIAL_CSCENELOOKDEFINITION_H
+#endif /* GUCEF_MATERIAL_CSCENELOOKDEFINITION_H ? */
 
 #ifndef GUCEF_PLUGINGLUE_OGRE_MACROS_H
 #include "pluginglueOGRE_macros.h"
@@ -183,7 +183,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSkyLightCapture
     CSkyLightCapture( const CSkyLightCapture& src );                /**< not implemented */
     CSkyLightCapture& operator=( const CSkyLightCapture& src );     /**< not implemented */
 
-    bool ComputeHarmonics( const CSceneLookDefinition::SSky& sky, CORE::CString& problem );
+    bool ComputeHarmonics( const MATERIAL::CSceneLookDefinition::SSky& sky, CORE::CString& problem );
 
     Ogre::SceneManager* m_sceneManager;
     CORE::CString m_resourceGroup;

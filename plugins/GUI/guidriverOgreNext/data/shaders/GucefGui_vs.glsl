@@ -15,6 +15,7 @@ vulkan( }; )
 
 vulkan_layout( location = 0 ) out vec4 guiColour;
 vulkan_layout( location = 1 ) out vec2 guiUv;
+vulkan_layout( location = 2 ) flat out float guiEncode;
 
 out gl_PerVertex
 {
@@ -25,5 +26,6 @@ void main()
 {
     guiColour = colour;
     guiUv = uv0;
+    guiEncode = translation.z;
     gl_Position = projection * ( transform * vec4( vertex + translation.xy, 0.0, 1.0 ) );
 }

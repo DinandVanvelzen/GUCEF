@@ -222,9 +222,9 @@ COgreClothRenderable::Create( Ogre::Entity& source, const TUInt32Vector& subMesh
             if ( GUCEF_NULL != blendIndices && GUCEF_NULL != blendWeights && Ogre::VET_UBYTE4 == blendIndices->getType() )
             {
                 const Ogre::VertexElementType weightType = blendWeights->getType();
-                if ( Ogre::VET_FLOAT1 != weightType && Ogre::VET_FLOAT2 != weightType && Ogre::VET_FLOAT3 != weightType && Ogre::VET_FLOAT4 != weightType )
+                if ( Ogre::VET_UBYTE4_NORM != weightType && Ogre::VET_FLOAT1 != weightType && Ogre::VET_FLOAT2 != weightType && Ogre::VET_FLOAT3 != weightType && Ogre::VET_FLOAT4 != weightType )
                 {
-                    problem = "the blend weights of the submesh " + CORE::UInt32ToString( subMeshes[ s ] ) + " of the mesh " + CORE::CString( sourceMesh->getName().c_str() ) + " are not floats";
+                    problem = "the blend weights of the submesh " + CORE::UInt32ToString( subMeshes[ s ] ) + " of the mesh " + CORE::CString( sourceMesh->getName().c_str() ) + " are neither floats nor 4 normalised bytes";
                     Ogre::MeshManager::getSingleton().remove( mesh );
                     return false;
                 }
@@ -235,9 +235,12 @@ COgreClothRenderable::Create( Ogre::Entity& source, const TUInt32Vector& subMesh
                     UInt8* indexAt = &entry.sources[ blendIndices->getSource() ][ (size_t) v * indexStride + blendIndices->getOffset() ];
                     UInt8* weightAt = &entry.sources[ blendWeights->getSource() ][ (size_t) v * weightStride + blendWeights->getOffset() ];
                     memset( indexAt, 0, 4 );
-                    memset( weightAt, 0, Ogre::VertexElement::getTypeCount( weightType ) * 4 );
+                    memset( weightAt, 0, Ogre::VertexElement::getTypeSize( weightType ) );
                     const Float32 one = 1.0f;
-                    memcpy( weightAt, &one, 4 );
+                    if ( Ogre::VET_UBYTE4_NORM == weightType )
+                        weightAt[ 0 ] = 255;
+                    else
+                        memcpy( weightAt, &one, 4 );
                 }
                 ( isShared ? mesh->sharedBlendIndexToBoneIndexMap : clone->blendIndexToBoneIndexMap ).assign( 1, 0 );
                 isOgreLayout = true;

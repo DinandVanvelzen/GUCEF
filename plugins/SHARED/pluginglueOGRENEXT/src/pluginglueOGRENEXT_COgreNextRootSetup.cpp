@@ -98,6 +98,8 @@ COgreNextRootSetup::COgreNextRootSetup( void )
     , m_shaderCachePath()
     , m_hlmsTextureBufferSize( DefaultHlmsTextureBufferSize )
     , m_registerHlms( true )
+    , m_occlusionMaps( true )
+    , m_gucefPbs( true )
     , m_registerThreads( true )
     , m_hlmsSetup()
     , m_threadRegistrar()
@@ -486,7 +488,7 @@ COgreNextRootSetup::RegisterHlms( void )
     }
     if ( m_hlmsSetup.IsRegistered( m_root ) )
         return true;
-    if ( !m_hlmsSetup.RegisterHlms( *m_root, m_hlmsTextureBufferSize ) )
+    if ( !m_hlmsSetup.RegisterHlms( *m_root, m_hlmsTextureBufferSize, m_occlusionMaps, m_gucefPbs ) )
         return false;
 
     if ( !m_shaderCachePath.IsNULLOrEmpty() )
@@ -522,6 +524,42 @@ COgreNextRootSetup::SetRegisterHlms( bool registerHlms )
 {GUCEF_TRACE;
 
     m_registerHlms = registerHlms;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COgreNextRootSetup::GetOcclusionMaps( void ) const
+{GUCEF_TRACE;
+
+    return m_occlusionMaps;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreNextRootSetup::SetOcclusionMaps( bool occlusionMaps )
+{GUCEF_TRACE;
+
+    m_occlusionMaps = occlusionMaps;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COgreNextRootSetup::GetGucefPbs( void ) const
+{GUCEF_TRACE;
+
+    return m_gucefPbs;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreNextRootSetup::SetGucefPbs( bool gucefPbs )
+{GUCEF_TRACE;
+
+    m_gucefPbs = gucefPbs;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -780,6 +818,8 @@ COgreNextRootSetup::LoadConfig( const CORE::CDataNode& config )
     m_shaderCachePath = section->GetAttributeValueOrChildValueByName( "shaderCachePath" ).AsString( CORE::CString::Empty, true );
     m_hlmsTextureBufferSize = section->GetAttributeValueOrChildValueByName( "hlmsTextureBufferSize" ).AsUInt32( DefaultHlmsTextureBufferSize, true );
     m_registerHlms = section->GetAttributeValueOrChildValueByName( "registerHlms" ).AsBool( true, true );
+    m_occlusionMaps = section->GetAttributeValueOrChildValueByName( "occlusionMaps" ).AsBool( true, true );
+    m_gucefPbs = section->GetAttributeValueOrChildValueByName( "gucefPbs" ).AsBool( true, true );
     SetRegisterThreads( section->GetAttributeValueOrChildValueByName( "registerThreads" ).AsBool( true, true ) );
 
     GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "COgreNextRootSetup: Configuration loaded with " << m_renderSystems.size()
@@ -807,6 +847,8 @@ COgreNextRootSetup::SaveConfig( CORE::CDataNode& config ) const
     totalSuccess = section->SetAttribute( "shaderCachePath", m_shaderCachePath ) && totalSuccess;
     totalSuccess = section->SetAttribute( "hlmsTextureBufferSize", m_hlmsTextureBufferSize ) && totalSuccess;
     totalSuccess = section->SetAttribute( "registerHlms", m_registerHlms ) && totalSuccess;
+    totalSuccess = section->SetAttribute( "occlusionMaps", m_occlusionMaps ) && totalSuccess;
+    totalSuccess = section->SetAttribute( "gucefPbs", m_gucefPbs ) && totalSuccess;
     totalSuccess = section->SetAttribute( "registerThreads", m_registerThreads ) && totalSuccess;
 
     CORE::CDataNode* groups = section->AddChild( "ResourceGroups", GUCEF_DATATYPE_ARRAY );

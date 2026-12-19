@@ -12,6 +12,11 @@ GUCEF window backend `OgreNext`: OgreNext windows on the platform window drivers
 | `Offscreen` | GL3Plus (headless EGL), Vulkan (null window) | none |
 | `Wayland`, `Emscripten`, macOS windows | none | refused with a logged reason; under a Wayland session use `XWinGL` on XWayland |
 
+## Colours
+
+The GUI blends in the values of the display, as in the other backends. A texture of an sRGB format is decoded by the GPU when it is read, so its
+colours are encoded again for a window without an sRGB format: a picture shows the values that are stored in it.
+
 ## Operating system packages
 
 Package names are those of Debian and Ubuntu (apt).

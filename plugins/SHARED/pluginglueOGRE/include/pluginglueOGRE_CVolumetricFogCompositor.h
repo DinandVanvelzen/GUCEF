@@ -33,10 +33,10 @@
 #define GUCEF_CORE_CSTRING_H
 #endif /* GUCEF_CORE_CSTRING_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CVOLUMETRICFOGSETTINGS_H
-#include "pluginglueOGRE_CVolumetricFogSettings.h"
-#define GUCEF_PLUGINGLUE_OGRE_CVOLUMETRICFOGSETTINGS_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CVOLUMETRICFOGSETTINGS_H ? */
+#ifndef GUCEF_MATERIAL_CVOLUMETRICFOGSETTINGS_H
+#include "gucefMATERIAL_CVolumetricFogSettings.h"
+#define GUCEF_MATERIAL_CVOLUMETRICFOGSETTINGS_H
+#endif /* GUCEF_MATERIAL_CVOLUMETRICFOGSETTINGS_H ? */
 
 #ifndef GUCEF_PLUGINGLUE_OGRE_CSCREENSPACECOMPOSITOR_H
 #include "pluginglueOGRE_CScreenSpaceCompositor.h"
@@ -66,7 +66,7 @@ namespace OGRE {
 
 /**
  *  The froxel volumetric fog of a viewport (Wronski 2014; Hillaire 2015), a compositor in front of the compositor named in Create(),
- *  behind the screen space effects. The froxel grid (CVolumetricFogSettings) is view aligned: every froxel is a cell of the picture
+ *  behind the screen space effects. The froxel grid (MATERIAL::CVolumetricFogSettings) is view aligned: every froxel is a cell of the picture
  *  by a slice of view depth. The grid is stored as an atlas, the slices side by side in a float texture. Per frame, in three passes
  *  and without any history (nothing is reprojected):
  *
@@ -110,16 +110,16 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CVolumetricFogCompositor : public Ogre::C
      *  Adds the compositor to the chain of 'viewport' in front of 'beforeCompositor' (the end of the chain when it is not there), with the
      *  grid of 'settings'. 'depthSource' (it must outlive this object) provides the depth of the scene and runs while the fog does.
      */
-    bool Create( Ogre::Viewport* viewport, const CVolumetricFogSettings& settings, CScreenSpaceCompositor* depthSource, const CORE::CString& beforeCompositor, CORE::CString& problem );
+    bool Create( Ogre::Viewport* viewport, const MATERIAL::CVolumetricFogSettings& settings, CScreenSpaceCompositor* depthSource, const CORE::CString& beforeCompositor, CORE::CString& problem );
 
     void Destroy( void );
 
     bool IsCreated( void ) const;
 
     /** New values; a new grid size makes the compositor again, false with 'problem' when that fails (the fog is gone then) */
-    bool SetSettings( const CVolumetricFogSettings& settings, CORE::CString& problem );
+    bool SetSettings( const MATERIAL::CVolumetricFogSettings& settings, CORE::CString& problem );
 
-    const CVolumetricFogSettings& GetSettings( void ) const;
+    const MATERIAL::CVolumetricFogSettings& GetSettings( void ) const;
 
     /** Switches the fog off or on without changing the settings */
     void SetEnabled( bool enabled );
@@ -152,7 +152,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CVolumetricFogCompositor : public Ogre::C
     CScreenSpaceCompositor* m_depthSource;
     CORE::CString m_before;
     CORE::CString m_compositorName;
-    CVolumetricFogSettings m_settings;
+    MATERIAL::CVolumetricFogSettings m_settings;
     Ogre::CompositorInstance* m_instance;
     Float32 m_exposureScale;
     bool m_isEnabled;

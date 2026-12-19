@@ -138,7 +138,7 @@ using namespace GUCEF;
 namespace {
 
 typedef PLUGINGLUE::OGRE::CSceneLook TLook;
-typedef PLUGINGLUE::OGRE::CSceneLookDefinition TDefinition;
+typedef MATERIAL::CSceneLookDefinition TDefinition;
 typedef PLUGINGLUE::OGRE::CSubsurfaceCompositor TCompositor;
 typedef GUCEF::vector< Float32 > TFloatVector;
 
@@ -167,10 +167,10 @@ FixedLook( void )
 
     TDefinition definition;
     definition.lightingUnits = "physical";
-    definition.look.overrides = PLUGINGLUE::OGRE::CLookSettings::OVERRIDE_EXPOSURE | PLUGINGLUE::OGRE::CLookSettings::OVERRIDE_TONEMAP;
-    definition.look.exposureMode = PLUGINGLUE::OGRE::CLookSettings::EXPOSUREMODE_FIXED;
+    definition.look.overrides = MATERIAL::CLookSettings::OVERRIDE_EXPOSURE | MATERIAL::CLookSettings::OVERRIDE_TONEMAP;
+    definition.look.exposureMode = MATERIAL::CLookSettings::EXPOSUREMODE_FIXED;
     definition.look.exposureEv100 = 1.0f;
-    definition.look.tonemapper = PLUGINGLUE::OGRE::CLookSettings::TONEMAPPER_NONE;
+    definition.look.tonemapper = MATERIAL::CLookSettings::TONEMAPPER_NONE;
     return definition;
 }
 

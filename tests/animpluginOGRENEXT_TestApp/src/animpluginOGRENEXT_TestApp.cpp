@@ -53,6 +53,8 @@
 #include "TestOgreNextAnimNames.h"
 #include "TestOgreNextAnimImport.h"
 #include "TestOgreNextAnimPose.h"
+#include "TestOgreNextSocketEffects.h"
+#include "TestOgreNextPoseWeights.h"
 #include "TestOgreNextAnimPluginLoad.h"
 
 /*-------------------------------------------------------------------------//
@@ -93,6 +95,8 @@ GUCEF_OSMAIN_BEGIN
         PerformOgreV1NamesTests();
         PerformOgreNextAnimImportTests();
         PerformOgreNextAnimPoseTests();
+        PerformOgreNextSocketEffectTests();
+        PerformOgreNextPoseWeightTests();
         PerformOgreNextAnimPluginTests();
 
         RemoveTestWorkDir();

@@ -30,6 +30,7 @@ if (LINUX32)
     include/TestGasVolume.h
     include/TestGrassField.h
     include/TestGucefSkinning.h
+    include/TestHardwareSkinning.h
     include/TestHeightFog.h
     include/TestImageCodec.h
     include/TestImpostor.h
@@ -52,6 +53,7 @@ if (LINUX32)
     include/TestSceneTexture.h
     include/TestScreenSpace.h
     include/TestShaderExtensions.h
+    include/TestSkinningBenchmark.h
     include/TestSky.h
     include/TestSpecialEffects.h
     include/TestSubsurface.h
@@ -60,6 +62,7 @@ if (LINUX32)
     include/TestTerrainDefinition.h
     include/TestTerrainMeshBuilder.h
     include/TestTerrainSurface.h
+    include/TestTextureSampling.h
     include/TestWorkQueue.h
     include/TestWorkQueueBenchmark.h
     include/common/TestIOAccessArchive.h
@@ -86,6 +89,7 @@ if (LINUX32)
     src/TestGasVolume.cpp
     src/TestGrassField.cpp
     src/TestGucefSkinning.cpp
+    src/TestHardwareSkinning.cpp
     src/TestHeightFog.cpp
     src/TestImageCodec.cpp
     src/TestImpostor.cpp
@@ -108,6 +112,7 @@ if (LINUX32)
     src/TestSceneTexture.cpp
     src/TestScreenSpace.cpp
     src/TestShaderExtensions.cpp
+    src/TestSkinningBenchmark.cpp
     src/TestSky.cpp
     src/TestSpecialEffects.cpp
     src/TestSubsurface.cpp
@@ -116,6 +121,7 @@ if (LINUX32)
     src/TestTerrainDefinition.cpp
     src/TestTerrainMeshBuilder.cpp
     src/TestTerrainSurface.cpp
+    src/TestTextureSampling.cpp
     src/TestWorkQueue.cpp
     src/TestWorkQueueBenchmark.cpp
     src/pluginglueOGRE_TestApp.cpp
@@ -145,6 +151,7 @@ elseif (LINUX64)
     include/TestGasVolume.h
     include/TestGrassField.h
     include/TestGucefSkinning.h
+    include/TestHardwareSkinning.h
     include/TestHeightFog.h
     include/TestImageCodec.h
     include/TestImpostor.h
@@ -167,6 +174,7 @@ elseif (LINUX64)
     include/TestSceneTexture.h
     include/TestScreenSpace.h
     include/TestShaderExtensions.h
+    include/TestSkinningBenchmark.h
     include/TestSky.h
     include/TestSpecialEffects.h
     include/TestSubsurface.h
@@ -175,6 +183,7 @@ elseif (LINUX64)
     include/TestTerrainDefinition.h
     include/TestTerrainMeshBuilder.h
     include/TestTerrainSurface.h
+    include/TestTextureSampling.h
     include/TestWorkQueue.h
     include/TestWorkQueueBenchmark.h
     include/common/TestIOAccessArchive.h
@@ -201,6 +210,7 @@ elseif (LINUX64)
     src/TestGasVolume.cpp
     src/TestGrassField.cpp
     src/TestGucefSkinning.cpp
+    src/TestHardwareSkinning.cpp
     src/TestHeightFog.cpp
     src/TestImageCodec.cpp
     src/TestImpostor.cpp
@@ -223,6 +233,7 @@ elseif (LINUX64)
     src/TestSceneTexture.cpp
     src/TestScreenSpace.cpp
     src/TestShaderExtensions.cpp
+    src/TestSkinningBenchmark.cpp
     src/TestSky.cpp
     src/TestSpecialEffects.cpp
     src/TestSubsurface.cpp
@@ -231,6 +242,7 @@ elseif (LINUX64)
     src/TestTerrainDefinition.cpp
     src/TestTerrainMeshBuilder.cpp
     src/TestTerrainSurface.cpp
+    src/TestTextureSampling.cpp
     src/TestWorkQueue.cpp
     src/TestWorkQueueBenchmark.cpp
     src/pluginglueOGRE_TestApp.cpp
@@ -260,6 +272,7 @@ elseif (WIN32)
     include/TestGasVolume.h
     include/TestGrassField.h
     include/TestGucefSkinning.h
+    include/TestHardwareSkinning.h
     include/TestHeightFog.h
     include/TestImageCodec.h
     include/TestImpostor.h
@@ -282,6 +295,7 @@ elseif (WIN32)
     include/TestSceneTexture.h
     include/TestScreenSpace.h
     include/TestShaderExtensions.h
+    include/TestSkinningBenchmark.h
     include/TestSky.h
     include/TestSpecialEffects.h
     include/TestSubsurface.h
@@ -290,6 +304,7 @@ elseif (WIN32)
     include/TestTerrainDefinition.h
     include/TestTerrainMeshBuilder.h
     include/TestTerrainSurface.h
+    include/TestTextureSampling.h
     include/TestWorkQueue.h
     include/TestWorkQueueBenchmark.h
     include/common/TestIOAccessArchive.h
@@ -316,6 +331,7 @@ elseif (WIN32)
     src/TestGasVolume.cpp
     src/TestGrassField.cpp
     src/TestGucefSkinning.cpp
+    src/TestHardwareSkinning.cpp
     src/TestHeightFog.cpp
     src/TestImageCodec.cpp
     src/TestImpostor.cpp
@@ -338,6 +354,7 @@ elseif (WIN32)
     src/TestSceneTexture.cpp
     src/TestScreenSpace.cpp
     src/TestShaderExtensions.cpp
+    src/TestSkinningBenchmark.cpp
     src/TestSky.cpp
     src/TestSpecialEffects.cpp
     src/TestSubsurface.cpp
@@ -346,6 +363,7 @@ elseif (WIN32)
     src/TestTerrainDefinition.cpp
     src/TestTerrainMeshBuilder.cpp
     src/TestTerrainSurface.cpp
+    src/TestTextureSampling.cpp
     src/TestWorkQueue.cpp
     src/TestWorkQueueBenchmark.cpp
     src/pluginglueOGRE_TestApp.cpp
@@ -375,6 +393,7 @@ elseif (WIN64)
     include/TestGasVolume.h
     include/TestGrassField.h
     include/TestGucefSkinning.h
+    include/TestHardwareSkinning.h
     include/TestHeightFog.h
     include/TestImageCodec.h
     include/TestImpostor.h
@@ -397,6 +416,7 @@ elseif (WIN64)
     include/TestSceneTexture.h
     include/TestScreenSpace.h
     include/TestShaderExtensions.h
+    include/TestSkinningBenchmark.h
     include/TestSky.h
     include/TestSpecialEffects.h
     include/TestSubsurface.h
@@ -405,6 +425,7 @@ elseif (WIN64)
     include/TestTerrainDefinition.h
     include/TestTerrainMeshBuilder.h
     include/TestTerrainSurface.h
+    include/TestTextureSampling.h
     include/TestWorkQueue.h
     include/TestWorkQueueBenchmark.h
     include/common/TestIOAccessArchive.h
@@ -431,6 +452,7 @@ elseif (WIN64)
     src/TestGasVolume.cpp
     src/TestGrassField.cpp
     src/TestGucefSkinning.cpp
+    src/TestHardwareSkinning.cpp
     src/TestHeightFog.cpp
     src/TestImageCodec.cpp
     src/TestImpostor.cpp
@@ -453,6 +475,7 @@ elseif (WIN64)
     src/TestSceneTexture.cpp
     src/TestScreenSpace.cpp
     src/TestShaderExtensions.cpp
+    src/TestSkinningBenchmark.cpp
     src/TestSky.cpp
     src/TestSpecialEffects.cpp
     src/TestSubsurface.cpp
@@ -461,6 +484,7 @@ elseif (WIN64)
     src/TestTerrainDefinition.cpp
     src/TestTerrainMeshBuilder.cpp
     src/TestTerrainSurface.cpp
+    src/TestTextureSampling.cpp
     src/TestWorkQueue.cpp
     src/TestWorkQueueBenchmark.cpp
     src/pluginglueOGRE_TestApp.cpp

@@ -1,0 +1,351 @@
+//	The shading models of the material graphs besides the lit one with metallic workflow and clear coat, which is that of the stock HLMS, and the
+//	anisotropic highlight. The text of the graph (CMaterialGraphPieceWriter of pluginglueOGRENEXT) sets the properties:
+//
+//		gucef_shading_model					1 subsurface, 2 two sided foliage, 3 cloth, 4 subsurface profile, 5 hair
+//		gucef_graph_anisotropy				the highlight is that of the anisotropic GGX distribution
+//		gucef_graph_tangent					the graph has the output 'tangent', in the space of the output 'normal'
+//		gucef_graph_tangent_world			that space is the world
+//		gucef_model_surface					the model has the highlight and the diffuse light of a surface: all but hair
+//		gucef_model_frame					the model has a direction in the surface: the anisotropic highlight and hair
+//
+//	In the passes with the property gucef_subsurface_split a subsurface profile gives its diffuse light only.
+//
+//	One BRDF function takes the place of the stock one, so directional, point and spot lights, also those of the light clusters, use it. Area
+//	lights keep the stock GGX terms. What the light of the environment adds is in GucefModel_ambient, which GucefOcclusion_piece_ps.any inserts.
+//
+//	The colour of the light is that at the surface; the diffuse colour of the pixel data is divided by pi already.
+@property( ( gucef_shading_model || gucef_graph_anisotropy ) && !hlms_shadowcaster && !hlms_prepass )
+	@piece( GucefGraph_ps_pixelData )
+		@property( gucef_shading_model )
+			float3 gucefSubsurface;		// the colour of the light that comes through, of the fuzz of cloth, of the hair
+			float gucefAmount;			// opacity of subsurface, amount of cloth, light through the hair from behind
+		@end
+		@property( gucef_shading_model == 1 )
+			float gucefOcclusion;
+		@end
+		@property( gucef_shading_model == 4 )
+			float4 gucefProfile;		// the factors of the two lobes for the roughness, their mix, the reflectance
+		@end
+		@property( gucef_shading_model == 5 )
+			float gucefScatter;
+			float gucefSpecular;
+		@end
+		@property( gucef_model_frame )
+			float3 gucefFrameT;
+			float3 gucefFrameB;
+			float gucefAnisotropy;
+		@end
+	@end
+
+	@undefpiece( DeclareBRDF )
+	@piece( DeclareBRDF )
+		float GucefModelPow5( float x )
+		{
+			float x2 = x * x;
+			return x2 * x2 * x;
+		}
+
+		@property( gucef_model_surface )
+			// the distribution and the visibility of GGX, height correlated
+			float GucefModelGgx( float roughness, float NdotV, float NdotL, float NdotH )
+			{
+				float sqR = roughness * roughness;
+				float lambdaV = NdotL * sqrt( ( -NdotV * sqR + NdotV ) * NdotV + sqR );
+				float lambdaL = NdotV * sqrt( ( -NdotL * sqR + NdotL ) * NdotL + sqR );
+				float f = ( NdotH * sqR - NdotH ) * NdotH + 1.0;
+				return ( sqR / ( f * f ) ) * 0.5 / ( ( lambdaV + lambdaL + 1e-6 ) * 3.141592654 );
+			}
+		@end
+
+		@property( gucef_graph_anisotropy )
+			// the same with another roughness along the tangent than across it (Burley 2012, Heitz 2014)
+			float GucefModelAnisotropicGgx( float at, float ab, float3 v, float3 l, float3 h )
+			{
+				float a2 = at * ab;
+				float3 d = float3( ab * h.x, at * h.y, a2 * h.z );
+				float b2 = a2 / dot( d, d );
+				float lambdaV = l.z * length( float3( at * v.x, ab * v.y, v.z ) );
+				float lambdaL = v.z * length( float3( at * l.x, ab * l.y, l.z ) );
+				return a2 * b2 * b2 * 0.5 / ( ( lambdaV + lambdaL + 1e-6 ) * 3.141592654 );
+			}
+		@end
+
+		@property( gucef_shading_model == 5 )
+			// a Gaussian of the width b
+			float GucefModelGauss( float b, float x )
+			{
+				return exp( -0.5 * x * x / ( b * b ) ) / ( 2.506628275 * b );
+			}
+
+			// the Fresnel term of a fibre with the index of refraction 1.55
+			float GucefModelFibreFresnel( float cosTheta )
+			{
+				return 0.04652 + 0.95348 * GucefModelPow5( 1.0 - cosTheta );
+			}
+
+			// The lobes of Marschner et al. 2003 in the closed forms of Karis 2016: the light that the fibre reflects (R), that goes
+			// through it (TT) and that is reflected inside (TRT), and a diffuse term for the light between the fibres. 'n' is the
+			// direction of the fibre to its root. The value has the cosine of a surface in it: a fibre has none
+			float3 GucefModelHair( float3 l, float3 v, float3 n, float3 colour, float roughness, float specular, float backlit, float scatter )
+			{
+				const float shift = 0.035;
+				float sinL = clamp( dot( n, l ), -1.0, 1.0 );
+				float sinV = clamp( dot( n, v ), -1.0, 1.0 );
+				float cosD = cos( 0.5 * abs( asin( sinV ) - asin( sinL ) ) );
+				float3 lp = l - sinL * n;
+				float3 vp = v - sinV * n;
+				float cosPhi = dot( lp, vp ) / sqrt( dot( lp, lp ) * dot( vp, vp ) + 1e-4 );
+				float cosHalfPhi = sqrt( saturate( 0.5 + 0.5 * cosPhi ) );
+				float r2 = max( roughness * roughness, 0.002 );
+				float3 base = max( colour, float3( 1e-4, 1e-4, 1e-4 ) );
+
+				float mR = GucefModelGauss( max( r2 * 1.414213562 * cosHalfPhi, 1e-4 ), sinL + sinV + 2.0 * shift );
+				float3 result = float3( 1.0, 1.0, 1.0 ) * ( mR * 0.25 * cosHalfPhi * GucefModelFibreFresnel( sqrt( saturate( 0.5 + 0.5 * dot( v, l ) ) ) ) * specular * 2.0 );
+
+				float a = 1.0 / ( 1.19 / cosD + 0.36 * cosD );
+				float h = cosHalfPhi * ( 1.0 + a * ( 0.6 - 0.8 * cosPhi ) );
+				float f = 1.0 - GucefModelFibreFresnel( cosD * sqrt( saturate( 1.0 - h * h ) ) );
+				float path = 0.5 * sqrt( saturate( 1.0 - h * a * h * a ) ) / cosD;
+				result += pow( base, float3( path, path, path ) ) * ( GucefModelGauss( r2 * 0.5, sinL + sinV - shift ) * exp( -3.65 * cosPhi - 3.98 ) * f * f * backlit );
+
+				f = GucefModelFibreFresnel( cosD * 0.5 );
+				path = 0.8 / cosD;
+				result += pow( base, float3( path, path, path ) ) * ( GucefModelGauss( r2 * 2.0, sinL + sinV - 4.0 * shift ) * exp( 17.0 * cosPhi - 16.78 ) * ( 1.0 - f ) * ( 1.0 - f ) * f );
+
+				float3 facing = v - n * sinV;
+				facing /= max( length( facing ), 1e-4 );
+				float diffuse = saturate( ( dot( facing, l ) + 1.0 ) * 0.25 ) * 0.318309886 * scatter;
+				result += sqrt( base ) * ( base / dot( base, float3( 0.2126, 0.7152, 0.0722 ) ) ) * diffuse;
+				return result;
+			}
+		@end
+
+		INLINE midf3 BRDF( midf3 lightDir, midf3 lightDiffuse, midf3 lightSpecular, PixelData pixelData PASSBUF_ARG_DECL )
+		{
+			float3 l = float3( lightDir );
+			float3 v = float3( pixelData.viewDir );
+			@property( gucef_shading_model == 5 )
+				float3 hair = GucefModelHair( l, v, -pixelData.gucefFrameT, pixelData.gucefSubsurface, float( pixelData.perceptualRoughness ), pixelData.gucefSpecular, pixelData.gucefAmount, pixelData.gucefScatter );
+				return midf3_c( hair * float3( lightDiffuse ) );
+			@else
+				float3 n = float3( pixelData.normal );
+				float3 h = normalize( l + v );
+				float NdotV = float( pixelData.NdotV );
+				float NdotL = saturate( dot( n, l ) );
+				float NdotH = saturate( dot( n, h ) );
+				float VdotH = saturate( dot( v, h ) );
+				float perceptualRoughness = float( pixelData.perceptualRoughness );
+
+				// the highlight
+				@property( gucef_graph_anisotropy )
+					float at = max( float( pixelData.roughness ) * ( 1.0 + pixelData.gucefAnisotropy ), 0.002 );
+					float ab = max( float( pixelData.roughness ) * ( 1.0 - pixelData.gucefAnisotropy ), 0.002 );
+					float lobe = GucefModelAnisotropicGgx( at, ab, float3( dot( pixelData.gucefFrameT, v ), dot( pixelData.gucefFrameB, v ), NdotV ),
+														   float3( dot( pixelData.gucefFrameT, l ), dot( pixelData.gucefFrameB, l ), NdotL ),
+														   float3( dot( pixelData.gucefFrameT, h ), dot( pixelData.gucefFrameB, h ), NdotH ) );
+				@end
+				@property( !gucef_graph_anisotropy && gucef_shading_model == 4 )
+					float2 lobes = saturate( perceptualRoughness * pixelData.gucefProfile.xy );
+					lobes = max( lobes * lobes, 0.001 );
+					float lobe = lerp( GucefModelGgx( lobes.x, NdotV, NdotL, NdotH ), GucefModelGgx( lobes.y, NdotV, NdotL, NdotH ), pixelData.gucefProfile.z );
+				@end
+				@property( !gucef_graph_anisotropy && gucef_shading_model != 4 )
+					float lobe = GucefModelGgx( float( pixelData.roughness ), NdotV, NdotL, NdotH );
+				@end
+				float3 F0 = float3( pixelData.F0 );
+				float3 specular = ( F0 + ( float3( 1.0, 1.0, 1.0 ) - F0 ) * GucefModelPow5( 1.0 - VdotH ) ) * lobe;
+
+				@property( gucef_shading_model == 3 )
+					// fibres that stand up from the cloth: the inverted GGX distribution of Estevez and Kulla 2017 as it is used with
+					// materials of a fuzz colour. A fuzz of less than 2 % is taken as shadow
+					float a2 = float( pixelData.roughness ) * float( pixelData.roughness );
+					float d = ( NdotH - a2 * NdotH ) * NdotH + a2;
+					float fuzz = ( 1.0 + 4.0 * a2 * a2 / ( d * d ) ) / ( 3.141592654 * ( 1.0 + 4.0 * a2 ) * 4.0 * max( NdotL + NdotV - NdotL * NdotV, 1e-4 ) );
+					float fresnel = GucefModelPow5( 1.0 - VdotH );
+					float3 fuzzColour = pixelData.gucefSubsurface * ( 1.0 - fresnel ) + float3( 1.0, 1.0, 1.0 ) * ( saturate( 50.0 * pixelData.gucefSubsurface.y ) * fresnel );
+					specular = lerp( specular, fuzzColour * fuzz, pixelData.gucefAmount );
+				@end
+
+				// the diffuse light of the stock BRDF
+				float fd90 = perceptualRoughness * ( 0.5 + 2.0 * VdotH * VdotH );
+				float scatter = ( 1.0 + ( fd90 - 1.0 ) * GucefModelPow5( 1.0 - NdotL ) ) * ( 1.0 + ( fd90 - 1.0 ) * GucefModelPow5( 1.0 - NdotV ) );
+				float3 diffuse = float3( pixelData.diffuse.xyz ) * ( scatter * lerp( 1.0, 1.0 / 1.51, perceptualRoughness ) * NdotL );
+
+				@property( gucef_shading_model == 1 )
+					// what comes through where the eye looks at the light, and what the material scatters back all around
+					float inScatter = pow( saturate( -dot( l, v ) ), 12.0 ) * lerp( 3.0, 0.1, pixelData.gucefAmount );
+					float backScatter = pixelData.gucefOcclusion * saturate( dot( n, h ) * pixelData.gucefAmount + 1.0 - pixelData.gucefAmount ) * 0.159154943;
+					diffuse += pixelData.gucefSubsurface * lerp( backScatter, 1.0, inScatter );
+				@end
+				@property( gucef_shading_model == 2 )
+					// the light on the other side, wrapped around the leaf, in a lobe around the direction of the light
+					float wrapped = saturate( ( 0.5 - dot( n, l ) ) / 2.25 );
+					float VdotBack = saturate( -dot( v, l ) );
+					float f = ( VdotBack * 0.36 - VdotBack ) * VdotBack + 1.0;
+					diffuse += pixelData.gucefSubsurface * ( wrapped * 0.36 / ( 3.141592654 * f * f ) );
+				@end
+				@property( gucef_shading_model == 4 )
+					diffuse += pixelData.gucefSubsurface * saturate( -dot( n, l ) );
+				@end
+
+				@property( gucef_shading_model == 4 && gucef_subsurface_split )
+					specular = float3( 0.0, 0.0, 0.0 );
+				@end
+
+				return midf3_c( diffuse * float3( lightDiffuse ) + specular * float3( pixelData.specular ) * float3( lightSpecular ) * NdotL );
+			@end
+		}
+	@end
+
+	@piece( GucefGraph_ps_preLights )
+		@property( gucef_model_frame && needs_view_dir )
+			{
+				float3 frameN = normalize( float3( inPs.normal ) ) * gucefFaceSign;
+				@property( normal_map )
+					float3 frameT = normalize( float3( inPs.tangent ) );
+					@property( hlms_qtangent || hlms_tangent4 )
+						float reflection = float( inPs.biNormalReflection );
+					@else
+						float reflection = 1.0;
+					@end
+				@else
+					// a mesh without tangents: any direction in the surface
+					float reflection = 1.0;
+					float3 frameT = abs( frameN.x ) < 0.9 ? float3( 1.0, 0.0, 0.0 ) : float3( 0.0, 1.0, 0.0 );
+					frameT = normalize( frameT - frameN * dot( frameN, frameT ) );
+				@end
+				@property( gucef_shading_model == 5 && !gucef_graph_tangent )
+					// hair without a direction of its own runs across the tangent, along the V of the texture
+					frameT = cross( frameN, frameT ) * reflection;
+				@end
+				@property( gucef_graph_tangent && !gucef_graph_tangent_world )
+					frameT = frameT * gucefSurfaceTangent.x + cross( frameN, frameT ) * ( reflection * gucefSurfaceTangent.y ) + frameN * gucefSurfaceTangent.z;
+				@end
+				@property( gucef_graph_tangent && gucef_graph_tangent_world )
+					frameT = float3( dot( passBuf.gucefGraphView0.xyz, gucefSurfaceTangent ), dot( passBuf.gucefGraphView1.xyz, gucefSurfaceTangent ), dot( passBuf.gucefGraphView2.xyz, gucefSurfaceTangent ) );
+				@end
+				@property( gucef_shading_model != 5 )
+					// across the normal that is lit
+					frameN = float3( pixelData.normal );
+					frameT -= frameN * dot( frameN, frameT );
+				@end
+				pixelData.gucefFrameT = GucefGraphNormalize( frameT );
+				pixelData.gucefFrameB = cross( frameN, pixelData.gucefFrameT ) * reflection;
+				pixelData.gucefAnisotropy = 0.0;
+			}
+		@end
+		@property( gucef_graph_anisotropy && needs_view_dir )
+			pixelData.gucefAnisotropy = clamp( gucefSurfaceAnisotropy, -1.0, 1.0 );
+			@property( needs_refl_dir )
+				{
+					// the environment is seen by the normal that is turned to the view across the direction of the grooves
+					float3 along = pixelData.gucefAnisotropy >= 0.0 ? pixelData.gucefFrameB : pixelData.gucefFrameT;
+					float3 view = float3( pixelData.viewDir );
+					float3 turned = cross( cross( along, view ), along );
+					float3 bent = GucefGraphNormalize( lerp( float3( pixelData.normal ), turned, abs( pixelData.gucefAnisotropy ) * saturate( 5.0 * float( pixelData.perceptualRoughness ) ) ) );
+					pixelData.reflDir = midf3_c( bent * ( 2.0 * dot( view, bent ) ) - view );
+				}
+			@end
+		@end
+		@property( gucef_shading_model )
+			pixelData.gucefSubsurface = max( gucefSurfaceSubsurface, 0.0 );
+			pixelData.gucefAmount = 0.0;
+		@end
+		@property( gucef_shading_model == 1 )
+			pixelData.gucefAmount = gucefSurfaceOpacity;
+			pixelData.gucefOcclusion = saturate( gucefSurfaceOcclusion );
+		@end
+		@property( gucef_shading_model == 3 )
+			pixelData.gucefAmount = saturate( gucefSurfaceCustomData0 );
+		@end
+		@property( gucef_shading_model == 4 )
+			pixelData.gucefProfile = gucefSurfaceProfile0;
+			pixelData.F0 = midf3_c( gucefSurfaceProfile0.www );
+			{
+				// the part of the light that a slab of the thickness lets through (the profile of Burley), with the colour of the surface
+				float thickness = lerp( gucefSurfaceProfile1.w, gucefSurfaceProfile2.w, saturate( gucefSurfaceThickness ) );
+				float3 scale = max( gucefSurfaceProfile1.xyz, 1e-6 );
+				pixelData.gucefSubsurface = float3( pixelData.diffuse.xyz ) * gucefSurfaceProfile2.xyz * ( exp( -thickness / scale ) * 0.25 + exp( -thickness / ( scale * 3.0 ) ) * 0.75 );
+			}
+		@end
+		@property( gucef_shading_model == 5 )
+			pixelData.gucefSubsurface = gucefSurfaceBaseColor;
+			pixelData.gucefAmount = max( gucefSurfaceCustomData0, 0.0 );
+			pixelData.gucefScatter = max( gucefSurfaceMetallic, 0.0 );
+			pixelData.gucefSpecular = max( gucefSurfaceSpecular, 0.0 );
+		@end
+	@end
+
+	@property( gucef_shading_model == 4 && gucef_subsurface_split )
+		@undefpiece( DoEmissiveLight )
+		@piece( DoEmissiveLight )@end
+	@end
+
+	@property( gucef_shading_model && gucef_shading_model != 5 )
+		// the light of the environment, before BRDF_EnvMap applies that of the surface itself
+		@piece( GucefModel_ambient )
+			{
+				@property( needs_env_brdf )
+					float3 ambientFront = float3( pixelData.envColourD );
+					float3 ambientBack = ambientFront;
+					@property( ambient_sh )
+						float3 backNormal = -mul( passBuf.invViewMatCubemap, pixelData.normal );
+						backNormal.x = -backNormal.x;
+						ambientBack = max( float3( irradianceSH( backNormal PASSBUF_ARG ) ), 0.0 );
+					@end
+					@property( ambient_hemisphere )
+						ambientBack = lerp( passBuf.ambientLowerHemi.xyz, passBuf.ambientUpperHemi.xyz, 1.0 - tmpAmbientWD );
+					@end
+				@else
+					float3 ambientFront = float3( 0.0, 0.0, 0.0 );
+					@property( ambient_fixed )
+						ambientFront = passBuf.ambientUpperHemi.xyz * 0.318309886;
+					@end
+					float3 ambientBack = ambientFront;
+				@end
+				@property( gucef_baked_light_map || gucef_baked_volume )
+					// the lightmap has the light of the front only
+					ambientFront = gucefBakedIsLit ? gucefBakedIrradiance : ambientFront;
+					@property( gucef_baked_volume )ambientBack = gucefBakedIsLit ? gucefVolumeBehind : ambientBack;@else ambientBack = gucefBakedIsLit ? float3( 0.0, 0.0, 0.0 ) : ambientBack;@end
+				@end
+				@property( gucef_shading_model == 1 )
+					finalColour += midf3_c( ambientFront * pixelData.gucefSubsurface );
+				@end
+				@property( gucef_shading_model == 2 )
+					finalColour += midf3_c( ambientBack * pixelData.gucefSubsurface );
+				@end
+				@property( gucef_shading_model == 4 )
+					// the colour is divided by pi, the light is not multiplied by it
+					finalColour += midf3_c( ambientBack * pixelData.gucefSubsurface * 3.141592654 );
+					@property( gucef_subsurface_split && needs_env_brdf )
+						pixelData.envColourS = midf3_c( 0.0, 0.0, 0.0 );
+					@end
+				@end
+				@property( gucef_shading_model == 3 )
+					// a fit of what the fuzz reflects of light from all around, within 0.08 of the integral
+					float alpha = float( pixelData.roughness );
+					float grazing = 1.0 - saturate( dot( float3( pixelData.normal ), normalize( -float3( inPs.pos ) ) ) );
+					float albedo = 0.25 + 0.22 * grazing * grazing + 4.0 * alpha * ( 1.0 - alpha ) * ( 0.28 * grazing * grazing * grazing - 0.083 );
+					finalColour += midf3_c( ambientFront * pixelData.gucefSubsurface * ( albedo * pixelData.gucefAmount ) );
+					@property( needs_env_brdf )
+						pixelData.envColourS *= midf_c( 1.0 - pixelData.gucefAmount );
+					@end
+				@end
+			}
+		@end
+	@end
+@end
+
+// The passes that draw the light below the surface alone, for its blur (COgreNextSubsurface): the diffuse light of the materials with a profile
+// and 1 + the place of the profile, nothing for all others
+@property( gucef_subsurface_split && !hlms_shadowcaster )
+	@property( gucef_shading_model == 4 )
+		@piece( GucefSubsurface_ps_posExecution )
+			outPs_colour0.w = midf_c( gucefSurfaceProfile3.x );
+		@end
+	@else
+		@piece( GucefSubsurface_ps_posExecution )
+			outPs_colour0 = midf4_c( 0.0, 0.0, 0.0, 0.0 );
+		@end
+	@end
+@end

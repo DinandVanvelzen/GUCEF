@@ -78,8 +78,8 @@ using namespace GUCEF;
 namespace {
 
 typedef PLUGINGLUE::OGRE::CSceneLook TLook;
-typedef PLUGINGLUE::OGRE::CSceneLookDefinition TDefinition;
-typedef PLUGINGLUE::OGRE::CLookSettings TSettings;
+typedef MATERIAL::CSceneLookDefinition TDefinition;
+typedef MATERIAL::CLookSettings TSettings;
 typedef PLUGINGLUE::OGRE::CSceneLookBloom TBloom;
 
 /*-------------------------------------------------------------------------*/

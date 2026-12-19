@@ -36,10 +36,10 @@
 #define GUCEF_CORE_CSTRING_H
 #endif /* GUCEF_CORE_CSTRING_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CSCREENSPACESETTINGS_H
-#include "pluginglueOGRE_CScreenSpaceSettings.h"
-#define GUCEF_PLUGINGLUE_OGRE_CSCREENSPACESETTINGS_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CSCREENSPACESETTINGS_H ? */
+#ifndef GUCEF_MATERIAL_CSCREENSPACESETTINGS_H
+#include "gucefMATERIAL_CScreenSpaceSettings.h"
+#define GUCEF_MATERIAL_CSCREENSPACESETTINGS_H
+#endif /* GUCEF_MATERIAL_CSCREENSPACESETTINGS_H ? */
 
 #ifndef GUCEF_PLUGINGLUE_OGRE_MACROS_H
 #include "pluginglueOGRE_macros.h"
@@ -63,7 +63,7 @@ namespace OGRE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The screen space effects of a viewport (CScreenSpaceSettings) as compositors in its chain. The chain of an owner (CSceneLook):
+ *  The screen space effects of a viewport (MATERIAL::CScreenSpaceSettings) as compositors in its chain. The chain of an owner (CSceneLook):
  *
  *  1. "GucefScreenSpace/Capture", the first compositor: the scene is drawn into a colour texture and a depth texture (the depth
  *     texture is the depth buffer of that draw, no depth buffer of the pool is attached), and copied on to the next compositor. It is
@@ -140,9 +140,9 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CScreenSpaceCompositor : public Ogre::Com
     bool MoveCaptureToFront( CORE::CString& problem );
 
     /** Makes the effects of 'settings' run; an effect that is on in the settings and enabled with SetEnabled() runs */
-    void SetSettings( const CScreenSpaceSettings& settings );
+    void SetSettings( const MATERIAL::CScreenSpaceSettings& settings );
 
-    const CScreenSpaceSettings& GetSettings( void ) const;
+    const MATERIAL::CScreenSpaceSettings& GetSettings( void ) const;
 
     void SetEnabled( EEffect effect, bool enabled );
 
@@ -182,7 +182,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CScreenSpaceCompositor : public Ogre::Com
 
     Ogre::Viewport* m_viewport;
     CORE::CString m_before;
-    CScreenSpaceSettings m_settings;
+    MATERIAL::CScreenSpaceSettings m_settings;
     Ogre::CompositorInstance* m_capture;
     Ogre::CompositorInstance* m_effects[ EFFECT_COUNT ];
     bool m_enabled[ EFFECT_COUNT ];

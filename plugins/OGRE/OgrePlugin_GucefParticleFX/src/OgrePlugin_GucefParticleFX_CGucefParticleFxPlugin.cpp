@@ -1,5 +1,5 @@
 /*
- *  OgrePlugin_GucefParticleFX: Ogre plugin with the particle affectors of GUCEF: curves over the age, drag and vortex
+ *  OgrePlugin_GucefParticleFX: Ogre plugin with the particle affectors of GUCEF: curves over the age, forces and sprite sheets
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -39,6 +39,11 @@
 #include "OgrePlugin_GucefParticleFX_CRibbonRenderer.h"
 #define GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_CRIBBONRENDERER_H
 #endif /* GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_CRIBBONRENDERER_H ? */
+
+#ifndef GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_CSPRITESHEETAFFECTOR_H
+#include "OgrePlugin_GucefParticleFX_CSpriteSheetAffector.h"
+#define GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_CSPRITESHEETAFFECTOR_H
+#endif /* GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_CSPRITESHEETAFFECTOR_H ? */
 
 #ifndef GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_CMESHPARTICLERENDERERFACTORY_H
 #include "OgrePlugin_GucefParticleFX_CMeshParticleRendererFactory.h"
@@ -107,6 +112,7 @@ CGucefParticleFxPlugin::install( void )
     m_factories.push_back( OGRE_NEW CTParticleAffectorFactory< CVortexAffector >( "GucefVortex" ) );
     m_factories.push_back( OGRE_NEW CTParticleAffectorFactory< CWindAffector >( "GucefWind" ) );
     m_factories.push_back( OGRE_NEW CTParticleAffectorFactory< COrbitAffector >( "GucefOrbit" ) );
+    m_factories.push_back( OGRE_NEW CTParticleAffectorFactory< CSpriteSheetAffector >( "GucefSpriteSheet" ) );
     Ogre::ParticleSystemManager& manager = Ogre::ParticleSystemManager::getSingleton();
     for ( size_t i=0; i<m_factories.size(); ++i )
         manager.addAffectorFactory( m_factories[ i ] );
@@ -116,7 +122,7 @@ CGucefParticleFxPlugin::install( void )
     manager.addRendererFactory( m_trailFactory );
     m_meshFactory = OGRE_NEW CMeshParticleRendererFactory();
     manager.addRendererFactory( m_meshFactory );
-    GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "OgrePlugin_GucefParticleFX: registered the affectors GucefColourCurve, GucefSizeCurve, GucefDrag, GucefVortex, GucefWind and GucefOrbit and the renderers gucef_ribbon, gucef_trail and gucef_mesh" );
+    GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "OgrePlugin_GucefParticleFX: registered the affectors GucefColourCurve, GucefSizeCurve, GucefDrag, GucefVortex, GucefWind, GucefOrbit and GucefSpriteSheet and the renderers gucef_ribbon, gucef_trail and gucef_mesh" );
 }
 
 /*-------------------------------------------------------------------------*/

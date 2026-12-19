@@ -475,14 +475,14 @@ WriteReceiverMesh( Ogre::SceneManager* sceneManager, CORE::CDynamicBuffer& meshF
 /*-------------------------------------------------------------------------*/
 
 /** A scene definition with relative units and no tonemapping: the scene texture holds the colours as drawn */
-PLUGINGLUE::OGRE::CSceneLookDefinition
+MATERIAL::CSceneLookDefinition
 PlainLook( void )
 {GUCEF_TRACE;
 
-    PLUGINGLUE::OGRE::CSceneLookDefinition definition;
+    MATERIAL::CSceneLookDefinition definition;
     definition.lightingUnits = "relative";
-    definition.look.overrides = PLUGINGLUE::OGRE::CLookSettings::OVERRIDE_TONEMAP;
-    definition.look.tonemapper = PLUGINGLUE::OGRE::CLookSettings::TONEMAPPER_NONE;
+    definition.look.overrides = MATERIAL::CLookSettings::OVERRIDE_TONEMAP;
+    definition.look.tonemapper = MATERIAL::CLookSettings::TONEMAPPER_NONE;
     return definition;
 }
 

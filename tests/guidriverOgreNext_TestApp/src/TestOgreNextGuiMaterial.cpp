@@ -294,7 +294,16 @@ class CMaterialOverlay : public GUIDRIVEROGRENEXT::CIOgreNextWindowOverlay
         // red, green / blue, yellow
         static const UInt8 quadrants[ 16 ] = { 255, 0, 0, 255,   0, 255, 0, 255,
                                                0, 0, 255, 255,   255, 255, 0, 255 };
-        return CreateTexture( quadrants );
+        return CreateTexture( quadrants, 2, Ogre::PFG_RGBA8_UNORM );
+    }
+
+    /** Draws a texture of one grey in place of the texture of four colours: a texture of an sRGB format */
+    bool UseSrgbGrey( UInt8 grey )
+    {
+        PLUGINGLUE::OGRENEXT::COgreNextRenderContextScope scope;
+        const UInt8 texel[ 4 ] = { grey, grey, grey, 255 };
+        UseTexture( GUCEF_NULL );
+        return CreateTexture( texel, 1, Ogre::PFG_RGBA8_UNORM_SRGB );
     }
 
     /** Draws the texture in place of the texture of four colours, which is destroyed; the rig owns the new one from here on */
@@ -444,26 +453,26 @@ class CMaterialOverlay : public GUIDRIVEROGRENEXT::CIOgreNextWindowOverlay
         m_vertexBuffer = GUCEF_NULL;
     }
 
-    bool CreateTexture( const UInt8* rgba )
+    bool CreateTexture( const UInt8* rgba, UInt32 size, Ogre::PixelFormatGpu format )
     {
         Ogre::TextureGpuManager* textureManager = m_renderSystem->getTextureGpuManager();
         m_texture = textureManager->createTexture( "GuiMaterialTestQuadrants", Ogre::GpuPageOutStrategy::Discard, Ogre::TextureFlags::ManualTexture, Ogre::TextureTypes::Type2D );
-        m_texture->setResolution( 2, 2 );
-        m_texture->setPixelFormat( Ogre::PFG_RGBA8_UNORM );
+        m_texture->setResolution( size, size );
+        m_texture->setPixelFormat( format );
         m_texture->setNumMipmaps( 1u );
         m_texture->_transitionTo( Ogre::GpuResidency::Resident, GUCEF_NULL );
         m_texture->_setNextResidencyStatus( Ogre::GpuResidency::Resident );
 
-        Ogre::StagingTexture* stagingTexture = textureManager->getStagingTexture( 2u, 2u, 1u, 1u, m_texture->getPixelFormat() );
+        Ogre::StagingTexture* stagingTexture = textureManager->getStagingTexture( size, size, 1u, 1u, m_texture->getPixelFormat() );
         stagingTexture->startMapRegion();
-        Ogre::TextureBox box = stagingTexture->mapRegion( 2u, 2u, 1u, 1u, m_texture->getPixelFormat() );
+        Ogre::TextureBox box = stagingTexture->mapRegion( size, size, 1u, 1u, m_texture->getPixelFormat() );
         if ( GUCEF_NULL == box.data )
         {
             stagingTexture->stopMapRegion();
             textureManager->removeStagingTexture( stagingTexture );
             return false;
         }
-        box.copyFrom( rgba, 2u, 2u, 8u );
+        box.copyFrom( rgba, size, size, size * 4u );
         stagingTexture->stopMapRegion();
         stagingTexture->upload( box, m_texture, 0, GUCEF_NULL, GUCEF_NULL, true );
         textureManager->removeStagingTexture( stagingTexture );
@@ -848,6 +857,32 @@ PerformOgreNextGuiMaterialCases( const char* rendererName, const char* label, bo
             commands.push_back( textured );
             ASSERT_TRUE( rig.Draw( commands, pixels ) );
             ASSERT_TRUE( PixelIs( pixels, 32, 24, 128, 128, 64, 10 ) );
+            rig.TearDown();
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( ( prefix + "a texture of an sRGB format shows its stored values, next to a draw without a texture" ).C_String() )
+        if ( !ready )
+            GUCEF_TESTFW_SKIP( reason );
+        try
+        {
+            CMaterialWindow rig;
+            ASSERT_TRUE( rig.SetUp( rendererName, offscreen, 64 ) );
+            ASSERT_TRUE( rig.m_overlay.UseSrgbGrey( 100 ) );
+
+            TCommandVector commands;
+            SGuiDrawCommand textured = MakeQuad( 0, 0, 64, 48, 255, 255, 255 );
+            textured.textureIndex = 1;
+            commands.push_back( textured );
+            commands.push_back( MakeQuad( 64, 0, 128, 48, 100, 100, 100 ) );
+            IMAGE::TPixelMapPtr pixels;
+            ASSERT_TRUE( rig.Draw( commands, pixels ) );
+            ASSERT_TRUE( PixelIs( pixels, 30, 20, 100, 100, 100, 2 ) );
+            ASSERT_TRUE( PixelIs( pixels, 90, 20, 100, 100, 100, 2 ) );
             rig.TearDown();
         }
         catch ( ... )

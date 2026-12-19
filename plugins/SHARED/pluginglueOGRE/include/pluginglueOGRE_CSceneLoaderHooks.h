@@ -69,6 +69,7 @@
 #include "OgreVector.h"
 
 namespace Ogre { class SceneManager; class SceneNode; class Camera; class Viewport; }
+namespace GUCEF { namespace MATERIAL { class CBakedLightingData; class CBakedLightingDefinition; } }
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -82,8 +83,6 @@ namespace OGRE {
 
 class CSceneLook;
 class CBakedLightingBuilder;
-class CBakedLightingData;
-class CBakedLightingDefinition;
 class CInstanceBatchBuilder;
 
 /*-------------------------------------------------------------------------//
@@ -99,7 +98,7 @@ class CInstanceBatchBuilder;
  *
  *    - PrepareExpansion() before the scene is decoded (the groups and managers of the instance expansion must exist by then)
  *    - SetViewport() and SetInstanceBatches() when the application has them: the scene look needs the viewport it is drawn
- *      into, the baked lighting of instance batches needs the batches
+ *      into, the instance batches of an application are not built again
  *    - ApplyScene() after the decode, once the transforms of the nodes are up to date
  *    - BuildMeshTerrain() / RegisterTerrain() for every terrain of the scene (a node with the user data "terrain")
  *    - ApplyVolumes() after the terrains
@@ -115,6 +114,8 @@ class CInstanceBatchBuilder;
  *      a Unity WindZone (the zone has no other speed) and the speed of an Unreal wind directional source. CWindSettings is one
  *      global wind: the first source that is not a point wind is used; point winds (a radius and a falloff that "gucef:wind" does
  *      not have) and further sources are refused by name and listed in GetProblems().
+ *    - Instance batches: without batches of the application (SetInstanceBatches()) the batches that nodes name with the user data
+ *      "instanceBatchFile" are built, those of foliage and those of the objects of the scene that repeat a mesh.
  *    - Light profiles: CLightProfileBinder::BindScene() of the root (the user data "lightProfile" of the lights).
  *    - Instance expansion: the manifest "<folder>/<stem>.gupexp.<codec>" next to the scene "<folder>/<stem>.scene" (the scene
  *      user data "instanceExpansion" names it) is prepared before the decode, its chunks are loaded and its static geometry is
@@ -218,7 +219,11 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSceneLoaderHooks
     /** The viewport the scene look is made on; NULL (the default): a scene look is refused by name. Before ApplyScene() */
     void SetViewport( Ogre::Viewport* viewport );
 
-    /** The instance batches the baked lighting of batch bindings goes to; NULL (the default): those bindings are refused by name. Before ApplyScene() */
+    /**
+     *  The instance batches of the scene, which the application built (CInstanceBatchBuilder::BuildFromSceneNodes()) and which the baked
+     *  lighting of batch bindings goes to. NULL (the default): ApplyScene() builds the batches that the nodes name and Clear() takes them out.
+     *  Before ApplyScene()
+     */
     void SetInstanceBatches( CInstanceBatchBuilder* batches );
 
     /**
@@ -344,10 +349,12 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSceneLoaderHooks
     void LoadSequences( Ogre::SceneManager& sceneManager, Ogre::SceneNode& root, const CORE::CString& group, const CORE::CString& namePrefix );
     void ApplyBakedLighting( Ogre::SceneManager& sceneManager, Ogre::SceneNode& root, const CORE::CString& group, const CORE::CString& namePrefix );
     void SelectBakedLighting( Ogre::SceneManager& sceneManager, const CORE::CString& file, const CORE::CString& group, const CORE::CString& namePrefix,
-                              const CBakedLightingData* data, CBakedLightingDefinition& definition );
+                              const MATERIAL::CBakedLightingData* data, MATERIAL::CBakedLightingDefinition& definition );
+    void BuildInstanceBatches( Ogre::SceneManager& sceneManager, Ogre::SceneNode& root, const CORE::CString& group );
+
     void ApplyLook( Ogre::SceneManager& sceneManager, Ogre::SceneNode& root, const CORE::CString& group, const CORE::CString& namePrefix );
-    bool ReadSequence( const CORE::CString& resourceName, const CORE::CString& group, CLevelSequenceDefinition& definition, CORE::CString& problem );
-    void CollectSubSequences( const CLevelSequenceDefinition& definition, const CORE::CString& group, UInt32 depth, SSequence& sequence );
+    bool ReadSequence( const CORE::CString& resourceName, const CORE::CString& group, SFX::CLevelSequenceDefinition& definition, CORE::CString& problem );
+    void CollectSubSequences( const SFX::CLevelSequenceDefinition& definition, const CORE::CString& group, UInt32 depth, SSequence& sequence );
     void LoadFoliage( const CTerrainDefinition& definition, const CORE::CString& group, CGrassField& field );
     STerrain* FindTerrain( const CORE::CString& nodeName ) const;
     void AddProblem( const CORE::CString& text );
@@ -373,6 +380,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSceneLoaderHooks
     CORE::CString::StringVector m_wantedTerrains;   /**< the nodes of the terrains that a volume names: they keep their heights */
     Ogre::Viewport* m_viewport;
     CInstanceBatchBuilder* m_batches;
+    CInstanceBatchBuilder* m_ownBatches;                    /**< made by ApplyScene() without batches of the application */
     CBakedLightingBuilder* m_bakedLighting;
     CORE::CString m_bakedLightingFile;
     UInt32 m_bakedBindingCount;

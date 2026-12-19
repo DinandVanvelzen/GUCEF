@@ -60,13 +60,14 @@ namespace ANIMPLUGINOGRE {
 
 namespace {
 
-/** The name of a resource without its folders */
+/** The name a mesh is compared by, in lowercase without folders and extension: a document has the name of the mesh, the entity that of its file */
 CORE::CString
-LastPathPart( const CORE::CString& name )
+MeshKey( const CORE::CString& name )
 {GUCEF_TRACE;
 
     const Int32 slash = name.HasChar( '/', false );
-    return slash < 0 ? name : name.SubstrFromRange( (UInt32) slash + 1, name.Length() );
+    const CORE::CString key = ( slash < 0 ? name : name.SubstrFromRange( (UInt32) slash + 1, name.Length() ) ).Lowercase();
+    return key.EndsWith( ".mesh" ) ? key.SubstrFromRange( 0, key.Length() - 5 ) : key;
 }
 
 }
@@ -121,7 +122,7 @@ COgreClothDeformer::Bind( Ogre::Entity& entity, const ANIMATION::CClothDefinitio
     }
     const ANIMATION::CClothDefinition::SContent& content = definition.GetContent();
     const Ogre::MeshPtr& mesh = entity.getMesh();
-    if ( !content.renderMesh.IsNULLOrEmpty() && LastPathPart( content.renderMesh ).Lowercase() != LastPathPart( CORE::CString( mesh->getName().c_str() ) ).Lowercase() )
+    if ( !content.renderMesh.IsNULLOrEmpty() && MeshKey( content.renderMesh ) != MeshKey( CORE::CString( mesh->getName().c_str() ) ) )
     {
         problem = "the cloth \"" + content.name + "\" is made for the mesh \"" + content.renderMesh + "\", the entity " + CORE::CString( entity.getName().c_str() ) + " shows \"" + CORE::CString( mesh->getName().c_str() ) + "\"";
         return false;

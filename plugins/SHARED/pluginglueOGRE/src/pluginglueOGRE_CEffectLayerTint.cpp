@@ -23,14 +23,7 @@
 //-------------------------------------------------------------------------*/
 
 #include <math.h>
-#include <stdio.h>
 
-#include "OgreEntity.h"
-#include "OgreSubEntity.h"
-#include "OgreMaterial.h"
-#include "OgreMaterialManager.h"
-#include "OgreTechnique.h"
-#include "OgrePass.h"
 #include "OgreException.h"
 
 #ifndef GUCEF_CORE_LOGGING_H
@@ -40,6 +33,12 @@
 
 #include "pluginglueOGRE_CEffectPlayerImpl.h"
 
+#if GUCEF_PLUGINGLUE_OGRECOMMON_IS_OGRENEXT
+  #include "OgreItem.h"
+#else
+  #include "OgreEntity.h"
+#endif /* GUCEF_PLUGINGLUE_OGRECOMMON_IS_OGRENEXT ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -48,7 +47,7 @@
 
 namespace GUCEF {
 namespace PLUGINGLUE {
-namespace OGRE {
+namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -111,17 +110,6 @@ MakeKey( const CEffectTintManager::STintRequest& request )
            ( strength << 24 ) | ( dissolve << 28 );
 }
 
-/*-------------------------------------------------------------------------*/
-
-CORE::CString
-KeyToText( UInt32 key )
-{GUCEF_TRACE;
-
-    char text[ 16 ];
-    snprintf( text, sizeof( text ), "%08x", (unsigned int) key );
-    return CORE::CString( text );
-}
-
 }
 
 /*-------------------------------------------------------------------------//
@@ -135,10 +123,16 @@ struct CEffectTintManager::SImpl
     /** The material a sub entity had before it was tinted */
     struct SOriginal
     {
-        Ogre::Entity* entity;
+        TEffectEntity* entity;
         UInt32 subEntity;
-        Ogre::String name;
-        Ogre::String group;
+        CEffectLine::CMaterial material;
+    };
+
+    /** The render queue group an entity had before a dissolve made it blend */
+    struct SQueueGroup
+    {
+        TEffectEntity* entity;
+        UInt8 queueGroup;
     };
 
     struct STargetRecord
@@ -146,14 +140,15 @@ struct CEffectTintManager::SImpl
         SEffectTargetState* target;
         GUCEF::vector< STintRequest > requests;
         GUCEF::vector< SOriginal > originals;
+        GUCEF::vector< SQueueGroup > queueGroups;
         UInt32 appliedKey;
         bool dirty;
 
-        STargetRecord( void ) : target( GUCEF_NULL ), requests(), originals(), appliedKey( NoTintKey ), dirty( false ) {}
+        STargetRecord( void ) : target( GUCEF_NULL ), requests(), originals(), queueGroups(), appliedKey( NoTintKey ), dirty( false ) {}
     };
 
     typedef GUCEF::map< const SEffectTargetState*, STargetRecord > TTargetMap;
-    typedef GUCEF::map< Ogre::String, Ogre::String > TCloneMap;     /**< clone name to the group it is in */
+    typedef GUCEF::map< CORE::CString, CEffectLine::CMaterial > TCloneMap;     /**< by the name of the clone */
 
     TTargetMap targets;
     TCloneMap clones;
@@ -166,7 +161,7 @@ struct CEffectTintManager::SImpl
     }
 
     /** True when the entity is one the target has now */
-    static bool IsEntityOf( const SEffectTargetState& target, const Ogre::Entity* entity )
+    static bool IsEntityOf( const SEffectTargetState& target, const TEffectEntity* entity )
     {GUCEF_TRACE;
 
         for ( size_t i=0; i<target.description.entities.size(); ++i )
@@ -186,15 +181,17 @@ struct CEffectTintManager::SImpl
                 continue;
             try
             {
-                if ( original.subEntity < original.entity->getNumSubEntities() )
-                    original.entity->getSubEntity( original.subEntity )->setMaterialName( original.name, original.group );
+                if ( original.subEntity < CEffectLine::GetSubEntityCount( *original.entity ) &&
+                     !CEffectLine::SetMaterial( *CEffectLine::GetSubEntity( *original.entity, original.subEntity ), original.material ) )
+                    GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "EffectTintManager: The material \"" << original.material.GetName() << "\" cannot be put back: it is gone" );
             }
             catch ( const Ogre::Exception& e )
             {
-                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "EffectTintManager: The material \"" << original.name << "\" cannot be put back: " << e.getDescription() );
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "EffectTintManager: The material \"" << original.material.GetName() << "\" cannot be put back: " << e.getDescription() );
             }
         }
         record.originals.clear();
+        RestoreQueueGroups( record );
         record.appliedKey = NoTintKey;
     }
 
@@ -212,88 +209,63 @@ struct CEffectTintManager::SImpl
         return winner;
     }
 
-    /** Changes the passes of a clone to the tint state: lit passes move towards the colour and glow, a dissolving one blends away */
-    static void Tint( Ogre::Material& material, UInt32 key )
+    /** Puts the entities that a dissolve moved back in their render queue groups */
+    static void RestoreQueueGroups( STargetRecord& record )
     {GUCEF_TRACE;
 
-        const Float32 steps = (Float32) CEffectPlayer::TintSteps;
-        const Ogre::ColourValue colour( (Float32) ( key & 0xFF ) / 255.0f, (Float32) ( ( key >> 8 ) & 0xFF ) / 255.0f, (Float32) ( ( key >> 16 ) & 0xFF ) / 255.0f );
-        const Float32 strength = (Float32) ( ( key >> 24 ) & 0xF ) / steps;
-        const Float32 dissolve = (Float32) ( ( key >> 28 ) & 0xF ) / steps;
-
-        for ( unsigned short t=0; t<material.getNumTechniques(); ++t )
-        {
-            Ogre::Technique* technique = material.getTechnique( t );
-            for ( unsigned short p=0; p<technique->getNumPasses(); ++p )
-            {
-                Ogre::Pass* pass = technique->getPass( p );
-                if ( strength > 0.0f && pass->getLightingEnabled() )
-                {
-                    Ogre::ColourValue diffuse = pass->getDiffuse();
-                    Ogre::ColourValue ambient = pass->getAmbient();
-                    Ogre::ColourValue emissive = pass->getSelfIllumination();
-                    diffuse.r += ( colour.r - diffuse.r ) * strength;
-                    diffuse.g += ( colour.g - diffuse.g ) * strength;
-                    diffuse.b += ( colour.b - diffuse.b ) * strength;
-                    ambient.r += ( colour.r - ambient.r ) * strength;
-                    ambient.g += ( colour.g - ambient.g ) * strength;
-                    ambient.b += ( colour.b - ambient.b ) * strength;
-                    emissive.r += colour.r * strength * 0.5f;
-                    emissive.g += colour.g * strength * 0.5f;
-                    emissive.b += colour.b * strength * 0.5f;
-                    pass->setDiffuse( diffuse );
-                    pass->setAmbient( ambient );
-                    pass->setSelfIllumination( emissive );
-                }
-                if ( dissolve > 0.0f )
-                {
-                    Ogre::ColourValue diffuse = pass->getDiffuse();
-                    diffuse.a *= 1.0f - dissolve;
-                    pass->setDiffuse( diffuse );
-                    pass->setSceneBlending( Ogre::SBT_TRANSPARENT_ALPHA );
-                    pass->setDepthWriteEnabled( false );
-                }
-            }
-        }
+        for ( size_t i=0; i<record.queueGroups.size(); ++i )
+            if ( IsEntityOf( *record.target, record.queueGroups[ i ].entity ) )
+                record.queueGroups[ i ].entity->setRenderQueueGroup( record.queueGroups[ i ].queueGroup );
+        record.queueGroups.clear();
     }
 
-    /** The clone of a material for a state, made on first use; an empty pointer when the original is not there */
-    Ogre::MaterialPtr GetClone( const Ogre::String& name, const Ogre::String& group, UInt32 key )
+    /** The clone of a material for a state, made on first use; false when the original is not there */
+    bool GetClone( const CEffectLine::CMaterial& original, UInt32 key, CEffectLine::CMaterial& clone )
     {GUCEF_TRACE;
 
-        Ogre::MaterialManager& manager = Ogre::MaterialManager::getSingleton();
-        const Ogre::String cloneName = ( prefix + name.c_str() + "#" + KeyToText( key ) ).STL_String();
+        clone.SetName( prefix + original.GetName() + "#" + CORE::UInt32ToString( key ) );
         try
         {
-            TCloneMap::const_iterator known = clones.find( cloneName );
+            TCloneMap::iterator known = clones.find( clone.GetName() );
             if ( known != clones.end() )
             {
-                Ogre::MaterialPtr existing = manager.getByName( cloneName, (*known).second );
-                if ( existing )
-                    return existing;
-                clones.erase( cloneName );
+                clone = (*known).second;
+                if ( CEffectLine::HasMaterial( clone ) )
+                    return true;
+                clones.erase( known );
             }
 
-            Ogre::MaterialPtr original = manager.getByName( name, group );
-            if ( !original )
-                return Ogre::MaterialPtr();
-            Ogre::MaterialPtr clone = original->clone( cloneName, group );
-
-            // the techniques of other schemes (the shader generator's) were made for the original: the resolver makes them for the clone
-            for ( int t=(int) clone->getNumTechniques() - 1; t>=0; --t )
-                if ( clone->getTechnique( (unsigned short) t )->getSchemeName() != Ogre::MaterialManager::DEFAULT_SCHEME_NAME )
-                    clone->removeTechnique( (unsigned short) t );
-
-            Tint( *clone, key );
-            clone->load();
-            clones[ cloneName ] = group;
-            return clone;
+            const Float32 steps = (Float32) CEffectPlayer::TintSteps;
+            CEffectLine::CTint tint;
+            tint.SetColour( Ogre::ColourValue( (Float32) ( key & 0xFF ) / 255.0f, (Float32) ( ( key >> 8 ) & 0xFF ) / 255.0f, (Float32) ( ( key >> 16 ) & 0xFF ) / 255.0f ) );
+            tint.SetStrength( (Float32) ( ( key >> 24 ) & 0xF ) / steps );
+            tint.SetDissolve( GetDissolveSteps( key ) / steps );
+            if ( !CEffectLine::MakeTintedClone( original, tint, clone ) )
+                return false;
+            clones[ clone.GetName() ] = clone;
+            return true;
         }
         catch ( const Ogre::Exception& e )
         {
-            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "EffectTintManager: The tint of the material \"" << name << "\" cannot be made: " << e.getDescription() );
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "EffectTintManager: The tint of the material \"" << original.GetName() << "\" cannot be made: " << e.getDescription() );
         }
-        return Ogre::MaterialPtr();
+        return false;
+    }
+
+    static Float32 GetDissolveSteps( UInt32 key )
+    {GUCEF_TRACE;
+
+        return (Float32) ( ( key >> 28 ) & 0xF );
+    }
+
+    static SQueueGroup MoveToBlended( TEffectEntity& entity )
+    {GUCEF_TRACE;
+
+        SQueueGroup moved;
+        moved.entity = &entity;
+        moved.queueGroup = (UInt8) entity.getRenderQueueGroup();
+        entity.setRenderQueueGroup( CEffectLine::GetBlendedQueueGroup( moved.queueGroup ) );
+        return moved;
     }
 
     void ApplyState( STargetRecord& record, UInt32 key )
@@ -310,14 +282,17 @@ struct CEffectTintManager::SImpl
                 record.originals.erase( record.originals.begin() + i );
         }
 
+        RestoreQueueGroups( record );
         for ( size_t e=0; e<target.description.entities.size(); ++e )
         {
-            Ogre::Entity* entity = target.description.entities[ e ];
+            TEffectEntity* entity = target.description.entities[ e ];
             if ( GUCEF_NULL == entity )
                 continue;
-            for ( UInt32 s=0; s<entity->getNumSubEntities(); ++s )
+            if ( GetDissolveSteps( key ) > 0.0f )
+                record.queueGroups.push_back( MoveToBlended( *entity ) );
+            for ( UInt32 s=0; s<CEffectLine::GetSubEntityCount( *entity ); ++s )
             {
-                Ogre::SubEntity* sub = entity->getSubEntity( s );
+                TEffectSubEntity* sub = CEffectLine::GetSubEntity( *entity, s );
                 size_t found = record.originals.size();
                 for ( size_t o=0; o<record.originals.size(); ++o )
                     if ( record.originals[ o ].entity == entity && record.originals[ o ].subEntity == s )
@@ -330,14 +305,12 @@ struct CEffectTintManager::SImpl
                     SOriginal original;
                     original.entity = entity;
                     original.subEntity = s;
-                    original.name = sub->getMaterialName();
-                    original.group = sub->getMaterial() ? sub->getMaterial()->getGroup() : Ogre::ResourceGroupManager::AUTODETECT_RESOURCE_GROUP_NAME;
+                    CEffectLine::GetMaterial( *sub, original.material );
                     record.originals.push_back( original );
                 }
-                const SOriginal& original = record.originals[ found ];
-                Ogre::MaterialPtr clone = GetClone( original.name, original.group, key );
-                if ( clone )
-                    sub->setMaterial( clone );
+                CEffectLine::CMaterial clone;
+                if ( GetClone( record.originals[ found ].material, key, clone ) )
+                    CEffectLine::SetMaterial( *sub, clone );
             }
         }
         record.appliedKey = key;
@@ -346,20 +319,15 @@ struct CEffectTintManager::SImpl
     void DestroyClones( void )
     {GUCEF_TRACE;
 
-        if ( GUCEF_NULL != Ogre::MaterialManager::getSingletonPtr() )
+        for ( TCloneMap::const_iterator i = clones.begin(); i != clones.end(); ++i )
         {
-            TCloneMap::const_iterator i = clones.begin();
-            while ( i != clones.end() )
+            try
             {
-                try
-                {
-                    Ogre::MaterialManager::getSingleton().remove( (*i).first, (*i).second );
-                }
-                catch ( const Ogre::Exception& e )
-                {
-                    GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "EffectTintManager: A material clone cannot be destroyed: " << e.getDescription() );
-                }
-                ++i;
+                CEffectLine::DestroyClone( (*i).second );
+            }
+            catch ( const Ogre::Exception& e )
+            {
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "EffectTintManager: A material clone cannot be destroyed: " << e.getDescription() );
             }
         }
         clones.clear();
@@ -523,8 +491,9 @@ CEffectTintManager::Abandon( void )
 
 /**
  *  Colours the entities of the target of the effect: the layer refreshes its request every step and the manager
- *  resolves the winner per target. Only lit passes take the colour (materials that do not use lighting have no
- *  diffuse, ambient or emissive to move); a dissolve blends every pass away.
+ *  resolves the winner per target. In Ogre 1.x only lit passes take the colour (materials that do not use lighting have
+ *  no diffuse, ambient or emissive to move), in OgreNext the datablocks of HlmsPbs and HlmsUnlit; a dissolve blends every
+ *  material away.
  */
 class CEffectTintLayer : public CIEffectLayerInstance
 {
@@ -636,7 +605,7 @@ CreateTintLayer( const SFX::SEffectLayer& layer )
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace OGRE */
+}; /* namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE */
 }; /* namespace PLUGINGLUE */
 }; /* namespace GUCEF */
 

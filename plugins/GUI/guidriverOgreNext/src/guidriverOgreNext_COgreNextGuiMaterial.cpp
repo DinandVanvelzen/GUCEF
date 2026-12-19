@@ -796,6 +796,14 @@ COgreNextGuiMaterial::SetTexture( Ogre::TextureGpu* texture )
 {GUCEF_TRACE;
 
     m_texture = texture;
+    // a texture of the sRGB format is read in linear light: a target that takes the values of the display gets them encoded again
+    const bool encode = GUCEF_NULL != texture && Ogre::PixelFormatGpuUtils::isSRgb( texture->getPixelFormat() ) &&
+                        GUCEF_NULL != m_target && !Ogre::PixelFormatGpuUtils::isSRgb( m_target->getPixelFormat() );
+    if ( encode != ( 0.0f != m_translation[ 2 ] ) )
+    {
+        m_translation[ 2 ] = encode ? 1.0f : 0.0f;
+        m_parametersDirty = true;
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -826,6 +834,7 @@ COgreNextGuiMaterial::BeginDrawing( const COgreNextGuiDrawContext& drawContext )
     m_transform = Ogre::Matrix4::IDENTITY;
     m_translation[ 0 ] = 0.0f;
     m_translation[ 1 ] = 0.0f;
+    m_translation[ 2 ] = 0.0f;
 
     // the scissor of the pass is the viewport, the whole target
     m_scissor[ 0 ] = 0;
@@ -1124,7 +1133,7 @@ COgreNextGuiMaterial::Render( Ogre::VertexArrayObject* vao, UInt32 indexStart, U
     {
         m_vertexParams->setNamedConstant( "projection", m_projection );
         m_vertexParams->setNamedConstant( "transform", m_transform );
-        m_vertexParams->setNamedConstant( "translation", Ogre::Vector4( m_translation[ 0 ], m_translation[ 1 ], 0.0f, 0.0f ) );
+        m_vertexParams->setNamedConstant( "translation", Ogre::Vector4( m_translation[ 0 ], m_translation[ 1 ], m_translation[ 2 ], 0.0f ) );
         m_renderSystem->bindGpuProgramParameters( Ogre::GPT_VERTEX_PROGRAM, m_vertexParams, Ogre::GPV_ALL );
         m_parametersDirty = false;
     }

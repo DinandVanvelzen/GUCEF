@@ -76,7 +76,7 @@ const char* const IntegrateTransmittanceMaterialName = "GucefScreenSpace/FogInte
 const char* const CompositeMaterialName = "GucefScreenSpace/FogComposite";
 
 void
-AtlasLayout( const CVolumetricFogSettings& settings, UInt32& slicesPerRow, UInt32& rows )
+AtlasLayout( const MATERIAL::CVolumetricFogSettings& settings, UInt32& slicesPerRow, UInt32& rows )
 {GUCEF_TRACE;
 
     slicesPerRow = (UInt32) ceil( sqrt( (Float64) settings.gridDepth ) );
@@ -150,7 +150,7 @@ CVolumetricFogCompositor::GetAtlasLayout( UInt32& slicesPerRow, UInt32& rows, UI
 /*-------------------------------------------------------------------------*/
 
 bool
-CVolumetricFogCompositor::Create( Ogre::Viewport* viewport, const CVolumetricFogSettings& settings, CScreenSpaceCompositor* depthSource,
+CVolumetricFogCompositor::Create( Ogre::Viewport* viewport, const MATERIAL::CVolumetricFogSettings& settings, CScreenSpaceCompositor* depthSource,
                                   const CORE::CString& beforeCompositor, CORE::CString& problem )
 {GUCEF_TRACE;
 
@@ -320,7 +320,7 @@ CVolumetricFogCompositor::IsCreated( void ) const
 /*-------------------------------------------------------------------------*/
 
 bool
-CVolumetricFogCompositor::SetSettings( const CVolumetricFogSettings& settings, CORE::CString& problem )
+CVolumetricFogCompositor::SetSettings( const MATERIAL::CVolumetricFogSettings& settings, CORE::CString& problem )
 {GUCEF_TRACE;
 
     if ( !settings.Validate( problem ) )
@@ -334,7 +334,7 @@ CVolumetricFogCompositor::SetSettings( const CVolumetricFogSettings& settings, C
         Ogre::Viewport* viewport = m_viewport;
         CScreenSpaceCompositor* depthSource = m_depthSource;
         const CORE::CString before = m_before;
-        const CVolumetricFogSettings kept = m_settings;
+        const MATERIAL::CVolumetricFogSettings kept = m_settings;
         const bool enabled = m_isEnabled;
         Destroy();
         if ( !Create( viewport, kept, depthSource, before, problem ) )
@@ -347,7 +347,7 @@ CVolumetricFogCompositor::SetSettings( const CVolumetricFogSettings& settings, C
 
 /*-------------------------------------------------------------------------*/
 
-const CVolumetricFogSettings&
+const MATERIAL::CVolumetricFogSettings&
 CVolumetricFogCompositor::GetSettings( void ) const
 {GUCEF_TRACE;
 
@@ -443,7 +443,7 @@ CVolumetricFogCompositor::notifyMaterialRender( Ogre::uint32 passId, Ogre::Mater
         CScreenSpaceCompositor::SetViewParameters( parameters, m_viewport );
         UInt32 slicesPerRow = 0, rows = 0;
         AtlasLayout( m_settings, slicesPerRow, rows );
-        const CVolumetricFogSettings& s = m_settings;
+        const MATERIAL::CVolumetricFogSettings& s = m_settings;
         parameters->setNamedConstant( "fogGrid", Ogre::Vector4( (Ogre::Real) s.gridWidth, (Ogre::Real) s.gridHeight, (Ogre::Real) s.gridDepth, (Ogre::Real) slicesPerRow ) );
         parameters->setNamedConstant( "fogRange", Ogre::Vector4( s.start, s.range, (Ogre::Real) s.gridDepth, 0.0f ) );
         parameters->setNamedConstant( "fogScatter", Ogre::Vector4( s.scattering[ 0 ], s.scattering[ 1 ], s.scattering[ 2 ], s.anisotropy ) );

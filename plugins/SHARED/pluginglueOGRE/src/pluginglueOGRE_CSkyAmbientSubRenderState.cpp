@@ -22,8 +22,6 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#include <math.h>
-
 #include "OgrePass.h"
 #include "OgreShaderFFPRenderState.h"
 #include "OgreShaderProgramSet.h"
@@ -94,16 +92,6 @@ FindConstantIndex( const Ogre::GpuSharedParameters& parameters, const Ogre::Stri
     return true;
 }
 
-/*-------------------------------------------------------------------------*/
-
-/** The irradiance divided by pi of the harmonics for the unit direction ( x, y, z ) */
-void
-Irradiance( const MATH::CSphericalHarmonicsL2& radiance, Float32 x, Float32 y, Float32 z, Float32 ( &rgb )[ 3 ] )
-{GUCEF_TRACE;
-
-    radiance.EvaluateIrradiance( x, y, z, rgb );
-}
-
 }
 
 /*-------------------------------------------------------------------------//
@@ -166,43 +154,7 @@ void
 CSkyAmbientSubRenderState::GetIrradiancePolynomial( const MATH::CSphericalHarmonicsL2& radiance, Float32 constants[ 7 ][ 4 ] )
 {GUCEF_TRACE;
 
-    // E( n ) = A + B . n + Cxy x y + Cyz y z + Czz z z + Czx z x + D ( x x - y y ) on the unit sphere (z z stands in for
-    // x x + y y + z z - 1 being 0): the axes give B ( odd part ), A + D, A - D, A + Czz ( even part ); the diagonals of
-    // the coordinate planes give the mixed terms, ( E( s, s ) + E( -s, -s ) - E( s, -s ) - E( -s, s ) ) / 2 with s = 1 / sqrt 2
-    const Float32 s = sqrtf( 0.5f );
-    Float32 px[ 3 ], nx[ 3 ], py[ 3 ], ny[ 3 ], pz[ 3 ], nz[ 3 ];
-    Irradiance( radiance, 1.0f, 0.0f, 0.0f, px );
-    Irradiance( radiance, -1.0f, 0.0f, 0.0f, nx );
-    Irradiance( radiance, 0.0f, 1.0f, 0.0f, py );
-    Irradiance( radiance, 0.0f, -1.0f, 0.0f, ny );
-    Irradiance( radiance, 0.0f, 0.0f, 1.0f, pz );
-    Irradiance( radiance, 0.0f, 0.0f, -1.0f, nz );
-    Float32 xy[ 4 ][ 3 ], yz[ 4 ][ 3 ], zx[ 4 ][ 3 ];
-    const Float32 signs[ 4 ][ 2 ] = { { 1.0f, 1.0f }, { -1.0f, -1.0f }, { 1.0f, -1.0f }, { -1.0f, 1.0f } };
-    for ( UInt32 i=0; i<4; ++i )
-    {
-        Irradiance( radiance, signs[ i ][ 0 ] * s, signs[ i ][ 1 ] * s, 0.0f, xy[ i ] );
-        Irradiance( radiance, 0.0f, signs[ i ][ 0 ] * s, signs[ i ][ 1 ] * s, yz[ i ] );
-        Irradiance( radiance, signs[ i ][ 1 ] * s, 0.0f, signs[ i ][ 0 ] * s, zx[ i ] );
-    }
-    for ( UInt32 c=0; c<3; ++c )
-    {
-        const Float32 evenX = 0.5f * ( px[ c ] + nx[ c ] );
-        const Float32 evenY = 0.5f * ( py[ c ] + ny[ c ] );
-        const Float32 evenZ = 0.5f * ( pz[ c ] + nz[ c ] );
-        const Float32 a = 0.5f * ( evenX + evenY );
-        const Float32 d = 0.5f * ( evenX - evenY );
-        constants[ c ][ 0 ] = 0.5f * ( px[ c ] - nx[ c ] );
-        constants[ c ][ 1 ] = 0.5f * ( py[ c ] - ny[ c ] );
-        constants[ c ][ 2 ] = 0.5f * ( pz[ c ] - nz[ c ] );
-        constants[ c ][ 3 ] = a;
-        constants[ 3 + c ][ 0 ] = 0.5f * ( xy[ 0 ][ c ] + xy[ 1 ][ c ] - xy[ 2 ][ c ] - xy[ 3 ][ c ] );
-        constants[ 3 + c ][ 1 ] = 0.5f * ( yz[ 0 ][ c ] + yz[ 1 ][ c ] - yz[ 2 ][ c ] - yz[ 3 ][ c ] );
-        constants[ 3 + c ][ 2 ] = evenZ - a;
-        constants[ 3 + c ][ 3 ] = 0.5f * ( zx[ 0 ][ c ] + zx[ 1 ][ c ] - zx[ 2 ][ c ] - zx[ 3 ][ c ] );
-        constants[ 6 ][ c ] = d;
-    }
-    constants[ 6 ][ 3 ] = 0.0f;
+    radiance.GetIrradiancePolynomial( constants );
 }
 
 /*-------------------------------------------------------------------------*/

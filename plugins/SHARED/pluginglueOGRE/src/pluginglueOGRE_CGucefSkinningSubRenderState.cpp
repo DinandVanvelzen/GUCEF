@@ -148,6 +148,28 @@ EndsWith( const Ogre::String& text, const Ogre::String& suffix )
 
 /*-------------------------------------------------------------------------*/
 
+void
+CGucefSkinningSubRenderState::SetUpShadowCasterPass( const Ogre::Pass& source, Ogre::Pass& caster )
+{GUCEF_TRACE;
+
+    caster.setLightingEnabled( true );
+    caster.setAmbient( Ogre::ColourValue::White );
+    caster.setDiffuse( Ogre::ColourValue::Black );
+    caster.setSpecular( Ogre::ColourValue::Black );
+    caster.setSelfIllumination( Ogre::ColourValue::Black );
+    caster.setFog( true );
+    caster.setCullingMode( source.getCullingMode() );
+    caster.setAlphaRejectSettings( source.getAlphaRejectFunction(), source.getAlphaRejectValue() );
+    if ( Ogre::CMPF_ALWAYS_PASS != source.getAlphaRejectFunction() && source.getNumTextureUnitStates() > 0 )
+    {
+        Ogre::TextureUnitState* unit = caster.createTextureUnitState();
+        (*unit) = (*source.getTextureUnitState( 0 ));
+        unit->setColourOperationEx( Ogre::LBX_SOURCE2, Ogre::LBS_TEXTURE, Ogre::LBS_CURRENT );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
 Ogre::MaterialPtr
 CGucefSkinningSubRenderState::EnsureShadowCaster( Ogre::Material& material, CORE::CString& problem )
 {GUCEF_TRACE;
@@ -194,12 +216,7 @@ CGucefSkinningSubRenderState::EnsureShadowCaster( Ogre::Material& material, CORE
 
     caster = materials.create( casterName, material.getGroup() );
     Ogre::Pass* pass = caster->getTechnique( (unsigned short) 0 )->getPass( (unsigned short) 0 );
-    pass->setLightingEnabled( false );
-    const Ogre::Pass* sourcePass = material.getTechnique( (unsigned short) 0 )->getPass( skinningPass );
-    pass->setAlphaRejectSettings( sourcePass->getAlphaRejectFunction(), sourcePass->getAlphaRejectValue() );
-    pass->setCullingMode( sourcePass->getCullingMode() );
-    if ( Ogre::CMPF_ALWAYS_PASS != sourcePass->getAlphaRejectFunction() && sourcePass->getNumTextureUnitStates() > 0 )
-        (*pass->createTextureUnitState()) = (*sourcePass->getTextureUnitState( 0 ));
+    SetUpShadowCasterPass( *material.getTechnique( (unsigned short) 0 )->getPass( skinningPass ), *pass );
     caster->load();
     if ( !generator->createShaderBasedTechnique( *caster, Ogre::MaterialManager::DEFAULT_SCHEME_NAME, Ogre::MSN_SHADERGEN ) )
     {

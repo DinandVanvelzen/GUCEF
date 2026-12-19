@@ -30,10 +30,10 @@
 #define GUCEF_CORE_CSTRING_H
 #endif /* GUCEF_CORE_CSTRING_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CSCENELOOKDEFINITION_H
-#include "pluginglueOGRE_CSceneLookDefinition.h"
-#define GUCEF_PLUGINGLUE_OGRE_CSCENELOOKDEFINITION_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CSCENELOOKDEFINITION_H ? */
+#ifndef GUCEF_MATERIAL_CSCENELOOKDEFINITION_H
+#include "gucefMATERIAL_CSceneLookDefinition.h"
+#define GUCEF_MATERIAL_CSCENELOOKDEFINITION_H
+#endif /* GUCEF_MATERIAL_CSCENELOOKDEFINITION_H ? */
 
 #ifndef GUCEF_PLUGINGLUE_OGRE_CFULLSCREENTRIANGLE_H
 #include "pluginglueOGRE_CFullscreenTriangle.h"
@@ -89,9 +89,9 @@ namespace OGRE {
  *  shader is "GucefAtmosphere_ps.glsl" with "GucefAtmosphereCommon.glsl" (the parameterisations of the tables) in the data
  *  of the module. The shaders work in kilometres; the parameters of the sky are SI units (metres, per metre).
  *
- *  The atmosphere is that of CAtmosphereModel, whose CPU integrals are the reference of the tables: the transmittance
- *  table holds CAtmosphereModel::Transmittance(), the multiple scattering table CAtmosphereModel::MultipleScattering(), the
- *  sky view table CAtmosphereModel::SkyLuminance() and the aerial perspective SkyLuminance() up to the slice distance.
+ *  The atmosphere is that of MATERIAL::CAtmosphereModel, whose CPU integrals are the reference of the tables: the transmittance
+ *  table holds MATERIAL::CAtmosphereModel::Transmittance(), the multiple scattering table MATERIAL::CAtmosphereModel::MultipleScattering(), the
+ *  sky view table MATERIAL::CAtmosphereModel::SkyLuminance() and the aerial perspective SkyLuminance() up to the slice distance.
  */
 class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CAtmosphereLuts
 {
@@ -122,7 +122,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CAtmosphereLuts
     bool Create( Ogre::SceneManager* sceneManager, const CORE::CString& resourceGroup, CORE::CString& problem );
 
     /** Sets the atmosphere; the transmittance and multiple scattering are made again on the next Update() */
-    bool SetAtmosphere( const CSceneLookDefinition::SSky& sky, CORE::CString& problem );
+    bool SetAtmosphere( const MATERIAL::CSceneLookDefinition::SSky& sky, CORE::CString& problem );
 
     /**
      *  Makes the textures that are out of date: the sky view for the sun direction (unit vector towards the sun, up is +Y)
@@ -148,7 +148,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CAtmosphereLuts
     const Ogre::TexturePtr& GetAerialPerspectiveAtlas( void ) const;
 
     /** The atmosphere of the last SetAtmosphere() */
-    const CSceneLookDefinition::SSky& GetAtmosphere( void ) const;
+    const MATERIAL::CSceneLookDefinition::SSky& GetAtmosphere( void ) const;
 
     /** The camera altitude in metres and the aerial perspective distance in metres of the last Update() */
     Float32 GetCameraAltitude( void ) const;
@@ -173,7 +173,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CAtmosphereLuts
 
     Ogre::SceneManager* m_sceneManager;
     CORE::CString m_resourceGroup;
-    CSceneLookDefinition::SSky m_sky;
+    MATERIAL::CSceneLookDefinition::SSky m_sky;
     Ogre::TexturePtr m_transmittance;
     Ogre::TexturePtr m_multiScattering;
     Ogre::TexturePtr m_skyView;

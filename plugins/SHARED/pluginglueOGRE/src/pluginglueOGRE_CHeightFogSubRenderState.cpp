@@ -185,15 +185,15 @@ CHeightFogSubRenderState::GetSharedParameters( void )
 /*-------------------------------------------------------------------------*/
 
 bool
-CHeightFogSubRenderState::SetSharedFog( const CSceneLookDefinition::SFog& fog )
+CHeightFogSubRenderState::SetSharedFog( const MATERIAL::CSceneLookDefinition::SFog& fog )
 {GUCEF_TRACE;
 
     Float32 mode = 0.0f;
     switch ( fog.mode )
     {
-        case CSceneLookDefinition::FOGMODE_EXP: mode = 1.0f; break;
-        case CSceneLookDefinition::FOGMODE_EXP2: mode = 2.0f; break;
-        case CSceneLookDefinition::FOGMODE_LINEAR: mode = 3.0f; break;
+        case MATERIAL::CSceneLookDefinition::FOGMODE_EXP: mode = 1.0f; break;
+        case MATERIAL::CSceneLookDefinition::FOGMODE_EXP2: mode = 2.0f; break;
+        case MATERIAL::CSceneLookDefinition::FOGMODE_LINEAR: mode = 3.0f; break;
         default: mode = 0.0f; break;
     }
     return SetConstant( CONSTANT_FOG0, fog.density, fog.heightFalloff, fog.height, mode ) &&

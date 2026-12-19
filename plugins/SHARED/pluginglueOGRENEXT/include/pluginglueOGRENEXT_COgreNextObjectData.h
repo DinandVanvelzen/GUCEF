@@ -1,0 +1,139 @@
+/*
+ *  pluginglueOGRENEXT: Support library of the OgreNext plugin set: OgreNext Root setup, log, plugin loading
+ *
+ *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
+ *
+ *  Licensed under the Apache License, Version 2.0 (the "License");
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *    http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+
+#ifndef GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTOBJECTDATA_H
+#define GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTOBJECTDATA_H
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      INCLUDES                                                           //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+#ifndef GUCEF_CORE_ETYPES_H
+#include "gucefCORE_ETypes.h"
+#define GUCEF_CORE_ETYPES_H
+#endif /* GUCEF_CORE_ETYPES_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRENEXT_MACROS_H
+#include "pluginglueOGRENEXT_macros.h"
+#define GUCEF_PLUGINGLUE_OGRENEXT_MACROS_H
+#endif /* GUCEF_PLUGINGLUE_OGRENEXT_MACROS_H ? */
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      NAMESPACE                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+namespace GUCEF {
+namespace PLUGINGLUE {
+namespace OGRENEXT {
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      CLASSES                                                            //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+/**
+ *  What the shaders of GUCEF know of one drawn object besides its transform and its material: seven float4 values in the object data
+ *  buffer. The shaders read them with GucefObjectData0 to GucefObjectData6 of the piece file GucefObjectData_piece_all.any.
+ *
+ *      0: the scale (xy) and the bias (zw) of the lightmap UVs
+ *      1: the lightmap slice or -1, the probe record, the offset of the graph parameters of the object, flags
+ *      2: the distances where the object starts to fade and where it is gone, a random value from 0 to 1, the fade factor
+ *      3: four values for the materials of the application
+ *      4: the scale (xy) and the bias (zw) of the UVs of the shadow mask
+ *      5: the slice of the lightmap direction or -1, the slice of the shadow mask or -1, the UV set of both, the channels of the mask as bits
+ *      6: the distance from which on the object is drawn, 0 for all; the rest is not used
+ */
+class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextObjectData
+{
+    public:
+
+    static const UInt32 VectorCount = 7;    /**< float4 values of a record */
+
+    /** The flags that the shaders of GUCEF read; a material graph can have others */
+    enum EFlags
+    {
+        FLAG_NO_DECALS = 1,         /**< decals with settings or without leave the object out, when one of the scene has settings */
+        FLAG_DECAL_LAYER = 256      /**< the first of 8 layers of COgreNextDecals; an object without any has all decals */
+    };
+
+    /** No lightmap, no probe record, no parameters, no fading */
+    COgreNextObjectData( void );
+
+    void SetLightmap( Float32 scaleU, Float32 scaleV, Float32 biasU, Float32 biasV, UInt32 slice );
+
+    /** The slice of the dominant direction of the lightmap, -1 for none */
+    void SetLightmapDirection( Int32 slice );
+
+    /** The place of the object in the shadow masks. Bit n of 'channels' is there when the channel n has a light */
+    void SetShadowMask( Float32 scaleU, Float32 scaleV, Float32 biasU, Float32 biasV, UInt32 slice, UInt32 channels );
+
+    /** The UV set of the mesh for the lightmap and the shadow mask, 0 at first */
+    void SetBakedUvSet( UInt32 uvSet );
+
+    void SetProbeRecord( UInt32 record );
+
+    void SetParameterOffset( UInt32 offset );
+
+    /** The offset of the graph parameters of the object in the parameter buffer, 0 for those of the material */
+    UInt32 GetParameterOffset( void ) const;
+
+    void SetFlags( UInt32 flags );
+
+    UInt32 GetFlags( void ) const;
+
+    void SetFadeRange( Float32 start, Float32 end );
+
+    /** The pixels of the object nearer to the camera than this are left out (COgreNextDistanceFade), 0 for none */
+    void SetNearDistance( Float32 distance );
+
+    void SetRandom( Float32 random );
+
+    void SetFade( Float32 fade );
+
+    void SetUserValue( UInt32 index, Float32 value );
+
+    Float32 GetUserValue( UInt32 index ) const;
+
+    /** The record as the buffer has it: 4 * VectorCount floats */
+    const Float32* GetValues( void ) const;
+
+    void SetValues( const Float32* values );
+
+    private:
+
+    Float32 m_values[ 4 * VectorCount ];
+};
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      NAMESPACE                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+}; /* namespace OGRENEXT */
+}; /* namespace PLUGINGLUE */
+}; /* namespace GUCEF */
+
+/*-------------------------------------------------------------------------*/
+
+#endif /* GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTOBJECTDATA_H ? */

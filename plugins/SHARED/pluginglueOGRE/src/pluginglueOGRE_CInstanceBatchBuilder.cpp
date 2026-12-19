@@ -77,6 +77,11 @@
 #define GUCEF_PLUGINGLUE_OGRE_CINSTANCEDCELLRENDERABLE_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CINSTANCEDCELLRENDERABLE_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_CVERTEXCOLOURSUBRENDERSTATE_H
+#include "pluginglueOGRE_CVertexColourSubRenderState.h"
+#define GUCEF_PLUGINGLUE_OGRE_CVERTEXCOLOURSUBRENDERSTATE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CVERTEXCOLOURSUBRENDERSTATE_H ? */
+
 #ifndef GUCEF_PLUGINGLUE_OGRE_CTRANSFORMSUBRENDERSTATE_H
 #include "pluginglueOGRE_CTransformSubRenderState.h"
 #define GUCEF_PLUGINGLUE_OGRE_CTRANSFORMSUBRENDERSTATE_H
@@ -143,6 +148,76 @@ DestroyTree( Ogre::SceneManager& scene, Ogre::SceneNode* node )
 
 /*-------------------------------------------------------------------------*/
 
+/** Whether the entities have to be drawn one by one: a transparent material, a skeleton, or a level of detail that is a mesh of its own */
+bool
+NeedsEntities( const TEntityVector& entities, const SFX::CInstanceBatchFile::SBatch& batch, const CORE::CString& resourceGroup )
+{GUCEF_TRACE;
+
+    size_t slot = 0;
+    for ( size_t e=0; e<entities.size(); ++e )
+    {
+        if ( entities[ e ].mesh->hasSkeleton() || entities[ e ].mesh->hasManualLodLevel() )
+            return true;
+        for ( size_t s=0; s<entities[ e ].materialNames.size(); ++s, ++slot )
+        {
+            const bool isReplaced = slot < batch.materials.size() && !batch.materials[ slot ].IsNULLOrEmpty();
+            const Ogre::MaterialPtr material = isReplaced ? Ogre::MaterialManager::getSingleton().getByName( batch.materials[ slot ].STL_String(), resourceGroup.STL_String() ) :
+                                                            Ogre::MaterialManager::getSingleton().getByName( entities[ e ].materialNames[ s ], entities[ e ].materialGroups[ s ] );
+            if ( material && material->isTransparent() )
+                return true;
+        }
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** An entity per instance and entity of the mesh, on nodes below 'node', which is at the origin of the batch; the number of entities */
+UInt32
+PlaceEntities( Ogre::SceneManager& scene, Ogre::SceneNode& node, const TEntityVector& entities, const SFX::CInstanceBatchFile::SBatch& batch, const CORE::CString& resourceGroup,
+               GUCEF::vector< GUCEF::vector< Ogre::MaterialPtr > >& materials )
+{GUCEF_TRACE;
+
+    UInt32 placed = 0;
+    materials.clear();
+    materials.resize( entities.size() );
+    for ( UInt32 i=0; i<batch.GetInstanceCount(); ++i )
+    {
+        const Float32* t = &batch.transforms[ (size_t) i * SFX::CInstanceBatchFile::FloatsPerInstance ];
+        Ogre::SceneNode* place = node.createChildSceneNode( Ogre::Vector3( t[ 0 ], t[ 1 ], t[ 2 ] ), Ogre::Quaternion( t[ 6 ], t[ 3 ], t[ 4 ], t[ 5 ] ) );
+        place->setScale( t[ 7 ], t[ 8 ], t[ 9 ] );
+        size_t slot = 0;
+        for ( size_t e=0; e<entities.size(); ++e )
+        {
+            const Float32* r = entities[ e ].rows;
+            const Ogre::Affine3 inMesh( r[ 0 ], r[ 1 ], r[ 2 ], r[ 3 ], r[ 4 ], r[ 5 ], r[ 6 ], r[ 7 ], r[ 8 ], r[ 9 ], r[ 10 ], r[ 11 ] );
+            Ogre::Vector3 position, scale;
+            Ogre::Quaternion orientation;
+            inMesh.decomposition( position, scale, orientation );
+            Ogre::SceneNode* holder = place->createChildSceneNode( position, orientation );
+            holder->setScale( scale );
+            Ogre::Entity* entity = scene.createEntity( entities[ e ].mesh );
+            entity->setCastShadows( batch.castShadows );
+            entity->setRenderingDistance( batch.visibleTo );
+            for ( size_t s=0; s<entity->getNumSubEntities(); ++s, ++slot )
+            {
+                if ( slot < batch.materials.size() && !batch.materials[ slot ].IsNULLOrEmpty() )
+                    entity->getSubEntity( (unsigned int) s )->setMaterialName( batch.materials[ slot ].STL_String(), resourceGroup.STL_String() );
+                else
+                if ( s < entities[ e ].materialNames.size() )
+                    entity->getSubEntity( (unsigned int) s )->setMaterialName( entities[ e ].materialNames[ s ], entities[ e ].materialGroups[ s ] );
+                if ( 0 == i )
+                    materials[ e ].push_back( entity->getSubEntity( (unsigned int) s )->getMaterial() );
+            }
+            holder->attachObject( entity );
+            ++placed;
+        }
+    }
+    return placed;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 AddEntityOfMesh( const Ogre::MeshPtr& mesh, const Float32 rows[ 12 ], TEntityVector& entities )
 {GUCEF_TRACE;
@@ -152,6 +227,73 @@ AddEntityOfMesh( const Ogre::MeshPtr& mesh, const Float32 rows[ 12 ], TEntityVec
     for ( UInt32 i=0; i<12; ++i )
         entity.rows[ i ] = rows[ i ];
     entities.push_back( entity );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CollectEntities( Ogre::SceneManager& scene, const CORE::CString& resourceGroup, const CORE::CString& resource, TEntityVector& entities, CORE::CString& problem );
+
+/*-------------------------------------------------------------------------*/
+
+/** A bool of the user data of a node; false when it is not there */
+bool
+GetNodeFlag( const Ogre::SceneNode& node, const char* name )
+{GUCEF_TRACE;
+
+    const Ogre::Any& any = node.getUserObjectBindings().getUserAny( name );
+    const bool* value = any.has_value() ? Ogre::any_cast< bool >( &any ) : GUCEF_NULL;
+    return GUCEF_NULL != value && *value;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The entities that a node of a cooked scene has as a batch of objects of that scene ("instanceBatchStatic"); 'placement' is that of the node */
+bool
+AddEntitiesOfStaticBatch( Ogre::SceneManager& scene, const CORE::CString& resourceGroup, const Ogre::SceneNode& node, const Ogre::Affine3& placement, TEntityVector& entities, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    if ( !GetNodeFlag( node, "instanceBatchStatic" ) )
+        return true;
+    const Ogre::Any& fileAny = node.getUserObjectBindings().getUserAny( "instanceBatchFile" );
+    const Ogre::Any& indexAny = node.getUserObjectBindings().getUserAny( "instanceBatch" );
+    const Ogre::String* fileName = fileAny.has_value() ? Ogre::any_cast< Ogre::String >( &fileAny ) : GUCEF_NULL;
+    const int* index = indexAny.has_value() ? Ogre::any_cast< int >( &indexAny ) : GUCEF_NULL;
+    SFX::CInstanceBatchFile file;
+    if ( GUCEF_NULL == fileName || !CInstanceBatchBuilder::LoadBatchFile( resourceGroup, fileName->c_str(), file, problem ) )
+        return false;
+    const size_t batchIndex = GUCEF_NULL != index && *index > 0 ? (size_t) *index : 0;
+    if ( batchIndex >= file.batches.size() )
+    {
+        problem = "the file " + CORE::CString( fileName->c_str() ) + " has no batch " + CORE::UInt32ToString( (UInt32) batchIndex );
+        return false;
+    }
+    const SFX::CInstanceBatchFile::SBatch& batch = file.batches[ batchIndex ];
+    // the batches of the cooker name meshes: a file that names a scene here could name the scene it belongs to
+    TEntityVector shown;
+    if ( !batch.mesh.Lowercase().EndsWith( ".mesh" ) || !CollectEntities( scene, resourceGroup, batch.mesh, shown, problem ) )
+    {
+        if ( problem.IsNULLOrEmpty() )
+            problem = "the batch " + batch.name + " of a cooked scene does not name a mesh";
+        return false;
+    }
+    Float32 own[ 12 ];
+    for ( UInt32 r=0; r<3; ++r )
+        for ( UInt32 c=0; c<4; ++c )
+            own[ r * 4 + c ] = placement[ r ][ c ];
+    for ( UInt32 i=0; i<batch.GetInstanceCount(); ++i )
+    {
+        const Float32* t = &batch.transforms[ (size_t) i * SFX::CInstanceBatchFile::FloatsPerInstance ];
+        const Float32 position[ 3 ] = { (Float32) ( batch.origin[ 0 ] + t[ 0 ] ), (Float32) ( batch.origin[ 1 ] + t[ 1 ] ), (Float32) ( batch.origin[ 2 ] + t[ 2 ] ) };
+        Float32 inBatch[ 12 ];
+        CInstanceCellPartition::MakeRows( position, t + 3, t + 7, inBatch );
+        for ( size_t e=0; e<shown.size(); ++e )
+        {
+            entities.push_back( shown[ e ] );
+            CInstanceCellPartition::MultiplyRows( own, inBatch, entities.back().rows );
+        }
+    }
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -229,6 +371,11 @@ CollectEntities( Ogre::SceneManager& scene, const CORE::CString& resourceGroup, 
                     entities.back().materialNames.push_back( entity->getSubEntity( (unsigned int) s )->getMaterialName() );
                     entities.back().materialGroups.push_back( entity->getSubEntity( (unsigned int) s )->getMaterial()->getGroup() );
                 }
+            }
+            if ( !AddEntitiesOfStaticBatch( scene, resourceGroup, *node, toScene * node->_getFullTransform(), entities, problem ) )
+            {
+                DestroyTree( scene, hidden );
+                return false;
             }
             const Ogre::Node::ChildNodeMap children = node->getChildren();
             for ( Ogre::Node::ChildNodeMap::const_iterator c = children.begin(); c != children.end(); ++c )
@@ -370,9 +517,46 @@ AddCasterSkinning( Ogre::RTShader::ShaderGenerator& generator, const Ogre::Mater
 
 /*-------------------------------------------------------------------------*/
 
+/** A mask whose opacity takes part in the vertex colours (CVertexColourSubRenderState) casts its shadow with that opacity too */
+void
+AddCasterVertexOpacity( Ogre::RTShader::ShaderGenerator& generator, const Ogre::Material& source, Ogre::Material& caster )
+{GUCEF_TRACE;
+
+    const Ogre::String& type = CVertexColourSubRenderState::GetTypeName();
+    try
+    {
+        const Ogre::RTShader::RenderState* sourceState = generator.getRenderState( Ogre::RTShader::ShaderGenerator::DEFAULT_SCHEME_NAME, source, 0 );
+        if ( GUCEF_NULL == sourceState || GUCEF_NULL == sourceState->getSubRenderState( type ) )
+            return;
+    }
+    catch ( const Ogre::Exception& )
+    {
+        // the source has no render state for the scheme
+        return;
+    }
+    Ogre::RTShader::RenderState* casterState = generator.getRenderState( Ogre::RTShader::ShaderGenerator::DEFAULT_SCHEME_NAME, caster, 0 );
+    if ( GUCEF_NULL == casterState )
+        return;
+    // the states of the source pass may have been copied to the caster already
+    const Ogre::RTShader::SubRenderStateList& states = casterState->getSubRenderStates();
+    for ( size_t i=0; i<states.size(); ++i )
+    {
+        if ( states[ i ]->getType() == type )
+        {
+            static_cast< CVertexColourSubRenderState* >( states[ i ] )->SetAlphaOnly( true );
+            return;
+        }
+    }
+    CVertexColourSubRenderState* opacity = static_cast< CVertexColourSubRenderState* >( generator.createSubRenderState( type ) );
+    opacity->SetAlphaOnly( true );
+    casterState->addTemplateSubRenderState( opacity );
+}
+
+/*-------------------------------------------------------------------------*/
+
 /**
- *  The shadow caster material of an instanced material: one pass with the instanced transform, no lighting, and the alpha
- *  rejection, culling and first texture of the first pass of 'source' (so alpha tested leaves cast their shape)
+ *  The shadow caster material of an instanced material: one pass by CGucefSkinningSubRenderState::SetUpShadowCasterPass() with the
+ *  instanced transform, from the shadow caster that the first technique of 'source' names, else from its first pass
  */
 Ogre::MaterialPtr
 MakeShadowCaster( Ogre::RTShader::ShaderGenerator& generator, const Ogre::Material& source, const Ogre::String& name, const Ogre::String& group,
@@ -385,18 +569,16 @@ MakeShadowCaster( Ogre::RTShader::ShaderGenerator& generator, const Ogre::Materi
         return caster;
     caster = materials.create( name, group );
     Ogre::Pass* pass = caster->getTechnique( 0 )->getPass( 0 );
-    pass->setLightingEnabled( false );
-    const Ogre::Technique* sourceTechnique = source.getNumTechniques() > 0 ? source.getTechnique( 0 ) : GUCEF_NULL;
-    const Ogre::Pass* sourcePass = GUCEF_NULL != sourceTechnique && sourceTechnique->getNumPasses() > 0 ? sourceTechnique->getPass( 0 ) : GUCEF_NULL;
-    if ( GUCEF_NULL != sourcePass )
-    {
-        pass->setAlphaRejectSettings( sourcePass->getAlphaRejectFunction(), sourcePass->getAlphaRejectValue() );
-        pass->setCullingMode( sourcePass->getCullingMode() );
-        if ( Ogre::CMPF_ALWAYS_PASS != sourcePass->getAlphaRejectFunction() && sourcePass->getNumTextureUnitStates() > 0 )
-            (*pass->createTextureUnitState()) = (*sourcePass->getTextureUnitState( 0 ));
-    }
+    Ogre::MaterialPtr ownCaster;
+    if ( source.getNumTechniques() > 0 )
+        ownCaster = source.getTechnique( 0 )->getShadowCasterMaterial();
+    const Ogre::Material& shape = ownCaster ? *ownCaster : source;
+    const Ogre::Technique* shapeTechnique = shape.getNumTechniques() > 0 ? shape.getTechnique( 0 ) : GUCEF_NULL;
+    const Ogre::Pass* shapePass = GUCEF_NULL != shapeTechnique && shapeTechnique->getNumPasses() > 0 ? shapeTechnique->getPass( 0 ) : GUCEF_NULL;
+    CGucefSkinningSubRenderState::SetUpShadowCasterPass( GUCEF_NULL != shapePass ? *shapePass : *pass, *pass );
     caster->load();
-    AddInstancedTransform( generator, *caster, &source, texCoord, isDithered );
+    AddInstancedTransform( generator, *caster, &shape, texCoord, isDithered );
+    AddCasterVertexOpacity( generator, shape, *caster );
     AddCasterSkinning( generator, source, *caster );
     return caster;
 }
@@ -473,6 +655,8 @@ CInstanceBatchBuilder::CInstanceBatchBuilder( void )
     , m_freeBatchSlots()
     , m_materialNames()
     , m_lodDitherBand( 0.0f )
+    , m_isInstancingWanted( true )
+    , m_placedEntityCount( 0 )
     , m_batchCount( 0 )
     , m_instanceCount( 0 )
     , m_objectCount( 0 )
@@ -511,8 +695,8 @@ CInstanceBatchBuilder::GetCellSize( void ) const
 /*-------------------------------------------------------------------------*/
 
 bool
-CInstanceBatchBuilder::Build( Ogre::SceneManager& scene, Ogre::SceneNode& parent, const CInstanceBatchFile::SBatch& batch,
-                              const CORE::CString& resourceGroup, CORE::CString& problem )
+CInstanceBatchBuilder::Build( Ogre::SceneManager& scene, Ogre::SceneNode& parent, const SFX::CInstanceBatchFile::SBatch& batch,
+                              const CORE::CString& resourceGroup, CORE::CString& problem, bool canUseEntities )
 {GUCEF_TRACE;
 
     const UInt32 instanceCount = batch.GetInstanceCount();
@@ -531,6 +715,29 @@ CInstanceBatchBuilder::Build( Ogre::SceneManager& scene, Ogre::SceneNode& parent
         TEntityVector entities;
         if ( !CollectEntities( scene, resourceGroup, batch.mesh, entities, problem ) )
             return false;
+
+        if ( canUseEntities )
+        {
+            const Ogre::RenderSystem* renderSystem = Ogre::Root::getSingleton().getRenderSystem();
+            if ( !m_isInstancingWanted || GUCEF_NULL == renderSystem || !renderSystem->getCapabilities()->hasCapability( Ogre::RSC_VERTEX_BUFFER_INSTANCE_DATA ) ||
+                 NeedsEntities( entities, batch, resourceGroup ) )
+            {
+                SBuiltBatch placed;
+                SCell made;
+                made.hasEntities = true;
+                made.node = parent.createChildSceneNode( Ogre::Vector3( (Ogre::Real) batch.origin[ 0 ], (Ogre::Real) batch.origin[ 1 ], (Ogre::Real) batch.origin[ 2 ] ) );
+                made.batch = NoBatch;
+                m_cells.push_back( made );
+                m_placedEntityCount += PlaceEntities( scene, *made.node, entities, batch, resourceGroup, placed.materials );
+                for ( size_t e=0; e<entities.size(); ++e )
+                {
+                    placed.meshes.push_back( entities[ e ].mesh );
+                    placed.rows.insert( placed.rows.end(), entities[ e ].rows, entities[ e ].rows + 12 );
+                }
+                m_cells.back().batch = AddBuiltBatch( placed, parent, batch );
+                return true;
+            }
+        }
 
         // the materials of every entity, with the batch replacing them per slot
         GUCEF::vector< CInstancedCellRenderable::TMaterialVector > materialsOfEntity( entities.size() );
@@ -581,8 +788,7 @@ CInstanceBatchBuilder::Build( Ogre::SceneManager& scene, Ogre::SceneNode& parent
             }
         }
 
-        const bool reusesSlot = !m_freeBatchSlots.empty();
-        const UInt32 batchIndex = reusesSlot ? m_freeBatchSlots.back() : (UInt32) m_builtBatches.size();
+        const UInt32 batchIndex = !m_freeBatchSlots.empty() ? m_freeBatchSlots.back() : (UInt32) m_builtBatches.size();
         CInstanceCellPartition::TCellMap cells;
         CInstanceCellPartition::SortIntoCells( batch, m_cellSize, cells );
         GUCEF::vector< Float32 > rows;
@@ -596,13 +802,14 @@ CInstanceBatchBuilder::Build( Ogre::SceneManager& scene, Ogre::SceneNode& parent
             rows.resize( indices.size() * 12 );
             for ( size_t n=0; n<indices.size(); ++n )
             {
-                const Float32* t = &batch.transforms[ (size_t) indices[ n ] * CInstanceBatchFile::FloatsPerInstance ];
+                const Float32* t = &batch.transforms[ (size_t) indices[ n ] * SFX::CInstanceBatchFile::FloatsPerInstance ];
                 const Float32 relative[ 3 ] = { t[ 0 ] - centre[ 0 ], t[ 1 ] - centre[ 1 ], t[ 2 ] - centre[ 2 ] };
                 CInstanceCellPartition::MakeRows( relative, t + 3, t + 7, &rows[ n * 12 ] );
             }
 
             SCell made;
             made.batch = batchIndex;
+            made.hasEntities = false;
             made.instances = indices;
             made.node = parent.createChildSceneNode( Ogre::Vector3( (Ogre::Real) ( batch.origin[ 0 ] + centre[ 0 ] ),
                                                                     (Ogre::Real) ( batch.origin[ 1 ] + centre[ 1 ] ),
@@ -631,8 +838,6 @@ CInstanceBatchBuilder::Build( Ogre::SceneManager& scene, Ogre::SceneNode& parent
             ++cell;
         }
         SBuiltBatch built;
-        built.parent = &parent;
-        built.batch = batch;
         built.materials = materialsOfEntity;
         for ( size_t e=0; e<entities.size(); ++e )
         {
@@ -640,15 +845,7 @@ CInstanceBatchBuilder::Build( Ogre::SceneManager& scene, Ogre::SceneNode& parent
             for ( UInt32 i=0; i<12; ++i )
                 built.rows.push_back( entities[ e ].rows[ i ] );
         }
-        if ( reusesSlot )
-        {
-            m_builtBatches[ batchIndex ] = built;
-            m_freeBatchSlots.pop_back();
-        }
-        else
-            m_builtBatches.push_back( built );
-        ++m_batchCount;
-        m_instanceCount += instanceCount;
+        AddBuiltBatch( built, parent, batch );
         return true;
     }
     catch ( const Ogre::Exception& e )
@@ -662,7 +859,7 @@ CInstanceBatchBuilder::Build( Ogre::SceneManager& scene, Ogre::SceneNode& parent
 /*-------------------------------------------------------------------------*/
 
 bool
-CInstanceBatchBuilder::LoadBatchFile( const CORE::CString& resourceGroup, const CORE::CString& resourceName, CInstanceBatchFile& file, CORE::CString& problem )
+CInstanceBatchBuilder::LoadBatchFile( const CORE::CString& resourceGroup, const CORE::CString& resourceName, SFX::CInstanceBatchFile& file, CORE::CString& problem )
 {GUCEF_TRACE;
 
     try
@@ -707,7 +904,7 @@ CInstanceBatchBuilder::BuildFromSceneNodes( Ogre::SceneManager& scene, Ogre::Sce
     }
 
     CORE::CString::StringVector fileNames;
-    GUCEF::vector< CInstanceBatchFile* > files;
+    GUCEF::vector< SFX::CInstanceBatchFile* > files;
     UInt32 built = 0;
     for ( size_t n=0; n<nodes.size(); ++n )
     {
@@ -720,7 +917,7 @@ CInstanceBatchBuilder::BuildFromSceneNodes( Ogre::SceneManager& scene, Ogre::Sce
         const int* indexValue = indexAny.has_value() ? Ogre::any_cast< int >( &indexAny ) : GUCEF_NULL;
         const UInt32 index = GUCEF_NULL != indexValue && *indexValue > 0 ? (UInt32) *indexValue : 0;
 
-        CInstanceBatchFile* file = GUCEF_NULL;
+        SFX::CInstanceBatchFile* file = GUCEF_NULL;
         for ( size_t f=0; f<fileNames.size(); ++f )
         {
             if ( fileNames[ f ] == fileName->c_str() )
@@ -729,7 +926,7 @@ CInstanceBatchBuilder::BuildFromSceneNodes( Ogre::SceneManager& scene, Ogre::Sce
         CORE::CString failure;
         if ( GUCEF_NULL == file )
         {
-            file = GUCEF_NEW CInstanceBatchFile();
+            file = GUCEF_NEW SFX::CInstanceBatchFile();
             fileNames.push_back( fileName->c_str() );
             files.push_back( file );
             if ( !LoadBatchFile( resourceGroup, fileName->c_str(), *file, failure ) )
@@ -752,10 +949,10 @@ CInstanceBatchBuilder::BuildFromSceneNodes( Ogre::SceneManager& scene, Ogre::Sce
             }
             continue;
         }
-        const CInstanceBatchFile::SBatch& batch = file->batches[ index ];
+        const SFX::CInstanceBatchFile::SBatch& batch = file->batches[ index ];
         if ( GUCEF_NULL != prepare && !batch.mesh.IsNULLOrEmpty() )
             prepare( resourceGroup, batch.mesh, userData );
-        if ( Build( scene, *nodes[ n ], batch, resourceGroup, failure ) )
+        if ( Build( scene, *nodes[ n ], batch, resourceGroup, failure, GetNodeFlag( *nodes[ n ], "instanceBatchStatic" ) ) )
             ++built;
         else
         {
@@ -779,13 +976,7 @@ CInstanceBatchBuilder::Clear( void )
     {
         for ( size_t c=0; c<m_cells.size(); ++c )
         {
-            SCell& cell = m_cells[ c ];
-            for ( size_t o=0; o<cell.objects.size(); ++o )
-            {
-                cell.node->detachObject( cell.objects[ o ] );
-                delete cell.objects[ o ];
-            }
-            m_scene->destroySceneNode( cell.node );
+            DestroyCell( m_cells[ c ] );
         }
         Ogre::MaterialManager* materials = Ogre::MaterialManager::getSingletonPtr();
         Ogre::RTShader::ShaderGenerator* generator = Ogre::RTShader::ShaderGenerator::getSingletonPtr();
@@ -816,6 +1007,7 @@ CInstanceBatchBuilder::Clear( void )
     m_batchCount = 0;
     m_instanceCount = 0;
     m_objectCount = 0;
+    m_placedEntityCount = 0;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -842,12 +1034,7 @@ CInstanceBatchBuilder::ReleaseBatch( UInt32 batchIndex )
         }
         if ( isSceneAlive )
         {
-            for ( size_t o=0; o<cell.objects.size(); ++o )
-            {
-                cell.node->detachObject( cell.objects[ o ] );
-                delete cell.objects[ o ];
-            }
-            m_scene->destroySceneNode( cell.node );
+            DestroyCell( cell );
         }
         released += (UInt32) cell.objects.size();
     }
@@ -909,7 +1096,7 @@ CInstanceBatchBuilder::GetBuiltBatchCount( void ) const
 /*-------------------------------------------------------------------------*/
 
 bool
-CInstanceBatchBuilder::GetBuiltBatch( UInt32 batchIndex, Ogre::SceneNode*& parent, const CInstanceBatchFile::SBatch*& batch ) const
+CInstanceBatchBuilder::GetBuiltBatch( UInt32 batchIndex, Ogre::SceneNode*& parent, const SFX::CInstanceBatchFile::SBatch*& batch ) const
 {GUCEF_TRACE;
 
     if ( batchIndex >= m_builtBatches.size() || GUCEF_NULL == m_builtBatches[ batchIndex ].parent )
@@ -943,6 +1130,76 @@ CInstanceBatchBuilder::GetBuiltEntity( UInt32 batchIndex, UInt32 entityIndex, Og
         rows[ i ] = built.rows[ entityIndex * 12 + i ];
     materials = built.materials[ entityIndex ];
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CInstanceBatchBuilder::AddBuiltBatch( SBuiltBatch& built, Ogre::SceneNode& parent, const SFX::CInstanceBatchFile::SBatch& batch )
+{GUCEF_TRACE;
+
+    built.parent = &parent;
+    built.batch = batch;
+    ++m_batchCount;
+    m_instanceCount += batch.GetInstanceCount();
+    if ( m_freeBatchSlots.empty() )
+    {
+        m_builtBatches.push_back( built );
+        return (UInt32) m_builtBatches.size() - 1;
+    }
+    const UInt32 slot = m_freeBatchSlots.back();
+    m_freeBatchSlots.pop_back();
+    m_builtBatches[ slot ] = built;
+    return slot;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInstanceBatchBuilder::DestroyCell( SCell& cell )
+{GUCEF_TRACE;
+
+    if ( cell.hasEntities )
+    {
+        const size_t children = cell.node->numChildren();
+        for ( size_t i=0; i<children; ++i )
+            m_placedEntityCount -= (UInt32) cell.node->getChild( i )->numChildren();
+        DestroyTree( *m_scene, cell.node );
+        return;
+    }
+    for ( size_t o=0; o<cell.objects.size(); ++o )
+    {
+        cell.node->detachObject( cell.objects[ o ] );
+        delete cell.objects[ o ];
+    }
+    m_scene->destroySceneNode( cell.node );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInstanceBatchBuilder::SetInstancingWanted( bool wanted )
+{GUCEF_TRACE;
+
+    m_isInstancingWanted = wanted;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CInstanceBatchBuilder::IsInstancingWanted( void ) const
+{GUCEF_TRACE;
+
+    return m_isInstancingWanted;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CInstanceBatchBuilder::GetPlacedEntityCount( void ) const
+{GUCEF_TRACE;
+
+    return m_placedEntityCount;
 }
 
 /*-------------------------------------------------------------------------*/

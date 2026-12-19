@@ -130,10 +130,10 @@
 #define GUCEF_PLUGINGLUE_OGRE_CINSTANCEBATCHBUILDER_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CINSTANCEBATCHBUILDER_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CLIGHTPROFILE_H
-#include "pluginglueOGRE_CLightProfile.h"
-#define GUCEF_PLUGINGLUE_OGRE_CLIGHTPROFILE_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CLIGHTPROFILE_H ? */
+#ifndef GUCEF_MATERIAL_CLIGHTPROFILE_H
+#include "gucefMATERIAL_CLightProfile.h"
+#define GUCEF_MATERIAL_CLIGHTPROFILE_H
+#endif /* GUCEF_MATERIAL_CLIGHTPROFILE_H ? */
 
 #ifndef GUCEF_PLUGINGLUE_OGRE_CLIGHTPROFILELIBRARY_H
 #include "pluginglueOGRE_CLightProfileLibrary.h"
@@ -188,9 +188,9 @@ typedef PLUGINGLUE::OGRE::CMaterialGraphSubRenderState  TGraphState;
 typedef PLUGINGLUE::OGRE::CPbrLightingSubRenderState    TLighting;
 typedef PLUGINGLUE::OGRE::CPbrLightingSubRenderStateFactory TLightingFactory;
 typedef PLUGINGLUE::OGRE::CInstanceBatchBuilder         TBuilder;
-typedef PLUGINGLUE::OGRE::CInstanceBatchFile            TBatchFile;
+typedef SFX::CInstanceBatchFile            TBatchFile;
 typedef GUCEF::vector< Int32 >                          TIds;
-typedef PLUGINGLUE::OGRE::CLightProfile                 TProfile;
+typedef MATERIAL::CLightProfile                 TProfile;
 typedef PLUGINGLUE::OGRE::CLightProfileLibrary          TProfileLibrary;
 typedef PLUGINGLUE::OGRE::CLightProfileBinder           TProfileBinder;
 
@@ -213,9 +213,10 @@ const Float32 ColourTolerance = 2.0f;
 
 /**
  *  The tolerance of the rect light tests: the measured largest difference between the GPU and the CPU reference is 0.56 / 255 (the
- *  rounding of the 8 bit target is 0.5, the rational approximation of the edge integral of the shader adds the rest)
+ *  rounding of the 8 bit target is 0.5, the rational approximation of the edge integral of the shader adds the rest), and 1.31 / 255
+ *  with the software rasteriser of Mesa 23.2, whose power function is less precise
  */
-const Float32 RectTolerance = 1.0f;
+const Float32 RectTolerance = 1.5f;
 
 /*-------------------------------------------------------------------------*/
 
@@ -1603,13 +1604,13 @@ class CModelSurface
         }
         if ( isProfile && ( m_hasThickness || "thin" == m_profile.transmissionMode ) )
         {
-            // the thin transmission of the Burley profile of the back side: ( 1 / 4 exp( -t / d ) + 3 / 4 exp( -t / 3 d ) ) x tint x saturate( -N.L )
+            // the thin transmission of the Burley profile of the back side: ( 1 / 4 exp( -t / d ) + 3 / 4 exp( -t / 3 d ) ) x tint x diffuse colour / pi x saturate( -N.L )
             Float32 scales[ 3 ];
             m_profile.GetBurleyScales( scales );
             const Float32 t = m_profile.thicknessRemap[ 0 ] + ( m_profile.thicknessRemap[ 1 ] - m_profile.thicknessRemap[ 0 ] ) * Ogre::Math::saturate( m_thickness );
             const Float32 backside = Ogre::Math::saturate( -n.dotProduct( l ) );
             for ( UInt32 c=0; c<3; ++c )
-                out[ c ] += ( 0.25f * expf( -t / scales[ c ] ) + 0.75f * expf( -t / ( 3.0f * scales[ c ] ) ) ) * m_profile.transmissionTint[ c ] * backside;
+                out[ c ] += ( 0.25f * expf( -t / scales[ c ] ) + 0.75f * expf( -t / ( 3.0f * scales[ c ] ) ) ) * m_profile.transmissionTint[ c ] * ( diffuse[ c ] / pi ) * backside;
         }
         if ( m_model == "subsurface" )
         {

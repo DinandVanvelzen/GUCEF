@@ -63,7 +63,7 @@
 #include "pluginglueOGRE_CSkinningPaletteTexture.h"
 #include "pluginglueOGRE_CGucefSkinningSubRenderState.h"
 #include "pluginglueOGRE_CInstanceCellPartition.h"
-#include "pluginglueOGRE_CInstanceBatchFile.h"
+#include "gucefSFX_CInstanceBatchFile.h"
 #include "pluginglueOGRE_CInstanceBatchBuilder.h"
 #include "pluginglueOGRE_CInstancedCellRenderable.h"
 
@@ -543,7 +543,7 @@ DrawTwoGridsShadow( bool instanced, bool castShadows, const char* meshLeft, cons
     PLUGINGLUE::OGRE::CInstanceBatchBuilder builder;
     if ( instanced )
     {
-        PLUGINGLUE::OGRE::CInstanceBatchFile::SBatch batch;
+        SFX::CInstanceBatchFile::SBatch batch;
         batch.name = "skinshadow";
         batch.mesh = meshLeft;
         batch.materials.push_back( material );
@@ -552,7 +552,7 @@ DrawTwoGridsShadow( bool instanced, bool castShadows, const char* meshLeft, cons
         const Float32 left[ 3 ] = { -2.2f, 0, 0 }, right[ 3 ] = { 2.2f, 0, 0 };
         batch.AddInstance( left, rotation, scale );
         batch.AddInstance( right, rotation, scale );
-        PLUGINGLUE::OGRE::CInstanceBatchFile::ComputeOriginAndBounds( batch );
+        SFX::CInstanceBatchFile::ComputeOriginAndBounds( batch );
         bool made = builder.Build( *sceneManager, *sceneManager->getRootSceneNode(), batch, TestGroup, problem );
         // the cells of the batch: the palette bases go in the order of the instances of each cell
         const UInt32 objects = made ? builder.GetBuiltObjectCount( 0 ) : 0;
@@ -1040,6 +1040,13 @@ TestShadowCaster( TPalette& palette, UInt32 base )
                 GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Skinning shadow caster as a material: covers " << casterCovered << " pixels, the CPU skinned mesh " << referenceCovered << ", " << coverageOff << " pixels off" );
                 ASSERT_TRUE( referenceCovered > 4000 );
                 ASSERT_TRUE( coverageOff * 200 <= referenceCovered );
+                // a caster draws the ambient colour of the scene, which is the colour of the shadow: not the white of a program without lighting
+                UInt8 brightest = 0;
+                for ( size_t p=0; p<(size_t) ViewSize * ViewSize; ++p )
+                    for ( UInt32 c=0; c<3; ++c )
+                        brightest = brightest < casterPicture[ p * 4 + c ] ? casterPicture[ p * 4 + c ] : brightest;
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Skinning shadow caster as a material: the brightest value is " << (UInt32) brightest );
+                ASSERT_TRUE( brightest > 8 && brightest < 100 );
             }
             ASSERT_TRUE( DrawShadowScene( "ShadowRef", "ShadowMatRef", "ShadowImageNone", GUCEF_NULL, false, false, noShadow ) );
             ParseMaterialScript( MaterialScript( "ShadowMatPlain", "    gucef_skinning influences 8 sets \"" + TLayout::ToString( sets ).STL_String() + "\" normals true\n" ) );

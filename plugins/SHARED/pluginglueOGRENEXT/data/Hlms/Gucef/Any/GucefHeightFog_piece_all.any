@@ -1,0 +1,93 @@
+//	The fog of the look of a scene (COgreNextHeightFog of pluginglueOGRENEXT) for all materials of a pass, in the world with +Y up and on
+//	linear colours before the exposure. The formulas are those of the shader library GucefHeightFog.glsl of pluginglueOGRE.
+//
+//		gucef_height_fog		the passes that have it. Shadow maps and passes of depth or normals have none
+//		gucef_premultiplied		the colour of the material has its opacity in it (COgreNextHlmsPbs)
+@property( gucef_height_fog )
+	@piece( GucefHeightFog_passBuffer )
+		float4 gucefFog0;				// density, height falloff, height, mode: 1 exponential, 2 squared exponential, 3 linear
+		float4 gucefFog1;				// start, end, highest opacity, the distance beyond which there is no fog or 0
+		float4 gucefFog2;				// the start of the inscattering of the sun, density, height falloff and height of the second layer
+		float4 gucefFogColour;			// w the share of the light of the sun that the clouds let through to the camera
+		float4 gucefFogDirectional;		// the inscattering towards the sun and the exponent of its lobe
+	@end
+@end
+
+@property( gucef_height_fog && ( hlms_normal || hlms_qtangent ) && !hlms_shadowcaster && !hlms_prepass && !hlms_render_depth_only )
+	@piece( GucefHeightFog_ps_functions )
+		// The optical depth of a layer along a ray that starts at startHeight and rises by deltaHeight. The exponents have a limit, so a
+		// camera far below the layer does not overflow
+		INLINE float gucefFogLayerDepth( float density, float falloff, float layerHeight, float startHeight, float deltaHeight, float rayLength )
+		{
+			float atStart = density * exp( clamp( -falloff * ( startHeight - layerHeight ), -80.0, 80.0 ) );
+			float k = clamp( falloff * deltaHeight, -80.0, 80.0 );
+			float mean = abs( k ) > 1.0e-4 ? ( 1.0 - exp( -k ) ) / k : 1.0 - 0.5 * k;
+			return atStart * mean * rayLength;
+		}
+	@end
+
+	@piece( GucefHeightFog_ps_posExecution )
+		{
+			float gucefFogRay = length( inPs.pos.xyz );
+			if( gucefFogRay >= 1.0e-4 && ( passBuf.gucefFog1.w <= 0.0 || gucefFogRay <= passBuf.gucefFog1.w ) )
+			{
+				float3 gucefFogView = inPs.pos.xyz / gucefFogRay;
+				float3 gucefFogDirection = float3( dot( passBuf.gucefGraphInvView0.xyz, gucefFogView ),
+												   dot( passBuf.gucefGraphInvView1.xyz, gucefFogView ),
+												   dot( passBuf.gucefGraphInvView2.xyz, gucefFogView ) );
+				float gucefFogTransmittance;
+				float gucefFogDepthPerMetre = 0.0;
+				float gucefFogLength = max( gucefFogRay - passBuf.gucefFog1.x, 0.0 );
+				if( passBuf.gucefFog0.w < 1.5 )
+				{
+					float gucefFogStart = passBuf.gucefGraphInvView1.w + gucefFogDirection.y * min( passBuf.gucefFog1.x, gucefFogRay );
+					float gucefFogRise = gucefFogDirection.y * gucefFogLength;
+					float gucefFogDepth = gucefFogLayerDepth( passBuf.gucefFog0.x, passBuf.gucefFog0.y, passBuf.gucefFog0.z, gucefFogStart, gucefFogRise, gucefFogLength );
+					if( passBuf.gucefFog2.y > 0.0 )
+						gucefFogDepth += gucefFogLayerDepth( passBuf.gucefFog2.y, passBuf.gucefFog2.z, passBuf.gucefFog2.w, gucefFogStart, gucefFogRise, gucefFogLength );
+					gucefFogTransmittance = exp( -gucefFogDepth );
+					if( gucefFogLength > 0.0 )
+						gucefFogDepthPerMetre = gucefFogDepth / gucefFogLength;
+				}
+				else if( passBuf.gucefFog0.w < 2.5 )
+				{
+					float gucefFogSquare = passBuf.gucefFog0.x * gucefFogRay;
+					gucefFogTransmittance = exp( -gucefFogSquare * gucefFogSquare );
+				}
+				else
+				{
+					gucefFogTransmittance = 1.0 - saturate( ( gucefFogRay - passBuf.gucefFog1.x ) / max( passBuf.gucefFog1.y - passBuf.gucefFog1.x, 1.0e-4 ) );
+				}
+				float gucefFogLowest = 1.0 - saturate( passBuf.gucefFog1.z );
+				gucefFogTransmittance = max( gucefFogTransmittance, gucefFogLowest );
+				float3 gucefFogLight = passBuf.gucefFogColour.xyz * ( 1.0 - gucefFogTransmittance );
+				if( gucefFogDepthPerMetre > 0.0 && dot( passBuf.gucefFogDirectional.xyz, passBuf.gucefFogDirectional.xyz ) > 0.0 )
+				{
+					float gucefFogToSun = dot( gucefFogDirection, passBuf.gucefGraphSun.xyz );
+					float gucefFogLobe = gucefFogToSun > 0.0 ? pow( min( gucefFogToSun, 1.0 ), passBuf.gucefFogDirectional.w ) : 0.0;
+					float gucefFogSunTransmittance = max( exp( -gucefFogDepthPerMetre * max( gucefFogRay - passBuf.gucefFog2.x, 0.0 ) ), gucefFogLowest );
+					@property( gucef_cloud_shadow )
+						gucefFogLobe *= gucefCloudSunShare;
+					@else
+						gucefFogLobe *= passBuf.gucefFogColour.w;
+					@end
+					gucefFogLight += passBuf.gucefFogDirectional.xyz * ( gucefFogLobe * ( 1.0 - gucefFogSunTransmittance ) );
+				}
+
+				float3 gucefFogged = float3( outPs_colour0.xyz );
+				@property( !hw_gamma_write )
+					gucefFogged *= gucefFogged;
+				@end
+				@property( gucef_premultiplied )
+					// the blending adds the colour as it is, so only the part of the pixel that covers gets the light of the fog
+					gucefFogLight *= float( outPs_colour0.w );
+				@end
+				gucefFogged = gucefFogged * gucefFogTransmittance + gucefFogLight;
+				@property( !hw_gamma_write )
+					gucefFogged = sqrt( gucefFogged );
+				@end
+				outPs_colour0.xyz = midf3_c( gucefFogged );
+			}
+		}
+	@end
+@end

@@ -155,60 +155,60 @@ configuration( { "WIN64" } )
 kind( "SharedLib" )
 
 configuration( { "ANDROID32" } )
-links( { "OgreNextMain", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRENEXT" } )
+links( { "OgreNextMain", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
 
 configuration( { "ANDROID32" } )
-links( { "OgreNextMain", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRENEXT" } )
+links( { "OgreNextMain", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
 
 
 configuration( { "ANDROID32" } )
 defines( { "GUCEF_ANIMPLUGIN_OGRENEXT_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=animpluginOGRENEXT", "MODULE_SEMVER=0_1_0_0", "Ogre=OgreNext" } )
 
 configuration( { "ANDROID64" } )
-links( { "OgreNextMain", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRENEXT" } )
+links( { "OgreNextMain", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
 
 configuration( { "ANDROID64" } )
-links( { "OgreNextMain", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRENEXT" } )
+links( { "OgreNextMain", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
 
 
 configuration( { "ANDROID64" } )
 defines( { "GUCEF_ANIMPLUGIN_OGRENEXT_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=animpluginOGRENEXT", "MODULE_SEMVER=0_1_0_0", "Ogre=OgreNext" } )
 
 configuration( { "LINUX32" } )
-links( { "OgreNextMain", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRENEXT" } )
+links( { "OgreNextMain", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
 
 configuration( { "LINUX32" } )
-links( { "OgreNextMain", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRENEXT" } )
+links( { "OgreNextMain", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
 
 
 configuration( { "LINUX32" } )
 defines( { "GUCEF_ANIMPLUGIN_OGRENEXT_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=animpluginOGRENEXT", "MODULE_SEMVER=0_1_0_0", "Ogre=OgreNext" } )
 
 configuration( { "LINUX64" } )
-links( { "OgreNextMain", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRENEXT" } )
+links( { "OgreNextMain", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
 
 configuration( { "LINUX64" } )
-links( { "OgreNextMain", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRENEXT" } )
+links( { "OgreNextMain", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
 
 
 configuration( { "LINUX64" } )
 defines( { "GUCEF_ANIMPLUGIN_OGRENEXT_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=animpluginOGRENEXT", "MODULE_SEMVER=0_1_0_0", "Ogre=OgreNext" } )
 
 configuration( { "WIN32" } )
-links( { "OgreNextMain", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRENEXT" } )
+links( { "OgreNextMain", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
 
 configuration( { "WIN32" } )
-links( { "OgreNextMain", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRENEXT" } )
+links( { "OgreNextMain", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
 
 
 configuration( { "WIN32" } )
 defines( { "GUCEF_ANIMPLUGIN_OGRENEXT_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=animpluginOGRENEXT", "MODULE_SEMVER=0_1_0_0", "Ogre=OgreNext" } )
 
 configuration( { "WIN64" } )
-links( { "OgreNextMain", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRENEXT" } )
+links( { "OgreNextMain", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
 
 configuration( { "WIN64" } )
-links( { "OgreNextMain", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRENEXT" } )
+links( { "OgreNextMain", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
 
 
 configuration( { "WIN64" } )
@@ -218,6 +218,7 @@ defines( { "GUCEF_ANIMPLUGIN_OGRENEXT_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODU
 configuration( { "ANDROID" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../animpluginOGRE/include/animpluginOGRE_CAnimationEffectBridge.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreClipImporter.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonCodec.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonImporter.h",
@@ -229,6 +230,7 @@ configuration( { "ANDROID" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../animpluginOGRE/src/animpluginOGRE_CAnimationEffectBridge.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreClipImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonCodec.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
@@ -237,6 +239,7 @@ configuration( { "ANDROID" } )
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
+      "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
       "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
     } )
 
@@ -245,6 +248,7 @@ configuration( { "ANDROID" } )
 configuration( { "ANDROID32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../animpluginOGRE/include/animpluginOGRE_CAnimationEffectBridge.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreClipImporter.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonCodec.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonImporter.h",
@@ -256,6 +260,7 @@ configuration( { "ANDROID32" } )
       "include/animpluginOGRENEXT_COgreNextAnimatedItem.h",
       "include/animpluginOGRENEXT_COgreNextDebugSkeletonData.h",
       "include/animpluginOGRENEXT_COgreNextPoseApplier.h",
+      "include/animpluginOGRENEXT_COgreNextPoseWeightPlayer.h",
       "include/animpluginOGRENEXT_COgreNextSocketAttacher.h",
       "include/animpluginOGRENEXT_config.h",
       "include/animpluginOGRENEXT_macros.h"
@@ -263,6 +268,7 @@ configuration( { "ANDROID32" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../animpluginOGRE/src/animpluginOGRE_CAnimationEffectBridge.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreClipImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonCodec.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
@@ -271,6 +277,7 @@ configuration( { "ANDROID32" } )
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
+      "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
       "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
     } )
 
@@ -279,6 +286,7 @@ configuration( { "ANDROID32" } )
 configuration( { "ANDROID64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../animpluginOGRE/include/animpluginOGRE_CAnimationEffectBridge.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreClipImporter.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonCodec.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonImporter.h",
@@ -290,6 +298,7 @@ configuration( { "ANDROID64" } )
       "include/animpluginOGRENEXT_COgreNextAnimatedItem.h",
       "include/animpluginOGRENEXT_COgreNextDebugSkeletonData.h",
       "include/animpluginOGRENEXT_COgreNextPoseApplier.h",
+      "include/animpluginOGRENEXT_COgreNextPoseWeightPlayer.h",
       "include/animpluginOGRENEXT_COgreNextSocketAttacher.h",
       "include/animpluginOGRENEXT_config.h",
       "include/animpluginOGRENEXT_macros.h"
@@ -297,6 +306,7 @@ configuration( { "ANDROID64" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../animpluginOGRE/src/animpluginOGRE_CAnimationEffectBridge.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreClipImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonCodec.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
@@ -305,6 +315,7 @@ configuration( { "ANDROID64" } )
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
+      "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
       "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
     } )
 
@@ -313,6 +324,7 @@ configuration( { "ANDROID64" } )
 configuration( { "ARDUINO" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../animpluginOGRE/include/animpluginOGRE_CAnimationEffectBridge.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreClipImporter.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonCodec.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonImporter.h",
@@ -324,6 +336,7 @@ configuration( { "ARDUINO" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../animpluginOGRE/src/animpluginOGRE_CAnimationEffectBridge.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreClipImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonCodec.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
@@ -332,6 +345,7 @@ configuration( { "ARDUINO" } )
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
+      "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
       "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
     } )
 
@@ -340,6 +354,7 @@ configuration( { "ARDUINO" } )
 configuration( { "EMSCRIPTEN" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../animpluginOGRE/include/animpluginOGRE_CAnimationEffectBridge.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreClipImporter.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonCodec.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonImporter.h",
@@ -351,6 +366,7 @@ configuration( { "EMSCRIPTEN" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../animpluginOGRE/src/animpluginOGRE_CAnimationEffectBridge.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreClipImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonCodec.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
@@ -359,6 +375,7 @@ configuration( { "EMSCRIPTEN" } )
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
+      "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
       "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
     } )
 
@@ -367,6 +384,7 @@ configuration( { "EMSCRIPTEN" } )
 configuration( { "EMSCRIPTEN32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../animpluginOGRE/include/animpluginOGRE_CAnimationEffectBridge.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreClipImporter.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonCodec.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonImporter.h",
@@ -378,6 +396,7 @@ configuration( { "EMSCRIPTEN32" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../animpluginOGRE/src/animpluginOGRE_CAnimationEffectBridge.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreClipImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonCodec.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
@@ -386,6 +405,7 @@ configuration( { "EMSCRIPTEN32" } )
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
+      "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
       "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
     } )
 
@@ -394,6 +414,7 @@ configuration( { "EMSCRIPTEN32" } )
 configuration( { "EMSCRIPTEN64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../animpluginOGRE/include/animpluginOGRE_CAnimationEffectBridge.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreClipImporter.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonCodec.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonImporter.h",
@@ -405,6 +426,7 @@ configuration( { "EMSCRIPTEN64" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../animpluginOGRE/src/animpluginOGRE_CAnimationEffectBridge.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreClipImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonCodec.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
@@ -413,6 +435,7 @@ configuration( { "EMSCRIPTEN64" } )
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
+      "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
       "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
     } )
 
@@ -421,6 +444,7 @@ configuration( { "EMSCRIPTEN64" } )
 configuration( { "GLX" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../animpluginOGRE/include/animpluginOGRE_CAnimationEffectBridge.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreClipImporter.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonCodec.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonImporter.h",
@@ -432,6 +456,7 @@ configuration( { "GLX" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../animpluginOGRE/src/animpluginOGRE_CAnimationEffectBridge.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreClipImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonCodec.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
@@ -440,6 +465,7 @@ configuration( { "GLX" } )
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
+      "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
       "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
     } )
 
@@ -448,6 +474,7 @@ configuration( { "GLX" } )
 configuration( { "GTK" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../animpluginOGRE/include/animpluginOGRE_CAnimationEffectBridge.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreClipImporter.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonCodec.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonImporter.h",
@@ -459,6 +486,7 @@ configuration( { "GTK" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../animpluginOGRE/src/animpluginOGRE_CAnimationEffectBridge.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreClipImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonCodec.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
@@ -467,6 +495,7 @@ configuration( { "GTK" } )
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
+      "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
       "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
     } )
 
@@ -475,6 +504,7 @@ configuration( { "GTK" } )
 configuration( { "IOS" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../animpluginOGRE/include/animpluginOGRE_CAnimationEffectBridge.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreClipImporter.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonCodec.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonImporter.h",
@@ -486,6 +516,7 @@ configuration( { "IOS" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../animpluginOGRE/src/animpluginOGRE_CAnimationEffectBridge.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreClipImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonCodec.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
@@ -494,6 +525,7 @@ configuration( { "IOS" } )
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
+      "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
       "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
     } )
 
@@ -502,6 +534,7 @@ configuration( { "IOS" } )
 configuration( { "IPHONE" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../animpluginOGRE/include/animpluginOGRE_CAnimationEffectBridge.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreClipImporter.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonCodec.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonImporter.h",
@@ -513,6 +546,7 @@ configuration( { "IPHONE" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../animpluginOGRE/src/animpluginOGRE_CAnimationEffectBridge.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreClipImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonCodec.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
@@ -521,6 +555,7 @@ configuration( { "IPHONE" } )
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
+      "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
       "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
     } )
 
@@ -529,6 +564,7 @@ configuration( { "IPHONE" } )
 configuration( { "IPHONEOS" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../animpluginOGRE/include/animpluginOGRE_CAnimationEffectBridge.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreClipImporter.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonCodec.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonImporter.h",
@@ -540,6 +576,7 @@ configuration( { "IPHONEOS" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../animpluginOGRE/src/animpluginOGRE_CAnimationEffectBridge.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreClipImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonCodec.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
@@ -548,6 +585,7 @@ configuration( { "IPHONEOS" } )
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
+      "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
       "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
     } )
 
@@ -556,6 +594,7 @@ configuration( { "IPHONEOS" } )
 configuration( { "LINUX" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../animpluginOGRE/include/animpluginOGRE_CAnimationEffectBridge.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreClipImporter.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonCodec.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonImporter.h",
@@ -567,6 +606,7 @@ configuration( { "LINUX" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../animpluginOGRE/src/animpluginOGRE_CAnimationEffectBridge.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreClipImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonCodec.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
@@ -575,6 +615,7 @@ configuration( { "LINUX" } )
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
+      "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
       "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
     } )
 
@@ -583,6 +624,7 @@ configuration( { "LINUX" } )
 configuration( { "LINUX32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../animpluginOGRE/include/animpluginOGRE_CAnimationEffectBridge.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreClipImporter.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonCodec.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonImporter.h",
@@ -594,6 +636,7 @@ configuration( { "LINUX32" } )
       "include/animpluginOGRENEXT_COgreNextAnimatedItem.h",
       "include/animpluginOGRENEXT_COgreNextDebugSkeletonData.h",
       "include/animpluginOGRENEXT_COgreNextPoseApplier.h",
+      "include/animpluginOGRENEXT_COgreNextPoseWeightPlayer.h",
       "include/animpluginOGRENEXT_COgreNextSocketAttacher.h",
       "include/animpluginOGRENEXT_config.h",
       "include/animpluginOGRENEXT_macros.h"
@@ -601,6 +644,7 @@ configuration( { "LINUX32" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../animpluginOGRE/src/animpluginOGRE_CAnimationEffectBridge.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreClipImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonCodec.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
@@ -609,6 +653,7 @@ configuration( { "LINUX32" } )
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
+      "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
       "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
     } )
 
@@ -617,6 +662,7 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../animpluginOGRE/include/animpluginOGRE_CAnimationEffectBridge.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreClipImporter.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonCodec.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonImporter.h",
@@ -628,6 +674,7 @@ configuration( { "LINUX64" } )
       "include/animpluginOGRENEXT_COgreNextAnimatedItem.h",
       "include/animpluginOGRENEXT_COgreNextDebugSkeletonData.h",
       "include/animpluginOGRENEXT_COgreNextPoseApplier.h",
+      "include/animpluginOGRENEXT_COgreNextPoseWeightPlayer.h",
       "include/animpluginOGRENEXT_COgreNextSocketAttacher.h",
       "include/animpluginOGRENEXT_config.h",
       "include/animpluginOGRENEXT_macros.h"
@@ -635,6 +682,7 @@ configuration( { "LINUX64" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../animpluginOGRE/src/animpluginOGRE_CAnimationEffectBridge.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreClipImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonCodec.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
@@ -643,6 +691,7 @@ configuration( { "LINUX64" } )
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
+      "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
       "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
     } )
 
@@ -651,6 +700,7 @@ configuration( { "LINUX64" } )
 configuration( { "MAC" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../animpluginOGRE/include/animpluginOGRE_CAnimationEffectBridge.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreClipImporter.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonCodec.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonImporter.h",
@@ -662,6 +712,7 @@ configuration( { "MAC" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../animpluginOGRE/src/animpluginOGRE_CAnimationEffectBridge.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreClipImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonCodec.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
@@ -670,6 +721,7 @@ configuration( { "MAC" } )
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
+      "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
       "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
     } )
 
@@ -678,6 +730,7 @@ configuration( { "MAC" } )
 configuration( { "MACOS" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../animpluginOGRE/include/animpluginOGRE_CAnimationEffectBridge.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreClipImporter.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonCodec.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonImporter.h",
@@ -689,6 +742,7 @@ configuration( { "MACOS" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../animpluginOGRE/src/animpluginOGRE_CAnimationEffectBridge.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreClipImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonCodec.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
@@ -697,6 +751,7 @@ configuration( { "MACOS" } )
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
+      "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
       "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
     } )
 
@@ -705,6 +760,7 @@ configuration( { "MACOS" } )
 configuration( { "MACOSX" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../animpluginOGRE/include/animpluginOGRE_CAnimationEffectBridge.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreClipImporter.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonCodec.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonImporter.h",
@@ -716,6 +772,7 @@ configuration( { "MACOSX" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../animpluginOGRE/src/animpluginOGRE_CAnimationEffectBridge.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreClipImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonCodec.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
@@ -724,6 +781,7 @@ configuration( { "MACOSX" } )
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
+      "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
       "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
     } )
 
@@ -732,6 +790,7 @@ configuration( { "MACOSX" } )
 configuration( { "MSWIN" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../animpluginOGRE/include/animpluginOGRE_CAnimationEffectBridge.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreClipImporter.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonCodec.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonImporter.h",
@@ -743,6 +802,7 @@ configuration( { "MSWIN" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../animpluginOGRE/src/animpluginOGRE_CAnimationEffectBridge.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreClipImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonCodec.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
@@ -751,6 +811,7 @@ configuration( { "MSWIN" } )
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
+      "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
       "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
     } )
 
@@ -759,6 +820,7 @@ configuration( { "MSWIN" } )
 configuration( { "NACL" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../animpluginOGRE/include/animpluginOGRE_CAnimationEffectBridge.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreClipImporter.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonCodec.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonImporter.h",
@@ -770,6 +832,7 @@ configuration( { "NACL" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../animpluginOGRE/src/animpluginOGRE_CAnimationEffectBridge.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreClipImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonCodec.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
@@ -778,6 +841,7 @@ configuration( { "NACL" } )
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
+      "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
       "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
     } )
 
@@ -786,6 +850,7 @@ configuration( { "NACL" } )
 configuration( { "OSX" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../animpluginOGRE/include/animpluginOGRE_CAnimationEffectBridge.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreClipImporter.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonCodec.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonImporter.h",
@@ -797,6 +862,7 @@ configuration( { "OSX" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../animpluginOGRE/src/animpluginOGRE_CAnimationEffectBridge.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreClipImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonCodec.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
@@ -805,6 +871,7 @@ configuration( { "OSX" } )
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
+      "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
       "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
     } )
 
@@ -813,6 +880,7 @@ configuration( { "OSX" } )
 configuration( { "POSIX" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../animpluginOGRE/include/animpluginOGRE_CAnimationEffectBridge.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreClipImporter.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonCodec.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonImporter.h",
@@ -824,6 +892,7 @@ configuration( { "POSIX" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../animpluginOGRE/src/animpluginOGRE_CAnimationEffectBridge.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreClipImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonCodec.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
@@ -832,6 +901,7 @@ configuration( { "POSIX" } )
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
+      "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
       "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
     } )
 
@@ -840,6 +910,7 @@ configuration( { "POSIX" } )
 configuration( { "SDL" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../animpluginOGRE/include/animpluginOGRE_CAnimationEffectBridge.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreClipImporter.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonCodec.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonImporter.h",
@@ -851,6 +922,7 @@ configuration( { "SDL" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../animpluginOGRE/src/animpluginOGRE_CAnimationEffectBridge.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreClipImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonCodec.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
@@ -859,6 +931,7 @@ configuration( { "SDL" } )
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
+      "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
       "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
     } )
 
@@ -867,6 +940,7 @@ configuration( { "SDL" } )
 configuration( { "SYMBIAN" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../animpluginOGRE/include/animpluginOGRE_CAnimationEffectBridge.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreClipImporter.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonCodec.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonImporter.h",
@@ -878,6 +952,7 @@ configuration( { "SYMBIAN" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../animpluginOGRE/src/animpluginOGRE_CAnimationEffectBridge.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreClipImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonCodec.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
@@ -886,6 +961,7 @@ configuration( { "SYMBIAN" } )
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
+      "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
       "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
     } )
 
@@ -894,6 +970,7 @@ configuration( { "SYMBIAN" } )
 configuration( { "UNIX" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../animpluginOGRE/include/animpluginOGRE_CAnimationEffectBridge.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreClipImporter.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonCodec.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonImporter.h",
@@ -905,6 +982,7 @@ configuration( { "UNIX" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../animpluginOGRE/src/animpluginOGRE_CAnimationEffectBridge.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreClipImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonCodec.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
@@ -913,6 +991,7 @@ configuration( { "UNIX" } )
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
+      "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
       "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
     } )
 
@@ -921,6 +1000,7 @@ configuration( { "UNIX" } )
 configuration( { "WIN32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../animpluginOGRE/include/animpluginOGRE_CAnimationEffectBridge.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreClipImporter.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonCodec.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonImporter.h",
@@ -932,6 +1012,7 @@ configuration( { "WIN32" } )
       "include/animpluginOGRENEXT_COgreNextAnimatedItem.h",
       "include/animpluginOGRENEXT_COgreNextDebugSkeletonData.h",
       "include/animpluginOGRENEXT_COgreNextPoseApplier.h",
+      "include/animpluginOGRENEXT_COgreNextPoseWeightPlayer.h",
       "include/animpluginOGRENEXT_COgreNextSocketAttacher.h",
       "include/animpluginOGRENEXT_config.h",
       "include/animpluginOGRENEXT_macros.h"
@@ -939,6 +1020,7 @@ configuration( { "WIN32" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../animpluginOGRE/src/animpluginOGRE_CAnimationEffectBridge.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreClipImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonCodec.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
@@ -947,6 +1029,7 @@ configuration( { "WIN32" } )
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
+      "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
       "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
     } )
 
@@ -955,6 +1038,7 @@ configuration( { "WIN32" } )
 configuration( { "WIN64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../animpluginOGRE/include/animpluginOGRE_CAnimationEffectBridge.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreClipImporter.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonCodec.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonImporter.h",
@@ -966,6 +1050,7 @@ configuration( { "WIN64" } )
       "include/animpluginOGRENEXT_COgreNextAnimatedItem.h",
       "include/animpluginOGRENEXT_COgreNextDebugSkeletonData.h",
       "include/animpluginOGRENEXT_COgreNextPoseApplier.h",
+      "include/animpluginOGRENEXT_COgreNextPoseWeightPlayer.h",
       "include/animpluginOGRENEXT_COgreNextSocketAttacher.h",
       "include/animpluginOGRENEXT_config.h",
       "include/animpluginOGRENEXT_macros.h"
@@ -973,6 +1058,7 @@ configuration( { "WIN64" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../animpluginOGRE/src/animpluginOGRE_CAnimationEffectBridge.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreClipImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonCodec.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
@@ -981,6 +1067,7 @@ configuration( { "WIN64" } )
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
+      "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
       "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
     } )
 
@@ -989,6 +1076,7 @@ configuration( { "WIN64" } )
 configuration( { "WINDOWS" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../animpluginOGRE/include/animpluginOGRE_CAnimationEffectBridge.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreClipImporter.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonCodec.h",
       "../animpluginOGRE/include/animpluginOGRE_COgreSkeletonImporter.h",
@@ -1000,6 +1088,7 @@ configuration( { "WINDOWS" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../animpluginOGRE/src/animpluginOGRE_CAnimationEffectBridge.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreClipImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonCodec.cpp",
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
@@ -1008,12 +1097,13 @@ configuration( { "WINDOWS" } )
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
+      "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
       "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
     } )
 
 
 configuration( {} )
-includedirs( { "../../../common/include", "../../../platform/gucefANIMATION/include", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefGEOMETRY/include", "../../../platform/gucefMATH/include", "../../../platform/gucefMATH/src", "../../../platform/gucefMT/include", "../../../platform/gucefVFS/include", "../../SHARED/pluginglueOGRECOMMON", "../../SHARED/pluginglueOGRECOMMON/include" } )
+includedirs( { "../../../common/include", "../../../platform/gucefANIMATION/include", "../../../platform/gucefAUDIO/include", "../../../platform/gucefAUDIO/include/c_api", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefGEOMETRY/include", "../../../platform/gucefMATH/include", "../../../platform/gucefMATH/src", "../../../platform/gucefMT/include", "../../../platform/gucefSFX/include", "../../../platform/gucefVFS/include", "../../SHARED/pluginglueOGRECOMMON", "../../SHARED/pluginglueOGRECOMMON/include" } )
 
 configuration( { "ANDROID" } )
 includedirs( { "../animpluginOGRE/include/" } )

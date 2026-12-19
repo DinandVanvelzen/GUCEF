@@ -267,7 +267,7 @@ CGrassCellJob::Run( void )
     if ( maxInstances > 0 && count > maxInstances )
     {
         count = maxInstances;
-        batch.transforms.resize( (size_t) count * CInstanceBatchFile::FloatsPerInstance );
+        batch.transforms.resize( (size_t) count * SFX::CInstanceBatchFile::FloatsPerInstance );
     }
 
     // the positions relative to the origin of the batch, and their bounds
@@ -275,7 +275,7 @@ CGrassCellJob::Run( void )
     Float32 highest = 0.0f;
     for ( UInt32 i=0; i<count; ++i )
     {
-        const Float32 y = batch.transforms[ (size_t) i * CInstanceBatchFile::FloatsPerInstance + 1 ];
+        const Float32 y = batch.transforms[ (size_t) i * SFX::CInstanceBatchFile::FloatsPerInstance + 1 ];
         if ( 0 == i || y < lowest )
             lowest = y;
         if ( 0 == i || y > highest )
@@ -294,7 +294,7 @@ CGrassCellJob::Run( void )
     }
     for ( UInt32 i=0; i<count; ++i )
     {
-        Float32* t = &batch.transforms[ (size_t) i * CInstanceBatchFile::FloatsPerInstance ];
+        Float32* t = &batch.transforms[ (size_t) i * SFX::CInstanceBatchFile::FloatsPerInstance ];
         t[ 0 ] -= originX;
         t[ 1 ] -= originY;
         t[ 2 ] -= originZ;

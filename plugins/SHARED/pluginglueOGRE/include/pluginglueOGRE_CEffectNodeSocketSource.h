@@ -25,10 +25,10 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_MACROS_H
-#include "pluginglueOGRE_macros.h"
-#define GUCEF_PLUGINGLUE_OGRE_MACROS_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_MACROS_H ? */
+#ifndef GUCEF_PLUGINGLUE_OGRE_CEFFECTTARGET_H
+#include "pluginglueOGRE_CEffectTarget.h"
+#define GUCEF_PLUGINGLUE_OGRE_CEFFECTTARGET_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CEFFECTTARGET_H ? */
 
 #ifndef GUCEF_SFX_CIEFFECTSOCKETSOURCE_H
 #include "gucefSFX_CIEffectSocketSource.h"
@@ -42,11 +42,9 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-namespace Ogre { class Node; class Entity; }
-
 namespace GUCEF {
 namespace PLUGINGLUE {
-namespace OGRE {
+namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -55,15 +53,15 @@ namespace OGRE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Sockets on scene nodes and on bones of Ogre entities, for targets without a GUCEF skeleton: the muzzle node of a
+ *  Sockets on scene nodes and on bones of Ogre entities (OgreNext: items), for targets without a GUCEF skeleton: the muzzle node of a
  *  tower, a bone of an Ogre-animated mesh. A node socket is the node's derived transform times its offset; a bone
  *  socket is the bone's derived transform in the entity's parent node times its offset. Ogre updates bones only when
  *  it animates the entity (when it is rendered), so bone sockets of an entity off screen keep their last place; use
- *  animpluginOGRE's COgreSocketAttacher for GUCEF-animated characters.
+ *  COgreSocketAttacher of animpluginOGRE (COgreNextSocketAttacher of animpluginOGRENEXT) for GUCEF-animated characters.
  *
  *  Holds raw Ogre pointers: remove the sockets (or release the target in the player) before the nodes or entities go.
  */
-class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CEffectNodeSocketSource : public SFX::CIEffectSocketSource
+class GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP CEffectNodeSocketSource : public SFX::CIEffectSocketSource
 {
     public:
 
@@ -76,7 +74,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CEffectNodeSocketSource : public SFX::CIE
                           const Ogre::Quaternion& offsetOrientation = Ogre::Quaternion::IDENTITY );
 
     /** A bone of the entity, by name; false when the entity has no skeleton or no such bone */
-    bool SetBoneSocket( const CORE::CString& name, Ogre::Entity* entity, const CORE::CString& bone,
+    bool SetBoneSocket( const CORE::CString& name, TEffectEntity* entity, const CORE::CString& bone,
                         const Ogre::Vector3& offsetPosition = Ogre::Vector3::ZERO,
                         const Ogre::Quaternion& offsetOrientation = Ogre::Quaternion::IDENTITY );
 
@@ -91,8 +89,9 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CEffectNodeSocketSource : public SFX::CIE
     struct SSocket
     {
         CORE::CString name;
-        Ogre::Node* node;               /**< the node, or for a bone socket the bone */
-        Ogre::Entity* entity;           /**< for a bone socket: the entity whose parent node the bone is relative to */
+        Ogre::Node* node;               /**< NULL for a bone socket */
+        Ogre::Bone* bone;               /**< NULL for a node socket */
+        TEffectEntity* entity;          /**< for a bone socket: the entity whose parent node the bone is relative to */
         Ogre::Vector3 offsetPosition;
         Ogre::Quaternion offsetOrientation;
     };
@@ -106,7 +105,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CEffectNodeSocketSource : public SFX::CIE
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace OGRE */
+}; /* namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE */
 }; /* namespace PLUGINGLUE */
 }; /* namespace GUCEF */
 

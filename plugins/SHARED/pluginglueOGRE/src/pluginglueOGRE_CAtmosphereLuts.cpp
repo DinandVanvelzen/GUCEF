@@ -44,6 +44,11 @@
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
+#ifndef GUCEF_MATERIAL_CSKYCONSTANTS_H
+#include "gucefMATERIAL_CSkyConstants.h"
+#define GUCEF_MATERIAL_CSKYCONSTANTS_H
+#endif /* GUCEF_MATERIAL_CSKYCONSTANTS_H ? */
+
 #ifndef GUCEF_PLUGINGLUE_OGRE_CATMOSPHERELUTS_H
 #include "pluginglueOGRE_CAtmosphereLuts.h"
 #define GUCEF_PLUGINGLUE_OGRE_CATMOSPHERELUTS_H
@@ -72,8 +77,6 @@ const char* const TableMaterials[ CAtmosphereLuts::TABLE_COUNT ] = { "GucefAtmos
                                                                      "GucefAtmosphere/SkyView", "GucefAtmosphere/AerialPerspective" };
 
 /** Metres to the kilometres of the shaders */
-const Float32 PerKilometre = 1000.0f;
-
 /*-------------------------------------------------------------------------*/
 
 bool
@@ -257,23 +260,12 @@ CAtmosphereLuts::Create( Ogre::SceneManager* sceneManager, const CORE::CString& 
 /*-------------------------------------------------------------------------*/
 
 bool
-CAtmosphereLuts::SetAtmosphere( const CSceneLookDefinition::SSky& sky, CORE::CString& problem )
+CAtmosphereLuts::SetAtmosphere( const MATERIAL::CSceneLookDefinition::SSky& sky, CORE::CString& problem )
 {GUCEF_TRACE;
 
-    const Float32 values[] = { sky.planetRadius, sky.atmosphereHeight, sky.rayleighScaleHeight, sky.mieScaleHeight, sky.ozoneWidth,
-                               sky.ozoneTipAltitude, sky.mieAnisotropy, sky.multiScattering };
-    for ( UInt32 i=0; i<(UInt32) ( sizeof( values ) / sizeof( values[ 0 ] ) ); ++i )
+    if ( !MATERIAL::CSkyConstants::ValidateAtmosphere( sky, problem ) )
     {
-        if ( !IsFiniteValue( values[ i ] ) )
-        {
-            problem = "CAtmosphereLuts::SetAtmosphere: a parameter of the atmosphere is not a finite number";
-            return false;
-        }
-    }
-    if ( !( sky.planetRadius > 0.0f ) || !( sky.atmosphereHeight > 0.0f ) || !( sky.rayleighScaleHeight > 0.0f ) ||
-         !( sky.mieScaleHeight > 0.0f ) || !( sky.ozoneWidth > 0.0f ) || sky.mieAnisotropy <= -1.0f || sky.mieAnisotropy >= 1.0f )
-    {
-        problem = "CAtmosphereLuts::SetAtmosphere: the radii, heights and the ozone width must be positive and the Mie anisotropy between -1 and 1";
+        problem = "CAtmosphereLuts::SetAtmosphere: " + problem;
         return false;
     }
     m_sky = sky;
@@ -288,23 +280,12 @@ void
 CAtmosphereLuts::SetShaderConstants( Ogre::GpuProgramParameters& parameters ) const
 {GUCEF_TRACE;
 
-    const CSceneLookDefinition::SSky& sky = m_sky;
     // the constants of the atmosphere that a program does not use are skipped
     parameters.setIgnoreMissingParams( true );
-    SetConstant( parameters, "atmoRadii", sky.planetRadius / PerKilometre, ( sky.planetRadius + sky.atmosphereHeight ) / PerKilometre,
-                 sky.rayleighScaleHeight / PerKilometre, sky.mieScaleHeight / PerKilometre );
-    SetConstant( parameters, "atmoRayleigh", sky.rayleighScattering[ 0 ] * PerKilometre, sky.rayleighScattering[ 1 ] * PerKilometre,
-                 sky.rayleighScattering[ 2 ] * PerKilometre, 0.0f );
-    SetConstant( parameters, "atmoMieScattering", sky.mieScattering[ 0 ] * PerKilometre, sky.mieScattering[ 1 ] * PerKilometre,
-                 sky.mieScattering[ 2 ] * PerKilometre, sky.mieAnisotropy );
-    SetConstant( parameters, "atmoMieExtinction", ( sky.mieScattering[ 0 ] + sky.mieAbsorption[ 0 ] ) * PerKilometre,
-                 ( sky.mieScattering[ 1 ] + sky.mieAbsorption[ 1 ] ) * PerKilometre, ( sky.mieScattering[ 2 ] + sky.mieAbsorption[ 2 ] ) * PerKilometre, 0.0f );
-    SetConstant( parameters, "atmoOzone", sky.ozoneAbsorption[ 0 ] * PerKilometre, sky.ozoneAbsorption[ 1 ] * PerKilometre,
-                 sky.ozoneAbsorption[ 2 ] * PerKilometre, sky.multiScattering );
-    SetConstant( parameters, "atmoOzoneShape", sky.ozoneTipAltitude / PerKilometre, sky.ozoneWidth / PerKilometre, 0.0f, 0.0f );
-    SetConstant( parameters, "atmoGround", sky.groundAlbedo[ 0 ], sky.groundAlbedo[ 1 ], sky.groundAlbedo[ 2 ], 0.0f );
-    SetConstant( parameters, "atmoView", m_cameraAltitude / PerKilometre, m_maxDistance / PerKilometre, 0.0f, 0.0f );
-    SetConstant( parameters, "atmoSun", m_sunDirection[ 0 ], m_sunDirection[ 1 ], m_sunDirection[ 2 ], 0.0f );
+    Float32 constants[ MATERIAL::CSkyConstants::AtmosphereConstantCount ][ 4 ];
+    MATERIAL::CSkyConstants::GetAtmosphereConstants( m_sky, m_cameraAltitude, m_maxDistance, m_sunDirection, constants );
+    for ( UInt32 i=0; i<MATERIAL::CSkyConstants::AtmosphereConstantCount; ++i )
+        SetConstant( parameters, MATERIAL::CSkyConstants::GetAtmosphereConstantName( i ), constants[ i ][ 0 ], constants[ i ][ 1 ], constants[ i ][ 2 ], constants[ i ][ 3 ] );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -446,7 +427,7 @@ CAtmosphereLuts::GetAerialPerspectiveAtlas( void ) const
 
 /*-------------------------------------------------------------------------*/
 
-const CSceneLookDefinition::SSky&
+const MATERIAL::CSceneLookDefinition::SSky&
 CAtmosphereLuts::GetAtmosphere( void ) const
 {GUCEF_TRACE;
 

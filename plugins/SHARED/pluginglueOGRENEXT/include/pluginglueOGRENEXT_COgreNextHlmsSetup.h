@@ -55,7 +55,7 @@ namespace OGRENEXT {
 
 /**
  *  Registers the HLMS of OgreNext (Unlit and PBS) on the Root, with their templates and libraries read through the
- *  archive type "GucefVFS" from the data files of the modules OgreNextMain, OgreNextHlmsPbs and OgreNextHlmsUnlit, and
+ *  archive type "GucefVFS" from the data files of the modules OgreNextMain, OgreNextHlmsPbs, OgreNextHlmsUnlit and pluginglueOGRENEXT, and
  *  adds the locations of the internal resource group.
  *
  *  The Root must be initialised and have its first window (the paths of the HLMS follow the active render system, and the
@@ -71,20 +71,23 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextHlmsSetup
     static const CORE::CString ModuleMain;          /**< "OgreNextMain" */
     static const CORE::CString ModuleHlmsPbs;       /**< "OgreNextHlmsPbs" */
     static const CORE::CString ModuleHlmsUnlit;     /**< "OgreNextHlmsUnlit" */
+    static const CORE::CString ModuleGlue;          /**< "pluginglueOGRENEXT": the pieces that COgreNextHlmsPbs adds */
 
     COgreNextHlmsSetup( void );
 
     ~COgreNextHlmsSetup();
 
     /**
-     *  Mounts the data files of the modules, makes and registers HlmsUnlit and HlmsPbs, sets the size of the texture
+     *  Mounts the data files of the modules, makes and registers HlmsUnlit and the PBS of GUCEF (COgreNextHlmsPbs), sets the size of the texture
      *  buffer on Direct3D 11, adds the locations of the internal resource group, initialises that group (when the render system
      *  has a GPU program manager, as its scripts declare programs) and loads the
      *  lookup tables of the area lights of HlmsPbs. Registering more than once for the same Root is not an error.
      *  False, with the reason in the log, when a step failed; what was registered up to then stays registered.
      *  @param textureBufferSize the size in bytes of the texture buffer of the HLMS on Direct3D 11
+     *  @param occlusionMaps whether the PBS draws the occlusion maps of datablocks
+     *  @param gucefPbs whether the PBS is that of GUCEF; false registers the stock HlmsPbs of OgreNext, without what GUCEF adds
      */
-    bool RegisterHlms( Ogre::Root& root, UInt32 textureBufferSize );
+    bool RegisterHlms( Ogre::Root& root, UInt32 textureBufferSize, bool occlusionMaps = true, bool gucefPbs = true );
 
     /** Whether the HLMS of the given Root were registered by this object and the Root is still the same */
     bool IsRegistered( const Ogre::Root* root ) const;

@@ -252,6 +252,8 @@ TestRootInitialisationWithoutRenderSystem( void )
             ASSERT_TRUE( setup.GetShaderCachePath().IsNULLOrEmpty() );
             section->SetAttribute( "shaderGenerator", false );
             section->SetAttribute( "shaderCachePath", "/tmp/rtsscache" );
+            ASSERT_TRUE( setup.GetProgramCacheEnabled() );
+            section->SetAttribute( "programCache", false );
 
             ASSERT_TRUE( setup.LoadConfig( config ) );
             ASSERT_FALSE( setup.GetShaderGeneratorEnabled() );
@@ -282,6 +284,7 @@ TestRootInitialisationWithoutRenderSystem( void )
             ASSERT_TRUE( 2 == other.GetResourceGroups().size() );
             ASSERT_FALSE( other.GetShaderGeneratorEnabled() );
             ASSERT_TRUE( "/tmp/rtsscache" == other.GetShaderCachePath() );
+            ASSERT_FALSE( other.GetProgramCacheEnabled() );
 
             // no render system of the list is there: initialising fails and says so
             ASSERT_FALSE( setup.InitialiseRoot() );

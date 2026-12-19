@@ -61,7 +61,7 @@ namespace OGRE {
  *  picture is resampled (bilinear) to it. A slice without a picture, or whose picture cannot be read or is compressed, is
  *  filled with a fill colour. An array is made once per list of pictures, size and fill colour and is kept by the Ogre
  *  texture manager (in the resource group of the pictures) under a name made from them, so the pages of one terrain
- *  share it; a picture that changes later is not read again while the array exists.
+ *  share it; pictures that were compressed as slices beforehand are taken without a change, see GetCompressed(). A picture that changes later is not read again while the array exists.
  */
 class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CGupTerrainLayerArrays
 {
@@ -87,6 +87,13 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CGupTerrainLayerArrays
      *  texel of a slice without a usable picture. Empty when the render system has no texture arrays or 'names' is empty
      */
     static Ogre::TexturePtr Get( const TStringVector& names, const Ogre::String& group, UInt32 size, const UInt8 fill[ 4 ] );
+
+    /**
+     *  The texture array of block compressed pictures: slice i holds names[ i ], its blocks and mipmaps are copied as they are.
+     *  Empty, for Get() to serve, when a name is empty or not there, when the render system does not have the format, or when the
+     *  pictures are not alike in format, size and number of mipmaps
+     */
+    static Ogre::TexturePtr GetCompressed( const TStringVector& names, const Ogre::String& group );
 
     private:
 

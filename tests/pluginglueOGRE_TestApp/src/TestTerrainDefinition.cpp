@@ -122,6 +122,9 @@ MakeTerrainV2( void )
     d.layers[ 0 ].offset[ 1 ] = -1.5f;
     d.layers[ 0 ].rotation = 0.75f;
     d.layers[ 0 ].surface = "Layer0_surface.png";
+    d.layers[ 0 ].albedoSpecularSlice = "Layer0_albedo_slice.dds";
+    d.layers[ 0 ].normalHeightSlice = "Layer0_normal_slice.dds";
+    d.layers[ 0 ].surfaceSlice = "Layer0_surface_slice.dds";
     d.layers[ 1 ].blend = TDefinition::BlendHeight;
     d.layers[ 2 ].blend = TDefinition::BlendHeightTransition;
     d.layers[ 2 ].heightTransition = 0.3f;
@@ -171,6 +174,7 @@ Same( const TDefinition& a, const TDefinition& b )
         const TDefinition::SLayer& y = b.layers[ l ];
         if ( x.name != y.name || x.albedoSpecular != y.albedoSpecular || x.normalHeight != y.normalHeight || x.repeat != y.repeat ||
              x.repeatZ != y.repeatZ || x.offset[ 0 ] != y.offset[ 0 ] || x.offset[ 1 ] != y.offset[ 1 ] || x.rotation != y.rotation ||
+             x.albedoSpecularSlice != y.albedoSpecularSlice || x.normalHeightSlice != y.normalHeightSlice || x.surfaceSlice != y.surfaceSlice ||
              x.surface != y.surface || x.blend != y.blend || x.heightTransition != y.heightTransition )
             return false;
     }

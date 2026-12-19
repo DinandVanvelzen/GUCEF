@@ -33,6 +33,11 @@
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
+#ifndef GUCEF_MATH_COLOURFUNCTIONS_H
+#include "gucefMATH_ColourFunctions.h"
+#define GUCEF_MATH_COLOURFUNCTIONS_H
+#endif /* GUCEF_MATH_COLOURFUNCTIONS_H ? */
+
 #ifndef GUCEF_GEOMETRY_CDEBUGDRAWLIST_H
 #include "gucefGEOMETRY_CDebugDrawList.h"
 #define GUCEF_GEOMETRY_CDEBUGDRAWLIST_H
@@ -94,6 +99,7 @@ COgreNextDebugDrawLayer::COgreNextDebugDrawLayer( Ogre::SceneManager* sceneManag
     , m_hiddenAlpha( 0 )
     , m_queueGroup( 0 )
     , m_visible( true )
+    , m_linearLight( false )
 {GUCEF_TRACE;
 
     for ( UInt32 o=0; o<OCCLUSION_COUNT; ++o )
@@ -277,8 +283,13 @@ COgreNextDebugDrawLayer::WriteSection( Ogre::ManualObject& object, UInt32 sectio
     {
         object.position( positions[ v * 3 ], positions[ v * 3 + 1 ], positions[ v * 3 + 2 ] );
         const UInt32 colour = colours[ v ];
-        object.colour( (Float32) ( ( colour >> 24 ) & 0xFF ) * inverse, (Float32) ( ( colour >> 16 ) & 0xFF ) * inverse,
-                       (Float32) ( ( colour >> 8 ) & 0xFF ) * inverse, (Float32) ( colour & 0xFF ) * inverse );
+        Float32 rgb[ 3 ] = { (Float32) ( ( colour >> 24 ) & 0xFF ) * inverse, (Float32) ( ( colour >> 16 ) & 0xFF ) * inverse, (Float32) ( ( colour >> 8 ) & 0xFF ) * inverse };
+        if ( m_linearLight )
+        {
+            for ( UInt32 c=0; c<3; ++c )
+                rgb[ c ] = MATH::SrgbToLinear( rgb[ c ] );
+        }
+        object.colour( rgb[ 0 ], rgb[ 1 ], rgb[ 2 ], (Float32) ( colour & 0xFF ) * inverse );
     }
     for ( UInt32 v=count; v<capacity; ++v )
     {
@@ -430,6 +441,15 @@ COgreNextDebugDrawLayer::GetObject( UInt32 occlusion ) const
 {GUCEF_TRACE;
 
     return occlusion < (UInt32) OCCLUSION_COUNT ? m_objects[ occlusion ] : GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreNextDebugDrawLayer::SetLinearLight( bool linear )
+{GUCEF_TRACE;
+
+    m_linearLight = linear;
 }
 
 /*-------------------------------------------------------------------------*/
