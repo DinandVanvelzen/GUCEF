@@ -163,6 +163,9 @@ if [ ! -d "${VERSION_DIR}" ] || [ ! -f "${VERSION_DIR}/.complete" ]; then
     if [ -x "${MEDIUM_DIR}/forgejo-runner/forgejo-runner" ]; then
         cp "${MEDIUM_DIR}/forgejo-runner/forgejo-runner" "${VERSION_DIR}.new/scripts/forgejo-runner/forgejo-runner" || fail "could not copy the runner"
         ensure_signed "${VERSION_DIR}.new/scripts/forgejo-runner/forgejo-runner" "org.gucef.forgejo-runner"
+        if [ -r "${MEDIUM_DIR}/forgejo-runner/forgejo-runner.version" ]; then
+            cp "${MEDIUM_DIR}/forgejo-runner/forgejo-runner.version" "${VERSION_DIR}.new/scripts/forgejo-runner/" || fail "could not copy the runner version"
+        fi
     fi
     if [ -d "${MEDIUM_DIR}/linux-node" ]; then
         mkdir -p "${VERSION_DIR}.new/scripts/linux-node" && cp "${MEDIUM_DIR}/linux-node/"* "${VERSION_DIR}.new/scripts/linux-node/" || fail "could not copy the Linux node scripts"

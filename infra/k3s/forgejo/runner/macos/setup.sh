@@ -29,14 +29,16 @@
 #   GUCEF_LAB_RUNNER_SOLUTION         the name of the solution of the lab this runner is, default forgejo (<mcp dir>/runner/<name>/)
 #   FORGEJO_RUNNER_MACOS_NAME         default <local host name>-macos
 #   FORGEJO_RUNNER_MACOS_CAPACITY     jobs at the same time, default 1
-#   FORGEJO_RUNNER_MACOS_DIR          default ~/Library/Application Support/gucef-forgejo-runner (configuration,
-#                                     registration, work directory)
+#   FORGEJO_RUNNER_MACOS_DIR          default ~/Library/gucef-forgejo-runner (configuration, registration, work
+#                                     directory); without blanks, the runner splits the path of a step's script at them
 #   FORGEJO_RUNNER_MACOS_AGENT_DIR    where the launchd plist goes, default ~/Library/LaunchAgents
 #   FORGEJO_RUNNER_VERSION            the version Go builds when no binary is found, default 13.2.1
 # The project publishes no macOS binary of forgejo-runner. The executable is therefore taken from, in this order:
-# --binary or FORGEJO_RUNNER_BIN (as it is: the installation medium of a Mac carries one, built from the pinned version), the
-# one in the settings directory or on the PATH, each only when it is the version FORGEJO_RUNNER_VERSION
-# (FORGEJO_RUNNER_ANY_VERSION=true: any), else 'go install' of that version into the settings directory.
+# --binary or FORGEJO_RUNNER_BIN (as it is), the one next to this script (the installation medium of a Mac carries one, built
+# from the pinned version), in the settings directory or on the PATH, each only when it is the version
+# FORGEJO_RUNNER_VERSION (FORGEJO_RUNNER_ANY_VERSION=true: any), else 'go install' of that version into the settings
+# directory. The one that is built here is signed with the identifier org.gucef.forgejo-runner: macOS gives local network
+# access to a program by its identifier.
 # The jobs need on this Mac: the Xcode command line tools (clang, make, git, python3), cmake and node (the actions run on it);
 # ninja and GNU timeout (coreutils, gtimeout) are used when present.
 # Remove again with runner/macos/uninstall.sh.
@@ -99,7 +101,12 @@ LABELS="${FORGEJO_RUNNER_MACOS_LABELS:-gucef-macos:host}"
 HOST_NAME="$(scutil --get LocalHostName 2>/dev/null || hostname -s)"
 RUNNER_NAME="${FORGEJO_RUNNER_MACOS_NAME:-${HOST_NAME}-macos}"
 CAPACITY="${FORGEJO_RUNNER_MACOS_CAPACITY:-1}"
-BASE_DIR="${FORGEJO_RUNNER_MACOS_DIR:-${HOME}/Library/Application Support/gucef-forgejo-runner}"
+# The jobs run in BASE_DIR/work. forgejo-runner splits the command line of a step at blanks, so a step whose script is under a
+# path with one does not start ("Application Support" is such a path).
+BASE_DIR="${FORGEJO_RUNNER_MACOS_DIR:-${HOME}/Library/gucef-forgejo-runner}"
+case "${BASE_DIR}" in
+    *[[:space:]]*) fail "the runner directory has a blank in its path: ${BASE_DIR}" "Set FORGEJO_RUNNER_MACOS_DIR to a directory without blanks, for example /Users/Shared/gucef-forgejo-runner." ;;
+esac
 LOG_DIR="${HOME}/Library/Logs/gucef-forgejo-runner"
 AGENT_DIR="${FORGEJO_RUNNER_MACOS_AGENT_DIR:-${HOME}/Library/LaunchAgents}"
 PLIST="${AGENT_DIR}/${AGENT_LABEL}.plist"
@@ -164,7 +171,7 @@ if [ -n "${BINARY_ARG}" ]; then
 elif [ -n "${FORGEJO_RUNNER_BIN}" ]; then
     RUNNER_BIN="${FORGEJO_RUNNER_BIN}"
 else
-    for candidate in "${BASE_DIR}/bin/forgejo-runner" "$(command -v forgejo-runner 2>/dev/null)"; do
+    for candidate in "${SCRIPT_DIR}/forgejo-runner" "${BASE_DIR}/bin/forgejo-runner" "$(command -v forgejo-runner 2>/dev/null)"; do
         [ -n "${candidate}" ] && runner_is_wanted "${candidate}" && { RUNNER_BIN="${candidate}"; break; }
     done
     if [ -z "${RUNNER_BIN}" ]; then
@@ -180,6 +187,10 @@ else
         fi
         RUNNER_BIN="${BASE_DIR}/bin/forgejo-runner"
     fi
+fi
+if ! ${DRY_RUN} && [ "${RUNNER_BIN}" = "${BASE_DIR}/bin/forgejo-runner" ] &&
+   ! codesign -dv "${RUNNER_BIN}" 2>&1 | grep -q "^Identifier=${AGENT_LABEL}\$"; then
+    codesign -s - --force --identifier "${AGENT_LABEL}" "${RUNNER_BIN}" >/dev/null 2>&1 || fail "signing ${RUNNER_BIN} failed"
 fi
 if ! ${DRY_RUN}; then
     [ -x "${RUNNER_BIN}" ] || fail "${RUNNER_BIN} is not an executable"

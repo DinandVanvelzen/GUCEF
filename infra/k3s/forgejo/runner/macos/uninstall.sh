@@ -8,7 +8,7 @@
 #   --dry-run    prints what would be done and changes nothing.
 
 AGENT_LABEL="org.gucef.forgejo-runner"
-BASE_DIR="${FORGEJO_RUNNER_MACOS_DIR:-${HOME}/Library/Application Support/gucef-forgejo-runner}"
+BASE_DIR="${FORGEJO_RUNNER_MACOS_DIR:-${HOME}/Library/gucef-forgejo-runner}"
 LOG_DIR="${HOME}/Library/Logs/gucef-forgejo-runner"
 AGENT_DIR="${FORGEJO_RUNNER_MACOS_AGENT_DIR:-${HOME}/Library/LaunchAgents}"
 PLIST="${AGENT_DIR}/${AGENT_LABEL}.plist"
