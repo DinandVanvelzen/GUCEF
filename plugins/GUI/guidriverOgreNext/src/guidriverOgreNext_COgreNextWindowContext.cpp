@@ -28,6 +28,7 @@
 #include <OgreWindow.h>
 #include <OgreRenderSystem.h>
 #include <OgreTextureGpu.h>
+#include <OgreDepthBuffer.h>
 #include <OgreImage2.h>
 #include <OgreTextureBox.h>
 #include <OgrePixelFormatGpuUtils.h>
@@ -627,6 +628,13 @@ COgreNextWindowContext::CreateOgreNextWindow( const GUI::CString& title         
     }
     if ( GUCEF_NULL == m_window )
         return false;
+
+    // the texture of a window without a swap chain is not marked as specific to a window: every pass that draws to it with the explicit depth
+    // pool would make a depth buffer of its own, which then lives as long as the window. The shared pool lets the passes use one.
+    Ogre::TextureGpu* windowTexture = m_window->getTexture();
+    const Ogre::TextureGpu* windowDepth = m_window->getDepthBuffer();
+    if ( GUCEF_NULL != windowTexture && GUCEF_NULL != windowDepth && !windowTexture->isRenderWindowSpecific() )
+        windowTexture->_setDepthBufferDefaults( Ogre::DepthBuffer::POOL_DEFAULT, false, windowDepth->getPixelFormat() );
 
     m_surfaceState.OnWindowCreated();
     return true;
