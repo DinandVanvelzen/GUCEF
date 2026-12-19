@@ -60,6 +60,11 @@
 #define GUCEF_MATH_CTPIECEWISELINEARCURVE_H
 #endif /* GUCEF_MATH_CTPIECEWISELINEARCURVE_H ? */
 
+#ifndef GUCEF_SFX_CGASDEFINITION_H
+#include "gucefSFX_CGasDefinition.h"
+#define GUCEF_SFX_CGASDEFINITION_H
+#endif /* GUCEF_SFX_CGASDEFINITION_H ? */
+
 #ifndef GUCEF_SFX_MACROS_H
 #include "gucefSFX_macros.h"
 #define GUCEF_SFX_MACROS_H
@@ -91,6 +96,7 @@ enum EEffectLayerKind
     EFFECTLAYERKIND_TINT            ,   /**< colours the target's own entity: tint, rim, flash, dissolve */
     EFFECTLAYERKIND_MESHSHELL       ,   /**< a mesh around the target: a block, a bubble, a cage */
     EFFECTLAYERKIND_LIGHT           ,   /**< a point light with optional flicker */
+    EFFECTLAYERKIND_GAS             ,   /**< a simulated gas volume (smoke, fire) drawn by ray marching */
 
     EFFECTLAYERKIND_COUNT
 };
@@ -165,6 +171,8 @@ struct GUCEF_SFX_PUBLIC_CPP SEffectLayer
     CORE::CString particleTemplate;
     Float32 particlePrewarm;                    /**< seconds the system is advanced when the layer starts, as if it
                                                      had been emitting that long; 0: none */
+    CORE::CString::StringVector meshes;         /**< the .mesh files that the particle template draws (a gucef_mesh renderer),
+                                                     loaded with the layer's effect so that they are there when it plays */
 
     // EFFECTLAYERKIND_BEAM
     UInt32 beamSegments;                        /**< per hop */
@@ -205,6 +213,9 @@ struct GUCEF_SFX_PUBLIC_CPP SEffectLayer
     Float32 lightFlicker;                       /**< 0..1 of the intensity */
     Float32 lightFlickerRate;                   /**< noise cells per second */
 
+    // EFFECTLAYERKIND_GAS
+    CGasDefinition gas;
+
     SEffectLayer( void );
 
     /** The size at a normalized layer time, with the scale curve applied */
@@ -226,7 +237,7 @@ class GUCEF_SFX_PUBLIC_CPP CEffectDefinition : public CORE::CIDataNodeSerializab
 
     /** The value of the format member of the stand-alone DataNode form */
     static const char* const FormatName;
-    static const UInt32 FormatVersion = 1;
+    static const UInt32 FormatVersion = 2;   /**< what is written; versions 1 up to this one are read */
     static const char* const FileExtension;     /**< "gupvfx" */
 
     CORE::CString id;

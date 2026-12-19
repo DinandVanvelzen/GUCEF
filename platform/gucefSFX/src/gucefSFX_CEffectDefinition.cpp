@@ -532,6 +532,28 @@ CEffectDefinition::Validate( CORE::CString& problem ) const
                 }
                 break;
             }
+            case EFFECTLAYERKIND_GAS:
+            {
+                CORE::CString gasProblem;
+                if ( !layer.gas.Validate( gasProblem ) )
+                {
+                    problem = where + ": " + gasProblem;
+                    return false;
+                }
+                for ( size_t s=0; s<layer.gas.sources.size(); ++s )
+                {
+                    const CORE::CString& source = layer.gas.sources[ s ].particleLayer;
+                    if ( source.IsNULLOrEmpty() )
+                        continue;
+                    const SEffectLayer* sourceLayer = FindLayer( source );
+                    if ( GUCEF_NULL == sourceLayer || EFFECTLAYERKIND_PARTICLE != sourceLayer->kind )
+                    {
+                        problem = where + ": the gas source " + CORE::ToString( s ) + " names \"" + source + "\", which is not a particle layer of the effect";
+                        return false;
+                    }
+                }
+                break;
+            }
             default:
             {
                 break;
@@ -571,7 +593,7 @@ CEffectDefinition::GetLength( void ) const
 
 bool
 CEffectDefinition::Serialize( CORE::CDataNode& domRootNode                          ,
-                              const CORE::CDataNodeSerializableSettings& /*settings*/ ) const
+                              const CORE::CDataNodeSerializableSettings& settings ) const
 {GUCEF_TRACE;
 
     CORE::CString problem;
@@ -639,6 +661,25 @@ CEffectDefinition::Serialize( CORE::CDataNode& domRootNode                      
         // the members of the kinds, when they are not the defaults
         if ( !layer.particleTemplate.IsNULLOrEmpty() && !node->SetAttribute( "particleTemplate", layer.particleTemplate ) )
             return false;
+        if ( !layer.meshes.empty() )
+        {
+            CORE::CDataNode* meshesNode = node->AddChild( "meshes", GUCEF_DATATYPE_ARRAY );
+            if ( GUCEF_NULL == meshesNode )
+                return false;
+            for ( size_t m=0; m<layer.meshes.size(); ++m )
+            {
+                CORE::CDataNode* element = meshesNode->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_STRING );
+                if ( GUCEF_NULL == element )
+                    return false;
+                element->SetValue( CORE::CVariant( layer.meshes[ m ] ) );
+            }
+        }
+        if ( EFFECTLAYERKIND_GAS == layer.kind )
+        {
+            CORE::CDataNode* gasNode = node->AddChild( "gas", GUCEF_DATATYPE_OBJECT );
+            if ( GUCEF_NULL == gasNode || !layer.gas.Serialize( *gasNode, settings ) )
+                return false;
+        }
         if ( layer.particlePrewarm != defaults.particlePrewarm && !node->SetAttribute( "particlePrewarm", layer.particlePrewarm ) )
             return false;
 
@@ -700,7 +741,7 @@ CEffectDefinition::Serialize( CORE::CDataNode& domRootNode                      
 
 bool
 CEffectDefinition::Deserialize( const CORE::CDataNode& domRootNode                    ,
-                                const CORE::CDataNodeSerializableSettings& /*settings*/ )
+                                const CORE::CDataNodeSerializableSettings& settings )
 {GUCEF_TRACE;
 
     if ( !CheckFormat( domRootNode ) )
@@ -825,6 +866,31 @@ CEffectDefinition::Deserialize( const CORE::CDataNode& domRootNode              
             layer.lightFlicker = ReadFloat( node, "lightFlicker", layer.lightFlicker );
             layer.lightFlickerRate = ReadFloat( node, "lightFlickerRate", layer.lightFlickerRate );
 
+            const CORE::CDataNode* meshesNode = node.FindChild( "meshes" );
+            if ( GUCEF_NULL != meshesNode )
+            {
+                CORE::CDataNode::const_iterator m = meshesNode->ConstBegin();
+                while ( m != meshesNode->ConstEnd() )
+                {
+                    layer.meshes.push_back( (*m)->GetValue().AsString( CORE::CString::Empty, true ) );
+                    ++m;
+                }
+            }
+            const CORE::CDataNode* gasNode = node.FindChild( "gas" );
+            if ( GUCEF_NULL != gasNode )
+            {
+                if ( !layer.gas.Deserialize( *gasNode, settings ) )
+                {
+                    GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "EffectDefinition: " << where << ": the gas cannot be read" );
+                    return false;
+                }
+            }
+            else if ( EFFECTLAYERKIND_GAS == layer.kind )
+            {
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "EffectDefinition: " << where << ": a gas layer without a gas" );
+                return false;
+            }
+
             parsed.layers.push_back( layer );
             ++i;
         }
@@ -875,6 +941,7 @@ CEffectDefinition::LayerKindToString( TEffectLayerKind kind )
         case EFFECTLAYERKIND_TINT:          return "tint";
         case EFFECTLAYERKIND_MESHSHELL:     return "meshshell";
         case EFFECTLAYERKIND_LIGHT:         return "light";
+        case EFFECTLAYERKIND_GAS:           return "gas";
         default:                            return "unknown";
     }
 }

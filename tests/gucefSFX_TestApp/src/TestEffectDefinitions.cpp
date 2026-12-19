@@ -232,6 +232,94 @@ TestDefinitionSerialization( void )
             ERRORHERE;
         }
     GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Effect definition: a gas layer and the meshes of a layer round trip as format version 2, as DataNode and as JSON; version 1 reads, a newer version is refused" )
+        try
+        {
+            ASSERT_TRUE( 2 == TDefinition::FormatVersion );
+            ASSERT_TRUE( SFX::EFFECTLAYERKIND_GAS < SFX::EFFECTLAYERKIND_COUNT );
+            ASSERT_TRUE( "gas" == CORE::CString( TDefinition::LayerKindToString( SFX::EFFECTLAYERKIND_GAS ) ) );
+
+            TDefinition def = MakeParticleEffect( "fx/gas" );
+            def.layers[ 0 ].name = "sparks";
+            def.layers[ 0 ].meshes.push_back( "debris_a.mesh" );
+            def.layers[ 0 ].meshes.push_back( "debris_b.mesh" );
+
+            TLayer gasLayer = TLayer();
+            gasLayer.name = "fire";
+            gasLayer.kind = SFX::EFFECTLAYERKIND_GAS;
+            SFX::CGasDefinition& gas = gasLayer.gas;
+            gas.extents[ 0 ] = 3.0f; gas.extents[ 1 ] = 4.0f; gas.extents[ 2 ] = 5.0f;
+            gas.pivot[ 1 ] = 2.0f;
+            gas.resolutionMaxAxis = 48;
+            gas.densityBuoyancy = -2.0f; gas.temperatureBuoyancy = 0.3f;
+            gas.dissipationModel = SFX::GASDISSIPATION_RECIPROCAL;
+            gas.pressureIterations = 12;
+            gas.openBoundary[ 3 ] = true;
+            SFX::CGasDefinition::SSource sphere;
+            sphere.position[ 1 ] = -1.0f; sphere.radius = 0.5f; sphere.density = 10.0f; sphere.temperature = 50.0f;
+            gas.sources.push_back( sphere );
+            SFX::CGasDefinition::SSource particles;
+            particles.particleLayer = "sparks";
+            particles.density = 1.0f; particles.splatCellsVelocity = 2; particles.falloff = false;
+            gas.sources.push_back( particles );
+            gas.lights[ 0 ].enabled = true; gas.lights[ 0 ].direction[ 0 ] = 1.0f; gas.lights[ 0 ].direction[ 1 ] = 1.0f; gas.lights[ 0 ].intensity = 3.0f;
+            gas.temperatureRamp.clear();
+            gas.temperatureRamp.push_back( SFX::CGasDefinition::SRampKey( 0.0f, 0.0f, 0.0f, 0.0f ) );
+            gas.temperatureRamp.push_back( SFX::CGasDefinition::SRampKey( 1.0f, 1.0f, 0.5f, 0.25f ) );
+            def.layers.push_back( gasLayer );
+
+            CORE::CString problem;
+            ASSERT_TRUE( def.Validate( problem ) );
+
+            CORE::CDataNode node;
+            ASSERT_TRUE( def.Serialize( node, CORE::CDataNodeSerializableSettings() ) );
+            ASSERT_TRUE( 2 == node.GetAttributeValueOrChildValueByName( "version" ).AsUInt32( 0 ) );
+            TDefinition back;
+            ASSERT_TRUE( back.Deserialize( node, CORE::CDataNodeSerializableSettings() ) );
+            ASSERT_TRUE( 2 == back.layers.size() && SFX::EFFECTLAYERKIND_GAS == back.layers[ 1 ].kind );
+            ASSERT_TRUE( 2 == back.layers[ 0 ].meshes.size() && "debris_b.mesh" == back.layers[ 0 ].meshes[ 1 ] && back.layers[ 1 ].meshes.empty() );
+            const SFX::CGasDefinition& b = back.layers[ 1 ].gas;
+            ASSERT_TRUE( 4.0f == b.extents[ 1 ] && 5.0f == b.extents[ 2 ] && 2.0f == b.pivot[ 1 ] && 48 == b.resolutionMaxAxis );
+            ASSERT_TRUE( -2.0f == b.densityBuoyancy && 0.3f == b.temperatureBuoyancy && SFX::GASDISSIPATION_RECIPROCAL == b.dissipationModel );
+            ASSERT_TRUE( 12 == b.pressureIterations && b.openBoundary[ 3 ] && !b.openBoundary[ 2 ] );
+            ASSERT_TRUE( 2 == b.sources.size() && b.sources[ 0 ].particleLayer.IsNULLOrEmpty() && -1.0f == b.sources[ 0 ].position[ 1 ] );
+            ASSERT_TRUE( "sparks" == b.sources[ 1 ].particleLayer && 2 == b.sources[ 1 ].splatCellsVelocity && !b.sources[ 1 ].falloff );
+            ASSERT_TRUE( b.lights[ 0 ].enabled && 3.0f == b.lights[ 0 ].intensity && !b.lights[ 1 ].enabled );
+            ASSERT_TRUE( 2 == b.temperatureRamp.size() && 0.25f == b.temperatureRamp[ 1 ].colour[ 2 ] );
+
+            ASSERT_TRUE( LoadJsonCodec() );
+            CORE::CString json;
+            ASSERT_TRUE( TLibrary::WriteDefinitionToJson( def, json ) );
+            ASSERT_TRUE( json.HasSubstr( "\"gas\"" ) > -1 && json.HasSubstr( "\"meshes\"" ) > -1 );
+            TDefinition fromJson;
+            ASSERT_TRUE( TLibrary::ReadDefinitionFromJson( json, fromJson ) );
+            ASSERT_TRUE( 2 == fromJson.layers.size() && SFX::EFFECTLAYERKIND_GAS == fromJson.layers[ 1 ].kind );
+            ASSERT_TRUE( 2 == fromJson.layers[ 0 ].meshes.size() && 2 == fromJson.layers[ 1 ].gas.sources.size() && 48 == fromJson.layers[ 1 ].gas.resolutionMaxAxis );
+
+            // a gas source names a particle layer of the same effect
+            TDefinition bad = def;
+            bad.layers[ 1 ].gas.sources[ 1 ].particleLayer = "missing";
+            ASSERT_FALSE( bad.Validate( problem ) );
+            bad.layers[ 1 ].gas.sources[ 1 ].particleLayer = "fire";          // a layer that is not a particle layer
+            ASSERT_FALSE( bad.Validate( problem ) );
+
+            // a version 1 document reads, a version newer than this one is refused
+            TDefinition plain = MakeParticleEffect( "fx/plain" );
+            CORE::CDataNode v1;
+            ASSERT_TRUE( plain.Serialize( v1, CORE::CDataNodeSerializableSettings() ) );
+            v1.SetAttribute( "version", (UInt32) 1 );
+            TDefinition old;
+            ASSERT_TRUE( old.Deserialize( v1, CORE::CDataNodeSerializableSettings() ) && 1 == old.layers.size() && old.layers[ 0 ].meshes.empty() );
+            v1.SetAttribute( "version", (UInt32) 3 );
+            TDefinition future;
+            ASSERT_FALSE( future.Deserialize( v1, CORE::CDataNodeSerializableSettings() ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
 }
 
 /*-------------------------------------------------------------------------*/
