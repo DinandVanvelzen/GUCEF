@@ -90,6 +90,15 @@ class GUCEF_ANIMPLUGIN_OGRE_EXPORT_CPP COgreAnimatedEntity
 
     ANIMATION::CAnimationPlayer* GetPlayer( void ) const;
 
+    /**
+     *  The first LOD of the source asset that level 0 of the mesh shows (the MinLod of the LOD settings that the cooker left out); 0 when
+     *  the mesh holds the LODs of the source from the first. The bones that the skeleton definition lists as removed at a LOD of the
+     *  source are not driven while the entity shows the level that matches that LOD: they stay in the bind pose
+     */
+    void SetLodOffset( UInt32 lodOffset );
+
+    UInt32 GetLodOffset( void ) const;
+
     void SetApplyRootMotion( bool applyRootMotion );
 
     bool GetApplyRootMotion( void ) const;
@@ -117,6 +126,9 @@ class GUCEF_ANIMPLUGIN_OGRE_EXPORT_CPP COgreAnimatedEntity
 
     void ApplyRootMotion( void ) GUCEF_ANIMATION_REALTIME_CONTEXT;
 
+    /** Holds the bones of the LOD that the entity shows, when that is another LOD than the last time */
+    void UpdateHeldBones( void ) GUCEF_ANIMATION_REALTIME_CONTEXT;
+
     private:
 
     Ogre::Entity* m_entity;
@@ -124,6 +136,8 @@ class GUCEF_ANIMPLUGIN_OGRE_EXPORT_CPP COgreAnimatedEntity
     COgrePoseApplier m_applier;
     ANIMATION::CPose m_pose;
     bool m_applyRootMotion;
+    UInt32 m_lodOffset;
+    UInt32 m_heldLod;
 };
 
 /*-------------------------------------------------------------------------//

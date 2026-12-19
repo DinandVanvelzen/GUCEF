@@ -71,6 +71,9 @@ namespace ANIMPLUGINOGRE {
  *  relative to the parent, as the locals of gucefANIMATION. It allocates nothing and runs on the thread that owns
  *  Ogre; entities that share a skeleton instance need one applier for the instance.
  *
+ *  Held bones (SetHeldBones) are left out of Apply(): the bones that a level of detail does not evaluate stay in the
+ *  initial state of the Ogre skeleton, which is the bind pose, from the moment they are held.
+ *
  *  The applier does not own the Ogre skeleton: Unbind() before the skeleton is destroyed hands the bones back to Ogre;
  *  destroying a bound applier forgets the bones without touching them.
  */
@@ -100,6 +103,15 @@ class GUCEF_ANIMPLUGIN_OGRE_EXPORT_CPP COgrePoseApplier
     /** The Ogre bone a bone of the definition drives, NULL when it drives none */
     Ogre::Bone* GetOgreBone( UInt32 definitionBone ) const;
 
+    /**
+     *  Holds the bones of the list (indices of the definition, as ANIMATION::CSkeletonDefinition::GetLodRemovedBones gives them) and releases the
+     *  others: held bones are not written by Apply() and a bone that becomes held goes back to its initial state. Allocates nothing.
+     *  @return the number of bones held
+     */
+    UInt32 SetHeldBones( const ANIMATION::CSkeletonDefinition::TUInt32Vector& bones );
+
+    UInt32 GetHeldBoneCount( void ) const;
+
     /** Writes the pose; false, writing nothing, when unbound or the pose has another bone count than the definition */
     bool Apply( const ANIMATION::CPose& pose ) GUCEF_ANIMATION_REALTIME_CONTEXT;
 
@@ -115,6 +127,9 @@ class GUCEF_ANIMPLUGIN_OGRE_EXPORT_CPP COgrePoseApplier
     ANIMATION::TSkeletonDefinitionPtr m_definition;
     Ogre::Skeleton* m_skeleton;
     TBoneVector m_bones;            /**< per bone of the definition */
+    GUCEF::vector< UInt8 > m_held;  /**< per bone of the definition: 1 for a bone that Apply() leaves alone */
+    GUCEF::vector< UInt8 > m_nextHeld;
+    UInt32 m_heldCount;
     UInt32 m_boundCount;
 };
 

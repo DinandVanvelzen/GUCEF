@@ -270,6 +270,66 @@ PerformPoseApplierTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "PoseApplier: held bones are not written and go back to their initial state, released bones are written again, without allocations" )
+    try
+    {
+        ASSERT_TRUE( GUCEF_NULL != instance );
+        TSkeletonDefinitionPtr definition;
+        TClipBindingPtr binding;
+        TRotationBlendMode mode = ROTATIONBLENDMODE_NLERP;
+        if ( GUCEF_NULL != instance && ImportCreature( *skeleton, definition, binding, mode ) )
+        {
+            COgrePoseApplier applier;
+            ASSERT_TRUE( applier.Bind( definition, instance ) );
+            ASSERT_TRUE( 0 == applier.GetHeldBoneCount() );
+            CClipBinding::SState state;
+            binding->PrepareState( state );
+            CPose pose( definition->GetBoneCount() );
+            ASSERT_TRUE( binding->Sample( 1.0f, state, pose, GUCEF_NULL, mode ) );
+            ASSERT_TRUE( applier.Apply( pose ) );
+            // at 1 s Tail1 is turned away from its initial orientation
+            const Ogre::Bone* tail1 = instance->getBone( "Tail1" );
+            ASSERT_FALSE( tail1->getOrientation().equals( tail1->getInitialOrientation(), Ogre::Radian( 1.0e-3f ) ) );
+
+            // Tail1 and Tail2 are held: they go back to the initial state at once and the next pose leaves them alone
+            CSkeletonDefinition::TUInt32Vector held;
+            held.push_back( 3 );
+            held.push_back( 4 );
+            held.push_back( 99 );
+            ASSERT_TRUE( 2 == applier.SetHeldBones( held ) && 2 == applier.GetHeldBoneCount() );
+            ASSERT_TRUE( tail1->getOrientation().equals( tail1->getInitialOrientation(), Ogre::Radian( 1.0e-4f ) ) );
+            ASSERT_TRUE( binding->Sample( 1.7f, state, pose, GUCEF_NULL, mode ) );
+            ASSERT_TRUE( applier.Apply( pose ) );
+            ASSERT_TRUE( tail1->getOrientation().equals( tail1->getInitialOrientation(), Ogre::Radian( 1.0e-4f ) ) );
+            ASSERT_TRUE( instance->getBone( "Hip" )->getPosition().positionEquals( Ogre::Vector3( pose.GetTranslations()[ 0 ].x, pose.GetTranslations()[ 0 ].y, pose.GetTranslations()[ 0 ].z ), 1.0e-3f ) );
+
+            // holding and releasing allocates nothing
+            StartCountingAllocations();
+            for ( UInt32 i=0; i<4; ++i )
+            {
+                applier.SetHeldBones( held );
+                applier.SetHeldBones( CSkeletonDefinition::TUInt32Vector() );
+            }
+            const UInt32 allocations = StopCountingAllocations();
+            ASSERT_TRUE( 0 == allocations );
+
+            // released, the bones follow the pose again
+            ASSERT_TRUE( 0 == applier.GetHeldBoneCount() );
+            ASSERT_TRUE( applier.Apply( pose ) );
+            ASSERT_TRUE( NearRotation( ToMathQuaternion( tail1->getOrientation() ), pose.GetRotations()[ 3 ], 1.0e-3f ) );
+            applier.Unbind();
+        }
+        else
+        {
+            ASSERT_TRUE( false );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     OGRE_DELETE instance;
     skeleton.reset();
     DropOgreGroup( CreatureGroup );
@@ -371,6 +431,88 @@ PerformAnimatedEntityTests( void )
     catch ( const Ogre::Exception& e )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "AnimatedEntity test: " << e.getDescription() );
+        ERRORHERE;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "AnimatedEntity: the bones that the skeleton definition removes at the LOD of the entity are not driven, the LOD offset of the cooked mesh shifts the LOD" )
+    try
+    {
+        ASSERT_TRUE( UseOgreGroup( CreatureGroup, GetCreatureFolder(), true ) );
+        Ogre::SceneManager* sceneManager = Ogre::Root::getSingleton().createSceneManager();
+        Ogre::Entity* entity = sceneManager->createEntity( "creatureLod", CreatureMeshName, CreatureGroup );
+        Ogre::SceneNode* node = sceneManager->getRootSceneNode()->createChildSceneNode();
+        node->attachObject( entity );
+        ASSERT_TRUE( entity->hasSkeleton() );
+
+        // the definition removes Tail1 and Tail2 at the LOD 1 of the source
+        CSkeletonDefinition* imported = GUCEF_NEW CSkeletonDefinition();
+        TSkeletonDefinitionPtr definition( ShareConst( imported ) );
+        ASSERT_TRUE( COgreSkeletonImporter::Import( *entity->getMesh()->getSkeleton(), *imported ) );
+        CSkeletonDefinition::TUInt32Vector removed;
+        removed.push_back( 3 );
+        removed.push_back( 4 );
+        ASSERT_TRUE( imported->SetLodRemovedBones( 1, removed ) );
+        CAnimationClip* clip = GUCEF_NEW CAnimationClip();
+        const TAnimationClipPtr clipPtr( ShareConst( clip ) );
+        TRotationBlendMode mode = ROTATIONBLENDMODE_NLERP;
+        COgreClipImporter::SImportInfo info;
+        ASSERT_TRUE( COgreClipImporter::Import( *entity->getMesh()->getSkeleton()->getAnimation( CreatureClipName ), *entity->getMesh()->getSkeleton(), *clip, imported, &info ) );
+        mode = info.rotationBlendMode;
+        CClipBinding* clipBinding = GUCEF_NEW CClipBinding();
+        const TClipBindingPtr binding( ShareConst( clipBinding ) );
+        ASSERT_TRUE( clipBinding->Bind( clipPtr, definition ) );
+
+        COgreAnimatedEntity animated;
+        ASSERT_TRUE( animated.Bind( entity, definition ) );
+        CAnimationPlayer player;
+        ASSERT_TRUE( player.Bind( binding ) );
+        player.SetLoopMode( ANIMATIONLOOPMODE_LOOP );
+        player.SetRotationBlendMode( mode );
+        animated.SetPlayer( &player );
+        Ogre::SkeletonInstance* skeleton = entity->getSkeleton();
+        const Ogre::Bone* tail1 = skeleton->getBone( "Tail1" );
+
+        // the mesh shows the LOD 0 of the source: Tail1 follows the clip
+        ASSERT_TRUE( 0 == animated.GetLodOffset() && 0 == entity->getCurrentLodIndex() );
+        ASSERT_TRUE( animated.Update( 1.0f ) );
+        ASSERT_TRUE( 0 == animated.GetApplier().GetHeldBoneCount() );
+        ASSERT_FALSE( tail1->getOrientation().equals( tail1->getInitialOrientation(), Ogre::Radian( 1.0e-3f ) ) );
+
+        // the mesh holds the LODs of the source from the LOD 1: its level 0 is the LOD 1 and does not evaluate Tail1 and Tail2
+        animated.SetLodOffset( 1 );
+        ASSERT_TRUE( 1 == animated.GetLodOffset() );
+        ASSERT_TRUE( animated.Update( 0.25f ) );
+        ASSERT_TRUE( 2 == animated.GetApplier().GetHeldBoneCount() );
+        ASSERT_TRUE( tail1->getOrientation().equals( tail1->getInitialOrientation(), Ogre::Radian( 1.0e-4f ) ) );
+        ASSERT_TRUE( skeleton->getBone( "Tail2" )->getOrientation().equals( skeleton->getBone( "Tail2" )->getInitialOrientation(), Ogre::Radian( 1.0e-4f ) ) );
+
+        // a level without a list of bones evaluates every bone
+        animated.SetLodOffset( 5 );
+        ASSERT_TRUE( animated.Update( 0.25f ) );
+        ASSERT_TRUE( 0 == animated.GetApplier().GetHeldBoneCount() );
+
+        // once warm, an update at a LOD allocates nothing
+        animated.SetLodOffset( 1 );
+        animated.Update( 0.01f );
+        StartCountingAllocations();
+        for ( UInt32 i=0; i<8; ++i )
+            animated.Update( 1.0f / 60.0f );
+        const UInt32 allocations = StopCountingAllocations();
+        ASSERT_TRUE( 0 == allocations );
+
+        animated.Unbind();
+        sceneManager->destroyEntity( entity );
+        Ogre::Root::getSingleton().destroySceneManager( sceneManager );
+        DropOgreGroup( CreatureGroup );
+    }
+    catch ( const Ogre::Exception& e )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "AnimatedEntity LOD test: " << e.getDescription() );
         ERRORHERE;
     }
     catch ( ... )
