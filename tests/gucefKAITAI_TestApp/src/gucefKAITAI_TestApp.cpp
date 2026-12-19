@@ -269,6 +269,7 @@ GUCEF_OSMAIN_BEGIN
         consoleWindow.CreateConsole();
 
         // Now actually run the tests...
+        PerformKaitaiTest_FieldNameValidation();
         PerformKaitaiTest_ConfigDrivenCodecSpecification();
 
         CORE::CGUCEFApplication& app = CORE::CCoreGlobal::Instance()->GetApplication();

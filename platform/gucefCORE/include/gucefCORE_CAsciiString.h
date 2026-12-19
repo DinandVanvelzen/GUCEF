@@ -335,15 +335,17 @@ class GUCEF_CORE_PUBLIC_CPP CAsciiString
     UInt32 GetCharacterCount( const char searchChar ) const;
 
     /**
-     *  Counts how many times any of the given ASCII denoted search characters
-     *  occurs within the ASCII encoded string
+     *  Counts the characters of the string that are present in the search set. Every character
+     *  of the string is counted once, also when the search set holds it more than once.
      */
     UInt32 GetCharactersCount( const char* searchChars ,
                                UInt32 nrOfSearchChars  ) const;
 
     /**
-     *  Counts how many times characters differing from the given ASCII denoted search characters
-     *  occur within the ASCII encoded string
+     *  Counts the characters of the string that are not present in the search set. A NULL or
+     *  empty search set holds no characters, so every character of the string is counted.
+     *  For the same search set, GetCharactersCount() + GetNonMatchCharactersCount() is the
+     *  length of the string.
      */
     UInt32 GetNonMatchCharactersCount( const char* searchChars ,
                                        UInt32 nrOfSearchChars  ) const;

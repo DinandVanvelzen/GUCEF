@@ -509,6 +509,48 @@ PerformKaitaiTestsIfFeasible_PluginBootstrap( CORE::CDStoreCodecRegistry::TDStor
 /*-------------------------------------------------------------------------*/
 
 void
+PerformKaitaiTest_FieldNameValidation( void )
+{GUCEF_TRACE;
+
+    try
+    {
+        typedef KAITAI::CKaitaiSchemaBaseField Field;
+
+        // names that consist of letters, digits, underscores and hyphens, starting with a letter or underscore
+        ASSERT_TRUE( Field::IsValidPossibleFieldName( "a" ) );
+        ASSERT_TRUE( Field::IsValidPossibleFieldName( "_" ) );
+        ASSERT_TRUE( Field::IsValidPossibleFieldName( "name" ) );
+        ASSERT_TRUE( Field::IsValidPossibleFieldName( "Field_1" ) );
+        ASSERT_TRUE( Field::IsValidPossibleFieldName( "_x-y_Z9" ) );
+        ASSERT_TRUE( Field::IsValidPossibleFieldName( "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-" ) );
+
+        // not a name: empty, a bad first character, or any single character that is not allowed
+        ASSERT_FALSE( Field::IsValidPossibleFieldName( "" ) );
+        ASSERT_FALSE( Field::IsValidPossibleFieldName( "1abc" ) );
+        ASSERT_FALSE( Field::IsValidPossibleFieldName( "-abc" ) );
+        ASSERT_FALSE( Field::IsValidPossibleFieldName( "ab cd" ) );
+        ASSERT_FALSE( Field::IsValidPossibleFieldName( "ab.cd" ) );
+        ASSERT_FALSE( Field::IsValidPossibleFieldName( "ab/cd" ) );
+        ASSERT_FALSE( Field::IsValidPossibleFieldName( "abcd " ) );
+        ASSERT_FALSE( Field::IsValidPossibleFieldName( "abcd." ) );
+        ASSERT_FALSE( Field::IsValidPossibleFieldName( "a.b.c.d.e.f" ) );
+        ASSERT_FALSE( Field::IsValidPossibleFieldName( "1" ) );
+        ASSERT_FALSE( Field::IsValidPossibleFieldName( "." ) );
+
+        // characters that are not ASCII are not allowed, as first character or elsewhere
+        ASSERT_FALSE( Field::IsValidPossibleFieldName( "ab\xC3\xA9" "cd" ) );
+        ASSERT_FALSE( Field::IsValidPossibleFieldName( "\xC3\xA9" "abc" ) );
+        ASSERT_FALSE( Field::IsValidPossibleFieldName( "\xE2\x82\xAC" "abc" ) );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 PerformKaitaiTest_ConfigDrivenCodecSpecification( void )
 {GUCEF_TRACE;
 

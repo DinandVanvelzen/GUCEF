@@ -447,15 +447,14 @@ CKaitaiSchemaBaseField::IsValidPossibleFieldName( const CORE::CString& testStr )
     if ( testStr.IsNULLOrEmpty() )
         return false;
 
-    // Must start with a letter or underscore
-    if ( !std::isalpha( testStr[ 0 ] ) && testStr[ 0 ] != '_' )
+    // Must start with an ASCII letter or underscore, the first character is a code point and not necessarily ASCII
+    const UInt32 firstChar = testStr[ 0 ];
+    if ( !( ( firstChar >= 'a' && firstChar <= 'z' ) || ( firstChar >= 'A' && firstChar <= 'Z' ) || firstChar == '_' ) )
         return false;
 
     // Must contain only letters, digits, underscores, or hyphens
     static const CORE::CString validFieldNameChars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-";
-    UInt32 nrOfViolations = testStr.GetNonMatchCharactersCount( validFieldNameChars );
-    
-    return nrOfViolations == 0;
+    return 0 == testStr.GetNonMatchCharactersCount( validFieldNameChars );
 }
 
 /*-------------------------------------------------------------------------*/

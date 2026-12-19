@@ -584,6 +584,7 @@ CAsciiString::GetCharactersCount( const char* searchChars ,
             if ( m_string[ i ] == searchChars[ n ] )
             {
                 ++charCount;
+                break;
             }
         }
     }
@@ -598,18 +599,18 @@ CAsciiString::GetNonMatchCharactersCount( const char* searchChars ,
 {GUCEF_TRACE;
 
     if ( GUCEF_NULL == searchChars )
-        return 0;
+        return m_length;
 
     UInt32 charCount = 0;
     for ( UInt32 i=0; i<m_length; ++i )
     {
-        for ( UInt32 n=0; n<nrOfSearchChars; ++n )
+        bool wasFound = false;
+        for ( UInt32 n=0; n<nrOfSearchChars && !wasFound; ++n )
         {
-            if ( m_string[ i ] != searchChars[ n ] )
-            {
-                ++charCount;
-            }
+            wasFound = ( m_string[ i ] == searchChars[ n ] );
         }
+        if ( !wasFound )
+            ++charCount;
     }
     return charCount;
 }
