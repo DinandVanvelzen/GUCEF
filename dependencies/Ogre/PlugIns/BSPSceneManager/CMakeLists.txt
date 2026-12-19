@@ -141,6 +141,38 @@ elseif (LINUX64)
   set( PLATFORM_SOURCE_INSTALL "LINUX64" )
   source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
 
+elseif (OSX)
+  set( PLATFORM_HEADER_FILES 
+    include/OgreBspLevel.h
+    include/OgreBspNode.h
+    include/OgreBspSceneManager.h
+    include/OgreBspSceneManagerPlugin.h
+    include/OgreBspSceneNode.h
+    include/OgreQuake3Level.h
+    include/OgreQuake3Shader.h
+    include/OgreQuake3ShaderManager.h
+    include/OgreQuake3Types.h
+    include/OgreStaticFaceGroup.h
+  )
+
+  set( PLATFORM_HEADER_INSTALL "OSX" )
+  source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
+
+  set( PLATFORM_SOURCE_FILES 
+    src/OgreBspLevel.cpp
+    src/OgreBspNode.cpp
+    src/OgreBspSceneManager.cpp
+    src/OgreBspSceneManagerDll.cpp
+    src/OgreBspSceneManagerPlugin.cpp
+    src/OgreBspSceneNode.cpp
+    src/OgreQuake3Level.cpp
+    src/OgreQuake3Shader.cpp
+    src/OgreQuake3ShaderManager.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "OSX" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
     include/OgreBspLevel.h
@@ -223,6 +255,9 @@ endif( LINUX32 )
 if ( LINUX64 )
   set( MODULE_MIN_CPP_STANDARD 14 )
 endif( LINUX64 )
+if ( OSX )
+  set( MODULE_MIN_CPP_STANDARD 14 )
+endif( OSX )
 if ( WIN32 )
   set( MODULE_MIN_CPP_STANDARD 14 )
 endif( WIN32 )
@@ -244,6 +279,8 @@ elseif( LINUX32 )
   set( MODULE_NAME "OgrePlugin_BSPSceneManager" )
 elseif( LINUX64 )
   set( MODULE_NAME "OgrePlugin_BSPSceneManager" )
+elseif( OSX )
+  set( MODULE_NAME "OgrePlugin_BSPSceneManager" )
 elseif( WIN32 )
   set( MODULE_NAME "OgrePlugin_BSPSceneManager" )
 elseif( WIN64 )
@@ -256,6 +293,8 @@ elseif( ANDROID64 )
 elseif( LINUX32 )
   add_library( ${MODULE_NAME} ${ALL_FILES} )
 elseif( LINUX64 )
+  add_library( ${MODULE_NAME} ${ALL_FILES} )
+elseif( OSX )
   add_library( ${MODULE_NAME} ${ALL_FILES} )
 elseif( WIN32 )
   add_library( ${MODULE_NAME} ${ALL_FILES} )
@@ -326,6 +365,22 @@ if ( MSVC )
   target_compile_options( ${MODULE_NAME} PRIVATE /bigobj )
 endif()
 endif( LINUX64 )
+
+if ( OSX )
+  add_dependencies( ${MODULE_NAME} Ogre )
+  target_link_libraries( ${MODULE_NAME} PUBLIC Ogre )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_OGRE_NO_NATIVE_ARCHIVES;MODULE_IS_PLUGIN=1;MODULE_NAME=OgrePlugin_BSPSceneManager;MODULE_SEMVER=14_6_3_0;Plugin_BSPSceneManager_EXPORTS" )
+target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
+if ( CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_ID MATCHES "Clang" )
+  target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-fvisibility=hidden;-fvisibility-inlines-hidden> )
+endif()
+if ( CMAKE_C_COMPILER_ID STREQUAL "GNU" OR CMAKE_C_COMPILER_ID MATCHES "Clang" )
+  target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:C>:-fvisibility=hidden> )
+endif()
+if ( MSVC )
+  target_compile_options( ${MODULE_NAME} PRIVATE /bigobj )
+endif()
+endif( OSX )
 
 if ( WIN32 )
   add_dependencies( ${MODULE_NAME} Ogre )
@@ -382,6 +437,12 @@ if ( LINUX64 )
   GUCEF_dependency_include_directories( Ogre.CommonInclude ../../include )
   include_directories( include )
 endif( LINUX64 )
+
+if ( OSX )
+  GUCEF_dependency_include_directories( Ogre ../../OgreMain/include ../../OgreMain/include/Threading ../../OgreMain/src ../../OgreMain/src/OSX ../../OgreMain/src/zip )
+  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../include )
+  include_directories( include )
+endif( OSX )
 
 if ( WIN32 )
   GUCEF_dependency_include_directories( Ogre ../../OgreMain/include ../../OgreMain/include/Threading ../../OgreMain/src ../../OgreMain/src/zip )
@@ -412,6 +473,10 @@ if ( LINUX64 )
   GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
 GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES Ogre.CommonInclude )
 endif( LINUX64 )
+if ( OSX )
+  GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
+GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES Ogre.CommonInclude )
+endif( OSX )
 if ( WIN32 )
   GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
 GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES Ogre.CommonInclude )
@@ -435,6 +500,8 @@ GUCEF_config_lib( ${MODULE_NAME} )
 elseif (LINUX32)
 GUCEF_config_lib( ${MODULE_NAME} )
 elseif (LINUX64)
+GUCEF_config_lib( ${MODULE_NAME} )
+elseif (OSX)
 GUCEF_config_lib( ${MODULE_NAME} )
 elseif (WIN32)
 GUCEF_config_lib( ${MODULE_NAME} )

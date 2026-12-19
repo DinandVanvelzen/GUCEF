@@ -112,6 +112,16 @@ links( { "zlib" } )
 configuration( { "LINUX64" } )
 defines( { "ASSIMP_BUILD_DLL_EXPORT" } )
 
+configuration( { "OSX" } )
+links( { "zlib" } )
+
+configuration( { "OSX" } )
+links( { "zlib" } )
+
+
+configuration( { "OSX" } )
+defines( { "ASSIMP_BUILD_DLL_EXPORT" } )
+
 configuration( { "WIN32" } )
 links( { "zlib" } )
 
@@ -607,6 +617,9 @@ configuration( { "LINUX32" } )
 includedirs( { "../zlib" } )
 
 configuration( { "LINUX64" } )
+includedirs( { "../zlib" } )
+
+configuration( { "OSX" } )
 includedirs( { "../zlib" } )
 
 configuration( { "WIN32" } )

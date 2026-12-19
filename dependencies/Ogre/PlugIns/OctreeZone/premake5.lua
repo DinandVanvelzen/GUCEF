@@ -18,6 +18,9 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
   project( "OgrePlugin_OctreeZone" )
 
+configuration( { "OSX" } )
+  project( "OgrePlugin_OctreeZone" )
+
 configuration( { "WIN32" } )
   project( "OgrePlugin_OctreeZone" )
 
@@ -39,6 +42,9 @@ language( "C++" )
 configuration( { "LINUX64" } )
 language( "C++" )
 
+configuration( { "OSX" } )
+language( "C++" )
+
 configuration( { "WIN32" } )
 language( "C++" )
 
@@ -54,6 +60,11 @@ configuration( { "LINUX64" } )
 
 
 configuration( { "LINUX64" } )
+kind( "SharedLib" )
+configuration( { "OSX" } )
+
+
+configuration( { "OSX" } )
 kind( "SharedLib" )
 configuration( { "WIN32" } )
 
@@ -84,6 +95,16 @@ links( { "Ogre", "OgrePlugin_PCZSceneManager" } )
 
 
 configuration( { "LINUX64" } )
+defines( { "MODULE_IS_PLUGIN=1", "MODULE_NAME=OgrePlugin_OctreeZone", "MODULE_SEMVER=14_6_3_0", "Plugin_OctreeZone_EXPORTS" } )
+
+configuration( { "OSX" } )
+links( { "Ogre", "OgrePlugin_PCZSceneManager" } )
+
+configuration( { "OSX" } )
+links( { "Ogre", "OgrePlugin_PCZSceneManager" } )
+
+
+configuration( { "OSX" } )
 defines( { "MODULE_IS_PLUGIN=1", "MODULE_NAME=OgrePlugin_OctreeZone", "MODULE_SEMVER=14_6_3_0", "Plugin_OctreeZone_EXPORTS" } )
 
 configuration( { "WIN32" } )
@@ -126,6 +147,24 @@ configuration( { "LINUX32" } )
 
 
 configuration( { "LINUX64" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "include/OgreOctreeZone.h",
+      "include/OgreOctreeZoneOctree.h",
+      "include/OgreOctreeZonePlugin.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "src/OgreOctreeZone.cpp",
+      "src/OgreOctreeZoneDll.cpp",
+      "src/OgreOctreeZoneOctree.cpp",
+      "src/OgreOctreeZonePlugin.cpp"
+    } )
+
+
+
+configuration( { "OSX" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/OgreOctreeZone.h",
@@ -186,6 +225,9 @@ includedirs( { "../../OgreMain/src", "../PCZSceneManager/include", "include" } )
 
 configuration( { "LINUX64" } )
 includedirs( { "../../OgreMain/src", "../PCZSceneManager/include", "include" } )
+
+configuration( { "OSX" } )
+includedirs( { "../../OgreMain/src", "../../OgreMain/src/OSX", "../PCZSceneManager/include", "include" } )
 
 configuration( { "WIN32" } )
 includedirs( { "../PCZSceneManager/include", "include" } )

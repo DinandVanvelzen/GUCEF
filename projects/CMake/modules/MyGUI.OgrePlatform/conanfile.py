@@ -54,9 +54,9 @@ class GucefModule( ConanFile ):
     gucef_kind = "static"
     gucef_module_dir = "dependencies/MyGui/Platforms/OgrePlatform"
     # the platforms the module is defined for ("all" or the platform keys of ModuleInfo.xml) and the modules it needs
-    gucef_platforms = ( "all", "android32", "android64", "emscripten32", "emscripten64", "linux32", "linux64", "win32", "win64",  )
+    gucef_platforms = ( "all", "android32", "android64", "emscripten32", "emscripten64", "linux32", "linux64", "osx", "win32", "win64",  )
     gucef_requires = ( "gucefHeaders",  )
-    gucef_platform_requires = { "android32": ( "MyGUI.Common.FileSystemInfo", "MyGUI.Engine", "Ogre", ), "android64": ( "MyGUI.Common.FileSystemInfo", "MyGUI.Engine", "Ogre", ), "emscripten32": ( "MyGUI.Common.FileSystemInfo", "MyGUI.Engine", "Ogre", ), "emscripten64": ( "MyGUI.Common.FileSystemInfo", "MyGUI.Engine", "Ogre", ), "linux32": ( "MyGUI.Common.FileSystemInfo", "MyGUI.Engine", "Ogre", ), "linux64": ( "MyGUI.Common.FileSystemInfo", "MyGUI.Engine", "Ogre", ), "win32": ( "MyGUI.Common.FileSystemInfo", "MyGUI.Engine", "Ogre", ), "win64": ( "MyGUI.Common.FileSystemInfo", "MyGUI.Engine", "Ogre", ),  }
+    gucef_platform_requires = { "android32": ( "MyGUI.Common.FileSystemInfo", "MyGUI.Engine", "Ogre", ), "android64": ( "MyGUI.Common.FileSystemInfo", "MyGUI.Engine", "Ogre", ), "emscripten32": ( "MyGUI.Common.FileSystemInfo", "MyGUI.Engine", "Ogre", ), "emscripten64": ( "MyGUI.Common.FileSystemInfo", "MyGUI.Engine", "Ogre", ), "linux32": ( "MyGUI.Common.FileSystemInfo", "MyGUI.Engine", "Ogre", ), "linux64": ( "MyGUI.Common.FileSystemInfo", "MyGUI.Engine", "Ogre", ), "osx": ( "MyGUI.Common.FileSystemInfo", "MyGUI.Engine", "Ogre", ), "win32": ( "MyGUI.Common.FileSystemInfo", "MyGUI.Engine", "Ogre", ), "win64": ( "MyGUI.Common.FileSystemInfo", "MyGUI.Engine", "Ogre", ),  }
     # the required modules that are no shared libraries: they have no shared option to pass on to
     gucef_not_shared_requires = ( "MyGUI.Common.FileSystemInfo", "gucefHeaders",  )
     # packages that are no modules: the build files, which have no settings or options

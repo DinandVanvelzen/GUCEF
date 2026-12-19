@@ -12,7 +12,7 @@
 
 workspace( "GUCEF_exe_OgreAssimpConverter" )
 
-  platforms( { "LINUX32", "LINUX64", "WIN32", "WIN64" } )
+  platforms( { "LINUX32", "LINUX64", "OSX", "WIN32", "WIN64" } )
 
   location( "projects/premake5/targets" )
 
@@ -30,6 +30,15 @@ filter "LINUX32"
   include( "dependencies/zlib" )
 
 filter "LINUX64"
+  include( "dependencies/Ogre/Components/RTShaderSystem" )
+  include( "dependencies/Ogre/OgreMain" )
+  include( "dependencies/Ogre/PlugIns/Assimp" )
+  include( "dependencies/Ogre/Tools/AssimpConverter" )
+  include( "dependencies/assimp" )
+  include( "dependencies/pugixml" )
+  include( "dependencies/zlib" )
+
+filter "OSX"
   include( "dependencies/Ogre/Components/RTShaderSystem" )
   include( "dependencies/Ogre/OgreMain" )
   include( "dependencies/Ogre/PlugIns/Assimp" )

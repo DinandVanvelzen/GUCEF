@@ -76,6 +76,11 @@ if ( LINUX64 )
   target_link_libraries( ${MODULE_NAME} PUBLIC zlib )
 endif( LINUX64 )
 
+if ( OSX )
+  add_dependencies( ${MODULE_NAME} zlib )
+  target_link_libraries( ${MODULE_NAME} PUBLIC zlib )
+endif( OSX )
+
 if ( WIN32 )
   add_dependencies( ${MODULE_NAME} zlib )
   target_link_libraries( ${MODULE_NAME} PUBLIC zlib )
@@ -121,6 +126,7 @@ if ( LINUX64 )
 endif( LINUX64 )
 
 if ( OSX )
+  GUCEF_dependency_include_directories( zlib ../../../dependencies/zlib )
   GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/src/osx )
 endif( OSX )
 

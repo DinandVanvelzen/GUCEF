@@ -23,7 +23,11 @@
  *
  ************************************************************************/
 
+#if defined( __APPLE__ )
+#include <stdlib.h>		/* malloc() and free() definition */
+#else
 #include <malloc.h>		/* malloc() and free() definition */
+#endif
 #ifdef _LINUX
 #include <wchar.h>
 #endif

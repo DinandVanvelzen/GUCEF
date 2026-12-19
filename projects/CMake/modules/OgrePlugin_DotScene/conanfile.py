@@ -56,7 +56,7 @@ class GucefModule( ConanFile ):
     # the platforms the module is defined for ("all" or the platform keys of ModuleInfo.xml) and the modules it needs
     gucef_platforms = ( "all", "android32", "android64", "emscripten32", "emscripten64", "linux32", "linux64", "osx", "win32", "win64",  )
     gucef_requires = ( "Ogre", "Ogre.CommonInclude", "gucefHeaders", "pugixml",  )
-    gucef_platform_requires = { "android32": ( "OgreTerrain", ), "android64": ( "OgreTerrain", ), "linux32": ( "OgreTerrain", ), "linux64": ( "OgreTerrain", ), "win32": ( "OgreTerrain", ), "win64": ( "OgreTerrain", ),  }
+    gucef_platform_requires = { "android32": ( "OgreTerrain", ), "android64": ( "OgreTerrain", ), "linux32": ( "OgreTerrain", ), "linux64": ( "OgreTerrain", ), "osx": ( "OgreTerrain", ), "win32": ( "OgreTerrain", ), "win64": ( "OgreTerrain", ),  }
     # the required modules that are no shared libraries: they have no shared option to pass on to
     gucef_not_shared_requires = ( "Ogre.CommonInclude", "gucefHeaders", "pugixml",  )
     # packages that are no modules: the build files, which have no settings or options

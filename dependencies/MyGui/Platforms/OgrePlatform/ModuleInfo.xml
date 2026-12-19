@@ -1,5 +1,5 @@
 <ModuleInfoEntry>
-    <Module Name="MyGUI.OgrePlatform" Type="StaticLibrary" Platform="mswin;linux;android;emscripten">
+    <Module Name="MyGUI.OgrePlatform" Type="StaticLibrary" Platform="mswin;linux;android;emscripten;osx">
         <ModuleMetaData>
             <License>MIT</License>
             <SemVer>3.5.4.0</SemVer>

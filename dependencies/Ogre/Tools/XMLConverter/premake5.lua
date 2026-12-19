@@ -18,6 +18,9 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
   project( "OgreXMLConverter" )
 
+configuration( { "OSX" } )
+  project( "OgreXMLConverter" )
+
 configuration( { "WIN32" } )
   project( "OgreXMLConverter" )
 
@@ -39,6 +42,9 @@ language( "C++" )
 configuration( { "LINUX64" } )
 language( "C++" )
 
+configuration( { "OSX" } )
+language( "C++" )
+
 configuration( { "WIN32" } )
 language( "C++" )
 
@@ -54,6 +60,11 @@ configuration( { "LINUX64" } )
 
 
 configuration( { "LINUX64" } )
+kind( "ConsoleApp" )
+configuration( { "OSX" } )
+
+
+configuration( { "OSX" } )
 kind( "ConsoleApp" )
 configuration( { "WIN32" } )
 
@@ -84,6 +95,16 @@ links( { "Ogre", "pugixml" } )
 
 
 configuration( { "LINUX64" } )
+defines( { "MODULE_NAME=OgreXMLConverter", "MODULE_SEMVER=14_6_3_0" } )
+
+configuration( { "OSX" } )
+links( { "Ogre", "pugixml" } )
+
+configuration( { "OSX" } )
+links( { "Ogre", "pugixml" } )
+
+
+configuration( { "OSX" } )
 defines( { "MODULE_NAME=OgreXMLConverter", "MODULE_SEMVER=14_6_3_0" } )
 
 configuration( { "WIN32" } )
@@ -125,6 +146,23 @@ configuration( { "LINUX32" } )
 
 
 configuration( { "LINUX64" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "include/OgreXMLMeshSerializer.h",
+      "include/OgreXMLPrerequisites.h",
+      "include/OgreXMLSkeletonSerializer.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "src/OgreXMLMeshSerializer.cpp",
+      "src/OgreXMLSkeletonSerializer.cpp",
+      "src/main.cpp"
+    } )
+
+
+
+configuration( { "OSX" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/OgreXMLMeshSerializer.h",
@@ -182,6 +220,9 @@ includedirs( { "../../OgreMain/src", "include" } )
 
 configuration( { "LINUX64" } )
 includedirs( { "../../OgreMain/src", "include" } )
+
+configuration( { "OSX" } )
+includedirs( { "../../OgreMain/src", "../../OgreMain/src/OSX", "include" } )
 
 configuration( { "WIN32" } )
 includedirs( { "include" } )

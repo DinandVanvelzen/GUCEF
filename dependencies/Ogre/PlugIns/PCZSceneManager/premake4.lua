@@ -18,6 +18,9 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
   project( "OgrePlugin_PCZSceneManager" )
 
+configuration( { "OSX" } )
+  project( "OgrePlugin_PCZSceneManager" )
+
 configuration( { "WIN32" } )
   project( "OgrePlugin_PCZSceneManager" )
 
@@ -39,6 +42,9 @@ language( "C++" )
 configuration( { "LINUX64" } )
 language( "C++" )
 
+configuration( { "OSX" } )
+language( "C++" )
+
 configuration( { "WIN32" } )
 language( "C++" )
 
@@ -54,6 +60,11 @@ configuration( { "LINUX64" } )
 
 
 configuration( { "LINUX64" } )
+kind( "SharedLib" )
+configuration( { "OSX" } )
+
+
+configuration( { "OSX" } )
 kind( "SharedLib" )
 configuration( { "WIN32" } )
 
@@ -84,6 +95,16 @@ links( { "Ogre" } )
 
 
 configuration( { "LINUX64" } )
+defines( { "MODULE_IS_PLUGIN=1", "MODULE_NAME=OgrePlugin_PCZSceneManager", "MODULE_SEMVER=14_6_3_0", "Plugin_PCZSceneManager_EXPORTS" } )
+
+configuration( { "OSX" } )
+links( { "Ogre" } )
+
+configuration( { "OSX" } )
+links( { "Ogre" } )
+
+
+configuration( { "OSX" } )
 defines( { "MODULE_IS_PLUGIN=1", "MODULE_NAME=OgrePlugin_PCZSceneManager", "MODULE_SEMVER=14_6_3_0", "Plugin_PCZSceneManager_EXPORTS" } )
 
 configuration( { "WIN32" } )
@@ -152,6 +173,50 @@ configuration( { "LINUX32" } )
 
 
 configuration( { "LINUX64" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "include/OgreAntiPortal.h",
+      "include/OgreCapsule.h",
+      "include/OgreDefaultZone.h",
+      "include/OgrePCPlane.h",
+      "include/OgrePCZCamera.h",
+      "include/OgrePCZFrustum.h",
+      "include/OgrePCZLight.h",
+      "include/OgrePCZPlugin.h",
+      "include/OgrePCZSceneManager.h",
+      "include/OgrePCZSceneNode.h",
+      "include/OgrePCZSceneQuery.h",
+      "include/OgrePCZone.h",
+      "include/OgrePCZoneFactory.h",
+      "include/OgrePortal.h",
+      "include/OgrePortalBase.h",
+      "include/OgreSegment.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "src/OgreAntiPortal.cpp",
+      "src/OgreCapsule.cpp",
+      "src/OgreDefaultZone.cpp",
+      "src/OgrePCPlane.cpp",
+      "src/OgrePCZCamera.cpp",
+      "src/OgrePCZFrustum.cpp",
+      "src/OgrePCZLight.cpp",
+      "src/OgrePCZPlugin.cpp",
+      "src/OgrePCZSceneManager.cpp",
+      "src/OgrePCZSceneManagerDll.cpp",
+      "src/OgrePCZSceneNode.cpp",
+      "src/OgrePCZSceneQuery.cpp",
+      "src/OgrePCZone.cpp",
+      "src/OgrePCZoneFactory.cpp",
+      "src/OgrePortal.cpp",
+      "src/OgrePortalBase.cpp",
+      "src/OgreSegment.cpp"
+    } )
+
+
+
+configuration( { "OSX" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/OgreAntiPortal.h",
@@ -290,6 +355,9 @@ includedirs( { "../../OgreMain/src", "include" } )
 
 configuration( { "LINUX64" } )
 includedirs( { "../../OgreMain/src", "include" } )
+
+configuration( { "OSX" } )
+includedirs( { "../../OgreMain/src", "../../OgreMain/src/OSX", "include" } )
 
 configuration( { "WIN32" } )
 includedirs( { "include" } )

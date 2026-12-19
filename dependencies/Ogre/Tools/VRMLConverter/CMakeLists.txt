@@ -67,6 +67,33 @@ elseif (LINUX64)
   set( PLATFORM_SOURCE_INSTALL "LINUX64" )
   source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
 
+elseif (OSX)
+  set( PLATFORM_HEADER_FILES 
+    vrmllib/include/vrmllib/file.h
+    vrmllib/include/vrmllib/fwd.h
+    vrmllib/include/vrmllib/node.h
+    vrmllib/include/vrmllib/nodes.h
+    vrmllib/include/vrmllib/types.h
+    vrmllib/include/vrmllib/types_bits.h
+    vrmllib/src/commentstream.h
+  )
+
+  set( PLATFORM_HEADER_INSTALL "OSX" )
+  source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
+
+  set( PLATFORM_SOURCE_FILES 
+    src/VRML2mesh.cpp
+    vrmllib/src/commentstream.cpp
+    vrmllib/src/file.cpp
+    vrmllib/src/indexed_face_set.cpp
+    vrmllib/src/node.cpp
+    vrmllib/src/nodes.cpp
+    vrmllib/src/types.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "OSX" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
     vrmllib/include/vrmllib/file.h
@@ -133,6 +160,9 @@ endif( LINUX32 )
 if ( LINUX64 )
   set( MODULE_MIN_CPP_STANDARD 14 )
 endif( LINUX64 )
+if ( OSX )
+  set( MODULE_MIN_CPP_STANDARD 14 )
+endif( OSX )
 if ( WIN32 )
   set( MODULE_MIN_CPP_STANDARD 14 )
 endif( WIN32 )
@@ -150,6 +180,8 @@ if( LINUX32 )
   set( MODULE_NAME "OgreVRMLConverter" )
 elseif( LINUX64 )
   set( MODULE_NAME "OgreVRMLConverter" )
+elseif( OSX )
+  set( MODULE_NAME "OgreVRMLConverter" )
 elseif( WIN32 )
   set( MODULE_NAME "OgreVRMLConverter" )
 elseif( WIN64 )
@@ -158,6 +190,8 @@ endif()
 if( LINUX32 )
   add_executable( ${MODULE_NAME} ${ALL_FILES} )
 elseif( LINUX64 )
+  add_executable( ${MODULE_NAME} ${ALL_FILES} )
+elseif( OSX )
   add_executable( ${MODULE_NAME} ${ALL_FILES} )
 elseif( WIN32 )
   add_executable( ${MODULE_NAME} WIN32 ${ALL_FILES} )
@@ -184,6 +218,16 @@ if ( MSVC )
   target_compile_options( ${MODULE_NAME} PRIVATE /bigobj )
 endif()
 endif( LINUX64 )
+
+if ( OSX )
+  add_dependencies( ${MODULE_NAME} Ogre )
+  target_link_libraries( ${MODULE_NAME} PUBLIC Ogre )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "MODULE_NAME=OgreVRMLConverter;MODULE_SEMVER=14_6_3_0" )
+target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
+if ( MSVC )
+  target_compile_options( ${MODULE_NAME} PRIVATE /bigobj )
+endif()
+endif( OSX )
 
 if ( WIN32 )
   add_dependencies( ${MODULE_NAME} Ogre )
@@ -216,6 +260,12 @@ if ( LINUX64 )
   GUCEF_dependency_include_directories( Ogre.CommonInclude ../../include )
   GUCEF_dependency_include_directories( dependencies.root vrmllib/include vrmllib/include/vrmllib vrmllib/src )
 endif( LINUX64 )
+
+if ( OSX )
+  GUCEF_dependency_include_directories( Ogre ../../OgreMain/include ../../OgreMain/include/Threading ../../OgreMain/src ../../OgreMain/src/OSX ../../OgreMain/src/zip )
+  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../include )
+  GUCEF_dependency_include_directories( dependencies.root vrmllib/include vrmllib/include/vrmllib vrmllib/src )
+endif( OSX )
 
 if ( WIN32 )
   GUCEF_dependency_include_directories( Ogre ../../OgreMain/include ../../OgreMain/include/Threading ../../OgreMain/src ../../OgreMain/src/zip )
@@ -236,6 +286,9 @@ endif( LINUX32 )
 if ( LINUX64 )
   GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES Ogre.CommonInclude )
 endif( LINUX64 )
+if ( OSX )
+  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES Ogre.CommonInclude )
+endif( OSX )
 if ( WIN32 )
   GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES Ogre.CommonInclude )
 endif( WIN32 )
@@ -253,6 +306,8 @@ endif( WIN64 )
 if (LINUX32)
 GUCEF_config_app( ${MODULE_NAME} )
 elseif (LINUX64)
+GUCEF_config_app( ${MODULE_NAME} )
+elseif (OSX)
 GUCEF_config_app( ${MODULE_NAME} )
 elseif (WIN32)
 GUCEF_config_app( ${MODULE_NAME} )

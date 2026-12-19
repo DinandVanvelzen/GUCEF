@@ -175,6 +175,33 @@ elseif (LINUX64)
   set( PLATFORM_SOURCE_INSTALL "LINUX64" )
   source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
 
+elseif (OSX)
+  set( PLATFORM_HEADER_FILES 
+    include/MyGUI_OgreDataManager.h
+    include/MyGUI_OgreDataStream.h
+    include/MyGUI_OgreDiagnostic.h
+    include/MyGUI_OgrePlatform.h
+    include/MyGUI_OgreRTTexture.h
+    include/MyGUI_OgreRenderManager.h
+    include/MyGUI_OgreTexture.h
+    include/MyGUI_OgreVertexBuffer.h
+  )
+
+  set( PLATFORM_HEADER_INSTALL "OSX" )
+  source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
+
+  set( PLATFORM_SOURCE_FILES 
+    src/MyGUI_OgreDataManager.cpp
+    src/MyGUI_OgreDataStream.cpp
+    src/MyGUI_OgreRTTexture.cpp
+    src/MyGUI_OgreRenderManager.cpp
+    src/MyGUI_OgreTexture.cpp
+    src/MyGUI_OgreVertexBuffer.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "OSX" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
     include/MyGUI_OgreDataManager.h
@@ -253,6 +280,9 @@ endif( LINUX32 )
 if ( LINUX64 )
   set( MODULE_MIN_CPP_STANDARD 17 )
 endif( LINUX64 )
+if ( OSX )
+  set( MODULE_MIN_CPP_STANDARD 17 )
+endif( OSX )
 if ( WIN32 )
   set( MODULE_MIN_CPP_STANDARD 17 )
 endif( WIN32 )
@@ -278,6 +308,8 @@ elseif( LINUX32 )
   set( MODULE_NAME "MyGUI.OgrePlatform" )
 elseif( LINUX64 )
   set( MODULE_NAME "MyGUI.OgrePlatform" )
+elseif( OSX )
+  set( MODULE_NAME "MyGUI.OgrePlatform" )
 elseif( WIN32 )
   set( MODULE_NAME "MyGUI.OgrePlatform" )
 elseif( WIN64 )
@@ -294,6 +326,8 @@ elseif( EMSCRIPTEN64 )
 elseif( LINUX32 )
   add_library( ${MODULE_NAME} STATIC ${ALL_FILES} )
 elseif( LINUX64 )
+  add_library( ${MODULE_NAME} STATIC ${ALL_FILES} )
+elseif( OSX )
   add_library( ${MODULE_NAME} STATIC ${ALL_FILES} )
 elseif( WIN32 )
   add_library( ${MODULE_NAME} STATIC ${ALL_FILES} )
@@ -342,6 +376,13 @@ if ( LINUX64 )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "MODULE_NAME=MyGUI_OgrePlatform;MODULE_SEMVER=3_5_4_0" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_17 )
 endif( LINUX64 )
+
+if ( OSX )
+  add_dependencies( ${MODULE_NAME} MyGUI.Engine Ogre )
+  target_link_libraries( ${MODULE_NAME} PUBLIC MyGUI.Engine Ogre )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "MODULE_NAME=MyGUI_OgrePlatform;MODULE_SEMVER=3_5_4_0" )
+target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_17 )
+endif( OSX )
 
 if ( WIN32 )
   add_dependencies( ${MODULE_NAME} MyGUI.Engine Ogre )
@@ -434,6 +475,19 @@ if ( LINUX64 )
   GUCEF_dependency_include_directories( MyGUI.Common.FileSystemInfo ../Utils )
   include_directories( include )
 endif( LINUX64 )
+
+if ( OSX )
+  GUCEF_dependency_include_directories( Ogre ../../../Ogre/OgreMain/include ../../../Ogre/OgreMain/include/Threading ../../../Ogre/OgreMain/src ../../../Ogre/OgreMain/src/OSX ../../../Ogre/OgreMain/src/zip )
+  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../../Ogre/include )
+  GUCEF_dependency_include_directories( freetype ../../../freetype/include ../../../freetype/include/freetype ../../../freetype/include/freetype/config ../../../freetype/include/freetype/internal ../../../freetype/include/freetype/internal/services ../../../freetype/src ../../../freetype/src/winfonts )
+  GUCEF_dependency_include_directories( msdfgen-core ../../../msdfgen ../../../msdfgen/core )
+  GUCEF_dependency_include_directories( msdfgen-ext ../../../msdfgen/ext )
+  GUCEF_dependency_include_directories( pugixml ../../../pugixml/src )
+  GUCEF_dependency_include_directories( utfcpp ../../../utfcpp ../../../utfcpp/source ../../../utfcpp/source/utf8 )
+  GUCEF_dependency_include_directories( MyGUI.Engine ../../MyGUIEngine/include )
+  GUCEF_dependency_include_directories( MyGUI.Common.FileSystemInfo ../Utils )
+  include_directories( include )
+endif( OSX )
 
 if ( WIN32 )
   GUCEF_dependency_include_directories( Ogre ../../../Ogre/OgreMain/include ../../../Ogre/OgreMain/include/Threading ../../../Ogre/OgreMain/src ../../../Ogre/OgreMain/src/zip )
@@ -486,6 +540,10 @@ if ( LINUX64 )
   GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
 GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES MyGUI.Common.FileSystemInfo )
 endif( LINUX64 )
+if ( OSX )
+  GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
+GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES MyGUI.Common.FileSystemInfo )
+endif( OSX )
 if ( WIN32 )
   GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
 GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES MyGUI.Common.FileSystemInfo )
@@ -513,6 +571,8 @@ GUCEF_config_lib( ${MODULE_NAME} )
 elseif (LINUX32)
 GUCEF_config_lib( ${MODULE_NAME} )
 elseif (LINUX64)
+GUCEF_config_lib( ${MODULE_NAME} )
+elseif (OSX)
 GUCEF_config_lib( ${MODULE_NAME} )
 elseif (WIN32)
 GUCEF_config_lib( ${MODULE_NAME} )

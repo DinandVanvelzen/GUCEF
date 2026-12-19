@@ -27,7 +27,7 @@
 #define GUCEF_PLATFORM_H
 #endif /* GUCEF_PLATFORM_H ? */
 
-#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID )
+#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
   #ifndef _GNU_SOURCE
     #define _GNU_SOURCE
   #endif
@@ -78,7 +78,7 @@ PinModule( void )
     if ( pinned )
         return;
 
-    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID )
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
     Dl_info info;
     if ( 0 != dladdr( reinterpret_cast< void* >( &PinModule ), &info ) && GUCEF_NULL != info.dli_fname )
         pinned = GUCEF_NULL != dlopen( info.dli_fname, RTLD_LAZY | RTLD_NODELETE );

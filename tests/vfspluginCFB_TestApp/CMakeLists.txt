@@ -34,18 +34,7 @@ set( SOURCE_FILES
 
 
 
-if (ANDROID)
-  set( PLATFORM_SOURCE_FILES 
-    ../gucefVFS_TestApp/src/TestArchiveConformance.cpp
-    ../gucefVFS_TestApp/src/TestArchiveConformanceCapabilities.cpp
-    ../gucefVFS_TestApp/src/TestArchiveConformanceFixture.cpp
-    ../gucefVFS_TestApp/src/TestArchiveConformanceTree.cpp
-  )
-
-  set( PLATFORM_SOURCE_INSTALL "ANDROID" )
-  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
-
-elseif (ANDROID32)
+if (ANDROID32)
   set( PLATFORM_SOURCE_FILES 
     ../gucefVFS_TestApp/src/TestArchiveConformance.cpp
     ../gucefVFS_TestApp/src/TestArchiveConformanceCapabilities.cpp
@@ -65,28 +54,6 @@ elseif (ANDROID64)
   )
 
   set( PLATFORM_SOURCE_INSTALL "ANDROID64" )
-  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
-
-elseif (ARDUINO)
-  set( PLATFORM_SOURCE_FILES 
-    ../gucefVFS_TestApp/src/TestArchiveConformance.cpp
-    ../gucefVFS_TestApp/src/TestArchiveConformanceCapabilities.cpp
-    ../gucefVFS_TestApp/src/TestArchiveConformanceFixture.cpp
-    ../gucefVFS_TestApp/src/TestArchiveConformanceTree.cpp
-  )
-
-  set( PLATFORM_SOURCE_INSTALL "ARDUINO" )
-  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
-
-elseif (EMSCRIPTEN)
-  set( PLATFORM_SOURCE_FILES 
-    ../gucefVFS_TestApp/src/TestArchiveConformance.cpp
-    ../gucefVFS_TestApp/src/TestArchiveConformanceCapabilities.cpp
-    ../gucefVFS_TestApp/src/TestArchiveConformanceFixture.cpp
-    ../gucefVFS_TestApp/src/TestArchiveConformanceTree.cpp
-  )
-
-  set( PLATFORM_SOURCE_INSTALL "EMSCRIPTEN" )
   source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
 
 elseif (EMSCRIPTEN32)
@@ -111,6 +78,105 @@ elseif (EMSCRIPTEN64)
   set( PLATFORM_SOURCE_INSTALL "EMSCRIPTEN64" )
   source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
 
+elseif (IOS)
+  set( PLATFORM_SOURCE_FILES 
+    ../gucefVFS_TestApp/src/TestArchiveConformance.cpp
+    ../gucefVFS_TestApp/src/TestArchiveConformanceCapabilities.cpp
+    ../gucefVFS_TestApp/src/TestArchiveConformanceFixture.cpp
+    ../gucefVFS_TestApp/src/TestArchiveConformanceTree.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "IOS" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
+elseif (LINUX32)
+  set( PLATFORM_SOURCE_FILES 
+    ../gucefVFS_TestApp/src/TestArchiveConformance.cpp
+    ../gucefVFS_TestApp/src/TestArchiveConformanceCapabilities.cpp
+    ../gucefVFS_TestApp/src/TestArchiveConformanceFixture.cpp
+    ../gucefVFS_TestApp/src/TestArchiveConformanceTree.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "LINUX32" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
+elseif (LINUX64)
+  set( PLATFORM_SOURCE_FILES 
+    ../gucefVFS_TestApp/src/TestArchiveConformance.cpp
+    ../gucefVFS_TestApp/src/TestArchiveConformanceCapabilities.cpp
+    ../gucefVFS_TestApp/src/TestArchiveConformanceFixture.cpp
+    ../gucefVFS_TestApp/src/TestArchiveConformanceTree.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "LINUX64" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
+elseif (OSX)
+  set( PLATFORM_SOURCE_FILES 
+    ../gucefVFS_TestApp/src/TestArchiveConformance.cpp
+    ../gucefVFS_TestApp/src/TestArchiveConformanceCapabilities.cpp
+    ../gucefVFS_TestApp/src/TestArchiveConformanceFixture.cpp
+    ../gucefVFS_TestApp/src/TestArchiveConformanceTree.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "OSX" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
+elseif (WIN32)
+  set( PLATFORM_SOURCE_FILES 
+    ../gucefVFS_TestApp/src/TestArchiveConformance.cpp
+    ../gucefVFS_TestApp/src/TestArchiveConformanceCapabilities.cpp
+    ../gucefVFS_TestApp/src/TestArchiveConformanceFixture.cpp
+    ../gucefVFS_TestApp/src/TestArchiveConformanceTree.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "WIN32" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
+elseif (WIN64)
+  set( PLATFORM_SOURCE_FILES 
+    ../gucefVFS_TestApp/src/TestArchiveConformance.cpp
+    ../gucefVFS_TestApp/src/TestArchiveConformanceCapabilities.cpp
+    ../gucefVFS_TestApp/src/TestArchiveConformanceFixture.cpp
+    ../gucefVFS_TestApp/src/TestArchiveConformanceTree.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "WIN64" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
+elseif (ANDROID)
+  set( PLATFORM_SOURCE_FILES 
+    ../gucefVFS_TestApp/src/TestArchiveConformance.cpp
+    ../gucefVFS_TestApp/src/TestArchiveConformanceCapabilities.cpp
+    ../gucefVFS_TestApp/src/TestArchiveConformanceFixture.cpp
+    ../gucefVFS_TestApp/src/TestArchiveConformanceTree.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "ANDROID" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
+elseif (ARDUINO)
+  set( PLATFORM_SOURCE_FILES 
+    ../gucefVFS_TestApp/src/TestArchiveConformance.cpp
+    ../gucefVFS_TestApp/src/TestArchiveConformanceCapabilities.cpp
+    ../gucefVFS_TestApp/src/TestArchiveConformanceFixture.cpp
+    ../gucefVFS_TestApp/src/TestArchiveConformanceTree.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "ARDUINO" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
+elseif (EMSCRIPTEN)
+  set( PLATFORM_SOURCE_FILES 
+    ../gucefVFS_TestApp/src/TestArchiveConformance.cpp
+    ../gucefVFS_TestApp/src/TestArchiveConformanceCapabilities.cpp
+    ../gucefVFS_TestApp/src/TestArchiveConformanceFixture.cpp
+    ../gucefVFS_TestApp/src/TestArchiveConformanceTree.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "EMSCRIPTEN" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
 elseif (GLX)
   set( PLATFORM_SOURCE_FILES 
     ../gucefVFS_TestApp/src/TestArchiveConformance.cpp
@@ -131,17 +197,6 @@ elseif (GTK)
   )
 
   set( PLATFORM_SOURCE_INSTALL "GTK" )
-  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
-
-elseif (IOS)
-  set( PLATFORM_SOURCE_FILES 
-    ../gucefVFS_TestApp/src/TestArchiveConformance.cpp
-    ../gucefVFS_TestApp/src/TestArchiveConformanceCapabilities.cpp
-    ../gucefVFS_TestApp/src/TestArchiveConformanceFixture.cpp
-    ../gucefVFS_TestApp/src/TestArchiveConformanceTree.cpp
-  )
-
-  set( PLATFORM_SOURCE_INSTALL "IOS" )
   source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
 
 elseif (IPHONE)
@@ -175,28 +230,6 @@ elseif (LINUX)
   )
 
   set( PLATFORM_SOURCE_INSTALL "LINUX" )
-  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
-
-elseif (LINUX32)
-  set( PLATFORM_SOURCE_FILES 
-    ../gucefVFS_TestApp/src/TestArchiveConformance.cpp
-    ../gucefVFS_TestApp/src/TestArchiveConformanceCapabilities.cpp
-    ../gucefVFS_TestApp/src/TestArchiveConformanceFixture.cpp
-    ../gucefVFS_TestApp/src/TestArchiveConformanceTree.cpp
-  )
-
-  set( PLATFORM_SOURCE_INSTALL "LINUX32" )
-  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
-
-elseif (LINUX64)
-  set( PLATFORM_SOURCE_FILES 
-    ../gucefVFS_TestApp/src/TestArchiveConformance.cpp
-    ../gucefVFS_TestApp/src/TestArchiveConformanceCapabilities.cpp
-    ../gucefVFS_TestApp/src/TestArchiveConformanceFixture.cpp
-    ../gucefVFS_TestApp/src/TestArchiveConformanceTree.cpp
-  )
-
-  set( PLATFORM_SOURCE_INSTALL "LINUX64" )
   source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
 
 elseif (MAC)
@@ -254,17 +287,6 @@ elseif (NACL)
   set( PLATFORM_SOURCE_INSTALL "NACL" )
   source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
 
-elseif (OSX)
-  set( PLATFORM_SOURCE_FILES 
-    ../gucefVFS_TestApp/src/TestArchiveConformance.cpp
-    ../gucefVFS_TestApp/src/TestArchiveConformanceCapabilities.cpp
-    ../gucefVFS_TestApp/src/TestArchiveConformanceFixture.cpp
-    ../gucefVFS_TestApp/src/TestArchiveConformanceTree.cpp
-  )
-
-  set( PLATFORM_SOURCE_INSTALL "OSX" )
-  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
-
 elseif (POSIX)
   set( PLATFORM_SOURCE_FILES 
     ../gucefVFS_TestApp/src/TestArchiveConformance.cpp
@@ -307,28 +329,6 @@ elseif (UNIX)
   )
 
   set( PLATFORM_SOURCE_INSTALL "UNIX" )
-  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
-
-elseif (WIN32)
-  set( PLATFORM_SOURCE_FILES 
-    ../gucefVFS_TestApp/src/TestArchiveConformance.cpp
-    ../gucefVFS_TestApp/src/TestArchiveConformanceCapabilities.cpp
-    ../gucefVFS_TestApp/src/TestArchiveConformanceFixture.cpp
-    ../gucefVFS_TestApp/src/TestArchiveConformanceTree.cpp
-  )
-
-  set( PLATFORM_SOURCE_INSTALL "WIN32" )
-  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
-
-elseif (WIN64)
-  set( PLATFORM_SOURCE_FILES 
-    ../gucefVFS_TestApp/src/TestArchiveConformance.cpp
-    ../gucefVFS_TestApp/src/TestArchiveConformanceCapabilities.cpp
-    ../gucefVFS_TestApp/src/TestArchiveConformanceFixture.cpp
-    ../gucefVFS_TestApp/src/TestArchiveConformanceTree.cpp
-  )
-
-  set( PLATFORM_SOURCE_INSTALL "WIN64" )
   source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
 
 elseif (WINDOWS)

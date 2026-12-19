@@ -157,6 +157,42 @@ elseif (LINUX64)
   set( PLATFORM_SOURCE_INSTALL "LINUX64" )
   source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
 
+elseif (OSX)
+  set( PLATFORM_HEADER_FILES 
+    include/OgreTerrain.h
+    include/OgreTerrainAutoUpdateLod.h
+    include/OgreTerrainGroup.h
+    include/OgreTerrainLayerBlendMap.h
+    include/OgreTerrainLodManager.h
+    include/OgreTerrainMaterialGenerator.h
+    include/OgreTerrainMaterialGeneratorA.h
+    include/OgreTerrainPagedWorldSection.h
+    include/OgreTerrainPaging.h
+    include/OgreTerrainPrerequisites.h
+    include/OgreTerrainQuadTreeNode.h
+    src/OgreTerrainRTShaderSRS.h
+  )
+
+  set( PLATFORM_HEADER_INSTALL "OSX" )
+  source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
+
+  set( PLATFORM_SOURCE_FILES 
+    src/OgreTerrain.cpp
+    src/OgreTerrainAutoUpdateLod.cpp
+    src/OgreTerrainGroup.cpp
+    src/OgreTerrainLayerBlendMap.cpp
+    src/OgreTerrainLodManager.cpp
+    src/OgreTerrainMaterialGenerator.cpp
+    src/OgreTerrainMaterialGeneratorA.cpp
+    src/OgreTerrainPagedWorldSection.cpp
+    src/OgreTerrainPaging.cpp
+    src/OgreTerrainQuadTreeNode.cpp
+    src/OgreTerrainRTShaderSRS.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "OSX" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
     include/OgreTerrain.h
@@ -247,6 +283,9 @@ endif( LINUX32 )
 if ( LINUX64 )
   set( MODULE_MIN_CPP_STANDARD 14 )
 endif( LINUX64 )
+if ( OSX )
+  set( MODULE_MIN_CPP_STANDARD 14 )
+endif( OSX )
 if ( WIN32 )
   set( MODULE_MIN_CPP_STANDARD 14 )
 endif( WIN32 )
@@ -268,6 +307,8 @@ elseif( LINUX32 )
   set( MODULE_NAME "OgreTerrain" )
 elseif( LINUX64 )
   set( MODULE_NAME "OgreTerrain" )
+elseif( OSX )
+  set( MODULE_NAME "OgreTerrain" )
 elseif( WIN32 )
   set( MODULE_NAME "OgreTerrain" )
 elseif( WIN64 )
@@ -280,6 +321,8 @@ elseif( ANDROID64 )
 elseif( LINUX32 )
   add_library( ${MODULE_NAME} ${ALL_FILES} )
 elseif( LINUX64 )
+  add_library( ${MODULE_NAME} ${ALL_FILES} )
+elseif( OSX )
   add_library( ${MODULE_NAME} ${ALL_FILES} )
 elseif( WIN32 )
   add_library( ${MODULE_NAME} ${ALL_FILES} )
@@ -350,6 +393,22 @@ if ( MSVC )
   target_compile_options( ${MODULE_NAME} PRIVATE /bigobj;/fp:contract )
 endif()
 endif( LINUX64 )
+
+if ( OSX )
+  add_dependencies( ${MODULE_NAME} Ogre OgrePaging OgreRTShaderSystem )
+  target_link_libraries( ${MODULE_NAME} PUBLIC Ogre OgrePaging OgreRTShaderSystem )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "MODULE_NAME=OgreTerrain;MODULE_SEMVER=14_6_3_0;OGRE_GCC_VISIBILITY;OGRE_TERRAIN_EXPORTS" )
+target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
+if ( CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_ID MATCHES "Clang" )
+  target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-fvisibility=hidden;-fvisibility-inlines-hidden;-fno-math-errno;-ffp-contract=fast;-fno-trapping-math> )
+endif()
+if ( CMAKE_C_COMPILER_ID STREQUAL "GNU" OR CMAKE_C_COMPILER_ID MATCHES "Clang" )
+  target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:C>:-fvisibility=hidden> )
+endif()
+if ( MSVC )
+  target_compile_options( ${MODULE_NAME} PRIVATE /bigobj;/fp:contract )
+endif()
+endif( OSX )
 
 if ( WIN32 )
   add_dependencies( ${MODULE_NAME} Ogre OgrePaging OgreRTShaderSystem )
@@ -414,6 +473,14 @@ if ( LINUX64 )
   GUCEF_dependency_include_directories( OgreRTShaderSystem ../RTShaderSystem/include ../RTShaderSystem/src )
   include_directories( include src )
 endif( LINUX64 )
+
+if ( OSX )
+  GUCEF_dependency_include_directories( Ogre ../../OgreMain/include ../../OgreMain/include/Threading ../../OgreMain/src ../../OgreMain/src/OSX ../../OgreMain/src/zip )
+  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../include )
+  GUCEF_dependency_include_directories( OgrePaging ../Paging/include )
+  GUCEF_dependency_include_directories( OgreRTShaderSystem ../RTShaderSystem/include ../RTShaderSystem/src )
+  include_directories( include src )
+endif( OSX )
 
 if ( WIN32 )
   GUCEF_dependency_include_directories( Ogre ../../OgreMain/include ../../OgreMain/include/Threading ../../OgreMain/src ../../OgreMain/src/zip )
@@ -448,6 +515,10 @@ if ( LINUX64 )
   GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include src )
 GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES Ogre.CommonInclude )
 endif( LINUX64 )
+if ( OSX )
+  GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include src )
+GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES Ogre.CommonInclude )
+endif( OSX )
 if ( WIN32 )
   GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include src )
 GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES Ogre.CommonInclude )
@@ -471,6 +542,8 @@ GUCEF_config_lib( ${MODULE_NAME} )
 elseif (LINUX32)
 GUCEF_config_lib( ${MODULE_NAME} )
 elseif (LINUX64)
+GUCEF_config_lib( ${MODULE_NAME} )
+elseif (OSX)
 GUCEF_config_lib( ${MODULE_NAME} )
 elseif (WIN32)
 GUCEF_config_lib( ${MODULE_NAME} )

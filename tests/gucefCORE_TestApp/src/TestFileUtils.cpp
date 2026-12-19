@@ -41,6 +41,13 @@
 #define GUCEF_CORE_CFILEACCESS_H
 #endif /* GUCEF_CORE_CFILEACCESS_H ? */
 
+#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
+  #include <sys/stat.h>
+  #include <unistd.h>
+  #include <string.h>
+  #include <stdio.h>
+#endif /* GUCEF_PLATFORM_MACOS ? */
+
 #if ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) )
   #include <sys/stat.h>
   #include <sys/syscall.h>

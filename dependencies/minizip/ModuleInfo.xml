@@ -1,7 +1,7 @@
 <ModuleInfoEntry>
     <Module Name="minizip" Type="StaticLibrary" Platform="All">
     </Module>
-    <Module Platform="mswin;linux">
+    <Module Platform="mswin;linux;osx">
         <Linker>
             <Dependency Name="zlib" />
         </Linker>

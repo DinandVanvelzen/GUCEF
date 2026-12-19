@@ -146,6 +146,10 @@ if ( LINUX64 )
   GUCEF_dependency_include_directories( Ogre ../../OgreMain/src )
 endif( LINUX64 )
 
+if ( OSX )
+  GUCEF_dependency_include_directories( Ogre ../../OgreMain/src ../../OgreMain/src/OSX )
+endif( OSX )
+
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build
 GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include src )
 GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES Ogre.CommonInclude )

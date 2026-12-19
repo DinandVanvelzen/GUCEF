@@ -24,6 +24,9 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
   project( "OgrePlugin_BSPSceneManager" )
 
+configuration( { "OSX" } )
+  project( "OgrePlugin_BSPSceneManager" )
+
 configuration( { "WIN32" } )
   project( "OgrePlugin_BSPSceneManager" )
 
@@ -51,6 +54,9 @@ language( "C++" )
 configuration( { "LINUX64" } )
 language( "C++" )
 
+configuration( { "OSX" } )
+language( "C++" )
+
 configuration( { "WIN32" } )
 language( "C++" )
 
@@ -77,6 +83,11 @@ configuration( { "LINUX64" } )
 
 configuration( { "LINUX64" } )
 kind( "SharedLib" )
+configuration( { "OSX" } )
+
+
+configuration( { "OSX" } )
+kind( "SharedLib" )
 configuration( { "WIN32" } )
 
 
@@ -128,6 +139,16 @@ links( { "Ogre" } )
 configuration( { "LINUX64" } )
 defines( { "GUCEF_OGRE_NO_NATIVE_ARCHIVES", "MODULE_IS_PLUGIN=1", "MODULE_NAME=OgrePlugin_BSPSceneManager", "MODULE_SEMVER=14_6_3_0", "Plugin_BSPSceneManager_EXPORTS" } )
 
+configuration( { "OSX" } )
+links( { "Ogre" } )
+
+configuration( { "OSX" } )
+links( { "Ogre" } )
+
+
+configuration( { "OSX" } )
+defines( { "GUCEF_OGRE_NO_NATIVE_ARCHIVES", "MODULE_IS_PLUGIN=1", "MODULE_NAME=OgrePlugin_BSPSceneManager", "MODULE_SEMVER=14_6_3_0", "Plugin_BSPSceneManager_EXPORTS" } )
+
 configuration( { "WIN32" } )
 links( { "Ogre" } )
 
@@ -240,6 +261,36 @@ configuration( { "LINUX32" } )
 
 
 configuration( { "LINUX64" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "include/OgreBspLevel.h",
+      "include/OgreBspNode.h",
+      "include/OgreBspSceneManager.h",
+      "include/OgreBspSceneManagerPlugin.h",
+      "include/OgreBspSceneNode.h",
+      "include/OgreQuake3Level.h",
+      "include/OgreQuake3Shader.h",
+      "include/OgreQuake3ShaderManager.h",
+      "include/OgreQuake3Types.h",
+      "include/OgreStaticFaceGroup.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "src/OgreBspLevel.cpp",
+      "src/OgreBspNode.cpp",
+      "src/OgreBspSceneManager.cpp",
+      "src/OgreBspSceneManagerDll.cpp",
+      "src/OgreBspSceneManagerPlugin.cpp",
+      "src/OgreBspSceneNode.cpp",
+      "src/OgreQuake3Level.cpp",
+      "src/OgreQuake3Shader.cpp",
+      "src/OgreQuake3ShaderManager.cpp"
+    } )
+
+
+
+configuration( { "OSX" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/OgreBspLevel.h",
@@ -342,6 +393,9 @@ includedirs( { "../../OgreMain/src", "include" } )
 
 configuration( { "LINUX64" } )
 includedirs( { "../../OgreMain/src", "include" } )
+
+configuration( { "OSX" } )
+includedirs( { "../../OgreMain/src", "../../OgreMain/src/OSX", "include" } )
 
 configuration( { "WIN32" } )
 includedirs( { "include" } )

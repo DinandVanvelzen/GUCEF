@@ -80,6 +80,12 @@ links( { "zlib" } )
 configuration( { "LINUX64" } )
 links( { "zlib" } )
 
+configuration( { "OSX" } )
+links( { "zlib" } )
+
+configuration( { "OSX" } )
+links( { "zlib" } )
+
 configuration( { "WIN32" } )
 links( { "zlib" } )
 
@@ -138,7 +144,7 @@ configuration( { "LINUX64" } )
 includedirs( { "../../../dependencies/zlib", "../../../platform/gucefCORE/include/linux" } )
 
 configuration( { "OSX" } )
-includedirs( { "../../../platform/gucefCORE/src/osx" } )
+includedirs( { "../../../dependencies/zlib", "../../../platform/gucefCORE/src/osx" } )
 
 configuration( { "WIN32" } )
 includedirs( { "../../../dependencies/zlib", "../../../platform/gucefCORE/include/mswin", "../../../platform/gucefMT/include/mswin" } )

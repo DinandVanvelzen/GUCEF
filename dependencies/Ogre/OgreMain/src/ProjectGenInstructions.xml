@@ -17,10 +17,14 @@
     <INCLUDES PLATFORM="linux">
         <ITEM NAME="GLX" TYPE="DIR" />
     </INCLUDES>
+    <INCLUDES PLATFORM="osx">
+        <ITEM NAME="OSX" TYPE="DIR" />
+        <ITEM NAME="OSX/macUtils.mm" TYPE="FILE" />
+    </INCLUDES>
     <INCLUDES PLATFORM="emscripten">
         <ITEM NAME="OgreFileSystemLayerNoOp.cpp" TYPE="FILE" />
     </INCLUDES>
-    <INCLUDES PLATFORM="linux;android;emscripten">
+    <INCLUDES PLATFORM="linux;android;emscripten;osx">
         <ITEM NAME="OgreSearchOps.cpp" TYPE="FILE" />
         <ITEM NAME="OgreSearchOps.h" TYPE="FILE" />
     </INCLUDES>

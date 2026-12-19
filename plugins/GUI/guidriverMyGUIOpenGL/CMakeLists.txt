@@ -11,182 +11,639 @@
 
 # Configuration for module: guidriverMyGUIOpenGL
 
-set( HEADER_FILES 
-  include/guidriverMyGUIOpenGL.h
-  include/guidriverMyGUIOpenGL_CGLContext.h
-  include/guidriverMyGUIOpenGL_CGLDriver.h
-  include/guidriverMyGUIOpenGL_ETypes.h
-  include/guidriverMyGUIOpenGL_IGLBackend.h
-  include/guidriverMyGUIOpenGL_config.h
-  include/guidriverMyGUIOpenGL_macros.h
-  include/guidriverMyGUIOpenGL_pluginAPI.h
-)
 
-set( SOURCE_FILES 
-  src/guidriverMyGUIOpenGL.cpp
-  src/guidriverMyGUIOpenGL_CGL3Backend.cpp
-  src/guidriverMyGUIOpenGL_CGLBackend.cpp
-  src/guidriverMyGUIOpenGL_CGLContext.cpp
-  src/guidriverMyGUIOpenGL_CGLDriver.cpp
-  src/guidriverMyGUIOpenGL_CGLESBackend.cpp
-  src/guidriverMyGUIOpenGL_pluginAPI.cpp
-)
 
-# Make sure the PLATFORM_HEADER_FILES variable is always defined
- set( PLATFORM_HEADER_FILES "" )
+if (ANDROID32)
+  set( PLATFORM_HEADER_FILES 
+    include/guidriverMyGUIOpenGL.h
+    include/guidriverMyGUIOpenGL_CGLContext.h
+    include/guidriverMyGUIOpenGL_CGLDriver.h
+    include/guidriverMyGUIOpenGL_ETypes.h
+    include/guidriverMyGUIOpenGL_IGLBackend.h
+    include/guidriverMyGUIOpenGL_config.h
+    include/guidriverMyGUIOpenGL_macros.h
+    include/guidriverMyGUIOpenGL_pluginAPI.h
+  )
 
-# Make sure the PLATFORM_SOURCE_FILES variable is always defined
- set( PLATFORM_SOURCE_FILES "" )
+  set( PLATFORM_HEADER_INSTALL "ANDROID32" )
+  source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
+
+  set( PLATFORM_SOURCE_FILES 
+    src/guidriverMyGUIOpenGL.cpp
+    src/guidriverMyGUIOpenGL_CGL3Backend.cpp
+    src/guidriverMyGUIOpenGL_CGLBackend.cpp
+    src/guidriverMyGUIOpenGL_CGLContext.cpp
+    src/guidriverMyGUIOpenGL_CGLDriver.cpp
+    src/guidriverMyGUIOpenGL_CGLESBackend.cpp
+    src/guidriverMyGUIOpenGL_pluginAPI.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "ANDROID32" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
+elseif (ANDROID64)
+  set( PLATFORM_HEADER_FILES 
+    include/guidriverMyGUIOpenGL.h
+    include/guidriverMyGUIOpenGL_CGLContext.h
+    include/guidriverMyGUIOpenGL_CGLDriver.h
+    include/guidriverMyGUIOpenGL_ETypes.h
+    include/guidriverMyGUIOpenGL_IGLBackend.h
+    include/guidriverMyGUIOpenGL_config.h
+    include/guidriverMyGUIOpenGL_macros.h
+    include/guidriverMyGUIOpenGL_pluginAPI.h
+  )
+
+  set( PLATFORM_HEADER_INSTALL "ANDROID64" )
+  source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
+
+  set( PLATFORM_SOURCE_FILES 
+    src/guidriverMyGUIOpenGL.cpp
+    src/guidriverMyGUIOpenGL_CGL3Backend.cpp
+    src/guidriverMyGUIOpenGL_CGLBackend.cpp
+    src/guidriverMyGUIOpenGL_CGLContext.cpp
+    src/guidriverMyGUIOpenGL_CGLDriver.cpp
+    src/guidriverMyGUIOpenGL_CGLESBackend.cpp
+    src/guidriverMyGUIOpenGL_pluginAPI.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "ANDROID64" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
+elseif (EMSCRIPTEN32)
+  set( PLATFORM_HEADER_FILES 
+    include/guidriverMyGUIOpenGL.h
+    include/guidriverMyGUIOpenGL_CGLContext.h
+    include/guidriverMyGUIOpenGL_CGLDriver.h
+    include/guidriverMyGUIOpenGL_ETypes.h
+    include/guidriverMyGUIOpenGL_IGLBackend.h
+    include/guidriverMyGUIOpenGL_config.h
+    include/guidriverMyGUIOpenGL_macros.h
+    include/guidriverMyGUIOpenGL_pluginAPI.h
+  )
+
+  set( PLATFORM_HEADER_INSTALL "EMSCRIPTEN32" )
+  source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
+
+  set( PLATFORM_SOURCE_FILES 
+    src/guidriverMyGUIOpenGL.cpp
+    src/guidriverMyGUIOpenGL_CGL3Backend.cpp
+    src/guidriverMyGUIOpenGL_CGLBackend.cpp
+    src/guidriverMyGUIOpenGL_CGLContext.cpp
+    src/guidriverMyGUIOpenGL_CGLDriver.cpp
+    src/guidriverMyGUIOpenGL_CGLESBackend.cpp
+    src/guidriverMyGUIOpenGL_pluginAPI.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "EMSCRIPTEN32" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
+elseif (EMSCRIPTEN64)
+  set( PLATFORM_HEADER_FILES 
+    include/guidriverMyGUIOpenGL.h
+    include/guidriverMyGUIOpenGL_CGLContext.h
+    include/guidriverMyGUIOpenGL_CGLDriver.h
+    include/guidriverMyGUIOpenGL_ETypes.h
+    include/guidriverMyGUIOpenGL_IGLBackend.h
+    include/guidriverMyGUIOpenGL_config.h
+    include/guidriverMyGUIOpenGL_macros.h
+    include/guidriverMyGUIOpenGL_pluginAPI.h
+  )
+
+  set( PLATFORM_HEADER_INSTALL "EMSCRIPTEN64" )
+  source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
+
+  set( PLATFORM_SOURCE_FILES 
+    src/guidriverMyGUIOpenGL.cpp
+    src/guidriverMyGUIOpenGL_CGL3Backend.cpp
+    src/guidriverMyGUIOpenGL_CGLBackend.cpp
+    src/guidriverMyGUIOpenGL_CGLContext.cpp
+    src/guidriverMyGUIOpenGL_CGLDriver.cpp
+    src/guidriverMyGUIOpenGL_CGLESBackend.cpp
+    src/guidriverMyGUIOpenGL_pluginAPI.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "EMSCRIPTEN64" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
+elseif (LINUX32)
+  set( PLATFORM_HEADER_FILES 
+    include/guidriverMyGUIOpenGL.h
+    include/guidriverMyGUIOpenGL_CGLContext.h
+    include/guidriverMyGUIOpenGL_CGLDriver.h
+    include/guidriverMyGUIOpenGL_ETypes.h
+    include/guidriverMyGUIOpenGL_IGLBackend.h
+    include/guidriverMyGUIOpenGL_config.h
+    include/guidriverMyGUIOpenGL_macros.h
+    include/guidriverMyGUIOpenGL_pluginAPI.h
+  )
+
+  set( PLATFORM_HEADER_INSTALL "LINUX32" )
+  source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
+
+  set( PLATFORM_SOURCE_FILES 
+    src/guidriverMyGUIOpenGL.cpp
+    src/guidriverMyGUIOpenGL_CGL3Backend.cpp
+    src/guidriverMyGUIOpenGL_CGLBackend.cpp
+    src/guidriverMyGUIOpenGL_CGLContext.cpp
+    src/guidriverMyGUIOpenGL_CGLDriver.cpp
+    src/guidriverMyGUIOpenGL_CGLESBackend.cpp
+    src/guidriverMyGUIOpenGL_pluginAPI.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "LINUX32" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
+elseif (LINUX64)
+  set( PLATFORM_HEADER_FILES 
+    include/guidriverMyGUIOpenGL.h
+    include/guidriverMyGUIOpenGL_CGLContext.h
+    include/guidriverMyGUIOpenGL_CGLDriver.h
+    include/guidriverMyGUIOpenGL_ETypes.h
+    include/guidriverMyGUIOpenGL_IGLBackend.h
+    include/guidriverMyGUIOpenGL_config.h
+    include/guidriverMyGUIOpenGL_macros.h
+    include/guidriverMyGUIOpenGL_pluginAPI.h
+  )
+
+  set( PLATFORM_HEADER_INSTALL "LINUX64" )
+  source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
+
+  set( PLATFORM_SOURCE_FILES 
+    src/guidriverMyGUIOpenGL.cpp
+    src/guidriverMyGUIOpenGL_CGL3Backend.cpp
+    src/guidriverMyGUIOpenGL_CGLBackend.cpp
+    src/guidriverMyGUIOpenGL_CGLContext.cpp
+    src/guidriverMyGUIOpenGL_CGLDriver.cpp
+    src/guidriverMyGUIOpenGL_CGLESBackend.cpp
+    src/guidriverMyGUIOpenGL_pluginAPI.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "LINUX64" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
+elseif (WIN32)
+  set( PLATFORM_HEADER_FILES 
+    include/guidriverMyGUIOpenGL.h
+    include/guidriverMyGUIOpenGL_CGLContext.h
+    include/guidriverMyGUIOpenGL_CGLDriver.h
+    include/guidriverMyGUIOpenGL_ETypes.h
+    include/guidriverMyGUIOpenGL_IGLBackend.h
+    include/guidriverMyGUIOpenGL_config.h
+    include/guidriverMyGUIOpenGL_macros.h
+    include/guidriverMyGUIOpenGL_pluginAPI.h
+  )
+
+  set( PLATFORM_HEADER_INSTALL "WIN32" )
+  source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
+
+  set( PLATFORM_SOURCE_FILES 
+    src/guidriverMyGUIOpenGL.cpp
+    src/guidriverMyGUIOpenGL_CGL3Backend.cpp
+    src/guidriverMyGUIOpenGL_CGLBackend.cpp
+    src/guidriverMyGUIOpenGL_CGLContext.cpp
+    src/guidriverMyGUIOpenGL_CGLDriver.cpp
+    src/guidriverMyGUIOpenGL_CGLESBackend.cpp
+    src/guidriverMyGUIOpenGL_pluginAPI.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "WIN32" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
+elseif (WIN64)
+  set( PLATFORM_HEADER_FILES 
+    include/guidriverMyGUIOpenGL.h
+    include/guidriverMyGUIOpenGL_CGLContext.h
+    include/guidriverMyGUIOpenGL_CGLDriver.h
+    include/guidriverMyGUIOpenGL_ETypes.h
+    include/guidriverMyGUIOpenGL_IGLBackend.h
+    include/guidriverMyGUIOpenGL_config.h
+    include/guidriverMyGUIOpenGL_macros.h
+    include/guidriverMyGUIOpenGL_pluginAPI.h
+  )
+
+  set( PLATFORM_HEADER_INSTALL "WIN64" )
+  source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
+
+  set( PLATFORM_SOURCE_FILES 
+    src/guidriverMyGUIOpenGL.cpp
+    src/guidriverMyGUIOpenGL_CGL3Backend.cpp
+    src/guidriverMyGUIOpenGL_CGLBackend.cpp
+    src/guidriverMyGUIOpenGL_CGLContext.cpp
+    src/guidriverMyGUIOpenGL_CGLDriver.cpp
+    src/guidriverMyGUIOpenGL_CGLESBackend.cpp
+    src/guidriverMyGUIOpenGL_pluginAPI.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "WIN64" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
+endif ()
 
 # For ease of use make a variable that has all files for this module
 set( ALL_FILES ${HEADER_FILES} ${SOURCE_FILES} ${PLATFORM_HEADER_FILES} ${PLATFORM_SOURCE_FILES} )
 
 # The minimum C++ standard of guidriverMyGUIOpenGL and the modules it depends on
-set( MODULE_MIN_CPP_STANDARD 17 )
+if ( ANDROID32 )
+  set( MODULE_MIN_CPP_STANDARD 17 )
+endif( ANDROID32 )
+if ( ANDROID64 )
+  set( MODULE_MIN_CPP_STANDARD 17 )
+endif( ANDROID64 )
+if ( EMSCRIPTEN32 )
+  set( MODULE_MIN_CPP_STANDARD 17 )
+endif( EMSCRIPTEN32 )
+if ( EMSCRIPTEN64 )
+  set( MODULE_MIN_CPP_STANDARD 17 )
+endif( EMSCRIPTEN64 )
+if ( LINUX32 )
+  set( MODULE_MIN_CPP_STANDARD 17 )
+endif( LINUX32 )
+if ( LINUX64 )
+  set( MODULE_MIN_CPP_STANDARD 17 )
+endif( LINUX64 )
+if ( WIN32 )
+  set( MODULE_MIN_CPP_STANDARD 17 )
+endif( WIN32 )
+if ( WIN64 )
+  set( MODULE_MIN_CPP_STANDARD 17 )
+endif( WIN64 )
 GUCEF_cpp_standard_is_below( "${MODULE_MIN_CPP_STANDARD}" MODULE_CPP_STANDARD_TOO_LOW )
 if ( MODULE_CPP_STANDARD_TOO_LOW )
   GUCEF_add_skipped_module( guidriverMyGUIOpenGL "${MODULE_MIN_CPP_STANDARD}" )
   return()
 endif()
 
-set( MODULE_NAME "guidriverMyGUIOpenGL" )
-add_library( ${MODULE_NAME} ${ALL_FILES} )
-add_dependencies( ${MODULE_NAME} MyGUI.Engine gucefCORE gucefGUI gucefIMAGE gucefMT gucefVFS guidriverMyGUI )
-target_link_libraries( ${MODULE_NAME} PUBLIC MyGUI.Engine gucefCORE gucefGUI gucefIMAGE gucefMT gucefVFS guidriverMyGUI )
-set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GL_GLEXT_PROTOTYPES;GUIDRIVERMYGUIOPENGL_BUILD_MODULE;MODULE_CONSENSUS_NAME=guidriverMyGUIOpenGL;MODULE_IS_PLUGIN=1;MODULE_NAME=guidriverMyGUIOpenGL;MODULE_SEMVER=2_0_0_0" )
-target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_17 )
-set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY VERSION 2.0.0.0 )
-set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY SOVERSION 2.0.0.0 )
+
+if( ANDROID32 )
+  set( MODULE_NAME "guidriverMyGUIOpenGL" )
+elseif( ANDROID64 )
+  set( MODULE_NAME "guidriverMyGUIOpenGL" )
+elseif( EMSCRIPTEN32 )
+  set( MODULE_NAME "guidriverMyGUIOpenGL" )
+elseif( EMSCRIPTEN64 )
+  set( MODULE_NAME "guidriverMyGUIOpenGL" )
+elseif( LINUX32 )
+  set( MODULE_NAME "guidriverMyGUIOpenGL" )
+elseif( LINUX64 )
+  set( MODULE_NAME "guidriverMyGUIOpenGL" )
+elseif( WIN32 )
+  set( MODULE_NAME "guidriverMyGUIOpenGL" )
+elseif( WIN64 )
+  set( MODULE_NAME "guidriverMyGUIOpenGL" )
+endif()
+if( ANDROID32 )
+  add_library( ${MODULE_NAME} ${ALL_FILES} )
+elseif( ANDROID64 )
+  add_library( ${MODULE_NAME} ${ALL_FILES} )
+elseif( EMSCRIPTEN32 )
+  add_library( ${MODULE_NAME} ${ALL_FILES} )
+elseif( EMSCRIPTEN64 )
+  add_library( ${MODULE_NAME} ${ALL_FILES} )
+elseif( LINUX32 )
+  add_library( ${MODULE_NAME} ${ALL_FILES} )
+elseif( LINUX64 )
+  add_library( ${MODULE_NAME} ${ALL_FILES} )
+elseif( WIN32 )
+  add_library( ${MODULE_NAME} ${ALL_FILES} )
+elseif( WIN64 )
+  add_library( ${MODULE_NAME} ${ALL_FILES} )
+endif()
 
 if ( ANDROID32 )
-  add_dependencies( ${MODULE_NAME} MyGUI.OpenGLESPlatform )
-  target_link_libraries( ${MODULE_NAME} PUBLIC MyGUI.OpenGLESPlatform )
+  add_dependencies( ${MODULE_NAME} MyGUI.Engine MyGUI.OpenGLESPlatform gucefCORE gucefGUI gucefIMAGE gucefMT gucefVFS guidriverMyGUI )
+  target_link_libraries( ${MODULE_NAME} PUBLIC MyGUI.Engine MyGUI.OpenGLESPlatform gucefCORE gucefGUI gucefIMAGE gucefMT gucefVFS guidriverMyGUI )
 target_link_libraries( ${MODULE_NAME} PRIVATE EGL GLESv3 )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GL_GLEXT_PROTOTYPES;GUIDRIVERMYGUIOPENGL_BUILD_MODULE;MODULE_IS_PLUGIN=1;MODULE_NAME=guidriverMyGUIOpenGL;MODULE_SEMVER=2_0_0_0" )
+target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_17 )
 endif( ANDROID32 )
 
 if ( ANDROID64 )
-  add_dependencies( ${MODULE_NAME} MyGUI.OpenGLESPlatform )
-  target_link_libraries( ${MODULE_NAME} PUBLIC MyGUI.OpenGLESPlatform )
+  add_dependencies( ${MODULE_NAME} MyGUI.Engine MyGUI.OpenGLESPlatform gucefCORE gucefGUI gucefIMAGE gucefMT gucefVFS guidriverMyGUI )
+  target_link_libraries( ${MODULE_NAME} PUBLIC MyGUI.Engine MyGUI.OpenGLESPlatform gucefCORE gucefGUI gucefIMAGE gucefMT gucefVFS guidriverMyGUI )
 target_link_libraries( ${MODULE_NAME} PRIVATE EGL GLESv3 )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GL_GLEXT_PROTOTYPES;GUIDRIVERMYGUIOPENGL_BUILD_MODULE;MODULE_IS_PLUGIN=1;MODULE_NAME=guidriverMyGUIOpenGL;MODULE_SEMVER=2_0_0_0" )
+target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_17 )
 endif( ANDROID64 )
 
 if ( EMSCRIPTEN32 )
-  add_dependencies( ${MODULE_NAME} MyGUI.OpenGLESPlatform )
-  target_link_libraries( ${MODULE_NAME} PUBLIC MyGUI.OpenGLESPlatform )
+  add_dependencies( ${MODULE_NAME} MyGUI.Engine MyGUI.OpenGLESPlatform gucefCORE gucefGUI gucefIMAGE gucefMT gucefVFS guidriverMyGUI )
+  target_link_libraries( ${MODULE_NAME} PUBLIC MyGUI.Engine MyGUI.OpenGLESPlatform gucefCORE gucefGUI gucefIMAGE gucefMT gucefVFS guidriverMyGUI )
 target_link_libraries( ${MODULE_NAME} PRIVATE -sMAX_WEBGL_VERSION=2 -sMIN_WEBGL_VERSION=2 )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GL_GLEXT_PROTOTYPES;GUIDRIVERMYGUIOPENGL_BUILD_MODULE;MODULE_IS_PLUGIN=1;MODULE_NAME=guidriverMyGUIOpenGL;MODULE_SEMVER=2_0_0_0" )
+target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_17 )
 endif( EMSCRIPTEN32 )
 
 if ( EMSCRIPTEN64 )
-  add_dependencies( ${MODULE_NAME} MyGUI.OpenGLESPlatform )
-  target_link_libraries( ${MODULE_NAME} PUBLIC MyGUI.OpenGLESPlatform )
+  add_dependencies( ${MODULE_NAME} MyGUI.Engine MyGUI.OpenGLESPlatform gucefCORE gucefGUI gucefIMAGE gucefMT gucefVFS guidriverMyGUI )
+  target_link_libraries( ${MODULE_NAME} PUBLIC MyGUI.Engine MyGUI.OpenGLESPlatform gucefCORE gucefGUI gucefIMAGE gucefMT gucefVFS guidriverMyGUI )
 target_link_libraries( ${MODULE_NAME} PRIVATE -sMAX_WEBGL_VERSION=2 -sMIN_WEBGL_VERSION=2 )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GL_GLEXT_PROTOTYPES;GUIDRIVERMYGUIOPENGL_BUILD_MODULE;MODULE_IS_PLUGIN=1;MODULE_NAME=guidriverMyGUIOpenGL;MODULE_SEMVER=2_0_0_0" )
+target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_17 )
 endif( EMSCRIPTEN64 )
 
 if ( LINUX32 )
-  add_dependencies( ${MODULE_NAME} MyGUI.OpenGL3Platform MyGUI.OpenGLPlatform )
-  target_link_libraries( ${MODULE_NAME} PUBLIC MyGUI.OpenGL3Platform MyGUI.OpenGLPlatform )
+  add_dependencies( ${MODULE_NAME} MyGUI.Engine MyGUI.OpenGL3Platform MyGUI.OpenGLPlatform gucefCORE gucefGUI gucefIMAGE gucefMT gucefVFS guidriverMyGUI )
+  target_link_libraries( ${MODULE_NAME} PUBLIC MyGUI.Engine MyGUI.OpenGL3Platform MyGUI.OpenGLPlatform gucefCORE gucefGUI gucefIMAGE gucefMT gucefVFS guidriverMyGUI )
 target_link_libraries( ${MODULE_NAME} PRIVATE GL )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GL_GLEXT_PROTOTYPES;GUIDRIVERMYGUIOPENGL_BUILD_MODULE;MODULE_IS_PLUGIN=1;MODULE_NAME=guidriverMyGUIOpenGL;MODULE_SEMVER=2_0_0_0" )
+target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_17 )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  add_dependencies( ${MODULE_NAME} MyGUI.OpenGL3Platform MyGUI.OpenGLPlatform )
-  target_link_libraries( ${MODULE_NAME} PUBLIC MyGUI.OpenGL3Platform MyGUI.OpenGLPlatform )
+  add_dependencies( ${MODULE_NAME} MyGUI.Engine MyGUI.OpenGL3Platform MyGUI.OpenGLPlatform gucefCORE gucefGUI gucefIMAGE gucefMT gucefVFS guidriverMyGUI )
+  target_link_libraries( ${MODULE_NAME} PUBLIC MyGUI.Engine MyGUI.OpenGL3Platform MyGUI.OpenGLPlatform gucefCORE gucefGUI gucefIMAGE gucefMT gucefVFS guidriverMyGUI )
 target_link_libraries( ${MODULE_NAME} PRIVATE GL )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GL_GLEXT_PROTOTYPES;GUIDRIVERMYGUIOPENGL_BUILD_MODULE;MODULE_IS_PLUGIN=1;MODULE_NAME=guidriverMyGUIOpenGL;MODULE_SEMVER=2_0_0_0" )
+target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_17 )
 endif( LINUX64 )
 
 if ( WIN32 )
-  add_dependencies( ${MODULE_NAME} MyGUI.OpenGL3Platform MyGUI.OpenGLPlatform glew )
-  target_link_libraries( ${MODULE_NAME} PUBLIC MyGUI.OpenGL3Platform MyGUI.OpenGLPlatform glew )
+  add_dependencies( ${MODULE_NAME} MyGUI.Engine MyGUI.OpenGL3Platform MyGUI.OpenGLPlatform glew gucefCORE gucefGUI gucefIMAGE gucefMT gucefVFS guidriverMyGUI )
+  target_link_libraries( ${MODULE_NAME} PUBLIC MyGUI.Engine MyGUI.OpenGL3Platform MyGUI.OpenGLPlatform glew gucefCORE gucefGUI gucefIMAGE gucefMT gucefVFS guidriverMyGUI )
 target_link_libraries( ${MODULE_NAME} PRIVATE OpenGL32 )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GL_GLEXT_PROTOTYPES;GUIDRIVERMYGUIOPENGL_BUILD_MODULE;MODULE_IS_PLUGIN=1;MODULE_NAME=guidriverMyGUIOpenGL;MODULE_SEMVER=2_0_0_0" )
+target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_17 )
 endif( WIN32 )
 
 if ( WIN64 )
-  add_dependencies( ${MODULE_NAME} MyGUI.OpenGL3Platform MyGUI.OpenGLPlatform glew )
-  target_link_libraries( ${MODULE_NAME} PUBLIC MyGUI.OpenGL3Platform MyGUI.OpenGLPlatform glew )
+  add_dependencies( ${MODULE_NAME} MyGUI.Engine MyGUI.OpenGL3Platform MyGUI.OpenGLPlatform glew gucefCORE gucefGUI gucefIMAGE gucefMT gucefVFS guidriverMyGUI )
+  target_link_libraries( ${MODULE_NAME} PUBLIC MyGUI.Engine MyGUI.OpenGL3Platform MyGUI.OpenGLPlatform glew gucefCORE gucefGUI gucefIMAGE gucefMT gucefVFS guidriverMyGUI )
 target_link_libraries( ${MODULE_NAME} PRIVATE OpenGL32 )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GL_GLEXT_PROTOTYPES;GUIDRIVERMYGUIOPENGL_BUILD_MODULE;MODULE_IS_PLUGIN=1;MODULE_NAME=guidriverMyGUIOpenGL;MODULE_SEMVER=2_0_0_0" )
+target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_17 )
 endif( WIN64 )
 
-GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
-GUCEF_dependency_include_directories( MyGUI.Engine ../../../dependencies/MyGui/MyGUIEngine/include )
-GUCEF_dependency_include_directories( freetype ../../../dependencies/freetype/include ../../../dependencies/freetype/include/freetype ../../../dependencies/freetype/include/freetype/config ../../../dependencies/freetype/include/freetype/internal ../../../dependencies/freetype/include/freetype/internal/services ../../../dependencies/freetype/src ../../../dependencies/freetype/src/winfonts )
-GUCEF_dependency_include_directories( msdfgen-core ../../../dependencies/msdfgen ../../../dependencies/msdfgen/core )
-GUCEF_dependency_include_directories( msdfgen-ext ../../../dependencies/msdfgen/ext )
-GUCEF_dependency_include_directories( pugixml ../../../dependencies/pugixml/src )
-GUCEF_dependency_include_directories( utfcpp ../../../dependencies/utfcpp ../../../dependencies/utfcpp/source ../../../dependencies/utfcpp/source/utf8 )
-GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
-GUCEF_dependency_include_directories( gucefCOM ../../../platform/gucefCOM/include )
-GUCEF_dependency_include_directories( gucefCOMCORE ../../../platform/gucefCOMCORE/include )
-GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
-GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
-GUCEF_dependency_include_directories( gucefGUI ../../../platform/gucefGUI/include )
-GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
-GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
-GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
-GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
-GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
-GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
-GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
-GUCEF_dependency_include_directories( gucefWEB ../../../platform/gucefWEB/include )
-GUCEF_dependency_include_directories( guidriverMyGUI ../guidriverMyGUI/include )
-include_directories( include )
-
 if ( ANDROID32 )
+  GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( MyGUI.Engine ../../../dependencies/MyGui/MyGUIEngine/include )
   GUCEF_dependency_include_directories( MyGUI.OpenGLESPlatform ../../../dependencies/MyGui/Platforms/OpenGLESPlatform/include )
-  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include/android )
+  GUCEF_dependency_include_directories( freetype ../../../dependencies/freetype/include ../../../dependencies/freetype/include/freetype ../../../dependencies/freetype/include/freetype/config ../../../dependencies/freetype/include/freetype/internal ../../../dependencies/freetype/include/freetype/internal/services ../../../dependencies/freetype/src ../../../dependencies/freetype/src/winfonts )
+  GUCEF_dependency_include_directories( msdfgen-core ../../../dependencies/msdfgen ../../../dependencies/msdfgen/core )
+  GUCEF_dependency_include_directories( msdfgen-ext ../../../dependencies/msdfgen/ext )
+  GUCEF_dependency_include_directories( pugixml ../../../dependencies/pugixml/src )
+  GUCEF_dependency_include_directories( utfcpp ../../../dependencies/utfcpp ../../../dependencies/utfcpp/source ../../../dependencies/utfcpp/source/utf8 )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefCOM ../../../platform/gucefCOM/include )
+  GUCEF_dependency_include_directories( gucefCOMCORE ../../../platform/gucefCOMCORE/include )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/android ../../../platform/gucefCORE/include/c_api )
+  GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUI ../../../platform/gucefGUI/include )
+  GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
+  GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
+  GUCEF_dependency_include_directories( gucefWEB ../../../platform/gucefWEB/include )
+  GUCEF_dependency_include_directories( guidriverMyGUI ../guidriverMyGUI/include )
+  include_directories( include )
 endif( ANDROID32 )
 
 if ( ANDROID64 )
+  GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( MyGUI.Engine ../../../dependencies/MyGui/MyGUIEngine/include )
   GUCEF_dependency_include_directories( MyGUI.OpenGLESPlatform ../../../dependencies/MyGui/Platforms/OpenGLESPlatform/include )
-  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include/android )
+  GUCEF_dependency_include_directories( freetype ../../../dependencies/freetype/include ../../../dependencies/freetype/include/freetype ../../../dependencies/freetype/include/freetype/config ../../../dependencies/freetype/include/freetype/internal ../../../dependencies/freetype/include/freetype/internal/services ../../../dependencies/freetype/src ../../../dependencies/freetype/src/winfonts )
+  GUCEF_dependency_include_directories( msdfgen-core ../../../dependencies/msdfgen ../../../dependencies/msdfgen/core )
+  GUCEF_dependency_include_directories( msdfgen-ext ../../../dependencies/msdfgen/ext )
+  GUCEF_dependency_include_directories( pugixml ../../../dependencies/pugixml/src )
+  GUCEF_dependency_include_directories( utfcpp ../../../dependencies/utfcpp ../../../dependencies/utfcpp/source ../../../dependencies/utfcpp/source/utf8 )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefCOM ../../../platform/gucefCOM/include )
+  GUCEF_dependency_include_directories( gucefCOMCORE ../../../platform/gucefCOMCORE/include )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/android ../../../platform/gucefCORE/include/c_api )
+  GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUI ../../../platform/gucefGUI/include )
+  GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
+  GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
+  GUCEF_dependency_include_directories( gucefWEB ../../../platform/gucefWEB/include )
+  GUCEF_dependency_include_directories( guidriverMyGUI ../guidriverMyGUI/include )
+  include_directories( include )
 endif( ANDROID64 )
 
 if ( EMSCRIPTEN32 )
+  GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( MyGUI.Engine ../../../dependencies/MyGui/MyGUIEngine/include )
   GUCEF_dependency_include_directories( MyGUI.OpenGLESPlatform ../../../dependencies/MyGui/Platforms/OpenGLESPlatform/include )
+  GUCEF_dependency_include_directories( freetype ../../../dependencies/freetype/include ../../../dependencies/freetype/include/freetype ../../../dependencies/freetype/include/freetype/config ../../../dependencies/freetype/include/freetype/internal ../../../dependencies/freetype/include/freetype/internal/services ../../../dependencies/freetype/src ../../../dependencies/freetype/src/winfonts )
+  GUCEF_dependency_include_directories( msdfgen-core ../../../dependencies/msdfgen ../../../dependencies/msdfgen/core )
+  GUCEF_dependency_include_directories( msdfgen-ext ../../../dependencies/msdfgen/ext )
+  GUCEF_dependency_include_directories( pugixml ../../../dependencies/pugixml/src )
+  GUCEF_dependency_include_directories( utfcpp ../../../dependencies/utfcpp ../../../dependencies/utfcpp/source ../../../dependencies/utfcpp/source/utf8 )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefCOM ../../../platform/gucefCOM/include )
+  GUCEF_dependency_include_directories( gucefCOMCORE ../../../platform/gucefCOMCORE/include )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
+  GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUI ../../../platform/gucefGUI/include )
+  GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
+  GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
+  GUCEF_dependency_include_directories( gucefWEB ../../../platform/gucefWEB/include )
+  GUCEF_dependency_include_directories( guidriverMyGUI ../guidriverMyGUI/include )
+  include_directories( include )
 endif( EMSCRIPTEN32 )
 
 if ( EMSCRIPTEN64 )
+  GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( MyGUI.Engine ../../../dependencies/MyGui/MyGUIEngine/include )
   GUCEF_dependency_include_directories( MyGUI.OpenGLESPlatform ../../../dependencies/MyGui/Platforms/OpenGLESPlatform/include )
+  GUCEF_dependency_include_directories( freetype ../../../dependencies/freetype/include ../../../dependencies/freetype/include/freetype ../../../dependencies/freetype/include/freetype/config ../../../dependencies/freetype/include/freetype/internal ../../../dependencies/freetype/include/freetype/internal/services ../../../dependencies/freetype/src ../../../dependencies/freetype/src/winfonts )
+  GUCEF_dependency_include_directories( msdfgen-core ../../../dependencies/msdfgen ../../../dependencies/msdfgen/core )
+  GUCEF_dependency_include_directories( msdfgen-ext ../../../dependencies/msdfgen/ext )
+  GUCEF_dependency_include_directories( pugixml ../../../dependencies/pugixml/src )
+  GUCEF_dependency_include_directories( utfcpp ../../../dependencies/utfcpp ../../../dependencies/utfcpp/source ../../../dependencies/utfcpp/source/utf8 )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefCOM ../../../platform/gucefCOM/include )
+  GUCEF_dependency_include_directories( gucefCOMCORE ../../../platform/gucefCOMCORE/include )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
+  GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUI ../../../platform/gucefGUI/include )
+  GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
+  GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
+  GUCEF_dependency_include_directories( gucefWEB ../../../platform/gucefWEB/include )
+  GUCEF_dependency_include_directories( guidriverMyGUI ../guidriverMyGUI/include )
+  include_directories( include )
 endif( EMSCRIPTEN64 )
 
 if ( LINUX32 )
+  GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( MyGUI.Engine ../../../dependencies/MyGui/MyGUIEngine/include )
   GUCEF_dependency_include_directories( MyGUI.OpenGL3Platform ../../../dependencies/MyGui/Platforms/OpenGL3Platform/include )
   GUCEF_dependency_include_directories( MyGUI.OpenGLPlatform ../../../dependencies/MyGui/Platforms/OpenGLPlatform/include )
-  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include/linux )
+  GUCEF_dependency_include_directories( freetype ../../../dependencies/freetype/include ../../../dependencies/freetype/include/freetype ../../../dependencies/freetype/include/freetype/config ../../../dependencies/freetype/include/freetype/internal ../../../dependencies/freetype/include/freetype/internal/services ../../../dependencies/freetype/src ../../../dependencies/freetype/src/winfonts )
+  GUCEF_dependency_include_directories( msdfgen-core ../../../dependencies/msdfgen ../../../dependencies/msdfgen/core )
+  GUCEF_dependency_include_directories( msdfgen-ext ../../../dependencies/msdfgen/ext )
+  GUCEF_dependency_include_directories( pugixml ../../../dependencies/pugixml/src )
+  GUCEF_dependency_include_directories( utfcpp ../../../dependencies/utfcpp ../../../dependencies/utfcpp/source ../../../dependencies/utfcpp/source/utf8 )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefCOM ../../../platform/gucefCOM/include )
+  GUCEF_dependency_include_directories( gucefCOMCORE ../../../platform/gucefCOMCORE/include )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api ../../../platform/gucefCORE/include/linux )
+  GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUI ../../../platform/gucefGUI/include )
+  GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
+  GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
+  GUCEF_dependency_include_directories( gucefWEB ../../../platform/gucefWEB/include )
+  GUCEF_dependency_include_directories( guidriverMyGUI ../guidriverMyGUI/include )
+  include_directories( include )
 endif( LINUX32 )
 
 if ( LINUX64 )
+  GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( MyGUI.Engine ../../../dependencies/MyGui/MyGUIEngine/include )
   GUCEF_dependency_include_directories( MyGUI.OpenGL3Platform ../../../dependencies/MyGui/Platforms/OpenGL3Platform/include )
   GUCEF_dependency_include_directories( MyGUI.OpenGLPlatform ../../../dependencies/MyGui/Platforms/OpenGLPlatform/include )
-  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include/linux )
+  GUCEF_dependency_include_directories( freetype ../../../dependencies/freetype/include ../../../dependencies/freetype/include/freetype ../../../dependencies/freetype/include/freetype/config ../../../dependencies/freetype/include/freetype/internal ../../../dependencies/freetype/include/freetype/internal/services ../../../dependencies/freetype/src ../../../dependencies/freetype/src/winfonts )
+  GUCEF_dependency_include_directories( msdfgen-core ../../../dependencies/msdfgen ../../../dependencies/msdfgen/core )
+  GUCEF_dependency_include_directories( msdfgen-ext ../../../dependencies/msdfgen/ext )
+  GUCEF_dependency_include_directories( pugixml ../../../dependencies/pugixml/src )
+  GUCEF_dependency_include_directories( utfcpp ../../../dependencies/utfcpp ../../../dependencies/utfcpp/source ../../../dependencies/utfcpp/source/utf8 )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefCOM ../../../platform/gucefCOM/include )
+  GUCEF_dependency_include_directories( gucefCOMCORE ../../../platform/gucefCOMCORE/include )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api ../../../platform/gucefCORE/include/linux )
+  GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUI ../../../platform/gucefGUI/include )
+  GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
+  GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
+  GUCEF_dependency_include_directories( gucefWEB ../../../platform/gucefWEB/include )
+  GUCEF_dependency_include_directories( guidriverMyGUI ../guidriverMyGUI/include )
+  include_directories( include )
 endif( LINUX64 )
 
-if ( OSX )
-  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/src/osx )
-endif( OSX )
-
 if ( WIN32 )
+  GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( MyGUI.Engine ../../../dependencies/MyGui/MyGUIEngine/include )
   GUCEF_dependency_include_directories( MyGUI.OpenGL3Platform ../../../dependencies/MyGui/Platforms/OpenGL3Platform/include )
   GUCEF_dependency_include_directories( MyGUI.OpenGLPlatform ../../../dependencies/MyGui/Platforms/OpenGLPlatform/include )
-  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include/mswin )
-  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include/mswin )
+  GUCEF_dependency_include_directories( freetype ../../../dependencies/freetype/include ../../../dependencies/freetype/include/freetype ../../../dependencies/freetype/include/freetype/config ../../../dependencies/freetype/include/freetype/internal ../../../dependencies/freetype/include/freetype/internal/services ../../../dependencies/freetype/src ../../../dependencies/freetype/src/winfonts )
+  GUCEF_dependency_include_directories( msdfgen-core ../../../dependencies/msdfgen ../../../dependencies/msdfgen/core )
+  GUCEF_dependency_include_directories( msdfgen-ext ../../../dependencies/msdfgen/ext )
+  GUCEF_dependency_include_directories( pugixml ../../../dependencies/pugixml/src )
+  GUCEF_dependency_include_directories( utfcpp ../../../dependencies/utfcpp ../../../dependencies/utfcpp/source ../../../dependencies/utfcpp/source/utf8 )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefCOM ../../../platform/gucefCOM/include )
+  GUCEF_dependency_include_directories( gucefCOMCORE ../../../platform/gucefCOMCORE/include )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api ../../../platform/gucefCORE/include/mswin )
+  GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUI ../../../platform/gucefGUI/include )
+  GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include ../../../platform/gucefMT/include/mswin )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
+  GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
+  GUCEF_dependency_include_directories( gucefWEB ../../../platform/gucefWEB/include )
+  GUCEF_dependency_include_directories( guidriverMyGUI ../guidriverMyGUI/include )
+  include_directories( include )
 endif( WIN32 )
 
 if ( WIN64 )
+  GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( MyGUI.Engine ../../../dependencies/MyGui/MyGUIEngine/include )
   GUCEF_dependency_include_directories( MyGUI.OpenGL3Platform ../../../dependencies/MyGui/Platforms/OpenGL3Platform/include )
   GUCEF_dependency_include_directories( MyGUI.OpenGLPlatform ../../../dependencies/MyGui/Platforms/OpenGLPlatform/include )
-  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include/mswin )
-  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include/mswin )
+  GUCEF_dependency_include_directories( freetype ../../../dependencies/freetype/include ../../../dependencies/freetype/include/freetype ../../../dependencies/freetype/include/freetype/config ../../../dependencies/freetype/include/freetype/internal ../../../dependencies/freetype/include/freetype/internal/services ../../../dependencies/freetype/src ../../../dependencies/freetype/src/winfonts )
+  GUCEF_dependency_include_directories( msdfgen-core ../../../dependencies/msdfgen ../../../dependencies/msdfgen/core )
+  GUCEF_dependency_include_directories( msdfgen-ext ../../../dependencies/msdfgen/ext )
+  GUCEF_dependency_include_directories( pugixml ../../../dependencies/pugixml/src )
+  GUCEF_dependency_include_directories( utfcpp ../../../dependencies/utfcpp ../../../dependencies/utfcpp/source ../../../dependencies/utfcpp/source/utf8 )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefCOM ../../../platform/gucefCOM/include )
+  GUCEF_dependency_include_directories( gucefCOMCORE ../../../platform/gucefCOMCORE/include )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api ../../../platform/gucefCORE/include/mswin )
+  GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUI ../../../platform/gucefGUI/include )
+  GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include ../../../platform/gucefMT/include/mswin )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
+  GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
+  GUCEF_dependency_include_directories( gucefWEB ../../../platform/gucefWEB/include )
+  GUCEF_dependency_include_directories( guidriverMyGUI ../guidriverMyGUI/include )
+  include_directories( include )
 endif( WIN64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build
-GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
+if ( ANDROID32 )
+  GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
+endif( ANDROID32 )
+if ( ANDROID64 )
+  GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
+endif( ANDROID64 )
+if ( EMSCRIPTEN32 )
+  GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
+endif( EMSCRIPTEN32 )
+if ( EMSCRIPTEN64 )
+  GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
+endif( EMSCRIPTEN64 )
+if ( LINUX32 )
+  GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
+endif( LINUX32 )
+if ( LINUX64 )
+  GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
+endif( LINUX64 )
+if ( WIN32 )
+  GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
+endif( WIN32 )
+if ( WIN64 )
+  GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
+endif( WIN64 )
 
 
 
 #******** START OF AUTOGENERATED TEMPLATED ADDITION CONTENT ********
 
 
+
+
+if (ANDROID32)
 GUCEF_config_lib( ${MODULE_NAME} )
+elseif (ANDROID64)
+GUCEF_config_lib( ${MODULE_NAME} )
+elseif (EMSCRIPTEN32)
+GUCEF_config_lib( ${MODULE_NAME} )
+elseif (EMSCRIPTEN64)
+GUCEF_config_lib( ${MODULE_NAME} )
+elseif (LINUX32)
+GUCEF_config_lib( ${MODULE_NAME} )
+elseif (LINUX64)
+GUCEF_config_lib( ${MODULE_NAME} )
+elseif (WIN32)
+GUCEF_config_lib( ${MODULE_NAME} )
+elseif (WIN64)
+GUCEF_config_lib( ${MODULE_NAME} )
+endif()
+
 
 
 #******** END OF AUTOGENERATED TEMPLATED ADDITION CONTENT ********

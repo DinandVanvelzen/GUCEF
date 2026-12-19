@@ -181,6 +181,48 @@ elseif (LINUX64)
   set( PLATFORM_SOURCE_INSTALL "LINUX64" )
   source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
 
+elseif (OSX)
+  set( PLATFORM_HEADER_FILES 
+    include/OgreVolumeCSGSource.h
+    include/OgreVolumeCacheSource.h
+    include/OgreVolumeChunk.h
+    include/OgreVolumeDualGridGenerator.h
+    include/OgreVolumeGridSource.h
+    include/OgreVolumeHalfFloatGridSource.h
+    include/OgreVolumeIsoSurface.h
+    include/OgreVolumeIsoSurfaceMC.h
+    include/OgreVolumeMeshBuilder.h
+    include/OgreVolumeOctreeNode.h
+    include/OgreVolumeOctreeNodeSplitPolicy.h
+    include/OgreVolumeSimplexNoise.h
+    include/OgreVolumeSource.h
+    include/OgreVolumeTextureSource.h
+    src/OgreVolumeIsoSurfaceTablesMC.h
+  )
+
+  set( PLATFORM_HEADER_INSTALL "OSX" )
+  source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
+
+  set( PLATFORM_SOURCE_FILES 
+    src/OgreVolumeCSGSource.cpp
+    src/OgreVolumeCacheSource.cpp
+    src/OgreVolumeChunk.cpp
+    src/OgreVolumeDualGridGenerator.cpp
+    src/OgreVolumeGridSource.cpp
+    src/OgreVolumeHalfFloatGridSource.cpp
+    src/OgreVolumeIsoSurface.cpp
+    src/OgreVolumeIsoSurfaceMC.cpp
+    src/OgreVolumeMeshBuilder.cpp
+    src/OgreVolumeOctreeNode.cpp
+    src/OgreVolumeOctreeNodeSplitPolicy.cpp
+    src/OgreVolumeSimplexNoise.cpp
+    src/OgreVolumeSource.cpp
+    src/OgreVolumeTextureSource.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "OSX" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
     include/OgreVolumeCSGSource.h
@@ -283,6 +325,9 @@ endif( LINUX32 )
 if ( LINUX64 )
   set( MODULE_MIN_CPP_STANDARD 14 )
 endif( LINUX64 )
+if ( OSX )
+  set( MODULE_MIN_CPP_STANDARD 14 )
+endif( OSX )
 if ( WIN32 )
   set( MODULE_MIN_CPP_STANDARD 14 )
 endif( WIN32 )
@@ -304,6 +349,8 @@ elseif( LINUX32 )
   set( MODULE_NAME "OgreVolume" )
 elseif( LINUX64 )
   set( MODULE_NAME "OgreVolume" )
+elseif( OSX )
+  set( MODULE_NAME "OgreVolume" )
 elseif( WIN32 )
   set( MODULE_NAME "OgreVolume" )
 elseif( WIN64 )
@@ -316,6 +363,8 @@ elseif( ANDROID64 )
 elseif( LINUX32 )
   add_library( ${MODULE_NAME} ${ALL_FILES} )
 elseif( LINUX64 )
+  add_library( ${MODULE_NAME} ${ALL_FILES} )
+elseif( OSX )
   add_library( ${MODULE_NAME} ${ALL_FILES} )
 elseif( WIN32 )
   add_library( ${MODULE_NAME} ${ALL_FILES} )
@@ -386,6 +435,22 @@ if ( MSVC )
   target_compile_options( ${MODULE_NAME} PRIVATE /bigobj;/fp:contract )
 endif()
 endif( LINUX64 )
+
+if ( OSX )
+  add_dependencies( ${MODULE_NAME} Ogre )
+  target_link_libraries( ${MODULE_NAME} PUBLIC Ogre )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "MODULE_NAME=OgreVolume;MODULE_SEMVER=14_6_3_0;OgreVolume_EXPORTS" )
+target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
+if ( CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_ID MATCHES "Clang" )
+  target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-fvisibility=hidden;-fvisibility-inlines-hidden;-fno-math-errno;-ffp-contract=fast;-fno-trapping-math> )
+endif()
+if ( CMAKE_C_COMPILER_ID STREQUAL "GNU" OR CMAKE_C_COMPILER_ID MATCHES "Clang" )
+  target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:C>:-fvisibility=hidden> )
+endif()
+if ( MSVC )
+  target_compile_options( ${MODULE_NAME} PRIVATE /bigobj;/fp:contract )
+endif()
+endif( OSX )
 
 if ( WIN32 )
   add_dependencies( ${MODULE_NAME} Ogre )
@@ -442,6 +507,12 @@ if ( LINUX64 )
   GUCEF_dependency_include_directories( Ogre.CommonInclude ../../include )
   include_directories( include src )
 endif( LINUX64 )
+
+if ( OSX )
+  GUCEF_dependency_include_directories( Ogre ../../OgreMain/include ../../OgreMain/include/Threading ../../OgreMain/src ../../OgreMain/src/OSX ../../OgreMain/src/zip )
+  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../include )
+  include_directories( include src )
+endif( OSX )
 
 if ( WIN32 )
   GUCEF_dependency_include_directories( Ogre ../../OgreMain/include ../../OgreMain/include/Threading ../../OgreMain/src ../../OgreMain/src/zip )
@@ -472,6 +543,10 @@ if ( LINUX64 )
   GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include src )
 GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES Ogre.CommonInclude )
 endif( LINUX64 )
+if ( OSX )
+  GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include src )
+GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES Ogre.CommonInclude )
+endif( OSX )
 if ( WIN32 )
   GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include src )
 GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES Ogre.CommonInclude )
@@ -495,6 +570,8 @@ GUCEF_config_lib( ${MODULE_NAME} )
 elseif (LINUX32)
 GUCEF_config_lib( ${MODULE_NAME} )
 elseif (LINUX64)
+GUCEF_config_lib( ${MODULE_NAME} )
+elseif (OSX)
 GUCEF_config_lib( ${MODULE_NAME} )
 elseif (WIN32)
 GUCEF_config_lib( ${MODULE_NAME} )

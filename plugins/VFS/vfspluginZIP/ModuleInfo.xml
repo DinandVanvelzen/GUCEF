@@ -19,7 +19,7 @@
             <Define String="ZZIP_HAVE_STDINT_H" />
         </Preprocessor>
     </Module>
-    <Module Platform="linux;mswin">
+    <Module Platform="linux;mswin;osx">
         <Dependencies>
             <Dependency Name="zlib" />
         </Dependencies>

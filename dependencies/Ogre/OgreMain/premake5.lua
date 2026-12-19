@@ -54,6 +54,9 @@ links( { "atomic", "dl", "pthread" } )
 configuration( { "LINUX64" } )
 links( { "atomic", "dl", "pthread" } )
 
+configuration( { "OSX" } )
+links( { "-Wl,-framework,CoreFoundation", "-Wl,-framework,Foundation" } )
+
 
 configuration( {} )
 vpaths { ["Headers"] = { "**.h", "**.hpp", "**.hxx" } }
@@ -584,6 +587,22 @@ configuration( { "LINUX64" } )
 
 
 
+configuration( { "OSX" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "src/OgreSearchOps.h",
+      "src/OSX/macUtils.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "src/OgreSearchOps.cpp",
+      "src/OSX/OgreFileSystemLayer.cpp",
+      "src/OSX/macUtils.mm"
+    } )
+
+
+
 configuration( { "WIN32" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
@@ -611,3 +630,6 @@ includedirs( { "src" } )
 
 configuration( { "LINUX64" } )
 includedirs( { "src" } )
+
+configuration( { "OSX" } )
+includedirs( { "src", "src/OSX" } )

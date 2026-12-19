@@ -143,7 +143,6 @@ filter "ALL"
   include( "plugins/GUI/guidriverImGuiOpenGL" )
   include( "plugins/GUI/guidriverMyGUI" )
   include( "plugins/GUI/guidriverMyGUIOgre" )
-  include( "plugins/GUI/guidriverMyGUIOpenGL" )
   include( "plugins/GUI/guidriverNull" )
   include( "plugins/GUI/guidriverOgre" )
   include( "plugins/GUI/guidriverRmlUI" )
@@ -228,6 +227,7 @@ filter "ANDROID32"
   include( "plugins/AUDIO/audiodriverAAUDIO" )
   include( "plugins/AUDIO/audiovoicecodecOPUS" )
   include( "plugins/GUI/guidriverAndroidGLES" )
+  include( "plugins/GUI/guidriverMyGUIOpenGL" )
   include( "plugins/INPUT/inputdriverANDROID" )
   include( "plugins/VIDEO/videocodecpluginWEBM" )
 
@@ -254,6 +254,7 @@ filter "ANDROID64"
   include( "plugins/AUDIO/audiodriverAAUDIO" )
   include( "plugins/AUDIO/audiovoicecodecOPUS" )
   include( "plugins/GUI/guidriverAndroidGLES" )
+  include( "plugins/GUI/guidriverMyGUIOpenGL" )
   include( "plugins/INPUT/inputdriverANDROID" )
   include( "plugins/VIDEO/videocodecpluginWEBM" )
 
@@ -269,6 +270,7 @@ filter "EMSCRIPTEN32"
   include( "dependencies/zlib" )
   include( "plugins/AUDIO/audiodriverWEBAUDIO" )
   include( "plugins/GUI/guidriverEmscripten" )
+  include( "plugins/GUI/guidriverMyGUIOpenGL" )
   include( "plugins/INPUT/inputdriverEMSCRIPTEN" )
 
 filter "EMSCRIPTEN64"
@@ -279,6 +281,7 @@ filter "EMSCRIPTEN64"
   include( "dependencies/zlib" )
   include( "plugins/AUDIO/audiodriverWEBAUDIO" )
   include( "plugins/GUI/guidriverEmscripten" )
+  include( "plugins/GUI/guidriverMyGUIOpenGL" )
   include( "plugins/INPUT/inputdriverEMSCRIPTEN" )
 
 filter "IOS"
@@ -337,6 +340,7 @@ filter "LINUX32"
   include( "plugins/COMCORE/dbpluginPOSTGRESQL" )
   include( "plugins/CORE/codecspluginOPENSSL" )
   include( "plugins/GUI/guidriverEGL" )
+  include( "plugins/GUI/guidriverMyGUIOpenGL" )
   include( "plugins/GUI/guidriverWAYLAND" )
   include( "plugins/GUI/guidriverXWinGL" )
   include( "plugins/IMAGE/imgpluginDEVIL" )
@@ -397,6 +401,7 @@ filter "LINUX64"
   include( "plugins/COMCORE/dbpluginPOSTGRESQL" )
   include( "plugins/CORE/codecspluginOPENSSL" )
   include( "plugins/GUI/guidriverEGL" )
+  include( "plugins/GUI/guidriverMyGUIOpenGL" )
   include( "plugins/GUI/guidriverWAYLAND" )
   include( "plugins/GUI/guidriverXWinGL" )
   include( "plugins/IMAGE/imgpluginDEVIL" )
@@ -418,6 +423,12 @@ filter "MACOSX"
 filter "MSWIN"
 
 filter "OSX"
+  include( "dependencies/MyGui/Platforms/OgrePlatform" )
+  include( "dependencies/Ogre/Components/Paging" )
+  include( "dependencies/Ogre/Components/Terrain" )
+  include( "dependencies/Ogre/PlugIns/BSPSceneManager" )
+  include( "dependencies/Ogre/PlugIns/OctreeZone" )
+  include( "dependencies/Ogre/PlugIns/PCZSceneManager" )
   include( "dependencies/zlib" )
 
 filter "WIN32"
@@ -463,6 +474,7 @@ filter "WIN32"
   include( "plugins/AUDIO/audiodriverWASAPI" )
   include( "plugins/AUDIO/audiovoicecodecOPUS" )
   include( "plugins/COMCORE/dbpluginPOSTGRESQL" )
+  include( "plugins/GUI/guidriverMyGUIOpenGL" )
   include( "plugins/GUI/guidriverWin32" )
   include( "plugins/GUI/guidriverWin32D3D9" )
   include( "plugins/GUI/guidriverWin32GL" )
@@ -518,6 +530,7 @@ filter "WIN64"
   include( "plugins/AUDIO/audiodriverWASAPI" )
   include( "plugins/AUDIO/audiovoicecodecOPUS" )
   include( "plugins/COMCORE/dbpluginPOSTGRESQL" )
+  include( "plugins/GUI/guidriverMyGUIOpenGL" )
   include( "plugins/GUI/guidriverWin32" )
   include( "plugins/GUI/guidriverWin32D3D9" )
   include( "plugins/GUI/guidriverWin32GL" )

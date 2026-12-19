@@ -56,7 +56,7 @@ class GucefModule( ConanFile ):
     # the platforms the module is defined for ("all" or the platform keys of ModuleInfo.xml) and the modules it needs
     gucef_platforms = ( "all", "android", "android32", "android64", "arduino", "emscripten", "emscripten32", "emscripten64", "glx", "gtk", "ios", "iphone", "iphoneos", "linux", "linux32", "linux64", "mac", "macos", "macosx", "mswin", "nacl", "osx", "posix", "sdl", "symbian", "unix", "win32", "win64", "windows",  )
     gucef_requires = ( "gucefHeaders", "libprotobuf_header_root",  )
-    gucef_platform_requires = { "linux32": ( "zlib", ), "linux64": ( "zlib", ), "win32": ( "zlib", ), "win64": ( "zlib", ),  }
+    gucef_platform_requires = { "linux32": ( "zlib", ), "linux64": ( "zlib", ), "osx": ( "zlib", ), "win32": ( "zlib", ), "win64": ( "zlib", ),  }
     # the required modules that are no shared libraries: they have no shared option to pass on to
     gucef_not_shared_requires = ( "gucefHeaders", "libprotobuf_header_root", "zlib",  )
     # packages that are no modules: the build files, which have no settings or options

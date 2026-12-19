@@ -632,7 +632,11 @@ IncludeEntriesAsSpecifiedForFile( const TDirProcessingInstructions& allInstructi
             const CORE::CString& fullEntry = (*n);
             CORE::CString fileExt = CORE::ExtractFileExtention( fullEntry );
 
-            if ( IsStringInList( fileTypes, false, fileExt ) )
+            // Objective-C and Objective-C++ sources are not found by scanning a dir, they only become part of a module when an include
+            // list names them. They are sources: they are taken when the list of source file types is the one asked for
+            const bool isObjectiveCSource = ( fileExt.Equals( "mm", false ) || fileExt.Equals( "m", false ) ) && IsStringInList( fileTypes, false, "cpp" );
+
+            if ( isObjectiveCSource || IsStringInList( fileTypes, false, fileExt ) )
             {
                 CORE::CString filename = CORE::ExtractFilename( fullEntry );
                 CORE::CString path;

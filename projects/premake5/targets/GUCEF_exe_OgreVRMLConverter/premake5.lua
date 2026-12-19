@@ -12,7 +12,7 @@
 
 workspace( "GUCEF_exe_OgreVRMLConverter" )
 
-  platforms( { "LINUX32", "LINUX64", "WIN32", "WIN64" } )
+  platforms( { "LINUX32", "LINUX64", "OSX", "WIN32", "WIN64" } )
 
   location( "projects/premake5/targets" )
 
@@ -25,6 +25,10 @@ filter "LINUX32"
   include( "dependencies/Ogre/Tools/VRMLConverter" )
 
 filter "LINUX64"
+  include( "dependencies/Ogre/OgreMain" )
+  include( "dependencies/Ogre/Tools/VRMLConverter" )
+
+filter "OSX"
   include( "dependencies/Ogre/OgreMain" )
   include( "dependencies/Ogre/Tools/VRMLConverter" )
 

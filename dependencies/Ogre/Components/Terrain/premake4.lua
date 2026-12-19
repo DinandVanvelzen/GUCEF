@@ -24,6 +24,9 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
   project( "OgreTerrain" )
 
+configuration( { "OSX" } )
+  project( "OgreTerrain" )
+
 configuration( { "WIN32" } )
   project( "OgreTerrain" )
 
@@ -51,6 +54,9 @@ language( "C++" )
 configuration( { "LINUX64" } )
 language( "C++" )
 
+configuration( { "OSX" } )
+language( "C++" )
+
 configuration( { "WIN32" } )
 language( "C++" )
 
@@ -77,6 +83,11 @@ configuration( { "LINUX64" } )
 
 configuration( { "LINUX64" } )
 kind( "SharedLib" )
+configuration( { "OSX" } )
+
+
+configuration( { "OSX" } )
+kind( "SharedLib" )
 configuration( { "WIN32" } )
 
 
@@ -128,6 +139,16 @@ links( { "Ogre", "OgrePaging", "OgreRTShaderSystem" } )
 configuration( { "LINUX64" } )
 defines( { "MODULE_NAME=OgreTerrain", "MODULE_SEMVER=14_6_3_0", "OGRE_GCC_VISIBILITY", "OGRE_TERRAIN_EXPORTS" } )
 
+configuration( { "OSX" } )
+links( { "Ogre", "OgrePaging", "OgreRTShaderSystem" } )
+
+configuration( { "OSX" } )
+links( { "Ogre", "OgrePaging", "OgreRTShaderSystem" } )
+
+
+configuration( { "OSX" } )
+defines( { "MODULE_NAME=OgreTerrain", "MODULE_SEMVER=14_6_3_0", "OGRE_GCC_VISIBILITY", "OGRE_TERRAIN_EXPORTS" } )
+
 configuration( { "WIN32" } )
 links( { "Ogre", "OgrePaging", "OgreRTShaderSystem" } )
 
@@ -252,6 +273,40 @@ configuration( { "LINUX32" } )
 
 
 configuration( { "LINUX64" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "include/OgreTerrain.h",
+      "include/OgreTerrainAutoUpdateLod.h",
+      "include/OgreTerrainGroup.h",
+      "include/OgreTerrainLayerBlendMap.h",
+      "include/OgreTerrainLodManager.h",
+      "include/OgreTerrainMaterialGenerator.h",
+      "include/OgreTerrainMaterialGeneratorA.h",
+      "include/OgreTerrainPagedWorldSection.h",
+      "include/OgreTerrainPaging.h",
+      "include/OgreTerrainPrerequisites.h",
+      "include/OgreTerrainQuadTreeNode.h",
+      "src/OgreTerrainRTShaderSRS.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "src/OgreTerrain.cpp",
+      "src/OgreTerrainAutoUpdateLod.cpp",
+      "src/OgreTerrainGroup.cpp",
+      "src/OgreTerrainLayerBlendMap.cpp",
+      "src/OgreTerrainLodManager.cpp",
+      "src/OgreTerrainMaterialGenerator.cpp",
+      "src/OgreTerrainMaterialGeneratorA.cpp",
+      "src/OgreTerrainPagedWorldSection.cpp",
+      "src/OgreTerrainPaging.cpp",
+      "src/OgreTerrainQuadTreeNode.cpp",
+      "src/OgreTerrainRTShaderSRS.cpp"
+    } )
+
+
+
+configuration( { "OSX" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/OgreTerrain.h",
@@ -366,6 +421,9 @@ includedirs( { "../../OgreMain/src", "../Paging/include", "include", "src" } )
 
 configuration( { "LINUX64" } )
 includedirs( { "../../OgreMain/src", "../Paging/include", "include", "src" } )
+
+configuration( { "OSX" } )
+includedirs( { "../../OgreMain/src", "../../OgreMain/src/OSX", "../Paging/include", "include", "src" } )
 
 configuration( { "WIN32" } )
 includedirs( { "../Paging/include", "include", "src" } )

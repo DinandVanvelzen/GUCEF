@@ -8,12 +8,19 @@
             <Define String="FT_DVEDIT_BUILD_DLL" />
         </Preprocessor>
     </Module>
-    <Module Platform="linux;mswin;emscripten">
+    <Module Platform="linux;mswin;emscripten;osx">
         <Dependencies>
             <Dependency Name="zlib" />
         </Dependencies>
         <Linker>
             <Dependency Name="zlib" />
+        </Linker>
+    </Module>
+    <Module Platform="osx">
+        <Linker>
+            <!-- the Resource Manager and the Apple Type Services that the Mac font file support of the library uses -->
+            <Dependency Name="-Wl,-framework,CoreServices" Scope="private" />
+            <Dependency Name="-Wl,-framework,ApplicationServices" Scope="private" />
         </Linker>
     </Module>
     <Module Platform="android">

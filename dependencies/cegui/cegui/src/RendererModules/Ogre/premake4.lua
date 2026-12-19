@@ -72,3 +72,6 @@ includedirs( { "../../../../../Ogre/OgreMain/src" } )
 
 configuration( { "LINUX64" } )
 includedirs( { "../../../../../Ogre/OgreMain/src" } )
+
+configuration( { "OSX" } )
+includedirs( { "../../../../../Ogre/OgreMain/src", "../../../../../Ogre/OgreMain/src/OSX" } )

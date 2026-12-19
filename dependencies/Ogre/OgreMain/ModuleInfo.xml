@@ -30,6 +30,12 @@
             <Dependency Name="atomic" />
         </Linker>
     </Module>
+    <Module Platform="osx">
+        <Linker>
+            <Dependency Name="-Wl,-framework,Foundation" Scope="private" />
+            <Dependency Name="-Wl,-framework,CoreFoundation" Scope="private" />
+        </Linker>
+    </Module>
     <Module Platform="android">
         <Linker>
             <Dependency Name="dl" />

@@ -18,7 +18,7 @@
         <!-- protobuf requires at least C++11 -->
         <Compiler MinCppStandard="11" />
     </Module>
-    <Module Platform="linux;mswin">
+    <Module Platform="linux;mswin;osx">
         <Dependencies>
             <Dependency Name="zlib" />
         </Dependencies>

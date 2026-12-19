@@ -98,6 +98,12 @@ links( { "OgreTerrain" } )
 configuration( { "LINUX64" } )
 links( { "OgreTerrain" } )
 
+configuration( { "OSX" } )
+links( { "OgreTerrain" } )
+
+configuration( { "OSX" } )
+links( { "OgreTerrain" } )
+
 configuration( { "WIN32" } )
 links( { "OgreTerrain" } )
 
@@ -146,6 +152,9 @@ includedirs( { "../../Components/Paging/include", "../../Components/Terrain/incl
 
 configuration( { "LINUX64" } )
 includedirs( { "../../Components/Paging/include", "../../Components/Terrain/include", "../../Components/Terrain/src", "../../OgreMain/src" } )
+
+configuration( { "OSX" } )
+includedirs( { "../../Components/Paging/include", "../../Components/Terrain/include", "../../Components/Terrain/src", "../../OgreMain/src", "../../OgreMain/src/OSX" } )
 
 configuration( { "WIN32" } )
 includedirs( { "../../Components/Paging/include", "../../Components/Terrain/include", "../../Components/Terrain/src" } )

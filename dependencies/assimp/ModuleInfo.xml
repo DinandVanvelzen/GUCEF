@@ -52,12 +52,12 @@
             <Define String="P2T_STATIC_EXPORTS" />
         </Preprocessor>
     </Module>
-    <Module Platform="linux;mswin">
+    <Module Platform="linux;mswin;osx">
         <Preprocessor>
             <Define String="ASSIMP_BUILD_DLL_EXPORT" />
         </Preprocessor>
     </Module>
-    <Module Platform="linux;mswin;emscripten">
+    <Module Platform="linux;mswin;emscripten;osx">
         <Dependencies>
             <Dependency Name="zlib" />
         </Dependencies>

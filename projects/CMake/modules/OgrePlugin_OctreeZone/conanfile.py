@@ -54,9 +54,9 @@ class GucefModule( ConanFile ):
     gucef_kind = "shared"
     gucef_module_dir = "dependencies/Ogre/PlugIns/OctreeZone"
     # the platforms the module is defined for ("all" or the platform keys of ModuleInfo.xml) and the modules it needs
-    gucef_platforms = ( "all", "linux32", "linux64", "win32", "win64",  )
+    gucef_platforms = ( "all", "linux32", "linux64", "osx", "win32", "win64",  )
     gucef_requires = ( "gucefHeaders",  )
-    gucef_platform_requires = { "linux32": ( "Ogre", "Ogre.CommonInclude", "OgrePlugin_PCZSceneManager", ), "linux64": ( "Ogre", "Ogre.CommonInclude", "OgrePlugin_PCZSceneManager", ), "win32": ( "Ogre", "Ogre.CommonInclude", "OgrePlugin_PCZSceneManager", ), "win64": ( "Ogre", "Ogre.CommonInclude", "OgrePlugin_PCZSceneManager", ),  }
+    gucef_platform_requires = { "linux32": ( "Ogre", "Ogre.CommonInclude", "OgrePlugin_PCZSceneManager", ), "linux64": ( "Ogre", "Ogre.CommonInclude", "OgrePlugin_PCZSceneManager", ), "osx": ( "Ogre", "Ogre.CommonInclude", "OgrePlugin_PCZSceneManager", ), "win32": ( "Ogre", "Ogre.CommonInclude", "OgrePlugin_PCZSceneManager", ), "win64": ( "Ogre", "Ogre.CommonInclude", "OgrePlugin_PCZSceneManager", ),  }
     # the required modules that are no shared libraries: they have no shared option to pass on to
     gucef_not_shared_requires = ( "Ogre.CommonInclude", "gucefHeaders",  )
     # packages that are no modules: the build files, which have no settings or options

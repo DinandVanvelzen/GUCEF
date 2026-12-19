@@ -105,6 +105,52 @@ elseif (LINUX64)
   set( PLATFORM_SOURCE_INSTALL "LINUX64" )
   source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
 
+elseif (OSX)
+  set( PLATFORM_HEADER_FILES 
+    include/OgreAntiPortal.h
+    include/OgreCapsule.h
+    include/OgreDefaultZone.h
+    include/OgrePCPlane.h
+    include/OgrePCZCamera.h
+    include/OgrePCZFrustum.h
+    include/OgrePCZLight.h
+    include/OgrePCZPlugin.h
+    include/OgrePCZSceneManager.h
+    include/OgrePCZSceneNode.h
+    include/OgrePCZSceneQuery.h
+    include/OgrePCZone.h
+    include/OgrePCZoneFactory.h
+    include/OgrePortal.h
+    include/OgrePortalBase.h
+    include/OgreSegment.h
+  )
+
+  set( PLATFORM_HEADER_INSTALL "OSX" )
+  source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
+
+  set( PLATFORM_SOURCE_FILES 
+    src/OgreAntiPortal.cpp
+    src/OgreCapsule.cpp
+    src/OgreDefaultZone.cpp
+    src/OgrePCPlane.cpp
+    src/OgrePCZCamera.cpp
+    src/OgrePCZFrustum.cpp
+    src/OgrePCZLight.cpp
+    src/OgrePCZPlugin.cpp
+    src/OgrePCZSceneManager.cpp
+    src/OgrePCZSceneManagerDll.cpp
+    src/OgrePCZSceneNode.cpp
+    src/OgrePCZSceneQuery.cpp
+    src/OgrePCZone.cpp
+    src/OgrePCZoneFactory.cpp
+    src/OgrePortal.cpp
+    src/OgrePortalBase.cpp
+    src/OgreSegment.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "OSX" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
     include/OgreAntiPortal.h
@@ -209,6 +255,9 @@ endif( LINUX32 )
 if ( LINUX64 )
   set( MODULE_MIN_CPP_STANDARD 14 )
 endif( LINUX64 )
+if ( OSX )
+  set( MODULE_MIN_CPP_STANDARD 14 )
+endif( OSX )
 if ( WIN32 )
   set( MODULE_MIN_CPP_STANDARD 14 )
 endif( WIN32 )
@@ -226,6 +275,8 @@ if( LINUX32 )
   set( MODULE_NAME "OgrePlugin_PCZSceneManager" )
 elseif( LINUX64 )
   set( MODULE_NAME "OgrePlugin_PCZSceneManager" )
+elseif( OSX )
+  set( MODULE_NAME "OgrePlugin_PCZSceneManager" )
 elseif( WIN32 )
   set( MODULE_NAME "OgrePlugin_PCZSceneManager" )
 elseif( WIN64 )
@@ -234,6 +285,8 @@ endif()
 if( LINUX32 )
   add_library( ${MODULE_NAME} ${ALL_FILES} )
 elseif( LINUX64 )
+  add_library( ${MODULE_NAME} ${ALL_FILES} )
+elseif( OSX )
   add_library( ${MODULE_NAME} ${ALL_FILES} )
 elseif( WIN32 )
   add_library( ${MODULE_NAME} ${ALL_FILES} )
@@ -272,6 +325,22 @@ if ( MSVC )
   target_compile_options( ${MODULE_NAME} PRIVATE /bigobj )
 endif()
 endif( LINUX64 )
+
+if ( OSX )
+  add_dependencies( ${MODULE_NAME} Ogre )
+  target_link_libraries( ${MODULE_NAME} PUBLIC Ogre )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "MODULE_IS_PLUGIN=1;MODULE_NAME=OgrePlugin_PCZSceneManager;MODULE_SEMVER=14_6_3_0;Plugin_PCZSceneManager_EXPORTS" )
+target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
+if ( CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_ID MATCHES "Clang" )
+  target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-fvisibility=hidden;-fvisibility-inlines-hidden> )
+endif()
+if ( CMAKE_C_COMPILER_ID STREQUAL "GNU" OR CMAKE_C_COMPILER_ID MATCHES "Clang" )
+  target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:C>:-fvisibility=hidden> )
+endif()
+if ( MSVC )
+  target_compile_options( ${MODULE_NAME} PRIVATE /bigobj )
+endif()
+endif( OSX )
 
 if ( WIN32 )
   add_dependencies( ${MODULE_NAME} Ogre )
@@ -316,6 +385,12 @@ if ( LINUX64 )
   GUCEF_dependency_include_directories( Ogre.CommonInclude ../../include )
   include_directories( include )
 endif( LINUX64 )
+
+if ( OSX )
+  GUCEF_dependency_include_directories( Ogre ../../OgreMain/include ../../OgreMain/include/Threading ../../OgreMain/src ../../OgreMain/src/OSX ../../OgreMain/src/zip )
+  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../include )
+  include_directories( include )
+endif( OSX )
 
 if ( WIN32 )
   GUCEF_dependency_include_directories( Ogre ../../OgreMain/include ../../OgreMain/include/Threading ../../OgreMain/src ../../OgreMain/src/zip )
@@ -338,6 +413,10 @@ if ( LINUX64 )
   GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
 GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES Ogre.CommonInclude )
 endif( LINUX64 )
+if ( OSX )
+  GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
+GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES Ogre.CommonInclude )
+endif( OSX )
 if ( WIN32 )
   GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
 GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES Ogre.CommonInclude )
@@ -357,6 +436,8 @@ endif( WIN64 )
 if (LINUX32)
 GUCEF_config_lib( ${MODULE_NAME} )
 elseif (LINUX64)
+GUCEF_config_lib( ${MODULE_NAME} )
+elseif (OSX)
 GUCEF_config_lib( ${MODULE_NAME} )
 elseif (WIN32)
 GUCEF_config_lib( ${MODULE_NAME} )

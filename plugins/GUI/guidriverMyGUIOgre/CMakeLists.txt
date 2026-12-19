@@ -116,6 +116,8 @@ if ( LINUX64 )
 endif( LINUX64 )
 
 if ( OSX )
+  GUCEF_dependency_include_directories( MyGUI.OgrePlatform ../../../dependencies/MyGui/Platforms/OgrePlatform/include )
+  GUCEF_dependency_include_directories( Ogre ../../../dependencies/Ogre/OgreMain/src ../../../dependencies/Ogre/OgreMain/src/OSX )
   GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/src/osx )
 endif( OSX )
 

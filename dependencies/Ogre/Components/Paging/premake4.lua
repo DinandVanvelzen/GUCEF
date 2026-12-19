@@ -24,6 +24,9 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
   project( "OgrePaging" )
 
+configuration( { "OSX" } )
+  project( "OgrePaging" )
+
 configuration( { "WIN32" } )
   project( "OgrePaging" )
 
@@ -51,6 +54,9 @@ language( "C++" )
 configuration( { "LINUX64" } )
 language( "C++" )
 
+configuration( { "OSX" } )
+language( "C++" )
+
 configuration( { "WIN32" } )
 language( "C++" )
 
@@ -77,6 +83,11 @@ configuration( { "LINUX64" } )
 
 configuration( { "LINUX64" } )
 kind( "SharedLib" )
+configuration( { "OSX" } )
+
+
+configuration( { "OSX" } )
+kind( "SharedLib" )
 configuration( { "WIN32" } )
 
 
@@ -128,6 +139,16 @@ links( { "Ogre" } )
 configuration( { "LINUX64" } )
 defines( { "MODULE_NAME=OgrePaging", "MODULE_SEMVER=14_6_3_0", "OGRE_GCC_VISIBILITY", "OGRE_PAGING_EXPORTS" } )
 
+configuration( { "OSX" } )
+links( { "Ogre" } )
+
+configuration( { "OSX" } )
+links( { "Ogre" } )
+
+
+configuration( { "OSX" } )
+defines( { "MODULE_NAME=OgrePaging", "MODULE_SEMVER=14_6_3_0", "OGRE_GCC_VISIBILITY", "OGRE_PAGING_EXPORTS" } )
+
 configuration( { "WIN32" } )
 links( { "Ogre" } )
 
@@ -258,6 +279,42 @@ configuration( { "LINUX32" } )
 
 
 configuration( { "LINUX64" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "include/OgreGrid2DPageStrategy.h",
+      "include/OgreGrid3DPageStrategy.h",
+      "include/OgrePage.h",
+      "include/OgrePageConnection.h",
+      "include/OgrePageContent.h",
+      "include/OgrePageContentCollection.h",
+      "include/OgrePageContentCollectionFactory.h",
+      "include/OgrePageContentFactory.h",
+      "include/OgrePageFileFormats.h",
+      "include/OgrePageManager.h",
+      "include/OgrePageStrategy.h",
+      "include/OgrePagedWorld.h",
+      "include/OgrePagedWorldSection.h",
+      "include/OgrePaging.h",
+      "include/OgrePagingPrerequisites.h",
+      "include/OgreSimplePageContentCollection.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "src/OgreGrid2DPageStrategy.cpp",
+      "src/OgreGrid3DPageStrategy.cpp",
+      "src/OgrePage.cpp",
+      "src/OgrePageContent.cpp",
+      "src/OgrePageContentCollection.cpp",
+      "src/OgrePageManager.cpp",
+      "src/OgrePagedWorld.cpp",
+      "src/OgrePagedWorldSection.cpp",
+      "src/OgreSimplePageContentCollection.cpp"
+    } )
+
+
+
+configuration( { "OSX" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/OgreGrid2DPageStrategy.h",
@@ -378,6 +435,9 @@ includedirs( { "../../OgreMain/src", "include" } )
 
 configuration( { "LINUX64" } )
 includedirs( { "../../OgreMain/src", "include" } )
+
+configuration( { "OSX" } )
+includedirs( { "../../OgreMain/src", "../../OgreMain/src/OSX", "include" } )
 
 configuration( { "WIN32" } )
 includedirs( { "include" } )

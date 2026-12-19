@@ -12,7 +12,29 @@
 -- Configuration for module: guidriverMyGUIOpenGL
 
 
-project( "guidriverMyGUIOpenGL" )
+configuration( { "ANDROID32" } )
+  project( "guidriverMyGUIOpenGL" )
+
+configuration( { "ANDROID64" } )
+  project( "guidriverMyGUIOpenGL" )
+
+configuration( { "EMSCRIPTEN32" } )
+  project( "guidriverMyGUIOpenGL" )
+
+configuration( { "EMSCRIPTEN64" } )
+  project( "guidriverMyGUIOpenGL" )
+
+configuration( { "LINUX32" } )
+  project( "guidriverMyGUIOpenGL" )
+
+configuration( { "LINUX64" } )
+  project( "guidriverMyGUIOpenGL" )
+
+configuration( { "WIN32" } )
+  project( "guidriverMyGUIOpenGL" )
+
+configuration( { "WIN64" } )
+  project( "guidriverMyGUIOpenGL" )
 
 configuration( {} )
   location( os.getenv( "PM5OUTPUTDIR" ) )
@@ -21,126 +43,384 @@ configuration( {} )
   targetdir( os.getenv( "PM5TARGETDIR" ) )
 
 configuration( {} )
+language( "C" )
+
+configuration( { "ANDROID32" } )
 language( "C++" )
 
+configuration( { "ANDROID64" } )
+language( "C++" )
+
+configuration( { "EMSCRIPTEN32" } )
+language( "C++" )
+
+configuration( { "EMSCRIPTEN64" } )
+language( "C++" )
+
+configuration( { "LINUX32" } )
+language( "C++" )
+
+configuration( { "LINUX64" } )
+language( "C++" )
+
+configuration( { "WIN32" } )
+language( "C++" )
+
+configuration( { "WIN64" } )
+language( "C++" )
+
+configuration( { "ANDROID32" } )
 
 
-configuration( {} )
+configuration( { "ANDROID32" } )
+kind( "SharedLib" )
+configuration( { "ANDROID64" } )
+
+
+configuration( { "ANDROID64" } )
+kind( "SharedLib" )
+configuration( { "EMSCRIPTEN32" } )
+
+
+configuration( { "EMSCRIPTEN32" } )
+kind( "SharedLib" )
+configuration( { "EMSCRIPTEN64" } )
+
+
+configuration( { "EMSCRIPTEN64" } )
+kind( "SharedLib" )
+configuration( { "LINUX32" } )
+
+
+configuration( { "LINUX32" } )
+kind( "SharedLib" )
+configuration( { "LINUX64" } )
+
+
+configuration( { "LINUX64" } )
+kind( "SharedLib" )
+configuration( { "WIN32" } )
+
+
+configuration( { "WIN32" } )
+kind( "SharedLib" )
+configuration( { "WIN64" } )
+
+
+configuration( { "WIN64" } )
 kind( "SharedLib" )
 
-configuration( {} )
-links( { "MyGUI.Engine", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVFS", "guidriverMyGUI" } )
-
-configuration( {} )
-links( { "MyGUI.Engine", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVFS", "guidriverMyGUI" } )
-
-
-configuration( {} )
-defines( { "GL_GLEXT_PROTOTYPES", "GUIDRIVERMYGUIOPENGL_BUILD_MODULE", "MODULE_CONSENSUS_NAME=guidriverMyGUIOpenGL", "MODULE_IS_PLUGIN=1", "MODULE_NAME=guidriverMyGUIOpenGL", "MODULE_SEMVER=2_0_0_0" } )
+configuration( { "ANDROID32" } )
+links( { "MyGUI.Engine", "MyGUI.OpenGLESPlatform", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVFS", "guidriverMyGUI" } )
 
 configuration( { "ANDROID32" } )
-links( { "MyGUI.OpenGLESPlatform" } )
+links( { "EGL", "GLESv3", "MyGUI.Engine", "MyGUI.OpenGLESPlatform", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVFS", "guidriverMyGUI" } )
+
 
 configuration( { "ANDROID32" } )
-links( { "EGL", "GLESv3", "MyGUI.OpenGLESPlatform" } )
+defines( { "GL_GLEXT_PROTOTYPES", "GUIDRIVERMYGUIOPENGL_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=guidriverMyGUIOpenGL", "MODULE_SEMVER=2_0_0_0" } )
 
 configuration( { "ANDROID64" } )
-links( { "MyGUI.OpenGLESPlatform" } )
+links( { "MyGUI.Engine", "MyGUI.OpenGLESPlatform", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVFS", "guidriverMyGUI" } )
 
 configuration( { "ANDROID64" } )
-links( { "EGL", "GLESv3", "MyGUI.OpenGLESPlatform" } )
+links( { "EGL", "GLESv3", "MyGUI.Engine", "MyGUI.OpenGLESPlatform", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVFS", "guidriverMyGUI" } )
+
+
+configuration( { "ANDROID64" } )
+defines( { "GL_GLEXT_PROTOTYPES", "GUIDRIVERMYGUIOPENGL_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=guidriverMyGUIOpenGL", "MODULE_SEMVER=2_0_0_0" } )
 
 configuration( { "EMSCRIPTEN32" } )
-links( { "MyGUI.OpenGLESPlatform" } )
+links( { "MyGUI.Engine", "MyGUI.OpenGLESPlatform", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVFS", "guidriverMyGUI" } )
 
 configuration( { "EMSCRIPTEN32" } )
-links( { "-sMAX_WEBGL_VERSION=2", "-sMIN_WEBGL_VERSION=2", "MyGUI.OpenGLESPlatform" } )
+links( { "-sMAX_WEBGL_VERSION=2", "-sMIN_WEBGL_VERSION=2", "MyGUI.Engine", "MyGUI.OpenGLESPlatform", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVFS", "guidriverMyGUI" } )
+
+
+configuration( { "EMSCRIPTEN32" } )
+defines( { "GL_GLEXT_PROTOTYPES", "GUIDRIVERMYGUIOPENGL_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=guidriverMyGUIOpenGL", "MODULE_SEMVER=2_0_0_0" } )
 
 configuration( { "EMSCRIPTEN64" } )
-links( { "MyGUI.OpenGLESPlatform" } )
+links( { "MyGUI.Engine", "MyGUI.OpenGLESPlatform", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVFS", "guidriverMyGUI" } )
 
 configuration( { "EMSCRIPTEN64" } )
-links( { "-sMAX_WEBGL_VERSION=2", "-sMIN_WEBGL_VERSION=2", "MyGUI.OpenGLESPlatform" } )
+links( { "-sMAX_WEBGL_VERSION=2", "-sMIN_WEBGL_VERSION=2", "MyGUI.Engine", "MyGUI.OpenGLESPlatform", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVFS", "guidriverMyGUI" } )
+
+
+configuration( { "EMSCRIPTEN64" } )
+defines( { "GL_GLEXT_PROTOTYPES", "GUIDRIVERMYGUIOPENGL_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=guidriverMyGUIOpenGL", "MODULE_SEMVER=2_0_0_0" } )
 
 configuration( { "LINUX32" } )
-links( { "MyGUI.OpenGL3Platform", "MyGUI.OpenGLPlatform" } )
+links( { "MyGUI.Engine", "MyGUI.OpenGL3Platform", "MyGUI.OpenGLPlatform", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVFS", "guidriverMyGUI" } )
 
 configuration( { "LINUX32" } )
-links( { "GL", "MyGUI.OpenGL3Platform", "MyGUI.OpenGLPlatform" } )
+links( { "GL", "MyGUI.Engine", "MyGUI.OpenGL3Platform", "MyGUI.OpenGLPlatform", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVFS", "guidriverMyGUI" } )
+
+
+configuration( { "LINUX32" } )
+defines( { "GL_GLEXT_PROTOTYPES", "GUIDRIVERMYGUIOPENGL_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=guidriverMyGUIOpenGL", "MODULE_SEMVER=2_0_0_0" } )
 
 configuration( { "LINUX64" } )
-links( { "MyGUI.OpenGL3Platform", "MyGUI.OpenGLPlatform" } )
+links( { "MyGUI.Engine", "MyGUI.OpenGL3Platform", "MyGUI.OpenGLPlatform", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVFS", "guidriverMyGUI" } )
 
 configuration( { "LINUX64" } )
-links( { "GL", "MyGUI.OpenGL3Platform", "MyGUI.OpenGLPlatform" } )
+links( { "GL", "MyGUI.Engine", "MyGUI.OpenGL3Platform", "MyGUI.OpenGLPlatform", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVFS", "guidriverMyGUI" } )
+
+
+configuration( { "LINUX64" } )
+defines( { "GL_GLEXT_PROTOTYPES", "GUIDRIVERMYGUIOPENGL_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=guidriverMyGUIOpenGL", "MODULE_SEMVER=2_0_0_0" } )
 
 configuration( { "WIN32" } )
-links( { "MyGUI.OpenGL3Platform", "MyGUI.OpenGLPlatform", "glew" } )
+links( { "MyGUI.Engine", "MyGUI.OpenGL3Platform", "MyGUI.OpenGLPlatform", "glew", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVFS", "guidriverMyGUI" } )
 
 configuration( { "WIN32" } )
-links( { "MyGUI.OpenGL3Platform", "MyGUI.OpenGLPlatform", "OpenGL32", "glew" } )
+links( { "MyGUI.Engine", "MyGUI.OpenGL3Platform", "MyGUI.OpenGLPlatform", "OpenGL32", "glew", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVFS", "guidriverMyGUI" } )
+
+
+configuration( { "WIN32" } )
+defines( { "GL_GLEXT_PROTOTYPES", "GUIDRIVERMYGUIOPENGL_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=guidriverMyGUIOpenGL", "MODULE_SEMVER=2_0_0_0" } )
 
 configuration( { "WIN64" } )
-links( { "MyGUI.OpenGL3Platform", "MyGUI.OpenGLPlatform", "glew" } )
+links( { "MyGUI.Engine", "MyGUI.OpenGL3Platform", "MyGUI.OpenGLPlatform", "glew", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVFS", "guidriverMyGUI" } )
 
 configuration( { "WIN64" } )
-links( { "MyGUI.OpenGL3Platform", "MyGUI.OpenGLPlatform", "OpenGL32", "glew" } )
+links( { "MyGUI.Engine", "MyGUI.OpenGL3Platform", "MyGUI.OpenGLPlatform", "OpenGL32", "glew", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVFS", "guidriverMyGUI" } )
 
 
-configuration( {} )
-vpaths { ["Headers"] = { "**.h", "**.hpp", "**.hxx" } }
-files( {
-  "include/guidriverMyGUIOpenGL.h",
-  "include/guidriverMyGUIOpenGL_CGLContext.h",
-  "include/guidriverMyGUIOpenGL_CGLDriver.h",
-  "include/guidriverMyGUIOpenGL_ETypes.h",
-  "include/guidriverMyGUIOpenGL_IGLBackend.h",
-  "include/guidriverMyGUIOpenGL_config.h",
-  "include/guidriverMyGUIOpenGL_macros.h",
-  "include/guidriverMyGUIOpenGL_pluginAPI.h"
- } )
+configuration( { "WIN64" } )
+defines( { "GL_GLEXT_PROTOTYPES", "GUIDRIVERMYGUIOPENGL_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=guidriverMyGUIOpenGL", "MODULE_SEMVER=2_0_0_0" } )
 
-
-
-configuration( {} )
-vpaths { ["Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
-files( {
-  "src/guidriverMyGUIOpenGL.cpp",
-  "src/guidriverMyGUIOpenGL_CGL3Backend.cpp",
-  "src/guidriverMyGUIOpenGL_CGLBackend.cpp",
-  "src/guidriverMyGUIOpenGL_CGLContext.cpp",
-  "src/guidriverMyGUIOpenGL_CGLDriver.cpp",
-  "src/guidriverMyGUIOpenGL_CGLESBackend.cpp",
-  "src/guidriverMyGUIOpenGL_pluginAPI.cpp"
- } )
-
-
-configuration( {} )
-includedirs( { "../../../common/include", "../../../dependencies/MyGui/MyGUIEngine/include", "../../../dependencies/freetype/include", "../../../dependencies/freetype/include/freetype", "../../../dependencies/freetype/include/freetype/config", "../../../dependencies/freetype/include/freetype/internal", "../../../dependencies/freetype/include/freetype/internal/services", "../../../dependencies/freetype/src", "../../../dependencies/freetype/src/winfonts", "../../../dependencies/msdfgen", "../../../dependencies/msdfgen/", "../../../dependencies/msdfgen/core", "../../../dependencies/msdfgen/ext", "../../../dependencies/pugixml/src", "../../../dependencies/utfcpp", "../../../dependencies/utfcpp/source", "../../../dependencies/utfcpp/source/utf8", "../../../platform/gucefAUDIO/include", "../../../platform/gucefAUDIO/include/c_api", "../../../platform/gucefCOM/include", "../../../platform/gucefCOMCORE/include", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefGEOMETRY/include", "../../../platform/gucefGUI/include", "../../../platform/gucefIMAGE/include", "../../../platform/gucefINPUT/include", "../../../platform/gucefMATH/include", "../../../platform/gucefMATH/src", "../../../platform/gucefMT/include", "../../../platform/gucefVECTORGFX/include", "../../../platform/gucefVECTORGFX/src", "../../../platform/gucefVFS/include", "../../../platform/gucefVIDEO/include", "../../../platform/gucefVIDEO/include/c_api", "../../../platform/gucefWEB/include", "../guidriverMyGUI/include", "include" } )
 
 configuration( { "ANDROID32" } )
-includedirs( { "../../../dependencies/MyGui/Platforms/OpenGLESPlatform/include", "../../../platform/gucefCORE/include/android" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "include/guidriverMyGUIOpenGL.h",
+      "include/guidriverMyGUIOpenGL_CGLContext.h",
+      "include/guidriverMyGUIOpenGL_CGLDriver.h",
+      "include/guidriverMyGUIOpenGL_ETypes.h",
+      "include/guidriverMyGUIOpenGL_IGLBackend.h",
+      "include/guidriverMyGUIOpenGL_config.h",
+      "include/guidriverMyGUIOpenGL_macros.h",
+      "include/guidriverMyGUIOpenGL_pluginAPI.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "src/guidriverMyGUIOpenGL.cpp",
+      "src/guidriverMyGUIOpenGL_CGL3Backend.cpp",
+      "src/guidriverMyGUIOpenGL_CGLBackend.cpp",
+      "src/guidriverMyGUIOpenGL_CGLContext.cpp",
+      "src/guidriverMyGUIOpenGL_CGLDriver.cpp",
+      "src/guidriverMyGUIOpenGL_CGLESBackend.cpp",
+      "src/guidriverMyGUIOpenGL_pluginAPI.cpp"
+    } )
+
+
 
 configuration( { "ANDROID64" } )
-includedirs( { "../../../dependencies/MyGui/Platforms/OpenGLESPlatform/include", "../../../platform/gucefCORE/include/android" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "include/guidriverMyGUIOpenGL.h",
+      "include/guidriverMyGUIOpenGL_CGLContext.h",
+      "include/guidriverMyGUIOpenGL_CGLDriver.h",
+      "include/guidriverMyGUIOpenGL_ETypes.h",
+      "include/guidriverMyGUIOpenGL_IGLBackend.h",
+      "include/guidriverMyGUIOpenGL_config.h",
+      "include/guidriverMyGUIOpenGL_macros.h",
+      "include/guidriverMyGUIOpenGL_pluginAPI.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "src/guidriverMyGUIOpenGL.cpp",
+      "src/guidriverMyGUIOpenGL_CGL3Backend.cpp",
+      "src/guidriverMyGUIOpenGL_CGLBackend.cpp",
+      "src/guidriverMyGUIOpenGL_CGLContext.cpp",
+      "src/guidriverMyGUIOpenGL_CGLDriver.cpp",
+      "src/guidriverMyGUIOpenGL_CGLESBackend.cpp",
+      "src/guidriverMyGUIOpenGL_pluginAPI.cpp"
+    } )
+
+
 
 configuration( { "EMSCRIPTEN32" } )
-includedirs( { "../../../dependencies/MyGui/Platforms/OpenGLESPlatform/include" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "include/guidriverMyGUIOpenGL.h",
+      "include/guidriverMyGUIOpenGL_CGLContext.h",
+      "include/guidriverMyGUIOpenGL_CGLDriver.h",
+      "include/guidriverMyGUIOpenGL_ETypes.h",
+      "include/guidriverMyGUIOpenGL_IGLBackend.h",
+      "include/guidriverMyGUIOpenGL_config.h",
+      "include/guidriverMyGUIOpenGL_macros.h",
+      "include/guidriverMyGUIOpenGL_pluginAPI.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "src/guidriverMyGUIOpenGL.cpp",
+      "src/guidriverMyGUIOpenGL_CGL3Backend.cpp",
+      "src/guidriverMyGUIOpenGL_CGLBackend.cpp",
+      "src/guidriverMyGUIOpenGL_CGLContext.cpp",
+      "src/guidriverMyGUIOpenGL_CGLDriver.cpp",
+      "src/guidriverMyGUIOpenGL_CGLESBackend.cpp",
+      "src/guidriverMyGUIOpenGL_pluginAPI.cpp"
+    } )
+
+
 
 configuration( { "EMSCRIPTEN64" } )
-includedirs( { "../../../dependencies/MyGui/Platforms/OpenGLESPlatform/include" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "include/guidriverMyGUIOpenGL.h",
+      "include/guidriverMyGUIOpenGL_CGLContext.h",
+      "include/guidriverMyGUIOpenGL_CGLDriver.h",
+      "include/guidriverMyGUIOpenGL_ETypes.h",
+      "include/guidriverMyGUIOpenGL_IGLBackend.h",
+      "include/guidriverMyGUIOpenGL_config.h",
+      "include/guidriverMyGUIOpenGL_macros.h",
+      "include/guidriverMyGUIOpenGL_pluginAPI.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "src/guidriverMyGUIOpenGL.cpp",
+      "src/guidriverMyGUIOpenGL_CGL3Backend.cpp",
+      "src/guidriverMyGUIOpenGL_CGLBackend.cpp",
+      "src/guidriverMyGUIOpenGL_CGLContext.cpp",
+      "src/guidriverMyGUIOpenGL_CGLDriver.cpp",
+      "src/guidriverMyGUIOpenGL_CGLESBackend.cpp",
+      "src/guidriverMyGUIOpenGL_pluginAPI.cpp"
+    } )
+
+
 
 configuration( { "LINUX32" } )
-includedirs( { "../../../dependencies/MyGui/Platforms/OpenGL3Platform/include", "../../../dependencies/MyGui/Platforms/OpenGLPlatform/include", "../../../platform/gucefCORE/include/linux" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "include/guidriverMyGUIOpenGL.h",
+      "include/guidriverMyGUIOpenGL_CGLContext.h",
+      "include/guidriverMyGUIOpenGL_CGLDriver.h",
+      "include/guidriverMyGUIOpenGL_ETypes.h",
+      "include/guidriverMyGUIOpenGL_IGLBackend.h",
+      "include/guidriverMyGUIOpenGL_config.h",
+      "include/guidriverMyGUIOpenGL_macros.h",
+      "include/guidriverMyGUIOpenGL_pluginAPI.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "src/guidriverMyGUIOpenGL.cpp",
+      "src/guidriverMyGUIOpenGL_CGL3Backend.cpp",
+      "src/guidriverMyGUIOpenGL_CGLBackend.cpp",
+      "src/guidriverMyGUIOpenGL_CGLContext.cpp",
+      "src/guidriverMyGUIOpenGL_CGLDriver.cpp",
+      "src/guidriverMyGUIOpenGL_CGLESBackend.cpp",
+      "src/guidriverMyGUIOpenGL_pluginAPI.cpp"
+    } )
+
+
 
 configuration( { "LINUX64" } )
-includedirs( { "../../../dependencies/MyGui/Platforms/OpenGL3Platform/include", "../../../dependencies/MyGui/Platforms/OpenGLPlatform/include", "../../../platform/gucefCORE/include/linux" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "include/guidriverMyGUIOpenGL.h",
+      "include/guidriverMyGUIOpenGL_CGLContext.h",
+      "include/guidriverMyGUIOpenGL_CGLDriver.h",
+      "include/guidriverMyGUIOpenGL_ETypes.h",
+      "include/guidriverMyGUIOpenGL_IGLBackend.h",
+      "include/guidriverMyGUIOpenGL_config.h",
+      "include/guidriverMyGUIOpenGL_macros.h",
+      "include/guidriverMyGUIOpenGL_pluginAPI.h"
+    } )
 
-configuration( { "OSX" } )
-includedirs( { "../../../platform/gucefCORE/src/osx" } )
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "src/guidriverMyGUIOpenGL.cpp",
+      "src/guidriverMyGUIOpenGL_CGL3Backend.cpp",
+      "src/guidriverMyGUIOpenGL_CGLBackend.cpp",
+      "src/guidriverMyGUIOpenGL_CGLContext.cpp",
+      "src/guidriverMyGUIOpenGL_CGLDriver.cpp",
+      "src/guidriverMyGUIOpenGL_CGLESBackend.cpp",
+      "src/guidriverMyGUIOpenGL_pluginAPI.cpp"
+    } )
+
+
 
 configuration( { "WIN32" } )
-includedirs( { "../../../dependencies/MyGui/Platforms/OpenGL3Platform/include", "../../../dependencies/MyGui/Platforms/OpenGLPlatform/include", "../../../platform/gucefCORE/include/mswin", "../../../platform/gucefMT/include/mswin" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "include/guidriverMyGUIOpenGL.h",
+      "include/guidriverMyGUIOpenGL_CGLContext.h",
+      "include/guidriverMyGUIOpenGL_CGLDriver.h",
+      "include/guidriverMyGUIOpenGL_ETypes.h",
+      "include/guidriverMyGUIOpenGL_IGLBackend.h",
+      "include/guidriverMyGUIOpenGL_config.h",
+      "include/guidriverMyGUIOpenGL_macros.h",
+      "include/guidriverMyGUIOpenGL_pluginAPI.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "src/guidriverMyGUIOpenGL.cpp",
+      "src/guidriverMyGUIOpenGL_CGL3Backend.cpp",
+      "src/guidriverMyGUIOpenGL_CGLBackend.cpp",
+      "src/guidriverMyGUIOpenGL_CGLContext.cpp",
+      "src/guidriverMyGUIOpenGL_CGLDriver.cpp",
+      "src/guidriverMyGUIOpenGL_CGLESBackend.cpp",
+      "src/guidriverMyGUIOpenGL_pluginAPI.cpp"
+    } )
+
+
 
 configuration( { "WIN64" } )
-includedirs( { "../../../dependencies/MyGui/Platforms/OpenGL3Platform/include", "../../../dependencies/MyGui/Platforms/OpenGLPlatform/include", "../../../platform/gucefCORE/include/mswin", "../../../platform/gucefMT/include/mswin" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "include/guidriverMyGUIOpenGL.h",
+      "include/guidriverMyGUIOpenGL_CGLContext.h",
+      "include/guidriverMyGUIOpenGL_CGLDriver.h",
+      "include/guidriverMyGUIOpenGL_ETypes.h",
+      "include/guidriverMyGUIOpenGL_IGLBackend.h",
+      "include/guidriverMyGUIOpenGL_config.h",
+      "include/guidriverMyGUIOpenGL_macros.h",
+      "include/guidriverMyGUIOpenGL_pluginAPI.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "src/guidriverMyGUIOpenGL.cpp",
+      "src/guidriverMyGUIOpenGL_CGL3Backend.cpp",
+      "src/guidriverMyGUIOpenGL_CGLBackend.cpp",
+      "src/guidriverMyGUIOpenGL_CGLContext.cpp",
+      "src/guidriverMyGUIOpenGL_CGLDriver.cpp",
+      "src/guidriverMyGUIOpenGL_CGLESBackend.cpp",
+      "src/guidriverMyGUIOpenGL_pluginAPI.cpp"
+    } )
+
+
+configuration( {} )
+includedirs( { "../../../common/include", "../../../dependencies/MyGui/MyGUIEngine/include", "../../../dependencies/freetype/include", "../../../dependencies/freetype/include/freetype", "../../../dependencies/freetype/include/freetype/config", "../../../dependencies/freetype/include/freetype/internal", "../../../dependencies/freetype/include/freetype/internal/services", "../../../dependencies/freetype/src", "../../../dependencies/freetype/src/winfonts", "../../../dependencies/msdfgen", "../../../dependencies/msdfgen/", "../../../dependencies/msdfgen/core", "../../../dependencies/msdfgen/ext", "../../../dependencies/pugixml/src", "../../../dependencies/utfcpp", "../../../dependencies/utfcpp/source", "../../../dependencies/utfcpp/source/utf8", "../../../platform/gucefAUDIO/include", "../../../platform/gucefAUDIO/include/c_api", "../../../platform/gucefCOM/include", "../../../platform/gucefCOMCORE/include", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefGEOMETRY/include", "../../../platform/gucefGUI/include", "../../../platform/gucefIMAGE/include", "../../../platform/gucefINPUT/include", "../../../platform/gucefMATH/include", "../../../platform/gucefMATH/src", "../../../platform/gucefMT/include", "../../../platform/gucefVECTORGFX/include", "../../../platform/gucefVECTORGFX/src", "../../../platform/gucefVFS/include", "../../../platform/gucefVIDEO/include", "../../../platform/gucefVIDEO/include/c_api", "../../../platform/gucefWEB/include", "../guidriverMyGUI/include" } )
+
+configuration( { "ANDROID32" } )
+includedirs( { "../../../dependencies/MyGui/Platforms/OpenGLESPlatform/include", "../../../platform/gucefCORE/include/android", "include" } )
+
+configuration( { "ANDROID64" } )
+includedirs( { "../../../dependencies/MyGui/Platforms/OpenGLESPlatform/include", "../../../platform/gucefCORE/include/android", "include" } )
+
+configuration( { "EMSCRIPTEN32" } )
+includedirs( { "../../../dependencies/MyGui/Platforms/OpenGLESPlatform/include", "include" } )
+
+configuration( { "EMSCRIPTEN64" } )
+includedirs( { "../../../dependencies/MyGui/Platforms/OpenGLESPlatform/include", "include" } )
+
+configuration( { "LINUX32" } )
+includedirs( { "../../../dependencies/MyGui/Platforms/OpenGL3Platform/include", "../../../dependencies/MyGui/Platforms/OpenGLPlatform/include", "../../../platform/gucefCORE/include/linux", "include" } )
+
+configuration( { "LINUX64" } )
+includedirs( { "../../../dependencies/MyGui/Platforms/OpenGL3Platform/include", "../../../dependencies/MyGui/Platforms/OpenGLPlatform/include", "../../../platform/gucefCORE/include/linux", "include" } )
+
+configuration( { "WIN32" } )
+includedirs( { "../../../dependencies/MyGui/Platforms/OpenGL3Platform/include", "../../../dependencies/MyGui/Platforms/OpenGLPlatform/include", "../../../platform/gucefCORE/include/mswin", "../../../platform/gucefMT/include/mswin", "include" } )
+
+configuration( { "WIN64" } )
+includedirs( { "../../../dependencies/MyGui/Platforms/OpenGL3Platform/include", "../../../dependencies/MyGui/Platforms/OpenGLPlatform/include", "../../../platform/gucefCORE/include/mswin", "../../../platform/gucefMT/include/mswin", "include" } )

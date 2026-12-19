@@ -30,6 +30,9 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
   project( "MyGUI.OgrePlatform" )
 
+configuration( { "OSX" } )
+  project( "MyGUI.OgrePlatform" )
+
 configuration( { "WIN32" } )
   project( "MyGUI.OgrePlatform" )
 
@@ -63,6 +66,9 @@ language( "C++" )
 configuration( { "LINUX64" } )
 language( "C++" )
 
+configuration( { "OSX" } )
+language( "C++" )
+
 configuration( { "WIN32" } )
 language( "C++" )
 
@@ -99,6 +105,11 @@ configuration( { "LINUX64" } )
 
 configuration( { "LINUX64" } )
 kind( "StaticLib" )
+configuration( { "OSX" } )
+
+
+configuration( { "OSX" } )
+kind( "StaticLib" )
 configuration( { "WIN32" } )
 
 
@@ -170,6 +181,16 @@ links( { "MyGUI.Engine", "Ogre" } )
 configuration( { "LINUX64" } )
 defines( { "MODULE_NAME=MyGUI_OgrePlatform", "MODULE_SEMVER=3_5_4_0" } )
 
+configuration( { "OSX" } )
+links( { "MyGUI.Engine", "Ogre" } )
+
+configuration( { "OSX" } )
+links( { "MyGUI.Engine", "Ogre" } )
+
+
+configuration( { "OSX" } )
+defines( { "MODULE_NAME=MyGUI_OgrePlatform", "MODULE_SEMVER=3_5_4_0" } )
+
 configuration( { "WIN32" } )
 links( { "MyGUI.Engine", "Ogre" } )
 
@@ -317,6 +338,31 @@ configuration( { "LINUX32" } )
 
 
 configuration( { "LINUX64" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "include/MyGUI_OgreDataManager.h",
+      "include/MyGUI_OgreDataStream.h",
+      "include/MyGUI_OgreDiagnostic.h",
+      "include/MyGUI_OgrePlatform.h",
+      "include/MyGUI_OgreRTTexture.h",
+      "include/MyGUI_OgreRenderManager.h",
+      "include/MyGUI_OgreTexture.h",
+      "include/MyGUI_OgreVertexBuffer.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "src/MyGUI_OgreDataManager.cpp",
+      "src/MyGUI_OgreDataStream.cpp",
+      "src/MyGUI_OgreRTTexture.cpp",
+      "src/MyGUI_OgreRenderManager.cpp",
+      "src/MyGUI_OgreTexture.cpp",
+      "src/MyGUI_OgreVertexBuffer.cpp"
+    } )
+
+
+
+configuration( { "OSX" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/MyGUI_OgreDataManager.h",
@@ -410,6 +456,9 @@ includedirs( { "../../../Ogre/OgreMain/src", "include" } )
 
 configuration( { "LINUX64" } )
 includedirs( { "../../../Ogre/OgreMain/src", "include" } )
+
+configuration( { "OSX" } )
+includedirs( { "../../../Ogre/OgreMain/src", "../../../Ogre/OgreMain/src/OSX", "include" } )
 
 configuration( { "WIN32" } )
 includedirs( { "include" } )

@@ -126,3 +126,6 @@ includedirs( { "../../OgreMain/src" } )
 
 configuration( { "LINUX64" } )
 includedirs( { "../../OgreMain/src" } )
+
+configuration( { "OSX" } )
+includedirs( { "../../OgreMain/src", "../../OgreMain/src/OSX" } )

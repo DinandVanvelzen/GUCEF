@@ -18,6 +18,9 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
   project( "OgreVRMLConverter" )
 
+configuration( { "OSX" } )
+  project( "OgreVRMLConverter" )
+
 configuration( { "WIN32" } )
   project( "OgreVRMLConverter" )
 
@@ -39,6 +42,9 @@ language( "C++" )
 configuration( { "LINUX64" } )
 language( "C++" )
 
+configuration( { "OSX" } )
+language( "C++" )
+
 configuration( { "WIN32" } )
 language( "C++" )
 
@@ -54,6 +60,11 @@ configuration( { "LINUX64" } )
 
 
 configuration( { "LINUX64" } )
+kind( "ConsoleApp" )
+configuration( { "OSX" } )
+
+
+configuration( { "OSX" } )
 kind( "ConsoleApp" )
 configuration( { "WIN32" } )
 
@@ -84,6 +95,16 @@ links( { "Ogre" } )
 
 
 configuration( { "LINUX64" } )
+defines( { "MODULE_NAME=OgreVRMLConverter", "MODULE_SEMVER=14_6_3_0" } )
+
+configuration( { "OSX" } )
+links( { "Ogre" } )
+
+configuration( { "OSX" } )
+links( { "Ogre" } )
+
+
+configuration( { "OSX" } )
 defines( { "MODULE_NAME=OgreVRMLConverter", "MODULE_SEMVER=14_6_3_0" } )
 
 configuration( { "WIN32" } )
@@ -133,6 +154,31 @@ configuration( { "LINUX32" } )
 
 
 configuration( { "LINUX64" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "vrmllib/include/vrmllib/file.h",
+      "vrmllib/include/vrmllib/fwd.h",
+      "vrmllib/include/vrmllib/node.h",
+      "vrmllib/include/vrmllib/nodes.h",
+      "vrmllib/include/vrmllib/types.h",
+      "vrmllib/include/vrmllib/types_bits.h",
+      "vrmllib/src/commentstream.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "src/VRML2mesh.cpp",
+      "vrmllib/src/commentstream.cpp",
+      "vrmllib/src/file.cpp",
+      "vrmllib/src/indexed_face_set.cpp",
+      "vrmllib/src/node.cpp",
+      "vrmllib/src/nodes.cpp",
+      "vrmllib/src/types.cpp"
+    } )
+
+
+
+configuration( { "OSX" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "vrmllib/include/vrmllib/file.h",
@@ -214,6 +260,9 @@ includedirs( { "../../OgreMain/src", "vrmllib/include", "vrmllib/include/vrmllib
 
 configuration( { "LINUX64" } )
 includedirs( { "../../OgreMain/src", "vrmllib/include", "vrmllib/include/vrmllib", "vrmllib/src" } )
+
+configuration( { "OSX" } )
+includedirs( { "../../OgreMain/src", "../../OgreMain/src/OSX", "vrmllib/include", "vrmllib/include/vrmllib", "vrmllib/src" } )
 
 configuration( { "WIN32" } )
 includedirs( { "vrmllib/include", "vrmllib/include/vrmllib", "vrmllib/src" } )

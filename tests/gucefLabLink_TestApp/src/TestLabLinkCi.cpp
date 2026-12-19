@@ -29,7 +29,7 @@
 #define GUCEF_CORE_H
 #endif /* GUCEF_CORE_H ? */
 
-#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
+#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
   #include <sys/stat.h>
   #include <sys/time.h>
   #include <unistd.h>

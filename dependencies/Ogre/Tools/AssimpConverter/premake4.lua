@@ -18,6 +18,9 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
   project( "OgreAssimpConverter" )
 
+configuration( { "OSX" } )
+  project( "OgreAssimpConverter" )
+
 configuration( { "WIN32" } )
   project( "OgreAssimpConverter" )
 
@@ -39,6 +42,9 @@ language( "C++" )
 configuration( { "LINUX64" } )
 language( "C++" )
 
+configuration( { "OSX" } )
+language( "C++" )
+
 configuration( { "WIN32" } )
 language( "C++" )
 
@@ -54,6 +60,11 @@ configuration( { "LINUX64" } )
 
 
 configuration( { "LINUX64" } )
+kind( "ConsoleApp" )
+configuration( { "OSX" } )
+
+
+configuration( { "OSX" } )
 kind( "ConsoleApp" )
 configuration( { "WIN32" } )
 
@@ -84,6 +95,16 @@ links( { "Ogre", "OgreCodec_Assimp", "OgreRTShaderSystem", "assimp" } )
 
 
 configuration( { "LINUX64" } )
+defines( { "MODULE_NAME=OgreAssimpConverter", "MODULE_SEMVER=14_6_3_0" } )
+
+configuration( { "OSX" } )
+links( { "Ogre", "OgreCodec_Assimp", "OgreRTShaderSystem", "assimp" } )
+
+configuration( { "OSX" } )
+links( { "Ogre", "OgreCodec_Assimp", "OgreRTShaderSystem", "assimp" } )
+
+
+configuration( { "OSX" } )
 defines( { "MODULE_NAME=OgreAssimpConverter", "MODULE_SEMVER=14_6_3_0" } )
 
 configuration( { "WIN32" } )
@@ -116,6 +137,14 @@ configuration( { "LINUX32" } )
 
 
 configuration( { "LINUX64" } )
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "main.cpp"
+    } )
+
+
+
+configuration( { "OSX" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "main.cpp"
@@ -146,3 +175,6 @@ includedirs( { "../../OgreMain/src" } )
 
 configuration( { "LINUX64" } )
 includedirs( { "../../OgreMain/src" } )
+
+configuration( { "OSX" } )
+includedirs( { "../../OgreMain/src", "../../OgreMain/src/OSX" } )

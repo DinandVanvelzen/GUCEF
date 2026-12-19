@@ -544,6 +544,12 @@ if ( LINUX64 )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSIMP_BUILD_DLL_EXPORT" )
 endif( LINUX64 )
 
+if ( OSX )
+  add_dependencies( ${MODULE_NAME} zlib )
+  target_link_libraries( ${MODULE_NAME} PUBLIC zlib )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSIMP_BUILD_DLL_EXPORT" )
+endif( OSX )
+
 if ( WIN32 )
   add_dependencies( ${MODULE_NAME} zlib )
   target_link_libraries( ${MODULE_NAME} PUBLIC zlib )
@@ -576,6 +582,10 @@ endif( LINUX32 )
 if ( LINUX64 )
   GUCEF_dependency_include_directories( zlib ../zlib )
 endif( LINUX64 )
+
+if ( OSX )
+  GUCEF_dependency_include_directories( zlib ../zlib )
+endif( OSX )
 
 if ( WIN32 )
   GUCEF_dependency_include_directories( zlib ../zlib )

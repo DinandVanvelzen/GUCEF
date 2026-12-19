@@ -12,7 +12,7 @@
 
 workspace( "GUCEF_exe_OgreXMLConverter" )
 
-  platforms( { "LINUX32", "LINUX64", "WIN32", "WIN64" } )
+  platforms( { "LINUX32", "LINUX64", "OSX", "WIN32", "WIN64" } )
 
   location( "projects/premake5/targets" )
 
@@ -26,6 +26,11 @@ filter "LINUX32"
   include( "dependencies/pugixml" )
 
 filter "LINUX64"
+  include( "dependencies/Ogre/OgreMain" )
+  include( "dependencies/Ogre/Tools/XMLConverter" )
+  include( "dependencies/pugixml" )
+
+filter "OSX"
   include( "dependencies/Ogre/OgreMain" )
   include( "dependencies/Ogre/Tools/XMLConverter" )
   include( "dependencies/pugixml" )

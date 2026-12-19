@@ -62,6 +62,12 @@ links( { "zlib" } )
 configuration( { "LINUX64" } )
 links( { "zlib" } )
 
+configuration( { "OSX" } )
+links( { "zlib" } )
+
+configuration( { "OSX" } )
+links( { "-Wl,-framework,ApplicationServices", "-Wl,-framework,CoreServices", "zlib" } )
+
 configuration( { "WIN32" } )
 links( { "zlib" } )
 
@@ -1280,6 +1286,9 @@ configuration( { "LINUX32" } )
 includedirs( { "../zlib" } )
 
 configuration( { "LINUX64" } )
+includedirs( { "../zlib" } )
+
+configuration( { "OSX" } )
 includedirs( { "../zlib" } )
 
 configuration( { "WIN32" } )

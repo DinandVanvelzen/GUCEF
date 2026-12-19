@@ -1,5 +1,5 @@
 <ModuleInfoEntry>
-    <Module Name="guidriverMyGUIOpenGL" Type="SharedLibrary" Platform="All" Tags="plugin">
+    <Module Name="guidriverMyGUIOpenGL" Type="SharedLibrary" Platform="mswin;linux;android;emscripten" Tags="plugin">
         <ModuleMetaData>
             <License>APACHEv2</License>
             <SemVer>2.0.0.0</SemVer>

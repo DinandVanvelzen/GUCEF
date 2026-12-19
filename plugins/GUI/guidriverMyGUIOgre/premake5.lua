@@ -85,7 +85,7 @@ configuration( { "LINUX64" } )
 includedirs( { "../../../dependencies/MyGui/Platforms/OgrePlatform/include", "../../../dependencies/Ogre/OgreMain/src", "../../../platform/gucefCORE/include/linux" } )
 
 configuration( { "OSX" } )
-includedirs( { "../../../platform/gucefCORE/src/osx" } )
+includedirs( { "../../../dependencies/MyGui/Platforms/OgrePlatform/include", "../../../dependencies/Ogre/OgreMain/src", "../../../dependencies/Ogre/OgreMain/src/OSX", "../../../platform/gucefCORE/src/osx" } )
 
 configuration( { "WIN32" } )
 includedirs( { "../../../dependencies/MyGui/Platforms/OgrePlatform/include", "../../../platform/gucefCORE/include/mswin", "../../../platform/gucefMT/include/mswin" } )

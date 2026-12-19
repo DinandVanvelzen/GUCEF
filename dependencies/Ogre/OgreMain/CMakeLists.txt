@@ -546,6 +546,24 @@ elseif (LINUX64)
   set( PLATFORM_SOURCE_INSTALL "LINUX64" )
   source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
 
+elseif (OSX)
+  set( PLATFORM_HEADER_FILES 
+    src/OgreSearchOps.h
+    src/OSX/macUtils.h
+  )
+
+  set( PLATFORM_HEADER_INSTALL "OSX" )
+  source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
+
+  set( PLATFORM_SOURCE_FILES 
+    src/OgreSearchOps.cpp
+    src/OSX/OgreFileSystemLayer.cpp
+    src/OSX/macUtils.mm
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "OSX" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
 elseif (WIN32)
   set( PLATFORM_SOURCE_FILES 
     src/WIN32/OgreFileSystemLayer.cpp
@@ -605,6 +623,10 @@ if ( LINUX64 )
   target_link_libraries( ${MODULE_NAME} PRIVATE atomic dl pthread )
 endif( LINUX64 )
 
+if ( OSX )
+  target_link_libraries( ${MODULE_NAME} PRIVATE -Wl,-framework,CoreFoundation -Wl,-framework,Foundation )
+endif( OSX )
+
 GUCEF_dependency_include_directories( Ogre.CommonInclude ../include )
 include_directories( include include/Threading src src/zip )
 
@@ -632,6 +654,10 @@ if ( LINUX64 )
   include_directories( src )
 endif( LINUX64 )
 
+if ( OSX )
+  include_directories( src src/OSX )
+endif( OSX )
+
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build
 GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include include/Threading src src/zip )
 GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES Ogre.CommonInclude )
@@ -653,6 +679,9 @@ endif( LINUX32 )
 if ( LINUX64 )
   GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS src )
 endif( LINUX64 )
+if ( OSX )
+  GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS src src/OSX )
+endif( OSX )
 
 
 

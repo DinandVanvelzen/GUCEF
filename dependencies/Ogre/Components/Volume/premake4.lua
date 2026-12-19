@@ -24,6 +24,9 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
   project( "OgreVolume" )
 
+configuration( { "OSX" } )
+  project( "OgreVolume" )
+
 configuration( { "WIN32" } )
   project( "OgreVolume" )
 
@@ -51,6 +54,9 @@ language( "C++" )
 configuration( { "LINUX64" } )
 language( "C++" )
 
+configuration( { "OSX" } )
+language( "C++" )
+
 configuration( { "WIN32" } )
 language( "C++" )
 
@@ -77,6 +83,11 @@ configuration( { "LINUX64" } )
 
 configuration( { "LINUX64" } )
 kind( "SharedLib" )
+configuration( { "OSX" } )
+
+
+configuration( { "OSX" } )
+kind( "SharedLib" )
 configuration( { "WIN32" } )
 
 
@@ -128,6 +139,16 @@ links( { "Ogre" } )
 configuration( { "LINUX64" } )
 defines( { "MODULE_NAME=OgreVolume", "MODULE_SEMVER=14_6_3_0", "OgreVolume_EXPORTS" } )
 
+configuration( { "OSX" } )
+links( { "Ogre" } )
+
+configuration( { "OSX" } )
+links( { "Ogre" } )
+
+
+configuration( { "OSX" } )
+defines( { "MODULE_NAME=OgreVolume", "MODULE_SEMVER=14_6_3_0", "OgreVolume_EXPORTS" } )
+
 configuration( { "WIN32" } )
 links( { "Ogre" } )
 
@@ -270,6 +291,46 @@ configuration( { "LINUX32" } )
 
 
 configuration( { "LINUX64" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "include/OgreVolumeCSGSource.h",
+      "include/OgreVolumeCacheSource.h",
+      "include/OgreVolumeChunk.h",
+      "include/OgreVolumeDualGridGenerator.h",
+      "include/OgreVolumeGridSource.h",
+      "include/OgreVolumeHalfFloatGridSource.h",
+      "include/OgreVolumeIsoSurface.h",
+      "include/OgreVolumeIsoSurfaceMC.h",
+      "include/OgreVolumeMeshBuilder.h",
+      "include/OgreVolumeOctreeNode.h",
+      "include/OgreVolumeOctreeNodeSplitPolicy.h",
+      "include/OgreVolumeSimplexNoise.h",
+      "include/OgreVolumeSource.h",
+      "include/OgreVolumeTextureSource.h",
+      "src/OgreVolumeIsoSurfaceTablesMC.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "src/OgreVolumeCSGSource.cpp",
+      "src/OgreVolumeCacheSource.cpp",
+      "src/OgreVolumeChunk.cpp",
+      "src/OgreVolumeDualGridGenerator.cpp",
+      "src/OgreVolumeGridSource.cpp",
+      "src/OgreVolumeHalfFloatGridSource.cpp",
+      "src/OgreVolumeIsoSurface.cpp",
+      "src/OgreVolumeIsoSurfaceMC.cpp",
+      "src/OgreVolumeMeshBuilder.cpp",
+      "src/OgreVolumeOctreeNode.cpp",
+      "src/OgreVolumeOctreeNodeSplitPolicy.cpp",
+      "src/OgreVolumeSimplexNoise.cpp",
+      "src/OgreVolumeSource.cpp",
+      "src/OgreVolumeTextureSource.cpp"
+    } )
+
+
+
+configuration( { "OSX" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/OgreVolumeCSGSource.h",
@@ -402,6 +463,9 @@ includedirs( { "../../OgreMain/src", "include", "src" } )
 
 configuration( { "LINUX64" } )
 includedirs( { "../../OgreMain/src", "include", "src" } )
+
+configuration( { "OSX" } )
+includedirs( { "../../OgreMain/src", "../../OgreMain/src/OSX", "include", "src" } )
 
 configuration( { "WIN32" } )
 includedirs( { "include", "src" } )

@@ -38,12 +38,18 @@ if ( GUCEF_SYSTEM_NAME STREQUAL "Darwin" )
   set( MACOSX TRUE )
   set( GUCEF_TARGET_PLATFORM "OSX" )
 
+  # Sources that are Objective-C++ (.mm), listed through ProjectGenInstructions.xml, are compiled by the OBJCXX language
+  enable_language( OBJCXX )
+
   # Apple clang defaults to C++98 where GCC on Linux defaults to a modern standard: the modules need C++11 to C++17,
   # so unless a standard was asked for we ask for C++17
   if ( NOT CMAKE_CXX_STANDARD )
     set( CMAKE_CXX_STANDARD 17 )
     set( CMAKE_CXX_STANDARD_REQUIRED ON )
     message(STATUS "No CMAKE_CXX_STANDARD given: using C++17 on macOS")
+  endif()
+  if ( NOT CMAKE_OBJCXX_STANDARD )
+    set( CMAKE_OBJCXX_STANDARD ${CMAKE_CXX_STANDARD} )
   endif()
 
   if ( CMAKE_SIZEOF_VOID_P EQUAL 8 )
