@@ -239,6 +239,101 @@ CUnrealSocketReader::AddToScene( CUnrealPackage& meshPackage, UInt32 meshExport,
 
 /*-------------------------------------------------------------------------*/
 
+UInt32
+CUnrealSocketReader::AddStaticMeshSockets( CUnrealPackage& package, UInt32 meshExport, UInt32 meshNode, ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report )
+{GUCEF_TRACE;
+
+    if ( meshExport >= package.GetExports().size() || meshNode >= scene.nodes.size() )
+        return 0;
+    const CORE::CString subject = package.GetExports()[ meshExport ].objectName;
+    ASSETCONVERTER::CAssetSocket::TSocketVector sockets;
+    CORE::CString::StringVector notes;
+    ReadSockets( package, meshExport, sockets, notes );
+    for ( size_t n=0; n<notes.size(); ++n )
+        report.AddInfo( "unreal", subject, notes[ n ] );
+
+    UInt32 added = 0;
+    for ( size_t s=0; s<sockets.size(); ++s )
+    {
+        bool taken = false;
+        for ( size_t e=0; e<scene.sockets.size() && !taken; ++e )
+            taken = scene.sockets[ e ].node == meshNode && scene.sockets[ e ].name == sockets[ s ].name;
+        if ( taken )
+        {
+            report.AddWarning( "unreal", subject, "The socket " + sockets[ s ].name + " is there already: the second one is left out" );
+            continue;
+        }
+        sockets[ s ].node = meshNode;
+        scene.sockets.push_back( sockets[ s ] );
+        ++added;
+    }
+    if ( !sockets.empty() )
+        report.AddInfo( "unreal", subject, CORE::UInt32ToString( added ) + " static mesh sockets" );
+    return added;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealSocketReader::ReadStaticMeshSockets( const CUnrealObjectPathResolver& resolver, const CORE::CString& meshObjectPath, ASSETCONVERTER::CAssetSocket::TSocketVector& sockets )
+{GUCEF_TRACE;
+
+    sockets.clear();
+    CORE::CString vfsPath;
+    if ( !resolver.Resolve( meshObjectPath, vfsPath ) )
+        return false;
+    CUnrealPackage package;
+    if ( !package.Open( vfsPath ) )
+        return false;
+
+    // the object path names the mesh behind its first dot, else the first static mesh of the package
+    const Int32 dot = meshObjectPath.HasChar( '.' );
+    const CORE::CString objectName = dot >= 0 ? meshObjectPath.SubstrFromRange( (UInt32) dot + 1, meshObjectPath.Length() ) : meshObjectPath;
+    const CUnrealPackage::TExportVector& exports = package.GetExports();
+    Int32 meshExport = -1;
+    for ( size_t e=0; e<exports.size(); ++e )
+    {
+        if ( "StaticMesh" != package.GetClassName( exports[ e ] ) )
+            continue;
+        if ( exports[ e ].objectName == objectName )
+        {
+            meshExport = (Int32) e;
+            break;
+        }
+        if ( meshExport < 0 )
+            meshExport = (Int32) e;
+    }
+    if ( meshExport < 0 )
+        return false;
+    CORE::CString::StringVector notes;
+    ReadSockets( package, (UInt32) meshExport, sockets, notes );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const ASSETCONVERTER::CAssetSocket*
+CUnrealSocketReader::FindSceneSocket( const ASSETCONVERTER::CAssetScene& scene, UInt32 belowNode, const CORE::CString& socketName )
+{GUCEF_TRACE;
+
+    for ( size_t s=0; s<scene.sockets.size(); ++s )
+    {
+        if ( scene.sockets[ s ].name != socketName )
+            continue;
+        // the node of the socket is below the node, or the node itself
+        Int32 node = (Int32) scene.sockets[ s ].node;
+        for ( UInt32 depth=0; node >= 0 && (size_t) node < scene.nodes.size() && depth < 4096; ++depth )
+        {
+            if ( (UInt32) node == belowNode )
+                return &scene.sockets[ s ];
+            node = scene.nodes[ (size_t) node ].parent;
+        }
+    }
+    return GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //

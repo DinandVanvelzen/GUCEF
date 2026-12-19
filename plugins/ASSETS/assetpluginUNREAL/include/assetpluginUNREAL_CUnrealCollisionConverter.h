@@ -74,14 +74,26 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealCollisionConverter
 {
     public:
 
-    /** Adds the colliders of the body setup of the static mesh export to the node; returns the number of colliders added */
-    static UInt32 AddStaticMeshColliders( CUnrealPackage& package, UInt32 staticMeshExport, UInt32 meshNode, ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report );
+    /**
+     *  Adds the colliders of the body setup of the static mesh export to the node; returns the number of colliders added. The physical
+     *  material of the body is found through the resolver and becomes CAssetCollider::physicalMaterial of the colliders
+     *  (CUnrealPhysicalMaterialReader::AddReferenced()).
+     */
+    static UInt32 AddStaticMeshColliders( CUnrealPackage& package, UInt32 staticMeshExport, UInt32 meshNode, const CUnrealObjectPathResolver& resolver, ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report );
 
     /**
      *  Adds the colliders of the physics asset of the skeletal mesh export to the bone nodes below meshRootNode (found by name
      *  without regard to case); returns the number of colliders added. The physics asset is found through the resolver.
      */
     static UInt32 AddPhysicsAssetColliders( CUnrealPackage& meshPackage, UInt32 skeletalMeshExport, const CUnrealObjectPathResolver& resolver, UInt32 meshRootNode, ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report );
+
+    /**
+     *  Adds the colliders of the physics asset at the object path ("/Game/Path/Package.Asset") to the bone nodes below rootNode
+     *  (found by name without regard to case); returns the number of colliders added, 'colliderNodes' the nodes that got them.
+     *  The physics asset is found through the resolver; 'ownerName' is the subject of the report entries.
+     */
+    static UInt32 AddPhysicsAssetCollidersOfPath( const CORE::CString& objectPath, const CORE::CString& ownerName, const CUnrealObjectPathResolver& resolver, UInt32 rootNode,
+                                                  ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report, GUCEF::vector< UInt32 >& colliderNodes );
 
     /** Adds one shape to the node; returns the index of the new collider in the node, -1 when the shape cannot be added (it is disabled, or a convex shape has no usable hull) */
     static Int32 AddShape( const CUnrealBodySetup::SShape& shape, const CORE::CString& ownerName, UInt32 node, ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report );

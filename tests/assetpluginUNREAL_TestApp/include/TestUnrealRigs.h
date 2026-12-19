@@ -1,5 +1,5 @@
 /*
- *  assetpluginUNREAL_TestApp: Tests of the IK rig and retargeter readers and converter (placeholders of the sub work package WS17f)
+ *  assetpluginUNREAL_TestApp: Tests of the IK rig and retargeter readers and converter
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -25,7 +25,7 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/** The scaffolding of the IK rig and retargeter conversion: the readers and the converter report that the conversion is not implemented yet */
+/** The IK rig and retargeter readers (every form from UE 5.0 to 5.6) and the rig converter: synthetic packages, typed documents, reference resolution */
 void PerformUnrealRigTests( void );
 
 /*-------------------------------------------------------------------------*/

@@ -1128,7 +1128,7 @@ PerformUnrealAnimBlueprintTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "AnimBlueprint converter: a Control Rig node passes its pose input through and is reported once" )
+    GUCEF_TESTFW_TESTCASE( "AnimBlueprint converter: a Control Rig node without a rig class passes its pose input through and is reported once" )
     try
     {
         const SAbpForm form = { false, 1, true, false, true };
@@ -1137,8 +1137,8 @@ PerformUnrealAnimBlueprintTests( void )
         ASSERT_TRUE( ConvertForm( form, E_ABP, scene, report ) );
         const CAssetAnimationGraph& graph = scene.animationGraphs[ 0 ];
         ASSERT_TRUE( "Locomotion" == graph.root && 3 == graph.nodes.size() );
-        ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_APPROXIMATION, "AnimGraphNode_ControlRig is not converted" ) );
-        ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_INFO, "1 pose nodes not converted (AnimGraphNode_ControlRig)" ) );
+        ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_APPROXIMATION, "AnimGraphNode_ControlRig names no Control Rig class: the pose input passes through" ) );
+        ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_INFO, "0 pose nodes not converted" ) );
         CORE::CString problem;
         ASSERT_TRUE( ValidateGraph( graph, problem ) );
     }

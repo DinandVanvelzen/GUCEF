@@ -68,11 +68,24 @@ namespace UNREAL {
  *  the variables written with their defaults. Units that the runtime does not know are written to the program and listed in
  *  'unsupported' by name.
  *
- *  STUB: filled in by the sub work package WS17j. Until then Compile() fails with "not implemented yet" in 'error'.
+ *  Execution: the nodes an event (BeginExecution: "forward", PrepareForExecution: "construction", InverseExecution:
+ *  "backward") reaches through its execute pins are listed in the order they run. A branch (a unit node or a
+ *  RigVMBranchNode) is a node of the program whose True and False outputs gate the nodes of its branches (the "$run" input
+ *  of those nodes, combined with the gate of an enclosing branch by a MathBoolAnd node); the nodes behind its Completed pin
+ *  run with the gate of the branch itself. Data nodes are not listed: the runtime runs them before their first user. Debug
+ *  drawing nodes (names that start with "VisualDebug", "Debug" or "Draw") are left out and pass their value through.
+ *
+ *  Function references, collapse nodes and aggregate nodes are inlined, their node ids prefixed with the name of the node
+ *  ("FootTrace/Add"); the local variables of a function become variables of the program named in the same way. The
+ *  execute outputs of an inlined node all continue the chain, in pin order, whichever execute input of its return node
+ *  the inner chain reaches.
  */
 class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealRigProgramCompiler
 {
     public:
+
+    /** 'notes' receives what was approximated or left out that is no unit: a node reached by several execution paths, a function that is not in the library, ... */
+    static bool Compile( const CUnrealRigVMModel& model, ASSETCONVERTER::CAssetRigDocument& program, CORE::CString::StringVector& unsupported, CORE::CString::StringVector& notes, CORE::CString& error );
 
     static bool Compile( const CUnrealRigVMModel& model, ASSETCONVERTER::CAssetRigDocument& program, CORE::CString::StringVector& unsupported, CORE::CString& error );
 

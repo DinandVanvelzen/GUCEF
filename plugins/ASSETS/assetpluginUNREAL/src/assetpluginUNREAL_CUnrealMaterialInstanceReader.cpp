@@ -53,6 +53,17 @@ namespace UNREAL {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+/** Whether the bOverride_ flag of a base property override is set */
+static bool
+IsOverridden( const CORE::CDataNode& overrides, const char* flag )
+{GUCEF_TRACE;
+
+    const CORE::CDataNode* value = overrides.FindChild( flag );
+    return GUCEF_NULL != value && value->GetValue().AsBool( false );
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** The value of a property without the prefix of its enumeration: EMaterialShadingModel::MSM_Cloth and MSM_Cloth are the same */
 static CORE::CString
 EnumValue( const CORE::CString& text )
@@ -72,7 +83,10 @@ ObjectPathOf( const CORE::CDataNode* node )
 
 /*-------------------------------------------------------------------------*/
 
-/** The name of the parameter of an entry of one of the parameter arrays of an instance */
+/**
+ *  The key of the parameter of an entry of one of the parameter arrays of an instance: its name, with the layer or blend
+ *  index of CUnrealResolvedMaterial::ParameterKey() when ParameterInfo gives a layer or blend association
+ */
 static CORE::CString
 ParameterNameOf( const CORE::CDataNode& entry )
 {
@@ -80,7 +94,56 @@ ParameterNameOf( const CORE::CDataNode& entry )
     const CORE::CDataNode* name = GUCEF_NULL != info ? info->FindChild( "Name" ) : GUCEF_NULL;
     if ( GUCEF_NULL == name )
         name = entry.FindChild( "ParameterName" );      // older assets
-    return GUCEF_NULL == name ? CORE::CString() : name->GetValue().AsString();
+    if ( GUCEF_NULL == name )
+        return CORE::CString();
+    const CORE::CDataNode* association = GUCEF_NULL != info ? info->FindChild( "Association" ) : GUCEF_NULL;
+    const CORE::CDataNode* index = GUCEF_NULL != info ? info->FindChild( "Index" ) : GUCEF_NULL;
+    return CUnrealResolvedMaterial::ParameterKey( name->GetValue().AsString(),
+                                                  GUCEF_NULL != association ? association->GetValue().AsString() : CORE::CString(),
+                                                  GUCEF_NULL != index ? index->GetValue().AsInt32( 0 ) : 0 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The texture coordinate v of the row of a curve in a curve atlas (CurveLinearColorAtlas): the row is the index of the
+ *  curve in GradientCurves, the atlas has TextureHeight rows. False when the atlas cannot be read or does not hold the curve.
+ */
+static bool
+AtlasRowOf( const CORE::CString& atlasPath, const CORE::CString& curvePath, const CUnrealObjectPathResolver& resolver, Float64& v )
+{GUCEF_TRACE;
+
+    CORE::CString vfsPath;
+    if ( !resolver.ResolveReference( atlasPath, ASSETCONVERTER::CAssetReference::KindDependsOn, vfsPath, true ) )
+        return false;
+    CUnrealPackage package;
+    if ( !package.Open( vfsPath ) )
+        return false;
+    for ( size_t e=0; e<package.GetExports().size(); ++e )
+    {
+        const CORE::CString className = package.GetClassName( package.GetExports()[ e ] );
+        if ( !package.GetExports()[ e ].outerIndex.IsNull() || "CurveLinearColorAtlas" != className )
+            continue;
+        CUnrealArchiveReader reader;
+        CORE::CDataNode root( "root" );
+        CUnrealPropertyReader properties( package );
+        if ( !package.OpenExportRange( (UInt32) e, reader ) || !properties.ReadExport( reader, root, className ) )
+            return false;
+        const CORE::CDataNode* curves = root.FindChild( "GradientCurves" );
+        // TextureHeight (UE 4.26 and later), else the square TextureSize; a value that is not stored is the default 256
+        const CORE::CDataNode* height = root.FindChild( "TextureHeight" );
+        if ( GUCEF_NULL == height )
+            height = root.FindChild( "TextureSize" );
+        const Float64 rows = GUCEF_NULL != height ? height->GetValue().AsFloat64( 0.0 ) : 256.0;
+        for ( UInt32 i=0; GUCEF_NULL != curves && rows > 0.0 && i<curves->GetNrOfDirectChildNodes(); ++i )
+            if ( ObjectPathOf( curves->GetChildAtIndex( i ) ) == curvePath )
+            {
+                v = ( (Float64) i + 0.5 ) / rows;
+                return true;
+            }
+        return false;
+    }
+    return false;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -104,7 +167,7 @@ ColourOf( const CORE::CDataNode* node )
 
 /** Applies the parameter arrays and base property overrides of an instance: what is set stays */
 static void
-ApplyInstance( const CORE::CDataNode& root, CUnrealResolvedMaterial& out )
+ApplyInstance( const CORE::CDataNode& root, const CUnrealObjectPathResolver& resolver, CUnrealResolvedMaterial& out )
 {
     const CORE::CDataNode* scalars = root.FindChild( "ScalarParameterValues" );
     for ( UInt32 i=0; GUCEF_NULL != scalars && i<scalars->GetNrOfDirectChildNodes(); ++i )
@@ -112,8 +175,24 @@ ApplyInstance( const CORE::CDataNode& root, CUnrealResolvedMaterial& out )
         const CORE::CDataNode* entry = scalars->GetChildAtIndex( i );
         const CORE::CString name = ParameterNameOf( *entry );
         const CORE::CDataNode* value = entry->FindChild( "ParameterValue" );
-        if ( !name.IsNULLOrEmpty() && GUCEF_NULL != value && !out.HasScalar( name ) )
-            out.scalars[ name ] = value->GetValue().AsFloat64( 0.0 );
+        if ( name.IsNULLOrEmpty() || GUCEF_NULL == value || out.HasScalar( name ) )
+            continue;
+        out.scalars[ name ] = value->GetValue().AsFloat64( 0.0 );
+        // a curve atlas row parameter: the value is the row of the curve the instance picks
+        const CORE::CDataNode* atlas = entry->FindChild( "AtlasData" );
+        const CORE::CDataNode* used = GUCEF_NULL != atlas ? atlas->FindChild( "bIsUsedAsAtlasPosition" ) : GUCEF_NULL;
+        if ( GUCEF_NULL != used && used->GetValue().AsBool( false ) )
+        {
+            const CORE::CString atlasPath = ObjectPathOf( atlas->FindChild( "Atlas" ) );
+            Float64 v = 0.0;
+            if ( AtlasRowOf( atlasPath, ObjectPathOf( atlas->FindChild( "Curve" ) ), resolver, v ) )
+            {
+                out.atlasPaths[ name ] = atlasPath;
+                out.atlasRows[ name ] = v;
+            }
+            else
+                out.problems.push_back( "The curve atlas row of " + name + " is not in the atlas " + atlasPath );
+        }
     }
     const CORE::CDataNode* vectors = root.FindChild( "VectorParameterValues" );
     for ( UInt32 i=0; GUCEF_NULL != vectors && i<vectors->GetNrOfDirectChildNodes(); ++i )
@@ -143,29 +222,35 @@ ApplyInstance( const CORE::CDataNode& root, CUnrealResolvedMaterial& out )
         if ( !name.IsNULLOrEmpty() && GUCEF_NULL != value && !out.HasSwitch( name ) )
             out.switches[ name ] = value->GetValue().AsBool();
     }
-    // base property overrides: a property that is there is overridden
+    // base property overrides (FMaterialInstanceBasePropertyOverrides): a value applies only when its bOverride_ flag is set
+    // (UMaterialInstance takes the parent's value otherwise, also when the value is stored); tagged properties leave out
+    // default values, so a set flag without a stored value overrides with the default of the struct
     const CORE::CDataNode* base = root.FindChild( "BasePropertyOverrides" );
     if ( GUCEF_NULL != base )
     {
         const CORE::CDataNode* blend = base->FindChild( "BlendMode" );
-        if ( GUCEF_NULL != blend && out.blendMode.IsNULLOrEmpty() )
-            out.blendMode = EnumValue( blend->GetValue().AsString() );
+        if ( IsOverridden( *base, "bOverride_BlendMode" ) && out.blendMode.IsNULLOrEmpty() )
+            out.blendMode = GUCEF_NULL != blend ? EnumValue( blend->GetValue().AsString() ) : CORE::CString( "BLEND_Opaque" );
         const CORE::CDataNode* shading = base->FindChild( "ShadingModel" );
-        if ( GUCEF_NULL != shading && out.shadingModel.IsNULLOrEmpty() )
-            out.shadingModel = EnumValue( shading->GetValue().AsString() );
+        if ( IsOverridden( *base, "bOverride_ShadingModel" ) && out.shadingModel.IsNULLOrEmpty() )
+            out.shadingModel = GUCEF_NULL != shading ? EnumValue( shading->GetValue().AsString() ) : CORE::CString( "MSM_DefaultLit" );
         const CORE::CDataNode* twoSided = base->FindChild( "TwoSided" );
-        if ( GUCEF_NULL != twoSided && !out.hasTwoSided )
+        if ( IsOverridden( *base, "bOverride_TwoSided" ) && !out.hasTwoSided )
         {
-            out.twoSided = twoSided->GetValue().AsBool();
+            out.twoSided = GUCEF_NULL != twoSided && twoSided->GetValue().AsBool();
             out.hasTwoSided = true;
         }
         const CORE::CDataNode* clip = base->FindChild( "OpacityMaskClipValue" );
-        if ( GUCEF_NULL != clip && !out.hasClipValue )
+        if ( IsOverridden( *base, "bOverride_OpacityMaskClipValue" ) && !out.hasClipValue )
         {
-            out.opacityMaskClipValue = clip->GetValue().AsFloat64( 0.3333 );
+            out.opacityMaskClipValue = GUCEF_NULL != clip ? clip->GetValue().AsFloat64( 0.3333 ) : 0.3333;
             out.hasClipValue = true;
         }
     }
+    // the subsurface profile of an instance (bOverrideSubsurfaceProfile, outside the base property overrides)
+    const CORE::CDataNode* overrideProfile = root.FindChild( "bOverrideSubsurfaceProfile" );
+    if ( GUCEF_NULL != overrideProfile && overrideProfile->GetValue().AsBool( false ) && out.subsurfaceProfile.IsNULLOrEmpty() )
+        out.subsurfaceProfile = ObjectPathOf( root.FindChild( "SubsurfaceProfile" ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -276,6 +361,12 @@ ApplyMaster( CUnrealPackage& package, UInt32 masterExport, const CORE::CDataNode
     const CORE::CDataNode* shading = root.FindChild( "ShadingModel" );
     if ( out.shadingModel.IsNULLOrEmpty() )
         out.shadingModel = GUCEF_NULL != shading ? EnumValue( shading->GetValue().AsString() ) : CORE::CString( "MSM_DefaultLit" );
+    const CORE::CDataNode* domain = root.FindChild( "MaterialDomain" );
+    if ( out.materialDomain.IsNULLOrEmpty() && GUCEF_NULL != domain )
+        out.materialDomain = EnumValue( domain->GetValue().AsString() );
+    const CORE::CDataNode* decalBlend = root.FindChild( "DecalBlendMode" );
+    if ( out.decalBlendMode.IsNULLOrEmpty() && GUCEF_NULL != decalBlend )
+        out.decalBlendMode = EnumValue( decalBlend->GetValue().AsString() );
     if ( !out.hasTwoSided )
     {
         const CORE::CDataNode* twoSided = root.FindChild( "TwoSided" );
@@ -288,6 +379,23 @@ ApplyMaster( CUnrealPackage& package, UInt32 masterExport, const CORE::CDataNode
         out.opacityMaskClipValue = GUCEF_NULL != clip ? clip->GetValue().AsFloat64( 0.3333 ) : 0.3333;
         out.hasClipValue = true;
     }
+    const CORE::CDataNode* lighting = root.FindChild( "TranslucencyLightingMode" );
+    if ( GUCEF_NULL != lighting )
+        out.translucencyLightingMode = EnumValue( lighting->GetValue().AsString() );
+    const CORE::CDataNode* refraction = root.FindChild( "RefractionMethod" );
+    if ( GUCEF_NULL == refraction )
+        refraction = root.FindChild( "RefractionMode" );
+    if ( GUCEF_NULL != refraction )
+        out.refractionMode = EnumValue( refraction->GetValue().AsString() );
+    if ( out.subsurfaceProfile.IsNULLOrEmpty() )
+        out.subsurfaceProfile = ObjectPathOf( root.FindChild( "SubsurfaceProfile" ) );
+    // booleans that are not stored have the default of the property
+    const CORE::CDataNode* tangentSpace = root.FindChild( "bTangentSpaceNormal" );
+    out.tangentSpaceNormal = GUCEF_NULL == tangentSpace || tangentSpace->GetValue().AsBool( true );
+    const CORE::CDataNode* dither = root.FindChild( "DitherOpacityMask" );
+    out.ditherOpacityMask = GUCEF_NULL != dither && dither->GetValue().AsBool( false );
+    const CORE::CDataNode* fullyRough = root.FindChild( "bFullyRough" );
+    out.fullyRough = GUCEF_NULL != fullyRough && fullyRough->GetValue().AsBool( false );
 
     // the outputs of the material: on the material itself, or in its editor-only data (UE 5.1 and later); the material wins
     CORE::CDataNode merged( root );
@@ -328,7 +436,8 @@ ApplyMaster( CUnrealPackage& package, UInt32 masterExport, const CORE::CDataNode
         const bool isTexture = "MaterialExpressionTextureSampleParameter2D" == className;
         const bool isSwitch = "MaterialExpressionStaticSwitchParameter" == className || "MaterialExpressionStaticBoolParameter" == className;
         const bool isSample = "MaterialExpressionTextureSample" == className;
-        if ( !isScalar && !isVector && !isTexture && !isSwitch && !isSample )
+        const bool isAtlasRow = "MaterialExpressionCurveAtlasRowParameter" == className;
+        if ( !isScalar && !isVector && !isTexture && !isSwitch && !isSample && !isAtlasRow )
             continue;
         CUnrealArchiveReader reader;
         CORE::CDataNode expression( "root" );
@@ -350,6 +459,22 @@ ApplyMaster( CUnrealPackage& package, UInt32 masterExport, const CORE::CDataNode
         if ( GUCEF_NULL == nameNode )
             continue;
         const CORE::CString name = nameNode->GetValue().AsString();
+        if ( isAtlasRow )
+        {
+            // the row of the curve of the expression when no instance picks one
+            if ( out.atlasRows.end() != out.atlasRows.find( name ) )
+                continue;
+            const CORE::CString atlasPath = ObjectPathOf( expression.FindChild( "Atlas" ) );
+            Float64 v = 0.0;
+            if ( !atlasPath.IsNULLOrEmpty() && AtlasRowOf( atlasPath, ObjectPathOf( expression.FindChild( "Curve" ) ), resolver, v ) )
+            {
+                out.atlasPaths[ name ] = atlasPath;
+                out.atlasRows[ name ] = v;
+            }
+            else
+                out.problems.push_back( "The curve atlas row of " + name + " is not in the atlas " + atlasPath );
+            continue;
+        }
         if ( isScalar && !out.HasScalar( name ) )
         {
             const CORE::CDataNode* value = expression.FindChild( "DefaultValue" );
@@ -427,7 +552,7 @@ CUnrealMaterialInstanceReader::Resolve( const CORE::CString& materialPath, const
             return true;
         }
 
-        ApplyInstance( root, out );
+        ApplyInstance( root, resolver, out );
         const CORE::CString parentPath = ObjectPathOf( root.FindChild( "Parent" ) );
         if ( parentPath.IsNULLOrEmpty() )
         {

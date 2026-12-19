@@ -156,8 +156,13 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealTextureConverter
      *  (an object path and the slot it is meant for) is resolved in the pack, converted once and set in the slot: base colour, normal
      *  (the green flip of the DirectX convention is the normaliser's), the packed occlusion roughness metallic map as occlusion and
      *  metallic-roughness texture, and emissive. A texture that cannot be read leaves the slot empty and is reported.
+     *  An entry with the slot MaterialGraphSlot is a texture of the material graph (attribute "graphTexture": its name in
+     *  the graph): it is added to the textureBindings of the GUCEF_material_graph extension ({ "name", "texture" }).
      *  @return the number of slots that were filled
      */
+    /** The slot of a source texture entry that is a texture of the material graph */
+    static const char* const MaterialGraphSlot;
+
     static UInt32 AttachToMaterials( const CUnrealObjectPathResolver& resolver ,
                                      CIUnrealOodleProvider* provider           ,
                                      const CORE::CString& folder               ,

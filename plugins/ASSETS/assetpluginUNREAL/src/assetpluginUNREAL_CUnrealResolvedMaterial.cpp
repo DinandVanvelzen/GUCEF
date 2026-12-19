@@ -55,11 +55,21 @@ CUnrealResolvedMaterial::CUnrealResolvedMaterial( void )
     , switches()
     , blendMode()
     , shadingModel()
+    , materialDomain()
+    , decalBlendMode()
     , twoSided( false )
     , opacityMaskClipValue( 0.3333 )
     , hasTwoSided( false )
     , hasClipValue( false )
+    , translucencyLightingMode()
+    , refractionMode()
+    , subsurfaceProfile()
+    , tangentSpaceNormal( true )
+    , ditherOpacityMask( false )
+    , fullyRough( false )
     , graph()
+    , atlasPaths()
+    , atlasRows()
 {GUCEF_TRACE;
 
 }
@@ -98,6 +108,19 @@ CUnrealResolvedMaterial::HasSwitch( const CORE::CString& parameter ) const
 {GUCEF_TRACE;
 
     return switches.find( parameter ) != switches.end();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CUnrealResolvedMaterial::ParameterKey( const CORE::CString& name, const CORE::CString& association, Int32 index )
+{GUCEF_TRACE;
+
+    if ( association.HasSubstr( "LayerParameter" ) >= 0 )
+        return name + "@L" + CORE::Int32ToString( index );
+    if ( association.HasSubstr( "BlendParameter" ) >= 0 )
+        return name + "@B" + CORE::Int32ToString( index );
+    return name;
 }
 
 /*-------------------------------------------------------------------------*/

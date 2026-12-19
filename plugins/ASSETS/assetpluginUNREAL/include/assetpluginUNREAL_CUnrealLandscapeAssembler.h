@@ -85,13 +85,18 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealLandscapeAssembler
     /** Whether a layer info path is the visibility layer of the engine (the hole mask) */
     static bool IsVisibilityLayer( const CORE::CString& layerInfoPath );
 
+    /** The weights of the layers of a terrain: per layer of CAssetTerrain::layers one byte per vertex (columns x rows, row 0 first), 255: weight 1 */
+    typedef GUCEF::vector< GUCEF::vector< UInt8 > > TLayerWeightVector;
+
+    /** 'layerWeights', when given, receives the weights that the weight pictures of the layers hold */
     static bool Assemble( const GUCEF::vector< CUnrealLandscapeSection >& sections ,
                           const CUnrealObjectPathResolver& resolver                ,
                           const CORE::CString& folder                              ,
                           ASSETCONVERTER::CAssetTerrain& terrain                   ,
                           Float64 nodeTranslation[ 3 ]                             ,
                           Float64 nodeQuat[ 4 ]                                    ,
-                          ASSETCONVERTER::CConversionReport& report                );
+                          ASSETCONVERTER::CConversionReport& report                ,
+                          TLayerWeightVector* layerWeights = GUCEF_NULL            );
 
     private:
     CUnrealLandscapeAssembler( void );  /**< only static members */

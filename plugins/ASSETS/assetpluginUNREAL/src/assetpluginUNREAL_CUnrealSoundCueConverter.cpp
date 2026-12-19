@@ -1971,20 +1971,52 @@ CUnrealSoundConverter::ReadAttenuation( const CORE::CDataNode& settings, AUDIO::
 /*-------------------------------------------------------------------------*/
 
 void
-CUnrealSoundConverter::ReadConcurrency( const CORE::CDataNode& settings, AUDIO::CAudioFxDefinition& out, CORE::CString::StringVector& notes )
+CUnrealSoundConverter::ReadConcurrencyGroup( const CORE::CDataNode& settings, AUDIO::SAudioFxConcurrencyGroup& group, CORE::CString::StringVector& notes )
 {GUCEF_TRACE;
 
     const CUnrealObjectProperties values( settings );
-    out.maxInstances = (UInt32) std::max( 1, values.GetInt32( "MaxCount", 16 ) );
+    group.maxInstances = (UInt32) std::max( 1, values.GetInt32( "MaxCount", 16 ) );
     AUDIO::TAudioFxResolution resolution = AUDIO::AUDIOFXRESOLUTION_STOP_FARTHEST_THEN_OLDEST;
     if ( AUDIO::CAudioFxDefinition::StringToResolution( EnumValueOf( values, "ResolutionRule", "StopFarthestThenOldest" ), resolution ) )
-        out.resolution = resolution;
-    out.concurrencyVolumeScale = (Float32) values.GetDouble( "VolumeScale", 1.0 );
-    out.retriggerTime = std::max( 0.0f, (Float32) values.GetDouble( "RetriggerTime", 0.0 ) );
-    if ( values.GetBool( "bLimitToOwner", false ) )
-        notes.push_back( "the concurrency limit counts per owner in the source: it counts all plays" );
-    if ( out.concurrencyVolumeScale < 1.0f && EnumValueOf( values, "VolumeScaleMode", "Default" ).HasSubstr( "Default" ) < 0 )
+        group.resolution = resolution;
+    group.volumeScale = (Float32) values.GetDouble( "VolumeScale", 1.0 );
+    group.retriggerTime = std::max( 0.0f, (Float32) values.GetDouble( "RetriggerTime", 0.0 ) );
+    group.perOwner = values.GetBool( "bLimitToOwner", false );
+    if ( group.volumeScale < 1.0f && EnumValueOf( values, "VolumeScaleMode", "Default" ).HasSubstr( "Default" ) < 0 )
         notes.push_back( "the concurrency scales the volume of the " + EnumValueOf( values, "VolumeScaleMode", "Default" ) + " plays in the source: it scales the older ones" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUnrealSoundConverter::SetConcurrencyGroups( AUDIO::CAudioFxDefinition& out, const AUDIO::CAudioFxDefinition::TConcurrencyGroupVector& groups )
+{GUCEF_TRACE;
+
+    if ( 1 == groups.size() && !groups[ 0 ].perOwner )
+    {
+        out.concurrencyGroups.clear();
+        out.maxInstances = groups[ 0 ].maxInstances;
+        out.resolution = groups[ 0 ].resolution;
+        out.concurrencyGroup = groups[ 0 ].id;
+        out.concurrencyVolumeScale = groups[ 0 ].volumeScale;
+        out.retriggerTime = groups[ 0 ].retriggerTime;
+        return;
+    }
+    out.SetConcurrencyGroups( groups );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUnrealSoundConverter::ReadConcurrency( const CORE::CDataNode& settings, AUDIO::CAudioFxDefinition& out, CORE::CString::StringVector& notes )
+{GUCEF_TRACE;
+
+    AUDIO::SAudioFxConcurrencyGroup group;
+    group.id = out.concurrencyGroup;
+    ReadConcurrencyGroup( settings, group, notes );
+    AUDIO::CAudioFxDefinition::TConcurrencyGroupVector groups;
+    groups.push_back( group );
+    SetConcurrencyGroups( out, groups );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2047,21 +2079,24 @@ CUnrealSoundConverter::ReadSoundBase( const CORE::CDataNode& sound              
         const CORE::CString single = ReferencePathOf( values.Find( "SoundConcurrencySettings" ) );
         if ( sets.empty() && !single.IsNULLOrEmpty() )
             sets.push_back( single );
-        if ( !sets.empty() )
+        AUDIO::CAudioFxDefinition::TConcurrencyGroupVector groups;
+        for ( size_t s=0; s<sets.size(); ++s )
         {
             CORE::CDataNode properties( "root" );
-            if ( services.GetAsset( sets[ 0 ], "SoundConcurrency", properties ) )
+            if ( !services.GetAsset( sets[ s ], "SoundConcurrency", properties ) )
             {
-                const CORE::CDataNode* settings = properties.FindChild( "Concurrency" );
-                CORE::CDataNode empty( "Concurrency" );
-                ReadConcurrency( GUCEF_NULL != settings ? *settings : empty, out, notes );
-                out.concurrencyGroup = sets[ 0 ];
+                problems.push_back( "The sound concurrency " + sets[ s ] + " cannot be read: the sound is not limited by it" );
+                continue;
             }
-            else
-                problems.push_back( "The sound concurrency " + sets[ 0 ] + " cannot be read: the sound plays without a limit" );
-            if ( sets.size() > 1 )
-                notes.push_back( "the sound is in " + CORE::UInt32ToString( (UInt32) sets.size() ) + " concurrency groups in the source: it is in the first" );
+            const CORE::CDataNode* settings = properties.FindChild( "Concurrency" );
+            CORE::CDataNode empty( "Concurrency" );
+            AUDIO::SAudioFxConcurrencyGroup group;
+            group.id = sets[ s ];
+            ReadConcurrencyGroup( GUCEF_NULL != settings ? *settings : empty, group, notes );
+            groups.push_back( group );
         }
+        if ( !groups.empty() )
+            SetConcurrencyGroups( out, groups );
     }
 
     // priority: a factor around 1 in the source

@@ -44,6 +44,11 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALOBJECTPROPERTIES_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALOBJECTPROPERTIES_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALSOCKETREADER_H
+#include "assetpluginUNREAL_CUnrealSocketReader.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALSOCKETREADER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALSOCKETREADER_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALTRANSFORMMATH_H
 #include "assetpluginUNREAL_CUnrealTransformMath.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALTRANSFORMMATH_H
@@ -321,7 +326,7 @@ class CSceneMeshPlacer : public CUnrealBlueprintConverter::IMeshPlacer
         UInt32 meshRoot = 0;
         if ( !CUnrealStaticMeshConverter::AddToScene( entry->mesh, slotMaterials, scene, report, meshRoot ) )
             return false;
-        CUnrealCollisionConverter::AddStaticMeshColliders( *entry->package, entry->exportIndex, meshRoot, scene, report );
+        CUnrealCollisionConverter::AddStaticMeshColliders( *entry->package, entry->exportIndex, meshRoot, m_resolver, scene, report );
         Reparent( scene, meshRoot, parentNode );
         m_built[ key ] = meshRoot;
         return true;
@@ -814,6 +819,21 @@ OverrideMaterialsOf( const CUnrealObjectProperties& props )
 
 /*-------------------------------------------------------------------------*/
 
+/** Rotates a vector by a unit quaternion (x, y, z, w) */
+static void
+RotateVectorByQuat( const Float64 q[ 4 ], const Float64 v[ 3 ], Float64 out[ 3 ] )
+{GUCEF_TRACE;
+
+    const Float64 tx = 2.0 * ( q[ 1 ] * v[ 2 ] - q[ 2 ] * v[ 1 ] );
+    const Float64 ty = 2.0 * ( q[ 2 ] * v[ 0 ] - q[ 0 ] * v[ 2 ] );
+    const Float64 tz = 2.0 * ( q[ 0 ] * v[ 1 ] - q[ 1 ] * v[ 0 ] );
+    out[ 0 ] = v[ 0 ] + q[ 3 ] * tx + ( q[ 1 ] * tz - q[ 2 ] * ty );
+    out[ 1 ] = v[ 1 ] + q[ 3 ] * ty + ( q[ 2 ] * tx - q[ 0 ] * tz );
+    out[ 2 ] = v[ 2 ] + q[ 3 ] * tz + ( q[ 0 ] * ty - q[ 1 ] * tx );
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 IsStaticMeshComponent( const CORE::CString& className )
 {GUCEF_TRACE;
@@ -880,6 +900,7 @@ CUnrealBlueprintConverter::AddToScene( const CUnrealBlueprint& blueprint, const 
     UInt32 colliders = 0;
     UInt32 meshes = 0;
     UInt32 instancedComponents = 0;
+    UInt32 socketAttachments = 0;
 
     for ( size_t c=0; c<chain.components.size(); ++c )
     {
@@ -901,6 +922,57 @@ CUnrealBlueprintConverter::AddToScene( const CUnrealBlueprint& blueprint, const 
         CUnrealTransformMath::ReadVector( props, "RelativeLocation", translation, zero );
         CUnrealTransformMath::ReadVector( props, "RelativeScale3D", scale, one );
         CUnrealTransformMath::ReadRotatorAsQuat( props, "RelativeRotation", rotation );
+        // an attachment to a socket of the mesh of the parent component: the node is placed at the socket
+        bool socketPlaced = false;
+        if ( !component.attachSocket.IsNULLOrEmpty() && parentIndex >= 0 && (size_t) parentIndex < c )
+        {
+            // the sockets that the placement of the mesh put on the scene, else those the static mesh of the parent holds
+            ASSETCONVERTER::CAssetSocket socket;
+            const ASSETCONVERTER::CAssetSocket* inScene = CUnrealSocketReader::FindSceneSocket( scene, parentNode, component.attachSocket );
+            if ( GUCEF_NULL != inScene )
+            {
+                socket = *inScene;
+                socketPlaced = true;
+            }
+            else
+            {
+                const CUnrealObjectProperties parentProps( chain.components[ (size_t) parentIndex ].component.properties );
+                const CORE::CString parentMesh = IsStaticMeshComponent( chain.components[ (size_t) parentIndex ].component.className ) ? parentProps.GetString( "StaticMesh" ) : CORE::CString::Empty;
+                ASSETCONVERTER::CAssetSocket::TSocketVector sockets;
+                if ( !parentMesh.IsNULLOrEmpty() && "None" != parentMesh && CUnrealSocketReader::ReadStaticMeshSockets( resolver, parentMesh, sockets ) )
+                    for ( size_t s=0; s<sockets.size() && !socketPlaced; ++s )
+                        if ( sockets[ s ].name == component.attachSocket )
+                        {
+                            socket = sockets[ s ];
+                            socketPlaced = true;
+                        }
+            }
+            if ( socketPlaced )
+            {
+                Float64 socketTranslation[ 3 ], socketScale[ 3 ], socketRotation[ 4 ];
+                for ( UInt32 a=0; a<3; ++a )
+                {
+                    socketTranslation[ a ] = socket.translation[ a ];
+                    socketScale[ a ] = socket.scale[ a ];
+                }
+                for ( UInt32 a=0; a<4; ++a )
+                    socketRotation[ a ] = socket.rotation[ a ];
+                // the transform of the component is relative to the socket: socket * relative
+                const Float64 scaled[ 3 ] = { socketScale[ 0 ] * translation[ 0 ], socketScale[ 1 ] * translation[ 1 ], socketScale[ 2 ] * translation[ 2 ] };
+                Float64 rotated[ 3 ];
+                RotateVectorByQuat( socketRotation, scaled, rotated );
+                Float64 placedRotation[ 4 ];
+                CUnrealTransformMath::QuatMultiply( socketRotation, rotation, placedRotation );
+                for ( UInt32 a=0; a<3; ++a )
+                {
+                    translation[ a ] = socketTranslation[ a ] + rotated[ a ];
+                    scale[ a ] *= socketScale[ a ];
+                }
+                for ( UInt32 a=0; a<4; ++a )
+                    rotation[ a ] = placedRotation[ a ];
+                ++socketAttachments;
+            }
+        }
         CUnrealTransformMath::SetNodeTransform( scene.nodes[ node ], translation, rotation, scale );
 
         CORE::CDataNode& extras = scene.nodes[ node ].extras;
@@ -1015,6 +1087,8 @@ CUnrealBlueprintConverter::AddToScene( const CUnrealBlueprint& blueprint, const 
         CopyChildren( chain.defaults, *scene.nodes[ root ].extras.FindOrAddChild( "defaults" ) );
 
     scene.prefabs.push_back( prefab );
+    if ( socketAttachments > 0 )
+        report.AddInfo( SourceName, blueprint.name, CORE::UInt32ToString( socketAttachments ) + " components attach to a socket of the static mesh of their parent component and are placed at the socket" );
     report.AddInfo( SourceName, blueprint.name, "Blueprint with " + CORE::UInt64ToString( chain.components.size() ) + " components: " + CORE::UInt32ToString( meshes ) + " meshes, " + CORE::UInt32ToString( lights ) + " lights, " + CORE::UInt32ToString( colliders ) + " colliders" + ( instancedComponents > 0 ? ", " + CORE::UInt32ToString( instancedComponents ) + " instanced mesh components" : CORE::CString::Empty ) );
     return true;
 }

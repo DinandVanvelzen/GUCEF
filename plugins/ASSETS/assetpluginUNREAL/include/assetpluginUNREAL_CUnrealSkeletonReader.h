@@ -56,10 +56,26 @@ namespace UNREAL {
  *  (the same layout as in a skeletal mesh) follow. The skeleton asset is the shared skeleton of the meshes and animations
  *  that use it; the reference skeleton of a skeletal mesh stays authoritative for the skinning of that mesh. The sockets
  *  and the number of virtual bones declared in the properties are counted, they are not read further at this step.
+ *
+ *  Two things of the skeleton are kept for the rig facts of the scene: the translation retargeting mode of every bone (the
+ *  BoneTree property: Animation, Skeleton, AnimationScaled, AnimationRelative, OrientAndScale; Animation is the default) and
+ *  the retarget sources (AnimRetargetSources, the native map after the reference skeleton: per source its name and a local
+ *  reference pose with a transform per bone, in editor packages followed by the reference mesh). A source that cannot be read
+ *  is left out with a note; the skeleton itself still reads.
  */
 class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealSkeletonReader
 {
     public:
+
+    /** A retarget source: the reference pose of the skeleton that a mesh gave, the local transforms per bone in file order */
+    class SRetargetSource
+    {
+        public:
+
+        CORE::CString name;
+        GUCEF::vector< Float64 > pose;      /**< ten numbers per bone: rotation x y z w, translation x y z, scale x y z */
+    };
+    typedef GUCEF::vector< SRetargetSource > TRetargetSourceVector;
 
     CUnrealSkeletonReader( void );
 
@@ -71,6 +87,14 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealSkeletonReader
 
     UInt32 GetVirtualBoneCount( void ) const;
 
+    /** The translation retargeting mode per bone of the reference skeleton as the token of the rig facts ("skeleton", "animationScaled", ...); empty for the default (animation) */
+    const CORE::CString::StringVector& GetTranslationModes( void ) const;
+
+    const TRetargetSourceVector& GetRetargetSources( void ) const;
+
+    /** Remarks on what was left out */
+    const CORE::CString::StringVector& GetNotes( void ) const;
+
     private:
 
     CUnrealSkeletonReader( const CUnrealSkeletonReader& src );            /**< not implemented */
@@ -79,6 +103,9 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealSkeletonReader
     CORE::CString m_error;
     UInt32 m_socketCount;
     UInt32 m_virtualBoneCount;
+    CORE::CString::StringVector m_translationModes;
+    TRetargetSourceVector m_retargetSources;
+    CORE::CString::StringVector m_notes;
 };
 
 /*-------------------------------------------------------------------------*/

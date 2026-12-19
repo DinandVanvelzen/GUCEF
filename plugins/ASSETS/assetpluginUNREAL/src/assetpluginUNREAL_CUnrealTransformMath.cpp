@@ -27,6 +27,8 @@
 #define GUCEF_MATH_QUATERNIONS_H
 #endif /* GUCEF_MATH_QUATERNIONS_H ? */
 
+#include <string.h>
+
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALTRANSFORMMATH_H
 #include "assetpluginUNREAL_CUnrealTransformMath.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALTRANSFORMMATH_H
@@ -119,6 +121,99 @@ CUnrealTransformMath::ReadRotatorAsQuat( const CUnrealObjectProperties& properti
     }
     RotatorToQuat( properties.GetComponent( path, "pitch", 0.0 ), properties.GetComponent( path, "yaw", 0.0 ), properties.GetComponent( path, "roll", 0.0 ), quat );
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealTransformMath::ReadQuat( const CUnrealObjectProperties& properties, const CORE::CString& path, Float64 quat[ 4 ] )
+{GUCEF_TRACE;
+
+    quat[ 0 ] = 0.0; quat[ 1 ] = 0.0; quat[ 2 ] = 0.0; quat[ 3 ] = 1.0;
+    if ( GUCEF_NULL == properties.Find( path ) )
+        return false;
+    quat[ 0 ] = properties.GetComponent( path, "x", 0.0 );
+    quat[ 1 ] = properties.GetComponent( path, "y", 0.0 );
+    quat[ 2 ] = properties.GetComponent( path, "z", 0.0 );
+    quat[ 3 ] = properties.GetComponent( path, "w", 1.0 );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealTransformMath::ReadTransformList( const CUnrealObjectProperties& properties, const CORE::CString& path, GUCEF::vector< Float64 >& values )
+{GUCEF_TRACE;
+
+    values.clear();
+    const CORE::CDataNode* array = properties.Find( path );
+    if ( GUCEF_NULL == array )
+        return true;
+    if ( !array->GetAttributeValue( "packed" ).AsBool( false, true ) )
+    {
+        const UInt32 count = array->GetNrOfDirectChildNodes();
+        values.reserve( (size_t) count * 10 );
+        for ( UInt32 i=0; i<count; ++i )
+        {
+            Float64 translation[ 3 ], quat[ 4 ], scale[ 3 ];
+            ReadTransform( properties, path + "/" + CORE::UInt32ToString( i ), translation, quat, scale );
+            values.insert( values.end(), translation, translation + 3 );
+            values.insert( values.end(), quat, quat + 4 );
+            values.insert( values.end(), scale, scale + 3 );
+        }
+        return true;
+    }
+
+    const UInt32 count = array->GetAttributeValue( "count" ).AsUInt32( 0, true );
+    const UInt32 elementBytes = array->GetAttributeValue( "elementBytes" ).AsUInt32( 0, true );
+    const CORE::CVariant& block = array->GetValue();
+    const UInt8* data = static_cast< const UInt8* >( block.AsVoidPtr() );
+    const UInt32 size = block.ByteSize( false );
+    if ( 0 == count )
+        return true;
+    if ( GUCEF_NULL == data || ( 40 != elementBytes && 80 != elementBytes ) || (UInt64) count * elementBytes > size )
+        return false;
+    const UInt32 memberBytes = elementBytes / 10;
+    values.reserve( (size_t) count * 10 );
+    for ( UInt32 i=0; i<count; ++i )
+    {
+        // rotation (x, y, z, w), translation, scale in the file
+        Float64 member[ 10 ];
+        for ( UInt32 m=0; m<10; ++m )
+        {
+            const UInt8* at = data + (size_t) i * elementBytes + (size_t) m * memberBytes;
+            if ( 4 == memberBytes )
+            {
+                Float32 v = 0.0f;
+                memcpy( &v, at, 4 );
+                member[ m ] = v;
+            }
+            else
+            {
+                Float64 v = 0.0;
+                memcpy( &v, at, 8 );
+                member[ m ] = v;
+            }
+        }
+        values.insert( values.end(), member + 4, member + 7 );
+        values.insert( values.end(), member, member + 4 );
+        values.insert( values.end(), member + 7, member + 10 );
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealTransformMath::ReadTransform( const CUnrealObjectProperties& properties, const CORE::CString& path, Float64 translation[ 3 ], Float64 quat[ 4 ], Float64 scale[ 3 ] )
+{GUCEF_TRACE;
+
+    static const Float64 unitScale[ 3 ] = { 1.0, 1.0, 1.0 };
+    const bool present = GUCEF_NULL != properties.Find( path );
+    ReadVector( properties, path + ( GUCEF_NULL != properties.Find( path + "/Translation" ) ? "/Translation" : "/translation" ), translation, GUCEF_NULL );
+    ReadQuat( properties, path + ( GUCEF_NULL != properties.Find( path + "/Rotation" ) ? "/Rotation" : "/rotation" ), quat );
+    ReadVector( properties, path + ( GUCEF_NULL != properties.Find( path + "/Scale3D" ) ? "/Scale3D" : "/scale3D" ), scale, unitScale );
+    return present;
 }
 
 /*-------------------------------------------------------------------------//

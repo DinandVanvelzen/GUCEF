@@ -97,6 +97,24 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealSocketReader
      */
     static UInt32 AddToScene( CUnrealPackage& meshPackage, UInt32 meshExport, const CUnrealPackageIndex& skeletonAsset, const CUnrealObjectPathResolver& resolver, UInt32 rootNode, ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report );
 
+    /**
+     *  Puts the sockets of a static mesh (the property Sockets of the StaticMesh export, StaticMeshSocket objects) on the scene:
+     *  the node of every socket is 'meshNode', the root node of the mesh; the bone of a socket does not exist for a static mesh and is
+     *  not read. The sockets hang on no joint, so the conversion writes them as sockets on the origin of the model.
+     *  @return the number of sockets that were added to the scene
+     */
+    static UInt32 AddStaticMeshSockets( CUnrealPackage& package, UInt32 meshExport, UInt32 meshNode, ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report );
+
+    /**
+     *  The sockets of the StaticMesh that an object path names (the first static mesh of its package when the path names none that is
+     *  there): the name, location (cm), rotation and scale of each, as the mesh holds them. False when the mesh is not in the pack or
+     *  holds no static mesh.
+     */
+    static bool ReadStaticMeshSockets( const CUnrealObjectPathResolver& resolver, const CORE::CString& meshObjectPath, ASSETCONVERTER::CAssetSocket::TSocketVector& sockets );
+
+    /** The socket of this name that hangs on a node of the subtree of 'belowNode' (the sockets of a skeletal mesh that were put on the scene); NULL for none */
+    static const ASSETCONVERTER::CAssetSocket* FindSceneSocket( const ASSETCONVERTER::CAssetScene& scene, UInt32 belowNode, const CORE::CString& socketName );
+
     private:
     CUnrealSocketReader( void );            /**< only static members */
 };

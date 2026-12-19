@@ -110,6 +110,16 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALSKELETONREADER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALSKELETONREADER_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALSKELETONRIGFACTS_H
+#include "assetpluginUNREAL_CUnrealSkeletonRigFacts.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALSKELETONRIGFACTS_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALSKELETONRIGFACTS_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALLODSETTINGSCONVERTER_H
+#include "assetpluginUNREAL_CUnrealLodSettingsConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALLODSETTINGSCONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALLODSETTINGSCONVERTER_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALOBJECTPATHRESOLVER_H
 #include "assetpluginUNREAL_CUnrealObjectPathResolver.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALOBJECTPATHRESOLVER_H
@@ -135,6 +145,16 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALMETAHUMANCHARACTER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALMETAHUMANCHARACTER_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALGROOMCONVERTER_H
+#include "assetpluginUNREAL_CUnrealGroomConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALGROOMCONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALGROOMCONVERTER_H ? */
+
+#ifndef ASSETCONVERTERLIB_CHAIRROOTBINDER_H
+#include "AssetConverterLib_CHairRootBinder.h"
+#define ASSETCONVERTERLIB_CHAIRROOTBINDER_H
+#endif /* ASSETCONVERTERLIB_CHAIRROOTBINDER_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALMETAHUMANTEXTURES_H
 #include "assetpluginUNREAL_CUnrealMetaHumanTextures.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALMETAHUMANTEXTURES_H
@@ -144,6 +164,16 @@
 #include "assetpluginUNREAL_CUnrealWardrobeItem.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALWARDROBEITEM_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALWARDROBEITEM_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALOUTFITCONVERTER_H
+#include "assetpluginUNREAL_CUnrealOutfitConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALOUTFITCONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALOUTFITCONVERTER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALOUTFITSELECTION_H
+#include "assetpluginUNREAL_CUnrealOutfitSelection.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALOUTFITSELECTION_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALOUTFITSELECTION_H ? */
 
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALHIDDENFACEMAP_H
 #include "assetpluginUNREAL_CUnrealHiddenFaceMap.h"
@@ -250,6 +280,56 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALBLUEPRINTCONVERTER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALBLUEPRINTCONVERTER_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALBLUEPRINTDATACONVERTER_H
+#include "assetpluginUNREAL_CUnrealBlueprintDataConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALBLUEPRINTDATACONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALBLUEPRINTDATACONVERTER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALINPUTCONVERTER_H
+#include "assetpluginUNREAL_CUnrealInputConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALINPUTCONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALINPUTCONVERTER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALBEHAVIORCONVERTER_H
+#include "assetpluginUNREAL_CUnrealBehaviorConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALBEHAVIORCONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALBEHAVIORCONVERTER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALGRAPHREPORTER_H
+#include "assetpluginUNREAL_CUnrealGraphReporter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALGRAPHREPORTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALGRAPHREPORTER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALPHYSICALMATERIALCONVERTER_H
+#include "assetpluginUNREAL_CUnrealPhysicalMaterialConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALPHYSICALMATERIALCONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALPHYSICALMATERIALCONVERTER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALCURVECONVERTER_H
+#include "assetpluginUNREAL_CUnrealCurveConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALCURVECONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALCURVECONVERTER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALPARAMETERCOLLECTIONCONVERTER_H
+#include "assetpluginUNREAL_CUnrealParameterCollectionConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALPARAMETERCOLLECTIONCONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALPARAMETERCOLLECTIONCONVERTER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALSOUNDCONCURRENCYCONVERTER_H
+#include "assetpluginUNREAL_CUnrealSoundConcurrencyConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALSOUNDCONCURRENCYCONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALSOUNDCONCURRENCYCONVERTER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALUSERTYPEREADER_H
+#include "assetpluginUNREAL_CUnrealUserTypeReader.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALUSERTYPEREADER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALUSERTYPEREADER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALDATAEXPORTER_H
+#include "assetpluginUNREAL_CUnrealDataExporter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALDATAEXPORTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALDATAEXPORTER_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALFOLIAGECONVERTER_H
 #include "assetpluginUNREAL_CUnrealFoliageConverter.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALFOLIAGECONVERTER_H
@@ -351,7 +431,14 @@ CUnrealImporter::GetVersion( void ) const
     //    skeletal meshes with imported mesh infos; packages that hold nothing to convert are skipped with the reason
     // 7: sound waves and sound cues as audio effects with their lossless audio, the PlayAudio of Niagara emitters as sound emitters
     // 8: MetaSound sources as audio effects, their limiters as limiter nodes
-    return 8;
+    // 9: data objects: user defined enumerations and structures, instances of Blueprint classes, the variables and defaults of Blueprints
+    // 10: input actions and input mapping contexts as input binding data objects
+    // 11: physical materials as data objects and as the materials of colliders and terrain layers
+    // 12: every SoundConcurrency of a sound as a concurrency group of its effect (per owner for bLimitToOwner), sound concurrency assets as data objects
+    // 13: behavior trees, blackboards and environment queries as data objects of the documents of gucefBEHAVETREE
+    // 14: the graph logic of Blueprints, widget Blueprints and animation Blueprints as graphReport data objects
+    // 15: the world position offset of materials as a material graph (extension GUCEF_material_graph)
+    return 15;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -428,6 +515,19 @@ struct SPendingMesh
     CUnrealSkeletalMesh mesh;
     CORE::CString packageFile;      /**< the VFS path of the package */
     CORE::CString packageName;      /**< the package name, for example /Game/EditableCharacters/Name/Name/Meshes/SKM_Name_CombinedBody */
+    CORE::CString outfitClass;      /**< ChaosOutfitAsset or ChaosClothAsset for a garment made from a cloth collection, empty for a skeletal mesh */
+    CORE::CString outfitDataflow;   /**< the package of the Dataflow graph of the outfit, empty for none or an embedded one */
+    CORE::CString::StringVector outfitSources;  /**< the skeletal mesh packages the package of the outfit imports (an embedded Dataflow graph) */
+    bool excluded;                  /**< left out of the assembly with the reason already reported */
+    const CUnrealChaosClothReader* cloth;   /**< the outfit of a piece with a simulation mesh, for its cloth once the garment is assembled; owned */
+    UInt32 clothPiece;              /**< the piece of 'cloth' the garment is made from */
+
+    SPendingMesh( void ) : mesh(), packageFile(), packageName(), outfitClass(), outfitDataflow(), outfitSources(), excluded( false ), cloth( GUCEF_NULL ), clothPiece( 0 ) {}
+    ~SPendingMesh() { delete cloth; }
+
+    private:
+    SPendingMesh( const SPendingMesh& );
+    SPendingMesh& operator=( const SPendingMesh& );
 };
 
 /** What one import of a package or an archive of packages collects */
@@ -455,9 +555,14 @@ struct SImportState
     UInt32 textureCount;
     UInt32 soundCount;                  /**< the audio effects of sounds (SoundWave, SoundCue) of the package */
     GUCEF::vector< CUnrealWardrobeItem > wardrobeItems;     /**< the wardrobe items of the archive, for the hidden face maps of their outfits */
+    GUCEF::map< CORE::CString, CORE::CString::StringVector > dataflowSources;   /**< per Dataflow package the skeletal mesh packages it imports */
+    GUCEF::vector< CUnrealGroomReader* > grooms;               /**< the grooms of the archive, bound when the character is assembled */
+    CORE::CString::StringVector groomPackages;                  /**< the package of each groom */
+    GUCEF::vector< CUnrealGroomBinding > groomBindings;         /**< the groom binding assets of the archive */
+    CORE::CString::StringVector groomBindingPackages;           /**< the package of each groom binding */
 
     SImportState( void ) : scene( GUCEF_NULL ), report( GUCEF_NULL ), resolver( GUCEF_NULL ), meshCount( 0 ), sceneFactsSet( false ), assemble( false ), character( GUCEF_NULL ), haveCharacter( false ), socketCount( 0 ), virtualBoneCount( 0 ), provider( GUCEF_NULL ), textureCount( 0 ), soundCount( 0 ), wardrobeItems() {}
-    ~SImportState() { for ( size_t i=0; i<pending.size(); ++i ) delete pending[ i ]; delete character; }
+    ~SImportState() { for ( size_t i=0; i<pending.size(); ++i ) delete pending[ i ]; delete character; for ( size_t g=0; g<grooms.size(); ++g ) delete grooms[ g ]; }
 };
 
 /*-------------------------------------------------------------------------*/
@@ -604,7 +709,122 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
             {
                 ++state.meshCount;
                 CUnrealSocketReader::AddToScene( package, (UInt32) i, mesh.skeletonAsset, *state.resolver, rootNode, scene, report );
+                CUnrealSkeletonRigFacts::AddOfMesh( package, (UInt32) i, mesh.skeletonAsset, *state.resolver, scene, report );
+                CUnrealLodSettingsConverter::AddToScene( package, (UInt32) i, mesh.lodSettingsAsset, mesh.skeleton, *state.resolver, rootNode, scene, report );
                 CUnrealCollisionConverter::AddPhysicsAssetColliders( package, (UInt32) i, *state.resolver, rootNode, scene, report );
+            }
+            continue;
+        }
+        if ( "ChaosOutfitAsset" == className || "ChaosClothAsset" == className )
+        {
+            // the cloth collections of the outfit become garments, one per piece
+            CUnrealChaosClothReader outfit;
+            CORE::CString error;
+            const bool read = "ChaosOutfitAsset" == className ? outfit.ReadOutfitAsset( package, (UInt32) i, error ) : outfit.ReadClothAsset( package, (UInt32) i, error );
+            if ( !read )
+            {
+                report.AddError( "unreal", exports[ i ].objectName, error );
+                continue;
+            }
+            for ( size_t n=0; n<outfit.GetNotes().size(); ++n )
+                report.AddInfo( "unreal", exports[ i ].objectName, outfit.GetNotes()[ n ] );
+            CORE::CString::StringVector sources;
+            CUnrealChaosClothReader::ReadDataflowSources( package, sources );
+            for ( UInt32 p=0; p<(UInt32) outfit.GetPieces().size(); ++p )
+            {
+                SPendingMesh* item = new SPendingMesh;
+                CORE::CString::StringVector notes;
+                if ( !CUnrealOutfitConverter::ToGarment( outfit, p, item->mesh, notes, error ) )
+                {
+                    report.AddError( "unreal", exports[ i ].objectName, error );
+                    delete item;
+                    continue;
+                }
+                const CUnrealChaosClothReader::TCollectionVector& lods = outfit.GetPieces()[ p ].GetLods();
+                UInt32 simVertices = 0;
+                for ( size_t l=0; l<lods.size(); ++l )
+                    simVertices += CUnrealOutfitConverter::GetSimVertexCount( lods[ l ] );
+                for ( size_t n=0; n<notes.size(); ++n )
+                    report.AddInfo( "unreal", item->mesh.name, notes[ n ] );
+                if ( 0 == simVertices )
+                    report.AddInfo( "unreal", item->mesh.name, exports[ i ].objectName + ": render-only outfit (no simulation mesh), skinned with all its influences" );
+                if ( state.assemble )
+                {
+                    item->packageFile = vfsPath;
+                    item->packageName = summary.packageName;
+                    item->outfitClass = className;
+                    item->outfitDataflow = outfit.GetDataflowPackage();
+                    item->outfitSources = sources;
+                    if ( simVertices > 0 )
+                    {
+                        item->cloth = new CUnrealChaosClothReader( outfit );
+                        item->clothPiece = p;
+                    }
+                    state.pending.push_back( item );
+                    continue;
+                }
+                GUCEF::vector< Int32 > slotMaterials( item->mesh.materialSlots.size(), -1 );
+                CUnrealMaterialImporter::AddMaterialsOfMesh( package, item->mesh, *state.resolver, scene, report, slotMaterials );
+                UInt32 rootNode = 0;
+                const UInt32 meshFirst = (UInt32) scene.meshes.size();
+                if ( CUnrealSkeletalMeshConverter::AddToScene( item->mesh, slotMaterials, scene, report, rootNode ) )
+                {
+                    ++state.meshCount;
+                    // the simulation mesh of each LOD: a cloth on the garment's own skeleton, colliding with the physics asset the LOD names
+                    for ( UInt32 l=0; l<(UInt32) lods.size(); ++l )
+                    {
+                        if ( 0 == CUnrealOutfitConverter::GetSimVertexCount( lods[ l ] ) )
+                            continue;
+                        GUCEF::vector< UInt32 > colliderNodes;
+                        CUnrealCollisionConverter::AddPhysicsAssetCollidersOfPath( CUnrealOutfitConverter::GetPhysicsAssetPath( lods[ l ] ), item->mesh.name, *state.resolver, rootNode, scene, report, colliderNodes );
+                        Int32 clothIndex = -1;
+                        CUnrealOutfitConverter::AddCloth( outfit, p, l, meshFirst + l, (UInt32) scene.skins.size() - 1, colliderNodes, GUCEF_NULL, scene, report, clothIndex );
+                    }
+                }
+                delete item;
+            }
+            continue;
+        }
+        if ( "Dataflow" == className )
+        {
+            // a Dataflow graph is the recipe of cloth and outfit assets; its results are baked into them
+            CORE::CString::StringVector sources;
+            CUnrealChaosClothReader::ReadDataflowSources( package, sources );
+            CORE::CString::StringSet nodeKinds;
+            UInt32 nodeCount = 0;
+            for ( size_t n=0; n<exports.size(); ++n )
+            {
+                if ( "DataflowEdNode" != package.GetClassName( exports[ n ] ) )
+                    continue;
+                ++nodeCount;
+                CORE::CString kind = exports[ n ].objectName;
+                const Int32 underscore = kind.HasChar( '_', false );
+                bool numbered = underscore > 0 && (UInt32) underscore + 1 < kind.Length();
+                for ( UInt32 c=(UInt32) underscore + 1; numbered && c<kind.Length(); ++c )
+                    numbered = kind[ c ] >= '0' && kind[ c ] <= '9';
+                if ( numbered )
+                    kind = kind.SubstrToIndex( (UInt32) underscore, true );
+                nodeKinds.insert( kind );
+            }
+            CORE::CString kindList;
+            for ( CORE::CString::StringSet::const_iterator k=nodeKinds.begin(); k!=nodeKinds.end(); ++k )
+                kindList += ( kindList.IsNULLOrEmpty() ? "" : ", " ) + (*k);
+            report.AddInfo( "unreal", exports[ i ].objectName, "Dataflow graph " + exports[ i ].objectName + ": " + CORE::UInt32ToString( nodeCount ) + " nodes (" + kindList +
+                            "), " + CORE::UInt64ToString( sources.size() ) + " skeletal meshes imported; its results are baked into the cloth and outfit assets that use it" );
+            if ( state.assemble )
+                state.dataflowSources[ summary.packageName ] = sources;
+            else
+            {
+                // a graph on its own converts as the recipe it is: its facts in the extras of the scene
+                CORE::CDataNode* graph = scene.extras.FindOrAddChild( "dataflowGraphs", GUCEF_DATATYPE_ARRAY )->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+                graph->SetAttribute( "name", exports[ i ].objectName );
+                graph->SetAttribute( "package", summary.packageName );
+                graph->SetAttribute( "nodes", nodeCount );
+                graph->SetAttribute( "nodeKinds", kindList );
+                CORE::CDataNode* imported = graph->AddChild( "skeletalMeshes", GUCEF_DATATYPE_ARRAY );
+                for ( size_t m=0; m<sources.size(); ++m )
+                    imported->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_STRING )->SetValue( CORE::CVariant( sources[ m ] ) );
+                report.AddInfo( "unreal", exports[ i ].objectName, "Converted as a recipe: the graph is kept in the extras of the scene (dataflowGraphs); the cloth and outfit assets carry its results" );
             }
             continue;
         }
@@ -622,6 +842,58 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
                 CORE::UInt32ToString( state.character->payloadsAssigned ) + " assigned to textures, " + CORE::UInt64ToString( state.character->wardrobeItems.size() ) + " wardrobe items" );
             const CORE::CString characterName = state.character->nameOverride.IsNULLOrEmpty() ? state.character->name : state.character->nameOverride;
             CUnrealMetaHumanTextures::AddToScene( package, *state.character, state.intermediateFolder, state.assetName, characterName, scene, report, state.textureIndices, state.provider );
+            continue;
+        }
+        if ( "GroomAsset" == className )
+        {
+            // the strands of the hair description; in an archive bound to the character when it is assembled
+            CUnrealGroomReader* groom = new CUnrealGroomReader;
+            CORE::CString error;
+            if ( !groom->Read( package, (UInt32) i, state.provider, &report, error ) )
+            {
+                if ( groom->IsProviderMissing() )
+                    report.AddSkipped( "unreal", exports[ i ].objectName, "Class GroomAsset: " + CUnrealCapabilities::GetNeedsOodleText() + ": " + error );
+                else
+                    report.AddError( "unreal", exports[ i ].objectName, error );
+                delete groom;
+                continue;
+            }
+            if ( !groom->GetIgnoredAttributes().empty() )
+            {
+                CORE::CString list;
+                for ( size_t a=0; a<groom->GetIgnoredAttributes().size(); ++a )
+                    list += ( 0 == a ? "" : ", " ) + groom->GetIgnoredAttributes()[ a ];
+                report.AddInfo( "unreal", exports[ i ].objectName, "Hair description attributes that are not converted: " + list );
+            }
+            if ( state.assemble )
+            {
+                state.grooms.push_back( groom );
+                state.groomPackages.push_back( summary.packageName );
+                continue;
+            }
+            Int32 groomIndex = -1;
+            if ( CUnrealGroomConverter::AddGroom( *groom, GUCEF_NULL, -1, -1, -1, -1, GUCEF_NULL, scene, report, groomIndex ) && 0 == state.meshCount )
+                scene.coordinateSystem = CUnrealStaticMeshConverter::GetCoordinateSystem();
+            delete groom;
+            continue;
+        }
+        if ( "GroomBindingAsset" == className )
+        {
+            CUnrealGroomBinding binding;
+            CORE::CString error;
+            if ( !binding.Read( package, (UInt32) i, error ) )
+            {
+                report.AddError( "unreal", exports[ i ].objectName, error );
+                continue;
+            }
+            if ( state.assemble )
+            {
+                state.groomBindings.push_back( binding );
+                state.groomBindingPackages.push_back( summary.packageName );
+                continue;
+            }
+            report.AddSkipped( "unreal", exports[ i ].objectName, "Class GroomBindingAsset: the binding of " + binding.GetGroom() + " to " + binding.GetTargetSkeletalMesh() +
+                               " is computed when the groom is converted with the character that wears it" );
             continue;
         }
         if ( "MetaHumanWardrobeItem" == className && state.assemble )
@@ -689,7 +961,8 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
             if ( CUnrealStaticMeshConverter::AddToScene( mesh, slotMaterials, scene, report, rootNode ) )
             {
                 ++state.meshCount;
-                CUnrealCollisionConverter::AddStaticMeshColliders( package, (UInt32) i, rootNode, scene, report );
+                CUnrealCollisionConverter::AddStaticMeshColliders( package, (UInt32) i, rootNode, *state.resolver, scene, report );
+                CUnrealSocketReader::AddStaticMeshSockets( package, (UInt32) i, rootNode, scene, report );
             }
             continue;
         }
@@ -815,6 +1088,117 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
             UInt32 rootNode = 0;
             if ( CUnrealBlueprintConverter::AddToScene( blueprint, *state.resolver, state.provider, scene, report, rootNode ) && 0 == state.meshCount )
                 scene.coordinateSystem = CUnrealStaticMeshConverter::GetCoordinateSystem();
+            CUnrealBlueprintDataConverter::AddToScene( package, (UInt32) i, blueprint, *state.resolver, vfsPath, scene, report );
+            CUnrealGraphReporter::AddToScene( package, (UInt32) i, *state.resolver, vfsPath, scene, report );
+            continue;
+        }
+        if ( ( "InputAction" == className || "InputMappingContext" == className ) && !state.assemble )
+        {
+            CUnrealInputConverter::AddToScene( package, (UInt32) i, className, *state.resolver, vfsPath, scene, report );
+            continue;
+        }
+        if ( ( "BehaviorTree" == className || "BlackboardData" == className || "EnvQuery" == className ) && !state.assemble )
+        {
+            CUnrealBehaviorConverter::AddToScene( package, (UInt32) i, className, *state.resolver, vfsPath, scene, report );
+            continue;
+        }
+        if ( !state.assemble && CUnrealBehaviorConverter::IsPartOfAiAsset( package, (UInt32) i ) )
+            continue;       // the nodes, key types, options, generators and tests are part of the asset that holds them
+        if ( "PhysicalMaterial" == className && !state.assemble )
+        {
+            CUnrealPhysicalMaterialConverter::AddToScene( package, (UInt32) i, vfsPath, scene, report );
+            continue;
+        }
+        if ( "MaterialParameterCollection" == className && !state.assemble )
+        {
+            CUnrealParameterCollectionConverter::AddToScene( package, (UInt32) i, scene, report );
+            continue;
+        }
+        if ( CUnrealCurveConverter::IsCurveClass( className ) && !state.assemble )
+        {
+            Int32 curveIndex = -1;
+            CUnrealCurveConverter::AddToScene( package, (UInt32) i, scene, report, curveIndex );
+            continue;
+        }
+        if ( "CurveLinearColorAtlas" == className && !state.assemble )
+        {
+            // the texture of the rows, then the curves of the rows as data
+            Int32 textureIndex = -1;
+            if ( CUnrealTextureConverter::AddToScene( package, (Int32) i, state.provider, state.textureFolder, scene, report, textureIndex, true ) )
+            {
+                ++state.textureCount;
+                report.AddWarning( "unreal", exports[ i ].objectName, "Curve atlas: the half-float (RGBA16F) texture is written with 8 bits per channel: values above 1 are clipped and the precision is 8 bit (the half-float texture output is not built)" );
+            }
+            CUnrealCurveConverter::AddAtlasCurves( package, (UInt32) i, *state.resolver, scene, report );
+            continue;
+        }
+        if ( ( "SubsurfaceProfile" == className || "TextureLightProfile" == className ) && !state.assemble )
+        {
+            // not converted until the engine rules are read: the defaults of FSubsurfaceProfileStruct and the Burley parameter conversion;
+            // the angles of the IES texture texels and the brightness to candela of the light profile
+            report.AddSkipped( "unreal", exports[ i ].objectName, "Class " + className + ": " + CORE::CString( "SubsurfaceProfile" == className ?
+                               "the defaults of the profile fields that are not stored and the conversion of the Burley parameters of the engine are not verified" :
+                               "the mapping of the texels of the IES texture to angles and the brightness to candela of the engine are not verified" ) +
+                               ": the asset is not converted" );
+            continue;
+        }
+        if ( "SoundConcurrency" == className && !state.assemble )
+        {
+            CUnrealSoundConcurrencyConverter::AddToScene( package, (UInt32) i, vfsPath, scene, report );
+            continue;
+        }
+        if ( "UserDefinedEnum" == className && !state.assemble )
+        {
+            ASSETCONVERTER::CAssetDataObject object;
+            CUnrealDataExporter exporter( package, *state.resolver );
+            CUnrealUserTypeReader reader( package, exporter );
+            if ( !reader.ReadEnum( (UInt32) i, object ) )
+            {
+                report.AddError( "unreal", exports[ i ].objectName, reader.GetError() );
+                continue;
+            }
+            for ( size_t n=0; n<reader.GetNotes().size(); ++n )
+                report.AddInfo( "unreal", exports[ i ].objectName, reader.GetNotes()[ n ] );
+            object.sourcePath = vfsPath;
+            report.AddInfo( "unreal", exports[ i ].objectName, "Enumeration with " + CORE::UInt32ToString( object.payload.FindChild( "entries" )->GetNrOfDirectChildNodes() ) + " entries" );
+            scene.dataObjects.push_back( object );
+            continue;
+        }
+        if ( "UserDefinedStruct" == className && !state.assemble )
+        {
+            ASSETCONVERTER::CAssetDataObject object;
+            CUnrealDataExporter exporter( package, *state.resolver );
+            CUnrealUserTypeReader reader( package, exporter );
+            if ( !reader.ReadStruct( (UInt32) i, object ) )
+            {
+                report.AddError( "unreal", exports[ i ].objectName, reader.GetError() );
+                continue;
+            }
+            for ( size_t n=0; n<reader.GetNotes().size(); ++n )
+                report.AddInfo( "unreal", exports[ i ].objectName, reader.GetNotes()[ n ] );
+            for ( size_t n=0; n<exporter.GetNotes().size(); ++n )
+                report.AddInfo( "unreal", exports[ i ].objectName, exporter.GetNotes()[ n ] );
+            object.sourcePath = vfsPath;
+            object.references = exporter.GetReferences();
+            report.AddInfo( "unreal", exports[ i ].objectName, "Structure with " + CORE::UInt32ToString( object.payload.FindChild( "fields" )->GetNrOfDirectChildNodes() ) + " members" );
+            scene.dataObjects.push_back( object );
+            continue;
+        }
+        if ( !state.assemble && IsGeneratedClassName( className ) && !exports[ i ].objectName.StartsWith( "Default__" ) )
+        {
+            // an instance of a Blueprint class that is no class default object: a data asset
+            ASSETCONVERTER::CAssetDataObject object;
+            CUnrealDataExporter exporter( package, *state.resolver );
+            if ( !exporter.ExportObject( (UInt32) i, object ) && object.name.IsNULLOrEmpty() )
+            {
+                report.AddError( "unreal", exports[ i ].objectName, exporter.GetNotes().empty() ? CORE::CString( "the properties cannot be read" ) : exporter.GetNotes().back() );
+                continue;
+            }
+            for ( size_t n=0; n<exporter.GetNotes().size(); ++n )
+                report.AddInfo( "unreal", exports[ i ].objectName, exporter.GetNotes()[ n ] );
+            object.sourcePath = vfsPath;
+            report.AddInfo( "unreal", exports[ i ].objectName, "Data asset of the class " + className + " with " + CORE::UInt32ToString( object.payload.FindChild( "properties" )->GetNrOfDirectChildNodes() ) + " properties" );
+            scene.dataObjects.push_back( object );
             continue;
         }
         if ( ( "BlendSpace" == className || "BlendSpace1D" == className || "AimOffsetBlendSpace" == className || "AimOffsetBlendSpace1D" == className ) && !state.assemble )
@@ -862,6 +1246,7 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
                 report.AddInfo( "unreal", exports[ i ].objectName, reader.GetNotes()[ n ] );
             if ( CUnrealAnimBlueprintConverter::AddToScene( animBlueprint, package, *state.resolver, scene, report ) && 0 == state.meshCount )
                 scene.coordinateSystem = CUnrealSkeletalMeshConverter::GetCoordinateSystem();
+            CUnrealGraphReporter::AddToScene( package, (UInt32) i, *state.resolver, vfsPath, scene, report );
             continue;
         }
         if ( ( "IKRigDefinition" == className || "IKRetargeter" == className ) && !state.assemble )
@@ -897,9 +1282,13 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
         {
             CUnrealRigVMModelReader reader;
             CUnrealRigVMModel model;
+            reader.SetOodleProvider( state.provider );
             if ( !reader.Read( package, (UInt32) i, model ) )
             {
-                ReportKindReadFailure( state, className, exports[ i ].objectName, reader.GetError() );
+                if ( reader.GetError().HasSubstr( "holds no RigVM model" ) >= 0 )
+                    report.AddSkipped( "unreal", exports[ i ].objectName, "Class ControlRigBlueprint: the package holds no RigVM model (the editor data is not in the package)" );
+                else
+                    ReportKindReadFailure( state, className, exports[ i ].objectName, reader.GetError() );
                 continue;
             }
             for ( size_t n=0; n<reader.GetNotes().size(); ++n )
@@ -930,6 +1319,8 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
         }
         if ( !state.assemble && ( "WidgetBlueprint" == className || "EditorUtilityBlueprint" == className || "EditorUtilityWidgetBlueprint" == className || "WidgetBlueprintGeneratedClass" == className ) )
         {
+            if ( "WidgetBlueprint" == className )
+                CUnrealGraphReporter::AddToScene( package, (UInt32) i, *state.resolver, vfsPath, scene, report );
             if ( state.reportedClasses.insert( className ).second )
                 report.AddSkipped( "unreal", exports[ i ].objectName, "Class " + className + ": holds logic (graphs) only; graphs are not converted" );
             continue;
@@ -1076,6 +1467,117 @@ ReadHiddenFaceMap( const CUnrealWardrobeItem& item, SImportState& state, CUnreal
  *  outfit. Here they become a hidden face set of the scene: the triangles stay in the body, in submeshes of their own that the set
  *  hides while the outfit is worn. The outfits of the assembly are worn: their sets are active.
  */
+/** The name of the groom binding of the archive whose source or target skeletal mesh is the package, empty for none */
+static CORE::CString
+FindGroomBindingOfSource( const CORE::CString& packageName, const SImportState& state )
+{GUCEF_TRACE;
+
+    for ( size_t b=0; b<state.groomBindings.size(); ++b )
+    {
+        const CUnrealGroomBinding& binding = state.groomBindings[ b ];
+        if ( CUnrealObjectPathResolver::PackageNameOf( binding.GetSourceSkeletalMesh() ) == packageName || CUnrealObjectPathResolver::PackageNameOf( binding.GetTargetSkeletalMesh() ) == packageName )
+            return binding.GetName();
+    }
+    return CORE::CString::Empty;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The submesh of a mesh the roots of a groom lie closest to (summed distance), -1 when no submesh can carry a binding */
+static Int32
+ChooseGroomBindSubMesh( const ASSETCONVERTER::CAssetMesh& mesh, const CUnrealGroomReader& groom )
+{GUCEF_TRACE;
+
+    ASSETCONVERTER::CHairRootBinder::TFloatVector roots;
+    roots.reserve( (size_t) groom.GetStrandCount() * 3 );
+    UInt32 point = 0;
+    for ( size_t s=0; s<groom.GetStrandVertexCounts().size(); ++s )
+    {
+        roots.insert( roots.end(), groom.GetPositions().begin() + (size_t) point * 3, groom.GetPositions().begin() + (size_t) point * 3 + 3 );
+        point += (UInt32) groom.GetStrandVertexCounts()[ s ];
+    }
+    Int32 best = -1;
+    Float64 bestSum = 0.0;
+    for ( size_t m=0; m<mesh.subMeshes.size(); ++m )
+    {
+        ASSETCONVERTER::CHairRootBinder binder;
+        CORE::CString problem;
+        ASSETCONVERTER::CHairRootBinder::TUInt32Vector triangles;
+        ASSETCONVERTER::CHairRootBinder::TUInt32Vector joints;
+        ASSETCONVERTER::CHairRootBinder::TFloatVector barycentrics;
+        ASSETCONVERTER::CHairRootBinder::TFloatVector weights;
+        ASSETCONVERTER::CHairRootBinder::TFloatVector moved;
+        ASSETCONVERTER::CHairRootBinder::TFloatVector distances;
+        if ( !binder.SetTarget( mesh.subMeshes[ m ], GUCEF_NULL, problem ) || !binder.Bind( roots, 1, triangles, barycentrics, joints, weights, moved, distances, problem ) )
+            continue;
+        Float64 sum = 0.0;
+        for ( size_t d=0; d<distances.size(); ++d )
+            sum += distances[ d ];
+        if ( best < 0 || sum < bestSum )
+        {
+            best = (Int32) m;
+            bestSum = sum;
+        }
+    }
+    return best;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The grooms of the character: a groom is worn when a groom binding that a wardrobe item puts on binds it (every groom
+ *  with a binding when no wardrobe item names a binding). Its strand roots are bound to the submesh of the body LOD 0
+ *  they lie closest to, on the skin of the character.
+ */
+static void
+AddGroomsOfCharacter( const CUnrealCharacterAssembler::SResult& assembly, const CORE::CString& characterPackage, SImportState& state )
+{GUCEF_TRACE;
+
+    ASSETCONVERTER::CConversionReport& report = *state.report;
+    ASSETCONVERTER::CAssetScene& scene = *state.scene;
+    GUCEF::vector< bool > named( state.groomBindings.size(), false );
+    bool anyNamed = false;
+    for ( size_t b=0; b<state.groomBindings.size(); ++b )
+    {
+        for ( size_t w=0; w<state.wardrobeItems.size(); ++w )
+            if ( CUnrealObjectPathResolver::PackageNameOf( state.wardrobeItems[ w ].principalAsset ) == state.groomBindingPackages[ b ] )
+                named[ b ] = true;
+        anyNamed = anyNamed || named[ b ];
+    }
+    for ( size_t g=0; g<state.grooms.size(); ++g )
+    {
+        const CUnrealGroomReader& groom = *state.grooms[ g ];
+        if ( !IsContentOfCharacter( state.groomPackages[ g ], characterPackage ) )
+        {
+            report.AddSkipped( "unreal", groom.GetName(), "Not part of the character: the package " + state.groomPackages[ g ] + " is content of another character or of the engine" );
+            continue;
+        }
+        const CUnrealGroomBinding* binding = GUCEF_NULL;
+        bool bound = false;
+        for ( size_t b=0; b<state.groomBindings.size(); ++b )
+        {
+            if ( CUnrealObjectPathResolver::PackageNameOf( state.groomBindings[ b ].GetGroom() ) != state.groomPackages[ g ] )
+                continue;
+            bound = true;
+            if ( !anyNamed || named[ b ] )
+                binding = &state.groomBindings[ b ];
+        }
+        if ( bound && GUCEF_NULL == binding )
+        {
+            report.AddSkipped( "unreal", groom.GetName(), "Not put on by a wardrobe item of the character: no worn groom binding binds it" );
+            continue;
+        }
+        const Int32 bodyMesh = (Int32) assembly.bodyMeshFirst;
+        const Int32 subMesh = (size_t) bodyMesh < scene.meshes.size() ? ChooseGroomBindSubMesh( scene.meshes[ (size_t) bodyMesh ], groom ) : -1;
+        if ( subMesh < 0 )
+            report.AddWarning( "unreal", groom.GetName(), "The body has no skinned submesh the groom can be bound to: the groom is converted unbound" );
+        Int32 groomIndex = -1;
+        CUnrealGroomConverter::AddGroom( groom, binding, subMesh < 0 ? -1 : bodyMesh, subMesh, (Int32) assembly.skinIndex, (Int32) assembly.rootNode, GUCEF_NULL, scene, report, groomIndex );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
 static void
 ApplyHiddenFaceMaps( const CUnrealCharacterAssembler::SResult& assembly, const CORE::CString& characterPackage, SImportState& state )
 {GUCEF_TRACE;
@@ -1185,11 +1687,45 @@ AssembleCharacter( const CORE::CString& archiveName, SImportState& state )
     const CORE::CString characterName = GUCEF_NULL != character && !character->nameOverride.IsNULLOrEmpty() ? character->nameOverride : ( GUCEF_NULL != character ? character->name : archiveName );
     const CORE::CString characterPackage = GUCEF_NULL != character ? character->packageName : CORE::CString::Empty;
 
+    // the outfits: an outfit or cloth asset is worn when a wardrobe item puts it on (all outfit assets when no item names
+    // one); the skeletal meshes that the Dataflow graphs of the outfits import are their sources, converted through them
+    CORE::CString wornOutfits;
+    CUnrealOutfitSelection outfits;
+    {
+        GUCEF::vector< Int32 > outfitOfItem( state.pending.size(), -1 );
+        for ( size_t i=0; i<state.pending.size(); ++i )
+        {
+            const SPendingMesh& item = *state.pending[ i ];
+            if ( !item.outfitClass.IsNULLOrEmpty() && IsContentOfCharacter( item.packageName, characterPackage ) )
+                outfitOfItem[ i ] = (Int32) outfits.AddOutfit( item.packageName, item.outfitClass, item.outfitDataflow, item.outfitSources );
+        }
+        for ( size_t w=0; w<state.wardrobeItems.size(); ++w )
+            outfits.AddWardrobePrincipal( state.wardrobeItems[ w ].principalAsset );
+        for ( GUCEF::map< CORE::CString, CORE::CString::StringVector >::const_iterator graph=state.dataflowSources.begin(); graph!=state.dataflowSources.end(); ++graph )
+            outfits.AddDataflowGraph( graph->first, graph->second, IsContentOfCharacter( graph->first, characterPackage ) );
+        outfits.Select();
+        for ( size_t i=0; i<state.pending.size(); ++i )
+        {
+            SPendingMesh& item = *state.pending[ i ];
+            if ( outfitOfItem[ i ] < 0 )
+                continue;
+            if ( outfits.IsWorn( (UInt32) outfitOfItem[ i ] ) )
+                wornOutfits += ( wornOutfits.IsNULLOrEmpty() ? "" : ", " ) + item.mesh.name;
+            else
+            {
+                item.excluded = true;
+                report.AddSkipped( "unreal", item.mesh.name, "Not put on by a wardrobe item of the character: the " + item.outfitClass + " is a source of the outfit that is worn" );
+            }
+        }
+    }
+
     // the body: the best name, then the most bones and vertices, among the content of the character
     Int32 body = -1;
     for ( size_t i=0; i<state.pending.size(); ++i )
     {
         const SPendingMesh& item = *state.pending[ i ];
+        if ( !item.outfitClass.IsNULLOrEmpty() )
+            continue;
         if ( !IsContentOfCharacter( item.packageName, characterPackage ) || item.mesh.lods.empty() || item.mesh.skeleton.GetBones().empty() )
             continue;
         if ( body < 0 )
@@ -1218,10 +1754,16 @@ AssembleCharacter( const CORE::CString& archiveName, SImportState& state )
         if ( (Int32) i == body )
             continue;
         const SPendingMesh& item = *state.pending[ i ];
+        if ( item.excluded )
+            continue;
         if ( !IsContentOfCharacter( item.packageName, characterPackage ) )
             report.AddSkipped( "unreal", item.mesh.name, "Not part of the character " + characterName + ": the package " + item.packageName + " is content of another character or of the engine" );
+        else if ( item.outfitClass.IsNULLOrEmpty() && outfits.IsOutfitSource( item.packageName ) )
+            report.AddSkipped( "unreal", item.mesh.name, "Source of outfit " + wornOutfits + ", converted through the outfit asset" );
         else if ( BodyScore( item.mesh.name ) > 0 )
             report.AddSkipped( "unreal", item.mesh.name, "Not part of the character " + characterName + ": another body mesh, " + state.pending[ (size_t) body ]->mesh.name + " is the body" );
+        else if ( !FindGroomBindingOfSource( item.packageName, state ).IsNULLOrEmpty() )
+            report.AddSkipped( "unreal", item.mesh.name, "Groom binding source mesh of " + FindGroomBindingOfSource( item.packageName, state ) + ": the groom is bound to the body of the character" );
         else if ( !CUnrealCharacterAssembler::IsCompatible( state.pending[ (size_t) body ]->mesh.skeleton, item.mesh.skeleton ) )
             report.AddSkipped( "unreal", item.mesh.name, "Not skinned onto the body: its skeleton of " + CORE::UInt64ToString( item.mesh.skeleton.GetBones().size() ) + " bones does not fit the skeleton of " + state.pending[ (size_t) body ]->mesh.name );
         else if ( item.mesh.lods.empty() )
@@ -1254,6 +1796,24 @@ AssembleCharacter( const CORE::CString& archiveName, SImportState& state )
     state.meshCount = (UInt32) parts.size();
     scene.name = characterName;
 
+    // the cloths of the garments made from outfits with a simulation mesh, on the skin of the character
+    for ( size_t p=1; p<parts.size(); ++p )
+    {
+        const SPendingMesh& item = *state.pending[ parts[ p ] ];
+        if ( GUCEF_NULL == item.cloth || p - 1 >= assembly.garmentMeshFirst.size() || item.clothPiece >= item.cloth->GetPieces().size() )
+            continue;
+        const CUnrealChaosClothReader::TCollectionVector& lods = item.cloth->GetPieces()[ item.clothPiece ].GetLods();
+        for ( UInt32 l=0; l<(UInt32) lods.size(); ++l )
+        {
+            if ( 0 == CUnrealOutfitConverter::GetSimVertexCount( lods[ l ] ) )
+                continue;
+            GUCEF::vector< UInt32 > colliderNodes;
+            CUnrealCollisionConverter::AddPhysicsAssetCollidersOfPath( CUnrealOutfitConverter::GetPhysicsAssetPath( lods[ l ] ), item.mesh.name, *state.resolver, assembly.rootNode, scene, report, colliderNodes );
+            Int32 clothIndex = -1;
+            CUnrealOutfitConverter::AddCloth( *item.cloth, item.clothPiece, l, assembly.garmentMeshFirst[ p - 1 ] + l, assembly.skinIndex, colliderNodes, &assembly, scene, report, clothIndex );
+        }
+    }
+
     // the textures of the character asset on the materials, and the extras for the viewer
     CORE::CString::StringVector unassigned;
     if ( GUCEF_NULL != character )
@@ -1271,6 +1831,9 @@ AssembleCharacter( const CORE::CString& archiveName, SImportState& state )
         record.SetAttribute( "skeletonVirtualBones", state.virtualBoneCount );
         scene.extras.AddChild( record );
     }
+
+    // the hair of the character, bound to the body
+    AddGroomsOfCharacter( assembly, characterPackage, state );
 
     // the body faces under the outfits: after the textures, when the UVs of the body tile are final
     ApplyHiddenFaceMaps( assembly, characterPackage, state );
@@ -1362,8 +1925,11 @@ CUnrealImporter::Import( const CORE::CString& vfsPath, ASSETCONVERTER::CAssetPac
             CUnrealParticleMaterialBaker::Bake( resolver, state.provider, state.textureFolder, out, report );
     }
     oodle.Stop();
-    if ( state.meshCount > 0 || state.textureCount > 0 || state.soundCount > 0 || !out.particleSystems.empty() || !out.soundEmitters.empty() || !out.animations.empty() || !out.animationGraphs.empty() ||
-         !out.foliageTypes.empty() || !out.grassTypes.empty() || !out.terrains.empty() || !out.nodes.empty() || GUCEF_NULL != out.extras.FindChild( "proceduralFoliageSpawner" ) )
+    CUnrealDataExporter::ResolveEnumDisplays( out.dataObjects );
+    CUnrealSoundConcurrencyConverter::ReportUsage( out, report );
+    if ( state.meshCount > 0 || !out.dataObjects.empty() || state.textureCount > 0 || state.soundCount > 0 || !out.particleSystems.empty() || !out.soundEmitters.empty() || !out.animations.empty() || !out.animationGraphs.empty() || !out.rigDocuments.empty() ||
+         !out.foliageTypes.empty() || !out.grassTypes.empty() || !out.terrains.empty() || !out.nodes.empty() || GUCEF_NULL != out.extras.FindChild( "proceduralFoliageSpawner" ) ||
+         GUCEF_NULL != out.extras.FindChild( "dataflowGraphs" ) )
         return true;
 
     // nothing converted: when every part of the package was left out for a reason that is in the report (kinds that are not

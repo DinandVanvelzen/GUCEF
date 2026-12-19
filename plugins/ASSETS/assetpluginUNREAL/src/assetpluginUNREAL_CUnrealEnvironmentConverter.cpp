@@ -29,6 +29,26 @@
 
 #include <math.h>
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALPOSTPROCESSCONVERTER_H
+#include "assetpluginUNREAL_CUnrealPostProcessConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALPOSTPROCESSCONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALPOSTPROCESSCONVERTER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALSKYCONVERTER_H
+#include "assetpluginUNREAL_CUnrealSkyConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALSKYCONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALSKYCONVERTER_H ? */
+
+#ifndef GUCEF_MATH_CTMATHCONSTANTS_H
+#include "gucefMATH_CTMathConstants.h"
+#define GUCEF_MATH_CTMATHCONSTANTS_H
+#endif /* GUCEF_MATH_CTMATHCONSTANTS_H ? */
+
+#ifndef ASSETCONVERTERLIB_CASSETLOOKVOLUME_H
+#include "AssetConverterLib_CAssetLookVolume.h"
+#define ASSETCONVERTERLIB_CASSETLOOKVOLUME_H
+#endif /* ASSETCONVERTERLIB_CASSETLOOKVOLUME_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                         //
@@ -136,12 +156,13 @@ CopySetting( const CORE::CDataNode& value, CORE::CDataNode& target )
 /*-------------------------------------------------------------------------*/
 
 static bool
-AddPostProcess( const CUnrealObjectProperties& component, Int32 node, CAssetScene& scene, CORE::CString& note )
+AddPostProcess( const CUnrealObjectProperties& component, const CORE::CString& className, Int32 node, CAssetScene& scene, bool ue5, const Float64* volumeSize, CORE::CString::StringVector* notConverted, CORE::CString& note )
 {GUCEF_TRACE;
 
     const CORE::CDataNode* settings = component.Find( "Settings" );
     const Float64 priority = component.GetDouble( "Priority", 0.0 );
-    const bool unbound = component.GetBool( "bUnbound", false );
+    // the volume actor has bounds unless it is marked unbound, the component affects everything unless it says otherwise
+    const bool unbound = component.GetBool( "bUnbound", "PostProcessComponent" == className );
 
     CORE::CDataNode data( "postProcess", GUCEF_DATATYPE_OBJECT );
     data.SetAttribute( "Priority", (Float32) priority );
@@ -164,6 +185,13 @@ AddPostProcess( const CUnrealObjectProperties& component, Int32 node, CAssetScen
         }
     }
 
+    // the look the settings make; the settings that nothing applies are listed by name
+    CAssetLookSettings look;
+    CUnrealPostProcessConverter::Convert( settings, ue5, look );
+    if ( GUCEF_NULL != notConverted )
+        for ( CORE::CDataNode::TAttributeMap::const_iterator a = look.notConverted.AttributeBegin(); a != look.notConverted.AttributeEnd(); ++a )
+            notConverted->push_back( (*a).first );
+
     if ( !unbound )
     {
         // a volume with bounds applies where it is: it stays with the node it belongs to
@@ -178,6 +206,20 @@ AddPostProcess( const CUnrealObjectProperties& component, Int32 node, CAssetScen
             }
         }
         note = "post process volume with bounds kept as data of its node";
+        if ( GUCEF_NULL != volumeSize && node >= 0 && (size_t) node < scene.nodes.size() && component.GetBool( "bEnabled", true ) )
+        {
+            CAssetLookVolume volume;
+            volume.node = node;
+            volume.shape = CAssetLookVolume::SHAPE_BOX;
+            for ( UInt32 a=0; a<3; ++a )
+                volume.extents[ a ] = (Float32) volumeSize[ a ];
+            volume.blendDistance = (Float32) component.GetDouble( "BlendRadius", 100.0 );
+            volume.priority = (Float32) priority;
+            volume.weight = (Float32) component.GetDouble( "BlendWeight", 1.0 );
+            volume.settings = look;
+            scene.lookVolumes.push_back( volume );
+            note = "post process volume with bounds becomes a look volume of the scene";
+        }
         return true;
     }
 
@@ -195,14 +237,16 @@ AddPostProcess( const CUnrealObjectProperties& component, Int32 node, CAssetScen
     CORE::CDataNode* stored = scene.environment.source.AddChild( data );
     if ( GUCEF_NULL != stored )
         stored->SetName( "postProcess" );
-    note += "post process settings kept as data (" + CORE::UInt32ToString( overrides ) + " overridden values)";
+    scene.environment.look = look;
+    note += "post process settings are the look of the scene (" + CORE::UInt32ToString( overrides ) + " overridden values)";
     return true;
 }
 
 /*-------------------------------------------------------------------------*/
 
 bool
-CUnrealEnvironmentConverter::Add( const CUnrealObjectProperties& component, const CORE::CString& className, const Float64 worldTranslation[ 3 ], Int32 node, ASSETCONVERTER::CAssetScene& scene, CORE::CString& note )
+CUnrealEnvironmentConverter::Add( const CUnrealObjectProperties& component, const CORE::CString& className, const Float64 worldTranslation[ 3 ], Int32 node, ASSETCONVERTER::CAssetScene& scene, CORE::CString& note,
+                                  bool ue5, const Float64* volumeSize, CORE::CString::StringVector* notConverted )
 {GUCEF_TRACE;
 
     note.Clear();
@@ -222,6 +266,7 @@ CUnrealEnvironmentConverter::Add( const CUnrealObjectProperties& component, cons
         for ( UInt32 c=0; c<3; ++c )
             env.ambientColour[ c ] = (Float32) ( colour[ c ] * intensity );
         env.skyIntensity = (Float32) intensity;
+        CUnrealSkyConverter::ConvertSkyLight( component, env.sky );
         CORE::CDataNode* data = env.source.FindOrAddChild( "skyLight" );
         if ( GUCEF_NULL != data )
         {
@@ -261,20 +306,45 @@ CUnrealEnvironmentConverter::Add( const CUnrealObjectProperties& component, cons
         }
         const Float64 density = component.GetDouble( "FogDensity", 0.02 );
         const Float64 falloff = component.GetDouble( "FogHeightFalloff", 0.2 );
-        const Float64 ln2 = 0.69314718055994530942;
+        const Float64 ln2 = MATH::CTMathConstants< Float64 >::Ln2();
         env.fogMode = CAssetEnvironment::FOGMODE_EXP;
-        // density per cm = FogDensity / 1000, the transmittance along a ray is 2^(-density x distance): the exponent base of the scene is e
+        // the density per cm is FogDensity / 1000 x 2^( -FogHeightFalloff / 1000 x ( h - height ) ) and the transmittance along a ray is
+        // 2^( -integral ): per metre and with the natural exponent of the scene both rates are multiplied by 100 and by ln 2
         env.fogDensity = (Float32) ( density / 1000.0 * 100.0 * ln2 );
         env.fogStart = (Float32) ( component.GetDouble( "StartDistance", 0.0 ) / 100.0 );
         env.fogEnd = (Float32) ( component.GetDouble( "FogCutoffDistance", 0.0 ) / 100.0 );
         env.fogHeight = (Float32) ( ( GUCEF_NULL != worldTranslation ? worldTranslation[ 2 ] : 0.0 ) / 100.0 );
-        env.fogHeightFalloff = (Float32) ( falloff / 1000.0 * 100.0 );
+        env.fogHeightFalloff = (Float32) ( falloff / 1000.0 * 100.0 * ln2 );
         env.fogMaxOpacity = (Float32) component.GetDouble( "FogMaxOpacity", 1.0 );
         const Float64 defaultColour[ 3 ] = { 0.447, 0.638, 1.0 };
         const char* colourPath = component.Has( "FogInscatteringLuminance" ) ? "FogInscatteringLuminance" : "FogInscatteringColor";
         env.fogColour[ 0 ] = (Float32) component.GetComponent( colourPath, "r", defaultColour[ 0 ] );
         env.fogColour[ 1 ] = (Float32) component.GetComponent( colourPath, "g", defaultColour[ 1 ] );
         env.fogColour[ 2 ] = (Float32) component.GetComponent( colourPath, "b", defaultColour[ 2 ] );
+        // the inscattering towards the sun: the luminance of UE5.1 and later, the colour of UE4 (its default is a warm tint), none otherwise
+        if ( component.Has( "DirectionalInscatteringLuminance" ) || component.Has( "DirectionalInscatteringColor" ) )
+        {
+            const char* directionalPath = component.Has( "DirectionalInscatteringLuminance" ) ? "DirectionalInscatteringLuminance" : "DirectionalInscatteringColor";
+            env.fogDirectionalInscattering[ 0 ] = (Float32) component.GetComponent( directionalPath, "r", 0.0 );
+            env.fogDirectionalInscattering[ 1 ] = (Float32) component.GetComponent( directionalPath, "g", 0.0 );
+            env.fogDirectionalInscattering[ 2 ] = (Float32) component.GetComponent( directionalPath, "b", 0.0 );
+        }
+        else
+        if ( !ue5 )
+        {
+            env.fogDirectionalInscattering[ 0 ] = 0.25f;
+            env.fogDirectionalInscattering[ 1 ] = 0.25f;
+            env.fogDirectionalInscattering[ 2 ] = 0.125f;
+        }
+        env.fogDirectionalExponent = (Float32) component.GetDouble( "DirectionalInscatteringExponent", 4.0 );
+        env.fogDirectionalStart = (Float32) ( component.GetDouble( "DirectionalInscatteringStartDistance", 10000.0 ) / 100.0 );
+        // the second layer: its density and falloff as the first, its height as an offset from the height of the fog
+        if ( component.Has( "SecondFogData" ) )
+        {
+            env.fogSecondDensity = (Float32) ( component.GetDouble( "SecondFogData/FogDensity", 0.0 ) / 1000.0 * 100.0 * ln2 );
+            env.fogSecondHeightFalloff = (Float32) ( component.GetDouble( "SecondFogData/FogHeightFalloff", 0.2 ) / 1000.0 * 100.0 * ln2 );
+            env.fogSecondHeightOffset = (Float32) ( component.GetDouble( "SecondFogData/FogHeightOffset", 0.0 ) / 100.0 );
+        }
         CORE::CDataNode* data = env.source.FindOrAddChild( "fog" );
         if ( GUCEF_NULL != data )
         {
@@ -289,7 +359,7 @@ CUnrealEnvironmentConverter::Add( const CUnrealObjectProperties& component, cons
                 data->SetAttribute( "hasSecondFogData", true );
             SetColourAttributes( *data, "inscattering", component, colourPath, defaultColour );
         }
-        note = "height falloff, max opacity and volumetric fog are data only (the fog of the target is not height based)";
+        note = "volumetric fog is data only";
         return true;
     }
 
@@ -302,6 +372,8 @@ CUnrealEnvironmentConverter::Add( const CUnrealObjectProperties& component, cons
             return false;
         }
         env.skyKind = "atmosphere";
+        CORE::CString skyNote;
+        CUnrealSkyConverter::ConvertAtmosphere( component, legacy, env.sky, skyNote );
         CORE::CDataNode* data = env.source.FindOrAddChild( "atmosphere" );
         if ( GUCEF_NULL != data )
         {
@@ -331,8 +403,8 @@ CUnrealEnvironmentConverter::Add( const CUnrealObjectProperties& component, cons
                 }
             }
         }
-        env.sunNode = FindSunNode( scene );
-        note = legacy ? "atmospheric fog kept as data" : "sky atmosphere kept as data";
+        Finish( scene );
+        note = skyNote;
         return true;
     }
 
@@ -343,6 +415,7 @@ CUnrealEnvironmentConverter::Add( const CUnrealObjectProperties& component, cons
             note = "second volumetric cloud left out: the first one is kept";
             return false;
         }
+        CUnrealSkyConverter::ConvertClouds( component, env.sky, note );
         CORE::CDataNode* data = env.source.FindOrAddChild( "clouds" );
         if ( GUCEF_NULL != data )
         {
@@ -350,18 +423,53 @@ CUnrealEnvironmentConverter::Add( const CUnrealObjectProperties& component, cons
             data->SetAttribute( "LayerBottomAltitude", (Float32) component.GetDouble( "LayerBottomAltitude", 5.0 ) );
             data->SetAttribute( "LayerHeight", (Float32) component.GetDouble( "LayerHeight", 10.0 ) );
         }
-        note = "volumetric clouds kept as data";
         return true;
     }
 
     if ( "PostProcessVolume" == className || "PostProcessComponent" == className )
-        return AddPostProcess( component, node, scene, note );
+        return AddPostProcess( component, className, node, scene, ue5, volumeSize, notConverted, note );
 
     note = "Class " + className + " is not an environment class";
     return false;
 }
 
 /*-------------------------------------------------------------------------*/
+
+void
+CUnrealEnvironmentConverter::AddSkySphere( const CUnrealObjectProperties& actor, ASSETCONVERTER::CAssetScene& scene, CORE::CString& sunReference, CORE::CString& note )
+{GUCEF_TRACE;
+
+    scene.environment.skyKind = "sphere";
+    CUnrealSkyConverter::ConvertSkySphere( actor, scene.environment.sky, sunReference, note );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUnrealEnvironmentConverter::IsPostProcessClass( const CORE::CString& className )
+{GUCEF_TRACE;
+
+    return "PostProcessVolume" == className || "PostProcessComponent" == className;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUnrealEnvironmentConverter::Finish( ASSETCONVERTER::CAssetScene& scene )
+{GUCEF_TRACE;
+
+    CAssetEnvironment& env = scene.environment;
+    if ( env.skyKind.IsNULLOrEmpty() || ( "atmosphere" != env.skyKind && "sphere" != env.skyKind ) )
+        return;
+    if ( env.sunNode < 0 || (size_t) env.sunNode >= scene.nodes.size() )
+        env.sunNode = FindSunNode( scene );
+    if ( env.sunNode >= 0 && (size_t) env.sunNode < scene.nodes.size() )
+    {
+        const CORE::CVariant angle = scene.nodes[ (size_t) env.sunNode ].extras.GetAttributeValue( "lightSourceAngle" );
+        if ( angle.IsInitialized() )
+            env.sky.sunDiscAngle = MATH::CTAngleUnitConversion< Float32 >::DegreesToRadians( angle.AsFloat32( 0.5357f, true ) );
+    }
+}
 
 /*-------------------------------------------------------------------------//
 //                                                                         //

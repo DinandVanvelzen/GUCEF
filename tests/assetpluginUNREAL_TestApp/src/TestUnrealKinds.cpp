@@ -155,7 +155,7 @@ DescribeReportItems( const CConversionReport& report )
 
 /** A package of the versions with one top level export of the class; the export holds the property "Marker" (an integer) when withProperty is set */
 static void
-BuildKindPackage( Int32 legacy, Int32 ue4, Int32 ue5, const char* className, bool withProperty, GUCEF::vector< UInt8 >& bytes )
+BuildKindPackage( Int32 legacy, Int32 ue4, Int32 ue5, const char* className, bool withProperty, GUCEF::vector< UInt8 >& bytes, const char* objectName = "Thing" )
 {
     CTestPackageWriter writer( legacy, ue4, ue5 );
     writer.packageName = "/Game/Misc/Kind";
@@ -171,7 +171,7 @@ BuildKindPackage( Int32 legacy, Int32 ue4, Int32 ue5, const char* className, boo
         p.End( open );
     }
     p.None();
-    writer.AddExport( classIndex, 0, "Thing", body );
+    writer.AddExport( classIndex, 0, objectName, body );
     writer.Build( bytes );
 }
 
@@ -350,7 +350,7 @@ PerformUnrealKindsTests( void )
     try
     {
         GUCEF::vector< UInt8 > bytes;
-        BuildKindPackage( -8, 522, 1008, "BP_Lamp_C", false, bytes );
+        BuildKindPackage( -8, 522, 1008, "BP_Lamp_C", false, bytes, "Default__BP_Lamp_C" );
         ASSERT_TRUE( WriteWorkFile( "kinds/Content/BP_Lamp_C.uasset", bytes ) );
         CConversionReport report;
         ImportKindPackage( "Content/BP_Lamp_C.uasset", report );

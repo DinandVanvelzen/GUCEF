@@ -50,6 +50,7 @@ CUnrealSkeletalMesh::CUnrealSkeletalMesh( void )
     , skeleton()
     , lods()
     , skeletonAsset()
+    , lodSettingsAsset()
     , morphTargetCount( 0 )
     , morphTargetObjects()
     , morphTargets()
@@ -76,6 +77,7 @@ CUnrealSkeletalMesh::Clear( void )
     skeleton.Clear();
     lods.clear();
     skeletonAsset = CUnrealPackageIndex();
+    lodSettingsAsset = CUnrealPackageIndex();
     morphTargetCount = 0;
     morphTargetObjects.clear();
     morphTargets.clear();

@@ -48,7 +48,11 @@ CUnrealRigVMModel::SPin::SPin( void )
     , direction()
     , cppType()
     , defaultValue()
+    , boundVariablePath()
     , parent( -1 )
+    , injectedNode( -1 )
+    , injectionInputPin()
+    , injectionOutputPin()
 {GUCEF_TRACE;
 
 }
@@ -61,8 +65,13 @@ CUnrealRigVMModel::SNode::SNode( void )
     , unitName()
     , templateNotation()
     , nodeTitle()
+    , opCode()
+    , referencedFunction()
+    , preferredTypes()
     , graph( -1 )
     , containedGraph( -1 )
+    , injectedOnNode( -1 )
+    , injectedOnPin()
     , pins()
 {GUCEF_TRACE;
 
@@ -85,6 +94,27 @@ CUnrealRigVMModel::SGraph::SGraph( void )
     , parentGraph( -1 )
     , ownerNode( -1 )
     , isFunction( false )
+    , localVariables()
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+CUnrealRigVMModel::SHierarchyElement::SHierarchyElement( void )
+    : type()
+    , name()
+    , parentType()
+    , parentName()
+    , otherParents()
+    , initial()
+    , isInitialGlobal( false )
+    , offset()
+    , controlType()
+    , animationType()
+    , primaryAxis()
+    , isShapeVisible( true )
+    , curveValue( 0.0f )
 {GUCEF_TRACE;
 
 }
@@ -94,7 +124,10 @@ CUnrealRigVMModel::SGraph::SGraph( void )
 CUnrealRigVMModel::SVariable::SVariable( void )
     : name()
     , typeCategory()
+    , typeSubCategory()
     , typeObject()
+    , cppType()
+    , isArray( false )
     , defaultValue()
 {GUCEF_TRACE;
 
@@ -110,6 +143,7 @@ CUnrealRigVMModel::CUnrealRigVMModel( void )
     , nodes()
     , links()
     , variables()
+    , hierarchy()
     , notes()
 {GUCEF_TRACE;
 

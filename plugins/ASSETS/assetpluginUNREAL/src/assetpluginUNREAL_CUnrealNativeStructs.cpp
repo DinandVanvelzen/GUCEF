@@ -100,6 +100,14 @@ MaterialInputSize( const SMaterialInputDef& def )
     return MaterialInputLinkBytes + 4 + def.constantBytes;
 }
 
+/** Whether a binary material input of this kind can have this size: MaterialAttributesInput holds its connected mask
+ *  in some versions and none in others (the link alone) */
+static bool
+IsMaterialInputSize( const SMaterialInputDef& def, Int64 size )
+{
+    return size == MaterialInputSize( def ) || ( 0 == strcmp( def.constantKind, "mask" ) && size == MaterialInputLinkBytes );
+}
+
 /** width: 0 depends on the version, 1 always float, 2 always double */
 struct SNativeDef
 {
@@ -245,7 +253,17 @@ CUnrealNativeStructs::IsBinaryMaterialInput( const CORE::CString& structName, In
 {GUCEF_TRACE;
 
     const SMaterialInputDef* def = FindMaterialInput( structName );
-    return GUCEF_NULL != def && declaredSize == MaterialInputSize( *def );
+    return GUCEF_NULL != def && IsMaterialInputSize( *def, declaredSize );
+}
+
+/*-------------------------------------------------------------------------*/
+
+Int64
+CUnrealNativeStructs::GetMaterialInputSize( const CORE::CString& structName )
+{GUCEF_TRACE;
+
+    const SMaterialInputDef* def = FindMaterialInput( structName );
+    return GUCEF_NULL != def ? MaterialInputSize( *def ) : 0;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -301,7 +319,7 @@ CUnrealNativeStructs::Read( CUnrealArchiveReader& reader, const CORE::CString& s
         return CUnrealMovieSceneChannel::Read( reader, versions, "MovieSceneDoubleChannel" == structName, declaredSize, node );
 
     const SMaterialInputDef* input = FindMaterialInput( structName );
-    if ( GUCEF_NULL != input && declaredSize == MaterialInputSize( *input ) )
+    if ( GUCEF_NULL != input && IsMaterialInputSize( *input, declaredSize ) )
     {
         // the link: the expression (a package index), its output, the input name, the masks; then the typed constant
         node.SetAttribute( CORE::CString( "struct" ), CORE::CVariant( structName ) );
@@ -315,7 +333,10 @@ CUnrealNativeStructs::Read( CUnrealArchiveReader& reader, const CORE::CString& s
             node.SetAttribute( CORE::CString( masks[ m ] ), CORE::CVariant( reader.ReadInt32() ) );
         const CORE::CString kind = input->constantKind;
         if ( "mask" == kind )
-            node.SetAttribute( CORE::CString( "connectedMask" ), CORE::CVariant( reader.ReadUInt64() ) );
+        {
+            if ( declaredSize > MaterialInputLinkBytes )
+                node.SetAttribute( CORE::CString( "connectedMask" ), CORE::CVariant( reader.ReadUInt64() ) );
+        }
         else
         if ( input->constantBytes >= 0 )
         {

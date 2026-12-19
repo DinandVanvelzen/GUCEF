@@ -37,6 +37,11 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALSKELETONREADER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALSKELETONREADER_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALSKELETONRIGFACTS_H
+#include "assetpluginUNREAL_CUnrealSkeletonRigFacts.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALSKELETONRIGFACTS_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALSKELETONRIGFACTS_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALSKELETALMESHCONVERTER_H
 #include "assetpluginUNREAL_CUnrealSkeletalMeshConverter.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALSKELETALMESHCONVERTER_H
@@ -121,7 +126,7 @@ AddChannel( const CUnrealAnimSequence& sequence, UInt32 node, ASSETCONVERTER::TA
 
 /** Finds the top level Skeleton export of a package and reads its bones */
 static bool
-ReadSkeletonAsset( CUnrealPackage& package, CUnrealReferenceSkeleton& skeleton, CORE::CString& skeletonName, CORE::CString& error )
+ReadSkeletonAsset( CUnrealPackage& package, CUnrealSkeletonReader& skeletonReader, CUnrealReferenceSkeleton& skeleton, CORE::CString& skeletonName, CORE::CString& error )
 {GUCEF_TRACE;
 
     const CUnrealPackage::TExportVector& exports = package.GetExports();
@@ -129,7 +134,6 @@ ReadSkeletonAsset( CUnrealPackage& package, CUnrealReferenceSkeleton& skeleton, 
     {
         if ( !exports[ e ].outerIndex.IsNull() || "Skeleton" != package.GetClassName( exports[ e ] ) )
             continue;
-        CUnrealSkeletonReader skeletonReader;
         if ( !skeletonReader.Read( package, (UInt32) e, skeleton ) )
         {
             error = skeletonReader.GetError();
@@ -179,10 +183,11 @@ CUnrealAnimSequenceConverter::AddToScene( CUnrealPackage& package, UInt32 export
         report.AddSkipped( "unreal", subject, "Class AnimSequence: the skeleton package " + skeletonVfsPath + " cannot be read: " + skeletonPackage.GetError() );
         return false;
     }
+    CUnrealSkeletonReader skeletonReader;
     CUnrealReferenceSkeleton skeleton;
     CORE::CString skeletonName;
     CORE::CString skeletonError;
-    if ( !ReadSkeletonAsset( skeletonPackage, skeleton, skeletonName, skeletonError ) )
+    if ( !ReadSkeletonAsset( skeletonPackage, skeletonReader, skeleton, skeletonName, skeletonError ) )
     {
         report.AddSkipped( "unreal", subject, "Class AnimSequence: the skeleton " + sequence.skeletonPath + " cannot be read: " + skeletonError );
         return false;
@@ -194,6 +199,22 @@ CUnrealAnimSequenceConverter::AddToScene( CUnrealPackage& package, UInt32 export
     {
         report.AddSkipped( "unreal", subject, "Class AnimSequence: the skeleton " + sequence.skeletonPath + " has no bones" );
         return false;
+    }
+
+    // the translation retargeting of the skeleton, and the pose the animation was made on
+    CUnrealSkeletonRigFacts::AddToScene( skeletonReader, skeleton, subject, scene, report );
+    CORE::CString retargetSource = sequence.retargetSource;
+    if ( retargetSource.IsNULLOrEmpty() && !sequence.retargetSourceAsset.IsNULLOrEmpty() )
+        retargetSource = CUnrealObjectPathResolver::ObjectNameOf( sequence.retargetSourceAsset );
+    if ( !retargetSource.IsNULLOrEmpty() )
+    {
+        if ( !CUnrealSkeletonRigFacts::HasRetargetSource( scene, retargetSource ) )
+        {
+            if ( !CUnrealSkeletonRigFacts::AddRetargetSource( retargetSource, sequence.retargetSourcePose, skeleton, scene ) )
+                report.AddInfo( "unreal", subject, "The animation names the retarget source " + retargetSource + ", which the skeleton " + skeletonName + " does not have and the sequence holds no pose for: the animation plays on the reference pose of the skeleton" );
+        }
+        if ( CUnrealSkeletonRigFacts::HasRetargetSource( scene, retargetSource ) )
+            scene.rig.FindOrAddChild( "clipRetargetSources", GUCEF_DATATYPE_OBJECT )->SetAttribute( sequence.name, retargetSource );
     }
 
     ASSETCONVERTER::CAssetAnimation animation;
@@ -232,6 +253,12 @@ CUnrealAnimSequenceConverter::AddToScene( CUnrealPackage& package, UInt32 export
     }
     if ( unmapped > 0 )
         report.AddWarning( "unreal", subject, CORE::UInt32ToString( unmapped ) + " animation track(s) name no bone of the skeleton " + skeletonName + " and are dropped" );
+    animation.events = sequence.notifies;
+    animation.syncMarkers = sequence.syncMarkers;
+    if ( sequence.rateScale > 0.0 && sequence.rateScale != 1.0 )
+        animation.extras.SetAttribute( "rateScale", (Float32) sequence.rateScale );
+    if ( sequence.forceRootLock )
+        animation.extras.SetAttribute( "forceRootLock", true );
     scene.animations.push_back( animation );
 
     report.AddInfo( "unreal", subject, "Animation of " + CORE::UInt32ToString( mapped ) + " bone track(s), " + CORE::UInt32ToString( sequence.keyCount ) + " keys over " + CORE::DoubleToString( sequence.duration ) + " seconds on the skeleton " + skeletonName );
@@ -246,8 +273,10 @@ CUnrealAnimSequenceConverter::AddToScene( CUnrealPackage& package, UInt32 export
             names += ( c > 0 ? ", " : "" ) + sequence.curves[ c ].name;
         report.AddApproximation( "unreal", subject, CORE::UInt64ToString( sequence.curves.size() ) + " float curve(s) (morph targets and material parameters) are not converted: " + names + ( sequence.curves.size() > 8 ? ", ..." : "" ) );
     }
-    if ( sequence.notifyCount > 0 )
-        report.AddApproximation( "unreal", subject, CORE::UInt32ToString( sequence.notifyCount ) + " notify(ies) are not converted" );
+    if ( !sequence.notifies.empty() || !sequence.syncMarkers.empty() )
+        report.AddInfo( "unreal", subject, CORE::UInt64ToString( sequence.notifies.size() ) + " event(s) and " + CORE::UInt64ToString( sequence.syncMarkers.size() ) + " sync marker(s)" );
+    if ( sequence.notifyCount > sequence.notifies.size() )
+        report.AddWarning( "unreal", subject, CORE::UInt64ToString( sequence.notifyCount - sequence.notifies.size() ) + " of " + CORE::UInt32ToString( sequence.notifyCount ) + " notify(ies) have no name and no notify class and are left out" );
     if ( 0 != sequence.additiveType )
         report.AddApproximation( "unreal", subject, "Additive animation (" + CORE::Int32ToString( sequence.additiveType ) + ", base pose " + sequence.refPoseType + ( sequence.additiveBasePath.IsNULLOrEmpty() ? CORE::CString() : " " + sequence.additiveBasePath ) + "): the keys are the local pose of the raw data, the additive part is not separated" );
     return mapped > 0;

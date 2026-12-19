@@ -90,6 +90,24 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealTransformMath
     /** Reads the Rotator struct (attributes pitch, yaw, roll) at the path as a quaternion; the identity and false when the path is absent */
     static bool ReadRotatorAsQuat( const CUnrealObjectProperties& properties, const CORE::CString& path, Float64 quat[ 4 ] );
 
+    /** Reads the Quat struct (x, y, z, w) at the path; the identity and false when the path is absent */
+    static bool ReadQuat( const CUnrealObjectProperties& properties, const CORE::CString& path, Float64 quat[ 4 ] );
+
+    /**
+     *  Reads the Transform struct at the path: the translation (x, y, z), rotation (x, y, z, w) and scale (x, y, z). The tagged form
+     *  names its members "Translation", "Rotation" and "Scale3D", the native form "translation", "rotation" and "scale3D". A member
+     *  that is absent holds its default (zero translation, identity rotation, unit scale). False when the path is absent.
+     */
+    static bool ReadTransform( const CUnrealObjectProperties& properties, const CORE::CString& path, Float64 translation[ 3 ], Float64 quat[ 4 ], Float64 scale[ 3 ] );
+
+    /**
+     *  Reads the array of Transform structs at the path, as elements or as the packed block of the long arrays (single or double
+     *  precision members, rotation then translation then scale). 'values' gets 10 numbers per transform: translation (x, y, z),
+     *  rotation (x, y, z, w) and scale (x, y, z). Empty and true for an absent path; false for a block of a layout that is not
+     *  known.
+     */
+    static bool ReadTransformList( const CUnrealObjectProperties& properties, const CORE::CString& path, GUCEF::vector< Float64 >& values );
+
     private:
     CUnrealTransformMath( void );   /**< only static members */
 };

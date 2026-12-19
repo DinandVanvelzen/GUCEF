@@ -236,8 +236,12 @@ CUnrealLandscapeAssembler::Assemble( const GUCEF::vector< CUnrealLandscapeSectio
                                      ASSETCONVERTER::CAssetTerrain& terrain                   ,
                                      Float64 nodeTranslation[ 3 ]                             ,
                                      Float64 nodeQuat[ 4 ]                                    ,
-                                     ASSETCONVERTER::CConversionReport& report                )
+                                     ASSETCONVERTER::CConversionReport& report                ,
+                                     TLayerWeightVector* layerWeights                         )
 {GUCEF_TRACE;
+
+    if ( GUCEF_NULL != layerWeights )
+        layerWeights->clear();
 
     // the root: the Landscape itself when there is one, else the first proxy; every proxy of a landscape has the same origin
     const CUnrealLandscapeSection* root = GUCEF_NULL;
@@ -515,6 +519,8 @@ CUnrealLandscapeAssembler::Assemble( const GUCEF::vector< CUnrealLandscapeSectio
         if ( !layer.physicalMaterial.IsNULLOrEmpty() && layer.physicalMaterial != "None" )
             out.extras.SetAttribute( "physicalMaterial", layer.physicalMaterial );
         result.layers.push_back( out );
+        if ( GUCEF_NULL != layerWeights )
+            layerWeights->push_back( layer.weights );
     }
 
     // source facts

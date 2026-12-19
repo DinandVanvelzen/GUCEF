@@ -467,6 +467,27 @@ UsageOf( const CUnrealTextureReader::STextureSource& source )
 
 /*-------------------------------------------------------------------------*/
 
+/** The wrap mode of a TextureAddress value (TA_Wrap, TA_Clamp, TA_Mirror; the name may carry the enum prefix); false for another value */
+static bool
+WrapModeOf( const CORE::CString& address, IMAGE::TWrapMode& mode )
+{GUCEF_TRACE;
+
+    const CORE::CString value = address.SubstrToChar( ':', false );     // the part after the last ':', the whole name without one
+    if ( "TA_Wrap" == value )
+        mode = IMAGE::WRAPMODE_REPEAT;
+    else
+    if ( "TA_Clamp" == value )
+        mode = IMAGE::WRAPMODE_CLAMP;
+    else
+    if ( "TA_Mirror" == value )
+        mode = IMAGE::WRAPMODE_MIRROR;
+    else
+        return false;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CUnrealTextureConverter::AddToScene( CUnrealPackage& package                    ,
                                      Int32 exportIndex                          ,
@@ -481,7 +502,7 @@ CUnrealTextureConverter::AddToScene( CUnrealPackage& package                    
     textureIndex = -1;
     if ( exportIndex < 0 )
         for ( size_t i=0; i<package.GetExports().size(); ++i )
-            if ( package.GetExports()[ i ].outerIndex.IsNull() && "Texture2D" == package.GetClassName( package.GetExports()[ i ] ) )
+            if ( package.GetExports()[ i ].outerIndex.IsNull() && CUnrealTextureReader::IsTextureClass( package.GetClassName( package.GetExports()[ i ] ) ) )
             {
                 exportIndex = (Int32) i;
                 break;
@@ -526,6 +547,10 @@ CUnrealTextureConverter::AddToScene( CUnrealPackage& package                    
     texture.usage = UsageOf( source );
     texture.wrapS = IMAGE::WRAPMODE_REPEAT;
     texture.wrapT = IMAGE::WRAPMODE_REPEAT;
+    if ( !WrapModeOf( source.addressX, texture.wrapS ) )
+        report.AddWarning( SourceName, name, "the texture address " + source.addressX + " (AddressX) is not TA_Wrap, TA_Clamp or TA_Mirror: the texture wraps" );
+    if ( !WrapModeOf( source.addressY, texture.wrapT ) )
+        report.AddWarning( SourceName, name, "the texture address " + source.addressY + " (AddressY) is not TA_Wrap, TA_Clamp or TA_Mirror: the texture wraps" );
     scene.textures.push_back( texture );
     textureIndex = (Int32) scene.textures.size() - 1;
     report.AddOutputFile( result.file, CORE::CString::StringVector() );
@@ -535,6 +560,10 @@ CUnrealTextureConverter::AddToScene( CUnrealPackage& package                    
                     ( result.greyAsOneChannel ? " (equal colour channels and opaque alpha: written as one grey channel)" : "" ) );
     return true;
 }
+
+/*-------------------------------------------------------------------------*/
+
+const char* const CUnrealTextureConverter::MaterialGraphSlot = "materialGraph";
 
 /*-------------------------------------------------------------------------*/
 
@@ -583,6 +612,19 @@ CUnrealTextureConverter::AttachToMaterials( const CUnrealObjectPathResolver& res
             }
             if ( index < 0 )
                 continue;
+            if ( slot == MaterialGraphSlot )
+            {
+                CORE::CDataNode* extension = material.extensions.FindChild( "GUCEF_material_graph" );
+                if ( GUCEF_NULL == extension )
+                    continue;
+                CORE::CDataNode* bindings = extension->FindChild( "textureBindings" );
+                if ( GUCEF_NULL == bindings )
+                    bindings = extension->AddChild( "textureBindings", GUCEF_DATATYPE_ARRAY );
+                CORE::CDataNode* entry = bindings->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+                entry->SetAttribute( "name", parameter->GetAttributeValue( "graphTexture" ).AsString() );
+                entry->SetAttribute( "texture", index );
+            }
+            else
             if ( "baseColorTexture" == slot )
                 material.baseColorTexture = ASSETCONVERTER::CAssetTextureReference( index );
             else

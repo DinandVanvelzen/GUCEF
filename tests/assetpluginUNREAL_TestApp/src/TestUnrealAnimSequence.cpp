@@ -67,6 +67,13 @@ static CTestType T( const char* name, const CTestType& a ) { return CTestType( n
 
 static const char* const SkeletonPackageName = "/Game/Anim/SK_Test";
 
+/** The name of the retarget source the test skeleton holds (null for none) and the one the test sequence names (null for none) */
+static const char* SkeletonSourceName = GUCEF_NULL;
+static const char* SequenceSourceName = GUCEF_NULL;
+
+/** True: the test sequence holds notifies, sync markers, a play rate and a root lock, and the objects the notifies refer to */
+static bool WithEvents = false;
+
 /*-------------------------------------------------------------------------*/
 
 static bool
@@ -114,6 +121,28 @@ BuildSkeletonPackage( Int32 legacy, Int32 ue4, Int32 ue5, GUCEF::vector< UInt8 >
         }
     }
     body.I32( 0 );
+
+    // the retarget sources: none, or the one the test names with the pelvis moved up
+    if ( GUCEF_NULL == SkeletonSourceName )
+        body.I32( 0 );
+    else
+    {
+        body.I32( 1 );
+        writer.names.WriteName( body, SkeletonSourceName );
+        writer.names.WriteName( body, "None" );
+        body.I32( 3 );
+        for ( UInt32 b=0; b<3; ++b )
+        {
+            const double pose[ 10 ] = { 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1 == b ? 123.0 : heights[ b ], 1.0, 1.0, 1.0 };
+            for ( UInt32 c=0; c<10; ++c )
+            {
+                if ( doubles ) body.F64( pose[ c ] );
+                else body.F32( (Float32) pose[ c ] );
+            }
+        }
+        if ( 0 == ( writer.packageFlags & 0x80000000 ) )
+            body.I32( 0 );
+    }
     writer.AddExport( skeletonClass, 0, "SK_Test", body );
     writer.Build( bytes );
 }
@@ -154,6 +183,61 @@ WriteTestSpine( CTestByteWriter& b )
 
 /*-------------------------------------------------------------------------*/
 
+/** One AnimNotifyEvent element: the properties given by the arguments, the link properties of the flattened AnimLinkableElement */
+static void
+WriteNotifyElement( CTestPackageWriter& writer, CTestPropertyWriter& p, CTestByteWriter& body, const char* name, Int32 notifyRef, Int32 stateRef, Float32 triggerOffset, Float32 duration, const char* linkMethod, Float32 segmentBegin, Float32 segmentLength, Float32 linkValue )
+{
+    CTestPropertyWriter::SOpen a;
+    if ( 0.0f != triggerOffset ) { a = p.Begin( "TriggerTimeOffset", T( "FloatProperty" ) ); body.F32( triggerOffset ); p.End( a ); }
+    if ( GUCEF_NULL != name ) { a = p.Begin( "NotifyName", T( "NameProperty" ) ); writer.names.WriteName( body, name ); p.End( a ); }
+    if ( 0 != notifyRef ) { a = p.Begin( "Notify", T( "ObjectProperty" ) ); body.I32( notifyRef ); p.End( a ); }
+    if ( 0 != stateRef ) { a = p.Begin( "NotifyStateClass", T( "ObjectProperty" ) ); body.I32( stateRef ); p.End( a ); }
+    if ( 0.0f != duration ) { a = p.Begin( "Duration", T( "FloatProperty" ) ); body.F32( duration ); p.End( a ); }
+    if ( GUCEF_NULL != linkMethod ) { a = p.Begin( "LinkMethod", T( "ByteProperty", T( "EAnimLinkMethod" ) ) ); writer.names.WriteName( body, linkMethod ); p.End( a ); }
+    if ( 0.0f != segmentBegin ) { a = p.Begin( "SegmentBeginTime", T( "FloatProperty" ) ); body.F32( segmentBegin ); p.End( a ); }
+    if ( 0.0f != segmentLength ) { a = p.Begin( "SegmentLength", T( "FloatProperty" ) ); body.F32( segmentLength ); p.End( a ); }
+    if ( 0.0f != linkValue ) { a = p.Begin( "LinkValue", T( "FloatProperty" ) ); body.F32( linkValue ); p.End( a ); }
+    p.None();
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The event properties of the test sequence: four notifies (a named one with a trigger offset, one named by its class with a
+ *  proportional link, a state of a class with a relative link and a duration, one without a name and class), two sync markers,
+ *  the play rate 1.5 and the root lock. notifyRef and stateRef are the package indices of the two notify objects.
+ */
+static void
+WriteEventProperties( CTestPackageWriter& writer, CTestPropertyWriter& p, CTestByteWriter& body, Int32 notifyRef, Int32 stateRef )
+{
+    CTestPropertyWriter::SOpen o = p.Begin( "Notifies", T( "ArrayProperty", StructType( "AnimNotifyEvent" ) ) );
+    body.I32( 4 );
+    CTestPropertyWriter::SOpen inner;
+    if ( !p.IsNewLayout() )
+        inner = p.BeginInnerStructTag( "Notifies", "AnimNotifyEvent" );
+    WriteNotifyElement( writer, p, body, "Footstep", notifyRef, 0, 0.0001f, 0.0f, GUCEF_NULL, 0.0f, 0.0f, 0.5f );
+    WriteNotifyElement( writer, p, body, "None", notifyRef, 0, 0.0f, 0.0f, "EAnimLinkMethod::Proportional", 0.25f, 0.5f, 0.5f );
+    WriteNotifyElement( writer, p, body, GUCEF_NULL, 0, stateRef, 0.0f, 0.25f, "EAnimLinkMethod::Relative", 0.25f, 0.0f, 0.25f );
+    WriteNotifyElement( writer, p, body, GUCEF_NULL, 0, 0, 0.0f, 0.0f, GUCEF_NULL, 0.0f, 0.0f, 0.1f );
+    if ( !p.IsNewLayout() )
+        p.End( inner );
+    p.End( o );
+
+    o = p.Begin( "AuthoredSyncMarkers", T( "ArrayProperty", CTestType( "StructProperty", CTestType( "AnimSyncMarker", CTestType( "/Script/Engine" ) ) ) ), false, 0, true );
+    body.I32( 2 );
+    for ( UInt32 i=0; i<2; ++i )
+    {
+        CTestPropertyWriter::SOpen a = p.Begin( "MarkerName", T( "NameProperty" ) ); writer.names.WriteName( body, 0 == i ? "Left" : "Right" ); p.End( a );
+        a = p.Begin( "Time", T( "FloatProperty" ) ); body.F32( 0.25f + 0.5f * (Float32) i ); p.End( a );
+        p.None();
+    }
+    p.End( o );
+    o = p.Begin( "RateScale", T( "FloatProperty" ) ); body.F32( 1.5f ); p.End( o );
+    o = p.Begin( "bForceRootLock", T( "BoolProperty" ), true ); p.End( o );
+}
+
+/*-------------------------------------------------------------------------*/
+
 /**
  *  The package of an AnimSequence of the test animation. dataModel false: the UE 4 layout with the raw tracks after the properties;
  *  true: the UE 5.0 and 5.1 layout with an AnimDataModel export. The export index of the sequence is 0 for UE 4 and 1 for the model form.
@@ -168,6 +252,8 @@ BuildAnimPackage( Int32 legacy, Int32 ue4, Int32 ue5, bool dataModel, bool step,
     const Int32 modelClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "AnimDataModel" );
     const Int32 skeletonPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, SkeletonPackageName );
     const Int32 skeletonObject = writer.AddImport( "/Script/Engine", "Skeleton", skeletonPackage, "SK_Test" );
+    const Int32 notifyClass = WithEvents ? writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "AnimNotify_Test" ) : 0;
+    const Int32 stateClass = WithEvents ? writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "AnimNotifyState_Test" ) : 0;
 
     if ( dataModel )
     {
@@ -239,6 +325,14 @@ BuildAnimPackage( Int32 legacy, Int32 ue4, Int32 ue5, bool dataModel, bool step,
     {
         o = p.Begin( "DataModel", T( "ObjectProperty" ) ); body.I32( 1 ); p.End( o );
     }
+    if ( GUCEF_NULL != SequenceSourceName )
+    {
+        o = p.Begin( "RetargetSource", T( "NameProperty" ) );
+        writer.names.WriteName( body, SequenceSourceName );
+        p.End( o );
+    }
+    if ( WithEvents )
+        WriteEventProperties( writer, p, body, dataModel ? 3 : 2, dataModel ? 4 : 3 );
     o = p.Begin( "Interpolation", T( "ByteProperty", T( "EAnimInterpolationType" ) ) );
     writer.names.WriteName( body, step ? "EAnimInterpolationType::Step" : "EAnimInterpolationType::Linear" );
     p.End( o );
@@ -255,6 +349,21 @@ BuildAnimPackage( Int32 legacy, Int32 ue4, Int32 ue5, bool dataModel, bool step,
         body.I32( 0 );
     }
     writer.AddExport( sequenceClass, 0, "A_Test", body );
+    if ( WithEvents )
+    {
+        // the objects the notifies refer to: instanced objects whose outer is the sequence
+        const Int32 sequenceOuter = dataModel ? 2 : 1;
+        CTestByteWriter notifyBody;
+        writer.BeginBody( notifyBody );
+        CTestPropertyWriter notifyProperties( notifyBody, writer.names, writer.ue4, writer.ue5 );
+        notifyProperties.None();
+        writer.AddExport( notifyClass, sequenceOuter, "AnimNotify_Test_0", notifyBody );
+        CTestByteWriter stateBody;
+        writer.BeginBody( stateBody );
+        CTestPropertyWriter stateProperties( stateBody, writer.names, writer.ue4, writer.ue5 );
+        stateProperties.None();
+        writer.AddExport( stateClass, sequenceOuter, "AnimNotifyState_Test_0", stateBody );
+    }
     writer.Build( bytes );
 }
 
@@ -403,6 +512,59 @@ PerformUnrealAnimSequenceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "AnimSequence: the retarget source a sequence names becomes a clip retarget source with the pose of the skeleton" )
+    try
+    {
+        SkeletonSourceName = "SrcA";
+        SequenceSourceName = "SrcA";
+        GUCEF::vector< UInt8 > bytes;
+        BuildAnimPackage( -7, 517, 0, false, false, false, bytes );
+        CAssetScene scene;
+        CConversionReport report;
+        report.SelectAsset( "Content/A_Test.uasset" );
+        const bool converted = ConvertAnimPackage( bytes, 0, true, -7, 517, 0, scene, report );
+        SkeletonSourceName = GUCEF_NULL;
+        SequenceSourceName = GUCEF_NULL;
+        ASSERT_TRUE( converted );
+        ASSERT_TRUE( CheckTestClip( scene, false ) );
+        const CORE::CDataNode* clips = scene.rig.FindChild( "clipRetargetSources" );
+        ASSERT_TRUE( GUCEF_NULL != clips && "SrcA" == clips->GetAttributeValue( "A_Test" ).AsString() );
+        const CORE::CDataNode* list = scene.rig.FindChild( "retargetSources" )->FindChild( "SrcA" );
+        ASSERT_TRUE( GUCEF_NULL != list && 3 == list->GetNrOfDirectChildNodes() );
+        const CORE::CDataNode* pelvis = list->GetFirstChild()->GetNext();
+        ASSERT_TRUE( Near( pelvis->FindChild( "translation" )->GetFirstChild()->GetNext()->GetNext()->GetValue().AsFloat32(), 123.0f ) );
+    }
+    catch ( ... )
+    {
+        SkeletonSourceName = GUCEF_NULL;
+        SequenceSourceName = GUCEF_NULL;
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "AnimSequence: a retarget source that neither the skeleton nor the sequence has a pose for is reported and gives no clip retarget source" )
+    try
+    {
+        SequenceSourceName = "Ghost";
+        GUCEF::vector< UInt8 > bytes;
+        BuildAnimPackage( -7, 517, 0, false, false, false, bytes );
+        CAssetScene scene;
+        CConversionReport report;
+        report.SelectAsset( "Content/A_Test.uasset" );
+        const bool converted = ConvertAnimPackage( bytes, 0, true, -7, 517, 0, scene, report );
+        SequenceSourceName = GUCEF_NULL;
+        ASSERT_TRUE( converted );
+        ASSERT_TRUE( CheckTestClip( scene, false ) );
+        ASSERT_TRUE( GUCEF_NULL == scene.rig.FindChild( "clipRetargetSources" ) );
+        ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_INFO, "retarget source Ghost" ) );
+    }
+    catch ( ... )
+    {
+        SequenceSourceName = GUCEF_NULL;
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "AnimSequence: the UE 5.0 AnimDataModel with the same data gives the same clip" )
     try
     {
@@ -462,6 +624,76 @@ PerformUnrealAnimSequenceTests( void )
     }
     catch ( ... )
     {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "AnimSequence: the reader takes notifies with their link methods, notify states, sync markers, the play rate and the root lock" )
+    try
+    {
+        for ( UInt32 layout=0; layout<2; ++layout )
+        {
+            WithEvents = true;
+            GUCEF::vector< UInt8 > bytes;
+            if ( 0 == layout )
+                BuildAnimPackage( -7, 517, 0, false, false, false, bytes );
+            else
+                BuildAnimPackage( -8, 522, 1009, true, false, false, bytes );
+            WithEvents = false;
+            CUnrealPackage package;
+            ASSERT_TRUE( package.OpenMemory( &bytes[ 0 ], (UInt32) bytes.size(), "anim" ) );
+            CUnrealAnimSequenceReader reader;
+            CUnrealAnimSequence sequence;
+            ASSERT_TRUE( reader.Read( package, 0 == layout ? 0 : 1, sequence ) );
+            ASSERT_TRUE( 4 == sequence.notifyCount && 3 == sequence.notifies.size() );
+            // a named notify at its link value plus the trigger offset
+            ASSERT_TRUE( "Footstep" == sequence.notifies[ 0 ].name && Near( 0.5001f, sequence.notifies[ 0 ].time ) && !sequence.notifies[ 0 ].IsState() );
+            // no name (None): the class of the notify object; proportional: segment begin + value * segment length
+            ASSERT_TRUE( "AnimNotify_Test" == sequence.notifies[ 1 ].name && Near( 0.5f, sequence.notifies[ 1 ].time ) );
+            // a state: the class of the state object; relative: segment begin + value; the duration
+            ASSERT_TRUE( "AnimNotifyState_Test" == sequence.notifies[ 2 ].name && Near( 0.5f, sequence.notifies[ 2 ].time ) && Near( 0.25f, sequence.notifies[ 2 ].duration ) && sequence.notifies[ 2 ].IsState() );
+            ASSERT_TRUE( 2 == sequence.syncMarkers.size() && "Left" == sequence.syncMarkers[ 0 ].name && Near( 0.25f, sequence.syncMarkers[ 0 ].time ) && "Right" == sequence.syncMarkers[ 1 ].name && Near( 0.75f, sequence.syncMarkers[ 1 ].time ) );
+            ASSERT_TRUE( fabs( sequence.rateScale - 1.5 ) < 1e-6 && sequence.forceRootLock );
+        }
+    }
+    catch ( ... )
+    {
+        WithEvents = false;
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "AnimSequence: notifies and sync markers become events and sync markers of the clip, the play rate and the root lock become extras, and no approximation is reported" )
+    try
+    {
+        WithEvents = true;
+        GUCEF::vector< UInt8 > bytes;
+        BuildAnimPackage( -7, 517, 0, false, false, false, bytes );
+        WithEvents = false;
+        CAssetScene scene;
+        CConversionReport report;
+        ASSERT_TRUE( ConvertAnimPackage( bytes, 0, true, -7, 517, 0, scene, report ) );
+        ASSERT_TRUE( 1 == scene.animations.size() );
+        const CAssetAnimation& animation = scene.animations[ 0 ];
+        ASSERT_TRUE( 3 == animation.events.size() && "Footstep" == animation.events[ 0 ].name && Near( 0.5001f, animation.events[ 0 ].time ) );
+        ASSERT_TRUE( animation.events[ 2 ].IsState() && Near( 0.25f, animation.events[ 2 ].duration ) );
+        ASSERT_TRUE( 2 == animation.syncMarkers.size() && "Right" == animation.syncMarkers[ 1 ].name && Near( 0.75f, animation.syncMarkers[ 1 ].time ) );
+        ASSERT_TRUE( Near( 1.5f, animation.extras.GetAttributeValue( "rateScale" ).AsFloat32( 0.0f, true ) ) && animation.extras.GetAttributeValue( "forceRootLock" ).AsBool( false, true ) );
+        ASSERT_TRUE( 0 == CountReportItems( report, REPORTITEM_APPROXIMATION, "notify" ) );
+        ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_INFO, "3 event(s) and 2 sync marker(s)" ) );
+        ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_WARNING, "1 of 4 notify(ies) have no name" ) );
+
+        // a sequence without events keeps the clip as it was: no extras
+        GUCEF::vector< UInt8 > plain;
+        BuildAnimPackage( -7, 517, 0, false, false, false, plain );
+        CAssetScene plainScene;
+        CConversionReport plainReport;
+        ASSERT_TRUE( ConvertAnimPackage( plain, 0, true, -7, 517, 0, plainScene, plainReport ) );
+        ASSERT_TRUE( plainScene.animations[ 0 ].events.empty() && plainScene.animations[ 0 ].syncMarkers.empty() && 0 == plainScene.animations[ 0 ].extras.GetAttCount() );
+    }
+    catch ( ... )
+    {
+        WithEvents = false;
         ERRORHERE;
     }
     GUCEF_TESTFW_TESTCASE_END

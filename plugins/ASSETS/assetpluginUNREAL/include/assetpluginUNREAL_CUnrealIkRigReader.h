@@ -61,7 +61,14 @@ namespace UNREAL {
  *  reference pose), the retarget root, the retarget chains, the goals and the solvers (the object solvers of 5.1 to 5.5, the
  *  InstancedStruct solver stack of 5.6), with the members that a release does not write at their defaults.
  *
- *  STUB: filled in by the sub work package WS17f. Until then Read() fails with an error that says "not implemented yet".
+ *  The document is the form of ANIMATION::CIkRigDefinition in the units and axes of Unreal (centimetres, Z up); the normaliser
+ *  converts them. The full body IK solver (the PBIK solver of 5.1 to 5.3, the FBIK solver of 5.4 and 5.5, the full body IK solver
+ *  struct of 5.6) becomes the solver of type "fullBodyIK" with its goals and per bone settings (CFullBodyIkSolver); a solver of
+ *  another class is kept as an entry of that type without settings and named in the notes. The document name is the name of
+ *  the IKRigDefinition object; "previewMesh" holds the object path of the preview mesh of the rig.
+ *
+ *  Read() fails, with the reason in GetError(), for a rig without bones, with parent indices that do not match the bones or that
+ *  ANIMATION::CIkRigDefinition::Validate() refuses.
  */
 class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealIkRigReader
 {

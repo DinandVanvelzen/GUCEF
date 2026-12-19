@@ -409,7 +409,7 @@ CUnrealWindDescriptor::Describe( const CUnrealMaterialGraph& graph, const CUnrea
 
 bool
 CUnrealWindDescriptor::Apply( const CUnrealMaterialGraph& graph, const CUnrealResolvedMaterial& resolved, ASSETCONVERTER::CAssetMaterial& out,
-                              ASSETCONVERTER::CConversionReport& report )
+                              ASSETCONVERTER::CConversionReport& report, bool hasOffsetGraph )
 {GUCEF_TRACE;
 
     CORE::CDataNode wind( ExtensionName, GUCEF_DATATYPE_OBJECT );
@@ -417,7 +417,8 @@ CUnrealWindDescriptor::Apply( const CUnrealMaterialGraph& graph, const CUnrealRe
         return false;
     out.extensions.DelChild( ExtensionName );
     out.extensions.AddChild( wind );
-    report.AddApproximation( SourceName, out.name, "world position offset (wind, model " + wind.GetAttributeValue( "model" ).AsString() + ") is described in " + ExtensionName + "; the engine has no wind shader yet" );
+    if ( !hasOffsetGraph )
+        report.AddApproximation( SourceName, out.name, "world position offset (wind, model " + wind.GetAttributeValue( "model" ).AsString() + ") is described in " + ExtensionName + "; the engine has no wind shader yet" );
     return true;
 }
 

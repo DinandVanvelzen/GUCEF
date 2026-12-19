@@ -37,6 +37,26 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALWINDDESCRIPTOR_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALWINDDESCRIPTOR_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALTEXTURECONVERTER_H
+#include "assetpluginUNREAL_CUnrealTextureConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALTEXTURECONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALTEXTURECONVERTER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALLOWERING_H
+#include "assetpluginUNREAL_CUnrealMaterialLowering.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALLOWERING_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALLOWERING_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALPARAMETERCOLLECTIONCONVERTER_H
+#include "assetpluginUNREAL_CUnrealParameterCollectionConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALPARAMETERCOLLECTIONCONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALPARAMETERCOLLECTIONCONVERTER_H ? */
+
+#ifndef ASSETCONVERTERLIB_CASSETMATERIALGRAPH_H
+#include "AssetConverterLib_CAssetMaterialGraph.h"
+#define ASSETCONVERTERLIB_CASSETMATERIALGRAPH_H
+#endif /* ASSETCONVERTERLIB_CASSETMATERIALGRAPH_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALIMPORTER_H
 #include "assetpluginUNREAL_CUnrealMaterialImporter.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALIMPORTER_H
@@ -59,6 +79,22 @@ namespace UNREAL {
 //-------------------------------------------------------------------------*/
 
 /** The index of the material that was made for the object path before, or -1 */
+/** The source texture entries of the textures of a material graph: the name prefix and the slot */
+static const char* const GraphTexturePrefix = "materialGraph:";
+
+/** The names of what a lowering could not do, as one text */
+static CORE::CString
+JoinNames( const CORE::CString::StringSet& names )
+{GUCEF_TRACE;
+
+    CORE::CString text;
+    for ( CORE::CString::StringSet::const_iterator n = names.begin(); n != names.end(); ++n )
+        text += ( text.IsNULLOrEmpty() ? "" : ", " ) + (*n);
+    return text;
+}
+
+/*-------------------------------------------------------------------------*/
+
 static Int32
 FindMaterial( const ASSETCONVERTER::CAssetScene& scene, const CORE::CString& objectPath )
 {
@@ -124,6 +160,10 @@ CUnrealMaterialImporter::AddMaterialOfPath( const CORE::CString& objectPath     
         return known;
 
     ASSETCONVERTER::CAssetMaterial material;
+    ASSETCONVERTER::CAssetMaterialGraph graph;
+    CUnrealMaterialLowering::TValueMap graphValues;
+    CORE::CString::StringMap graphTextures;
+    bool hasGraph = false;
     CORE::CString vfsPath;
     if ( !objectPath.IsNULLOrEmpty() && resolver.ResolveReference( objectPath, ASSETCONVERTER::CAssetReference::KindUsesMaterial, vfsPath ) )
     {
@@ -131,7 +171,27 @@ CUnrealMaterialImporter::AddMaterialOfPath( const CORE::CString& objectPath     
         if ( CUnrealMaterialInstanceReader::Resolve( vfsPath, resolver, resolved ) )
         {
             CUnrealMaterialMapper::Map( resolved, resolved.name.IsNULLOrEmpty() ? slotName : resolved.name, material, report );
-            CUnrealWindDescriptor::Apply( resolved.graph, resolved, material, report );
+            // the whole material as a graph; else, for the wind, its world position offset alone; else the PBR factors of the mapper
+            CUnrealMaterialLowering lowering( resolved );
+            const bool hasOffset = lowering.HasWorldPositionOffset();
+            hasGraph = lowering.Lower( graph );
+            if ( !hasGraph )
+            {
+                report.AddInfo( "unreal", material.name, "material graph: " + JoinNames( lowering.GetUnsupported() ) + " is not supported: the material uses its PBR factors" );
+                if ( hasOffset )
+                {
+                    hasGraph = lowering.LowerWorldPositionOffset( graph );
+                    if ( !hasGraph )
+                        report.AddWarning( "unreal", material.name, "world position offset: " + JoinNames( lowering.GetUnsupported() ) + " is not supported: the material has no WPO" );
+                }
+            }
+            if ( hasGraph )
+            {
+                graphValues = lowering.GetParameterValues();
+                graphTextures = lowering.GetTextures();
+            }
+            const bool hasOffsetGraph = hasGraph && graph.outputs.end() != graph.outputs.find( "worldPositionOffset" );
+            CUnrealWindDescriptor::Apply( resolved.graph, resolved, material, report, hasOffsetGraph );
             material.source.properties.SetAttribute( "objectPath", objectPath );
         }
         else
@@ -150,7 +210,32 @@ CUnrealMaterialImporter::AddMaterialOfPath( const CORE::CString& objectPath     
             material.source.properties.SetAttribute( "objectPath", objectPath );
     }
     scene.materials.push_back( material );
-    return (Int32) scene.materials.size() - 1;
+    const Int32 index = (Int32) scene.materials.size() - 1;
+    if ( hasGraph )
+    {
+        // the graph once per hash; the values of this instance in the extension
+        scene.SetMaterialGraph( (UInt32) index, graph );
+        // the collections the graph reads: the cooker writes them as the .gupmpc of the graph
+        CUnrealParameterCollectionConverter::AddCollectionsOfGraph( graph, resolver, scene, report );
+        CORE::CDataNode* extension = scene.materials[ index ].extensions.FindChild( "GUCEF_material_graph" );
+        CORE::CDataNode* parameters = GUCEF_NULL != extension ? extension->AddChild( "parameters", GUCEF_DATATYPE_OBJECT ) : GUCEF_NULL;
+        for ( CUnrealMaterialLowering::TValueMap::const_iterator v = graphValues.begin(); GUCEF_NULL != parameters && v != graphValues.end(); ++v )
+        {
+            CORE::CDataNode::TVariantVector list;
+            for ( size_t i=0; i<(*v).second.size(); ++i )
+                list.push_back( CORE::CVariant( (*v).second[ i ] ) );
+            parameters->SetValuesOfChildByName( (*v).first, list );
+        }
+        // the textures of the graph: CUnrealTextureConverter::AttachToMaterials() converts them and writes the textureBindings
+        for ( CORE::CString::StringMap::const_iterator t = graphTextures.begin(); t != graphTextures.end(); ++t )
+        {
+            CORE::CDataNode* slot = scene.materials[ index ].source.textures.AddChild( GraphTexturePrefix + (*t).first, GUCEF_DATATYPE_OBJECT );
+            slot->SetAttribute( "object", (*t).second );
+            slot->SetAttribute( "slot", CORE::CString( CUnrealTextureConverter::MaterialGraphSlot ) );
+            slot->SetAttribute( "graphTexture", (*t).first );
+        }
+    }
+    return index;
 }
 
 /*-------------------------------------------------------------------------*/

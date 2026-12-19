@@ -154,9 +154,9 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealSoundConverter
      *  The settings of a USoundBase (a SoundWave or a SoundCue) that apply to its whole effect: the attenuation
      *  (bOverrideAttenuation with AttenuationOverrides, else the AttenuationSettings asset; 'spatial' with it), the
      *  sound class (SoundClassObject: Volume and Pitch of the class and its parents multiplied into the effect, the
-     *  name of the class as the category), the concurrency (bOverrideConcurrency with ConcurrencyOverrides, else the
-     *  first SoundConcurrency of ConcurrencySet or SoundConcurrencySettings: its object path is the group) and the
-     *  priority (Priority, times 100). The assets come from 'services'.
+     *  name of the class as the category), the concurrency (bOverrideConcurrency with ConcurrencyOverrides, else every
+     *  SoundConcurrency of ConcurrencySet or SoundConcurrencySettings: each is a group of the effect named by its
+     *  object path) and the priority (Priority, times 100). The assets come from 'services'.
      */
     static void ReadSoundBase( const CORE::CDataNode& sound                 ,
                                CIUnrealSoundCueServices& services           ,
@@ -164,8 +164,14 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealSoundConverter
                                CORE::CString::StringVector& notes           ,
                                CORE::CString::StringVector& problems        );
 
-    /** FSoundConcurrencySettings onto the effect: MaxCount, ResolutionRule, VolumeScale, RetriggerTime */
+    /** FSoundConcurrencySettings as a group: MaxCount, ResolutionRule, VolumeScale, RetriggerTime, bLimitToOwner (per owner); the id is left as it is */
+    static void ReadConcurrencyGroup( const CORE::CDataNode& settings, AUDIO::SAudioFxConcurrencyGroup& group, CORE::CString::StringVector& notes );
+
+    /** FSoundConcurrencySettings as the one group of the effect */
     static void ReadConcurrency( const CORE::CDataNode& settings, AUDIO::CAudioFxDefinition& out, CORE::CString::StringVector& notes );
+
+    /** The groups of the effect: one group that is not per owner stays in the single members of the effect, anything else is the list */
+    static void SetConcurrencyGroups( AUDIO::CAudioFxDefinition& out, const AUDIO::CAudioFxDefinition::TConcurrencyGroupVector& groups );
 
     /**
      *  The keys of an FRichCurve (a node with "Keys": interpMode, time, value, arriveTangent, leaveTangent) as a curve:

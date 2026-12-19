@@ -42,6 +42,11 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALPROPERTYTAG_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALPROPERTYTAG_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALTRANSFORMMATH_H
+#include "assetpluginUNREAL_CUnrealTransformMath.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALTRANSFORMMATH_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALTRANSFORMMATH_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALOBJECTPROPERTIES_H
 #include "assetpluginUNREAL_CUnrealObjectProperties.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALOBJECTPROPERTIES_H
@@ -180,6 +185,114 @@ ReadCommonProperties( const CUnrealObjectProperties& values, CUnrealAnimSequence
     out.refPoseType = values.GetString( "RefPoseType" );
     out.additiveBasePath = values.GetString( "RefPoseSeq" );
     out.notifyCount = values.GetCount( "Notifies" );
+
+    // the pose the animation was made on: a retarget source of the skeleton by name, or a mesh with the pose it had
+    const CORE::CString source = values.GetString( "RetargetSource" );
+    out.retargetSource = "None" == source ? CORE::CString::Empty : source;
+    const CORE::CString sourceAsset = values.GetString( "RetargetSourceAsset" );
+    out.retargetSourceAsset = "None" == sourceAsset ? CORE::CString::Empty : sourceAsset;
+    if ( values.Has( "RetargetSourceAssetReferencePose" ) && !CUnrealTransformMath::ReadTransformList( values, "RetargetSourceAssetReferencePose", out.retargetSourcePose ) )
+    {
+        out.retargetSourcePose.clear();
+        out.notes.push_back( "the reference pose of the retarget source asset is stored in a form that is not known and is left out" );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The name of the class of the object an object property refers to: of an export of the package, else the name of the import; empty for none */
+static CORE::CString
+NotifyClassName( const CUnrealPackage& package, const CUnrealObjectProperties& values, const CORE::CString& path )
+{GUCEF_TRACE;
+
+    const CORE::CDataNode* node = values.Find( path );
+    if ( GUCEF_NULL == node )
+        return CORE::CString::Empty;
+    const CUnrealPackageIndex index( node->GetValue().AsInt32() );
+    if ( index.IsExport() && index.ToExportIndex() < package.GetExports().size() )
+        return package.GetClassName( package.GetExports()[ index.ToExportIndex() ] );
+    if ( index.IsImport() )
+    {
+        CORE::CString name = package.GetObjectName( index );
+        if ( name.StartsWith( "Default__" ) )
+            name = name.CutChars( 9, true );
+        return name;
+    }
+    return CORE::CString::Empty;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The time of a notify in seconds: the link value as stored (Absolute), after the start of the segment it is linked to (Relative),
+ *  or the fraction of that segment (Proportional); the trigger offset the editor stores to fire a notify inside its frame is added.
+ */
+static Float64
+NotifyTime( const CUnrealObjectProperties& values, const CORE::CString& base )
+{GUCEF_TRACE;
+
+    Float64 time = values.GetDouble( base + "/LinkValue", 0.0 );
+    if ( !values.Has( base + "/LinkValue" ) && values.Has( base + "/DisplayTime" ) )
+        time = values.GetDouble( base + "/DisplayTime", 0.0 );
+    const CORE::CString method = values.GetString( base + "/LinkMethod" );
+    if ( method.HasSubstr( "Relative" ) >= 0 )
+        time += values.GetDouble( base + "/SegmentBeginTime", 0.0 );
+    else
+    if ( method.HasSubstr( "Proportional" ) >= 0 )
+        time = values.GetDouble( base + "/SegmentBeginTime", 0.0 ) + time * values.GetDouble( base + "/SegmentLength", 0.0 );
+    return time;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The notifies (events and, with a duration, states), the sync markers, the play rate and the root lock */
+static void
+ReadEventProperties( const CUnrealPackage& package, const CUnrealObjectProperties& values, CUnrealAnimSequence& out )
+{GUCEF_TRACE;
+
+    const UInt32 notifyCount = values.GetCount( "Notifies" );
+    for ( UInt32 n=0; n<notifyCount; ++n )
+    {
+        const CORE::CString base = "Notifies/" + CORE::UInt32ToString( n );
+        CORE::CString name = values.GetString( base + "/NotifyName" );
+        if ( "None" == name )
+            name = CORE::CString::Empty;
+        if ( name.IsNULLOrEmpty() )
+        {
+            name = NotifyClassName( package, values, base + "/Notify" );
+            if ( name.IsNULLOrEmpty() )
+                name = NotifyClassName( package, values, base + "/NotifyStateClass" );
+        }
+        if ( name.IsNULLOrEmpty() )
+        {
+            out.notes.push_back( "notify " + CORE::UInt32ToString( n ) + " has no name and no notify class and is left out" );
+            continue;
+        }
+        const Float64 time = NotifyTime( values, base );
+        const Float64 begin = time + values.GetDouble( base + "/TriggerTimeOffset", 0.0 );
+        Float64 duration = values.GetDouble( base + "/Duration", 0.0 );
+        if ( duration > 0.0 )
+            duration += values.GetDouble( base + "/EndTriggerTimeOffset", 0.0 ) - ( begin - time );
+        ASSETCONVERTER::CAssetAnimationEvent event( (Float32) begin, name );
+        event.duration = duration > 0.0 ? (Float32) duration : 0.0f;
+        out.notifies.push_back( event );
+    }
+
+    const UInt32 markerCount = values.GetCount( "AuthoredSyncMarkers" );
+    for ( UInt32 m=0; m<markerCount; ++m )
+    {
+        const CORE::CString base = "AuthoredSyncMarkers/" + CORE::UInt32ToString( m );
+        const CORE::CString name = values.GetString( base + "/MarkerName" );
+        if ( name.IsNULLOrEmpty() || "None" == name )
+        {
+            out.notes.push_back( "sync marker " + CORE::UInt32ToString( m ) + " has no name and is left out" );
+            continue;
+        }
+        out.syncMarkers.push_back( ASSETCONVERTER::CAssetSyncMarker( name, (Float32) values.GetDouble( base + "/Time", 0.0 ) ) );
+    }
+
+    out.rateScale = values.GetDouble( "RateScale", 1.0 );
+    out.forceRootLock = values.GetBool( "bForceRootLock", false );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -361,6 +474,7 @@ CUnrealAnimSequenceReader::Read( CUnrealPackage& package, UInt32 exportIndex, CU
     }
     const CUnrealObjectProperties values( root );
     ReadCommonProperties( values, out );
+    ReadEventProperties( package, values, out );
 
     if ( values.Has( "DataModelInterface" ) )
     {

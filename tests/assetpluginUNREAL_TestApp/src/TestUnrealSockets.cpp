@@ -35,6 +35,8 @@
 #include "assetpluginUNREAL_CUnrealPackage.h"
 #include "assetpluginUNREAL_CUnrealObjectPathResolver.h"
 #include "assetpluginUNREAL_CUnrealSocketReader.h"
+#include "assetpluginUNREAL_CUnrealBlueprint.h"
+#include "assetpluginUNREAL_CUnrealBlueprintConverter.h"
 #include "assetpluginUNREAL_CUnrealTransformMath.h"
 
 #include "TestUnrealSupport.h"
@@ -99,18 +101,19 @@ WriteMember( CTestPropertyWriter& p, CTestByteWriter& b, bool wide, const char* 
 }
 
 /**
- *  The package of an owner (a skeleton or a skeletal mesh) with its SkeletalMeshSocket sub objects. The owner is export 0, its
- *  sockets are the exports 1 to n. A mesh owner names the skeleton package it uses.
+ *  The package of an owner (a skeleton, a skeletal mesh or a static mesh) with its socket sub objects (SkeletalMeshSocket, or
+ *  StaticMeshSocket without a bone). The owner is export 0, its sockets are the exports 1 to n. A mesh owner names the skeleton
+ *  package it uses.
  */
 static void
-BuildOwnerPackage( Int32 ue4, Int32 ue5, const char* packageName, const char* ownerClass, const char* ownerName, bool usesSkeleton, const STestSocket* sockets, UInt32 count, GUCEF::vector< UInt8 >& bytes )
+BuildOwnerPackage( Int32 ue4, Int32 ue5, const char* packageName, const char* ownerClass, const char* ownerName, bool usesSkeleton, const STestSocket* sockets, UInt32 count, GUCEF::vector< UInt8 >& bytes, const char* socketClassName = "SkeletalMeshSocket", bool writeBone = true )
 {
     CTestPackageWriter writer( -8, ue4, ue5 );
     writer.packageName = packageName;
     const bool wide = writer.ue5 >= UE5_LARGE_WORLD_COORDINATES;
     const Int32 scriptPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Script/Engine" );
     const Int32 ownerClassIndex = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, ownerClass );
-    const Int32 socketClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "SkeletalMeshSocket" );
+    const Int32 socketClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, socketClassName );
     Int32 skeletonObject = 0;
     if ( usesSkeleton )
     {
@@ -147,9 +150,12 @@ BuildOwnerPackage( Int32 ue4, Int32 ue5, const char* packageName, const char* ow
         CTestPropertyWriter::SOpen o = q.Begin( "SocketName", T( "NameProperty" ) );
         writer.names.WriteName( socketBody, sockets[ s ].name );
         q.End( o );
-        o = q.Begin( "BoneName", T( "NameProperty" ) );
-        writer.names.WriteName( socketBody, sockets[ s ].bone );
-        q.End( o );
+        if ( writeBone )
+        {
+            o = q.Begin( "BoneName", T( "NameProperty" ) );
+            writer.names.WriteName( socketBody, sockets[ s ].bone );
+            q.End( o );
+        }
         WriteMember( q, socketBody, wide, "RelativeLocation", "Vector", sockets[ s ].location );
         if ( sockets[ s ].rotated )
             WriteMember( q, socketBody, wide, "RelativeRotation", "Rotator", sockets[ s ].rotator );
@@ -256,6 +262,30 @@ CheckSockets( const CAssetScene& scene )
 
 /*-------------------------------------------------------------------------*/
 
+/** A mesh placer that puts an empty node for the mesh */
+class CEmptyPlacer : public CUnrealBlueprintConverter::IMeshPlacer
+{
+    public:
+
+    virtual bool PlaceStaticMesh( const CORE::CString&, const CORE::CString::StringVector&, UInt32 parentNode, CAssetScene& scene, CConversionReport& )
+    {
+        scene.AddNode( "mesh", (Int32) parentNode );
+        return true;
+    }
+};
+
+/*-------------------------------------------------------------------------*/
+
+static void
+SetPath( CORE::CDataNode& properties, const char* name, const char* path )
+{
+    CORE::CDataNode* node = properties.AddChild( name );
+    node->SetValue( CORE::CVariant( (Int32) -1 ) );
+    node->SetAttribute( CORE::CString( "path" ), CORE::CVariant( CORE::CString( path ) ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformUnrealSocketsTests( void )
 {GUCEF_TRACE;
@@ -342,6 +372,174 @@ PerformUnrealSocketsTests( void )
         CORE::CString::StringVector notes;
         ASSERT_TRUE( 0 == CUnrealSocketReader::ReadSockets( package, 0, sockets, notes ) && sockets.empty() );
         ASSERT_TRUE( 0 == CUnrealSocketReader::ReadSockets( package, 77, sockets, notes ) && sockets.empty() );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Sockets: the sockets of a static mesh hang below the root node of the mesh, in both package forms" )
+    try
+    {
+        // StaticMeshSocket objects have no bone
+        static const STestSocket staticSockets[ 2 ] =
+        {
+            { "Muzzle", GUCEF_NULL, { 6.0, 0.0, -3.0 }, { 0.0, 0.0, 0.0 }, false, false, { 1.0, 1.0, 1.0 } },
+            { "Scope", GUCEF_NULL, { 0.0, 0.0, 8.0 }, { 0.0, 90.0, 0.0 }, true, true, { 2.0, 2.0, 2.0 } }
+        };
+        const Int32 forms[ 2 ][ 2 ] = { { 522, 1012 }, { 517, 0 } };
+        for ( UInt32 f=0; f<2; ++f )
+        {
+            GUCEF::vector< UInt8 > bytes;
+            BuildOwnerPackage( forms[ f ][ 0 ], forms[ f ][ 1 ], "/Game/Sock/SM_Gun", "StaticMesh", "SM_Gun", false, staticSockets, 2, bytes, "StaticMeshSocket", false );
+            CUnrealPackage package;
+            ASSERT_TRUE( package.OpenMemory( &bytes[ 0 ], (UInt32) bytes.size(), "static" ) );
+            CAssetScene scene;
+            CConversionReport report;
+            const UInt32 mesh = scene.AddNode( "SM_Gun" );
+            scene.AddNode( "Other" );
+            ASSERT_TRUE( 2 == CUnrealSocketReader::AddStaticMeshSockets( package, 0, mesh, scene, report ) );
+            ASSERT_TRUE( 2 == scene.sockets.size() );
+            const Int32 muzzle = FindSocket( scene, "Muzzle" );
+            const Int32 scope = FindSocket( scene, "Scope" );
+            ASSERT_TRUE( muzzle >= 0 && scope >= 0 );
+            if ( muzzle >= 0 && scope >= 0 )
+            {
+                const CAssetSocket& m = scene.sockets[ muzzle ];
+                ASSERT_TRUE( mesh == m.node && Near( m.translation[ 0 ], 6.0 ) && Near( m.translation[ 1 ], 0.0 ) && Near( m.translation[ 2 ], -3.0 ) && Near( m.rotation[ 3 ], 1.0 ) && Near( m.scale[ 2 ], 1.0 ) );
+                const CAssetSocket& sc = scene.sockets[ scope ];
+                Float64 quat[ 4 ];
+                CUnrealTransformMath::RotatorToQuat( 0.0, 90.0, 0.0, quat );
+                ASSERT_TRUE( mesh == sc.node && Near( sc.translation[ 2 ], 8.0 ) && Near( sc.scale[ 0 ], 2.0 ) );
+                for ( UInt32 c=0; c<4; ++c )
+                    ASSERT_TRUE( Near( sc.rotation[ c ], quat[ c ] ) );
+            }
+            ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_INFO, "2 static mesh sockets" ) && 0 == report.GetItemCount( REPORTITEM_ERROR ) && 0 == report.GetItemCount( REPORTITEM_WARNING ) );
+        }
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Sockets: a static mesh socket name that is there already is reported, a mesh without sockets or a node that does not exist gives none" )
+    try
+    {
+        static const STestSocket twins[ 2 ] =
+        {
+            { "Muzzle", GUCEF_NULL, { 6.0, 0.0, -3.0 }, { 0.0, 0.0, 0.0 }, false, false, { 1.0, 1.0, 1.0 } },
+            { "Muzzle", GUCEF_NULL, { 1.0, 0.0, 0.0 }, { 0.0, 0.0, 0.0 }, false, false, { 1.0, 1.0, 1.0 } }
+        };
+        GUCEF::vector< UInt8 > bytes;
+        BuildOwnerPackage( 522, 1012, "/Game/Sock/SM_Twin", "StaticMesh", "SM_Twin", false, twins, 2, bytes, "StaticMeshSocket", false );
+        CUnrealPackage package;
+        ASSERT_TRUE( package.OpenMemory( &bytes[ 0 ], (UInt32) bytes.size(), "twin" ) );
+        CAssetScene scene;
+        CConversionReport report;
+        const UInt32 mesh = scene.AddNode( "SM_Twin" );
+        ASSERT_TRUE( 1 == CUnrealSocketReader::AddStaticMeshSockets( package, 0, mesh, scene, report ) && 1 == scene.sockets.size() );
+        ASSERT_TRUE( Near( scene.sockets[ 0 ].translation[ 0 ], 6.0 ) );
+        ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_WARNING, "The socket Muzzle is there already" ) );
+        ASSERT_TRUE( 0 == CUnrealSocketReader::AddStaticMeshSockets( package, 0, 99, scene, report ) );
+        ASSERT_TRUE( 0 == CUnrealSocketReader::AddStaticMeshSockets( package, 77, mesh, scene, report ) );
+
+        GUCEF::vector< UInt8 > none;
+        BuildOwnerPackage( 522, 1012, "/Game/Sock/SM_None", "StaticMesh", "SM_None", false, twins, 0, none, "StaticMeshSocket", false );
+        CUnrealPackage emptyPackage;
+        ASSERT_TRUE( emptyPackage.OpenMemory( &none[ 0 ], (UInt32) none.size(), "none" ) );
+        CAssetScene emptyScene;
+        CConversionReport emptyReport;
+        ASSERT_TRUE( 0 == CUnrealSocketReader::AddStaticMeshSockets( emptyPackage, 0, emptyScene.AddNode( "SM_None" ), emptyScene, emptyReport ) && emptyScene.sockets.empty() );
+        ASSERT_TRUE( 0 == emptyReport.GetItemCount( REPORTITEM_INFO ) );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Sockets: the sockets of a static mesh are read by its object path, the sockets of a skeletal mesh on the scene are found below a node by name" )
+    try
+    {
+        static const STestSocket staticSockets[ 1 ] =
+        {
+            { "Muzzle", GUCEF_NULL, { 6.0, 0.0, -3.0 }, { 0.0, 0.0, 0.0 }, false, false, { 1.0, 1.0, 1.0 } }
+        };
+        GUCEF::vector< UInt8 > bytes;
+        BuildOwnerPackage( 522, 1012, "/Game/Sock/SM_Gun", "StaticMesh", "SM_Gun", false, staticSockets, 1, bytes, "StaticMeshSocket", false );
+        ASSERT_TRUE( WriteWorkFile( "sock/SM_Gun.uasset", bytes ) );
+        CUnrealObjectPathResolver resolver;
+        resolver.AddPackage( "/Game/Sock/SM_Gun", WorkVfsPath( "sock/SM_Gun.uasset" ) );
+        CAssetSocket::TSocketVector sockets;
+        ASSERT_TRUE( CUnrealSocketReader::ReadStaticMeshSockets( resolver, "/Game/Sock/SM_Gun.SM_Gun", sockets ) );
+        ASSERT_TRUE( 1 == sockets.size() && "Muzzle" == sockets[ 0 ].name && Near( sockets[ 0 ].translation[ 0 ], 6.0 ) && Near( sockets[ 0 ].translation[ 2 ], -3.0 ) );
+        ASSERT_TRUE( !CUnrealSocketReader::ReadStaticMeshSockets( resolver, "/Game/Sock/SM_Missing.SM_Missing", sockets ) && sockets.empty() );
+
+        CAssetScene scene;
+        CConversionReport report;
+        UInt32 added = 0;
+        ASSERT_TRUE( AddMeshSockets( 522, 1012, true, MeshSockets, 2, true, scene, report, added ) );
+        ASSERT_TRUE( 2 == added );
+        const CAssetSocket* weapon = CUnrealSocketReader::FindSceneSocket( scene, 0, "weapon_r" );
+        ASSERT_TRUE( GUCEF_NULL != weapon && "hand_r" == scene.nodes[ weapon->node ].name );
+        ASSERT_TRUE( GUCEF_NULL == CUnrealSocketReader::FindSceneSocket( scene, 0, "nothing" ) );
+        // below the bone itself, but not below the other bone
+        ASSERT_TRUE( GUCEF_NULL != CUnrealSocketReader::FindSceneSocket( scene, weapon->node, "weapon_r" ) );
+        const CAssetSocket* fx = CUnrealSocketReader::FindSceneSocket( scene, 0, "fx_head" );
+        ASSERT_TRUE( GUCEF_NULL != fx && GUCEF_NULL == CUnrealSocketReader::FindSceneSocket( scene, weapon->node, "fx_head" ) );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Sockets: a Blueprint component that attaches to a socket of the static mesh of its parent is placed at the socket, an unknown socket keeps the offset" )
+    try
+    {
+        static const STestSocket staticSockets[ 1 ] =
+        {
+            { "Muzzle", GUCEF_NULL, { 6.0, 0.0, -3.0 }, { 0.0, 90.0, 0.0 }, true, true, { 1.0, 1.0, 1.0 } }
+        };
+        GUCEF::vector< UInt8 > bytes;
+        BuildOwnerPackage( 522, 1012, "/Game/Sock/SM_Gun", "StaticMesh", "SM_Gun", false, staticSockets, 1, bytes, "StaticMeshSocket", false );
+        ASSERT_TRUE( WriteWorkFile( "sock/SM_Gun.uasset", bytes ) );
+        CUnrealObjectPathResolver resolver;
+        resolver.AddPackage( "/Game/Sock/SM_Gun", WorkVfsPath( "sock/SM_Gun.uasset" ) );
+
+        CUnrealBlueprint blueprint;
+        blueprint.name = "BP_Gun";
+        blueprint.parentClassPath = "/Script/Engine.Actor";
+        CUnrealBlueprint::SComponent gun;
+        gun.name = "Gun"; gun.className = "StaticMeshComponent"; gun.parentIndex = -1;
+        SetPath( gun.properties, "StaticMesh", "/Game/Sock/SM_Gun.SM_Gun" );
+        blueprint.components.push_back( gun );
+        CUnrealBlueprint::SComponent flash;
+        flash.name = "Flash"; flash.className = "SceneComponent"; flash.parentIndex = 0; flash.attachSocket = "Muzzle";
+        CORE::CDataNode* offset = flash.properties.AddChild( "RelativeLocation" );
+        offset->SetAttribute( "x", (Float32) 1.0f ); offset->SetAttribute( "y", (Float32) 0.0f ); offset->SetAttribute( "z", (Float32) 0.0f );
+        blueprint.components.push_back( flash );
+        CUnrealBlueprint::SComponent unknown = flash;
+        unknown.name = "Unknown"; unknown.attachSocket = "Nowhere";
+        blueprint.components.push_back( unknown );
+
+        CEmptyPlacer placer;
+        CAssetScene scene;
+        CConversionReport report;
+        UInt32 root = 0;
+        ASSERT_TRUE( CUnrealBlueprintConverter::AddToScene( blueprint, resolver, placer, scene, report, root ) );
+        const Int32 flashNode = scene.FindNode( "Flash" );
+        const Int32 unknownNode = scene.FindNode( "Unknown" );
+        ASSERT_TRUE( flashNode >= 0 && unknownNode >= 0 );
+        // the socket (6, 0, -3) turned 90 degrees about Z: the offset (1, 0, 0) of the component becomes (0, 1, 0) of the mesh
+        const CAssetNode& placed = scene.nodes[ (size_t) flashNode ];
+        ASSERT_TRUE( Near( placed.transform.position.x, 6.0 ) && Near( placed.transform.position.y, 1.0 ) && Near( placed.transform.position.z, -3.0 ) );
+        const CAssetNode& kept = scene.nodes[ (size_t) unknownNode ];
+        ASSERT_TRUE( Near( kept.transform.position.x, 1.0 ) && Near( kept.transform.position.y, 0.0 ) && Near( kept.transform.position.z, 0.0 ) );
+        ASSERT_TRUE( "Muzzle" == placed.extras.GetAttributeValue( "attachSocket" ).AsString() );
+        ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_INFO, "1 components attach to a socket of the static mesh" ) );
     }
     catch( ... )
     {

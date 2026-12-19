@@ -72,6 +72,21 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALENVIRONMENTCONVERTER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALENVIRONMENTCONVERTER_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALSOCKETREADER_H
+#include "assetpluginUNREAL_CUnrealSocketReader.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALSOCKETREADER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALSOCKETREADER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALDECALCONVERTER_H
+#include "assetpluginUNREAL_CUnrealDecalConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALDECALCONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALDECALCONVERTER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALSKYCONVERTER_H
+#include "assetpluginUNREAL_CUnrealSkyConverter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALSKYCONVERTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALSKYCONVERTER_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALSOUNDCUECONVERTER_H
 #include "assetpluginUNREAL_CUnrealSoundCueConverter.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALSOUNDCUECONVERTER_H
@@ -533,6 +548,13 @@ class CLevelBuilder
         , m_volumes()
         , m_boxedVolumes( 0 )
         , m_unboxedVolumes( 0 )
+        , m_staticSockets()
+        , m_socketPlaced( 0 )
+        , m_socketBones( 0 )
+        , m_notConverted()
+        , m_skySphereSun()
+        , m_skySpheres( 0 )
+        , m_decals( 0 )
         , m_ue5( false )
     {GUCEF_TRACE;
 
@@ -608,7 +630,11 @@ class CLevelBuilder
         if ( m_absoluteTransforms > 0 )
             m_report->AddApproximation( SourceName, m_levelName, CORE::UInt32ToString( m_absoluteTransforms ) + " components use an absolute location, rotation or scale: the local transform is computed against the transform of the parent as stored, which is exact for uniform scale" );
         if ( m_socketAttachments > 0 )
-            m_report->AddApproximation( SourceName, m_levelName, CORE::UInt32ToString( m_socketAttachments ) + " components attach to a socket: they are attached to the node of the parent component without the offset of the socket" );
+            m_report->AddApproximation( SourceName, m_levelName, CORE::UInt32ToString( m_socketAttachments ) + " components attach to a socket that cannot be found on the mesh of their parent: they are attached to the node of the parent component without the offset of the socket" );
+        if ( m_socketPlaced > 0 )
+            m_report->AddInfo( SourceName, m_levelName, CORE::UInt32ToString( m_socketPlaced ) + " components attach to a socket and are placed at it: below the bone of a skeletal mesh, at the socket of a static mesh" );
+        if ( m_socketBones > 0 )
+            m_report->AddApproximation( SourceName, m_levelName, CORE::UInt32ToString( m_socketBones ) + " components attach to the socket of a skeletal mesh: they hang below the bone node at the offset of the socket, the transform of the bone in the pose is not part of the transform they are given in the level" );
         if ( m_unattached > 0 )
             m_report->AddInfo( SourceName, m_levelName, CORE::UInt32ToString( m_unattached ) + " actors attach to a component that is not converted or that attaches back to them: they hang below their level" );
         if ( m_extraOverrides > 0 )
@@ -630,6 +656,7 @@ class CLevelBuilder
         if ( m_proceduralVolumes > 0 || m_proceduralComponents > 0 )
             m_report->AddInfo( SourceName, m_levelName, CORE::UInt32ToString( m_proceduralVolumes ) + " procedural foliage volumes and " + CORE::UInt32ToString( m_proceduralComponents ) +
                                " procedural foliage components: the instances they placed are those baked into the foliage actors, the simulation itself is not converted" );
+        FinishEnvironment();
         ReportLights();
         for ( GUCEF::map< CORE::CString, UInt32 >::const_iterator n = m_notes.begin(); n != m_notes.end(); ++n )
             m_report->AddApproximation( SourceName, m_levelName, (*n).first + " (" + CORE::UInt32ToString( (*n).second ) + " times)" );
@@ -645,6 +672,114 @@ class CLevelBuilder
     }
 
     private:
+
+    /** The node of the directional light of the actor of this name or below it */
+    Int32 FindLightBelow( Int32 node ) const
+    {GUCEF_TRACE;
+
+        if ( node < 0 || (size_t) node >= m_scene->nodes.size() )
+            return -1;
+        const Int32 light = m_scene->nodes[ (size_t) node ].light;
+        if ( light >= 0 && (size_t) light < m_scene->lights.size() && ASSETCONVERTER::LIGHTTYPE_DIRECTIONAL == m_scene->lights[ (size_t) light ].type )
+            return node;
+        for ( size_t i=0; i<m_scene->nodes.size(); ++i )
+            if ( m_scene->nodes[ i ].parent == node )
+            {
+                const Int32 found = FindLightBelow( (Int32) i );
+                if ( found >= 0 )
+                    return found;
+            }
+        return -1;
+    }
+
+    /**
+     *  The socket a component attaches to, on the mesh of the component with the node 'targetNode': the sockets that were put on the scene
+     *  with the skeletal mesh (the component then goes below the bone node of the socket), else those of the static mesh the target holds.
+     *  'hangNode' becomes the node the component goes below; 'parentWorld' the world transform of the socket, the frame the local transform of
+     *  the component is read against; 'socketLocal' the transform of the socket in the space of the node it hangs below.
+     */
+    bool AttachToSocket( const CORE::CString& socketName, Int32 targetNode, Int32& hangNode, STrs& parentWorld, STrs& socketLocal )
+    {GUCEF_TRACE;
+
+        if ( targetNode < 0 || (size_t) targetNode >= m_scene->nodes.size() )
+            return false;
+        ASSETCONVERTER::CAssetSocket socket;
+        bool onBone = false;
+        const ASSETCONVERTER::CAssetSocket* sceneSocket = CUnrealSocketReader::FindSceneSocket( *m_scene, (UInt32) targetNode, socketName );
+        if ( GUCEF_NULL != sceneSocket )
+        {
+            socket = *sceneSocket;
+            onBone = (Int32) socket.node != targetNode;
+        }
+        else
+        {
+            const CORE::CString meshPath = m_scene->nodes[ (size_t) targetNode ].extras.GetAttributeValue( "staticMesh" ).AsString();
+            if ( meshPath.IsNULLOrEmpty() )
+                return false;
+            TSocketMap::iterator known = m_staticSockets.find( meshPath );
+            if ( known == m_staticSockets.end() )
+            {
+                ASSETCONVERTER::CAssetSocket::TSocketVector sockets;
+                CUnrealSocketReader::ReadStaticMeshSockets( *m_resolver, meshPath, sockets );
+                known = m_staticSockets.insert( TSocketMap::value_type( meshPath, sockets ) ).first;
+            }
+            bool found = false;
+            for ( size_t s=0; s<(*known).second.size() && !found; ++s )
+                if ( (*known).second[ s ].name == socketName )
+                {
+                    socket = (*known).second[ s ];
+                    found = true;
+                }
+            if ( !found )
+                return false;
+        }
+        for ( UInt32 a=0; a<3; ++a )
+        {
+            socketLocal.t[ a ] = socket.translation[ a ];
+            socketLocal.s[ a ] = socket.scale[ a ];
+        }
+        for ( UInt32 a=0; a<4; ++a )
+            socketLocal.q[ a ] = socket.rotation[ a ];
+        if ( onBone )
+        {
+            hangNode = (Int32) socket.node;
+            ++m_socketBones;
+        }
+        parentWorld = Compose( parentWorld, socketLocal );
+        ++m_socketPlaced;
+        return true;
+    }
+
+    /** The environment items that span the level: the sun of the sky sphere, the units of the lights and what the look took */
+    void FinishEnvironment( void )
+    {GUCEF_TRACE;
+
+        ASSETCONVERTER::CAssetEnvironment& env = m_scene->environment;
+        if ( !m_skySphereSun.IsNULLOrEmpty() && env.sunNode < 0 )
+        {
+            // the reference is an object path: the actor is the part after the last '.'
+            const CORE::CString::StringVector parts = m_skySphereSun.ParseElements( '.', false );
+            const CORE::CString actorName = parts.empty() ? m_skySphereSun : parts.back();
+            for ( size_t i=0; i<m_scene->nodes.size() && env.sunNode < 0; ++i )
+                if ( actorName == m_scene->nodes[ i ].extras.GetAttributeValue( "unrealName" ).AsString() )
+                    env.sunNode = FindLightBelow( (Int32) i );
+            if ( env.sunNode < 0 )
+                m_report->AddWarning( SourceName, m_levelName, "The sky sphere names the directional light " + actorName + " which is not in the level: the sun is the light with the sun flag or the brightest directional light" );
+        }
+        CUnrealEnvironmentConverter::Finish( *m_scene );
+        if ( env.lightingUnits.IsNULLOrEmpty() && ( !m_scene->lights.empty() || !m_scene->lookVolumes.empty() || !env.IsEmpty() ) )
+            env.lightingUnits = "physical";
+
+        if ( m_decals > 0 )
+            m_report->AddInfo( SourceName, m_levelName, CORE::UInt32ToString( m_decals ) + " decals are converted into projected decals" );
+        if ( !m_scene->lookVolumes.empty() )
+            m_report->AddInfo( SourceName, m_levelName, CORE::UInt64ToString( m_scene->lookVolumes.size() ) + " post process volumes are converted into look volumes" );
+        if ( !env.look.IsEmpty() )
+            m_report->AddInfo( SourceName, m_levelName, "The look of the level: exposure " + CORE::CString( ASSETCONVERTER::CAssetLookSettings::EXPOSUREMODE_FIXED == env.look.exposureMode ? "fixed" : "automatic" ) +
+                               ", sky " + ( env.skyKind.IsNULLOrEmpty() ? CORE::CString( "none" ) : env.skyKind ) );
+        for ( GUCEF::map< CORE::CString, UInt32 >::const_iterator n = m_notConverted.begin(); n != m_notConverted.end(); ++n )
+            m_report->AddApproximation( SourceName, m_levelName, "Post process setting " + (*n).first + " is overridden and not converted (" + CORE::UInt32ToString( (*n).second ) + " times)" );
+    }
 
     struct SSkip
     {
@@ -1002,19 +1137,30 @@ class CLevelBuilder
                 ++m_unattached;
         }
 
+        // an attachment to a socket: the actor goes below the bone of the socket, or at the socket of a static mesh
+        STrs socketLocal;
+        bool socketed = false;
+        if ( rootComponent >= 0 && (size_t) rootComponent < level.components.size() && !level.components[ (size_t) rootComponent ].attachSocket.IsNULLOrEmpty() &&
+             parentNode != state.levelNode && level.components[ (size_t) rootComponent ].parent >= 0 )
+            socketed = AttachToSocket( level.components[ (size_t) rootComponent ].attachSocket, parentNode, parentNode, parentWorld, socketLocal );
+
         STrs local;
         if ( rootComponent >= 0 && (size_t) rootComponent < level.components.size() )
         {
             const CUnrealObjectProperties rootProps( level.components[ (size_t) rootComponent ].properties );
             local = ReadLocal( rootProps, parentWorld );
         }
+        STrs nodeLocal = local;
+        if ( socketed )
+            nodeLocal = Compose( socketLocal, local );
         const CORE::CString nodeName = actor.label.IsNULLOrEmpty() ? actor.name : actor.label;
 
         // a Blueprint actor is a clone of the template of its Blueprint
         const CUnrealSceneAssetCache::SBlueprintTemplate* blueprint = GUCEF_NULL;
         UInt32 node = 0;
         bool placedBlueprint = false;
-        if ( isBlueprint )
+        const bool skySphere = isBlueprint && CUnrealSkyConverter::IsSkySphereClassPath( actor.classPath );
+        if ( isBlueprint && !skySphere )
         {
             const Int32 templateRoot = m_cache.GetBlueprintTemplate( actor.classPath );
             blueprint = m_cache.GetBlueprintInfo( actor.classPath );
@@ -1025,9 +1171,15 @@ class CLevelBuilder
             m_scene->nodes[ node ].name = nodeName;
         else
             node = m_scene->AddNode( nodeName, parentNode );
-        CUnrealTransformMath::SetNodeTransform( m_scene->nodes[ node ], local.t, local.q, local.s );
+        CUnrealTransformMath::SetNodeTransform( m_scene->nodes[ node ], nodeLocal.t, nodeLocal.q, nodeLocal.s );
         CORE::CDataNode& extras = m_scene->nodes[ node ].extras;
         SetString( extras, "unrealName", actor.name );
+        if ( rootComponent >= 0 && (size_t) rootComponent < level.components.size() && !level.components[ (size_t) rootComponent ].attachSocket.IsNULLOrEmpty() )
+        {
+            SetString( extras, "attachSocket", level.components[ (size_t) rootComponent ].attachSocket );
+            if ( !socketed )
+                ++m_socketAttachments;
+        }
         SetString( extras, "unrealClass", actor.className );
         const CUnrealObjectProperties actorProps( actor.properties );
         if ( actorProps.GetBool( "bHidden", false ) )
@@ -1037,6 +1189,19 @@ class CLevelBuilder
             SetString( extras, "dataLayers", dataLayers );
         state.actorNode[ actorIndex ] = (Int32) node;
         state.actorWorld[ actorIndex ] = Compose( parentWorld, local );
+
+        if ( skySphere )
+        {
+            SetString( extras, "blueprint", actor.classPath );
+            ++state.counts.environment;
+            ++m_skySpheres;
+            CORE::CString note;
+            CUnrealEnvironmentConverter::AddSkySphere( actorProps, *m_scene, m_skySphereSun, note );
+            if ( !note.IsNULLOrEmpty() )
+                ++m_notes[ "BP_Sky_Sphere: " + note ];
+            state.actorState[ actorIndex ] = 2;
+            return;
+        }
 
         if ( isBlueprint )
         {
@@ -1059,7 +1224,18 @@ class CLevelBuilder
             AddLevelSequence( state, actorProps, node );
         else
         if ( "PostProcessVolume" == actor.className )
-            AddEnvironment( state, actorProps, actor.className, state.actorWorld[ actorIndex ].t, node );
+        {
+            // a bound volume is a box of the size of its brush, scaled by the actor
+            Float64 size[ 3 ];
+            const Float64* volumeSize = GUCEF_NULL;
+            if ( !actorProps.GetBool( "bUnbound", false ) && ReadBrushSize( state, actor, actorProps, size ) )
+            {
+                for ( UInt32 a=0; a<3; ++a )
+                    size[ a ] *= fabs( state.actorWorld[ actorIndex ].s[ a ] );
+                volumeSize = size;
+            }
+            AddEnvironment( state, actorProps, actor.className, state.actorWorld[ actorIndex ].t, node, volumeSize );
+        }
         else
         if ( EndsWithText( actor.className, "Volume" ) )
             AddVolume( state, actor, actorProps, node );
@@ -1121,11 +1297,20 @@ class CLevelBuilder
             }
         }
 
+        // an attachment to a socket: the component goes below the bone of the socket, or at the socket of a static mesh
+        STrs socketLocal;
+        bool socketed = false;
+        if ( !isRoot && !component.attachSocket.IsNULLOrEmpty() && component.parent >= 0 && (UInt32) component.parent != componentIndex && state.componentNode[ (size_t) component.parent ] >= 0 )
+            socketed = AttachToSocket( component.attachSocket, state.componentNode[ (size_t) component.parent ], parentNode, parentWorld, socketLocal );
+
         STrs local;
         if ( !isRoot )
             local = ReadLocal( props, parentWorld );
+        STrs nodeLocal = local;
+        if ( socketed )
+            nodeLocal = Compose( socketLocal, local );
         const UInt32 node = m_scene->AddNode( component.name, parentNode );
-        CUnrealTransformMath::SetNodeTransform( m_scene->nodes[ node ], local.t, local.q, local.s );
+        CUnrealTransformMath::SetNodeTransform( m_scene->nodes[ node ], nodeLocal.t, nodeLocal.q, nodeLocal.s );
         state.componentNode[ componentIndex ] = (Int32) node;
         state.componentWorld[ componentIndex ] = Compose( parentWorld, local );
 
@@ -1134,7 +1319,8 @@ class CLevelBuilder
         if ( !component.attachSocket.IsNULLOrEmpty() )
         {
             SetString( extras, "attachSocket", component.attachSocket );
-            ++m_socketAttachments;
+            if ( !socketed && !isRoot )
+                ++m_socketAttachments;
         }
         if ( props.Has( "bVisible" ) && !props.GetBool( "bVisible", true ) )
             extras.SetAttribute( "visible", false );
@@ -1171,7 +1357,7 @@ class CLevelBuilder
             AddSkeletalComponent( state, props, node );
         else
         if ( "DecalComponent" == className )
-            AddDecal( state, props, node );
+            AddDecal( state, componentIndex, props, node );
         else
         if ( "CameraComponent" == className || "CineCameraComponent" == className )
             AddCamera( state, props, className, node );
@@ -1527,14 +1713,17 @@ class CLevelBuilder
             ++state.counts.lights;
     }
 
-    void AddEnvironment( SLevelState& state, const CUnrealObjectProperties& props, const CORE::CString& className, const Float64 worldTranslation[ 3 ], Int32 node )
+    void AddEnvironment( SLevelState& state, const CUnrealObjectProperties& props, const CORE::CString& className, const Float64 worldTranslation[ 3 ], Int32 node, const Float64* volumeSize = GUCEF_NULL )
     {GUCEF_TRACE;
 
         ++state.counts.environment;
         CORE::CString note;
-        CUnrealEnvironmentConverter::Add( props, className, worldTranslation, node, *m_scene, note );
+        CORE::CString::StringVector notConverted;
+        CUnrealEnvironmentConverter::Add( props, className, worldTranslation, node, *m_scene, note, m_ue5, volumeSize, &notConverted );
         if ( !note.IsNULLOrEmpty() )
             ++m_notes[ className + ": " + note ];
+        for ( size_t n=0; n<notConverted.size(); ++n )
+            ++m_notConverted[ notConverted[ n ] ];
     }
 
     void AddParticleComponent( SLevelState& state, const CUnrealObjectProperties& props, const CORE::CString& className, const CORE::CString& systemPath, bool cascade, UInt32 node )
@@ -1647,22 +1836,20 @@ class CLevelBuilder
             ++m_unplacedSkeletal[ meshPath ];
     }
 
-    void AddDecal( SLevelState& state, const CUnrealObjectProperties& props, UInt32 node )
+    void AddDecal( SLevelState& state, UInt32 componentIndex, const CUnrealObjectProperties& props, UInt32 node )
     {GUCEF_TRACE;
 
         ++state.counts.others;
-        CORE::CDataNode& extras = m_scene->nodes[ node ].extras;
-        const Float64 defaultSize[ 3 ] = { 128.0, 256.0, 256.0 };
-        Float64 size[ 3 ];
-        CUnrealTransformMath::ReadVector( props, "DecalSize", size, defaultSize );
-        SetVectorChild( extras, "decalSize", size );
-        extras.SetAttribute( "decalSortOrder", props.GetInt32( "SortOrder", 0 ) );
+        Int32 material = -1;
         const CORE::CString materialPath = props.GetString( "DecalMaterial" );
         if ( !materialPath.IsNULLOrEmpty() && "None" != materialPath )
         {
-            SetString( extras, "decalMaterial", materialPath );
+            SetString( m_scene->nodes[ node ].extras, "decalMaterial", materialPath );
             RecordRelation( ASSETCONVERTER::CAssetReference::KindUsesMaterial, materialPath );
+            material = m_cache.GetMaterial( materialPath );
         }
+        if ( CUnrealDecalConverter::AddToScene( props, node, state.componentWorld[ componentIndex ].s, material, *m_scene ) >= 0 )
+            ++m_decals;
     }
 
     void AddCamera( SLevelState& state, const CUnrealObjectProperties& props, const CORE::CString& className, UInt32 node )
@@ -1831,6 +2018,8 @@ class CLevelBuilder
         const bool resolved = ResolveMesh( meshPath, vfsPath );
         CORE::CDataNode& extras = m_scene->nodes[ node ].extras;
         SetString( extras, "staticMesh", meshPath );
+        if ( !props.GetBool( "bReceivesDecals", true ) )
+            extras.SetAttribute( "receivesDecals", false );
         if ( resolved )
             m_scene->nodes[ node ].prefabInstance = vfsPath;
         state.counts.meshes.insert( resolved ? vfsPath : meshPath );
@@ -1975,6 +2164,14 @@ class CLevelBuilder
     GUCEF::map< CORE::CString, UInt32 > m_volumes;
     UInt32 m_boxedVolumes;
     UInt32 m_unboxedVolumes;
+    typedef GUCEF::map< CORE::CString, ASSETCONVERTER::CAssetSocket::TSocketVector > TSocketMap;
+    TSocketMap m_staticSockets;                                 /**< the sockets of the static meshes that components attach to, by mesh path */
+    UInt32 m_socketPlaced;
+    UInt32 m_socketBones;
+    GUCEF::map< CORE::CString, UInt32 > m_notConverted;         /**< the post process settings that nothing applies, with the number of times */
+    CORE::CString m_skySphereSun;                               /**< the directional light actor that the sky sphere names */
+    UInt32 m_skySpheres;
+    UInt32 m_decals;
     bool m_ue5;
 };
 

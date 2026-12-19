@@ -160,6 +160,20 @@ CUnrealObjectPathResolver::PackageNameOf( const CORE::CString& objectPath )
 /*-------------------------------------------------------------------------*/
 
 CORE::CString
+CUnrealObjectPathResolver::ObjectNameOf( const CORE::CString& objectPath )
+{GUCEF_TRACE;
+
+    const Int32 dot = objectPath.HasChar( '.' );
+    if ( dot < 0 )
+        return CORE::CString();
+    const CORE::CString name = objectPath.SubstrFromRange( (UInt32) dot + 1, objectPath.Length() );
+    const Int32 colon = name.HasChar( ':' );
+    return colon >= 0 ? name.SubstrFromRange( 0, (UInt32) colon ) : name;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
 CUnrealObjectPathResolver::PackageNameOfFile( const CORE::CString& summaryPackageName, const CORE::CString& path )
 {GUCEF_TRACE;
 

@@ -24,6 +24,7 @@ LOCAL_MODULE_FILENAME := libassetpluginUNREAL
 LOCAL_SRC_FILES := \
   src/assetpluginUNREAL.cpp \
   src/assetpluginUNREAL_COodleToolProvider.cpp \
+  src/assetpluginUNREAL_CUnrealAiAssetReader.cpp \
   src/assetpluginUNREAL_CUnrealAnimBlueprint.cpp \
   src/assetpluginUNREAL_CUnrealAnimBlueprintConverter.cpp \
   src/assetpluginUNREAL_CUnrealAnimBlueprintReader.cpp \
@@ -32,11 +33,15 @@ LOCAL_SRC_FILES := \
   src/assetpluginUNREAL_CUnrealAnimSequenceReader.cpp \
   src/assetpluginUNREAL_CUnrealAnimSequencerModelReader.cpp \
   src/assetpluginUNREAL_CUnrealArchiveReader.cpp \
+  src/assetpluginUNREAL_CUnrealBehaviorConverter.cpp \
+  src/assetpluginUNREAL_CUnrealBehaviorTreeReader.cpp \
+  src/assetpluginUNREAL_CUnrealBlackboardReader.cpp \
   src/assetpluginUNREAL_CUnrealBlendSpace.cpp \
   src/assetpluginUNREAL_CUnrealBlendSpaceConverter.cpp \
   src/assetpluginUNREAL_CUnrealBlendSpaceReader.cpp \
   src/assetpluginUNREAL_CUnrealBlueprint.cpp \
   src/assetpluginUNREAL_CUnrealBlueprintConverter.cpp \
+  src/assetpluginUNREAL_CUnrealBlueprintDataConverter.cpp \
   src/assetpluginUNREAL_CUnrealBlueprintReader.cpp \
   src/assetpluginUNREAL_CUnrealBodySetup.cpp \
   src/assetpluginUNREAL_CUnrealBodySetupReader.cpp \
@@ -44,27 +49,41 @@ LOCAL_SRC_FILES := \
   src/assetpluginUNREAL_CUnrealCascade.cpp \
   src/assetpluginUNREAL_CUnrealCascadeConverter.cpp \
   src/assetpluginUNREAL_CUnrealCascadeReader.cpp \
+  src/assetpluginUNREAL_CUnrealChaosClothReader.cpp \
   src/assetpluginUNREAL_CUnrealCharacterAssembler.cpp \
   src/assetpluginUNREAL_CUnrealCollisionConverter.cpp \
   src/assetpluginUNREAL_CUnrealCompressedBuffer.cpp \
   src/assetpluginUNREAL_CUnrealCompressedBufferHeader.cpp \
   src/assetpluginUNREAL_CUnrealControlRigConverter.cpp \
+  src/assetpluginUNREAL_CUnrealCurveConverter.cpp \
   src/assetpluginUNREAL_CUnrealCustomVersion.cpp \
   src/assetpluginUNREAL_CUnrealCustomVersionIds.cpp \
+  src/assetpluginUNREAL_CUnrealDataExporter.cpp \
+  src/assetpluginUNREAL_CUnrealDecalConverter.cpp \
   src/assetpluginUNREAL_CUnrealDeltaTextureDecoder.cpp \
   src/assetpluginUNREAL_CUnrealDistribution.cpp \
   src/assetpluginUNREAL_CUnrealEdGraphPins.cpp \
   src/assetpluginUNREAL_CUnrealEdGraphPinsLegacy.cpp \
   src/assetpluginUNREAL_CUnrealEditorBulkData.cpp \
+  src/assetpluginUNREAL_CUnrealEngineFunctionLibrary.cpp \
+  src/assetpluginUNREAL_CUnrealEnvQueryReader.cpp \
   src/assetpluginUNREAL_CUnrealEnvironmentConverter.cpp \
   src/assetpluginUNREAL_CUnrealExportPropertyCache.cpp \
+  src/assetpluginUNREAL_CUnrealExportText.cpp \
   src/assetpluginUNREAL_CUnrealFoliageActorReader.cpp \
   src/assetpluginUNREAL_CUnrealFoliageConverter.cpp \
   src/assetpluginUNREAL_CUnrealFoliageTypeReader.cpp \
+  src/assetpluginUNREAL_CUnrealGraphReporter.cpp \
+  src/assetpluginUNREAL_CUnrealGroomBinding.cpp \
+  src/assetpluginUNREAL_CUnrealGroomConverter.cpp \
+  src/assetpluginUNREAL_CUnrealGroomReader.cpp \
   src/assetpluginUNREAL_CUnrealGuid.cpp \
   src/assetpluginUNREAL_CUnrealHiddenFaceMap.cpp \
   src/assetpluginUNREAL_CUnrealIkRigReader.cpp \
   src/assetpluginUNREAL_CUnrealImporter.cpp \
+  src/assetpluginUNREAL_CUnrealInputConverter.cpp \
+  src/assetpluginUNREAL_CUnrealInputKeyTable.cpp \
+  src/assetpluginUNREAL_CUnrealInputReader.cpp \
   src/assetpluginUNREAL_CUnrealInstancedMeshReader.cpp \
   src/assetpluginUNREAL_CUnrealLandscapeAssembler.cpp \
   src/assetpluginUNREAL_CUnrealLandscapeConverter.cpp \
@@ -80,10 +99,14 @@ LOCAL_SRC_FILES := \
   src/assetpluginUNREAL_CUnrealLevelSequenceBinder.cpp \
   src/assetpluginUNREAL_CUnrealLevelSequenceConverter.cpp \
   src/assetpluginUNREAL_CUnrealLightConverter.cpp \
+  src/assetpluginUNREAL_CUnrealLodSettingsConverter.cpp \
+  src/assetpluginUNREAL_CUnrealManagedArrayCollection.cpp \
+  src/assetpluginUNREAL_CUnrealMaterialAttributes.cpp \
   src/assetpluginUNREAL_CUnrealMaterialGraph.cpp \
   src/assetpluginUNREAL_CUnrealMaterialGraphEvaluator.cpp \
   src/assetpluginUNREAL_CUnrealMaterialImporter.cpp \
   src/assetpluginUNREAL_CUnrealMaterialInstanceReader.cpp \
+  src/assetpluginUNREAL_CUnrealMaterialLowering.cpp \
   src/assetpluginUNREAL_CUnrealMaterialMapper.cpp \
   src/assetpluginUNREAL_CUnrealMeshDescription.cpp \
   src/assetpluginUNREAL_CUnrealMetaHumanCharacter.cpp \
@@ -106,19 +129,25 @@ LOCAL_SRC_FILES := \
   src/assetpluginUNREAL_CUnrealObjectImport.cpp \
   src/assetpluginUNREAL_CUnrealObjectPathResolver.cpp \
   src/assetpluginUNREAL_CUnrealObjectProperties.cpp \
+  src/assetpluginUNREAL_CUnrealOutfitConverter.cpp \
+  src/assetpluginUNREAL_CUnrealOutfitSelection.cpp \
   src/assetpluginUNREAL_CUnrealPackRecogniser.cpp \
   src/assetpluginUNREAL_CUnrealPackage.cpp \
   src/assetpluginUNREAL_CUnrealPackageIndex.cpp \
   src/assetpluginUNREAL_CUnrealPackageSource.cpp \
   src/assetpluginUNREAL_CUnrealPackageSummary.cpp \
   src/assetpluginUNREAL_CUnrealPackageTrailer.cpp \
+  src/assetpluginUNREAL_CUnrealParameterCollectionConverter.cpp \
   src/assetpluginUNREAL_CUnrealParticleMaterialBaker.cpp \
   src/assetpluginUNREAL_CUnrealPayloadReference.cpp \
   src/assetpluginUNREAL_CUnrealPayloadTocEntry.cpp \
+  src/assetpluginUNREAL_CUnrealPhysicalMaterialConverter.cpp \
+  src/assetpluginUNREAL_CUnrealPhysicalMaterialReader.cpp \
   src/assetpluginUNREAL_CUnrealPngWriter.cpp \
   src/assetpluginUNREAL_CUnrealPoseAsset.cpp \
   src/assetpluginUNREAL_CUnrealPoseAssetConverter.cpp \
   src/assetpluginUNREAL_CUnrealPoseAssetReader.cpp \
+  src/assetpluginUNREAL_CUnrealPostProcessConverter.cpp \
   src/assetpluginUNREAL_CUnrealPresentationHints.cpp \
   src/assetpluginUNREAL_CUnrealPropertyReader.cpp \
   src/assetpluginUNREAL_CUnrealPropertyTag.cpp \
@@ -128,6 +157,7 @@ LOCAL_SRC_FILES := \
   src/assetpluginUNREAL_CUnrealResolvedMaterial.cpp \
   src/assetpluginUNREAL_CUnrealRetargeterReader.cpp \
   src/assetpluginUNREAL_CUnrealRigConverter.cpp \
+  src/assetpluginUNREAL_CUnrealRigHierarchyReader.cpp \
   src/assetpluginUNREAL_CUnrealRigProgramCompiler.cpp \
   src/assetpluginUNREAL_CUnrealRigVMLinkReader.cpp \
   src/assetpluginUNREAL_CUnrealRigVMModel.cpp \
@@ -138,8 +168,11 @@ LOCAL_SRC_FILES := \
   src/assetpluginUNREAL_CUnrealSkeletalMeshLodSettingsReader.cpp \
   src/assetpluginUNREAL_CUnrealSkeletalMeshReader.cpp \
   src/assetpluginUNREAL_CUnrealSkeletonReader.cpp \
+  src/assetpluginUNREAL_CUnrealSkeletonRigFacts.cpp \
+  src/assetpluginUNREAL_CUnrealSkyConverter.cpp \
   src/assetpluginUNREAL_CUnrealSocketReader.cpp \
   src/assetpluginUNREAL_CUnrealSoftObjectPath.cpp \
+  src/assetpluginUNREAL_CUnrealSoundConcurrencyConverter.cpp \
   src/assetpluginUNREAL_CUnrealSoundCueConverter.cpp \
   src/assetpluginUNREAL_CUnrealSoundWaveReader.cpp \
   src/assetpluginUNREAL_CUnrealSplineMeshDeformer.cpp \
@@ -153,6 +186,7 @@ LOCAL_SRC_FILES := \
   src/assetpluginUNREAL_CUnrealTextureReader.cpp \
   src/assetpluginUNREAL_CUnrealTransformMath.cpp \
   src/assetpluginUNREAL_CUnrealTransitionRule.cpp \
+  src/assetpluginUNREAL_CUnrealUserTypeReader.cpp \
   src/assetpluginUNREAL_CUnrealVersionContext.cpp \
   src/assetpluginUNREAL_CUnrealWardrobeItem.cpp \
   src/assetpluginUNREAL_CUnrealWindDescriptor.cpp
@@ -163,11 +197,14 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../platform/gucefANIMATION/include \
   $(MY_MODULE_PATH)/../../../platform/gucefAUDIO/include \
   $(MY_MODULE_PATH)/../../../platform/gucefAUDIO/include/c_api \
+  $(MY_MODULE_PATH)/../../../platform/gucefBEHAVETREE/include \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/android \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/c_api \
   $(MY_MODULE_PATH)/../../../platform/gucefGEOMETRY/include \
   $(MY_MODULE_PATH)/../../../platform/gucefIMAGE/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefINPUT/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefMATERIAL/include \
   $(MY_MODULE_PATH)/../../../platform/gucefMATH/include \
   $(MY_MODULE_PATH)/../../../platform/gucefMATH/src \
   $(MY_MODULE_PATH)/../../../platform/gucefMT/include \
@@ -179,10 +216,14 @@ LOCAL_CFLAGS := -DGUCEF_ASSETPLUGIN_UNREAL_BUILD_MODULE -DMODULE_CONSENSUS_NAME=
 
 LOCAL_SHARED_LIBRARIES := \
   AssetConverterLib \
+  gucefANIMATION \
   gucefAUDIO \
+  gucefBEHAVETREE \
   gucefCORE \
   gucefGEOMETRY \
   gucefIMAGE \
+  gucefINPUT \
+  gucefMATERIAL \
   gucefMATH \
   gucefMT \
   gucefVFS

@@ -79,10 +79,8 @@ namespace UNREAL {
 /**
  *  Compiles the model of a Control Rig (CUnrealRigProgramCompiler) and puts the program in the scene as the rig document of
  *  kind "rigprogram". The units the runtime does not know are reported as an approximation of the rig, with their names. The
- *  program keeps the units of the source ("units": "cm", "axes": "unreal"); the runtime converts at bind.
- *
- *  STUB: filled in by the sub work package WS17j. Until then AddToScene() reports the rig as skipped ("not implemented yet")
- *  and returns false.
+ *  program keeps the units of the source ("units": "cm", "axes": "unreal"); the runtime converts at bind. A rig that cannot be
+ *  compiled is reported as skipped with the reason and adds nothing.
  */
 class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealControlRigConverter
 {

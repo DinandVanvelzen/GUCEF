@@ -42,6 +42,11 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALLANDSCAPEMATERIALREADER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALLANDSCAPEMATERIALREADER_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALPHYSICALMATERIALREADER_H
+#include "assetpluginUNREAL_CUnrealPhysicalMaterialReader.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALPHYSICALMATERIALREADER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALPHYSICALMATERIALREADER_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALINSTANCEREADER_H
 #include "assetpluginUNREAL_CUnrealMaterialInstanceReader.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALINSTANCEREADER_H
@@ -61,6 +66,31 @@
 #include "assetpluginUNREAL_CUnrealTextureConverter.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALTEXTURECONVERTER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALTEXTURECONVERTER_H ? */
+
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALPNGWRITER_H
+#include "assetpluginUNREAL_CUnrealPngWriter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALPNGWRITER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALPNGWRITER_H ? */
+
+#ifndef GUCEF_VFS_CVFSGLOBAL_H
+#include "gucefVFS_CVfsGlobal.h"
+#define GUCEF_VFS_CVFSGLOBAL_H
+#endif /* GUCEF_VFS_CVFSGLOBAL_H ? */
+
+#ifndef GUCEF_VFS_CVFS_H
+#include "gucefVFS_CVFS.h"
+#define GUCEF_VFS_CVFS_H
+#endif /* GUCEF_VFS_CVFS_H ? */
+
+#ifndef GUCEF_MATH_SCALARFUNCTIONS_H
+#include "gucefMATH_ScalarFunctions.h"
+#define GUCEF_MATH_SCALARFUNCTIONS_H
+#endif /* GUCEF_MATH_SCALARFUNCTIONS_H ? */
+
+#ifndef ASSETCONVERTERLIB_CVFSPATHS_H
+#include "AssetConverterLib_CVfsPaths.h"
+#define ASSETCONVERTERLIB_CVFSPATHS_H
+#endif /* ASSETCONVERTERLIB_CVFSPATHS_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -125,9 +155,25 @@ BlendModeOf( const CORE::CString& blendType )
     return ASSETCONVERTER::TERRAINBLEND_WEIGHT;
 }
 
+/** Names the physical material of every layer (the PhysMaterial of its layer info, kept as the path in the extras) by the index in the scene */
+void
+AddLayerPhysicalMaterials( ASSETCONVERTER::CAssetTerrain& terrain, const CUnrealObjectPathResolver& resolver, ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report )
+{GUCEF_TRACE;
+
+    for ( size_t l=0; l<terrain.layers.size(); ++l )
+    {
+        const CORE::CString path = terrain.layers[ l ].extras.GetAttributeValueOrChildValueByName( "physicalMaterial" ).AsString();
+        if ( !path.IsNULLOrEmpty() )
+            terrain.layers[ l ].physicalMaterial = CUnrealPhysicalMaterialReader::AddReferenced( path, resolver, scene, report );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** Gives the layers of the terrain a material from the surfaces the landscape material describes */
 void
 AddLayerMaterials( ASSETCONVERTER::CAssetTerrain& terrain                  ,
+                   const CUnrealLandscapeAssembler::TLayerWeightVector& layerWeights ,
                    const CORE::CString& materialPath                       ,
                    const CUnrealObjectPathResolver& resolver               ,
                    CIUnrealOodleProvider* provider                         ,
@@ -257,6 +303,24 @@ AddLayerMaterials( ASSETCONVERTER::CAssetTerrain& terrain                  ,
         layer.repeatLength[ 1 ] = terrain.spacing[ 1 ] / repeatV;
         layer.rotation = surface.rotation * 3.14159265f / 180.0f;
     }
+    CUnrealLandscapeConverter::AddGrassMaps( resolved, grassOutputs, layerWeights, sampler, resolver, folder, terrain, report );
+}
+
+/** The text with every character that is not a letter, digit, '-' or '_' replaced by '_' (for file names) */
+CORE::CString
+SafeFileName( const CORE::CString& text )
+{GUCEF_TRACE;
+
+    const char* source = text.C_String();
+    const UInt32 byteCount = text.ByteSize() > 0 ? text.ByteSize() - 1 : 0;
+    CORE::CString out;
+    for ( UInt32 i=0; i<byteCount; ++i )
+    {
+        const char c = source[ i ];
+        const bool ok = ( c >= 'a' && c <= 'z' ) || ( c >= 'A' && c <= 'Z' ) || ( c >= '0' && c <= '9' ) || '-' == c || '_' == c;
+        out += ok ? c : '_';
+    }
+    return out.IsNULLOrEmpty() ? CORE::CString( "grass" ) : out;
 }
 
 }
@@ -276,6 +340,117 @@ CUnrealLandscapeConverter::HoldsLandscapeActor( const CUnrealPackage& package )
         if ( CUnrealLandscapeReader::IsLandscapeActorClass( package.GetClassName( exports[ e ] ) ) )
             return true;
     return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CUnrealLandscapeConverter::AddGrassMaps( const CUnrealResolvedMaterial& material                                   ,
+                                         const CUnrealLandscapeMaterialReader::TGrassOutputVector& grassOutputs    ,
+                                         const CUnrealLandscapeAssembler::TLayerWeightVector& layerWeights         ,
+                                         CUnrealMaterialGraphEvaluator::CITextureSampler& sampler                  ,
+                                         const CUnrealObjectPathResolver& resolver                                 ,
+                                         const CORE::CString& folder                                               ,
+                                         ASSETCONVERTER::CAssetTerrain& terrain                                    ,
+                                         ASSETCONVERTER::CConversionReport& report                                 )
+{GUCEF_TRACE;
+
+    const size_t vertexCount = (size_t) terrain.columns * terrain.rows;
+    CORE::CString::StringVector names;
+    for ( size_t l=0; l<terrain.layers.size(); ++l )
+        names.push_back( terrain.layers[ l ].name );
+    UInt32 added = 0;
+    for ( size_t g=0; g<grassOutputs.size(); ++g )
+    {
+        const CUnrealLandscapeMaterialReader::SGrassOutput& output = grassOutputs[ g ];
+        const CORE::CString subject = terrain.name + " grass " + output.input;
+        if ( !output.isConnected )
+        {
+            report.AddInfo( SourceName, subject, "The grass output entry of " + output.grassType + " has no input: no grass grows from it" );
+            continue;
+        }
+        ASSETCONVERTER::CAssetTerrainGrassMap map;
+        map.grassType = output.grassType;
+        map.input = output.input;
+        CORE::CString vfsPath;
+        if ( resolver.ResolveReference( output.grassType, ASSETCONVERTER::CAssetReference::KindDependsOn, vfsPath, true ) )
+            map.grassTypeVfsPath = vfsPath;
+        else
+            report.AddInfo( SourceName, subject, "The grass type " + output.grassType + " is not in the pack" );
+
+        if ( !output.layer.IsNULLOrEmpty() )
+        {
+            // the weights of a layer: the layer, or no grass when the layer has no weight on this terrain
+            for ( size_t l=0; l<terrain.layers.size() && map.layer < 0; ++l )
+                if ( terrain.layers[ l ].name == output.layer )
+                    map.layer = (Int32) l;
+            if ( map.layer < 0 )
+            {
+                report.AddInfo( SourceName, subject, "The grass grows on the layer " + output.layer + ", which has no weight on the landscape: no grass" );
+                continue;
+            }
+            terrain.grassMaps.push_back( map );
+            ++added;
+            continue;
+        }
+
+        if ( layerWeights.size() != terrain.layers.size() )
+        {
+            report.AddWarning( SourceName, subject, "The weights of the layers are not available: the grass input cannot be evaluated, the grass is left out" );
+            continue;
+        }
+        CUnrealMaterialGraphEvaluator evaluator( material, sampler );
+        GUCEF::vector< Float32 > weights( names.size(), 0.0f );
+        GUCEF::vector< UInt8 > density( vertexCount, 0 );
+        bool ok = true;
+        bool any = false;
+        const CORE::CString input = "GrassTypes[" + CORE::UInt32ToString( output.entry ) + "].Input";
+        for ( UInt32 r=0; r<terrain.rows && ok; ++r )
+        {
+            for ( UInt32 c=0; c<terrain.columns && ok; ++c )
+            {
+                const size_t vertex = (size_t) r * terrain.columns + c;
+                for ( size_t l=0; l<names.size(); ++l )
+                    weights[ l ] = layerWeights[ l ].size() == vertexCount ? (Float32) layerWeights[ l ][ vertex ] / 255.0f : 0.0f;
+                evaluator.SetLandscapeWeights( names, weights );
+                CUnrealMaterialGraphEvaluator::SValue value;
+                ok = evaluator.EvaluateInput( output.node, input, (Float32) c, (Float32) r, value );
+                if ( !ok )
+                    break;
+                const Float32 clamped = MATH::Clamp01< Float32 >( value.Get( 0 ) );
+                density[ vertex ] = (UInt8) ( clamped * 255.0f + 0.5f );
+                any = any || 0 != density[ vertex ];
+            }
+        }
+        if ( !ok )
+        {
+            CORE::CString what;
+            const CORE::CString::StringSet& unsupported = evaluator.GetUnsupported();
+            for ( CORE::CString::StringSet::const_iterator u = unsupported.begin(); u != unsupported.end(); ++u )
+                what += ( what.IsNULLOrEmpty() ? "" : ", " ) + (*u);
+            report.AddWarning( SourceName, subject, "The grass input of " + output.grassType + " cannot be evaluated (" + what + "): the grass is left out" );
+            continue;
+        }
+        if ( !any )
+        {
+            report.AddInfo( SourceName, subject, "The grass input of " + output.grassType + " is 0 at every vertex: no grass" );
+            continue;
+        }
+        const CORE::CString path = ASSETCONVERTER::CVfsPaths::Join( folder, SafeFileName( terrain.name ) + "_" + SafeFileName( output.input ) + "_" + CORE::UInt64ToString( g ) + "_grass.png" );
+        CORE::CDynamicBuffer png;
+        if ( !CUnrealPngWriter::Write( &density[ 0 ], terrain.columns, terrain.rows, 1, 8, png ) || !VFS::CVfsGlobal::Instance()->GetVfs().StoreAsFile( path, png, 0, true ) )
+        {
+            report.AddError( SourceName, subject, "The grass map " + path + " cannot be written" );
+            continue;
+        }
+        report.AddOutputFile( path, CORE::CString::StringVector() );
+        map.density.name = terrain.name + "_" + output.input + "_grass";
+        map.density.sources.push_back( path );
+        map.density.usage = ASSETCONVERTER::TEXTUREUSAGE_MASK;
+        terrain.grassMaps.push_back( map );
+        ++added;
+    }
+    return added;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -324,7 +499,8 @@ CUnrealLandscapeConverter::AddToScene( const GUCEF::vector< CUnrealPackage* >& p
     {
         ASSETCONVERTER::CAssetTerrain terrain;
         Float64 translation[ 3 ]; Float64 quat[ 4 ];
-        if ( !CUnrealLandscapeAssembler::Assemble( groups[ g ], resolver, folder, terrain, translation, quat, report ) )
+        CUnrealLandscapeAssembler::TLayerWeightVector layerWeights;
+        if ( !CUnrealLandscapeAssembler::Assemble( groups[ g ], resolver, folder, terrain, translation, quat, report, &layerWeights ) )
             continue;
         UInt32 componentCount = 0;
         for ( size_t s=0; s<groups[ g ].size(); ++s )
@@ -333,7 +509,8 @@ CUnrealLandscapeConverter::AddToScene( const GUCEF::vector< CUnrealPackage* >& p
         for ( size_t s=0; s<groups[ g ].size(); ++s )
             if ( !groups[ g ][ s ].isProxy )
                 root = &groups[ g ][ s ];
-        AddLayerMaterials( terrain, root->materialPath, resolver, provider, folder, scene, report );
+        AddLayerPhysicalMaterials( terrain, resolver, scene, report );
+        AddLayerMaterials( terrain, layerWeights, root->materialPath, resolver, provider, folder, scene, report );
 
         const UInt32 node = scene.AddNode( terrain.name, parentNode );
         scene.nodes[ node ].transform.position = MATH::TFloat32Transform3D::TPositionVector( (Float32) translation[ 0 ], (Float32) translation[ 1 ], (Float32) translation[ 2 ] );

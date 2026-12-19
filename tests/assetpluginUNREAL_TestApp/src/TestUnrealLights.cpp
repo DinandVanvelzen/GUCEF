@@ -380,7 +380,7 @@ PerformUnrealLightsTests( void )
             const CAssetEnvironment& env = scene.environment;
             ASSERT_TRUE( CAssetEnvironment::FOGMODE_EXP == env.fogMode );
             ASSERT_TRUE( Near( 0.0013863, env.fogDensity, 1e-6 ) );
-            ASSERT_TRUE( Near( 2.5, env.fogHeight, 1e-5 ) && Near( 0.02, env.fogHeightFalloff, 1e-6 ) && Near( 1.0, env.fogMaxOpacity, 1e-6 ) );
+            ASSERT_TRUE( Near( 2.5, env.fogHeight, 1e-5 ) && Near( 0.2 / 1000.0 * 100.0 * 0.693147180559945, env.fogHeightFalloff, 1e-6 ) && Near( 1.0, env.fogMaxOpacity, 1e-6 ) );
             ASSERT_TRUE( Near( 0.447, env.fogColour[ 0 ], 1e-4 ) && Near( 0.638, env.fogColour[ 1 ], 1e-4 ) && Near( 1.0, env.fogColour[ 2 ], 1e-4 ) );
             ASSERT_TRUE( !note.IsNULLOrEmpty() && !env.IsEmpty() );
             // the second fog is left out

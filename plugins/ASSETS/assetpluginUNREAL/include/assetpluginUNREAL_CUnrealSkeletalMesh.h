@@ -143,6 +143,7 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealSkeletalMesh
     CUnrealReferenceSkeleton skeleton;
     TLodVector lods;
     CUnrealPackageIndex skeletonAsset;      /**< the Skeleton object the mesh uses, null when the package does not say */
+    CUnrealPackageIndex lodSettingsAsset;   /**< the SkeletalMeshLODSettings object the mesh names (the property LODSettings), null for none */
     UInt32 morphTargetCount;                /**< morph targets the mesh declares (the MorphTargets property) */
     GUCEF::vector< CUnrealPackageIndex > morphTargetObjects;    /**< the MorphTargets property, in order */
     TMorphTargetVector morphTargets;        /**< the morph targets that were read, see CUnrealMorphTargetReader */

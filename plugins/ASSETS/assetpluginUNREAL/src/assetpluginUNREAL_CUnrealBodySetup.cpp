@@ -70,6 +70,7 @@ CUnrealBodySetup::CUnrealBodySetup( void )
     , collisionTraceFlag( 0 )
     , physicsType( 0 )
     , collisionProfile()
+    , physMaterial()
 {GUCEF_TRACE;
 
 }
