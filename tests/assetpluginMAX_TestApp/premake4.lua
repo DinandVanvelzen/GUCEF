@@ -113,6 +113,7 @@ configuration( { "LINUX32" } )
       "include/TestMaxCfbWriter.h",
       "include/TestMaxChunks.h",
       "include/TestMaxImport.h",
+      "include/TestMaxRealFiles.h",
       "include/TestMaxSupport.h",
       "include/TestMaxWriter.h"
     } )
@@ -122,6 +123,7 @@ configuration( { "LINUX32" } )
       "src/TestMaxCfbWriter.cpp",
       "src/TestMaxChunks.cpp",
       "src/TestMaxImport.cpp",
+      "src/TestMaxRealFiles.cpp",
       "src/TestMaxSupport.cpp",
       "src/TestMaxWriter.cpp",
       "src/assetpluginMAX_TestApp.cpp"
@@ -135,6 +137,7 @@ configuration( { "LINUX64" } )
       "include/TestMaxCfbWriter.h",
       "include/TestMaxChunks.h",
       "include/TestMaxImport.h",
+      "include/TestMaxRealFiles.h",
       "include/TestMaxSupport.h",
       "include/TestMaxWriter.h"
     } )
@@ -144,6 +147,7 @@ configuration( { "LINUX64" } )
       "src/TestMaxCfbWriter.cpp",
       "src/TestMaxChunks.cpp",
       "src/TestMaxImport.cpp",
+      "src/TestMaxRealFiles.cpp",
       "src/TestMaxSupport.cpp",
       "src/TestMaxWriter.cpp",
       "src/assetpluginMAX_TestApp.cpp"
@@ -157,6 +161,7 @@ configuration( { "WIN32" } )
       "include/TestMaxCfbWriter.h",
       "include/TestMaxChunks.h",
       "include/TestMaxImport.h",
+      "include/TestMaxRealFiles.h",
       "include/TestMaxSupport.h",
       "include/TestMaxWriter.h"
     } )
@@ -166,6 +171,7 @@ configuration( { "WIN32" } )
       "src/TestMaxCfbWriter.cpp",
       "src/TestMaxChunks.cpp",
       "src/TestMaxImport.cpp",
+      "src/TestMaxRealFiles.cpp",
       "src/TestMaxSupport.cpp",
       "src/TestMaxWriter.cpp",
       "src/assetpluginMAX_TestApp.cpp"
@@ -179,6 +185,7 @@ configuration( { "WIN64" } )
       "include/TestMaxCfbWriter.h",
       "include/TestMaxChunks.h",
       "include/TestMaxImport.h",
+      "include/TestMaxRealFiles.h",
       "include/TestMaxSupport.h",
       "include/TestMaxWriter.h"
     } )
@@ -188,6 +195,7 @@ configuration( { "WIN64" } )
       "src/TestMaxCfbWriter.cpp",
       "src/TestMaxChunks.cpp",
       "src/TestMaxImport.cpp",
+      "src/TestMaxRealFiles.cpp",
       "src/TestMaxSupport.cpp",
       "src/TestMaxWriter.cpp",
       "src/assetpluginMAX_TestApp.cpp"

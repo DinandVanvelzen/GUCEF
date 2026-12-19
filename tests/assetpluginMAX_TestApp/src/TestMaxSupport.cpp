@@ -67,8 +67,9 @@ SetUpMaxTests( void )
     VFS::CVfsGlobal::Instance();
     CAssetConverterGlobal::Instance();
 
-    // the compound file archive reads the container of a .max file, the importer plugin registers itself in the converter
+    // the compound file archive reads the container of a .max file, the zlib codecs decode gzip wrapped streams, the importer plugin registers itself in the converter
     bool loaded = LoadTestPlugin( "vfspluginCFB" );
+    loaded = LoadTestPlugin( "codecspluginZLIB" ) && loaded;
     loaded = LoadTestPlugin( "assetpluginMAX" ) && loaded;
     if ( !loaded )
         return false;

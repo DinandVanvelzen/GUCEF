@@ -29,6 +29,16 @@
 #define GUCEF_MATH_CTVECTOR3D_H
 #endif /* GUCEF_MATH_CTVECTOR3D_H ? */
 
+#ifndef GUCEF_MATH_CTMATRIX4D_H
+#include "gucefMATH_CTMatrix4D.h"
+#define GUCEF_MATH_CTMATRIX4D_H
+#endif /* GUCEF_MATH_CTMATRIX4D_H ? */
+
+#ifndef GUCEF_MATH_DIRECTIONS_H
+#include "gucefMATH_directions.h"
+#define GUCEF_MATH_DIRECTIONS_H
+#endif /* GUCEF_MATH_DIRECTIONS_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_MAX_CMAXCORNER_H
 #include "assetpluginMAX_CMaxCorner.h"
 #define GUCEF_ASSETPLUGIN_MAX_CMAXCORNER_H
@@ -230,6 +240,41 @@ CMaxMeshBuilder::ComputeNormals( const CMaxGeometry& geometry, const GUCEF::vect
 
 /*-------------------------------------------------------------------------*/
 
+void
+CMaxMeshBuilder::SpecifiedNormals( const CMaxGeometry& geometry, const MATH::TFloat32Transform3D* offset, GUCEF::vector< GUCEF::vector< Float32 > >& cornerNormals ) const
+{GUCEF_TRACE;
+
+    // a normal follows the inverse transpose of the offset: a mirroring offset keeps it pointing out of the surface
+    const CMaxNormalSpec& spec = geometry.normalSpec;
+    const UInt32 normalCount = spec.GetNormalCount();
+    GUCEF::vector< Float32 > moved( spec.values );
+    if ( GUCEF_NULL != offset )
+    {
+        const MATH::CTMatrix4D< Float32 > matrix = offset->ToMatrix();
+        for ( UInt32 n=0; n<normalCount; ++n )
+        {
+            TVector normal( 0.0f, 0.0f, 1.0f );
+            TVector( spec.values[ (size_t) n * 3 ], spec.values[ (size_t) n * 3 + 1 ], spec.values[ (size_t) n * 3 + 2 ] ).TryNormalize( normal, 0.0f );
+            MATH::TFloat32DirectionVector3D direction;
+            if ( MATH::TFloat32DirectionVector3D::TryCreate( normal, direction ) )
+                normal = matrix.TransformNormal( direction ).AsVector();
+            moved[ (size_t) n * 3 ] = normal.x;
+            moved[ (size_t) n * 3 + 1 ] = normal.y;
+            moved[ (size_t) n * 3 + 2 ] = normal.z;
+        }
+    }
+    cornerNormals.resize( geometry.polygons.size() );
+    for ( size_t p=0; p<geometry.polygons.size(); ++p )
+    {
+        cornerNormals[ p ].resize( spec.faces[ p ].size() * 3 );
+        for ( size_t c=0; c<spec.faces[ p ].size(); ++c )
+            for ( UInt32 n=0; n<3; ++n )
+                cornerNormals[ p ][ c * 3 + n ] = moved[ (size_t) spec.faces[ p ][ c ] * 3 + n ];
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CMaxMeshBuilder::Build( const CMaxGeometry& geometry, const TInt32Vector& materialIds, const TInt32Vector& materials,
                         const MATH::TFloat32Transform3D* offset, const CORE::CString& subject, ASSETCONVERTER::CAssetMesh& mesh )
@@ -253,17 +298,34 @@ CMaxMeshBuilder::Build( const CMaxGeometry& geometry, const TInt32Vector& materi
         isMirrored = offset->scale.x * offset->scale.y * offset->scale.z < 0.0f;
     }
 
+    // the normals the mesh specifies itself, or else those of the smoothing groups
+    const bool hasSpecifiedNormals = geometry.normalSpec.IsUsable();
     GUCEF::vector< GUCEF::vector< Float32 > > cornerNormals;
-    ComputeNormals( geometry, positions, cornerNormals );
+    if ( hasSpecifiedNormals )
+        SpecifiedNormals( geometry, offset, cornerNormals );
+    else
+        ComputeNormals( geometry, positions, cornerNormals );
 
-    // the texture coordinate sets: the channels 1 and up in order
+    // the texture coordinate sets: the channels 1 and up in order; the channel 0 is the vertex colour and the channel -2 the vertex alpha
     GUCEF::vector< const CMaxMapChannel* > uvChannels;
+    const CMaxMapChannel* colourChannel = GUCEF_NULL;
+    const CMaxMapChannel* alphaChannel = GUCEF_NULL;
     for ( size_t c=0; c<geometry.channels.size(); ++c )
     {
         const CMaxMapChannel& channel = geometry.channels[ c ];
+        if ( 0 == channel.channel )
+        {
+            colourChannel = &channel;
+            continue;
+        }
+        if ( -2 == channel.channel )
+        {
+            alphaChannel = &channel;
+            continue;
+        }
         if ( channel.channel < 1 )
         {
-            m_report.AddSkipped( SourceName, subject, "the map channel " + CORE::Int32ToString( channel.channel ) + " (vertex colour, alpha or illumination) is not converted" );
+            m_report.AddSkipped( SourceName, subject, "the map channel " + CORE::Int32ToString( channel.channel ) + " (vertex illumination) is not converted" );
             continue;
         }
         size_t at = uvChannels.size();
@@ -309,6 +371,10 @@ CMaxMeshBuilder::Build( const CMaxGeometry& geometry, const TInt32Vector& materi
                 key.SetValue( 1 + n, FloatBits( cornerNormals[ p ][ (size_t) corner * 3 + n ] ) );
             for ( size_t u=0; u<uvChannels.size(); ++u )
                 key.SetValue( 4 + (UInt32) u, uvChannels[ u ]->faces[ p ][ corner ] );
+            if ( GUCEF_NULL != colourChannel )
+                key.SetValue( 8, colourChannel->faces[ p ][ corner ] );
+            if ( GUCEF_NULL != alphaChannel )
+                key.SetValue( 9, alphaChannel->faces[ p ][ corner ] );
 
             GUCEF::map< CMaxCorner, UInt32 >::const_iterator known = unique.find( key );
             if ( known != unique.end() )
@@ -322,7 +388,14 @@ CMaxMeshBuilder::Build( const CMaxGeometry& geometry, const TInt32Vector& materi
             for ( UInt32 n=0; n<3; ++n )
             {
                 subMesh.positions.push_back( positions[ (size_t) polygon.vertices[ corner ] * 3 + n ] );
-                subMesh.normals.push_back( isMirrored ? -cornerNormals[ p ][ (size_t) corner * 3 + n ] : cornerNormals[ p ][ (size_t) corner * 3 + n ] );
+                subMesh.normals.push_back( isMirrored && !hasSpecifiedNormals ? -cornerNormals[ p ][ (size_t) corner * 3 + n ] : cornerNormals[ p ][ (size_t) corner * 3 + n ] );
+            }
+            if ( GUCEF_NULL != colourChannel || GUCEF_NULL != alphaChannel )
+            {
+                // the vertex colour and alpha are data for the materials (the Vertex Color map), so they go to the masks and not to the colours that are shown
+                for ( UInt32 n=0; n<3; ++n )
+                    subMesh.masks.push_back( GUCEF_NULL != colourChannel ? colourChannel->values[ (size_t) colourChannel->faces[ p ][ corner ] * 3 + n ] : 1.0f );
+                subMesh.masks.push_back( GUCEF_NULL != alphaChannel ? alphaChannel->values[ (size_t) alphaChannel->faces[ p ][ corner ] * 3 ] : 1.0f );
             }
             for ( size_t u=0; u<uvChannels.size(); ++u )
             {

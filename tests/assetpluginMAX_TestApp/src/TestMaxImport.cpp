@@ -114,6 +114,35 @@ MakeTwoQuads( UInt32 smoothingA, UInt32 smoothingB, UInt16 materialA, UInt16 mat
 
 /*-------------------------------------------------------------------------*/
 
+/** Two triangles that share the edge from (1,0,0) to (1,1,0), the second one tilted; uv coordinates that follow the positions */
+static CTestMaxMeshSpec
+MakeTwoTriangles( UInt32 smoothingA, UInt32 smoothingB, UInt16 materialA, UInt16 materialB )
+{
+    CTestMaxMeshSpec spec;
+    spec.AddVertex( 0, 0, 0 );
+    spec.AddVertex( 1, 0, 0 );
+    spec.AddVertex( 1, 1, 0 );
+    spec.AddVertex( 2, 0, 1 );
+    spec.AddFace( 0, 1, 2, smoothingA, materialA );
+    spec.AddFace( 1, 3, 2, smoothingB, materialB );
+    CTestMaxChannelSpec channel;
+    channel.channel = 1;
+    for ( UInt32 v=0; v<4; ++v )
+    {
+        channel.values.push_back( spec.positions[ v * 3 ] / 2.0f );
+        channel.values.push_back( spec.positions[ v * 3 + 1 ] * 0.75f );
+        channel.values.push_back( 0.0f );
+    }
+    const UInt32 first[ 3 ] = { 0, 1, 2 };
+    const UInt32 second[ 3 ] = { 1, 3, 2 };
+    channel.faces.push_back( vector< UInt32 >( first, first + 3 ) );
+    channel.faces.push_back( vector< UInt32 >( second, second + 3 ) );
+    spec.channels.push_back( channel );
+    return spec;
+}
+
+/*-------------------------------------------------------------------------*/
+
 static Int32
 FindVertex( const CAssetSubMesh& subMesh, Float32 x, Float32 y, Float32 z, Int32 startAt = 0 )
 {
@@ -235,6 +264,275 @@ TestMeshAndNormals( void )
             ASSERT_TRUE( Near( (Float32) scene.coordinateSystem.GetUnitsPerMetre(), 39.3700787f, 1e-3f ) );
             ASSERT_TRUE( "max" == scene.provenance.importerName && 1 == scene.provenance.importerVersion && "max" == scene.provenance.sourceFormat && "model" == scene.name );
         }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestEditableMesh( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Editable Mesh: faces become triangles, faces that share a smoothing group share a smooth normal, the face material ids select the sub meshes by material id, "
+                           "the V axis of the map channel is flipped, 14 byte chunk headers give the same result" )
+    try
+    {
+        for ( UInt32 variant=0; variant<3; ++variant )
+        {
+            // 0: the same smoothing group, 1: different groups, 2: the same group with 14 byte chunk headers and two material ids
+            CTestMaxBuilder builder;
+            builder.SetLongHeaders( 2 == variant );
+            const Int32 root = builder.AddRoot();
+            Int32 material = -1;
+            if ( 2 == variant )
+            {
+                const Float32 red[ 3 ] = { 0.8f, 0.1f, 0.1f };
+                const Float32 blue[ 3 ] = { 0.1f, 0.1f, 0.8f };
+                vector< Int32 > ids;
+                ids.push_back( 0 );
+                ids.push_back( 1 );
+                vector< Int32 > subs;
+                subs.push_back( builder.AddStandardMaterial( "Red", red, 1.0f, false, -1 ) );
+                subs.push_back( builder.AddStandardMaterial( "Blue", blue, 1.0f, false, -1 ) );
+                material = builder.AddMultiMaterial( "Pair", ids, subs );
+            }
+            builder.AddNode( "Plate", root, -1, builder.AddEditableMesh( MakeTwoTriangles( 1, 1 == variant ? 2 : 1, 0, 2 == variant ? 1 : 0 ) ), material );
+
+            const CORE::CString folder = "editablemesh" + CORE::UInt32ToString( variant );
+            MakeWorkFolder( folder );
+            CAssetScene scene;
+            CConversionReport report;
+            REQUIRE( ImportBuilt( builder, folder, scene, report ) );
+            ASSERT_TRUE( 0 == report.GetItemCount( REPORTITEM_ERROR ) && 0 == report.GetItemCount( REPORTITEM_WARNING ) );
+            REQUIRE( 1 == scene.nodes.size() && 1 == scene.meshes.size() );
+            ASSERT_TRUE( 2 == scene.meshes[ 0 ].GetTriangleCount() );
+            if ( 2 == variant )
+            {
+                REQUIRE( 2 == scene.meshes[ 0 ].subMeshes.size() && 2 == scene.materials.size() );
+                ASSERT_TRUE( 1 == scene.meshes[ 0 ].subMeshes[ 0 ].GetTriangleCount() && 1 == scene.meshes[ 0 ].subMeshes[ 1 ].GetTriangleCount() );
+                ASSERT_TRUE( 0 == scene.meshes[ 0 ].subMeshes[ 0 ].materialIndex && 1 == scene.meshes[ 0 ].subMeshes[ 1 ].materialIndex );
+                ASSERT_TRUE( 3 == scene.meshes[ 0 ].subMeshes[ 0 ].GetVertexCount() && FindVertex( scene.meshes[ 0 ].subMeshes[ 0 ], 0, 0, 0 ) >= 0 && FindVertex( scene.meshes[ 0 ].subMeshes[ 1 ], 2, 0, 1 ) >= 0 );
+                continue;
+            }
+            REQUIRE( 1 == scene.meshes[ 0 ].subMeshes.size() );
+            const CAssetSubMesh& subMesh = scene.meshes[ 0 ].subMeshes[ 0 ];
+            ASSERT_TRUE( -1 == subMesh.materialIndex && 1 == subMesh.GetUvSetCount() && subMesh.HasNormals() && subMesh.masks.empty() );
+            ASSERT_TRUE( subMesh.GetVertexCount() == ( 1 == variant ? 6u : 4u ) );
+
+            const Int32 flat = FindVertex( subMesh, 0, 0, 0 );
+            REQUIRE( flat >= 0 );
+            ASSERT_TRUE( Near( subMesh.normals[ flat*3 ], 0.0f ) && Near( subMesh.normals[ flat*3+1 ], 0.0f ) && Near( subMesh.normals[ flat*3+2 ], 1.0f ) );
+            const Int32 tilted = FindVertex( subMesh, 2, 0, 1 );
+            REQUIRE( tilted >= 0 );
+            ASSERT_TRUE( Near( subMesh.normals[ tilted*3 ], -0.70710678f, 1e-4f ) && Near( subMesh.normals[ tilted*3+2 ], 0.70710678f, 1e-4f ) );
+            const Int32 shared = FindVertex( subMesh, 1, 0, 0 );
+            REQUIRE( shared >= 0 );
+            if ( 1 == variant )
+                ASSERT_TRUE( FindVertex( subMesh, 1, 0, 0, shared + 1 ) >= 0 );
+            else
+                ASSERT_TRUE( Near( subMesh.normals[ shared*3 ], -0.4472136f, 1e-4f ) && Near( subMesh.normals[ shared*3+2 ], 0.8944272f, 1e-4f ) && -1 == FindVertex( subMesh, 1, 0, 0, shared + 1 ) );
+            // the uv of the vertex (1,1,0) is (0.5, 0.75): V is 0.25 once flipped
+            const Int32 corner = FindVertex( subMesh, 1, 1, 0 );
+            REQUIRE( corner >= 0 );
+            ASSERT_TRUE( Near( subMesh.uvSets[ 0 ][ corner*2 ], 0.5f ) && Near( subMesh.uvSets[ 0 ][ corner*2+1 ], 0.25f ) );
+            for ( size_t i=0; i<subMesh.indices.size(); ++i )
+                ASSERT_TRUE( subMesh.indices[ i ] < subMesh.GetVertexCount() );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestEditableMeshChannels( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Editable Mesh: several map channels become texture coordinate sets in order of the channel number, the vertex colour (channel 0) and the vertex alpha (channel -2) "
+                           "become the masks of the vertices (RGBA), the vertex illumination channel is reported, a map channel that does not match the faces is left out and reported" )
+    try
+    {
+        CTestMaxBuilder builder;
+        const Int32 root = builder.AddRoot();
+        CTestMaxMeshSpec spec = MakeTwoTriangles( 1, 1, 0, 0 );
+        // the second texture coordinate set: u and v swapped
+        CTestMaxChannelSpec second = spec.channels[ 0 ];
+        second.channel = 2;
+        for ( size_t v=0; v<second.values.size(); v+=3 )
+        {
+            const Float32 u = second.values[ v ];
+            second.values[ v ] = second.values[ v + 1 ];
+            second.values[ v + 1 ] = u;
+        }
+        // the colour: one colour per face, so the shared vertices are split; the alpha: one value for the mesh
+        CTestMaxChannelSpec colour;
+        colour.channel = 0;
+        const Float32 colours[ 6 ] = { 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f };
+        colour.values.assign( colours, colours + 6 );
+        const UInt32 colourFirst[ 3 ] = { 0, 0, 0 };
+        const UInt32 colourSecond[ 3 ] = { 1, 1, 1 };
+        colour.faces.push_back( vector< UInt32 >( colourFirst, colourFirst + 3 ) );
+        colour.faces.push_back( vector< UInt32 >( colourSecond, colourSecond + 3 ) );
+        CTestMaxChannelSpec alpha;
+        alpha.channel = -2;
+        const Float32 alphas[ 3 ] = { 0.5f, 0.5f, 0.5f };
+        alpha.values.assign( alphas, alphas + 3 );
+        const UInt32 alphaFaces[ 3 ] = { 0, 0, 0 };
+        alpha.faces.push_back( vector< UInt32 >( alphaFaces, alphaFaces + 3 ) );
+        alpha.faces.push_back( vector< UInt32 >( alphaFaces, alphaFaces + 3 ) );
+        CTestMaxChannelSpec illumination = alpha;
+        illumination.channel = -1;
+        // a channel with a map face that is not there
+        CTestMaxChannelSpec broken = second;
+        broken.channel = 3;
+        broken.faces[ 1 ][ 0 ] = 9;
+        // the channel order in the file is not the order of the numbers
+        spec.channels.clear();
+        spec.channels.push_back( second );
+        spec.channels.push_back( colour );
+        spec.channels.push_back( alpha );
+        spec.channels.push_back( illumination );
+        spec.channels.push_back( broken );
+        CTestMaxChannelSpec first = MakeTwoTriangles( 1, 1, 0, 0 ).channels[ 0 ];
+        spec.channels.push_back( first );
+        builder.AddNode( "Plate", root, -1, builder.AddEditableMesh( spec ), -1 );
+
+        MakeWorkFolder( "meshchannels" );
+        CAssetScene scene;
+        CConversionReport report;
+        REQUIRE( ImportBuilt( builder, "meshchannels", scene, report ) );
+        ASSERT_TRUE( 0 == report.GetItemCount( REPORTITEM_ERROR ) && 1 == report.GetItemCount( REPORTITEM_WARNING ) );
+        ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_WARNING, "map faces of the channel 3 use a map vertex that is not there" ) );
+        ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_SKIPPED, "map channel -1 (vertex illumination) is not converted" ) );
+        REQUIRE( 1 == scene.meshes.size() && 1 == scene.meshes[ 0 ].subMeshes.size() );
+        const CAssetSubMesh& subMesh = scene.meshes[ 0 ].subMeshes[ 0 ];
+        ASSERT_TRUE( 2 == subMesh.GetUvSetCount() && 2 == subMesh.GetTriangleCount() );
+        // the colour differs per face, the shared vertices are split
+        ASSERT_TRUE( 6 == subMesh.GetVertexCount() && 6 * 4 == subMesh.masks.size() && subMesh.colours.empty() );
+        // the vertex (2,0,1): u of the first set 1, v 0 (flipped 1); the second set swaps them: u 0, v 1 (flipped 0); the colour of the second face, alpha 0.5
+        const Int32 tilted = FindVertex( subMesh, 2, 0, 1 );
+        REQUIRE( tilted >= 0 );
+        ASSERT_TRUE( Near( subMesh.uvSets[ 0 ][ tilted*2 ], 1.0f ) && Near( subMesh.uvSets[ 0 ][ tilted*2+1 ], 1.0f ) );
+        ASSERT_TRUE( Near( subMesh.uvSets[ 1 ][ tilted*2 ], 0.0f ) && Near( subMesh.uvSets[ 1 ][ tilted*2+1 ], 0.0f ) );
+        ASSERT_TRUE( Near( subMesh.masks[ tilted*4 ], 0.0f ) && Near( subMesh.masks[ tilted*4+1 ], 0.0f ) && Near( subMesh.masks[ tilted*4+2 ], 1.0f ) && Near( subMesh.masks[ tilted*4+3 ], 0.5f ) );
+        const Int32 flat = FindVertex( subMesh, 0, 0, 0 );
+        REQUIRE( flat >= 0 );
+        ASSERT_TRUE( Near( subMesh.masks[ flat*4 ], 1.0f ) && Near( subMesh.masks[ flat*4+1 ], 0.0f ) && Near( subMesh.masks[ flat*4+2 ], 0.0f ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestEditableMeshNormals( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Editable Mesh: specified normals replace the normals of the smoothing groups (one per corner, vertices with different normals are split), "
+                           "a list without an explicit normal is ignored, a list that does not fit the faces is left out and reported" )
+    try
+    {
+        for ( UInt32 variant=0; variant<3; ++variant )
+        {
+            // 0: specified, 1: no normal is explicit, 2: the normals of one face are not there
+            CTestMaxBuilder builder;
+            const Int32 root = builder.AddRoot();
+            CTestMaxMeshSpec spec = MakeTwoTriangles( 1, 1, 0, 0 );
+            const Float32 normals[ 6 ] = { 0.0f, 0.0f, 1.0f, 0.0f, 0.6f, 0.8f };
+            spec.normals.assign( normals, normals + 6 );
+            const UInt32 corners[ 6 ] = { 0, 1, 0, 0, 1, 0 };
+            spec.normalFaces.assign( corners, corners + 6 );
+            if ( 1 == variant )
+            {
+                spec.explicitNormals.push_back( false );
+                spec.explicitNormals.push_back( false );
+            }
+            if ( 2 == variant )
+                spec.normalFaces[ 5 ] = 7;
+            builder.AddNode( "Plate", root, -1, builder.AddEditableMesh( spec ), -1 );
+
+            const CORE::CString folder = "meshnormals" + CORE::UInt32ToString( variant );
+            MakeWorkFolder( folder );
+            CAssetScene scene;
+            CConversionReport report;
+            REQUIRE( ImportBuilt( builder, folder, scene, report ) );
+            ASSERT_TRUE( 0 == report.GetItemCount( REPORTITEM_ERROR ) && ( 2 == variant ? 1u : 0u ) == report.GetItemCount( REPORTITEM_WARNING ) );
+            if ( 2 == variant )
+                ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_WARNING, "the normals are derived from the smoothing groups" ) );
+            REQUIRE( 1 == scene.meshes.size() && 1 == scene.meshes[ 0 ].subMeshes.size() );
+            const CAssetSubMesh& subMesh = scene.meshes[ 0 ].subMeshes[ 0 ];
+            if ( 0 == variant )
+            {
+                // the corners: face 0 (0,1,0), face 1 (0,1,0) of the two normals: the vertex (1,0,0) has both, (2,1,0)... has the first
+                ASSERT_TRUE( 5 == subMesh.GetVertexCount() );
+                const Int32 tilted = FindVertex( subMesh, 2, 0, 1 );
+                REQUIRE( tilted >= 0 );
+                ASSERT_TRUE( Near( subMesh.normals[ tilted*3 ], 0.0f ) && Near( subMesh.normals[ tilted*3+1 ], 0.6f ) && Near( subMesh.normals[ tilted*3+2 ], 0.8f ) );
+                const Int32 sharedFirst = FindVertex( subMesh, 1, 0, 0 );
+                const Int32 sharedSecond = FindVertex( subMesh, 1, 0, 0, sharedFirst + 1 );
+                REQUIRE( sharedFirst >= 0 && sharedSecond >= 0 );
+                ASSERT_TRUE( Near( subMesh.normals[ sharedFirst*3+2 ], 0.8f ) && Near( subMesh.normals[ sharedSecond*3+2 ], 1.0f ) );
+            }
+            else
+            {
+                // the smoothing groups decide
+                ASSERT_TRUE( 4 == subMesh.GetVertexCount() );
+                const Int32 tilted = FindVertex( subMesh, 2, 0, 1 );
+                REQUIRE( tilted >= 0 );
+                ASSERT_TRUE( Near( subMesh.normals[ tilted*3 ], -0.70710678f, 1e-4f ) && Near( subMesh.normals[ tilted*3+2 ], 0.70710678f, 1e-4f ) );
+            }
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestEditableMeshDamage( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Editable Mesh: a face that uses a vertex that is not there is reported for that node only, a texture vertex chunk in a layout that is not read is reported, "
+                           "an Editable Mesh below a modifier is converted and the modifier reported" )
+    try
+    {
+        CTestMaxBuilder builder;
+        const Int32 root = builder.AddRoot();
+        CTestMaxMeshSpec broken = MakeTwoTriangles( 1, 1, 0, 0 );
+        broken.faces[ 4 ] = 40;
+        builder.AddNode( "Broken", root, -1, builder.AddEditableMesh( broken ), -1 );
+        CTestMaxMeshSpec legacy = MakeTwoTriangles( 1, 1, 0, 0 );
+        legacy.writeLegacyTextureVertices = true;
+        builder.AddNode( "Legacy", root, -1, builder.AddEditableMesh( legacy ), -1 );
+        builder.AddNode( "Modified", root, -1, builder.AddDerivedObject( builder.AddEditableMesh( MakeTwoTriangles( 1, 1, 0, 0 ) ), "Turbosmooth" ), -1 );
+
+        MakeWorkFolder( "meshdamage" );
+        CAssetScene scene;
+        CConversionReport report;
+        REQUIRE( ImportBuilt( builder, "meshdamage", scene, report ) );
+        ASSERT_TRUE( 0 == report.GetItemCount( REPORTITEM_ERROR ) && 2 == report.GetItemCount( REPORTITEM_WARNING ) );
+        ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_WARNING, "uses the vertex 40 of 4" ) );
+        ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_WARNING, "texture vertices of the Editable Mesh are in a layout that is not read" ) );
+        ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_SKIPPED, "modifier \"Turbosmooth\" is not evaluated" ) );
+        REQUIRE( 3 == scene.nodes.size() && 2 == scene.meshes.size() );
+        ASSERT_TRUE( scene.nodes[ 0 ].mesh < 0 && scene.nodes[ 1 ].mesh >= 0 && scene.nodes[ 2 ].mesh >= 0 );
     }
     catch ( ... )
     {
@@ -590,7 +888,7 @@ TestReportedContent( void )
         const Float32 one[ 3 ] = { 1.0f, 1.0f, 1.0f };
         const Float32 keyed[ 3 ] = { 6.0f, 0.0f, 0.0f };
 
-        builder.AddNode( "Mesh", root, -1, builder.AddOtherObject( "Editable Mesh", SuperClassGeometry, ClassEditableMeshA ), -1 );
+        builder.AddNode( "Mesh", root, -1, builder.AddOtherObject( "Teapot", SuperClassGeometry, 0x12 ), -1 );
         builder.AddNode( "Sphere", root, -1, builder.AddOtherObject( "Sphere", SuperClassGeometry, 0x11 ), -1 );
         builder.AddNode( "Eye", root, -1, builder.AddOtherObject( "Target Camera", SuperClassCamera, 0x1001 ), -1 );
         builder.AddNode( "Lamp", root, -1, builder.AddOtherObject( "Omni Light", SuperClassLight, 0x1002 ), -1 );
@@ -605,7 +903,7 @@ TestReportedContent( void )
         CConversionReport report;
         REQUIRE( ImportBuilt( builder, "reported", scene, report ) );
         ASSERT_TRUE( 0 == report.GetItemCount( REPORTITEM_ERROR ) && 8 == scene.nodes.size() );
-        ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_SKIPPED, "Editable Mesh is not converted" ) );
+        ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_SKIPPED, "geometry of the class \"Teapot\"" ) );
         ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_SKIPPED, "geometry of the class \"Sphere\"" ) );
         ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_SKIPPED, "\"Target Camera\"" ) );
         ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_SKIPPED, "\"Omni Light\"" ) );
@@ -759,6 +1057,113 @@ TestRepeatedImports( void )
 
 /*-------------------------------------------------------------------------*/
 
+static void
+TestSceneRootVersions( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Scene versions: the chunk that holds the objects has a different identifier per version of the program that saved the file; every identifier that is read gives the same scene, "
+                           "any other identifier is refused with the identifiers found and the ones that are read" )
+    try
+    {
+        const UInt16 known[] = { 0x2011, 0x2013, 0x2017, 0x2019, 0x2020, 0x2021, 0x2022, 0x2023, 0x2029 };
+        for ( UInt32 k=0; k<sizeof( known ) / sizeof( known[ 0 ] ); ++k )
+        {
+            CTestMaxBuilder builder;
+            builder.SetObjectListId( known[ k ] );
+            const Int32 root = builder.AddRoot();
+            const Float32 zero[ 3 ] = { 0.0f, 0.0f, 0.0f };
+            const Float32 one[ 3 ] = { 1.0f, 1.0f, 1.0f };
+            builder.AddNode( "Plate", root, builder.AddTransformController( zero, zero, one, false ), builder.AddEditablePoly( MakeTwoQuads( 1, 1, 0, 0 ) ), -1 );
+            const CORE::CString folder = "root" + CORE::UInt32ToString( k );
+            MakeWorkFolder( folder );
+            CAssetScene scene;
+            CConversionReport report;
+            REQUIRE( ImportBuilt( builder, folder, scene, report ) );
+            ASSERT_TRUE( 0 == report.GetItemCount( REPORTITEM_ERROR ) );
+            REQUIRE( 1 == scene.nodes.size() && 1 == scene.meshes.size() );
+            ASSERT_TRUE( "Plate" == scene.nodes[ 0 ].name && 4 == scene.meshes[ 0 ].subMeshes[ 0 ].GetTriangleCount() );
+        }
+
+        const UInt16 unknown[] = { 0x2003, 0x2012 };
+        for ( UInt32 u=0; u<sizeof( unknown ) / sizeof( unknown[ 0 ] ); ++u )
+        {
+            CTestMaxBuilder builder;
+            builder.SetObjectListId( unknown[ u ] );
+            const Int32 root = builder.AddRoot();
+            builder.AddNode( "Plate", root, -1, builder.AddEditablePoly( MakeTwoQuads( 1, 1, 0, 0 ) ), -1 );
+            const CORE::CString folder = "unknownroot" + CORE::UInt32ToString( u );
+            MakeWorkFolder( folder );
+            CAssetScene scene;
+            CConversionReport report;
+            ASSERT_FALSE( ImportBuilt( builder, folder, scene, report ) );
+            ASSERT_TRUE( 0 == scene.nodes.size() );
+            ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_ERROR, 0 == u ? "the top chunks are 0x2003" : "the top chunks are 0x2012" ) );
+            ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_ERROR, "0x2011, 0x2013, 0x2017, 0x2019, 0x2020, 0x2021, 0x2022, 0x2023 or 0x2029" ) );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestGzipStreams( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Gzip streams: a Scene and ClassDirectory3 stream that are gzip wrapped (any scene version, with materials and a bitmap through FileAssetMetaData2) give the same result as plain streams; "
+                           "a wrapped stream that is cut off is an error that names the stream" )
+    try
+    {
+        for ( UInt32 variant=0; variant<2; ++variant )
+        {
+            CTestMaxBuilder builder;
+            builder.SetGzipStreams( 1 == variant );
+            builder.SetAssetRecordVersion2( 1 == variant );
+            builder.SetObjectListId( 1 == variant ? 0x2013 : 0x2029 );
+            const CORE::CString folder = "gzip" + CORE::UInt32ToString( variant );
+            MakeWorkFolder( folder );
+            WriteWorkFile( folder + "/skin.tif", "TIFF", 4 );
+            UInt8 skinId[ 16 ];
+            CTestMaxBuilder::MakeIdentifier( 41, skinId );
+            builder.AddAssetRecord( skinId, "skin.tif", "C:\\art\\skin.tif" );
+            const CTestMaxPlacementSpec plain;
+            const Float32 grey[ 3 ] = { 0.5f, 0.5f, 0.5f };
+            const Int32 material = builder.AddStandardMaterial( "Skin", grey, 1.0f, false, builder.AddBitmap( skinId, plain ) );
+            const Int32 root = builder.AddRoot();
+            builder.AddNode( "Body", root, -1, builder.AddEditablePoly( MakeTwoQuads( 1, 1, 0, 0 ) ), material );
+
+            CAssetScene scene;
+            CConversionReport report;
+            REQUIRE( ImportBuilt( builder, folder, scene, report ) );
+            ASSERT_TRUE( 0 == report.GetItemCount( REPORTITEM_ERROR ) && 0 == report.GetItemCount( REPORTITEM_WARNING ) );
+            REQUIRE( 1 == scene.nodes.size() && 1 == scene.meshes.size() && 1 == scene.materials.size() && 1 == scene.textures.size() );
+            ASSERT_TRUE( "Body" == scene.nodes[ 0 ].name && "Skin" == scene.materials[ 0 ].name && scene.materials[ 0 ].baseColorTexture.IsUsed() );
+            ASSERT_TRUE( 4 == scene.meshes[ 0 ].subMeshes[ 0 ].GetTriangleCount() );
+        }
+
+        CTestMaxBuilder builder;
+        builder.SetGzipStreams( true );
+        const Int32 root = builder.AddRoot();
+        builder.AddNode( "Body", root, -1, builder.AddEditablePoly( MakeTwoQuads( 1, 1, 0, 0 ) ), -1 );
+        MakeWorkFolder( "gzipcut" );
+        CAssetScene scene;
+        CConversionReport report;
+        ASSERT_FALSE( ImportBuilt( builder, "gzipcut", scene, report, CTestMaxBuilder::DAMAGE_GZIP_CUT ) );
+        ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_ERROR, "the stream Scene: the gzip wrapping of the stream cannot be decoded" ) && 0 == scene.nodes.size() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformMaxImportTests( void )
 {GUCEF_TRACE;
@@ -767,6 +1172,10 @@ PerformMaxImportTests( void )
 
     TestPluginEntry();
     TestMeshAndNormals();
+    TestEditableMesh();
+    TestEditableMeshChannels();
+    TestEditableMeshNormals();
+    TestEditableMeshDamage();
     TestPolygonsAndMaterialIds();
     TestHierarchy();
     TestMaterials();
@@ -775,6 +1184,8 @@ PerformMaxImportTests( void )
     TestReportedContent();
     TestDamagedFiles();
     TestRepeatedImports();
+    TestSceneRootVersions();
+    TestGzipStreams();
 }
 
 /*-------------------------------------------------------------------------*/

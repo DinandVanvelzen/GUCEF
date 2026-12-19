@@ -39,6 +39,7 @@
 #endif /* GUCEF_OSMAIN_H ? */
 
 #include "TestMaxSupport.h"
+#include "TestMaxRealFiles.h"
 #include "TestMaxChunks.h"
 #include "TestMaxImport.h"
 
@@ -98,6 +99,7 @@ GUCEF_OSMAIN_BEGIN
         {
             PerformMaxChunkTests();
             PerformMaxImportTests();
+            PerformMaxRealFileTests();
         }
         TearDownMaxTests();
 

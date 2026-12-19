@@ -51,8 +51,19 @@ static const UInt16 ChunkClassContainer = 0x2040;
 static const UInt16 ChunkClassIds = 0x2060;                 // int32 dll index (-1: built in), uint32 class id A, uint32 class id B, uint32 super class id
 static const UInt16 ChunkClassName = 0x2042;                // UTF-16
 
-// stream "Scene": one container whose children are the objects; the chunk id of an object is its class index
+// stream "Scene": one container whose children are the objects; the chunk id of an object is its class index.
+// The identifier of that container differs per version of the program that saved the file; the layout of the objects
+// inside is the same. These are the identifiers of files that were read and verified, any other identifier is refused.
 static const UInt16 ChunkObjectList = 0x2029;
+static const UInt16 ChunkObjectList2011 = 0x2011;
+static const UInt16 ChunkObjectList2013 = 0x2013;
+static const UInt16 ChunkObjectList2017 = 0x2017;
+static const UInt16 ChunkObjectList2019 = 0x2019;
+static const UInt16 ChunkObjectList2020 = 0x2020;
+static const UInt16 ChunkObjectList2021 = 0x2021;
+static const UInt16 ChunkObjectList2022 = 0x2022;
+static const UInt16 ChunkObjectList2023 = 0x2023;
+static const UInt16 ChunkDerivedObject = 0x2032;            // the identifier of a derived object (an object with modifiers): it has no entry in the class directory, its references are the modifiers and the base object
 static const UInt16 ChunkReferenceList = 0x2034;            // int32 per reference, -1 for none
 static const UInt16 ChunkReferenceSlots = 0x2035;           // uint32 slot count, then pairs of int32 slot and int32 reference
 
@@ -82,6 +93,31 @@ static const UInt16 PolyFlagSmoothingGroups = 0x0001;       // uint32 smoothing 
 static const UInt16 PolyFlagMaterialId = 0x0008;            // uint16 material id
 static const UInt16 PolyFlagUnknownWord = 0x0010;           // uint32, meaning not known
 static const UInt16 PolyFlagDiagonals = 0x0020;             // 2 * ( count - 3 ) uint32 local vertex indices of the triangulating diagonals
+
+// Editable Mesh: the mesh is the container ChunkPolyMesh; the chunks in it
+static const UInt16 ChunkMeshVertices = 0x0914;             // uint32 count, 3 float32 per vertex
+static const UInt16 ChunkMeshFaces = 0x0912;                // uint32 count, 5 uint32 per face: 3 vertex indices, smoothing groups, flags
+static const UInt16 ChunkMeshTextureVertices = 0x0924;      // 4 bytes in every file that was read; a larger chunk is not read
+static const UInt16 ChunkMeshTextureFaces = 0x0928;         // 4 bytes in every file that was read; a larger chunk is not read
+static const UInt16 ChunkMeshMapChannelCount = 0x0956;      // uint32 number of map channels (the highest channel plus one)
+static const UInt16 ChunkMeshMapChannel = 0x0959;           // int32 map channel number: the next map chunks belong to it
+static const UInt16 ChunkMeshMapChannelFlags = 0x2398;      // uint32, 1 in every file that was read
+static const UInt16 ChunkMeshMapVertices = 0x2394;          // uint32 count, 3 float32 per map vertex
+static const UInt16 ChunkMeshMapFaces = 0x2396;             // uint32 count, 3 uint32 map vertex indices per face
+static const UInt16 ChunkMeshNormalSpec = 0x23A0;           // container: the specified normals
+static const UInt16 ChunkNormalSpecVersion = 0x0130;        // uint32, 1
+static const UInt16 ChunkNormalSpecFlags = 0x0100;          // uint32
+static const UInt16 ChunkNormalSpecNormals = 0x0110;        // uint32 count, 3 float32 per normal
+static const UInt16 ChunkNormalSpecExplicit = 0x0114;       // container: 0x2700 uint32 count and a bit per normal in bytes (the first normal in the lowest bit), set for an explicit normal
+static const UInt16 ChunkNormalSpecBits = 0x2700;
+static const UInt16 ChunkNormalSpecFaceCount = 0x0120;      // uint32
+static const UInt16 ChunkNormalSpecFaceIndex = 0x0124;      // uint32 face the next container belongs to
+static const UInt16 ChunkNormalSpecFace = 0x0128;           // container: 0x0200 the normal of each corner (uint32 each), 0x0210 uint32 flags
+static const UInt16 ChunkNormalSpecCorners = 0x0200;
+static const UInt16 ChunkNormalSpecFaceFlags = 0x0210;
+
+// the flags of a face of an Editable Mesh: the low three bits tell if the edges v0-v1, v1-v2 and v2-v0 are visible, the material id is in the high 16 bits
+static const UInt32 MeshFaceMaterialShift = 16;
 
 // controllers
 static const UInt16 ChunkControllerValue = 0x2501;          // float32 of a Bezier Float controller without keys

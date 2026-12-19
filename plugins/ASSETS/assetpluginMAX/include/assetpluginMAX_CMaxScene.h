@@ -80,6 +80,9 @@ class GUCEF_ASSETPLUGIN_MAX_EXPORT_CPP CMaxScene
     /** The class of the object; GUCEF_NULL for an index outside the scene or a class index outside the directory */
     const CMaxClass* GetObjectClass( UInt32 objectIndex ) const;
 
+    /** Whether the object is a derived object: chunk 0x2032, which has no class in the class directory; its references are the modifiers and the base object */
+    bool IsDerivedObject( UInt32 objectIndex ) const;
+
     /** The index of the chunk of the object in the tree of the scene; -1 for an index outside the scene */
     Int32 GetObjectChunk( UInt32 objectIndex ) const;
 

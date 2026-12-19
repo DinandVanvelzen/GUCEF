@@ -33,6 +33,8 @@
 #include "assetpluginMAX_CMaxParamBlock.h"
 #include "assetpluginMAX_CMaxAssetMetaData.h"
 #include "assetpluginMAX_CMaxPolyReader.h"
+#include "assetpluginMAX_CMaxMeshReader.h"
+#include "assetpluginMAX_CMaxNormalSpec.h"
 #include "assetpluginMAX_CMaxMeshBuilder.h"
 
 #include "TestMaxSupport.h"
@@ -564,6 +566,114 @@ TestPolyReader( void )
 /*-------------------------------------------------------------------------*/
 
 static void
+TestMeshReader( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Editable Mesh: vertices, faces with their smoothing groups and the material id in the high bits of the flags, map channels by their number (also a negative one), "
+                           "specified normals with their explicit flags; damaged lists, channels and normals are refused or left out with the reason" )
+    try
+    {
+        CTestMaxMeshSpec spec;
+        for ( UInt32 v=0; v<40; ++v )
+            spec.AddVertex( (Float32) v, (Float32) ( v * 2 ), 0.0f );
+        spec.AddFace( 0, 1, 2, 0x5, 7 );
+        spec.AddFace( 2, 1, 39, 0, 0xFFFF );
+        spec.edgeFlags[ 1 ] = 3;
+        CTestMaxChannelSpec channel;
+        channel.channel = -2;
+        const Float32 values[ 6 ] = { 0.25f, 0.25f, 0.25f, 1.0f, 1.0f, 1.0f };
+        channel.values.assign( values, values + 6 );
+        const UInt32 faceA[ 3 ] = { 0, 1, 1 };
+        channel.faces.push_back( vector< UInt32 >( faceA, faceA + 3 ) );
+        channel.faces.push_back( vector< UInt32 >( faceA, faceA + 3 ) );
+        spec.channels.push_back( channel );
+        channel.channel = 12;
+        spec.channels.push_back( channel );
+        // 9 normals: the explicit flags span two bytes, only the first and the ninth are explicit
+        for ( UInt32 n=0; n<9; ++n )
+        {
+            spec.normals.push_back( 0.0f );
+            spec.normals.push_back( 0.0f );
+            spec.normals.push_back( 1.0f );
+            spec.explicitNormals.push_back( 0 == n || 8 == n );
+        }
+        const UInt32 corners[ 6 ] = { 0, 1, 2, 8, 7, 6 };
+        spec.normalFaces.assign( corners, corners + 6 );
+
+        CTestMaxBuilder builder;
+        const Int32 mesh = builder.AddEditableMesh( spec );
+        CORE::CDynamicBuffer scene;
+        CORE::CDynamicBuffer classes;
+        builder.BuildScene( scene );
+        builder.BuildClassDirectory( classes );
+        CMaxScene model;
+        CORE::CString error;
+        REQUIRE( model.Load( classes, scene, error ) );
+
+        CMaxMeshReader reader( model );
+        CMaxGeometry geometry;
+        CORE::CString problem;
+        CORE::CString::StringVector notes;
+        REQUIRE( reader.Read( (UInt32) mesh, geometry, problem, notes ) );
+        ASSERT_TRUE( notes.empty() && 40 == geometry.GetVertexCount() && 2 == geometry.polygons.size() );
+        ASSERT_TRUE( Near( geometry.positions[ 39 * 3 + 1 ], 78.0f ) );
+        ASSERT_TRUE( 3 == geometry.polygons[ 0 ].vertices.size() && 2 == geometry.polygons[ 0 ].vertices[ 2 ] && geometry.polygons[ 0 ].diagonals.empty() );
+        ASSERT_TRUE( 0x5 == geometry.polygons[ 0 ].smoothingGroups && 7 == geometry.polygons[ 0 ].materialId );
+        ASSERT_TRUE( 39 == geometry.polygons[ 1 ].vertices[ 2 ] && 0 == geometry.polygons[ 1 ].smoothingGroups && 0xFFFF == geometry.polygons[ 1 ].materialId );
+        REQUIRE( 2 == geometry.channels.size() );
+        ASSERT_TRUE( NULL != geometry.FindChannel( -2 ) && NULL != geometry.FindChannel( 12 ) && NULL == geometry.FindChannel( 1 ) );
+        ASSERT_TRUE( 2 == geometry.channels[ 0 ].GetMapVertexCount() && 2 == geometry.channels[ 0 ].faces.size() && 3 == geometry.channels[ 0 ].faces[ 1 ].size() );
+        ASSERT_TRUE( geometry.normalSpec.IsUsable() && 9 == geometry.normalSpec.GetNormalCount() && 2 == geometry.normalSpec.explicitCount );
+        ASSERT_TRUE( 2 == geometry.normalSpec.faces.size() && 8 == geometry.normalSpec.faces[ 1 ][ 0 ] && 6 == geometry.normalSpec.faces[ 1 ][ 2 ] );
+        CMaxNormalSpec none;
+        ASSERT_TRUE( !none.IsUsable() && 0 == none.GetNormalCount() && 0 == none.explicitCount );
+
+        // a face with a vertex that is not there, a map face with a map vertex that is not there, a face of the normals with a normal that is not there
+        {
+            CTestMaxMeshSpec bad = spec;
+            bad.faces[ 4 ] = 400;
+            CTestMaxBuilder badBuilder;
+            const Int32 badMesh = badBuilder.AddEditableMesh( bad );
+            CORE::CDynamicBuffer badScene;
+            CORE::CDynamicBuffer badClasses;
+            badBuilder.BuildScene( badScene );
+            badBuilder.BuildClassDirectory( badClasses );
+            CMaxScene badModel;
+            REQUIRE( badModel.Load( badClasses, badScene, error ) );
+            CMaxMeshReader badReader( badModel );
+            CMaxGeometry badGeometry;
+            ASSERT_FALSE( badReader.Read( (UInt32) badMesh, badGeometry, problem, notes ) );
+            ASSERT_TRUE( problem.HasSubstr( "uses the vertex 400 of 40" ) >= 0 );
+        }
+        {
+            CTestMaxMeshSpec bad = spec;
+            bad.channels[ 1 ].faces[ 0 ][ 0 ] = 50;
+            bad.normalFaces[ 3 ] = 9;
+            CTestMaxBuilder badBuilder;
+            const Int32 badMesh = badBuilder.AddEditableMesh( bad );
+            CORE::CDynamicBuffer badScene;
+            CORE::CDynamicBuffer badClasses;
+            badBuilder.BuildScene( badScene );
+            badBuilder.BuildClassDirectory( badClasses );
+            CMaxScene badModel;
+            REQUIRE( badModel.Load( badClasses, badScene, error ) );
+            CMaxMeshReader badReader( badModel );
+            CMaxGeometry badGeometry;
+            CORE::CString::StringVector badNotes;
+            REQUIRE( badReader.Read( (UInt32) badMesh, badGeometry, problem, badNotes ) );
+            ASSERT_TRUE( 2 == badNotes.size() && 1 == badGeometry.channels.size() && !badGeometry.normalSpec.IsUsable() );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
 TestTriangulation( void )
 {GUCEF_TRACE;
 
@@ -638,6 +748,7 @@ PerformMaxChunkTests( void )
     TestParamBlocks();
     TestAssetMetaData();
     TestPolyReader();
+    TestMeshReader();
     TestTriangulation();
 }
 

@@ -30,6 +30,7 @@
         </Preprocessor>
         <RuntimeDependencies>
             <RuntimeDependency Name="vfspluginCFB" />
+            <RuntimeDependency Name="codecspluginZLIB" />
             <RuntimeDependency Name="assetpluginMAX" />
         </RuntimeDependencies>
     </Module>

@@ -127,8 +127,8 @@ class GUCEF_ASSETPLUGIN_MAX_EXPORT_CPP CMaxSceneReader
 
     void ReadGeometry( UInt32 object, Int32 assetNode, const CORE::CString& nodeName, CMaxControllerReader& controllers, CMaxMaterialReader& materials );
 
-    /** The Editable Poly below the object of a node: the object itself, or the base object of a derived object with modifiers; -1 when there is none */
-    Int32 FindEditablePoly( Int32 object, UInt32 depth, CORE::CString::StringVector& skipped ) const;
+    /** The Editable Poly or Editable Mesh below the object of a node: the object itself, or the base object of a derived object with modifiers; -1 when there is none. 'isMesh' tells which */
+    Int32 FindEditableGeometry( Int32 object, UInt32 depth, bool& isMesh, CORE::CString::StringVector& skipped ) const;
 
     bool IsNode( Int32 object ) const;
 

@@ -21,6 +21,7 @@ workspace( "GUCEF_exe_assetpluginMAX_TestApp" )
   --
 
 filter "LINUX32"
+  include( "dependencies/zlib" )
   include( "platform/gucefANIMATION" )
   include( "platform/gucefAUDIO" )
   include( "platform/gucefCORE" )
@@ -31,11 +32,13 @@ filter "LINUX32"
   include( "platform/gucefMT" )
   include( "platform/gucefVFS" )
   include( "plugins/ASSETS/assetpluginMAX" )
+  include( "plugins/CORE/codecspluginZLIB" )
   include( "plugins/VFS/vfspluginCFB" )
   include( "tests/assetpluginMAX_TestApp" )
   include( "tools/AssetConverterLib" )
 
 filter "LINUX64"
+  include( "dependencies/zlib" )
   include( "platform/gucefANIMATION" )
   include( "platform/gucefAUDIO" )
   include( "platform/gucefCORE" )
@@ -46,11 +49,13 @@ filter "LINUX64"
   include( "platform/gucefMT" )
   include( "platform/gucefVFS" )
   include( "plugins/ASSETS/assetpluginMAX" )
+  include( "plugins/CORE/codecspluginZLIB" )
   include( "plugins/VFS/vfspluginCFB" )
   include( "tests/assetpluginMAX_TestApp" )
   include( "tools/AssetConverterLib" )
 
 filter "WIN32"
+  include( "dependencies/zlib" )
   include( "platform/gucefANIMATION" )
   include( "platform/gucefAUDIO" )
   include( "platform/gucefCORE" )
@@ -61,11 +66,13 @@ filter "WIN32"
   include( "platform/gucefMT" )
   include( "platform/gucefVFS" )
   include( "plugins/ASSETS/assetpluginMAX" )
+  include( "plugins/CORE/codecspluginZLIB" )
   include( "plugins/VFS/vfspluginCFB" )
   include( "tests/assetpluginMAX_TestApp" )
   include( "tools/AssetConverterLib" )
 
 filter "WIN64"
+  include( "dependencies/zlib" )
   include( "platform/gucefANIMATION" )
   include( "platform/gucefAUDIO" )
   include( "platform/gucefCORE" )
@@ -76,6 +83,7 @@ filter "WIN64"
   include( "platform/gucefMT" )
   include( "platform/gucefVFS" )
   include( "plugins/ASSETS/assetpluginMAX" )
+  include( "plugins/CORE/codecspluginZLIB" )
   include( "plugins/VFS/vfspluginCFB" )
   include( "tests/assetpluginMAX_TestApp" )
   include( "tools/AssetConverterLib" )

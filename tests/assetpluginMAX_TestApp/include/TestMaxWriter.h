@@ -135,6 +135,30 @@ class CTestMaxPolySpec
 };
 
 /** The values of a Placement of a Bitmap. A value type. */
+/** An Editable Mesh: triangles, each with the corners of a face of the file */
+class CTestMaxMeshSpec
+{
+    public:
+
+    GUCEF::vector< GUCEF::Float32 > positions;
+    GUCEF::vector< GUCEF::UInt32 > faces;                           /**< 3 vertices per face */
+    GUCEF::vector< GUCEF::UInt32 > smoothingGroups;                 /**< per face; missing: 0 */
+    GUCEF::vector< GUCEF::UInt16 > materialIds;                     /**< per face; missing: 0 */
+    GUCEF::vector< GUCEF::UInt32 > edgeFlags;                       /**< per face the low flag bits (edge visibility); missing: 7 */
+    GUCEF::vector< CTestMaxChannelSpec > channels;                  /**< per face 3 map vertices */
+    GUCEF::vector< GUCEF::Float32 > normals;                        /**< the specified normals: 3 per normal; empty: none */
+    GUCEF::vector< GUCEF::UInt32 > normalFaces;                     /**< 3 normals per face */
+    GUCEF::vector< bool > explicitNormals;                          /**< per normal; missing: explicit */
+    bool writeLegacyTextureVertices;                                /**< the chunk of the texture vertices has data of 8 bytes instead of 4 */
+
+    CTestMaxMeshSpec( void );
+
+    void AddVertex( GUCEF::Float32 x, GUCEF::Float32 y, GUCEF::Float32 z );
+
+    /** Adds a face with the smoothing groups and material id */
+    void AddFace( GUCEF::UInt32 v0, GUCEF::UInt32 v1, GUCEF::UInt32 v2, GUCEF::UInt32 smoothing, GUCEF::UInt16 materialId );
+};
+
 class CTestMaxPlacementSpec
 {
     public:
@@ -166,13 +190,23 @@ class CTestMaxBuilder
         DAMAGE_NO_SCENE = 2,                /**< the Scene stream is missing */
         DAMAGE_NO_CLASSES = 3,              /**< the ClassDirectory3 stream is missing */
         DAMAGE_ASSETS_TRUNCATED = 4,        /**< the FileAssetMetaData3 stream ends inside a record */
-        DAMAGE_NO_ASSETS = 5                /**< the FileAssetMetaData3 stream is missing */
+        DAMAGE_NO_ASSETS = 5,               /**< the FileAssetMetaData3 stream is missing */
+        DAMAGE_GZIP_CUT = 6                 /**< the gzip wrapped Scene stream is cut off inside the deflate data */
     };
 
     CTestMaxBuilder( void );
 
     /** Writes every chunk with a 14 byte header */
     void SetLongHeaders( bool longHeaders );
+
+    /** The identifier of the chunk that holds the objects in the Scene stream (default 0x2029) */
+    void SetObjectListId( GUCEF::UInt16 id );
+
+    /** Writes the Scene and ClassDirectory3 streams gzip wrapped, through the "gzip" codec */
+    void SetGzipStreams( bool gzip );
+
+    /** Writes the asset records as a stream FileAssetMetaData2: the type and one path per record */
+    void SetAssetRecordVersion2( bool version2 );
 
     // the objects and their references
 
@@ -205,6 +239,7 @@ class CTestMaxBuilder
     // geometry
 
     GUCEF::Int32 AddEditablePoly( const CTestMaxPolySpec& spec );
+    GUCEF::Int32 AddEditableMesh( const CTestMaxMeshSpec& spec );
 
     /** An object of a class that is not read: Editable Mesh, camera, light, ... */
     GUCEF::Int32 AddOtherObject( const GUCEF::CORE::CString& className, GUCEF::UInt32 superClass, GUCEF::UInt32 classIdA );
@@ -240,6 +275,9 @@ class CTestMaxBuilder
 
     private:
 
+    /** Wraps the bytes in gzip through the "gzip" codec; false when no such codec is loaded */
+    static bool Gzip( const GUCEF::CORE::CDynamicBuffer& plain, GUCEF::CORE::CDynamicBuffer& wrapped );
+
     GUCEF::Int32 AddParamBlock2( GUCEF::UInt32 descriptor, GUCEF::UInt16 blockIndex, const GUCEF::vector< GUCEF::CORE::CDynamicBuffer >& parameters );
 
     static GUCEF::CORE::CDynamicBuffer Parameter( GUCEF::UInt16 id, GUCEF::UInt16 type, const GUCEF::Float32* values, GUCEF::UInt32 count );
@@ -259,6 +297,9 @@ class CTestMaxBuilder
     };
 
     bool m_longHeaders;
+    GUCEF::UInt16 m_objectListId;
+    bool m_gzip;
+    bool m_assetVersion2;
     GUCEF::vector< CClassEntry > m_classes;
     GUCEF::vector< CTestMaxChunk > m_objects;
     GUCEF::CORE::CDynamicBuffer m_assets;

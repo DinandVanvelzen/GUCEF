@@ -99,6 +99,9 @@ class GUCEF_ASSETPLUGIN_MAX_EXPORT_CPP CMaxMeshBuilder
 
     Int32 FindMaterial( UInt16 materialId, const TInt32Vector& materialIds, const TInt32Vector& materials ) const;
 
+    /** The normal of each corner from the normals that the mesh specifies, brought to the space of the node by 'offset' (may be GUCEF_NULL) */
+    void SpecifiedNormals( const CMaxGeometry& geometry, const MATH::TFloat32Transform3D* offset, GUCEF::vector< GUCEF::vector< Float32 > >& cornerNormals ) const;
+
     void ComputeNormals( const CMaxGeometry& geometry, const GUCEF::vector< Float32 >& positions, GUCEF::vector< GUCEF::vector< Float32 > >& cornerNormals ) const;
 
     private:

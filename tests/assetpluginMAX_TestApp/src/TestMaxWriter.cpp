@@ -24,6 +24,26 @@
 
 #include <string.h>
 
+#ifndef GUCEF_CORE_CCOREGLOBAL_H
+#include "gucefCORE_CCoreGlobal.h"
+#define GUCEF_CORE_CCOREGLOBAL_H
+#endif /* GUCEF_CORE_CCOREGLOBAL_H ? */
+
+#ifndef GUCEF_CORE_CCODECREGISTRY_H
+#include "CCodecRegistry.h"
+#define GUCEF_CORE_CCODECREGISTRY_H
+#endif /* GUCEF_CORE_CCODECREGISTRY_H ? */
+
+#ifndef GUCEF_CORE_CORECODECTYPES_H
+#include "gucefCORE_CoreCodecTypes.h"
+#define GUCEF_CORE_CORECODECTYPES_H
+#endif /* GUCEF_CORE_CORECODECTYPES_H ? */
+
+#ifndef GUCEF_CORE_CDYNAMICBUFFERACCESS_H
+#include "CDynamicBufferAccess.h"
+#define GUCEF_CORE_CDYNAMICBUFFERACCESS_H
+#endif /* GUCEF_CORE_CDYNAMICBUFFERACCESS_H ? */
+
 #include "assetpluginMAX_Ids.h"
 #include "TestMaxCfbWriter.h"
 #include "TestMaxWriter.h"
@@ -293,6 +313,45 @@ CTestMaxPolySpec::AddPolygon( const UInt32* vertices, UInt32 count, UInt32 smoot
 
 /*-------------------------------------------------------------------------*/
 
+CTestMaxMeshSpec::CTestMaxMeshSpec( void )
+    : positions()
+    , faces()
+    , smoothingGroups()
+    , materialIds()
+    , edgeFlags()
+    , channels()
+    , normals()
+    , normalFaces()
+    , explicitNormals()
+    , writeLegacyTextureVertices( false )
+{
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTestMaxMeshSpec::AddVertex( Float32 x, Float32 y, Float32 z )
+{
+    positions.push_back( x );
+    positions.push_back( y );
+    positions.push_back( z );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTestMaxMeshSpec::AddFace( UInt32 v0, UInt32 v1, UInt32 v2, UInt32 smoothing, UInt16 materialId )
+{
+    faces.push_back( v0 );
+    faces.push_back( v1 );
+    faces.push_back( v2 );
+    smoothingGroups.push_back( smoothing );
+    materialIds.push_back( materialId );
+    edgeFlags.push_back( 7 );
+}
+
+/*-------------------------------------------------------------------------*/
+
 CTestMaxPlacementSpec::CTestMaxPlacementSpec( void )
     : channel( 1 )
     , offsetU( 0.0f )
@@ -307,6 +366,9 @@ CTestMaxPlacementSpec::CTestMaxPlacementSpec( void )
 
 CTestMaxBuilder::CTestMaxBuilder( void )
     : m_longHeaders( false )
+    , m_objectListId( ChunkObjectList )
+    , m_gzip( false )
+    , m_assetVersion2( false )
     , m_classes()
     , m_objects()
     , m_assets()
@@ -319,6 +381,30 @@ void
 CTestMaxBuilder::SetLongHeaders( bool longHeaders )
 {
     m_longHeaders = longHeaders;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTestMaxBuilder::SetObjectListId( UInt16 id )
+{
+    m_objectListId = id;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTestMaxBuilder::SetGzipStreams( bool gzip )
+{
+    m_gzip = gzip;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTestMaxBuilder::SetAssetRecordVersion2( bool version2 )
+{
+    m_assetVersion2 = version2;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -546,6 +632,107 @@ CTestMaxBuilder::AddEditablePoly( const CTestMaxPolySpec& spec )
 /*-------------------------------------------------------------------------*/
 
 Int32
+CTestMaxBuilder::AddEditableMesh( const CTestMaxMeshSpec& spec )
+{
+    const Int32 object = AddObject( EnsureClass( "Editable Mesh", SuperClassGeometry, ClassEditableMeshA, ClassEditableMeshB ) );
+    SetReferences( object, vector< Int32 >() );
+    CTestMaxChunk mesh = CTestMaxChunk::Container( ChunkPolyMesh );
+    mesh.Add( CTestMaxChunk::Leaf( 0x0906, CTestMaxBytes().U32( 2 ) ) );
+    mesh.Add( CTestMaxChunk::Leaf( 0x0908, CTestMaxBytes().F32( 10.0f ) ) );
+
+    const UInt32 vertexCount = (UInt32) spec.positions.size() / 3;
+    CTestMaxBytes vertices;
+    vertices.U32( vertexCount ).F32s( vertexCount > 0 ? &spec.positions[ 0 ] : GUCEF_NULL, vertexCount * 3 );
+    mesh.Add( CTestMaxChunk::Leaf( ChunkMeshVertices, vertices ) );
+
+    const UInt32 faceCount = (UInt32) spec.faces.size() / 3;
+    CTestMaxBytes faces;
+    faces.U32( faceCount );
+    for ( UInt32 f=0; f<faceCount; ++f )
+    {
+        const UInt32 edges = f < spec.edgeFlags.size() ? spec.edgeFlags[ f ] : 7;
+        const UInt32 material = f < spec.materialIds.size() ? spec.materialIds[ f ] : 0;
+        faces.U32( spec.faces[ f * 3 ] ).U32( spec.faces[ f * 3 + 1 ] ).U32( spec.faces[ f * 3 + 2 ] );
+        faces.U32( f < spec.smoothingGroups.size() ? spec.smoothingGroups[ f ] : 0 );
+        faces.U32( edges | ( material << MeshFaceMaterialShift ) );
+    }
+    mesh.Add( CTestMaxChunk::Leaf( ChunkMeshFaces, faces ) );
+
+    // the legacy texture vertex chunks hold a single number in the files that were read
+    CTestMaxBytes legacy;
+    legacy.U32( 0 );
+    if ( spec.writeLegacyTextureVertices )
+        legacy.U32( 1 );
+    mesh.Add( CTestMaxChunk::Leaf( ChunkMeshTextureVertices, legacy ) );
+    mesh.Add( CTestMaxChunk::Leaf( ChunkMeshTextureFaces, CTestMaxBytes().U32( 0 ) ) );
+    mesh.Add( CTestMaxChunk::Leaf( 0x092A, CTestMaxBytes().U32( 1 ) ) );
+    if ( !spec.channels.empty() )
+    {
+        Int32 highest = 0;
+        for ( size_t c=0; c<spec.channels.size(); ++c )
+            if ( spec.channels[ c ].channel > highest )
+                highest = spec.channels[ c ].channel;
+        mesh.Add( CTestMaxChunk::Leaf( ChunkMeshMapChannelCount, CTestMaxBytes().U32( (UInt32) highest + 1 ) ) );
+    }
+    for ( size_t c=0; c<spec.channels.size(); ++c )
+    {
+        const CTestMaxChannelSpec& channel = spec.channels[ c ];
+        mesh.Add( CTestMaxChunk::Leaf( ChunkMeshMapChannel, CTestMaxBytes().I32( channel.channel ) ) );
+        mesh.Add( CTestMaxChunk::Leaf( ChunkMeshMapChannelFlags, CTestMaxBytes().U32( 1 ) ) );
+        CTestMaxBytes values;
+        values.U32( (UInt32) channel.values.size() / 3 );
+        for ( size_t v=0; v<channel.values.size(); ++v )
+            values.F32( channel.values[ v ] );
+        mesh.Add( CTestMaxChunk::Leaf( ChunkMeshMapVertices, values ) );
+        CTestMaxBytes mapFaces;
+        mapFaces.U32( (UInt32) channel.faces.size() );
+        for ( size_t p=0; p<channel.faces.size(); ++p )
+            for ( size_t k=0; k<channel.faces[ p ].size(); ++k )
+                mapFaces.U32( channel.faces[ p ][ k ] );
+        mesh.Add( CTestMaxChunk::Leaf( ChunkMeshMapFaces, mapFaces ) );
+    }
+
+    if ( !spec.normals.empty() )
+    {
+        const UInt32 normalCount = (UInt32) spec.normals.size() / 3;
+        CTestMaxChunk normals = CTestMaxChunk::Container( ChunkMeshNormalSpec );
+        normals.Add( CTestMaxChunk::Leaf( ChunkNormalSpecVersion, CTestMaxBytes().U32( 1 ) ) );
+        normals.Add( CTestMaxChunk::Leaf( ChunkNormalSpecFlags, CTestMaxBytes().U32( 11 ) ) );
+        CTestMaxBytes values;
+        values.U32( normalCount ).F32s( &spec.normals[ 0 ], normalCount * 3 );
+        normals.Add( CTestMaxChunk::Leaf( ChunkNormalSpecNormals, values ) );
+        CTestMaxChunk flags = CTestMaxChunk::Container( ChunkNormalSpecExplicit );
+        CTestMaxBytes bits;
+        bits.U32( normalCount );
+        for ( UInt32 w=0; w<( normalCount + 7 ) / 8; ++w )
+        {
+            UInt32 byte = 0;
+            for ( UInt32 b=0; b<8 && w * 8 + b < normalCount; ++b )
+                if ( w * 8 + b >= spec.explicitNormals.size() || spec.explicitNormals[ w * 8 + b ] )
+                    byte |= 1u << b;
+            const UInt8 packed = (UInt8) byte;
+            bits.Raw( &packed, 1 );
+        }
+        flags.Add( CTestMaxChunk::Leaf( ChunkNormalSpecBits, bits ) );
+        normals.Add( flags );
+        normals.Add( CTestMaxChunk::Leaf( ChunkNormalSpecFaceCount, CTestMaxBytes().U32( faceCount ) ) );
+        for ( UInt32 f=0; f<faceCount; ++f )
+        {
+            normals.Add( CTestMaxChunk::Leaf( ChunkNormalSpecFaceIndex, CTestMaxBytes().U32( f ) ) );
+            CTestMaxChunk face = CTestMaxChunk::Container( ChunkNormalSpecFace );
+            face.Add( CTestMaxChunk::Leaf( ChunkNormalSpecCorners, CTestMaxBytes().U32( spec.normalFaces[ f * 3 ] ).U32( spec.normalFaces[ f * 3 + 1 ] ).U32( spec.normalFaces[ f * 3 + 2 ] ) ) );
+            face.Add( CTestMaxChunk::Leaf( ChunkNormalSpecFaceFlags, CTestMaxBytes().U32( 7 ) ) );
+            normals.Add( face );
+        }
+        mesh.Add( normals );
+    }
+    GetObject( object ).Add( mesh );
+    return object;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Int32
 CTestMaxBuilder::AddOtherObject( const CORE::CString& className, UInt32 superClass, UInt32 classIdA )
 {
     const Int32 object = AddObject( EnsureClass( className, superClass, classIdA, 0 ) );
@@ -559,10 +746,10 @@ Int32
 CTestMaxBuilder::AddDerivedObject( Int32 baseObject, const CORE::CString& modifierName )
 {
     const Int32 modifier = AddOtherObject( modifierName, SuperClassModifier, 0x7777 );
-    const Int32 derived = AddObject( EnsureClass( "Derived Object", SuperClassGeometry, 0x0, 0x0 ) );
+    const Int32 derived = AddObject( ChunkDerivedObject );
     vector< Int32 > references;
-    references.push_back( baseObject );
     references.push_back( modifier );
+    references.push_back( baseObject );
     SetReferences( derived, references );
     return derived;
 }
@@ -731,7 +918,7 @@ CTestMaxBuilder::AddAssetRecord( const UInt8* identifier, const CORE::CString& p
     CTestMaxBytes record;
     record.Raw( identifier, 16 );
     const CORE::CString texts[ 3 ] = { "Bitmap", path, savedPath };
-    for ( UInt32 t=0; t<3; ++t )
+    for ( UInt32 t=0; t<( m_assetVersion2 ? 2U : 3U ); ++t )
         record.U32( texts[ t ].Length() ).Utf16( texts[ t ], true );
     m_assets.Append( record.GetBuffer().GetConstBufferPtr(), record.GetBuffer().GetDataSize() );
 }
@@ -741,7 +928,7 @@ CTestMaxBuilder::AddAssetRecord( const UInt8* identifier, const CORE::CString& p
 void
 CTestMaxBuilder::BuildScene( CORE::CDynamicBuffer& stream ) const
 {
-    CTestMaxChunk list = CTestMaxChunk::Container( ChunkObjectList );
+    CTestMaxChunk list = CTestMaxChunk::Container( m_objectListId );
     for ( size_t o=0; o<m_objects.size(); ++o )
         list.Add( m_objects[ o ] );
     stream.Clear();
@@ -766,19 +953,50 @@ CTestMaxBuilder::BuildClassDirectory( CORE::CDynamicBuffer& stream ) const
 /*-------------------------------------------------------------------------*/
 
 bool
+CTestMaxBuilder::Gzip( const CORE::CDynamicBuffer& plain, CORE::CDynamicBuffer& wrapped )
+{
+    CORE::CCodecRegistry::TICodecPtrVector codecs;
+    if ( !CORE::CCoreGlobal::Instance()->GetCodecRegistry().GetCodecs( CORE::CoreCodecTypes::CompressionCodec, "gzip", codecs ) || codecs.empty() )
+        return false;
+    CORE::CDynamicBuffer source( static_cast< const char* >( plain.GetConstBufferPtr() ), plain.GetDataSize(), false );
+    CORE::CDynamicBufferAccess sourceAccess( &source, false );
+    wrapped.Clear( true );
+    CORE::CDynamicBufferAccess targetAccess( &wrapped, false );
+    return codecs.front()->Encode( sourceAccess, targetAccess ) && wrapped.GetDataSize() > 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CTestMaxBuilder::Build( CORE::CDynamicBuffer& file, EDamage damage )
 {
     CORE::CDynamicBuffer scene;
     CORE::CDynamicBuffer classes;
     BuildScene( scene );
     BuildClassDirectory( classes );
+    if ( m_gzip )
+    {
+        CORE::CDynamicBuffer wrapped;
+        if ( !Gzip( scene, wrapped ) )
+            return false;
+        scene = wrapped;
+        if ( !Gzip( classes, wrapped ) )
+            return false;
+        classes = wrapped;
+        if ( DAMAGE_GZIP_CUT == damage && scene.GetDataSize() > 40 )
+        {
+            CORE::CDynamicBuffer cut;
+            cut.Append( scene.GetConstBufferPtr(), scene.GetDataSize() / 2 );
+            scene = cut;
+        }
+    }
 
     CTestMaxCfbWriter writer( 4 );
     if ( DAMAGE_NO_CLASSES != damage )
         writer.AddStream( 0, "ClassDirectory3", classes );
     if ( DAMAGE_NO_SCENE != damage )
     {
-        if ( DAMAGE_SCENE_TRUNCATED == damage && scene.GetDataSize() > 40 )
+        if ( DAMAGE_SCENE_TRUNCATED == damage && !m_gzip && scene.GetDataSize() > 40 )
         {
             CORE::CDynamicBuffer shortScene;
             shortScene.Append( scene.GetConstBufferPtr(), scene.GetDataSize() - 23 );
@@ -795,11 +1013,11 @@ CTestMaxBuilder::Build( CORE::CDynamicBuffer& file, EDamage damage )
         {
             CORE::CDynamicBuffer shortAssets;
             shortAssets.Append( m_assets.GetConstBufferPtr(), m_assets.GetDataSize() - 9 );
-            writer.AddStream( 0, "FileAssetMetaData3", shortAssets );
+            writer.AddStream( 0, m_assetVersion2 ? "FileAssetMetaData2" : "FileAssetMetaData3", shortAssets );
         }
         else
         {
-            writer.AddStream( 0, "FileAssetMetaData3", m_assets );
+            writer.AddStream( 0, m_assetVersion2 ? "FileAssetMetaData2" : "FileAssetMetaData3", m_assets );
         }
     }
     // a stream of the file that the importer does not read

@@ -65,8 +65,12 @@ class GUCEF_ASSETPLUGIN_MAX_EXPORT_CPP CMaxAssetMetaData
 
     CMaxAssetMetaData( void );
 
-    /** Reads the records; false when the stream ends inside a record (the records before it are kept) */
-    bool Load( const CORE::CDynamicBuffer& stream );
+    /**
+     *  Reads the records; false when the stream ends inside a record (the records before it are kept). A record of
+     *  FileAssetMetaData3 has two paths ('pathsPerRecord' 2), one of FileAssetMetaData2 has the path the artist used only
+     *  ('pathsPerRecord' 1: the saved path of the record stays empty).
+     */
+    bool Load( const CORE::CDynamicBuffer& stream, UInt32 pathsPerRecord = 2 );
 
     UInt32 GetRecordCount( void ) const;
 

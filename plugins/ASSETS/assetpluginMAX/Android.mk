@@ -35,6 +35,8 @@ LOCAL_SRC_FILES := \
   src/assetpluginMAX_CMaxMapChannel.cpp \
   src/assetpluginMAX_CMaxMaterialReader.cpp \
   src/assetpluginMAX_CMaxMeshBuilder.cpp \
+  src/assetpluginMAX_CMaxMeshReader.cpp \
+  src/assetpluginMAX_CMaxNormalSpec.cpp \
   src/assetpluginMAX_CMaxParamBlock.cpp \
   src/assetpluginMAX_CMaxPolyReader.cpp \
   src/assetpluginMAX_CMaxPolygon.cpp \

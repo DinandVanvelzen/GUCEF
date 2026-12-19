@@ -93,7 +93,7 @@ CMaxAssetMetaData::CMaxAssetMetaData( void )
 /*-------------------------------------------------------------------------*/
 
 bool
-CMaxAssetMetaData::Load( const CORE::CDynamicBuffer& stream )
+CMaxAssetMetaData::Load( const CORE::CDynamicBuffer& stream, UInt32 pathsPerRecord )
 {GUCEF_TRACE;
 
     m_records.clear();
@@ -113,7 +113,9 @@ CMaxAssetMetaData::Load( const CORE::CDynamicBuffer& stream )
         CORE::CString type;
         CORE::CString path;
         CORE::CString savedPath;
-        if ( !ReadString( data, size, position, type ) || !ReadString( data, size, position, path ) || !ReadString( data, size, position, savedPath ) )
+        if ( !ReadString( data, size, position, type ) || !ReadString( data, size, position, path ) )
+            return false;
+        if ( pathsPerRecord > 1 && !ReadString( data, size, position, savedPath ) )
             return false;
         m_records[ key ] = (UInt32) m_types.size();
         m_types.push_back( type );

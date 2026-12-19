@@ -37,6 +37,11 @@
 #define GUCEF_ASSETPLUGIN_MAX_CMAXPOLYREADER_H
 #endif /* GUCEF_ASSETPLUGIN_MAX_CMAXPOLYREADER_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_MAX_CMAXMESHREADER_H
+#include "assetpluginMAX_CMaxMeshReader.h"
+#define GUCEF_ASSETPLUGIN_MAX_CMAXMESHREADER_H
+#endif /* GUCEF_ASSETPLUGIN_MAX_CMAXMESHREADER_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_MAX_CMAXMESHBUILDER_H
 #include "assetpluginMAX_CMaxMeshBuilder.h"
 #define GUCEF_ASSETPLUGIN_MAX_CMAXMESHBUILDER_H
@@ -112,9 +117,14 @@ CMaxSceneReader::Read( void )
     }
     CORE::CDynamicBuffer sceneStream;
     CORE::CDynamicBuffer classStream;
-    if ( !m_file.LoadStream( CMaxFile::StreamScene, sceneStream ) || !m_file.LoadStream( CMaxFile::StreamClassDirectory, classStream ) )
+    if ( !m_file.HasStream( CMaxFile::StreamScene ) || !m_file.HasStream( CMaxFile::StreamClassDirectory ) )
     {
         m_report.AddError( SourceName, m_vfsPath, "the compound file has no Scene and ClassDirectory3 stream: it is not a 3ds Max scene" );
+        return false;
+    }
+    if ( !m_file.LoadStream( CMaxFile::StreamScene, sceneStream, error ) || !m_file.LoadStream( CMaxFile::StreamClassDirectory, classStream, error ) )
+    {
+        m_report.AddError( SourceName, m_vfsPath, error );
         return false;
     }
     if ( !m_model.Load( classStream, sceneStream, error ) )
@@ -122,15 +132,30 @@ CMaxSceneReader::Read( void )
         m_report.AddError( SourceName, m_vfsPath, error );
         return false;
     }
+
+    // the records of the bitmaps: one path (FileAssetMetaData2) or two (FileAssetMetaData3)
     CORE::CDynamicBuffer assetStream;
-    if ( m_file.LoadStream( CMaxFile::StreamAssetMetaData, assetStream ) )
+    CORE::CString assetError;
+    UInt32 pathsPerRecord = 2;
+    CORE::CString assetStreamName = CMaxFile::StreamAssetMetaData;
+    if ( !m_file.HasStream( assetStreamName ) && m_file.HasStream( CMaxFile::StreamAssetMetaData2 ) )
     {
-        if ( !m_assets.Load( assetStream ) )
-            m_report.AddWarning( SourceName, m_vfsPath, "the stream FileAssetMetaData3 ends inside a record: the textures of the records after it are not found" );
+        assetStreamName = CMaxFile::StreamAssetMetaData2;
+        pathsPerRecord = 1;
+    }
+    if ( !m_file.HasStream( CMaxFile::StreamAssetMetaData ) && !m_file.HasStream( CMaxFile::StreamAssetMetaData2 ) )
+    {
+        m_report.AddWarning( SourceName, m_vfsPath, "the file has no FileAssetMetaData3 stream and no FileAssetMetaData2 stream: its bitmaps have no file" );
     }
     else
+    if ( !m_file.LoadStream( assetStreamName, assetStream, assetError ) )
     {
-        m_report.AddWarning( SourceName, m_vfsPath, "the file has no FileAssetMetaData3 stream: its bitmaps have no file" );
+        m_report.AddWarning( SourceName, m_vfsPath, "the stream " + assetStreamName + " is not read: " + assetError + ": its bitmaps have no file" );
+    }
+    else
+    if ( !m_assets.Load( assetStream, pathsPerRecord ) )
+    {
+        m_report.AddWarning( SourceName, m_vfsPath, "the stream " + assetStreamName + " ends inside a record: the textures of the records after it are not found" );
     }
 
     ReadFacts();
@@ -239,23 +264,35 @@ CMaxSceneReader::ReadNode( UInt32 object, Int32 parent, const TChildMap& childre
 /*-------------------------------------------------------------------------*/
 
 Int32
-CMaxSceneReader::FindEditablePoly( Int32 object, UInt32 depth, CORE::CString::StringVector& skipped ) const
+CMaxSceneReader::FindEditableGeometry( Int32 object, UInt32 depth, bool& isMesh, CORE::CString::StringVector& skipped ) const
 {GUCEF_TRACE;
 
     if ( object < 0 || depth > MaxDerivedObjectDepth )
         return -1;
-    const CMaxClass* objectClass = m_model.GetObjectClass( (UInt32) object );
-    if ( GUCEF_NULL == objectClass )
+    // a derived object has no class: the modifiers on the base object and the base object are its references
+    if ( !m_model.IsDerivedObject( (UInt32) object ) )
+    {
+        const CMaxClass* objectClass = m_model.GetObjectClass( (UInt32) object );
+        if ( GUCEF_NULL == objectClass )
+            return -1;
+        if ( objectClass->Is( SuperClassGeometry, ClassEditablePolyA, ClassEditablePolyB ) )
+        {
+            isMesh = false;
+            return object;
+        }
+        if ( objectClass->Is( SuperClassGeometry, ClassEditableMeshA, ClassEditableMeshB ) )
+        {
+            isMesh = true;
+            return object;
+        }
         return -1;
-    if ( objectClass->Is( SuperClassGeometry, ClassEditablePolyA, ClassEditablePolyB ) )
-        return object;
+    }
 
-    // a derived object: the base object and the modifiers on it are among its references
     CMaxScene::TReferenceVector references;
     m_model.GetReferences( (UInt32) object, references );
     Int32 found = -1;
     for ( size_t r=0; r<references.size() && found < 0; ++r )
-        found = FindEditablePoly( references[ r ], depth + 1, skipped );
+        found = FindEditableGeometry( references[ r ], depth + 1, isMesh, skipped );
     if ( found >= 0 )
     {
         for ( size_t r=0; r<references.size(); ++r )
@@ -277,20 +314,36 @@ CMaxSceneReader::ReadGeometry( UInt32 object, Int32 assetNode, const CORE::CStri
     const Int32 geometryObject = m_model.GetReference( object, NodeSlotObject );
     if ( geometryObject < 0 )
         return;
+    // the class of the object, or of the base object of a derived object (the last reference that is no modifier)
     const CMaxClass* geometryClass = m_model.GetObjectClass( (UInt32) geometryObject );
+    if ( m_model.IsDerivedObject( (UInt32) geometryObject ) )
+    {
+        CMaxScene::TReferenceVector derivedReferences;
+        m_model.GetReferences( (UInt32) geometryObject, derivedReferences );
+        geometryClass = GUCEF_NULL;
+        for ( size_t r=0; r<derivedReferences.size(); ++r )
+        {
+            const CMaxClass* referenced = derivedReferences[ r ] >= 0 ? m_model.GetObjectClass( (UInt32) derivedReferences[ r ] ) : GUCEF_NULL;
+            if ( GUCEF_NULL != referenced && SuperClassModifier != referenced->superClassId )
+                geometryClass = referenced;
+        }
+    }
     const CORE::CString className = GUCEF_NULL != geometryClass ? geometryClass->name : CORE::CString( "unknown" );
 
     CORE::CString::StringVector modifiers;
-    const Int32 poly = FindEditablePoly( geometryObject, 0, modifiers );
-    if ( poly < 0 )
+    bool isMesh = false;
+    const Int32 editable = FindEditableGeometry( geometryObject, 0, isMesh, modifiers );
+    if ( editable < 0 )
     {
         const UInt32 superClass = GUCEF_NULL != geometryClass ? geometryClass->superClassId : 0;
-        if ( GUCEF_NULL != geometryClass && geometryClass->IsOfFamily( SuperClassGeometry, ClassEditableMeshA ) )
-            m_report.AddSkipped( SourceName, nodeName, "the Editable Mesh is not converted: the chunk layout of its mesh is not verified against a file" );
-        else if ( SuperClassGeometry == superClass )
-            m_report.AddSkipped( SourceName, nodeName, "the geometry of the class \"" + className + "\" is not converted: only the Editable Poly is" );
-        else if ( SuperClassCamera == superClass || SuperClassLight == superClass || SuperClassShape == superClass )
-            m_report.AddSkipped( SourceName, nodeName, "the object of the class \"" + className + "\" (a camera, a light or a shape) is not converted" );
+        if ( SuperClassGeometry == superClass )
+            m_report.AddSkipped( SourceName, nodeName, "the geometry of the class \"" + className + "\" is not converted: only the Editable Poly and the Editable Mesh store their faces in the file; the faces of a parametric primitive are generated from its parameters and that generation is not verified against 3ds Max" );
+        else if ( SuperClassCamera == superClass )
+            m_report.AddSkipped( SourceName, nodeName, "the camera of the class \"" + className + "\" is not converted: the orientation of a target camera comes from a look-at controller towards its target node, which is not evaluated, and the viewing direction of a camera of 3ds Max (down the negative Z axis of the node) is not the forward axis of the model" );
+        else if ( SuperClassLight == superClass )
+            m_report.AddSkipped( SourceName, nodeName, "the light of the class \"" + className + "\" is not converted: the parameters of the lights of 3ds Max and of its renderer plug-ins are not read" );
+        else if ( SuperClassShape == superClass )
+            m_report.AddSkipped( SourceName, nodeName, "the shape of the class \"" + className + "\" (a spline or text) is not converted: the model has no splines" );
         else if ( SuperClassHelper != superClass )
             m_report.AddSkipped( SourceName, nodeName, "the object of the class \"" + className + "\" is not converted" );
         return;
@@ -302,7 +355,7 @@ CMaxSceneReader::ReadGeometry( UInt32 object, Int32 assetNode, const CORE::CStri
     const Int32 materialObject = m_model.GetReference( object, NodeSlotMaterial );
     MATH::TFloat32Transform3D offset;
     const bool hasOffset = controllers.ReadObjectOffset( object, nodeName, offset );
-    const CORE::CString key = CORE::Int32ToString( poly ) + "|" + CORE::Int32ToString( materialObject ) + ( hasOffset ? "|" + CORE::UInt32ToString( object ) : CORE::CString::Empty );
+    const CORE::CString key = CORE::Int32ToString( editable ) + "|" + CORE::Int32ToString( materialObject ) + ( hasOffset ? "|" + CORE::UInt32ToString( object ) : CORE::CString::Empty );
     TMeshMap::const_iterator known = m_meshes.find( key );
     if ( known != m_meshes.end() )
     {
@@ -313,8 +366,8 @@ CMaxSceneReader::ReadGeometry( UInt32 object, Int32 assetNode, const CORE::CStri
     CMaxGeometry geometry;
     CORE::CString problem;
     CORE::CString::StringVector notes;
-    CMaxPolyReader reader( m_model );
-    if ( !reader.Read( (UInt32) poly, geometry, problem, notes ) )
+    const bool isRead = isMesh ? CMaxMeshReader( m_model ).Read( (UInt32) editable, geometry, problem, notes ) : CMaxPolyReader( m_model ).Read( (UInt32) editable, geometry, problem, notes );
+    if ( !isRead )
     {
         m_report.AddWarning( SourceName, nodeName, "the geometry is not converted: " + problem );
         return;

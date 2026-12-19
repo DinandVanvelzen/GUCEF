@@ -37,6 +37,26 @@
 #define GUCEF_VFS_CVFS_H
 #endif /* GUCEF_VFS_CVFS_H ? */
 
+#ifndef GUCEF_CORE_CCOREGLOBAL_H
+#include "gucefCORE_CCoreGlobal.h"
+#define GUCEF_CORE_CCOREGLOBAL_H
+#endif /* GUCEF_CORE_CCOREGLOBAL_H ? */
+
+#ifndef GUCEF_CORE_CCODECREGISTRY_H
+#include "CCodecRegistry.h"
+#define GUCEF_CORE_CCODECREGISTRY_H
+#endif /* GUCEF_CORE_CCODECREGISTRY_H ? */
+
+#ifndef GUCEF_CORE_CORECODECTYPES_H
+#include "gucefCORE_CoreCodecTypes.h"
+#define GUCEF_CORE_CORECODECTYPES_H
+#endif /* GUCEF_CORE_CORECODECTYPES_H ? */
+
+#ifndef GUCEF_CORE_CDYNAMICBUFFERACCESS_H
+#include "CDynamicBufferAccess.h"
+#define GUCEF_CORE_CDYNAMICBUFFERACCESS_H
+#endif /* GUCEF_CORE_CDYNAMICBUFFERACCESS_H ? */
+
 #include "assetpluginMAX_CMaxFile.h"
 
 /*-------------------------------------------------------------------------//
@@ -58,6 +78,7 @@ namespace MAX {
 const char* const CMaxFile::StreamScene = "Scene";
 const char* const CMaxFile::StreamClassDirectory = "ClassDirectory3";
 const char* const CMaxFile::StreamAssetMetaData = "FileAssetMetaData3";
+const char* const CMaxFile::StreamAssetMetaData2 = "FileAssetMetaData2";
 
 /*-------------------------------------------------------------------------*/
 
@@ -134,13 +155,66 @@ CMaxFile::HasStream( const CORE::CString& name ) const
 /*-------------------------------------------------------------------------*/
 
 bool
-CMaxFile::LoadStream( const CORE::CString& name, CORE::CDynamicBuffer& stream ) const
+CMaxFile::IsGzip( const CORE::CDynamicBuffer& stream )
+{GUCEF_TRACE;
+
+    const UInt8* data = static_cast< const UInt8* >( stream.GetConstBufferPtr() );
+    return GUCEF_NULL != data && stream.GetDataSize() >= 3 && 0x1F == data[ 0 ] && 0x8B == data[ 1 ] && 0x08 == data[ 2 ];
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMaxFile::Gunzip( const CORE::CDynamicBuffer& wrapped, CORE::CDynamicBuffer& stream, CORE::CString& error )
+{GUCEF_TRACE;
+
+    CORE::CCodecRegistry::TICodecPtrVector codecs;
+    if ( !CORE::CCoreGlobal::Instance()->GetCodecRegistry().GetCodecs( CORE::CoreCodecTypes::CompressionCodec, "gzip", codecs ) || codecs.empty() )
+    {
+        error = "the stream is gzip wrapped and no gzip codec is loaded: load the plugin codecspluginZLIB";
+        return false;
+    }
+    CORE::CDynamicBuffer source( static_cast< const char* >( wrapped.GetConstBufferPtr() ), wrapped.GetDataSize(), false );
+    CORE::CDynamicBufferAccess sourceAccess( &source, false );
+    stream.Clear( true );
+    CORE::CDynamicBufferAccess targetAccess( &stream, false );
+    if ( !codecs.front()->Decode( sourceAccess, targetAccess ) || 0 == stream.GetDataSize() )
+    {
+        stream.Clear();
+        error = "the gzip wrapping of the stream cannot be decoded";
+        return false;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMaxFile::LoadStream( const CORE::CString& name, CORE::CDynamicBuffer& stream, CORE::CString& error ) const
 {GUCEF_TRACE;
 
     stream.Clear();
     if ( !IsOpen() )
+    {
+        error = "the file is not open";
         return false;
-    return VFS::CVfsGlobal::Instance()->GetVfs().LoadFile( stream, m_mountName + "/" + name, "rb" );
+    }
+    if ( !VFS::CVfsGlobal::Instance()->GetVfs().LoadFile( stream, m_mountName + "/" + name, "rb" ) )
+    {
+        error = "the stream " + name + " is missing or cannot be read";
+        return false;
+    }
+    if ( !IsGzip( stream ) )
+        return true;
+    CORE::CDynamicBuffer decoded;
+    if ( !Gunzip( stream, decoded, error ) )
+    {
+        error = "the stream " + name + ": " + error;
+        stream.Clear();
+        return false;
+    }
+    stream = decoded;
+    return true;
 }
 
 /*-------------------------------------------------------------------------//

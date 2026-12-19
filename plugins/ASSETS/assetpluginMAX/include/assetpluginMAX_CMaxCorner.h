@@ -52,14 +52,14 @@ namespace MAX {
 //-------------------------------------------------------------------------*/
 
 /**
- *  What makes a corner of a polygon a vertex of the built mesh: the vertex of the geometry, its normal and the map vertex of
- *  each texture coordinate set. Corners with the same key share a vertex. Ordered, so it can key a map.
+ *  What makes a corner of a polygon a vertex of the built mesh: the vertex of the geometry, its normal, the map vertex of
+ *  each texture coordinate set and the map vertex of the vertex colour and of the vertex alpha. Corners with the same key share a vertex. Ordered, so it can key a map.
  */
 class GUCEF_ASSETPLUGIN_MAX_EXPORT_CPP CMaxCorner
 {
     public:
 
-    static const UInt32 KeySize = 8;
+    static const UInt32 KeySize = 10;
 
     CMaxCorner( void );
 

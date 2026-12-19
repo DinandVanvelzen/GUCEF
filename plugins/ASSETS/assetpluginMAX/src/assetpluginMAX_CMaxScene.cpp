@@ -42,6 +42,32 @@ namespace MAX {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+namespace {
+
+bool
+IsObjectListChunk( UInt16 id )
+{
+    switch ( id )
+    {
+        case ChunkObjectList:
+        case ChunkObjectList2011:
+        case ChunkObjectList2013:
+        case ChunkObjectList2017:
+        case ChunkObjectList2019:
+        case ChunkObjectList2020:
+        case ChunkObjectList2021:
+        case ChunkObjectList2022:
+        case ChunkObjectList2023:
+            return true;
+        default:
+            return false;
+    }
+}
+
+}
+
+/*-------------------------------------------------------------------------*/
+
 CMaxScene::CMaxScene( void )
     : m_classStream()
     , m_sceneStream()
@@ -82,7 +108,7 @@ CMaxScene::Load( const CORE::CDynamicBuffer& classDirectory, const CORE::CDynami
     const CMaxChunkTree::TChunkIndexVector& roots = m_sceneTree.GetRoots();
     for ( size_t r=0; r<roots.size(); ++r )
     {
-        if ( ChunkObjectList == m_sceneTree.GetChunk( roots[ r ] ).GetId() )
+        if ( IsObjectListChunk( m_sceneTree.GetChunk( roots[ r ] ).GetId() ) )
         {
             m_objectList = (Int32) roots[ r ];
             break;
@@ -90,7 +116,11 @@ CMaxScene::Load( const CORE::CDynamicBuffer& classDirectory, const CORE::CDynami
     }
     if ( m_objectList < 0 )
     {
-        error = "Scene: the chunk with the objects (0x2029) is missing";
+        CORE::CString found;
+        for ( size_t r=0; r<roots.size(); ++r )
+            found += ( found.IsNULLOrEmpty() ? "0x" : ", 0x" ) + CORE::UInt64ToLowerHexString( m_sceneTree.GetChunk( roots[ r ] ).GetId(), 4 );
+        error = "Scene: the chunk with the objects is missing: the top chunks are " + ( found.IsNULLOrEmpty() ? CORE::CString( "none" ) : found ) +
+                ", the layouts that are read have the top chunk 0x2011, 0x2013, 0x2017, 0x2019, 0x2020, 0x2021, 0x2022, 0x2023 or 0x2029";
         return false;
     }
     return true;
@@ -132,6 +162,16 @@ CMaxScene::GetObjectCount( void ) const
     if ( m_objectList < 0 )
         return 0;
     return (UInt32) m_sceneTree.GetChunk( (UInt32) m_objectList ).GetChildren().size();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMaxScene::IsDerivedObject( UInt32 objectIndex ) const
+{GUCEF_TRACE;
+
+    const Int32 chunk = GetObjectChunk( objectIndex );
+    return chunk >= 0 && ChunkDerivedObject == m_sceneTree.GetChunk( (UInt32) chunk ).GetId();
 }
 
 /*-------------------------------------------------------------------------*/

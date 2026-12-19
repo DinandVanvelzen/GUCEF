@@ -35,6 +35,11 @@
 #define GUCEF_ASSETPLUGIN_MAX_CMAXMAPCHANNEL_H
 #endif /* GUCEF_ASSETPLUGIN_MAX_CMAXMAPCHANNEL_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_MAX_CMAXNORMALSPEC_H
+#include "assetpluginMAX_CMaxNormalSpec.h"
+#define GUCEF_ASSETPLUGIN_MAX_CMAXNORMALSPEC_H
+#endif /* GUCEF_ASSETPLUGIN_MAX_CMAXNORMALSPEC_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -66,6 +71,7 @@ class GUCEF_ASSETPLUGIN_MAX_EXPORT_CPP CMaxGeometry
     TFloatVector positions;
     TPolygonVector polygons;
     TMapChannelVector channels;
+    CMaxNormalSpec normalSpec;      /**< the normals of the mesh itself; unusable when the mesh has none */
 
     CMaxGeometry( void );
 

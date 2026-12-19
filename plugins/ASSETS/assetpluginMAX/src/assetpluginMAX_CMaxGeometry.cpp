@@ -1,5 +1,5 @@
 /*
- *  assetpluginMAX: the geometry of an Editable Poly of a 3ds Max file
+ *  assetpluginMAX: the geometry of an Editable Poly or Editable Mesh of a 3ds Max file
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -44,6 +44,7 @@ CMaxGeometry::CMaxGeometry( void )
     : positions()
     , polygons()
     , channels()
+    , normalSpec()
 {GUCEF_TRACE;
 
 }

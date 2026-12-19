@@ -25,6 +25,8 @@ set( HEADER_FILES
   include/assetpluginMAX_CMaxMapChannel.h
   include/assetpluginMAX_CMaxMaterialReader.h
   include/assetpluginMAX_CMaxMeshBuilder.h
+  include/assetpluginMAX_CMaxMeshReader.h
+  include/assetpluginMAX_CMaxNormalSpec.h
   include/assetpluginMAX_CMaxParamBlock.h
   include/assetpluginMAX_CMaxPolyReader.h
   include/assetpluginMAX_CMaxPolygon.h
@@ -49,6 +51,8 @@ set( SOURCE_FILES
   src/assetpluginMAX_CMaxMapChannel.cpp
   src/assetpluginMAX_CMaxMaterialReader.cpp
   src/assetpluginMAX_CMaxMeshBuilder.cpp
+  src/assetpluginMAX_CMaxMeshReader.cpp
+  src/assetpluginMAX_CMaxNormalSpec.cpp
   src/assetpluginMAX_CMaxParamBlock.cpp
   src/assetpluginMAX_CMaxPolyReader.cpp
   src/assetpluginMAX_CMaxPolygon.cpp

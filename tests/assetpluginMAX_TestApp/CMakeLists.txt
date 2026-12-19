@@ -18,6 +18,7 @@ if (LINUX32)
     include/TestMaxCfbWriter.h
     include/TestMaxChunks.h
     include/TestMaxImport.h
+    include/TestMaxRealFiles.h
     include/TestMaxSupport.h
     include/TestMaxWriter.h
   )
@@ -29,6 +30,7 @@ if (LINUX32)
     src/TestMaxCfbWriter.cpp
     src/TestMaxChunks.cpp
     src/TestMaxImport.cpp
+    src/TestMaxRealFiles.cpp
     src/TestMaxSupport.cpp
     src/TestMaxWriter.cpp
     src/assetpluginMAX_TestApp.cpp
@@ -42,6 +44,7 @@ elseif (LINUX64)
     include/TestMaxCfbWriter.h
     include/TestMaxChunks.h
     include/TestMaxImport.h
+    include/TestMaxRealFiles.h
     include/TestMaxSupport.h
     include/TestMaxWriter.h
   )
@@ -53,6 +56,7 @@ elseif (LINUX64)
     src/TestMaxCfbWriter.cpp
     src/TestMaxChunks.cpp
     src/TestMaxImport.cpp
+    src/TestMaxRealFiles.cpp
     src/TestMaxSupport.cpp
     src/TestMaxWriter.cpp
     src/assetpluginMAX_TestApp.cpp
@@ -66,6 +70,7 @@ elseif (WIN32)
     include/TestMaxCfbWriter.h
     include/TestMaxChunks.h
     include/TestMaxImport.h
+    include/TestMaxRealFiles.h
     include/TestMaxSupport.h
     include/TestMaxWriter.h
   )
@@ -77,6 +82,7 @@ elseif (WIN32)
     src/TestMaxCfbWriter.cpp
     src/TestMaxChunks.cpp
     src/TestMaxImport.cpp
+    src/TestMaxRealFiles.cpp
     src/TestMaxSupport.cpp
     src/TestMaxWriter.cpp
     src/assetpluginMAX_TestApp.cpp
@@ -90,6 +96,7 @@ elseif (WIN64)
     include/TestMaxCfbWriter.h
     include/TestMaxChunks.h
     include/TestMaxImport.h
+    include/TestMaxRealFiles.h
     include/TestMaxSupport.h
     include/TestMaxWriter.h
   )
@@ -101,6 +108,7 @@ elseif (WIN64)
     src/TestMaxCfbWriter.cpp
     src/TestMaxChunks.cpp
     src/TestMaxImport.cpp
+    src/TestMaxRealFiles.cpp
     src/TestMaxSupport.cpp
     src/TestMaxWriter.cpp
     src/assetpluginMAX_TestApp.cpp

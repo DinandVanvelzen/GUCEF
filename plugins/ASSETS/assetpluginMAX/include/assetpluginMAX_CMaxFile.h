@@ -62,6 +62,7 @@ class GUCEF_ASSETPLUGIN_MAX_EXPORT_CPP CMaxFile
     static const char* const StreamScene;               /**< "Scene" */
     static const char* const StreamClassDirectory;      /**< "ClassDirectory3" */
     static const char* const StreamAssetMetaData;       /**< "FileAssetMetaData3" */
+    static const char* const StreamAssetMetaData2;      /**< "FileAssetMetaData2": records with one path */
 
     CMaxFile( void );
 
@@ -76,8 +77,18 @@ class GUCEF_ASSETPLUGIN_MAX_EXPORT_CPP CMaxFile
 
     bool HasStream( const CORE::CString& name ) const;
 
-    /** Reads a whole stream; false when there is no such stream or it cannot be read */
-    bool LoadStream( const CORE::CString& name, CORE::CDynamicBuffer& stream ) const;
+    /**
+     *  Reads a whole stream; false with the reason in 'error' when there is no such stream, it cannot be read or it is
+     *  gzip wrapped and cannot be decoded. A stream that starts with the gzip signature (1F 8B 08) is decoded through the
+     *  "gzip" compression codec of the codec registry (plugin codecspluginZLIB); the stream holds the decoded bytes.
+     */
+    bool LoadStream( const CORE::CString& name, CORE::CDynamicBuffer& stream, CORE::CString& error ) const;
+
+    /** Whether the bytes start with the gzip signature */
+    static bool IsGzip( const CORE::CDynamicBuffer& stream );
+
+    /** Decodes a whole gzip stream in 'wrapped' into 'stream'; false with the reason in 'error' when no gzip codec is loaded or the data is damaged */
+    static bool Gunzip( const CORE::CDynamicBuffer& wrapped, CORE::CDynamicBuffer& stream, CORE::CString& error );
 
     private:
 
