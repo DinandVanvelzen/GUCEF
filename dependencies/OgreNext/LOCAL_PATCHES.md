@@ -63,6 +63,15 @@ MeshTool
     The added file `Tools/MeshTool/include/OgreMeshToolIncludeRoot.h` has no content: the project generator puts a
     folder on the include path only when a header is directly in it, and `include` holds only the folder `XML`.
 
+GL3Plus render system
+---------------------
+
+12. **EGL display shared with other users** (`RenderSystems/GL3Plus/include/windowing/EGL/PBuffer/OgreEglPBufferSupport.h`,
+    `src/windowing/EGL/PBuffer/OgreEglPBufferSupport.cpp`, `initDevice()` and `destroyDevice()`): the support probes every
+    EGL device when it is made and terminates the display of each. `eglTerminate()` ends the display for every user of
+    the same device in the process, so a display that was initialised before (by Ogre 1.x on the same device) is left
+    initialised. Marker: `DV edit`
+
 Upgrade checklist
 -----------------
 

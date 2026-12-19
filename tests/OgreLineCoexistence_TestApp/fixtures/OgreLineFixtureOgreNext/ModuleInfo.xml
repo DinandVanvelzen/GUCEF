@@ -1,0 +1,41 @@
+<ModuleInfoEntry>
+    <Module Name="OgreLineFixtureOgreNext" Type="SharedLibrary" Platform="linux;mswin" Tags="test">
+        <Dependencies>
+            <Dependency Name="gucefHeaders" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefGUI" />
+            <Dependency Name="pluginglueOGRENEXT" />
+            <Dependency Name="guidriverOgreNext" />
+            <Dependency Name="OgreNext.CommonInclude" />
+            <Dependency Name="OgreNextMain" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefGUI" />
+            <Dependency Name="pluginglueOGRENEXT" />
+            <Dependency Name="guidriverOgreNext" />
+            <Dependency Name="OgreNextMain" />
+        </Linker>
+        <Preprocessor>
+            <Define String="OGRELINEFIXTUREOGRENEXT_BUILD_MODULE" />
+            <Define String="Ogre=OgreNext" />
+        </Preprocessor>
+        <!-- the interface that the test application and both fixtures share -->
+        <Includes Source="Dependency">
+            <Include Path="../../include" />
+        </Includes>
+        <Compiler MinCppStandard="14" />
+        <RuntimeDependencies>
+            <RuntimeDependency Name="OgreNextRenderSystem_GL3Plus" />
+            <RuntimeDependency Name="OgreNextRenderSystem_Vulkan" />
+            <RuntimeDependency Name="OgreNextPlugin_GucefVFS" />
+            <RuntimeDependency Name="OgreNextCodec_GucefIMAGE" />
+        </RuntimeDependencies>
+    </Module>
+</ModuleInfoEntry>

@@ -1,0 +1,63 @@
+<ModuleInfoEntry>
+    <Module Name="OgreLineCoexistence_TestApp" Type="Executable" Platform="linux;mswin" Tags="test">
+        <Dependencies>
+            <Dependency Name="gucefTestHeaders" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefGUI" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefGUI" />
+        </Linker>
+        <Preprocessor>
+            <Define String="GUCEF_OGRELINECOEXISTENCE_TESTAPP_BUILD_MODULE" />
+        </Preprocessor>
+        <Compiler MinCppStandard="14" />
+        <RuntimeDependencies>
+            <RuntimeDependency Name="pluginglueOGRE" />
+            <RuntimeDependency Name="pluginglueOGRENEXT" />
+            <RuntimeDependency Name="OgreCodec_GucefIMAGE" />
+            <RuntimeDependency Name="OgrePlugin_GucefVFS" />
+            <RuntimeDependency Name="OgreNextCodec_GucefIMAGE" />
+            <RuntimeDependency Name="OgreNextPlugin_GucefVFS" />
+            <RuntimeDependency Name="OgreNextRenderSystem_NULL" />
+            <RuntimeDependency Name="OgreRenderSystem_GL3Plus" />
+            <RuntimeDependency Name="OgreRenderSystem_Vulkan" />
+            <RuntimeDependency Name="OgrePlugin_ParticleFX" />
+            <RuntimeDependency Name="OgrePlugin_DotScene" />
+            <RuntimeDependency Name="OgreRenderSystem_GL" />
+            <RuntimeDependency Name="OgrePlugin_OctreeSceneManager" />
+            <RuntimeDependency Name="OgrePlugin_BSPSceneManager" />
+            <RuntimeDependency Name="OgrePlugin_PCZSceneManager" />
+            <RuntimeDependency Name="OgrePlugin_OctreeZone" />
+            <RuntimeDependency Name="OgrePlugin_GLSLangProgramManager" />
+            <RuntimeDependency Name="OgreNextRenderSystem_GL3Plus" />
+            <RuntimeDependency Name="OgreNextRenderSystem_Vulkan" />
+            <RuntimeDependency Name="OgreNextPlugin_ParticleFX" />
+            <RuntimeDependency Name="OgreLineFixtureOgre" />
+            <RuntimeDependency Name="OgreLineFixtureOgreNext" />
+            <RuntimeDependency Name="guidriverOgre" />
+            <RuntimeDependency Name="guidriverOgreNext" />
+            <RuntimeDependency Name="guidriverRmlUIOgre" />
+            <RuntimeDependency Name="guidriverRmlUIOgreNext" />
+            <RuntimeDependency Name="guidriverImGuiOgre" />
+            <RuntimeDependency Name="guidriverImGuiOgreNext" />
+            <RuntimeDependency Name="fontpluginFREETYPE" />
+        </RuntimeDependencies>
+    </Module>
+    <Module Platform="linux">
+        <RuntimeDependencies>
+            <RuntimeDependency Name="OgreRenderSystem_GLES2" />
+            <RuntimeDependency Name="guidriverXWinGL" />
+        </RuntimeDependencies>
+    </Module>
+    <Module Platform="mswin">
+        <RuntimeDependencies>
+            <RuntimeDependency Name="OgreRenderSystem_Direct3D11" />
+            <RuntimeDependency Name="OgreNextRenderSystem_Direct3D11" />
+            <RuntimeDependency Name="guidriverWin32" />
+        </RuntimeDependencies>
+    </Module>
+</ModuleInfoEntry>

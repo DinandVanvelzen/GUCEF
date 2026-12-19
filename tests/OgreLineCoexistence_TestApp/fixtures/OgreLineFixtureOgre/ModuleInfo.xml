@@ -1,0 +1,42 @@
+<ModuleInfoEntry>
+    <Module Name="OgreLineFixtureOgre" Type="SharedLibrary" Platform="linux;mswin" Tags="test">
+        <Dependencies>
+            <Dependency Name="gucefHeaders" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefGUI" />
+            <Dependency Name="pluginglueOGRECOMMON" />
+            <Dependency Name="pluginglueOGRE" />
+            <Dependency Name="guidriverOgre" />
+            <Dependency Name="Ogre.CommonInclude" />
+            <Dependency Name="Ogre" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefGUI" />
+            <Dependency Name="pluginglueOGRE" />
+            <Dependency Name="guidriverOgre" />
+            <Dependency Name="Ogre" />
+        </Linker>
+        <Preprocessor>
+            <Define String="OGRELINEFIXTUREOGRE_BUILD_MODULE" />
+        </Preprocessor>
+        <!-- the interface that the test application and both fixtures share -->
+        <Includes Source="Dependency">
+            <Include Path="../../include" />
+        </Includes>
+        <Compiler MinCppStandard="14" />
+        <RuntimeDependencies>
+            <RuntimeDependency Name="OgreRenderSystem_GL3Plus" />
+            <RuntimeDependency Name="OgreRenderSystem_Vulkan" />
+            <RuntimeDependency Name="OgrePlugin_GLSLangProgramManager" />
+            <RuntimeDependency Name="OgrePlugin_GucefVFS" />
+            <RuntimeDependency Name="OgreCodec_GucefIMAGE" />
+        </RuntimeDependencies>
+    </Module>
+</ModuleInfoEntry>

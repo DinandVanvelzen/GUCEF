@@ -314,6 +314,11 @@ namespace Ogre
                          "EGLSupport::getGLDisplay" );
         }
 
+        // DV edit: a display that answers its version is initialised already; that user keeps it alive
+        deviceData.eglDisplayInitialisedByOthers =
+            eglQueryString( deviceData.eglDisplay, EGL_VERSION ) != 0;
+        eglGetError();
+
         EGLint major = 0, minor = 0;
         if( eglInitialize( deviceData.eglDisplay, &major, &minor ) == EGL_FALSE )
         {
@@ -418,12 +423,14 @@ namespace Ogre
             deviceData.eglSurf = 0;
         }
 
-        if( deviceData.eglDisplay )
+        // DV edit: a display that another user initialised before is left initialised for that user
+        if( deviceData.eglDisplay && !deviceData.eglDisplayInitialisedByOthers )
         {
             eglTerminate( deviceData.eglDisplay );
             EGL_CHECK_ERROR
         }
 
+        deviceData.eglDisplayInitialisedByOthers = false;
         deviceData.eglCfg = 0;
         deviceData.eglDisplay = 0;
     }

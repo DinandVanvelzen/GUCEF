@@ -52,7 +52,19 @@ namespace Ogre
             EGLSurface   eglSurf;
             ::EGLContext eglCtx;
 
-            DeviceData() : eglDisplay( 0 ), eglCfg( 0 ), eglSurf( 0 ), eglCtx( 0 ) {}
+            // DV edit: whether another user of the EGL device (such as another engine in the process) had initialised the
+            // display before this support did; eglTerminate() ends the display of all its users, so only the user
+            // that initialised it terminates it
+            bool eglDisplayInitialisedByOthers;
+
+            DeviceData() :
+                eglDisplay( 0 ),
+                eglCfg( 0 ),
+                eglSurf( 0 ),
+                eglCtx( 0 ),
+                eglDisplayInitialisedByOthers( false )
+            {
+            }
 
             bool operator==( const String &otherName ) const { return name == otherName; }
         };
