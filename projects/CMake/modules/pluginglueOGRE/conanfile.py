@@ -54,7 +54,7 @@ class GucefModule( ConanFile ):
     gucef_kind = "shared"
     gucef_module_dir = "plugins/SHARED/pluginglueOGRE"
     # the platforms the module is defined for ("all" or the platform keys of ModuleInfo.xml) and the modules it needs
-    gucef_platforms = ( "all", "android32", "android64", "emscripten32", "emscripten64", "linux32", "linux64", "osx", "win32", "win64",  )
+    gucef_platforms = ( "all", "android32", "android64", "arduino", "emscripten32", "emscripten64", "ios", "linux32", "linux64", "osx", "win32", "win64",  )
     gucef_requires = ( "Ogre", "Ogre.CommonInclude", "OgreRTShaderSystem", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefHeaders", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRECOMMON",  )
     gucef_platform_requires = { "android32": ( "OgrePaging", "OgreTerrain", ), "android64": ( "OgrePaging", "OgreTerrain", ), "linux32": ( "OgrePaging", "OgreTerrain", ), "linux64": ( "OgrePaging", "OgreTerrain", ), "osx": ( "OgrePaging", "OgreTerrain", ), "win32": ( "OgrePaging", "OgreTerrain", ), "win64": ( "OgrePaging", "OgreTerrain", ),  }
     # the required modules that are no shared libraries: they have no shared option to pass on to

@@ -359,7 +359,23 @@ CConanRecipeGenerator::GenerateRecipe( const CProjectInfo& projectInfo          
         platforms.insert( (*p).first );
         ++p;
     }
-    // A module that has no definition for all platforms is only defined for the platforms it names
+    // A module that has no definition for all platforms is only defined for the platforms it names. A module that has one is
+    // defined for the platforms whose dependency chains hold it, whether or not it also has an entry of its own for a platform:
+    // such an entry only exists when the build order of the platform differs from the one of all platforms
+    if ( platforms.find( KnownPlatforms::AllPlatforms ) != platforms.end() )
+    {
+        TStringSet knownPlatforms;
+        projectInfo.GetKnownEnabledPlatforms( knownPlatforms, true );
+        TStringSet::const_iterator k = knownPlatforms.begin();
+        while ( k != knownPlatforms.end() )
+        {
+            CModuleDependencyNodePtr dependencyChain;
+            if ( projectInfo.TryGetModuleDependencyChain( dependencyChain, moduleInfoEntry->GetConsensusName(), (*k), true ) )
+                platforms.insert( (*k) );
+            ++k;
+        }
+    }
+
     TStringSet extraSourceDirs;
     GetExtraSourceDirs( projectInfo, moduleInfoEntry, moduleDir, extraSourceDirs );
 

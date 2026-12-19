@@ -262,6 +262,46 @@ PerformConanRecipeTests( void )
         ERRORHERE;
     }
     GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Conan recipe: a module defined for all platforms lists the platforms of its dependency chains, with or without an entry of its own" )
+    try
+    {
+        ASSERT_TRUE( EnsureXmlCodecIsAvailable() );
+
+        CORE::CString rootDir = CORE::CombinePath( CORE::TempDir(), "ProjectGen_TestApp_ConanRecipePlatforms" );
+        ASSERT_TRUE( CreateConanTestProject( rootDir ) );
+
+        PROJECTGEN::CProjectInfoPtr projectInfo = PROJECTGEN::CProjectInfo::CreateSharedObj();
+        PROJECTGEN::CDirCrawlingProjectInfoGatherer infoGatherer;
+        CORE::CValueList params;
+        PROJECTGEN::TStringVector rootDirs;
+        rootDirs.push_back( rootDir );
+        ASSERT_TRUE( infoGatherer.GatherInfo( rootDirs, projectInfo, params ) );
+        ASSERT_TRUE( projectInfo->UpdateDependencyChains() );
+        ASSERT_TRUE( projectInfo->DetermineBuildOrderForAllModules() );
+
+        const CORE::CString recipeTemplate = g_recipeTemplate;
+
+        // ConanLibA has no entry of its own for linux64: its build order there equals the one of all platforms, so no entry is
+        // made for it. It is in the chain of linux64, the platform the project uses, and its recipe names that platform the
+        // same way it does when the build order differs
+        CORE::CString libA = PROJECTGEN::CConanRecipeGenerator::GenerateRecipe( *projectInfo, projectInfo->GetModuleInfoEntry( "ConanLibA" ), recipeTemplate );
+        ASSERT_TRUE( Has( libA, "platforms = ( \"all\"," ) );
+        ASSERT_TRUE( Has( libA, "\"linux64\"" ) );
+
+        // a platform no module names has no chains and is not listed
+        ASSERT_FALSE( Has( libA, "\"win64\"" ) );
+
+        // the module that has an entry for linux64 of its own lists the same platforms
+        CORE::CString libB = PROJECTGEN::CConanRecipeGenerator::GenerateRecipe( *projectInfo, projectInfo->GetModuleInfoEntry( "ConanLibB" ), recipeTemplate );
+        ASSERT_TRUE( Has( libB, "platforms = ( \"all\"," ) );
+        ASSERT_TRUE( Has( libB, "\"linux64\"" ) );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
 }
 
 /*-------------------------------------------------------------------------*/
