@@ -13,6 +13,7 @@ dependencies/tiff/libtiff/*
 dependencies/zlib/*
 platform/gucefCORE/*
 platform/gucefIMAGE/*
+platform/gucefMATH/*
 platform/gucefMT/*
 plugins/CORE/codecspluginZLIB/*
 plugins/IMAGE/imgpluginDEVIL/*

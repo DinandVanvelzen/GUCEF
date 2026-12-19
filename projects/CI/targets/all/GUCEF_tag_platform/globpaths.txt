@@ -1,10 +1,12 @@
 common/include/*
+dependencies/jpcy/xatlas/*
 platform/gucefAGENTIC/*
 platform/gucefANIMATION/*
 platform/gucefASSETSTORE/*
 platform/gucefAUDIO/*
 platform/gucefAUTH/*
 platform/gucefAUTHGUI/*
+platform/gucefBEHAVETREE/*
 platform/gucefCOM/*
 platform/gucefCOMCORE/*
 platform/gucefCOMPUTE/*
@@ -20,7 +22,9 @@ platform/gucefGUPPACK/*
 platform/gucefIMAGE/*
 platform/gucefINPUT/*
 platform/gucefKAITAI/*
+platform/gucefLIGHTBAKE/*
 platform/gucefLOADER/*
+platform/gucefMATERIAL/*
 platform/gucefMATH/*
 platform/gucefMT/*
 platform/gucefMULTIPLAY/*

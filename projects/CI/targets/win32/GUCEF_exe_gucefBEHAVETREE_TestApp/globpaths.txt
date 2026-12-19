@@ -1,0 +1,10 @@
+common/include/*
+common/test/include/*
+dependencies/json-builder/*
+dependencies/json-parser/*
+platform/gucefBEHAVETREE/*
+platform/gucefCORE/*
+platform/gucefMATH/*
+platform/gucefMT/*
+plugins/CORE/dstorepluginJSONPARSER/*
+tests/gucefBEHAVETREE_TestApp/*

@@ -7,13 +7,16 @@ dependencies/aws-cpp-sdk-s3/*
 dependencies/aws-crt-cpp/*
 dependencies/curl/*
 dependencies/dr_libs/*
+dependencies/facebook/zstd/*
 dependencies/hiredis/*
+dependencies/jpcy/xatlas/*
 dependencies/json-builder/*
 dependencies/json-parser/*
 dependencies/libarchive/*
 dependencies/libparsifal/*
 dependencies/librdkafka/*
 dependencies/libyaml/*
+dependencies/lz4/lz4/*
 dependencies/miniupnpc/*
 dependencies/minizip/*
 dependencies/monocypher/*
@@ -27,6 +30,8 @@ plugins/*
 tests/AncestryDotComBackup_TestApp/*
 tests/GUPPatchingService_TestApp/*
 tests/ProjectGen_TestApp/*
+tests/codecspluginLZ4_TestApp/*
+tests/codecspluginZSTD_TestApp/*
 tests/dbpluginVFSTABLES_TestApp/*
 tests/gucefAGENTIC_TestApp/*
 tests/gucefANIMATION_TestApp/*
@@ -44,8 +49,10 @@ tests/gucefDEVICECONTROL_TestApp/*
 tests/gucefGEOMETRY_TestApp/*
 tests/gucefGUPPACK_TestApp/*
 tests/gucefKAITAI_TestApp/*
+tests/gucefLIGHTBAKE_TestApp/*
 tests/gucefLOADER_TestApp/*
 tests/gucefLabLink_TestApp/*
+tests/gucefMATERIAL_TestApp/*
 tests/gucefMATH_TestApp/*
 tests/gucefMT_TestApp/*
 tests/gucefMULTIPLAY_EosTestApp/*
@@ -67,6 +74,7 @@ tests/gucefWEB_TestApp/*
 tests/gupProjectGeneratorSvc_TestApp/*
 tests/tablecodecpluginPARQUET_TestApp/*
 tests/tablecodecpluginXLSX_TestApp/*
+tests/vfspluginCFB_TestApp/*
 tests/vfspluginGIT_TestApp/*
 tests/vfspluginGUPPACK_TestApp/*
 tests/vfspluginPATCHER_TestApp/*

@@ -9,7 +9,9 @@ dependencies/MyGui/Platforms/OpenGL3Platform/*
 dependencies/MyGui/Platforms/OpenGLPlatform/*
 dependencies/MyGui/Platforms/Utils/*
 dependencies/OIS/*
+dependencies/Ogre/Components/Paging/*
 dependencies/Ogre/Components/RTShaderSystem/*
+dependencies/Ogre/Components/Terrain/*
 dependencies/Ogre/OgreMain/*
 dependencies/Ogre/include/*
 dependencies/RmlUi/Include/*
@@ -19,6 +21,7 @@ dependencies/aws-cpp-sdk-s3/*
 dependencies/aws-crt-cpp/*
 dependencies/cegui/cegui/*
 dependencies/curl/*
+dependencies/external/nuget-org/Microsoft.DXSDK.D3DX/nuget-packages/microsoft.dxsdk.d3dx/9.29.952.8/build/native/include/*
 dependencies/flic/*
 dependencies/freetype/*
 dependencies/glew/*
@@ -49,6 +52,7 @@ platform/gucefGEOMETRY/*
 platform/gucefGUI/*
 platform/gucefIMAGE/*
 platform/gucefINPUT/*
+platform/gucefMATERIAL/*
 platform/gucefMATH/*
 platform/gucefMT/*
 platform/gucefVECTORGFX/*

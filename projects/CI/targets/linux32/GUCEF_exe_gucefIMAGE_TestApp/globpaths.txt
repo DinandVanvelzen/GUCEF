@@ -3,6 +3,7 @@ common/test/include/*
 dependencies/DevIL/DevIL/*
 dependencies/FreeImage/*
 dependencies/Little-CMS/*
+dependencies/facebook/zstd/*
 dependencies/flic/*
 dependencies/jasper/src/libjasper/*
 dependencies/json-builder/*
@@ -18,9 +19,11 @@ dependencies/tiff/libtiff/*
 dependencies/zlib/*
 platform/gucefCORE/*
 platform/gucefIMAGE/*
+platform/gucefMATH/*
 platform/gucefMT/*
 platform/gucefVFS/*
 plugins/CORE/codecspluginZLIB/*
+plugins/CORE/codecspluginZSTD/*
 plugins/CORE/dstorepluginJSONPARSER/*
 plugins/CORE/dstorepluginPARSIFALXML/*
 plugins/IMAGE/imgpluginDEVIL/*

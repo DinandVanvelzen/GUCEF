@@ -17,6 +17,7 @@ dependencies/Vulkan-Headers/include/*
 dependencies/assimp/*
 dependencies/cgltf/*
 dependencies/dr_libs/*
+dependencies/facebook/zstd/*
 dependencies/freetype/*
 dependencies/glslang/*
 dependencies/imgui/*
@@ -25,6 +26,7 @@ dependencies/json-parser/*
 dependencies/libarchive/*
 dependencies/libogg/*
 dependencies/libvorbis/*
+dependencies/lz4/lz4/*
 dependencies/minizip/*
 dependencies/monocypher/*
 dependencies/ooz/*
@@ -39,6 +41,7 @@ platform/gucefASSETSTORE/*
 platform/gucefAUDIO/*
 platform/gucefAUTH/*
 platform/gucefAUTHGUI/*
+platform/gucefBEHAVETREE/*
 platform/gucefCOM/*
 platform/gucefCOMCORE/*
 platform/gucefCORE/*
@@ -48,6 +51,7 @@ platform/gucefGEOMETRY/*
 platform/gucefGUI/*
 platform/gucefIMAGE/*
 platform/gucefINPUT/*
+platform/gucefMATERIAL/*
 platform/gucefMATH/*
 platform/gucefMT/*
 platform/gucefVECTORGFX/*
@@ -56,17 +60,25 @@ platform/gucefVIDEO/*
 platform/gucefWEB/*
 plugins/ANIMATION/animpluginOGRE/*
 plugins/ASSETS/assetcookerOGRE/*
+plugins/ASSETS/assetpluginABC/*
+plugins/ASSETS/assetpluginASSIMP/*
+plugins/ASSETS/assetpluginBLEND/*
 plugins/ASSETS/assetpluginFBX/*
 plugins/ASSETS/assetpluginGLTF/*
 plugins/ASSETS/assetpluginGODOT/*
+plugins/ASSETS/assetpluginMAX/*
+plugins/ASSETS/assetpluginMAYA/*
 plugins/ASSETS/assetpluginUNITY/*
 plugins/ASSETS/assetpluginUNREAL/*
+plugins/ASSETS/assetpluginUSD/*
 plugins/AUDIO/audiocodecpluginFLAC/*
 plugins/AUDIO/audiocodecpluginOGG/*
 plugins/AUDIO/audiodriverWASAPI/*
 plugins/COMCORE/dbpluginVFSTABLES/*
+plugins/CORE/codecspluginLZ4/*
 plugins/CORE/codecspluginMONOCYPHER/*
 plugins/CORE/codecspluginZLIB/*
+plugins/CORE/codecspluginZSTD/*
 plugins/CORE/dstorepluginJSONPARSER/*
 plugins/CORE/tablecodecpluginPARQUET/*
 plugins/GUI/fontpluginFREETYPE/*
@@ -81,6 +93,7 @@ plugins/OGRE/OgrePlugin_GucefParticleFX/*
 plugins/OGRE/OgrePlugin_GucefVFS/*
 plugins/SHARED/pluginglueOGRE/*
 plugins/SHARED/pluginglueOGRECOMMON/*
+plugins/VFS/vfspluginCFB/*
 plugins/VFS/vfspluginDRN/*
 plugins/VFS/vfspluginISO9660/*
 plugins/VFS/vfspluginLIBARCHIVE/*

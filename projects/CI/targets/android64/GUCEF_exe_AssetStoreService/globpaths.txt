@@ -1,0 +1,7 @@
+dependencies/Ogre/Components/Paging/*
+dependencies/Ogre/Components/RTShaderSystem/include/*
+dependencies/Ogre/Components/RTShaderSystem/src/*
+dependencies/Ogre/Components/Terrain/*
+dependencies/Ogre/OgreMain/include/*
+dependencies/Ogre/OgreMain/src/*
+dependencies/Ogre/include/*

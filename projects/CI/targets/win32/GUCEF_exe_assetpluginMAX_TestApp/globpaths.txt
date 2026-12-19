@@ -1,0 +1,15 @@
+common/include/*
+common/test/include/*
+platform/gucefANIMATION/*
+platform/gucefAUDIO/*
+platform/gucefCORE/*
+platform/gucefGEOMETRY/*
+platform/gucefIMAGE/*
+platform/gucefMATERIAL/*
+platform/gucefMATH/*
+platform/gucefMT/*
+platform/gucefVFS/*
+plugins/ASSETS/assetpluginMAX/*
+plugins/VFS/vfspluginCFB/*
+tests/assetpluginMAX_TestApp/*
+tools/AssetConverterLib/*

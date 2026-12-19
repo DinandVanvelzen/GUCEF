@@ -1,0 +1,11 @@
+common/include/*
+common/test/include/*
+dependencies/minizip/*
+dependencies/zziplib/*
+platform/gucefCORE/*
+platform/gucefMT/*
+platform/gucefVFS/*
+plugins/VFS/vfspluginCFB/*
+plugins/VFS/vfspluginZIP/*
+tests/gucefVFS_TestApp/src//*
+tests/vfspluginCFB_TestApp/*

@@ -26,6 +26,7 @@ platform/gucefCOMCORE/*
 platform/gucefCORE/*
 platform/gucefDRN/*
 platform/gucefIMAGE/*
+platform/gucefMATH/*
 platform/gucefMT/*
 platform/gucefMULTIPLAY/*
 platform/gucefPUBSUB/*

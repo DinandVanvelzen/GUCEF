@@ -1,0 +1,14 @@
+common/include/*
+common/test/include/*
+platform/gucefANIMATION/*
+platform/gucefAUDIO/*
+platform/gucefCORE/*
+platform/gucefGEOMETRY/*
+platform/gucefIMAGE/*
+platform/gucefMATERIAL/*
+platform/gucefMATH/*
+platform/gucefMT/*
+platform/gucefVFS/*
+plugins/ASSETS/assetpluginABC/*
+tests/assetpluginABC_TestApp/*
+tools/AssetConverterLib/*

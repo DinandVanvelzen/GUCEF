@@ -28,6 +28,7 @@ dependencies/Ogre/include/*
 dependencies/Vulkan-Headers/include/*
 dependencies/cegui/cegui/include/*
 dependencies/cegui/cegui/src/RendererModules/OpenGL/*
+dependencies/external/nuget-org/Microsoft.DXSDK.D3DX/nuget-packages/microsoft.dxsdk.d3dx/9.29.952.8/build/native/include/*
 dependencies/freetype/include/*
 dependencies/freetype/src/*
 dependencies/glew/*
@@ -65,6 +66,7 @@ platform/gucefMATH/src/*
 platform/gucefMT/include/*
 platform/gucefPUBSUB/include/*
 platform/gucefVECTORGFX/include/*
+platform/gucefVECTORGFX/src/*
 platform/gucefVFS/include/*
 platform/gucefVIDEO/include/*
 platform/gucefWEB/include/*

@@ -1,8 +1,11 @@
 common/include/*
 common/test/include/*
 dependencies/FreeImage/*
+dependencies/Ogre/Components/Paging/*
 dependencies/Ogre/Components/RTShaderSystem/*
+dependencies/Ogre/Components/Terrain/*
 dependencies/Ogre/OgreMain/*
+dependencies/Ogre/PlugIns/DotScene/*
 dependencies/Ogre/PlugIns/ParticleFX/*
 dependencies/Ogre/RenderSystems/GL3Plus/*
 dependencies/Ogre/RenderSystems/GLSupport/*
@@ -11,12 +14,14 @@ dependencies/flic/*
 dependencies/json-builder/*
 dependencies/json-parser/*
 dependencies/minizip/*
+dependencies/pugixml/*
 dependencies/zlib/*
 dependencies/zziplib/*
 platform/gucefAUDIO/*
 platform/gucefCORE/*
 platform/gucefGEOMETRY/*
 platform/gucefIMAGE/*
+platform/gucefMATERIAL/*
 platform/gucefMATH/*
 platform/gucefMT/*
 platform/gucefVFS/*

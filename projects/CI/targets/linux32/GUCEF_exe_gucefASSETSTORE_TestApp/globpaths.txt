@@ -16,6 +16,7 @@ platform/gucefCORE/*
 platform/gucefDRN/*
 platform/gucefDRNUTILS/*
 platform/gucefIMAGE/*
+platform/gucefMATH/*
 platform/gucefMT/*
 platform/gucefVFS/*
 platform/gucefWEB/*
