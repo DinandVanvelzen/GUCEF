@@ -1,0 +1,36 @@
+<ModuleInfoEntry>
+    <Module Name="OgreNextPlugin_GucefVFS" Type="SharedLibrary" Platform="linux;mswin;android" Tags="plugin">
+        <ModuleMetaData>
+            <License>Apache 2.0</License>
+            <SemVer>0.1.0.0</SemVer>
+            <DescriptionHeadline>OgreNext plugin that registers the archive factories which read through gucefVFS</DescriptionHeadline>
+            <DescriptionDetails>Registers the OgreNext archive types GucefVFS (a directory of the VFS), GucefIOAccess (named resources in memory as CIOAccess objects), FileSystem (as GucefVFS, for resource configuration that names it) and Zip (an archive file of the VFS, mounted while OgreNext has it loaded). A type that another plugin registered already keeps its factory. On uninstall the archives of these types that OgreNext still has loaded are unloaded and the factories are removed again, also when the archive manager is gone already. OgreNext itself registers no archive factories that read from disk in this code base.</DescriptionDetails>
+            <Authors>
+                <Author>Dinand Vanvelzen</Author>
+            </Authors>
+            <Maintainers>
+                <Maintainer>Dinand Vanvelzen</Maintainer>
+            </Maintainers>
+        </ModuleMetaData>
+        <Dependencies>
+            <Dependency Name="gucefHeaders" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="pluginglueOGRECOMMON" />
+            <Dependency Name="OgreNext.CommonInclude" />
+            <Dependency Name="OgreNextMain" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="OgreNextMain" />
+        </Linker>
+        <Preprocessor>
+            <Define String="GUCEF_OGRENEXTPLUGIN_GUCEFVFS_BUILD_MODULE" />
+            <Define String="Ogre=OgreNext" />
+        </Preprocessor>
+        <Compiler MinCppStandard="14" />
+    </Module>
+</ModuleInfoEntry>

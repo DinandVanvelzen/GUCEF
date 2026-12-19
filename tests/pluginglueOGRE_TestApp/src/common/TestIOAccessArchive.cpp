@@ -48,7 +48,7 @@
 #define GUCEF_PLUGINGLUE_OGRECOMMON_COGREIOACCESSARCHIVE_H
 #endif /* GUCEF_PLUGINGLUE_OGRECOMMON_COGREIOACCESSARCHIVE_H ? */
 
-#include "TestIOAccessArchive.h"
+#include "common/TestIOAccessArchive.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -57,7 +57,8 @@
 //-------------------------------------------------------------------------*/
 
 using namespace GUCEF;
-using namespace GUCEF::PLUGINGLUE::OGRECOMMON;
+using namespace GUCEF_OGRELINE_TEST_NAMESPACE;
+using namespace GUCEF::PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_NAMESPACE;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -190,7 +191,7 @@ TestThroughOgre( void )
         try
         {
             Ogre::ArchiveManager& archives = Ogre::ArchiveManager::getSingleton();
-            ASSERT_TRUE( archives.hasArchiveFactory( "GucefIOAccess" ) );
+            ASSERT_TRUE( OgreLineTestSupport::IsArchiveTypeRegistered( "GucefIOAccess" ) );
 
             // the application takes the archive that Ogre makes for the location, and gives it its resources
             Ogre::Archive* ogreArchive = archives.load( "generated", "GucefIOAccess", true );
@@ -227,10 +228,10 @@ TestThroughOgre( void )
 /*-------------------------------------------------------------------------*/
 
 void
-PerformIOAccessArchiveTests( void )
+GUCEF_OGRELINE_TEST_NAMESPACE::PerformIOAccessArchiveTests( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_SUITE_SCOPE( "OgrePlugin_GucefVFS.IOAccessArchive" );
+    GUCEF_TESTFW_SUITE_SCOPE( GUCEF_OGRELINE_TEST_VFS_PLUGIN_NAME ".IOAccessArchive" );
 
     TestResources();
     TestThroughOgre();

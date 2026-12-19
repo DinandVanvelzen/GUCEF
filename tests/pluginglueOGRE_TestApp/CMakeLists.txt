@@ -15,6 +15,7 @@
 
 if (LINUX32)
   set( PLATFORM_HEADER_FILES 
+    include/OgreLineTestSupport.h
     include/TestBakedLightingFormats.h
     include/TestBakedLightingRender.h
     include/TestDdsOgreCodec.h
@@ -27,7 +28,6 @@ if (LINUX32)
     include/TestFutureBridge.h
     include/TestGrassField.h
     include/TestHeightFog.h
-    include/TestIOAccessArchive.h
     include/TestImageCodec.h
     include/TestImpostor.h
     include/TestInstanceBatchBuilder.h
@@ -46,15 +46,16 @@ if (LINUX32)
     include/TestShaderExtensions.h
     include/TestSky.h
     include/TestSpecialEffects.h
-    include/TestStreamAdapters.h
     include/TestSupport.h
     include/TestTerrainBuilder.h
     include/TestTerrainDefinition.h
     include/TestTerrainMeshBuilder.h
     include/TestTerrainSurface.h
-    include/TestVfsArchive.h
     include/TestWorkQueue.h
     include/TestWorkQueueBenchmark.h
+    include/common/TestIOAccessArchive.h
+    include/common/TestStreamAdapters.h
+    include/common/TestVfsArchive.h
   )
 
   set( PLATFORM_HEADER_INSTALL "LINUX32" )
@@ -73,7 +74,6 @@ if (LINUX32)
     src/TestFutureBridge.cpp
     src/TestGrassField.cpp
     src/TestHeightFog.cpp
-    src/TestIOAccessArchive.cpp
     src/TestImageCodec.cpp
     src/TestImpostor.cpp
     src/TestInstanceBatchBuilder.cpp
@@ -92,16 +92,17 @@ if (LINUX32)
     src/TestShaderExtensions.cpp
     src/TestSky.cpp
     src/TestSpecialEffects.cpp
-    src/TestStreamAdapters.cpp
     src/TestSupport.cpp
     src/TestTerrainBuilder.cpp
     src/TestTerrainDefinition.cpp
     src/TestTerrainMeshBuilder.cpp
     src/TestTerrainSurface.cpp
-    src/TestVfsArchive.cpp
     src/TestWorkQueue.cpp
     src/TestWorkQueueBenchmark.cpp
     src/pluginglueOGRE_TestApp.cpp
+    src/common/TestIOAccessArchive.cpp
+    src/common/TestStreamAdapters.cpp
+    src/common/TestVfsArchive.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "LINUX32" )
@@ -109,6 +110,7 @@ if (LINUX32)
 
 elseif (LINUX64)
   set( PLATFORM_HEADER_FILES 
+    include/OgreLineTestSupport.h
     include/TestBakedLightingFormats.h
     include/TestBakedLightingRender.h
     include/TestDdsOgreCodec.h
@@ -121,7 +123,6 @@ elseif (LINUX64)
     include/TestFutureBridge.h
     include/TestGrassField.h
     include/TestHeightFog.h
-    include/TestIOAccessArchive.h
     include/TestImageCodec.h
     include/TestImpostor.h
     include/TestInstanceBatchBuilder.h
@@ -140,15 +141,16 @@ elseif (LINUX64)
     include/TestShaderExtensions.h
     include/TestSky.h
     include/TestSpecialEffects.h
-    include/TestStreamAdapters.h
     include/TestSupport.h
     include/TestTerrainBuilder.h
     include/TestTerrainDefinition.h
     include/TestTerrainMeshBuilder.h
     include/TestTerrainSurface.h
-    include/TestVfsArchive.h
     include/TestWorkQueue.h
     include/TestWorkQueueBenchmark.h
+    include/common/TestIOAccessArchive.h
+    include/common/TestStreamAdapters.h
+    include/common/TestVfsArchive.h
   )
 
   set( PLATFORM_HEADER_INSTALL "LINUX64" )
@@ -167,7 +169,6 @@ elseif (LINUX64)
     src/TestFutureBridge.cpp
     src/TestGrassField.cpp
     src/TestHeightFog.cpp
-    src/TestIOAccessArchive.cpp
     src/TestImageCodec.cpp
     src/TestImpostor.cpp
     src/TestInstanceBatchBuilder.cpp
@@ -186,16 +187,17 @@ elseif (LINUX64)
     src/TestShaderExtensions.cpp
     src/TestSky.cpp
     src/TestSpecialEffects.cpp
-    src/TestStreamAdapters.cpp
     src/TestSupport.cpp
     src/TestTerrainBuilder.cpp
     src/TestTerrainDefinition.cpp
     src/TestTerrainMeshBuilder.cpp
     src/TestTerrainSurface.cpp
-    src/TestVfsArchive.cpp
     src/TestWorkQueue.cpp
     src/TestWorkQueueBenchmark.cpp
     src/pluginglueOGRE_TestApp.cpp
+    src/common/TestIOAccessArchive.cpp
+    src/common/TestStreamAdapters.cpp
+    src/common/TestVfsArchive.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "LINUX64" )
@@ -203,6 +205,7 @@ elseif (LINUX64)
 
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
+    include/OgreLineTestSupport.h
     include/TestBakedLightingFormats.h
     include/TestBakedLightingRender.h
     include/TestDdsOgreCodec.h
@@ -215,7 +218,6 @@ elseif (WIN32)
     include/TestFutureBridge.h
     include/TestGrassField.h
     include/TestHeightFog.h
-    include/TestIOAccessArchive.h
     include/TestImageCodec.h
     include/TestImpostor.h
     include/TestInstanceBatchBuilder.h
@@ -234,15 +236,16 @@ elseif (WIN32)
     include/TestShaderExtensions.h
     include/TestSky.h
     include/TestSpecialEffects.h
-    include/TestStreamAdapters.h
     include/TestSupport.h
     include/TestTerrainBuilder.h
     include/TestTerrainDefinition.h
     include/TestTerrainMeshBuilder.h
     include/TestTerrainSurface.h
-    include/TestVfsArchive.h
     include/TestWorkQueue.h
     include/TestWorkQueueBenchmark.h
+    include/common/TestIOAccessArchive.h
+    include/common/TestStreamAdapters.h
+    include/common/TestVfsArchive.h
   )
 
   set( PLATFORM_HEADER_INSTALL "WIN32" )
@@ -261,7 +264,6 @@ elseif (WIN32)
     src/TestFutureBridge.cpp
     src/TestGrassField.cpp
     src/TestHeightFog.cpp
-    src/TestIOAccessArchive.cpp
     src/TestImageCodec.cpp
     src/TestImpostor.cpp
     src/TestInstanceBatchBuilder.cpp
@@ -280,16 +282,17 @@ elseif (WIN32)
     src/TestShaderExtensions.cpp
     src/TestSky.cpp
     src/TestSpecialEffects.cpp
-    src/TestStreamAdapters.cpp
     src/TestSupport.cpp
     src/TestTerrainBuilder.cpp
     src/TestTerrainDefinition.cpp
     src/TestTerrainMeshBuilder.cpp
     src/TestTerrainSurface.cpp
-    src/TestVfsArchive.cpp
     src/TestWorkQueue.cpp
     src/TestWorkQueueBenchmark.cpp
     src/pluginglueOGRE_TestApp.cpp
+    src/common/TestIOAccessArchive.cpp
+    src/common/TestStreamAdapters.cpp
+    src/common/TestVfsArchive.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "WIN32" )
@@ -297,6 +300,7 @@ elseif (WIN32)
 
 elseif (WIN64)
   set( PLATFORM_HEADER_FILES 
+    include/OgreLineTestSupport.h
     include/TestBakedLightingFormats.h
     include/TestBakedLightingRender.h
     include/TestDdsOgreCodec.h
@@ -309,7 +313,6 @@ elseif (WIN64)
     include/TestFutureBridge.h
     include/TestGrassField.h
     include/TestHeightFog.h
-    include/TestIOAccessArchive.h
     include/TestImageCodec.h
     include/TestImpostor.h
     include/TestInstanceBatchBuilder.h
@@ -328,15 +331,16 @@ elseif (WIN64)
     include/TestShaderExtensions.h
     include/TestSky.h
     include/TestSpecialEffects.h
-    include/TestStreamAdapters.h
     include/TestSupport.h
     include/TestTerrainBuilder.h
     include/TestTerrainDefinition.h
     include/TestTerrainMeshBuilder.h
     include/TestTerrainSurface.h
-    include/TestVfsArchive.h
     include/TestWorkQueue.h
     include/TestWorkQueueBenchmark.h
+    include/common/TestIOAccessArchive.h
+    include/common/TestStreamAdapters.h
+    include/common/TestVfsArchive.h
   )
 
   set( PLATFORM_HEADER_INSTALL "WIN64" )
@@ -355,7 +359,6 @@ elseif (WIN64)
     src/TestFutureBridge.cpp
     src/TestGrassField.cpp
     src/TestHeightFog.cpp
-    src/TestIOAccessArchive.cpp
     src/TestImageCodec.cpp
     src/TestImpostor.cpp
     src/TestInstanceBatchBuilder.cpp
@@ -374,16 +377,17 @@ elseif (WIN64)
     src/TestShaderExtensions.cpp
     src/TestSky.cpp
     src/TestSpecialEffects.cpp
-    src/TestStreamAdapters.cpp
     src/TestSupport.cpp
     src/TestTerrainBuilder.cpp
     src/TestTerrainDefinition.cpp
     src/TestTerrainMeshBuilder.cpp
     src/TestTerrainSurface.cpp
-    src/TestVfsArchive.cpp
     src/TestWorkQueue.cpp
     src/TestWorkQueueBenchmark.cpp
     src/pluginglueOGRE_TestApp.cpp
+    src/common/TestIOAccessArchive.cpp
+    src/common/TestStreamAdapters.cpp
+    src/common/TestVfsArchive.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "WIN64" )
@@ -477,7 +481,7 @@ if ( LINUX32 )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
-  include_directories( include )
+  include_directories( include include/common )
 endif( LINUX32 )
 
 if ( LINUX64 )
@@ -496,7 +500,7 @@ if ( LINUX64 )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
-  include_directories( include )
+  include_directories( include include/common )
 endif( LINUX64 )
 
 if ( WIN32 )
@@ -515,7 +519,7 @@ if ( WIN32 )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
-  include_directories( include )
+  include_directories( include include/common )
 endif( WIN32 )
 
 if ( WIN64 )
@@ -534,7 +538,7 @@ if ( WIN64 )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
-  include_directories( include )
+  include_directories( include include/common )
 endif( WIN64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build

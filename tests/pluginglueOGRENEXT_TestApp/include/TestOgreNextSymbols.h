@@ -1,5 +1,5 @@
 /*
- *  pluginglueOGRE_TestApp: Test application for the Ogre glue modules (pluginglueOGRE, OgrePlugin_GucefVFS, OgreCodec_GucefIMAGE)
+ *  pluginglueOGRENEXT_TestApp: Test application for the OgreNext glue modules (pluginglueOGRENEXT)
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -16,8 +16,8 @@
  *  limitations under the License.
  */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_TESTAPP_TESTVFSARCHIVE_H
-#define GUCEF_PLUGINGLUE_OGRE_TESTAPP_TESTVFSARCHIVE_H
+#ifndef GUCEF_PLUGINGLUE_OGRENEXT_TESTAPP_TESTOGRENEXTSYMBOLS_H
+#define GUCEF_PLUGINGLUE_OGRENEXT_TESTAPP_TESTOGRENEXTSYMBOLS_H
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -25,10 +25,13 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/** Tests of the Ogre archives over the VFS: GucefVFS, FileSystem and Zip */
+/**
+ *  The symbols that pluginglueOGRENEXT defines carry the OgreNext line in their names: none of them is in a namespace
+ *  of Ogre 1.x or of the plugin glue of Ogre 1.x. Runs where the tool nm is available
+ */
 void
-PerformVfsArchiveTests( void );
+PerformSymbolTests( void );
 
 /*-------------------------------------------------------------------------*/
 
-#endif /* GUCEF_PLUGINGLUE_OGRE_TESTAPP_TESTVFSARCHIVE_H ? */
+#endif /* GUCEF_PLUGINGLUE_OGRENEXT_TESTAPP_TESTOGRENEXTSYMBOLS_H ? */

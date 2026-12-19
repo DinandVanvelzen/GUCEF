@@ -1,0 +1,48 @@
+<ModuleInfoEntry>
+    <Module Name="pluginglueOGRENEXT" Type="SharedLibrary" Platform="linux;mswin;android" Tags="plugin">
+        <ModuleMetaData>
+            <License>Apache 2.0</License>
+            <SemVer>0.1.0.0</SemVer>
+            <DescriptionHeadline>Support library of the OgreNext plugin set: OgreNext Root setup, log, plugin loading and the line lock</DescriptionHeadline>
+            <DescriptionDetails>Makes the OgreNext Root without plugin, configuration and log files and with the ABI cookie of the build, directs the OgreNext log and the OgreNext asserts to the GUCEF logs, loads the OgreNext plugins that the bootstrap configuration lists (plugin type OgreNextPlugin, installed in the Root; a plugin that fails the ABI test or cannot start is reported as failed) and holds the OgreNext section of the global configuration: the render systems to use, the resource groups over the VFS and the worker threads of the scene managers. It owns the owner of the thread-current context of the OgreNext line, registered with the arbiter of gucefCORE, and the line lock that serialises the frames and the threads that work on the managers of the Root. The effect definitions of the plugin glue of Ogre 1.x are compiled into it under the namespace of the OgreNext line. It is also a GUCEF plugin, so the bootstrap configuration can load it before the OgreNext plugins.</DescriptionDetails>
+            <Authors>
+                <Author>Dinand Vanvelzen</Author>
+            </Authors>
+            <Maintainers>
+                <Maintainer>Dinand Vanvelzen</Maintainer>
+            </Maintainers>
+        </ModuleMetaData>
+        <Dependencies>
+            <Dependency Name="gucefHeaders" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefAUDIO" />
+            <Dependency Name="pluginglueOGRECOMMON" />
+            <Dependency Name="OgreNext.CommonInclude" />
+            <Dependency Name="OgreNextMain" />
+            <Dependency Name="OgreNextHlmsPbs" />
+            <Dependency Name="OgreNextHlmsUnlit" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefAUDIO" />
+            <Dependency Name="OgreNextMain" />
+            <Dependency Name="OgreNextHlmsPbs" />
+            <Dependency Name="OgreNextHlmsUnlit" />
+        </Linker>
+        <Preprocessor>
+            <Define String="GUCEF_PLUGINGLUE_OGRENEXT_BUILD_MODULE" />
+            <Define String="Ogre=OgreNext" />
+        </Preprocessor>
+        <Compiler MinCppStandard="14" />
+    </Module>
+</ModuleInfoEntry>

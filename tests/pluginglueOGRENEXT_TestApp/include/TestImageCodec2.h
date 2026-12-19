@@ -1,5 +1,5 @@
 /*
- *  pluginglueOGRE_TestApp: Test application for the Ogre glue modules (pluginglueOGRE, OgrePlugin_GucefVFS, OgreCodec_GucefIMAGE)
+ *  pluginglueOGRENEXT_TestApp: Test application for the OgreNext glue modules (pluginglueOGRENEXT)
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -16,8 +16,8 @@
  *  limitations under the License.
  */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_TESTAPP_TESTSTREAMADAPTERS_H
-#define GUCEF_PLUGINGLUE_OGRE_TESTAPP_TESTSTREAMADAPTERS_H
+#ifndef GUCEF_PLUGINGLUE_OGRENEXT_TESTAPP_TESTIMAGECODEC2_H
+#define GUCEF_PLUGINGLUE_OGRENEXT_TESTAPP_TESTIMAGECODEC2_H
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -25,10 +25,13 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/** Tests of the adapters between CIOAccess, VFS resources and Ogre data streams */
+/**
+ *  The OgreNext image codecs that decode and encode through gucefIMAGE: every pixel format of the conversion table,
+ *  expansion of three channel data, row pitch, mipmap levels, cube faces, refusals and the sRGB choice
+ */
 void
-PerformStreamAdapterTests( void );
+PerformImageCodec2Tests( void );
 
 /*-------------------------------------------------------------------------*/
 
-#endif /* GUCEF_PLUGINGLUE_OGRE_TESTAPP_TESTSTREAMADAPTERS_H ? */
+#endif /* GUCEF_PLUGINGLUE_OGRENEXT_TESTAPP_TESTIMAGECODEC2_H ? */

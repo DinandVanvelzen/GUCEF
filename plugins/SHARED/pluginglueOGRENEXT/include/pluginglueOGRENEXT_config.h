@@ -1,5 +1,5 @@
 /*
- *  pluginglueOGRE_TestApp: Test application for the Ogre glue modules (pluginglueOGRE, OgrePlugin_GucefVFS, OgreCodec_GucefIMAGE)
+ *  pluginglueOGRENEXT: Support library of the OgreNext plugin set: OgreNext Root setup, log, plugin loading
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -16,19 +16,18 @@
  *  limitations under the License.
  */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_TESTAPP_TESTIOACCESSARCHIVE_H
-#define GUCEF_PLUGINGLUE_OGRE_TESTAPP_TESTIOACCESSARCHIVE_H
+#ifndef GUCEF_PLUGINGLUE_OGRENEXT_CONFIG_H
+#define GUCEF_PLUGINGLUE_OGRENEXT_CONFIG_H
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
-//      UTILITIES                                                          //
+//      BUILD CONFIG                                                       //
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/** Tests of the Ogre archive of named in-memory resources */
-void
-PerformIOAccessArchiveTests( void );
+#define GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP_CODE
+#define GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_C_CODE
 
 /*-------------------------------------------------------------------------*/
 
-#endif /* GUCEF_PLUGINGLUE_OGRE_TESTAPP_TESTIOACCESSARCHIVE_H ? */
+#endif /* GUCEF_PLUGINGLUE_OGRENEXT_CONFIG_H ? */

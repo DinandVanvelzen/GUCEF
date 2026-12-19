@@ -1,0 +1,36 @@
+<ModuleInfoEntry>
+    <Module Name="OgreNextCodec_GucefIMAGE" Type="SharedLibrary" Platform="linux;mswin;android" Tags="plugin">
+        <ModuleMetaData>
+            <License>Apache 2.0</License>
+            <SemVer>0.1.0.0</SemVer>
+            <DescriptionHeadline>OgreNext plugin that decodes and encodes the image formats of gucefIMAGE for OgreNext</DescriptionHeadline>
+            <DescriptionDetails>Registers an OgreNext image codec for every file extension that gucefIMAGE has a decoder or an encoder for, so OgreNext does not decode the common image formats itself where it has no codec of its own. Formats that are uploaded to the GPU as they are (DDS, KTX, PKM, ASTC, PVR) and every extension that OgreNext has a codec for stay with the codecs of OgreNext. The decoded pixels are handed over as image data of the pixel formats of the GPU: data of three channels is expanded to four, rows are aligned to four bytes, and cube maps and mipmap levels are laid out as OgreNext images expect them. The codec reports linear data; the texture chooses sRGB.</DescriptionDetails>
+            <Authors>
+                <Author>Dinand Vanvelzen</Author>
+            </Authors>
+            <Maintainers>
+                <Maintainer>Dinand Vanvelzen</Maintainer>
+            </Maintainers>
+        </ModuleMetaData>
+        <Dependencies>
+            <Dependency Name="gucefHeaders" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefIMAGE" />
+            <Dependency Name="pluginglueOGRECOMMON" />
+            <Dependency Name="OgreNext.CommonInclude" />
+            <Dependency Name="OgreNextMain" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefIMAGE" />
+            <Dependency Name="OgreNextMain" />
+        </Linker>
+        <Preprocessor>
+            <Define String="GUCEF_OGRENEXTCODEC_GUCEFIMAGE_BUILD_MODULE" />
+            <Define String="Ogre=OgreNext" />
+        </Preprocessor>
+        <Compiler MinCppStandard="14" />
+    </Module>
+</ModuleInfoEntry>

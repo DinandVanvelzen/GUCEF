@@ -49,13 +49,14 @@
 #define GUCEFIMAGE_H
 #endif /* GUCEFIMAGE_H ? */
 
+#include "OgreLineTestSupport.h"
 #include "TestSupport.h"
-#include "TestStreamAdapters.h"
+#include "common/TestStreamAdapters.h"
 #include "TestLogAdapter.h"
 #include "TestRootWithoutFiles.h"
 #include "TestPluginLoading.h"
-#include "TestVfsArchive.h"
-#include "TestIOAccessArchive.h"
+#include "common/TestVfsArchive.h"
+#include "common/TestIOAccessArchive.h"
 #include "TestImageCodec.h"
 #include "TestDdsOgreCodec.h"
 #include "TestWorkQueue.h"
@@ -87,6 +88,7 @@
 #include "TestImpostor.h"
 
 using namespace GUCEF;
+using namespace GUCEF_OGRELINE_TEST_NAMESPACE;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //

@@ -63,7 +63,8 @@
 #endif /* GUCEF_PLUGINGLUE_OGRECOMMON_COGREDATASTREAMTOIOACCESS_H ? */
 
 #include "TestSupport.h"
-#include "TestStreamAdapters.h"
+#include "OgreLineTestSupport.h"
+#include "common/TestStreamAdapters.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -72,7 +73,8 @@
 //-------------------------------------------------------------------------*/
 
 using namespace GUCEF;
-using namespace GUCEF::PLUGINGLUE::OGRECOMMON;
+using namespace GUCEF_OGRELINE_TEST_NAMESPACE;
+using namespace GUCEF::PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_NAMESPACE;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -482,10 +484,10 @@ TestVfsResourceKeepsHandle( void )
 /*-------------------------------------------------------------------------*/
 
 void
-PerformStreamAdapterTests( void )
+GUCEF_OGRELINE_TEST_NAMESPACE::PerformStreamAdapterTests( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_SUITE_SCOPE( "pluginglueOGRE.StreamAdapters" );
+    GUCEF_TESTFW_SUITE_SCOPE( GUCEF_OGRELINE_TEST_GLUE_NAME ".StreamAdapters" );
 
     TestReadSeekAndSize();
     TestLines();

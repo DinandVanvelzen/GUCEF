@@ -54,7 +54,8 @@
 #endif /* GUCEF_PLUGINGLUE_OGRECOMMON_COGREVFSARCHIVE_H ? */
 
 #include "TestSupport.h"
-#include "TestVfsArchive.h"
+#include "OgreLineTestSupport.h"
+#include "common/TestVfsArchive.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -63,7 +64,8 @@
 //-------------------------------------------------------------------------*/
 
 using namespace GUCEF;
-using namespace GUCEF::PLUGINGLUE::OGRECOMMON;
+using namespace GUCEF_OGRELINE_TEST_NAMESPACE;
+using namespace GUCEF::PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_NAMESPACE;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -500,7 +502,7 @@ TestThroughOgreResourceGroups( void )
         {
             CVfsFixture fixture;
             ASSERT_TRUE( fixture.IsOk() );
-            ASSERT_TRUE( Ogre::ArchiveManager::getSingleton().hasArchiveFactory( "GucefVFS" ) );
+            ASSERT_TRUE( OgreLineTestSupport::IsArchiveTypeRegistered( "GucefVFS" ) );
 
             Ogre::ResourceGroupManager& groups = Ogre::ResourceGroupManager::getSingleton();
             groups.createResourceGroup( "OgreTestVfsGroup" );
@@ -590,7 +592,7 @@ TestZipThroughVfs( void )
             CVfsFixture fixture;
             ASSERT_TRUE( fixture.IsOk() );
             ASSERT_TRUE( MakeZipInVfs( fixture.GetAssetsDir() + "/pack.zip" ) );
-            ASSERT_TRUE( Ogre::ArchiveManager::getSingleton().hasArchiveFactory( "Zip" ) );
+            ASSERT_TRUE( OgreLineTestSupport::IsArchiveTypeRegistered( "Zip" ) );
 
             Ogre::ResourceGroupManager& groups = Ogre::ResourceGroupManager::getSingleton();
             groups.createResourceGroup( "OgreTestZipGroup" );
@@ -633,10 +635,10 @@ TestZipThroughVfs( void )
 /*-------------------------------------------------------------------------*/
 
 void
-PerformVfsArchiveTests( void )
+GUCEF_OGRELINE_TEST_NAMESPACE::PerformVfsArchiveTests( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_SUITE_SCOPE( "OgrePlugin_GucefVFS.VfsArchive" );
+    GUCEF_TESTFW_SUITE_SCOPE( GUCEF_OGRELINE_TEST_VFS_PLUGIN_NAME ".VfsArchive" );
 
     TestOpen();
     TestExistsAndModifiedTime();

@@ -110,6 +110,7 @@ defines( { "GUCEF_PLUGINGLUE_OGRE_TESTAPP_BUILD_MODULE", "MODULE_NAME=pluginglue
 configuration( { "LINUX32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/OgreLineTestSupport.h",
       "include/TestBakedLightingFormats.h",
       "include/TestBakedLightingRender.h",
       "include/TestDdsOgreCodec.h",
@@ -122,7 +123,6 @@ configuration( { "LINUX32" } )
       "include/TestFutureBridge.h",
       "include/TestGrassField.h",
       "include/TestHeightFog.h",
-      "include/TestIOAccessArchive.h",
       "include/TestImageCodec.h",
       "include/TestImpostor.h",
       "include/TestInstanceBatchBuilder.h",
@@ -141,15 +141,16 @@ configuration( { "LINUX32" } )
       "include/TestShaderExtensions.h",
       "include/TestSky.h",
       "include/TestSpecialEffects.h",
-      "include/TestStreamAdapters.h",
       "include/TestSupport.h",
       "include/TestTerrainBuilder.h",
       "include/TestTerrainDefinition.h",
       "include/TestTerrainMeshBuilder.h",
       "include/TestTerrainSurface.h",
-      "include/TestVfsArchive.h",
       "include/TestWorkQueue.h",
-      "include/TestWorkQueueBenchmark.h"
+      "include/TestWorkQueueBenchmark.h",
+      "include/common/TestIOAccessArchive.h",
+      "include/common/TestStreamAdapters.h",
+      "include/common/TestVfsArchive.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
@@ -166,7 +167,6 @@ configuration( { "LINUX32" } )
       "src/TestFutureBridge.cpp",
       "src/TestGrassField.cpp",
       "src/TestHeightFog.cpp",
-      "src/TestIOAccessArchive.cpp",
       "src/TestImageCodec.cpp",
       "src/TestImpostor.cpp",
       "src/TestInstanceBatchBuilder.cpp",
@@ -185,16 +185,17 @@ configuration( { "LINUX32" } )
       "src/TestShaderExtensions.cpp",
       "src/TestSky.cpp",
       "src/TestSpecialEffects.cpp",
-      "src/TestStreamAdapters.cpp",
       "src/TestSupport.cpp",
       "src/TestTerrainBuilder.cpp",
       "src/TestTerrainDefinition.cpp",
       "src/TestTerrainMeshBuilder.cpp",
       "src/TestTerrainSurface.cpp",
-      "src/TestVfsArchive.cpp",
       "src/TestWorkQueue.cpp",
       "src/TestWorkQueueBenchmark.cpp",
-      "src/pluginglueOGRE_TestApp.cpp"
+      "src/pluginglueOGRE_TestApp.cpp",
+      "src/common/TestIOAccessArchive.cpp",
+      "src/common/TestStreamAdapters.cpp",
+      "src/common/TestVfsArchive.cpp"
     } )
 
 
@@ -202,6 +203,7 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/OgreLineTestSupport.h",
       "include/TestBakedLightingFormats.h",
       "include/TestBakedLightingRender.h",
       "include/TestDdsOgreCodec.h",
@@ -214,7 +216,6 @@ configuration( { "LINUX64" } )
       "include/TestFutureBridge.h",
       "include/TestGrassField.h",
       "include/TestHeightFog.h",
-      "include/TestIOAccessArchive.h",
       "include/TestImageCodec.h",
       "include/TestImpostor.h",
       "include/TestInstanceBatchBuilder.h",
@@ -233,15 +234,16 @@ configuration( { "LINUX64" } )
       "include/TestShaderExtensions.h",
       "include/TestSky.h",
       "include/TestSpecialEffects.h",
-      "include/TestStreamAdapters.h",
       "include/TestSupport.h",
       "include/TestTerrainBuilder.h",
       "include/TestTerrainDefinition.h",
       "include/TestTerrainMeshBuilder.h",
       "include/TestTerrainSurface.h",
-      "include/TestVfsArchive.h",
       "include/TestWorkQueue.h",
-      "include/TestWorkQueueBenchmark.h"
+      "include/TestWorkQueueBenchmark.h",
+      "include/common/TestIOAccessArchive.h",
+      "include/common/TestStreamAdapters.h",
+      "include/common/TestVfsArchive.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
@@ -258,7 +260,6 @@ configuration( { "LINUX64" } )
       "src/TestFutureBridge.cpp",
       "src/TestGrassField.cpp",
       "src/TestHeightFog.cpp",
-      "src/TestIOAccessArchive.cpp",
       "src/TestImageCodec.cpp",
       "src/TestImpostor.cpp",
       "src/TestInstanceBatchBuilder.cpp",
@@ -277,16 +278,17 @@ configuration( { "LINUX64" } )
       "src/TestShaderExtensions.cpp",
       "src/TestSky.cpp",
       "src/TestSpecialEffects.cpp",
-      "src/TestStreamAdapters.cpp",
       "src/TestSupport.cpp",
       "src/TestTerrainBuilder.cpp",
       "src/TestTerrainDefinition.cpp",
       "src/TestTerrainMeshBuilder.cpp",
       "src/TestTerrainSurface.cpp",
-      "src/TestVfsArchive.cpp",
       "src/TestWorkQueue.cpp",
       "src/TestWorkQueueBenchmark.cpp",
-      "src/pluginglueOGRE_TestApp.cpp"
+      "src/pluginglueOGRE_TestApp.cpp",
+      "src/common/TestIOAccessArchive.cpp",
+      "src/common/TestStreamAdapters.cpp",
+      "src/common/TestVfsArchive.cpp"
     } )
 
 
@@ -294,6 +296,7 @@ configuration( { "LINUX64" } )
 configuration( { "WIN32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/OgreLineTestSupport.h",
       "include/TestBakedLightingFormats.h",
       "include/TestBakedLightingRender.h",
       "include/TestDdsOgreCodec.h",
@@ -306,7 +309,6 @@ configuration( { "WIN32" } )
       "include/TestFutureBridge.h",
       "include/TestGrassField.h",
       "include/TestHeightFog.h",
-      "include/TestIOAccessArchive.h",
       "include/TestImageCodec.h",
       "include/TestImpostor.h",
       "include/TestInstanceBatchBuilder.h",
@@ -325,15 +327,16 @@ configuration( { "WIN32" } )
       "include/TestShaderExtensions.h",
       "include/TestSky.h",
       "include/TestSpecialEffects.h",
-      "include/TestStreamAdapters.h",
       "include/TestSupport.h",
       "include/TestTerrainBuilder.h",
       "include/TestTerrainDefinition.h",
       "include/TestTerrainMeshBuilder.h",
       "include/TestTerrainSurface.h",
-      "include/TestVfsArchive.h",
       "include/TestWorkQueue.h",
-      "include/TestWorkQueueBenchmark.h"
+      "include/TestWorkQueueBenchmark.h",
+      "include/common/TestIOAccessArchive.h",
+      "include/common/TestStreamAdapters.h",
+      "include/common/TestVfsArchive.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
@@ -350,7 +353,6 @@ configuration( { "WIN32" } )
       "src/TestFutureBridge.cpp",
       "src/TestGrassField.cpp",
       "src/TestHeightFog.cpp",
-      "src/TestIOAccessArchive.cpp",
       "src/TestImageCodec.cpp",
       "src/TestImpostor.cpp",
       "src/TestInstanceBatchBuilder.cpp",
@@ -369,16 +371,17 @@ configuration( { "WIN32" } )
       "src/TestShaderExtensions.cpp",
       "src/TestSky.cpp",
       "src/TestSpecialEffects.cpp",
-      "src/TestStreamAdapters.cpp",
       "src/TestSupport.cpp",
       "src/TestTerrainBuilder.cpp",
       "src/TestTerrainDefinition.cpp",
       "src/TestTerrainMeshBuilder.cpp",
       "src/TestTerrainSurface.cpp",
-      "src/TestVfsArchive.cpp",
       "src/TestWorkQueue.cpp",
       "src/TestWorkQueueBenchmark.cpp",
-      "src/pluginglueOGRE_TestApp.cpp"
+      "src/pluginglueOGRE_TestApp.cpp",
+      "src/common/TestIOAccessArchive.cpp",
+      "src/common/TestStreamAdapters.cpp",
+      "src/common/TestVfsArchive.cpp"
     } )
 
 
@@ -386,6 +389,7 @@ configuration( { "WIN32" } )
 configuration( { "WIN64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/OgreLineTestSupport.h",
       "include/TestBakedLightingFormats.h",
       "include/TestBakedLightingRender.h",
       "include/TestDdsOgreCodec.h",
@@ -398,7 +402,6 @@ configuration( { "WIN64" } )
       "include/TestFutureBridge.h",
       "include/TestGrassField.h",
       "include/TestHeightFog.h",
-      "include/TestIOAccessArchive.h",
       "include/TestImageCodec.h",
       "include/TestImpostor.h",
       "include/TestInstanceBatchBuilder.h",
@@ -417,15 +420,16 @@ configuration( { "WIN64" } )
       "include/TestShaderExtensions.h",
       "include/TestSky.h",
       "include/TestSpecialEffects.h",
-      "include/TestStreamAdapters.h",
       "include/TestSupport.h",
       "include/TestTerrainBuilder.h",
       "include/TestTerrainDefinition.h",
       "include/TestTerrainMeshBuilder.h",
       "include/TestTerrainSurface.h",
-      "include/TestVfsArchive.h",
       "include/TestWorkQueue.h",
-      "include/TestWorkQueueBenchmark.h"
+      "include/TestWorkQueueBenchmark.h",
+      "include/common/TestIOAccessArchive.h",
+      "include/common/TestStreamAdapters.h",
+      "include/common/TestVfsArchive.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
@@ -442,7 +446,6 @@ configuration( { "WIN64" } )
       "src/TestFutureBridge.cpp",
       "src/TestGrassField.cpp",
       "src/TestHeightFog.cpp",
-      "src/TestIOAccessArchive.cpp",
       "src/TestImageCodec.cpp",
       "src/TestImpostor.cpp",
       "src/TestInstanceBatchBuilder.cpp",
@@ -461,16 +464,17 @@ configuration( { "WIN64" } )
       "src/TestShaderExtensions.cpp",
       "src/TestSky.cpp",
       "src/TestSpecialEffects.cpp",
-      "src/TestStreamAdapters.cpp",
       "src/TestSupport.cpp",
       "src/TestTerrainBuilder.cpp",
       "src/TestTerrainDefinition.cpp",
       "src/TestTerrainMeshBuilder.cpp",
       "src/TestTerrainSurface.cpp",
-      "src/TestVfsArchive.cpp",
       "src/TestWorkQueue.cpp",
       "src/TestWorkQueueBenchmark.cpp",
-      "src/pluginglueOGRE_TestApp.cpp"
+      "src/pluginglueOGRE_TestApp.cpp",
+      "src/common/TestIOAccessArchive.cpp",
+      "src/common/TestStreamAdapters.cpp",
+      "src/common/TestVfsArchive.cpp"
     } )
 
 
@@ -478,13 +482,13 @@ configuration( {} )
 includedirs( { "../../common/include", "../../common/test/include", "../../dependencies/Ogre/Components/RTShaderSystem/include", "../../dependencies/Ogre/Components/RTShaderSystem/src", "../../dependencies/Ogre/OgreMain/include", "../../dependencies/Ogre/OgreMain/include/Threading", "../../dependencies/Ogre/OgreMain/src", "../../dependencies/Ogre/OgreMain/src/zip", "../../dependencies/Ogre/include", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGEOMETRY/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMATERIAL/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "../../plugins/SHARED/pluginglueOGRE/include", "../../plugins/SHARED/pluginglueOGRECOMMON", "../../plugins/SHARED/pluginglueOGRECOMMON/include" } )
 
 configuration( { "LINUX32" } )
-includedirs( { "../../dependencies/Ogre/OgreMain/src", "../../platform/gucefCORE/include/linux", "include" } )
+includedirs( { "../../dependencies/Ogre/OgreMain/src", "../../platform/gucefCORE/include/linux", "include", "include/common" } )
 
 configuration( { "LINUX64" } )
-includedirs( { "../../dependencies/Ogre/OgreMain/src", "../../platform/gucefCORE/include/linux", "include" } )
+includedirs( { "../../dependencies/Ogre/OgreMain/src", "../../platform/gucefCORE/include/linux", "include", "include/common" } )
 
 configuration( { "WIN32" } )
-includedirs( { "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin", "include" } )
+includedirs( { "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin", "include", "include/common" } )
 
 configuration( { "WIN64" } )
-includedirs( { "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin", "include" } )
+includedirs( { "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin", "include", "include/common" } )
