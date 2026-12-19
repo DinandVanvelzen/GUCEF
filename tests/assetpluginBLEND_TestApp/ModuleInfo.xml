@@ -1,0 +1,38 @@
+<ModuleInfoEntry>
+    <Module Name="assetpluginBLEND_TestApp" Type="Executable" Platform="mswin;linux" Tags="test">
+        <Dependencies>
+            <Dependency Name="gucefTestHeaders" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefVECTORGFX" />
+            <Dependency Name="AssetConverterLib" />
+            <Dependency Name="assetpluginBLEND" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefVECTORGFX" />
+            <Dependency Name="AssetConverterLib" />
+            <Dependency Name="assetpluginBLEND" />
+        </Linker>
+        <Preprocessor>
+            <Define String="GUCEF_ASSETPLUGIN_BLEND_TESTAPP_BUILD_MODULE" />
+        </Preprocessor>
+        <RuntimeDependencies>
+            <RuntimeDependency Name="dstorepluginJSONPARSER" />
+            <RuntimeDependency Name="codecspluginZLIB" />
+            <RuntimeDependency Name="codecspluginZSTD" />
+            <RuntimeDependency Name="imgpluginFreeImage" />
+            <RuntimeDependency Name="assetpluginBLEND" />
+            <RuntimeDependency Name="assetpluginGLTF" />
+        </RuntimeDependencies>
+    </Module>
+</ModuleInfoEntry>
