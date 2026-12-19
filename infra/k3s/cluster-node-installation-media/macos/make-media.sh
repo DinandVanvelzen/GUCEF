@@ -11,8 +11,15 @@
 #   --lab-secret-file FILE put the lab secret (the content of FILE) on the medium: the machines it is installed on need
 #                          no approval. Treat the medium as a secret then.
 #   --version V            default 1.<commit count>.<UTC time of the build>
+#   --bundle-runner        build the Forgejo runner (FORGEJO_RUNNER_VERSION, default the version of the cluster) with Go and put it
+#                          on the medium: install.sh --with-runner then needs no download. Without it the runner comes from
+#                          Homebrew or Go on the Mac that installs it.
+# Signing: GUCEF_MACOS_CODESIGN_IDENTITY (a Developer ID Application identity) signs the programs for distribution; blank signs
+# them ad hoc, which runs on the Mac they were built on and on Macs that take the medium without a quarantine flag.
 # The medium is for the architecture of this Mac (arm64 or x86_64): make one on each kind of Mac.
-# Needs the Xcode command line tools, cmake (ninja when present).
+# Needs the Xcode command line tools (xcode-select --install, a window of macOS). CMake and, for --bundle-runner, Go are
+# downloaded into ~/Library/Application Support/gucef-lab-tools when they are not there (bootstrap-tools.sh): nothing else has
+# to be installed by hand, and no administrator rights are used.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 MEDIA_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
@@ -33,11 +40,13 @@ TARGET=""
 BUILD_DIR_ARG=""
 SECRET_FILE=""
 VERSION=""
+BUNDLE_RUNNER=false
 while [ $# -gt 0 ]; do
     case "$1" in
         --build-dir) [ $# -ge 2 ] || fail "--build-dir needs a directory"; BUILD_DIR_ARG="$2"; shift ;;
         --lab-secret-file) [ $# -ge 2 ] || fail "--lab-secret-file needs a file"; SECRET_FILE="$2"; shift ;;
         --version) [ $# -ge 2 ] || fail "--version needs a version"; VERSION="$2"; shift ;;
+        --bundle-runner) BUNDLE_RUNNER=true ;;
         --skip-build) ;;
         -h|--help) sed -n '2,/^# Needs the Xcode/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
         -*) fail "unknown option: $1" ;;
@@ -55,8 +64,14 @@ case "$(uname -m)" in
     *) fail "unknown architecture $(uname -m)" ;;
 esac
 
+# the build tools: what is missing is downloaded (bootstrap-tools.sh), the output of it is the directories for the PATH
+BOOTSTRAP_TOOLS="compiler cmake"
+${BUNDLE_RUNNER} && BOOTSTRAP_TOOLS="${BOOTSTRAP_TOOLS} go"
+# shellcheck disable=SC2086
+TOOLS_PATH="$("${SCRIPT_DIR}/bootstrap-tools.sh" --print-path ${BOOTSTRAP_TOOLS})" || exit 1
+[ -z "${TOOLS_PATH}" ] || PATH="${TOOLS_PATH}:${PATH}"
 for tool in cmake clang++ otool strip install_name_tool codesign shasum tar; do
-    command -v "${tool}" >/dev/null 2>&1 || fail "${tool} is missing" "Install the Xcode command line tools (xcode-select --install) and cmake."
+    command -v "${tool}" >/dev/null 2>&1 || fail "${tool} is missing" "Install the Xcode command line tools: xcode-select --install"
 done
 if [ -n "${SECRET_FILE}" ]; then
     [ -s "${SECRET_FILE}" ] || fail "the lab secret file ${SECRET_FILE} is empty or not there"
@@ -69,7 +84,13 @@ if [ -n "${BUILD_DIR_ARG}" ]; then
 fi
 
 WORK_DIR="${HOME}/Library/Caches/gucef-cluster-node-installation-media"
-[ -n "${VERSION}" ] || VERSION="1.$(git -C "${GUCEF_ROOT}" rev-list --count HEAD 2>/dev/null || echo 0).$(date -u +%Y%m%d%H%M)"
+if [ -z "${VERSION}" ]; then
+    # the version counts the commits: a shallow clone counts one, which would be older than what is installed
+    if [ "$(git -C "${GUCEF_ROOT}" rev-parse --is-shallow-repository 2>/dev/null)" = "true" ]; then
+        fail "this is a shallow clone: the version of the medium counts the commits" "Run: git -C ${GUCEF_ROOT} fetch --unshallow   or give --version V."
+    fi
+    VERSION="1.$(git -C "${GUCEF_ROOT}" rev-list --count HEAD 2>/dev/null || echo 0).$(date -u +%Y%m%d%H%M)"
+fi
 
 GENERATOR=()
 command -v ninja >/dev/null 2>&1 && GENERATOR=(-G Ninja)
@@ -127,8 +148,31 @@ install -m 755 "${SCRIPT_DIR}/install.sh" "${MEDIUM_DIR}/install.sh"
 install -m 755 "${SCRIPT_DIR}/uninstall.sh" "${MEDIUM_DIR}/uninstall.sh"
 install -m 755 "${SCRIPT_DIR}/runner-sync.sh" "${MEDIUM_DIR}/runner-sync.sh"
 install -m 755 "${SCRIPT_DIR}"/runner-handlers/*.sh "${MEDIUM_DIR}/runner-handlers/"
+install -m 755 "${SCRIPT_DIR}/bootstrap-tools.sh" "${MEDIUM_DIR}/bootstrap-tools.sh"
+install -m 755 "${SCRIPT_DIR}/bootstrap-tools.sh" "${MEDIUM_DIR}/forgejo-runner/bootstrap-tools.sh"
 install -m 755 "${K3S_DIR}/forgejo/runner/macos/setup.sh" "${MEDIUM_DIR}/forgejo-runner/setup.sh"
 install -m 755 "${K3S_DIR}/forgejo/runner/macos/uninstall.sh" "${MEDIUM_DIR}/forgejo-runner/uninstall.sh"
+# the Linux node of a Mac (install.sh --with-linux-node)
+mkdir -p "${MEDIUM_DIR}/linux-node"
+install -m 755 "${SCRIPT_DIR}"/linux-node/*.sh "${MEDIUM_DIR}/linux-node/"
+install -m 644 "${SCRIPT_DIR}/linux-node/lima-gucef-k3s.yaml" "${SCRIPT_DIR}/linux-node/README.md" "${MEDIUM_DIR}/linux-node/"
+if ${BUNDLE_RUNNER}; then
+    RUNNER_VERSION="${FORGEJO_RUNNER_VERSION:-$(sed -n 's/^FORGEJO_RUNNER_VERSION="\([0-9.]*\)".*/\1/p' "${K3S_DIR}/forgejo/runner/setup.sh" | head -n 1)}"
+    [ -n "${RUNNER_VERSION}" ] || fail "the version of the Forgejo runner is not known" "Set FORGEJO_RUNNER_VERSION."
+    echo "== Building forgejo-runner ${RUNNER_VERSION}"
+    GOBIN="${WORK_DIR}/runner-bin/${ARCH}" go install "code.forgejo.org/forgejo/runner/v${RUNNER_VERSION%%.*}@v${RUNNER_VERSION}" \
+        > "${WORK_DIR}/forgejo-runner.build.log" 2>&1 || fail "building forgejo-runner failed" "See ${WORK_DIR}/forgejo-runner.build.log"
+    install -m 755 "${WORK_DIR}/runner-bin/${ARCH}/runner" "${MEDIUM_DIR}/forgejo-runner/forgejo-runner" 2>/dev/null \
+        || install -m 755 "${WORK_DIR}/runner-bin/${ARCH}/forgejo-runner" "${MEDIUM_DIR}/forgejo-runner/forgejo-runner" \
+        || fail "the build of forgejo-runner did not leave a program"
+    printf '%s\n' "${RUNNER_VERSION}" > "${MEDIUM_DIR}/forgejo-runner/forgejo-runner.version"
+    SIGN_ID="${GUCEF_MACOS_CODESIGN_IDENTITY:--}"
+    if [ "${SIGN_ID}" = "-" ]; then
+        codesign -s - --force --identifier org.gucef.forgejo-runner "${MEDIUM_DIR}/forgejo-runner/forgejo-runner" || fail "signing forgejo-runner failed"
+    else
+        codesign -s "${SIGN_ID}" --force --options runtime --timestamp --identifier org.gucef.forgejo-runner "${MEDIUM_DIR}/forgejo-runner/forgejo-runner" || fail "signing forgejo-runner failed"
+    fi
+fi
 install -m 644 "${SCRIPT_DIR}/medium-README.txt" "${MEDIUM_DIR}/README.txt"
 cp "${K3S_DIR}/lablink/README.md" "${MEDIUM_DIR}/docs/lablink-install.md"
 printf '%s\n' "${VERSION}" > "${MEDIUM_DIR}/VERSION"

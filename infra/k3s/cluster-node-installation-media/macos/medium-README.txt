@@ -7,7 +7,8 @@ This medium installs, natively on macOS and without Docker or Kubernetes, for th
     lab registered with Claude Code
   * the CI MCP server (gucefMcpCi): registered with Claude Code as "ci"; it builds and tests through the CI of the lab
   * the local LLM MCP server (gucefMcpLocalLlm): registered with Claude Code as "local-llm"
-  * on request, a Forgejo build runner (label gucef-macos) that takes the macOS builds of the lab
+  * on request, a Forgejo build runner (labels gucef-macos and gucef-macos-<arch>) that takes the macOS builds of the lab
+  * on request, a k3s node of the cluster in a Linux virtual machine of this Mac
 
 Install (as the user the work is done as, in a Terminal of the logged in session; not as root, not with sudo):
 
@@ -22,6 +23,9 @@ Options:
                             (without it the server chains to the LLM servers of the lab, see below)
     --with-runner           also set up the Forgejo build runner (forgejo-runner/setup.sh) from what the lab gives this Mac;
                             overrides: --forgejo-url URL, --runner-token-file FILE, --runner-labels LABELS
+    --with-linux-node       also run a k3s node of the cluster in a Linux virtual machine of this Mac (Lima, Apple's
+                            Virtualization framework; DRAFT, see linux-node/README.md); the lab link joins it to the cluster.
+                            Sizes: --linux-node-cpus N, --linux-node-memory SIZE, --linux-node-disk SIZE
     --allow-downgrade       install an older version than the installed one
     --no-start              install, do not load the launchd agents
 
@@ -44,6 +48,6 @@ Where things go (all under the home of the user):
     ~/Library/LaunchAgents/org.gucef.lablink.plist   the lab link, started at login
     ~/Library/Logs/gucef-lab/                        logs
 
-Remove: bash uninstall.sh [--purge]   (--purge also deletes the secret and the state)
+Remove: bash uninstall.sh [--purge]   (--purge also deletes the secret and the state; it removes the Linux machine too)
 
 SHA256SUMS holds the checksums of every file on the medium; install.sh verifies them first.

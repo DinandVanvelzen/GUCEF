@@ -5,7 +5,9 @@
 #   BUILD_DIR    a build tree with bin/ and lib/
 #   STAGE_DIR    gets bin/PROGRAM, lib/ with the named libraries and every library of the build tree they and the
 #                program need (found with otool -L, @rpath entries), and the documents
-# The files are stripped and signed ad hoc again: macOS on Apple silicon does not run a binary without a valid signature.
+# The files are stripped and signed again: macOS on Apple silicon does not run a binary without a valid signature. They are signed
+# with the identity in GUCEF_MACOS_CODESIGN_IDENTITY (a "Developer ID Application: ..." certificate of the keychain, with the hardened
+# runtime and a timestamp, as notarization needs); empty or not set: ad hoc, which runs on this Mac and on those that trust the medium.
 
 DOCS=()
 while [ "${1#--}" != "$1" ]; do
@@ -65,9 +67,15 @@ for file in "${STAGE_DIR}"/lib/*.dylib; do
     [ -e "${file}" ] || continue
     strip -x "${file}" 2>/dev/null
 done
-for file in "${STAGE_DIR}/bin/${PROGRAM}" "${STAGE_DIR}"/lib/*.dylib; do
+SIGN_ARGS=( -s - --force )
+[ -n "${GUCEF_MACOS_CODESIGN_IDENTITY}" ] && SIGN_ARGS=( -s "${GUCEF_MACOS_CODESIGN_IDENTITY}" --force --options runtime --timestamp )
+# The program has a fixed identifier: macOS keeps the permission to use the local network (System Settings, Privacy & Security,
+# Local Network) under it. The default identifier of an ad hoc signature is a hash that changes with every build, so every
+# version would ask again, and a program started by launchd is blocked from the lab network until it is allowed.
+codesign "${SIGN_ARGS[@]}" --identifier "org.gucef.${PROGRAM}" "${STAGE_DIR}/bin/${PROGRAM}" >/dev/null 2>&1 || { echo "ERROR: could not sign ${STAGE_DIR}/bin/${PROGRAM}" >&2; exit 1; }
+for file in "${STAGE_DIR}"/lib/*.dylib; do
     [ -e "${file}" ] || continue
-    codesign -s - --force "${file}" >/dev/null 2>&1 || { echo "ERROR: could not sign ${file}" >&2; exit 1; }
+    codesign "${SIGN_ARGS[@]}" "${file}" >/dev/null 2>&1 || { echo "ERROR: could not sign ${file}" >&2; exit 1; }
 done
 
 for entry in "${DOCS[@]}"; do

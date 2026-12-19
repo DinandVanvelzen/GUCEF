@@ -1,0 +1,21 @@
+# The Lima instance that runs the Linux k3s node of a Mac (setup.sh fills in the three placeholders and creates it).
+# DRAFT: not run on a Mac yet, see README.md for what has to be checked.
+#
+# Apple's Virtualization framework (vz), Ubuntu 24.04 (systemd, cgroup v2), nothing of the home directory mounted into the machine.
+vmType: "vz"
+cpus: __CPUS__
+memory: "__MEMORY__"
+disk: "__DISK__"
+images:
+  - location: "https://cloud-images.ubuntu.com/releases/24.04/release/ubuntu-24.04-server-cloudimg-arm64.img"
+    arch: "aarch64"
+  - location: "https://cloud-images.ubuntu.com/releases/24.04/release/ubuntu-24.04-server-cloudimg-amd64.img"
+    arch: "x86_64"
+mounts: []
+containerd:
+  system: false
+  user: false
+# An address on the network of the lab: the servers of the cluster reach the kubelet of the node and the nodes reach each other
+# (flannel). A machine behind NAT would join, but logs, exec and the pod network would not work.
+networks:
+  - lima: bridged

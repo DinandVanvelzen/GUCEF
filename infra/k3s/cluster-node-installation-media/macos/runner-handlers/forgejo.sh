@@ -9,4 +9,6 @@
 
 HANDLER_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export GUCEF_LAB_RUNNER_SOLUTION="forgejo"
+# the medium carries the runner of the version of the cluster when it was made with --bundle-runner
+[ -z "${FORGEJO_RUNNER_BIN}" ] && [ -x "${HANDLER_DIR}/../forgejo-runner/forgejo-runner" ] && export FORGEJO_RUNNER_BIN="${HANDLER_DIR}/../forgejo-runner/forgejo-runner"
 exec "${HANDLER_DIR}/../forgejo-runner/setup.sh" "$@"

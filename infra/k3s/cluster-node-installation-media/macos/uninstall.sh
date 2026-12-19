@@ -1,6 +1,6 @@
 #!/bin/bash
 # Removes what install.sh installed on this Mac: the lab link agent, the MCP registrations in Claude Code, the programs and,
-# when installed, the Forgejo build runner. The state (lab secret, settings) stays unless --purge.
+# when installed, the Forgejo build runner and the Linux machine of the Linux node. The state (lab secret, settings) stays unless --purge.
 #
 # Usage: bash uninstall.sh [--purge]
 
@@ -53,6 +53,11 @@ if [ -x "${CLAUDE_BIN}" ]; then
             [ -n "${name}" ] && "${CLAUDE_BIN}" mcp remove "${name}" --scope user >/dev/null 2>&1
         done < "${STATE_DIR}/claude-registrations"
     fi
+fi
+
+# the Linux machine of the Linux node
+if [ -x "${MEDIUM_DIR}/linux-node/uninstall.sh" ]; then
+    GUCEF_LAB_STATE="${STATE_DIR}" GUCEF_LAB_AGENTS="${AGENT_DIR}" "${MEDIUM_DIR}/linux-node/uninstall.sh"
 fi
 
 if [ -x "${MEDIUM_DIR}/forgejo-runner/uninstall.sh" ]; then

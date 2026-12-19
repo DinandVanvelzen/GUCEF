@@ -13,10 +13,12 @@
 #                      the name or the instance change. Otherwise copy it from the web interface of Forgejo: Site
 #                      administration, Actions, Runners, Create new runner.
 #   --binary FILE      the forgejo-runner executable to use (else FORGEJO_RUNNER_BIN, else the one on the PATH, else
-#                      one is installed with Homebrew or built with Go, see below).
+#                      one is built with Go, see below).
 #   --no-start         does everything but loading the launchd agent (it starts at the next login of the user).
 #   --dry-run          prints what would be done and changes nothing.
-# Missing build tools (cmake, node, ninja, coreutils) and the runner itself are installed with Homebrew when it is there.
+# Missing build tools (cmake, node, and Go to build the runner) are downloaded into ~/Library/Application Support/gucef-lab-tools
+# (bootstrap-tools.sh): no Homebrew and no administrator rights are needed. The Xcode command line tools are the one thing that has
+# to be installed by hand (xcode-select --install, a window of macOS).
 # Settings (environment, or ../../config.env which the other Forgejo scripts read):
 #   FORGEJO_URL                       address of the instance, for example http://worker.lan:32001; default the address
 #                                     the lab link got from the lab (<mcp dir>/runner/forgejo/url), else
@@ -32,11 +34,11 @@
 #   FORGEJO_RUNNER_MACOS_AGENT_DIR    where the launchd plist goes, default ~/Library/LaunchAgents
 #   FORGEJO_RUNNER_VERSION            the version Go builds when no binary is found, default 13.2.1
 # The project publishes no macOS binary of forgejo-runner. The executable is therefore taken from, in this order:
-# --binary or FORGEJO_RUNNER_BIN, forgejo-runner on the PATH, 'brew install forgejo-runner', or 'go install' of the
-# version FORGEJO_RUNNER_VERSION into the settings directory.
-# The jobs need on this Mac: the Xcode command line tools (clang, make), cmake, git, python3 and node (the actions run on
-# it); ninja and GNU timeout (coreutils, gtimeout) are used when present. The Xcode command line tools cannot be
-# installed unattended: without them the script stops and names the command (xcode-select --install).
+# --binary or FORGEJO_RUNNER_BIN (as it is: the installation medium of a Mac carries one, built from the pinned version), the
+# one in the settings directory or on the PATH, each only when it is the version FORGEJO_RUNNER_VERSION
+# (FORGEJO_RUNNER_ANY_VERSION=true: any), else 'go install' of that version into the settings directory.
+# The jobs need on this Mac: the Xcode command line tools (clang, make, git, python3), cmake and node (the actions run on it);
+# ninja and GNU timeout (coreutils, gtimeout) are used when present.
 # Remove again with runner/macos/uninstall.sh.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -112,55 +114,72 @@ run()
 }
 
 # ---- prerequisites
-echo "Checking the build tools"
-xcode-select -p >/dev/null 2>&1 || fail "the Xcode command line tools are not installed" "Run: xcode-select --install (it asks for confirmation in a dialog), then run this script again."
-for tool in clang make git python3; do
-    command -v "${tool}" >/dev/null 2>&1 || fail "${tool} is missing although the Xcode command line tools are installed" "Reinstall them: sudo rm -rf /Library/Developer/CommandLineTools && xcode-select --install"
-done
-# what Homebrew can supply, installed when missing (idempotent: nothing is done when all are there)
-MISSING_FORMULAE=""
-command -v cmake >/dev/null 2>&1 || MISSING_FORMULAE="${MISSING_FORMULAE} cmake"
-command -v node >/dev/null 2>&1 || MISSING_FORMULAE="${MISSING_FORMULAE} node"
-command -v ninja >/dev/null 2>&1 || MISSING_FORMULAE="${MISSING_FORMULAE} ninja"
-command -v timeout >/dev/null 2>&1 || command -v gtimeout >/dev/null 2>&1 || MISSING_FORMULAE="${MISSING_FORMULAE} coreutils"
-if [ -n "${MISSING_FORMULAE}" ]; then
-    if command -v brew >/dev/null 2>&1; then
-        echo "Installing with Homebrew:${MISSING_FORMULAE}"
-        # shellcheck disable=SC2086
-        run brew install ${MISSING_FORMULAE}
-    else
-        command -v cmake >/dev/null 2>&1 || fail "cmake is not installed" "Install Homebrew (https://brew.sh) and run this script again: it installs cmake, node, ninja and coreutils itself. Or install cmake from cmake.org."
-        echo "NOTE: not installed (Homebrew is missing, so they are not installed here):${MISSING_FORMULAE}. node is needed by the actions that check out the code; ninja and coreutils (GNU timeout) are optional." >&2
+# The Xcode command line tools are checked, cmake, node and ccache are downloaded when they are not there (bootstrap-tools.sh,
+# no Homebrew and no administrator rights). TOOLS_PATH is what goes in front of the PATH, also in the launchd agent of the runner.
+BOOTSTRAP="${SCRIPT_DIR}/bootstrap-tools.sh"
+[ -x "${BOOTSTRAP}" ] || BOOTSTRAP="${FORGEJO_DIR}/../cluster-node-installation-media/macos/bootstrap-tools.sh"
+TOOLS_PATH=""
+bootstrap_tools()
+{
+    if ${DRY_RUN}; then echo "+ ${BOOTSTRAP} --print-path $*" >&2; return 0; fi
+    [ -x "${BOOTSTRAP}" ] || fail "bootstrap-tools.sh is not found next to this script" "It is part of the installation medium (macos/bootstrap-tools.sh)."
+    local added
+    added="$("${BOOTSTRAP}" --print-path "$@")" || exit 1
+    if [ -n "${added}" ]; then
+        TOOLS_PATH="${TOOLS_PATH:+${TOOLS_PATH}:}${added}"
+        PATH="${added}:${PATH}"
     fi
-fi
+}
+echo "Checking the build tools"
+bootstrap_tools compiler cmake node ccache
+for tool in clang make git python3; do
+    ${DRY_RUN} || command -v "${tool}" >/dev/null 2>&1 || fail "${tool} is missing although the Xcode command line tools are installed" "Reinstall them: sudo rm -rf /Library/Developer/CommandLineTools && xcode-select --install"
+done
 
 # ---- the forgejo-runner executable
+# The runner has to be the version of the cluster (FORGEJO_RUNNER_VERSION): the workflows and the protocol of the server follow it.
+# An executable that is given (--binary, FORGEJO_RUNNER_BIN) is used as it is; one that is found (PATH, the settings directory,
+# the medium) is used when it is that version, else the pinned version is built with Go. FORGEJO_RUNNER_ANY_VERSION=true accepts any.
+# A runner built with 'go install' reports "dev": the version it was built from is in <executable>.version, written by the build.
+runner_version()
+{
+    local found
+    found="$("$1" --version 2>/dev/null | head -n 1 | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' | head -n 1)"
+    if [ -z "${found}" ] && [ -r "$1.version" ]; then found="$(tr -d '\r\n ' < "$1.version")"; fi
+    printf '%s' "${found}"
+}
+runner_is_wanted()
+{
+    [ -x "$1" ] || return 1
+    [ "${FORGEJO_RUNNER_ANY_VERSION}" = "true" ] && return 0
+    local found
+    found="$(runner_version "$1")"
+    [ "${found}" = "${FORGEJO_RUNNER_VERSION}" ] && return 0
+    echo "NOTE: not using $1: it is version ${found:-unknown}, the cluster runs ${FORGEJO_RUNNER_VERSION}" >&2
+    return 1
+}
 RUNNER_BIN=""
 if [ -n "${BINARY_ARG}" ]; then
     RUNNER_BIN="${BINARY_ARG}"
 elif [ -n "${FORGEJO_RUNNER_BIN}" ]; then
     RUNNER_BIN="${FORGEJO_RUNNER_BIN}"
-elif command -v forgejo-runner >/dev/null 2>&1; then
-    RUNNER_BIN="$(command -v forgejo-runner)"
-elif [ -x "${BASE_DIR}/bin/forgejo-runner" ]; then
-    RUNNER_BIN="${BASE_DIR}/bin/forgejo-runner"
-elif command -v brew >/dev/null 2>&1; then
-    echo "Installing forgejo-runner with Homebrew"
-    run brew install forgejo-runner
-    RUNNER_BIN="$(command -v forgejo-runner)"
-    ${DRY_RUN} && [ -z "${RUNNER_BIN}" ] && RUNNER_BIN="forgejo-runner"
-elif command -v go >/dev/null 2>&1; then
-    echo "Building forgejo-runner ${FORGEJO_RUNNER_VERSION} with Go"
-    run mkdir -p "${BASE_DIR}/bin"
-    if ${DRY_RUN}; then
-        echo "+ GOBIN=${BASE_DIR}/bin go install code.forgejo.org/forgejo/runner/v${FORGEJO_RUNNER_VERSION%%.*}@v${FORGEJO_RUNNER_VERSION}" >&2
-    else
-        GOBIN="${BASE_DIR}/bin" go install "code.forgejo.org/forgejo/runner/v${FORGEJO_RUNNER_VERSION%%.*}@v${FORGEJO_RUNNER_VERSION}" || fail "go install of forgejo-runner failed"
-        mv "${BASE_DIR}/bin/runner" "${BASE_DIR}/bin/forgejo-runner" 2>/dev/null
-    fi
-    RUNNER_BIN="${BASE_DIR}/bin/forgejo-runner"
 else
-    fail "no forgejo-runner executable found" "The project publishes none for macOS. Install Homebrew (then rerun), or Go (then rerun), or pass --binary FILE."
+    for candidate in "${BASE_DIR}/bin/forgejo-runner" "$(command -v forgejo-runner 2>/dev/null)"; do
+        [ -n "${candidate}" ] && runner_is_wanted "${candidate}" && { RUNNER_BIN="${candidate}"; break; }
+    done
+    if [ -z "${RUNNER_BIN}" ]; then
+        bootstrap_tools go
+        echo "Building forgejo-runner ${FORGEJO_RUNNER_VERSION} with Go"
+        run mkdir -p "${BASE_DIR}/bin"
+        if ${DRY_RUN}; then
+            echo "+ GOBIN=${BASE_DIR}/bin go install code.forgejo.org/forgejo/runner/v${FORGEJO_RUNNER_VERSION%%.*}@v${FORGEJO_RUNNER_VERSION}" >&2
+        else
+            GOBIN="${BASE_DIR}/bin" go install "code.forgejo.org/forgejo/runner/v${FORGEJO_RUNNER_VERSION%%.*}@v${FORGEJO_RUNNER_VERSION}" || fail "go install of forgejo-runner failed"
+            mv "${BASE_DIR}/bin/runner" "${BASE_DIR}/bin/forgejo-runner" 2>/dev/null
+            printf '%s\n' "${FORGEJO_RUNNER_VERSION}" > "${BASE_DIR}/bin/forgejo-runner.version"
+        fi
+        RUNNER_BIN="${BASE_DIR}/bin/forgejo-runner"
+    fi
 fi
 if ! ${DRY_RUN}; then
     [ -x "${RUNNER_BIN}" ] || fail "${RUNNER_BIN} is not an executable"
@@ -222,7 +241,7 @@ if ! ${REGISTERED}; then
 fi
 
 # ---- the launchd agent
-PATH_VALUE="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$(dirname "${RUNNER_BIN}")"
+PATH_VALUE="${TOOLS_PATH:+${TOOLS_PATH}:}/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$(dirname "${RUNNER_BIN}")"
 PLIST_TEXT="<?xml version=\"1.0\" encoding=\"UTF-8\"?>
 <!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">
 <plist version=\"1.0\">

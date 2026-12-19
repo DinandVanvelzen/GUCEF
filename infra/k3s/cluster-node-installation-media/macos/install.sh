@@ -4,6 +4,7 @@
 #
 # Usage: bash install.sh [--secret S] [--approval] [--machine-name NAME] [--claude-command PATH] [--llm-endpoint URL]
 #                        [--with-runner [--forgejo-url URL] [--runner-token-file FILE] [--runner-labels LABELS]]
+#                        [--with-linux-node [--linux-node-cpus N] [--linux-node-memory SIZE] [--linux-node-disk SIZE]]
 #                        [--allow-downgrade] [--no-start]
 # The local LLM MCP server chains to the LLM servers of the lab: the lab link of this Mac gets their addresses (and the key) from
 # the lab once the machine is approved. With --with-runner the build runners are set up from what the lab link gets from the
@@ -12,6 +13,8 @@
 # This Mac only has to be approved on the hub (unless the hub limits a solution); a launchd agent checks every ten minutes, so
 # nothing has to be passed by hand.
 # --forgejo-url, --runner-token-file and --runner-labels override what the lab gives for the solution forgejo.
+# --with-linux-node (DRAFT, see linux-node/README.md) also runs a k3s agent node in a Linux virtual machine of this Mac (Lima, Apple's
+# Virtualization framework): the lab link joins it to the cluster like any other machine, so this Mac takes work of the cluster.
 # Settings you give are kept in <state dir>/install.conf: a rerun without them reuses them.
 # Directories (environment overrides): GUCEF_LAB_HOME (programs), GUCEF_LAB_STATE (state of the lab link),
 # GUCEF_LAB_MCP (state of the MCP servers), GUCEF_LAB_AGENTS (launchd plists), GUCEF_LAB_LOGS.
@@ -28,6 +31,7 @@ fail()
 
 SECRET=""; APPROVAL=false; MACHINE_NAME=""; CLAUDE_ARG=""; LLM_ENDPOINT=""
 WITH_RUNNER=false; FORGEJO_URL_ARG=""; RUNNER_TOKEN_FILE=""; RUNNER_LABELS=""
+WITH_LINUX_NODE=false; LINUX_NODE_CPUS=""; LINUX_NODE_MEMORY=""; LINUX_NODE_DISK=""
 ALLOW_DOWNGRADE=false; NO_START=false
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -40,6 +44,10 @@ while [ $# -gt 0 ]; do
         --forgejo-url) [ $# -ge 2 ] || fail "--forgejo-url needs a URL"; FORGEJO_URL_ARG="$2"; shift ;;
         --runner-token-file) [ $# -ge 2 ] || fail "--runner-token-file needs a file"; RUNNER_TOKEN_FILE="$2"; shift ;;
         --runner-labels) [ $# -ge 2 ] || fail "--runner-labels needs labels"; RUNNER_LABELS="$2"; shift ;;
+        --with-linux-node) WITH_LINUX_NODE=true ;;
+        --linux-node-cpus) [ $# -ge 2 ] || fail "--linux-node-cpus needs a number"; LINUX_NODE_CPUS="$2"; shift ;;
+        --linux-node-memory) [ $# -ge 2 ] || fail "--linux-node-memory needs a size, for example 4GiB"; LINUX_NODE_MEMORY="$2"; shift ;;
+        --linux-node-disk) [ $# -ge 2 ] || fail "--linux-node-disk needs a size, for example 40GiB"; LINUX_NODE_DISK="$2"; shift ;;
         --allow-downgrade) ALLOW_DOWNGRADE=true ;;
         --no-start) NO_START=true ;;
         -h|--help) sed -n '2,/^# GUCEF_LAB_MCP/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
@@ -71,7 +79,8 @@ MEDIUM_VERSION="$(tr -d '\r\n ' < "${MEDIUM_DIR}/VERSION" 2>/dev/null)"
 [ -n "${MEDIUM_VERSION}" ] || fail "VERSION is missing on the medium"
 
 echo "Checking the medium"
-( cd "${MEDIUM_DIR}" && shasum -a 256 -c SHA256SUMS >/dev/null 2>&1 ) || fail "the checksums of the medium do not match" "The medium is damaged or changed: copy it again."
+# only the files that are there: an installer package puts the parts that were chosen, not all of them
+( cd "${MEDIUM_DIR}" && while read -r sum file; do [ -f "${file}" ] && printf '%s  %s\n' "${sum}" "${file}"; done < SHA256SUMS | shasum -a 256 -c - >/dev/null 2>&1 ) || fail "the checksums of the medium do not match" "The medium is damaged or changed: copy it again."
 
 # a version a.b.c as comparable: returns 0 when $1 is lower than $2
 version_lower()
@@ -109,6 +118,10 @@ trap 'rm -rf "${LOCK}"' EXIT
 [ -n "${FORGEJO_URL_ARG}" ] && K_FORGEJO_URL="${FORGEJO_URL_ARG}"
 [ -n "${RUNNER_LABELS}" ] && K_RUNNER_LABELS="${RUNNER_LABELS}"
 ${WITH_RUNNER} && K_WITH_RUNNER=true
+${WITH_LINUX_NODE} && K_WITH_LINUX_NODE=true
+[ -n "${LINUX_NODE_CPUS}" ] && K_LINUX_NODE_CPUS="${LINUX_NODE_CPUS}"
+[ -n "${LINUX_NODE_MEMORY}" ] && K_LINUX_NODE_MEMORY="${LINUX_NODE_MEMORY}"
+[ -n "${LINUX_NODE_DISK}" ] && K_LINUX_NODE_DISK="${LINUX_NODE_DISK}"
 [ -n "${K_MACHINE_NAME}" ] || K_MACHINE_NAME="$(scutil --get LocalHostName 2>/dev/null || hostname -s)"
 K_MACHINE_NAME="$(echo "${K_MACHINE_NAME}" | tr '[:upper:]' '[:lower:]')"
 
@@ -127,15 +140,34 @@ if [ ! -d "${VERSION_DIR}" ] || [ ! -f "${VERSION_DIR}/.complete" ]; then
     cp -R "${PAYLOAD}/." "${VERSION_DIR}.new/" || fail "could not copy the programs"
     # not quarantined (copied from a download or a drive), signed (arm64 refuses unsigned code)
     xattr -dr com.apple.quarantine "${VERSION_DIR}.new" 2>/dev/null
+    # ensure_signed FILE IDENTIFIER: a valid signature, and an ad hoc signed program with the fixed identifier macOS keeps its
+    # local network permission under (an ad hoc identifier is a hash of the build and changes with it)
+    ensure_signed()
+    {
+        if ! codesign -v "$1" >/dev/null 2>&1; then
+            codesign -s - --force ${2:+--identifier "$2"} "$1" >/dev/null 2>&1
+        elif [ -n "$2" ] && codesign -dv "$1" 2>&1 | grep -q '^Signature=adhoc' && ! codesign -dv "$1" 2>&1 | grep -q "^Identifier=$2\$"; then
+            codesign -s - --force --identifier "$2" "$1" >/dev/null 2>&1
+        fi
+    }
     for f in "${VERSION_DIR}.new"/*/bin/* "${VERSION_DIR}.new"/*/lib/*.dylib; do
         [ -f "${f}" ] || continue
         case "${f}" in *.sh) continue ;; esac
-        codesign -v "${f}" >/dev/null 2>&1 || codesign -s - --force "${f}" >/dev/null 2>&1
+        case "${f}" in */bin/*) ensure_signed "${f}" "org.gucef.$(basename "${f}")" ;; *) ensure_signed "${f}" "" ;; esac
     done
     mkdir -p "${VERSION_DIR}.new/scripts/forgejo-runner" "${VERSION_DIR}.new/scripts/runner-handlers"
     cp "${MEDIUM_DIR}/forgejo-runner/"*.sh "${VERSION_DIR}.new/scripts/forgejo-runner/" && cp "${MEDIUM_DIR}/runner-handlers/"*.sh "${VERSION_DIR}.new/scripts/runner-handlers/" &&
         cp "${MEDIUM_DIR}/runner-sync.sh" "${VERSION_DIR}.new/scripts/" || fail "could not copy the runner scripts"
     chmod +x "${VERSION_DIR}.new/scripts/runner-sync.sh" "${VERSION_DIR}.new/scripts/forgejo-runner/"*.sh "${VERSION_DIR}.new/scripts/runner-handlers/"*.sh
+    # the runner of the version of the cluster, when the medium carries it (macos/make-media.sh --bundle-runner)
+    if [ -x "${MEDIUM_DIR}/forgejo-runner/forgejo-runner" ]; then
+        cp "${MEDIUM_DIR}/forgejo-runner/forgejo-runner" "${VERSION_DIR}.new/scripts/forgejo-runner/forgejo-runner" || fail "could not copy the runner"
+        ensure_signed "${VERSION_DIR}.new/scripts/forgejo-runner/forgejo-runner" "org.gucef.forgejo-runner"
+    fi
+    if [ -d "${MEDIUM_DIR}/linux-node" ]; then
+        mkdir -p "${VERSION_DIR}.new/scripts/linux-node" && cp "${MEDIUM_DIR}/linux-node/"* "${VERSION_DIR}.new/scripts/linux-node/" || fail "could not copy the Linux node scripts"
+        chmod +x "${VERSION_DIR}.new/scripts/linux-node/"*.sh
+    fi
     touch "${VERSION_DIR}.new/.complete"
     mv "${VERSION_DIR}.new" "${VERSION_DIR}" || fail "could not place the programs"
     PROGRAMS_CHANGED=true
@@ -213,6 +245,11 @@ xml_escape() { printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>
 ARGS=( "${LABLINK}" --role machine --state-dir "${STATE_DIR}" --mcp-dir "${MCP_DIR}" --machine-name "${K_MACHINE_NAME}"
        --local-node "${K_MACHINE_NAME}" --claude-user "$(id -un)" --claude-home "${HOME}" --patch-systemctl "" )
 [ -n "${CLAUDE_BIN}" ] && ARGS+=( --claude-command "${CLAUDE_BIN}" )
+# the Linux node in the virtual machine: the lab link calls the join script when the cluster has a node for this machine, and takes
+# the machine for a node once the marker is there
+if [ "${K_WITH_LINUX_NODE}" = "true" ]; then
+    ARGS+=( --join-script "${CURRENT}/scripts/linux-node/join.sh" --node-marker "${STATE_DIR}/linux-node-joined" )
+fi
 for range in ${ALLOW}; do ARGS+=( --allow "${range}" ); done
 [ "${LAB_MDNS}" = "false" ] && ARGS+=( --no-mdns )
 [ "${LAB_BROADCAST}" = "false" ] && ARGS+=( --no-broadcast )
@@ -353,9 +390,18 @@ elif [ -f "${SYNC_PLIST}" ]; then
     rm -f "${SYNC_PLIST}"
 fi
 
+# ---- the Linux node: a virtual machine of this Mac that the lab link joins to the cluster (DRAFT)
+if [ "${K_WITH_LINUX_NODE}" = "true" ]; then
+    LINUX_NODE_ARGS=()
+    ${NO_START} && LINUX_NODE_ARGS+=( --no-start )
+    GUCEF_LAB_STATE="${STATE_DIR}" GUCEF_LAB_AGENTS="${AGENT_DIR}" GUCEF_LAB_LOGS="${LOG_DIR}" \
+        GUCEF_LINUX_NODE_CPUS="${K_LINUX_NODE_CPUS}" GUCEF_LINUX_NODE_MEMORY="${K_LINUX_NODE_MEMORY}" GUCEF_LINUX_NODE_DISK="${K_LINUX_NODE_DISK}" \
+        bash "${CURRENT}/scripts/linux-node/setup.sh" "${LINUX_NODE_ARGS[@]}" || echo "WARNING: the Linux node is not set up (see above); run install.sh again after fixing it" >&2
+fi
+
 # ---- keep the settings
 {
-    for key in K_MACHINE_NAME K_CLAUDE K_LLM_ENDPOINT K_FORGEJO_URL K_RUNNER_LABELS K_WITH_RUNNER; do
+    for key in K_MACHINE_NAME K_CLAUDE K_LLM_ENDPOINT K_FORGEJO_URL K_RUNNER_LABELS K_WITH_RUNNER K_WITH_LINUX_NODE K_LINUX_NODE_CPUS K_LINUX_NODE_MEMORY K_LINUX_NODE_DISK; do
         eval "value=\${${key}}"
         [ -n "${value}" ] && printf '%s=%q\n' "${key}" "${value}"
     done
