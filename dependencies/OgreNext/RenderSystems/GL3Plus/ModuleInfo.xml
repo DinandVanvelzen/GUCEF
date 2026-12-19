@@ -1,0 +1,41 @@
+<ModuleInfoEntry>
+    <ModuleMetaData>
+        <License>MIT</License>
+        <SemVer>3.0.0.0</SemVer>
+        <DescriptionHeadline>OgreNext OpenGL 3+ render system plugin (OgreNextRenderSystem_GL3Plus)</DescriptionHeadline>
+        <DescriptionDetails>The core profile OpenGL 3.3 and later render system of OgreNext 3.0.0 (branch v3-0, commit 4c97d03a2c2b94281013d5ba6124dbd7ec375ebd), a plugin of the OgreNext core library OgreNextMain. It is not the GL3Plus render system of Ogre 1.x, which is the module OgreRenderSystem_GL3Plus. The OpenGL entry points are loaded at run time by gl3w (src/gl3w.cpp, built hidden, so that it does not meet the copy in the Ogre 1.x module in a process that has both). The render system always builds the switchable support, which offers every windowing interface of the platform as a choice of its configuration option: GLX and EGL with a pbuffer (rendering without an X server) on Linux, WGL on Windows (see include/OgreGL3PlusBuildSettings.h in OgreNext.CommonInclude). It is built with the define Ogre=OgreNext. Linux needs the development headers of X11, Xrandr, GL and EGL (libx11-dev, libxrandr-dev, libgl-dev and libegl-dev). It has no local edits.</DescriptionDetails>
+    </ModuleMetaData>
+    <Module Name="OgreNextRenderSystem_GL3Plus" Type="SharedLibrary" Platform="linux;mswin" Tags="plugin">
+        <Dependencies>
+            <Dependency Name="OgreNext.CommonInclude" />
+            <Dependency Name="OgreNextMain" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="OgreNextMain" />
+        </Linker>
+        <Preprocessor>
+            <Define String="Ogre=OgreNext" />
+            <Define String="RenderSystem_GL3Plus_EXPORTS" />
+            <Define String="OGRE_GLPLUGIN_EXPORTS" />
+        </Preprocessor>
+        <Compiler MinCppStandard="11">
+            <CompilerFlags CompilerName="G++" Flags="-fvisibility=hidden -fvisibility-inlines-hidden" />
+            <CompilerFlags CompilerName="GCC" Flags="-fvisibility=hidden" />
+            <CompilerFlags CompilerName="MSVC" Flags="/bigobj" />
+        </Compiler>
+    </Module>
+    <Module Platform="linux">
+        <Linker>
+            <Dependency Name="GL" />
+            <Dependency Name="X11" />
+            <Dependency Name="Xrandr" />
+            <Dependency Name="EGL" />
+            <Dependency Name="dl" />
+        </Linker>
+    </Module>
+    <Module Platform="mswin">
+        <Linker>
+            <Dependency Name="opengl32" />
+        </Linker>
+    </Module>
+</ModuleInfoEntry>

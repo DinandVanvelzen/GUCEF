@@ -1,3 +1,10 @@
+/* DV edit: Ogre 1.x headers are compiled without the define Ogre. The OgreNext line is compiled with Ogre=OgreNext, which
+   renames its namespace; a module that includes headers of this line with that define would compile 1.x declarations
+   as OgreNext symbols and fail at link time or at run time. OgreConfig.h, and with it OgrePrerequisites.h, includes this header. */
+#ifdef Ogre
+#   error "Ogre 1.x headers are compiled without the define Ogre (it is the OgreNext line's define)"
+#endif
+
 #ifndef __Custom_Config_H_
 #define __Custom_Config_H_
 

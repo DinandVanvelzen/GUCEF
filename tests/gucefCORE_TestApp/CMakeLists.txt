@@ -134,6 +134,7 @@ set( HEADER_FILES
   include/TestTaskMemoryRetention.h
   include/TestTaskPoolHotPath.h
   include/TestTaskPulseRequests.h
+  include/TestThreadCurrentContextArbiter.h
   include/TestThreadPoolCancellation.h
   include/TestThreadPoolLockStress.h
   include/TestThreadPoolSizing.h
@@ -278,6 +279,7 @@ set( SOURCE_FILES
   src/TestTaskMemoryRetention.cpp
   src/TestTaskPoolHotPath.cpp
   src/TestTaskPulseRequests.cpp
+  src/TestThreadCurrentContextArbiter.cpp
   src/TestThreadPoolCancellation.cpp
   src/TestThreadPoolLockStress.cpp
   src/TestThreadPoolSizing.cpp

@@ -1,0 +1,23 @@
+<PROJECTGENERATOR>
+    <!-- The thread, barrier and lightweight mutex sources have a Windows and a POSIX variant side by side and no platform guard
+         of their own, so each platform adds back the variant it uses. The TBB work queue is not used: OGRE_THREAD_PROVIDER is 0. -->
+    <EXCLUDES PLATFORM="All">
+        <ITEM NAME="OgreDefaultWorkQueueTBB.cpp" TYPE="FILE" />
+        <ITEM NAME="OgreThreadsPThreads.cpp" TYPE="FILE" />
+        <ITEM NAME="OgreBarrierPThreads.cpp" TYPE="FILE" />
+        <ITEM NAME="OgreLightweightMutexPThreads.cpp" TYPE="FILE" />
+        <ITEM NAME="OgreThreadsWin.cpp" TYPE="FILE" />
+        <ITEM NAME="OgreBarrierWin.cpp" TYPE="FILE" />
+        <ITEM NAME="OgreLightweightMutexWin.cpp" TYPE="FILE" />
+    </EXCLUDES>
+    <INCLUDES PLATFORM="mswin">
+        <ITEM NAME="OgreThreadsWin.cpp" TYPE="FILE" />
+        <ITEM NAME="OgreBarrierWin.cpp" TYPE="FILE" />
+        <ITEM NAME="OgreLightweightMutexWin.cpp" TYPE="FILE" />
+    </INCLUDES>
+    <INCLUDES PLATFORM="linux;android">
+        <ITEM NAME="OgreThreadsPThreads.cpp" TYPE="FILE" />
+        <ITEM NAME="OgreBarrierPThreads.cpp" TYPE="FILE" />
+        <ITEM NAME="OgreLightweightMutexPThreads.cpp" TYPE="FILE" />
+    </INCLUDES>
+</PROJECTGENERATOR>

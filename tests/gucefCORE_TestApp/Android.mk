@@ -138,6 +138,7 @@ LOCAL_SRC_FILES := \
   src/TestTaskMemoryRetention.cpp \
   src/TestTaskPoolHotPath.cpp \
   src/TestTaskPulseRequests.cpp \
+  src/TestThreadCurrentContextArbiter.cpp \
   src/TestThreadPoolCancellation.cpp \
   src/TestThreadPoolLockStress.cpp \
   src/TestThreadPoolSizing.cpp \

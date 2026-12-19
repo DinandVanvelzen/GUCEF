@@ -28,6 +28,18 @@ dependencies/Ogre/Tools/AssimpConverter/*
 dependencies/Ogre/Tools/MeshUpgrader/*
 dependencies/Ogre/Tools/XMLConverter/*
 dependencies/Ogre/include/*
+dependencies/OgreNext/Components/Hlms/Common/include//*
+dependencies/OgreNext/Components/Hlms/Common/src//*
+dependencies/OgreNext/Components/Hlms/Pbs/*
+dependencies/OgreNext/Components/Hlms/Unlit/*
+dependencies/OgreNext/Components/MeshLodGenerator/*
+dependencies/OgreNext/Components/Overlay/*
+dependencies/OgreNext/Components/PlanarReflections/*
+dependencies/OgreNext/OgreMain/*
+dependencies/OgreNext/RenderSystems/NULL/*
+dependencies/OgreNext/RenderSystems/Vulkan/*
+dependencies/OgreNext/Tools/MeshTool/*
+dependencies/OgreNext/include/*
 dependencies/RmlUi/Include/*
 dependencies/RmlUi/Source/Core/*
 dependencies/Vulkan-Headers/include/*
@@ -76,6 +88,7 @@ dependencies/opus/*
 dependencies/opusfile/*
 dependencies/pcre/*
 dependencies/pugixml/*
+dependencies/rapidjson/include/*
 dependencies/tiff/libtiff/*
 dependencies/ufbx/*
 dependencies/utfcpp/*
@@ -172,6 +185,7 @@ tests/AssetConverterLib_TestApp/*
 tests/AssetStoreConverterHook_TestApp/*
 tests/AssetWorkbenchLib_TestApp/*
 tests/Launcher_TestApp/*
+tests/OgreNext_TestApp/*
 tests/OgreTools_TestApp/*
 tests/animpluginOGRE_TestApp/*
 tests/assetcookerOGRE_TestApp/*

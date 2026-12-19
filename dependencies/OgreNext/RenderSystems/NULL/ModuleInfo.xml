@@ -1,0 +1,26 @@
+<ModuleInfoEntry>
+    <ModuleMetaData>
+        <License>MIT</License>
+        <SemVer>3.0.0.0</SemVer>
+        <DescriptionHeadline>OgreNext NULL render system plugin (OgreNextRenderSystem_NULL)</DescriptionHeadline>
+        <DescriptionDetails>The NULL render system of OgreNext 3.0.0 (branch v3-0, commit 4c97d03a2c2b94281013d5ba6124dbd7ec375ebd), a plugin of the core library OgreNextMain. It draws nothing and needs no window system, graphics driver or device, so it serves headless runs, tools and tests that need a Root and its resource and scene management. It is built with the define Ogre=OgreNext, so its C++ namespace and symbols are OgreNext::. The only C names it exports are the plugin entry points dllStartPlugin and dllStopPlugin.</DescriptionDetails>
+    </ModuleMetaData>
+    <Module Name="OgreNextRenderSystem_NULL" Type="SharedLibrary" Platform="linux;mswin;android" Tags="plugin">
+        <Dependencies>
+            <Dependency Name="OgreNext.CommonInclude" />
+            <Dependency Name="OgreNextMain" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="OgreNextMain" />
+        </Linker>
+        <Preprocessor>
+            <Define String="Ogre=OgreNext" />
+            <Define String="RenderSystem_NULL_EXPORTS" />
+        </Preprocessor>
+        <Compiler MinCppStandard="11">
+            <CompilerFlags CompilerName="G++" Flags="-fvisibility=hidden -fvisibility-inlines-hidden" />
+            <CompilerFlags CompilerName="GCC" Flags="-fvisibility=hidden" />
+            <CompilerFlags CompilerName="MSVC" Flags="/bigobj" />
+        </Compiler>
+    </Module>
+</ModuleInfoEntry>

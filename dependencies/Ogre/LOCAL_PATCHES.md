@@ -241,3 +241,13 @@ lavapipe.
 
 Tests: `tests/guidriverOgre_TestApp` (OpenGL and Vulkan), `tests/AssetWorkbenchLib_TestApp` (Vulkan runs on lavapipe),
 `tests/OgreTools_TestApp` (the tools, the Assimp codec and its prepare mode, the glTF round trips).
+
+Build settings header (`include/OgreBuildSettings.h`)
+-----------------------------------------------------
+
+20. **Guard against the OgreNext define** (`include/OgreBuildSettings.h`, a GUCEF made file and not an upstream file): the
+    file begins with an `#error` when the macro `Ogre` is defined. The OgreNext line is compiled with `Ogre=OgreNext`
+    (its namespace is renamed); a module that sees the headers of this line with that define would bind to symbols of the
+    wrong line. `OgreConfig.h` (and so `OgrePrerequisites.h`) includes `OgreBuildSettings.h`, so the guard fires for any
+    module that mixes the two lines.
+    Marker: `/* DV edit: Ogre 1.x headers are compiled without the define Ogre. The OgreNext line is compiled with Ogre=OgreNext, which`

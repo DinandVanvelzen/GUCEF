@@ -22,6 +22,11 @@ dependencies/Ogre/Tools/MeshUpgrader/*
 dependencies/Ogre/Tools/VRMLConverter/*
 dependencies/Ogre/Tools/XMLConverter/*
 dependencies/Ogre/include/*
+dependencies/OgreNext/Components/MeshLodGenerator/*
+dependencies/OgreNext/OgreMain/*
+dependencies/OgreNext/RenderSystems/NULL/*
+dependencies/OgreNext/Tools/MeshTool/*
+dependencies/OgreNext/include/*
 dependencies/Vulkan-Headers/include/*
 dependencies/assimp/./*
 dependencies/assimp/code/*
@@ -43,6 +48,7 @@ dependencies/openexr/*
 dependencies/opus/*
 dependencies/opusfile/*
 dependencies/pugixml/src/*
+dependencies/rapidjson/include/*
 dependencies/tiff/libtiff/*
 dependencies/zlib/*
 platform/gucefANIMATION/include/*

@@ -1,0 +1,10 @@
+<ModuleInfoEntry>
+    <ModuleMetaData>
+        <License>MIT</License>
+        <SemVer>1.1.0</SemVer>
+        <DescriptionHeadline>RapidJSON, a fast JSON parser and generator of Tencent</DescriptionHeadline>
+        <DescriptionDetails>The headers of RapidJSON (rapidjson/*.h), taken from commit 297637bc0a0f00dc504dbc1a47ebdaa577f8ae19 of the master branch of https://github.com/Tencent/rapidjson. Its version macros still report 1.1.0, the last release, but the master branch has the fixes for current compilers, RAPIDJSON_DEFAULT_ALLOCATOR and uri.h. Header only. The bundled msinttypes (BSD, only used by Visual Studio before 2013), the examples, tests and documentation are not part of it. The OgreNext modules that parse JSON include it as rapidjson/document.h. The assimp module keeps its own copy.</DescriptionDetails>
+    </ModuleMetaData>
+    <Module Name="rapidjson.Includes" Type="HeaderIncludeLocation" ConsiderSubDirs="False" Platform="All" >
+    </Module>
+</ModuleInfoEntry>

@@ -1,0 +1,18 @@
+<PROJECTGENERATOR>
+    <!-- The windowing interfaces that are not built: Cocoa (OSX), SDL and gtk. The directory GLX has the name of a disabled
+         platform, so Linux adds it back. The directory EGL (rendering to a pbuffer without a window system) is added for
+         Linux only: the build settings in OgreNext.CommonInclude define OGRE_GLSUPPORT_USE_EGL_HEADLESS there only. The
+         directory win32 is built for 32 bit Windows by name only, so 64 bit Windows adds it back. -->
+    <EXCLUDES PLATFORM="All">
+        <ITEM NAME="OSX" TYPE="DIR" />
+        <ITEM NAME="SDL" TYPE="DIR" />
+        <ITEM NAME="gtk" TYPE="DIR" />
+    </EXCLUDES>
+    <INCLUDES PLATFORM="linux">
+        <ITEM NAME="GLX" TYPE="DIR" />
+        <ITEM NAME="EGL" TYPE="DIR" />
+    </INCLUDES>
+    <INCLUDES PLATFORM="win64">
+        <ITEM NAME="win32" TYPE="DIR" />
+    </INCLUDES>
+</PROJECTGENERATOR>

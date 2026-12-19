@@ -2,6 +2,11 @@ common/include/*
 dependencies/DevIL/DevIL/*
 dependencies/FreeImage/*
 dependencies/Little-CMS/*
+dependencies/OgreNext/Components/MeshLodGenerator/*
+dependencies/OgreNext/OgreMain/*
+dependencies/OgreNext/RenderSystems/NULL/*
+dependencies/OgreNext/Tools/MeshTool/*
+dependencies/OgreNext/include/*
 dependencies/Ogre/Components/MeshLodGenerator/include/*
 dependencies/Ogre/Components/MeshLodGenerator/src/*
 dependencies/Ogre/Components/Paging/*
@@ -43,6 +48,7 @@ dependencies/openexr/*
 dependencies/opus/*
 dependencies/opusfile/*
 dependencies/pugixml/src/*
+dependencies/rapidjson/include/*
 dependencies/tiff/libtiff/*
 dependencies/zlib/*
 platform/gucefANIMATION/include/*

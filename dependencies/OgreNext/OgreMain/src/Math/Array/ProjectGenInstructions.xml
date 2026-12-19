@@ -1,0 +1,8 @@
+<PROJECTGENERATOR>
+    <!-- The sources of the portable fallback have no SIMD guard: built next to the SSE2 and NEON sources they give duplicate
+         definitions (for example ArrayAabb::BOX_INFINITE). The SSE2 and NEON sources guard themselves with __OGRE_HAVE_SSE
+         and __OGRE_HAVE_NEON, so both of their directories are built on every platform. -->
+    <EXCLUDES PLATFORM="All">
+        <ITEM NAME="C" TYPE="DIR" />
+    </EXCLUDES>
+</PROJECTGENERATOR>

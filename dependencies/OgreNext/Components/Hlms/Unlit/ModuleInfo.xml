@@ -1,0 +1,27 @@
+<ModuleInfoEntry>
+    <ModuleMetaData>
+        <License>MIT</License>
+        <SemVer>3.0.0.0</SemVer>
+        <DescriptionHeadline>OgreNext unlit HLMS implementation (OgreNextHlmsUnlit)</DescriptionHeadline>
+        <DescriptionDetails>The unlit high level material system of OgreNext 3.0.0 (branch v3-0, commit 4c97d03a2c2b94281013d5ba6124dbd7ec375ebd), with the HLMS buffer manager and texture base class of Components/Hlms/Common, which the generator takes in through its ProjectGenInstructions.xml. It is built with the define Ogre=OgreNext, so its C++ namespace and symbols are OgreNext::. The shader templates are module data in the folder data/Hlms/Unlit; they are mounted below OgreNextHlmsUnlit.</DescriptionDetails>
+    </ModuleMetaData>
+    <Module Name="OgreNextHlmsUnlit" Type="SharedLibrary" Platform="linux;mswin;android">
+        <Dependencies>
+            <Dependency Name="OgreNext.CommonInclude" />
+            <Dependency Name="OgreNextMain" />
+            <Dependency Name="rapidjson.Includes" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="OgreNextMain" />
+        </Linker>
+        <Preprocessor>
+            <Define String="Ogre=OgreNext" />
+            <Define String="OgreHlmsUnlit_EXPORTS" />
+        </Preprocessor>
+        <Compiler MinCppStandard="11">
+            <CompilerFlags CompilerName="G++" Flags="-fvisibility=hidden -fvisibility-inlines-hidden" />
+            <CompilerFlags CompilerName="GCC" Flags="-fvisibility=hidden" />
+            <CompilerFlags CompilerName="MSVC" Flags="/bigobj" />
+        </Compiler>
+    </Module>
+</ModuleInfoEntry>

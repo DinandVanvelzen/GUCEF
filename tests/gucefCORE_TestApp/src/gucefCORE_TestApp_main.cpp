@@ -678,6 +678,11 @@
 #define GUCEF_CORE_TESTAPP_TESTSERVICEHEALTHREGISTRY_H
 #endif /* GUCEF_CORE_TESTAPP_TESTSERVICEHEALTHREGISTRY_H ? */
 
+#ifndef GUCEF_CORE_TESTAPP_TESTTHREADCURRENTCONTEXTARBITER_H
+#include "TestThreadCurrentContextArbiter.h"
+#define GUCEF_CORE_TESTAPP_TESTTHREADCURRENTCONTEXTARBITER_H
+#endif /* GUCEF_CORE_TESTAPP_TESTTHREADCURRENTCONTEXTARBITER_H ? */
+
 #ifndef GUCEF_CORE_TESTAPP_TESTTASKPOOLHOTPATH_H
 #include "TestTaskPoolHotPath.h"
 #define GUCEF_CORE_TESTAPP_TESTTASKPOOLHOTPATH_H
@@ -731,6 +736,9 @@
 /** runs only the suites of the job scheduler and the task manager counters (a quick run while working on them) */
 #define GUCEF_CORE_TESTAPP_JOB_SCHEDULER_SUITES_ARG    "--job-scheduler-suites"
 #define GUCEF_CORE_TESTAPP_SERVICE_PROCESS_KIT_SUITES_ARG    "--service-process-kit-suites"
+
+/** runs only the suite of the thread-current context arbiter */
+#define GUCEF_CORE_TESTAPP_THREAD_CURRENT_CONTEXT_ARBITER_SUITES_ARG    "--thread-current-context-arbiter-suites"
 
 /** runs only the suites of the shared and weak pointers (a quick, repeatable run of their thread tests) */
 #define GUCEF_CORE_TESTAPP_SHARED_PTR_SUITES_ARG    "--shared-ptr-suites"
@@ -844,6 +852,16 @@ GUCEF_OSMAIN_BEGIN
         if ( argc > 1 && 0 == strcmp( argv[ 1 ], GUCEF_CORE_TESTAPP_SERVICE_PROCESS_KIT_SUITES_ARG ) )
         {
             PerformServiceProcessKitTests();
+
+            GUCEF::CORE::CString subsetXmlPath = GUCEF::CORE::RelativePath( "$CURWORKDIR$" );
+            GUCEF::CORE::AppendToPath( subsetXmlPath, "gucefCORE_TestApp_Results.xml" );
+            GUCEF_TESTFW_WRITE_RESULTS( subsetXmlPath.C_String() );
+            return GUCEF_TESTFW_EXITCODE;
+        }
+
+        if ( argc > 1 && 0 == strcmp( argv[ 1 ], GUCEF_CORE_TESTAPP_THREAD_CURRENT_CONTEXT_ARBITER_SUITES_ARG ) )
+        {
+            PerformThreadCurrentContextArbiterTests();
 
             GUCEF::CORE::CString subsetXmlPath = GUCEF::CORE::RelativePath( "$CURWORKDIR$" );
             GUCEF::CORE::AppendToPath( subsetXmlPath, "gucefCORE_TestApp_Results.xml" );
@@ -1068,6 +1086,7 @@ GUCEF_OSMAIN_BEGIN
         PerformServiceProcessKitTests();
         PerformServiceHostingTests();
         PerformServiceHealthRegistryTests();
+        PerformThreadCurrentContextArbiterTests();
         PerformCpuIsaFeaturesTests();
         PerformOsWrapProcessAndCpuTests();
         PerformTaskPoolHotPathTests();

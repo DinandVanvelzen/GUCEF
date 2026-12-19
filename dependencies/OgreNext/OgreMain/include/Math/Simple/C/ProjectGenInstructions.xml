@@ -1,0 +1,8 @@
+<PROJECTGENERATOR>
+    <!-- The headers stay part of the module, the directory is not an include search path: it holds headers with the basename of a
+         header elsewhere in the module (OgreTagPoint.h of include and of include/Animation, OgreAabb.h, OgreArray*.h). Every
+         include of them is path qualified or comes from the same directory. -->
+    <EXCLUDES PLATFORM="All">
+        <ITEM NAME="." TYPE="INCLUDEDIR" />
+    </EXCLUDES>
+</PROJECTGENERATOR>

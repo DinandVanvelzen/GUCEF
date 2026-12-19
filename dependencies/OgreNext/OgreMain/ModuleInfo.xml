@@ -1,0 +1,45 @@
+<ModuleInfoEntry>
+    <ModuleMetaData>
+        <License>MIT</License>
+        <SemVer>3.0.0.0</SemVer>
+        <DescriptionHeadline>OgreNext 3D rendering engine, the core library (OgreNextMain)</DescriptionHeadline>
+        <DescriptionDetails>The core of OgreNext 3.0.0 (branch v3-0, commit 4c97d03a2c2b94281013d5ba6124dbd7ec375ebd): the v2 scene manager, compositor, HLMS, texture and buffer management, animation and mesh handling. It is not the classic Ogre 1.x line, which is the module Ogre. It is built with the define Ogre=OgreNext, so its C++ namespace and symbols are OgreNext::, and every module that includes an OgreNext header lists that define too. The configuration headers which the upstream CMake build generates are checked in under dependencies/OgreNext/include (OgreNext.CommonInclude). OgreNext reads no files by itself in this code base and starts no threads of its own beyond the ones it creates through Threads::CreateThread, which the application can observe with Threads::SetThreadListener. See LOCAL_PATCHES.md.</DescriptionDetails>
+    </ModuleMetaData>
+    <Module Name="OgreNextMain" Type="SharedLibrary" Platform="linux;mswin;android">
+        <Dependencies>
+            <Dependency Name="OgreNext.CommonInclude" />
+            <Dependency Name="rapidjson.Includes" />
+        </Dependencies>
+        <Preprocessor>
+            <Define String="Ogre=OgreNext" />
+            <Define String="OGRE_NONCLIENT_BUILD" />
+        </Preprocessor>
+        <Compiler MinCppStandard="11">
+            <CompilerFlags CompilerName="G++" Flags="-fvisibility=hidden -fvisibility-inlines-hidden" />
+            <CompilerFlags CompilerName="GCC" Flags="-fvisibility=hidden" />
+            <CompilerFlags CompilerName="MSVC" Flags="/bigobj" />
+        </Compiler>
+    </Module>
+    <Module Platform="linux">
+        <Linker>
+            <Dependency Name="X11" />
+            <Dependency Name="xcb" />
+            <Dependency Name="pthread" />
+            <Dependency Name="dl" />
+            <Dependency Name="atomic" />
+        </Linker>
+    </Module>
+    <Module Platform="mswin">
+        <Preprocessor>
+            <Define String="_USRDLL" />
+        </Preprocessor>
+    </Module>
+    <Module Platform="android">
+        <Linker>
+            <Dependency Name="log" />
+            <Dependency Name="android" />
+            <Dependency Name="dl" />
+            <Dependency Name="atomic" />
+        </Linker>
+    </Module>
+</ModuleInfoEntry>

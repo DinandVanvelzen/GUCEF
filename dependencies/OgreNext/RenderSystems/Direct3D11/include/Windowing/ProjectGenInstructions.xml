@@ -1,0 +1,7 @@
+<PROJECTGENERATOR>
+    <!-- The directory WIN32 holds the Windows platform code of 32 and 64 bit Windows, and the generator builds a directory
+         with that name for 32 bit only. -->
+    <INCLUDES PLATFORM="win64">
+        <ITEM NAME="WIN32" TYPE="DIR" />
+    </INCLUDES>
+</PROJECTGENERATOR>

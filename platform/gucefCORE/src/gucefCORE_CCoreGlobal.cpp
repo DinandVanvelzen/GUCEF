@@ -251,6 +251,11 @@
 #define GUCEF_CORE_CSERVICEHEALTHREGISTRY_H
 #endif /* GUCEF_CORE_CSERVICEHEALTHREGISTRY_H ? */
 
+#ifndef GUCEF_CORE_CTHREADCURRENTCONTEXTARBITER_H
+#include "gucefCORE_CThreadCurrentContextArbiter.h"
+#define GUCEF_CORE_CTHREADCURRENTCONTEXTARBITER_H
+#endif /* GUCEF_CORE_CTHREADCURRENTCONTEXTARBITER_H ? */
+
 #ifndef GUCEF_CORE_CCSVTABLECODEC_H
 #include "gucefCORE_CCsvTableCodec.h"
 #define GUCEF_CORE_CCSVTABLECODEC_H
@@ -424,6 +429,7 @@ CCoreGlobal::Initialize( void )
     m_application->SetPulseGenerator( m_pulseGenerator );
     m_logManager->SetPulseGenerator( m_pulseGenerator );
     m_serviceHealthRegistry = GUCEF_NEW CServiceHealthRegistry( m_pulseGenerator );
+    m_threadCurrentContextArbiter = GUCEF_NEW CThreadCurrentContextArbiter();
 
     /*
      *  Instantiate the rest of the singletons
@@ -498,6 +504,7 @@ CCoreGlobal::CCoreGlobal( void )
     , m_tableCodecPluginManager( GUCEF_NULL )
     , m_uriResourceAccessorFactory( GUCEF_NULL )
     , m_serviceHealthRegistry( GUCEF_NULL )
+    , m_threadCurrentContextArbiter( GUCEF_NULL )
 {GUCEF_TRACE;
 
 }
@@ -566,6 +573,8 @@ CCoreGlobal::~CCoreGlobal()
     m_exclusiveActivationManager = GUCEF_NULL;
     GUCEF_DELETE m_serviceHealthRegistry;
     m_serviceHealthRegistry = GUCEF_NULL;
+    GUCEF_DELETE m_threadCurrentContextArbiter;
+    m_threadCurrentContextArbiter = GUCEF_NULL;
     GUCEF_DELETE m_application;
     m_application = GUCEF_NULL;
     GUCEF_DELETE m_metricsClientManager;
@@ -835,6 +844,15 @@ CCoreGlobal::GetServiceHealthRegistry( void )
 {GUCEF_TRACE;
 
     return *m_serviceHealthRegistry;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CThreadCurrentContextArbiter&
+CCoreGlobal::GetThreadCurrentContextArbiter( void )
+{GUCEF_TRACE;
+
+    return *m_threadCurrentContextArbiter;
 }
 
 /*-------------------------------------------------------------------------//

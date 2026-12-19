@@ -1,0 +1,10 @@
+<ModuleInfoEntry>
+    <ModuleMetaData>
+        <License>MIT</License>
+        <SemVer>3.0.0.0</SemVer>
+        <DescriptionHeadline>Hand written build settings of the OgreNext modules (OgreNext.CommonInclude)</DescriptionHeadline>
+        <DescriptionDetails>The headers which the upstream CMake build of OgreNext (branch v3-0, version 3.0.0) generates from CMake/Templates, written by hand with the values of this code base: OgreBuildSettings.h, OgreGL3PlusBuildSettings.h and OgreVulkanBuildSettings.h. Every module that includes an OgreNext header depends on this module. The header OgreBuildSettings.h fails the compile of a translation unit that does not have the define Ogre=OgreNext, which keeps the C++ symbols of OgreNext apart from those of Ogre 1.x.</DescriptionDetails>
+    </ModuleMetaData>
+    <Module Name="OgreNext.CommonInclude" Type="HeaderIncludeLocation" Platform="linux;mswin;android">
+    </Module>
+</ModuleInfoEntry>

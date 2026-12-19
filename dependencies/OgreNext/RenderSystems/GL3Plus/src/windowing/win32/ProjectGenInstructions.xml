@@ -1,0 +1,8 @@
+<PROJECTGENERATOR>
+    <!-- Each windowing directory has its own copy of OgreGL3PlusUtil.h, which returns the support of that one interface. The
+         render system builds the switchable support, whose copy is src/windowing/OgreGL3PlusUtil.h; the others would be
+         found first or ambiguously by the bare include of src/OgreGL3PlusRenderSystem.cpp. -->
+    <EXCLUDES PLATFORM="All">
+        <ITEM NAME="OgreGL3PlusUtil.h" TYPE="FILE" />
+    </EXCLUDES>
+</PROJECTGENERATOR>

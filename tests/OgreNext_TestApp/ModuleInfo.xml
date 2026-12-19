@@ -1,0 +1,41 @@
+<ModuleInfoEntry>
+    <Module Name="OgreNext_TestApp" Type="Executable" Platform="mswin;linux" Tags="test">
+        <Dependencies>
+            <Dependency Name="gucefTestHeaders" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="OgreNext.CommonInclude" />
+            <Dependency Name="OgreNextMain" />
+            <Dependency Name="OgreNextHlmsUnlit" />
+            <Dependency Name="OgreNextHlmsPbs" />
+            <Dependency Name="OgreNextPlanarReflections" />
+            <Dependency Name="OgreNextMeshLodGenerator" />
+            <Dependency Name="OgreNextOverlay" />
+            <Dependency Name="OgreNextRenderSystem_NULL" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="OgreNextMain" />
+            <Dependency Name="OgreNextHlmsUnlit" />
+            <Dependency Name="OgreNextHlmsPbs" />
+            <Dependency Name="OgreNextPlanarReflections" />
+            <Dependency Name="OgreNextMeshLodGenerator" />
+            <Dependency Name="OgreNextOverlay" />
+            <Dependency Name="OgreNextRenderSystem_NULL" />
+        </Linker>
+        <RuntimeDependencies>
+            <!-- T8 starts the tool as a child process, V1 to V3 load the render system plug-in by its path -->
+            <RuntimeDependency Name="OgreNextMeshTool" />
+            <RuntimeDependency Name="OgreNextRenderSystem_Vulkan" />
+        </RuntimeDependencies>
+        <Preprocessor>
+            <Define String="GUCEF_OGRENEXT_TESTAPP_BUILD_MODULE" />
+            <!-- the OgreNext headers fail the compile without it, and it keeps the OgreNext symbols apart from Ogre 1.x -->
+            <Define String="Ogre=OgreNext" />
+        </Preprocessor>
+        <Compiler MinCppStandard="14" />
+    </Module>
+</ModuleInfoEntry>

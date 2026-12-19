@@ -13,6 +13,7 @@ tests/AssetWorkbenchLib_TestApp/*
 tests/GUPPatchingService_TestApp/*
 tests/Launcher_TestApp/*
 tests/MemoryLeakFinder_TestApp/*
+tests/OgreNext_TestApp/*
 tests/OgreTools_TestApp/*
 tests/ProjectGen_TestApp/*
 tests/animpluginOGRE_TestApp/*

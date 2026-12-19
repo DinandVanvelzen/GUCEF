@@ -1,0 +1,25 @@
+<PROJECTGENERATOR>
+    <!-- The codecs and archive formats that are not part of the build (FreeImage, STBI, PVRTC, zip and deflate: OgreBuildSettings.h
+         in OgreNext.CommonInclude turns them off). The directory GLX holds the file system layer, the error dialog, the timer and
+         the configuration dialog of the Linux platform; its name is that of a disabled platform, so Linux adds it back. The
+         directories of the platforms that are not built (OSX, iOS, Emscripten, gtk) are left out as a safeguard. The directory WIN32 holds
+         the Windows platform code of 32 and 64 bit Windows, and the generator builds a directory with that name for 32 bit only. -->
+    <EXCLUDES PLATFORM="All">
+        <ITEM NAME="OgreFreeImageCodec2.cpp" TYPE="FILE" />
+        <ITEM NAME="OgreSTBICodec.cpp" TYPE="FILE" />
+        <ITEM NAME="OgrePVRTCCodec.cpp" TYPE="FILE" />
+        <ITEM NAME="OgreZip.cpp" TYPE="FILE" />
+        <ITEM NAME="OgreDeflate.cpp" TYPE="FILE" />
+        <ITEM NAME="OgrePrecompiledHeaders.cpp" TYPE="FILE" />
+        <ITEM NAME="OSX" TYPE="DIR" />
+        <ITEM NAME="iOS" TYPE="DIR" />
+        <ITEM NAME="Emscripten" TYPE="DIR" />
+        <ITEM NAME="gtk" TYPE="DIR" />
+    </EXCLUDES>
+    <INCLUDES PLATFORM="linux">
+        <ITEM NAME="GLX" TYPE="DIR" />
+    </INCLUDES>
+    <INCLUDES PLATFORM="win64">
+        <ITEM NAME="WIN32" TYPE="DIR" />
+    </INCLUDES>
+</PROJECTGENERATOR>

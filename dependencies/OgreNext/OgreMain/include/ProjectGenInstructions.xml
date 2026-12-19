@@ -1,0 +1,22 @@
+<PROJECTGENERATOR>
+    <!-- The headers of the codecs and archive formats that are not part of the build, see src/ProjectGenInstructions.xml.
+         The directory GLX holds the headers of the Linux platform and the directory
+         WIN32 those of 32 and 64 bit Windows, see src/ProjectGenInstructions.xml. -->
+    <EXCLUDES PLATFORM="All">
+        <ITEM NAME="OgreFreeImageCodec2.h" TYPE="FILE" />
+        <ITEM NAME="OgreSTBICodec.h" TYPE="FILE" />
+        <ITEM NAME="OgrePVRTCCodec.h" TYPE="FILE" />
+        <ITEM NAME="OgreZip.h" TYPE="FILE" />
+        <ITEM NAME="OgreDeflate.h" TYPE="FILE" />
+        <ITEM NAME="OSX" TYPE="DIR" />
+        <ITEM NAME="iOS" TYPE="DIR" />
+        <ITEM NAME="Emscripten" TYPE="DIR" />
+        <ITEM NAME="gtk" TYPE="DIR" />
+    </EXCLUDES>
+    <INCLUDES PLATFORM="linux">
+        <ITEM NAME="GLX" TYPE="DIR" />
+    </INCLUDES>
+    <INCLUDES PLATFORM="win64">
+        <ITEM NAME="WIN32" TYPE="DIR" />
+    </INCLUDES>
+</PROJECTGENERATOR>

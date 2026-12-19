@@ -28,6 +28,12 @@ dependencies/Ogre/RenderSystems/GLSupport_Wayland/*
 dependencies/Ogre/RenderSystems/Vulkan/*
 dependencies/Ogre/RenderSystems/Vulkan_Wayland/*
 dependencies/Ogre/include/*
+dependencies/OgreNext/OgreMain/*
+dependencies/OgreNext/PlugIns/ParticleFX/*
+dependencies/OgreNext/RenderSystems/GL3Plus/*
+dependencies/OgreNext/RenderSystems/NULL/*
+dependencies/OgreNext/RenderSystems/Vulkan/*
+dependencies/OgreNext/include/*
 dependencies/Vulkan-Headers/include/*
 dependencies/cegui/cegui/include/*
 dependencies/cegui/cegui/src/RendererModules/OpenGL/*
@@ -52,6 +58,7 @@ dependencies/openexr/*
 dependencies/opus/*
 dependencies/opusfile/*
 dependencies/pugixml/src/*
+dependencies/rapidjson/include/*
 dependencies/tiff/libtiff/*
 dependencies/utfcpp/*
 dependencies/zlib/*

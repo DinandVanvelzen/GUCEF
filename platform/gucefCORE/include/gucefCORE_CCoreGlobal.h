@@ -93,6 +93,7 @@ class CDataTableBufferPool;
 class CTableCodecRegistry;
 class CTableCodecPluginManager;
 class CServiceHealthRegistry;
+class CThreadCurrentContextArbiter;
 
 //typedef CTBasicSharedPtr< CPulseGenerator, MT::CMutex > BasicPulseGeneratorPtr;
 
@@ -159,6 +160,9 @@ class GUCEF_CORE_PUBLIC_CPP CCoreGlobal
     /** The health of the process for liveness, readiness and startup probes, on the global pulse generator */
     CServiceHealthRegistry& GetServiceHealthRegistry( void );
 
+    /** Hands the thread-current context of a thread from one graphics API to the next, see CIThreadCurrentContextOwner */
+    CThreadCurrentContextArbiter& GetThreadCurrentContextArbiter( void );
+
     /**
      *  Logging proxy call provided here to avoid including the logging manager 
      *  with its more involved dependencies
@@ -215,6 +219,7 @@ class GUCEF_CORE_PUBLIC_CPP CCoreGlobal
     CTableCodecPluginManager* m_tableCodecPluginManager;
     CUriResourceAccessorFactory* m_uriResourceAccessorFactory;
     CServiceHealthRegistry* m_serviceHealthRegistry;
+    CThreadCurrentContextArbiter* m_threadCurrentContextArbiter;
 
     static MT::CMutex g_dataLock;
     static CCoreGlobal* g_instance;

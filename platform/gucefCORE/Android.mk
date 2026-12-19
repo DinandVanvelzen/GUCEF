@@ -265,6 +265,7 @@ LOCAL_SRC_FILES := \
   src/gucefCORE_CITableFileMetaData.cpp \
   src/gucefCORE_CITableReader.cpp \
   src/gucefCORE_CITableWriter.cpp \
+  src/gucefCORE_CIThreadCurrentContextOwner.cpp \
   src/gucefCORE_CITime.cpp \
   src/gucefCORE_CIUtcClock.cpp \
   src/gucefCORE_CIValueMapParserCallbacks.cpp \
@@ -377,6 +378,7 @@ LOCAL_SRC_FILES := \
   src/gucefCORE_CTaskInfo.cpp \
   src/gucefCORE_CTaskManager.cpp \
   src/gucefCORE_CTaskManagerInfo.cpp \
+  src/gucefCORE_CThreadCurrentContextArbiter.cpp \
   src/gucefCORE_CThreadLogBuffers.cpp \
   src/gucefCORE_CThreadPool.cpp \
   src/gucefCORE_CThreadPoolCounters.cpp \

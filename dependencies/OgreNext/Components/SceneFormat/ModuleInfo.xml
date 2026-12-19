@@ -1,0 +1,29 @@
+<ModuleInfoEntry>
+    <ModuleMetaData>
+        <License>MIT</License>
+        <SemVer>3.0.0.0</SemVer>
+        <DescriptionHeadline>OgreNext scene format component (OgreNextSceneFormat)</DescriptionHeadline>
+        <DescriptionDetails>The scene format component of OgreNext 3.0.0 (branch v3-0, commit 4c97d03a2c2b94281013d5ba6124dbd7ec375ebd): the JSON exporter and importer of scenes. It links OgreNextHlmsPbs and takes the headers of Components/Hlms/Common in through its ProjectGenInstructions.xml. It is built with the define Ogre=OgreNext, so its C++ namespace and symbols are OgreNext::.</DescriptionDetails>
+    </ModuleMetaData>
+    <Module Name="OgreNextSceneFormat" Type="SharedLibrary" Platform="linux;mswin;android">
+        <Dependencies>
+            <Dependency Name="OgreNext.CommonInclude" />
+            <Dependency Name="OgreNextMain" />
+            <Dependency Name="OgreNextHlmsPbs" />
+            <Dependency Name="rapidjson.Includes" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="OgreNextMain" />
+            <Dependency Name="OgreNextHlmsPbs" />
+        </Linker>
+        <Preprocessor>
+            <Define String="Ogre=OgreNext" />
+            <Define String="OgreSceneFormat_EXPORTS" />
+        </Preprocessor>
+        <Compiler MinCppStandard="11">
+            <CompilerFlags CompilerName="G++" Flags="-fvisibility=hidden -fvisibility-inlines-hidden" />
+            <CompilerFlags CompilerName="GCC" Flags="-fvisibility=hidden" />
+            <CompilerFlags CompilerName="MSVC" Flags="/bigobj" />
+        </Compiler>
+    </Module>
+</ModuleInfoEntry>
