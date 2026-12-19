@@ -64,6 +64,11 @@
 #define GUCEF_IMAGE_CBLOCKCOMPRESSION_H
 #endif /* GUCEF_IMAGE_CBLOCKCOMPRESSION_H ? */
 
+#ifndef GUCEF_IMAGE_CDDSFILE_H
+#include "gucefIMAGE_CDdsFile.h"
+#define GUCEF_IMAGE_CDDSFILE_H
+#endif /* GUCEF_IMAGE_CDDSFILE_H ? */
+
 #include "TestDdsImageCodec.h"
 
 /*-------------------------------------------------------------------------//
@@ -809,6 +814,110 @@ TestDdsBlockFormats( void )
 /*-------------------------------------------------------------------------*/
 
 void
+TestDdsFloatFormats( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "DDS codec: half float and float files decode into pictures of 32 bit floats that hold every value, the formats without a pixel map are refused by name" )
+        try
+        {
+            // half floats: 1, 10, 65504 (the largest), -2.5, 0.5, 0, the smallest subnormal and 2048
+            const UInt16 halves[ 8 ] = { 0x3C00, 0x4900, 0x7BFF, 0xC100, 0x3800, 0x0000, 0x0001, 0x6800 };
+            const Float32 expected[ 8 ] = { 1.0f, 10.0f, 65504.0f, -2.5f, 0.5f, 0.0f, 5.9604645e-8f, 2048.0f };
+            IMAGE::CDdsFile half;
+            ASSERT_TRUE( half.Create( IMAGE::CDdsFile::FORMAT_RGBA16F, 4, 2, 1, 2, 1, false ) );
+            // level 0: 8 pixels of 4 half floats, level 1: 2 x 1 pixels
+            GUCEF::vector< UInt16 > level0( 32 );
+            for ( UInt32 i=0; i<32; ++i )
+                level0[ i ] = halves[ i % 8 ];
+            ASSERT_TRUE( half.SetLevelData( 0, 0, &level0[ 0 ], 64 ) );
+            GUCEF::vector< UInt16 > level1( 8 );
+            for ( UInt32 i=0; i<8; ++i )
+                level1[ i ] = halves[ 7 - i ];
+            ASSERT_TRUE( half.SetLevelData( 0, 1, &level1[ 0 ], 16 ) );
+            CORE::CDynamicBuffer halfFile;
+            {
+                CORE::CDynamicBufferAccess access( &halfFile, false );
+                ASSERT_TRUE( half.Save( access ) );
+            }
+            IMAGE::CImage decoded;
+            ASSERT_TRUE( DecodeDds( halfFile, decoded ) );
+            ASSERT_TRUE( 2 == decoded.GetMipmapLevels( 0 ) );
+            const IMAGE::TPixelMapPtr picture = decoded.GetPixelMap( 0, 0 );
+            ASSERT_TRUE( !picture.IsNULL() && IMAGE::PSF_RGBA == picture->GetPixelStorageFormat() && GUCEF::DATATYPE_LE_FLOAT32 == picture->GetPixelComponentDataType() );
+            if ( !picture.IsNULL() )
+            {
+                ASSERT_TRUE( 4 == picture->GetWidthInPixels() && 2 == picture->GetHeightInPixels() );
+                const Float32* values = static_cast< const Float32* >( picture->GetDataPtr() );
+                bool exact = true;
+                for ( UInt32 i=0; i<32; ++i )
+                    exact = exact && values[ i ] == expected[ i % 8 ];
+                ASSERT_TRUE( exact );
+            }
+            const IMAGE::TPixelMapPtr second = decoded.GetPixelMap( 0, 1 );
+            ASSERT_TRUE( !second.IsNULL() && 2 == second->GetWidthInPixels() && 1 == second->GetHeightInPixels() );
+            if ( !second.IsNULL() )
+            {
+                const Float32* values = static_cast< const Float32* >( second->GetDataPtr() );
+                bool exact = true;
+                for ( UInt32 i=0; i<8; ++i )
+                    exact = exact && values[ i ] == expected[ 7 - i ];
+                ASSERT_TRUE( exact );
+            }
+            ASSERT_TRUE( "linear" == GetText( decoded.GetMetaData(), "colourSpace" ) );
+
+            // one channel of 32 bit floats
+            IMAGE::CDdsFile single;
+            ASSERT_TRUE( single.Create( IMAGE::CDdsFile::FORMAT_R32F, 3, 3, 1, 1, 1, false ) );
+            Float32 singles[ 9 ];
+            for ( UInt32 i=0; i<9; ++i )
+                singles[ i ] = (Float32) i * 1000.5f - 3.25f;
+            ASSERT_TRUE( single.SetLevelData( 0, 0, singles, sizeof( singles ) ) );
+            CORE::CDynamicBuffer singleFile;
+            {
+                CORE::CDynamicBufferAccess access( &singleFile, false );
+                ASSERT_TRUE( single.Save( access ) );
+            }
+            IMAGE::CImage decodedSingle;
+            ASSERT_TRUE( DecodeDds( singleFile, decodedSingle ) );
+            const IMAGE::TPixelMapPtr grey = decodedSingle.GetPixelMap( 0, 0 );
+            ASSERT_TRUE( !grey.IsNULL() && IMAGE::PSF_SINGLE_CHANNEL_GRAYSCALE == grey->GetPixelStorageFormat() && GUCEF::DATATYPE_LE_FLOAT32 == grey->GetPixelComponentDataType() );
+            if ( !grey.IsNULL() )
+                ASSERT_TRUE( 0 == memcmp( grey->GetDataPtr(), singles, sizeof( singles ) ) );
+
+            // the meta-data is read without the pixels
+            CORE::CDynamicBuffer headersOnly( halfFile );
+            CORE::CDynamicBufferAccess headersAccess( &headersOnly, false );
+            IMAGE::CDdsImageCodec codec;
+            CORE::CValueList metaData;
+            ASSERT_TRUE( codec.DecodeMetaData( headersAccess, metaData ) );
+            ASSERT_TRUE( "linear" == GetText( metaData, "colourSpace" ) );
+
+            // a file whose data is cut short is refused, and so is a format that has no pixel map
+            CORE::CDynamicBuffer truncated( halfFile );
+            truncated.SetDataSize( halfFile.GetDataSize() - 1 );
+            IMAGE::CImage untouched;
+            ASSERT_FALSE( DecodeDds( truncated, untouched ) );
+            ASSERT_FALSE( untouched.HasFrames() );
+            IMAGE::CDdsFile twoChannel;
+            ASSERT_TRUE( twoChannel.Create( IMAGE::CDdsFile::FORMAT_RG16F, 2, 2, 1, 1, 1, false ) );
+            CORE::CDynamicBuffer twoChannelFile;
+            {
+                CORE::CDynamicBufferAccess access( &twoChannelFile, false );
+                ASSERT_TRUE( twoChannel.Save( access ) );
+            }
+            ASSERT_FALSE( DecodeDds( twoChannelFile, untouched ) );
+            ASSERT_FALSE( untouched.HasFrames() );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 PerformDdsImageCodecTests( void )
 {GUCEF_TRACE;
 
@@ -819,6 +928,7 @@ PerformDdsImageCodecTests( void )
     TestDdsHeaderBytes();
     TestDdsReaderScope();
     TestDdsBlockFormats();
+    TestDdsFloatFormats();
     TestDdsRegistration();
 }
 

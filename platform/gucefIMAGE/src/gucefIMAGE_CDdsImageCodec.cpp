@@ -59,6 +59,11 @@
 #define GUCEF_IMAGE_CDDSFILE_H
 #endif /* GUCEF_IMAGE_CDDSFILE_H ? */
 
+#ifndef GUCEF_MATH_CFLOAT16_H
+#include "gucefMATH_CFloat16.h"
+#define GUCEF_MATH_CFLOAT16_H
+#endif /* GUCEF_MATH_CFLOAT16_H ? */
+
 #ifndef GUCEF_IMAGE_CBLOCKCOMPRESSION_H
 #include "gucefIMAGE_CBlockCompression.h"
 #define GUCEF_IMAGE_CBLOCKCOMPRESSION_H
@@ -418,6 +423,78 @@ ReadBlockCompressedFile( CORE::CIOAccess& input, UInt64 fileStart, CDdsFile& fil
 
 /*-------------------------------------------------------------------------*/
 
+/** Whether the format holds one or four floating point channels per pixel, as a pixel map of 32 bit floats holds them */
+bool
+IsReadFloatFormat( CDdsFile::TFormat format )
+{GUCEF_TRACE;
+
+    return CDdsFile::FORMAT_R16F == format || CDdsFile::FORMAT_RGBA16F == format || CDdsFile::FORMAT_R32F == format || CDdsFile::FORMAT_RGBA32F == format;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Reads a file of an uncompressed floating point format with the container reader, from the position 'fileStart' of the
+ *  input. False with an empty 'problem' for a file of another format (the caller goes on), false with the reason in 'problem'
+ *  for a cubemap, a volume or an array of such a format
+ */
+bool
+ReadFloatFile( CORE::CIOAccess& input, UInt64 fileStart, CDdsFile& file, CString& problem )
+{GUCEF_TRACE;
+
+    if ( 0 != input.Setpos( fileStart ) || !file.Load( input ) )
+        return false;
+    if ( !IsReadFloatFormat( file.GetFormat() ) )
+        return false;
+    if ( file.IsCube() )
+    {
+        problem = "cubemaps are not read";
+        return false;
+    }
+    if ( file.IsVolume() )
+    {
+        problem = "volume textures are not read";
+        return false;
+    }
+    if ( file.GetArraySize() > 1 )
+    {
+        problem = "texture arrays are not read, the file has an array size of " + CORE::UInt32ToString( file.GetArraySize() );
+        return false;
+    }
+    return CTextureContainerSource::CheckChain( file.GetWidth(), file.GetHeight(), file.GetMipCount(), problem );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The pixel map of 32 bit floats of one level of a file of a format that IsReadFloatFormat() accepts */
+bool
+DecodeFloatLevel( CDdsFile::TFormat format, const UInt8* data, UInt64 size, UInt32 width, UInt32 height, TPixelMapPtr& pixels, CString& problem )
+{GUCEF_TRACE;
+
+    const bool half = CDdsFile::FORMAT_R16F == format || CDdsFile::FORMAT_RGBA16F == format;
+    const UInt32 channels = CDdsFile::FORMAT_R16F == format || CDdsFile::FORMAT_R32F == format ? 1 : 4;
+    const UInt64 values = (UInt64) width * height * channels;
+    if ( GUCEF_NULL == data || size < values * ( half ? 2 : 4 ) )
+    {
+        problem = "the level is truncated";
+        return false;
+    }
+    pixels = TPixelMapPtr( GUCEF_NEW CPixelMap( GUCEF_NULL, width, height, 1 == channels ? PSF_SINGLE_CHANNEL_GRAYSCALE : PSF_RGBA, DATATYPE_LE_FLOAT32 ) );
+    Float32* out = static_cast< Float32* >( pixels->GetDataPtr() );
+    if ( half )
+    {
+        for ( UInt64 i=0; i<values; ++i )
+            out[ i ] = MATH::CFloat16::FromBits( (UInt16) ( (UInt32) data[ i * 2 ] | ( (UInt32) data[ i * 2 + 1 ] << 8 ) ) ).ToFloat32();
+    }
+    else
+    {
+        memcpy( out, data, (size_t) ( values * 4 ) );
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 SetBlockCompressedMetaData( const CDdsFile& file, CORE::CValueList& metaData )
 {GUCEF_TRACE;
@@ -605,6 +682,34 @@ CDdsImageCodec::Decode( CORE::CIOAccess& encodedInput ,
     {
         if ( info.isOtherFormat )
         {
+            // the container reader knows the floating point formats
+            CDdsFile floatFile;
+            CString floatProblem;
+            if ( ReadFloatFile( encodedInput, fileStart, floatFile, floatProblem ) )
+            {
+                CImage::TMipMapList floatLevels;
+                for ( UInt32 level=0; level<floatFile.GetMipCount(); ++level )
+                {
+                    TPixelMapPtr pixels;
+                    if ( !DecodeFloatLevel( floatFile.GetFormat(), floatFile.GetLevelData( 0, level ), floatFile.GetLevelSize( level ), floatFile.GetLevelWidth( level ),
+                                            floatFile.GetLevelHeight( level ), pixels, floatProblem ) )
+                    {
+                        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DdsImageCodec: Level " << level << ": " << floatProblem );
+                        return false;
+                    }
+                    floatLevels.push_back( pixels );
+                }
+                outputImage.Clear();
+                outputImage.AddFrame( floatLevels );
+                SetBlockCompressedMetaData( floatFile, outputImage.GetMetaData() );
+                return true;
+            }
+            if ( !floatProblem.IsNULLOrEmpty() )
+            {
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DdsImageCodec: " << floatProblem );
+                return false;
+            }
+
             // the container reader knows the block compressed formats
             CDdsFile file;
             CBlockCompression::TFormat blockFormat = CBlockCompression::FORMAT_UNKNOWN;
@@ -689,6 +794,18 @@ CDdsImageCodec::DecodeMetaData( CORE::CIOAccess& encodedInput ,
     {
         if ( info.isOtherFormat )
         {
+            CDdsFile floatFile;
+            CString floatProblem;
+            if ( ReadFloatFile( encodedInput, fileStart, floatFile, floatProblem ) )
+            {
+                SetBlockCompressedMetaData( floatFile, metaData );
+                return true;
+            }
+            if ( !floatProblem.IsNULLOrEmpty() )
+            {
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DdsImageCodec: " << floatProblem );
+                return false;
+            }
             CDdsFile file;
             CBlockCompression::TFormat blockFormat = CBlockCompression::FORMAT_UNKNOWN;
             CString blockProblem;
