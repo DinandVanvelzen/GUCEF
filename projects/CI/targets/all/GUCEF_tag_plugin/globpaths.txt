@@ -70,6 +70,7 @@ platform/gucefMULTIPLAY/*
 platform/gucefPATCHER/*
 platform/gucefPRODMAN/*
 platform/gucefPUBSUB/*
+platform/gucefSFX/*
 platform/gucefSPEECH/*
 platform/gucefVECTORGFX/*
 platform/gucefVFS/*

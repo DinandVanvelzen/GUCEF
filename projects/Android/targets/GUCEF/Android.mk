@@ -456,18 +456,23 @@ include $(MY_MODULE_PATH)/Android.mk
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/PROJECTGEN/ProjectGenRpmPackages
 include $(MY_MODULE_PATH)/Android.mk
 
+MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/OGRENEXT/OgreNextPlugin_GucefParticleFX
+include $(MY_MODULE_PATH)/Android.mk
+
+include $(MY_MODULE_PATH)/Android.mk
+
+MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/PROJECTGEN/ProjectGenVSImporter
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/PROJECTGEN/ProjectGenVSImporter
 include $(MY_MODULE_PATH)/Android.mk
 
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../tools/ProjectGenerator
 include $(MY_MODULE_PATH)/Android.mk
 
+MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../tools/ProjectGenerator
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../tools/ServerPortExtender
 include $(MY_MODULE_PATH)/Android.mk
 
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../tools/SocketSink
-include $(MY_MODULE_PATH)/Android.mk
-
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../dependencies/aws-crt-cpp/crt/aws-c-event-stream
 include $(MY_MODULE_PATH)/Android.mk
 
@@ -480,9 +485,11 @@ include $(MY_MODULE_PATH)/Android.mk
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/COMCORE/comcorepluginGEOOSM
 include $(MY_MODULE_PATH)/Android.mk
 
+MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../dependencies/aws-crt-cpp/crt/aws-c-http
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/COMCORE/comcorepluginUPNP
 include $(MY_MODULE_PATH)/Android.mk
 
+MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/AUDIO/audiocodecpluginOGG
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/COMCORE/dbpluginVFSTABLES
 include $(MY_MODULE_PATH)/Android.mk
 
@@ -543,24 +550,31 @@ include $(MY_MODULE_PATH)/Android.mk
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../tests/vfspluginCFB_TestApp
 include $(MY_MODULE_PATH)/Android.mk
 
+MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/VFS/vfspluginCFB
+include $(MY_MODULE_PATH)/Android.mk
+
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/VFS/vfspluginCUEBIN
 include $(MY_MODULE_PATH)/Android.mk
 
+MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../tests/vfspluginCFB_TestApp
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/VFS/vfspluginGIT
 include $(MY_MODULE_PATH)/Android.mk
 
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/VFS/vfspluginGUPPACK
 include $(MY_MODULE_PATH)/Android.mk
 
+MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/VFS/vfspluginCUEBIN
+include $(MY_MODULE_PATH)/Android.mk
+
+MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/OGRENEXT/OgreNextPlugin_GucefVFS
+include $(MY_MODULE_PATH)/Android.mk
+
+MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/VFS/vfspluginGIT
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/VFS/vfspluginISO9660
 include $(MY_MODULE_PATH)/Android.mk
 
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/VFS/vfspluginITV
-include $(MY_MODULE_PATH)/Android.mk
-
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/VFS/vfspluginLIBARCHIVE
-include $(MY_MODULE_PATH)/Android.mk
-
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/VFS/vfspluginUNITYPACKAGE
 include $(MY_MODULE_PATH)/Android.mk
 
@@ -636,6 +650,9 @@ include $(MY_MODULE_PATH)/Android.mk
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../platform/gucefWEB
 include $(MY_MODULE_PATH)/Android.mk
 
+MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../platform/gucefSFX
+include $(MY_MODULE_PATH)/Android.mk
+
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../tools/itvExporter
 include $(MY_MODULE_PATH)/Android.mk
 
@@ -651,12 +668,12 @@ include $(MY_MODULE_PATH)/Android.mk
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../tests/vfspluginGUPPACK_TestApp
 include $(MY_MODULE_PATH)/Android.mk
 
+MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../tests/tablecodecpluginXLSX_TestApp
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../tools/AncestryDotComBackupLib
 include $(MY_MODULE_PATH)/Android.mk
 
+MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/INPUT/inputdriverANDROID
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/AUDIO/audiodriverAAUDIO
-include $(MY_MODULE_PATH)/Android.mk
-
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../tools/AssetConverterLib
 include $(MY_MODULE_PATH)/Android.mk
 
@@ -688,11 +705,7 @@ MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../tools/PackageUpgrader
 include $(MY_MODULE_PATH)/Android.mk
 
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../tools/UdpTransformer
-include $(MY_MODULE_PATH)/Android.mk
-
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../tools/UdpViaTcp
-include $(MY_MODULE_PATH)/Android.mk
-
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/ANIMATION/animpluginOGRE
 include $(MY_MODULE_PATH)/Android.mk
 
@@ -703,17 +716,11 @@ MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/DEVICECONTROL/devicec
 include $(MY_MODULE_PATH)/Android.mk
 
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/DEVICECONTROL/devicecontrolpluginRUSSOUND
-include $(MY_MODULE_PATH)/Android.mk
-
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/DEVICECONTROL/devicecontrolpluginWIIM
 include $(MY_MODULE_PATH)/Android.mk
 
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../platform/gucefAGENTIC
-include $(MY_MODULE_PATH)/Android.mk
-
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../tests/gucefANIMATION_TestApp
-include $(MY_MODULE_PATH)/Android.mk
-
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../platform/gucefAUTH
 include $(MY_MODULE_PATH)/Android.mk
 
@@ -726,12 +733,21 @@ include $(MY_MODULE_PATH)/Android.mk
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../tests/gucefLIGHTBAKE_TestApp
 include $(MY_MODULE_PATH)/Android.mk
 
+MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/OGRENEXT/OgreNextCodec_GucefIMAGE
+include $(MY_MODULE_PATH)/Android.mk
+
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../tools/gucefMcpCi
 include $(MY_MODULE_PATH)/Android.mk
 
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../tests/gucefMcpCi_TestApp
 include $(MY_MODULE_PATH)/Android.mk
 
+MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/AUDIO/audiodriverAAUDIO
+include $(MY_MODULE_PATH)/Android.mk
+
+include $(MY_MODULE_PATH)/Android.mk
+
+MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/AUDIO/audiovoicecodecOPUS
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../tools/gucefMcpDevices
 include $(MY_MODULE_PATH)/Android.mk
 
@@ -768,6 +784,9 @@ include $(MY_MODULE_PATH)/Android.mk
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../tools/gupProjectGeneratorSvc
 include $(MY_MODULE_PATH)/Android.mk
 
+MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../tests/gucefSFX_TestApp
+include $(MY_MODULE_PATH)/Android.mk
+
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/WEB/httpclientpluginCURL
 include $(MY_MODULE_PATH)/Android.mk
 
@@ -786,6 +805,12 @@ include $(MY_MODULE_PATH)/Android.mk
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../tools/udp2redis
 include $(MY_MODULE_PATH)/Android.mk
 
+MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/SHARED/pluginglueOGRE
+include $(MY_MODULE_PATH)/Android.mk
+
+include $(MY_MODULE_PATH)/Android.mk
+
+MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/SHARED/pluginglueOGRENEXT
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../tools/udp2rediscluster
 include $(MY_MODULE_PATH)/Android.mk
 
@@ -813,12 +838,24 @@ include $(MY_MODULE_PATH)/Android.mk
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/ASSETS/assetpluginASSIMP
 include $(MY_MODULE_PATH)/Android.mk
 
+MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/OGRE/OgreCodec_GucefIMAGE
+include $(MY_MODULE_PATH)/Android.mk
+
+MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/OGRE/OgrePlugin_GucefVFS
+include $(MY_MODULE_PATH)/Android.mk
+
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/ASSETS/assetpluginBLEND
 include $(MY_MODULE_PATH)/Android.mk
 
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/ASSETS/assetpluginFBX
 include $(MY_MODULE_PATH)/Android.mk
 
+MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/ANIMATION/animpluginOGRE
+include $(MY_MODULE_PATH)/Android.mk
+
+include $(MY_MODULE_PATH)/Android.mk
+
+MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/ANIMATION/animpluginOGRENEXT
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/ASSETS/assetpluginGLTF
 include $(MY_MODULE_PATH)/Android.mk
 
@@ -982,8 +1019,6 @@ MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../apps/gucefLOBBYSERVER
 include $(MY_MODULE_PATH)/Android.mk
 
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../tests/gucefMULTIPLAY_TestApp
-include $(MY_MODULE_PATH)/Android.mk
-
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../tests/gucefPATCHER_TestApp
 include $(MY_MODULE_PATH)/Android.mk
 
@@ -996,6 +1031,9 @@ include $(MY_MODULE_PATH)/Android.mk
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/GUI/guidriverCEGUIOpenGL
 include $(MY_MODULE_PATH)/Android.mk
 
+include $(MY_MODULE_PATH)/Android.mk
+
+MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../tests/gucefANDROIDGLUE_SmokeApp
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/GUI/guidriverImGuiOgre
 include $(MY_MODULE_PATH)/Android.mk
 
@@ -1027,8 +1065,6 @@ MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/VFS/vfspluginPATCHER
 include $(MY_MODULE_PATH)/Android.mk
 
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../tools/ArchiveDiff
-include $(MY_MODULE_PATH)/Android.mk
-
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../tools/AssetStoreConverterHook
 include $(MY_MODULE_PATH)/Android.mk
 
@@ -1047,6 +1083,9 @@ include $(MY_MODULE_PATH)/Android.mk
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../dependencies/aws-cpp-sdk-s3
 include $(MY_MODULE_PATH)/Android.mk
 
+MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/GUI/guidriverAndroidGLES
+include $(MY_MODULE_PATH)/Android.mk
+
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../dependencies/aws-cpp-sdk-secretsmanager
 include $(MY_MODULE_PATH)/Android.mk
 
@@ -1062,6 +1101,9 @@ include $(MY_MODULE_PATH)/Android.mk
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../tests/gucefAUTH_PluginsTestApp
 include $(MY_MODULE_PATH)/Android.mk
 
+include $(MY_MODULE_PATH)/Android.mk
+
+MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/GUI/guidriverOgreNext
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../tests/gucefGUI_TestApp
 include $(MY_MODULE_PATH)/Android.mk
 
@@ -1111,14 +1153,15 @@ MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../tests/gucefPRODMAN_TestApp
 include $(MY_MODULE_PATH)/Android.mk
 
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/PUBSUB/pubsubpluginAWSSNS
-include $(MY_MODULE_PATH)/Android.mk
-
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/PUBSUB/pubsubpluginAWSSQS
 include $(MY_MODULE_PATH)/Android.mk
 
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../plugins/VFS/vfspluginAWSS3
 include $(MY_MODULE_PATH)/Android.mk
 
+include $(MY_MODULE_PATH)/Android.mk
+
+MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../tests/gucefAUTHGUI_TestApp
 MY_MODULE_PATH := $(PROJECT_ROOT_PATH)/../../../../tests/gucefGAMEGUI_TestApp
 include $(MY_MODULE_PATH)/Android.mk
 

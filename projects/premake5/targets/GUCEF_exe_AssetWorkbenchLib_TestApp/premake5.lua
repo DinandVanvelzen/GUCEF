@@ -21,10 +21,6 @@ workspace( "GUCEF_exe_AssetWorkbenchLib_TestApp" )
   --
 
 filter "LINUX32"
-  include( "dependencies/Ogre/Components/Paging" )
-  include( "dependencies/Ogre/Components/RTShaderSystem" )
-  include( "dependencies/Ogre/Components/Terrain" )
-  include( "dependencies/Ogre/OgreMain" )
   include( "dependencies/freetype" )
   include( "dependencies/json-builder" )
   include( "dependencies/json-parser" )
@@ -61,7 +57,6 @@ filter "LINUX32"
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/CORE/tablecodecpluginPARQUET" )
   include( "plugins/GUI/fontpluginFREETYPE" )
-  include( "plugins/SHARED/pluginglueOGRE" )
   include( "plugins/VFS/vfspluginDRN" )
   include( "plugins/VFS/vfspluginISO9660" )
   include( "plugins/VFS/vfspluginLIBARCHIVE" )
@@ -73,10 +68,6 @@ filter "LINUX32"
   include( "tools/AssetWorkbenchLib" )
 
 filter "LINUX64"
-  include( "dependencies/Ogre/Components/Paging" )
-  include( "dependencies/Ogre/Components/RTShaderSystem" )
-  include( "dependencies/Ogre/Components/Terrain" )
-  include( "dependencies/Ogre/OgreMain" )
   include( "dependencies/freetype" )
   include( "dependencies/json-builder" )
   include( "dependencies/json-parser" )
@@ -113,7 +104,6 @@ filter "LINUX64"
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/CORE/tablecodecpluginPARQUET" )
   include( "plugins/GUI/fontpluginFREETYPE" )
-  include( "plugins/SHARED/pluginglueOGRE" )
   include( "plugins/VFS/vfspluginDRN" )
   include( "plugins/VFS/vfspluginISO9660" )
   include( "plugins/VFS/vfspluginLIBARCHIVE" )
@@ -125,10 +115,6 @@ filter "LINUX64"
   include( "tools/AssetWorkbenchLib" )
 
 filter "WIN32"
-  include( "dependencies/Ogre/Components/Paging" )
-  include( "dependencies/Ogre/Components/RTShaderSystem" )
-  include( "dependencies/Ogre/Components/Terrain" )
-  include( "dependencies/Ogre/OgreMain" )
   include( "dependencies/freetype" )
   include( "dependencies/json-builder" )
   include( "dependencies/json-parser" )
@@ -165,7 +151,6 @@ filter "WIN32"
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/CORE/tablecodecpluginPARQUET" )
   include( "plugins/GUI/fontpluginFREETYPE" )
-  include( "plugins/SHARED/pluginglueOGRE" )
   include( "plugins/VFS/vfspluginDRN" )
   include( "plugins/VFS/vfspluginISO9660" )
   include( "plugins/VFS/vfspluginLIBARCHIVE" )
@@ -177,10 +162,6 @@ filter "WIN32"
   include( "tools/AssetWorkbenchLib" )
 
 filter "WIN64"
-  include( "dependencies/Ogre/Components/Paging" )
-  include( "dependencies/Ogre/Components/RTShaderSystem" )
-  include( "dependencies/Ogre/Components/Terrain" )
-  include( "dependencies/Ogre/OgreMain" )
   include( "dependencies/freetype" )
   include( "dependencies/json-builder" )
   include( "dependencies/json-parser" )
@@ -217,7 +198,6 @@ filter "WIN64"
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/CORE/tablecodecpluginPARQUET" )
   include( "plugins/GUI/fontpluginFREETYPE" )
-  include( "plugins/SHARED/pluginglueOGRE" )
   include( "plugins/VFS/vfspluginDRN" )
   include( "plugins/VFS/vfspluginISO9660" )
   include( "plugins/VFS/vfspluginLIBARCHIVE" )

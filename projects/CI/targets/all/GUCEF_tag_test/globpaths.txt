@@ -66,6 +66,7 @@ tests/gucefMcpWeb_TestApp/*
 tests/gucefPATCHER_TestApp/*
 tests/gucefPRODMAN_TestApp/*
 tests/gucefPUBSUB_TestApp/*
+tests/gucefSFX_TestApp/*
 tests/gucefSPEECH_TestApp/*
 tests/gucefVECTORGFX_TestApp/*
 tests/gucefVFS_TestApp/*

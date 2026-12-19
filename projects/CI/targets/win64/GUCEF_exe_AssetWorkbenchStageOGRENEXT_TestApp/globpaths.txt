@@ -12,11 +12,6 @@ dependencies/OgreNext/RenderSystems/GL3Plus/*
 dependencies/OgreNext/RenderSystems/NULL/*
 dependencies/OgreNext/RenderSystems/Vulkan/*
 dependencies/OgreNext/include/*
-dependencies/Ogre/Components/Paging/*
-dependencies/Ogre/Components/RTShaderSystem/*
-dependencies/Ogre/Components/Terrain/*
-dependencies/Ogre/OgreMain/*
-dependencies/Ogre/include/*
 dependencies/Vulkan-Headers/include/*
 dependencies/freetype/*
 dependencies/glslang/*
@@ -42,6 +37,7 @@ platform/gucefINPUT/*
 platform/gucefMATERIAL/*
 platform/gucefMATH/*
 platform/gucefMT/*
+platform/gucefSFX/*
 platform/gucefVECTORGFX/*
 platform/gucefVFS/*
 platform/gucefVIDEO/*
@@ -58,9 +54,9 @@ plugins/GUI/guidriverOgreNext/*
 plugins/IMAGE/imgpluginFreeImage/*
 plugins/OGRENEXT/OgreNextCodec_GucefIMAGE/*
 plugins/OGRENEXT/OgreNextPlugin_GucefVFS/*
-plugins/SHARED/pluginglueOGRE/*
 plugins/SHARED/pluginglueOGRECOMMON/*
 plugins/SHARED/pluginglueOGRENEXT/*
+plugins/SHARED/pluginglueOGRE/include//*
 tests/AssetWorkbenchStageOGRENEXT_TestApp/*
 tools/AssetConverterLib/*
 tools/AssetStoreConverterHook/*

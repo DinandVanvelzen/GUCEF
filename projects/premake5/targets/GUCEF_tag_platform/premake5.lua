@@ -54,6 +54,7 @@ filter "ALL"
   include( "platform/gucefPRODMAN" )
   include( "platform/gucefPRODMANGUI" )
   include( "platform/gucefPUBSUB" )
+  include( "platform/gucefSFX" )
   include( "platform/gucefSMDRN" )
   include( "platform/gucefSPEECH" )
   include( "platform/gucefVECTORGFX" )

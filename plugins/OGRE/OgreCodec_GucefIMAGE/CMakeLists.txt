@@ -77,6 +77,7 @@ GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/in
 GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
 GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
 GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
 GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
 GUCEF_dependency_include_directories( pluginglueOGRE ../../SHARED/pluginglueOGRE/include )
 GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON/include )

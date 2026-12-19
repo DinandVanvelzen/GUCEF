@@ -44,5 +44,4 @@ plugins/OGRENEXT/OgreNextPlugin_GucefVFS/*
 plugins/SHARED/pluginglueOGRECOMMON/*
 plugins/SHARED/pluginglueOGRENEXT/*
 plugins/SHARED/pluginglueOGRE/include//*
-plugins/SHARED/pluginglueOGRE/src//*
 tests/guidriverRmlUIOgreNext_TestApp/*

@@ -1,9 +1,5 @@
 common/include/*
 common/test/include/*
-dependencies/Ogre/Components/Paging/*
-dependencies/Ogre/Components/RTShaderSystem/*
-dependencies/Ogre/Components/Terrain/*
-dependencies/Ogre/OgreMain/*
 dependencies/Ogre/include/*
 dependencies/freetype/*
 dependencies/json-builder/*
@@ -41,7 +37,6 @@ plugins/CORE/codecspluginZLIB/*
 plugins/CORE/dstorepluginJSONPARSER/*
 plugins/CORE/tablecodecpluginPARQUET/*
 plugins/GUI/fontpluginFREETYPE/*
-plugins/SHARED/pluginglueOGRE/*
 plugins/SHARED/pluginglueOGRECOMMON/*
 plugins/VFS/vfspluginDRN/*
 plugins/VFS/vfspluginISO9660/*

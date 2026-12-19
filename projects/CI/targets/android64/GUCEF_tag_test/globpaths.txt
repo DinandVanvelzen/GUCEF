@@ -44,6 +44,7 @@ platform/gucefMATH/include/*
 platform/gucefMATH/src/*
 platform/gucefMT/include/*
 platform/gucefMULTIPLAY/include/*
+platform/gucefSFX/include/*
 platform/gucefVECTORGFX/include/*
 platform/gucefVECTORGFX/src/*
 platform/gucefVFS/include/*

@@ -5,6 +5,7 @@ dependencies/OgreNext/Components/Hlms/Common/src//*
 dependencies/OgreNext/Components/Hlms/Pbs/*
 dependencies/OgreNext/Components/Hlms/Unlit/*
 dependencies/OgreNext/Components/PlanarReflections/*
+dependencies/OgreNext/Components/SceneFormat/*
 dependencies/OgreNext/OgreMain/*
 dependencies/OgreNext/PlugIns/ParticleFX/*
 dependencies/OgreNext/RenderSystems/GL3Plus/*
@@ -65,11 +66,13 @@ platform/gucefINPUT/*
 platform/gucefMATERIAL/*
 platform/gucefMATH/*
 platform/gucefMT/*
+platform/gucefSFX/*
 platform/gucefVECTORGFX/*
 platform/gucefVFS/*
 platform/gucefVIDEO/*
 platform/gucefWEB/*
 plugins/ANIMATION/animpluginOGRE/*
+plugins/ANIMATION/animpluginOGRENEXT/*
 plugins/ASSETS/assetcookerOGRE/*
 plugins/ASSETS/assetpluginABC/*
 plugins/ASSETS/assetpluginASSIMP/*
@@ -95,7 +98,9 @@ plugins/CORE/tablecodecpluginPARQUET/*
 plugins/GUI/fontpluginFREETYPE/*
 plugins/GUI/guidriverImGui/*
 plugins/GUI/guidriverImGuiOgre/*
+plugins/GUI/guidriverImGuiOgreNext/*
 plugins/GUI/guidriverOgre/*
+plugins/GUI/guidriverOgreNext/*
 plugins/GUI/guidriverWin32/*
 plugins/IMAGE/imgpluginFreeImage/*
 plugins/INPUT/inputdriverMSWINMSG/*

@@ -53,6 +53,7 @@ platform/gucefPATCHER/*
 platform/gucefPRODMAN/*
 platform/gucefPRODMANGUI/*
 platform/gucefPUBSUB/*
+platform/gucefSFX/*
 platform/gucefSPEECH/*
 platform/gucefVECTORGFX/*
 platform/gucefVFS/*
