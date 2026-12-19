@@ -310,6 +310,27 @@ ApplyRigFacts( const CAssetScene& scene, const ANIMATION::CSkeletonDefinitionBui
                 report->AddApproximation( SkeletonSource, subject, "the retarget source \"" + source->GetName() + "\" is not applied: the skeleton refuses it" );
         }
     }
+
+    // the bones each level of detail does not evaluate: an array per level of bone names
+    const CORE::CDataNode* removal = scene.rig.FindChild( "lodBoneRemoval" );
+    if ( GUCEF_NULL != removal )
+    {
+        UInt32 lod = 0;
+        for ( const CORE::CDataNode* level = removal->GetFirstChild(); GUCEF_NULL != level; level = level->GetNext(), ++lod )
+        {
+            ANIMATION::CSkeletonDefinition::TUInt32Vector bones;
+            for ( const CORE::CDataNode* entry = level->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
+            {
+                TBoneByNode::const_iterator bone = boneOfNode.find( entry->GetValue().AsString() );
+                if ( bone != boneOfNode.end() )
+                    bones.push_back( (*bone).second );
+                else if ( GUCEF_NULL != report )
+                    report->AddApproximation( SkeletonSource, subject, "the bone \"" + entry->GetValue().AsString() + "\" removed at level of detail " + CORE::UInt32ToString( lod ) + " is not applied: the bone is not known" );
+            }
+            if ( !bones.empty() && !skeleton.SetLodRemovedBones( lod, bones ) && GUCEF_NULL != report )
+                report->AddApproximation( SkeletonSource, subject, "the removed bones of level of detail " + CORE::UInt32ToString( lod ) + " are not applied: the skeleton refuses them" );
+        }
+    }
 }
 
 }

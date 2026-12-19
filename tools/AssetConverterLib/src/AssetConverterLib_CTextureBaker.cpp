@@ -23,6 +23,7 @@
 //-------------------------------------------------------------------------*/
 
 #include <string.h>
+#include <math.h>
 
 #ifndef GUCEF_MT_CSCOPEMUTEX_H
 #include "gucefMT_CScopeMutex.h"
@@ -79,6 +80,11 @@
 #define GUCEF_IMAGE_CCHANNELOPERATIONS_H
 #endif /* GUCEF_IMAGE_CCHANNELOPERATIONS_H ? */
 
+#ifndef GUCEF_IMAGE_CPIXELMAPCHANNELACCESS_H
+#include "gucefIMAGE_CPixelMapChannelAccess.h"
+#define GUCEF_IMAGE_CPIXELMAPCHANNELACCESS_H
+#endif /* GUCEF_IMAGE_CPIXELMAPCHANNELACCESS_H ? */
+
 #ifndef GUCEF_IMAGE_CPNGIMAGECODEC_H
 #include "gucefIMAGE_CPngImageCodec.h"
 #define GUCEF_IMAGE_CPNGIMAGECODEC_H
@@ -124,6 +130,35 @@ namespace ASSETCONVERTER {
 namespace {
 
 const char* const LogicalChannels = "RGBA";
+
+/**
+ *  The normal scale of a tangent space normal map: x = 2r-1 and y = 2g-1 are multiplied by 'scale', z becomes
+ *  sqrt( 1 - min( 1, x*x + y*y ) ) and the vector is stored again as (v * 0.5 + 0.5). Other channels stay as they are.
+ */
+bool
+ApplyNormalScale( IMAGE::CPixelMap& map, Float32 scale )
+{GUCEF_TRACE;
+
+    if ( !IMAGE::CPixelMapChannelAccess::IsSupported( map ) || map.GetNumberOfChannelsPerPixel() < 3 )
+        return false;
+    const TBuildinDataType dataType = map.GetPixelComponentDataType();
+    const UInt32 valueSize = IMAGE::CPixelMap::GetPixelChannelSize( dataType );
+    const UInt32 channelCount = map.GetNumberOfChannelsPerPixel();
+    const UInt32 pixelCount = map.GetPixelCount();
+    UInt8* data = static_cast< UInt8* >( map.GetDataPtr() );
+    for ( UInt32 i=0; i<pixelCount; ++i )
+    {
+        UInt8* texel = data + (size_t) i * channelCount * valueSize;
+        Float32 x = ( IMAGE::CPixelMapChannelAccess::ReadValue( texel, dataType ) * 2.0f - 1.0f ) * scale;
+        Float32 y = ( IMAGE::CPixelMapChannelAccess::ReadValue( texel + valueSize, dataType ) * 2.0f - 1.0f ) * scale;
+        const Float32 lengthSquared = x * x + y * y;
+        const Float32 z = (Float32) sqrt( 1.0f - ( lengthSquared > 1.0f ? 1.0f : lengthSquared ) );
+        IMAGE::CPixelMapChannelAccess::WriteValue( x * 0.5f + 0.5f, dataType, texel );
+        IMAGE::CPixelMapChannelAccess::WriteValue( y * 0.5f + 0.5f, dataType, texel + valueSize );
+        IMAGE::CPixelMapChannelAccess::WriteValue( z * 0.5f + 0.5f, dataType, texel + 2 * valueSize );
+    }
+    return true;
+}
 
 }
 
@@ -423,6 +458,9 @@ CTextureBaker::ApplyOperations( const CAssetTexture& texture, const TPixelMapVec
                     current = packed;
                 break;
             }
+            case TEXTUREOPERATION_NORMALSCALE:
+                ok = ApplyNormalScale( *current, op.scale );
+                break;
             case TEXTUREOPERATION_COLOURSPACETAG:
             default:
                 break;

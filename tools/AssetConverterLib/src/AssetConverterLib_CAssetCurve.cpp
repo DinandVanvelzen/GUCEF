@@ -34,10 +34,10 @@
 #define ASSETCONVERTERLIB_CASSETVALUECODEC_H
 #endif /* ASSETCONVERTERLIB_CASSETVALUECODEC_H ? */
 
-#ifndef ASSETCONVERTERLIB_CMATERIALGRAPHINTRINSICS_H
-#include "AssetConverterLib_CMaterialGraphIntrinsics.h"
-#define ASSETCONVERTERLIB_CMATERIALGRAPHINTRINSICS_H
-#endif /* ASSETCONVERTERLIB_CMATERIALGRAPHINTRINSICS_H ? */
+#ifndef GUCEF_MATERIAL_CMATERIALGRAPHINTRINSICS_H
+#include "gucefMATERIAL_CMaterialGraphIntrinsics.h"
+#define GUCEF_MATERIAL_CMATERIALGRAPHINTRINSICS_H
+#endif /* GUCEF_MATERIAL_CMATERIALGRAPHINTRINSICS_H ? */
 
 #include "AssetConverterLib_CAssetCurve.h"
 
@@ -307,7 +307,7 @@ CAssetCurve::EvaluateColour( Float32 t, Float32 rgba[ 4 ] ) const
     if ( !adjust.IsDefault() )
     {
         Float32 hsv[ 3 ];
-        CMaterialGraphIntrinsics::ConvertColourSpace( rgba, CMaterialGraphIntrinsics::SPACE_RGB, CMaterialGraphIntrinsics::SPACE_HSV, hsv );
+        MATERIAL::CMaterialGraphIntrinsics::ConvertColourSpace( rgba, MATERIAL::CMaterialGraphIntrinsics::SPACE_RGB, MATERIAL::CMaterialGraphIntrinsics::SPACE_HSV, hsv );
         Float32 h = hsv[ 0 ] + adjust.hue / 360.0f;
         h -= floorf( h );
         Float32 s = hsv[ 1 ] * adjust.saturation;
@@ -317,7 +317,7 @@ CAssetCurve::EvaluateColour( Float32 t, Float32 rgba[ 4 ] ) const
         if ( !adjust.brightnessCurve.keys.empty() )
             v *= adjust.brightnessCurve.Evaluate( t );
         const Float32 adjusted[ 3 ] = { h, s, v };
-        CMaterialGraphIntrinsics::ConvertColourSpace( adjusted, CMaterialGraphIntrinsics::SPACE_HSV, CMaterialGraphIntrinsics::SPACE_RGB, rgba );
+        MATERIAL::CMaterialGraphIntrinsics::ConvertColourSpace( adjusted, MATERIAL::CMaterialGraphIntrinsics::SPACE_HSV, MATERIAL::CMaterialGraphIntrinsics::SPACE_RGB, rgba );
         rgba[ 3 ] = rgba[ 3 ] < adjust.minAlpha ? adjust.minAlpha : ( rgba[ 3 ] > adjust.maxAlpha ? adjust.maxAlpha : rgba[ 3 ] );
     }
 }

@@ -15,6 +15,7 @@
 
 if (LINUX32)
   set( PLATFORM_HEADER_FILES 
+    include/TestAssetCameraScene.h
     include/TestAssetCameraSequence.h
     include/TestAssetClothGroomRig.h
     include/TestAssetConverterAnimation.h
@@ -33,6 +34,7 @@ if (LINUX32)
     include/TestAssetConverterSkinWeights.h
     include/TestAssetConverterSupport.h
     include/TestAssetConverterTerrain.h
+    include/TestAssetConverterTerrainDetail.h
     include/TestAssetDataObject.h
     include/TestAssetDecal.h
     include/TestAssetEnvironment.h
@@ -41,6 +43,7 @@ if (LINUX32)
     include/TestAssetMaterialData.h
     include/TestAssetMaterialGraph.h
     include/TestAssetSceneClone.h
+    include/TestBakedLighting.h
   )
 
   set( PLATFORM_HEADER_INSTALL "LINUX32" )
@@ -48,6 +51,7 @@ if (LINUX32)
 
   set( PLATFORM_SOURCE_FILES 
     src/AssetConverterLib_TestApp.cpp
+    src/TestAssetCameraScene.cpp
     src/TestAssetCameraSequence.cpp
     src/TestAssetClothGroomRig.cpp
     src/TestAssetConverterAnimation.cpp
@@ -66,6 +70,7 @@ if (LINUX32)
     src/TestAssetConverterSkinWeights.cpp
     src/TestAssetConverterSupport.cpp
     src/TestAssetConverterTerrain.cpp
+    src/TestAssetConverterTerrainDetail.cpp
     src/TestAssetDataObject.cpp
     src/TestAssetDecal.cpp
     src/TestAssetEnvironment.cpp
@@ -74,6 +79,7 @@ if (LINUX32)
     src/TestAssetMaterialData.cpp
     src/TestAssetMaterialGraph.cpp
     src/TestAssetSceneClone.cpp
+    src/TestBakedLighting.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "LINUX32" )
@@ -81,6 +87,7 @@ if (LINUX32)
 
 elseif (LINUX64)
   set( PLATFORM_HEADER_FILES 
+    include/TestAssetCameraScene.h
     include/TestAssetCameraSequence.h
     include/TestAssetClothGroomRig.h
     include/TestAssetConverterAnimation.h
@@ -99,6 +106,7 @@ elseif (LINUX64)
     include/TestAssetConverterSkinWeights.h
     include/TestAssetConverterSupport.h
     include/TestAssetConverterTerrain.h
+    include/TestAssetConverterTerrainDetail.h
     include/TestAssetDataObject.h
     include/TestAssetDecal.h
     include/TestAssetEnvironment.h
@@ -107,6 +115,7 @@ elseif (LINUX64)
     include/TestAssetMaterialData.h
     include/TestAssetMaterialGraph.h
     include/TestAssetSceneClone.h
+    include/TestBakedLighting.h
   )
 
   set( PLATFORM_HEADER_INSTALL "LINUX64" )
@@ -114,6 +123,7 @@ elseif (LINUX64)
 
   set( PLATFORM_SOURCE_FILES 
     src/AssetConverterLib_TestApp.cpp
+    src/TestAssetCameraScene.cpp
     src/TestAssetCameraSequence.cpp
     src/TestAssetClothGroomRig.cpp
     src/TestAssetConverterAnimation.cpp
@@ -132,6 +142,7 @@ elseif (LINUX64)
     src/TestAssetConverterSkinWeights.cpp
     src/TestAssetConverterSupport.cpp
     src/TestAssetConverterTerrain.cpp
+    src/TestAssetConverterTerrainDetail.cpp
     src/TestAssetDataObject.cpp
     src/TestAssetDecal.cpp
     src/TestAssetEnvironment.cpp
@@ -140,6 +151,7 @@ elseif (LINUX64)
     src/TestAssetMaterialData.cpp
     src/TestAssetMaterialGraph.cpp
     src/TestAssetSceneClone.cpp
+    src/TestBakedLighting.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "LINUX64" )
@@ -147,6 +159,7 @@ elseif (LINUX64)
 
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
+    include/TestAssetCameraScene.h
     include/TestAssetCameraSequence.h
     include/TestAssetClothGroomRig.h
     include/TestAssetConverterAnimation.h
@@ -165,6 +178,7 @@ elseif (WIN32)
     include/TestAssetConverterSkinWeights.h
     include/TestAssetConverterSupport.h
     include/TestAssetConverterTerrain.h
+    include/TestAssetConverterTerrainDetail.h
     include/TestAssetDataObject.h
     include/TestAssetDecal.h
     include/TestAssetEnvironment.h
@@ -173,6 +187,7 @@ elseif (WIN32)
     include/TestAssetMaterialData.h
     include/TestAssetMaterialGraph.h
     include/TestAssetSceneClone.h
+    include/TestBakedLighting.h
   )
 
   set( PLATFORM_HEADER_INSTALL "WIN32" )
@@ -180,6 +195,7 @@ elseif (WIN32)
 
   set( PLATFORM_SOURCE_FILES 
     src/AssetConverterLib_TestApp.cpp
+    src/TestAssetCameraScene.cpp
     src/TestAssetCameraSequence.cpp
     src/TestAssetClothGroomRig.cpp
     src/TestAssetConverterAnimation.cpp
@@ -198,6 +214,7 @@ elseif (WIN32)
     src/TestAssetConverterSkinWeights.cpp
     src/TestAssetConverterSupport.cpp
     src/TestAssetConverterTerrain.cpp
+    src/TestAssetConverterTerrainDetail.cpp
     src/TestAssetDataObject.cpp
     src/TestAssetDecal.cpp
     src/TestAssetEnvironment.cpp
@@ -206,6 +223,7 @@ elseif (WIN32)
     src/TestAssetMaterialData.cpp
     src/TestAssetMaterialGraph.cpp
     src/TestAssetSceneClone.cpp
+    src/TestBakedLighting.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "WIN32" )
@@ -213,6 +231,7 @@ elseif (WIN32)
 
 elseif (WIN64)
   set( PLATFORM_HEADER_FILES 
+    include/TestAssetCameraScene.h
     include/TestAssetCameraSequence.h
     include/TestAssetClothGroomRig.h
     include/TestAssetConverterAnimation.h
@@ -231,6 +250,7 @@ elseif (WIN64)
     include/TestAssetConverterSkinWeights.h
     include/TestAssetConverterSupport.h
     include/TestAssetConverterTerrain.h
+    include/TestAssetConverterTerrainDetail.h
     include/TestAssetDataObject.h
     include/TestAssetDecal.h
     include/TestAssetEnvironment.h
@@ -239,6 +259,7 @@ elseif (WIN64)
     include/TestAssetMaterialData.h
     include/TestAssetMaterialGraph.h
     include/TestAssetSceneClone.h
+    include/TestBakedLighting.h
   )
 
   set( PLATFORM_HEADER_INSTALL "WIN64" )
@@ -246,6 +267,7 @@ elseif (WIN64)
 
   set( PLATFORM_SOURCE_FILES 
     src/AssetConverterLib_TestApp.cpp
+    src/TestAssetCameraScene.cpp
     src/TestAssetCameraSequence.cpp
     src/TestAssetClothGroomRig.cpp
     src/TestAssetConverterAnimation.cpp
@@ -264,6 +286,7 @@ elseif (WIN64)
     src/TestAssetConverterSkinWeights.cpp
     src/TestAssetConverterSupport.cpp
     src/TestAssetConverterTerrain.cpp
+    src/TestAssetConverterTerrainDetail.cpp
     src/TestAssetDataObject.cpp
     src/TestAssetDecal.cpp
     src/TestAssetEnvironment.cpp
@@ -272,6 +295,7 @@ elseif (WIN64)
     src/TestAssetMaterialData.cpp
     src/TestAssetMaterialGraph.cpp
     src/TestAssetSceneClone.cpp
+    src/TestBakedLighting.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "WIN64" )
@@ -303,26 +327,26 @@ elseif( WIN64 )
 endif()
 
 if ( LINUX32 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefVFS )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefVFS )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETCONVERTERLIB_TESTAPP_BUILD_MODULE;GUCEF_MATH_NO_COORDINATESYSTEM_VALIDITY_ASSERT;MODULE_NAME=AssetConverterLib_TestApp" )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefVFS )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefVFS )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETCONVERTERLIB_TESTAPP_BUILD_MODULE;GUCEF_MATH_NO_COORDINATESYSTEM_VALIDITY_ASSERT;MODULE_NAME=AssetConverterLib_TestApp" )
 endif( LINUX64 )
 
 if ( WIN32 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefVFS )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefVFS )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETCONVERTERLIB_TESTAPP_BUILD_MODULE;GUCEF_MATH_NO_COORDINATESYSTEM_VALIDITY_ASSERT;MODULE_NAME=AssetConverterLib_TestApp" )
 endif( WIN32 )
 
 if ( WIN64 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefVFS )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefVFS )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETCONVERTERLIB_TESTAPP_BUILD_MODULE;GUCEF_MATH_NO_COORDINATESYSTEM_VALIDITY_ASSERT;MODULE_NAME=AssetConverterLib_TestApp" )
 endif( WIN64 )
 
@@ -334,6 +358,7 @@ if ( LINUX32 )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
@@ -349,6 +374,7 @@ if ( LINUX64 )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
@@ -364,6 +390,7 @@ if ( WIN32 )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
@@ -379,6 +406,7 @@ if ( WIN64 )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )

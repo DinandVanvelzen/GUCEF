@@ -30,6 +30,21 @@
 #define ASSETCONVERTERLIB_CASSETANIMATIONCHANNEL_H
 #endif /* ASSETCONVERTERLIB_CASSETANIMATIONCHANNEL_H ? */
 
+#ifndef ASSETCONVERTERLIB_CASSETANIMATIONEVENT_H
+#include "AssetConverterLib_CAssetAnimationEvent.h"
+#define ASSETCONVERTERLIB_CASSETANIMATIONEVENT_H
+#endif /* ASSETCONVERTERLIB_CASSETANIMATIONEVENT_H ? */
+
+#ifndef ASSETCONVERTERLIB_CASSETSYNCMARKER_H
+#include "AssetConverterLib_CAssetSyncMarker.h"
+#define ASSETCONVERTERLIB_CASSETSYNCMARKER_H
+#endif /* ASSETCONVERTERLIB_CASSETSYNCMARKER_H ? */
+
+#ifndef GUCEF_CORE_CDATANODE_H
+#include "CDataNode.h"
+#define GUCEF_CORE_CDATANODE_H
+#endif /* GUCEF_CORE_CDATANODE_H ? */
+
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -49,13 +64,16 @@ namespace ASSETCONVERTER {
 /**
  *  An animation clip: its channels, whether they were sampled at the frame rate (the tangents of the source could not
  *  be kept) or are the keys of the source, the frame range and rate of the source, the loop flag and the name of the
- *  take of the source it came from (FBX takes, Unity clip splits).
+ *  take of the source it came from (FBX takes, Unity clip splits). The events (notifies, animation events), the sync
+ *  markers and the extras (facts of the source that have no member of their own, such as a play rate) travel with the
+ *  clip: the exporters copy them into the ANIMATION::CAnimationClip.
  */
 class ASSETCONVERTERLIB_PUBLIC_CPP CAssetAnimation
 {
     public:
 
     typedef GUCEF::vector< CAssetAnimationChannel > TChannelVector;
+    typedef CAssetAnimationEvent SEvent;
 
     CORE::CString name;
     TChannelVector channels;
@@ -65,6 +83,9 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetAnimation
     Float32 frameRate;
     bool loop;
     CORE::CString sourceTake;
+    GUCEF::vector< CAssetAnimationEvent > events;
+    GUCEF::vector< CAssetSyncMarker > syncMarkers;
+    CORE::CDataNode extras;
 
     CAssetAnimation( void );
 

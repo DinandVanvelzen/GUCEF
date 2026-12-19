@@ -47,6 +47,7 @@ CAssetCollider::CAssetCollider( void )
     , transform()
     , trigger( false )
     , meshIndex( -1 )
+    , physicalMaterial( -1 )
 {GUCEF_TRACE;
 
     halfExtents[ 0 ] = halfExtents[ 1 ] = halfExtents[ 2 ] = 0.5f;
@@ -103,6 +104,8 @@ CAssetCollider::Serialize( CORE::CDataNode& node ) const
     values.push_back( CORE::CVariant( transform.rotation.w ) );
     node.SetValuesOfChildByName( "rotation", values );
     node.SetAttribute( "trigger", trigger );
+    if ( physicalMaterial >= 0 )
+        node.SetAttribute( "physicalMaterial", physicalMaterial );
     return true;
 }
 

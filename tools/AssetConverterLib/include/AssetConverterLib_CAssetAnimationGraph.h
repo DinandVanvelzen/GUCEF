@@ -59,13 +59,16 @@ namespace ASSETCONVERTER {
  *  An animation graph of an asset in the form gucefANIMATION reads (.animgraph.json, see
  *  ANIMATION::CAnimationGraphDefinition), with one difference: a clip is named by a token ClipToken( i ) into 'clips'
  *  (the asset whose conversion writes the clip, and the name of its animation), because the clip paths are only known
- *  to the graph exporter. 'nodes' are the node objects of the form ("id", "kind" and the settings of the kind).
+ *  to the graph exporter. A rig program (a "program" setting of a rigProgram node) is named the same way by a token
+ *  ProgramToken( i ) into 'programs' (the asset whose conversion writes the rig document, and the name of the document).
+ *  'nodes' are the node objects of the form ("id", "kind" and the settings of the kind).
  */
 class ASSETCONVERTERLIB_PUBLIC_CPP CAssetAnimationGraph
 {
     public:
 
     static const char* const ClipTokenPrefix;           /**< "@clip:" */
+    static const char* const ProgramTokenPrefix;        /**< "@program:" */
 
     struct ASSETCONVERTERLIB_PUBLIC_CPP SParameter
     {
@@ -88,8 +91,17 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetAnimationGraph
         SClipReference( void );
     };
 
+    struct ASSETCONVERTERLIB_PUBLIC_CPP SProgramReference
+    {
+        CORE::CString assetPath;                        /**< VFS path of the asset whose conversion writes the rig program; empty: this asset */
+        CORE::CString programName;                      /**< the CAssetRigDocument::name of the program */
+
+        SProgramReference( void );
+    };
+
     typedef GUCEF::vector< SParameter > TParameterVector;
     typedef GUCEF::vector< SClipReference > TClipReferenceVector;
+    typedef GUCEF::vector< SProgramReference > TProgramReferenceVector;
     typedef GUCEF::vector< CORE::CDataNode > TNodeVector;
     typedef GUCEF::vector< CAssetAnimationGraph > TAnimationGraphVector;
 
@@ -99,6 +111,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetAnimationGraph
     TParameterVector parameters;
     TNodeVector nodes;
     TClipReferenceVector clips;
+    TProgramReferenceVector programs;
     CORE::CString::StringVector drivenByGameLogic;      /**< parameters the source computes in logic that is not converted */
     CORE::CString units;                                /**< "source:unreal", "source:unity" */
     CORE::CString exportedPath;                         /**< set by the graph exporter */
@@ -117,6 +130,12 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetAnimationGraph
     static CORE::CString ClipToken( UInt32 clipIndex );
     static bool ParseClipToken( const CORE::CString& value, UInt32& clipIndex );
 
+    /** Adds or finds (same asset path and program name) a rig program reference; returns its index */
+    UInt32 AddProgram( const CORE::CString& assetPath, const CORE::CString& programName );
+
+    static CORE::CString ProgramToken( UInt32 programIndex );
+    static bool ParseProgramToken( const CORE::CString& value, UInt32& programIndex );
+
     /** A new node object with "id" and "kind" set; NULL when the id is taken or empty. The pointer is valid until the next AddNode */
     CORE::CDataNode* AddNode( const CORE::CString& id, const CORE::CString& kind );
     CORE::CDataNode* FindNode( const CORE::CString& id );
@@ -132,7 +151,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetAnimationGraph
      */
     bool BuildDocument( const CORE::CString::StringVector& clipPaths, CORE::CDataNode& document, CORE::CString& problem ) const;
 
-    /** Facts for the sidecar: name, profile, root, file (exportedPath), units, parameters, clips [ { asset, animation } ], drivenByGameLogic, nodeCount */
+    /** As above, and every string value that is a program token replaced by programPaths[ index ] */
+    bool BuildDocument( const CORE::CString::StringVector& clipPaths, const CORE::CString::StringVector& programPaths, CORE::CDataNode& document, CORE::CString& problem ) const;
+
+    /** Facts for the sidecar: name, profile, root, file (exportedPath), units, parameters, clips [ { asset, animation } ], programs [ { asset, program } ], drivenByGameLogic, nodeCount */
     void Serialize( CORE::CDataNode& node ) const;
 };
 

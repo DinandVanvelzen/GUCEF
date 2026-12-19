@@ -54,6 +54,11 @@
 #define ASSETCONVERTERLIB_CASSETANIMATIONEXPORTER_H
 #endif /* ASSETCONVERTERLIB_CASSETANIMATIONEXPORTER_H ? */
 
+#ifndef ASSETCONVERTERLIB_CASSETRIGDOCUMENTEXPORTER_H
+#include "AssetConverterLib_CAssetRigDocumentExporter.h"
+#define ASSETCONVERTERLIB_CASSETRIGDOCUMENTEXPORTER_H
+#endif /* ASSETCONVERTERLIB_CASSETRIGDOCUMENTEXPORTER_H ? */
+
 #include "AssetConverterLib_CAssetAnimationGraphExporter.h"
 
 /*-------------------------------------------------------------------------//
@@ -200,9 +205,17 @@ CAssetAnimationGraphExporter::Export( CAssetScene& scene                    ,
         for ( size_t c=0; c<graph.clips.size(); ++c )
             clipPaths.push_back( ClipPathOf( scene, graph.clips[ c ], intermediateDir, assetPath ) );
 
+        CORE::CString::StringVector programPaths;
+        for ( size_t p=0; p<graph.programs.size(); ++p )
+        {
+            const CAssetAnimationGraph::SProgramReference& program = graph.programs[ p ];
+            programPaths.push_back( CAssetRigDocumentExporter::PredictDocumentPath( intermediateDir, program.assetPath.IsNULLOrEmpty() ? assetPath : program.assetPath,
+                                                                                    CAssetRigDocument::KindRigProgram, program.programName, CORE::CString::Empty ) );
+        }
+
         CORE::CDataNode document;
         CORE::CString problem;
-        if ( !graph.BuildDocument( clipPaths, document, problem ) )
+        if ( !graph.BuildDocument( clipPaths, programPaths, document, problem ) )
         {
             report.AddError( ExporterSource, graph.name, "the animation graph cannot be built: " + problem );
             success = false;
@@ -230,6 +243,9 @@ CAssetAnimationGraphExporter::Export( CAssetScene& scene                    ,
         for ( size_t c=0; c<clipPaths.size(); ++c )
             if ( references.end() == std::find( references.begin(), references.end(), clipPaths[ c ] ) )
                 references.push_back( clipPaths[ c ] );
+        for ( size_t p=0; p<programPaths.size(); ++p )
+            if ( references.end() == std::find( references.begin(), references.end(), programPaths[ p ] ) )
+                references.push_back( programPaths[ p ] );
         report.AddOutputFile( path, references );
         graph.exportedPath = path;
     }

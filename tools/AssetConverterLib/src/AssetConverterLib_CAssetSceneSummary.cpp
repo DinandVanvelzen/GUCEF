@@ -64,11 +64,16 @@ CAssetSceneSummary::CAssetSceneSummary( void )
     , audioEffectCount( 0 )
     , terrainCount( 0 )
     , terrainLayerCount( 0 )
+    , terrainDetailLayerCount( 0 )
+    , terrainGrassMapCount( 0 )
     , foliageTypeCount( 0 )
     , grassTypeCount( 0 )
     , instanceBatchCount( 0 )
     , instanceCount( 0 )
+    , cameraCount( 0 )
+    , sequenceCount( 0 )
     , decalCount( 0 )
+    , physicalMaterialCount( 0 )
     , subsurfaceProfileCount( 0 )
     , lightProfileCount( 0 )
     , parameterCollectionCount( 0 )
@@ -79,6 +84,11 @@ CAssetSceneSummary::CAssetSceneSummary( void )
     , groomCount( 0 )
     , groomStrandCount( 0 )
     , rigLogicCount( 0 )
+    , lightmapPageCount( 0 )
+    , lightmapBindingCount( 0 )
+    , lightProbeFieldCount( 0 )
+    , lightProbeCount( 0 )
+    , reflectionProbeCount( 0 )
     , dataObjectCount( 0 )
     , dataObjectKinds()
     , hasBounds( false )
@@ -108,13 +118,20 @@ CAssetSceneSummary::Compute( const CAssetScene& scene )
     audioEffectCount = (UInt32) scene.audioEffects.size();
     terrainCount = (UInt32) scene.terrains.size();
     for ( size_t t=0; t<scene.terrains.size(); ++t )
+    {
         terrainLayerCount += (UInt32) scene.terrains[ t ].layers.size();
+        terrainDetailLayerCount += (UInt32) scene.terrains[ t ].details.size();
+        terrainGrassMapCount += (UInt32) scene.terrains[ t ].grassMaps.size();
+    }
     foliageTypeCount = (UInt32) scene.foliageTypes.size();
     grassTypeCount = (UInt32) scene.grassTypes.size();
     instanceBatchCount = (UInt32) scene.instanceBatches.size();
     for ( size_t b=0; b<scene.instanceBatches.size(); ++b )
         instanceCount += scene.instanceBatches[ b ].GetInstanceCount();
+    cameraCount = (UInt32) scene.cameras.size();
+    sequenceCount = (UInt32) scene.sequences.size();
     decalCount = (UInt32) scene.decals.size();
+    physicalMaterialCount = (UInt32) scene.physicalMaterials.size();
     subsurfaceProfileCount = (UInt32) scene.subsurfaceProfiles.size();
     lightProfileCount = (UInt32) scene.lightProfiles.size();
     parameterCollectionCount = (UInt32) scene.parameterCollections.size();
@@ -126,6 +143,12 @@ CAssetSceneSummary::Compute( const CAssetScene& scene )
     for ( size_t g=0; g<scene.grooms.size(); ++g )
         groomStrandCount += scene.grooms[ g ].GetStrandCount();
     rigLogicCount = (UInt32) scene.rigLogics.size();
+    lightmapPageCount = (UInt32) scene.bakedLighting.pages.size();
+    lightmapBindingCount = (UInt32) scene.bakedLighting.bindings.size();
+    lightProbeFieldCount = (UInt32) scene.bakedLighting.probeFields.size();
+    for ( size_t f=0; f<scene.bakedLighting.probeFields.size(); ++f )
+        lightProbeCount += scene.bakedLighting.probeFields[ f ].GetProbeCount();
+    reflectionProbeCount = (UInt32) scene.bakedLighting.reflectionProbes.size();
     dataObjectCount = (UInt32) scene.dataObjects.size();
     for ( size_t d=0; d<scene.dataObjects.size(); ++d )
         ++dataObjectKinds[ scene.dataObjects[ d ].kind ];
@@ -182,6 +205,8 @@ CAssetSceneSummary::Compute( const CAssetScene& scene )
         clip.name = scene.animations[ a ].name;
         clip.duration = scene.animations[ a ].GetDuration();
         clip.loop = scene.animations[ a ].loop;
+        clip.eventCount = (UInt32) scene.animations[ a ].events.size();
+        clip.syncMarkerCount = (UInt32) scene.animations[ a ].syncMarkers.size();
         clips.push_back( clip );
     }
 }
@@ -215,6 +240,10 @@ CAssetSceneSummary::Serialize( CORE::CDataNode& node ) const
     {
         node.SetAttribute( "terrains", terrainCount );
         node.SetAttribute( "terrainLayers", terrainLayerCount );
+        if ( terrainDetailLayerCount > 0 )
+            node.SetAttribute( "terrainDetailLayers", terrainDetailLayerCount );
+        if ( terrainGrassMapCount > 0 )
+            node.SetAttribute( "terrainGrassMaps", terrainGrassMapCount );
     }
     if ( foliageTypeCount > 0 )
         node.SetAttribute( "foliageTypes", foliageTypeCount );
@@ -225,8 +254,14 @@ CAssetSceneSummary::Serialize( CORE::CDataNode& node ) const
         node.SetAttribute( "instanceBatches", instanceBatchCount );
         node.SetAttribute( "instances", instanceCount );
     }
+    if ( cameraCount > 0 )
+        node.SetAttribute( "cameras", cameraCount );
+    if ( sequenceCount > 0 )
+        node.SetAttribute( "sequences", sequenceCount );
     if ( decalCount > 0 )
         node.SetAttribute( "decals", decalCount );
+    if ( physicalMaterialCount > 0 )
+        node.SetAttribute( "physicalMaterials", physicalMaterialCount );
     if ( subsurfaceProfileCount > 0 )
         node.SetAttribute( "subsurfaceProfiles", subsurfaceProfileCount );
     if ( lightProfileCount > 0 )
@@ -248,6 +283,17 @@ CAssetSceneSummary::Serialize( CORE::CDataNode& node ) const
     }
     if ( rigLogicCount > 0 )
         node.SetAttribute( "rigLogics", rigLogicCount );
+    if ( lightmapPageCount > 0 )
+        node.SetAttribute( "lightmapPages", lightmapPageCount );
+    if ( lightmapBindingCount > 0 )
+        node.SetAttribute( "lightmapBindings", lightmapBindingCount );
+    if ( lightProbeFieldCount > 0 )
+    {
+        node.SetAttribute( "lightProbeFields", lightProbeFieldCount );
+        node.SetAttribute( "lightProbes", lightProbeCount );
+    }
+    if ( reflectionProbeCount > 0 )
+        node.SetAttribute( "reflectionProbes", reflectionProbeCount );
     if ( dataObjectCount > 0 )
     {
         node.SetAttribute( "dataObjects", dataObjectCount );
@@ -274,6 +320,10 @@ CAssetSceneSummary::Serialize( CORE::CDataNode& node ) const
         clip->SetAttribute( "name", clips[ i ].name );
         clip->SetAttribute( "duration", clips[ i ].duration );
         clip->SetAttribute( "loop", clips[ i ].loop );
+        if ( clips[ i ].eventCount > 0 )
+            clip->SetAttribute( "events", clips[ i ].eventCount );
+        if ( clips[ i ].syncMarkerCount > 0 )
+            clip->SetAttribute( "syncMarkers", clips[ i ].syncMarkerCount );
     }
     return true;
 }

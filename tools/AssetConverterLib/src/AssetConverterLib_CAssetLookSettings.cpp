@@ -48,6 +48,8 @@ namespace {
 
 const char* const ExposureModeNames[] = { "fixed", "autoAverage", "autoHistogram" };
 const char* const TonemapperNames[] = { "none", "unrealFilmic", "aces", "neutral", "custom" };
+const char* const WhiteBalanceModelNames[] = { "unreal", "unity" };
+const UInt32 WhiteBalanceModelCount = 2;
 const UInt32 ExposureModeCount = 3;
 const UInt32 TonemapperCount = 5;
 
@@ -86,10 +88,15 @@ CAssetLookSettings::CAssetLookSettings( void )
     , filmShoulder( 0.26f )
     , filmBlackClip( 0.0f )
     , filmWhiteClip( 0.04f )
+    , customCurveGamma( 1.0f )
+    , blueCorrection( 0.6f )
+    , expandGamut( 1.0f )
+    , whiteBalanceModel( WHITEBALANCE_UNREAL )
     , whiteTemperature( 6500.0f )
     , whiteTint( 0.0f )
     , shadowsMax( 0.09f )
     , highlightsMin( 0.5f )
+    , highlightsMax( 1.0f )
     , hueShift( 0.0f )
     , gradingLut( -1 )
     , gradingLutIntensity( 1.0f )
@@ -99,6 +106,8 @@ CAssetLookSettings::CAssetLookSettings( void )
     , bloomKernel( 0 )
     , vignetteIntensity( 0.0f )
     , vignetteSmoothness( 0.2f )
+    , indirectDiffuseIntensity( 1.0f )
+    , reflectionIntensity( 1.0f )
     , notConverted( "notConverted", GUCEF_DATATYPE_OBJECT )
 {GUCEF_TRACE;
 
@@ -116,6 +125,7 @@ CAssetLookSettings::CAssetLookSettings( void )
     colourFilter[ 0 ] = colourFilter[ 1 ] = colourFilter[ 2 ] = 1.0f;
     bloomTint[ 0 ] = bloomTint[ 1 ] = bloomTint[ 2 ] = 1.0f;
     vignetteColour[ 0 ] = vignetteColour[ 1 ] = vignetteColour[ 2 ] = 0.0f;
+    indirectDiffuseColour[ 0 ] = indirectDiffuseColour[ 1 ] = indirectDiffuseColour[ 2 ] = 1.0f;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -159,7 +169,12 @@ CAssetLookSettings::Serialize( CORE::CDataNode& node ) const
     C::WriteFloat( node, "filmShoulder", filmShoulder, d.filmShoulder );
     C::WriteFloat( node, "filmBlackClip", filmBlackClip, d.filmBlackClip );
     C::WriteFloat( node, "filmWhiteClip", filmWhiteClip, d.filmWhiteClip );
+    C::WriteFloat( node, "customCurveGamma", customCurveGamma, d.customCurveGamma );
+    C::WriteFloat( node, "blueCorrection", blueCorrection, d.blueCorrection );
+    C::WriteFloat( node, "expandGamut", expandGamut, d.expandGamut );
 
+    if ( whiteBalanceModel != d.whiteBalanceModel )
+        node.SetAttribute( "whiteBalanceModel", WhiteBalanceModelNames[ whiteBalanceModel ] );
     C::WriteFloat( node, "whiteTemperature", whiteTemperature, d.whiteTemperature );
     C::WriteFloat( node, "whiteTint", whiteTint, d.whiteTint );
     C::WriteFloats( node, "saturation", saturation, d.saturation, 4 );
@@ -172,6 +187,7 @@ CAssetLookSettings::Serialize( CORE::CDataNode& node ) const
     C::WriteFloats( node, "highlights", &highlights[ 0 ][ 0 ], &d.highlights[ 0 ][ 0 ], RANGEVALUE_COUNT * 4 );
     C::WriteFloat( node, "shadowsMax", shadowsMax, d.shadowsMax );
     C::WriteFloat( node, "highlightsMin", highlightsMin, d.highlightsMin );
+    C::WriteFloat( node, "highlightsMax", highlightsMax, d.highlightsMax );
     C::WriteFloats( node, "colourFilter", colourFilter, d.colourFilter, 3 );
     C::WriteFloat( node, "hueShift", hueShift, d.hueShift );
     C::WriteInt32( node, "gradingLut", gradingLut, d.gradingLut );
@@ -186,6 +202,10 @@ CAssetLookSettings::Serialize( CORE::CDataNode& node ) const
     C::WriteFloat( node, "vignetteIntensity", vignetteIntensity, d.vignetteIntensity );
     C::WriteFloat( node, "vignetteSmoothness", vignetteSmoothness, d.vignetteSmoothness );
     C::WriteFloats( node, "vignetteColour", vignetteColour, d.vignetteColour, 3 );
+
+    C::WriteFloats( node, "indirectDiffuseColour", indirectDiffuseColour, d.indirectDiffuseColour, 3 );
+    C::WriteFloat( node, "indirectDiffuseIntensity", indirectDiffuseIntensity, d.indirectDiffuseIntensity );
+    C::WriteFloat( node, "reflectionIntensity", reflectionIntensity, d.reflectionIntensity );
 
     if ( !C::IsEmptyNode( notConverted ) )
     {
@@ -226,7 +246,11 @@ CAssetLookSettings::Deserialize( const CORE::CDataNode& node )
     filmShoulder = C::ReadFloat( node, "filmShoulder", d.filmShoulder );
     filmBlackClip = C::ReadFloat( node, "filmBlackClip", d.filmBlackClip );
     filmWhiteClip = C::ReadFloat( node, "filmWhiteClip", d.filmWhiteClip );
+    customCurveGamma = C::ReadFloat( node, "customCurveGamma", d.customCurveGamma );
+    blueCorrection = C::ReadFloat( node, "blueCorrection", d.blueCorrection );
+    expandGamut = C::ReadFloat( node, "expandGamut", d.expandGamut );
 
+    whiteBalanceModel = (EWhiteBalanceModel) FindName( C::ReadString( node, "whiteBalanceModel", "" ), WhiteBalanceModelNames, WhiteBalanceModelCount, (UInt32) d.whiteBalanceModel );
     whiteTemperature = C::ReadFloat( node, "whiteTemperature", d.whiteTemperature );
     whiteTint = C::ReadFloat( node, "whiteTint", d.whiteTint );
     C::ReadFloats( node, "saturation", saturation, d.saturation, 4 );
@@ -239,6 +263,7 @@ CAssetLookSettings::Deserialize( const CORE::CDataNode& node )
     C::ReadFloats( node, "highlights", &highlights[ 0 ][ 0 ], &d.highlights[ 0 ][ 0 ], RANGEVALUE_COUNT * 4 );
     shadowsMax = C::ReadFloat( node, "shadowsMax", d.shadowsMax );
     highlightsMin = C::ReadFloat( node, "highlightsMin", d.highlightsMin );
+    highlightsMax = C::ReadFloat( node, "highlightsMax", d.highlightsMax );
     C::ReadFloats( node, "colourFilter", colourFilter, d.colourFilter, 3 );
     hueShift = C::ReadFloat( node, "hueShift", d.hueShift );
     gradingLut = C::ReadInt32( node, "gradingLut", d.gradingLut );
@@ -253,6 +278,10 @@ CAssetLookSettings::Deserialize( const CORE::CDataNode& node )
     vignetteIntensity = C::ReadFloat( node, "vignetteIntensity", d.vignetteIntensity );
     vignetteSmoothness = C::ReadFloat( node, "vignetteSmoothness", d.vignetteSmoothness );
     C::ReadFloats( node, "vignetteColour", vignetteColour, d.vignetteColour, 3 );
+
+    C::ReadFloats( node, "indirectDiffuseColour", indirectDiffuseColour, d.indirectDiffuseColour, 3 );
+    indirectDiffuseIntensity = C::ReadFloat( node, "indirectDiffuseIntensity", d.indirectDiffuseIntensity );
+    reflectionIntensity = C::ReadFloat( node, "reflectionIntensity", d.reflectionIntensity );
 
     const CORE::CDataNode* converted = node.FindChild( "notConverted" );
     if ( GUCEF_NULL != converted )

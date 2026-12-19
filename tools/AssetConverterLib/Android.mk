@@ -25,9 +25,11 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib.cpp \
   src/AssetConverterLib_CAssetAnimation.cpp \
   src/AssetConverterLib_CAssetAnimationChannel.cpp \
+  src/AssetConverterLib_CAssetAnimationEvent.cpp \
   src/AssetConverterLib_CAssetAnimationExporter.cpp \
   src/AssetConverterLib_CAssetAnimationGraph.cpp \
   src/AssetConverterLib_CAssetAnimationGraphExporter.cpp \
+  src/AssetConverterLib_CAssetBakedLighting.cpp \
   src/AssetConverterLib_CAssetCacheEntry.cpp \
   src/AssetConverterLib_CAssetCamera.cpp \
   src/AssetConverterLib_CAssetClipBuilder.cpp \
@@ -51,10 +53,14 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CAssetGroomGroup.cpp \
   src/AssetConverterLib_CAssetGroomLod.cpp \
   src/AssetConverterLib_CAssetHiddenFaceSet.cpp \
+  src/AssetConverterLib_CAssetHumanoidGoals.cpp \
   src/AssetConverterLib_CAssetInstanceBatch.cpp \
   src/AssetConverterLib_CAssetKindRegistry.cpp \
   src/AssetConverterLib_CAssetLight.cpp \
+  src/AssetConverterLib_CAssetLightProbeField.cpp \
   src/AssetConverterLib_CAssetLightProfile.cpp \
+  src/AssetConverterLib_CAssetLightmapBinding.cpp \
+  src/AssetConverterLib_CAssetLightmapPage.cpp \
   src/AssetConverterLib_CAssetLodGroup.cpp \
   src/AssetConverterLib_CAssetLookSettings.cpp \
   src/AssetConverterLib_CAssetLookVolume.cpp \
@@ -75,6 +81,7 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CAssetParticleCurve.cpp \
   src/AssetConverterLib_CAssetParticleGradient.cpp \
   src/AssetConverterLib_CAssetParticleSystem.cpp \
+  src/AssetConverterLib_CAssetPhysicalMaterial.cpp \
   src/AssetConverterLib_CAssetPipeline.cpp \
   src/AssetConverterLib_CAssetPipelineOptions.cpp \
   src/AssetConverterLib_CAssetPlanEntry.cpp \
@@ -84,6 +91,7 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CAssetPreset.cpp \
   src/AssetConverterLib_CAssetProvenance.cpp \
   src/AssetConverterLib_CAssetReference.cpp \
+  src/AssetConverterLib_CAssetReflectionProbe.cpp \
   src/AssetConverterLib_CAssetRigDocument.cpp \
   src/AssetConverterLib_CAssetRigDocumentExporter.cpp \
   src/AssetConverterLib_CAssetRigLogic.cpp \
@@ -95,11 +103,14 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CAssetSkin.cpp \
   src/AssetConverterLib_CAssetSky.cpp \
   src/AssetConverterLib_CAssetSocket.cpp \
+  src/AssetConverterLib_CAssetSocketExporter.cpp \
   src/AssetConverterLib_CAssetSoundEmitter.cpp \
   src/AssetConverterLib_CAssetSubMesh.cpp \
   src/AssetConverterLib_CAssetSubsurfaceProfile.cpp \
   src/AssetConverterLib_CAssetSyncMarker.cpp \
   src/AssetConverterLib_CAssetTerrain.cpp \
+  src/AssetConverterLib_CAssetTerrainDetailLayer.cpp \
+  src/AssetConverterLib_CAssetTerrainGrassMap.cpp \
   src/AssetConverterLib_CAssetTerrainLayer.cpp \
   src/AssetConverterLib_CAssetTexture.cpp \
   src/AssetConverterLib_CAssetTextureReference.cpp \
@@ -110,6 +121,7 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CBoneLimitValidator.cpp \
   src/AssetConverterLib_CBoneNameMirror.cpp \
   src/AssetConverterLib_CCanonicalJson.cpp \
+  src/AssetConverterLib_CCatmullClarkSubdivider.cpp \
   src/AssetConverterLib_CClipHarvester.cpp \
   src/AssetConverterLib_CContentHash.cpp \
   src/AssetConverterLib_CConversionReport.cpp \
@@ -124,6 +136,7 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CEnvelopeVisibilitySkinWeightMethod.cpp \
   src/AssetConverterLib_CGenerateTangentsPostProcessor.cpp \
   src/AssetConverterLib_CGeodesicSkinWeightMethod.cpp \
+  src/AssetConverterLib_CHairRootBinder.cpp \
   src/AssetConverterLib_CIAssetCooker.cpp \
   src/AssetConverterLib_CIAssetExporter.cpp \
   src/AssetConverterLib_CIAssetImporter.cpp \
@@ -139,9 +152,7 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CIntermediateLock.cpp \
   src/AssetConverterLib_CLayerPenetrationValidator.cpp \
   src/AssetConverterLib_CLicenceRecord.cpp \
-  src/AssetConverterLib_CMaterialGraphEvaluator.cpp \
   src/AssetConverterLib_CMaterialGraphExporter.cpp \
-  src/AssetConverterLib_CMaterialGraphIntrinsics.cpp \
   src/AssetConverterLib_CMaterialGraphTemplateBuilder.cpp \
   src/AssetConverterLib_CMergeIdenticalMaterialsPostProcessor.cpp \
   src/AssetConverterLib_CMissingTexturesValidator.cpp \
@@ -184,6 +195,7 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CPackRedoRequest.cpp \
   src/AssetConverterLib_CPackWorkGate.cpp \
   src/AssetConverterLib_CPluginStackEntry.cpp \
+  src/AssetConverterLib_CPolygonMeshBuilder.cpp \
   src/AssetConverterLib_CPruneEmptyNodesPostProcessor.cpp \
   src/AssetConverterLib_CReferenceGraph.cpp \
   src/AssetConverterLib_CRigEditApplier.cpp \
@@ -200,8 +212,10 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CSkinWeightTransfer.cpp \
   src/AssetConverterLib_CSourceMaterial.cpp \
   src/AssetConverterLib_CTextureBaker.cpp \
+  src/AssetConverterLib_CTextureFileResolver.cpp \
   src/AssetConverterLib_CTextureOperation.cpp \
   src/AssetConverterLib_CTextureSizeValidator.cpp \
+  src/AssetConverterLib_CTransformChannelBuilder.cpp \
   src/AssetConverterLib_CTriangleBudgetValidator.cpp \
   src/AssetConverterLib_CVfsPaths.cpp \
   src/AssetConverterLib_SSkinWeightProblem.cpp \
@@ -218,6 +232,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../platform/gucefCORE/include/c_api \
   $(MY_MODULE_PATH)/../../platform/gucefGEOMETRY/include \
   $(MY_MODULE_PATH)/../../platform/gucefIMAGE/include \
+  $(MY_MODULE_PATH)/../../platform/gucefMATERIAL/include \
   $(MY_MODULE_PATH)/../../platform/gucefMATH/include \
   $(MY_MODULE_PATH)/../../platform/gucefMATH/src \
   $(MY_MODULE_PATH)/../../platform/gucefMT/include \
@@ -232,6 +247,7 @@ LOCAL_SHARED_LIBRARIES := \
   gucefCORE \
   gucefGEOMETRY \
   gucefIMAGE \
+  gucefMATERIAL \
   gucefMATH \
   gucefMT \
   gucefVFS

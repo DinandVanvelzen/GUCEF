@@ -54,6 +54,7 @@
 #include "TestAssetConverterAnimation.h"
 #include "TestAssetConverterCubeTexture.h"
 #include "TestAssetConverterTerrain.h"
+#include "TestAssetConverterTerrainDetail.h"
 #include "TestAssetFoliage.h"
 #include "TestAssetDataObject.h"
 #include "TestAssetConverterRigDocuments.h"
@@ -61,8 +62,10 @@
 #include "TestAssetLook.h"
 #include "TestAssetDecal.h"
 #include "TestAssetCameraSequence.h"
+#include "TestAssetCameraScene.h"
 #include "TestAssetSceneClone.h"
 #include "TestAssetClothGroomRig.h"
+#include "TestBakedLighting.h"
 #include "TestAssetMaterialGraph.h"
 #include "TestAssetMaterialData.h"
 
@@ -133,6 +136,7 @@ GUCEF_OSMAIN_BEGIN
             PerformAssetConverterAnimationTests();
             PerformAssetConverterCubeTextureTests();
             PerformAssetConverterTerrainTests();
+            PerformAssetConverterTerrainDetailTests();
             PerformAssetFoliageTests();
             PerformAssetDataObjectTests();
             PerformAssetConverterRigDocumentTests();
@@ -140,8 +144,10 @@ GUCEF_OSMAIN_BEGIN
             PerformAssetLookTests();
             PerformAssetDecalTests();
             PerformAssetCameraSequenceTests();
+            PerformAssetCameraSceneTests();
             PerformAssetSceneCloneTests();
             PerformAssetClothGroomRigTests();
+            PerformAssetBakedLightingTests();
             PerformAssetMaterialGraphTests();
             PerformAssetMaterialDataTests();
             PerformAssetConverterCliTests();

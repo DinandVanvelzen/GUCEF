@@ -100,6 +100,10 @@ enum EAssetKind
     ASSETKIND_INPUT_BINDINGS ,   /**< the actions and mapping contexts of a pawn: "<name>.gupinput.<codec>", "format": "gupinput" */
     ASSETKIND_BEHAVIOR_TREE  ,   /**< a behaviour tree, a blackboard or an environment query: "<name>.gupbt.<codec>", ".gupbb.<codec>", ".gupeqs.<codec>" */
     ASSETKIND_UI_LAYOUT      ,   /**< a UI layout: "<name>.guilayout.<codec>" */
+    ASSETKIND_IK_RIG         ,   /**< an IK rig: "<name>.ikrig.<codec>", "format": "ikrig" */
+    ASSETKIND_RETARGETER     ,   /**< a retargeter between two IK rigs: "<name>.retargeter.<codec>", "format": "retargeter" */
+    ASSETKIND_RIG_PROGRAM    ,   /**< a rig program (a compiled control rig): "<name>.rigprogram.<codec>", "format": "rigprogram" */
+    ASSETKIND_PHYSICAL_MATERIAL ,   /**< a physical material: "<name>.gupphysmat.<codec>", "format": "gupphysmat" */
 
     ASSETKIND_COUNT
 };
@@ -117,6 +121,7 @@ enum ETextureOperationType
     TEXTUREOPERATION_PREMULTIPLYALPHA  ,    /**< colour times alpha */
     TEXTUREOPERATION_UNPREMULTIPLYALPHA,    /**< colour divided by alpha */
     TEXTUREOPERATION_COLOURSPACETAG    ,    /**< names the colour space of the result, changes no texel */
+    TEXTUREOPERATION_NORMALSCALE       ,    /**< scales the x and y of a tangent space normal map and rebuilds z */
 
     TEXTUREOPERATION_COUNT
 };
@@ -431,6 +436,7 @@ enum ETerrainBlendMode
     TERRAINBLEND_WEIGHT = 0,    /**< the weight is the share of the layer, the shares are normalised */
     TERRAINBLEND_ALPHA     ,   /**< the weight is the alpha of the layer over the layers below it */
     TERRAINBLEND_HEIGHT    ,   /**< the weight is biased by the height of the layer textures */
+    TERRAINBLEND_HEIGHTTRANSITION, /**< the weights are scaled by the height of the layer within a transition band */
 
     TERRAINBLEND_COUNT
 };
@@ -466,7 +472,7 @@ typedef enum EClothMapping TClothMapping;
 
 inline const char* const* GetTextureUsageNames( void ) { static const char* const names[] = { "colour", "normal", "mask", "hdr" }; return names; }
 inline const char* const* GetTextureShapeNames( void ) { static const char* const names[] = { "2d", "cube" }; return names; }
-inline const char* const* GetTextureOperationNames( void ) { static const char* const names[] = { "extractChannel", "swizzle", "invert", "scaleBias", "pack", "greenFlip", "premultiplyAlpha", "unpremultiplyAlpha", "colourSpaceTag" }; return names; }
+inline const char* const* GetTextureOperationNames( void ) { static const char* const names[] = { "extractChannel", "swizzle", "invert", "scaleBias", "pack", "greenFlip", "premultiplyAlpha", "unpremultiplyAlpha", "colourSpaceTag", "normalScale" }; return names; }
 inline const char* const* GetAlphaModeNames( void ) { static const char* const names[] = { "OPAQUE", "MASK", "BLEND" }; return names; }
 inline const char* const* GetAnimationPathNames( void ) { static const char* const names[] = { "translation", "rotation", "scale", "weights" }; return names; }
 inline const char* const* GetAnimationInterpolationNames( void ) { static const char* const names[] = { "LINEAR", "STEP", "CUBICSPLINE" }; return names; }
@@ -489,7 +495,7 @@ inline const char* const* GetParticleRenderModeNames( void ) { static const char
 inline const char* const* GetParticleAlignmentNames( void ) { static const char* const names[] = { "view", "facing", "velocity" }; return names; }
 inline const char* const* GetParticleBlendModeNames( void ) { static const char* const names[] = { "alpha", "additive", "premultiplied", "multiply", "subtract", "opaque", "softAdditive" }; return names; }
 inline const char* const* GetParticleSortModeNames( void ) { static const char* const names[] = { "none", "distance", "oldestFirst", "youngestFirst" }; return names; }
-inline const char* const* GetTerrainBlendModeNames( void ) { static const char* const names[] = { "weight", "alpha", "height" }; return names; }
+inline const char* const* GetTerrainBlendModeNames( void ) { static const char* const names[] = { "weight", "alpha", "height", "heightTransition" }; return names; }
 inline const char* const* GetClothSourceNames( void ) { static const char* const names[] = { "chaos", "unity" }; return names; }
 inline const char* const* GetClothMappingNames( void ) { static const char* const names[] = { "direct", "proxy" }; return names; }
 inline const char* const* GetParticleTriggerNames( void ) { static const char* const names[] = { "birth", "collision", "death", "trigger", "manual" }; return names; }

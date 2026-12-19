@@ -110,7 +110,13 @@ CAssetTerrain::CAssetTerrain( void )
     , heightScale( 1.0f )
     , heightBias( 0.0f )
     , holes()
+    , holesPerQuad( false )
     , layers()
+    , details()
+    , grassMaps()
+    , castShadows( true )
+    , maxPixelError( 0.0f )
+    , baseMapDistance( 0.0f )
     , extras( "extras", GUCEF_DATATYPE_OBJECT )
 {GUCEF_TRACE;
 
@@ -146,11 +152,16 @@ CAssetTerrain::ConvertSpace( const Float32 p[ 9 ], Float32 scale )
     spacing[ 1 ] *= scale;
     heightScale *= scale;
     heightBias *= scale;
+    baseMapDistance *= scale;
     for ( size_t l=0; l<layers.size(); ++l )
     {
         layers[ l ].repeatLength[ 0 ] *= scale;
         layers[ l ].repeatLength[ 1 ] *= scale;
+        layers[ l ].offset[ 0 ] *= scale;
+        layers[ l ].offset[ 1 ] *= scale;
     }
+    for ( size_t d=0; d<details.size(); ++d )
+        details[ d ].ConvertSpace( scale );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -221,6 +232,10 @@ CAssetTerrain::Serialize( CORE::CDataNode& node ) const
     node.SetAttribute( "heightBias", heightBias );
     node.SetAttribute( "spacingX", spacing[ 0 ] );
     node.SetAttribute( "spacingY", spacing[ 1 ] );
+    node.SetAttribute( "holesPerQuad", holesPerQuad );
+    node.SetAttribute( "castShadows", castShadows );
+    node.SetAttribute( "maxPixelError", maxPixelError );
+    node.SetAttribute( "baseMapDistance", baseMapDistance );
     WriteFloats( node, "columnAxis", columnAxis, 3 );
     WriteFloats( node, "rowAxis", rowAxis, 3 );
     WriteFloats( node, "upAxis", upAxis, 3 );
@@ -236,6 +251,26 @@ CAssetTerrain::Serialize( CORE::CDataNode& node ) const
         CORE::CDataNode* layerNode = layerList->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
         if ( GUCEF_NULL == layerNode || !layers[ l ].Serialize( *layerNode ) )
             return false;
+    }
+    if ( !details.empty() )
+    {
+        CORE::CDataNode* detailList = node.AddChild( "details", GUCEF_DATATYPE_ARRAY );
+        for ( size_t d=0; d<details.size(); ++d )
+        {
+            CORE::CDataNode* detailNode = detailList->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+            if ( GUCEF_NULL == detailNode || !details[ d ].Serialize( *detailNode ) )
+                return false;
+        }
+    }
+    if ( !grassMaps.empty() )
+    {
+        CORE::CDataNode* grassList = node.AddChild( "grassMaps", GUCEF_DATATYPE_ARRAY );
+        for ( size_t g=0; g<grassMaps.size(); ++g )
+        {
+            CORE::CDataNode* grassNode = grassList->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+            if ( GUCEF_NULL == grassNode || !grassMaps[ g ].Serialize( *grassNode ) )
+                return false;
+        }
     }
     CORE::CDataNode* extrasNode = node.AddChild( extras );
     if ( GUCEF_NULL == extrasNode )
@@ -259,6 +294,10 @@ CAssetTerrain::Deserialize( const CORE::CDataNode& node )
     t.heightBias = node.GetAttributeValueOrChildValueByName( "heightBias" ).AsFloat32( t.heightBias );
     t.spacing[ 0 ] = node.GetAttributeValueOrChildValueByName( "spacingX" ).AsFloat32( t.spacing[ 0 ] );
     t.spacing[ 1 ] = node.GetAttributeValueOrChildValueByName( "spacingY" ).AsFloat32( t.spacing[ 1 ] );
+    t.holesPerQuad = node.GetAttributeValueOrChildValueByName( "holesPerQuad" ).AsBool( t.holesPerQuad );
+    t.castShadows = node.GetAttributeValueOrChildValueByName( "castShadows" ).AsBool( t.castShadows );
+    t.maxPixelError = node.GetAttributeValueOrChildValueByName( "maxPixelError" ).AsFloat32( t.maxPixelError );
+    t.baseMapDistance = node.GetAttributeValueOrChildValueByName( "baseMapDistance" ).AsFloat32( t.baseMapDistance );
     if ( !ReadFloats( node, "columnAxis", t.columnAxis, 3 ) ||
          !ReadFloats( node, "rowAxis", t.rowAxis, 3 ) ||
          !ReadFloats( node, "upAxis", t.upAxis, 3 ) )
@@ -275,6 +314,28 @@ CAssetTerrain::Deserialize( const CORE::CDataNode& node )
             if ( !layer.Deserialize( *entry ) )
                 return false;
             t.layers.push_back( layer );
+        }
+    }
+    const CORE::CDataNode* detailList = node.FindChild( "details" );
+    if ( GUCEF_NULL != detailList )
+    {
+        for ( const CORE::CDataNode* entry = detailList->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
+        {
+            CAssetTerrainDetailLayer detail;
+            if ( !detail.Deserialize( *entry ) )
+                return false;
+            t.details.push_back( detail );
+        }
+    }
+    const CORE::CDataNode* grassList = node.FindChild( "grassMaps" );
+    if ( GUCEF_NULL != grassList )
+    {
+        for ( const CORE::CDataNode* entry = grassList->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
+        {
+            CAssetTerrainGrassMap grassMap;
+            if ( !grassMap.Deserialize( *entry ) )
+                return false;
+            t.grassMaps.push_back( grassMap );
         }
     }
     const CORE::CDataNode* extrasNode = node.FindChild( "extras" );

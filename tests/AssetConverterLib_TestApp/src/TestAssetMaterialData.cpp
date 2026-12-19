@@ -39,10 +39,10 @@
 #define ASSETCONVERTERLIB_CASSETMATERIALGRAPH_H
 #endif /* ASSETCONVERTERLIB_CASSETMATERIALGRAPH_H ? */
 
-#ifndef ASSETCONVERTERLIB_CMATERIALGRAPHEVALUATOR_H
-#include "AssetConverterLib_CMaterialGraphEvaluator.h"
-#define ASSETCONVERTERLIB_CMATERIALGRAPHEVALUATOR_H
-#endif /* ASSETCONVERTERLIB_CMATERIALGRAPHEVALUATOR_H ? */
+#ifndef GUCEF_MATERIAL_CMATERIALGRAPHEVALUATOR_H
+#include "gucefMATERIAL_CMaterialGraphEvaluator.h"
+#define GUCEF_MATERIAL_CMATERIALGRAPHEVALUATOR_H
+#endif /* GUCEF_MATERIAL_CMATERIALGRAPHEVALUATOR_H ? */
 
 #ifndef ASSETCONVERTERLIB_CMATERIALGRAPHTEMPLATEBUILDER_H
 #include "AssetConverterLib_CMaterialGraphTemplateBuilder.h"
@@ -78,6 +78,16 @@
 #include "AssetConverterLib_CAssetSubsurfaceProfile.h"
 #define ASSETCONVERTERLIB_CASSETSUBSURFACEPROFILE_H
 #endif /* ASSETCONVERTERLIB_CASSETSUBSURFACEPROFILE_H ? */
+
+#ifndef ASSETCONVERTERLIB_CASSETPHYSICALMATERIAL_H
+#include "AssetConverterLib_CAssetPhysicalMaterial.h"
+#define ASSETCONVERTERLIB_CASSETPHYSICALMATERIAL_H
+#endif /* ASSETCONVERTERLIB_CASSETPHYSICALMATERIAL_H ? */
+
+#ifndef ASSETCONVERTERLIB_CASSETKINDREGISTRY_H
+#include "AssetConverterLib_CAssetKindRegistry.h"
+#define ASSETCONVERTERLIB_CASSETKINDREGISTRY_H
+#endif /* ASSETCONVERTERLIB_CASSETKINDREGISTRY_H ? */
 
 #ifndef ASSETCONVERTERLIB_CDDSIMAGEWRITER_H
 #include "AssetConverterLib_CDdsImageWriter.h"
@@ -139,7 +149,7 @@ using namespace GUCEF::ASSETCONVERTER;
 namespace {
 
 /** Gives the same colour for every texture */
-class CConstantSampler : public CMaterialGraphEvaluator::CITextureSampler
+class CConstantSampler : public MATERIAL::CMaterialGraphEvaluator::CITextureSampler
 {
     public:
 
@@ -172,8 +182,8 @@ bool
 EvaluateOutput( const CAssetMaterialGraph& graph, const char* output, Float32 out[ 4 ], UInt32& width )
 {
     CConstantSampler sampler;
-    CMaterialGraphEvaluator evaluator( graph, sampler );
-    return evaluator.Evaluate( output, CMaterialGraphEvaluator::SContext(), out, width );
+    MATERIAL::CMaterialGraphEvaluator evaluator( graph, sampler );
+    return evaluator.Evaluate( output, MATERIAL::CMaterialGraphEvaluator::SContext(), out, width );
 }
 
 bool
@@ -851,6 +861,179 @@ PerformAssetMaterialDataTests( void )
         // a scene without graphs and without the setting is left alone
         CAssetScene empty;
         ASSERT_FALSE( CMaterialGraphExporter::AppliesTo( empty ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Material data: RemoveUnusedTextures keeps the textures the graph binds and remaps the textureBindings" )
+    try
+    {
+        CAssetScene scene;
+        scene.AddNode( "Root" );
+        for ( UInt32 i=0; i<5; ++i )
+        {
+            CAssetTexture texture;
+            texture.name = "T" + CORE::UInt32ToString( i );
+            scene.textures.push_back( texture );
+        }
+        scene.materials.resize( 1 );
+        scene.materials[ 0 ].baseColorTexture = CAssetTextureReference( 1 );
+        scene.SetMaterialGraph( 0, MakeGraph( "Bound", 0.5f ) );
+        CORE::CDataNode* extension = scene.materials[ 0 ].extensions.FindChild( "GUCEF_material_graph" );
+        CORE::CDataNode* list = extension->AddChild( "textureBindings", GUCEF_DATATYPE_ARRAY );
+        const char* const names[ 3 ] = { "Detail", "Mask", "Missing" };
+        const Int32 indices[ 3 ] = { 3, 1, 9 };         // 9 is no texture of the scene
+        for ( UInt32 b=0; b<3; ++b )
+        {
+            CORE::CDataNode* entry = list->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+            entry->SetAttribute( "name", names[ b ] );
+            entry->SetAttribute( "texture", indices[ b ] );
+        }
+        GUCEF::vector< Int32 > bound;
+        scene.materials[ 0 ].GetGraphTextureIndices( bound );
+        ASSERT_TRUE( 3 == bound.size() && 3 == bound[ 0 ] && 1 == bound[ 1 ] && 9 == bound[ 2 ] );
+
+        // textures 0, 2 and 4 are used by nothing; 3 only by the graph
+        ASSERT_TRUE( 3 == scene.RemoveUnusedTextures() );
+        ASSERT_TRUE( 2 == scene.textures.size() && "T1" == scene.textures[ 0 ].name && "T3" == scene.textures[ 1 ].name );
+        ASSERT_TRUE( 0 == scene.materials[ 0 ].baseColorTexture.textureIndex );
+        scene.materials[ 0 ].GetGraphTextureIndices( bound );
+        ASSERT_TRUE( 2 == bound.size() && 1 == bound[ 0 ] && 0 == bound[ 1 ] );        // the binding to no texture is gone
+        const CORE::CDataNode* first = scene.materials[ 0 ].extensions.FindChild( "GUCEF_material_graph" )->FindChild( "textureBindings" )->GetFirstChild();
+        ASSERT_TRUE( "Detail" == first->GetAttributeValueOrChildValueByName( "name" ).AsString() );
+
+        // the bindings survive Serialize and Deserialize and the remap reads them back
+        CORE::CDataNode node;
+        ASSERT_TRUE( scene.materials[ 0 ].Serialize( node ) );
+        CAssetMaterial back;
+        ASSERT_TRUE( back.Deserialize( node ) );
+        GUCEF::vector< Int32 > map;
+        map.push_back( 5 );
+        map.push_back( 6 );
+        back.RemapGraphTextureIndices( map );
+        back.GetGraphTextureIndices( bound );
+        ASSERT_TRUE( 2 == bound.size() && 6 == bound[ 0 ] && 5 == bound[ 1 ] );
+
+        // a material without a graph has no graph textures; the remap leaves it alone
+        CAssetMaterial plain;
+        plain.RemapGraphTextureIndices( map );
+        plain.GetGraphTextureIndices( bound );
+        ASSERT_TRUE( bound.empty() && GUCEF_NULL == plain.extensions.FindChild( "GUCEF_material_graph" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Physical materials: defaults, validation, Serialize and Deserialize, the kind of the cooked file" )
+    try
+    {
+        CAssetPhysicalMaterial material;
+        CORE::CString problem;
+        ASSERT_TRUE( material.IsValid( problem ) );
+        ASSERT_TRUE( Near( 0.7f, material.dynamicFriction ) && Near( 0.7f, material.staticFriction ) && Near( 0.3f, material.restitution ) && Near( 1000.0f, material.density ) );
+        ASSERT_TRUE( "average" == material.frictionCombine && "average" == material.restitutionCombine && material.surfaceType.IsNULLOrEmpty() );
+
+        material.name = "Ice";
+        material.source = "unreal";
+        material.staticFriction = 0.1f;
+        material.dynamicFriction = 0.05f;
+        material.restitution = 0.0f;
+        material.density = 917.0f;
+        material.frictionCombine = "minimum";
+        material.restitutionCombine = "maximum";
+        material.surfaceType = "SurfaceType3";
+        CORE::CDataNode node( "material", GUCEF_DATATYPE_OBJECT );
+        ASSERT_TRUE( material.Serialize( node ) );
+        ASSERT_TRUE( "gupphysmat" == node.GetAttributeValueOrChildValueByName( "format" ).AsString() );
+        CORE::CDataNode parsed;
+        ASSERT_TRUE( CCanonicalJson::Parse( CCanonicalJson::ToJson( node ), parsed ) );
+        CAssetPhysicalMaterial back;
+        ASSERT_TRUE( back.Deserialize( parsed ) );
+        ASSERT_TRUE( "Ice" == back.name && "unreal" == back.source && "SurfaceType3" == back.surfaceType && "minimum" == back.frictionCombine && "maximum" == back.restitutionCombine );
+        ASSERT_TRUE( Near( 0.1f, back.staticFriction ) && Near( 0.05f, back.dynamicFriction ) && Near( 917.0f, back.density ) );
+        ASSERT_TRUE( material.HasSameValues( back ) );
+        back.restitution = 0.5f;
+        ASSERT_FALSE( material.HasSameValues( back ) );
+
+        // a document without members is the default material
+        CORE::CDataNode empty( "material", GUCEF_DATATYPE_OBJECT );
+        CAssetPhysicalMaterial fromEmpty;
+        ASSERT_TRUE( fromEmpty.Deserialize( empty ) && fromEmpty.HasSameValues( CAssetPhysicalMaterial() ) );
+
+        CAssetPhysicalMaterial invalid;
+        invalid.frictionCombine = "sideways";
+        ASSERT_FALSE( invalid.IsValid( problem ) );
+        invalid = CAssetPhysicalMaterial();
+        invalid.density = -1.0f;
+        ASSERT_FALSE( invalid.IsValid( problem ) );
+        invalid = CAssetPhysicalMaterial();
+        invalid.restitutionCombine = "multiply";
+        ASSERT_TRUE( invalid.IsValid( problem ) );
+
+        // "<name>.gupphysmat.<codec>" is a physical material for every codec
+        CAssetKindRegistry kinds;
+        ASSERT_TRUE( ASSETKIND_PHYSICAL_MATERIAL == kinds.GetKindOfPath( "ground/Ice.gupphysmat.json" ) && ASSETKIND_PHYSICAL_MATERIAL == kinds.GetKindOfPath( "Ice.gupphysmat.dnc" ) );
+        ASSERT_TRUE( "physicalmaterial" == CAssetKindRegistry::GetKindId( ASSETKIND_PHYSICAL_MATERIAL ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Physical materials: the sidecar lists them and the colliders name them, a scene without them writes nothing new, the summary counts them" )
+    try
+    {
+        CAssetScene scene;
+        const UInt32 root = scene.AddNode( "Root" );
+        CAssetPhysicalMaterial wood;
+        wood.name = "Wood";
+        CAssetPhysicalMaterial rubber;
+        rubber.name = "Rubber";
+        rubber.restitution = 0.9f;
+        scene.physicalMaterials.push_back( wood );
+        scene.physicalMaterials.push_back( rubber );
+        CAssetCollider named;
+        named.name = "Body";
+        named.physicalMaterial = 1;
+        CAssetCollider plainCollider;
+        plainCollider.name = "Trigger";
+        scene.nodes[ root ].colliders.push_back( named );
+        scene.nodes[ root ].colliders.push_back( plainCollider );
+
+        CConversionReportEntry entry;
+        CAssetPackContext context;
+        CORE::CDataNode sidecar;
+        CConversionSidecar::Build( scene, entry, CORE::CString::StringVector(), "licence", context, "intermediate", sidecar );
+        CORE::CDataNode parsed;
+        ASSERT_TRUE( CCanonicalJson::Parse( CCanonicalJson::ToJson( sidecar ), parsed ) );
+
+        CAssetPhysicalMaterial::TPhysicalMaterialVector materials;
+        ASSERT_TRUE( CConversionSidecar::ReadPhysicalMaterials( parsed, materials ) && 2 == materials.size() );
+        ASSERT_TRUE( "Rubber" == materials[ 1 ].name && Near( 0.9f, materials[ 1 ].restitution ) && scene.physicalMaterials[ 0 ].HasSameValues( materials[ 0 ] ) );
+        const CORE::CDataNode* colliders = parsed.FindChild( "colliders" );
+        ASSERT_TRUE( GUCEF_NULL != colliders && 2 == colliders->GetNrOfDirectChildNodes() );
+        const CORE::CDataNode* first = colliders->GetFirstChild();
+        ASSERT_TRUE( 1 == first->GetAttributeValueOrChildValueByName( "physicalMaterial" ).AsInt32( -1 ) );
+        ASSERT_FALSE( colliders->GetLastChild()->IsAttribute( "physicalMaterial" ) );
+        ASSERT_TRUE( 2 == parsed.FindChild( "summary" )->GetAttributeValueOrChildValueByName( "physicalMaterials" ).AsUInt32( 0 ) );
+
+        // without physical materials: no list, no collider member, no summary member
+        CAssetScene plain;
+        const UInt32 plainRoot = plain.AddNode( "Root" );
+        plain.nodes[ plainRoot ].colliders.push_back( plainCollider );
+        CORE::CDataNode plainSidecar;
+        CConversionSidecar::Build( plain, entry, CORE::CString::StringVector(), "licence", context, "intermediate", plainSidecar );
+        ASSERT_TRUE( GUCEF_NULL == plainSidecar.FindChild( "physicalMaterials" ) );
+        ASSERT_FALSE( plainSidecar.FindChild( "colliders" )->GetFirstChild()->IsAttribute( "physicalMaterial" ) );
+        ASSERT_FALSE( plainSidecar.FindChild( "summary" )->IsAttribute( "physicalMaterials" ) );
+        CAssetPhysicalMaterial::TPhysicalMaterialVector none;
+        ASSERT_TRUE( CConversionSidecar::ReadPhysicalMaterials( plainSidecar, none ) && none.empty() );
     }
     catch ( ... )
     {

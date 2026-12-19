@@ -68,6 +68,11 @@ CAssetSky::CAssetSky( void )
     , clouds()
     , ambientFromSky( false )
     , lowerHemisphereBlack( false )
+    , skyLightCubemap( -1 )
+    , skyLightCubemapAngle( 0.0f )
+    , skyLightIntensity( 1.0f )
+    , skyLightRecaptureAngle( 0.0174532925f )
+    , skyLightRecaptureInterval( 0.0f )
 {GUCEF_TRACE;
 
     // the atmosphere of the Earth (Hillaire 2020), per metre
@@ -156,6 +161,11 @@ CAssetSky::Serialize( CORE::CDataNode& node ) const
     C::WriteBool( node, "ambientFromSky", ambientFromSky, d.ambientFromSky );
     C::WriteFloats( node, "lowerHemisphereColour", lowerHemisphereColour, d.lowerHemisphereColour, 3 );
     C::WriteBool( node, "lowerHemisphereBlack", lowerHemisphereBlack, d.lowerHemisphereBlack );
+    C::WriteInt32( node, "skyLightCubemap", skyLightCubemap, d.skyLightCubemap );
+    C::WriteFloat( node, "skyLightCubemapAngle", skyLightCubemapAngle, d.skyLightCubemapAngle );
+    C::WriteFloat( node, "skyLightIntensity", skyLightIntensity, d.skyLightIntensity );
+    C::WriteFloat( node, "skyLightRecaptureAngle", skyLightRecaptureAngle, d.skyLightRecaptureAngle );
+    C::WriteFloat( node, "skyLightRecaptureInterval", skyLightRecaptureInterval, d.skyLightRecaptureInterval );
     return true;
 }
 
@@ -211,6 +221,11 @@ CAssetSky::Deserialize( const CORE::CDataNode& node )
     ambientFromSky = C::ReadBool( node, "ambientFromSky", d.ambientFromSky );
     C::ReadFloats( node, "lowerHemisphereColour", lowerHemisphereColour, d.lowerHemisphereColour, 3 );
     lowerHemisphereBlack = C::ReadBool( node, "lowerHemisphereBlack", d.lowerHemisphereBlack );
+    skyLightCubemap = C::ReadInt32( node, "skyLightCubemap", d.skyLightCubemap );
+    skyLightCubemapAngle = C::ReadFloat( node, "skyLightCubemapAngle", d.skyLightCubemapAngle );
+    skyLightIntensity = C::ReadFloat( node, "skyLightIntensity", d.skyLightIntensity );
+    skyLightRecaptureAngle = C::ReadFloat( node, "skyLightRecaptureAngle", d.skyLightRecaptureAngle );
+    skyLightRecaptureInterval = C::ReadFloat( node, "skyLightRecaptureInterval", d.skyLightRecaptureInterval );
     return true;
 }
 

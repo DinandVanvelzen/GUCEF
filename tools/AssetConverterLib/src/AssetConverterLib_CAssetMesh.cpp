@@ -42,8 +42,20 @@ namespace ASSETCONVERTER {
 CAssetMesh::CAssetMesh( void )
     : name()
     , subMeshes()
+    , lightmapUvSet( -1 )
+    , lightmapResolution( 0 )
+    , lightmapUvGenerated( false )
 {GUCEF_TRACE;
 
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetMesh::HasLightmapFacts( void ) const
+{GUCEF_TRACE;
+
+    return lightmapUvSet >= 0 || 0 != lightmapResolution || lightmapUvGenerated;
 }
 
 /*-------------------------------------------------------------------------*/

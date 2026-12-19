@@ -698,6 +698,10 @@ TestAssetKinds( void )
         for ( UInt32 i=0; i<sizeof( audio ) / sizeof( audio[ 0 ] ); ++i )
             ASSERT_TRUE( ASSETKIND_AUDIO == kinds.GetKindOfPath( audio[ i ] ) );
         ASSERT_TRUE( ASSETKIND_MODEL == kinds.GetKindOfPath( "dir/House.FBX" ) && ASSETKIND_MODEL == kinds.GetKindOfPath( "x.glb" ) && ASSETKIND_MODEL == kinds.GetKindOfPath( "x.mesh" ) );
+        // the formats of the 3D tools and exchange formats of the importer plugins are models also when the plugin is not loaded
+        const char* const models[] = { "a.usd", "a.USDA", "a.usdc", "a.usdz", "a.blend", "a.max", "a.abc", "a.ma", "a.mb" };
+        for ( UInt32 i=0; i<sizeof( models ) / sizeof( models[ 0 ] ); ++i )
+            ASSERT_TRUE( ASSETKIND_MODEL == kinds.GetKindOfPath( models[ i ] ) );
         ASSERT_TRUE( ASSETKIND_MATERIAL == kinds.GetKindOfPath( "m.material" ) && ASSETKIND_SCENE == kinds.GetKindOfPath( "l.scene" ) && ASSETKIND_SKELETON == kinds.GetKindOfPath( "r.skeleton" ) && ASSETKIND_PARTICLE == kinds.GetKindOfPath( "p.particle" ) );
         ASSERT_TRUE( ASSETKIND_FONT == kinds.GetKindOfPath( "f.ttf" ) && ASSETKIND_DOCUMENT == kinds.GetKindOfPath( "readme.txt" ) && ASSETKIND_DATA == kinds.GetKindOfPath( "d.json" ) );
         ASSERT_TRUE( ASSETKIND_PACKAGE == kinds.GetKindOfPath( "a.zip" ) && ASSETKIND_PACKAGE == kinds.GetKindOfPath( "a.unitypackage" ) && ASSETKIND_PACKAGE == kinds.GetKindOfPath( "a.mhpkg" ) );

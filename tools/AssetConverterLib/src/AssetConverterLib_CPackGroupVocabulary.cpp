@@ -154,6 +154,10 @@ CPackGroupVocabulary::GetGroupOfKind( EAssetKind kind )
         case ASSETKIND_INPUT_BINDINGS: return Other;
         case ASSETKIND_BEHAVIOR_TREE:  return Other;
         case ASSETKIND_UI_LAYOUT:      return Other;
+        case ASSETKIND_IK_RIG:         return Animations;
+        case ASSETKIND_RETARGETER:     return Animations;
+        case ASSETKIND_RIG_PROGRAM:    return Animations;
+        case ASSETKIND_PHYSICAL_MATERIAL: return Other;
         case ASSETKIND_PACKAGE:     return Packages;
         case ASSETKIND_OTHER:       return Other;
         default:                    return CORE::CString::Empty;

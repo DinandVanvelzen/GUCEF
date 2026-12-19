@@ -59,6 +59,11 @@
 #define GUCEF_ANIMATION_CRIGPROFILEREGISTRY_H
 #endif /* GUCEF_ANIMATION_CRIGPROFILEREGISTRY_H ? */
 
+#ifndef GUCEF_ANIMATION_CHUMANOIDFOOTIK_H
+#include "gucefANIMATION_CHumanoidFootIk.h"
+#define GUCEF_ANIMATION_CHUMANOIDFOOTIK_H
+#endif /* GUCEF_ANIMATION_CHUMANOIDFOOTIK_H ? */
+
 #ifndef GUCEF_ANIMATION_CRIGPROFILE_H
 #include "gucefANIMATION_CRigProfile.h"
 #define GUCEF_ANIMATION_CRIGPROFILE_H
@@ -153,6 +158,11 @@
 #include "AssetConverterLib_CAssetMuscleClipBuilder.h"
 #define ASSETCONVERTERLIB_CASSETMUSCLECLIPBUILDER_H
 #endif /* ASSETCONVERTERLIB_CASSETMUSCLECLIPBUILDER_H ? */
+
+#ifndef ASSETCONVERTERLIB_CASSETHUMANOIDGOALS_H
+#include "AssetConverterLib_CAssetHumanoidGoals.h"
+#define ASSETCONVERTERLIB_CASSETHUMANOIDGOALS_H
+#endif /* ASSETCONVERTERLIB_CASSETHUMANOIDGOALS_H ? */
 
 #ifndef ASSETCONVERTERLIB_CRIGMAPPINGLOOKUP_H
 #include "AssetConverterLib_CRigMappingLookup.h"
@@ -306,6 +316,10 @@ WriteClip( SSkeletonRun& run, ANIMATION::CAnimationClip& clip, const CORE::CStri
     facts->SetAttribute( "additive", CORE::CString( "none" ) );
     facts->SetAttribute( "rootMotion", CAssetRootMotionExtractor::Describe( clip.GetRootMotion() ) );
     facts->SetAttribute( "tracks", clip.GetTrackCount() );
+    if ( clip.GetEvents().GetEventCount() > 0 )
+        facts->SetAttribute( "events", clip.GetEvents().GetEventCount() );
+    if ( clip.GetSyncMarkers().GetMarkerCount() > 0 )
+        facts->SetAttribute( "syncMarkers", clip.GetSyncMarkers().GetMarkerCount() );
     if ( !info.tags.empty() )
         facts->SetValuesOfChildByName( "tags", info.tags );
     return facts;
@@ -454,6 +468,7 @@ WriteRoleClips( SSkeletonRun& run, const ANIMATION::CAnimationClip& skeletonClip
         }
         const CORE::CString clipName = 0 == b ? name : name + "." + binding.profileId;
         baked.GetInfo().name = clipName;
+        CAssetClipBuilder::AddExtras( animation, baked );
         // from the name of the take: the suffixes of skeleton and profile say nothing about the motion
         SuggestClipTags( CAssetClipBuilder::GetClipName( animation, animationIndex ), binding.profileId, baked );
         if ( GUCEF_NULL != WriteClip( run, baked, clipName, animation, (Int32) animationIndex ) )
@@ -605,7 +620,12 @@ WriteMuscleClips( SSkeletonRun& run )
                 animationIndex = (Int32) a;
             }
         SetProvenance( run, source, takeName, clip );
+        CAssetClipBuilder::AddEvents( source, clip, run.report );
+        CAssetClipBuilder::AddExtras( source, clip );
         CAssetRootMotionExtractor::ExtractFromRoleClip( *builder.GetProfile(), builder.GetRootPlace(), run.settings->rootMotion, clip );
+        const UInt32 feet = CAssetHumanoidGoals::AddFootGoals( builder, clip );
+        if ( feet > 0 )
+            run.report->AddInfo( ExporterSource, takeName, "foot IK goals of " + CORE::UInt32ToString( feet ) + " foot/feet are carried as the scalar tracks " + ANIMATION::CHumanoidFootIk::LeftFootGoalName + " and " + ANIMATION::CHumanoidFootIk::RightFootGoalName );
 
         ANIMATION::CClipBaker::SSettings bake;
         bake.reduceKeys = run.settings->reduceKeys;

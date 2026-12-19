@@ -66,7 +66,7 @@ namespace ASSETCONVERTER {
  *  relative to the node and has no scale. A box has half extents, a sphere a radius, a capsule and a cylinder a radius
  *  and a height along their local Y (the height of a capsule includes its caps). Convex and trimesh shapes use the
  *  mesh 'meshIndex' of the scene, whose vertices are in the frame of the node (their transform stays identity). A
- *  trigger has no physical response. A value type.
+ *  trigger has no physical response; a collider can name its physical material. A value type.
  */
 class ASSETCONVERTERLIB_PUBLIC_CPP CAssetCollider
 {
@@ -80,6 +80,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetCollider
     MATH::TFloat32Transform3D transform;
     bool trigger;
     Int32 meshIndex;
+    Int32 physicalMaterial;                 /**< CAssetScene::physicalMaterials, -1 for the default material of the physics engine */
 
     CAssetCollider( void );
 

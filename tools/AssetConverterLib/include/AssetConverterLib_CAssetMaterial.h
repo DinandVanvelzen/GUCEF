@@ -129,6 +129,14 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetMaterial
     void GetTextureReferences( GUCEF::vector< const CAssetTextureReference* >& references ) const;
     void GetTextureReferences( GUCEF::vector< CAssetTextureReference* >& references );
 
+    /** The texture indices the textures of the material graph are bound to: "texture" of each entry of the textureBindings
+     *  of the extension GUCEF_material_graph; empty without a graph */
+    void GetGraphTextureIndices( GUCEF::vector< Int32 >& indices ) const;
+
+    /** Replaces the texture index i of each entry of the textureBindings of GUCEF_material_graph by map[ i ]; an entry whose
+     *  index is outside the map or maps to -1 is removed (its texture is not in the asset anymore) */
+    void RemapGraphTextureIndices( const GUCEF::vector< Int32 >& map );
+
     bool Serialize( CORE::CDataNode& node ) const;
     bool Deserialize( const CORE::CDataNode& node );
 };

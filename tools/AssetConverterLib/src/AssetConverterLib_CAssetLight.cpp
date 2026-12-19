@@ -52,6 +52,8 @@ CAssetLight::CAssetLight( void )
     , lightProfile( -1 )
     , profileBrightness( 1.0f )
     , lightFunctionMaterial( -1 )
+    , bakeMode( BAKEMODE_REALTIME )
+    , shadowChannel( -1 )
 {GUCEF_TRACE;
 
     colour[ 0 ] = colour[ 1 ] = colour[ 2 ] = 1.0f;
@@ -90,6 +92,10 @@ CAssetLight::Serialize( CORE::CDataNode& node ) const
     }
     if ( lightFunctionMaterial >= 0 )
         node.SetAttribute( "lightFunctionMaterial", lightFunctionMaterial );
+    if ( BAKEMODE_REALTIME != bakeMode )
+        node.SetAttribute( "bakeMode", BAKEMODE_MIXED == bakeMode ? "mixed" : "baked" );
+    if ( shadowChannel >= 0 )
+        node.SetAttribute( "shadowChannel", shadowChannel );
     return true;
 }
 
@@ -116,6 +122,9 @@ CAssetLight::Deserialize( const CORE::CDataNode& node )
     lightProfile = node.GetAttributeValueOrChildValueByName( "lightProfile" ).AsInt32( -1 );
     profileBrightness = node.GetAttributeValueOrChildValueByName( "profileBrightness" ).AsFloat32( 1.0f );
     lightFunctionMaterial = node.GetAttributeValueOrChildValueByName( "lightFunctionMaterial" ).AsInt32( -1 );
+    const CORE::CString bakeName = node.GetAttributeValueOrChildValueByName( "bakeMode" ).AsString();
+    bakeMode = bakeName == "mixed" ? BAKEMODE_MIXED : ( bakeName == "baked" ? BAKEMODE_BAKED : BAKEMODE_REALTIME );
+    shadowChannel = node.GetAttributeValueOrChildValueByName( "shadowChannel" ).AsInt32( -1 );
     return true;
 }
 

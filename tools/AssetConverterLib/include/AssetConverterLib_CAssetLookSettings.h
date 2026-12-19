@@ -52,7 +52,8 @@ namespace ASSETCONVERTER {
 
 /**
  *  The settings of the look of a scene that a post process volume of the source (an Unreal PostProcessVolume, a Unity
- *  Volume profile) can override: the exposure, the tonemapper, the colour grading, the bloom and the vignette. The
+ *  Volume profile) can override: the exposure, the tonemapper, the colour grading, the bloom, the vignette and the scale
+ *  of the indirect lighting (the diffuse lighting of the lightmaps and probes, the reflections). The
  *  'overrides' bits (EOverride) say which groups the source set; a group that is not set keeps the value of the volume
  *  below it when volumes are blended. Colours are linear, exposure values are EV100, the grading values have the
  *  semantics of Unreal (a vector4 is rgb times w), values of Unity are converted by the reader. A value type; Serialize()
@@ -69,7 +70,8 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetLookSettings
         OVERRIDE_TONEMAP  = 4,
         OVERRIDE_BLOOM    = 8,
         OVERRIDE_VIGNETTE = 16,
-        OVERRIDE_FOG      = 32
+        OVERRIDE_FOG      = 32,
+        OVERRIDE_INDIRECT = 64
     };
 
     enum EExposureMode
@@ -86,6 +88,13 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetLookSettings
         TONEMAPPER_ACES,
         TONEMAPPER_NEUTRAL,
         TONEMAPPER_CUSTOM
+    };
+
+    /** The definition of the white balance values: the white point of the scene light (Unreal) or the offsets of the White Balance override (Unity) */
+    enum EWhiteBalanceModel
+    {
+        WHITEBALANCE_UNREAL = 0,
+        WHITEBALANCE_UNITY
     };
 
     /** The order of the five values per range of 'shadows', 'midtones' and 'highlights' */
@@ -118,9 +127,13 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetLookSettings
     Float32 filmShoulder;
     Float32 filmBlackClip;
     Float32 filmWhiteClip;
+    Float32 customCurveGamma;               /**< the custom tonemapper of Unity: the gamma of the curve; 1 is the plain curve */
+    Float32 blueCorrection;                 /**< Unreal filmic: the amount of the blue correction around the tonemapper, 0 to 1 */
+    Float32 expandGamut;                    /**< Unreal filmic: the strength with which bright saturated colours are pushed outside the sRGB gamut, 0 and up */
 
-    Float32 whiteTemperature;               /**< kelvin; the Unity values (-100..100) are converted to a temperature and a tint by the reader */
-    Float32 whiteTint;
+    EWhiteBalanceModel whiteBalanceModel;
+    Float32 whiteTemperature;               /**< WHITEBALANCE_UNREAL: kelvin; WHITEBALANCE_UNITY: the value of the White Balance override, -100 to +100 */
+    Float32 whiteTint;                      /**< WHITEBALANCE_UNREAL: the tint of Unreal; WHITEBALANCE_UNITY: the value of the override, -100 to +100 */
     Float32 saturation[ 4 ];                /**< global, rgb times w */
     Float32 contrast[ 4 ];
     Float32 gamma[ 4 ];
@@ -131,6 +144,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetLookSettings
     Float32 highlights[ RANGEVALUE_COUNT ][ 4 ];
     Float32 shadowsMax;                     /**< the luminance up to which the shadows range reaches */
     Float32 highlightsMin;                  /**< the luminance from which the highlights range starts */
+    Float32 highlightsMax;                  /**< the luminance at which the highlights range reaches its full weight */
     Float32 colourFilter[ 3 ];
     Float32 hueShift;                       /**< degrees */
     Int32 gradingLut;                       /**< index into CAssetScene::textures, -1: none */
@@ -145,6 +159,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetLookSettings
     Float32 vignetteIntensity;
     Float32 vignetteSmoothness;
     Float32 vignetteColour[ 3 ];
+
+    Float32 indirectDiffuseColour[ 3 ];     /**< linear colour that multiplies the baked diffuse lighting (lightmaps, probes); 1 1 1 */
+    Float32 indirectDiffuseIntensity;       /**< factor of the baked diffuse lighting; 1 */
+    Float32 reflectionIntensity;            /**< factor of the reflections (reflection probes and the sky); 1 */
 
     CORE::CDataNode notConverted;           /**< overridden settings of the source that nothing applies (ambient occlusion, reflections, depth of field, ...) by name, for the report and the sidecar */
 

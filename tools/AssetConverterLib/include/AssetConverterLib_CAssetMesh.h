@@ -55,8 +55,14 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetMesh
 
     CORE::CString name;
     TSubMeshVector subMeshes;
+    Int32 lightmapUvSet;                    /**< the uv set of the submeshes that holds the lightmap coordinate (CAssetLightmapBinding::uvSet); -1: none */
+    UInt32 lightmapResolution;              /**< the lightmap resolution the source asks for this mesh; 0: not set */
+    bool lightmapUvGenerated;               /**< the source generated the lightmap uv set (Unreal bGenerateLightmapUVs, Unity generateSecondaryUV): it is not the one a lightmap of the source was baked with */
 
     CAssetMesh( void );
+
+    /** Whether the mesh has any of the lightmap facts */
+    bool HasLightmapFacts( void ) const;
 
     UInt32 GetVertexCount( void ) const;
     UInt32 GetTriangleCount( void ) const;

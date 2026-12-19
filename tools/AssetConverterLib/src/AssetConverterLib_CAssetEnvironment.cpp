@@ -88,6 +88,7 @@ HasFogAdditions( const CAssetEnvironment& environment )
 
 CAssetEnvironment::CAssetEnvironment( void )
     : hasAmbient( false )
+    , hasAmbientSH( false )
     , hasBackground( false )
     , fogMode( FOGMODE_NONE )
     , fogDensity( 0.0f )
@@ -106,6 +107,8 @@ CAssetEnvironment::CAssetEnvironment( void )
     , source( "source", GUCEF_DATATYPE_OBJECT )
 {GUCEF_TRACE;
 
+    for ( UInt32 i=0; i<27; ++i )
+        ambientSH[ i ] = 0.0f;
     ambientColour[ 0 ] = ambientColour[ 1 ] = ambientColour[ 2 ] = 0.0f;
     backgroundColour[ 0 ] = backgroundColour[ 1 ] = backgroundColour[ 2 ] = 0.0f;
     fogColour[ 0 ] = fogColour[ 1 ] = fogColour[ 2 ] = 0.5f;
@@ -123,7 +126,7 @@ bool
 CAssetEnvironment::IsEmpty( void ) const
 {GUCEF_TRACE;
 
-    return !hasAmbient && !hasBackground && FOGMODE_NONE == fogMode && sunNode < 0 && skyKind.IsNULLOrEmpty() &&
+    return !hasAmbient && !hasAmbientSH && !hasBackground && FOGMODE_NONE == fogMode && sunNode < 0 && skyKind.IsNULLOrEmpty() &&
            skyTexture < 0 && !source.HasChildren() && 0 == source.GetAttCount() && lightingUnits.IsNULLOrEmpty() &&
            look.IsEmpty() && sky.IsDefault() && !HasFogAdditions( *this );
 }
@@ -136,6 +139,8 @@ CAssetEnvironment::Serialize( CORE::CDataNode& node ) const
 
     if ( hasAmbient )
         WriteColour( node, "ambientColour", ambientColour );
+    if ( hasAmbientSH )
+        CAssetValueCodec::WriteFloatList( node, "ambientSH", ambientSH, 27 );
     if ( hasBackground )
         WriteColour( node, "backgroundColour", backgroundColour );
     node.SetAttribute( "fogMode", FogModeNames[ fogMode ] );
@@ -194,6 +199,11 @@ CAssetEnvironment::Deserialize( const CORE::CDataNode& node )
     hasAmbient = node.GetValuesOfChildByName( "ambientColour", values ) && values.size() >= 3;
     if ( hasAmbient )
         ReadColour( node, "ambientColour", ambientColour );
+    GUCEF::vector< Float32 > shValues;
+    CAssetValueCodec::ReadFloatList( node, "ambientSH", shValues );
+    hasAmbientSH = shValues.size() >= 27;
+    for ( UInt32 i=0; i<27; ++i )
+        ambientSH[ i ] = hasAmbientSH ? shValues[ i ] : 0.0f;
     hasBackground = node.GetValuesOfChildByName( "backgroundColour", values ) && values.size() >= 3;
     if ( hasBackground )
         ReadColour( node, "backgroundColour", backgroundColour );

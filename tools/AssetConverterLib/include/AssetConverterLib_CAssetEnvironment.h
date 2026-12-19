@@ -81,6 +81,8 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetEnvironment
 
     bool hasAmbient;
     Float32 ambientColour[ 3 ];     /**< linear, the intensity applied */
+    bool hasAmbientSH;              /**< the baked ambient probe of the source (Unity LightingData) is known */
+    Float32 ambientSH[ 27 ];        /**< the ambient probe: spherical harmonics irradiance, red 9, green 9, blue 9, in the axes of the source */
     bool hasBackground;
     Float32 backgroundColour[ 3 ];  /**< linear */
     EFogMode fogMode;

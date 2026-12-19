@@ -87,6 +87,30 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetClipBuilder
     /** The name of the clip of an animation: its name, else its take, else "clip<index>" */
     static CORE::CString GetClipName( const CAssetAnimation& animation, UInt32 index );
 
+    /**
+     *  Adds the events and the sync markers of the animation to the clip. An event with a duration becomes the events
+     *  "<name>.begin" at its time and "<name>.end" at its time plus the duration. A time before the start of the clip,
+     *  an event or marker without a name and a time that is no number are left out and reported; a time after the end
+     *  is moved to the end of the clip (the duration of the clip must be set) and reported.
+     *  @param report   receives what is left out or moved, may be NULL
+     *  @return the number of events and markers added
+     */
+    static UInt32 AddEvents( const CAssetAnimation& animation        ,
+                             ANIMATION::CAnimationClip& clip         ,
+                             CConversionReport* report               );
+
+    /**
+     *  Adds the attributes and children of the extras of the animation to the extras of the clip; what the clip already
+     *  has under the same name stays.
+     */
+    static void AddExtras( const CAssetAnimation& animation, ANIMATION::CAnimationClip& clip );
+
+    /**
+     *  Reads the events, sync markers and extras of a clip into the animation (clips authored in the workbench): the
+     *  extras the exporter writes for itself (provenance, source skeleton, retarget source) are not taken over.
+     */
+    static void ReadEvents( const ANIMATION::CAnimationClip& clip, CAssetAnimation& animation );
+
     private:
 
     CAssetClipBuilder( void );

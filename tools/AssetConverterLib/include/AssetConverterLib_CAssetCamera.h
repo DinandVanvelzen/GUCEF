@@ -59,9 +59,6 @@ namespace ASSETCONVERTER {
  *  A camera of a scene. A camera looks along the forward axis of the scene with the up axis of the scene as up, as a light does.
  *  The horizontal field of view is the primary value; the vertical one follows from the aspect of the viewport unless the aspect
  *  ratio is constrained. Physical values (focal length, sensor size, aperture, focus distance) are kept when the source has them.
- *
- *  STUB: Serialize() and Deserialize() are filled in by the sub work package WS22g; the members, their defaults,
- *  GetVerticalFov() and ScaleDistances() are complete.
  */
 class ASSETCONVERTERLIB_PUBLIC_CPP CAssetCamera
 {
@@ -92,6 +89,12 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetCamera
 
     /** The vertical field of view in radians for a viewport aspect: 2 atan( tan( horizontalFov / 2 ) / aspect ); the horizontal value for an aspect that is not above 0 */
     Float32 GetVerticalFov( Float32 viewportAspect ) const;
+
+    /** The horizontal field of view in radians for a vertical one at an aspect (width / height): 2 atan( tan( v / 2 ) * aspect ) */
+    static Float32 GetHorizontalFovFromVertical( Float32 verticalFov, Float32 aspect );
+
+    /** The field of view in radians over a film or sensor extent for a focal length (same unit): 2 atan( extent / ( 2 focalLength ) ); 0 for a focal length that is not above 0 */
+    static Float32 GetFovFromFocalLength( Float32 focalLength, Float32 extent );
 
     /** Multiplies the distance valued fields (clip distances, ortho width, focus distance) */
     void ScaleDistances( Float32 scale );

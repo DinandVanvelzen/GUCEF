@@ -66,8 +66,10 @@ class CConversionReport;
  *  documents to the intermediate VFS paths of the files that the conversion of the referenced asset writes
  *  (PredictDocumentPath()), and validates each document by reading it back through the gucefANIMATION class of its kind.
  *
- *  STUB: filled in by the sub work package WS17g. Until then AppliesTo() answers, PredictDocumentPath() gives the empty
- *  path and Export() reports the documents as skipped ("not implemented yet") and writes nothing.
+ *  References: the members "sourceIkRig" and "targetIkRig" of a retargeter hold, as the importer wrote them, the path in
+ *  the pack of the asset that holds the IK rig, with the members "sourceIkRigObject" and "targetIkRigObject" naming the IK
+ *  rig document in that asset. The exporter makes the members the paths of the files that the conversion of that asset
+ *  writes and removes the object members; a reference without an object member (an asset that is not in the pack) stays.
  */
 class ASSETCONVERTERLIB_PUBLIC_CPP CAssetRigDocumentExporter
 {
@@ -79,13 +81,17 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetRigDocumentExporter
     /** Whether the scene has rig documents */
     static bool AppliesTo( const CAssetScene& scene );
 
-    /** The file that Export() writes for the document 'documentName' of kind 'kind' of the asset 'assetPath'; empty for an unknown kind */
+    /**
+     *  The file that Export() writes for the document 'documentName' of kind 'kind' of the asset 'assetPath'; empty for an
+     *  unknown kind. The same file name rules as Export(): the name is made a file name, an empty codec name is "json".
+     */
     static CORE::CString PredictDocumentPath( const CORE::CString& intermediateDir, const CORE::CString& assetPath, const CORE::CString& kind,
                                               const CORE::CString& documentName, const CORE::CString& codecName );
 
     /**
-     *  Writes every document of the scene. A document that its gucefANIMATION class does not accept is an error of the
-     *  asset that names the problem, and nothing is written for it.
+     *  Writes every document of the scene and sets CAssetRigDocument::exportedPath and the references of the documents. A
+     *  document that its gucefANIMATION class does not accept is an error of the asset that names the problem, and nothing
+     *  is written for it.
      *  @return false when a file cannot be written or a document is invalid
      */
     static bool Export( CAssetScene& scene, const CORE::CString& intermediateDir, const CORE::CString& assetPath, CConversionReport& report,

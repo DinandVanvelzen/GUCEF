@@ -106,6 +106,11 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetSky
     bool ambientFromSky;                    /**< the ambient light and the reflections come from the sky as it is drawn */
     Float32 lowerHemisphereColour[ 3 ];     /**< linear */
     bool lowerHemisphereBlack;
+    Int32 skyLightCubemap;                  /**< index into CAssetScene::textures of the cube the sky light is made of instead of the sky as drawn; -1: the sky */
+    Float32 skyLightCubemapAngle;           /**< radians about the up axis, as textureRotation */
+    Float32 skyLightIntensity;              /**< factor on the diffuse and the reflected sky light */
+    Float32 skyLightRecaptureAngle;         /**< radians the sun may move before the sky light is captured again */
+    Float32 skyLightRecaptureInterval;      /**< seconds after which the sky light is captured again whatever changed; 0: only on a change */
 
     CAssetSky( void );
 

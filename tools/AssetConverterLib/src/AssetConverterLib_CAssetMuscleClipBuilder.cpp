@@ -374,6 +374,18 @@ CAssetMuscleClipBuilder::GetRootPlace( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+MATH::TFloat32Vector3D
+CAssetMuscleClipBuilder::GetRolePosition( const MATH::TFloat32Vector3D& musclePosition ) const
+{GUCEF_TRACE;
+
+    MATH::TFloat32Vector3D position = musclePosition;
+    if ( m_decoder.GetTable().GetMirrorX() )
+        position.x = -position.x;
+    return position;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CAssetMuscleClipBuilder::Build( const CORE::CDataNode& entry                        ,
                                 const CORE::CString& name                           ,

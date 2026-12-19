@@ -44,6 +44,7 @@ CCookProfile::CCookProfile( void )
     , maxTextureSize( 0 )
     , generateMips( true )
     , lodBias( 0.0f )
+    , platform()
 {GUCEF_TRACE;
 
     for ( UInt32 i=0; i<TEXTUREUSAGE_COUNT; ++i )
@@ -57,6 +58,7 @@ CCookProfile::CCookProfile( const CORE::CString& profileName )
     , maxTextureSize( 0 )
     , generateMips( true )
     , lodBias( 0.0f )
+    , platform()
 {GUCEF_TRACE;
 
     for ( UInt32 i=0; i<TEXTUREUSAGE_COUNT; ++i )
@@ -85,6 +87,8 @@ CCookProfile::Serialize( CORE::CDataNode& node ) const
     node.SetAttribute( "maxTextureSize", maxTextureSize );
     node.SetAttribute( "generateMips", generateMips );
     node.SetAttribute( "lodBias", lodBias );
+    if ( !platform.IsNULLOrEmpty() )
+        node.SetAttribute( "platform", platform );
     return true;
 }
 
@@ -106,6 +110,7 @@ CCookProfile::Deserialize( const CORE::CDataNode& node )
     profile.maxTextureSize = node.GetAttributeValueOrChildValueByName( "maxTextureSize" ).AsUInt32( 0 );
     profile.generateMips = node.GetAttributeValueOrChildValueByName( "generateMips" ).AsBool( true );
     profile.lodBias = node.GetAttributeValueOrChildValueByName( "lodBias" ).AsFloat32( 0.0f );
+    profile.platform = node.GetAttributeValueOrChildValueByName( "platform" ).AsString();
     *this = profile;
     return true;
 }
