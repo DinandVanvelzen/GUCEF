@@ -61,12 +61,14 @@ who can try, the token decides.
 | `Report(...)` | (contract minor 1) what a node tells the hub about itself, see below; answers the hub time, whether the node counts as verified and the report interval |
 | `CiConfig` | (contract minor 2) for an approved machine only: the CI registry, the URL of the CI gateway, the gateway token of the machine and the certificate authority of the gateway, see [CI configuration](#ci-configuration) |
 | `PatchEnrollment(paired, hubKeyFingerprint)` | (contract minor 3) for an approved machine only: the one-time pairing code of the update service of the machine at the patch endpoint, with the key of the endpoint, its ports and the name the device has to pair under, see [Enrollment of the update service](#enrollment-of-the-update-service) |
+| `RunnerConfig` | (contract minor 4) for an approved machine that the hub allows: the address of Forgejo, every CI solution (by name) that the machine may set up a build runner of: address, registration token, labels and, for an https instance, the certificate authority, see [Runner configuration](#runner-configuration) |
+| `LlmConfig` | (contract minor 4) for an approved machine only: the LLM servers of the lab (the text of the `endpoints` file of the MCP directory) and their key, see [Runner configuration](#runner-configuration) |
 
-The contract is `gucef.lab` 1.3. `Report` was added in 1.1, `CiConfig` in 1.2 and `PatchEnrollment` in 1.3; the other methods and their fields
+The contract is `gucef.lab` 1.4. `Report` was added in 1.1, `CiConfig` in 1.2, `PatchEnrollment` in 1.3 and `RunnerConfig` and `LlmConfig` in 1.4; the other methods and their fields
 are unchanged, so a machine and a cluster of different versions work together: a cluster of 1.0 answers `Report` as
 not implemented, and the machine then leaves reporting alone for an hour; a cluster of 1.1 or 1.0 answers `CiConfig`
 as not implemented, and the machine then does not ask for it for an hour; a cluster of 1.2 or older, or one started with `--no-enroll`, answers
-`PatchEnrollment` as not implemented and the machine asks again after an hour. A cluster never needs a machine to call any of them.
+`PatchEnrollment` as not implemented and the machine asks again after an hour; a cluster of 1.3 or older answers `RunnerConfig` and `LlmConfig` as not implemented with the same result. A cluster never needs a machine to call any of them.
 
 ## Node reports and the hub
 
@@ -438,6 +440,45 @@ nobody else can read:
 | `--ci-gateway-user NAME` | cluster | the account of the hub | the user the gateway runs as, who is given the hash file (Linux) |
 | `--ci-deploy-machines A,B` | cluster | none: every machine may only build | approved machines (names or machine ids) whose gateway token may also deploy; repeatable |
 | `--no-ci` | machine | off | do not ask for the CI configuration |
+
+## Runner configuration
+
+The hub gives an approved machine what it needs to set up a build runner of a CI system, over the same authenticated link as the
+CI configuration, so that nothing has to be typed or copied on the machine, and the lab decides which machines build for it.
+It is generic and by name: the hub knows any number of CI solutions (0 to N), such as `forgejo` or `jenkins`, each with its own address,
+registration token, labels and machines, and `RunnerConfig` answers a list of them: `name`, `url`, `registrationToken`, `labels` and, for an
+https instance, `caCertificate`, per solution. The machine writes them (owner only, atomically, only when the content changed) to
+`<mcp dir>/runner/<name>/` as `url`, `registration-token`, `labels` (one per line) and `ca.crt`, and the names to
+`<mcp dir>/runner/solutions`. A solution the lab stops giving the machine is removed again. What a runner setup on the machine does with
+a solution is its own: `infra/k3s/forgejo/runner/macos/setup.sh` reads the solution `forgejo`, and the macOS installation medium runs a
+handler per name (`runner-handlers/<name>.sh`) from a launchd agent every ten minutes, so a Mac builds for the lab as soon as it is approved
+and allowed, and a handler for Jenkins or any other CI system is a script of the same kind.
+
+**Who gets it.** A token of an approval only (a token made with the lab secret names a machine id its maker chose), and per solution only a
+machine that its `machines` list names: its name or machine id, or `*` for every approved machine. With no list nobody gets that solution.
+A solution whose address, token file or labels are not valid is left out (with a line in the log, said once) and the others are still handed out. A
+hub is set up per solution with `--runner name=NAME,url=URL,token-file=FILE,labels=A;B,machines=X;Y` (repeatable; `token-file` holds the
+registration token or secret on its first line, mode 0600); `infra/k3s/lablink/install.sh` sets these from `LAB_RUNNERS` and
+`LAB_RUNNER_<NAME>_*`, and for `forgejo` fills the token file from the secret `forgejo-runner-registration`, which it makes the way
+`runner/setup.sh` does when it is missing. No token is logged. Answers: `PERMISSION_DENIED` (not approved, or a token of the lab secret),
+`NOT_FOUND` (no solution for this machine: the machine removes what it had).
+
+**Revoking.** A registration token is one for the whole CI instance. Taking an approval back or taking a machine off the list of a solution
+stops the hub from handing it out, and a machine that is still approved removes the files of that solution at its next visit. It does not
+take back a runner that has registered (that runner has credentials of its own: delete it in the CI system, for Forgejo under Site
+administration, Actions, Runners) or a copy of the token: make a new registration token for that and update the file or the secret.
+
+**LLM servers.** `LlmConfig` answers the content of `<mcp dir>/endpoints` of the hub (which the services of the k3s nodes keep: one
+LLM server per line, `ephemeral URL` for one that is not always on) and `<mcp dir>/llm-api-key`, to approved machines only. The machine
+keeps them in `<mcp dir>/lab/endpoints` and `llm-api-key`; the local LLM MCP server of the machine reads that file
+(`gucefMcpLocalLlm --endpoints-file`), so it chains to the node that has an LLM without an address being set on the machine.
+`NOT_FOUND` (no server known) removes the files.
+
+| Option | Role | Default | Meaning |
+|---|---|---|---|
+| `--runner SPEC` | cluster | none: no runner configuration | a CI solution: `name=NAME,url=URL,token-file=FILE,labels=A;B,machines=X;Y`; repeatable, one per name |
+| `--no-runner` | machine | off | do not ask for the runner configurations |
+| `--no-llm` | machine | off | do not ask for the LLM servers |
 
 ## Commands
 

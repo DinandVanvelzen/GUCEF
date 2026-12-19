@@ -1,5 +1,5 @@
 <ModuleInfoEntry>
-    <Module Name="guidriverCEGUIOgre" Type="SharedLibrary" Platform="All" Tags="plugin">
+    <Module Name="guidriverCEGUIOgre" Type="SharedLibrary" Platform="mswin;linux;android;emscripten" Tags="plugin">
         <Dependencies>
             <Dependency Name="gucefVFS" />
             <Dependency Name="gucefINPUT" />

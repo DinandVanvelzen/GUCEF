@@ -1,5 +1,5 @@
 <ModuleInfoEntry>
-    <Module Name="CEGUI.RendererModule.Ogre" Type="SharedLibrary" Platform="All">
+    <Module Name="CEGUI.RendererModule.Ogre" Type="SharedLibrary" Platform="mswin;linux;android;emscripten">
         <Dependencies>
             <Dependency Name="CEGUI" />
             <Dependency Name="CEGUI.Includes" />

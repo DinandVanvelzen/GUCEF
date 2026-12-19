@@ -306,6 +306,50 @@ if [ "${ROLE}" = "cluster" ]; then
     # the machines whose gateway token may also deploy (names or machine ids, comma separated, no spaces)
     LAB_CI_DEPLOY_MACHINES="$(printf '%s' "${LAB_CI_DEPLOY_MACHINES:-}" | tr -d '[:space:]')"
     [ -n "${LAB_CI_DEPLOY_MACHINES}" ] && ARGS="${ARGS} --ci-deploy-machines ${LAB_CI_DEPLOY_MACHINES}"
+    # the CI solutions whose build runners approved machines set up by themselves (RunnerConfig): LAB_RUNNERS is a list of names
+    # (forgejo, jenkins, ...); per name NAME: LAB_RUNNER_<NAME>_URL, _TOKEN_FILE, _LABELS (comma separated) and _MACHINES (names or
+    # machine ids, comma separated, * is every approved machine). The token of forgejo is the one of the runners of the cluster
+    for RUNNER_NAME in ${LAB_RUNNERS:-}; do
+        RUNNER_KEY="$(printf '%s' "${RUNNER_NAME}" | tr '[:lower:]-' '[:upper:]_')"
+        eval "RUNNER_URL=\"\${LAB_RUNNER_${RUNNER_KEY}_URL:-}\" RUNNER_TOKEN_FILE=\"\${LAB_RUNNER_${RUNNER_KEY}_TOKEN_FILE:-}\" RUNNER_LABELS=\"\${LAB_RUNNER_${RUNNER_KEY}_LABELS:-}\" RUNNER_MACHINES=\"\${LAB_RUNNER_${RUNNER_KEY}_MACHINES:-}\""
+        RUNNER_MACHINES="$(printf '%s' "${RUNNER_MACHINES}" | tr -d '[:space:]' | tr ',' ';')"
+        RUNNER_LABELS="$(printf '%s' "${RUNNER_LABELS}" | tr -d '[:space:]' | tr ',' ';')"
+        if [ "${RUNNER_NAME}" = "forgejo" ]; then
+            if [ -z "${RUNNER_URL}" ] && [ -f "${K3S_DIR}/forgejo/config.env" ]; then
+                RUNNER_HOST="$(sed 's/\r//' "${K3S_DIR}/forgejo/config.env" | sed -n 's/^FORGEJO_HOST=//p' | tail -n 1 | tr -d '"')"
+                RUNNER_PORT="$(sed 's/\r//' "${K3S_DIR}/forgejo/config.env" | sed -n 's/^FORGEJO_HTTP_PORT=//p' | tail -n 1 | tr -d '"')"
+                [ -n "${RUNNER_HOST}" ] && RUNNER_URL="http://${RUNNER_HOST}:${RUNNER_PORT:-32001}"
+            fi
+            [ -n "${RUNNER_LABELS}" ] || RUNNER_LABELS="gucef-macos:host"
+            if [ -z "${RUNNER_TOKEN_FILE}" ]; then
+                RUNNER_TOKEN_FILE="${STATE_DIR}/runner/forgejo-registration-token"
+                if command -v kubectl > /dev/null 2>&1; then
+                    # the secret the runners of the cluster use, written to the file the hub reads (when it differs)
+                    KC="kubectl --kubeconfig /etc/rancher/k3s/k3s.yaml"
+                    TOKEN="$(${KC} -n forgejo get secret forgejo-runner-registration -o jsonpath='{.data.token}' 2> /dev/null | base64 -d 2> /dev/null | tr -d '\r\n ')"
+                    if [ -z "${TOKEN}" ]; then
+                        # none yet: make it the way runner/setup.sh does, so that the runners of the cluster use the same one
+                        TOKEN="$(${KC} -n forgejo exec deploy/forgejo -c forgejo -- forgejo actions generate-runner-token 2> /dev/null | tail -n 1 | tr -d '\r\n ')"
+                        [ -n "${TOKEN}" ] && ${KC} -n forgejo create secret generic forgejo-runner-registration --from-literal=token="${TOKEN}" > /dev/null 2>&1
+                    fi
+                    if [ -n "${TOKEN}" ]; then
+                        install -d -m 700 "$(dirname "${RUNNER_TOKEN_FILE}")"
+                        if [ "$(cat "${RUNNER_TOKEN_FILE}" 2> /dev/null)" != "${TOKEN}" ]; then
+                            ( umask 077; printf '%s\n' "${TOKEN}" > "${RUNNER_TOKEN_FILE}" )
+                        fi
+                        chmod 600 "${RUNNER_TOKEN_FILE}"
+                    else
+                        echo "NOTE: the registration token of the Forgejo runners could not be read or made (is Forgejo installed? infra/k3s/forgejo/setup.sh). Put it in ${RUNNER_TOKEN_FILE} (mode 600) or set LAB_RUNNER_FORGEJO_TOKEN_FILE."
+                    fi
+                fi
+            fi
+        fi
+        if [ -z "${RUNNER_URL}" ] || [ -z "${RUNNER_TOKEN_FILE}" ] || [ -z "${RUNNER_LABELS}" ] || [ -z "${RUNNER_MACHINES}" ]; then
+            echo "NOTE: the runner ${RUNNER_NAME} of LAB_RUNNERS needs LAB_RUNNER_${RUNNER_KEY}_URL, _TOKEN_FILE, _LABELS and _MACHINES: it is not handed out."
+        else
+            ARGS="${ARGS} --runner name=${RUNNER_NAME},url=${RUNNER_URL},token-file=${RUNNER_TOKEN_FILE},labels=${RUNNER_LABELS},machines=${RUNNER_MACHINES}"
+        fi
+    done
 else
     [ "${LAB_JOIN}" = "true" ] && ARGS="${ARGS} --join-script ${K3S_DIR}/agent-node/join.sh"
     [ "${LAB_PERMANENT}" = "true" ] && ARGS="${ARGS} --permanent"
@@ -313,6 +357,8 @@ else
         ARGS="${ARGS} --claude-user ${LAB_CLAUDE_USER} --local-node $(uname -n | tr '[:upper:]' '[:lower:]')"
     fi
     [ "${LAB_CI:-true}" = "true" ] || ARGS="${ARGS} --no-ci"
+    [ "${LAB_RUNNER:-true}" = "true" ] || ARGS="${ARGS} --no-runner"
+    [ "${LAB_LLM_SERVERS:-true}" = "true" ] || ARGS="${ARGS} --no-llm"
 fi
 
 CONFIG_CHANGED=false

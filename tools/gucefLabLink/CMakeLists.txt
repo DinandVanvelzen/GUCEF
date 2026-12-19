@@ -24,6 +24,8 @@ set( HEADER_FILES
   include/gucefLabLink_FleetEnrollment.h
   include/gucefLabLink_FleetHub.h
   include/gucefLabLink_FleetRequests.h
+  include/gucefLabLink_GrantFiles.h
+  include/gucefLabLink_GrantHub.h
   include/gucefLabLink_HubStore.h
   include/gucefLabLink_HubView.h
   include/gucefLabLink_LoginThrottle.h
@@ -63,6 +65,8 @@ set( SOURCE_FILES
   src/gucefLabLink_FleetEnrollment.cpp
   src/gucefLabLink_FleetHub.cpp
   src/gucefLabLink_FleetRequests.cpp
+  src/gucefLabLink_GrantFiles.cpp
+  src/gucefLabLink_GrantHub.cpp
   src/gucefLabLink_HubStore.cpp
   src/gucefLabLink_HubView.cpp
   src/gucefLabLink_LoginThrottle.cpp

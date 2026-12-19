@@ -52,6 +52,8 @@
                 <File Name="gucefLabLink_FleetEnrollment.cpp" />
                 <File Name="gucefLabLink_FleetHub.cpp" />
                 <File Name="gucefLabLink_FleetRequests.cpp" />
+                <File Name="gucefLabLink_GrantFiles.cpp" />
+                <File Name="gucefLabLink_GrantHub.cpp" />
                 <File Name="gucefLabLink_HubStore.cpp" />
                 <File Name="gucefLabLink_HubView.cpp" />
                 <File Name="gucefLabLink_LoginThrottle.cpp" />

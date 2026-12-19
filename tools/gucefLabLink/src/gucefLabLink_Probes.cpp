@@ -28,11 +28,17 @@
 
 #include "gucefCORE_macros.h"
 
-#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
+#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
   #include <unistd.h>
   #include <sys/utsname.h>
   #include <sys/statvfs.h>
-#elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+#endif
+#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
+  #include <sys/types.h>
+  #include <sys/sysctl.h>
+  #include <sys/time.h>
+#endif
+#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
   #include <windows.h>
 #endif
 
@@ -84,7 +90,7 @@ MachineName( const SSettings& settings )
     if ( !settings.machineName.IsNULLOrEmpty() )
         return settings.machineName;
 
-    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
     char name[ 256 ];
     if ( 0 == ::gethostname( name, sizeof( name ) - 1 ) )
     {
@@ -105,6 +111,8 @@ OsName( void )
 
     #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
     return "linux";
+    #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
+    return "macos";
     #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
     return "windows";
     #else
@@ -118,7 +126,7 @@ CORE::CString
 ArchName( void )
 {GUCEF_TRACE;
 
-    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
     struct utsname info;
     if ( 0 == ::uname( &info ) )
         return info.machine;
@@ -140,6 +148,16 @@ UptimeInSecs( void )
     {
         const CORE::CString text( static_cast< const char* >( content.GetConstBufferPtr() ), content.GetDataSize() );
         return (UInt64) ::strtoull( text.C_String(), GUCEF_NULL, 10 );
+    }
+    #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
+    struct timeval bootTime;
+    size_t size = sizeof( bootTime );
+    int mib[ 2 ] = { CTL_KERN, KERN_BOOTTIME };
+    if ( 0 == ::sysctl( mib, 2, &bootTime, &size, GUCEF_NULL, 0 ) && bootTime.tv_sec > 0 )
+    {
+        struct timeval now;
+        if ( 0 == ::gettimeofday( &now, GUCEF_NULL ) && now.tv_sec >= bootTime.tv_sec )
+            return (UInt64) ( now.tv_sec - bootTime.tv_sec );
     }
     #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
     return (UInt64) ( ::GetTickCount64() / 1000 );
@@ -170,7 +188,7 @@ UInt64
 FreeDiskInMiB( const CORE::CString& path )
 {GUCEF_TRACE;
 
-    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
     struct statvfs info;
     if ( 0 == ::statvfs( path.IsNULLOrEmpty() ? "/" : path.C_String(), &info ) )
         return ( (UInt64) info.f_bavail * (UInt64) info.f_frsize ) / ( 1024 * 1024 );

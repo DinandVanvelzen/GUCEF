@@ -31,6 +31,8 @@ LOCAL_SRC_FILES := \
   src/gucefLabLink_FleetEnrollment.cpp \
   src/gucefLabLink_FleetHub.cpp \
   src/gucefLabLink_FleetRequests.cpp \
+  src/gucefLabLink_GrantFiles.cpp \
+  src/gucefLabLink_GrantHub.cpp \
   src/gucefLabLink_HubStore.cpp \
   src/gucefLabLink_HubView.cpp \
   src/gucefLabLink_LoginThrottle.cpp \

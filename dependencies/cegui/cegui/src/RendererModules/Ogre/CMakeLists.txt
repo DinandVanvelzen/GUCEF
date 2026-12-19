@@ -11,80 +11,342 @@
 
 # Configuration for module: CEGUI.RendererModule.Ogre
 
-set( SOURCE_FILES 
-  GeometryBuffer.cpp
-  ImageCodec.cpp
-  Renderer.cpp
-  ResourceProvider.cpp
-  Texture.cpp
-  TextureTarget.cpp
-  WindowTarget.cpp
-)
+
+
+if (ANDROID32)
+  set( PLATFORM_SOURCE_FILES 
+    GeometryBuffer.cpp
+    ImageCodec.cpp
+    Renderer.cpp
+    ResourceProvider.cpp
+    Texture.cpp
+    TextureTarget.cpp
+    WindowTarget.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "ANDROID32" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
+elseif (ANDROID64)
+  set( PLATFORM_SOURCE_FILES 
+    GeometryBuffer.cpp
+    ImageCodec.cpp
+    Renderer.cpp
+    ResourceProvider.cpp
+    Texture.cpp
+    TextureTarget.cpp
+    WindowTarget.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "ANDROID64" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
+elseif (EMSCRIPTEN32)
+  set( PLATFORM_SOURCE_FILES 
+    GeometryBuffer.cpp
+    ImageCodec.cpp
+    Renderer.cpp
+    ResourceProvider.cpp
+    Texture.cpp
+    TextureTarget.cpp
+    WindowTarget.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "EMSCRIPTEN32" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
+elseif (EMSCRIPTEN64)
+  set( PLATFORM_SOURCE_FILES 
+    GeometryBuffer.cpp
+    ImageCodec.cpp
+    Renderer.cpp
+    ResourceProvider.cpp
+    Texture.cpp
+    TextureTarget.cpp
+    WindowTarget.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "EMSCRIPTEN64" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
+elseif (LINUX32)
+  set( PLATFORM_SOURCE_FILES 
+    GeometryBuffer.cpp
+    ImageCodec.cpp
+    Renderer.cpp
+    ResourceProvider.cpp
+    Texture.cpp
+    TextureTarget.cpp
+    WindowTarget.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "LINUX32" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
+elseif (LINUX64)
+  set( PLATFORM_SOURCE_FILES 
+    GeometryBuffer.cpp
+    ImageCodec.cpp
+    Renderer.cpp
+    ResourceProvider.cpp
+    Texture.cpp
+    TextureTarget.cpp
+    WindowTarget.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "LINUX64" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
+elseif (WIN32)
+  set( PLATFORM_SOURCE_FILES 
+    GeometryBuffer.cpp
+    ImageCodec.cpp
+    Renderer.cpp
+    ResourceProvider.cpp
+    Texture.cpp
+    TextureTarget.cpp
+    WindowTarget.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "WIN32" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
+elseif (WIN64)
+  set( PLATFORM_SOURCE_FILES 
+    GeometryBuffer.cpp
+    ImageCodec.cpp
+    Renderer.cpp
+    ResourceProvider.cpp
+    Texture.cpp
+    TextureTarget.cpp
+    WindowTarget.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "WIN64" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
+endif ()
 
 # Make sure the PLATFORM_HEADER_FILES variable is always defined
  set( PLATFORM_HEADER_FILES "" )
-
-# Make sure the PLATFORM_SOURCE_FILES variable is always defined
- set( PLATFORM_SOURCE_FILES "" )
 
 # For ease of use make a variable that has all files for this module
 set( ALL_FILES ${HEADER_FILES} ${SOURCE_FILES} ${PLATFORM_HEADER_FILES} ${PLATFORM_SOURCE_FILES} )
 
 # The minimum C++ standard of CEGUI.RendererModule.Ogre and the modules it depends on
-set( MODULE_MIN_CPP_STANDARD 14 )
+if ( ANDROID32 )
+  set( MODULE_MIN_CPP_STANDARD 14 )
+endif( ANDROID32 )
+if ( ANDROID64 )
+  set( MODULE_MIN_CPP_STANDARD 14 )
+endif( ANDROID64 )
+if ( EMSCRIPTEN32 )
+  set( MODULE_MIN_CPP_STANDARD 14 )
+endif( EMSCRIPTEN32 )
+if ( EMSCRIPTEN64 )
+  set( MODULE_MIN_CPP_STANDARD 14 )
+endif( EMSCRIPTEN64 )
+if ( LINUX32 )
+  set( MODULE_MIN_CPP_STANDARD 14 )
+endif( LINUX32 )
+if ( LINUX64 )
+  set( MODULE_MIN_CPP_STANDARD 14 )
+endif( LINUX64 )
+if ( WIN32 )
+  set( MODULE_MIN_CPP_STANDARD 14 )
+endif( WIN32 )
+if ( WIN64 )
+  set( MODULE_MIN_CPP_STANDARD 14 )
+endif( WIN64 )
 GUCEF_cpp_standard_is_below( "${MODULE_MIN_CPP_STANDARD}" MODULE_CPP_STANDARD_TOO_LOW )
 if ( MODULE_CPP_STANDARD_TOO_LOW )
   GUCEF_add_skipped_module( CEGUI.RendererModule.Ogre "${MODULE_MIN_CPP_STANDARD}" )
   return()
 endif()
 
-set( MODULE_NAME "CEGUI.RendererModule.Ogre" )
-add_library( ${MODULE_NAME} ${ALL_FILES} )
-add_dependencies( ${MODULE_NAME} CEGUI Ogre )
-target_link_libraries( ${MODULE_NAME} PUBLIC CEGUI Ogre )
-set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "CEGUIOGRERENDERER_EXPORTS;MODULE_CONSENSUS_NAME=CEGUI_RendererModule_Ogre;MODULE_NAME=CEGUI_RendererModule_Ogre" )
 
-GUCEF_dependency_include_directories( Ogre ../../../../../Ogre/OgreMain/include ../../../../../Ogre/OgreMain/include/Threading ../../../../../Ogre/OgreMain/src ../../../../../Ogre/OgreMain/src/zip )
-GUCEF_dependency_include_directories( Ogre.CommonInclude ../../../../../Ogre/include )
-GUCEF_dependency_include_directories( CEGUI.Includes ../../../include )
+if( ANDROID32 )
+  set( MODULE_NAME "CEGUI.RendererModule.Ogre" )
+elseif( ANDROID64 )
+  set( MODULE_NAME "CEGUI.RendererModule.Ogre" )
+elseif( EMSCRIPTEN32 )
+  set( MODULE_NAME "CEGUI.RendererModule.Ogre" )
+elseif( EMSCRIPTEN64 )
+  set( MODULE_NAME "CEGUI.RendererModule.Ogre" )
+elseif( LINUX32 )
+  set( MODULE_NAME "CEGUI.RendererModule.Ogre" )
+elseif( LINUX64 )
+  set( MODULE_NAME "CEGUI.RendererModule.Ogre" )
+elseif( WIN32 )
+  set( MODULE_NAME "CEGUI.RendererModule.Ogre" )
+elseif( WIN64 )
+  set( MODULE_NAME "CEGUI.RendererModule.Ogre" )
+endif()
+if( ANDROID32 )
+  add_library( ${MODULE_NAME} ${ALL_FILES} )
+elseif( ANDROID64 )
+  add_library( ${MODULE_NAME} ${ALL_FILES} )
+elseif( EMSCRIPTEN32 )
+  add_library( ${MODULE_NAME} ${ALL_FILES} )
+elseif( EMSCRIPTEN64 )
+  add_library( ${MODULE_NAME} ${ALL_FILES} )
+elseif( LINUX32 )
+  add_library( ${MODULE_NAME} ${ALL_FILES} )
+elseif( LINUX64 )
+  add_library( ${MODULE_NAME} ${ALL_FILES} )
+elseif( WIN32 )
+  add_library( ${MODULE_NAME} ${ALL_FILES} )
+elseif( WIN64 )
+  add_library( ${MODULE_NAME} ${ALL_FILES} )
+endif()
 
 if ( ANDROID32 )
-  GUCEF_dependency_include_directories( Ogre ../../../../../Ogre/OgreMain/src ../../../../../Ogre/OgreMain/src/Android )
+  add_dependencies( ${MODULE_NAME} CEGUI Ogre )
+  target_link_libraries( ${MODULE_NAME} PUBLIC CEGUI Ogre )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "CEGUIOGRERENDERER_EXPORTS;MODULE_NAME=CEGUI_RendererModule_Ogre" )
 endif( ANDROID32 )
 
 if ( ANDROID64 )
-  GUCEF_dependency_include_directories( Ogre ../../../../../Ogre/OgreMain/src ../../../../../Ogre/OgreMain/src/Android )
+  add_dependencies( ${MODULE_NAME} CEGUI Ogre )
+  target_link_libraries( ${MODULE_NAME} PUBLIC CEGUI Ogre )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "CEGUIOGRERENDERER_EXPORTS;MODULE_NAME=CEGUI_RendererModule_Ogre" )
 endif( ANDROID64 )
 
 if ( EMSCRIPTEN32 )
-  GUCEF_dependency_include_directories( Ogre ../../../../../Ogre/OgreMain/src )
+  add_dependencies( ${MODULE_NAME} CEGUI Ogre )
+  target_link_libraries( ${MODULE_NAME} PUBLIC CEGUI Ogre )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "CEGUIOGRERENDERER_EXPORTS;MODULE_NAME=CEGUI_RendererModule_Ogre" )
 endif( EMSCRIPTEN32 )
 
 if ( EMSCRIPTEN64 )
-  GUCEF_dependency_include_directories( Ogre ../../../../../Ogre/OgreMain/src )
+  add_dependencies( ${MODULE_NAME} CEGUI Ogre )
+  target_link_libraries( ${MODULE_NAME} PUBLIC CEGUI Ogre )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "CEGUIOGRERENDERER_EXPORTS;MODULE_NAME=CEGUI_RendererModule_Ogre" )
 endif( EMSCRIPTEN64 )
 
 if ( LINUX32 )
-  GUCEF_dependency_include_directories( Ogre ../../../../../Ogre/OgreMain/src )
+  add_dependencies( ${MODULE_NAME} CEGUI Ogre )
+  target_link_libraries( ${MODULE_NAME} PUBLIC CEGUI Ogre )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "CEGUIOGRERENDERER_EXPORTS;MODULE_NAME=CEGUI_RendererModule_Ogre" )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  GUCEF_dependency_include_directories( Ogre ../../../../../Ogre/OgreMain/src )
+  add_dependencies( ${MODULE_NAME} CEGUI Ogre )
+  target_link_libraries( ${MODULE_NAME} PUBLIC CEGUI Ogre )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "CEGUIOGRERENDERER_EXPORTS;MODULE_NAME=CEGUI_RendererModule_Ogre" )
 endif( LINUX64 )
 
-if ( OSX )
-  GUCEF_dependency_include_directories( Ogre ../../../../../Ogre/OgreMain/src ../../../../../Ogre/OgreMain/src/OSX )
-endif( OSX )
+if ( WIN32 )
+  add_dependencies( ${MODULE_NAME} CEGUI Ogre )
+  target_link_libraries( ${MODULE_NAME} PUBLIC CEGUI Ogre )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "CEGUIOGRERENDERER_EXPORTS;MODULE_NAME=CEGUI_RendererModule_Ogre" )
+endif( WIN32 )
+
+if ( WIN64 )
+  add_dependencies( ${MODULE_NAME} CEGUI Ogre )
+  target_link_libraries( ${MODULE_NAME} PUBLIC CEGUI Ogre )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "CEGUIOGRERENDERER_EXPORTS;MODULE_NAME=CEGUI_RendererModule_Ogre" )
+endif( WIN64 )
+
+if ( ANDROID32 )
+  GUCEF_dependency_include_directories( Ogre ../../../../../Ogre/OgreMain/include ../../../../../Ogre/OgreMain/include/Threading ../../../../../Ogre/OgreMain/src ../../../../../Ogre/OgreMain/src/Android ../../../../../Ogre/OgreMain/src/zip )
+  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../../../../Ogre/include )
+  GUCEF_dependency_include_directories( CEGUI.Includes ../../../include )
+endif( ANDROID32 )
+
+if ( ANDROID64 )
+  GUCEF_dependency_include_directories( Ogre ../../../../../Ogre/OgreMain/include ../../../../../Ogre/OgreMain/include/Threading ../../../../../Ogre/OgreMain/src ../../../../../Ogre/OgreMain/src/Android ../../../../../Ogre/OgreMain/src/zip )
+  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../../../../Ogre/include )
+  GUCEF_dependency_include_directories( CEGUI.Includes ../../../include )
+endif( ANDROID64 )
+
+if ( EMSCRIPTEN32 )
+  GUCEF_dependency_include_directories( Ogre ../../../../../Ogre/OgreMain/include ../../../../../Ogre/OgreMain/include/Threading ../../../../../Ogre/OgreMain/src ../../../../../Ogre/OgreMain/src/zip )
+  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../../../../Ogre/include )
+  GUCEF_dependency_include_directories( CEGUI.Includes ../../../include )
+endif( EMSCRIPTEN32 )
+
+if ( EMSCRIPTEN64 )
+  GUCEF_dependency_include_directories( Ogre ../../../../../Ogre/OgreMain/include ../../../../../Ogre/OgreMain/include/Threading ../../../../../Ogre/OgreMain/src ../../../../../Ogre/OgreMain/src/zip )
+  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../../../../Ogre/include )
+  GUCEF_dependency_include_directories( CEGUI.Includes ../../../include )
+endif( EMSCRIPTEN64 )
+
+if ( LINUX32 )
+  GUCEF_dependency_include_directories( Ogre ../../../../../Ogre/OgreMain/include ../../../../../Ogre/OgreMain/include/Threading ../../../../../Ogre/OgreMain/src ../../../../../Ogre/OgreMain/src/zip )
+  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../../../../Ogre/include )
+  GUCEF_dependency_include_directories( CEGUI.Includes ../../../include )
+endif( LINUX32 )
+
+if ( LINUX64 )
+  GUCEF_dependency_include_directories( Ogre ../../../../../Ogre/OgreMain/include ../../../../../Ogre/OgreMain/include/Threading ../../../../../Ogre/OgreMain/src ../../../../../Ogre/OgreMain/src/zip )
+  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../../../../Ogre/include )
+  GUCEF_dependency_include_directories( CEGUI.Includes ../../../include )
+endif( LINUX64 )
+
+if ( WIN32 )
+  GUCEF_dependency_include_directories( Ogre ../../../../../Ogre/OgreMain/include ../../../../../Ogre/OgreMain/include/Threading ../../../../../Ogre/OgreMain/src ../../../../../Ogre/OgreMain/src/zip )
+  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../../../../Ogre/include )
+  GUCEF_dependency_include_directories( CEGUI.Includes ../../../include )
+endif( WIN32 )
+
+if ( WIN64 )
+  GUCEF_dependency_include_directories( Ogre ../../../../../Ogre/OgreMain/include ../../../../../Ogre/OgreMain/include/Threading ../../../../../Ogre/OgreMain/src ../../../../../Ogre/OgreMain/src/zip )
+  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../../../../Ogre/include )
+  GUCEF_dependency_include_directories( CEGUI.Includes ../../../include )
+endif( WIN64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build
-GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES CEGUI.Includes )
+if ( ANDROID32 )
+  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES CEGUI.Includes )
+endif( ANDROID32 )
+if ( ANDROID64 )
+  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES CEGUI.Includes )
+endif( ANDROID64 )
+if ( EMSCRIPTEN32 )
+  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES CEGUI.Includes )
+endif( EMSCRIPTEN32 )
+if ( EMSCRIPTEN64 )
+  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES CEGUI.Includes )
+endif( EMSCRIPTEN64 )
+if ( LINUX32 )
+  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES CEGUI.Includes )
+endif( LINUX32 )
+if ( LINUX64 )
+  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES CEGUI.Includes )
+endif( LINUX64 )
+if ( WIN32 )
+  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES CEGUI.Includes )
+endif( WIN32 )
+if ( WIN64 )
+  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES CEGUI.Includes )
+endif( WIN64 )
 
 
 
 #******** START OF AUTOGENERATED TEMPLATED ADDITION CONTENT ********
 
 
+
+
+if (ANDROID32)
 GUCEF_config_lib( ${MODULE_NAME} )
+elseif (ANDROID64)
+GUCEF_config_lib( ${MODULE_NAME} )
+elseif (EMSCRIPTEN32)
+GUCEF_config_lib( ${MODULE_NAME} )
+elseif (EMSCRIPTEN64)
+GUCEF_config_lib( ${MODULE_NAME} )
+elseif (LINUX32)
+GUCEF_config_lib( ${MODULE_NAME} )
+elseif (LINUX64)
+GUCEF_config_lib( ${MODULE_NAME} )
+elseif (WIN32)
+GUCEF_config_lib( ${MODULE_NAME} )
+elseif (WIN64)
+GUCEF_config_lib( ${MODULE_NAME} )
+endif()
+
 
 
 #******** END OF AUTOGENERATED TEMPLATED ADDITION CONTENT ********

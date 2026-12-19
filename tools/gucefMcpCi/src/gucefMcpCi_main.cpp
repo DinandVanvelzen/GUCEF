@@ -149,7 +149,7 @@
 #define GUCEF_WEB_CMCPSTREAMABLEHTTPTRANSPORT_H
 #endif /* GUCEF_WEB_CMCPSTREAMABLEHTTPTRANSPORT_H ? */
 
-#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
+#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
   #include <unistd.h>
 #endif
 
@@ -466,7 +466,7 @@ ParseOptions( int argc, char* argv[], SOptions& options )
 static CORE::CString
 GetMachineName( void )
 {
-    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
     char name[ 256 ];
     if ( 0 == ::gethostname( name, sizeof( name ) - 1 ) )
     {

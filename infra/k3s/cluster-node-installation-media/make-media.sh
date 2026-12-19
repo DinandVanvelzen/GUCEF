@@ -10,6 +10,8 @@
 # MCP services of the nodes in Claude Code, as infra/k3s/lablink does from
 # a checkout, without building there.
 #
+#   On a Mac this script hands over to macos/make-media.sh (see README.md, "macOS").
+#
 #   - build: Release builds of gucefMcpLocalLlm and gucefLabLink from this
 #     checkout, relocatable, per architecture, in
 #     ~/.cache/gucef-cluster-node-installation-media. The architecture of this
@@ -89,6 +91,11 @@
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 K3S_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 GUCEF_ROOT="$(cd "${K3S_DIR}/../.." && pwd)"
+
+# On a Mac the medium is made by macos/make-media.sh (programs built natively, no packages, launchd instead of systemd)
+if [ "$(uname -s)" = "Darwin" ]; then
+    exec bash "${SCRIPT_DIR}/macos/make-media.sh" "$@"
+fi
 TARGETS_DIR="${GUCEF_ROOT}/projects/CMake/targets"
 LAB_STATE_DIR="/var/lib/gucef-lablink"
 

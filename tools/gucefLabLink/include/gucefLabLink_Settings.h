@@ -45,6 +45,22 @@ namespace GUCEFLabLink {
 //-------------------------------------------------------------------------*/
 
 /** What both roles work with; see PrintUsage() of the main program for the options that set it */
+/**
+ *  One solution a machine can set up a build runner of: a CI system with an address, a registration token, the labels (or
+ *  agent names) the runner registers with, and the machines that get it. The name is what a runner setup on the machine
+ *  looks for (forgejo, jenkins, ...); the hub does not interpret anything else.
+ */
+struct SRunnerSettings
+{
+    GUCEF::CORE::CString name;                          /**< letters, digits, - and _: the directory name on the machine */
+    GUCEF::CORE::CString url;                           /**< http:// or https:// address of the CI system */
+    GUCEF::CORE::CString tokenFile;                     /**< the file whose first line is the registration token or secret (mode 0600) */
+    GUCEF::CORE::CString::StringVector labels;          /**< what the runner registers with: labels, agent names, ... */
+    GUCEF::CORE::CString::StringSet machines;           /**< names or machine ids of approved machines that get it; "*" is every approved machine; none: nobody */
+
+    SRunnerSettings( void ) : name(), url(), tokenFile(), labels(), machines() {}
+};
+
 struct SSettings
 {
     GUCEF::CORE::CString stateDir;              /**< secret, identity, approvals */
@@ -105,6 +121,11 @@ struct SSettings
     GUCEF::CORE::CString ciGatewayUser;         /**< cluster: the user the gateway runs as, who gets that file (Linux); empty: the account of the hub */
     GUCEF::CORE::CString::StringSet ciDeployMachines;  /**< cluster: names or machine ids of approved machines whose gateway token may also deploy; empty: every machine may only build */
     bool ci;                                    /**< machine: ask the cluster for the CI configuration and write it to <mcp dir>/ci */
+
+    // the CI build runner solutions (RunnerConfig): the hub hands what a machine needs to set up a runner, per solution
+    GUCEF::vector< SRunnerSettings > runners;   /**< cluster: any number (0 to N) of named solutions, such as forgejo or jenkins; none: no runner configuration is handed out */
+    bool runner;                                /**< machine: ask the cluster for the runner configuration and write it to <mcp dir>/runner */
+    bool llm;                                   /**< machine: ask the cluster for the LLM servers and write <mcp dir>/endpoints and llm-api-key */
     GUCEF::UInt32 offeredLabMinor;              /**< cluster: the minor of gucef.lab it offers; lower only to test machines against an older hub */
 
     SSettings( void )
@@ -152,6 +173,9 @@ struct SSettings
         , ciGatewayUser()
         , ciDeployMachines()
         , ci( true )
+        , runners()
+        , runner( true )
+        , llm( true )
         , offeredLabMinor( LabContractMinor )
     {}
 };

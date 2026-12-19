@@ -51,6 +51,17 @@ The machine then does what [../lablink/README.md](../lablink/README.md) describe
 an ephemeral node and registers the MCP services of the nodes with Claude Code. Running it again with a newer medium
 upgrades.
 
+## macOS
+
+`make-media.sh` run on a Mac hands over to `macos/make-media.sh`, which makes a medium that installs on macOS natively, without Docker or Kubernetes, for the user that runs it: the lab link (`gucefLabLink`, a launchd agent that starts at login), the CI MCP server (`gucefMcpCi`, registered with Claude Code as `ci`), the local LLM MCP server (`gucefMcpLocalLlm`, registered as `local-llm`) and, with `--with-runner`, the build runners of the CI solutions the lab allows this Mac (0 to N, by name; the handler of Forgejo is `runner-handlers/forgejo.sh` with `forgejo/runner/macos/setup.sh`, label `gucef-macos`, and a handler of another CI system is a script of the same kind). The runner setup needs nothing typed: the lab link of the Mac gets the address, the registration token and the labels from the lab once the machine is approved and allowed, and a launchd agent sets the runners up. The local LLM MCP server chains to the LLM servers the lab link gets from the lab in the same way. The programs are built on the Mac (CMake, Release, shared libraries found through `@loader_path/../lib`), staged with the libraries they need (`macos/stage.sh`, `otool`) and signed ad hoc again, because macOS on Apple silicon runs no unsigned binary. No packages are made: the medium holds the programs itself.
+
+    macos/make-media.sh [TARGET_DIR] [--build-dir DIR] [--lab-secret-file FILE] [--version V]
+    cd TARGET_DIR/gucef-lab-macos && bash install.sh [--secret S | --approval] [--with-runner --forgejo-url URL --runner-token-file FILE]
+
+`--build-dir` takes the programs from an existing build tree instead of building them. The medium is `TARGET_DIR/gucef-lab-macos` and `gucef-lab-macos-<version>-<arch>.tar.gz`, for the architecture of the Mac that made it (arm64 or x86_64): make one on each kind of Mac. `install.sh` checks `SHA256SUMS`, installs under `~/Library/Application Support/gucef-lab/<version>` with `current` pointing at the active version (the last three are kept), keeps the state of the lab link in `~/Library/Application Support/gucef-lablink`, and is idempotent: a rerun installs and restarts only what changed and reuses the settings it was given earlier (`install.conf` in the state directory). It runs as the logged in user, not as root, in the session of that user: launchd agents load there, and so does Claude Code. `uninstall.sh [--purge]` removes it again. Without Claude Code (`claude`) the MCP servers are not registered, and the install prints the commands for it.
+
+Limits: a Mac is always a `machine` of the lab (no k3s node, no hub, no update service: it is updated by installing a newer medium), the Linux local LLM and CI gateway services are not part of it, and the MCP servers that need Docker (TrueForge, OpenHarness) are not offered. The lab link reads its settings from `settings.env` in its state directory (same keys as `lablink/config.env`).
+
 ## Packages
 
 | Package | Files | Service |
@@ -84,4 +95,4 @@ installed by hand again: see "Updating the lab" in [../lablink/README.md](../lab
 as an administrator (`lablink/windows-installer`, CPack with NSIS; `makensis` is needed, Ubuntu: `sudo apt-get install
 nsis`, otherwise a ZIP of the same files is made). A medium made with `--with-secret` also gets
 `windows/setup-with-lab-secret.cmd`. The Windows build itself cannot be made on the machine that makes the medium; on
-Windows `lablink/build-installer.ps1` builds and packs in one go. macOS machines get their part later.
+Windows `lablink/build-installer.ps1` builds and packs in one go. A Mac has its own medium, see "macOS" below.

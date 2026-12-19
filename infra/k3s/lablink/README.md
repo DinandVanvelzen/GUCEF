@@ -238,7 +238,7 @@ machine that cannot be healthy (rollback) and a machine that was off, a revoked 
   control manager, the process health check by image path, adopting a junction `current` as the baseline of an install, and the hand over of a self update to a second
   process. The scripts of the Linux packages take the install lock; the Windows scripts do not, so do not run `install.ps1` while an update is applying.
 * The update service of a PC is restarted after its pairing by the lab link through `systemctl`; on Windows it reads the pairing at its next start (or finds the hub by discovery).
-* macOS machines are not part of this yet.
+* A Mac is a machine of the lab through the macOS medium (a launchd agent of the logged in user, no k3s join); a Mac as a CI build node is set up with `infra/k3s/forgejo/runner/macos/setup.sh`, or `install.sh --with-runner` of the medium.
 
 ## Windows
 
@@ -298,4 +298,6 @@ Start-Process -Wait -NoNewWindow "$env:ProgramFiles\gucef-lablink\current\gucefL
 .\uninstall.ps1 [-Purge]                           # removes the service; -Purge also the secret and the identity
 ```
 
-macOS machines follow.
+## macOS
+
+A Mac installs the lab link natively with the macOS medium: `make-media.sh` on the Mac, then `install.sh` from the medium (see [cluster-node-installation-media](../cluster-node-installation-media/README.md), "macOS"). It joins as a machine and keeps the CI and local LLM MCP servers registered with Claude Code.

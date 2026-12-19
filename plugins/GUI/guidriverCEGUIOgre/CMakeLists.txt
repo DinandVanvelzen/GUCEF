@@ -11,120 +11,557 @@
 
 # Configuration for module: guidriverCEGUIOgre
 
-set( HEADER_FILES 
-  include/guidriverCEGUIOgre.h
-  include/guidriverCEGUIOgre_CGUIContextOgre.h
-  include/guidriverCEGUIOgre_CGUIDriverOgre.h
-  include/guidriverCEGUIOgre_config.h
-  include/guidriverCEGUIOgre_macros.h
-  include/guidriverCEGUIOgre_pluginAPI.h
-)
 
-set( SOURCE_FILES 
-  src/guidriverCEGUIOgre.cpp
-  src/guidriverCEGUIOgre_CGUIContextOgre.cpp
-  src/guidriverCEGUIOgre_CGUIDriverOgre.cpp
-  src/guidriverCEGUIOgre_pluginAPI.cpp
-)
 
-# Make sure the PLATFORM_HEADER_FILES variable is always defined
- set( PLATFORM_HEADER_FILES "" )
+if (ANDROID32)
+  set( PLATFORM_HEADER_FILES 
+    include/guidriverCEGUIOgre.h
+    include/guidriverCEGUIOgre_CGUIContextOgre.h
+    include/guidriverCEGUIOgre_CGUIDriverOgre.h
+    include/guidriverCEGUIOgre_config.h
+    include/guidriverCEGUIOgre_macros.h
+    include/guidriverCEGUIOgre_pluginAPI.h
+  )
 
-# Make sure the PLATFORM_SOURCE_FILES variable is always defined
- set( PLATFORM_SOURCE_FILES "" )
+  set( PLATFORM_HEADER_INSTALL "ANDROID32" )
+  source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
+
+  set( PLATFORM_SOURCE_FILES 
+    src/guidriverCEGUIOgre.cpp
+    src/guidriverCEGUIOgre_CGUIContextOgre.cpp
+    src/guidriverCEGUIOgre_CGUIDriverOgre.cpp
+    src/guidriverCEGUIOgre_pluginAPI.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "ANDROID32" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
+elseif (ANDROID64)
+  set( PLATFORM_HEADER_FILES 
+    include/guidriverCEGUIOgre.h
+    include/guidriverCEGUIOgre_CGUIContextOgre.h
+    include/guidriverCEGUIOgre_CGUIDriverOgre.h
+    include/guidriverCEGUIOgre_config.h
+    include/guidriverCEGUIOgre_macros.h
+    include/guidriverCEGUIOgre_pluginAPI.h
+  )
+
+  set( PLATFORM_HEADER_INSTALL "ANDROID64" )
+  source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
+
+  set( PLATFORM_SOURCE_FILES 
+    src/guidriverCEGUIOgre.cpp
+    src/guidriverCEGUIOgre_CGUIContextOgre.cpp
+    src/guidriverCEGUIOgre_CGUIDriverOgre.cpp
+    src/guidriverCEGUIOgre_pluginAPI.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "ANDROID64" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
+elseif (EMSCRIPTEN32)
+  set( PLATFORM_HEADER_FILES 
+    include/guidriverCEGUIOgre.h
+    include/guidriverCEGUIOgre_CGUIContextOgre.h
+    include/guidriverCEGUIOgre_CGUIDriverOgre.h
+    include/guidriverCEGUIOgre_config.h
+    include/guidriverCEGUIOgre_macros.h
+    include/guidriverCEGUIOgre_pluginAPI.h
+  )
+
+  set( PLATFORM_HEADER_INSTALL "EMSCRIPTEN32" )
+  source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
+
+  set( PLATFORM_SOURCE_FILES 
+    src/guidriverCEGUIOgre.cpp
+    src/guidriverCEGUIOgre_CGUIContextOgre.cpp
+    src/guidriverCEGUIOgre_CGUIDriverOgre.cpp
+    src/guidriverCEGUIOgre_pluginAPI.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "EMSCRIPTEN32" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
+elseif (EMSCRIPTEN64)
+  set( PLATFORM_HEADER_FILES 
+    include/guidriverCEGUIOgre.h
+    include/guidriverCEGUIOgre_CGUIContextOgre.h
+    include/guidriverCEGUIOgre_CGUIDriverOgre.h
+    include/guidriverCEGUIOgre_config.h
+    include/guidriverCEGUIOgre_macros.h
+    include/guidriverCEGUIOgre_pluginAPI.h
+  )
+
+  set( PLATFORM_HEADER_INSTALL "EMSCRIPTEN64" )
+  source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
+
+  set( PLATFORM_SOURCE_FILES 
+    src/guidriverCEGUIOgre.cpp
+    src/guidriverCEGUIOgre_CGUIContextOgre.cpp
+    src/guidriverCEGUIOgre_CGUIDriverOgre.cpp
+    src/guidriverCEGUIOgre_pluginAPI.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "EMSCRIPTEN64" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
+elseif (LINUX32)
+  set( PLATFORM_HEADER_FILES 
+    include/guidriverCEGUIOgre.h
+    include/guidriverCEGUIOgre_CGUIContextOgre.h
+    include/guidriverCEGUIOgre_CGUIDriverOgre.h
+    include/guidriverCEGUIOgre_config.h
+    include/guidriverCEGUIOgre_macros.h
+    include/guidriverCEGUIOgre_pluginAPI.h
+  )
+
+  set( PLATFORM_HEADER_INSTALL "LINUX32" )
+  source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
+
+  set( PLATFORM_SOURCE_FILES 
+    src/guidriverCEGUIOgre.cpp
+    src/guidriverCEGUIOgre_CGUIContextOgre.cpp
+    src/guidriverCEGUIOgre_CGUIDriverOgre.cpp
+    src/guidriverCEGUIOgre_pluginAPI.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "LINUX32" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
+elseif (LINUX64)
+  set( PLATFORM_HEADER_FILES 
+    include/guidriverCEGUIOgre.h
+    include/guidriverCEGUIOgre_CGUIContextOgre.h
+    include/guidriverCEGUIOgre_CGUIDriverOgre.h
+    include/guidriverCEGUIOgre_config.h
+    include/guidriverCEGUIOgre_macros.h
+    include/guidriverCEGUIOgre_pluginAPI.h
+  )
+
+  set( PLATFORM_HEADER_INSTALL "LINUX64" )
+  source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
+
+  set( PLATFORM_SOURCE_FILES 
+    src/guidriverCEGUIOgre.cpp
+    src/guidriverCEGUIOgre_CGUIContextOgre.cpp
+    src/guidriverCEGUIOgre_CGUIDriverOgre.cpp
+    src/guidriverCEGUIOgre_pluginAPI.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "LINUX64" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
+elseif (WIN32)
+  set( PLATFORM_HEADER_FILES 
+    include/guidriverCEGUIOgre.h
+    include/guidriverCEGUIOgre_CGUIContextOgre.h
+    include/guidriverCEGUIOgre_CGUIDriverOgre.h
+    include/guidriverCEGUIOgre_config.h
+    include/guidriverCEGUIOgre_macros.h
+    include/guidriverCEGUIOgre_pluginAPI.h
+  )
+
+  set( PLATFORM_HEADER_INSTALL "WIN32" )
+  source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
+
+  set( PLATFORM_SOURCE_FILES 
+    src/guidriverCEGUIOgre.cpp
+    src/guidriverCEGUIOgre_CGUIContextOgre.cpp
+    src/guidriverCEGUIOgre_CGUIDriverOgre.cpp
+    src/guidriverCEGUIOgre_pluginAPI.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "WIN32" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
+elseif (WIN64)
+  set( PLATFORM_HEADER_FILES 
+    include/guidriverCEGUIOgre.h
+    include/guidriverCEGUIOgre_CGUIContextOgre.h
+    include/guidriverCEGUIOgre_CGUIDriverOgre.h
+    include/guidriverCEGUIOgre_config.h
+    include/guidriverCEGUIOgre_macros.h
+    include/guidriverCEGUIOgre_pluginAPI.h
+  )
+
+  set( PLATFORM_HEADER_INSTALL "WIN64" )
+  source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
+
+  set( PLATFORM_SOURCE_FILES 
+    src/guidriverCEGUIOgre.cpp
+    src/guidriverCEGUIOgre_CGUIContextOgre.cpp
+    src/guidriverCEGUIOgre_CGUIDriverOgre.cpp
+    src/guidriverCEGUIOgre_pluginAPI.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "WIN64" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
+endif ()
 
 # For ease of use make a variable that has all files for this module
 set( ALL_FILES ${HEADER_FILES} ${SOURCE_FILES} ${PLATFORM_HEADER_FILES} ${PLATFORM_SOURCE_FILES} )
 
 # The minimum C++ standard of guidriverCEGUIOgre and the modules it depends on
-set( MODULE_MIN_CPP_STANDARD 14 )
+if ( ANDROID32 )
+  set( MODULE_MIN_CPP_STANDARD 14 )
+endif( ANDROID32 )
+if ( ANDROID64 )
+  set( MODULE_MIN_CPP_STANDARD 14 )
+endif( ANDROID64 )
+if ( EMSCRIPTEN32 )
+  set( MODULE_MIN_CPP_STANDARD 14 )
+endif( EMSCRIPTEN32 )
+if ( EMSCRIPTEN64 )
+  set( MODULE_MIN_CPP_STANDARD 14 )
+endif( EMSCRIPTEN64 )
+if ( LINUX32 )
+  set( MODULE_MIN_CPP_STANDARD 14 )
+endif( LINUX32 )
+if ( LINUX64 )
+  set( MODULE_MIN_CPP_STANDARD 14 )
+endif( LINUX64 )
+if ( WIN32 )
+  set( MODULE_MIN_CPP_STANDARD 14 )
+endif( WIN32 )
+if ( WIN64 )
+  set( MODULE_MIN_CPP_STANDARD 14 )
+endif( WIN64 )
 GUCEF_cpp_standard_is_below( "${MODULE_MIN_CPP_STANDARD}" MODULE_CPP_STANDARD_TOO_LOW )
 if ( MODULE_CPP_STANDARD_TOO_LOW )
   GUCEF_add_skipped_module( guidriverCEGUIOgre "${MODULE_MIN_CPP_STANDARD}" )
   return()
 endif()
 
-set( MODULE_NAME "guidriverCEGUIOgre" )
-add_library( ${MODULE_NAME} ${ALL_FILES} )
-add_dependencies( ${MODULE_NAME} CEGUI CEGUI.RendererModule.Ogre Ogre gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS guidriverCEGUI )
-target_link_libraries( ${MODULE_NAME} PUBLIC CEGUI CEGUI.RendererModule.Ogre Ogre gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS guidriverCEGUI )
-set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_GUIDRIVERCEGUIOGRE_BUILD_MODULE;MODULE_CONSENSUS_NAME=guidriverCEGUIOgre;MODULE_IS_PLUGIN=1;MODULE_NAME=guidriverCEGUIOgre" )
 
-GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
-GUCEF_dependency_include_directories( Ogre ../../../dependencies/Ogre/OgreMain/include ../../../dependencies/Ogre/OgreMain/include/Threading ../../../dependencies/Ogre/OgreMain/src ../../../dependencies/Ogre/OgreMain/src/zip )
-GUCEF_dependency_include_directories( Ogre.CommonInclude ../../../dependencies/Ogre/include )
-GUCEF_dependency_include_directories( CEGUI.Includes ../../../dependencies/cegui/cegui/include )
-GUCEF_dependency_include_directories( freetype ../../../dependencies/freetype/include ../../../dependencies/freetype/include/freetype ../../../dependencies/freetype/include/freetype/config ../../../dependencies/freetype/include/freetype/internal ../../../dependencies/freetype/include/freetype/internal/services ../../../dependencies/freetype/src ../../../dependencies/freetype/src/winfonts )
-GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
-GUCEF_dependency_include_directories( gucefCOM ../../../platform/gucefCOM/include )
-GUCEF_dependency_include_directories( gucefCOMCORE ../../../platform/gucefCOMCORE/include )
-GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
-GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
-GUCEF_dependency_include_directories( gucefGUI ../../../platform/gucefGUI/include )
-GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
-GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
-GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
-GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
-GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
-GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
-GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
-GUCEF_dependency_include_directories( gucefWEB ../../../platform/gucefWEB/include )
-GUCEF_dependency_include_directories( guidriverCEGUI ../guidriverCEGUI/include )
-include_directories( include )
+if( ANDROID32 )
+  set( MODULE_NAME "guidriverCEGUIOgre" )
+elseif( ANDROID64 )
+  set( MODULE_NAME "guidriverCEGUIOgre" )
+elseif( EMSCRIPTEN32 )
+  set( MODULE_NAME "guidriverCEGUIOgre" )
+elseif( EMSCRIPTEN64 )
+  set( MODULE_NAME "guidriverCEGUIOgre" )
+elseif( LINUX32 )
+  set( MODULE_NAME "guidriverCEGUIOgre" )
+elseif( LINUX64 )
+  set( MODULE_NAME "guidriverCEGUIOgre" )
+elseif( WIN32 )
+  set( MODULE_NAME "guidriverCEGUIOgre" )
+elseif( WIN64 )
+  set( MODULE_NAME "guidriverCEGUIOgre" )
+endif()
+if( ANDROID32 )
+  add_library( ${MODULE_NAME} ${ALL_FILES} )
+elseif( ANDROID64 )
+  add_library( ${MODULE_NAME} ${ALL_FILES} )
+elseif( EMSCRIPTEN32 )
+  add_library( ${MODULE_NAME} ${ALL_FILES} )
+elseif( EMSCRIPTEN64 )
+  add_library( ${MODULE_NAME} ${ALL_FILES} )
+elseif( LINUX32 )
+  add_library( ${MODULE_NAME} ${ALL_FILES} )
+elseif( LINUX64 )
+  add_library( ${MODULE_NAME} ${ALL_FILES} )
+elseif( WIN32 )
+  add_library( ${MODULE_NAME} ${ALL_FILES} )
+elseif( WIN64 )
+  add_library( ${MODULE_NAME} ${ALL_FILES} )
+endif()
+set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "MODULE_CONSENSUS_NAME=guidriverCEGUIOgre" )
 
 if ( ANDROID32 )
-  GUCEF_dependency_include_directories( Ogre ../../../dependencies/Ogre/OgreMain/src ../../../dependencies/Ogre/OgreMain/src/Android )
-  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include/android )
+  add_dependencies( ${MODULE_NAME} CEGUI CEGUI.RendererModule.Ogre Ogre gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS guidriverCEGUI )
+  target_link_libraries( ${MODULE_NAME} PUBLIC CEGUI CEGUI.RendererModule.Ogre Ogre gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS guidriverCEGUI )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_GUIDRIVERCEGUIOGRE_BUILD_MODULE;MODULE_IS_PLUGIN=1;MODULE_NAME=guidriverCEGUIOgre" )
 endif( ANDROID32 )
 
 if ( ANDROID64 )
-  GUCEF_dependency_include_directories( Ogre ../../../dependencies/Ogre/OgreMain/src ../../../dependencies/Ogre/OgreMain/src/Android )
-  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include/android )
+  add_dependencies( ${MODULE_NAME} CEGUI CEGUI.RendererModule.Ogre Ogre gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS guidriverCEGUI )
+  target_link_libraries( ${MODULE_NAME} PUBLIC CEGUI CEGUI.RendererModule.Ogre Ogre gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS guidriverCEGUI )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_GUIDRIVERCEGUIOGRE_BUILD_MODULE;MODULE_IS_PLUGIN=1;MODULE_NAME=guidriverCEGUIOgre" )
 endif( ANDROID64 )
 
 if ( EMSCRIPTEN32 )
-  GUCEF_dependency_include_directories( Ogre ../../../dependencies/Ogre/OgreMain/src )
+  add_dependencies( ${MODULE_NAME} CEGUI CEGUI.RendererModule.Ogre Ogre gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS guidriverCEGUI )
+  target_link_libraries( ${MODULE_NAME} PUBLIC CEGUI CEGUI.RendererModule.Ogre Ogre gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS guidriverCEGUI )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_GUIDRIVERCEGUIOGRE_BUILD_MODULE;MODULE_IS_PLUGIN=1;MODULE_NAME=guidriverCEGUIOgre" )
 endif( EMSCRIPTEN32 )
 
 if ( EMSCRIPTEN64 )
-  GUCEF_dependency_include_directories( Ogre ../../../dependencies/Ogre/OgreMain/src )
+  add_dependencies( ${MODULE_NAME} CEGUI CEGUI.RendererModule.Ogre Ogre gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS guidriverCEGUI )
+  target_link_libraries( ${MODULE_NAME} PUBLIC CEGUI CEGUI.RendererModule.Ogre Ogre gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS guidriverCEGUI )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_GUIDRIVERCEGUIOGRE_BUILD_MODULE;MODULE_IS_PLUGIN=1;MODULE_NAME=guidriverCEGUIOgre" )
 endif( EMSCRIPTEN64 )
 
 if ( LINUX32 )
-  GUCEF_dependency_include_directories( Ogre ../../../dependencies/Ogre/OgreMain/src )
-  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include/linux )
+  add_dependencies( ${MODULE_NAME} CEGUI CEGUI.RendererModule.Ogre Ogre gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS guidriverCEGUI )
+  target_link_libraries( ${MODULE_NAME} PUBLIC CEGUI CEGUI.RendererModule.Ogre Ogre gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS guidriverCEGUI )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_GUIDRIVERCEGUIOGRE_BUILD_MODULE;MODULE_IS_PLUGIN=1;MODULE_NAME=guidriverCEGUIOgre" )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  GUCEF_dependency_include_directories( Ogre ../../../dependencies/Ogre/OgreMain/src )
-  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include/linux )
+  add_dependencies( ${MODULE_NAME} CEGUI CEGUI.RendererModule.Ogre Ogre gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS guidriverCEGUI )
+  target_link_libraries( ${MODULE_NAME} PUBLIC CEGUI CEGUI.RendererModule.Ogre Ogre gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS guidriverCEGUI )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_GUIDRIVERCEGUIOGRE_BUILD_MODULE;MODULE_IS_PLUGIN=1;MODULE_NAME=guidriverCEGUIOgre" )
 endif( LINUX64 )
 
-if ( OSX )
-  GUCEF_dependency_include_directories( Ogre ../../../dependencies/Ogre/OgreMain/src ../../../dependencies/Ogre/OgreMain/src/OSX )
-  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/src/osx )
-endif( OSX )
-
 if ( WIN32 )
-  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include/mswin )
-  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include/mswin )
+  add_dependencies( ${MODULE_NAME} CEGUI CEGUI.RendererModule.Ogre Ogre gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS guidriverCEGUI )
+  target_link_libraries( ${MODULE_NAME} PUBLIC CEGUI CEGUI.RendererModule.Ogre Ogre gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS guidriverCEGUI )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_GUIDRIVERCEGUIOGRE_BUILD_MODULE;MODULE_IS_PLUGIN=1;MODULE_NAME=guidriverCEGUIOgre" )
 endif( WIN32 )
 
 if ( WIN64 )
-  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include/mswin )
-  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include/mswin )
+  add_dependencies( ${MODULE_NAME} CEGUI CEGUI.RendererModule.Ogre Ogre gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS guidriverCEGUI )
+  target_link_libraries( ${MODULE_NAME} PUBLIC CEGUI CEGUI.RendererModule.Ogre Ogre gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS guidriverCEGUI )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_GUIDRIVERCEGUIOGRE_BUILD_MODULE;MODULE_IS_PLUGIN=1;MODULE_NAME=guidriverCEGUIOgre" )
+endif( WIN64 )
+
+if ( ANDROID32 )
+  GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( Ogre ../../../dependencies/Ogre/OgreMain/include ../../../dependencies/Ogre/OgreMain/include/Threading ../../../dependencies/Ogre/OgreMain/src ../../../dependencies/Ogre/OgreMain/src/Android ../../../dependencies/Ogre/OgreMain/src/zip )
+  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../../dependencies/Ogre/include )
+  GUCEF_dependency_include_directories( CEGUI.Includes ../../../dependencies/cegui/cegui/include )
+  GUCEF_dependency_include_directories( freetype ../../../dependencies/freetype/include ../../../dependencies/freetype/include/freetype ../../../dependencies/freetype/include/freetype/config ../../../dependencies/freetype/include/freetype/internal ../../../dependencies/freetype/include/freetype/internal/services ../../../dependencies/freetype/src ../../../dependencies/freetype/src/winfonts )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefCOM ../../../platform/gucefCOM/include )
+  GUCEF_dependency_include_directories( gucefCOMCORE ../../../platform/gucefCOMCORE/include )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/android ../../../platform/gucefCORE/include/c_api )
+  GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUI ../../../platform/gucefGUI/include )
+  GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
+  GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
+  GUCEF_dependency_include_directories( gucefWEB ../../../platform/gucefWEB/include )
+  GUCEF_dependency_include_directories( guidriverCEGUI ../guidriverCEGUI/include )
+  include_directories( include )
+endif( ANDROID32 )
+
+if ( ANDROID64 )
+  GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( Ogre ../../../dependencies/Ogre/OgreMain/include ../../../dependencies/Ogre/OgreMain/include/Threading ../../../dependencies/Ogre/OgreMain/src ../../../dependencies/Ogre/OgreMain/src/Android ../../../dependencies/Ogre/OgreMain/src/zip )
+  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../../dependencies/Ogre/include )
+  GUCEF_dependency_include_directories( CEGUI.Includes ../../../dependencies/cegui/cegui/include )
+  GUCEF_dependency_include_directories( freetype ../../../dependencies/freetype/include ../../../dependencies/freetype/include/freetype ../../../dependencies/freetype/include/freetype/config ../../../dependencies/freetype/include/freetype/internal ../../../dependencies/freetype/include/freetype/internal/services ../../../dependencies/freetype/src ../../../dependencies/freetype/src/winfonts )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefCOM ../../../platform/gucefCOM/include )
+  GUCEF_dependency_include_directories( gucefCOMCORE ../../../platform/gucefCOMCORE/include )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/android ../../../platform/gucefCORE/include/c_api )
+  GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUI ../../../platform/gucefGUI/include )
+  GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
+  GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
+  GUCEF_dependency_include_directories( gucefWEB ../../../platform/gucefWEB/include )
+  GUCEF_dependency_include_directories( guidriverCEGUI ../guidriverCEGUI/include )
+  include_directories( include )
+endif( ANDROID64 )
+
+if ( EMSCRIPTEN32 )
+  GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( Ogre ../../../dependencies/Ogre/OgreMain/include ../../../dependencies/Ogre/OgreMain/include/Threading ../../../dependencies/Ogre/OgreMain/src ../../../dependencies/Ogre/OgreMain/src/zip )
+  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../../dependencies/Ogre/include )
+  GUCEF_dependency_include_directories( CEGUI.Includes ../../../dependencies/cegui/cegui/include )
+  GUCEF_dependency_include_directories( freetype ../../../dependencies/freetype/include ../../../dependencies/freetype/include/freetype ../../../dependencies/freetype/include/freetype/config ../../../dependencies/freetype/include/freetype/internal ../../../dependencies/freetype/include/freetype/internal/services ../../../dependencies/freetype/src ../../../dependencies/freetype/src/winfonts )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefCOM ../../../platform/gucefCOM/include )
+  GUCEF_dependency_include_directories( gucefCOMCORE ../../../platform/gucefCOMCORE/include )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
+  GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUI ../../../platform/gucefGUI/include )
+  GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
+  GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
+  GUCEF_dependency_include_directories( gucefWEB ../../../platform/gucefWEB/include )
+  GUCEF_dependency_include_directories( guidriverCEGUI ../guidriverCEGUI/include )
+  include_directories( include )
+endif( EMSCRIPTEN32 )
+
+if ( EMSCRIPTEN64 )
+  GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( Ogre ../../../dependencies/Ogre/OgreMain/include ../../../dependencies/Ogre/OgreMain/include/Threading ../../../dependencies/Ogre/OgreMain/src ../../../dependencies/Ogre/OgreMain/src/zip )
+  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../../dependencies/Ogre/include )
+  GUCEF_dependency_include_directories( CEGUI.Includes ../../../dependencies/cegui/cegui/include )
+  GUCEF_dependency_include_directories( freetype ../../../dependencies/freetype/include ../../../dependencies/freetype/include/freetype ../../../dependencies/freetype/include/freetype/config ../../../dependencies/freetype/include/freetype/internal ../../../dependencies/freetype/include/freetype/internal/services ../../../dependencies/freetype/src ../../../dependencies/freetype/src/winfonts )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefCOM ../../../platform/gucefCOM/include )
+  GUCEF_dependency_include_directories( gucefCOMCORE ../../../platform/gucefCOMCORE/include )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
+  GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUI ../../../platform/gucefGUI/include )
+  GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
+  GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
+  GUCEF_dependency_include_directories( gucefWEB ../../../platform/gucefWEB/include )
+  GUCEF_dependency_include_directories( guidriverCEGUI ../guidriverCEGUI/include )
+  include_directories( include )
+endif( EMSCRIPTEN64 )
+
+if ( LINUX32 )
+  GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( Ogre ../../../dependencies/Ogre/OgreMain/include ../../../dependencies/Ogre/OgreMain/include/Threading ../../../dependencies/Ogre/OgreMain/src ../../../dependencies/Ogre/OgreMain/src/zip )
+  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../../dependencies/Ogre/include )
+  GUCEF_dependency_include_directories( CEGUI.Includes ../../../dependencies/cegui/cegui/include )
+  GUCEF_dependency_include_directories( freetype ../../../dependencies/freetype/include ../../../dependencies/freetype/include/freetype ../../../dependencies/freetype/include/freetype/config ../../../dependencies/freetype/include/freetype/internal ../../../dependencies/freetype/include/freetype/internal/services ../../../dependencies/freetype/src ../../../dependencies/freetype/src/winfonts )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefCOM ../../../platform/gucefCOM/include )
+  GUCEF_dependency_include_directories( gucefCOMCORE ../../../platform/gucefCOMCORE/include )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api ../../../platform/gucefCORE/include/linux )
+  GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUI ../../../platform/gucefGUI/include )
+  GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
+  GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
+  GUCEF_dependency_include_directories( gucefWEB ../../../platform/gucefWEB/include )
+  GUCEF_dependency_include_directories( guidriverCEGUI ../guidriverCEGUI/include )
+  include_directories( include )
+endif( LINUX32 )
+
+if ( LINUX64 )
+  GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( Ogre ../../../dependencies/Ogre/OgreMain/include ../../../dependencies/Ogre/OgreMain/include/Threading ../../../dependencies/Ogre/OgreMain/src ../../../dependencies/Ogre/OgreMain/src/zip )
+  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../../dependencies/Ogre/include )
+  GUCEF_dependency_include_directories( CEGUI.Includes ../../../dependencies/cegui/cegui/include )
+  GUCEF_dependency_include_directories( freetype ../../../dependencies/freetype/include ../../../dependencies/freetype/include/freetype ../../../dependencies/freetype/include/freetype/config ../../../dependencies/freetype/include/freetype/internal ../../../dependencies/freetype/include/freetype/internal/services ../../../dependencies/freetype/src ../../../dependencies/freetype/src/winfonts )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefCOM ../../../platform/gucefCOM/include )
+  GUCEF_dependency_include_directories( gucefCOMCORE ../../../platform/gucefCOMCORE/include )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api ../../../platform/gucefCORE/include/linux )
+  GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUI ../../../platform/gucefGUI/include )
+  GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
+  GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
+  GUCEF_dependency_include_directories( gucefWEB ../../../platform/gucefWEB/include )
+  GUCEF_dependency_include_directories( guidriverCEGUI ../guidriverCEGUI/include )
+  include_directories( include )
+endif( LINUX64 )
+
+if ( WIN32 )
+  GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( Ogre ../../../dependencies/Ogre/OgreMain/include ../../../dependencies/Ogre/OgreMain/include/Threading ../../../dependencies/Ogre/OgreMain/src ../../../dependencies/Ogre/OgreMain/src/zip )
+  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../../dependencies/Ogre/include )
+  GUCEF_dependency_include_directories( CEGUI.Includes ../../../dependencies/cegui/cegui/include )
+  GUCEF_dependency_include_directories( freetype ../../../dependencies/freetype/include ../../../dependencies/freetype/include/freetype ../../../dependencies/freetype/include/freetype/config ../../../dependencies/freetype/include/freetype/internal ../../../dependencies/freetype/include/freetype/internal/services ../../../dependencies/freetype/src ../../../dependencies/freetype/src/winfonts )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefCOM ../../../platform/gucefCOM/include )
+  GUCEF_dependency_include_directories( gucefCOMCORE ../../../platform/gucefCOMCORE/include )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api ../../../platform/gucefCORE/include/mswin )
+  GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUI ../../../platform/gucefGUI/include )
+  GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include ../../../platform/gucefMT/include/mswin )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
+  GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
+  GUCEF_dependency_include_directories( gucefWEB ../../../platform/gucefWEB/include )
+  GUCEF_dependency_include_directories( guidriverCEGUI ../guidriverCEGUI/include )
+  include_directories( include )
+endif( WIN32 )
+
+if ( WIN64 )
+  GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( Ogre ../../../dependencies/Ogre/OgreMain/include ../../../dependencies/Ogre/OgreMain/include/Threading ../../../dependencies/Ogre/OgreMain/src ../../../dependencies/Ogre/OgreMain/src/zip )
+  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../../dependencies/Ogre/include )
+  GUCEF_dependency_include_directories( CEGUI.Includes ../../../dependencies/cegui/cegui/include )
+  GUCEF_dependency_include_directories( freetype ../../../dependencies/freetype/include ../../../dependencies/freetype/include/freetype ../../../dependencies/freetype/include/freetype/config ../../../dependencies/freetype/include/freetype/internal ../../../dependencies/freetype/include/freetype/internal/services ../../../dependencies/freetype/src ../../../dependencies/freetype/src/winfonts )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefCOM ../../../platform/gucefCOM/include )
+  GUCEF_dependency_include_directories( gucefCOMCORE ../../../platform/gucefCOMCORE/include )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api ../../../platform/gucefCORE/include/mswin )
+  GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUI ../../../platform/gucefGUI/include )
+  GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include ../../../platform/gucefMT/include/mswin )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
+  GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
+  GUCEF_dependency_include_directories( gucefWEB ../../../platform/gucefWEB/include )
+  GUCEF_dependency_include_directories( guidriverCEGUI ../guidriverCEGUI/include )
+  include_directories( include )
 endif( WIN64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build
 GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
-GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES CEGUI.Includes )
+if ( ANDROID32 )
+  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES CEGUI.Includes )
+endif( ANDROID32 )
+if ( ANDROID64 )
+  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES CEGUI.Includes )
+endif( ANDROID64 )
+if ( EMSCRIPTEN32 )
+  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES CEGUI.Includes )
+endif( EMSCRIPTEN32 )
+if ( EMSCRIPTEN64 )
+  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES CEGUI.Includes )
+endif( EMSCRIPTEN64 )
+if ( LINUX32 )
+  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES CEGUI.Includes )
+endif( LINUX32 )
+if ( LINUX64 )
+  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES CEGUI.Includes )
+endif( LINUX64 )
+if ( WIN32 )
+  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES CEGUI.Includes )
+endif( WIN32 )
+if ( WIN64 )
+  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES CEGUI.Includes )
+endif( WIN64 )
 
 
 
 #******** START OF AUTOGENERATED TEMPLATED ADDITION CONTENT ********
 
 
+
+
+if (ANDROID32)
 GUCEF_config_lib( ${MODULE_NAME} )
+elseif (ANDROID64)
+GUCEF_config_lib( ${MODULE_NAME} )
+elseif (EMSCRIPTEN32)
+GUCEF_config_lib( ${MODULE_NAME} )
+elseif (EMSCRIPTEN64)
+GUCEF_config_lib( ${MODULE_NAME} )
+elseif (LINUX32)
+GUCEF_config_lib( ${MODULE_NAME} )
+elseif (LINUX64)
+GUCEF_config_lib( ${MODULE_NAME} )
+elseif (WIN32)
+GUCEF_config_lib( ${MODULE_NAME} )
+elseif (WIN64)
+GUCEF_config_lib( ${MODULE_NAME} )
+endif()
+
 
 
 #******** END OF AUTOGENERATED TEMPLATED ADDITION CONTENT ********

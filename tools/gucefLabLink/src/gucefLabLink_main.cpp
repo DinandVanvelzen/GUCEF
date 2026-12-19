@@ -95,13 +95,14 @@
 #define GUCEF_DRN_CDRNCRYPTO_H
 #endif /* GUCEF_DRN_CDRNCRYPTO_H ? */
 
-#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
+#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
   #include <unistd.h>
 #endif
 
 #include "gucefLabLink_Cluster.h"
 #include "gucefLabLink_CiGatewayTokens.h"
 #include "gucefLabLink_Machine.h"
+#include "gucefLabLink_GrantHub.h"
 #include "gucefLabLink_PlatformDefaults.h"
 #include "gucefLabLink_ServiceHost.h"
 #include "gucefLabLink_WebCommands.h"
@@ -168,6 +169,13 @@ using namespace GUCEFLabLink;
  *    --ci-deploy-machines A,B   cluster: names or machine ids of approved machines whose gateway token may also deploy
  *                           (scope "build,deploy" in the hash file), repeatable; default none: every machine may only build
  *    --no-ci                machine: do not ask the cluster for the CI configuration (<mcp dir>/ci)
+ *    --runner SPEC          cluster: a CI solution (any number, repeatable) whose build runner an approved machine can set up by itself
+ *                           (RunnerConfig): name=NAME,url=URL,token-file=FILE,labels=A;B,machines=X;Y. NAME is what the runner setup on the
+ *                           machine looks for (forgejo, jenkins, ...); token-file holds the registration token or secret on its first
+ *                           line (mode 0600); labels are what the runner registers with, for example gucef-macos:host; machines are the
+ *                           names or machine ids of approved machines that get it, * is every approved machine, none by default
+ *    --no-runner            machine: do not ask the cluster for the runner configuration (<mcp dir>/runner)
+ *    --no-llm               machine: do not ask the cluster for the LLM servers (<mcp dir>/lab/endpoints and llm-api-key)
  *    --no-enroll            cluster: hand out no pairing codes to the update service of machines; machine: do not ask for one
  *    --enroll-window SECONDS  cluster: how long a pairing code is valid, default 120
  *    --patch-service PATH   machine: the program GUPPatchingService whose pairing with the hub is kept up to date; the enrollment
@@ -193,6 +201,67 @@ struct SOptions
 
 /*-------------------------------------------------------------------------*/
 
+/**
+ *  One CI solution of --runner: name=NAME,url=URL,token-file=FILE,labels=A;B,machines=X;Y (the pairs are separated by commas,
+ *  the items of labels and machines by semicolons; machines "*" is every approved machine)
+ */
+static bool
+ParseRunnerSpec( const CORE::CString& spec, SRunnerSettings& runner, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    runner = SRunnerSettings();
+    CORE::CString::StringVector pairs = spec.ParseElements( ',', false );
+    for ( size_t p=0; p<pairs.size(); ++p )
+    {
+        const CORE::CString pair = StripText( pairs[ p ] );
+        if ( pair.IsNULLOrEmpty() )
+            continue;
+        const Int32 equals = pair.HasChar( '=', 0, true );
+        if ( equals <= 0 )
+        {
+            problem = "expected name=...,url=...,token-file=...,labels=A;B,machines=X;Y";
+            return false;
+        }
+        const CORE::CString key = pair.SubstrFromRange( 0, (UInt32) equals );
+        const CORE::CString value = pair.CutChars( (UInt32) equals + 1, true );
+        if ( key == "name" ) runner.name = value;
+        else if ( key == "url" ) runner.url = value;
+        else if ( key == "token-file" ) runner.tokenFile = value;
+        else if ( key == "labels" || key == "machines" )
+        {
+            CORE::CString::StringVector items = value.ParseElements( ';', false );
+            for ( size_t i=0; i<items.size(); ++i )
+            {
+                const CORE::CString item = StripText( items[ i ] );
+                if ( item.IsNULLOrEmpty() )
+                    continue;
+                if ( key == "labels" )
+                    runner.labels.push_back( item );
+                else
+                    runner.machines.insert( item );
+            }
+        }
+        else
+        {
+            problem = "unknown setting " + key;
+            return false;
+        }
+    }
+    if ( !CGrantHub::IsRunnerName( runner.name ) )
+    {
+        problem = "name=NAME is needed: 1 to 32 letters, digits, - and _";
+        return false;
+    }
+    if ( runner.url.IsNULLOrEmpty() || runner.tokenFile.IsNULLOrEmpty() )
+    {
+        problem = "url=URL and token-file=FILE are needed";
+        return false;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 static bool
 ParseOptions( int argc, char* argv[], SOptions& options )
 {
@@ -206,7 +275,7 @@ ParseOptions( int argc, char* argv[], SOptions& options )
             value = equals + 1;
             arg = CORE::CString( argv[ i ], (UInt32) ( equals - argv[ i ] ) );
         }
-        const bool flag = arg == "--init" || arg == "--list" || arg == "--no-mdns" || arg == "--no-broadcast" || arg == "--permanent" || arg == "--no-report" || arg == "--no-ci" || arg == "--no-enroll" ||
+        const bool flag = arg == "--init" || arg == "--list" || arg == "--no-mdns" || arg == "--no-broadcast" || arg == "--permanent" || arg == "--no-report" || arg == "--no-ci" || arg == "--no-enroll" || arg == "--no-runner" || arg == "--no-llm" ||
                           arg == "--help" || arg == "--console" || CWebCommands::IsFlag( arg ) || CFleetCommands::IsFlag( arg );
         if ( !flag && value.IsNULLOrEmpty() )
         {
@@ -267,6 +336,27 @@ ParseOptions( int argc, char* argv[], SOptions& options )
                     s.ciDeployMachines.insert( machine );
             }
         }
+        else if ( arg == "--runner" )
+        {
+            SRunnerSettings runner;
+            CORE::CString problem;
+            if ( !ParseRunnerSpec( value, runner, problem ) )
+            {
+                fprintf( stderr, "ERROR: --runner %s: %s\n", value.C_String(), problem.C_String() );
+                return false;
+            }
+            for ( size_t r=0; r<s.runners.size(); ++r )
+            {
+                if ( s.runners[ r ].name == runner.name )
+                {
+                    fprintf( stderr, "ERROR: --runner %s: there is a runner of that name already\n", runner.name.C_String() );
+                    return false;
+                }
+            }
+            s.runners.push_back( runner );
+        }
+        else if ( arg == "--no-runner" ) s.runner = false;
+        else if ( arg == "--no-llm" ) s.llm = false;
         else if ( arg == "--no-ci" ) s.ci = false;
         else if ( arg == "--no-enroll" ) { s.enroll.grant = false; s.enroll.enabled = false; }
         else if ( arg == "--patch-service" ) s.enroll.serviceCommand = value;
@@ -297,6 +387,7 @@ PrintUsage( void )
                      "  --db vfstables|postgresql|none, --db-dir DIR, --db-host HOST, --db-port N, --db-name NAME, --db-user NAME, --db-ssl-mode MODE,\n"
                      "  --db-schema NAME, --db-password-file PATH, --history-days N, --history-max N,\n"
                      "  --ci-registry FILE, --ci-gateway-url URL, --ci-gateway-tokens FILE, --ci-gateway-user NAME, --ci-deploy-machines A,B, --no-ci,\n"
+                     "  --runner SPEC, --no-runner, --no-llm,\n"
                      "  --no-enroll, --enroll-window SECONDS, --patch-service PATH, --patch-config FILE, --patch-systemctl PATH, --patch-unit NAME\n" );
     fprintf( stdout, "%s", CWebCommands::Usage() );
     fprintf( stdout, "%s", CFleetCommands::Usage() );
@@ -307,7 +398,7 @@ PrintUsage( void )
 static CORE::CString
 HostName( void )
 {
-    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
     char name[ 256 ];
     if ( 0 == ::gethostname( name, sizeof( name ) - 1 ) )
     {

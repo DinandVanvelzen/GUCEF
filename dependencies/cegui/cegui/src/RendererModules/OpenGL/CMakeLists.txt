@@ -11,28 +11,109 @@
 
 # Configuration for module: CEGUI.RendererModule.OpenGL
 
-set( SOURCE_FILES 
-  GL3FBOTextureTarget.cpp
-  GL3GeometryBuffer.cpp
-  GL3Renderer.cpp
-  GLFBOTextureTarget.cpp
-  GLGeometryBuffer.cpp
-  GLRenderer.cpp
-  GeometryBufferBase.cpp
-  RendererBase.cpp
-  Shader.cpp
-  ShaderManager.cpp
-  StateChangeWrapper.cpp
-  Texture.cpp
-  TextureTarget.cpp
-  ViewportTarget.cpp
-)
 
 
-
-if (LINUX32)
+if (ANDROID32)
   set( PLATFORM_SOURCE_FILES 
+    GL3FBOTextureTarget.cpp
+    GL3GeometryBuffer.cpp
+    GL3Renderer.cpp
+    GLFBOTextureTarget.cpp
+    GLGeometryBuffer.cpp
+    GLRenderer.cpp
+    GeometryBufferBase.cpp
+    RendererBase.cpp
+    Shader.cpp
+    ShaderManager.cpp
+    StateChangeWrapper.cpp
+    Texture.cpp
+    TextureTarget.cpp
+    ViewportTarget.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "ANDROID32" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
+elseif (ANDROID64)
+  set( PLATFORM_SOURCE_FILES 
+    GL3FBOTextureTarget.cpp
+    GL3GeometryBuffer.cpp
+    GL3Renderer.cpp
+    GLFBOTextureTarget.cpp
+    GLGeometryBuffer.cpp
+    GLRenderer.cpp
+    GeometryBufferBase.cpp
+    RendererBase.cpp
+    Shader.cpp
+    ShaderManager.cpp
+    StateChangeWrapper.cpp
+    Texture.cpp
+    TextureTarget.cpp
+    ViewportTarget.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "ANDROID64" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
+elseif (EMSCRIPTEN32)
+  set( PLATFORM_SOURCE_FILES 
+    GL3FBOTextureTarget.cpp
+    GL3GeometryBuffer.cpp
+    GL3Renderer.cpp
+    GLFBOTextureTarget.cpp
+    GLGeometryBuffer.cpp
+    GLRenderer.cpp
+    GeometryBufferBase.cpp
+    RendererBase.cpp
+    Shader.cpp
+    ShaderManager.cpp
+    StateChangeWrapper.cpp
+    Texture.cpp
+    TextureTarget.cpp
+    ViewportTarget.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "EMSCRIPTEN32" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
+elseif (EMSCRIPTEN64)
+  set( PLATFORM_SOURCE_FILES 
+    GL3FBOTextureTarget.cpp
+    GL3GeometryBuffer.cpp
+    GL3Renderer.cpp
+    GLFBOTextureTarget.cpp
+    GLGeometryBuffer.cpp
+    GLRenderer.cpp
+    GeometryBufferBase.cpp
+    RendererBase.cpp
+    Shader.cpp
+    ShaderManager.cpp
+    StateChangeWrapper.cpp
+    Texture.cpp
+    TextureTarget.cpp
+    ViewportTarget.cpp
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "EMSCRIPTEN64" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
+elseif (LINUX32)
+  set( PLATFORM_SOURCE_FILES 
+    GL3FBOTextureTarget.cpp
+    GL3GeometryBuffer.cpp
+    GL3Renderer.cpp
+    GLFBOTextureTarget.cpp
+    GLGeometryBuffer.cpp
+    GLRenderer.cpp
     GLXPBTextureTarget.cpp
+    GeometryBufferBase.cpp
+    RendererBase.cpp
+    Shader.cpp
+    ShaderManager.cpp
+    StateChangeWrapper.cpp
+    Texture.cpp
+    TextureTarget.cpp
+    ViewportTarget.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "LINUX32" )
@@ -40,22 +121,42 @@ if (LINUX32)
 
 elseif (LINUX64)
   set( PLATFORM_SOURCE_FILES 
+    GL3FBOTextureTarget.cpp
+    GL3GeometryBuffer.cpp
+    GL3Renderer.cpp
+    GLFBOTextureTarget.cpp
+    GLGeometryBuffer.cpp
+    GLRenderer.cpp
     GLXPBTextureTarget.cpp
+    GeometryBufferBase.cpp
+    RendererBase.cpp
+    Shader.cpp
+    ShaderManager.cpp
+    StateChangeWrapper.cpp
+    Texture.cpp
+    TextureTarget.cpp
+    ViewportTarget.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "LINUX64" )
   source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
 
-elseif (OSX)
-  set( PLATFORM_SOURCE_FILES 
-    ApplePBTextureTarget.cpp
-  )
-
-  set( PLATFORM_SOURCE_INSTALL "OSX" )
-  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
-
 elseif (WIN32)
   set( PLATFORM_SOURCE_FILES 
+    GL3FBOTextureTarget.cpp
+    GL3GeometryBuffer.cpp
+    GL3Renderer.cpp
+    GLFBOTextureTarget.cpp
+    GLGeometryBuffer.cpp
+    GLRenderer.cpp
+    GeometryBufferBase.cpp
+    RendererBase.cpp
+    Shader.cpp
+    ShaderManager.cpp
+    StateChangeWrapper.cpp
+    Texture.cpp
+    TextureTarget.cpp
+    ViewportTarget.cpp
     WGLPBTextureTarget.cpp
   )
 
@@ -64,6 +165,20 @@ elseif (WIN32)
 
 elseif (WIN64)
   set( PLATFORM_SOURCE_FILES 
+    GL3FBOTextureTarget.cpp
+    GL3GeometryBuffer.cpp
+    GL3Renderer.cpp
+    GLFBOTextureTarget.cpp
+    GLGeometryBuffer.cpp
+    GLRenderer.cpp
+    GeometryBufferBase.cpp
+    RendererBase.cpp
+    Shader.cpp
+    ShaderManager.cpp
+    StateChangeWrapper.cpp
+    Texture.cpp
+    TextureTarget.cpp
+    ViewportTarget.cpp
     WGLPBTextureTarget.cpp
   )
 
@@ -78,25 +193,195 @@ endif ()
 # For ease of use make a variable that has all files for this module
 set( ALL_FILES ${HEADER_FILES} ${SOURCE_FILES} ${PLATFORM_HEADER_FILES} ${PLATFORM_SOURCE_FILES} )
 
-set( MODULE_NAME "CEGUI.RendererModule.OpenGL" )
-add_library( ${MODULE_NAME} ${ALL_FILES} )
-add_dependencies( ${MODULE_NAME} CEGUI glew )
-target_link_libraries( ${MODULE_NAME} PUBLIC CEGUI glew )
-set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "CEGUIOPENGLRENDERER_EXPORTS;MODULE_CONSENSUS_NAME=CEGUI_RendererModule_OpenGL;MODULE_NAME=CEGUI_RendererModule_OpenGL" )
 
-GUCEF_dependency_include_directories( glew.Includes ../../../../../glew/include )
-GUCEF_dependency_include_directories( glm.Includes ../../../../../glm )
-GUCEF_dependency_include_directories( CEGUI.Includes ../../../include )
+if( ANDROID32 )
+  set( MODULE_NAME "CEGUI.RendererModule.OpenGL" )
+elseif( ANDROID64 )
+  set( MODULE_NAME "CEGUI.RendererModule.OpenGL" )
+elseif( EMSCRIPTEN32 )
+  set( MODULE_NAME "CEGUI.RendererModule.OpenGL" )
+elseif( EMSCRIPTEN64 )
+  set( MODULE_NAME "CEGUI.RendererModule.OpenGL" )
+elseif( LINUX32 )
+  set( MODULE_NAME "CEGUI.RendererModule.OpenGL" )
+elseif( LINUX64 )
+  set( MODULE_NAME "CEGUI.RendererModule.OpenGL" )
+elseif( WIN32 )
+  set( MODULE_NAME "CEGUI.RendererModule.OpenGL" )
+elseif( WIN64 )
+  set( MODULE_NAME "CEGUI.RendererModule.OpenGL" )
+endif()
+if( ANDROID32 )
+  add_library( ${MODULE_NAME} ${ALL_FILES} )
+elseif( ANDROID64 )
+  add_library( ${MODULE_NAME} ${ALL_FILES} )
+elseif( EMSCRIPTEN32 )
+  add_library( ${MODULE_NAME} ${ALL_FILES} )
+elseif( EMSCRIPTEN64 )
+  add_library( ${MODULE_NAME} ${ALL_FILES} )
+elseif( LINUX32 )
+  add_library( ${MODULE_NAME} ${ALL_FILES} )
+elseif( LINUX64 )
+  add_library( ${MODULE_NAME} ${ALL_FILES} )
+elseif( WIN32 )
+  add_library( ${MODULE_NAME} ${ALL_FILES} )
+elseif( WIN64 )
+  add_library( ${MODULE_NAME} ${ALL_FILES} )
+endif()
+
+if ( ANDROID32 )
+  add_dependencies( ${MODULE_NAME} CEGUI glew )
+  target_link_libraries( ${MODULE_NAME} PUBLIC CEGUI glew )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "CEGUIOPENGLRENDERER_EXPORTS;MODULE_NAME=CEGUI_RendererModule_OpenGL" )
+endif( ANDROID32 )
+
+if ( ANDROID64 )
+  add_dependencies( ${MODULE_NAME} CEGUI glew )
+  target_link_libraries( ${MODULE_NAME} PUBLIC CEGUI glew )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "CEGUIOPENGLRENDERER_EXPORTS;MODULE_NAME=CEGUI_RendererModule_OpenGL" )
+endif( ANDROID64 )
+
+if ( EMSCRIPTEN32 )
+  add_dependencies( ${MODULE_NAME} CEGUI glew )
+  target_link_libraries( ${MODULE_NAME} PUBLIC CEGUI glew )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "CEGUIOPENGLRENDERER_EXPORTS;MODULE_NAME=CEGUI_RendererModule_OpenGL" )
+endif( EMSCRIPTEN32 )
+
+if ( EMSCRIPTEN64 )
+  add_dependencies( ${MODULE_NAME} CEGUI glew )
+  target_link_libraries( ${MODULE_NAME} PUBLIC CEGUI glew )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "CEGUIOPENGLRENDERER_EXPORTS;MODULE_NAME=CEGUI_RendererModule_OpenGL" )
+endif( EMSCRIPTEN64 )
+
+if ( LINUX32 )
+  add_dependencies( ${MODULE_NAME} CEGUI glew )
+  target_link_libraries( ${MODULE_NAME} PUBLIC CEGUI glew )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "CEGUIOPENGLRENDERER_EXPORTS;MODULE_NAME=CEGUI_RendererModule_OpenGL" )
+endif( LINUX32 )
+
+if ( LINUX64 )
+  add_dependencies( ${MODULE_NAME} CEGUI glew )
+  target_link_libraries( ${MODULE_NAME} PUBLIC CEGUI glew )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "CEGUIOPENGLRENDERER_EXPORTS;MODULE_NAME=CEGUI_RendererModule_OpenGL" )
+endif( LINUX64 )
+
+if ( WIN32 )
+  add_dependencies( ${MODULE_NAME} CEGUI glew )
+  target_link_libraries( ${MODULE_NAME} PUBLIC CEGUI glew )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "CEGUIOPENGLRENDERER_EXPORTS;MODULE_NAME=CEGUI_RendererModule_OpenGL" )
+endif( WIN32 )
+
+if ( WIN64 )
+  add_dependencies( ${MODULE_NAME} CEGUI glew )
+  target_link_libraries( ${MODULE_NAME} PUBLIC CEGUI glew )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "CEGUIOPENGLRENDERER_EXPORTS;MODULE_NAME=CEGUI_RendererModule_OpenGL" )
+endif( WIN64 )
+
+if ( ANDROID32 )
+  GUCEF_dependency_include_directories( glew.Includes ../../../../../glew/include )
+  GUCEF_dependency_include_directories( glm.Includes ../../../../../glm )
+  GUCEF_dependency_include_directories( CEGUI.Includes ../../../include )
+endif( ANDROID32 )
+
+if ( ANDROID64 )
+  GUCEF_dependency_include_directories( glew.Includes ../../../../../glew/include )
+  GUCEF_dependency_include_directories( glm.Includes ../../../../../glm )
+  GUCEF_dependency_include_directories( CEGUI.Includes ../../../include )
+endif( ANDROID64 )
+
+if ( EMSCRIPTEN32 )
+  GUCEF_dependency_include_directories( glew.Includes ../../../../../glew/include )
+  GUCEF_dependency_include_directories( glm.Includes ../../../../../glm )
+  GUCEF_dependency_include_directories( CEGUI.Includes ../../../include )
+endif( EMSCRIPTEN32 )
+
+if ( EMSCRIPTEN64 )
+  GUCEF_dependency_include_directories( glew.Includes ../../../../../glew/include )
+  GUCEF_dependency_include_directories( glm.Includes ../../../../../glm )
+  GUCEF_dependency_include_directories( CEGUI.Includes ../../../include )
+endif( EMSCRIPTEN64 )
+
+if ( LINUX32 )
+  GUCEF_dependency_include_directories( glew.Includes ../../../../../glew/include )
+  GUCEF_dependency_include_directories( glm.Includes ../../../../../glm )
+  GUCEF_dependency_include_directories( CEGUI.Includes ../../../include )
+endif( LINUX32 )
+
+if ( LINUX64 )
+  GUCEF_dependency_include_directories( glew.Includes ../../../../../glew/include )
+  GUCEF_dependency_include_directories( glm.Includes ../../../../../glm )
+  GUCEF_dependency_include_directories( CEGUI.Includes ../../../include )
+endif( LINUX64 )
+
+if ( OSX )
+  GUCEF_dependency_include_directories( glew.Includes ../../../../../glew/include )
+  GUCEF_dependency_include_directories( glm.Includes ../../../../../glm )
+  GUCEF_dependency_include_directories( CEGUI.Includes ../../../include )
+endif( OSX )
+
+if ( WIN32 )
+  GUCEF_dependency_include_directories( glew.Includes ../../../../../glew/include )
+  GUCEF_dependency_include_directories( glm.Includes ../../../../../glm )
+  GUCEF_dependency_include_directories( CEGUI.Includes ../../../include )
+endif( WIN32 )
+
+if ( WIN64 )
+  GUCEF_dependency_include_directories( glew.Includes ../../../../../glew/include )
+  GUCEF_dependency_include_directories( glm.Includes ../../../../../glm )
+  GUCEF_dependency_include_directories( CEGUI.Includes ../../../include )
+endif( WIN64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build
-GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES CEGUI.Includes glew.Includes glm.Includes )
+if ( ANDROID32 )
+  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES CEGUI.Includes glew.Includes glm.Includes )
+endif( ANDROID32 )
+if ( ANDROID64 )
+  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES CEGUI.Includes glew.Includes glm.Includes )
+endif( ANDROID64 )
+if ( EMSCRIPTEN32 )
+  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES CEGUI.Includes glew.Includes glm.Includes )
+endif( EMSCRIPTEN32 )
+if ( EMSCRIPTEN64 )
+  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES CEGUI.Includes glew.Includes glm.Includes )
+endif( EMSCRIPTEN64 )
+if ( LINUX32 )
+  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES CEGUI.Includes glew.Includes glm.Includes )
+endif( LINUX32 )
+if ( LINUX64 )
+  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES CEGUI.Includes glew.Includes glm.Includes )
+endif( LINUX64 )
+if ( WIN32 )
+  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES CEGUI.Includes glew.Includes glm.Includes )
+endif( WIN32 )
+if ( WIN64 )
+  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES CEGUI.Includes glew.Includes glm.Includes )
+endif( WIN64 )
 
 
 
 #******** START OF AUTOGENERATED TEMPLATED ADDITION CONTENT ********
 
 
+
+
+if (ANDROID32)
 GUCEF_config_lib( ${MODULE_NAME} )
+elseif (ANDROID64)
+GUCEF_config_lib( ${MODULE_NAME} )
+elseif (EMSCRIPTEN32)
+GUCEF_config_lib( ${MODULE_NAME} )
+elseif (EMSCRIPTEN64)
+GUCEF_config_lib( ${MODULE_NAME} )
+elseif (LINUX32)
+GUCEF_config_lib( ${MODULE_NAME} )
+elseif (LINUX64)
+GUCEF_config_lib( ${MODULE_NAME} )
+elseif (WIN32)
+GUCEF_config_lib( ${MODULE_NAME} )
+elseif (WIN64)
+GUCEF_config_lib( ${MODULE_NAME} )
+endif()
+
 
 
 #******** END OF AUTOGENERATED TEMPLATED ADDITION CONTENT ********

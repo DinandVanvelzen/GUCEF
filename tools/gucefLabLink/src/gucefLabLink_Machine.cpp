@@ -133,6 +133,7 @@
 #include "gucefLabLink_Probes.h"
 #include "gucefLabLink_Reporter.h"
 #include "gucefLabLink_PatchEnroller.h"
+#include "gucefLabLink_GrantHub.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -381,6 +382,11 @@ CMachineRole::CMachineRole( const SSettings& settings, CStore& store )
     , m_ciFiles( CORE::CombinePath( settings.mcpDir, "ci" ), settings.claudeUser )
     , m_ciUnsupportedUntilInMs( 0 )
     , m_ciOutcome()
+    , m_grantFiles( settings.mcpDir, settings.claudeUser )
+    , m_runnerUnsupportedUntilInMs( 0 )
+    , m_llmUnsupportedUntilInMs( 0 )
+    , m_runnerOutcome()
+    , m_llmOutcome()
     , m_enroller( GUCEF_NULL )
     , m_enrollUnsupportedUntilInMs( 0 )
     , m_enrollOutcome()
@@ -413,6 +419,8 @@ const SClusterAnswers& CMachineRole::GetLastAnswers( void ) const { return m_las
 const CORE::CString& CMachineRole::GetLastOutcome( void ) const { return m_lastOutcome; }
 const CNodeReporter* CMachineRole::GetReporter( void ) const { return m_reporter; }
 const CORE::CString& CMachineRole::GetCiOutcome( void ) const { return m_ciOutcome; }
+const CORE::CString& CMachineRole::GetRunnerOutcome( void ) const { return m_runnerOutcome; }
+const CORE::CString& CMachineRole::GetLlmOutcome( void ) const { return m_llmOutcome; }
 const CORE::CString& CMachineRole::GetEnrollOutcome( void ) const { return m_enrollOutcome; }
 const CPatchEnroller* CMachineRole::GetEnroller( void ) const { return m_enroller; }
 
@@ -697,6 +705,50 @@ CMachineRole::TalkToLab( const SClusterSighting& cluster, const CORE::CString& t
         }
         answers.ciStatus = (Int32) code;
         answers.ciStatusText = ciProblem;
+    }
+
+    // the runner configuration and the LLM servers, also for a machine with an approval only
+    if ( WantsRunnerConfig( token ) )
+    {
+        COMCORE::TRpcStatusCode code = COMCORE::RPC_STATUS_OK;
+        CORE::CString runnerProblem;
+        answers.runnerAsked = true;
+        if ( link.Call( RunnerConfigPath, link.NewRequest( RunnerConfigPath ), response, runnerProblem, &code ) )
+        {
+            for ( UInt32 r=0; r<response.GetCount( 1 ); ++r )
+            {
+                const COMCORE::CRpcMessage* item = response.GetMessageAt( 1, r );
+                if ( GUCEF_NULL == item )
+                    continue;
+                SRunnerEntry entry;
+                entry.name = item->GetString( 1 );
+                entry.url = item->GetString( 2 );
+                entry.registrationToken = item->GetString( 3 );
+                for ( UInt32 i=0; i<item->GetCount( 4 ); ++i )
+                {
+                    CORE::CVariant label;
+                    if ( item->GetAt( 4, i, label ) )
+                        entry.labels.push_back( label.AsString() );
+                }
+                entry.caCertificate = item->GetString( 5 );
+                answers.runnerEntries.push_back( entry );
+            }
+        }
+        answers.runnerStatus = (Int32) code;
+        answers.runnerStatusText = runnerProblem;
+    }
+    if ( WantsLlmConfig( token ) )
+    {
+        COMCORE::TRpcStatusCode code = COMCORE::RPC_STATUS_OK;
+        CORE::CString llmProblem;
+        answers.llmAsked = true;
+        if ( link.Call( LlmConfigPath, link.NewRequest( LlmConfigPath ), response, llmProblem, &code ) )
+        {
+            answers.llmEndpoints = response.GetString( 1 );
+            answers.llmApiKey = response.GetString( 2 );
+        }
+        answers.llmStatus = (Int32) code;
+        answers.llmStatusText = llmProblem;
     }
 
     const bool isNode = m_settings.nodeMarkerFile.IsNULLOrEmpty() || CORE::FileExists( m_settings.nodeMarkerFile );
@@ -1164,6 +1216,26 @@ CMachineRole::WantsCiConfig( const CORE::CString& token ) const
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CMachineRole::WantsRunnerConfig( const CORE::CString& token ) const
+{GUCEF_TRACE;
+
+    return m_settings.runner && m_secret.IsNULLOrEmpty() && !m_identity.token.IsNULLOrEmpty() && token == m_identity.token &&
+           NowInMs() >= m_runnerUnsupportedUntilInMs;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMachineRole::WantsLlmConfig( const CORE::CString& token ) const
+{GUCEF_TRACE;
+
+    return m_settings.llm && m_secret.IsNULLOrEmpty() && !m_identity.token.IsNULLOrEmpty() && token == m_identity.token &&
+           NowInMs() >= m_llmUnsupportedUntilInMs;
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** A gateway token as the cluster makes it: 64 hex digits */
 static bool
 IsGatewayToken( const CORE::CString& token )
@@ -1259,6 +1331,166 @@ CMachineRole::ApplyCiConfig( const SClusterAnswers& answers )
 
 /*-------------------------------------------------------------------------*/
 
+void
+CMachineRole::ApplyRunnerConfig( const SClusterAnswers& answers )
+{GUCEF_TRACE;
+
+    if ( !m_settings.runner )
+    {
+        m_runnerOutcome = "switched off";
+        return;
+    }
+    if ( !answers.runnerAsked )
+    {
+        m_runnerOutcome = ( !m_secret.IsNULLOrEmpty() || m_identity.token.IsNULLOrEmpty() ) ?
+                          "not asked: only a machine with an approval gets the runner configuration" :
+                          "not asked: the cluster does not hand out the runner configuration";
+        return;
+    }
+    CORE::CString problem;
+    switch ( (COMCORE::TRpcStatusCode) answers.runnerStatus )
+    {
+        case COMCORE::RPC_STATUS_OK:
+        {
+            // a solution that is not complete is left out and the others are used
+            GUCEF::vector< SRunnerEntry > usable;
+            CORE::CString::StringSet seen;
+            for ( size_t r=0; r<answers.runnerEntries.size(); ++r )
+            {
+                SRunnerEntry entry = answers.runnerEntries[ r ];
+                entry.url = StripText( entry.url );
+                entry.registrationToken = StripText( entry.registrationToken );
+                bool labelsOk = !entry.labels.empty();
+                for ( size_t i=0; i<entry.labels.size(); ++i )
+                    labelsOk = labelsOk && CGrantHub::IsRunnerLabel( entry.labels[ i ] );
+                if ( !CGrantHub::IsRunnerName( entry.name ) || !seen.insert( entry.name ).second || !CGrantHub::IsInstanceUrl( entry.url ) ||
+                     !CGrantHub::IsRegistrationToken( entry.registrationToken ) || !labelsOk )
+                {
+                    GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "gucefLabLink: A runner configuration of cluster " << answers.cluster << " is not complete: not used" );
+                    continue;
+                }
+                usable.push_back( entry );
+            }
+            if ( usable.empty() )
+            {
+                m_runnerOutcome = "kept: the runner configuration of the cluster is not complete";
+                return;
+            }
+            bool changed = false;
+            if ( !m_grantFiles.WriteRunners( usable, changed, problem ) )
+            {
+                m_runnerOutcome = "the runner files cannot be written: " + problem;
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "gucefLabLink: " << m_runnerOutcome );
+                return;
+            }
+            m_runnerOutcome = changed ? "written" : "unchanged";
+            if ( changed )
+                GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "gucefLabLink: The runner configuration of cluster " << answers.cluster << " (" << (UInt32) usable.size() <<
+                                  " solution(s)) is in " << m_grantFiles.GetRunnerDirectory() );
+            return;
+        }
+        case COMCORE::RPC_STATUS_UNIMPLEMENTED:
+        {
+            m_runnerUnsupportedUntilInMs = NowInMs() + CiUnsupportedRetryInMs;
+            m_runnerOutcome = "kept: the cluster does not hand out the runner configuration";
+            GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "gucefLabLink: Cluster " << answers.cluster << " does not hand out the runner configuration; asked again in an hour" );
+            return;
+        }
+        case COMCORE::RPC_STATUS_NOT_FOUND:
+        case COMCORE::RPC_STATUS_PERMISSION_DENIED:
+        {
+            // none for this machine: what it had is no longer valid
+            bool removed = false;
+            if ( !m_grantFiles.RemoveRunners( removed, problem ) )
+            {
+                m_runnerOutcome = "the runner files cannot be removed: " + problem;
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "gucefLabLink: " << m_runnerOutcome );
+                return;
+            }
+            m_runnerOutcome = "removed: " + answers.runnerStatusText;
+            if ( removed )
+                GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "gucefLabLink: The runner files in " << m_grantFiles.GetRunnerDirectory() << " are removed: " << answers.runnerStatusText );
+            return;
+        }
+        default:
+        {
+            m_runnerOutcome = "kept: " + answers.runnerStatusText;
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "gucefLabLink: No runner configuration from cluster " << answers.cluster << " now: " << answers.runnerStatusText );
+            return;
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMachineRole::ApplyLlmConfig( const SClusterAnswers& answers )
+{GUCEF_TRACE;
+
+    if ( !m_settings.llm )
+    {
+        m_llmOutcome = "switched off";
+        return;
+    }
+    if ( !answers.llmAsked )
+    {
+        m_llmOutcome = ( !m_secret.IsNULLOrEmpty() || m_identity.token.IsNULLOrEmpty() ) ?
+                       "not asked: only a machine with an approval gets the LLM servers" :
+                       "not asked: the cluster does not hand out the LLM servers";
+        return;
+    }
+    CORE::CString problem;
+    switch ( (COMCORE::TRpcStatusCode) answers.llmStatus )
+    {
+        case COMCORE::RPC_STATUS_OK:
+        {
+            bool changed = false;
+            const CORE::CString key = StripText( answers.llmApiKey );
+            if ( StripText( answers.llmEndpoints ).IsNULLOrEmpty() )
+            {
+                m_llmOutcome = "kept: the LLM servers of the cluster are not complete";
+                return;
+            }
+            if ( !m_grantFiles.WriteLlm( answers.llmEndpoints, key, changed, problem ) )
+            {
+                m_llmOutcome = "the LLM files cannot be written: " + problem;
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "gucefLabLink: " << m_llmOutcome );
+                return;
+            }
+            m_llmOutcome = changed ? "written" : "unchanged";
+            if ( changed )
+                GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "gucefLabLink: The LLM servers of cluster " << answers.cluster << " are in " << m_grantFiles.GetLlmDirectory() );
+            return;
+        }
+        case COMCORE::RPC_STATUS_UNIMPLEMENTED:
+        {
+            m_llmUnsupportedUntilInMs = NowInMs() + CiUnsupportedRetryInMs;
+            m_llmOutcome = "kept: the cluster does not hand out the LLM servers";
+            return;
+        }
+        case COMCORE::RPC_STATUS_NOT_FOUND:
+        case COMCORE::RPC_STATUS_PERMISSION_DENIED:
+        {
+            bool removed = false;
+            if ( !m_grantFiles.RemoveLlm( removed, problem ) )
+            {
+                m_llmOutcome = "the LLM files cannot be removed: " + problem;
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "gucefLabLink: " << m_llmOutcome );
+                return;
+            }
+            m_llmOutcome = "removed: " + answers.llmStatusText;
+            return;
+        }
+        default:
+        {
+            m_llmOutcome = "kept: " + answers.llmStatusText;
+            return;
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CMachineRole::Visit( const SClusterSighting& cluster )
 {GUCEF_TRACE;
@@ -1298,6 +1530,8 @@ CMachineRole::Visit( const SClusterSighting& cluster )
         m_reporter = GUCEF_NEW CNodeReporter( m_settings, m_identity );
     ConfigureClaude( answers );
     ApplyCiConfig( answers );
+    ApplyRunnerConfig( answers );
+    ApplyLlmConfig( answers );
     if ( answers.joinGiven )
         RunJoin( answers );
     m_lastOutcome = "linked to cluster " + answers.cluster;

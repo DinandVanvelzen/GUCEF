@@ -81,6 +81,8 @@ extern const char* ClientConfigPath;
 extern const char* ReportPath;
 extern const char* CiConfigPath;
 extern const char* PatchEnrollmentPath;
+extern const char* RunnerConfigPath;
+extern const char* LlmConfigPath;
 extern const char* RequestAccessPath;
 
 /** Attributes of the discovery entry */
@@ -108,8 +110,8 @@ GUCEF::UInt64 NowInMs( void );
 /** Seconds since 1970 of the wall clock */
 GUCEF::UInt64 NowInUnixSecs( void );
 
-/** The minor version of the contract gucef.lab this program offers and knows: 3 (PatchEnrollment) */
-static const GUCEF::UInt32 LabContractMinor = 3;
+/** The minor version of the contract gucef.lab this program offers and knows: 4 (RunnerConfig, LlmConfig) */
+static const GUCEF::UInt32 LabContractMinor = 4;
 
 /** Seconds a token made with the lab secret is valid, a token of an approved machine */
 static const GUCEF::UInt64 LabTokenLifetimeInSecs = 600;
@@ -122,7 +124,7 @@ static const GUCEF::UInt64 ApprovedTokenLifetimeInSecs = 365 * 24 * 3600;
 //-------------------------------------------------------------------------*/
 
 /**
- *  The contract of the lab endpoint, gucef.lab 1.3, service Lab:
+ *  The contract of the lab endpoint, gucef.lab 1.4, service Lab:
  *    Hello( HelloRequest{} ) -> HelloResponse{ 1 cluster, 2 k3sVersion, 3 proof }
  *    Join( JoinRequest{ 1 name, 2 os, 3 arch, 4 ephemeral } ) -> JoinResponse{ 1 server, 2 k3sVersion, 3 token, 4 ephemeral }
  *    ClientConfig( ClientConfigRequest{} ) -> ClientConfigResponse{ 1 caCertificate, 2 mcpToken, 3 nodes (repeated "name url") }
@@ -132,9 +134,16 @@ static const GUCEF::UInt64 ApprovedTokenLifetimeInSecs = 365 * 24 * 3600;
  *    PatchEnrollment( PatchEnrollmentRequest{ 1 paired, 2 hubKeyFingerprint } ) -> PatchEnrollmentResponse{ 1 state, 2 code,
  *        3 hubKey, 4 pairingPort, 5 sessionPort, 6 seconds, 7 deviceName }: the one-time pairing code of the update service
  *        of this machine at the patch endpoint of the hub (see CEnrollGrant)
- *  Report is new in minor 1, CiConfig in minor 2, PatchEnrollment in minor 3; the other methods are those of minor 0.
- *  CiConfig and PatchEnrollment answer only a token of an approval: PERMISSION_DENIED for a token of the lab secret,
- *  CiConfig NOT_FOUND when the hub has no CI registry.
+ *    RunnerConfig( RunnerConfigRequest{} ) -> RunnerConfigResponse{ 1 runners (repeated RunnerEntry{ 1 name, 2 url,
+ *        3 registrationToken, 4 labels (repeated), 5 caCertificate }) }: for every CI solution (0 to N, by name: forgejo,
+ *        jenkins, ...) that the hub lets this machine set up a build runner of, what the setup needs (see CGrantHub)
+ *    LlmConfig( LlmConfigRequest{} ) -> LlmConfigResponse{ 1 endpoints (the text of the endpoints file of the MCP directory:
+ *        the LLM servers of the lab), 2 apiKey }: for the local LLM MCP server of a machine (see CGrantHub)
+ *  Report is new in minor 1, CiConfig in minor 2, PatchEnrollment in minor 3, RunnerConfig and LlmConfig in minor 4; the
+ *  other methods are those of minor 0.
+ *  CiConfig, PatchEnrollment, RunnerConfig and LlmConfig answer only a token of an approval: PERMISSION_DENIED for a token
+ *  of the lab secret, CiConfig NOT_FOUND when the hub has no CI registry, RunnerConfig NOT_FOUND when the hub hands no
+ *  runner configuration of any solution to this machine, LlmConfig NOT_FOUND when the hub knows no LLM server.
  */
 GUCEF::COMCORE::CRpcContractPtr BuildLabContract( GUCEF::CORE::CString& error );
 

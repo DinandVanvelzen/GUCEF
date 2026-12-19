@@ -12,7 +12,29 @@
 -- Configuration for module: guidriverCEGUIOpenGL
 
 
-project( "guidriverCEGUIOpenGL" )
+configuration( { "ANDROID32" } )
+  project( "guidriverCEGUIOpenGL" )
+
+configuration( { "ANDROID64" } )
+  project( "guidriverCEGUIOpenGL" )
+
+configuration( { "EMSCRIPTEN32" } )
+  project( "guidriverCEGUIOpenGL" )
+
+configuration( { "EMSCRIPTEN64" } )
+  project( "guidriverCEGUIOpenGL" )
+
+configuration( { "LINUX32" } )
+  project( "guidriverCEGUIOpenGL" )
+
+configuration( { "LINUX64" } )
+  project( "guidriverCEGUIOpenGL" )
+
+configuration( { "WIN32" } )
+  project( "guidriverCEGUIOpenGL" )
+
+configuration( { "WIN64" } )
+  project( "guidriverCEGUIOpenGL" )
 
 configuration( {} )
   location( os.getenv( "PM5OUTPUTDIR" ) )
@@ -23,56 +45,130 @@ configuration( {} )
 configuration( {} )
 language( "C++" )
 
+configuration( { "ANDROID32" } )
 
 
-configuration( {} )
+configuration( { "ANDROID32" } )
+kind( "SharedLib" )
+configuration( { "ANDROID64" } )
+
+
+configuration( { "ANDROID64" } )
+kind( "SharedLib" )
+configuration( { "EMSCRIPTEN32" } )
+
+
+configuration( { "EMSCRIPTEN32" } )
+kind( "SharedLib" )
+configuration( { "EMSCRIPTEN64" } )
+
+
+configuration( { "EMSCRIPTEN64" } )
+kind( "SharedLib" )
+configuration( { "LINUX32" } )
+
+
+configuration( { "LINUX32" } )
+kind( "SharedLib" )
+configuration( { "LINUX64" } )
+
+
+configuration( { "LINUX64" } )
+kind( "SharedLib" )
+configuration( { "WIN32" } )
+
+
+configuration( { "WIN32" } )
+kind( "SharedLib" )
+configuration( { "WIN64" } )
+
+
+configuration( { "WIN64" } )
 kind( "SharedLib" )
 
-configuration( {} )
-links( { "CEGUI", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverCEGUI" } )
 
 configuration( {} )
-links( { "CEGUI", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverCEGUI" } )
-
-
-configuration( {} )
-defines( { "GUCEF_GUIDRIVERCEGUIGL_BUILD_MODULE", "MODULE_CONSENSUS_NAME=guidriverCEGUIOpenGL", "MODULE_IS_PLUGIN=1", "MODULE_NAME=guidriverCEGUIOpenGL" } )
+defines( { "MODULE_CONSENSUS_NAME=guidriverCEGUIOpenGL" } )
 
 configuration( { "ANDROID32" } )
-links( { "CEGUI.RendererModule.OpenGLES" } )
+links( { "CEGUI", "CEGUI.RendererModule.OpenGLES", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverCEGUI" } )
 
 configuration( { "ANDROID32" } )
-links( { "CEGUI.RendererModule.OpenGLES", "GLESv1_CM" } )
+links( { "CEGUI", "CEGUI.RendererModule.OpenGLES", "GLESv1_CM", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverCEGUI" } )
+
+
+configuration( { "ANDROID32" } )
+defines( { "GUCEF_GUIDRIVERCEGUIGL_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=guidriverCEGUIOpenGL" } )
 
 configuration( { "ANDROID64" } )
-links( { "CEGUI.RendererModule.OpenGLES" } )
+links( { "CEGUI", "CEGUI.RendererModule.OpenGLES", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverCEGUI" } )
 
 configuration( { "ANDROID64" } )
-links( { "CEGUI.RendererModule.OpenGLES", "GLESv1_CM" } )
+links( { "CEGUI", "CEGUI.RendererModule.OpenGLES", "GLESv1_CM", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverCEGUI" } )
+
+
+configuration( { "ANDROID64" } )
+defines( { "GUCEF_GUIDRIVERCEGUIGL_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=guidriverCEGUIOpenGL" } )
+
+configuration( { "EMSCRIPTEN32" } )
+links( { "CEGUI", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverCEGUI" } )
+
+configuration( { "EMSCRIPTEN32" } )
+links( { "CEGUI", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverCEGUI" } )
+
+
+configuration( { "EMSCRIPTEN32" } )
+defines( { "GUCEF_GUIDRIVERCEGUIGL_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=guidriverCEGUIOpenGL" } )
+
+configuration( { "EMSCRIPTEN64" } )
+links( { "CEGUI", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverCEGUI" } )
+
+configuration( { "EMSCRIPTEN64" } )
+links( { "CEGUI", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverCEGUI" } )
+
+
+configuration( { "EMSCRIPTEN64" } )
+defines( { "GUCEF_GUIDRIVERCEGUIGL_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=guidriverCEGUIOpenGL" } )
 
 configuration( { "LINUX32" } )
-links( { "CEGUI.RendererModule.OpenGL" } )
+links( { "CEGUI", "CEGUI.RendererModule.OpenGL", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverCEGUI" } )
 
 configuration( { "LINUX32" } )
-links( { "CEGUI.RendererModule.OpenGL", "GL" } )
+links( { "CEGUI", "CEGUI.RendererModule.OpenGL", "GL", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverCEGUI" } )
+
+
+configuration( { "LINUX32" } )
+defines( { "GUCEF_GUIDRIVERCEGUIGL_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=guidriverCEGUIOpenGL" } )
 
 configuration( { "LINUX64" } )
-links( { "CEGUI.RendererModule.OpenGL" } )
+links( { "CEGUI", "CEGUI.RendererModule.OpenGL", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverCEGUI" } )
 
 configuration( { "LINUX64" } )
-links( { "CEGUI.RendererModule.OpenGL", "GL" } )
+links( { "CEGUI", "CEGUI.RendererModule.OpenGL", "GL", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverCEGUI" } )
+
+
+configuration( { "LINUX64" } )
+defines( { "GUCEF_GUIDRIVERCEGUIGL_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=guidriverCEGUIOpenGL" } )
 
 configuration( { "WIN32" } )
-links( { "CEGUI.RendererModule.OpenGL" } )
+links( { "CEGUI", "CEGUI.RendererModule.OpenGL", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverCEGUI" } )
 
 configuration( { "WIN32" } )
-links( { "CEGUI.RendererModule.OpenGL", "OpenGL32" } )
+links( { "CEGUI", "CEGUI.RendererModule.OpenGL", "OpenGL32", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverCEGUI" } )
+
+
+configuration( { "WIN32" } )
+defines( { "GUCEF_GUIDRIVERCEGUIGL_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=guidriverCEGUIOpenGL" } )
 
 configuration( { "WIN64" } )
-links( { "CEGUI.RendererModule.OpenGL" } )
+links( { "CEGUI", "CEGUI.RendererModule.OpenGL", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverCEGUI" } )
 
 configuration( { "WIN64" } )
-links( { "CEGUI.RendererModule.OpenGL", "OpenGL32" } )
+links( { "CEGUI", "CEGUI.RendererModule.OpenGL", "OpenGL32", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverCEGUI" } )
+
+
+configuration( { "WIN64" } )
+defines( { "GUCEF_GUIDRIVERCEGUIGL_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=guidriverCEGUIOpenGL" } )
 
 
 configuration( {} )
@@ -112,9 +208,6 @@ includedirs( { "../../../platform/gucefCORE/include/linux" } )
 
 configuration( { "LINUX64" } )
 includedirs( { "../../../platform/gucefCORE/include/linux" } )
-
-configuration( { "OSX" } )
-includedirs( { "../../../platform/gucefCORE/src/osx" } )
 
 configuration( { "WIN32" } )
 includedirs( { "../../../platform/gucefCORE/include/mswin", "../../../platform/gucefMT/include/mswin" } )

@@ -62,18 +62,28 @@ CELL_START=${SECONDS}
 echo "Cell ${CELL_ID}: platform=${CELL_PLATFORM} compiler=${CELL_COMPILER} c++${CELL_CPP_STANDARD} ${CELL_BUILD_TYPE} mode=${CELL_MODE}"
 echo "Products: ${CELL_PRODUCTS}"
 
+# macOS has GNU timeout as gtimeout only (Homebrew coreutils)
+if [ "$(uname -s)" = "Darwin" ] && ! command -v timeout >/dev/null && command -v gtimeout >/dev/null; then
+    timeout() { gtimeout "$@"; }
+fi
+
 # Debian based build images: install what the image lacks
 need=""
 command -v cmake >/dev/null || need="${need} cmake"
 command -v ninja >/dev/null || need="${need} ninja-build"
 [ "${CELL_COMPILER}" = "clang" ] && ! command -v clang++ >/dev/null && need="${need} clang"
+if [ "$(uname -s)" = "Darwin" ]; then
+    # no package installation on a macOS runner (infra/k3s/forgejo/runner/macos/setup.sh installs the tools): only cmake is required
+    command -v cmake >/dev/null || { echo "cmake is missing on this macOS runner"; exit 1; }
+    need=""
+fi
 if [ -n "${need}" ]; then
     echo "Installing:${need}"
     SUDO=""; [ "$(id -u)" -ne 0 ] && SUDO="sudo"
     ${SUDO} apt-get update -qq && ${SUDO} apt-get install -y -qq ${need} >/dev/null || { echo "Could not install${need}"; exit 1; }
 fi
 HAVE_PYTHON=false; command -v python3 >/dev/null && HAVE_PYTHON=true
-HAVE_TIMEOUT=false; command -v timeout >/dev/null && HAVE_TIMEOUT=true
+HAVE_TIMEOUT=false; { command -v timeout >/dev/null || [ "$(type -t timeout)" = "function" ]; } && HAVE_TIMEOUT=true
 ${HAVE_PYTHON} || echo "python3 is missing: the report holds exit codes only, no failed test case names"
 
 # the binary packages of the platform (not in git): the build files refer to them

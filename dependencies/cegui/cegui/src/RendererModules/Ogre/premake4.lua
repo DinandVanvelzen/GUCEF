@@ -12,7 +12,29 @@
 -- Configuration for module: CEGUI.RendererModule.Ogre
 
 
-project( "CEGUI.RendererModule.Ogre" )
+configuration( { "ANDROID32" } )
+  project( "CEGUI.RendererModule.Ogre" )
+
+configuration( { "ANDROID64" } )
+  project( "CEGUI.RendererModule.Ogre" )
+
+configuration( { "EMSCRIPTEN32" } )
+  project( "CEGUI.RendererModule.Ogre" )
+
+configuration( { "EMSCRIPTEN64" } )
+  project( "CEGUI.RendererModule.Ogre" )
+
+configuration( { "LINUX32" } )
+  project( "CEGUI.RendererModule.Ogre" )
+
+configuration( { "LINUX64" } )
+  project( "CEGUI.RendererModule.Ogre" )
+
+configuration( { "WIN32" } )
+  project( "CEGUI.RendererModule.Ogre" )
+
+configuration( { "WIN64" } )
+  project( "CEGUI.RendererModule.Ogre" )
 
 configuration( {} )
   location( os.getenv( "PM4OUTPUTDIR" ) )
@@ -21,35 +43,263 @@ configuration( {} )
   targetdir( os.getenv( "PM4TARGETDIR" ) )
 
 configuration( {} )
+language( "C" )
+
+configuration( { "ANDROID32" } )
 language( "C++" )
 
+configuration( { "ANDROID64" } )
+language( "C++" )
+
+configuration( { "EMSCRIPTEN32" } )
+language( "C++" )
+
+configuration( { "EMSCRIPTEN64" } )
+language( "C++" )
+
+configuration( { "LINUX32" } )
+language( "C++" )
+
+configuration( { "LINUX64" } )
+language( "C++" )
+
+configuration( { "WIN32" } )
+language( "C++" )
+
+configuration( { "WIN64" } )
+language( "C++" )
+
+configuration( { "ANDROID32" } )
 
 
-configuration( {} )
+configuration( { "ANDROID32" } )
+kind( "SharedLib" )
+configuration( { "ANDROID64" } )
+
+
+configuration( { "ANDROID64" } )
+kind( "SharedLib" )
+configuration( { "EMSCRIPTEN32" } )
+
+
+configuration( { "EMSCRIPTEN32" } )
+kind( "SharedLib" )
+configuration( { "EMSCRIPTEN64" } )
+
+
+configuration( { "EMSCRIPTEN64" } )
+kind( "SharedLib" )
+configuration( { "LINUX32" } )
+
+
+configuration( { "LINUX32" } )
+kind( "SharedLib" )
+configuration( { "LINUX64" } )
+
+
+configuration( { "LINUX64" } )
+kind( "SharedLib" )
+configuration( { "WIN32" } )
+
+
+configuration( { "WIN32" } )
+kind( "SharedLib" )
+configuration( { "WIN64" } )
+
+
+configuration( { "WIN64" } )
 kind( "SharedLib" )
 
-configuration( {} )
+configuration( { "ANDROID32" } )
 links( { "CEGUI", "Ogre" } )
 
-configuration( {} )
+configuration( { "ANDROID32" } )
 links( { "CEGUI", "Ogre" } )
 
 
-configuration( {} )
-defines( { "CEGUIOGRERENDERER_EXPORTS", "MODULE_CONSENSUS_NAME=CEGUI_RendererModule_Ogre", "MODULE_NAME=CEGUI_RendererModule_Ogre" } )
+configuration( { "ANDROID32" } )
+defines( { "CEGUIOGRERENDERER_EXPORTS", "MODULE_NAME=CEGUI_RendererModule_Ogre" } )
+
+configuration( { "ANDROID64" } )
+links( { "CEGUI", "Ogre" } )
+
+configuration( { "ANDROID64" } )
+links( { "CEGUI", "Ogre" } )
 
 
-configuration( {} )
-vpaths { ["Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
-files( {
-  "GeometryBuffer.cpp",
-  "ImageCodec.cpp",
-  "Renderer.cpp",
-  "ResourceProvider.cpp",
-  "Texture.cpp",
-  "TextureTarget.cpp",
-  "WindowTarget.cpp"
- } )
+configuration( { "ANDROID64" } )
+defines( { "CEGUIOGRERENDERER_EXPORTS", "MODULE_NAME=CEGUI_RendererModule_Ogre" } )
+
+configuration( { "EMSCRIPTEN32" } )
+links( { "CEGUI", "Ogre" } )
+
+configuration( { "EMSCRIPTEN32" } )
+links( { "CEGUI", "Ogre" } )
+
+
+configuration( { "EMSCRIPTEN32" } )
+defines( { "CEGUIOGRERENDERER_EXPORTS", "MODULE_NAME=CEGUI_RendererModule_Ogre" } )
+
+configuration( { "EMSCRIPTEN64" } )
+links( { "CEGUI", "Ogre" } )
+
+configuration( { "EMSCRIPTEN64" } )
+links( { "CEGUI", "Ogre" } )
+
+
+configuration( { "EMSCRIPTEN64" } )
+defines( { "CEGUIOGRERENDERER_EXPORTS", "MODULE_NAME=CEGUI_RendererModule_Ogre" } )
+
+configuration( { "LINUX32" } )
+links( { "CEGUI", "Ogre" } )
+
+configuration( { "LINUX32" } )
+links( { "CEGUI", "Ogre" } )
+
+
+configuration( { "LINUX32" } )
+defines( { "CEGUIOGRERENDERER_EXPORTS", "MODULE_NAME=CEGUI_RendererModule_Ogre" } )
+
+configuration( { "LINUX64" } )
+links( { "CEGUI", "Ogre" } )
+
+configuration( { "LINUX64" } )
+links( { "CEGUI", "Ogre" } )
+
+
+configuration( { "LINUX64" } )
+defines( { "CEGUIOGRERENDERER_EXPORTS", "MODULE_NAME=CEGUI_RendererModule_Ogre" } )
+
+configuration( { "WIN32" } )
+links( { "CEGUI", "Ogre" } )
+
+configuration( { "WIN32" } )
+links( { "CEGUI", "Ogre" } )
+
+
+configuration( { "WIN32" } )
+defines( { "CEGUIOGRERENDERER_EXPORTS", "MODULE_NAME=CEGUI_RendererModule_Ogre" } )
+
+configuration( { "WIN64" } )
+links( { "CEGUI", "Ogre" } )
+
+configuration( { "WIN64" } )
+links( { "CEGUI", "Ogre" } )
+
+
+configuration( { "WIN64" } )
+defines( { "CEGUIOGRERENDERER_EXPORTS", "MODULE_NAME=CEGUI_RendererModule_Ogre" } )
+
+
+configuration( { "ANDROID32" } )
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "GeometryBuffer.cpp",
+      "ImageCodec.cpp",
+      "Renderer.cpp",
+      "ResourceProvider.cpp",
+      "Texture.cpp",
+      "TextureTarget.cpp",
+      "WindowTarget.cpp"
+    } )
+
+
+
+configuration( { "ANDROID64" } )
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "GeometryBuffer.cpp",
+      "ImageCodec.cpp",
+      "Renderer.cpp",
+      "ResourceProvider.cpp",
+      "Texture.cpp",
+      "TextureTarget.cpp",
+      "WindowTarget.cpp"
+    } )
+
+
+
+configuration( { "EMSCRIPTEN32" } )
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "GeometryBuffer.cpp",
+      "ImageCodec.cpp",
+      "Renderer.cpp",
+      "ResourceProvider.cpp",
+      "Texture.cpp",
+      "TextureTarget.cpp",
+      "WindowTarget.cpp"
+    } )
+
+
+
+configuration( { "EMSCRIPTEN64" } )
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "GeometryBuffer.cpp",
+      "ImageCodec.cpp",
+      "Renderer.cpp",
+      "ResourceProvider.cpp",
+      "Texture.cpp",
+      "TextureTarget.cpp",
+      "WindowTarget.cpp"
+    } )
+
+
+
+configuration( { "LINUX32" } )
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "GeometryBuffer.cpp",
+      "ImageCodec.cpp",
+      "Renderer.cpp",
+      "ResourceProvider.cpp",
+      "Texture.cpp",
+      "TextureTarget.cpp",
+      "WindowTarget.cpp"
+    } )
+
+
+
+configuration( { "LINUX64" } )
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "GeometryBuffer.cpp",
+      "ImageCodec.cpp",
+      "Renderer.cpp",
+      "ResourceProvider.cpp",
+      "Texture.cpp",
+      "TextureTarget.cpp",
+      "WindowTarget.cpp"
+    } )
+
+
+
+configuration( { "WIN32" } )
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "GeometryBuffer.cpp",
+      "ImageCodec.cpp",
+      "Renderer.cpp",
+      "ResourceProvider.cpp",
+      "Texture.cpp",
+      "TextureTarget.cpp",
+      "WindowTarget.cpp"
+    } )
+
+
+
+configuration( { "WIN64" } )
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "GeometryBuffer.cpp",
+      "ImageCodec.cpp",
+      "Renderer.cpp",
+      "ResourceProvider.cpp",
+      "Texture.cpp",
+      "TextureTarget.cpp",
+      "WindowTarget.cpp"
+    } )
 
 
 configuration( {} )
@@ -72,6 +322,3 @@ includedirs( { "../../../../../Ogre/OgreMain/src" } )
 
 configuration( { "LINUX64" } )
 includedirs( { "../../../../../Ogre/OgreMain/src" } )
-
-configuration( { "OSX" } )
-includedirs( { "../../../../../Ogre/OgreMain/src", "../../../../../Ogre/OgreMain/src/OSX" } )

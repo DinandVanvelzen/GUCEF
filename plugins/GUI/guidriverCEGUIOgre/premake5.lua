@@ -12,7 +12,29 @@
 -- Configuration for module: guidriverCEGUIOgre
 
 
-project( "guidriverCEGUIOgre" )
+configuration( { "ANDROID32" } )
+  project( "guidriverCEGUIOgre" )
+
+configuration( { "ANDROID64" } )
+  project( "guidriverCEGUIOgre" )
+
+configuration( { "EMSCRIPTEN32" } )
+  project( "guidriverCEGUIOgre" )
+
+configuration( { "EMSCRIPTEN64" } )
+  project( "guidriverCEGUIOgre" )
+
+configuration( { "LINUX32" } )
+  project( "guidriverCEGUIOgre" )
+
+configuration( { "LINUX64" } )
+  project( "guidriverCEGUIOgre" )
+
+configuration( { "WIN32" } )
+  project( "guidriverCEGUIOgre" )
+
+configuration( { "WIN64" } )
+  project( "guidriverCEGUIOgre" )
 
 configuration( {} )
   location( os.getenv( "PM5OUTPUTDIR" ) )
@@ -23,20 +45,130 @@ configuration( {} )
 configuration( {} )
 language( "C++" )
 
+configuration( { "ANDROID32" } )
 
 
-configuration( {} )
+configuration( { "ANDROID32" } )
+kind( "SharedLib" )
+configuration( { "ANDROID64" } )
+
+
+configuration( { "ANDROID64" } )
+kind( "SharedLib" )
+configuration( { "EMSCRIPTEN32" } )
+
+
+configuration( { "EMSCRIPTEN32" } )
+kind( "SharedLib" )
+configuration( { "EMSCRIPTEN64" } )
+
+
+configuration( { "EMSCRIPTEN64" } )
+kind( "SharedLib" )
+configuration( { "LINUX32" } )
+
+
+configuration( { "LINUX32" } )
+kind( "SharedLib" )
+configuration( { "LINUX64" } )
+
+
+configuration( { "LINUX64" } )
+kind( "SharedLib" )
+configuration( { "WIN32" } )
+
+
+configuration( { "WIN32" } )
+kind( "SharedLib" )
+configuration( { "WIN64" } )
+
+
+configuration( { "WIN64" } )
 kind( "SharedLib" )
 
+
 configuration( {} )
+defines( { "MODULE_CONSENSUS_NAME=guidriverCEGUIOgre" } )
+
+configuration( { "ANDROID32" } )
 links( { "CEGUI", "CEGUI.RendererModule.Ogre", "Ogre", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverCEGUI" } )
 
-configuration( {} )
+configuration( { "ANDROID32" } )
 links( { "CEGUI", "CEGUI.RendererModule.Ogre", "Ogre", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverCEGUI" } )
 
 
-configuration( {} )
-defines( { "GUCEF_GUIDRIVERCEGUIOGRE_BUILD_MODULE", "MODULE_CONSENSUS_NAME=guidriverCEGUIOgre", "MODULE_IS_PLUGIN=1", "MODULE_NAME=guidriverCEGUIOgre" } )
+configuration( { "ANDROID32" } )
+defines( { "GUCEF_GUIDRIVERCEGUIOGRE_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=guidriverCEGUIOgre" } )
+
+configuration( { "ANDROID64" } )
+links( { "CEGUI", "CEGUI.RendererModule.Ogre", "Ogre", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverCEGUI" } )
+
+configuration( { "ANDROID64" } )
+links( { "CEGUI", "CEGUI.RendererModule.Ogre", "Ogre", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverCEGUI" } )
+
+
+configuration( { "ANDROID64" } )
+defines( { "GUCEF_GUIDRIVERCEGUIOGRE_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=guidriverCEGUIOgre" } )
+
+configuration( { "EMSCRIPTEN32" } )
+links( { "CEGUI", "CEGUI.RendererModule.Ogre", "Ogre", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverCEGUI" } )
+
+configuration( { "EMSCRIPTEN32" } )
+links( { "CEGUI", "CEGUI.RendererModule.Ogre", "Ogre", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverCEGUI" } )
+
+
+configuration( { "EMSCRIPTEN32" } )
+defines( { "GUCEF_GUIDRIVERCEGUIOGRE_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=guidriverCEGUIOgre" } )
+
+configuration( { "EMSCRIPTEN64" } )
+links( { "CEGUI", "CEGUI.RendererModule.Ogre", "Ogre", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverCEGUI" } )
+
+configuration( { "EMSCRIPTEN64" } )
+links( { "CEGUI", "CEGUI.RendererModule.Ogre", "Ogre", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverCEGUI" } )
+
+
+configuration( { "EMSCRIPTEN64" } )
+defines( { "GUCEF_GUIDRIVERCEGUIOGRE_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=guidriverCEGUIOgre" } )
+
+configuration( { "LINUX32" } )
+links( { "CEGUI", "CEGUI.RendererModule.Ogre", "Ogre", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverCEGUI" } )
+
+configuration( { "LINUX32" } )
+links( { "CEGUI", "CEGUI.RendererModule.Ogre", "Ogre", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverCEGUI" } )
+
+
+configuration( { "LINUX32" } )
+defines( { "GUCEF_GUIDRIVERCEGUIOGRE_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=guidriverCEGUIOgre" } )
+
+configuration( { "LINUX64" } )
+links( { "CEGUI", "CEGUI.RendererModule.Ogre", "Ogre", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverCEGUI" } )
+
+configuration( { "LINUX64" } )
+links( { "CEGUI", "CEGUI.RendererModule.Ogre", "Ogre", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverCEGUI" } )
+
+
+configuration( { "LINUX64" } )
+defines( { "GUCEF_GUIDRIVERCEGUIOGRE_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=guidriverCEGUIOgre" } )
+
+configuration( { "WIN32" } )
+links( { "CEGUI", "CEGUI.RendererModule.Ogre", "Ogre", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverCEGUI" } )
+
+configuration( { "WIN32" } )
+links( { "CEGUI", "CEGUI.RendererModule.Ogre", "Ogre", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverCEGUI" } )
+
+
+configuration( { "WIN32" } )
+defines( { "GUCEF_GUIDRIVERCEGUIOGRE_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=guidriverCEGUIOgre" } )
+
+configuration( { "WIN64" } )
+links( { "CEGUI", "CEGUI.RendererModule.Ogre", "Ogre", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverCEGUI" } )
+
+configuration( { "WIN64" } )
+links( { "CEGUI", "CEGUI.RendererModule.Ogre", "Ogre", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverCEGUI" } )
+
+
+configuration( { "WIN64" } )
+defines( { "GUCEF_GUIDRIVERCEGUIOGRE_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=guidriverCEGUIOgre" } )
 
 
 configuration( {} )
@@ -82,9 +214,6 @@ includedirs( { "../../../dependencies/Ogre/OgreMain/src", "../../../platform/guc
 
 configuration( { "LINUX64" } )
 includedirs( { "../../../dependencies/Ogre/OgreMain/src", "../../../platform/gucefCORE/include/linux" } )
-
-configuration( { "OSX" } )
-includedirs( { "../../../dependencies/Ogre/OgreMain/src", "../../../dependencies/Ogre/OgreMain/src/OSX", "../../../platform/gucefCORE/src/osx" } )
 
 configuration( { "WIN32" } )
 includedirs( { "../../../platform/gucefCORE/include/mswin", "../../../platform/gucefMT/include/mswin" } )

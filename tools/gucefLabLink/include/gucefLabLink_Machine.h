@@ -38,6 +38,8 @@
 #include "gucefLabLink_Settings.h"
 #include "gucefLabLink_Store.h"
 #include "gucefLabLink_CiFiles.h"
+#include "gucefLabLink_GrantFiles.h"
+#include "gucefLabLink_GrantHub.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -95,10 +97,21 @@ struct SClusterAnswers
     GUCEF::CORE::CString ciGatewayToken;
     GUCEF::CORE::CString ciCaCertificate;
     GUCEF::CORE::CString ciGatewayUrl;
+    bool runnerAsked;                           /**< whether RunnerConfig was called; then runnerStatus is its answer */
+    GUCEF::Int32 runnerStatus;
+    GUCEF::CORE::CString runnerStatusText;
+    GUCEF::vector< SRunnerEntry > runnerEntries;   /**< the CI solutions the cluster lets this machine set up a runner of */
+    bool llmAsked;                              /**< whether LlmConfig was called; then llmStatus is its answer */
+    GUCEF::Int32 llmStatus;
+    GUCEF::CORE::CString llmStatusText;
+    GUCEF::CORE::CString llmEndpoints;
+    GUCEF::CORE::CString llmApiKey;
 
     SClusterAnswers( void ) : cluster(), k3sVersion(), caCertificate(), mcpToken(), nodes(), joinGiven( false ), joinServer(), joinVersion(),
                               joinToken(), joinEphemeral( false ), ciAsked( false ), ciStatus( 0 ), ciStatusText(), ciRegistry(),
-                              ciGatewayToken(), ciCaCertificate(), ciGatewayUrl() {}
+                              ciGatewayToken(), ciCaCertificate(), ciGatewayUrl(), runnerAsked( false ), runnerStatus( 0 ), runnerStatusText(),
+                              runnerEntries(), llmAsked( false ), llmStatus( 0 ),
+                              llmStatusText(), llmEndpoints(), llmApiKey() {}
 };
 
 /**
@@ -141,6 +154,10 @@ class CMachineRole : public GUCEF::CORE::CObserver
 
     /** What the last visit did with the CI configuration, for the log and tests */
     const GUCEF::CORE::CString& GetCiOutcome( void ) const;
+
+    /** What the last visit did with the runner configuration and with the LLM servers of the cluster: written, unchanged, removed, kept, ... */
+    const GUCEF::CORE::CString& GetRunnerOutcome( void ) const;
+    const GUCEF::CORE::CString& GetLlmOutcome( void ) const;
 
     /**
      *  The call PatchEnrollment with the token given (a GUCEF::COMCORE::TRpcStatusCode in code when it failed): what a machine
@@ -186,6 +203,14 @@ class CMachineRole : public GUCEF::CORE::CObserver
     /** Writes or removes the CI files after what CiConfig answered */
     void ApplyCiConfig( const SClusterAnswers& answers );
 
+    /** Whether this visit asks for the runner configuration, or for the LLM servers: with the token of the approval, unless switched off or not known by the cluster */
+    bool WantsRunnerConfig( const GUCEF::CORE::CString& token ) const;
+    bool WantsLlmConfig( const GUCEF::CORE::CString& token ) const;
+
+    /** Writes or removes the runner files, and the files of the LLM servers, after what RunnerConfig and LlmConfig answered */
+    void ApplyRunnerConfig( const SClusterAnswers& answers );
+    void ApplyLlmConfig( const SClusterAnswers& answers );
+
     bool RunClaude( const GUCEF::CORE::CProcess::TStringVector& args, std::string& output );
 
     /** From the main loop: the enrollment of the update service of this machine, step by step, never waiting for the programs of the service */
@@ -212,6 +237,11 @@ class CMachineRole : public GUCEF::CORE::CObserver
     CCiFiles m_ciFiles;                         /**< <mcp dir>/ci */
     GUCEF::UInt64 m_ciUnsupportedUntilInMs;     /**< a cluster that does not know CiConfig is not asked before then */
     GUCEF::CORE::CString m_ciOutcome;
+    CGrantFiles m_grantFiles;                   /**< <mcp dir>/runner and <mcp dir>/lab */
+    GUCEF::UInt64 m_runnerUnsupportedUntilInMs; /**< a cluster that does not know RunnerConfig is not asked before then */
+    GUCEF::UInt64 m_llmUnsupportedUntilInMs;
+    GUCEF::CORE::CString m_runnerOutcome;
+    GUCEF::CORE::CString m_llmOutcome;
     CPatchEnroller* m_enroller;                 /**< NULL when switched off */
     GUCEF::UInt64 m_enrollUnsupportedUntilInMs; /**< a hub that does not know PatchEnrollment is not asked before then */
     GUCEF::CORE::CString m_enrollOutcome;

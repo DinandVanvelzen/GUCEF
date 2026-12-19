@@ -85,6 +85,8 @@
 #include "gucefLabLink_CiGatewayTokens.h"
 #include "gucefLabLink_CiHub.h"
 #include "gucefLabLink_CiRegistryFile.h"
+#include "gucefLabLink_GrantHub.h"
+#include "gucefLabLink_GrantFiles.h"
 #include "gucefLabLink_Machine.h"
 #include "TestLabLinkCi.h"
 
@@ -222,7 +224,7 @@ SPathInfo
 InfoOf( const CORE::CString& path )
 {
     SPathInfo info;
-    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
     struct stat st;
     if ( 0 == ::lstat( path.C_String(), &st ) )
     {
@@ -447,7 +449,7 @@ PerformLabLinkCiTests( void )
             CORE::CString error;
             COMCORE::CRpcContractPtr contract = BuildLabContract( error );
             ASSERT_FALSE( contract.IsNULL() );
-            ASSERT_TRUE( 1 == contract->GetMajor() && 3 == contract->GetMinor() && 3 == LabContractMinor );
+            ASSERT_TRUE( 1 == contract->GetMajor() && 4 == contract->GetMinor() && 4 == LabContractMinor );
             const COMCORE::CRpcMethodDescriptor* method = contract->FindMethod( CiConfigPath );
             ASSERT_TRUE( GUCEF_NULL != method && 2 == method->GetSince() );
             ASSERT_TRUE( 1 == contract->FindMethod( ReportPath )->GetSince() && 0 == contract->FindMethod( HelloPath )->GetSince() );
@@ -468,7 +470,7 @@ PerformLabLinkCiTests( void )
             ASSERT_FALSE( older.IsNULL() );
             ASSERT_TRUE( 1 == older->GetMinor() && GUCEF_NULL == older->FindMethod( CiConfigPath ) && GUCEF_NULL != older->FindMethod( ReportPath ) );
             ASSERT_TRUE( GUCEF_NULL == older->FindType( "CiConfigResponse" ) );
-            ASSERT_TRUE( BuildLabContractOfMinor( 4, error ).IsNULL() && !error.IsNULLOrEmpty() );
+            ASSERT_TRUE( BuildLabContractOfMinor( 5, error ).IsNULL() && !error.IsNULLOrEmpty() );
 
             // minor 3 adds PatchEnrollment: the earlier contracts are those of before, and the fields of its messages round trip
             const COMCORE::CRpcMethodDescriptor* enrollment = contract->FindMethod( PatchEnrollmentPath );
@@ -1036,6 +1038,312 @@ PerformLabLinkCiTests( void )
             CCiGatewayTokens::TTokenMap tokens;
             CORE::CString problem;
             ASSERT_TRUE( lab.cluster->GetCiHub()->GetTokens().Load( tokens, problem ) && tokens.empty() );
+        }
+        catch ( const TESTFW::STestSkipRequest& )
+        {
+            throw;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+
+    GUCEF_TESTFW_TESTCASE( "Grants contract: gucef.lab 1.4 adds RunnerConfig and LlmConfig, their answers survive the message, an older minor lacks them" )
+        try
+        {
+            CORE::CString error;
+            COMCORE::CRpcContractPtr contract = BuildLabContract( error );
+            ASSERT_FALSE( contract.IsNULL() );
+            const COMCORE::CRpcMethodDescriptor* runner = contract->FindMethod( RunnerConfigPath );
+            const COMCORE::CRpcMethodDescriptor* llm = contract->FindMethod( LlmConfigPath );
+            ASSERT_TRUE( GUCEF_NULL != runner && 4 == runner->GetSince() && GUCEF_NULL != llm && 4 == llm->GetSince() );
+            ASSERT_TRUE( 3 == contract->FindMethod( PatchEnrollmentPath )->GetSince() && 2 == contract->FindMethod( CiConfigPath )->GetSince() );
+            COMCORE::CRpcMessage answer( contract, contract->FindType( "RunnerConfigResponse" ) );
+            COMCORE::CRpcMessage* first = answer.AddMessage( 1 );
+            ASSERT_TRUE( GUCEF_NULL != first );
+            first->SetString( 1, "forgejo" );
+            first->SetString( 2, "http://forgejo.test:32001" );
+            first->SetString( 3, "registration-token-1" );
+            first->Add( 4, CORE::CVariant( CORE::CString( "gucef-macos:host" ) ) );
+            first->Add( 4, CORE::CVariant( CORE::CString( "extra" ) ) );
+            first->SetString( 5, "authority" );
+            COMCORE::CRpcMessage* second = answer.AddMessage( 1 );
+            ASSERT_TRUE( GUCEF_NULL != second );
+            second->SetString( 1, "jenkins" );
+            second->SetString( 2, "https://jenkins.test" );
+            second->SetString( 3, "jenkins-secret-1" );
+            second->Add( 4, CORE::CVariant( CORE::CString( "agent-a" ) ) );
+            ASSERT_TRUE( 2 == answer.GetCount( 1 ) );
+            const COMCORE::CRpcMessage* item = answer.GetMessageAt( 1, 0 );
+            ASSERT_TRUE( GUCEF_NULL != item && item->GetString( 1 ) == "forgejo" && item->GetString( 2 ) == "http://forgejo.test:32001" && item->GetString( 3 ) == "registration-token-1" );
+            CORE::CVariant label;
+            ASSERT_TRUE( 2 == item->GetCount( 4 ) && item->GetAt( 4, 1, label ) && label.AsString() == "extra" && item->GetString( 5 ) == "authority" );
+            item = answer.GetMessageAt( 1, 1 );
+            ASSERT_TRUE( GUCEF_NULL != item && item->GetString( 1 ) == "jenkins" && item->GetString( 3 ) == "jenkins-secret-1" );
+            COMCORE::CRpcMessage llmAnswer( contract, contract->FindType( "LlmConfigResponse" ) );
+            llmAnswer.SetString( 1, "http://10.0.0.5:8080\n" );
+            llmAnswer.SetString( 2, "key" );
+            ASSERT_TRUE( llmAnswer.GetString( 1 ) == "http://10.0.0.5:8080\n" && llmAnswer.GetString( 2 ) == "key" );
+            COMCORE::CRpcContractPtr minor3 = BuildLabContractOfMinor( 3, error );
+            ASSERT_TRUE( !minor3.IsNULL() && GUCEF_NULL == minor3->FindMethod( RunnerConfigPath ) && GUCEF_NULL == minor3->FindMethod( LlmConfigPath ) );
+            ASSERT_TRUE( GUCEF_NULL != minor3->FindMethod( PatchEnrollmentPath ) && GUCEF_NULL == minor3->FindType( "RunnerConfigResponse" ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Grants hub: each CI solution goes to the approved machines it names; the lab secret, pending machines, missing or bad settings are refused or left out, and no token reaches the log" )
+        try
+        {
+            TESTFW::CLogTextCapture capture;
+            TESTFW::CScopedTestDir dir( "gucefLabLink_TestApp_GrantHub" );
+            SSettings settings;
+            settings.stateDir = CORE::CombinePath( dir.GetPath(), "state" );
+            settings.mcpDir = CORE::CombinePath( dir.GetPath(), "mcp" );
+            settings.clusterName = "hub";
+            CStore store( settings.stateDir );
+            CORE::CreateDirs( settings.stateDir );
+            CORE::CreateDirs( settings.mcpDir );
+            const CORE::CString approved = "1111111111111111aaaaaaaaaaaaaaaa";
+            const CORE::CString other = "2222222222222222bbbbbbbbbbbbbbbb";
+            const CORE::CString pending = "3333333333333333cccccccccccccccc";
+            ASSERT_TRUE( AddApproval( store, approved, "approved-pc", AccessApproved ) && AddApproval( store, other, "other-pc", AccessApproved ) );
+            ASSERT_TRUE( AddApproval( store, pending, "pending-pc", AccessPending ) );
+            const CORE::CString forgejoToken = CORE::CombinePath( dir.GetPath(), "forgejo-token" );
+            const CORE::CString jenkinsToken = CORE::CombinePath( dir.GetPath(), "jenkins-token" );
+            const CORE::CString secretToken = "S3CRET-registration-token-ZZ91";
+            const CORE::CString jenkinsSecret = "J3NKINS-agent-secret-QQ42";
+
+            // no solution at all: 0 is fine
+            CGrantHub empty( settings, store );
+            empty.Start();
+            SRunnerConfigAnswer answer;
+            COMCORE::CRpcStatus status = empty.AnswerRunner( "drn:" + approved, Roles( RoleApproved ), "10.0.0.7", answer );
+            ASSERT_TRUE( COMCORE::RPC_STATUS_NOT_FOUND == status.code && status.message == CGrantHub::NoRunnerConfigured && answer.runners.empty() );
+
+            // two solutions with their own machines
+            SRunnerSettings forgejo;
+            forgejo.name = "forgejo";
+            forgejo.url = "http://forgejo.test:32001";
+            forgejo.tokenFile = forgejoToken;
+            forgejo.labels.push_back( "gucef-macos:host" );
+            forgejo.machines.insert( "approved-pc" );
+            SRunnerSettings jenkins;
+            jenkins.name = "jenkins";
+            jenkins.url = "https://jenkins.test";
+            jenkins.tokenFile = jenkinsToken;
+            jenkins.labels.push_back( "mac-agent" );
+            jenkins.machines.insert( "*" );
+            settings.runners.push_back( forgejo );
+            settings.runners.push_back( jenkins );
+            ASSERT_TRUE( WriteText( CORE::CombinePath( settings.mcpDir, "tls/ca.crt" ), "the authority\n" ) );
+            CGrantHub hub( settings, store );
+            hub.Start();
+            // both token files are missing: neither is handed out
+            status = hub.AnswerRunner( "drn:" + approved, Roles( RoleApproved ), "10.0.0.7", answer );
+            ASSERT_TRUE( COMCORE::RPC_STATUS_NOT_FOUND == status.code && answer.runners.empty() );
+            ASSERT_TRUE( WriteText( forgejoToken, secretToken + "\n" ) );
+            status = hub.AnswerRunner( "drn:" + approved, Roles( RoleApproved ), "10.0.0.7", answer );
+            ASSERT_TRUE( status.IsOk() && 1 == answer.runners.size() && answer.runners[ 0 ].name == "forgejo" );
+            ASSERT_TRUE( answer.runners[ 0 ].url == "http://forgejo.test:32001" && answer.runners[ 0 ].registrationToken == secretToken );
+            ASSERT_TRUE( 1 == answer.runners[ 0 ].labels.size() && answer.runners[ 0 ].labels[ 0 ] == "gucef-macos:host" && answer.runners[ 0 ].caCertificate.IsNULLOrEmpty() );
+            // the second solution too: https gets the authority, and the machine that forgejo does not name gets only jenkins
+            ASSERT_TRUE( WriteText( jenkinsToken, jenkinsSecret + "\n" ) );
+            status = hub.AnswerRunner( "drn:" + approved, Roles( RoleApproved ), "10.0.0.7", answer );
+            ASSERT_TRUE( status.IsOk() && 2 == answer.runners.size() && answer.runners[ 1 ].name == "jenkins" && answer.runners[ 1 ].registrationToken == jenkinsSecret );
+            ASSERT_TRUE( answer.runners[ 1 ].caCertificate == "the authority\n" );
+            status = hub.AnswerRunner( "drn:" + other, Roles( RoleApproved ), "10.0.0.8", answer );
+            ASSERT_TRUE( status.IsOk() && 1 == answer.runners.size() && answer.runners[ 0 ].name == "jenkins" );
+            // a pending machine, an unknown one, a token of the lab secret
+            status = hub.AnswerRunner( "drn:" + pending, Roles( RoleApproved ), "10.0.0.9", answer );
+            ASSERT_TRUE( COMCORE::RPC_STATUS_PERMISSION_DENIED == status.code && answer.runners.empty() );
+            status = hub.AnswerRunner( "drn:9999999999999999dddddddddddddddd", Roles( RoleApproved ), "10.0.0.9", answer );
+            ASSERT_TRUE( COMCORE::RPC_STATUS_PERMISSION_DENIED == status.code );
+            CORE::CString::StringSet both = Roles( RoleApproved );
+            both.insert( RoleLab );
+            status = hub.AnswerRunner( "drn:" + approved, both, "10.0.0.7", answer );
+            ASSERT_TRUE( COMCORE::RPC_STATUS_PERMISSION_DENIED == status.code && answer.runners.empty() );
+            ASSERT_TRUE( COMCORE::RPC_STATUS_PERMISSION_DENIED == hub.AnswerRunner( "drn:" + approved, Roles( RoleLab ), "10.0.0.7", answer ).code );
+            // a bad token, address, name or label leaves that solution out, the other stays
+            ASSERT_TRUE( WriteText( forgejoToken, "has spaces in it\n" ) );
+            status = hub.AnswerRunner( "drn:" + approved, Roles( RoleApproved ), "10.0.0.7", answer );
+            ASSERT_TRUE( status.IsOk() && 1 == answer.runners.size() && answer.runners[ 0 ].name == "jenkins" );
+            ASSERT_TRUE( WriteText( forgejoToken, secretToken + "\n" ) );
+            settings.runners[ 0 ].url = "ftp://forgejo.test";
+            settings.runners[ 1 ].labels.push_back( "bad label;rm" );
+            CGrantHub bad( settings, store );
+            ASSERT_TRUE( COMCORE::RPC_STATUS_NOT_FOUND == bad.AnswerRunner( "drn:" + approved, Roles( RoleApproved ), "10.0.0.7", answer ).code );
+            ASSERT_TRUE( CGrantHub::IsRunnerLabel( "gucef-macos:host" ) && !CGrantHub::IsRunnerLabel( "a b" ) && !CGrantHub::IsRunnerLabel( "" ) );
+            ASSERT_TRUE( CGrantHub::IsInstanceUrl( "https://forgejo.test:32001/x" ) && !CGrantHub::IsInstanceUrl( "http://a b" ) && !CGrantHub::IsInstanceUrl( "http://x;rm" ) );
+            ASSERT_TRUE( CGrantHub::IsRunnerName( "forgejo" ) && CGrantHub::IsRunnerName( "jenkins-2_a" ) && !CGrantHub::IsRunnerName( "../x" ) && !CGrantHub::IsRunnerName( "" ) );
+            // no token reaches the log
+            ASSERT_FALSE( capture.Contains( secretToken ) || capture.Contains( jenkinsSecret ) );
+        }
+        catch ( const TESTFW::STestSkipRequest& )
+        {
+            throw;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Grants hub: LlmConfig hands the endpoints and the key of the lab to approved machines only, and nothing when no server is known" )
+        try
+        {
+            TESTFW::CScopedTestDir dir( "gucefLabLink_TestApp_GrantLlm" );
+            SSettings settings;
+            settings.stateDir = CORE::CombinePath( dir.GetPath(), "state" );
+            settings.mcpDir = CORE::CombinePath( dir.GetPath(), "mcp" );
+            CStore store( settings.stateDir );
+            CORE::CreateDirs( settings.stateDir );
+            CORE::CreateDirs( settings.mcpDir );
+            const CORE::CString approved = "1111111111111111aaaaaaaaaaaaaaaa";
+            ASSERT_TRUE( AddApproval( store, approved, "approved-pc", AccessApproved ) );
+            CGrantHub hub( settings, store );
+            SLlmConfigAnswer answer;
+            COMCORE::CRpcStatus status = hub.AnswerLlm( "drn:" + approved, Roles( RoleApproved ), "10.0.0.7", answer );
+            ASSERT_TRUE( COMCORE::RPC_STATUS_NOT_FOUND == status.code && status.message == CGrantHub::NoLlmKnown );
+            ASSERT_TRUE( WriteText( CORE::CombinePath( settings.mcpDir, "endpoints" ), "# the servers\n\n" ) );
+            ASSERT_TRUE( COMCORE::RPC_STATUS_NOT_FOUND == hub.AnswerLlm( "drn:" + approved, Roles( RoleApproved ), "10.0.0.7", answer ).code );
+            ASSERT_TRUE( WriteText( CORE::CombinePath( settings.mcpDir, "endpoints" ), "http://10.0.0.5:8080\nephemeral http://10.0.0.6:8080\n" ) );
+            ASSERT_TRUE( WriteText( CORE::CombinePath( settings.mcpDir, "llm-api-key" ), "llm-key-0123456789\n" ) );
+            status = hub.AnswerLlm( "drn:" + approved, Roles( RoleApproved ), "10.0.0.7", answer );
+            ASSERT_TRUE( status.IsOk() && Contains( answer.endpoints, "http://10.0.0.5:8080" ) && answer.apiKey == "llm-key-0123456789" );
+            ASSERT_TRUE( COMCORE::RPC_STATUS_PERMISSION_DENIED == hub.AnswerLlm( "drn:" + approved, Roles( RoleLab ), "10.0.0.7", answer ).code && answer.apiKey.IsNULLOrEmpty() );
+            ASSERT_TRUE( COMCORE::RPC_STATUS_PERMISSION_DENIED == hub.AnswerLlm( "drn:4444444444444444eeeeeeeeeeeeeeee", Roles( RoleApproved ), "10.0.0.7", answer ).code );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Grants end to end: an approved machine gets the runner files and the LLM servers over the lab link, they follow changes, and a machine taken off the list loses them" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !LoadCryptography(), "codecspluginMONOCYPHER is not available" );
+            CCiLab lab( "gucefLabLink_TestApp_GrantLab" );
+            const CORE::CString tokenFile = lab.Path( "runner-token" );
+            ASSERT_TRUE( WriteText( tokenFile, "first-registration-token-1\n" ) );
+            ASSERT_TRUE( WriteText( CORE::CombinePath( lab.Path( "mcp" ), "endpoints" ), "http://10.0.0.5:8080\n" ) );
+            ASSERT_TRUE( WriteText( CORE::CombinePath( lab.Path( "mcp" ), "llm-api-key" ), "llm-key-0123456789\n" ) );
+            const CORE::CString jenkinsFile = lab.Path( "jenkins-token" );
+            ASSERT_TRUE( WriteText( jenkinsFile, "jenkins-agent-secret-9\n" ) );
+            SRunnerSettings forgejo;
+            forgejo.name = "forgejo";
+            forgejo.url = "http://forgejo.test:32001";
+            forgejo.tokenFile = tokenFile;
+            forgejo.labels.push_back( "gucef-macos:host" );
+            forgejo.machines.insert( "citest-machine" );
+            SRunnerSettings jenkins;
+            jenkins.name = "jenkins";
+            jenkins.url = "http://jenkins.test:8080";
+            jenkins.tokenFile = jenkinsFile;
+            jenkins.labels.push_back( "mac-agent" );
+            jenkins.machines.insert( "citest-machine" );
+            lab.clusterSettings.runners.push_back( forgejo );
+            lab.clusterSettings.runners.push_back( jenkins );
+            ASSERT_TRUE( lab.StartCluster() );
+
+            SSettings settings = lab.MachineSettings( "machine" );
+            const CORE::CString runnerDir = CORE::CombinePath( lab.Path( "machine-mcp" ), "runner" );
+            const CORE::CString llmDir = CORE::CombinePath( lab.Path( "machine-mcp" ), "lab" );
+            CStore store( settings.stateDir );
+            CMachineRole machine( settings, store );
+            ASSERT_TRUE( lab.Approve( machine, settings ) );
+            ASSERT_TRUE( machine.GetLastAnswers().runnerAsked && machine.GetLastAnswers().llmAsked );
+            ASSERT_TRUE( machine.GetRunnerOutcome() == "written" || machine.GetRunnerOutcome() == "unchanged" );
+            const CORE::CString forgejoDir = CORE::CombinePath( runnerDir, "forgejo" );
+            const CORE::CString jenkinsDir = CORE::CombinePath( runnerDir, "jenkins" );
+            ASSERT_TRUE( StripText( ReadText( CORE::CombinePath( forgejoDir, "url" ) ) ) == "http://forgejo.test:32001" );
+            ASSERT_TRUE( StripText( ReadText( CORE::CombinePath( forgejoDir, "registration-token" ) ) ) == "first-registration-token-1" );
+            ASSERT_TRUE( StripText( ReadText( CORE::CombinePath( forgejoDir, "labels" ) ) ) == "gucef-macos:host" );
+            ASSERT_TRUE( StripText( ReadText( CORE::CombinePath( jenkinsDir, "registration-token" ) ) ) == "jenkins-agent-secret-9" );
+            ASSERT_TRUE( StripText( ReadText( CORE::CombinePath( jenkinsDir, "labels" ) ) ) == "mac-agent" );
+            ASSERT_TRUE( Contains( ReadText( CORE::CombinePath( runnerDir, "solutions" ) ), "forgejo" ) && Contains( ReadText( CORE::CombinePath( runnerDir, "solutions" ) ), "jenkins" ) );
+            ASSERT_TRUE( Contains( ReadText( CORE::CombinePath( llmDir, "endpoints" ) ), "http://10.0.0.5:8080" ) );
+            ASSERT_TRUE( StripText( ReadText( CORE::CombinePath( llmDir, "llm-api-key" ) ) ) == "llm-key-0123456789" );
+            #if ( GUCEF_PLATFORM != GUCEF_PLATFORM_MSWIN )
+            ASSERT_TRUE( 0600 == ( InfoOf( CORE::CombinePath( forgejoDir, "registration-token" ) ).mode & 0777 ) );
+            ASSERT_TRUE( 0600 == ( InfoOf( CORE::CombinePath( llmDir, "llm-api-key" ) ).mode & 0777 ) );
+            #endif
+
+            // a changed token and endpoints are followed, an unchanged answer rewrites nothing
+            ASSERT_TRUE( machine.Visit( lab.Sighting() ) );
+            ASSERT_TRUE( machine.GetRunnerOutcome() == "unchanged" && machine.GetLlmOutcome() == "unchanged" );
+            ASSERT_TRUE( WriteText( tokenFile, "second-registration-token-2\n" ) );
+            ASSERT_TRUE( WriteText( CORE::CombinePath( lab.Path( "mcp" ), "endpoints" ), "http://10.0.0.5:8080\nhttp://10.0.0.6:8080\n" ) );
+            ASSERT_TRUE( machine.Visit( lab.Sighting() ) );
+            ASSERT_TRUE( machine.GetRunnerOutcome() == "written" && machine.GetLlmOutcome() == "written" );
+            ASSERT_TRUE( StripText( ReadText( CORE::CombinePath( forgejoDir, "registration-token" ) ) ) == "second-registration-token-2" );
+            ASSERT_TRUE( Contains( ReadText( CORE::CombinePath( llmDir, "endpoints" ) ), "http://10.0.0.6:8080" ) );
+
+            // no LLM known any more, and the machine no longer on the list: the files go
+            ASSERT_TRUE( CORE::DeleteFile( CORE::CombinePath( lab.Path( "mcp" ), "endpoints" ) ) );
+            GUCEF_DELETE lab.cluster;
+            lab.cluster = GUCEF_NULL;
+            lab.clusterSettings.runners[ 0 ].machines.clear();      // forgejo is no longer for this machine, jenkins still is
+            ASSERT_TRUE( lab.StartCluster() );
+            ASSERT_TRUE( machine.Visit( lab.Sighting() ) );
+            ASSERT_TRUE( machine.GetRunnerOutcome() == "written" && Contains( machine.GetLlmOutcome(), "removed" ) );
+            ASSERT_FALSE( CORE::FileExists( CORE::CombinePath( forgejoDir, "registration-token" ) ) );
+            ASSERT_TRUE( CORE::FileExists( CORE::CombinePath( jenkinsDir, "registration-token" ) ) );
+            ASSERT_FALSE( Contains( ReadText( CORE::CombinePath( runnerDir, "solutions" ) ), "forgejo" ) );
+            // and when nothing is left for it, jenkins goes too
+            GUCEF_DELETE lab.cluster;
+            lab.cluster = GUCEF_NULL;
+            lab.clusterSettings.runners[ 1 ].machines.clear();
+            ASSERT_TRUE( lab.StartCluster() );
+            ASSERT_TRUE( machine.Visit( lab.Sighting() ) );
+            ASSERT_TRUE( Contains( machine.GetRunnerOutcome(), "removed" ) );
+            ASSERT_FALSE( CORE::FileExists( CORE::CombinePath( jenkinsDir, "registration-token" ) ) );
+            ASSERT_FALSE( CORE::FileExists( CORE::CombinePath( llmDir, "endpoints" ) ) );
+            ASSERT_FALSE( CORE::FileExists( CORE::CombinePath( llmDir, "llm-api-key" ) ) );
+
+            // --no-runner and --no-llm: the machine does not ask
+            SSettings quiet = lab.MachineSettings( "quiet" );
+            quiet.runner = false;
+            quiet.llm = false;
+            CStore quietStore( quiet.stateDir );
+            CMachineRole quietMachine( quiet, quietStore );
+            ASSERT_TRUE( lab.Approve( quietMachine, quiet ) );
+            ASSERT_FALSE( quietMachine.GetLastAnswers().runnerAsked || quietMachine.GetLastAnswers().llmAsked );
+            ASSERT_TRUE( quietMachine.GetRunnerOutcome() == "switched off" && quietMachine.GetLlmOutcome() == "switched off" );
+        }
+        catch ( const TESTFW::STestSkipRequest& )
+        {
+            throw;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Grants machine and an older hub: a hub of gucef.lab 1.3 links as before, the machine keeps its files and asks again only after an hour" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !LoadCryptography(), "codecspluginMONOCYPHER is not available" );
+            CCiLab lab( "gucefLabLink_TestApp_GrantOldHub" );
+            lab.clusterSettings.offeredLabMinor = 3;
+            ASSERT_TRUE( lab.StartCluster() );
+            SSettings settings = lab.MachineSettings( "machine" );
+            const CORE::CString runnerDir = CORE::CombinePath( lab.Path( "machine-mcp" ), "runner" );
+            ASSERT_TRUE( WriteText( CORE::CombinePath( CORE::CombinePath( runnerDir, "forgejo" ), "registration-token" ), "kept-by-hand-token\n" ) );
+            CStore store( settings.stateDir );
+            CMachineRole machine( settings, store );
+            ASSERT_TRUE( lab.Approve( machine, settings ) );
+            ASSERT_TRUE( machine.GetLastAnswers().runnerAsked && COMCORE::RPC_STATUS_UNIMPLEMENTED == machine.GetLastAnswers().runnerStatus );
+            ASSERT_TRUE( Contains( machine.GetRunnerOutcome(), "kept" ) && Contains( machine.GetLlmOutcome(), "kept" ) );
+            ASSERT_TRUE( StripText( ReadText( CORE::CombinePath( CORE::CombinePath( runnerDir, "forgejo" ), "registration-token" ) ) ) == "kept-by-hand-token" );
+            ASSERT_TRUE( machine.Visit( lab.Sighting() ) );
+            ASSERT_FALSE( machine.GetLastAnswers().runnerAsked );
         }
         catch ( const TESTFW::STestSkipRequest& )
         {

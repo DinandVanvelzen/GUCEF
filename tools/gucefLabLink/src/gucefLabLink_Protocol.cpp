@@ -76,6 +76,8 @@ const char* ClientConfigPath = "gucef.lab.Lab/ClientConfig";
 const char* ReportPath = "gucef.lab.Lab/Report";
 const char* CiConfigPath = "gucef.lab.Lab/CiConfig";
 const char* PatchEnrollmentPath = "gucef.lab.Lab/PatchEnrollment";
+const char* RunnerConfigPath = "gucef.lab.Lab/RunnerConfig";
+const char* LlmConfigPath = "gucef.lab.Lab/LlmConfig";
 const char* RequestAccessPath = "gucef.lab.access.Access/RequestAccess";
 const char* AttributeCluster = "cluster";
 const char* AttributeKey = "key";
@@ -224,6 +226,26 @@ BuildLabContractOfMinor( UInt32 minor, CORE::CString& error )
         b.AddField( "PatchEnrollmentResponse", 7, "deviceName", "string", COMCORE::RPC_CARDINALITY_SINGLE, 3 );
     }
 
+    // minor 4: what an approved machine needs to set up a CI build runner (RunnerConfig), and the LLM servers of the lab
+    // for its local LLM MCP server (LlmConfig). A cluster of minor 3 or lower answers a call of them as not implemented;
+    // the methods above and their fields are the same as in minor 3
+    if ( minor >= 4 )
+    {
+        b.AddType( "RunnerConfigRequest" );
+        b.AddType( "RunnerEntry" );
+        b.AddField( "RunnerEntry", 1, "name", "string", COMCORE::RPC_CARDINALITY_SINGLE, 4 );
+        b.AddField( "RunnerEntry", 2, "url", "string", COMCORE::RPC_CARDINALITY_SINGLE, 4 );
+        b.AddField( "RunnerEntry", 3, "registrationToken", "string", COMCORE::RPC_CARDINALITY_SINGLE, 4 );
+        b.AddField( "RunnerEntry", 4, "labels", "string", COMCORE::RPC_CARDINALITY_REPEATED, 4 );
+        b.AddField( "RunnerEntry", 5, "caCertificate", "string", COMCORE::RPC_CARDINALITY_SINGLE, 4 );
+        b.AddType( "RunnerConfigResponse" );
+        b.AddField( "RunnerConfigResponse", 1, "runners", "RunnerEntry", COMCORE::RPC_CARDINALITY_REPEATED, 4 );
+        b.AddType( "LlmConfigRequest" );
+        b.AddType( "LlmConfigResponse" );
+        b.AddField( "LlmConfigResponse", 1, "endpoints", "string", COMCORE::RPC_CARDINALITY_SINGLE, 4 );
+        b.AddField( "LlmConfigResponse", 2, "apiKey", "string", COMCORE::RPC_CARDINALITY_SINGLE, 4 );
+    }
+
     b.AddService( "Lab", 1 );
     b.AddMethod( "Lab", 1, "Hello", COMCORE::RPC_METHODKIND_UNARY, "HelloRequest", "HelloResponse" );
     b.AddMethod( "Lab", 2, "Join", COMCORE::RPC_METHODKIND_UNARY, "JoinRequest", "JoinResponse" );
@@ -234,6 +256,11 @@ BuildLabContractOfMinor( UInt32 minor, CORE::CString& error )
         b.AddMethod( "Lab", 5, "CiConfig", COMCORE::RPC_METHODKIND_UNARY, "CiConfigRequest", "CiConfigResponse", 0, 0, 2 );
     if ( minor >= 3 )
         b.AddMethod( "Lab", 6, "PatchEnrollment", COMCORE::RPC_METHODKIND_UNARY, "PatchEnrollmentRequest", "PatchEnrollmentResponse", 0, 0, 3 );
+    if ( minor >= 4 )
+    {
+        b.AddMethod( "Lab", 7, "RunnerConfig", COMCORE::RPC_METHODKIND_UNARY, "RunnerConfigRequest", "RunnerConfigResponse", 0, 0, 4 );
+        b.AddMethod( "Lab", 8, "LlmConfig", COMCORE::RPC_METHODKIND_UNARY, "LlmConfigRequest", "LlmConfigResponse", 0, 0, 4 );
+    }
     return b.Build( error );
 }
 

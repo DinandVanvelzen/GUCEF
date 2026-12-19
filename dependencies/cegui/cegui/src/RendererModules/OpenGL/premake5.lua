@@ -12,7 +12,29 @@
 -- Configuration for module: CEGUI.RendererModule.OpenGL
 
 
-project( "CEGUI.RendererModule.OpenGL" )
+configuration( { "ANDROID32" } )
+  project( "CEGUI.RendererModule.OpenGL" )
+
+configuration( { "ANDROID64" } )
+  project( "CEGUI.RendererModule.OpenGL" )
+
+configuration( { "EMSCRIPTEN32" } )
+  project( "CEGUI.RendererModule.OpenGL" )
+
+configuration( { "EMSCRIPTEN64" } )
+  project( "CEGUI.RendererModule.OpenGL" )
+
+configuration( { "LINUX32" } )
+  project( "CEGUI.RendererModule.OpenGL" )
+
+configuration( { "LINUX64" } )
+  project( "CEGUI.RendererModule.OpenGL" )
+
+configuration( { "WIN32" } )
+  project( "CEGUI.RendererModule.OpenGL" )
+
+configuration( { "WIN64" } )
+  project( "CEGUI.RendererModule.OpenGL" )
 
 configuration( {} )
   location( os.getenv( "PM5OUTPUTDIR" ) )
@@ -21,49 +43,259 @@ configuration( {} )
   targetdir( os.getenv( "PM5TARGETDIR" ) )
 
 configuration( {} )
+language( "C" )
+
+configuration( { "ANDROID32" } )
 language( "C++" )
 
+configuration( { "ANDROID64" } )
+language( "C++" )
+
+configuration( { "EMSCRIPTEN32" } )
+language( "C++" )
+
+configuration( { "EMSCRIPTEN64" } )
+language( "C++" )
+
+configuration( { "LINUX32" } )
+language( "C++" )
+
+configuration( { "LINUX64" } )
+language( "C++" )
+
+configuration( { "OSX" } )
+language( "C++" )
+
+configuration( { "WIN32" } )
+language( "C++" )
+
+configuration( { "WIN64" } )
+language( "C++" )
+
+configuration( { "ANDROID32" } )
 
 
-configuration( {} )
+configuration( { "ANDROID32" } )
+kind( "SharedLib" )
+configuration( { "ANDROID64" } )
+
+
+configuration( { "ANDROID64" } )
+kind( "SharedLib" )
+configuration( { "EMSCRIPTEN32" } )
+
+
+configuration( { "EMSCRIPTEN32" } )
+kind( "SharedLib" )
+configuration( { "EMSCRIPTEN64" } )
+
+
+configuration( { "EMSCRIPTEN64" } )
+kind( "SharedLib" )
+configuration( { "LINUX32" } )
+
+
+configuration( { "LINUX32" } )
+kind( "SharedLib" )
+configuration( { "LINUX64" } )
+
+
+configuration( { "LINUX64" } )
+kind( "SharedLib" )
+configuration( { "WIN32" } )
+
+
+configuration( { "WIN32" } )
+kind( "SharedLib" )
+configuration( { "WIN64" } )
+
+
+configuration( { "WIN64" } )
 kind( "SharedLib" )
 
-configuration( {} )
+configuration( { "ANDROID32" } )
 links( { "CEGUI", "glew" } )
 
-configuration( {} )
+configuration( { "ANDROID32" } )
 links( { "CEGUI", "glew" } )
 
 
-configuration( {} )
-defines( { "CEGUIOPENGLRENDERER_EXPORTS", "MODULE_CONSENSUS_NAME=CEGUI_RendererModule_OpenGL", "MODULE_NAME=CEGUI_RendererModule_OpenGL" } )
+configuration( { "ANDROID32" } )
+defines( { "CEGUIOPENGLRENDERER_EXPORTS", "MODULE_NAME=CEGUI_RendererModule_OpenGL" } )
+
+configuration( { "ANDROID64" } )
+links( { "CEGUI", "glew" } )
+
+configuration( { "ANDROID64" } )
+links( { "CEGUI", "glew" } )
 
 
-configuration( {} )
-vpaths { ["Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
-files( {
-  "GL3FBOTextureTarget.cpp",
-  "GL3GeometryBuffer.cpp",
-  "GL3Renderer.cpp",
-  "GLFBOTextureTarget.cpp",
-  "GLGeometryBuffer.cpp",
-  "GLRenderer.cpp",
-  "GeometryBufferBase.cpp",
-  "RendererBase.cpp",
-  "Shader.cpp",
-  "ShaderManager.cpp",
-  "StateChangeWrapper.cpp",
-  "Texture.cpp",
-  "TextureTarget.cpp",
-  "ViewportTarget.cpp"
- } )
+configuration( { "ANDROID64" } )
+defines( { "CEGUIOPENGLRENDERER_EXPORTS", "MODULE_NAME=CEGUI_RendererModule_OpenGL" } )
+
+configuration( { "EMSCRIPTEN32" } )
+links( { "CEGUI", "glew" } )
+
+configuration( { "EMSCRIPTEN32" } )
+links( { "CEGUI", "glew" } )
+
+
+configuration( { "EMSCRIPTEN32" } )
+defines( { "CEGUIOPENGLRENDERER_EXPORTS", "MODULE_NAME=CEGUI_RendererModule_OpenGL" } )
+
+configuration( { "EMSCRIPTEN64" } )
+links( { "CEGUI", "glew" } )
+
+configuration( { "EMSCRIPTEN64" } )
+links( { "CEGUI", "glew" } )
+
+
+configuration( { "EMSCRIPTEN64" } )
+defines( { "CEGUIOPENGLRENDERER_EXPORTS", "MODULE_NAME=CEGUI_RendererModule_OpenGL" } )
+
+configuration( { "LINUX32" } )
+links( { "CEGUI", "glew" } )
+
+configuration( { "LINUX32" } )
+links( { "CEGUI", "glew" } )
+
+
+configuration( { "LINUX32" } )
+defines( { "CEGUIOPENGLRENDERER_EXPORTS", "MODULE_NAME=CEGUI_RendererModule_OpenGL" } )
+
+configuration( { "LINUX64" } )
+links( { "CEGUI", "glew" } )
+
+configuration( { "LINUX64" } )
+links( { "CEGUI", "glew" } )
+
+
+configuration( { "LINUX64" } )
+defines( { "CEGUIOPENGLRENDERER_EXPORTS", "MODULE_NAME=CEGUI_RendererModule_OpenGL" } )
+
+configuration( { "WIN32" } )
+links( { "CEGUI", "glew" } )
+
+configuration( { "WIN32" } )
+links( { "CEGUI", "glew" } )
+
+
+configuration( { "WIN32" } )
+defines( { "CEGUIOPENGLRENDERER_EXPORTS", "MODULE_NAME=CEGUI_RendererModule_OpenGL" } )
+
+configuration( { "WIN64" } )
+links( { "CEGUI", "glew" } )
+
+configuration( { "WIN64" } )
+links( { "CEGUI", "glew" } )
+
+
+configuration( { "WIN64" } )
+defines( { "CEGUIOPENGLRENDERER_EXPORTS", "MODULE_NAME=CEGUI_RendererModule_OpenGL" } )
+
+
+configuration( { "ANDROID32" } )
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "GL3FBOTextureTarget.cpp",
+      "GL3GeometryBuffer.cpp",
+      "GL3Renderer.cpp",
+      "GLFBOTextureTarget.cpp",
+      "GLGeometryBuffer.cpp",
+      "GLRenderer.cpp",
+      "GeometryBufferBase.cpp",
+      "RendererBase.cpp",
+      "Shader.cpp",
+      "ShaderManager.cpp",
+      "StateChangeWrapper.cpp",
+      "Texture.cpp",
+      "TextureTarget.cpp",
+      "ViewportTarget.cpp"
+    } )
+
+
+
+configuration( { "ANDROID64" } )
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "GL3FBOTextureTarget.cpp",
+      "GL3GeometryBuffer.cpp",
+      "GL3Renderer.cpp",
+      "GLFBOTextureTarget.cpp",
+      "GLGeometryBuffer.cpp",
+      "GLRenderer.cpp",
+      "GeometryBufferBase.cpp",
+      "RendererBase.cpp",
+      "Shader.cpp",
+      "ShaderManager.cpp",
+      "StateChangeWrapper.cpp",
+      "Texture.cpp",
+      "TextureTarget.cpp",
+      "ViewportTarget.cpp"
+    } )
+
+
+
+configuration( { "EMSCRIPTEN32" } )
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "GL3FBOTextureTarget.cpp",
+      "GL3GeometryBuffer.cpp",
+      "GL3Renderer.cpp",
+      "GLFBOTextureTarget.cpp",
+      "GLGeometryBuffer.cpp",
+      "GLRenderer.cpp",
+      "GeometryBufferBase.cpp",
+      "RendererBase.cpp",
+      "Shader.cpp",
+      "ShaderManager.cpp",
+      "StateChangeWrapper.cpp",
+      "Texture.cpp",
+      "TextureTarget.cpp",
+      "ViewportTarget.cpp"
+    } )
+
+
+
+configuration( { "EMSCRIPTEN64" } )
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "GL3FBOTextureTarget.cpp",
+      "GL3GeometryBuffer.cpp",
+      "GL3Renderer.cpp",
+      "GLFBOTextureTarget.cpp",
+      "GLGeometryBuffer.cpp",
+      "GLRenderer.cpp",
+      "GeometryBufferBase.cpp",
+      "RendererBase.cpp",
+      "Shader.cpp",
+      "ShaderManager.cpp",
+      "StateChangeWrapper.cpp",
+      "Texture.cpp",
+      "TextureTarget.cpp",
+      "ViewportTarget.cpp"
+    } )
 
 
 
 configuration( { "LINUX32" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
-      "GLXPBTextureTarget.cpp"
+      "GL3FBOTextureTarget.cpp",
+      "GL3GeometryBuffer.cpp",
+      "GL3Renderer.cpp",
+      "GLFBOTextureTarget.cpp",
+      "GLGeometryBuffer.cpp",
+      "GLRenderer.cpp",
+      "GLXPBTextureTarget.cpp",
+      "GeometryBufferBase.cpp",
+      "RendererBase.cpp",
+      "Shader.cpp",
+      "ShaderManager.cpp",
+      "StateChangeWrapper.cpp",
+      "Texture.cpp",
+      "TextureTarget.cpp",
+      "ViewportTarget.cpp"
     } )
 
 
@@ -71,7 +303,21 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
-      "GLXPBTextureTarget.cpp"
+      "GL3FBOTextureTarget.cpp",
+      "GL3GeometryBuffer.cpp",
+      "GL3Renderer.cpp",
+      "GLFBOTextureTarget.cpp",
+      "GLGeometryBuffer.cpp",
+      "GLRenderer.cpp",
+      "GLXPBTextureTarget.cpp",
+      "GeometryBufferBase.cpp",
+      "RendererBase.cpp",
+      "Shader.cpp",
+      "ShaderManager.cpp",
+      "StateChangeWrapper.cpp",
+      "Texture.cpp",
+      "TextureTarget.cpp",
+      "ViewportTarget.cpp"
     } )
 
 
@@ -87,6 +333,20 @@ configuration( { "OSX" } )
 configuration( { "WIN32" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "GL3FBOTextureTarget.cpp",
+      "GL3GeometryBuffer.cpp",
+      "GL3Renderer.cpp",
+      "GLFBOTextureTarget.cpp",
+      "GLGeometryBuffer.cpp",
+      "GLRenderer.cpp",
+      "GeometryBufferBase.cpp",
+      "RendererBase.cpp",
+      "Shader.cpp",
+      "ShaderManager.cpp",
+      "StateChangeWrapper.cpp",
+      "Texture.cpp",
+      "TextureTarget.cpp",
+      "ViewportTarget.cpp",
       "WGLPBTextureTarget.cpp"
     } )
 
@@ -95,6 +355,20 @@ configuration( { "WIN32" } )
 configuration( { "WIN64" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "GL3FBOTextureTarget.cpp",
+      "GL3GeometryBuffer.cpp",
+      "GL3Renderer.cpp",
+      "GLFBOTextureTarget.cpp",
+      "GLGeometryBuffer.cpp",
+      "GLRenderer.cpp",
+      "GeometryBufferBase.cpp",
+      "RendererBase.cpp",
+      "Shader.cpp",
+      "ShaderManager.cpp",
+      "StateChangeWrapper.cpp",
+      "Texture.cpp",
+      "TextureTarget.cpp",
+      "ViewportTarget.cpp",
       "WGLPBTextureTarget.cpp"
     } )
 

@@ -112,6 +112,7 @@
 #include "gucefLabLink_RegistryHubView.h"
 #include "gucefLabLink_WebSite.h"
 #include "gucefLabLink_CiHub.h"
+#include "gucefLabLink_GrantHub.h"
 #include "gucefLabLink_FleetHub.h"
 
 /*-------------------------------------------------------------------------//
@@ -219,6 +220,12 @@ class CLabService : public COMCORE::CRpcServiceImpl
         // minor 2; a hub that offers an older minor (tests of older hubs) has no such method
         if ( m_role.GetSettings().offeredLabMinor >= 2 )
             BindMethod( "CiConfig", GUCEF_NEW THandler( this, &CLabService::OnCiConfig ) );
+        // minor 4: the runner configuration and the LLM servers of the lab
+        if ( m_role.GetSettings().offeredLabMinor >= 4 )
+        {
+            BindMethod( "RunnerConfig", GUCEF_NEW THandler( this, &CLabService::OnRunnerConfig ) );
+            BindMethod( "LlmConfig", GUCEF_NEW THandler( this, &CLabService::OnLlmConfig ) );
+        }
         // minor 3, and only on a hub whose patch endpoint enrolls machines: without it the call is answered as not implemented
         if ( m_role.GetSettings().offeredLabMinor >= 3 && m_role.GetSettings().patch.enabled && m_role.GetSettings().enroll.grant )
             BindMethod( "PatchEnrollment", GUCEF_NEW THandler( this, &CLabService::OnPatchEnrollment ) );
@@ -399,6 +406,68 @@ class CLabService : public COMCORE::CRpcServiceImpl
         response.SetString( 2, answer.gatewayToken );
         response.SetString( 3, answer.caCertificate );
         response.SetString( 4, answer.gatewayUrl );
+        call.Reply( response );
+        return COMCORE::RPC_HANDLER_DONE;
+    }
+
+    /** The runner configuration: for a token of an approval only, and the solutions that --runner names this machine for (see CGrantHub) */
+    COMCORE::TRpcHandlerResult OnRunnerConfig( COMCORE::CRpcServerCall& call )
+    {
+        if ( Refuse( call ) )
+            return COMCORE::RPC_HANDLER_DONE;
+        const COMCORE::CRpcPrincipal& principal = call.GetPrincipal();
+        CGrantHub* hub = m_role.GetGrantHub();
+        if ( GUCEF_NULL == hub )
+        {
+            call.Fail( COMCORE::CRpcStatus( COMCORE::RPC_STATUS_UNAVAILABLE, "the cluster is not ready" ) );
+            return COMCORE::RPC_HANDLER_DONE;
+        }
+        SRunnerConfigAnswer answer;
+        const COMCORE::CRpcStatus status = hub->AnswerRunner( principal.subject, principal.roles, m_role.GetLabPeerAddress( principal ), answer );
+        if ( !status.IsOk() )
+        {
+            call.Fail( status );
+            return COMCORE::RPC_HANDLER_DONE;
+        }
+        COMCORE::CRpcMessage response = call.NewResponse();
+        for ( size_t r=0; r<answer.runners.size(); ++r )
+        {
+            COMCORE::CRpcMessage* entry = response.AddMessage( 1 );
+            if ( GUCEF_NULL == entry )
+                continue;
+            entry->SetString( 1, answer.runners[ r ].name );
+            entry->SetString( 2, answer.runners[ r ].url );
+            entry->SetString( 3, answer.runners[ r ].registrationToken );
+            for ( size_t i=0; i<answer.runners[ r ].labels.size(); ++i )
+                entry->Add( 4, CORE::CVariant( answer.runners[ r ].labels[ i ] ) );
+            entry->SetString( 5, answer.runners[ r ].caCertificate );
+        }
+        call.Reply( response );
+        return COMCORE::RPC_HANDLER_DONE;
+    }
+
+    /** The LLM servers of the lab: for a token of an approval only (see CGrantHub) */
+    COMCORE::TRpcHandlerResult OnLlmConfig( COMCORE::CRpcServerCall& call )
+    {
+        if ( Refuse( call ) )
+            return COMCORE::RPC_HANDLER_DONE;
+        const COMCORE::CRpcPrincipal& principal = call.GetPrincipal();
+        CGrantHub* hub = m_role.GetGrantHub();
+        if ( GUCEF_NULL == hub )
+        {
+            call.Fail( COMCORE::CRpcStatus( COMCORE::RPC_STATUS_UNAVAILABLE, "the cluster is not ready" ) );
+            return COMCORE::RPC_HANDLER_DONE;
+        }
+        SLlmConfigAnswer answer;
+        const COMCORE::CRpcStatus status = hub->AnswerLlm( principal.subject, principal.roles, m_role.GetLabPeerAddress( principal ), answer );
+        if ( !status.IsOk() )
+        {
+            call.Fail( status );
+            return COMCORE::RPC_HANDLER_DONE;
+        }
+        COMCORE::CRpcMessage response = call.NewResponse();
+        response.SetString( 1, answer.endpoints );
+        response.SetString( 2, answer.apiKey );
         call.Reply( response );
         return COMCORE::RPC_HANDLER_DONE;
     }
@@ -594,6 +663,7 @@ CClusterRole::CClusterRole( const SSettings& settings, CStore& store )
     , m_hubView( GUCEF_NULL )
     , m_web( GUCEF_NULL )
     , m_ciHub( GUCEF_NULL )
+    , m_grantHub( GUCEF_NULL )
     , m_fleetHub( GUCEF_NULL )
 {GUCEF_TRACE;
 
@@ -681,6 +751,15 @@ CClusterRole::GetCiHub( void )
 {GUCEF_TRACE;
 
     return m_ciHub;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CGrantHub*
+CClusterRole::GetGrantHub( void )
+{GUCEF_TRACE;
+
+    return m_grantHub;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1028,6 +1107,9 @@ CClusterRole::Start( CORE::CString& problem )
     if ( GUCEF_NULL == m_ciHub )
         m_ciHub = GUCEF_NEW CCiHub( m_settings, m_store );
     m_ciHub->Start();
+    if ( GUCEF_NULL == m_grantHub )
+        m_grantHub = GUCEF_NEW CGrantHub( m_settings, m_store );
+    m_grantHub->Start();
 
     if ( !StartEndpoint( true, problem ) || !StartEndpoint( false, problem ) )
     {
@@ -1109,6 +1191,8 @@ CClusterRole::Stop( void )
     m_accessService = GUCEF_NULL;
     GUCEF_DELETE m_ciHub;
     m_ciHub = GUCEF_NULL;
+    GUCEF_DELETE m_grantHub;
+    m_grantHub = GUCEF_NULL;
 
     // the last changes go to the database, and it is closed
     if ( GUCEF_NULL != m_hubStore )

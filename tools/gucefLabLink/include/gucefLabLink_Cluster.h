@@ -67,6 +67,7 @@ class CHubStore;
 class CRegistryHubView;
 class CLabWebSite;
 class CCiHub;
+class CGrantHub;
 class CFleetHub;
 
 /**
@@ -101,6 +102,9 @@ class CClusterRole
 
     /** The CI configuration the hub hands to approved machines; NULL before Start() */
     CCiHub* GetCiHub( void );
+
+    /** The runner configuration and the LLM servers the hub hands to approved machines; NULL before Start() */
+    CGrantHub* GetGrantHub( void );
 
     /** The patch endpoint (force push to the fleet); NULL with --no-patch or before Start(). It may not run yet: IsRunning() */
     CFleetHub* GetFleetHub( void );
@@ -161,6 +165,7 @@ class CClusterRole
     CRegistryHubView* m_hubView;                /**< what the website reads of the hub; NULL without the website */
     CLabWebSite* m_web;                         /**< NULL unless --web */
     CCiHub* m_ciHub;                            /**< the CI registry and the gateway tokens */
+    CGrantHub* m_grantHub;                      /**< the runner configuration and the LLM servers handed to approved machines */
     CFleetHub* m_fleetHub;                      /**< the patch endpoint; NULL with --no-patch */
 };
 
