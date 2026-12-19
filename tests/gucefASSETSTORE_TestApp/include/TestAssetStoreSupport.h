@@ -118,6 +118,9 @@ bool PumpUntilJobState( GUCEF::ASSETSTORE::CAssetStoreDownloadManager& manager, 
 /** Pulses until the job has at least the bytes; true when it got there in time */
 bool PumpUntilJobBytes( GUCEF::ASSETSTORE::CAssetStoreDownloadManager& manager, const GUCEF::CORE::CString& jobId, GUCEF::UInt64 bytes, GUCEF::UInt32 timeoutInMs );
 
+/** The table of targets of the store as the built-in rows, with the target "ogrenext" enabled or not; false when the table refuses it */
+bool SetOgreNextTargetEnabled( bool enabled );
+
 bool WriteVfsFile( const GUCEF::CORE::CString& path, const GUCEF::CORE::CDynamicBuffer& content );
 bool WriteVfsFile( const GUCEF::CORE::CString& path, const GUCEF::CORE::CString& content );
 bool ReadVfsFile( const GUCEF::CORE::CString& path, GUCEF::CORE::CDynamicBuffer& content );

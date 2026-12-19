@@ -617,7 +617,7 @@ CPipelineRunOperations::ConvertPack( CPipelineOperationCall& call, const CORE::C
     ASSETCONVERTER::CAssetPipelineOptions options;
     ASSETSTORE::CAssetStoreGlobal::Instance()->GetAdjustmentKindTable().GetAuthoredInputPlacements( options.authoredInputPlacements );
     options.assetGlobs = call.request.assets;
-    options.cookTargets = call.request.cookTargets;
+    call.GetCookTargets( options.cookTargets );
     options.force = call.request.force;
     options.reimport = call.request.reimport;
     options.threadPoolName = threadPoolName;
@@ -646,7 +646,7 @@ CPipelineRunOperations::CookPack( CPipelineOperationCall& call, const CORE::CStr
     ASSETCONVERTER::CAssetPipelineOptions options;
     ASSETSTORE::CAssetStoreGlobal::Instance()->GetAdjustmentKindTable().GetAuthoredInputPlacements( options.authoredInputPlacements );
     options.assetGlobs = call.request.assets;
-    options.cookTargets = call.request.cookTargets;
+    call.GetCookTargets( options.cookTargets );
     options.force = call.request.force;
     options.threadPoolName = threadPoolName;
     call.ApplyRedoArguments( options );
@@ -761,7 +761,7 @@ CPipelineRunOperations::ConvertFile( CPipelineOperationCall& call, const CORE::C
     manifest.importer = importer.IsNULLOrEmpty() ? ASSETCONVERTER::CAssetPackManifest::AutoImporter : importer;
     manifest.intermediate = "/" + ASSETCONVERTER::CVfsPaths::Join( folder, "intermediate" );
     manifest.output = "/" + ASSETCONVERTER::CVfsPaths::Join( folder, "output" );
-    manifest.cookTargets = call.request.cookTargets;
+    call.GetCookTargets( manifest.cookTargets );
     manifest.cookProfiles.push_back( ASSETCONVERTER::CCookProfile( "desktop" ) );
     manifest.manifestFolder = folder;
     if ( !CheckBeforeRun( call, manifest, licence, true ) )
@@ -774,7 +774,7 @@ CPipelineRunOperations::ConvertFile( CPipelineOperationCall& call, const CORE::C
 
     ASSETCONVERTER::CAssetPipelineOptions options;
     ASSETSTORE::CAssetStoreGlobal::Instance()->GetAdjustmentKindTable().GetAuthoredInputPlacements( options.authoredInputPlacements );
-    options.cookTargets = call.request.cookTargets;
+    call.GetCookTargets( options.cookTargets );
     options.force = call.request.force;
     options.threadPoolName = threadPoolName;
     options.threads = threads;

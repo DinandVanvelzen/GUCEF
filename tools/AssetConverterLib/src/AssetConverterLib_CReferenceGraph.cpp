@@ -81,7 +81,7 @@ CReferenceGraph::CReferenceGraph( void )
 /*-------------------------------------------------------------------------*/
 
 void
-CReferenceGraph::Build( const CConversionReport& report, const CORE::CString& profile, const CORE::CString& profileDir )
+CReferenceGraph::Build( const CConversionReport& report, const CORE::CString& profile, const CORE::CString& profileDir, const CORE::CString& target )
 {GUCEF_TRACE;
 
     m_profile = profile;
@@ -95,6 +95,8 @@ CReferenceGraph::Build( const CConversionReport& report, const CORE::CString& pr
         {
             const CConversionReportFile& file = entries[ e ].files[ f ];
             if ( file.profile != profile )
+                continue;
+            if ( !target.IsNULLOrEmpty() && !file.target.IsNULLOrEmpty() && file.target != target )
                 continue;
             const CORE::CString relativePath = RelativeTo( profileDir, file.path );
             m_assetFiles[ entries[ e ].assetPath ].insert( relativePath );

@@ -225,6 +225,21 @@ const CORE::CEvent CPrimaryAssetStore::PackIndexUpdatedEvent = "GUCEF::ASSETSTOR
 
 namespace {
 
+/** Whether the cooked area of any enabled target holds the pack folder of the layout */
+bool
+IsAnyCookedAreaPresent( const CPackStorageLayout& layout, const CORE::CString& locationRoot )
+{GUCEF_TRACE;
+
+    CORE::CString::StringVector targetIds;
+    layout.GetCookedTargetIds( targetIds );
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    for ( size_t t=0; t<targetIds.size(); ++t )
+        if ( vfs.DirExists( layout.GetCookedFolder( locationRoot, CORE::CString::Empty, targetIds[ t ] ) ) )
+            return true;
+    return false;
+}
+
+
 /** The bytes of the text without the terminating zero, for every string format of CString */
 inline UInt32
 ByteLengthOf( const CORE::CString& text )
@@ -663,7 +678,7 @@ CPrimaryAssetStore::ChoosePackFolder( const CORE::CString& locationId, const COR
         const CPackStorageLayout candidate( CPackStorageLayout::MakeRootPath( folder ) );
         if ( !vfs.DirExists( candidate.GetOriginalFolder( locationRoot ) ) &&
              !vfs.DirExists( candidate.GetIntermediateFolder( locationRoot, CORE::CString::Empty ) ) &&
-             !vfs.DirExists( candidate.GetCookedFolder( locationRoot, CORE::CString::Empty ) ) )
+             !IsAnyCookedAreaPresent( candidate, locationRoot ) )
             break;
         GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CPrimaryAssetStore: the folder " << folder << " of the location " << locationId << " is on the disk but not in the catalogue: the pack " << packId << " gets another one" );
         taken.insert( folder.Lowercase() );
@@ -1834,6 +1849,8 @@ CPrimaryAssetStore::RemovePack( const CORE::CString& packId, bool deleteFiles )
     }
     MT::CScopeMutex indexLock( m_indexLock );
     m_scriptNames.Unregister( packId );
+    for ( GUCEF::map< CORE::CString, CCookedScriptNameIndex >::iterator n=m_targetScriptNames.begin(); n!=m_targetScriptNames.end(); ++n )
+        (*n).second.Unregister( packId );
     return RemovePackRows( packId );
 }
 
@@ -1964,7 +1981,7 @@ CPrimaryAssetStore::GetPacksWithEarlierCookedLayout( CORE::CString::StringVector
 /*-------------------------------------------------------------------------*/
 
 CORE::CString
-CPrimaryAssetStore::GetCookedScriptNamesPath( const CAssetPackRecord& pack ) const
+CPrimaryAssetStore::GetCookedScriptNamesPath( const CAssetPackRecord& pack, const CORE::CString& targetId ) const
 {GUCEF_TRACE;
 
     const CPackStorageLayout layout( pack.rootPath );
@@ -1972,10 +1989,12 @@ CPrimaryAssetStore::GetCookedScriptNamesPath( const CAssetPackRecord& pack ) con
     if ( !layout.IsAreaLayout() || root.IsNULLOrEmpty() )
         return CORE::CString::Empty;
     // the cooked folder of the pack holds the document for one cook profile, the folder of the profile for several
-    const CORE::CString cooked = layout.GetCookedFolder( root, CORE::CString::Empty );
+    const CORE::CString cooked = layout.GetCookedFolder( root, CORE::CString::Empty, targetId );
+    if ( cooked.IsNULLOrEmpty() )
+        return CORE::CString::Empty;
     const CORE::CString direct = CPackStorageLayout::Join( cooked, CCookedScriptNameIndex::FileName );
     CIAssetConverterHook* hook = GetConverterHook();
-    if ( GUCEF_NULL != hook && !VFS::CVfsGlobal::Instance()->GetVfs().FileExists( direct ) )
+    if ( GUCEF_NULL != hook && CAssetTargetTable::DefaultTargetId == targetId && !VFS::CVfsGlobal::Instance()->GetVfs().FileExists( direct ) )
     {
         const CORE::CString inProfile = CPackStorageLayout::Join( CPackStorageLayout::Join( cooked, hook->GetProfileName() ), CCookedScriptNameIndex::FileName );
         if ( VFS::CVfsGlobal::Instance()->GetVfs().FileExists( inProfile ) )
@@ -1986,14 +2005,36 @@ CPrimaryAssetStore::GetCookedScriptNamesPath( const CAssetPackRecord& pack ) con
 
 /*-------------------------------------------------------------------------*/
 
+CCookedScriptNameIndex&
+CPrimaryAssetStore::GetScriptNames( const CORE::CString& targetId )
+{GUCEF_TRACE;
+
+    return CAssetTargetTable::DefaultTargetId == targetId ? m_scriptNames : m_targetScriptNames[ targetId ];
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CPrimaryAssetStore::CheckCookedScriptNames( const CORE::CString& packId, CAssetPackIndexOutcome& outcome )
 {GUCEF_TRACE;
 
     outcome.scriptNameConflicts.clear();
+    CORE::CString::StringVector targetIds;
+    CPackStorageLayout::GetEnabledTargetIds( targetIds );
+    for ( size_t t=0; t<targetIds.size(); ++t )
+        CheckCookedScriptNamesOfTarget( packId, targetIds[ t ], outcome );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CPrimaryAssetStore::CheckCookedScriptNamesOfTarget( const CORE::CString& packId, const CORE::CString& targetId, CAssetPackIndexOutcome& outcome )
+{GUCEF_TRACE;
+
+    CCookedScriptNameIndex& scriptNames = GetScriptNames( targetId );
 
     // the names of every pack, once: read when the first pack registers
-    if ( !m_scriptNames.IsComplete() )
+    if ( !scriptNames.IsComplete() )
     {
         CAssetCatalogue::TRowVector rows;
         if ( ASSETSTORE_STATUS_OK == m_catalogue.Select( "packs", CORE::CDataTableQuery(), rows ) )
@@ -2005,18 +2046,20 @@ CPrimaryAssetStore::CheckCookedScriptNames( const CORE::CString& packId, CAssetP
                     continue;
                 CORE::CString::StringVector names;
                 CCookedScriptNameIndex::TConflictVector ignored;
-                if ( CCookedScriptNameIndex::ReadNames( GetCookedScriptNamesPath( other ), names ) && !names.empty() )
-                    m_scriptNames.Register( other.packId, names, ignored );
+                if ( CCookedScriptNameIndex::ReadNames( GetCookedScriptNamesPath( other, targetId ), names ) && !names.empty() )
+                    scriptNames.Register( other.packId, names, ignored );
             }
         }
-        m_scriptNames.SetComplete( true );
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "PrimaryAssetStore: The script names of the cooked files of " << (UInt32) rows.size() << " pack(s) were read: " << m_scriptNames.GetNameCount() << " name(s)" );
+        scriptNames.SetComplete( true );
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "PrimaryAssetStore: The script names of the cooked files of the target " << targetId << " of " << (UInt32) rows.size() << " pack(s) were read: " << scriptNames.GetNameCount() << " name(s)" );
     }
 
     CAssetPackRecord pack;
     if ( ASSETSTORE_STATUS_OK != GetPack( packId, pack ) )
         return;
-    const CORE::CString path = GetCookedScriptNamesPath( pack );
+    const CORE::CString path = GetCookedScriptNamesPath( pack, targetId );
+    if ( path.IsNULLOrEmpty() && CAssetTargetTable::DefaultTargetId != targetId )
+        return;
     CORE::CString::StringVector names;
     if ( !CCookedScriptNameIndex::ReadNames( path, names ) )
     {
@@ -2024,12 +2067,12 @@ CPrimaryAssetStore::CheckCookedScriptNames( const CORE::CString& packId, CAssetP
         return;
     }
     CCookedScriptNameIndex::TConflictVector conflicts;
-    m_scriptNames.Register( packId, names, conflicts );
+    scriptNames.Register( packId, names, conflicts );
     for ( size_t c=0; c<conflicts.size(); ++c )
         outcome.scriptNameConflicts.push_back( conflicts[ c ].name + " (pack " + conflicts[ c ].otherPackId + ")" );
     if ( !conflicts.empty() )
     {
-        const CORE::CString text = CORE::ToString( (UInt32) conflicts.size() ) + " script name(s) of the cooked files (materials) of the pack are defined by another pack too, Ogre keeps only one "
+        const CORE::CString text = CORE::ToString( (UInt32) conflicts.size() ) + " script name(s) of the cooked files (materials) of the pack" + ( CAssetTargetTable::DefaultTargetId == targetId ? CORE::CString::Empty : " in the area of the target " + targetId ) + " are defined by another pack too, Ogre keeps only one "
                                    "definition of a name in a resource group: " + conflicts[ 0 ].name + " (also in pack " + conflicts[ 0 ].otherPackId + ")" +
                                    ( conflicts.size() > 1 ? CORE::CString( ", ..." ) : CORE::CString::Empty );
         outcome.message = outcome.message.IsNULLOrEmpty() ? text : outcome.message + "; " + text;
@@ -2153,7 +2196,14 @@ CPrimaryAssetStore::IndexPackRecord( const CAssetPackRecord& pack, const CAssetP
     request.sourcePrefix = layout.GetOriginalPrefix() + "/";
     request.intermediateVfsFolder = layout.GetIntermediateFolder( root, profile );
     if ( layout.IsAreaLayout() )
+    {
         request.cookedVfsFolder = layout.GetCookedFolder( root, profile );
+        CORE::CString::StringVector targetIds;
+        layout.GetCookedTargetIds( targetIds );
+        for ( size_t t=0; t<targetIds.size(); ++t )
+            request.targetEntries.push_back( CAssetConversionTargetEntry( targetIds[ t ], layout.GetCookedFolder( root, profile, targetIds[ t ] ),
+                                                                         layout.GetCookedPrefix( profile, targetIds[ t ] ), layout.GetPackFolder() ) );
+    }
     request.reindex = options.reindex;
     request.reanalyse = options.reanalyse;
     request.analyse = options.analyse;

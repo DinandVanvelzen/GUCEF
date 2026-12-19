@@ -94,7 +94,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetConversionJob : public CORE::CICloneabl
     CTextureBaker* baker;
     TAssetImporterPtr importer;
     TAssetExporterPtr exporter;
-    CAssetCacheEntry::TPluginVersionMap cookerVersions;    /**< "cooker:<target>" and version, for the cache key */
+    CAssetCacheEntry::TPluginVersionMap cookerVersions;    /**< "cooker:<target>" and version of the cookers of the run; the versions go to CAssetCacheEntry::cookedBy, not into the key */
     CORE::CString processingHash;
     UInt32 maxBones;
     bool force;
@@ -111,7 +111,8 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetConversionJob : public CORE::CICloneabl
     bool cached;
     bool converted;
     bool cookAllowed;
-    bool cookPending;                   /**< cached, but the cooking of an earlier run did not happen: cook it in this run */
+    bool cookPending;                   /**< cached, but the cooking of an earlier run did not happen or a cooker is not the one that cooked the asset: cook it in this run */
+    CORE::CString::StringVector cookTargets;    /**< the targets this run cooks the asset for: every target of the run for a converted asset, the targets missing from or at another version in CAssetCacheEntry::cookedBy for a cached one */
 
     CAssetConversionJob( void );
 

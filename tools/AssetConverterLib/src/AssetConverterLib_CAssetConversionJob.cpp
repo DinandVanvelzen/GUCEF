@@ -62,6 +62,7 @@ CAssetConversionJob::CAssetConversionJob( void )
     , converted( false )
     , cookAllowed( false )
     , cookPending( false )
+    , cookTargets()
 {GUCEF_TRACE;
 
 }
@@ -91,6 +92,7 @@ CAssetConversionJob::CAssetConversionJob( const CAssetConversionJob& src )
     , converted( src.converted )
     , cookAllowed( src.cookAllowed )
     , cookPending( src.cookPending )
+    , cookTargets( src.cookTargets )
 {GUCEF_TRACE;
 
 }
@@ -131,6 +133,7 @@ CAssetConversionJob::operator=( const CAssetConversionJob& src )
         converted = src.converted;
         cookAllowed = src.cookAllowed;
         cookPending = src.cookPending;
+        cookTargets = src.cookTargets;
     }
     return *this;
 }

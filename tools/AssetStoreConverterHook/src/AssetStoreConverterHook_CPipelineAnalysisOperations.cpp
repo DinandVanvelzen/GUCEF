@@ -341,7 +341,7 @@ CPipelineAnalysisOperations::ConvertPlan( CPipelineOperationCall& call, CPipelin
     ASSETCONVERTER::CAssetPipelineOptions options;
     ASSETSTORE::CAssetStoreGlobal::Instance()->GetAdjustmentKindTable().GetAuthoredInputPlacements( options.authoredInputPlacements );
     options.assetGlobs = call.request.assets;
-    options.cookTargets = call.request.cookTargets;
+    call.GetCookTargets( options.cookTargets );
     options.reimport = call.request.reimport;
     options.force = call.request.force;
     call.ApplyRedoArguments( options );

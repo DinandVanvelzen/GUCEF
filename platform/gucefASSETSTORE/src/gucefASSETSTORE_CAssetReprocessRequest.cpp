@@ -24,6 +24,11 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef GUCEF_ASSETSTORE_CPACKSTORAGELAYOUT_H
+#include "gucefASSETSTORE_CPackStorageLayout.h"
+#define GUCEF_ASSETSTORE_CPACKSTORAGELAYOUT_H
+#endif /* GUCEF_ASSETSTORE_CPACKSTORAGELAYOUT_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETPIPELINEOPERATIONS_H
 #include "gucefASSETSTORE_CAssetPipelineOperations.h"
 #define GUCEF_ASSETSTORE_CASSETPIPELINEOPERATIONS_H
@@ -267,9 +272,14 @@ CAssetReprocessRequest::IsValid( CORE::CString& reason ) const
     for ( size_t t=0; t<targets.size(); ++t )
     {
         const CORE::CString target = targets[ t ].Lowercase();
-        if ( TargetOgre != target && "gucef-ogre3d" != target && "all" != target )
+        if ( TargetOgre != target && "gucef-ogre3d" != target && "all" != target && !CPackStorageLayout::IsEnabledTarget( target ) )
         {
-            reason = "the target " + targets[ t ] + " is not configured (ogre, also called gucef-ogre3d)";
+            CORE::CString configured;
+            CORE::CString::StringVector enabledTargets;
+            CPackStorageLayout::GetEnabledTargetIds( enabledTargets );
+            for ( size_t e=0; e<enabledTargets.size(); ++e )
+                configured += ( configured.IsNULLOrEmpty() ? "" : ", " ) + enabledTargets[ e ];
+            reason = "the target " + targets[ t ] + " is not configured (" + configured + "; ogre is also called gucef-ogre3d)";
             return false;
         }
     }

@@ -92,6 +92,7 @@ CAssetPackManifest::CAssetPackManifest( void )
     , outputResourcePath()
     , cookTargets()
     , cookProfiles()
+    , targetOutputs()
     , manifestFolder()
 {GUCEF_TRACE;
 
@@ -163,6 +164,12 @@ CAssetPackManifest::Serialize( CORE::CDataNode& node ) const
     CORE::CDataNode* profiles = node.AddChild( "cookProfiles", GUCEF_DATATYPE_ARRAY );
     for ( size_t i=0; i<cookProfiles.size(); ++i )
         cookProfiles[ i ].Serialize( *profiles->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
+    if ( !targetOutputs.empty() )
+    {
+        CORE::CDataNode* outputs = node.AddChild( "targetOutputs", GUCEF_DATATYPE_ARRAY );
+        for ( size_t i=0; i<targetOutputs.size(); ++i )
+            targetOutputs[ i ].Serialize( *outputs->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
+    }
     return true;
 }
 
@@ -240,6 +247,18 @@ CAssetPackManifest::Deserialize( const CORE::CDataNode& node )
             ++i;
         }
     }
+    const CORE::CDataNode* outputs = node.FindChild( "targetOutputs" );
+    if ( GUCEF_NULL != outputs )
+    {
+        CORE::CDataNode::const_iterator i = outputs->ConstBegin();
+        while ( i != outputs->ConstEnd() )
+        {
+            CAssetPackTargetOutput targetOutput;
+            if ( targetOutput.Deserialize( *(*i) ) )
+                manifest.targetOutputs.push_back( targetOutput );
+            ++i;
+        }
+    }
     manifest.manifestFolder = manifestFolder;
     *this = manifest;
     return true;
@@ -264,6 +283,38 @@ CORE::CString CAssetPackManifest::GetSourcePath( void ) const { return ResolvePa
 CORE::CString CAssetPackManifest::GetIntermediatePath( void ) const { return ResolvePath( intermediate ); }
 CORE::CString CAssetPackManifest::GetOutputPath( void ) const { return ResolvePath( output ); }
 CORE::CString CAssetPackManifest::GetOverridesPath( void ) const { return ResolvePath( overrides ); }
+
+/*-------------------------------------------------------------------------*/
+
+const CAssetPackTargetOutput*
+CAssetPackManifest::FindTargetOutput( const CORE::CString& target ) const
+{GUCEF_TRACE;
+
+    for ( size_t i=0; i<targetOutputs.size(); ++i )
+        if ( targetOutputs[ i ].target == target )
+            return &targetOutputs[ i ];
+    return GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CAssetPackManifest::GetTargetOutputPath( const CORE::CString& target, const CORE::CString& defaultOutputDir ) const
+{GUCEF_TRACE;
+
+    const CAssetPackTargetOutput* targetOutput = FindTargetOutput( target );
+    return GUCEF_NULL == targetOutput ? defaultOutputDir : ResolvePath( targetOutput->output );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CAssetPackManifest::GetTargetOutputResourcePath( const CORE::CString& target ) const
+{GUCEF_TRACE;
+
+    const CAssetPackTargetOutput* targetOutput = FindTargetOutput( target );
+    return GUCEF_NULL == targetOutput ? outputResourcePath : targetOutput->outputResourcePath;
+}
 
 /*-------------------------------------------------------------------------*/
 

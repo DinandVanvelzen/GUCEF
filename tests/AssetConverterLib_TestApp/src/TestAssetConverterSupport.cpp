@@ -450,19 +450,22 @@ CStubExporter::Export( const CAssetScene& scene, const CORE::CString& vfsDir, CC
 
 /*-------------------------------------------------------------------------*/
 
-CStubCooker::CStubCooker( void )
+CStubCooker::CStubCooker( const CORE::CString& targetName )
     : CIAssetCooker()
     , version( 1 )
     , maxBones( 0 )
     , cookCalls( 0 )
     , cookedAssets()
+    , lastOutDir()
+    , lastResourcePath()
+    , m_targetName( targetName )
 {GUCEF_TRACE;
 
 }
 
 /*-------------------------------------------------------------------------*/
 
-CORE::CString CStubCooker::GetTargetName( void ) const { return "stubcook"; }
+CORE::CString CStubCooker::GetTargetName( void ) const { return m_targetName; }
 UInt32 CStubCooker::GetVersion( void ) const { return version; }
 UInt32 CStubCooker::GetMaxBonesPerSubMesh( void ) const { return maxBones; }
 
@@ -473,6 +476,8 @@ CStubCooker::Cook( const CORE::CString& /* intermediateDir */, const CORE::CStri
 {GUCEF_TRACE;
 
     ++cookCalls;
+    lastOutDir = outDir;
+    lastResourcePath = settings.resourcePath;
     const CORE::CString base = CVfsPaths::Join( outDir, settings.packId );
     const CORE::CString shared = CVfsPaths::Join( base, "textures/shared.tex" );
     bool ok = StoreBytes( shared, SharedTextureSize, 's' );

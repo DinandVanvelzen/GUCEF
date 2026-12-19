@@ -45,6 +45,7 @@ LOCAL_SRC_FILES := \
   src/gucefASSETSTORE_CAssetConversionRecord.cpp \
   src/gucefASSETSTORE_CAssetConversionReportSummary.cpp \
   src/gucefASSETSTORE_CAssetConversionRequest.cpp \
+  src/gucefASSETSTORE_CAssetConversionTargetEntry.cpp \
   src/gucefASSETSTORE_CAssetDigest.cpp \
   src/gucefASSETSTORE_CAssetDiskPackNormalizer.cpp \
   src/gucefASSETSTORE_CAssetDownloadRequest.cpp \

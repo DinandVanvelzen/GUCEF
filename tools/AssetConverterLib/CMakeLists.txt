@@ -67,6 +67,7 @@ set( HEADER_FILES
   include/AssetConverterLib_CAssetPackManifest.h
   include/AssetConverterLib_CAssetPackPlan.h
   include/AssetConverterLib_CAssetPackProfile.h
+  include/AssetConverterLib_CAssetPackTargetOutput.h
   include/AssetConverterLib_CAssetParameterCollection.h
   include/AssetConverterLib_CAssetParticleCurve.h
   include/AssetConverterLib_CAssetParticleGradient.h
@@ -273,6 +274,7 @@ set( SOURCE_FILES
   src/AssetConverterLib_CAssetPackManifest.cpp
   src/AssetConverterLib_CAssetPackPlan.cpp
   src/AssetConverterLib_CAssetPackProfile.cpp
+  src/AssetConverterLib_CAssetPackTargetOutput.cpp
   src/AssetConverterLib_CAssetParameterCollection.cpp
   src/AssetConverterLib_CAssetParticleCurve.cpp
   src/AssetConverterLib_CAssetParticleGradient.cpp

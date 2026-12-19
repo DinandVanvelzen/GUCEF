@@ -42,6 +42,7 @@ namespace ASSETCONVERTER {
 CConversionReportFile::CConversionReportFile( void )
     : path()
     , profile()
+    , target()
     , references()
 {GUCEF_TRACE;
 
@@ -65,6 +66,8 @@ CConversionReportFile::Serialize( CORE::CDataNode& node ) const
     node.SetAttribute( "path", path );
     if ( !profile.IsNULLOrEmpty() )
         node.SetAttribute( "profile", profile );
+    if ( !target.IsNULLOrEmpty() )
+        node.SetAttribute( "target", target );
     node.SetValuesOfChildByName( "references", references );
     return true;
 }
@@ -77,6 +80,7 @@ CConversionReportFile::Deserialize( const CORE::CDataNode& node )
 
     path = node.GetAttributeValueOrChildValueByName( "path" ).AsString();
     profile = node.GetAttributeValueOrChildValueByName( "profile" ).AsString();
+    target = node.GetAttributeValueOrChildValueByName( "target" ).AsString();
     node.GetValuesOfChildByName( "references", references );
     return !path.IsNULLOrEmpty();
 }

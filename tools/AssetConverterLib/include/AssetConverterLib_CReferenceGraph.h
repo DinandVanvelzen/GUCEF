@@ -84,8 +84,11 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CReferenceGraph
 
     CReferenceGraph( void );
 
-    /** The cooked files of the profile in the report; 'profileDir' is the VFS folder the paths are made relative to */
-    void Build( const CConversionReport& report, const CORE::CString& profile, const CORE::CString& profileDir );
+    /**
+     *  The cooked files of the profile in the report; 'profileDir' is the VFS folder the paths are made relative to. With a
+     *  'target' the cooked files of other targets are left out (those that name no target are kept).
+     */
+    void Build( const CConversionReport& report, const CORE::CString& profile, const CORE::CString& profileDir, const CORE::CString& target = CORE::CString::Empty );
 
     /**
      *  The normalized relations of an asset of the graph, after Build(): each is kept with the cooked files of its target (the

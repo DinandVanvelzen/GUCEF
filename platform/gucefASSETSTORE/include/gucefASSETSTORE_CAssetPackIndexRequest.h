@@ -31,6 +31,11 @@
 #define GUCEF_ASSETSTORE_CASSETPACKRECORD_H
 #endif /* GUCEF_ASSETSTORE_CASSETPACKRECORD_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETCONVERSIONTARGETENTRY_H
+#include "gucefASSETSTORE_CAssetConversionTargetEntry.h"
+#define GUCEF_ASSETSTORE_CASSETCONVERSIONTARGETENTRY_H
+#endif /* GUCEF_ASSETSTORE_CASSETCONVERSIONTARGETENTRY_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETRECORD_H
 #include "gucefASSETSTORE_CAssetRecord.h"
 #define GUCEF_ASSETSTORE_CASSETRECORD_H
@@ -79,7 +84,8 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetPackIndexRequest
     CORE::CString sourceVfsPath;                    /**< VFS folder with the original files */
     CORE::CString sourcePrefix;                     /**< the start of the original paths of the assets that sourceVfsPath stands for ("original/") */
     CORE::CString intermediateVfsFolder;            /**< VFS folder of the intermediate area of the pack: where pack-index.json is */
-    CORE::CString cookedVfsFolder;                  /**< VFS folder of the cooked area, empty when there is none */
+    CORE::CString cookedVfsFolder;                  /**< VFS folder of the cooked area of the default target, empty when there is none */
+    TAssetConversionTargetEntryVector targetEntries;/**< the cooked area of every enabled target that has one in the layout of the pack, the default target's included (its folder is then also cookedVfsFolder); empty when the pack has no cooked area */
     TAssetRecordVector assets;                      /**< the assets of the catalogue: given for 'derive' only */
     GUCEF::vector< CAssetRelationRecord > relations;    /**< the relations of the catalogue from the assets of the pack: given for 'derive' only */
     bool derive;                                    /**< make the document from the assets of the catalogue, read no file of the pack */

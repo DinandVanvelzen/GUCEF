@@ -945,6 +945,45 @@ RunLocalSuite( SRevisionServiceFixture& fixture )
         }
     GUCEF_TESTFW_TESTCASE_END;
 
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": a revision overlay of the second target checks its bases in the area of that target, not in the area of the default target, and is applied onto its cooked files" ).C_String() )
+        try
+        {
+            SetOgreNextTargetEnabled( true );
+            const CString nextCooked = layout.GetCookedFolder( root, CString::Empty, "ogrenext" );
+            ASSERT_TRUE( !nextCooked.IsNULLOrEmpty() && nextCooked != cooked );
+            const CString baseText = "{ \"datablock\": \"base\" }";
+            const CString hlmsName = "SM_Rock_01_m.material.json";
+            // the base is in the area of the default target only
+            ASSERT_TRUE( WriteVfsFile( cooked + "/SM_Rock_01/" + hlmsName, baseText ) );
+            const CString baseDigest = Sha256Of( BytesOf( baseText ) );
+            CAssetRevisionEntry entry = MakeEntry( work, "ogrenext-hlms", hlmsName, "{ \"datablock\": \"adjusted\" }", baseDigest );
+            entry.targetId = "ogrenext";
+            entry.cookerId = "assetcookerOGRENEXT";
+            CAssetRevisionRequest request = MakePublish( packId, rockId, CurrentOf( service, rockId ), "a datablock of the second target" );
+            request.assets[ 0 ].entries.push_back( entry );
+            request.sourceVfsFolder = work;
+            CAssetServiceDocument applied;
+            CString setId;
+            ASSERT_TRUE( "failed" == PreviewAndApply( service, request, false, applied, &setId ) );
+            CAssetServiceDocument set;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.GetRevisionSet( setId, set ) && Text( *set.document.FindChild( "set" ), "problem" ).HasSubstr( "TARGET_BASE_CHANGED" ) >= 0 );
+
+            // the base is in the area of the target: the entry is applied there, the other area keeps its file
+            ASSERT_TRUE( WriteVfsFile( nextCooked + "/SM_Rock_01/" + hlmsName, baseText ) );
+            request = MakePublish( packId, rockId, CurrentOf( service, rockId ), "a datablock of the second target" );
+            request.assets[ 0 ].entries.push_back( entry );
+            request.sourceVfsFolder = work;
+            ASSERT_TRUE( "applied" == PreviewAndApply( service, request, false, applied ) );
+            ASSERT_TRUE( "{ \"datablock\": \"adjusted\" }" == ReadText( nextCooked + "/SM_Rock_01/" + hlmsName ) && baseText == ReadText( cooked + "/SM_Rock_01/" + hlmsName ) );
+            SetOgreNextTargetEnabled( false );
+        }
+        catch ( ... )
+        {
+            SetOgreNextTargetEnabled( false );
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
     const CString treeSignature = SignatureOf( service, treeId, store );
     service.Close();
 

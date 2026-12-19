@@ -470,8 +470,8 @@ ResolvePlugins( const CAssetPackManifest& manifest, const CAssetPipelineOptions&
 
     CORE::CDataNode processing;
     manifest.GetProcessingSettings( processing );
+    // the intermediate does not depend on the cook targets: a run with other targets does not import again
     processing.DelChild( "cookTargets" );
-    processing.SetValuesOfChildByName( "cookTargets", setup.targets );
     processing.SetAttribute( "maxBones", setup.maxBones );
     setup.processingHash = CCanonicalJson::Hash( processing );
     return true;
@@ -685,13 +685,94 @@ ImportReplacementMesh( const CORE::CString& meshPath, const CAssetPackManifest& 
     return imported;
 }
 
-/** Writes the cache entry of an asset that converted without errors, with the files its report entry lists */
+/** The cook target of a "cooker:<target>" key of the cooker versions */
+CORE::CString
+GetTargetOfCookerKey( const CORE::CString& key )
+{
+    return key.CutChars( (UInt32) key.HasChar( ':', true ) + 1, true );
+}
+
+/**
+ *  The targets of the run whose cooker is not the one that made the cooked files of the stored entry: the target is missing
+ *  from 'cookedBy' or its version differs. 'detail' names the first of them like the cache comparison does.
+ */
+void
+FindStaleCookTargets( const CAssetCacheEntry& stored, const CAssetCacheEntry::TPluginVersionMap& cookerVersions,
+                      CORE::CString::StringVector& targets, CORE::CString& detail )
+{
+    targets.clear();
+    detail.Clear();
+    for ( CAssetCacheEntry::TPluginVersionMap::const_iterator c=cookerVersions.begin(); c!=cookerVersions.end(); ++c )
+    {
+        const CORE::CString target = GetTargetOfCookerKey( (*c).first );
+        CAssetCacheEntry::TPluginVersionMap::const_iterator recorded = stored.cookedBy.find( target );
+        if ( recorded != stored.cookedBy.end() && (*recorded).second == (*c).second )
+            continue;
+        if ( detail.IsNULLOrEmpty() )
+        {
+            if ( recorded == stored.cookedBy.end() )
+                detail = (*c).first + " added";
+            else
+                detail = (*c).first + " " + CORE::UInt32ToString( (*recorded).second ) + " -> " + CORE::UInt32ToString( (*c).second );
+        }
+        targets.push_back( target );
+    }
+}
+
+/** The targets of the run, those a run that cooks everything cooks the asset for */
+void
+GetAllCookTargets( const CAssetCacheEntry::TPluginVersionMap& cookerVersions, CORE::CString::StringVector& targets )
+{
+    targets.clear();
+    for ( CAssetCacheEntry::TPluginVersionMap::const_iterator c=cookerVersions.begin(); c!=cookerVersions.end(); ++c )
+        targets.push_back( GetTargetOfCookerKey( (*c).first ) );
+}
+
+/** Whether the target is one of the list */
+bool
+HasCookTarget( const CORE::CString::StringVector& targets, const CORE::CString& target )
+{
+    return targets.end() != std::find( targets.begin(), targets.end(), target );
+}
+
+/**
+ *  Writes the cache entry of an asset that converted without errors, with the files its report entry lists. The cooked files
+ *  that the stored entry holds for cook targets this run did not cook ('cookerVersions' names those it did) stay in it.
+ */
 void
 SaveCacheEntry( CAssetConversionJob& job, const CConversionReportEntry* entry, bool cookPending, const CORE::CString& intermediateDir )
 {
     if ( GUCEF_NULL == entry || entry->HasErrors() )
         return;
     job.cacheEntry.files = entry->files;
+    const CORE::CString entryPath = CAssetCacheEntry::GetEntryPath( intermediateDir, job.assetPath );
+    CAssetCacheEntry previous;
+    if ( VFS::CVfsGlobal::Instance()->GetVfs().FileExists( entryPath ) && previous.Load( entryPath ) )
+    {
+        for ( size_t f=0; f<previous.files.size(); ++f )
+        {
+            const CConversionReportFile& old = previous.files[ f ];
+            if ( !old.IsCooked() || old.target.IsNULLOrEmpty() )
+                continue;
+            if ( job.cookerVersions.end() != job.cookerVersions.find( "cooker:" + old.target ) )
+                continue;
+            bool present = false;
+            for ( size_t n=0; n<job.cacheEntry.files.size() && !present; ++n )
+                present = job.cacheEntry.files[ n ].path == old.path && job.cacheEntry.files[ n ].profile == old.profile;
+            if ( !present )
+                job.cacheEntry.files.push_back( old );
+        }
+    }
+    // the cookers that made the cooked files of this run; the stored versions of the other targets stay
+    if ( !cookPending && job.cookAllowed )
+    {
+        for ( size_t t=0; t<job.cookTargets.size(); ++t )
+        {
+            CAssetCacheEntry::TPluginVersionMap::const_iterator v = job.cookerVersions.find( "cooker:" + job.cookTargets[ t ] );
+            if ( v != job.cookerVersions.end() )
+                job.cacheEntry.cookedBy[ job.cookTargets[ t ] ] = (*v).second;
+        }
+    }
     job.cacheEntry.cookPending = cookPending;
     if ( !job.cacheEntry.Save( CAssetCacheEntry::GetEntryPath( intermediateDir, job.assetPath ) ) )
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "AssetPipeline: The cache entry of " << job.assetPath << " cannot be written" );
@@ -866,16 +947,36 @@ CheckAuthoredFiles( const CAssetCacheEntry& stored, CAssetCacheEntry& now )
 }
 
 /**
+ *  The variant folder of a cook target below its output folder: a target with an output of its own has no folder of the
+ *  target in it, the others have one when the run has more than one target.
+ */
+CORE::CString
+GetTargetVariantFolder( const CAssetPackManifest& manifest, const CORE::CString& target, const CORE::CString& profile,
+                        UInt32 targetCount, UInt32 profileCount )
+{
+    return CAssetPipeline::GetCookVariantFolder( target, profile, GUCEF_NULL != manifest.FindTargetOutput( target ) ? 1 : targetCount, profileCount );
+}
+
+/** Whether a cooked file is one of the cook target; a file that names no target is taken as one of any, a run that names none moves all */
+bool
+IsFileOfCookTarget( const CConversionReportFile& file, const CORE::CString& cookTarget )
+{
+    return cookTarget.IsNULLOrEmpty() || file.target.IsNULLOrEmpty() || file.target == cookTarget;
+}
+
+/**
  *  The recorded paths of a cache entry as they are now, for outputs that were made in other folders than the ones they are
  *  in (a run into a staging folder that was put in place afterwards). The folder the intermediate files were made in is the
  *  one of the sidecar the entry lists. The cooked files of a profile of the earlier layout are below "<profile folder>/<pack id>",
  *  where the profile folder is below one of the cook target 'target' when a run has several (empty else); those of the present
  *  layout are below the folder of the asset ("<asset path without extension>/") or beside it in the folder they were cooked in,
- *  which is the folder of the profile. With an empty 'profileDir' the intermediate files alone are moved. True when a path changed.
+ *  which is the folder of the profile. With an empty 'profileDir' the intermediate files alone are moved. Of the cooked files only
+ *  those of the cook target 'cookTarget' (and those that name no target) are moved: a run of one target leaves the files of the
+ *  others where they are; an empty 'cookTarget' means a run that names no target. True when a path changed.
  */
 bool
 RelocateEntry( CAssetCacheEntry& entry, const CORE::CString& intermediateDir, const CORE::CString& profile, const CORE::CString& profileDir,
-               const CORE::CString& packId, const CORE::CString& target )
+               const CORE::CString& packId, const CORE::CString& target, const CORE::CString& cookTarget )
 {
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
     CORE::CString madeIn = GetRecordedIntermediateDir( entry );
@@ -893,7 +994,7 @@ RelocateEntry( CAssetCacheEntry& entry, const CORE::CString& intermediateDir, co
     const CORE::CString assetMarker = "/" + CVfsPaths::WithoutExtension( CVfsPaths::Normalize( entry.assetPath ) ) + "/";
     for ( size_t f=0; f<entry.files.size() && cookedIn.IsNULLOrEmpty() && !profileDir.IsNULLOrEmpty(); ++f )
     {
-        if ( !entry.files[ f ].IsCooked() || entry.files[ f ].profile != profile )
+        if ( !entry.files[ f ].IsCooked() || entry.files[ f ].profile != profile || !IsFileOfCookTarget( entry.files[ f ], cookTarget ) )
             continue;
         const CORE::CString path = "/" + CVfsPaths::Normalize( entry.files[ f ].path );
         const Int32 at = path.HasSubstr( assetMarker, true );
@@ -917,7 +1018,7 @@ RelocateEntry( CAssetCacheEntry& entry, const CORE::CString& intermediateDir, co
             const CORE::CString recorded = paths[ p ];
             if ( !madeIn.IsNULLOrEmpty() )
                 MovePath( paths[ p ], madeIn, intermediateDir );
-            if ( !profileDir.IsNULLOrEmpty() && file.profile == profile )
+            if ( !profileDir.IsNULLOrEmpty() && file.profile == profile && IsFileOfCookTarget( file, cookTarget ) )
             {
                 const CORE::CString path = CVfsPaths::Normalize( paths[ p ] );
                 // the folders of a cooker that names its files with the pack id below the folder of the profile: the earlier layout
@@ -1017,7 +1118,7 @@ RelocateStoredEntry( const CAssetConversionJob& job, CAssetCacheEntry& stored )
     if ( !madeIn.IsNULLOrEmpty() && vfs.FileExists( CConversionSidecar::GetPath( madeIn, stored.assetPath ) ) )
         madeIn.Clear();
     bool changed = RelocateDependencies( stored, *job.context, madeIn, intermediateDir );
-    changed = RelocateEntry( stored, intermediateDir, CORE::CString::Empty, CORE::CString::Empty, manifest.id, CORE::CString::Empty ) || changed;
+    changed = RelocateEntry( stored, intermediateDir, CORE::CString::Empty, CORE::CString::Empty, manifest.id, CORE::CString::Empty, CORE::CString::Empty ) || changed;
 
     CORE::CString::StringSet profiles;
     for ( size_t f=0; f<stored.files.size(); ++f )
@@ -1029,15 +1130,18 @@ RelocateStoredEntry( const CAssetConversionJob& job, CAssetCacheEntry& stored )
         if ( job.cookerVersions.size() <= 1 )
         {
             const CORE::CString variant = CAssetPipeline::GetCookVariantFolder( CORE::CString::Empty, (*p), 1, profileCount );
-            changed = RelocateEntry( stored, intermediateDir, (*p), CVfsPaths::Join( outputDir, variant ), manifest.id, CORE::CString::Empty ) || changed;
+            const CORE::CString singleTarget = job.cookerVersions.empty() ? CORE::CString::Empty : GetTargetOfCookerKey( job.cookerVersions.begin()->first );
+            changed = RelocateEntry( stored, intermediateDir, (*p), CVfsPaths::Join( manifest.GetTargetOutputPath( singleTarget, outputDir ), variant ), manifest.id, CORE::CString::Empty, singleTarget ) || changed;
             continue;
         }
         for ( CAssetCacheEntry::TPluginVersionMap::const_iterator c=job.cookerVersions.begin(); c!=job.cookerVersions.end(); ++c )
         {
             // "cooker:<target>"
-            const CORE::CString target = (*c).first.CutChars( (UInt32) (*c).first.HasChar( ':', true ) + 1, true );
-            const CORE::CString variant = CAssetPipeline::GetCookVariantFolder( target, (*p), (UInt32) job.cookerVersions.size(), profileCount );
-            changed = RelocateEntry( stored, intermediateDir, (*p), CVfsPaths::Join( outputDir, variant ), manifest.id, target ) || changed;
+            const CORE::CString target = GetTargetOfCookerKey( (*c).first );
+            const bool ownOutput = GUCEF_NULL != manifest.FindTargetOutput( target );
+            const CORE::CString variant = GetTargetVariantFolder( manifest, target, (*p), (UInt32) job.cookerVersions.size(), profileCount );
+            changed = RelocateEntry( stored, intermediateDir, (*p), CVfsPaths::Join( manifest.GetTargetOutputPath( target, outputDir ), variant ), manifest.id,
+                                     ownOutput ? CORE::CString::Empty : target, target ) || changed;
         }
     }
     return changed;
@@ -1101,14 +1205,16 @@ CookAssets( const CAssetPackManifest& manifest, const CAssetPipelineOptions& opt
     {
         for ( size_t p=0; p<setup.profiles.size(); ++p )
         {
-            const CORE::CString variantFolder = CAssetPipeline::GetCookVariantFolder( setup.cookers[ c ]->GetTargetName(), setup.profiles[ p ].name,
-                                                                                      (UInt32) setup.cookers.size(), (UInt32) setup.profiles.size() );
-            const CORE::CString profileDir = CVfsPaths::Join( outputDir, variantFolder );
+            const CORE::CString targetName = setup.cookers[ c ]->GetTargetName();
+            const bool ownOutput = GUCEF_NULL != manifest.FindTargetOutput( targetName );
+            const CORE::CString variantFolder = GetTargetVariantFolder( manifest, targetName, setup.profiles[ p ].name,
+                                                                        (UInt32) setup.cookers.size(), (UInt32) setup.profiles.size() );
+            const CORE::CString profileDir = CVfsPaths::Join( manifest.GetTargetOutputPath( targetName, outputDir ), variantFolder );
             CCookSettings cookSettings;
             cookSettings.target = setup.cookers[ c ]->GetTargetName();
             cookSettings.profile = setup.profiles[ p ];
             cookSettings.packId = manifest.id;
-            cookSettings.resourcePath = CVfsPaths::Join( manifest.outputResourcePath, variantFolder );
+            cookSettings.resourcePath = CVfsPaths::Join( manifest.GetTargetOutputResourcePath( targetName ), variantFolder );
             cookSettings.variantFolder = variantFolder;
             cookSettings.sourceRoot = context.GetSourceRoot();
             cookSettings.lodPolicy = manifest.GetLodPolicy();
@@ -1120,7 +1226,7 @@ CookAssets( const CAssetPackManifest& manifest, const CAssetPipelineOptions& opt
             manifest.GetPackSettings( cookSettings.settings );
             for ( size_t j=0; j<jobs.size(); ++j )
             {
-                if ( !( jobs[ j ].converted || jobs[ j ].cookPending ) || !jobs[ j ].cookAllowed )
+                if ( !jobs[ j ].cookAllowed || !HasCookTarget( jobs[ j ].cookTargets, cookSettings.target ) )
                     continue;
                 CCookSettings::SAsset asset;
                 asset.assetPath = jobs[ j ].assetPath;
@@ -1131,10 +1237,19 @@ CookAssets( const CAssetPackManifest& manifest, const CAssetPipelineOptions& opt
                 cookSettings.assets.push_back( asset );
             }
             TAssetCookerPtr cooker = setup.cookers[ c ];
-            if ( !cookSettings.assets.empty() && !cooker->Cook( intermediateDir, profileDir, cookSettings, report ) )
+            report.SetCookTarget( cookSettings.target );
+            const bool cooked = cookSettings.assets.empty() || cooker->Cook( intermediateDir, profileDir, cookSettings, report );
+            report.SetCookTarget( CORE::CString::Empty );
+            if ( !cooked )
             {
                 report.SelectAsset( CORE::CString::Empty );
                 report.AddError( setup.cookers[ c ]->GetTargetName(), setup.profiles[ p ].name, "the cooking failed" );
+                // the cooked files of the target are not those of its cooker
+                for ( size_t j=0; j<jobs.size(); ++j )
+                {
+                    CORE::CString::StringVector& cookTargets = jobs[ j ].cookTargets;
+                    cookTargets.erase( std::remove( cookTargets.begin(), cookTargets.end(), cookSettings.target ), cookTargets.end() );
+                }
             }
 
             // the reference graph and the size report of the profile, of every asset that has cooked files in it
@@ -1149,7 +1264,7 @@ CookAssets( const CAssetPackManifest& manifest, const CAssetPipelineOptions& opt
                         continue;
                     CAssetCacheEntry moved = otherEntries[ o ];
                     RelocateEntry( moved, intermediateDir, setup.profiles[ p ].name, profileDir, manifest.id,
-                                   setup.cookers.size() > 1 ? setup.cookers[ c ]->GetTargetName() : CORE::CString::Empty );
+                                   setup.cookers.size() > 1 && !ownOutput ? targetName : CORE::CString::Empty, targetName );
                     CConversionReportEntry& other = graphReport.SelectAsset( moved.assetPath );
                     other.cached = true;
                     for ( size_t f=0; f<moved.files.size(); ++f )
@@ -1158,7 +1273,7 @@ CookAssets( const CAssetPackManifest& manifest, const CAssetPipelineOptions& opt
                 graphSource = &graphReport;
             }
             CReferenceGraph graph;
-            graph.Build( *graphSource, setup.profiles[ p ].name, profileDir );
+            graph.Build( *graphSource, setup.profiles[ p ].name, profileDir, cookSettings.target );
             // the normalized relations of every asset with cooked files in the profile, from its sidecar
             const CConversionReport::TEntryVector& graphEntries = graphSource->GetEntries();
             for ( size_t e=0; e<graphEntries.size(); ++e )
@@ -1204,7 +1319,7 @@ CookOnlyRun( const CAssetPackManifest& manifest, const CAssetPipelineOptions& op
         if ( !vfs.FileExists( entryPath ) || !stored.Load( entryPath ) )
             missing = "there is no cache entry of the asset in the intermediate";
         else
-            RelocateEntry( stored, intermediateDir, CORE::CString::Empty, CORE::CString::Empty, manifest.id, CORE::CString::Empty );
+            RelocateEntry( stored, intermediateDir, CORE::CString::Empty, CORE::CString::Empty, manifest.id, CORE::CString::Empty, CORE::CString::Empty );
         for ( size_t f=0; missing.IsNULLOrEmpty() && f<stored.files.size(); ++f )
             if ( !stored.files[ f ].IsCooked() && !vfs.FileExists( stored.files[ f ].path ) )
                 missing = "the intermediate file " + stored.files[ f ].path + " is gone";
@@ -1222,6 +1337,7 @@ CookOnlyRun( const CAssetPackManifest& manifest, const CAssetPipelineOptions& op
         job.cached = true;
         job.cookPending = true;
         job.cookAllowed = true;
+        GetAllCookTargets( job.cookerVersions, job.cookTargets );
         ++withIntermediate;
     }
     if ( 0 == withIntermediate )
@@ -1417,7 +1533,23 @@ CAssetPipeline::CheckStoredEntry( const CAssetCacheEntry& stored, const CORE::CS
     CheckRigEditDocument( stored, now );
     CheckRigMappingDocuments( stored, now );
     CheckAuthoredFiles( stored, now );
-    return stored.CompareWith( now, detail );
+    const TActivityReason reason = stored.CompareWith( now, detail );
+    if ( ACTIVITYREASON_UNCHANGED != reason || !judgePluginVersions )
+        return reason;
+
+    // the cookers that are there now: the cooked files of another version are out of date
+    CAssetCacheEntry::TPluginVersionMap::const_iterator c = stored.cookedBy.begin();
+    while ( c != stored.cookedBy.end() )
+    {
+        UInt32 version = 0;
+        if ( GetCurrentPluginVersion( "cooker:" + (*c).first, version ) && version != (*c).second )
+        {
+            detail = "cooker:" + (*c).first + " " + CORE::UInt32ToString( (*c).second ) + " -> " + CORE::UInt32ToString( version );
+            return ACTIVITYREASON_VERSION_CHANGED;
+        }
+        ++c;
+    }
+    return reason;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1486,12 +1618,6 @@ CAssetPipeline::EvaluateCache( const CAssetConversionJob& job        ,
             now.plugins[ (*p).first ] = version;
         ++p;
     }
-    CAssetCacheEntry::TPluginVersionMap::const_iterator c = job.cookerVersions.begin();
-    while ( c != job.cookerVersions.end() )
-    {
-        now.plugins[ (*c).first ] = (*c).second;
-        ++c;
-    }
     CORE::CString::StringVector dependencyPaths;
     CAssetCacheEntry::THashMap::const_iterator d = stored.dependencies.begin();
     while ( d != stored.dependencies.end() )
@@ -1543,6 +1669,7 @@ CAssetPipeline::ConvertAsset( CAssetConversionJob& job )
     job.converted = false;
     job.cookAllowed = false;
     job.cookPending = false;
+    job.cookTargets.clear();
     if ( GUCEF_NULL == job.manifest || GUCEF_NULL == job.context || GUCEF_NULL == job.baker || job.importer.IsNULL() )
         return false;
 
@@ -1574,9 +1701,16 @@ CAssetPipeline::ConvertAsset( CAssetConversionJob& job )
     }
     if ( unchanged && !job.validateOnly )
     {
+        // the intermediate stands; the targets whose cooker is not the one that cooked the asset are cooked again
+        CORE::CString::StringVector staleTargets;
+        CORE::CString staleDetail;
+        FindStaleCookTargets( stored, job.cookerVersions, staleTargets, staleDetail );
+        if ( stored.cookPending )
+            GetAllCookTargets( job.cookerVersions, staleTargets );
         entry.cached = true;
         for ( size_t f=0; f<stored.files.size(); ++f )
-            entry.AddFile( stored.files[ f ] );
+            if ( !( stored.files[ f ].IsCooked() && HasCookTarget( staleTargets, stored.files[ f ].target ) ) )
+                entry.AddFile( stored.files[ f ] );
         if ( stored.relocated )
         {
             // other readers of the entry find the files where they are
@@ -1591,7 +1725,16 @@ CAssetPipeline::ConvertAsset( CAssetConversionJob& job )
             // the intermediate stands, an earlier run did not get to the cooking: this run cooks it
             job.cookPending = true;
             job.cookAllowed = true;
+            job.cookTargets = staleTargets;
             Finish( job, ACTIVITYACTION_CACHED, ACTIVITYREASON_COOK_PENDING, CORE::CString::Empty, startTicks );
+        }
+        else
+        if ( !staleTargets.empty() )
+        {
+            job.cookPending = true;
+            job.cookAllowed = true;
+            job.cookTargets = staleTargets;
+            Finish( job, ACTIVITYACTION_CACHED, ACTIVITYREASON_VERSION_CHANGED, staleDetail, startTicks );
         }
         else
         {
@@ -1757,12 +1900,6 @@ CAssetPipeline::ConvertAsset( CAssetConversionJob& job )
         return false;
     }
     current.plugins[ "exporter:" + job.exporter->GetName() ] = job.exporter->GetVersion();
-    CAssetCacheEntry::TPluginVersionMap::const_iterator c = job.cookerVersions.begin();
-    while ( c != job.cookerVersions.end() )
-    {
-        current.plugins[ (*c).first ] = (*c).second;
-        ++c;
-    }
 
     // the skeletons, rig mapping proposals and clips of a skinned asset; their facts go into the sidecar
     if ( CAssetAnimationExporter::AppliesTo( scene ) )
@@ -1837,6 +1974,7 @@ CAssetPipeline::ConvertAsset( CAssetConversionJob& job )
     if ( validationErrors )
         entry.cookBlocked = !job.force;
     job.cookAllowed = !validationErrors || job.force;
+    GetAllCookTargets( job.cookerVersions, job.cookTargets );
     Finish( job, validationErrors ? ACTIVITYACTION_FAILED : ACTIVITYACTION_IMPORTED, reason, detail, startTicks );
     return !validationErrors;
 }
@@ -2159,10 +2297,20 @@ CAssetPipeline::PlanPack( const CAssetPackManifest& manifest, const CAssetPipeli
         else
         if ( unchanged )
         {
+            CORE::CString::StringVector staleTargets;
+            CORE::CString staleDetail;
+            FindStaleCookTargets( stored, job.cookerVersions, staleTargets, staleDetail );
             if ( stored.cookPending )
             {
                 entry.action = PLANACTION_COOK;
                 entry.reason = ACTIVITYREASON_COOK_PENDING;
+            }
+            else
+            if ( !staleTargets.empty() )
+            {
+                entry.action = PLANACTION_COOK;
+                entry.reason = ACTIVITYREASON_VERSION_CHANGED;
+                entry.detail = staleDetail;
             }
             else
             {

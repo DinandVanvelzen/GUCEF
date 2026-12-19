@@ -48,6 +48,7 @@ CConverterHookSettings::CConverterHookSettings( void )
     : CORE::CIDataNodeSerializable()
     , cookProfile( "desktop" )
     , cookTarget()
+    , cookTargets()
     , importer( "auto" )
     , exporter( "gltf" )
     , threadPoolName( "AssetConversion" )
@@ -79,6 +80,27 @@ CConverterHookSettings::~CConverterHookSettings()
 
 /*-------------------------------------------------------------------------*/
 
+void
+CConverterHookSettings::GetListedCookTargets( CORE::CString::StringVector& targets ) const
+{GUCEF_TRACE;
+
+    targets.clear();
+    for ( size_t t=0; t<cookTargets.size(); ++t )
+    {
+        if ( cookTargets[ t ].IsNULLOrEmpty() )
+            continue;
+        bool known = false;
+        for ( size_t k=0; k<targets.size() && !known; ++k )
+            known = targets[ k ] == cookTargets[ t ];
+        if ( !known )
+            targets.push_back( cookTargets[ t ] );
+    }
+    if ( targets.empty() && !cookTarget.IsNULLOrEmpty() )
+        targets.push_back( cookTarget );
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CConverterHookSettings::Serialize( CORE::CDataNode& domRootNode                        ,
                                    const CORE::CDataNodeSerializableSettings& settings ) const
@@ -86,6 +108,8 @@ CConverterHookSettings::Serialize( CORE::CDataNode& domRootNode                 
 
     bool success = cookProfile.Serialize( *domRootNode.AddChild( "cookProfile", GUCEF_DATATYPE_OBJECT ) );
     success = domRootNode.SetAttribute( "cookTarget", cookTarget ) && success;
+    if ( !cookTargets.empty() )
+        success = domRootNode.SetValuesOfChildByName( "cookTargets", cookTargets ) && success;
     success = domRootNode.SetAttribute( "importer", importer ) && success;
     success = domRootNode.SetAttribute( "exporter", exporter ) && success;
     success = domRootNode.SetAttribute( "threadPoolName", threadPoolName ) && success;
@@ -111,6 +135,11 @@ CConverterHookSettings::Deserialize( const CORE::CDataNode& domRootNode         
     if ( cookProfile.name.IsNULLOrEmpty() )
         cookProfile.name = defaults.cookProfile.name;
     cookTarget = domRootNode.GetAttributeValueOrChildValueByName( "cookTarget" ).AsString( defaults.cookTarget );
+    if ( GUCEF_NULL != domRootNode.FindChild( "cookTargets" ) )
+    {
+        cookTargets.clear();
+        domRootNode.GetValuesOfChildByName( "cookTargets", cookTargets );
+    }
     importer = domRootNode.GetAttributeValueOrChildValueByName( "importer" ).AsString( defaults.importer );
     exporter = domRootNode.GetAttributeValueOrChildValueByName( "exporter" ).AsString( defaults.exporter );
     threadPoolName = domRootNode.GetAttributeValueOrChildValueByName( "threadPoolName" ).AsString( defaults.threadPoolName );

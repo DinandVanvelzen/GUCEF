@@ -64,6 +64,16 @@
 #define GUCEF_VFS_CIARCHIVEWRITER_H
 #endif /* GUCEF_VFS_CIARCHIVEWRITER_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H
+#include "gucefASSETSTORE_CAssetStoreGlobal.h"
+#define GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H
+#endif /* GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H ? */
+
+#ifndef GUCEF_CORE_CDATANODE_H
+#include "CDataNode.h"
+#define GUCEF_CORE_CDATANODE_H
+#endif /* GUCEF_CORE_CDATANODE_H ? */
+
 #ifndef GUCEF_CORE_CPULSEGENERATOR_H
 #include "gucefCORE_CPulseGenerator.h"
 #define GUCEF_CORE_CPULSEGENERATOR_H
@@ -293,6 +303,22 @@ PumpUntilJobBytes( ASSETSTORE::CAssetStoreDownloadManager& manager, const CStrin
         MT::ThreadDelay( 2 );
     }
     return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+SetOgreNextTargetEnabled( bool enabled )
+{
+    CDataNode configuration( "revisions", GUCEF_DATATYPE_OBJECT );
+    if ( enabled )
+    {
+        CDataNode* row = configuration.AddChild( "targets", GUCEF_DATATYPE_ARRAY )->AddChild( "target", GUCEF_DATATYPE_OBJECT );
+        row->SetAttribute( "targetId", "ogrenext" );
+        row->SetAttribute( "enabled", true );
+    }
+    CString problem;
+    return GUCEF::ASSETSTORE::CAssetStoreGlobal::Instance()->ApplyRevisionConfiguration( configuration, problem );
 }
 
 /*-------------------------------------------------------------------------*/

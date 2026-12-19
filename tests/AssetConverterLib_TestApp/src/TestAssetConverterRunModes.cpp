@@ -140,6 +140,34 @@ LoadCacheEntry( const CORE::CString& pack, const CORE::CString& assetPath, CAsse
     return VfsFileExists( path ) && entry.Load( path );
 }
 
+/** The number of cooked files of the target in the list; with an empty target the number of cooked files that name none */
+UInt32
+CountCookedFiles( const GUCEF::vector< CConversionReportFile >& files, const CORE::CString& target )
+{
+    UInt32 count = 0;
+    for ( size_t f=0; f<files.size(); ++f )
+        if ( files[ f ].IsCooked() && files[ f ].target == target )
+            ++count;
+    return count;
+}
+
+/** Whether the cooked files of the target are the same in both lists: paths and references */
+bool
+SameFilesOfTarget( const GUCEF::vector< CConversionReportFile >& a, const GUCEF::vector< CConversionReportFile >& b, const CORE::CString& target )
+{
+    for ( size_t i=0; i<a.size(); ++i )
+    {
+        if ( !a[ i ].IsCooked() || a[ i ].target != target )
+            continue;
+        bool found = false;
+        for ( size_t j=0; j<b.size() && !found; ++j )
+            found = b[ j ].target == target && b[ j ].path == a[ i ].path && b[ j ].profile == a[ i ].profile && b[ j ].references == a[ i ].references;
+        if ( !found )
+            return false;
+    }
+    return true;
+}
+
 /** The standard pack with four more assets: props/extra1.stub .. extra4.stub */
 CORE::CString
 WriteLargerPack( const CORE::CString& name )
@@ -749,6 +777,208 @@ PerformAssetConverterRunModeTests( void )
     catch ( ... )
     {
         ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Cook targets: the files of the cache entry say which target they were cooked for; a run of one target leaves the files of the other target alone, also when it only cooks or only cooks some of the assets" )
+    try
+    {
+        const CORE::CString manifest = WriteStandardPack( "targets", CORE::CString::Empty );
+        CAssetPluginRegistry& plugins = CAssetConverterGlobal::Instance()->GetPluginRegistry();
+        CStubCooker* second = GUCEF_NEW CStubCooker( "stubcook2" );
+        ASSERT_TRUE( plugins.RegisterCooker( TAssetCookerPtr( second ) ) );
+        CAssetPipelineOptions both;
+        both.cookTargets.push_back( "stubcook" );
+        both.cookTargets.push_back( "stubcook2" );
+        CAssetPipeline pipeline;
+        CConversionReport report;
+        ASSERT_TRUE( Run( manifest, pipeline, report, both ) );
+        const CConversionReportEntry* reported = report.FindEntry( "props/rock.stub" );
+        ASSERT_TRUE( GUCEF_NULL != reported );
+        const GUCEF::vector< CConversionReportFile > reportedFiles = GUCEF_NULL == reported ? GUCEF::vector< CConversionReportFile >() : reported->files;
+        ASSERT_TRUE( 4 == CountCookedFiles( reportedFiles, "stubcook" ) && 4 == CountCookedFiles( reportedFiles, "stubcook2" ) );
+
+        CAssetCacheEntry before;
+        ASSERT_TRUE( LoadCacheEntry( "targets", "props/rock.stub", before ) );
+        ASSERT_TRUE( 4 == CountCookedFiles( before.files, "stubcook" ) && 4 == CountCookedFiles( before.files, "stubcook2" ) );
+        ASSERT_TRUE( 0 == CountCookedFiles( before.files, CORE::CString::Empty ) );
+        ASSERT_TRUE( VfsFileExists( "work/targets/out/stubcook/targets/rock.mesh" ) && VfsFileExists( "work/targets/out/stubcook2/targets/rock.mesh" ) );
+
+        // the target survives the report file
+        CConversionReport written;
+        ASSERT_TRUE( written.LoadJson( "work/targets/intermediate/report.json" ) );
+        const CConversionReportEntry* writtenEntry = written.FindEntry( "props/rock.stub" );
+        const GUCEF::vector< CConversionReportFile > writtenFiles = GUCEF_NULL == writtenEntry ? GUCEF::vector< CConversionReportFile >() : writtenEntry->files;
+        ASSERT_TRUE( 4 == CountCookedFiles( writtenFiles, "stubcook2" ) );
+
+        // a cook-only run of one target keeps the files of the other one, with the paths they have
+        CAssetPipelineOptions only;
+        only.mode = PIPELINEMODE_COOK_ONLY;
+        only.cookTargets.push_back( "stubcook" );
+        GetStubCooker().cookedAssets.clear();
+        second->cookedAssets.clear();
+        ASSERT_TRUE( Run( manifest, pipeline, report, only ) );
+        ASSERT_TRUE( 2 == GetStubCooker().cookedAssets.size() && second->cookedAssets.empty() );
+        CAssetCacheEntry after;
+        ASSERT_TRUE( LoadCacheEntry( "targets", "props/rock.stub", after ) );
+        ASSERT_TRUE( 4 == CountCookedFiles( after.files, "stubcook" ) && 4 == CountCookedFiles( after.files, "stubcook2" ) );
+        ASSERT_TRUE( SameFilesOfTarget( before.files, after.files, "stubcook2" ) );
+
+        // a cook-only run of one target that is filtered to one asset: the other asset keeps both targets, and the
+        // references of the target hold only the files of that target
+        CAssetPipelineOptions filtered;
+        filtered.mode = PIPELINEMODE_COOK_ONLY;
+        filtered.cookTargets.push_back( "stubcook" );
+        filtered.assetGlobs.push_back( "props/rock*" );
+        ASSERT_TRUE( Run( manifest, pipeline, report, filtered ) );
+        CAssetCacheEntry crateAfter;
+        ASSERT_TRUE( LoadCacheEntry( "targets", "props/crate.stub", crateAfter ) );
+        ASSERT_TRUE( 4 == CountCookedFiles( crateAfter.files, "stubcook" ) && 4 == CountCookedFiles( crateAfter.files, "stubcook2" ) );
+        const CORE::CString references = ReadVfsText( "work/targets/out/references.json" );
+        ASSERT_TRUE( references.HasSubstr( "crate" ) >= 0 && references.HasSubstr( "rock" ) >= 0 && references.HasSubstr( "stubcook2" ) < 0 );
+        ASSERT_TRUE( plugins.UnregisterCooker( "stubcook2" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+        CAssetConverterGlobal::Instance()->GetPluginRegistry().UnregisterCooker( "stubcook2" );
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Per-target outputs: each target is written into the folder of its entry with its own resource path, references.json and sizes.json; a target without an entry keeps <output>/<target>" )
+    try
+    {
+        const CORE::CString manifestPath = WriteStandardPack( "touts", "\"outputResourcePath\": \"site/shared\", \"targetOutputs\": [ "
+                                                                       "{ \"target\": \"stubcook\", \"output\": \"outA\", \"outputResourcePath\": \"site/A\" }, "
+                                                                       "{ \"target\": \"stubcook2\", \"output\": \"outB\", \"outputResourcePath\": \"site/B\" } ]" );
+        CAssetPackManifest loaded;
+        ASSERT_TRUE( loaded.Load( manifestPath ) );
+        ASSERT_TRUE( 2 == loaded.targetOutputs.size() && GUCEF_NULL != loaded.FindTargetOutput( "stubcook2" ) && GUCEF_NULL == loaded.FindTargetOutput( "other" ) );
+        ASSERT_TRUE( "site/B" == loaded.GetTargetOutputResourcePath( "stubcook2" ) && "site/shared" == loaded.GetTargetOutputResourcePath( "other" ) );
+        CORE::CDataNode serialized( "manifest", GUCEF_DATATYPE_OBJECT );
+        ASSERT_TRUE( loaded.Serialize( serialized ) );
+        CAssetPackManifest again;
+        ASSERT_TRUE( again.Deserialize( serialized ) );
+        ASSERT_TRUE( 2 == again.targetOutputs.size() && "outA" == again.targetOutputs[ 0 ].output && "site/A" == again.targetOutputs[ 0 ].outputResourcePath );
+
+        CAssetPluginRegistry& plugins = CAssetConverterGlobal::Instance()->GetPluginRegistry();
+        CStubCooker* second = GUCEF_NEW CStubCooker( "stubcook2" );
+        ASSERT_TRUE( plugins.RegisterCooker( TAssetCookerPtr( second ) ) );
+        CAssetPipelineOptions both;
+        both.cookTargets.push_back( "stubcook" );
+        both.cookTargets.push_back( "stubcook2" );
+        CAssetPipeline pipeline;
+        CConversionReport report;
+        ASSERT_TRUE( Run( manifestPath, pipeline, report, both ) );
+        ASSERT_TRUE( VfsFileExists( "work/touts/outA/touts/rock.mesh" ) && VfsFileExists( "work/touts/outB/touts/rock.mesh" ) );
+        ASSERT_TRUE( VfsFileExists( "work/touts/outA/references.json" ) && VfsFileExists( "work/touts/outB/references.json" ) );
+        ASSERT_TRUE( VfsFileExists( "work/touts/outA/sizes.json" ) && VfsFileExists( "work/touts/outB/sizes.json" ) );
+        ASSERT_FALSE( VfsFileExists( "work/touts/out/stubcook/touts/rock.mesh" ) || VfsFileExists( "work/touts/outA/stubcook/touts/rock.mesh" ) );
+        ASSERT_TRUE( "site/A" == GetStubCooker().lastResourcePath && "site/B" == second->lastResourcePath );
+        ASSERT_TRUE( GetStubCooker().lastOutDir.HasSubstr( "outA" ) >= 0 && second->lastOutDir.HasSubstr( "outB" ) >= 0 );
+
+        CAssetCacheEntry entry;
+        ASSERT_TRUE( LoadCacheEntry( "touts", "props/rock.stub", entry ) );
+        ASSERT_TRUE( 4 == CountCookedFiles( entry.files, "stubcook" ) && 4 == CountCookedFiles( entry.files, "stubcook2" ) );
+        for ( size_t f=0; f<entry.files.size(); ++f )
+            if ( entry.files[ f ].IsCooked() )
+                ASSERT_TRUE( VfsFileExists( entry.files[ f ].path ) && entry.files[ f ].path.HasSubstr( entry.files[ f ].target == "stubcook" ? "/outA/" : "/outB/" ) >= 0 );
+        const CORE::CString referencesA = ReadVfsText( "work/touts/outA/references.json" );
+        const CORE::CString referencesB = ReadVfsText( "work/touts/outB/references.json" );
+        ASSERT_TRUE( referencesA.HasSubstr( "rock" ) >= 0 && referencesB.HasSubstr( "rock" ) >= 0 );
+
+        // an unchanged run cooks nothing and leaves the files where they are
+        GetStubCooker().cookedAssets.clear();
+        second->cookedAssets.clear();
+        ASSERT_TRUE( Run( manifestPath, pipeline, report, both ) );
+        ASSERT_TRUE( GetStubCooker().cookedAssets.empty() && second->cookedAssets.empty() && 2 == report.GetAssetCount( ASSETSTATUS_CACHED ) );
+        CAssetCacheEntry cached;
+        ASSERT_TRUE( LoadCacheEntry( "touts", "props/rock.stub", cached ) );
+        ASSERT_TRUE( SameFilesOfTarget( entry.files, cached.files, "stubcook" ) && SameFilesOfTarget( entry.files, cached.files, "stubcook2" ) );
+
+        // a target that has no entry keeps <output>/<target>, next to the targets that have one
+        const CORE::CString partial = WriteStandardPack( "toutpartial", "\"targetOutputs\": [ { \"target\": \"stubcook\", \"output\": \"outA\", \"outputResourcePath\": \"site/A\" } ]" );
+        ASSERT_TRUE( Run( partial, pipeline, report, both ) );
+        ASSERT_TRUE( VfsFileExists( "work/toutpartial/outA/toutpartial/rock.mesh" ) && VfsFileExists( "work/toutpartial/out/stubcook2/toutpartial/rock.mesh" ) );
+        ASSERT_TRUE( "site/A" == GetStubCooker().lastResourcePath && "stubcook2" == second->lastResourcePath );
+        ASSERT_TRUE( plugins.UnregisterCooker( "stubcook2" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+        CAssetConverterGlobal::Instance()->GetPluginRegistry().UnregisterCooker( "stubcook2" );
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Cook decision per target: a run with another target list does not import again, a raised cooker version cooks that target only, a cook-only run cooks every asset of its targets" )
+    try
+    {
+        const CORE::CString manifest = WriteStandardPack( "decision", CORE::CString::Empty );
+        CAssetPluginRegistry& plugins = CAssetConverterGlobal::Instance()->GetPluginRegistry();
+        CStubCooker* second = GUCEF_NEW CStubCooker( "stubcook2" );
+        ASSERT_TRUE( plugins.RegisterCooker( TAssetCookerPtr( second ) ) );
+        CAssetPipelineOptions first;
+        first.cookTargets.push_back( "stubcook" );
+        CAssetPipelineOptions both;
+        both.cookTargets.push_back( "stubcook" );
+        both.cookTargets.push_back( "stubcook2" );
+        CAssetPipeline pipeline;
+        CConversionReport report;
+        ASSERT_TRUE( Run( manifest, pipeline, report, first ) );
+        const CORE::UInt32 imports = GetStubImporter().importCount;
+        CAssetCacheEntry entry;
+        ASSERT_TRUE( LoadCacheEntry( "decision", "props/rock.stub", entry ) );
+        ASSERT_TRUE( 1 == entry.cookedBy.size() && 1 == entry.cookedBy[ "stubcook" ] );
+        const CORE::CString key = entry.key;
+
+        // another target list: the intermediate stands, the new target is cooked and the first one is not
+        GetStubCooker().cookedAssets.clear();
+        ASSERT_TRUE( Run( manifest, pipeline, report, both ) );
+        ASSERT_TRUE( imports == GetStubImporter().importCount && GetStubCooker().cookedAssets.empty() && 2 == second->cookedAssets.size() );
+        ASSERT_TRUE( LoadCacheEntry( "decision", "props/rock.stub", entry ) );
+        ASSERT_TRUE( key == entry.key && 2 == entry.cookedBy.size() && 1 == entry.cookedBy[ "stubcook2" ] );
+        ASSERT_TRUE( 4 == CountCookedFiles( entry.files, "stubcook" ) && 4 == CountCookedFiles( entry.files, "stubcook2" ) );
+        for ( size_t f=0; f<entry.files.size(); ++f )
+            ASSERT_TRUE( VfsFileExists( entry.files[ f ].path ) );
+        const CImportActivityLog::TEntryVector& cooked = pipeline.GetLastRun().entries;
+        ASSERT_TRUE( 2 == cooked.size() && ACTIVITYREASON_VERSION_CHANGED == cooked[ 0 ].reason && "cooker:stubcook2 added" == cooked[ 0 ].detail );
+
+        // nothing changed: nothing is cooked
+        second->cookedAssets.clear();
+        ASSERT_TRUE( Run( manifest, pipeline, report, both ) );
+        ASSERT_TRUE( imports == GetStubImporter().importCount && GetStubCooker().cookedAssets.empty() && second->cookedAssets.empty() );
+        ASSERT_TRUE( 2 == report.GetAssetCount( ASSETSTATUS_CACHED ) );
+
+        // a raised version of one cooker cooks that target only; the files of the other target stay as they are
+        CAssetCacheEntry before;
+        ASSERT_TRUE( LoadCacheEntry( "decision", "props/rock.stub", before ) );
+        second->version = 7;
+        ASSERT_TRUE( Run( manifest, pipeline, report, both ) );
+        ASSERT_TRUE( imports == GetStubImporter().importCount && GetStubCooker().cookedAssets.empty() && 2 == second->cookedAssets.size() );
+        CAssetCacheEntry after;
+        ASSERT_TRUE( LoadCacheEntry( "decision", "props/rock.stub", after ) );
+        ASSERT_TRUE( key == after.key && 1 == after.cookedBy[ "stubcook" ] && 7 == after.cookedBy[ "stubcook2" ] );
+        ASSERT_TRUE( 4 == CountCookedFiles( after.files, "stubcook" ) && 4 == CountCookedFiles( after.files, "stubcook2" ) );
+        ASSERT_TRUE( SameFilesOfTarget( before.files, after.files, "stubcook" ) );
+
+        // a run of the first target only leaves the version of the second one in the entry
+        second->cookedAssets.clear();
+        ASSERT_TRUE( Run( manifest, pipeline, report, first ) );
+        ASSERT_TRUE( GetStubCooker().cookedAssets.empty() && second->cookedAssets.empty() );
+        ASSERT_TRUE( LoadCacheEntry( "decision", "props/rock.stub", after ) );
+        ASSERT_TRUE( 7 == after.cookedBy[ "stubcook2" ] && 4 == CountCookedFiles( after.files, "stubcook2" ) );
+
+        // a cook-only run cooks every asset of its targets, whatever the entries say
+        CAssetPipelineOptions cookOnly = both;
+        cookOnly.mode = PIPELINEMODE_COOK_ONLY;
+        ASSERT_TRUE( Run( manifest, pipeline, report, cookOnly ) );
+        ASSERT_TRUE( 2 == GetStubCooker().cookedAssets.size() && 2 == second->cookedAssets.size() && imports == GetStubImporter().importCount );
+        ASSERT_TRUE( plugins.UnregisterCooker( "stubcook2" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+        CAssetConverterGlobal::Instance()->GetPluginRegistry().UnregisterCooker( "stubcook2" );
     }
     GUCEF_TESTFW_TESTCASE_END
 

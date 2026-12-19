@@ -170,7 +170,8 @@ CAssetConverterGlobal::GetConverterVersion( void )
 {GUCEF_TRACE;
 
     // 2: the sidecar holds the normalized relations of the asset ("relations")
-    return 2;
+    // 3: the cook targets are no part of the cache key, the cache entry lists the cooker versions in "cookedBy"
+    return 3;
 }
 
 /*-------------------------------------------------------------------------*/

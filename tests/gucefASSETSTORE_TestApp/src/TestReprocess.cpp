@@ -74,6 +74,11 @@
 #define GUCEF_ASSETSTORE_CPRIMARYASSETSTORE_H
 #endif /* GUCEF_ASSETSTORE_CPRIMARYASSETSTORE_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETPACKREGENERATION_H
+#include "gucefASSETSTORE_CAssetPackRegeneration.h"
+#define GUCEF_ASSETSTORE_CASSETPACKREGENERATION_H
+#endif /* GUCEF_ASSETSTORE_CASSETPACKREGENERATION_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CLOCALASSETSTORESERVICE_H
 #include "gucefASSETSTORE_CLocalAssetStoreService.h"
 #define GUCEF_ASSETSTORE_CLOCALASSETSTORESERVICE_H
@@ -2159,6 +2164,174 @@ RunReprocessParallelSuite( SReprocessFixture& fixture )
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+/** A store with a second enabled target: the cooked files of both targets are made, replaced, swapped and kept apart */
+void
+RunReprocessSecondTargetSuite( SReprocessFixture& fixture )
+{
+    MountFreshDirectory( fixture.label + "_main", fixture.base + "/main" );
+    MountFreshDirectory( fixture.label + "_incoming", fixture.base + "/incoming" );
+    CTestConverterHook hook;
+    CString error;
+    CAssetStoreServiceConfig config = MakeReprocessConfig( fixture, hook );
+    TAssetStoreServicePtr servicePtr = CAssetStoreGlobal::Instance()->CreateService( config, error );
+    const bool enabled = SetOgreNextTargetEnabled( true );
+    const bool opened = enabled && !servicePtr.IsNULL() && ASSETSTORE_STATUS_OK == servicePtr->Open();
+    CString packId;
+    CString otherId;
+    if ( opened )
+    {
+        packId = IngestDiskPack( *servicePtr, fixture, "DuoA" );
+        otherId = IngestDiskPack( *servicePtr, fixture, "DuoB" );
+    }
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": a second enabled target: the service opens and two packs are ingested" ).C_String() )
+        ASSERT_TRUE( opened && !packId.IsNULLOrEmpty() && !otherId.IsNULLOrEmpty() );
+    GUCEF_TESTFW_TESTCASE_END;
+    if ( !opened || packId.IsNULLOrEmpty() || otherId.IsNULLOrEmpty() )
+    {
+        if ( opened )
+            servicePtr->Close();
+        SetOgreNextTargetEnabled( false );
+        return;
+    }
+    CIAssetStoreService& service = *servicePtr;
+    CLocalAssetStoreService& local = static_cast< CLocalAssetStoreService& >( service );
+    CPrimaryAssetStore& store = *local.GetPrimaryStore();
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    CAssetPackRecord pack;
+    store.GetPack( packId, pack );
+    const CPackStorageLayout layout( pack.rootPath );
+    const CString root = store.GetLocationRoot( pack.locationId );
+    const CString cooked = layout.GetCookedFolder( root, CString::Empty, "ogre" );
+    const CString nextCooked = layout.GetCookedFolder( root, CString::Empty, "ogrenext" );
+    const CString generations = layout.GetGenerationsFolder( root );
+    const CString modelFile = "SM_DuoA.mesh";
+
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": the layout of the pack lists both enabled targets, the default one first; a pack of the earlier layout has the default target only and names the other as skipped" ).C_String() )
+        try
+        {
+            CString::StringVector ids;
+            CString::StringVector skipped;
+            layout.GetCookedTargetIds( ids, &skipped );
+            ASSERT_TRUE( 2 == ids.size() && "ogre" == ids[ 0 ] && "ogrenext" == ids[ 1 ] && skipped.empty() );
+            ASSERT_TRUE( "gucef-ogrenext" == layout.GetCookedPrefix( CString::Empty, "ogrenext" ) && !nextCooked.IsNULLOrEmpty() && nextCooked != cooked );
+            const CPackStorageLayout earlier( "packs/shop/seller/title [id]" );
+            earlier.GetCookedTargetIds( ids, &skipped );
+            ASSERT_TRUE( 1 == ids.size() && "ogre" == ids[ 0 ] && 1 == skipped.size() && "ogrenext" == skipped[ 0 ] );
+            ASSERT_TRUE( earlier.GetCookedFolder( root, CString::Empty, "ogrenext" ).IsNULLOrEmpty() && earlier.GetCookedPrefix( CString::Empty, "ogrenext" ).IsNULLOrEmpty() );
+            CAssetConversionRequest request;
+            request.cookedVfsFolder = "a/b";
+            request.cookedPathPrefix = "gucef-ogre3d";
+            request.cookedResourcePath = "p";
+            CAssetConversionTargetEntry entry;
+            ASSERT_TRUE( request.FindTargetEntry( "ogre", entry ) && "a/b" == entry.cookedVfsFolder && "p" == entry.cookedResourcePath && !request.FindTargetEntry( "ogrenext", entry ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": the ingest stages and places a cooked area per enabled target: the converter got both entries and both areas hold the cooked files" ).C_String() )
+        try
+        {
+            ASSERT_TRUE( 2 == hook.GetLastRequest().targetEntries.size() );
+            ASSERT_TRUE( "ogre" == hook.GetLastRequest().targetEntries[ 0 ].targetId && "ogrenext" == hook.GetLastRequest().targetEntries[ 1 ].targetId );
+            ASSERT_TRUE( "gucef-ogrenext" == hook.GetLastRequest().targetEntries[ 1 ].cookedPathPrefix && !hook.GetLastRequest().targetEntries[ 1 ].cookedResourcePath.IsNULLOrEmpty() );
+            ASSERT_TRUE( "cooked SM_DuoA v1" == ReadText( cooked + "/" + modelFile ) && "cooked ogrenext SM_DuoA v1" == ReadText( nextCooked + "/" + modelFile ) );
+            ASSERT_TRUE( !vfs.FileExists( nextCooked + "/cook-report.json" ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": a regeneration stages and swaps both areas in one swap: the previous generation holds both, the cooked size sums both areas" ).C_String() )
+        try
+        {
+            CAssetPipelineRequest planRequest = MakeReprocess( CAssetPipelineOperations::ReprocessPlan, packId, true );
+            planRequest.arguments.SetAttribute( "operation", CAssetPipelineOperations::PackRegenerateIntermediate );
+            CAssetServiceDocument plan;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.RunPipelineQuery( planRequest, plan ) );
+            const UInt64 modelBytes = vfs.GetFileSize( cooked + "/" + modelFile ) + vfs.GetFileSize( nextCooked + "/" + modelFile );
+            ASSERT_TRUE( Number( plan.document, "outputs/cookedBytes" ) >= modelBytes && vfs.GetFileSize( nextCooked + "/" + modelFile ) > 0 );
+            hook.SetVersion( 2 );
+            CAssetJobEntry job;
+            CAssetServiceDocument result;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == RunJob( service, MakeReprocess( CAssetPipelineOperations::PackRegenerateIntermediate, packId ), job, result ) );
+            ASSERT_TRUE( ASSETJOB_STATE_DONE == job.state );
+            ASSERT_TRUE( "cooked SM_DuoA v2" == ReadText( cooked + "/" + modelFile ) && "cooked ogrenext SM_DuoA v2" == ReadText( nextCooked + "/" + modelFile ) );
+            ASSERT_TRUE( "cooked SM_DuoA v1" == ReadText( generations + "/previous/gucef-ogre3d/" + modelFile ) && "cooked ogrenext SM_DuoA v1" == ReadText( generations + "/previous/gucef-ogrenext/" + modelFile ) );
+            ASSERT_TRUE( 2 == hook.GetLastRequest().targetEntries.size() && hook.GetLastRequest().targetEntries[ 1 ].cookedVfsFolder.HasSubstr( "/staging/" ) >= 0 );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": asset_regenerate_target for one target replaces the area of that target only; a rollback puts that area back" ).C_String() )
+        try
+        {
+            hook.SetVersion( 3 );
+            CAssetReprocessRequest spec;
+            spec.operation = CAssetPipelineOperations::AssetRegenerateTarget;
+            spec.packId = packId;
+            spec.assets.push_back( "original/SM_DuoA.fbx" );
+            spec.targets.push_back( "ogrenext" );
+            CAssetJobEntry job;
+            CAssetServiceDocument result;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == RunJob( service, MakeReprocess( spec ), job, result ) );
+            ASSERT_TRUE( ASSETJOB_STATE_DONE == job.state );
+            ASSERT_TRUE( 1 == hook.GetLastRequest().targetEntries.size() && "ogrenext" == hook.GetLastRequest().targetEntries[ 0 ].targetId );
+            ASSERT_TRUE( "cooked SM_DuoA v2" == ReadText( cooked + "/" + modelFile ) && "cooked ogrenext SM_DuoA v3" == ReadText( nextCooked + "/" + modelFile ) );
+            ASSERT_TRUE( "cooked ogrenext SM_DuoA v2" == ReadText( generations + "/previous/gucef-ogrenext/" + modelFile ) && !vfs.DirExists( generations + "/previous/gucef-ogre3d" ) );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == RunJob( service, MakeReprocess( CAssetPipelineOperations::ReprocessRollback, packId ), job, result ) && ASSETJOB_STATE_DONE == job.state );
+            ASSERT_TRUE( "cooked SM_DuoA v2" == ReadText( cooked + "/" + modelFile ) && "cooked ogrenext SM_DuoA v2" == ReadText( nextCooked + "/" + modelFile ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": the script names are compared within the area of one target: the same name in two areas is no conflict, in one area of two packs it is" ).C_String() )
+        try
+        {
+            hook.SetIndexMode( CTestConverterHook::INDEX_BUILD );
+            CAssetPackRecord other;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( otherId, other ) );
+            const CPackStorageLayout otherLayout( other.rootPath );
+            ASSERT_TRUE( WriteVfsFile( cooked + "/material-names.json", "{ \"names\": [ { \"name\": \"shared_one\", \"source\": \"a\" } ] }" ) );
+            ASSERT_TRUE( WriteVfsFile( nextCooked + "/material-names.json", "{ \"names\": [ { \"name\": \"shared_two\", \"source\": \"a\" } ] }" ) );
+            ASSERT_TRUE( WriteVfsFile( otherLayout.GetCookedFolder( root, CString::Empty, "ogre" ) + "/material-names.json", "{ \"names\": [ { \"name\": \"shared_two\", \"source\": \"b\" } ] }" ) );
+            ASSERT_TRUE( WriteVfsFile( otherLayout.GetCookedFolder( root, CString::Empty, "ogrenext" ) + "/material-names.json", "{ \"names\": [ { \"name\": \"shared_one\", \"source\": \"b\" } ] }" ) );
+            CAssetPackIndexOutcome first;
+            CAssetPackIndexOutcome second;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.IndexPack( packId, CAssetPackIndexOptions(), first ) && first.scriptNameConflicts.empty() );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.IndexPack( otherId, CAssetPackIndexOptions(), second ) && second.scriptNameConflicts.empty() );
+            // the same name in the same area of both packs
+            ASSERT_TRUE( WriteVfsFile( otherLayout.GetCookedFolder( root, CString::Empty, "ogrenext" ) + "/material-names.json", "{ \"names\": [ { \"name\": \"shared_two\", \"source\": \"b\" } ] }" ) );
+            CAssetPackIndexOptions again;
+            again.force = true;
+            CAssetPackIndexOutcome third;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.IndexPack( otherId, again, third ) );
+            ASSERT_TRUE( 1 == third.scriptNameConflicts.size() && 0 == third.scriptNameConflicts[ 0 ].HasSubstr( "shared_two" ) && third.message.HasSubstr( "ogrenext" ) >= 0 );
+            hook.SetIndexMode( CTestConverterHook::INDEX_UNSUPPORTED );
+        }
+        catch ( ... )
+        {
+            hook.SetIndexMode( CTestConverterHook::INDEX_UNSUPPORTED );
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    service.Close();
+    SetOgreNextTargetEnabled( false );
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformReprocessVfsTablesTests( void )
 {
@@ -2187,6 +2360,16 @@ PerformReprocessVfsTablesTests( void )
     UnmountDirectory( "rp_vfstables_remote_main" );
 
     RunReprocessBudgetTests();
+
+    SReprocessFixture targets( fixture );
+    targets.label = "rp_vfstables_targets";
+    targets.base = "astest/rp_vfstables_targets";
+    MountFreshDirectory( "rp_vfstables_targets_catalogue", "astest/rp_vfstables_targets/catalogue" );
+    targets.database.database = "astest/rp_vfstables_targets/catalogue/db";
+    RunReprocessSecondTargetSuite( targets );
+    UnmountDirectory( "rp_vfstables_targets_catalogue" );
+    UnmountDirectory( "rp_vfstables_targets_main" );
+    UnmountDirectory( "rp_vfstables_targets_incoming" );
 
     SReprocessFixture parallel( fixture );
     parallel.label = "rp_vfstables_parallel";

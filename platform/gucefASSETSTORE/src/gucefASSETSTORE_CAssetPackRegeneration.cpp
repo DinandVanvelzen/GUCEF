@@ -315,6 +315,7 @@ CAssetPackRegeneration::Reset( void )
     m_reviewed.clear();
     m_revisionSetApplied = false;
     m_stagedCooked.Clear();
+    m_stagedTargets.clear();
     m_stagingRoot.Clear();
     m_areas.clear();
     m_currentReport.Clear();
@@ -382,7 +383,10 @@ CAssetPackRegeneration::Check( CPrimaryAssetStore& store, const CORE::CString& p
         return ASSETSTORE_STATUS_UNAVAILABLE;
     }
     intermediateBytes = GetFolderBytes( generations.GetCurrentFolder( CPackStorageLayout::IntermediateArea ) );
-    cookedBytes = GetFolderBytes( generations.GetCurrentFolder( CPackStorageLayout::GetDefaultTargetArea() ) );
+    CORE::CString::StringVector targetIds;
+    layout.GetCookedTargetIds( targetIds );
+    for ( size_t t=0; t<targetIds.size(); ++t )
+        cookedBytes += GetFolderBytes( generations.GetCurrentFolder( layout.GetCookedPrefix( CORE::CString::Empty, targetIds[ t ] ) ) );
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
     if ( !vfs.DirExists( layout.GetOriginalFolder( root ) ) )
     {
@@ -431,6 +435,28 @@ CAssetPackRegeneration::Regenerate( const CORE::CString& packId, EMode mode, con
 
 /*-------------------------------------------------------------------------*/
 
+void
+CAssetPackRegeneration::GetTargetsOfRun( const CPackStorageLayout& layout, CORE::CString::StringVector& targetIds ) const
+{GUCEF_TRACE;
+
+    CORE::CString::StringVector enabled;
+    layout.GetCookedTargetIds( enabled );
+    targetIds.clear();
+    for ( size_t t=0; t<enabled.size(); ++t )
+    {
+        bool named = m_targets.empty();
+        const CORE::CString area = layout.GetCookedPrefix( CORE::CString::Empty, enabled[ t ] );
+        for ( size_t n=0; !named && n<m_targets.size(); ++n )
+            named = m_targets[ n ].Lowercase() == enabled[ t ].Lowercase() || m_targets[ n ].Lowercase() == area.Lowercase();
+        if ( named )
+            targetIds.push_back( enabled[ t ] );
+    }
+    if ( targetIds.empty() && !enabled.empty() )
+        targetIds.push_back( enabled[ 0 ] );
+}
+
+/*-------------------------------------------------------------------------*/
+
 TAssetStoreStatus
 CAssetPackRegeneration::OnPrepare( const CAssetPackRecord& pack, const TAssetRecordVector& assets, const CORE::CString& locationRoot,
                                    CAssetConversionRequest& request, CORE::CString& message )
@@ -451,8 +477,19 @@ CAssetPackRegeneration::OnPrepare( const CAssetPackRecord& pack, const TAssetRec
 
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
     const CORE::CString intermediate = m_generations->GetCurrentFolder( CPackStorageLayout::IntermediateArea );
-    const CORE::CString cookedArea = CPackStorageLayout::GetDefaultTargetArea();
-    const CORE::CString cooked = m_generations->GetCurrentFolder( cookedArea );
+    CORE::CString::StringVector skippedTargets;
+    CORE::CString::StringVector cookedTargetIds;
+    layout.GetCookedTargetIds( cookedTargetIds, &skippedTargets );
+    if ( !skippedTargets.empty() )
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "AssetPackRegeneration: Pack " << pack.packId << " is of the earlier storage layout: it has no cooked area for " << CORE::ToString( (UInt32) skippedTargets.size() ) << " other enabled target(s)" );
+    CORE::CString::StringVector targetIds;
+    GetTargetsOfRun( layout, targetIds );
+    if ( targetIds.empty() )
+    {
+        message = "no target of the store has a cooked area for the pack";
+        return ASSETSTORE_STATUS_UNSUPPORTED;
+    }
+    const CORE::CString cooked = m_generations->GetCurrentFolder( layout.GetCookedPrefix( CORE::CString::Empty, targetIds[ 0 ] ) );
     if ( MODE_TARGET == m_mode && !vfs.DirExists( intermediate ) )
     {
         message = "the pack has no intermediate resources to cook: regenerate the intermediate first";
@@ -470,12 +507,19 @@ CAssetPackRegeneration::OnPrepare( const CAssetPackRecord& pack, const TAssetRec
         return ASSETSTORE_STATUS_IO_ERROR;
     }
     const CORE::CString stagedIntermediate = Join( m_stagingRoot, CPackStorageLayout::IntermediateArea );
-    const CORE::CString stagedCooked = Join( m_stagingRoot, cookedArea );
+    m_stagedTargets.clear();
+    for ( size_t t=0; t<targetIds.size(); ++t )
+    {
+        const CORE::CString area = layout.GetCookedPrefix( CORE::CString::Empty, targetIds[ t ] );
+        m_stagedTargets.push_back( CAssetConversionTargetEntry( targetIds[ t ], Join( m_stagingRoot, area ), area, layout.GetPackFolder() ) );
+    }
+    const CORE::CString stagedCooked = m_stagedTargets[ 0 ].cookedVfsFolder;
     m_areas.clear();
     if ( MODE_INTERMEDIATE == m_mode )
         m_areas.push_back( CPackStorageLayout::IntermediateArea );
     if ( m_cook )
-        m_areas.push_back( cookedArea );
+        for ( size_t t=0; t<m_stagedTargets.size(); ++t )
+            m_areas.push_back( m_stagedTargets[ t ].cookedPathPrefix );
 
     // a run of a part of the pack starts from a copy of the outputs, the other assets keep theirs
     if ( !m_globs.empty() )
@@ -485,10 +529,14 @@ CAssetPackRegeneration::OnPrepare( const CAssetPackRecord& pack, const TAssetRec
             message = "the intermediate resources of the pack cannot be copied to " + stagedIntermediate;
             return ASSETSTORE_STATUS_IO_ERROR;
         }
-        if ( m_cook && vfs.DirExists( cooked ) && !CAssetIngestPipeline::CopyTree( cooked, stagedCooked ) )
+        for ( size_t t=0; m_cook && t<m_stagedTargets.size(); ++t )
         {
-            message = "the cooked resources of the pack cannot be copied to " + stagedCooked;
-            return ASSETSTORE_STATUS_IO_ERROR;
+            const CORE::CString current = m_generations->GetCurrentFolder( m_stagedTargets[ t ].cookedPathPrefix );
+            if ( vfs.DirExists( current ) && !CAssetIngestPipeline::CopyTree( current, m_stagedTargets[ t ].cookedVfsFolder ) )
+            {
+                message = "the cooked resources of the pack cannot be copied to " + m_stagedTargets[ t ].cookedVfsFolder;
+                return ASSETSTORE_STATUS_IO_ERROR;
+            }
         }
         if ( m_cook && !m_overlayOnly )
         {
@@ -500,9 +548,12 @@ CAssetPackRegeneration::OnPrepare( const CAssetPackRecord& pack, const TAssetRec
                 if ( path.HasChar( '*' ) >= 0 || path.HasChar( '?' ) >= 0 )
                     continue;
                 const CORE::CString place = CAssetRevisionWriter::GetTargetPlace( path );
-                const CORE::CString assetFolder = Join( stagedCooked, place );
-                if ( !path.IsNULLOrEmpty() && vfs.DirExists( assetFolder ) )
-                    vfs.DeleteDir( assetFolder, true );
+                for ( size_t t=0; t<m_stagedTargets.size(); ++t )
+                {
+                    const CORE::CString assetFolder = Join( m_stagedTargets[ t ].cookedVfsFolder, place );
+                    if ( !path.IsNULLOrEmpty() && vfs.DirExists( assetFolder ) )
+                        vfs.DeleteDir( assetFolder, true );
+                }
             }
         }
     }
@@ -552,10 +603,16 @@ CAssetPackRegeneration::OnPrepare( const CAssetPackRecord& pack, const TAssetRec
     request.reconvert = MODE_INTERMEDIATE == m_mode;
     request.assetGlobs = m_globs;
     request.cookTargets = m_targets;
+    if ( m_targets.empty() && m_stagedTargets.size() > 1 )
+    {
+        for ( size_t t=0; t<m_stagedTargets.size(); ++t )
+            request.cookTargets.push_back( m_stagedTargets[ t ].targetId );
+    }
     request.keepPartialResult = m_acceptErrors;
     request.cookedVfsFolder = stagedCooked;
-    request.cookedPathPrefix = layout.GetCookedPrefix( CORE::CString::Empty );
-    request.cookedResourcePath = layout.GetPackFolder();
+    request.cookedPathPrefix = m_stagedTargets[ 0 ].cookedPathPrefix;
+    request.cookedResourcePath = m_stagedTargets[ 0 ].cookedResourcePath;
+    request.targetEntries = m_stagedTargets;
     if ( MODE_TARGET == m_mode )
     {
         // the intermediate of the pack is read, the cooked files and the report of the cook go to the staging folder
@@ -564,8 +621,9 @@ CAssetPackRegeneration::OnPrepare( const CAssetPackRecord& pack, const TAssetRec
         m_currentReport = Join( cooked, "cook-report.json" );
         m_stagedReport = Join( stagedCooked, "cook-report.json" );
         request.reportVfsPath = m_stagedReport;
-        if ( !vfs.DirExists( stagedCooked ) )
-            vfs.CreateDir( stagedCooked );
+        for ( size_t t=0; t<m_stagedTargets.size(); ++t )
+            if ( !vfs.DirExists( m_stagedTargets[ t ].cookedVfsFolder ) )
+                vfs.CreateDir( m_stagedTargets[ t ].cookedVfsFolder );
     }
     else
     {
@@ -628,24 +686,40 @@ CAssetPackRegeneration::OnConverted( const CAssetConversionRequest& request, TAs
     // the target entries of the current revisions go onto the cooked files of the run
     if ( m_cook && ASSETSTORE_STATUS_OK == hookStatus && GUCEF_NULL != m_revisions && m_revisions->HasRevisions() )
     {
-        Int64 cookerVersion = -1;
-        for ( CORE::CString::StringSet::const_iterator c=hookOutcome.record.converters.begin(); c!=hookOutcome.record.converters.end(); ++c )
+        for ( size_t t=0; t<m_stagedTargets.size(); ++t )
         {
-            CORE::CString name;
-            UInt32 version = 0;
-            if ( CAssetConversionRecord::ParseConverterEntry( (*c), name, version ) && 0 == name.HasSubstr( "cooker:", true ) )
-                cookerVersion = (Int64) version;
+            // the version of the cooker of the target; the last cooker that is recorded when none is named after the target
+            Int64 cookerVersion = -1;
+            bool named = false;
+            for ( CORE::CString::StringSet::const_iterator c=hookOutcome.record.converters.begin(); c!=hookOutcome.record.converters.end(); ++c )
+            {
+                CORE::CString name;
+                UInt32 version = 0;
+                if ( !CAssetConversionRecord::ParseConverterEntry( (*c), name, version ) || 0 != name.HasSubstr( "cooker:", true ) )
+                    continue;
+                const bool ofTarget = name == "cooker:" + m_stagedTargets[ t ].targetId;
+                if ( ofTarget || !named )
+                    cookerVersion = (Int64) version;
+                named = named || ofTarget;
+            }
+            CORE::CDataNode overlay;
+            CORE::CString problem;
+            CORE::CString::StringSet needsReview;
+            CORE::CString::StringSet reviewed;
+            const TAssetStoreStatus applied = CAssetTargetOverlay( *m_revisions ).Apply( m_stagedTargets[ t ].targetId, m_stagedTargets[ t ].cookedVfsFolder, m_globs, cookerVersion,
+                                                                                        overlay, needsReview, reviewed, problem );
+            if ( ASSETSTORE_STATUS_OK != applied )
+            {
+                message = "the target entries of the current revisions cannot be applied to the target " + m_stagedTargets[ t ].targetId + ": " + problem;
+                return applied;
+            }
+            // an asset that one target withheld needs review whatever the other targets did
+            m_needsReview.insert( needsReview.begin(), needsReview.end() );
+            m_reviewed.insert( reviewed.begin(), reviewed.end() );
+            m_report.AddChild( overlay );
         }
-        CORE::CDataNode overlay;
-        CORE::CString problem;
-        const TAssetStoreStatus applied = CAssetTargetOverlay( *m_revisions ).Apply( CAssetTargetTable::DefaultTargetId, m_stagedCooked, m_globs, cookerVersion,
-                                                                                    overlay, m_needsReview, m_reviewed, problem );
-        if ( ASSETSTORE_STATUS_OK != applied )
-        {
-            message = "the target entries of the current revisions cannot be applied: " + problem;
-            return applied;
-        }
-        m_report.AddChild( overlay );
+        for ( CORE::CString::StringSet::const_iterator n=m_needsReview.begin(); n!=m_needsReview.end(); ++n )
+            m_reviewed.erase( (*n) );
     }
     return ASSETSTORE_STATUS_OK;
 }
@@ -662,6 +736,17 @@ CAssetPackRegeneration::OnCommit( const CAssetConversionRequest& request, TAsset
         // nothing is put in place: the outputs of the pack stay as they were
         DiscardStaging();
         return ASSETSTORE_STATUS_OK;
+    }
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    for ( size_t t=1; t<m_stagedTargets.size(); ++t )
+    {
+        // a target whose cooked files were not staged keeps the files it has
+        if ( !vfs.DirExists( m_stagedTargets[ t ].cookedVfsFolder ) )
+        {
+            const CORE::CString::StringVector::iterator area = std::find( m_areas.begin(), m_areas.end(), m_stagedTargets[ t ].cookedPathPrefix );
+            if ( area != m_areas.end() )
+                m_areas.erase( area );
+        }
     }
     CORE::CDataNode generation;
     CAssetPackGenerations::MakeGeneration( before, beforeAssets, &m_made, generation );

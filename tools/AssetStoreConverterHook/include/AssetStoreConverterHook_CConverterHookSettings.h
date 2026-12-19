@@ -63,6 +63,10 @@ namespace ASSETSTORECONVERTER {
  *    manifests of the converter); its name is the folder of its cooked files in the cooked area of a pack. Default "desktop".
  *  - "cookTarget": the cooker whose output the store keeps ("ogre"), empty for the engine-neutral intermediate only. The name of
  *    the cooked area that its output goes to ("gucef-ogre3d") is accepted for it: the cooker registers it as an alias.
+ *  - "cookTargets": the cookers whose output the store keeps, in the order of the cook (["ogre", "ogrenext"]); it replaces
+ *    "cookTarget" when it is not empty. Every listed target needs its cooker loaded in the process: a listed target without one
+ *    is reported by CPipelineConverterHook::CheckCookTargets() and left out of the runs while another listed target has its
+ *    cooker. Removing a target from the list turns its cooking off; the cooked files of the target stay in the store.
  *  - "importer" ("auto": the first importer, by name, that can import a file) and "exporter" ("gltf") of the intermediate.
  *  - "threadPoolName" and "threads" for the converter's tasks (0 threads: one per logical CPU). A reprocessing job of the
  *    asset store service gives its own share of the threads and a pool of its own with the conversion request
@@ -81,6 +85,7 @@ class ASSETSTORECONVERTERHOOK_PUBLIC_CPP CConverterHookSettings : public CORE::C
 
     ASSETCONVERTER::CCookProfile cookProfile;
     CORE::CString cookTarget;
+    CORE::CString::StringVector cookTargets;
     CORE::CString importer;
     CORE::CString exporter;
     CORE::CString threadPoolName;
@@ -91,6 +96,9 @@ class ASSETSTORECONVERTERHOOK_PUBLIC_CPP CConverterHookSettings : public CORE::C
 
     CConverterHookSettings( void );
     virtual ~CConverterHookSettings() GUCEF_VIRTUAL_OVERRIDE;
+
+    /** The targets the settings name, in the order of the cook: "cookTargets" without duplicates and empty names, else "cookTarget" when it is set */
+    void GetListedCookTargets( CORE::CString::StringVector& targets ) const;
 
     virtual bool Serialize( CORE::CDataNode& domRootNode                        ,
                             const CORE::CDataNodeSerializableSettings& settings ) const GUCEF_VIRTUAL_OVERRIDE;

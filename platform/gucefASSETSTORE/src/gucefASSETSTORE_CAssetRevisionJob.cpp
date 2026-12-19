@@ -283,9 +283,14 @@ CAssetRevisionJob::Finish( TAssetStoreStatus status, CAssetServiceDocument& resu
     ReportStorage( *revisionsNode );
     // the entries withheld by the overlay of the cook
     const CORE::CDataNode* regeneration = document.FindChild( "regeneration" );
-    const CORE::CDataNode* overlay = GUCEF_NULL != regeneration ? regeneration->FindChild( "overlay" ) : GUCEF_NULL;
-    if ( GUCEF_NULL != overlay && GUCEF_NULL != overlay->FindChild( "withheldEntries" ) )
-        revisionsNode->AddChild( *overlay->FindChild( "withheldEntries" ) );
+    if ( GUCEF_NULL != regeneration )
+    {
+        // one overlay report per target that was cooked
+        const CORE::CDataNode::TConstDataNodeSet overlays = regeneration->FindChildrenOfType( "overlay" );
+        for ( CORE::CDataNode::TConstDataNodeSet::const_iterator o=overlays.begin(); o!=overlays.end(); ++o )
+            if ( GUCEF_NULL != (*o)->FindChild( "withheldEntries" ) )
+                revisionsNode->AddChild( *(*o)->FindChild( "withheldEntries" ) );
+    }
     CORE::CString text = m_set.kind + " " + m_set.setId + " of pack " + m_set.packId + ": " + m_set.state;
     if ( !m_set.needsReviewAssets.empty() )
         text += ", " + CORE::ToString( (UInt32) m_set.needsReviewAssets.size() ) + " asset(s) need review";
@@ -540,9 +545,25 @@ CAssetRevisionJob::Run( CAssetServiceDocument& result )
         CAssetRevisionMaterializer next( layout, m_locationRoot, kinds, targets );
         if ( ASSETSTORE_STATUS_OK != next.Load( m_set.revisions, problem ) )
             return Fail( "IO_ERROR", problem, true, result );
-        const CORE::CString cooked = layout.GetCookedFolder( m_locationRoot, CORE::CString::Empty, CAssetTargetTable::DefaultTargetId );
-        if ( ASSETSTORE_STATUS_OK != CAssetTargetOverlay( next ).CheckBases( m_revisions, CAssetTargetTable::DefaultTargetId, cooked, code, problem ) )
-            return Fail( code.IsNULLOrEmpty() ? ProblemTargetBaseChanged : code, problem, true, result );
+        // every target that has an entry among the revisions, each against its own cooked area
+        CORE::CString::StringVector entryTargets;
+        for ( size_t r=0; r<m_revisions.size(); ++r )
+        {
+            for ( size_t e=0; e<m_revisions[ r ].entries.size(); ++e )
+            {
+                const CAssetRevisionEntry& entry = m_revisions[ r ].entries[ e ];
+                if ( entry.IsTargetEntry() && entryTargets.end() == std::find( entryTargets.begin(), entryTargets.end(), entry.targetId ) )
+                    entryTargets.push_back( entry.targetId );
+            }
+        }
+        if ( entryTargets.empty() )
+            entryTargets.push_back( CAssetTargetTable::DefaultTargetId );
+        for ( size_t t=0; t<entryTargets.size(); ++t )
+        {
+            const CORE::CString cooked = layout.GetCookedFolder( m_locationRoot, CORE::CString::Empty, entryTargets[ t ] );
+            if ( ASSETSTORE_STATUS_OK != CAssetTargetOverlay( next ).CheckBases( m_revisions, entryTargets[ t ], cooked, code, problem ) )
+                return Fail( code.IsNULLOrEmpty() ? ProblemTargetBaseChanged : code, problem, true, result );
+        }
     }
 
     Progress( "regenerating the adjusted assets" );

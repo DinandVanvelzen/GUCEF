@@ -52,6 +52,26 @@
 #define GUCEF_ASSETSTORE_CPRIMARYASSETSTORESETTINGS_H
 #endif /* GUCEF_ASSETSTORE_CPRIMARYASSETSTORESETTINGS_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETTARGETTABLE_H
+#include "gucefASSETSTORE_CAssetTargetTable.h"
+#define GUCEF_ASSETSTORE_CASSETTARGETTABLE_H
+#endif /* GUCEF_ASSETSTORE_CASSETTARGETTABLE_H ? */
+
+#ifndef GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H
+#include "gucefASSETSTORE_CAssetStoreGlobal.h"
+#define GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H
+#endif /* GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H ? */
+
+#ifndef ASSETCONVERTERLIB_CASSETPLUGINREGISTRY_H
+#include "AssetConverterLib_CAssetPluginRegistry.h"
+#define ASSETCONVERTERLIB_CASSETPLUGINREGISTRY_H
+#endif /* ASSETCONVERTERLIB_CASSETPLUGINREGISTRY_H ? */
+
+#ifndef ASSETCONVERTERLIB_CASSETCONVERTERGLOBAL_H
+#include "AssetConverterLib_CAssetConverterGlobal.h"
+#define ASSETCONVERTERLIB_CASSETCONVERTERGLOBAL_H
+#endif /* ASSETCONVERTERLIB_CASSETCONVERTERGLOBAL_H ? */
+
 #ifndef ASSETSTORECONVERTERHOOK_CCONVERTERLICENCEDECISION_H
 #include "AssetStoreConverterHook_CConverterLicenceDecision.h"
 #define ASSETSTORECONVERTERHOOK_CCONVERTERLICENCEDECISION_H
@@ -243,6 +263,26 @@ CPipelineOperationCall::ApplyRedoArguments( ASSETCONVERTER::CAssetPipelineOption
     options.rethumbnail = GetBoolArgument( "rethumbnail", options.rethumbnail );
     options.retryFailed = GetBoolArgument( "retryFailed", options.retryFailed );
     options.noCook = GetBoolArgument( "noCook", options.noCook );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CPipelineOperationCall::GetCookTargets( CORE::CString::StringVector& targets ) const
+{GUCEF_TRACE;
+
+    targets = request.cookTargets;
+    if ( !targets.empty() )
+        return;
+
+    // no target named: the enabled targets of the store that have a cooker loaded, so that an operation cooks what a conversion cooks
+    const ASSETSTORE::CAssetTargetTable::TTargetVector& rows = ASSETSTORE::CAssetStoreGlobal::Instance()->GetTargetTable().GetTargets();
+    for ( size_t r=0; r<rows.size(); ++r )
+    {
+        ASSETCONVERTER::TAssetCookerPtr cooker;
+        if ( rows[ r ].enabled && ASSETCONVERTER::CAssetConverterGlobal::Instance()->GetPluginRegistry().TryGetCooker( rows[ r ].targetId, cooker ) )
+            targets.push_back( rows[ r ].targetId );
+    }
 }
 
 /*-------------------------------------------------------------------------*/

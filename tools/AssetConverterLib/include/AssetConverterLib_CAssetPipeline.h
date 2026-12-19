@@ -90,10 +90,11 @@ namespace ASSETCONVERTER {
  *     the sidecar.
  *  4. The cookers of the run cook the converted assets whose validation has no errors (or all with force), once per
  *     cook profile, into <output> itself for one target and one profile, else into <output>/<profile> (with more than
- *     one profile) below <output>/<target> (with more than one target), GetCookVariantFolder(); the reference graph and
+ *     one profile) below <output>/<target> (with more than one target), GetCookVariantFolder(); a target with an entry in
+ *     "targetOutputs" of the manifest is written into the output folder of its entry, without a folder of the target; the reference graph and
  *     size report of each profile are written there (references.json, sizes.json). The cooked files name each other by
  *     paths relative to the root of the resource group that loads them: the output folder is "outputResourcePath" of
- *     the manifest below that root.
+ *     the manifest below that root (that of the entry of the target, with "targetOutputs").
  *  5. The cache entries, the activity log (<intermediate>/activity.json) and the report are written. The cache entry of
  *     an asset is first written as soon as its export finished (marked cook pending when cookers run), so a run that
  *     is cancelled or interrupted leaves what it finished for the next run, which then converts only the rest.

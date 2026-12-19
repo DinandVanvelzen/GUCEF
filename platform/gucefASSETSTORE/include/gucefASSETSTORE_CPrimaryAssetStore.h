@@ -627,8 +627,12 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CPrimaryAssetStore : public CIAssetStoreProvid
     void RepairInterruptedIndexes( void );
     /** Needs the lock of the pack indexes: registers the script names of the cooked files of the pack, the conflicts with other packs go into the outcome */
     void CheckCookedScriptNames( const CORE::CString& packId, CAssetPackIndexOutcome& outcome );
-    /** The VFS path of the script names document of the cooked files of a pack; empty when it has no cooked area */
-    CORE::CString GetCookedScriptNamesPath( const CAssetPackRecord& pack ) const;
+    /** Needs the lock of the pack indexes: the same for the cooked area of one target, whose names are compared with those of the other packs in that area */
+    void CheckCookedScriptNamesOfTarget( const CORE::CString& packId, const CORE::CString& targetId, CAssetPackIndexOutcome& outcome );
+    /** The VFS path of the script names document of the cooked files of a pack in the area of a target; empty when it has no such area */
+    CORE::CString GetCookedScriptNamesPath( const CAssetPackRecord& pack, const CORE::CString& targetId ) const;
+    /** Needs the lock of the pack indexes: the names of the cooked files per pack in the area of the target */
+    CCookedScriptNameIndex& GetScriptNames( const CORE::CString& targetId );
     TAssetStoreStatus RepairInterruptedPacks( void );
     TAssetStoreStatus RemovePackRows( const CORE::CString& packId );
     void SyncLocationAndSourceRows( void );
@@ -684,7 +688,8 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CPrimaryAssetStore : public CIAssetStoreProvid
     bool m_scratchWarned;
     mutable MT::CMutex m_lock;
     MT::CMutex m_indexLock;
-    CCookedScriptNameIndex m_scriptNames;       /**< under m_indexLock */
+    CCookedScriptNameIndex m_scriptNames;       /**< the names of the area of the default target, under m_indexLock */
+    GUCEF::map< CORE::CString, CCookedScriptNameIndex > m_targetScriptNames;    /**< the names of the areas of the other targets, by target id, under m_indexLock */
     mutable MT::CMutex m_folderLock;
     GUCEF::map< CORE::CString, UInt32 > m_revisionJournalHolds;      /**< under m_lock */
     GUCEF::map< CORE::CString, CORE::CString > m_reservedFolders;     /**< pack id to "location id\nfolder in lower case" */

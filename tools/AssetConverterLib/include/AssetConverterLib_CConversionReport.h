@@ -163,8 +163,16 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CConversionReport
      */
     void SetCurrentAssetSkipped( void );
 
-    /** A file written for the current asset: VFS paths; 'profile' is empty for a file of the intermediate */
-    void AddOutputFile( const CORE::CString& path, const CORE::CString::StringVector& references, const CORE::CString& profile = CORE::CString::Empty );
+    /**
+     *  A file written for the current asset: VFS paths; 'profile' is empty for a file of the intermediate. A cooked file
+     *  belongs to 'target', which is the cook target set with SetCookTarget() when it is empty.
+     */
+    void AddOutputFile( const CORE::CString& path, const CORE::CString::StringVector& references, const CORE::CString& profile = CORE::CString::Empty,
+                        const CORE::CString& target = CORE::CString::Empty );
+
+    /** The cook target whose cooker is running: the cooked files it reports belong to it. Empty when no cooker runs */
+    void SetCookTarget( const CORE::CString& target );
+    const CORE::CString& GetCookTarget( void ) const;
 
     /** Takes the entries of the other report: an entry of an asset that is here already is replaced */
     void Merge( const CConversionReport& other );
@@ -211,6 +219,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CConversionReport
     bool m_nothingMatched;
     TEntryVector m_entries;
     Int32 m_current;
+    CORE::CString m_cookTarget;
 };
 
 /*-------------------------------------------------------------------------//

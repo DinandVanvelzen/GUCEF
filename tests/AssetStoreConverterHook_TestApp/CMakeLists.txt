@@ -21,6 +21,7 @@ if (LINUX32)
     include/TestHookPackIndex.h
     include/TestHookRevisions.h
     include/TestHookSupport.h
+    include/TestHookTargets.h
     include/TestPipelineCooker.h
     include/TestPipelineOperations.h
     include/TestPipelineSlowValidator.h
@@ -38,6 +39,7 @@ if (LINUX32)
     src/TestHookPackIndex.cpp
     src/TestHookRevisions.cpp
     src/TestHookSupport.cpp
+    src/TestHookTargets.cpp
     src/TestPipelineCooker.cpp
     src/TestPipelineOperations.cpp
     src/TestPipelineSlowValidator.cpp
@@ -55,6 +57,7 @@ elseif (LINUX64)
     include/TestHookPackIndex.h
     include/TestHookRevisions.h
     include/TestHookSupport.h
+    include/TestHookTargets.h
     include/TestPipelineCooker.h
     include/TestPipelineOperations.h
     include/TestPipelineSlowValidator.h
@@ -72,6 +75,7 @@ elseif (LINUX64)
     src/TestHookPackIndex.cpp
     src/TestHookRevisions.cpp
     src/TestHookSupport.cpp
+    src/TestHookTargets.cpp
     src/TestPipelineCooker.cpp
     src/TestPipelineOperations.cpp
     src/TestPipelineSlowValidator.cpp
@@ -89,6 +93,7 @@ elseif (WIN32)
     include/TestHookPackIndex.h
     include/TestHookRevisions.h
     include/TestHookSupport.h
+    include/TestHookTargets.h
     include/TestPipelineCooker.h
     include/TestPipelineOperations.h
     include/TestPipelineSlowValidator.h
@@ -106,6 +111,7 @@ elseif (WIN32)
     src/TestHookPackIndex.cpp
     src/TestHookRevisions.cpp
     src/TestHookSupport.cpp
+    src/TestHookTargets.cpp
     src/TestPipelineCooker.cpp
     src/TestPipelineOperations.cpp
     src/TestPipelineSlowValidator.cpp
@@ -123,6 +129,7 @@ elseif (WIN64)
     include/TestHookPackIndex.h
     include/TestHookRevisions.h
     include/TestHookSupport.h
+    include/TestHookTargets.h
     include/TestPipelineCooker.h
     include/TestPipelineOperations.h
     include/TestPipelineSlowValidator.h
@@ -140,6 +147,7 @@ elseif (WIN64)
     src/TestHookPackIndex.cpp
     src/TestHookRevisions.cpp
     src/TestHookSupport.cpp
+    src/TestHookTargets.cpp
     src/TestPipelineCooker.cpp
     src/TestPipelineOperations.cpp
     src/TestPipelineSlowValidator.cpp

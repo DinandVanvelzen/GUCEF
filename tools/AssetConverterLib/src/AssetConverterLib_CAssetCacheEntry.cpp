@@ -70,6 +70,7 @@ CAssetCacheEntry::CAssetCacheEntry( void )
     , sourceHash()
     , settingsHash()
     , plugins()
+    , cookedBy()
     , dependencies()
     , files()
     , cookPending( false )
@@ -204,6 +205,16 @@ CAssetCacheEntry::Serialize( CORE::CDataNode& node ) const
         files[ i ].Serialize( *fileList->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
     if ( cookPending )
         node.SetAttribute( "cookPending", true );
+    if ( !cookedBy.empty() )
+    {
+        CORE::CDataNode* cookedByNode = node.AddChild( "cookedBy", GUCEF_DATATYPE_OBJECT );
+        TPluginVersionMap::const_iterator c = cookedBy.begin();
+        while ( c != cookedBy.end() )
+        {
+            cookedByNode->SetAttribute( (*c).first, (*c).second );
+            ++c;
+        }
+    }
     return true;
 }
 
@@ -251,6 +262,16 @@ CAssetCacheEntry::Deserialize( const CORE::CDataNode& node )
             if ( file.Deserialize( *(*i) ) )
                 entry.files.push_back( file );
             ++i;
+        }
+    }
+    const CORE::CDataNode* cookedByNode = node.FindChild( "cookedBy" );
+    if ( GUCEF_NULL != cookedByNode )
+    {
+        CORE::CDataNode::TAttributeMap::const_iterator a = cookedByNode->AttributeBegin();
+        while ( a != cookedByNode->AttributeEnd() )
+        {
+            entry.cookedBy[ (*a).first ] = (*a).second.AsUInt32( 0 );
+            ++a;
         }
     }
     entry.cookPending = node.GetAttributeValueOrChildValueByName( "cookPending" ).AsBool( false, true );

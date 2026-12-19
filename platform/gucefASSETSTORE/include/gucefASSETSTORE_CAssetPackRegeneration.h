@@ -50,6 +50,11 @@
 #define GUCEF_ASSETSTORE_CIASSETCONVERSIONOBSERVER_H
 #endif /* GUCEF_ASSETSTORE_CIASSETCONVERSIONOBSERVER_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETCONVERSIONTARGETENTRY_H
+#include "gucefASSETSTORE_CAssetConversionTargetEntry.h"
+#define GUCEF_ASSETSTORE_CASSETCONVERSIONTARGETENTRY_H
+#endif /* GUCEF_ASSETSTORE_CASSETCONVERSIONTARGETENTRY_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETREVISIONMATERIALIZER_H
 #include "gucefASSETSTORE_CAssetRevisionMaterializer.h"
 #define GUCEF_ASSETSTORE_CASSETREVISIONMATERIALIZER_H
@@ -162,6 +167,9 @@ class GUCEF_ASSETSTORE_PRIVATE_CPP CAssetPackRegeneration : public CAssetPackCon
 
     protected:
 
+    /** The ids of the targets this run cooks: the enabled targets of the layout of the pack that the requested cook targets name, all of them when none is named or none matches a target but the default target */
+    void GetTargetsOfRun( const CPackStorageLayout& layout, CORE::CString::StringVector& targetIds ) const;
+
     virtual TAssetStoreStatus OnPrepare( const CAssetPackRecord& pack, const TAssetRecordVector& assets, const CORE::CString& locationRoot,
                                          CAssetConversionRequest& request, CORE::CString& message ) GUCEF_VIRTUAL_OVERRIDE;
     virtual TAssetStoreStatus OnConverted( const CAssetConversionRequest& request, TAssetStoreStatus& hookStatus, CAssetConversionOutcome& hookOutcome,
@@ -201,6 +209,7 @@ class GUCEF_ASSETSTORE_PRIVATE_CPP CAssetPackRegeneration : public CAssetPackCon
     CORE::CString::StringSet m_needsReview;
     CORE::CString::StringSet m_reviewed;
     CORE::CString m_stagedCooked;
+    TAssetConversionTargetEntryVector m_stagedTargets;  /**< the cooked area of each target of the run in the staging folder; the first is the one that holds the cook report */
     CORE::CString m_stagingRoot;
     CORE::CString::StringVector m_areas;
     CORE::CString m_currentReport;

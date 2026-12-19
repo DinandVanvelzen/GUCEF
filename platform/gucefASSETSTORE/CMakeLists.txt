@@ -36,6 +36,7 @@ set( HEADER_FILES
   include/gucefASSETSTORE_CAssetConversionRecord.h
   include/gucefASSETSTORE_CAssetConversionReportSummary.h
   include/gucefASSETSTORE_CAssetConversionRequest.h
+  include/gucefASSETSTORE_CAssetConversionTargetEntry.h
   include/gucefASSETSTORE_CAssetDigest.h
   include/gucefASSETSTORE_CAssetDiskPackNormalizer.h
   include/gucefASSETSTORE_CAssetDownloadRequest.h
@@ -310,6 +311,7 @@ set( SOURCE_FILES
   src/gucefASSETSTORE_CAssetConversionRecord.cpp
   src/gucefASSETSTORE_CAssetConversionReportSummary.cpp
   src/gucefASSETSTORE_CAssetConversionRequest.cpp
+  src/gucefASSETSTORE_CAssetConversionTargetEntry.cpp
   src/gucefASSETSTORE_CAssetDigest.cpp
   src/gucefASSETSTORE_CAssetDiskPackNormalizer.cpp
   src/gucefASSETSTORE_CAssetDownloadRequest.cpp

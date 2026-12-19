@@ -163,6 +163,19 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CPackStorageLayout
     /** The areas of the enabled targets */
     static void GetTargetAreas( CORE::CString::StringVector& areas );
 
+    /** Whether the name is the id or the area of an enabled target, not case sensitive */
+    static bool IsEnabledTarget( const CORE::CString& name );
+
+    /** The ids of the enabled targets, the default target first */
+    static void GetEnabledTargetIds( CORE::CString::StringVector& targetIds );
+
+    /**
+     *  The ids of the enabled targets that have a cooked area in this layout, the default target first. Version 2: every
+     *  enabled target. Version 1 has an area for the default target only: the other enabled targets are added to 'skipped'
+     *  (when given), for the caller to log
+     */
+    void GetCookedTargetIds( CORE::CString::StringVector& targetIds, CORE::CString::StringVector* skipped = GUCEF_NULL ) const;
+
     /** The root path to store in the pack record for a folder of version 2 */
     static CORE::CString MakeRootPath( const CORE::CString& packFolder );
 

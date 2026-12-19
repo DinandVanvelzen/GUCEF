@@ -279,11 +279,11 @@ PerformCookerPipelineTests( void )
         // a cached asset keeps its relations in the graph: the same file as the run that cooked it
         ASSERT_TRUE( referencesText == ReadVfsText( profile + "/references.json" ) );
 
-        // another version of the cooker: the cache entry is no longer current
+        // another version of the cooker: the intermediate stands and the asset is cooked again
         versioned->SetVersion( real->GetVersion() + 1 );
         CConversionReport third;
         ASSERT_TRUE( pipeline.RunPack( manifest, options, third ) );
-        ASSERT_TRUE( 0 == third.GetAssetCount( ASSETSTATUS_CACHED ) );
+        ASSERT_TRUE( 1 == third.GetAssetCount( ASSETSTATUS_CACHED ) );
         ASSERT_TRUE( 2 == versioned->GetCalls() );
         const CImportActivityLog::SRun& run = pipeline.GetLastRun();
         ASSERT_TRUE( 1 == run.entries.size() && ACTIVITYREASON_VERSION_CHANGED == run.entries[ 0 ].reason );

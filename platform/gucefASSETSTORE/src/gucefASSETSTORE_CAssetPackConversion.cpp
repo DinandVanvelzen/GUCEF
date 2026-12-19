@@ -671,6 +671,11 @@ CAssetPackConversion::Convert( const CORE::CString& packId, CAssetConversionOutc
         request.cookedVfsFolder = layout.GetCookedFolder( locationRoot, profile );
         request.cookedPathPrefix = layout.GetCookedPrefix( profile );
         request.cookedResourcePath = layout.GetPackFolder();
+        CORE::CString::StringVector targetIds;
+        layout.GetCookedTargetIds( targetIds );
+        for ( size_t t=0; t<targetIds.size(); ++t )
+            request.targetEntries.push_back( CAssetConversionTargetEntry( targetIds[ t ], layout.GetCookedFolder( locationRoot, profile, targetIds[ t ] ),
+                                                                         layout.GetCookedPrefix( profile, targetIds[ t ] ), layout.GetPackFolder() ) );
     }
     CStoredPackObserver observer( m_store, outcome.jobId, packId, m_cancel );
     request.observer = GUCEF_NULL != m_observer ? m_observer : &observer;

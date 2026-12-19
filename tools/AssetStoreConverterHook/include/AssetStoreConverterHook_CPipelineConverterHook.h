@@ -82,8 +82,9 @@ namespace ASSETSTORECONVERTER {
  *     and applies the rules of the converter to it (CLicenceRecord::AllowsConversion()). A pack without a licence
  *     record, or with ueOnly, referenceOnly or restrictedOrNonStandard without reviewed, is REFUSED with the reason.
  *  2. Builds the manifest of the pack: the original files of the request as the source, the importer "auto" (or the one
- *     of the settings), the exporter, the cook profile of the settings as the one profile and the cook target when there
- *     is one. The work folder is request.convertedVfsFolder: in the layout with three areas the intermediate folder of the
+ *     of the settings), the exporter, the cook profile of the settings as the one profile and the cook targets that are listed
+ *     and have a cooker (CConverterHookSettings::cookTargets); the cooked area of each target of the request is the output of
+ *     that target in the manifest (CAssetPackManifest::targetOutputs). The work folder is request.convertedVfsFolder: in the layout with three areas the intermediate folder of the
  *     pack, holding "licence/" (the record, which is also what the report names), the engine-neutral files, the cache and
  *     the sidecars, "report.json" and "report.txt" and "pack.assetpack.json" (the manifest, so the run can be repeated by
  *     hand), and the cooked files in request.cookedVfsFolder (the cooked area of the pack: the files at the path of their
@@ -120,6 +121,18 @@ class ASSETSTORECONVERTERHOOK_PUBLIC_CPP CPipelineConverterHook : public ASSETST
 
     void SetSettings( const CConverterHookSettings& settings );
     CConverterHookSettings GetSettings( void ) const;
+
+    /**
+     *  The targets a run of the settings cooks, in the order of the cook: the listed targets that have a cooker loaded in the
+     *  process. When none of them has one the listed targets all stay, so that the run fails for the missing cooker.
+     */
+    static void GetCookTargetsOfRun( const CConverterHookSettings& settings, CORE::CString::StringVector& targets );
+
+    /**
+     *  Checks that every listed target has its cooker loaded; 'missing' gets the targets without one, each is logged as a
+     *  configuration error. Called by SetSettings(), also callable once the cookers are loaded. False when a target is missing.
+     */
+    bool CheckCookTargets( CORE::CString::StringVector& missing ) const;
 
     /**
      *  Builds the manifest the pipeline gets for the request: exposed so that the manifest of a pack can be checked
@@ -160,6 +173,9 @@ class ASSETSTORECONVERTERHOOK_PUBLIC_CPP CPipelineConverterHook : public ASSETST
                                                           ASSETSTORE::CAssetPackIndexOutcome& outcome       ) GUCEF_VIRTUAL_OVERRIDE;
 
     private:
+
+    /** The path by which the cooked files of the pack in the area of the entry's target name each other */
+    static CORE::CString GetCookedResourcePath( const ASSETSTORE::CAssetConversionRequest& request, const ASSETSTORE::CAssetConversionTargetEntry& entry );
 
     CPipelineConverterHook( const CPipelineConverterHook& src );              /**< not implemented */
     CPipelineConverterHook& operator=( const CPipelineConverterHook& src );   /**< not implemented */

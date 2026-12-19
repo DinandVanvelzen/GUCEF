@@ -112,6 +112,7 @@ CConversionReport::CConversionReport( void )
     , m_nothingMatched( false )
     , m_entries()
     , m_current( -1 )
+    , m_cookTarget()
 {GUCEF_TRACE;
 
 }
@@ -305,7 +306,8 @@ void CConversionReport::AddError( const CORE::CString& source, const CORE::CStri
 /*-------------------------------------------------------------------------*/
 
 void
-CConversionReport::AddOutputFile( const CORE::CString& path, const CORE::CString::StringVector& references, const CORE::CString& profile )
+CConversionReport::AddOutputFile( const CORE::CString& path, const CORE::CString::StringVector& references, const CORE::CString& profile,
+                                  const CORE::CString& target )
 {GUCEF_TRACE;
 
     CConversionReportEntry* entry = GetCurrentEntry();
@@ -318,8 +320,28 @@ CConversionReport::AddOutputFile( const CORE::CString& path, const CORE::CString
     CConversionReportFile file;
     file.path = path;
     file.profile = profile;
+    if ( !profile.IsNULLOrEmpty() )
+        file.target = target.IsNULLOrEmpty() ? m_cookTarget : target;
     file.references = references;
     entry->AddFile( file );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CConversionReport::SetCookTarget( const CORE::CString& target )
+{GUCEF_TRACE;
+
+    m_cookTarget = target;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CORE::CString&
+CConversionReport::GetCookTarget( void ) const
+{GUCEF_TRACE;
+
+    return m_cookTarget;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -572,6 +594,7 @@ CConversionReport::Clear( void )
     m_nothingMatched = false;
     m_entries.clear();
     m_current = -1;
+    m_cookTarget.Clear();
 }
 
 /*-------------------------------------------------------------------------//

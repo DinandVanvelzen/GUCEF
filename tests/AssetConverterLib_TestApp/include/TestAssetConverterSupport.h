@@ -131,13 +131,20 @@ class CStubCooker : public GUCEF::ASSETCONVERTER::CIAssetCooker
     GUCEF::UInt32 maxBones;
     GUCEF::UInt32 cookCalls;
     GUCEF::CORE::CString::StringVector cookedAssets;
+    GUCEF::CORE::CString lastOutDir;            /**< the output folder of the last Cook() call */
+    GUCEF::CORE::CString lastResourcePath;      /**< the resource path of the settings of the last Cook() call */
 
-    CStubCooker( void );
+    /** The cooker of the target 'targetName' */
+    explicit CStubCooker( const GUCEF::CORE::CString& targetName = "stubcook" );
 
     virtual GUCEF::CORE::CString GetTargetName( void ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual GUCEF::UInt32 GetVersion( void ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual GUCEF::UInt32 GetMaxBonesPerSubMesh( void ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual bool Cook( const GUCEF::CORE::CString& intermediateDir, const GUCEF::CORE::CString& outDir, const GUCEF::ASSETCONVERTER::CCookSettings& settings, GUCEF::ASSETCONVERTER::CConversionReport& report ) GUCEF_VIRTUAL_OVERRIDE;
+
+    private:
+
+    GUCEF::CORE::CString m_targetName;
 };
 
 /** A post-processor of the tests that appends its name to the extra "order" of the scene: the order of a stack */

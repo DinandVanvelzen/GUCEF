@@ -1364,6 +1364,20 @@ CAssetIngestPipeline::Convert( CAssetIngestJob& job, CORE::CString& message )
     request.cookedVfsFolder = JoinVfs( job.stagingFolder, CPackStorageLayout::GetDefaultTargetArea() );
     request.cookedPathPrefix = CPackStorageLayout::GetDefaultTargetArea();
     request.cookedResourcePath = CPackStorageLayout( ChoosePackLayout( job ) ).GetPackFolder();
+    {
+        // one staged cooked area per enabled target
+        const CPackStorageLayout packLayout( ChoosePackLayout( job ) );
+        CORE::CString::StringVector targetIds;
+        CORE::CString::StringVector skippedTargets;
+        packLayout.GetCookedTargetIds( targetIds, &skippedTargets );
+        for ( size_t t=0; t<targetIds.size(); ++t )
+        {
+            const CORE::CString area = CPackStorageLayout::GetTargetArea( targetIds[ t ] );
+            request.targetEntries.push_back( CAssetConversionTargetEntry( targetIds[ t ], JoinVfs( job.stagingFolder, area ), area, packLayout.GetPackFolder() ) );
+        }
+        if ( !skippedTargets.empty() )
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "AssetIngestPipeline: Ingest " << job.ingestId << ": the pack is placed in the earlier storage layout, it has no cooked area for " << CORE::ToString( (UInt32) skippedTargets.size() ) << " other enabled target(s)" );
+    }
     CIngestConversionObserver observer( m_store, job.ingestId, job.pack.packId, m_cancel );
     request.observer = &observer;
     request.reconvert = false;
@@ -1477,9 +1491,14 @@ CAssetIngestPipeline::Place( CAssetIngestJob& job, CORE::CString& message )
     const CORE::CString intermediateStaging = JoinVfs( job.stagingFolder, CPackStorageLayout::IntermediateArea );
     if ( vfs.DirExists( intermediateStaging ) && !vfs.MoveDir( intermediateStaging, layout.GetIntermediateFolder( locationRoot, CORE::CString::Empty ) ) )
         job.problems.push_back( "the intermediate files could not be placed" );
-    const CORE::CString cookedStaging = JoinVfs( job.stagingFolder, CPackStorageLayout::GetDefaultTargetArea() );
-    if ( vfs.DirExists( cookedStaging ) && !vfs.MoveDir( cookedStaging, layout.GetCookedFolder( locationRoot, CORE::CString::Empty ) ) )
-        job.problems.push_back( "the cooked files could not be placed" );
+    CORE::CString::StringVector cookedTargetIds;
+    layout.GetCookedTargetIds( cookedTargetIds );
+    for ( size_t t=0; t<cookedTargetIds.size(); ++t )
+    {
+        const CORE::CString cookedStaging = JoinVfs( job.stagingFolder, CPackStorageLayout::GetTargetArea( cookedTargetIds[ t ] ) );
+        if ( vfs.DirExists( cookedStaging ) && !vfs.MoveDir( cookedStaging, layout.GetCookedFolder( locationRoot, CORE::CString::Empty, cookedTargetIds[ t ] ) ) )
+            job.problems.push_back( "the cooked files of the target " + cookedTargetIds[ t ] + " could not be placed" );
+    }
 
     job.contentRoot = originalFolder;
     job.pack.rootPath = layout.GetStoredRootPath();

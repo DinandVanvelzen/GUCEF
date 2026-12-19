@@ -58,6 +58,11 @@
 #define TESTHOOKREVISIONS_H
 #endif /* TESTHOOKREVISIONS_H ? */
 
+#ifndef TESTHOOKTARGETS_H
+#include "TestHookTargets.h"
+#define TESTHOOKTARGETS_H
+#endif /* TESTHOOKTARGETS_H ? */
+
 #ifndef TESTHOOKSUPPORT_H
 #include "TestHookSupport.h"
 #define TESTHOOKSUPPORT_H
@@ -129,6 +134,7 @@ GUCEF_OSMAIN_BEGIN
             PerformHookArchiveMemberTests();
             PerformHookRegenerationCacheTests();
             PerformHookRevisionTests();
+            PerformHookCookTargetTests();
         }
 
         CORE::CLogStreamScope::FlushLogs();

@@ -151,6 +151,9 @@ class ASSETSTORECONVERTERHOOK_PUBLIC_CPP CPipelineOperationCall
     /** The redo and index arguments of the request (indexOnly, noIndex, analyse, reindex, reanalyse, rethumbnail, retryFailed) on the options of a run; the flags that are not there keep their value */
     void ApplyRedoArguments( ASSETCONVERTER::CAssetPipelineOptions& options ) const;
 
+    /** The cook targets of a run: those of the request; with none named, the enabled targets of the store that have a cooker loaded */
+    void GetCookTargets( CORE::CString::StringVector& targets ) const;
+
     /** An argument that is a list of texts */
     void GetListArgument( const CORE::CString& name, CORE::CString::StringVector& values ) const;
 

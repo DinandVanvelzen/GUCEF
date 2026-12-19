@@ -30,6 +30,11 @@
 #define GUCEF_ASSETSTORE_CASSETPACKRECORD_H
 #endif /* GUCEF_ASSETSTORE_CASSETPACKRECORD_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETCONVERSIONTARGETENTRY_H
+#include "gucefASSETSTORE_CAssetConversionTargetEntry.h"
+#define GUCEF_ASSETSTORE_CASSETCONVERSIONTARGETENTRY_H
+#endif /* GUCEF_ASSETSTORE_CASSETCONVERSIONTARGETENTRY_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CIASSETCONVERSIONOBSERVER_H
 #include "gucefASSETSTORE_CIAssetConversionObserver.h"
 #define GUCEF_ASSETSTORE_CIASSETCONVERSIONOBSERVER_H
@@ -60,6 +65,11 @@ namespace ASSETSTORE {
  *  staged. The hook writes the intermediate files, the report, the licence record and the manifest below 'convertedVfsFolder'
  *  and the cooked files below 'cookedVfsFolder' (below 'convertedVfsFolder' when that is empty), and sets the converted
  *  path of an asset as the prefix of the folder of its main file followed by the path below that folder.
+ *
+ *  'cookedVfsFolder', 'cookedPathPrefix' and 'cookedResourcePath' are the cooked area of the default target. 'targetEntries'
+ *  has one entry per enabled target that has an area in the layout of the pack, the default target's among them, each with
+ *  the folder, the logical path and the resource path of its own area; GetTargetEntries() answers the entries also for a
+ *  request that only sets the three fields.
  */
 class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetConversionRequest
 {
@@ -73,6 +83,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetConversionRequest
     CORE::CString cookedVfsFolder;                  /**< VFS folder for the cooked files when it is not convertedVfsFolder (layout 2: "<location>/gucef-ogre3d/<pack folder>"); empty: the cooked files go below convertedVfsFolder */
     CORE::CString cookedPathPrefix;                 /**< the logical path of cookedVfsFolder: "gucef-ogre3d" */
     CORE::CString cookedResourcePath;               /**< the path of the cooked files of the pack below the cooked area of the location ("<pack folder>"), by which they name each other; cookedVfsFolder can be a staging folder that is put there later. Empty: they name each other relative to cookedVfsFolder */
+    TAssetConversionTargetEntryVector targetEntries;/**< the cooked area of every target that is cooked, the default target's included; empty: the default target with the three fields above */
     CIAssetConversionObserver* observer;            /**< cancel and progress, not owned, may be GUCEF_NULL */
     bool reconvert;                                 /**< convert again, also what the cache of the converter says is unchanged */
     CORE::CString::StringVector assetGlobs;         /**< only the assets whose path below sourceVfsPath matches one of these (exact paths or globs); empty: all. The cache, references and sizes of the other assets stay as they are */
@@ -87,6 +98,12 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetConversionRequest
 
     CAssetConversionRequest( void );
     ~CAssetConversionRequest();
+
+    /** The entries of 'targetEntries'; when it is empty and cookedVfsFolder is set, the one entry of the default target made from the three fields above */
+    void GetTargetEntries( TAssetConversionTargetEntryVector& entries ) const;
+
+    /** The entry of the target in 'targetEntries' (the default target: also made from the three fields above); false when there is none */
+    bool FindTargetEntry( const CORE::CString& targetId, CAssetConversionTargetEntry& entry ) const;
 
     /** The path of the asset below sourceVfsPath; empty when the asset is not below it (a file of an archive, for example) */
     CORE::CString GetSourceRelativePath( const CAssetRecord& asset ) const;

@@ -27,6 +27,11 @@
 #define GUCEF_CORE_CGLOBPATTERN_H
 #endif /* GUCEF_CORE_CGLOBPATTERN_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETTARGETTABLE_H
+#include "gucefASSETSTORE_CAssetTargetTable.h"
+#define GUCEF_ASSETSTORE_CASSETTARGETTABLE_H
+#endif /* GUCEF_ASSETSTORE_CASSETTARGETTABLE_H ? */
+
 #include "gucefASSETSTORE_CAssetConversionRequest.h"
 
 /*-------------------------------------------------------------------------//
@@ -53,6 +58,7 @@ CAssetConversionRequest::CAssetConversionRequest( void )
     , cookedVfsFolder()
     , cookedPathPrefix()
     , cookedResourcePath()
+    , targetEntries()
     , observer( GUCEF_NULL )
     , reconvert( false )
     , assetGlobs()
@@ -73,6 +79,36 @@ CAssetConversionRequest::CAssetConversionRequest( void )
 CAssetConversionRequest::~CAssetConversionRequest()
 {GUCEF_TRACE;
 
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetConversionRequest::GetTargetEntries( TAssetConversionTargetEntryVector& entries ) const
+{GUCEF_TRACE;
+
+    entries = targetEntries;
+    if ( entries.empty() && !cookedVfsFolder.IsNULLOrEmpty() )
+        entries.push_back( CAssetConversionTargetEntry( CAssetTargetTable::DefaultTargetId, cookedVfsFolder, cookedPathPrefix, cookedResourcePath ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetConversionRequest::FindTargetEntry( const CORE::CString& targetId, CAssetConversionTargetEntry& entry ) const
+{GUCEF_TRACE;
+
+    TAssetConversionTargetEntryVector entries;
+    GetTargetEntries( entries );
+    for ( size_t e=0; e<entries.size(); ++e )
+    {
+        if ( entries[ e ].targetId == targetId )
+        {
+            entry = entries[ e ];
+            return true;
+        }
+    }
+    return false;
 }
 
 /*-------------------------------------------------------------------------*/

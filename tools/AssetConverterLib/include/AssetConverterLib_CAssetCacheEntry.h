@@ -61,10 +61,14 @@ namespace ASSETCONVERTER {
  *
  *  - the SHA-256 of the source bytes;
  *  - the SHA-256 of the effective settings and of the processing settings of the run (the post-processor stacks, the
- *    validators, the exporter, the cook targets and profiles, the bone limit of the cookers), as canonical JSON;
+ *    validators, the exporter, the cook profiles, the bone limit of the cookers), as canonical JSON;
  *  - the name and version of every plugin of the stack of the asset ("importer:<name>", "postProcessor:<name>",
- *    "validator:<name>", "exporter:<name>", "cooker:<target>", and "converter:AssetConverterLib");
+ *    "validator:<name>", "exporter:<name>", and "converter:AssetConverterLib");
  *  - the SHA-256 of every dependency (the files the import read besides the source) by VFS path.
+ *
+ *  The cook targets and the versions of their cookers are no part of the key: the intermediate does not depend on them.
+ *  'cookedBy' names the version of the cooker that made the cooked files of each target; the pipeline cooks an asset again
+ *  for the targets that are missing from it or at another version, and imports nothing for that.
  *
  *  It also lists the files the run wrote (intermediate and cooked, with their references). When the key of a new run
  *  differs, CompareWith() names the first part that differs, which goes to the activity log.
@@ -91,6 +95,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetCacheEntry
     CORE::CString sourceHash;
     CORE::CString settingsHash;
     TPluginVersionMap plugins;
+    TPluginVersionMap cookedBy;         /**< cook target and the version of its cooker that made the cooked files of the entry; no part of the key */
     THashMap dependencies;
     TFileVector files;
     bool cookPending;

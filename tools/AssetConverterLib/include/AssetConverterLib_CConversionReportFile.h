@@ -52,7 +52,8 @@ namespace ASSETCONVERTER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  A file written for an asset: its VFS path, the cook profile it was cooked for (empty for the intermediate) and the
+ *  A file written for an asset: its VFS path, the cook profile and the cook target it was cooked for (both empty for the
+ *  intermediate; the target is empty too for a file recorded before targets were named) and the
  *  VFS paths of the files it references (a scene its meshes, a mesh its materials and skeleton, a material its
  *  textures). The reference graph and the size report of a profile are made of these.
  */
@@ -62,6 +63,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CConversionReportFile
 
     CORE::CString path;
     CORE::CString profile;
+    CORE::CString target;
     CORE::CString::StringVector references;
 
     CConversionReportFile( void );

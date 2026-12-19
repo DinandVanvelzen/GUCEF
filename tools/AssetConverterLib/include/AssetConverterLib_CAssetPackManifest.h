@@ -45,6 +45,11 @@
 #define ASSETCONVERTERLIB_CCOOKPROFILE_H
 #endif /* ASSETCONVERTERLIB_CCOOKPROFILE_H ? */
 
+#ifndef ASSETCONVERTERLIB_CASSETPACKTARGETOUTPUT_H
+#include "AssetConverterLib_CAssetPackTargetOutput.h"
+#define ASSETCONVERTERLIB_CASSETPACKTARGETOUTPUT_H
+#endif /* ASSETCONVERTERLIB_CASSETPACKTARGETOUTPUT_H ? */
+
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -82,7 +87,11 @@ namespace ASSETCONVERTER {
  *    member the built-in MissingTextures, TextureSize and BoneLimit run with their defaults);
  *  - "exporter" (default "gltf"), "intermediate" (default "intermediate"), "output" (default "out"),
  *    "cookTargets" [ names ], "cookProfiles" [ profiles ] (default one "desktop" profile), "outputResourcePath" (the path of
- *    the output folder below the root of the resource group that loads the cooked files; default empty: the output folder).
+ *    the output folder below the root of the resource group that loads the cooked files; default empty: the output folder),
+ *    "targetOutputs" [ { "target", "output", "outputResourcePath" } ]: the output folder and resource path of a cook target of
+ *    its own; the cooked files of such a target are written into its folder without a folder of the target below it, and its
+ *    resource path replaces "outputResourcePath" for it; a target without an entry is written to <output>/<target> when a
+ *    run has more than one target.
  *
  *  Paths in a manifest are VFS paths; a path that does not start with '/' is relative to the folder of the manifest.
  */
@@ -119,6 +128,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetPackManifest
     CORE::CString outputResourcePath;   /**< the path of the output folder below the root of the resource group that loads the cooked files ("site/My Pack" for a pack of a store whose cooked area is that root); empty: the output folder is the root */
     CORE::CString::StringVector cookTargets;
     TProfileVector cookProfiles;
+    TAssetPackTargetOutputVector targetOutputs;     /**< the output of the targets that have one of their own; not part of the processing settings: where the files go does not change what they are */
 
     /** The folder of the manifest, against which relative paths resolve (set by Load()) */
     CORE::CString manifestFolder;
@@ -138,6 +148,15 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetPackManifest
     CORE::CString GetIntermediatePath( void ) const;
     CORE::CString GetOutputPath( void ) const;
     CORE::CString GetOverridesPath( void ) const;
+
+    /** The output entry of the cook target; GUCEF_NULL when the target has none */
+    const CAssetPackTargetOutput* FindTargetOutput( const CORE::CString& target ) const;
+
+    /** The folder the cooked files of the cook target go to: its own output folder, else 'defaultOutputDir' (the output folder of the run) */
+    CORE::CString GetTargetOutputPath( const CORE::CString& target, const CORE::CString& defaultOutputDir ) const;
+
+    /** The resource path of the output folder of the cook target: that of its own entry, else "outputResourcePath" */
+    CORE::CString GetTargetOutputResourcePath( const CORE::CString& target ) const;
 
     /** <licenceFolder>/<licenceRecord>.licence.json; empty without a record */
     CORE::CString GetLicenceRecordPath( void ) const;

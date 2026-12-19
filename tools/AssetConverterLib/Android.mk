@@ -77,6 +77,7 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CAssetPackManifest.cpp \
   src/AssetConverterLib_CAssetPackPlan.cpp \
   src/AssetConverterLib_CAssetPackProfile.cpp \
+  src/AssetConverterLib_CAssetPackTargetOutput.cpp \
   src/AssetConverterLib_CAssetParameterCollection.cpp \
   src/AssetConverterLib_CAssetParticleCurve.cpp \
   src/AssetConverterLib_CAssetParticleGradient.cpp \

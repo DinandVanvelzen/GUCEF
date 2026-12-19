@@ -227,6 +227,56 @@ CPackStorageLayout::GetTargetAreas( CORE::CString::StringVector& areas )
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CPackStorageLayout::IsEnabledTarget( const CORE::CString& name )
+{GUCEF_TRACE;
+
+    const CORE::CString lower = name.Lowercase();
+    const CAssetTargetTable::TTargetVector& targets = CAssetStoreGlobal::Instance()->GetTargetTable().GetTargets();
+    for ( size_t t=0; t<targets.size(); ++t )
+        if ( targets[ t ].enabled && ( targets[ t ].targetId.Lowercase() == lower || targets[ t ].area.Lowercase() == lower ) )
+            return true;
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CPackStorageLayout::GetEnabledTargetIds( CORE::CString::StringVector& targetIds )
+{GUCEF_TRACE;
+
+    targetIds.clear();
+    const CAssetTargetTable::TTargetVector& targets = CAssetStoreGlobal::Instance()->GetTargetTable().GetTargets();
+    if ( !GetTargetArea( CAssetTargetTable::DefaultTargetId ).IsNULLOrEmpty() )
+        targetIds.push_back( CAssetTargetTable::DefaultTargetId );
+    for ( size_t t=0; t<targets.size(); ++t )
+        if ( targets[ t ].enabled && targets[ t ].targetId != CAssetTargetTable::DefaultTargetId )
+            targetIds.push_back( targets[ t ].targetId );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CPackStorageLayout::GetCookedTargetIds( CORE::CString::StringVector& targetIds, CORE::CString::StringVector* skipped ) const
+{GUCEF_TRACE;
+
+    GetEnabledTargetIds( targetIds );
+    if ( GUCEF_NULL != skipped )
+        skipped->clear();
+    if ( IsAreaLayout() )
+        return;
+    for ( size_t t=targetIds.size(); t>0; --t )
+    {
+        if ( targetIds[ t - 1 ] == CAssetTargetTable::DefaultTargetId )
+            continue;
+        if ( GUCEF_NULL != skipped )
+            skipped->insert( skipped->begin(), targetIds[ t - 1 ] );
+        targetIds.erase( targetIds.begin() + ( t - 1 ) );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
 CORE::CString
 CPackStorageLayout::MakePackFolderName( const CORE::CString& sourceName )
 {GUCEF_TRACE;

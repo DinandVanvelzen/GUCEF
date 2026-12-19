@@ -97,6 +97,11 @@
 #define GUCEF_ASSETSTORE_CASSETLICENCESETTINGS_H
 #endif /* GUCEF_ASSETSTORE_CASSETLICENCESETTINGS_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETTARGETTABLE_H
+#include "gucefASSETSTORE_CAssetTargetTable.h"
+#define GUCEF_ASSETSTORE_CASSETTARGETTABLE_H
+#endif /* GUCEF_ASSETSTORE_CASSETTARGETTABLE_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CPACKSTORAGELAYOUT_H
 #include "gucefASSETSTORE_CPackStorageLayout.h"
 #define GUCEF_ASSETSTORE_CPACKSTORAGELAYOUT_H
@@ -300,13 +305,13 @@ RemoveWorkOfFailedRun( const CORE::CString& folder )
 
 /** The versions of the parts of the converter that made the conversion, "key/version" */
 void
-CollectConverters( const ASSETCONVERTER::CConversionReport& report, const CConverterHookSettings& settings, CORE::CString::StringSet& converters )
+CollectConverters( const ASSETCONVERTER::CConversionReport& report, const CConverterHookSettings& settings, const CORE::CString::StringVector& cookTargets, CORE::CString::StringSet& converters )
 {
     CORE::CString::StringSet keys;
     keys.insert( "converter:AssetConverterLib" );
     keys.insert( "exporter:" + settings.exporter );
-    if ( !settings.cookTarget.IsNULLOrEmpty() )
-        keys.insert( "cooker:" + settings.cookTarget );
+    for ( size_t t=0; t<cookTargets.size(); ++t )
+        keys.insert( "cooker:" + cookTargets[ t ] );
     const ASSETCONVERTER::CConversionReport::TEntryVector& entries = report.GetEntries();
     for ( size_t e=0; e<entries.size(); ++e )
     {
@@ -373,8 +378,63 @@ void
 CPipelineConverterHook::SetSettings( const CConverterHookSettings& settings )
 {GUCEF_TRACE;
 
-    MT::CScopeMutex lock( m_lock );
-    m_settings = settings;
+    {
+        MT::CScopeMutex lock( m_lock );
+        m_settings = settings;
+    }
+    CORE::CString::StringVector missing;
+    CheckCookTargets( missing );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CPipelineConverterHook::GetCookTargetsOfRun( const CConverterHookSettings& settings, CORE::CString::StringVector& targets )
+{GUCEF_TRACE;
+
+    CORE::CString::StringVector listed;
+    settings.GetListedCookTargets( listed );
+    targets.clear();
+    for ( size_t t=0; t<listed.size(); ++t )
+    {
+        ASSETCONVERTER::TAssetCookerPtr cooker;
+        if ( Plugins().TryGetCooker( listed[ t ], cooker ) )
+            targets.push_back( listed[ t ] );
+    }
+    // no cooker for any listed target: the run keeps the list, so that it fails for the missing cooker as for a single target
+    if ( targets.empty() )
+        targets = listed;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CPipelineConverterHook::CheckCookTargets( CORE::CString::StringVector& missing ) const
+{GUCEF_TRACE;
+
+    const CConverterHookSettings settings = GetSettings();
+    CORE::CString::StringVector listed;
+    settings.GetListedCookTargets( listed );
+    missing.clear();
+    for ( size_t t=0; t<listed.size(); ++t )
+    {
+        ASSETCONVERTER::TAssetCookerPtr cooker;
+        if ( !Plugins().TryGetCooker( listed[ t ], cooker ) )
+            missing.push_back( listed[ t ] );
+    }
+    const bool othersCooked = missing.size() < listed.size();
+    for ( size_t m=0; m<missing.size(); ++m )
+    {
+        if ( othersCooked )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "AssetStoreConverterHook: The cook target " << missing[ m ] << " is listed in the settings and no cooker for it is loaded: the other targets are cooked" );
+        }
+        else
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "AssetStoreConverterHook: The cook target " << missing[ m ] << " is listed in the settings and no cooker for it is loaded" );
+        }
+    }
+    return missing.empty();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -429,6 +489,28 @@ CPipelineConverterHook::CanConvert( const ASSETSTORE::CAssetRecord& asset ) cons
 
 /*-------------------------------------------------------------------------*/
 
+CORE::CString
+CPipelineConverterHook::GetCookedResourcePath( const ASSETSTORE::CAssetConversionRequest& request, const ASSETSTORE::CAssetConversionTargetEntry& entry )
+{GUCEF_TRACE;
+
+    CORE::CString resourcePath = ASSETCONVERTER::CVfsPaths::Normalize( entry.cookedResourcePath );
+    if ( !resourcePath.IsNULLOrEmpty() )
+        return resourcePath;
+
+    // the cooked folder of a pack of the store itself: the cooked files name each other by their path below the area of their target
+    CORE::CString area = ASSETSTORE::CPackStorageLayout::GetTargetArea( entry.targetId );
+    if ( area.IsNULLOrEmpty() )
+        area = ASSETSTORE::CAssetTargetTable::DefaultTargetId == entry.targetId ? ASSETSTORE::CPackStorageLayout::CookedArea : entry.cookedPathPrefix;
+    const ASSETSTORE::CPackStorageLayout layout( request.pack.rootPath );
+    const CORE::CString cookedFolder = ASSETCONVERTER::CVfsPaths::Normalize( entry.cookedVfsFolder );
+    if ( layout.IsAreaLayout() && !layout.GetPackFolder().IsNULLOrEmpty() && !area.IsNULLOrEmpty() &&
+         cookedFolder.EndsWith( "/" + area + "/" + layout.GetPackFolder() ) )
+        return layout.GetPackFolder();
+    return CORE::CString::Empty;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CPipelineConverterHook::BuildManifest( const ASSETSTORE::CAssetConversionRequest& request, ASSETCONVERTER::CAssetPackManifest& manifest, CORE::CString& problem ) const
 {GUCEF_TRACE;
@@ -449,21 +531,35 @@ CPipelineConverterHook::BuildManifest( const ASSETSTORE::CAssetConversionRequest
     manifest.source = AbsoluteVfsPath( request.sourceVfsPath );
     manifest.importer = settings.importer.IsNULLOrEmpty() ? ASSETCONVERTER::CAssetPackManifest::AutoImporter : settings.importer;
     manifest.exporter = settings.exporter;
-    const bool cookedApart = !request.cookedVfsFolder.IsNULLOrEmpty();
+    CORE::CString::StringVector runTargets;
+    GetCookTargetsOfRun( settings, runTargets );
+    ASSETSTORE::TAssetConversionTargetEntryVector entries;
+    request.GetTargetEntries( entries );
+    // the entry of the default target is the folder of the manifest, the entries of the cooked targets are its target outputs
+    size_t defaultEntry = 0;
+    for ( size_t e=0; e<entries.size(); ++e )
+        if ( ASSETSTORE::CAssetTargetTable::DefaultTargetId == entries[ e ].targetId )
+            defaultEntry = e;
+    const bool cookedApart = !entries.empty() && !entries[ defaultEntry ].cookedVfsFolder.IsNULLOrEmpty();
     if ( cookedApart )
     {
         // the intermediate files are the folder of the conversion, the cooked files of each profile a folder of the cooked area
         manifest.intermediate = AbsoluteVfsPath( convertedFolder );
-        manifest.output = AbsoluteVfsPath( request.cookedVfsFolder );
-        manifest.outputResourcePath = ASSETCONVERTER::CVfsPaths::Normalize( request.cookedResourcePath );
-        if ( manifest.outputResourcePath.IsNULLOrEmpty() )
+        manifest.output = AbsoluteVfsPath( entries[ defaultEntry ].cookedVfsFolder );
+        manifest.outputResourcePath = GetCookedResourcePath( request, entries[ defaultEntry ] );
+        if ( !request.targetEntries.empty() )
         {
-            // the cooked folder of a pack of the store itself: the cooked files name each other by their path below the cooked area
-            const ASSETSTORE::CPackStorageLayout layout( request.pack.rootPath );
-            const CORE::CString cookedFolder = ASSETCONVERTER::CVfsPaths::Normalize( request.cookedVfsFolder );
-            if ( layout.IsAreaLayout() && !layout.GetPackFolder().IsNULLOrEmpty() &&
-                 cookedFolder.EndsWith( "/" + ASSETSTORE::CPackStorageLayout::CookedArea + "/" + layout.GetPackFolder() ) )
-                manifest.outputResourcePath = layout.GetPackFolder();
+            for ( size_t t=0; t<runTargets.size(); ++t )
+            {
+                for ( size_t e=0; e<entries.size(); ++e )
+                {
+                    if ( entries[ e ].targetId == runTargets[ t ] && !entries[ e ].cookedVfsFolder.IsNULLOrEmpty() )
+                    {
+                        manifest.targetOutputs.push_back( ASSETCONVERTER::CAssetPackTargetOutput( runTargets[ t ], AbsoluteVfsPath( entries[ e ].cookedVfsFolder ), GetCookedResourcePath( request, entries[ e ] ) ) );
+                        break;
+                    }
+                }
+            }
         }
     }
     else
@@ -476,8 +572,7 @@ CPipelineConverterHook::BuildManifest( const ASSETSTORE::CAssetConversionRequest
         manifest.output = AbsoluteVfsPath( profileFolder ? convertedFolder : ASSETCONVERTER::CVfsPaths::Join( convertedFolder, settings.cookProfile.name ) );
     }
     manifest.manifestFolder = convertedFolder;
-    if ( !settings.cookTarget.IsNULLOrEmpty() )
-        manifest.cookTargets.push_back( settings.cookTarget );
+    manifest.cookTargets = runTargets;
     manifest.cookProfiles.push_back( settings.cookProfile );
     return true;
 }
@@ -637,7 +732,9 @@ CPipelineConverterHook::ConvertPack( const ASSETSTORE::CAssetConversionRequest& 
     outcome.record.cachedCount = report.GetAssetCount( ASSETCONVERTER::ASSETSTATUS_CACHED );
     outcome.record.skippedCount = report.GetAssetCount( ASSETCONVERTER::ASSETSTATUS_SKIPPED );
     outcome.record.failedCount = report.GetAssetCount( ASSETCONVERTER::ASSETSTATUS_FAILED );
-    CollectConverters( report, settings, outcome.record.converters );
+    CORE::CString::StringVector runTargets;
+    GetCookTargetsOfRun( settings, runTargets );
+    CollectConverters( report, settings, runTargets, outcome.record.converters );
 
     if ( report.IsCancelled() )
     {
@@ -764,7 +861,9 @@ CPipelineConverterHook::IsConversionStale( const ASSETSTORE::CAssetConversionRec
 {GUCEF_TRACE;
 
     const CConverterHookSettings settings = GetSettings();
-    bool hasCooker = false;
+    CORE::CString::StringVector runTargets;
+    GetCookTargetsOfRun( settings, runTargets );
+    CORE::CString::StringSet recordedCookers;
     for ( CORE::CString::StringSet::const_iterator e=recorded.converters.begin(); e!=recorded.converters.end(); ++e )
     {
         CORE::CString key;
@@ -772,7 +871,7 @@ CPipelineConverterHook::IsConversionStale( const ASSETSTORE::CAssetConversionRec
         if ( !ASSETSTORE::CAssetConversionRecord::ParseConverterEntry( (*e), key, recordedVersion ) )
             continue;
         if ( 0 == key.HasSubstr( "cooker:", true ) )
-            hasCooker = true;
+            recordedCookers.insert( key );
         UInt32 currentVersion = 0;
         if ( !ASSETCONVERTER::CAssetPipeline::GetCurrentPluginVersion( key, currentVersion ) )
         {
@@ -785,12 +884,16 @@ CPipelineConverterHook::IsConversionStale( const ASSETSTORE::CAssetConversionRec
             return true;
         }
     }
-    if ( !settings.cookTarget.IsNULLOrEmpty() && !hasCooker )
+    // a listed target the conversion was not cooked for: only that target is cooked by the next conversion
+    for ( size_t t=0; t<runTargets.size(); ++t )
     {
-        reason = "the cook target " + settings.cookTarget + " was added since the conversion";
-        return true;
+        if ( recordedCookers.end() == recordedCookers.find( "cooker:" + runTargets[ t ] ) )
+        {
+            reason = "the cook target " + runTargets[ t ] + " was added since the conversion";
+            return true;
+        }
     }
-    if ( settings.cookTarget.IsNULLOrEmpty() && hasCooker )
+    if ( runTargets.empty() && !recordedCookers.empty() )
     {
         reason = "the conversion has cooked files, the settings have no cook target now";
         return true;

@@ -75,13 +75,14 @@ class CTestConverterHook : public GUCEF::ASSETSTORE::CIAssetConverterHook
         GUCEF::CORE::CString::StringVector assetGlobs;
         GUCEF::CORE::CString convertedVfsFolder;
         GUCEF::CORE::CString cookedVfsFolder;
+        GUCEF::ASSETSTORE::TAssetConversionTargetEntryVector targetEntries;     /**< the cooked areas of the targets of the request */
         GUCEF::UInt32 maxThreads;
         GUCEF::CORE::CString threadPoolName;
         GUCEF::CORE::CString sourceVfsPath;                         /**< the original folder of the pack */
         GUCEF::CORE::CString::StringVector sourceDigests;           /**< per asset glob without a wildcard: the SHA-256 of what the VFS gave of the source file while the run was on, empty when it was not readable */
         GUCEF::UInt32 openSubArchives;                              /**< the packs that were open as folders in the VFS while the run was on */
         bool bypassLicence;                                         /**< a licence refusal was not to stop the run */
-        SLastRequest( void ) : cookOnly( false ), noCook( false ), reconvert( false ), keepPartialResult( false ), assetGlobs(), convertedVfsFolder(), cookedVfsFolder(), maxThreads( 0 ), threadPoolName(), sourceVfsPath(), sourceDigests(), openSubArchives( 0 ), bypassLicence( false ) {}
+        SLastRequest( void ) : cookOnly( false ), noCook( false ), reconvert( false ), keepPartialResult( false ), assetGlobs(), convertedVfsFolder(), cookedVfsFolder(), targetEntries(), maxThreads( 0 ), threadPoolName(), sourceVfsPath(), sourceDigests(), openSubArchives( 0 ), bypassLicence( false ) {}
     };
 
     /** The models (asset names) that fail in a conversion: no output, the status failed in the report, the run FAILED */

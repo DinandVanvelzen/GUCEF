@@ -57,6 +57,11 @@
 #define TESTPACKINDEXDOCUMENT_H
 #endif /* TESTPACKINDEXDOCUMENT_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETTARGETTABLE_H
+#include "gucefASSETSTORE_CAssetTargetTable.h"
+#define GUCEF_ASSETSTORE_CASSETTARGETTABLE_H
+#endif /* GUCEF_ASSETSTORE_CASSETTARGETTABLE_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETNAMEHINTS_H
 #include "gucefASSETSTORE_CAssetNameHints.h"
 #define GUCEF_ASSETSTORE_CASSETNAMEHINTS_H
@@ -393,6 +398,7 @@ CTestConverterHook::ConvertPackNow( const CAssetConversionRequest& request, TAss
         m_lastRequest.assetGlobs = request.assetGlobs;
         m_lastRequest.convertedVfsFolder = request.convertedVfsFolder;
         m_lastRequest.cookedVfsFolder = request.cookedVfsFolder;
+        request.GetTargetEntries( m_lastRequest.targetEntries );
         m_lastRequest.keepPartialResult = request.keepPartialResult;
         m_lastRequest.bypassLicence = request.bypassLicence;
         m_lastRequest.sourceVfsPath = request.sourceVfsPath;
@@ -416,8 +422,27 @@ CTestConverterHook::ConvertPackNow( const CAssetConversionRequest& request, TAss
         outcome.message = "there is no intermediate to cook";
         return outcome.status;
     }
-    const CORE::CString folders[] = { request.convertedVfsFolder, cook ? request.cookedVfsFolder : CORE::CString::Empty };
-    for ( UInt32 f=0; f<2; ++f )
+    // the cooked area of every other target of the request gets a file of its own per asset
+    TAssetConversionTargetEntryVector otherTargets;
+    CORE::CString primaryLabel;       // the cooked file of the target of cookedVfsFolder names its target unless it is the default target
+    {
+        TAssetConversionTargetEntryVector entries;
+        request.GetTargetEntries( entries );
+        for ( size_t e=0; cook && e<entries.size(); ++e )
+        {
+            if ( entries[ e ].cookedVfsFolder == request.cookedVfsFolder )
+                primaryLabel = CAssetTargetTable::DefaultTargetId == entries[ e ].targetId ? CORE::CString::Empty : entries[ e ].targetId + " ";
+            else
+            if ( !entries[ e ].cookedVfsFolder.IsNULLOrEmpty() )
+                otherTargets.push_back( entries[ e ] );
+        }
+    }
+    CORE::CString::StringVector folders;
+    folders.push_back( request.convertedVfsFolder );
+    folders.push_back( cook ? request.cookedVfsFolder : CORE::CString::Empty );
+    for ( size_t o=0; o<otherTargets.size(); ++o )
+        folders.push_back( otherTargets[ o ].cookedVfsFolder );
+    for ( size_t f=0; f<folders.size(); ++f )
     {
         if ( folders[ f ].IsNULLOrEmpty() || vfs.DirExists( folders[ f ] ) )
             continue;
@@ -491,11 +516,20 @@ CTestConverterHook::ConvertPackNow( const CAssetConversionRequest& request, TAss
                 outcome.message = "the file " + file + " cannot be written";
                 return outcome.status;
             }
-            if ( "failed" != status && cook && !WriteVfsFile( request.cookedVfsFolder + "/" + cookedFile, "cooked " + assets[ a ].name + " v" + CORE::ToString( version ) ) )
+            if ( "failed" != status && cook && !WriteVfsFile( request.cookedVfsFolder + "/" + cookedFile, "cooked " + primaryLabel + assets[ a ].name + " v" + CORE::ToString( version ) ) )
             {
                 outcome.status = ASSETSTORE_STATUS_IO_ERROR;
                 outcome.message = "the cooked file of " + file + " cannot be written";
                 return outcome.status;
+            }
+            for ( size_t o=0; "failed" != status && o<otherTargets.size(); ++o )
+            {
+                if ( !WriteVfsFile( otherTargets[ o ].cookedVfsFolder + "/" + cookedFile, "cooked " + ( CAssetTargetTable::DefaultTargetId == otherTargets[ o ].targetId ? CORE::CString::Empty : otherTargets[ o ].targetId + " " ) + assets[ a ].name + " v" + CORE::ToString( version ) ) )
+                {
+                    outcome.status = ASSETSTORE_STATUS_IO_ERROR;
+                    outcome.message = "the cooked file of " + file + " for the target " + otherTargets[ o ].targetId + " cannot be written";
+                    return outcome.status;
+                }
             }
             if ( "failed" == status )
                 ++failed;

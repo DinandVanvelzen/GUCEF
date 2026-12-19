@@ -272,35 +272,63 @@ CConverterPack::HasIntermediate( void ) const
 /*-------------------------------------------------------------------------*/
 
 CORE::CString
-CConverterPack::FindProfileFolder( const CORE::CString& profile ) const
+CConverterPack::FindProfileFolder( const CORE::CString& profile, const CORE::CString& target ) const
 {GUCEF_TRACE;
 
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
     const CORE::CString output = manifest.GetOutputPath();
     if ( output.IsNULLOrEmpty() || profile.IsNULLOrEmpty() )
         return CORE::CString::Empty;
-    // the folder of the profile holds the reference graph of the profile: the output folder itself for one target and one profile,
-    // "<output>/<profile>" for several profiles (and for every pack cooked before the single profile had no folder of its own),
-    // "<output>/<target>/<profile>" for several targets
-    const CORE::CString direct = ASSETCONVERTER::CVfsPaths::Join( output, profile );
     bool soleProfile = manifest.cookProfiles.empty() ? ASSETCONVERTER::CCookProfile().name == profile : false;
     if ( 1 == manifest.cookProfiles.size() )
         soleProfile = manifest.cookProfiles[ 0 ].name == profile;
-    if ( soleProfile && manifest.cookTargets.size() <= 1 && vfs.FileExists( ASSETCONVERTER::CVfsPaths::Join( output, "references.json" ) ) )
-        return output;
-    if ( vfs.FileExists( ASSETCONVERTER::CVfsPaths::Join( direct, "references.json" ) ) )
-        return direct;
+
+    // the folder of the profile holds the reference graph of the profile. A target with an output of its own writes into that
+    // folder without a folder of the target: "<target output>" for one profile, "<target output>/<profile>" for several
+    if ( !target.IsNULLOrEmpty() && GUCEF_NULL != manifest.FindTargetOutput( target ) )
+    {
+        const CORE::CString own = manifest.GetTargetOutputPath( target, output );
+        if ( soleProfile && vfs.FileExists( ASSETCONVERTER::CVfsPaths::Join( own, "references.json" ) ) )
+            return own;
+        const CORE::CString ownBelow = ASSETCONVERTER::CVfsPaths::Join( own, profile );
+        return vfs.DirExists( ownBelow ) ? ownBelow : CORE::CString::Empty;
+    }
+
+    // "<output>/<profile>" for several profiles (and for every pack cooked before the single profile had no folder of its own),
+    // "<output>/<target>/<profile>" for several targets
+    const CORE::CString direct = ASSETCONVERTER::CVfsPaths::Join( output, profile );
+    if ( target.IsNULLOrEmpty() )
+    {
+        if ( soleProfile && manifest.cookTargets.size() <= 1 && vfs.FileExists( ASSETCONVERTER::CVfsPaths::Join( output, "references.json" ) ) )
+            return output;
+        if ( vfs.FileExists( ASSETCONVERTER::CVfsPaths::Join( direct, "references.json" ) ) )
+            return direct;
+    }
     for ( size_t t=0; t<manifest.cookTargets.size(); ++t )
     {
-        const CORE::CString target = ASSETCONVERTER::CVfsPaths::Join( output, manifest.cookTargets[ t ] );
-        if ( soleProfile && vfs.FileExists( ASSETCONVERTER::CVfsPaths::Join( target, "references.json" ) ) )
-            return target;
-        const CORE::CString below = ASSETCONVERTER::CVfsPaths::Join( target, profile );
+        if ( !target.IsNULLOrEmpty() && manifest.cookTargets[ t ] != target )
+            continue;
+        const CORE::CString own = ASSETCONVERTER::CVfsPaths::Join( output, manifest.cookTargets[ t ] );
+        if ( soleProfile && vfs.FileExists( ASSETCONVERTER::CVfsPaths::Join( own, "references.json" ) ) )
+            return own;
+        const CORE::CString below = ASSETCONVERTER::CVfsPaths::Join( own, profile );
         if ( vfs.DirExists( below ) )
             return below;
     }
-    if ( vfs.DirExists( direct ) )
-        return direct;
+    if ( target.IsNULLOrEmpty() )
+    {
+        // the targets with an output of their own, in the order of the cook
+        for ( size_t t=0; t<manifest.cookTargets.size(); ++t )
+        {
+            if ( GUCEF_NULL == manifest.FindTargetOutput( manifest.cookTargets[ t ] ) )
+                continue;
+            const CORE::CString found = FindProfileFolder( profile, manifest.cookTargets[ t ] );
+            if ( !found.IsNULLOrEmpty() )
+                return found;
+        }
+        if ( vfs.DirExists( direct ) )
+            return direct;
+    }
     return CORE::CString::Empty;
 }
 

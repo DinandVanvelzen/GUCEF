@@ -104,6 +104,8 @@ CConversionReportEntry::AddFile( const CConversionReportFile& file )
     {
         if ( files[ i ].path == file.path && files[ i ].profile == file.profile )
         {
+            if ( files[ i ].target.IsNULLOrEmpty() )
+                files[ i ].target = file.target;
             for ( size_t r=0; r<file.references.size(); ++r )
             {
                 bool known = false;
