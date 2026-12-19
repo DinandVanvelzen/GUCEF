@@ -54,7 +54,7 @@ class GucefModule( ConanFile ):
     gucef_kind = "shared"
     gucef_module_dir = "dependencies/libparsifal"
     # the platforms the module is defined for ("all" or the platform keys of ModuleInfo.xml) and the modules it needs
-    gucef_platforms = ( "all", "android32", "android64", "emscripten32", "emscripten64", "linux32", "linux64", "osx", "win32", "win64",  )
+    gucef_platforms = ( "all", "android32", "android64", "arduino", "emscripten32", "emscripten64", "ios", "linux32", "linux64", "osx", "win32", "win64",  )
     gucef_requires = ( "gucefHeaders",  )
     gucef_platform_requires = {  }
     # the required modules that are no shared libraries: they have no shared option to pass on to
