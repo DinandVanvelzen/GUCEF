@@ -287,7 +287,9 @@ PerformUnityBakedLightingTests( void )
         lightmapFiles.push_back( "Assets/Scene/Lightmap-0_comp_light.exr" ); lightmapFiles.push_back( "Assets/Scene/Lightmap-1_comp_light.exr" );
         directionFiles.push_back( "Assets/Scene/Lightmap-0_comp_dir.png" ); directionFiles.push_back( "" );
         maskFiles.push_back( "" ); maskFiles.push_back( "Assets/Scene/Lightmap-1_comp_shadowmask.png" );
-        ASSERT_TRUE( CUnityBakedLightingConverter::AddScene( lighting, probes, MakeObjectNodes(), lightmapFiles, directionFiles, maskFiles, scene, notes ) );
+        CORE::CString::StringVector cubemapFiles;
+        cubemapFiles.push_back( "Assets/Scene/ReflectionProbe-0.exr" );
+        ASSERT_TRUE( CUnityBakedLightingConverter::AddScene( lighting, probes, MakeObjectNodes(), lightmapFiles, directionFiles, maskFiles, cubemapFiles, scene, notes ) );
         ASSERT_TRUE( notes.empty() );
 
         const CAssetBakedLighting& baked = scene.bakedLighting;
@@ -346,7 +348,7 @@ PerformUnityBakedLightingTests( void )
         nodes.erase( 1002 );
         CORE::CString::StringVector lightmapFiles, directionFiles, maskFiles, notes;
         lightmapFiles.push_back( "a.exr" ); lightmapFiles.push_back( "b.exr" );
-        ASSERT_TRUE( CUnityBakedLightingConverter::AddScene( lighting, probes, nodes, lightmapFiles, directionFiles, maskFiles, scene, notes ) );
+        ASSERT_TRUE( CUnityBakedLightingConverter::AddScene( lighting, probes, nodes, lightmapFiles, directionFiles, maskFiles, CORE::CString::StringVector(), scene, notes ) );
         ASSERT_TRUE( 2 == scene.bakedLighting.bindings.size() && 1 == notes.size() );
         ASSERT_TRUE( CAssetLightmapPage::ENCODING_LINEAR == scene.bakedLighting.pages[ 0 ].encoding && 2 == scene.bakedLighting.pages.size() );
 
@@ -355,7 +357,7 @@ PerformUnityBakedLightingTests( void )
         BuildScene( other );
         CORE::CString::StringVector oneFile, otherNotes;
         oneFile.push_back( "a.exr" );
-        ASSERT_FALSE( CUnityBakedLightingConverter::AddScene( lighting, probes, MakeObjectNodes(), oneFile, directionFiles, maskFiles, other, otherNotes ) );
+        ASSERT_FALSE( CUnityBakedLightingConverter::AddScene( lighting, probes, MakeObjectNodes(), oneFile, directionFiles, maskFiles, CORE::CString::StringVector(), other, otherNotes ) );
         ASSERT_TRUE( other.bakedLighting.IsEmpty() && !otherNotes.empty() );
 
         // no lightmaps, no probes, no ambient: the scene has no baked lighting
@@ -364,7 +366,7 @@ PerformUnityBakedLightingTests( void )
         CUnityLightingData nothing;
         CUnityLightProbes noProbes;
         CORE::CString::StringVector emptyNotes;
-        ASSERT_TRUE( CUnityBakedLightingConverter::AddScene( nothing, noProbes, nodes, CORE::CString::StringVector(), directionFiles, maskFiles, empty, emptyNotes ) );
+        ASSERT_TRUE( CUnityBakedLightingConverter::AddScene( nothing, noProbes, nodes, CORE::CString::StringVector(), directionFiles, maskFiles, CORE::CString::StringVector(), empty, emptyNotes ) );
         ASSERT_TRUE( empty.bakedLighting.IsEmpty() && !empty.environment.hasAmbientSH );
     }
     catch ( ... )

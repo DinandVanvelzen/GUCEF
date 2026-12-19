@@ -69,6 +69,8 @@ typedef CORE::CString TText;
 
 const char* const GuidVolumesScene = "f3000000000000000000000000000001";
 const char* const GuidHdriScene = "f3000000000000000000000000000002";
+const char* const GuidPrefabScene = "f3000000000000000000000000000003";
+const char* const GuidZonePrefab = "f3000000000000000000000000000004";
 const char* const GuidGlobalProfile = "f3000000000000000000000000000011";
 const char* const GuidLocalProfile = "f3000000000000000000000000000012";
 const char* const GuidHdriProfile = "f3000000000000000000000000000013";
@@ -136,6 +138,13 @@ SphereCollider( Int32 id, const char* radius, const char* centre )
     return TText( "--- !u!135 &" ) + o + "3\nSphereCollider:\n  m_GameObject: {fileID: " + o + "0}\n  m_Enabled: 1\n  m_IsTrigger: 1\n  m_Radius: " + radius + "\n  m_Center: " + centre + "\n";
 }
 
+TText
+CapsuleCollider( Int32 id, const char* radius, const char* height )
+{
+    const TText o = CORE::Int32ToString( id );
+    return TText( "--- !u!136 &" ) + o + "3\nCapsuleCollider:\n  m_GameObject: {fileID: " + o + "0}\n  m_Enabled: 1\n  m_IsTrigger: 1\n  m_Radius: " + radius + "\n  m_Height: " + height + "\n  m_Direction: 1\n  m_Center: {x: 0, y: 0, z: 0}\n";
+}
+
 /** The profile of the global volume: the settings of the brief, plus the grading, bloom, vignette and the indirect lighting controller */
 TText
 GlobalProfile( void )
@@ -192,6 +201,7 @@ VolumesSceneText( void )
     text += VolumeObject( 6, "Room", "{x: 1, y: 1, z: 1}", false, "1", "2", "0.8", GuidLocalProfile, BoxCollider( 6, "{x: 10, y: 4, z: 10}", "{x: 0, y: 0, z: 0}" ), "172515602e62fb746b5d573b38a5fe58" );
     text += VolumeObject( 7, "Dome", "{x: 2, y: 2, z: 2}", false, "3", "1.5", "1", GuidLocalProfile, SphereCollider( 7, "3", "{x: 0, y: 1, z: 0}" ), "172515602e62fb746b5d573b38a5fe58" );
     text += VolumeObject( 8, "NoShape", "{x: 1, y: 1, z: 1}", false, "0", "1", "1", GuidLocalProfile, "", "172515602e62fb746b5d573b38a5fe58" );
+    text += VolumeObject( 10, "Pill", "{x: 1, y: 1, z: 1}", false, "0", "1", "1", GuidLocalProfile, CapsuleCollider( 10, "1", "4" ), "172515602e62fb746b5d573b38a5fe58" );
     text += VolumeObject( 9, "Legacy", "{x: 1, y: 1, z: 1}", false, "2", "4", "1", GuidLocalProfile, BoxCollider( 9, "{x: 2, y: 2, z: 2}", "{x: 0, y: 0, z: 0}" ), "8b9a305e18de0c04dbd257a21cd47087" );
     return text;
 }
@@ -204,6 +214,44 @@ HdriSceneText( void )
     return text;
 }
 
+/** A prefab with a local volume (a box of 6 x 3 x 6, weight 1, no blend distance) on its root */
+TText
+ZonePrefabText( void )
+{
+    TText text = YamlHeader;
+    text += VolumeObject( 6, "Zone", "{x: 1, y: 1, z: 1}", false, "0", "0", "1", GuidLocalProfile, BoxCollider( 6, "{x: 6, y: 3, z: 6}", "{x: 0, y: 0, z: 0}" ), "172515602e62fb746b5d573b38a5fe58" );
+    return text;
+}
+
+/** An instance of the zone prefab: the name and position of its root and the properties of its Volume component, as the editor writes the overrides */
+TText
+ZoneInstance( UInt32 id, const char* name, const char* positionX, const TText& volumeOverrides )
+{
+    const TText target = TText( ", guid: " ) + GuidZonePrefab + ", type: 3}";
+    TText text = TText( "--- !u!1001 &" ) + CORE::UInt32ToString( id ) + "\nPrefabInstance:\n  m_ObjectHideFlags: 0\n  serializedVersion: 2\n  m_Modification:\n"
+                 "    m_TransformParent: {fileID: 0}\n    m_Modifications:\n"
+                 "    - target: {fileID: 60" + target + "\n      propertyPath: m_Name\n      value: " + name + "\n      objectReference: {fileID: 0}\n"
+                 "    - target: {fileID: 61" + target + "\n      propertyPath: m_LocalPosition.x\n      value: " + positionX + "\n      objectReference: {fileID: 0}\n";
+    text += volumeOverrides;
+    return text + "    m_RemovedComponents: []\n  m_SourcePrefab: {fileID: 100100000" + target + "\n";
+}
+
+/** The override of a property of the Volume component of the zone prefab */
+TText
+VolumeOverride( const char* propertyPath, const char* value )
+{
+    return TText( "    - target: {fileID: 62, guid: " ) + GuidZonePrefab + ", type: 3}\n      propertyPath: " + propertyPath + "\n      value: " + value + "\n      objectReference: {fileID: 0}\n";
+}
+
+TText
+PrefabSceneText( void )
+{
+    TText text = YamlHeader;
+    text += ZoneInstance( 9000, "ZoneA", "100", VolumeOverride( "weight", "0.5" ) + VolumeOverride( "priority", "4" ) + VolumeOverride( "blendDistance", "2" ) );
+    text += ZoneInstance( 9001, "ZoneB", "-100", "" );
+    return text;
+}
+
 bool
 WriteVolumePackage( void )
 {
@@ -212,6 +260,8 @@ WriteVolumePackage( void )
     project.AddFolder( "Assets", "f3000000000000000000000000000100" );
     project.AddText( "Assets/Scenes/Volumes.unity", GuidVolumesScene, VolumesSceneText(), MakeMeta( GuidVolumesScene, "DefaultImporter:\n  userData: \n" ) );
     project.AddText( "Assets/Scenes/Hdri.unity", GuidHdriScene, HdriSceneText(), MakeMeta( GuidHdriScene, "DefaultImporter:\n  userData: \n" ) );
+    project.AddText( "Assets/Scenes/Prefabs.unity", GuidPrefabScene, PrefabSceneText(), MakeMeta( GuidPrefabScene, "DefaultImporter:\n  userData: \n" ) );
+    project.AddText( "Assets/Prefabs/Zone.prefab", GuidZonePrefab, ZonePrefabText(), MakeMeta( GuidZonePrefab, "PrefabImporter:\n  userData: \n" ) );
     project.AddText( "Assets/Profiles/GlobalProfile.asset", GuidGlobalProfile, GlobalProfile(), MakeMeta( GuidGlobalProfile, assetMeta ) );
     project.AddText( "Assets/Profiles/LocalProfile.asset", GuidLocalProfile, LocalProfile(), MakeMeta( GuidLocalProfile, assetMeta ) );
     project.AddText( "Assets/Profiles/HdriProfile.asset", GuidHdriProfile, HdriProfile(), MakeMeta( GuidHdriProfile, assetMeta ) );
@@ -547,7 +597,9 @@ PerformUnityVolumeTests( void )
         ASSERT_TRUE( CAssetLookVolume::FALLOFF_QUADRATIC_HALVED_DISTANCE == legacy->falloff && IsClose( 2.0f, legacy->extents[ 0 ] ) );
         // the fog of the local profile has no place in a look volume; the volume without a collider is left out
         ASSERT_TRUE( 1 <= CountItems( report, REPORTITEM_APPROXIMATION, "cannot override the fog" ) );
-        ASSERT_TRUE( 1 <= CountItems( report, REPORTITEM_WARNING, "no box or sphere collider" ) );
+        ASSERT_TRUE( 1 <= CountItems( report, REPORTITEM_WARNING, "has no collider" ) );
+        // a capsule collider gives a volume its extent in Unity; the look volume has the shapes box and sphere only: left out by name
+        ASSERT_TRUE( 1 <= CountItems( report, REPORTITEM_SKIPPED, "capsule collider as its extent" ) );
     }
     catch ( ... )
     {
@@ -577,6 +629,48 @@ PerformUnityVolumeTests( void )
         ASSERT_TRUE( scene.lookVolumes.empty() && CAssetLookSettings::OVERRIDE_EXPOSURE == scene.environment.look.overrides );
         ASSERT_TRUE( CAssetLookSettings::EXPOSUREMODE_FIXED == scene.environment.look.exposureMode && IsClose( 0.0f, scene.environment.look.exposureEv100 ) );
         ASSERT_TRUE( "physical" == scene.environment.lightingUnits );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Volume: volumes inside prefab instances are read, with the overrides of the instance applied to the Volume component" )
+    try
+    {
+        ASSERT_TRUE( written );
+        CAssetPackContext context;
+        CUnityImporter importer;
+        CAssetPackManifest manifest;
+        manifest.id = "volumeprefab";
+        manifest.source = CORE::CString( "/work/" ) + PackagePath;
+        manifest.importer = "unity";
+        manifest.intermediate = "/work/volumes/intermediate";
+        ASSERT_TRUE( context.Open( manifest ) && importer.IndexPack( context ) );
+        CAssetScene scene;
+        CConversionReport report;
+        ASSERT_TRUE( ImportScene( context, importer, "Assets/Scenes/Prefabs.unity", scene, report ) );
+        ASSERT_TRUE( 0 == CountItems( report, REPORTITEM_ERROR, "" ) );
+        ASSERT_TRUE( 2 == scene.lookVolumes.size() );
+        const CAssetLookVolume* zoneA = GUCEF_NULL;
+        const CAssetLookVolume* zoneB = GUCEF_NULL;
+        for ( size_t v=0; v<scene.lookVolumes.size(); ++v )
+        {
+            const CAssetNode& node = scene.nodes[ scene.lookVolumes[ v ].node ];
+            if ( "ZoneA" == node.name ) zoneA = &scene.lookVolumes[ v ];
+            else if ( "ZoneB" == node.name ) zoneB = &scene.lookVolumes[ v ];
+        }
+        ASSERT_TRUE( GUCEF_NULL != zoneA && GUCEF_NULL != zoneB );
+        // the volume of the first instance has its overrides, the volume of the second the values of the prefab
+        ASSERT_TRUE( CAssetLookVolume::SHAPE_BOX == zoneA->shape && IsClose( 6.0f, zoneA->extents[ 0 ] ) && IsClose( 3.0f, zoneA->extents[ 1 ] ) );
+        ASSERT_TRUE( IsClose( 0.5f, zoneA->weight ) && IsClose( 4.0f, zoneA->priority ) && IsClose( 2.0f, zoneA->blendDistance ) );
+        ASSERT_TRUE( CAssetLookVolume::SHAPE_BOX == zoneB->shape && IsClose( 1.0f, zoneB->weight ) && IsClose( 0.0f, zoneB->priority ) && IsClose( 0.0f, zoneB->blendDistance ) );
+        ASSERT_TRUE( CAssetLookSettings::TONEMAPPER_NEUTRAL == zoneA->settings.tonemapper && CAssetLookSettings::TONEMAPPER_NEUTRAL == zoneB->settings.tonemapper );
+        // the position of each instance is the position of its volume node
+        const CAssetNode& nodeA = scene.nodes[ zoneA->node ];
+        const CAssetNode& nodeB = scene.nodes[ zoneB->node ];
+        ASSERT_TRUE( IsClose( 100.0f, nodeA.transform.position.x ) && IsClose( -100.0f, nodeB.transform.position.x ) );
     }
     catch ( ... )
     {

@@ -64,7 +64,8 @@ CUnityBakedLightingConverter::FlipScaleOffset( const Float32 unity[ 4 ], Float32
 bool
 CUnityBakedLightingConverter::AddScene( const CUnityLightingData& lighting, const CUnityLightProbes& probes, const TObjectNodeMap& objectNodes,
                                         const CORE::CString::StringVector& lightmapFiles, const CORE::CString::StringVector& directionFiles,
-                                        const CORE::CString::StringVector& shadowMaskFiles, ASSETCONVERTER::CAssetScene& scene, CORE::CString::StringVector& notes )
+                                        const CORE::CString::StringVector& shadowMaskFiles, const CORE::CString::StringVector& cubemapFiles,
+                                        ASSETCONVERTER::CAssetScene& scene, CORE::CString::StringVector& notes )
 {GUCEF_TRACE;
 
     ASSETCONVERTER::CAssetBakedLighting& baked = scene.bakedLighting;
@@ -186,12 +187,39 @@ CUnityBakedLightingConverter::AddScene( const CUnityLightingData& lighting, cons
             scene.environment.ambientSH[ i ] = lighting.bakedAmbientProbe[ i ];
     }
 
-    if ( !lighting.bakedReflectionProbeCubemaps.empty() )
-        baked.notConverted.SetAttribute( "bakedReflectionProbeCubemaps", (UInt32) lighting.bakedReflectionProbeCubemaps.size() );
+    // the baked reflection probes: the cube that the lighting data names for a probe component goes to the probe of the scene at its node
+    UInt32 unlinked = 0;
+    for ( size_t c=0; c<lighting.bakedReflectionProbeCubemaps.size(); ++c )
+    {
+        bool linked = false;
+        const CORE::CString file = c < cubemapFiles.size() ? cubemapFiles[ c ] : CORE::CString::Empty;
+        TObjectNodeMap::const_iterator found = c < lighting.bakedReflectionProbeObjects.size() ? objectNodes.find( lighting.bakedReflectionProbeObjects[ c ] ) : objectNodes.end();
+        if ( !file.IsNULLOrEmpty() && found != objectNodes.end() )
+        {
+            for ( size_t p=0; p<baked.reflectionProbes.size(); ++p )
+            {
+                ASSETCONVERTER::CAssetReflectionProbe& probe = baked.reflectionProbes[ p ];
+                if ( probe.node == (*found).second && probe.cubeFile.IsNULLOrEmpty() )
+                {
+                    probe.cubeFile = file;
+                    linked = true;
+                    break;
+                }
+            }
+        }
+        if ( !linked )
+            ++unlinked;
+    }
+    if ( unlinked > 0 )
+    {
+        baked.notConverted.SetAttribute( "bakedReflectionProbeCubemaps", unlinked );
+        baked.notConverted.SetAttribute( "bakedReflectionProbeCubemapsReason", CORE::CString( "the lighting data names a cube for a probe component that has no reflection probe in the scene "
+                                         "(the component is not in the scene, or the probe is left out: see the report), or the file of the cube is not in the package" ) );
+    }
     for ( CORE::CDataNode::TAttributeMap::const_iterator a = lighting.notes.AttributeBegin(); a != lighting.notes.AttributeEnd(); ++a )
         baked.notConverted.SetAttribute( (*a).first, (*a).second );
 
-    if ( !baked.pages.empty() || !baked.bindings.empty() || !baked.probeFields.empty() || baked.notConverted.HasChildren() || baked.notConverted.GetAttCount() > 0 )
+    if ( !baked.pages.empty() || !baked.bindings.empty() || !baked.probeFields.empty() || !baked.reflectionProbes.empty() || baked.notConverted.HasChildren() || baked.notConverted.GetAttCount() > 0 )
         baked.source = "unity";
     return true;
 }

@@ -40,8 +40,13 @@ set( HEADER_FILES
   include/assetpluginUNITY_CUnityProject.h
   include/assetpluginUNITY_CUnityRectTransform.h
   include/assetpluginUNITY_CUnityReference.h
+  include/assetpluginUNITY_CUnityReflectionProbeReader.h
+  include/assetpluginUNITY_CUnityRenderPipeline.h
   include/assetpluginUNITY_CUnityRenderSettingsReader.h
   include/assetpluginUNITY_CUnitySerializedFileReader.h
+  include/assetpluginUNITY_CUnityShaderGraph.h
+  include/assetpluginUNITY_CUnityShaderGraphLowering.h
+  include/assetpluginUNITY_CUnityShaderGraphReader.h
   include/assetpluginUNITY_CUnityShaderInfo.h
   include/assetpluginUNITY_CUnityTerrainConverter.h
   include/assetpluginUNITY_CUnityTerrainData.h
@@ -99,8 +104,13 @@ set( SOURCE_FILES
   src/assetpluginUNITY_CUnityProject.cpp
   src/assetpluginUNITY_CUnityRectTransform.cpp
   src/assetpluginUNITY_CUnityReference.cpp
+  src/assetpluginUNITY_CUnityReflectionProbeReader.cpp
+  src/assetpluginUNITY_CUnityRenderPipeline.cpp
   src/assetpluginUNITY_CUnityRenderSettingsReader.cpp
   src/assetpluginUNITY_CUnitySerializedFileReader.cpp
+  src/assetpluginUNITY_CUnityShaderGraph.cpp
+  src/assetpluginUNITY_CUnityShaderGraphLowering.cpp
+  src/assetpluginUNITY_CUnityShaderGraphReader.cpp
   src/assetpluginUNITY_CUnityShaderInfo.cpp
   src/assetpluginUNITY_CUnityTerrainConverter.cpp
   src/assetpluginUNITY_CUnityTerrainData.cpp
@@ -144,8 +154,8 @@ elseif( EMSCRIPTEN64 )
 else()
   add_library( ${MODULE_NAME} ${ALL_FILES} )
 endif()
-add_dependencies( ${MODULE_NAME} AssetConverterLib gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefMATH gucefMT gucefVFS )
-target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefMATH gucefMT gucefVFS )
+add_dependencies( ${MODULE_NAME} AssetConverterLib gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefVFS )
+target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefVFS )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ASSETPLUGIN_UNITY_BUILD_MODULE;MODULE_CONSENSUS_NAME=assetpluginUNITY;MODULE_IS_PLUGIN=1;MODULE_NAME=assetpluginUNITY;MODULE_SEMVER=0_1_0_0" )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY VERSION 0.1.0.0 )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY SOVERSION 0.1.0.0 )

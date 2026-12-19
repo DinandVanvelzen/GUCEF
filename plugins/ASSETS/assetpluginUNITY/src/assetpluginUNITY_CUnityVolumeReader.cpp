@@ -360,7 +360,23 @@ CUnityVolumeReader::ReadShape( const CVolumeSource& source, const CORE::CString&
     }
     if ( GUCEF_NULL == shape )
     {
-        m_project.Warn( subject, "the local volume has no box or sphere collider: Unity gives such a volume no influence, it is left out" );
+        if ( node.colliders.empty() )
+        {
+            m_project.Warn( subject, "the local volume has no collider: Unity gives such a volume no influence, it is left out" );
+            return false;
+        }
+        // any collider gives a local volume its extent in Unity; the look volume of the model has the shapes box and sphere
+        CORE::CString::StringSet kinds;
+        for ( size_t c=0; c<node.colliders.size(); ++c )
+        {
+            static const char* const names[ COLLIDERSHAPE_COUNT ] = { "box", "sphere", "capsule", "cylinder", "convex mesh", "mesh" };
+            const UInt32 index = (UInt32) node.colliders[ c ].shape;
+            kinds.insert( index < (UInt32) COLLIDERSHAPE_COUNT ? names[ index ] : "unknown" );
+        }
+        CORE::CString what;
+        for ( CORE::CString::StringSet::const_iterator k = kinds.begin(); k != kinds.end(); ++k )
+            what += ( what.IsNULLOrEmpty() ? "" : ", " ) + *k;
+        m_project.Skip( subject, "the local volume has a " + what + " collider as its extent: the look volume of the model has the shapes box and sphere only, the volume is left out" );
         return false;
     }
     if ( others > 0 )

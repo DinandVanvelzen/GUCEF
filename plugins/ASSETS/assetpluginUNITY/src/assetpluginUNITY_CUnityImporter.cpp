@@ -92,6 +92,11 @@
 #define GUCEF_ASSETPLUGIN_UNITY_CUNITYBAKEDLIGHTINGCONVERTER_H
 #endif /* GUCEF_ASSETPLUGIN_UNITY_CUNITYBAKEDLIGHTINGCONVERTER_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNITY_CUNITYREFLECTIONPROBEREADER_H
+#include "assetpluginUNITY_CUnityReflectionProbeReader.h"
+#define GUCEF_ASSETPLUGIN_UNITY_CUNITYREFLECTIONPROBEREADER_H
+#endif /* GUCEF_ASSETPLUGIN_UNITY_CUNITYREFLECTIONPROBEREADER_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNITY_CUNITYLIGHTINGDATAREADER_H
 #include "assetpluginUNITY_CUnityLightingDataReader.h"
 #define GUCEF_ASSETPLUGIN_UNITY_CUNITYLIGHTINGDATAREADER_H
@@ -581,8 +586,19 @@ AddBakedLighting( CUnityProject& project, const CUnityPrefabReader& prefabs )
             project.Warn( project.Describe( lightingPath ), "lightmap " + CORE::UInt32ToString( (UInt32) l ) + " is not in the package" );
     }
 
+    CORE::CString::StringVector cubemapFiles;
+    for ( size_t c=0; c<lighting.bakedReflectionProbeCubemaps.size(); ++c )
+    {
+        const CUnityReference& cubemap = lighting.bakedReflectionProbeCubemaps[ c ];
+        cubemapFiles.push_back( ResolveFile( project, cubemap ) );
+        if ( cubemapFiles.back().IsNULLOrEmpty() )
+            project.Warn( project.Describe( lightingPath ), "the cube of baked reflection probe " + CORE::UInt32ToString( (UInt32) c ) + " is not in the package" );
+        else
+            project.AddReference( ASSETCONVERTER::CAssetReference::KindUsesFile, cubemapFiles.back(), cubemap.guid );
+    }
+
     CORE::CString::StringVector notes;
-    if ( !CUnityBakedLightingConverter::AddScene( lighting, probes, prefabs.GetObjectNodes(), lightmapFiles, directionFiles, shadowMaskFiles, scene, notes ) )
+    if ( !CUnityBakedLightingConverter::AddScene( lighting, probes, prefabs.GetObjectNodes(), lightmapFiles, directionFiles, shadowMaskFiles, cubemapFiles, scene, notes ) )
         project.Warn( project.Describe( lightingPath ), "the baked lighting is not converted" );
     for ( size_t n=0; n<notes.size(); ++n )
         project.Warn( project.Describe( lightingPath ), notes[ n ] );
@@ -709,6 +725,12 @@ CUnityImporter::Import( const CORE::CString& vfsPath, ASSETCONVERTER::CAssetPack
         ok = prefabs.ReadAsset( vfsPath );
         if ( ok && "unity" == extension )
             AddBakedLighting( project, prefabs );
+        if ( ok )
+        {
+            // the reflection probes of the components, once the cubes of the lighting data are linked (a prefab has none of them)
+            CUnityReflectionProbeReader probeReader( project );
+            probeReader.Finish( prefabs.GetReflectionProbes() );
+        }
         if ( ok && "unity" == extension )
             AddOcclusionCulling( project );
         if ( ok && "unity" == extension )
@@ -772,7 +794,7 @@ CUnityImporter::GetFileKinds( ASSETCONVERTER::TAssetFileKindVector& kinds ) cons
     static const char* const prefabs[] = { "prefab", GUCEF_NULL };
     static const char* const materials[] = { "mat", "physicmaterial", "terrainlayer", GUCEF_NULL };
     static const char* const animations[] = { "anim", "controller", "overridecontroller", "playable", GUCEF_NULL };
-    static const char* const shaders[] = { "shader", "cginc", "compute", "shadergraph", "hlsl", GUCEF_NULL };
+    static const char* const shaders[] = { "shader", "cginc", "compute", "shadergraph", "shadersubgraph", "hlsl", GUCEF_NULL };
     static const char* const data[] = { "asset", "mask", "lighting", "flare", "cs", GUCEF_NULL };
     const struct { ASSETCONVERTER::EAssetKind kind; const char* const* extensions; } groups[] =
     {

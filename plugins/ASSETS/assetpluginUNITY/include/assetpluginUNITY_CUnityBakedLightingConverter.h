@@ -78,8 +78,11 @@ namespace UNITY {
  *  - the light probes as a tetrahedra field in the axes of Unity ("unity"), the ambient probe into the environment, and the
  *    baking mode and shadow mask channel of every light that the LightingData names.
  *
- *  The textures themselves are not converted here: a page names the file of the texture of the package. Baked reflection probes
- *  are counted in 'notConverted'.
+ *  - the baked reflection probes: the cube of every probe component that the lighting data names is linked to the reflection probe
+ *    of the scene at the node of that component (made by CUnityReflectionProbeReader, with the box and the blending); the cubes that
+ *    no probe of the scene takes are counted in 'notConverted'.
+ *
+ *  The textures themselves are not converted here: a page and a probe name the file of the texture of the package.
  */
 class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityBakedLightingConverter
 {
@@ -89,13 +92,15 @@ class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityBakedLightingConverter
 
     /**
      *  Adds the baked lighting to the scene. 'objectNodes' maps the file ID of a scene object (renderer, light) to its node;
-     *  'lightmapFiles', 'directionFiles' and 'shadowMaskFiles' hold per lightmap the VFS path of the texture, empty for none.
+     *  'lightmapFiles', 'directionFiles' and 'shadowMaskFiles' hold per lightmap the VFS path of the texture, empty for none;
+     *  'cubemapFiles' holds per baked reflection probe of the lighting data the VFS path of its cube (EXR), empty for none.
      *  Findings go in 'notes' (a renderer that is not in the scene, probes that are inconsistent); false when nothing could be
      *  converted because the lighting data is inconsistent
      */
     static bool AddScene( const CUnityLightingData& lighting, const CUnityLightProbes& probes, const TObjectNodeMap& objectNodes,
                           const CORE::CString::StringVector& lightmapFiles, const CORE::CString::StringVector& directionFiles,
-                          const CORE::CString::StringVector& shadowMaskFiles, ASSETCONVERTER::CAssetScene& scene, CORE::CString::StringVector& notes );
+                          const CORE::CString::StringVector& shadowMaskFiles, const CORE::CString::StringVector& cubemapFiles,
+                          ASSETCONVERTER::CAssetScene& scene, CORE::CString::StringVector& notes );
 
     /** The scale and offset of Unity's uv space (v up) as scale and offset of the uv space of the intermediate (v down) */
     static void FlipScaleOffset( const Float32 unity[ 4 ], Float32 intermediate[ 4 ] );

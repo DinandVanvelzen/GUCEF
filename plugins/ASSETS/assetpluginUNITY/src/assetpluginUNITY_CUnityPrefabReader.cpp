@@ -74,6 +74,11 @@
 #define GUCEF_ASSETPLUGIN_UNITY_CUNITYLIGHTCONVERTER_H
 #endif /* GUCEF_ASSETPLUGIN_UNITY_CUNITYLIGHTCONVERTER_H ? */
 
+#ifndef ASSETCONVERTERLIB_CIESPROFILEREADER_H
+#include "AssetConverterLib_CIesProfileReader.h"
+#define ASSETCONVERTERLIB_CIESPROFILEREADER_H
+#endif /* ASSETCONVERTERLIB_CIESPROFILEREADER_H ? */
+
 #include "assetpluginUNITY_CUnityPrefabReader.h"
 
 /*-------------------------------------------------------------------------//
@@ -100,6 +105,8 @@ const Int32 ClassRectTransform = 224;
 const Int32 ClassMeshRenderer = 23;
 const Int32 ClassMeshFilter = 33;
 const Int32 ClassRigidbody = 54;
+const Int32 ClassWindZone = 182;
+const Int32 ClassReflectionProbe = 215;
 const Int32 ClassMeshCollider = 64;
 const Int32 ClassBoxCollider = 65;
 const Int32 ClassLight = 108;
@@ -162,6 +169,8 @@ CUnityPrefabReader::CUnityPrefabReader( CUnityProject& project, CUnityMaterialRe
     , m_hdrpEvidence( false )
     , m_urpEvidence( false )
     , m_hdrpVolumes( false )
+    , m_probeSources()
+    , m_probes()
     , m_volumes()
     , m_sourceMeshCount( 0 )
     , m_renderMeshes()
@@ -1388,6 +1397,8 @@ CUnityPrefabReader::ReadLight( const CORE::CDataNode& body, UInt32 node, const C
     scene.lights.push_back( light );
     scene.nodes[ node ].light = (Int32) scene.lights.size() - 1;
     if ( GUCEF_NULL != additionalData && CUnityPostProcessConverter::PIPELINE_HDRP == CUnityLightConverter::GetLightDataPipeline( *additionalData ) )
+        ReadLightProfile( body, *additionalData, name, scene.lights.back() );
+    if ( GUCEF_NULL != additionalData && CUnityPostProcessConverter::PIPELINE_HDRP == CUnityLightConverter::GetLightDataPipeline( *additionalData ) )
     {
         // the authored values of the light, which the intensity of the intermediate is derived from
         CORE::CDataNode* hdrp = scene.nodes[ node ].extras.FindOrAddChild( "hdrpLight", GUCEF_DATATYPE_OBJECT );
@@ -1395,6 +1406,57 @@ CUnityPrefabReader::ReadLight( const CORE::CDataNode& body, UInt32 node, const C
         hdrp->SetAttribute( "intensity", CUnityYamlReader::GetFloat( *additionalData, "m_Intensity", 1.0f ) );
         hdrp->SetAttribute( "lightDimmer", CUnityYamlReader::GetFloat( *additionalData, "m_LightDimmer", 1.0f ) );
     }
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The IES profile of an HDRP light: the point lights (m_Type 2) take 'm_IESPoint', the spot lights (m_Type 0) 'm_IESSpot'; the reference names the asset
+ *  that the IES importer made of an .ies file, whose source file the profile is read from (LM-63 photometry, CIesProfileReader). The profile is shared by
+ *  the lights that name the same file. The intensity of the light scales the relative profile.
+ */
+void
+CUnityPrefabReader::ReadLightProfile( const CORE::CDataNode& body, const CORE::CDataNode& additionalData, const CORE::CString& name, ASSETCONVERTER::CAssetLight& light )
+{GUCEF_TRACE;
+
+    const Int32 type = CUnityYamlReader::GetInt32( body, "m_Type", -1 );
+    const CUnityReference reference = CUnityReference::Get( additionalData, 2 == type ? "m_IESPoint" : ( 0 == type ? "m_IESSpot" : "" ) );
+    if ( reference.IsNull() || reference.guid.IsNULLOrEmpty() )
+        return;
+    CORE::CString path;
+    if ( !m_project.ResolveGuid( reference.guid, path ) )
+    {
+        m_project.AddUnresolvedReference( ASSETCONVERTER::CAssetReference::KindUsesFile, reference.guid, true );
+        m_project.Warn( name, "the IES profile of the light is not in the package: the light has no profile" );
+        return;
+    }
+    if ( "ies" != ASSETCONVERTER::CVfsPaths::ExtensionOf( path ).Lowercase() )
+    {
+        m_project.Skip( name, "the IES profile of the light is the asset " + m_project.Describe( path ) + ", which is not an .ies file: the light has no profile" );
+        return;
+    }
+    ASSETCONVERTER::CAssetScene& scene = m_project.GetScene();
+    Int32 index = -1;
+    const CORE::CString key = "ies|" + path;
+    if ( !m_project.TryGetCached( key, index ) )
+    {
+        CORE::CString text, problem;
+        ASSETCONVERTER::CAssetLightProfile profile;
+        if ( !CUnityProject::LoadText( path, text ) || !ASSETCONVERTER::CIesProfileReader::Read( text, profile, problem ) )
+        {
+            m_project.Warn( name, "the IES profile " + m_project.Describe( path ) + " cannot be read: " + ( problem.IsNULLOrEmpty() ? CORE::CString( "the file is not readable" ) : problem ) );
+            return;
+        }
+        profile.name = ASSETCONVERTER::CVfsPaths::StemOf( path );
+        profile.source = "ies";
+        scene.lightProfiles.push_back( profile );
+        index = (Int32) scene.lightProfiles.size() - 1;
+        m_project.SetCached( key, index );
+        m_project.AddDependency( path );
+        m_project.AddReference( ASSETCONVERTER::CAssetReference::KindUsesFile, path, reference.guid );
+    }
+    light.lightProfile = index;
+    light.profileBrightness = 1.0f;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1408,6 +1470,19 @@ CUnityPrefabReader::ReadLodGroup( const CORE::CDataNode& body, UInt32 node, cons
     group.name = scene.nodes[ node ].name;
     CUnityYamlReader::TNodeList levels;
     CUnityYamlReader::GetItems( body.FindChild( "m_LODs" ), levels );
+
+    // the fade between the levels: the fade mode (0 none, 1 cross fade, 2 SpeedTree), whether the fade is animated over time and per
+    // level the width of the transition zone
+    const Int32 fadeMode = CUnityYamlReader::GetInt32( body, "m_FadeMode", 0 );
+    static const char* const fadeModes[ 3 ] = { "none", "crossFade", "speedTree" };
+    if ( fadeMode > 0 )
+    {
+        group.extras.SetAttribute( "fadeMode", fadeMode < 3 ? fadeModes[ fadeMode ] : "unknown" );
+        group.extras.SetAttribute( "animateCrossFading", CUnityYamlReader::GetBool( body, "m_AnimateCrossFading", false ) );
+        CORE::CDataNode* widths = group.extras.AddChild( "fadeTransitionWidths", GUCEF_DATATYPE_ARRAY );
+        for ( size_t l=0; l<levels.size(); ++l )
+            widths->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_FLOAT32 )->SetValue( CORE::CVariant( CUnityYamlReader::GetFloat( *levels[ l ], "fadeTransitionWidth", 0.0f ) ) );
+    }
     for ( size_t l=0; l<levels.size(); ++l )
     {
         const Float32 height = CUnityYamlReader::GetFloat( *levels[ l ], "screenRelativeHeight", -1.0f );
@@ -1714,6 +1789,40 @@ CUnityPrefabReader::ReadFile( const CORE::CString& vfsPath, const TObjectOverrid
             case ClassParticleSystemRenderer:
                 particleRenderers[ node ] = &document;
                 break;
+            case ClassWindZone:
+            {
+                // One object of the array "wind" in the extras of the scene, as the wind source cook reads it (the wind blows along the forward axis of the node).
+                // Unity WindZone: m_Mode 0 directional and 1 spherical, m_Radius, m_WindMain (the primary wind force), m_WindTurbulence, m_WindPulseMagnitude (how much
+                // the wind changes over time) and m_WindPulseFrequency (the frequency of the changes). The wind source has strength, speed, gust amounts (the factors of
+                // the strength that the wind varies between), radius and pointWind:
+                //   strength = windMain, speed = windPulseFrequency, minGust = max( 0, 1 - windPulseMagnitude ), maxGust = 1 + windPulseMagnitude,
+                //   pointWind = spherical mode with the radius, the radius 0 for the directional mode.
+                // The turbulence is the random part of the wind; the wind source has no counterpart, the source keeps it as "turbulence" and the report names it as skipped.
+                CORE::CDataNode* sources = scene.extras.FindOrAddChild( "wind" );
+                if ( GUCEF_NULL == sources )
+                    break;
+                const bool spherical = 1 == CUnityYamlReader::GetInt32( body, "m_Mode", 0 );
+                const Float32 pulseMagnitude = CUnityYamlReader::GetFloat( body, "m_WindPulseMagnitude", 0.5f );
+                CORE::CDataNode source( "source" );
+                source.SetAttribute( "node", (Int32) node );
+                source.SetAttribute( "strength", CUnityYamlReader::GetFloat( body, "m_WindMain", 1.0f ) );
+                source.SetAttribute( "speed", CUnityYamlReader::GetFloat( body, "m_WindPulseFrequency", 0.01f ) );
+                source.SetAttribute( "minGust", pulseMagnitude < 1.0f ? 1.0f - pulseMagnitude : 0.0f );
+                source.SetAttribute( "maxGust", 1.0f + pulseMagnitude );
+                source.SetAttribute( "radius", spherical ? CUnityYamlReader::GetFloat( body, "m_Radius", 20.0f ) : 0.0f );
+                source.SetAttribute( "pointWind", spherical );
+                const Float32 turbulence = CUnityYamlReader::GetFloat( body, "m_WindTurbulence", 1.0f );
+                source.SetAttribute( "turbulence", turbulence );
+                sources->AddChild( source );
+                if ( 0.0f != turbulence )
+                    m_project.Skip( fileSubject, "the turbulence of the WindZone of " + scene.nodes[ node ].name + " is kept in the wind source: the wind of the runtime has no turbulence" );
+                break;
+            }
+            case ClassReflectionProbe:
+                // the box and the capture of a reflection probe: made once the hierarchy is complete; the properties stay in the extras of the node
+                m_probeSources.push_back( CUnityReflectionProbeReader::CProbeSource( node, body, vfsPath ) );
+                RecordComponent( document, body, node );
+                break;
             case ClassRigidbody:
             {
                 CORE::CDataNode* rigidbody = scene.nodes[ node ].extras.AddChild( "rigidbody", GUCEF_DATATYPE_OBJECT );
@@ -1910,7 +2019,13 @@ CUnityPrefabReader::GetRenderPipeline( void ) const
         return CUnityPostProcessConverter::PIPELINE_HDRP;
     if ( m_urpEvidence )
         return CUnityPostProcessConverter::PIPELINE_URP;
-    return CUnityPostProcessConverter::PIPELINE_UNKNOWN;
+    // no component of the scene tells: the pipeline of the project does
+    switch ( m_project.GetRenderPipeline().kind )
+    {
+        case CUnityRenderPipeline::KIND_HDRP: return CUnityPostProcessConverter::PIPELINE_HDRP;
+        case CUnityRenderPipeline::KIND_URP: return CUnityPostProcessConverter::PIPELINE_URP;
+        default: return CUnityPostProcessConverter::PIPELINE_UNKNOWN;
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1920,6 +2035,15 @@ CUnityPrefabReader::GetObjectNodes( void ) const
 {GUCEF_TRACE;
 
     return m_objectNodes;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CUnityReflectionProbeReader::TMadeProbeVector&
+CUnityPrefabReader::GetReflectionProbes( void ) const
+{GUCEF_TRACE;
+
+    return m_probes;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1962,9 +2086,10 @@ CUnityPrefabReader::ReadAsset( const CORE::CString& vfsPath )
 
     // the Volume components, now that every node is linked and its scale known; a scene of HDRP without a volume has the default profile of HDRP
     CUnityVolumeReader volumeReader( m_project );
-    if ( !m_volumes.empty() || m_hdrpEvidence )
+    const bool hdrpScene = m_hdrpEvidence || CUnityRenderPipeline::KIND_HDRP == m_project.GetRenderPipeline().kind;
+    if ( !m_volumes.empty() || hdrpScene )
     {
-        volumeReader.ReadVolumes( m_volumes, m_inactive, m_hdrpEvidence );
+        volumeReader.ReadVolumes( m_volumes, m_inactive, hdrpScene );
         m_volumes.clear();
     }
     m_hdrpVolumes = volumeReader.IsHdrp();
@@ -1973,6 +2098,12 @@ CUnityPrefabReader::ReadAsset( const CORE::CString& vfsPath )
         CUnityDecalReader decalReader( m_project, m_materials );
         decalReader.ReadDecals( m_decals, m_inactive );
         m_decals.clear();
+    }
+    if ( !m_probeSources.empty() )
+    {
+        CUnityReflectionProbeReader probeReader( m_project );
+        probeReader.ReadProbes( m_probeSources, m_inactive, m_probes );
+        m_probeSources.clear();
     }
 
     // the units of the lights: HDRP lights are physical (candela, lux, nits, an exposure applies), the others are relative

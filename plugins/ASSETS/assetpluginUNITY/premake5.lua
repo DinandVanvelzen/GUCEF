@@ -39,10 +39,10 @@ configuration( {} )
 kind( "SharedLib" )
 
 configuration( {} )
-links( { "AssetConverterLib", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 configuration( {} )
-links( { "AssetConverterLib", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 
 configuration( {} )
@@ -88,8 +88,13 @@ files( {
   "include/assetpluginUNITY_CUnityProject.h",
   "include/assetpluginUNITY_CUnityRectTransform.h",
   "include/assetpluginUNITY_CUnityReference.h",
+  "include/assetpluginUNITY_CUnityReflectionProbeReader.h",
+  "include/assetpluginUNITY_CUnityRenderPipeline.h",
   "include/assetpluginUNITY_CUnityRenderSettingsReader.h",
   "include/assetpluginUNITY_CUnitySerializedFileReader.h",
+  "include/assetpluginUNITY_CUnityShaderGraph.h",
+  "include/assetpluginUNITY_CUnityShaderGraphLowering.h",
+  "include/assetpluginUNITY_CUnityShaderGraphReader.h",
   "include/assetpluginUNITY_CUnityShaderInfo.h",
   "include/assetpluginUNITY_CUnityTerrainConverter.h",
   "include/assetpluginUNITY_CUnityTerrainData.h",
@@ -151,8 +156,13 @@ files( {
   "src/assetpluginUNITY_CUnityProject.cpp",
   "src/assetpluginUNITY_CUnityRectTransform.cpp",
   "src/assetpluginUNITY_CUnityReference.cpp",
+  "src/assetpluginUNITY_CUnityReflectionProbeReader.cpp",
+  "src/assetpluginUNITY_CUnityRenderPipeline.cpp",
   "src/assetpluginUNITY_CUnityRenderSettingsReader.cpp",
   "src/assetpluginUNITY_CUnitySerializedFileReader.cpp",
+  "src/assetpluginUNITY_CUnityShaderGraph.cpp",
+  "src/assetpluginUNITY_CUnityShaderGraphLowering.cpp",
+  "src/assetpluginUNITY_CUnityShaderGraphReader.cpp",
   "src/assetpluginUNITY_CUnityShaderInfo.cpp",
   "src/assetpluginUNITY_CUnityTerrainConverter.cpp",
   "src/assetpluginUNITY_CUnityTerrainData.cpp",

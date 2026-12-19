@@ -91,6 +91,7 @@ const char* const HdrpPrefix = "Unity.RenderPipelines.HighDefinition.Runtime::Un
 const char* const GuidHdrpLightData = "7a68c43fe1f2a47cfa234b5eeaa98012";
 const char* const GuidUrpProjector = "0777d029ed3dffa4692f417d4aba19ca";
 const char* const GuidHdrpProjector = "f19d9143a39eb3b46bc4563e9889cfbd";
+const char* const GuidIesFile = "f4000000000000000000000000000077";
 const char* const GuidVolumeScript = "172515602e62fb746b5d573b38a5fe58";
 const char* const GuidHdrpDecalShader = "1d64af84bdc970c4fae0c1e06dd95b73";
 
@@ -270,7 +271,7 @@ HdrpSceneText( void )
     TText text = YamlHeader;
     text += RenderSettingsDocument( "  m_Fog: 1\n  m_FogColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}\n  m_FogMode: 3\n  m_FogDensity: 0.02\n  m_AmbientMode: 0\n  m_AmbientIntensity: 1\n  m_ReflectionIntensity: 1\n  m_DefaultReflectionMode: 0\n" );
     text += Object( 3, "Sun", 2, LightDocument( 3, 1, "100000" ) + HdrpLightData( 3, "2", "100000", "1" ) );
-    text += Object( 4, "Bulb", 2, LightDocument( 4, 2, "100" ) + HdrpLightData( 4, "0", "1256", "2", "  m_ApplyRangeAttenuation: 0\n  m_ShapeRadius: 0.1\n" ) );
+    text += Object( 4, "Bulb", 2, LightDocument( 4, 2, "100" ) + HdrpLightData( 4, "0", "1256", "2", TText( "  m_ApplyRangeAttenuation: 0\n  m_ShapeRadius: 0.1\n  m_IESPoint: {fileID: 8900000, guid: " ) + GuidIesFile + ", type: 3}\n" ) );
     text += Object( 5, "Spot", 2, LightDocument( 5, 0, "443.70148" ) + HdrpLightData( 5, "0", "500", "1", "  m_SpotLightShape: 1\n" ) );
     text += Object( 6, "Panel", 2, LightDocument( 6, 2, "3.183" ) + HdrpLightData( 6, "3", "100", "1", "  m_PointlightHDType: 1\n  m_AreaLightShape: 0\n  m_ShapeWidth: 5\n  m_ShapeHeight: 2\n" ) );
     text += Object( 7, "Tube", 2, LightDocument( 7, 2, "1" ) + HdrpLightData( 7, "0", "1", "1", "  m_PointlightHDType: 1\n  m_AreaLightShape: 1\n  m_ShapeWidth: 2\n" ) );
@@ -339,6 +340,8 @@ WritePackages( void )
     project.AddText( "Assets/Scenes/Rs1.unity", GuidRs1, Rs1SceneText(), MakeMeta( GuidRs1, sceneMeta ) );
     project.AddText( "Assets/Scenes/Rs2.unity", GuidRs2, Rs2SceneText(), MakeMeta( GuidRs2, sceneMeta ) );
     project.AddText( "Assets/Scenes/Rs3.unity", GuidRs3, Rs3SceneText(), MakeMeta( GuidRs3, sceneMeta ) );
+    project.AddText( "Assets/Lights/Bulb.ies", GuidIesFile, "IESNA:LM-63-2002\n[TEST] synthetic\nTILT=NONE\n1 1000 1 3 1 1 2 0 0 0\n1 1 10\n0 45 90\n0\n1000 500 0\n",
+                     MakeMeta( GuidIesFile, "ScriptedImporter:\n  userData: \n" ) );
     project.AddText( "Assets/Scenes/Hdrp.unity", GuidHdrpScene, HdrpSceneText(), MakeMeta( GuidHdrpScene, sceneMeta ) );
     project.AddText( "Assets/Scenes/Urp.unity", GuidUrpScene, UrpSceneText(), MakeMeta( GuidUrpScene, sceneMeta ) );
     project.AddText( "Assets/Scenes/Builtin.unity", GuidBuiltinScene, BuiltinSceneText(), MakeMeta( GuidBuiltinScene, sceneMeta ) );
@@ -562,6 +565,14 @@ PerformUnityRenderSettingsTests( void )
         // and the default exposure of HDRP is the only look
         ASSERT_TRUE( CAssetLookSettings::OVERRIDE_EXPOSURE == scene.environment.look.overrides && CAssetLookSettings::EXPOSUREMODE_FIXED == scene.environment.look.exposureMode );
         ASSERT_TRUE( IsClose( 0.0f, scene.environment.look.exposureEv100 ) );
+
+        // the IES profile of the point light: read from the .ies file the reference names; the other lights have none
+        ASSERT_TRUE( GUCEF_NULL != bulb && 0 == bulb->lightProfile && 1 == scene.lightProfiles.size() && GUCEF_NULL != sun && -1 == sun->lightProfile );
+        if ( 1 == scene.lightProfiles.size() )
+        {
+            const CAssetLightProfile& profile = scene.lightProfiles[ 0 ];
+            ASSERT_TRUE( 3 == profile.verticalAngles.size() && IsClose( 1000.0f, profile.maxCandela, 0.5f ) && IsClose( 0.5f, profile.candela[ 1 ] ) && CORE::CString( "ies" ) == profile.source );
+        }
 
         // the HDRP projector
         const CAssetDecal* stamp = DecalOf( scene, "Stamp" );

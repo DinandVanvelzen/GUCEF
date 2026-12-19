@@ -20,6 +20,7 @@
             <Dependency Name="gucefMATH" />
             <Dependency Name="gucefGEOMETRY" />
             <Dependency Name="gucefGUI" />
+            <Dependency Name="gucefMATERIAL" />
             <Dependency Name="AssetConverterLib" />
         </Dependencies>
         <Linker>
@@ -30,6 +31,7 @@
             <Dependency Name="gucefMATH" />
             <Dependency Name="gucefGEOMETRY" />
             <Dependency Name="gucefGUI" />
+            <Dependency Name="gucefMATERIAL" />
             <Dependency Name="AssetConverterLib" />
         </Linker>
         <Preprocessor>
