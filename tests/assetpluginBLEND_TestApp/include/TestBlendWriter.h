@@ -243,6 +243,7 @@ class CTestBlendOptions
     GUCEF::UInt32 version;
     ETestMeshLayout layout;
     GUCEF::UInt32 idNameLength;
+    bool hasLegacyScene;            /**< a Scene of Blender before 2.80: the objects are in the list of Base links, with the layers mask, and a background set */
 };
 
 /** Writes the objects of a scene (meshes, materials, images, collections) as blocks of a file */
@@ -304,6 +305,15 @@ class CTestBlendBuilder
 
     /** The scene with its master collection and the view layer; the scene scale of the units */
     void AddScene( const GUCEF::CORE::CString& name, GUCEF::UInt64 masterCollection, const GUCEF::vector< GUCEF::UInt64 >& topLayerCollections, GUCEF::Float32 scaleLength );
+
+    /** A Blender Internal material (before 2.80, no node tree): the diffuse colour, the alpha and the number of texture slots that hold a texture */
+    GUCEF::UInt64 AddInternalMaterial( const GUCEF::CORE::CString& name, GUCEF::Float32 r, GUCEF::Float32 g, GUCEF::Float32 b, GUCEF::Float32 alpha, GUCEF::UInt32 textureSlots );
+
+    /**
+     *  A scene of the layout before 2.80 (options.hasLegacyScene): a Base per object with its layer mask, the layers the scene
+     *  shows and the background set scene (address of a scene, 0 for none). The scene is written to the given address, or a new one.
+     */
+    GUCEF::UInt64 AddLegacyScene( const GUCEF::CORE::CString& name, const GUCEF::vector< GUCEF::UInt64 >& objects, const GUCEF::vector< GUCEF::UInt32 >& baseLayers, GUCEF::UInt32 sceneLayers, GUCEF::UInt64 setScene = 0, GUCEF::UInt64 address = 0 );
 
     /** The frame rate of the scene: frames per second and the base that divides it (30 and 1.001 are 29.97 frames per second) */
     void SetFrameRate( GUCEF::Int32 framesPerSecond, GUCEF::Float32 base );

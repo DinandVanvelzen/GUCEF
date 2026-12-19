@@ -219,7 +219,7 @@ bool
 CBlendSdna::ReadDecoratedName( const CORE::CString& decorated, CORE::CString& name, UInt32& pointerDepth, bool& isFunctionPointer, CBlendField::TDimensionVector& dimensions )
 {GUCEF_TRACE;
 
-    // forms: "x", "*x", "**x", "x[3]", "x[4][4]", "*x[2]", "(*func)()", "(*func[2])()"
+    // forms: "x", "*x", "**x", "x[3]", "x[4][4]", "*x[2]", "(*func)()", "(*func[2])()", and the unnamed "[3]" of padding in old files
     const char* text = decorated.C_String();
     UInt32 length = decorated.Length();
     UInt32 start = 0;
@@ -241,8 +241,15 @@ CBlendSdna::ReadDecoratedName( const CORE::CString& decorated, CORE::CString& na
     while ( end < length && '[' != text[ end ] && ')' != text[ end ] )
         ++end;
     if ( end == start )
-        return false;
-    name = CORE::CString( text + start, end - start );
+    {
+        // old files hold padding without a name ("[3]"): the field takes room but no code can ask for it by name
+        const bool hasBrackets = end < length && '[' == text[ end ];
+        if ( !hasBrackets && 0 == pointerDepth )
+            return false;
+        name = CORE::CString::Empty;
+    }
+    else
+        name = CORE::CString( text + start, end - start );
 
     // the array brackets (of a function pointer: those inside the first parentheses)
     UInt32 at = end;
@@ -391,7 +398,8 @@ CBlendSdna::Parse( const UInt8* data, UInt64 size, UInt32 pointerSize, bool isLi
                 error = "Struct " + types[ structTypes[ s ] ] + " in the SDNA is larger than 4 GiB";
                 return false;
             }
-            indices[ name ] = (Int32) fields.size();
+            if ( !name.IsNULLOrEmpty() )
+                indices[ name ] = (Int32) fields.size();
             fields.push_back( CBlendField( name, types[ t ], structOfType[ t ], offset, (UInt32) fieldSize, elementSize, pointerDepth, isFunctionPointer, dimensions ) );
             offset += (UInt32) fieldSize;
         }

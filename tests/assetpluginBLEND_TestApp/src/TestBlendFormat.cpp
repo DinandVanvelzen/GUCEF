@@ -368,6 +368,54 @@ TestBlendSdna( void )
 /*-------------------------------------------------------------------------*/
 
 static void
+TestBlendSdnaUnnamedField( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "SDNA: a field without a name (padding \"[3]\" of old files, an unnamed pointer) takes its room and cannot be found by name; a declaration that is nothing at all is refused" )
+    try
+    {
+        for ( UInt32 p=0; p<2; ++p )
+        {
+            const UInt32 pointerSize = 0 == p ? 4 : 8;
+            CTestSdna sdna( pointerSize );
+            sdna.AddStruct( "ClothSimSettings", "float mingoal; float [3]; int tail; int *; short [2][2];" );
+            CORE::CDynamicBuffer bytes;
+            sdna.Serialize( bytes, true );
+
+            CBlendSdna parsed;
+            CORE::CString error;
+            REQUIRE( parsed.Parse( static_cast< const UInt8* >( bytes.GetConstBufferPtr() ), bytes.GetDataSize(), pointerSize, true, error ) );
+            const Int32 cloth = parsed.FindStruct( "ClothSimSettings" );
+            REQUIRE( cloth >= 0 && 5 == parsed.GetFieldCount( (UInt32) cloth ) );
+            const CBlendField* tail = parsed.FindField( (UInt32) cloth, "tail" );
+            REQUIRE( GUCEF_NULL != tail && GUCEF_NULL != parsed.FindField( (UInt32) cloth, "mingoal" ) );
+            ASSERT_TRUE( 16 == tail->GetOffset() && 4 == tail->GetSize() );
+            ASSERT_TRUE( 12 == parsed.GetField( (UInt32) cloth, 1 ).GetSize() && 4 == parsed.GetField( (UInt32) cloth, 1 ).GetOffset() );
+            ASSERT_TRUE( parsed.GetField( (UInt32) cloth, 1 ).GetName().IsNULLOrEmpty() && parsed.GetField( (UInt32) cloth, 3 ).GetName().IsNULLOrEmpty() );
+            ASSERT_TRUE( 20 == parsed.GetField( (UInt32) cloth, 3 ).GetOffset() && pointerSize == parsed.GetField( (UInt32) cloth, 3 ).GetSize() );
+            ASSERT_TRUE( 20 + pointerSize == parsed.GetField( (UInt32) cloth, 4 ).GetOffset() && 8 == parsed.GetField( (UInt32) cloth, 4 ).GetSize() );
+            ASSERT_TRUE( 28 + pointerSize == parsed.GetStructSize( (UInt32) cloth ) );
+        }
+
+        CTestSdna nothing( 8 );
+        nothing.AddStruct( "Broken", "int a; int ;" );
+        CORE::CDynamicBuffer bytes;
+        nothing.Serialize( bytes, true );
+        CBlendSdna refused;
+        CORE::CString error;
+        ASSERT_FALSE( refused.Parse( static_cast< const UInt8* >( bytes.GetConstBufferPtr() ), bytes.GetDataSize(), 8, true, error ) );
+        ASSERT_TRUE( error.HasSubstr( "Broken" ) >= 0 );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
 TestBlendBlocks( void )
 {GUCEF_TRACE;
 
@@ -504,6 +552,7 @@ PerformBlendFormatTests( void )
     TestBlendCompression();
     TestBlendRefusals();
     TestBlendSdna();
+    TestBlendSdnaUnnamedField();
     TestBlendBlocks();
     TestBlendDamage();
 }

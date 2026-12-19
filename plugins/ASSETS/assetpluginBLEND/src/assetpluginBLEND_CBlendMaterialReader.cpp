@@ -89,6 +89,12 @@ static const Int64 BlendMethodHashed = 2;
 /** The first version that has Material.surface_render_method in place of the blend method */
 static const UInt32 VersionWithRenderMethod = 402;
 
+/** Blender 2.80 is the first version without Blender Internal materials */
+static const UInt32 VersionWithCollections = 280;
+
+/** The number of texture slots of a Blender Internal material (MAX_MTEX) */
+static const UInt32 MaxTextureSlots = 18;
+
 /** Material.blend_flag: backfaces are culled */
 static const Int64 BlendFlagCullBackface = 1 << 2;
 
@@ -693,6 +699,25 @@ CBlendMaterialReader::ReadNodeTree( const CBlendStructView& material, const CBle
 
 /*-------------------------------------------------------------------------*/
 
+void
+CBlendMaterialReader::ReportInternalSettings( const CBlendStructView& material, const CORE::CString& materialName )
+{GUCEF_TRACE;
+
+    // a Blender Internal material (before 2.80, no node tree): its diffuse colour is read; the texture slots and the alpha are named
+    CBlendStructView::TViewVector slots;
+    UInt32 textureSlots = 0;
+    if ( material.GetPointerArray( "mtex", MaxTextureSlots, slots ) )
+        for ( size_t s=0; s<slots.size(); ++s )
+            if ( slots[ s ].IsValid() )
+                ++textureSlots;
+    if ( textureSlots > 0 )
+        m_report.AddSkipped( SourceName, materialName, CORE::UInt32ToString( textureSlots ) + " texture slot(s) of the Blender Internal material are not read: the material is its diffuse colour only" );
+    if ( material.Has( "alpha" ) && material.GetFloat( "alpha", 1.0 ) < 0.999 )
+        m_report.AddSkipped( SourceName, materialName, "the alpha of the Blender Internal material is not read: the material is opaque" );
+}
+
+/*-------------------------------------------------------------------------*/
+
 Int32
 CBlendMaterialReader::Read( const CBlendStructView& material )
 {GUCEF_TRACE;
@@ -718,6 +743,9 @@ CBlendMaterialReader::Read( const CBlendStructView& material )
     const CBlendStructView tree = material.Deref( "nodetree" );
     if ( tree.IsValid() && material.GetInt( "use_nodes", 1 ) )
         ReadNodeTree( material, tree, result );
+    else
+    if ( material.GetFile()->GetVersion() < VersionWithCollections )
+        ReportInternalSettings( material, result.name );
 
     m_scene.materials.push_back( result );
     m_materials[ key ] = (Int32) m_scene.materials.size() - 1;

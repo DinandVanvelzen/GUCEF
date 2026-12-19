@@ -126,6 +126,7 @@ class GUCEF_ASSETPLUGIN_BLEND_EXPORT_CPP CBlendMaterialReader
     CBlendNodeValue ReadOcclusion( const CBlendNodeGraph& graph, const CBlendNodeEvaluator& evaluator ) const;
     void ReadDisplacement( const CBlendNodeGraph& graph, const CBlendNodeEvaluator& evaluator, const CBlendStructView& output, ASSETCONVERTER::CAssetMaterial& result );
     void ApplyShader( const CBlendStructView& material, const CBlendShaderResult& shader, ASSETCONVERTER::CAssetMaterial& result );
+    void ReportInternalSettings( const CBlendStructView& material, const CORE::CString& materialName );
     void ApplyAlphaMode( const CBlendStructView& material, bool isAlphaUsed, ASSETCONVERTER::CAssetMaterial& result );
     void ApplyLayers( const CBlendShaderResult& shader, ASSETCONVERTER::CAssetMaterial& result );
     void ApplyEmission( const CBlendShaderResult& shader, ASSETCONVERTER::CAssetMaterial& result );

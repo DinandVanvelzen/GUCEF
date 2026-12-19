@@ -359,10 +359,37 @@ CBlendSceneBuilder::CollectFromLayerCollection( const CBlendStructView& layerCol
 /*-------------------------------------------------------------------------*/
 
 void
-CBlendSceneBuilder::CollectObjects( const CBlendStructView& blendScene, CBlendStructView::TViewVector& objects )
+CBlendSceneBuilder::CollectFromBaseList( const CBlendStructView& blendScene, CBlendStructView::TViewVector& objects, TKeyMap& seen )
 {GUCEF_TRACE;
 
-    TKeyMap seen;
+    // before 2.80 the objects of a scene are in the list of Base links of the scene; a base is visible when it is on
+    // a layer that the scene shows (Scene.lay and Base.lay are layer bit masks)
+    const bool hasSceneLayers = blendScene.Has( "lay" );
+    const Int64 sceneLayers = blendScene.GetInt( "lay", 0 );
+    CBlendStructView::TViewVector bases;
+    blendScene.GetList( "base", bases );
+    for ( size_t b=0; b<bases.size(); ++b )
+    {
+        const CBlendStructView object = ResolveLinked( bases[ b ].Deref( "object" ) );
+        if ( !object.IsValid() || seen.find( KeyOf( object ) ) != seen.end() )
+            continue;
+        if ( !m_exportHiddenObjects && hasSceneLayers )
+        {
+            const Int64 layers = bases[ b ].Has( "lay" ) ? bases[ b ].GetInt( "lay", 0 ) : object.GetInt( "lay", 0 );
+            if ( 0 == ( layers & sceneLayers ) )
+                continue;                       // on a layer that the scene does not show
+        }
+        seen[ KeyOf( object ) ] = 1;
+        objects.push_back( object );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CBlendSceneBuilder::CollectFromScene( const CBlendStructView& blendScene, CBlendStructView::TViewVector& objects, TKeyMap& seen )
+{GUCEF_TRACE;
+
     CBlendStructView::TViewVector layers;
     if ( blendScene.GetList( "view_layers", layers ) && !layers.empty() )
     {
@@ -375,17 +402,40 @@ CBlendSceneBuilder::CollectObjects( const CBlendStructView& blendScene, CBlendSt
 
     // a file without view layers: the collection tree of the scene
     const CBlendStructView master = blendScene.Deref( "master_collection" );
-    if ( !master.IsValid() )
-        return;
-    GUCEF::vector< CBlendStructView > pending;
-    pending.push_back( master );
-    for ( size_t p=0; p<pending.size(); ++p )
+    if ( master.IsValid() )
     {
-        CollectFromCollection( pending[ p ], objects, seen );
-        CBlendStructView::TViewVector children;
-        pending[ p ].GetList( "children", children );
-        for ( size_t c=0; c<children.size(); ++c )
-            pending.push_back( children[ c ].Deref( "collection" ) );
+        GUCEF::vector< CBlendStructView > pending;
+        pending.push_back( master );
+        for ( size_t p=0; p<pending.size(); ++p )
+        {
+            CollectFromCollection( pending[ p ], objects, seen );
+            CBlendStructView::TViewVector children;
+            pending[ p ].GetList( "children", children );
+            for ( size_t c=0; c<children.size(); ++c )
+                pending.push_back( children[ c ].Deref( "collection" ) );
+        }
+        return;
+    }
+
+    // a file from before collections: the base list of the scene
+    CollectFromBaseList( blendScene, objects, seen );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CBlendSceneBuilder::CollectObjects( const CBlendStructView& blendScene, CBlendStructView::TViewVector& objects )
+{GUCEF_TRACE;
+
+    // the scene and the chain of background sets behind it (a set is a scene whose objects are shown in the scene)
+    TKeyMap seen;
+    TKeyMap scenes;
+    CBlendStructView current = blendScene;
+    while ( current.IsValid() && scenes.find( KeyOf( current ) ) == scenes.end() )
+    {
+        scenes[ KeyOf( current ) ] = 1;
+        CollectFromScene( current, objects, seen );
+        current = ResolveLinked( current.Deref( "set" ) );
     }
 }
 

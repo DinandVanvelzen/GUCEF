@@ -194,6 +194,8 @@ class GUCEF_ASSETPLUGIN_BLEND_EXPORT_CPP CBlendSceneBuilder : public CBlendModif
     void ReadFacts( const CBlendFile& file, const CBlendStructView& blendScene );
     void CollectObjects( const CBlendStructView& blendScene, CBlendStructView::TViewVector& objects );
     void CollectFromCollection( const CBlendStructView& collection, CBlendStructView::TViewVector& objects, TKeyMap& seen );
+    void CollectFromScene( const CBlendStructView& blendScene, CBlendStructView::TViewVector& objects, TKeyMap& seen );
+    void CollectFromBaseList( const CBlendStructView& blendScene, CBlendStructView::TViewVector& objects, TKeyMap& seen );
     void CollectFromLayerCollection( const CBlendStructView& layerCollection, CBlendStructView::TViewVector& objects, TKeyMap& seen );
     void FindBoneShapes( TKeyMap& shapes );
     Int32 AddObject( const CBlendStructView& object, bool isContentExported );

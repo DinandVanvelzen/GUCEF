@@ -521,6 +521,74 @@ TestBlendVisibility( void )
 /*-------------------------------------------------------------------------*/
 
 static void
+TestBlendLegacyScene( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Legacy scene: a file from before 2.80 keeps its objects in the Base links of the scene; layers the scene does not show and render-hidden objects are left out, the background set adds its objects, a set that loops back is read once" )
+    try
+    {
+        CTestBlendOptions options;
+        options.version = 270;
+        options.layout = MESHLAYOUT_POLYGON;
+        options.hasLegacyScene = true;
+
+        CTestBlendBuilder builder( options );
+        const UInt64 material = builder.AddInternalMaterial( "Red", 1.0f, 0.0f, 0.0f, 0.5f, 2 );
+        TAddressVector materials;
+        materials.push_back( material );
+        const UInt64 mesh = builder.AddMesh( "M", CTestMeshData::Cube(), materials );
+        const UInt64 shown = builder.AddObject( "Shown", 1, mesh, 0 );
+        const UInt64 offLayer = builder.AddObject( "OffLayer", 1, mesh, 0 );
+        const UInt64 hiddenObject = builder.AddObject( "HiddenObject", 1, mesh, 0 );
+        const UInt64 onTwoLayers = builder.AddObject( "OnTwoLayers", 1, mesh, 0 );
+        const UInt64 fromSet = builder.AddObject( "FromSet", 1, mesh, 0 );
+        const UInt64 setOffLayer = builder.AddObject( "SetOffLayer", 1, mesh, 0 );
+        builder.SetObjectRestriction( hiddenObject, 1 << 2 );
+        Place( builder, shown, 1, 2, 3, 0, 0, 0, 0, 0, 1, 1, 1 );
+
+        // the set is a scene of its own that the scene points at; both are written, the scene first
+        const UInt64 sceneAddress = builder.File().NewAddress();
+        const UInt64 setAddress = builder.File().NewAddress();
+        TAddressVector sceneObjects, setObjects;
+        GUCEF::vector< UInt32 > sceneLayers, setLayers;
+        sceneObjects.push_back( shown );       sceneLayers.push_back( 1 );
+        sceneObjects.push_back( offLayer );    sceneLayers.push_back( 1 << 1 );
+        sceneObjects.push_back( hiddenObject ); sceneLayers.push_back( 1 );
+        sceneObjects.push_back( onTwoLayers ); sceneLayers.push_back( ( 1 << 1 ) | 1 );
+        setObjects.push_back( fromSet );       setLayers.push_back( 1 << 4 );
+        setObjects.push_back( setOffLayer );   setLayers.push_back( 1 << 5 );
+        builder.AddLegacyScene( "Scene", sceneObjects, sceneLayers, 1, setAddress, sceneAddress );
+        builder.AddLegacyScene( "Set", setObjects, setLayers, 1 << 4, sceneAddress, setAddress );     // the set points back at the scene
+        CORE::CDynamicBuffer bytes;
+        builder.Write( bytes );
+
+        CAssetScene scene;
+        CConversionReport report;
+        REQUIRE( ImportBlendBytes( "legacyscene", "scene.blend", bytes, scene, report ) );
+        ASSERT_TRUE( 0 == report.GetItemCount( REPORTITEM_ERROR ) );
+        REQUIRE( 3 == scene.nodes.size() );
+        ASSERT_TRUE( scene.FindNode( "Shown" ) >= 0 && scene.FindNode( "OnTwoLayers" ) >= 0 && scene.FindNode( "FromSet" ) >= 0 );
+        ASSERT_TRUE( scene.FindNode( "OffLayer" ) < 0 && scene.FindNode( "HiddenObject" ) < 0 && scene.FindNode( "SetOffLayer" ) < 0 );
+        const Int32 shownNode = scene.FindNode( "Shown" );
+        REQUIRE( shownNode >= 0 && scene.nodes[ (size_t) shownNode ].mesh >= 0 );
+        ASSERT_TRUE( IsAt( WorldPoint( scene, shownNode, 0, 0, 0 ), 1, 2, 3 ) );
+        ASSERT_TRUE( 1 == scene.meshes.size() && 1 == scene.materials.size() && 0 == MaterialOfNode( scene, shownNode ) );
+        ASSERT_TRUE( "Red" == scene.materials[ 0 ].name && Near( scene.materials[ 0 ].baseColorFactor[ 0 ], 1.0f ) && Near( scene.materials[ 0 ].baseColorFactor[ 1 ], 0.0f ) );
+        // what a Blender Internal material holds besides its diffuse colour is named
+        ASSERT_TRUE( ReportHasItem( report, REPORTITEM_SKIPPED, "2 texture slot(s)" ) && ReportHasItem( report, REPORTITEM_SKIPPED, "alpha of the Blender Internal material" ) );
+        REQUIRE( 1 == scene.meshes[ 0 ].subMeshes.size() );
+        ASSERT_TRUE( 12 == scene.meshes[ 0 ].subMeshes[ 0 ].GetTriangleCount() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
 TestBlendLinkedLibrary( void )
 {GUCEF_TRACE;
 
@@ -595,6 +663,7 @@ PerformBlendSceneTests( void )
     TestBlendMaterialsAndImages();
     TestBlendMaterialSlots();
     TestBlendVisibility();
+    TestBlendLegacyScene();
     TestBlendLinkedLibrary();
 }
 

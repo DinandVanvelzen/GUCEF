@@ -575,6 +575,7 @@ CTestBlendOptions::CTestBlendOptions( void )
     , version( 402 )
     , layout( MESHLAYOUT_ATTRIBUTE )
     , idNameLength( 66 )
+    , hasLegacyScene( false )
 {
 }
 
@@ -691,7 +692,13 @@ CTestBlendBuilder::DefineStructs( void )
     sdna.AddStruct( "Collection", "ID id; ListBase gobject; ListBase children; float instance_offset[3]; uchar flag;" );
     sdna.AddStruct( "LayerCollection", "LayerCollection *next; LayerCollection *prev; Collection *collection; short flag; ListBase layer_collections;" );
     sdna.AddStruct( "ViewLayer", "ViewLayer *next; ViewLayer *prev; char name[64]; ListBase layer_collections;" );
-    sdna.AddStruct( "Scene", "ID id; Collection *master_collection; ListBase view_layers; UnitSettings unit; RenderData r;" );
+    if ( m_options.hasLegacyScene )
+    {
+        sdna.AddStruct( "Base", "Base *next; Base *prev; int lay; int selcol; int flag; short sx; short sy; Object *object;" );
+        sdna.AddStruct( "Scene", "ID id; Object *camera; Scene *set; ListBase base; int lay; UnitSettings unit; RenderData r;" );
+    }
+    else
+        sdna.AddStruct( "Scene", "ID id; Collection *master_collection; ListBase view_layers; UnitSettings unit; RenderData r;" );
     sdna.AddStruct( "PackedFile", "int size; int seek; void *data;" );
     sdna.AddStruct( "ImagePackedFile", "ImagePackedFile *next; ImagePackedFile *prev; PackedFile *packedfile; char filepath[1024];" );
     sdna.AddStruct( "ColorManagedColorspaceSettings", "char name[64];" );
@@ -711,7 +718,8 @@ CTestBlendBuilder::DefineStructs( void )
     sdna.AddStruct( "bNode", "bNode *next; bNode *prev; char idname[64]; ListBase inputs; ListBase outputs; ID *id; int flag; short custom1; short custom2; void *storage;" );
     sdna.AddStruct( "bNodeLink", "bNodeLink *next; bNodeLink *prev; bNode *fromnode; bNode *tonode; bNodeSocket *fromsock; bNodeSocket *tosock;" );
     sdna.AddStruct( "bNodeTree", "ID id; ListBase nodes; ListBase links;" );
-    sdna.AddStruct( "Material", "ID id; float r; float g; float b; float a; bNodeTree *nodetree; char use_nodes; short flag; char surface_render_method; float alpha_threshold; char blend_method; char blend_flag;" );
+    sdna.AddStruct( "MTex", "short texco; short mapto; void *tex;" );
+    sdna.AddStruct( "Material", "ID id; float r; float g; float b; float a; bNodeTree *nodetree; char use_nodes; short flag; char surface_render_method; float alpha_threshold; char blend_method; char blend_flag; float alpha; MTex *mtex[18];" );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1081,7 +1089,7 @@ UInt64
 CTestBlendBuilder::AddMaterial( const CORE::CString& name, Float32 r, Float32 g, Float32 b, UInt64 image, bool useNodes )
 {
     CTestStruct material = IdStruct( "Material", "MA", name );
-    material.Float( "r", r ).Float( "g", g ).Float( "b", b ).Float( "a", 1.0 );
+    material.Float( "r", r ).Float( "g", g ).Float( "b", b ).Float( "a", 1.0 ).Float( "alpha", 1.0 );
     if ( 0 == image && !useNodes )
         return m_file.AddStruct( "MA", material );
 
@@ -1293,6 +1301,48 @@ CTestBlendBuilder::AddScene( const CORE::CString& name, UInt64 masterCollection,
     m_sceneMaster = masterCollection;
     m_sceneTop = topLayerCollections;
     m_sceneScale = scaleLength;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt64
+CTestBlendBuilder::AddInternalMaterial( const CORE::CString& name, Float32 r, Float32 g, Float32 b, Float32 alpha, UInt32 textureSlots )
+{
+    CTestStruct material = IdStruct( "Material", "MA", name );
+    material.Float( "r", r ).Float( "g", g ).Float( "b", b ).Float( "a", 1.0 ).Float( "alpha", alpha );
+    for ( UInt32 s=0; s<textureSlots && s<18; ++s )
+    {
+        CTestStruct slot( m_file.GetSdna(), "MTex", m_options.isLittleEndian );
+        slot.Int( "texco", 16 );
+        material.Pointer( "mtex", m_file.AddStruct( "DATA", slot ), s );
+    }
+    return m_file.AddStruct( "MA", material );
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt64
+CTestBlendBuilder::AddLegacyScene( const CORE::CString& name, const GUCEF::vector< UInt64 >& objects, const GUCEF::vector< UInt32 >& baseLayers, UInt32 sceneLayers, UInt64 setScene, UInt64 address )
+{
+    const bool little = m_options.isLittleEndian;
+    GUCEF::vector< CTestStruct > bases;
+    for ( size_t o=0; o<objects.size(); ++o )
+    {
+        CTestStruct base( m_file.GetSdna(), "Base", little );
+        base.Int( "lay", o < baseLayers.size() ? (Int64) baseLayers[ o ] : 1 );
+        base.Pointer( "object", objects[ o ] );
+        bases.push_back( base );
+    }
+    UInt64 last = 0;
+    const UInt64 first = bases.empty() ? 0 : AddList( "DATA", bases, last );
+
+    CTestStruct scene = IdStruct( "Scene", "SC", name );
+    scene.Pointer( "base.first", first ).Pointer( "base.last", last ).Pointer( "set", setScene );
+    scene.Int( "lay", sceneLayers );
+    scene.Float( "unit.scale_length", m_sceneScale );
+    scene.Int( "r.xsch", m_resolutionX ).Int( "r.ysch", m_resolutionY );
+    scene.Int( "r.frs_sec", m_framesPerSecond ).Float( "r.frs_sec_base", m_frameRateBase );
+    return m_file.AddStruct( "SC", scene, address );
 }
 
 /*-------------------------------------------------------------------------*/
