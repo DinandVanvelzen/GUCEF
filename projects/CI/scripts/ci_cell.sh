@@ -12,6 +12,9 @@
 #   GUCEF_TEST_SELECT    the test cases that run (common/test/include/gucef_test_framework.h); default functional,short:
 #                        the performance and long running cases do not run in the matrix
 #   CELL_BUILD_JOBS      parallel build jobs (default: the build tool's default)
+#   CELL_CCACHE          0: compile without ccache. Else ccache is the compiler launcher when it is on the PATH (not with
+#                        the msvc compiler, nor when CELL_CMAKE_ARGS names a launcher): a source file compiled before with
+#                        the same flags comes from the cache of the runner (CCACHE_DIR, CCACHE_MAXSIZE default 10G)
 #   CELL_BUILD_ROOT      build directories <root>/<cell>/<product> (default common/bin)
 #   CELL_CLEAN_BUILDS    1: removes the build directory of a product once it is done
 #   CELL_PRODUCT_TARGETS space separated <product>=<target>,<target>...: of such a product only these CMake targets are
@@ -73,7 +76,14 @@ command -v cmake >/dev/null || need="${need} cmake"
 command -v ninja >/dev/null || need="${need} ninja-build"
 [ "${CELL_COMPILER}" = "clang" ] && ! command -v clang++ >/dev/null && need="${need} clang"
 if [ "$(uname -s)" = "Darwin" ]; then
-    # no package installation on a macOS runner (infra/k3s/forgejo/runner/macos/setup.sh installs the tools): only cmake is required
+    # no package installation on a macOS runner: bootstrap-tools.sh fetches what is not there, without administrator rights
+    BOOTSTRAP="$(dirname "${BASH_SOURCE[0]}")/../../../infra/k3s/cluster-node-installation-media/macos/bootstrap-tools.sh"
+    if [ -f "${BOOTSTRAP}" ]; then
+        MAC_TOOLS="compiler cmake"
+        [ "${CELL_CCACHE:-1}" != "0" ] && MAC_TOOLS="${MAC_TOOLS} ccache"
+        TOOLS_PATH="$(bash "${BOOTSTRAP}" --print-path ${MAC_TOOLS})" || exit 1
+        PATH="${TOOLS_PATH:+${TOOLS_PATH}:}${PATH}"
+    fi
     command -v cmake >/dev/null || { echo "cmake is missing on this macOS runner"; exit 1; }
     need=""
 fi
@@ -102,6 +112,18 @@ DEVICE_ABI=""
 if [ "${CELL_PLATFORM}" = "android64" ] && [ "${CELL_MODE}" = "test" ]; then
     DEVICE_ABI="$(echo "${EXTRA_ARGS}" | sed -n 's/.*-DANDROID_ABI=\([^ ]*\).*/\1/p')"
     DEVICE_ABI="${DEVICE_ABI:-arm64-v8a}"
+fi
+CCACHE_ARGS=""
+if [ "${CELL_CCACHE:-1}" != "0" ] && [ "${CELL_COMPILER}" != "msvc" ] && command -v ccache >/dev/null \
+        && [[ "${EXTRA_ARGS}" != *COMPILER_LAUNCHER* ]]; then
+    CCACHE_ARGS="-DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache"
+    # the checkout of a job is in a directory of its own: paths under it are made relative, so the next job hits the cache
+    export CCACHE_BASEDIR="${CCACHE_BASEDIR:-${REPO_ROOT}}" CCACHE_NOHASHDIR="${CCACHE_NOHASHDIR:-true}"
+    export CCACHE_MAXSIZE="${CCACHE_MAXSIZE:-10G}"
+    # gucefCORE_CDateTime.h has __DATE__ and __TIME__ in default arguments, so nearly every source file has them: without
+    # this ccache never finds such a file again. An object from the cache has the date and time of when it was compiled
+    export CCACHE_SLOPPINESS="${CCACHE_SLOPPINESS:-time_macros}"
+    ccache --zero-stats >/dev/null 2>&1
 fi
 GENERATOR=""; command -v ninja >/dev/null && GENERATOR="-G Ninja"
 PARALLEL="--parallel"; [ -n "${CELL_BUILD_JOBS:-}" ] && PARALLEL="--parallel ${CELL_BUILD_JOBS}"
@@ -221,7 +243,7 @@ for product in ${CELL_PRODUCTS}; do
         rc=2
     else
         run_logged "${log}" cmake -S "${project}" -B "${build_dir}" ${GENERATOR} -DCMAKE_BUILD_TYPE="${CELL_BUILD_TYPE}" \
-                   ${CELL_CPP_STANDARD:+-DCMAKE_CXX_STANDARD="${CELL_CPP_STANDARD}"} ${COMPILER_ARGS} ${EXTRA_ARGS}
+                   ${CELL_CPP_STANDARD:+-DCMAKE_CXX_STANDARD="${CELL_CPP_STANDARD}"} ${COMPILER_ARGS} ${CCACHE_ARGS} ${EXTRA_ARGS}
         rc=$?
         build_targets="$(targets_of "${product}")"
         if [ ${rc} -eq 0 ]; then
@@ -414,6 +436,7 @@ fi
 ci_upload_report "${CI_REPORT_UPLOAD_URL:-}" "${upload_token}" "${CI_RUN_ID:-local}-${CELL_ID}" "${WORK_DIR}" \
     "${REPORT_DIR}/report.json" "${REPORT_DIR}"/*.log.gz
 
+[ -n "${CCACHE_ARGS}" ] && ccache --show-stats
 echo "Cell ${CELL_ID}: ${ok} built"
 if [ -n "${failed}" ]; then
     echo "Cell ${CELL_ID}: FAILED:${failed}"

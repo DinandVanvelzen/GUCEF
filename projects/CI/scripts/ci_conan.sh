@@ -23,6 +23,10 @@
 #   - A run of a published branch in which everything was made and every test passed records its packages as a package set
 #     (ci_package_set.py write-conan): the Conan references with revisions, in the generic registry as
 #     gucef-set/<run id>/set-conan.xml and, when it has every package the latest one has, gucef-set/latest-conan/set-conan.xml.
+# The packages are for the platform CI_PACKAGE_PLATFORM: linux64 or osx, by default that of the machine. Each platform
+# has its own package ids and its own package sets (latest-conan for linux64, latest-conan-osx for osx). The script runs
+# with the bash 3.2 of macOS. A macOS machine gets the tools it lacks from bootstrap-tools.sh
+# (infra/k3s/cluster-node-installation-media/macos).
 # A run of a published branch uploads to the owner of the repository; a run of any other ref uploads to the scratch owner,
 # whose packages are deleted after a day (infra/k3s/forgejo/package-retention).
 # Environment:
@@ -35,6 +39,7 @@
 #   CI_SERVER_URL        URL of the Forgejo server
 #   CI_REF, CI_SHA, CI_RUN_ID   ref, commit and id of the run
 #   CI_PUSH_BRANCHES     comma separated published branches (default master,main)
+#   CI_PACKAGE_PLATFORM  linux64 or osx (default: that of the machine)
 # Any other Conan server can be the feed:
 #   CONAN_FEED_URL       URL of the Conan remote of published branches (default: the Forgejo registry of CI_PACKAGE_OWNER)
 #   CONAN_FEED_SCRATCH_URL  URL of the remote of every other ref (default: the Forgejo registry of CI_SCRATCH_OWNER)
@@ -53,7 +58,7 @@
 #   CI_CONAN_BUILD_ROOT  where the tests are built (default common/bin/conan)
 #   CI_CONAN_HOME        the Conan home to use (default: a temporary one, so a run starts with an empty cache)
 #   CI_CONAN_DRY_RUN=1   makes the packages and uploads nothing; the remote is only read
-#   CI_CONAN_KEEP_DIR    writes the package set there as sets/latest-conan/set-conan.xml
+#   CI_CONAN_KEEP_DIR    writes the package set there as sets/latest-conan/set-conan.xml (osx: sets/latest-conan-osx/)
 #   CI_CONAN_SKIP_TESTS=1  only with a dry run or CI_CONAN_KEEP_DIR: makes the packages without running tests
 # Writes manifest={} and blocked=<JSON: for each module a failed test concerns, those tests> to GITHUB_OUTPUT. A module that
 # fails does not stop the others; the exit code is non-zero when any build, upload or test failed.
@@ -62,10 +67,17 @@ set -u
 REPO_ROOT="${GITHUB_WORKSPACE:-$(pwd)}"
 cd "${REPO_ROOT}" || exit 1
 SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [ -z "${CI_PACKAGE_PLATFORM:-}" ] && [ "$(uname -s)" = "Darwin" ]; then
+    export CI_PACKAGE_PLATFORM=osx
+fi
 source "${SCRIPTS_DIR}/ci_names.sh"
 source "${SCRIPTS_DIR}/ci_package_common.sh"
+PLATFORM="${CI_PACKAGE_PLATFORM}"
+# what tells the reports and package sets of the platforms apart; nothing for linux64
+SUFFIX=""
+[ "${PLATFORM}" = "linux64" ] || SUFFIX="-${PLATFORM}"
 MATRIX_DIR="${CI_MATRIX_DIR:-projects/CI/matrix}"
-TARGET_LIST_DIR="${CI_TARGET_LIST_DIR:-projects/CI/targets/linux64}"
+TARGET_LIST_DIR="${CI_TARGET_LIST_DIR:-projects/CI/targets/${PLATFORM}}"
 DRY_RUN="${CI_CONAN_DRY_RUN:-}"
 SKIP_TESTS="${CI_CONAN_SKIP_TESTS:-}"
 
@@ -86,25 +98,35 @@ if [ -z "${DRY_RUN}" ] && [ -z "${TOKEN}" ]; then
     exit 0
 fi
 
-need=""
-command -v cmake >/dev/null || need="${need} cmake"
-command -v ninja >/dev/null || need="${need} ninja-build"
-command -v objcopy >/dev/null || need="${need} binutils"
-command -v ccache >/dev/null || need="${need} ccache"
-command -v python3 >/dev/null || need="${need} python3"
-if [ -n "${need}" ]; then
-    echo "Installing:${need}"
-    SUDO=""
-    [ "$(id -u)" -eq 0 ] || SUDO="sudo -n"
-    ${SUDO} apt-get update -qq && ${SUDO} apt-get install -y -qq ${need} >/dev/null || echo "WARNING: could not install${need}"
+if [ "${PLATFORM}" = "osx" ]; then
+    BOOTSTRAP="${REPO_ROOT}/infra/k3s/cluster-node-installation-media/macos/bootstrap-tools.sh"
+    TOOLS_PATH="$(bash "${BOOTSTRAP}" --print-path compiler cmake ccache conan)" || exit 1
+    PATH="${TOOLS_PATH:+${TOOLS_PATH}:}${PATH}"
+    CONAN="${CONAN:-conan}"
+    # Mach-O binaries keep their debug symbols: no objcopy or readelf
+    REQUIRED_TOOLS="cmake python3 curl ${CONAN}"
+else
+    need=""
+    command -v cmake >/dev/null || need="${need} cmake"
+    command -v ninja >/dev/null || need="${need} ninja-build"
+    command -v objcopy >/dev/null || need="${need} binutils"
+    command -v ccache >/dev/null || need="${need} ccache"
+    command -v python3 >/dev/null || need="${need} python3"
+    if [ -n "${need}" ]; then
+        echo "Installing:${need}"
+        SUDO=""
+        [ "$(id -u)" -eq 0 ] || SUDO="sudo -n"
+        ${SUDO} apt-get update -qq && ${SUDO} apt-get install -y -qq ${need} >/dev/null || echo "WARNING: could not install${need}"
+    fi
+    if ! command -v "${CONAN:-conan}" >/dev/null; then
+        echo "Installing conan"
+        python3 -m pip install --user --quiet 'conan>=2.0,<3' || echo "WARNING: could not install conan"
+        export PATH="${HOME}/.local/bin:${PATH}"
+    fi
+    CONAN="${CONAN:-conan}"
+    REQUIRED_TOOLS="cmake ninja objcopy readelf python3 curl ${CONAN}"
 fi
-if ! command -v "${CONAN:-conan}" >/dev/null; then
-    echo "Installing conan"
-    python3 -m pip install --user --quiet 'conan>=2.0,<3' || echo "WARNING: could not install conan"
-    export PATH="${HOME}/.local/bin:${PATH}"
-fi
-CONAN="${CONAN:-conan}"
-for tool in cmake ninja objcopy readelf python3 curl "${CONAN}"; do
+for tool in ${REQUIRED_TOOLS}; do
     command -v "${tool}" >/dev/null || { echo "Conan packages: ${tool} is not installed"; exit 1; }
 done
 LAUNCHER=()
@@ -177,7 +199,7 @@ unset TOKEN
 
 # settings and options of every package of the run
 read -r -a EXTRA_ARGS <<< "${CI_CONAN_ARGS:-}"
-CONAN_ARGS=( -s build_type=RelWithDebInfo "${EXTRA_ARGS[@]}" )
+CONAN_ARGS=( -s build_type=RelWithDebInfo ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"} )
 
 echo "Conan packages for ${OWNER} at ${FEED_URL}$(${SCRATCH} && echo ", scratch version ${RUN_VERSION}")"
 
@@ -210,21 +232,27 @@ while IFS=$'\t' read -r module _; do
 done <<< "${MODULES}"
 
 # the packages of the run: the build files, then the modules in the order of their dependencies
-declare -A PKG_OF=() VERSION_OF=() KIND_OF=() REQUIRES_OF=() STATUS=() BLOCKED=() REVISIONS=()
+# per module: PKG its package name, VERSION, KIND, REQUIRES (modules, comma separated), STATUS, BLOCKED (the failed tests)
+# and REVISIONS (recipe revision, package id, package revision): maps of ci_names.sh
 ORDER=()
-PKG_OF["gucef-cmake-dev"]="gucef-cmake-dev"
-VERSION_OF["gucef-cmake-dev"]="${BUILD_FILES_VERSION}"
-KIND_OF["gucef-cmake-dev"]="files"
+ci_map_set PKG "gucef-cmake-dev" "gucef-cmake-dev"
+ci_map_set VERSION "gucef-cmake-dev" "${BUILD_FILES_VERSION}"
+ci_map_set KIND "gucef-cmake-dev" "files"
 ORDER+=( "gucef-cmake-dev" )
+HAVE_HEADERS=false
 while IFS=$'\t' read -r module package version kind requires; do
-    PKG_OF["${module}"]="${package}"
-    VERSION_OF["${module}"]="${version}"
-    KIND_OF["${module}"]="${kind}"
-    REQUIRES_OF["${module}"]="${requires}"
+    ci_map_set PKG "${module}" "${package}"
+    ci_map_set VERSION "${module}" "${version}"
+    ci_map_set KIND "${module}" "${kind}"
+    ci_map_set REQUIRES "${module}" "${requires}"
     ORDER+=( "${module}" )
+    [ "${module}" = "gucefHeaders" ] && HAVE_HEADERS=true
 done <<< "${MODULES}"
 # the common headers carry the build files
-[ -n "${PKG_OF[gucefHeaders]:-}" ] && REQUIRES_OF["gucefHeaders"]="${REQUIRES_OF[gucefHeaders]:+${REQUIRES_OF[gucefHeaders]},}gucef-cmake-dev"
+if ${HAVE_HEADERS}; then
+    requires="$(ci_map_get REQUIRES gucefHeaders)"
+    ci_map_set REQUIRES "gucefHeaders" "${requires:+${requires},}gucef-cmake-dev"
+fi
 
 # recipe_dir <module>
 recipe_dir()
@@ -236,13 +264,14 @@ recipe_dir()
 # the run (Cache) or none (Missing), and REVISIONS[module] to recipe revision, package id and package revision
 feed_state()
 {
-    local module="$1" package="${PKG_OF[$1]}" line
+    local module="$1" package line
+    package="$(ci_map_get PKG "$1")"
     STATE="Missing"
-    if "${CONAN}" graph info --requires="${package}/${VERSION_OF[${module}]}" -r "${REMOTE}" "${CONAN_ARGS[@]}" -f json \
+    if "${CONAN}" graph info --requires="${package}/$(ci_map_get VERSION "${module}")" -r "${REMOTE}" "${CONAN_ARGS[@]}" -f json \
             > "${WORK}/graph.json" 2> "${WORK}/graph.err"; then
         line="$(python3 -I "${SCRIPTS_DIR}/ci_conan_tools.py" binary --json "${WORK}/graph.json" --name "${package}")" || return 0
         STATE="$(echo "${line}" | cut -f1)"
-        REVISIONS["${module}"]="$(echo "${line}" | cut -f2-4)"
+        ci_map_set REVISIONS "${module}" "$(echo "${line}" | cut -f2-4)"
     elif grep -q "Unable to connect" "${WORK}/graph.err"; then
         echo "WARNING: the remote ${FEED_URL} could not be reached: ${package} is taken to be missing"
     fi
@@ -256,31 +285,31 @@ if [ -z "${DRY_RUN}" ] || [ -n "${CI_CONAN_KEEP_DIR:-}" ]; then
     for module in "${ORDER[@]}"; do
         feed_state "${module}"
         case "${STATE}" in
-            Download|Cache|Update|Skip) STATUS["${module}"]=unchanged ;;
-            *) STATUS["${module}"]=missing ;;
+            Download|Cache|Update|Skip) ci_map_set STATUS "${module}" unchanged ;;
+            *) ci_map_set STATUS "${module}" missing ;;
         esac
     done
 else
-    for module in "${ORDER[@]}"; do STATUS["${module}"]=missing; done
+    for module in "${ORDER[@]}"; do ci_map_set STATUS "${module}" missing; done
 fi
 
 # the packages of the run as the package set lists them: package, version, module, whether it is a tool (never for Conan)
 : > "${WORK}/set.tsv"
 for module in "${ORDER[@]}"; do
-    printf '%s\t%s\t%s\t%s\n' "${PKG_OF[${module}]}" "${VERSION_OF[${module}]}" "$([ "${module}" = "gucef-cmake-dev" ] || echo "${module}")" false >> "${WORK}/set.tsv"
+    printf '%s\t%s\t%s\t%s\n' "$(ci_map_get PKG "${module}")" "$(ci_map_get VERSION "${module}")" "$([ "${module}" = "gucef-cmake-dev" ] || echo "${module}")" false >> "${WORK}/set.tsv"
 done
 
 SET_SCRIPT="${SCRIPTS_DIR}/ci_package_set.py"
 HAVE_LATEST_SET=false
 if [ -n "${SET_URL}" ] && [ -z "${DRY_RUN}" ] && ! ${SCRATCH}; then
-    code="$(curl -s -o "${WORK}/latest.xml" -w '%{http_code}' --max-time 120 -H @"${WORK}/header" "${SET_URL}/latest-conan/set-conan.xml")"
+    code="$(curl -s -o "${WORK}/latest.xml" -w '%{http_code}' --max-time 120 -H @"${WORK}/header" "${SET_URL}/latest-conan${SUFFIX}/set-conan.xml")"
     [ "${code}" = "200" ] && HAVE_LATEST_SET=true
 fi
 
 publish_list=""
 for module in "${ORDER[@]}"; do
     [ "${module}" = "gucef-cmake-dev" ] && continue
-    [ "${STATUS[${module}]}" = "missing" ] && publish_list="${publish_list:+${publish_list},}${module}"
+    [ "$(ci_map_get STATUS "${module}")" = "missing" ] && publish_list="${publish_list:+${publish_list},}${module}"
 done
 # packages the feed holds that no package set vouches for yet are tested too before they become part of one
 if [ -z "${DRY_RUN}" ] && ! ${SCRATCH} && [ -n "${SET_URL}" ]; then
@@ -295,16 +324,16 @@ if [ -z "${DRY_RUN}" ] && ! ${SCRATCH} && [ -n "${SET_URL}" ]; then
 fi
 
 TESTS_FAILED=false
-rm -rf "${REPORT_ROOT}/conan-packages"
+rm -rf "${REPORT_ROOT}/conan-packages${SUFFIX}"
 if [ -n "${publish_list}" ] && ! { [ -n "${SKIP_TESTS}" ] && { [ -n "${DRY_RUN}" ] || [ -n "${CI_CONAN_KEEP_DIR:-}" ]; }; }; then
-    ci_package_tests "${publish_list}" conan-packages
+    ci_package_tests "${publish_list}" "conan-packages${SUFFIX}"
     case $? in
         2) echo "Conan packages: the tests could not be determined"; exit 1 ;;
         3) echo "Conan packages: the test results could not be evaluated, nothing is published"; exit 1 ;;
     esac
     while IFS=$'\t' read -r module failed_tests; do
         [ -n "${module}" ] || continue
-        BLOCKED["${module}"]="${failed_tests}"
+        ci_map_set BLOCKED "${module}" "${failed_tests}"
         TESTS_FAILED=true
     done <<< "${GATE}"
 fi
@@ -315,52 +344,54 @@ fi
 FAILED=""
 HELD=""
 for module in "${ORDER[@]}"; do
-    [ "${STATUS[${module}]}" = "missing" ] || continue
-    package="${PKG_OF[${module}]}"
-    version="${VERSION_OF[${module}]}"
-    held_by="${BLOCKED[${module}]:-}"
-    for required in $(echo "${REQUIRES_OF[${module}]:-}" | tr ',' ' '); do
-        case "${STATUS[${required}]:-}" in
-            failed) held_by="${held_by:+${held_by},}${required}"; STATUS["${module}"]=failed ;;
-            blocked) held_by="${held_by:+${held_by},}${BLOCKED[${required}]:-${required}}" ;;
+    [ "$(ci_map_get STATUS "${module}")" = "missing" ] || continue
+    package="$(ci_map_get PKG "${module}")"
+    version="$(ci_map_get VERSION "${module}")"
+    held_by="$(ci_map_get BLOCKED "${module}")"
+    for required in $(ci_map_get REQUIRES "${module}" | tr ',' ' '); do
+        case "$(ci_map_get STATUS "${required}")" in
+            failed) held_by="${held_by:+${held_by},}${required}"; ci_map_set STATUS "${module}" failed ;;
+            blocked)
+                blocker="$(ci_map_get BLOCKED "${required}")"
+                held_by="${held_by:+${held_by},}${blocker:-${required}}" ;;
         esac
     done
-    if [ "${STATUS[${module}]}" = "failed" ]; then
+    if [ "$(ci_map_get STATUS "${module}")" = "failed" ]; then
         echo "${package}: not made, a package it needs failed"
         FAILED="${FAILED} ${package}"
         continue
     fi
     if [ -n "${held_by}" ] && ! ${PUBLISH_FAILED}; then
         echo "${package}: held back, failed: ${held_by}"
-        STATUS["${module}"]=blocked
-        BLOCKED["${module}"]="${held_by}"
+        ci_map_set STATUS "${module}" blocked
+        ci_map_set BLOCKED "${module}" "${held_by}"
         HELD="${HELD:+${HELD},}\"${module}\":[\"${held_by//,/\",\"}\"]"
         continue
     fi
     [ -n "${held_by}" ] && echo "${package}: published although these tests failed: ${held_by}"
     echo "::group::${package} ${version}"
     log="${WORK}/${package}.log"
-    if "${CONAN}" create "$(recipe_dir "${module}")" --version "${version}" -r "${REMOTE}" "${CONAN_ARGS[@]}" "${CONAN_LAUNCHER[@]}" \
+    if "${CONAN}" create "$(recipe_dir "${module}")" --version "${version}" -r "${REMOTE}" "${CONAN_ARGS[@]}" ${CONAN_LAUNCHER[@]+"${CONAN_LAUNCHER[@]}"} \
             -f json > "${WORK}/create.json" 2> "${log}"; then
         line="$(python3 -I "${SCRIPTS_DIR}/ci_conan_tools.py" binary --json "${WORK}/create.json" --name "${package}")"
-        REVISIONS["${module}"]="$(echo "${line}" | cut -f2-4)"
+        ci_map_set REVISIONS "${module}" "$(echo "${line}" | cut -f2-4)"
         reference="${package}/${version}#$(echo "${line}" | cut -f2):$(echo "${line}" | cut -f3)#$(echo "${line}" | cut -f4)"
         if [ -n "${DRY_RUN}" ]; then
             echo "${package}: made ${reference}, not uploaded (dry run)"
-            STATUS["${module}"]=published
+            ci_map_set STATUS "${module}" published
         elif "${CONAN}" upload "${reference}" -r "${REMOTE}" -c > "${WORK}/upload.log" 2>&1; then
             echo "${package}: uploaded ${version} to ${FEED_URL}"
-            STATUS["${module}"]=published
+            ci_map_set STATUS "${module}" published
         else
             tail -n 20 "${WORK}/upload.log"
             echo "${package}: upload failed"
-            STATUS["${module}"]=failed
+            ci_map_set STATUS "${module}" failed
             FAILED="${FAILED} ${package}"
         fi
     else
         tail -n 40 "${log}"
         echo "${package}: the build failed"
-        STATUS["${module}"]=failed
+        ci_map_set STATUS "${module}" failed
         FAILED="${FAILED} ${package}"
     fi
     echo "::endgroup::"
@@ -376,21 +407,21 @@ fi
 # ---------------------------------------------------------------------------
 : > "${WORK}/packages.tsv"
 for module in "${ORDER[@]}"; do
-    status="${STATUS[${module}]}"
+    status="$(ci_map_get STATUS "${module}")"
     [ "${status}" = "missing" ] && status=failed
     reasons=""
-    [ "${status}" = "unchanged" ] || reasons="${BLOCKED[${module}]:-}"
-    printf '%s\t%s\t%s\t%s\t%s\n' "${PKG_OF[${module}]}" "$([ "${module}" = "gucef-cmake-dev" ] || echo "${module}")" "${VERSION_OF[${module}]}" "${status}" "${reasons}" >> "${WORK}/packages.tsv"
+    [ "${status}" = "unchanged" ] || reasons="$(ci_map_get BLOCKED "${module}")"
+    printf '%s\t%s\t%s\t%s\t%s\n' "$(ci_map_get PKG "${module}")" "$([ "${module}" = "gucef-cmake-dev" ] || echo "${module}")" "$(ci_map_get VERSION "${module}")" "${status}" "${reasons}" >> "${WORK}/packages.tsv"
 done
 : > "${WORK}/programs.tsv"
-mkdir -p "${REPORT_ROOT}/conan-packages"
+mkdir -p "${REPORT_ROOT}/conan-packages${SUFFIX}"
 OWNER="${OWNER}" DISTRIBUTION="conan" ARCH="$(uname -m)" \
-SCRATCH="${SCRATCH}" PUBLISH_FAILED="${PUBLISH_FAILED}" CELL=conan-packages FEED=conan \
+SCRATCH="${SCRATCH}" PUBLISH_FAILED="${PUBLISH_FAILED}" CELL="conan-packages${SUFFIX}" FEED=conan \
 JOB_FAILED="$([ -n "${FAILED}" ] || ${TESTS_FAILED} && echo true || echo false)" \
 RUN_ID="${CI_RUN_ID:-}" COMMIT="${CI_SHA:-${GITHUB_SHA:-}}" REF="${REF}" \
-python3 -I "${SCRIPTS_DIR}/ci_package_report.py" "${REPORT_ROOT}/conan-packages/report.json" "${WORK}/packages.tsv" "${WORK}/programs.tsv"
-ci_upload_report "${CI_REPORT_UPLOAD_URL:-}" "${REPORT_TOKEN}" "${CI_RUN_ID:-local}-conan-packages" "${WORK}" \
-    "${REPORT_ROOT}/conan-packages/report.json" "${REPORT_ROOT}/conan-packages/"*.log.gz
+python3 -I "${SCRIPTS_DIR}/ci_package_report.py" "${REPORT_ROOT}/conan-packages${SUFFIX}/report.json" "${WORK}/packages.tsv" "${WORK}/programs.tsv"
+ci_upload_report "${CI_REPORT_UPLOAD_URL:-}" "${REPORT_TOKEN}" "${CI_RUN_ID:-local}-conan-packages${SUFFIX}" "${WORK}" \
+    "${REPORT_ROOT}/conan-packages${SUFFIX}/report.json" "${REPORT_ROOT}/conan-packages${SUFFIX}/"*.log.gz
 
 if [ -z "${DRY_RUN}" ]; then
     echo "conan remote: conan remote add ${REMOTE} ${FEED_URL}"
@@ -417,21 +448,21 @@ fi
 # the revisions of the packages that were not made by this run
 : > "${WORK}/revisions.tsv"
 for module in "${ORDER[@]}"; do
-    if [ -z "${REVISIONS[${module}]:-}" ]; then
+    if [ -z "$(ci_map_get REVISIONS "${module}")" ]; then
         STATE=""
         feed_state "${module}"
     fi
-    IFS=$'\t' read -r rrev pid prev <<< "${REVISIONS[${module}]:-}"
-    depends="$(for required in $(echo "${REQUIRES_OF[${module}]:-}" | tr ',' ' '); do echo -n "${PKG_OF[${required}]},"; done)"
-    printf '%s\t%s\t%s\t%s\t%s\t%s\n' "${PKG_OF[${module}]}" "${VERSION_OF[${module}]}" "${rrev:-}" "${pid:-}" "${prev:-}" "${depends%,}" >> "${WORK}/revisions.tsv"
+    IFS=$'\t' read -r rrev pid prev <<< "$(ci_map_get REVISIONS "${module}")"
+    depends="$(for required in $(ci_map_get REQUIRES "${module}" | tr ',' ' '); do printf '%s,' "$(ci_map_get PKG "${required}")"; done)"
+    printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$(ci_map_get PKG "${module}")" "$(ci_map_get VERSION "${module}")" "${rrev:-}" "${pid:-}" "${prev:-}" "${depends%,}" >> "${WORK}/revisions.tsv"
 done
-SNAPSHOT="${CI_RUN_ID:-local}"
+SNAPSHOT="${CI_RUN_ID:-local}${SUFFIX}"
 python3 -I "${SET_SCRIPT}" write-conan --revisions "${WORK}/revisions.tsv" --packages "${WORK}/set.tsv" --snapshot "${SNAPSHOT}" \
     --revision "${CI_SHA:-${GITHUB_SHA:-$(git -c safe.directory='*' rev-parse HEAD)}}" --out "${WORK}/set-conan.xml" || exit 1
 if [ -n "${CI_CONAN_KEEP_DIR:-}" ]; then
-    mkdir -p "${CI_CONAN_KEEP_DIR}/sets/latest-conan"
-    cp "${WORK}/set-conan.xml" "${CI_CONAN_KEEP_DIR}/sets/latest-conan/set-conan.xml"
-    echo "Package set: ${CI_CONAN_KEEP_DIR}/sets/latest-conan/set-conan.xml"
+    mkdir -p "${CI_CONAN_KEEP_DIR}/sets/latest-conan${SUFFIX}"
+    cp "${WORK}/set-conan.xml" "${CI_CONAN_KEEP_DIR}/sets/latest-conan${SUFFIX}/set-conan.xml"
+    echo "Package set: ${CI_CONAN_KEEP_DIR}/sets/latest-conan${SUFFIX}/set-conan.xml"
 fi
 if [ -n "${SET_URL}" ] && [ -z "${DRY_RUN}" ] && ! ${SCRATCH}; then
     upload_set()
@@ -447,7 +478,7 @@ if [ -n "${SET_URL}" ] && [ -z "${DRY_RUN}" ] && ! ${SCRATCH}; then
     upload_set "${WORK}/set-conan.xml" "${SNAPSHOT}" || exit 1
     echo "Package set: published ${SNAPSHOT}"
     if ! ${HAVE_LATEST_SET} || python3 -I "${SET_SCRIPT}" covers "${WORK}/set-conan.xml" "${WORK}/latest.xml"; then
-        upload_set "${WORK}/set-conan.xml" "latest-conan" || exit 1
+        upload_set "${WORK}/set-conan.xml" "latest-conan${SUFFIX}" || exit 1
         echo "Package set: it is the latest"
     else
         echo "Package set: the latest one is left as it is, this run did not cover all its packages"

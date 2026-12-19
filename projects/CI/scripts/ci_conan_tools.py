@@ -18,8 +18,8 @@ import json
 import os
 import sys
 
-# the platform key of ModuleInfo.xml of a 64 bit Linux build, see _platform_key() of the recipe
-PLATFORM_KEY = "linux64"
+# the platform key of ModuleInfo.xml of the platform the packages are built for, see _platform_key() of the recipe
+PLATFORM_KEY = os.environ.get("CI_PACKAGE_PLATFORM") or "linux64"
 # the version of a package of the build files, see projects/CI/conan/gucef-cmake-dev
 BUILD_FILES = "gucef-cmake-dev"
 

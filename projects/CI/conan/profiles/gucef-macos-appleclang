@@ -1,0 +1,17 @@
+# Conan profile for the GUCEF packages of a macOS build with Apple clang. The settings are part of the package id: a consumer
+# whose settings differ from the ones a package was built with gets no binary and a clear "missing binary" error.
+# Adjust arch (x86_64 or armv8) and compiler.version to the Mac, 'conan profile detect' prints both.
+[settings]
+os=Macos
+arch=x86_64
+compiler=apple-clang
+compiler.version=13
+compiler.libcxx=libc++
+compiler.cppstd=17
+build_type=RelWithDebInfo
+
+[options]
+# the defaults of the recipes, written out: shared libraries, the standard allocator, no memory tracking
+*:allocator=1
+*:memtrack_debug=False
+*:memtrack_release=False

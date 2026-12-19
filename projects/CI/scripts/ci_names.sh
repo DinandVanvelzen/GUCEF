@@ -2,6 +2,31 @@
 # What the CI scripts share: the names ci_deb.sh gives the packages it makes and ci_image.sh looks them up by, and the
 # upload of job reports. Sourced, not executed.
 
+# Maps that also work with the bash 3.2 of macOS, which has no 'declare -A': the value of a key is in a variable of its
+# own. The keys are module and package names, in which '_', '-' and '.' are told apart.
+# ci_map_var <map> <key>: sets CI_MAP_VAR to the variable of the entry
+ci_map_var()
+{
+    CI_MAP_VAR="${2//_/_u}"
+    CI_MAP_VAR="${CI_MAP_VAR//-/_d}"
+    CI_MAP_VAR="${CI_MAP_VAR//./_p}"
+    CI_MAP_VAR="CIMAP_$1_${CI_MAP_VAR//[^A-Za-z0-9_]/_x}"
+}
+
+# ci_map_set <map> <key> <value>
+ci_map_set()
+{
+    ci_map_var "$1" "$2"
+    printf -v "${CI_MAP_VAR}" '%s' "$3"
+}
+
+# ci_map_get <map> <key>: prints the value, nothing when the map has no such entry
+ci_map_get()
+{
+    ci_map_var "$1" "$2"
+    printf '%s' "${!CI_MAP_VAR:-}"
+}
+
 # ci_scratch_ref <ref>: true unless the ref is one of the published branches (CI_PUSH_BRANCHES, default master,main)
 ci_scratch_ref()
 {
@@ -23,7 +48,13 @@ ci_scratch_ref()
 # The modules of the projects it depends on keep the names their own project gives them: ci_load_foreign_modules.
 export CI_TARGET_PREFIX="${CI_TARGET_PREFIX:-GUCEF_exe_}"
 CI_VENDOR="${CI_VENDOR:-GUCEF}"
-declare -A CI_FOREIGN_MODULES=()
+CI_FOREIGN_LIST=""
+
+# ci_is_foreign_module <module>: true for a module of a project this one depends on
+ci_is_foreign_module()
+{
+    [ -n "$(ci_map_get FOREIGN "$1")" ]
+}
 
 # ci_name_with_prefix <name> <package prefix> <kept prefixes, comma separated>
 ci_name_with_prefix()
@@ -41,7 +72,7 @@ ci_name_with_prefix()
 ci_package_name()
 {
     local name
-    if [ -n "${CI_FOREIGN_MODULES[$1]:-}" ]; then
+    if ci_is_foreign_module "$1"; then
         ci_name_with_prefix "$(echo "$1" | tr 'A-Z_' 'a-z-')" "gucef-" "gucef,gup"
         return
     fi
@@ -49,18 +80,18 @@ ci_package_name()
     ci_name_with_prefix "${name}" "${CI_PACKAGE_PREFIX:-gucef-}" "${CI_PACKAGE_KEEP_PREFIXES:-gucef,gup}"
 }
 
-# ci_load_foreign_modules <project root> <ci_package_plan.py>: fills CI_FOREIGN_MODULES with the modules of the projects
-# the project depends on, and CI_FOREIGN_INTERFACE with the interface of each, as the packages of those projects
-# provide it. Nothing for a project without dependency projects
-declare -A CI_FOREIGN_INTERFACE=()
+# ci_load_foreign_modules <project root> <ci_package_plan.py>: fills CI_FOREIGN_LIST with the modules of the projects
+# the project depends on, the map FOREIGN with them, and the map FOREIGN_INTERFACE with the interface of each, as the
+# packages of those projects provide it. Nothing for a project without dependency projects
 ci_load_foreign_modules()
 {
     local module interface lines
     lines="$(python3 -I "$2" --repo "$1" --foreign)" || return 1
     while IFS=$'\t' read -r module interface; do
         [ -n "${module}" ] || continue
-        CI_FOREIGN_MODULES["${module}"]=1
-        [ -n "${interface}" ] && CI_FOREIGN_INTERFACE["${module}"]="${interface}"
+        CI_FOREIGN_LIST="${CI_FOREIGN_LIST:+${CI_FOREIGN_LIST} }${module}"
+        ci_map_set FOREIGN "${module}" 1
+        [ -n "${interface}" ] && ci_map_set FOREIGN_INTERFACE "${module}" "${interface}"
     done <<< "${lines}"
     return 0
 }

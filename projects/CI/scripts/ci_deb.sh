@@ -123,7 +123,7 @@ done
 # the modules of the projects this one depends on: not packaged here
 ci_load_foreign_modules "${REPO_ROOT}" "${SCRIPTS_DIR}/ci_package_plan.py" || { echo "Debian packages: the modules of the dependency projects could not be read"; exit 1; }
 DEPENDENT_PROJECT=false
-[ ${#CI_FOREIGN_MODULES[@]} -gt 0 ] && DEPENDENT_PROJECT=true
+[ -n "${CI_FOREIGN_LIST}" ] && DEPENDENT_PROJECT=true
 
 # the targets share most of their libraries: ccache compiles each source once
 LAUNCHER=()
@@ -211,8 +211,10 @@ read_plan()
     SOURCE_VERSION=()
     INTERFACE=()
     KIND=()
-    for module in "${!CI_FOREIGN_INTERFACE[@]}"; do
-        INTERFACE["$(ci_package_name "${module}")"]="${CI_FOREIGN_INTERFACE[${module}]}"
+    for module in ${CI_FOREIGN_LIST}; do
+        foreign_interface="$(ci_map_get FOREIGN_INTERFACE "${module}")"
+        [ -n "${foreign_interface}" ] || continue
+        INTERFACE["$(ci_package_name "${module}")"]="${foreign_interface}"
     done
     while IFS=$'\t' read -r target module version interface kind; do
         [ "${target}" = "$1" ] || continue
@@ -526,7 +528,7 @@ make_program()
             [ -e "${file}" ] || continue
             [ "${dir}" = "lib" ] && [ -e "${stage}/plugins/${file##*/}" ] && continue
             # a module of another project is a package of that project
-            [ -n "${CI_FOREIGN_MODULES[$(stem_of "${file}")]:-}" ] && continue
+            ci_is_foreign_module "$(stem_of "${file}")" && continue
             make_module "${stage}" "${dir}" "$(stem_of "${file}")" "${devstage}" || return 1
         done
     done

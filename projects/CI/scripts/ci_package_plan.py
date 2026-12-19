@@ -56,8 +56,15 @@ import subprocess
 import sys
 import xml.etree.ElementTree as ET
 
-# the platform keys of Project.xml that apply to a 64 bit Linux build
-PLATFORMS = {"all", "linux64", "linux", "unix", "posix"}
+# the platform the packages are built for, and the platform keys of Project.xml that apply to a build of it
+PACKAGE_PLATFORM = os.environ.get("CI_PACKAGE_PLATFORM") or "linux64"
+PLATFORM_KEYS = {
+    "linux64": {"all", "linux64", "linux", "unix", "posix"},
+    "osx": {"all", "osx", "mac", "macos", "macosx", "unix", "posix"},
+}
+if PACKAGE_PLATFORM not in PLATFORM_KEYS:
+    raise SystemExit("ci_package_plan: unknown CI_PACKAGE_PLATFORM " + PACKAGE_PLATFORM)
+PLATFORMS = PLATFORM_KEYS[PACKAGE_PLATFORM]
 PACKAGED = {"SharedLibrary", "Executable"}
 # modules without a binary of their own which other builds compile against
 DEVELOPMENT_ONLY = {"StaticLibrary": "static", "HeaderIncludeLocation": "headers"}
@@ -264,7 +271,7 @@ def main():
             test_target += name
             if owner not in candidates or test_target not in targets:
                 continue
-            if not os.path.isdir(os.path.join(repo, "projects/CI/targets/linux64", test_target)):
+            if not os.path.isdir(os.path.join(repo, "projects/CI/targets", PACKAGE_PLATFORM, test_target)):
                 continue
             if (needs(name) | needs(owner) | {owner}) & publish:
                 found[test_target] = owner

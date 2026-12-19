@@ -7,6 +7,12 @@
 # once for all of them
 export CCACHE_BASEDIR="${REPO_ROOT}"
 export CCACHE_NOHASHDIR=true
+# gucefCORE_CDateTime.h has __DATE__ and __TIME__ in default arguments, see ci_cell.sh
+export CCACHE_SLOPPINESS="${CCACHE_SLOPPINESS:-time_macros}"
+
+# The platform the packages are built for, a platform key of ModuleInfo.xml: linux64 (default) or osx. ci_package_plan.py
+# and ci_conan_tools.py read it from the environment
+export CI_PACKAGE_PLATFORM="${CI_PACKAGE_PLATFORM:-linux64}"
 
 # ci_read_secret <value> <file>: the value, or when it is empty the first line of the file when that is readable
 ci_read_secret()
@@ -18,18 +24,21 @@ ci_read_secret()
     printf '%s' "${value}"
 }
 
-# ci_tag_test_modules <tag target>: the modules the linux64 section of the generated tag target builds, one per line
+# ci_tag_test_modules <tag target>: the modules the section of the package platform of the generated tag target builds,
+# one per line
 ci_tag_test_modules()
 {
     local dirs="${REPO_ROOT}/projects/CMake/targets/$1/$1_ModuleDirs.cmake"
     [ -f "${dirs}" ] || return 0
-    awk '/^ *elseif *\( *LINUX64 *\)/ { on = 1; next } on && /^ *(elseif|else|endif)\>/ { on = 0 }
+    awk -v platform="$(echo "${CI_PACKAGE_PLATFORM}" | tr 'a-z' 'A-Z')" '
+         $0 ~ "^ *elseif *\\( *" platform " *\\)" { on = 1; next }
+         on && /^ *(elseif|else|endif)([^A-Za-z0-9_]|$)/ { on = 0 }
          on && /add_subdirectory/ { sub(/ *\) *$/, ""); n = split($0, w, "/"); print w[n] }' "${dirs}"
 }
 
 # ci_package_tests <modules about to be published, comma separated> <cell id>: builds and runs the tests of what is
 # about to be published and of what depends on it (ci_cell.sh, RelWithDebInfo as the packages are), and says which
-# modules a failed test holds back. The test applications that the tag target <prefix>tag_test builds on linux64 are
+# modules a failed test holds back. The test applications that the tag target <prefix>tag_test builds on the platform are
 # built together in its one build tree, past the ones that fail to build; the others each in a tree of their own.
 # Uses REPO_ROOT, PLAN_ARGS (the arguments of ci_package_plan.py), BUILD_ROOT, REPORT_ROOT and LAUNCHER of the
 # caller. Sets GATE to one line per held back module: module, the failed tests (tab separated). Returns 0, 2 when the
@@ -58,12 +67,14 @@ ci_package_tests()
         fi
     done
     [ -n "${apps}" ] && products="${tag}${products}"
+    local compiler=gcc
+    [ "${CI_PACKAGE_PLATFORM}" = "osx" ] && compiler=appleclang
     # the test code gets none of the tokens
-    env GITHUB_WORKSPACE="${REPO_ROOT}" CI_REPORT_UPLOAD_URL= CELL_ID="${cell}" CELL_MODE=test CELL_PLATFORM=linux64 \
-        CELL_COMPILER=gcc CELL_CPP_STANDARD= CELL_BUILD_TYPE=RelWithDebInfo CELL_PRODUCTS="${products}" \
+    env GITHUB_WORKSPACE="${REPO_ROOT}" CI_REPORT_UPLOAD_URL= CELL_ID="${cell}" CELL_MODE=test CELL_PLATFORM="${CI_PACKAGE_PLATFORM}" \
+        CELL_COMPILER="${compiler}" CELL_CPP_STANDARD= CELL_BUILD_TYPE=RelWithDebInfo CELL_PRODUCTS="${products}" \
         CELL_PRODUCT_TARGETS="${apps:+${tag}=${apps}}" \
         CELL_BUILD_ROOT="${BUILD_ROOT}/tests" CELL_CLEAN_BUILDS=1 CELL_REPORT_DIR="${REPORT_ROOT}" \
-        CELL_CMAKE_ARGS="-DBUILD_SHARED_LIBS=ON -DCMAKE_POLICY_VERSION_MINIMUM=3.5 ${LAUNCHER[*]}" \
+        CELL_CMAKE_ARGS="-DBUILD_SHARED_LIBS=ON -DCMAKE_POLICY_VERSION_MINIMUM=3.5 ${LAUNCHER[*]-}" \
         bash "$(dirname "${BASH_SOURCE[0]}")/ci_cell.sh"
     GATE="$(python3 -I "${planner}" --repo "${REPO_ROOT}" "${PLAN_ARGS[@]}" --gate "${REPORT_ROOT}/${cell}/report.json" --publish "${publish_list}")" \
         || return 3
