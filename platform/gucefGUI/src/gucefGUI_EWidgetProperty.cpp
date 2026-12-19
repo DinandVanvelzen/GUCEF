@@ -224,6 +224,7 @@ const char* const g_propertyNames[ EWidgetProperty_Count ] =
     "MenuScale",
     "Min",
     "MinSize",
+    "MinimumTextScale",
     "Movable",
     "MovableColumns",
     "MultiSelect",

@@ -175,6 +175,111 @@ MakeSparseModel( GUI::CMenuModel& model )
     model.AddItem( TItem( "e", "Plus", "plus", TItem::COMPASS_E ) );
 }
 
+
+/** Eight items with labels longer than a label is wide, and one that does not fit even on two wider lines */
+void
+MakeLongLabelModel( GUI::CMenuModel& model )
+{
+    model.Clear();
+    model.SetSubject( "Association of the Long Names (Alpha, Test Article)" );
+    model.SetSubjectDetail( "turn 12" );
+    model.AddItem( TItem( "n", "Maintenance Schedules", "info", TItem::COMPASS_N ) );
+    model.AddItem( TItem( "ne", "Survey Mission", "ok", TItem::COMPASS_NE ) );
+    model.AddItem( TItem( "e", "Select Destination", "settings", TItem::COMPASS_E ) );
+    model.AddItem( TItem( "se", "Unload All Cargo Items", "search", TItem::COMPASS_SE ) ).SetEnabled( false, "The carrier holds no cargo items that could be unloaded onto the platform below" );
+    model.AddItem( TItem( "s", "Upgrade Structure", "delete", TItem::COMPASS_S ) );
+    model.AddItem( TItem( "sw", "Change Component", "copy", TItem::COMPASS_SW ) );
+    model.AddItem( TItem( "w", "Carrier Information", "share", TItem::COMPASS_W ) );
+    model.AddItem( TItem( "nw", "Antidisestablishmentarianism Supercalifragilisticexpialidocious Pneumonoultramicroscopic", "more", TItem::COMPASS_NW ) );
+}
+
+/** The rectangle grown by the plate the menu draws around a label */
+GUI::CRect
+LabelPlate( const GUI::CRect& rect )
+{
+    return GUI::CRect( rect.left - 4, rect.top - 2, rect.width + 8, rect.height + 4 );
+}
+
+/** The point of the rectangle nearest to a point */
+Float32
+DistanceToRect( const GUI::CRect& rect, Float32 x, Float32 y )
+{
+    const Float32 nx = x < (Float32) rect.left ? (Float32) rect.left : ( x > (Float32) rect.Right() ? (Float32) rect.Right() : x );
+    const Float32 ny = y < (Float32) rect.top ? (Float32) rect.top : ( y > (Float32) rect.Bottom() ? (Float32) rect.Bottom() : y );
+    return (Float32) sqrt( ( nx - x ) * ( nx - x ) + ( ny - y ) * ( ny - y ) );
+}
+
+/**
+ *  Checks the labels and the hub texts of an open menu: every label whole on one or two lines within its rectangle unless it was shortened,
+ *  inside the context, apart from the other labels and off the ring; the hub lines inside the circle of the hub texts. Returns the number of
+ *  shortened labels, or -1 for a failed check
+ */
+Int32
+CheckMenuTexts( GUI::CGUIContext& context, TMenu& menu )
+{
+    const GUI::CRadialLayout& layout = menu.GetLayout();
+    const GUI::CMenuModel& model = menu.GetModel();
+    const Int32 width = (Int32) context.GetLogicalWidth();
+    const Int32 height = (Int32) context.GetLogicalHeight();
+    const GUI::CRadialLayout::TPoint hub = layout.GetHubCentre();
+    Int32 shortened = 0;
+    for ( UInt32 i=0; i<model.GetItemCount(); ++i )
+    {
+        if ( !layout.IsItemPlaced( i ) )
+            continue;
+        TString font, first, second;
+        const bool cut = menu.GetLabelFit( i, font, first, second );
+        const GUI::CRect rect = layout.GetLabelRect( i );
+        if ( cut )
+            ++shortened;
+        else
+        if ( ( second.IsNULLOrEmpty() ? first : first + " " + second ) != model.GetItem( i ).GetLabel() )
+            return -1;
+        Int32 w1 = 0, w2 = 0, h = 0;
+        context.MeasureText( font, first, 0, w1, h );
+        context.MeasureText( font, second, 0, w2, h );
+        if ( w1 > rect.width + 1 || w2 > rect.width + 1 )
+            return -1;
+        const GUI::CRect plate = LabelPlate( rect );
+        if ( plate.left < 0 || plate.top < 0 || plate.Right() > width || plate.Bottom() > height )
+            return -1;
+        for ( UInt32 j=0; j<model.GetItemCount(); ++j )
+        {
+            if ( j == i || !layout.IsItemPlaced( j ) )
+                continue;
+            if ( LabelPlate( layout.GetLabelRect( j ) ).Intersects( plate ) )
+                return -1;
+            if ( GUI::RADIALSTYLE_WEDGE != layout.GetStyle() && layout.GetItemRect( j ).Intersects( rect ) )
+                return -1;
+        }
+        if ( GUI::RADIALSTYLE_WEDGE == layout.GetStyle() && DistanceToRect( rect, hub.x, hub.y ) < layout.GetWedgeOuter() )
+            return -1;
+        if ( GUI::RADIALSTYLE_WEDGE != layout.GetStyle() && DistanceToRect( rect, hub.x, hub.y ) < layout.GetHubRadius() )
+            return -1;
+    }
+
+    // the hub lines as they are drawn: centred on the hub, each within the circle at its height (the leading of a line may reach out)
+    const Float32 radius = layout.GetHubRadius() * TMenu::HubTextRadius + 1.0f;
+    Int32 total = 0;
+    for ( UInt32 l=0; l<menu.GetHubLineCount(); ++l )
+        total += context.GetLineHeight( menu.GetHubLineFont( l ) );
+    Float32 top = -0.5f * (Float32) total;
+    for ( UInt32 l=0; l<menu.GetHubLineCount(); ++l )
+    {
+        const Int32 lineHeight = context.GetLineHeight( menu.GetHubLineFont( l ) );
+        Int32 w = 0, h = 0;
+        context.MeasureText( menu.GetHubLineFont( l ), menu.GetHubLine( l ), 0, w, h );
+        const Float32 inset = 0.2f * (Float32) lineHeight;
+        const Float32 a = (Float32) fabs( top + inset );
+        const Float32 b = (Float32) fabs( top + (Float32) lineHeight - inset );
+        const Float32 d = a > b ? a : b;
+        const Float32 halfWidth = 0.5f * (Float32) w;
+        if ( d * d + halfWidth * halfWidth > radius * radius )
+            return -1;
+        top += (Float32) lineHeight;
+    }
+    return shortened;
+}
 }
 
 /*-------------------------------------------------------------------------//
@@ -821,6 +926,101 @@ PerformGuiRadialMenuTests( void )
             ASSERT_TRUE( 2 == pieces );
             ASSERT_TRUE( reason == drawn );
             scene.menu->Close();
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Radial menu: long labels go on two lines, then smaller sizes, then wider, and are shortened only when nothing fits, with the whole label in the hub; no text is cut by the ring, another label, the hub or the context, in every style and at several sizes" )
+    try
+    {
+        CRadialScene scene;
+        ASSERT_TRUE( scene.IsValid() );
+        const bool fontFile = LoadFreeTypeFontPlugin() && GUI::CGuiGlobal::Instance()->MountData();
+        if ( scene.IsValid() )
+        {
+            // a font file has smaller sizes; the bitmap font of the scene has one size
+            const char* const fontSets[ 2 ][ 3 ] = { { "Body|s=15", "Body|s=15", "Body|s=22" }, { "Test", "Test", "Test" } };
+            const bool hasBody = fontFile && scene.context->RegisterFontFile( "Body", GUI::CGuiGlobal::DefaultUiFontPath );
+            ASSERT_TRUE( !fontFile || hasBody );
+            const char* const styles[ 3 ] = { "Tile", "Round", "Wedge" };
+            const UInt32 sizes[ 3 ][ 2 ] = { { 640, 480 }, { 1280, 720 }, { 1137, 480 } };
+            GUI::CMenuModel model;
+            MakeLongLabelModel( model );
+            scene.menu->SetProperty( "LabelMaxWidth", "100" );
+            for ( UInt32 f=( hasBody ? 0 : 1 ); f<2; ++f )
+            {
+                scene.menu->SetProperty( "LabelFont", fontSets[ f ][ 0 ] );
+                scene.menu->SetProperty( "HubFont", fontSets[ f ][ 1 ] );
+                scene.menu->SetProperty( "HubLabelFont", fontSets[ f ][ 2 ] );
+                for ( UInt32 st=0; st<3; ++st )
+                {
+                    scene.menu->SetProperty( "RadialStyle", styles[ st ] );
+                    for ( UInt32 sz=0; sz<3; ++sz )
+                    {
+                        scene.context->SetLogicalResolution( sizes[ sz ][ 0 ], sizes[ sz ][ 1 ] );
+                        const Int32 w = (Int32) sizes[ sz ][ 0 ];
+                        const Int32 h = (Int32) sizes[ sz ][ 1 ];
+                        const Int32 points[ 5 ][ 2 ] = { { w / 2, h / 2 }, { 4, 4 }, { w - 4, h - 4 }, { 4, h / 2 }, { w - 4, 6 } };
+                        for ( UInt32 p=0; p<5; ++p )
+                        {
+                            scene.menu->SetModel( model );
+                            ASSERT_TRUE( scene.menu->ShowAtPoint( points[ p ][ 0 ], points[ p ][ 1 ], GUI::MENUOPENTRIGGER_RELEASED ) );
+                            scene.menu->AdvanceTime( 600 );
+                            const Int32 shortened = CheckMenuTexts( *scene.context, *scene.menu );
+                            if ( shortened < 0 )
+                                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Radial menu test: text check failed for fonts " << f << ", style " << styles[ st ] << ", " << w << "x" << h << ", point " << p );
+                            ASSERT_TRUE( shortened >= 0 && shortened <= 1 );
+
+                            // only the label of words longer than any room is shortened; two lines hold the others
+                            TString font, first, second;
+                            ASSERT_FALSE( scene.menu->GetLabelFit( 0, font, first, second ) );
+                            ASSERT_TRUE( "Maintenance" == first && "Schedules" == second );
+                            ASSERT_TRUE( scene.menu->GetLabelFit( 7, font, first, second ) );
+
+                            // the hub shows the whole long label and the whole reason of a disabled item, smaller where needed
+                            ASSERT_TRUE( scene.menu->SetFocusedItem( "nw" ) );
+                            scene.menu->AdvanceTime( 300 );
+                            TString hubText;
+                            for ( UInt32 l=0; l<scene.menu->GetHubLineCount(); ++l )
+                                hubText += ( 0 == l ? "" : " " ) + scene.menu->GetHubLine( l );
+                            ASSERT_TRUE( CheckMenuTexts( *scene.context, *scene.menu ) >= 0 );
+                            ASSERT_TRUE( scene.menu->GetHubLineCount() > 0 && scene.menu->GetHubLineCount() <= 8 );
+                            ASSERT_TRUE( hubText.HasSubstr( "Antidisestablishmentarianism" ) >= 0 || hubText.HasSubstr( "..." ) >= 0 );
+                            ASSERT_TRUE( scene.menu->SetFocusedItem( "se" ) );
+                            scene.menu->AdvanceTime( 300 );
+                            ASSERT_TRUE( CheckMenuTexts( *scene.context, *scene.menu ) >= 0 );
+                            scene.menu->Close();
+                        }
+                    }
+                }
+            }
+
+            // the font file: the reason of the disabled item and the subject fit the hub of the pointer class without "..."
+            if ( hasBody )
+            {
+                scene.context->SetLogicalResolution( 640, 480 );
+                scene.menu->SetProperty( "LabelFont", "Body|s=15" );
+                scene.menu->SetProperty( "HubFont", "Body|s=15" );
+                scene.menu->SetProperty( "HubLabelFont", "Body|s=22" );
+                scene.menu->SetProperty( "RadialStyle", "Wedge" );
+                GUI::CMenuModel plain;
+                MakeLongLabelModel( plain );
+                plain.SetSubject( "Group 1 (Alpha, Quinn)" );
+                scene.menu->SetModel( plain );
+                ASSERT_TRUE( scene.menu->ShowAtPoint( 320, 240, GUI::MENUOPENTRIGGER_RELEASED ) );
+                scene.menu->AdvanceTime( 600 );
+                TString hubText;
+                for ( UInt32 l=0; l<scene.menu->GetHubLineCount(); ++l )
+                    hubText += ( 0 == l ? "" : " " ) + scene.menu->GetHubLine( l );
+                ASSERT_TRUE( 0 == hubText.HasSubstr( "Group 1 (Alpha, Quinn) turn 12" ) );
+                scene.menu->Close();
+            }
+            scene.context->SetLogicalResolution( 640, 480 );
+            scene.menu->SetProperty( "LabelMaxWidth", "0" );
         }
     }
     catch ( ... )

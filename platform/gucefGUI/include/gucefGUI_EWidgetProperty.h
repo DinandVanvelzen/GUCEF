@@ -247,6 +247,7 @@ enum EWidgetProperty
     EWidgetProperty_MenuScale,
     EWidgetProperty_Min,
     EWidgetProperty_MinSize,
+    EWidgetProperty_MinimumTextScale,
     EWidgetProperty_Movable,
     EWidgetProperty_MovableColumns,
     EWidgetProperty_MultiSelect,

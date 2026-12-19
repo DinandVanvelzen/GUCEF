@@ -121,6 +121,8 @@ class GUCEF_GUI_PUBLIC_CPP CRadialMenu : public CDrawSurface ,
     static const UInt32 ReducedMotionFadeMs;
     static const UInt32 RefusalMs;
     static const Float32 DefaultAngularHysteresis;  /**< degrees */
+    static const Float32 LabelGrowFactor;           /**< how much wider than LabelMaxWidth a label may become, at the smallest text size, before it is shortened */
+    static const Float32 HubTextRadius;             /**< the part of the hub radius the hub texts stay inside */
 
     enum ECloseItem
     {
@@ -187,6 +189,24 @@ class GUCEF_GUI_PUBLIC_CPP CRadialMenu : public CDrawSurface ,
 
     /** The hint line of the hub as it is drawn, and whether it is in the warning colour */
     void GetHubHint( CString& hint, bool& warning ) const;
+
+    /**
+     *  How the label of an item is drawn after the open laid the menu out. A label that is wider than LabelMaxWidth goes on two
+     *  lines of whole words, then gets a smaller size of LabelFont, down to MinimumTextScale of it (fonts registered as font files;
+     *  a bitmap font keeps its size), then may grow to LabelGrowFactor times LabelMaxWidth; only a label that fits none of these is
+     *  shortened with "...", and the hub shows it whole when it has the focus. 'secondLine' is empty for one line. True when
+     *  the text was shortened
+     */
+    bool GetLabelFit( UInt32 index, CString& font, CString& firstLine, CString& secondLine ) const;
+
+    /**
+     *  The lines of the hub as they are drawn: the subject, its detail, the label of the focused item and the hint, each on up to two
+     *  lines, inside the circle of HubTextRadius of the hub. Texts that do not fit get smaller sizes of their fonts (down to
+     *  MinimumTextScale); when that is not enough the detail and then the subject are left out, and only then lines are shortened
+     */
+    UInt32 GetHubLineCount( void ) const;
+    const CString& GetHubLine( UInt32 index ) const;
+    const CString& GetHubLineFont( UInt32 index ) const;
 
     /** Whether key badges and key hints are shown now (KeyHints, and the device of the last input) */
     bool AreKeyHintsShown( void ) const;
@@ -316,9 +336,27 @@ class GUCEF_GUI_PUBLIC_CPP CRadialMenu : public CDrawSurface ,
     void DrawTether( void );
     void ComposeItemParameters( UInt32 index, const char* state, CString& parameters ) const;
     bool DrawPart( EPart part, const CRect& rect, const CString& parameters, const CColour& tint, bool warm );
-    Int32 DrawTextLine( EFont font, const CString& text, Int32 centreX, Int32 top, Int32 maxWidth, const CColour& colour );
-    void SplitTextLines( EFont font, const CString& text, Int32 maxWidth, CString& first, CString& second );
     void DrawTextInRect( EFont font, const CString& text, const CRect& rect, Int32 alignment, const CColour& colour );
+
+    enum
+    {
+        HUB_MAX_LINES   = 8     /**< subject, detail, focused label and hint, two lines each */
+    };
+
+    enum EHubTone
+    {
+        HUBTONE_LABEL   = 0 ,
+        HUBTONE_HINT    = 1 ,
+        HUBTONE_WARNING = 2
+    };
+
+    void FitLabel( UInt32 index, Float32 maxWidth );
+    bool FitTwoLines( const CString& font, const CString& text, Int32 maxWidth, bool allowTwo, CString& first, CString& second, Int32& width );
+    void ShortenTwoLines( const CString& font, const CString& text, Int32 maxWidth, CString& first, CString& second, Int32& width );
+    UInt32 GetFontStepCount( const CString& font ) const;
+    CString GetFontAtStep( const CString& font, UInt32 step, UInt32 stepCount ) const;
+    void FitHubTexts( const CString& hint, bool warning, Int32 focus );
+    bool PlaceHubTexts( const CString* const* texts, const EFont* fonts, const EHubTone* tones, UInt32 count, UInt32 step, bool shorten );
     Float32 ItemAlpha( UInt32 index, Float32& slide ) const;
     bool IsAnimating( void ) const;
     const char* FormName( void ) const;
@@ -335,6 +373,18 @@ class GUCEF_GUI_PUBLIC_CPP CRadialMenu : public CDrawSurface ,
     CString m_itemParameters;
     CString m_acceptGlyph;
     CString m_text;
+    CString m_labelFonts[ CRadialLayout::MAX_ITEMS ];
+    CString m_labelLines[ 2 * CRadialLayout::MAX_ITEMS ];
+    bool m_labelShortened[ CRadialLayout::MAX_ITEMS ];
+    CString m_hubLines[ HUB_MAX_LINES ];
+    CString m_hubLineFonts[ HUB_MAX_LINES ];
+    EHubTone m_hubLineTones[ HUB_MAX_LINES ];
+    UInt32 m_hubLineCount;
+    CString m_hubFitHint;
+    Int32 m_hubFitFocus;
+    bool m_hubFitWarning;
+    bool m_hubFitValid;
+    Float32 m_minimumTextScale;
     TCommandVector m_skinCommands;
     CColour m_labelColour;
     CColour m_hintColour;

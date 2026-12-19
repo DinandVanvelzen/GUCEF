@@ -269,6 +269,56 @@ PerformGuiRadialLayoutTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Radial layout: wide two-line labels of neighbouring directions are moved apart, outward, in every style and size class" )
+    try
+    {
+        GUI::CMenuModel model;
+        MakeModel( model, 8, true );
+        const GUI::CRect wide( 0, 0, 1600, 900 );
+        const GUI::TRadialMenuStyle styles[ 3 ] = { GUI::RADIALSTYLE_TILE, GUI::RADIALSTYLE_ROUND, GUI::RADIALSTYLE_WEDGE };
+        const GUI::TMenuSizeClass classes[ 3 ] = { GUI::MENUSIZECLASS_POINTER, GUI::MENUSIZECLASS_GAMEPAD, GUI::MENUSIZECLASS_TOUCHPORTRAIT };
+        for ( UInt32 st=0; st<3; ++st )
+        {
+            for ( UInt32 c=0; c<3; ++c )
+            {
+                TLayout layout;
+                TSizes sizes;
+                GUI::CMenuMetrics::GetClassDefaults( classes[ c ], sizes );
+                layout.SetGeometry( sizes, styles[ st ], GUI::RADIALPLACEMENT_COMPASS8 );
+                layout.SetItems( model, TItem::COMPASS_S, false );
+                for ( UInt32 i=0; i<8; ++i )
+                    layout.SetLabelSizes( i, 240.0f, 44.0f );
+                layout.Place( TLayout::TPoint( 800.0f, 450.0f ), wide, GUI::MENUSIZECLASS_TOUCHPORTRAIT == classes[ c ], true );
+                ASSERT_FALSE( layout.IsNoRoom() );
+                const TLayout::TPoint hub = layout.GetHubCentre();
+                for ( UInt32 i=0; i<8; ++i )
+                {
+                    const GUI::CRect a = layout.GetLabelRect( i );
+                    ASSERT_TRUE( Inside( a, wide ) );
+                    for ( UInt32 j=i+1; j<8; ++j )
+                    {
+                        const GUI::CRect b = layout.GetLabelRect( j );
+                        const GUI::CRect grownA( a.left - 4, a.top - 2, a.width + 8, a.height + 4 );
+                        const GUI::CRect grownB( b.left - 4, b.top - 2, b.width + 8, b.height + 4 );
+                        ASSERT_FALSE( grownA.Intersects( grownB ) );
+                    }
+                    if ( GUI::RADIALSTYLE_WEDGE != styles[ st ] )
+                    {
+                        for ( UInt32 j=0; j<8; ++j )
+                            ASSERT_FALSE( layout.GetItemRect( j ).Intersects( a ) );
+                    }
+                }
+                // north stays above the hub and south below it
+                ASSERT_TRUE( (Float32) layout.GetLabelRect( 0 ).Bottom() < hub.y && (Float32) layout.GetLabelRect( 4 ).top > hub.y );
+            }
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Radial layout: a ring at an edge or a corner moves into the safe area with its shape and directions kept, with a tether to its subject" )
     try
     {

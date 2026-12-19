@@ -68,6 +68,9 @@ namespace GUI {
  *  aligned), of the west half to the left (right aligned); in portrait the labels of NW, N and NE are above their items and
  *  all others below, centred. Wedge labels sit outside the outer radius along the sector's direction.
  *
+ *  Labels that would touch each other (two-line or wide labels of neighbouring directions) are moved apart: the label of
+ *  the item nearer to the vertical axis moves outward along its direction until LabelSpacing separates them.
+ *
  *  Place() puts the hub on the subject point and moves the whole ring by the least distance that brings it (labels
  *  included) into the safe area less a margin, keeping its shape and its directions. A ring that does not fit is made
  *  smaller down to MIN_FIT_SCALE of its size; IsNoRoom() says when even that does not fit.
@@ -87,6 +90,7 @@ class GUCEF_GUI_PUBLIC_CPP CRadialLayout
     static const Float32 OuterLimitMargin;      /**< logical pixels beyond the outermost item edge where a press still counts as on the ring */
     static const Float32 WedgeGap;              /**< logical pixels between two wedges, on each side */
     static const Float32 LabelGap;              /**< logical pixels between an item and its label */
+    static const Float32 LabelSpacing;          /**< logical pixels kept between the text rectangles of two labels: their plates and a gap */
     static const Float32 MinFitScale;           /**< the smallest scale a ring is given to fit a small safe area */
 
     CRadialLayout( void );
@@ -195,6 +199,7 @@ class GUCEF_GUI_PUBLIC_CPP CRadialLayout
     void Translate( Float32 dx, Float32 dy );
     void MakeSectorPaths( void );
     void PlaceLabel( UInt32 index );
+    void SeparateLabels( void );
 
     private:
 

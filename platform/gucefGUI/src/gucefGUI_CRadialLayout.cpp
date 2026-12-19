@@ -60,6 +60,7 @@ const Float32 CRadialLayout::SafeAreaMargin = 8.0f;
 const Float32 CRadialLayout::OuterLimitMargin = 24.0f;
 const Float32 CRadialLayout::WedgeGap = 2.0f;
 const Float32 CRadialLayout::LabelGap = 6.0f;
+const Float32 CRadialLayout::LabelSpacing = 10.0f;
 const Float32 CRadialLayout::MinFitScale = 0.6f;
 
 /*-------------------------------------------------------------------------//
@@ -480,7 +481,62 @@ CRadialLayout::Compute( const TPoint& hub, Float32 scale )
         }
         PlaceLabel( i );
     }
+    SeparateLabels();
     ComputeBounds();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CRadialLayout::SeparateLabels( void )
+{GUCEF_TRACE;
+
+    // pairs of labels that come closer than the spacing: the one nearer to the vertical axis moves outward in steps of
+    // 2 logical pixels; a bounded number of rounds, so a ring of labels that cannot be separated still lays out
+    const Int32 half = Round( 0.5f * LabelSpacing );
+    const Float32 step = 2.0f;
+    for ( UInt32 round=0; round<96; ++round )
+    {
+        bool moved = false;
+        for ( UInt32 i=0; i<m_itemCount; ++i )
+        {
+            const CRect& a = m_labelRect[ i ];
+            if ( m_itemSector[ i ] < 0 || a.IsEmpty() )
+                continue;
+            // a label on the body of another item moves outward along its own direction
+            for ( UInt32 j=0; j<m_itemCount; ++j )
+            {
+                if ( j == i || m_itemSector[ j ] < 0 || !m_itemRect[ j ].Intersects( a ) )
+                    continue;
+                const TPoint dir = DirectionOf( GetItemAngle( i ) );
+                m_labelRect[ i ].left += Round( dir.x * step );
+                m_labelRect[ i ].top += Round( dir.y * step );
+                moved = true;
+                break;
+            }
+            for ( UInt32 j=i+1; j<m_itemCount; ++j )
+            {
+                const CRect& b = m_labelRect[ j ];
+                if ( m_itemSector[ j ] < 0 || b.IsEmpty() )
+                    continue;
+                const CRect grownA( a.left - half, a.top - half, a.width + 2 * half, a.height + 2 * half );
+                const CRect grownB( b.left - half, b.top - half, b.width + 2 * half, b.height + 2 * half );
+                if ( !grownA.Intersects( grownB ) )
+                    continue;
+                const TPoint dirA = DirectionOf( GetItemAngle( i ) );
+                const TPoint dirB = DirectionOf( GetItemAngle( j ) );
+                const bool moveA = fabs( dirA.y ) > fabs( dirB.y ) || ( fabs( dirA.y ) == fabs( dirB.y ) && i > j );
+                const UInt32 index = moveA ? i : j;
+                const TPoint dir = moveA ? dirA : dirB;
+                CRect& label = m_labelRect[ index ];
+                label.left += Round( dir.x * step );
+                label.top += Round( dir.y * step );
+                moved = true;
+            }
+        }
+        if ( !moved )
+            break;
+    }
 }
 
 /*-------------------------------------------------------------------------*/

@@ -64,6 +64,11 @@
 #define GUCEF_GUI_CWIDGETPAINTER_H
 #endif /* GUCEF_GUI_CWIDGETPAINTER_H ? */
 
+#ifndef GUCEF_GUI_CFONTVARIANT_H
+#include "gucefGUI_CFontVariant.h"
+#define GUCEF_GUI_CFONTVARIANT_H
+#endif /* GUCEF_GUI_CFONTVARIANT_H ? */
+
 #include "gucefGUI_CRadialMenu.h"
 
 /*-------------------------------------------------------------------------//
@@ -101,6 +106,8 @@ const UInt32 CRadialMenu::OpenStaggerMs = 12;
 const UInt32 CRadialMenu::ReducedMotionFadeMs = 60;
 const UInt32 CRadialMenu::RefusalMs = 120;
 const Float32 CRadialMenu::DefaultAngularHysteresis = 8.0f;
+const Float32 CRadialMenu::LabelGrowFactor = 1.5f;
+const Float32 CRadialMenu::HubTextRadius = 0.9f;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -336,6 +343,7 @@ CRadialMenu::RegisterWidgetType( CWidgetTypeRegistry& registry )
         info.AddProperty( PD( PartProperties[ i ], PD::VALUETYPE_STRING, "", flags, "Skin", "The skin of a part of the menu, by name (theme Skin nodes); IconDrawing may also name a vector drawing" ) );
     for ( UInt32 i=0; i<(UInt32)FONT_COUNT; ++i )
         info.AddProperty( PD( FontProperties[ i ], PD::VALUETYPE_FONT, "", flags, "Text", "A font of the menu; empty for the Font of the widget" ) );
+    info.AddProperty( PD( "MinimumTextScale", PD::VALUETYPE_FLOAT, "0.75", flags, "Text", "The smallest size, as a part of the size of its font, a label or a hub text gets to fit its room (fonts registered as font files)" ) );
     for ( UInt32 i=0; i<(UInt32)CMenuMetrics::CSizes::SIZE_COUNT; ++i )
         info.AddProperty( PD( CMenuMetrics::CSizes::GetPropertyName( (CMenuMetrics::CSizes::ESize) i ), PD::VALUETYPE_FLOAT, "0", flags, "Size", "A size of the size class in logical pixels (theme Style with the class of the size class); 0 for the default" ) );
     info.AddProperty( PD( "ItemColour", PD::VALUETYPE_COLOUR, "44,48,56,235", flags, "Look", "The body of an item without a skin" ) );
@@ -360,6 +368,12 @@ CRadialMenu::CRadialMenu( void )
     , m_itemParameters()
     , m_acceptGlyph()
     , m_text()
+    , m_hubLineCount( 0 )
+    , m_hubFitHint()
+    , m_hubFitFocus( -1 )
+    , m_hubFitWarning( false )
+    , m_hubFitValid( false )
+    , m_minimumTextScale( 0.75f )
     , m_skinCommands()
     , m_labelColour( 235, 235, 240, 255 )
     , m_hintColour( 170, 176, 186, 255 )
@@ -416,6 +430,10 @@ CRadialMenu::CRadialMenu( void )
 
     m_interaction.SetWidget( this, this );
     m_skinCommands.reserve( 8 );
+    for ( UInt32 i=0; i<(UInt32)CRadialLayout::MAX_ITEMS; ++i )
+        m_labelShortened[ i ] = false;
+    for ( UInt32 i=0; i<(UInt32)HUB_MAX_LINES; ++i )
+        m_hubLineTones[ i ] = HUBTONE_LABEL;
 
     // the slot actions by key position and on the numpad, clockwise from north
     static const INPUT::KeyCode letters[ 8 ] = { INPUT::KEYCODE_W, INPUT::KEYCODE_E, INPUT::KEYCODE_D, INPUT::KEYCODE_C,
@@ -644,16 +662,11 @@ CRadialMenu::LayOut( void )
     m_layout.SetGeometry( m_metrics.GetSizes(), m_style, m_placement );
     m_layout.SetItems( model, m_closeItemDirection, CLOSEITEM_NONE != m_closeItem || m_closeItemAdded );
     const Float32 maxLabel = m_metrics.GetSizes().Get( CMenuMetrics::CSizes::SIZE_LABELMAXWIDTH );
-    if ( GUCEF_NULL != context )
-    {
-        for ( UInt32 i=0; i<model.GetItemCount() && i<(UInt32)CRadialLayout::MAX_ITEMS; ++i )
-        {
-            Int32 width = 0;
-            Int32 height = 0;
-            if ( context->MeasureText( m_fonts[ FONT_LABEL ], model.GetItem( i ).GetLabel(), 0, width, height ) )
-                m_layout.SetLabelSizes( i, (Float32) width > maxLabel ? maxLabel : (Float32) width, (Float32) height );
-        }
-    }
+    const Float32 minimumTextScale = GetFloatProperty( "MinimumTextScale" );
+    m_minimumTextScale = minimumTextScale > 0.0f && minimumTextScale <= 1.0f ? minimumTextScale : 0.75f;
+    m_hubFitValid = false;
+    for ( UInt32 i=0; i<model.GetItemCount() && i<(UInt32)CRadialLayout::MAX_ITEMS; ++i )
+        FitLabel( i, maxLabel );
     m_layout.Place( m_subject, GetSafeArea(), MENUSIZECLASS_TOUCHPORTRAIT == m_sizeClass, m_hasSubject );
     m_selector.Configure( m_layout, m_takeover, DefaultAngularHysteresis );
 }
@@ -1912,62 +1925,251 @@ CRadialMenu::DrawLabel( UInt32 index, const char* state, Float32 alpha, Int32 dx
     CColour colour = disabled ? m_hintColour : m_labelColour;
     if ( 0 == strcmp( state, "focus" ) || 0 == strcmp( state, "pressed" ) )
         colour = m_labelColour;
-    DrawTextInRect( FONT_LABEL, item.GetLabel(), text, m_layout.GetLabelAlignment( index ), WithAlpha( colour, alpha ) );
+    CGUIContext* context = GetContext();
+    if ( GUCEF_NULL == context || index >= (UInt32) CRadialLayout::MAX_ITEMS || m_labelFonts[ index ].IsNULLOrEmpty() )
+    {
+        DrawTextInRect( FONT_LABEL, item.GetLabel(), text, m_layout.GetLabelAlignment( index ), WithAlpha( colour, alpha ) );
+        return;
+    }
+
+    // the lines of the fit of LayOut(), aligned as the layout says, centred in the height of the label
+    const CString& font = m_labelFonts[ index ];
+    const CString* lines[ 2 ] = { &m_labelLines[ 2 * index ], &m_labelLines[ 2 * index + 1 ] };
+    const UInt32 lineCount = lines[ 1 ]->IsNULLOrEmpty() ? 1 : 2;
+    const Int32 lineHeight = context->GetLineHeight( font );
+    const Int32 alignment = m_layout.GetLabelAlignment( index );
+    Int32 y = text.top + ( text.height - lineHeight * (Int32) lineCount ) / 2;
+    for ( UInt32 l=0; l<lineCount; ++l )
+    {
+        Int32 width = 0;
+        Int32 height = 0;
+        context->MeasureText( font, *lines[ l ], 0, width, height );
+        Int32 x = text.left;
+        if ( 0 == alignment )
+            x = text.left + ( text.width - width ) / 2;
+        else
+        if ( 1 == alignment )
+            x = text.Right() - width;
+        DrawString( font, *lines[ l ], x, y, WithAlpha( colour, alpha ) );
+        y += lineHeight;
+    }
 }
 
 /*-------------------------------------------------------------------------*/
 
-Int32
-CRadialMenu::DrawTextLine( EFont font, const CString& text, Int32 centreX, Int32 top, Int32 maxWidth, const CColour& colour )
+bool
+CRadialMenu::GetLabelFit( UInt32 index, CString& font, CString& firstLine, CString& secondLine ) const
 {GUCEF_TRACE;
 
+    if ( index >= (UInt32) CRadialLayout::MAX_ITEMS )
+    {
+        font.Clear();
+        firstLine.Clear();
+        secondLine.Clear();
+        return false;
+    }
+    font = m_labelFonts[ index ];
+    firstLine = m_labelLines[ 2 * index ];
+    secondLine = m_labelLines[ 2 * index + 1 ];
+    return m_labelShortened[ index ];
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CRadialMenu::GetHubLineCount( void ) const
+{GUCEF_TRACE;
+
+    return m_hubLineCount;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CString&
+CRadialMenu::GetHubLine( UInt32 index ) const
+{GUCEF_TRACE;
+
+    return index < m_hubLineCount ? m_hubLines[ index ] : CString::Empty;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CString&
+CRadialMenu::GetHubLineFont( UInt32 index ) const
+{GUCEF_TRACE;
+
+    return index < m_hubLineCount ? m_hubLineFonts[ index ] : CString::Empty;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CRadialMenu::GetFontStepCount( const CString& font ) const
+{GUCEF_TRACE;
+
+    // a font file has sizes; a bitmap font only the one it was made with
     CGUIContext* context = GetContext();
-    if ( GUCEF_NULL == context || text.IsNULLOrEmpty() )
-        return 0;
-    bool cut = false;
-    const CString fitted = CWidgetPainter::FitText( *context, m_fonts[ font ], text, maxWidth, cut );
-    Int32 width = 0;
+    CFontVariant variant;
+    CFontVariant::Parse( font, variant );
+    if ( GUCEF_NULL == context || !context->HasFontFile( variant.baseName ) )
+        return 1;
+    const UInt32 size = variant.size > 0 ? variant.size : CGUIContext::DefaultFontFileSize;
+    const UInt32 smallest = (UInt32) ceil( (Float32) size * m_minimumTextScale - 0.01f );
+    return smallest >= size || 0 == smallest ? 1 : size - smallest + 1;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CString
+CRadialMenu::GetFontAtStep( const CString& font, UInt32 step, UInt32 stepCount ) const
+{GUCEF_TRACE;
+
+    // step 0 is the font itself, each further step is a pixel per em less
+    if ( 0 == step || stepCount <= 1 )
+        return font;
+    CFontVariant variant;
+    CFontVariant::Parse( font, variant );
+    const UInt32 size = variant.size > 0 ? variant.size : CGUIContext::DefaultFontFileSize;
+    const UInt32 last = step < stepCount ? step : stepCount - 1;
+    return variant.FormatWithSize( size > last ? size - last : 1 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CRadialMenu::FitTwoLines( const CString& font, const CString& text, Int32 maxWidth, bool allowTwo, CString& first, CString& second, Int32& width )
+{GUCEF_TRACE;
+
+    first = text;
+    second.Clear();
+    width = 0;
+    CGUIContext* context = GetContext();
+    if ( GUCEF_NULL == context )
+        return false;
     Int32 height = 0;
-    context->MeasureText( m_fonts[ font ], fitted, 0, width, height );
-    DrawString( m_fonts[ font ], fitted, centreX - width / 2, top, colour );
-    return context->GetLineHeight( m_fonts[ font ] );
+    context->MeasureText( font, text, 0, width, height );
+    if ( width <= maxWidth )
+        return true;
+    if ( !allowTwo )
+        return false;
+
+    // the split at a space that gives the narrowest pair of lines
+    const char* bytes = text.C_String();
+    const UInt32 size = text.ByteSize() > 0 ? text.ByteSize() - 1 : 0;
+    Int32 best = -1;
+    Int32 bestWidth = 0;
+    for ( UInt32 i=1; i+1<size; ++i )
+    {
+        if ( ' ' != bytes[ i ] )
+            continue;
+        Int32 headWidth = 0;
+        Int32 tailWidth = 0;
+        context->MeasureText( font, CString( bytes, i, true ), 0, headWidth, height );
+        context->MeasureText( font, CString( bytes + i + 1, size - i - 1, true ), 0, tailWidth, height );
+        const Int32 widest = headWidth > tailWidth ? headWidth : tailWidth;
+        if ( best < 0 || widest < bestWidth )
+        {
+            best = (Int32) i;
+            bestWidth = widest;
+        }
+    }
+    if ( best < 0 || bestWidth > maxWidth )
+        return false;
+    first = CString( bytes, (UInt32) best, true );
+    second = CString( bytes + best + 1, size - (UInt32) best - 1, true );
+    width = bestWidth;
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
 
 void
-CRadialMenu::SplitTextLines( EFont font, const CString& text, Int32 maxWidth, CString& first, CString& second )
+CRadialMenu::ShortenTwoLines( const CString& font, const CString& text, Int32 maxWidth, CString& first, CString& second, Int32& width )
 {GUCEF_TRACE;
 
-    first = text;
+    // the whole words that fit on the first line, the rest on the second with "..." where it is cut
+    first.Clear();
     second.Clear();
+    width = 0;
     CGUIContext* context = GetContext();
-    if ( GUCEF_NULL == context || text.IsNULLOrEmpty() )
+    if ( GUCEF_NULL == context )
         return;
-    Int32 width = 0;
-    Int32 height = 0;
-    context->MeasureText( m_fonts[ font ], text, 0, width, height );
-    if ( width <= maxWidth )
-        return;
-
-    // the longest head of whole words that fits; the rest goes to the second line
     const char* bytes = text.C_String();
     const UInt32 size = text.ByteSize() > 0 ? text.ByteSize() - 1 : 0;
     UInt32 split = 0;
+    Int32 height = 0;
     for ( UInt32 i=1; i<size; ++i )
     {
         if ( ' ' != bytes[ i ] )
             continue;
-        const CString head( bytes, i, true );
-        context->MeasureText( m_fonts[ font ], head, 0, width, height );
-        if ( width > maxWidth )
+        Int32 headWidth = 0;
+        context->MeasureText( font, CString( bytes, i, true ), 0, headWidth, height );
+        if ( headWidth > maxWidth )
             break;
         split = i;
     }
+    bool cut = false;
     if ( 0 == split )
+    {
+        first = CWidgetPainter::FitText( *context, font, text, maxWidth, cut );
+    }
+    else
+    {
+        first = CString( bytes, split, true );
+        second = CWidgetPainter::FitText( *context, font, CString( bytes + split + 1, size - split - 1, true ), maxWidth, cut );
+    }
+    Int32 firstWidth = 0;
+    Int32 secondWidth = 0;
+    context->MeasureText( font, first, 0, firstWidth, height );
+    if ( !second.IsNULLOrEmpty() )
+        context->MeasureText( font, second, 0, secondWidth, height );
+    width = firstWidth > secondWidth ? firstWidth : secondWidth;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CRadialMenu::FitLabel( UInt32 index, Float32 maxWidth )
+{GUCEF_TRACE;
+
+    CGUIContext* context = GetContext();
+    if ( GUCEF_NULL == context || index >= (UInt32) CRadialLayout::MAX_ITEMS )
         return;
-    first = CString( bytes, split, true );
-    second = CString( bytes + split + 1, size - split - 1, true );
+    const CString& text = m_interaction.GetModel().GetItem( index ).GetLabel();
+    CString& font = m_labelFonts[ index ];
+    CString& first = m_labelLines[ 2 * index ];
+    CString& second = m_labelLines[ 2 * index + 1 ];
+    m_labelShortened[ index ] = false;
+    font = m_fonts[ FONT_LABEL ];
+    first.Clear();
+    second.Clear();
+    if ( text.IsNULLOrEmpty() )
+    {
+        m_layout.SetLabelSizes( index, 0.0f, (Float32) context->GetLineHeight( font ) );
+        return;
+    }
+
+    // one line, else two lines of whole words; then each smaller size of the font the same way
+    const Int32 limit = (Int32) maxWidth;
+    const UInt32 steps = GetFontStepCount( m_fonts[ FONT_LABEL ] );
+    Int32 width = 0;
+    bool fits = false;
+    for ( UInt32 s=0; s<steps && !fits; ++s )
+    {
+        font = GetFontAtStep( m_fonts[ FONT_LABEL ], s, steps );
+        fits = FitTwoLines( font, text, limit, true, first, second, width );
+    }
+    // then wider than the label width, at the smallest size; only then shortened
+    const Int32 grown = (Int32) ( maxWidth * LabelGrowFactor );
+    if ( !fits )
+        fits = FitTwoLines( font, text, grown, true, first, second, width );
+    if ( !fits )
+    {
+        ShortenTwoLines( font, text, grown, first, second, width );
+        m_labelShortened[ index ] = true;
+    }
+    const UInt32 lines = second.IsNULLOrEmpty() ? 1 : 2;
+    m_layout.SetLabelSizes( index, (Float32) width, (Float32) ( context->GetLineHeight( font ) * (Int32) lines ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2043,43 +2245,154 @@ CRadialMenu::DrawHubTexts( void )
     CGUIContext* context = GetContext();
     if ( GUCEF_NULL == context )
         return;
-    const CRadialLayout::TPoint centre = m_layout.GetHubCentre();
-    const Int32 radius = (Int32) m_layout.GetHubRadius();
-    const Int32 width = ( radius * 17 ) / 10;
-    const CMenuModel& model = m_interaction.GetModel();
-    const Int32 focus = m_interaction.GetFocus();
-
     bool warning = false;
     GetHubHint( m_text, warning );
-    const CString& subject = model.GetSubject();
-    const CString& label = focus >= 0 ? model.GetItem( (UInt32) focus ).GetLabel() : CString::Empty;
+    const Int32 focus = m_interaction.GetFocus();
+    if ( !m_hubFitValid || focus != m_hubFitFocus || warning != m_hubFitWarning || m_text != m_hubFitHint )
+        FitHubTexts( m_text, warning, focus );
 
-    // the detail and the hint use a second line before they are cut
-    CString detail;
-    CString detail2;
-    SplitTextLines( FONT_LABEL, model.GetSubjectDetail(), width, detail, detail2 );
-    CString hint;
-    CString hint2;
-    SplitTextLines( FONT_LABEL, m_text, width, hint, hint2 );
-
-    // the lines from top to bottom, centred on the hub
+    // the lines of the fit from top to bottom, centred on the hub
+    const CRadialLayout::TPoint centre = m_layout.GetHubCentre();
     Int32 total = 0;
-    if ( !subject.IsNULLOrEmpty() )
-        total += context->GetLineHeight( m_fonts[ FONT_HUB ] );
-    if ( !detail.IsNULLOrEmpty() )
-        total += context->GetLineHeight( m_fonts[ FONT_LABEL ] ) * ( detail2.IsNULLOrEmpty() ? 1 : 2 );
-    if ( !label.IsNULLOrEmpty() )
-        total += context->GetLineHeight( m_fonts[ FONT_HUBLABEL ] );
-    if ( !hint.IsNULLOrEmpty() )
-        total += context->GetLineHeight( m_fonts[ FONT_LABEL ] ) * ( hint2.IsNULLOrEmpty() ? 1 : 2 );
+    for ( UInt32 l=0; l<m_hubLineCount; ++l )
+        total += context->GetLineHeight( m_hubLineFonts[ l ] );
     Int32 y = (Int32) centre.y - total / 2;
-    const Int32 x = (Int32) centre.x;
-    y += DrawTextLine( FONT_HUB, subject, x, y, width, m_labelColour );
-    y += DrawTextLine( FONT_LABEL, detail, x, y, width, m_hintColour );
-    y += DrawTextLine( FONT_LABEL, detail2, x, y, width, m_hintColour );
-    y += DrawTextLine( FONT_HUBLABEL, label, x, y, width, m_labelColour );
-    y += DrawTextLine( FONT_LABEL, hint, x, y, width, warning ? m_warningColour : m_hintColour );
-    DrawTextLine( FONT_LABEL, hint2, x, y, width, warning ? m_warningColour : m_hintColour );
+    for ( UInt32 l=0; l<m_hubLineCount; ++l )
+    {
+        Int32 width = 0;
+        Int32 height = 0;
+        context->MeasureText( m_hubLineFonts[ l ], m_hubLines[ l ], 0, width, height );
+        const CColour& colour = HUBTONE_WARNING == m_hubLineTones[ l ] ? m_warningColour : ( HUBTONE_HINT == m_hubLineTones[ l ] ? m_hintColour : m_labelColour );
+        DrawString( m_hubLineFonts[ l ], m_hubLines[ l ], (Int32) centre.x - width / 2, y, colour );
+        y += context->GetLineHeight( m_hubLineFonts[ l ] );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CRadialMenu::FitHubTexts( const CString& hint, bool warning, Int32 focus )
+{GUCEF_TRACE;
+
+    m_hubFitValid = true;
+    m_hubFitFocus = focus;
+    m_hubFitWarning = warning;
+    m_hubFitHint = hint;
+    m_hubLineCount = 0;
+
+    const CMenuModel& model = m_interaction.GetModel();
+    const CString& label = focus >= 0 && (UInt32) focus < model.GetItemCount() ? model.GetItem( (UInt32) focus ).GetLabel() : CString::Empty;
+    const CString* texts[ 4 ] = { &model.GetSubject(), &model.GetSubjectDetail(), &label, &hint };
+    const EFont fonts[ 4 ] = { FONT_HUB, FONT_LABEL, FONT_HUBLABEL, FONT_LABEL };
+    const EHubTone tones[ 4 ] = { HUBTONE_LABEL, HUBTONE_HINT, HUBTONE_LABEL, warning ? HUBTONE_WARNING : HUBTONE_HINT };
+    UInt32 steps = 1;
+    for ( UInt32 f=0; f<(UInt32)FONT_COUNT; ++f )
+    {
+        const UInt32 fontSteps = GetFontStepCount( m_fonts[ f ] );
+        steps = fontSteps > steps ? fontSteps : steps;
+    }
+
+    // each smaller size of the fonts; when even the smallest does not fit, the detail is left out, then the subject when the focus or a
+    // hint has something to say; only then lines are shortened
+    for ( UInt32 drop=0; drop<3; ++drop )
+    {
+        if ( 1 == drop )
+        {
+            if ( texts[ 1 ]->IsNULLOrEmpty() )
+                continue;
+            texts[ 1 ] = &CString::Empty;
+        }
+        else
+        if ( 2 == drop )
+        {
+            if ( label.IsNULLOrEmpty() && hint.IsNULLOrEmpty() )
+                break;
+            texts[ 0 ] = &CString::Empty;
+        }
+        for ( UInt32 s=0; s<steps; ++s )
+        {
+            if ( PlaceHubTexts( texts, fonts, tones, 4, s, false ) )
+                return;
+        }
+    }
+    PlaceHubTexts( texts, fonts, tones, 4, steps - 1, true );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CRadialMenu::PlaceHubTexts( const CString* const* texts, const EFont* fonts, const EHubTone* tones, UInt32 count, UInt32 step, bool shorten )
+{GUCEF_TRACE;
+
+    m_hubLineCount = 0;
+    CGUIContext* context = GetContext();
+    if ( GUCEF_NULL == context )
+        return false;
+    const Float32 radius = m_layout.GetHubRadius() * HubTextRadius;
+    const Int32 maxWidth = (Int32) ( 2.0f * radius );
+
+    // the lines of the texts at the size of the step, each text on one or two lines
+    Int32 widths[ HUB_MAX_LINES ];
+    Int32 heights[ HUB_MAX_LINES ];
+    bool fits = true;
+    for ( UInt32 t=0; t<count; ++t )
+    {
+        if ( texts[ t ]->IsNULLOrEmpty() || m_hubLineCount + 2 > (UInt32) HUB_MAX_LINES )
+            continue;
+        const CString& baseFont = m_fonts[ fonts[ t ] ];
+        const CString font = GetFontAtStep( baseFont, step, GetFontStepCount( baseFont ) );
+        CString& first = m_hubLines[ m_hubLineCount ];
+        CString& second = m_hubLines[ m_hubLineCount + 1 ];
+        Int32 width = 0;
+        if ( !FitTwoLines( font, *texts[ t ], maxWidth, true, first, second, width ) )
+        {
+            if ( !shorten )
+                return false;
+            ShortenTwoLines( font, *texts[ t ], maxWidth, first, second, width );
+        }
+        const UInt32 lines = second.IsNULLOrEmpty() ? 1 : 2;
+        for ( UInt32 l=0; l<lines; ++l )
+        {
+            Int32 height = 0;
+            context->MeasureText( font, m_hubLines[ m_hubLineCount ], 0, widths[ m_hubLineCount ], height );
+            heights[ m_hubLineCount ] = context->GetLineHeight( font );
+            m_hubLineFonts[ m_hubLineCount ] = font;
+            m_hubLineTones[ m_hubLineCount ] = tones[ t ];
+            ++m_hubLineCount;
+        }
+    }
+
+    // a shortened fit keeps the lines that fit in the height of the circle, from the top
+    Int32 total = 0;
+    for ( UInt32 l=0; l<m_hubLineCount; ++l )
+        total += heights[ l ];
+    while ( shorten && m_hubLineCount > 1 && (Float32) total > 1.8f * radius )
+    {
+        --m_hubLineCount;
+        total -= heights[ m_hubLineCount ];
+    }
+
+    // each line inside the circle at its height: the width of the circle at the edge of the line further from the centre, less the
+    // leading above and below the glyphs
+    Float32 top = -0.5f * (Float32) total;
+    for ( UInt32 l=0; l<m_hubLineCount; ++l )
+    {
+        const Float32 inset = 0.2f * (Float32) heights[ l ];
+        const Float32 nearEdge = fabs( top + inset );
+        const Float32 farEdge = fabs( top + (Float32) heights[ l ] - inset );
+        const Float32 distance = nearEdge > farEdge ? nearEdge : farEdge;
+        const Float32 chord = distance < radius ? 2.0f * MATH::Sqrt( radius * radius - distance * distance ) : 0.0f;
+        if ( (Float32) widths[ l ] > chord )
+        {
+            fits = false;
+            if ( !shorten )
+                return false;
+            bool cut = false;
+            m_hubLines[ l ] = CWidgetPainter::FitText( *context, m_hubLineFonts[ l ], m_hubLines[ l ], (Int32) chord, cut );
+        }
+        top += (Float32) heights[ l ];
+    }
+    return fits;
 }
 
 /*-------------------------------------------------------------------------*/
