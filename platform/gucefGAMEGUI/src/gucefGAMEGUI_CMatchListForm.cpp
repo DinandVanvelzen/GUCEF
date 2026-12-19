@@ -99,6 +99,7 @@ const CORE::CEvent CMatchListForm::NewGameRequestedEvent = "GUCEF::GAMEGUI::CMat
 const CORE::CEvent CMatchListForm::InvitationsRequestedEvent = "GUCEF::GAMEGUI::CMatchListForm::InvitationsRequestedEvent";
 const CORE::CEvent CMatchListForm::ExtraRequestedEvent = "GUCEF::GAMEGUI::CMatchListForm::ExtraRequestedEvent";
 const CORE::CEvent CMatchListForm::MatchActionEvent = "GUCEF::GAMEGUI::CMatchListForm::MatchActionEvent";
+const CORE::CEvent CMatchListForm::ClosedEvent = "GUCEF::GAMEGUI::CMatchListForm::ClosedEvent";
 
 const char* const CMatchListForm::ItemOpen = "Open";
 const char* const CMatchListForm::ItemMute = "Mute";
@@ -121,6 +122,7 @@ namespace {
 
 const Int32 ListMargin = 12;
 const Int32 FooterHeight = 112;
+const Int32 ExtraButtonWidth = 230;
 const Int32 HeaderHeight = 36;
 const Int32 RowGap = 2;
 const Int32 DefaultRowHeight = 60;
@@ -249,6 +251,7 @@ CMatchListForm::RegisterEvents( void )
     InvitationsRequestedEvent.Initialize();
     ExtraRequestedEvent.Initialize();
     MatchActionEvent.Initialize();
+    ClosedEvent.Initialize();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -295,7 +298,7 @@ CMatchListForm::CMatchListForm( void )
     , m_renaming( false )
 {GUCEF_TRACE;
 
-    for ( UInt32 i=0; i<5; ++i )
+    for ( UInt32 i=0; i<6; ++i )
         m_stripWidgets[ i ] = GUCEF_NULL;
     RegisterEvents();
 }
@@ -344,7 +347,7 @@ CMatchListForm::CMatchListForm( GUI::CIGUIContext* context )
     , m_renaming( false )
 {GUCEF_TRACE;
 
-    for ( UInt32 i=0; i<5; ++i )
+    for ( UInt32 i=0; i<6; ++i )
         m_stripWidgets[ i ] = GUCEF_NULL;
     RegisterEvents();
 }
@@ -382,6 +385,7 @@ CMatchListForm::BuildLayout( CORE::CDataNode& layout )
     GUI::CFormLayout::SetWidgetNodeProperty( *list, GUI::EWidgetProperty_BackgroundColour, "20,22,28,255" );
     GUI::CFormLayout::SetWidgetNodeProperty( *list, GUI::EWidgetProperty_ScrollStep, CORE::Int32ToString( DefaultRowHeight + RowGap ) );
     GUI::CFormLayout::SetWidgetNodeProperty( *list, GUI::EWidgetProperty_BottomPadding, "0" );
+    GUI::CFormLayout::SetWidgetNodeProperty( *list, GUI::EWidgetProperty_Focusable, "true" );
     CORE::CDataNode* spacer = GUI::CFormLayout::AddWidgetNode( *list, "Panel", "Spacer", "0,0 0,0", "1,0 0,1" );
     GUI::CFormLayout::SetWidgetNodeProperty( *spacer, GUI::EWidgetProperty_BackgroundColour, "0,0,0,0" );
     GUI::CFormLayout::SetWidgetNodeProperty( *spacer, GUI::EWidgetProperty_BorderWidth, "0" );
@@ -409,9 +413,12 @@ CMatchListForm::BuildLayout( CORE::CDataNode& layout )
     GUI::CFormLayout::SetWidgetNodeProperty( *newGame, GUI::EWidgetProperty_Text, "New Game" );
     CORE::CDataNode* invitations = GUI::CFormLayout::AddWidgetNode( *footer, "Button", "Invitations", "0,302 0,60", "0,220 0,44" );
     GUI::CFormLayout::SetWidgetNodeProperty( *invitations, GUI::EWidgetProperty_Text, "Invitations" );
-    CORE::CDataNode* extra = GUI::CFormLayout::AddWidgetNode( *footer, "Button", "Extra", "1,-216 0,60", "0,200 0,44" );
+    CORE::CDataNode* extra = GUI::CFormLayout::AddWidgetNode( *footer, "Button", "Extra", UDimText( "1", -( 208 + ExtraButtonWidth ), "0", 8 ), UDimText( "0", ExtraButtonWidth, "0", 44 ) );
     GUI::CFormLayout::SetWidgetNodeProperty( *extra, GUI::EWidgetProperty_Text, "" );
     GUI::CFormLayout::SetWidgetNodeProperty( *extra, GUI::EWidgetProperty_Visible, "false" );
+    CORE::CDataNode* close = GUI::CFormLayout::AddWidgetNode( *footer, "Button", "Close", "1,-136 0,60", "0,120 0,44" );
+    GUI::CFormLayout::SetWidgetNodeProperty( *close, GUI::EWidgetProperty_Text, "Close" );
+    GUI::CFormLayout::SetWidgetNodeProperty( *close, GUI::EWidgetProperty_Tooltip, "Close the list (Escape)" );
 
     CORE::CDataNode* rename = GUI::CFormLayout::AddWidgetNode( *footer, "Panel", "RenamePanel", "0,0 0,0", "1,0 1,0" );
     GUI::CFormLayout::SetWidgetNodeProperty( *rename, GUI::EWidgetProperty_BackgroundColour, "18,20,26,255" );
@@ -461,6 +468,10 @@ CMatchListForm::Open( void )
     if ( GUCEF_NULL != context )
         context->FlushChanges();
     UpdateRows();
+
+    // the keys of the list, and Escape, work at once
+    if ( GUCEF_NULL != context && ( GUCEF_NULL == m_list || !context->SetFocus( m_list ) ) )
+        context->SetFocus( GetRootWidget() );
     return true;
 }
 
@@ -521,6 +532,7 @@ CMatchListForm::OnPostLayoutLoad( void )
     m_stripWidgets[ 2 ] = m_openButton;
     m_stripWidgets[ 3 ] = GetWidget( "NewGame" );
     m_stripWidgets[ 4 ] = m_invitationsButton;
+    m_stripWidgets[ 5 ] = GetWidget( "Close" );
 
     GUI::CGUIContext* context = GetGUIContext();
     if ( GUCEF_NULL != context )
@@ -565,6 +577,13 @@ CMatchListForm::OnPostLayoutLoad( void )
         TEventCallback callback( this, &CMatchListForm::OnExtraActivated );
         SubscribeTo( m_extraButton, GUI::CWidget::ActivatedEvent, callback );
     }
+    button = GetWidget( "Close" );
+    if ( GUCEF_NULL != button )
+    {
+        TEventCallback callback( this, &CMatchListForm::OnCloseActivated );
+        SubscribeTo( button, GUI::CWidget::ActivatedEvent, callback );
+    }
+    ArrangeExtraButton();
     button = GetWidget( "RenameOk" );
     if ( GUCEF_NULL != button )
     {
@@ -1897,8 +1916,9 @@ CMatchListForm::BeginRename( const CORE::CString& matchId )
     m_renaming = true;
     m_renameMatchId = matchId;
     m_renameEdit->SetProperty( GUI::EWidgetProperty_Text, entry.localTitle.IsNULLOrEmpty() ? entry.GetDisplayTitle() : entry.localTitle );
-    for ( UInt32 i=0; i<5; ++i )
+    for ( UInt32 i=0; i<6; ++i )
         SetFlagWidget( m_stripWidgets[ i ], false );
+    SetFlagWidget( m_extraButton, false );
     SetFlagWidget( m_renamePanel, true );
     GUI::CGUIContext* context = GetGUIContext();
     if ( GUCEF_NULL != context )
@@ -1926,8 +1946,9 @@ CMatchListForm::CancelRename( void )
     m_renaming = false;
     m_renameMatchId.Clear();
     SetFlagWidget( m_renamePanel, false );
-    for ( UInt32 i=0; i<5; ++i )
+    for ( UInt32 i=0; i<6; ++i )
         SetFlagWidget( m_stripWidgets[ i ], true );
+    SetFlagWidget( m_extraButton, !m_extraText.IsNULLOrEmpty() );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2077,6 +2098,14 @@ CMatchListForm::OnKeyDown( CORE::CNotifier* notifier    ,
         return;
     }
 
+    // Escape leaves the window from wherever the focus is in it
+    if ( INPUT::KEYCODE_ESCAPE == key->keyCode )
+    {
+        key->handled = true;
+        CloseByPlayer();
+        return;
+    }
+
     // the keys of the list are for the list, the window itself and the buttons of the rows; the other buttons and fields keep theirs
     GUI::CWidget* source = key->source;
     GUI::CWidget* root = GetRootWidget();
@@ -2149,8 +2178,41 @@ CMatchListForm::SetExtraButton( const CORE::CString& text )
     if ( GUCEF_NULL != m_extraButton )
     {
         m_extraButton->SetProperty( GUI::EWidgetProperty_Text, text );
-        m_extraButton->SetVisibility( !text.IsNULLOrEmpty() );
+        m_extraButton->SetVisibility( !text.IsNULLOrEmpty() && !m_renaming );
     }
+    ArrangeExtraButton();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMatchListForm::ArrangeExtraButton( void )
+{GUCEF_TRACE;
+
+    // the upper row of the strip: the detail, then the button of the application when it is there, then the check box
+    if ( GUCEF_NULL != m_detail )
+        m_detail->SetProperty( GUI::EWidgetProperty_Size, UDimText( "1", m_extraText.IsNULLOrEmpty() ? -216 : -( 232 + ExtraButtonWidth ), "0", 44 ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMatchListForm::OnCloseActivated( CORE::CNotifier* notifier    ,
+                                  const CORE::CEvent& eventId  ,
+                                  CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    CloseByPlayer();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMatchListForm::CloseByPlayer( void )
+{GUCEF_TRACE;
+
+    Close();
+    NotifyObservers( ClosedEvent );
 }
 
 /*-------------------------------------------------------------------------*/

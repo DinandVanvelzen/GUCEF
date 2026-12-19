@@ -97,6 +97,9 @@ namespace GAMEGUI {
  *  Home and End move the selection and keep it in view; the wheel and the scroll bar scroll. New Game and Invitations notify
  *  NewGameRequestedEvent and InvitationsRequestedEvent.
  *
+ *  Leaving: the Close button at the right end of the bottom strip and Escape close the window (Escape cancels a rename or
+ *  closes the row menu first) and notify ClosedEvent. Open() puts the focus in the list, so the keys work at once.
+ *
  *  Row menu: the "..." button of a row and a right click open it. Its items are Open, Mute or Unmute, Nudge, Rename, Resign,
  *  Rematch and Archive (Unarchive for an archived match) or Remove (a finished match). What does not apply is not in the menu:
  *  Nudge needs the capability MATCHCAPABILITY_NUDGE of the provider of the match, a match in Their Turn and a player to nudge,
@@ -122,6 +125,7 @@ class GUCEF_GAMEGUI_EXPORT_CPP CMatchListForm : public GUI::CFormEx
     static const CORE::CEvent InvitationsRequestedEvent;    /**< no data */
     static const CORE::CEvent ExtraRequestedEvent;          /**< no data: the button the application gave a text with SetExtraButton() was activated */
     static const CORE::CEvent MatchActionEvent;             /**< CMatchActionEventData: after the form did the action */
+    static const CORE::CEvent ClosedEvent;                  /**< no data: the player closed the window, with its Close button or Escape */
 
     typedef CORE::TCloneableString TOpenRequestedEventData;
     typedef CMatchActionEventData TMatchActionEventData;
@@ -190,7 +194,10 @@ class GUCEF_GAMEGUI_EXPORT_CPP CMatchListForm : public GUI::CFormEx
     /** Whether archived matches are listed too (off by default) */
     void SetShowArchived( bool showArchived );
 
-    /** A button of the application at the right of the buttons (for what only the application knows, such as adding a game from a folder); an empty text hides it. ExtraRequestedEvent when it is activated */
+    /**
+     *  A button of the application in the upper row of the bottom strip, before the check box (for what only the application knows, such as adding a
+     *  game from a folder); an empty text hides it. ExtraRequestedEvent when it is activated
+     */
     void SetExtraButton( const CORE::CString& text );
 
     /**
@@ -387,6 +394,10 @@ class GUCEF_GAMEGUI_EXPORT_CPP CMatchListForm : public GUI::CFormEx
     bool GetNudgeTarget( const MULTIPLAY::CMatchEntry& entry, CORE::CString& userId ) const;
     void ShowMenuAt( const CORE::CString& matchId, Int32 x, Int32 y );
     void CloseMenu( void );
+    /** The window closed by the player: the rename and the menu go, the window closes, ClosedEvent */
+    void CloseByPlayer( void );
+    /** The detail line ends before the button of the application when it is shown */
+    void ArrangeExtraButton( void );
     void Notify( const CORE::CString& matchId, TMatchAction action );
 
     void OnBookChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
@@ -400,6 +411,7 @@ class GUCEF_GAMEGUI_EXPORT_CPP CMatchListForm : public GUI::CFormEx
     void OnNewGameActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnInvitationsActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnExtraActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnCloseActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnShowArchivedChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnRenameOkActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnRenameCancelActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
@@ -437,7 +449,7 @@ class GUCEF_GAMEGUI_EXPORT_CPP CMatchListForm : public GUI::CFormEx
     GUI::CWidget* m_renamePanel;
     GUI::CWidget* m_renameEdit;
     GUI::CWidget* m_showArchivedBox;
-    GUI::CWidget* m_stripWidgets[ 5 ];      /**< what the rename panel takes the place of: detail, check box and the three buttons */
+    GUI::CWidget* m_stripWidgets[ 6 ];      /**< what the rename panel takes the place of: detail, check box and the four buttons; the button of the application is hidden apart */
     Int32 m_rowHeight;
     Int32 m_titleHeight;
     Int32 m_subtitleHeight;

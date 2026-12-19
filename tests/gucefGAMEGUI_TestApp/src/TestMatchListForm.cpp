@@ -841,8 +841,9 @@ PerformMatchListFormTests( void )
         context->FlushChanges();
         context->RenderFrame( 16 );
         ASSERT_TRUE( extra->IsVisible() && "Add game from folder" == extra->GetProperty( "Text" ) && extra->GetRect().height >= 44 );
-        GUI::CWidget* invitations = form.GetWidget( "Invitations" );
-        ASSERT_TRUE( invitations->GetRect().Right() <= extra->GetRect().left || extra->GetRect().Right() <= invitations->GetRect().left );
+        const char* const others[ 5 ] = { "Invitations", "Detail", "ShowArchived", "Close", "NewGame" };
+        for ( UInt32 i=0; i<5; ++i )
+            ASSERT_TRUE( !extra->GetRect().Intersects( form.GetWidget( others[ i ] )->GetRect() ) );
         ASSERT_TRUE( extra->GetRect().Right() <= form.GetWidget( "ButtonRow" )->GetRect().Right() );
         ClickWidget( context, extra );
         ASSERT_TRUE( "extra" == log.Last() && 1 == log.Count( "extra" ) );
@@ -854,6 +855,84 @@ PerformMatchListFormTests( void )
         ASSERT_TRUE( form.Open() );
         context->FlushChanges();
         ASSERT_TRUE( form.GetWidget( "Extra" )->IsVisible() && "Again" == form.GetWidget( "Extra" )->GetProperty( "Text" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "MatchList: The Close button and Escape close the window and notify ClosedEvent; Escape in a rename cancels the rename only" )
+    try
+    {
+        GUI::TGuiContextPtr contextPtr = CreateFormContext();
+        GUI::CGUIContext* context = ContextOf( contextPtr );
+        ASSERT_TRUE( GUCEF_NULL != context );
+        if ( GUCEF_NULL == context )
+            return;
+        SMatchBookFixture f;
+        ASSERT_TRUE( f.Setup() );
+        GAMEGUI::CMatchListForm form( context );
+        form.SetClock( &f.clock );
+        form.SetBook( &f.book );
+        CEventLog log;
+        log.Watch( &form, GAMEGUI::CMatchListForm::ClosedEvent, "closed" );
+        MULTIPLAY::CMatchInfo m = f.AddMatch( "A", SMatchBookFixture::KIND_YOURS );
+        ASSERT_TRUE( f.Start() );
+
+        // the button is in the lower row of the strip, at its right end, touch sized and apart from the other buttons, also with the button of the application
+        form.SetExtraButton( "Add game from folder" );
+        ASSERT_TRUE( form.Open() );
+        context->FlushChanges();
+        context->RenderFrame( 16 );
+        GUI::CWidget* close = form.GetWidget( "Close" );
+        GUI::CWidget* strip = form.GetWidget( "ButtonRow" );
+        ASSERT_TRUE( GUCEF_NULL != close && GUCEF_NULL != strip );
+        if ( GUCEF_NULL == close || GUCEF_NULL == strip )
+            return;
+        ASSERT_TRUE( close->IsVisible() && "Close" == close->GetProperty( "Text" ) && close->GetRect().height >= 44 );
+        ASSERT_TRUE( close->GetRect().Right() <= strip->GetRect().Right() && close->GetRect().Right() + 32 >= strip->GetRect().Right() );
+        const char* const others[ 5 ] = { "Open", "NewGame", "Invitations", "Extra", "Detail" };
+        for ( UInt32 i=0; i<5; ++i )
+        {
+            const GUI::CRect other = form.GetWidget( others[ i ] )->GetRect();
+            ASSERT_TRUE( other.Right() <= close->GetRect().left || close->GetRect().Right() <= other.left || other.Bottom() <= close->GetRect().top || close->GetRect().Bottom() <= other.top );
+        }
+        const GUI::CRect detail = form.GetWidget( "Detail" )->GetRect();
+        const GUI::CRect extra = form.GetWidget( "Extra" )->GetRect();
+        ASSERT_TRUE( detail.Right() <= extra.left );
+
+        // the focus is in the window after Open, so Escape closes it without a click first
+        GUI::CWidget* focus = context->GetFocus();
+        bool inside = false;
+        for ( GUI::CWidget* w=focus; GUCEF_NULL != w && !inside; w=w->GetParentWidget() )
+            inside = w == form.GetRootWidget();
+        ASSERT_TRUE( inside );
+
+        ClickWidget( context, close );
+        ASSERT_TRUE( !form.IsOpen() && !form.IsVisible() && 1 == log.Count( "closed" ) );
+
+        ASSERT_TRUE( form.Open() );
+        context->FlushChanges();
+        PressKey( context, INPUT::KEYCODE_ESCAPE );
+        ASSERT_TRUE( !form.IsOpen() && 2 == log.Count( "closed" ) );
+
+        // a rename takes Escape for itself; the next Escape closes the window
+        ASSERT_TRUE( form.Open() );
+        context->FlushChanges();
+        ASSERT_TRUE( form.BeginRename( m.matchId ) );
+        // the rename panel takes the place of the strip, Close included
+        ASSERT_TRUE( !form.GetWidget( "Close" )->IsVisible() );
+        PressKey( context, INPUT::KEYCODE_ESCAPE );
+        ASSERT_TRUE( form.IsOpen() && !form.IsRenaming() && 2 == log.Count( "closed" ) );
+        ASSERT_TRUE( form.GetWidget( "Close" )->IsVisible() );
+        PressKey( context, INPUT::KEYCODE_ESCAPE );
+        ASSERT_TRUE( !form.IsOpen() && 3 == log.Count( "closed" ) );
+
+        // Close() of the application tells nothing
+        ASSERT_TRUE( form.Open() );
+        form.Close();
+        ASSERT_TRUE( !form.IsOpen() && 3 == log.Count( "closed" ) );
     }
     catch ( ... )
     {
