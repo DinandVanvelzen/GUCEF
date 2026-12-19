@@ -289,7 +289,7 @@ class CMcpFixture
         context = contextPtr.IsNULL() ? GUCEF_NULL : contextPtr->AsGUIContext();
         if ( GUCEF_NULL == context )
             return;
-        capture = GUCEF_NEW CAssetCapture( window );
+        capture = GUCEF_NEW CAssetCapture( GetMainTestWindow(), GetOgreTestBackend() );
         if ( !capture->Initialize( 64 ) )
             return;
         shell = GUCEF_NEW CWorkbenchShell( mounter );
@@ -999,7 +999,7 @@ TestMcpRigTools( void )
         ASSERT_TRUE( fixture.Call( "view_capture", "{\"frame\":{\"joint\":\"Bone1\",\"regionId\":\"" + regionId + "\"}}", response ) && "invalid-arguments" == ErrorCode( response ) );
         // the camera of the person is where it was
         ASSERT_TRUE( fixture.Call( "view_capture", "{\"views\":[\"front\"],\"size\":128}", response ) && !TRig::IsToolError( response ) && whole == ImageData( response ) );
-        CSkinWeightDisplay& display = fixture.shell->GetModelView().GetWeightDisplay();
+        COgreSkinWeightDisplay& display = fixture.shell->GetModelView().GetWeightDisplay();
         ASSERT_TRUE( display.IsAttached() && display.IsBound() && 0 == display.GetHighlightedCount() && !display.AreHighlightsShown() );
         ASSERT_TRUE( fixture.Call( "view_capture", "{\"regionIds\":[\"r999-1\"]}", response ) && "not-found" == ErrorCode( response ) );
         ASSERT_TRUE( fixture.Call( "view_capture", "{\"overlays\":[\"unweighted\",\"farFromBone\"]}", response ) && "invalid-arguments" == ErrorCode( response ) );
@@ -2048,7 +2048,7 @@ class CPromptWorld
         contextPtr = CreateWorkbenchContext();
         if ( contextPtr.IsNULL() )
             return;
-        capture = GUCEF_NEW CAssetCapture( AsOgreWindow( GetMainTestWindow() ) );
+        capture = GUCEF_NEW CAssetCapture( GetMainTestWindow(), GetOgreTestBackend() );
         if ( !capture->Initialize( 64 ) )
             return;
         shell = GUCEF_NEW CWorkbenchShell( mounter );

@@ -35,10 +35,10 @@
 #define ASSETWORKBENCHLIB_CSTAGELIGHTRIG_H
 #endif /* ASSETWORKBENCHLIB_CSTAGELIGHTRIG_H ? */
 
-#ifndef ASSETWORKBENCHLIB_CWORKBENCHSTAGE_H
-#include "AssetWorkbenchLib_CWorkbenchStage.h"
-#define ASSETWORKBENCHLIB_CWORKBENCHSTAGE_H
-#endif /* ASSETWORKBENCHLIB_CWORKBENCHSTAGE_H ? */
+#ifndef ASSETWORKBENCHLIB_CIWORKBENCHSTAGE_H
+#include "AssetWorkbenchLib_CIWorkbenchStage.h"
+#define ASSETWORKBENCHLIB_CIWORKBENCHSTAGE_H
+#endif /* ASSETWORKBENCHLIB_CIWORKBENCHSTAGE_H ? */
 
 #ifndef ASSETWORKBENCHLIB_CORBITCONTROLLER_H
 #include "AssetWorkbenchLib_COrbitController.h"
@@ -93,7 +93,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPhotoboothSceneSetup
     static void StoreCamera( const COrbitController& controller, CPhotoboothSettings& settings );
 
     /** Applies "model" to the content of the stage: about the centre of the bounds of the controller, the offset in bounds radii */
-    static void ApplyModelTransform( const CPhotoboothSettings& settings, CWorkbenchStage& stage, const COrbitController& controller );
+    static void ApplyModelTransform( const CPhotoboothSettings& settings, CIWorkbenchStage& stage, const COrbitController& controller );
 
     /** The height of the window of the orthographic projection at the distance of the controller */
     static Float32 GetOrthoHeight( const COrbitController& controller );

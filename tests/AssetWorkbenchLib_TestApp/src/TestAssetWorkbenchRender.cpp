@@ -73,8 +73,11 @@
 #endif /* GUCEF_GEOMETRY_CTRAY3D_H ? */
 
 #include "AssetWorkbenchLib.h"
-#include "AssetWorkbenchLib_CWorkbenchMaterials.h"
+#include "AssetWorkbenchLib_COgreWorkbenchMaterials.h"
 
+#include "AssetWorkbenchLib_COgreStageModel.h"
+#include "AssetWorkbenchLib_COgreStageBackend.h"
+#include "AssetWorkbenchLib_COgreMeshInspector.h"
 #include "TestAssetWorkbenchSupport.h"
 #include "TestAssetWorkbenchAssets.h"
 #include "TestAssetWorkbenchRender.h"
@@ -147,7 +150,7 @@ MakeColouredQuad( CWorkbenchStage& stage, const char* name, float r, float g, fl
 {
     Ogre::SceneManager* sceneManager = stage.GetSceneManager();
     Ogre::ManualObject* quad = sceneManager->createManualObject( "QuadMaker" );
-    quad->begin( CWorkbenchMaterials::VertexColoursMaterialName.STL_String(), Ogre::RenderOperation::OT_TRIANGLE_LIST );
+    quad->begin( COgreWorkbenchMaterials::VertexColoursMaterialName.STL_String(), Ogre::RenderOperation::OT_TRIANGLE_LIST );
     const float xs[ 4 ] = { -1.0f, 1.0f, 1.0f, -1.0f };
     const float ys[ 4 ] = { -1.0f, -1.0f, 1.0f, 1.0f };
     for ( UInt32 i=0; i<4; ++i )
@@ -287,7 +290,7 @@ TestStageAndCapture( void )
         if ( !HaveWindow() )
             GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
         Ogre::ResourceGroupManager::getSingleton().createResourceGroup( TestGroup );
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( TileSize ) );
         ASSERT_TRUE( capture.IsInitialized() && TileSize == capture.GetTileSize() );
 
@@ -357,7 +360,7 @@ TestStageAndCapture( void )
     {
         if ( !HaveWindow() )
             GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( TileSize ) );
 
         // what a loader makes of a mesh with colours: the tracking is on; the diffuse colour of the material is white
@@ -378,7 +381,7 @@ TestStageAndCapture( void )
         names.push_back( "AssetWorkbenchTest/Coloured" );
         groups.push_back( TestGroup );
         groups.push_back( TestGroup );
-        CModelView::RemoveMissingTextures( names, groups, TestGroup );
+        COgreStageModel::RemoveMissingTextures( names, groups, TestGroup );
 
         ASSERT_TRUE( Ogre::TVC_NONE == trackedPass->getVertexColourTracking() && Ogre::TVC_NONE == colouredPass->getVertexColourTracking() );
         const Ogre::ColourValue grey = trackedPass->getDiffuse();
@@ -401,7 +404,7 @@ TestStageAndCapture( void )
     {
         if ( !HaveWindow() )
             GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( TileSize ) );
 
         Ogre::MaterialPtr green = Ogre::MaterialManager::getSingleton().create( "AssetWorkbenchTest/LitGreen", TestGroup );
@@ -450,7 +453,7 @@ TestStageAndCapture( void )
     {
         if ( !HaveWindow() )
             GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( TileSize ) );
 
         // the colour of a brown crate as a plain pass colour, and as the cooker writes it for the factor
@@ -503,7 +506,7 @@ TestStageAndCapture( void )
         texturedNames.push_back( "AssetWorkbenchTest/CookedTextured" );
         texturedGroups.push_back( TestGroup );
         SMeshStatistics counted;
-        CMeshInspector::GetMaterialStatistics( texturedNames, texturedGroups, counted );
+        COgreMeshInspector::GetMaterialStatistics( texturedNames, texturedGroups, counted );
         ASSERT_TRUE( 1 == counted.materialCount && 2 == counted.textureCount );
 
         // what the loader of a glTF model makes: the linear factor as the diffuse colour, a white ambient reflectance
@@ -514,10 +517,10 @@ TestStageAndCapture( void )
         CORE::CString::StringVector names, groups;
         names.push_back( "AssetWorkbenchTest/GltfFactor" );
         groups.push_back( TestGroup );
-        CModelView::ApplySourceColourSpace( "model.obj", names, groups );
+        COgreStageModel::ApplySourceColourSpace( "model.obj", names, groups );
         ASSERT_TRUE( 0.402f == factorPass->getDiffuse().r );
-        CModelView::ApplySourceColourSpace( "Model.GLTF", names, groups );
-        CModelView::ApplySourceColourSpace( "Model.GLTF", names, groups );
+        COgreStageModel::ApplySourceColourSpace( "Model.GLTF", names, groups );
+        COgreStageModel::ApplySourceColourSpace( "Model.GLTF", names, groups );
         const Ogre::ColourValue encoded = factorPass->getDiffuse();
         ASSERT_TRUE( fabsf( encoded.r - 0.661f ) < 0.005f && fabsf( encoded.g - 0.430f ) < 0.005f && fabsf( encoded.b - 0.245f ) < 0.005f && 0.5f == encoded.a );
         ASSERT_TRUE( factorPass->getAmbient().r == encoded.r && factorPass->getAmbient().g == encoded.g && factorPass->getAmbient().b == encoded.b );
@@ -544,7 +547,7 @@ TestStageResize( void )
     {
         if ( !HaveWindow() )
             GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( 64 ) );
         CWorkbenchStage& stage = capture.GetStage();
         stage.SetGridVisible( false );
@@ -612,7 +615,7 @@ TestModelView( void )
         CAssetMounter mounter;
         ASSERT_TRUE( mounter.Mount( "avgltf", dir ) );
 
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( TileSize ) );
         CModelView model( capture.GetStage() );
         CORE::CString relative;
@@ -651,7 +654,7 @@ TestModelView( void )
 
         // the geometry read back from the render system
         SSubMeshGeometry cube, strip;
-        ASSERT_TRUE( CMeshInspector::ReadSubMesh( model.GetMesh(), 0, cube ) && CMeshInspector::ReadSubMesh( model.GetMesh(), 1, strip ) );
+        ASSERT_TRUE( COgreMeshInspector::ReadSubMesh( COgreStageModel::From( &model.GetStageModel() )->GetMesh(), 0, cube ) && COgreMeshInspector::ReadSubMesh( COgreStageModel::From( &model.GetStageModel() )->GetMesh(), 1, strip ) );
         ASSERT_TRUE( 24 == cube.vertexCount && 12 == cube.triangleCount && 72 == cube.positions.size() && 72 == cube.normals.size() && 48 == cube.texCoords.size() && 36 == cube.indices.size() );
         ASSERT_TRUE( 6 == strip.vertexCount && 4 == strip.triangleCount );
         Float32 lowest = 1000.0f, highest = -1000.0f;
@@ -719,7 +722,7 @@ TestModelView( void )
         ASSERT_TRUE( WriteModelFolder( dir ) );
         CAssetMounter mounter;
         ASSERT_TRUE( mounter.Mount( "avgltf2", dir ) );
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( TileSize ) );
         CWorkbenchStage& stage = capture.GetStage();
         CModelView model( stage );
@@ -738,11 +741,11 @@ TestModelView( void )
         ASSERT_TRUE( capture.RenderStage( wire ) );
         model.SetDisplayMode( CModelView::DISPLAYMODE_UV_CHECKER );
         ASSERT_FALSE( stage.IsWireframe() );
-        ASSERT_TRUE( CWorkbenchMaterials::UvCheckerMaterialName == CORE::CString( entity->getSubEntity( 0 )->getMaterialName() ) && CWorkbenchMaterials::UvCheckerMaterialName == CORE::CString( entity->getSubEntity( 1 )->getMaterialName() ) );
+        ASSERT_TRUE( COgreWorkbenchMaterials::UvCheckerMaterialName == CORE::CString( entity->getSubEntity( 0 )->getMaterialName() ) && COgreWorkbenchMaterials::UvCheckerMaterialName == CORE::CString( entity->getSubEntity( 1 )->getMaterialName() ) );
         IMAGE::TPixelMapPtr checker;
         ASSERT_TRUE( capture.RenderStage( checker ) );
         model.SetDisplayMode( CModelView::DISPLAYMODE_VERTEX_COLOURS );
-        ASSERT_TRUE( CWorkbenchMaterials::VertexColoursMaterialName == CORE::CString( entity->getSubEntity( 0 )->getMaterialName() ) );
+        ASSERT_TRUE( COgreWorkbenchMaterials::VertexColoursMaterialName == CORE::CString( entity->getSubEntity( 0 )->getMaterialName() ) );
         ASSERT_TRUE( capture.RenderStage( checker ) );
         model.SetDisplayMode( CModelView::DISPLAYMODE_SHADED );
         ASSERT_TRUE( original0 == CORE::CString( entity->getSubEntity( 0 )->getMaterialName() ) && original1 == CORE::CString( entity->getSubEntity( 1 )->getMaterialName() ) );
@@ -841,7 +844,7 @@ TestModelView( void )
         ASSERT_TRUE( WriteModelFolder( dir ) );
         CAssetMounter mounter;
         ASSERT_TRUE( mounter.Mount( "avgltf3", dir ) );
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( TileSize ) );
         IMAGE::TPixelMapPtr sheet;
         ASSERT_TRUE( capture.CaptureContactSheet( mounter, "/avgltf3/model.gltf", sheet ) );
@@ -878,7 +881,7 @@ TestModelView( void )
         ASSERT_TRUE( WriteModelZip( dir + "/store/Flat.zip", parts, CORE::CString::Empty, CORE::CString::Empty ) );
         CAssetMounter mounter;
         ASSERT_TRUE( mounter.Mount( "avgltfzipped", dir ) );
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( TileSize ) );
         const char* const models[] = { "/avgltfzipped/store/Pack.zip/Sub/model.gltf", "/avgltfzipped/store/Pack.zip/inner.zip/Deep/model.gltf", "/avgltfzipped/store/Flat.zip/model.gltf" };
         for ( UInt32 m=0; m<3; ++m )
@@ -954,7 +957,7 @@ TestTextureView( void )
         ASSERT_FALSE( texture.Load( "avtex/nothing.png" ) );
 
         // the picture as a thumbnail through the capture path: fitted in the square
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( TileSize ) );
         IMAGE::TPixelMapPtr thumbnail;
         ASSERT_TRUE( capture.CaptureThumbnail( mounter, "avtex/pic.png", 32, thumbnail ) );
@@ -1015,7 +1018,7 @@ TestMaterialView( void )
         ASSERT_FALSE( CMaterialView::TranslateWavefrontLibrary( "# nothing\n", "x.mtl", CORE::CString::Empty, GUCEF_NULL, unused ) );
         ASSERT_TRUE( WriteTestFile( dir + "/scripts/crate.mtl", "newmtl Blue\nKd 0 0 1\nKa 0 0 0.2\nNs 12\n" ) );
 
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( TileSize ) );
         CMaterialView view( capture.GetStage() );
         CORE::CString relative;
@@ -1130,7 +1133,7 @@ TestSceneView( void )
         CAssetMounter mounter;
         ASSERT_TRUE( mounter.Mount( "avscene", dir ) );
 
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( TileSize ) );
         CSceneView scene( capture.GetStage() );
         CORE::CString relative;
@@ -1225,7 +1228,7 @@ TestThumbnails( void )
         ASSERT_TRUE( WriteTestFile( dir + "/notes.txt", "not an asset" ) );
         CAssetMounter mounter;
         ASSERT_TRUE( mounter.Mount( "avthumb", dir ) );
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( 64 ) );
 
         CThumbnailProvider provider( mounter, capture );
@@ -1462,7 +1465,7 @@ TestPrintFormats( void )
         CAssetMounter mounter;
         ASSERT_TRUE( mounter.Mount( "avprint", dir ) );
 
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( TileSize ) );
         CWorkbenchStage& stage = capture.GetStage();
         CModelView model( stage );
@@ -1586,18 +1589,18 @@ TestModelShownTwice( void )
         CModelView main( mainStage );
         ASSERT_TRUE( main.LoadMesh( group, relative ) );
         ASSERT_TRUE( main.GetStatistics().hasSkeleton );
-        const Ogre::MeshPtr shown = main.GetMesh();
+        const Ogre::MeshPtr shown = COgreStageModel::From( &main.GetStageModel() )->GetMesh();
         const Ogre::String skeletonName = shown->getSkeletonName();
         ASSERT_TRUE( !skeletonName.empty() && Ogre::SkeletonManager::getSingleton().resourceExists( skeletonName, group.STL_String() ) );
 
         // the thumbnail of the same file is drawn on the stage of the capture, with a view of its own
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( TileSize ) );
         IMAGE::TPixelMapPtr pixels;
         ASSERT_TRUE( capture.CaptureThumbnail( mounter, "/avgltfshared/model.gltf", 64, pixels ) && !pixels.IsNULL() );
 
         // the main view still shows its mesh: the mesh and the skeleton are those of the manager, and loaded
-        ASSERT_TRUE( main.IsLoaded() && main.GetMesh() == shown && shown->isLoaded() );
+        ASSERT_TRUE( main.IsLoaded() && COgreStageModel::From( &main.GetStageModel() )->GetMesh() == shown && shown->isLoaded() );
         ASSERT_TRUE( Ogre::MeshManager::getSingleton().getByName( relative.STL_String(), group.STL_String() ) == shown );
         ASSERT_TRUE( Ogre::SkeletonManager::getSingleton().resourceExists( skeletonName, group.STL_String() ) );
         ASSERT_TRUE( GUCEF_NULL != main.GetEntity() && main.GetEntity()->hasSkeleton() );
@@ -1607,7 +1610,7 @@ TestModelShownTwice( void )
             CModelView second( capture.GetStage() );
             ASSERT_TRUE( second.LoadMesh( group, relative ) && second.GetStatistics().boneCount == TestGltfSkeletonBoneCount );
             main.Unload();
-            ASSERT_TRUE( second.IsLoaded() && second.GetMesh()->isLoaded() );
+            ASSERT_TRUE( second.IsLoaded() && COgreStageModel::From( &second.GetStageModel() )->GetMesh()->isLoaded() );
         }
         ASSERT_FALSE( Ogre::MeshManager::getSingleton().resourceExists( relative.STL_String(), group.STL_String() ) );
         ASSERT_FALSE( Ogre::SkeletonManager::getSingleton().resourceExists( skeletonName, group.STL_String() ) );
@@ -1617,6 +1620,77 @@ TestModelShownTwice( void )
         ASSERT_TRUE( main.LoadMesh( group, relative ) && main.GetStatistics().boneCount == TestGltfSkeletonBoneCount );
         main.Unload();
         ASSERT_FALSE( Ogre::SkeletonManager::getSingleton().resourceExists( skeletonName, group.STL_String() ) );
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestStageModelPrepared( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Stage model: a model prepared by the backend loads into a model of the stage through the interface, is used up by the load, gives its statistics and bone assignments, and is unloaded again" )
+    try
+    {
+        if ( !HaveWindow() )
+            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
+        const CORE::CString dir = MakeCleanTestDir( "gltfprepared" );
+        ASSERT_TRUE( WriteModelFolder( dir ) );
+        CAssetMounter mounter;
+        ASSERT_TRUE( mounter.Mount( "avgltfprepared", dir ) );
+        CORE::CString relative;
+        const CORE::CString group = mounter.GetResourceGroup( "/avgltfprepared/model.gltf", relative );
+        ASSERT_TRUE( !group.IsNULLOrEmpty() );
+
+        CWorkbenchStage stage( "PreparedModel" );
+        ASSERT_TRUE( stage.Initialize( 160, 120 ) );
+        COgreStageBackend ogreBackend;
+        CIWorkbenchStageBackend* backend = &ogreBackend;
+
+        CIStagePreparedModel* prepared = backend->PrepareModel( group, relative, GUCEF_NULL );
+        ASSERT_TRUE( GUCEF_NULL != prepared && prepared->IsValid() && prepared->GetProblem().IsNULLOrEmpty() );
+
+        CIStageModel* model = stage.CreateModel();
+        ASSERT_TRUE( GUCEF_NULL != model && !model->IsLoaded() );
+        CORE::CString problem;
+        ASSERT_TRUE( model->Load( group, relative, prepared, problem ) );
+        ASSERT_TRUE( model->IsLoaded() );
+
+        // what a model took from the prepared model is no longer valid; the backend takes the wrapper back
+        ASSERT_FALSE( prepared->IsValid() );
+        backend->DiscardPrepared( prepared );
+
+        SMeshStatistics statistics;
+        model->GetStatistics( statistics );
+        ASSERT_TRUE( statistics.hasSkeleton && statistics.boneCount == TestGltfSkeletonBoneCount );
+        ASSERT_TRUE( model->GetSubMeshCount() > 0 && statistics.subMeshVertexCounts.size() == model->GetSubMeshCount() );
+        ASSERT_TRUE( statistics.subMeshTriangleCounts.size() == model->GetSubMeshCount() );
+
+        CStageBoneAssignments assignments;
+        ASSERT_TRUE( model->ReadBoneAssignments( 0, assignments ) );
+        ASSERT_FALSE( model->ReadBoneAssignments( model->GetSubMeshCount(), assignments ) );
+
+        model->Unload();
+        ASSERT_FALSE( model->IsLoaded() );
+        stage.DestroyObject( model );
+
+        // a model that does not exist is prepared as an invalid model that says why
+        CIStagePreparedModel* missing = backend->PrepareModel( group, "no_such_model.mesh", GUCEF_NULL );
+        ASSERT_TRUE( GUCEF_NULL != missing && !missing->IsValid() && !missing->GetProblem().IsNULLOrEmpty() );
+        CIStageModel* other = stage.CreateModel();
+        ASSERT_FALSE( other->Load( group, "no_such_model.mesh", missing, problem ) );
+        ASSERT_FALSE( other->IsLoaded() );
+        backend->DiscardPrepared( missing );
+        stage.DestroyObject( other );
     }
     catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
     {
@@ -1678,7 +1752,7 @@ TestSkeletonOverlay( void )
         ASSERT_TRUE( WriteModelFolder( dir ) );
         CAssetMounter mounter;
         ASSERT_TRUE( mounter.Mount( "avgltfrig", dir ) );
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( TileSize ) );
         CWorkbenchStage& stage = capture.GetStage();
         CModelView model( stage );
@@ -1893,6 +1967,7 @@ PerformAssetWorkbenchRenderTests( void )
     TestPickRayAgainstOgre();
     TestModelView();
     TestModelShownTwice();
+    TestStageModelPrepared();
     TestSkeletonOverlay();
     TestTextureView();
     TestMaterialView();

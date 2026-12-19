@@ -29,11 +29,6 @@
 #define GUCEF_MT_DVMTOSWRAP_H
 #endif /* GUCEF_MT_DVMTOSWRAP_H ? */
 
-#ifndef GUIDRIVERIMGUIOGRE_CIMGUIOGRERENDERCONTEXT_H
-#include "guidriverImGuiOgre_CImGuiOgreRenderContext.h"
-#define GUIDRIVERIMGUIOGRE_CIMGUIOGRERENDERCONTEXT_H
-#endif /* GUIDRIVERIMGUIOGRE_CIMGUIOGRERENDERCONTEXT_H ? */
-
 #ifndef ASSETWORKBENCHLIB_CWORKBENCHSTAGE_H
 #include "AssetWorkbenchLib_CWorkbenchStage.h"
 #define ASSETWORKBENCHLIB_CWORKBENCHSTAGE_H
@@ -110,6 +105,7 @@ CWorkbenchStageView::CWorkbenchStageView( CWorkbenchStage& stage, COrbitControll
     , m_stage( stage )
     , m_controller( controller )
     , m_context( GUCEF_NULL )
+    , m_backend( GUCEF_NULL )
     , m_viewport( GUCEF_NULL )
     , m_chain()
     , m_homeHost( GUCEF_NULL )
@@ -138,18 +134,20 @@ CWorkbenchStageView::~CWorkbenchStageView()
 /*-------------------------------------------------------------------------*/
 
 bool
-CWorkbenchStageView::Build( GUI::CGUIContext& context, GUI::CWidget& host )
+CWorkbenchStageView::Build( GUI::CGUIContext& context, GUI::CWidget& host, CIWorkbenchStageBackend& backend )
 {GUCEF_TRACE;
 
     if ( GUCEF_NULL != m_viewport )
         return false;
     m_context = &context;
+    m_backend = &backend;
     m_viewport = GUCEF_NEW GUI::CViewportForm( &context );
     if ( !m_viewport->Build( &host ) )
     {
         GUCEF_DELETE m_viewport;
         m_viewport = GUCEF_NULL;
         m_context = GUCEF_NULL;
+        m_backend = GUCEF_NULL;
         return false;
     }
     m_homeHost = &host;
@@ -170,8 +168,8 @@ CWorkbenchStageView::Shutdown( void )
     if ( GUCEF_NULL != m_viewport )
     {
         m_viewport->SetController( GUCEF_NULL );
-        if ( m_stageBound && GUCEF_NULL != m_viewport->GetSurface() )
-            GUIDRIVERIMGUIOGRE::CImGuiOgreRenderContext::ClearOgreTexture( *m_viewport->GetSurface() );
+        if ( m_stageBound && GUCEF_NULL != m_backend && GUCEF_NULL != m_viewport->GetSurface() )
+            m_backend->UnbindSurface( *m_viewport->GetSurface() );
         GUCEF_DELETE m_viewport;
         m_viewport = GUCEF_NULL;
     }
@@ -180,6 +178,7 @@ CWorkbenchStageView::Shutdown( void )
     m_homeHost = GUCEF_NULL;
     m_host = GUCEF_NULL;
     m_context = GUCEF_NULL;
+    m_backend = GUCEF_NULL;
     m_parked = false;
 }
 
@@ -303,7 +302,7 @@ void
 CWorkbenchStageView::BindStage( void )
 {GUCEF_TRACE;
 
-    if ( GUCEF_NULL == m_viewport || GUCEF_NULL == m_viewport->GetSurface() )
+    if ( GUCEF_NULL == m_viewport || GUCEF_NULL == m_viewport->GetSurface() || GUCEF_NULL == m_backend )
         return;
     UInt32 width = 0, height = 0;
     m_viewport->GetSurfaceSize( width, height );
@@ -312,7 +311,7 @@ CWorkbenchStageView::BindStage( void )
     const UInt64 start = MT::PrecisionTickCount();
     if ( !m_stage.Resize( width, height ) )
         return;
-    m_stageBound = GUIDRIVERIMGUIOGRE::CImGuiOgreRenderContext::SetOgreTexture( *m_viewport->GetSurface(), m_stage.GetRenderTexture(), GUI::CRect( 0, 0, (Int32) width, (Int32) height ) );
+    m_stageBound = m_backend->BindStageToSurface( *m_viewport->GetSurface(), m_stage, GUI::CRect( 0, 0, (Int32) width, (Int32) height ) );
     m_stage.ApplyController( m_controller );
     m_stage.MarkDirty();
     m_lastBindTimeInUs = MicrosecondsSince( start );

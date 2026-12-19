@@ -42,6 +42,21 @@
 #define GUCEF_CORE_CDATANODE_H
 #endif /* GUCEF_CORE_CDATANODE_H ? */
 
+#ifndef GUCEF_MATH_CTVECTOR3D_H
+#include "gucefMATH_CTVector3D.h"
+#define GUCEF_MATH_CTVECTOR3D_H
+#endif /* GUCEF_MATH_CTVECTOR3D_H ? */
+
+#ifndef GUCEF_MATH_CTPOINT3D_H
+#include "gucefMATH_CTPoint3D.h"
+#define GUCEF_MATH_CTPOINT3D_H
+#endif /* GUCEF_MATH_CTPOINT3D_H ? */
+
+#ifndef GUCEF_MATH_CTTRANSFORM3D_H
+#include "gucefMATH_CTTransform3D.h"
+#define GUCEF_MATH_CTTRANSFORM3D_H
+#endif /* GUCEF_MATH_CTTRANSFORM3D_H ? */
+
 #ifndef GUCEF_ASSETSTORE_ASSETSERVICEPAGES_H
 #include "gucefASSETSTORE_AssetServicePages.h"
 #define GUCEF_ASSETSTORE_ASSETSERVICEPAGES_H
@@ -152,17 +167,18 @@ TellRig( GUI::CDeveloperConsoleForm& console, const CORE::CString& line )
 
 /** Three numbers of the words from 'first' on; false when they are not there */
 bool
-ReadVector( const CORE::CString::StringVector& words, size_t first, Ogre::Vector3& value )
+ReadVector( const CORE::CString::StringVector& words, size_t first, MATH::CTVector3D< Float32 >& value )
 {
     if ( words.size() < first + 3 )
         return false;
-    for ( size_t i=0; i<3; ++i )
-        value[ i ] = (Ogre::Real) CORE::StringToDouble( words[ first + i ], 0.0 );
+    value = MATH::CTVector3D< Float32 >( (Float32) CORE::StringToDouble( words[ first ], 0.0 ),
+                                         (Float32) CORE::StringToDouble( words[ first + 1 ], 0.0 ),
+                                         (Float32) CORE::StringToDouble( words[ first + 2 ], 0.0 ) );
     return true;
 }
 
 CORE::CString
-VectorText( const Ogre::Vector3& v )
+VectorText( const MATH::CTVector3D< Float32 >& v )
 {
     return CORE::DoubleToString( v.x ) + ", " + CORE::DoubleToString( v.y ) + ", " + CORE::DoubleToString( v.z );
 }
@@ -2502,7 +2518,7 @@ CWorkbenchConsoleCommands::CommandRigPaint( const CORE::CString::StringVector& w
             // the joints a command before this one selected are the ones that count
             model.Update( m_shell.GetController() );
             UInt32 vertex = 0;
-            const CSkinWeightDisplay& display = model.GetWeightDisplay();
+            const COgreSkinWeightDisplay& display = model.GetWeightDisplay();
             if ( !display.FindNearestVertex( CORE::StringToFloat( words[ 2 ], 0.0f ), CORE::StringToFloat( words[ 3 ], 0.0f ), CORE::StringToFloat( words[ 4 ], 0.0f ), vertex ) )
                 TellRig( m_console, "No heat map is shown: rig heat on" );
             else
@@ -2810,7 +2826,7 @@ CWorkbenchConsoleCommands::CommandRig( const CORE::CString& argument )
     else
     if ( "move" == verb || "rotate" == verb || "place" == verb )
     {
-        Ogre::Vector3 vector;
+        MATH::CTVector3D< Float32 > vector;
         const bool rotate = "rotate" == verb;
         if ( words.size() < ( rotate ? 6u : 5u ) || !ReadVector( words, 2, vector ) )
         {
@@ -2818,16 +2834,15 @@ CWorkbenchConsoleCommands::CommandRig( const CORE::CString& argument )
             return true;
         }
         CORE::CString message;
-        const CWorkbenchAutomation::TVector vector3( vector.x, vector.y, vector.z );
         bool done = false;
         if ( rotate )
-            done = Succeeded( m_automation.RotateJoint( words[ 1 ], vector3, CORE::StringToFloat( words[ 5 ], 0.0f ), message ) );
+            done = Succeeded( m_automation.RotateJoint( words[ 1 ], vector, CORE::StringToFloat( words[ 5 ], 0.0f ), message ) );
         else
         if ( "move" == verb )
-            done = Succeeded( m_automation.MoveJoint( words[ 1 ], vector3, message ) );
+            done = Succeeded( m_automation.MoveJoint( words[ 1 ], vector, message ) );
         else
             done = Succeeded( m_automation.PlaceJoint( words[ 1 ], CWorkbenchAutomation::TPoint( vector.x, vector.y, vector.z ), message ) );
-        Ogre::Vector3 posed, rest;
+        MATH::CTVector3D< Float32 > posed, rest;
         if ( done && m_shell.GetJointEditTool().GetJointModelPosition( words[ 1 ], posed, rest ) )
             TellRig( m_console, words[ 1 ] + " " + verb + ": posed " + VectorText( posed ) + "; rest (bind) " + VectorText( rest ) + "; " + m_shell.GetRigEditSession().DescribeState() );
         else
@@ -2847,7 +2862,9 @@ CWorkbenchConsoleCommands::CommandRig( const CORE::CString& argument )
         }
         overlay.Refresh();
         const CSkeletonOverlay::TPoint& at = overlay.GetJoint( (UInt32) index ).position;
-        const Ogre::Vector3 world = m_shell.GetStage().GetContentNode()->convertLocalToWorldPosition( Ogre::Vector3( at.x, at.y, at.z ) );
+        MATH::CTTransform3D< Float32 > contentToWorld;
+        m_shell.GetStage().GetContentToWorld( contentToWorld );
+        const MATH::CTPoint3D< Float32 > world = contentToWorld.TransformPoint( MATH::CTPoint3D< Float32 >( at.x, at.y, at.z ) );
         COrbitController& controller = m_shell.GetController();
         controller.SetTarget( COrbitController::SVector3( world.x, world.y, world.z ) );
         if ( words.size() > 2 )

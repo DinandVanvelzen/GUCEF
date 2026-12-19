@@ -25,12 +25,15 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#include <OgrePixelFormat.h>
-
 #ifndef GUCEF_CORE_ETYPES_H
 #include "gucefCORE_ETypes.h"
 #define GUCEF_CORE_ETYPES_H
 #endif /* GUCEF_CORE_ETYPES_H ? */
+
+#ifndef ASSETWORKBENCHLIB_ESTAGEBLOCKFORMAT_H
+#include "AssetWorkbenchLib_EStageBlockFormat.h"
+#define ASSETWORKBENCHLIB_ESTAGEBLOCKFORMAT_H
+#endif /* ASSETWORKBENCHLIB_ESTAGEBLOCKFORMAT_H ? */
 
 #ifndef ASSETWORKBENCHLIB_MACROS_H
 #include "AssetWorkbenchLib_macros.h"
@@ -62,16 +65,16 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CBlockDecoder
     public:
 
     /** Whether the format is one this class decodes */
-    static bool CanDecode( Ogre::PixelFormat format );
+    static bool CanDecode( EStageBlockFormat format );
 
     /** The bytes the blocks of a picture of this size take in this format */
-    static UInt32 GetBlocksSize( Ogre::PixelFormat format, UInt32 width, UInt32 height );
+    static UInt32 GetBlocksSize( EStageBlockFormat format, UInt32 width, UInt32 height );
 
     /**
      *  Decodes the blocks of a picture of width x height pixels into 'rgba' (width * height * 4 bytes, the top row first);
      *  false for a format that is not decoded
      */
-    static bool Decode( Ogre::PixelFormat format, const void* blocks, UInt32 width, UInt32 height, UInt8* rgba );
+    static bool Decode( EStageBlockFormat format, const void* blocks, UInt32 width, UInt32 height, UInt8* rgba );
 
     private:
 

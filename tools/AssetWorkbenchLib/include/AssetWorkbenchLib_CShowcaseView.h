@@ -64,7 +64,7 @@ namespace ASSETWORKBENCH {
  *  Many models in the stage at once, arranged by CPackShowcaseLayout: one scene node below the content node of the stage holds one
  *  node per model, so the shared light set and the ground grid of the stage serve all of them. Models are added one at a time on the
  *  thread of the renderer (the work of a time slice of the loader); the preparation of the file is done on a thread of a pool
- *  (CModelView::PrepareMesh()). The name of every model is drawn as lines on the ground in front of it, through a line object of the stage.
+ *  (CIWorkbenchStageBackend::PrepareModel()). The name of every model is drawn as lines on the ground in front of it, through a line object of the stage.
  *  A model that cannot be read or has no geometry is skipped and counted.
  */
 class ASSETWORKBENCHLIB_PUBLIC_CPP CShowcaseView
@@ -75,7 +75,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CShowcaseView
     ~CShowcaseView();
 
     /** Adds a model: makes its mesh, entity and node. 'path' is the path in the pack, the label is its file name. False when it is skipped */
-    bool AddModel( const CORE::CString& groupName, const CORE::CString& meshName, const CORE::CString& path, CModelView::SPreparedMesh& prepared );
+    bool AddModel( const CORE::CString& groupName, const CORE::CString& meshName, const CORE::CString& path, CIStagePreparedModel* prepared );
 
     /** Puts the models in the grid (and the labels in front of them); to be called after the last AddModel(), or in between to show the progress */
     bool Arrange( const CPackShowcaseLayout::SOptions& options );

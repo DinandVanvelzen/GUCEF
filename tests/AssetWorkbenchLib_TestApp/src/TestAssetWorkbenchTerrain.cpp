@@ -229,7 +229,7 @@ PerformAssetWorkbenchTerrainTests( void )
         CAssetMounter mounter;
         ASSERT_TRUE( mounter.Mount( "avterrain", dir ) );
 
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( TileSize ) );
         CSceneView scene( capture.GetStage() );
         CORE::CString relative;
@@ -306,7 +306,7 @@ PerformAssetWorkbenchTerrainTests( void )
         ASSERT_TRUE( WriteTerrainFolder( dir ) );
         CAssetMounter mounter;
         ASSERT_TRUE( mounter.Mount( "avterrainbroken", dir ) );
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( TileSize ) );
         CSceneView scene( capture.GetStage() );
         CORE::CString relative;
@@ -341,7 +341,7 @@ PerformAssetWorkbenchTerrainTests( void )
         ASSERT_TRUE( WriteReferenceFolder( dir ) );
         CAssetMounter mounter;
         ASSERT_TRUE( mounter.Mount( "avref", dir ) );
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( TileSize ) );
         CSceneView scene( capture.GetStage() );
         CORE::CString relative;
@@ -386,7 +386,7 @@ PerformAssetWorkbenchTerrainTests( void )
         ASSERT_TRUE( WriteReferenceFolder( dir ) );
         CAssetMounter mounter;
         ASSERT_TRUE( mounter.Mount( "avrefmissing", dir ) );
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( TileSize ) );
         CSceneView scene( capture.GetStage() );
         CORE::CString relative;

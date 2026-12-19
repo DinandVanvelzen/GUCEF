@@ -131,6 +131,11 @@
 
 #include "AssetWorkbenchLib.h"
 
+#ifndef ASSETWORKBENCHLIB_COGRESTAGEIMAGEDECODER_H
+#include "AssetWorkbenchLib_COgreStageImageDecoder.h"
+#define ASSETWORKBENCHLIB_COGRESTAGEIMAGEDECODER_H
+#endif /* ASSETWORKBENCHLIB_COGRESTAGEIMAGEDECODER_H ? */
+
 #include "TestAssetWorkbenchSupport.h"
 #include "TestAssetWorkbenchPhotobooth.h"
 
@@ -791,7 +796,7 @@ TestRenderTextureAlpha( void )
         if ( !HaveWindow() )
             GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
         EnsureGroup();
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( AlphaStageSize ) );
         CWorkbenchStage& stage = capture.GetStage();
         FrameQuad( stage );
@@ -846,7 +851,7 @@ TestDifferenceMatting( void )
         if ( !HaveWindow() )
             GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
         EnsureGroup();
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( AlphaStageSize ) );
         CWorkbenchStage& stage = capture.GetStage();
         FrameQuad( stage );
@@ -914,7 +919,7 @@ TestFloatDifferenceMatting( void )
         if ( !HaveWindow() )
             GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
         EnsureGroup();
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( AlphaStageSize ) );
         CWorkbenchStage& stage = capture.GetStage();
         FrameQuad( stage );
@@ -975,7 +980,7 @@ TestLightPresetGoldens( void )
         if ( !HaveWindow() )
             GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
         EnsureGroup();
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( GoldenStageSize ) );
         CWorkbenchStage& stage = capture.GetStage();
         COrbitController controller;
@@ -1044,7 +1049,7 @@ TestSeededRigPictures( void )
         if ( !CORE::FileExists( CORE::CombinePath( GoldenDir(), RendererKey() + "_studio.rgba" ) ) )
             GUCEF_TESTFW_SKIP( "there are no golden pictures for this renderer and window mode" );
         EnsureGroup();
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( GoldenStageSize ) );
         CWorkbenchStage& stage = capture.GetStage();
         COrbitController controller;
@@ -1277,7 +1282,7 @@ TestLightRigOnStage( void )
         if ( !HaveWindow() )
             GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
         EnsureGroup();
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( GoldenStageSize ) );
         CWorkbenchStage& stage = capture.GetStage();
         ASSERT_TRUE( CWorkbenchStage::LIGHTPRESET_STUDIO == stage.GetLightPreset() && 3 == stage.GetLightCount() );
@@ -1731,7 +1736,7 @@ TestStagePhotoState( void )
         if ( !HaveWindow() )
             GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
         EnsureGroup();
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( 120 ) );
         CWorkbenchStage& stage = capture.GetStage();
 
@@ -1824,7 +1829,7 @@ TestCaptureScopeRestores( void )
             GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
         EnsureGroup();
         MakePhotoMaterials();
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( 64 ) );
         CWorkbenchStage& stage = capture.GetStage();
 
@@ -1899,7 +1904,7 @@ TestPhotoHidesOverlays( void )
         if ( !HaveWindow() )
             GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
         EnsureGroup();
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( 96 ) );
         CWorkbenchStage& stage = capture.GetStage();
         stage.SetGridVisible( true );
@@ -1928,7 +1933,7 @@ TestPhotoHidesOverlays( void )
         IMAGE::TPixelMapPtr view, viewAfter;
         ASSERT_TRUE( capture.RenderStage( view ) );
 
-        CPhotoboothCapture photo( stage, AsOgreWindow( GetMainTestWindow() ) );
+        CPhotoboothCapture photo( stage, GetMainTestWindow(), GetOgreTestBackend() );
         CPhotoboothResult result;
         CPhotoboothSettings settings = SmallPhoto( 96, 96, 1 );
         ASSERT_TRUE( photo.Run( settings, result ) && result.success && result.matted );
@@ -1978,14 +1983,14 @@ TestPhotoMatteBasics( void )
             GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
         EnsureGroup();
         MakePhotoMaterials();
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( 64 ) );
         CWorkbenchStage& stage = capture.GetStage();
         stage.SetGridVisible( false );
         stage.SetAxesVisible( false );
         COrbitController controller;
         FrameFront( stage, 1.0f, 1.0f, controller );
-        CPhotoboothCapture photo( stage, AsOgreWindow( GetMainTestWindow() ) );
+        CPhotoboothCapture photo( stage, GetMainTestWindow(), GetOgreTestBackend() );
 
         // the blended quad
         Ogre::Entity* quad = AttachMesh( stage, MakeQuad( stage, "PB7QuadBlend", BlendColour ), "PB7/VertexBlend", Ogre::Vector3::ZERO, 0.5f );
@@ -2043,13 +2048,13 @@ TestPhotoEdgeAlpha( void )
             GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
         EnsureGroup();
         MakePhotoMaterials();
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( 64 ) );
         CWorkbenchStage& stage = capture.GetStage();
         COrbitController controller;
         FrameFront( stage, 1.0f, 1.0f, controller );
         Ogre::Entity* sphere = AttachMesh( stage, FlatSphere( stage ), "PB7/VertexOpaque", Ogre::Vector3::ZERO, 0.7f );
-        CPhotoboothCapture photo( stage, AsOgreWindow( GetMainTestWindow() ) );
+        CPhotoboothCapture photo( stage, GetMainTestWindow(), GetOgreTestBackend() );
         CPhotoboothResult result, dilated;
         CPhotoboothSettings settings = SmallPhoto( 64, 64, 4 );
         ASSERT_TRUE( photo.Run( settings, result ) );
@@ -2144,14 +2149,14 @@ TestPhotoCompositeEquivalence( void )
             GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
         EnsureGroup();
         MakePhotoMaterials();
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( 64 ) );
         CWorkbenchStage& stage = capture.GetStage();
         COrbitController controller;
         FrameFront( stage, 1.0f, 1.0f, controller );
         Ogre::Entity* sphere = AttachMesh( stage, LitSphere( stage ), "PB0/LitGrey", Ogre::Vector3( -0.3f, 0.0f, -0.5f ), 0.5f );
         Ogre::Entity* quad = AttachMesh( stage, MakeQuad( stage, "PB7QuadBlend", BlendColour ), "PB7/VertexBlend", Ogre::Vector3( 0.2f, 0.1f, 0.0f ), 0.5f );
-        CPhotoboothCapture photo( stage, AsOgreWindow( GetMainTestWindow() ) );
+        CPhotoboothCapture photo( stage, GetMainTestWindow(), GetOgreTestBackend() );
 
         const Float32 backgrounds[ 3 ][ 3 ] = { { 0.2f, 0.6f, 0.9f }, { 1.0f, 1.0f, 1.0f }, { 0.05f, 0.0f, 0.3f } };
         Int32 worst = 0;
@@ -2311,7 +2316,7 @@ TestPhotoTiledEqualsSingle( void )
             GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
         EnsureGroup();
         MakePhotoMaterials();
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( 64 ) );
         CWorkbenchStage& stage = capture.GetStage();
         stage.SetLightPreset( CWorkbenchStage::LIGHTPRESET_THREE_POINT );
@@ -2322,7 +2327,7 @@ TestPhotoTiledEqualsSingle( void )
         controller.SetBounds( COrbitController::SVector3(), 1.0f );
         controller.ApplyPreset( COrbitController::VIEWPRESET_THREE_QUARTER );
         stage.ApplyController( controller );
-        CPhotoboothCapture photo( stage, AsOgreWindow( GetMainTestWindow() ) );
+        CPhotoboothCapture photo( stage, GetMainTestWindow(), GetOgreTestBackend() );
 
         const UInt32 tileSizes[ 2 ] = { 64, 100 };
         UInt32 failures = 0;
@@ -2814,7 +2819,7 @@ TestBackgroundPreview( void )
     {
         if ( !HaveWindow() )
             GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( 64 ) );
         CWorkbenchStage& stage = capture.GetStage();
         stage.SetGridVisible( false );
@@ -2873,7 +2878,7 @@ TestBackgroundPreview( void )
         stage.SetWireframe( false );
 
         // the photo renders neither the squares nor the picture
-        CPhotoboothCapture photo( stage, AsOgreWindow( GetMainTestWindow() ) );
+        CPhotoboothCapture photo( stage, GetMainTestWindow(), GetOgreTestBackend() );
         CPhotoboothResult result;
         ASSERT_TRUE( photo.Run( SmallPhoto( 32, 32, 1 ), result ) );
         ASSERT_TRUE( 0 == CountAlphaAbove( result.picture, 0 ) && 0 == result.boundsWidth && 0 == result.boundsHeight );
@@ -2940,13 +2945,13 @@ TestPhotoOverImage( void )
         *static_cast< UInt16* >( grey->GetDataPtr() ) = 0x8080;
         ASSERT_TRUE( CWorkbenchImageReader::ConvertToRgba8( *grey, readBack, problem ) && RgbaNear( readBack, 0, 0, 128, 128, 128, 255, 0 ) );
 
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( 64 ) );
         CWorkbenchStage& stage = capture.GetStage();
         COrbitController controller;
         FrameFront( stage, 1.0f, 2.0f, controller );
         Ogre::Entity* sphere = AttachMesh( stage, FlatSphere( stage ), "PB7/VertexOpaque", Ogre::Vector3::ZERO, 0.5f );
-        CPhotoboothCapture photo( stage, AsOgreWindow( GetMainTestWindow() ) );
+        CPhotoboothCapture photo( stage, GetMainTestWindow(), GetOgreTestBackend() );
         CPhotoboothSettings settings = SmallPhoto( 128, 64, 2 );
         CPhotoboothResult cut, over;
         ASSERT_TRUE( photo.Run( settings, cut ) );
@@ -3268,7 +3273,7 @@ TestOgreReadsOurDds( void )
             for ( UInt32 i=0; i<(UInt32) expected.size(); ++i )
             {
                 IMAGE::TPixelMapPtr level;
-                ASSERT_TRUE( CWorkbenchImageReader::ConvertPixelBox( image.getPixelBox( 0, i ), level, problem ) );
+                ASSERT_TRUE( COgreStageImageDecoder::ConvertPixelBox( image.getPixelBox( 0, i ), level, problem ) );
                 ASSERT_TRUE( SamePixels( expected[ i ], level, "DDS read by Ogre", i ) );
             }
             GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Photobooth: Ogre reads the " << ( 1 == legacy ? "legacy" : "DX10" ) << " DDS as " << Ogre::PixelUtil::getFormatName( image.getFormat() ).c_str() );
@@ -3592,7 +3597,7 @@ TestShadowTechniques( void )
         if ( !HaveWindow() )
             GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
         EnsureGroup();
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( 384 ) );
         CWorkbenchStage& stage = capture.GetStage();
         stage.SetGridVisible( false );
@@ -3759,7 +3764,7 @@ TestPhotoTiledEqualsSingleWithShadows( void )
             GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
         EnsureGroup();
         MakePhotoMaterials();
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( 64 ) );
         CWorkbenchStage& stage = capture.GetStage();
         // the scene of the tiled photo test with a floor under it that catches the shadows
@@ -3778,7 +3783,7 @@ TestPhotoTiledEqualsSingleWithShadows( void )
         CStageLightRig shadowed( plain );
         shadowed.shadows = true;
         shadowed.shadowMapSize = 2048;
-        CPhotoboothCapture photo( stage, AsOgreWindow( GetMainTestWindow() ) );
+        CPhotoboothCapture photo( stage, GetMainTestWindow(), GetOgreTestBackend() );
 
         const UInt32 tileSizes[ 2 ] = { 64, 100 };
         UInt32 seamPixels = 0;
@@ -3920,7 +3925,7 @@ TestShadowSchemeKeepsMaterialRenderState( void )
         const Ogre::RTShader::RenderState* own = generator.getRenderState( Ogre::RTShader::ShaderGenerator::DEFAULT_SCHEME_NAME, *material, 0 );
         ASSERT_TRUE( GUCEF_NULL != own && GUCEF_NULL != own->getSubRenderState( Ogre::RTShader::SRS_COOK_TORRANCE_LIGHTING ) );
 
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( 256 ) );
         CWorkbenchStage& stage = capture.GetStage();
         stage.SetGridVisible( false );

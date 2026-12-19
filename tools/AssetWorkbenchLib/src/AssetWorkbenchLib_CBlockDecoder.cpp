@@ -42,20 +42,18 @@ namespace ASSETWORKBENCH {
 namespace {
 
 UInt32
-GetBlockBytes( Ogre::PixelFormat format )
+GetBlockBytes( EStageBlockFormat format )
 {
     switch ( format )
     {
-        case Ogre::PF_DXT1:
-        case Ogre::PF_BC4_UNORM:
-        case Ogre::PF_BC4_SNORM:    return 8;
-        case Ogre::PF_DXT2:
-        case Ogre::PF_DXT3:
-        case Ogre::PF_DXT4:
-        case Ogre::PF_DXT5:
-        case Ogre::PF_BC5_UNORM:
-        case Ogre::PF_BC5_SNORM:    return 16;
-        default:                    return 0;
+        case STAGEBLOCKFORMAT_BC1:
+        case STAGEBLOCKFORMAT_BC4_UNORM:
+        case STAGEBLOCKFORMAT_BC4_SNORM:    return 8;
+        case STAGEBLOCKFORMAT_BC2:
+        case STAGEBLOCKFORMAT_BC3:
+        case STAGEBLOCKFORMAT_BC5_UNORM:
+        case STAGEBLOCKFORMAT_BC5_SNORM:    return 16;
+        default:                            return 0;
     }
 }
 
@@ -156,7 +154,7 @@ DecodeChannelBlock( const UInt8* block, bool isSigned, UInt8 out[ 16 ] )
 //-------------------------------------------------------------------------*/
 
 bool
-CBlockDecoder::CanDecode( Ogre::PixelFormat format )
+CBlockDecoder::CanDecode( EStageBlockFormat format )
 {GUCEF_TRACE;
 
     return GetBlockBytes( format ) > 0;
@@ -165,7 +163,7 @@ CBlockDecoder::CanDecode( Ogre::PixelFormat format )
 /*-------------------------------------------------------------------------*/
 
 UInt32
-CBlockDecoder::GetBlocksSize( Ogre::PixelFormat format, UInt32 width, UInt32 height )
+CBlockDecoder::GetBlocksSize( EStageBlockFormat format, UInt32 width, UInt32 height )
 {GUCEF_TRACE;
 
     return ( ( width + 3 ) / 4 ) * ( ( height + 3 ) / 4 ) * GetBlockBytes( format );
@@ -174,7 +172,7 @@ CBlockDecoder::GetBlocksSize( Ogre::PixelFormat format, UInt32 width, UInt32 hei
 /*-------------------------------------------------------------------------*/
 
 bool
-CBlockDecoder::Decode( Ogre::PixelFormat format, const void* blocks, UInt32 width, UInt32 height, UInt8* rgba )
+CBlockDecoder::Decode( EStageBlockFormat format, const void* blocks, UInt32 width, UInt32 height, UInt8* rgba )
 {GUCEF_TRACE;
 
     const UInt32 blockBytes = GetBlockBytes( format );
@@ -192,13 +190,12 @@ CBlockDecoder::Decode( Ogre::PixelFormat format, const void* blocks, UInt32 widt
             UInt8 pixels[ 16 ][ 4 ];
             switch ( format )
             {
-                case Ogre::PF_DXT1:
+                case STAGEBLOCKFORMAT_BC1:
                 {
                     DecodeColourBlock( block, true, pixels );
                     break;
                 }
-                case Ogre::PF_DXT2:
-                case Ogre::PF_DXT3:
+                case STAGEBLOCKFORMAT_BC2:
                 {
                     DecodeColourBlock( block + 8, false, pixels );
                     for ( UInt32 i=0; i<16; ++i )
@@ -208,8 +205,7 @@ CBlockDecoder::Decode( Ogre::PixelFormat format, const void* blocks, UInt32 widt
                     }
                     break;
                 }
-                case Ogre::PF_DXT4:
-                case Ogre::PF_DXT5:
+                case STAGEBLOCKFORMAT_BC3:
                 {
                     DecodeColourBlock( block + 8, false, pixels );
                     UInt8 alpha[ 16 ];
@@ -218,11 +214,11 @@ CBlockDecoder::Decode( Ogre::PixelFormat format, const void* blocks, UInt32 widt
                         pixels[ i ][ 3 ] = alpha[ i ];
                     break;
                 }
-                case Ogre::PF_BC4_UNORM:
-                case Ogre::PF_BC4_SNORM:
+                case STAGEBLOCKFORMAT_BC4_UNORM:
+                case STAGEBLOCKFORMAT_BC4_SNORM:
                 {
                     UInt8 grey[ 16 ];
-                    DecodeChannelBlock( block, Ogre::PF_BC4_SNORM == format, grey );
+                    DecodeChannelBlock( block, STAGEBLOCKFORMAT_BC4_SNORM == format, grey );
                     for ( UInt32 i=0; i<16; ++i )
                     {
                         pixels[ i ][ 0 ] = pixels[ i ][ 1 ] = pixels[ i ][ 2 ] = grey[ i ];
@@ -233,8 +229,8 @@ CBlockDecoder::Decode( Ogre::PixelFormat format, const void* blocks, UInt32 widt
                 default:
                 {
                     UInt8 red[ 16 ], green[ 16 ];
-                    DecodeChannelBlock( block, Ogre::PF_BC5_SNORM == format, red );
-                    DecodeChannelBlock( block + 8, Ogre::PF_BC5_SNORM == format, green );
+                    DecodeChannelBlock( block, STAGEBLOCKFORMAT_BC5_SNORM == format, red );
+                    DecodeChannelBlock( block + 8, STAGEBLOCKFORMAT_BC5_SNORM == format, green );
                     for ( UInt32 i=0; i<16; ++i )
                     {
                         pixels[ i ][ 0 ] = red[ i ];

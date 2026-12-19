@@ -35,10 +35,10 @@
 #define GUCEF_GUI_CIVIEWPORTCONTROLLER_H
 #endif /* GUCEF_GUI_CIVIEWPORTCONTROLLER_H ? */
 
-#ifndef ASSETWORKBENCHLIB_CWORKBENCHSTAGE_H
-#include "AssetWorkbenchLib_CWorkbenchStage.h"
-#define ASSETWORKBENCHLIB_CWORKBENCHSTAGE_H
-#endif /* ASSETWORKBENCHLIB_CWORKBENCHSTAGE_H ? */
+#ifndef ASSETWORKBENCHLIB_CIWORKBENCHSTAGE_H
+#include "AssetWorkbenchLib_CIWorkbenchStage.h"
+#define ASSETWORKBENCHLIB_CIWORKBENCHSTAGE_H
+#endif /* ASSETWORKBENCHLIB_CIWORKBENCHSTAGE_H ? */
 
 #ifndef ASSETWORKBENCHLIB_CSKELETONOVERLAY_H
 #include "AssetWorkbenchLib_CSkeletonOverlay.h"
@@ -89,7 +89,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CJointPickTool : public CORE::CNotifier
     static const Int32 ClickSlop = 4;
 
     /** The stage and the camera map a point of the surface to a ray; none of them is owned */
-    CJointPickTool( CWorkbenchStage& stage, const COrbitController& controller, CSkeletonOverlay& overlay, CRigSelection& selection );
+    CJointPickTool( CIWorkbenchStage& stage, const COrbitController& controller, CSkeletonOverlay& overlay, CRigSelection& selection );
 
     virtual ~CJointPickTool();
 
@@ -117,7 +117,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CJointPickTool : public CORE::CNotifier
 
     private:
 
-    CWorkbenchStage& m_stage;
+    CIWorkbenchStage& m_stage;
     const COrbitController& m_controller;
     CSkeletonOverlay& m_overlay;
     CRigSelection& m_selection;

@@ -84,6 +84,11 @@ GUCEF::GUI::TWindowContextPtr GetMainTestWindow( void );
 void ReleaseMainTestWindow( void );
 GUCEF::GUIDRIVEROGRE::COgreWindowContext* AsOgreWindow( GUCEF::GUI::TWindowContextPtr window );
 
+namespace GUCEF { namespace ASSETWORKBENCH { class CIWorkbenchStageBackend; } }
+
+/** The stage backend of the cook target "ogre" that the library registers; the backend of the main test window */
+GUCEF::ASSETWORKBENCH::CIWorkbenchStageBackend& GetOgreTestBackend( void );
+
 /** An ImGuiOgre context in the main window with the font and the theme of the workbench, at the real resolution of the window */
 GUCEF::GUI::TGuiContextPtr CreateWorkbenchContext( void );
 
@@ -107,8 +112,32 @@ bool PixelIs( const GUCEF::IMAGE::TPixelMapPtr& pixels, GUCEF::Int32 x, GUCEF::I
 /** Whether the pixel differs from the other by more than 'tolerance' in some channel */
 bool PixelsDiffer( const GUCEF::IMAGE::TPixelMapPtr& pixels, GUCEF::Int32 x1, GUCEF::Int32 y1, GUCEF::Int32 x2, GUCEF::Int32 y2, GUCEF::Int32 tolerance = 12 );
 
-/** Writes a picture as PNG when GUCEF_TEST_DUMP_DIR names a folder, for the eyes of the person who runs the tests */
+/**
+ *  Writes a picture as PNG when GUCEF_TEST_DUMP_DIR names a folder, for the eyes of the person who runs the tests.
+ *
+ *  When GUCEF_TEST_BASELINE_DIR names a folder, the picture is also compared with the PNG of the same name there (the folder
+ *  of an earlier run with GUCEF_TEST_DUMP_DIR, of the same renderer): a missing or different baseline picture fails the case
+ *  that is running. A pixel differs when a channel differs by more than GUCEF_TEST_BASELINE_TOLERANCE (default 0). A picture
+ *  may have that many differing pixels: GUCEF_TEST_BASELINE_MAX_DIFF_PIXELS (default 0), or the number that the line
+ *  "<picture name> <pixels>" of the file allowed_differences.txt in the baseline folder gives for that picture, for pictures
+ *  with content that changes from run to run (counters, times).
+ *  The failure is logged as an error, which the workbench shows in its message count: the pictures that follow the first
+ *  difference of a run can differ by that count alone.
+ */
 void DumpPicture( const GUCEF::IMAGE::TPixelMapPtr& pixels, const GUCEF::CORE::CString& name );
+
+/**
+ *  Compares a picture with the PNG file at 'baselinePath': false with the reason in 'report' when there is no such file, the
+ *  size differs or more than 'allowedDifferingPixels' pixels differ by more than 'tolerance' in a channel (of RGBA, 8 bits each)
+ */
+bool ComparePictureWithBaseline( const GUCEF::IMAGE::TPixelMapPtr& pixels   ,
+                                 const GUCEF::CORE::CString& baselinePath   ,
+                                 GUCEF::Int32 tolerance                     ,
+                                 GUCEF::UInt32 allowedDifferingPixels       ,
+                                 GUCEF::CORE::CString& report               );
+
+/** The pixels of the picture 'name' that may differ from its baseline picture: the line in allowed_differences.txt of the folder, else 'defaultAllowed' */
+GUCEF::UInt32 GetBaselineAllowedDifferingPixels( const GUCEF::CORE::CString& baselineFolder, const GUCEF::CORE::CString& name, GUCEF::UInt32 defaultAllowed );
 
 namespace GUCEF { namespace ASSETWORKBENCH { class CWorkbenchShell; } }
 

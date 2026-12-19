@@ -141,7 +141,7 @@ class CShellFixture
         context = contextPtr.IsNULL() ? GUCEF_NULL : contextPtr->AsGUIContext();
         if ( GUCEF_NULL == context )
             return;
-        capture = GUCEF_NEW CAssetCapture( window );
+        capture = GUCEF_NEW CAssetCapture( GetMainTestWindow(), GetOgreTestBackend() );
         if ( !capture->Initialize( 64 ) )
             return;
         shell = GUCEF_NEW CWorkbenchShell( mounter );
@@ -1003,11 +1003,11 @@ TestShellJointEdit( void )
         Float32 x = 0.0f, y = 0.0f;
         ASSERT_TRUE( BindAt( session, "Bone1", x, y ) && fabsf( x ) < 1e-4f && fabsf( y - 1.0f ) < 1e-4f );
         CORE::CString message;
-        ASSERT_TRUE( tool.MoveJoint( "Bone1", Ogre::Vector3( 0.5f, 0.0f, 0.0f ), message ) );
+        ASSERT_TRUE( tool.MoveJoint( "Bone1", MATH::CTVector3D< Float32 >( 0.5f, 0.0f, 0.0f ), message ) );
         ASSERT_TRUE( 1 == session.GetOperationCount() && session.IsModified() && 2 == cooker->builds && 1 == cooker->releases );
         ASSERT_TRUE( BindAt( session, "Bone1", x, y ) && fabsf( x - 0.5f ) < 1e-4f );
         ASSERT_TRUE( BindAt( session, "Bone2", x, y ) && fabsf( x ) < 1e-4f && fabsf( y - 2.0f ) < 1e-4f );
-        ASSERT_FALSE( tool.MoveJoint( "NoSuchBone", Ogre::Vector3( 1.0f, 0.0f, 0.0f ), message ) );
+        ASSERT_FALSE( tool.MoveJoint( "NoSuchBone", MATH::CTVector3D< Float32 >( 1.0f, 0.0f, 0.0f ), message ) );
 
         // a drag of the gizmo: the disc in the middle moves the joint in the plane of the view
         tool.GetGizmo().SetMode( GUI::CTransformGizmoController::TGizmo::GIZMOMODE_TRANSLATE );
@@ -1045,13 +1045,25 @@ TestShellJointEdit( void )
 
         // Pose: the bone of the display turns, nothing is recorded; Reset pose puts it back
         ASSERT_TRUE( viewport->SetToggleChoice( "bones", 4 ) && CRigEditSession::MODE_POSE == session.GetMode() );
-        Ogre::Vector3 posedBefore, rest;
+        MATH::CTVector3D< Float32 > posedBefore, rest;
         ASSERT_TRUE( tool.GetJointModelPosition( "Bone1", posedBefore, rest ) );
-        ASSERT_TRUE( tool.RotateJoint( "Bone0", Ogre::Vector3::UNIT_Z, 45.0f, message ) && 1 == tool.GetPosedBoneCount() && 3 == session.GetOperationCount() );
-        Ogre::Vector3 posed;
-        ASSERT_TRUE( tool.GetJointModelPosition( "Bone1", posed, rest ) && posed.distance( posedBefore ) > 0.1f );
+        ASSERT_TRUE( tool.RotateJoint( "Bone0", MATH::CTVector3D< Float32 >::UnitZ(), 45.0f, message ) && 1 == tool.GetPosedBoneCount() && 3 == session.GetOperationCount() );
+        MATH::CTVector3D< Float32 > posed;
+        ASSERT_TRUE( tool.GetJointModelPosition( "Bone1", posed, rest ) && ( posed - posedBefore ).GetLength() > 0.1f );
         tool.ResetPose();
-        ASSERT_TRUE( 0 == tool.GetPosedBoneCount() && tool.GetJointModelPosition( "Bone1", posed, rest ) && posed.distance( posedBefore ) < 1e-3f );
+        ASSERT_TRUE( 0 == tool.GetPosedBoneCount() && tool.GetJointModelPosition( "Bone1", posed, rest ) && ( posed - posedBefore ).GetLength() < 1e-3f );
+
+        // the forms that take a position of the model and a rotation relative to the parent
+        const MATH::CTQuaternion< Float32 > quarterTurn = MATH::CTQuaternion< Float32 >::FromWXYZ( 0.70710678f, 0.0f, 0.0f, 0.70710678f );
+        ASSERT_TRUE( tool.SetJointLocal( "Bone0", GUCEF_NULL, &quarterTurn, message ) && 1 == tool.GetPosedBoneCount() );
+        ASSERT_TRUE( tool.GetJointModelPosition( "Bone1", posed, rest ) && ( posed - posedBefore ).GetLength() > 0.1f );
+        tool.ResetPose();
+        const MATH::CTVector3D< Float32 > target = posedBefore + MATH::CTVector3D< Float32 >( 0.0f, 0.0f, 0.25f );
+        ASSERT_TRUE( tool.SetJointModelPosition( "Bone1", target, message ) && 1 == tool.GetPosedBoneCount() );
+        ASSERT_TRUE( tool.GetJointModelPosition( "Bone1", posed, rest ) && ( posed - target ).GetLength() < 1e-3f );
+        ASSERT_FALSE( tool.RotateJoint( "Bone0", MATH::CTVector3D< Float32 >(), 10.0f, message ) );
+        tool.ResetPose();
+        ASSERT_TRUE( 0 == tool.GetPosedBoneCount() && 3 == session.GetOperationCount() );
 
         // Off with a change that is not saved asks; No drops it and the model shows the rig as it was
         ASSERT_TRUE( viewport->SetToggleChoice( "bones", 5 ) );
@@ -1134,7 +1146,7 @@ TestShellAnimatorPoseNotKeyed( void )
             MT::ThreadDelay( 5 );
         }
         ASSERT_TRUE( CRigEditSession::MODE_POSE == shell.GetRigEditSession().GetMode() );
-        ASSERT_TRUE( tool.RotateJoint( "Bone0", Ogre::Vector3::UNIT_Z, 30.0f, problem ) && 1 == tool.GetPosedBoneCount() );
+        ASSERT_TRUE( tool.RotateJoint( "Bone0", MATH::CTVector3D< Float32 >::UnitZ(), 30.0f, problem ) && 1 == tool.GetPosedBoneCount() );
 
         // leaving asks; No stays in the mode with the pose
         ASSERT_TRUE( workspaces.SwitchTo( CCatalogWorkspace::WorkspaceId ) );
@@ -2349,7 +2361,7 @@ TestShellRiggingMode( void )
 
         // a rig edit: the badge; the document keys in Rigging
         CORE::CString message;
-        ASSERT_TRUE( shell.GetJointEditTool().MoveJoint( "Bone1", Ogre::Vector3( 0.05f, 0.0f, 0.0f ), message ) );
+        ASSERT_TRUE( shell.GetJointEditTool().MoveJoint( "Bone1", MATH::CTVector3D< Float32 >( 0.05f, 0.0f, 0.0f ), message ) );
         fixture.Frames( 2 );
         ASSERT_TRUE( 1 == session.GetOperationCount() && "*" == rigging->GetBadge() );
         ASSERT_TRUE( shell.HandleKey( INPUT::KEYCODE_Z, INPUT::KEYMOD_CTRL ) && 0 == session.GetOperationCount() );

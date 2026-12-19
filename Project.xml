@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Generated using dstorepluginXMLPARSIFAL (v1.1.0.0) for the GUCEF platform - Copyright (C) Dinand Vanvelzen. LPGLv3 -->
-<Project InputFingerprint="B00D5A8E3A77663985F098920F49DD31387E6C1BBDE651083BF2D9F3666229B3" ModuleCount="509" Name="GUCEF" >
+<Project InputFingerprint="976ADEE23B10326D96247754BEDD518C66F7F63B00AF4EAD9CF0AECD916E0799" ModuleCount="509" Name="GUCEF" >
 	<ModuleInfoEntry DefFileLastModified="2026-12-18T18:52:55.000Z" PlatformKeysAreExact="true" ProjRelRootDir="tools/AncestryDotComBackup" >
 		<Module BuildOrder="257" Name="AncestryDotComBackup" Platform="all" Tags="tools" Type="Executable" >
 			<Files DirCount="1" Type="Source" >
@@ -3407,7 +3407,7 @@
 				</Maintainers>
 			</ModuleMetaData>
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="213" Path="include" >
+				<Dir FileCount="262" Path="include" >
 					<File Name="AssetWorkbenchLib.h" />
 					<File Name="AssetWorkbenchLib_CAddBoneTool.h" />
 					<File Name="AssetWorkbenchLib_CAddChainTool.h" />
@@ -3452,7 +3452,21 @@
 					<File Name="AssetWorkbenchLib_CEffectPreview.h" />
 					<File Name="AssetWorkbenchLib_CEffectsWorkspace.h" />
 					<File Name="AssetWorkbenchLib_CIAssetLoadJob.h" />
+					<File Name="AssetWorkbenchLib_CIStageCaptureTarget.h" />
+					<File Name="AssetWorkbenchLib_CIStageDebugOverlay.h" />
+					<File Name="AssetWorkbenchLib_CIStageEffectsFeature.h" />
+					<File Name="AssetWorkbenchLib_CIStageFrameCallback.h" />
+					<File Name="AssetWorkbenchLib_CIStageImageDecoder.h" />
+					<File Name="AssetWorkbenchLib_CIStageLineSet.h" />
+					<File Name="AssetWorkbenchLib_CIStageMaterialPreview.h" />
+					<File Name="AssetWorkbenchLib_CIStageModel.h" />
+					<File Name="AssetWorkbenchLib_CIStageObject.h" />
+					<File Name="AssetWorkbenchLib_CIStagePreparedModel.h" />
+					<File Name="AssetWorkbenchLib_CIStageResourceLocations.h" />
+					<File Name="AssetWorkbenchLib_CIStageScene.h" />
 					<File Name="AssetWorkbenchLib_CIWorkbenchSessionHost.h" />
+					<File Name="AssetWorkbenchLib_CIWorkbenchStage.h" />
+					<File Name="AssetWorkbenchLib_CIWorkbenchStageBackend.h" />
 					<File Name="AssetWorkbenchLib_CImportWorkspace.h" />
 					<File Name="AssetWorkbenchLib_CJointEditTool.h" />
 					<File Name="AssetWorkbenchLib_CJointPickTool.h" />
@@ -3463,7 +3477,19 @@
 					<File Name="AssetWorkbenchLib_CMeshInspector.h" />
 					<File Name="AssetWorkbenchLib_CModelAnimator.h" />
 					<File Name="AssetWorkbenchLib_CModelView.h" />
+					<File Name="AssetWorkbenchLib_CModule.h" />
 					<File Name="AssetWorkbenchLib_CMorphWeightsForm.h" />
+					<File Name="AssetWorkbenchLib_COgreMeshInspector.h" />
+					<File Name="AssetWorkbenchLib_COgreSkinWeightDisplay.h" />
+					<File Name="AssetWorkbenchLib_COgreStageBackend.h" />
+					<File Name="AssetWorkbenchLib_COgreStageDebugOverlay.h" />
+					<File Name="AssetWorkbenchLib_COgreStageImageDecoder.h" />
+					<File Name="AssetWorkbenchLib_COgreStageLineSet.h" />
+					<File Name="AssetWorkbenchLib_COgreStageMaterialPreview.h" />
+					<File Name="AssetWorkbenchLib_COgreStageModel.h" />
+					<File Name="AssetWorkbenchLib_COgreStagePreparedModel.h" />
+					<File Name="AssetWorkbenchLib_COgreStageResourceLocations.h" />
+					<File Name="AssetWorkbenchLib_COgreWorkbenchMaterials.h" />
 					<File Name="AssetWorkbenchLib_COrbitController.h" />
 					<File Name="AssetWorkbenchLib_CPackAssetConverter.h" />
 					<File Name="AssetWorkbenchLib_CPackIndexClientCache.h" />
@@ -3525,11 +3551,21 @@
 					<File Name="AssetWorkbenchLib_CServicePackIndexSource.h" />
 					<File Name="AssetWorkbenchLib_CShowcaseView.h" />
 					<File Name="AssetWorkbenchLib_CSkeletonOverlay.h" />
-					<File Name="AssetWorkbenchLib_CSkinWeightDisplay.h" />
 					<File Name="AssetWorkbenchLib_CSocketEditorForm.h" />
+					<File Name="AssetWorkbenchLib_CStageBoneAssignments.h" />
+					<File Name="AssetWorkbenchLib_CStageCameraState.h" />
+					<File Name="AssetWorkbenchLib_CStageCapabilities.h" />
 					<File Name="AssetWorkbenchLib_CStageCaptureScope.h" />
 					<File Name="AssetWorkbenchLib_CStageCaptureTarget.h" />
+					<File Name="AssetWorkbenchLib_CStageContentInfo.h" />
+					<File Name="AssetWorkbenchLib_CStageDecodedImage.h" />
 					<File Name="AssetWorkbenchLib_CStageLightRig.h" />
+					<File Name="AssetWorkbenchLib_CStageLineBuilder.h" />
+					<File Name="AssetWorkbenchLib_CStageSceneNodeInfo.h" />
+					<File Name="AssetWorkbenchLib_CStageSceneObjectInfo.h" />
+					<File Name="AssetWorkbenchLib_CStageSceneTree.h" />
+					<File Name="AssetWorkbenchLib_CStageVertexColours.h" />
+					<File Name="AssetWorkbenchLib_CStageVisibilityMask.h" />
 					<File Name="AssetWorkbenchLib_CStoreConnectionTaskConsumer.h" />
 					<File Name="AssetWorkbenchLib_CStoreConnectionTaskData.h" />
 					<File Name="AssetWorkbenchLib_CStoreItemOpenLookup.h" />
@@ -3569,6 +3605,7 @@
 					<File Name="AssetWorkbenchLib_CWorkbenchCredentials.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchFrame.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchGeneralSettingsForm.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchGlobal.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchHandoff.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchHeadlessHost.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchHelp.h" />
@@ -3601,7 +3638,9 @@
 					<File Name="AssetWorkbenchLib_CWorkbenchSignIn.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchSourcesSettingsForm.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStage.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchStageBackendRegistry.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStageView.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchStartTargetResolver.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStateFolder.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStoreAssetOpen.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStoreConnection.h" />
@@ -3615,16 +3654,27 @@
 					<File Name="AssetWorkbenchLib_CWorkbenchTooltips.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchViewLayout.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchWeightPaint.h" />
+					<File Name="AssetWorkbenchLib_EStageBlockFormat.h" />
+					<File Name="AssetWorkbenchLib_EStageDisplayMode.h" />
+					<File Name="AssetWorkbenchLib_EStageJointSpace.h" />
+					<File Name="AssetWorkbenchLib_EStagePrimitive.h" />
+					<File Name="AssetWorkbenchLib_EStageShadowTextureFormat.h" />
+					<File Name="AssetWorkbenchLib_EStageUse.h" />
+					<File Name="AssetWorkbenchLib_EStageVisibilityKind.h" />
 					<File Name="AssetWorkbenchLib_IPackIndexSource.h" />
 					<File Name="AssetWorkbenchLib_SChainOptions.h" />
+					<File Name="AssetWorkbenchLib_SMeshStatistics.h" />
 					<File Name="AssetWorkbenchLib_SStageLight.h" />
+					<File Name="AssetWorkbenchLib_SStageLineVertex.h" />
+					<File Name="AssetWorkbenchLib_SSubMeshGeometry.h" />
 					<File Name="AssetWorkbenchLib_SWeightBrushSettings.h" />
 					<File Name="AssetWorkbenchLib_config.h" />
 					<File Name="AssetWorkbenchLib_macros.h" />
 				</Dir>
 			</Files>
 			<Files DirCount="1" Type="Source" >
-				<Dir FileCount="208" Path="src" >
+				<Dir FileCount="250" Path="src" >
+					<File Name="AssetWorkbenchLib.cpp" />
 					<File Name="AssetWorkbenchLib_CAddBoneTool.cpp" />
 					<File Name="AssetWorkbenchLib_CAddChainTool.cpp" />
 					<File Name="AssetWorkbenchLib_CAnimationPanelForm.cpp" />
@@ -3667,6 +3717,20 @@
 					<File Name="AssetWorkbenchLib_CEffectLayerForm.cpp" />
 					<File Name="AssetWorkbenchLib_CEffectPreview.cpp" />
 					<File Name="AssetWorkbenchLib_CEffectsWorkspace.cpp" />
+					<File Name="AssetWorkbenchLib_CIStageCaptureTarget.cpp" />
+					<File Name="AssetWorkbenchLib_CIStageDebugOverlay.cpp" />
+					<File Name="AssetWorkbenchLib_CIStageEffectsFeature.cpp" />
+					<File Name="AssetWorkbenchLib_CIStageFrameCallback.cpp" />
+					<File Name="AssetWorkbenchLib_CIStageImageDecoder.cpp" />
+					<File Name="AssetWorkbenchLib_CIStageLineSet.cpp" />
+					<File Name="AssetWorkbenchLib_CIStageMaterialPreview.cpp" />
+					<File Name="AssetWorkbenchLib_CIStageModel.cpp" />
+					<File Name="AssetWorkbenchLib_CIStageObject.cpp" />
+					<File Name="AssetWorkbenchLib_CIStagePreparedModel.cpp" />
+					<File Name="AssetWorkbenchLib_CIStageResourceLocations.cpp" />
+					<File Name="AssetWorkbenchLib_CIStageScene.cpp" />
+					<File Name="AssetWorkbenchLib_CIWorkbenchStage.cpp" />
+					<File Name="AssetWorkbenchLib_CIWorkbenchStageBackend.cpp" />
 					<File Name="AssetWorkbenchLib_CImportWorkspace.cpp" />
 					<File Name="AssetWorkbenchLib_CJointEditTool.cpp" />
 					<File Name="AssetWorkbenchLib_CJointPickTool.cpp" />
@@ -3677,7 +3741,19 @@
 					<File Name="AssetWorkbenchLib_CMeshInspector.cpp" />
 					<File Name="AssetWorkbenchLib_CModelAnimator.cpp" />
 					<File Name="AssetWorkbenchLib_CModelView.cpp" />
+					<File Name="AssetWorkbenchLib_CModule.cpp" />
 					<File Name="AssetWorkbenchLib_CMorphWeightsForm.cpp" />
+					<File Name="AssetWorkbenchLib_COgreMeshInspector.cpp" />
+					<File Name="AssetWorkbenchLib_COgreSkinWeightDisplay.cpp" />
+					<File Name="AssetWorkbenchLib_COgreStageBackend.cpp" />
+					<File Name="AssetWorkbenchLib_COgreStageDebugOverlay.cpp" />
+					<File Name="AssetWorkbenchLib_COgreStageImageDecoder.cpp" />
+					<File Name="AssetWorkbenchLib_COgreStageLineSet.cpp" />
+					<File Name="AssetWorkbenchLib_COgreStageMaterialPreview.cpp" />
+					<File Name="AssetWorkbenchLib_COgreStageModel.cpp" />
+					<File Name="AssetWorkbenchLib_COgreStagePreparedModel.cpp" />
+					<File Name="AssetWorkbenchLib_COgreStageResourceLocations.cpp" />
+					<File Name="AssetWorkbenchLib_COgreWorkbenchMaterials.cpp" />
 					<File Name="AssetWorkbenchLib_COrbitController.cpp" />
 					<File Name="AssetWorkbenchLib_CPackAssetConverter.cpp" />
 					<File Name="AssetWorkbenchLib_CPackIndexClientCache.cpp" />
@@ -3739,11 +3815,21 @@
 					<File Name="AssetWorkbenchLib_CServicePackIndexSource.cpp" />
 					<File Name="AssetWorkbenchLib_CShowcaseView.cpp" />
 					<File Name="AssetWorkbenchLib_CSkeletonOverlay.cpp" />
-					<File Name="AssetWorkbenchLib_CSkinWeightDisplay.cpp" />
 					<File Name="AssetWorkbenchLib_CSocketEditorForm.cpp" />
+					<File Name="AssetWorkbenchLib_CStageBoneAssignments.cpp" />
+					<File Name="AssetWorkbenchLib_CStageCameraState.cpp" />
+					<File Name="AssetWorkbenchLib_CStageCapabilities.cpp" />
 					<File Name="AssetWorkbenchLib_CStageCaptureScope.cpp" />
 					<File Name="AssetWorkbenchLib_CStageCaptureTarget.cpp" />
+					<File Name="AssetWorkbenchLib_CStageContentInfo.cpp" />
+					<File Name="AssetWorkbenchLib_CStageDecodedImage.cpp" />
 					<File Name="AssetWorkbenchLib_CStageLightRig.cpp" />
+					<File Name="AssetWorkbenchLib_CStageLineBuilder.cpp" />
+					<File Name="AssetWorkbenchLib_CStageSceneNodeInfo.cpp" />
+					<File Name="AssetWorkbenchLib_CStageSceneObjectInfo.cpp" />
+					<File Name="AssetWorkbenchLib_CStageSceneTree.cpp" />
+					<File Name="AssetWorkbenchLib_CStageVertexColours.cpp" />
+					<File Name="AssetWorkbenchLib_CStageVisibilityMask.cpp" />
 					<File Name="AssetWorkbenchLib_CStoreConnectionTaskConsumer.cpp" />
 					<File Name="AssetWorkbenchLib_CStoreConnectionTaskData.cpp" />
 					<File Name="AssetWorkbenchLib_CStoreItemOpenLookup.cpp" />
@@ -3783,6 +3869,7 @@
 					<File Name="AssetWorkbenchLib_CWorkbenchCredentials.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchFrame.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchGeneralSettingsForm.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchGlobal.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchHandoff.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchHeadlessHost.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchHelp.cpp" />
@@ -3815,7 +3902,9 @@
 					<File Name="AssetWorkbenchLib_CWorkbenchSignIn.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchSourcesSettingsForm.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStage.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchStageBackendRegistry.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStageView.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchStartTargetResolver.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStateFolder.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStoreAssetOpen.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStoreConnection.cpp" />
@@ -3831,7 +3920,9 @@
 					<File Name="AssetWorkbenchLib_CWorkbenchWeightPaint.cpp" />
 					<File Name="AssetWorkbenchLib_IPackIndexSource.cpp" />
 					<File Name="AssetWorkbenchLib_SChainOptions.cpp" />
+					<File Name="AssetWorkbenchLib_SMeshStatistics.cpp" />
 					<File Name="AssetWorkbenchLib_SStageLight.cpp" />
+					<File Name="AssetWorkbenchLib_SSubMeshGeometry.cpp" />
 					<File Name="AssetWorkbenchLib_SWeightBrushSettings.cpp" />
 				</Dir>
 			</Files>
@@ -3919,7 +4010,7 @@
 				</Maintainers>
 			</ModuleMetaData>
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="213" Path="include" >
+				<Dir FileCount="262" Path="include" >
 					<File Name="AssetWorkbenchLib.h" />
 					<File Name="AssetWorkbenchLib_CAddBoneTool.h" />
 					<File Name="AssetWorkbenchLib_CAddChainTool.h" />
@@ -3964,7 +4055,21 @@
 					<File Name="AssetWorkbenchLib_CEffectPreview.h" />
 					<File Name="AssetWorkbenchLib_CEffectsWorkspace.h" />
 					<File Name="AssetWorkbenchLib_CIAssetLoadJob.h" />
+					<File Name="AssetWorkbenchLib_CIStageCaptureTarget.h" />
+					<File Name="AssetWorkbenchLib_CIStageDebugOverlay.h" />
+					<File Name="AssetWorkbenchLib_CIStageEffectsFeature.h" />
+					<File Name="AssetWorkbenchLib_CIStageFrameCallback.h" />
+					<File Name="AssetWorkbenchLib_CIStageImageDecoder.h" />
+					<File Name="AssetWorkbenchLib_CIStageLineSet.h" />
+					<File Name="AssetWorkbenchLib_CIStageMaterialPreview.h" />
+					<File Name="AssetWorkbenchLib_CIStageModel.h" />
+					<File Name="AssetWorkbenchLib_CIStageObject.h" />
+					<File Name="AssetWorkbenchLib_CIStagePreparedModel.h" />
+					<File Name="AssetWorkbenchLib_CIStageResourceLocations.h" />
+					<File Name="AssetWorkbenchLib_CIStageScene.h" />
 					<File Name="AssetWorkbenchLib_CIWorkbenchSessionHost.h" />
+					<File Name="AssetWorkbenchLib_CIWorkbenchStage.h" />
+					<File Name="AssetWorkbenchLib_CIWorkbenchStageBackend.h" />
 					<File Name="AssetWorkbenchLib_CImportWorkspace.h" />
 					<File Name="AssetWorkbenchLib_CJointEditTool.h" />
 					<File Name="AssetWorkbenchLib_CJointPickTool.h" />
@@ -3975,7 +4080,19 @@
 					<File Name="AssetWorkbenchLib_CMeshInspector.h" />
 					<File Name="AssetWorkbenchLib_CModelAnimator.h" />
 					<File Name="AssetWorkbenchLib_CModelView.h" />
+					<File Name="AssetWorkbenchLib_CModule.h" />
 					<File Name="AssetWorkbenchLib_CMorphWeightsForm.h" />
+					<File Name="AssetWorkbenchLib_COgreMeshInspector.h" />
+					<File Name="AssetWorkbenchLib_COgreSkinWeightDisplay.h" />
+					<File Name="AssetWorkbenchLib_COgreStageBackend.h" />
+					<File Name="AssetWorkbenchLib_COgreStageDebugOverlay.h" />
+					<File Name="AssetWorkbenchLib_COgreStageImageDecoder.h" />
+					<File Name="AssetWorkbenchLib_COgreStageLineSet.h" />
+					<File Name="AssetWorkbenchLib_COgreStageMaterialPreview.h" />
+					<File Name="AssetWorkbenchLib_COgreStageModel.h" />
+					<File Name="AssetWorkbenchLib_COgreStagePreparedModel.h" />
+					<File Name="AssetWorkbenchLib_COgreStageResourceLocations.h" />
+					<File Name="AssetWorkbenchLib_COgreWorkbenchMaterials.h" />
 					<File Name="AssetWorkbenchLib_COrbitController.h" />
 					<File Name="AssetWorkbenchLib_CPackAssetConverter.h" />
 					<File Name="AssetWorkbenchLib_CPackIndexClientCache.h" />
@@ -4037,11 +4154,21 @@
 					<File Name="AssetWorkbenchLib_CServicePackIndexSource.h" />
 					<File Name="AssetWorkbenchLib_CShowcaseView.h" />
 					<File Name="AssetWorkbenchLib_CSkeletonOverlay.h" />
-					<File Name="AssetWorkbenchLib_CSkinWeightDisplay.h" />
 					<File Name="AssetWorkbenchLib_CSocketEditorForm.h" />
+					<File Name="AssetWorkbenchLib_CStageBoneAssignments.h" />
+					<File Name="AssetWorkbenchLib_CStageCameraState.h" />
+					<File Name="AssetWorkbenchLib_CStageCapabilities.h" />
 					<File Name="AssetWorkbenchLib_CStageCaptureScope.h" />
 					<File Name="AssetWorkbenchLib_CStageCaptureTarget.h" />
+					<File Name="AssetWorkbenchLib_CStageContentInfo.h" />
+					<File Name="AssetWorkbenchLib_CStageDecodedImage.h" />
 					<File Name="AssetWorkbenchLib_CStageLightRig.h" />
+					<File Name="AssetWorkbenchLib_CStageLineBuilder.h" />
+					<File Name="AssetWorkbenchLib_CStageSceneNodeInfo.h" />
+					<File Name="AssetWorkbenchLib_CStageSceneObjectInfo.h" />
+					<File Name="AssetWorkbenchLib_CStageSceneTree.h" />
+					<File Name="AssetWorkbenchLib_CStageVertexColours.h" />
+					<File Name="AssetWorkbenchLib_CStageVisibilityMask.h" />
 					<File Name="AssetWorkbenchLib_CStoreConnectionTaskConsumer.h" />
 					<File Name="AssetWorkbenchLib_CStoreConnectionTaskData.h" />
 					<File Name="AssetWorkbenchLib_CStoreItemOpenLookup.h" />
@@ -4081,6 +4208,7 @@
 					<File Name="AssetWorkbenchLib_CWorkbenchCredentials.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchFrame.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchGeneralSettingsForm.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchGlobal.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchHandoff.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchHeadlessHost.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchHelp.h" />
@@ -4113,7 +4241,9 @@
 					<File Name="AssetWorkbenchLib_CWorkbenchSignIn.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchSourcesSettingsForm.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStage.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchStageBackendRegistry.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStageView.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchStartTargetResolver.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStateFolder.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStoreAssetOpen.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStoreConnection.h" />
@@ -4127,16 +4257,27 @@
 					<File Name="AssetWorkbenchLib_CWorkbenchTooltips.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchViewLayout.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchWeightPaint.h" />
+					<File Name="AssetWorkbenchLib_EStageBlockFormat.h" />
+					<File Name="AssetWorkbenchLib_EStageDisplayMode.h" />
+					<File Name="AssetWorkbenchLib_EStageJointSpace.h" />
+					<File Name="AssetWorkbenchLib_EStagePrimitive.h" />
+					<File Name="AssetWorkbenchLib_EStageShadowTextureFormat.h" />
+					<File Name="AssetWorkbenchLib_EStageUse.h" />
+					<File Name="AssetWorkbenchLib_EStageVisibilityKind.h" />
 					<File Name="AssetWorkbenchLib_IPackIndexSource.h" />
 					<File Name="AssetWorkbenchLib_SChainOptions.h" />
+					<File Name="AssetWorkbenchLib_SMeshStatistics.h" />
 					<File Name="AssetWorkbenchLib_SStageLight.h" />
+					<File Name="AssetWorkbenchLib_SStageLineVertex.h" />
+					<File Name="AssetWorkbenchLib_SSubMeshGeometry.h" />
 					<File Name="AssetWorkbenchLib_SWeightBrushSettings.h" />
 					<File Name="AssetWorkbenchLib_config.h" />
 					<File Name="AssetWorkbenchLib_macros.h" />
 				</Dir>
 			</Files>
 			<Files DirCount="1" Type="Source" >
-				<Dir FileCount="208" Path="src" >
+				<Dir FileCount="250" Path="src" >
+					<File Name="AssetWorkbenchLib.cpp" />
 					<File Name="AssetWorkbenchLib_CAddBoneTool.cpp" />
 					<File Name="AssetWorkbenchLib_CAddChainTool.cpp" />
 					<File Name="AssetWorkbenchLib_CAnimationPanelForm.cpp" />
@@ -4179,6 +4320,20 @@
 					<File Name="AssetWorkbenchLib_CEffectLayerForm.cpp" />
 					<File Name="AssetWorkbenchLib_CEffectPreview.cpp" />
 					<File Name="AssetWorkbenchLib_CEffectsWorkspace.cpp" />
+					<File Name="AssetWorkbenchLib_CIStageCaptureTarget.cpp" />
+					<File Name="AssetWorkbenchLib_CIStageDebugOverlay.cpp" />
+					<File Name="AssetWorkbenchLib_CIStageEffectsFeature.cpp" />
+					<File Name="AssetWorkbenchLib_CIStageFrameCallback.cpp" />
+					<File Name="AssetWorkbenchLib_CIStageImageDecoder.cpp" />
+					<File Name="AssetWorkbenchLib_CIStageLineSet.cpp" />
+					<File Name="AssetWorkbenchLib_CIStageMaterialPreview.cpp" />
+					<File Name="AssetWorkbenchLib_CIStageModel.cpp" />
+					<File Name="AssetWorkbenchLib_CIStageObject.cpp" />
+					<File Name="AssetWorkbenchLib_CIStagePreparedModel.cpp" />
+					<File Name="AssetWorkbenchLib_CIStageResourceLocations.cpp" />
+					<File Name="AssetWorkbenchLib_CIStageScene.cpp" />
+					<File Name="AssetWorkbenchLib_CIWorkbenchStage.cpp" />
+					<File Name="AssetWorkbenchLib_CIWorkbenchStageBackend.cpp" />
 					<File Name="AssetWorkbenchLib_CImportWorkspace.cpp" />
 					<File Name="AssetWorkbenchLib_CJointEditTool.cpp" />
 					<File Name="AssetWorkbenchLib_CJointPickTool.cpp" />
@@ -4189,7 +4344,19 @@
 					<File Name="AssetWorkbenchLib_CMeshInspector.cpp" />
 					<File Name="AssetWorkbenchLib_CModelAnimator.cpp" />
 					<File Name="AssetWorkbenchLib_CModelView.cpp" />
+					<File Name="AssetWorkbenchLib_CModule.cpp" />
 					<File Name="AssetWorkbenchLib_CMorphWeightsForm.cpp" />
+					<File Name="AssetWorkbenchLib_COgreMeshInspector.cpp" />
+					<File Name="AssetWorkbenchLib_COgreSkinWeightDisplay.cpp" />
+					<File Name="AssetWorkbenchLib_COgreStageBackend.cpp" />
+					<File Name="AssetWorkbenchLib_COgreStageDebugOverlay.cpp" />
+					<File Name="AssetWorkbenchLib_COgreStageImageDecoder.cpp" />
+					<File Name="AssetWorkbenchLib_COgreStageLineSet.cpp" />
+					<File Name="AssetWorkbenchLib_COgreStageMaterialPreview.cpp" />
+					<File Name="AssetWorkbenchLib_COgreStageModel.cpp" />
+					<File Name="AssetWorkbenchLib_COgreStagePreparedModel.cpp" />
+					<File Name="AssetWorkbenchLib_COgreStageResourceLocations.cpp" />
+					<File Name="AssetWorkbenchLib_COgreWorkbenchMaterials.cpp" />
 					<File Name="AssetWorkbenchLib_COrbitController.cpp" />
 					<File Name="AssetWorkbenchLib_CPackAssetConverter.cpp" />
 					<File Name="AssetWorkbenchLib_CPackIndexClientCache.cpp" />
@@ -4251,11 +4418,21 @@
 					<File Name="AssetWorkbenchLib_CServicePackIndexSource.cpp" />
 					<File Name="AssetWorkbenchLib_CShowcaseView.cpp" />
 					<File Name="AssetWorkbenchLib_CSkeletonOverlay.cpp" />
-					<File Name="AssetWorkbenchLib_CSkinWeightDisplay.cpp" />
 					<File Name="AssetWorkbenchLib_CSocketEditorForm.cpp" />
+					<File Name="AssetWorkbenchLib_CStageBoneAssignments.cpp" />
+					<File Name="AssetWorkbenchLib_CStageCameraState.cpp" />
+					<File Name="AssetWorkbenchLib_CStageCapabilities.cpp" />
 					<File Name="AssetWorkbenchLib_CStageCaptureScope.cpp" />
 					<File Name="AssetWorkbenchLib_CStageCaptureTarget.cpp" />
+					<File Name="AssetWorkbenchLib_CStageContentInfo.cpp" />
+					<File Name="AssetWorkbenchLib_CStageDecodedImage.cpp" />
 					<File Name="AssetWorkbenchLib_CStageLightRig.cpp" />
+					<File Name="AssetWorkbenchLib_CStageLineBuilder.cpp" />
+					<File Name="AssetWorkbenchLib_CStageSceneNodeInfo.cpp" />
+					<File Name="AssetWorkbenchLib_CStageSceneObjectInfo.cpp" />
+					<File Name="AssetWorkbenchLib_CStageSceneTree.cpp" />
+					<File Name="AssetWorkbenchLib_CStageVertexColours.cpp" />
+					<File Name="AssetWorkbenchLib_CStageVisibilityMask.cpp" />
 					<File Name="AssetWorkbenchLib_CStoreConnectionTaskConsumer.cpp" />
 					<File Name="AssetWorkbenchLib_CStoreConnectionTaskData.cpp" />
 					<File Name="AssetWorkbenchLib_CStoreItemOpenLookup.cpp" />
@@ -4295,6 +4472,7 @@
 					<File Name="AssetWorkbenchLib_CWorkbenchCredentials.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchFrame.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchGeneralSettingsForm.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchGlobal.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchHandoff.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchHeadlessHost.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchHelp.cpp" />
@@ -4327,7 +4505,9 @@
 					<File Name="AssetWorkbenchLib_CWorkbenchSignIn.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchSourcesSettingsForm.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStage.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchStageBackendRegistry.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStageView.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchStartTargetResolver.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStateFolder.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStoreAssetOpen.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStoreConnection.cpp" />
@@ -4343,7 +4523,9 @@
 					<File Name="AssetWorkbenchLib_CWorkbenchWeightPaint.cpp" />
 					<File Name="AssetWorkbenchLib_IPackIndexSource.cpp" />
 					<File Name="AssetWorkbenchLib_SChainOptions.cpp" />
+					<File Name="AssetWorkbenchLib_SMeshStatistics.cpp" />
 					<File Name="AssetWorkbenchLib_SStageLight.cpp" />
+					<File Name="AssetWorkbenchLib_SSubMeshGeometry.cpp" />
 					<File Name="AssetWorkbenchLib_SWeightBrushSettings.cpp" />
 				</Dir>
 			</Files>
@@ -4431,7 +4613,7 @@
 				</Maintainers>
 			</ModuleMetaData>
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="213" Path="include" >
+				<Dir FileCount="262" Path="include" >
 					<File Name="AssetWorkbenchLib.h" />
 					<File Name="AssetWorkbenchLib_CAddBoneTool.h" />
 					<File Name="AssetWorkbenchLib_CAddChainTool.h" />
@@ -4476,7 +4658,21 @@
 					<File Name="AssetWorkbenchLib_CEffectPreview.h" />
 					<File Name="AssetWorkbenchLib_CEffectsWorkspace.h" />
 					<File Name="AssetWorkbenchLib_CIAssetLoadJob.h" />
+					<File Name="AssetWorkbenchLib_CIStageCaptureTarget.h" />
+					<File Name="AssetWorkbenchLib_CIStageDebugOverlay.h" />
+					<File Name="AssetWorkbenchLib_CIStageEffectsFeature.h" />
+					<File Name="AssetWorkbenchLib_CIStageFrameCallback.h" />
+					<File Name="AssetWorkbenchLib_CIStageImageDecoder.h" />
+					<File Name="AssetWorkbenchLib_CIStageLineSet.h" />
+					<File Name="AssetWorkbenchLib_CIStageMaterialPreview.h" />
+					<File Name="AssetWorkbenchLib_CIStageModel.h" />
+					<File Name="AssetWorkbenchLib_CIStageObject.h" />
+					<File Name="AssetWorkbenchLib_CIStagePreparedModel.h" />
+					<File Name="AssetWorkbenchLib_CIStageResourceLocations.h" />
+					<File Name="AssetWorkbenchLib_CIStageScene.h" />
 					<File Name="AssetWorkbenchLib_CIWorkbenchSessionHost.h" />
+					<File Name="AssetWorkbenchLib_CIWorkbenchStage.h" />
+					<File Name="AssetWorkbenchLib_CIWorkbenchStageBackend.h" />
 					<File Name="AssetWorkbenchLib_CImportWorkspace.h" />
 					<File Name="AssetWorkbenchLib_CJointEditTool.h" />
 					<File Name="AssetWorkbenchLib_CJointPickTool.h" />
@@ -4487,7 +4683,19 @@
 					<File Name="AssetWorkbenchLib_CMeshInspector.h" />
 					<File Name="AssetWorkbenchLib_CModelAnimator.h" />
 					<File Name="AssetWorkbenchLib_CModelView.h" />
+					<File Name="AssetWorkbenchLib_CModule.h" />
 					<File Name="AssetWorkbenchLib_CMorphWeightsForm.h" />
+					<File Name="AssetWorkbenchLib_COgreMeshInspector.h" />
+					<File Name="AssetWorkbenchLib_COgreSkinWeightDisplay.h" />
+					<File Name="AssetWorkbenchLib_COgreStageBackend.h" />
+					<File Name="AssetWorkbenchLib_COgreStageDebugOverlay.h" />
+					<File Name="AssetWorkbenchLib_COgreStageImageDecoder.h" />
+					<File Name="AssetWorkbenchLib_COgreStageLineSet.h" />
+					<File Name="AssetWorkbenchLib_COgreStageMaterialPreview.h" />
+					<File Name="AssetWorkbenchLib_COgreStageModel.h" />
+					<File Name="AssetWorkbenchLib_COgreStagePreparedModel.h" />
+					<File Name="AssetWorkbenchLib_COgreStageResourceLocations.h" />
+					<File Name="AssetWorkbenchLib_COgreWorkbenchMaterials.h" />
 					<File Name="AssetWorkbenchLib_COrbitController.h" />
 					<File Name="AssetWorkbenchLib_CPackAssetConverter.h" />
 					<File Name="AssetWorkbenchLib_CPackIndexClientCache.h" />
@@ -4549,11 +4757,21 @@
 					<File Name="AssetWorkbenchLib_CServicePackIndexSource.h" />
 					<File Name="AssetWorkbenchLib_CShowcaseView.h" />
 					<File Name="AssetWorkbenchLib_CSkeletonOverlay.h" />
-					<File Name="AssetWorkbenchLib_CSkinWeightDisplay.h" />
 					<File Name="AssetWorkbenchLib_CSocketEditorForm.h" />
+					<File Name="AssetWorkbenchLib_CStageBoneAssignments.h" />
+					<File Name="AssetWorkbenchLib_CStageCameraState.h" />
+					<File Name="AssetWorkbenchLib_CStageCapabilities.h" />
 					<File Name="AssetWorkbenchLib_CStageCaptureScope.h" />
 					<File Name="AssetWorkbenchLib_CStageCaptureTarget.h" />
+					<File Name="AssetWorkbenchLib_CStageContentInfo.h" />
+					<File Name="AssetWorkbenchLib_CStageDecodedImage.h" />
 					<File Name="AssetWorkbenchLib_CStageLightRig.h" />
+					<File Name="AssetWorkbenchLib_CStageLineBuilder.h" />
+					<File Name="AssetWorkbenchLib_CStageSceneNodeInfo.h" />
+					<File Name="AssetWorkbenchLib_CStageSceneObjectInfo.h" />
+					<File Name="AssetWorkbenchLib_CStageSceneTree.h" />
+					<File Name="AssetWorkbenchLib_CStageVertexColours.h" />
+					<File Name="AssetWorkbenchLib_CStageVisibilityMask.h" />
 					<File Name="AssetWorkbenchLib_CStoreConnectionTaskConsumer.h" />
 					<File Name="AssetWorkbenchLib_CStoreConnectionTaskData.h" />
 					<File Name="AssetWorkbenchLib_CStoreItemOpenLookup.h" />
@@ -4593,6 +4811,7 @@
 					<File Name="AssetWorkbenchLib_CWorkbenchCredentials.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchFrame.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchGeneralSettingsForm.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchGlobal.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchHandoff.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchHeadlessHost.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchHelp.h" />
@@ -4625,7 +4844,9 @@
 					<File Name="AssetWorkbenchLib_CWorkbenchSignIn.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchSourcesSettingsForm.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStage.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchStageBackendRegistry.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStageView.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchStartTargetResolver.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStateFolder.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStoreAssetOpen.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStoreConnection.h" />
@@ -4639,16 +4860,27 @@
 					<File Name="AssetWorkbenchLib_CWorkbenchTooltips.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchViewLayout.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchWeightPaint.h" />
+					<File Name="AssetWorkbenchLib_EStageBlockFormat.h" />
+					<File Name="AssetWorkbenchLib_EStageDisplayMode.h" />
+					<File Name="AssetWorkbenchLib_EStageJointSpace.h" />
+					<File Name="AssetWorkbenchLib_EStagePrimitive.h" />
+					<File Name="AssetWorkbenchLib_EStageShadowTextureFormat.h" />
+					<File Name="AssetWorkbenchLib_EStageUse.h" />
+					<File Name="AssetWorkbenchLib_EStageVisibilityKind.h" />
 					<File Name="AssetWorkbenchLib_IPackIndexSource.h" />
 					<File Name="AssetWorkbenchLib_SChainOptions.h" />
+					<File Name="AssetWorkbenchLib_SMeshStatistics.h" />
 					<File Name="AssetWorkbenchLib_SStageLight.h" />
+					<File Name="AssetWorkbenchLib_SStageLineVertex.h" />
+					<File Name="AssetWorkbenchLib_SSubMeshGeometry.h" />
 					<File Name="AssetWorkbenchLib_SWeightBrushSettings.h" />
 					<File Name="AssetWorkbenchLib_config.h" />
 					<File Name="AssetWorkbenchLib_macros.h" />
 				</Dir>
 			</Files>
 			<Files DirCount="1" Type="Source" >
-				<Dir FileCount="208" Path="src" >
+				<Dir FileCount="250" Path="src" >
+					<File Name="AssetWorkbenchLib.cpp" />
 					<File Name="AssetWorkbenchLib_CAddBoneTool.cpp" />
 					<File Name="AssetWorkbenchLib_CAddChainTool.cpp" />
 					<File Name="AssetWorkbenchLib_CAnimationPanelForm.cpp" />
@@ -4691,6 +4923,20 @@
 					<File Name="AssetWorkbenchLib_CEffectLayerForm.cpp" />
 					<File Name="AssetWorkbenchLib_CEffectPreview.cpp" />
 					<File Name="AssetWorkbenchLib_CEffectsWorkspace.cpp" />
+					<File Name="AssetWorkbenchLib_CIStageCaptureTarget.cpp" />
+					<File Name="AssetWorkbenchLib_CIStageDebugOverlay.cpp" />
+					<File Name="AssetWorkbenchLib_CIStageEffectsFeature.cpp" />
+					<File Name="AssetWorkbenchLib_CIStageFrameCallback.cpp" />
+					<File Name="AssetWorkbenchLib_CIStageImageDecoder.cpp" />
+					<File Name="AssetWorkbenchLib_CIStageLineSet.cpp" />
+					<File Name="AssetWorkbenchLib_CIStageMaterialPreview.cpp" />
+					<File Name="AssetWorkbenchLib_CIStageModel.cpp" />
+					<File Name="AssetWorkbenchLib_CIStageObject.cpp" />
+					<File Name="AssetWorkbenchLib_CIStagePreparedModel.cpp" />
+					<File Name="AssetWorkbenchLib_CIStageResourceLocations.cpp" />
+					<File Name="AssetWorkbenchLib_CIStageScene.cpp" />
+					<File Name="AssetWorkbenchLib_CIWorkbenchStage.cpp" />
+					<File Name="AssetWorkbenchLib_CIWorkbenchStageBackend.cpp" />
 					<File Name="AssetWorkbenchLib_CImportWorkspace.cpp" />
 					<File Name="AssetWorkbenchLib_CJointEditTool.cpp" />
 					<File Name="AssetWorkbenchLib_CJointPickTool.cpp" />
@@ -4701,7 +4947,19 @@
 					<File Name="AssetWorkbenchLib_CMeshInspector.cpp" />
 					<File Name="AssetWorkbenchLib_CModelAnimator.cpp" />
 					<File Name="AssetWorkbenchLib_CModelView.cpp" />
+					<File Name="AssetWorkbenchLib_CModule.cpp" />
 					<File Name="AssetWorkbenchLib_CMorphWeightsForm.cpp" />
+					<File Name="AssetWorkbenchLib_COgreMeshInspector.cpp" />
+					<File Name="AssetWorkbenchLib_COgreSkinWeightDisplay.cpp" />
+					<File Name="AssetWorkbenchLib_COgreStageBackend.cpp" />
+					<File Name="AssetWorkbenchLib_COgreStageDebugOverlay.cpp" />
+					<File Name="AssetWorkbenchLib_COgreStageImageDecoder.cpp" />
+					<File Name="AssetWorkbenchLib_COgreStageLineSet.cpp" />
+					<File Name="AssetWorkbenchLib_COgreStageMaterialPreview.cpp" />
+					<File Name="AssetWorkbenchLib_COgreStageModel.cpp" />
+					<File Name="AssetWorkbenchLib_COgreStagePreparedModel.cpp" />
+					<File Name="AssetWorkbenchLib_COgreStageResourceLocations.cpp" />
+					<File Name="AssetWorkbenchLib_COgreWorkbenchMaterials.cpp" />
 					<File Name="AssetWorkbenchLib_COrbitController.cpp" />
 					<File Name="AssetWorkbenchLib_CPackAssetConverter.cpp" />
 					<File Name="AssetWorkbenchLib_CPackIndexClientCache.cpp" />
@@ -4763,11 +5021,21 @@
 					<File Name="AssetWorkbenchLib_CServicePackIndexSource.cpp" />
 					<File Name="AssetWorkbenchLib_CShowcaseView.cpp" />
 					<File Name="AssetWorkbenchLib_CSkeletonOverlay.cpp" />
-					<File Name="AssetWorkbenchLib_CSkinWeightDisplay.cpp" />
 					<File Name="AssetWorkbenchLib_CSocketEditorForm.cpp" />
+					<File Name="AssetWorkbenchLib_CStageBoneAssignments.cpp" />
+					<File Name="AssetWorkbenchLib_CStageCameraState.cpp" />
+					<File Name="AssetWorkbenchLib_CStageCapabilities.cpp" />
 					<File Name="AssetWorkbenchLib_CStageCaptureScope.cpp" />
 					<File Name="AssetWorkbenchLib_CStageCaptureTarget.cpp" />
+					<File Name="AssetWorkbenchLib_CStageContentInfo.cpp" />
+					<File Name="AssetWorkbenchLib_CStageDecodedImage.cpp" />
 					<File Name="AssetWorkbenchLib_CStageLightRig.cpp" />
+					<File Name="AssetWorkbenchLib_CStageLineBuilder.cpp" />
+					<File Name="AssetWorkbenchLib_CStageSceneNodeInfo.cpp" />
+					<File Name="AssetWorkbenchLib_CStageSceneObjectInfo.cpp" />
+					<File Name="AssetWorkbenchLib_CStageSceneTree.cpp" />
+					<File Name="AssetWorkbenchLib_CStageVertexColours.cpp" />
+					<File Name="AssetWorkbenchLib_CStageVisibilityMask.cpp" />
 					<File Name="AssetWorkbenchLib_CStoreConnectionTaskConsumer.cpp" />
 					<File Name="AssetWorkbenchLib_CStoreConnectionTaskData.cpp" />
 					<File Name="AssetWorkbenchLib_CStoreItemOpenLookup.cpp" />
@@ -4807,6 +5075,7 @@
 					<File Name="AssetWorkbenchLib_CWorkbenchCredentials.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchFrame.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchGeneralSettingsForm.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchGlobal.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchHandoff.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchHeadlessHost.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchHelp.cpp" />
@@ -4839,7 +5108,9 @@
 					<File Name="AssetWorkbenchLib_CWorkbenchSignIn.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchSourcesSettingsForm.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStage.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchStageBackendRegistry.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStageView.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchStartTargetResolver.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStateFolder.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStoreAssetOpen.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStoreConnection.cpp" />
@@ -4855,7 +5126,9 @@
 					<File Name="AssetWorkbenchLib_CWorkbenchWeightPaint.cpp" />
 					<File Name="AssetWorkbenchLib_IPackIndexSource.cpp" />
 					<File Name="AssetWorkbenchLib_SChainOptions.cpp" />
+					<File Name="AssetWorkbenchLib_SMeshStatistics.cpp" />
 					<File Name="AssetWorkbenchLib_SStageLight.cpp" />
+					<File Name="AssetWorkbenchLib_SSubMeshGeometry.cpp" />
 					<File Name="AssetWorkbenchLib_SWeightBrushSettings.cpp" />
 				</Dir>
 			</Files>
@@ -4944,7 +5217,7 @@
 				</Maintainers>
 			</ModuleMetaData>
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="213" Path="include" >
+				<Dir FileCount="262" Path="include" >
 					<File Name="AssetWorkbenchLib.h" />
 					<File Name="AssetWorkbenchLib_CAddBoneTool.h" />
 					<File Name="AssetWorkbenchLib_CAddChainTool.h" />
@@ -4989,7 +5262,21 @@
 					<File Name="AssetWorkbenchLib_CEffectPreview.h" />
 					<File Name="AssetWorkbenchLib_CEffectsWorkspace.h" />
 					<File Name="AssetWorkbenchLib_CIAssetLoadJob.h" />
+					<File Name="AssetWorkbenchLib_CIStageCaptureTarget.h" />
+					<File Name="AssetWorkbenchLib_CIStageDebugOverlay.h" />
+					<File Name="AssetWorkbenchLib_CIStageEffectsFeature.h" />
+					<File Name="AssetWorkbenchLib_CIStageFrameCallback.h" />
+					<File Name="AssetWorkbenchLib_CIStageImageDecoder.h" />
+					<File Name="AssetWorkbenchLib_CIStageLineSet.h" />
+					<File Name="AssetWorkbenchLib_CIStageMaterialPreview.h" />
+					<File Name="AssetWorkbenchLib_CIStageModel.h" />
+					<File Name="AssetWorkbenchLib_CIStageObject.h" />
+					<File Name="AssetWorkbenchLib_CIStagePreparedModel.h" />
+					<File Name="AssetWorkbenchLib_CIStageResourceLocations.h" />
+					<File Name="AssetWorkbenchLib_CIStageScene.h" />
 					<File Name="AssetWorkbenchLib_CIWorkbenchSessionHost.h" />
+					<File Name="AssetWorkbenchLib_CIWorkbenchStage.h" />
+					<File Name="AssetWorkbenchLib_CIWorkbenchStageBackend.h" />
 					<File Name="AssetWorkbenchLib_CImportWorkspace.h" />
 					<File Name="AssetWorkbenchLib_CJointEditTool.h" />
 					<File Name="AssetWorkbenchLib_CJointPickTool.h" />
@@ -5000,7 +5287,19 @@
 					<File Name="AssetWorkbenchLib_CMeshInspector.h" />
 					<File Name="AssetWorkbenchLib_CModelAnimator.h" />
 					<File Name="AssetWorkbenchLib_CModelView.h" />
+					<File Name="AssetWorkbenchLib_CModule.h" />
 					<File Name="AssetWorkbenchLib_CMorphWeightsForm.h" />
+					<File Name="AssetWorkbenchLib_COgreMeshInspector.h" />
+					<File Name="AssetWorkbenchLib_COgreSkinWeightDisplay.h" />
+					<File Name="AssetWorkbenchLib_COgreStageBackend.h" />
+					<File Name="AssetWorkbenchLib_COgreStageDebugOverlay.h" />
+					<File Name="AssetWorkbenchLib_COgreStageImageDecoder.h" />
+					<File Name="AssetWorkbenchLib_COgreStageLineSet.h" />
+					<File Name="AssetWorkbenchLib_COgreStageMaterialPreview.h" />
+					<File Name="AssetWorkbenchLib_COgreStageModel.h" />
+					<File Name="AssetWorkbenchLib_COgreStagePreparedModel.h" />
+					<File Name="AssetWorkbenchLib_COgreStageResourceLocations.h" />
+					<File Name="AssetWorkbenchLib_COgreWorkbenchMaterials.h" />
 					<File Name="AssetWorkbenchLib_COrbitController.h" />
 					<File Name="AssetWorkbenchLib_CPackAssetConverter.h" />
 					<File Name="AssetWorkbenchLib_CPackIndexClientCache.h" />
@@ -5062,11 +5361,21 @@
 					<File Name="AssetWorkbenchLib_CServicePackIndexSource.h" />
 					<File Name="AssetWorkbenchLib_CShowcaseView.h" />
 					<File Name="AssetWorkbenchLib_CSkeletonOverlay.h" />
-					<File Name="AssetWorkbenchLib_CSkinWeightDisplay.h" />
 					<File Name="AssetWorkbenchLib_CSocketEditorForm.h" />
+					<File Name="AssetWorkbenchLib_CStageBoneAssignments.h" />
+					<File Name="AssetWorkbenchLib_CStageCameraState.h" />
+					<File Name="AssetWorkbenchLib_CStageCapabilities.h" />
 					<File Name="AssetWorkbenchLib_CStageCaptureScope.h" />
 					<File Name="AssetWorkbenchLib_CStageCaptureTarget.h" />
+					<File Name="AssetWorkbenchLib_CStageContentInfo.h" />
+					<File Name="AssetWorkbenchLib_CStageDecodedImage.h" />
 					<File Name="AssetWorkbenchLib_CStageLightRig.h" />
+					<File Name="AssetWorkbenchLib_CStageLineBuilder.h" />
+					<File Name="AssetWorkbenchLib_CStageSceneNodeInfo.h" />
+					<File Name="AssetWorkbenchLib_CStageSceneObjectInfo.h" />
+					<File Name="AssetWorkbenchLib_CStageSceneTree.h" />
+					<File Name="AssetWorkbenchLib_CStageVertexColours.h" />
+					<File Name="AssetWorkbenchLib_CStageVisibilityMask.h" />
 					<File Name="AssetWorkbenchLib_CStoreConnectionTaskConsumer.h" />
 					<File Name="AssetWorkbenchLib_CStoreConnectionTaskData.h" />
 					<File Name="AssetWorkbenchLib_CStoreItemOpenLookup.h" />
@@ -5106,6 +5415,7 @@
 					<File Name="AssetWorkbenchLib_CWorkbenchCredentials.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchFrame.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchGeneralSettingsForm.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchGlobal.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchHandoff.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchHeadlessHost.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchHelp.h" />
@@ -5138,7 +5448,9 @@
 					<File Name="AssetWorkbenchLib_CWorkbenchSignIn.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchSourcesSettingsForm.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStage.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchStageBackendRegistry.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStageView.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchStartTargetResolver.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStateFolder.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStoreAssetOpen.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStoreConnection.h" />
@@ -5152,16 +5464,27 @@
 					<File Name="AssetWorkbenchLib_CWorkbenchTooltips.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchViewLayout.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchWeightPaint.h" />
+					<File Name="AssetWorkbenchLib_EStageBlockFormat.h" />
+					<File Name="AssetWorkbenchLib_EStageDisplayMode.h" />
+					<File Name="AssetWorkbenchLib_EStageJointSpace.h" />
+					<File Name="AssetWorkbenchLib_EStagePrimitive.h" />
+					<File Name="AssetWorkbenchLib_EStageShadowTextureFormat.h" />
+					<File Name="AssetWorkbenchLib_EStageUse.h" />
+					<File Name="AssetWorkbenchLib_EStageVisibilityKind.h" />
 					<File Name="AssetWorkbenchLib_IPackIndexSource.h" />
 					<File Name="AssetWorkbenchLib_SChainOptions.h" />
+					<File Name="AssetWorkbenchLib_SMeshStatistics.h" />
 					<File Name="AssetWorkbenchLib_SStageLight.h" />
+					<File Name="AssetWorkbenchLib_SStageLineVertex.h" />
+					<File Name="AssetWorkbenchLib_SSubMeshGeometry.h" />
 					<File Name="AssetWorkbenchLib_SWeightBrushSettings.h" />
 					<File Name="AssetWorkbenchLib_config.h" />
 					<File Name="AssetWorkbenchLib_macros.h" />
 				</Dir>
 			</Files>
 			<Files DirCount="1" Type="Source" >
-				<Dir FileCount="208" Path="src" >
+				<Dir FileCount="250" Path="src" >
+					<File Name="AssetWorkbenchLib.cpp" />
 					<File Name="AssetWorkbenchLib_CAddBoneTool.cpp" />
 					<File Name="AssetWorkbenchLib_CAddChainTool.cpp" />
 					<File Name="AssetWorkbenchLib_CAnimationPanelForm.cpp" />
@@ -5204,6 +5527,20 @@
 					<File Name="AssetWorkbenchLib_CEffectLayerForm.cpp" />
 					<File Name="AssetWorkbenchLib_CEffectPreview.cpp" />
 					<File Name="AssetWorkbenchLib_CEffectsWorkspace.cpp" />
+					<File Name="AssetWorkbenchLib_CIStageCaptureTarget.cpp" />
+					<File Name="AssetWorkbenchLib_CIStageDebugOverlay.cpp" />
+					<File Name="AssetWorkbenchLib_CIStageEffectsFeature.cpp" />
+					<File Name="AssetWorkbenchLib_CIStageFrameCallback.cpp" />
+					<File Name="AssetWorkbenchLib_CIStageImageDecoder.cpp" />
+					<File Name="AssetWorkbenchLib_CIStageLineSet.cpp" />
+					<File Name="AssetWorkbenchLib_CIStageMaterialPreview.cpp" />
+					<File Name="AssetWorkbenchLib_CIStageModel.cpp" />
+					<File Name="AssetWorkbenchLib_CIStageObject.cpp" />
+					<File Name="AssetWorkbenchLib_CIStagePreparedModel.cpp" />
+					<File Name="AssetWorkbenchLib_CIStageResourceLocations.cpp" />
+					<File Name="AssetWorkbenchLib_CIStageScene.cpp" />
+					<File Name="AssetWorkbenchLib_CIWorkbenchStage.cpp" />
+					<File Name="AssetWorkbenchLib_CIWorkbenchStageBackend.cpp" />
 					<File Name="AssetWorkbenchLib_CImportWorkspace.cpp" />
 					<File Name="AssetWorkbenchLib_CJointEditTool.cpp" />
 					<File Name="AssetWorkbenchLib_CJointPickTool.cpp" />
@@ -5214,7 +5551,19 @@
 					<File Name="AssetWorkbenchLib_CMeshInspector.cpp" />
 					<File Name="AssetWorkbenchLib_CModelAnimator.cpp" />
 					<File Name="AssetWorkbenchLib_CModelView.cpp" />
+					<File Name="AssetWorkbenchLib_CModule.cpp" />
 					<File Name="AssetWorkbenchLib_CMorphWeightsForm.cpp" />
+					<File Name="AssetWorkbenchLib_COgreMeshInspector.cpp" />
+					<File Name="AssetWorkbenchLib_COgreSkinWeightDisplay.cpp" />
+					<File Name="AssetWorkbenchLib_COgreStageBackend.cpp" />
+					<File Name="AssetWorkbenchLib_COgreStageDebugOverlay.cpp" />
+					<File Name="AssetWorkbenchLib_COgreStageImageDecoder.cpp" />
+					<File Name="AssetWorkbenchLib_COgreStageLineSet.cpp" />
+					<File Name="AssetWorkbenchLib_COgreStageMaterialPreview.cpp" />
+					<File Name="AssetWorkbenchLib_COgreStageModel.cpp" />
+					<File Name="AssetWorkbenchLib_COgreStagePreparedModel.cpp" />
+					<File Name="AssetWorkbenchLib_COgreStageResourceLocations.cpp" />
+					<File Name="AssetWorkbenchLib_COgreWorkbenchMaterials.cpp" />
 					<File Name="AssetWorkbenchLib_COrbitController.cpp" />
 					<File Name="AssetWorkbenchLib_CPackAssetConverter.cpp" />
 					<File Name="AssetWorkbenchLib_CPackIndexClientCache.cpp" />
@@ -5276,11 +5625,21 @@
 					<File Name="AssetWorkbenchLib_CServicePackIndexSource.cpp" />
 					<File Name="AssetWorkbenchLib_CShowcaseView.cpp" />
 					<File Name="AssetWorkbenchLib_CSkeletonOverlay.cpp" />
-					<File Name="AssetWorkbenchLib_CSkinWeightDisplay.cpp" />
 					<File Name="AssetWorkbenchLib_CSocketEditorForm.cpp" />
+					<File Name="AssetWorkbenchLib_CStageBoneAssignments.cpp" />
+					<File Name="AssetWorkbenchLib_CStageCameraState.cpp" />
+					<File Name="AssetWorkbenchLib_CStageCapabilities.cpp" />
 					<File Name="AssetWorkbenchLib_CStageCaptureScope.cpp" />
 					<File Name="AssetWorkbenchLib_CStageCaptureTarget.cpp" />
+					<File Name="AssetWorkbenchLib_CStageContentInfo.cpp" />
+					<File Name="AssetWorkbenchLib_CStageDecodedImage.cpp" />
 					<File Name="AssetWorkbenchLib_CStageLightRig.cpp" />
+					<File Name="AssetWorkbenchLib_CStageLineBuilder.cpp" />
+					<File Name="AssetWorkbenchLib_CStageSceneNodeInfo.cpp" />
+					<File Name="AssetWorkbenchLib_CStageSceneObjectInfo.cpp" />
+					<File Name="AssetWorkbenchLib_CStageSceneTree.cpp" />
+					<File Name="AssetWorkbenchLib_CStageVertexColours.cpp" />
+					<File Name="AssetWorkbenchLib_CStageVisibilityMask.cpp" />
 					<File Name="AssetWorkbenchLib_CStoreConnectionTaskConsumer.cpp" />
 					<File Name="AssetWorkbenchLib_CStoreConnectionTaskData.cpp" />
 					<File Name="AssetWorkbenchLib_CStoreItemOpenLookup.cpp" />
@@ -5320,6 +5679,7 @@
 					<File Name="AssetWorkbenchLib_CWorkbenchCredentials.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchFrame.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchGeneralSettingsForm.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchGlobal.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchHandoff.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchHeadlessHost.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchHelp.cpp" />
@@ -5352,7 +5712,9 @@
 					<File Name="AssetWorkbenchLib_CWorkbenchSignIn.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchSourcesSettingsForm.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStage.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchStageBackendRegistry.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStageView.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchStartTargetResolver.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStateFolder.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStoreAssetOpen.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStoreConnection.cpp" />
@@ -5368,7 +5730,9 @@
 					<File Name="AssetWorkbenchLib_CWorkbenchWeightPaint.cpp" />
 					<File Name="AssetWorkbenchLib_IPackIndexSource.cpp" />
 					<File Name="AssetWorkbenchLib_SChainOptions.cpp" />
+					<File Name="AssetWorkbenchLib_SMeshStatistics.cpp" />
 					<File Name="AssetWorkbenchLib_SStageLight.cpp" />
+					<File Name="AssetWorkbenchLib_SSubMeshGeometry.cpp" />
 					<File Name="AssetWorkbenchLib_SWeightBrushSettings.cpp" />
 				</Dir>
 			</Files>
@@ -5638,7 +6002,7 @@
 		</Module>
 		<Module BuildOrder="478" Name="AssetWorkbenchLib_TestApp" Platform="linux32" Tags="test" Type="Executable" >
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="46" Path="include" >
+				<Dir FileCount="49" Path="include" >
 					<File Name="TestAssetWorkbenchAgentAccess.h" />
 					<File Name="TestAssetWorkbenchAnimation.h" />
 					<File Name="TestAssetWorkbenchAssets.h" />
@@ -5673,6 +6037,9 @@
 					<File Name="TestAssetWorkbenchShell.h" />
 					<File Name="TestAssetWorkbenchSignIn.h" />
 					<File Name="TestAssetWorkbenchSources.h" />
+					<File Name="TestAssetWorkbenchStageBackend.h" />
+					<File Name="TestAssetWorkbenchStageInterface.h" />
+					<File Name="TestAssetWorkbenchStageSeam.h" />
 					<File Name="TestAssetWorkbenchSupport.h" />
 					<File Name="TestAssetWorkbenchTerrain.h" />
 					<File Name="TestAssetWorkbenchViews.h" />
@@ -5695,7 +6062,7 @@
 					<File Name="TestFakeLoginSite.cpp" />
 					<File Name="TestFakeSignInBrowser.cpp" />
 				</Dir>
-				<Dir FileCount="41" Path="src" >
+				<Dir FileCount="44" Path="src" >
 					<File Name="AssetWorkbenchLib_TestApp.cpp" />
 					<File Name="TestAssetWorkbenchAgentAccess.cpp" />
 					<File Name="TestAssetWorkbenchAnimation.cpp" />
@@ -5731,6 +6098,9 @@
 					<File Name="TestAssetWorkbenchShell.cpp" />
 					<File Name="TestAssetWorkbenchSignIn.cpp" />
 					<File Name="TestAssetWorkbenchSources.cpp" />
+					<File Name="TestAssetWorkbenchStageBackend.cpp" />
+					<File Name="TestAssetWorkbenchStageInterface.cpp" />
+					<File Name="TestAssetWorkbenchStageSeam.cpp" />
 					<File Name="TestAssetWorkbenchSupport.cpp" />
 					<File Name="TestAssetWorkbenchTerrain.cpp" />
 					<File Name="TestAssetWorkbenchViews.cpp" />
@@ -5835,7 +6205,7 @@
 		</Module>
 		<Module BuildOrder="478" Name="AssetWorkbenchLib_TestApp" Platform="linux64" Tags="test" Type="Executable" >
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="46" Path="include" >
+				<Dir FileCount="49" Path="include" >
 					<File Name="TestAssetWorkbenchAgentAccess.h" />
 					<File Name="TestAssetWorkbenchAnimation.h" />
 					<File Name="TestAssetWorkbenchAssets.h" />
@@ -5870,6 +6240,9 @@
 					<File Name="TestAssetWorkbenchShell.h" />
 					<File Name="TestAssetWorkbenchSignIn.h" />
 					<File Name="TestAssetWorkbenchSources.h" />
+					<File Name="TestAssetWorkbenchStageBackend.h" />
+					<File Name="TestAssetWorkbenchStageInterface.h" />
+					<File Name="TestAssetWorkbenchStageSeam.h" />
 					<File Name="TestAssetWorkbenchSupport.h" />
 					<File Name="TestAssetWorkbenchTerrain.h" />
 					<File Name="TestAssetWorkbenchViews.h" />
@@ -5892,7 +6265,7 @@
 					<File Name="TestFakeLoginSite.cpp" />
 					<File Name="TestFakeSignInBrowser.cpp" />
 				</Dir>
-				<Dir FileCount="41" Path="src" >
+				<Dir FileCount="44" Path="src" >
 					<File Name="AssetWorkbenchLib_TestApp.cpp" />
 					<File Name="TestAssetWorkbenchAgentAccess.cpp" />
 					<File Name="TestAssetWorkbenchAnimation.cpp" />
@@ -5928,6 +6301,9 @@
 					<File Name="TestAssetWorkbenchShell.cpp" />
 					<File Name="TestAssetWorkbenchSignIn.cpp" />
 					<File Name="TestAssetWorkbenchSources.cpp" />
+					<File Name="TestAssetWorkbenchStageBackend.cpp" />
+					<File Name="TestAssetWorkbenchStageInterface.cpp" />
+					<File Name="TestAssetWorkbenchStageSeam.cpp" />
 					<File Name="TestAssetWorkbenchSupport.cpp" />
 					<File Name="TestAssetWorkbenchTerrain.cpp" />
 					<File Name="TestAssetWorkbenchViews.cpp" />
@@ -6142,7 +6518,7 @@
 		</Module>
 		<Module BuildOrder="481" Name="AssetWorkbenchLib_TestApp" Platform="win32" Tags="test" Type="Executable" >
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="46" Path="include" >
+				<Dir FileCount="49" Path="include" >
 					<File Name="TestAssetWorkbenchAgentAccess.h" />
 					<File Name="TestAssetWorkbenchAnimation.h" />
 					<File Name="TestAssetWorkbenchAssets.h" />
@@ -6177,6 +6553,9 @@
 					<File Name="TestAssetWorkbenchShell.h" />
 					<File Name="TestAssetWorkbenchSignIn.h" />
 					<File Name="TestAssetWorkbenchSources.h" />
+					<File Name="TestAssetWorkbenchStageBackend.h" />
+					<File Name="TestAssetWorkbenchStageInterface.h" />
+					<File Name="TestAssetWorkbenchStageSeam.h" />
 					<File Name="TestAssetWorkbenchSupport.h" />
 					<File Name="TestAssetWorkbenchTerrain.h" />
 					<File Name="TestAssetWorkbenchViews.h" />
@@ -6199,7 +6578,7 @@
 					<File Name="TestFakeLoginSite.cpp" />
 					<File Name="TestFakeSignInBrowser.cpp" />
 				</Dir>
-				<Dir FileCount="41" Path="src" >
+				<Dir FileCount="44" Path="src" >
 					<File Name="AssetWorkbenchLib_TestApp.cpp" />
 					<File Name="TestAssetWorkbenchAgentAccess.cpp" />
 					<File Name="TestAssetWorkbenchAnimation.cpp" />
@@ -6235,6 +6614,9 @@
 					<File Name="TestAssetWorkbenchShell.cpp" />
 					<File Name="TestAssetWorkbenchSignIn.cpp" />
 					<File Name="TestAssetWorkbenchSources.cpp" />
+					<File Name="TestAssetWorkbenchStageBackend.cpp" />
+					<File Name="TestAssetWorkbenchStageInterface.cpp" />
+					<File Name="TestAssetWorkbenchStageSeam.cpp" />
 					<File Name="TestAssetWorkbenchSupport.cpp" />
 					<File Name="TestAssetWorkbenchTerrain.cpp" />
 					<File Name="TestAssetWorkbenchViews.cpp" />
@@ -6340,7 +6722,7 @@
 		</Module>
 		<Module BuildOrder="481" Name="AssetWorkbenchLib_TestApp" Platform="win64" Tags="test" Type="Executable" >
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="46" Path="include" >
+				<Dir FileCount="49" Path="include" >
 					<File Name="TestAssetWorkbenchAgentAccess.h" />
 					<File Name="TestAssetWorkbenchAnimation.h" />
 					<File Name="TestAssetWorkbenchAssets.h" />
@@ -6375,6 +6757,9 @@
 					<File Name="TestAssetWorkbenchShell.h" />
 					<File Name="TestAssetWorkbenchSignIn.h" />
 					<File Name="TestAssetWorkbenchSources.h" />
+					<File Name="TestAssetWorkbenchStageBackend.h" />
+					<File Name="TestAssetWorkbenchStageInterface.h" />
+					<File Name="TestAssetWorkbenchStageSeam.h" />
 					<File Name="TestAssetWorkbenchSupport.h" />
 					<File Name="TestAssetWorkbenchTerrain.h" />
 					<File Name="TestAssetWorkbenchViews.h" />
@@ -6397,7 +6782,7 @@
 					<File Name="TestFakeLoginSite.cpp" />
 					<File Name="TestFakeSignInBrowser.cpp" />
 				</Dir>
-				<Dir FileCount="41" Path="src" >
+				<Dir FileCount="44" Path="src" >
 					<File Name="AssetWorkbenchLib_TestApp.cpp" />
 					<File Name="TestAssetWorkbenchAgentAccess.cpp" />
 					<File Name="TestAssetWorkbenchAnimation.cpp" />
@@ -6433,6 +6818,9 @@
 					<File Name="TestAssetWorkbenchShell.cpp" />
 					<File Name="TestAssetWorkbenchSignIn.cpp" />
 					<File Name="TestAssetWorkbenchSources.cpp" />
+					<File Name="TestAssetWorkbenchStageBackend.cpp" />
+					<File Name="TestAssetWorkbenchStageInterface.cpp" />
+					<File Name="TestAssetWorkbenchStageSeam.cpp" />
 					<File Name="TestAssetWorkbenchSupport.cpp" />
 					<File Name="TestAssetWorkbenchTerrain.cpp" />
 					<File Name="TestAssetWorkbenchViews.cpp" />
@@ -40248,26 +40636,38 @@
 	</ModuleInfoEntry>
 	<ModuleInfoEntry DefFileLastModified="2026-12-19T07:13:03.000Z" PlatformKeysAreExact="true" ProjRelRootDir="tests/OgreNext_TestApp" >
 		<Module Platform="all" >
-			<Includes Count="6" Source="Dependency" >
+			<Includes Count="7" Source="Dependency" >
 				<Include Path="../../common/include" />
 				<Include Path="../../common/test/include" />
 				<Include Path="../../platform/gucefCORE/include" />
 				<Include Path="../../platform/gucefCORE/include/c_api" />
+				<Include Path="../../platform/gucefINPUT/include" />
 				<Include Path="../../platform/gucefMT/include" />
 				<Include Path="../../platform/gucefVFS/include" />
 			</Includes>
 		</Module>
 		<Module BuildOrder="195" Name="OgreNext_TestApp" Platform="linux32" Tags="test" Type="Executable" >
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="16" Path="include" >
+				<Dir FileCount="28" Path="include" >
 					<File Name="OgreNextTest_CEnvironment.h" />
 					<File Name="OgreNextTest_CGpuProgram.h" />
 					<File Name="OgreNextTest_CGpuProgramManager.h" />
+					<File Name="OgreNextTest_CGuiMaterial.h" />
+					<File Name="OgreNextTest_CGuiPass.h" />
+					<File Name="OgreNextTest_CGuiPassDef.h" />
+					<File Name="OgreNextTest_CGuiPassProvider.h" />
+					<File Name="OgreNextTest_CGuiPassRig.h" />
 					<File Name="OgreNextTest_CLogListener.h" />
 					<File Name="OgreNextTest_CThreadListener.h" />
 					<File Name="OgreNextTest_CVfsArchive.h" />
 					<File Name="OgreNextTest_CVfsArchiveFactory.h" />
+					<File Name="OgreNextTest_CWindowFixture.h" />
+					<File Name="OgreNextTest_CX11StandInWindow.h" />
+					<File Name="OgreNextTest_CXTestInjector.h" />
+					<File Name="OgreNextTest_CXWinMsgInputProbe.h" />
 					<File Name="OgreNextTest_ChildProcess.h" />
+					<File Name="OgreNextTest_DriverProbe.h" />
+					<File Name="TestOgreNextGuiPass.h" />
 					<File Name="TestOgreNextHlms.h" />
 					<File Name="TestOgreNextMedia.h" />
 					<File Name="TestOgreNextMesh.h" />
@@ -40276,19 +40676,31 @@
 					<File Name="TestOgreNextShutdown.h" />
 					<File Name="TestOgreNextStartup.h" />
 					<File Name="TestOgreNextVulkan.h" />
+					<File Name="TestOgreNextWindows.h" />
 				</Dir>
 			</Files>
 			<Files DirCount="1" Type="Source" >
-				<Dir FileCount="17" Path="src" >
+				<Dir FileCount="29" Path="src" >
 					<File Name="OgreNextTest_CEnvironment.cpp" />
 					<File Name="OgreNextTest_CGpuProgram.cpp" />
 					<File Name="OgreNextTest_CGpuProgramManager.cpp" />
+					<File Name="OgreNextTest_CGuiMaterial.cpp" />
+					<File Name="OgreNextTest_CGuiPass.cpp" />
+					<File Name="OgreNextTest_CGuiPassDef.cpp" />
+					<File Name="OgreNextTest_CGuiPassProvider.cpp" />
+					<File Name="OgreNextTest_CGuiPassRig.cpp" />
 					<File Name="OgreNextTest_CLogListener.cpp" />
 					<File Name="OgreNextTest_CThreadListener.cpp" />
 					<File Name="OgreNextTest_CVfsArchive.cpp" />
 					<File Name="OgreNextTest_CVfsArchiveFactory.cpp" />
+					<File Name="OgreNextTest_CWindowFixture.cpp" />
+					<File Name="OgreNextTest_CX11StandInWindow.cpp" />
+					<File Name="OgreNextTest_CXTestInjector.cpp" />
+					<File Name="OgreNextTest_CXWinMsgInputProbe.cpp" />
 					<File Name="OgreNextTest_ChildProcess.cpp" />
+					<File Name="OgreNextTest_DriverProbe.cpp" />
 					<File Name="OgreNext_TestApp.cpp" />
+					<File Name="TestOgreNextGuiPass.cpp" />
 					<File Name="TestOgreNextHlms.cpp" />
 					<File Name="TestOgreNextMedia.cpp" />
 					<File Name="TestOgreNextMesh.cpp" />
@@ -40297,6 +40709,7 @@
 					<File Name="TestOgreNextShutdown.cpp" />
 					<File Name="TestOgreNextStartup.cpp" />
 					<File Name="TestOgreNextVulkan.cpp" />
+					<File Name="TestOgreNextWindows.cpp" />
 				</Dir>
 			</Files>
 			<Includes Count="42" Source="Dependency" >
@@ -40346,7 +40759,7 @@
 			<Includes Count="1" Source="Self" >
 				<Include Path="include" />
 			</Includes>
-			<Dependencies Count="10" >
+			<Dependencies Count="11" >
 				<Dependency Name="OgreNextHlmsPbs" />
 				<Dependency Name="OgreNextHlmsUnlit" />
 				<Dependency Name="OgreNextMain" />
@@ -40355,6 +40768,7 @@
 				<Dependency Name="OgreNextPlanarReflections" />
 				<Dependency Name="OgreNextRenderSystem_NULL" />
 				<Dependency Name="gucefCORE" />
+				<Dependency Name="gucefINPUT" />
 				<Dependency Name="gucefMT" />
 				<Dependency Name="gucefVFS" />
 			</Dependencies>
@@ -40362,9 +40776,11 @@
 				<LogicalDependency Name="OgreNext.CommonInclude" />
 				<LogicalDependency Name="gucefTestHeaders" />
 			</LogicalDependencies>
-			<RuntimeDependencies Count="2" >
+			<RuntimeDependencies Count="4" >
 				<RuntimeDependency Name="OgreNextMeshTool" />
+				<RuntimeDependency Name="OgreNextRenderSystem_GL3Plus" />
 				<RuntimeDependency Name="OgreNextRenderSystem_Vulkan" />
+				<RuntimeDependency Name="inputdriverXWINMSG" />
 			</RuntimeDependencies>
 			<Preprocessor>
 				<Define String="GUCEF_OGRENEXT_TESTAPP_BUILD_MODULE" />
@@ -40379,6 +40795,7 @@
 				<Dependency Name="OgreNextOverlay" />
 				<Dependency Name="OgreNextPlanarReflections" />
 				<Dependency Name="OgreNextRenderSystem_NULL" />
+				<Dependency Name="X11" />
 				<Dependency Name="gucefCORE" />
 				<Dependency Name="gucefMT" />
 				<Dependency Name="gucefVFS" />
@@ -40387,15 +40804,26 @@
 		</Module>
 		<Module BuildOrder="195" Name="OgreNext_TestApp" Platform="linux64" Tags="test" Type="Executable" >
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="16" Path="include" >
+				<Dir FileCount="28" Path="include" >
 					<File Name="OgreNextTest_CEnvironment.h" />
 					<File Name="OgreNextTest_CGpuProgram.h" />
 					<File Name="OgreNextTest_CGpuProgramManager.h" />
+					<File Name="OgreNextTest_CGuiMaterial.h" />
+					<File Name="OgreNextTest_CGuiPass.h" />
+					<File Name="OgreNextTest_CGuiPassDef.h" />
+					<File Name="OgreNextTest_CGuiPassProvider.h" />
+					<File Name="OgreNextTest_CGuiPassRig.h" />
 					<File Name="OgreNextTest_CLogListener.h" />
 					<File Name="OgreNextTest_CThreadListener.h" />
 					<File Name="OgreNextTest_CVfsArchive.h" />
 					<File Name="OgreNextTest_CVfsArchiveFactory.h" />
+					<File Name="OgreNextTest_CWindowFixture.h" />
+					<File Name="OgreNextTest_CX11StandInWindow.h" />
+					<File Name="OgreNextTest_CXTestInjector.h" />
+					<File Name="OgreNextTest_CXWinMsgInputProbe.h" />
 					<File Name="OgreNextTest_ChildProcess.h" />
+					<File Name="OgreNextTest_DriverProbe.h" />
+					<File Name="TestOgreNextGuiPass.h" />
 					<File Name="TestOgreNextHlms.h" />
 					<File Name="TestOgreNextMedia.h" />
 					<File Name="TestOgreNextMesh.h" />
@@ -40404,19 +40832,31 @@
 					<File Name="TestOgreNextShutdown.h" />
 					<File Name="TestOgreNextStartup.h" />
 					<File Name="TestOgreNextVulkan.h" />
+					<File Name="TestOgreNextWindows.h" />
 				</Dir>
 			</Files>
 			<Files DirCount="1" Type="Source" >
-				<Dir FileCount="17" Path="src" >
+				<Dir FileCount="29" Path="src" >
 					<File Name="OgreNextTest_CEnvironment.cpp" />
 					<File Name="OgreNextTest_CGpuProgram.cpp" />
 					<File Name="OgreNextTest_CGpuProgramManager.cpp" />
+					<File Name="OgreNextTest_CGuiMaterial.cpp" />
+					<File Name="OgreNextTest_CGuiPass.cpp" />
+					<File Name="OgreNextTest_CGuiPassDef.cpp" />
+					<File Name="OgreNextTest_CGuiPassProvider.cpp" />
+					<File Name="OgreNextTest_CGuiPassRig.cpp" />
 					<File Name="OgreNextTest_CLogListener.cpp" />
 					<File Name="OgreNextTest_CThreadListener.cpp" />
 					<File Name="OgreNextTest_CVfsArchive.cpp" />
 					<File Name="OgreNextTest_CVfsArchiveFactory.cpp" />
+					<File Name="OgreNextTest_CWindowFixture.cpp" />
+					<File Name="OgreNextTest_CX11StandInWindow.cpp" />
+					<File Name="OgreNextTest_CXTestInjector.cpp" />
+					<File Name="OgreNextTest_CXWinMsgInputProbe.cpp" />
 					<File Name="OgreNextTest_ChildProcess.cpp" />
+					<File Name="OgreNextTest_DriverProbe.cpp" />
 					<File Name="OgreNext_TestApp.cpp" />
+					<File Name="TestOgreNextGuiPass.cpp" />
 					<File Name="TestOgreNextHlms.cpp" />
 					<File Name="TestOgreNextMedia.cpp" />
 					<File Name="TestOgreNextMesh.cpp" />
@@ -40425,6 +40865,7 @@
 					<File Name="TestOgreNextShutdown.cpp" />
 					<File Name="TestOgreNextStartup.cpp" />
 					<File Name="TestOgreNextVulkan.cpp" />
+					<File Name="TestOgreNextWindows.cpp" />
 				</Dir>
 			</Files>
 			<Includes Count="42" Source="Dependency" >
@@ -40474,7 +40915,7 @@
 			<Includes Count="1" Source="Self" >
 				<Include Path="include" />
 			</Includes>
-			<Dependencies Count="10" >
+			<Dependencies Count="11" >
 				<Dependency Name="OgreNextHlmsPbs" />
 				<Dependency Name="OgreNextHlmsUnlit" />
 				<Dependency Name="OgreNextMain" />
@@ -40483,6 +40924,7 @@
 				<Dependency Name="OgreNextPlanarReflections" />
 				<Dependency Name="OgreNextRenderSystem_NULL" />
 				<Dependency Name="gucefCORE" />
+				<Dependency Name="gucefINPUT" />
 				<Dependency Name="gucefMT" />
 				<Dependency Name="gucefVFS" />
 			</Dependencies>
@@ -40490,9 +40932,11 @@
 				<LogicalDependency Name="OgreNext.CommonInclude" />
 				<LogicalDependency Name="gucefTestHeaders" />
 			</LogicalDependencies>
-			<RuntimeDependencies Count="2" >
+			<RuntimeDependencies Count="4" >
 				<RuntimeDependency Name="OgreNextMeshTool" />
+				<RuntimeDependency Name="OgreNextRenderSystem_GL3Plus" />
 				<RuntimeDependency Name="OgreNextRenderSystem_Vulkan" />
+				<RuntimeDependency Name="inputdriverXWINMSG" />
 			</RuntimeDependencies>
 			<Preprocessor>
 				<Define String="GUCEF_OGRENEXT_TESTAPP_BUILD_MODULE" />
@@ -40507,6 +40951,7 @@
 				<Dependency Name="OgreNextOverlay" />
 				<Dependency Name="OgreNextPlanarReflections" />
 				<Dependency Name="OgreNextRenderSystem_NULL" />
+				<Dependency Name="X11" />
 				<Dependency Name="gucefCORE" />
 				<Dependency Name="gucefMT" />
 				<Dependency Name="gucefVFS" />
@@ -40515,15 +40960,26 @@
 		</Module>
 		<Module BuildOrder="203" Name="OgreNext_TestApp" Platform="win32" Tags="test" Type="Executable" >
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="16" Path="include" >
+				<Dir FileCount="28" Path="include" >
 					<File Name="OgreNextTest_CEnvironment.h" />
 					<File Name="OgreNextTest_CGpuProgram.h" />
 					<File Name="OgreNextTest_CGpuProgramManager.h" />
+					<File Name="OgreNextTest_CGuiMaterial.h" />
+					<File Name="OgreNextTest_CGuiPass.h" />
+					<File Name="OgreNextTest_CGuiPassDef.h" />
+					<File Name="OgreNextTest_CGuiPassProvider.h" />
+					<File Name="OgreNextTest_CGuiPassRig.h" />
 					<File Name="OgreNextTest_CLogListener.h" />
 					<File Name="OgreNextTest_CThreadListener.h" />
 					<File Name="OgreNextTest_CVfsArchive.h" />
 					<File Name="OgreNextTest_CVfsArchiveFactory.h" />
+					<File Name="OgreNextTest_CWindowFixture.h" />
+					<File Name="OgreNextTest_CX11StandInWindow.h" />
+					<File Name="OgreNextTest_CXTestInjector.h" />
+					<File Name="OgreNextTest_CXWinMsgInputProbe.h" />
 					<File Name="OgreNextTest_ChildProcess.h" />
+					<File Name="OgreNextTest_DriverProbe.h" />
+					<File Name="TestOgreNextGuiPass.h" />
 					<File Name="TestOgreNextHlms.h" />
 					<File Name="TestOgreNextMedia.h" />
 					<File Name="TestOgreNextMesh.h" />
@@ -40532,19 +40988,31 @@
 					<File Name="TestOgreNextShutdown.h" />
 					<File Name="TestOgreNextStartup.h" />
 					<File Name="TestOgreNextVulkan.h" />
+					<File Name="TestOgreNextWindows.h" />
 				</Dir>
 			</Files>
 			<Files DirCount="1" Type="Source" >
-				<Dir FileCount="17" Path="src" >
+				<Dir FileCount="29" Path="src" >
 					<File Name="OgreNextTest_CEnvironment.cpp" />
 					<File Name="OgreNextTest_CGpuProgram.cpp" />
 					<File Name="OgreNextTest_CGpuProgramManager.cpp" />
+					<File Name="OgreNextTest_CGuiMaterial.cpp" />
+					<File Name="OgreNextTest_CGuiPass.cpp" />
+					<File Name="OgreNextTest_CGuiPassDef.cpp" />
+					<File Name="OgreNextTest_CGuiPassProvider.cpp" />
+					<File Name="OgreNextTest_CGuiPassRig.cpp" />
 					<File Name="OgreNextTest_CLogListener.cpp" />
 					<File Name="OgreNextTest_CThreadListener.cpp" />
 					<File Name="OgreNextTest_CVfsArchive.cpp" />
 					<File Name="OgreNextTest_CVfsArchiveFactory.cpp" />
+					<File Name="OgreNextTest_CWindowFixture.cpp" />
+					<File Name="OgreNextTest_CX11StandInWindow.cpp" />
+					<File Name="OgreNextTest_CXTestInjector.cpp" />
+					<File Name="OgreNextTest_CXWinMsgInputProbe.cpp" />
 					<File Name="OgreNextTest_ChildProcess.cpp" />
+					<File Name="OgreNextTest_DriverProbe.cpp" />
 					<File Name="OgreNext_TestApp.cpp" />
+					<File Name="TestOgreNextGuiPass.cpp" />
 					<File Name="TestOgreNextHlms.cpp" />
 					<File Name="TestOgreNextMedia.cpp" />
 					<File Name="TestOgreNextMesh.cpp" />
@@ -40553,6 +41021,7 @@
 					<File Name="TestOgreNextShutdown.cpp" />
 					<File Name="TestOgreNextStartup.cpp" />
 					<File Name="TestOgreNextVulkan.cpp" />
+					<File Name="TestOgreNextWindows.cpp" />
 				</Dir>
 			</Files>
 			<Includes Count="43" Source="Dependency" >
@@ -40619,8 +41088,9 @@
 				<LogicalDependency Name="OgreNext.CommonInclude" />
 				<LogicalDependency Name="gucefTestHeaders" />
 			</LogicalDependencies>
-			<RuntimeDependencies Count="2" >
+			<RuntimeDependencies Count="3" >
 				<RuntimeDependency Name="OgreNextMeshTool" />
+				<RuntimeDependency Name="OgreNextRenderSystem_GL3Plus" />
 				<RuntimeDependency Name="OgreNextRenderSystem_Vulkan" />
 			</RuntimeDependencies>
 			<Preprocessor>
@@ -40644,15 +41114,26 @@
 		</Module>
 		<Module BuildOrder="203" Name="OgreNext_TestApp" Platform="win64" Tags="test" Type="Executable" >
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="16" Path="include" >
+				<Dir FileCount="28" Path="include" >
 					<File Name="OgreNextTest_CEnvironment.h" />
 					<File Name="OgreNextTest_CGpuProgram.h" />
 					<File Name="OgreNextTest_CGpuProgramManager.h" />
+					<File Name="OgreNextTest_CGuiMaterial.h" />
+					<File Name="OgreNextTest_CGuiPass.h" />
+					<File Name="OgreNextTest_CGuiPassDef.h" />
+					<File Name="OgreNextTest_CGuiPassProvider.h" />
+					<File Name="OgreNextTest_CGuiPassRig.h" />
 					<File Name="OgreNextTest_CLogListener.h" />
 					<File Name="OgreNextTest_CThreadListener.h" />
 					<File Name="OgreNextTest_CVfsArchive.h" />
 					<File Name="OgreNextTest_CVfsArchiveFactory.h" />
+					<File Name="OgreNextTest_CWindowFixture.h" />
+					<File Name="OgreNextTest_CX11StandInWindow.h" />
+					<File Name="OgreNextTest_CXTestInjector.h" />
+					<File Name="OgreNextTest_CXWinMsgInputProbe.h" />
 					<File Name="OgreNextTest_ChildProcess.h" />
+					<File Name="OgreNextTest_DriverProbe.h" />
+					<File Name="TestOgreNextGuiPass.h" />
 					<File Name="TestOgreNextHlms.h" />
 					<File Name="TestOgreNextMedia.h" />
 					<File Name="TestOgreNextMesh.h" />
@@ -40661,19 +41142,31 @@
 					<File Name="TestOgreNextShutdown.h" />
 					<File Name="TestOgreNextStartup.h" />
 					<File Name="TestOgreNextVulkan.h" />
+					<File Name="TestOgreNextWindows.h" />
 				</Dir>
 			</Files>
 			<Files DirCount="1" Type="Source" >
-				<Dir FileCount="17" Path="src" >
+				<Dir FileCount="29" Path="src" >
 					<File Name="OgreNextTest_CEnvironment.cpp" />
 					<File Name="OgreNextTest_CGpuProgram.cpp" />
 					<File Name="OgreNextTest_CGpuProgramManager.cpp" />
+					<File Name="OgreNextTest_CGuiMaterial.cpp" />
+					<File Name="OgreNextTest_CGuiPass.cpp" />
+					<File Name="OgreNextTest_CGuiPassDef.cpp" />
+					<File Name="OgreNextTest_CGuiPassProvider.cpp" />
+					<File Name="OgreNextTest_CGuiPassRig.cpp" />
 					<File Name="OgreNextTest_CLogListener.cpp" />
 					<File Name="OgreNextTest_CThreadListener.cpp" />
 					<File Name="OgreNextTest_CVfsArchive.cpp" />
 					<File Name="OgreNextTest_CVfsArchiveFactory.cpp" />
+					<File Name="OgreNextTest_CWindowFixture.cpp" />
+					<File Name="OgreNextTest_CX11StandInWindow.cpp" />
+					<File Name="OgreNextTest_CXTestInjector.cpp" />
+					<File Name="OgreNextTest_CXWinMsgInputProbe.cpp" />
 					<File Name="OgreNextTest_ChildProcess.cpp" />
+					<File Name="OgreNextTest_DriverProbe.cpp" />
 					<File Name="OgreNext_TestApp.cpp" />
+					<File Name="TestOgreNextGuiPass.cpp" />
 					<File Name="TestOgreNextHlms.cpp" />
 					<File Name="TestOgreNextMedia.cpp" />
 					<File Name="TestOgreNextMesh.cpp" />
@@ -40682,6 +41175,7 @@
 					<File Name="TestOgreNextShutdown.cpp" />
 					<File Name="TestOgreNextStartup.cpp" />
 					<File Name="TestOgreNextVulkan.cpp" />
+					<File Name="TestOgreNextWindows.cpp" />
 				</Dir>
 			</Files>
 			<Includes Count="43" Source="Dependency" >
@@ -40748,8 +41242,9 @@
 				<LogicalDependency Name="OgreNext.CommonInclude" />
 				<LogicalDependency Name="gucefTestHeaders" />
 			</LogicalDependencies>
-			<RuntimeDependencies Count="2" >
+			<RuntimeDependencies Count="3" >
 				<RuntimeDependency Name="OgreNextMeshTool" />
+				<RuntimeDependency Name="OgreNextRenderSystem_GL3Plus" />
 				<RuntimeDependency Name="OgreNextRenderSystem_Vulkan" />
 			</RuntimeDependencies>
 			<Preprocessor>
@@ -137153,8 +137648,8 @@
 	<ModuleInfoEntry DefFileLastModified="2026-12-18T18:52:55.000Z" PlatformKeysAreExact="true" ProjRelRootDir="plugins/SHARED/pluginglueOGRECOMMON" >
 		<Module BuildOrder="63" Name="pluginglueOGRECOMMON" Platform="all" Type="HeaderIncludeLocation" >
 			<ModuleMetaData>
-				<DescriptionHeadline>Header only adapters between GUCEF and the Ogre 1.x API</DescriptionHeadline>
-				<DescriptionDetails>Ogre data streams over CIOAccess and over resources of the VFS, a CIOAccess over an Ogre data stream, the mapping of the Ogre log levels to the GUCEF logs, and the Ogre archives over a directory of the VFS, over an archive file of the VFS and over named in-memory resources. The classes are compiled into each module that uses them, so a plugin set for another Ogre line can use the same sources.</DescriptionDetails>
+				<DescriptionHeadline>Header only adapters between GUCEF and the Ogre 1.x and Ogre-Next APIs</DescriptionHeadline>
+				<DescriptionDetails>Ogre data streams over CIOAccess and over resources of the VFS, a CIOAccess over an Ogre data stream, the mapping of the Ogre log levels to the GUCEF logs, and the Ogre archives over a directory of the VFS, over an archive file of the VFS and over named in-memory resources. The classes are compiled into each module that uses them, so the plugin sets of Ogre 1.x and Ogre-Next use the same sources. The module names no Ogre line itself: the modules that use it depend on the Ogre module of their line, and the namespaces of the classes carry the line.</DescriptionDetails>
 				<License>Apache 2.0</License>
 				<SemVer>0.1.0.0</SemVer>
 				<Authors>
@@ -137179,14 +137674,9 @@
 					<File Name="pluginglueOGRECOMMON_macros.h" />
 				</Dir>
 			</Files>
-			<Includes Count="11" Source="Dependency" >
+			<Includes Count="6" Source="Dependency" >
 				<Include Path="" />
 				<Include Path="../../../common/include" />
-				<Include Path="../../../dependencies/Ogre/OgreMain/include" />
-				<Include Path="../../../dependencies/Ogre/OgreMain/include/Threading" />
-				<Include Path="../../../dependencies/Ogre/OgreMain/src" />
-				<Include Path="../../../dependencies/Ogre/OgreMain/src/zip" />
-				<Include Path="../../../dependencies/Ogre/include" />
 				<Include Path="../../../platform/gucefCORE/include" />
 				<Include Path="../../../platform/gucefCORE/include/c_api" />
 				<Include Path="../../../platform/gucefMT/include" />
@@ -137195,14 +137685,12 @@
 			<Includes Count="1" Source="Self" >
 				<Include Path="include" />
 			</Includes>
-			<Dependencies Count="4" >
-				<Dependency Name="Ogre" />
+			<Dependencies Count="3" >
 				<Dependency Name="gucefCORE" />
 				<Dependency Name="gucefMT" />
 				<Dependency Name="gucefVFS" />
 			</Dependencies>
-			<LogicalDependencies Count="2" >
-				<LogicalDependency Name="Ogre.CommonInclude" />
+			<LogicalDependencies Count="1" >
 				<LogicalDependency Name="gucefHeaders" />
 			</LogicalDependencies>
 			<Preprocessor>
@@ -137213,38 +137701,22 @@
 			<Compiler MinCppStandard="14" />
 		</Module>
 		<Module BuildOrder="71" Platform="android32" >
-			<Includes Count="3" Source="Dependency" >
-				<Include Path="../../../dependencies/Ogre/OgreMain/src" />
-				<Include Path="../../../dependencies/Ogre/OgreMain/src/Android" />
+			<Includes Count="1" Source="Dependency" >
 				<Include Path="../../../platform/gucefCORE/include/android" />
 			</Includes>
 		</Module>
 		<Module BuildOrder="71" Platform="android64" >
-			<Includes Count="3" Source="Dependency" >
-				<Include Path="../../../dependencies/Ogre/OgreMain/src" />
-				<Include Path="../../../dependencies/Ogre/OgreMain/src/Android" />
+			<Includes Count="1" Source="Dependency" >
 				<Include Path="../../../platform/gucefCORE/include/android" />
 			</Includes>
 		</Module>
-		<Module Platform="emscripten32" >
-			<Includes Count="1" Source="Dependency" >
-				<Include Path="../../../dependencies/Ogre/OgreMain/src" />
-			</Includes>
-		</Module>
-		<Module Platform="emscripten64" >
-			<Includes Count="1" Source="Dependency" >
-				<Include Path="../../../dependencies/Ogre/OgreMain/src" />
-			</Includes>
-		</Module>
 		<Module BuildOrder="66" Platform="linux32" >
-			<Includes Count="2" Source="Dependency" >
-				<Include Path="../../../dependencies/Ogre/OgreMain/src" />
+			<Includes Count="1" Source="Dependency" >
 				<Include Path="../../../platform/gucefCORE/include/linux" />
 			</Includes>
 		</Module>
 		<Module BuildOrder="66" Platform="linux64" >
-			<Includes Count="2" Source="Dependency" >
-				<Include Path="../../../dependencies/Ogre/OgreMain/src" />
+			<Includes Count="1" Source="Dependency" >
 				<Include Path="../../../platform/gucefCORE/include/linux" />
 			</Includes>
 		</Module>
@@ -150293,7 +150765,7 @@
 			</PlatformTargetInfo>
 		</Target>
 		<Target name="GUCEF_exe_OgreNext_TestApp" >
-			<PlatformTargetInfo MainModuleName="OgreNext_TestApp" Platform="linux;mswin" ProjectName="GUCEF_exe_OgreNext_TestApp" >
+			<PlatformTargetInfo MainModuleName="OgreNext_TestApp" Platform="linux" ProjectName="GUCEF_exe_OgreNext_TestApp" >
 				<ModuleNames>
 					<ModuleName>OgreNextHlmsPbs</ModuleName>
 					<ModuleName>OgreNextHlmsUnlit</ModuleName>
@@ -150302,6 +150774,30 @@
 					<ModuleName>OgreNextMeshTool</ModuleName>
 					<ModuleName>OgreNextOverlay</ModuleName>
 					<ModuleName>OgreNextPlanarReflections</ModuleName>
+					<ModuleName>OgreNextRenderSystem_GL3Plus</ModuleName>
+					<ModuleName>OgreNextRenderSystem_NULL</ModuleName>
+					<ModuleName>OgreNextRenderSystem_Vulkan</ModuleName>
+					<ModuleName>OgreNext_TestApp</ModuleName>
+					<ModuleName>freetype</ModuleName>
+					<ModuleName>glslang</ModuleName>
+					<ModuleName>gucefCORE</ModuleName>
+					<ModuleName>gucefINPUT</ModuleName>
+					<ModuleName>gucefMT</ModuleName>
+					<ModuleName>gucefVFS</ModuleName>
+					<ModuleName>inputdriverXWINMSG</ModuleName>
+					<ModuleName>zlib</ModuleName>
+				</ModuleNames>
+			</PlatformTargetInfo>
+			<PlatformTargetInfo MainModuleName="OgreNext_TestApp" Platform="mswin" ProjectName="GUCEF_exe_OgreNext_TestApp" >
+				<ModuleNames>
+					<ModuleName>OgreNextHlmsPbs</ModuleName>
+					<ModuleName>OgreNextHlmsUnlit</ModuleName>
+					<ModuleName>OgreNextMain</ModuleName>
+					<ModuleName>OgreNextMeshLodGenerator</ModuleName>
+					<ModuleName>OgreNextMeshTool</ModuleName>
+					<ModuleName>OgreNextOverlay</ModuleName>
+					<ModuleName>OgreNextPlanarReflections</ModuleName>
+					<ModuleName>OgreNextRenderSystem_GL3Plus</ModuleName>
 					<ModuleName>OgreNextRenderSystem_NULL</ModuleName>
 					<ModuleName>OgreNextRenderSystem_Vulkan</ModuleName>
 					<ModuleName>OgreNext_TestApp</ModuleName>
@@ -155035,6 +155531,7 @@
 					<ModuleName>OgreNextMeshTool</ModuleName>
 					<ModuleName>OgreNextOverlay</ModuleName>
 					<ModuleName>OgreNextPlanarReflections</ModuleName>
+					<ModuleName>OgreNextRenderSystem_GL3Plus</ModuleName>
 					<ModuleName>OgreNextRenderSystem_NULL</ModuleName>
 					<ModuleName>OgreNextRenderSystem_Vulkan</ModuleName>
 					<ModuleName>OgreNext_TestApp</ModuleName>
@@ -155224,6 +155721,7 @@
 					<ModuleName>OgreNextMeshTool</ModuleName>
 					<ModuleName>OgreNextOverlay</ModuleName>
 					<ModuleName>OgreNextPlanarReflections</ModuleName>
+					<ModuleName>OgreNextRenderSystem_GL3Plus</ModuleName>
 					<ModuleName>OgreNextRenderSystem_NULL</ModuleName>
 					<ModuleName>OgreNextRenderSystem_Vulkan</ModuleName>
 					<ModuleName>OgreNext_TestApp</ModuleName>

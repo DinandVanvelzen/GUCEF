@@ -38,12 +38,10 @@
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
 
-#include "pluginglueOGRECOMMON_COgreVfsArchive.h"
-
-#ifndef ASSETCONVERTERLIB_CVFSPATHS_H
-#include "AssetConverterLib_CVfsPaths.h"
-#define ASSETCONVERTERLIB_CVFSPATHS_H
-#endif /* ASSETCONVERTERLIB_CVFSPATHS_H ? */
+#ifndef ASSETWORKBENCHLIB_COGRESTAGERESOURCELOCATIONS_H
+#include "AssetWorkbenchLib_COgreStageResourceLocations.h"
+#define ASSETWORKBENCHLIB_COGRESTAGERESOURCELOCATIONS_H
+#endif /* ASSETWORKBENCHLIB_COGRESTAGERESOURCELOCATIONS_H ? */
 
 #include "AssetWorkbenchLib_CParticlePreview.h"
 
@@ -66,79 +64,11 @@ namespace {
 
 typedef PLUGINGLUE::OGRE::COgreParticleStepping TStepping;
 
-/** The material scripts parsed so far, as "<group>|<file>", with the first material each defines ("" for none) */
-GUCEF::map< CORE::CString, CORE::CString >&
-GetParsedScripts( void )
-{
-    static GUCEF::map< CORE::CString, CORE::CString > parsed;
-    return parsed;
-}
-
-/** The name of the first material a script defines; empty when it defines none */
-CORE::CString
-GetFirstMaterialName( const CORE::CString& text )
-{
-    const CORE::CString::StringVector lines = text.ParseElements( '\n', false );
-    for ( size_t l=0; l<lines.size(); ++l )
-    {
-        const CORE::CString line = lines[ l ].Trim( true ).Trim( false );
-        if ( !line.StartsWith( "material " ) )
-            continue;
-        CORE::CString name = line.SubstrFromRange( 9, line.Length() ).Trim( true ).Trim( false );
-        if ( name.Length() >= 2 && '"' == name[ 0 ] )
-        {
-            const Int32 end = name.SubstrFromRange( 1, name.Length() ).HasChar( '"', true );
-            return end >= 0 ? name.SubstrFromRange( 1, 1 + (UInt32) end ) : CORE::CString::Empty;
-        }
-        const Int32 space = name.HasChar( ' ', true );
-        return space > 0 ? name.SubstrToIndex( (UInt32) space, true ) : name;
-    }
-    return CORE::CString::Empty;
-}
-
 CORE::CString
 FolderOf( const CORE::CString& fileName )
 {
     const Int32 slash = fileName.HasChar( '/', false );
     return slash >= 0 ? fileName.SubstrFromRange( 0, (UInt32) slash ) : CORE::CString::Empty;
-}
-
-/** Parses a material script of a group once: Ogre refuses a material defined twice */
-bool
-ParseMaterialOnce( const CORE::CString& groupName, const CORE::CString& fileName )
-{
-    // the file is known by the place it is in: one script can have two names in a group (relative to a mount and to a root above it)
-    CORE::CString key = groupName + "|" + fileName;
-    try
-    {
-        Ogre::FileInfoListPtr infos = Ogre::ResourceGroupManager::getSingleton().findResourceFileInfo( groupName.STL_String(), fileName.STL_String() );
-        if ( infos && !infos->empty() && GUCEF_NULL != infos->front().archive )
-            key = groupName + "|" + ASSETCONVERTER::CVfsPaths::Join( ASSETCONVERTER::CVfsPaths::Normalize( PLUGINGLUE::OGRECOMMON::COgreVfsArchive::RootOfName( infos->front().archive->getName() ).c_str() ),
-                                                                     ASSETCONVERTER::CVfsPaths::Normalize( infos->front().filename.c_str() ) );
-    }
-    catch ( const Ogre::Exception& )
-    {
-    }
-    // parsed before, and its materials are still there (a group that is made again has none of them)
-    GUCEF::map< CORE::CString, CORE::CString >::const_iterator known = GetParsedScripts().find( key );
-    if ( known != GetParsedScripts().end() &&
-         ( (*known).second.IsNULLOrEmpty() || Ogre::MaterialManager::getSingleton().resourceExists( (*known).second.STL_String(), groupName.STL_String() ) ) )
-        return true;
-    CORE::CString firstMaterial;
-    try
-    {
-        Ogre::DataStreamPtr stream = Ogre::ResourceGroupManager::getSingleton().openResource( fileName.STL_String(), groupName.STL_String() );
-        firstMaterial = GetFirstMaterialName( CORE::CString( stream->getAsString() ) );
-        stream = Ogre::ResourceGroupManager::getSingleton().openResource( fileName.STL_String(), groupName.STL_String() );
-        Ogre::MaterialManager::getSingleton().parseScript( stream, groupName.STL_String() );
-    }
-    catch ( const Ogre::Exception& e )
-    {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CParticlePreview: The script " << fileName << " cannot be parsed: " << e.getDescription() );
-        return false;
-    }
-    GetParsedScripts()[ key ] = firstMaterial;
-    return true;
 }
 
 /** The names of the templates of a particle script: the words after "particle_system", without quotes */
@@ -256,7 +186,7 @@ CParticlePreview::ParseScriptsNear( const CORE::CString& groupName, const CORE::
     // the materials first: the templates name them
     if ( materialScripts )
         for ( size_t i=0; i<materialScripts->size(); ++i )
-            ParseMaterialOnce( groupName, (*materialScripts)[ i ] );
+            COgreStageResourceLocations::ParseMaterialScriptOnce( groupName, (*materialScripts)[ i ] );
     UInt32 parsed = 0;
     CORE::CString::StringVector names;
     for ( size_t i=0; i<particleScripts->size(); ++i )
@@ -271,25 +201,7 @@ UInt32
 CParticlePreview::ParseMaterialsNear( const CORE::CString& groupName, const CORE::CString& fileName )
 {GUCEF_TRACE;
 
-    if ( GUCEF_NULL == Ogre::MaterialManager::getSingletonPtr() )
-        return 0;
-    const CORE::CString folder = FolderOf( fileName );
-    const CORE::CString prefix = folder.IsNULLOrEmpty() ? CORE::CString::Empty : folder + "/";
-    Ogre::StringVectorPtr materialScripts;
-    try
-    {
-        materialScripts = Ogre::ResourceGroupManager::getSingleton().findResourceNames( groupName.STL_String(), ( prefix + "*.material" ).STL_String() );
-    }
-    catch ( const Ogre::Exception& e )
-    {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CParticlePreview: The material scripts next to " << fileName << " cannot be listed: " << e.getDescription() );
-        return 0;
-    }
-    if ( !materialScripts )
-        return 0;
-    for ( size_t i=0; i<materialScripts->size(); ++i )
-        ParseMaterialOnce( groupName, (*materialScripts)[ i ] );
-    return (UInt32) materialScripts->size();
+    return COgreStageResourceLocations::GetDefault().LoadMaterialScriptsNear( groupName, fileName );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -298,20 +210,7 @@ UInt32
 CParticlePreview::ParseCookedMaterials( const CORE::CString& groupName, const CORE::CString& resourceRoot, const CORE::CString::StringVector& files )
 {GUCEF_TRACE;
 
-    if ( GUCEF_NULL == Ogre::MaterialManager::getSingletonPtr() || resourceRoot.IsNULLOrEmpty() )
-        return 0;
-    const CORE::CString root = ASSETCONVERTER::CVfsPaths::Normalize( resourceRoot );
-    UInt32 parsed = 0;
-    for ( size_t f=0; f<files.size(); ++f )
-    {
-        CORE::CString name;
-        if ( "material" != ASSETCONVERTER::CVfsPaths::ExtensionOf( files[ f ] ).Lowercase() ||
-             !ASSETCONVERTER::CVfsPaths::MakeRelative( root, ASSETCONVERTER::CVfsPaths::Normalize( files[ f ] ), name ) )
-            continue;
-        ParseMaterialOnce( groupName, name );
-        ++parsed;
-    }
-    return parsed;
+    return COgreStageResourceLocations::GetDefault().LoadCookedMaterialScripts( groupName, resourceRoot, files );
 }
 
 /*-------------------------------------------------------------------------*/

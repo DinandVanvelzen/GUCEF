@@ -77,29 +77,38 @@ ToOgre( const MATH::CTQuaternion< Float32 >& q )
     return Ogre::Quaternion( q.w, q.x, q.y, q.z );
 }
 
+MATH::CTVector3D< Float32 >
+FromOgre( const Ogre::Vector3& v )
+{
+    return MATH::CTVector3D< Float32 >( v.x, v.y, v.z );
+}
+
 /** "x, y, z" as three numbers; false when it is not that */
 bool
-ParseVector( const CORE::CString& text, Ogre::Vector3& value )
+ParseVector( const CORE::CString& text, MATH::CTVector3D< Float32 >& value )
 {
     const CORE::CString::StringVector parts = text.ReplaceChar( ';', ',' ).ParseElements( ',', false );
     if ( parts.size() != 3 )
         return false;
+    Float32 numbers[ 3 ];
     for ( UInt32 i=0; i<3; ++i )
     {
         const CORE::CString part = parts[ i ].Trim( true ).Trim( false );
         if ( part.IsNULLOrEmpty() )
             return false;
-        value[ i ] = (Ogre::Real) CORE::StringToDouble( part, 0.0 );
+        numbers[ i ] = (Float32) CORE::StringToDouble( part, 0.0 );
     }
+    value = MATH::CTVector3D< Float32 >( numbers[ 0 ], numbers[ 1 ], numbers[ 2 ] );
     return true;
 }
 
-Ogre::Quaternion
-FromEulerDegrees( const Ogre::Vector3& degrees )
+MATH::CTQuaternion< Float32 >
+FromEulerDegrees( const MATH::CTVector3D< Float32 >& degrees )
 {
     Ogre::Matrix3 matrix;
     matrix.FromEulerAnglesXYZ( Ogre::Radian( Ogre::Degree( degrees.x ) ), Ogre::Radian( Ogre::Degree( degrees.y ) ), Ogre::Radian( Ogre::Degree( degrees.z ) ) );
-    return Ogre::Quaternion( matrix );
+    const Ogre::Quaternion q( matrix );
+    return MATH::CTQuaternion< Float32 >::FromWXYZ( q.w, q.x, q.y, q.z );
 }
 
 }
@@ -432,7 +441,7 @@ CJointEditTool::BindWeightDisplay( CORE::CString& problem )
         problem = "The model has no skin weights";
         return false;
     }
-    CSkinWeightDisplay& display = m_model.GetWeightDisplay();
+    COgreSkinWeightDisplay& display = m_model.GetWeightDisplay();
     if ( display.IsAttached() && display.IsBound() && m_boundBuild == m_buildSerial )
         return true;
     const UInt64 start = MT::PrecisionTickCount();
@@ -775,7 +784,7 @@ CJointEditTool::CommitEdit( const Ogre::Vector3& translation, const Ogre::Quater
 /*-------------------------------------------------------------------------*/
 
 bool
-CJointEditTool::MoveJoint( const CORE::CString& joint, const Ogre::Vector3& delta, CORE::CString& message )
+CJointEditTool::MoveJoint( const CORE::CString& joint, const MATH::CTVector3D< Float32 >& delta, CORE::CString& message )
 {GUCEF_TRACE;
 
     if ( !BeginEdit( joint ) )
@@ -783,16 +792,17 @@ CJointEditTool::MoveJoint( const CORE::CString& joint, const Ogre::Vector3& delt
         message = IsEditing() ? "There is no joint " + joint : CORE::CString( "Joint editing is off: set Skeleton to Pose or Bind (or Rig, Joint edit)" );
         return false;
     }
-    return CommitEdit( delta, Ogre::Quaternion::IDENTITY, message );
+    return CommitEdit( ToOgre( delta ), Ogre::Quaternion::IDENTITY, message );
 }
 
 /*-------------------------------------------------------------------------*/
 
 bool
-CJointEditTool::RotateJoint( const CORE::CString& joint, const Ogre::Vector3& axis, Float32 degrees, CORE::CString& message )
+CJointEditTool::RotateJoint( const CORE::CString& joint, const MATH::CTVector3D< Float32 >& axis, Float32 degrees, CORE::CString& message )
 {GUCEF_TRACE;
 
-    if ( axis.isZeroLength() )
+    const Ogre::Vector3 ogreAxis = ToOgre( axis );
+    if ( ogreAxis.isZeroLength() )
     {
         message = "The axis has no length";
         return false;
@@ -802,7 +812,7 @@ CJointEditTool::RotateJoint( const CORE::CString& joint, const Ogre::Vector3& ax
         message = IsEditing() ? "There is no joint " + joint : CORE::CString( "Joint editing is off: set Skeleton to Pose or Bind (or Rig, Joint edit)" );
         return false;
     }
-    return CommitEdit( Ogre::Vector3::ZERO, Ogre::Quaternion( Ogre::Radian( Ogre::Degree( degrees ) ), axis.normalisedCopy() ), message );
+    return CommitEdit( Ogre::Vector3::ZERO, Ogre::Quaternion( Ogre::Radian( Ogre::Degree( degrees ) ), ogreAxis.normalisedCopy() ), message );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -851,7 +861,7 @@ CJointEditTool::GetEditFrames( Ogre::Vector3& position, Ogre::Quaternion& orient
 /*-------------------------------------------------------------------------*/
 
 bool
-CJointEditTool::SetJointModelPosition( const CORE::CString& joint, const Ogre::Vector3& position, CORE::CString& message )
+CJointEditTool::SetJointModelPosition( const CORE::CString& joint, const MATH::CTVector3D< Float32 >& position, CORE::CString& message )
 {GUCEF_TRACE;
 
     Ogre::Vector3 start, parentPosition, parentScale;
@@ -861,13 +871,13 @@ CJointEditTool::SetJointModelPosition( const CORE::CString& joint, const Ogre::V
         message = IsEditing() ? "There is no joint " + joint : CORE::CString( "Joint editing is off: set Skeleton to Pose or Bind (or Rig, Joint edit)" );
         return false;
     }
-    return CommitEdit( position - start, Ogre::Quaternion::IDENTITY, message );
+    return CommitEdit( ToOgre( position ) - start, Ogre::Quaternion::IDENTITY, message );
 }
 
 /*-------------------------------------------------------------------------*/
 
 bool
-CJointEditTool::SetJointLocal( const CORE::CString& joint, const Ogre::Vector3* position, const Ogre::Quaternion* rotation, CORE::CString& message )
+CJointEditTool::SetJointLocal( const CORE::CString& joint, const MATH::CTVector3D< Float32 >* position, const MATH::CTQuaternion< Float32 >* rotation, CORE::CString& message )
 {GUCEF_TRACE;
 
     Ogre::Vector3 start, parentPosition, parentScale;
@@ -879,8 +889,8 @@ CJointEditTool::SetJointLocal( const CORE::CString& joint, const Ogre::Vector3* 
     }
     // what is not given stays as it is, relative to the parent
     const Ogre::Quaternion inverse = parentOrientation.Inverse();
-    const Ogre::Vector3 local = GUCEF_NULL != position ? *position : ( inverse * ( start - parentPosition ) ) / parentScale;
-    const Ogre::Quaternion localRotation = GUCEF_NULL != rotation ? *rotation : inverse * orientation;
+    const Ogre::Vector3 local = GUCEF_NULL != position ? ToOgre( *position ) : ( inverse * ( start - parentPosition ) ) / parentScale;
+    const Ogre::Quaternion localRotation = GUCEF_NULL != rotation ? ToOgre( *rotation ) : inverse * orientation;
     const Ogre::Vector3 derivedPosition = parentPosition + parentOrientation * ( parentScale * local );
     const Ogre::Quaternion derivedOrientation = parentOrientation * localRotation;
     return CommitEdit( derivedPosition - start, derivedOrientation * orientation.Inverse(), message );
@@ -921,7 +931,7 @@ CJointEditTool::ApplyJointProperty( const CORE::CString& path, const CORE::CStri
     if ( !known )
         return false;
     const CORE::CString joint = m_selection.GetPrimary();
-    Ogre::Vector3 vector;
+    MATH::CTVector3D< Float32 > vector;
     if ( !ParseVector( value, vector ) )
     {
         message = "\"" + value + "\" is not three numbers x, y, z";
@@ -931,7 +941,7 @@ CJointEditTool::ApplyJointProperty( const CORE::CString& path, const CORE::CStri
         return SetJointModelPosition( joint, vector, message );
     if ( path.HasSubstr( "@Position" ) >= 0 )
         return SetJointLocal( joint, &vector, GUCEF_NULL, message );
-    const Ogre::Quaternion rotation = FromEulerDegrees( vector );
+    const MATH::CTQuaternion< Float32 > rotation = FromEulerDegrees( vector );
     return SetJointLocal( joint, GUCEF_NULL, &rotation, message );
 }
 
@@ -1010,7 +1020,7 @@ CJointEditTool::GetChildrenFollow( void ) const
 /*-------------------------------------------------------------------------*/
 
 bool
-CJointEditTool::GetJointModelPosition( const CORE::CString& joint, Ogre::Vector3& posed, Ogre::Vector3& rest ) const
+CJointEditTool::GetJointModelPosition( const CORE::CString& joint, MATH::CTVector3D< Float32 >& posed, MATH::CTVector3D< Float32 >& rest ) const
 {GUCEF_TRACE;
 
     Ogre::Bone* bone = FindBone( joint );
@@ -1018,16 +1028,17 @@ CJointEditTool::GetJointModelPosition( const CORE::CString& joint, Ogre::Vector3
         return false;
     m_model.GetEntity()->_updateAnimation();
     UpdateSkeleton();
-    posed = bone->_getDerivedPosition();
+    posed = FromOgre( bone->_getDerivedPosition() );
     // the rest pose: the initial transforms from the root down
-    rest = bone->getInitialPosition();
+    Ogre::Vector3 restPosition = bone->getInitialPosition();
     const Ogre::Node* node = bone->getParent();
     while ( GUCEF_NULL != node )
     {
         const Ogre::Bone* parent = static_cast< const Ogre::Bone* >( node );
-        rest = parent->getInitialPosition() + parent->getInitialOrientation() * ( parent->getInitialScale() * rest );
+        restPosition = parent->getInitialPosition() + parent->getInitialOrientation() * ( parent->getInitialScale() * restPosition );
         node = parent->getParent();
     }
+    rest = FromOgre( restPosition );
     return true;
 }
 

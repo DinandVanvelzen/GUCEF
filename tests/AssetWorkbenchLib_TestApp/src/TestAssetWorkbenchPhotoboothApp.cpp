@@ -210,7 +210,7 @@ class CBoothFixture
         context = contextPtr.IsNULL() ? GUCEF_NULL : contextPtr->AsGUIContext();
         if ( GUCEF_NULL == context )
             return;
-        capture = GUCEF_NEW CAssetCapture( window );
+        capture = GUCEF_NEW CAssetCapture( GetMainTestWindow(), GetOgreTestBackend() );
         if ( !capture->Initialize( 64 ) )
             return;
         shell = GUCEF_NEW CWorkbenchShell( mounter );
@@ -371,7 +371,7 @@ TestPhotoboothJob( void )
         CBoothFixture fixture( "booth_job" );
         ASSERT_TRUE( fixture.ready );
         CWorkbenchStage& stage = fixture.shell->GetStage();
-        CPhotoboothJob job( stage, fixture.window, GUCEF_NULL );
+        CPhotoboothJob job( stage, GetMainTestWindow(), GetOgreTestBackend(), GUCEF_NULL );
         CEventCount taken( &job, CPhotoboothJob::PhotoTakenEvent );
 
         CPhotoboothSettings settings;
@@ -446,7 +446,7 @@ TestPhotoboothJob( void )
         CWorkbenchJobRegistry registry;
         registry.SetClock( &FakeClock, &now );
         registry.SetActivityService( &activity );
-        CPhotoboothJob job( fixture.shell->GetStage(), fixture.window, &activity );
+        CPhotoboothJob job( fixture.shell->GetStage(), GetMainTestWindow(), GetOgreTestBackend(), &activity );
         job.SetJobRegistry( &registry );
 
         CPhotoboothSettings settings;
@@ -491,7 +491,7 @@ TestPhotoboothJob( void )
 
         // a job that goes while a photo runs lets it go
         {
-            CPhotoboothJob other( fixture.shell->GetStage(), fixture.window, &activity );
+            CPhotoboothJob other( fixture.shell->GetStage(), GetMainTestWindow(), GetOgreTestBackend(), &activity );
             ASSERT_TRUE( other.Begin( settings, BoothModel() ) );
             other.Update();
         }
@@ -844,7 +844,7 @@ TestPhotoboothCommandLine( void )
         ASSERT_TRUE( WriteTestFile( dir + "/model.gltf", BuildTestGltf() ) && WriteTestPng( dir + "/checker.png", 8, 8 ) );
         CAssetMounter mounter;
         ASSERT_TRUE( mounter.Mount( "boothcli", dir ) );
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( 64 ) );
         CWorkbenchPreferences preferences;
         CPhotoboothLimits limits;

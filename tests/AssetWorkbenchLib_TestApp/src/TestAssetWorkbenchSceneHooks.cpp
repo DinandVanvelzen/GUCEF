@@ -489,7 +489,7 @@ PerformAssetWorkbenchSceneHooksTests( void )
         ASSERT_TRUE( WriteDataFolder( dir ) );
         CAssetMounter mounter;
         ASSERT_TRUE( mounter.Mount( "avhooksdata", dir ) );
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( TileSize ) );
         CSceneView scene( capture.GetStage() );
         CORE::CString relative;
@@ -553,7 +553,7 @@ PerformAssetWorkbenchSceneHooksTests( void )
         ASSERT_TRUE( WriteExpansionFolder( dir ) );
         CAssetMounter mounter;
         ASSERT_TRUE( mounter.Mount( "avhooksexp", dir ) );
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( TileSize ) );
         CSceneView scene( capture.GetStage() );
         CORE::CString relative;
@@ -612,7 +612,7 @@ PerformAssetWorkbenchSceneHooksTests( void )
         ASSERT_TRUE( WriteSequenceFolder( dir ) );
         CAssetMounter mounter;
         ASSERT_TRUE( mounter.Mount( "avhooksseq", dir ) );
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( TileSize ) );
         CSceneView scene( capture.GetStage() );
         CORE::CString relative;
@@ -665,7 +665,7 @@ PerformAssetWorkbenchSceneHooksTests( void )
         ASSERT_TRUE( WriteTestFile( dir + "/level/level.scene", scene ) );
         CAssetMounter mounter;
         ASSERT_TRUE( mounter.Mount( "avhookscooked", dir ) );
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( TileSize ) );
         CSceneView sceneView( capture.GetStage() );
         CORE::CString relative;
@@ -700,7 +700,7 @@ PerformAssetWorkbenchSceneHooksTests( void )
         ASSERT_TRUE( WriteTestFile( dir + "/level/holey.scene", BuildTerrainScene( "level/holey.gupterrain", CORE::CString::Empty ) ) );
         CAssetMounter mounter;
         ASSERT_TRUE( mounter.Mount( "avhooksmesh", dir ) );
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( TileSize ) );
         CSceneView scene( capture.GetStage() );
         CORE::CString relative;
@@ -781,7 +781,7 @@ PerformAssetWorkbenchSceneHooksTests( void )
         ASSERT_TRUE( WriteGrassFolder( dir ) );
         CAssetMounter mounter;
         ASSERT_TRUE( mounter.Mount( "avhooksgrass", dir ) );
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( TileSize ) );
         CSceneView scene( capture.GetStage() );
         CORE::CString relative;
@@ -843,7 +843,7 @@ PerformAssetWorkbenchSceneHooksTests( void )
         ASSERT_TRUE( WriteTestFile( dir + "/level/volumes.scene", BuildTerrainScene( "level/hill.gupterrain", volumes ) ) );
         CAssetMounter mounter;
         ASSERT_TRUE( mounter.Mount( "avhooksrvt", dir ) );
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( TileSize ) );
         CSceneView scene( capture.GetStage() );
         CORE::CString relative;

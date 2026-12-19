@@ -918,7 +918,7 @@ void
 CWeightPaintTool::PushChanged( void )
 {GUCEF_TRACE;
 
-    CSkinWeightDisplay& display = m_model.GetWeightDisplay();
+    COgreSkinWeightDisplay& display = m_model.GetWeightDisplay();
     if ( !display.IsBound() )
         return;
     for ( UInt32 i=0; i<m_buffer.GetChangedCount(); ++i )

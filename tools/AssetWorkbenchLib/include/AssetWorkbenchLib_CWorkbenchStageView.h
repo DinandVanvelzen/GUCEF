@@ -50,6 +50,11 @@
 #define GUCEF_GUI_CVIEWPORTCONTROLLERCHAIN_H
 #endif /* GUCEF_GUI_CVIEWPORTCONTROLLERCHAIN_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CIWORKBENCHSTAGEBACKEND_H
+#include "AssetWorkbenchLib_CIWorkbenchStageBackend.h"
+#define ASSETWORKBENCHLIB_CIWORKBENCHSTAGEBACKEND_H
+#endif /* ASSETWORKBENCHLIB_CIWORKBENCHSTAGEBACKEND_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CORBITCONTROLLER_H
 #include "AssetWorkbenchLib_COrbitController.h"
 #define ASSETWORKBENCHLIB_CORBITCONTROLLER_H
@@ -142,8 +147,11 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchStageView : public CORE::CObserving
 
     virtual ~CWorkbenchStageView() GUCEF_VIRTUAL_OVERRIDE;
 
-    /** Makes the viewport form in the host (its home): false when it cannot */
-    bool Build( GUI::CGUIContext& context, GUI::CWidget& host );
+    /**
+     *  Makes the viewport form in the host (its home): false when it cannot. 'backend' is the one of the window of the context:
+     *  it binds the stage to the surface of the form and has to outlive the view
+     */
+    bool Build( GUI::CGUIContext& context, GUI::CWidget& host, CIWorkbenchStageBackend& backend );
 
     /** Lets go of the surface and the form; the widgets stay with the context */
     void Shutdown( void );
@@ -267,6 +275,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchStageView : public CORE::CObserving
     CWorkbenchStage& m_stage;
     COrbitController& m_controller;
     GUI::CGUIContext* m_context;
+    CIWorkbenchStageBackend* m_backend;
     GUI::CViewportForm* m_viewport;
     GUI::CViewportControllerChain m_chain;
     GUI::CWidget* m_homeHost;

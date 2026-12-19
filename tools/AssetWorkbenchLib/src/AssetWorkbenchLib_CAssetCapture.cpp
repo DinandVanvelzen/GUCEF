@@ -200,16 +200,15 @@ const UInt8 SheetGreen = 21;
 const UInt8 SheetBlue = 25;
 
 /** Draws the stage when the frame starts, which is where the render systems and the shader generator expect render targets to be drawn */
-class CStageFrameListener : public Ogre::FrameListener
+class CStageFrameListener : public CIStageFrameCallback
 {
     public:
 
     explicit CStageFrameListener( CWorkbenchStage& stage ) : m_stage( stage ), m_rendered( false ) {}
 
-    virtual bool frameStarted( const Ogre::FrameEvent& evt ) GUCEF_VIRTUAL_OVERRIDE
+    virtual void OnStageFrameStarted( Float32 secondsSinceLastFrame ) GUCEF_VIRTUAL_OVERRIDE
     {
         m_rendered = m_stage.Render();
-        return true;
     }
 
     bool WasRendered( void ) const { return m_rendered; }
@@ -278,8 +277,9 @@ CAssetCapture::SSheetInfo::SSheetInfo( void )
 
 /*-------------------------------------------------------------------------*/
 
-CAssetCapture::CAssetCapture( GUIDRIVEROGRE::COgreWindowContext* window )
+CAssetCapture::CAssetCapture( GUI::TWindowContextPtr window, CIWorkbenchStageBackend& backend )
     : m_window( window )
+    , m_backend( backend )
     , m_stage( "Capture" )
     , m_tileSize( 0 )
     , m_preferCooked( GUCEF_NULL )
@@ -414,14 +414,14 @@ CAssetCapture::RenderStage( IMAGE::TPixelMapPtr& pixels )
     if ( !m_stage.IsInitialized() )
         return false;
     CStageFrameListener listener( m_stage );
-    if ( !DrawFrame( m_window, listener ) || !listener.WasRendered() )
+    if ( !m_backend.DrawFrame( m_window, listener ) || !listener.WasRendered() )
         return false;
     return m_stage.ReadPixels( pixels );
 }
 
 /*-------------------------------------------------------------------------*/
 
-GUIDRIVEROGRE::COgreWindowContext*
+GUI::TWindowContextPtr
 CAssetCapture::GetWindow( void ) const
 {GUCEF_TRACE;
 
@@ -430,25 +430,11 @@ CAssetCapture::GetWindow( void ) const
 
 /*-------------------------------------------------------------------------*/
 
-bool
-CAssetCapture::DrawFrame( GUIDRIVEROGRE::COgreWindowContext* window, Ogre::FrameListener& listener )
+CIWorkbenchStageBackend&
+CAssetCapture::GetBackend( void ) const
 {GUCEF_TRACE;
 
-    if ( GUCEF_NULL == Ogre::Root::getSingletonPtr() )
-        return false;
-    Ogre::Root& root = Ogre::Root::getSingleton();
-    root.addFrameListener( &listener );
-    bool framed = false;
-    try
-    {
-        framed = GUCEF_NULL != window ? window->RenderFrame() : root.renderOneFrame();
-    }
-    catch ( const Ogre::Exception& e )
-    {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CAssetCapture: The frame cannot be drawn: " << e.getFullDescription() );
-    }
-    root.removeFrameListener( &listener );
-    return framed;
+    return m_backend;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -620,17 +606,17 @@ CAssetCapture::CaptureNonTexture( CAssetMounter& mounter, const CORE::CString& v
                                                    mounter.GetResourceGroup( cooked.mainFile, cookedRelative ) : CORE::CString::Empty;
                 if ( !cookedGroup.IsNULLOrEmpty() )
                 {
-                    CParticlePreview::ParseMaterialsNear( cookedGroup, cookedRelative );
+                    m_backend.GetResourceLocations().LoadMaterialScriptsNear( cookedGroup, cookedRelative );
                     meshGroup = cookedGroup;
                     meshRelative = cookedRelative;
                 }
             }
             // a cooked mesh names materials of the scripts next to it: they exist before the mesh is loaded
             if ( meshGroup == group && "mesh" == extension )
-                CParticlePreview::ParseMaterialsNear( meshGroup, meshRelative );
+                m_backend.GetResourceLocations().LoadMaterialScriptsNear( meshGroup, meshRelative );
             if ( !model.LoadMesh( meshGroup, meshRelative ) )
                 return false;
-            if ( GUCEF_NULL != m_sheetInfo && model.GetMesh() )
+            if ( GUCEF_NULL != m_sheetInfo && model.IsLoaded() )
             {
                 m_sheetInfo->statistics = model.GetStatistics();
                 m_sheetInfo->meshCount = 1;
@@ -771,7 +757,7 @@ CAssetCapture::TakePhotoOfStage( const CORE::CString& vfsPath, CModelView* model
 
     bool taken = false;
     {
-        CPhotoboothJob job( m_stage, m_window, GUCEF_NULL );
+        CPhotoboothJob job( m_stage, m_window, m_backend, GUCEF_NULL );
         photo.limits->ApplyTo( job );
         taken = job.Run( settings, vfsPath, *photo.result );
     }
@@ -814,65 +800,21 @@ void
 CAssetCapture::CollectSceneInfo( Ogre::SceneNode* root, SSheetInfo& info )
 {GUCEF_TRACE;
 
-    Ogre::AxisAlignedBox bounds;
-    GUCEF::set< CORE::CString > counted;
-    GUCEF::vector< Ogre::SceneNode* > nodes;
-    nodes.push_back( root );
-    while ( !nodes.empty() )
-    {
-        Ogre::SceneNode* node = nodes.back();
-        nodes.pop_back();
-        for ( size_t i=0; i<node->numAttachedObjects(); ++i )
-        {
-            Ogre::MovableObject* object = node->getAttachedObject( i );
-            if ( "Entity" != object->getMovableType() )
-                continue;
-            const Ogre::AxisAlignedBox& objectBox = object->getWorldBoundingBox( true );
-            if ( objectBox.isFinite() )
-                bounds.merge( objectBox );
-            const Ogre::MeshPtr& mesh = static_cast< Ogre::Entity* >( object )->getMesh();
-            if ( !mesh || !counted.insert( CORE::CString( mesh->getName() ) ).second )
-                continue;
-            SMeshStatistics one;
-            CMeshInspector::GetStatistics( mesh, one );
-            SMeshStatistics& sum = info.statistics;
-            const bool first = 0 == info.meshCount;
-            ++info.meshCount;
-            sum.subMeshCount += one.subMeshCount;
-            sum.vertexCount += one.vertexCount;
-            sum.triangleCount += one.triangleCount;
-            sum.boneCount += one.boneCount;
-            sum.animationCount += one.animationCount;
-            sum.materialCount += one.materialCount;
-            sum.textureCount += one.textureCount;
-            sum.textureMemory += one.textureMemory;
-            if ( one.lodLevelCount > sum.lodLevelCount )
-                sum.lodLevelCount = one.lodLevelCount;
-            if ( one.uvSetCount > sum.uvSetCount )
-                sum.uvSetCount = one.uvSetCount;
-            sum.hasNormals = first ? one.hasNormals : sum.hasNormals && one.hasNormals;
-            sum.hasTangents = first ? one.hasTangents : sum.hasTangents && one.hasTangents;
-            sum.hasVertexColours = sum.hasVertexColours || one.hasVertexColours;
-            sum.hasSkeleton = sum.hasSkeleton || one.hasSkeleton;
-            if ( one.boundingRadius > sum.boundingRadius )
-                sum.boundingRadius = one.boundingRadius;
-        }
-        Ogre::Node::ChildNodeMap::const_iterator child = node->getChildren().begin();
-        while ( child != node->getChildren().end() )
-        {
-            nodes.push_back( static_cast< Ogre::SceneNode* >( *child ) );
-            ++child;
-        }
-    }
-    if ( bounds.isFinite() )
+    CStageContentInfo content;
+    content.SetMeshCount( info.meshCount );
+    content.SetStatistics( info.statistics );
+    CWorkbenchStage::CollectEntityInfo( root, content );
+    info.meshCount = content.GetMeshCount();
+    info.statistics = content.GetStatistics();
+    if ( content.HasBounds() )
     {
         info.hasBounds = true;
-        info.boundsMin[ 0 ] = bounds.getMinimum().x;
-        info.boundsMin[ 1 ] = bounds.getMinimum().y;
-        info.boundsMin[ 2 ] = bounds.getMinimum().z;
-        info.boundsMax[ 0 ] = bounds.getMaximum().x;
-        info.boundsMax[ 1 ] = bounds.getMaximum().y;
-        info.boundsMax[ 2 ] = bounds.getMaximum().z;
+        info.boundsMin[ 0 ] = content.GetBounds().min.x;
+        info.boundsMin[ 1 ] = content.GetBounds().min.y;
+        info.boundsMin[ 2 ] = content.GetBounds().min.z;
+        info.boundsMax[ 0 ] = content.GetBounds().max.x;
+        info.boundsMax[ 1 ] = content.GetBounds().max.y;
+        info.boundsMax[ 2 ] = content.GetBounds().max.z;
     }
 }
 

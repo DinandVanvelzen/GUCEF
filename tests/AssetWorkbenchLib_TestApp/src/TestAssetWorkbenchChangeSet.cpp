@@ -623,7 +623,7 @@ TestShellPlace( void )
         ASSERT_TRUE( mounter.Mount( CAssetMounter::LocalStoreRoot, dir ) );
         GUI::TGuiContextPtr contextPtr = CreateWorkbenchContext();
         ASSERT_TRUE( !contextPtr.IsNULL() );
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( 64 ) );
         {
             CWorkbenchShell shell( mounter );
@@ -720,7 +720,7 @@ TestMcpPublish( void )
         CAssetMounter mounter;
         GUI::TGuiContextPtr contextPtr = CreateWorkbenchContext();
         ASSERT_TRUE( !contextPtr.IsNULL() );
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( 64 ) );
         {
             CWorkbenchShell shell( mounter );

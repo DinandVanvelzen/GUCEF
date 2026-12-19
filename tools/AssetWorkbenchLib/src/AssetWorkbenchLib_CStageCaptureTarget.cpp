@@ -41,6 +41,11 @@
 
 #include "AssetWorkbenchLib_CStageCaptureTarget.h"
 
+#ifndef ASSETWORKBENCHLIB_CSTAGEVISIBILITYMASK_H
+#include "AssetWorkbenchLib_CStageVisibilityMask.h"
+#define ASSETWORKBENCHLIB_CSTAGEVISIBILITYMASK_H
+#endif /* ASSETWORKBENCHLIB_CSTAGEVISIBILITYMASK_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -115,11 +120,12 @@ CStageCaptureTarget::CStageCaptureTarget( CWorkbenchStage& stage )
     , m_renderTarget( GUCEF_NULL )
     , m_viewport( GUCEF_NULL )
     , m_listener( GUCEF_NULL )
+    , m_lastListener( GUCEF_NULL )
     , m_textureWidth( 0 )
     , m_textureHeight( 0 )
     , m_tileWidth( 0 )
     , m_tileHeight( 0 )
-    , m_visibilityMask( CWorkbenchStage::GetCaptureMask( false ) )
+    , m_visibilityMask( CStageVisibilityMask::GetCaptureMask( false ) )
     , m_textureCounter( 0 )
     , m_halfFloats()
 {GUCEF_TRACE;
@@ -195,9 +201,20 @@ CStageCaptureTarget::MakeCamera( void )
 /*-------------------------------------------------------------------------*/
 
 bool
+CStageCaptureTarget::Ensure( UInt32 width, UInt32 height )
+{GUCEF_TRACE;
+
+    return Ensure( width, height, m_lastListener );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CStageCaptureTarget::Ensure( UInt32 width, UInt32 height, Ogre::RenderTargetListener* listener )
 {GUCEF_TRACE;
 
+    if ( GUCEF_NULL != listener )
+        m_lastListener = listener;
     width = width < 1 ? 1 : width;
     height = height < 1 ? 1 : height;
     if ( IsValid() && width <= m_textureWidth && height <= m_textureHeight )

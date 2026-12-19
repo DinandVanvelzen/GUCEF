@@ -183,7 +183,7 @@ CPhotoboothMode::~CPhotoboothMode()
 /*-------------------------------------------------------------------------*/
 
 bool
-CPhotoboothMode::Initialize( GUI::CGUIContext& context, GUI::CWidget* host, GUIDRIVEROGRE::COgreWindowContext* window )
+CPhotoboothMode::Initialize( GUI::CGUIContext& context, GUI::CWidget* host, GUI::TWindowContextPtr window, CIWorkbenchStageBackend& backend )
 {GUCEF_TRACE;
 
     Shutdown();
@@ -223,7 +223,7 @@ CPhotoboothMode::Initialize( GUI::CGUIContext& context, GUI::CWidget* host, GUID
         SubscribeTo( rigs, GUI::CLightRigForm::RigDeleteRequestedEvent, rigCallback );
         SubscribeTo( rigs, GUI::CLightRigForm::RigResetRequestedEvent, rigCallback );
     }
-    m_job = GUCEF_NEW CPhotoboothJob( m_shell.GetStage(), window, &m_shell.GetActivityService() );
+    m_job = GUCEF_NEW CPhotoboothJob( m_shell.GetStage(), window, backend, &m_shell.GetActivityService() );
     m_job->SetJobRegistry( &m_shell.GetJobRegistry() );
     m_limits.ApplyTo( *m_job );
     TEventCallback takenCallback( this, &CPhotoboothMode::OnPhotoTaken );
@@ -338,7 +338,7 @@ CPhotoboothMode::Enter( void )
     m_on = true;
     m_newScene = false;
     m_shell.ShowPhotoboothView();
-    CWorkbenchStage& stage = m_shell.GetStage();
+    CIWorkbenchStage& stage = m_shell.GetStage();
     stage.GetBackgroundColour( m_savedBackground[ 0 ], m_savedBackground[ 1 ], m_savedBackground[ 2 ], m_savedBackground[ 3 ] );
     m_savedProjection = stage.GetMainProjection();
     m_savedFieldOfView = m_shell.GetController().GetFieldOfView();
@@ -368,7 +368,7 @@ CPhotoboothMode::Leave( void )
         CancelPhoto( "The photobooth was switched off" );
     GiveRigBack();
     m_on = false;
-    CWorkbenchStage& stage = m_shell.GetStage();
+    CIWorkbenchStage& stage = m_shell.GetStage();
     if ( stage.IsInitialized() )
     {
         stage.SetBackgroundImage( IMAGE::TPixelMapPtr(), m_backgroundFit );
@@ -394,7 +394,7 @@ CPhotoboothMode::ApplyBackground( void )
 {GUCEF_TRACE;
 
     const CPhotoboothSettings& settings = m_shell.GetPreferences().photobooth;
-    CWorkbenchStage& stage = m_shell.GetStage();
+    CIWorkbenchStage& stage = m_shell.GetStage();
     const bool image = CPhotoboothSettings::BACKGROUNDMODE_IMAGE == settings.backgroundMode;
     stage.SetBackgroundOutputSize( settings.width, settings.height );
     stage.SetBackgroundColour( settings.backgroundColour[ 0 ], settings.backgroundColour[ 1 ], settings.backgroundColour[ 2 ], !image && settings.transparent ? 0.0f : 1.0f );
@@ -435,7 +435,7 @@ void
 CPhotoboothMode::ApplyScene( void )
 {GUCEF_TRACE;
 
-    CWorkbenchStage& stage = m_shell.GetStage();
+    CIWorkbenchStage& stage = m_shell.GetStage();
     if ( !m_on || !stage.IsInitialized() )
         return;
     const CPhotoboothSettings& settings = m_shell.GetPreferences().photobooth;
@@ -607,7 +607,7 @@ CPhotoboothMode::TakePicture( const CPhotoboothSettings& shot )
     }
     if ( m_sceneDirty )
         ApplyScene();
-    CWorkbenchStage& stage = m_shell.GetStage();
+    CIWorkbenchStage& stage = m_shell.GetStage();
     COrbitController& controller = m_shell.GetController();
     CPhotoboothSettings settings( shot );
     m_limits.ApplyTo( settings );
@@ -827,7 +827,7 @@ CPhotoboothMode::OnFrame( void )
 
     if ( !m_on || GUCEF_NULL == m_form )
         return;
-    CWorkbenchStage& stage = m_shell.GetStage();
+    CIWorkbenchStage& stage = m_shell.GetStage();
     COrbitController& controller = m_shell.GetController();
     const CPhotoboothSettings& settings = m_shell.GetPreferences().photobooth;
     if ( m_sceneDirty && !m_shell.IsOpening() )

@@ -24,7 +24,7 @@
 
 #include <string.h>
 
-#include "AssetWorkbenchLib_CSkinWeightDisplay.h"
+#include "AssetWorkbenchLib_COgreSkinWeightDisplay.h"
 
 #include <OgreRoot.h>
 #include <OgreSceneManager.h>
@@ -120,7 +120,7 @@ ReadVectors( const Ogre::VertexData& data, Ogre::VertexElementSemantic semantic,
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-CSkinWeightDisplay::CSkinWeightDisplay( void )
+COgreSkinWeightDisplay::COgreSkinWeightDisplay( void )
     : m_sceneManager( GUCEF_NULL )
     , m_source( GUCEF_NULL )
     , m_entity( GUCEF_NULL )
@@ -149,7 +149,7 @@ CSkinWeightDisplay::CSkinWeightDisplay( void )
 
 /*-------------------------------------------------------------------------*/
 
-CSkinWeightDisplay::~CSkinWeightDisplay()
+COgreSkinWeightDisplay::~COgreSkinWeightDisplay()
 {GUCEF_TRACE;
 
     Detach();
@@ -158,7 +158,7 @@ CSkinWeightDisplay::~CSkinWeightDisplay()
 /*-------------------------------------------------------------------------*/
 
 void
-CSkinWeightDisplay::GetHeatColour( Float32 weight, Float32& r, Float32& g, Float32& b )
+COgreSkinWeightDisplay::GetHeatColour( Float32 weight, Float32& r, Float32& g, Float32& b )
 {GUCEF_TRACE;
 
     // blue at 0, green at a third, yellow at two thirds, red at 1
@@ -177,7 +177,7 @@ CSkinWeightDisplay::GetHeatColour( Float32 weight, Float32& r, Float32& g, Float
 /*-------------------------------------------------------------------------*/
 
 void
-CSkinWeightDisplay::GetBoneColour( UInt32 bone, Float32& r, Float32& g, Float32& b )
+COgreSkinWeightDisplay::GetBoneColour( UInt32 bone, Float32& r, Float32& g, Float32& b )
 {GUCEF_TRACE;
 
     // hues a golden ratio apart: neighbouring handles differ well
@@ -205,7 +205,7 @@ CSkinWeightDisplay::GetBoneColour( UInt32 bone, Float32& r, Float32& g, Float32&
 /*-------------------------------------------------------------------------*/
 
 bool
-CSkinWeightDisplay::AddVertexSet( const Ogre::VertexData& source, const Ogre::Mesh::VertexBoneAssignmentList& assignments, Int32 subMesh, Ogre::VertexData*& target, CORE::CString& problem )
+COgreSkinWeightDisplay::AddVertexSet( const Ogre::VertexData& source, const Ogre::Mesh::VertexBoneAssignmentList& assignments, Int32 subMesh, Ogre::VertexData*& target, CORE::CString& problem )
 {GUCEF_TRACE;
 
     GUCEF::vector< Float32 > positions;
@@ -320,7 +320,7 @@ CSkinWeightDisplay::AddVertexSet( const Ogre::VertexData& source, const Ogre::Me
 /*-------------------------------------------------------------------------*/
 
 bool
-CSkinWeightDisplay::Attach( Ogre::SceneManager& sceneManager, Ogre::SceneNode& node, Ogre::Entity& source, CORE::CString& problem )
+COgreSkinWeightDisplay::Attach( Ogre::SceneManager& sceneManager, Ogre::SceneNode& node, Ogre::Entity& source, CORE::CString& problem )
 {GUCEF_TRACE;
 
     Detach();
@@ -404,7 +404,7 @@ CSkinWeightDisplay::Attach( Ogre::SceneManager& sceneManager, Ogre::SceneNode& n
 /*-------------------------------------------------------------------------*/
 
 void
-CSkinWeightDisplay::Detach( void )
+COgreSkinWeightDisplay::Detach( void )
 {GUCEF_TRACE;
 
     if ( GUCEF_NULL != Ogre::Root::getSingletonPtr() )
@@ -423,7 +423,7 @@ CSkinWeightDisplay::Detach( void )
         }
         catch ( const Ogre::Exception& e )
         {
-            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CSkinWeightDisplay: The skin weights cannot be taken away: " << e.getDescription() );
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "COgreSkinWeightDisplay: The skin weights cannot be taken away: " << e.getDescription() );
         }
     }
     m_entity = GUCEF_NULL;
@@ -451,7 +451,7 @@ CSkinWeightDisplay::Detach( void )
 /*-------------------------------------------------------------------------*/
 
 bool
-CSkinWeightDisplay::IsAttached( void ) const
+COgreSkinWeightDisplay::IsAttached( void ) const
 {GUCEF_TRACE;
 
     return GUCEF_NULL != m_entity;
@@ -460,7 +460,7 @@ CSkinWeightDisplay::IsAttached( void ) const
 /*-------------------------------------------------------------------------*/
 
 Ogre::Entity*
-CSkinWeightDisplay::GetEntity( void ) const
+COgreSkinWeightDisplay::GetEntity( void ) const
 {GUCEF_TRACE;
 
     return m_entity;
@@ -469,7 +469,7 @@ CSkinWeightDisplay::GetEntity( void ) const
 /*-------------------------------------------------------------------------*/
 
 UInt32
-CSkinWeightDisplay::GetVertexCount( void ) const
+COgreSkinWeightDisplay::GetVertexCount( void ) const
 {GUCEF_TRACE;
 
     return (UInt32) ( m_positions.size() / 3 );
@@ -477,8 +477,8 @@ CSkinWeightDisplay::GetVertexCount( void ) const
 
 /*-------------------------------------------------------------------------*/
 
-CSkinWeightDisplay::SVertexSet&
-CSkinWeightDisplay::GetSetOf( UInt32 vertex )
+COgreSkinWeightDisplay::SVertexSet&
+COgreSkinWeightDisplay::GetSetOf( UInt32 vertex )
 {GUCEF_TRACE;
 
     size_t s = 0;
@@ -490,7 +490,7 @@ CSkinWeightDisplay::GetSetOf( UInt32 vertex )
 /*-------------------------------------------------------------------------*/
 
 Ogre::Mesh::IndexMap&
-CSkinWeightDisplay::GetIndexMap( const SVertexSet& set )
+COgreSkinWeightDisplay::GetIndexMap( const SVertexSet& set )
 {GUCEF_TRACE;
 
     return set.subMesh < 0 ? m_mesh->sharedBlendIndexToBoneIndexMap : m_mesh->getSubMesh( (size_t) set.subMesh )->blendIndexToBoneIndexMap;
@@ -499,7 +499,7 @@ CSkinWeightDisplay::GetIndexMap( const SVertexSet& set )
 /*-------------------------------------------------------------------------*/
 
 UInt8
-CSkinWeightDisplay::GetBlendIndex( SVertexSet& set, UInt16 bone )
+COgreSkinWeightDisplay::GetBlendIndex( SVertexSet& set, UInt16 bone )
 {GUCEF_TRACE;
 
     if ( bone >= set.boneToBlend.size() )
@@ -510,7 +510,7 @@ CSkinWeightDisplay::GetBlendIndex( SVertexSet& set, UInt16 bone )
         Ogre::Mesh::IndexMap& map = GetIndexMap( set );
         if ( map.size() >= 256 )
         {
-            GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CSkinWeightDisplay: A submesh uses 256 bones: the influence of a further bone is not shown" );
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "COgreSkinWeightDisplay: A submesh uses 256 bones: the influence of a further bone is not shown" );
             return 0;
         }
         map.push_back( bone );
@@ -522,7 +522,7 @@ CSkinWeightDisplay::GetBlendIndex( SVertexSet& set, UInt16 bone )
 /*-------------------------------------------------------------------------*/
 
 void
-CSkinWeightDisplay::MarkDirty( UInt32 vertex )
+COgreSkinWeightDisplay::MarkDirty( UInt32 vertex )
 {GUCEF_TRACE;
 
     if ( 0 != m_dirtyVertex[ vertex ] )
@@ -534,7 +534,7 @@ CSkinWeightDisplay::MarkDirty( UInt32 vertex )
 /*-------------------------------------------------------------------------*/
 
 void
-CSkinWeightDisplay::MarkAllDirty( void )
+COgreSkinWeightDisplay::MarkAllDirty( void )
 {GUCEF_TRACE;
 
     for ( UInt32 v=0; v<(UInt32) m_dirtyVertex.size(); ++v )
@@ -544,7 +544,7 @@ CSkinWeightDisplay::MarkAllDirty( void )
 /*-------------------------------------------------------------------------*/
 
 void
-CSkinWeightDisplay::SetInfluences( UInt32 vertex, const UInt16* bones, const Float32* weights )
+COgreSkinWeightDisplay::SetInfluences( UInt32 vertex, const UInt16* bones, const Float32* weights )
 {GUCEF_TRACE;
 
     if ( vertex >= (UInt32) m_dirtyVertex.size() )
@@ -566,7 +566,7 @@ CSkinWeightDisplay::SetInfluences( UInt32 vertex, const UInt16* bones, const Flo
 /*-------------------------------------------------------------------------*/
 
 const UInt16*
-CSkinWeightDisplay::GetBones( UInt32 vertex ) const
+COgreSkinWeightDisplay::GetBones( UInt32 vertex ) const
 {GUCEF_TRACE;
 
     return &m_bones[ (size_t) vertex * Influences ];
@@ -575,7 +575,7 @@ CSkinWeightDisplay::GetBones( UInt32 vertex ) const
 /*-------------------------------------------------------------------------*/
 
 const Float32*
-CSkinWeightDisplay::GetWeights( UInt32 vertex ) const
+COgreSkinWeightDisplay::GetWeights( UInt32 vertex ) const
 {GUCEF_TRACE;
 
     return &m_weights[ (size_t) vertex * Influences ];
@@ -584,7 +584,7 @@ CSkinWeightDisplay::GetWeights( UInt32 vertex ) const
 /*-------------------------------------------------------------------------*/
 
 Float32
-CSkinWeightDisplay::GetShownWeight( UInt32 vertex ) const
+COgreSkinWeightDisplay::GetShownWeight( UInt32 vertex ) const
 {GUCEF_TRACE;
 
     if ( vertex >= GetVertexCount() )
@@ -600,7 +600,7 @@ CSkinWeightDisplay::GetShownWeight( UInt32 vertex ) const
 /*-------------------------------------------------------------------------*/
 
 Float32
-CSkinWeightDisplay::GetHeat( UInt32 vertex ) const
+COgreSkinWeightDisplay::GetHeat( UInt32 vertex ) const
 {GUCEF_TRACE;
 
     if ( vertex >= (UInt32) m_highlighted.size() )
@@ -613,7 +613,7 @@ CSkinWeightDisplay::GetHeat( UInt32 vertex ) const
 /*-------------------------------------------------------------------------*/
 
 void
-CSkinWeightDisplay::SetHighlighted( UInt32 vertex, bool highlighted )
+COgreSkinWeightDisplay::SetHighlighted( UInt32 vertex, bool highlighted )
 {GUCEF_TRACE;
 
     if ( vertex >= (UInt32) m_highlighted.size() || ( 0 != m_highlighted[ vertex ] ) == highlighted )
@@ -630,7 +630,7 @@ CSkinWeightDisplay::SetHighlighted( UInt32 vertex, bool highlighted )
 /*-------------------------------------------------------------------------*/
 
 bool
-CSkinWeightDisplay::IsHighlighted( UInt32 vertex ) const
+COgreSkinWeightDisplay::IsHighlighted( UInt32 vertex ) const
 {GUCEF_TRACE;
 
     return vertex < (UInt32) m_highlighted.size() && 0 != m_highlighted[ vertex ];
@@ -639,7 +639,7 @@ CSkinWeightDisplay::IsHighlighted( UInt32 vertex ) const
 /*-------------------------------------------------------------------------*/
 
 void
-CSkinWeightDisplay::SetSceneVertexHighlighted( UInt32 sceneVertex, bool highlighted )
+COgreSkinWeightDisplay::SetSceneVertexHighlighted( UInt32 sceneVertex, bool highlighted )
 {GUCEF_TRACE;
 
     if ( !m_bound || (size_t) sceneVertex + 1 >= m_sceneStart.size() )
@@ -651,7 +651,7 @@ CSkinWeightDisplay::SetSceneVertexHighlighted( UInt32 sceneVertex, bool highligh
 /*-------------------------------------------------------------------------*/
 
 void
-CSkinWeightDisplay::ClearHighlights( void )
+COgreSkinWeightDisplay::ClearHighlights( void )
 {GUCEF_TRACE;
 
     for ( UInt32 v=0; v<(UInt32) m_highlighted.size() && m_highlightedCount > 0; ++v )
@@ -661,7 +661,7 @@ CSkinWeightDisplay::ClearHighlights( void )
 /*-------------------------------------------------------------------------*/
 
 UInt32
-CSkinWeightDisplay::GetHighlightedCount( void ) const
+COgreSkinWeightDisplay::GetHighlightedCount( void ) const
 {GUCEF_TRACE;
 
     return m_highlightedCount;
@@ -670,7 +670,7 @@ CSkinWeightDisplay::GetHighlightedCount( void ) const
 /*-------------------------------------------------------------------------*/
 
 void
-CSkinWeightDisplay::SetHighlightsShown( bool shown )
+COgreSkinWeightDisplay::SetHighlightsShown( bool shown )
 {GUCEF_TRACE;
 
     if ( shown == m_highlightsShown )
@@ -682,7 +682,7 @@ CSkinWeightDisplay::SetHighlightsShown( bool shown )
 /*-------------------------------------------------------------------------*/
 
 bool
-CSkinWeightDisplay::AreHighlightsShown( void ) const
+COgreSkinWeightDisplay::AreHighlightsShown( void ) const
 {GUCEF_TRACE;
 
     return m_highlightsShown;
@@ -691,7 +691,7 @@ CSkinWeightDisplay::AreHighlightsShown( void ) const
 /*-------------------------------------------------------------------------*/
 
 bool
-CSkinWeightDisplay::FindNearestVertex( Float32 x, Float32 y, Float32 z, UInt32& vertex ) const
+COgreSkinWeightDisplay::FindNearestVertex( Float32 x, Float32 y, Float32 z, UInt32& vertex ) const
 {GUCEF_TRACE;
 
     Float32 best = -1.0f;
@@ -711,7 +711,7 @@ CSkinWeightDisplay::FindNearestVertex( Float32 x, Float32 y, Float32 z, UInt32& 
 /*-------------------------------------------------------------------------*/
 
 void
-CSkinWeightDisplay::SetShownBones( const CORE::CString::StringVector& names )
+COgreSkinWeightDisplay::SetShownBones( const CORE::CString::StringVector& names )
 {GUCEF_TRACE;
 
     m_shownNames = names;
@@ -737,7 +737,7 @@ CSkinWeightDisplay::SetShownBones( const CORE::CString::StringVector& names )
 /*-------------------------------------------------------------------------*/
 
 const CORE::CString::StringVector&
-CSkinWeightDisplay::GetShownBones( void ) const
+COgreSkinWeightDisplay::GetShownBones( void ) const
 {GUCEF_TRACE;
 
     return m_shownNames;
@@ -746,7 +746,7 @@ CSkinWeightDisplay::GetShownBones( void ) const
 /*-------------------------------------------------------------------------*/
 
 UInt32
-CSkinWeightDisplay::Flush( void )
+COgreSkinWeightDisplay::Flush( void )
 {GUCEF_TRACE;
 
     if ( 0 == m_dirtyCount || GUCEF_NULL == m_source )
@@ -834,7 +834,7 @@ CSkinWeightDisplay::Flush( void )
 /*-------------------------------------------------------------------------*/
 
 bool
-CSkinWeightDisplay::BindScene( const ASSETCONVERTER::CAssetScene& scene, UInt32 mesh, UInt32 skin, CORE::CString& problem )
+COgreSkinWeightDisplay::BindScene( const ASSETCONVERTER::CAssetScene& scene, UInt32 mesh, UInt32 skin, CORE::CString& problem )
 {GUCEF_TRACE;
 
     m_bound = false;
@@ -930,7 +930,7 @@ CSkinWeightDisplay::BindScene( const ASSETCONVERTER::CAssetScene& scene, UInt32 
 /*-------------------------------------------------------------------------*/
 
 bool
-CSkinWeightDisplay::IsBound( void ) const
+COgreSkinWeightDisplay::IsBound( void ) const
 {GUCEF_TRACE;
 
     return m_bound;
@@ -939,7 +939,7 @@ CSkinWeightDisplay::IsBound( void ) const
 /*-------------------------------------------------------------------------*/
 
 void
-CSkinWeightDisplay::SetSceneVertex( UInt32 sceneVertex, const UInt16* joints, const Float32* weights )
+COgreSkinWeightDisplay::SetSceneVertex( UInt32 sceneVertex, const UInt16* joints, const Float32* weights )
 {GUCEF_TRACE;
 
     if ( !m_bound || (size_t) sceneVertex + 1 >= m_sceneStart.size() )
@@ -954,7 +954,7 @@ CSkinWeightDisplay::SetSceneVertex( UInt32 sceneVertex, const UInt16* joints, co
 /*-------------------------------------------------------------------------*/
 
 void
-CSkinWeightDisplay::ReadSceneVertex( const ASSETCONVERTER::CAssetSubMesh& subMesh, UInt32 vertex, UInt16* bones, Float32* weights ) const
+COgreSkinWeightDisplay::ReadSceneVertex( const ASSETCONVERTER::CAssetSubMesh& subMesh, UInt32 vertex, UInt16* bones, Float32* weights ) const
 {GUCEF_TRACE;
 
     for ( UInt32 k=0; k<Influences; ++k )
@@ -994,7 +994,7 @@ CSkinWeightDisplay::ReadSceneVertex( const ASSETCONVERTER::CAssetSubMesh& subMes
 /*-------------------------------------------------------------------------*/
 
 UInt32
-CSkinWeightDisplay::SyncFromScene( const ASSETCONVERTER::CAssetScene& scene )
+COgreSkinWeightDisplay::SyncFromScene( const ASSETCONVERTER::CAssetScene& scene )
 {GUCEF_TRACE;
 
     if ( !m_bound || m_boundMesh >= (UInt32) scene.meshes.size() )

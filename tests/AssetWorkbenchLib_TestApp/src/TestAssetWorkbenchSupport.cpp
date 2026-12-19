@@ -33,6 +33,33 @@
 #define ASSETWORKBENCHLIB_H
 #endif /* ASSETWORKBENCHLIB_H ? */
 
+#ifndef ASSETWORKBENCHLIB_COGRESTAGEIMAGEDECODER_H
+#include "AssetWorkbenchLib_COgreStageImageDecoder.h"
+#define ASSETWORKBENCHLIB_COGRESTAGEIMAGEDECODER_H
+#endif /* ASSETWORKBENCHLIB_COGRESTAGEIMAGEDECODER_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHGLOBAL_H
+#include "AssetWorkbenchLib_CWorkbenchGlobal.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHGLOBAL_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHGLOBAL_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHSTAGEBACKENDREGISTRY_H
+#include "AssetWorkbenchLib_CWorkbenchStageBackendRegistry.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHSTAGEBACKENDREGISTRY_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHSTAGEBACKENDREGISTRY_H ? */
+
+#ifndef ASSETWORKBENCHLIB_COGRESTAGEBACKEND_H
+#include "AssetWorkbenchLib_COgreStageBackend.h"
+#define ASSETWORKBENCHLIB_COGRESTAGEBACKEND_H
+#endif /* ASSETWORKBENCHLIB_COGRESTAGEBACKEND_H ? */
+
+#include <stdexcept>
+
+#ifndef GUCEF_TEST_FRAMEWORK_H
+#include "gucef_test_framework.h"
+#define GUCEF_TEST_FRAMEWORK_H
+#endif /* GUCEF_TEST_FRAMEWORK_H ? */
+
 #ifndef GUCEF_CORE_CPLUGINCONTROL_H
 #include "CPluginControl.h"
 #define GUCEF_CORE_CPLUGINCONTROL_H
@@ -349,6 +376,18 @@ AsOgreWindow( GUI::TWindowContextPtr window )
 
 /*-------------------------------------------------------------------------*/
 
+ASSETWORKBENCH::CIWorkbenchStageBackend&
+GetOgreTestBackend( void )
+{GUCEF_TRACE;
+
+    ASSETWORKBENCH::CIWorkbenchStageBackend* backend = ASSETWORKBENCH::CWorkbenchGlobal::Instance()->GetStageBackendRegistry().TryGet( ASSETWORKBENCH::COgreStageBackend::CookTarget );
+    if ( GUCEF_NULL == backend )
+        throw std::runtime_error( "The stage backend of the cook target ogre is not registered" );
+    return *backend;
+}
+
+/*-------------------------------------------------------------------------*/
+
 GUI::TGuiContextPtr
 CreateWorkbenchContext( void )
 {GUCEF_TRACE;
@@ -464,16 +503,151 @@ PixelsDiffer( const IMAGE::TPixelMapPtr& pixels, Int32 x1, Int32 y1, Int32 x2, I
 
 /*-------------------------------------------------------------------------*/
 
+bool
+ComparePictureWithBaseline( const IMAGE::TPixelMapPtr& pixels   ,
+                            const CORE::CString& baselinePath   ,
+                            Int32 tolerance                     ,
+                            UInt32 allowedDifferingPixels       ,
+                            CORE::CString& report               )
+{GUCEF_TRACE;
+
+    report.Clear();
+    if ( pixels.IsNULL() )
+    {
+        report = "there is no picture";
+        return false;
+    }
+    if ( !CORE::FileExists( baselinePath ) )
+    {
+        report = "there is no baseline picture at " + baselinePath;
+        return false;
+    }
+
+    CORE::CString problem;
+    IMAGE::TPixelMapPtr current, baseline;
+    if ( !ASSETWORKBENCH::CWorkbenchImageReader::ConvertToRgba8( *pixels, current, problem ) )
+    {
+        report = "the picture cannot be read as RGBA: " + problem;
+        return false;
+    }
+    // decoded from memory: the VFS and the resource groups of Ogre stay as they are for the tests that follow
+    CORE::CDynamicBuffer baselineFile;
+    if ( !baselineFile.LoadContentFromFile( baselinePath ) || 0 == baselineFile.GetDataSize() )
+    {
+        report = "the baseline picture " + baselinePath + " cannot be read";
+        return false;
+    }
+    try
+    {
+        Ogre::Image baselineImage;
+        Ogre::DataStreamPtr stream( OGRE_NEW Ogre::MemoryDataStream( const_cast< void* >( baselineFile.GetConstBufferPtr() ), baselineFile.GetDataSize(), false, true ) );
+        baselineImage.load( stream, "png" );
+        if ( !ASSETWORKBENCH::COgreStageImageDecoder::ConvertPixelBox( baselineImage.getPixelBox(), baseline, problem ) )
+        {
+            report = "the baseline picture " + baselinePath + " cannot be converted: " + problem;
+            return false;
+        }
+    }
+    catch ( const Ogre::Exception& e )
+    {
+        report = "the baseline picture " + baselinePath + " cannot be decoded: " + e.getDescription().c_str();
+        return false;
+    }
+    if ( current->GetWidthInPixels() != baseline->GetWidthInPixels() || current->GetHeightInPixels() != baseline->GetHeightInPixels() )
+    {
+        report = "the picture is " + CORE::UInt32ToString( current->GetWidthInPixels() ) + "x" + CORE::UInt32ToString( current->GetHeightInPixels() ) +
+                 ", the baseline picture " + CORE::UInt32ToString( baseline->GetWidthInPixels() ) + "x" + CORE::UInt32ToString( baseline->GetHeightInPixels() );
+        return false;
+    }
+
+    const UInt8* a = static_cast< const UInt8* >( current->GetDataPtr() );
+    const UInt8* b = static_cast< const UInt8* >( baseline->GetDataPtr() );
+    const size_t pixelCount = (size_t) current->GetWidthInPixels() * current->GetHeightInPixels();
+    UInt32 differing = 0;
+    Int32 largest = 0;
+    for ( size_t i=0; i<pixelCount; ++i, a += 4, b += 4 )
+    {
+        Int32 pixelLargest = 0;
+        for ( UInt32 c=0; c<4; ++c )
+        {
+            const Int32 difference = abs( (Int32) a[ c ] - (Int32) b[ c ] );
+            if ( difference > pixelLargest )
+                pixelLargest = difference;
+        }
+        if ( pixelLargest > tolerance )
+        {
+            ++differing;
+            if ( pixelLargest > largest )
+                largest = pixelLargest;
+        }
+    }
+    if ( differing > allowedDifferingPixels )
+    {
+        report = CORE::UInt32ToString( differing ) + " pixels differ from the baseline picture " + baselinePath + " by up to " +
+                 CORE::Int32ToString( largest ) + " in a channel (allowed: " + CORE::UInt32ToString( allowedDifferingPixels ) +
+                 " pixels beyond a difference of " + CORE::Int32ToString( tolerance ) + ")";
+        return false;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+GetBaselineAllowedDifferingPixels( const CORE::CString& baselineFolder, const CORE::CString& name, UInt32 defaultAllowed )
+{GUCEF_TRACE;
+
+    const CORE::CString listPath = baselineFolder + "/allowed_differences.txt";
+    CORE::CDynamicBuffer content;
+    if ( !CORE::FileExists( listPath ) || !content.LoadContentFromFile( listPath ) || 0 == content.GetDataSize() )
+        return defaultAllowed;
+
+    const CORE::CString text( static_cast< const char* >( content.GetConstBufferPtr() ), content.GetDataSize() );
+    const CORE::CString::StringVector lines = text.ParseElements( '\n', false );
+    for ( size_t i=0; i<lines.size(); ++i )
+    {
+        if ( lines[ i ].IsNULLOrEmpty() || '#' == lines[ i ][ 0 ] )
+            continue;
+        const CORE::CString::StringVector words = lines[ i ].ParseElements( ' ', false );
+        if ( words.size() >= 2 && words[ 0 ] == name )
+            return CORE::StringToUInt32( words[ 1 ].Trim( true ).Trim( false ), defaultAllowed );
+    }
+    return defaultAllowed;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 DumpPicture( const IMAGE::TPixelMapPtr& pixels, const CORE::CString& name )
 {GUCEF_TRACE;
 
-    const char* folder = ::getenv( "GUCEF_TEST_DUMP_DIR" );
-    if ( GUCEF_NULL == folder || '\0' == folder[ 0 ] || pixels.IsNULL() )
+    if ( pixels.IsNULL() )
         return;
-    CORE::CreatePathDirectories( CORE::CString( folder ) + "/" );
-    CORE::CString problem;
-    IMAGE::CPngImageCodec::WritePixelMapToFile( *pixels, CORE::CString( folder ) + "/" + name + ".png", problem );
+
+    const char* folder = ::getenv( "GUCEF_TEST_DUMP_DIR" );
+    if ( GUCEF_NULL != folder && '\0' != folder[ 0 ] )
+    {
+        CORE::CreatePathDirectories( CORE::CString( folder ) + "/" );
+        CORE::CString problem;
+        IMAGE::CPngImageCodec::WritePixelMapToFile( *pixels, CORE::CString( folder ) + "/" + name + ".png", problem );
+    }
+
+    const char* baselineFolder = ::getenv( "GUCEF_TEST_BASELINE_DIR" );
+    if ( GUCEF_NULL == baselineFolder || '\0' == baselineFolder[ 0 ] )
+        return;
+
+    const char* toleranceText = ::getenv( "GUCEF_TEST_BASELINE_TOLERANCE" );
+    const char* allowedText = ::getenv( "GUCEF_TEST_BASELINE_MAX_DIFF_PIXELS" );
+    const Int32 tolerance = GUCEF_NULL == toleranceText ? 0 : CORE::StringToInt32( toleranceText, 0 );
+    const UInt32 defaultAllowed = GUCEF_NULL == allowedText ? 0 : CORE::StringToUInt32( allowedText, 0 );
+    const UInt32 allowed = GetBaselineAllowedDifferingPixels( baselineFolder, name, defaultAllowed );
+
+    CORE::CString report;
+    if ( !ComparePictureWithBaseline( pixels, CORE::CString( baselineFolder ) + "/" + name + ".png", tolerance, allowed, report ) )
+    {
+        const CORE::CString message = "picture '" + name + "': " + report;
+        TESTFW::CTestContext::Instance().RecordFailure( message.C_String(), __FILE__, __LINE__ );
+    }
 }
 
 /*-------------------------------------------------------------------------*/

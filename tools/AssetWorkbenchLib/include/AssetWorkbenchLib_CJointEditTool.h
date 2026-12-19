@@ -33,6 +33,16 @@
 #define GUCEF_CORE_COBSERVINGNOTIFIER_H
 #endif /* GUCEF_CORE_COBSERVINGNOTIFIER_H ? */
 
+#ifndef GUCEF_MATH_CTVECTOR3D_H
+#include "gucefMATH_CTVector3D.h"
+#define GUCEF_MATH_CTVECTOR3D_H
+#endif /* GUCEF_MATH_CTVECTOR3D_H ? */
+
+#ifndef GUCEF_MATH_CTQUATERNION_H
+#include "gucefMATH_CTQuaternion.h"
+#define GUCEF_MATH_CTQUATERNION_H
+#endif /* GUCEF_MATH_CTQUATERNION_H ? */
+
 #ifndef GUCEF_GUI_CTRANSFORMGIZMOCONTROLLER_H
 #include "gucefGUI_CTransformGizmoController.h"
 #define GUCEF_GUI_CTRANSFORMGIZMOCONTROLLER_H
@@ -153,16 +163,16 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CJointEditTool : public CORE::CObservingNotif
      */
 
     /** Moves a joint by a distance; in bind mode a setBind operation */
-    bool MoveJoint( const CORE::CString& joint, const Ogre::Vector3& delta, CORE::CString& message );
+    bool MoveJoint( const CORE::CString& joint, const MATH::CTVector3D< Float32 >& delta, CORE::CString& message );
 
     /** Turns a joint about its origin, around an axis of the model, by degrees */
-    bool RotateJoint( const CORE::CString& joint, const Ogre::Vector3& axis, Float32 degrees, CORE::CString& message );
+    bool RotateJoint( const CORE::CString& joint, const MATH::CTVector3D< Float32 >& axis, Float32 degrees, CORE::CString& message );
 
     /** Puts a joint at a position of the model; its rotation stays */
-    bool SetJointModelPosition( const CORE::CString& joint, const Ogre::Vector3& position, CORE::CString& message );
+    bool SetJointModelPosition( const CORE::CString& joint, const MATH::CTVector3D< Float32 >& position, CORE::CString& message );
 
     /** Gives a joint a position and a rotation relative to its parent (in its rest pose in bind mode, in the pose in pose mode); NULL keeps that part */
-    bool SetJointLocal( const CORE::CString& joint, const Ogre::Vector3* position, const Ogre::Quaternion* rotation, CORE::CString& message );
+    bool SetJointLocal( const CORE::CString& joint, const MATH::CTVector3D< Float32 >* position, const MATH::CTQuaternion< Float32 >* rotation, CORE::CString& message );
 
     /**
      *  An edit of the Joint page of the inspector: "Joint/Pose@Position", "Joint/Pose@Rotation" (pose mode),
@@ -191,7 +201,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CJointEditTool : public CORE::CObservingNotif
     bool GetChildrenFollow( void ) const;
 
     /** Where a joint is in the model now (as posed), and in its rest pose; false for an unknown joint */
-    bool GetJointModelPosition( const CORE::CString& joint, Ogre::Vector3& posed, Ogre::Vector3& rest ) const;
+    bool GetJointModelPosition( const CORE::CString& joint, MATH::CTVector3D< Float32 >& posed, MATH::CTVector3D< Float32 >& rest ) const;
 
     GUI::CTransformGizmoController& GetGizmo( void );
 

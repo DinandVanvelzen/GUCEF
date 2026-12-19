@@ -25,11 +25,6 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#include <OgreEntity.h>
-#include <OgreMesh.h>
-#include <OgreQuaternion.h>
-#include <OgreVector.h>
-
 #ifndef GUCEF_IMAGE_CPIXELMAP_H
 #include "gucefIMAGE_CPixelMap.h"
 #define GUCEF_IMAGE_CPIXELMAP_H
@@ -40,25 +35,45 @@
 #define GUCEF_GUI_CPROPERTYINSPECTORFORM_H
 #endif /* GUCEF_GUI_CPROPERTYINSPECTORFORM_H ? */
 
-#ifndef ASSETWORKBENCHLIB_CWORKBENCHSTAGE_H
-#include "AssetWorkbenchLib_CWorkbenchStage.h"
-#define ASSETWORKBENCHLIB_CWORKBENCHSTAGE_H
-#endif /* ASSETWORKBENCHLIB_CWORKBENCHSTAGE_H ? */
+#ifndef ASSETWORKBENCHLIB_CISTAGEMODEL_H
+#include "AssetWorkbenchLib_CIStageModel.h"
+#define ASSETWORKBENCHLIB_CISTAGEMODEL_H
+#endif /* ASSETWORKBENCHLIB_CISTAGEMODEL_H ? */
 
-#ifndef ASSETWORKBENCHLIB_CASSETLOADCONTROL_H
-#include "AssetWorkbenchLib_CAssetLoadControl.h"
-#define ASSETWORKBENCHLIB_CASSETLOADCONTROL_H
-#endif /* ASSETWORKBENCHLIB_CASSETLOADCONTROL_H ? */
+#ifndef ASSETWORKBENCHLIB_CISTAGEPREPAREDMODEL_H
+#include "AssetWorkbenchLib_CIStagePreparedModel.h"
+#define ASSETWORKBENCHLIB_CISTAGEPREPAREDMODEL_H
+#endif /* ASSETWORKBENCHLIB_CISTAGEPREPAREDMODEL_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CORBITCONTROLLER_H
+#include "AssetWorkbenchLib_COrbitController.h"
+#define ASSETWORKBENCHLIB_CORBITCONTROLLER_H
+#endif /* ASSETWORKBENCHLIB_CORBITCONTROLLER_H ? */
+
+#ifndef GUCEF_MATH_CTQUATERNION_H
+#include "gucefMATH_CTQuaternion.h"
+#define GUCEF_MATH_CTQUATERNION_H
+#endif /* GUCEF_MATH_CTQUATERNION_H ? */
+
+#ifndef GUCEF_MATH_CTVECTOR3D_H
+#include "gucefMATH_CTVector3D.h"
+#define GUCEF_MATH_CTVECTOR3D_H
+#endif /* GUCEF_MATH_CTVECTOR3D_H ? */
+
+#ifndef GUCEF_GEOMETRY_CTAXISALIGNEDBOX3D_H
+#include "gucefGEOMETRY_CTAxisAlignedBox3D.h"
+#define GUCEF_GEOMETRY_CTAXISALIGNEDBOX3D_H
+#endif /* GUCEF_GEOMETRY_CTAXISALIGNEDBOX3D_H ? */
 
 #ifndef ASSETWORKBENCHLIB_CMESHINSPECTOR_H
 #include "AssetWorkbenchLib_CMeshInspector.h"
 #define ASSETWORKBENCHLIB_CMESHINSPECTOR_H
 #endif /* ASSETWORKBENCHLIB_CMESHINSPECTOR_H ? */
 
-#ifndef ASSETWORKBENCHLIB_CSKINWEIGHTDISPLAY_H
-#include "AssetWorkbenchLib_CSkinWeightDisplay.h"
-#define ASSETWORKBENCHLIB_CSKINWEIGHTDISPLAY_H
-#endif /* ASSETWORKBENCHLIB_CSKINWEIGHTDISPLAY_H ? */
+#ifndef ASSETWORKBENCHLIB_COGRESKINWEIGHTDISPLAY_H
+#include "AssetWorkbenchLib_COgreSkinWeightDisplay.h"
+#define ASSETWORKBENCHLIB_COGRESKINWEIGHTDISPLAY_H
+#endif /* ASSETWORKBENCHLIB_COGRESKINWEIGHTDISPLAY_H ? */
 
 #ifndef ASSETWORKBENCHLIB_CSKELETONOVERLAY_H
 #include "AssetWorkbenchLib_CSkeletonOverlay.h"
@@ -81,8 +96,16 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+namespace Ogre {
+class Entity;
+}
+
 namespace GUCEF {
 namespace ASSETWORKBENCH {
+
+class CWorkbenchStage;
+class COgreStageModel;
+class CRigSelection;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -91,12 +114,13 @@ namespace ASSETWORKBENCH {
 //-------------------------------------------------------------------------*/
 
 /**
- *  One mesh in a stage: an Ogre .mesh or a source model that the Assimp codec of Ogre reads (the resource name has the
- *  extension of the format). What it offers:
+ *  One model in a stage: an Ogre .mesh or a source model that the Assimp codec of Ogre reads (the resource name has the
+ *  extension of the format). The engine half of the model is a CIStageModel of the stage (loading, materials, display modes,
+ *  level of detail, what the mesh holds); this class is what the workbench does with it. What it offers:
  *    - display modes: shaded, wireframe (the polygon mode of the camera), normals and tangents (the vectors drawn as lines over
  *      the shaded model), UV checker (a checkerboard material on every sub mesh), vertex colours (an unlit material that shows
  *      the colours of the vertices), and for a skinned model bone weights (a heat map of the selected joints) and dominant bone;
- *      the skin weights are shown by a CSkinWeightDisplay that stands in for the entity and can change them (weight painting);
+ *      the skin weights are shown by a COgreSkinWeightDisplay that stands in for the entity and can change them (weight painting);
  *    - the bounding box and the bones of the skeleton as lines;
  *    - the animation of the skeleton through gucefANIMATION (CModelAnimator): its own clips, procedural motion, graphs and
  *      retargeted clips, played by time (SetClipTime());
@@ -155,18 +179,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CModelView
     typedef GUCEF::vector< SClip > TClipVector;
 
     /**
-     *  What PrepareMesh() makes on a thread of a pool for LoadMesh(): the import of a source model (the part of the Assimp codec that
-     *  takes the time, kept as an opaque value) and the mesh of Ogre in its prepared state (the file read into memory). Nothing here
-     *  is on the GPU
+     *  The stage must outlive the view. The view makes its model with CIWorkbenchStage::CreateModel() and gives it back when it goes;
+     *  the animation, the skeleton overlay and the morph weights are driven on the Ogre objects of that model (COgreStageModel)
      */
-    struct SPreparedMesh
-    {
-        Ogre::Any assimp;
-        Ogre::MeshPtr mesh;
-        bool valid;
-        SPreparedMesh( void );
-    };
-
     explicit CModelView( CWorkbenchStage& stage );
 
     ~CModelView();
@@ -177,33 +192,11 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CModelView
      */
     bool LoadMesh( const CORE::CString& groupName, const CORE::CString& meshName );
 
-    /** As LoadMesh() with the result of PrepareMesh(): the thread of the renderer then makes the Ogre objects only. The prepared value is used up */
-    bool LoadMesh( const CORE::CString& groupName, const CORE::CString& meshName, SPreparedMesh& prepared );
-
     /**
-     *  The part of loading a mesh that does not need the thread of the renderer, for a thread of a pool: reads the file and, for a
-     *  source model, imports it with the Assimp codec of Ogre (the codec has a prepare mode); the mesh is
-     *  prepared in the resource system of Ogre when it is not there yet. The control may be NULL. False when it failed or was cancelled
+     *  As LoadMesh() with the result of CIWorkbenchStageBackend::PrepareModel() (or NULL): the thread of the renderer then makes the
+     *  engine objects only. What the preparation made is used up; the caller still gives the object back with DiscardPrepared()
      */
-    static bool PrepareMesh( const CORE::CString& groupName, const CORE::CString& meshName, SPreparedMesh& prepared, const CAssetLoadControl* control );
-
-    /** On the thread of the renderer: lets go of a prepared mesh that was not loaded */
-    static void DiscardPrepared( SPreparedMesh& prepared );
-
-    /**
-     *  A source model names the pictures its author had on the disk: what is not in the resource group is taken off the materials
-     *  (named with their groups), which then show their own colours
-     */
-    static void RemoveMissingTextures( const CORE::CString::StringVector& baseMaterials, const CORE::CString::StringVector& baseMaterialGroups, const CORE::CString& groupName );
-
-    /**
-     *  The colour factors of a glTF model are linear; the loader puts them in the materials as they are, with a white
-     *  ambient reflectance. For a mesh of a .gltf or .glb file the diffuse colour of its materials (named with their
-     *  groups) is made the gamma encoded factor, which both the shading in display space and the metal_roughness stage
-     *  read it as, and a material without that stage gets it as its ambient colour too. A material is adjusted once; a
-     *  mesh of another format is left alone
-     */
-    static void ApplySourceColourSpace( const CORE::CString& meshName, const CORE::CString::StringVector& baseMaterials, const CORE::CString::StringVector& baseMaterialGroups );
+    bool LoadMesh( const CORE::CString& groupName, const CORE::CString& meshName, CIStagePreparedModel* prepared );
 
     /** Takes the mesh and what was drawn for it out of the stage, and out of Ogre */
     void Unload( void );
@@ -221,7 +214,12 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CModelView
     bool HasHeld( void ) const;
 
     bool IsLoaded( void ) const;
-    const Ogre::MeshPtr& GetMesh( void ) const;
+
+    /** The engine half of the model */
+    CIStageModel& GetStageModel( void );
+    const CIStageModel& GetStageModel( void ) const;
+
+    /** The entity of Ogre that is shown; for what is still driven on it directly (the joint and weight tools, the sockets, the tests) */
     Ogre::Entity* GetEntity( void ) const;
     const SMeshStatistics& GetStatistics( void ) const;
     const CORE::CString& GetMeshName( void ) const;
@@ -250,8 +248,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CModelView
      *  were changed in it stay shown in every display mode); false with the reason for a model without skin weights
      */
     bool EnsureWeightDisplay( CORE::CString& problem );
-    CSkinWeightDisplay& GetWeightDisplay( void );
-    const CSkinWeightDisplay& GetWeightDisplay( void ) const;
+    COgreSkinWeightDisplay& GetWeightDisplay( void );
+    const COgreSkinWeightDisplay& GetWeightDisplay( void ) const;
 
     /** The joints the heat map shows instead of the selected ones (the bone that is painted); empty: the selected ones again */
     void SetHeatBones( const CORE::CString::StringVector& names );
@@ -299,8 +297,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CModelView
     static CORE::CString GetSourceDescription( const CORE::CString& meshName );
 
     /** The rotation and the offset from the coordinates of the mesh to those of the stage */
-    const Ogre::Quaternion& GetPresentationOrientation( void ) const;
-    const Ogre::Vector3& GetPresentationOffset( void ) const;
+    const MATH::CTQuaternion< Float32 >& GetPresentationOrientation( void ) const;
+    const MATH::CTVector3D< Float32 >& GetPresentationOffset( void ) const;
 
     /*
      *  Sub meshes
@@ -421,7 +419,6 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CModelView
     CModelView( const CModelView& src );
     CModelView& operator=( const CModelView& src );
 
-    void ApplyMaterials( void );
     /** The heat map shows the joints it is to show, and its changes are in the buffers */
     void UpdateWeightDisplay( void );
     void RebuildVectorLines( void );
@@ -432,16 +429,15 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CModelView
     void ShowClipMorphWeights( UInt32 timeInMs );
     void ShowMorphWeights( void );
     void ClearLines( void );
-    void RemoveMissingTextures( void );
     void ApplyPresentation( void );
     bool IsPrintFormatMesh( void ) const;
+    void ReadGeometry( void );
 
     private:
 
     CWorkbenchStage& m_stage;
-    Ogre::MeshPtr m_mesh;
-    Ogre::Entity* m_entity;
-    Ogre::SceneNode* m_node;
+    CIStageModel* m_model;
+    COgreStageModel* m_ogreModel;                   /**< the same object: for the animation, the morph weights and the skeleton overlay that are driven on the Ogre objects */
     CORE::CString m_meshName;
     CORE::CString m_groupName;
     SMeshStatistics m_statistics;
@@ -449,7 +445,6 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CModelView
     bool m_boundsVisible;
     bool m_skeletonVisible;
     CSkeletonOverlay m_skeleton;
-    CSkinWeightDisplay m_weights;
     CRigSelection* m_rigSelection;                  /**< not owned */
     CORE::CString::StringVector m_heatBones;        /**< shown instead of the selection when not empty */
     Int32 m_forcedLod;
@@ -462,24 +457,15 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CModelView
     bool m_morphDriven;                             /**< the weights shown are those of the selected clip */
     CORE::CString::StringVector m_morphNames;       /**< scratch for the weights of the scalar tracks of a clip */
     GUCEF::vector< Float32 > m_morphValues;
-    CORE::CString::StringVector m_baseMaterials;
-    CORE::CString::StringVector m_baseMaterialGroups;
     GUCEF::vector< bool > m_subMeshVisible;
-    CORE::CString::StringVector m_ownedMaterials;
     bool m_meshIsManual;
     EUpAxis m_upAxis;
     EPlacement m_placement;
-    Ogre::Quaternion m_presentationOrientation;
-    Ogre::Vector3 m_presentationOffset;
-    Ogre::AxisAlignedBox m_geometryBounds;
-    Ogre::AxisAlignedBox m_framingBounds;        /**< what the camera frames: the bounds without the sky and other giant background (see CSceneView::GetFramingBox()) */
-    Float32 m_reach;                             /**< how far the farthest geometry is from the middle of the framing bounds */
-    bool m_holdNext;                             /**< the next Unload() keeps the resources (HoldOnUnload()) */
-    Ogre::MeshPtr m_heldMesh;
-    bool m_heldMeshIsManual;
-    CORE::CString m_heldGroup;
-    CORE::CString::StringVector m_heldMaterials;
-    CORE::CString::StringVector m_heldTextures;
+    MATH::CTQuaternion< Float32 > m_presentationOrientation;
+    MATH::CTVector3D< Float32 > m_presentationOffset;
+    GEOMETRY::CTAxisAlignedBox3D< Float32 > m_geometryBounds;
+    GEOMETRY::CTAxisAlignedBox3D< Float32 > m_framingBounds;   /**< what the camera frames: the bounds without the sky and other giant background (see CSceneView::GetFramingBox()) */
+    Float32 m_reach;                                /**< how far the farthest geometry is from the middle of the framing bounds */
 };
 
 /*-------------------------------------------------------------------------//

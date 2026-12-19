@@ -606,7 +606,7 @@ CWorkbenchAssetPresenter::ShowOther( EAssetKind kind, const CORE::CString& path 
 
 /**
  *  The two halves of opening an asset of the workbench (CIAssetLoadJob). Prepare() runs on a thread of a pool and touches nothing
- *  of the views: a model is read and imported (CModelView::PrepareMesh()), a picture is decoded into a view of its own, the other
+ *  of the views: a model is read and imported (CIWorkbenchStageBackend::PrepareModel()), a picture is decoded into a view of its own, the other
  *  kinds are read ahead. Step() runs on the thread of the renderer: the first piece takes the previous asset away and makes the
  *  new one (the Ogre objects of a model, the picture of a texture), the second fills the panels.
  */
@@ -621,7 +621,8 @@ class CWorkbenchAssetPresenter::COpenJob : public CIAssetLoadJob
         , m_kind( kind )
         , m_group()
         , m_relative()
-        , m_mesh()
+        , m_backend( shell.m_shell.GetBackend() )
+        , m_mesh( GUCEF_NULL )
         , m_texture()
         , m_step( 0 )
         , m_problem()
@@ -658,6 +659,14 @@ class CWorkbenchAssetPresenter::COpenJob : public CIAssetLoadJob
         }
     }
 
+    virtual ~COpenJob() GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        // what is left of the preparation was not loaded: the thread of the renderer lets go of it in Discard()
+        GUCEF_DELETE m_mesh;
+        m_mesh = GUCEF_NULL;
+    }
+
     virtual bool Prepare( CAssetLoadControl& control ) GUCEF_VIRTUAL_OVERRIDE
     {GUCEF_TRACE;
 
@@ -677,7 +686,7 @@ class CWorkbenchAssetPresenter::COpenJob : public CIAssetLoadJob
                     m_useCooked = m_cooked.IsCurrent() && !m_cookedGroup.IsNULLOrEmpty();
                     if ( m_useCooked && !m_cookedIsScene )
                     {
-                        if ( CModelView::PrepareMesh( m_cookedGroup, m_cookedRelative, m_mesh, &control ) )
+                        if ( PrepareMesh( m_cookedGroup, m_cookedRelative, control ) )
                             return !control.IsCancelled();
                         GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "CWorkbenchShell: The cooked mesh " << m_cooked.mainFile << " cannot be prepared: the quick look follows" );
                         m_useCooked = false;
@@ -685,7 +694,7 @@ class CWorkbenchAssetPresenter::COpenJob : public CIAssetLoadJob
                     if ( m_useCooked )
                         return !control.IsCancelled();
                 }
-                if ( !CModelView::PrepareMesh( m_group, m_relative, m_mesh, &control ) )
+                if ( !PrepareMesh( m_group, m_relative, control ) )
                 {
                     m_problem = control.IsCancelled() ? CORE::CString( "Cancelled" ) : CORE::CString( "The model cannot be loaded" );
                     return false;
@@ -748,7 +757,8 @@ class CWorkbenchAssetPresenter::COpenJob : public CIAssetLoadJob
                     m_shell.UnloadViews();
                     m_shell.NoteSource( m_path, m_cooked, m_probed, m_useCooked );
                     bool isScene = false;
-                    const bool loaded = m_useCooked ? m_shell.ShowCooked( m_cooked, &m_mesh, isScene ) : m_shell.ShowModelLoad( m_path, &m_mesh );
+                    const bool loaded = m_useCooked ? m_shell.ShowCooked( m_cooked, m_mesh, isScene ) : m_shell.ShowModelLoad( m_path, m_mesh );
+                    ReleasePrepared();
                     if ( !loaded )
                         return Failed();
                     return STEP_MORE;
@@ -789,7 +799,7 @@ class CWorkbenchAssetPresenter::COpenJob : public CIAssetLoadJob
     virtual void Discard( void ) GUCEF_VIRTUAL_OVERRIDE
     {GUCEF_TRACE;
 
-        CModelView::DiscardPrepared( m_mesh );
+        ReleasePrepared();
         m_texture.Unload();
         // a request that was ended between its pieces leaves a half made asset
         if ( m_step > 0 && m_shell.m_shell.m_initialized )
@@ -805,6 +815,26 @@ class CWorkbenchAssetPresenter::COpenJob : public CIAssetLoadJob
 
     private:
 
+    /** The preparation of a model on the backend of the window; false when it failed or was cancelled */
+    bool PrepareMesh( const CORE::CString& group, const CORE::CString& name, CAssetLoadControl& control )
+    {GUCEF_TRACE;
+
+        ReleasePrepared();
+        if ( GUCEF_NULL == m_backend )
+            return false;
+        m_mesh = m_backend->PrepareModel( group, name, &control );
+        return GUCEF_NULL != m_mesh && m_mesh->IsValid();
+    }
+
+    /** What the preparation made and loading did not use goes back to the backend; on the thread of the renderer */
+    void ReleasePrepared( void )
+    {GUCEF_TRACE;
+
+        if ( GUCEF_NULL != m_mesh && GUCEF_NULL != m_backend )
+            m_backend->DiscardPrepared( m_mesh );
+        m_mesh = GUCEF_NULL;
+    }
+
     EStepResult Failed( void )
     {GUCEF_TRACE;
 
@@ -819,7 +849,8 @@ class CWorkbenchAssetPresenter::COpenJob : public CIAssetLoadJob
     EAssetKind m_kind;
     CORE::CString m_group;
     CORE::CString m_relative;
-    CModelView::SPreparedMesh m_mesh;
+    CIWorkbenchStageBackend* m_backend;
+    CIStagePreparedModel* m_mesh;
     CTextureView m_texture;
     UInt32 m_step;
     CORE::CString m_problem;
@@ -975,7 +1006,7 @@ CWorkbenchAssetPresenter::ShowModel( const CORE::CString& path )
 /*-------------------------------------------------------------------------*/
 
 bool
-CWorkbenchAssetPresenter::ShowModelLoad( const CORE::CString& path, CModelView::SPreparedMesh* prepared )
+CWorkbenchAssetPresenter::ShowModelLoad( const CORE::CString& path, CIStagePreparedModel* prepared )
 {GUCEF_TRACE;
 
     CORE::CString relative;
@@ -987,7 +1018,7 @@ CWorkbenchAssetPresenter::ShowModelLoad( const CORE::CString& path, CModelView::
     }
     if ( "mesh" == CAssetTypeResolver::GetExtension( path ).Lowercase() )
         PrepareNativeMesh( path, group, relative );
-    const bool loaded = GUCEF_NULL != prepared ? m_shell.m_model.LoadMesh( group, relative, *prepared ) : m_shell.m_model.LoadMesh( group, relative );
+    const bool loaded = m_shell.m_model.LoadMesh( group, relative, prepared );
     if ( !loaded )
     {
         m_shell.ReportProblem( path, "The model cannot be loaded" );
@@ -1002,7 +1033,7 @@ void
 CWorkbenchAssetPresenter::PrepareNativeMesh( const CORE::CString& path, const CORE::CString& group, const CORE::CString& relative )
 {GUCEF_TRACE;
 
-    if ( 0 == CParticlePreview::ParseMaterialsNear( group, relative ) )
+    if ( 0 == m_shell.GetBackend()->GetResourceLocations().LoadMaterialScriptsNear( group, relative ) )
         return;
     // the pictures of a cooked material are named from the folder of the cook profile: the ancestor of the mesh that holds them
     const CORE::CString folder = ASSETCONVERTER::CVfsPaths::FolderOf( relative );
@@ -1114,7 +1145,7 @@ CWorkbenchAssetPresenter::ShowScene( const CORE::CString& path )
          ASSETSTORE::CPackStorageLayout::SplitAreaPath( normalised.CutChars( (UInt32) cookedAt + 1, true ), area, packFolder, below ) )
     {
         m_shell.m_mounter.AddScopedResourceLocation( normalised.SubstrToIndex( (UInt32) cookedAt, true ) + "/" + ASSETSTORE::CPackStorageLayout::CookedArea, packFolder );
-        CParticlePreview::ParseMaterialsNear( group, relative );
+        m_shell.GetBackend()->GetResourceLocations().LoadMaterialScriptsNear( group, relative );
     }
     if ( group.IsNULLOrEmpty() || !m_scene.Load( group, relative ) )
     {
@@ -1780,7 +1811,7 @@ CWorkbenchAssetPresenter::NoteSource( const CORE::CString& vfsPath, const CCooke
 /*-------------------------------------------------------------------------*/
 
 bool
-CWorkbenchAssetPresenter::ShowCooked( const CCookedOutputResolver::SCookedOutput& cooked, CModelView::SPreparedMesh* prepared, bool& isScene )
+CWorkbenchAssetPresenter::ShowCooked( const CCookedOutputResolver::SCookedOutput& cooked, CIStagePreparedModel* prepared, bool& isScene )
 {GUCEF_TRACE;
 
     isScene = "scene" == CAssetTypeResolver::GetExtension( cooked.mainFile ).Lowercase();
@@ -1796,12 +1827,12 @@ CWorkbenchAssetPresenter::ShowCooked( const CCookedOutputResolver::SCookedOutput
     {
         m_shell.m_mounter.AddScopedResourceLocation( cooked.resourceRoot, cooked.resourceScope );
         // the materials the meshes name: the scripts of the cooked files, by their names in that place
-        CParticlePreview::ParseCookedMaterials( group, cooked.resourceRoot, cooked.files );
+        m_shell.GetBackend()->GetResourceLocations().LoadCookedMaterialScripts( group, cooked.resourceRoot, cooked.files );
     }
     if ( isScene )
         return ShowScene( cooked.mainFile );
     // the materials of the cooked files are scripts next to the mesh
-    CParticlePreview::ParseMaterialsNear( group, relative );
+    m_shell.GetBackend()->GetResourceLocations().LoadMaterialScriptsNear( group, relative );
     return ShowModelLoad( cooked.mainFile, prepared );
 }
 

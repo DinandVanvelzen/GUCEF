@@ -393,7 +393,7 @@ class CUiFixture
         context = contextPtr.IsNULL() ? GUCEF_NULL : contextPtr->AsGUIContext();
         if ( GUCEF_NULL == context )
             return;
-        capture = GUCEF_NEW CAssetCapture( AsOgreWindow( GetMainTestWindow() ) );
+        capture = GUCEF_NEW CAssetCapture( GetMainTestWindow(), GetOgreTestBackend() );
         if ( !capture->Initialize( 64 ) )
             return;
         shell = GUCEF_NEW CWorkbenchShell( mounter );
@@ -1344,7 +1344,7 @@ TestIntermediatePlace( void )
         ASSERT_TRUE( mounter.Mount( CAssetMounter::LocalStoreRoot, dir ) );
         GUI::TGuiContextPtr contextPtr = CreateWorkbenchContext();
         ASSERT_TRUE( !contextPtr.IsNULL() );
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
         ASSERT_TRUE( capture.Initialize( 64 ) );
         {
             CWorkbenchShell shell( mounter );

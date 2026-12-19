@@ -35,20 +35,25 @@
 #define ASSETWORKBENCHLIB_CASSETTYPERESOLVER_H
 #endif /* ASSETWORKBENCHLIB_CASSETTYPERESOLVER_H ? */
 
-#ifndef ASSETWORKBENCHLIB_CWORKBENCHMATERIALS_H
-#include "AssetWorkbenchLib_CWorkbenchMaterials.h"
-#define ASSETWORKBENCHLIB_CWORKBENCHMATERIALS_H
-#endif /* ASSETWORKBENCHLIB_CWORKBENCHMATERIALS_H ? */
+#ifndef ASSETWORKBENCHLIB_COGREWORKBENCHMATERIALS_H
+#include "AssetWorkbenchLib_COgreWorkbenchMaterials.h"
+#define ASSETWORKBENCHLIB_COGREWORKBENCHMATERIALS_H
+#endif /* ASSETWORKBENCHLIB_COGREWORKBENCHMATERIALS_H ? */
 
-#ifndef ASSETWORKBENCHLIB_CMESHINSPECTOR_H
-#include "AssetWorkbenchLib_CMeshInspector.h"
-#define ASSETWORKBENCHLIB_CMESHINSPECTOR_H
-#endif /* ASSETWORKBENCHLIB_CMESHINSPECTOR_H ? */
+#ifndef ASSETWORKBENCHLIB_COGREMESHINSPECTOR_H
+#include "AssetWorkbenchLib_COgreMeshInspector.h"
+#define ASSETWORKBENCHLIB_COGREMESHINSPECTOR_H
+#endif /* ASSETWORKBENCHLIB_COGREMESHINSPECTOR_H ? */
 
 #ifndef GUCEF_GEOMETRY_CTRAY3D_H
 #include "gucefGEOMETRY_CTRay3D.h"
 #define GUCEF_GEOMETRY_CTRAY3D_H
 #endif /* GUCEF_GEOMETRY_CTRAY3D_H ? */
+
+#ifndef ASSETWORKBENCHLIB_COGRESTAGEMODEL_H
+#include "AssetWorkbenchLib_COgreStageModel.h"
+#define ASSETWORKBENCHLIB_COGRESTAGEMODEL_H
+#endif /* ASSETWORKBENCHLIB_COGRESTAGEMODEL_H ? */
 
 #include "AssetWorkbenchLib_CShowcaseView.h"
 
@@ -332,7 +337,7 @@ CShowcaseView::AddTextLines( CWorkbenchStage::TLineVertexVector& lines, const CO
 /*-------------------------------------------------------------------------*/
 
 bool
-CShowcaseView::AddModel( const CORE::CString& groupName, const CORE::CString& meshName, const CORE::CString& path, CModelView::SPreparedMesh& prepared )
+CShowcaseView::AddModel( const CORE::CString& groupName, const CORE::CString& meshName, const CORE::CString& path, CIStagePreparedModel* prepared )
 {GUCEF_TRACE;
 
     if ( !m_stage.IsInitialized() )
@@ -349,20 +354,27 @@ CShowcaseView::AddModel( const CORE::CString& groupName, const CORE::CString& me
 
         Ogre::MeshManager& meshes = Ogre::MeshManager::getSingleton();
         Ogre::MeshPtr existing = meshes.getByName( meshName.STL_String(), groupName.STL_String() );
-        const bool preparedMesh = existing && prepared.mesh == existing;
+        COgreStagePreparedModel* ogrePrepared = GUCEF_NULL == prepared ? GUCEF_NULL : dynamic_cast< COgreStagePreparedModel* >( prepared );
+        const bool preparedMesh = existing && GUCEF_NULL != ogrePrepared && ogrePrepared->IsValid() && ogrePrepared->GetMesh() == existing;
         if ( existing && !preparedMesh && !existing->isManuallyLoaded() )
             meshes.remove( existing );
         entry.mesh = preparedMesh || ( existing && existing->isManuallyLoaded() ) ? existing :
                      Ogre::static_pointer_cast< Ogre::Mesh >( meshes.createOrRetrieve( meshName.STL_String(), groupName.STL_String(), false, GUCEF_NULL, GUCEF_NULL,
                                                                                          Ogre::HBU_GPU_ONLY, Ogre::HBU_GPU_ONLY, true, true ).first );
-        if ( prepared.assimp.has_value() )
-            entry.mesh->getUserObjectBindings().setUserAny( "_AssimpPrepared", prepared.assimp );
+        if ( GUCEF_NULL != ogrePrepared && ogrePrepared->IsValid() && ogrePrepared->HasImport() )
+            entry.mesh->getUserObjectBindings().setUserAny( "_AssimpPrepared", ogrePrepared->GetImport() );
         entry.mesh->load();
         entry.mesh->getUserObjectBindings().eraseUserAny( "_AssimpPrepared" );
-        prepared = CModelView::SPreparedMesh();
+        if ( GUCEF_NULL != ogrePrepared )
+        {
+            // what the preparation made is used up
+            Ogre::MeshPtr usedMesh;
+            Ogre::Any usedImport;
+            ogrePrepared->Take( usedMesh, usedImport );
+        }
 
         SMeshStatistics statistics;
-        CMeshInspector::GetStatistics( entry.mesh, statistics );
+        COgreMeshInspector::GetStatistics( entry.mesh, statistics );
         if ( 0 == statistics.subMeshCount || 0 == statistics.vertexCount )
         {
             GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CShowcaseView: The model " << path << " has no geometry: it was not read" );
@@ -400,17 +412,17 @@ CShowcaseView::AddModel( const CORE::CString& groupName, const CORE::CString& me
             materialNames.push_back( entry.entity->getSubEntity( i )->getMaterialName() );
             materialGroups.push_back( entry.entity->getSubEntity( i )->getMaterial() ? entry.entity->getSubEntity( i )->getMaterial()->getGroup() : Ogre::String() );
         }
-        CModelView::ApplySourceColourSpace( meshName, materialNames, materialGroups );
-        CModelView::RemoveMissingTextures( materialNames, materialGroups, groupName );
+        COgreStageModel::ApplySourceColourSpace( meshName, materialNames, materialGroups );
+        COgreStageModel::RemoveMissingTextures( materialNames, materialGroups, groupName );
         // the materials are set again, as the model view does after it: the shader generator then builds its state from what is left of them
-        CWorkbenchMaterials::Ensure();
+        COgreWorkbenchMaterials::Ensure();
         for ( UInt32 i=0; i<(UInt32) entry.entity->getNumSubEntities(); ++i )
             if ( !materialNames[ i ].IsNULLOrEmpty() )
                 entry.entity->getSubEntity( i )->setMaterialName( materialNames[ i ].STL_String(), materialGroups[ i ].IsNULLOrEmpty() ? Ogre::ResourceGroupManager::AUTODETECT_RESOURCE_GROUP_NAME : materialGroups[ i ].STL_String() );
 
         // the bounds as the model stands: the formats made for printing are Z up
         Ogre::AxisAlignedBox bounds;
-        if ( !CMeshInspector::GetGeometryBounds( entry.mesh, bounds ) )
+        if ( !COgreMeshInspector::GetGeometryBounds( entry.mesh, bounds ) )
             bounds = entry.mesh->getBounds();
         Ogre::Quaternion orientation = Ogre::Quaternion::IDENTITY;
         if ( CModelView::IsPrintFormat( CAssetTypeResolver::GetExtension( meshName ) ) )
@@ -439,9 +451,6 @@ CShowcaseView::AddModel( const CORE::CString& groupName, const CORE::CString& me
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CShowcaseView: The model " << path << " cannot be loaded: " << e.getDescription() );
         DestroyEntry( entry );
-        CModelView::SPreparedMesh discarded = prepared;
-        CModelView::DiscardPrepared( discarded );
-        prepared = CModelView::SPreparedMesh();
         ++m_skipped;
         return false;
     }

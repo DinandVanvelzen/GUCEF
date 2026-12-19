@@ -143,9 +143,9 @@ CPhotoboothJob::RegisterEvents( void )
 
 /*-------------------------------------------------------------------------*/
 
-CPhotoboothJob::CPhotoboothJob( CWorkbenchStage& stage, GUIDRIVEROGRE::COgreWindowContext* window, GUI::CActivityService* activity )
+CPhotoboothJob::CPhotoboothJob( CWorkbenchStage& stage, GUI::TWindowContextPtr window, CIWorkbenchStageBackend& backend, GUI::CActivityService* activity )
     : CORE::CObservingNotifier()
-    , m_capture( stage, window )
+    , m_capture( stage, window, backend )
     , m_activity( activity )
     , m_registry( GUCEF_NULL )
     , m_maxTilesInFlight( DefaultMaxTilesInFlight )

@@ -60,6 +60,11 @@
 #define GUCEF_GUI_CIGUICONTEXT_H
 #endif /* GUCEF_GUI_CIGUICONTEXT_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CIWORKBENCHSTAGEBACKEND_H
+#include "AssetWorkbenchLib_CIWorkbenchStageBackend.h"
+#define ASSETWORKBENCHLIB_CIWORKBENCHSTAGEBACKEND_H
+#endif /* ASSETWORKBENCHLIB_CIWORKBENCHSTAGEBACKEND_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CASSETMOUNTER_H
 #include "AssetWorkbenchLib_CAssetMounter.h"
 #define ASSETWORKBENCHLIB_CASSETMOUNTER_H
@@ -136,6 +141,9 @@ namespace ASSETWORKBENCH {
  *      --mount <mountPoint>=<source>   a folder, an archive (zip, unitypackage, ...) or the VFS path of an archive in an earlier mount; repeatable
  *      --open <vfs path>               an asset to show at the start
  *      --renderer <name>               OpenGL or Vulkan (the renderer of the video settings otherwise)
+ *      --cook-target <target>          ogre or ogrenext: the cook target the window shows, and so the stage backend that draws it (the member
+ *                                      startCookTarget of the settings, else ogre, otherwise); a value that is no cook target is reported and
+ *                                      ignored, a target without a usable backend gives the window of another one, with a report entry
  *      --capture <folder> <vfs path>...  headless: a contact sheet PNG per asset into the folder, then exit
  *      --capture-result <file.json>    with --capture: what was written and what failed, with bounds and statistics (CCaptureResultDocument)
  *      --capture-stage <stage>         with --capture: source, intermediate or cooked; the label of the entries of the result. What is
@@ -175,7 +183,7 @@ namespace ASSETWORKBENCH {
  *  keyring code store, both in the folder "Auth" of the settings folder (CWorkbenchCredentials), installed for the store plugins from the
  *  start and locked when the workbench ends; the sign in itself is the business of the sources tab (CWorkbenchSignIn).
  *
- *  Settings: section "AssetWorkbench" (thumbnailCache, captureTileSize, RecentLocations: the places that were opened lately, the layout, and the preferences
+ *  Settings: section "AssetWorkbench" (thumbnailCache, captureTileSize, startCookTarget, RecentLocations: the places that were opened lately, the layout, and the preferences
  *  of CWorkbenchPreferences: PrivatePluginsDir, DisabledStores, Shortcuts), "AssetSources" (the primary store, the downloads, the formats
  *  to prefer, the idle lock of the keyring, see CAssetSourcesSettings), "VideoSettings", "GeneralSettings", "AudioSettings" and "Main/AppArgs"
  *  (minimalLogLevel, logFile). The section "Ogre" belongs to the Ogre support library.
@@ -274,6 +282,31 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchApp : public CORE::CGloballyConfigu
     const CPhotoboothLimits& GetPhotoboothLimits( void ) const;
     const CORE::CString& GetOpenPath( void ) const;
     const CORE::CString& GetRenderer( void ) const;
+
+    /** --cook-target as it was given; empty without it */
+    const CORE::CString& GetCookTarget( void ) const;
+
+    /** The member startCookTarget of the settings: the cook target the main window opens on without --cook-target ("ogre" by default) */
+    const CORE::CString& GetStartCookTarget( void ) const;
+
+    /** Sets startCookTarget, kept with the settings; false, and nothing changes, for a name that is not a cook target of the workbench */
+    bool SetStartCookTarget( const CORE::CString& cookTarget );
+
+    /**
+     *  Chooses the cook target of the main window and with it the backend that draws it (CWorkbenchStartTargetResolver: --cook-target,
+     *  else startCookTarget, else ogre; the other registered backend when that one is not usable; a capture is not given another one).
+     *  The window start calls it; false, with the reason in the log, when no backend is usable
+     */
+    bool ChooseStartTarget( void );
+
+    /** The backend the window is made for: after ChooseStartTarget(), until the window is gone; NULL otherwise */
+    CIWorkbenchStageBackend* GetBackend( void ) const;
+
+    /** Adds what ChooseStartTarget() had to say to the report of the shell (the report did not exist yet when it said it) */
+    void ReportStartTargetNotes( CWorkbenchShell& shell ) const;
+
+    /** What choosing the start target had to say (an unknown value, a target that could not be shown); it is in the report of the window */
+    const CORE::CString::StringVector& GetStartTargetNotes( void ) const;
     const CORE::CString& GetThumbnailCacheFolder( void ) const;
     const CORE::CString::StringVector& GetIngestPaths( void ) const;
     const CORE::CString& GetSearchText( void ) const;
@@ -343,6 +376,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchApp : public CORE::CGloballyConfigu
     CORE::CString m_configFile;
     CORE::CString m_logFile;
     CORE::CString m_renderer;
+    CORE::CString m_cookTarget;             /**< --cook-target: the cook target of the main window for this run, as given */
+    CORE::CString m_settingsStartCookTarget;    /**< startCookTarget of the settings: the cook target the main window opens on without --cook-target */
+    CORE::CString::StringVector m_startTargetNotes;     /**< what the choice of the start target had to say, for the report of the window */
     CORE::CString m_openPath;
     UInt32 m_screenshotDelayInMs;
     UInt64 m_screenshotDelayStart;
@@ -423,7 +459,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchApp : public CORE::CGloballyConfigu
     CAssetMounter m_mounter;
     GUI::TWindowContextPtr m_window;
     GUI::TGuiContextPtr m_gui;
-    GUIDRIVEROGRE::COgreWindowContext* m_ogreWindow;
+    CIWorkbenchStageBackend* m_backend;     /**< the backend of the cook target the window is made for: from the start target (CreateWorkbenchWindow()) until the window is gone */
     CAssetCapture* m_capture;
     CWorkbenchShell* m_shell;
     CWorkbenchSettingsLayer* m_layer;
