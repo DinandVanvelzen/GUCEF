@@ -480,91 +480,91 @@ CWidget::SetParentWidget( CWidget* parentWidget )
     if ( GUCEF_NULL != parentWidget )
         parentWidget->OnChildrenChanged();
     m_parentDirty = true;
-    if ( GUCEF_NULL != m_context )
-    {
-        m_context->OnWidgetParentChanged( this, oldParent );
-        m_context->OnWidgetDirty( this );
-    }
-
-    // in its new tree an option finds its check box, a check box the options that depend on it
-    if ( GUCEF_NULL != parentWidget )
-        ApplyEnabledByLinksOfSubtree();
-    return true;
-}
-
-/*-------------------------------------------------------------------------*/
-
-CWidget*
-CWidget::FindInTree( const CString& widgetName ) const
-{GUCEF_TRACE;
-
-    if ( widgetName.IsNULLOrEmpty() )
-        return GUCEF_NULL;
-    const CWidget* root = this;
-    while ( GUCEF_NULL != root->m_parent )
-        root = root->m_parent;
-    if ( root->m_name == widgetName )
-        return const_cast< CWidget* >( root );
-    return root->FindWidget( widgetName );
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CWidget::ApplyEnabledBy( void )
-{GUCEF_TRACE;
-
+    if ( GUCEF_NULL != m_context )
+    {
+        m_context->OnWidgetParentChanged( this, oldParent );
+        m_context->OnWidgetDirty( this );
+    }
+
+    // in its new tree an option finds its check box, a check box the options that depend on it
+    if ( GUCEF_NULL != parentWidget )
+        ApplyEnabledByLinksOfSubtree();
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CWidget*
+CWidget::FindInTree( const CString& widgetName ) const
+{GUCEF_TRACE;
+
+    if ( widgetName.IsNULLOrEmpty() )
+        return GUCEF_NULL;
+    const CWidget* root = this;
+    while ( GUCEF_NULL != root->m_parent )
+        root = root->m_parent;
+    if ( root->m_name == widgetName )
+        return const_cast< CWidget* >( root );
+    return root->FindWidget( widgetName );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWidget::ApplyEnabledBy( void )
+{GUCEF_TRACE;
+
     CString source = GetProperty( EWidgetProperty_EnabledBy );
     if ( source.IsNULLOrEmpty() )
         return;
     CWidget* checkbox = FindInTree( source );
     if ( GUCEF_NULL != checkbox )
-        SetEnabled( checkbox->GetBoolProperty( EWidgetProperty_Checked ) );
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CWidget::UpdateEnabledByDependents( void )
-{GUCEF_TRACE;
-
-    if ( m_name.IsNULLOrEmpty() )
-        return;
-    const CWidget* root = this;
-    while ( GUCEF_NULL != root->m_parent )
-        root = root->m_parent;
-
-    const bool checked = GetBoolProperty( EWidgetProperty_Checked );
-    TWidgetVector pending;
-    pending.push_back( const_cast< CWidget* >( root ) );
-    for ( UInt32 i=0; i<(UInt32)pending.size(); ++i )
-    {
-        CWidget* candidate = pending[ i ];
-        if ( candidate != this && candidate->GetPropertyRef( EWidgetProperty_EnabledBy ) == m_name )
-            candidate->SetEnabled( checked );
-        pending.insert( pending.end(), candidate->m_children.begin(), candidate->m_children.end() );
-    }
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CWidget::ApplyEnabledByLinksOfSubtree( void )
-{GUCEF_TRACE;
-
-    // only widgets with EnabledBy or a Checked look further, the rest of the tree is not walked for them
-    TWidgetVector pending;
-    pending.push_back( this );
-    for ( UInt32 i=0; i<(UInt32)pending.size(); ++i )
-    {
-        CWidget* widget = pending[ i ];
+        SetEnabled( checkbox->GetBoolProperty( EWidgetProperty_Checked ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWidget::UpdateEnabledByDependents( void )
+{GUCEF_TRACE;
+
+    if ( m_name.IsNULLOrEmpty() )
+        return;
+    const CWidget* root = this;
+    while ( GUCEF_NULL != root->m_parent )
+        root = root->m_parent;
+
+    const bool checked = GetBoolProperty( EWidgetProperty_Checked );
+    TWidgetVector pending;
+    pending.push_back( const_cast< CWidget* >( root ) );
+    for ( UInt32 i=0; i<(UInt32)pending.size(); ++i )
+    {
+        CWidget* candidate = pending[ i ];
+        if ( candidate != this && candidate->GetPropertyRef( EWidgetProperty_EnabledBy ) == m_name )
+            candidate->SetEnabled( checked );
+        pending.insert( pending.end(), candidate->m_children.begin(), candidate->m_children.end() );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWidget::ApplyEnabledByLinksOfSubtree( void )
+{GUCEF_TRACE;
+
+    // only widgets with EnabledBy or a Checked look further, the rest of the tree is not walked for them
+    TWidgetVector pending;
+    pending.push_back( this );
+    for ( UInt32 i=0; i<(UInt32)pending.size(); ++i )
+    {
+        CWidget* widget = pending[ i ];
         if ( !widget->GetPropertyRef( EWidgetProperty_EnabledBy ).IsNULLOrEmpty() )
             widget->ApplyEnabledBy();
-        if ( GUCEF_NULL != widget->GetPropertyDescriptor( EWidgetProperty_Checked ) )
-            widget->UpdateEnabledByDependents();
-        pending.insert( pending.end(), widget->m_children.begin(), widget->m_children.end() );
-    }
-}
+        if ( GUCEF_NULL != widget->GetPropertyDescriptor( EWidgetProperty_Checked ) )
+            widget->UpdateEnabledByDependents();
+        pending.insert( pending.end(), widget->m_children.begin(), widget->m_children.end() );
+    }
+}
 
 /*-------------------------------------------------------------------------*/
 
@@ -1608,6 +1608,17 @@ CWidget::GetNaturalSize( Int32& width, Int32& height ) const
 
     width = 0;
     height = 0;
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWidget::GetContentScale( Float32& scaleX, Float32& scaleY ) const
+{GUCEF_TRACE;
+
+    scaleX = 1.0f;
+    scaleY = 1.0f;
     return false;
 }
 

@@ -78,6 +78,8 @@
 #include "gucefGUI_CGridViewPainter.h"
 #include "gucefGUI_CAudioPlayer.h"
 #include "gucefGUI_CWindow.h"
+#include "gucefGUI_CRoundedBoxDrawing.h"
+#include "gucefGUI_CImageFill.h"
 #include "gucefGUI_CScrollPanel.h"
 #include "gucefGUI_CTooltipLayout.h"
 #include "gucefGUI_CTooltipPainter.h"
@@ -871,7 +873,40 @@ CWidgetPainter::PaintBox( const CWidget& widget, CGUIContext& context, const CRe
             }
         }
     }
-    PaintBox( widget, area, commands );
+
+    // the layout scale of the canvas the widget is in applies to the width of the border
+    Float32 scaleX = 1.0f, scaleY = 1.0f;
+    context.GetLayoutScale( widget, scaleX, scaleY );
+    const Float32 scale = scaleX < scaleY ? scaleX : scaleY;
+    const Int32 designBorderWidth = widget.HasProperty( EWidgetProperty_BorderWidth ) ? widget.GetIntProperty( EWidgetProperty_BorderWidth ) : 0;
+    Int32 borderWidth = designBorderWidth;
+    if ( borderWidth > 0 && scale != 1.0f )
+    {
+        borderWidth = (Int32) ( (Float32) borderWidth * scale + 0.5f );
+        if ( borderWidth < 1 )
+            borderWidth = 1;
+    }
+
+    // round corners: one drawing for the fill and the border
+    const CString& radii = widget.GetPropertyRef( EWidgetProperty_CornerRadii );
+    Float32 radiusValues[ 4 ];
+    if ( !radii.IsNULLOrEmpty() && CRoundedBoxDrawing::ParseRadii( radii, radiusValues ) )
+    {
+        const CColour fill = ColourOr( widget, EWidgetProperty_BackgroundColour, CColour( 0, 0, 0, 0 ) );
+        const CColour outline = ColourOr( widget, EWidgetProperty_BorderColour, CColour( 0, 0, 0, 0 ) );
+        if ( CRoundedBoxDrawing::Paint( context, area, radii, fill, outline, designBorderWidth > 0 && widget.HasProperty( EWidgetProperty_BorderColour ) ? designBorderWidth : 0, scale, commands ) )
+        {
+            if ( widget.HasProperty( EWidgetProperty_BackgroundImage ) )
+                Image( commands, widget.GetPropertyRef( EWidgetProperty_BackgroundImage ), area, CRect(), CColour( 255, 255, 255, 255 ) );
+            return;
+        }
+    }
+
+    Fill( commands, area, ColourOr( widget, EWidgetProperty_BackgroundColour, CColour( 0, 0, 0, 0 ) ) );
+    if ( widget.HasProperty( EWidgetProperty_BackgroundImage ) )
+        Image( commands, widget.GetPropertyRef( EWidgetProperty_BackgroundImage ), area, CRect(), CColour( 255, 255, 255, 255 ) );
+    if ( widget.HasProperty( EWidgetProperty_BorderColour ) )
+        Stroke( commands, area, ColourOr( widget, EWidgetProperty_BorderColour, CColour( 0, 0, 0, 0 ) ), borderWidth );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -902,8 +937,22 @@ CWidgetPainter::PaintImage( const CWidget& widget, CGUIContext& context, const C
     CRect source = widget.GetRectProperty( EWidgetProperty_SubRect );
     Int32 w = source.IsEmpty() ? imageWidth : source.width;
     Int32 h = source.IsEmpty() ? imageHeight : source.height;
-    CRect target = FitImage( w, h, area, widget.GetPropertyRef( EWidgetProperty_ScaleMode ) );
-    Image( commands, image, target, source, ColourOr( widget, EWidgetProperty_Tint, CColour( 255, 255, 255, 255 ) ) );
+    const CColour tint = ColourOr( widget, EWidgetProperty_Tint, CColour( 255, 255, 255, 255 ) );
+    const CString& scaleMode = widget.GetPropertyRef( EWidgetProperty_ScaleMode );
+    if ( scaleMode == "Tile" )
+    {
+        CImageFill::AddTiled( commands, image, imageWidth, imageHeight, area, source, tint );
+        return;
+    }
+    CRect target = FitImage( w, h, area, scaleMode );
+    const CImageFill::EMethod method = CImageFill::ParseMethod( widget.GetPropertyRef( EWidgetProperty_FillMethod ) );
+    if ( CImageFill::METHOD_NONE != method )
+    {
+        CImageFill::AddFilled( commands, image, imageWidth, imageHeight, target, source, method, widget.GetFloatProperty( EWidgetProperty_FillAmount ),
+                               widget.GetPropertyRef( EWidgetProperty_FillOrigin ), widget.GetBoolProperty( EWidgetProperty_FillClockwise ), tint );
+        return;
+    }
+    Image( commands, image, target, source, tint );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1320,8 +1369,17 @@ CWidgetPainter::Paint( const CWidget& widget, CGUIContext& context, TCommandVect
     {
         if ( !PaintSkin( widget, context, EWidgetProperty_TrackSkin, area, commands ) )
             Fill( commands, area, ColourOr( widget, EWidgetProperty_BackgroundColour, FieldColour ) );
-        CRect bar( 0, 0, (Int32) ( (Float32) area.width * progress->GetFraction() + 0.5f ), area.height );
+        const CImageFill::EMethod fillMethod = CImageFill::ParseMethod( widget.GetPropertyRef( EWidgetProperty_FillMethod ) );
         CString barImage = widget.GetPropertyRef( EWidgetProperty_BarImage );
+        Int32 barImageWidth = 0, barImageHeight = 0;
+        if ( CImageFill::METHOD_NONE != fillMethod && !barImage.IsNULLOrEmpty() && context.GetImageLogicalSize( barImage, barImageWidth, barImageHeight ) )
+        {
+            // the bar picture covers the whole bar and is cut by the fraction
+            CImageFill::AddFilled( commands, barImage, barImageWidth, barImageHeight, area, CRect(), fillMethod, progress->GetFraction(),
+                                   widget.GetPropertyRef( EWidgetProperty_FillOrigin ), widget.GetBoolProperty( EWidgetProperty_FillClockwise ), CColour( 255, 255, 255, 255 ) );
+            return;
+        }
+        CRect bar( 0, 0, (Int32) ( (Float32) area.width * progress->GetFraction() + 0.5f ), area.height );
         if ( bar.IsEmpty() )
         {
         }

@@ -342,6 +342,13 @@ class GUCEF_GUI_PUBLIC_CPP CWidget : public CORE::CObservingNotifier
     /** The size the widget has when no size is set (the size of its picture, of its text ...) */
     virtual bool GetNaturalSize( Int32& width, Int32& height ) const;
 
+    /**
+     *  The factors the pixel lengths of the widgets below this one are multiplied by when the layout places them: a widget that scales
+     *  its content (a ScaledCanvas, a ScaleBox) says true and gives its factor per axis; the default is false, the content is not scaled
+     *  by this widget. The factor that holds for a widget is the product over all widgets above it (CGUIContext::GetLayoutScale()).
+     */
+    virtual bool GetContentScale( Float32& scaleX, Float32& scaleY ) const;
+
     /** Visible and every ancestor visible and showing its children */
     bool IsEffectivelyVisible( void ) const;
 
@@ -569,14 +576,14 @@ class GUCEF_GUI_PUBLIC_CPP CWidget : public CORE::CObservingNotifier
 
     /** The text of a property that is not a standard one, from the same three places */
     const CString& ResolveCustomText( const CString& name ) const;
-
-    /** The widget with the given name (or path from the root) in the tree this widget is in, NULL when there is none */
-    CWidget* FindInTree( const CString& widgetName ) const;
-
-    /** EnabledBy: this widget follows its check box, the widgets that name this one follow its Checked */
-    void ApplyEnabledBy( void );
-    void UpdateEnabledByDependents( void );
-    void ApplyEnabledByLinksOfSubtree( void );
+
+    /** The widget with the given name (or path from the root) in the tree this widget is in, NULL when there is none */
+    CWidget* FindInTree( const CString& widgetName ) const;
+
+    /** EnabledBy: this widget follows its check box, the widgets that name this one follow its Checked */
+    void ApplyEnabledBy( void );
+    void UpdateEnabledByDependents( void );
+    void ApplyEnabledByLinksOfSubtree( void );
     void DetachFromParent( void );
     bool NotifyRouted( const CORE::CEvent& eventId, CRoutedEventData& eventData );
 

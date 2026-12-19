@@ -113,7 +113,9 @@ set( HEADER_FILES
   include/gucefGUI_CITickerModel.h
   include/gucefGUI_CITooltipTextProvider.h
   include/gucefGUI_CITransferQueueModel.h
+  include/gucefGUI_CIUiEventHandler.h
   include/gucefGUI_CIViewportController.h
+  include/gucefGUI_CImageFill.h
   include/gucefGUI_CImageFrame.h
   include/gucefGUI_CImageSkin.h
   include/gucefGUI_CImageViewForm.h
@@ -132,6 +134,7 @@ set( HEADER_FILES
   include/gucefGUI_CLayoutLintOptions.h
   include/gucefGUI_CLayoutLintSweep.h
   include/gucefGUI_CLayoutManager.h
+  include/gucefGUI_CLayoutSlot.h
   include/gucefGUI_CLayoutState.h
   include/gucefGUI_CLightRigForm.h
   include/gucefGUI_CListBox.h
@@ -144,6 +147,7 @@ set( HEADER_FILES
   include/gucefGUI_CNavigationHistory.h
   include/gucefGUI_COnScreenKeyboardForm.h
   include/gucefGUI_COpenActionStripForm.h
+  include/gucefGUI_COverlayPanel.h
   include/gucefGUI_CPanel.h
   include/gucefGUI_CPathFieldForm.h
   include/gucefGUI_CPopupMenu.h
@@ -159,8 +163,11 @@ set( HEADER_FILES
   include/gucefGUI_CRichTextLayout.h
   include/gucefGUI_CRichTextView.h
   include/gucefGUI_CRichTextViewPainter.h
+  include/gucefGUI_CRoundedBoxDrawing.h
   include/gucefGUI_CRoutedEventData.h
   include/gucefGUI_CSavedSearch.h
+  include/gucefGUI_CScaleBox.h
+  include/gucefGUI_CScaledCanvas.h
   include/gucefGUI_CScrollPanel.h
   include/gucefGUI_CSearchFilterDescription.h
   include/gucefGUI_CSearchQuery.h
@@ -169,6 +176,7 @@ set( HEADER_FILES
   include/gucefGUI_CSecretInputSettings.h
   include/gucefGUI_CSettingsForm.h
   include/gucefGUI_CSettingsPageForm.h
+  include/gucefGUI_CSizeBox.h
   include/gucefGUI_CSlider.h
   include/gucefGUI_CSoftwareRenderer.h
   include/gucefGUI_CSphereEffect.h
@@ -201,6 +209,8 @@ set( HEADER_FILES
   include/gucefGUI_CTreeview.h
   include/gucefGUI_CUDim.h
   include/gucefGUI_CUVector.h
+  include/gucefGUI_CUiEventBindings.h
+  include/gucefGUI_CUiEventCall.h
   include/gucefGUI_CVectorSkin.h
   include/gucefGUI_CVfsGridExportTarget.h
   include/gucefGUI_CVideoOptions.h
@@ -343,7 +353,9 @@ set( SOURCE_FILES
   src/gucefGUI_CITickerModel.cpp
   src/gucefGUI_CITooltipTextProvider.cpp
   src/gucefGUI_CITransferQueueModel.cpp
+  src/gucefGUI_CIUiEventHandler.cpp
   src/gucefGUI_CIViewportController.cpp
+  src/gucefGUI_CImageFill.cpp
   src/gucefGUI_CImageFrame.cpp
   src/gucefGUI_CImageSkin.cpp
   src/gucefGUI_CImageViewForm.cpp
@@ -362,6 +374,7 @@ set( SOURCE_FILES
   src/gucefGUI_CLayoutLintOptions.cpp
   src/gucefGUI_CLayoutLintSweep.cpp
   src/gucefGUI_CLayoutManager.cpp
+  src/gucefGUI_CLayoutSlot.cpp
   src/gucefGUI_CLayoutState.cpp
   src/gucefGUI_CLightRigForm.cpp
   src/gucefGUI_CListbox.cpp
@@ -374,6 +387,7 @@ set( SOURCE_FILES
   src/gucefGUI_CNavigationHistory.cpp
   src/gucefGUI_COnScreenKeyboardForm.cpp
   src/gucefGUI_COpenActionStripForm.cpp
+  src/gucefGUI_COverlayPanel.cpp
   src/gucefGUI_CPanel.cpp
   src/gucefGUI_CPathFieldForm.cpp
   src/gucefGUI_CPopupMenu.cpp
@@ -389,8 +403,11 @@ set( SOURCE_FILES
   src/gucefGUI_CRichTextLayout.cpp
   src/gucefGUI_CRichTextView.cpp
   src/gucefGUI_CRichTextViewPainter.cpp
+  src/gucefGUI_CRoundedBoxDrawing.cpp
   src/gucefGUI_CRoutedEventData.cpp
   src/gucefGUI_CSavedSearch.cpp
+  src/gucefGUI_CScaleBox.cpp
+  src/gucefGUI_CScaledCanvas.cpp
   src/gucefGUI_CScrollPanel.cpp
   src/gucefGUI_CSearchFilterDescription.cpp
   src/gucefGUI_CSearchQuery.cpp
@@ -399,6 +416,7 @@ set( SOURCE_FILES
   src/gucefGUI_CSecretInputSettings.cpp
   src/gucefGUI_CSettingsForm.cpp
   src/gucefGUI_CSettingsPageForm.cpp
+  src/gucefGUI_CSizeBox.cpp
   src/gucefGUI_CSlider.cpp
   src/gucefGUI_CSoftwareRenderer.cpp
   src/gucefGUI_CSphereEffect.cpp
@@ -431,6 +449,8 @@ set( SOURCE_FILES
   src/gucefGUI_CTreeview.cpp
   src/gucefGUI_CUDim.cpp
   src/gucefGUI_CUVector.cpp
+  src/gucefGUI_CUiEventBindings.cpp
+  src/gucefGUI_CUiEventCall.cpp
   src/gucefGUI_CVectorSkin.cpp
   src/gucefGUI_CVfsGridExportTarget.cpp
   src/gucefGUI_CVideoOptions.cpp

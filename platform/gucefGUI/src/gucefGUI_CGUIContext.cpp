@@ -109,6 +109,31 @@
 #define GUCEF_GUI_CSPLITTER_H
 #endif /* GUCEF_GUI_CSPLITTER_H ? */
 
+#ifndef GUCEF_GUI_CSCALEDCANVAS_H
+#include "gucefGUI_CScaledCanvas.h"
+#define GUCEF_GUI_CSCALEDCANVAS_H
+#endif /* GUCEF_GUI_CSCALEDCANVAS_H ? */
+
+#ifndef GUCEF_GUI_CSCALEBOX_H
+#include "gucefGUI_CScaleBox.h"
+#define GUCEF_GUI_CSCALEBOX_H
+#endif /* GUCEF_GUI_CSCALEBOX_H ? */
+
+#ifndef GUCEF_GUI_CLAYOUTSLOT_H
+#include "gucefGUI_CLayoutSlot.h"
+#define GUCEF_GUI_CLAYOUTSLOT_H
+#endif /* GUCEF_GUI_CLAYOUTSLOT_H ? */
+
+#ifndef GUCEF_GUI_CROUNDEDBOXDRAWING_H
+#include "gucefGUI_CRoundedBoxDrawing.h"
+#define GUCEF_GUI_CROUNDEDBOXDRAWING_H
+#endif /* GUCEF_GUI_CROUNDEDBOXDRAWING_H ? */
+
+#ifndef GUCEF_MATH_CTAFFINE2D_H
+#include "gucefMATH_CTAffine2D.h"
+#define GUCEF_MATH_CTAFFINE2D_H
+#endif /* GUCEF_MATH_CTAFFINE2D_H ? */
+
 #ifndef GUCEF_GUI_CFOLDABLEPANEL_H
 #include "gucefGUI_CFoldablePanel.h"
 #define GUCEF_GUI_CFOLDABLEPANEL_H
@@ -189,6 +214,15 @@ static const Int32 DOUBLECLICK_DISTANCE = 4;
 //-------------------------------------------------------------------------*/
 
 namespace {
+
+/** relative * parent size + pixels * scale, rounded to the nearest whole pixel; the same as CUDim::Resolve() for a scale of 1 */
+Int32
+ResolveScaled( const CUDim& dim, Int32 parentSize, Float32 scale )
+{
+    const Float32 value = dim.GetRelativeValue() * (Float32) parentSize + (Float32) dim.GetPixelValue() * scale;
+    return (Int32) ( value < 0.0f ? value - 0.5f : value + 0.5f );
+}
+
 
 UInt32
 StateFromName( const CString& name )
@@ -356,10 +390,12 @@ CGUIContext::CGUIContext( CGUIDriver* driver, TWindowContextPtr windowContext )
     , m_displayTextTransform( GUCEF_NULL )
     , m_layoutRevision( 0 )
     , m_layoutDebugOverlay( GUCEF_NULL )
+    , m_renderRotationReported( false )
 {GUCEF_TRACE;
 
     m_layoutDebugOverlay = GUCEF_NEW CLayoutDebugOverlay();
     m_layoutDebugOverlay->ApplyEnvironment();
+    RegisterVectorDrawing( CRoundedBoxDrawing::GetDrawingName(), CRoundedBoxDrawing::Create() );
 
     // the keyboard of gucefGUI first: it is themed and the same everywhere, the one of the operating system is the fallback
     m_softKeyboardPreference.push_back( SOFTKEYBOARD_BUILTIN );
@@ -3928,8 +3964,10 @@ CGUIContext::ResolveSize( const CWidget& widget, const CRect& area, Int32& width
     }
     CUVector size;
     CUVector::FromString( sizeValue, size );
-    width = size.GetX().Resolve( area.width );
-    height = size.GetY().Resolve( area.height );
+    Float32 scaleX = 1.0f, scaleY = 1.0f;
+    GetLayoutScale( widget, scaleX, scaleY );
+    width = ResolveScaled( size.GetX(), area.width, scaleX );
+    height = ResolveScaled( size.GetY(), area.height, scaleY );
 
     // a widget that sizes its height to its content (a group box) keeps the width of its Size
     if ( widget.GetBoolProperty( EWidgetProperty_AutoHeight ) && widget.GetNaturalSize( naturalWidth, naturalHeight ) )
@@ -3965,48 +4003,372 @@ CGUIContext::IsSingleLineTextWidget( const CWidget& widget )
 
 /*-------------------------------------------------------------------------*/
 
+CRect
+CGUIContext::ResolvePlacedRect( const CWidget& widget, const CRect& area ) const
+{GUCEF_TRACE;
+
+    Int32 width = 0, height = 0;
+    ResolveSize( widget, area, width, height );
+
+    // a size that is the part of a small parent less pixels can come out negative: there is nothing of the widget then
+    if ( width < 0 )
+        width = 0;
+    if ( height < 0 )
+        height = 0;
+
+    Float32 scaleX = 1.0f, scaleY = 1.0f;
+    GetLayoutScale( widget, scaleX, scaleY );
+    CUVector position = widget.GetUVectorProperty( EWidgetProperty_Position );
+    Int32 x = ResolveScaled( position.GetX(), area.width, scaleX );
+    Int32 y = ResolveScaled( position.GetY(), area.height, scaleY );
+
+    // the position may be the centre or far edge of the widget instead of its top left
+    CString hAlign = widget.GetProperty( EWidgetProperty_HAlign );
+    if ( hAlign == "Center" )
+        x -= width / 2;
+    else if ( hAlign == "Right" )
+        x -= width;
+    CString vAlign = widget.GetProperty( EWidgetProperty_VAlign );
+    if ( vAlign == "Center" )
+        y -= height / 2;
+    else if ( vAlign == "Bottom" )
+        y -= height;
+
+    return CRect( area.left + x, area.top + y, width, height );
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CGUIContext::PlaceWidget( CWidget& widget, const CRect& area, bool sizeFromArea )
 {GUCEF_TRACE;
 
     CRect rect;
     if ( sizeFromArea )
-    {
         rect = area;
-    }
     else
-    {
-        Int32 width = 0, height = 0;
-        ResolveSize( widget, area, width, height );
-
-        // a size that is the part of a small parent less pixels can come out negative: there is nothing of the widget then
-        if ( width < 0 )
-            width = 0;
-        if ( height < 0 )
-            height = 0;
-
-        CUVector position = widget.GetUVectorProperty( EWidgetProperty_Position );
-        Int32 x = position.GetX().Resolve( area.width );
-        Int32 y = position.GetY().Resolve( area.height );
-
-        // the position may be the centre or far edge of the widget instead of its top left
-        CString hAlign = widget.GetProperty( EWidgetProperty_HAlign );
-        if ( hAlign == "Center" )
-            x -= width / 2;
-        else if ( hAlign == "Right" )
-            x -= width;
-        CString vAlign = widget.GetProperty( EWidgetProperty_VAlign );
-        if ( vAlign == "Center" )
-            y -= height / 2;
-        else if ( vAlign == "Bottom" )
-            y -= height;
-
-        rect = CRect( area.left + x, area.top + y, width, height );
-    }
+        rect = ResolvePlacedRect( widget, area );
 
     widget.AdjustPlacement( rect, area, sizeFromArea );
     ApplyLayoutResult( widget, rect );
     LayoutChildren( widget );
+    ApplyRenderTransform( widget );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGUIContext::GetLayoutScale( const CWidget& widget, Float32& scaleX, Float32& scaleY ) const
+{GUCEF_TRACE;
+
+    scaleX = 1.0f;
+    scaleY = 1.0f;
+    for ( const CWidget* ancestor=widget.m_parent; GUCEF_NULL != ancestor; ancestor=ancestor->m_parent )
+    {
+        Float32 x = 1.0f, y = 1.0f;
+        if ( ancestor->GetContentScale( x, y ) )
+        {
+            scaleX *= x;
+            scaleY *= y;
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGUIContext::PlaceSlotChild( CWidget& child, const CRect& area, UInt32 defaultAlign )
+{GUCEF_TRACE;
+
+    Float32 scaleX = 1.0f, scaleY = 1.0f;
+    GetLayoutScale( child, scaleX, scaleY );
+    const CLayoutSlot slot( child, scaleX, scaleY );
+    if ( !slot.IsSet() && CLayoutSlot::ALIGN_UNSET == (CLayoutSlot::EAlign) defaultAlign )
+    {
+        PlaceWidget( child, area, false );
+        return;
+    }
+
+    // the room of the child is the area less the padding of its slot; an axis without an alignment keeps the Position and Size of the child
+    const CRect room( area.left + slot.GetPaddingLeft(), area.top + slot.GetPaddingTop(),
+                      area.width - slot.GetPaddingLeft() - slot.GetPaddingRight(), area.height - slot.GetPaddingTop() - slot.GetPaddingBottom() );
+    const CRect own = ResolvePlacedRect( child, CRect( room.left, room.top, room.width < 0 ? 0 : room.width, room.height < 0 ? 0 : room.height ) );
+
+    CLayoutSlot::EAlign horizontal = slot.GetHorizontalAlign();
+    if ( CLayoutSlot::ALIGN_UNSET == horizontal )
+        horizontal = (CLayoutSlot::EAlign) defaultAlign;
+    CLayoutSlot::EAlign vertical = slot.GetVerticalAlign();
+    if ( CLayoutSlot::ALIGN_UNSET == vertical )
+        vertical = (CLayoutSlot::EAlign) defaultAlign;
+
+    Int32 x = own.left, y = own.top, width = own.width, height = own.height;
+    if ( CLayoutSlot::ALIGN_UNSET != horizontal )
+        CLayoutSlot::AlignAxis( horizontal, room.left, room.width, 0, 0, own.width, x, width );
+    if ( CLayoutSlot::ALIGN_UNSET != vertical )
+        CLayoutSlot::AlignAxis( vertical, room.top, room.height, 0, 0, own.height, y, height );
+    PlaceWidget( child, CRect( x, y, width, height ), true );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGUIContext::LayoutBox( CWidget& widget, const CRect& content, bool horizontal )
+{GUCEF_TRACE;
+
+    Float32 boxScaleX = 1.0f, boxScaleY = 1.0f;
+    GetLayoutScale( widget, boxScaleX, boxScaleY );
+    const Int32 spacing = CLayoutSlot::ScaleLength( widget.GetIntProperty( EWidgetProperty_Spacing ), horizontal ? boxScaleX : boxScaleY );
+
+    const UInt32 count = (UInt32) widget.m_children.size();
+    GUCEF::vector< Int32 > widths( count, 0 );
+    GUCEF::vector< Int32 > heights( count, 0 );
+    GUCEF::vector< CLayoutSlot > slots( count );
+    GUCEF::vector< bool > filling( count, false );
+    Int32 used = 0;
+    Float32 weightSum = 0.0f;
+    UInt32 visibleCount = 0;
+    for ( UInt32 i=0; i<count; ++i )
+    {
+        CWidget& child = *widget.m_children[ i ];
+        Float32 scaleX = 1.0f, scaleY = 1.0f;
+        GetLayoutScale( child, scaleX, scaleY );
+        slots[ i ] = CLayoutSlot( child, scaleX, scaleY );
+        ResolveSize( child, content, widths[ i ], heights[ i ] );
+        if ( !child.IsVisible() )
+            continue;
+        ++visibleCount;
+        filling[ i ] = slots[ i ].IsFilling();
+        if ( filling[ i ] )
+        {
+            weightSum += slots[ i ].GetFill();
+            continue;
+        }
+        used += horizontal ? widths[ i ] + slots[ i ].GetPaddingLeft() + slots[ i ].GetPaddingRight()
+                           : heights[ i ] + slots[ i ].GetPaddingTop() + slots[ i ].GetPaddingBottom();
+    }
+    if ( visibleCount > 1 )
+        used += (Int32) ( visibleCount - 1 ) * spacing;
+
+    // the room that is left goes to the children with a weight, in proportion; the rounding is spread so the parts add up to the room
+    Int32 remaining = ( horizontal ? content.width : content.height ) - used;
+    if ( remaining < 0 )
+        remaining = 0;
+    Float32 weightSeen = 0.0f;
+    Int32 given = 0;
+
+    Int32 offset = 0;
+    for ( UInt32 i=0; i<count; ++i )
+    {
+        CWidget& child = *widget.m_children[ i ];
+        const CLayoutSlot& slot = slots[ i ];
+        const bool visible = child.IsVisible();
+
+        Int32 mainLength = horizontal ? widths[ i ] + slot.GetPaddingLeft() + slot.GetPaddingRight() : heights[ i ] + slot.GetPaddingTop() + slot.GetPaddingBottom();
+        if ( visible && filling[ i ] )
+        {
+            weightSeen += slot.GetFill();
+            const Int32 upTo = (Int32) ( (Float32) remaining * ( weightSeen / weightSum ) + 0.5f );
+            mainLength = upTo - given;
+            given = upTo;
+        }
+
+        // the cell of the child: along the box the part this child has, across it the whole content
+        CRect cell;
+        CLayoutSlot::EAlign mainAlign, crossAlign;
+        Int32 mainBefore, mainAfter, crossBefore, crossAfter;
+        if ( horizontal )
+        {
+            cell = CRect( content.left + offset, content.top, mainLength, content.height );
+            mainAlign = slot.GetHorizontalAlign();
+            crossAlign = slot.GetVerticalAlign();
+            mainBefore = slot.GetPaddingLeft(); mainAfter = slot.GetPaddingRight();
+            crossBefore = slot.GetPaddingTop(); crossAfter = slot.GetPaddingBottom();
+        }
+        else
+        {
+            cell = CRect( content.left, content.top + offset, content.width, mainLength );
+            mainAlign = slot.GetVerticalAlign();
+            crossAlign = slot.GetHorizontalAlign();
+            mainBefore = slot.GetPaddingTop(); mainAfter = slot.GetPaddingBottom();
+            crossBefore = slot.GetPaddingLeft(); crossAfter = slot.GetPaddingRight();
+        }
+        if ( CLayoutSlot::ALIGN_UNSET == mainAlign )
+            mainAlign = filling[ i ] ? CLayoutSlot::ALIGN_FILL : CLayoutSlot::ALIGN_BEGIN;
+        if ( CLayoutSlot::ALIGN_UNSET == crossAlign )
+        {
+            // the alignment a child of a box always had: its VAlign in a row, its HAlign in a column; at the start otherwise
+            const CString legacy = child.GetProperty( horizontal ? EWidgetProperty_VAlign : EWidgetProperty_HAlign );
+            crossAlign = legacy == "Center" ? CLayoutSlot::ALIGN_CENTER : ( legacy == "Bottom" || legacy == "Right" ? CLayoutSlot::ALIGN_END : CLayoutSlot::ALIGN_BEGIN );
+        }
+
+        Int32 mainStart = 0, mainSize = 0, crossStart = 0, crossSize = 0;
+        if ( horizontal )
+        {
+            CLayoutSlot::AlignAxis( mainAlign, cell.left, cell.width, mainBefore, mainAfter, widths[ i ], mainStart, mainSize );
+            CLayoutSlot::AlignAxis( crossAlign, cell.top, cell.height, crossBefore, crossAfter, heights[ i ], crossStart, crossSize );
+            PlaceWidget( child, CRect( mainStart, crossStart, mainSize, crossSize ), true );
+        }
+        else
+        {
+            CLayoutSlot::AlignAxis( mainAlign, cell.top, cell.height, mainBefore, mainAfter, heights[ i ], mainStart, mainSize );
+            CLayoutSlot::AlignAxis( crossAlign, cell.left, cell.width, crossBefore, crossAfter, widths[ i ], crossStart, crossSize );
+            PlaceWidget( child, CRect( crossStart, mainStart, crossSize, mainSize ), true );
+        }
+        if ( visible )
+            offset += mainLength + spacing;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGUIContext::LayoutGrid( CWidget& widget, const CRect& content )
+{GUCEF_TRACE;
+
+    Float32 boxScaleX = 1.0f, boxScaleY = 1.0f;
+    GetLayoutScale( widget, boxScaleX, boxScaleY );
+    const Int32 spacing = CLayoutSlot::ScaleLength( widget.GetIntProperty( EWidgetProperty_Spacing ), boxScaleX );
+    Int32 columns = widget.GetIntProperty( EWidgetProperty_Columns );
+    if ( columns < 1 )
+        columns = 1;
+
+    // equal columns, each row as high as its highest child (with the padding of its slot)
+    const Int32 cellWidth = ( content.width - ( columns - 1 ) * spacing ) / columns;
+    Int32 y = content.top;
+    UInt32 index = 0;
+    TWidgetVector visible;
+    for ( UInt32 i=0; i<(UInt32)widget.m_children.size(); ++i )
+        if ( widget.m_children[ i ]->IsVisible() )
+            visible.push_back( widget.m_children[ i ] );
+        else
+            PlaceWidget( *widget.m_children[ i ], CRect( content.left, content.top, 0, 0 ), true );
+    while ( index < (UInt32) visible.size() )
+    {
+        Int32 rowHeight = 0;
+        for ( Int32 c=0; c<columns && index + c < (UInt32) visible.size(); ++c )
+        {
+            Int32 w = 0, h = 0;
+            ResolveSize( *visible[ index + c ], CRect( 0, 0, cellWidth, content.height ), w, h );
+            Float32 scaleX = 1.0f, scaleY = 1.0f;
+            GetLayoutScale( *visible[ index + c ], scaleX, scaleY );
+            const CLayoutSlot slot( *visible[ index + c ], scaleX, scaleY );
+            h += slot.GetPaddingTop() + slot.GetPaddingBottom();
+            if ( h > rowHeight )
+                rowHeight = h;
+        }
+        for ( Int32 c=0; c<columns && index < (UInt32) visible.size(); ++c, ++index )
+        {
+            CWidget& child = *visible[ index ];
+            const CRect cell( content.left + c * ( cellWidth + spacing ), y, cellWidth, rowHeight );
+            Float32 scaleX = 1.0f, scaleY = 1.0f;
+            GetLayoutScale( child, scaleX, scaleY );
+            const CLayoutSlot slot( child, scaleX, scaleY );
+            if ( !slot.IsSet() )
+            {
+                PlaceWidget( child, cell, true );
+                continue;
+            }
+            Int32 w = 0, h = 0;
+            ResolveSize( child, cell, w, h );
+            CLayoutSlot::EAlign horizontal = CLayoutSlot::ALIGN_UNSET == slot.GetHorizontalAlign() ? CLayoutSlot::ALIGN_FILL : slot.GetHorizontalAlign();
+            CLayoutSlot::EAlign vertical = CLayoutSlot::ALIGN_UNSET == slot.GetVerticalAlign() ? CLayoutSlot::ALIGN_FILL : slot.GetVerticalAlign();
+            Int32 x = 0, cy = 0, width = 0, height = 0;
+            CLayoutSlot::AlignAxis( horizontal, cell.left, cell.width, slot.GetPaddingLeft(), slot.GetPaddingRight(), w, x, width );
+            CLayoutSlot::AlignAxis( vertical, cell.top, cell.height, slot.GetPaddingTop(), slot.GetPaddingBottom(), h, cy, height );
+            PlaceWidget( child, CRect( x, cy, width, height ), true );
+        }
+        y += rowHeight + spacing;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGUIContext::LayoutScaleBox( CWidget& widget )
+{GUCEF_TRACE;
+
+    CScaleBox* box = CWidget::As< CScaleBox >( &widget );
+    if ( GUCEF_NULL == box )
+    {
+        for ( UInt32 i=0; i<(UInt32)widget.m_children.size(); ++i )
+            PlaceWidget( *widget.m_children[ i ], widget.m_rect, false );
+        return;
+    }
+
+    // the content at its design size: the box does not scale while it is measured
+    box->ResetContentScale();
+    Int32 designWidth = 0, designHeight = 0;
+    for ( UInt32 i=0; i<(UInt32)widget.m_children.size(); ++i )
+    {
+        if ( !widget.m_children[ i ]->IsVisible() )
+            continue;
+        Int32 w = 0, h = 0;
+        ResolveSize( *widget.m_children[ i ], widget.m_rect, w, h );
+        if ( w > designWidth ) designWidth = w;
+        if ( h > designHeight ) designHeight = h;
+    }
+    box->UpdateContentScale( designWidth, designHeight );
+    for ( UInt32 i=0; i<(UInt32)widget.m_children.size(); ++i )
+        PlaceSlotChild( *widget.m_children[ i ], widget.m_rect, CLayoutSlot::ALIGN_CENTER );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGUIContext::ApplyRenderTransform( CWidget& widget )
+{GUCEF_TRACE;
+
+    if ( !widget.HasProperty( EWidgetProperty_RenderTransform ) )
+        return;
+    const CString& text = widget.GetPropertyRef( EWidgetProperty_RenderTransform );
+    if ( text.IsNULLOrEmpty() )
+        return;
+
+    // "tx,ty,sx,sy,shear,angle": a move, a scale, a shear and a rotation in degrees
+    CString::StringVector parts = text.ParseElements( ',', false );
+    Float32 values[ 6 ] = { 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f };
+    for ( UInt32 i=0; i<6 && i<(UInt32)parts.size(); ++i )
+        values[ i ] = CORE::StringToFloat( parts[ i ], values[ i ] );
+    if ( 0.0f == values[ 0 ] && 0.0f == values[ 1 ] && 1.0f == values[ 2 ] && 1.0f == values[ 3 ] && 0.0f == values[ 4 ] && 0.0f == values[ 5 ] )
+        return;
+    if ( ( 0.0f != values[ 4 ] || 0.0f != values[ 5 ] ) && !m_renderRotationReported )
+    {
+        m_renderRotationReported = true;
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "GUIContext: The shear and rotation of the RenderTransform of \"" << widget.GetNamePath() << "\" are not drawn: the drawing commands are upright rectangles; the move and the scale are applied" );
+    }
+
+    Float32 pivot[ 2 ] = { 0.5f, 0.5f };
+    CString::StringVector pivotParts = widget.GetPropertyRef( EWidgetProperty_RenderPivot ).ParseElements( ',', false );
+    for ( UInt32 i=0; i<2 && i<(UInt32)pivotParts.size(); ++i )
+        pivot[ i ] = CORE::StringToFloat( pivotParts[ i ], pivot[ i ] );
+
+    const CRect& rect = widget.m_rect;
+    const Float32 pivotX = (Float32) rect.left + pivot[ 0 ] * (Float32) rect.width;
+    const Float32 pivotY = (Float32) rect.top + pivot[ 1 ] * (Float32) rect.height;
+    TransformSubtree( widget, pivotX, pivotY, values[ 2 ], values[ 3 ], values[ 0 ], values[ 1 ] );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGUIContext::TransformSubtree( CWidget& widget, Float32 pivotX, Float32 pivotY, Float32 scaleX, Float32 scaleY, Float32 translateX, Float32 translateY )
+{GUCEF_TRACE;
+
+    // about the pivot: move the pivot to the origin, scale, move it back and then by the translation
+    const MATH::CTAffine2D< Float32 > transform = MATH::CTAffine2D< Float32 >::Translation( pivotX + translateX, pivotY + translateY ).Multiply(
+        MATH::CTAffine2D< Float32 >::Scaling( scaleX, scaleY ).Multiply( MATH::CTAffine2D< Float32 >::Translation( -pivotX, -pivotY ) ) );
+
+    const CRect& rect = widget.m_rect;
+    Float32 x0 = 0.0f, y0 = 0.0f, x1 = 0.0f, y1 = 0.0f;
+    transform.Apply( (Float32) rect.left, (Float32) rect.top, x0, y0 );
+    transform.Apply( (Float32) rect.Right(), (Float32) rect.Bottom(), x1, y1 );
+    const Float32 left = x0 < x1 ? x0 : x1;
+    const Float32 top = y0 < y1 ? y0 : y1;
+    const Float32 width = x0 < x1 ? x1 - x0 : x0 - x1;
+    const Float32 height = y0 < y1 ? y1 - y0 : y0 - y1;
+    ApplyLayoutResult( widget, CRect( (Int32) ( left + 0.5f ), (Int32) ( top + 0.5f ), (Int32) ( width + 0.5f ), (Int32) ( height + 0.5f ) ) );
+    for ( UInt32 i=0; i<(UInt32)widget.m_children.size(); ++i )
+        TransformSubtree( *widget.m_children[ i ], pivotX, pivotY, scaleX, scaleY, translateX, translateY );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -4129,6 +4491,14 @@ CGUIContext::LayoutChildren( CWidget& widget )
         }
     }
 
+    if ( registry.IsA( type, "ScaledCanvas" ) )
+    {
+        // the factor follows the rectangle the canvas has now, the children are measured with it
+        CScaledCanvas* canvas = CWidget::As< CScaledCanvas >( &widget );
+        if ( GUCEF_NULL != canvas )
+            canvas->UpdateScale();
+    }
+
     if ( widget.m_children.empty() )
         return;
     bool hbox = registry.IsA( type, "HBox" );
@@ -4190,6 +4560,26 @@ CGUIContext::LayoutChildren( CWidget& widget )
         }
     }
 
+    if ( registry.IsA( type, "ScaleBox" ) )
+    {
+        LayoutScaleBox( widget );
+        return;
+    }
+
+    if ( registry.IsA( type, "Overlay" ) || registry.IsA( type, "SizeBox" ) )
+    {
+        // the children are on top of each other in the area less the padding, each by its slot
+        Float32 scaleX = 1.0f, scaleY = 1.0f;
+        GetLayoutScale( widget, scaleX, scaleY );
+        const Int32 inset = CLayoutSlot::ScaleLength( widget.GetIntProperty( EWidgetProperty_Padding ), scaleX );
+        CRect area( widget.m_rect.left + inset, widget.m_rect.top + inset, widget.m_rect.width - 2*inset, widget.m_rect.height - 2*inset );
+        if ( area.width < 0 ) area.width = 0;
+        if ( area.height < 0 ) area.height = 0;
+        for ( UInt32 i=0; i<(UInt32)widget.m_children.size(); ++i )
+            PlaceSlotChild( *widget.m_children[ i ], area, CLayoutSlot::ALIGN_UNSET );
+        return;
+    }
+
     if ( !hbox && !vbox && !grid && !margin )
     {
         for ( UInt32 i=0; i<(UInt32)widget.m_children.size(); ++i )
@@ -4198,8 +4588,9 @@ CGUIContext::LayoutChildren( CWidget& widget )
     }
 
     // the containers: children are put in the content area (the rectangle less the padding)
-    Int32 padding = widget.GetIntProperty( EWidgetProperty_Padding );
-    Int32 spacing = widget.GetIntProperty( EWidgetProperty_Spacing );
+    Float32 containerScaleX = 1.0f, containerScaleY = 1.0f;
+    GetLayoutScale( widget, containerScaleX, containerScaleY );
+    Int32 padding = CLayoutSlot::ScaleLength( widget.GetIntProperty( EWidgetProperty_Padding ), containerScaleX );
     CRect content( widget.m_rect.left + padding, widget.m_rect.top + padding, widget.m_rect.width - 2*padding, widget.m_rect.height - 2*padding );
     if ( registry.IsA( type, "GroupBox" ) )
     {
@@ -4221,65 +4612,11 @@ CGUIContext::LayoutChildren( CWidget& widget )
 
     if ( hbox || vbox )
     {
-        Int32 offset = 0;
-        for ( UInt32 i=0; i<(UInt32)widget.m_children.size(); ++i )
-        {
-            CWidget& child = *widget.m_children[ i ];
-            Int32 w = 0, h = 0;
-            ResolveSize( child, content, w, h );
-            CRect cell;
-            if ( hbox )
-            {
-                Int32 y = content.top;
-                CString align = child.GetProperty( EWidgetProperty_VAlign );
-                if ( align == "Center" ) y = content.top + ( content.height - h ) / 2;
-                else if ( align == "Bottom" ) y = content.Bottom() - h;
-                cell = CRect( content.left + offset, y, w, h );
-                if ( child.IsVisible() )
-                    offset += w + spacing;
-            }
-            else
-            {
-                Int32 x = content.left;
-                CString align = child.GetProperty( EWidgetProperty_HAlign );
-                if ( align == "Center" ) x = content.left + ( content.width - w ) / 2;
-                else if ( align == "Right" ) x = content.Right() - w;
-                cell = CRect( x, content.top + offset, w, h );
-                if ( child.IsVisible() )
-                    offset += h + spacing;
-            }
-            PlaceWidget( child, cell, true );
-        }
+        LayoutBox( widget, content, hbox );
         return;
     }
 
-    // grid: equal columns, each row as high as its highest child
-    Int32 columns = widget.GetIntProperty( EWidgetProperty_Columns );
-    if ( columns < 1 )
-        columns = 1;
-    Int32 cellWidth = ( content.width - ( columns - 1 ) * spacing ) / columns;
-    Int32 y = content.top;
-    UInt32 index = 0;
-    TWidgetVector visible;
-    for ( UInt32 i=0; i<(UInt32)widget.m_children.size(); ++i )
-        if ( widget.m_children[ i ]->IsVisible() )
-            visible.push_back( widget.m_children[ i ] );
-        else
-            PlaceWidget( *widget.m_children[ i ], CRect( content.left, content.top, 0, 0 ), true );
-    while ( index < (UInt32) visible.size() )
-    {
-        Int32 rowHeight = 0;
-        for ( Int32 c=0; c<columns && index + c < (UInt32) visible.size(); ++c )
-        {
-            Int32 w = 0, h = 0;
-            ResolveSize( *visible[ index + c ], CRect( 0, 0, cellWidth, content.height ), w, h );
-            if ( h > rowHeight )
-                rowHeight = h;
-        }
-        for ( Int32 c=0; c<columns && index < (UInt32) visible.size(); ++c, ++index )
-            PlaceWidget( *visible[ index ], CRect( content.left + c * ( cellWidth + spacing ), y, cellWidth, rowHeight ), true );
-        y += rowHeight + spacing;
-    }
+    LayoutGrid( widget, content );
 }
 
 /*-------------------------------------------------------------------------*/

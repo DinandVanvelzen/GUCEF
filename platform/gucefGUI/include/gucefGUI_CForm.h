@@ -72,6 +72,7 @@ namespace GUI {
 //-------------------------------------------------------------------------*/
 
 class CGUIContext;
+class CUiEventBindings;
 
 /**
  *  A piece of user interface loaded from a layout: a root widget with everything below it. A gucefGUI
@@ -123,6 +124,14 @@ class GUCEF_GUI_PUBLIC_CPP CForm : public CORE::CObservingNotifier
 
     /** The layout tree the form was built from, with nodes gucefGUI does not know left in */
     const CORE::CDataNode& GetDescription( void ) const;
+
+    /**
+     *  The bindings that the form hands every layout it loads: the Bindings properties of the widgets are bound
+     *  (CUiEventBindings::BindTree()) before OnPostLayoutLoad() is called. NULL for none; the form does not own them.
+     */
+    void SetEventBindings( CUiEventBindings* bindings );
+
+    CUiEventBindings* GetEventBindings( void ) const;
 
     void SetContext( CIGUIContext* context );
 
@@ -183,6 +192,7 @@ class GUCEF_GUI_PUBLIC_CPP CForm : public CORE::CObservingNotifier
     CWidget* m_parentWidget;
     CIGUIContext* m_context;
     CWidget* m_root;
+    CUiEventBindings* m_eventBindings;
     CORE::CDataNode m_description;
     CFormLayout::TWidgetSourceMap m_sources;
 };

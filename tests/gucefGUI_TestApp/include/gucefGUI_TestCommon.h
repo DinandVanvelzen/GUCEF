@@ -70,6 +70,7 @@ void PerformGuiCoreTests( void );
 void PerformGuiFormFactoryEventTests( void );
 void PerformGuiWidgetTests( void );
 void PerformGuiLayoutTests( void );
+void PerformGuiLayoutAdditionTests( void );
 void PerformGuiMediaTests( void );
 void PerformGuiRenderTests( void );
 void PerformGuiSphereEffectTests( void );

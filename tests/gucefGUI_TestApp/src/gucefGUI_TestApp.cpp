@@ -79,6 +79,7 @@ GUCEF_OSMAIN_BEGIN
         PerformGuiFormFactoryEventTests();
         PerformGuiWidgetTests();
         PerformGuiLayoutTests();
+        PerformGuiLayoutAdditionTests();
         PerformGuiMediaTests();
         PerformGuiRenderTests();
         PerformGuiSphereEffectTests();

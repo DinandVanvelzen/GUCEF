@@ -842,6 +842,56 @@
 #define GUCEF_GUI_CFOLDABLEPANEL_H
 #endif /* GUCEF_GUI_CFOLDABLEPANEL_H ? */
 
+#ifndef GUCEF_GUI_CLAYOUTSLOT_H
+#include "gucefGUI_CLayoutSlot.h"
+#define GUCEF_GUI_CLAYOUTSLOT_H
+#endif /* GUCEF_GUI_CLAYOUTSLOT_H ? */
+
+#ifndef GUCEF_GUI_CSCALEDCANVAS_H
+#include "gucefGUI_CScaledCanvas.h"
+#define GUCEF_GUI_CSCALEDCANVAS_H
+#endif /* GUCEF_GUI_CSCALEDCANVAS_H ? */
+
+#ifndef GUCEF_GUI_COVERLAYPANEL_H
+#include "gucefGUI_COverlayPanel.h"
+#define GUCEF_GUI_COVERLAYPANEL_H
+#endif /* GUCEF_GUI_COVERLAYPANEL_H ? */
+
+#ifndef GUCEF_GUI_CSIZEBOX_H
+#include "gucefGUI_CSizeBox.h"
+#define GUCEF_GUI_CSIZEBOX_H
+#endif /* GUCEF_GUI_CSIZEBOX_H ? */
+
+#ifndef GUCEF_GUI_CSCALEBOX_H
+#include "gucefGUI_CScaleBox.h"
+#define GUCEF_GUI_CSCALEBOX_H
+#endif /* GUCEF_GUI_CSCALEBOX_H ? */
+
+#ifndef GUCEF_GUI_CROUNDEDBOXDRAWING_H
+#include "gucefGUI_CRoundedBoxDrawing.h"
+#define GUCEF_GUI_CROUNDEDBOXDRAWING_H
+#endif /* GUCEF_GUI_CROUNDEDBOXDRAWING_H ? */
+
+#ifndef GUCEF_GUI_CIMAGEFILL_H
+#include "gucefGUI_CImageFill.h"
+#define GUCEF_GUI_CIMAGEFILL_H
+#endif /* GUCEF_GUI_CIMAGEFILL_H ? */
+
+#ifndef GUCEF_GUI_CUIEVENTCALL_H
+#include "gucefGUI_CUiEventCall.h"
+#define GUCEF_GUI_CUIEVENTCALL_H
+#endif /* GUCEF_GUI_CUIEVENTCALL_H ? */
+
+#ifndef GUCEF_GUI_CIUIEVENTHANDLER_H
+#include "gucefGUI_CIUiEventHandler.h"
+#define GUCEF_GUI_CIUIEVENTHANDLER_H
+#endif /* GUCEF_GUI_CIUIEVENTHANDLER_H ? */
+
+#ifndef GUCEF_GUI_CUIEVENTBINDINGS_H
+#include "gucefGUI_CUiEventBindings.h"
+#define GUCEF_GUI_CUIEVENTBINDINGS_H
+#endif /* GUCEF_GUI_CUIEVENTBINDINGS_H ? */
+
 #ifndef GUCEF_GUI_CLAYOUTSTATE_H
 #include "gucefGUI_CLayoutState.h"
 #define GUCEF_GUI_CLAYOUTSTATE_H

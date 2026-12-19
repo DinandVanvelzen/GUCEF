@@ -53,6 +53,7 @@ LOCAL_SRC_FILES := \
   src/TestGuiInput.cpp \
   src/TestGuiInstallSettings.cpp \
   src/TestGuiLayout.cpp \
+  src/TestGuiLayoutAdditions.cpp \
   src/TestGuiLayoutLint.cpp \
   src/TestGuiLightRigForm.cpp \
   src/TestGuiLocalizedStrings.cpp \

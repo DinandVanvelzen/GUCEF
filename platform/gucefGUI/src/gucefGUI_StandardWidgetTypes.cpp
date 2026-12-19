@@ -60,6 +60,10 @@
 #include "gucefGUI_CCarousel.h"
 #include "gucefGUI_CRichTextView.h"
 #include "gucefGUI_CTicker.h"
+#include "gucefGUI_CScaledCanvas.h"
+#include "gucefGUI_COverlayPanel.h"
+#include "gucefGUI_CSizeBox.h"
+#include "gucefGUI_CScaleBox.h"
 
 #include "gucefGUI_StandardWidgetTypes.h"
 
@@ -181,6 +185,14 @@ RegisterStandardWidgetTypes( CWidgetTypeRegistry& registry )
     widget.AddProperty( Prop( EWidgetProperty_BackgroundColour, PD::VALUETYPE_COLOUR, "", DEFAULTFLAGS, "Look", "Fills the widget; empty for none" ) );
     widget.AddProperty( Prop( EWidgetProperty_Skin, PD::VALUETYPE_STRING, "", DEFAULTFLAGS, "Look", "The name of the skin (a vector drawing or pictures, registered with the context or defined by a Skin node of the theme) that draws the box of the widget in place of its plain look; empty for the plain look" ) );
     widget.AddProperty( Prop( EWidgetProperty_LintIgnore, PD::VALUETYPE_STRINGLIST, "", DEFAULTFLAGS, "Layout", "Layout lint rules (ids such as L01 or names such as Overlap) not reported for the widget and what is in it: an intended case, with its reason where it is set" ) );
+    widget.AddProperty( Prop( EWidgetProperty_Bindings, PD::VALUETYPE_STRINGLIST, "", DEFAULTFLAGS, "Events", "Event bindings, one per entry: \"Event=Handler(argument,...)\". The handler is looked up by name in the event bindings of the form; events are Clicked, Activated, MouseClick, DoubleClicked, MouseDown, MouseUp, MouseEnter, MouseLeave, ValueChanged, ItemActivated, KeyDown, KeyUp, TextInput, FocusReceived, FocusLost and PropertyChanged" ) );
+    widget.AddProperty( Prop( EWidgetProperty_SlotFill, PD::VALUETYPE_FLOAT, "0", LAYOUTFLAGS, "Slot", "In a HBox or VBox: the weight with which the widget shares the room left along the box after the natural sizes; 0 for the natural size" ) );
+    widget.AddProperty( Prop( EWidgetProperty_SlotPadding, PD::VALUETYPE_STRING, "", LAYOUTFLAGS, "Slot", "Pixels around the widget inside its slot: \"left,top,right,bottom\" or one number for all four; scaled by the layout scale" ) );
+    widget.AddProperty( Prop( EWidgetProperty_SlotHAlign, PD::VALUETYPE_STRING, "", LAYOUTFLAGS, "Slot", "Horizontal place of the widget in its slot: Fill, Left, Center or Right; empty for the placement of the position and the HAlign" ) );
+    widget.AddProperty( Prop( EWidgetProperty_SlotVAlign, PD::VALUETYPE_STRING, "", LAYOUTFLAGS, "Slot", "Vertical place of the widget in its slot: Fill, Top, Center or Bottom; empty for the placement of the position and the VAlign" ) );
+    widget.AddProperty( Prop( EWidgetProperty_RenderTransform, PD::VALUETYPE_STRING, "", LAYOUTFLAGS, "Layout", "Applied after the layout, to the widget and what is in it: \"translateX,translateY,scaleX,scaleY,shear,angle\" (translation in pixels, scale 1 for none); shear and angle are kept but not drawn" ) );
+    widget.AddProperty( Prop( EWidgetProperty_RenderPivot, PD::VALUETYPE_STRING, "0.5,0.5", LAYOUTFLAGS, "Layout", "The point the render transform scales around: \"x,y\" as a part of the widget" ) );
+    widget.AddProperty( Prop( EWidgetProperty_CornerRadii, PD::VALUETYPE_STRING, "", DEFAULTFLAGS, "Look", "Round corners of the background and the border: \"topLeft,topRight,bottomRight,bottomLeft\" in pixels or one number for all four; empty for square corners" ) );
     registry.RegisterType( widget );
 
     CWidgetTypeInfo panel = Type( "Panel", "Widget", "Containers", &CPanel::Create, "A rectangle holding other widgets" );
@@ -213,6 +225,34 @@ RegisterStandardWidgetTypes( CWidgetTypeRegistry& registry )
     margin.typeName = "Margin";
     margin.description = "Gives every child its area less the padding";
     registry.RegisterType( margin );
+
+    CWidgetTypeInfo scaledCanvas = Type( "ScaledCanvas", "Panel", "Containers", &CScaledCanvas::Create, "Scales what is inside it with the size of the canvas: a reference size and a mode give a factor that is applied to the pixel parts of the sizes, positions, paddings and fonts of the widgets inside" );
+    scaledCanvas.AddProperty( EnumProp( EWidgetProperty_ScaleMode, "ScreenMatch", "Constant,ScreenMatch,ScreenExpand,ScreenShrink,DpiCurve", LAYOUTFLAGS, "Scale", "Constant: the ScaleFactor. ScreenMatch: the width and height ratios to the reference size, blended by Match. ScreenExpand: the smaller ratio. ScreenShrink: the larger ratio. DpiCurve: the curve of the shortest side" ) );
+    scaledCanvas.AddProperty( Prop( EWidgetProperty_ReferenceSize, PD::VALUETYPE_STRING, "1920,1080", LAYOUTFLAGS, "Scale", "The size the layout was designed for: \"width,height\"" ) );
+    scaledCanvas.AddProperty( Prop( EWidgetProperty_Match, PD::VALUETYPE_FLOAT, "0.5", LAYOUTFLAGS, "Scale", "ScreenMatch: 0 follows the width, 1 the height, in between blends the two logarithmically" ) );
+    scaledCanvas.AddProperty( Prop( EWidgetProperty_ScaleFactor, PD::VALUETYPE_FLOAT, "1", LAYOUTFLAGS, "Scale", "Constant: the factor" ) );
+    scaledCanvas.AddProperty( Prop( EWidgetProperty_DpiCurve, PD::VALUETYPE_STRINGLIST, "", LAYOUTFLAGS, "Scale", "DpiCurve: points \"shortestSide:factor\" between which the factor is interpolated linearly" ) );
+    scaledCanvas.AddProperty( Prop( EWidgetProperty_Padding, PD::VALUETYPE_INT, "0", LAYOUTFLAGS, "Layout", "Pixels between the edge and the children" ) );
+    registry.RegisterType( scaledCanvas );
+
+    CWidgetTypeInfo overlay = Type( "Overlay", "Panel", "Containers", &COverlayPanel::Create, "Places every child over the whole area, one on top of the other, each by its slot alignment and padding" );
+    overlay.AddProperty( Prop( EWidgetProperty_Padding, PD::VALUETYPE_INT, "0", LAYOUTFLAGS, "Layout", "Pixels between the edge and the children" ) );
+    registry.RegisterType( overlay );
+
+    CWidgetTypeInfo sizeBox = Type( "SizeBox", "Panel", "Containers", &CSizeBox::Create, "Gives its child a size: fixed width or height overrides, with a smallest and a largest size" );
+    sizeBox.AddProperty( Prop( EWidgetProperty_WidthOverride, PD::VALUETYPE_INT, "0", LAYOUTFLAGS, "Layout", "The width of the box in pixels (scaled by the layout scale); 0 for the width of the Size or the child" ) );
+    sizeBox.AddProperty( Prop( EWidgetProperty_HeightOverride, PD::VALUETYPE_INT, "0", LAYOUTFLAGS, "Layout", "The height of the box in pixels (scaled by the layout scale); 0 for the height of the Size or the child" ) );
+    sizeBox.AddProperty( Prop( EWidgetProperty_MinSize, PD::VALUETYPE_UVECTOR, "", LAYOUTFLAGS, "Layout", "The smallest size of the box: per axis pixels (and a part of the parent), 0 or empty for no limit" ) );
+    sizeBox.AddProperty( Prop( EWidgetProperty_MaxSize, PD::VALUETYPE_UVECTOR, "", LAYOUTFLAGS, "Layout", "The largest size of the box: per axis pixels (and a part of the parent), 0 or empty for no limit" ) );
+    sizeBox.AddProperty( Prop( EWidgetProperty_Padding, PD::VALUETYPE_INT, "0", LAYOUTFLAGS, "Layout", "Pixels between the edge and the child" ) );
+    registry.RegisterType( sizeBox );
+
+    CWidgetTypeInfo scaleBox = Type( "ScaleBox", "Panel", "Containers", &CScaleBox::Create, "Lays its child out at the size the child was designed for and scales the child to the box" );
+    scaleBox.AddProperty( EnumProp( EWidgetProperty_Stretch, "ScaleToFit", "None,Fill,ScaleToFit,ScaleToFitX,ScaleToFitY,UserSpecified", LAYOUTFLAGS, "Scale", "None: no scaling. Fill: both axes to the box. ScaleToFit: the same factor on both, the child fits. ScaleToFitX and ScaleToFitY: the factor of one axis. UserSpecified: the StretchScale" ) );
+    scaleBox.AddProperty( EnumProp( EWidgetProperty_StretchDirection, "Both", "Both,DownOnly,UpOnly", LAYOUTFLAGS, "Scale", "Whether the child may be scaled up, down or both" ) );
+    scaleBox.AddProperty( Prop( EWidgetProperty_StretchScale, PD::VALUETYPE_FLOAT, "1", LAYOUTFLAGS, "Scale", "UserSpecified: the factor" ) );
+    scaleBox.AddProperty( Prop( EWidgetProperty_Padding, PD::VALUETYPE_INT, "0", LAYOUTFLAGS, "Layout", "Pixels between the edge and the child" ) );
+    registry.RegisterType( scaleBox );
 
     CWidgetTypeInfo groupBox = Type( "GroupBox", "VBox", "Containers", &CGroupBox::Create, "A frame around related widgets, its caption in a gap of the top line; the children are placed below each other in it" );
     groupBox.AddProperty( Prop( EWidgetProperty_Caption, PD::VALUETYPE_STRING, "", LAYOUTFLAGS, "Text", "What the group is about, in a gap of the top line" ) );
@@ -402,6 +442,9 @@ RegisterStandardWidgetTypes( CWidgetTypeRegistry& registry )
     progress.AddProperty( Prop( EWidgetProperty_Value, PD::VALUETYPE_FLOAT, "0", DEFAULTFLAGS, "Value", "How far" ) );
     progress.AddProperty( Prop( EWidgetProperty_Min, PD::VALUETYPE_FLOAT, "0", DEFAULTFLAGS, "Value", "Nothing done" ) );
     progress.AddProperty( Prop( EWidgetProperty_Max, PD::VALUETYPE_FLOAT, "100", DEFAULTFLAGS, "Value", "All done" ) );
+    progress.AddProperty( EnumProp( EWidgetProperty_FillMethod, "None", "None,Horizontal,Vertical,Radial90,Radial180,Radial360", DEFAULTFLAGS, "Fill", "With a bar picture: how the part that is done is cut from it: a part of the width or the height, or a pie; None keeps the bar picture stretched over the part that is done" ) );
+    progress.AddProperty( Prop( EWidgetProperty_FillOrigin, PD::VALUETYPE_STRING, "", DEFAULTFLAGS, "Fill", "Where the fill starts, as for the image frame; empty for the first" ) );
+    progress.AddProperty( Prop( EWidgetProperty_FillClockwise, PD::VALUETYPE_BOOL, "true", DEFAULTFLAGS, "Fill", "Radial fills grow clockwise; off for counter clockwise" ) );
     progress.AddProperty( Prop( EWidgetProperty_BarColour, PD::VALUETYPE_COLOUR, "60,140,60,255", DEFAULTFLAGS, "Look", "Colour of the bar" ) );
     progress.AddProperty( Prop( EWidgetProperty_BarImage, PD::VALUETYPE_IMAGE, "", DEFAULTFLAGS, "Look", "Picture of the bar" ) );
     progress.AddProperty( Prop( EWidgetProperty_TrackSkin, PD::VALUETYPE_STRING, "", DEFAULTFLAGS, "Look", "The name of the skin that draws what is behind the bar; empty for the background colour" ) );
@@ -477,7 +520,11 @@ RegisterStandardWidgetTypes( CWidgetTypeRegistry& registry )
     CWidgetTypeInfo image = Type( "ImageFrame", "Widget", "Media", &CImageFrame::Create, "A picture, still or animated" );
     image.AddProperty( Prop( EWidgetProperty_Image, PD::VALUETYPE_IMAGE, "", LAYOUTFLAGS, "Look", "The picture: a name registered with the context or a VFS path" ) );
     image.AddProperty( Prop( EWidgetProperty_SubRect, PD::VALUETYPE_RECT, "", LAYOUTFLAGS, "Look", "The part of the picture shown, in logical pixels of the picture; empty for all of it" ) );
-    image.AddProperty( EnumProp( EWidgetProperty_ScaleMode, "Stretch", "Stretch,None,Fit,Integer,Center", DEFAULTFLAGS, "Look", "How the picture fills the frame" ) );
+    image.AddProperty( EnumProp( EWidgetProperty_ScaleMode, "Stretch", "Stretch,None,Fit,Integer,Center,Tile", DEFAULTFLAGS, "Look", "How the picture fills the frame; Tile repeats it at its own size" ) );
+    image.AddProperty( EnumProp( EWidgetProperty_FillMethod, "None", "None,Horizontal,Vertical,Radial90,Radial180,Radial360", DEFAULTFLAGS, "Fill", "Only a part of the picture is shown, by FillAmount: a part of the width or the height, or a pie around a point of the frame" ) );
+    image.AddProperty( Prop( EWidgetProperty_FillAmount, PD::VALUETYPE_FLOAT, "1", DEFAULTFLAGS, "Fill", "The part of the picture shown, 0 to 1" ) );
+    image.AddProperty( Prop( EWidgetProperty_FillOrigin, PD::VALUETYPE_STRING, "", DEFAULTFLAGS, "Fill", "Where the fill starts: Left or Right (Horizontal), Bottom or Top (Vertical), BottomLeft, TopLeft, TopRight or BottomRight (Radial90), Bottom, Left, Top or Right (Radial180 and Radial360); empty for the first" ) );
+    image.AddProperty( Prop( EWidgetProperty_FillClockwise, PD::VALUETYPE_BOOL, "true", DEFAULTFLAGS, "Fill", "Radial fills grow clockwise; off for counter clockwise" ) );
     image.AddProperty( Prop( EWidgetProperty_Tint, PD::VALUETYPE_COLOUR, "255,255,255,255", DEFAULTFLAGS, "Look", "Multiplies the colours of the picture" ) );
     image.AddProperty( Prop( EWidgetProperty_Smooth, PD::VALUETYPE_BOOL, "false", DEFAULTFLAGS, "Look", "Bilinear filtering when scaled; off keeps pixels sharp" ) );
     registry.RegisterType( image );

@@ -37,6 +37,16 @@
 #define GUCEF_GUI_CWIDGET_H
 #endif /* GUCEF_GUI_CWIDGET_H ? */
 
+#ifndef GUCEF_GUI_CGUICONTEXT_H
+#include "gucefGUI_CGUIContext.h"
+#define GUCEF_GUI_CGUICONTEXT_H
+#endif /* GUCEF_GUI_CGUICONTEXT_H ? */
+
+#ifndef GUCEF_GUI_CLAYOUTSLOT_H
+#include "gucefGUI_CLayoutSlot.h"
+#define GUCEF_GUI_CLAYOUTSLOT_H
+#endif /* GUCEF_GUI_CLAYOUTSLOT_H ? */
+
 #include "gucefGUI_CFontVariant.h"
 
 /*-------------------------------------------------------------------------//
@@ -420,18 +430,28 @@ CFontVariant::NameOf( const CWidget& widget, CString& storage )
     if ( !widget.HasProperty( EWidgetProperty_FontSize ) )
         return base;
 
+    // the scale of the canvases and scale boxes above the widget: a length of the text follows the smaller of the two factors
+    Float32 scale = 1.0f;
+    const CGUIContext* context = widget.GetContext();
+    if ( GUCEF_NULL != context )
+    {
+        Float32 scaleX = 1.0f, scaleY = 1.0f;
+        context->GetLayoutScale( widget, scaleX, scaleY );
+        scale = scaleX < scaleY ? scaleX : scaleY;
+    }
+
     CFontVariant variant;
     variant.baseName = base;
-    const Int32 size = widget.GetIntProperty( EWidgetProperty_FontSize );
+    const Int32 size = CLayoutSlot::ScaleLength( widget.GetIntProperty( EWidgetProperty_FontSize ), scale );
     variant.size = size > 0 ? (UInt32) size : 0;
-    variant.letterSpacing = widget.GetIntProperty( EWidgetProperty_LetterSpacing );
+    variant.letterSpacing = CLayoutSlot::ScaleLength( widget.GetIntProperty( EWidgetProperty_LetterSpacing ), scale );
     variant.style = ParseStyle( widget.GetPropertyRef( EWidgetProperty_TextStyle ) );
 
     CString::StringVector fit = widget.GetPropertyRef( EWidgetProperty_AutoFit ).ParseElements( ',', false );
     if ( 2 == fit.size() )
     {
-        variant.fitMinimum = CORE::StringToUInt32( fit[ 0 ] );
-        variant.fitMaximum = CORE::StringToUInt32( fit[ 1 ] );
+        variant.fitMinimum = (UInt32) CLayoutSlot::ScaleLength( (Int32) CORE::StringToUInt32( fit[ 0 ] ), scale );
+        variant.fitMaximum = (UInt32) CLayoutSlot::ScaleLength( (Int32) CORE::StringToUInt32( fit[ 1 ] ), scale );
     }
 
     if ( widget.TryGetColourProperty( EWidgetProperty_TextShadowColour, variant.shadowColour ) )
@@ -440,12 +460,17 @@ CFontVariant::NameOf( const CWidget& widget, CString& storage )
         CString::StringVector offset = widget.GetPropertyRef( EWidgetProperty_TextShadowOffset ).ParseElements( ',', false );
         if ( 2 == offset.size() )
         {
-            variant.shadowOffsetX = CORE::StringToInt32( offset[ 0 ] );
-            variant.shadowOffsetY = CORE::StringToInt32( offset[ 1 ] );
+            variant.shadowOffsetX = CLayoutSlot::ScaleLength( CORE::StringToInt32( offset[ 0 ] ), scale );
+            variant.shadowOffsetY = CLayoutSlot::ScaleLength( CORE::StringToInt32( offset[ 1 ] ), scale );
         }
     }
     if ( widget.TryGetColourProperty( EWidgetProperty_TextOutlineColour, variant.outlineColour ) )
-        variant.outlineWidth = widget.GetIntProperty( EWidgetProperty_TextOutlineWidth );
+    {
+        const Int32 outline = widget.GetIntProperty( EWidgetProperty_TextOutlineWidth );
+        variant.outlineWidth = CLayoutSlot::ScaleLength( outline, scale );
+        if ( outline > 0 && variant.outlineWidth < 1 )
+            variant.outlineWidth = 1;
+    }
 
     if ( !variant.HasFontChanges() && !variant.HasEffects() && !variant.HasAutomaticFit() && 0 == ( variant.style & ( STYLE_LOWERCASE | STYLE_UPPERCASE | STYLE_SMALLCAPS ) ) )
         return base;

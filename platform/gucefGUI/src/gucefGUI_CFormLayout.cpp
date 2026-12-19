@@ -267,7 +267,23 @@ CFormLayout::ApplyResources( CGUIContext& context, const CORE::CDataNode& layout
         else
         if ( resource->GetName() == "Font" )
         {
-            CString path = resource->GetAttributeValue( "path" ).AsString();
+            // 'file' (or 'path') is the font file; with a 'name' the context keeps the font under it: at the pixel 'size' as a bitmap font,
+            // without a size as a font file that is rasterized at the size each widget asks for (FontSize); without a name the driver loads it
+            CString name = resource->GetAttributeValue( "name" ).AsString();
+            CString path = resource->GetAttributeValue( "file" ).AsString();
+            if ( path.IsNULLOrEmpty() )
+                path = resource->GetAttributeValue( "path" ).AsString();
+            const Int32 size = CORE::StringToInt32( resource->GetAttributeValue( "size" ).AsString(), 0 );
+            if ( !name.IsNULLOrEmpty() )
+            {
+                const bool registered = size > 0 ? context.RegisterFont( name, path, (UInt32) size ) : context.RegisterFontFile( name, path );
+                if ( !registered )
+                {
+                    GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "FormLayout: Font resource \"" << name << "\" from " << path << " is not available" );
+                    success = false;
+                }
+            }
+            else
             if ( !path.IsNULLOrEmpty() && ( GUCEF_NULL == context.GetDriver() || !context.GetDriver()->LoadFontFromAsset( path ) ) )
             {
                 GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "FormLayout: Font resource " << path << " is not available" );

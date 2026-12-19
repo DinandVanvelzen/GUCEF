@@ -66,6 +66,7 @@ if (ANDROID32)
     src/TestGuiInput.cpp
     src/TestGuiInstallSettings.cpp
     src/TestGuiLayout.cpp
+    src/TestGuiLayoutAdditions.cpp
     src/TestGuiLayoutLint.cpp
     src/TestGuiLightRigForm.cpp
     src/TestGuiLocalizedStrings.cpp
@@ -155,6 +156,7 @@ elseif (ANDROID64)
     src/TestGuiInput.cpp
     src/TestGuiInstallSettings.cpp
     src/TestGuiLayout.cpp
+    src/TestGuiLayoutAdditions.cpp
     src/TestGuiLayoutLint.cpp
     src/TestGuiLightRigForm.cpp
     src/TestGuiLocalizedStrings.cpp
@@ -244,6 +246,7 @@ elseif (EMSCRIPTEN32)
     src/TestGuiInput.cpp
     src/TestGuiInstallSettings.cpp
     src/TestGuiLayout.cpp
+    src/TestGuiLayoutAdditions.cpp
     src/TestGuiLayoutLint.cpp
     src/TestGuiLightRigForm.cpp
     src/TestGuiLocalizedStrings.cpp
@@ -333,6 +336,7 @@ elseif (EMSCRIPTEN64)
     src/TestGuiInput.cpp
     src/TestGuiInstallSettings.cpp
     src/TestGuiLayout.cpp
+    src/TestGuiLayoutAdditions.cpp
     src/TestGuiLayoutLint.cpp
     src/TestGuiLightRigForm.cpp
     src/TestGuiLocalizedStrings.cpp
@@ -422,6 +426,7 @@ elseif (LINUX32)
     src/TestGuiInput.cpp
     src/TestGuiInstallSettings.cpp
     src/TestGuiLayout.cpp
+    src/TestGuiLayoutAdditions.cpp
     src/TestGuiLayoutLint.cpp
     src/TestGuiLightRigForm.cpp
     src/TestGuiLocalizedStrings.cpp
@@ -511,6 +516,7 @@ elseif (LINUX64)
     src/TestGuiInput.cpp
     src/TestGuiInstallSettings.cpp
     src/TestGuiLayout.cpp
+    src/TestGuiLayoutAdditions.cpp
     src/TestGuiLayoutLint.cpp
     src/TestGuiLightRigForm.cpp
     src/TestGuiLocalizedStrings.cpp
@@ -600,6 +606,7 @@ elseif (WIN32)
     src/TestGuiInput.cpp
     src/TestGuiInstallSettings.cpp
     src/TestGuiLayout.cpp
+    src/TestGuiLayoutAdditions.cpp
     src/TestGuiLayoutLint.cpp
     src/TestGuiLightRigForm.cpp
     src/TestGuiLocalizedStrings.cpp
@@ -689,6 +696,7 @@ elseif (WIN64)
     src/TestGuiInput.cpp
     src/TestGuiInstallSettings.cpp
     src/TestGuiLayout.cpp
+    src/TestGuiLayoutAdditions.cpp
     src/TestGuiLayoutLint.cpp
     src/TestGuiLightRigForm.cpp
     src/TestGuiLocalizedStrings.cpp
