@@ -256,7 +256,7 @@ class CLab
         settings.machineName = CORE::CString( "test-" ) + name;    // not the host name: the log shows a test machine
         settings.useMdns = false;
         settings.useBroadcast = false;
-        settings.claudeUser = CORE::GetEnv( "USER" ).IsNULLOrEmpty() ? CORE::CString( "test" ) : CORE::GetEnv( "USER" );
+        settings.claudeUser = CORE::GetCurrentUserName();
         settings.claudeCommand = Path( "bin/claude" );
         settings.claudeHome = Path( ( CORE::CString( name ) + "-home" ).C_String() );
         settings.mcpDir = Path( ( CORE::CString( name ) + "-mcp" ).C_String() );   // the CI files of the machine, not those of this computer

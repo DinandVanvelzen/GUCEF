@@ -62,7 +62,6 @@ LOCAL_SRC_FILES := \
   ../gucefCORE/src/gucefCORE_StdoutClaim.cpp \
   ../gucefCORE/src/md5.c \
   ../gucefCORE/src/android/gucefCORE_CAndroidPlatform.cpp \
-  ../gucefCORE/src/android/gucefCORE_CAndroidSystemLogger.cpp \
   ../gucefCORE/src/c_api/gucefCORE_c_variantdata.c \
   ../gucefMT/src/gucefMT_CICloneable.cpp \
   ../gucefMT/src/gucefMT_CILockable.cpp \

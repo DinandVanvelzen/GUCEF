@@ -100,6 +100,10 @@ CExternalInstall::Inspect( const CORE::CString& currentPath, bool withFingerprin
     vfs.GetFileList( files, currentPath, true, true, CORE::CString::Empty );
     std::sort( files.begin(), files.end() );
     CORE::CString listing;
+    // another version can have files of the same sizes and times: a package can give all its files one time
+    CORE::CString target;
+    if ( KIND_LINK == result.kind && ReadLinkTarget( currentPath, target ) )
+        listing = "->\t" + target + '\n';
     // the listing may give the paths with a leading separator that the given path does not have
     CORE::CString prefix = currentPath;
     while ( prefix.StartsWith( "/" ) )

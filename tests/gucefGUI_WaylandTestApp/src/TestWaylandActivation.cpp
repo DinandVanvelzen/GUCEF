@@ -607,7 +607,10 @@ PerformWaylandActivationTests( void )
             CORE::CLogStreamScope::FlushLogs();
             logManager.RemoveLogger( &capture );
             ASSERT_TRUE( capture.m_text.HasSubstr( "SECRET-WAYLAND-TOKEN-9d2e" ) < 0 );
+            #ifdef GUCEF_DEBUG_MODE
+            // a debug message, a release build does not have it
             ASSERT_TRUE( capture.m_text.HasSubstr( "No activation token" ) >= 0 );
+            #endif
         }
         catch ( ... )
         {

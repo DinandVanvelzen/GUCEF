@@ -671,6 +671,19 @@ PerformMailParserTests( void )
         ASSERT_TRUE( AsText( stuffed ) == ".\r\n" );
         CSmtpClient::PrepareData( "a\r\n", 3, stuffed );
         ASSERT_TRUE( AsText( stuffed ) == "a\r\n.\r\n" );
+
+        // messages around the size of the buffer it works with, whose last line is not ended
+        bool allEnded = true;
+        CORE::CString message;
+        for ( UInt32 size=0; size<4080; ++size )
+            message += 'x';
+        for ( UInt32 size=4080; size<4110; ++size )
+        {
+            CSmtpClient::PrepareData( message.C_String(), size, stuffed );
+            allEnded = allEnded && AsText( stuffed ) == message + "\r\n.\r\n";
+            message += 'x';
+        }
+        ASSERT_TRUE( allEnded );
     }
     catch ( ... )
     {

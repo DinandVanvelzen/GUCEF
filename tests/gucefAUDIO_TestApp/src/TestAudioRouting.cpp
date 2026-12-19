@@ -711,7 +711,7 @@ PerformEngineEffectTests( void )
             for ( UInt32 i=0; i<2000 && !in.IsReady(); ++i )
             {
                 NullDevice( engine )->Render( 64 );
-                MT::ThreadDelay( 0 );
+                MT::ThreadDelay( i < 500 ? 0 : 1 );
             }
             ASSERT_TRUE( in.IsReady() );
             effect->SetParameter( CTestAudioEffect::PARAMETER_CUTOFF, 500.0f + 10.0f * cycle );
@@ -720,7 +720,7 @@ PerformEngineEffectTests( void )
             for ( UInt32 i=0; i<2000 && !out.IsReady(); ++i )
             {
                 NullDevice( engine )->Render( 64 );
-                MT::ThreadDelay( 0 );
+                MT::ThreadDelay( i < 500 ? 0 : 1 );
             }
             if ( in.IsReady() && out.IsReady() && !out.HasNoFuture() )
                 ++completed;

@@ -25,6 +25,11 @@
 
 #include <string.h>
 
+#ifndef GUCEF_CORE_DVCPPOSWRAP_H
+#include "DVCPPOSWRAP.h"
+#define GUCEF_CORE_DVCPPOSWRAP_H
+#endif /* GUCEF_CORE_DVCPPOSWRAP_H ? */
+
 #ifndef GUCEF_CORE_DVOSWRAP_H
 #include "DVOSWRAP.h"
 #define GUCEF_CORE_DVOSWRAP_H
@@ -147,9 +152,18 @@ CGenericPlugin::Link( void* modulePtr                   ,
             
         // We have now successfully loaded the module itself
         // We will now try to lookup the function pointers
-        m_funcPointers[ GPLUGINFUNCPTR_LOAD ] = GetFunctionAddress( m_moduleHandle                ,
-                                                                    "GUCEFPlugin_Load"            ,
-                                                                    sizeof(UInt32)+sizeof(char**) ).funcPtr;
+        // A module of another plugin type can be linked against a generic plugin: the functions of that one are not its own
+        const CString loadFunctionName( "GUCEFPlugin_Load" );
+        const TAnyPointer loadFunction = GetFunctionAddress( m_moduleHandle                ,
+                                                             loadFunctionName              ,
+                                                             sizeof(UInt32)+sizeof(char**) );
+        if ( GUCEF_NULL != loadFunction.funcPtr && !IsFunctionOfModule( m_moduleHandle, loadFunctionName, loadFunction ) )
+        {
+            GUCEF_DEBUG_LOG( LOGLEVEL_NORMAL, "CGenericPlugin: Module " << PointerToString( modulePtr ) << " is not a generic plugin, it is linked against one" );
+            m_moduleHandle = GUCEF_NULL;
+            return false;
+        }
+        m_funcPointers[ GPLUGINFUNCPTR_LOAD ] = loadFunction.funcPtr;
         m_funcPointers[ GPLUGINFUNCPTR_UNLOAD ] = GetFunctionAddress( m_moduleHandle       ,
                                                                       "GUCEFPlugin_Unload" ,
                                                                       0                    ).funcPtr;

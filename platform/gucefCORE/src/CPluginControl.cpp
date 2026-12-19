@@ -56,6 +56,11 @@
 #define GUCEF_CORE_CSIMPLISTICPLUGINLOADLOGIC_H
 #endif /* GUCEF_CORE_CSIMPLISTICPLUGINLOADLOGIC_H ? */
 
+#ifndef GUCEF_CORE_DVCPPOSWRAP_H
+#include "DVCPPOSWRAP.h"
+#define GUCEF_CORE_DVCPPOSWRAP_H
+#endif /* GUCEF_CORE_DVCPPOSWRAP_H ? */
+
 #ifndef GUCEF_CORE_DVOSWRAP_H
 #include "DVOSWRAP.h"
 #define GUCEF_CORE_DVOSWRAP_H
@@ -672,9 +677,10 @@ CPluginControl::RegisterPlugin( TPluginMetaDataStoragePtr& pluginMetaData ,
         // GUCEFPlugin_GetLinkBackModuleDependencies is an export unique to generic plugins.
         // If present, we can definitively identify the plugin type without trial and error,
         // and set it in the metadata so the typed registration path is used instead.
-        if ( GUCEF_NULL != GetFunctionAddress( pluginMetaData->GetModulePointer()              ,
-                                               "GUCEFPlugin_GetLinkBackModuleDependencies"     ,
-                                               0                                                ).funcPtr )
+        // The export has to be one of the module itself: a plugin of another type can be linked against a generic plugin
+        const CString linkBackFunctionName( "GUCEFPlugin_GetLinkBackModuleDependencies" );
+        const TAnyPointer linkBackFunction = GetFunctionAddress( pluginMetaData->GetModulePointer(), linkBackFunctionName, 0 );
+        if ( IsFunctionOfModule( pluginMetaData->GetModulePointer(), linkBackFunctionName, linkBackFunction ) )
         {
             pluginType = "GucefGenericPlugin";
             pluginMetaData->SetPluginType( pluginType );
@@ -899,6 +905,9 @@ CPluginControl::UnregisterPlugin( TPluginPtr& pluginPtr     ,
                             pluginMetaData->GetModuleFilename() + "\" and group \"" + groupName + "\" and version " + VersionToString( metaDataCopyPtr->GetVersion() ) );
         return false;
     }
+
+    // What is taken out on request stays out until it is asked for: the load of a config only loads what is to load at once
+    metaDataCopyPtr->SetLoadImmediately( false );
 
     // Remove the plugin entry and instead add a metadata plugin entry, in the place of the plugin in the load order
     pluginGroup.ReplacePluginWithPluginMetaData( pluginPtr, metaDataCopyPtr );
@@ -1704,14 +1713,15 @@ CPluginControl::AddPluginMetaDataImpl( TPluginMetaDataStoragePtr pluginMetaData 
     if ( pluginGroup.IsNULL() )
         return false;
 
-    // Before adding metadata or loading: check if the same module filename is already
-    // loaded and initialized in any plugin group. Calling Load() on an already-resident
-    // module is unsafe. If found, the caller's intent is considered satisfied without
-    // a second load.
-    if ( loadImmediately )
+    const CString moduleFilename = pluginMetaData->GetModuleFilename();
+    TPluginMetaDataStoragePtr replacedMetaData;
+    if ( !moduleFilename.IsNULLOrEmpty() )
     {
-        CString moduleFilename = pluginMetaData->GetModuleFilename();
-        if ( !moduleFilename.IsNULLOrEmpty() )
+        // Before adding metadata or loading: check if the same module filename is already
+        // loaded and initialized in any plugin group. Calling Load() on an already-resident
+        // module is unsafe. If found, the caller's intent is considered satisfied without
+        // a second load.
+        if ( loadImmediately || pluginMetaData->GetLoadImmediately() )
         {
             TStringToPluginGroupMap::iterator gi = m_pluginGroupsByName.begin();
             while ( gi != m_pluginGroupsByName.end() )
@@ -1733,10 +1743,26 @@ CPluginControl::AddPluginMetaDataImpl( TPluginMetaDataStoragePtr pluginMetaData 
                 ++gi;
             }
         }
+
+        // A group has a plugin once: as a plugin, or as the metadata of one that is not registered
+        if ( !pluginGroup->FindPluginWithModuleName( moduleFilename ).IsNULL() )
+        {
+            GUCEF_SYSTEM_LOG( LOGLEVEL_NORMAL, "PluginControl: Module \"" << moduleFilename << "\" is already loaded and initialized in group \"" << groupName << "\"" );
+            return true;
+        }
+        replacedMetaData = pluginGroup->GetPluginMetaDataWithModuleName( moduleFilename );
+        if ( !replacedMetaData.IsNULL() && GUCEF_NULL != replacedMetaData->GetModulePointer() )
+        {
+            // the module is loaded and only waits for its registration
+            return !loadImmediately || !registerImmediately || LoadPlugin( replacedMetaData, *pluginGroup, groupName, true );
+        }
     }
 
-    // Add the metadata, in its place in the load order of the group
-    pluginGroup->AddPluginMetaData( pluginMetaData, priorityInGroup );
+    // Add the metadata, in its place in the load order of the group: that of what the group knew of the plugin, unless another is given
+    if ( !replacedMetaData.IsNULL() )
+        pluginGroup->ReplacePluginMetaData( replacedMetaData, pluginMetaData, priorityInGroup );
+    else
+        pluginGroup->AddPluginMetaData( pluginMetaData, priorityInGroup );
 
     // If an immediate load is desired we invoke the load function as well
     if ( loadImmediately )
@@ -1749,7 +1775,12 @@ CPluginControl::AddPluginMetaDataImpl( TPluginMetaDataStoragePtr pluginMetaData 
         // A module that could not be loaded is not kept: loading all plugins later would try it again and fail.
         // Callers commonly try one file name and then another. A plugin that may fail stays, as configured
         if ( !success && GUCEF_NULL == pluginMetaData->GetModulePointer() && !pluginMetaData->GetLoadFailAllowed() )
-            pluginGroup->RemovePluginMetaData( pluginMetaData );
+        {
+            if ( !replacedMetaData.IsNULL() )
+                pluginGroup->ReplacePluginMetaData( pluginMetaData, replacedMetaData );
+            else
+                pluginGroup->RemovePluginMetaData( pluginMetaData );
+        }
     }
 
     return success;
@@ -1963,7 +1994,9 @@ CPluginControl::LoadConfig( const CDataNode& treeroot )
                 while ( e != entriesOfGroup.end() )
                 {
                     TPluginMetaDataStoragePtr& metaData = (*e).metaData;
-                    const UInt32 priorityInGroup = (*e).priorityInGroup > 0 ? (*e).priorityInGroup : placeOfFirstPosition + (*e).positionInGroup;
+                    // and one that the group knows already keeps its place
+                    const UInt32 impliedPriority = pluginGroup->HasPluginWithFileName( metaData->GetModuleFilename() ) ? 0 : placeOfFirstPosition + (*e).positionInGroup;
+                    const UInt32 priorityInGroup = (*e).priorityInGroup > 0 ? (*e).priorityInGroup : impliedPriority;
 
                     if ( AddPluginMetaDataImpl( metaData, groupName, false, false, priorityInGroup ) )
                     {

@@ -117,7 +117,7 @@ PerformMsvcCompilerFlagsTests( void )
                                     "<ModuleInfoEntry>\n"
                                     "    <Module Name=\"LibM\" Type=\"SharedLibrary\" Platform=\"All\" >\n"
                                     "        <Compiler>\n"
-                                    "            <CompilerFlags CompilerName=\"G++\" Flags=\"-ffp-contract=off\" />\n"
+                                    "            <CompilerFlags CompilerName=\"G++\" Flags=\"-std=gnu++14 -ffp-contract=off\" />\n"
                                     "            <CompilerFlags CompilerName=\"MSVC\" Flags=\"/fp:precise /Gy\" />\n"
                                     "        </Compiler>\n"
                                     "    </Module>\n"
@@ -169,7 +169,10 @@ PerformMsvcCompilerFlagsTests( void )
         CORE::CString cmakeLists;
         ASSERT_TRUE( CORE::LoadTextFileAsString( CORE::CombinePath( libDir, "CMakeLists.txt" ), cmakeLists, true, "\n" ) );
         ASSERT_TRUE( cmakeLists.HasSubstr( "if ( MSVC )\n  target_compile_options( ${MODULE_NAME} PRIVATE /fp:precise;/Gy )\nendif()\n" ) >= 0 );
-        ASSERT_TRUE( cmakeLists.HasSubstr( "$<$<COMPILE_LANGUAGE:CXX>:-ffp-contract=off>" ) >= 0 );
+        ASSERT_TRUE( cmakeLists.HasSubstr( "$<$<COMPILE_LANGUAGE:CXX>:-std=gnu++14;-ffp-contract=off>" ) >= 0 );
+
+        // The standard of the G++ flags is the one of the target, whatever CMAKE_CXX_STANDARD is
+        ASSERT_TRUE( cmakeLists.HasSubstr( "-ffp-contract=off> )\n  set_target_properties( ${MODULE_NAME} PROPERTIES CXX_STANDARD 14 )\nendif()\n" ) >= 0 );
 
         // The GNU flags must not leak into the MSVC block and the other way around
         ASSERT_TRUE( cmakeLists.HasSubstr( "/fp:precise;-ffp-contract=off" ) < 0 );

@@ -197,6 +197,18 @@ GetFunctionAddress( void* sohandle              ,
 
 /*--------------------------------------------------------------------------*/
 
+/**
+ *  Tells whether a function that GetFunctionAddress() gave for the module is a function of the module itself. On POSIX platforms
+ *  the lookup also goes through the modules that the module is linked against, so it can give a function of one of those.
+ *  The answer is true when the platform cannot tell.
+ */
+GUCEF_CORE_PUBLIC_CPP bool
+IsFunctionOfModule( void* sohandle              ,
+                    const CString& functionname ,
+                    const TAnyPointer& function );
+
+/*--------------------------------------------------------------------------*/
+
 GUCEF_CORE_PUBLIC_CPP bool
 GetExeNameForProcessId( TProcessId pid   ,
                         CString& exeName );

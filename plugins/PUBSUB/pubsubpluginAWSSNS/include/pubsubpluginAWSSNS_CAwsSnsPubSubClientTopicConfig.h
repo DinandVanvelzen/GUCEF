@@ -51,7 +51,7 @@ namespace AWSSNS {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-class CAwsSnsPubSubClient;
+class PUBSUBPLUGIN_AWSSNS_PLUGIN_PRIVATE_CPP CAwsSnsPubSubClient;
 
 /**
  *  Standard pub-sub client config with some custom specifcs added for this

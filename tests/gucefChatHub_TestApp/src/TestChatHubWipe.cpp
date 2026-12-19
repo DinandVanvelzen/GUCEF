@@ -909,6 +909,10 @@ PerformChatHubWipeTests( void )
             http.Stop();
             CORE::DeleteDir( sessionsDir, true );
         }
+        catch ( const GUCEF::TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
         catch ( ... )
         {
             ERRORHERE;
@@ -1021,6 +1025,10 @@ PerformChatHubWipeTests( void )
             ASSERT_TRUE( 1 == left.size() && left[ 0 ].eventId == "$i2" );
             http.Stop();
         }
+        catch ( const GUCEF::TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
         catch ( ... )
         {
             ERRORHERE;
@@ -1076,6 +1084,10 @@ PerformChatHubWipeTests( void )
                              Contains( texts[ 1 ], "This private chat will be removed now." ) );
             ASSERT_TRUE( wipe.Stop( 5000 ) );
             http.Stop();
+        }
+        catch ( const GUCEF::TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
         }
         catch ( ... )
         {
@@ -1139,6 +1151,10 @@ PerformChatHubWipeTests( void )
             ASSERT_TRUE( wipe.Stop( 20000 ) );
             ASSERT_FALSE( wipe.IsRunning( "alice" ) );
             http.Stop();
+        }
+        catch ( const GUCEF::TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
         }
         catch ( ... )
         {

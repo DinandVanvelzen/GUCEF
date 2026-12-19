@@ -268,6 +268,7 @@ PerformZipArchiveWriterTests( void )
             CORE::CDynamicBuffer textContent;
             textContent.CopyFrom( text.ByteSize()-1, text.C_String() );
             CORE::CDynamicBuffer numbers;
+            numbers.SetGrowthStrategy( CORE::CDynamicBuffer::GROWTHSTRATEGY_GEOMETRIC );
             for ( UInt32 i=0; i<1024*1024; ++i )
             {
                 UInt8 value = (UInt8) ( i % 251 );
@@ -406,11 +407,14 @@ PerformZipArchiveWriterTests( void )
             const UInt32 fileCount = 4;
             CORE::CDynamicBuffer contents[ fileCount ];
             for ( UInt32 f=0; f<fileCount; ++f )
+            {
+                contents[ f ].SetGrowthStrategy( CORE::CDynamicBuffer::GROWTHSTRATEGY_GEOMETRIC );
                 for ( UInt32 i=0; i<256*1024; ++i )
                 {
                     UInt8 value = (UInt8) ( ( i * ( f + 3 ) + i / 997 ) % 241 );
                     contents[ f ].Append( &value, 1 );
                 }
+            }
             {
                 CORE::CFileAccess output( zipPath, "wb" );
                 VFS::CVFS::TArchiveWriterPtr writer = vfs.CreateArchiveWriter( "zip" );

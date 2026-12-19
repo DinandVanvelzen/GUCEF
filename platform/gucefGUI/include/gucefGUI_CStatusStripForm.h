@@ -94,6 +94,7 @@ class GUCEF_GUI_PUBLIC_CPP CStatusStripForm : public CFormEx
         CellPadding = 8         ,   /**< left and right of the text of a cell */
         BadgePadding = 5        ,   /**< left and right of the text of a badge */
         BadgeGap = 6            ,   /**< between the text and the badge */
+        BadgeMargin = 4         ,   /**< above and below a badge, less when the text of the badge needs the height */
         ActivityMinWidth = 160  ,   /**< what the cells leave the activity at least */
         NarrowCellWidth = 60        /**< a narrowed cell is not made narrower than this */
     };
@@ -154,7 +155,7 @@ class GUCEF_GUI_PUBLIC_CPP CStatusStripForm : public CFormEx
     /** Does what a click on the cell does (CellClickedEvent); false for a cell that is not shown */
     bool ClickCell( const CString& name );
 
-    /** Places the cells again (done on every change; public for an application that changed fonts or sizes) */
+    /** Places the cells again (done on every change and when the size of the strip or its line height changes; public for an application that changed fonts) */
     void Relayout( void );
 
     static UInt32 GetPreferredHeight( void ) { return (UInt32) StripHeight; }
@@ -190,6 +191,7 @@ class GUCEF_GUI_PUBLIC_CPP CStatusStripForm : public CFormEx
 
     void OnCellActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnActionActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnFrameStarted( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
 
     CStatusStripForm( const CStatusStripForm& src );
     CStatusStripForm& operator=( const CStatusStripForm& src );
@@ -198,6 +200,9 @@ class GUCEF_GUI_PUBLIC_CPP CStatusStripForm : public CFormEx
 
     TCellVector m_cells;
     CActivityIndicatorForm m_activity;
+    Int32 m_laidOutWidth;           /**< the size of the strip the cells are placed for */
+    Int32 m_laidOutHeight;
+    Int32 m_laidOutLineHeight;      /**< the height of a line of text the cells are placed for */
 };
 
 /*-------------------------------------------------------------------------//

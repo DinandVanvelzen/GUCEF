@@ -1183,6 +1183,7 @@ PerformMailLobbyTests( void )
         ASSERT_TRUE( table.P( 1 ).provider->GetMatchInfo( id, info ) );
         const MULTIPLAY::CMatchParticipant* carol = info.FindParticipant( table.P( 2 ).identity.userId );
         ASSERT_TRUE( GUCEF_NULL != carol && carol->IsSpectator() && !carol->IsIncompatible() );
+        ASSERT_TRUE( GUCEF_NULL != carol && carol->statusReason.IsNULLOrEmpty() );      // no reason was given
         bool told = false;
         for ( size_t n=0; n<table.P( 1 ).recorder.lobby.size(); ++n )
             told = told || table.P( 1 ).recorder.lobby[ n ].code == "PLAYER_SPECTATING";

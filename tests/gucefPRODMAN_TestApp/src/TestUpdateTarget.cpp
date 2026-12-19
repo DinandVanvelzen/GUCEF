@@ -502,8 +502,10 @@ PerformControlTests( void )
         CServiceTargetControl control( settings, GUCEF_NULL );
         CORE::CString reason;
         ASSERT_TRUE( control.StopTarget( reason ) );
-        ASSERT_FALSE( first.IsRunning() );
-        ASSERT_FALSE( second.IsRunning() );
+        // a process that is on its way out has no image path any more: it counts as stopped a moment before it can be reaped
+        Int32 exitCode = 0;
+        ASSERT_TRUE( first.WaitForExit( 2000, exitCode ) );
+        ASSERT_TRUE( second.WaitForExit( 2000, exitCode ) );
         ASSERT_TRUE( outside.IsRunning() );     // not below the directory: not the target's
         ASSERT_TRUE( 0 == control.GetForcedStopCount() );
 

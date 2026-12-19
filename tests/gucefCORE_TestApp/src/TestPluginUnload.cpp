@@ -663,6 +663,76 @@ PerformPluginUnloadTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "PluginUnload: A plugin that is added after its group was unloaded is in the group once, in its place, and a config loads an unloaded plugin only when it lists it" )
+    try
+    {
+        CORE::CPluginControl& pluginControl = CORE::CCoreGlobal::Instance()->GetPluginControl();
+        const char* const groupName = "unload_and_add";
+        ASSERT_TRUE( pluginControl.UnloadPluginGroup( TestPluginGroup ) );
+        CORE::CPluginControl::TStringVector modules;
+        for ( UInt32 round=0; round<3; ++round )
+        {
+            const int loads = Calls( "GUCEF_TESTPLUGIN_LOADS" ), unloads = Calls( "GUCEF_TESTPLUGIN_UNLOADS" );
+            CORE::CDataNode config( "Config" );
+            CORE::CDataNode* group = config.AddChild( "PluginGroup" );
+            group->SetAttribute( "GroupName", groupName );
+            group->SetAttribute( "LoadImmediately", "true" );
+            AddPluginBlock( *group, TestPluginFilename(), TestPluginAltFilename(), false );
+            AddPluginBlock( *group, "unload_and_add_missing", CORE::CString::Empty, true );
+            ASSERT_TRUE( pluginControl.LoadConfig( config ) );
+            ASSERT_TRUE( loads + 1 == Calls( "GUCEF_TESTPLUGIN_LOADS" ) );
+            modules.clear();
+            pluginControl.GetPluginsInLoadOrder( groupName, modules );
+            ASSERT_TRUE( 2 == modules.size() && TestPluginFilename() == modules[ 0 ] );
+
+            // the same config once more: the plugin is loaded already
+            ASSERT_TRUE( pluginControl.LoadConfig( config ) );
+            ASSERT_TRUE( loads + 1 == Calls( "GUCEF_TESTPLUGIN_LOADS" ) );
+            ASSERT_TRUE( pluginControl.UnloadPluginGroup( groupName ) );
+            ASSERT_TRUE( unloads + 1 == Calls( "GUCEF_TESTPLUGIN_UNLOADS" ) );
+        }
+
+        // the config of another group leaves the unloaded plugin alone
+        const int loads = Calls( "GUCEF_TESTPLUGIN_LOADS" ), unloads = Calls( "GUCEF_TESTPLUGIN_UNLOADS" );
+        CORE::CDataNode other( "Config" );
+        CORE::CDataNode* otherGroup = other.AddChild( "PluginGroup" );
+        otherGroup->SetAttribute( "GroupName", "unload_and_add_other" );
+        otherGroup->SetAttribute( "LoadImmediately", "true" );
+        AddPluginBlock( *otherGroup, "unload_and_add_missing_too", CORE::CString::Empty, true );
+        ASSERT_TRUE( pluginControl.LoadConfig( other ) );
+        ASSERT_TRUE( loads == Calls( "GUCEF_TESTPLUGIN_LOADS" ) );
+
+        // added by an application, at once: loaded, once, and unloaded once
+        CORE::CPluginMetaData metaData;
+        CORE::CDataNode added( "Config" );
+        AddPluginBlock( added, TestPluginFilename(), TestPluginAltFilename(), false );
+        ASSERT_TRUE( metaData.LoadConfig( **added.Begin() ) );
+        ASSERT_TRUE( pluginControl.AddPluginMetaData( metaData, groupName, true ) );
+        ASSERT_TRUE( pluginControl.AddPluginMetaData( metaData, groupName, false ) );
+        ASSERT_TRUE( loads + 1 == Calls( "GUCEF_TESTPLUGIN_LOADS" ) );
+        modules.clear();
+        pluginControl.GetPluginsInLoadOrder( groupName, modules );
+        ASSERT_TRUE( 2 == modules.size() && TestPluginFilename() == modules[ 0 ] );
+        ASSERT_TRUE( pluginControl.UnloadPluginGroup( groupName ) );
+        ASSERT_TRUE( unloads + 1 == Calls( "GUCEF_TESTPLUGIN_UNLOADS" ) );
+
+        // a file that is not there does not take the place of the plugin that the group knows
+        CORE::CPluginMetaData broken( metaData );
+        broken.SetFullModulePath( "/no/such/directory" );
+        ASSERT_FALSE( pluginControl.AddPluginMetaData( broken, groupName, true ) );
+        pluginControl.LoadPluginGroup( groupName );
+        ASSERT_TRUE( loads + 2 == Calls( "GUCEF_TESTPLUGIN_LOADS" ) );
+        ASSERT_TRUE( pluginControl.UnloadPluginGroup( groupName ) );
+        pluginControl.ClearMetaDataFromGroup( groupName );
+        pluginControl.ClearMetaDataFromGroup( "unload_and_add_other" );
+        ASSERT_TRUE( pluginControl.LoadPluginGroup( TestPluginGroup ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "PluginUnload: A plugin whose Unload throws is still unloaded, is not called again, and loads again" )
     try
     {
@@ -784,6 +854,10 @@ PerformPluginUnloadTests( void )
     {
         CORE::CPluginControl& pluginControl = CORE::CCoreGlobal::Instance()->GetPluginControl();
         const CORE::CString genericType = "GucefGenericPlugin";
+
+        // the group of the other cases knows the plugin as well: loading all plugins would load it from there too
+        pluginControl.UnloadPluginGroup( TestPluginGroup );
+        pluginControl.ClearMetaDataFromGroup( TestPluginGroup );
 
         // the plugins are known, none is loaded yet: the group does not load immediately
         CORE::CDataNode config( "Config" );

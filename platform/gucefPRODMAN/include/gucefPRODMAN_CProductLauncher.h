@@ -90,7 +90,7 @@ class GUCEF_PRODMAN_PUBLIC_CPP CProductLauncher
     public:
 
     static const CORE::CString DefaultThreadPoolName;           /**< "gucefPRODMAN.Launch" */
-    static const UInt32 WaitSliceMs = 50;                       /**< the process is polled for its end in slices of this length */
+    static const UInt32 WaitSliceMs = 5;                        /**< pause between two looks at the process while waiting for its end */
 
     /** What is started: the plan with the paths made native */
     struct GUCEF_PRODMAN_PUBLIC_CPP SResolved

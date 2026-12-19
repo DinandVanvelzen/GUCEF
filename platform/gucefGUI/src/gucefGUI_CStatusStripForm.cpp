@@ -97,6 +97,9 @@ CStatusStripForm::CStatusStripForm( void )
     : CFormEx()
     , m_cells()
     , m_activity()
+    , m_laidOutWidth( 0 )
+    , m_laidOutHeight( 0 )
+    , m_laidOutLineHeight( 0 )
 {GUCEF_TRACE;
 
     RegisterEvents();
@@ -108,6 +111,9 @@ CStatusStripForm::CStatusStripForm( CIGUIContext* context )
     : CFormEx( context )
     , m_cells()
     , m_activity( context )
+    , m_laidOutWidth( 0 )
+    , m_laidOutHeight( 0 )
+    , m_laidOutLineHeight( 0 )
 {GUCEF_TRACE;
 
     RegisterEvents();
@@ -145,7 +151,32 @@ CStatusStripForm::Build( CWidget* placeholder )
     for ( UInt32 i=0; i<(UInt32) m_cells.size(); ++i )
         MakeCellWidgets( m_cells[ i ] );
     Relayout();
+
+    CGUIContext* context = GetGUIContext();
+    if ( GUCEF_NULL != context )
+    {
+        TEventCallback frameCallback( this, &CStatusStripForm::OnFrameStarted );
+        SubscribeTo( context, CGUIContext::FrameStartedEvent, frameCallback );
+    }
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CStatusStripForm::OnFrameStarted( CORE::CNotifier* notifier    ,
+                                  const CORE::CEvent& eventId  ,
+                                  CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    CWidget* root = GetRootWidget();
+    CGUIContext* context = GetGUIContext();
+    if ( GUCEF_NULL == root || GUCEF_NULL == context )
+        return;
+    const CRect rect = root->GetRect();
+    if ( rect.width != m_laidOutWidth || rect.height != m_laidOutHeight ||
+         context->GetLineHeight( root->GetPropertyRef( EWidgetProperty_Font ) ) != m_laidOutLineHeight )
+        Relayout();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -289,6 +320,7 @@ CStatusStripForm::Relayout( void )
     GUCEF::vector< Int32 > widths( m_cells.size(), 0 );
     GUCEF::vector< Int32 > textWidths( m_cells.size(), 0 );
     GUCEF::vector< Int32 > badgeWidths( m_cells.size(), 0 );
+    GUCEF::vector< Int32 > badgeHeights( m_cells.size(), 0 );
     GUCEF::vector< Int32 > actionWidths( m_cells.size(), 0 );
     Int32 total = 0;
     for ( UInt32 i=0; i<(UInt32) m_cells.size(); ++i )
@@ -316,6 +348,7 @@ CStatusStripForm::Relayout( void )
         {
             context->MeasureText( badge->GetPropertyRef( EWidgetProperty_Font ), cell.badge, 0, badgeWidth, height );
             badgeWidth += 2 * (Int32) BadgePadding;
+            badgeHeights[ i ] = context->GetLineHeight( badge->GetPropertyRef( EWidgetProperty_Font ) );     // a line as tall as it is drawn
         }
         badgeWidths[ i ] = badgeWidth;
         Int32 cellWidth = 2 * (Int32) CellPadding + width + ( badgeWidth > 0 ? badgeWidth + ( width > 0 ? (Int32) BadgeGap : 0 ) : 0 );
@@ -341,7 +374,10 @@ CStatusStripForm::Relayout( void )
 
     // too wide for the strip: the widest cells give way until all of them are on screen
     CWidget* root = GetRootWidget();
-    const Int32 room = GUCEF_NULL != root ? root->GetRect().width - (Int32) ActivityMinWidth - (Int32) CellSpacing : 0;
+    m_laidOutWidth = GUCEF_NULL != root ? root->GetRect().width : 0;
+    m_laidOutHeight = GUCEF_NULL != root ? root->GetRect().height : 0;
+    m_laidOutLineHeight = GUCEF_NULL != root ? context->GetLineHeight( root->GetPropertyRef( EWidgetProperty_Font ) ) : 0;
+    const Int32 room = GUCEF_NULL != root ? m_laidOutWidth - (Int32) ActivityMinWidth - (Int32) CellSpacing : 0;
     while ( room > 0 && total > room )
     {
         Int32 widest = -1, next = (Int32) NarrowCellWidth;
@@ -389,8 +425,11 @@ CStatusStripForm::Relayout( void )
         CWidget* badge = button->FindWidget( "Badge" );
         if ( GUCEF_NULL != badge && badgeWidths[ i ] > 0 )
         {
-            badge->SetProperty( EWidgetProperty_Position, "1,-" + CORE::Int32ToString( (Int32) CellPadding + badgeWidths[ i ] ) + " 0,4" );
-            badge->SetProperty( EWidgetProperty_Size, "0," + CORE::Int32ToString( badgeWidths[ i ] ) + " 1,-8" );
+            Int32 margin = (Int32) BadgeMargin;
+            if ( m_laidOutHeight > 0 && ( m_laidOutHeight - badgeHeights[ i ] ) / 2 < margin )
+                margin = m_laidOutHeight > badgeHeights[ i ] ? ( m_laidOutHeight - badgeHeights[ i ] ) / 2 : 0;
+            badge->SetProperty( EWidgetProperty_Position, "1,-" + CORE::Int32ToString( (Int32) CellPadding + badgeWidths[ i ] ) + " 0," + CORE::Int32ToString( margin ) );
+            badge->SetProperty( EWidgetProperty_Size, "0," + CORE::Int32ToString( badgeWidths[ i ] ) + " 1,-" + CORE::Int32ToString( 2 * margin ) );
         }
         if ( actionWidths[ i ] > 0 )
         {

@@ -428,6 +428,7 @@ StoreJson( const CORE::CDataNode& root, CORE::CString& text )
 {GUCEF_TRACE;
 
     CORE::CDynamicBuffer json;
+    json.SetGrowthStrategy( CORE::CDynamicBuffer::GROWTHSTRATEGY_GEOMETRIC );    // written a character at a time
     AppendJsonNode( json, root );
     Put( json, '\0' );
     text = CORE::CString( static_cast< const char* >( json.GetConstBufferPtr() ) );

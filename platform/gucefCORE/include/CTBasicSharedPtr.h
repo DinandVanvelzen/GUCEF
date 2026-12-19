@@ -326,6 +326,11 @@ class CTBasicSharedPtr : public MT::CILockable ,
 
     inline bool operator==( Int64 nullValue ) const;
 
+    #ifdef GUCEF_NULLPTR_IS_SUPPORTED
+    /** for GUCEF_NULL: C++20 also considers the overloads with the pointer on the right hand side with their operands swapped */
+    inline bool operator==( std::nullptr_t ) const;
+    #endif
+
     inline bool operator==( const void* other ) const;
 
     inline bool operator==( const CTBasicSharedPtr& other ) const;
@@ -333,6 +338,10 @@ class CTBasicSharedPtr : public MT::CILockable ,
     inline bool operator!=( Int32 other ) const;
 
     inline bool operator!=( Int64 other ) const;
+
+    #ifdef GUCEF_NULLPTR_IS_SUPPORTED
+    inline bool operator!=( std::nullptr_t ) const;
+    #endif
 
     inline bool operator!=( const void* other ) const;
 
@@ -1332,6 +1341,26 @@ operator!=( Int64 intPtr, const CTBasicSharedPtr< T, LockType >& other )
 /*-------------------------------------------------------------------------*/
 
 #ifdef GUCEF_NULLPTR_IS_SUPPORTED
+
+template< typename T, class LockType >
+inline bool
+CTBasicSharedPtr< T, LockType >::operator==( std::nullptr_t ) const
+{GUCEF_TRACE;
+
+    return this->IsNULL();
+}
+
+/*-------------------------------------------------------------------------*/
+
+template< typename T, class LockType >
+inline bool
+CTBasicSharedPtr< T, LockType >::operator!=( std::nullptr_t ) const
+{GUCEF_TRACE;
+
+    return !this->IsNULL();
+}
+
+/*-------------------------------------------------------------------------*/
 
 /*
  *  GUCEF_NULL on the left hand side: the const T* overloads cannot take it since T cannot be deduced from nullptr

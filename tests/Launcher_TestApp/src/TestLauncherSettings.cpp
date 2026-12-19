@@ -68,13 +68,19 @@ WriteText( const CORE::CString& path, const CORE::CString& text )
     return size == 0 || size == file.Write( text.C_String(), 1, size );
 }
 
-/** The default document of the program, found from the place of this source file */
+/** The default document of the program, found from the place of this source file or, when the compiler got a relative path, of the test program */
 CORE::CString
 DefaultDocumentPath( void )
 {
     CORE::CString path = CORE::StripFilename( __FILE__ );               // .../tests/Launcher_TestApp/src
-    path = CORE::CombinePath( path, "../../../tools/Launcher/config/Launcher_DefaultConfig.json" );
-    return CORE::RelativePath( path );
+    path = CORE::RelativePath( CORE::CombinePath( path, "../../../tools/Launcher/config/Launcher_DefaultConfig.json" ) );
+    CORE::CString root = CORE::RelativePath( "$MODULEDIR$" );
+    for ( UInt32 i=0; i<8 && !CORE::FileExists( path ); ++i )
+    {
+        root = CORE::RelativePath( CORE::CombinePath( root, ".." ) );
+        path = CORE::CombinePath( root, "tools/Launcher/config/Launcher_DefaultConfig.json" );
+    }
+    return path;
 }
 
 PRODMAN::CUpdateRepositorySettings

@@ -5021,6 +5021,9 @@ CVFS::OpenFromMounts( const TConstMountLinkVector& mountLinks ,
             {
                 // Remember where in the VFS this came from, the archives only know their own relative paths
                 filePtr->SetVfsPath( filepath );
+
+                // The archive destroys the resource, so the resource holds the archive: it can outlive the mount
+                filePtr->SetArchive( archive );
             }
             return filePtr;
         }

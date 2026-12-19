@@ -222,7 +222,8 @@ PerformUnavailableProviderTests( void )
             ASSERT_TRUE( AUTH::AUTHFAIL_NETWORK == reason && "No connection to 127.0.0.1 could be made" == message );
             ASSERT_TRUE( response.DescribeForLog().HasSubstr( "SECRET", true ) < 0 );
 
-            // the plugin makes the difference: the login is offered and https gets as far as the host
+            // the plugin makes the difference: the login is offered and https gets as far as the host. The curl of macOS has no TLS
+            #if ( GUCEF_PLATFORM != GUCEF_PLATFORM_MACOS )
             ASSERT_TRUE( HttpsBackendAvailable() );
             ASSERT_TRUE( AUTH::COAuth2Http::IsHttpsSupported() );
             ASSERT_TRUE( b.OpenId2()->IsAvailable() );
@@ -232,6 +233,7 @@ PerformUnavailableProviderTests( void )
             ASSERT_TRUE( request.Get( "https://127.0.0.1:1/token", settings ) );
             ASSERT_FALSE( http.Execute( request, response ) );
             ASSERT_TRUE( AUTH::AUTHHTTP_CONNECT == response.failure && "curl" == response.backendName );
+            #endif
         }
         catch( ... )
         {

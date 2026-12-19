@@ -173,7 +173,6 @@ if (ANDROID32)
     ../gucefCORE/include/gucefCORE_StdoutClaim.h
     ../gucefCORE/include/md5.h
     ../gucefCORE/include/android/gucefCORE_CAndroidPlatform.h
-    ../gucefCORE/include/android/gucefCORE_CAndroidSystemLogger.h
     ../gucefCORE/include/c_api/gucefCORE_c_ioaccess.h
     ../gucefCORE/include/c_api/gucefCORE_c_variantdata.h
     ../gucefMT/include/gucefMT_CICloneable.h
@@ -233,7 +232,6 @@ if (ANDROID32)
     ../gucefCORE/src/gucefCORE_StdoutClaim.cpp
     ../gucefCORE/src/md5.c
     ../gucefCORE/src/android/gucefCORE_CAndroidPlatform.cpp
-    ../gucefCORE/src/android/gucefCORE_CAndroidSystemLogger.cpp
     ../gucefCORE/src/c_api/gucefCORE_c_variantdata.c
     ../gucefMT/src/gucefMT_CICloneable.cpp
     ../gucefMT/src/gucefMT_CILockable.cpp
@@ -294,7 +292,6 @@ elseif (ANDROID64)
     ../gucefCORE/include/gucefCORE_StdoutClaim.h
     ../gucefCORE/include/md5.h
     ../gucefCORE/include/android/gucefCORE_CAndroidPlatform.h
-    ../gucefCORE/include/android/gucefCORE_CAndroidSystemLogger.h
     ../gucefCORE/include/c_api/gucefCORE_c_ioaccess.h
     ../gucefCORE/include/c_api/gucefCORE_c_variantdata.h
     ../gucefMT/include/gucefMT_CICloneable.h
@@ -354,7 +351,6 @@ elseif (ANDROID64)
     ../gucefCORE/src/gucefCORE_StdoutClaim.cpp
     ../gucefCORE/src/md5.c
     ../gucefCORE/src/android/gucefCORE_CAndroidPlatform.cpp
-    ../gucefCORE/src/android/gucefCORE_CAndroidSystemLogger.cpp
     ../gucefCORE/src/c_api/gucefCORE_c_variantdata.c
     ../gucefMT/src/gucefMT_CICloneable.cpp
     ../gucefMT/src/gucefMT_CILockable.cpp

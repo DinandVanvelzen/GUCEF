@@ -371,7 +371,7 @@ CDirPreprocessor::ProccessProjectFiles( const CProjectInfo& projectInfo       ,
                 CORE::CDataNode::TDataNodeSet::iterator m = targetNodes.begin();
                 while ( m != targetNodes.end() )
                 {
-                    if ( buildConfigToUse == (*m)->GetAttributeValue( "Condition" ) )
+                    if ( buildConfigToUse == (*m)->GetAttributeValue( "Condition" ).AsString() )
                     {
                         moduleInfo->linkerSettings.SetTargetName( ReplaceVisualStudioVariables( (*m)->GetValue(), globals, false ) );
                     }
@@ -385,7 +385,7 @@ CDirPreprocessor::ProccessProjectFiles( const CProjectInfo& projectInfo       ,
         n = nodes.begin();
         while ( n != nodes.end() )
         {
-            if ( buildConfigToUse == (*n)->GetAttributeValue( "Condition" ) )
+            if ( buildConfigToUse == (*n)->GetAttributeValue( "Condition" ).AsString() )
             {
                 CORE::CDataNode* clCompileNode = (*n)->FindChild( "ClCompile" );
                 if ( GUCEF_NULL != clCompileNode )

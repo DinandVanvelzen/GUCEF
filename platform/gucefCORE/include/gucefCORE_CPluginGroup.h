@@ -97,6 +97,17 @@ class GUCEF_CORE_PRIVATE_CPP CPluginGroup : public CTSharedObjCreator< CPluginGr
 
     bool RemovePluginMetaData( const TPluginMetaDataStoragePtr& metaData );
 
+    /**
+     *  Puts the new meta data in the place of the old, or at the priority when that is not 0. false when the group does not
+     *  have the old meta data: nothing changes then
+     */
+    bool ReplacePluginMetaData( const TPluginMetaDataStoragePtr& oldMetaData ,
+                                const TPluginMetaDataStoragePtr& newMetaData ,
+                                UInt32 priorityInGroup = 0                   );
+
+    /** The meta data of the plugin that is not registered and has the module name; NULL when there is none */
+    TPluginMetaDataStoragePtr GetPluginMetaDataWithModuleName( const CString& moduleName ) const;
+
     void ClearPluginMetaData( void );
 
     /** The meta data was registered as the plugin: the plugin takes its place in the load order */

@@ -382,7 +382,8 @@ CProductLauncher::RunLaunch( void )
         return true;
     }
 
-    // the wait is in slices: a cancellation and the time limit are looked at between them, and the process object is free for others meanwhile
+    // the wait is in slices: a cancellation and the time limit are looked at between them. The pause is outside the lock: a mutex that is
+    // taken again right after its release would keep the other users of the process object waiting for as long as the process runs
     const UInt64 start = MonotonicNowMs();
     for ( ;; )
     {
@@ -397,7 +398,7 @@ CProductLauncher::RunLaunch( void )
             MT::CScopeMutex processLock( m_processLock );
             if ( !cancel && ( 0 == plan.exitTimeoutMs || MonotonicNowMs() - start < plan.exitTimeoutMs ) )
             {
-                ended = m_process.WaitForExit( WaitSliceMs, exitCode );
+                ended = !m_process.IsRunning() && m_process.WaitForExit( 0, exitCode );
             }
             else
             {
@@ -413,6 +414,7 @@ CProductLauncher::RunLaunch( void )
             result.exitCode = exitCode;
             break;
         }
+        MT::ThreadDelay( WaitSliceMs );
     }
 
     if ( result.timedOut )

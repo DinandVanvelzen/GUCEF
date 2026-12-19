@@ -93,6 +93,7 @@ CTCPServerConnection::CTCPServerConnection( CTCPServerSocket *tcp_serversock ,
     , _data( GUCEF_NULL )                       
     , _blocking( false )                  
     , _active( false )                    
+    , m_closeCount( 0 )
     , m_readbuffer()                      
     , m_sendBuffer()                      
     , m_sendOpBuffer()                    
@@ -262,6 +263,7 @@ CTCPServerConnection::CloseImp( bool byUser                ,
         {
             GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "TCPServerConnection(" + CORE::PointerToString( this ) + "): Closed socket for connection " + GetRemoteIP().AddressAndPortAsString() );
         
+            m_closeCount.FetchAdd( 1 );
             _active = false;
             closed = true;
 
@@ -453,6 +455,8 @@ CTCPServerConnection::Send( const void* dataSource ,
                             const UInt32 length    )
 {GUCEF_TRACE;
 
+    // the data is for the client of this moment
+    const UInt32 closeCount = m_closeCount.Load();
     if ( IsActive() )
     {
         GUCEF_DEBUG_LOG( CORE::LOGLEVEL_EVERYTHING, "CTCPServerConnection(" << CORE::PointerToString( this ) << "): Sending data of length " << length );
@@ -460,8 +464,8 @@ CTCPServerConnection::Send( const void* dataSource ,
         Lock();
 
         // Closed while this waited for the lock: the descriptor number of the closed socket may belong to a new socket by
-        // now, of another client or of anything else in the process
-        if ( !_active )
+        // now, of another client or of anything else in the process, and this object can serve the next client already
+        if ( !_active || closeCount != m_closeCount.Load() )
         {
             Unlock();
             return false;

@@ -1425,7 +1425,7 @@ WriteProfileTrueForgeAgent( const CORE::CString& dir )
                      "work=\"$2\"\n"
                      "[ \"$3\" = \"--profile\" ] || { echo 'not a profile task'; exit 1; }\n"
                      "[ \"$5\" = \"--task-file\" ] && [ $# -eq 6 ] || { echo 'no task file'; exit 1; }\n"
-                     "echo \"$4|$TRUEFORGE_TIME_LIMIT|$TRUEFORGE_CALL_TIMEOUT|$LOCAL_LLM_PROFILES_DIR|$work|$(ls -A \"$work\" | wc -l)|$6|$(stat -c %a \"$6\")\" >> \"$here/calls\"\n"
+                     "echo \"$4|$TRUEFORGE_TIME_LIMIT|$TRUEFORGE_CALL_TIMEOUT|$LOCAL_LLM_PROFILES_DIR|$work|$(ls -A \"$work\" | wc -l | tr -d ' ')|$6|$(stat -c %a \"$6\" 2>/dev/null || stat -f %Lp \"$6\")\" >> \"$here/calls\"\n"
                      "read -r word rest < <(tail -n 1 \"$6\")\n"
                      "calls() { echo \"MCP CALLS: $1\"; }\n"
                      "case \"$word\" in\n"
@@ -1462,7 +1462,7 @@ WriteProfileTrueForgeAgent( const CORE::CString& dir )
                      "        echo 'what I did' > \"$work/report.md\"; exit 0 ;;\n"
                      "    big) { printf 'x%.0s' {1..63}; printf '\\xc3\\xa9tail'; } > \"$work/report.md\"; exit 0 ;;\n"
                      "    badutf8) printf 'bad \\xff\\xfe report' > \"$work/report.md\"; echo ''; echo 'answer instead of the file'; exit 0 ;;\n"
-                     "    link) ln -s /etc/hostname \"$work/report.md\"; echo ''; echo 'answer instead of the link'; exit 0 ;;\n"
+                     "    link) ln -s /etc/hosts \"$work/report.md\"; echo ''; echo 'answer instead of the link'; exit 0 ;;\n"
                      "esac\n"
                      "echo ''\n"
                      "echo 'plain answer'\n" );

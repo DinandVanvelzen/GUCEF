@@ -683,6 +683,14 @@ CServiceWorld::WriteFakeSystemctl( void )
         "  stop)\n"
         "    name=$1; echo \"stop:$name\" >> \"$S/calls.log\"; echo inactive > \"$S/$name.state\"\n"
         "    ;;\n"
+        "  print)\n"                                       // launchctl, which macOS has instead: <domain>/<name>
+        "    name=${1##*/}\n"
+        "    if [ ! -f \"$S/$name.unit\" ]; then exit 113; fi\n"
+        "    if [ \"$(cat \"$S/$name.state\" 2>/dev/null)\" = active ]; then echo 'state = running'; else echo 'state = not running'; fi\n"
+        "    ;;\n"
+        "  kickstart)\n"
+        "    name=${1##*/}; echo \"start:$name\" >> \"$S/calls.log\"; echo active > \"$S/$name.state\"\n"
+        "    ;;\n"
         "  *) exit 3 ;;\n"
         "esac\n";
     if ( !WriteTextFile( script, text ) )

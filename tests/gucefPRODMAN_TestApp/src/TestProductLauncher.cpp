@@ -569,15 +569,23 @@ PerformLaunchTests( void )
         ASSERT_TRUE( result.started && result.timedOut && result.exited && !result.error.IsNULLOrEmpty() );
         ASSERT_TRUE( NowUtcMs() - start < 30000 && !launcher.IsRunning() );
 
-        // no limit: the wait goes on until it is cancelled
+        // no limit: the wait goes on until it is cancelled. The id of the first process stays until the second one is started
+        const UInt32 firstPid = result.processId;
         target.launch.exitTimeoutMs = 0;
         future = launcher.LaunchAsync( target );
         ASSERT_TRUE( future.HasAFuture() );
         const UInt64 end = NowUtcMs() + 20000;
-        while ( 0 == launcher.GetProcessId() && NowUtcMs() < end )
+        while ( firstPid == launcher.GetProcessId() && NowUtcMs() < end )
             MT::PrecisionDelay( 2 );
         UInt32 pid = launcher.GetProcessId();
-        ASSERT_TRUE( 0 != pid && launcher.IsBusy() );
+        ASSERT_TRUE( 0 != pid && firstPid != pid && launcher.IsBusy() );
+
+        // the task that waits for the exit does not keep the process from the other users of the launcher
+        const UInt64 queriesStart = NowUtcMs();
+        bool answered = true;
+        for ( UInt32 i=0; i<200; ++i )
+            answered = launcher.IsRunning() && pid == launcher.GetProcessId() && answered;
+        ASSERT_TRUE( answered && NowUtcMs() - queriesStart < 5000 && launcher.IsBusy() );
 
         // one launch at a time per launcher: the second is refused with the reason, the first goes on
         CORE::CString reason;

@@ -157,10 +157,10 @@ PerformPubSubMsgBinarySerializerTests( void )
             for ( UInt32 i=0; i<100; ++i )
             {
                 ASSERT_TRUE( msgs[ i ] == msgs2[ i ] );
-                ASSERT_TRUE( msgs2[ i ].GetPrimaryPayload() == testPayload1 );
+                ASSERT_TRUE( msgs2[ i ].GetPrimaryPayload() == CORE::CVariant( testPayload1 ) );
                 ASSERT_TRUE( msgs2[ i ].GetMsgDateTime() == testStart );
                 ASSERT_TRUE( msgs2[ i ].GetMsgIndex() == i );
-                ASSERT_TRUE( msgs2[ i ].GetMsgId() == testMsgId1 );
+                ASSERT_TRUE( msgs2[ i ].GetMsgId() == CORE::CVariant( testMsgId1 ) );
 
                 COMCORE::CIMessage::TKeyValuePairs& pairs = msgs2[ i ].GetKeyValuePairs();
                 for ( UInt32 n=0; n<2; ++n )
@@ -237,10 +237,10 @@ PerformPubSubMsgBinarySerializerTests( void )
             for ( UInt32 i=0; i<100; ++i )
             {
                 ASSERT_TRUE( msgs[ i ] == msgs2[ i ] );
-                ASSERT_TRUE( msgs2[ i ].GetPrimaryPayload() == testPayload1 );
+                ASSERT_TRUE( msgs2[ i ].GetPrimaryPayload() == CORE::CVariant( testPayload1 ) );
                 ASSERT_TRUE( msgs2[ i ].GetMsgDateTime() == testStart );
                 ASSERT_TRUE( msgs2[ i ].GetMsgIndex() == i );
-                ASSERT_TRUE( msgs2[ i ].GetMsgId() == testMsgId1 );
+                ASSERT_TRUE( msgs2[ i ].GetMsgId() == CORE::CVariant( testMsgId1 ) );
 
                 COMCORE::CIMessage::TKeyValuePairs& pairs = msgs2[ i ].GetKeyValuePairs();
                 for ( UInt32 n=0; n<2; ++n )
@@ -299,7 +299,7 @@ PerformPubSubMsgBinarySerializerTests( void )
 
             for ( UInt32 i=0; i<10; ++i )
             {
-                ASSERT_TRUE( msgs2[ i ].GetPrimaryPayload() == testPayload1 );
+                ASSERT_TRUE( msgs2[ i ].GetPrimaryPayload() == CORE::CVariant( testPayload1 ) );
             }
         }
         catch ( CORE::CMsgException& e )

@@ -1034,7 +1034,7 @@ class GUCEF_HIDDEN ProtoSAXParser
             }
 
             // Ensure both key and value were parsed
-            if ( GUCEF_PREDICT_FALSE( !keyParsed || !valueParsed ) ) 
+            if GUCEF_PREDICT_FALSE( !keyParsed || !valueParsed )
             {
                 SetError( "ParseMapField: Missing key or value in MapEntry" );
                 input->PopLimit( limit );

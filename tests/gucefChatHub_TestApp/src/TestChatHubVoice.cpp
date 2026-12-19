@@ -1063,6 +1063,10 @@ PerformChatHubVoiceTests( void )
             bot.Stop( 5000 );
             http.Stop();
         }
+        catch ( const GUCEF::TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
         catch ( ... )
         {
             ERRORHERE;
@@ -1102,6 +1106,10 @@ PerformChatHubVoiceTests( void )
                 bot.Stop( 1000 );
             }
             http.Stop();
+        }
+        catch ( const GUCEF::TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
         }
         catch ( ... )
         {
@@ -1220,6 +1228,10 @@ PerformChatHubVoiceTests( void )
             bot.Stop( 5000 );
             http.Stop();
         }
+        catch ( const GUCEF::TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
         catch ( ... )
         {
             ERRORHERE;
@@ -1333,6 +1345,10 @@ PerformChatHubVoiceTests( void )
             media.Close();
             http.Stop();
         }
+        catch ( const GUCEF::TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
         catch ( ... )
         {
             ERRORHERE;
@@ -1427,6 +1443,10 @@ PerformChatHubVoiceTests( void )
             media.Close();
             http.Stop();
         }
+        catch ( const GUCEF::TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
         catch ( ... )
         {
             ERRORHERE;
@@ -1502,6 +1522,10 @@ PerformChatHubVoiceTests( void )
             restarted.Stop( 5000 );
             CORE::DeleteDir( sessionsDir, true );
             http.Stop();
+        }
+        catch ( const GUCEF::TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
         }
         catch ( ... )
         {
@@ -1645,6 +1669,10 @@ PerformChatHubVoiceTests( void )
             }
             cloudHttp.Stop();
         }
+        catch ( const GUCEF::TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
         catch ( ... )
         {
             ERRORHERE;
@@ -1765,6 +1793,10 @@ PerformChatHubVoiceTests( void )
             }
             http.Stop();
         }
+        catch ( const GUCEF::TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
         catch ( ... )
         {
             ERRORHERE;
@@ -1852,6 +1884,10 @@ PerformChatHubVoiceTests( void )
             }
             CORE::DeleteDir( dir, true );
         }
+        catch ( const GUCEF::TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
         catch ( ... )
         {
             ERRORHERE;
@@ -1919,6 +1955,10 @@ PerformChatHubVoiceTests( void )
                 CORE::DeleteDir( sessionsDir, true );
                 http.Stop();
             }
+        }
+        catch ( const GUCEF::TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
         }
         catch ( ... )
         {
@@ -2044,6 +2084,10 @@ PerformChatHubVoiceTests( void )
             CORE::DeleteFile( stateFile );
             http.Stop();
         }
+        catch ( const GUCEF::TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
         catch ( ... )
         {
             ERRORHERE;
@@ -2148,6 +2192,10 @@ PerformChatHubVoiceTests( void )
             ASSERT_TRUE( 1 == replies.size() && Contains( replies[ 0 ].text, "just the one voice" ) );
             fixedBot.Stop( 5000 );
             http.Stop();
+        }
+        catch ( const GUCEF::TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
         }
         catch ( ... )
         {
@@ -2256,6 +2304,10 @@ PerformChatHubVoiceTests( void )
             media.Close();
             http.Stop();
         }
+        catch ( const GUCEF::TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
         catch ( ... )
         {
             ERRORHERE;
@@ -2300,6 +2352,10 @@ PerformChatHubVoiceTests( void )
             ASSERT_TRUE( 1 == tool->calls );
             bot.Stop( 5000 );
             http.Stop();
+        }
+        catch ( const GUCEF::TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
         }
         catch ( ... )
         {
@@ -2365,6 +2421,10 @@ PerformChatHubVoiceTests( void )
             services.bot = GUCEF_NULL;
             bot.Stop( 5000 );
             http.Stop();
+        }
+        catch ( const GUCEF::TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
         }
         catch ( ... )
         {
@@ -2450,6 +2510,10 @@ PerformChatHubVoiceTests( void )
             bot.Stop( 5000 );
             http.Stop();
         }
+        catch ( const GUCEF::TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
         catch ( ... )
         {
             ERRORHERE;
@@ -2505,6 +2569,10 @@ PerformChatHubVoiceTests( void )
             ASSERT_TRUE( Contains( services.LastModelBody(), "and then?" ) );
             bot.Stop( 5000 );
             http.Stop();
+        }
+        catch ( const GUCEF::TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
         }
         catch ( ... )
         {
@@ -2590,6 +2658,10 @@ PerformChatHubVoiceTests( void )
             }
             services.SetToolToCall( CORE::CString::Empty );
             http.Stop();
+        }
+        catch ( const GUCEF::TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
         }
         catch ( ... )
         {

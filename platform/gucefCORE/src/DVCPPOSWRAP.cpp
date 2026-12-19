@@ -122,6 +122,7 @@
     #include <libproc.h>              /* proc_pidpath(), proc_listallpids(), proc_pidinfo() */
     #include <sys/sysctl.h>           /* sysctl(), sysctlbyname() */
     #include <sys/proc_info.h>
+    #include <sys/proc.h>             /* SZOMB */
   #endif
   #define MAX_DIR_LENGTH PATH_MAX
 
@@ -460,7 +461,7 @@ SetEnvOverrides( const CString& allKeysAndValues )
         Int32 sepIndex = (*i).HasChar( '=', 0, true );
         if ( sepIndex >= 0 )
         {
-            envOverrides.insert( TStringPair( (*i).SubstrToIndex( sepIndex, true ), (*i).SubstrToIndex( sepIndex, false ) ) );
+            envOverrides.insert( TStringPair( (*i).SubstrToIndex( sepIndex, true ), (*i).SubstrToIndex( sepIndex+1, false ) ) );
         }
         ++i;
     }
@@ -718,6 +719,40 @@ UnloadModuleDynamicly( void *sohandle )
 
     #else
     #error Unsupported target platform
+    #endif
+}
+
+/*--------------------------------------------------------------------------*/
+
+bool
+IsFunctionOfModule( void* sohandle              ,
+                    const CString& functionname ,
+                    const TAnyPointer& function )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == sohandle || GUCEF_NULL == function.funcPtr )
+        return false;
+
+    // the functions of a module that is linked in are registered for it by name
+    if ( GUCEF_NULL != g_moduleRegistry.GetFunctionAddress( sohandle, functionname ).funcPtr )
+        return true;
+
+    #if ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) )
+
+    Dl_info moduleInfo;
+    if ( 0 == ::dladdr( function.objPtr, &moduleInfo ) || GUCEF_NULL == moduleInfo.dli_fname )
+        return true;
+    // a module that is loaded has one handle, the reference that is taken for the comparison is given back
+    void* owner = ::dlopen( moduleInfo.dli_fname, RTLD_LAZY | RTLD_NOLOAD );
+    if ( GUCEF_NULL == owner )
+        return true;
+    ::dlclose( owner );
+    return owner == sohandle;
+
+    #else
+
+    return true;
+
     #endif
 }
 
@@ -1782,17 +1817,17 @@ GetProcessList( TProcessIdVector& processList )
     #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
 
     // the number of processes can change between asking for it and getting the list: leave room for new ones and try again when it was not enough
-    int bufferSizeInBytes = ::proc_listallpids( GUCEF_NULL, 0 );
-    if ( bufferSizeInBytes <= 0 )
+    // proc_listallpids() takes the size of the buffer in bytes and gives the number of process ids
+    int expectedCount = ::proc_listallpids( GUCEF_NULL, 0 );
+    if ( expectedCount <= 0 )
         return false;
     for ( int attempt=0; attempt<4; ++attempt )
     {
-        const int capacity = ( bufferSizeInBytes / (int) sizeof( pid_t ) ) + 64;
+        const int capacity = expectedCount + 64;
         std::vector< pid_t > pids( capacity, 0 );
-        const int bytesFilled = ::proc_listallpids( &pids[ 0 ], (int) ( capacity * sizeof( pid_t ) ) );
-        if ( bytesFilled <= 0 )
+        const int count = ::proc_listallpids( &pids[ 0 ], (int) ( capacity * sizeof( pid_t ) ) );
+        if ( count <= 0 )
             return false;
-        const int count = bytesFilled / (int) sizeof( pid_t );
         if ( count < capacity )
         {
             processList.reserve( (size_t) count );
@@ -1803,7 +1838,7 @@ GetProcessList( TProcessIdVector& processList )
             }
             return true;
         }
-        bufferSizeInBytes *= 2;
+        expectedCount *= 2;
     }
     return false;
 
@@ -2102,6 +2137,22 @@ IsZombieProcess( TProcessId pid )
     return 'Z' == closer[ 2 ] || 'X' == closer[ 2 ] || 'x' == closer[ 2 ];
 }
 
+#elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
+
+/** A process that ended but was not collected by its parent yet: it still has a pid and no longer runs */
+bool
+IsZombieProcess( TProcessId pid )
+{GUCEF_TRACE;
+
+    struct kinfo_proc processInfo;
+    ::memset( &processInfo, 0, sizeof( processInfo ) );
+    size_t infoSize = sizeof( processInfo );
+    int mib[ 4 ] = { CTL_KERN, KERN_PROC, KERN_PROC_PID, (int) pid };
+    if ( 0 != ::sysctl( mib, 4, &processInfo, &infoSize, GUCEF_NULL, 0 ) || 0 == infoSize )
+        return false;
+    return SZOMB == processInfo.kp_proc.p_stat;
+}
+
 #endif
 
 /*--------------------------------------------------------------------------*/
@@ -2115,7 +2166,7 @@ IsProcessStillRunning( TProcessId pid )
     if ( !CheckOnProcessAliveStatus( pid, alive ) )
         return true;
 
-    #if ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) )
+    #if ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) )
     if ( alive && IsZombieProcess( pid ) )
         return false;
     #endif
@@ -2209,7 +2260,15 @@ FindProcessesByImagePath( const CString& imagePath   ,
     if ( !GetProcessList( processes ) )
         return false;
 
-    CString wanted = NormalizeImagePathForCompare( imagePath );
+    // the system tells the path of an image without symbolic links: a path with one on the way (the temporary directory of
+    // macOS is below one) is compared as what it names. A path that is not there is compared as it is
+    CString resolvedPath;
+    #if ( GUCEF_PLATFORM != GUCEF_PLATFORM_MSWIN )
+    if ( PROCESSIMAGEMATCH_FILE_NAME != matchBy )
+        ResolveRealPath( imagePath, resolvedPath );
+    #endif
+
+    CString wanted = NormalizeImagePathForCompare( resolvedPath.IsNULLOrEmpty() ? imagePath : resolvedPath );
     if ( PROCESSIMAGEMATCH_FILE_NAME == matchBy )
     {
         wanted = ExtractFilename( wanted );

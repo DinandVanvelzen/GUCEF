@@ -1871,7 +1871,7 @@ PerformDRNLimitTests( void )
             CORE::CString revision;
             bool changed = false;
             UInt64 begin = NowMs();
-            DRN::CDRNNamespaceResult result = client.ListAll( "files", "big", entries, revision, changed, 1000000, 10, 2, 30 );
+            DRN::CDRNNamespaceResult result = client.ListAll( "files", "big", entries, revision, changed, 1000000, 10, 2, 5 );
             ASSERT_TRUE( DRN::DRN_NSRESULT_TIMEOUT == result.code && NowMs() - begin < 5000 );
             ASSERT_TRUE( 0 == client.GetListingsWaiting() );
             REQUIRE_TRUE( slowThread.Join( 60000 ) );

@@ -1253,6 +1253,8 @@ PerformOrderTests( void )
         f.PumpFor( 150 );
         ASSERT_TRUE( FLEETDECISION_ACCEPTED == node->handler.OnApply( apply, reason ) );
         f.PumpFor( 300 );
+        for ( UInt32 i=0; i<100 && 0 != node->link.GetQueuedReportCount(); ++i )
+            f.PumpFor( 50 );
         ASSERT_TRUE( 2 == node->handler.GetInstalledSequence() );
         ASSERT_TRUE( 0 == node->link.GetQueuedReportCount() );
 

@@ -363,6 +363,9 @@ PerformVideoWebmTests( void )
     #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN )
     if ( !loaded )
         GUCEF_TESTFW_SKIP( "plugins are not loaded at run time in this WebAssembly build" );
+    #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
+    if ( !loaded )
+        GUCEF_TESTFW_SKIP( "the plugin is not built for macOS" );
     #endif
     try
     {

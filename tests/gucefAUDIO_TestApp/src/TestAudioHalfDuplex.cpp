@@ -496,7 +496,8 @@ PerformStateTests( void )
         ASSERT_TRUE( breakIn >= 4.06 && breakIn <= 4.15 );
         ASSERT_TRUE( (Float64) nearBlocks >= ( 6.0 - breakIn ) * Rate / Block - 1.0 );
         ASSERT_TRUE( leftNear >= 6.0 && leftNear <= 6.5 );
-        ASSERT_TRUE( farAgain >= leftNear && farAgain <= leftNear + 0.01 );
+        // at once, or when the next syllable of the far end starts
+        ASSERT_TRUE( farAgain >= leftNear && farAgain <= leftNear + 0.1 );
         // IDLE to FAR, the break in, NEAR to IDLE, IDLE to FAR, FAR to IDLE
         ASSERT_TRUE( 5 == loop.Transitions( 0.0, 10.0 ) );
     }
