@@ -77,6 +77,7 @@ using namespace GUCEF;
 #include "TestAssetWorkbenchRender.h"
 #include "TestAssetWorkbenchFraming.h"
 #include "TestAssetWorkbenchTerrain.h"
+#include "TestAssetWorkbenchSceneHooks.h"
 #include "TestAssetWorkbenchShell.h"
 #include "TestAssetWorkbenchAnimation.h"
 #include "TestAssetWorkbenchViews.h"
@@ -341,6 +342,7 @@ GUCEF_OSMAIN_BEGIN
             PerformAssetWorkbenchWeightPaintTests();
             PerformAssetWorkbenchFramingTests();
             PerformAssetWorkbenchTerrainTests();
+            PerformAssetWorkbenchSceneHooksTests();
             PerformAssetWorkbenchResourceViewTests();
             PerformAssetWorkbenchPackIndexSourceTests();
             PerformAssetWorkbenchServiceAdapterTests();
@@ -360,6 +362,7 @@ GUCEF_OSMAIN_BEGIN
             PerformAssetWorkbenchWeightPaintTests();
             PerformAssetWorkbenchFramingTests();
             PerformAssetWorkbenchTerrainTests();
+            PerformAssetWorkbenchSceneHooksTests();
             PerformAssetWorkbenchRenderTests();
             PerformAssetWorkbenchPhotoboothTests();
             PerformAssetWorkbenchPhotoboothAppTests();

@@ -34,6 +34,11 @@
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
+#ifndef GUCEF_MT_DVMTOSWRAP_H
+#include "gucefMT_dvmtoswrap.h"
+#define GUCEF_MT_DVMTOSWRAP_H
+#endif /* GUCEF_MT_DVMTOSWRAP_H ? */
+
 #ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
 #include "dvcppstringutils.h"
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
@@ -116,6 +121,8 @@ CSceneView::CSceneView( CWorkbenchStage& stage )
     , m_objectCount( 0 )
     , m_meshNames()
     , m_referenceCount( 0 )
+    , m_hooks()
+    , m_updateTick( 0 )
 {GUCEF_TRACE;
 
 }
@@ -183,6 +190,8 @@ void
 CSceneView::Unload( void )
 {GUCEF_TRACE;
 
+    // what the cooked data started (sequences, grass, volumes, ...) goes before the nodes it works on
+    m_hooks.Clear();
     if ( GUCEF_NULL != m_root && GUCEF_NULL != Ogre::Root::getSingletonPtr() && m_stage.IsInitialized() )
     {
         try
@@ -472,6 +481,8 @@ CSceneView::Load( const CORE::CString& groupName, const CORE::CString& sceneName
         // the scripts of a cooked scene: the materials (and the templates of its particles) must exist before the scene
         CParticlePreview::ParseMaterialsNear( groupName, sceneName );
         CParticlePreview::ParseScriptsNear( groupName, sceneName );
+        // the groups and managers of the instance expansion must exist when the scene is decoded
+        m_hooks.PrepareExpansion( *m_stage.GetSceneManager(), groupName, sceneName );
         m_root = m_stage.GetContentNode()->createChildSceneNode();
         // the codec looks the meshes up in the world resource group
         groups.setWorldResourceGroupName( groupName.STL_String() );
@@ -502,8 +513,12 @@ CSceneView::Load( const CORE::CString& groupName, const CORE::CString& sceneName
     CORE::CString instanceProblem;
     m_instances.BuildFromSceneNodes( *m_stage.GetSceneManager(), *m_root, groupName, instanceProblem, &ParseMaterialsOfBatchMesh, GUCEF_NULL );
     m_root->_update( true, false );
+    // the cooked data of the scene: parameter collections, wind, light profiles, instance expansion, level sequences, baked lighting
+    m_hooks.SetInstanceBatches( &m_instances );
+    m_hooks.ApplyScene( *m_stage.GetSceneManager(), *m_root, groupName, sceneName );
     // the terrains that nodes name: the nodes have their final places now
     BuildTerrains( m_root, groupName );
+    m_hooks.ApplyVolumes( *m_stage.GetSceneManager(), *m_root, groupName );
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CSceneView: Loaded " << sceneName << ": " << m_nodeCount << " nodes, " << m_objectCount << " objects" );
     return true;
 }
@@ -559,9 +574,15 @@ CSceneView::BuildTerrains( Ogre::SceneNode* node, const CORE::CString& groupName
                 GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CSceneView: The node " << node->getName() << " rotates or scales its terrain, which an Ogre terrain cannot do: it is built unrotated and unscaled" );
             const Ogre::Vector3 origin = node->_getDerivedPosition();
             GUCEF::vector< UInt16 > samples;
+            // the Ogre terrain component or the meshes of CTerrainMeshBuilder, by the settings of the hooks
+            const PLUGINGLUE::OGRE::CSceneLoaderHooks::EBuiltPath path = m_hooks.ChooseTerrainPath( definition );
+            const bool isMeshPath = PLUGINGLUE::OGRE::CSceneLoaderHooks::BUILTPATH_MESH == path;
             if ( PLUGINGLUE::OGRE::CTerrainBuilder::ReadHeights( definition, groupName, samples, problem ) &&
-                 PLUGINGLUE::OGRE::CTerrainBuilder::Build( definition, samples, groupName, *m_stage.GetSceneManager(), origin, terrain.group, problem ) )
+                 ( isMeshPath ? m_hooks.BuildMeshTerrain( *m_stage.GetSceneManager(), CORE::CString( node->getName().c_str() ), origin, definition, samples, groupName, problem )
+                              : PLUGINGLUE::OGRE::CTerrainBuilder::Build( definition, samples, groupName, *m_stage.GetSceneManager(), origin, terrain.group, problem ) ) )
             {
+                m_hooks.RegisterTerrain( *m_stage.GetSceneManager(), CORE::CString( node->getName().c_str() ), origin, definition, samples, groupName, path );
+                terrain.isMeshPath = isMeshPath;
                 Ogre::Vector3 low, high;
                 PLUGINGLUE::OGRE::CTerrainBuilder::GetBounds( definition, samples, origin, low, high );
                 terrain.box = Ogre::AxisAlignedBox( low, high );
@@ -573,7 +594,7 @@ CSceneView::BuildTerrains( Ogre::SceneNode* node, const CORE::CString& groupName
                 terrain.rows = definition.rows;
                 node->getUserObjectBindings().setUserAny( "gucefTerrainGroup", Ogre::Any( terrain.group ) );
                 m_terrains.push_back( terrain );
-                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CSceneView: Built the terrain " << definition.name << " of node " << node->getName() << ": " << terrain.pages << " pages, " << terrain.layers << " layers" );
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CSceneView: Built the terrain " << definition.name << " of node " << node->getName() << " with the " << ( isMeshPath ? "mesh" : "Ogre terrain" ) << " path: " << terrain.pages << " pages, " << terrain.layers << " layers" );
             }
         }
         if ( !problem.IsNULLOrEmpty() )
@@ -644,6 +665,71 @@ CSceneView::GetTerrainGroup( UInt32 index ) const
 {GUCEF_TRACE;
 
     return index < m_terrains.size() ? m_terrains[ index ].group : GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CSceneView::IsTerrainOnMeshPath( UInt32 index ) const
+{GUCEF_TRACE;
+
+    return index < m_terrains.size() && m_terrains[ index ].isMeshPath;
+}
+
+/*-------------------------------------------------------------------------*/
+
+PLUGINGLUE::OGRE::CSceneLoaderHooks&
+CSceneView::GetHooks( void )
+{GUCEF_TRACE;
+
+    return m_hooks;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const PLUGINGLUE::OGRE::CSceneLoaderHooks&
+CSceneView::GetHooks( void ) const
+{GUCEF_TRACE;
+
+    return m_hooks;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CSceneView::Update( Float32 deltaSeconds )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_root )
+        return;
+    const Ogre::Camera* camera = m_stage.GetCamera();
+    if ( GUCEF_NULL != camera )
+        m_hooks.Update( *camera, deltaSeconds );
+    else
+        m_hooks.Update( deltaSeconds );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CSceneView::Update( void )
+{GUCEF_TRACE;
+
+    const UInt64 now = MT::PrecisionTickCount();
+    const UInt64 resolution = MT::PrecisionTimerResolution();
+    const Float32 seconds = 0 != resolution && 0 != m_updateTick ? (Float32) ( (Float64) ( now - m_updateTick ) / (Float64) resolution ) : 0.0f;
+    m_updateTick = now;
+    Update( seconds < 0.25f ? seconds : 0.25f );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CSceneView::Update( const Ogre::Camera& camera, Float32 deltaSeconds )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL != m_root )
+        m_hooks.Update( camera, deltaSeconds );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -966,6 +1052,7 @@ CSceneView::WriteInspectorData( CORE::CDataNode& root ) const
                 terrain->SetAttribute( "Samples", CORE::UInt32ToString( m_terrains[ t ].columns ) + " x " + CORE::UInt32ToString( m_terrains[ t ].rows ) );
                 terrain->SetAttribute( "Pages", CORE::UInt32ToString( m_terrains[ t ].pages ) );
                 terrain->SetAttribute( "Layers", CORE::UInt32ToString( m_terrains[ t ].layers ) );
+                terrain->SetAttribute( "Path", m_terrains[ t ].isMeshPath ? "mesh" : "Ogre terrain" );
                 if ( m_terrains[ t ].box.isFinite() && !m_terrains[ t ].box.isNull() )
                     terrain->SetAttribute( "Size", VectorText( m_terrains[ t ].box.getSize() ) );
             }
