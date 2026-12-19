@@ -442,6 +442,9 @@ GeneratePackagesJob( const CORE::CValueList& params      ,
  *  variables as the Debian package job and runs beside it. feedUrlPrefix is the prefix of the repository variables that
  *  hold the feed URLs ("CONAN_FEED"), empty when the feed is always the registry of the owner. runnerKey, defaultRunner
  *  and extraEnv (ready made lines of the env block) are for a job that needs another runner or more variables.
+ *  With cihelpergen:Matrix:ConanPackagesMacOs there is a second Conan job, 'conan-macos', on the runner
+ *  cihelpergen:Matrix:ConanMacOsRunnerLabel (default gucef-macos): the packages of macOS have package ids and package sets
+ *  of their own.
  */
 CORE::CString
 GenerateFeedPackagesJob( const CORE::CValueList& params      ,
@@ -805,6 +808,11 @@ GenerateNightlyWorkflow( const CORE::CValueList& params, const CORE::CString& pa
 
     if ( conanPackages )
         yml += GenerateFeedPackagesJob( params, checkout, pushBranchList, reportOwner, dir, "conan", "Conan", "ci_conan.sh", "CONAN_FEED" );
+
+    if ( conanPackages && CORE::StringToBool( params.GetValueAlways( "cihelpergen:Matrix:ConanPackagesMacOs" ), false ) )
+        yml += GenerateFeedPackagesJob( params, checkout, pushBranchList, reportOwner, dir, "conan-macos", "macOS Conan", "ci_conan.sh", "CONAN_FEED",
+                                        "cihelpergen:Matrix:ConanMacOsRunnerLabel", "gucef-macos",
+                                        "          CI_PACKAGE_PLATFORM: osx\n" );
 
     if ( rpmPackages )
         yml += GenerateFeedPackagesJob( params, checkout, pushBranchList, reportOwner, dir, "rpm", "RPM", "ci_rpm.sh", "" );
