@@ -65,6 +65,11 @@
 #define GUCEF_PLUGINGLUE_OGRE_CTERRAINDEFINITION_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CTERRAINDEFINITION_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_CTERRAINMESHBUILDER_H
+#include "pluginglueOGRE_CTerrainMeshBuilder.h"
+#define GUCEF_PLUGINGLUE_OGRE_CTERRAINMESHBUILDER_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CTERRAINMESHBUILDER_H ? */
+
 #ifndef GUCEF_ASSETCOOKER_OGRE_CCOOKEDASSETNAMES_H
 #include "assetcookerOGRE_CCookedAssetNames.h"
 #define GUCEF_ASSETCOOKER_OGRE_CCOOKEDASSETNAMES_H
@@ -256,13 +261,7 @@ static UInt8
 HoleMinimum( Float32 threshold )
 {GUCEF_TRACE;
 
-    const Float32 limit = threshold * 255.0f;
-    if ( !( limit > 1.0f ) )
-        return 1;
-    if ( limit >= 255.0f )
-        return 255;
-    const UInt32 whole = (UInt32) limit;
-    return (UInt8) ( (Float32) whole < limit ? whole + 1 : whole );
+    return PLUGINGLUE::OGRE::CTerrainDefinition::GetHoleMinimum( threshold );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -330,6 +329,9 @@ CTerrainCooker::CTerrainCooker( COutputNames& names                         ,
     , m_report( report )
     , m_maxLayers( DefaultMaxLayers )
     , m_textureArraySize( 0 )
+    , m_compositeTexelsPerQuad( 2 )
+    , m_formatVersion( PLUGINGLUE::OGRE::CTerrainDefinition::FormatVersion )
+    , m_pictures()
     , m_graphCodec( CDataObjectCook::DefaultCodec )
     , m_collections()
     , m_hasCollections( false )
@@ -377,6 +379,172 @@ CTerrainCooker::SetTextureArraySize( UInt32 texels )
 {GUCEF_TRACE;
 
     m_textureArraySize = texels;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTerrainCooker::SetCompositeTexelsPerQuad( UInt32 texelsPerQuad )
+{GUCEF_TRACE;
+
+    m_compositeTexelsPerQuad = texelsPerQuad;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTerrainCooker::SetFormatVersion( UInt32 version )
+{GUCEF_TRACE;
+
+    m_formatVersion = 1 == version ? 1 : PLUGINGLUE::OGRE::CTerrainDefinition::FormatVersion;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CTerrainCooker::SCachedPicture&
+CTerrainCooker::GetCookedPicture( const CORE::CString& resourceName, bool colour )
+{GUCEF_TRACE;
+
+    const CORE::CString key = ( colour ? "c:" : "g:" ) + resourceName;
+    TPictureMap::iterator found = m_pictures.find( key );
+    if ( found != m_pictures.end() )
+        return found->second;
+    SCachedPicture& entry = m_pictures[ key ];
+    IMAGE::TPixelMapPtr picture;
+    if ( !ASSETCONVERTER::CTextureBaker::LoadPicture( m_textures.ToVfsPath( resourceName ), picture, entry.problem ) || picture.IsNULL() )
+    {
+        if ( entry.problem.IsNULLOrEmpty() )
+            entry.problem = "the picture cannot be read";
+        return entry;
+    }
+    const UInt32 channels = picture->GetNumberOfChannelsPerPixel();
+    if ( DATATYPE_UINT8 != picture->GetPixelComponentDataType() || channels < 1 || channels > 4 || 0 == picture->GetWidthInPixels() || 0 == picture->GetHeightInPixels() )
+    {
+        entry.problem = "the picture is not an 8 bit picture of 1 to 4 channels";
+        return entry;
+    }
+    entry.width = picture->GetWidthInPixels();
+    entry.height = picture->GetHeightInPixels();
+    const UInt8* texels = static_cast< const UInt8* >( picture->GetDataPtr() );
+    const size_t count = (size_t) entry.width * entry.height;
+    if ( colour )
+    {
+        entry.bytes.resize( count * 4 );
+        for ( size_t i=0; i<count; ++i )
+        {
+            const UInt8* in = texels + i * channels;
+            UInt8* out = &entry.bytes[ i * 4 ];
+            if ( channels >= 3 )
+            {
+                out[ 0 ] = in[ 0 ]; out[ 1 ] = in[ 1 ]; out[ 2 ] = in[ 2 ];
+                out[ 3 ] = 4 == channels ? in[ 3 ] : 255;
+            }
+            else
+            {
+                out[ 0 ] = out[ 1 ] = out[ 2 ] = in[ 0 ];
+                out[ 3 ] = 2 == channels ? in[ 1 ] : 255;
+            }
+        }
+    }
+    else
+    {
+        entry.bytes.resize( count );
+        for ( size_t i=0; i<count; ++i )
+            entry.bytes[ i ] = texels[ i * channels ];
+    }
+    entry.ok = true;
+    return entry;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTerrainCooker::ReadCookedColour( void* user, const CORE::CString& resourceName, const CORE::CString& /*resourceGroup*/,
+                                  GUCEF::vector< UInt8 >& rgba, UInt32& width, UInt32& height, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    const SCachedPicture& picture = static_cast< CTerrainCooker* >( user )->GetCookedPicture( resourceName, true );
+    if ( !picture.ok )
+    {
+        problem = "the cooked picture " + resourceName + ": " + picture.problem;
+        return false;
+    }
+    rgba = picture.bytes;
+    width = picture.width;
+    height = picture.height;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTerrainCooker::ReadCookedGrey( void* user, const CORE::CString& resourceName, const CORE::CString& /*resourceGroup*/,
+                                GUCEF::vector< UInt8 >& bytes, UInt32& size, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    const SCachedPicture& picture = static_cast< CTerrainCooker* >( user )->GetCookedPicture( resourceName, false );
+    if ( !picture.ok )
+    {
+        problem = "the cooked picture " + resourceName + ": " + picture.problem;
+        return false;
+    }
+    if ( picture.width != picture.height )
+    {
+        problem = "the cooked picture " + resourceName + " is not a square";
+        return false;
+    }
+    bytes = picture.bytes;
+    size = picture.width;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTerrainCooker::CookComposites( PLUGINGLUE::OGRE::CTerrainDefinition& definition, const CORE::CString& subject, TReferenceCallback addReference, void* context,
+                                CORE::CString::StringVector& references, CORE::CString::StringVector& files )
+{GUCEF_TRACE;
+
+    m_pictures.clear();
+    PLUGINGLUE::OGRE::CTerrainMeshBuilder builder;
+    PLUGINGLUE::OGRE::CTerrainMeshBuilder::SOptions options;
+    options.compositeTexelsPerQuad = m_compositeTexelsPerQuad;
+    options.colourReader = &CTerrainCooker::ReadCookedColour;
+    options.greyReader = &CTerrainCooker::ReadCookedGrey;
+    options.readerUser = this;
+    builder.SetOptions( options );
+    UInt32 written = 0;
+    for ( size_t p=0; p<definition.pages.size(); ++p )
+    {
+        PLUGINGLUE::OGRE::CTerrainDefinition::SPage& page = definition.pages[ p ];
+        GUCEF::vector< UInt8 > rgba;
+        UInt32 size = 0;
+        CORE::CString problem;
+        if ( !builder.ComposePage( definition, (UInt32) p, CORE::CString::Empty, rgba, size, problem ) )
+        {
+            m_report.AddWarning( SourceName, subject, "the composite picture of the page " + CORE::UInt32ToString( page.x ) + "," + CORE::UInt32ToString( page.z ) + " cannot be made: the runtime blends it (" + problem + ")" );
+            continue;
+        }
+        const IMAGE::CPixelMap picture( &rgba[ 0 ], size, size, IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8 );
+        const CORE::CString name = m_names.MakeFileName( m_base + ".p" + CORE::UInt32ToString( page.x ) + "_" + CORE::UInt32ToString( page.z ) + "_composite", "png", "composite" );
+        const CORE::CString path = m_textures.ToVfsPath( name );
+        VFS::CVfsGlobal::Instance()->GetVfs().CreateDir( ASSETCONVERTER::CVfsPaths::FolderOf( path ) );
+        if ( !ASSETCONVERTER::CTextureBaker::SavePng( path, picture ) )
+        {
+            m_report.AddError( SourceName, name, "the composite picture cannot be written to " + path );
+            m_pictures.clear();
+            return false;
+        }
+        if ( GUCEF_NULL != addReference )
+            addReference( context, name, CORE::CString::StringVector() );
+        page.composite = name;
+        references.push_back( name );
+        files.push_back( name );
+        ++written;
+    }
+    definition.compositeTexelsPerQuad = written > 0 ? m_compositeTexelsPerQuad : 0;
+    m_pictures.clear();
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1131,49 +1299,6 @@ CTerrainCooker::CookGrassMaps( const ASSETCONVERTER::CAssetTerrain& terrain, con
 /*-------------------------------------------------------------------------*/
 
 bool
-CTerrainCooker::AppendGrassNodes( CORE::CDataNode& document, const GUCEF::vector< GUCEF::vector< SGrassLink > >& layerLinks, const GUCEF::vector< SGrassMapEntry >& entries )
-{GUCEF_TRACE;
-
-    CORE::CDataNode* layerList = document.FindChild( "layers" );
-    if ( GUCEF_NULL != layerList )
-    {
-        size_t l = 0;
-        for ( CORE::CDataNode* node = layerList->GetFirstChild(); GUCEF_NULL != node; node = node->GetNext(), ++l )
-        {
-            if ( l >= layerLinks.size() || layerLinks[ l ].empty() )
-                continue;
-            CORE::CDataNode* links = node->AddChild( "grass", GUCEF_DATATYPE_ARRAY );
-            if ( GUCEF_NULL == links )
-                return false;
-            for ( size_t k=0; k<layerLinks[ l ].size(); ++k )
-            {
-                CORE::CDataNode* link = links->AddChild( "link", GUCEF_DATATYPE_OBJECT );
-                if ( GUCEF_NULL == link || !link->SetAttribute( "foliage", layerLinks[ l ][ k ].foliage ) || !link->SetAttribute( "grassType", layerLinks[ l ][ k ].grassType ) )
-                    return false;
-            }
-        }
-    }
-    if ( entries.empty() )
-        return true;
-    CORE::CDataNode* maps = document.AddChild( "grassMaps", GUCEF_DATATYPE_ARRAY );
-    if ( GUCEF_NULL == maps )
-        return false;
-    for ( size_t e=0; e<entries.size(); ++e )
-    {
-        CORE::CDataNode* node = maps->AddChild( "grassMap", GUCEF_DATATYPE_OBJECT );
-        if ( GUCEF_NULL == node                                                 ||
-             !node->SetAttribute( "foliage", entries[ e ].link.foliage )        ||
-             !node->SetAttribute( "grassType", entries[ e ].link.grassType )    ||
-             !node->SetAttribute( "mode", entries[ e ].mode )                   ||
-             !node->SetValuesOfChildByName( "pages", entries[ e ].pages )       )
-            return false;
-    }
-    return true;
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
 CTerrainCooker::Cook( const ASSETCONVERTER::CAssetTerrain& terrain                              ,
                       const ASSETCONVERTER::CAssetScene& scene                                  ,
                       const CORE::CString& foliageFile                                          ,
@@ -1340,6 +1465,9 @@ CTerrainCooker::Cook( const ASSETCONVERTER::CAssetTerrain& terrain              
     definition.maxPixelError = terrain.maxPixelError > 0.0f ? terrain.maxPixelError : 0.0f;
     definition.compositeMapDistance = terrain.baseMapDistance > 0.0f ? terrain.baseMapDistance : 0.0f;
     definition.textureArraySize = m_textureArraySize;
+    definition.lod0ScreenSize = terrain.lod0ScreenSize > 0.0f ? terrain.lod0ScreenSize : 0.0f;
+    definition.lod0Distribution = terrain.lod0Distribution > 0.0f ? terrain.lod0Distribution : 0.0f;
+    definition.lodDistribution = terrain.lodDistribution > 0.0f ? terrain.lodDistribution : 0.0f;
 
     // the layers: textures, grass types and the weights (in the cooked layout, nx by nz)
     CORE::CString::StringVector references;
@@ -1631,6 +1759,27 @@ CTerrainCooker::Cook( const ASSETCONVERTER::CAssetTerrain& terrain              
     if ( !CookGrassMaps( terrain, subject, grid, resampled, spacingX, spacingZ, nx, nz, spacing, quads, pagesX, pagesZ, pageLayers, foliageFile, grassTypes, grassEntries, references, files ) )
         return false;
 
+    // the grass of the layers and the grass maps are members of the definition
+    for ( size_t l=0; l<layerLinks.size() && l<definition.layers.size(); ++l )
+    {
+        for ( size_t k=0; k<layerLinks[ l ].size(); ++k )
+        {
+            TDefinition::SGrassLink link;
+            link.foliage = layerLinks[ l ][ k ].foliage;
+            link.grassType = layerLinks[ l ][ k ].grassType;
+            definition.layers[ l ].grass.push_back( link );
+        }
+    }
+    for ( size_t e=0; e<grassEntries.size(); ++e )
+    {
+        TDefinition::SGrassMap map;
+        map.grass.foliage = grassEntries[ e ].link.foliage;
+        map.grass.grassType = grassEntries[ e ].link.grassType;
+        map.mode = grassEntries[ e ].mode;
+        map.pages = grassEntries[ e ].pages;
+        definition.grassMaps.push_back( map );
+    }
+
     // the detail layers: a density picture each, in the cooked layout, covering the grid
     for ( size_t d=0; d<terrain.details.size(); ++d )
     {
@@ -1682,8 +1831,20 @@ CTerrainCooker::Cook( const ASSETCONVERTER::CAssetTerrain& terrain              
         definition.details.push_back( detail );
     }
 
+    // the composite pictures of the pages for the mesh terrain
+    if ( m_formatVersion >= 2 && m_compositeTexelsPerQuad > 0 && !CookComposites( definition, subject, addReference, context, references, files ) )
+        return false;
+
     // what is approximated
     CORE::CString::StringVector approximations;
+    if ( 1 == m_formatVersion )
+    {
+        CORE::CString::StringVector features;
+        definition.GetVersion2Features( features );
+        for ( size_t f=0; f<features.size(); ++f )
+            approximations.push_back( "the cook setting terrainFormatVersion 1 writes a version 1 document, which cannot hold " + features[ f ] + ": left out" );
+        definition.formatVersion = 1;
+    }
     {
         CORE::CString names;
         CORE::CString shares;
@@ -1713,7 +1874,7 @@ CTerrainCooker::Cook( const ASSETCONVERTER::CAssetTerrain& terrain              
     definitionName = m_names.MakeFileName( base, CORE::CString( TDefinition::FileExtension ) + "." + TDefinition::DefaultCodec, "terrain" );
     CORE::CString problem;
     CORE::CDataNode document;
-    if ( !definition.Validate( problem ) || !definition.Serialize( document, CORE::CDataNodeSerializableSettings() ) || !AppendGrassNodes( document, layerLinks, grassEntries ) )
+    if ( !definition.Validate( problem ) || !definition.Serialize( document, CORE::CDataNodeSerializableSettings() ) )
     {
         m_report.AddError( SourceName, definitionName, "the terrain definition cannot be made: " + problem );
         definitionName.Clear();

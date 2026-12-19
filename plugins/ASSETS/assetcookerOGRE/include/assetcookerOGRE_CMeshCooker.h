@@ -70,11 +70,16 @@ namespace OGRE {
  *  - Streams: position, normal, tangent (four components, the handedness in w), vertex colour (8 bits per channel) and
  *    up to four UV sets. Where the material of a submesh uses a normal map and the submesh has no tangents, tangents are
  *    generated per triangle from the normal map's UV set (reported: not MikkTSpace).
- *  - Skinning: at most four weights per vertex. A vertex with more influences keeps the four strongest, renormalised;
- *    the number of such vertices, the most influences seen and the weight that was dropped (on average and at most,
- *    per reduced vertex) are reported as an approximation. A submesh that uses more bones than a submesh of Ogre can
- *    address (256: its blend indices have 8 bits) is split by bone subsets (CBoneSubsetSplitter), so a rig of any size
- *    works. The mesh links to the skeleton given; the bone of a weight is the index of its joint in the skin.
+ *  - Skinning: a mesh whose vertices have at most four influences goes through Ogre (the weights are listed per vertex, a source with
+ *    padded zero weights is compacted). A submesh that uses more bones than a submesh of Ogre can address (256: its blend indices have
+ *    8 bits) is split by bone subsets (CBoneSubsetSplitter), so a rig of any size works. The mesh links to the skeleton given; the bone
+ *    of a weight is the index of its joint in the skin.
+ *    A mesh with a vertex of 5 to 16 influences is never reduced: it takes the GUCEF skinning of pluginglueOGRE (CGucefSkinningSubRenderState). Every
+ *    submesh then holds all influences of every vertex, normalised, as global bone handles (the joint index) in four groups of at most four: the first
+ *    in the blend elements, the others in texture coordinate sets (CSkinningLayout), without bone assignments and without a split by bone
+ *    subsets (the palette texture holds up to 1024 bones). The materials of its submeshes are variants '<material>/skinned=...' with the line
+ *    'gucef_skinning' (CMaterialScriptWriter::AddSkinnedMaterial). Refused by name: a vertex with more than 16 influences, a joint or skeleton beyond
+ *    1024 bones, too few free texture coordinate sets for the influences, morph targets, hidden face sets or a submesh without weights next to skinned ones.
  *  - Morph targets become poses (one per target and submesh, offsets and, where the target has them, normal offsets)
  *    and every clip that animates the weights of a node that uses the mesh becomes a pose animation of the length of
  *    the clip, with keys at the key times of the weights (CWeightChannelSampler adds those that step and cubic spline keys need).
@@ -90,6 +95,17 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMeshCooker
     public:
 
     typedef GUCEF::vector< UInt32 > TUInt32Vector;
+
+    /** How a submesh is skinned: 'influences' 0 for the skinning of Ogre (4 at most), else the GUCEF skinning with that many influences per vertex */
+    struct SSkinningPlan
+    {
+        UInt32 influences;              /**< the most influences of a vertex of the submesh, 0 when Ogre skins it */
+        TUInt32Vector sets;             /**< the texture coordinate sets of the groups after the first (indices, weights per group) */
+        bool normals;                   /**< the vertices have normals, which are skinned */
+        bool tangents;                  /**< the vertices have tangents (given or made), which are skinned */
+        SSkinningPlan( void );
+    };
+    typedef GUCEF::vector< SSkinningPlan > TSkinningPlanVector;
 
     CMeshCooker( const ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report );
 
@@ -166,12 +182,26 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMeshCooker
      */
     static void ReduceInfluences( ASSETCONVERTER::CAssetSubMesh& subMesh, SInfluenceReduction& reduction );
 
+    /**
+     *  How each submesh of the (merged) mesh is skinned: with more than 4 influences on a vertex somewhere in the mesh every submesh takes the GUCEF
+     *  skinning, else none ('influences' 0). False with the reason in 'problem' when the mesh cannot be cooked (see the class description).
+     *
+     *  @param skeletonBones the bones of the skeleton the mesh will link to
+     */
+    static bool PlanSkinning( const ASSETCONVERTER::CAssetScene& scene, const ASSETCONVERTER::CAssetMesh& merged, UInt32 skeletonBones, TSkinningPlanVector& plans, CORE::CString& problem );
+
+    /** The material of a submesh with the GUCEF skinning: '<material>/skinned=<influences>x<uv sets>[n][t]' (normals, tangents) */
+    static CORE::CString GetSkinnedMaterialName( const CORE::CString& baseMaterialName, const SSkinningPlan& plan, UInt32 uvSets );
+
+    /** The arguments of the 'gucef_skinning' line of the material script: influences, sets, normals, tangents */
+    static CORE::CString GetSkinningScript( const SSkinningPlan& plan );
+
     /** Tangents (x, y, z, handedness) per vertex from positions, normals and a UV set; false without them */
     static bool GenerateTangents( ASSETCONVERTER::CAssetSubMesh& subMesh, UInt32 uvSet );
 
     private:
 
-    bool BuildSubMesh( const ASSETCONVERTER::CAssetSubMesh& source, UInt32 index, const CORE::CString& materialName, bool skinned, Ogre::AxisAlignedBox& bounds );
+    bool BuildSubMesh( const ASSETCONVERTER::CAssetSubMesh& source, UInt32 index, const CORE::CString& materialName, bool skinned, const SSkinningPlan& plan, Ogre::AxisAlignedBox& bounds );
 
     /**
      *  Adds the shape of the rest weights (those of the nodes that use the mesh, else the default weights of the targets) to the

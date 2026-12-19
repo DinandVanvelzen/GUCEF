@@ -215,6 +215,27 @@ HasHdrColour( const TSystem& system )
     return false;
 }
 
+/** The brightest channel of the colour of the particles over the lifetime times the brightest start colour */
+Float32
+HdrPeak( const TSystem& system )
+{
+    Float32 low[ 4 ], high[ 4 ];
+    GetStartColourRange( system, low, high );
+    const Float32 lowest = BrightestChannel( low );
+    const Float32 highest = BrightestChannel( high );
+    const Float32 start = lowest > highest ? lowest : highest;
+    const GUCEF::vector< Float32 > times = AgeGrid( 64 );
+    Float32 peak = 0.0f;
+    for ( size_t s=0; s<times.size(); ++s )
+    {
+        Float32 rgba[ 4 ];
+        SampleLifeColour( system, times[ s ], rgba );
+        const Float32 channel = BrightestChannel( rgba );
+        peak = channel > peak ? channel : peak;
+    }
+    return peak * start;
+}
+
 /** Colours brighter than 1 keep their energy in the alpha: the brightest channel becomes 1 and the alpha is multiplied by it
  *  (the same fold as the 'hdr_fold' of the GUCEF colour curve affector) */
 void
@@ -333,6 +354,7 @@ CParticleScriptWriter::CParticleScriptWriter( const ASSETCONVERTER::CAssetScene&
     , m_text()
     , m_subject()
     , m_count( 0 )
+    , m_meshOutput( GUCEF_NULL )
     , m_colourAffector( false )
     , m_colourCurve( false )
 {GUCEF_TRACE;
@@ -485,6 +507,166 @@ CParticleScriptWriter::BuildColourStages( const TSystem& system, UInt32 maxStage
 
 /*-------------------------------------------------------------------------*/
 
+Float32
+CParticleScriptWriter::GetMeshReferenceSize( const ASSETCONVERTER::CAssetScene& scene, const TSystem& system )
+{GUCEF_TRACE;
+
+    const TSystem::SMeshParticles& settings = system.meshParticles;
+    Float32 farthest = 0.0f;
+    for ( size_t e=0; e<settings.meshes.size(); ++e )
+    {
+        const TSystem::SMeshEntry& entry = settings.meshes[ e ];
+        if ( entry.mesh < 0 || (size_t) entry.mesh >= scene.meshes.size() )
+            continue;
+        // the vertices: Qe * ( scale * v ) + pivot
+        const Float32 x = entry.rotation[ 0 ], y = entry.rotation[ 1 ], z = entry.rotation[ 2 ], w = entry.rotation[ 3 ];
+        Float32 length = (Float32) sqrt( x*x + y*y + z*z + w*w );
+        length = length > 0.0f ? length : 1.0f;
+        const Float32 qx = x / length, qy = y / length, qz = z / length, qw = w / length;
+        const ASSETCONVERTER::CAssetMesh& mesh = scene.meshes[ (size_t) entry.mesh ];
+        for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
+        {
+            const ASSETCONVERTER::CAssetSubMesh::TFloatVector& positions = mesh.subMeshes[ s ].positions;
+            for ( size_t p=0; p+2<positions.size(); p+=3 )
+            {
+                const Float32 vx = positions[ p ] * entry.scale[ 0 ], vy = positions[ p+1 ] * entry.scale[ 1 ], vz = positions[ p+2 ] * entry.scale[ 2 ];
+                // v + 2 q.w ( q.xyz x v ) + 2 q.xyz x ( q.xyz x v )
+                const Float32 tx = 2.0f * ( qy * vz - qz * vy );
+                const Float32 ty = 2.0f * ( qz * vx - qx * vz );
+                const Float32 tz = 2.0f * ( qx * vy - qy * vx );
+                const Float32 rx = vx + qw * tx + ( qy * tz - qz * ty ) + entry.pivot[ 0 ];
+                const Float32 ry = vy + qw * ty + ( qz * tx - qx * tz ) + entry.pivot[ 1 ];
+                const Float32 rz = vz + qw * tz + ( qx * ty - qy * tx ) + entry.pivot[ 2 ];
+                const Float32 distance = (Float32) sqrt( rx*rx + ry*ry + rz*rz );
+                farthest = distance > farthest ? distance : farthest;
+            }
+        }
+    }
+    Float32 largestScale = 0.0f;
+    for ( UInt32 a=0; a<3; ++a )
+    {
+        largestScale = (Float32) fabs( settings.scaleMin[ a ] ) > largestScale ? (Float32) fabs( settings.scaleMin[ a ] ) : largestScale;
+        largestScale = (Float32) fabs( settings.scaleMax[ a ] ) > largestScale ? (Float32) fabs( settings.scaleMax[ a ] ) : largestScale;
+    }
+    const Float32 size = 2.0f * farthest * largestScale;
+    return size > 0.0f ? size : 1.0f;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CParticleScriptWriter::WriteMeshRenderer( const TSystem& system, Float32 speed )
+{GUCEF_TRACE;
+
+    const TSystem::SMeshParticles& settings = system.meshParticles;
+    Line( 1, "renderer gucef_mesh" );
+    Line( 1, "reference_size " + FormatNumber( GetMeshReferenceSize( m_scene, system ) ) );
+    for ( size_t e=0; e<settings.meshes.size(); ++e )
+    {
+        const TSystem::SMeshEntry& entry = settings.meshes[ e ];
+        if ( GUCEF_NULL == m_meshOutput || e >= m_meshOutput->size() || (*m_meshOutput)[ e ].file.IsNULLOrEmpty() )
+        {
+            Skipped( "mesh " + CORE::Int32ToString( entry.mesh ) + " of the mesh particles is not cooked: its entry is left out" );
+            continue;
+        }
+        CORE::CString text = "mesh " + (*m_meshOutput)[ e ].file + " " + FormatNumber( entry.weight ) +
+            " scale " + FormatNumber( entry.scale[ 0 ] ) + " " + FormatNumber( entry.scale[ 1 ] ) + " " + FormatNumber( entry.scale[ 2 ] ) +
+            " rotation " + FormatNumber( entry.rotation[ 3 ] ) + " " + FormatNumber( entry.rotation[ 0 ] ) + " " + FormatNumber( entry.rotation[ 1 ] ) + " " + FormatNumber( entry.rotation[ 2 ] ) +
+            " pivot " + FormatNumber( entry.pivot[ 0 ] ) + " " + FormatNumber( entry.pivot[ 1 ] ) + " " + FormatNumber( entry.pivot[ 2 ] );
+        const CORE::CString::StringVector& materials = (*m_meshOutput)[ e ].materials;
+        if ( !materials.empty() )
+        {
+            text += " materials";
+            for ( size_t m=0; m<materials.size(); ++m )
+                text += " " + ( materials[ m ].IsNULLOrEmpty() ? CORE::CString( "-" ) : materials[ m ] );
+        }
+        Line( 1, text );
+    }
+
+    static const char* const facings[] = { "default", "velocity", "camera_position", "camera_plane" };
+    Line( 1, CORE::CString( "facing " ) + facings[ settings.facing < ASSETCONVERTER::PARTICLEMESHFACING_COUNT ? settings.facing : ASSETCONVERTER::PARTICLEMESHFACING_DEFAULT ] );
+    Line( 1, "facing_axis " + FormatNumber( settings.facingAxis[ 0 ] ) + " " + FormatNumber( settings.facingAxis[ 1 ] ) + " " + FormatNumber( settings.facingAxis[ 2 ] ) );
+    Line( 1, "up_axis " + FormatNumber( settings.upAxis[ 0 ] ) + " " + FormatNumber( settings.upAxis[ 1 ] ) + " " + FormatNumber( settings.upAxis[ 2 ] ) );
+    if ( settings.lockedAxisEnabled )
+        Line( 1, "locked_axis " + FormatNumber( settings.lockedAxis[ 0 ] ) + " " + FormatNumber( settings.lockedAxis[ 1 ] ) + " " + FormatNumber( settings.lockedAxis[ 2 ] ) +
+                 ( ASSETCONVERTER::PARTICLESPACE_WORLD == settings.lockedAxisSpace ? " world" : " local" ) );
+    Line( 1, "scale_min " + FormatNumber( settings.scaleMin[ 0 ] ) + " " + FormatNumber( settings.scaleMin[ 1 ] ) + " " + FormatNumber( settings.scaleMin[ 2 ] ) );
+    Line( 1, "scale_max " + FormatNumber( settings.scaleMax[ 0 ] ) + " " + FormatNumber( settings.scaleMax[ 1 ] ) + " " + FormatNumber( settings.scaleMax[ 2 ] ) );
+    Line( 1, CORE::CString( "scale_uniform " ) + ( settings.scaleUniform ? "true" : "false" ) );
+
+    // the rotation about the three axes: a start rotation range and a rotation rate range, in degrees and degrees per second of the play speed
+    // without the 3D flags the single curve turns about Z only
+    const ASSETCONVERTER::CAssetParticleCurve* startCurves[ 3 ] = { &system.startRotationX, &system.startRotationY, &system.startRotation };
+    const ASSETCONVERTER::CAssetParticleCurve* rateCurves[ 3 ] = { &system.angularVelocityX, &system.angularVelocityY, &system.angularVelocity };
+    Float32 startMin[ 3 ] = { 0, 0, 0 }, startMax[ 3 ] = { 0, 0, 0 }, rateMin[ 3 ] = { 0, 0, 0 }, rateMax[ 3 ] = { 0, 0, 0 };
+    for ( UInt32 a=0; a<3; ++a )
+    {
+        if ( a == 2 || system.startRotation3D )
+        {
+            startMin[ a ] = startCurves[ a ]->GetMinimum();
+            startMax[ a ] = startCurves[ a ]->GetMaximum();
+        }
+        if ( a < 2 && !system.angularVelocity3D )
+            continue;
+        if ( rateCurves[ a ]->IsConstantOverTime() )
+        {
+            rateMin[ a ] = rateCurves[ a ]->GetMinimum() * speed;
+            rateMax[ a ] = rateCurves[ a ]->GetMaximum() * speed;
+        }
+        else
+        {
+            rateMin[ a ] = rateMax[ a ] = rateCurves[ a ]->GetAverage() * speed;
+            Approximated( "the rotation rate of the mesh particles varies over the lifetime: the particles turn at its mean" );
+        }
+    }
+    Line( 1, "start_rotation_min " + FormatNumber( startMin[ 0 ] ) + " " + FormatNumber( startMin[ 1 ] ) + " " + FormatNumber( startMin[ 2 ] ) );
+    Line( 1, "start_rotation_max " + FormatNumber( startMax[ 0 ] ) + " " + FormatNumber( startMax[ 1 ] ) + " " + FormatNumber( startMax[ 2 ] ) );
+    Line( 1, "rotation_rate_min " + FormatNumber( rateMin[ 0 ] ) + " " + FormatNumber( rateMin[ 1 ] ) + " " + FormatNumber( rateMin[ 2 ] ) );
+    Line( 1, "rotation_rate_max " + FormatNumber( rateMax[ 0 ] ) + " " + FormatNumber( rateMax[ 1 ] ) + " " + FormatNumber( rateMax[ 2 ] ) );
+    static const char* const orders[] = { "xyz", "xzy", "yxz", "yzx", "zxy", "zyx" };
+    Line( 1, CORE::CString( "rotation_order " ) + orders[ system.rotationOrder < ASSETCONVERTER::PARTICLEEULER_COUNT ? system.rotationOrder : ASSETCONVERTER::PARTICLEEULER_ZXY ] );
+
+    // the sprite sheet of the texture of the meshes; the frames of a sheet without blending come from the texture animator affector
+    const TSystem::STextureSheet& sheet = system.textureSheet;
+    if ( sheet.enabled && sheet.tilesX * sheet.tilesY > 1 )
+    {
+        Line( 1, "sub_uv " + CORE::UInt32ToString( sheet.tilesX ) + " " + CORE::UInt32ToString( sheet.tilesY ) + ( settings.subUvBlend ? " blend" : "" ) );
+        if ( settings.subUvBlend )
+        {
+            const UInt32 frames = sheet.singleRow ? sheet.tilesX : sheet.tilesX * sheet.tilesY;
+            const UInt32 first = sheet.singleRow && sheet.rowIndex >= 0 ? (UInt32) sheet.rowIndex * sheet.tilesX : 0;
+            const Float32 life = system.startLifetime.GetAverage();
+            Float32 perLife = (Float32) frames * sheet.cycles;
+            if ( sheet.fps > 0.0f )
+                perLife = sheet.fps * life;
+            if ( !system.startLifetime.IsConstant() )
+                Approximated( "the lifetime of the mesh particles varies: the blended sprite sheet frames run over the mean lifetime" );
+            Line( 1, "sub_uv_frames_per_life " + FormatNumber( perLife ) );
+            Line( 1, "sub_uv_start " + CORE::UInt32ToString( first ) );
+            Line( 1, "sub_uv_frame_count " + CORE::UInt32ToString( frames ) );
+        }
+    }
+    else
+    if ( settings.subUvBlend )
+        Approximated( "the mesh particles blend sprite sheet frames but the texture has no sheet: nothing to blend" );
+
+    switch ( system.renderer.sortMode )
+    {
+        case ASSETCONVERTER::PARTICLESORT_DISTANCE: Line( 1, "sort view_depth" ); break;
+        case ASSETCONVERTER::PARTICLESORT_OLDESTFIRST: Line( 1, "sort age_descending" ); break;
+        case ASSETCONVERTER::PARTICLESORT_YOUNGESTFIRST: Line( 1, "sort age_ascending" ); break;
+        default: break;
+    }
+    if ( settings.maxCameraDistance > 0.0f )
+        Line( 1, "max_camera_distance " + FormatNumber( settings.maxCameraDistance ) );
+    if ( settings.minCameraDistance > 0.0f )
+        Line( 1, "min_camera_distance " + FormatNumber( settings.minCameraDistance ) );
+    if ( settings.lodLevel > 0 )
+        Line( 1, "lod_level " + CORE::UInt32ToString( settings.lodLevel ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CParticleScriptWriter::WriteRenderer( const TSystem& system, Float32 speed, Float32& width, Float32& height )
 {GUCEF_TRACE;
@@ -524,29 +706,9 @@ CParticleScriptWriter::WriteRenderer( const TSystem& system, Float32 speed, Floa
         case ASSETCONVERTER::PARTICLERENDER_ALIGNED: type = "perpendicular_common"; break;
         case ASSETCONVERTER::PARTICLERENDER_MESH:
         {
-            Approximated( "mesh particles are drawn as billboards (ParticleFX renders billboards only)" );
-            if ( renderer.mesh >= 0 && (size_t) renderer.mesh < m_scene.meshes.size() )
-            {
-                // the size of the mesh
-                Float32 low[ 3 ] = { 0.0f, 0.0f, 0.0f }, high[ 3 ] = { 0.0f, 0.0f, 0.0f };
-                bool any = false;
-                const ASSETCONVERTER::CAssetMesh& mesh = m_scene.meshes[ renderer.mesh ];
-                for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
-                    for ( size_t p=0; p+2<mesh.subMeshes[ s ].positions.size(); p+=3 )
-                        for ( UInt32 i=0; i<3; ++i )
-                        {
-                            const Float32 v = mesh.subMeshes[ s ].positions[ p+i ];
-                            low[ i ] = any && low[ i ] < v ? low[ i ] : v;
-                            high[ i ] = any && high[ i ] > v ? high[ i ] : v;
-                            any = any || 2 == i;
-                        }
-                if ( any )
-                {
-                    const Float32 x = high[ 0 ] - low[ 0 ], y = high[ 1 ] - low[ 1 ];
-                    width = meanSize * factor * ( x > 0.0f ? x : 1.0f );
-                    height = meanSize * factor * ( y > 0.0f ? y : 1.0f );
-                }
-            }
+            // the size of the particle in the renderer: the reference size of the meshes times the mean size and the size factor
+            width = height = GetMeshReferenceSize( m_scene, system ) * meanSize * factor;
+            rotation = false;
             break;
         }
         default:
@@ -593,6 +755,11 @@ CParticleScriptWriter::WriteRenderer( const TSystem& system, Float32 speed, Floa
             Approximated( "the sprite sheet of a ribbon is drawn whole along the ribbon" );
         if ( rotation )
             Approximated( "the rotation of the particles does not turn a ribbon" );
+        return;
+    }
+    if ( ASSETCONVERTER::PARTICLERENDER_MESH == renderer.mode )
+    {
+        WriteMeshRenderer( system, speed );
         return;
     }
     Line( 1, "renderer billboard" );
@@ -995,8 +1162,9 @@ CParticleScriptWriter::WriteAffectors( const TSystem& system, Float32 speed, Flo
         Line( 2, "keys " + keys );
         Line( 2, "random_min " + FormatNumber( low[ 0 ] ) + " " + FormatNumber( low[ 1 ] ) + " " + FormatNumber( low[ 2 ] ) + " " + FormatNumber( low[ 3 ] ) );
         Line( 2, "random_max " + FormatNumber( high[ 0 ] ) + " " + FormatNumber( high[ 1 ] ) + " " + FormatNumber( high[ 2 ] ) + " " + FormatNumber( high[ 3 ] ) );
-        if ( HasHdrColour( system ) )
-            Line( 2, "hdr_fold true" );
+        const Float32 hdrScale = GetHdrScale( system );
+        if ( hdrScale > 0.0f )
+            Line( 2, "hdr_scale " + FormatNumber( hdrScale ) );
         Line( 1, "}" );
     }
     else
@@ -1074,7 +1242,7 @@ CParticleScriptWriter::WriteAffectors( const TSystem& system, Float32 speed, Flo
     (void) width;
 
     // the rotation
-    if ( !system.startRotation.IsZero() || !system.angularVelocity.IsZero() )
+    if ( ASSETCONVERTER::PARTICLERENDER_MESH != system.renderer.mode && ( !system.startRotation.IsZero() || !system.angularVelocity.IsZero() ) )
     {
         if ( !system.angularVelocity.IsConstantOverTime() )
             Approximated( "the angular velocity over the lifetime is its mean" );
@@ -1331,11 +1499,46 @@ CParticleScriptWriter::ReportUnsupported( const TSystem& system )
 
 /*-------------------------------------------------------------------------*/
 
+Float32
+CParticleScriptWriter::GetHdrScale( const TSystem& system )
+{GUCEF_TRACE;
+
+    if ( !system.renderer.useParticleColour || !HasHdrColour( system ) )
+        return 0.0f;
+    TColourStageVector stages;
+    Float32 error = 0.0f;
+    if ( !BuildColourStages( system, 6, stages, error ) )
+        return 0.0f;
+    const Float32 peak = HdrPeak( system );
+    if ( !( peak > 1.0f ) )
+        return 0.0f;
+    // rounded up to 3 significant digits: every sampled channel stays within the scale
+    const Float32 magnitude = (Float32) pow( 10.0, floor( log10( (double) peak ) ) - 2.0 );
+    return (Float32) ceil( (double) ( peak / magnitude ) ) * magnitude;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
-CParticleScriptWriter::AddSystem( const CORE::CString& templateName, const CORE::CString& materialName, const TSystem& system )
+CParticleScriptWriter::AddSystem( const CORE::CString& templateName, const CORE::CString& materialName, const TSystem& system, const TMeshOutputVector* meshOutput )
 {GUCEF_TRACE;
 
     m_subject = system.name.IsNULLOrEmpty() ? templateName : system.name;
+    m_meshOutput = GUCEF_NULL;
+    if ( ASSETCONVERTER::PARTICLERENDER_MESH == system.renderer.mode )
+    {
+        // the meshes of the entries are cooked by the caller; a system whose meshes are all missing draws nothing
+        bool any = false;
+        if ( GUCEF_NULL != meshOutput )
+            for ( size_t e=0; e<meshOutput->size(); ++e )
+                any = any || !(*meshOutput)[ e ].file.IsNULLOrEmpty();
+        if ( !any )
+        {
+            Skipped( "the mesh particles have no mesh that could be cooked for them (see the lines of the meshes): the system draws nothing and no template is written" );
+            return false;
+        }
+        m_meshOutput = meshOutput;
+    }
     if ( ASSETCONVERTER::PARTICLERENDER_NONE == system.renderer.mode && !system.trails.enabled )
     {
         Skipped( "the particle system draws nothing: no template is written" );

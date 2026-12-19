@@ -82,10 +82,25 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CParticleScriptWriter
     };
     typedef GUCEF::vector< SColourStage > TColourStageVector;
 
+    /** What the cook made for one mesh entry of a mesh particle system: the cooked mesh and the material of every submesh of it */
+    struct SMeshEntryOutput
+    {
+        CORE::CString file;                         /**< the resource name of the .mesh; empty: the entry is not written */
+        CORE::CString::StringVector materials;      /**< per submesh of the file, the material that draws it per particle */
+    };
+    typedef GUCEF::vector< SMeshEntryOutput > TMeshOutputVector;
+
     CParticleScriptWriter( const ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report );
 
     /** Adds the template of a system with the material it draws with; false when the system draws nothing */
-    bool AddSystem( const CORE::CString& templateName, const CORE::CString& materialName, const ASSETCONVERTER::CAssetParticleSystem& system );
+    bool AddSystem( const CORE::CString& templateName, const CORE::CString& materialName, const ASSETCONVERTER::CAssetParticleSystem& system, const TMeshOutputVector* meshOutput = GUCEF_NULL );
+
+    /**
+     *  The reference size D of the renderer gucef_mesh: twice the largest distance from the origin of any vertex of the meshes
+     *  of the entries after the scale, rotation and pivot of the entry, times the largest random scale of an axis. The particle width of
+     *  the system is D times its size factor. 1 for a system without vertices.
+     */
+    static Float32 GetMeshReferenceSize( const ASSETCONVERTER::CAssetScene& scene, const ASSETCONVERTER::CAssetParticleSystem& system );
 
     UInt32 GetSystemCount( void ) const;
 
@@ -102,6 +117,13 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CParticleScriptWriter
     /** The colour of the particles at the normalised age, before clamping: the product of the colour terms */
     static void SampleColour( const ASSETCONVERTER::CAssetParticleSystem& system, Float32 time, Float32 rgba[ 4 ] );
 
+    /**
+     *  The scale K of the HDR colour of a system: 0 when no colour of the particles has a channel above 1 or the particles do not use
+     *  their colour; otherwise the brightest channel of the colour over the lifetime times the brightest start colour, rounded up to 3
+     *  significant digits. The script has 'hdr_scale K' on the colour curve and the material has 'gucef_hdr_colour K' then.
+     */
+    static Float32 GetHdrScale( const ASSETCONVERTER::CAssetParticleSystem& system );
+
     static CORE::CString FormatNumber( Float32 value );
 
     private:
@@ -111,6 +133,7 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CParticleScriptWriter
     void Skipped( const CORE::CString& message );
 
     void WriteRenderer( const ASSETCONVERTER::CAssetParticleSystem& system, Float32 speed, Float32& width, Float32& height );
+    void WriteMeshRenderer( const ASSETCONVERTER::CAssetParticleSystem& system, Float32 speed );
     void WriteEmitters( const ASSETCONVERTER::CAssetParticleSystem& system, Float32 speed );
     void WriteEmitterBody( const ASSETCONVERTER::CAssetParticleSystem& system, Float32 speed, bool withColour );
     void WriteAffectors( const ASSETCONVERTER::CAssetParticleSystem& system, Float32 speed, Float32 width );
@@ -123,6 +146,7 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CParticleScriptWriter
     CORE::CString m_text;
     CORE::CString m_subject;
     UInt32 m_count;
+    const TMeshOutputVector* m_meshOutput;
     bool m_colourAffector;
     bool m_colourCurve;
 };

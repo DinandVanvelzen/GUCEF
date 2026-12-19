@@ -55,6 +55,11 @@
 #define GUCEF_ASSETCOOKER_OGRE_CTEXTURECOOKER_H
 #endif /* GUCEF_ASSETCOOKER_OGRE_CTEXTURECOOKER_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_CTERRAINDEFINITION_H
+#include "pluginglueOGRE_CTerrainDefinition.h"
+#define GUCEF_PLUGINGLUE_OGRE_CTERRAINDEFINITION_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CTERRAINDEFINITION_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -110,8 +115,7 @@ namespace OGRE {
  *  The grass types of a layer (extras "grassTypes") that name a grass type of the foliage definition are linked by that
  *  name.
  *
- *  The grass maps of the terrain (CAssetTerrain::grassMaps) are written as the "grassMaps" array of the definition, after the
- *  keys that CTerrainDefinition writes: per map { "foliage", "grassType", "mode": "weight", "pages" }. 'foliage' is the foliage
+ *  The grass maps of the terrain (CAssetTerrain::grassMaps) are written as the "grassMaps" array of the definition: per map { "foliage", "grassType", "mode": "weight", "pages" }. 'foliage' is the foliage
  *  definition of the grass type asset (CCookedAssetNames::FoliageOf() of the VFS path the map carries; a map without one links
  *  to the grass types of the foliage definition of this asset by name, else it is reported and left out) and 'grassType' the
  *  name of the grass type in it (the last part of the object path). 'pages' has one entry per page in the order of the pages
@@ -125,6 +129,17 @@ namespace OGRE {
  *  its surface from it where the terrain layer stage of the runtime accepts the graph (CMaterialGraphCook::CookTerrainLayer()): the graph
  *  file is the "materialGraph" of the layer, its textures and collection files are referenced by the definition, and the pictures of the
  *  layer stay (the composite map and the refusal use them). What the stage refuses is reported with the reason.
+ *
+ *  The grass links of the layers and the grass maps are members of the definition (SLayer::grass, grassMaps), written with it.
+ *
+ *  Per page a composite picture (RGBA, compositeTexelsPerQuad texels per quad, the cook setting terrainCompositeTexelsPerQuad, 2 by
+ *  default, 0 for none) is blended from the cooked layer pictures and blend images with CTerrainMeshBuilder::ComposePage(), the rules
+ *  the mesh terrain applies at run time; a page whose pictures cannot be read has none and the runtime blends it. The level of
+ *  detail values of the terrain (CAssetTerrain::lod0ScreenSize, lod0Distribution, lodDistribution) are written as "lod".
+ *
+ *  The cook setting terrainFormatVersion 1 writes a version 1 document (PLUGINGLUE::OGRE::CTerrainDefinition): the heights, the layers
+ *  with their textures and repeat length and the pages with their blend images. Everything else the terrain has is left out and
+ *  reported by name as an approximation (CTerrainDefinition::GetVersion2Features()); no composite pictures are written then.
  *
  *  The height of a layer comes from CAssetTerrainLayer::height, else from the extension "GUCEF_terrain_layer" of its material
  *  { heightTexture (index into the textures of the scene), heightChannel (0..3, default 0), heightConstant (0..1) }: the texture
@@ -153,6 +168,12 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CTerrainCooker
 
     /** The texels along both sides of a slice of the layer texture arrays of the runtime (the cook setting terrainTextureArraySize), written as textureArraySize; 0 lets the runtime choose */
     void SetTextureArraySize( UInt32 texels );
+
+    /** The texels per quad of the composite pictures of the pages (the cook setting terrainCompositeTexelsPerQuad); 2 by default, 0 writes none */
+    void SetCompositeTexelsPerQuad( UInt32 texelsPerQuad );
+
+    /** The version of the definition document (the cook setting terrainFormatVersion): 2 by default, 1 for the version 1 layout; other values are taken as 2 */
+    void SetFormatVersion( UInt32 version );
 
     /** The codec of the material graph files of the layers (the data codec of the cook, "json" by default) */
     void SetGraphCodec( const CORE::CString& codec );
@@ -253,8 +274,30 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CTerrainCooker
     /** Adds 'link' to 'links' unless it is there; whether it was added */
     static bool AddUniqueLink( GUCEF::vector< SGrassLink >& links, const SGrassLink& link );
 
-    /** Adds the "grass" arrays of the layers and the "grassMaps" array to the serialized definition */
-    static bool AppendGrassNodes( CORE::CDataNode& document, const GUCEF::vector< GUCEF::vector< SGrassLink > >& layerLinks, const GUCEF::vector< SGrassMapEntry >& entries );
+    /** A picture of the cooked textures as the composite blend reads it, kept after the first read */
+    struct SCachedPicture
+    {
+        bool ok;
+        UInt32 width;
+        UInt32 height;
+        GUCEF::vector< UInt8 > bytes;       /**< RGBA for a colour read, one channel for a grey read */
+        CORE::CString problem;
+        SCachedPicture( void ) : ok( false ), width( 0 ), height( 0 ), bytes(), problem() {}
+    };
+    typedef GUCEF::map< CORE::CString, SCachedPicture > TPictureMap;
+
+    /** CTerrainMeshBuilder readers of the cooked pictures (resource names of the cooked files) */
+    static bool ReadCookedColour( void* user, const CORE::CString& resourceName, const CORE::CString& resourceGroup,
+                                  GUCEF::vector< UInt8 >& rgba, UInt32& width, UInt32& height, CORE::CString& problem );
+    static bool ReadCookedGrey( void* user, const CORE::CString& resourceName, const CORE::CString& resourceGroup,
+                                GUCEF::vector< UInt8 >& bytes, UInt32& size, CORE::CString& problem );
+
+    /** Reads a cooked picture through the cache: 'colour' keeps RGBA, else the first channel */
+    const SCachedPicture& GetCookedPicture( const CORE::CString& resourceName, bool colour );
+
+    /** Writes the composite picture of every page and names it in the page; pages whose pictures cannot be read are reported and keep none */
+    bool CookComposites( PLUGINGLUE::OGRE::CTerrainDefinition& definition, const CORE::CString& subject, TReferenceCallback addReference, void* context,
+                         CORE::CString::StringVector& references, CORE::CString::StringVector& files );
 
     bool MakeFlatTextures( const ASSETCONVERTER::CAssetMaterial* material, SLayerTextures& textures );
 
@@ -287,6 +330,9 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CTerrainCooker
     ASSETCONVERTER::CConversionReport& m_report;
     UInt32 m_maxLayers;
     UInt32 m_textureArraySize;
+    UInt32 m_compositeTexelsPerQuad;
+    UInt32 m_formatVersion;
+    TPictureMap m_pictures;
     CORE::CString m_graphCodec;
     GUCEF::vector< ASSETCONVERTER::CAssetParameterCollection > m_collections;
     bool m_hasCollections;

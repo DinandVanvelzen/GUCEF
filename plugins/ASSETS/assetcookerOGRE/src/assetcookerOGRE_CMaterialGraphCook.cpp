@@ -32,6 +32,16 @@
 #define ASSETCONVERTERLIB_CDATAFILECODEC_H
 #endif /* ASSETCONVERTERLIB_CDATAFILECODEC_H ? */
 
+#ifndef ASSETCONVERTERLIB_CVFSPATHS_H
+#include "AssetConverterLib_CVfsPaths.h"
+#define ASSETCONVERTERLIB_CVFSPATHS_H
+#endif /* ASSETCONVERTERLIB_CVFSPATHS_H ? */
+
+#ifndef GUCEF_MATERIAL_CSUBSURFACEPROFILE_H
+#include "gucefMATERIAL_CSubsurfaceProfile.h"
+#define GUCEF_MATERIAL_CSUBSURFACEPROFILE_H
+#endif /* GUCEF_MATERIAL_CSUBSURFACEPROFILE_H ? */
+
 #ifndef GUCEF_ASSETCOOKER_OGRE_CDATAOBJECTCOOK_H
 #include "assetcookerOGRE_CDataObjectCook.h"
 #define GUCEF_ASSETCOOKER_OGRE_CDATAOBJECTCOOK_H
@@ -88,6 +98,8 @@ CMaterialGraphCook::STexture::STexture( void )
     , isCube( false )
     , wrapS( IMAGE::WRAPMODE_REPEAT )
     , wrapT( IMAGE::WRAPMODE_REPEAT )
+    , filter()
+    , anisotropy( 0 )
     , files()
 {GUCEF_TRACE;
 
@@ -100,6 +112,7 @@ CMaterialGraphCook::SCookedGraph::SCookedGraph( void )
     , hasVertexStage( false )
     , hasPixelStage( false )
     , shadingModel( "defaultLit" )
+    , subsurfaceProfile()
     , blend( "opaque" )
     , isTwoSided( false )
     , opacityMaskClip( 0.5f )
@@ -127,6 +140,7 @@ CMaterialGraphCook::CMaterialGraphCook( const ASSETCONVERTER::CAssetScene& scene
     , m_addFile( GUCEF_NULL )
     , m_context( GUCEF_NULL )
     , m_collections( scene.parameterCollections )
+    , m_profiles( scene.subsurfaceProfiles )
     , m_written()
 {GUCEF_TRACE;
 
@@ -148,6 +162,15 @@ CMaterialGraphCook::SetParameterCollections( const GUCEF::vector< ASSETCONVERTER
 {GUCEF_TRACE;
 
     m_collections = collections;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMaterialGraphCook::SetSubsurfaceProfiles( const GUCEF::vector< ASSETCONVERTER::CAssetSubsurfaceProfile >& profiles )
+{GUCEF_TRACE;
+
+    m_profiles = profiles;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -202,6 +225,44 @@ CMaterialGraphCook::LoadGraph( const CORE::CDataNode& extension, ASSETCONVERTER:
         return false;
     }
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMaterialGraphCook::ReadFilter( const CORE::CString& materialName, const CORE::CDataNode& texture, STexture& entry )
+{GUCEF_TRACE;
+
+    const CORE::CString name = entry.unitName;
+    CORE::CString filter = texture.GetAttributeValueOrChildValueByName( "filter" ).AsString();
+    filter = filter.Lowercase();
+    const Int32 anisotropy = texture.GetAttributeValueOrChildValueByName( "anisotropy" ).AsInt32( 0 );
+    if ( "bilinear" == filter )
+        filter = "linear";
+    if ( !filter.IsNULLOrEmpty() && "point" != filter && "linear" != filter && "trilinear" != filter )
+    {
+        m_report.AddWarning( SourceName, materialName, "the filter " + filter + " of the texture " + name + " of the material graph is not point, linear, bilinear or trilinear: the filter of the unit is not set" );
+        return;
+    }
+    if ( 0 != anisotropy )
+    {
+        if ( 2 != anisotropy && 4 != anisotropy && 8 != anisotropy && 16 != anisotropy )
+        {
+            m_report.AddWarning( SourceName, materialName, "the anisotropy " + CORE::Int32ToString( anisotropy ) + " of the texture " + name + " of the material graph is not 2, 4, 8 or 16: the anisotropy is left out" );
+        }
+        else
+        if ( "point" == filter )
+        {
+            m_report.AddWarning( SourceName, materialName, "the texture " + name + " of the material graph has an anisotropy and a point filter: the anisotropy is left out" );
+        }
+        else
+        {
+            entry.filter = "anisotropic";
+            entry.anisotropy = (UInt32) anisotropy;
+            return;
+        }
+    }
+    entry.filter = filter;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -269,6 +330,7 @@ CMaterialGraphCook::CookTextures( const CORE::CString& materialName, const CORE:
         else
         if ( !address.empty() )
             m_report.AddWarning( SourceName, materialName, "the address of the texture " + name + " of the material graph does not have two modes: the address of the texture is used" );
+        ReadFilter( materialName, *texture, entry );
         if ( entry.isCube )
             CTextureCooker::GetCubeFaceNames( entry.cookedName, entry.files );
         else
@@ -341,6 +403,109 @@ CMaterialGraphCook::CookCollections( const CORE::CString& materialName, ASSETCON
         if ( !known )
             cooked.files.push_back( resource );
     }
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The name of a subsurface profile resource without folder and without ".gupsss.<codec>" */
+static CORE::CString
+GetProfileStem( const CORE::CString& reference )
+{GUCEF_TRACE;
+
+    const CORE::CString name = ASSETCONVERTER::CVfsPaths::NameOf( reference );
+    const Int32 codecDot = name.HasChar( '.', false );
+    if ( codecDot <= 0 )
+        return name;
+    const CORE::CString withoutCodec = name.SubstrFromRange( 0, (UInt32) codecDot );
+    static const CORE::CString kind = ".gupsss";
+    if ( withoutCodec.Length() > kind.Length() && withoutCodec.SubstrFromRange( withoutCodec.Length() - kind.Length(), withoutCodec.Length() ) == kind )
+        return withoutCodec.SubstrFromRange( 0, withoutCodec.Length() - kind.Length() );
+    return withoutCodec;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMaterialGraphCook::CookSubsurfaceProfile( const CORE::CString& materialName, const CORE::CDataNode& extension, ASSETCONVERTER::CAssetMaterialGraph& graph, SCookedGraph& cooked )
+{GUCEF_TRACE;
+
+    if ( "subsurfaceProfile" != graph.shadingModel )
+        return true;
+
+    const CORE::CString reference = graph.subsurfaceProfile;
+    const CORE::CString stem = GetProfileStem( reference );
+    MATERIAL::CSubsurfaceProfile profile;
+    bool isFound = false;
+    CORE::CString problem;
+
+    // a profile of the scene, by its name or by the name of its resource
+    for ( size_t p=0; p<m_profiles.size() && !isFound; ++p )
+    {
+        const CORE::CString& name = m_profiles[ p ].name;
+        if ( !name.IsNULLOrEmpty() && ( name == reference || name == stem ) )
+        {
+            profile = m_profiles[ p ];
+            isFound = true;
+        }
+    }
+
+    // a file of the intermediate: the name as it stands, or next to the file of the graph
+    if ( !isFound )
+    {
+        CORE::CString::StringVector candidates;
+        candidates.push_back( reference );
+        const CORE::CString graphPath = extension.GetAttributeValueOrChildValueByName( "graph" ).AsString();
+        if ( !graphPath.IsNULLOrEmpty() && !ASSETCONVERTER::CVfsPaths::FolderOf( graphPath ).IsNULLOrEmpty() )
+            candidates.push_back( ASSETCONVERTER::CVfsPaths::Join( ASSETCONVERTER::CVfsPaths::FolderOf( graphPath ), reference ) );
+        for ( size_t c=0; c<candidates.size() && !isFound; ++c )
+        {
+            CORE::CDataNode document;
+            if ( !ASSETCONVERTER::CDataFileCodec::Load( candidates[ c ], document ) )
+                continue;
+            // the codec gives the document as the root, or the root as the only child of an unnamed node
+            const CORE::CDataNode* root = &document;
+            if ( root->GetName().IsNULLOrEmpty() && 1 == root->GetNrOfChildNodes() && root->GetFirstChild()->HasChildren() )
+                root = root->GetFirstChild();
+            if ( "gupsss" == root->GetAttributeValueOrChildValueByName( "format" ).AsString() && profile.Deserialize( *root ) )
+                isFound = true;
+            else
+                problem = "the file " + candidates[ c ] + " is no subsurface profile (format gupsss)";
+        }
+    }
+    if ( !isFound )
+    {
+        if ( problem.IsNULLOrEmpty() )
+            problem = "it is not a profile of the asset and there is no file of that name in the intermediate";
+        m_report.AddApproximation( SourceName, materialName, "the material graph is not applied: the subsurface profile " + reference + " of the shading model subsurfaceProfile cannot be used: " + problem );
+        return false;
+    }
+    if ( !profile.IsValid( problem ) )
+    {
+        m_report.AddApproximation( SourceName, materialName, "the material graph is not applied: the subsurface profile " + reference + " is not valid: " + problem );
+        return false;
+    }
+    const CORE::CString unsupported = profile.GetUnsupportedControls();
+    if ( !unsupported.IsNULLOrEmpty() )
+    {
+        m_report.AddApproximation( SourceName, materialName, "the material graph is not applied: the subsurface profile " + reference + " has the control " + unsupported +
+                                   " that the runtime does not have (the runtime refuses such a profile): " + profile.GetUnsupportedControlReasons() );
+        return false;
+    }
+    if ( "thin" != profile.transmissionMode && graph.outputs.end() == graph.outputs.find( "thickness" ) )
+        m_report.AddInfo( SourceName, materialName, "the subsurface profile " + reference + " has the transmission mode regular and the graph has no output thickness: the surface has no transmission" );
+
+    CORE::CDataNode document;
+    CORE::CString resource;
+    if ( !profile.Serialize( document ) || !WriteDocument( stem, "gupsss", document, CORE::CString::StringVector(), resource ) )
+        return false;
+    graph.subsurfaceProfile = resource;
+    cooked.subsurfaceProfile = resource;
+    bool known = false;
+    for ( size_t f=0; f<cooked.files.size() && !known; ++f )
+        known = cooked.files[ f ] == resource;
+    if ( !known )
+        cooked.files.push_back( resource );
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -519,6 +684,12 @@ CMaterialGraphCook::CookGraph( const CORE::CString& materialName, const ASSETCON
     {
         cooked.windDisableDistance = GetWindDisableDistance( material, *extension );
         cooked.isLodDithered = extension->GetAttributeValueOrChildValueByName( "ditheredLodTransition" ).AsBool( false );
+    }
+
+    if ( cooked.hasPixelStage && !isTerrainLayer && !CookSubsurfaceProfile( materialName, *extension, graph, cooked ) )
+    {
+        cooked = SCookedGraph();
+        return false;
     }
 
     CookTextures( materialName, *extension, graph, cooked );

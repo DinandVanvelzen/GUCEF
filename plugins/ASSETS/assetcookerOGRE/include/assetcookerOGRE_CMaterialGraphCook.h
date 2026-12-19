@@ -83,7 +83,12 @@ namespace OGRE {
  *  texture of the graph is bound through the "textureBindings" of the extension (name -> index of the texture of the scene),
  *  cooked with the texture cooker and named by its resource name in the "default" of the texture of the written graph; the
  *  texture unit of the pass that holds it is named after the graph texture; its address mode is the "address" of the graph
- *  texture (two of wrap, clamp, mirror: the sampler the material fixes) else the wrap modes of the texture of the scene. The parameters of the instance
+ *  texture (two of wrap, clamp, mirror: the sampler the material fixes) else the wrap modes of the texture of the scene. Its filter is the
+ *  "filter" of the graph texture: "point" (nearest texel, nearest mip level), "linear" or "bilinear" (linear texels, nearest mip level),
+ *  "trilinear" (linear texels and mip levels) written as the 'filtering' of the texture unit; the "anisotropy" (2, 4, 8 or 16) of a filter other than point
+ *  makes the unit 'filtering anisotropic' with that 'max_anisotropy'. A graph texture without a "filter" keeps the filter of the
+ *  unit as the runtime sets it; a filter that is none of these, or an anisotropy that is not 2, 4, 8 or 16 or that goes with a point filter,
+ *  is a warning and the unit keeps its filter. The parameters of the instance
  *  ("parameters" of the extension: name -> 1 to 4 floats) become script values. The entries of "collections" whose collection is
  *  a parameter collection of the scene are written as "<collection>.gupmpc.<codec>" (CMaterialParameterCollection) and renamed
  *  to that resource; the reserved collection "gucef:wind" (CWindSettings) and collections that the scene does not have keep their
@@ -96,6 +101,15 @@ namespace OGRE {
  *  stages use the same resource. The wind disable distance (metres) is the largest of the instance batches of the scene
  *  whose mesh uses the material, or the attribute "windDisableDistance" of the extension; the attribute "ditheredLodTransition" of
  *  the extension (bool) turns the dither of the level of detail transition on.
+ *
+ *  The shading models clearCoat (pixel outputs clearCoat and clearCoatRoughness) and subsurfaceProfile (pixel output thickness)
+ *  are the models of CPbrLightingSubRenderState; their outputs are part of the graph and the script line is 'gucef_lighting
+ *  clearCoat' and 'gucef_lighting subsurfaceProfile profile "<name>.gupsss.<codec>"'. The profile named by the "subsurfaceProfile" of
+ *  the graph is a profile of the scene (by name) or a file of the intermediate (".gupsss" in any codec, the name as a path or
+ *  next to the file of the graph); it is checked with CSubsurfaceProfile::IsValid() and GetUnsupportedControls(), written as
+ *  "<name>.gupsss.<codec>" with the codec of the cook, named by that resource in the "subsurfaceProfile" of the cooked graph and
+ *  listed in SCookedGraph::files. A profile that is missing, is no profile, is not valid or has a control that the runtime does
+ *  not have is reported as an approximation naming the profile and the control, and the graph is not applied.
  */
 class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMaterialGraphCook
 {
@@ -113,6 +127,8 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMaterialGraphCook
         bool isCube;
         IMAGE::TWrapMode wrapS;
         IMAGE::TWrapMode wrapT;
+        CORE::CString filter;                           /**< "point", "linear", "trilinear" or "anisotropic" (the texture filter of the graph texture); empty: the filter of the unit is not set */
+        UInt32 anisotropy;                              /**< the highest anisotropy level (2 to 16) of the filter "anisotropic"; 0 for the other filters */
         CORE::CString::StringVector files;              /**< the resource names of the files of the texture */
 
         STexture( void );
@@ -129,6 +145,7 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMaterialGraphCook
         bool hasVertexStage;                            /**< the graph has a vertex output that the transform state compiles */
         bool hasPixelStage;                             /**< the graph has surface outputs that the material graph state compiles */
         CORE::CString shadingModel;                     /**< the value of gucef_lighting */
+        CORE::CString subsurfaceProfile;                /**< the resource name of the cooked "<name>.gupsss.<codec>" of the shading model subsurfaceProfile (the option profile of gucef_lighting); empty for the other models */
         CORE::CString blend;                            /**< opaque, masked, translucent, additive, modulate, alphaComposite or alphaHoldout */
         bool isTwoSided;
         Float32 opacityMaskClip;
@@ -152,6 +169,9 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMaterialGraphCook
 
     /** The parameter collections of the asset when the scene has none (those of the sidecar) */
     void SetParameterCollections( const GUCEF::vector< ASSETCONVERTER::CAssetParameterCollection >& collections );
+
+    /** The subsurface profiles of the asset when the scene has none (those of the sidecar) */
+    void SetSubsurfaceProfiles( const GUCEF::vector< ASSETCONVERTER::CAssetSubsurfaceProfile >& profiles );
 
     /** Where the files go: the callback is called with the resource name, the bytes and the resource names the file refers to */
     void SetFileSink( TFileCallback addFile, void* context );
@@ -187,11 +207,15 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMaterialGraphCook
 
     bool LoadGraph( const CORE::CDataNode& extension, ASSETCONVERTER::CAssetMaterialGraph& graph, CORE::CString& problem ) const;
 
+    void ReadFilter( const CORE::CString& materialName, const CORE::CDataNode& texture, STexture& entry );
     void CookTextures( const CORE::CString& materialName, const CORE::CDataNode& extension, ASSETCONVERTER::CAssetMaterialGraph& graph, SCookedGraph& cooked );
 
     void ReadParameters( const CORE::CString& materialName, const CORE::CDataNode& extension, const ASSETCONVERTER::CAssetMaterialGraph& graph, SCookedGraph& cooked );
 
     void CookCollections( const CORE::CString& materialName, ASSETCONVERTER::CAssetMaterialGraph& graph, SCookedGraph& cooked );
+
+    /** Finds, checks and writes the subsurface profile of the shading model subsurfaceProfile; false (reported) when the graph is not applied */
+    bool CookSubsurfaceProfile( const CORE::CString& materialName, const CORE::CDataNode& extension, ASSETCONVERTER::CAssetMaterialGraph& graph, SCookedGraph& cooked );
 
     Float32 GetWindDisableDistance( const ASSETCONVERTER::CAssetMaterial& material, const CORE::CDataNode& extension ) const;
 
@@ -211,6 +235,7 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMaterialGraphCook
     TFileCallback m_addFile;
     void* m_context;
     GUCEF::vector< ASSETCONVERTER::CAssetParameterCollection > m_collections;
+    GUCEF::vector< ASSETCONVERTER::CAssetSubsurfaceProfile > m_profiles;
     GUCEF::map< CORE::CString, CORE::CString > m_written;     /**< by the extension and the hash of the content: the resource written for it */
 };
 

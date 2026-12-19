@@ -39,6 +39,11 @@
 #define GUCEF_ASSETCOOKER_OGRE_COUTPUTNAMES_H
 #endif /* GUCEF_ASSETCOOKER_OGRE_COUTPUTNAMES_H ? */
 
+#ifndef GUCEF_ASSETCOOKER_OGRE_CDOTSCENEWRITER_H
+#include "assetcookerOGRE_CDotSceneWriter.h"
+#define GUCEF_ASSETCOOKER_OGRE_CDOTSCENEWRITER_H
+#endif /* GUCEF_ASSETCOOKER_OGRE_CDOTSCENEWRITER_H ? */
+
 #ifndef GUCEF_ASSETCOOKER_OGRE_CFOLIAGECOOK_H
 #include "assetcookerOGRE_CFoliageCook.h"
 #define GUCEF_ASSETCOOKER_OGRE_CFOLIAGECOOK_H
@@ -60,6 +65,11 @@ namespace OGRE {
  *  CDataObjectCook::CodecSetting (set with SetCodec()), which ANIMATION::CRigLogicDefinition::Deserialize() reads and animpluginOGRE's
  *  CRigLogicFile loads by the last extension of the file.
  *
+ *  The DotScene node property "gucefRigLogic" (type "str") names the file: its value is the resource name of the file, as the cook
+ *  wrote it, and it sits on the first node of the scene that shows a mesh with the skin of the rig (the character whose joints the rig
+ *  drives), else on the first node that has the skin. More than one rig on the node gives "gucefRigLogic_2", "gucefRigLogic_3", ... .
+ *  A rig for which no node has its skin is still written and the report names it with a warning: no property is set.
+ *
  *  A scene read back from glTF holds the arrays of its rigs only; the facts (names, counts, solver settings) are those of the sidecar
  *  "rigLogics", taken by position (CAssetRigLogic::TakeArrays()). A rig that cannot be converted (CRigLogicConverter::ToDefinition())
  *  is left out with the reason in the report; the other rigs are still written.
@@ -80,11 +90,14 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CRigLogicCook
     /** The codec of the files: the name of a registered data store codec ("json" by default). Before Cook() */
     void SetCodec( const CORE::CString& codec );
 
-    /** Writes a file per rig through 'addFile'; false when a file cannot be made, true with nothing written when there is no rig */
-    bool Cook( const CORE::CString& sceneStem, TFileCallback addFile, void* context );
+    /** Writes a file per rig through 'addFile' and sets the node property; false when a file cannot be made, true with nothing written when there is no rig */
+    bool Cook( const CORE::CString& sceneStem, CDotSceneWriter& dotScene, TFileCallback addFile, void* context );
 
     /** The resource names of the files the last Cook() wrote */
     const CORE::CString::StringVector& GetFiles( void ) const;
+
+    /** The name of the DotScene node property that names the file */
+    static const char* const NodePropertyName;
 
     private:
 

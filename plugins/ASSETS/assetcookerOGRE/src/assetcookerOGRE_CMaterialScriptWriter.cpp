@@ -30,6 +30,7 @@
 #endif /* ASSETCONVERTERLIB_CCANONICALJSON_H ? */
 
 #include "assetcookerOGRE_CMaterialScriptWriter.h"
+#include "assetcookerOGRE_CParticleScriptWriter.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -100,6 +101,10 @@ AddressMode( IMAGE::TWrapMode mode )
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+const char* const CMaterialScriptWriter::SubsurfaceSplitSetting = "subsurfaceSplit";
+
+/*-------------------------------------------------------------------------*/
+
 CMaterialScriptWriter::CMaterialScriptWriter( const ASSETCONVERTER::CAssetScene& scene      ,
                                               CTextureCooker& textures                       ,
                                               const ASSETCONVERTER::CCookProfile& profile    ,
@@ -112,7 +117,9 @@ CMaterialScriptWriter::CMaterialScriptWriter( const ASSETCONVERTER::CAssetScene&
     , m_references()
     , m_graphFiles()
     , m_graphCook( GUCEF_NULL )
+    , m_subsurfaceSplitAvailable( false )
     , m_materialCount( 0 )
+    , m_skinning()
 {GUCEF_TRACE;
 
 }
@@ -418,6 +425,24 @@ CMaterialScriptWriter::GetEmissive( const ASSETCONVERTER::CAssetMaterial& materi
 /*-------------------------------------------------------------------------*/
 
 void
+CMaterialScriptWriter::SetSubsurfaceSplitAvailable( bool available )
+{GUCEF_TRACE;
+
+    m_subsurfaceSplitAvailable = available;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMaterialScriptWriter::IsSubsurfaceSplitAvailable( void ) const
+{GUCEF_TRACE;
+
+    return m_subsurfaceSplitAvailable;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CMaterialScriptWriter::SetGraphCook( CMaterialGraphCook* graphCook )
 {GUCEF_TRACE;
 
@@ -461,6 +486,20 @@ CMaterialScriptWriter::WriteGraphTextures( const CMaterialGraphCook::SCookedGrap
         Line( 4, textureLine );
         if ( !texture.isCube && ( IMAGE::WRAPMODE_REPEAT != texture.wrapS || IMAGE::WRAPMODE_REPEAT != texture.wrapT ) )
             Line( 4, "tex_address_mode " + AddressMode( texture.wrapS ) + " " + AddressMode( texture.wrapT ) );
+        if ( "point" == texture.filter )
+            Line( 4, "filtering point point point" );
+        else
+        if ( "linear" == texture.filter )
+            Line( 4, "filtering linear linear point" );
+        else
+        if ( "trilinear" == texture.filter )
+            Line( 4, "filtering linear linear linear" );
+        else
+        if ( "anisotropic" == texture.filter )
+        {
+            Line( 4, "filtering anisotropic" );
+            Line( 4, "max_anisotropy " + CORE::UInt32ToString( texture.anisotropy ) );
+        }
         Line( 3, "}" );
     }
 }
@@ -522,7 +561,20 @@ CMaterialScriptWriter::GetGraphStates( const CMaterialGraphCook::SCookedGraph& g
             line += " " + FormatNumber( (*p).second[ v ] );
         lines.push_back( line );
     }
-    lines.push_back( "gucef_lighting " + graph.shadingModel );
+    // the profile of the shading model subsurfaceProfile is the option "profile" of the lighting state
+    // the option "split" (the diffuse and the specular light leave the pass separately) needs the subsurface compositor of the runtime, which
+    // refuses the blended passes (the blur is opaque only)
+    CORE::CString lighting = "gucef_lighting " + graph.shadingModel;
+    if ( !graph.subsurfaceProfile.IsNULLOrEmpty() )
+    {
+        lighting += " profile " + Quote( graph.subsurfaceProfile );
+        if ( m_subsurfaceSplitAvailable && ( "opaque" == graph.blend || "masked" == graph.blend ) )
+            lighting += " split on";
+    }
+    lines.push_back( lighting );
+    // the strands of a groom are drawn as ribbons by the vertex layout of this state, which the shading model hair lights
+    if ( "hair" == graph.shadingModel )
+        lines.push_back( "gucef_hair_ribbon on" );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -597,6 +649,17 @@ CMaterialScriptWriter::AddGraphCaster( const CORE::CString& materialName, const 
 /*-------------------------------------------------------------------------*/
 
 void
+CMaterialScriptWriter::AddSkinnedMaterial( const CORE::CString& materialName, const ASSETCONVERTER::CAssetMaterial& material, const CORE::CString& skinningScript )
+{GUCEF_TRACE;
+
+    m_skinning = skinningScript;
+    AddMaterial( materialName, material );
+    m_skinning.Clear();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CMaterialScriptWriter::AddMaterial( const CORE::CString& materialName, const ASSETCONVERTER::CAssetMaterial& material )
 {GUCEF_TRACE;
 
@@ -642,6 +705,8 @@ CMaterialScriptWriter::AddMaterial( const CORE::CString& materialName, const ASS
         GetGraphStates( graph, true, states );
         Line( 3, "rtshader_system" );
         Line( 3, "{" );
+        if ( !m_skinning.IsNULLOrEmpty() )
+            Line( 4, m_skinning );
         for ( size_t i=0; i<states.size(); ++i )
             Line( 4, states[ i ] );
         Line( 3, "}" );
@@ -740,12 +805,14 @@ CMaterialScriptWriter::AddMaterial( const CORE::CString& materialName, const ASS
     if ( hasGraph )
         WriteGraphTextures( graph, graph.vertexTextures );
 
-    if ( !isUnlit || hasGraph )
+    if ( !isUnlit || hasGraph || !m_skinning.IsNULLOrEmpty() )
     {
         bool occlusion = false;
         const CORE::CString metalRoughness = isUnlit ? CORE::CString::Empty : GetMetalRoughness( material, occlusion );
         Line( 3, "rtshader_system" );
         Line( 3, "{" );
+        if ( !m_skinning.IsNULLOrEmpty() )
+            Line( 4, m_skinning );
         if ( !isUnlit )
         {
             if ( metalRoughness.IsNULLOrEmpty() )
@@ -794,21 +861,9 @@ CMaterialScriptWriter::AddHiddenMaterial( const CORE::CString& materialName, con
 /*-------------------------------------------------------------------------*/
 
 void
-CMaterialScriptWriter::AddParticleMaterial( const CORE::CString& materialName, const ASSETCONVERTER::CAssetParticleSystem& system )
+CMaterialScriptWriter::WriteParticleBlend( const CORE::CString& materialName, const ASSETCONVERTER::CAssetParticleSystem& system )
 {GUCEF_TRACE;
 
-    ++m_materialCount;
-    if ( !m_text.IsNULLOrEmpty() )
-        Line( 0, "" );
-    Line( 0, "material " + Quote( materialName ) );
-    Line( 0, "{" );
-    Line( 1, "technique" );
-    Line( 1, "{" );
-    Line( 2, "pass" );
-    Line( 2, "{" );
-    Line( 3, "lighting off" );
-    if ( system.renderer.useParticleColour )
-        Line( 3, "diffuse vertexcolour" );
     switch ( system.renderer.blendMode )
     {
         case ASSETCONVERTER::PARTICLEBLEND_ADDITIVE: Line( 3, "scene_blend src_alpha one" ); break;
@@ -833,7 +888,94 @@ CMaterialScriptWriter::AddParticleMaterial( const CORE::CString& materialName, c
         cutoff = cutoff > 255.0f ? 255.0f : cutoff;
         Line( 3, "alpha_rejection greater_equal " + CORE::UInt32ToString( (UInt32) cutoff ) );
     }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMaterialScriptWriter::AddMeshParticleMaterial( const CORE::CString& materialName, Int32 sourceMaterial, const ASSETCONVERTER::CAssetParticleSystem& system,
+                                               UInt32 texCoord, bool meshHasVertexColours, bool mirrored )
+{GUCEF_TRACE;
+
+    ++m_materialCount;
+    if ( !m_text.IsNULLOrEmpty() )
+        Line( 0, "" );
+    Line( 0, "material " + Quote( materialName ) );
+    Line( 0, "{" );
+    Line( 1, "technique" );
+    Line( 1, "{" );
+    Line( 2, "pass" );
+    Line( 2, "{" );
+    Line( 3, "lighting off" );
+    // the colour of a particle comes with the instance, the vertex colours of the mesh are its own
+    Line( 3, meshHasVertexColours ? "diffuse vertexcolour" : "diffuse 1 1 1 1" );
+    WriteParticleBlend( materialName, system );
+
+    const bool hasSource = sourceMaterial >= 0 && (size_t) sourceMaterial < m_scene.materials.size();
+    // a mirrored entry turns its triangles inside out: the culling turns with it
+    if ( hasSource && !m_scene.materials[ (size_t) sourceMaterial ].doubleSided )
+        Line( 3, mirrored ? "cull_hardware anticlockwise" : "cull_hardware clockwise" );
+    else
+        Line( 3, "cull_hardware none" );
+
+    CORE::CString name;
+    if ( hasSource )
+    {
+        const ASSETCONVERTER::CAssetTextureReference& reference = m_scene.materials[ (size_t) sourceMaterial ].baseColorTexture;
+        if ( CookTexture( reference, name ) )
+        {
+            const bool sheet = system.textureSheet.enabled && system.textureSheet.tilesX * system.textureSheet.tilesY > 1;
+            WriteTextureUnit( "BaseColour", name, reference, false, sheet ? "tex_address_mode clamp" : CORE::CString::Empty, m_scene.materials[ (size_t) sourceMaterial ].name );
+        }
+    }
+
+    // the matrix, the sub image rectangle and the colour of every particle are read from the instance data of the mesh
+    const CORE::CString slot = CORE::UInt32ToString( texCoord );
+    Line( 3, "rtshader_system" );
+    Line( 3, "{" );
+    Line( 4, "transform_stage instanced " + slot );
+    CORE::CString instance = "gucef_particle_instance " + slot;
+    if ( system.meshParticles.subUvBlend )
+        instance += " blend";
+    const Float32 hdrScale = CParticleScriptWriter::GetHdrScale( system );
+    if ( hdrScale > 0.0f )
+        instance += " hdr " + CParticleScriptWriter::FormatNumber( hdrScale );
+    Line( 4, instance );
+    Line( 3, "}" );
+    Line( 2, "}" );
+    Line( 1, "}" );
+    Line( 0, "}" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMaterialScriptWriter::AddParticleMaterial( const CORE::CString& materialName, const ASSETCONVERTER::CAssetParticleSystem& system )
+{GUCEF_TRACE;
+
+    ++m_materialCount;
+    if ( !m_text.IsNULLOrEmpty() )
+        Line( 0, "" );
+    Line( 0, "material " + Quote( materialName ) );
+    Line( 0, "{" );
+    Line( 1, "technique" );
+    Line( 1, "{" );
+    Line( 2, "pass" );
+    Line( 2, "{" );
+    Line( 3, "lighting off" );
+    if ( system.renderer.useParticleColour )
+        Line( 3, "diffuse vertexcolour" );
+    WriteParticleBlend( materialName, system );
     Line( 3, "cull_hardware none" );
+    const Float32 hdrScale = CParticleScriptWriter::GetHdrScale( system );
+    if ( hdrScale > 0.0f )
+    {
+        // the colour of the particles holds colours above 1 gamma encoded with this scale (hdr_scale of the colour curve): the vertex program decodes it
+        Line( 3, "rtshader_system" );
+        Line( 3, "{" );
+        Line( 4, "gucef_hdr_colour " + CParticleScriptWriter::FormatNumber( hdrScale ) );
+        Line( 3, "}" );
+    }
 
     const Int32 index = system.renderer.material;
     CORE::CString name;

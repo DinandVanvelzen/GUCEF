@@ -823,7 +823,7 @@ PerformCookerMeshesTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Mesh: a vertex with six influences keeps the strongest four, renormalised, and the report says so" )
+    GUCEF_TESTFW_TESTCASE( "Mesh: a vertex with four weights among six listed influences keeps all four, the others are not written, and nothing is reported as reduced" )
     try
     {
         ASSERT_TRUE( characterCooked );
@@ -846,15 +846,14 @@ PerformCookerMeshesTests( void )
             }
             ASSERT_TRUE( 4 == count );
             ASSERT_TRUE( Near( total, 1.0f ) );
-            // 0.3, 0.25, 0.2 and the first of the two 0.1 influences, over 0.85
-            ASSERT_TRUE( Near( weightOfBone[ 0 ], 0.3f / 0.85f ) && Near( weightOfBone[ 1 ], 0.25f / 0.85f ) && Near( weightOfBone[ 2 ], 0.2f / 0.85f ) && Near( weightOfBone[ 3 ], 0.1f / 0.85f ) );
+            ASSERT_TRUE( Near( weightOfBone[ 0 ], 0.3f ) && Near( weightOfBone[ 1 ], 0.25f ) && Near( weightOfBone[ 2 ], 0.2f ) && Near( weightOfBone[ 3 ], 0.25f ) );
             ASSERT_TRUE( 0.0f == weightOfBone[ 4 ] && 0.0f == weightOfBone[ 5 ] );
-            // a vertex with four influences keeps them
             ASSERT_TRUE( 4 == assignments.count( 3 ) );
+            // the vertices have no more than four influences: Ogre skins the mesh, the GUCEF skinning is not involved
+            ASSERT_FALSE( HasElement( mesh->getSubMesh( 0 ), Ogre::VES_TEXTURE_COORDINATES, 1 ) );
         }
-        ASSERT_TRUE( ReportHas( characterReport, REPORTITEM_APPROXIMATION, "1 vertices had up to 6 influences; reduced to the strongest 4 and renormalised" ) );
-        // the quality: the dropped influences had 0.1 + 0.05 of the weight of the vertex (15.0 percent), the only reduced vertex
-        ASSERT_TRUE( ReportHas( characterReport, REPORTITEM_APPROXIMATION, "(the dropped influences had 15.0 percent of the weight of such a vertex on average, 15.0 percent at most)" ) );
+        ASSERT_FALSE( ReportHas( characterReport, REPORTITEM_APPROXIMATION, "influences; reduced to the strongest 4" ) );
+        ASSERT_FALSE( ReportHas( characterReport, REPORTITEM_INFO, "skinned with" ) );
         ASSERT_TRUE( 0 == GetOgreCooker()->GetMaxBonesPerSubMesh() );
     }
     catch ( ... )

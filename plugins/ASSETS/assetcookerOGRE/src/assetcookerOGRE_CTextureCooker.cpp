@@ -200,6 +200,21 @@ CTextureCooker::FitToProfile( const CORE::CString& vfsPath, const ASSETCONVERTER
 
 /*-------------------------------------------------------------------------*/
 
+/** Whether the VFS file is a DDS file of the format R16G16B16A16_FLOAT */
+static bool
+IsHalfFloatDds( const CORE::CString& vfsPath )
+{GUCEF_TRACE;
+
+    CORE::CDynamicBuffer bytes;
+    if ( !VFS::CVfsGlobal::Instance()->GetVfs().LoadFile( bytes, vfsPath, "rb" ) )
+        return false;
+    CORE::CDynamicBufferAccess access( &bytes, false );
+    IMAGE::CDdsFile dds;
+    return dds.Load( access ) && IMAGE::CDdsFile::FORMAT_RGBA16F == dds.GetFormat();
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CTextureCooker::Cook( const ASSETCONVERTER::CAssetTexture& texture, CORE::CString& name, ASSETCONVERTER::CConversionReport& report )
 {GUCEF_TRACE;
@@ -227,8 +242,20 @@ CTextureCooker::Cook( const ASSETCONVERTER::CAssetTexture& texture, CORE::CStrin
     }
 
     const CORE::CString extension = ASSETCONVERTER::CVfsPaths::ExtensionOf( source );
-    bool copyAsIs = "png" == extension || "jpg" == extension || "jpeg" == extension;
-    if ( copyAsIs && m_profile.maxTextureSize > 0 )
+
+    // floating point sources keep their values: EXR and Radiance pictures are cooked to half float DDS, a half float DDS is copied as it is
+    if ( "exr" == extension || "hdr" == extension )
+    {
+        UInt32 floatWidth = 0;
+        UInt32 floatHeight = 0;
+        if ( !CookFloatPicture( source, texture.name, name, floatWidth, floatHeight, report ) )
+            return false;
+        m_cooked[ source ] = name;
+        return true;
+    }
+    const bool halfFloatDds = "dds" == extension && IsHalfFloatDds( source );
+    bool copyAsIs = halfFloatDds || "png" == extension || "jpg" == extension || "jpeg" == extension;
+    if ( copyAsIs && !halfFloatDds && m_profile.maxTextureSize > 0 )
     {
         // a file larger than the profile allows is written resampled, as PNG
         IMAGE::TPixelMapPtr picture;
@@ -243,7 +270,7 @@ CTextureCooker::Cook( const ASSETCONVERTER::CAssetTexture& texture, CORE::CStrin
     // two different sources could map to one name (a.tga next to a.png): the later one keeps its own extension in the name
     TStringMap::const_iterator owner = m_owners.find( outputName.Lowercase() );
     if ( owner != m_owners.end() && (*owner).second != source )
-        outputName = ASSETCONVERTER::CVfsPaths::WithoutExtension( outputName ) + "_" + extension + ".png";
+        outputName = ASSETCONVERTER::CVfsPaths::WithoutExtension( outputName ) + "_" + extension + ( halfFloatDds ? ".dds" : ".png" );
 
     const CORE::CString format = m_profile.GetTextureFormat( texture.usage );
     if ( !format.Equals( "png", false ) )
@@ -269,7 +296,10 @@ CTextureCooker::Cook( const ASSETCONVERTER::CAssetTexture& texture, CORE::CStrin
         report.AddError( SourceName, texture.name, "the texture " + source + " cannot be written to " + target );
         return false;
     }
-    FitToProfile( target, texture, report );
+    if ( halfFloatDds )
+        report.AddInfo( SourceName, texture.name, "half float texture copied as it is: the values are not resampled or clamped" );
+    else
+        FitToProfile( target, texture, report );
 
     ++m_written;
     m_cooked[ source ] = outputName;

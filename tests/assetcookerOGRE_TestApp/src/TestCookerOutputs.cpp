@@ -35,6 +35,8 @@
 #include "TestCookerSupport.h"
 #include "TestCookerScenes.h"
 #include "AssetConverterLib_CContentHash.h"
+#include "AssetConverterLib_CDdsImageWriter.h"
+#include "AssetConverterLib_CAssetTexture.h"
 #include "TestCookerOutputs.h"
 #include "assetcookerOGRE_CTextureCooker.h"
 #include "gucefIMAGE_CDdsFile.h"
@@ -771,6 +773,54 @@ PerformCookerOutputsTests( void )
         ASSERT_TRUE( ReportHas( refused, REPORTITEM_ERROR, "floating point channels" ) );
         ASSERT_FALSE( cooker.CookFloatPicture( "/work/floatpic/src/Missing.exr", "missing", none, width, height, refused ) );
         ASSERT_TRUE( ReportHas( refused, REPORTITEM_WARNING, "is not there" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Texture cooker: a graph texture whose source is a half float DDS or an EXR keeps its values: the DDS is copied as it is, also beyond the largest size of the profile" )
+    try
+    {
+        const CORE::CString folder = MakeWorkFolder( "floatgraph" );
+        ASSERT_TRUE( !folder.IsNULLOrEmpty() );
+        // a 4 x 2 curve atlas style texture with values above 1 and below 0
+        const Float32 rgba[ 32 ] = { 0.0f, 0.5f, 1.0f, 1.0f,   2.5f, -2.0f, 10.0f, 1.0f,   0.001f, 0.25f, 0.75f, 0.0f,   65504.0f, 3.0f, 0.0f, 1.0f,
+                                     1.0f, 1.0f, 1.0f, 1.0f,    0.125f, 0.0f, 100.0f, 0.5f,  7.0f, 6.0f, 5.0f, 4.0f,     0.0f, 0.0f, 0.0f, 0.0f };
+        ASSERT_TRUE( ASSETCONVERTER::CDdsImageWriter::Store( "/work/floatgraph/src/Atlas.dds", 4, 2, rgba ) );
+        const Float32 exr[ 12 ] = { 4.0f, 0.5f, 0.25f,  8.0f, 100.0f, 0.0f,  0.0f, 0.0f, 2.0f,  1.0f, 1.0f, 1.0f };
+        ASSERT_TRUE( WriteTestExr( "/work/floatgraph/src/Hdr.exr", 2, 2, exr ) );
+
+        CCookProfile small;
+        small.maxTextureSize = 2;
+        GUCEF::ASSETCOOKER::OGRE::CTextureCooker cooker( "work/floatgraph/out", "pack", "", "/work/floatgraph/src", small );
+        CConversionReport cookReport;
+        ASSETCONVERTER::CAssetTexture atlas;
+        atlas.name = "Atlas";
+        atlas.sources.push_back( "/work/floatgraph/src/Atlas.dds" );
+        atlas.usage = ASSETCONVERTER::TEXTUREUSAGE_MASK;
+        CORE::CString name;
+        ASSERT_TRUE( cooker.Cook( atlas, name, cookReport ) );
+        ASSERT_TRUE( "pack/Atlas.dds" == name );
+        IMAGE::CDdsFile dds;
+        ASSERT_TRUE( dds.Load( CORE::CombinePath( folder, "out/Atlas.dds" ) ) );
+        ASSERT_TRUE( IMAGE::CDdsFile::FORMAT_RGBA16F == dds.GetFormat() && 4 == dds.GetWidth() && 2 == dds.GetHeight() );
+        ASSERT_TRUE( Near( 2.5f, HalfAt( dds, 1, 0 ), 1e-6f ) && Near( -2.0f, HalfAt( dds, 1, 1 ), 1e-6f ) && Near( 10.0f, HalfAt( dds, 1, 2 ), 1e-6f ) );
+        ASSERT_TRUE( Near( 65504.0f, HalfAt( dds, 3, 0 ), 1e-3f ) && Near( 100.0f, HalfAt( dds, 5, 2 ), 1e-3f ) && Near( 7.0f, HalfAt( dds, 6, 0 ), 1e-6f ) );
+        ASSERT_TRUE( ReportHas( cookReport, REPORTITEM_INFO, "half float texture copied as it is" ) );
+
+        // an EXR source is cooked to a half float DDS with the values kept
+        ASSETCONVERTER::CAssetTexture hdr;
+        hdr.name = "Hdr";
+        hdr.sources.push_back( "/work/floatgraph/src/Hdr.exr" );
+        hdr.usage = ASSETCONVERTER::TEXTUREUSAGE_MASK;
+        CORE::CString hdrName;
+        ASSERT_TRUE( cooker.Cook( hdr, hdrName, cookReport ) );
+        ASSERT_TRUE( "pack/Hdr.dds" == hdrName );
+        IMAGE::CDdsFile hdrDds;
+        ASSERT_TRUE( hdrDds.Load( CORE::CombinePath( folder, "out/Hdr.dds" ) ) );
+        ASSERT_TRUE( Near( 4.0f, HalfAt( hdrDds, 0, 0 ), 1e-6f ) && Near( 100.0f, HalfAt( hdrDds, 1, 1 ), 1e-6f ) );
     }
     catch ( ... )
     {

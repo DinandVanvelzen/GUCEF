@@ -27,6 +27,11 @@
 #define ASSETCONVERTERLIB_CDATAFILECODEC_H
 #endif /* ASSETCONVERTERLIB_CDATAFILECODEC_H ? */
 
+#ifndef GUCEF_ASSETCOOKER_OGRE_CSCENENODEFINDER_H
+#include "assetcookerOGRE_CSceneNodeFinder.h"
+#define GUCEF_ASSETCOOKER_OGRE_CSCENENODEFINDER_H
+#endif /* GUCEF_ASSETCOOKER_OGRE_CSCENENODEFINDER_H ? */
+
 #ifndef GUCEF_ASSETCOOKER_OGRE_CDATAOBJECTCOOK_H
 #include "assetcookerOGRE_CDataObjectCook.h"
 #define GUCEF_ASSETCOOKER_OGRE_CDATAOBJECTCOOK_H
@@ -47,6 +52,8 @@ namespace ASSETCOOKER {
 namespace OGRE {
 
 static const char* const SourceName = "ogre";
+
+const char* const CRigLogicCook::NodePropertyName = "gucefRigLogic";
 
 CRigLogicCook::CRigLogicCook( const ASSETCONVERTER::CAssetScene& scene     ,
                               COutputNames& names                          ,
@@ -91,7 +98,7 @@ CRigLogicCook::GetFiles( void ) const
 /*-------------------------------------------------------------------------*/
 
 bool
-CRigLogicCook::Cook( const CORE::CString& sceneStem, TFileCallback addFile, void* context )
+CRigLogicCook::Cook( const CORE::CString& sceneStem, CDotSceneWriter& dotScene, TFileCallback addFile, void* context )
 {GUCEF_TRACE;
 
     m_files.clear();
@@ -121,6 +128,7 @@ CRigLogicCook::Cook( const CORE::CString& sceneStem, TFileCallback addFile, void
                 m_report.AddWarning( SourceName, sceneStem, "rig logic " + CORE::UInt32ToString( (UInt32) r ) + ": the sidecar and the scene hold other counts of joint groups, solvers or poses: the rig is cooked as the scene holds it" );
         }
 
+    GUCEF::map< UInt32, UInt32 > perNode;
     bool ok = true;
     for ( size_t r=0; r<rigs.size(); ++r )
     {
@@ -142,6 +150,16 @@ CRigLogicCook::Cook( const CORE::CString& sceneStem, TFileCallback addFile, void
             continue;
         }
         m_files.push_back( fileName );
+
+        const Int32 node = CSceneNodeFinder::FindNodeOfSkin( m_scene, rig.skin );
+        if ( node < 0 )
+        {
+            m_report.AddWarning( SourceName, fileName, "no node of the scene has the skin of the rig: the node property " + CORE::CString( NodePropertyName ) + " is not set" );
+            continue;
+        }
+        UInt32& seen = perNode[ (UInt32) node ];
+        dotScene.SetNodeProperty( (UInt32) node, "str", seen > 0 ? CORE::CString( NodePropertyName ) + "_" + CORE::UInt32ToString( seen + 1 ) : CORE::CString( NodePropertyName ), fileName );
+        ++seen;
     }
     m_report.AddInfo( SourceName, sceneStem, "rig logic written: " + CORE::UInt32ToString( (UInt32) m_files.size() ) + " file(s) of " + CORE::UInt32ToString( (UInt32) rigs.size() ) + " rig(s)" );
     return ok;

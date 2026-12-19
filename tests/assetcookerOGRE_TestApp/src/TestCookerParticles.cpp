@@ -33,6 +33,7 @@
 #include "gucefSFX_CEffectDefinition.h"
 #include "OgrePlugin_GucefParticleFX_CTrailRenderer.h"
 #include "OgrePlugin_GucefParticleFX_CParticleAffectors.h"
+#include "assetcookerOGRE_CParticleScriptWriter.h"
 
 #ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
@@ -280,6 +281,66 @@ BuildPlainScene( CAssetScene& scene, const Float32 colour[ 4 ] )
     plain.renderer.material = -1;
     plain.renderer.blendMode = PARTICLEBLEND_ADDITIVE;
     scene.particleSystems.push_back( plain );
+    scene.nodes[ root ].particleSystem = 0;
+}
+
+/** A unit cube of eight corners (the farthest at 0.866) with 'uvSets' sets of texture coordinates; 'colours': vertex colours */
+CAssetMesh
+MakeParticleCube( UInt32 uvSets, bool colours )
+{
+    CAssetMesh mesh;
+    mesh.name = "ParticleCube";
+    CAssetSubMesh subMesh;
+    for ( UInt32 v=0; v<8; ++v )
+    {
+        subMesh.positions.push_back( ( v & 1 ) ? 0.5f : -0.5f );
+        subMesh.positions.push_back( ( v & 2 ) ? 0.5f : -0.5f );
+        subMesh.positions.push_back( ( v & 4 ) ? 0.5f : -0.5f );
+        for ( UInt32 u=0; u<uvSets; ++u )
+        {
+            subMesh.uvSets[ u ].push_back( ( v & 1 ) ? 1.0f : 0.0f );
+            subMesh.uvSets[ u ].push_back( ( v & 2 ) ? 1.0f : 0.0f );
+        }
+        if ( colours )
+        {
+            subMesh.colours.push_back( 1.0f ); subMesh.colours.push_back( 0.5f ); subMesh.colours.push_back( 0.25f ); subMesh.colours.push_back( 1.0f );
+        }
+    }
+    const UInt32 indices[ 36 ] = { 0,2,1, 1,2,3,  4,5,6, 5,7,6,  0,1,4, 1,5,4,  2,6,3, 3,6,7,  0,4,2, 2,4,6,  1,3,5, 3,7,5 };
+    subMesh.indices.assign( indices, indices + 36 );
+    subMesh.materialIndex = 0;
+    mesh.subMeshes.push_back( subMesh );
+    return mesh;
+}
+
+/** A scene of one node with a mesh particle system that shows the cube 'entries' times (the weights 1, 2, ..) */
+void
+BuildMeshParticleScene( CAssetScene& scene, UInt32 uvSets, bool colours, UInt32 entries )
+{
+    CAssetMaterial stone;
+    stone.name = "Stone";
+    scene.materials.push_back( stone );
+    scene.meshes.push_back( MakeParticleCube( uvSets, colours ) );
+    const UInt32 root = scene.AddNode( "Debris" );
+    CAssetParticleSystem debris;
+    debris.name = "Debris";
+    debris.maxParticles = 20;
+    debris.rateOverTime = CAssetParticleCurve( 10.0f );
+    debris.startLifetime = CAssetParticleCurve( 1.0f );
+    debris.startSpeed = CAssetParticleCurve( 1.0f );
+    debris.startSize = CAssetParticleCurve( 0.5f );
+    debris.renderer.mode = PARTICLERENDER_MESH;
+    debris.renderer.mesh = 0;
+    debris.renderer.blendMode = PARTICLEBLEND_ALPHA;
+    debris.meshParticles.facing = PARTICLEMESHFACING_VELOCITY;
+    for ( UInt32 e=0; e<entries; ++e )
+    {
+        CAssetParticleSystem::SMeshEntry entry;
+        entry.mesh = 0;
+        entry.weight = (Float32) ( e + 1 );
+        debris.meshParticles.meshes.push_back( entry );
+    }
+    scene.particleSystems.push_back( debris );
     scene.nodes[ root ].particleSystem = 0;
 }
 
@@ -825,7 +886,12 @@ PerformCookerParticlesTests( void )
         ASSERT_TRUE( CookIntermediate( "hdrcurve", curveSettings, curveReport ) );
         const CORE::CString curveScript = ReadVfsText( GetProfileDir( "hdrcurve" ) + "/pack/Fx/Plain/Plain.particle" );
         ASSERT_TRUE( curveScript.HasSubstr( "affector GucefColourCurve" ) >= 0 && curveScript.HasSubstr( "keys 0 20 20 20 1 1 20 20 20 0" ) >= 0 );
-        ASSERT_TRUE( curveScript.HasSubstr( "hdr_fold true" ) >= 0 );
+        ASSERT_TRUE( curveScript.HasSubstr( "hdr_scale 20" ) >= 0 && curveScript.HasSubstr( "hdr_fold" ) < 0 );
+        // the material of the particles decodes the colour with the same scale; a system without an HDR colour has neither
+        const CORE::CString curveMaterial = ReadVfsText( GetProfileDir( "hdrcurve" ) + "/pack/Fx/Plain/Plain.material" );
+        ASSERT_TRUE( curveMaterial.HasSubstr( "gucef_hdr_colour 20" ) >= 0 );
+        ASSERT_TRUE( plainScript.HasSubstr( "hdr_scale" ) < 0 && ReadVfsText( GetProfileDir( "hdrplain" ) + "/pack/Fx/Plain/Plain.material" ).HasSubstr( "gucef_hdr_colour" ) < 0 );
+        ASSERT_TRUE( 20.0f == ASSETCOOKER::OGRE::CParticleScriptWriter::GetHdrScale( curved.particleSystems[ 0 ] ) && 0.0f == ASSETCOOKER::OGRE::CParticleScriptWriter::GetHdrScale( CAssetParticleSystem() ) );
 
         // the affector: keys of (4, 2, 1, 0.2) at age 0.5 give (1, 0.5, 0.25, 0.8) with the fold and a clamp without it
         PLUGINGLUE::OGRE::CColourCurveAffector folding( GUCEF_NULL );
@@ -847,6 +913,38 @@ PerformCookerParticlesTests( void )
         folding._initParticle( &clamped );
         const UInt32 clampedBytes = clamped.mColour;
         ASSERT_TRUE( 255 == ( clampedBytes & 0xFF ) && 255 == ( ( clampedBytes >> 8 ) & 0xFF ) && 255 == ( ( clampedBytes >> 16 ) & 0xFF ) && 51 == ( ( clampedBytes >> 24 ) & 0xFF ) );
+
+        // hdr_scale 4: (4, 2, 1, 0.5) is stored as pow( c / 4, 1 / 2.2 ) and the alpha: 255, 186, 135 and 127 (+-1), and the decode of the bytes gives the colour back
+        PLUGINGLUE::OGRE::CColourCurveAffector scaled( GUCEF_NULL );
+        ASSERT_TRUE( "0" == scaled.getParameter( "hdr_scale" ) );
+        scaled.setParameter( "keys", "0 4 2 1 0.5 1 4 2 1 0.5" );
+        scaled.setParameter( "hdr_scale", "4" );
+        ASSERT_TRUE( "4" == scaled.getParameter( "hdr_scale" ) );
+        Ogre::Particle stored;
+        stored.mTotalTimeToLive = 1.0f;
+        stored.mTimeToLive = 0.5f;
+        scaled._initParticle( &stored );
+        const UInt32 storedBytes = stored.mColour;
+        const Int32 r = (Int32) ( storedBytes & 0xFF ), g = (Int32) ( ( storedBytes >> 8 ) & 0xFF ), b = (Int32) ( ( storedBytes >> 16 ) & 0xFF ), a = (Int32) ( ( storedBytes >> 24 ) & 0xFF );
+        ASSERT_TRUE( 255 == r && 185 <= g && g <= 187 && 134 <= b && b <= 136 && 126 <= a && a <= 128 );
+        const float bytes[ 4 ] = { r / 255.0f, g / 255.0f, b / 255.0f, a / 255.0f };
+        float decoded[ 4 ];
+        PLUGINGLUE::OGRE::CParticleAffectorUtils::DecodeHdrColour( bytes, 4.0f, decoded );
+        ASSERT_TRUE( fabs( 4.0f - decoded[ 0 ] ) < 0.01f && fabs( 2.0f - decoded[ 1 ] ) < 0.02f && fabs( 1.0f - decoded[ 2 ] ) < 0.02f );
+        // above the scale the channel saturates; the fold of (4, 2, 1, 0.5) is (1, 0.5, 0.25, 1) and that of (8, 4, 2, 0.1) is (1, 0.5, 0.25, 0.8)
+        float fold1[ 4 ] = { 4.0f, 2.0f, 1.0f, 0.5f };
+        float fold2[ 4 ] = { 8.0f, 4.0f, 2.0f, 0.1f };
+        PLUGINGLUE::OGRE::CParticleAffectorUtils::FoldHdrColour( fold1 );
+        PLUGINGLUE::OGRE::CParticleAffectorUtils::FoldHdrColour( fold2 );
+        ASSERT_TRUE( fabs( 1.0f - fold1[ 0 ] ) < 1e-5f && fabs( 0.5f - fold1[ 1 ] ) < 1e-5f && fabs( 0.25f - fold1[ 2 ] ) < 1e-5f && fabs( 1.0f - fold1[ 3 ] ) < 1e-5f );
+        ASSERT_TRUE( fabs( 1.0f - fold2[ 0 ] ) < 1e-5f && fabs( 0.5f - fold2[ 1 ] ) < 1e-5f && fabs( 0.25f - fold2[ 2 ] ) < 1e-5f && fabs( 0.8f - fold2[ 3 ] ) < 1e-5f );
+        // a particle with the scale 4 and keys of (8, 1, 0, 1) stores 255 for the red: the colour is clamped at the scale
+        scaled.setParameter( "keys", "0 8 1 0 1 1 8 1 0 1" );
+        Ogre::Particle over;
+        over.mTotalTimeToLive = 1.0f;
+        over.mTimeToLive = 0.5f;
+        scaled._initParticle( &over );
+        ASSERT_TRUE( 255 == ( over.mColour & 0xFF ) );
     }
     catch ( ... )
     {
@@ -927,6 +1025,237 @@ PerformCookerParticlesTests( void )
             ASSERT_TRUE( Near( ground->size, 2.0f ) && ground->duration <= 0.0f );
             ASSERT_TRUE( !ground->material.IsNULLOrEmpty() && materials.HasSubstr( "material \"" + ground->material + "\"" ) >= 0 );
         }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Particles: a mesh particle system is cooked as the gucef_mesh renderer with its meshes and a per-particle material per submesh" )
+    try
+    {
+        MakeWorkFolder( "particlesmesh" );
+        CAssetScene scene;
+        BuildMeshParticleScene( scene, 1, true, 2 );
+        scene.particleSystems[ 0 ].meshParticles.subUvBlend = false;
+        scene.particleSystems[ 0 ].meshParticles.meshes[ 1 ].scale[ 0 ] = -1.0f;
+        CCookSettings settings;
+        CCookSettings::SAsset asset;
+        ASSERT_TRUE( MakeIntermediate( scene, "particlesmesh", "Fx/Debris.tscn", asset ) );
+        settings.assets.push_back( asset );
+        CConversionReport meshReport;
+        ASSERT_TRUE( CookIntermediate( "particlesmesh", settings, meshReport ) );
+        ASSERT_FALSE( meshReport.HasFailures() );
+        const CORE::CString folder = GetProfileDir( "particlesmesh" ) + "/pack/Fx/Debris/";
+        const CORE::CString particles = ReadVfsText( folder + "Debris.particle" );
+        const CORE::CString materials = ReadVfsText( folder + "Debris.material" );
+        ASSERT_TRUE( particles.HasSubstr( "renderer gucef_mesh" ) >= 0 && particles.HasSubstr( "facing velocity" ) >= 0 );
+        ASSERT_TRUE( particles.HasSubstr( "renderer billboard" ) < 0 );
+        // the reference size: twice the farthest corner of the unit cube
+        const Int32 sizeAt = particles.HasSubstr( "reference_size " );
+        ASSERT_TRUE( sizeAt >= 0 );
+        if ( sizeAt >= 0 )
+            ASSERT_TRUE( Near( (float) atof( particles.C_String() + sizeAt + 15 ), 1.7320508f, 0.001f ) );
+        // two entries, each with the cooked mesh and the per-particle material of its one submesh
+        ASSERT_TRUE( particles.HasSubstr( ".mesh 1 scale 1 1 1" ) >= 0 && particles.HasSubstr( ".mesh 2 scale -1 1 1" ) >= 0 );
+        ASSERT_TRUE( particles.HasSubstr( " materials " ) >= 0 );
+        ASSERT_TRUE( materials.HasSubstr( "transform_stage instanced 1" ) >= 0 && materials.HasSubstr( "gucef_particle_instance 1" ) >= 0 );
+        ASSERT_TRUE( materials.HasSubstr( "diffuse vertexcolour" ) >= 0 && materials.HasSubstr( "cull_hardware clockwise" ) >= 0 );
+        ASSERT_TRUE( materials.HasSubstr( "cull_hardware anticlockwise" ) >= 0 );
+        ASSERT_FALSE( ReportHas( meshReport, REPORTITEM_APPROXIMATION, "billboards" ) );
+        // the cooked mesh is a deliverable of the effect
+        ASSERT_TRUE( VfsFileExists( GetProfileDir( "particlesmesh" ) + "/pack/Fx/Debris/ParticleCube.mesh" ) );
+
+        // the layer of the effect names the mesh, once, to be loaded with the effect
+        CORE::CDataNode document;
+        ASSERT_TRUE( CCanonicalJson::Load( folder + "Debris.gupvfx", document ) );
+        SFX::CEffectDefinition effect;
+        ASSERT_TRUE( effect.Deserialize( document, CORE::CDataNodeSerializableSettings() ) );
+        const SFX::SEffectLayer* layer = effect.FindLayer( "Debris" );
+        ASSERT_TRUE( GUCEF_NULL != layer );
+        if ( GUCEF_NULL != layer )
+            ASSERT_TRUE( 1 == layer->meshes.size() && layer->meshes[ 0 ].HasSubstr( "ParticleCube.mesh" ) >= 0 );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Particles: a mesh with no room for the instance record in its texture coordinate sets is refused with its reason and not written" )
+    try
+    {
+        MakeWorkFolder( "particlesmeshfull" );
+        CAssetScene scene;
+        BuildMeshParticleScene( scene, 4, false, 1 );
+        CCookSettings settings;
+        CCookSettings::SAsset asset;
+        ASSERT_TRUE( MakeIntermediate( scene, "particlesmeshfull", "Fx/Debris.tscn", asset ) );
+        settings.assets.push_back( asset );
+        CConversionReport fullReport;
+        CookIntermediate( "particlesmeshfull", settings, fullReport );
+        ASSERT_TRUE( fullReport.HasFailures() );
+        ASSERT_TRUE( ReportHas( fullReport, REPORTITEM_ERROR, "texture coordinate sets" ) );
+        const CORE::CString folder = GetProfileDir( "particlesmeshfull" ) + "/pack/Fx/Debris/";
+        ASSERT_FALSE( VfsFileExists( folder + "ParticleCube.mesh" ) );
+        // the system has no cookable entry: skipped by name, not drawn as billboards
+        ASSERT_TRUE( ReportHas( fullReport, REPORTITEM_SKIPPED, "mesh" ) );
+        ASSERT_FALSE( VfsFileExists( folder + "Debris.particle" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Particles: the blend of the sprite sheet frames and the HDR colour scale of a mesh particle system reach the per-particle material" )
+    try
+    {
+        MakeWorkFolder( "particlesmeshblend" );
+        CAssetScene scene;
+        BuildMeshParticleScene( scene, 2, false, 1 );
+        CAssetParticleSystem& system = scene.particleSystems[ 0 ];
+        system.meshParticles.subUvBlend = true;
+        system.textureSheet.enabled = true;
+        system.textureSheet.tilesX = 2;
+        system.textureSheet.tilesY = 2;
+        system.textureSheet.cycles = 1.0f;
+        const Float32 hot[ 4 ] = { 20.0f, 20.0f, 20.0f, 1.0f };
+        const Float32 hotGone[ 4 ] = { 20.0f, 20.0f, 20.0f, 0.0f };
+        CAssetParticleGradient::SGradient hotFade;
+        hotFade.AddKey( 0.0f, hot );
+        hotFade.AddKey( 1.0f, hotGone );
+        system.colourOverLifetimeEnabled = true;
+        system.colourOverLifetime = CAssetParticleGradient::Gradient( hotFade );
+        CCookSettings settings;
+        CCookSettings::SAsset asset;
+        ASSERT_TRUE( MakeIntermediate( scene, "particlesmeshblend", "Fx/Debris.tscn", asset ) );
+        settings.assets.push_back( asset );
+        CConversionReport blendReport;
+        ASSERT_TRUE( CookIntermediate( "particlesmeshblend", settings, blendReport ) );
+        ASSERT_FALSE( blendReport.HasFailures() );
+        const CORE::CString folder = GetProfileDir( "particlesmeshblend" ) + "/pack/Fx/Debris/";
+        const CORE::CString particles = ReadVfsText( folder + "Debris.particle" );
+        const CORE::CString materials = ReadVfsText( folder + "Debris.material" );
+        // two sets of coordinates: the record starts at the third and takes six
+        ASSERT_TRUE( materials.HasSubstr( "transform_stage instanced 2" ) >= 0 && materials.HasSubstr( "gucef_particle_instance 2 blend hdr 20" ) >= 0 );
+        ASSERT_TRUE( particles.HasSubstr( "hdr_scale 20" ) >= 0 && particles.HasSubstr( "hdr_fold" ) < 0 );
+        ASSERT_TRUE( particles.HasSubstr( "sub_uv 2 2 blend" ) >= 0 && particles.HasSubstr( "sub_uv_frames_per_life 4" ) >= 0 && particles.HasSubstr( "sub_uv_frame_count 4" ) >= 0 );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Particles: a gas simulation of a node becomes a gas layer of the effect that names the layer of its source particle system, with the values of the simulation and a report line for the CPU resolution" )
+    try
+    {
+        CConversionReport gasReport;
+        MakeWorkFolder( "gas" );
+        ASSERT_TRUE( WriteTestPng( "work/gas/src/tex/spark.png", 16, 16, 255, 255, 255, 255 ) );
+        CAssetScene scene;
+        const UInt32 root = scene.AddNode( "Fire" );
+        const UInt32 sparkNode = scene.AddNode( "Sparks", (Int32) root );
+        const UInt32 gasNode = scene.AddNode( "Smoke", (Int32) root );
+        scene.nodes[ gasNode ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 0.0f, 1.5f, 0.0f );
+
+        CAssetTexture spark;
+        spark.name = "spark.png";
+        spark.sources.push_back( "work/gas/src/tex/spark.png" );
+        scene.textures.push_back( spark );
+        CAssetMaterial sparkMaterial;
+        sparkMaterial.name = "Spark";
+        sparkMaterial.baseColorTexture = CAssetTextureReference( 0 );
+        scene.materials.push_back( sparkMaterial );
+
+        CAssetParticleSystem sparks;
+        sparks.name = "Sparks";
+        sparks.looping = true;
+        sparks.rateOverTime = CAssetParticleCurve( 10.0f );
+        sparks.startLifetime = CAssetParticleCurve( 1.0f );
+        sparks.renderer.material = 0;
+        scene.particleSystems.push_back( sparks );
+        scene.nodes[ sparkNode ].particleSystem = 0;
+
+        CAssetGasSimulation gas;
+        gas.name = "Smoke";
+        gas.extents[ 0 ] = 3.0f; gas.extents[ 1 ] = 4.0f; gas.extents[ 2 ] = 3.0f;
+        gas.pivot[ 1 ] = 2.0f;
+        gas.resolutionMaxAxis = 256;
+        gas.temperatureBuoyancy = 0.3f;
+        gas.densityBuoyancy = -2.0f;
+        gas.pressureIterations = 8;
+        gas.pressureRelaxation = 0.9f;
+        gas.densityDissipation = 5.0f;
+        gas.temperatureDissipation = 5.0f;
+        gas.velocityDissipation = 1.0f;
+        gas.dissipationModel = "reciprocal";
+        gas.openBoundary[ 3 ] = true;
+        gas.turbulence[ 0 ].enabled = true;
+        gas.turbulence[ 0 ].frequency = 2.5f;
+        CAssetGasSimulation::SSource particles;
+        particles.sourceParticleSystem = 0;
+        particles.density = 3.0f;
+        particles.temperature = 1.0f;
+        particles.velocityMult = 0.1f;
+        gas.sources.push_back( particles );
+        CAssetGasSimulation::SSource sphere;
+        sphere.sourceParticleSystem = -1;
+        sphere.radius = 0.5f;
+        sphere.density = 10.0f;
+        gas.sources.push_back( sphere );
+        CAssetGasSimulation::SSource orphan;
+        orphan.sourceParticleSystem = 7;            // no such system
+        gas.sources.push_back( orphan );
+        gas.lights[ 0 ].enabled = true;
+        gas.lights[ 0 ].direction[ 1 ] = 1.0f;
+        gas.temperatureRamp.clear();
+        gas.temperatureRamp.push_back( CAssetGasSimulation::SRampKey( 0.0f, 0.0f, 0.0f, 0.0f ) );
+        gas.temperatureRamp.push_back( CAssetGasSimulation::SRampKey( 1.0f, 1.0f, 0.5f, 0.0f ) );
+        scene.gasSimulations.push_back( gas );
+        scene.nodes[ gasNode ].gasSimulation = 0;
+
+        CCookSettings settings;
+        CCookSettings::SAsset asset;
+        ASSERT_TRUE( MakeIntermediate( scene, "gas", "Fx/Fire.tscn", asset ) );
+        settings.assets.push_back( asset );
+        ASSERT_TRUE( CookIntermediate( "gas", settings, gasReport ) );
+        ASSERT_FALSE( gasReport.HasFailures() );
+
+        CORE::CDataNode document;
+        ASSERT_TRUE( CCanonicalJson::Load( GetProfileDir( "gas" ) + "/pack/Fx/Fire/Fire.gupvfx", document ) );
+        SFX::CEffectDefinition effect;
+        ASSERT_TRUE( effect.Deserialize( document, CORE::CDataNodeSerializableSettings() ) );
+        CORE::CString problem;
+        ASSERT_TRUE( effect.Validate( problem ) );
+        ASSERT_TRUE( 2 == effect.layers.size() );
+        const SFX::SEffectLayer* particleLayer = effect.FindLayer( "Sparks" );
+        const SFX::SEffectLayer* gasLayer = effect.FindLayer( "Smoke" );
+        ASSERT_TRUE( GUCEF_NULL != particleLayer && GUCEF_NULL != gasLayer );
+        if ( GUCEF_NULL != particleLayer && GUCEF_NULL != gasLayer )
+        {
+            ASSERT_TRUE( SFX::EFFECTLAYERKIND_GAS == gasLayer->kind && SFX::EFFECTATTACH_SOCKET == gasLayer->attach );
+            ASSERT_TRUE( Near( gasLayer->offset.y, 1.5f ) && gasLayer->duration <= 0.0f );
+            const SFX::CGasDefinition& def = gasLayer->gas;
+            ASSERT_TRUE( Near( def.extents[ 0 ], 3.0f ) && Near( def.extents[ 1 ], 4.0f ) && Near( def.pivot[ 1 ], 2.0f ) && 256 == def.resolutionMaxAxis );
+            ASSERT_TRUE( 8 == def.pressureIterations && Near( def.pressureRelaxation, 0.9f ) );
+            ASSERT_TRUE( Near( def.temperatureBuoyancy, 0.3f ) && Near( def.densityBuoyancy, -2.0f ) );
+            ASSERT_TRUE( Near( def.densityDissipation, 5.0f ) && Near( def.temperatureDissipation, 5.0f ) && Near( def.velocityDissipation, 1.0f ) );
+            ASSERT_TRUE( SFX::GASDISSIPATION_RECIPROCAL == def.dissipationModel && def.openBoundary[ 3 ] && !def.openBoundary[ 2 ] );
+            ASSERT_TRUE( def.turbulence[ 0 ].enabled && Near( def.turbulence[ 0 ].frequency, 2.5f ) );
+            ASSERT_TRUE( def.lights[ 0 ].enabled && Near( def.lights[ 0 ].direction[ 1 ], 1.0f ) && 2 == def.temperatureRamp.size() );
+            // the source of the particle system names its layer; the sphere has none; the source of the missing system is dropped
+            ASSERT_TRUE( 2 == def.sources.size() );
+            if ( 2 == def.sources.size() )
+            {
+                ASSERT_TRUE( def.sources[ 0 ].particleLayer == "Sparks" && Near( def.sources[ 0 ].density, 3.0f ) && Near( def.sources[ 0 ].velocityMult, 0.1f ) );
+                ASSERT_TRUE( def.sources[ 1 ].particleLayer.IsNULLOrEmpty() && Near( def.sources[ 1 ].radius, 0.5f ) && Near( def.sources[ 1 ].density, 10.0f ) );
+            }
+        }
+        ASSERT_TRUE( ReportHas( gasReport, REPORTITEM_APPROXIMATION, "gas simulated on the CPU at 64 cells per axis by default" ) );
+        ASSERT_TRUE( ReportHas( gasReport, REPORTITEM_APPROXIMATION, "is dropped: the system has no layer in the effect" ) );
     }
     catch ( ... )
     {

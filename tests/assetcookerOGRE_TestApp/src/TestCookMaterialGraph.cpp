@@ -42,8 +42,13 @@
 #include "pluginglueOGRE_CTransformSubRenderState.h"
 #include "pluginglueOGRE_CMaterialGraphSubRenderState.h"
 #include "pluginglueOGRE_CPbrLightingSubRenderState.h"
+#include "pluginglueOGRE_CHairRibbonSubRenderState.h"
 #include "gucefMATERIAL_CMaterialGraph.h"
 #include "gucefMATERIAL_CMaterialParameterCollection.h"
+#include "pluginglueOGRE_CSubsurfaceProfileLibrary.h"
+#include "assetcookerOGRE_CMaterialScriptWriter.h"
+#include "AssetConverterLib_CCanonicalJson.h"
+#include "AssetConverterLib_CVfsPaths.h"
 
 #include "TestCookerSupport.h"
 #include "TestCookMaterialGraph.h"
@@ -131,6 +136,65 @@ MakeSurfaceGraph( const char* name, const char* model, const char* blend, bool i
     return graph;
 }
 
+/** The number of items of the kind in the report */
+UInt32
+CountItems( const CConversionReport& report, TReportItemKind kind )
+{
+    UInt32 count = 0;
+    const CConversionReport::TEntryVector& entries = report.GetEntries();
+    for ( size_t e=0; e<entries.size(); ++e )
+        for ( size_t i=0; i<entries[ e ].items.size(); ++i )
+            if ( entries[ e ].items[ i ].kind == kind )
+                ++count;
+    return count;
+}
+
+/** A surface graph of the shading model clearCoat: the outputs clearCoat and clearCoatRoughness are the parameters "coat" and "coatRough" */
+CAssetMaterialGraph
+MakeCoatGraph( const char* name )
+{
+    CAssetMaterialGraph graph = MakeSurfaceGraph( name, "clearCoat", "opaque", false );
+    const Float32 coat = 0.8f;
+    const Float32 coatRough = 0.15f;
+    graph.AddParameter( "coat", "float", &coat, 1 );
+    graph.AddParameter( "coatRough", "float", &coatRough, 1 );
+    graph.outputs[ "clearCoat" ] = graph.AddParameterNode( "coat" );
+    graph.outputs[ "clearCoatRoughness" ] = graph.AddParameterNode( "coatRough" );
+    return graph;
+}
+
+/** A surface graph of the shading model subsurfaceProfile: the output thickness is the parameter "thick" (when 'hasThickness'), the profile is named by 'profile' */
+CAssetMaterialGraph
+MakeProfileGraph( const char* name, const char* profile, bool hasThickness )
+{
+    CAssetMaterialGraph graph = MakeSurfaceGraph( name, "subsurfaceProfile", "opaque", false );
+    graph.subsurfaceProfile = profile;
+    if ( hasThickness )
+    {
+        const Float32 thick = 0.4f;
+        graph.AddParameter( "thick", "float", &thick, 1 );
+        graph.outputs[ "thickness" ] = graph.AddParameterNode( "thick" );
+    }
+    return graph;
+}
+
+/** A valid profile of the runtime named 'name': two lobes, a tint on the transmission */
+CAssetSubsurfaceProfile
+MakeProfile( const char* name )
+{
+    CAssetSubsurfaceProfile profile;
+    profile.name = name;
+    profile.source = "unreal";
+    profile.meanFreePath[ 0 ] = 0.012f; profile.meanFreePath[ 1 ] = 0.004f; profile.meanFreePath[ 2 ] = 0.002f;
+    profile.transmissionTint[ 0 ] = 1.0f; profile.transmissionTint[ 1 ] = 0.5f; profile.transmissionTint[ 2 ] = 0.25f;
+    profile.thicknessRemap[ 0 ] = 0.0f; profile.thicknessRemap[ 1 ] = 0.02f;
+    profile.ior = 1.4f;
+    profile.roughness0 = 0.75f;
+    profile.roughness1 = 1.0f;
+    profile.lobeMix = 0.85f;
+    return profile;
+}
+
 UInt32
 AddTexture( CAssetScene& scene, const CORE::CString& caseFolder, const CORE::CString& name )
 {
@@ -201,7 +265,7 @@ SetInstanceValue( CAssetScene& scene, UInt32 material, const char* name, const F
 
 /** Writes the graph files as the pipeline does, then makes the intermediate and cooks it */
 bool
-CookGraphScene( const CORE::CString& caseFolder, CAssetScene& scene, CConversionReport& report, const CORE::CString& codec = CORE::CString::Empty )
+CookGraphScene( const CORE::CString& caseFolder, CAssetScene& scene, CConversionReport& report, const CORE::CString& codec = CORE::CString::Empty, bool subsurfaceSplit = false )
 {
     CConversionReport exportReport;
     exportReport.SelectAsset( AssetPath );
@@ -210,6 +274,8 @@ CookGraphScene( const CORE::CString& caseFolder, CAssetScene& scene, CConversion
     CCookSettings settings;
     if ( !codec.IsNULLOrEmpty() )
         settings.settings.SetAttribute( "dataCodec", codec );
+    if ( subsurfaceSplit )
+        settings.settings.SetAttribute( GUCEF::ASSETCOOKER::OGRE::CMaterialScriptWriter::SubsurfaceSplitSetting, true );
     CCookSettings::SAsset asset;
     if ( !MakeIntermediate( scene, caseFolder, AssetPath, asset ) )
         return false;
@@ -462,6 +528,90 @@ PerformCookMaterialGraphTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Material graph: the filter of a graph texture is the 'filtering' of its texture unit (point, linear, trilinear), its anisotropy the 'max_anisotropy' of an anisotropic unit; a texture without a filter keeps the filter of the unit and an unknown filter or anisotropy is a warning" )
+    try
+    {
+        MakeWorkFolder( "mg_filter" );
+        CAssetScene scene;
+        const UInt32 albedo = AddTexture( scene, "mg_filter", "albedo" );
+        CAssetMaterialGraph graph = MakeSurfaceGraph( "Filtered", "defaultLit", "opaque", false );
+        // name, filter, anisotropy
+        const char* const units[ 7 ][ 3 ] = { { "t_point", "point", "" }, { "t_linear", "linear", "" }, { "t_bilinear", "bilinear", "" }, { "t_trilinear", "trilinear", "" },
+                                              { "t_aniso", "trilinear", "8" }, { "t_none", "", "" }, { "t_odd", "cubic", "3" } };
+        Int32 sum = -1;
+        for ( UInt32 u=0; u<7; ++u )
+        {
+            graph.AddTexture( units[ u ][ 0 ], "2d", true );
+            CORE::CDataNode* node = graph.textures.GetLastChild();
+            if ( 0 != units[ u ][ 1 ][ 0 ] )
+                node->SetAttribute( "filter", units[ u ][ 1 ] );
+            if ( 0 != units[ u ][ 2 ][ 0 ] )
+                node->SetAttribute( "anisotropy", CORE::StringToInt32( units[ u ][ 2 ] ) );
+            const Int32 uv = Op( graph, "texCoord", TIds(), "set", 0 );
+            const Int32 sampled = Op( graph, "sample2d", Ids( graph.AddTextureNode( units[ u ][ 0 ] ), uv ) );
+            const Int32 rgb = Op( graph, "swizzle", Ids( sampled ), "mask", "xyz" );
+            sum = sum < 0 ? rgb : Op( graph, "add", Ids( sum, rgb ) );
+        }
+        graph.outputs[ "emissive" ] = sum;
+        const UInt32 material = AddMaterial( scene, "Filtered", &graph, (Int32) albedo );
+        CORE::CDataNode* list = scene.materials[ material ].extensions.FindChild( "GUCEF_material_graph" )->FindChild( "textureBindings" );
+        for ( UInt32 u=0; u<7; ++u )
+        {
+            CORE::CDataNode* entry = list->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+            entry->SetAttribute( "name", units[ u ][ 0 ] );
+            entry->SetAttribute( "texture", (Int32) albedo );
+        }
+
+        CConversionReport report;
+        ASSERT_TRUE( CookGraphScene( "mg_filter", scene, report ) );
+        ASSERT_FALSE( report.HasFailures() );
+        const CORE::CString text = ReadVfsText( GetScriptPath( "mg_filter" ) );
+        ASSERT_TRUE( UnitHas( text, "materials_gfx_filtered", "t_point", "filtering point point point" ) );
+        ASSERT_TRUE( UnitHas( text, "materials_gfx_filtered", "t_linear", "filtering linear linear point" ) );
+        ASSERT_TRUE( UnitHas( text, "materials_gfx_filtered", "t_bilinear", "filtering linear linear point" ) );
+        ASSERT_TRUE( UnitHas( text, "materials_gfx_filtered", "t_trilinear", "filtering linear linear linear" ) );
+        ASSERT_TRUE( UnitHas( text, "materials_gfx_filtered", "t_aniso", "filtering anisotropic" ) );
+        ASSERT_TRUE( UnitHas( text, "materials_gfx_filtered", "t_aniso", "max_anisotropy 8" ) );
+        ASSERT_FALSE( UnitHas( text, "materials_gfx_filtered", "t_trilinear", "max_anisotropy" ) );
+        ASSERT_FALSE( UnitHas( text, "materials_gfx_filtered", "t_none", "filtering" ) );
+        ASSERT_FALSE( UnitHas( text, "materials_gfx_filtered", "t_odd", "filtering" ) );
+        ASSERT_FALSE( UnitHas( text, "materials_gfx_filtered", "t_odd", "max_anisotropy" ) );
+        ASSERT_TRUE( ReportHas( report, REPORTITEM_WARNING, "is not point, linear, bilinear or trilinear" ) );
+
+        // an anisotropy that is not 2, 4, 8 or 16 and one with a point filter are warnings: the filter of the texture stays
+        MakeWorkFolder( "mg_filter_odd" );
+        CAssetScene odd;
+        const UInt32 oddAlbedo = AddTexture( odd, "mg_filter_odd", "odd" );
+        CAssetMaterialGraph oddGraph = MakeSurfaceGraph( "Odd", "defaultLit", "opaque", false );
+        oddGraph.textures.GetFirstChild()->SetAttribute( "filter", "linear" );
+        oddGraph.textures.GetFirstChild()->SetAttribute( "anisotropy", (Int32) 3 );
+        oddGraph.AddTexture( "pointed", "2d", true );
+        oddGraph.textures.GetLastChild()->SetAttribute( "filter", "point" );
+        oddGraph.textures.GetLastChild()->SetAttribute( "anisotropy", (Int32) 4 );
+        const Int32 oddUv = Op( oddGraph, "texCoord", TIds(), "set", 0 );
+        const Int32 oddSampled = Op( oddGraph, "sample2d", Ids( oddGraph.AddTextureNode( "pointed" ), oddUv ) );
+        oddGraph.outputs[ "emissive" ] = Op( oddGraph, "swizzle", Ids( oddSampled ), "mask", "xyz" );
+        const UInt32 oddMaterial = AddMaterial( odd, "Odd", &oddGraph, (Int32) oddAlbedo );
+        CORE::CDataNode* oddList = odd.materials[ oddMaterial ].extensions.FindChild( "GUCEF_material_graph" )->FindChild( "textureBindings" );
+        CORE::CDataNode* oddEntry = oddList->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+        oddEntry->SetAttribute( "name", "pointed" );
+        oddEntry->SetAttribute( "texture", (Int32) oddAlbedo );
+        CConversionReport oddReport;
+        ASSERT_TRUE( CookGraphScene( "mg_filter_odd", odd, oddReport ) );
+        ASSERT_TRUE( ReportHas( oddReport, REPORTITEM_WARNING, "is not 2, 4, 8 or 16" ) );
+        ASSERT_TRUE( ReportHas( oddReport, REPORTITEM_WARNING, "an anisotropy and a point filter" ) );
+        const CORE::CString oddText = ReadVfsText( GetScriptPath( "mg_filter_odd" ) );
+        ASSERT_TRUE( UnitHas( oddText, "materials_gfx_odd", "albedo", "filtering linear linear point" ) );
+        ASSERT_FALSE( UnitHas( oddText, "materials_gfx_odd", "albedo", "max_anisotropy" ) );
+        ASSERT_TRUE( UnitHas( oddText, "materials_gfx_odd", "pointed", "filtering point point point" ) );
+        ASSERT_FALSE( UnitHas( oddText, "materials_gfx_odd", "pointed", "max_anisotropy" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Material graph: Ogre reads the script, the states have the graph, the values of the instance, the wind and dither settings and the shading model; the runtime library loads the cooked files by their last extension" )
     try
     {
@@ -514,12 +664,14 @@ PerformCookMaterialGraphTests( void )
         glass.translucencyLighting = "surfacePerPixel"; // the only lighting mode the runtime lights a translucent surface in
         const CAssetMaterialGraph glow = MakeSurfaceGraph( "Glow", "unlit", "additive", false );
         const CAssetMaterialGraph cloth = MakeSurfaceGraph( "Cloth", "cloth", "masked", false );
-        const CAssetMaterialGraph coated = MakeSurfaceGraph( "Coat", "clearCoat", "opaque", false );
+        const CAssetMaterialGraph coated = MakeCoatGraph( "Coat" );
+        const CAssetMaterialGraph skin = MakeSurfaceGraph( "Skin", "preintegratedSkin", "opaque", false );
         AddMaterial( scene, "Sway", &wind, -1 );
         AddMaterial( scene, "Glass", &glass, (Int32) albedo );
         AddMaterial( scene, "Glow", &glow, (Int32) albedo );
         AddMaterial( scene, "Cloth", &cloth, (Int32) albedo );
         AddMaterial( scene, "Coat", &coated, (Int32) albedo );
+        AddMaterial( scene, "Skin", &skin, (Int32) albedo );
         CConversionReport report;
         ASSERT_TRUE( CookGraphScene( "mg_blend", scene, report ) );
         ASSERT_FALSE( report.HasFailures() );
@@ -530,9 +682,14 @@ PerformCookMaterialGraphTests( void )
         ASSERT_TRUE( BlockHas( text, "materials_gfx_glass", "scene_blend alpha_blend" ) && BlockHas( text, "materials_gfx_glass", "depth_write off" ) && BlockHas( text, "materials_gfx_glass", "cull_hardware none" ) );
         ASSERT_TRUE( BlockHas( text, "materials_gfx_glow", "scene_blend add" ) && BlockHas( text, "materials_gfx_glow", "gucef_lighting unlit" ) );
         ASSERT_TRUE( BlockHas( text, "materials_gfx_cloth", "gucef_lighting cloth" ) && !BlockHas( text, "materials_gfx_cloth", "depth_write off" ) );
-        ASSERT_FALSE( BlockHas( text, "materials_gfx_coat", "gucef_material_graph" ) );
-        ASSERT_TRUE( BlockHas( text, "materials_gfx_coat", "lighting_stage metal_roughness" ) );
-        ASSERT_TRUE( ReportHas( report, REPORTITEM_APPROXIMATION, "clearCoat" ) );
+        // the clear coat is a model of the runtime: the graph is applied, the script has no option for it
+        ASSERT_TRUE( BlockHas( text, "materials_gfx_coat", "gucef_material_graph" ) && BlockHas( text, "materials_gfx_coat", "gucef_lighting clearCoat\n" ) );
+        ASSERT_FALSE( BlockHas( text, "materials_gfx_coat", "lighting_stage metal_roughness" ) );
+        ASSERT_TRUE( 1 == CountItems( report, REPORTITEM_APPROXIMATION ) );
+        // the model the runtime does not have leaves the plain material and is reported
+        ASSERT_FALSE( BlockHas( text, "materials_gfx_skin", "gucef_material_graph" ) );
+        ASSERT_TRUE( BlockHas( text, "materials_gfx_skin", "lighting_stage metal_roughness" ) );
+        ASSERT_TRUE( ReportHas( report, REPORTITEM_APPROXIMATION, "preintegratedSkin" ) );
 
         ASSERT_TRUE( UseOgreGroup( Group, GetProfileDir( "mg_blend" ) ) );
         Ogre::Pass* glassPass = GetPass( Group, "Glass" );
@@ -544,6 +701,340 @@ PerformCookMaterialGraphTests( void )
         typedef PLUGINGLUE::OGRE::CTransformSubRenderState TTransform;
         const TTransform* casterTransform = static_cast< const TTransform* >( GetState( Group, "Sway/caster", TTransform::GetTypeName() ) );
         ASSERT_TRUE( GUCEF_NULL != casterTransform && !casterTransform->GetGraph().empty() );
+        DropOgreGroup( Group );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Material graph: a clear coat graph keeps its outputs clearCoat and clearCoatRoughness in the cooked graph and the script has the model clearCoat; the runtime parses the script and loads the cooked graph with both outputs" )
+    try
+    {
+        MakeWorkFolder( "mg_coat" );
+        CAssetScene scene;
+        const UInt32 albedo = AddTexture( scene, "mg_coat", "albedo" );
+        const CAssetMaterialGraph coated = MakeCoatGraph( "Coat" );
+        const UInt32 material = AddMaterial( scene, "Coat", &coated, (Int32) albedo );
+        const Float32 coat = 0.6f;
+        SetInstanceValue( scene, material, "coat", &coat, 1 );
+        CConversionReport report;
+        ASSERT_TRUE( CookGraphScene( "mg_coat", scene, report ) );
+        ASSERT_FALSE( report.HasFailures() );
+        ASSERT_TRUE( 0 == CountItems( report, REPORTITEM_APPROXIMATION ) );
+        const CORE::CString text = ReadVfsText( GetScriptPath( "mg_coat" ) );
+        ASSERT_TRUE( BlockHas( text, "materials_gfx_coat", "\n                gucef_lighting clearCoat\n" ) );
+        ASSERT_FALSE( BlockHas( text, "materials_gfx_coat", " profile " ) );
+        // the value of the instance is a script value, the other parameter keeps the default of the graph
+        ASSERT_TRUE( BlockHas( text, "materials_gfx_coat", "gucef_material_param \"coat\" 0.6" ) && !BlockHas( text, "materials_gfx_coat", "gucef_material_param \"coatRough\"" ) );
+
+        const CORE::CString resource = GetGraphResource( text, "materials_gfx_coat", "gucef_transform" );
+        MATERIAL::CMaterialGraph graph;
+        ASSERT_TRUE( LoadCookedGraph( GetProfileDir( "mg_coat" ) + "/" + resource, graph ) );
+        ASSERT_TRUE( "clearCoat" == graph.shadingModel && graph.subsurfaceProfile.IsNULLOrEmpty() );
+        ASSERT_TRUE( graph.outputs.find( "clearCoat" ) != graph.outputs.end() && graph.outputs.find( "clearCoatRoughness" ) != graph.outputs.end() );
+        CORE::CString problem;
+        ASSERT_TRUE( graph.Validate( problem ) );
+        ASSERT_TRUE( TCompiler::HasPixelOutput( graph, TCompiler::PIXEL_OUTPUT_CLEAR_COAT ) && TCompiler::HasPixelOutput( graph, TCompiler::PIXEL_OUTPUT_CLEAR_COAT_ROUGHNESS ) );
+
+        // Ogre reads the script and the lighting state has the model
+        ASSERT_TRUE( PLUGINGLUE::OGRE::COgreShaderExtensions::IsRegistered() || PLUGINGLUE::OGRE::COgreShaderExtensions::Register( Ogre::RTShader::ShaderGenerator::getSingleton() ) );
+        ASSERT_TRUE( UseOgreGroup( Group, GetProfileDir( "mg_coat" ) ) );
+        typedef PLUGINGLUE::OGRE::CPbrLightingSubRenderState TLighting;
+        const TLighting* lighting = static_cast< const TLighting* >( GetState( Group, "Coat", TLighting::GetTypeName() ) );
+        ASSERT_TRUE( GUCEF_NULL != lighting && TLighting::SHADING_MODEL_CLEAR_COAT == lighting->GetShadingModel() && lighting->GetProfile().empty() );
+        DropOgreGroup( Group );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Material graph: a hair graph is cooked with the model hair, the script has the lighting state hair and the ribbon state, the runtime parses both and the cooked graph compiles with the hair outputs" )
+    try
+    {
+        MakeWorkFolder( "mg_hair" );
+        CAssetScene scene;
+        const UInt32 albedo = AddTexture( scene, "mg_hair", "albedo" );
+        CAssetMaterialGraph hairGraph = MakeSurfaceGraph( "Hair", "hair", "opaque", false );
+        const Float32 backlit = 0.7f;
+        hairGraph.AddParameter( "backlit", "float", &backlit, 1 );
+        hairGraph.outputs[ "customData0" ] = hairGraph.AddParameterNode( "backlit" );
+        const UInt32 material = AddMaterial( scene, "Hair", &hairGraph, (Int32) albedo );
+        CAssetMaterialGraph lit = MakeSurfaceGraph( "Lit", "defaultLit", "opaque", false );
+        AddMaterial( scene, "Lit", &lit, (Int32) albedo );
+        (void) material;
+        CConversionReport report;
+        ASSERT_TRUE( CookGraphScene( "mg_hair", scene, report ) );
+        ASSERT_FALSE( report.HasFailures() );
+        ASSERT_TRUE( 0 == CountItems( report, REPORTITEM_APPROXIMATION ) );
+        const CORE::CString text = ReadVfsText( GetScriptPath( "mg_hair" ) );
+        ASSERT_TRUE( BlockHas( text, "materials_gfx_hair", "\n                gucef_lighting hair\n" ) );
+        ASSERT_TRUE( BlockHas( text, "materials_gfx_hair", "\n                gucef_hair_ribbon on\n" ) );
+        // the ribbon state belongs to the shading model hair only
+        ASSERT_FALSE( BlockHas( text, "materials_gfx_lit", "gucef_hair_ribbon" ) );
+
+        const CORE::CString resource = GetGraphResource( text, "materials_gfx_hair", "gucef_transform" );
+        MATERIAL::CMaterialGraph graph;
+        ASSERT_TRUE( LoadCookedGraph( GetProfileDir( "mg_hair" ) + "/" + resource, graph ) );
+        ASSERT_TRUE( "hair" == graph.shadingModel );
+        CORE::CString problem;
+        ASSERT_TRUE( graph.Validate( problem ) );
+        // the pixel stage compiles the graph with the model hair and has the outputs that the hair lighting reads
+        UInt32 needs = 0;
+        CORE::CString::StringSet textures;
+        ASSERT_TRUE( TCompiler::GetPixelStageNeeds( graph, needs, textures, problem ) );
+        ASSERT_TRUE( TCompiler::HasPixelOutput( graph, TCompiler::PIXEL_OUTPUT_BASE_COLOR ) && TCompiler::HasPixelOutput( graph, TCompiler::PIXEL_OUTPUT_ROUGHNESS ) &&
+                     TCompiler::HasPixelOutput( graph, TCompiler::PIXEL_OUTPUT_METALLIC ) && TCompiler::HasPixelOutput( graph, TCompiler::PIXEL_OUTPUT_CUSTOM_DATA0 ) );
+
+        // Ogre reads the script: the lighting state has the model hair with the defaults of its options, the pass has the ribbon state
+        ASSERT_TRUE( PLUGINGLUE::OGRE::COgreShaderExtensions::IsRegistered() || PLUGINGLUE::OGRE::COgreShaderExtensions::Register( Ogre::RTShader::ShaderGenerator::getSingleton() ) );
+        ASSERT_TRUE( UseOgreGroup( Group, GetProfileDir( "mg_hair" ) ) );
+        typedef PLUGINGLUE::OGRE::CPbrLightingSubRenderState TLighting;
+        const TLighting* lighting = static_cast< const TLighting* >( GetState( Group, "Hair", TLighting::GetTypeName() ) );
+        ASSERT_TRUE( GUCEF_NULL != lighting && TLighting::SHADING_MODEL_HAIR == lighting->GetShadingModel() );
+        ASSERT_TRUE( PLUGINGLUE::OGRE::CHairLightingSubRenderState::HAIR_MODEL_MARSCHNER == lighting->GetHairModel() && fabsf( lighting->GetHairShift() - 0.035f ) < 1.0e-6f );
+        ASSERT_TRUE( GUCEF_NULL != GetState( Group, "Hair", PLUGINGLUE::OGRE::CHairRibbonSubRenderState::GetTypeName() ) );
+        const TLighting* litState = static_cast< const TLighting* >( GetState( Group, "Lit", TLighting::GetTypeName() ) );
+        ASSERT_TRUE( GUCEF_NULL != litState && TLighting::SHADING_MODEL_DEFAULT_LIT == litState->GetShadingModel() );
+        DropOgreGroup( Group );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Material graph: a subsurface profile graph (the thickness output, the profile of the asset) is cooked with its .gupsss file in the codec of the cook, the cooked graph and the option profile of the script name that file, the file is listed with the files of the graph and the runtime loads it and reads the script" )
+    try
+    {
+        MakeWorkFolder( "mg_sss" );
+        CAssetScene scene;
+        const UInt32 albedo = AddTexture( scene, "mg_sss", "albedo" );
+        CAssetSubsurfaceProfile profile = MakeProfile( "Skin" );
+        profile.transmissionMode = "thin";
+        scene.subsurfaceProfiles.push_back( profile );
+        // by the name of its resource: the same profile
+        const CAssetMaterialGraph face = MakeProfileGraph( "Face", "Skin.gupsss.json", true );
+        const CAssetMaterialGraph hand = MakeProfileGraph( "Hand", "Skin", true );
+        AddMaterial( scene, "Face", &face, (Int32) albedo );
+        AddMaterial( scene, "Hand", &hand, (Int32) albedo );
+        CConversionReport report;
+        ASSERT_TRUE( CookGraphScene( "mg_sss", scene, report ) );
+        ASSERT_FALSE( report.HasFailures() );
+        ASSERT_TRUE( 0 == CountItems( report, REPORTITEM_APPROXIMATION ) );
+        const CORE::CString text = ReadVfsText( GetScriptPath( "mg_sss" ) );
+
+        // the option profile of the lighting state names the cooked file; both materials share the one file
+        const CORE::CString marker = "gucef_lighting subsurfaceProfile profile \"";
+        const Int32 at = text.HasSubstr( marker );
+        ASSERT_TRUE( at >= 0 );
+        const CORE::CString resource = at < 0 ? CORE::CString::Empty : text.SubstrFromRange( (UInt32) at + marker.Length(), text.Length() ).ParseElements( '"', false )[ 0 ];
+        ASSERT_TRUE( Has( resource, "Skin.gupsss.json" ) );
+        ASSERT_TRUE( BlockHas( text, "materials_gfx_hand", marker + resource + "\"" ) && BlockHas( text, "materials_gfx_face", marker + resource + "\"" ) );
+        ASSERT_TRUE( VfsFileExists( GetProfileDir( "mg_sss" ) + "/" + resource ) );
+
+        // the cooked file is the profile with every value
+        CORE::CDataNode document;
+        MATERIAL::CSubsurfaceProfile cooked;
+        ASSERT_TRUE( CDataFileCodec::Load( GetProfileDir( "mg_sss" ) + "/" + resource, document ) );
+        const CORE::CDataNode* root = &document;
+        if ( root->GetName().IsNULLOrEmpty() && 1 == root->GetNrOfChildNodes() && root->GetFirstChild()->HasChildren() )
+            root = root->GetFirstChild();
+        ASSERT_TRUE( cooked.Deserialize( *root ) && cooked.HasSameValues( profile ) && "thin" == cooked.transmissionMode );
+
+        // the cooked graph names the cooked file and has the thickness
+        const CORE::CString graphResource = GetGraphResource( text, "materials_gfx_face", "gucef_transform" );
+        MATERIAL::CMaterialGraph graph;
+        ASSERT_TRUE( LoadCookedGraph( GetProfileDir( "mg_sss" ) + "/" + graphResource, graph ) );
+        CORE::CString problem;
+        ASSERT_TRUE( graph.Validate( problem ) && "subsurfaceProfile" == graph.shadingModel && resource == graph.subsurfaceProfile );
+        ASSERT_TRUE( TCompiler::HasPixelOutput( graph, TCompiler::PIXEL_OUTPUT_THICKNESS ) );
+
+        // the runtime reads the script (the option) and loads the profile the way the lighting state does
+        ASSERT_TRUE( PLUGINGLUE::OGRE::COgreShaderExtensions::IsRegistered() || PLUGINGLUE::OGRE::COgreShaderExtensions::Register( Ogre::RTShader::ShaderGenerator::getSingleton() ) );
+        ASSERT_TRUE( UseOgreGroup( Group, GetProfileDir( "mg_sss" ) ) );
+        typedef PLUGINGLUE::OGRE::CPbrLightingSubRenderState TLighting;
+        const TLighting* lighting = static_cast< const TLighting* >( GetState( Group, "Face", TLighting::GetTypeName() ) );
+        ASSERT_TRUE( GUCEF_NULL != lighting && TLighting::SHADING_MODEL_SUBSURFACE_PROFILE == lighting->GetShadingModel() && resource == lighting->GetProfile().c_str() );
+        PLUGINGLUE::OGRE::CSubsurfaceProfileLibrary& library = PLUGINGLUE::OGRE::COgreGlobal::Instance()->GetSubsurfaceProfileLibrary();
+        library.Clear();
+        MATERIAL::CSubsurfaceProfile loaded;
+        ASSERT_TRUE( library.Load( resource, problem, Group ) && library.GetProfile( resource, loaded ) && loaded.HasSameValues( profile ) );
+        library.Clear();
+        DropOgreGroup( Group );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Material graph: the option split of the lighting state is written for the profile graphs of the blends opaque and masked only when the cook setting subsurfaceSplit confirms that the runtime has the subsurface compositor; the runtime reads it as the split output" )
+    try
+    {
+        typedef PLUGINGLUE::OGRE::CPbrLightingSubRenderState TLighting;
+        ASSERT_TRUE( PLUGINGLUE::OGRE::COgreShaderExtensions::IsRegistered() || PLUGINGLUE::OGRE::COgreShaderExtensions::Register( Ogre::RTShader::ShaderGenerator::getSingleton() ) );
+        for ( UInt32 confirmed=0; confirmed<2; ++confirmed )
+        {
+            const CORE::CString folder = confirmed ? "mg_split_on" : "mg_split_off";
+            MakeWorkFolder( folder );
+            CAssetScene scene;
+            const UInt32 albedo = AddTexture( scene, folder, "albedo" );
+            scene.subsurfaceProfiles.push_back( MakeProfile( "Skin" ) );
+            const CAssetMaterialGraph opaque = MakeProfileGraph( "Opaque", "Skin", true );
+            CAssetMaterialGraph masked = MakeProfileGraph( "Masked", "Skin", true );
+            masked.blend = "masked";
+            CAssetMaterialGraph glass = MakeProfileGraph( "Glass", "Skin", true );
+            glass.blend = "translucent";
+            glass.translucencyLighting = "surfacePerPixel";
+            const CAssetMaterialGraph plain = MakeCoatGraph( "Plain" );
+            AddMaterial( scene, "Opaque", &opaque, (Int32) albedo );
+            AddMaterial( scene, "Masked", &masked, (Int32) albedo );
+            AddMaterial( scene, "Glass", &glass, (Int32) albedo );
+            AddMaterial( scene, "Plain", &plain, (Int32) albedo );
+            CConversionReport report;
+            ASSERT_TRUE( CookGraphScene( folder, scene, report, CORE::CString::Empty, 0 != confirmed ) );
+            ASSERT_FALSE( report.HasFailures() );
+            const CORE::CString text = ReadVfsText( GetScriptPath( folder ) );
+            ASSERT_TRUE( BlockHas( text, "materials_gfx_opaque", "gucef_lighting subsurfaceProfile profile \"" ) );
+            ASSERT_TRUE( BlockHas( text, "materials_gfx_opaque", "\" split on" ) == ( 0 != confirmed ) );
+            ASSERT_TRUE( BlockHas( text, "materials_gfx_masked", "\" split on" ) == ( 0 != confirmed ) );
+            // a blended pass cannot be split by the compositor: never written
+            ASSERT_FALSE( BlockHas( text, "materials_gfx_glass", " split on" ) );
+            ASSERT_FALSE( BlockHas( text, "materials_gfx_plain", " split on" ) );
+
+            ASSERT_TRUE( UseOgreGroup( Group, GetProfileDir( folder ) ) );
+            const TLighting* opaqueLighting = static_cast< const TLighting* >( GetState( Group, "Opaque", TLighting::GetTypeName() ) );
+            const TLighting* maskedLighting = static_cast< const TLighting* >( GetState( Group, "Masked", TLighting::GetTypeName() ) );
+            const TLighting* glassLighting = static_cast< const TLighting* >( GetState( Group, "Glass", TLighting::GetTypeName() ) );
+            ASSERT_TRUE( GUCEF_NULL != opaqueLighting );
+            ASSERT_TRUE( GUCEF_NULL != maskedLighting );
+            ASSERT_TRUE( GUCEF_NULL != glassLighting );
+            if ( GUCEF_NULL != opaqueLighting )
+            {
+                ASSERT_TRUE( opaqueLighting->IsSplitOutput() == ( 0 != confirmed ) );
+            }
+            if ( GUCEF_NULL != maskedLighting )
+            {
+                ASSERT_TRUE( maskedLighting->IsSplitOutput() == ( 0 != confirmed ) );
+            }
+            if ( GUCEF_NULL != glassLighting )
+            {
+                ASSERT_FALSE( glassLighting->IsSplitOutput() );
+            }
+            DropOgreGroup( Group );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Material graph: a profile file of the intermediate (next to the graph file, in the codec of its extension) is cooked in the codec of the cook setting: a binary data node codec gives .gupsss.dnc that the runtime loads; a profile with the transmission mode regular and no thickness output is reported as information" )
+    try
+    {
+        MakeWorkFolder( "mg_sssfile" );
+        CAssetScene scene;
+        const UInt32 albedo = AddTexture( scene, "mg_sssfile", "albedo" );
+        const CAssetMaterialGraph wax = MakeProfileGraph( "Wax", "Candle.gupsss.json", false );
+        AddMaterial( scene, "Wax", &wax, (Int32) albedo );
+        const CAssetSubsurfaceProfile profile = MakeProfile( "Candle" );
+        CORE::CDataNode document;
+        ASSERT_TRUE( profile.Serialize( document ) );
+        const CORE::CString folder = CVfsPaths::WithoutExtension( CVfsPaths::Join( "work/mg_sssfile/inter", AssetPath ) ) + ".materialgraphs";
+        ASSERT_TRUE( CCanonicalJson::Store( CVfsPaths::Join( folder, "Candle.gupsss.json" ), document ) );
+
+        CConversionReport report;
+        ASSERT_TRUE( CookGraphScene( "mg_sssfile", scene, report, "dnc" ) );
+        ASSERT_FALSE( report.HasFailures() );
+        ASSERT_TRUE( 0 == CountItems( report, REPORTITEM_APPROXIMATION ) );
+        ASSERT_TRUE( ReportHas( report, REPORTITEM_INFO, "Candle.gupsss.json has the transmission mode regular and the graph has no output thickness" ) );
+        const CORE::CString text = ReadVfsText( GetScriptPath( "mg_sssfile" ) );
+        const CORE::CString marker = "gucef_lighting subsurfaceProfile profile \"";
+        const Int32 at = text.HasSubstr( marker );
+        ASSERT_TRUE( at >= 0 );
+        const CORE::CString resource = at < 0 ? CORE::CString::Empty : text.SubstrFromRange( (UInt32) at + marker.Length(), text.Length() ).ParseElements( '"', false )[ 0 ];
+        ASSERT_TRUE( Has( resource, "Candle.gupsss.dnc" ) && VfsFileExists( GetProfileDir( "mg_sssfile" ) + "/" + resource ) );
+
+        ASSERT_TRUE( UseOgreGroup( Group, GetProfileDir( "mg_sssfile" ) ) );
+        PLUGINGLUE::OGRE::CSubsurfaceProfileLibrary& library = PLUGINGLUE::OGRE::COgreGlobal::Instance()->GetSubsurfaceProfileLibrary();
+        library.Clear();
+        CORE::CString problem;
+        MATERIAL::CSubsurfaceProfile loaded;
+        ASSERT_TRUE( library.Load( resource, problem, Group ) && library.GetProfile( resource, loaded ) && loaded.HasSameValues( profile ) );
+        library.Clear();
+        DropOgreGroup( Group );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Material graph: a profile that is missing, is no profile, is not valid or has a control the runtime does not have (scatteringDistribution, boundaryColorBleed) is refused by name: the graph is not applied, the material keeps its plain pass, no profile file is written" )
+    try
+    {
+        MakeWorkFolder( "mg_ssserr" );
+        CAssetScene scene;
+        const UInt32 albedo = AddTexture( scene, "mg_ssserr", "albedo" );
+        CAssetSubsurfaceProfile distribution = MakeProfile( "Distrib" );
+        distribution.scatteringDistribution = 0.5f;
+        CAssetSubsurfaceProfile bleed = MakeProfile( "Bleed" );
+        bleed.boundaryColorBleed[ 1 ] = 0.5f;
+        CAssetSubsurfaceProfile invalid = MakeProfile( "Invalid" );
+        invalid.ior = 1.0f;
+        scene.subsurfaceProfiles.push_back( distribution );
+        scene.subsurfaceProfiles.push_back( bleed );
+        scene.subsurfaceProfiles.push_back( invalid );
+        const CAssetMaterialGraph missing = MakeProfileGraph( "Missing", "Nope.gupsss.json", true );
+        const CAssetMaterialGraph spread = MakeProfileGraph( "Spread", "Distrib.gupsss.json", true );
+        const CAssetMaterialGraph colour = MakeProfileGraph( "Colour", "Bleed.gupsss.json", true );
+        const CAssetMaterialGraph broken = MakeProfileGraph( "Broken", "Invalid.gupsss.json", true );
+        const CAssetMaterialGraph other = MakeProfileGraph( "Other", "NotAProfile.gupsss.json", true );
+        AddMaterial( scene, "Missing", &missing, (Int32) albedo );
+        AddMaterial( scene, "Spread", &spread, (Int32) albedo );
+        AddMaterial( scene, "Colour", &colour, (Int32) albedo );
+        AddMaterial( scene, "Broken", &broken, (Int32) albedo );
+        AddMaterial( scene, "Other", &other, (Int32) albedo );
+        // a file that is no profile
+        CORE::CDataNode notProfile;
+        notProfile.SetAttribute( "format", "gupother" );
+        notProfile.SetAttribute( "ior", 3.0f );
+        const CORE::CString folder = CVfsPaths::WithoutExtension( CVfsPaths::Join( "work/mg_ssserr/inter", AssetPath ) ) + ".materialgraphs";
+        ASSERT_TRUE( CCanonicalJson::Store( CVfsPaths::Join( folder, "NotAProfile.gupsss.json" ), notProfile ) );
+
+        CConversionReport report;
+        ASSERT_TRUE( CookGraphScene( "mg_ssserr", scene, report ) );
+        ASSERT_FALSE( report.HasFailures() );
+        ASSERT_TRUE( ReportHas( report, REPORTITEM_APPROXIMATION, "the subsurface profile Nope.gupsss.json of the shading model subsurfaceProfile cannot be used" ) );
+        ASSERT_TRUE( ReportHas( report, REPORTITEM_APPROXIMATION, "the subsurface profile Distrib.gupsss.json has the control scatteringDistribution that the runtime does not have" ) );
+        ASSERT_TRUE( ReportHas( report, REPORTITEM_APPROXIMATION, "the subsurface profile Bleed.gupsss.json has the control boundaryColorBleed that the runtime does not have" ) );
+        ASSERT_TRUE( ReportHas( report, REPORTITEM_APPROXIMATION, "boundaryColorBleed (missing: the function by which the colour tints the taps of the screen space kernel" ) );
+        ASSERT_TRUE( ReportHas( report, REPORTITEM_APPROXIMATION, "scatteringDistribution (missing: the function by which the value changes the scattering of the Burley profile" ) );
+        ASSERT_TRUE( ReportHas( report, REPORTITEM_APPROXIMATION, "the subsurface profile Invalid.gupsss.json is not valid" ) );
+        ASSERT_TRUE( ReportHas( report, REPORTITEM_APPROXIMATION, "NotAProfile.gupsss.json is no subsurface profile" ) );
+        const CORE::CString text = ReadVfsText( GetScriptPath( "mg_ssserr" ) );
+        static const char* const names[ 5 ] = { "missing", "spread", "colour", "broken", "other" };
+        for ( UInt32 n=0; n<5; ++n )
+        {
+            const CORE::CString material = CORE::CString( PassPrefix ) + names[ n ];
+            ASSERT_TRUE( Has( text, "material \"" + material + "\"" ) );
+            ASSERT_FALSE( BlockHas( text, material, "gucef_material_graph" ) || BlockHas( text, material, "gucef_lighting" ) );
+            ASSERT_TRUE( BlockHas( text, material, "lighting_stage metal_roughness" ) );
+        }
+        ASSERT_FALSE( Has( text, ".gupsss." ) );
+
+        // the runtime refuses the file that is no profile too
+        ASSERT_TRUE( UseOgreGroup( Group, folder, false ) );
+        PLUGINGLUE::OGRE::CSubsurfaceProfileLibrary& library = PLUGINGLUE::OGRE::COgreGlobal::Instance()->GetSubsurfaceProfileLibrary();
+        library.Clear();
+        CORE::CString problem;
+        ASSERT_FALSE( library.Load( "NotAProfile.gupsss.json", problem, Group ) );
+        ASSERT_TRUE( Has( problem, "is no subsurface profile" ) );
         DropOgreGroup( Group );
     }
     catch ( ... )

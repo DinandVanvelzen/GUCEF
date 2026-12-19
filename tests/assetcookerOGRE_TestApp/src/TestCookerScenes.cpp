@@ -234,7 +234,7 @@ BuildCharacterScene( CAssetScene& scene, const CORE::CString& textureFolder )
     skeleton.skeletonRoot = (Int32) hip;
     scene.skins.push_back( skeleton );
 
-    // the body: two quads of Skin (six influences per vertex) and a triangle of Armour
+    // the body: two quads of Skin (six entries of influences per vertex, at most four with a weight) and a triangle of Armour
     CAssetMesh bodyMesh;
     bodyMesh.name = "BodyMesh";
     {
@@ -242,7 +242,7 @@ BuildCharacterScene( CAssetScene& scene, const CORE::CString& textureFolder )
         FillQuad( first, 1.0f );
         first.materialIndex = 0;
         first.influencesPerVertex = 6;
-        const Float32 weights[ 4 ][ 6 ] = { { 0.3f, 0.25f, 0.2f, 0.1f, 0.1f, 0.05f }, { 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f },
+        const Float32 weights[ 4 ][ 6 ] = { { 0.3f, 0.25f, 0.2f, 0.25f, 0.0f, 0.0f }, { 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f },
                                             { 0.0f, 0.5f, 0.5f, 0.0f, 0.0f, 0.0f }, { 0.25f, 0.25f, 0.25f, 0.25f, 0.0f, 0.0f } };
         for ( UInt32 v=0; v<4; ++v )
         {

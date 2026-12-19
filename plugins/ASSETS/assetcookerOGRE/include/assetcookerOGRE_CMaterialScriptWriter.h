@@ -110,6 +110,13 @@ namespace OGRE {
  *          gucef_lighting defaultLit|unlit|subsurface|twoSidedFoliage|cloth    surface outputs only
  *      }
  *
+ *  A graph of the shading model subsurfaceProfile with a profile (and the blend opaque or masked) gets ' split on' after the
+ *  profile when SetSubsurfaceSplitAvailable( true ) was called: the diffuse and specular light then leave the pass separately
+ *  and the screen space subsurface compositor of pluginglueOGRE (CSubsurfaceCompositor) blurs the diffuse light only. The
+ *  cooker has no render system and cannot ask the runtime; the host that knows the runtime has the compositor (CAssetCook:
+ *  the cook setting SubsurfaceSplitSetting) confirms it. Without that confirmation the option is not written and the
+ *  profile light is the summed light of the plain pass, which any runtime can draw.
+ *
  *  A graph with surface outputs replaces the base colour, normal, emissive and metal-roughness stages: the pass holds one
  *  texture unit per texture of the graph, named after it, and the blend, depth write and cull lines come from the blend and the
  *  two sidedness of the graph (opaque and masked write none, translucent alpha_blend, additive add, modulate, alphaComposite
@@ -129,6 +136,9 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMaterialScriptWriter
 {
     public:
 
+    /** The cook setting (a bool, default false) with which the host confirms that the runtime has the subsurface compositor, see SetSubsurfaceSplitAvailable() */
+    static const char* const SubsurfaceSplitSetting;
+
     CMaterialScriptWriter( const ASSETCONVERTER::CAssetScene& scene      ,
                            CTextureCooker& textures                       ,
                            const ASSETCONVERTER::CCookProfile& profile    ,
@@ -136,6 +146,13 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMaterialScriptWriter
 
     /** Appends the script of a material under the name */
     void AddMaterial( const CORE::CString& materialName, const ASSETCONVERTER::CAssetMaterial& material );
+
+    /**
+     *  Appends the script of a material for a mesh with the GUCEF skinning: that of AddMaterial() with the line 'skinningScript' (a
+     *  'gucef_skinning ...' line, CMeshCooker::GetSkinningScript()) in its rtshader_system block. A skinned material has that block
+     *  also when it is unlit.
+     */
+    void AddSkinnedMaterial( const CORE::CString& materialName, const ASSETCONVERTER::CAssetMaterial& material, const CORE::CString& skinningScript );
 
     /**
      *  Adds a material that draws nothing: one technique without passes (Ogre queues no pass of it, so the triangles are neither
@@ -152,8 +169,26 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMaterialScriptWriter
      */
     void AddParticleMaterial( const CORE::CString& materialName, const ASSETCONVERTER::CAssetParticleSystem& system );
 
+    /**
+     *  Adds the material of a submesh of a mesh particle (renderer gucef_mesh): unlit, the blend mode of the system, the base
+     *  colour texture of the source material (-1: none), the vertex colours of the mesh when it has them. The pass reads the
+     *  per particle matrix from the texture coordinates 'texCoord' to texCoord + 2 (transform_stage instanced) and the sub image
+     *  rectangle, the colour and with sub image blending the blend values from the sets after them (gucef_particle_instance); a colour
+     *  curve with an HDR scale adds 'hdr'. Triangles are culled when the source material is single sided; a mirrored entry turns the winding.
+     */
+    void AddMeshParticleMaterial( const CORE::CString& materialName, Int32 sourceMaterial, const ASSETCONVERTER::CAssetParticleSystem& system,
+                                  UInt32 texCoord, bool meshHasVertexColours, bool mirrored );
+
     /** The cook of material graphs; none (the default): the graph of a material is not applied. Not owned, valid while the writer is used */
     void SetGraphCook( CMaterialGraphCook* graphCook );
+
+    /**
+     *  Whether the runtime that loads the cooked materials has the subsurface compositor (pluginglueOGRE CSubsurfaceCompositor::IsSupported()).
+     *  Only then the materials with a subsurface profile are written with 'split on'. false (the default): the option is not written
+     */
+    void SetSubsurfaceSplitAvailable( bool available );
+
+    bool IsSubsurfaceSplitAvailable( void ) const;
 
     /** The resource names of the graph files (and parameter collection files) the script references */
     const CORE::CString::StringVector& GetGraphFiles( void ) const;
@@ -173,6 +208,9 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMaterialScriptWriter
     private:
 
     bool IsCubeReference( const ASSETCONVERTER::CAssetTextureReference& reference ) const;
+
+    /** The scene_blend, depth write and alpha rejection lines of a particle pass */
+    void WriteParticleBlend( const CORE::CString& materialName, const ASSETCONVERTER::CAssetParticleSystem& system );
 
     bool CookTexture( const ASSETCONVERTER::CAssetTextureReference& reference, CORE::CString& name );
 
@@ -221,7 +259,9 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMaterialScriptWriter
     CORE::CString::StringVector m_references;
     CORE::CString::StringVector m_graphFiles;
     CMaterialGraphCook* m_graphCook;
+    bool m_subsurfaceSplitAvailable;
     UInt32 m_materialCount;
+    CORE::CString m_skinning;           /**< the gucef_skinning line of the material being added, empty for none */
 };
 
 /*-------------------------------------------------------------------------//

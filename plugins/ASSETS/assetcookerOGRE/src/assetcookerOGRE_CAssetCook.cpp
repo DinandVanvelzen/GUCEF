@@ -23,6 +23,7 @@
 //-------------------------------------------------------------------------*/
 
 #include <math.h>
+#include <algorithm>
 
 #include "OgreDefaultHardwareBufferManager.h"
 #include "OgreMatrix3.h"
@@ -89,6 +90,16 @@
 #include "assetcookerOGRE_CRigLogicCook.h"
 #define GUCEF_ASSETCOOKER_OGRE_CRIGLOGICCOOK_H
 #endif /* GUCEF_ASSETCOOKER_OGRE_CRIGLOGICCOOK_H ? */
+
+#ifndef GUCEF_ASSETCOOKER_OGRE_CCLOTHCOOK_H
+#include "assetcookerOGRE_CClothCook.h"
+#define GUCEF_ASSETCOOKER_OGRE_CCLOTHCOOK_H
+#endif /* GUCEF_ASSETCOOKER_OGRE_CCLOTHCOOK_H ? */
+
+#ifndef GUCEF_ASSETCOOKER_OGRE_CHAIRCOOK_H
+#include "assetcookerOGRE_CHairCook.h"
+#define GUCEF_ASSETCOOKER_OGRE_CHAIRCOOK_H
+#endif /* GUCEF_ASSETCOOKER_OGRE_CHAIRCOOK_H ? */
 
 #include "assetcookerOGRE_CAssetCook.h"
 
@@ -172,6 +183,153 @@ MakeParticleLayer( const ASSETCONVERTER::CAssetScene& scene                     
     if ( fabsf( fabsf( trs.scale.x ) - scale ) > 1.0e-3f * scale || fabsf( fabsf( trs.scale.y ) - scale ) > 1.0e-3f * scale ||
          fabsf( fabsf( trs.scale.z ) - scale ) > 1.0e-3f * scale )
         report.AddApproximation( SourceName, system.name, "the effect scales the system by the mean of the non-uniform scale of its node" );
+    return layer;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The gas layer of a gas simulation on a node: the values of the simulation as the gas definition of the runtime, placed and
+ *  turned as the node is below the root, for as long as the effect plays. A source that names a particle system is a source of
+ *  the layer of that system ('systemLayers' holds the layer name of every system, empty when it has none: the source is then
+ *  dropped, with a report line).
+ */
+static SFX::SEffectLayer
+MakeGasLayer( const ASSETCONVERTER::CAssetScene& scene                      ,
+              UInt32 node                                                   ,
+              const ASSETCONVERTER::CAssetGasSimulation& gas                ,
+              const CORE::CString::StringVector& systemLayers               ,
+              ASSETCONVERTER::CConversionReport& report                     )
+{GUCEF_TRACE;
+
+    SFX::SEffectLayer layer;
+    layer.kind = SFX::EFFECTLAYERKIND_GAS;
+    layer.attach = SFX::EFFECTATTACH_SOCKET;
+    layer.orient = SFX::EFFECTORIENT_ATTACH;
+    layer.startTime = 0.0f;
+    layer.duration = 0.0f;
+
+    const CSceneMath::STrs trs = CSceneMath::Decompose( CSceneMath::GetWorld( scene, (Int32) node ) );
+    layer.offset = MATH::TFloat32Vector3D( trs.position.x, trs.position.y, trs.position.z );
+    Ogre::Matrix3 rotation;
+    trs.rotation.ToRotationMatrix( rotation );
+    Ogre::Radian yaw, pitch, roll;
+    rotation.ToEulerAnglesYXZ( yaw, pitch, roll );
+    layer.rotation = MATH::TFloat32Vector3D( CleanDegrees( pitch ), CleanDegrees( yaw ), CleanDegrees( roll ) );
+
+    SFX::CGasDefinition& out = layer.gas;
+    for ( UInt32 i=0; i<3; ++i )
+    {
+        out.extents[ i ] = gas.extents[ i ];
+        out.pivot[ i ] = gas.pivot[ i ];
+        out.gravity[ i ] = gas.gravity[ i ];
+    }
+    out.resolutionMaxAxis = gas.resolutionMaxAxis;
+    out.lightingResMult = gas.lightingResMult;
+    out.deltaTimeScale = gas.deltaTimeScale;
+    out.overrideDeltaTime = gas.overrideDeltaTime;
+    out.staticDeltaTime = gas.staticDeltaTime;
+    out.densityBuoyancy = gas.densityBuoyancy;
+    out.temperatureBuoyancy = gas.temperatureBuoyancy;
+    out.vorticityConfinement = gas.vorticityConfinement;
+    out.velocityDissipation = gas.velocityDissipation;
+    out.densityDissipation = gas.densityDissipation;
+    out.temperatureDissipation = gas.temperatureDissipation;
+    if ( !SFX::CGasDefinition::StringToDissipationModel( gas.dissipationModel, out.dissipationModel ) )
+        report.AddWarning( SourceName, gas.name, "the dissipation model \"" + gas.dissipationModel + "\" is not one of the runtime: the exponential model is used" );
+    out.pressureIterations = gas.pressureIterations;
+    out.pressureRelaxation = gas.pressureRelaxation;
+    for ( UInt32 i=0; i<6; ++i )
+        out.openBoundary[ i ] = gas.openBoundary[ i ];
+    for ( UInt32 t=0; t<2; ++t )
+    {
+        const ASSETCONVERTER::CAssetGasSimulation::STurbulence& from = gas.turbulence[ t ];
+        SFX::CGasDefinition::STurbulence& to = out.turbulence[ t ];
+        to.enabled = from.enabled;
+        to.frequency = from.frequency;
+        to.speed = from.speed;
+        to.densityGain = from.densityGain;
+        to.temperatureGain = from.temperatureGain;
+        for ( UInt32 i=0; i<2; ++i )
+        {
+            to.densityBand[ i ] = from.densityBand[ i ];
+            to.temperatureBand[ i ] = from.temperatureBand[ i ];
+        }
+        for ( UInt32 i=0; i<3; ++i )
+            to.bias[ i ] = from.bias[ i ];
+    }
+    for ( size_t s=0; s<gas.sources.size(); ++s )
+    {
+        const ASSETCONVERTER::CAssetGasSimulation::SSource& from = gas.sources[ s ];
+        SFX::CGasDefinition::SSource to;
+        if ( from.sourceParticleSystem >= 0 )
+        {
+            if ( (size_t) from.sourceParticleSystem >= systemLayers.size() || systemLayers[ (size_t) from.sourceParticleSystem ].IsNULLOrEmpty() )
+            {
+                report.AddApproximation( SourceName, gas.name, "the gas source of the particle system " + CORE::Int32ToString( from.sourceParticleSystem ) +
+                                         " is dropped: the system has no layer in the effect" );
+                continue;
+            }
+            to.particleLayer = systemLayers[ (size_t) from.sourceParticleSystem ];
+        }
+        for ( UInt32 i=0; i<3; ++i )
+        {
+            to.position[ i ] = from.position[ i ];
+            to.velocity[ i ] = from.velocity[ i ];
+        }
+        to.radius = from.radius;
+        to.density = from.density;
+        to.temperature = from.temperature;
+        to.velocityMult = from.velocityMult;
+        to.splatCellsDensity = from.splatCellsDensity;
+        to.splatCellsTemperature = from.splatCellsTemperature;
+        to.splatCellsVelocity = from.splatCellsVelocity;
+        to.falloff = from.falloff;
+        to.scaleByDt = from.scaleByDt;
+        for ( UInt32 i=0; i<2; ++i )
+        {
+            to.noiseFrequency[ i ] = from.noiseFrequency[ i ];
+            to.noiseSpeed[ i ] = from.noiseSpeed[ i ];
+            to.noiseExponent[ i ] = from.noiseExponent[ i ];
+        }
+        to.startTime = from.startTime;
+        to.duration = from.duration;
+        out.sources.push_back( to );
+    }
+    for ( UInt32 i=0; i<2; ++i )
+    {
+        out.densityRange[ i ] = gas.densityRange[ i ];
+        out.temperatureRange[ i ] = gas.temperatureRange[ i ];
+    }
+    out.densityGain = gas.densityGain;
+    out.densityAlbedo = gas.densityAlbedo;
+    out.temperatureColourGain = gas.temperatureColourGain;
+    out.temperatureOpacityGain = gas.temperatureOpacityGain;
+    out.stepSizeMult = gas.stepSizeMult;
+    out.temperatureRamp.clear();
+    for ( size_t k=0; k<gas.temperatureRamp.size(); ++k )
+        out.temperatureRamp.push_back( SFX::CGasDefinition::SRampKey( gas.temperatureRamp[ k ].t, gas.temperatureRamp[ k ].colour[ 0 ],
+                                                                                     gas.temperatureRamp[ k ].colour[ 1 ], gas.temperatureRamp[ k ].colour[ 2 ] ) );
+    for ( UInt32 i=0; i<4; ++i )
+        out.colourTint[ i ] = gas.colourTint[ i ];
+    for ( UInt32 l=0; l<2; ++l )
+    {
+        const ASSETCONVERTER::CAssetGasSimulation::SLight& from = gas.lights[ l ];
+        SFX::CGasDefinition::SLight& to = out.lights[ l ];
+        to.enabled = from.enabled;
+        to.fromScene = from.fromScene;
+        for ( UInt32 i=0; i<3; ++i )
+        {
+            to.direction[ i ] = from.direction[ i ];
+            to.colour[ i ] = from.colour[ i ];
+        }
+        to.intensity = from.intensity;
+        to.shadowDensity = from.shadowDensity;
+        to.maxSteps = from.maxSteps;
+    }
+
+    report.AddApproximation( SourceName, gas.name, "gas simulated on the CPU at " + CORE::UInt32ToString( SFX::CGasDefinition::DefaultMaxCellsPerAxis ) +
+                             " cells per axis by default (the source resolution is " + CORE::UInt32ToString( gas.resolutionMaxAxis ) + "); scene collisions are not part of the gas" );
     return layer;
 }
 
@@ -518,6 +676,14 @@ CAssetCook::CookMesh( UInt32 mesh, Int32 skin, const TUInt32Vector& manualLevelN
     Ogre::SkeletonPtr skeleton;
     if ( skin >= 0 && (size_t) skin < m_skeletons.size() && GUCEF_NULL != m_skeletons[ skin ] )
         skeleton = m_skeletons[ skin ]->GetSkeleton();
+    if ( skin >= 0 && !skeleton )
+    {
+        // the skeleton was refused or failed (its own error says why): the mesh is not written as a mesh without a skin
+        m_report.AddError( SourceName, scene.meshes[ mesh ].name, "the mesh is skinned and its skeleton was not cooked: it is not cooked without its skin" );
+        m_ok = false;
+        m_meshes[ cookedIndex ].name.Clear();
+        return CORE::CString::Empty;
+    }
 
     // the mesh is only written: its buffers are in memory, whatever render system there is and whichever thread this is (declared before
     // the cooker, so that it outlives the mesh)
@@ -697,6 +863,19 @@ CAssetCook::ReadPrefabs( const CORE::CDataNode& sidecar, GUCEF::vector< ASSETCON
 
 /*-------------------------------------------------------------------------*/
 
+namespace {
+
+/** A material of the cooked script for the submeshes of a mesh with the GUCEF skinning */
+struct SSkinnedVariant
+{
+    CORE::CString name;
+    Int32 material;
+    CMeshCooker::SSkinningPlan plan;
+};
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNode& sidecar )
 {GUCEF_TRACE;
@@ -852,11 +1031,59 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
                           ( 0 == activeSets ? CORE::CString( "none" ) : ASSETCONVERTER::CAssetHiddenFaceSet::NamesOf( hiddenFaceSets, activeSets, ", " ) ) + "; " +
                           CORE::UInt32ToString( (UInt32) hiddenVariants.size() ) + " material variant(s) for the hidden triangles" );
 
+    // the meshes with a vertex of more than 4 influences take the GUCEF skinning (CMeshCooker::PlanSkinning): their submeshes get a material variant
+    // that says so. A mesh that cannot be planned is refused by CMeshCooker when it is cooked
+    GUCEF::vector< SSkinnedVariant > skinnedVariants;
+    for ( size_t m=0; m<scene.meshes.size(); ++m )
+    {
+        UInt32 skeletonBones = 0;
+        bool hasSkin = false;
+        for ( size_t n=0; n<scene.nodes.size(); ++n )
+        {
+            const ASSETCONVERTER::CAssetNode& node = scene.nodes[ n ];
+            if ( node.mesh != (Int32) m || node.skin < 0 || (size_t) node.skin >= scene.skins.size() )
+                continue;
+            hasSkin = true;
+            skeletonBones = std::max( skeletonBones, (UInt32) scene.skins[ node.skin ].joints.size() );
+        }
+        if ( !hasSkin )
+            continue;
+        ASSETCONVERTER::CAssetMesh merged;
+        CMeshCooker::MergeSubMeshesByMaterial( scene.meshes[ m ], merged );
+        CMeshCooker::TSkinningPlanVector plans;
+        CORE::CString problem;
+        if ( !CMeshCooker::PlanSkinning( scene, merged, skeletonBones, plans, problem ) )
+            continue;
+        for ( size_t s=0; s<plans.size(); ++s )
+        {
+            if ( 0 == plans[ s ].influences )
+                continue;
+            const Int32 material = merged.subMeshes[ s ].materialIndex >= 0 && (size_t) merged.subMeshes[ s ].materialIndex < scene.materials.size() ? merged.subMeshes[ s ].materialIndex : -1;
+            const CORE::CString baseName = material >= 0 ? m_materialNames[ (size_t) material ] : m_defaultMaterialName;
+            const CORE::CString variantName = CMeshCooker::GetSkinnedMaterialName( baseName, plans[ s ], merged.subMeshes[ s ].GetUvSetCount() );
+            bool known = false;
+            for ( size_t v=0; v<skinnedVariants.size() && !known; ++v )
+                known = skinnedVariants[ v ].name == variantName;
+            if ( !known )
+            {
+                SSkinnedVariant variant;
+                variant.name = variantName;
+                variant.material = material;
+                variant.plan = plans[ s ];
+                skinnedVariants.push_back( variant );
+            }
+        }
+    }
+
     // the particle systems of the sidecar (the glTF nodes name them by index): a template and a material each
     GUCEF::vector< ASSETCONVERTER::CAssetParticleSystem > particleSystems;
     GUCEF::vector< Int32 > particleNodes;
     if ( !ASSETCONVERTER::CConversionSidecar::ReadParticleSystems( sidecar, particleSystems, particleNodes ) )
         m_report.AddWarning( SourceName, stem, "a particle system of the sidecar cannot be read" );
+    ASSETCONVERTER::CAssetGasSimulation::TGasSimulationVector gasSimulations;
+    GUCEF::vector< Int32 > gasNodes;
+    if ( !ASSETCONVERTER::CConversionSidecar::ReadGasSimulations( sidecar, gasSimulations, gasNodes ) )
+        m_report.AddWarning( SourceName, stem, "a gas simulation of the sidecar cannot be read" );
     // a system that draws nothing but plays sounds for its particles is simulated: a template with a material that draws nothing
     GUCEF::vector< bool > soundOnly( particleSystems.size(), false );
     {
@@ -881,6 +1108,78 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
         particleMaterials.push_back( m_names.MakeMaterialName( name + ".particles/material", "particles" + CORE::UInt32ToString( (UInt32) p ) + "/material", "particlematerial:" + CORE::UInt32ToString( (UInt32) p ) ) );
     }
 
+    // the meshes of the mesh particle systems: each entry cooked, and a material per submesh of it that draws the submesh per particle
+    GUCEF::vector< CParticleScriptWriter::TMeshOutputVector > particleMeshOutputs( particleSystems.size() );
+    struct SMeshParticleVariant
+    {
+        CORE::CString name;
+        Int32 material;
+        UInt32 texCoord;
+        bool vertexColours;
+        bool mirrored;
+        UInt32 system;
+    };
+    GUCEF::vector< SMeshParticleVariant > meshParticleVariants;
+    for ( size_t p=0; p<particleSystems.size(); ++p )
+    {
+        const ASSETCONVERTER::CAssetParticleSystem& system = particleSystems[ p ];
+        if ( ASSETCONVERTER::PARTICLERENDER_MESH != system.renderer.mode || soundOnly[ p ] )
+            continue;
+        const ASSETCONVERTER::CAssetParticleSystem::SMeshParticles& settings = system.meshParticles;
+        particleMeshOutputs[ p ].resize( settings.meshes.size() );
+        for ( size_t e=0; e<settings.meshes.size(); ++e )
+        {
+            const ASSETCONVERTER::CAssetParticleSystem::SMeshEntry& entry = settings.meshes[ e ];
+            if ( entry.mesh < 0 || (size_t) entry.mesh >= scene.meshes.size() )
+            {
+                m_report.AddWarning( SourceName, system.name, "entry " + CORE::UInt32ToString( (UInt32) e ) + " of the mesh particles has no mesh: it is not written" );
+                continue;
+            }
+            ASSETCONVERTER::CAssetMesh merged;
+            CMeshCooker::MergeSubMeshesByMaterial( scene.meshes[ (size_t) entry.mesh ], merged );
+            // the instance record takes five (six with the blend) texture coordinate sets after the first free one: a mesh that
+            // leaves no room cannot be drawn per particle in one pass
+            UInt32 texCoord = 1;
+            for ( size_t s=0; s<merged.subMeshes.size(); ++s )
+                texCoord = std::max( texCoord, merged.subMeshes[ s ].GetUvSetCount() );
+            const UInt32 needed = texCoord + ( settings.subUvBlend ? 6 : 5 );
+            if ( needed > 8 )
+            {
+                m_report.AddError( SourceName, scene.meshes[ (size_t) entry.mesh ].name, "the mesh of the mesh particles of " + system.name + " uses " + CORE::UInt32ToString( texCoord ) +
+                                   " texture coordinate sets: the instance record of the particles needs " + CORE::UInt32ToString( settings.subUvBlend ? 6 : 5 ) + " more of the 8 that a vertex can have: the entry is not written" );
+                m_ok = false;
+                continue;
+            }
+            const CORE::CString meshName = CookMesh( (UInt32) entry.mesh, -1, TUInt32Vector(), GUCEF::vector< Float32 >(), GUCEF::vector< Float32 >(), 0 );
+            if ( meshName.IsNULLOrEmpty() )
+                continue;
+            const bool mirrored = entry.scale[ 0 ] * entry.scale[ 1 ] * entry.scale[ 2 ] < 0.0f;
+            particleMeshOutputs[ p ][ e ].file = meshName;
+            for ( size_t s=0; s<merged.subMeshes.size(); ++s )
+            {
+                SMeshParticleVariant variant;
+                variant.material = merged.subMeshes[ s ].materialIndex >= 0 && (size_t) merged.subMeshes[ s ].materialIndex < scene.materials.size() ? merged.subMeshes[ s ].materialIndex : -1;
+                if ( !settings.overrideMaterials.empty() )
+                {
+                    const Int32 over = settings.overrideMaterials.size() == 1 ? settings.overrideMaterials[ 0 ] : ( s < settings.overrideMaterials.size() ? settings.overrideMaterials[ s ] : -1 );
+                    if ( over >= 0 && (size_t) over < scene.materials.size() )
+                        variant.material = over;
+                }
+                else
+                if ( system.renderer.material >= 0 && (size_t) system.renderer.material < scene.materials.size() )
+                    variant.material = system.renderer.material;
+                variant.texCoord = texCoord;
+                variant.vertexColours = !merged.subMeshes[ s ].colours.empty();
+                variant.mirrored = mirrored;
+                variant.system = (UInt32) p;
+                const CORE::CString id = CORE::UInt32ToString( (UInt32) p ) + "." + CORE::UInt32ToString( (UInt32) e ) + "." + CORE::UInt32ToString( (UInt32) s );
+                variant.name = m_names.MakeMaterialName( particleMaterials[ p ] + "/mesh" + id, "particles" + id + "/mesh", "particlemesh:" + id );
+                particleMeshOutputs[ p ][ e ].materials.push_back( variant.name );
+                meshParticleVariants.push_back( variant );
+            }
+        }
+    }
+
     if ( !scene.materials.empty() || needsDefault || !particleSystems.empty() )
     {
         m_materialScript = m_names.MakeFileName( stem, "material", "asset" );
@@ -895,7 +1194,14 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
             if ( ASSETCONVERTER::CConversionSidecar::ReadParameterCollections( sidecar, collections ) )
                 graphs.SetParameterCollections( collections );
         }
+        if ( scene.subsurfaceProfiles.empty() )
+        {
+            GUCEF::vector< ASSETCONVERTER::CAssetSubsurfaceProfile > profiles;
+            if ( ASSETCONVERTER::CConversionSidecar::ReadSubsurfaceProfiles( sidecar, profiles ) )
+                graphs.SetSubsurfaceProfiles( profiles );
+        }
         script.SetGraphCook( &graphs );
+        script.SetSubsurfaceSplitAvailable( m_settings.settings.GetAttributeValueOrChildValueByName( CMaterialScriptWriter::SubsurfaceSplitSetting ).AsBool( false ) );
         for ( size_t m=0; m<scene.materials.size(); ++m )
             script.AddMaterial( m_materialNames[ m ], scene.materials[ m ] );
         if ( needsDefault )
@@ -923,6 +1229,15 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
                 script.AddMaterial( variantName, shown );
             }
         }
+        for ( size_t v=0; v<skinnedVariants.size(); ++v )
+        {
+            ASSETCONVERTER::CAssetMaterial source;
+            if ( skinnedVariants[ v ].material >= 0 )
+                source = scene.materials[ (size_t) skinnedVariants[ v ].material ];
+            else
+                source.name = "Default";
+            script.AddSkinnedMaterial( skinnedVariants[ v ].name, source, CMeshCooker::GetSkinningScript( skinnedVariants[ v ].plan ) );
+        }
         for ( size_t p=0; p<particleSystems.size(); ++p )
         {
             if ( soundOnly[ p ] )
@@ -931,6 +1246,9 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
             if ( ASSETCONVERTER::PARTICLERENDER_NONE != particleSystems[ p ].renderer.mode && ASSETCONVERTER::PARTICLERENDER_LIGHT != particleSystems[ p ].renderer.mode )
                 script.AddParticleMaterial( particleMaterials[ p ], particleSystems[ p ] );
         }
+        for ( size_t v=0; v<meshParticleVariants.size(); ++v )
+            script.AddMeshParticleMaterial( meshParticleVariants[ v ].name, meshParticleVariants[ v ].material, particleSystems[ meshParticleVariants[ v ].system ],
+                                            meshParticleVariants[ v ].texCoord, meshParticleVariants[ v ].vertexColours, meshParticleVariants[ v ].mirrored );
         CORE::CString::StringVector textureNames;
         for ( size_t r=0; r<script.GetReferences().size(); ++r )
         {
@@ -1006,7 +1324,7 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
     CORE::CString visualEffectFile;
     Float32 visualEffectDuration = 0.0f;
     CORE::CString::StringVector systemLayers( particleSystems.size() );     // the layer of the visual effect of each system
-    if ( !particleSystems.empty() )
+    if ( !particleSystems.empty() || !gasSimulations.empty() )
     {
         CParticleScriptWriter particles( scene, m_report );
         GUCEF::vector< bool > written( particleSystems.size(), false );
@@ -1014,7 +1332,7 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
         for ( size_t p=0; p<particleSystems.size(); ++p )
         {
             if ( DrawsParticles( particleSystems[ p ] ) )
-                written[ p ] = particles.AddSystem( particleTemplates[ p ], particleMaterials[ p ], particleSystems[ p ] );
+                written[ p ] = particles.AddSystem( particleTemplates[ p ], particleMaterials[ p ], particleSystems[ p ], &particleMeshOutputs[ p ] );
             else
                 written[ p ] = lightsOrDecals = true;
         }
@@ -1026,6 +1344,10 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
             CORE::CString::StringVector references;
             if ( !m_materialScript.IsNULLOrEmpty() )
                 references.push_back( m_materialScript );
+            for ( size_t p=0; p<particleMeshOutputs.size(); ++p )
+                for ( size_t e=0; e<particleMeshOutputs[ p ].size(); ++e )
+                    if ( !particleMeshOutputs[ p ][ e ].file.IsNULLOrEmpty() && written[ p ] )
+                        references.push_back( particleMeshOutputs[ p ][ e ].file );
             if ( WriteText( particleName, particles.GetText() ) )
                 AddFile( particleName, references );
         }
@@ -1055,6 +1377,15 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
             }
             SFX::SEffectLayer layer = drawsParticles ? MakeParticleLayer( scene, (UInt32) n, source, particleTemplates[ system ], m_report ) :
                                                                     MakeLightOrDecalLayer( scene, (UInt32) n, source, particleMaterials[ system ], m_report );
+            // the meshes that the gucef_mesh renderer draws: loaded with the effect, so that they are there when it plays
+            if ( drawsParticles )
+                for ( size_t e=0; e<particleMeshOutputs[ system ].size(); ++e )
+                {
+                    const CORE::CString& meshFile = particleMeshOutputs[ system ][ e ].file;
+                    if ( meshFile.IsNULLOrEmpty() || std::find( layer.meshes.begin(), layer.meshes.end(), meshFile ) != layer.meshes.end() )
+                        continue;
+                    layer.meshes.push_back( meshFile );
+                }
             const CORE::CString baseName = source.name.IsNULLOrEmpty() ? CORE::CString( drawsParticles ? "particles" : ( SFX::EFFECTLAYERKIND_LIGHT == layer.kind ? "light" : "decal" ) ) : source.name;
             layer.name = baseName;
             for ( UInt32 suffix=2; GUCEF_NULL != effect.FindLayer( layer.name ); ++suffix )
@@ -1065,7 +1396,23 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
                 length = layer.startTime + layer.duration;
             effect.layers.push_back( layer );
         }
-        if ( ( particleCount > 0 || lightsOrDecals ) && !effect.layers.empty() )
+        // the gas of the nodes: a gas layer each, after the layers of the particle systems it takes its sources from
+        bool hasGas = false;
+        // (the sidecar names the node of each gas simulation: the glTF scene does not carry the index)
+        for ( size_t g=0; g<gasSimulations.size() && g<gasNodes.size(); ++g )
+        {
+            const Int32 node = gasNodes[ g ];
+            if ( node < 0 || (size_t) node >= scene.nodes.size() )
+                continue;
+            SFX::SEffectLayer layer = MakeGasLayer( scene, (UInt32) node, gasSimulations[ g ], systemLayers, m_report );
+            const CORE::CString baseName = gasSimulations[ g ].name.IsNULLOrEmpty() ? CORE::CString( "gas" ) : gasSimulations[ g ].name;
+            layer.name = baseName;
+            for ( UInt32 suffix=2; GUCEF_NULL != effect.FindLayer( layer.name ); ++suffix )
+                layer.name = baseName + "_" + CORE::UInt32ToString( suffix );
+            effect.layers.push_back( layer );
+            hasGas = true;
+        }
+        if ( ( particleCount > 0 || lightsOrDecals || hasGas ) && !effect.layers.empty() )
         {
             effect.id = m_names.MakeMaterialName( "effect", "effect", "effect" );
             effect.duration = loops ? 0.0f : length;
@@ -1155,6 +1502,8 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
             CTerrainCooker terrainCook( m_names, m_textures, m_settings.resourcePath, m_report );
             terrainCook.SetMaxLayers( m_settings.settings.GetAttributeValueOrChildValueByName( "terrainMaxLayers" ).AsUInt32( CTerrainCooker::DefaultMaxLayers ) );
             terrainCook.SetTextureArraySize( m_settings.settings.GetAttributeValueOrChildValueByName( "terrainTextureArraySize" ).AsUInt32( 0 ) );
+            terrainCook.SetCompositeTexelsPerQuad( m_settings.settings.GetAttributeValueOrChildValueByName( "terrainCompositeTexelsPerQuad" ).AsUInt32( 2 ) );
+            terrainCook.SetFormatVersion( m_settings.settings.GetAttributeValueOrChildValueByName( "terrainFormatVersion" ).AsUInt32( 2 ) );
             terrainCook.SetGraphCodec( m_settings.settings.GetAttributeValueOrChildValueByName( CDataObjectCook::CodecSetting ).AsString( CDataObjectCook::DefaultCodec ) );
             if ( scene.parameterCollections.empty() )
             {
@@ -1312,7 +1661,33 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
             CRigLogicCook rigLogic( scene, m_names, m_report );
             rigLogic.SetSidecar( sidecar );
             rigLogic.SetCodec( m_settings.settings.GetAttributeValueOrChildValueByName( CDataObjectCook::CodecSetting ).AsString( CDataObjectCook::DefaultCodec ) );
-            if ( !rigLogic.Cook( stem, &CAssetCook::WriteFoliageFile, this ) )
+            if ( !rigLogic.Cook( stem, dotScene, &CAssetCook::WriteFoliageFile, this ) )
+                m_ok = false;
+        }
+    }
+
+    // the cloth: a .gupcloth.<codec> file per garment simulation, named by the node property gucefCloth of the node that shows the garment
+    {
+        const bool hasCloth = !scene.cloths.empty();
+        if ( hasCloth )
+        {
+            CClothCook cloth( scene, m_names, m_report );
+            cloth.SetSidecar( sidecar );
+            cloth.SetCodec( m_settings.settings.GetAttributeValueOrChildValueByName( CDataObjectCook::CodecSetting ).AsString( CDataObjectCook::DefaultCodec ) );
+            if ( !cloth.Cook( stem, dotScene, &CAssetCook::WriteFoliageFile, this ) )
+                m_ok = false;
+        }
+    }
+
+    // the hair: a .guphair.<codec> file per groom, named by the node property gucefHair of the node that shows the character
+    {
+        const bool hasHair = !scene.grooms.empty();
+        if ( hasHair )
+        {
+            CHairCook hair( scene, m_names, m_report );
+            hair.SetSidecar( sidecar );
+            hair.SetCodec( m_settings.settings.GetAttributeValueOrChildValueByName( CDataObjectCook::CodecSetting ).AsString( CDataObjectCook::DefaultCodec ) );
+            if ( !hair.Cook( stem, dotScene, &CAssetCook::WriteFoliageFile, this ) )
                 m_ok = false;
         }
     }

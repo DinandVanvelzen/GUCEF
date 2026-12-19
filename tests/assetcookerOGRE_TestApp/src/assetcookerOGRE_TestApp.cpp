@@ -40,6 +40,7 @@
 
 #include "TestCookerSupport.h"
 #include "TestCookerMeshes.h"
+#include "TestCookerSkinning.h"
 #include "TestCookerMaterials.h"
 #include "TestCookerOutputs.h"
 #include "TestCookerPipeline.h"
@@ -56,6 +57,7 @@
 #include "TestCookBakedLighting.h"
 #include "TestCookLightProfile.h"
 #include "TestCookRigLogic.h"
+#include "TestCookClothHair.h"
 #include "TestCookLodAuto.h"
 #include "TestCookImpostorBaker.h"
 #include "TestCookImpostorCook.h"
@@ -116,6 +118,7 @@ GUCEF_OSMAIN_BEGIN
         if ( ready )
         {
             PerformCookerMeshesTests();
+            PerformCookerSkinningTests();
             PerformCookerMaterialsTests();
             PerformCookerOutputsTests();
             PerformCookerParticlesTests();
@@ -131,6 +134,7 @@ GUCEF_OSMAIN_BEGIN
             PerformCookBakedLightingTests();
             PerformCookLightProfileTests();
             PerformCookRigLogicTests();
+            PerformCookClothHairTests();
             PerformCookLodAutoTests();
             PerformCookImpostorBakerTests();
             PerformCookImpostorCookTests();
