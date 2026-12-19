@@ -82,7 +82,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetLodGroup
     typedef GUCEF::vector< SLevel > TLevelVector;
 
     /** A level the source generates by reduction of another level */
-    struct SGeneratedLevel
+    struct ASSETCONVERTERLIB_PUBLIC_CPP SGeneratedLevel
     {
         UInt32 lodIndex;                    /**< the position of the level in the source */
         Float32 screenRelativeHeight;       /**< below 0: not stated */

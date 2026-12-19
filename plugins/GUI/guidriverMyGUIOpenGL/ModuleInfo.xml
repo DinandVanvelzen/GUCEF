@@ -41,6 +41,7 @@
             <Dependency Name="MyGUI.OpenGL3Platform" />
             <Dependency Name="MyGUI.OpenGLPlatform" />
             <Dependency Name="glew" />
+            <Dependency Name="glew.Includes" />
         </Dependencies>
         <Linker>
             <Dependency Name="MyGUI.OpenGL3Platform" />

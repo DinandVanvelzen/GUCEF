@@ -44,6 +44,13 @@
 
 #include "vfspluginGIT_CGitSettings.h"
 
+#ifdef STATUS_CANCELLED
+#undef STATUS_CANCELLED
+#endif
+#ifdef STATUS_TIMEOUT
+#undef STATUS_TIMEOUT
+#endif
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //

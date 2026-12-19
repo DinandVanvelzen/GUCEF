@@ -23,6 +23,7 @@
 //-------------------------------------------------------------------------*/
 
 #include <math.h>
+#include <limits>
 
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
@@ -199,7 +200,7 @@ PerformBlendSpaceTests( void )
         CBlendSpace1D space;
         Float32 weights[ 5 ];
         ASSERT_FALSE( space.Build( GUCEF_NULL, 3 ) );
-        const Float32 notFinite[] = { 0.0f, 1.0f / 0.0f };
+        const Float32 notFinite[] = { 0.0f, std::numeric_limits< Float32 >::infinity() };
         ASSERT_FALSE( space.Build( notFinite, 2 ) );
         ASSERT_TRUE( 0 == space.ComputeWeights( 1.0f, weights ) );
 

@@ -15,4 +15,9 @@
             <Define String="CEGUIOPENGLRENDERER_EXPORTS" />
         </Preprocessor>
     </Module>
+    <Module Platform="mswin">
+        <Linker>
+            <Dependency Name="opengl32" />
+        </Linker>
+    </Module>
 </ModuleInfoEntry>

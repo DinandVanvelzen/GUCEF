@@ -61,7 +61,7 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealFoliageActorReader
 {
     public:
 
-    struct SInstance
+    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SInstance
     {
         Float64 location[ 3 ];
         Float64 rotation[ 3 ];      /**< pitch, yaw, roll */
@@ -72,7 +72,7 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealFoliageActorReader
         SInstance( void );
     };
 
-    struct SInfo
+    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SInfo
     {
         Int32 foliageType;          /**< package index of the foliage type: an export is a type of the level, an import an asset */
         UInt8 implType;             /**< 0 unknown, 1 static mesh, 2 actor, 3 instanced static mesh actor */

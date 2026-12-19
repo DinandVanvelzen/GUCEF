@@ -72,7 +72,7 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealBodySetup
         SHAPE_CONVEX
     };
 
-    struct SShape
+    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SShape
     {
         EShapeKind kind;
         Float64 center[ 3 ];

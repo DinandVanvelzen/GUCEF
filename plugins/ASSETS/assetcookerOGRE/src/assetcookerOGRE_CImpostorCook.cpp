@@ -61,6 +61,10 @@
 
 #include "assetcookerOGRE_CImpostorCook.h"
 
+#ifdef far
+#undef far
+#endif
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //

@@ -30,10 +30,10 @@ if ( LINUX64 )
   list( APPEND MODULE_DEPENDENCIES MyGUI.Engine MyGUI.OpenGL3Platform MyGUI.OpenGLPlatform gucefCORE gucefGUI gucefIMAGE gucefMT gucefVFS guidriverMyGUI )
 endif( LINUX64 )
 if ( WIN32 )
-  list( APPEND MODULE_DEPENDENCIES MyGUI.Engine MyGUI.OpenGL3Platform MyGUI.OpenGLPlatform glew gucefCORE gucefGUI gucefIMAGE gucefMT gucefVFS guidriverMyGUI )
+  list( APPEND MODULE_DEPENDENCIES MyGUI.Engine MyGUI.OpenGL3Platform MyGUI.OpenGLPlatform glew glew.Includes gucefCORE gucefGUI gucefIMAGE gucefMT gucefVFS guidriverMyGUI )
 endif( WIN32 )
 if ( WIN64 )
-  list( APPEND MODULE_DEPENDENCIES MyGUI.Engine MyGUI.OpenGL3Platform MyGUI.OpenGLPlatform glew gucefCORE gucefGUI gucefIMAGE gucefMT gucefVFS guidriverMyGUI )
+  list( APPEND MODULE_DEPENDENCIES MyGUI.Engine MyGUI.OpenGL3Platform MyGUI.OpenGLPlatform glew glew.Includes gucefCORE gucefGUI gucefIMAGE gucefMT gucefVFS guidriverMyGUI )
 endif( WIN64 )
 
 # The minimum C++ standard of guidriverMyGUIOpenGL and the modules it depends on

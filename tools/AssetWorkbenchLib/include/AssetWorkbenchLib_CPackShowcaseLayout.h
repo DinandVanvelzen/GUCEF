@@ -71,7 +71,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackShowcaseLayout
     };
     typedef GUCEF::vector< SItem > TItemVector;
 
-    struct SCell
+    struct ASSETWORKBENCHLIB_PUBLIC_CPP SCell
     {
         UInt32 item;                /**< the index in the sorted items */
         Float32 x, z;               /**< where the middle of the model stands */

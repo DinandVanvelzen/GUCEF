@@ -170,7 +170,6 @@
   #define pg_restrict __restrict
   #define HAVE__CPUID 1
   #define HAVE__CPUIDEX 1
-  #define HAVE__STATIC_ASSERT 1
 #endif
 
 /*-------------------------------------------------------------------------*/

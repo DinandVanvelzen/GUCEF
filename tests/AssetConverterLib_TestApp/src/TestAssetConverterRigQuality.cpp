@@ -45,6 +45,13 @@
 #include "TestAssetConverterSupport.h"
 #include "TestAssetConverterRigQuality.h"
 
+#ifdef near
+#undef near
+#endif
+#ifdef far
+#undef far
+#endif
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //

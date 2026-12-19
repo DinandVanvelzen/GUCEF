@@ -65,7 +65,7 @@ class GUCEF_ANIMATION_PUBLIC_CPP CRigMappingProposal
 
     typedef CORE::CString::StringVector TStringVector;
 
-    struct SRole
+    struct GUCEF_ANIMATION_PUBLIC_CPP SRole
     {
         CORE::CString profileId;
         CORE::CString role;

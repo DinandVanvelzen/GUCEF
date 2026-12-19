@@ -1,0 +1,3 @@
+if ( WIN32 )
+  set_property( TARGET ${MODULE_NAME} PROPERTY WIN32_EXECUTABLE FALSE )
+endif( WIN32 )

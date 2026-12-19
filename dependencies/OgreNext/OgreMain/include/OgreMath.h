@@ -253,7 +253,7 @@ namespace Ogre
 
         /** This class is used to provide an external random value provider.
          */
-        class RandomValueProvider
+        class _OgreExport RandomValueProvider
         {
         public:
             virtual ~RandomValueProvider();

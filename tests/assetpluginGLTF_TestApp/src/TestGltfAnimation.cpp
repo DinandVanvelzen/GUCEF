@@ -43,6 +43,13 @@
 #include "TestGltfSupport.h"
 #include "TestGltfAnimation.h"
 
+#ifdef near
+#undef near
+#endif
+#ifdef far
+#undef far
+#endif
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //

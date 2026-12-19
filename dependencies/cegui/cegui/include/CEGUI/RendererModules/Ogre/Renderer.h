@@ -51,7 +51,6 @@
 
 namespace Ogre
 {
-class Root;
 class RenderSystem;
 class RenderTarget;
 #if (CEGUI_OGRE_VERSION < ((1 << 16) | (9 << 8) | 0))

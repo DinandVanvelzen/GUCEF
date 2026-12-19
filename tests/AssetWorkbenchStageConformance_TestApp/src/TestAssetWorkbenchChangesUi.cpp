@@ -22,6 +22,10 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#if defined( _WIN32 )
+#include "gucef_test_unique.h"
+#endif
+
 #include <string.h>
 
 #include "gucef_test_framework.h"
@@ -68,6 +72,14 @@
 #include "TestFakeAssetStoreService.h"
 #include "TestWorkbenchRemoteWorld.h"
 #include "TestAssetWorkbenchChangesUi.h"
+
+/* near and far are macros of the Windows headers, undefine them so they can be used as identifiers */
+#ifdef near
+#undef near
+#endif
+#ifdef far
+#undef far
+#endif
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -1067,8 +1079,8 @@ TestChangesInterface( void )
         // typed: the editor of the dialog takes the keys and the notes follow
         fixture.context->SetFocus( notesEditor );
         notesEditor->SetCaret( notesEditor->GetLength() );
-        fixture.context->InjectKey( INPUT::KEYCODE_RETURN, true, 0 );
-        fixture.context->InjectKey( INPUT::KEYCODE_RETURN, false, 0 );
+        fixture.context->InjectKey( GUCEF::INPUT::KEYCODE_RETURN, true, 0 );
+        fixture.context->InjectKey( GUCEF::INPUT::KEYCODE_RETURN, false, 0 );
         fixture.context->InjectText( "Checked in the viewer." );
         ASSERT_TRUE( notesText + "\n\n\nChecked in the viewer." == dialog.GetNotes() );
         ASSERT_TRUE( 0 == fixture.Lint( dialog.GetRootWidget(), "Publish dialog" ) );

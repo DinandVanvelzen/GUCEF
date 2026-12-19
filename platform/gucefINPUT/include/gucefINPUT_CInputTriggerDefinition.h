@@ -111,7 +111,7 @@ class GUCEF_INPUT_PUBLIC_CPP CInputTriggerDefinition
     public:
 
     /** A step of a combo: the action that has to be triggered and the time it may take after the previous step */
-    struct SComboStep
+    struct GUCEF_INPUT_PUBLIC_CPP SComboStep
     {
         CString actionName;
         Float32 timeToPress;        /**< seconds, 0.5 */
@@ -124,7 +124,7 @@ class GUCEF_INPUT_PUBLIC_CPP CInputTriggerDefinition
     typedef GUCEF::vector< CString >    TStringVector;
 
     /** What a trigger remembers between updates */
-    struct SState
+    struct GUCEF_INPUT_PUBLIC_CPP SState
     {
         Float64 heldTime;
         bool wasActuated;

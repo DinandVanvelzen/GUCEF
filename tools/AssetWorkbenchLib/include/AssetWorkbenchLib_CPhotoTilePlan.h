@@ -66,7 +66,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPhotoTilePlan
 
     static const UInt32 DefaultGuard = 4;   /**< output pixels: the Kaiser and Lanczos3 kernels reach 3 output pixels when downscaling */
 
-    struct STile
+    struct ASSETWORKBENCHLIB_PUBLIC_CPP STile
     {
         UInt32 outputLeft, outputTop, outputRight, outputBottom;    /**< [left, right) x [top, bottom) in output pixels */
         UInt32 renderLeft, renderTop, renderRight, renderBottom;    /**< [left, right) x [top, bottom) in render pixels */

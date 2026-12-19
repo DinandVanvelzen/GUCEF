@@ -24,6 +24,7 @@
 
 #include <math.h>
 #include <string.h>
+#include <limits>
 
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
@@ -247,11 +248,10 @@ PerformPoseMathTests( void )
         ASSERT_TRUE( twist == TQuat::Identity() );
         ASSERT_TRUE( SameRotation( swing, half ) );
 
-        const Float32 zero = 0.0f;
         const TQuat q = About( TVec::UnitZ(), 40.0f );
         ASSERT_FALSE( CSwingTwist::Decompose( q, TVec::Zero(), swing, twist ) );
         ASSERT_TRUE( SameRotation( swing, q ) && twist == TQuat::Identity() );
-        ASSERT_FALSE( CSwingTwist::Decompose( q, TVec( zero / zero, 0.0f, 0.0f ), swing, twist ) );
+        ASSERT_FALSE( CSwingTwist::Decompose( q, TVec( std::numeric_limits< Float32 >::quiet_NaN(), 0.0f, 0.0f ), swing, twist ) );
         ASSERT_TRUE( 0.0f == CSwingTwist::GetTwistAngle( q, TVec::Zero() ) );
         TVec first;
         TVec second;

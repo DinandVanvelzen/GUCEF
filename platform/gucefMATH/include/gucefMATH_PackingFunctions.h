@@ -26,6 +26,7 @@
 //-------------------------------------------------------------------------*/
 
 #include <math.h>
+#include <limits>
 
 #ifndef GUCEF_MATH_MACROS_H
 #include "gucefMATH_macros.h"
@@ -184,8 +185,8 @@ UnpackUnsignedSmallFloat( UInt32 code, UInt32 mantissaBits ) GUCEF_MATH_REALTIME
         return (T) ( fraction / 16384.0 );                                        /* 2^-14 * fraction */
     if ( 31 == exponent )
     {
-        const Float64 zero = 0.0;
-        return (T) ( 0 == mantissa ? 1.0 / zero : zero / zero );
+        return (T) ( 0 == mantissa ? std::numeric_limits< Float64 >::infinity()
+                                    : std::numeric_limits< Float64 >::quiet_NaN() );
     }
     Float64 scale = 1.0;
     for ( Int32 e = (Int32) exponent - 15; e > 0; --e )

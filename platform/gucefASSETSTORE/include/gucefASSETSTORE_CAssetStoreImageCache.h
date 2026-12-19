@@ -104,7 +104,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetStoreImageCache : public CORE::CTSGNotif
     public:
 
     /** The result of a request */
-    struct SImageReadyData
+    struct GUCEF_ASSETSTORE_PUBLIC_CPP SImageReadyData
     {
         CORE::CString url;
         UInt32 maxSize;                     /**< the size asked for: the most pixels on the longest side, 0 for the picture as it is */

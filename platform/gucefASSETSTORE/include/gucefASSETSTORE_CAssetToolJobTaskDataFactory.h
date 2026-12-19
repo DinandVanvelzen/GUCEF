@@ -51,7 +51,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /** The task data factory of the jobs of one asset tool set: the data it makes carries the task type name of the set */
-class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetToolJobTaskDataFactory : public CORE::CTFactory< CORE::CIDataNodeSerializableTaskData, CAssetToolJobTaskData, MT::CMutex >
+class CAssetToolJobTaskDataFactory : public CORE::CTFactory< CORE::CIDataNodeSerializableTaskData, CAssetToolJobTaskData, MT::CMutex >
 {
     public:
 

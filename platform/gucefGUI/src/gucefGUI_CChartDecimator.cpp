@@ -23,6 +23,7 @@
 //-------------------------------------------------------------------------*/
 
 #include <math.h>
+#include <limits>
 
 #include "gucefGUI_CChartDecimator.h"
 
@@ -249,10 +250,7 @@ CChartDecimator::SumValues( const Float64* values, UInt32 first, UInt32 last )
         }
     }
     if ( !found )
-    {
-        const Float64 zero = 0.0;
-        return zero / zero;
-    }
+        return std::numeric_limits< Float64 >::quiet_NaN();
     return sum;
 }
 

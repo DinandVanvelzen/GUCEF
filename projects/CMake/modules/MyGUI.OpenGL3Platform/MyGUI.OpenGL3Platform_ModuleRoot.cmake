@@ -18,10 +18,10 @@ if ( LINUX64 )
   list( APPEND MODULE_DEPENDENCIES MyGUI.Common.FileSystemInfo MyGUI.Engine )
 endif( LINUX64 )
 if ( WIN32 )
-  list( APPEND MODULE_DEPENDENCIES MyGUI.Common.FileSystemInfo MyGUI.Engine glew )
+  list( APPEND MODULE_DEPENDENCIES MyGUI.Common.FileSystemInfo MyGUI.Engine glew glew.Includes )
 endif( WIN32 )
 if ( WIN64 )
-  list( APPEND MODULE_DEPENDENCIES MyGUI.Common.FileSystemInfo MyGUI.Engine glew )
+  list( APPEND MODULE_DEPENDENCIES MyGUI.Common.FileSystemInfo MyGUI.Engine glew glew.Includes )
 endif( WIN64 )
 
 # The minimum C++ standard of MyGUI.OpenGL3Platform and the modules it depends on

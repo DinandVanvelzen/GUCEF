@@ -59,7 +59,7 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealInstancedMeshReader
 {
     public:
 
-    struct SInstance
+    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SInstance
     {
         Float64 translation[ 3 ];
         Float64 rotation[ 4 ];          /**< quaternion x, y, z, w */

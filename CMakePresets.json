@@ -4,10 +4,6 @@
 
     "configurePresets": [
 
-        // ---------------------------------------------------------------
-        // Hidden _comp-* presets: compiler/toolchain building blocks.
-        // Users reference these in CMakeUserPresets.json via "inherits".
-        // ---------------------------------------------------------------
         {
             "name": "_comp-VS2026-x64",
             "hidden": true,
@@ -86,24 +82,12 @@
             }
         },
 
-        // ---------------------------------------------------------------
-        // Hidden _target-* presets: build-target building blocks.
-        // Users reference these in CMakeUserPresets.json via "inherits".
-        // ---------------------------------------------------------------
         { "name": "_target-GUCEF_exe_gucefCORE_TestApp", "hidden": true, "cacheVariables": { "GUCEF_BUILD_TARGET": "GUCEF_exe_gucefCORE_TestApp" } },
         { "name": "_target-GUCEF_tag_test",              "hidden": true, "cacheVariables": { "GUCEF_BUILD_TARGET": "GUCEF_tag_test"              } },
         { "name": "_target-GUCEF_tag_platform",          "hidden": true, "cacheVariables": { "GUCEF_BUILD_TARGET": "GUCEF_tag_platform"          } },
         { "name": "_target-GUCEF_tag_services",          "hidden": true, "cacheVariables": { "GUCEF_BUILD_TARGET": "GUCEF_tag_services"          } },
         { "name": "_target-GUCEF_tag_tools",             "hidden": true, "cacheVariables": { "GUCEF_BUILD_TARGET": "GUCEF_tag_tools"             } },
 
-        // ---------------------------------------------------------------
-        // Visible default presets: one per target, shown only on the
-        // matching host OS. Each combines a _target-* + _comp-* via
-        // multi-inheritance. displayName is just the target so the
-        // picker stays clean (only one entry per target is visible).
-        // ---------------------------------------------------------------
-
-        // Windows defaults (VS2026 x64)
         {
             "name": "GUCEF_exe_gucefCORE_TestApp-Windows",
             "displayName": "GUCEF_exe_gucefCORE_TestApp",
@@ -140,7 +124,6 @@
             "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" }
         },
 
-        // Linux defaults (Ninja x64)
         {
             "name": "GUCEF_exe_gucefCORE_TestApp-Linux",
             "displayName": "GUCEF_exe_gucefCORE_TestApp",
@@ -177,7 +160,6 @@
             "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
         },
 
-        // macOS defaults (Ninja x64)
         {
             "name": "GUCEF_exe_gucefCORE_TestApp-Darwin",
             "displayName": "GUCEF_exe_gucefCORE_TestApp",

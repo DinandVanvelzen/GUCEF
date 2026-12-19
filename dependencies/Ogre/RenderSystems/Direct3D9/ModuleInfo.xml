@@ -9,9 +9,11 @@
         <Dependencies>
             <Dependency Name="Ogre.CommonInclude" />
             <Dependency Name="Ogre" />
+            <Dependency Name="D3DX" />
         </Dependencies>
         <Linker>
             <Dependency Name="Ogre" />
+            <Dependency Name="D3DX" />
             <Dependency Name="d3d9.lib" />
             <Dependency Name="dxguid.lib" />
         </Linker>

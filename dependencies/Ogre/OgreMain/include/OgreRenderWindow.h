@@ -235,7 +235,7 @@ namespace Ogre
         */
         void _setPrimary() { mIsPrimary = true; }
         
-        friend class Root;
+        friend class ::Ogre::Root;
     };
     /** @} */
     /** @} */

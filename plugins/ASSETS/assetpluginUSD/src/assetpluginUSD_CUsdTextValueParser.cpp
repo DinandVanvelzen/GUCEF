@@ -24,6 +24,8 @@
 
 #include "dvcppstringutils.h"
 
+#include <limits>
+
 #include "gucefMATH_CFloat16.h"
 
 #include "assetpluginUSD_CUsdTextValueParser.h"
@@ -129,14 +131,13 @@ CUsdTextValueParser::ParseReal( Float64& value )
         return false;
     if ( "nan" == text )
     {
-        const Float64 zero = 0.0;
-        value = zero / zero;
+        value = std::numeric_limits< Float64 >::quiet_NaN();
         return true;
     }
     if ( "inf" == text || "-inf" == text )
     {
-        const Float64 zero = 0.0;
-        value = "inf" == text ? 1.0 / zero : -1.0 / zero;
+        const Float64 infinity = std::numeric_limits< Float64 >::infinity();
+        value = "inf" == text ? infinity : -infinity;
         return true;
     }
     if ( !CORE::TryParseFloat64Invariant( text, value ) )

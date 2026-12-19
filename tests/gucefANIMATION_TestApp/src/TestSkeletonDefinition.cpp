@@ -23,6 +23,7 @@
 //-------------------------------------------------------------------------*/
 
 #include <math.h>
+#include <limits>
 
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
@@ -262,7 +263,6 @@ PerformSkeletonDefinitionTests( void )
         ASSERT_TRUE( good.Build( skeleton ) );
         const UInt64 hash = skeleton.GetContentHash();
 
-        const Float32 zero = 0.0f;
         for ( UInt32 variant=0; variant<8; ++variant )
         {
             CSkeletonDefinitionBuilder builder;
@@ -276,7 +276,7 @@ PerformSkeletonDefinitionTests( void )
                 case 3: builder.AddBone( "a", -2, bind ); break;
                 case 4: builder.AddBone( "a", 1, bind ); break;
                 case 5: builder.AddBone( "a", 2, bind ); builder.AddBone( "b", 1, bind ); builder.AddBone( "c", 2, bind ); break;
-                case 6: bind.position.y = zero / zero; builder.AddBone( "a", 0, bind ); break;
+                case 6: bind.position.y = std::numeric_limits< Float32 >::quiet_NaN(); builder.AddBone( "a", 0, bind ); break;
                 default: bind.rotation = MATH::TFloat32Quaternion::FromXYZW( 0.0f, 0.0f, 0.0f, 0.0f ); builder.AddBone( "a", 0, bind ); break;
             }
             CSkeletonDefinitionBuilder::TUInt32Vector oldToNew;

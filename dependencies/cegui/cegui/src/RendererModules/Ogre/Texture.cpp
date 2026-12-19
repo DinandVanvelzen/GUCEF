@@ -28,8 +28,10 @@
 #include "CEGUI/Exceptions.h"
 #include "CEGUI/System.h"
 #include "CEGUI/RendererModules/Ogre/ImageCodec.h"
+#include <OgreCommon.h>
 #include <OgreTextureManager.h>
 #include <OgreHardwarePixelBuffer.h>
+#include <sstream>
 
 // Start of CEGUI namespace section
 namespace CEGUI
@@ -214,7 +216,7 @@ void OgreTexture::loadFromMemory(const void* buffer, const Sizef& buffer_size,
 
     const Ogre::PixelBox* pixelBox = new Ogre::PixelBox(buffer_size.d_width, buffer_size.d_height,
                                                         1, toOgrePixelFormat(pixel_format), bufferCopy);
-    d_texture->freeInternalResources();
+    d_texture->unload();
     d_texture->setWidth(buffer_size.d_width);
     d_texture->setHeight(buffer_size.d_height);
     d_texture->setDepth(1);
@@ -243,7 +245,7 @@ void OgreTexture::blitFromMemory(const void* sourceData, const Rectf& area)
     // address the issue as close to the source of the problem as possible.
     Ogre::PixelBox pb(area.getWidth(), area.getHeight(),
                       1, Ogre::PF_A8R8G8B8, const_cast<void*>(sourceData));
-    Ogre::Image::Box box(area.left(), area.top(), area.right(), area.bottom());
+    Ogre::Box box(area.left(), area.top(), area.right(), area.bottom());
     d_texture->getBuffer()->blitFromMemory(pb, box);
 }
 

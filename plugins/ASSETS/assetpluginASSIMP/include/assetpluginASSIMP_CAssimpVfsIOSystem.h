@@ -25,6 +25,10 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifdef CreateDirectory
+#undef CreateDirectory
+#endif
+
 #include <assimp/IOSystem.hpp>
 
 #ifndef GUCEF_CORE_CSTRING_H

@@ -36,6 +36,7 @@
 #include <OgreColourValue.h>
 #include <OgreRenderOperation.h>
 #include <OgreTexture.h>
+#include <OgreTextureUnitState.h>
 
 #include <utility>
 #include <vector>
@@ -109,6 +110,8 @@ protected:
     OgreRenderer& d_owner;
     //! Ogre render system we're to use.
     Ogre::RenderSystem& d_renderSystem;
+    //! Texture sampler used for CEGUI's fixed-function rendering.
+    Ogre::SamplerPtr d_textureSampler;
     //! Texture that is set as active
     OgreTexture* d_activeTexture;
     //! rectangular clip region

@@ -5,6 +5,11 @@
             <Dependency Name="gucefCORE" />
             <Dependency Name="gucefMT" />
 	    </Dependencies>
+        <Linker>
+            <Dependency Name="gucefINPUT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefMT" />
+        </Linker>
         <Preprocessor>
             <Define String="INPUTDRIVERMSWINMSG_BUILD_MODULE" />
             <Define String="BUILD_GUCEF_INPUT_PLUGIN_DLL" />

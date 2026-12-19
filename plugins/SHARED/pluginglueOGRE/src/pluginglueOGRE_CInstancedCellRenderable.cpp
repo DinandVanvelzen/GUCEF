@@ -1061,7 +1061,7 @@ CInstancedCellRenderable::visitRenderables( Ogre::Renderable::Visitor* visitor, 
 {GUCEF_TRACE;
 
     for ( size_t i=0; i<m_parts.size(); ++i )
-        visitor->visit( m_parts[ i ], (ushort) m_parts[ i ]->GetLod(), false );
+        visitor->visit( m_parts[ i ], static_cast< Ogre::ushort >( m_parts[ i ]->GetLod() ), false );
 }
 
 /*-------------------------------------------------------------------------//

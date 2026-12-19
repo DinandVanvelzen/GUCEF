@@ -32,6 +32,8 @@
 #include <OgreRenderSystem.h>
 #include <OgreQuaternion.h>
 #include <OgreHardwareBufferManager.h>
+#include <OgreTextureManager.h>
+#include <OgreTextureUnitState.h>
 
 // Start of CEGUI namespace section
 namespace CEGUI
@@ -61,7 +63,7 @@ static const Ogre::LayerBlendModeEx S_alphaBlendMode =
 };
 
 //----------------------------------------------------------------------------//
-static const Ogre::TextureUnitState::UVWAddressingMode S_textureAddressMode =
+static const Ogre::Sampler::UVWAddressingMode S_textureAddressMode =
 {
     Ogre::TextureUnitState::TAM_CLAMP,
     Ogre::TextureUnitState::TAM_CLAMP,
@@ -115,6 +117,7 @@ OgreGeometryBuffer::OgreGeometryBuffer(OgreRenderer& owner,
                                        Ogre::RenderSystem& rs) :
     d_owner(owner),
     d_renderSystem(rs),
+    d_textureSampler(Ogre::TextureManager::getSingleton().createSampler()),
     d_activeTexture(0),
     d_clipRect(0, 0, 0, 0),
     d_clippingActive(true),
@@ -126,6 +129,8 @@ OgreGeometryBuffer::OgreGeometryBuffer(OgreRenderer& owner,
     d_matrixValid(false),
     d_sync(false)
 {
+    d_textureSampler->setFiltering(Ogre::FO_LINEAR, Ogre::FO_LINEAR, Ogre::FO_POINT);
+    d_textureSampler->setAddressingMode(S_textureAddressMode);
     initialiseRenderOp(d_renderOp, d_hwBuffer, 64);
 }
 
@@ -377,8 +382,7 @@ void OgreGeometryBuffer::initialiseTextureStates() const
     using namespace Ogre;
     d_renderSystem._setTextureCoordCalculation(0, TEXCALC_NONE);
     d_renderSystem._setTextureCoordSet(0, 0);
-    d_renderSystem._setTextureUnitFiltering(0, FO_LINEAR, FO_LINEAR, FO_POINT);
-    d_renderSystem._setTextureAddressingMode(0, S_textureAddressMode);
+    d_renderSystem._setSampler(0, *d_textureSampler);
     d_renderSystem._setTextureMatrix(0, Matrix4::IDENTITY);
     d_renderSystem._setAlphaRejectSettings(CMPF_ALWAYS_PASS, 0, false);
     d_renderSystem._setTextureBlendMode(0, S_colourBlendMode);

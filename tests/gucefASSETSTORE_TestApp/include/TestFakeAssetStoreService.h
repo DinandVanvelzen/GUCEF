@@ -40,6 +40,10 @@
 #define GUCEF_ASSETSTORE_CIASSETSTORESERVICE_H
 #endif /* GUCEF_ASSETSTORE_CIASSETSTORESERVICE_H ? */
 
+#ifdef GetJob
+#undef GetJob
+#endif
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //

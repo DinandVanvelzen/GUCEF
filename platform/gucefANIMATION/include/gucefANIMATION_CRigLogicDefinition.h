@@ -99,7 +99,7 @@ class GUCEF_ANIMATION_PUBLIC_CPP CRigLogicDefinition
     static const char* const FileExtension;             /**< the kind extension of the file form: "<name>.guprig.<codec>" */
 
     /** An entry per row: control 'inputs[ i ]' in [ from, to ] adds slope * value + cut to 'outputs[ i ]'. The layout of the table in the file */
-    struct SConditionalTable
+    struct GUCEF_ANIMATION_PUBLIC_CPP SConditionalTable
     {
         TUInt16Vector inputs;
         TUInt16Vector outputs;
@@ -114,7 +114,7 @@ class GUCEF_ANIMATION_PUBLIC_CPP CRigLogicDefinition
     };
 
     /** A block of the joint matrix. The layout of a group in the file */
-    struct SJointGroup
+    struct GUCEF_ANIMATION_PUBLIC_CPP SJointGroup
     {
         typedef GUCEF::vector< SJointGroup > TVector;
 
@@ -147,7 +147,7 @@ class GUCEF_ANIMATION_PUBLIC_CPP CRigLogicDefinition
      *  'poseIndices' (see CRigLogicRbfSolver). 'targetValues' holds per pose of the solver (in the order of 'poseIndices') the values the
      *  inputs have at that pose, poseIndices.size() rows of rawControlIndices.size() values. The radius is in radians.
      */
-    struct SRbfSolver
+    struct GUCEF_ANIMATION_PUBLIC_CPP SRbfSolver
     {
         typedef GUCEF::vector< SRbfSolver > TVector;
 
@@ -171,7 +171,7 @@ class GUCEF_ANIMATION_PUBLIC_CPP CRigLogicDefinition
      *  A pose of the RBF solvers: its weight (from the solver, times 'scale', times the product of the controls
      *  'inputControlIndices') is added, times 'outputControlWeights[ i ]', to the input 'outputControlIndices[ i ]'.
      */
-    struct SRbfPose
+    struct GUCEF_ANIMATION_PUBLIC_CPP SRbfPose
     {
         typedef GUCEF::vector< SRbfPose > TVector;
 
@@ -192,7 +192,7 @@ class GUCEF_ANIMATION_PUBLIC_CPP CRigLogicDefinition
      *  swing) blended towards the identity by its entry of 'blendWeights', see CRigLogicTwistSwing. The output joints have the
      *  quaternion rotation representation.
      */
-    struct SRotationSetup
+    struct GUCEF_ANIMATION_PUBLIC_CPP SRotationSetup
     {
         typedef GUCEF::vector< SRotationSetup > TVector;
 
@@ -205,7 +205,7 @@ class GUCEF_ANIMATION_PUBLIC_CPP CRigLogicDefinition
     };
 
     /** Everything the definition holds; the layout of the file */
-    struct SContent
+    struct GUCEF_ANIMATION_PUBLIC_CPP SContent
     {
         CORE::CString name;
         UInt32 lodCount;

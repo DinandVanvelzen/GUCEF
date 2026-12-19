@@ -22,6 +22,10 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#if defined( _WIN32 )
+#include "gucef_test_unique.h"
+#endif
+
 #ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
 #define GUCEF_TEST_FRAMEWORK_H
@@ -53,6 +57,14 @@
 #include "TestFakeSourceStore.h"
 #include "TestWorkbenchRemoteWorld.h"
 #include "TestAssetWorkbenchServerSettings.h"
+
+/* near and far are macros of the Windows headers, undefine them so they can be used as identifiers */
+#ifdef near
+#undef near
+#endif
+#ifdef far
+#undef far
+#endif
 
 /*-------------------------------------------------------------------------//
 //                                                                         //

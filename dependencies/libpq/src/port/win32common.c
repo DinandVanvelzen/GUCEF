@@ -19,6 +19,46 @@
 #include "postgres.h"
 #endif
 
+#include "port.h"
+
+bool
+pg_set_noblock(pgsocket sock)
+{
+	u_long		nonblocking = 1;
+
+	return ioctlsocket(sock, FIONBIO, &nonblocking) == 0;
+}
+
+bool
+pg_set_block(pgsocket sock)
+{
+	u_long		nonblocking = 0;
+
+	return ioctlsocket(sock, FIONBIO, &nonblocking) == 0;
+}
+
+void
+pg_usleep(long microsec)
+{
+	DWORD		milliseconds;
+
+	if (microsec <= 0)
+		return;
+
+	milliseconds = (DWORD) (microsec / 1000);
+	if (microsec % 1000 != 0)
+		milliseconds++;
+
+	Sleep(milliseconds);
+}
+
+void
+explicit_bzero(void *buf, size_t len)
+{
+	if (len > 0)
+		SecureZeroMemory(buf, len);
+}
+
 /*
  * pgwin32_get_file_type
  *

@@ -66,7 +66,7 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealLevel
 {
     public:
 
-    struct SComponent
+    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SComponent
     {
         CORE::CString name;
         CORE::CString className;
@@ -80,7 +80,7 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealLevel
         SComponent( void );
     };
 
-    struct SActor
+    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SActor
     {
         CORE::CString name;
         CORE::CString label;
@@ -98,7 +98,7 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealLevel
         SActor( void );
     };
 
-    struct SStreamingLevel
+    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SStreamingLevel
     {
         CORE::CString worldPath;
         CORE::CString className;

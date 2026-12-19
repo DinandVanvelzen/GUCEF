@@ -75,7 +75,7 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealBlueprint
         KIND_OTHER
     };
 
-    struct SComponent
+    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SComponent
     {
         CORE::CString name;                 /**< the variable name of the component */
         CORE::CString className;            /**< the class of the component, for example StaticMeshComponent */
@@ -91,7 +91,7 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealBlueprint
     typedef GUCEF::vector< SComponent > TComponentVector;
 
     /** An entry of the InheritableComponentHandler: the template with which this Blueprint overrides a component of a parent Blueprint */
-    struct SComponentOverride
+    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SComponentOverride
     {
         CORE::CString ownerClass;           /**< the name of the class of the Blueprint that defines the component, for example BP_Base_C */
         CORE::CString variableName;         /**< the variable name of the component in that Blueprint */

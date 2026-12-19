@@ -246,6 +246,10 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifdef GetJob
+#undef GetJob
+#endif
+
 namespace GUCEF {
 namespace ASSETSTORE {
 

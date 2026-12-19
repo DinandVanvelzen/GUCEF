@@ -21,6 +21,7 @@
     <Module Platform="mswin">
         <Dependencies>
             <Dependency Name="glew" />
+            <Dependency Name="glew.Includes" />
         </Dependencies>
         <Linker>
             <Dependency Name="glew" />

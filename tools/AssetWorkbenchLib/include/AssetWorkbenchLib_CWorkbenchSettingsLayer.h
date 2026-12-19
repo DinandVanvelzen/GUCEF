@@ -111,6 +111,10 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifdef GetForm
+#undef GetForm
+#endif
+
 namespace GUCEF {
 namespace ASSETWORKBENCH {
 

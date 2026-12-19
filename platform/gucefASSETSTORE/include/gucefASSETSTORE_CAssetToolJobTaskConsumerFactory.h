@@ -55,7 +55,7 @@ namespace ASSETSTORE {
  *  tool set (its service, its redaction), so two tool sets in one process (tests, a host with two services) do not
  *  share a global. Registered with the task manager under the task type name of the tool set by CAssetToolSet.
  */
-class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetToolJobTaskConsumerFactory : public CORE::CTFactory< CORE::CTaskConsumer, CAssetToolJobTaskConsumer, MT::CMutex >
+class CAssetToolJobTaskConsumerFactory : public CORE::CTFactory< CORE::CTaskConsumer, CAssetToolJobTaskConsumer, MT::CMutex >
 {
     public:
 

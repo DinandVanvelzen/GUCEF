@@ -63,11 +63,13 @@ set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "
 
 if ( WIN32 )
   add_dependencies( ${MODULE_NAME} gucefCORE gucefINPUT gucefMT )
+  target_link_libraries( ${MODULE_NAME} PUBLIC gucefCORE gucefINPUT gucefMT )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "BUILD_GUCEF_INPUT_PLUGIN_DLL;INPUTDRIVERMSWINMSG_BUILD_MODULE;MODULE_IS_PLUGIN=1;MODULE_NAME=inputdriverMSWINMSG" )
 endif( WIN32 )
 
 if ( WIN64 )
   add_dependencies( ${MODULE_NAME} gucefCORE gucefINPUT gucefMT )
+  target_link_libraries( ${MODULE_NAME} PUBLIC gucefCORE gucefINPUT gucefMT )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "BUILD_GUCEF_INPUT_PLUGIN_DLL;INPUTDRIVERMSWINMSG_BUILD_MODULE;MODULE_IS_PLUGIN=1;MODULE_NAME=inputdriverMSWINMSG" )
 endif( WIN64 )
 
@@ -89,12 +91,6 @@ endif( WIN64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build
 GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
-if ( WIN32 )
-  GUCEF_module_uses( ${MODULE_NAME} INCLUDE_ONLY_MODULES gucefCORE gucefINPUT gucefMT )
-endif( WIN32 )
-if ( WIN64 )
-  GUCEF_module_uses( ${MODULE_NAME} INCLUDE_ONLY_MODULES gucefCORE gucefINPUT gucefMT )
-endif( WIN64 )
 
 
 

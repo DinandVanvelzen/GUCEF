@@ -59,6 +59,13 @@
 #include "TestSupport.h"
 #include "TestFoliageFormats.h"
 
+#ifdef near
+#undef near
+#endif
+#ifdef far
+#undef far
+#endif
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //

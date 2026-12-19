@@ -120,7 +120,7 @@ class GUCEF_INPUT_PUBLIC_CPP CInputModifierDefinition
 {
     public:
 
-    struct SCurvePoint
+    struct GUCEF_INPUT_PUBLIC_CPP SCurvePoint
     {
         Float32 input;
         Float32 output;
@@ -132,7 +132,7 @@ class GUCEF_INPUT_PUBLIC_CPP CInputModifierDefinition
     typedef GUCEF::vector< SCurvePoint > TCurvePoints;
 
     /** What a modifier remembers between updates */
-    struct SState
+    struct GUCEF_INPUT_PUBLIC_CPP SState
     {
         CInputValue smoothed;
         bool isSmoothInitialized;

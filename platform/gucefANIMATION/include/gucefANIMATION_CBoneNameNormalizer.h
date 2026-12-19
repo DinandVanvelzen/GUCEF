@@ -69,7 +69,7 @@ class GUCEF_ANIMATION_PUBLIC_CPP CBoneNameNormalizer
     typedef CORE::CString::StringVector TStringVector;
     typedef GUCEF::vector< UInt32 > TNumberVector;
 
-    struct SBoneName
+    struct GUCEF_ANIMATION_PUBLIC_CPP SBoneName
     {
         CORE::CString original;
         CORE::CString strippedName;     /**< the name without namespace and tool prefix */

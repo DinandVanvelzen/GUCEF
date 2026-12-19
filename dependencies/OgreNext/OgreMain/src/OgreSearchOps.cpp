@@ -28,6 +28,9 @@ THE SOFTWARE.
 
 // Emulate _findfirst, _findnext on non-Windows platforms
 #include "OgreSearchOps.h"
+
+#if OGRE_PLATFORM != OGRE_PLATFORM_WIN32 && OGRE_PLATFORM != OGRE_PLATFORM_WINRT
+
 #include <dirent.h>
 #include <fnmatch.h>
 #include <stdio.h>
@@ -36,8 +39,6 @@ THE SOFTWARE.
 #include <sys/stat.h>
 
 /* Win32 directory operations emulation */
-#if OGRE_PLATFORM != OGRE_PLATFORM_WIN32 && OGRE_PLATFORM != OGRE_PLATFORM_WINRT
-
 struct _find_search_t
 {
     char *pattern;
