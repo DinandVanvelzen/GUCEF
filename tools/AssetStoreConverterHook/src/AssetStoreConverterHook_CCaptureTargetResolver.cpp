@@ -339,7 +339,12 @@ CCaptureTargetResolver::PlaceConverterPack( const SRequest& request, SPlaces& pl
     places.intermediateFolder = Normalize( pack->manifest.GetIntermediatePath() );
     places.cookTarget = request.cookTarget;
     places.cookedFolder = Normalize( pack->manifest.GetOutputPath() );
-    if ( !IsDefaultTarget( request.cookTarget ) )
+    if ( GUCEF_NULL != pack->manifest.FindTargetOutput( request.cookTarget ) )
+    {
+        // the manifest names the output folder of the target: the pipeline writes the cooked files of the target there and nowhere else
+        places.cookedFolder = Normalize( pack->manifest.GetTargetOutputPath( request.cookTarget, pack->manifest.GetOutputPath() ) );
+    }
+    else if ( !IsDefaultTarget( request.cookTarget ) )
         places.cookedFolder = ASSETCONVERTER::CVfsPaths::Join( places.cookedFolder, request.cookTarget );
     places.cookedAreaName = ASSETCONVERTER::CVfsPaths::NameOf( places.cookedFolder );
     places.profile = request.profile;
@@ -674,6 +679,9 @@ CCaptureTargetResolver::CollectCooked( const SPlaces& places, CCaptureTarget& ta
             continue;
         // the entry records the files of every target that was cooked: only those of the target asked for are shown
         if ( places.store && IsOfOtherTarget( file.path, places.cookedAreaName, !IsDefaultTarget( places.cookTarget ) ) )
+            continue;
+        // the files of a converter pack carry the target they were cooked for
+        if ( !places.store && !file.target.IsNULLOrEmpty() && file.target != ( IsDefaultTarget( places.cookTarget ) ? CORE::CString( ASSETSTORE::CAssetTargetTable::DefaultTargetId ) : places.cookTarget ) )
             continue;
         own.push_back( Normalize( ASSETSTORE::CPackStorageLayout::RelocateRecordedPath( file.path, folder, places.cookedAreaName, profile ) ) );
         paths.push_back( own.back() );
