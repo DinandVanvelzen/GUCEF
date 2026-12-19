@@ -1,0 +1,54 @@
+<ModuleInfoEntry>
+    <Module Name="assetpluginASSIMP" Type="SharedLibrary" Platform="All" Tags="plugin">
+        <ModuleMetaData>
+            <License>Apache 2.0</License>
+            <SemVer>0.1.0.0</SemVer>
+            <DescriptionHeadline>GUCEF asset converter plugin: model formats through assimp</DescriptionHeadline>
+            <DescriptionDetails>The importer "assimp" reads the model formats of the module assimp that no importer of their own reads (Collada, 3DS, PLY, STL, DirectX X, LightWave, 3MF, OFF, MilkShape, the Quake and Doom model formats and more) into the model of the asset converter. FBX, OBJ, glTF, Blender and BVH have importers of their own and are not claimed. The files are read through the VFS: assimp gets an IOSystem over the VFS, so files next to the model (material libraries, animation files, textures) come from the same mount. Read are meshes with all UV sets, colours and tangents, skins with any number of influences per vertex, morph targets, the node tree, materials (PBR properties, and the legacy diffuse and shininess properties converted to PBR), embedded textures, lights, cameras and animations (translation, rotation and scale keys, morph keys and mesh keys).</DescriptionDetails>
+            <Authors>
+                <Author>Dinand Vanvelzen</Author>
+            </Authors>
+            <Maintainers>
+                <Maintainer>Dinand Vanvelzen</Maintainer>
+            </Maintainers>
+        </ModuleMetaData>
+        <Dependencies>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefANIMATION" />
+            <Dependency Name="gucefAUDIO" />
+            <Dependency Name="AssetConverterLib" />
+            <Dependency Name="assimp.Includes" />
+            <Dependency Name="assimp" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefANIMATION" />
+            <Dependency Name="gucefAUDIO" />
+            <Dependency Name="AssetConverterLib" />
+            <Dependency Name="assimp" />
+        </Linker>
+        <Preprocessor>
+            <Define String="GUCEF_ASSETPLUGIN_ASSIMP_BUILD_MODULE" />
+        </Preprocessor>
+        <!-- the headers of assimp are C++17 -->
+        <Compiler MinCppStandard="17" />
+    </Module>
+    <!-- the module assimp is a DLL on Windows -->
+    <Module Platform="mswin">
+        <Preprocessor>
+            <Define String="ASSIMP_DLL" />
+        </Preprocessor>
+    </Module>
+    <Module Type="StaticLibrary" Platform="emscripten" >
+    </Module>
+</ModuleInfoEntry>
