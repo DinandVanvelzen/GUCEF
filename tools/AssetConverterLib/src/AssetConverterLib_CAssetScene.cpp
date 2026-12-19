@@ -844,6 +844,8 @@ CAssetScene::RemoveMeshes( const TUInt32Set& meshesToRemove )
     {
         particleSystems[ p ].renderer.mesh = Remap( map, particleSystems[ p ].renderer.mesh );
         particleSystems[ p ].shape.mesh = Remap( map, particleSystems[ p ].shape.mesh );
+        for ( size_t e=0; e<particleSystems[ p ].meshParticles.meshes.size(); ++e )
+            particleSystems[ p ].meshParticles.meshes[ e ].mesh = Remap( map, particleSystems[ p ].meshParticles.meshes[ e ].mesh );
     }
     for ( size_t b=0; b<instanceBatches.size(); ++b )
         instanceBatches[ b ].mesh = Remap( map, instanceBatches[ b ].mesh );
@@ -908,8 +910,13 @@ CAssetScene::IsMeshUsed( UInt32 mesh ) const
                 return true;
     }
     for ( size_t p=0; p<particleSystems.size(); ++p )
+    {
         if ( particleSystems[ p ].renderer.mesh == (Int32) mesh || particleSystems[ p ].shape.mesh == (Int32) mesh )
             return true;
+        for ( size_t e=0; e<particleSystems[ p ].meshParticles.meshes.size(); ++e )
+            if ( particleSystems[ p ].meshParticles.meshes[ e ].mesh == (Int32) mesh )
+                return true;
+    }
     for ( size_t b=0; b<instanceBatches.size(); ++b )
         if ( instanceBatches[ b ].mesh == (Int32) mesh )
             return true;
@@ -967,6 +974,8 @@ CAssetScene::RemoveMaterials( const TUInt32Set& materialsToRemove )
     {
         particleSystems[ p ].renderer.material = Remap( map, particleSystems[ p ].renderer.material );
         particleSystems[ p ].renderer.trailMaterial = Remap( map, particleSystems[ p ].renderer.trailMaterial );
+        for ( size_t o=0; o<particleSystems[ p ].meshParticles.overrideMaterials.size(); ++o )
+            particleSystems[ p ].meshParticles.overrideMaterials[ o ] = Remap( map, particleSystems[ p ].meshParticles.overrideMaterials[ o ] );
     }
     for ( size_t t=0; t<terrains.size(); ++t )
         for ( size_t l=0; l<terrains[ t ].layers.size(); ++l )
@@ -1026,6 +1035,12 @@ CAssetScene::RemoveUnusedMaterials( void )
         for ( UInt32 r=0; r<2; ++r )
             if ( refs[ r ] >= 0 && (size_t) refs[ r ] < materials.size() )
                 used[ refs[ r ] ] = true;
+        for ( size_t o=0; o<particleSystems[ p ].meshParticles.overrideMaterials.size(); ++o )
+        {
+            const Int32 material = particleSystems[ p ].meshParticles.overrideMaterials[ o ];
+            if ( material >= 0 && (size_t) material < materials.size() )
+                used[ material ] = true;
+        }
     }
     for ( size_t t=0; t<terrains.size(); ++t )
         for ( size_t l=0; l<terrains[ t ].layers.size(); ++l )
@@ -1283,6 +1298,9 @@ CAssetScene::ReplaceMaterial( UInt32 from, UInt32 to )
             particleSystems[ p ].renderer.material = (Int32) to;
         if ( particleSystems[ p ].renderer.trailMaterial == (Int32) from )
             particleSystems[ p ].renderer.trailMaterial = (Int32) to;
+        for ( size_t o=0; o<particleSystems[ p ].meshParticles.overrideMaterials.size(); ++o )
+            if ( particleSystems[ p ].meshParticles.overrideMaterials[ o ] == (Int32) from )
+                particleSystems[ p ].meshParticles.overrideMaterials[ o ] = (Int32) to;
     }
     for ( size_t t=0; t<terrains.size(); ++t )
         for ( size_t l=0; l<terrains[ t ].layers.size(); ++l )

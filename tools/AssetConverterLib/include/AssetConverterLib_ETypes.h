@@ -379,6 +379,32 @@ enum EParticleRenderMode
 };
 typedef enum EParticleRenderMode TParticleRenderMode;
 
+/** How a mesh particle is turned: along its own axes, the velocity, to the camera position or parallel to the camera plane */
+enum EParticleMeshFacing
+{
+    PARTICLEMESHFACING_DEFAULT = 0   ,
+    PARTICLEMESHFACING_VELOCITY      ,
+    PARTICLEMESHFACING_CAMERAPOSITION,
+    PARTICLEMESHFACING_CAMERAPLANE   ,
+
+    PARTICLEMESHFACING_COUNT
+};
+typedef enum EParticleMeshFacing TParticleMeshFacing;
+
+/** The order in which the rotations about the three axes are applied, first to last */
+enum EParticleEulerOrder
+{
+    PARTICLEEULER_XYZ = 0,
+    PARTICLEEULER_XZY    ,
+    PARTICLEEULER_YXZ    ,
+    PARTICLEEULER_YZX    ,
+    PARTICLEEULER_ZXY    ,
+    PARTICLEEULER_ZYX    ,
+
+    PARTICLEEULER_COUNT
+};
+typedef enum EParticleEulerOrder TParticleEulerOrder;
+
 /** What a billboard faces: the view plane, the camera position, or it is stretched along the velocity */
 enum EParticleAlignment
 {
@@ -498,6 +524,8 @@ inline const char* const* GetParticleSortModeNames( void ) { static const char* 
 inline const char* const* GetTerrainBlendModeNames( void ) { static const char* const names[] = { "weight", "alpha", "height", "heightTransition" }; return names; }
 inline const char* const* GetClothSourceNames( void ) { static const char* const names[] = { "chaos", "unity" }; return names; }
 inline const char* const* GetClothMappingNames( void ) { static const char* const names[] = { "direct", "proxy" }; return names; }
+inline const char* const* GetParticleMeshFacingNames( void ) { static const char* const names[] = { "default", "velocity", "cameraPosition", "cameraPlane" }; return names; }
+inline const char* const* GetParticleEulerOrderNames( void ) { static const char* const names[] = { "xyz", "xzy", "yxz", "yzx", "zxy", "zyx" }; return names; }
 inline const char* const* GetParticleTriggerNames( void ) { static const char* const names[] = { "birth", "collision", "death", "trigger", "manual" }; return names; }
 
 /** The index of a name in a table of 'count' names, ignoring letter case; -1 when it is not there */
@@ -539,6 +567,8 @@ inline CORE::CString ToString( TParticleSortMode value ) { return value < PARTIC
 inline CORE::CString ToString( TTerrainBlendMode value ) { return value < TERRAINBLEND_COUNT ? GetTerrainBlendModeNames()[ value ] : ""; }
 inline CORE::CString ToString( TClothSource value ) { return value < CLOTHSOURCE_COUNT ? GetClothSourceNames()[ value ] : ""; }
 inline CORE::CString ToString( TClothMapping value ) { return value < CLOTHMAPPING_COUNT ? GetClothMappingNames()[ value ] : ""; }
+inline CORE::CString ToString( TParticleMeshFacing value ) { return value < PARTICLEMESHFACING_COUNT ? GetParticleMeshFacingNames()[ value ] : ""; }
+inline CORE::CString ToString( TParticleEulerOrder value ) { return value < PARTICLEEULER_COUNT ? GetParticleEulerOrderNames()[ value ] : ""; }
 inline CORE::CString ToString( TParticleTrigger value ) { return value < PARTICLETRIGGER_COUNT ? GetParticleTriggerNames()[ value ] : ""; }
 
 inline bool FromString( const CORE::CString& name, TTextureUsage& value ) { Int32 i = FindNameInTable( name, GetTextureUsageNames(), TEXTUREUSAGE_COUNT ); if ( i < 0 ) return false; value = (TTextureUsage) i; return true; }
@@ -569,6 +599,8 @@ inline bool FromString( const CORE::CString& name, TParticleSortMode& value ) { 
 inline bool FromString( const CORE::CString& name, TTerrainBlendMode& value ) { Int32 i = FindNameInTable( name, GetTerrainBlendModeNames(), TERRAINBLEND_COUNT ); if ( i < 0 ) return false; value = (TTerrainBlendMode) i; return true; }
 inline bool FromString( const CORE::CString& name, TClothSource& value ) { Int32 i = FindNameInTable( name, GetClothSourceNames(), CLOTHSOURCE_COUNT ); if ( i < 0 ) return false; value = (TClothSource) i; return true; }
 inline bool FromString( const CORE::CString& name, TClothMapping& value ) { Int32 i = FindNameInTable( name, GetClothMappingNames(), CLOTHMAPPING_COUNT ); if ( i < 0 ) return false; value = (TClothMapping) i; return true; }
+inline bool FromString( const CORE::CString& name, TParticleMeshFacing& value ) { Int32 i = FindNameInTable( name, GetParticleMeshFacingNames(), PARTICLEMESHFACING_COUNT ); if ( i < 0 ) return false; value = (TParticleMeshFacing) i; return true; }
+inline bool FromString( const CORE::CString& name, TParticleEulerOrder& value ) { Int32 i = FindNameInTable( name, GetParticleEulerOrderNames(), PARTICLEEULER_COUNT ); if ( i < 0 ) return false; value = (TParticleEulerOrder) i; return true; }
 inline bool FromString( const CORE::CString& name, TParticleTrigger& value ) { Int32 i = FindNameInTable( name, GetParticleTriggerNames(), PARTICLETRIGGER_COUNT ); if ( i < 0 ) return false; value = (TParticleTrigger) i; return true; }
 
 /*-------------------------------------------------------------------------//

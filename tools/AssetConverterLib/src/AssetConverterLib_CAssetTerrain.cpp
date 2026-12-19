@@ -118,6 +118,9 @@ CAssetTerrain::CAssetTerrain( void )
     , castShadows( true )
     , maxPixelError( 0.0f )
     , baseMapDistance( 0.0f )
+    , lod0ScreenSize( 0.0f )
+    , lod0Distribution( 0.0f )
+    , lodDistribution( 0.0f )
     , extras( "extras", GUCEF_DATATYPE_OBJECT )
 {GUCEF_TRACE;
 
@@ -238,6 +241,9 @@ CAssetTerrain::Serialize( CORE::CDataNode& node ) const
     node.SetAttribute( "castShadows", castShadows );
     node.SetAttribute( "maxPixelError", maxPixelError );
     node.SetAttribute( "baseMapDistance", baseMapDistance );
+    node.SetAttribute( "lod0ScreenSize", lod0ScreenSize );
+    node.SetAttribute( "lod0Distribution", lod0Distribution );
+    node.SetAttribute( "lodDistribution", lodDistribution );
     WriteFloats( node, "columnAxis", columnAxis, 3 );
     WriteFloats( node, "rowAxis", rowAxis, 3 );
     WriteFloats( node, "upAxis", upAxis, 3 );
@@ -301,6 +307,9 @@ CAssetTerrain::Deserialize( const CORE::CDataNode& node )
     t.castShadows = node.GetAttributeValueOrChildValueByName( "castShadows" ).AsBool( t.castShadows );
     t.maxPixelError = node.GetAttributeValueOrChildValueByName( "maxPixelError" ).AsFloat32( t.maxPixelError );
     t.baseMapDistance = node.GetAttributeValueOrChildValueByName( "baseMapDistance" ).AsFloat32( t.baseMapDistance );
+    t.lod0ScreenSize = node.GetAttributeValueOrChildValueByName( "lod0ScreenSize" ).AsFloat32( t.lod0ScreenSize );
+    t.lod0Distribution = node.GetAttributeValueOrChildValueByName( "lod0Distribution" ).AsFloat32( t.lod0Distribution );
+    t.lodDistribution = node.GetAttributeValueOrChildValueByName( "lodDistribution" ).AsFloat32( t.lodDistribution );
     if ( !ReadFloats( node, "columnAxis", t.columnAxis, 3 ) ||
          !ReadFloats( node, "rowAxis", t.rowAxis, 3 ) ||
          !ReadFloats( node, "upAxis", t.upAxis, 3 ) )

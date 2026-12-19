@@ -143,6 +143,15 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CConversionSidecar
                                      GUCEF::vector< Int32 >& nodes                              );
 
     /**
+     *  Reads the "gasSimulations" list of a sidecar into 'simulations' (in the order of the list). 'nodes' receives the
+     *  node index of each simulation (-1 when it has none). False when an entry cannot be read; a sidecar without the
+     *  list gives an empty result.
+     */
+    static bool ReadGasSimulations( const CORE::CDataNode& sidecar                   ,
+                                    GUCEF::vector< CAssetGasSimulation >& simulations ,
+                                    GUCEF::vector< Int32 >& nodes                    );
+
+    /**
      *  Reads the "lights" list of a sidecar (in the order of the glTF lights). The sidecar keeps the light types glTF has
      *  no place for (rect) and the sizes of the sources. False when an entry cannot be read; a sidecar without the list
      *  gives an empty result.

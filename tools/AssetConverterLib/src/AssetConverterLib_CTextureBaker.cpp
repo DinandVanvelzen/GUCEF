@@ -90,6 +90,16 @@
 #define GUCEF_IMAGE_CPNGIMAGECODEC_H
 #endif /* GUCEF_IMAGE_CPNGIMAGECODEC_H ? */
 
+#ifndef GUCEF_IMAGE_CDDSFILE_H
+#include "gucefIMAGE_CDdsFile.h"
+#define GUCEF_IMAGE_CDDSFILE_H
+#endif /* GUCEF_IMAGE_CDDSFILE_H ? */
+
+#ifndef GUCEF_CORE_CDYNAMICBUFFERACCESS_H
+#include "CDynamicBufferAccess.h"
+#define GUCEF_CORE_CDYNAMICBUFFERACCESS_H
+#endif /* GUCEF_CORE_CDYNAMICBUFFERACCESS_H ? */
+
 #ifndef GUCEF_IMAGE_CPIXELMAPRESAMPLER_H
 #include "gucefIMAGE_CPixelMapResampler.h"
 #define GUCEF_IMAGE_CPIXELMAPRESAMPLER_H
@@ -216,6 +226,21 @@ CTextureBaker::~CTextureBaker()
 const CORE::CString& CTextureBaker::GetOutputFolder( void ) const { return m_folder; }
 UInt32 CTextureBaker::GetWrittenCount( void ) const { return m_written; }
 UInt32 CTextureBaker::GetReusedCount( void ) const { return m_reused; }
+
+/*-------------------------------------------------------------------------*/
+
+/** Whether the VFS file is a DDS file of the format R16G16B16A16_FLOAT */
+static bool
+IsHalfFloatDds( const CORE::CString& vfsPath )
+{GUCEF_TRACE;
+
+    CORE::CDynamicBuffer bytes;
+    if ( !VFS::CVfsGlobal::Instance()->GetVfs().LoadFile( bytes, vfsPath, "rb" ) )
+        return false;
+    CORE::CDynamicBufferAccess access( &bytes, false );
+    IMAGE::CDdsFile dds;
+    return dds.Load( access ) && IMAGE::CDdsFile::FORMAT_RGBA16F == dds.GetFormat();
+}
 
 /*-------------------------------------------------------------------------*/
 
@@ -581,7 +606,9 @@ CTextureBaker::Bake( CAssetTexture& texture, CConversionReport& report )
         keyText += hash + ";";
     }
     const CORE::CString extension = CVfsPaths::ExtensionOf( texture.sources[ 0 ] );
-    const bool copySource = !texture.HasTexelOperations() && ( "png" == extension || "jpg" == extension || "jpeg" == extension );
+    // a half float DDS file (a curve atlas) is copied as it is: a PNG of it would hold 8 bits and nothing above 1
+    const bool copySource = !texture.HasTexelOperations() && ( "png" == extension || "jpg" == extension || "jpeg" == extension ||
+                            ( "dds" == extension.Lowercase() && IsHalfFloatDds( texture.sources[ 0 ] ) ) );
     const CORE::CString outputExtension = copySource ? extension : CORE::CString( "png" );
     keyText += texture.GetChainKeyText() + "|" + outputExtension;
     const CORE::CString key = CContentHash::HashText( keyText );

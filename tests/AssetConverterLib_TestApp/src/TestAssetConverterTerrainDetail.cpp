@@ -194,6 +194,9 @@ PerformAssetConverterTerrainDetailTests( void )
         terrain.castShadows = false;
         terrain.maxPixelError = 5.0f;
         terrain.baseMapDistance = 1000.0f;
+        terrain.lod0ScreenSize = 1.25f;
+        terrain.lod0Distribution = 2.5f;
+        terrain.lodDistribution = 3.5f;
         terrain.details.push_back( MakeDetailLayer( CAssetTerrainDetailLayer::DENSITYMODE_INSTANCECOUNT, 0 ) );
         terrain.details.push_back( MakeDetailLayer( CAssetTerrainDetailLayer::DENSITYMODE_COVERAGE, 1 ) );
 
@@ -204,6 +207,7 @@ PerformAssetConverterTerrainDetailTests( void )
         CAssetTerrain back;
         ASSERT_TRUE( back.Deserialize( parsed ) );
         ASSERT_TRUE( back.holesPerQuad && Near( 0.667f, back.holeThreshold ) && !back.castShadows && Near( 5.0f, back.maxPixelError ) && Near( 1000.0f, back.baseMapDistance ) );
+        ASSERT_TRUE( Near( 1.25f, back.lod0ScreenSize ) && Near( 2.5f, back.lod0Distribution ) && Near( 3.5f, back.lodDistribution ) );
         ASSERT_TRUE( 2 == back.details.size() && SameDetailLayer( terrain.details[ 0 ], back.details[ 0 ] ) && SameDetailLayer( terrain.details[ 1 ], back.details[ 1 ] ) );
 
         // a terrain node as it was written without any of the members reads the defaults
@@ -220,6 +224,7 @@ PerformAssetConverterTerrainDetailTests( void )
         ASSERT_FALSE( read.holesPerQuad );
         ASSERT_TRUE( Near( 0.5f, read.holeThreshold ) );
         ASSERT_TRUE( read.castShadows && Near( 0.0f, read.maxPixelError ) && Near( 0.0f, read.baseMapDistance ) && read.details.empty() );
+        ASSERT_TRUE( Near( 0.0f, read.lod0ScreenSize ) && Near( 0.0f, read.lod0Distribution ) && Near( 0.0f, read.lodDistribution ) );
         ASSERT_TRUE( 1 == read.layers.size() && Near( 0.0f, read.layers[ 0 ].offset[ 0 ] ) && Near( 0.0f, read.layers[ 0 ].offset[ 1 ] ) &&
                      read.layers[ 0 ].height.sources.empty() && Near( 0.1f, read.layers[ 0 ].heightTransition ) );
 

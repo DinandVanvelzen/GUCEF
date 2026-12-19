@@ -110,6 +110,11 @@
 #define ASSETCONVERTERLIB_CASSETPREFAB_H
 #endif /* ASSETCONVERTERLIB_CASSETPREFAB_H ? */
 
+#ifndef ASSETCONVERTERLIB_CASSETGASSIMULATION_H
+#include "AssetConverterLib_CAssetGasSimulation.h"
+#define ASSETCONVERTERLIB_CASSETGASSIMULATION_H
+#endif /* ASSETCONVERTERLIB_CASSETGASSIMULATION_H ? */
+
 #ifndef ASSETCONVERTERLIB_CASSETPARTICLESYSTEM_H
 #include "AssetConverterLib_CAssetParticleSystem.h"
 #define ASSETCONVERTERLIB_CASSETPARTICLESYSTEM_H
@@ -288,6 +293,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetScene
     TLodGroupVector lodGroups;
     TPrefabVector prefabs;
     TParticleSystemVector particleSystems;     /**< attached to nodes by CAssetNode::particleSystem */
+    CAssetGasSimulation::TGasSimulationVector gasSimulations;   /**< attached to nodes by CAssetNode::gasSimulation; their sources name particle systems of this scene */
     CAssetTerrain::TTerrainVector terrains;         /**< attached to nodes by CAssetNode::terrain; the layer materials are materials of this scene */
     CAssetSocket::TSocketVector sockets;            /**< attachment points below nodes (bones); the animation exporter writes those of a skeleton as a socket set */
     CAssetAnimationGraph::TAnimationGraphVector animationGraphs;   /**< blend spaces, state machines and controllers as graphs; the graph exporter writes them */

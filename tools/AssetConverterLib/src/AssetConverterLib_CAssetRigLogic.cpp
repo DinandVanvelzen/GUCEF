@@ -204,6 +204,7 @@ CAssetRigLogic::CAssetRigLogic( void )
     , psdCount( 0 )
     , solverInputCount( 0 )
     , mlControls()
+    , ml()
     , rbfPoseControls()
     , rbfSolvers()
     , rbfPoses()
@@ -521,6 +522,7 @@ CAssetRigLogic::Serialize( CORE::CDataNode& node ) const
     C::WriteUInt32( node, "jointColumns", jointColumns, 0 );
     C::WriteInt32s( node, "blendShapeToMorph", blendShapeToMorph );
     C::WriteStrings( node, "mlControls", mlControls );
+    ml.Serialize( node );
     C::WriteStrings( node, "rbfPoseControls", rbfPoseControls );
     if ( !rbfSolvers.empty() )
     {
@@ -610,6 +612,9 @@ CAssetRigLogic::Deserialize( const CORE::CDataNode& node )
     jointColumns = C::ReadUInt32( node, "jointColumns", 0 );
     C::ReadInt32s( node, "blendShapeToMorph", blendShapeToMorph );
     C::ReadStrings( node, "mlControls", mlControls );
+    CORE::CString mlProblem;
+    if ( !ml.Deserialize( node, mlProblem ) )
+        return false;
     C::ReadStrings( node, "rbfPoseControls", rbfPoseControls );
     rbfSolvers.clear();
     rbfPoses.clear();
@@ -721,6 +726,21 @@ CAssetRigLogic::ConvertSpace( const Float32 p[ 9 ], Float32 scale, Float32 deter
         for ( UInt32 r=0; r<3; ++r )
             neutralTranslations[ i + r ] = scale * ( p[ r ] * x + p[ 3 + r ] * y + p[ 6 + r ] * z );
     }
+    // the ML joints add translation and scale values in the axes of the DNA: they go through the same conversion as the joint matrix rows,
+    // composed with an earlier one
+    if ( !ml.jointInputs.empty() )
+    {
+        Float32 previous[ 9 ] = { 1, 0, 0,  0, 1, 0,  0, 0, 1 };
+        if ( ml.outputSpace.size() == 9 )
+            for ( UInt32 i=0; i<9; ++i )
+                previous[ i ] = ml.outputSpace[ i ];
+        ml.outputSpace.resize( 9 );
+        for ( UInt32 col=0; col<3; ++col )
+            for ( UInt32 row=0; row<3; ++row )
+                ml.outputSpace[ col * 3 + row ] = p[ 0 * 3 + row ] * previous[ col * 3 + 0 ] + p[ 1 * 3 + row ] * previous[ col * 3 + 1 ] + p[ 2 * 3 + row ] * previous[ col * 3 + 2 ];
+        ml.outputTranslationScale *= scale;
+    }
+
     // rotations only convert through an orthogonal P; another P (a shear or a scale of one axis) has no rotation form: the rotations stay as they are
     const bool orthogonal = IsOrthogonal( p );
 

@@ -79,6 +79,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetNode
     Int32 light;
     Int32 camera;                               /**< index into CAssetScene::cameras; -1: none. The camera looks along the forward axis of the node with the up axis as up, as a light shines along it */
     Int32 particleSystem;
+    Int32 gasSimulation;                        /**< index into CAssetScene::gasSimulations; -1: none */
     Int32 terrain;                              /**< index into CAssetScene::terrains; -1: none */
     Int32 decal;                                /**< index into CAssetScene::decals; -1: none. The decal projects along the forward axis of the node, as a light shines along it */
     TColliderVector colliders;

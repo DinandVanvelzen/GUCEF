@@ -103,6 +103,9 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetTerrain
     bool castShadows;                   /**< whether the terrain casts shadows */
     Float32 maxPixelError;              /**< the largest error in pixels that the level of detail of the heights may have; 0: the engine default */
     Float32 baseMapDistance;            /**< distance beyond which the layers are drawn as one pre-blended texture; 0: the engine default */
+    Float32 lod0ScreenSize;             /**< the screen size (share of the viewport height) of a tile at which the first step down of its level of detail starts; 0: the runtime default */
+    Float32 lod0Distribution;           /**< the distribution of the first step of the levels of detail (SelectTileLod of the mesh terrain); 0: the runtime default */
+    Float32 lodDistribution;            /**< the factor between the steps of the levels of detail; 0: the runtime default */
     CORE::CDataNode extras;             /**< facts of the source: component sizes, missing components, guid, material, edit layers */
 
     CAssetTerrain( void );

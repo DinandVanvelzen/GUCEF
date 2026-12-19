@@ -461,6 +461,35 @@ CAssetCloth::RemapJoints( const GUCEF::vector< Int32 >& jointMap )
     }
 }
 
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetCloth::TakeArrays( const CAssetCloth& source )
+{GUCEF_TRACE;
+
+    if ( source.weightMaps.size() != weightMaps.size() )
+        return false;
+    simPositions = source.simPositions;
+    simNormals = source.simNormals;
+    simPatternPositions = source.simPatternPositions;
+    simTriangles = source.simTriangles;
+    simPatternTriangles = source.simPatternTriangles;
+    simPatternToSim = source.simPatternToSim;
+    simJoints = source.simJoints;
+    simWeights = source.simWeights;
+    tetherStarts = source.tetherStarts;
+    tetherAnchors = source.tetherAnchors;
+    tetherLengths = source.tetherLengths;
+    renderToSim = source.renderToSim;
+    proxyTriangles = source.proxyTriangles;
+    proxyData = source.proxyData;
+    for ( size_t m=0; m<weightMaps.size(); ++m )
+        weightMaps[ m ].values = source.weightMaps[ m ].values;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //

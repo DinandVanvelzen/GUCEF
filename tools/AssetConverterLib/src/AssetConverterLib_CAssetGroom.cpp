@@ -217,6 +217,33 @@ CAssetGroom::ConvertSpace( const Float32 p[ 9 ], Float32 scale )
         groups[ g ].ConvertSpace( p, scale );
 }
 
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetGroom::TakeArrays( const CAssetGroom& source )
+{GUCEF_TRACE;
+
+    if ( source.groups.size() != groups.size() )
+        return false;
+    for ( size_t g=0; g<groups.size(); ++g )
+    {
+        const CAssetGroomGroup& from = source.groups[ g ];
+        CAssetGroomGroup& to = groups[ g ];
+        to.strandFirstPoint = from.strandFirstPoint;
+        to.strandPointCount = from.strandPointCount;
+        to.rootUVs = from.rootUVs;
+        to.guide = from.guide;
+        to.points = from.points;
+        to.widths = from.widths;
+        to.colours = from.colours;
+        to.bindTriangles = from.bindTriangles;
+        to.bindBarycentrics = from.bindBarycentrics;
+        to.bindJoints = from.bindJoints;
+        to.bindWeights = from.bindWeights;
+    }
+    return true;
+}
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //

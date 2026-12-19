@@ -164,6 +164,64 @@ Multiply( const Float32 a[ 4 ], const Float32 b[ 4 ], Float32 out[ 4 ] )
     out[ 3 ] = a[ 3 ] * b[ 3 ] - a[ 0 ] * b[ 0 ] - a[ 1 ] * b[ 1 ] - a[ 2 ] * b[ 2 ];
 }
 
+
+/** The axes of an Euler order, the first applied first */
+void
+GetEulerAxes( TParticleEulerOrder order, UInt32 axes[ 3 ] )
+{
+    static const UInt32 table[ PARTICLEEULER_COUNT ][ 3 ] = { { 0, 1, 2 }, { 0, 2, 1 }, { 1, 0, 2 }, { 1, 2, 0 }, { 2, 0, 1 }, { 2, 1, 0 } };
+    const UInt32 index = order < PARTICLEEULER_COUNT ? (UInt32) order : (UInt32) PARTICLEEULER_ZXY;
+    for ( UInt32 i=0; i<3; ++i )
+        axes[ i ] = table[ index ][ i ];
+}
+
+TParticleEulerOrder
+GetEulerOrder( const UInt32 axes[ 3 ] )
+{
+    for ( UInt32 o=0; o<PARTICLEEULER_COUNT; ++o )
+    {
+        UInt32 candidate[ 3 ];
+        GetEulerAxes( (TParticleEulerOrder) o, candidate );
+        if ( candidate[ 0 ] == axes[ 0 ] && candidate[ 1 ] == axes[ 1 ] && candidate[ 2 ] == axes[ 2 ] )
+            return (TParticleEulerOrder) o;
+    }
+    return PARTICLEEULER_ZXY;
+}
+
+/**
+ *  The curves of a rotation about the three axes (degrees or degrees per second) moved by the signed permutation. A
+ *  rotation about the source axis c is one about the target axis r with p[ 3 c + r ] != 0, by the angle times that sign
+ *  times the determinant (a rotation is an axial vector: a mirror turns it the other way).
+ */
+void
+ApplyRotationCurves( const Float32 p[ 9 ], Float32 determinant, CAssetParticleCurve& x, CAssetParticleCurve& y, CAssetParticleCurve& z )
+{
+    CAssetParticleCurve source[ 3 ] = { x, y, z };
+    CAssetParticleCurve* target[ 3 ] = { &x, &y, &z };
+    for ( UInt32 r=0; r<3; ++r )
+    {
+        for ( UInt32 c=0; c<3; ++c )
+        {
+            const Float32 sign = p[ 3 * c + r ];
+            if ( 0.0f == sign )
+                continue;
+            *target[ r ] = source[ c ];
+            target[ r ]->Scale( sign * determinant );
+        }
+    }
+}
+
+/** The values per axis moved by the signed permutation, without the signs: a scale along an axis is a diagonal matrix */
+void
+PermuteAxisValues( const Float32 p[ 9 ], Float32* v )
+{
+    const Float32 source[ 3 ] = { v[ 0 ], v[ 1 ], v[ 2 ] };
+    for ( UInt32 r=0; r<3; ++r )
+        for ( UInt32 c=0; c<3; ++c )
+            if ( 0.0f != p[ 3 * c + r ] )
+                v[ r ] = source[ c ];
+}
+
 }
 
 /*-------------------------------------------------------------------------//
@@ -333,6 +391,41 @@ CAssetParticleSystem::SRenderer::SRenderer( void )
 
 /*-------------------------------------------------------------------------*/
 
+CAssetParticleSystem::SMeshEntry::SMeshEntry( void )
+    : mesh( -1 )
+    , weight( 1.0f )
+{GUCEF_TRACE;
+
+    scale[ 0 ] = scale[ 1 ] = scale[ 2 ] = 1.0f;
+    rotation[ 0 ] = rotation[ 1 ] = rotation[ 2 ] = 0.0f;
+    rotation[ 3 ] = 1.0f;
+    pivot[ 0 ] = pivot[ 1 ] = pivot[ 2 ] = 0.0f;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CAssetParticleSystem::SMeshParticles::SMeshParticles( void )
+    : meshes()
+    , overrideMaterials()
+    , facing( PARTICLEMESHFACING_DEFAULT )
+    , lockedAxisEnabled( false )
+    , lockedAxisSpace( PARTICLESPACE_LOCAL )
+    , subUvBlend( false )
+    , minCameraDistance( 0.0f )
+    , maxCameraDistance( 0.0f )
+    , lodLevel( 0 )
+    , scaleUniform( true )
+{GUCEF_TRACE;
+
+    facingAxis[ 0 ] = 1.0f; facingAxis[ 1 ] = 0.0f; facingAxis[ 2 ] = 0.0f;
+    upAxis[ 0 ] = 0.0f; upAxis[ 1 ] = 1.0f; upAxis[ 2 ] = 0.0f;
+    lockedAxis[ 0 ] = 0.0f; lockedAxis[ 1 ] = 1.0f; lockedAxis[ 2 ] = 0.0f;
+    scaleMin[ 0 ] = scaleMin[ 1 ] = scaleMin[ 2 ] = 1.0f;
+    scaleMax[ 0 ] = scaleMax[ 1 ] = scaleMax[ 2 ] = 1.0f;
+}
+
+/*-------------------------------------------------------------------------*/
+
 CAssetParticleSystem::SSubEmitter::SSubEmitter( void )
     : system( -1 )
     , trigger( PARTICLETRIGGER_BIRTH )
@@ -382,6 +475,8 @@ CAssetParticleSystem::CAssetParticleSystem( void )
     , startSizeZ( 1.0f )
     , startRotation( 0.0f )
     , startRotation3D( false )
+    , startRotationX( 0.0f )
+    , startRotationY( 0.0f )
     , startColour()
     , shape()
     , velocity()
@@ -405,6 +500,10 @@ CAssetParticleSystem::CAssetParticleSystem( void )
     , sizeOverLifetimeY( 1.0f )
     , sizeOverLifetimeZ( 1.0f )
     , angularVelocity( 0.0f )
+    , angularVelocity3D( false )
+    , angularVelocityX( 0.0f )
+    , angularVelocityY( 0.0f )
+    , rotationOrder( PARTICLEEULER_ZXY )
     , colourOverLifetimeEnabled( false )
     , colourOverLifetime()
     , alphaOverLifetimeEnabled( false )
@@ -503,6 +602,41 @@ CAssetParticleSystem::ConvertSpace( const Float32 p[ 9 ], Float32 scale, Float32
     if ( scale != 0.0f )
         rateOverDistance.Scale( 1.0f / scale );
     trails.minVertexDistance *= scale;
+
+    // mesh particles: directions follow the permutation; the pivot is in the units of the mesh; the rotation of an entry is
+    // conjugated as the rotation of the shape is; a scale along an axis only changes axis
+    Apply( p, meshParticles.facingAxis, 1.0f );
+    Apply( p, meshParticles.upAxis, 1.0f );
+    Apply( p, meshParticles.lockedAxis, 1.0f );
+    PermuteAxisValues( p, meshParticles.scaleMin );
+    PermuteAxisValues( p, meshParticles.scaleMax );
+    meshParticles.minCameraDistance *= scale;
+    meshParticles.maxCameraDistance *= scale;
+    for ( size_t e=0; e<meshParticles.meshes.size(); ++e )
+    {
+        SMeshEntry& entry = meshParticles.meshes[ e ];
+        Apply( p, entry.pivot, scale );
+        Apply( p, entry.rotation, determinant );
+        PermuteAxisValues( p, entry.scale );
+    }
+
+    // the three rotation axes of a mesh follow the permutation: a flat start rotation or angular velocity is about Z
+    const bool rotationAxes = startRotation3D || angularVelocity3D || PARTICLERENDER_MESH == renderer.mode;
+    if ( rotationAxes )
+    {
+        startRotation3D = true;
+        angularVelocity3D = true;
+        ApplyRotationCurves( p, determinant, startRotationX, startRotationY, startRotation );
+        ApplyRotationCurves( p, determinant, angularVelocityX, angularVelocityY, angularVelocity );
+        UInt32 axes[ 3 ];
+        GetEulerAxes( rotationOrder, axes );
+        UInt32 moved[ 3 ] = { 0, 0, 0 };
+        for ( UInt32 i=0; i<3; ++i )
+            for ( UInt32 r=0; r<3; ++r )
+                if ( 0.0f != p[ 3 * axes[ i ] + r ] )
+                    moved[ i ] = r;
+        rotationOrder = GetEulerOrder( moved );
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -567,6 +701,12 @@ CAssetParticleSystem::Serialize( CORE::CDataNode& node ) const
     }
     SetCurve( *start, "rotation", startRotation );
     start->SetAttribute( "rotation3D", startRotation3D );
+    if ( startRotation3D )
+    {
+        SetCurve( *start, "rotationX", startRotationX );
+        SetCurve( *start, "rotationY", startRotationY );
+    }
+    start->SetAttribute( "rotationOrder", ToString( rotationOrder ) );
     SetGradient( *start, "colour", startColour );
 
     CORE::CDataNode* shapeNode = node.AddChild( "shape", GUCEF_DATATYPE_OBJECT );
@@ -617,6 +757,12 @@ CAssetParticleSystem::Serialize( CORE::CDataNode& node ) const
         SetCurve( *life, "sizeZ", sizeOverLifetimeZ );
     }
     SetCurve( *life, "angularVelocity", angularVelocity );
+    life->SetAttribute( "angularVelocity3D", angularVelocity3D );
+    if ( angularVelocity3D )
+    {
+        SetCurve( *life, "angularVelocityX", angularVelocityX );
+        SetCurve( *life, "angularVelocityY", angularVelocityY );
+    }
     life->SetAttribute( "colourEnabled", colourOverLifetimeEnabled );
     SetGradient( *life, "colour", colourOverLifetime );
     life->SetAttribute( "alphaEnabled", alphaOverLifetimeEnabled );
@@ -674,6 +820,39 @@ CAssetParticleSystem::Serialize( CORE::CDataNode& node ) const
     renderNode->SetAttribute( "softParticles", renderer.softParticles );
     renderNode->SetAttribute( "sortMode", ToString( renderer.sortMode ) );
     renderNode->SetAttribute( "lightRadius", renderer.lightRadius );
+    if ( PARTICLERENDER_MESH == renderer.mode )
+    {
+        CORE::CDataNode* meshNode = renderNode->AddChild( "mesh", GUCEF_DATATYPE_OBJECT );
+        CORE::CDataNode* entries = meshNode->AddChild( "meshes", GUCEF_DATATYPE_ARRAY );
+        for ( size_t e=0; e<meshParticles.meshes.size(); ++e )
+        {
+            const SMeshEntry& entry = meshParticles.meshes[ e ];
+            CORE::CDataNode* entryNode = entries->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+            entryNode->SetAttribute( "mesh", entry.mesh );
+            entryNode->SetAttribute( "weight", entry.weight );
+            SetVector( *entryNode, "scale", entry.scale, 3 );
+            SetVector( *entryNode, "rotation", entry.rotation, 4 );
+            SetVector( *entryNode, "pivot", entry.pivot, 3 );
+        }
+        CORE::CDataNode::TVariantVector overrides;
+        for ( size_t m=0; m<meshParticles.overrideMaterials.size(); ++m )
+            overrides.push_back( CORE::CVariant( meshParticles.overrideMaterials[ m ] ) );
+        if ( !overrides.empty() )
+            meshNode->SetValuesOfChildByName( "overrideMaterials", overrides );
+        meshNode->SetAttribute( "facing", ToString( meshParticles.facing ) );
+        SetVector( *meshNode, "facingAxis", meshParticles.facingAxis, 3 );
+        SetVector( *meshNode, "upAxis", meshParticles.upAxis, 3 );
+        meshNode->SetAttribute( "lockedAxisEnabled", meshParticles.lockedAxisEnabled );
+        SetVector( *meshNode, "lockedAxis", meshParticles.lockedAxis, 3 );
+        meshNode->SetAttribute( "lockedAxisSpace", ToString( meshParticles.lockedAxisSpace ) );
+        meshNode->SetAttribute( "subUvBlend", meshParticles.subUvBlend );
+        meshNode->SetAttribute( "minCameraDistance", meshParticles.minCameraDistance );
+        meshNode->SetAttribute( "maxCameraDistance", meshParticles.maxCameraDistance );
+        meshNode->SetAttribute( "lodLevel", meshParticles.lodLevel );
+        SetVector( *meshNode, "scaleMin", meshParticles.scaleMin, 3 );
+        SetVector( *meshNode, "scaleMax", meshParticles.scaleMax, 3 );
+        meshNode->SetAttribute( "scaleUniform", meshParticles.scaleUniform );
+    }
 
     CORE::CDataNode* subs = node.AddChild( "subEmitters", GUCEF_DATATYPE_ARRAY );
     for ( size_t i=0; i<subEmitters.size(); ++i )
@@ -753,6 +932,9 @@ CAssetParticleSystem::Deserialize( const CORE::CDataNode& node )
         GetCurve( *start, "sizeZ", s.startSizeZ );
         GetCurve( *start, "rotation", s.startRotation );
         s.startRotation3D = GetBool( *start, "rotation3D", false );
+        GetCurve( *start, "rotationX", s.startRotationX );
+        GetCurve( *start, "rotationY", s.startRotationY );
+        FromString( start->GetAttributeValueOrChildValueByName( "rotationOrder" ).AsString(), s.rotationOrder );
         GetGradient( *start, "colour", s.startColour );
     }
 
@@ -806,6 +988,9 @@ CAssetParticleSystem::Deserialize( const CORE::CDataNode& node )
         GetCurve( *life, "sizeY", s.sizeOverLifetimeY );
         GetCurve( *life, "sizeZ", s.sizeOverLifetimeZ );
         GetCurve( *life, "angularVelocity", s.angularVelocity );
+        s.angularVelocity3D = GetBool( *life, "angularVelocity3D", false );
+        GetCurve( *life, "angularVelocityX", s.angularVelocityX );
+        GetCurve( *life, "angularVelocityY", s.angularVelocityY );
         s.colourOverLifetimeEnabled = GetBool( *life, "colourEnabled", false );
         GetGradient( *life, "colour", s.colourOverLifetime );
         s.alphaOverLifetimeEnabled = GetBool( *life, "alphaEnabled", false );
@@ -879,6 +1064,42 @@ CAssetParticleSystem::Deserialize( const CORE::CDataNode& node )
         s.renderer.softParticles = GetBool( *renderNode, "softParticles", false );
         FromString( renderNode->GetAttributeValueOrChildValueByName( "sortMode" ).AsString(), s.renderer.sortMode );
         s.renderer.lightRadius = GetFloat( *renderNode, "lightRadius", 1.0f );
+        const CORE::CDataNode* meshNode = renderNode->FindChild( "mesh" );
+        if ( GUCEF_NULL != meshNode )
+        {
+            SMeshParticles& m = s.meshParticles;
+            const CORE::CDataNode* entries = meshNode->FindChild( "meshes" );
+            if ( GUCEF_NULL != entries )
+            {
+                for ( const CORE::CDataNode* e = entries->GetFirstChild(); GUCEF_NULL != e; e = e->GetNext() )
+                {
+                    SMeshEntry entry;
+                    entry.mesh = e->GetAttributeValueOrChildValueByName( "mesh" ).AsInt32( -1 );
+                    entry.weight = GetFloat( *e, "weight", 1.0f );
+                    GetVector( *e, "scale", entry.scale, 3 );
+                    GetVector( *e, "rotation", entry.rotation, 4 );
+                    GetVector( *e, "pivot", entry.pivot, 3 );
+                    m.meshes.push_back( entry );
+                }
+            }
+            CORE::CDataNode::TVariantVector overrides;
+            if ( meshNode->GetValuesOfChildByName( "overrideMaterials", overrides ) )
+                for ( size_t i=0; i<overrides.size(); ++i )
+                    m.overrideMaterials.push_back( overrides[ i ].AsInt32( -1 ) );
+            FromString( meshNode->GetAttributeValueOrChildValueByName( "facing" ).AsString(), m.facing );
+            GetVector( *meshNode, "facingAxis", m.facingAxis, 3 );
+            GetVector( *meshNode, "upAxis", m.upAxis, 3 );
+            m.lockedAxisEnabled = GetBool( *meshNode, "lockedAxisEnabled", false );
+            GetVector( *meshNode, "lockedAxis", m.lockedAxis, 3 );
+            FromString( meshNode->GetAttributeValueOrChildValueByName( "lockedAxisSpace" ).AsString(), m.lockedAxisSpace );
+            m.subUvBlend = GetBool( *meshNode, "subUvBlend", false );
+            m.minCameraDistance = GetFloat( *meshNode, "minCameraDistance", 0.0f );
+            m.maxCameraDistance = GetFloat( *meshNode, "maxCameraDistance", 0.0f );
+            m.lodLevel = meshNode->GetAttributeValueOrChildValueByName( "lodLevel" ).AsUInt32( 0 );
+            GetVector( *meshNode, "scaleMin", m.scaleMin, 3 );
+            GetVector( *meshNode, "scaleMax", m.scaleMax, 3 );
+            m.scaleUniform = GetBool( *meshNode, "scaleUniform", true );
+        }
     }
 
     const CORE::CDataNode* subs = node.FindChild( "subEmitters" );

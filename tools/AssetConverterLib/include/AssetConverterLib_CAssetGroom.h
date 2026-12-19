@@ -107,6 +107,13 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetGroom
 
     /** Converts the strands to another coordinate system (see CAssetGroomGroup::ConvertSpace) */
     void ConvertSpace( const Float32 p[ 9 ], Float32 scale );
+
+    /**
+     *  Takes the arrays of the groups of 'source' (strands, points, widths, colours, root UVs, guide flags and the binding), which a groom read
+     *  from a scene file holds, over the facts of this groom (read from a sidecar). False, with nothing taken, when the two do not hold the same
+     *  number of groups.
+     */
+    bool TakeArrays( const CAssetGroom& source );
 };
 
 /*-------------------------------------------------------------------------//

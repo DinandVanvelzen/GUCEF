@@ -45,6 +45,7 @@
 #include "TestAssetConverterPipeline.h"
 #include "TestAssetConverterCli.h"
 #include "TestAssetConverterParticles.h"
+#include "TestAssetConverterGas.h"
 #include "TestAssetConverterAudio.h"
 #include "TestAssetConverterRunModes.h"
 #include "TestAssetConverterPackIndex.h"
@@ -67,6 +68,7 @@
 #include "TestAssetSceneClone.h"
 #include "TestAssetClothGroomRig.h"
 #include "TestAssetRigLogicConversion.h"
+#include "TestAssetClothHairConversion.h"
 #include "TestBakedLighting.h"
 #include "TestAssetMaterialGraph.h"
 #include "TestAssetMaterialData.h"
@@ -127,6 +129,7 @@ GUCEF_OSMAIN_BEGIN
         {
             PerformAssetConverterModelTests();
             PerformAssetConverterParticleTests();
+            PerformAssetConverterGasTests();
             PerformAssetConverterAudioTests();
             PerformAssetConverterProcessingTests();
             PerformAssetConverterPipelineTests();
@@ -151,6 +154,7 @@ GUCEF_OSMAIN_BEGIN
             PerformAssetSceneCloneTests();
             PerformAssetClothGroomRigTests();
             PerformAssetRigLogicConversionTests();
+            PerformAssetClothHairConversionTests();
             PerformAssetBakedLightingTests();
             PerformAssetMaterialGraphTests();
             PerformAssetMaterialDataTests();

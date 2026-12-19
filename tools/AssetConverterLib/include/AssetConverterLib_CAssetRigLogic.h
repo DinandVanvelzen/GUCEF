@@ -30,6 +30,11 @@
 #define GUCEF_CORE_CDATANODE_H
 #endif /* GUCEF_CORE_CDATANODE_H ? */
 
+#ifndef GUCEF_ANIMATION_CRIGLOGICDEFINITION_H
+#include "gucefANIMATION_CRigLogicDefinition.h"
+#define GUCEF_ANIMATION_CRIGLOGICDEFINITION_H
+#endif /* GUCEF_ANIMATION_CRIGLOGICDEFINITION_H ? */
+
 #ifndef ASSETCONVERTERLIB_MACROS_H
 #include "AssetConverterLib_macros.h"
 #define ASSETCONVERTERLIB_MACROS_H
@@ -186,7 +191,8 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetRigLogic
     SConditionalTable rawToAnimatedMaps;                    /**< raw control values to animated map weights */
     UInt32 psdCount;
     UInt32 solverInputCount;                                /**< inputs after the raw controls and the PSDs that solvers produce: the machine learned controls, then the pose controls of the RBF solvers */
-    CORE::CString::StringVector mlControls;                 /**< the names of the machine learned controls (the first inputs after the PSDs); their neural networks are not carried */
+    CORE::CString::StringVector mlControls;                 /**< the names of the machine learned controls (the first inputs after the PSDs) */
+    ANIMATION::CRigLogicDefinition::SMlBehavior ml;          /**< the machine learned behaviour (mlbh, mlbe) in the form of the runtime: its operations read and write the inputs; in the document (all of it, base64 arrays) its keys are those of the .guprig form; TakeArrays() leaves it */
     CORE::CString::StringVector rbfPoseControls;            /**< the names of the pose controls of the RBF solvers (the solver inputs after the machine learned ones) */
     SRbfSolver::TVector rbfSolvers;
     SRbfPose::TVector rbfPoses;
@@ -251,6 +257,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetRigLogic
      *  quaternionSpace, and quaternion neutral rotations are converted. The three rows of a translation or scale output triple
      *  that is split over groups cannot be recombined when P moves axes: those rows stay, the function returns false and the
      *  rig is marked in 'extras' ("spaceConversionIncomplete"). P is column-major; a P that is not orthogonal leaves the rotations as they are, which is reported the same way.
+     *  A rig with ML joints records the conversion of the translation and scale outputs in ml.outputSpace and ml.outputTranslationScale.
      */
     bool ConvertSpace( const Float32 p[ 9 ], Float32 scale, Float32 determinant );
 

@@ -32,6 +32,7 @@
 
 #include "TestAssetConverterSupport.h"
 #include "AssetConverterLib_CAssetMorphWeightBinder.h"
+#include "AssetConverterLib_CDdsImageWriter.h"
 #include "TestAssetConverterProcessing.h"
 
 /*-------------------------------------------------------------------------//
@@ -1680,6 +1681,54 @@ PerformAssetConverterProcessingTests( void )
         broken.sources.push_back( "work/formats/src/broken.xyz" );
         ASSERT_FALSE( baker.Bake( broken, report ) );
         ASSERT_TRUE( broken.missing && CountItems( report, REPORTITEM_ERROR, "TextureBaker" ) >= 1 );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Texture formats: a half float DDS file (a curve atlas) is baked as a copy that keeps every value, and is read as a picture when operations apply to it" )
+    try
+    {
+        MakeWorkFolder( "halffloat" );
+        const Float32 texels[ 16 ] = { 0.25f, 1.0f, 12.5f, 1000.0f,   2.0f, 3.0f, 4.0f, 65504.0f,   0.0f, -2.5f, 0.5f, 1.0f,   8.0f, 9.0f, 10.0f, 11.0f };
+        CORE::CDynamicBuffer dds( 4096, true );
+        ASSERT_TRUE( CDdsImageWriter::ToBuffer( 2, 2, texels, dds ) );
+        TBytes bytes( dds.GetDataSize() );
+        memcpy( &bytes[ 0 ], dds.GetConstBufferPtr(), bytes.size() );
+        ASSERT_TRUE( StoreBytes( "work/halffloat/src/atlas.dds", bytes ) );
+
+        // the codec reads it: the values of the picture are the half floats of the file, unclamped
+        IMAGE::CImage image;
+        VFS::TBasicVfsResourcePtr resource = VFS::CVfsGlobal::Instance()->GetVfs().GetFile( "work/halffloat/src/atlas.dds", "rb", false );
+        ASSERT_TRUE( !resource.IsNULL() && !resource->GetAccess().IsNULL() && image.Load( *resource->GetAccess(), "dds", true, false ) && image.HasFrames() );
+        if ( image.HasFrames() )
+        {
+            const IMAGE::TPixelMapPtr picture = image.GetPixelMap( 0, 0 );
+            ASSERT_TRUE( !picture.IsNULL() && GUCEF::DATATYPE_LE_FLOAT32 == picture->GetPixelComponentDataType() && 2 == picture->GetWidthInPixels() && 2 == picture->GetHeightInPixels() );
+            if ( !picture.IsNULL() )
+                ASSERT_TRUE( 0 == memcmp( picture->GetDataPtr(), texels, sizeof( texels ) ) );
+        }
+
+        CConversionReport report;
+        report.SelectAsset( "halffloat.stub" );
+        CTextureBaker baker( "work/halffloat/textures" );
+        CAssetTexture atlas;
+        atlas.name = "atlas";
+        atlas.sources.push_back( "work/halffloat/src/atlas.dds" );
+        ASSERT_TRUE( baker.Bake( atlas, report ) && !atlas.missing );
+        ASSERT_TRUE( "dds" == CVfsPaths::ExtensionOf( atlas.bakedPath ).Lowercase() && 2 == atlas.width && 2 == atlas.height );
+        ASSERT_TRUE( CContentHash::HashFile( atlas.bakedPath ) == CContentHash::HashFile( "work/halffloat/src/atlas.dds" ) );
+        ASSERT_TRUE( 0 == CountItems( report, REPORTITEM_ERROR, "TextureBaker" ) );
+
+        // with an operation the picture is read (8 bits) and baked as PNG
+        CAssetTexture inverted;
+        inverted.name = "inverted";
+        inverted.sources.push_back( "work/halffloat/src/atlas.dds" );
+        inverted.operations.push_back( CTextureOperation::Invert( 0x2 ) );
+        ASSERT_TRUE( baker.Bake( inverted, report ) && !inverted.missing );
+        ASSERT_TRUE( "png" == CVfsPaths::ExtensionOf( inverted.bakedPath ) && 2 == inverted.width && 2 == inverted.height );
     }
     catch ( ... )
     {

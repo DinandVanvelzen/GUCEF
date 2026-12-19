@@ -304,6 +304,10 @@ CAssetNormaliser::ConvertCoordinateSystem( CAssetScene& scene, const MATH::CCoor
     for ( size_t p=0; p<scene.particleSystems.size(); ++p )
         scene.particleSystems[ p ].ConvertSpace( conversion.p, conversion.scale, conversion.determinant );
 
+    // gas simulations: their grid, axes, lengths and accelerations
+    for ( size_t g=0; g<scene.gasSimulations.size(); ++g )
+        scene.gasSimulations[ g ].ConvertSpace( conversion.p, conversion.scale );
+
     // terrains: their axes, spacing, heights and the repeat lengths of the layers
     for ( size_t t=0; t<scene.terrains.size(); ++t )
         scene.terrains[ t ].ConvertSpace( conversion.p, conversion.scale );

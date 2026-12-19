@@ -193,6 +193,37 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetParticleSystem
         SRenderer( void );
     };
 
+    /** One mesh a mesh particle can show; the entry is chosen per particle by the weights */
+    struct ASSETCONVERTERLIB_PUBLIC_CPP SMeshEntry
+    {
+        Int32 mesh;                     /**< index into the meshes of the scene, -1 for none */
+        Float32 weight;                 /**< relative chance of the entry */
+        Float32 scale[ 3 ];             /**< of the mesh vertices, before the rotation; a negative value mirrors */
+        Float32 rotation[ 4 ];          /**< quaternion x, y, z, w, applied to the mesh vertices after the scale */
+        Float32 pivot[ 3 ];             /**< added to the vertices after the rotation, in the units of the mesh */
+        SMeshEntry( void );
+    };
+    typedef GUCEF::vector< SMeshEntry > TMeshEntryVector;
+    /** The settings of the mesh particles of a PARTICLERENDER_MESH renderer */
+    struct ASSETCONVERTERLIB_PUBLIC_CPP SMeshParticles
+    {
+        TMeshEntryVector meshes;        /**< renderer.mesh stays the mesh of the first entry for readers of the single mesh field */
+        GUCEF::vector< Int32 > overrideMaterials;   /**< material per submesh, -1: the material of the mesh; empty: renderer.material for all, or those of the mesh */
+        TParticleMeshFacing facing;
+        Float32 facingAxis[ 3 ];        /**< the mesh axis that follows the facing direction; +X */
+        Float32 upAxis[ 3 ];            /**< the mesh axis that is turned to the locked axis; +Y */
+        bool lockedAxisEnabled;
+        Float32 lockedAxis[ 3 ];
+        TParticleSpace lockedAxisSpace;
+        bool subUvBlend;               /**< blends between the frames of the texture sheet */
+        Float32 minCameraDistance;      /**< 0: no limit */
+        Float32 maxCameraDistance;      /**< 0: no limit */
+        UInt32 lodLevel;
+        Float32 scaleMin[ 3 ];          /**< random scale per particle: the range of the factor of the three axes */
+        Float32 scaleMax[ 3 ];
+        bool scaleUniform;              /**< one random factor for the three axes */
+        SMeshParticles( void );
+    };
     struct ASSETCONVERTERLIB_PUBLIC_CPP SSubEmitter
     {
         Int32 system;                   /**< index into the particle systems of the scene */
@@ -246,8 +277,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetParticleSystem
     bool startSize3D;
     CAssetParticleCurve startSizeY;
     CAssetParticleCurve startSizeZ;
-    CAssetParticleCurve startRotation;
+    CAssetParticleCurve startRotation;      /**< degrees; about Z when startRotation3D */
     bool startRotation3D;
+    CAssetParticleCurve startRotationX;     /**< degrees, only read when startRotation3D */
+    CAssetParticleCurve startRotationY;
     CAssetParticleGradient startColour;
 
     SShape shape;
@@ -281,7 +314,11 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetParticleSystem
     bool sizeOverLifetimeSeparate;
     CAssetParticleCurve sizeOverLifetimeY;
     CAssetParticleCurve sizeOverLifetimeZ;
-    CAssetParticleCurve angularVelocity;
+    CAssetParticleCurve angularVelocity;    /**< degrees per second; about Z when angularVelocity3D */
+    bool angularVelocity3D;
+    CAssetParticleCurve angularVelocityX;
+    CAssetParticleCurve angularVelocityY;
+    TParticleEulerOrder rotationOrder;      /**< the order of the start rotation and rotation over time of the three axes; ZXY */
     bool colourOverLifetimeEnabled;
     CAssetParticleGradient colourOverLifetime;
     bool alphaOverLifetimeEnabled;
@@ -293,6 +330,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetParticleSystem
     SCollision collision;
     STextureSheet textureSheet;
     SRenderer renderer;
+    SMeshParticles meshParticles;           /**< used by PARTICLERENDER_MESH */
     TSubEmitterVector subEmitters;
     STrails trails;
 

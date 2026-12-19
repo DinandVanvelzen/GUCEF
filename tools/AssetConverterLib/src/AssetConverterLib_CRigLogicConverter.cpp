@@ -186,6 +186,8 @@ CRigLogicConverter::ToDefinition( const CAssetRigLogic& rig, const CAssetScene* 
         c.rbfPoses.push_back( pose );
     }
     c.rbfLodSolvers = rig.rbfLodSolvers;
+    c.mlControlNames = rig.mlControls;
+    c.ml = rig.ml;
 
     ANIMATION::CRigLogicDefinition converted;
     converted.SetContent( c );

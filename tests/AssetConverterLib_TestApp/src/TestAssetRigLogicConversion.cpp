@@ -23,6 +23,8 @@
 //-------------------------------------------------------------------------*/
 
 #ifndef GUCEF_TEST_FRAMEWORK_H
+#include <math.h>
+
 #include "gucef_test_framework.h"
 #define GUCEF_TEST_FRAMEWORK_H
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
@@ -56,6 +58,8 @@
 #include "AssetConverterLib_CDataFileCodec.h"
 #define ASSETCONVERTERLIB_CDATAFILECODEC_H
 #endif /* ASSETCONVERTERLIB_CDATAFILECODEC_H ? */
+
+#include "gucefANIMATION_CRigLogicInstance.h"
 
 #include "TestAssetConverterSupport.h"
 #include "TestAssetRigLogicConversion.h"
@@ -253,6 +257,101 @@ PerformAssetRigLogicConversionTests( void )
         CAssetRigLogic before = facts;
         ASSERT_FALSE( facts.TakeArrays( other ) );
         ASSERT_TRUE( before.rbfPoses.size() == facts.rbfPoses.size() && facts.rbfPoses[ 1 ].outputControls[ 0 ] == 2 );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "RigLogic ML: the machine learned behaviour survives Serialize and Deserialize (also through the JSON text), TakeArrays and the conversion to the runtime" )
+    try
+    {
+        // the solver rig with one ML control (input 2, before the pose control, which moves to input 3) and one network: the gather of
+        // ( rawA rawB ), W = [ 1 2 ] b = 0.5 linear, the scatter into the ML control
+        CAssetRigLogic rig = MakeSolverRig();
+        rig.mlControls.push_back( "ml_x" );
+        rig.solverInputCount = 2;
+        rig.rbfPoses[ 1 ].outputControls[ 0 ] = 3;
+        rig.jointColumns = 4;
+        typedef ANIMATION::CRigLogicDefinition D;
+        D::SMlLayer layer;
+        layer.weights.push_back( 1.0f ); layer.weights.push_back( 2.0f );
+        layer.biases.push_back( 0.5f );
+        D::SMlNetwork network;
+        network.layers.push_back( layer );
+        network.maskIndex = 0;
+        rig.ml.networks.push_back( network );
+        rig.ml.regionNames.push_back( "head/lips" );
+        D::SMlType type;
+        type.sets.resize( 3 );
+        D::SMlOperation gather, mlp, scatter;
+        gather.type = D::MLOPERATION_GATHER; gather.parameters.push_back( 0 ); gather.parameters.push_back( 1 );
+        mlp.type = D::MLOPERATION_MLP; mlp.parameters.push_back( 0 ); mlp.dependencySets.push_back( 0 ); mlp.dependencyOperations.push_back( 0 );
+        scatter.type = D::MLOPERATION_SCATTER; scatter.parameters.push_back( 2 ); scatter.dependencySets.push_back( 1 ); scatter.dependencyOperations.push_back( 0 );
+        type.sets[ 0 ].operations.push_back( gather );
+        type.sets[ 1 ].operations.push_back( mlp );
+        type.sets[ 2 ].operations.push_back( scatter );
+        for ( size_t set=0; set<3; ++set )
+            type.sets[ set ].lodOperations.push_back( D::TUInt16Vector( 1, 0 ) );
+        rig.ml.types.push_back( type );
+        rig.ml.jointInputs.push_back( 2 ); rig.ml.jointOutputs.push_back( 0 );
+        CORE::CString problem;
+        ASSERT_TRUE( rig.IsValid( problem ) );
+
+        CORE::CDataNode node( "rigLogic", GUCEF_DATATYPE_OBJECT );
+        ASSERT_TRUE( rig.Serialize( node ) );
+        CORE::CDataNode parsed;
+        ASSERT_TRUE( CCanonicalJson::Parse( CCanonicalJson::ToJson( node ), parsed ) );
+        CAssetRigLogic facts;
+        ASSERT_TRUE( facts.Deserialize( parsed ) );
+        ASSERT_TRUE( 1 == facts.mlControls.size() && 1 == facts.ml.networks.size() && 0 == facts.ml.networks[ 0 ].maskIndex && 2.0f == facts.ml.networks[ 0 ].layers[ 0 ].weights[ 1 ] );
+        ASSERT_TRUE( 1 == facts.ml.types.size() && 3 == facts.ml.types[ 0 ].sets.size() && 2 == facts.ml.types[ 0 ].sets[ 2 ].operations[ 0 ].parameters[ 0 ] && "head/lips" == facts.ml.regionNames[ 0 ] );
+        ASSERT_TRUE( 1 == facts.ml.jointInputs.size() && 2 == facts.ml.jointInputs[ 0 ] );
+        // the machine learned behaviour is one of the facts (the document holds all of it): TakeArrays leaves it as the facts have it
+        ASSERT_TRUE( facts.TakeArrays( MakeSolverRig() ) && 1 == facts.ml.networks.size() && 1 == facts.ml.types.size() );
+
+        // the conversion of the axes records the conversion of the translation and scale outputs for the ML joints, composed with an earlier one
+        {
+            CAssetRigLogic converted = rig;
+            const Float32 swap[ 9 ] = { 1, 0, 0,  0, 0, 1,  0, 1, 0 };
+            converted.ConvertSpace( swap, 0.01f, -1.0f );
+            ASSERT_TRUE( 9 == converted.ml.outputSpace.size() && 0.01f == converted.ml.outputTranslationScale );
+            for ( UInt32 i=0; i<9; ++i )
+                ASSERT_TRUE( swap[ i ] == converted.ml.outputSpace[ i ] );
+            converted.ConvertSpace( swap, 2.0f, -1.0f );                // swap twice: the identity
+            ASSERT_TRUE( 1.0f == converted.ml.outputSpace[ 0 ] && 1.0f == converted.ml.outputSpace[ 4 ] && 1.0f == converted.ml.outputSpace[ 8 ] && 0.0f == converted.ml.outputSpace[ 5 ] );
+            ASSERT_TRUE( fabsf( converted.ml.outputTranslationScale - 0.02f ) < 1.0e-7f );
+            CAssetRigLogic plain = rig;
+            plain.ml.jointInputs.clear(); plain.ml.jointOutputs.clear();
+            plain.ConvertSpace( swap, 0.01f, -1.0f );
+            ASSERT_TRUE( plain.ml.outputSpace.empty() );
+        }
+
+        // the conversion carries the ML behaviour with its joints; rawA = 1, rawB = 0.25: 1 + 0.5 + 0.5 = 2, which the ML joint adds to the x translation of joint 0
+        CAssetScene scene;
+        MakeSolverScene( scene );
+        scene.rigLogics[ 0 ] = rig;
+        CConversionReport report;
+        ANIMATION::CRigLogicDefinition definition;
+        ASSERT_TRUE( CRigLogicConverter::ToDefinition( scene, 0, definition, report, "test" ) );
+        ASSERT_TRUE( 1 == definition.GetContent().mlControlNames.size() && 1 == definition.GetContent().ml.types.size() && 0 == CountItems( report, REPORTITEM_WARNING, "machine learned joints" ) );
+        ANIMATION::CRigLogicInstance instance;
+        ASSERT_TRUE( instance.Bind( definition ) );
+        instance.SetRawControl( 0, 1.0f );
+        instance.SetRawControl( 1, 0.25f );
+        instance.Evaluate( 0 );
+        ASSERT_TRUE( fabsf( instance.GetInputs()[ 2 ] - 2.0f ) < 1.0e-6f );
+        scene.rigLogics[ 0 ].ml.jointInputs.clear();
+        scene.rigLogics[ 0 ].ml.jointOutputs.clear();
+        ANIMATION::CRigLogicDefinition withoutJoints;
+        ASSERT_TRUE( CRigLogicConverter::ToDefinition( scene, 0, withoutJoints, report, "test" ) );
+        ANIMATION::CRigLogicInstance reference;
+        ASSERT_TRUE( reference.Bind( withoutJoints ) );
+        reference.SetRawControl( 0, 1.0f );
+        reference.SetRawControl( 1, 0.25f );
+        reference.Evaluate( 0 );
+        ASSERT_TRUE( fabsf( instance.GetJointDeltas()[ 0 ] - reference.GetJointDeltas()[ 0 ] - 2.0f ) < 1.0e-5f );
     }
     catch ( ... )
     {

@@ -162,6 +162,13 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetCloth
 
     /** Changes the joint indices of the skinning of the simulation vertices; a joint that 'jointMap' gives a negative value gets weight 0 and the vertex is normalised again */
     void RemapJoints( const GUCEF::vector< Int32 >& jointMap );
+
+    /**
+     *  Takes the arrays of 'source' (the simulation mesh, pattern, skinning, tethers, mapping and weight map values), which a cloth read from
+     *  a scene file holds, over the facts of this cloth (read from a sidecar). False, with nothing taken, when the two do not hold the same
+     *  number of weight maps.
+     */
+    bool TakeArrays( const CAssetCloth& source );
 };
 
 /*-------------------------------------------------------------------------//

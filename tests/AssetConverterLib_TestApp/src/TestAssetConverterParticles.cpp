@@ -388,4 +388,174 @@ PerformAssetConverterParticleTests( void )
         ERRORHERE;
     }
     GUCEF_TESTFW_TESTCASE_END
+    GUCEF_TESTFW_TESTCASE( "Mesh particles: entries, facing, axes, rotation curves and the order survive the sidecar; a sidecar without them reads the defaults" )
+    try
+    {
+        CAssetParticleSystem system;
+        system.name = "Debris";
+        system.renderer.mode = PARTICLERENDER_MESH;
+        system.renderer.mesh = 0;
+        CAssetParticleSystem::SMeshEntry a;
+        a.mesh = 0; a.weight = 1.0f;
+        a.scale[ 0 ] = 40.0f; a.scale[ 1 ] = 40.0f; a.scale[ 2 ] = 80.0f;
+        a.pivot[ 2 ] = 3.7f;
+        const Float32 h = 0.70710678f;
+        a.rotation[ 2 ] = h; a.rotation[ 3 ] = h;      // 90 degrees about Z
+        CAssetParticleSystem::SMeshEntry b;
+        b.mesh = 1; b.weight = 3.0f;
+        system.meshParticles.meshes.push_back( a );
+        system.meshParticles.meshes.push_back( b );
+        system.meshParticles.overrideMaterials.push_back( 2 );
+        system.meshParticles.overrideMaterials.push_back( -1 );
+        system.meshParticles.facing = PARTICLEMESHFACING_VELOCITY;
+        system.meshParticles.facingAxis[ 0 ] = 0.0f; system.meshParticles.facingAxis[ 2 ] = 1.0f;
+        system.meshParticles.lockedAxisEnabled = true;
+        system.meshParticles.lockedAxis[ 0 ] = 0.0f; system.meshParticles.lockedAxis[ 1 ] = 0.0f; system.meshParticles.lockedAxis[ 2 ] = 1.0f;
+        system.meshParticles.lockedAxisSpace = PARTICLESPACE_WORLD;
+        system.meshParticles.subUvBlend = true;
+        system.meshParticles.minCameraDistance = 1.5f;
+        system.meshParticles.maxCameraDistance = 80.0f;
+        system.meshParticles.lodLevel = 2;
+        system.meshParticles.scaleMin[ 1 ] = 0.5f;
+        system.meshParticles.scaleMax[ 1 ] = 2.0f;
+        system.meshParticles.scaleUniform = false;
+        system.startRotation3D = true;
+        system.startRotation = CAssetParticleCurve( 30.0f );
+        system.startRotationX = CAssetParticleCurve( 10.0f );
+        system.startRotationY = CAssetParticleCurve( 20.0f );
+        system.angularVelocity3D = true;
+        system.angularVelocity = CAssetParticleCurve( 90.0f );
+        system.angularVelocityX = CAssetParticleCurve( 45.0f );
+        system.angularVelocityY = CAssetParticleCurve( 15.0f );
+        system.rotationOrder = PARTICLEEULER_YXZ;
+
+        CORE::CDataNode node;
+        ASSERT_TRUE( system.Serialize( node ) );
+        CAssetParticleSystem read;
+        ASSERT_TRUE( read.Deserialize( node ) );
+        const CAssetParticleSystem::SMeshParticles& m = read.meshParticles;
+        ASSERT_TRUE( 2 == m.meshes.size() && 0 == m.meshes[ 0 ].mesh && 1 == m.meshes[ 1 ].mesh && Near( 3.0f, m.meshes[ 1 ].weight ) );
+        ASSERT_TRUE( Near( 80.0f, m.meshes[ 0 ].scale[ 2 ] ) && Near( 3.7f, m.meshes[ 0 ].pivot[ 2 ] ) && Near( h, m.meshes[ 0 ].rotation[ 2 ] ) && Near( h, m.meshes[ 0 ].rotation[ 3 ] ) );
+        ASSERT_TRUE( 2 == m.overrideMaterials.size() && 2 == m.overrideMaterials[ 0 ] && -1 == m.overrideMaterials[ 1 ] );
+        ASSERT_TRUE( PARTICLEMESHFACING_VELOCITY == m.facing && Near( 1.0f, m.facingAxis[ 2 ] ) && Near( 0.0f, m.facingAxis[ 0 ] ) && Near( 1.0f, m.upAxis[ 1 ] ) );
+        ASSERT_TRUE( m.lockedAxisEnabled && Near( 1.0f, m.lockedAxis[ 2 ] ) && PARTICLESPACE_WORLD == m.lockedAxisSpace && m.subUvBlend );
+        ASSERT_TRUE( Near( 1.5f, m.minCameraDistance ) && Near( 80.0f, m.maxCameraDistance ) && 2 == m.lodLevel && !m.scaleUniform );
+        ASSERT_TRUE( Near( 0.5f, m.scaleMin[ 1 ] ) && Near( 2.0f, m.scaleMax[ 1 ] ) && Near( 1.0f, m.scaleMin[ 0 ] ) );
+        ASSERT_TRUE( read.startRotation3D && Near( 10.0f, read.startRotationX.GetAverage() ) && Near( 20.0f, read.startRotationY.GetAverage() ) && Near( 30.0f, read.startRotation.GetAverage() ) );
+        ASSERT_TRUE( read.angularVelocity3D && Near( 45.0f, read.angularVelocityX.GetAverage() ) && Near( 15.0f, read.angularVelocityY.GetAverage() ) && Near( 90.0f, read.angularVelocity.GetAverage() ) );
+        ASSERT_TRUE( PARTICLEEULER_YXZ == read.rotationOrder );
+        ASSERT_TRUE( "velocity" == ToString( PARTICLEMESHFACING_VELOCITY ) && "zxy" == ToString( PARTICLEEULER_ZXY ) );
+
+        // a system of before the mesh settings: no "mesh" child, no 3D rotation
+        CAssetParticleSystem plain;
+        plain.renderer.mode = PARTICLERENDER_MESH;
+        CORE::CDataNode old;
+        plain.Serialize( old );
+        CORE::CDataNode* renderNode = old.FindChild( "renderer" );
+        ASSERT_TRUE( GUCEF_NULL != renderNode );
+        if ( GUCEF_NULL != renderNode )
+            renderNode->DelSubTree( "mesh", '/' );
+        CAssetParticleSystem legacy;
+        ASSERT_TRUE( legacy.Deserialize( old ) );
+        ASSERT_TRUE( legacy.meshParticles.meshes.empty() && PARTICLEMESHFACING_DEFAULT == legacy.meshParticles.facing && Near( 1.0f, legacy.meshParticles.facingAxis[ 0 ] ) );
+        ASSERT_TRUE( Near( 1.0f, legacy.meshParticles.scaleMin[ 0 ] ) && Near( 1.0f, legacy.meshParticles.scaleMax[ 2 ] ) && legacy.meshParticles.scaleUniform && !legacy.meshParticles.lockedAxisEnabled );
+        ASSERT_TRUE( PARTICLEEULER_ZXY == legacy.rotationOrder && !legacy.angularVelocity3D );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Mesh particles normalisation: pivot, locked axis, entry rotation, scales, rotation curves and order follow the axis permutation of Unreal; centimetres become metres" )
+    try
+    {
+        CAssetScene scene;
+        scene.coordinateSystem = MATH::CCoordinateSystem::Unreal();
+        scene.AddNode( "Emitter" );
+        CAssetParticleSystem system;
+        system.renderer.mode = PARTICLERENDER_MESH;
+        CAssetParticleSystem::SMeshEntry entry;
+        entry.mesh = 0;
+        entry.scale[ 0 ] = 40.0f; entry.scale[ 1 ] = 40.0f; entry.scale[ 2 ] = 80.0f;
+        entry.pivot[ 2 ] = 3.7f;
+        system.meshParticles.meshes.push_back( entry );
+        system.meshParticles.lockedAxisEnabled = true;
+        system.meshParticles.lockedAxis[ 0 ] = 0.0f; system.meshParticles.lockedAxis[ 1 ] = 0.0f; system.meshParticles.lockedAxis[ 2 ] = 1.0f;
+        system.meshParticles.maxCameraDistance = 8000.0f;
+        system.meshParticles.scaleMax[ 2 ] = 2.0f;
+        system.angularVelocity3D = true;
+        system.angularVelocity = CAssetParticleCurve( 180.0f );      // about source Z
+        system.angularVelocityX = CAssetParticleCurve( 60.0f );
+        system.startRotation3D = true;
+        system.startRotationY = CAssetParticleCurve( 30.0f );
+        system.rotationOrder = PARTICLEEULER_ZXY;
+        scene.particleSystems.push_back( system );
+        scene.particleSystems[ 0 ].meshParticles.meshes.push_back( entry );
+        scene.particleSystems[ 0 ].meshParticles.meshes[ 1 ].rotation[ 2 ] = 0.70710678f;
+        scene.particleSystems[ 0 ].meshParticles.meshes[ 1 ].rotation[ 3 ] = 0.70710678f;
+        scene.nodes[ 0 ].particleSystem = 0;
+
+        CConversionReport report;
+        report.SelectAsset( "meshparticles.stub" );
+        ASSERT_TRUE( CAssetNormaliser::Normalise( scene, report ) );
+        const CAssetParticleSystem& c = scene.particleSystems[ 0 ];
+        const CAssetParticleSystem::SMeshParticles& m = c.meshParticles;
+        // source Z (up) is the target Y; the pivot is in the units of the mesh and follows the unit scale of the scene
+        ASSERT_TRUE( 2 == m.meshes.size() && Near( 0.037f, m.meshes[ 0 ].pivot[ 1 ], 1e-5f ) && Near( 0.0f, m.meshes[ 0 ].pivot[ 2 ], 1e-5f ) && Near( 0.0f, m.meshes[ 0 ].pivot[ 0 ], 1e-5f ) );
+        ASSERT_TRUE( m.lockedAxisEnabled && Near( 1.0f, m.lockedAxis[ 1 ], 1e-5f ) && Near( 0.0f, m.lockedAxis[ 2 ], 1e-5f ) );
+        ASSERT_TRUE( Near( 80.0f, m.maxCameraDistance, 1e-3f ) );
+        // the scale per axis changes axis, it keeps its sign and size
+        ASSERT_TRUE( Near( 80.0f, m.meshes[ 0 ].scale[ 1 ] ) && Near( 40.0f, m.meshes[ 0 ].scale[ 0 ] ) && Near( 40.0f, m.meshes[ 0 ].scale[ 2 ] ) && Near( 2.0f, m.scaleMax[ 1 ] ) );
+        // a rotation is an axial vector: the left handed source turns the other way. Z of the source is Y of the target
+        ASSERT_TRUE( c.angularVelocity3D && c.startRotation3D );
+        ASSERT_TRUE( Near( -180.0f, c.angularVelocityY.GetAverage() ) && Near( 0.0f, c.angularVelocityX.GetAverage() ) );
+        // the entry rotation of 90 degrees about source Z is one about the target Y, the other way
+        ASSERT_TRUE( Near( -0.70710678f, m.meshes[ 1 ].rotation[ 1 ], 1e-4f ) && Near( 0.70710678f, m.meshes[ 1 ].rotation[ 3 ], 1e-4f ) && Near( 0.0f, m.meshes[ 1 ].rotation[ 2 ], 1e-4f ) );
+        // source X is the target -Z (forward), Y is X: the rotation about source X by 60 degrees is one about Z by +60 (sign -1, mirror -1)
+        ASSERT_TRUE( Near( 60.0f, c.angularVelocity.GetAverage() ) );
+        // a start rotation about source Y is one about the target X, the other way
+        ASSERT_TRUE( Near( -30.0f, c.startRotationX.GetAverage() ) && Near( 0.0f, c.startRotationY.GetAverage() ) );
+        // the order Z, X, Y of the source is applied to the axes they became: Y, Z, X
+        ASSERT_TRUE( PARTICLEEULER_YZX == c.rotationOrder );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Mesh particle references: the meshes of the entries and the override materials stay in use and are remapped" )
+    try
+    {
+        CAssetScene scene;
+        scene.AddNode( "Root" );
+        CAssetMesh unused;
+        unused.name = "Unused";
+        CAssetMesh rock;
+        rock.name = "Rock";
+        scene.meshes.push_back( unused );
+        scene.meshes.push_back( rock );
+        CAssetMaterial none;
+        none.name = "Unused";
+        CAssetMaterial stone;
+        stone.name = "Stone";
+        scene.materials.push_back( none );
+        scene.materials.push_back( stone );
+        CAssetParticleSystem system;
+        system.renderer.mode = PARTICLERENDER_MESH;
+        CAssetParticleSystem::SMeshEntry entry;
+        entry.mesh = 1;
+        system.meshParticles.meshes.push_back( entry );
+        system.meshParticles.overrideMaterials.push_back( 1 );
+        scene.particleSystems.push_back( system );
+        ASSERT_TRUE( scene.IsMeshUsed( 1 ) && !scene.IsMeshUsed( 0 ) );
+        ASSERT_TRUE( 1 == scene.RemoveUnusedMeshes() && 1 == scene.meshes.size() && 0 == scene.particleSystems[ 0 ].meshParticles.meshes[ 0 ].mesh );
+        ASSERT_TRUE( 1 == scene.RemoveUnusedMaterials() && 0 == scene.particleSystems[ 0 ].meshParticles.overrideMaterials[ 0 ] );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
 }

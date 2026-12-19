@@ -210,6 +210,26 @@ CConversionSidecar::Build( const CAssetScene& scene                     ,
         }
     }
 
+    if ( !scene.gasSimulations.empty() )
+    {
+        // the node each simulation is attached to: the first node that names it
+        GUCEF::vector< Int32 > attachedTo( scene.gasSimulations.size(), -1 );
+        for ( size_t n=0; n<scene.nodes.size(); ++n )
+        {
+            const Int32 gas = scene.nodes[ n ].gasSimulation;
+            if ( gas >= 0 && (size_t) gas < attachedTo.size() && attachedTo[ gas ] < 0 )
+                attachedTo[ gas ] = (Int32) n;
+        }
+        CORE::CDataNode* gases = sidecar.AddChild( "gasSimulations", GUCEF_DATATYPE_ARRAY );
+        for ( size_t g=0; g<scene.gasSimulations.size(); ++g )
+        {
+            CORE::CDataNode* entry = gases->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+            entry->SetAttribute( "node", NodeName( scene, attachedTo[ g ] ) );
+            entry->SetAttribute( "nodeIndex", attachedTo[ g ] );
+            scene.gasSimulations[ g ].Serialize( *entry );
+        }
+    }
+
     if ( !scene.terrains.empty() )
     {
         // the node each terrain is attached to: the first node that names it
@@ -583,6 +603,31 @@ CConversionSidecar::ReadParticleSystems( const CORE::CDataNode& sidecar         
     }
     return ok;
 }
+
+bool
+CConversionSidecar::ReadGasSimulations( const CORE::CDataNode& sidecar                   ,
+                                        GUCEF::vector< CAssetGasSimulation >& simulations ,
+                                        GUCEF::vector< Int32 >& nodes                    )
+{GUCEF_TRACE;
+
+    simulations.clear();
+    nodes.clear();
+    const CORE::CDataNode* list = sidecar.FindChild( "gasSimulations" );
+    if ( GUCEF_NULL == list )
+        return true;
+    bool ok = true;
+    for ( const CORE::CDataNode* entry = list->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
+    {
+        CAssetGasSimulation gas;
+        if ( !gas.Deserialize( *entry ) )
+            ok = false;
+        simulations.push_back( gas );
+        nodes.push_back( entry->GetAttributeValueOrChildValueByName( "nodeIndex" ).AsInt32( -1 ) );
+    }
+    return ok;
+}
+
+/*-------------------------------------------------------------------------*/
 
 bool
 CConversionSidecar::ReadLodGroups( const CORE::CDataNode& sidecar, const CAssetScene& scene, GUCEF::vector< CAssetLodGroup >& groups )
