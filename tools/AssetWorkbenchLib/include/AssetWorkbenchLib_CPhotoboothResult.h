@@ -102,6 +102,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPhotoboothResult
     Float32 pivotX;                     /**< the origin of the model (the content node) in pixels of the picture, from its top left */
     Float32 pivotY;
     CStageLightRig lightRig;            /**< the rig the photo was lit with */
+    CORE::CString cookTarget;           /**< the cook target of the backend that drew the photo ("ogre", "ogrenext"); empty when no photo was started */
+    CORE::CString renderer;             /**< the name of the render system that the backend drew with */
 
     CORE::CString outputFolder;         /**< the folder of the disk the files were written into (CPhotoOutputWriter) */
     CORE::CString baseName;             /**< the base name of the shot */

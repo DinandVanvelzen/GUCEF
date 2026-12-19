@@ -57,12 +57,16 @@ class CStageConformanceExpectations
     /** Whether the target is one that the suite has a table entry for */
     bool IsKnownTarget( void ) const;
 
+    /** Whether the stage of the target makes line sets; the cases of the line sets are skipped for a target that has none */
+    bool HasLineSets( void ) const;
+
     private:
 
     GUCEF::CORE::CString m_target;
     GUCEF::Int32 m_colourTolerance;
     GUCEF::Int32 m_lineTolerance;
     bool m_known;
+    bool m_hasLineSets;
 };
 
 /*-------------------------------------------------------------------------*/

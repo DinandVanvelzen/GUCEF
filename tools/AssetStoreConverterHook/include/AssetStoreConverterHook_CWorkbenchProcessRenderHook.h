@@ -96,7 +96,7 @@ namespace ASSETSTORECONVERTER {
  *  nothing but its own process down.
  *
  *  Render() takes the request of render_sheet: arguments "targets" (1 to 4 objects with "packId" and "assetPath", or
- *  "storeAssetId", and optionally "stage" and "profile") and "tile" (128 to 512). With "cacheOnly" nothing is captured: a
+ *  "storeAssetId", and optionally "stage" and "profile"), "tile" (128 to 512) and "cookTarget" (the id of a cook target). With "cacheOnly" nothing is captured: a
  *  target whose sheet is not in the cache is failed. It answers a picture per target, in
  *  their order (result.images; empty bytes for a target without one), and the document
  *  { "tile", "targets": [ { "stage", "captureId", "views", "bounds", "statistics", "kind", "cached" } |
@@ -111,6 +111,12 @@ namespace ASSETSTORECONVERTER {
  *     captures every target of the call that needs it (CCaptureProcess: bounded time, ended on cancel and on stop).
  *     The command line holds fixed options, numbers and the names of the copied files, nothing the request wrote.
  *  4. The gate is asked once more before a picture is given out.
+ *
+ *  The cook target of a capture decides which engine draws it: the child gets "--cook-target <target>" and makes the
+ *  offscreen window of that target. The stage "cooked" follows "cookTarget" of the request ("ogre" without one), the stages
+ *  "source" and "intermediate" take it, or the setting CCaptureSettings::previewTarget without one. The target is part of the key
+ *  of the sheet only when it is not "ogre", so the keys of sheets of that target stay as they were. Targets of one call that
+ *  differ are captured by one child each. One bootstrap file serves every target.
  *
  *  The request observer (CAssetPipelineRequest::observer) cancels a running capture. Thread safe: calls run side by
  *  side, at most CCaptureSettings::maxConcurrentCaptures capture processes at once and a bounded number waiting.
@@ -174,13 +180,14 @@ class ASSETSTORECONVERTERHOOK_PUBLIC_CPP CWorkbenchProcessRenderHook : public AS
 
         CCaptureTargetResolver::SRequest request;
         CCaptureTarget target;
+        CORE::CString captureTarget;                /**< the cook target whose engine draws the target */
         EState state;
         CORE::CString reason;
         CORE::CString key;
         CCaptureSheet sheet;
         bool cached;
 
-        SJob( void ) : request(), target(), state( PENDING ), reason(), key(), sheet(), cached( false ) {}
+        SJob( void ) : request(), target(), captureTarget(), state( PENDING ), reason(), key(), sheet(), cached( false ) {}
     };
     typedef GUCEF::vector< SJob* > TJobVector;
 
@@ -190,7 +197,8 @@ class ASSETSTORECONVERTERHOOK_PUBLIC_CPP CWorkbenchProcessRenderHook : public AS
     static bool ReadRequest( const ASSETSTORE::CAssetPipelineRequest& request, TJobVector& jobs, UInt32& tile, bool& cacheOnly, CORE::CString& problem );
     bool IsCancelled( const ASSETSTORE::CIAssetConversionObserver* observer ) const;
     CORE::CString GetWorkbenchIdentity( void ) const;
-    CORE::CString MakeKey( const CCaptureTarget& target, const CORE::CString::StringVector& digests, UInt32 tile, const CORE::CString& identity ) const;
+    CORE::CString MakeKey( const CCaptureTarget& target, const CORE::CString& captureTarget, const CORE::CString::StringVector& digests, UInt32 tile, const CORE::CString& identity ) const;
+    CORE::CString GetCaptureTarget( const SJob& job ) const;
     bool HashFiles( const CORE::CString::StringVector& paths, const ASSETSTORE::CIAssetConversionObserver* observer, CORE::CString::StringVector& digests ) const;
     void Withhold( SJob& job, const CORE::CString& reason );
 
@@ -198,8 +206,8 @@ class ASSETSTORECONVERTERHOOK_PUBLIC_CPP CWorkbenchProcessRenderHook : public AS
     ASSETSTORE::TAssetStoreStatus AcquireSlot( const ASSETSTORE::CIAssetConversionObserver* observer, CORE::CString& problem );
     void ReleaseSlot( void );
 
-    /** Copies the files of the pending jobs into a work folder, runs the workbench on them and takes the sheets */
-    ASSETSTORE::TAssetStoreStatus Capture( TJobVector& jobs, UInt32 tile, const CORE::CString& identity, const ASSETSTORE::CIAssetConversionObserver* observer );
+    /** Copies the files of the pending jobs of one cook target into a work folder, runs the workbench for that target on them and takes the sheets */
+    ASSETSTORE::TAssetStoreStatus Capture( TJobVector& jobs, const CORE::CString& captureTarget, UInt32 tile, const CORE::CString& identity, const ASSETSTORE::CIAssetConversionObserver* observer );
     void MakeEnvironment( const CORE::CString& workDiskFolder, CCaptureProcess::TEnvironment& environment ) const;
     void TakeResults( TJobVector& jobs, const GUCEF::vector< size_t >& captured, const CORE::CString& workFolder, const CORE::CString& runProblem );
     void LogCaptureProblems( const CORE::CString& logVfsPath ) const;

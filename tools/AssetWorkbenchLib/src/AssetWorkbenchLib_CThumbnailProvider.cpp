@@ -331,9 +331,12 @@ CThumbnailProvider::HashContent( const CORE::CString& vfsPath )
 /*-------------------------------------------------------------------------*/
 
 CORE::CString
-CThumbnailProvider::MakeCacheFileName( const CORE::CString& contentHash, UInt32 size )
+CThumbnailProvider::MakeCacheFileName( const CORE::CString& contentHash, UInt32 size, const CORE::CString& cookTarget )
 {GUCEF_TRACE;
 
+    const CORE::CString target = cookTarget.Lowercase();
+    if ( !target.IsNULLOrEmpty() && "ogre" != target )
+        return contentHash + "_" + target + "_v" + CORE::UInt32ToString( WorkbenchVersion ) + "_" + CORE::UInt32ToString( size ) + ".png";
     return contentHash + "_v" + CORE::UInt32ToString( WorkbenchVersion ) + "_" + CORE::UInt32ToString( size ) + ".png";
 }
 
@@ -485,7 +488,7 @@ CThumbnailProvider::Update( UInt32 budgetInMs )
         CORE::CString cacheFile;
         if ( !hash.IsNULLOrEmpty() && !m_cacheFolder.IsNULLOrEmpty() )
         {
-            cacheFile = CORE::CombinePath( m_cacheFolder, MakeCacheFileName( hash, request.size ) );
+            cacheFile = CORE::CombinePath( m_cacheFolder, MakeCacheFileName( hash, request.size, m_capture.GetBackend().GetCookTarget() ) );
             if ( ReadCache( cacheFile, pixels ) )
             {
                 ++m_cacheHits;

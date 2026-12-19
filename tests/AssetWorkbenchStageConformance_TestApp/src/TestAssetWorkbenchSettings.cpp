@@ -42,6 +42,8 @@
 #include "gucefASSETSTORE_CAssetStorePluginLoader.h"
 
 #include "AssetWorkbenchLib.h"
+#include "AssetWorkbenchLib_CWorkbenchCapabilityGate.h"
+#include "AssetWorkbenchLib_CEffectsWorkspace.h"
 
 #include "TestAssetWorkbenchSupport.h"
 #include "TestAssetWorkbenchAssets.h"
@@ -146,7 +148,7 @@ class CSettingsFixture
         context = contextPtr.IsNULL() ? GUCEF_NULL : contextPtr->AsGUIContext();
         if ( GUCEF_NULL == context )
             return;
-        shell = GUCEF_NEW CWorkbenchShell( mounter );
+        shell = GUCEF_NEW CWorkbenchShell( mounter, &GetTestBackend() );
         if ( !shell->Initialize( *context, GUCEF_NULL, MakeCleanTestDir( name + "_cache" ) ) )
             return;
         if ( withCredentials )
@@ -514,6 +516,7 @@ TestSettingsInput( void )
 {GUCEF_TRACE;
 
     GUCEF_TESTFW_TESTCASE( "Input settings: the page lists the keys of the workbench, a key of another action is refused, and the keys that are applied work and are kept in the preferences" )
+    SkipWithoutWorkspace( CAnimatorWorkspace::WorkspaceId );
     try
     {
         if ( GetMainTestWindow().IsNULL() )
@@ -529,9 +532,12 @@ TestSettingsInput( void )
 
         // F9, F10 and F11 of the layouts, F1 of the help, Ctrl+O and Ctrl+Shift+O of the dialogs, Ctrl+, of the settings, the key of the console, F12 and Ctrl+F12 of the
         // photobooth, Ctrl+Z, Ctrl+Y and Ctrl+S of the rig edits, Ctrl+Shift+P of weight painting, Ctrl+M and Ctrl+J of the drawer
-        ASSERT_TRUE( 17 + 28 == input->GetActionCount() );
-        // the keys of the six modes are a group each, in the map of the mode
-        ASSERT_TRUE( 6 == input->GetGroupCount() );
+        // a target without effects has no Effects mode: its two actions and its group are not listed
+        CORE::CString unavailable;
+        const bool withEffects = CWorkbenchCapabilityGate::IsWorkspaceAvailable( &GetTestBackend(), CEffectsWorkspace::WorkspaceId, unavailable );
+        ASSERT_TRUE( 17 + ( withEffects ? 28 : 26 ) == input->GetActionCount() );
+        // the keys of the modes are a group each, in the map of the mode
+        ASSERT_TRUE( ( withEffects ? 6 : 5 ) == input->GetGroupCount() );
         CORE::CString groupLines;
         const CORE::CString::StringVector listLines = input->GetListLines();
         for ( size_t i=0; i<listLines.size(); ++i )
@@ -699,7 +705,7 @@ TestConsoleAndCommands( void )
         layer.GetConsole()->SetSlideTimeInMs( 0 );
         CWorkbenchConsoleCommands* commands = layer.GetCommands();
         GUI::CDeveloperConsoleForm* console = layer.GetConsole();
-        ASSERT_TRUE( GUCEF_NULL != commands && GUCEF_NULL != console && 35 == commands->GetCommandCount() );
+        ASSERT_TRUE( GUCEF_NULL != commands && GUCEF_NULL != console && 36 == commands->GetCommandCount() );
         ASSERT_TRUE( "help" == commands->GetCommandName( 0 ) && "open <path>" == commands->GetCommandUsage( 1 ) );
         fixture.TypeBackquote();
         ASSERT_TRUE( console->IsOpen() );
@@ -735,12 +741,12 @@ TestConsoleAndCommands( void )
         ASSERT_TRUE( commands->Run( "source" ) && ConsoleText( layer ).HasSubstr( "Prefer cooked output is on" ) >= 0 );
         ASSERT_TRUE( commands->Run( "source quicklook" ) && ConsoleText( layer ).HasSubstr( "Prefer cooked output is off" ) >= 0 );
         ASSERT_TRUE( commands->Run( "source cooked" ) && ConsoleText( layer ).HasSubstr( "Prefer cooked output is on" ) >= 0 );
-        ASSERT_TRUE( commands->Run( "ogre" ) && ConsoleText( layer ).HasSubstr( "Convert for Ogre was not started" ) >= 0 );
+        ASSERT_TRUE( commands->Run( "ogre" ) && ConsoleText( layer ).HasSubstr( "Convert for " + CCookedOutputResolver::GetCookTargetEngineName( GetTestTarget() ) + " was not started" ) >= 0 );
         // the same command under its new name, with the target of the window as the default, and a target that is none
-        ASSERT_TRUE( commands->Run( "convert-target" ) && ConsoleText( layer ).HasSubstr( "Convert for Ogre was not started" ) >= 0 );
+        ASSERT_TRUE( commands->Run( "convert-target" ) && ConsoleText( layer ).HasSubstr( "Convert for " + CCookedOutputResolver::GetCookTargetEngineName( GetTestTarget() ) + " was not started" ) >= 0 );
         ASSERT_TRUE( commands->Run( "convert-target ogrenext" ) && ConsoleText( layer ).HasSubstr( "Convert for OgreNext was not started" ) >= 0 );
         ASSERT_TRUE( commands->Run( "convert-target vulkan" ) && ConsoleText( layer ).HasSubstr( "Usage: convert-target [ogre | ogrenext]" ) >= 0 );
-        ASSERT_TRUE( "ogre" == fixture.shell->GetCookTarget() && "ogre" == fixture.shell->GetCookedOutputOptions().cookTarget );
+        ASSERT_TRUE( GetTestTarget() == fixture.shell->GetCookTarget() && GetTestTarget() == fixture.shell->GetCookedOutputOptions().cookTarget );
 
         // layout
         // the legacy layout names are the Catalog with its right panel folded (Preview) or open, with a note

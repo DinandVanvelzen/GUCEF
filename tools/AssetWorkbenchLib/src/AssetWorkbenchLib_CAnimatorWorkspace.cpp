@@ -1291,6 +1291,8 @@ CAnimatorWorkspace::HandleAction( const CORE::CString& actionId )
     }
     if ( ActionEffects == actionId )
     {
+        if ( !m_shell.HasEffectPreview() )
+            return false;
         CIStageEffectPreview& effects = m_shell.GetEffectPreview();
         if ( !effects.IsInitialized() )
             return false;
@@ -1720,7 +1722,7 @@ CAnimatorWorkspace::UpdateToolbar( void )
             enabled = skeleton;
         else
         if ( ActionEffects == id )
-            enabled = skeleton && m_shell.GetEffectPreview().IsInitialized();
+            enabled = skeleton && m_shell.HasEffectPreview() && m_shell.GetEffectPreview().IsInitialized();
         else
         if ( ActionEditCopy == id )
             enabled = skeleton && !m_shell.GetModelView().GetAnimator().GetSources().empty();
@@ -1748,7 +1750,7 @@ CAnimatorWorkspace::UpdateToolbar( void )
             text = !model.IsSkeletonVisible() ? "Skeleton: off" : ( overlay.GetXRay() ? "Skeleton: X-ray" : "Skeleton: on" );
         else
         if ( ActionEffects == id )
-            text = m_shell.GetEffectPreview().IsAnimatorEffects() ? "Effects: on" : "Effects: off";
+            text = m_shell.HasEffectPreview() && m_shell.GetEffectPreview().IsAnimatorEffects() ? "Effects: on" : "Effects: off";
         else
         if ( CWorkbenchShell::ActionDocumentSave == id )
             text = authoring && clip.IsModified() ? "Save*" : "Save";

@@ -43,6 +43,11 @@
 #define ASSETWORKBENCHLIB_CWORKBENCHSTAGEBACKENDREGISTRY_H
 #endif /* ASSETWORKBENCHLIB_CWORKBENCHSTAGEBACKENDREGISTRY_H ? */
 
+#ifndef GUCEF_CORE_DVCPPOSWRAP_H
+#include "DVCPPOSWRAP.h"
+#define GUCEF_CORE_DVCPPOSWRAP_H
+#endif /* GUCEF_CORE_DVCPPOSWRAP_H ? */
+
 #ifndef GUCEF_CORE_CONFIGSTORE_H
 #include "CConfigStore.h"
 #define GUCEF_CORE_CONFIGSTORE_H
@@ -112,6 +117,21 @@ GetRegisteredTestTargets( CORE::CString::StringVector& targets )
 
 /*-------------------------------------------------------------------------*/
 
+CORE::CString
+GetTestRendererOfTarget( const CORE::CString& cookTarget )
+{GUCEF_TRACE;
+
+    if ( cookTarget.Equals( "ogrenext", false ) )
+    {
+        const CORE::CString renderer = CORE::GetEnv( "GUCEF_TEST_OGRENEXT_RENDERER" );
+        if ( !renderer.IsNULLOrEmpty() )
+            return renderer;
+    }
+    return GetTestRenderer();
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 SetTestTarget( const CORE::CString& cookTarget )
 {GUCEF_TRACE;
@@ -140,6 +160,21 @@ IsTestTargetUsable( const CORE::CString& cookTarget, CORE::CString& problem )
 /*-------------------------------------------------------------------------*/
 
 bool
+IsTestTargetUsableForStage( const CORE::CString& cookTarget, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    ASSETWORKBENCH::CIWorkbenchStageBackend* backend = Registry().TryGet( cookTarget );
+    if ( GUCEF_NULL == backend )
+    {
+        problem = "the target " + cookTarget + " is not loaded";
+        return false;
+    }
+    return backend->CheckUsable( ASSETWORKBENCH::STAGEUSE_CAPTURES, problem );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 SetUpWorkbenchTests( void )
 {GUCEF_TRACE;
 
@@ -150,8 +185,13 @@ SetUpWorkbenchTests( void )
     // the plugins of the test bootstrap file as the application loads them: the support libraries and drivers of the lines, their
     // engine plugins and their stage backends, which register in the registry of the library when they load
     LoadCommonTestPlugins();
-    CORE::CString bootstrapPath = CORE::RelativePath( "$MODULEDIR$" );
-    CORE::AppendToPath( bootstrapPath, "AssetWorkbenchStageConformance_TestApp_bootstrap.ini" );
+    // GUCEF_TEST_BOOTSTRAP_FILE names another test bootstrap file (the variants of the cross target matrix have the entries of one line only)
+    CORE::CString bootstrapPath = CORE::GetEnv( "GUCEF_TEST_BOOTSTRAP_FILE" );
+    if ( bootstrapPath.IsNULLOrEmpty() )
+    {
+        bootstrapPath = CORE::RelativePath( "$MODULEDIR$" );
+        CORE::AppendToPath( bootstrapPath, "AssetWorkbenchStageConformance_TestApp_bootstrap.ini" );
+    }
     CORE::CConfigStore& configStore = CORE::CCoreGlobal::Instance()->GetConfigStore();
     configStore.SetBootstrapConfigFile( bootstrapPath );
     configStore.LoadConfig();
@@ -170,10 +210,11 @@ void
 TearDownWorkbenchTests( void )
 {GUCEF_TRACE;
 
-    // the order of an application: the windows, the GUI and window plugins (their GPU resources go while the engine exists), the engine with its support library, the engine plugin modules, and last the stage plugins (the engine keeps objects whose code lives in them until it is gone)
+    // the order of an application: the windows, the GUI and window plugins (their GPU resources go while the engine exists), the OgreNext plugin modules (their plugin objects live in a support library that the application does not link, so they go before it), the engine with its support library, the Ogre plugin modules, and last the stage plugins (the engine keeps objects whose code lives in them until it is gone)
     ReleaseMainTestWindow();
     CORE::CPluginControl& pluginControl = CORE::CCoreGlobal::Instance()->GetPluginControl();
     pluginControl.UnloadPluginGroup( "gui" );
+    pluginControl.UnloadPluginGroup( "ogrenext" );
     pluginControl.UnloadPluginGroup( "bootstrap" );
     pluginControl.UnloadPluginGroup( "ogre" );
     pluginControl.UnloadPluginGroup( "stages" );
@@ -214,7 +255,7 @@ GetMainTestWindow( void )
     settings.SetResolution( width, height, 32 );
     settings.SetFullscreenState( false );
     settings.SetVSyncState( false );
-    settings.SetRenderer( GetTestRenderer() );
+    settings.SetRenderer( GetTestRendererOfTarget( g_currentTarget ) );
     // the tests draw the frames themselves; the X11 window paces its own (60 a second) when the application pulses
     settings.SetFrequency( TESTWINDOWMODE_OFFSCREEN == GetTestWindowMode() ? 0 : 60 );
     CORE::CValueList params;

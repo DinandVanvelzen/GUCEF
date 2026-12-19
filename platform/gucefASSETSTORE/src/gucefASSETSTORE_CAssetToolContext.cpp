@@ -365,6 +365,7 @@ CAssetToolContext::SSheetTarget::SSheetTarget( void )
     , stage()
     , profile()
     , storeAssetId()
+    , cookTarget()
     , tile( 0 )
 {GUCEF_TRACE;
 
@@ -414,7 +415,7 @@ CAssetToolContext::RememberSheet( const CORE::CString& captureId, const SSheetTa
     {
         const SSheetTarget& other = targets[ i ];
         if ( other.packId == target.packId && other.assetPath == target.assetPath && other.stage == target.stage &&
-             other.profile == target.profile && other.storeAssetId == target.storeAssetId && other.tile == target.tile )
+             other.profile == target.profile && other.storeAssetId == target.storeAssetId && other.cookTarget == target.cookTarget && other.tile == target.tile )
             return;
     }
     if ( targets.size() >= MaxTargetsPerSheet )

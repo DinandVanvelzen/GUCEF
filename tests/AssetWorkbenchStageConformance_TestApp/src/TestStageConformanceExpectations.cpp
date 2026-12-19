@@ -44,10 +44,20 @@ CStageConformanceExpectations::CStageConformanceExpectations( const CORE::CStrin
     , m_colourTolerance( 3 )
     , m_lineTolerance( 90 )
     , m_known( false )
+    , m_hasLineSets( false )
 {GUCEF_TRACE;
 
     // Ogre 1.x writes the clear colour as it is given
     if ( "ogre" == cookTarget )
+    {
+        m_colourTolerance = 3;
+        m_lineTolerance = 90;
+        m_known = true;
+        m_hasLineSets = true;
+    }
+
+    // OgreNext writes the clear colour into a target of 8 bits per channel without gamma, as it is given
+    if ( "ogrenext" == cookTarget )
     {
         m_colourTolerance = 3;
         m_lineTolerance = 90;
@@ -80,6 +90,15 @@ CStageConformanceExpectations::IsKnownTarget( void ) const
 {GUCEF_TRACE;
 
     return m_known;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CStageConformanceExpectations::HasLineSets( void ) const
+{GUCEF_TRACE;
+
+    return m_hasLineSets;
 }
 
 /*-------------------------------------------------------------------------*/

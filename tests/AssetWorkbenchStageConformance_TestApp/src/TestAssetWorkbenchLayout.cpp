@@ -144,7 +144,7 @@ class CLayoutFixture
         capture = GUCEF_NEW CAssetCapture( GetMainTestWindow(), GetTestBackend() );
         if ( !capture->Initialize( 64 ) )
             return;
-        shell = GUCEF_NEW CWorkbenchShell( mounter );
+        shell = GUCEF_NEW CWorkbenchShell( mounter, &GetTestBackend() );
         ready = shell->Initialize( *context, capture, MakeCleanTestDir( name + "_cache" ) );
     }
 
@@ -227,6 +227,7 @@ TestLayoutBaseline( void )
 {GUCEF_TRACE;
 
     GUCEF_TESTFW_TESTCASE( "Layout: the share of the 3D view and the layout lint of the window per situation (empty, a model in the Catalog as the window starts, the drawer, photobooth) at 1280 x 720 to 3440 x 1440, with a picture of each" )
+    SkipWithoutCapability( ASSETWORKBENCH::CStageCapabilities::CAPABILITY_DIRECTSOURCEIMPORT );
     try
     {
         if ( GetMainTestWindow().IsNULL() )
@@ -284,6 +285,7 @@ TestLayoutCatalog( void )
 {GUCEF_TRACE;
 
     GUCEF_TESTFW_TESTCASE( "Layout: the Asset Catalog, in the grid with the preview of a model and in the viewer, at 1280 x 720 to 3440 x 1440: the share of the 3D view against the recorded reference share and the target share, the lint, a picture of each" )
+    SkipWithoutCapability( ASSETWORKBENCH::CStageCapabilities::CAPABILITY_DIRECTSOURCEIMPORT );
     try
     {
         if ( GetMainTestWindow().IsNULL() )
@@ -358,6 +360,7 @@ TestLayoutPhotobooth( void )
 {GUCEF_TRACE;
 
     GUCEF_TESTFW_TESTCASE( "Layout: the Photobooth mode with a model, before and after its first picture (the shots strip), at 1280 x 720 to 3440 x 1440: the share of the 3D view against the recorded reference share and the target share, the lint, a picture of each" )
+    SkipWithoutCapability( ASSETWORKBENCH::CStageCapabilities::CAPABILITY_DIRECTSOURCEIMPORT );
     try
     {
         if ( GetMainTestWindow().IsNULL() )
@@ -499,6 +502,8 @@ TestLayoutRigging( void )
 {GUCEF_TRACE;
 
     GUCEF_TESTFW_TESTCASE( "Layout: the Rigging mode with a model on its tabs Joint, Tool, Weights and Mapping at 1280 x 720 to 3440 x 1440: the share of the 3D view against the recorded reference share and the target share, the lint, a picture of each" )
+    SkipWithoutWorkspace( CRiggingWorkspace::WorkspaceId );
+    SkipWithoutCapability( ASSETWORKBENCH::CStageCapabilities::CAPABILITY_DIRECTSOURCEIMPORT );
     try
     {
         if ( GetMainTestWindow().IsNULL() )
@@ -562,6 +567,8 @@ TestLayoutAnimator( void )
 {GUCEF_TRACE;
 
     GUCEF_TESTFW_TESTCASE( "Layout: the Animator mode with a model playing a graph (tab Graph) and authoring a clip with key tracks (tab Clip) at 1280 x 720 to 3440 x 1440: the share of the 3D view against the recorded reference share, the lint, a picture of each" )
+    SkipWithoutWorkspace( CAnimatorWorkspace::WorkspaceId );
+    SkipWithoutCapability( ASSETWORKBENCH::CStageCapabilities::CAPABILITY_DIRECTSOURCEIMPORT );
     try
     {
         if ( GetMainTestWindow().IsNULL() )
@@ -757,6 +764,8 @@ TestLayoutAnimatorTemplates( void )
 {GUCEF_TRACE;
 
     GUCEF_TESTFW_LONG_TESTCASE( "Layout: the page Templates of the clip library side of Animator: the rig templates and candidates of the store, the decisions through the console, the harvest started in Import and Conversion; the lint at 1280 x 720 to 3440 x 1440, a picture of each" )
+    SkipWithoutWorkspace( CAnimatorWorkspace::WorkspaceId );
+    SkipWithoutCapability( ASSETWORKBENCH::CStageCapabilities::CAPABILITY_DIRECTSOURCEIMPORT );
     try
     {
         if ( GetMainTestWindow().IsNULL() )

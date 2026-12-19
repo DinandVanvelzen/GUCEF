@@ -102,7 +102,8 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetRenderSheetTool : public CAssetToolBase
     /**
      *  Renders the targets: 'outcomes' gets an array entry per target ({ withheld, reason } or { failed, reason } or
      *  { sheet: n, ... }), the pictures go into the result with their tags; 'supported' false when the service has no
-     *  renderer. 'request' is the MCP request the render is part of: its principal and its cancellation
+     *  renderer. 'request' is the MCP request the render is part of: its principal and its cancellation.
+     *  'cookTarget' is the cook target whose engine draws the sheets; empty: the renderer's choice for each stage
      */
     static void RenderTargets( CAssetToolContext& context                  ,
                                COM::CMcpRequestContext& request            ,
@@ -111,7 +112,8 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetRenderSheetTool : public CAssetToolBase
                                COM::CMcpToolResult& result                 ,
                                CAssetToolContext::TContentTagVector& tags  ,
                                CORE::CDataNode& outcomes                   ,
-                               bool& supported                             );
+                               bool& supported                             ,
+                               const CORE::CString& cookTarget = CORE::CString::Empty );
 
     /**
      *  The picture of a sheet that was given out before. The content gate is asked for every target that gave the sheet, and

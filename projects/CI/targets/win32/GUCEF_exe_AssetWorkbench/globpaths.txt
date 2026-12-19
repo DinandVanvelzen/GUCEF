@@ -1,5 +1,15 @@
 common/include/*
 dependencies/FreeImage/*
+dependencies/OgreNext/Components/Hlms/Common/include//*
+dependencies/OgreNext/Components/Hlms/Common/src//*
+dependencies/OgreNext/Components/Hlms/Pbs/*
+dependencies/OgreNext/Components/Hlms/Unlit/*
+dependencies/OgreNext/Components/PlanarReflections/*
+dependencies/OgreNext/OgreMain/*
+dependencies/OgreNext/PlugIns/ParticleFX/*
+dependencies/OgreNext/RenderSystems/GL3Plus/*
+dependencies/OgreNext/RenderSystems/Vulkan/*
+dependencies/OgreNext/include/*
 dependencies/Ogre/Components/MeshLodGenerator/*
 dependencies/Ogre/Components/Paging/*
 dependencies/Ogre/Components/RTShaderSystem/*
@@ -33,6 +43,7 @@ dependencies/ooz/*
 dependencies/opus/*
 dependencies/opusfile/*
 dependencies/pugixml/*
+dependencies/rapidjson/include/*
 dependencies/ufbx/*
 dependencies/zlib/*
 dependencies/zziplib/*
@@ -88,11 +99,14 @@ plugins/GUI/guidriverOgre/*
 plugins/GUI/guidriverWin32/*
 plugins/IMAGE/imgpluginFreeImage/*
 plugins/INPUT/inputdriverMSWINMSG/*
+plugins/OGRENEXT/OgreNextCodec_GucefIMAGE/*
+plugins/OGRENEXT/OgreNextPlugin_GucefVFS/*
 plugins/OGRE/OgreCodec_GucefIMAGE/*
 plugins/OGRE/OgrePlugin_GucefParticleFX/*
 plugins/OGRE/OgrePlugin_GucefVFS/*
 plugins/SHARED/pluginglueOGRE/*
 plugins/SHARED/pluginglueOGRECOMMON/*
+plugins/SHARED/pluginglueOGRENEXT/*
 plugins/VFS/vfspluginCFB/*
 plugins/VFS/vfspluginDRN/*
 plugins/VFS/vfspluginISO9660/*
@@ -104,3 +118,4 @@ tools/AssetStoreConverterHook/*
 tools/AssetWorkbench/*
 tools/AssetWorkbenchLib/*
 tools/AssetWorkbenchStageOGRE/*
+tools/AssetWorkbenchStageOGRENEXT/*

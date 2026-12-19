@@ -101,6 +101,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPhotoboothMode : public CORE::CObservingNoti
 {
     public:
 
+    static const UInt32 OtherTargetTileSize = 256;      /**< the tile size of the hidden capture of another target than the one of the window */
     static const UInt32 SettingsQuietTimeMs = 1000;     /**< changes of the settings are kept after this long without one */
 
     explicit CPhotoboothMode( CWorkbenchShell& shell );
@@ -127,7 +128,12 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPhotoboothMode : public CORE::CObservingNoti
      */
     bool TakePicture( void );
 
-    /** Switches the mode on and takes a photo of these settings (a one-off: they are not kept) of the view as it is framed */
+    /**
+     *  Switches the mode on and takes a photo of these settings (a one-off: they are not kept) of the view as it is framed. When the
+     *  settings name a cook target other than the one of the window, the photo is taken at once on a hidden window of the backend
+     *  of that target in the same process (the path of the command line photobooth), with the camera of the view; the live view stays
+     *  on the target of the window. A target that is not loaded or cannot capture is reported as the reason
+     */
     bool TakePicture( const CPhotoboothSettings& shot );
 
     /** The settings as they are now, with the camera of the view and the limits of the configuration */
@@ -198,6 +204,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPhotoboothMode : public CORE::CObservingNoti
     void CancelPhoto( const CORE::CString& reason );
     void GiveRigBack( void );
     bool CanPhotograph( CORE::CString& problem ) const;
+    bool IsOtherTarget( const CPhotoboothSettings& settings ) const;
+    bool TakePictureOnOtherTarget( const CPhotoboothSettings& settings );
+    bool PhotographOnOtherTarget( const CPhotoboothSettings& settings, CPhotoboothResult& result );
+    void ShowResult( const CPhotoboothResult& result, bool cancelled );
     void AskRig( EDialog dialog, const CORE::CString& title, const CORE::CString& text, const CORE::CString* input );
 
     void OnSettingsChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );

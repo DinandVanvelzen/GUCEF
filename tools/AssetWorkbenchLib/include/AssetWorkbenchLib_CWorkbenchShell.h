@@ -399,6 +399,8 @@
 namespace GUCEF {
 namespace ASSETWORKBENCH {
 
+class CWorkbenchTargetWindowSet;
+
 class CShellFrameListener;
 class CPackPresentationJob;
 class CPackIndexJob;
@@ -462,6 +464,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     static const CORE::CEvent StorageScanAnsweredEvent;
     /** RequestQuit() found nothing left to ask, or the questions it asked were answered: the application may stop */
     static const CORE::CEvent QuitApprovedEvent;
+    /** TCloneableString: the cook target the user chose for the main window; it applies at the next start, the application keeps it with the settings */
+    static const CORE::CEvent StartTargetChosenEvent;
 
     /**
      *  Asks the asset store service for a scan of its storage (the action "ScanStorage", the menu Server / "Scan storage"):
@@ -693,6 +697,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     /** The effect preview on the stage, shared by the Effects and the Animator modes */
     CIStageEffectPreview& GetEffectPreview( void );
 
+    /** False for a stage backend without an effects feature: GetEffectPreview() is not to be used then */
+    bool HasEffectPreview( void ) const;
+
     /** The audio of the previews: the sounds of the effects and the audio files that are opened */
     CAudioPreview& GetAudioPreview( void );
 
@@ -735,6 +742,26 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
 
     /** The cook target of the window: the one of its backend ("ogre", "ogrenext"); "ogre" before Initialize() */
     CORE::CString GetCookTarget( void ) const;
+
+    /** The target windows of the workbench ("Show in target"); not owned, NULL for none. The menu offers them while there are some */
+    void SetTargetWindows( CWorkbenchTargetWindowSet* targetWindows );
+
+    CWorkbenchTargetWindowSet* GetTargetWindows( void ) const;
+
+    /**
+     *  Opens a target window on the line of the cook target and shows the asset in it: 'vfsPath' empty is the asset that is shown in this
+     *  window. False with the reason in 'message' when there is no target window set, the target is no cook target, or the window cannot
+     *  be made; an asset that the target cannot show leaves the window open, with the reason in 'message', and gives true. The outcome is
+     *  also a line in the report
+     */
+    bool ShowInTarget( const CORE::CString& cookTarget, const CORE::CString& vfsPath, CORE::CString& message );
+
+    /**
+     *  The switch of the target of this window: writes the cook target the main window opens on (StartTargetChosenEvent) and says in the
+     *  report that it applies at the next start and that a target window shows the other target now. False with the reason in 'message'
+     *  for a name that is no cook target
+     */
+    bool ChooseStartTarget( const CORE::CString& cookTarget, CORE::CString& message );
 
     /** Gives a conversion request the setting cookTargets: the cook targets that are cooked besides the one of the window (all registered ones when the setting is empty) */
     void ApplyCookTargetSetting( CPackAssetConverter::SRequest& request ) const;
@@ -1450,6 +1477,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     void ReattachService( void );
     void BuildMenuBar( void );
     /** The items of the menu bar: those of a remote service only while the workbench works on one */
+    void AddTargetMenuItems( GUCEF::vector< CORE::CString >& items );
     void ShowMenuItems( void );
     void OnWorkspaceChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void AddTaskMenuItems( GUI::CWorkspace& workspace, GUCEF::vector< CORE::CString >& paths, bool forLookup );
@@ -1643,6 +1671,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
 
     GUI::CWidget* m_root;
     GUI::CWidget* m_menuBar;
+    CWorkbenchTargetWindowSet* m_targetWindows;     /**< not owned */
     CWorkbenchFrame* m_frame;
     GUI::CWidget* m_formHome;
     CCatalogWorkspace* m_catalogWorkspace;

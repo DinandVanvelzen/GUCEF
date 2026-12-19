@@ -529,6 +529,12 @@ CWorkbenchProcessRenderHook::ReadRequest( const ASSETSTORE::CAssetPipelineReques
         problem = "the tile size is between " + CORE::ToString( (UInt32) MinTile ) + " and " + CORE::ToString( (UInt32) MaxTile );
         return false;
     }
+    const CORE::CString cookTarget = request.arguments.GetAttributeValueOrChildValueByName( "cookTarget" ).AsString( CORE::CString::Empty, true ).Lowercase();
+    if ( !cookTarget.IsNULLOrEmpty() && !CCaptureSettings::IsCookTargetId( cookTarget ) )
+    {
+        problem = "cookTarget is the id of a cook target";
+        return false;
+    }
     const CORE::CDataNode* targets = request.arguments.FindChild( "targets" );
     if ( GUCEF_NULL == targets || 0 == targets->GetNrOfDirectChildNodes() || targets->GetNrOfDirectChildNodes() > MaxTargets )
     {
@@ -540,6 +546,7 @@ CWorkbenchProcessRenderHook::ReadRequest( const ASSETSTORE::CAssetPipelineReques
         SJob* job = GUCEF_NEW SJob();
         jobs.push_back( job );
         CCaptureTargetResolver::SRequest& target = job->request;
+        target.cookTarget = cookTarget;
         target.packId = (*t)->GetAttributeValueOrChildValueByName( "packId" ).AsString( CORE::CString::Empty, true );
         target.assetPath = (*t)->GetAttributeValueOrChildValueByName( "assetPath" ).AsString( CORE::CString::Empty, true );
         target.stage = (*t)->GetAttributeValueOrChildValueByName( "stage" ).AsString( CORE::CString::Empty, true );
@@ -614,7 +621,21 @@ CWorkbenchProcessRenderHook::GetWorkbenchIdentity( void ) const
 /*-------------------------------------------------------------------------*/
 
 CORE::CString
-CWorkbenchProcessRenderHook::MakeKey( const CCaptureTarget& target, const CORE::CString::StringVector& digests, UInt32 tile, const CORE::CString& identity ) const
+CWorkbenchProcessRenderHook::GetCaptureTarget( const SJob& job ) const
+{GUCEF_TRACE;
+
+    if ( !job.request.cookTarget.IsNULLOrEmpty() )
+        return job.request.cookTarget;
+    if ( "cooked" == job.target.stage )
+        return CCaptureSettings::DefaultCookTarget;
+    MT::CScopeMutex lock( m_lock );
+    return m_settings.previewTarget;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CWorkbenchProcessRenderHook::MakeKey( const CCaptureTarget& target, const CORE::CString& captureTarget, const CORE::CString::StringVector& digests, UInt32 tile, const CORE::CString& identity ) const
 {GUCEF_TRACE;
 
     GUCEF::map< CORE::CString, CORE::CString > files;
@@ -622,6 +643,9 @@ CWorkbenchProcessRenderHook::MakeKey( const CCaptureTarget& target, const CORE::
         files[ target.files[ i ].relative ] = digests[ i ];
     CORE::CString text = "gucef.capture/1\nworkbench=" + identity + "\nstage=" + target.stage + "\ntile=" + CORE::ToString( tile ) +
                          "\nopen=" + target.mainRelative + "\n";
+    // only a target other than the default is named: the keys of the sheets of the default target are the same as before targets
+    if ( captureTarget != CCaptureSettings::DefaultCookTarget )
+        text += "target=" + captureTarget + "\n";
     for ( GUCEF::map< CORE::CString, CORE::CString >::const_iterator i=files.begin(); i!=files.end(); ++i )
         text += (*i).first + "\t" + (*i).second + "\n";
     return ASSETCONVERTER::CContentHash::HashText( text );
@@ -894,7 +918,7 @@ CWorkbenchProcessRenderHook::TakeResults( TJobVector& jobs, const GUCEF::vector<
 /*-------------------------------------------------------------------------*/
 
 ASSETSTORE::TAssetStoreStatus
-CWorkbenchProcessRenderHook::Capture( TJobVector& jobs, UInt32 tile, const CORE::CString& identity, const ASSETSTORE::CIAssetConversionObserver* observer )
+CWorkbenchProcessRenderHook::Capture( TJobVector& jobs, const CORE::CString& captureTarget, UInt32 tile, const CORE::CString& identity, const ASSETSTORE::CIAssetConversionObserver* observer )
 {GUCEF_TRACE;
 
     CCaptureSettings settings;
@@ -918,7 +942,7 @@ CWorkbenchProcessRenderHook::Capture( TJobVector& jobs, UInt32 tile, const CORE:
          !WriteTextFile( workFolder + "/settings.json", "{}" ) )
     {
         for ( size_t j=0; j<jobs.size(); ++j )
-            if ( SJob::PENDING == jobs[ j ]->state )
+            if ( SJob::PENDING == jobs[ j ]->state && jobs[ j ]->captureTarget == captureTarget )
             {
                 jobs[ j ]->state = SJob::FAILED;
                 jobs[ j ]->reason = "a work folder for the capture cannot be made";
@@ -935,7 +959,7 @@ CWorkbenchProcessRenderHook::Capture( TJobVector& jobs, UInt32 tile, const CORE:
     for ( size_t j=0; j<jobs.size(); ++j )
     {
         SJob& job = *jobs[ j ];
-        if ( SJob::PENDING != job.state )
+        if ( SJob::PENDING != job.state || job.captureTarget != captureTarget )
             continue;
         const CORE::CString mount = "t" + CORE::ToString( (UInt32) captured.size() );
         const CORE::CString folder = workFolder + "/" + mount;
@@ -959,7 +983,7 @@ CWorkbenchProcessRenderHook::Capture( TJobVector& jobs, UInt32 tile, const CORE:
             job.reason = "the files of the asset cannot be copied for the capture";
             continue;
         }
-        job.key = MakeKey( job.target, digests, tile, identity );
+        job.key = MakeKey( job.target, job.captureTarget, digests, tile, identity );
         mounts.push_back( mount + "=" + CORE::CombinePath( workDisk, mount ) );
         assets.push_back( mount + "/" + job.target.mainRelative );
         oneStage = oneStage && ( stage.IsNULLOrEmpty() || stage == job.target.stage );
@@ -983,6 +1007,8 @@ CWorkbenchProcessRenderHook::Capture( TJobVector& jobs, UInt32 tile, const CORE:
     args.push_back( "--capture-deadline" );
     args.push_back( CORE::ToString( settings.captureTimeoutMs + 5000 ) );
     args.push_back( "--offscreen" );
+    args.push_back( "--cook-target" );
+    args.push_back( captureTarget );
     args.push_back( "--tile" );
     args.push_back( CORE::ToString( tile ) );
     for ( size_t m=0; m<mounts.size(); ++m )
@@ -1119,7 +1145,8 @@ CWorkbenchProcessRenderHook::Render( const ASSETSTORE::CAssetPipelineRequest& re
             job.reason = "the files of the asset cannot be read";
             continue;
         }
-        job.key = MakeKey( job.target, digests, tile, identity );
+        job.captureTarget = GetCaptureTarget( job );
+        job.key = MakeKey( job.target, job.captureTarget, digests, tile, identity );
         if ( m_cache.Find( job.key, job.target.owners, job.sheet ) )
         {
             job.state = SJob::DONE;
@@ -1162,8 +1189,18 @@ CWorkbenchProcessRenderHook::Render( const ASSETSTORE::CAssetPipelineRequest& re
             pending = true;
         }
         ASSETSTORE::TAssetStoreStatus status = ASSETSTORE::ASSETSTORE_STATUS_OK;
-        if ( pending )
-            status = Capture( jobs, tile, identity, observer );
+        // one child per cook target: it makes the window of that target alone
+        CORE::CString::StringVector captureTargets;
+        for ( size_t j=0; j<jobs.size() && pending; ++j )
+        {
+            bool known = SJob::PENDING != jobs[ j ]->state;
+            for ( size_t t=0; t<captureTargets.size() && !known; ++t )
+                known = captureTargets[ t ] == jobs[ j ]->captureTarget;
+            if ( !known )
+                captureTargets.push_back( jobs[ j ]->captureTarget );
+        }
+        for ( size_t t=0; t<captureTargets.size() && ASSETSTORE::ASSETSTORE_STATUS_OK == status; ++t )
+            status = Capture( jobs, captureTargets[ t ], tile, identity, observer );
         ReleaseSlot();
         if ( ASSETSTORE::ASSETSTORE_STATUS_OK != status )
         {

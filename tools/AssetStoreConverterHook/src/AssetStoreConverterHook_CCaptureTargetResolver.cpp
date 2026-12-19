@@ -64,6 +64,11 @@
 #define GUCEF_ASSETSTORE_CPACKSTORAGELAYOUT_H
 #endif /* GUCEF_ASSETSTORE_CPACKSTORAGELAYOUT_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETTARGETTABLE_H
+#include "gucefASSETSTORE_CAssetTargetTable.h"
+#define GUCEF_ASSETSTORE_CASSETTARGETTABLE_H
+#endif /* GUCEF_ASSETSTORE_CASSETTARGETTABLE_H ? */
+
 #ifndef GUCEF_ASSETSTORE_ASSETSERVICEPAGES_H
 #include "gucefASSETSTORE_AssetServicePages.h"
 #define GUCEF_ASSETSTORE_ASSETSERVICEPAGES_H
@@ -203,6 +208,28 @@ FindNameRoot( const CORE::CDynamicBuffer& content, const CORE::CString& referenc
     return false;
 }
 
+/** Whether the name is that of the default cook target, or none is named */
+bool
+IsDefaultTarget( const CORE::CString& cookTarget )
+{GUCEF_TRACE;
+
+    return cookTarget.IsNULLOrEmpty() || cookTarget == ASSETSTORE::CAssetTargetTable::DefaultTargetId;
+}
+
+/** Whether a recorded path lies in the area of another enabled target than the one of the area name, or, for a target other than the default, not in its own */
+bool
+IsOfOtherTarget( const CORE::CString& recordedPath, const CORE::CString& ownArea, bool ownRequired )
+{GUCEF_TRACE;
+
+    const CORE::CString path = "/" + Normalize( recordedPath ) + "/";
+    CORE::CString::StringVector areas;
+    ASSETSTORE::CPackStorageLayout::GetTargetAreas( areas );
+    for ( size_t a=0; a<areas.size(); ++a )
+        if ( areas[ a ] != ownArea && path.HasSubstr( "/" + areas[ a ] + "/", true ) >= 0 )
+            return true;
+    return ownRequired && path.HasSubstr( "/" + ownArea + "/", true ) < 0;
+}
+
 }
 
 /*-------------------------------------------------------------------------//
@@ -310,7 +337,10 @@ CCaptureTargetResolver::PlaceConverterPack( const SRequest& request, SPlaces& pl
     places.assetPath = Normalize( request.assetPath );
     places.sourceFolder = Normalize( pack->manifest.GetSourcePath() );
     places.intermediateFolder = Normalize( pack->manifest.GetIntermediatePath() );
+    places.cookTarget = request.cookTarget;
     places.cookedFolder = Normalize( pack->manifest.GetOutputPath() );
+    if ( !IsDefaultTarget( request.cookTarget ) )
+        places.cookedFolder = ASSETCONVERTER::CVfsPaths::Join( places.cookedFolder, request.cookTarget );
     places.cookedAreaName = ASSETCONVERTER::CVfsPaths::NameOf( places.cookedFolder );
     places.profile = request.profile;
     if ( places.profile.IsNULLOrEmpty() && !pack->manifest.cookProfiles.empty() )
@@ -364,8 +394,18 @@ CCaptureTargetResolver::PlaceStoreAsset( const SRequest& request, SPlaces& place
     const CORE::CString profile = places.profile.IsNULLOrEmpty() ? ASSETCONVERTER::CCookProfile().name : places.profile;
     places.sourceFolder = Normalize( layout.GetOriginalFolder( locationRoot ) );
     places.intermediateFolder = Normalize( layout.GetIntermediateFolder( locationRoot, profile ) );
-    places.cookedFolder = Normalize( layout.GetCookedFolder( locationRoot, profile ) );
-    places.cookedAreaName = layout.IsAreaLayout() ? ASSETSTORE::CPackStorageLayout::CookedArea : CORE::CString( "converted" );
+    places.cookTarget = request.cookTarget;
+    if ( IsDefaultTarget( request.cookTarget ) )
+    {
+        places.cookedFolder = Normalize( layout.GetCookedFolder( locationRoot, profile ) );
+        places.cookedAreaName = layout.IsAreaLayout() ? ASSETSTORE::CPackStorageLayout::CookedArea : CORE::CString( "converted" );
+    }
+    else
+    {
+        // a target that is unknown, disabled or has no area in this layout has no cooked files: the stage fails with its own reason
+        places.cookedFolder = Normalize( layout.GetCookedFolder( locationRoot, profile, request.cookTarget ) );
+        places.cookedAreaName = ASSETSTORE::CPackStorageLayout::GetTargetArea( request.cookTarget );
+    }
     const CORE::CString original = Normalize( layout.Resolve( locationRoot, asset.originalPath ) );
     if ( !ASSETCONVERTER::CVfsPaths::MakeRelative( places.sourceFolder, original, places.assetPath ) || !IsPlainRelativeName( places.assetPath ) )
     {
@@ -631,6 +671,9 @@ CCaptureTargetResolver::CollectCooked( const SPlaces& places, CCaptureTarget& ta
     {
         const ASSETCONVERTER::CConversionReportFile& file = entry.files[ f ];
         if ( !file.IsCooked() || file.profile != profile )
+            continue;
+        // the entry records the files of every target that was cooked: only those of the target asked for are shown
+        if ( places.store && IsOfOtherTarget( file.path, places.cookedAreaName, !IsDefaultTarget( places.cookTarget ) ) )
             continue;
         own.push_back( Normalize( ASSETSTORE::CPackStorageLayout::RelocateRecordedPath( file.path, folder, places.cookedAreaName, profile ) ) );
         paths.push_back( own.back() );

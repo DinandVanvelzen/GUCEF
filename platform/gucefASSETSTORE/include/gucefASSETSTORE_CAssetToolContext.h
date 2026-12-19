@@ -138,6 +138,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetToolContext
         CORE::CString stage;
         CORE::CString profile;
         CORE::CString storeAssetId;
+        CORE::CString cookTarget;       /**< empty: the renderer's choice */
         UInt32 tile;
 
         SSheetTarget( void );

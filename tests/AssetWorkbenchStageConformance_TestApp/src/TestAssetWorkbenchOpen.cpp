@@ -222,7 +222,7 @@ class COpenFixture
         capture = GUCEF_NEW CAssetCapture( GetMainTestWindow(), GetTestBackend() );
         if ( !capture->Initialize( 64 ) )
             return;
-        shell = GUCEF_NEW CWorkbenchShell( mounter );
+        shell = GUCEF_NEW CWorkbenchShell( mounter, &GetTestBackend() );
         ready = shell->Initialize( *context, capture, MakeCleanTestDir( name + "_cache" ) );
     }
 
@@ -537,6 +537,7 @@ TestOpenLocations( void )
 {GUCEF_TRACE;
 
     GUCEF_TESTFW_TESTCASE( "Open: a package or archive that is a file of the VFS is opened as a folder in place (no mount of its own), by the command line, the interface and the VFS dialog and by a double click on its row, and is not looked at as an asset" )
+    SkipWithoutCapability( ASSETWORKBENCH::CStageCapabilities::CAPABILITY_DIRECTSOURCEIMPORT );
     try
     {
         if ( GetMainTestWindow().IsNULL() )
@@ -603,6 +604,7 @@ TestOpenLocations( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Open: browsing a folder with 40 packs opens none of them: the location of a store as a whole and the folder in it, in both views, a pack row selected, a picture asked for what exists below one" )
+    SkipWithoutCapability( ASSETWORKBENCH::CStageCapabilities::CAPABILITY_DIRECTSOURCEIMPORT );
     try
     {
         if ( GetMainTestWindow().IsNULL() )
@@ -721,6 +723,7 @@ TestOpenLocations( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Open: a folder, a zip, a Unity package and a model or picture open as the dialogs open them: mounted once, shown in the VFS root, remembered, and the empty state is gone" )
+    SkipWithoutCapability( ASSETWORKBENCH::CStageCapabilities::CAPABILITY_DIRECTSOURCEIMPORT );
     try
     {
         if ( GetMainTestWindow().IsNULL() )
@@ -804,6 +807,7 @@ TestOpenFromLocalFiles( void )
 {GUCEF_TRACE;
 
     GUCEF_TESTFW_TESTCASE( "Open: in Local files a double click enters an archive, opens an asset where the browser is, and enters a folder; a single click mounts nothing; the recent list opens a place again" )
+    SkipWithoutCapability( ASSETWORKBENCH::CStageCapabilities::CAPABILITY_DIRECTSOURCEIMPORT );
     try
     {
         if ( GetMainTestWindow().IsNULL() )
@@ -868,6 +872,7 @@ TestOpenDialogs( void )
 {GUCEF_TRACE;
 
     GUCEF_TESTFW_TESTCASE( "Open: the buttons and Ctrl+O show the open dialogs on the files of the computer with the file types, the places and the recent places; what is chosen in them is opened" )
+    SkipWithoutCapability( ASSETWORKBENCH::CStageCapabilities::CAPABILITY_DIRECTSOURCEIMPORT );
     try
     {
         if ( GetMainTestWindow().IsNULL() )

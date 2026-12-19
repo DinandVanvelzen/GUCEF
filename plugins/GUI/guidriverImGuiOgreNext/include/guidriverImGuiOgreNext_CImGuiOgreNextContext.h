@@ -153,8 +153,12 @@ class GUIDRIVERIMGUIOGRENEXT_PUBLIC_CPP CImGuiOgreNextContext : public GUIDRIVER
 
     typedef GUCEF::map< CORE::CString, Ogre::TextureGpu* > TOgreNextTextureMap;
 
+    /** Remembers a texture that the draw data made before this call may still name */
+    void RetireTexture( Ogre::TextureGpu* texture );
+
     CImGuiOgreNextRenderer* m_renderer;
     TOgreNextTextureMap m_ogreNextTextures;     /**< the application textures that are images of this context, by alias */
+    TTextureGpuVector m_retiredTextures;        /**< application textures that were replaced or unregistered since the draw data was made */
     const ImDrawData* m_drawData;               /**< what the overlay draws: of the last frame, valid until the next one */
     UInt32 m_overlayDrawCount;
     bool m_registered;

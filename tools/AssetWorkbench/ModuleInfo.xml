@@ -26,6 +26,8 @@
             <Dependency Name="gucefASSETSTORE" />
             <Dependency Name="AssetConverterLib" />
             <Dependency Name="AssetStoreConverterHook" />
+            <Dependency Name="pluginglueOGRECOMMON" />
+            <Dependency Name="Ogre.CommonInclude" />
             <Dependency Name="AssetWorkbenchLib" />
         </Dependencies>
         <Linker>
@@ -92,6 +94,16 @@
             <RuntimeDependency Name="OgreRenderSystem_GL3Plus" />
             <RuntimeDependency Name="OgreRenderSystem_Vulkan" />
             <RuntimeDependency Name="OgrePlugin_GLSLangProgramManager" />
+            <RuntimeDependency Name="assetcookerOGRENEXT" />
+            <RuntimeDependency Name="pluginglueOGRENEXT" />
+            <RuntimeDependency Name="AssetWorkbenchStageOGRENEXT" />
+            <RuntimeDependency Name="guidriverOgreNext" />
+            <RuntimeDependency Name="guidriverImGuiOgreNext" />
+            <RuntimeDependency Name="OgreNextPlugin_GucefVFS" />
+            <RuntimeDependency Name="OgreNextCodec_GucefIMAGE" />
+            <RuntimeDependency Name="OgreNextPlugin_ParticleFX" />
+            <RuntimeDependency Name="OgreNextRenderSystem_GL3Plus" />
+            <RuntimeDependency Name="OgreNextRenderSystem_Vulkan" />
         </RuntimeDependencies>
     </Module>
     <Module Platform="linux">

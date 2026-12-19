@@ -108,7 +108,7 @@ CAutoThumbnailStore::SQuality::SQuality( void )
 /*-------------------------------------------------------------------------*/
 
 CAutoThumbnailStore::CAutoThumbnailStore( void )
-    : m_folder(), m_enabled( true ), m_stored( 0 )
+    : m_folder(), m_enabled( true ), m_stored( 0 ), m_cookTarget()
 {GUCEF_TRACE;
 
 }
@@ -125,6 +125,8 @@ CAutoThumbnailStore::SetFolder( const CORE::CString& folder )
 /*-------------------------------------------------------------------------*/
 
 const CORE::CString& CAutoThumbnailStore::GetFolder( void ) const { return m_folder; }
+void CAutoThumbnailStore::SetCookTarget( const CORE::CString& cookTarget ) { m_cookTarget = cookTarget.Lowercase(); }
+const CORE::CString& CAutoThumbnailStore::GetCookTarget( void ) const { return m_cookTarget; }
 void CAutoThumbnailStore::SetEnabled( bool enabled ) { m_enabled = enabled; }
 bool CAutoThumbnailStore::IsEnabled( void ) const { return m_enabled; }
 UInt32 CAutoThumbnailStore::GetStoredCount( void ) const { return m_stored; }
@@ -132,10 +134,10 @@ UInt32 CAutoThumbnailStore::GetStoredCount( void ) const { return m_stored; }
 /*-------------------------------------------------------------------------*/
 
 CORE::CString
-CAutoThumbnailStore::MakeFileName( const CORE::CString& contentHash, UInt32 size )
+CAutoThumbnailStore::MakeFileName( const CORE::CString& contentHash, UInt32 size, const CORE::CString& cookTarget )
 {GUCEF_TRACE;
 
-    const CORE::CString real = CThumbnailProvider::MakeCacheFileName( contentHash, size );
+    const CORE::CString real = CThumbnailProvider::MakeCacheFileName( contentHash, size, cookTarget );
     return real.SubstrFromRange( 0, real.Length() - 4 ) + "_auto.png";
 }
 
@@ -241,7 +243,7 @@ bool
 CAutoThumbnailStore::HasRealThumbnail( const CORE::CString& contentHash, UInt32 size ) const
 {GUCEF_TRACE;
 
-    return !m_folder.IsNULLOrEmpty() && CORE::FileExists( CORE::CombinePath( m_folder, CThumbnailProvider::MakeCacheFileName( contentHash, size ) ) );
+    return !m_folder.IsNULLOrEmpty() && CORE::FileExists( CORE::CombinePath( m_folder, CThumbnailProvider::MakeCacheFileName( contentHash, size, m_cookTarget ) ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -250,7 +252,7 @@ bool
 CAutoThumbnailStore::Has( const CORE::CString& contentHash, UInt32 size ) const
 {GUCEF_TRACE;
 
-    return !m_folder.IsNULLOrEmpty() && CORE::FileExists( CORE::CombinePath( m_folder, MakeFileName( contentHash, size ) ) );
+    return !m_folder.IsNULLOrEmpty() && CORE::FileExists( CORE::CombinePath( m_folder, MakeFileName( contentHash, size, m_cookTarget ) ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -290,7 +292,7 @@ CAutoThumbnailStore::Store( const CORE::CString& contentHash, const IMAGE::TPixe
     }
     if ( !CORE::DirExists( m_folder ) )
         CORE::CreateDirs( m_folder );
-    if ( !CAssetCapture::WritePng( fitted, CORE::CombinePath( m_folder, MakeFileName( contentHash, size ) ) ) )
+    if ( !CAssetCapture::WritePng( fitted, CORE::CombinePath( m_folder, MakeFileName( contentHash, size, m_cookTarget ) ) ) )
     {
         reason = "the file cannot be written";
         return false;
@@ -307,7 +309,7 @@ CAutoThumbnailStore::Read( const CORE::CString& contentHash, UInt32 size, IMAGE:
 
     if ( !Has( contentHash, size ) )
         return false;
-    const CORE::CString file = CORE::CombinePath( m_folder, MakeFileName( contentHash, size ) );
+    const CORE::CString file = CORE::CombinePath( m_folder, MakeFileName( contentHash, size, m_cookTarget ) );
     CORE::CDynamicBuffer data;
     if ( !data.LoadContentFromFile( file ) || 0 == data.GetDataSize() )
         return false;

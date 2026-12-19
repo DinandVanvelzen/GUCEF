@@ -16,6 +16,8 @@
             <Dependency Name="gucefASSETSTORE" />
             <Dependency Name="AssetConverterLib" />
             <Dependency Name="AssetStoreConverterHook" />
+            <Dependency Name="pluginglueOGRECOMMON" />
+            <Dependency Name="Ogre.CommonInclude" />
             <Dependency Name="AssetWorkbenchLib" />
             <Dependency Name="gucefAUDIO" />
         </Dependencies>

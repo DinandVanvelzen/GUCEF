@@ -12,16 +12,16 @@
 # Packages of the modules AssetWorkbenchStageConformance_TestApp depends on
 set( MODULE_DEPENDENCIES gucefHeaders )
 if ( LINUX32 )
-  list( APPEND MODULE_DEPENDENCIES AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefTestHeaders gucefVFS gucefWEB )
+  list( APPEND MODULE_DEPENDENCIES AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre.CommonInclude gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefTestHeaders gucefVFS gucefWEB pluginglueOGRECOMMON )
 endif( LINUX32 )
 if ( LINUX64 )
-  list( APPEND MODULE_DEPENDENCIES AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefTestHeaders gucefVFS gucefWEB )
+  list( APPEND MODULE_DEPENDENCIES AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre.CommonInclude gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefTestHeaders gucefVFS gucefWEB pluginglueOGRECOMMON )
 endif( LINUX64 )
 if ( WIN32 )
-  list( APPEND MODULE_DEPENDENCIES AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefTestHeaders gucefVFS gucefWEB )
+  list( APPEND MODULE_DEPENDENCIES AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre.CommonInclude gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefTestHeaders gucefVFS gucefWEB pluginglueOGRECOMMON )
 endif( WIN32 )
 if ( WIN64 )
-  list( APPEND MODULE_DEPENDENCIES AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefTestHeaders gucefVFS gucefWEB )
+  list( APPEND MODULE_DEPENDENCIES AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre.CommonInclude gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefTestHeaders gucefVFS gucefWEB pluginglueOGRECOMMON )
 endif( WIN64 )
 
 # The minimum C++ standard of AssetWorkbenchStageConformance_TestApp and the modules it depends on

@@ -206,6 +206,13 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetMounter
     bool EnsureResourceGroup( const CORE::CString& mountPoint );
 
     /**
+     *  Makes a resource group that this mounter made (of a mount or of an archive file in it) known to the resource locations of another
+     *  stage backend, with the same locations, when that backend does not have the group yet; false when the group is not one of this
+     *  mounter or the backend cannot do it
+     */
+    bool EnsureGroupIn( CIStageResourceLocations& locations, const CORE::CString& groupName );
+
+    /**
      *  Makes the places the engine holds for the folders at and below a VFS path, and for the folders that hold it, list their files again at their next
      *  query: the places live as long as the engine does, and what a conversion wrote or a transfer brought to a folder that was listed before is not in their
      *  listing. Returns how many archives were told. A resource group indexes the files of its locations when it is made, see InvalidateResourceGroup()
@@ -231,7 +238,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetMounter
     static CORE::CString MakeGroupName( const CORE::CString& folder );
 
     /** Adds the folder as a place of the group (names relative to it) and, with 'withFolders', every folder below it that holds assets; 'folderCount' is the number of those. False when a place cannot be added */
-    bool AddAssetLocations( const CORE::CString& groupName, const CORE::CString& folder, bool withFolders, UInt32& folderCount );
+    bool AddAssetLocations( CIStageResourceLocations& locations, const CORE::CString& groupName, const CORE::CString& folder, bool withFolders, UInt32& folderCount );
 
     /** The innermost archive file of the VFS that the path below the mount passes through; false when it passes through none */
     static bool FindArchiveFolder( const SMount& mount, const CORE::CString& relativePath, CORE::CString& archiveFolder, CORE::CString& inside );

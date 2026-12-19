@@ -199,6 +199,8 @@ if (LINUX32)
     include/AssetWorkbenchLib_CWorkbenchAutomationCommand.h
     include/AssetWorkbenchLib_CWorkbenchAutomationInbox.h
     include/AssetWorkbenchLib_CWorkbenchAutomationResult.h
+    include/AssetWorkbenchLib_CWorkbenchCapabilityGate.h
+    include/AssetWorkbenchLib_CWorkbenchCapturePass.h
     include/AssetWorkbenchLib_CWorkbenchChangeSet.h
     include/AssetWorkbenchLib_CWorkbenchChangeSetTaskConsumer.h
     include/AssetWorkbenchLib_CWorkbenchChangeSetTaskData.h
@@ -246,6 +248,8 @@ if (LINUX32)
     include/AssetWorkbenchLib_CWorkbenchStateFolder.h
     include/AssetWorkbenchLib_CWorkbenchStoreAssetOpen.h
     include/AssetWorkbenchLib_CWorkbenchStoreConnection.h
+    include/AssetWorkbenchLib_CWorkbenchTargetWindow.h
+    include/AssetWorkbenchLib_CWorkbenchTargetWindowSet.h
     include/AssetWorkbenchLib_CWorkbenchTool.h
     include/AssetWorkbenchLib_CWorkbenchToolCatalogue.h
     include/AssetWorkbenchLib_CWorkbenchToolCommand.h
@@ -256,6 +260,7 @@ if (LINUX32)
     include/AssetWorkbenchLib_CWorkbenchTooltips.h
     include/AssetWorkbenchLib_CWorkbenchViewLayout.h
     include/AssetWorkbenchLib_CWorkbenchWeightPaint.h
+    include/AssetWorkbenchLib_CWorkbenchWindowInput.h
     include/AssetWorkbenchLib_EStageBlockFormat.h
     include/AssetWorkbenchLib_EStageDisplayMode.h
     include/AssetWorkbenchLib_EStageJointSpace.h
@@ -460,6 +465,8 @@ if (LINUX32)
     src/AssetWorkbenchLib_CWorkbenchAutomationCommand.cpp
     src/AssetWorkbenchLib_CWorkbenchAutomationInbox.cpp
     src/AssetWorkbenchLib_CWorkbenchAutomationResult.cpp
+    src/AssetWorkbenchLib_CWorkbenchCapabilityGate.cpp
+    src/AssetWorkbenchLib_CWorkbenchCapturePass.cpp
     src/AssetWorkbenchLib_CWorkbenchChangeSet.cpp
     src/AssetWorkbenchLib_CWorkbenchChangeSetTaskConsumer.cpp
     src/AssetWorkbenchLib_CWorkbenchChangeSetTaskData.cpp
@@ -507,6 +514,8 @@ if (LINUX32)
     src/AssetWorkbenchLib_CWorkbenchStateFolder.cpp
     src/AssetWorkbenchLib_CWorkbenchStoreAssetOpen.cpp
     src/AssetWorkbenchLib_CWorkbenchStoreConnection.cpp
+    src/AssetWorkbenchLib_CWorkbenchTargetWindow.cpp
+    src/AssetWorkbenchLib_CWorkbenchTargetWindowSet.cpp
     src/AssetWorkbenchLib_CWorkbenchTool.cpp
     src/AssetWorkbenchLib_CWorkbenchToolCatalogue.cpp
     src/AssetWorkbenchLib_CWorkbenchToolCommand.cpp
@@ -517,6 +526,7 @@ if (LINUX32)
     src/AssetWorkbenchLib_CWorkbenchTooltips.cpp
     src/AssetWorkbenchLib_CWorkbenchViewLayout.cpp
     src/AssetWorkbenchLib_CWorkbenchWeightPaint.cpp
+    src/AssetWorkbenchLib_CWorkbenchWindowInput.cpp
     src/AssetWorkbenchLib_IPackIndexSource.cpp
     src/AssetWorkbenchLib_SChainOptions.cpp
     src/AssetWorkbenchLib_SMeshStatistics.cpp
@@ -714,6 +724,8 @@ elseif (LINUX64)
     include/AssetWorkbenchLib_CWorkbenchAutomationCommand.h
     include/AssetWorkbenchLib_CWorkbenchAutomationInbox.h
     include/AssetWorkbenchLib_CWorkbenchAutomationResult.h
+    include/AssetWorkbenchLib_CWorkbenchCapabilityGate.h
+    include/AssetWorkbenchLib_CWorkbenchCapturePass.h
     include/AssetWorkbenchLib_CWorkbenchChangeSet.h
     include/AssetWorkbenchLib_CWorkbenchChangeSetTaskConsumer.h
     include/AssetWorkbenchLib_CWorkbenchChangeSetTaskData.h
@@ -761,6 +773,8 @@ elseif (LINUX64)
     include/AssetWorkbenchLib_CWorkbenchStateFolder.h
     include/AssetWorkbenchLib_CWorkbenchStoreAssetOpen.h
     include/AssetWorkbenchLib_CWorkbenchStoreConnection.h
+    include/AssetWorkbenchLib_CWorkbenchTargetWindow.h
+    include/AssetWorkbenchLib_CWorkbenchTargetWindowSet.h
     include/AssetWorkbenchLib_CWorkbenchTool.h
     include/AssetWorkbenchLib_CWorkbenchToolCatalogue.h
     include/AssetWorkbenchLib_CWorkbenchToolCommand.h
@@ -771,6 +785,7 @@ elseif (LINUX64)
     include/AssetWorkbenchLib_CWorkbenchTooltips.h
     include/AssetWorkbenchLib_CWorkbenchViewLayout.h
     include/AssetWorkbenchLib_CWorkbenchWeightPaint.h
+    include/AssetWorkbenchLib_CWorkbenchWindowInput.h
     include/AssetWorkbenchLib_EStageBlockFormat.h
     include/AssetWorkbenchLib_EStageDisplayMode.h
     include/AssetWorkbenchLib_EStageJointSpace.h
@@ -975,6 +990,8 @@ elseif (LINUX64)
     src/AssetWorkbenchLib_CWorkbenchAutomationCommand.cpp
     src/AssetWorkbenchLib_CWorkbenchAutomationInbox.cpp
     src/AssetWorkbenchLib_CWorkbenchAutomationResult.cpp
+    src/AssetWorkbenchLib_CWorkbenchCapabilityGate.cpp
+    src/AssetWorkbenchLib_CWorkbenchCapturePass.cpp
     src/AssetWorkbenchLib_CWorkbenchChangeSet.cpp
     src/AssetWorkbenchLib_CWorkbenchChangeSetTaskConsumer.cpp
     src/AssetWorkbenchLib_CWorkbenchChangeSetTaskData.cpp
@@ -1022,6 +1039,8 @@ elseif (LINUX64)
     src/AssetWorkbenchLib_CWorkbenchStateFolder.cpp
     src/AssetWorkbenchLib_CWorkbenchStoreAssetOpen.cpp
     src/AssetWorkbenchLib_CWorkbenchStoreConnection.cpp
+    src/AssetWorkbenchLib_CWorkbenchTargetWindow.cpp
+    src/AssetWorkbenchLib_CWorkbenchTargetWindowSet.cpp
     src/AssetWorkbenchLib_CWorkbenchTool.cpp
     src/AssetWorkbenchLib_CWorkbenchToolCatalogue.cpp
     src/AssetWorkbenchLib_CWorkbenchToolCommand.cpp
@@ -1032,6 +1051,7 @@ elseif (LINUX64)
     src/AssetWorkbenchLib_CWorkbenchTooltips.cpp
     src/AssetWorkbenchLib_CWorkbenchViewLayout.cpp
     src/AssetWorkbenchLib_CWorkbenchWeightPaint.cpp
+    src/AssetWorkbenchLib_CWorkbenchWindowInput.cpp
     src/AssetWorkbenchLib_IPackIndexSource.cpp
     src/AssetWorkbenchLib_SChainOptions.cpp
     src/AssetWorkbenchLib_SMeshStatistics.cpp
@@ -1229,6 +1249,8 @@ elseif (WIN32)
     include/AssetWorkbenchLib_CWorkbenchAutomationCommand.h
     include/AssetWorkbenchLib_CWorkbenchAutomationInbox.h
     include/AssetWorkbenchLib_CWorkbenchAutomationResult.h
+    include/AssetWorkbenchLib_CWorkbenchCapabilityGate.h
+    include/AssetWorkbenchLib_CWorkbenchCapturePass.h
     include/AssetWorkbenchLib_CWorkbenchChangeSet.h
     include/AssetWorkbenchLib_CWorkbenchChangeSetTaskConsumer.h
     include/AssetWorkbenchLib_CWorkbenchChangeSetTaskData.h
@@ -1276,6 +1298,8 @@ elseif (WIN32)
     include/AssetWorkbenchLib_CWorkbenchStateFolder.h
     include/AssetWorkbenchLib_CWorkbenchStoreAssetOpen.h
     include/AssetWorkbenchLib_CWorkbenchStoreConnection.h
+    include/AssetWorkbenchLib_CWorkbenchTargetWindow.h
+    include/AssetWorkbenchLib_CWorkbenchTargetWindowSet.h
     include/AssetWorkbenchLib_CWorkbenchTool.h
     include/AssetWorkbenchLib_CWorkbenchToolCatalogue.h
     include/AssetWorkbenchLib_CWorkbenchToolCommand.h
@@ -1286,6 +1310,7 @@ elseif (WIN32)
     include/AssetWorkbenchLib_CWorkbenchTooltips.h
     include/AssetWorkbenchLib_CWorkbenchViewLayout.h
     include/AssetWorkbenchLib_CWorkbenchWeightPaint.h
+    include/AssetWorkbenchLib_CWorkbenchWindowInput.h
     include/AssetWorkbenchLib_EStageBlockFormat.h
     include/AssetWorkbenchLib_EStageDisplayMode.h
     include/AssetWorkbenchLib_EStageJointSpace.h
@@ -1490,6 +1515,8 @@ elseif (WIN32)
     src/AssetWorkbenchLib_CWorkbenchAutomationCommand.cpp
     src/AssetWorkbenchLib_CWorkbenchAutomationInbox.cpp
     src/AssetWorkbenchLib_CWorkbenchAutomationResult.cpp
+    src/AssetWorkbenchLib_CWorkbenchCapabilityGate.cpp
+    src/AssetWorkbenchLib_CWorkbenchCapturePass.cpp
     src/AssetWorkbenchLib_CWorkbenchChangeSet.cpp
     src/AssetWorkbenchLib_CWorkbenchChangeSetTaskConsumer.cpp
     src/AssetWorkbenchLib_CWorkbenchChangeSetTaskData.cpp
@@ -1537,6 +1564,8 @@ elseif (WIN32)
     src/AssetWorkbenchLib_CWorkbenchStateFolder.cpp
     src/AssetWorkbenchLib_CWorkbenchStoreAssetOpen.cpp
     src/AssetWorkbenchLib_CWorkbenchStoreConnection.cpp
+    src/AssetWorkbenchLib_CWorkbenchTargetWindow.cpp
+    src/AssetWorkbenchLib_CWorkbenchTargetWindowSet.cpp
     src/AssetWorkbenchLib_CWorkbenchTool.cpp
     src/AssetWorkbenchLib_CWorkbenchToolCatalogue.cpp
     src/AssetWorkbenchLib_CWorkbenchToolCommand.cpp
@@ -1547,6 +1576,7 @@ elseif (WIN32)
     src/AssetWorkbenchLib_CWorkbenchTooltips.cpp
     src/AssetWorkbenchLib_CWorkbenchViewLayout.cpp
     src/AssetWorkbenchLib_CWorkbenchWeightPaint.cpp
+    src/AssetWorkbenchLib_CWorkbenchWindowInput.cpp
     src/AssetWorkbenchLib_IPackIndexSource.cpp
     src/AssetWorkbenchLib_SChainOptions.cpp
     src/AssetWorkbenchLib_SMeshStatistics.cpp
@@ -1744,6 +1774,8 @@ elseif (WIN64)
     include/AssetWorkbenchLib_CWorkbenchAutomationCommand.h
     include/AssetWorkbenchLib_CWorkbenchAutomationInbox.h
     include/AssetWorkbenchLib_CWorkbenchAutomationResult.h
+    include/AssetWorkbenchLib_CWorkbenchCapabilityGate.h
+    include/AssetWorkbenchLib_CWorkbenchCapturePass.h
     include/AssetWorkbenchLib_CWorkbenchChangeSet.h
     include/AssetWorkbenchLib_CWorkbenchChangeSetTaskConsumer.h
     include/AssetWorkbenchLib_CWorkbenchChangeSetTaskData.h
@@ -1791,6 +1823,8 @@ elseif (WIN64)
     include/AssetWorkbenchLib_CWorkbenchStateFolder.h
     include/AssetWorkbenchLib_CWorkbenchStoreAssetOpen.h
     include/AssetWorkbenchLib_CWorkbenchStoreConnection.h
+    include/AssetWorkbenchLib_CWorkbenchTargetWindow.h
+    include/AssetWorkbenchLib_CWorkbenchTargetWindowSet.h
     include/AssetWorkbenchLib_CWorkbenchTool.h
     include/AssetWorkbenchLib_CWorkbenchToolCatalogue.h
     include/AssetWorkbenchLib_CWorkbenchToolCommand.h
@@ -1801,6 +1835,7 @@ elseif (WIN64)
     include/AssetWorkbenchLib_CWorkbenchTooltips.h
     include/AssetWorkbenchLib_CWorkbenchViewLayout.h
     include/AssetWorkbenchLib_CWorkbenchWeightPaint.h
+    include/AssetWorkbenchLib_CWorkbenchWindowInput.h
     include/AssetWorkbenchLib_EStageBlockFormat.h
     include/AssetWorkbenchLib_EStageDisplayMode.h
     include/AssetWorkbenchLib_EStageJointSpace.h
@@ -2005,6 +2040,8 @@ elseif (WIN64)
     src/AssetWorkbenchLib_CWorkbenchAutomationCommand.cpp
     src/AssetWorkbenchLib_CWorkbenchAutomationInbox.cpp
     src/AssetWorkbenchLib_CWorkbenchAutomationResult.cpp
+    src/AssetWorkbenchLib_CWorkbenchCapabilityGate.cpp
+    src/AssetWorkbenchLib_CWorkbenchCapturePass.cpp
     src/AssetWorkbenchLib_CWorkbenchChangeSet.cpp
     src/AssetWorkbenchLib_CWorkbenchChangeSetTaskConsumer.cpp
     src/AssetWorkbenchLib_CWorkbenchChangeSetTaskData.cpp
@@ -2052,6 +2089,8 @@ elseif (WIN64)
     src/AssetWorkbenchLib_CWorkbenchStateFolder.cpp
     src/AssetWorkbenchLib_CWorkbenchStoreAssetOpen.cpp
     src/AssetWorkbenchLib_CWorkbenchStoreConnection.cpp
+    src/AssetWorkbenchLib_CWorkbenchTargetWindow.cpp
+    src/AssetWorkbenchLib_CWorkbenchTargetWindowSet.cpp
     src/AssetWorkbenchLib_CWorkbenchTool.cpp
     src/AssetWorkbenchLib_CWorkbenchToolCatalogue.cpp
     src/AssetWorkbenchLib_CWorkbenchToolCommand.cpp
@@ -2062,6 +2101,7 @@ elseif (WIN64)
     src/AssetWorkbenchLib_CWorkbenchTooltips.cpp
     src/AssetWorkbenchLib_CWorkbenchViewLayout.cpp
     src/AssetWorkbenchLib_CWorkbenchWeightPaint.cpp
+    src/AssetWorkbenchLib_CWorkbenchWindowInput.cpp
     src/AssetWorkbenchLib_IPackIndexSource.cpp
     src/AssetWorkbenchLib_SChainOptions.cpp
     src/AssetWorkbenchLib_SMeshStatistics.cpp

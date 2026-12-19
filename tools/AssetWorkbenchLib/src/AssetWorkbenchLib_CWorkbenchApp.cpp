@@ -145,6 +145,11 @@
 #include "AssetWorkbenchLib_CWorkbenchStageBackendRegistry.h"
 #include "AssetWorkbenchLib_CWorkbenchStartTargetResolver.h"
 
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHCAPTUREPASS_H
+#include "AssetWorkbenchLib_CWorkbenchCapturePass.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHCAPTUREPASS_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHCAPTUREPASS_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -188,19 +193,6 @@ class CIdleFrameCallback : public CIStageFrameCallback
 const UInt32 ScriptWaitPulses = 3000;            /**< how long --ingest and --search wait for the store before the script goes on */
 const UInt32 PairOnlyTimeoutInSeconds = 90;      /**< how long --store-pair-only waits for the pairing to end */
 const UInt32 OpenWaitPulses = 60000;           /**< how long a screenshot waits for what is opening (a conversion of a pack can take minutes) */
-
-/** The input driver of the platform window that the Ogre window is made on */
-CORE::CString
-PlatformInputDriverName( void )
-{
-    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
-    return "XWINMSG";
-    #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
-    return "MSWINMSG";
-    #else
-    return CORE::CString::Empty;
-    #endif
-}
 
 bool
 HasDisplay( void )
@@ -312,9 +304,9 @@ CWorkbenchApp::CWorkbenchApp( int argc, char** argv )
     , m_backend( GUCEF_NULL )
     , m_capture( GUCEF_NULL )
     , m_shell( GUCEF_NULL )
+    , m_targetWindows( GUCEF_NULL )
     , m_layer( GUCEF_NULL )
-    , m_input( GUCEF_NULL )
-    , m_inputAdapter( GUCEF_NULL )
+    , m_windowInput()
     , m_headlessHost( GUCEF_NULL )
     , m_agentAccess( GUCEF_NULL )
     , m_lastFrameTick( 0 )
@@ -745,6 +737,7 @@ const CORE::CString& CWorkbenchApp::GetRenderer( void ) const { return m_rendere
 const CORE::CString& CWorkbenchApp::GetCookTarget( void ) const { return m_cookTarget; }
 const CORE::CString& CWorkbenchApp::GetStartCookTarget( void ) const { return m_settingsStartCookTarget; }
 CIWorkbenchStageBackend* CWorkbenchApp::GetBackend( void ) const { return m_backend; }
+CWorkbenchTargetWindowSet* CWorkbenchApp::GetTargetWindows( void ) const { return m_targetWindows; }
 const CORE::CString::StringVector& CWorkbenchApp::GetStartTargetNotes( void ) const { return m_startTargetNotes; }
 const CORE::CString& CWorkbenchApp::GetThumbnailCacheFolder( void ) const { return m_thumbnailCacheFolder; }
 const CORE::CString::StringVector& CWorkbenchApp::GetIngestPaths( void ) const { return m_ingestPaths; }
@@ -1290,7 +1283,19 @@ CWorkbenchApp::TakeCommandLinePhoto( void )
 {GUCEF_TRACE;
 
     CPhotoboothResult result;
-    Stop( m_photobooth.Run( m_mounter, *m_capture, m_preferences, m_photoboothLimits, result ) );
+    CWorkbenchGlobal* global = CWorkbenchGlobal::Instance();
+    if ( GUCEF_NULL == global )
+    {
+        Stop( m_photobooth.Run( m_mounter, *m_capture, m_preferences, m_photoboothLimits, result ) );
+        return;
+    }
+    // settings that name another cook target than the window's are served by a hidden window of that target's backend, in this process
+    CWorkbenchCapturePass pass( global->GetStageBackendRegistry(), m_capture, m_tileSize );
+    GUI::CVideoSettings passSettings( m_videoSettings );
+    if ( !m_renderer.IsNULLOrEmpty() )
+        passSettings.SetRenderer( m_renderer );
+    pass.SetWindowSettings( passSettings, IsOffscreen() );
+    Stop( m_photobooth.Run( m_mounter, *m_capture, m_preferences, m_photoboothLimits, result, &pass ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1351,6 +1356,29 @@ CWorkbenchApp::StartInteractive( void )
     SubscribeTo( m_shell, CWorkbenchShell::PreferencesChangedEvent, preferencesCallback );
     TEventCallback quitCallback( this, &CWorkbenchApp::OnQuitApproved );
     SubscribeTo( m_shell, CWorkbenchShell::QuitApprovedEvent, quitCallback );
+    TEventCallback startTargetCallback( this, &CWorkbenchApp::OnStartTargetChosen );
+    SubscribeTo( m_shell, CWorkbenchShell::StartTargetChosenEvent, startTargetCallback );
+
+    // the windows of "Show in target" are made like the main window, each on the line of its own cook target
+    CWorkbenchGlobal* workbenchGlobal = CWorkbenchGlobal::Instance();
+    if ( GUCEF_NULL != workbenchGlobal )
+    {
+        const bool offscreen = IsOffscreen();
+        GUI::CVideoSettings targetWindowSettings( m_videoSettings );
+        if ( !m_renderer.IsNULLOrEmpty() )
+            targetWindowSettings.SetRenderer( m_renderer );
+        if ( offscreen && targetWindowSettings.GetRenderer().IsNULLOrEmpty() )
+            targetWindowSettings.SetRenderer( "OpenGL" );
+        ApplyDrawingSettings( targetWindowSettings, offscreen, false );
+        if ( m_headless )
+            targetWindowSettings.SetFrequency( 0 );
+        m_targetWindows = GUCEF_NEW CWorkbenchTargetWindowSet( workbenchGlobal->GetStageBackendRegistry(), m_mounter );
+        m_targetWindows->SetWindowSettings( targetWindowSettings, offscreen );
+        m_targetWindows->SetInputEnabled( !m_offscreen );
+        m_targetWindows->SetPreferCookedFlag( &m_preferences.preferCookedOutput );
+        m_targetWindows->SetCameraSource( &m_shell->GetController() );
+        m_shell->SetTargetWindows( m_targetWindows );
+    }
     m_shell->SetCredentials( &m_credentials );
     m_shell->SetAuthManager( &AUTH::CAuthGlobal::Instance()->GetManager() );
 
@@ -1411,24 +1439,25 @@ CWorkbenchApp::StartInteractive( void )
 
 /*-------------------------------------------------------------------------*/
 
+void
+CWorkbenchApp::OnStartTargetChosen( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    const CORE::TCloneableString* target = static_cast< const CORE::TCloneableString* >( eventData );
+    if ( GUCEF_NULL != target && SetStartCookTarget( target->GetData() ) )
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, AppName << ": The main window opens on the cook target " << m_settingsStartCookTarget << " at the next start" );
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CWorkbenchApp::CreateInput( void )
 {GUCEF_TRACE;
 
     GUI::CGUIContext* context = m_gui.IsNULL() ? GUCEF_NULL : m_gui->AsGUIContext();
-    const CORE::CString driverName = PlatformInputDriverName();
-    if ( GUCEF_NULL == context || driverName.IsNULLOrEmpty() || m_offscreen )
+    if ( GUCEF_NULL == context || m_offscreen )
         return false;
-
-    // the input of the platform window that the Ogre window forwards its native handles of
-    CORE::CValueList params;
-    params.Set( "WINDOW", m_window->GetProperty( "WINDOW" ) );
-    m_input = INPUT::CInputGlobal::Instance()->GetInputController().CreateContext( driverName, params );
-    if ( GUCEF_NULL == m_input )
-        return false;
-    m_inputAdapter = GUCEF_NEW GUI::CGUIInputAdapter( *context, m_input->GetID() );
-    m_inputAdapter->Attach();
-    return true;
+    return m_windowInput.Attach( *context, m_window );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1459,6 +1488,7 @@ CWorkbenchApp::KeepRecentLocations( void )
         m_preferences.Save( *section );
         if ( m_settingsDirty )
         {
+            section->SetAttribute( "startCookTarget", m_settingsStartCookTarget );
             m_videoSettings.SaveConfig( settings );
             m_generalSettings.SaveConfig( settings );
             m_audioSettings.SaveConfig( settings );
@@ -1681,6 +1711,8 @@ CWorkbenchApp::OnPulse( CORE::CNotifier* notifier, const CORE::CEvent& eventId, 
     if ( GUCEF_NULL != m_shell )
     {
         m_shell->Update( ThumbnailBudgetInMs );
+        if ( GUCEF_NULL != m_targetWindows )
+            m_targetWindows->Update();
         StepScript();
         StepHeadless();
         if ( GUCEF_NULL != m_agentAccess )
@@ -2000,16 +2032,14 @@ CWorkbenchApp::Shutdown( void )
         GUCEF_DELETE m_agentAccess;
         m_agentAccess = GUCEF_NULL;
     }
-    if ( GUCEF_NULL != m_inputAdapter )
+    m_windowInput.Detach();
+    if ( GUCEF_NULL != m_targetWindows )
     {
-        m_inputAdapter->Detach();
-        GUCEF_DELETE m_inputAdapter;
-        m_inputAdapter = GUCEF_NULL;
-    }
-    if ( GUCEF_NULL != m_input )
-    {
-        INPUT::CInputGlobal::Instance()->GetInputController().DestroyContext( m_input );
-        m_input = GUCEF_NULL;
+        // the windows of the other lines go before the shell, whose camera they follow
+        if ( GUCEF_NULL != m_shell )
+            m_shell->SetTargetWindows( GUCEF_NULL );
+        GUCEF_DELETE m_targetWindows;
+        m_targetWindows = GUCEF_NULL;
     }
     if ( GUCEF_NULL != m_shell )
     {

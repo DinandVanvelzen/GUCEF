@@ -62,6 +62,21 @@
 #define ASSETWORKBENCHLIB_CWORKBENCHTOOLCATALOGUE_H
 #endif /* ASSETWORKBENCHLIB_CWORKBENCHTOOLCATALOGUE_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHCAPABILITYGATE_H
+#include "AssetWorkbenchLib_CWorkbenchCapabilityGate.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHCAPABILITYGATE_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHCAPABILITYGATE_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHGLOBAL_H
+#include "AssetWorkbenchLib_CWorkbenchGlobal.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHGLOBAL_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHGLOBAL_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHSTAGEBACKENDREGISTRY_H
+#include "AssetWorkbenchLib_CWorkbenchStageBackendRegistry.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHSTAGEBACKENDREGISTRY_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHSTAGEBACKENDREGISTRY_H ? */
+
 #include "AssetWorkbenchLib_CWorkbenchToolCommand.h"
 
 /*-------------------------------------------------------------------------//
@@ -292,6 +307,19 @@ CWorkbenchToolCommand::Execute( CWorkbenchAutomation& automation, CWorkbenchAuto
         context.SetError( m_result, "busy", "The workbench did not get to the call within " + CORE::UInt32ToString( settings.inboxWaitMs ) + " ms (inbox-wait); try again", true );
         m_hasResult = true;
         return;
+    }
+    if ( 0 == m_call.attempt )
+    {
+        // a tool that needs a capability the target lacks, or a target that is not loaded or has no window, answers with that
+        CWorkbenchGlobal* global = CWorkbenchGlobal::Instance();
+        CORE::CString unavailable;
+        if ( !CWorkbenchCapabilityGate::CheckToolCall( automation.GetShell().GetBackend(), GUCEF_NULL != global ? &global->GetStageBackendRegistry() : GUCEF_NULL,
+                                                       tool->GetName(), m_arguments, unavailable ) )
+        {
+            context.SetError( m_result, "not-possible", unavailable, false );
+            m_hasResult = true;
+            return;
+        }
     }
     CIWorkbenchSessionHost* host = m_runtime->GetSessionHost();
     const bool write = GUCEF_NULL != host && IsWriteCall( tool->GetName(), m_arguments );

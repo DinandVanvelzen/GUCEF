@@ -320,6 +320,7 @@ TestLocalStoreChanges( void )
     GUCEF_TESTFW_TESTCASE( "Changes: a rig edit of an asset of a pack of the store of this process is saved into its working copy (based on revision 0), survives a restart and is read by "
                            "the next session over the version of the service; diff and discard; preview and publication as revision 1 on the real service, the copy clean at revision 1 "
                            "with the file materialised; a stale base is a conflict, a rebase keeps the change and publishes it; a service without revisions keeps the changes" )
+    SkipWithoutWorkspace( CRiggingWorkspace::WorkspaceId );
     try
     {
         CImporterScope importer;
@@ -504,6 +505,7 @@ TestRemoteStoreChanges( void )
 
     GUCEF_TESTFW_TESTCASE( "Changes: a rig edit of an asset on a read only share of a remote store (loopback DRN) is saved into its working copy, not onto the share; it survives a "
                            "restart; the publication goes over DRN with an upload of the files the service lacks and makes revision 1 there" )
+    SkipWithoutWorkspace( CRiggingWorkspace::WorkspaceId );
     try
     {
         CImporterScope importer;
@@ -611,6 +613,7 @@ TestShellPlace( void )
 
     GUCEF_TESTFW_TESTCASE( "Changes: the shell puts the rig edit document of an asset of a store pack into its working copy with the document of the service as the base to read, and "
                            "converts it in the workbench cache with Apply and cook; a model outside a pack keeps the rig edit folder of the cache" )
+    SkipWithoutWorkspace( CRiggingWorkspace::WorkspaceId );
     try
     {
         if ( GetMainTestWindow().IsNULL() )
@@ -626,7 +629,7 @@ TestShellPlace( void )
         CAssetCapture capture( GetMainTestWindow(), GetTestBackend() );
         ASSERT_TRUE( capture.Initialize( 64 ) );
         {
-            CWorkbenchShell shell( mounter );
+            CWorkbenchShell shell( mounter, &GetTestBackend() );
             const CORE::CString cache = MakeCleanTestDir( "changes_shell_cache" );
             ASSERT_TRUE( shell.Initialize( *contextPtr->AsGUIContext(), &capture, cache ) );
             ASSERT_TRUE( shell.GetChangeSet()->IsOpen() && CORE::DirExists( cache + "_working-copies" ) );
@@ -702,6 +705,7 @@ TestMcpPublish( void )
     GUCEF_TESTFW_TESTCASE( "Changes: revision_publish of the workbench takes its files from the working copy: a pack whose licence forbids machine changes is refused for the agent; "
                            "on an owned pack the preview gives the plan and a change token, the apply confirmed by the owner publishes revision 1 on the real service as the agent, "
                            "changes_list shows the copy publishing and then clean" )
+    SkipWithoutWorkspace( CRiggingWorkspace::WorkspaceId );
     try
     {
         if ( GetMainTestWindow().IsNULL() )
@@ -723,7 +727,7 @@ TestMcpPublish( void )
         CAssetCapture capture( GetMainTestWindow(), GetTestBackend() );
         ASSERT_TRUE( capture.Initialize( 64 ) );
         {
-            CWorkbenchShell shell( mounter );
+            CWorkbenchShell shell( mounter, &GetTestBackend() );
             // the working copies lie beside the cache: those of an earlier run are of other assets
             MakeCleanTestDir( "changes_mcp_cache_working-copies" );
             ASSERT_TRUE( shell.Initialize( *contextPtr->AsGUIContext(), &capture, MakeCleanTestDir( "changes_mcp_cache" ) ) );

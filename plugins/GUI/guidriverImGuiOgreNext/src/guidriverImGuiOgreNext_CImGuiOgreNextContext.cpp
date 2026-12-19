@@ -77,6 +77,7 @@ CImGuiOgreNextContext::CImGuiOgreNextContext( GUIDRIVERIMGUI::CImGuiDriver* driv
     , GUIDRIVEROGRENEXT::CIOgreNextWindowOverlay()
     , m_renderer( GUCEF_NULL )
     , m_ogreNextTextures()
+    , m_retiredTextures()
     , m_drawData( GUCEF_NULL )
     , m_overlayDrawCount( 0 )
     , m_registered( false )
@@ -202,7 +203,19 @@ CImGuiOgreNextContext::RegisterOgreNextTexture( const CORE::CString& alias, Ogre
     if ( alias.IsNULLOrEmpty() || GUCEF_NULL == texture )
         return false;
 
-    const bool known = m_ogreNextTextures.find( alias ) != m_ogreNextTextures.end();
+    TOgreNextTextureMap::iterator existing = m_ogreNextTextures.find( alias );
+    const bool known = existing != m_ogreNextTextures.end();
+    if ( known && existing->second != texture )
+        RetireTexture( existing->second );
+    // a texture that is made at the place of a retired one is not the retired one
+    for ( size_t i=0; i<m_retiredTextures.size(); ++i )
+    {
+        if ( m_retiredTextures[ i ] == texture )
+        {
+            m_retiredTextures.erase( m_retiredTextures.begin() + i );
+            break;
+        }
+    }
     m_ogreNextTextures[ alias ] = texture;
     if ( known )
         return UpdateImage( alias );
@@ -231,8 +244,21 @@ CImGuiOgreNextContext::UnregisterOgreNextTexture( const CORE::CString& alias )
     TOgreNextTextureMap::iterator i = m_ogreNextTextures.find( alias );
     if ( i == m_ogreNextTextures.end() )
         return false;
+    RetireTexture( (*i).second );
     m_ogreNextTextures.erase( i );
     return UnregisterImage( alias );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CImGuiOgreNextContext::RetireTexture( Ogre::TextureGpu* texture )
+{GUCEF_TRACE;
+
+    for ( size_t i=0; i<m_retiredTextures.size(); ++i )
+        if ( m_retiredTextures[ i ] == texture )
+            return;
+    m_retiredTextures.push_back( texture );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -349,7 +375,8 @@ CImGuiOgreNextContext::RenderOverlay( GUIDRIVEROGRENEXT::COgreNextGuiDrawContext
     if ( !IsRendererReady() || GUCEF_NULL == m_drawData || !m_drawData->Valid )
         return;
 
-    m_renderer->Render( drawContext, *m_drawData );
+    m_renderer->Render( drawContext, *m_drawData, &m_retiredTextures );
+    m_retiredTextures.clear();
     m_renderer->CollectUnusedEffects( *this );
     if ( !drawContext.IsCapture() )
         ++m_overlayDrawCount;

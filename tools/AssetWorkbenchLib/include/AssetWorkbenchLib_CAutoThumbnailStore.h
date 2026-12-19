@@ -93,8 +93,15 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAutoThumbnailStore
     void SetEnabled( bool enabled );
     bool IsEnabled( void ) const;
 
-    /** The name of the file of the automatic thumbnail of a content hash */
-    static CORE::CString MakeFileName( const CORE::CString& contentHash, UInt32 size );
+    /**
+     *  The cook target of the backend that draws the automatic thumbnails; it is part of the names of the files like it is part of
+     *  the names of the real thumbnails (CThumbnailProvider::MakeCacheFileName()), so the thumbnails of both targets live side by side
+     */
+    void SetCookTarget( const CORE::CString& cookTarget );
+    const CORE::CString& GetCookTarget( void ) const;
+
+    /** The name of the file of the automatic thumbnail of a content hash, drawn by the backend of a cook target (empty or "ogre": the name without it) */
+    static CORE::CString MakeFileName( const CORE::CString& contentHash, UInt32 size, const CORE::CString& cookTarget = CORE::CString::Empty );
     /** Whether a name is the name of an automatic thumbnail */
     static bool IsAutoFileName( const CORE::CString& name );
 
@@ -127,6 +134,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAutoThumbnailStore
     CORE::CString m_folder;
     bool m_enabled;
     UInt32 m_stored;
+    CORE::CString m_cookTarget;
 };
 
 /*-------------------------------------------------------------------------//

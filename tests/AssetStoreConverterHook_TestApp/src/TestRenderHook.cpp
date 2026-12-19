@@ -554,6 +554,105 @@ TestRenderCaptureAndCache( void )
 /*-------------------------------------------------------------------------*/
 
 static void
+TestRenderCookTarget( void )
+{
+    GUCEF_TESTFW_TESTCASE( "Render hook, cook target: the child gets --cook-target; the target is part of the key only when it is not ogre, so the keys without target stay as they are; "
+                           "the setting previewTarget serves stages without a request target; one child per target of a call; a target that is no id is refused" )
+    try
+    {
+        RENDER_TEST_NEEDS_SCRIPT;
+        SRenderFixture fixture;
+        ASSERT_TRUE( fixture.ready );
+        CWorkbenchProcessRenderHook hook;
+        ASSERT_TRUE( fixture.Start( hook, fixture.Settings() ) );
+
+        const CString one = "[ " + Target( "plain", "Models/SM_Tri_01.gltf" ) + " ]";
+        CAssetServiceDocument result;
+
+        // without a target: the default target, one bootstrap
+        ASSERT_TRUE( ASSETSTORE_STATUS_OK == hook.Render( RenderRequest( one ), result ) && HasPicture( result, 0 ) );
+        const CString plainId = Attr( TargetOf( result, 0 ), "captureId" );
+        ASSERT_TRUE( fixture.Note( "args.log" ).HasSubstr( "--cook-target\nogre\n" ) >= 0 && 1 == fixture.Runs() );
+
+        // ogre named: the same key, from the cache
+        CAssetPipelineRequest named = RenderRequest( one );
+        named.arguments.SetAttribute( "cookTarget", "ogre" );
+        ASSERT_TRUE( ASSETSTORE_STATUS_OK == hook.Render( named, result ) && "true" == Attr( TargetOf( result, 0 ), "cached" ) );
+        ASSERT_TRUE( plainId == Attr( TargetOf( result, 0 ), "captureId" ) && 1 == fixture.Runs() );
+
+        // ogrenext named: another key, a child for that target, and then from the cache
+        CAssetPipelineRequest next = RenderRequest( one );
+        next.arguments.SetAttribute( "cookTarget", "ogrenext" );
+        ASSERT_TRUE( ASSETSTORE_STATUS_OK == hook.Render( next, result ) && HasPicture( result, 0 ) && "false" == Attr( TargetOf( result, 0 ), "cached" ) );
+        const CString nextId = Attr( TargetOf( result, 0 ), "captureId" );
+        ASSERT_TRUE( nextId != plainId && 64 == nextId.Length() && 2 == fixture.Runs() );
+        ASSERT_TRUE( fixture.Note( "args.log" ).HasSubstr( "--cook-target\nogrenext\n" ) >= 0 && fixture.Note( "args.log" ).HasSubstr( "--cook-target\nogre\n" ) < 0 );
+        ASSERT_TRUE( ASSETSTORE_STATUS_OK == hook.Render( next, result ) && "true" == Attr( TargetOf( result, 0 ), "cached" ) && nextId == Attr( TargetOf( result, 0 ), "captureId" ) );
+        ASSERT_TRUE( ASSETSTORE_STATUS_OK == hook.Render( RenderRequest( one ), result ) && plainId == Attr( TargetOf( result, 0 ), "captureId" ) && 2 == fixture.Runs() );
+
+        // a target that is no id: no child
+        CAssetPipelineRequest bad = RenderRequest( one );
+        bad.arguments.SetAttribute( "cookTarget", "../ogre" );
+        ASSERT_TRUE( ASSETSTORE_STATUS_INVALID_ARGUMENT == hook.Render( bad, result ) && result.images.empty() && 2 == fixture.Runs() );
+
+        // two targets in one call that differ are two children, each with its own target
+        ASSERT_TRUE( ASSETSTORE_STATUS_OK == hook.Render( RenderRequest( "[ " + Target( "plain", "Models/SM_Tri_02.gltf" ) + ", " + Target( "plain", "Models/SM_Tri_03.gltf" ) + " ]" ), result ) );
+        ASSERT_TRUE( HasPicture( result, 0 ) && HasPicture( result, 1 ) && 3 == fixture.Runs() );
+    }
+    RENDER_TEST_END
+
+    GUCEF_TESTFW_TESTCASE( "Render hook, cook target: the setting previewTarget is the target of the stage source without a request target, a request target wins, and the stage cooked of an asset that was "
+                           "not converted fails for every target; the setting is read strictly" )
+    try
+    {
+        RENDER_TEST_NEEDS_SCRIPT;
+        SRenderFixture fixture;
+        ASSERT_TRUE( fixture.ready );
+        CCaptureSettings settings = fixture.Settings();
+        settings.previewTarget = "ogrenext";
+        CWorkbenchProcessRenderHook hook;
+        ASSERT_TRUE( fixture.Start( hook, settings ) );
+
+        const CString one = "[ " + Target( "plain", "Models/SM_Tri_01.gltf" ) + " ]";
+        CAssetServiceDocument result;
+        ASSERT_TRUE( ASSETSTORE_STATUS_OK == hook.Render( RenderRequest( one ), result ) && HasPicture( result, 0 ) );
+        const CString previewId = Attr( TargetOf( result, 0 ), "captureId" );
+        ASSERT_TRUE( fixture.Note( "args.log" ).HasSubstr( "--cook-target\nogrenext\n" ) >= 0 && 1 == fixture.Runs() );
+        CAssetPipelineRequest next = RenderRequest( one );
+        next.arguments.SetAttribute( "cookTarget", "ogrenext" );
+        ASSERT_TRUE( ASSETSTORE_STATUS_OK == hook.Render( next, result ) && previewId == Attr( TargetOf( result, 0 ), "captureId" ) && "true" == Attr( TargetOf( result, 0 ), "cached" ) );
+        CAssetPipelineRequest plain = RenderRequest( one );
+        plain.arguments.SetAttribute( "cookTarget", "ogre" );
+        ASSERT_TRUE( ASSETSTORE_STATUS_OK == hook.Render( plain, result ) && HasPicture( result, 0 ) && previewId != Attr( TargetOf( result, 0 ), "captureId" ) && 2 == fixture.Runs() );
+        ASSERT_TRUE( fixture.Note( "args.log" ).HasSubstr( "--cook-target\nogre\n" ) >= 0 );
+
+        // nothing was converted: no cooked picture, for either target, and no child
+        const CString cooked = "[ " + Target( "plain", "Models/SM_Tri_01.gltf", "cooked" ) + " ]";
+        for ( UInt32 t=0; t<2; ++t )
+        {
+            CAssetPipelineRequest request = RenderRequest( cooked );
+            request.arguments.SetAttribute( "cookTarget", 0 == t ? "ogre" : "ogrenext" );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == hook.Render( request, result ) && !HasPicture( result, 0 ) && "true" == Attr( TargetOf( result, 0 ), "failed" ) );
+        }
+        ASSERT_TRUE( 2 == fixture.Runs() );
+
+        // the setting
+        CCaptureSettings loaded;
+        CString problem;
+        CDataNode good( "RenderHook", GUCEF_DATATYPE_OBJECT );
+        good.SetAttribute( "previewTarget", "ogrenext" );
+        ASSERT_TRUE( loaded.LoadStrict( good, problem ) && "ogrenext" == loaded.previewTarget );
+        CDataNode refused( "RenderHook", GUCEF_DATATYPE_OBJECT );
+        refused.SetAttribute( "previewTarget", "Ogre Next" );
+        ASSERT_TRUE( !loaded.LoadStrict( refused, problem ) && "ogrenext" == loaded.previewTarget );
+        ASSERT_TRUE( "ogre" == CCaptureSettings().previewTarget && CCaptureSettings::IsCookTargetId( "ogre-next_2" ) && !CCaptureSettings::IsCookTargetId( "" ) && !CCaptureSettings::IsCookTargetId( "a/b" ) );
+    }
+    RENDER_TEST_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
 TestRenderGate( void )
 {
     GUCEF_TESTFW_TESTCASE( "Render hook, the content gate: a pack with noMachineLearning or without a licence record starts no child; a sheet that is cached is not given out once the "
@@ -795,7 +894,13 @@ TestRenderThroughTools( void )
             ASSERT_TRUE( text.HasSubstr( "threeQuarter" ) >= 0 && text.HasSubstr( "size 1" ) >= 0 );
             ASSERT_TRUE( text.HasSubstr( fixture.disk ) < 0 );
 
-            ASSERT_TRUE( rig.CallTool( "2", "render_sheet", arguments, response, 30000 ) );
+            // the argument cookTarget reaches the child
+            const CString nextArguments = "{\"cookTarget\":\"ogrenext\",\"targets\":[{\"packId\":\"plain\",\"assetPath\":\"Models/SM_Tri_01.gltf\",\"stage\":\"source\"}]}";
+            ASSERT_TRUE( rig.CallTool( "2", "render_sheet", nextArguments, response, 30000 ) && !TESTFW::CTestMcpRig::IsToolError( response ) );
+            ASSERT_TRUE( fixture.Note( "args.log" ).HasSubstr( "--cook-target\nogrenext\n" ) >= 0 );
+            const CDataNode* nextStructured = TESTFW::CTestMcpRig::GetStructuredContent( response );
+            const CDataNode* nextTargets = GUCEF_NULL == nextStructured ? GUCEF_NULL : nextStructured->FindChild( "targets" );
+            ASSERT_TRUE( GUCEF_NULL != nextTargets && 64 == Attr( nextTargets->GetChildAtIndex( 0 ), "captureId" ).Length() );
             ASSERT_TRUE( rig.CallTool( "3", "render_sheet", arguments, response, 30000 ) );
             COM::CJsonRpcEndpoint::ToJsonText( response, text );
             ASSERT_TRUE( text.HasSubstr( "busy:" ) >= 0 && text.HasSubstr( "image/png" ) < 0 );
@@ -949,6 +1054,7 @@ PerformRenderHookTests( void )
     GUCEF_TESTFW_SUITE_SCOPE( "ConverterHook.RenderHook" );
 
     TestRenderCaptureAndCache();
+    TestRenderCookTarget();
     TestRenderGate();
     TestRenderChildProblems();
     TestRenderBoundsAndSettings();

@@ -61,6 +61,8 @@ CPhotoboothResult::CPhotoboothResult( void )
     , pivotX( 0.0f )
     , pivotY( 0.0f )
     , lightRig()
+    , cookTarget()
+    , renderer()
     , outputFolder()
     , baseName()
     , mainFile()
@@ -115,6 +117,8 @@ CPhotoboothResult::Save( CORE::CDataNode& tree ) const
         return;
     tree.SetAttribute( "outputFolder", outputFolder );
     tree.SetAttribute( "baseName", baseName );
+    tree.SetAttribute( "cookTarget", cookTarget );
+    tree.SetAttribute( "renderer", renderer );
     tree.SetAttribute( "mainFile", mainFile );
     tree.SetAttribute( "sidecar", sidecarFile );
     CORE::CDataNode* list = tree.AddChild( "files", GUCEF_DATATYPE_ARRAY );

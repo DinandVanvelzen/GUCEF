@@ -101,6 +101,7 @@ class ASSETSTORECONVERTERHOOK_PUBLIC_CPP CCaptureTargetResolver
         CORE::CString stage;
         CORE::CString profile;
         CORE::CString storeAssetId;
+        CORE::CString cookTarget;       /**< the cook target whose output the stage "cooked" shows; empty: the default target */
     };
 
     enum EResult
@@ -132,6 +133,7 @@ class ASSETSTORECONVERTERHOOK_PUBLIC_CPP CCaptureTargetResolver
         CORE::CString cookedFolder;             /**< the output of the pack, the folders of the profiles below it */
         CORE::CString cookedAreaName;           /**< the name of the area of the cooked files, for entries written elsewhere */
         CORE::CString profile;                  /**< as asked for, may be empty */
+        CORE::CString cookTarget;               /**< the cook target of the cooked files; empty: the default target */
         CORE::CString::StringVector companions; /**< VFS paths of files of the assets the asset uses */
         bool store;
 

@@ -1,0 +1,8 @@
+<PROJECTGENERATOR>
+    <!-- Components/Hlms/Common is not a module: the headers of the datablocks (OgreHlmsPbsDatablock.h and OgreHlmsUnlitDatablock.h include OgreHlmsTextureBaseClass.h) go on the include path of this module as they do on that of OgreNextHlmsPbs. -->
+    <INCLUDES PLATFORM="All">
+        <ITEM NAME="../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsBufferManager.h" TYPE="FILE" />
+        <ITEM NAME="../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.h" TYPE="FILE" />
+        <ITEM NAME="../../dependencies/OgreNext/Components/Hlms/Common/include/OgreHlmsTextureBaseClass.inl" TYPE="FILE" />
+    </INCLUDES>
+</PROJECTGENERATOR>

@@ -49,12 +49,34 @@ namespace ASSETSTORECONVERTER {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+const CORE::CString CCaptureSettings::DefaultCookTarget = "ogre";
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CCaptureSettings::IsCookTargetId( const CORE::CString& text )
+{GUCEF_TRACE;
+
+    if ( text.IsNULLOrEmpty() || text.Length() > 32 )
+        return false;
+    for ( UInt32 i=0; i+1<text.ByteSize(); ++i )
+    {
+        const char c = text.C_String()[ i ];
+        if ( !( ( c >= 'a' && c <= 'z' ) || ( c >= '0' && c <= '9' ) || '_' == c || '-' == c ) )
+            return false;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 CCaptureSettings::CCaptureSettings( void )
     : enabled( true )
     , workbench()
     , directory()
     , bootstrap()
     , renderer()
+    , previewTarget( DefaultCookTarget )
     , captureTimeoutMs( 120000 )
     , maxConcurrentCaptures( 1 )
     , maxQueuedCaptures( 4 )
@@ -82,6 +104,9 @@ CCaptureSettings::LoadStrict( const CORE::CDataNode& node, CORE::CString& proble
     reader.ReadString( "renderer", loaded.renderer, 16 );
     if ( !loaded.renderer.IsNULLOrEmpty() && "OpenGL" != loaded.renderer && "Vulkan" != loaded.renderer )
         reader.Fail( "RenderHook: \"renderer\" must be OpenGL or Vulkan" );
+    reader.ReadString( "previewTarget", loaded.previewTarget, 32 );
+    if ( !CCaptureSettings::IsCookTargetId( loaded.previewTarget ) )
+        reader.Fail( "RenderHook: \"previewTarget\" must be the id of a cook target" );
     reader.ReadUInt32( "captureTimeoutMs", MinCaptureTimeoutMs, MaxCaptureTimeoutMs, loaded.captureTimeoutMs );
     reader.ReadUInt32( "maxConcurrentCaptures", 1, HardMaxConcurrentCaptures, loaded.maxConcurrentCaptures );
     reader.ReadUInt32( "maxQueuedCaptures", 0, HardMaxQueuedCaptures, loaded.maxQueuedCaptures );

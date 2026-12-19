@@ -1953,6 +1953,7 @@ TestPhotoHidesOverlays( void )
         CPhotoboothResult result;
         CPhotoboothSettings settings = SmallPhoto( 96, 96, 1 );
         ASSERT_TRUE( photo.Run( settings, result ) && result.success && result.matted );
+        ASSERT_TRUE( result.cookTarget == "ogre" && result.renderer == GetOgreTestBackend().GetActiveRendererName() && !result.renderer.IsNULLOrEmpty() );
         ASSERT_TRUE( 0 == CountAlphaAbove( result.picture, 0 ) );
         settings.includeOverlays = true;
         CPhotoboothResult withOverlays;
@@ -3193,6 +3194,8 @@ TestPhotoOutputFiles( void )
             AllOutputs( settings );
             CPhotoboothResult result;
             MakePhotoResult( 37, 21, alpha, result );
+            result.cookTarget = "ogrenext";
+            result.renderer = "Vulkan Rendering Subsystem";
             CPhotoOutputWriter writer;
             CORE::CString problem;
             // the folder is made when it is not there, below a folder that is mounted already
@@ -3214,6 +3217,8 @@ TestPhotoOutputFiles( void )
             ASSERT_TRUE( CORE::CCoreGlobal::Instance()->GetDStoreCodecRegistry().TryLookup( "json", json, false ) && json->BuildDataTree( &sidecar, CORE::CombinePath( folder, result.sidecarFile ) ) );
             ASSERT_TRUE( 1 == sidecar.GetAttributeValueOrChildValueByName( "photobooth" ).AsUInt32( 0, true ) );
             ASSERT_TRUE( sidecar.GetAttributeValueOrChildValueByName( "model" ).AsString( CORE::CString::Empty, true ) == "packs/x/Disc.glb" );
+            ASSERT_TRUE( sidecar.GetAttributeValueOrChildValueByName( "cookTarget" ).AsString( CORE::CString::Empty, true ) == "ogrenext" );
+            ASSERT_TRUE( sidecar.GetAttributeValueOrChildValueByName( "renderer" ).AsString( CORE::CString::Empty, true ) == "Vulkan Rendering Subsystem" );
             const CORE::CDataNode* image = sidecar.FindChild( "image" );
             ASSERT_TRUE( GUCEF_NULL != image && image->GetAttributeValueOrChildValueByName( "alphaMode" ).AsString( CORE::CString::Empty, true ) == ( alpha ? "straight" : "opaque" ) );
             ASSERT_TRUE( 37 == image->GetAttributeValueOrChildValueByName( "width" ).AsUInt32( 0, true ) );

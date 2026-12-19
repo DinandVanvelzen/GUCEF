@@ -40,6 +40,11 @@
 #define GUCEF_GUI_H
 #endif /* GUCEF_GUI_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CSTAGECAPABILITIES_H
+#include "AssetWorkbenchLib_CStageCapabilities.h"
+#define ASSETWORKBENCHLIB_CSTAGECAPABILITIES_H
+#endif /* ASSETWORKBENCHLIB_CSTAGECAPABILITIES_H ? */
+
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -94,6 +99,15 @@ GUCEF::ASSETWORKBENCH::CIWorkbenchStageBackend& GetTestBackend( void );
 
 /** The cook target of GetTestBackend() */
 GUCEF::CORE::CString GetTestTarget( void );
+
+/** Whether the target of GetTestBackend() has the capability */
+bool TestTargetHasCapability( GUCEF::ASSETWORKBENCH::CStageCapabilities::ECapability capability );
+
+/** Skips the running case, with the target and the capability in the reason, when the target of GetTestBackend() lacks the capability */
+void SkipWithoutCapability( GUCEF::ASSETWORKBENCH::CStageCapabilities::ECapability capability );
+
+/** Skips the running case when the target of GetTestBackend() does not offer the workspace (mode) with this id */
+void SkipWithoutWorkspace( const GUCEF::CORE::CString& workspaceId );
 
 /**
  *  Draws one frame of the main test window with the backend of its target and, when 'pixels' is given, reads the picture of the

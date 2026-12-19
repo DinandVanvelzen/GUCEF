@@ -417,7 +417,7 @@ class CJobsFixture
         context = contextPtr.IsNULL() ? GUCEF_NULL : contextPtr->AsGUIContext();
         if ( GUCEF_NULL == context )
             return;
-        shell = GUCEF_NEW CWorkbenchShell( mounter );
+        shell = GUCEF_NEW CWorkbenchShell( mounter, &GetTestBackend() );
         ready = shell->Initialize( *context, GUCEF_NULL, MakeCleanTestDir( name + "_cache" ) ) && shell->InitializeSources( settings ) && GUCEF_NULL != shell->GetSources();
         if ( ready )
             shell->GetSources()->SetConverterHook( &hook );

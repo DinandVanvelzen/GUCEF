@@ -41,6 +41,11 @@
 #define ASSETWORKBENCHLIB_CWORKBENCHSTAGEBACKENDREGISTRY_H
 #endif /* ASSETWORKBENCHLIB_CWORKBENCHSTAGEBACKENDREGISTRY_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHCAPABILITYGATE_H
+#include "AssetWorkbenchLib_CWorkbenchCapabilityGate.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHCAPABILITYGATE_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHCAPABILITYGATE_H ? */
+
 #include <stdexcept>
 
 #ifndef GUCEF_TEST_FRAMEWORK_H
@@ -569,6 +574,39 @@ GetTestTarget( void )
 {GUCEF_TRACE;
 
     return GetTestBackend().GetCookTarget();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+TestTargetHasCapability( ASSETWORKBENCH::CStageCapabilities::ECapability capability )
+{GUCEF_TRACE;
+
+    return ASSETWORKBENCH::CWorkbenchCapabilityGate::Has( &GetTestBackend(), capability );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+SkipWithoutCapability( ASSETWORKBENCH::CStageCapabilities::ECapability capability )
+{GUCEF_TRACE;
+
+    if ( TestTargetHasCapability( capability ) )
+        return;
+    const CORE::CString reason = "the cook target " + GetTestTarget() + " lacks the capability " + ASSETWORKBENCH::CStageCapabilities::GetName( capability );
+    GUCEF_TESTFW_SKIP( reason.C_String() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+SkipWithoutWorkspace( const CORE::CString& workspaceId )
+{GUCEF_TRACE;
+
+    CORE::CString unavailable;
+    if ( ASSETWORKBENCH::CWorkbenchCapabilityGate::IsWorkspaceAvailable( &GetTestBackend(), workspaceId, unavailable ) )
+        return;
+    GUCEF_TESTFW_SKIP( unavailable.C_String() );
 }
 
 /*-------------------------------------------------------------------------*/

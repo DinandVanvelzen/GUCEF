@@ -707,7 +707,7 @@ CAssetMounter::EnsureResourceGroup( const CORE::CString& mountPoint )
 
     // a mount of a remote store service is not listed for its folders: the packs that are opened add theirs (AdoptRemotePack())
     UInt32 folders = 0;
-    if ( !AddAssetLocations( mount->groupName, mount->mountPoint, !mount->remote, folders ) )
+    if ( !AddAssetLocations( GetResourceLocations(), mount->groupName, mount->mountPoint, !mount->remote, folders ) )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CAssetMounter: The resource group of " << mountPoint << " cannot be made" );
         return false;
@@ -715,6 +715,29 @@ CAssetMounter::EnsureResourceGroup( const CORE::CString& mountPoint )
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CAssetMounter: Resource group " << mount->groupName << " has the mount and " << folders << " folders with assets" );
     mount->groupReady = true;
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetMounter::EnsureGroupIn( CIStageResourceLocations& locations, const CORE::CString& groupName )
+{GUCEF_TRACE;
+
+    if ( !locations.IsAvailable() )
+        return false;
+    if ( locations.GroupExists( groupName ) )
+        return true;
+    UInt32 folders = 0;
+    for ( size_t i=0; i<m_mounts.size(); ++i )
+    {
+        const SMount& mount = m_mounts[ i ];
+        if ( mount.groupName == groupName )
+            return AddAssetLocations( locations, groupName, mount.mountPoint, !mount.remote, folders );
+        for ( size_t a=0; a<mount.archiveFolders.size(); ++a )
+            if ( MakeGroupName( mount.archiveFolders[ a ] ) == groupName )
+                return AddAssetLocations( locations, groupName, mount.archiveFolders[ a ], true, folders );
+    }
+    return false;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -729,13 +752,13 @@ CAssetMounter::MakeGroupName( const CORE::CString& folder )
 /*-------------------------------------------------------------------------*/
 
 bool
-CAssetMounter::AddAssetLocations( const CORE::CString& groupName, const CORE::CString& folder, bool withFolders, UInt32& folderCount )
+CAssetMounter::AddAssetLocations( CIStageResourceLocations& locations, const CORE::CString& groupName, const CORE::CString& folder, bool withFolders, UInt32& folderCount )
 {GUCEF_TRACE;
 
     folderCount = 0;
 
     // the folder as a whole: names relative to it
-    if ( !GetResourceLocations().AddLocation( groupName, folder, true ) )
+    if ( !locations.AddLocation( groupName, folder, true ) )
         return false;
 
     // and the folders with assets, for the names that a model gives the files next to it
@@ -753,7 +776,7 @@ CAssetMounter::AddAssetLocations( const CORE::CString& groupName, const CORE::CS
             folders.insert( below );
     }
     for ( GUCEF::set< CORE::CString >::const_iterator f = folders.begin(); f != folders.end(); ++f )
-        if ( !GetResourceLocations().AddLocation( groupName, folder + "/" + *f, false ) )
+        if ( !locations.AddLocation( groupName, folder + "/" + *f, false ) )
             return false;
     folderCount = (UInt32) folders.size();
     return true;
@@ -818,7 +841,7 @@ CAssetMounter::EnsureArchiveGroup( const CORE::CString& mountPoint, const CORE::
     if ( !known )
         mount->archiveFolders.push_back( archiveFolder );
     UInt32 folders = 0;
-    if ( !AddAssetLocations( groupName, archiveFolder, true, folders ) )
+    if ( !AddAssetLocations( GetResourceLocations(), groupName, archiveFolder, true, folders ) )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CAssetMounter: The resource group of " << archiveFolder << " cannot be made" );
         return CORE::CString::Empty;

@@ -788,6 +788,16 @@ CWorkbenchSessionTool::RunAssetOpen( CWorkbenchAutomation& automation, const COR
     const CORE::CString mode = GetStringArgument( arguments, "mode" );
     if ( !loading && !mode.IsNULLOrEmpty() && TResult::STATUS_OK != automation.SetMode( mode, message ) )
         document.SetAttribute( "modeProblem", message );
+    const CORE::CString showInTarget = GetStringArgument( arguments, "showInTarget" );
+    if ( !loading && !showInTarget.IsNULLOrEmpty() && !call.state.GetAttributeValue( "targetShown" ).AsBool( false ) )
+    {
+        // once: the call comes back while the asset loads, and the window is made at the turn that finds it loaded
+        call.state.SetAttribute( "targetShown", true );
+        const bool shown = TResult::STATUS_OK == automation.ShowInTarget( showInTarget, shell.GetShownPath(), message );
+        document.SetAttribute( "targetWindow", shown );
+        if ( !shown )
+            document.SetAttribute( "targetProblem", message );
+    }
     CWorkbenchAutomation::SSessionInfo info;
     automation.GetSessionInfo( info, message );
     document.SetAttribute( "loading", loading );

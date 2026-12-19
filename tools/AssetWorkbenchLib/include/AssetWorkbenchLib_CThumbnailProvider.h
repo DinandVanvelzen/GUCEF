@@ -122,8 +122,11 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CThumbnailProvider : public GUI::CIThumbnailP
     /** Whether the path is below an archive file that is not open as a folder; opens nothing */
     static bool IsBelowClosedArchive( const CORE::CString& vfsPath );
 
-    /** The name of the cache file (without the folder) for a content hash and a size */
-    static CORE::CString MakeCacheFileName( const CORE::CString& contentHash, UInt32 size );
+    /**
+     *  The name of the cache file (without the folder) for a content hash and a size. The cook target of the engine that drew the
+     *  picture is part of the name unless it is empty or "ogre", so the names of the pictures of that target stay as they are
+     */
+    static CORE::CString MakeCacheFileName( const CORE::CString& contentHash, UInt32 size, const CORE::CString& cookTarget = CORE::CString::Empty );
 
     private:
 

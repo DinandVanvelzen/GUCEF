@@ -16,6 +16,8 @@
             <Dependency Name="gucefASSETSTORE" />
             <Dependency Name="AssetConverterLib" />
             <Dependency Name="AssetStoreConverterHook" />
+            <Dependency Name="pluginglueOGRECOMMON" />
+            <Dependency Name="Ogre.CommonInclude" />
             <Dependency Name="AssetWorkbenchLib" />
             <Dependency Name="gucefAUDIO" />
         </Dependencies>
@@ -55,6 +57,15 @@
             <RuntimeDependency Name="guidriverOgre" />
             <RuntimeDependency Name="guidriverImGuiOgre" />
             <RuntimeDependency Name="AssetWorkbenchStageOGRE" />
+            <RuntimeDependency Name="pluginglueOGRENEXT" />
+            <RuntimeDependency Name="guidriverOgreNext" />
+            <RuntimeDependency Name="guidriverImGuiOgreNext" />
+            <RuntimeDependency Name="AssetWorkbenchStageOGRENEXT" />
+            <RuntimeDependency Name="OgreNextRenderSystem_GL3Plus" />
+            <RuntimeDependency Name="OgreNextRenderSystem_Vulkan" />
+            <RuntimeDependency Name="OgreNextPlugin_GucefVFS" />
+            <RuntimeDependency Name="OgreNextCodec_GucefIMAGE" />
+            <RuntimeDependency Name="OgreNextPlugin_ParticleFX" />
             <RuntimeDependency Name="OgrePlugin_DotScene" />
             <RuntimeDependency Name="OgrePlugin_ParticleFX" />
             <RuntimeDependency Name="OgrePlugin_GucefParticleFX" />

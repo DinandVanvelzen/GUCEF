@@ -463,6 +463,8 @@ CPhotoOutputWriter::MakeSidecar( const CPhotoboothSettings& settings, const CORE
     sidecar.SetNodeType( GUCEF_DATATYPE_OBJECT );
     sidecar.SetAttribute( "photobooth", (UInt32) 1 );
     sidecar.SetAttribute( "model", modelPath );
+    sidecar.SetAttribute( "cookTarget", result.cookTarget );
+    sidecar.SetAttribute( "renderer", result.renderer );
     CPhotoboothSettings used( settings );
     used.lightRigName = result.lightRig.name;
     used.hasInlineLightRig = false;     // the rig is in the sidecar beside the settings

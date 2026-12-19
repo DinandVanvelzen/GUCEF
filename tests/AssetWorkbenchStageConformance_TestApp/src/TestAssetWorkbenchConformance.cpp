@@ -47,6 +47,9 @@
 #include "AssetWorkbenchLib_CStageLineBuilder.h"
 #include "AssetWorkbenchLib_CWorkbenchImageReader.h"
 #include "AssetWorkbenchLib_COrbitController.h"
+#include "AssetWorkbenchLib_CStageCapabilities.h"
+#include "AssetWorkbenchLib_CStageCameraState.h"
+#include "AssetWorkbenchLib_CWorkbenchViewLayout.h"
 
 #include "TestAssetWorkbenchAssets.h"
 #include "TestAssetWorkbenchSupport.h"
@@ -299,6 +302,8 @@ TestLineSets( void )
         if ( !HaveWindow() )
             GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
         const CStageConformanceExpectations expectations( GetTestTarget() );
+        if ( !expectations.HasLineSets() )
+            GUCEF_TESTFW_SKIP( "the stage of this target has no line sets yet" );
         CAssetCapture capture( GetMainTestWindow(), GetTestBackend() );
         ASSERT_TRUE( PrepareEmptyStage( capture ) );
         CIWorkbenchStage& stage = capture.GetStage();
@@ -354,6 +359,115 @@ TestLineSets( void )
 /*-------------------------------------------------------------------------*/
 
 static void
+TestViewRectangles( void )
+{GUCEF_TRACE;
+
+    const CORE::CString name = CaseName( "two views have their rectangles, the colour of the gap between them and the background in each, and one view takes the whole surface again" );
+    GUCEF_TESTFW_TESTCASE( name.C_String() )
+    try
+    {
+        if ( !HaveWindow() )
+            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
+        if ( !GetTestBackend().GetCapabilities().Has( CStageCapabilities::CAPABILITY_MULTIVIEW ) )
+            GUCEF_TESTFW_SKIP( "the stage of this target has no views" );
+        const CStageConformanceExpectations expectations( GetTestTarget() );
+        CAssetCapture capture( GetMainTestWindow(), GetTestBackend() );
+        ASSERT_TRUE( PrepareEmptyStage( capture ) );
+        CIWorkbenchStage& stage = capture.GetStage();
+        stage.SetBackgroundColour( 0.2f, 0.4f, 0.6f, 1.0f );
+        ASSERT_TRUE( stage.Resize( 160, 120 ) );
+
+        CWorkbenchViewLayout layout;
+        CWorkbenchViewLayout::SCell cell;
+        cell.left = 0.0f; cell.top = 0.0f; cell.width = 0.5f; cell.height = 1.0f;
+        layout.AddCell( cell );
+        cell.left = 0.5f;
+        layout.AddCell( cell );
+        ASSERT_TRUE( stage.SetViewLayout( layout ) && 2 == stage.GetViewCount() );
+        UInt32 left = 0, top = 0, width = 0, height = 0;
+        ASSERT_TRUE( stage.GetViewRect( 0, left, top, width, height ) && 0 == left && 0 == top && 79 == width && 120 == height );
+        ASSERT_TRUE( stage.GetViewRect( 1, left, top, width, height ) && 81 == left && 0 == top && 79 == width && 120 == height );
+        ASSERT_FALSE( stage.GetViewRect( 2, left, top, width, height ) );
+        CStageCameraState camera;
+        ASSERT_TRUE( stage.GetViewCamera( 0, camera ) && stage.GetViewCamera( 1, camera ) && !stage.GetViewCamera( 2, camera ) );
+
+        const Int32 tolerance = expectations.GetColourTolerance();
+        IMAGE::TPixelMapPtr pixels;
+        ASSERT_TRUE( capture.RenderStage( pixels ) && 160 == pixels->GetWidthInPixels() && 120 == pixels->GetHeightInPixels() );
+        ASSERT_TRUE( PixelNear( pixels, 3, 3, 51, 102, 153, tolerance ) && PixelNear( pixels, 75, 116, 51, 102, 153, tolerance ) );
+        ASSERT_TRUE( PixelNear( pixels, 85, 3, 51, 102, 153, tolerance ) && PixelNear( pixels, 156, 116, 51, 102, 153, tolerance ) );
+        ASSERT_TRUE( PixelNear( pixels, 79, 60, 18, 19, 23, tolerance ) && PixelNear( pixels, 80, 60, 18, 19, 23, tolerance ) );
+
+        ASSERT_TRUE( stage.SetViewLayout( CWorkbenchViewLayout::MakeSingle() ) && 1 == stage.GetViewCount() );
+        ASSERT_TRUE( stage.GetViewRect( 0, left, top, width, height ) && 0 == left && 0 == top && 160 == width && 120 == height );
+        ASSERT_TRUE( capture.RenderStage( pixels ) && PixelNear( pixels, 80, 60, 51, 102, 153, tolerance ) );
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestBackgroundPicture( void )
+{GUCEF_TRACE;
+
+    const CORE::CString name = CaseName( "a background picture has the corners of the surface and every texel of it in its place, and taking it away shows the colour" );
+    GUCEF_TESTFW_TESTCASE( name.C_String() )
+    try
+    {
+        if ( !HaveWindow() )
+            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
+        if ( !GetTestBackend().GetCapabilities().Has( CStageCapabilities::CAPABILITY_BACKGROUNDIMAGE ) )
+            GUCEF_TESTFW_SKIP( "the stage of this target shows no background picture" );
+        CAssetCapture capture( GetMainTestWindow(), GetTestBackend() );
+        ASSERT_TRUE( PrepareEmptyStage( capture ) );
+        CIWorkbenchStage& stage = capture.GetStage();
+        stage.SetBackgroundColour( 0.2f, 0.4f, 0.6f, 1.0f );
+        ASSERT_FALSE( stage.HasBackgroundImage() );
+
+        // red and green above, blue and white below
+        IMAGE::TPixelMapPtr picture( GUCEF_NEW IMAGE::CPixelMap( GUCEF_NULL, 2, 2, IMAGE::PSF_RGBA, DATATYPE_UINT8 ) );
+        const UInt8 texels[ 16 ] = { 255, 0, 0, 255,   0, 255, 0, 255,   0, 0, 255, 255,   255, 255, 255, 255 };
+        memcpy( picture->GetDataPtr(), texels, sizeof( texels ) );
+        stage.SetBackgroundOutputSize( StageSize, StageSize );
+        ASSERT_TRUE( stage.SetBackgroundImage( picture, CPhotoBackgroundCompositor::IMAGEFIT_STRETCH ) && stage.HasBackgroundImage() );
+        Float32 left = 0, top = 0, right = 0, bottom = 0;
+        ASSERT_TRUE( stage.GetBackgroundImageCorners( left, top, right, bottom ) );
+        ASSERT_TRUE( Near( left, -1.0f ) && Near( top, 1.0f ) && Near( right, 1.0f ) && Near( bottom, -1.0f ) );
+
+        const Int32 nearTexel = (Int32) StageSize / 4;
+        const Int32 farTexel = (Int32) StageSize * 3 / 4;
+        IMAGE::TPixelMapPtr pixels;
+        ASSERT_TRUE( capture.RenderStage( pixels ) );
+        ASSERT_TRUE( PixelNear( pixels, nearTexel, nearTexel, 255, 0, 0, 24 ) && PixelNear( pixels, farTexel, nearTexel, 0, 255, 0, 24 ) );
+        ASSERT_TRUE( PixelNear( pixels, nearTexel, farTexel, 0, 0, 255, 24 ) && PixelNear( pixels, farTexel, farTexel, 255, 255, 255, 24 ) );
+
+        ASSERT_TRUE( stage.SetBackgroundImage( IMAGE::TPixelMapPtr(), CPhotoBackgroundCompositor::IMAGEFIT_FILL ) && !stage.HasBackgroundImage() );
+        ASSERT_FALSE( stage.GetBackgroundImageCorners( left, top, right, bottom ) );
+        ASSERT_TRUE( capture.RenderStage( pixels ) && PixelNear( pixels, nearTexel, nearTexel, 51, 102, 153, CStageConformanceExpectations( GetTestTarget() ).GetColourTolerance() ) );
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
 TestResourceLocations( void )
 {GUCEF_TRACE;
 
@@ -364,7 +478,7 @@ TestResourceLocations( void )
         const CORE::CString dir = MakeCleanTestDir( "conformance_resources" );
         ASSERT_TRUE( WriteTestFile( dir + "/scripts/test.txt", "content of the script" ) );
         ASSERT_TRUE( CORE::CreateDirs( dir + "/Textures" ) && WriteTestPng( dir + "/Textures/pic.png", 8, 4 ) );
-        CAssetMounter mounter;
+        CAssetMounter mounter( GetTestBackend().GetResourceLocations() );
         ASSERT_TRUE( mounter.Mount( "avconformres", dir ) );
         CIStageResourceLocations& locations = mounter.GetResourceLocations();
         ASSERT_TRUE( &locations == &GetTestBackend().GetResourceLocations() && locations.IsAvailable() );
@@ -417,7 +531,7 @@ TestImageDecoder( void )
         ASSERT_TRUE( WriteTestPng( dir + "/pic.png", 8, 4 ) );
         ASSERT_TRUE( WriteTestDds( dir + "/block.dds", 8, 8, 0xF800 ) );
         ASSERT_TRUE( WriteTestFile( dir + "/broken.png", "this is not a picture" ) );
-        CAssetMounter mounter;
+        CAssetMounter mounter( GetTestBackend().GetResourceLocations() );
         ASSERT_TRUE( mounter.Mount( "avconformdec", dir ) );
         CIStageImageDecoder& decoder = GetTestBackend().GetImageDecoder();
 
@@ -463,6 +577,8 @@ PerformAssetWorkbenchConformanceTests( void )
     TestInitialiseAndClearColour();
     TestCameraAndPickRay();
     TestLineSets();
+    TestViewRectangles();
+    TestBackgroundPicture();
     TestResourceLocations();
     TestImageDecoder();
 }

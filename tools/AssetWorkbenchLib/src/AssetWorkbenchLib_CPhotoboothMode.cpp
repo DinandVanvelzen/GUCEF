@@ -82,6 +82,21 @@
 #define ASSETWORKBENCHLIB_CASSETMOUNTER_H
 #endif /* ASSETWORKBENCHLIB_CASSETMOUNTER_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHCAPTUREPASS_H
+#include "AssetWorkbenchLib_CWorkbenchCapturePass.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHCAPTUREPASS_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHCAPTUREPASS_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHGLOBAL_H
+#include "AssetWorkbenchLib_CWorkbenchGlobal.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHGLOBAL_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHGLOBAL_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHTARGETWINDOWSET_H
+#include "AssetWorkbenchLib_CWorkbenchTargetWindowSet.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHTARGETWINDOWSET_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHTARGETWINDOWSET_H ? */
+
 #include "AssetWorkbenchLib_CPhotoboothMode.h"
 
 #ifndef ASSETWORKBENCHLIB_CPHOTOBOOTHWORKSPACE_H
@@ -110,6 +125,7 @@ namespace ASSETWORKBENCH {
 //-------------------------------------------------------------------------*/
 
 const UInt32 CPhotoboothMode::SettingsQuietTimeMs;
+const UInt32 CPhotoboothMode::OtherTargetTileSize;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -611,6 +627,8 @@ CPhotoboothMode::TakePicture( const CPhotoboothSettings& shot )
     COrbitController& controller = m_shell.GetController();
     CPhotoboothSettings settings( shot );
     m_limits.ApplyTo( settings );
+    if ( IsOtherTarget( settings ) )
+        return TakePictureOnOtherTarget( settings );
     if ( settings.hasInlineLightRig || !( settings.lightRigName == stage.GetLightRig().name ) )
     {
         CStageLightRig rig;
@@ -647,6 +665,70 @@ CPhotoboothMode::TakePicture( const CPhotoboothSettings& shot )
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CPhotoboothMode::IsOtherTarget( const CPhotoboothSettings& settings ) const
+{GUCEF_TRACE;
+
+    CIWorkbenchStageBackend* backend = m_shell.GetBackend();
+    return !settings.cookTarget.IsNULLOrEmpty() && ( GUCEF_NULL == backend || settings.cookTarget.Lowercase() != backend->GetCookTarget().Lowercase() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CPhotoboothMode::PhotographOnOtherTarget( const CPhotoboothSettings& shot, CPhotoboothResult& result )
+{GUCEF_TRACE;
+
+    CWorkbenchGlobal* global = CWorkbenchGlobal::Instance();
+    if ( GUCEF_NULL == global )
+    {
+        result.problem = "The stage backends are not available";
+        return false;
+    }
+    const CORE::CString model = m_shell.GetShownPath();
+    if ( model.IsNULLOrEmpty() )
+    {
+        result.problem = "the photo for the cook target " + shot.cookTarget + " needs a model that is shown";
+        return false;
+    }
+    CPhotoboothSettings settings( shot );
+    CStageLightRig rig;
+    if ( !CPhotoboothSceneSetup::ResolveLightRig( settings, &m_shell.GetPreferences(), rig, result.problem ) )
+        return false;
+    // the photo is of the view as it is framed, seen by the line that was asked for
+    CPhotoboothSceneSetup::StoreCamera( m_shell.GetController(), settings );
+
+    CWorkbenchCapturePass pass( global->GetStageBackendRegistry(), GUCEF_NULL, OtherTargetTileSize );
+    const CWorkbenchTargetWindowSet* windows = m_shell.GetTargetWindows();
+    if ( GUCEF_NULL != windows )
+        pass.SetWindowSettings( windows->GetWindowSettings(), windows->IsOffscreen() );
+    SetStatus( "Taking the picture on " + settings.cookTarget + "..." );
+    if ( !pass.Open( settings.cookTarget, result.problem ) )
+        return false;
+    const bool taken = pass.GetCapture()->TakePhoto( m_shell.GetMounter(), model, settings, rig, m_limits, result );
+    pass.Close();
+    return taken;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CPhotoboothMode::TakePictureOnOtherTarget( const CPhotoboothSettings& settings )
+{GUCEF_TRACE;
+
+    CPhotoboothResult result;
+    if ( !PhotographOnOtherTarget( settings, result ) )
+    {
+        result.success = false;
+        if ( result.problem.IsNULLOrEmpty() )
+            result.problem = "the photo could not be taken";
+    }
+    ShowResult( result, false );
+    return result.success;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CPhotoboothMode::GiveRigBack( void )
 {GUCEF_TRACE;
@@ -663,14 +745,22 @@ void
 CPhotoboothMode::OnPhotoTaken( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
 {GUCEF_TRACE;
 
-    const CPhotoboothResult& result = m_job->GetLastResult();
     GiveRigBack();
     if ( GUCEF_NULL != m_form )
         m_form->SetBusy( false, 0.0f );
+    ShowResult( m_job->GetLastResult(), m_job->WasLastCancelled() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CPhotoboothMode::ShowResult( const CPhotoboothResult& result, bool cancelled )
+{GUCEF_TRACE;
+
     if ( !result.success )
     {
-        SetStatus( m_job->WasLastCancelled() ? result.problem : CORE::CString( "No picture: " + result.problem ) );
-        if ( !m_job->WasLastCancelled() )
+        SetStatus( cancelled ? result.problem : CORE::CString( "No picture: " + result.problem ) );
+        if ( !cancelled )
             m_shell.ReportPhoto( m_shell.GetShownPath(), result.problem, false );
         return;
     }

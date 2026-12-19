@@ -206,6 +206,14 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetCapture
      */
     static CORE::CString MakeSheetFileName( const CORE::CString& vfsPath );
 
+    /**
+     *  The resource group and the path in it that a model of the VFS is loaded from by the stage of a cook target: the cooked mesh
+     *  of that target when 'preferCooked' and it is there and current, else the file itself. The material scripts next to a mesh are
+     *  loaded first. 'cookTarget' empty is the default target of the cooked output resolver. False when the path is in no mount
+     */
+    static bool ResolveModelSource( CAssetMounter& mounter, CIWorkbenchStageBackend& backend, const CORE::CString& vfsPath, const CORE::CString& cookTarget,
+                                    bool preferCooked, CORE::CString& meshGroup, CORE::CString& meshRelative );
+
     private:
 
     CAssetCapture( const CAssetCapture& src );

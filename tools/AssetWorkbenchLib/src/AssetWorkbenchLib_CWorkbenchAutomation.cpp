@@ -73,6 +73,16 @@
 #include "AssetWorkbenchLib_CWorkbenchChangesController.h"
 #include "AssetWorkbenchLib_CChangesPanelForm.h"
 #include "AssetWorkbenchLib_CAssetHistoryForm.h"
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHCAPABILITYGATE_H
+#include "AssetWorkbenchLib_CWorkbenchCapabilityGate.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHCAPABILITYGATE_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHCAPABILITYGATE_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHSTARTTARGETRESOLVER_H
+#include "AssetWorkbenchLib_CWorkbenchStartTargetResolver.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHSTARTTARGETRESOLVER_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHSTARTTARGETRESOLVER_H ? */
+
 #include "AssetWorkbenchLib_CWorkbenchAutomation.h"
 
 /*-------------------------------------------------------------------------//
@@ -567,6 +577,24 @@ CWorkbenchAutomation::OpenAsset( const CORE::CString& vfsPath, CORE::CString& me
 /*-------------------------------------------------------------------------*/
 
 CWorkbenchAutomation::TStatus
+CWorkbenchAutomation::ShowInTarget( const CORE::CString& cookTarget, const CORE::CString& vfsPath, CORE::CString& message )
+{GUCEF_TRACE;
+
+    if ( RefuseOffMainThread( message ) )
+        return TResult::STATUS_WRONG_THREAD;
+    if ( !CWorkbenchStartTargetResolver::IsKnownTarget( cookTarget.Trim( true ).Trim( false ) ) )
+    {
+        message = "The cook target " + cookTarget + " is not one of ogre, ogrenext";
+        return TResult::STATUS_INVALID_ARGUMENT;
+    }
+    if ( !m_shell.ShowInTarget( cookTarget, vfsPath, message ) )
+        return TResult::STATUS_FAILED;
+    return TResult::STATUS_OK;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CWorkbenchAutomation::TStatus
 CWorkbenchAutomation::OpenLocation( const CORE::CString& diskPath, CORE::CString& message )
 {GUCEF_TRACE;
 
@@ -603,6 +631,9 @@ CWorkbenchAutomation::SetMode( const CORE::CString& modeId, CORE::CString& messa
     GUI::CWorkspaceManager& workspaces = frame->GetWorkspaces();
     if ( GUCEF_NULL == workspaces.Find( modeId ) )
     {
+        // a mode that the target of the window lacks a capability for is named as such
+        if ( !CWorkbenchCapabilityGate::IsWorkspaceAvailable( m_shell.GetBackend(), modeId, message ) )
+            return TResult::STATUS_NOT_POSSIBLE;
         message = "There is no workspace " + modeId;
         return TResult::STATUS_NOT_FOUND;
     }

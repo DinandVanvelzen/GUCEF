@@ -57,6 +57,16 @@
 #define ASSETWORKBENCHLIB_CPHOTOBOOTHJOB_H
 #endif /* ASSETWORKBENCHLIB_CPHOTOBOOTHJOB_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHCAPTUREPASS_H
+#include "AssetWorkbenchLib_CWorkbenchCapturePass.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHCAPTUREPASS_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHCAPTUREPASS_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHGLOBAL_H
+#include "AssetWorkbenchLib_CWorkbenchGlobal.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHGLOBAL_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHGLOBAL_H ? */
+
 #include "AssetWorkbenchLib_CPhotoboothCommandLine.h"
 
 /*-------------------------------------------------------------------------//
@@ -106,7 +116,7 @@ CPhotoboothCommandLine::IsAsked( void ) const
 /*-------------------------------------------------------------------------*/
 
 Int32
-CPhotoboothCommandLine::TakePhoto( CAssetMounter& mounter, CAssetCapture& capture, const CWorkbenchPreferences& preferences, const CPhotoboothLimits& limits, CPhotoboothResult& result ) const
+CPhotoboothCommandLine::TakePhoto( CAssetMounter& mounter, CAssetCapture& capture, const CWorkbenchPreferences& preferences, const CPhotoboothLimits& limits, CPhotoboothResult& result, CWorkbenchCapturePass* pass ) const
 {GUCEF_TRACE;
 
     result.Clear();
@@ -136,16 +146,37 @@ CPhotoboothCommandLine::TakePhoto( CAssetMounter& mounter, CAssetCapture& captur
         }
         path = ModelMountPoint + "/" + CORE::ExtractFilename( file );
     }
-    return capture.TakePhoto( mounter, path, settings, rig, limits, result ) ? ExitWritten : ExitFailed;
+
+    // the photo is taken for the cook target of the settings; a capture for a target is never made by the backend of another
+    CWorkbenchCapturePass* ownPass = GUCEF_NULL;
+    if ( GUCEF_NULL == pass )
+    {
+        CWorkbenchGlobal* global = CWorkbenchGlobal::Instance();
+        if ( GUCEF_NULL == global )
+        {
+            result.problem = "The stage backends are not available";
+            return ExitFailed;
+        }
+        ownPass = GUCEF_NEW CWorkbenchCapturePass( global->GetStageBackendRegistry(), &capture, capture.GetTileSize() );
+        pass = ownPass;
+    }
+    bool taken = false;
+    if ( pass->Open( settings.cookTarget, result.problem ) )
+    {
+        taken = pass->GetCapture()->TakePhoto( mounter, path, settings, rig, limits, result );
+        pass->Close();
+    }
+    GUCEF_DELETE ownPass;
+    return taken ? ExitWritten : ExitFailed;
 }
 
 /*-------------------------------------------------------------------------*/
 
 Int32
-CPhotoboothCommandLine::Run( CAssetMounter& mounter, CAssetCapture& capture, const CWorkbenchPreferences& preferences, const CPhotoboothLimits& limits, CPhotoboothResult& result ) const
+CPhotoboothCommandLine::Run( CAssetMounter& mounter, CAssetCapture& capture, const CWorkbenchPreferences& preferences, const CPhotoboothLimits& limits, CPhotoboothResult& result, CWorkbenchCapturePass* pass ) const
 {GUCEF_TRACE;
 
-    Int32 code = TakePhoto( mounter, capture, preferences, limits, result );
+    Int32 code = TakePhoto( mounter, capture, preferences, limits, result, pass );
     if ( ExitWritten == code )
     {
         for ( size_t i=0; i<result.files.size(); ++i )

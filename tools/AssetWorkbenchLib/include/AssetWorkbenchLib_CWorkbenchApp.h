@@ -110,6 +110,16 @@
 #define ASSETWORKBENCHLIB_CWORKBENCHSETTINGSLAYER_H
 #endif /* ASSETWORKBENCHLIB_CWORKBENCHSETTINGSLAYER_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHTARGETWINDOWSET_H
+#include "AssetWorkbenchLib_CWorkbenchTargetWindowSet.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHTARGETWINDOWSET_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHTARGETWINDOWSET_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHWINDOWINPUT_H
+#include "AssetWorkbenchLib_CWorkbenchWindowInput.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHWINDOWINPUT_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHWINDOWINPUT_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CWORKBENCHHEADLESSHOST_H
 #include "AssetWorkbenchLib_CWorkbenchHeadlessHost.h"
 #define ASSETWORKBENCHLIB_CWORKBENCHHEADLESSHOST_H
@@ -299,6 +309,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchApp : public CORE::CGloballyConfigu
      */
     bool ChooseStartTarget( void );
 
+    /** The windows of "Show in target"; NULL before the interface is made and after it is gone */
+    CWorkbenchTargetWindowSet* GetTargetWindows( void ) const;
+
     /** The backend the window is made for: after ChooseStartTarget(), until the window is gone; NULL otherwise */
     CIWorkbenchStageBackend* GetBackend( void ) const;
 
@@ -333,6 +346,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchApp : public CORE::CGloballyConfigu
     void OnPulse( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnCloseRequest( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnQuitApproved( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnStartTargetChosen( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void KeepRecentLocations( void );
     void OnRecentLocationsChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     /** The recent assets and the workspaces (modes) into the section of the settings */
@@ -462,9 +476,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchApp : public CORE::CGloballyConfigu
     CIWorkbenchStageBackend* m_backend;     /**< the backend of the cook target the window is made for: from the start target (CreateWorkbenchWindow()) until the window is gone */
     CAssetCapture* m_capture;
     CWorkbenchShell* m_shell;
+    CWorkbenchTargetWindowSet* m_targetWindows;     /**< the windows of "Show in target"; made with the shell, gone before it */
     CWorkbenchSettingsLayer* m_layer;
-    INPUT::CInputContext* m_input;
-    GUI::CGUIInputAdapter* m_inputAdapter;
+    CWorkbenchWindowInput m_windowInput;
     CWorkbenchHeadlessHost* m_headlessHost;
     CWorkbenchAgentAccess* m_agentAccess;
     UInt64 m_lastFrameTick;

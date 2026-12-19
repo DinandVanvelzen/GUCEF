@@ -72,6 +72,8 @@ namespace ASSETWORKBENCH {
  *  the photo and writes the result file (CPhotoboothResult::Save()). The exit code: 0 written, 3 failed, 2 the settings or
  *  their file are not valid.
  */
+class CWorkbenchCapturePass;
+
 class ASSETWORKBENCHLIB_PUBLIC_CPP CPhotoboothCommandLine
 {
     public:
@@ -91,12 +93,17 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPhotoboothCommandLine
 
     bool IsAsked( void ) const;
 
-    /** Takes the photo with the capture (initialized) and answers the exit code; 'result' says what came of it */
-    Int32 Run( CAssetMounter& mounter, CAssetCapture& capture, const CWorkbenchPreferences& preferences, const CPhotoboothLimits& limits, CPhotoboothResult& result ) const;
+    /**
+     *  Takes the photo with the capture (initialized) and answers the exit code; 'result' says what came of it. The photo is taken
+     *  with the capture when the settings name no cook target or the one of the capture; for another target the pass makes the
+     *  hidden window and capture of that target's backend (and gives them back after the photo). Without a pass one is made for the
+     *  call, with hidden windows that are no offscreen surface
+     */
+    Int32 Run( CAssetMounter& mounter, CAssetCapture& capture, const CWorkbenchPreferences& preferences, const CPhotoboothLimits& limits, CPhotoboothResult& result, CWorkbenchCapturePass* pass = GUCEF_NULL ) const;
 
     private:
 
-    Int32 TakePhoto( CAssetMounter& mounter, CAssetCapture& capture, const CWorkbenchPreferences& preferences, const CPhotoboothLimits& limits, CPhotoboothResult& result ) const;
+    Int32 TakePhoto( CAssetMounter& mounter, CAssetCapture& capture, const CWorkbenchPreferences& preferences, const CPhotoboothLimits& limits, CPhotoboothResult& result, CWorkbenchCapturePass* pass ) const;
 };
 
 /*-------------------------------------------------------------------------//

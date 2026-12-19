@@ -142,6 +142,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPhotoboothSettings : public CORE::CIConfigur
 
     bool includeOverlays;                           /**< the line objects of the stage (skeleton, normals) are in the photo */
 
+    CORE::CString cookTarget;                       /**< the cook target whose backend renders the photo ("ogre", "ogrenext"); empty: the target of the window that takes it */
     CORE::CString outputFolder;                     /**< a folder of the disk; empty: the default folder (CPhotoOutputWriter) */
     bool png;                                       /**< the picture as "<base>.png" */
     bool separateMask;                              /**< a mask of the coverage is wanted: the photo is matted also over an opaque colour */

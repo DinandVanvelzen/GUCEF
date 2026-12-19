@@ -451,6 +451,20 @@ CImGuiOgreNextRenderer::EnsureBuffers( UInt32 vertexCount, UInt32 indexCount, bo
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CImGuiOgreNextRenderer::IsRetiredTexture( Ogre::TextureGpu* texture, const GUCEF::vector< Ogre::TextureGpu* >* retiredTextures )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == texture || GUCEF_NULL == retiredTextures )
+        return false;
+    for ( size_t i=0; i<retiredTextures->size(); ++i )
+        if ( (*retiredTextures)[ i ] == texture )
+            return true;
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
 Ogre::TextureGpu*
 CImGuiOgreNextRenderer::GetOgreTexture( ImTextureID textureId )
 {GUCEF_TRACE;
@@ -676,7 +690,7 @@ CImGuiOgreNextRenderer::DestroyTextures( ImVector< ImTextureData* >& textures )
 /*-------------------------------------------------------------------------*/
 
 bool
-CImGuiOgreNextRenderer::Render( const GUIDRIVEROGRENEXT::COgreNextGuiDrawContext& drawContext, const ImDrawData& drawData )
+CImGuiOgreNextRenderer::Render( const GUIDRIVEROGRENEXT::COgreNextGuiDrawContext& drawContext, const ImDrawData& drawData, const GUCEF::vector< Ogre::TextureGpu* >* retiredTextures )
 {GUCEF_TRACE;
 
     m_drawCalls = 0;
@@ -800,7 +814,14 @@ CImGuiOgreNextRenderer::Render( const GUIDRIVEROGRENEXT::COgreNextGuiDrawContext
                     continue;
                 m_material.SetScissor( true, scissorX, scissorY, scissorWidth, scissorHeight );
 
-                m_material.SetTexture( GetOgreTexture( command.GetTexID() ) );
+                Ogre::TextureGpu* commandTexture = GetOgreTexture( command.GetTexID() );
+                if ( IsRetiredTexture( commandTexture, retiredTextures ) )
+                {
+                    // the application replaced or destroyed the texture after the draw data was made: the next frame names the new one
+                    GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "ImGuiOgreNextRenderer: A draw command names a texture that was replaced and is not drawn" );
+                    continue;
+                }
+                m_material.SetTexture( commandTexture );
                 if ( m_material.Render( m_vao, indexFrameBase + indexBase + command.IdxOffset, command.ElemCount, vertexFrameBase + vertexBase + command.VtxOffset ) )
                 {
                     ++m_drawCalls;

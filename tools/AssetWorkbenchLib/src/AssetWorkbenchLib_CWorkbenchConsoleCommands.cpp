@@ -128,6 +128,11 @@
 #define ASSETWORKBENCHLIB_CWORKBENCHWEIGHTPAINT_H
 #endif /* ASSETWORKBENCHLIB_CWORKBENCHWEIGHTPAINT_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHCAPABILITYGATE_H
+#include "AssetWorkbenchLib_CWorkbenchCapabilityGate.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHCAPABILITYGATE_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHCAPABILITYGATE_H ? */
+
 #include "AssetWorkbenchLib_CWorkbenchConsoleCommands.h"
 #include "AssetWorkbenchLib_CWorkbenchChangesController.h"
 #include "AssetWorkbenchLib_CPublishRevisionForm.h"
@@ -474,6 +479,7 @@ CWorkbenchConsoleCommands::GetCommands( UInt32& count )
     {
         { "help", "help", "lists the commands", &CWorkbenchConsoleCommands::CommandHelp },
         { "open", "open <path>", "opens a folder, archive or file of the disk, or an asset of the VFS", &CWorkbenchConsoleCommands::CommandOpen },
+        { "show-in-target", "show-in-target <ogre | ogrenext> [<vfs path>]", "opens a window on the stage of a cook target that shows the asset (the asset that is shown without a path)", &CWorkbenchConsoleCommands::CommandShowInTarget },
         { "convert", "convert [pending | <pack id>]", "converts the packs that wait for it, or one pack of the primary store", &CWorkbenchConsoleCommands::CommandConvert },
         { "jobs", "jobs [open | all | active | running | queued | failed | done | cancelled | finished] [kind]", "lists the jobs of the asset store service and of the workbench, or opens the jobs page", &CWorkbenchConsoleCommands::CommandJobs },
         { "connect", "connect [host:port]", "connects to the remote asset store service of the address (the address of the settings by default); this computer has to be paired", &CWorkbenchConsoleCommands::CommandConnect },
@@ -824,6 +830,27 @@ CWorkbenchConsoleCommands::CommandOpen( const CORE::CString& argument )
     const bool opened = Succeeded( CORE::FileExists( diskPath ) || CORE::DirExists( diskPath ) ? m_automation.OpenLocation( diskPath, message ) : m_automation.OpenAsset( argument, message ) );
     m_console.AppendLine( opened ? "Opened " + argument : "Cannot open " + argument + " (the report of the workbench says why)" );
     return opened;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchConsoleCommands::CommandShowInTarget( const CORE::CString& argument )
+{GUCEF_TRACE;
+
+    CORE::CString::StringVector words = argument.ParseElements( ' ', false );
+    if ( words.empty() )
+    {
+        m_console.AppendLine( "Usage: show-in-target <ogre | ogrenext> [<vfs path>]" );
+        return false;
+    }
+    CORE::CString path;
+    if ( words.size() > 1 )
+        path = TrimArgument( argument.SubstrToIndex( (UInt32) words[ 0 ].Length() + 1, false ) );
+    CORE::CString message;
+    const bool shown = Succeeded( m_automation.ShowInTarget( words[ 0 ], path, message ) );
+    Say( message );
+    return shown;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1778,6 +1805,12 @@ CWorkbenchConsoleCommands::CommandMode( const CORE::CString& argument )
     }
     if ( GUCEF_NULL == workspaces.Find( words[ 0 ] ) )
     {
+        CORE::CString unavailable;
+        if ( !CWorkbenchCapabilityGate::IsWorkspaceAvailable( m_shell.GetBackend(), words[ 0 ].Lowercase(), unavailable ) )
+        {
+            m_console.AppendLine( unavailable );
+            return false;
+        }
         m_console.AppendLine( "There is no workspace " + words[ 0 ] + "; there are: " + ( workspaces.GetCount() > 0 ? workspaces.GetAt( 0 )->GetId() : CORE::CString::Empty ) +
                               ( workspaces.GetCount() > 1 ? CORE::CString( " ..." ) : CORE::CString::Empty ) );
         return false;

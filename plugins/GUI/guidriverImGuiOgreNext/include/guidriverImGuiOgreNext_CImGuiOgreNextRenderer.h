@@ -116,9 +116,10 @@ class GUIDRIVERIMGUIOGRENEXT_PUBLIC_CPP CImGuiOgreNextRenderer
     /**
      *  Draws the draw data into the render pass of the draw context. The mapping of the draw data (DisplayPos,
      *  FramebufferScale) says where the logical picture lies on the target. The render state is the one of the GUI material and
-     *  is given back at the end. False when nothing could be drawn
+     *  is given back at the end. False when nothing could be drawn. 'retiredTextures' are
+     *  textures of the application that were replaced or destroyed after the draw data was made: a command that names one is not drawn
      */
-    bool Render( const GUIDRIVEROGRENEXT::COgreNextGuiDrawContext& drawContext, const ImDrawData& drawData );
+    bool Render( const GUIDRIVEROGRENEXT::COgreNextGuiDrawContext& drawContext, const ImDrawData& drawData, const GUCEF::vector< Ogre::TextureGpu* >* retiredTextures = GUCEF_NULL );
 
     /** True when the render system draws GUI effects (GLSL); the context is told with SetGpuEffectsSupported() */
     bool AreEffectsAvailable( void ) const;
@@ -194,6 +195,8 @@ class GUIDRIVERIMGUIOGRENEXT_PUBLIC_CPP CImGuiOgreNextRenderer
     /** The scissor rectangle (left, top, width, height in pixels of the target) of a clip rectangle; false when nothing of it is on the target */
     static bool MakeScissor( const ImDrawData& drawData, const ImDrawCmd& command, Int32 targetWidth, Int32 targetHeight,
                              Int32& x, Int32& y, Int32& width, Int32& height );
+    /** Whether the texture is in the list of retired textures */
+    static bool IsRetiredTexture( Ogre::TextureGpu* texture, const GUCEF::vector< Ogre::TextureGpu* >* retiredTextures );
     bool EnsureBuffers( UInt32 vertexCount, UInt32 indexCount, bool index16 );
     bool MakeBuffers( UInt32 vertexCapacity, UInt32 indexCapacity, bool index16 );
     void ReleaseBuffers( void );

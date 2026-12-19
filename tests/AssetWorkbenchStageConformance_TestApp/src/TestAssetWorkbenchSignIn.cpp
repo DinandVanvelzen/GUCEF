@@ -547,7 +547,7 @@ class CSignInFixture
 
     bool BuildShell( void )
     {
-        shell = GUCEF_NEW CWorkbenchShell( mounter );
+        shell = GUCEF_NEW CWorkbenchShell( mounter, &GetTestBackend() );
         if ( !shell->Initialize( *context, GUCEF_NULL, MakeCleanTestDir( name + "_cache" ) ) )
             return false;
         shell->SetCredentials( credentials );
@@ -1523,7 +1523,7 @@ TestSignInWithoutService( void )
 
         // a workbench without credential stores: the settings say so, saving is refused, the sign in goes on by the window only
         fixture.TearDownShell();
-        fixture.shell = GUCEF_NEW CWorkbenchShell( fixture.mounter );
+        fixture.shell = GUCEF_NEW CWorkbenchShell( fixture.mounter, &GetTestBackend() );
         ASSERT_TRUE( fixture.shell->Initialize( *fixture.context, GUCEF_NULL, MakeCleanTestDir( "signin_noservice_cache2" ) ) );
         ASSERT_TRUE( fixture.shell->InitializeSources( fixture.settings ) && GUCEF_NULL != fixture.shell->GetSignIn() );
         ShowWorkbenchPlace( *fixture.shell, WORKBENCHPLACE_SOURCES );

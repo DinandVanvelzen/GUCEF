@@ -1244,6 +1244,10 @@ TestThumbnails( void )
 
         // the name of a cache file has the content, the version of the workbench and the size
         ASSERT_TRUE( CORE::CString( "abc_v" ) + CORE::UInt32ToString( CThumbnailProvider::GetWorkbenchVersion() ) + "_64.png" == CThumbnailProvider::MakeCacheFileName( "abc", 64 ) );
+        // the target "ogre" and no target leave the name as it is, another target is part of it
+        ASSERT_TRUE( CThumbnailProvider::MakeCacheFileName( "abc", 64 ) == CThumbnailProvider::MakeCacheFileName( "abc", 64, "ogre" ) );
+        ASSERT_TRUE( CThumbnailProvider::MakeCacheFileName( "abc", 64 ) == CThumbnailProvider::MakeCacheFileName( "abc", 64, CORE::CString::Empty ) );
+        ASSERT_TRUE( CORE::CString( "abc_ogrenext_v" ) + CORE::UInt32ToString( CThumbnailProvider::GetWorkbenchVersion() ) + "_64.png" == CThumbnailProvider::MakeCacheFileName( "abc", 64, "OgreNext" ) );
         // the hash is the SHA-256 of the file
         const CORE::CString hash = CThumbnailProvider::HashContent( "/avthumb/model.gltf" );
         ASSERT_TRUE( 64 == hash.Length() && hash == HashOfNativeFile( dir + "/model.gltf" ) );

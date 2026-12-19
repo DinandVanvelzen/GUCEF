@@ -1,0 +1,80 @@
+<ModuleInfoEntry>
+    <Module Name="AssetWorkbenchStageOGRENEXT_TestApp" Type="Executable" Platform="mswin;linux" Tags="test">
+        <Dependencies>
+            <Dependency Name="OgreNextHlmsPbs" />
+            <Dependency Name="OgreNextHlmsUnlit" />
+            <Dependency Name="gucefTestHeaders" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefINPUT" />
+            <Dependency Name="gucefGUI" />
+            <Dependency Name="gucefCOMCORE" />
+            <Dependency Name="gucefCOM" />
+            <Dependency Name="gucefWEB" />
+            <Dependency Name="gucefAUTH" />
+            <Dependency Name="gucefAUTHGUI" />
+            <Dependency Name="gucefASSETSTORE" />
+            <Dependency Name="AssetConverterLib" />
+            <Dependency Name="AssetStoreConverterHook" />
+            <Dependency Name="gucefANIMATION" />
+            <Dependency Name="animpluginOGRENEXT" />
+            <Dependency Name="pluginglueOGRENEXT" />
+            <Dependency Name="pluginglueOGRECOMMON" />
+            <Dependency Name="OgreNextCodec_GucefIMAGE" />
+            <Dependency Name="OgreNextPlugin_GucefVFS" />
+            <Dependency Name="AssetWorkbenchLib" />
+            <Dependency Name="AssetWorkbenchStageOGRENEXT" />
+            <Dependency Name="OgreNext.CommonInclude" />
+            <Dependency Name="OgreNextMain" />
+            <Dependency Name="gucefAUDIO" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefINPUT" />
+            <Dependency Name="gucefGUI" />
+            <Dependency Name="gucefCOMCORE" />
+            <Dependency Name="gucefCOM" />
+            <Dependency Name="gucefWEB" />
+            <Dependency Name="gucefAUTH" />
+            <Dependency Name="gucefAUTHGUI" />
+            <Dependency Name="gucefASSETSTORE" />
+            <Dependency Name="AssetConverterLib" />
+            <Dependency Name="AssetStoreConverterHook" />
+            <Dependency Name="gucefANIMATION" />
+            <Dependency Name="animpluginOGRENEXT" />
+            <Dependency Name="pluginglueOGRENEXT" />
+            <Dependency Name="AssetWorkbenchLib" />
+            <Dependency Name="AssetWorkbenchStageOGRENEXT" />
+            <Dependency Name="OgreNextMain" />
+            <Dependency Name="gucefAUDIO" />
+        </Linker>
+        <Preprocessor>
+            <Define String="ASSETWORKBENCHSTAGEOGRENEXT_TESTAPP_BUILD_MODULE" />
+            <Define String="Ogre=OgreNext" />
+        </Preprocessor>
+        <Compiler MinCppStandard="14" />
+        <RuntimeDependencies>
+            <RuntimeDependency Name="guidriverOgreNext" />
+            <RuntimeDependency Name="guidriverImGuiOgreNext" />
+            <RuntimeDependency Name="fontpluginFREETYPE" />
+            <RuntimeDependency Name="guidriverXWinGL" />
+            <RuntimeDependency Name="OgreNextRenderSystem_NULL" />
+            <RuntimeDependency Name="OgreNextRenderSystem_GL3Plus" />
+            <RuntimeDependency Name="OgreNextRenderSystem_Vulkan" />
+            <RuntimeDependency Name="OgreNextCodec_GucefIMAGE" />
+            <RuntimeDependency Name="OgreNextPlugin_GucefVFS" />
+            <RuntimeDependency Name="dstorepluginJSONPARSER" />
+            <RuntimeDependency Name="imgpluginFreeImage" />
+            <RuntimeDependency Name="codecspluginZLIB" />
+        </RuntimeDependencies>
+    </Module>
+</ModuleInfoEntry>

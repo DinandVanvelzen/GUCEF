@@ -189,7 +189,8 @@ void
 CMaterialView::Unload( void )
 {GUCEF_TRACE;
 
-    m_preview->Clear();
+    if ( GUCEF_NULL != m_preview )
+        m_preview->Clear();
     m_materialNames.clear();
     m_selectedMaterial.Clear();
 }
@@ -320,7 +321,7 @@ CMaterialView::LoadScript( const CORE::CString& groupName, const CORE::CString& 
 
     Unload();
     CORE::CString::StringVector names;
-    const bool shown = m_preview->ShowScript( groupName, scriptName, ToPrimitive( m_shape ), names );
+    const bool shown = GUCEF_NULL != m_preview && m_preview->ShowScript( groupName, scriptName, ToPrimitive( m_shape ), names );
     m_materialNames = names;
     if ( !shown || names.empty() )
         return false;
@@ -335,7 +336,7 @@ bool
 CMaterialView::ShowMaterial( const CORE::CString& materialName, const CORE::CString& groupName )
 {GUCEF_TRACE;
 
-    if ( !m_preview->Show( groupName, materialName, ToPrimitive( m_shape ) ) )
+    if ( GUCEF_NULL == m_preview || !m_preview->Show( groupName, materialName, ToPrimitive( m_shape ) ) )
         return false;
     m_selectedMaterial = materialName;
     m_groupName = groupName;
@@ -371,7 +372,7 @@ CMaterialView::SetShape( EShape shape )
     if ( (Int32) shape < 0 || (Int32) shape >= (Int32) SHAPE_COUNT || shape == m_shape )
         return;
     m_shape = shape;
-    if ( !m_selectedMaterial.IsNULLOrEmpty() )
+    if ( GUCEF_NULL != m_preview && !m_selectedMaterial.IsNULLOrEmpty() )
         m_preview->Show( m_groupName, m_selectedMaterial, ToPrimitive( m_shape ) );
 }
 
@@ -404,7 +405,8 @@ void
 CMaterialView::WriteInspectorData( CORE::CDataNode& root ) const
 {GUCEF_TRACE;
 
-    m_preview->WriteInspectorData( root );
+    if ( GUCEF_NULL != m_preview )
+        m_preview->WriteInspectorData( root );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -413,7 +415,8 @@ void
 CMaterialView::GetInspectorDescriptors( GUI::CPropertyInspectorForm::TDescriptorMap& descriptors ) const
 {GUCEF_TRACE;
 
-    m_preview->GetInspectorDescriptors( descriptors );
+    if ( GUCEF_NULL != m_preview )
+        m_preview->GetInspectorDescriptors( descriptors );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -422,7 +425,7 @@ bool
 CMaterialView::ApplyProperty( const CORE::CString& path, const CORE::CString& value )
 {GUCEF_TRACE;
 
-    return m_preview->ApplyProperty( path, value );
+    return GUCEF_NULL != m_preview && m_preview->ApplyProperty( path, value );
 }
 
 /*-------------------------------------------------------------------------//

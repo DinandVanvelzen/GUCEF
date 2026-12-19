@@ -213,9 +213,25 @@ GUCEF_OSMAIN_BEGIN
             for ( UInt32 t=0; t<targets.size(); ++t )
             {
                 CORE::CString problem;
-                if ( !SetTestTarget( targets[ t ] ) || !IsTestTargetUsable( targets[ t ], problem ) )
+                if ( !SetTestTarget( targets[ t ] ) )
+                    continue;
+                if ( !IsTestTargetUsable( targets[ t ], problem ) )
                 {
-                    GUCEF_LOG( CORE::LOGLEVEL_IMPORTANT, "The cook target " << targets[ t ] << " is not tested: " << problem );
+                    // without a GUI driver the suites of the shell cannot run for the target, the conformance cases of the stage can
+                    CORE::CString stageProblem;
+                    if ( IsTestTargetUsableForStage( targets[ t ], stageProblem ) )
+                    {
+                        GUCEF_LOG( CORE::LOGLEVEL_IMPORTANT, "The cook target " << targets[ t ] << " is tested with the conformance cases of the stage only: " << problem );
+                        bool conformanceSelected = selected.empty();
+                        for ( UInt32 i=0; i<selected.size(); ++i )
+                            conformanceSelected = conformanceSelected || PerformAssetWorkbenchConformanceTests == selected[ i ]->run;
+                        if ( conformanceSelected )
+                            PerformAssetWorkbenchConformanceTests();
+                    }
+                    else
+                    {
+                        GUCEF_LOG( CORE::LOGLEVEL_IMPORTANT, "The cook target " << targets[ t ] << " is not tested: " << problem );
+                    }
                     continue;
                 }
 

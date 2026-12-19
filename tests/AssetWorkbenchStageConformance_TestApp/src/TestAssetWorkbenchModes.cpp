@@ -193,7 +193,7 @@ class CModesFixture
         capture = GUCEF_NEW CAssetCapture( GetMainTestWindow(), GetTestBackend() );
         if ( !capture->Initialize( 64 ) )
             return;
-        shell = GUCEF_NEW CWorkbenchShell( mounter );
+        shell = GUCEF_NEW CWorkbenchShell( mounter, &GetTestBackend() );
         ready = shell->Initialize( *context, capture, MakeCleanTestDir( name + "_cache" ) );
     }
 
@@ -449,6 +449,8 @@ TestReparentAndHiddenWorkspace( void )
         CWorkbenchShell& shell = *fixture.shell;
         CWorkbenchStageView& stageView = shell.GetStageView();
         GUI::CWorkspaceManager& workspaces = fixture.Workspaces();
+        // a target that shows no model source has no model to open: the rest of the case runs on the empty view
+        const bool opensModels = TestTargetHasCapability( ASSETWORKBENCH::CStageCapabilities::CAPABILITY_DIRECTSOURCEIMPORT );
         fixture.Frames( 3 );
         // the window starts in the Catalog: the 3D view is in its preview from the start
         CCatalogWorkspace* catalog = shell.GetCatalogWorkspace();
@@ -456,8 +458,11 @@ TestReparentAndHiddenWorkspace( void )
         GUI::CWidget* preview = catalog->GetPreviewHost();
         ASSERT_TRUE( stageView.GetHost() == preview && stageView.GetHost() != stageView.GetHomeHost() && stageView.IsStageBound() );
         // a request to show an asset shows it in the viewer of the Catalog; the grid has it in its preview
-        ASSERT_TRUE( shell.OpenAsset( "/" + ModesMount() + "/model.gltf" ) && fixture.WaitWhileBusy() );
-        ASSERT_TRUE( CCatalogWorkspace::STATE_VIEWER == catalog->GetState() && stageView.GetHost() == catalog->GetViewerHost() );
+        if ( opensModels )
+        {
+            ASSERT_TRUE( shell.OpenAsset( "/" + ModesMount() + "/model.gltf" ) && fixture.WaitWhileBusy() );
+            ASSERT_TRUE( CCatalogWorkspace::STATE_VIEWER == catalog->GetState() && stageView.GetHost() == catalog->GetViewerHost() );
+        }
         ASSERT_TRUE( catalog->ShowGrid() );
         fixture.Frames( 3 );
         const UInt32 bindsBefore = stageView.GetBindCount();
@@ -489,12 +494,15 @@ TestReparentAndHiddenWorkspace( void )
         ASSERT_TRUE( surface.left >= previewRect.left && surface.Right() <= previewRect.Right() && surface.top >= previewRect.top && surface.Bottom() <= previewRect.Bottom() );
         ASSERT_TRUE( stageView.GetBindCount() >= bindsBefore && stageView.IsStageBound() && stageView.IsDrawing() );
         ASSERT_TRUE( CCatalogWorkspace::PreviewToggleSet == stageView.GetActiveToggleSet() );
-        ASSERT_TRUE( stageView.GetViewport()->GetToggles().size() <= 3 && stageView.GetViewport()->GetToggleWidget( CWorkbenchStageView::ToggleDisplay ) != GUCEF_NULL );
+        ASSERT_TRUE( stageView.GetViewport()->GetToggles().size() <= 3 && ( !opensModels || stageView.GetViewport()->GetToggleWidget( CWorkbenchStageView::ToggleDisplay ) != GUCEF_NULL ) );
 
         // the tool bar still talks to the shell: Display wireframe on the model
-        ASSERT_TRUE( stageView.GetViewport()->SetToggleChoice( CWorkbenchStageView::ToggleDisplay, (Int32) CModelView::DISPLAYMODE_WIREFRAME ) );
-        ASSERT_TRUE( CModelView::DISPLAYMODE_WIREFRAME == shell.GetModelView().GetDisplayMode() );
-        ASSERT_TRUE( stageView.GetViewport()->SetToggleChoice( CWorkbenchStageView::ToggleDisplay, 0 ) );
+        if ( opensModels )
+        {
+            ASSERT_TRUE( stageView.GetViewport()->SetToggleChoice( CWorkbenchStageView::ToggleDisplay, (Int32) CModelView::DISPLAYMODE_WIREFRAME ) );
+            ASSERT_TRUE( CModelView::DISPLAYMODE_WIREFRAME == shell.GetModelView().GetDisplayMode() );
+            ASSERT_TRUE( stageView.GetViewport()->SetToggleChoice( CWorkbenchStageView::ToggleDisplay, 0 ) );
+        }
 
         // input on the surface still reaches the camera: a drag orbits
         const Float32 yawBefore = shell.GetController().GetYaw();
@@ -507,7 +515,20 @@ TestReparentAndHiddenWorkspace( void )
         // what the Catalog borrowed from the home is shown in the Catalog
         ASSERT_TRUE( shell.GetBrowser()->GetRootWidget()->IsEffectivelyVisible() && IsBelow( shell.GetBrowser()->GetRootWidget(), catalog->GetRoot() ) );
         ASSERT_TRUE( IsBelow( shell.GetInspector()->GetRootWidget(), catalog->GetRoot() ) );
-        ASSERT_TRUE( shell.GetAssetContext().GetShownPath().HasSubstr( "model.gltf", false ) >= 0 );
+        ASSERT_TRUE( !opensModels || shell.GetAssetContext().GetShownPath().HasSubstr( "model.gltf", false ) >= 0 );
+
+        // the view presets move the camera of the stage; the four views preset divides the surface in four views
+        ASSERT_TRUE( stageView.IsStageBound() && stageView.IsDrawing() );
+        ASSERT_TRUE( shell.ApplyViewPreset( "Front" ) && "Front" == shell.GetViewPresetLabel() );
+        const Float32 frontYaw = shell.GetController().GetYaw();
+        ASSERT_TRUE( shell.ApplyViewPreset( "Side" ) && "Side" == shell.GetViewPresetLabel() && shell.GetController().GetYaw() != frontYaw );
+        ASSERT_TRUE( shell.ApplyViewPreset( "Top" ) && "Top" == shell.GetViewPresetLabel() );
+        ASSERT_TRUE( shell.ApplyViewPreset( "Four views" ) && 4 == shell.GetStage().GetViewCount() );
+        fixture.Frames( 3 );
+        ASSERT_TRUE( stageView.IsStageBound() && stageView.IsDrawing() );
+        ASSERT_TRUE( shell.ApplyViewPreset( "Frame" ) && 1 == shell.GetStage().GetViewCount() );
+        fixture.Frames( 3 );
+        ASSERT_FALSE( shell.ApplyViewPreset( "No such preset" ) );
 
         // the cost of a switch (the switch itself, and with the frame that lays out and resizes the texture)
         const UInt32 rounds = 10;
@@ -549,6 +570,7 @@ TestCatalogGridAndViewer( void )
 {GUCEF_TRACE;
 
     GUCEF_TESTFW_TESTCASE( "Catalog: a click shows the preview and the handoffs of the kind, the menu of the browser has them, a double click opens the viewer in the Catalog, Esc goes back to the grid, Reveal finds the asset, the Catalog keeps its own camera" )
+    SkipWithoutCapability( ASSETWORKBENCH::CStageCapabilities::CAPABILITY_DIRECTSOURCEIMPORT );
     try
     {
         if ( GetMainTestWindow().IsNULL() )
@@ -662,6 +684,7 @@ TestCatalogHandoffs( void )
 {GUCEF_TRACE;
 
     GUCEF_TESTFW_TESTCASE( "Catalog: Open in Photobooth goes to the Photobooth mode, Rigging to the Rigging mode (which starts the joint edit of the rest pose), Animator to the Animator mode; a handoff that does not apply says why" )
+    SkipWithoutCapability( ASSETWORKBENCH::CStageCapabilities::CAPABILITY_DIRECTSOURCEIMPORT );
     try
     {
         if ( GetMainTestWindow().IsNULL() )
@@ -778,6 +801,7 @@ TestPhotoboothMode( void )
 {GUCEF_TRACE;
 
     GUCEF_TESTFW_TESTCASE( "Photobooth: the mode holds the photobooth: Ctrl+P from the Catalog, F12 and Ctrl+F12 enter it, Ctrl+F12 goes back to the mode before; the view and the panel are borrowed and given back; Take picture stays in view; the framing is kept per asset and in the settings" )
+    SkipWithoutCapability( ASSETWORKBENCH::CStageCapabilities::CAPABILITY_DIRECTSOURCEIMPORT );
     try
     {
         if ( GetMainTestWindow().IsNULL() )
@@ -893,6 +917,7 @@ TestPhotoboothQueue( void )
 {GUCEF_TRACE;
 
     GUCEF_TESTFW_TESTCASE( "Photobooth: a multi-selection of the Catalog is the queue: Prev and Next, Page Up and Page Down, Take all writes a picture of every asset with progress, the console works the queue" )
+    SkipWithoutCapability( ASSETWORKBENCH::CStageCapabilities::CAPABILITY_DIRECTSOURCEIMPORT );
     try
     {
         if ( GetMainTestWindow().IsNULL() )
@@ -1095,6 +1120,8 @@ TestRiggingMode( void )
 {GUCEF_TRACE;
 
     GUCEF_TESTFW_TESTCASE( "Rigging: the Rigging mode holds the bone tree, the 3D view with its own tool bar and status line, and the tabs Joint (the inspector), Tool (the chain options docked), Weights (the brush panel and the legend docked) and Mapping (the rig mapping, roles grouped by profile); the document keys are the mode's; the console works it; leaving gives every form back" )
+    SkipWithoutWorkspace( CRiggingWorkspace::WorkspaceId );
+    SkipWithoutCapability( ASSETWORKBENCH::CStageCapabilities::CAPABILITY_DIRECTSOURCEIMPORT );
     try
     {
         if ( GetMainTestWindow().IsNULL() )
@@ -1204,6 +1231,8 @@ TestAnimatorMode( void )
 
     GUCEF_TESTFW_TESTCASE( "Animator: the Animator mode holds the clips of the model and the library, the 3D view with its own tool bar, the time line docked below it (no clip list, the track filter, rows that fill the height) and the tabs Clip, Graph and Rig; "
                            "a click plays a source; authoring keys, undoes and saves with the keys of the mode; letter keys are not taken from a text field; the Rig tab links to Rigging; leaving gives every form and the options of the time line back" )
+    SkipWithoutWorkspace( CAnimatorWorkspace::WorkspaceId );
+    SkipWithoutCapability( ASSETWORKBENCH::CStageCapabilities::CAPABILITY_DIRECTSOURCEIMPORT );
     try
     {
         if ( GetMainTestWindow().IsNULL() )
@@ -1380,6 +1409,8 @@ TestModeNavigation( void )
 
     GUCEF_TESTFW_TESTCASE( "Navigation: the global menus and the task menu of the mode, the action tables and keys per mode, F9 to F11 on the panels of the mode, the mode console family, "
                            "the help topic of each mode, the handoff of a path to a mode and the question for an asset whose original is gone" )
+    SkipWithoutWorkspace( CAnimatorWorkspace::WorkspaceId );
+    SkipWithoutCapability( ASSETWORKBENCH::CStageCapabilities::CAPABILITY_DIRECTSOURCEIMPORT );
     try
     {
         if ( GetMainTestWindow().IsNULL() )
@@ -1521,6 +1552,7 @@ TestEffectsMode( void )
 {GUCEF_TRACE;
 
     GUCEF_TESTFW_TESTCASE( "Effects: the Effects mode is the sixth (Ctrl+6): the mode switches to it and back, the 3D view is borrowed and given back, its tab forms are built and the console and the menu of the modes reach it" )
+    SkipWithoutWorkspace( CEffectsWorkspace::WorkspaceId );
     try
     {
         if ( GetMainTestWindow().IsNULL() )

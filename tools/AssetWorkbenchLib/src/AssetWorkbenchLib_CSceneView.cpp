@@ -91,6 +91,21 @@ BiggestSide( const GEOMETRY::CTAxisAlignedBox3D< Float32 >& box )
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+namespace {
+
+/** The problem list of a scene view whose stage makes no scene */
+const CORE::CString::StringVector&
+NoProblems( void )
+{GUCEF_TRACE;
+
+    static const CORE::CString::StringVector none;
+    return none;
+}
+
+}
+
+/*-------------------------------------------------------------------------*/
+
 CSceneView::CSceneView( CIWorkbenchStage& stage )
     : m_stage( stage )
     , m_scene( stage.CreateScene() )
@@ -148,7 +163,8 @@ void
 CSceneView::Unload( void )
 {GUCEF_TRACE;
 
-    m_scene->Unload();
+    if ( GUCEF_NULL != m_scene )
+        m_scene->Unload();
     m_stageTree.Clear();
     m_selectedPath = "/";
     m_tree->SetTree( CSceneTreeFileSystemAccess::TNodeVector() );
@@ -160,7 +176,7 @@ bool
 CSceneView::IsLoaded( void ) const
 {GUCEF_TRACE;
 
-    return m_scene->IsLoaded();
+    return GUCEF_NULL != m_scene && m_scene->IsLoaded();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -170,7 +186,7 @@ CSceneView::GetSingleSkinnedMesh( CORE::CString& meshName ) const
 {GUCEF_TRACE;
 
     meshName.Clear();
-    return m_scene->GetSingleSkinnedMesh( meshName );
+    return GUCEF_NULL != m_scene && m_scene->GetSingleSkinnedMesh( meshName );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -231,7 +247,7 @@ CSceneView::Load( const CORE::CString& groupName, const CORE::CString& sceneName
 
     Unload();
     CORE::CString problem;
-    if ( !m_scene->Load( groupName, sceneName, problem ) )
+    if ( GUCEF_NULL == m_scene || !m_scene->Load( groupName, sceneName, problem ) )
         return false;
     m_groupName = groupName;
     m_sceneName = sceneName;
@@ -247,7 +263,7 @@ UInt32
 CSceneView::GetTerrainCount( void ) const
 {GUCEF_TRACE;
 
-    return m_scene->GetTerrainCount();
+    return GUCEF_NULL != m_scene ? m_scene->GetTerrainCount() : 0;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -256,7 +272,7 @@ bool
 CSceneView::IsTerrainOnMeshPath( UInt32 index ) const
 {GUCEF_TRACE;
 
-    return m_scene->IsTerrainOnMeshPath( index );
+    return GUCEF_NULL != m_scene && m_scene->IsTerrainOnMeshPath( index );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -265,7 +281,7 @@ const CORE::CString::StringVector&
 CSceneView::GetTerrainProblems( void ) const
 {GUCEF_TRACE;
 
-    return m_scene->GetTerrainProblems();
+    return GUCEF_NULL != m_scene ? m_scene->GetTerrainProblems() : NoProblems();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -274,7 +290,7 @@ UInt32
 CSceneView::GetReferencedSceneCount( void ) const
 {GUCEF_TRACE;
 
-    return m_scene->GetReferencedSceneCount();
+    return GUCEF_NULL != m_scene ? m_scene->GetReferencedSceneCount() : 0;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -283,7 +299,7 @@ const CORE::CString::StringVector&
 CSceneView::GetReferenceProblems( void ) const
 {GUCEF_TRACE;
 
-    return m_scene->GetReferenceProblems();
+    return GUCEF_NULL != m_scene ? m_scene->GetReferenceProblems() : NoProblems();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -292,7 +308,8 @@ void
 CSceneView::Update( Float32 deltaSeconds )
 {GUCEF_TRACE;
 
-    m_scene->Update( deltaSeconds );
+    if ( GUCEF_NULL != m_scene )
+        m_scene->Update( deltaSeconds );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -379,7 +396,7 @@ Float32
 CSceneView::GetReach( void ) const
 {GUCEF_TRACE;
 
-    if ( !m_scene->IsLoaded() )
+    if ( !IsLoaded() )
         return 0.0f;
     COrbitController::SVector3 center;
     Float32 radius = 1.0f;
@@ -406,7 +423,7 @@ CSceneView::GetBoundingBox( COrbitController::SVector3& minimum, COrbitControlle
 {GUCEF_TRACE;
 
     GEOMETRY::CTAxisAlignedBox3D< Float32 > box;
-    if ( !m_scene->GetFramingBounds( box ) || box.IsEmpty() )
+    if ( GUCEF_NULL == m_scene || !m_scene->GetFramingBounds( box ) || box.IsEmpty() )
         return false;
     minimum = COrbitController::SVector3( box.min.x, box.min.y, box.min.z );
     maximum = COrbitController::SVector3( box.max.x, box.max.y, box.max.z );
@@ -503,7 +520,7 @@ bool
 CSceneView::Select( const CORE::CString& path )
 {GUCEF_TRACE;
 
-    if ( !m_scene->IsLoaded() )
+    if ( !IsLoaded() )
         return false;
     UInt32 nodeId = CStageSceneNodeInfo::NoNodeId;
     Int32 objectIndex = -1;
@@ -539,7 +556,7 @@ CSceneView::WriteInspectorData( CORE::CDataNode& root ) const
     scene->SetAttribute( "Nodes", CORE::UInt32ToString( GetNodeCount() ) );
     scene->SetAttribute( "Objects", CORE::UInt32ToString( GetObjectCount() ) );
     scene->SetAttribute( "Selected", m_selectedPath );
-    if ( !m_scene->IsLoaded() )
+    if ( !IsLoaded() )
         return;
 
     UInt32 nodeId = CStageSceneNodeInfo::NoNodeId;

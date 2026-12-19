@@ -325,6 +325,13 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchAutomation
     /** Shows an asset of the VFS */
     TStatus OpenAsset( const CORE::CString& vfsPath, CORE::CString& message );
 
+    /**
+     *  Opens a window on the line of a cook target (ogre, ogrenext) that shows the asset ("show in target"): an asset of the VFS, or
+     *  the asset that is shown when 'vfsPath' is empty. STATUS_INVALID_ARGUMENT for a name that is no cook target, STATUS_FAILED when
+     *  the window cannot be made
+     */
+    TStatus ShowInTarget( const CORE::CString& cookTarget, const CORE::CString& vfsPath, CORE::CString& message );
+
     /** Mounts and shows a folder, archive or file of the disk */
     TStatus OpenLocation( const CORE::CString& diskPath, CORE::CString& message );
 

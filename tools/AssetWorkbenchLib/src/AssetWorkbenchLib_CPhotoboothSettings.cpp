@@ -158,6 +158,7 @@ CPhotoboothSettings::CPhotoboothSettings( void )
     , hasInlineLightRig( false )
     , inlineLightRig()
     , includeOverlays( false )
+    , cookTarget()
     , outputFolder()
     , png( true )
     , separateMask( false )
@@ -312,6 +313,8 @@ CPhotoboothSettings::SaveConfig( CORE::CDataNode& tree ) const
 
     CORE::CDataNode* output = section->AddChild( "output", GUCEF_DATATYPE_OBJECT );
     output->SetAttribute( "folder", outputFolder );
+    if ( !cookTarget.IsNULLOrEmpty() )
+        section->SetAttribute( "cookTarget", cookTarget );
     output->SetAttribute( "png", png );
     output->SetAttribute( "separateMask", separateMask );
     output->SetAttribute( "dilateColour", dilateColour );
@@ -429,6 +432,7 @@ CPhotoboothSettings::Load( const CORE::CDataNode& tree, CORE::CString& reason )
         }
     }
     loaded.includeOverlays = ReadBool( *section, "includeOverlays", includeOverlays );
+    loaded.cookTarget = ReadText( *section, "cookTarget", cookTarget ).Lowercase();
     const CORE::CDataNode* output = section->FindChild( "output" );
     if ( GUCEF_NULL != output )
     {

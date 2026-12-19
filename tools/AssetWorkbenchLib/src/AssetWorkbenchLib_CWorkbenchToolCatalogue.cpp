@@ -492,6 +492,10 @@ CWorkbenchToolCatalogue::BuildInputSchema( const CORE::CString& name )
         S::AddProperty( schema, "stage", S::Enum( stages, "intermediate (default): the converted file when there is one; cooked: the runtime files; source: the original" ) );
         S::AddProperty( schema, "convertIfNeeded", S::Boolean( "Default true" ) );
         S::AddProperty( schema, "mode", S::Enum( modes, "The mode to show it in" ) );
+        CORE::CString::StringVector cookTargets;
+        cookTargets.push_back( "ogre" );
+        cookTargets.push_back( "ogrenext" );
+        S::AddProperty( schema, "showInTarget", S::Enum( cookTargets, "Also opens a window on the stage of this cook target that shows the asset, to compare the targets side by side" ) );
         S::AddProperty( schema, "waitMs", S::Integer( 0, 60000, "Default 20000" ) );
         S::AddProperty( schema, "requestKey", S::String( 1, 128, "A repeat with the same key answers the open of the first call" ) );
     }
@@ -519,6 +523,7 @@ CWorkbenchToolCatalogue::BuildInputSchema( const CORE::CString& name )
         S::AddProperty( pose, "clip", S::String( 1, 512, "A clip id of clip_search: the model posed by it at time" ) );
         S::AddProperty( pose, "time", Seconds( 600.0, "Seconds into the clip, default 0" ) );
         S::AddProperty( schema, "views", Views( 8 ) );
+        S::AddProperty( schema, "cookTarget", S::String( 1, 32, "The cook target to render with, default the one of the main window" ) );
         S::AddProperty( schema, "orbit", orbit );
         S::AddProperty( schema, "size", S::Integer( 128, 768, "Pixels of a picture, default 256" ) );
         S::AddProperty( schema, "overlays", Overlays() );
@@ -644,6 +649,7 @@ CWorkbenchToolCatalogue::BuildInputSchema( const CORE::CString& name )
         S::AddProperty( schema, "view", S::Enum( views, "Default side" ) );
         S::AddProperty( schema, "overlays", Overlays() );
         S::AddProperty( schema, "size", S::Integer( 128, 384, "Pixels of a picture, default 192" ) );
+        S::AddProperty( schema, "cookTarget", S::String( 1, 32, "The cook target to render with, default the one of the main window" ) );
     }
     else
     if ( "clip_retarget" == name )
@@ -771,7 +777,7 @@ CWorkbenchToolCatalogue::BuildDescriptor( const CORE::CString& name, COM::CMcpTo
     descriptor.outputSchema = BuildOutputSchema( name );
     descriptor.hasOutputSchema = true;
     // the compact list of a local profile: what a small model rarely needs is taken but not listed
-    static const char* const rare[] = { "requestKey", "waitMs", "expectedRevision", "farFromBoneRelative", "farFromBoneThickness", "thresholds" };
+    static const char* const rare[] = { "requestKey", "waitMs", "expectedRevision", "farFromBoneRelative", "farFromBoneThickness", "thresholds", "cookTarget" };
     for ( UInt32 i=0; i<(UInt32) ( sizeof( rare ) / sizeof( rare[ 0 ] ) ); ++i )
         descriptor.compactOmitArguments.insert( rare[ i ] );
     return true;

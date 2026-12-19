@@ -396,7 +396,7 @@ class CUiFixture
         capture = GUCEF_NEW CAssetCapture( GetMainTestWindow(), GetTestBackend() );
         if ( !capture->Initialize( 64 ) )
             return;
-        shell = GUCEF_NEW CWorkbenchShell( mounter );
+        shell = GUCEF_NEW CWorkbenchShell( mounter, &GetTestBackend() );
         ready = shell->Initialize( *context, capture, MakeCleanTestDir( name + "_cache" ) );
     }
 
@@ -980,6 +980,7 @@ TestChangesInterface( void )
                            "dialog needs notes, previews, publishes to adjusted r1; the History tab lists the revisions with their author and notes, opens a revision "
                            "and makes revision 0 current again; a conflict is rebased and published; a service too old for revisions, no service and a licence that "
                            "refuses say so; the console and the automation do the same; the layout lint is clean at 1280 x 720 to 3440 x 1440; pictures of each" )
+    SkipWithoutCapability( ASSETWORKBENCH::CStageCapabilities::CAPABILITY_DIRECTSOURCEIMPORT );
     try
     {
         if ( GetMainTestWindow().IsNULL() )
@@ -1331,6 +1332,7 @@ TestIntermediatePlace( void )
 
     GUCEF_TESTFW_TESTCASE( "ChangesUi: a converted file of a store asset shown in the place of its original (asset_open of the intermediate stage) edits the rig of the "
                            "original asset in its working copy, not a quick look; a file of the intermediate area with an original at the same path is found without it" )
+    SkipWithoutCapability( ASSETWORKBENCH::CStageCapabilities::CAPABILITY_DIRECTSOURCEIMPORT );
     try
     {
         if ( GetMainTestWindow().IsNULL() )
@@ -1347,7 +1349,7 @@ TestIntermediatePlace( void )
         CAssetCapture capture( GetMainTestWindow(), GetTestBackend() );
         ASSERT_TRUE( capture.Initialize( 64 ) );
         {
-            CWorkbenchShell shell( mounter );
+            CWorkbenchShell shell( mounter, &GetTestBackend() );
             ASSERT_TRUE( shell.Initialize( *contextPtr->AsGUIContext(), &capture, MakeCleanTestDir( "changesui_intermediate_cache" ) ) );
             const CORE::CString root = CAssetMounter::LocalStoreRoot;
             CRigEditSession::SPlace place;

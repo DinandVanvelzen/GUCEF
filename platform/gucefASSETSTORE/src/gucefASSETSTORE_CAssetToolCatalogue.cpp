@@ -727,6 +727,7 @@ CAssetToolCatalogue::BuildInputSchema( const CORE::CString& name, const CAssetVo
         S::AddProperty( target, "storeAssetId", S::String( 1, 128 ) );
         S::AddProperty( schema, "targets", S::Array( target, 1, 4 ), true );
         S::AddProperty( schema, "tile", S::Integer( 128, 512, "Tile size in pixels" ) );
+        S::AddProperty( schema, "cookTarget", S::String( 1, 32, "The cook target whose engine draws the sheets (ogre, ogrenext); the stage cooked follows it, the other stages default to the previewTarget setting of the renderer" ) );
     }
     else
     if ( "manifest_propose" == name )

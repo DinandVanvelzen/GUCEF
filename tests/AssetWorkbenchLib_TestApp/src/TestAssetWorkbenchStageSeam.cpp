@@ -67,6 +67,7 @@
 #include "AssetWorkbenchLib_CIStageEffectsFeature.h"
 #include "AssetWorkbenchLib_CIStagePreparedModel.h"
 #include "AssetWorkbenchLib_CStageCapabilities.h"
+#include "AssetWorkbenchLib_CWorkbenchCapabilityGate.h"
 #include "AssetWorkbenchLib_CStageCameraState.h"
 #include "AssetWorkbenchLib_CStageContentInfo.h"
 #include "AssetWorkbenchLib_CStageSceneTree.h"
@@ -420,6 +421,122 @@ TestWorkbenchGlobalRegistry( void )
         ASSERT_FALSE( registry.Register( seam ) );
         ASSERT_TRUE( registry.Unregister( seam ) );
         ASSERT_TRUE( GUCEF_NULL == registry.TryGet( "seam-global-test" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestCapabilityGateModes( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Capability gate: a mode and a display mode that need a capability are offered only to a target that has it, the others always, and the answer names the target and the flag" )
+    try
+    {
+        CTestStageBackend none( "ogrenext" );
+        CTestStageBackend all( "ogre" );
+        all.Capabilities().SetAll();
+        CORE::CString message;
+
+        // a window without a line offers everything
+        ASSERT_TRUE( CWorkbenchCapabilityGate::IsWorkspaceAvailable( GUCEF_NULL, "effects", message ) && message.IsNULLOrEmpty() );
+        ASSERT_TRUE( CWorkbenchCapabilityGate::Has( GUCEF_NULL, CStageCapabilities::CAPABILITY_SHADOWS ) );
+
+        // the modes that need none are offered to a target without capabilities
+        const char* const free[] = { "catalog", "import", "photobooth", "unknown" };
+        for ( UInt32 i=0; i<sizeof( free ) / sizeof( free[ 0 ] ); ++i )
+        {
+            ASSERT_TRUE( CWorkbenchCapabilityGate::IsWorkspaceAvailable( &none, free[ i ], message ) && message.IsNULLOrEmpty() );
+            CStageCapabilities::ECapability needed = CStageCapabilities::CAPABILITY_COUNT;
+            ASSERT_FALSE( CWorkbenchCapabilityGate::GetWorkspaceRequirement( free[ i ], needed ) );
+        }
+
+        // the modes that do
+        const char* const gated[] = { "animator", "rigging", "effects" };
+        const CStageCapabilities::ECapability needs[] = { CStageCapabilities::CAPABILITY_POSEEDITING, CStageCapabilities::CAPABILITY_POSEEDITING, CStageCapabilities::CAPABILITY_EFFECTS };
+        for ( UInt32 i=0; i<3; ++i )
+        {
+            CStageCapabilities::ECapability needed = CStageCapabilities::CAPABILITY_COUNT;
+            ASSERT_TRUE( CWorkbenchCapabilityGate::GetWorkspaceRequirement( gated[ i ], needed ) && needs[ i ] == needed );
+            ASSERT_FALSE( CWorkbenchCapabilityGate::IsWorkspaceAvailable( &none, gated[ i ], message ) );
+            ASSERT_TRUE( CORE::CString( "the mode " ) + gated[ i ] + " is not available for target ogrenext: it lacks " + CStageCapabilities::GetName( needs[ i ] ) == message );
+            ASSERT_TRUE( CWorkbenchCapabilityGate::IsWorkspaceAvailable( &all, gated[ i ], message ) && message.IsNULLOrEmpty() );
+            CTestStageBackend one( "ogrenext" );
+            one.Capabilities().Set( needs[ i ], true );
+            ASSERT_TRUE( CWorkbenchCapabilityGate::IsWorkspaceAvailable( &one, gated[ i ], message ) );
+        }
+
+        // the display mode of the weight colours
+        for ( Int32 mode=0; mode<(Int32) STAGEDISPLAYMODE_COUNT; ++mode )
+        {
+            const EStageDisplayMode displayMode = static_cast< EStageDisplayMode >( mode );
+            const bool weights = STAGEDISPLAYMODE_WEIGHT_COLOURS == displayMode;
+            ASSERT_TRUE( weights != CWorkbenchCapabilityGate::IsDisplayModeAvailable( &none, displayMode, "Bone weights", message ) );
+            ASSERT_TRUE( weights == !message.IsNULLOrEmpty() );
+            ASSERT_TRUE( !weights || "the display mode Bone weights is not available for target ogrenext: it lacks skinWeightDisplay" == message );
+            ASSERT_TRUE( CWorkbenchCapabilityGate::IsDisplayModeAvailable( &all, displayMode, "Bone weights", message ) );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestCapabilityGateTools( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Capability gate: a tool call runs for the target of the main window when the target has what the tool needs, a cookTarget of another loaded target says it has no window, one that is not loaded says so" )
+    try
+    {
+        CWorkbenchStageBackendRegistry registry;
+        CTestStageBackend ogre( "ogre" );
+        CTestStageBackend ogreNext( "ogrenext" );
+        ogre.Capabilities().SetAll();
+        ASSERT_TRUE( registry.Register( ogre ) && registry.Register( ogreNext ) );
+        CORE::CDataNode noArguments( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+        CORE::CString message;
+
+        const char* const posing[] = { "rig_edit", "rig_pose_test", "rig_undo", "rig_redo", "rig_save", "clip_preview", "clip_edit" };
+        for ( UInt32 i=0; i<sizeof( posing ) / sizeof( posing[ 0 ] ); ++i )
+        {
+            ASSERT_TRUE( CWorkbenchCapabilityGate::CheckToolCall( &ogre, &registry, posing[ i ], noArguments, message ) && message.IsNULLOrEmpty() );
+            ASSERT_FALSE( CWorkbenchCapabilityGate::CheckToolCall( &ogreNext, &registry, posing[ i ], noArguments, message ) );
+            ASSERT_TRUE( CORE::CString( "the tool " ) + posing[ i ] + " is not available for target ogrenext: it lacks poseEditing" == message );
+        }
+        // the tools that read or that need no stage capability
+        const char* const open[] = { "session_info", "asset_open", "mode_set", "selection_get", "selection_set", "view_capture", "rig_inspect", "rig_check", "rig_mapping_get", "changes_list", "clip_search", "clip_generate", "clip_retarget", "clip_check", "clip_save" };
+        for ( UInt32 i=0; i<sizeof( open ) / sizeof( open[ 0 ] ); ++i )
+        {
+            ASSERT_TRUE( CWorkbenchCapabilityGate::CheckToolCall( &ogreNext, &registry, open[ i ], noArguments, message ) && message.IsNULLOrEmpty() );
+        }
+
+        // the target of the call
+        CORE::CDataNode own( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+        own.SetAttribute( "cookTarget", "OgreNext" );
+        ASSERT_TRUE( CWorkbenchCapabilityGate::CheckToolCall( &ogreNext, &registry, "view_capture", own, message ) );
+        ASSERT_FALSE( CWorkbenchCapabilityGate::CheckToolCall( &ogre, &registry, "view_capture", own, message ) );
+        ASSERT_TRUE( "target ogrenext has no window in this workbench: the main window shows ogre" == message );
+        CORE::CDataNode missing( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+        missing.SetAttribute( "cookTarget", "other" );
+        ASSERT_FALSE( CWorkbenchCapabilityGate::CheckToolCall( &ogre, &registry, "view_capture", missing, message ) );
+        ASSERT_TRUE( CWorkbenchCapabilityGate::MakeTargetNotLoadedMessage( "other" ) == message && "target other is not loaded in this workbench" == message );
+        ASSERT_FALSE( CWorkbenchCapabilityGate::CheckToolCall( &ogre, GUCEF_NULL, "view_capture", missing, message ) );
+        // an empty value is no choice
+        CORE::CDataNode empty( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+        empty.SetAttribute( "cookTarget", "" );
+        ASSERT_TRUE( CWorkbenchCapabilityGate::CheckToolCall( &ogre, &registry, "view_capture", empty, message ) );
+        // a window without a line runs every tool
+        ASSERT_TRUE( CWorkbenchCapabilityGate::CheckToolCall( GUCEF_NULL, &registry, "rig_edit", noArguments, message ) );
     }
     catch ( ... )
     {
@@ -826,6 +943,8 @@ PerformAssetWorkbenchStageSeamTests( void )
     TestRegistryEvents();
     TestWorkbenchGlobalRegistry();
     TestCapabilities();
+    TestCapabilityGateModes();
+    TestCapabilityGateTools();
     TestValueClasses();
     TestMounterResourceLocations();
     TestTextureViewDecoders();

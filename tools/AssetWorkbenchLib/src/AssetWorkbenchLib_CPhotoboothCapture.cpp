@@ -267,6 +267,8 @@ CPhotoboothCapture::Begin( CPhotoboothShot& shot )
 
     if ( !SetUpBackground( settings, shot.background, result.problem ) )
         return false;
+    result.cookTarget = m_backend.GetCookTarget();
+    result.renderer = m_backend.GetActiveRendererName();
     result.matted = settings.NeedsMatte();
     result.picture = IMAGE::TPixelMapPtr( GUCEF_NEW IMAGE::CPixelMap( GUCEF_NULL, settings.width, settings.height, shot.background.HasAlpha() ? IMAGE::PSF_RGBA : IMAGE::PSF_RGB, DATATYPE_UINT8 ) );
     if ( result.matted )

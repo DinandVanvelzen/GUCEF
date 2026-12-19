@@ -43,6 +43,14 @@
  */
 void GetRegisteredTestTargets( GUCEF::CORE::CString::StringVector& targets );
 
+/**
+ *  The renderer that the window of a cook target is made with: GUCEF_TEST_OGRENEXT_RENDERER ("OpenGL", "Vulkan") for the target
+ *  ogrenext, GUCEF_TEST_OGRE_RENDERER for every other target (see GetTestRenderer()). The target ogrenext takes the variable of the
+ *  Ogre line when its own is not set, so one variable still chooses the renderer of both lines. The headless surface of Ogre 1.x is
+ *  an OpenGL one; OgreNext makes headless windows with either renderer
+ */
+GUCEF::CORE::CString GetTestRendererOfTarget( const GUCEF::CORE::CString& cookTarget );
+
 /** Makes the backend of the cook target the one that GetTestBackend() and GetMainTestWindow() answer for; false when it has none */
 bool SetTestTarget( const GUCEF::CORE::CString& cookTarget );
 
@@ -51,6 +59,12 @@ bool SetTestTarget( const GUCEF::CORE::CString& cookTarget );
  *  by the suites that need windows
  */
 bool IsTestTargetUsable( const GUCEF::CORE::CString& cookTarget, GUCEF::CORE::CString& problem );
+
+/**
+ *  Whether the backend of the target can be used for the stage alone: its windows and its Root are there, its GUI driver may be missing.
+ *  The conformance cases of the stage need no more; the suites of the shell need the GUI driver as well
+ */
+bool IsTestTargetUsableForStage( const GUCEF::CORE::CString& cookTarget, GUCEF::CORE::CString& problem );
 
 /*-------------------------------------------------------------------------*/
 

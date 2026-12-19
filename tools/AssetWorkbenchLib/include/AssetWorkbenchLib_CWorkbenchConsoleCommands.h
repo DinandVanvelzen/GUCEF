@@ -61,6 +61,9 @@ namespace ASSETWORKBENCH {
  *
  *      help                                    the commands
  *      open <path>                             a folder, archive or file of the disk, or an asset of the VFS
+ *      show-in-target <ogre | ogrenext> [<vfs path>]
+ *                                              opens a window on the stage of a cook target that shows the asset (the asset that is shown
+ *                                              without a path); several windows of either target can be open
  *      convert [pending | <pack id>]           converts the packs that wait for it (the default), or one pack of the primary store
  *      jobs                                    the jobs of the asset store service
  *      connect [host:port]                     connects to the remote asset store service (this computer has to be paired); the address of the settings by default
@@ -124,6 +127,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchConsoleCommands : public CORE::CObs
 
     bool CommandHelp( const CORE::CString& argument );
     bool CommandOpen( const CORE::CString& argument );
+    bool CommandShowInTarget( const CORE::CString& argument );
     bool CommandConvert( const CORE::CString& argument );
     bool CommandJobs( const CORE::CString& argument );
     bool CommandConnect( const CORE::CString& argument );

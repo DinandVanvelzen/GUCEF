@@ -192,7 +192,7 @@ class CLoadingFixture
         capture = GUCEF_NEW CAssetCapture( GetMainTestWindow(), GetTestBackend() );
         if ( !capture->Initialize( 64 ) )
             return;
-        shell = GUCEF_NEW CWorkbenchShell( mounter );
+        shell = GUCEF_NEW CWorkbenchShell( mounter, &GetTestBackend() );
         ready = shell->Initialize( *context, capture, MakeCleanTestDir( name + "_cache" ) );
     }
 
@@ -511,6 +511,7 @@ PerformAssetWorkbenchLoadingTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Loading: A model and a picture opened in the background give the same views as when they are opened on the calling thread, the pieces are spread over frames, and a picture that cannot be read is reported with the previous asset kept" )
+    SkipWithoutCapability( ASSETWORKBENCH::CStageCapabilities::CAPABILITY_DIRECTSOURCEIMPORT );
     try
     {
         if ( GetMainTestWindow().IsNULL() )
@@ -591,6 +592,7 @@ PerformAssetWorkbenchLoadingTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Loading: a model whose texture is present opens without a warning or an error, on the calling thread and in the background; a model whose texture is missing reports it" )
+    SkipWithoutCapability( ASSETWORKBENCH::CStageCapabilities::CAPABILITY_DIRECTSOURCEIMPORT );
     try
     {
         if ( GetMainTestWindow().IsNULL() )

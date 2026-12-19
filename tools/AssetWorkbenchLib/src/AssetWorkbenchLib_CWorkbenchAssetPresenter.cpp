@@ -345,10 +345,12 @@ CWorkbenchAssetPresenter::UnloadViews( void )
         m_shell.m_photobooth->OnSceneUnloading();
 
     m_shell.ClearViewMessage();
-    m_particles->Clear();
+    if ( GUCEF_NULL != m_particles )
+        m_particles->Clear();
     m_particleClip = false;
     // the time line goes to what is shown next; the Effects mode gives the effect its clip again where nothing else has one
-    m_shell.m_effects->SetOwnClip( false );
+    if ( GUCEF_NULL != m_shell.m_effects )
+        m_shell.m_effects->SetOwnClip( false );
     m_showcase.Unload();
     m_hasPresentation = false;
     m_autoCapturePending = false;
@@ -1164,7 +1166,7 @@ CWorkbenchAssetPresenter::ShowScene( const CORE::CString& path )
     m_shell.ResetViewPreset( ASSETKIND_SCENE );
     m_shell.SetModelToggles( true );
     m_shell.m_timeline->ClearClips();
-    if ( m_particles->CollectFromScene( m_scene.GetScene() ) > 0 )
+    if ( GUCEF_NULL != m_particles && m_particles->CollectFromScene( m_scene.GetScene() ) > 0 )
         StartParticleClip();
     m_shell.m_sceneBrowser->Refresh();
     m_shell.m_sceneBrowser->NavigateTo( "Scene", "/" );
@@ -1255,7 +1257,7 @@ CWorkbenchAssetPresenter::ShowParticles( const CORE::CString& path )
     CORE::CString relative;
     const CORE::CString group = m_shell.m_mounter.GetResourceGroup( path, relative );
     CORE::CString::StringVector templates;
-    if ( group.IsNULLOrEmpty() || !m_particles->ReadParticleScript( group, relative, templates ) )
+    if ( GUCEF_NULL == m_particles || group.IsNULLOrEmpty() || !m_particles->ReadParticleScript( group, relative, templates ) )
     {
         m_shell.ReportProblem( path, "The particle script cannot be loaded (is the Ogre plugin OgrePlugin_ParticleFX loaded?)" );
         return false;
@@ -1573,7 +1575,7 @@ void
 CWorkbenchAssetPresenter::FrameEffectExtent( void )
 {GUCEF_TRACE;
 
-    if ( 0 == m_particles->GetSystemCount() || m_shell.m_model.IsLoaded() )
+    if ( GUCEF_NULL == m_particles || 0 == m_particles->GetSystemCount() || m_shell.m_model.IsLoaded() )
         return;
     COrbitController::SVector3 minimum, maximum;
     // how far the effect reaches is seen by running it for a moment, once: the time goes back to where it was

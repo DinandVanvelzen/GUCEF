@@ -65,6 +65,9 @@ namespace ASSETSTORECONVERTER {
  *    the running captures and the home folder of the capture process. Empty: what the program chooses.
  *  - "bootstrap": the bootstrap file of the workbench (--bootstrap); empty: the one next to the executable.
  *  - "renderer": "OpenGL" or "Vulkan"; empty: the choice of the workbench.
+ *  - "previewTarget" ("ogre"): the cook target whose engine draws the stages "source" and "intermediate" of a capture that names
+ *    no target. The stage "cooked" follows the cook target of the capture ("ogre" without one). One bootstrap file of the
+ *    workbench serves every target.
  *  - "captureTimeoutMs" (120000): how long one capture process may run before it is ended; also how long a call waits
  *    for its turn.
  *  - "maxConcurrentCaptures" (1) and "maxQueuedCaptures" (4): capture processes at once, and calls that wait for one;
@@ -88,6 +91,7 @@ class ASSETSTORECONVERTERHOOK_PUBLIC_CPP CCaptureSettings
     CORE::CString directory;
     CORE::CString bootstrap;
     CORE::CString renderer;
+    CORE::CString previewTarget;
     UInt32 captureTimeoutMs;
     UInt32 maxConcurrentCaptures;
     UInt32 maxQueuedCaptures;
@@ -97,7 +101,13 @@ class ASSETSTORECONVERTERHOOK_PUBLIC_CPP CCaptureSettings
     UInt64 maxStagedBytes;
     CORE::CString::StringVector passEnvironment;
 
+    /** The cook target that is used when none is named */
+    static const CORE::CString DefaultCookTarget;
+
     CCaptureSettings( void );
+
+    /** Whether the text is the id of a cook target: 1 to 32 characters of a to z, 0 to 9, '-' and '_' */
+    static bool IsCookTargetId( const CORE::CString& text );
 
     /** Every member back to its default, then what the object says; false with the reason */
     bool LoadStrict( const CORE::CDataNode& node, CORE::CString& problem );

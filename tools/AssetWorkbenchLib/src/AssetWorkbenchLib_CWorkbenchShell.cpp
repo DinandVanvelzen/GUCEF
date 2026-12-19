@@ -149,6 +149,11 @@
 #define ASSETWORKBENCHLIB_CEFFECTSWORKSPACE_H
 #endif /* ASSETWORKBENCHLIB_CEFFECTSWORKSPACE_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHCAPABILITYGATE_H
+#include "AssetWorkbenchLib_CWorkbenchCapabilityGate.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHCAPABILITYGATE_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHCAPABILITYGATE_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CWORKBENCHHELP_H
 #include "AssetWorkbenchLib_CWorkbenchHelp.h"
 #define ASSETWORKBENCHLIB_CWORKBENCHHELP_H
@@ -263,6 +268,16 @@
 #define ASSETWORKBENCHLIB_CWORKBENCHSTAGEBACKENDREGISTRY_H
 #endif /* ASSETWORKBENCHLIB_CWORKBENCHSTAGEBACKENDREGISTRY_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHSTARTTARGETRESOLVER_H
+#include "AssetWorkbenchLib_CWorkbenchStartTargetResolver.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHSTARTTARGETRESOLVER_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHSTARTTARGETRESOLVER_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHTARGETWINDOWSET_H
+#include "AssetWorkbenchLib_CWorkbenchTargetWindowSet.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHTARGETWINDOWSET_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHTARGETWINDOWSET_H ? */
+
 namespace GUCEF {
 namespace ASSETWORKBENCH {
 
@@ -321,6 +336,9 @@ const char* const ActionRigAutoWeights = "RigAutoWeights";
 const char* const ActionRigPaint = "RigPaint";
 const char* const ActionRigHeatMap = "RigHeatMap";
 const char* const ActionRigExport = "RigExport";
+
+const char* const ActionShowInTargetPrefix = "ShowInTarget:";
+const char* const ActionStartTargetPrefix = "StartTarget:";
 
 const char* const ActionPackPresentation = "PackPresentation";
 const char* const ActionPresentationPrefix = "Presentation:";
@@ -656,6 +674,7 @@ const CORE::CEvent CWorkbenchShell::ActionRequestedEvent = "GUCEF::ASSETWORKBENC
 const CORE::CEvent CWorkbenchShell::PreferencesChangedEvent = "GUCEF::ASSETWORKBENCH::CWorkbenchShell::PreferencesChangedEvent";
 const CORE::CEvent CWorkbenchShell::StorageScanAnsweredEvent = "GUCEF::ASSETWORKBENCH::CWorkbenchShell::StorageScanAnsweredEvent";
 const CORE::CEvent CWorkbenchShell::QuitApprovedEvent = "GUCEF::ASSETWORKBENCH::CWorkbenchShell::QuitApprovedEvent";
+const CORE::CEvent CWorkbenchShell::StartTargetChosenEvent = "GUCEF::ASSETWORKBENCH::CWorkbenchShell::StartTargetChosenEvent";
 const CORE::CString CWorkbenchShell::LocalFilesRootName = "Local files";
 const CORE::CString CWorkbenchShell::VfsRootName = "Local VFS";
 const CORE::CString CWorkbenchShell::RemoteVfsRootName = "Remote VFS";
@@ -775,6 +794,7 @@ CWorkbenchShell::CWorkbenchShell( CAssetMounter& mounter, CIWorkbenchStageBacken
     , m_backend( GUCEF_NULL )
     , m_root( GUCEF_NULL )
     , m_menuBar( GUCEF_NULL )
+    , m_targetWindows( GUCEF_NULL )
     , m_frame( GUCEF_NULL )
     , m_formHome( GUCEF_NULL )
     , m_catalogWorkspace( GUCEF_NULL )
@@ -995,15 +1015,27 @@ CWorkbenchShell::BuildLayout( void )
     // The window starts in the Catalog; the application switches to the mode of the last session (CWorkbenchApp)
     m_catalogWorkspace = GUCEF_NEW CCatalogWorkspace( *this );
     m_importWorkspace = GUCEF_NEW CImportWorkspace( *this );
+    // a mode that needs a capability the backend of the window lacks is not made: it is not in the switcher and its tools say so
+    CORE::CString unavailable;
     m_photoboothWorkspace = GUCEF_NEW CPhotoboothWorkspace( *this );
-    m_animatorWorkspace = GUCEF_NEW CAnimatorWorkspace( *this );
-    m_riggingWorkspace = GUCEF_NEW CRiggingWorkspace( *this );
-    m_effectsWorkspace = GUCEF_NEW CEffectsWorkspace( *this );
+    if ( CWorkbenchCapabilityGate::IsWorkspaceAvailable( m_backend, CAnimatorWorkspace::WorkspaceId, unavailable ) )
+        m_animatorWorkspace = GUCEF_NEW CAnimatorWorkspace( *this );
+    else
+        GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchShell: " << unavailable );
+    if ( CWorkbenchCapabilityGate::IsWorkspaceAvailable( m_backend, CRiggingWorkspace::WorkspaceId, unavailable ) )
+        m_riggingWorkspace = GUCEF_NEW CRiggingWorkspace( *this );
+    else
+        GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchShell: " << unavailable );
+    if ( CWorkbenchCapabilityGate::IsWorkspaceAvailable( m_backend, CEffectsWorkspace::WorkspaceId, unavailable ) )
+        m_effectsWorkspace = GUCEF_NEW CEffectsWorkspace( *this );
+    else
+        GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchShell: " << unavailable );
     GUI::CWorkspaceManager& workspaces = m_frame->GetWorkspaces();
     TEventCallback workspaceChangedCallback( this, &CWorkbenchShell::OnWorkspaceChanged );
     SubscribeTo( &workspaces, GUI::CWorkspaceManager::WorkspaceChangedEvent, workspaceChangedCallback );
-    if ( !workspaces.Add( *m_catalogWorkspace ) || !workspaces.Add( *m_importWorkspace ) || !workspaces.Add( *m_photoboothWorkspace ) || !workspaces.Add( *m_animatorWorkspace ) || !workspaces.Add( *m_riggingWorkspace ) ||
-         !workspaces.Add( *m_effectsWorkspace ) )
+    if ( !workspaces.Add( *m_catalogWorkspace ) || !workspaces.Add( *m_importWorkspace ) || !workspaces.Add( *m_photoboothWorkspace ) ||
+         ( GUCEF_NULL != m_animatorWorkspace && !workspaces.Add( *m_animatorWorkspace ) ) || ( GUCEF_NULL != m_riggingWorkspace && !workspaces.Add( *m_riggingWorkspace ) ) ||
+         ( GUCEF_NULL != m_effectsWorkspace && !workspaces.Add( *m_effectsWorkspace ) ) )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CWorkbenchShell: The workspaces of the workbench cannot be added" );
         return false;
@@ -1255,6 +1287,7 @@ CWorkbenchShell::Initialize( GUI::CGUIContext& context, CAssetCapture* capture, 
 
     // the presentations of packs: their conversions are kept next to the thumbnails, and the particles open in the four views
     m_presenter->m_autoThumbnails.SetFolder( thumbnailCacheFolder );
+    m_presenter->m_autoThumbnails.SetCookTarget( GetCookTarget() );
     m_presenter->m_autoThumbnails.SetEnabled( m_preferences->automaticThumbnails );
     m_packCacheFolder = thumbnailCacheFolder.IsNULLOrEmpty() ? CORE::RelativePath( "$CACHEDIR$/AssetWorkbench/packs" ) : CORE::CString( thumbnailCacheFolder + "_packs" );
     // the changes to store assets that are not published, kept over restarts
@@ -1764,7 +1797,8 @@ CWorkbenchShell::RefreshInspector( void )
         case ASSETKIND_SCENE:
         {
             m_presenter->m_scene.WriteInspectorData( data );
-            m_presenter->m_particles->WriteInspectorData( data );
+            if ( GUCEF_NULL != m_presenter->m_particles )
+                m_presenter->m_particles->WriteInspectorData( data );
             if ( !m_presenter->m_sourceText.IsNULLOrEmpty() )
                 data.SetAttribute( "Source", m_presenter->m_sourceText );
             break;
@@ -1773,7 +1807,8 @@ CWorkbenchShell::RefreshInspector( void )
         {
             data.SetName( "Particles" );
             data.SetAttribute( "Name", m_assetContext.GetShownPath() );
-            m_presenter->m_particles->WriteInspectorData( data );
+            if ( GUCEF_NULL != m_presenter->m_particles )
+                m_presenter->m_particles->WriteInspectorData( data );
             break;
         }
         case ASSETKIND_IMAGE:
@@ -1852,8 +1887,19 @@ CWorkbenchShell::SetModelToggles( bool forMaterial )
     GUI::CViewportForm::TToggleVector toggles;
 
     GUI::CViewportForm::TToggle display( CWorkbenchStageView::ToggleDisplay, "Display", "How the surfaces are drawn" );
+    CORE::CString unavailableModes;
     for ( UInt32 i=0; i<(UInt32) CModelView::DISPLAYMODE_COUNT; ++i )
-        display.choices.push_back( CModelView::GetDisplayModeName( static_cast< CModelView::EDisplayMode >( i ) ) );
+    {
+        const CModelView::EDisplayMode mode = static_cast< CModelView::EDisplayMode >( i );
+        display.choices.push_back( CModelView::GetDisplayModeName( mode ) );
+        CORE::CString unavailable;
+        if ( !CWorkbenchCapabilityGate::IsDisplayModeAvailable( m_backend, CModelView::IsWeightDisplayMode( mode ) ? STAGEDISPLAYMODE_WEIGHT_COLOURS : STAGEDISPLAYMODE_SHADED,
+                                                                CModelView::GetDisplayModeName( mode ), unavailable ) )
+            unavailableModes += ( unavailableModes.IsNULLOrEmpty() ? CORE::CString::Empty : CORE::CString( ". " ) ) + unavailable;
+    }
+    // the modes the target cannot show stay in the list; picking one keeps the mode that is shown and says why
+    if ( !unavailableModes.IsNULLOrEmpty() )
+        display.tooltip += ". Disabled: " + unavailableModes;
     display.choice = forMaterial ? 0 : (Int32) m_model.GetDisplayMode();
     toggles.push_back( display );
 
@@ -2372,7 +2418,17 @@ CWorkbenchShell::OnToggleChanged( CORE::CNotifier* notifier, const CORE::CEvent&
     {
         // the display modes are of a model (a material is drawn on a shape of Ogre, which takes them as well)
         CModelView& view = ASSETKIND_MATERIAL == m_assetContext.GetShownKind() ? m_presenter->m_material.GetPreview() : m_model;
-        view.SetDisplayMode( static_cast< CModelView::EDisplayMode >( toggle.choice ) );
+        const CModelView::EDisplayMode displayMode = static_cast< CModelView::EDisplayMode >( toggle.choice );
+        CORE::CString unavailable;
+        if ( !CWorkbenchCapabilityGate::IsDisplayModeAvailable( m_backend, CModelView::IsWeightDisplayMode( displayMode ) ? STAGEDISPLAYMODE_WEIGHT_COLOURS : STAGEDISPLAYMODE_SHADED,
+                                                                CModelView::GetDisplayModeName( displayMode ), unavailable ) )
+        {
+            // the toggle keeps the mode that is shown
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchShell: " << unavailable );
+            SetModelToggles( m_toggleForMaterial );
+            return;
+        }
+        view.SetDisplayMode( displayMode );
     }
     else
     if ( CWorkbenchStageView::ToggleLighting == toggle.id )
@@ -2499,7 +2555,7 @@ CWorkbenchShell::OnTimeChanged( CORE::CNotifier* notifier, const CORE::CEvent& e
         return;
     const GUI::CTimelineForm::TTimeChangedEventData* change = static_cast< const GUI::CTimelineForm::TTimeChangedEventData* >( eventData );
     // the effect clip of the effect preview: the selected effect on its own time line
-    if ( GUCEF_NULL != change && m_effects->HasOwnClip() )
+    if ( GUCEF_NULL != change && GUCEF_NULL != m_effects && m_effects->HasOwnClip() )
     {
         m_effects->OnTimelineTime( change->GetData().timeInMs, !change->GetData().scrubbed && m_timeline->IsPlaying(), m_timeline->GetClipLength() );
         m_stage.MarkDirty();
@@ -2532,7 +2588,8 @@ CWorkbenchShell::OnTimeChanged( CORE::CNotifier* notifier, const CORE::CEvent& e
         const bool continuous = !change->GetData().scrubbed && m_timeline->IsPlaying();
         m_model.SetClipTime( change->GetData().timeInMs, continuous );
         // the effects follow the clip of the model: those of its clip events and the selected one of the effect preview
-        m_effects->OnTimelineTime( change->GetData().timeInMs, continuous, m_timeline->GetClipLength() );
+        if ( GUCEF_NULL != m_effects )
+            m_effects->OnTimelineTime( change->GetData().timeInMs, continuous, m_timeline->GetClipLength() );
     }
 }
 
@@ -3124,6 +3181,7 @@ CRiggingWorkspace* CWorkbenchShell::GetRiggingWorkspace( void ) const { return m
 CAnimatorWorkspace* CWorkbenchShell::GetAnimatorWorkspace( void ) const { return m_animatorWorkspace; }
 CEffectsWorkspace* CWorkbenchShell::GetEffectsWorkspace( void ) const { return m_effectsWorkspace; }
 CIStageEffectPreview& CWorkbenchShell::GetEffectPreview( void ) { return *m_effects; }
+bool CWorkbenchShell::HasEffectPreview( void ) const { return GUCEF_NULL != m_effects; }
 CAudioPreview& CWorkbenchShell::GetAudioPreview( void ) { return m_audio; }
 
 /*-------------------------------------------------------------------------*/
@@ -3133,12 +3191,13 @@ CWorkbenchShell::StartAudio( const AUDIO::CAudioSettings& settings, bool silent 
 {GUCEF_TRACE;
 
     // the effect preview lets go of the sounds of the device that closes
-    m_effects->SetAudio( GUCEF_NULL );
+    if ( GUCEF_NULL != m_effects )
+        m_effects->SetAudio( GUCEF_NULL );
     m_audio.Shutdown();
     const bool started = m_audio.Initialize( settings, silent );
     m_audio.SetStage( &m_stage );
     m_audioTick = MT::PrecisionTickCount();
-    if ( started )
+    if ( started && GUCEF_NULL != m_effects )
         m_effects->SetAudio( &m_audio );
     return started;
 }
@@ -3180,6 +3239,8 @@ bool
 CWorkbenchShell::StartEffectClip( void )
 {GUCEF_TRACE;
 
+    if ( GUCEF_NULL == m_effects )
+        return false;
     const UInt32 length = m_effects->GetEffectLengthInMs();
     if ( GUCEF_NULL == m_timeline || 0 == length || HasModelClips() )
         return false;
@@ -3201,7 +3262,7 @@ void
 CWorkbenchShell::StopEffectClip( void )
 {GUCEF_TRACE;
 
-    if ( !m_effects->HasOwnClip() )
+    if ( GUCEF_NULL == m_effects || !m_effects->HasOwnClip() )
         return;
     m_effects->SetOwnClip( false );
     if ( GUCEF_NULL != m_timeline )
@@ -3216,6 +3277,11 @@ CWorkbenchShell::OpenEffect( const CORE::CString& vfsPath )
 
     const CORE::CString path = CAssetMounter::NormalizePath( vfsPath );
     CORE::CString id;
+    if ( GUCEF_NULL == m_effects )
+    {
+        ReportProblem( path, "The cook target of this window has no effect preview" );
+        return false;
+    }
     if ( !m_effects->LoadFile( path, id ) )
     {
         ReportProblem( path, "The effect definition cannot be read" );
@@ -4430,6 +4496,7 @@ CWorkbenchShell::RegisterEvents( void )
     PreferencesChangedEvent.Initialize();
     StorageScanAnsweredEvent.Initialize();
     QuitApprovedEvent.Initialize();
+    StartTargetChosenEvent.Initialize();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -4935,6 +5002,18 @@ CWorkbenchShell::ExecuteAction( const CORE::CString& actionId )
         NotifyObservers( ActionRequestedEvent, &data );
     }
     else
+    if ( 0 == actionId.HasSubstr( ActionShowInTargetPrefix ) )
+    {
+        CORE::CString message;
+        return ShowInTarget( actionId.SubstrToIndex( (UInt32) sizeof( "ShowInTarget:" ) - 1, false ), CORE::CString::Empty, message );
+    }
+    else
+    if ( 0 == actionId.HasSubstr( ActionStartTargetPrefix ) )
+    {
+        CORE::CString message;
+        return ChooseStartTarget( actionId.SubstrToIndex( (UInt32) sizeof( "StartTarget:" ) - 1, false ), message );
+    }
+    else
         return false;
     return true;
 }
@@ -4999,6 +5078,135 @@ CWorkbenchShell::AddTaskMenuItems( GUI::CWorkspace& workspace, GUCEF::vector< CO
 /*-------------------------------------------------------------------------*/
 
 void
+CWorkbenchShell::AddTargetMenuItems( GUCEF::vector< CORE::CString >& items )
+{GUCEF_TRACE;
+
+    CWorkbenchGlobal* global = CWorkbenchGlobal::Instance();
+    if ( GUCEF_NULL == m_targetWindows || GUCEF_NULL == global )
+        return;
+    CORE::CString::StringVector targets;
+    global->GetStageBackendRegistry().GetTargets( targets );
+    const CORE::CString current = GetCookTarget();
+    CORE::CString::StringVector usable;
+    for ( size_t i=0; i<targets.size(); ++i )
+    {
+        CIWorkbenchStageBackend* backend = global->GetStageBackendRegistry().TryGet( targets[ i ] );
+        CORE::CString problem;
+        if ( GUCEF_NULL != backend && backend->CheckUsable( STAGEUSE_WINDOWS, problem ) )
+            usable.push_back( targets[ i ] );
+    }
+    if ( usable.empty() )
+        return;
+    for ( int pass=0; pass<2; ++pass )
+    {
+        TMenuEntry separator;
+        separator.path = "View/-";
+        separator.task = false;
+        items.push_back( separator.path );
+        m_menuEntries.push_back( separator );
+        for ( size_t i=0; i<usable.size(); ++i )
+        {
+            CIWorkbenchStageBackend* backend = global->GetStageBackendRegistry().TryGet( usable[ i ] );
+            TMenuEntry entry;
+            entry.task = false;
+            if ( 0 == pass )
+            {
+                entry.path = "View/Show in target: " + backend->GetDisplayName();
+                entry.actionId = CORE::CString( ActionShowInTargetPrefix ) + usable[ i ];
+            }
+            else
+            {
+                // the main window is made once; its target applies at the next start
+                entry.path = "View/Main window opens on: " + backend->GetDisplayName() + ( usable[ i ] == current ? "   (now)" : "   (next start)" );
+                entry.actionId = CORE::CString( ActionStartTargetPrefix ) + usable[ i ];
+            }
+            items.push_back( entry.path );
+            m_menuEntries.push_back( entry );
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::SetTargetWindows( CWorkbenchTargetWindowSet* targetWindows )
+{GUCEF_TRACE;
+
+    m_targetWindows = targetWindows;
+    if ( m_initialized )
+        ShowMenuItems();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CWorkbenchTargetWindowSet*
+CWorkbenchShell::GetTargetWindows( void ) const
+{GUCEF_TRACE;
+
+    return m_targetWindows;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::ShowInTarget( const CORE::CString& cookTarget, const CORE::CString& vfsPath, CORE::CString& message )
+{GUCEF_TRACE;
+
+    message.Clear();
+    const CORE::CString target = cookTarget.Trim( true ).Trim( false ).Lowercase();
+    if ( !CWorkbenchStartTargetResolver::IsKnownTarget( target ) )
+    {
+        message = "The cook target " + cookTarget + " is not one of ogre, ogrenext";
+        return false;
+    }
+    if ( GUCEF_NULL == m_targetWindows )
+    {
+        message = "This workbench has no target windows";
+        return false;
+    }
+    const CORE::CString path = vfsPath.IsNULLOrEmpty() ? m_assetContext.GetShownPath() : vfsPath;
+    CORE::CString problem;
+    CWorkbenchTargetWindow* window = m_targetWindows->Show( target, path, problem );
+    if ( GUCEF_NULL == window )
+    {
+        message = problem;
+        if ( GUCEF_NULL != m_report )
+            m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, path, "Show in target", problem );
+        return false;
+    }
+    window->SetCameraSource( &m_controller );
+    message = path.IsNULLOrEmpty() ? "Opened a window on the cook target " + target : "Opened a window on the cook target " + target + " showing " + path;
+    if ( !problem.IsNULLOrEmpty() )
+        message += ": " + problem;
+    if ( GUCEF_NULL != m_report )
+        m_report->AddEntry( problem.IsNULLOrEmpty() ? GUI::CReportViewForm::SEVERITY_INFO : GUI::CReportViewForm::SEVERITY_WARNING, path, "Show in target", message );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::ChooseStartTarget( const CORE::CString& cookTarget, CORE::CString& message )
+{GUCEF_TRACE;
+
+    message.Clear();
+    const CORE::CString target = cookTarget.Trim( true ).Trim( false ).Lowercase();
+    if ( !CWorkbenchStartTargetResolver::IsKnownTarget( target ) )
+    {
+        message = "The cook target " + cookTarget + " is not one of ogre, ogrenext";
+        return false;
+    }
+    CORE::TCloneableString data( target );
+    NotifyObservers( StartTargetChosenEvent, &data );
+    message = "The main window opens on the cook target " + target + " at the next start; open a target window to see " + target + " now";
+    if ( GUCEF_NULL != m_report )
+        m_report->AddEntry( GUI::CReportViewForm::SEVERITY_INFO, CORE::CString::Empty, "Cook target", "Applies at the next start; open a target window to see " + target + " now" );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CWorkbenchShell::ShowMenuItems( void )
 {GUCEF_TRACE;
 
@@ -5014,6 +5222,9 @@ CWorkbenchShell::ShowMenuItems( void )
         entry.task = false;
         m_menuEntries.push_back( entry );
     }
+
+    // View: the target windows and the target of the main window, for the cook targets that can make windows
+    AddTargetMenuItems( items );
 
     // Mode: the modes with their keys, then back and forward
     GUI::CWorkspace* active = GUCEF_NULL;
@@ -5478,7 +5689,8 @@ CWorkbenchShell::Update( UInt32 thumbnailBudgetInMs )
         m_riggingWorkspace->Update();
     if ( GUCEF_NULL != m_animatorWorkspace )
         m_animatorWorkspace->Update();
-    m_effects->Update();
+    if ( GUCEF_NULL != m_effects )
+        m_effects->Update();
     if ( m_audio.IsInitialized() )
     {
         // the sounds advance in real time; the listener follows the camera of the stage

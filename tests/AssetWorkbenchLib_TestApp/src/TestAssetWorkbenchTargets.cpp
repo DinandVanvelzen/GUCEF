@@ -45,6 +45,12 @@
 #include "AssetWorkbenchLib_CWorkbenchShell.h"
 #include "AssetWorkbenchLib_CAssetCapture.h"
 #include "AssetWorkbenchLib_CAssetMounter.h"
+#include "AssetWorkbenchLib_CWorkbenchTargetWindow.h"
+#include "AssetWorkbenchLib_CWorkbenchTargetWindowSet.h"
+#include "AssetWorkbenchLib_CWorkbenchCapturePass.h"
+#include "AssetWorkbenchLib_CPhotoboothSettings.h"
+#include "AssetWorkbenchLib_CThumbnailProvider.h"
+#include "AssetWorkbenchLib_CAutoThumbnailStore.h"
 
 #include "TestAssetWorkbenchSupport.h"
 #include "TestStageBackend.h"
@@ -482,6 +488,199 @@ TestStartTargetOrder( void )
     GUCEF_TESTFW_TESTCASE_END
 }
 
+static void
+TestTargetWindowsWithoutLine( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Target windows: a window of a target without a backend, one whose backend cannot make windows and one whose window backend does not exist is not opened, says why and leaves nothing open" )
+    try
+    {
+        CTestStageBackend ogre( "ogre", true );
+        CTestStageBackend ogrenext( "ogrenext", false );
+        CWorkbenchStageBackendRegistry registry;
+        CAssetMounter mounter( ogre.GetResourceLocations() );
+        ASSERT_TRUE( registry.Register( ogre ) );
+        CWorkbenchTargetWindowSet windows( registry, mounter );
+        CORE::CString problem;
+
+        ASSERT_TRUE( GUCEF_NULL == windows.Show( "ogrenext", CORE::CString::Empty, problem ) );
+        ASSERT_TRUE( !problem.IsNULLOrEmpty() && problem.HasSubstr( "ogrenext" ) >= 0 );
+
+        ASSERT_TRUE( registry.Register( ogrenext ) );
+        problem.Clear();
+        ASSERT_TRUE( GUCEF_NULL == windows.Show( "ogrenext", CORE::CString::Empty, problem ) );
+        ASSERT_TRUE( !problem.IsNULLOrEmpty() && problem.HasSubstr( "switched off" ) >= 0 );
+
+        // usable on paper, but the test window backend is not one of the window manager
+        ogrenext.SetUsable( true );
+        problem.Clear();
+        ASSERT_TRUE( GUCEF_NULL == windows.Show( "ogrenext", CORE::CString::Empty, problem ) );
+        ASSERT_TRUE( !problem.IsNULLOrEmpty() );
+        ASSERT_TRUE( 0 == windows.GetCount() && 0 == windows.GetCountForTarget( "ogrenext" ) && 0 == windows.Update() );
+        ASSERT_TRUE( 0 == windows.CloseTarget( "ogrenext" ) );
+        ASSERT_TRUE( 0 == ogrenext.GetStagesRequested() );
+
+        // a window that was never opened is closed without harm and has no state to give
+        CWorkbenchTargetWindow closed( registry, mounter, "closed" );
+        ASSERT_FALSE( closed.IsOpen() );
+        ASSERT_TRUE( closed.GetCookTarget().IsNULLOrEmpty() && !closed.IsAssetLoaded() && !closed.IsLinkCamera() );
+        ASSERT_FALSE( closed.SwitchTarget( "nothing", problem ) );
+        ASSERT_TRUE( !problem.IsNULLOrEmpty() );
+        closed.Close();
+        ASSERT_FALSE( closed.IsOpen() );
+
+        ASSERT_TRUE( registry.Unregister( ogre ) && registry.Unregister( ogrenext ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestCapturePassRefusals( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Capture pass: a capture for a target that has no backend, one that cannot capture and one whose window backend does not exist is refused with the reason and leaves no window open; the target of the capture of the application and the empty target give that capture" )
+    try
+    {
+        CTestStageBackend ogre( "ogre", true );
+        CTestStageBackend ogrenext( "ogrenext", true );
+        ogrenext.SetCapturesUsable( false );
+        CWorkbenchStageBackendRegistry registry;
+        ASSERT_TRUE( registry.Register( ogre ) );
+        CAssetCapture own( GUI::TWindowContextPtr(), ogre );
+
+        CWorkbenchCapturePass pass( registry, &own, 256 );
+        CORE::CString problem;
+
+        // the target of the capture of the application, in any letter case, and no target at all: that capture, no hidden window
+        ASSERT_TRUE( pass.Open( CORE::CString::Empty, problem ) && &own == pass.GetCapture() && "ogre" == pass.GetCookTarget() && !pass.IsHiddenWindowOpen() );
+        ASSERT_TRUE( pass.Open( "OGRE", problem ) && &own == pass.GetCapture() && !pass.IsHiddenWindowOpen() );
+        pass.Close();
+        ASSERT_TRUE( GUCEF_NULL == pass.GetCapture() && pass.GetCookTarget().IsNULLOrEmpty() );
+
+        // a target without a backend: never another target's render
+        ASSERT_FALSE( pass.Open( "ogrenext", problem ) );
+        ASSERT_TRUE( CWorkbenchCapturePass::MakeNotLoadedProblem( "ogrenext", CORE::CString::Empty ) == problem && "target ogrenext is not loaded in this workbench" == problem );
+        ASSERT_TRUE( GUCEF_NULL == pass.GetCapture() && !pass.IsHiddenWindowOpen() );
+
+        // a backend that cannot capture says what is missing
+        ASSERT_TRUE( registry.Register( ogrenext ) );
+        ASSERT_FALSE( pass.Open( "ogrenext", problem ) );
+        ASSERT_TRUE( problem.HasSubstr( "target ogrenext is not loaded in this workbench: " ) == 0 && problem.HasSubstr( "makes no captures" ) >= 0 );
+        ASSERT_TRUE( GUCEF_NULL == pass.GetCapture() && !pass.IsHiddenWindowOpen() );
+
+        // usable on paper, but the test window backend is not one of the window manager
+        ogrenext.SetCapturesUsable( true );
+        ASSERT_FALSE( pass.Open( "ogrenext", problem ) );
+        ASSERT_TRUE( problem.HasSubstr( "TestLine-ogrenext" ) >= 0 );
+        ASSERT_TRUE( GUCEF_NULL == pass.GetCapture() && !pass.IsHiddenWindowOpen() && 0 == ogrenext.GetStagesRequested() );
+
+        // without a capture of the application every target needs a window of its own
+        CWorkbenchCapturePass bare( registry, GUCEF_NULL, 256 );
+        ASSERT_FALSE( bare.Open( CORE::CString::Empty, problem ) );
+        ASSERT_FALSE( problem.IsNULLOrEmpty() );
+        ASSERT_FALSE( bare.Open( "ogre", problem ) );
+
+        ASSERT_TRUE( registry.Unregister( ogre ) && registry.Unregister( ogrenext ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestPhotoboothCookTargetSetting( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Photobooth settings: the cook target is empty by default, is written only when it is set, comes back in lower case and is kept when a file does not name it" )
+    try
+    {
+        CPhotoboothSettings settings;
+        ASSERT_TRUE( settings.cookTarget.IsNULLOrEmpty() );
+        CORE::CDataNode tree;
+        ASSERT_TRUE( settings.SaveConfig( tree ) );
+        const CORE::CDataNode* section = tree.FindChild( CPhotoboothSettings::ConfigSectionName );
+        ASSERT_TRUE( GUCEF_NULL != section && "none" == section->GetAttributeValueOrChildValueByName( "cookTarget" ).AsString( "none", true ) );
+
+        settings.cookTarget = "ogrenext";
+        CORE::CDataNode withTarget;
+        ASSERT_TRUE( settings.SaveConfig( withTarget ) );
+        section = withTarget.FindChild( CPhotoboothSettings::ConfigSectionName );
+        ASSERT_TRUE( GUCEF_NULL != section && "ogrenext" == section->GetAttributeValueOrChildValueByName( "cookTarget" ).AsString( "none", true ) );
+
+        CPhotoboothSettings read;
+        CORE::CString reason;
+        ASSERT_TRUE( read.Load( withTarget, reason ) && "ogrenext" == read.cookTarget );
+
+        CORE::CDataNode upper;
+        ASSERT_TRUE( settings.SaveConfig( upper ) );
+        upper.FindChild( CPhotoboothSettings::ConfigSectionName )->SetAttribute( "cookTarget", CORE::CString( "OgreNext" ) );
+        CPhotoboothSettings readUpper;
+        ASSERT_TRUE( readUpper.Load( upper, reason ) && "ogrenext" == readUpper.cookTarget );
+
+        // a file that does not name the target keeps the target the settings had
+        CPhotoboothSettings keep;
+        keep.cookTarget = "ogre";
+        ASSERT_TRUE( keep.Load( tree, reason ) && "ogre" == keep.cookTarget );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestThumbnailNamesPerTarget( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Thumbnails: the cache files of the real and of the automatic thumbnails of the two targets are distinct, those of ogre keep their names, and the store answers for its own target only" )
+    try
+    {
+        const CORE::CString ogre = CThumbnailProvider::MakeCacheFileName( "abc", 64, "ogre" );
+        const CORE::CString next = CThumbnailProvider::MakeCacheFileName( "abc", 64, "ogrenext" );
+        ASSERT_TRUE( ogre == CThumbnailProvider::MakeCacheFileName( "abc", 64 ) && ogre != next );
+        ASSERT_TRUE( next == CThumbnailProvider::MakeCacheFileName( "abc", 64, "OgreNext" ) );
+        ASSERT_TRUE( CAutoThumbnailStore::MakeFileName( "abc", 64 ) == CAutoThumbnailStore::MakeFileName( "abc", 64, "ogre" ) );
+        ASSERT_TRUE( CAutoThumbnailStore::MakeFileName( "abc", 64, "ogre" ) != CAutoThumbnailStore::MakeFileName( "abc", 64, "ogrenext" ) );
+        ASSERT_TRUE( CAutoThumbnailStore::IsAutoFileName( CAutoThumbnailStore::MakeFileName( "abc", 64, "ogrenext" ) ) );
+
+        const CORE::CString folder = MakeCleanTestDir( "thumbnail_targets" );
+        CAutoThumbnailStore store;
+        store.SetFolder( folder );
+        store.SetCookTarget( "OgreNext" );
+        ASSERT_TRUE( "ogrenext" == store.GetCookTarget() );
+        ASSERT_TRUE( WriteTestFile( folder + "/" + CAutoThumbnailStore::MakeFileName( "abc", 64, "ogrenext" ), "x" ) );
+        ASSERT_TRUE( store.Has( "abc", 64 ) );
+        store.SetCookTarget( "ogre" );
+        ASSERT_FALSE( store.Has( "abc", 64 ) );
+        store.SetCookTarget( "ogrenext" );
+        ASSERT_FALSE( store.HasRealThumbnail( "abc", 64 ) );
+        ASSERT_TRUE( WriteTestFile( folder + "/" + next, "x" ) );
+        ASSERT_TRUE( store.HasRealThumbnail( "abc", 64 ) );
+        store.SetCookTarget( "ogre" );
+        ASSERT_FALSE( store.HasRealThumbnail( "abc", 64 ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      IMPLEMENTATION                                                     //
@@ -499,6 +698,10 @@ PerformAssetWorkbenchTargetTests( void )
     TestAppCookTarget();
     TestRecordingBackends();
     TestStartTargetOrder();
+    TestTargetWindowsWithoutLine();
+    TestCapturePassRefusals();
+    TestPhotoboothCookTargetSetting();
+    TestThumbnailNamesPerTarget();
 }
 
 /*-------------------------------------------------------------------------*/

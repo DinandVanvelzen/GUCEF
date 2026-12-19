@@ -175,6 +175,8 @@ RenderOne( CAssetToolContext& context, CRenderCancellation& cancellation, const 
     request.operation = CAssetPipelineOperations::RenderSheet;
     request.arguments.SetNodeType( GUCEF_DATATYPE_OBJECT );
     request.arguments.SetAttribute( "tile", target.tile );
+    if ( !target.cookTarget.IsNULLOrEmpty() )
+        request.arguments.SetAttribute( "cookTarget", target.cookTarget );
     if ( cacheOnly )
         request.arguments.SetAttribute( "cacheOnly", true );
     AddRequestTarget( *request.arguments.AddChild( "targets", GUCEF_DATATYPE_ARRAY ), target.packId, target.assetPath, target.stage, target.profile, target.storeAssetId );
@@ -303,7 +305,8 @@ CAssetRenderSheetTool::RenderTargets( CAssetToolContext& context                
                                       COM::CMcpToolResult& result                 ,
                                       CAssetToolContext::TContentTagVector& tags  ,
                                       CORE::CDataNode& outcomes                   ,
-                                      bool& supported                             )
+                                      bool& supported                             ,
+                                      const CORE::CString& cookTarget             )
 {GUCEF_TRACE;
 
     outcomes.Clear();
@@ -316,6 +319,8 @@ CAssetRenderSheetTool::RenderTargets( CAssetToolContext& context                
     request.operation = CAssetPipelineOperations::RenderSheet;
     request.arguments.SetNodeType( GUCEF_DATATYPE_OBJECT );
     request.arguments.SetAttribute( "tile", tile );
+    if ( !cookTarget.IsNULLOrEmpty() )
+        request.arguments.SetAttribute( "cookTarget", cookTarget );
     CORE::CDataNode* requestTargets = request.arguments.AddChild( "targets", GUCEF_DATATYPE_ARRAY );
     for ( size_t i=0; i<targets.size(); ++i )
     {
@@ -420,6 +425,7 @@ CAssetRenderSheetTool::RenderTargets( CAssetToolContext& context                
         sheet.stage = targets[ index ].stage;
         sheet.profile = targets[ index ].profile;
         sheet.storeAssetId = targets[ index ].storeAssetId;
+        sheet.cookTarget = cookTarget;
         sheet.tile = tile;
 
         SSheetPicture picture;
@@ -712,7 +718,8 @@ CAssetRenderSheetTool::Compute( COM::CMcpRequestContext& context      ,
     const UInt32 tile = GetUInt32Argument( arguments, "tile", 256 );
     CORE::CDataNode outcomes;
     bool supported = true;
-    RenderTargets( m_context, context, targets, tile, result, state.tags, outcomes, supported );
+    const CORE::CString cookTarget = GetStringArgument( arguments, "cookTarget" ).Lowercase();
+    RenderTargets( m_context, context, targets, tile, result, state.tags, outcomes, supported, cookTarget );
     CORE::CDataNode document( GUCEF_DATATYPE_OBJECT );
     document.SetAttribute( "supported", supported );
     document.SetAttribute( "tile", tile );
