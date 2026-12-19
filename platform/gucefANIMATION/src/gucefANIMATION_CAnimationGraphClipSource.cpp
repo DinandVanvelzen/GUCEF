@@ -22,6 +22,11 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef GUCEF_CORE_LOGGING_H
+#include "gucefCORE_Logging.h"
+#define GUCEF_CORE_LOGGING_H
+#endif /* GUCEF_CORE_LOGGING_H ? */
+
 #ifndef GUCEF_ANIMATION_CANIMATIONBINDINGCACHE_H
 #include "gucefANIMATION_CAnimationBindingCache.h"
 #define GUCEF_ANIMATION_CANIMATIONBINDINGCACHE_H
@@ -58,6 +63,8 @@ CAnimationGraphClipSource::CAnimationGraphClipSource( void )
     : m_player()
     , m_reference()
     , m_additive( false )
+    , m_rateScale( 1.0f )
+    , m_footIk()
 {GUCEF_TRACE;
 
 }
@@ -72,7 +79,9 @@ CAnimationGraphClipSource::Bind( const CORE::CString& clipPath                  
 {GUCEF_TRACE;
 
     m_player.Unbind();
+    m_footIk.Unbind();
     m_additive = false;
+    m_rateScale = 1.0f;
     if ( GUCEF_NULL == context.graph || GUCEF_NULL == context.bindings || context.skeleton.IsNULL() )
     {
         context.problem = "no graph, binding cache or skeleton";
@@ -95,7 +104,10 @@ CAnimationGraphClipSource::Bind( const CORE::CString& clipPath                  
     m_player.SetEventTriggerWeight( settings.eventWeight >= 0.0f ? settings.eventWeight : context.eventTriggerWeight );
     m_player.SetSourceId( sourceId );
     m_player.SetRootMotionMode( context.rootMotionMode );
-    m_player.SetSpeed( settings.speed );
+    const CORE::CVariant rateScale = clip->GetExtras().GetAttributeValue( "rateScale" );
+    if ( rateScale.AsFloat32( 1.0f, true ) > 0.0f )
+        m_rateScale = rateScale.AsFloat32( 1.0f, true );
+    m_player.SetSpeed( settings.speed * m_rateScale );
 
     const CAnimationClipInfo& info = clip->GetInfo();
     if ( ANIMATIONADDITIVEKIND_REFERENCE_FRAME == info.additiveKind )
@@ -124,6 +136,12 @@ CAnimationGraphClipSource::Bind( const CORE::CString& clipPath                  
             return false;
         }
         m_additive = true;
+    }
+    if ( settings.footIk && !m_additive )
+    {
+        CORE::CString reason;
+        if ( !m_footIk.Bind( binding, reason ) )
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CAnimationGraphClipSource: no foot IK for the clip \"" << clipPath << "\": " << reason );
     }
     m_player.Restart();
     return true;
@@ -158,7 +176,7 @@ CAnimationGraphClipSource::IsAdditive( void ) const GUCEF_ANIMATION_REALTIME_CON
 void
 CAnimationGraphClipSource::ApplySpeed( const CIAnimationGraphNode::SPlaybackSettings& settings, const CAnimationParameterBlock& parameters ) GUCEF_ANIMATION_REALTIME_CONTEXT
 {
-    Float32 speed = settings.speed;
+    Float32 speed = settings.speed * m_rateScale;
     if ( settings.speedParameter.IsValid() )
         speed *= parameters.GetValue( settings.speedParameter );
     m_player.SetSpeed( speed );
@@ -169,6 +187,14 @@ CAnimationGraphClipSource::ApplySpeed( const CIAnimationGraphNode::SPlaybackSett
 bool
 CAnimationGraphClipSource::Evaluate( CPose& out ) const GUCEF_ANIMATION_REALTIME_CONTEXT
 {
+    if ( m_footIk.IsBound() )
+    {
+        SRootMotionSample applied;
+        if ( !m_player.Evaluate( out, m_footIk.GetScalarValues(), &applied ) )
+            return false;
+        m_footIk.Apply( out, m_player, applied, 1.0f );
+        return true;
+    }
     if ( !m_player.Evaluate( out ) )
         return false;
     if ( m_additive )

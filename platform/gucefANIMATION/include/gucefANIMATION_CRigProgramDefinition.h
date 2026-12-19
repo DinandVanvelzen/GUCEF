@@ -123,13 +123,39 @@ class GUCEF_ANIMATION_PUBLIC_CPP CRigProgramDefinition : public CORE::CIDataNode
         const SInput* FindInput( const CORE::CString& pin ) const;
     };
 
+    /**
+     *  An item of the hierarchy of the program: the bones of the rig (they are the skeleton the program was made for; the
+     *  skeleton the program is bound to provides them at run time) and the items the program adds to the skeleton: nulls,
+     *  controls, curves. Transforms are literals in the units and axes of the program; items come parents first.
+     */
+    class GUCEF_ANIMATION_PUBLIC_CPP SHierarchyItem
+    {
+        public:
+
+        CORE::CString name;                         /**< unique within the items of its type */
+        CORE::CString type;                         /**< "Bone", "Null", "Control", "Curve", "Reference", "RigidBody", "Connector", "Socket" */
+        CORE::CString parentType;                   /**< the type of the parent, empty for none */
+        CORE::CString parent;                       /**< the name of the parent, empty for none */
+        CORE::CString::StringVector otherParents;   /**< "Type:Name:Weight" of further parents that do not drive the item (space switching) */
+        CORE::CString initial;                      /**< the initial transform (local to the parent, of a control local to its offset); empty for identity */
+        bool isInitialGlobal;                       /**< 'initial' is in model space */
+        CORE::CString offset;                       /**< control: the offset transform, local to the parent; empty for identity */
+        CORE::CString controlType;                  /**< control: "Bool", "Float", "Integer", "Vector2D", "Position", "Scale", "Rotator", "Transform", "TransformNoScale", "EulerTransform", "ScaleFloat" */
+        CORE::CString animationType;                /**< control: "AnimationControl", "AnimationChannel", "ProxyControl", "VisualCue" */
+        CORE::CString primaryAxis;                  /**< control: "X", "Y" or "Z", the axis of the translation that holds the value of a scalar control */
+        bool isShapeVisible;                        /**< control: whether its shape is shown */
+
+        SHierarchyItem( void );
+    };
+
     typedef GUCEF::vector< SVariable > TVariableVector;
+    typedef GUCEF::vector< SHierarchyItem > THierarchyItemVector;
     typedef GUCEF::vector< SNode > TNodeVector;
     typedef GUCEF::map< CORE::CString, CORE::CString::StringVector > TEventMap;
 
     /** The value of the format member of the stand-alone DataNode form */
     static const char* const FormatName;            /**< "rigprogram" */
-    static const UInt32 FormatVersion = 1;
+    static const UInt32 FormatVersion = 2;         /**< 2 adds the hierarchy; 1 is read */
 
     static const char* const EventForward;          /**< "forward": every update, after the pose was evaluated */
     static const char* const EventBackward;         /**< "backward" */
@@ -138,6 +164,7 @@ class GUCEF_ANIMATION_PUBLIC_CPP CRigProgramDefinition : public CORE::CIDataNode
     CORE::CString units;
     CORE::CString axes;
     TVariableVector variables;
+    THierarchyItemVector hierarchy;                 /**< empty: the items are the bones of the skeleton the program is bound to */
     TNodeVector nodes;
     TEventMap events;
 
@@ -149,6 +176,9 @@ class GUCEF_ANIMATION_PUBLIC_CPP CRigProgramDefinition : public CORE::CIDataNode
     /** NULL when there is none of that id or name. Linear, not for the hot path */
     const SNode* FindNode( const CORE::CString& id ) const;
     const SVariable* FindVariable( const CORE::CString& name ) const;
+
+    /** The hierarchy item of a type and name, NULL for none. Linear, not for the hot path */
+    const SHierarchyItem* FindHierarchyItem( const CORE::CString& type, const CORE::CString& name ) const;
 
     /** The node ids of an event in running order; NULL when the program has no such event */
     const CORE::CString::StringVector* FindEvent( const CORE::CString& eventName ) const;

@@ -78,16 +78,21 @@ LOCAL_SRC_FILES := \
   src/gucefANIMATION_CBreathingModifier.cpp \
   src/gucefANIMATION_CChainResampler.cpp \
   src/gucefANIMATION_CChainRetargetProcessor.cpp \
+  src/gucefANIMATION_CChunkListIo.cpp \
   src/gucefANIMATION_CClipBaker.cpp \
   src/gucefANIMATION_CClipBinding.cpp \
   src/gucefANIMATION_CClipNode.cpp \
   src/gucefANIMATION_CClipQualityAnalyzer.cpp \
+  src/gucefANIMATION_CClothColliderSet.cpp \
+  src/gucefANIMATION_CClothDefinition.cpp \
+  src/gucefANIMATION_CClothSolver.cpp \
   src/gucefANIMATION_CExternalPoseNode.cpp \
   src/gucefANIMATION_CFullBodyIkModifier.cpp \
   src/gucefANIMATION_CFullBodyIkSolver.cpp \
   src/gucefANIMATION_CGucAnimBinaryCodec.cpp \
   src/gucefANIMATION_CGucAnimJsonCodec.cpp \
   src/gucefANIMATION_CGucSkelJsonCodec.cpp \
+  src/gucefANIMATION_CHumanoidFootIk.cpp \
   src/gucefANIMATION_CHumanoidPlaceholderClips.cpp \
   src/gucefANIMATION_CIAnimationCodec.cpp \
   src/gucefANIMATION_CIAnimationEditCommand.cpp \
@@ -96,6 +101,8 @@ LOCAL_SRC_FILES := \
   src/gucefANIMATION_CIAnimationParallelExecutor.cpp \
   src/gucefANIMATION_CIPoseModifier.cpp \
   src/gucefANIMATION_CIProceduralClipGenerator.cpp \
+  src/gucefANIMATION_CIRigLogicWeightSink.cpp \
+  src/gucefANIMATION_CIRigUnit.cpp \
   src/gucefANIMATION_CIkRigDefinition.cpp \
   src/gucefANIMATION_CJointLimit.cpp \
   src/gucefANIMATION_CLayerNode.cpp \
@@ -125,6 +132,11 @@ LOCAL_SRC_FILES := \
   src/gucefANIMATION_CRigAliasTable.cpp \
   src/gucefANIMATION_CRigAutoMapper.cpp \
   src/gucefANIMATION_CRigBuiltInData.cpp \
+  src/gucefANIMATION_CRigHierarchy.cpp \
+  src/gucefANIMATION_CRigLiteralParser.cpp \
+  src/gucefANIMATION_CRigLogicDefinition.cpp \
+  src/gucefANIMATION_CRigLogicInstance.cpp \
+  src/gucefANIMATION_CRigLogicPoseModifier.cpp \
   src/gucefANIMATION_CRigMapping.cpp \
   src/gucefANIMATION_CRigMappingJsonCodec.cpp \
   src/gucefANIMATION_CRigMappingProposal.cpp \
@@ -133,10 +145,28 @@ LOCAL_SRC_FILES := \
   src/gucefANIMATION_CRigProfileJsonCodec.cpp \
   src/gucefANIMATION_CRigProfileRegistry.cpp \
   src/gucefANIMATION_CRigProgramDefinition.cpp \
+  src/gucefANIMATION_CRigProgramInstance.cpp \
+  src/gucefANIMATION_CRigProgramNode.cpp \
   src/gucefANIMATION_CRigRole.cpp \
+  src/gucefANIMATION_CRigSpline.cpp \
   src/gucefANIMATION_CRigStructureMatcher.cpp \
   src/gucefANIMATION_CRigSynonymTable.cpp \
   src/gucefANIMATION_CRigTemplateCatalogue.cpp \
+  src/gucefANIMATION_CRigUnitPins.cpp \
+  src/gucefANIMATION_CRigUnitRegistry.cpp \
+  src/gucefANIMATION_CRigUnitsArray.cpp \
+  src/gucefANIMATION_CRigUnitsControl.cpp \
+  src/gucefANIMATION_CRigUnitsElement.cpp \
+  src/gucefANIMATION_CRigUnitsHierarchy.cpp \
+  src/gucefANIMATION_CRigUnitsIk.cpp \
+  src/gucefANIMATION_CRigUnitsLoop.cpp \
+  src/gucefANIMATION_CRigUnitsMath.cpp \
+  src/gucefANIMATION_CRigUnitsName.cpp \
+  src/gucefANIMATION_CRigUnitsQuery.cpp \
+  src/gucefANIMATION_CRigUnitsSimulation.cpp \
+  src/gucefANIMATION_CRigUnitsSpline.cpp \
+  src/gucefANIMATION_CRigUnitsTransform.cpp \
+  src/gucefANIMATION_CRigValue.cpp \
   src/gucefANIMATION_CRootMotionAccumulator.cpp \
   src/gucefANIMATION_CRootMotionTrack.cpp \
   src/gucefANIMATION_CRotationTrack.cpp \

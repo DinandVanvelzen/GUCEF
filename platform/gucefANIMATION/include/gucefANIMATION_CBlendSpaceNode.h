@@ -71,7 +71,7 @@ namespace ANIMATION {
  *  Settings: "samples" (an array of { "clip": path, "at": x } or { "clip": path, "at": [ x, y ] }, required),
  *  "parameter" (1D) or "parameterX" and "parameterY" (2D): the numbers that place the blend, "mode" (2D:
  *  "triangulated" by default or "directional"), "syncMarkers" (default true: phases by sync markers where the clips
- *  have them), and the playback settings of a clip node ("loop", "speed", "speedParam", "eventWeight"). With "sync"
+ *  have them), and the playback settings of a clip node ("loop", "speed", "speedParam", "eventWeight", "footIK"). With "sync"
  *  the samples join that group of the instance, shared with other nodes, instead of the node's own group.
  *  Further settings:
  *  - sample "speed" (a number above 0, default 1): multiplies the playback rate of that sample, after the speed

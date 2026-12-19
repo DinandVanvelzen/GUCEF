@@ -92,6 +92,7 @@ CIAnimationGraphNode::SPlaybackSettings::SPlaybackSettings( void )
     , speedParameter()
     , eventWeight( -1.0f )
     , syncGroup()
+    , footIk( false )
 {GUCEF_TRACE;
 
 }
@@ -280,6 +281,7 @@ CIAnimationGraphNode::ReadPlaybackSettings( const CAnimationGraphNodeDefinition&
         return false;
     }
     settings.syncGroup = definition.GetString( "sync" );
+    settings.footIk = definition.GetBool( "footIK", false );
     return true;
 }
 

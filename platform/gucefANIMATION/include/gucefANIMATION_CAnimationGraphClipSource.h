@@ -30,6 +30,11 @@
 #define GUCEF_ANIMATION_CANIMATIONPLAYER_H
 #endif /* GUCEF_ANIMATION_CANIMATIONPLAYER_H ? */
 
+#ifndef GUCEF_ANIMATION_CHUMANOIDFOOTIK_H
+#include "gucefANIMATION_CHumanoidFootIk.h"
+#define GUCEF_ANIMATION_CHUMANOIDFOOTIK_H
+#endif /* GUCEF_ANIMATION_CHUMANOIDFOOTIK_H ? */
+
 #ifndef GUCEF_ANIMATION_CIANIMATIONGRAPHNODE_H
 #include "gucefANIMATION_CIAnimationGraphNode.h"
 #define GUCEF_ANIMATION_CIANIMATIONGRAPHNODE_H
@@ -79,10 +84,10 @@ class GUCEF_ANIMATION_PUBLIC_CPP CAnimationGraphClipSource
     /** Whether the pose is a delta pose */
     bool IsAdditive( void ) const GUCEF_ANIMATION_REALTIME_CONTEXT;
 
-    /** Sets the speed of the player: the constant of the settings times the speed parameter when there is one */
+    /** Sets the speed of the player: the constant of the settings times the rate scale of the clip times the speed parameter when there is one */
     void ApplySpeed( const CIAnimationGraphNode::SPlaybackSettings& settings, const CAnimationParameterBlock& parameters ) GUCEF_ANIMATION_REALTIME_CONTEXT;
 
-    /** The pose at the position of the player, a delta pose for an additive clip */
+    /** The pose at the position of the player, a delta pose for an additive clip; with the feet on the goals of the clip for the setting "footIK" */
     bool Evaluate( CPose& out ) const GUCEF_ANIMATION_REALTIME_CONTEXT;
 
     private:
@@ -95,6 +100,8 @@ class GUCEF_ANIMATION_PUBLIC_CPP CAnimationGraphClipSource
     CAnimationPlayer m_player;
     CPose m_reference;              /**< additive clips: the pose the deltas are taken against */
     bool m_additive;
+    Float32 m_rateScale;            /**< the "rateScale" member of the extras of the clip (the play rate it is authored with), 1 when absent */
+    mutable CHumanoidFootIk m_footIk;   /**< bound when the settings ask for foot IK and the clip has goals */
 };
 
 /*-------------------------------------------------------------------------//

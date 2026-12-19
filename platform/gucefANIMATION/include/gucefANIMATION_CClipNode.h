@@ -50,7 +50,9 @@ namespace ANIMATION {
  *  Settings: "clip" (the path, required), "loop" (once, loop, ping-pong, clamp-forever; the clip's own loop flag when
  *  absent), "speed" (constant, default 1) and "speedParam" (a parameter that multiplies it), "restartOn" (a trigger
  *  that restarts the clip), "eventWeight" (the weight from which its events fire), "sync" (a sync group shared with
- *  other nodes: the clip then follows the leader of that group instead of playing on its own).
+ *  other nodes: the clip then follows the leader of that group instead of playing on its own), "footIK" (true: the
+ *  feet of a humanoid role space clip are put on the foot goals the clip carries, see CHumanoidFootIk; a clip without
+ *  goals plays as it is).
  *  A once clip that reaches its end tells the instance once (ClipEndedEvent); a restart arms that again.
  */
 class GUCEF_ANIMATION_PUBLIC_CPP CClipNode : public CIAnimationGraphNode
