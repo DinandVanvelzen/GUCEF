@@ -67,6 +67,11 @@
 #define GUCEF_PLUGINGLUE_OGRE_CINSTANCECELLPARTITION_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CINSTANCECELLPARTITION_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_CGUCEFSKINNINGSUBRENDERSTATE_H
+#include "pluginglueOGRE_CGucefSkinningSubRenderState.h"
+#define GUCEF_PLUGINGLUE_OGRE_CGUCEFSKINNINGSUBRENDERSTATE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CGUCEFSKINNINGSUBRENDERSTATE_H ? */
+
 #ifndef GUCEF_PLUGINGLUE_OGRE_CINSTANCEDCELLRENDERABLE_H
 #include "pluginglueOGRE_CInstancedCellRenderable.h"
 #define GUCEF_PLUGINGLUE_OGRE_CINSTANCEDCELLRENDERABLE_H
@@ -320,6 +325,52 @@ AddInstancedTransform( Ogre::RTShader::ShaderGenerator& generator, Ogre::Materia
 /*-------------------------------------------------------------------------*/
 
 /**
+ *  A source material with GUCEF_Skinning (CGucefSkinningSubRenderState) is drawn skinned: its instanced shadow caster skins the
+ *  position too, with the settings of the source (the normal and tangent are not needed for a shadow)
+ */
+void
+AddCasterSkinning( Ogre::RTShader::ShaderGenerator& generator, const Ogre::Material& source, Ogre::Material& caster )
+{GUCEF_TRACE;
+
+    const Ogre::String& skinningType = CGucefSkinningSubRenderState::GetTypeName();
+    const Ogre::RTShader::SubRenderState* skinning = GUCEF_NULL;
+    try
+    {
+        const Ogre::RTShader::RenderState* sourceState = generator.getRenderState( Ogre::RTShader::ShaderGenerator::DEFAULT_SCHEME_NAME, source, 0 );
+        if ( GUCEF_NULL != sourceState )
+            skinning = sourceState->getSubRenderState( skinningType );
+    }
+    catch ( const Ogre::Exception& )
+    {
+        // the source has no render state for the scheme
+        return;
+    }
+    if ( GUCEF_NULL == skinning )
+        return;
+    Ogre::RTShader::RenderState* casterState = generator.getRenderState( Ogre::RTShader::ShaderGenerator::DEFAULT_SCHEME_NAME, caster, 0 );
+    if ( GUCEF_NULL == casterState )
+        return;
+    // the states of the source pass may have been copied to the caster already
+    const Ogre::RTShader::SubRenderStateList& states = casterState->getSubRenderStates();
+    for ( size_t i=0; i<states.size(); ++i )
+    {
+        if ( states[ i ]->getType() == skinningType )
+        {
+            states[ i ]->setParameter( "normals", "false" );
+            states[ i ]->setParameter( "tangents", "false" );
+            return;
+        }
+    }
+    Ogre::RTShader::SubRenderState* copy = generator.createSubRenderState( skinningType );
+    (*copy) = (*skinning);
+    copy->setParameter( "normals", "false" );
+    copy->setParameter( "tangents", "false" );
+    casterState->addTemplateSubRenderState( copy );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
  *  The shadow caster material of an instanced material: one pass with the instanced transform, no lighting, and the alpha
  *  rejection, culling and first texture of the first pass of 'source' (so alpha tested leaves cast their shape)
  */
@@ -346,6 +397,7 @@ MakeShadowCaster( Ogre::RTShader::ShaderGenerator& generator, const Ogre::Materi
     }
     caster->load();
     AddInstancedTransform( generator, *caster, &source, texCoord, isDithered );
+    AddCasterSkinning( generator, source, *caster );
     return caster;
 }
 

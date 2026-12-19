@@ -56,6 +56,8 @@
 
 #ifndef GUCEF_PLUGINGLUE_OGRE_CMATERIALGRAPHLIBRARY_H
 #include "pluginglueOGRE_CMaterialGraphLibrary.h"
+#include "pluginglueOGRE_CMaterialGraphCompiler.h"
+#include "pluginglueOGRE_CSceneTextureCompositor.h"
 #define GUCEF_PLUGINGLUE_OGRE_CMATERIALGRAPHLIBRARY_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CMATERIALGRAPHLIBRARY_H ? */
 
@@ -74,6 +76,10 @@ namespace OGRE {
 //      IMPLEMENTATION                                                     //
 //                                                                         //
 //-------------------------------------------------------------------------*/
+
+static void NoteSceneTextures( const MATERIAL::CMaterialGraph& graph );
+
+/*-------------------------------------------------------------------------*/
 
 CMaterialGraphLibrary::CMaterialGraphLibrary( void )
     : m_graphs()
@@ -167,7 +173,22 @@ CMaterialGraphLibrary::Get( const CORE::CString& resourceName, CORE::CString& pr
         return GUCEF_NULL;
     }
     m_graphs[ resourceName ] = graph;
+    NoteSceneTextures( *graph );
     return graph;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** A graph that reads the scene textures: the compositor of the scene textures runs from the next frame on, before a pass of the graph is drawn */
+static void
+NoteSceneTextures( const MATERIAL::CMaterialGraph& graph )
+{GUCEF_TRACE;
+
+    UInt32 needs = 0, sceneTextures = 0;
+    CORE::CString::StringSet textures;
+    CORE::CString problem;
+    if ( CMaterialGraphCompiler::GetPixelStageNeeds( graph, needs, textures, problem, &sceneTextures ) && 0 != sceneTextures )
+        CSceneTextureCompositor::NoteSceneTextureMaterial();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -182,6 +203,7 @@ CMaterialGraphLibrary::Add( const CORE::CString& resourceName, const MATERIAL::C
         problem = "the material graph " + resourceName + " is refused: " + validation;
         return false;
     }
+    NoteSceneTextures( graph );
     MT::CScopeMutex lock( m_lock );
     TGraphMap::iterator found = m_graphs.find( resourceName );
     if ( found != m_graphs.end() )

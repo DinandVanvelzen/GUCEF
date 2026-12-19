@@ -33,6 +33,7 @@
 #include "OgreShaderFunction.h"
 #include "OgreShaderFunctionAtom.h"
 #include "OgreShaderFFPRenderState.h"
+#include "OgreShaderRenderState.h"
 
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
@@ -61,6 +62,8 @@
 
 #ifndef GUCEF_PLUGINGLUE_OGRE_CMATERIALGRAPHSUBRENDERSTATE_H
 #include "pluginglueOGRE_CMaterialGraphSubRenderState.h"
+#include "pluginglueOGRE_CSceneTextureCompositor.h"
+#include "pluginglueOGRE_CExposureSubRenderState.h"
 #define GUCEF_PLUGINGLUE_OGRE_CMATERIALGRAPHSUBRENDERSTATE_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CMATERIALGRAPHSUBRENDERSTATE_H ? */
 
@@ -183,6 +186,8 @@ CMaterialGraphSubRenderState::CMaterialGraphSubRenderState( void )
     , m_textureUnits()
     , m_graphUniforms()
     , m_isGraphApplied( false )
+    , m_hasExposure( false )
+    , m_exposureUniform()
 {GUCEF_TRACE;
 
 }
@@ -274,8 +279,17 @@ CMaterialGraphSubRenderState::preAddToRenderState( const Ogre::RTShader::RenderS
 
     m_graphObject = GUCEF_NULL;
     m_isGraphApplied = false;
+    m_hasExposure = false;
+    m_exposureUniform.reset();
     if ( GUCEF_NULL == srcPass || m_graph.empty() )
         return false;
+    if ( GUCEF_NULL != renderState )
+    {
+        const Ogre::RTShader::SubRenderStateList& states = renderState->getSubRenderStates();
+        for ( size_t i=0; i<states.size(); ++i )
+            if ( states[ i ]->getType() == CExposureSubRenderState::GetTypeName() )
+                m_hasExposure = true;
+    }
     CORE::CString problem;
     m_graphObject = COgreGlobal::Instance()->GetMaterialGraphLibrary().Get( m_graph, problem );
     if ( GUCEF_NULL == m_graphObject )
@@ -284,8 +298,9 @@ CMaterialGraphSubRenderState::preAddToRenderState( const Ogre::RTShader::RenderS
         return false;
     }
     UInt32 needs = 0;
+    UInt32 sceneTextures = 0;
     CORE::CString::StringSet textures;
-    if ( !TCompiler::GetPixelStageNeeds( *m_graphObject, needs, textures, problem ) )
+    if ( !TCompiler::GetPixelStageNeeds( *m_graphObject, needs, textures, problem, &sceneTextures ) )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CMaterialGraphSubRenderState: The material graph " << m_graph << " is not applied: " << problem );
         m_graphObject = GUCEF_NULL;
@@ -294,6 +309,25 @@ CMaterialGraphSubRenderState::preAddToRenderState( const Ogre::RTShader::RenderS
     m_textureUnits.clear();
     for ( unsigned short i=0; i<srcPass->getNumTextureUnitStates(); ++i )
         m_textureUnits[ srcPass->getTextureUnitState( i )->getName() ] = (UInt32) i;
+    if ( 0 != sceneTextures )
+    {
+        // the opaque scene and its depth: the textures of the compositor of the viewport (CSceneTextureCompositor), which the pass reads
+        // as texture units of its own; the depth is read texel by texel
+        for ( UInt32 bit = TCompiler::SCENE_TEXTURE_COLOUR; bit <= (UInt32) TCompiler::SCENE_TEXTURE_DEPTH; bit <<= 1 )
+        {
+            if ( 0 == ( sceneTextures & bit ) || GUCEF_NULL == dstPass )
+                continue;
+            const bool isDepth = TCompiler::SCENE_TEXTURE_DEPTH == bit;
+            Ogre::TextureUnitState* unit = dstPass->createTextureUnitState();
+            unit->setName( TCompiler::GetSceneTextureUnitName( (TCompiler::ESceneTexture) bit ) );
+            unit->setContentType( Ogre::TextureUnitState::CONTENT_COMPOSITOR );
+            unit->setCompositorReference( CSceneTextureCompositor::GetCompositorName(), isDepth ? CSceneTextureCompositor::GetDepthTextureName() : CSceneTextureCompositor::GetColourTextureName() );
+            unit->setTextureAddressingMode( Ogre::TAM_CLAMP );
+            unit->setTextureFiltering( isDepth ? Ogre::TFO_NONE : Ogre::TFO_BILINEAR );
+            m_textureUnits[ unit->getName() ] = (UInt32) ( dstPass->getNumTextureUnitStates() - 1 );
+        }
+        CSceneTextureCompositor::NoteSceneTextureMaterial();
+    }
     for ( CORE::CString::StringSet::const_iterator i = textures.begin(); i != textures.end(); ++i )
     {
         if ( m_textureUnits.end() == m_textureUnits.find( *i ) )
@@ -425,6 +459,45 @@ CMaterialGraphSubRenderState::CreateVertexPart( Ogre::RTShader::ProgramSet& prog
 /*-------------------------------------------------------------------------*/
 
 bool
+CMaterialGraphSubRenderState::ComposeRefraction( Ogre::RTShader::Program& psProgram, Ogre::RTShader::Function& psMain, const CMaterialGraphCompiler::TInputMap& inputs,
+                                                 Ogre::RTShader::ParameterPtr refraction, Ogre::RTShader::UniformParameterPtr targetFlipped )
+{GUCEF_TRACE;
+
+    using namespace Ogre::RTShader;
+
+    // after the fog and the exposure of the lit colour: the opaque scene behind is fogged and exposed already
+    FunctionStageRef compose = psMain.getStage( FFP_PS_FOG + 80 );
+    TCompiler::TInputMap::const_iterator worldPosition = inputs.find( TCompiler::PIXEL_INPUT_WORLD_POSITION );
+    ParameterPtr normalV = psMain.getLocalParameter( GetSurfaceNormalName() );
+    if ( worldPosition == inputs.end() || !normalV )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CMaterialGraphSubRenderState: The material graph " << m_graph << " is not applied: the refraction needs the world position and the normal of the surface" );
+        return false;
+    }
+    const UInt32 colourUnit = m_textureUnits[ TCompiler::GetSceneTextureUnitName( TCompiler::SCENE_TEXTURE_COLOUR ) ];
+    const UInt32 depthUnit = m_textureUnits[ TCompiler::GetSceneTextureUnitName( TCompiler::SCENE_TEXTURE_DEPTH ) ];
+    UniformParameterPtr colourSampler = psProgram.resolveParameter( Ogre::GCT_SAMPLER2D, (int) colourUnit, (Ogre::uint16) Ogre::GPV_GLOBAL, "gucefMgTexture" + Ogre::StringConverter::toString( colourUnit ) );
+    UniformParameterPtr depthSampler = psProgram.resolveParameter( Ogre::GCT_SAMPLER2D, (int) depthUnit, (Ogre::uint16) Ogre::GPV_GLOBAL, "gucefMgTexture" + Ogre::StringConverter::toString( depthUnit ) );
+    UniformParameterPtr view = psProgram.resolveParameter( Ogre::GpuProgramParameters::ACT_VIEW_MATRIX );
+    UniformParameterPtr projection = psProgram.resolveParameter( Ogre::GpuProgramParameters::ACT_PROJECTION_MATRIX );
+    ParameterPtr viewPosition = psMain.resolveLocalParameter( Ogre::GCT_FLOAT3, "gucefMgViewPosition" );
+    ParameterPtr ownUv = psMain.resolveLocalParameter( Ogre::GCT_FLOAT2, "gucefMgOwnUv" );
+    ParameterPtr sceneDepth = psMain.resolveLocalParameter( Ogre::GCT_FLOAT1, "gucefMgBehindDepth" );
+    ParameterPtr behindUv = psMain.resolveLocalParameter( Ogre::GCT_FLOAT2, "gucefMgBehindUv" );
+    ParameterPtr behind = psMain.resolveLocalParameter( Ogre::GCT_FLOAT3, "gucefMgBehindColour" );
+    ParameterPtr colour = psMain.resolveOutputParameter( Parameter::SPC_COLOR_DIFFUSE );
+    compose.callBuiltin( "GUCEF_MG_ViewPosition", In( (*worldPosition).second ).xyz(), In( view ), Out( viewPosition ) );
+    compose.callBuiltin( "GUCEF_MG_ProjectToViewport", { In( viewPosition ), In( projection ), In( targetFlipped ), Out( ownUv ) } );
+    compose.callBuiltin( "GUCEF_MG_SceneDepth", { In( depthSampler ), In( ownUv ), In( projection ), In( 1.0f ), Out( sceneDepth ) } );
+    compose.callBuiltin( "GUCEF_MG_RefractedUv", { In( viewPosition ), In( normalV ), In( refraction ), In( sceneDepth ), In( projection ), In( targetFlipped ), Out( behindUv ) } );
+    compose.callBuiltin( "GUCEF_MG_SceneColour", { In( colourSampler ), In( behindUv ), In( 1.0f ), Out( behind ) } );
+    compose.callBuiltin( "GUCEF_MG_Refraction", In( colour ), In( behind ), Out( colour ) );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CMaterialGraphSubRenderState::createCpuSubPrograms( Ogre::RTShader::ProgramSet* programSet )
 {GUCEF_TRACE;
 
@@ -441,6 +514,7 @@ CMaterialGraphSubRenderState::createCpuSubPrograms( Ogre::RTShader::ProgramSet* 
     CORE::CString problem;
     if ( !TCompiler::GetPixelStageNeeds( *m_graphObject, needs, textures, problem ) )
         return false;
+    const bool hasRefraction = TCompiler::HasSurfaceRefraction( *m_graphObject );
 
     TCompiler::TInputMap inputs;
     if ( !CreateVertexPart( *programSet, needs, inputs ) )
@@ -455,12 +529,22 @@ CMaterialGraphSubRenderState::createCpuSubPrograms( Ogre::RTShader::ProgramSet* 
     pstage.callBuiltin( "GUCEF_MG_FaceSign", In( frontFacing ), In( targetFlipped ), Out( faceSign ) );
     inputs[ TCompiler::PIXEL_INPUT_TWO_SIDED_SIGN ] = faceSign;
 
+    // the position of the fragment in pixels: the clip space position of the vertex program as the input of the pixel program
+    if ( 0 != ( needs & ( 1u << TCompiler::PIXEL_INPUT_FRAG_COORD ) ) )
+    {
+        Function* vsMain = programSet->getCpuProgram( Ogre::GPT_VERTEX_PROGRAM )->getEntryPointFunction();
+        ParameterPtr vsPosition = vsMain->resolveOutputParameter( Parameter::SPC_POSITION_PROJECTIVE_SPACE );
+        inputs[ TCompiler::PIXEL_INPUT_FRAG_COORD ] = psMain->resolveInputParameter( vsPosition );
+    }
+
     TCompiler::TOutputMap outputs;
     for ( Int32 k=0; k<(Int32) TCompiler::PIXEL_OUTPUT_COUNT; ++k )
     {
         const TCompiler::EPixelOutput output = (TCompiler::EPixelOutput) k;
         outputs[ k ] = psMain->resolveLocalParameter( 3 == TCompiler::GetPixelOutputWidth( output ) ? Ogre::GCT_FLOAT3 : Ogre::GCT_FLOAT1, GetSurfaceName( output ) );
     }
+    if ( hasRefraction )
+        outputs[ (Int32) TCompiler::SURFACE_OUTPUT_REFRACTION ] = psMain->resolveLocalParameter( Ogre::GCT_FLOAT1, "gucefMgRefraction" );
     if ( !TCompiler::CompilePixelStage( *m_graphObject, *psProgram, *psMain, FFP_PS_SAMPLING, inputs, m_textureUnits, outputs, problem ) )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CMaterialGraphSubRenderState: The material graph " << m_graph << " is not applied: " << problem );
@@ -506,7 +590,10 @@ CMaterialGraphSubRenderState::createCpuSubPrograms( Ogre::RTShader::ProgramSet* 
         args.push_back( Out( colour ) );
         psMain->getStage( FFP_PS_PBR_LIGHTING_END + 1 ).callBuiltin( "GUCEF_MG_SurfaceView", args );
     }
+    if ( hasRefraction && viewIndex < 0 && !ComposeRefraction( *psProgram, *psMain, inputs, outputs[ (Int32) TCompiler::SURFACE_OUTPUT_REFRACTION ], targetFlipped ) )
+        return false;
     m_graphUniforms.Resolve( *m_graphObject, *psProgram );
+    m_exposureUniform = psProgram->getParameterByName( "gucefMgExposure" );
     m_isGraphApplied = true;
     return true;
 }
@@ -521,6 +608,8 @@ CMaterialGraphSubRenderState::updateGpuProgramsParams( Ogre::Renderable* rend, c
         return;
 
     m_graphUniforms.Update( *m_graphObject, m_graphParameters, rend );
+    if ( m_exposureUniform )
+        m_exposureUniform->setGpuParameter( m_hasExposure ? (Ogre::Real) CExposureSubRenderState::GetSharedExposure() : (Ogre::Real) 1.0 );
 }
 
 /*-------------------------------------------------------------------------*/

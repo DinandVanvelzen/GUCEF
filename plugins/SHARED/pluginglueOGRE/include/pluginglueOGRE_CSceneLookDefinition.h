@@ -45,6 +45,16 @@
 #define GUCEF_PLUGINGLUE_OGRE_CLOOKSETTINGS_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CLOOKSETTINGS_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_CSCREENSPACESETTINGS_H
+#include "pluginglueOGRE_CScreenSpaceSettings.h"
+#define GUCEF_PLUGINGLUE_OGRE_CSCREENSPACESETTINGS_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CSCREENSPACESETTINGS_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CVOLUMETRICFOGSETTINGS_H
+#include "pluginglueOGRE_CVolumetricFogSettings.h"
+#define GUCEF_PLUGINGLUE_OGRE_CVOLUMETRICFOGSETTINGS_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CVOLUMETRICFOGSETTINGS_H ? */
+
 #ifndef GUCEF_PLUGINGLUE_OGRE_MACROS_H
 #include "pluginglueOGRE_macros.h"
 #define GUCEF_PLUGINGLUE_OGRE_MACROS_H
@@ -236,6 +246,8 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSceneLookDefinition : public CORE::CIDat
     SFog fog;
     SSky sky;
     SAmbient ambient;
+    CScreenSpaceSettings screenSpace;           /**< the child "screenSpace": ambient occlusion, reflections, depth of field, motion blur */
+    CVolumetricFogSettings volumetricFog;       /**< the child "volumetricFog": the froxel fog. It replaces the density of 'fog' (the fog sub render state keeps the aerial perspective) while it is on */
     TVolumeVector volumes;
 
     CSceneLookDefinition( void );

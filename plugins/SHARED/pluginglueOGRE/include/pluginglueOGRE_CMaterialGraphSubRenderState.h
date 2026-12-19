@@ -156,6 +156,10 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CMaterialGraphSubRenderState : public Ogr
 
     bool CreateVertexPart( Ogre::RTShader::ProgramSet& programSet, UInt32 needs, CMaterialGraphCompiler::TInputMap& inputs );
 
+    /** The refraction: the colour of the pass is blended by its opacity over the opaque scene behind the surface (see CMaterialGraphCompiler) */
+    bool ComposeRefraction( Ogre::RTShader::Program& psProgram, Ogre::RTShader::Function& psMain, const CMaterialGraphCompiler::TInputMap& inputs,
+                            Ogre::RTShader::ParameterPtr refraction, Ogre::RTShader::UniformParameterPtr targetFlipped );
+
     CMaterialGraphSubRenderState( const CMaterialGraphSubRenderState& src );
     CMaterialGraphSubRenderState& operator=( const CMaterialGraphSubRenderState& src );
 
@@ -166,6 +170,8 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CMaterialGraphSubRenderState : public Ogr
     CMaterialGraphCompiler::TTextureUnitMap m_textureUnits;
     CMaterialGraphUniforms m_graphUniforms;
     bool m_isGraphApplied;
+    bool m_hasExposure;                                 /**< whether the exposure of the scene look is applied to the colour of the pass */
+    Ogre::RTShader::UniformParameterPtr m_exposureUniform;  /**< the exposure that a read of the scene colour takes out */
 };
 
 /*-------------------------------------------------------------------------//

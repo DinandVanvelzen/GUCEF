@@ -106,6 +106,11 @@
 #define GUCEF_PLUGINGLUE_OGRE_CSKYREFLECTIONSUBRENDERSTATE_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CSKYREFLECTIONSUBRENDERSTATE_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_CSUBSURFACESCHEMESUBRENDERSTATE_H
+#include "pluginglueOGRE_CSubsurfaceSchemeSubRenderState.h"
+#define GUCEF_PLUGINGLUE_OGRE_CSUBSURFACESCHEMESUBRENDERSTATE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CSUBSURFACESCHEMESUBRENDERSTATE_H ? */
+
 #ifndef GUCEF_PLUGINGLUE_OGRE_COGRESHADERTECHNIQUERESOLVER_H
 #include "pluginglueOGRE_COgreShaderTechniqueResolver.h"
 #define GUCEF_PLUGINGLUE_OGRE_COGRESHADERTECHNIQUERESOLVER_H
@@ -290,6 +295,10 @@ CSceneLook::CSceneLook( void )
     , m_skyLightSource( GUCEF_NULL )
     , m_compositor( GUCEF_NULL )
     , m_bloomCompositor( GUCEF_NULL )
+    , m_subsurface()
+    , m_screenSpace()
+    , m_volumetricFog()
+    , m_subsurfaceScheme()
     , m_lutTexture()
     , m_sun( GUCEF_NULL )
     , m_volumeNodes()
@@ -531,12 +540,23 @@ CSceneLook::Create( Ogre::SceneManager* sceneManager, Ogre::Viewport* viewport, 
 
         sceneManager->addListener( this );
 
+        // the subsurface scattering pass is the first compositor of the chain: the scene is drawn into its target
+        if ( m_features[ FEATURE_SUBSURFACE ] )
+        {
+            CORE::CString subsurfaceProblem;
+            if ( !CreateSubsurface( subsurfaceProblem ) )
+                GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CSceneLook: The subsurface scattering pass is not in the chain: " << subsurfaceProblem );
+        }
+
         // the bloom of the bloom work goes before the high dynamic range compositor: its output is the scene texture
         if ( compositors.getByName( BloomCompositorName ) )
         {
             m_bloomCompositor = compositors.addCompositor( viewport, BloomCompositorName );
             if ( GUCEF_NULL != m_bloomCompositor )
+            {
                 m_bloomCompositor->setEnabled( m_features[ FEATURE_BLOOM ] && 0.0f < m_currentSettings.bloomIntensity );
+                m_bloom.Attach( m_bloomCompositor, &m_currentSettings );
+            }
         }
         m_compositor = compositors.addCompositor( viewport, CompositorName );
         if ( GUCEF_NULL == m_compositor || GUCEF_NULL == m_compositor->getTechnique() )
@@ -547,6 +567,8 @@ CSceneLook::Create( Ogre::SceneManager* sceneManager, Ogre::Viewport* viewport, 
         }
         m_compositor->addListener( this );
         m_compositor->setEnabled( true );
+        if ( IsScreenSpaceFeatureOn() )
+            CreateScreenSpace();
 
         // the chain draws the scene texture before it takes the scheme of the viewport into its original scene pass:
         // without this the first frame draws the scene in the default scheme of the render system, without the look
@@ -884,6 +906,10 @@ CSceneLook::Update( Float32 deltaSeconds, Ogre::Camera* camera )
     CSkyAmbientSubRenderState::SetSharedIndirectScale( indirect, m_currentSettings.reflectionIntensity );
     if ( GUCEF_NULL != m_bloomCompositor )
         m_bloomCompositor->setEnabled( m_features[ FEATURE_BLOOM ] && 0.0f < m_currentSettings.bloomIntensity );
+    m_subsurface.Update();
+    m_screenSpace.NoteCamera( camera );
+    m_volumetricFog.SetExposureScale( m_exposureScale );
+    UpdateScreenSpace();
 
     // the sun follows its light unless SetSunDirection() turned it
     if ( GUCEF_NULL != m_sun )
@@ -968,7 +994,7 @@ CSceneLook::WriteSharedParameters( void )
 {GUCEF_TRACE;
 
     CSceneLookDefinition::SFog fog = m_definition.fog;
-    if ( !m_features[ FEATURE_FOG ] )
+    if ( !m_features[ FEATURE_FOG ] || IsVolumetricFogActive() )
         fog.mode = CSceneLookDefinition::FOGMODE_NONE;
     CHeightFogSubRenderState::SetSharedFog( fog );
     CHeightFogSubRenderState::SetSharedSun( m_sunDirection, m_sunIlluminance, m_cloudTransmittance );
@@ -1172,6 +1198,25 @@ CSceneLook::Enable( EFeature feature, bool enabled )
         MarkTerrainMaterialsChanged();
     }
 
+    if ( FEATURE_SUBSURFACE == feature && m_created )
+    {
+        CORE::CString problem;
+        if ( enabled && !m_subsurface.IsCreated() && !CreateSubsurface( problem ) )
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CSceneLook: The subsurface scattering pass is not in the chain: " << problem );
+        m_subsurface.SetEnabled( enabled );
+        if ( !m_screenSpace.MoveCaptureToFront( problem ) )
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CSceneLook: The capture of the screen space effects is not first in the chain: " << problem );
+    }
+
+    if ( ( FEATURE_AMBIENT_OCCLUSION == feature || FEATURE_REFLECTIONS == feature || FEATURE_DEPTH_OF_FIELD == feature ||
+           FEATURE_MOTION_BLUR == feature || FEATURE_VOLUMETRIC_FOG == feature ) && m_created )
+    {
+        if ( enabled && IsScreenSpaceFeatureOn() )
+            CreateScreenSpace();
+        UpdateScreenSpace();
+        WriteSharedParameters();
+    }
+
     if ( ( FEATURE_FOG == feature || FEATURE_SKY_LIGHT == feature || FEATURE_CLOUDS == feature ) && m_created )
     {
         // the fog or sky light sub render states go in or out of the materials of the look schemes
@@ -1207,8 +1252,211 @@ CSceneLook::ApplySchemeSubRenderStates( void )
         SetSchemeTextures( m_attachedSchemes[ i ] );
         resolver->SetSchemeSubRenderStates( m_attachedSchemes[ i ], types );
     }
+    if ( m_subsurface.IsCreated() )
+        ApplySubsurfaceScheme();
     // the terrain materials have the techniques of the look schemes in them (CGupTerrainMaterialGenerator)
     MarkTerrainMaterialsChanged();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CSceneLook::CreateSubsurface( CORE::CString& problem )
+{GUCEF_TRACE;
+
+    if ( m_subsurface.IsCreated() )
+        return true;
+    if ( !CSubsurfaceCompositor::IsSupported() )
+    {
+        problem = "the render system has no float textures with two colour outputs, or the data of the subsurface pass is not loaded";
+        return false;
+    }
+    Ogre::RTShader::ShaderGenerator* generator = Ogre::RTShader::ShaderGenerator::getSingletonPtr();
+    COgreShaderTechniqueResolver* resolver = COgreGlobal::Instance()->GetRootSetup().GetShaderTechniqueResolver();
+    if ( GUCEF_NULL == generator || GUCEF_NULL == resolver || GUCEF_NULL == m_viewport )
+    {
+        problem = "the run time shader system is not started";
+        return false;
+    }
+    try
+    {
+        m_subsurfaceScheme = m_schemeName + "/Subsurface";
+        if ( !generator->hasRenderState( m_subsurfaceScheme ) )
+            generator->createScheme( m_subsurfaceScheme );
+        ApplySubsurfaceScheme();
+        if ( m_subsurface.Create( m_viewport, m_resourceGroup, m_subsurfaceScheme, problem ) )
+            return true;
+    }
+    catch ( const Ogre::Exception& e )
+    {
+        problem = CORE::CString( e.getFullDescription() );
+    }
+    resolver->ClearSchemeSubRenderStates( m_subsurfaceScheme );
+    m_subsurfaceScheme.Clear();
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CSceneLook::ApplySubsurfaceScheme( void )
+{GUCEF_TRACE;
+
+    COgreShaderTechniqueResolver* resolver = COgreGlobal::Instance()->GetRootSetup().GetShaderTechniqueResolver();
+    if ( GUCEF_NULL == resolver || m_subsurfaceScheme.IsNULLOrEmpty() )
+        return;
+    GUCEF::vector< Ogre::String > types;
+    GetSchemeSubRenderStates( types );
+    types.push_back( CSubsurfaceSchemeSubRenderState::GetTypeName() );
+    SetSchemeTextures( m_subsurfaceScheme );
+    resolver->SetSchemeSubRenderStates( m_subsurfaceScheme, types );
+    MarkTerrainMaterialsChanged();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CSceneLook::IsScreenSpaceFeatureOn( void ) const
+{GUCEF_TRACE;
+
+    const CScreenSpaceSettings& values = m_definition.screenSpace;
+    return ( m_features[ FEATURE_AMBIENT_OCCLUSION ] && values.IsAmbientOcclusionOn() ) || ( m_features[ FEATURE_REFLECTIONS ] && values.IsReflectionOn() ) ||
+           ( m_features[ FEATURE_DEPTH_OF_FIELD ] && values.IsDepthOfFieldOn() ) || ( m_features[ FEATURE_MOTION_BLUR ] && values.IsMotionBlurOn() ) ||
+           ( m_features[ FEATURE_VOLUMETRIC_FOG ] && m_definition.volumetricFog.IsOn() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CSceneLook::CreateScreenSpace( void )
+{GUCEF_TRACE;
+
+    if ( m_screenSpace.IsCreated() )
+        return;
+    CORE::CString problem;
+    // the effects go in front of the bloom compositor, else in front of the high dynamic range compositor
+    const CORE::CString before = GUCEF_NULL != m_bloomCompositor ? CORE::CString( BloomCompositorName ) : CORE::CString( CompositorName );
+    if ( !CScreenSpaceCompositor::IsSupported() )
+    {
+        if ( m_definition.screenSpace.IsAmbientOcclusionOn() || m_definition.screenSpace.IsReflectionOn() || m_definition.screenSpace.IsDepthOfFieldOn() ||
+             m_definition.screenSpace.IsMotionBlurOn() || m_definition.volumetricFog.IsOn() )
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CSceneLook: The screen space effects and the volumetric fog are not in the chain: the render system has no depth texture next to a float colour texture, or the data is not loaded" );
+        return;
+    }
+    if ( !m_screenSpace.Create( m_viewport, m_resourceGroup, before, problem ) )
+    {
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CSceneLook: The screen space effects are not in the chain: " << problem );
+        return;
+    }
+    if ( !m_screenSpace.MoveCaptureToFront( problem ) )
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CSceneLook: The capture of the screen space effects is not first in the chain: " << problem );
+    if ( !m_volumetricFog.Create( m_viewport, m_definition.volumetricFog, &m_screenSpace, CScreenSpaceCompositor::GetEffectCompositorName( CScreenSpaceCompositor::EFFECT_DEPTH_OF_FIELD ), problem ) )
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CSceneLook: The volumetric fog is not in the chain: " << problem );
+    m_screenSpace.SetSettings( m_definition.screenSpace );
+    UpdateScreenSpace();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CSceneLook::UpdateScreenSpace( void )
+{GUCEF_TRACE;
+
+    m_screenSpace.SetEnabled( CScreenSpaceCompositor::EFFECT_AMBIENT_OCCLUSION, m_features[ FEATURE_AMBIENT_OCCLUSION ] );
+    m_screenSpace.SetEnabled( CScreenSpaceCompositor::EFFECT_REFLECTIONS, m_features[ FEATURE_REFLECTIONS ] );
+    m_screenSpace.SetEnabled( CScreenSpaceCompositor::EFFECT_DEPTH_OF_FIELD, m_features[ FEATURE_DEPTH_OF_FIELD ] );
+    m_screenSpace.SetEnabled( CScreenSpaceCompositor::EFFECT_MOTION_BLUR, m_features[ FEATURE_MOTION_BLUR ] );
+    m_volumetricFog.SetEnabled( m_features[ FEATURE_VOLUMETRIC_FOG ] );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CSceneLook::SetScreenSpaceSettings( const CScreenSpaceSettings& screenSpace, const CVolumetricFogSettings& volumetricFog, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    if ( !screenSpace.Validate( problem ) || !volumetricFog.Validate( problem ) )
+        return false;
+    m_definition.screenSpace = screenSpace;
+    m_definition.volumetricFog = volumetricFog;
+    if ( m_created && IsScreenSpaceFeatureOn() )
+        CreateScreenSpace();
+    if ( !m_created || !m_screenSpace.IsCreated() )
+        return true;
+    m_screenSpace.SetSettings( screenSpace );
+    if ( m_volumetricFog.IsCreated() )
+    {
+        if ( !m_volumetricFog.SetSettings( volumetricFog, problem ) )
+            return false;
+    }
+    else if ( volumetricFog.IsOn() && !m_volumetricFog.Create( m_viewport, volumetricFog, &m_screenSpace, CScreenSpaceCompositor::GetEffectCompositorName( CScreenSpaceCompositor::EFFECT_DEPTH_OF_FIELD ), problem ) )
+        return false;
+    UpdateScreenSpace();
+    WriteSharedParameters();
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CSceneLook::IsScreenSpaceEffectActive( CScreenSpaceCompositor::EEffect effect ) const
+{GUCEF_TRACE;
+
+    return m_created && m_screenSpace.IsRunning( effect );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CSceneLook::IsVolumetricFogActive( void ) const
+{GUCEF_TRACE;
+
+    return m_created && m_volumetricFog.IsRunning();
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CScreenSpaceCompositor&
+CSceneLook::GetScreenSpaceCompositor( void ) const
+{GUCEF_TRACE;
+
+    return m_screenSpace;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CVolumetricFogCompositor&
+CSceneLook::GetVolumetricFogCompositor( void ) const
+{GUCEF_TRACE;
+
+    return m_volumetricFog;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CSceneLook::IsSubsurfaceActive( void ) const
+{GUCEF_TRACE;
+
+    return m_created && m_features[ FEATURE_SUBSURFACE ] && m_subsurface.IsCreated() && m_subsurface.IsEnabled();
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CSubsurfaceCompositor&
+CSceneLook::GetSubsurfaceCompositor( void ) const
+{GUCEF_TRACE;
+
+    return m_subsurface;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CSceneLook::GetSubsurfaceRefusals( CSubsurfaceCompositor::TRefusedMaterialVector& refused ) const
+{GUCEF_TRACE;
+
+    CSubsurfaceCompositor::GetRefusedMaterials( refused );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1439,7 +1687,9 @@ CSceneLook::preFindVisibleObjects( Ogre::SceneManager* source                   
     if ( !m_created || GUCEF_NULL == viewport )
         return;
     // the scene of this look: the viewport itself, or the scene target of its compositor
-    if ( viewport != m_viewport && ( GUCEF_NULL == m_sceneTarget || viewport->getTarget() != m_sceneTarget ) )
+    if ( viewport != m_viewport && ( GUCEF_NULL == m_sceneTarget || viewport->getTarget() != m_sceneTarget ) &&
+         ( !m_subsurface.IsCreated() || ( viewport->getTarget() != m_subsurface.GetSceneTarget() && viewport->getTarget() != m_subsurface.GetBufferTarget() ) ) &&
+         ( GUCEF_NULL == m_screenSpace.GetSceneTarget() || viewport->getTarget() != m_screenSpace.GetSceneTarget() ) )
         return;
     CExposureSubRenderState::SetSharedExposure( m_exposureScale );
     WriteSharedParameters();
@@ -1543,6 +1793,11 @@ CSceneLook::Destroy( void )
         CHeightFogSubRenderState::SetSharedFog( CSceneLookDefinition::SFog() );
         CHeightFogSubRenderState::SetSharedAerialPerspective( false, 1.0f, 0.0f, 1.0f );
         CSkyReflectionSubRenderState::SetEnvironmentTexture( m_schemeName, Ogre::TexturePtr() );
+        if ( !m_subsurfaceScheme.IsNULLOrEmpty() )
+        {
+            CHeightFogSubRenderState::SetAerialPerspectiveTexture( m_subsurfaceScheme, Ogre::TexturePtr() );
+            CSkyReflectionSubRenderState::SetEnvironmentTexture( m_subsurfaceScheme, Ogre::TexturePtr() );
+        }
         for ( size_t i=0; i<m_attachedSchemes.size(); ++i )
             CSkyReflectionSubRenderState::SetEnvironmentTexture( m_attachedSchemes[ i ], Ogre::TexturePtr() );
         if ( m_skyLight.IsCreated() )
@@ -1581,6 +1836,9 @@ CSceneLook::Destroy( void )
             compositors->removeCompositor( m_viewport, CompositorName );
         m_compositor = GUCEF_NULL;
     }
+    m_volumetricFog.Destroy();
+    m_screenSpace.Destroy();
+    m_subsurface.Destroy();
     if ( GUCEF_NULL != m_bloomCompositor )
     {
         if ( GUCEF_NULL != compositors && GUCEF_NULL != m_viewport )
@@ -1604,11 +1862,14 @@ CSceneLook::Destroy( void )
             resolver->ClearSchemeSubRenderStates( m_schemeName );
         for ( size_t i=0; i<m_attachedSchemes.size(); ++i )
             resolver->ClearSchemeSubRenderStates( m_attachedSchemes[ i ] );
+        if ( !m_subsurfaceScheme.IsNULLOrEmpty() )
+            resolver->ClearSchemeSubRenderStates( m_subsurfaceScheme );
         MarkTerrainMaterialsChanged();
     }
     if ( GUCEF_NULL != m_viewport && !m_schemeName.IsNULLOrEmpty() && m_viewport->getMaterialScheme() == m_schemeName.STL_String() )
         m_viewport->setMaterialScheme( m_previousScheme );
     m_attachedSchemes.clear();
+    m_subsurfaceScheme.Clear();
     m_schemeName.Clear();
 
     if ( m_lutTexture && GUCEF_NULL != Ogre::TextureManager::getSingletonPtr() )

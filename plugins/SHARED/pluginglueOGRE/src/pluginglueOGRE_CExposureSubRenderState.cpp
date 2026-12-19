@@ -33,6 +33,11 @@
 #define GUCEF_PLUGINGLUE_OGRE_CEXPOSURESUBRENDERSTATE_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CEXPOSURESUBRENDERSTATE_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_CPBRLIGHTINGSUBRENDERSTATE_H
+#include "pluginglueOGRE_CPbrLightingSubRenderState.h"
+#define GUCEF_PLUGINGLUE_OGRE_CPBRLIGHTINGSUBRENDERSTATE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CPBRLIGHTINGSUBRENDERSTATE_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -245,6 +250,16 @@ CExposureSubRenderState::createCpuSubPrograms( Ogre::RTShader::ProgramSet* progr
                                                                    Ogre::RTShader::In( colour ),
                                                                    Ogre::RTShader::In( m_exposure ),
                                                                    Ogre::RTShader::Out( colour ) );
+    // a pass that writes the diffuse and the specular light apart (CPbrLightingSubRenderState, the subsurface pass): the
+    // exposure is a factor of both
+    Ogre::RTShader::ParameterPtr specular = CPbrLightingSubRenderState::GetSplitSpecularOutput( *psMain );
+    if ( specular )
+    {
+        psMain->getStage( Ogre::RTShader::FFP_PS_FOG + 50 ).callFunction( "GUCEF_applyExposure",
+                                                                       Ogre::RTShader::In( specular ),
+                                                                       Ogre::RTShader::In( m_exposure ),
+                                                                       Ogre::RTShader::Out( specular ) );
+    }
     return true;
 }
 

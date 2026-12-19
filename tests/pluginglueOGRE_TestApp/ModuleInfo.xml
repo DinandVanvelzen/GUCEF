@@ -11,6 +11,7 @@
             <Dependency Name="gucefGEOMETRY" />
             <Dependency Name="pluginglueOGRECOMMON" />
             <Dependency Name="pluginglueOGRE" />
+            <Dependency Name="OgrePlugin_GucefParticleFX" />
             <Dependency Name="Ogre.CommonInclude" />
             <Dependency Name="Ogre" />
             <Dependency Name="OgreRTShaderSystem" />
@@ -26,6 +27,7 @@
             <Dependency Name="gucefMATH" />
             <Dependency Name="gucefGEOMETRY" />
             <Dependency Name="pluginglueOGRE" />
+            <Dependency Name="OgrePlugin_GucefParticleFX" />
             <Dependency Name="Ogre" />
             <Dependency Name="OgreRTShaderSystem" />
             <Dependency Name="gucefAUDIO" />

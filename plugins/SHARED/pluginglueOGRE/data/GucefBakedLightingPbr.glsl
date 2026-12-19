@@ -4,9 +4,10 @@
 // RTSLib_IBL.glsl: the programs include those first. The program that the shader generator writes includes
 // OgreUnifiedShader.h before its libraries: this library does not include it again.
 
-void GUCEF_addBakedDiffusePbr(in PixelParams pixel, in vec3 irradiance, inout vec3 colour)
+// 'coat' ( Fresnel of the clear coat layer times its strength, its perceptual roughness ) attenuates the layer under the coat
+void GUCEF_addBakedDiffusePbr(in PixelParams pixel, in vec3 irradiance, in vec2 coat, inout vec3 colour)
 {
-    colour += pixel.diffuseColor * irradiance * pixel.ambientOcclusion;
+    colour += pixel.diffuseColor * irradiance * (pixel.ambientOcclusion * (1.0 - coat.x));
 }
 
 // A mixed light: p0 ( world position or direction to the light, w 1 or 0 ), p1 ( colour, shadow channel or -1 ),
@@ -38,20 +39,11 @@ void GUCEF_bakedReflectionDfg(inout PixelParams pixel, in vec3 viewNormal, in ve
     pixel.dfg = PrefilteredDFG_LUT(dfgTex, pixel.perceptualRoughness, NoV);
 }
 
-// One reflection cube: p0 ( capture position, weight ), p1 ( box minimum or sphere centre, projection: 0 none, 1 box, 2 sphere ),
-// p2 ( box maximum or ( sphere radius, 0, 0 ), intensity ), p3 ( average brightness of the capture, 0, 0, 0 ); 'levels' the
-// number of levels below the first, 'mips' the convention (0 Unreal, 1 Unity, 2 Filament), 'mixing' the factor of Unreal's
-// lightmap mixing (GUCEF_bakedReflectionMixing; 1 without), 'scale' the reflection intensity of the scene look. The cube is in
-// the texel space of Ogre's image based lighting (world ( x, y, z ) at texel ( x, y, -z )).
-void GUCEF_addBakedReflection(in PixelParams pixel, in vec3 viewNormal, in vec3 viewPos, in mat4 invViewMat,
-                              in samplerCube cube, in float levels, in float mips, in vec4 p0, in vec4 p1, in vec4 p2,
-                              in float mixing, in float scale, inout float weightSum, inout vec3 colour)
+// The direction of a reflection towards a probe: the projection of the influence volume of the probe (p0 ( capture position,
+// weight ), p1 ( box minimum or sphere centre, projection: 0 none, 1 box, 2 sphere ), p2 ( box maximum or ( sphere radius, 0, 0 ),
+// intensity )), in the world
+vec3 GUCEF_projectBakedDirection(in vec3 r, in vec3 worldPos, in vec4 p0, in vec4 p1, in vec4 p2)
 {
-    vec3 n = normalize(viewNormal);
-    vec3 v = -normalize(viewPos);
-    vec3 r = getSpecularDominantDirection(n, reflect(-v, n), pixel.roughness);
-    r = normalize(mul(invViewMat, vec4(r, 0.0)).xyz);
-    vec3 worldPos = mul(invViewMat, vec4(viewPos, 1.0)).xyz;
     if (p1.w > 1.5)
     {
         // Unreal's sphere parallax: the far intersection with the influence sphere, seen from the capture position
@@ -70,8 +62,12 @@ void GUCEF_addBakedReflection(in PixelParams pixel, in vec3 viewNormal, in vec3 
         float t = min(min(hit.x, hit.y), hit.z);
         r = worldPos + r * t - p0.xyz;
     }
-    r.z *= -1.0;
-    float pr = pixel.perceptualRoughness;
+    return r;
+}
+
+// The level of a perceptual roughness in the cube of a probe, by the convention of its mip chain
+float GUCEF_bakedReflectionLod(in float pr, in float levels, in float mips)
+{
     float lod;
     if (mips < 0.5)
         lod = levels - 1.0 + 1.2 * log2(max(pr, 0.001));
@@ -79,9 +75,38 @@ void GUCEF_addBakedReflection(in PixelParams pixel, in vec3 viewNormal, in vec3 
         lod = pr * (1.7 - 0.7 * pr) * 6.0;
     else
         lod = perceptualRoughnessToLod(levels, pr);
-    lod = clamp(lod, 0.0, levels);
+    return clamp(lod, 0.0, levels);
+}
+
+// One reflection cube: p0 ( capture position, weight ), p1 ( box minimum or sphere centre, projection: 0 none, 1 box, 2 sphere ),
+// p2 ( box maximum or ( sphere radius, 0, 0 ), intensity ), p3 ( average brightness of the capture, 0, 0, 0 ); 'levels' the
+// number of levels below the first, 'mips' the convention (0 Unreal, 1 Unity, 2 Filament), 'mixing' the factor of Unreal's
+// lightmap mixing (GUCEF_bakedReflectionMixing; 1 without), 'scale' the reflection intensity of the scene look. The cube is in
+// the texel space of Ogre's image based lighting (world ( x, y, z ) at texel ( x, y, -z )). 'reflectNormal' gives the
+// reflection vector of the base layer (the bent normal of Filament for an anisotropic surface, else the normal) and 'coat'
+// ( Fresnel of the clear coat layer times its strength, its perceptual roughness ) the clear coat layer: the base layer is
+// attenuated by 1 - Fcc and the coat reflects the probe at its roughness; Fcc 0 is no coat.
+void GUCEF_addBakedReflection(in PixelParams pixel, in vec3 viewNormal, in vec3 reflectNormal, in vec2 coat, in vec3 viewPos, in mat4 invViewMat,
+                              in samplerCube cube, in float levels, in float mips, in vec4 p0, in vec4 p1, in vec4 p2,
+                              in float mixing, in float scale, inout float weightSum, inout vec3 colour)
+{
+    vec3 n = normalize(viewNormal);
+    vec3 v = -normalize(viewPos);
+    vec3 rn = normalize(reflectNormal);
+    vec3 r = getSpecularDominantDirection(rn, reflect(-v, rn), pixel.roughness);
+    r = normalize(mul(invViewMat, vec4(r, 0.0)).xyz);
+    vec3 coatR = normalize(mul(invViewMat, vec4(reflect(-v, n), 0.0)).xyz);
+    vec3 worldPos = mul(invViewMat, vec4(viewPos, 1.0)).xyz;
+    r = GUCEF_projectBakedDirection(r, worldPos, p0, p1, p2);
+    coatR = GUCEF_projectBakedDirection(coatR, worldPos, p0, p1, p2);
+    r.z *= -1.0;
+    coatR.z *= -1.0;
+    float lod = GUCEF_bakedReflectionLod(pixel.perceptualRoughness, levels, mips);
     vec3 E = specularDFG(pixel);
-    colour += E * decodeDataForIBL(textureCubeLod(cube, r, lod)) * (p0.w * p2.w * mixing * scale) * pixel.ambientOcclusion;
+    vec3 Fr = E * decodeDataForIBL(textureCubeLod(cube, r, lod));
+    if (coat.x > 0.0)
+        Fr = Fr * (1.0 - coat.x) + decodeDataForIBL(textureCubeLod(cube, coatR, GUCEF_bakedReflectionLod(coat.y, levels, mips))) * coat.x;
+    colour += Fr * (p0.w * p2.w * mixing * scale * pixel.ambientOcclusion);
     weightSum += p0.w;
 }
 

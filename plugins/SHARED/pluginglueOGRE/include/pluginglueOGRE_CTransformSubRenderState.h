@@ -108,7 +108,10 @@ namespace OGRE {
  *  (HardwareSkinningFactory::prepareEntityForSkinning or the hardware_skinning script property), and adds its program code
  *  (Ogre's linear or dual quaternion skinning into the position and normal in the space of the mesh) before its own. In a
  *  pass script, hardware_skinning has to come before gucef_transform: of two states of one order the later one stays.
- *  Instanced draws are not skinned.
+ *  Skinning of GUCEF_Skinning (CGucefSkinningSubRenderState) also combines with instancing: the skinning runs in the space of
+ *  the mesh before this state puts the vertex in the world, and reads the palette base of every instance from the first
+ *  instance attribute (texture coordinate 'instanced' + 3, CInstancedCellRenderable::SetPaletteBases()). Ogre's own
+ *  HardwareSkinning is not drawn instanced.
  *
  *  Material script: rtshader_system { gucef_transform [instanced <texcoord>] [instance_data <texcoord>] [graph <resource>]
  *  [graph_param "<name>=<values>"] [wind_disable <metres>] [lod_dither <true|false>] } (CTransformSubRenderStateFactory).

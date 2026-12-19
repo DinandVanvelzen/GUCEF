@@ -65,8 +65,9 @@ namespace OGRE {
  *  write values. The reserved collection "gucef:wind" holds the wind of CWindSettings. A value is four floats; a scalar
  *  is the first of them.
  *
- *  The clock has a real time and a game time in seconds. As a frame listener of the Ogre Root it advances both by the
- *  time of every frame while IsAdvancingWithFrames() (the default); SetTime(), SetGameTime() and Advance() set it
+ *  The clock has a real time and a game time in seconds, and the game seconds of the last frame (the game delta: the 'time' op
+ *  with the kind delta). As a frame listener of the Ogre Root it advances both by the
+ *  time of every frame while IsAdvancingWithFrames() (the default), which is the game delta; SetTime(), SetGameTime(), SetGameDelta() and Advance() set it
  *  directly (tests switch the advance with frames off). Owned by COgreGlobal; thread safe.
  */
 class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CMaterialParameterCollectionRegistry : public Ogre::FrameListener
@@ -102,7 +103,11 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CMaterialParameterCollectionRegistry : pu
     void SetGameTime( Float64 seconds );
     Float64 GetGameTime( void ) const;
 
-    /** Advances the real and the game time */
+    /** The game seconds of the last frame; Advance() sets it */
+    void SetGameDelta( Float64 seconds );
+    Float64 GetGameDelta( void ) const;
+
+    /** Advances the real and the game time; the seconds are the game delta */
     void Advance( Float64 seconds );
 
     void SetIsAdvancingWithFrames( bool isAdvancing );
@@ -123,6 +128,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CMaterialParameterCollectionRegistry : pu
     UInt32 m_revision;
     Float64 m_time;
     Float64 m_gameTime;
+    Float64 m_gameDelta;
     bool m_isAdvancingWithFrames;
     MT::CMutex m_lock;
 };

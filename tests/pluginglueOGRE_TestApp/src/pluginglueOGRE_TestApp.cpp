@@ -66,9 +66,12 @@
 #include "TestRenderContextScope.h"
 #include "TestDebugDrawRenderer.h"
 #include "TestEffects.h"
+#include "TestMeshParticles.h"
 #include "TestEffectLayersArea.h"
 #include "TestEffectLayersBeam.h"
 #include "TestSpecialEffects.h"
+#include "TestGasSolver.h"
+#include "TestGasVolume.h"
 #include "TestTerrainDefinition.h"
 #include "TestTerrainBuilder.h"
 #include "TestFoliageFormats.h"
@@ -87,6 +90,7 @@
 #include "TestLevelSequencePlayer.h"
 #include "TestInstanceExpansionLoader.h"
 #include "TestImpostor.h"
+#include "TestGucefSkinning.h"
 
 using namespace GUCEF;
 using namespace GUCEF_OGRELINE_TEST_NAMESPACE;
@@ -168,10 +172,14 @@ GUCEF_OSMAIN_BEGIN
         PerformEffectTests();
         PerformEffectLayersAreaTests();
         PerformEffectLayersBeamTests();
+        PerformGasSolverTests();
+        PerformGasVolumeTests();
         PerformSpecialEffectTests();
         PerformImpostorTests();
+        PerformGucefSkinningTests();
         PerformGrassFieldRenderTests();
         PerformTerrainMeshBuilderRenderTests();
+        PerformMeshParticleTests();
 
         RemoveTestWorkDir();
 

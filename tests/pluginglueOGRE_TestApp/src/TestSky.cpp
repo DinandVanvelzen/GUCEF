@@ -1129,55 +1129,6 @@ FaceSquare( CLookTestScene& scene, const CORE::CString& material, const Ogre::Ve
 
 /*-------------------------------------------------------------------------*/
 
-/** Ogre's DFG table of the image based lighting, read on the CPU; bilinear like the sampler of the shader */
-class CDfgTable
-{
-    public:
-
-    bool Load( void )
-    {GUCEF_TRACE;
-
-        try
-        {
-            m_image.load( PLUGINGLUE::OGRE::CSkyReflectionSubRenderState::GetDfgTableName(), Ogre::RGN_INTERNAL );
-            return 0 < m_image.getWidth() && 0 < m_image.getHeight();
-        }
-        catch ( const Ogre::Exception& e )
-        {
-            GUCEF_LOG( CORE::LOGLEVEL_CRITICAL, "Sky light tests: " << e.getFullDescription() );
-        }
-        return false;
-    }
-
-    /** dfg at the texture coordinate ( NoV, 1 - perceptual roughness ) of RTSLib_IBL.glsl */
-    void Sample( Float64 noV, Float64 perceptualRoughness, Float64 dfg[ 2 ] ) const
-    {GUCEF_TRACE;
-
-        const Int32 width = (Int32) m_image.getWidth(), height = (Int32) m_image.getHeight();
-        const Float64 u = noV * width - 0.5, v = ( 1.0 - perceptualRoughness ) * height - 0.5;
-        const Int32 x0 = (Int32) ::floor( u ), y0 = (Int32) ::floor( v );
-        const Float64 fx = u - x0, fy = v - y0;
-        dfg[ 0 ] = dfg[ 1 ] = 0.0;
-        for ( Int32 j=0; j<2; ++j )
-        {
-            for ( Int32 i=0; i<2; ++i )
-            {
-                const Int32 x = std::min( std::max( x0 + i, 0 ), width - 1 ), y = std::min( std::max( y0 + j, 0 ), height - 1 );
-                const Ogre::ColourValue texel = m_image.getColourAt( x, y, 0 );
-                const Float64 w = ( i ? fx : 1.0 - fx ) * ( j ? fy : 1.0 - fy );
-                dfg[ 0 ] += w * texel.r;
-                dfg[ 1 ] += w * texel.g;
-            }
-        }
-    }
-
-    private:
-
-    Ogre::Image m_image;
-};
-
-/*-------------------------------------------------------------------------*/
-
 void
 TestSkyLightAmbient( void )
 {GUCEF_TRACE;
@@ -1391,6 +1342,249 @@ TestSkyLightReflection( void )
 /*-------------------------------------------------------------------------*/
 
 void
+TestSkyLightClearCoat( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Sky light: a clear coat surface under a uniform sky of 1 shows diffuse x ( 1 - E ) x ( 1 - Fcc ) + E x ( 1 - Fcc ) + Fcc of the CPU DFG table, E from the coat roughness when it is the rougher layer" )
+        try
+        {
+            CLookTestScene scene( "pluginglueOGRE_TestApp/SkyLight/ClearCoat" );
+            const Float32 base[ 3 ] = { 0.5f, 0.25f, 0.75f };
+            const Float32 tangent[ 3 ] = { 1.0f, 0.0f, 0.0f };
+            const Float32 white[ 3 ] = { 1.0f, 1.0f, 1.0f };
+            // the base layer of perceptual roughness 0.3 under a coat of 0.5, a dielectric: the roughness of the surface is the larger
+            ASSERT_TRUE( MakeGraphPbrMaterial( "pluginglueOGRE_TestApp/SkyLight/CoatMaterial", RenderTestGroup, "clearCoat", base, 0.0f, 0.3f, 1.0f, 0.5f, 0.0f, tangent ) );
+            scene.AddSquare( "pluginglueOGRE_TestApp/SkyLight/CoatMaterial", RenderTestGroup, 2.0f, 0.0f, 0.0f, white );
+            TLook look;
+            CORE::CString problem;
+            ASSERT_TRUE( look.Create( scene.sceneManager, scene.viewport, SkyLook( UniformSky( white, white ) ), RenderTestGroup, problem ) );
+            ASSERT_TRUE( look.IsSkyLightActive() );
+            scene.Draw( &look );
+            scene.Draw( &look );
+            Float64 centre[ 3 ];
+            CentreHdr( scene, centre );
+
+            // the view is along the normal: Fcc = 0.04; the reflectance of the base layer under the coat is 0 for f0 0.04
+            CDfgTable table;
+            ASSERT_TRUE( table.Load() );
+            Float64 dfg[ 2 ];
+            table.Sample( 1.0, 0.5, dfg );
+            const Float64 e = dfg[ 0 ];
+            const Float64 fcc = 0.04;
+            Float64 expected[ 3 ];
+            for ( UInt32 c=0; c<3; ++c )
+                expected[ c ] = base[ c ] * ( 1.0 - e ) * ( 1.0 - fcc ) + e * ( 1.0 - fcc ) + fcc;
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Sky light tests: clear coat: GPU " << centre[ 0 ] << " " << centre[ 1 ] << " " << centre[ 2 ] << ", CPU " << expected[ 0 ] << " " << expected[ 1 ] << " " << expected[ 2 ] );
+            ASSERT_TRUE( Near( centre, expected[ 0 ], expected[ 1 ], expected[ 2 ], 2.0 / 255.0 ) );
+            look.Destroy();
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_CRITICAL, "Sky light tests: " << e.getFullDescription() );
+            ERRORHERE;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  A white metal square of 2 m in the plane z = 0 (normal +Z, tangent +X) seen from 'eye' under the coordinate panorama as the sky light,
+ *  roughness 0 (the shader clamps it to its minimum): the model clearCoat with a coat of strength 'coat' of roughness 0, or the model
+ *  defaultLit with 'anisotropy' (tangent +X). The mean of the four centre pixels is returned in 'centre'.
+ */
+bool
+DrawPanoramaMetal( const char* name, const Ogre::Vector3& eye, Float32 anisotropy, Float32 coat, Float64 centre[ 3 ] )
+{GUCEF_TRACE;
+
+    CLookTestScene scene( ( CORE::CString( "pluginglueOGRE_TestApp/SkyLight/" ) + name ).C_String() );
+    const Float32 white[ 3 ] = { 1.0f, 1.0f, 1.0f };
+    const Float32 tangent[ 3 ] = { 1.0f, 0.0f, 0.0f };
+    const CORE::CString material = CORE::CString( "pluginglueOGRE_TestApp/SkyLight/Metal" ) + name;
+    if ( !MakeGraphPbrMaterial( material, RenderTestGroup, coat > 0.0f ? "clearCoat" : "defaultLit", white, 1.0f, 0.0f, coat, 0.0f, anisotropy, tangent ) )
+        return false;
+    scene.AddSquare( material, RenderTestGroup, 2.0f, 0.0f, 0.0f, white );
+    scene.cameraNode->setPosition( eye );
+    LookAlong( scene, -eye );
+
+    const char* panoramaName = "pluginglueOGRE_TestApp/SkyLight/MetalPanorama";
+    Ogre::TexturePtr panorama = MakeCoordinatePanorama( panoramaName );
+    TDefinition::SSky equirect;
+    equirect.kind = "equirect";
+    equirect.texture = panoramaName;
+    equirect.starsBrightness = 0.0f;
+    equirect.ambientFromSky = true;
+    TLook look;
+    CORE::CString problem;
+    bool ok = look.Create( scene.sceneManager, scene.viewport, SkyLook( equirect ), RenderTestGroup, problem );
+    if ( ok )
+    {
+        scene.Draw( &look );
+        scene.Draw( &look );
+        CentreHdr( scene, centre );
+        look.Destroy();
+    }
+    Ogre::TextureManager::getSingleton().remove( panorama );
+    return ok;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+TestSkyLightUnlit( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Sky light: an unlit graph material takes no sky light and does not stop the shader generator: under a uniform sky of 1 it draws its emissive colour, next to a lit square that shows the sky" )
+        try
+        {
+            CLookTestScene scene( "pluginglueOGRE_TestApp/SkyLight/Unlit" );
+            const Float32 emissive[ 3 ] = { 0.2f, 0.6f, 0.4f };
+            const Float32 white[ 3 ] = { 1.0f, 1.0f, 1.0f };
+            ASSERT_TRUE( MakeGraphUnlitMaterial( "pluginglueOGRE_TestApp/SkyLight/UnlitMaterial", RenderTestGroup, emissive ) );
+            ASSERT_TRUE( MakePbrMaterial( "pluginglueOGRE_TestApp/SkyLight/UnlitNeighbour", RenderTestGroup, 0.5f, 1.0f ) );
+            scene.AddSquare( "pluginglueOGRE_TestApp/SkyLight/UnlitMaterial", RenderTestGroup, 1.0f, -0.6f, 0.0f, white );
+            scene.AddSquare( "pluginglueOGRE_TestApp/SkyLight/UnlitNeighbour", RenderTestGroup, 1.0f, 0.6f, 0.0f, white );
+            TLook look;
+            CORE::CString problem;
+            ASSERT_TRUE( look.Create( scene.sceneManager, scene.viewport, SkyLook( UniformSky( white, white ) ), RenderTestGroup, problem ) );
+            ASSERT_TRUE( look.IsSkyLightActive() );
+            scene.Draw( &look );
+            scene.Draw( &look );
+            // the squares are 1 m at 5 m: x of -0.6 and 0.6 are 0.6 / ( 5 tan 30 ) of the half width of the target to either side of the middle
+            const UInt32 unlitX = (UInt32) ( 32.0 - 0.6 / ( 5.0 * ::tan( 0.5 * RenderFieldOfView ) ) * 32.0 );
+            const UInt32 litX = (UInt32) ( 32.0 + 0.6 / ( 5.0 * ::tan( 0.5 * RenderFieldOfView ) ) * 32.0 );
+            Float64 unlit[ 3 ], lit[ 3 ];
+            for ( UInt32 c=0; c<3; ++c )
+            {
+                unlit[ c ] = 0.25 * ( scene.Hdr( unlitX, 31, c ) + scene.Hdr( unlitX + 1, 31, c ) + scene.Hdr( unlitX, 32, c ) + scene.Hdr( unlitX + 1, 32, c ) );
+                lit[ c ] = 0.25 * ( scene.Hdr( litX, 31, c ) + scene.Hdr( litX + 1, 31, c ) + scene.Hdr( litX, 32, c ) + scene.Hdr( litX + 1, 32, c ) );
+            }
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Sky light tests: unlit: " << unlit[ 0 ] << " " << unlit[ 1 ] << " " << unlit[ 2 ] << ", lit neighbour " << lit[ 0 ] << " " << lit[ 1 ] << " " << lit[ 2 ] );
+            ASSERT_TRUE( Near( unlit, emissive[ 0 ], emissive[ 1 ], emissive[ 2 ], 2.0 / 255.0 ) );
+            ASSERT_TRUE( lit[ 0 ] > 0.05 );
+            look.Destroy();
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_CRITICAL, "Sky light tests: " << e.getFullDescription() );
+            ERRORHERE;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+TestSkyLightPanoramaLayers( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Sky light: a clear coat metal mirror under the panorama sky shows the sky along the reflection of the view times E ( 1 - Fcc ) + Fcc; an anisotropic metal mirror shows the sky along the reflection about the bent normal of Filament, not the one about the normal" )
+        try
+        {
+            CDfgTable table;
+            ASSERT_TRUE( table.Load() );
+            const Float64 minimumRoughness = 0.045;
+
+            // the clear coat: the base layer and the coat reflect the same direction, +X from the view along -Z off a 45 degree mirror: u 0.75, v 0.5
+            {
+                const Ogre::Vector3 normal = Ogre::Vector3( 1.0f, 0.0f, 1.0f ).normalisedCopy();
+                const Float32 white[ 3 ] = { 1.0f, 1.0f, 1.0f };
+                // a red base layer: the green and blue of the sky come from the coat and from f0 0.04 of the base layer under the coat
+                const Float32 red[ 3 ] = { 1.0f, 0.0f, 0.0f };
+                const Float32 tangent[ 3 ] = { 1.0f, 0.0f, 0.0f };
+                CLookTestScene scene( "pluginglueOGRE_TestApp/SkyLight/PanoramaCoat" );
+                ASSERT_TRUE( MakeGraphPbrMaterial( "pluginglueOGRE_TestApp/SkyLight/PanoramaCoatMetal", RenderTestGroup, "clearCoat", red, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f, tangent ) );
+                scene.AddOrientedSquare( "pluginglueOGRE_TestApp/SkyLight/PanoramaCoatMetal", RenderTestGroup, 2.0f, Ogre::Vector3::ZERO,
+                                         Ogre::Vector3::UNIT_Y.crossProduct( normal ), Ogre::Vector3::UNIT_Y, white );
+                const char* panoramaName = "pluginglueOGRE_TestApp/SkyLight/PanoramaCoatSky";
+                Ogre::TexturePtr panorama = MakeCoordinatePanorama( panoramaName );
+                TDefinition::SSky equirect;
+                equirect.kind = "equirect";
+                equirect.texture = panoramaName;
+                equirect.starsBrightness = 0.0f;
+                equirect.ambientFromSky = true;
+                TLook look;
+                CORE::CString problem;
+                ASSERT_TRUE( look.Create( scene.sceneManager, scene.viewport, SkyLook( equirect ), RenderTestGroup, problem ) );
+                scene.Draw( &look );
+                scene.Draw( &look );
+                Float64 centre[ 3 ];
+                CentreHdr( scene, centre );
+                const Float64 noV = ::sqrt( 0.5 );
+                Float64 dfg[ 2 ];
+                table.Sample( noV, minimumRoughness, dfg );
+                const Float64 fcc = ClearCoatFresnel( noV );
+                Float64 weight[ 3 ];
+                for ( UInt32 c=0; c<3; ++c )
+                {
+                    const Float64 f0 = F0ClearCoatToSurface( red[ c ] );
+                    weight[ c ] = ( f0 * dfg[ 1 ] + ( 1.0 - f0 ) * dfg[ 0 ] ) * ( 1.0 - fcc ) + fcc;
+                }
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Sky light tests: clear coat mirror: GPU " << centre[ 0 ] << " " << centre[ 1 ] << " " << centre[ 2 ] << ", weights " << weight[ 0 ] << " "
+                    << weight[ 1 ] << " " << weight[ 2 ] << " x ( 0.75, 0.5, 0.25 )" );
+                ASSERT_TRUE( weight[ 1 ] < 0.2 && weight[ 0 ] > 0.9 );
+                ASSERT_TRUE( Near( centre, 0.75 * weight[ 0 ], 0.5 * weight[ 1 ], 0.25 * weight[ 2 ], 0.01 ) );
+                look.Destroy();
+                Ogre::TextureManager::getSingleton().remove( panorama );
+            }
+
+            // the anisotropic: seen from ( 3, 2, 4 ) the normal +Z and the tangent +X give the bitangent +Y: the bent normal is the view without
+            // its Y part, the reflection about it mirrors the X of the reflection about the normal
+            {
+                const Ogre::Vector3 eye( 3.0f, 2.0f, 4.0f );
+                const Ogre::Vector3 v = eye.normalisedCopy();
+                const Ogre::Vector3 normal = Ogre::Vector3::UNIT_Z;
+                const Ogre::Vector3 bitangent = Ogre::Vector3::UNIT_Y;
+                const Ogre::Vector3 bent = ( v - bitangent * bitangent.dotProduct( v ) ).normalisedCopy();
+                const Float64 roughness = minimumRoughness * minimumRoughness;
+                const Ogre::Vector3 reflectedBent = -v + bent * ( 2.0f * bent.dotProduct( v ) );
+                const Ogre::Vector3 reflectedPlain = -v + normal * ( 2.0f * normal.dotProduct( v ) );
+                const Ogre::Vector3 dominantBent = reflectedBent + ( bent - reflectedBent ) * (Float32) ( roughness * roughness );
+                const Ogre::Vector3 dominantPlain = reflectedPlain + ( normal - reflectedPlain ) * (Float32) ( roughness * roughness );
+                Float64 dfg[ 2 ];
+                table.Sample( normal.dotProduct( v ), minimumRoughness, dfg );
+                const Float64 e = dfg[ 1 ];
+
+                Float64 uBent, vBent, uPlain, vPlain;
+                PanoramaUv( dominantBent, uBent, vBent );
+                PanoramaUv( dominantPlain, uPlain, vPlain );
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Sky light tests: anisotropic mirror: bent normal sky ( " << uBent << ", " << vBent << " ), normal sky ( " << uPlain << ", " << vPlain << " ), E " << e );
+                ASSERT_TRUE( ::fabs( uBent - uPlain ) > 0.3 );
+
+                Float64 centre[ 3 ];
+                ASSERT_TRUE( DrawPanoramaMetal( "Aniso", eye, 1.0f, 0.0f, centre ) );
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Sky light tests: anisotropic mirror: GPU " << centre[ 0 ] << " " << centre[ 1 ] << " " << centre[ 2 ] );
+                ASSERT_TRUE( Near( centre, uBent * e, vBent * e, 0.25 * e, 0.015 ) );
+
+                // the same metal without the anisotropy reflects about the normal
+                ASSERT_TRUE( DrawPanoramaMetal( "Iso", eye, 0.0f, 0.0f, centre ) );
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Sky light tests: isotropic mirror: GPU " << centre[ 0 ] << " " << centre[ 1 ] << " " << centre[ 2 ] );
+                ASSERT_TRUE( Near( centre, uPlain * e, vPlain * e, 0.25 * e, 0.015 ) );
+            }
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_CRITICAL, "Sky light tests: " << e.getFullDescription() );
+            ERRORHERE;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 TestSkyLightCubeAndRecapture( void )
 {GUCEF_TRACE;
 
@@ -1533,7 +1727,7 @@ DrawCloudGround( const char* name, const TDefinition::SSky& sky, const TDefiniti
                  const Ogre::Vector3& cameraPosition, const Ogre::Vector3& view, UInt32 frames,
                  GUCEF::vector< Float32 >& hdr, GUCEF::vector< UInt8 >& bytes, GUCEF::vector< Float32 >* distances = GUCEF_NULL,
                  GUCEF::vector< Float32 >* groundTransmittance = GUCEF_NULL, GUCEF::vector< Float32 >* fogShare = GUCEF_NULL,
-                 Float64* mapError = GUCEF_NULL )
+                 Float64* mapError = GUCEF_NULL, const char* groundMaterial = CloudGroundMaterial )
 {GUCEF_TRACE;
 
     if ( !Ogre::MaterialManager::getSingleton().resourceExists( CloudGroundMaterial, RenderTestGroup ) &&
@@ -1544,7 +1738,7 @@ DrawCloudGround( const char* name, const TDefinition::SSky& sky, const TDefiniti
     scene.cameraNode->setPosition( cameraPosition );
     LookAlong( scene, view );
     const Float32 white[ 3 ] = { 1.0f, 1.0f, 1.0f };
-    scene.AddOrientedSquare( CloudGroundMaterial, RenderTestGroup, 4000.0f, Ogre::Vector3( cameraPosition.x, 0.0f, cameraPosition.z ),
+    scene.AddOrientedSquare( groundMaterial, RenderTestGroup, 4000.0f, Ogre::Vector3( cameraPosition.x, 0.0f, cameraPosition.z ),
                              Ogre::Vector3::UNIT_X, Ogre::Vector3::NEGATIVE_UNIT_Z, white );
     Ogre::Light* light = scene.AddLight( Ogre::Light::LT_DIRECTIONAL, 1.0f, Ogre::Vector3::ZERO );
 
@@ -1687,6 +1881,33 @@ TestCloudShadow( void )
             ASSERT_TRUE( largestT - smallestT > 0.1 );
             ASSERT_TRUE( largest < 0.02 );
 
+            // the same ground as a graph material of the GUCEF lighting: the sun light takes the cloud shadow as well
+            {
+                const Float32 grey[ 3 ] = { 0.5f, 0.5f, 0.5f };
+                const Float32 tangent[ 3 ] = { 1.0f, 0.0f, 0.0f };
+                ASSERT_TRUE( MakeGraphPbrMaterial( "pluginglueOGRE_TestApp/Sky/CloudGroundGraph", RenderTestGroup, "defaultLit", grey, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, tangent ) );
+                GUCEF::vector< Float32 > graphClearHdr, graphCloudyHdr;
+                GUCEF::vector< UInt8 > graphClearBytes, graphCloudyBytes;
+                GUCEF::vector< Float32 > graphTransmittance;
+                ASSERT_TRUE( DrawCloudGround( "ShadowGraphClear", clearSky, noFog, sun, above, down, 2, graphClearHdr, graphClearBytes, GUCEF_NULL, GUCEF_NULL, GUCEF_NULL, GUCEF_NULL,
+                                              "pluginglueOGRE_TestApp/Sky/CloudGroundGraph" ) );
+                ASSERT_TRUE( DrawCloudGround( "ShadowGraphCloudy", CloudShadowSky( 0.35f ), noFog, sun, above, down, 2, graphCloudyHdr, graphCloudyBytes, GUCEF_NULL, &graphTransmittance, GUCEF_NULL, GUCEF_NULL,
+                                              "pluginglueOGRE_TestApp/Sky/CloudGroundGraph" ) );
+                Float64 graphLargest = 0.0, graphSmallestT = 1.0, graphLargestT = 0.0;
+                for ( UInt32 i=0; i<RenderTargetSize * RenderTargetSize; ++i )
+                {
+                    const Float64 clear = graphClearHdr[ i * 4 + 1 ];
+                    ASSERT_TRUE( clear > 1.0e-3 );
+                    graphLargest = std::max( graphLargest, ::fabs( graphCloudyHdr[ i * 4 + 1 ] / clear - graphTransmittance[ i ] ) );
+                    graphSmallestT = std::min( graphSmallestT, (Float64) graphTransmittance[ i ] );
+                    graphLargestT = std::max( graphLargestT, (Float64) graphTransmittance[ i ] );
+                }
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Sky tests: cloud shadow: graph material: ground transmittance " << graphSmallestT << " .. " << graphLargestT
+                    << ", largest difference of cloudy / clear to the CPU " << graphLargest );
+                ASSERT_TRUE( graphLargestT - graphSmallestT > 0.1 );
+                ASSERT_TRUE( graphLargest < 0.02 );
+            }
+
             // coverage 0: the frame without clouds, to the byte
             GUCEF::vector< Float32 > noneHdr;
             GUCEF::vector< UInt8 > noneBytes;
@@ -1802,6 +2023,9 @@ PerformSkyRenderTests( void )
     TestCloudShadow();
     TestSkyLightAmbient();
     TestSkyLightReflection();
+    TestSkyLightClearCoat();
+    TestSkyLightPanoramaLayers();
+    TestSkyLightUnlit();
     TestSkyLightCubeAndRecapture();
 }
 

@@ -67,6 +67,7 @@ CMaterialParameterCollectionRegistry::CMaterialParameterCollectionRegistry( void
     , m_revision( 0 )
     , m_time( 0.0 )
     , m_gameTime( 0.0 )
+    , m_gameDelta( 0.0 )
     , m_isAdvancingWithFrames( true )
     , m_lock()
 {GUCEF_TRACE;
@@ -225,12 +226,33 @@ CMaterialParameterCollectionRegistry::GetGameTime( void ) const
 /*-------------------------------------------------------------------------*/
 
 void
+CMaterialParameterCollectionRegistry::SetGameDelta( Float64 seconds )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_lock );
+    m_gameDelta = seconds;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float64
+CMaterialParameterCollectionRegistry::GetGameDelta( void ) const
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_lock );
+    return m_gameDelta;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CMaterialParameterCollectionRegistry::Advance( Float64 seconds )
 {GUCEF_TRACE;
 
     MT::CScopeMutex lock( m_lock );
     m_time += seconds;
     m_gameTime += seconds;
+    m_gameDelta = seconds;
 }
 
 /*-------------------------------------------------------------------------*/

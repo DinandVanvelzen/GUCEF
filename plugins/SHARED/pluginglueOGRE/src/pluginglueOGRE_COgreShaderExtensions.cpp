@@ -41,6 +41,11 @@
 #define GUCEF_PLUGINGLUE_OGRE_CEXPOSURESUBRENDERSTATEFACTORY_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CEXPOSURESUBRENDERSTATEFACTORY_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_CSUBSURFACESCHEMESUBRENDERSTATEFACTORY_H
+#include "pluginglueOGRE_CSubsurfaceSchemeSubRenderStateFactory.h"
+#define GUCEF_PLUGINGLUE_OGRE_CSUBSURFACESCHEMESUBRENDERSTATEFACTORY_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CSUBSURFACESCHEMESUBRENDERSTATEFACTORY_H ? */
+
 #ifndef GUCEF_PLUGINGLUE_OGRE_CHEIGHTFOGSUBRENDERSTATEFACTORY_H
 #include "pluginglueOGRE_CHeightFogSubRenderStateFactory.h"
 #define GUCEF_PLUGINGLUE_OGRE_CHEIGHTFOGSUBRENDERSTATEFACTORY_H
@@ -96,6 +101,36 @@
 #define GUCEF_PLUGINGLUE_OGRE_CIMPOSTORSUBRENDERSTATEFACTORY_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CIMPOSTORSUBRENDERSTATEFACTORY_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_CGUCEFSKINNINGSUBRENDERSTATEFACTORY_H
+#include "pluginglueOGRE_CGucefSkinningSubRenderStateFactory.h"
+#define GUCEF_PLUGINGLUE_OGRE_CGUCEFSKINNINGSUBRENDERSTATEFACTORY_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CGUCEFSKINNINGSUBRENDERSTATEFACTORY_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CHAIRRIBBONSUBRENDERSTATEFACTORY_H
+#include "pluginglueOGRE_CHairRibbonSubRenderStateFactory.h"
+#define GUCEF_PLUGINGLUE_OGRE_CHAIRRIBBONSUBRENDERSTATEFACTORY_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CHAIRRIBBONSUBRENDERSTATEFACTORY_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CHAIRLIGHTINGSUBRENDERSTATEFACTORY_H
+#include "pluginglueOGRE_CHairLightingSubRenderStateFactory.h"
+#define GUCEF_PLUGINGLUE_OGRE_CHAIRLIGHTINGSUBRENDERSTATEFACTORY_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CHAIRLIGHTINGSUBRENDERSTATEFACTORY_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CHAIRBAKEDSUBRENDERSTATEFACTORY_H
+#include "pluginglueOGRE_CHairBakedSubRenderStateFactory.h"
+#define GUCEF_PLUGINGLUE_OGRE_CHAIRBAKEDSUBRENDERSTATEFACTORY_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CHAIRBAKEDSUBRENDERSTATEFACTORY_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CHDRCOLOURSUBRENDERSTATEFACTORY_H
+#include "pluginglueOGRE_CHdrColourSubRenderStateFactory.h"
+#define GUCEF_PLUGINGLUE_OGRE_CHDRCOLOURSUBRENDERSTATEFACTORY_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CHDRCOLOURSUBRENDERSTATEFACTORY_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CPARTICLEINSTANCESUBRENDERSTATEFACTORY_H
+#include "pluginglueOGRE_CParticleInstanceSubRenderStateFactory.h"
+#define GUCEF_PLUGINGLUE_OGRE_CPARTICLEINSTANCESUBRENDERSTATEFACTORY_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CPARTICLEINSTANCESUBRENDERSTATEFACTORY_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -121,6 +156,7 @@ Ogre::RTShader::ShaderGenerator* g_generator = GUCEF_NULL;
 
 /** The factory of every sub render state of pluginglueOGRE */
 CExposureSubRenderStateFactory g_exposureFactory;
+CSubsurfaceSchemeSubRenderStateFactory g_subsurfaceSchemeFactory;
 CHeightFogSubRenderStateFactory g_heightFogFactory;
 CSkyAmbientSubRenderStateFactory g_skyAmbientFactory;
 CSkyReflectionSubRenderStateFactory g_skyReflectionFactory;
@@ -132,6 +168,12 @@ CMaterialGraphSubRenderStateFactory g_materialGraphFactory;
 CPbrLightingSubRenderStateFactory g_pbrLightingFactory;
 CVirtualTextureSampleSubRenderStateFactory g_virtualTextureSampleFactory;
 CImpostorSubRenderStateFactory g_impostorFactory;
+CGucefSkinningSubRenderStateFactory g_gucefSkinningFactory;
+CHairRibbonSubRenderStateFactory g_hairRibbonFactory;
+CHdrColourSubRenderStateFactory g_hdrColourFactory;
+CParticleInstanceSubRenderStateFactory g_particleInstanceFactory;
+CHairLightingSubRenderStateFactory g_hairLightingFactory;
+CHairBakedSubRenderStateFactory g_hairBakedFactory;
 
 /*-------------------------------------------------------------------------*/
 
@@ -145,6 +187,7 @@ CreateFactories( TFactoryVector& factories )
 {GUCEF_TRACE;
 
     factories.push_back( &g_exposureFactory );
+    factories.push_back( &g_subsurfaceSchemeFactory );
     factories.push_back( &g_heightFogFactory );
     factories.push_back( &g_skyAmbientFactory );
     factories.push_back( &g_skyReflectionFactory );
@@ -156,6 +199,12 @@ CreateFactories( TFactoryVector& factories )
     factories.push_back( &g_pbrLightingFactory );
     factories.push_back( &g_virtualTextureSampleFactory );
     factories.push_back( &g_impostorFactory );
+    factories.push_back( &g_gucefSkinningFactory );
+    factories.push_back( &g_hairRibbonFactory );
+    factories.push_back( &g_hdrColourFactory );
+    factories.push_back( &g_particleInstanceFactory );
+    factories.push_back( &g_hairLightingFactory );
+    factories.push_back( &g_hairBakedFactory );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -225,6 +274,9 @@ COgreShaderExtensions::Register( Ogre::RTShader::ShaderGenerator& generator )
         DeleteFactories( factories );
         return false;
     }
+
+    // GUCEF_Skinning reads the blend data of the vertices on the GPU: Ogre must not remove it from the vertex data it keeps for skeletal entities
+    CGucefSkinningSubRenderStateFactory::KeepBlendDataOnGpu();
 
     g_factories = factories;
     g_generator = &generator;

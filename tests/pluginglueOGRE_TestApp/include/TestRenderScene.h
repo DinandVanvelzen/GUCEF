@@ -26,6 +26,7 @@
 //-------------------------------------------------------------------------*/
 
 #include "OgreCamera.h"
+#include "OgreImage.h"
 #include "OgreLight.h"
 #include "OgreRenderTexture.h"
 #include "OgreSceneManager.h"
@@ -81,8 +82,43 @@ void TearDownRenderOgre( void );
  */
 bool MakePbrMaterial( const GUCEF::CORE::CString& name, const GUCEF::CORE::CString& group, GUCEF::Float32 linearAlbedo, GUCEF::Float32 roughness );
 
+/** A material of the GUCEF PBR lighting, the shading model unlit, from a material graph whose output emissive is the constant colour 'emissive' */
+bool MakeGraphUnlitMaterial( const GUCEF::CORE::CString& name, const GUCEF::CORE::CString& group, const GUCEF::Float32 emissive[ 3 ] );
+
 /** An unlit material that draws the colours of the vertices */
 void MakeVertexColourMaterial( const GUCEF::CORE::CString& name, const GUCEF::CORE::CString& group );
+
+/**
+ *  A lit material of the GUCEF PBR lighting from a material graph of constant outputs, in the shading model 'model' (defaultLit or
+ *  clearCoat): no ambient light of its own, both faces drawn. 'clearCoat' and 'clearCoatRoughness' are outputs of the model clearCoat;
+ *  a non zero 'anisotropy' adds the outputs anisotropy and 'tangent' (tangent space) to the graph
+ */
+bool MakeGraphPbrMaterial( const GUCEF::CORE::CString& name, const GUCEF::CORE::CString& group, const GUCEF::CORE::CString& model, const GUCEF::Float32 baseColour[ 3 ],
+                           GUCEF::Float32 metallic, GUCEF::Float32 roughness, GUCEF::Float32 clearCoat, GUCEF::Float32 clearCoatRoughness,
+                           GUCEF::Float32 anisotropy, const GUCEF::Float32 tangent[ 3 ] );
+
+/*-------------------------------------------------------------------------*/
+
+/** Ogre's DFG table of the image based lighting, read on the CPU; bilinear like the sampler of the shader */
+class CDfgTable
+{
+    public:
+
+    bool Load( void );
+
+    /** dfg at the texture coordinate ( NoV, 1 - perceptual roughness ) of RTSLib_IBL.glsl */
+    void Sample( GUCEF::Float64 noV, GUCEF::Float64 perceptualRoughness, GUCEF::Float64 dfg[ 2 ] ) const;
+
+    private:
+
+    Ogre::Image m_image;
+};
+
+/** The Fresnel of the clear coat layer at the angle of the view, strength 1 (f0 0.04): 0.04 + 0.96 ( 1 - NoV )^5 */
+GUCEF::Float64 ClearCoatFresnel( GUCEF::Float64 noV );
+
+/** The f0 of a base layer under a clear coat of strength 1 (Filament f0ClearCoatToSurface, the index of refraction 1.5 to 1.0) */
+GUCEF::Float64 F0ClearCoatToSurface( GUCEF::Float64 f0 );
 
 /*-------------------------------------------------------------------------*/
 

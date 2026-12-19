@@ -25,6 +25,13 @@
 #include <math.h>
 
 #include "OgreMaterialManager.h"
+#include "OgrePass.h"
+#include "OgreTechnique.h"
+#include "OgreTextureManager.h"
+#include "OgreHardwarePixelBuffer.h"
+#include "OgreShaderGenerator.h"
+#include "OgreShaderSubRenderState.h"
+#include "OgreShaderFFPRenderState.h"
 #include "OgreException.h"
 #include "OgreSceneNode.h"
 
@@ -42,6 +49,11 @@
 #include "pluginglueOGRE_CSceneLook.h"
 #define GUCEF_PLUGINGLUE_OGRE_CSCENELOOK_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CSCENELOOK_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CHEIGHTFOGSUBRENDERSTATE_H
+#include "pluginglueOGRE_CHeightFogSubRenderState.h"
+#define GUCEF_PLUGINGLUE_OGRE_CHEIGHTFOGSUBRENDERSTATE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CHEIGHTFOGSUBRENDERSTATE_H ? */
 
 #include "TestRenderScene.h"
 #include "TestHeightFog.h"
@@ -392,6 +404,121 @@ TestDirectionalInscattering( void )
 
 }
 
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Draws a square of 2000 m 100 m in front of the camera with 'material' under 'fog' ( none: the mode FOGMODE_NONE ) and returns the mean of the
+ *  four centre pixels per channel and the mean transmittance of their rays
+ */
+bool
+DrawFoggedMaterial( const char* name, const char* material, const TDefinition::SFog& fog, Float64 centre[ 3 ], Float64& transmittance )
+{GUCEF_TRACE;
+
+    CLookTestScene scene( ( CORE::CString( "pluginglueOGRE_TestApp/HeightFog/" ) + name ).C_String() );
+    scene.camera->setFarClipDistance( 1000.0f );
+    const Float32 white[ 3 ] = { 1.0f, 1.0f, 1.0f };
+    scene.AddOrientedSquare( material, RenderTestGroup, 2000.0f, Ogre::Vector3( 0.0f, 0.0f, 5.0f - 100.0f ), Ogre::Vector3::UNIT_X, Ogre::Vector3::UNIT_Y, white );
+    TLook look;
+    CORE::CString problem;
+    if ( !look.Create( scene.sceneManager, scene.viewport, FogLook( fog ), RenderTestGroup, problem ) )
+    {
+        GUCEF_LOG( CORE::LOGLEVEL_CRITICAL, "HeightFog tests: " << problem );
+        return false;
+    }
+    scene.Draw( &look );
+    scene.Draw( &look );
+    const Ogre::Vector3 camera = scene.camera->getDerivedPosition();
+    for ( UInt32 c=0; c<3; ++c )
+        centre[ c ] = 0.0;
+    transmittance = 0.0;
+    for ( UInt32 y=31; y<33; ++y )
+    {
+        for ( UInt32 x=31; x<33; ++x )
+        {
+            const Ogre::Vector3 direction = scene.PixelRay( x, y );
+            const Float64 rayLength = ( 100.0 / -direction.z );
+            transmittance += 0.25 * ( 1.0 - ReferenceFog( fog, camera, direction, rayLength ) );
+            for ( UInt32 c=0; c<3; ++c )
+                centre[ c ] += 0.25 * scene.Hdr( x, y, c );
+        }
+    }
+    look.Destroy();
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+TestFogKeepsTexturingAndGraph( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "HeightFog: the fog state has the order of the fixed function fog, so a fog look keeps the texturing of an Ogre material and the material graph of a GUCEF material: both draw their colour times the transmittance plus the fog" )
+        try
+        {
+            // the shader generator lets a state replace the linked state of the same order of FFP_TRANSFORM, FFP_COLOUR, FFP_LIGHTING, FFP_TEXTURING and FFP_FOG
+            Ogre::RTShader::ShaderGenerator& generator = Ogre::RTShader::ShaderGenerator::getSingleton();
+            Ogre::RTShader::SubRenderState* state = generator.createSubRenderState( PLUGINGLUE::OGRE::CHeightFogSubRenderState::GetTypeName() );
+            ASSERT_TRUE( GUCEF_NULL != state );
+            const int order = state->getExecutionOrder();
+            generator.destroySubRenderState( state );
+            ASSERT_TRUE( Ogre::RTShader::FFP_FOG == order );
+
+            TDefinition::SFog fog = WhiteFog( TDefinition::FOGMODE_EXP, 0.004f );
+            TDefinition::SFog none;
+            none.mode = TDefinition::FOGMODE_NONE;
+
+            // a graph material: the unlit emissive colour
+            const Float32 emissive[ 3 ] = { 0.2f, 0.6f, 0.4f };
+            ASSERT_TRUE( MakeGraphUnlitMaterial( "pluginglueOGRE_TestApp/HeightFog/GraphEmissive", RenderTestGroup, emissive ) );
+            Float64 fogged[ 3 ], clear[ 3 ], transmittance = 0.0, ignored = 0.0;
+            ASSERT_TRUE( DrawFoggedMaterial( "GraphFog", "pluginglueOGRE_TestApp/HeightFog/GraphEmissive", fog, fogged, transmittance ) );
+            ASSERT_TRUE( DrawFoggedMaterial( "GraphClear", "pluginglueOGRE_TestApp/HeightFog/GraphEmissive", none, clear, ignored ) );
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "HeightFog tests: graph material: clear " << clear[ 0 ] << " " << clear[ 1 ] << " " << clear[ 2 ] << ", fogged " << fogged[ 0 ] << " "
+                << fogged[ 1 ] << " " << fogged[ 2 ] << ", transmittance " << transmittance );
+            ASSERT_TRUE( transmittance > 0.5 && transmittance < 0.8 );
+            for ( UInt32 c=0; c<3; ++c )
+            {
+                ASSERT_TRUE( ::fabs( clear[ c ] - emissive[ c ] ) < PixelTolerance );
+                ASSERT_TRUE( ::fabs( fogged[ c ] - ( emissive[ c ] * transmittance + ( 1.0 - transmittance ) ) ) < PixelTolerance );
+            }
+
+            // an Ogre material with a texture unit: the unlit texture colour
+            const UInt8 texels[ 4 * 4 * 4 ] = {
+                51, 153, 102, 255, 51, 153, 102, 255, 51, 153, 102, 255, 51, 153, 102, 255,
+                51, 153, 102, 255, 51, 153, 102, 255, 51, 153, 102, 255, 51, 153, 102, 255,
+                51, 153, 102, 255, 51, 153, 102, 255, 51, 153, 102, 255, 51, 153, 102, 255,
+                51, 153, 102, 255, 51, 153, 102, 255, 51, 153, 102, 255, 51, 153, 102, 255 };
+            Ogre::TexturePtr texture = Ogre::TextureManager::getSingleton().createManual( "pluginglueOGRE_TestApp/HeightFog/Texels", RenderTestGroup, Ogre::TEX_TYPE_2D, 4, 4, 0, Ogre::PF_BYTE_RGBA );
+            texture->getBuffer()->blitFromMemory( Ogre::PixelBox( 4, 4, 1, Ogre::PF_BYTE_RGBA, const_cast< UInt8* >( texels ) ) );
+            Ogre::MaterialPtr material = Ogre::MaterialManager::getSingleton().create( "pluginglueOGRE_TestApp/HeightFog/Textured", RenderTestGroup );
+            Ogre::Pass* pass = material->getTechnique( 0 )->getPass( 0 );
+            pass->setLightingEnabled( false );
+            pass->setCullingMode( Ogre::CULL_NONE );
+            pass->createTextureUnitState( "pluginglueOGRE_TestApp/HeightFog/Texels" );
+            Float64 texturedFog[ 3 ], texturedClear[ 3 ];
+            ASSERT_TRUE( DrawFoggedMaterial( "TexturedFog", "pluginglueOGRE_TestApp/HeightFog/Textured", fog, texturedFog, transmittance ) );
+            ASSERT_TRUE( DrawFoggedMaterial( "TexturedClear", "pluginglueOGRE_TestApp/HeightFog/Textured", none, texturedClear, ignored ) );
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "HeightFog tests: textured material: clear " << texturedClear[ 0 ] << " " << texturedClear[ 1 ] << " " << texturedClear[ 2 ] << ", fogged "
+                << texturedFog[ 0 ] << " " << texturedFog[ 1 ] << " " << texturedFog[ 2 ] << ", transmittance " << transmittance );
+            // the texture colour is not the white of a pass without texturing
+            ASSERT_TRUE( texturedClear[ 0 ] < 0.5 && texturedClear[ 1 ] > texturedClear[ 0 ] + 0.05 );
+            for ( UInt32 c=0; c<3; ++c )
+                ASSERT_TRUE( ::fabs( texturedFog[ c ] - ( texturedClear[ c ] * transmittance + ( 1.0 - transmittance ) ) ) < PixelTolerance );
+            Ogre::MaterialManager::getSingleton().remove( material );
+            Ogre::TextureManager::getSingleton().remove( texture );
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_CRITICAL, "HeightFog tests: " << e.getFullDescription() );
+            ERRORHERE;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      TESTS                                                              //
@@ -408,6 +535,7 @@ PerformHeightFogRenderTests( void )
     TestExponentialHeightFog();
     TestFogLimitsAndModes();
     TestDirectionalInscattering();
+    TestFogKeepsTexturingAndGraph();
     Ogre::MaterialManager::getSingleton().remove( BlackMaterial, RenderTestGroup );
 }
 

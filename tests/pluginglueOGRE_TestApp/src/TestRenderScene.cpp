@@ -24,6 +24,7 @@
 
 #include <stdlib.h>
 #include <math.h>
+#include <algorithm>
 
 #include "OgreRoot.h"
 #include "OgreRenderWindow.h"
@@ -40,6 +41,8 @@
 #include "OgreCompositorInstance.h"
 #include "OgreShaderGenerator.h"
 #include "OgreShaderRenderState.h"
+#include "OgreScriptCompiler.h"
+#include "OgreDataStream.h"
 
 #ifndef GUCEF_PLUGINGLUE_OGRE_PLUGINAPI_H
 #include "pluginglueOGRE_pluginAPI.h"
@@ -50,6 +53,26 @@
 #include "pluginglueOGRE.h"
 #define GUCEF_PLUGINGLUE_OGRE_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_H ? */
+
+#ifndef GUCEF_MATERIAL_CMATERIALGRAPH_H
+#include "gucefMATERIAL_CMaterialGraph.h"
+#define GUCEF_MATERIAL_CMATERIALGRAPH_H
+#endif /* GUCEF_MATERIAL_CMATERIALGRAPH_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_COGREGLOBAL_H
+#include "pluginglueOGRE_COgreGlobal.h"
+#define GUCEF_PLUGINGLUE_OGRE_COGREGLOBAL_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_COGREGLOBAL_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CMATERIALGRAPHLIBRARY_H
+#include "pluginglueOGRE_CMaterialGraphLibrary.h"
+#define GUCEF_PLUGINGLUE_OGRE_CMATERIALGRAPHLIBRARY_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CMATERIALGRAPHLIBRARY_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CSKYREFLECTIONSUBRENDERSTATE_H
+#include "pluginglueOGRE_CSkyReflectionSubRenderState.h"
+#define GUCEF_PLUGINGLUE_OGRE_CSKYREFLECTIONSUBRENDERSTATE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CSKYREFLECTIONSUBRENDERSTATE_H ? */
 
 #include "TestRenderScene.h"
 
@@ -190,6 +213,66 @@ MakePbrMaterial( const CORE::CString& name, const CORE::CString& group, Float32 
 
 /*-------------------------------------------------------------------------*/
 
+/** Puts 'graph' in the material graph library under 'name' and makes the material of that name with the graph state and the lighting model 'model' */
+static bool
+AddGraphScriptMaterial( const CORE::CString& name, const CORE::CString& group, const CORE::CString& model, const MATERIAL::CMaterialGraph& graph )
+{GUCEF_TRACE;
+
+    CORE::CString problem;
+    PLUGINGLUE::OGRE::CMaterialGraphLibrary& library = PLUGINGLUE::OGRE::COgreGlobal::Instance()->GetMaterialGraphLibrary();
+    library.Remove( name.C_String() );
+    if ( !library.Add( name.C_String(), graph, problem ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "AddGraphScriptMaterial: the graph " << name << " is refused: " << problem );
+        return false;
+    }
+    const Ogre::String materialName = name.C_String();
+    const Ogre::String script = "material " + materialName + "\n{\n technique\n {\n  pass\n  {\n   lighting on\n   ambient 0 0 0 1\n   diffuse 1 1 1 1\n   cull_hardware none\n"
+                                "   rtshader_system\n   {\n    gucef_transform graph \"" + materialName + "\"\n    gucef_material_graph \"" + materialName + "\"\n    gucef_lighting " + model.C_String() + "\n   }\n  }\n }\n}\n";
+    Ogre::DataStreamPtr stream( OGRE_NEW Ogre::MemoryDataStream( const_cast< char* >( script.c_str() ), script.size(), false, true ) );
+    Ogre::ScriptCompilerManager::getSingleton().parseScript( stream, group.C_String() );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+MakeGraphPbrMaterial( const CORE::CString& name, const CORE::CString& group, const CORE::CString& model, const Float32 baseColour[ 3 ],
+                      Float32 metallic, Float32 roughness, Float32 clearCoat, Float32 clearCoatRoughness, Float32 anisotropy, const Float32 tangent[ 3 ] )
+{GUCEF_TRACE;
+
+    MATERIAL::CMaterialGraph graph;
+    graph.shadingModel = model.C_String();
+    graph.outputs[ "baseColor" ] = graph.AddConstant( baseColour, 3 );
+    graph.outputs[ "metallic" ] = graph.AddConstant( &metallic, 1 );
+    graph.outputs[ "roughness" ] = graph.AddConstant( &roughness, 1 );
+    if ( "clearCoat" == model )
+    {
+        graph.outputs[ "clearCoat" ] = graph.AddConstant( &clearCoat, 1 );
+        graph.outputs[ "clearCoatRoughness" ] = graph.AddConstant( &clearCoatRoughness, 1 );
+    }
+    if ( 0.0f != anisotropy )
+    {
+        graph.outputs[ "anisotropy" ] = graph.AddConstant( &anisotropy, 1 );
+        graph.outputs[ "tangent" ] = graph.AddConstant( tangent, 3 );
+    }
+    return AddGraphScriptMaterial( name, group, model, graph );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+MakeGraphUnlitMaterial( const CORE::CString& name, const CORE::CString& group, const Float32 emissive[ 3 ] )
+{GUCEF_TRACE;
+
+    MATERIAL::CMaterialGraph graph;
+    graph.shadingModel = "unlit";
+    graph.outputs[ "emissive" ] = graph.AddConstant( emissive, 3 );
+    return AddGraphScriptMaterial( name, group, "unlit", graph );
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 MakeVertexColourMaterial( const CORE::CString& name, const CORE::CString& group )
 {GUCEF_TRACE;
@@ -199,6 +282,69 @@ MakeVertexColourMaterial( const CORE::CString& name, const CORE::CString& group 
     pass->setLightingEnabled( false );
     pass->setVertexColourTracking( Ogre::TVC_AMBIENT | Ogre::TVC_DIFFUSE );
     pass->setCullingMode( Ogre::CULL_NONE );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDfgTable::Load( void )
+{GUCEF_TRACE;
+
+    try
+    {
+        m_image.load( PLUGINGLUE::OGRE::CSkyReflectionSubRenderState::GetDfgTableName(), Ogre::RGN_INTERNAL );
+        return 0 < m_image.getWidth() && 0 < m_image.getHeight();
+    }
+    catch ( const Ogre::Exception& e )
+    {
+        GUCEF_LOG( CORE::LOGLEVEL_CRITICAL, "CDfgTable: " << e.getFullDescription() );
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDfgTable::Sample( Float64 noV, Float64 perceptualRoughness, Float64 dfg[ 2 ] ) const
+{GUCEF_TRACE;
+
+    const Int32 width = (Int32) m_image.getWidth(), height = (Int32) m_image.getHeight();
+    const Float64 u = noV * width - 0.5, v = ( 1.0 - perceptualRoughness ) * height - 0.5;
+    const Int32 x0 = (Int32) ::floor( u ), y0 = (Int32) ::floor( v );
+    const Float64 fx = u - x0, fy = v - y0;
+    dfg[ 0 ] = dfg[ 1 ] = 0.0;
+    for ( Int32 j=0; j<2; ++j )
+    {
+        for ( Int32 i=0; i<2; ++i )
+        {
+            const Int32 x = std::min( std::max( x0 + i, 0 ), width - 1 ), y = std::min( std::max( y0 + j, 0 ), height - 1 );
+            const Ogre::ColourValue texel = m_image.getColourAt( x, y, 0 );
+            const Float64 w = ( i ? fx : 1.0 - fx ) * ( j ? fy : 1.0 - fy );
+            dfg[ 0 ] += w * texel.r;
+            dfg[ 1 ] += w * texel.g;
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float64
+ClearCoatFresnel( Float64 noV )
+{GUCEF_TRACE;
+
+    const Float64 m = 1.0 - std::min( std::max( noV, 0.0 ), 1.0 );
+    return 0.04 + 0.96 * m * m * m * m * m;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float64
+F0ClearCoatToSurface( Float64 f0 )
+{GUCEF_TRACE;
+
+    const Float64 s = ::sqrt( f0 );
+    const Float64 r = ( 1.0 - 5.0 * s ) / ( 5.0 - s );
+    return std::min( std::max( r * r, 0.0 ), 1.0 );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -264,6 +410,7 @@ CLookTestScene::AddOrientedSquare( const CORE::CString& material, const CORE::CS
     {
         square->position( centre + right * ( corners[ i ][ 0 ] * size ) + up * ( corners[ i ][ 1 ] * size ) );
         square->normal( normal );
+        square->tangent( right.normalisedCopy() );
         square->textureCoord( corners[ i ][ 0 ] + 0.5f, 0.5f - corners[ i ][ 1 ] );
         square->colour( colour[ 0 ], colour[ 1 ], colour[ 2 ], 1.0f );
     }

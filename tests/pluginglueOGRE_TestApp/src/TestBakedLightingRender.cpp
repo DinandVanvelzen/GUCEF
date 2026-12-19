@@ -786,6 +786,155 @@ TestReflections( void )
 
 /*-------------------------------------------------------------------------*/
 
+/** The reflection of the view about a normal and the direction of the specular lobe of Ogre's image based lighting library: mix( r, n, roughness^2 ) */
+Ogre::Vector3
+DominantReflection( const Ogre::Vector3& view, const Ogre::Vector3& normal, Float64 roughness )
+{GUCEF_TRACE;
+
+    const Ogre::Vector3 r = -view + normal * ( 2.0f * normal.dotProduct( view ) );
+    return r + ( normal - r ) * (Float32) ( roughness * roughness );
+}
+
+/**
+ *  The squares of one layer test: four 1 m squares facing +Z, 'material' on the squares at x -1.2 and 1.2 of the row y 'y', each with a
+ *  box probe of the two colour cube (red for the lookup x above 0, green below). 'bentNormal' tells whether the lookup follows the
+ *  bent normal of an anisotropic surface (tangent +X, so the bitangent +Y) or the normal. Every pixel of the squares away from the
+ *  colour edge is compared with the expected colours 'weight' x the colour of the cube side; returns the number of pixels checked
+ *  and the number outside 4 / 255 of the expectation, and the count of the pixels per cube colour.
+ */
+void
+CheckLayerSquares( const CLookTestScene& scene, const Ogre::Vector3 centres[ 2 ], bool bentNormal, const CDfgTable& table, bool isCoat,
+                   const Float32 base[ 3 ], UInt32& checked, UInt32& mismatches, UInt32 colours[ 2 ] )
+{GUCEF_TRACE;
+
+    const Ogre::Vector3 eye = scene.cameraNode->_getDerivedPosition();
+    const Float64 minimumRoughness = 0.045;
+    for ( UInt32 s=0; s<2; ++s )
+    {
+        for ( UInt32 y=0; y<RenderTargetSize; ++y )
+        {
+            for ( UInt32 x=0; x<RenderTargetSize; ++x )
+            {
+                const Ogre::Vector3 d = scene.PixelRay( x, y );
+                const Ogre::Vector3 p = eye + d * ( -eye.z / d.z );
+                if ( ::fabs( p.x - centres[ s ].x ) > 0.4f || ::fabs( p.y - centres[ s ].y ) > 0.4f )
+                    continue;
+                const Ogre::Vector3 v = ( eye - p ).normalisedCopy();
+                const Ogre::Vector3 normal = Ogre::Vector3::UNIT_Z;
+                Ogre::Vector3 reflectNormal = normal;
+                if ( bentNormal )
+                {
+                    const Ogre::Vector3 bitangent = Ogre::Vector3::UNIT_Y;
+                    reflectNormal = ( v - bitangent * bitangent.dotProduct( v ) ).normalisedCopy();
+                }
+                const Ogre::Vector3 lookup = DominantReflection( v, reflectNormal, minimumRoughness * minimumRoughness );
+                // away from the edge of the colours that the filtering of the cube blends
+                if ( ::fabs( lookup.x ) < 0.15f * std::max( ::fabs( lookup.y ), ::fabs( lookup.z ) ) )
+                    continue;
+
+                // the weight per channel of the cube colour: E for the base layer, E ( 1 - Fcc ) + Fcc under the coat
+                const Float64 noV = normal.dotProduct( v );
+                Float64 dfg[ 2 ];
+                table.Sample( noV, minimumRoughness, dfg );
+                const Float64 fcc = isCoat ? ClearCoatFresnel( noV ) : 0.0;
+                Float64 weight[ 3 ];
+                for ( UInt32 c=0; c<3; ++c )
+                {
+                    const Float64 f0 = isCoat ? F0ClearCoatToSurface( base[ c ] ) : base[ c ];
+                    weight[ c ] = ( f0 * dfg[ 1 ] + ( 1.0 - f0 ) * dfg[ 0 ] ) * ( 1.0 - fcc ) + fcc;
+                }
+                const UInt32 channel = lookup.x > 0.0f ? 0 : 1;
+                bool isMatch = true;
+                for ( UInt32 c=0; c<3; ++c )
+                {
+                    const Float64 expected = c == channel ? 255.0 * ::pow( std::min( weight[ c ], 1.0 ), 1.0 / 2.2 ) : 0.0;
+                    if ( ::fabs( scene.Byte( x, y, c ) - expected ) > 4.0 )
+                        isMatch = false;
+                }
+                ++checked;
+                ++colours[ channel ];
+                if ( !isMatch )
+                {
+                    if ( mismatches < 6 )
+                        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Baked lighting tests: layer pixel " << x << " " << y << " of square " << s << ": GPU " << scene.Byte( x, y, 0 ) << " "
+                            << scene.Byte( x, y, 1 ) << " " << scene.Byte( x, y, 2 ) << ", CPU lookup x " << lookup.x << " weights " << weight[ 0 ] << " " << weight[ 1 ] << " " << weight[ 2 ] );
+                    ++mismatches;
+                }
+            }
+        }
+    }
+}
+
+void
+TestReflectionLayers( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Baked lighting: a clear coat metal mirror in the box probe of the two colour cube takes the colour of the side of the reflection of the view with the weights E ( 1 - Fcc ) + Fcc, an anisotropic metal mirror the side of the reflection about the bent normal with the weight E" )
+        try
+        {
+            CLookTestScene scene( "pluginglueOGRE_TestApp/BakedLighting/ReflectionLayers" );
+            CShaderGeneratorScene registration( scene.sceneManager );
+            scene.sceneManager->setAmbientLight( Ogre::ColourValue::Black );
+            // the base layer of the coat: red, so that the green of the cube is only reflected by f0 0.04 under the coat and by the coat itself
+            const Float32 red[ 3 ] = { 1.0f, 0.0f, 0.0f }, white[ 3 ] = { 1.0f, 1.0f, 1.0f };
+            const Float32 tangent[ 3 ] = { 1.0f, 0.0f, 0.0f };
+            ASSERT_TRUE( MakeGraphPbrMaterial( "pluginglueOGRE_TestApp/BakedLighting/LayerCoat", RenderTestGroup, "clearCoat", red, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f, tangent ) );
+            ASSERT_TRUE( MakeGraphPbrMaterial( "pluginglueOGRE_TestApp/BakedLighting/LayerAniso", RenderTestGroup, "defaultLit", white, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, tangent ) );
+            const Float32 positive[ 3 ] = { 1.0f, 0.0f, 0.0f }, negative[ 3 ] = { 0.0f, 1.0f, 0.0f };
+            MakeTwoColourCube( "pluginglueOGRE_TestApp/BakedLighting/LayerCube", positive, negative );
+            const Ogre::Vector3 coatCentres[ 2 ] = { Ogre::Vector3( -1.2f, -0.7f, 0.0f ), Ogre::Vector3( 1.2f, -0.7f, 0.0f ) };
+            const Ogre::Vector3 anisoCentres[ 2 ] = { Ogre::Vector3( -1.2f, 0.9f, 0.0f ), Ogre::Vector3( 1.2f, 0.9f, 0.0f ) };
+            const char* names[ 4 ] = { "BakeLayer/coat0", "BakeLayer/coat1", "BakeLayer/aniso0", "BakeLayer/aniso1" };
+            TDefinition definition;
+            definition.source = "unity";
+            definition.sourceAxes = "scene";
+            for ( UInt32 i=0; i<4; ++i )
+            {
+                const bool isCoat = i < 2;
+                const Ogre::Vector3& centre = isCoat ? coatCentres[ i ] : anisoCentres[ i - 2 ];
+                NamedSquare( scene, names[ i ], isCoat ? "pluginglueOGRE_TestApp/BakedLighting/LayerCoat" : "pluginglueOGRE_TestApp/BakedLighting/LayerAniso",
+                             centre, Ogre::Vector3::UNIT_X, Ogre::Vector3::UNIT_Y );
+                definition.reflectionProbes.push_back( BoxProbe( scene, ( CORE::CString( names[ i ] ) + "/probe" ).C_String(), centre, 1.6f, 0.0f, 0, "pluginglueOGRE_TestApp/BakedLighting/LayerCube" ) );
+                TDefinition::CBinding binding;
+                binding.node = names[ i ];
+                definition.bindings.push_back( binding );
+            }
+            TBuilder builder;
+            CORE::CString problem;
+            const bool isApplied = builder.Apply( scene.sceneManager, definition, GUCEF_NULL, RenderTestGroup, problem );
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Baked lighting tests: Apply: " << isApplied << " " << problem );
+            ASSERT_TRUE( isApplied );
+            if ( !isApplied )
+                throw std::exception();
+            scene.Draw( GUCEF_NULL );
+            scene.Draw( GUCEF_NULL );
+
+            CDfgTable table;
+            ASSERT_TRUE( table.Load() );
+            UInt32 coatChecked = 0, coatMismatches = 0, coatColours[ 2 ] = { 0, 0 };
+            CheckLayerSquares( scene, coatCentres, false, table, true, red, coatChecked, coatMismatches, coatColours );
+            UInt32 anisoChecked = 0, anisoMismatches = 0, anisoColours[ 2 ] = { 0, 0 };
+            CheckLayerSquares( scene, anisoCentres, true, table, false, white, anisoChecked, anisoMismatches, anisoColours );
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Baked lighting tests: layers: clear coat " << coatChecked << " pixels, " << coatMismatches << " off, red " << coatColours[ 0 ] << " green " << coatColours[ 1 ]
+                << "; anisotropic " << anisoChecked << " pixels, " << anisoMismatches << " off, red " << anisoColours[ 0 ] << " green " << anisoColours[ 1 ] );
+            ASSERT_TRUE( coatChecked > 100 && 0 == coatMismatches && coatColours[ 0 ] > 20 && coatColours[ 1 ] > 20 );
+            ASSERT_TRUE( anisoChecked > 100 && 0 == anisoMismatches && anisoColours[ 0 ] > 20 && anisoColours[ 1 ] > 20 );
+            builder.Remove();
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_CRITICAL, "Baked lighting tests: " << e.getFullDescription() );
+            ERRORHERE;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 TestUnderSkyLight( void )
 {GUCEF_TRACE;
@@ -1354,6 +1503,7 @@ PerformBakedLightingRenderTests( void )
     TestProbes();
     TestMixedLights();
     TestReflections();
+    TestReflectionLayers();
     TestUnderSkyLight();
     TestInstanceBiases();
     TestSceneHooksBaked();

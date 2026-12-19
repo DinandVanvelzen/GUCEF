@@ -219,6 +219,8 @@ CSceneLookDefinition::CSceneLookDefinition( void )
     , fog()
     , sky()
     , ambient()
+    , screenSpace()
+    , volumetricFog()
     , volumes()
 {GUCEF_TRACE;
 
@@ -234,6 +236,8 @@ CSceneLookDefinition::CSceneLookDefinition( const CSceneLookDefinition& src )
     , fog( src.fog )
     , sky( src.sky )
     , ambient( src.ambient )
+    , screenSpace( src.screenSpace )
+    , volumetricFog( src.volumetricFog )
     , volumes( src.volumes )
 {GUCEF_TRACE;
 
@@ -261,6 +265,8 @@ CSceneLookDefinition::operator=( const CSceneLookDefinition& src )
         fog = src.fog;
         sky = src.sky;
         ambient = src.ambient;
+        screenSpace = src.screenSpace;
+        volumetricFog = src.volumetricFog;
         volumes = src.volumes;
     }
     return *this;
@@ -282,7 +288,7 @@ CSceneLookDefinition::IsEmpty( void ) const
 {GUCEF_TRACE;
 
     return lightingUnits.IsNULLOrEmpty() && sunNode.IsNULLOrEmpty() && look.IsEmpty() && FOGMODE_NONE == fog.mode &&
-           sky.kind.IsNULLOrEmpty() && !ambient.hasAmbient && !ambient.fromSky && volumes.empty();
+           sky.kind.IsNULLOrEmpty() && !ambient.hasAmbient && !ambient.fromSky && screenSpace.IsEmpty() && volumetricFog.IsEmpty() && volumes.empty();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -549,6 +555,21 @@ CSceneLookDefinition::Validate( CORE::CString& problem ) const
         return false;
     }
 
+    // screen space effects and volumetric fog
+    {
+        CORE::CString effectProblem;
+        if ( !screenSpace.Validate( effectProblem ) )
+        {
+            problem = "the screen space effects: " + effectProblem;
+            return false;
+        }
+        if ( !volumetricFog.Validate( effectProblem ) )
+        {
+            problem = "the volumetric fog: " + effectProblem;
+            return false;
+        }
+    }
+
     // volumes
     for ( size_t i=0; i<volumes.size(); ++i )
     {
@@ -791,6 +812,17 @@ CSceneLookDefinition::Serialize( CORE::CDataNode& domRootNode                   
         }
     }
 
+    if ( !screenSpace.IsEmpty() )
+    {
+        CORE::CDataNode* node = domRootNode.AddChild( "screenSpace", GUCEF_DATATYPE_OBJECT );
+        ok = ok && GUCEF_NULL != node && screenSpace.Serialize( *node );
+    }
+    if ( !volumetricFog.IsEmpty() )
+    {
+        CORE::CDataNode* node = domRootNode.AddChild( "volumetricFog", GUCEF_DATATYPE_OBJECT );
+        ok = ok && GUCEF_NULL != node && volumetricFog.Serialize( *node );
+    }
+
     if ( !volumes.empty() )
     {
         CORE::CDataNode* list = domRootNode.AddChild( "volumes", GUCEF_DATATYPE_ARRAY );
@@ -942,6 +974,19 @@ CSceneLookDefinition::Deserialize( const CORE::CDataNode& domRootNode           
         parsed.ambient.hasAmbient = GUCEF_NULL != ambientNode->FindChild( "colour" ) || !ambientNode->GetAttributeValueOrChildValueByName( "colour" ).AsString().IsNULLOrEmpty();
         ReadFloats( *ambientNode, "colour", parsed.ambient.colour, 3 );
         parsed.ambient.fromSky = ambientNode->GetAttributeValueOrChildValueByName( "fromSky" ).AsBool( false );
+    }
+
+    const CORE::CDataNode* screenSpaceNode = domRootNode.FindChild( "screenSpace" );
+    if ( GUCEF_NULL != screenSpaceNode && !parsed.screenSpace.Deserialize( *screenSpaceNode, problem ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "SceneLookDefinition: The screen space effects are not valid: " << problem );
+        return false;
+    }
+    const CORE::CDataNode* volumetricFogNode = domRootNode.FindChild( "volumetricFog" );
+    if ( GUCEF_NULL != volumetricFogNode && !parsed.volumetricFog.Deserialize( *volumetricFogNode, problem ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "SceneLookDefinition: The volumetric fog is not valid: " << problem );
+        return false;
     }
 
     const CORE::CDataNode* list = domRootNode.FindChild( "volumes" );

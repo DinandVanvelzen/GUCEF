@@ -1,0 +1,157 @@
+// The compositors of the screen space effects of the scene look (CScreenSpaceCompositor). Each takes the previous output of the chain as its
+// scene and writes the next one. The first one in the chain, Capture, makes the scene render into a colour and a depth texture (no depth
+// buffer of the pool: the depth texture is the depth buffer of that draw) that the passes of all the others read. The pass identifiers let
+// CScreenSpaceCompositor set the parameters of the passes of its own instance.
+
+compositor GucefScreenSpace/Capture
+{
+    technique
+    {
+        texture scene target_width target_height PF_FLOAT16_RGBA PF_DEPTH32F depth_pool 0
+
+        target scene
+        {
+            input previous
+        }
+
+        target_output
+        {
+            input none
+
+            pass render_quad
+            {
+                material GucefScreenSpace/Copy
+                input 0 scene 0
+                identifier 100
+            }
+        }
+    }
+}
+
+compositor GucefScreenSpace/Ao
+{
+    technique
+    {
+        texture scene target_width target_height PF_FLOAT16_RGBA
+        texture ao target_width target_height PF_FLOAT32_RGBA
+        texture aoBlur target_width target_height PF_FLOAT32_RGBA
+
+        target scene
+        {
+            input previous
+        }
+
+        target ao
+        {
+            input none
+
+            pass render_quad
+            {
+                material GucefScreenSpace/AoMain
+                input 0 scene
+                identifier 101
+            }
+        }
+
+        target aoBlur
+        {
+            input none
+
+            pass render_quad
+            {
+                material GucefScreenSpace/AoBlur
+                input 0 scene
+                input 2 ao
+                identifier 102
+            }
+        }
+
+        target_output
+        {
+            input none
+
+            pass render_quad
+            {
+                material GucefScreenSpace/AoApply
+                input 0 scene
+                input 2 aoBlur
+                identifier 103
+            }
+        }
+    }
+}
+
+compositor GucefScreenSpace/Ssr
+{
+    technique
+    {
+        texture scene target_width target_height PF_FLOAT16_RGBA
+
+        target scene
+        {
+            input previous
+        }
+
+        target_output
+        {
+            input none
+
+            pass render_quad
+            {
+                material GucefScreenSpace/Ssr
+                input 0 scene
+                identifier 104
+            }
+        }
+    }
+}
+
+compositor GucefScreenSpace/Dof
+{
+    technique
+    {
+        texture scene target_width target_height PF_FLOAT16_RGBA
+
+        target scene
+        {
+            input previous
+        }
+
+        target_output
+        {
+            input none
+
+            pass render_quad
+            {
+                material GucefScreenSpace/Dof
+                input 0 scene
+                identifier 105
+            }
+        }
+    }
+}
+
+compositor GucefScreenSpace/MotionBlur
+{
+    technique
+    {
+        texture scene target_width target_height PF_FLOAT16_RGBA
+
+        target scene
+        {
+            input previous
+        }
+
+        target_output
+        {
+            input none
+
+            pass render_quad
+            {
+                material GucefScreenSpace/MotionBlur
+                input 0 scene
+                identifier 106
+            }
+        }
+    }
+}

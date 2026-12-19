@@ -1,0 +1,396 @@
+// The materials of the passes of the screen space effects and of the froxel volumetric fog. The compositors set the texture units, the depth of the first
+// compositor of the chain goes in the second unit of the passes that read it, and the parameters come from the settings of the look.
+
+material GucefScreenSpace/Copy
+{
+    technique
+    {
+        pass
+        {
+            lighting off
+            depth_check off
+            depth_write off
+            cull_hardware none
+
+            vertex_program_ref GucefScreenSpace/QuadVP
+            {
+            }
+
+            fragment_program_ref GucefScreenSpace/CopyFP
+            {
+            }
+
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+        }
+    }
+}
+
+material GucefScreenSpace/AoMain
+{
+    technique
+    {
+        pass
+        {
+            lighting off
+            depth_check off
+            depth_write off
+            cull_hardware none
+
+            vertex_program_ref GucefScreenSpace/QuadVP
+            {
+            }
+
+            fragment_program_ref GucefScreenSpace/AoMainFP
+            {
+            }
+
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+        }
+    }
+}
+
+material GucefScreenSpace/AoBlur
+{
+    technique
+    {
+        pass
+        {
+            lighting off
+            depth_check off
+            depth_write off
+            cull_hardware none
+
+            vertex_program_ref GucefScreenSpace/QuadVP
+            {
+            }
+
+            fragment_program_ref GucefScreenSpace/AoBlurFP
+            {
+            }
+
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+        }
+    }
+}
+
+material GucefScreenSpace/AoApply
+{
+    technique
+    {
+        pass
+        {
+            lighting off
+            depth_check off
+            depth_write off
+            cull_hardware none
+
+            vertex_program_ref GucefScreenSpace/QuadVP
+            {
+            }
+
+            fragment_program_ref GucefScreenSpace/AoApplyFP
+            {
+            }
+
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+        }
+    }
+}
+
+material GucefScreenSpace/Ssr
+{
+    technique
+    {
+        pass
+        {
+            lighting off
+            depth_check off
+            depth_write off
+            cull_hardware none
+
+            vertex_program_ref GucefScreenSpace/QuadVP
+            {
+            }
+
+            fragment_program_ref GucefScreenSpace/SsrFP
+            {
+            }
+
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+        }
+    }
+}
+
+material GucefScreenSpace/Dof
+{
+    technique
+    {
+        pass
+        {
+            lighting off
+            depth_check off
+            depth_write off
+            cull_hardware none
+
+            vertex_program_ref GucefScreenSpace/QuadVP
+            {
+            }
+
+            fragment_program_ref GucefScreenSpace/DofFP
+            {
+            }
+
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+        }
+    }
+}
+
+material GucefScreenSpace/MotionBlur
+{
+    technique
+    {
+        pass
+        {
+            lighting off
+            depth_check off
+            depth_write off
+            cull_hardware none
+
+            vertex_program_ref GucefScreenSpace/QuadVP
+            {
+            }
+
+            fragment_program_ref GucefScreenSpace/MotionBlurFP
+            {
+            }
+
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+        }
+    }
+}
+
+material GucefScreenSpace/FogInject
+{
+    technique
+    {
+        pass
+        {
+            lighting off
+            depth_check off
+            depth_write off
+            cull_hardware none
+
+            vertex_program_ref GucefScreenSpace/QuadVP
+            {
+            }
+
+            fragment_program_ref GucefScreenSpace/FogInjectFP
+            {
+            }
+
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+        }
+    }
+}
+
+material GucefScreenSpace/FogIntegrateRadiance
+{
+    technique
+    {
+        pass
+        {
+            lighting off
+            depth_check off
+            depth_write off
+            cull_hardware none
+
+            vertex_program_ref GucefScreenSpace/QuadVP
+            {
+            }
+
+            fragment_program_ref GucefScreenSpace/FogIntegrateRadianceFP
+            {
+            }
+
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+        }
+    }
+}
+
+material GucefScreenSpace/FogIntegrateTransmittance
+{
+    technique
+    {
+        pass
+        {
+            lighting off
+            depth_check off
+            depth_write off
+            cull_hardware none
+
+            vertex_program_ref GucefScreenSpace/QuadVP
+            {
+            }
+
+            fragment_program_ref GucefScreenSpace/FogIntegrateTransmittanceFP
+            {
+            }
+
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+        }
+    }
+}
+
+material GucefScreenSpace/FogComposite
+{
+    technique
+    {
+        pass
+        {
+            lighting off
+            depth_check off
+            depth_write off
+            cull_hardware none
+
+            vertex_program_ref GucefScreenSpace/QuadVP
+            {
+            }
+
+            fragment_program_ref GucefScreenSpace/FogCompositeFP
+            {
+            }
+
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering bilinear
+            }
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering bilinear
+            }
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering bilinear
+            }
+        }
+    }
+}
+

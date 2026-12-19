@@ -47,6 +47,11 @@
 #define GUCEF_PLUGINGLUE_OGRE_CHEIGHTFOGSUBRENDERSTATE_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CHEIGHTFOGSUBRENDERSTATE_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_CPBRLIGHTINGSUBRENDERSTATE_H
+#include "pluginglueOGRE_CPbrLightingSubRenderState.h"
+#define GUCEF_PLUGINGLUE_OGRE_CPBRLIGHTINGSUBRENDERSTATE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CPBRLIGHTINGSUBRENDERSTATE_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -294,7 +299,10 @@ int
 CHeightFogSubRenderState::getExecutionOrder( void ) const
 {GUCEF_TRACE;
 
-    return Ogre::RTShader::FFP_PS_FOG;
+    // the order of the fixed function fog: the shader generator lets a state of the orders FFP_TRANSFORM, FFP_COLOUR, FFP_LIGHTING,
+    // FFP_TEXTURING and FFP_FOG replace the state of the same order that it links with, so this state takes the place of the
+    // fixed function fog and leaves the texturing and the material graph (FFP_TEXTURING, which equals the stage FFP_PS_FOG) alone
+    return Ogre::RTShader::FFP_FOG;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -409,31 +417,54 @@ CHeightFogSubRenderState::createCpuSubPrograms( Ogre::RTShader::ProgramSet* prog
         psMain->getStage( FFP_PS_FOG + 1 ).callFunction( "GUCEF_cloudShadowFogSun", operands );
     }
 
-    if ( 0 <= m_aerialSamplerIndex )
+    // a pass that writes the diffuse and the specular light apart (the subsurface pass) has the fog on the diffuse output as on a
+    // colour; the fog is affine in the colour, f( c ) = c T + I, so the specular output gets f( s ) - f( 0 ) = s T: the transmittance
+    // only, and the sum of the two outputs is the fogged colour of the pass written as a sum
+    ParameterPtr specular = CPbrLightingSubRenderState::GetSplitSpecularOutput( *psMain );
+    ParameterPtr fogged = colour;
+    ParameterPtr foggedZero;
+    if ( specular )
     {
-        UniformParameterPtr atlas = psProgram->resolveParameter( Ogre::GCT_SAMPLER2D, "gucefAerialAtlas", m_aerialSamplerIndex );
-        if ( !atlas )
+        fogged = psMain->resolveLocalParameter( Ogre::GCT_FLOAT4, "gucefFogSpecular" );
+        foggedZero = psMain->resolveLocalParameter( Ogre::GCT_FLOAT4, "gucefFogZero" );
+        if ( !fogged || !foggedZero )
             return false;
+        psMain->getStage( FFP_PS_FOG ).assign( In( specular ), Out( fogged ) );
+        psMain->getStage( FFP_PS_FOG ).assign( In( Ogre::Vector4( 0.0f, 0.0f, 0.0f, 0.0f ) ), Out( foggedZero ) );
+    }
+
+    for ( UInt32 pass=0; pass<( specular ? 2U : 1U ); ++pass )
+    {
+        const ParameterPtr& target = 0 == pass ? fogged : foggedZero;
+        if ( 0 <= m_aerialSamplerIndex )
+        {
+            UniformParameterPtr atlas = psProgram->resolveParameter( Ogre::GCT_SAMPLER2D, "gucefAerialAtlas", m_aerialSamplerIndex );
+            if ( !atlas )
+                return false;
+            // Ogre::RTShader::Function::callFunction takes a const std::vector< Operand >&
+            std::vector< Operand > operands;
+            operands.push_back( In( target ) );
+            operands.push_back( In( worldPosition ) );
+            operands.push_back( In( cameraPosition ) );
+            operands.push_back( In( fogSun ) );
+            operands.push_back( In( m_constants[ CONSTANT_SUN_ILLUMINANCE ] ) );
+            operands.push_back( In( m_constants[ CONSTANT_AERIAL ] ) );
+            operands.push_back( In( atlas ) );
+            operands.push_back( Out( target ) );
+            psMain->getStage( FFP_PS_FOG + 5 ).callFunction( "GUCEF_applyAerialPerspective", operands );
+        }
         std::vector< Operand > operands;
-        operands.push_back( In( colour ) );
+        operands.push_back( In( target ) );
         operands.push_back( In( worldPosition ) );
         operands.push_back( In( cameraPosition ) );
+        for ( UInt32 i=CONSTANT_FOG0; i<CONSTANT_SUN; ++i )
+            operands.push_back( In( m_constants[ i ] ) );
         operands.push_back( In( fogSun ) );
-        operands.push_back( In( m_constants[ CONSTANT_SUN_ILLUMINANCE ] ) );
-        operands.push_back( In( m_constants[ CONSTANT_AERIAL ] ) );
-        operands.push_back( In( atlas ) );
-        operands.push_back( Out( colour ) );
-        psMain->getStage( FFP_PS_FOG + 5 ).callFunction( "GUCEF_applyAerialPerspective", operands );
+        operands.push_back( Out( target ) );
+        psMain->getStage( FFP_PS_FOG + 10 ).callFunction( "GUCEF_applyHeightFog", operands );
     }
-    std::vector< Operand > operands;
-    operands.push_back( In( colour ) );
-    operands.push_back( In( worldPosition ) );
-    operands.push_back( In( cameraPosition ) );
-    for ( UInt32 i=CONSTANT_FOG0; i<CONSTANT_SUN; ++i )
-        operands.push_back( In( m_constants[ i ] ) );
-    operands.push_back( In( fogSun ) );
-    operands.push_back( Out( colour ) );
-    psMain->getStage( FFP_PS_FOG + 10 ).callFunction( "GUCEF_applyHeightFog", operands );
+    if ( specular )
+        psMain->getStage( FFP_PS_FOG + 11 ).sub( In( fogged ).xyz(), In( foggedZero ).xyz(), Out( specular ).xyz() );
     return true;
 }
 

@@ -115,6 +115,11 @@
 #include "TestSky.h"
 #include "TestBakedLightingRender.h"
 #include "TestDecals.h"
+#include "TestSubsurface.h"
+#include "TestScreenSpace.h"
+#include "TestSceneTexture.h"
+#include "TestParticleColour.h"
+#include "TestSceneLookBloom.h"
 #include "TestSceneLookRender.h"
 
 /*-------------------------------------------------------------------------//
@@ -665,6 +670,11 @@ PerformSceneLookRenderTests( void )
         PerformBakedLightingRenderTests();
         PerformDecalRenderTests();
         PerformTerrainSurfaceRenderTests();
+        PerformSubsurfaceRenderTests();
+        PerformScreenSpaceRenderTests();
+        PerformSceneTextureTests();
+        PerformParticleColourRenderTests();
+        PerformBloomRenderTests();
     }
     TearDownRenderOgre();
 }

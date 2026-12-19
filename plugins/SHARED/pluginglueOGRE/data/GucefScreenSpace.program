@@ -1,0 +1,80 @@
+// The programs of the screen space effects and of the froxel volumetric fog (CScreenSpaceCompositor, CVolumetricFogCompositor): one source, the pass is selected with
+// GUCEF_SS_PASS. The quad program is the one of the subsurface pass: its clip space position goes through the world view projection matrix of the render
+// system, which turns the quad over for the targets that are stored upside down, so that a pass writes the texel it reads.
+
+vertex_program GucefScreenSpace/QuadVP glsl glsles hlsl glslang
+{
+    source GucefSubsurfaceQuad_vs.glsl
+
+    default_params
+    {
+        param_named_auto worldViewProj worldviewproj_matrix
+    }
+}
+
+fragment_program GucefScreenSpace/CopyFP glsl glsles hlsl glslang
+{
+    source GucefScreenSpace_ps.glsl
+    preprocessor_defines GUCEF_SS_PASS=0
+}
+
+fragment_program GucefScreenSpace/AoMainFP glsl glsles hlsl glslang
+{
+    source GucefScreenSpace_ps.glsl
+    preprocessor_defines GUCEF_SS_PASS=1
+}
+
+fragment_program GucefScreenSpace/AoBlurFP glsl glsles hlsl glslang
+{
+    source GucefScreenSpace_ps.glsl
+    preprocessor_defines GUCEF_SS_PASS=2
+}
+
+fragment_program GucefScreenSpace/AoApplyFP glsl glsles hlsl glslang
+{
+    source GucefScreenSpace_ps.glsl
+    preprocessor_defines GUCEF_SS_PASS=3
+}
+
+fragment_program GucefScreenSpace/SsrFP glsl glsles hlsl glslang
+{
+    source GucefScreenSpace_ps.glsl
+    preprocessor_defines GUCEF_SS_PASS=4
+}
+
+fragment_program GucefScreenSpace/DofFP glsl glsles hlsl glslang
+{
+    source GucefScreenSpace_ps.glsl
+    preprocessor_defines GUCEF_SS_PASS=5
+}
+
+fragment_program GucefScreenSpace/MotionBlurFP glsl glsles hlsl glslang
+{
+    source GucefScreenSpace_ps.glsl
+    preprocessor_defines GUCEF_SS_PASS=6
+}
+
+fragment_program GucefScreenSpace/FogInjectFP glsl glsles hlsl glslang
+{
+    source GucefScreenSpace_ps.glsl
+    preprocessor_defines GUCEF_SS_PASS=7
+}
+
+fragment_program GucefScreenSpace/FogIntegrateRadianceFP glsl glsles hlsl glslang
+{
+    source GucefScreenSpace_ps.glsl
+    preprocessor_defines GUCEF_SS_PASS=8
+}
+
+fragment_program GucefScreenSpace/FogCompositeFP glsl glsles hlsl glslang
+{
+    source GucefScreenSpace_ps.glsl
+    preprocessor_defines GUCEF_SS_PASS=9
+}
+
+fragment_program GucefScreenSpace/FogIntegrateTransmittanceFP glsl glsles hlsl glslang
+{
+    source GucefScreenSpace_ps.glsl
+    preprocessor_defines GUCEF_SS_PASS=10
+}
+

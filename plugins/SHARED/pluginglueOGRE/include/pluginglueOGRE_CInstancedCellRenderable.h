@@ -81,7 +81,16 @@ namespace OGRE {
  *  instances in the band above a level boundary are drawn in both levels with complementary dither patterns. Other
  *  strategies and cameras get one level per cell: that of the mesh strategy at the centre of the cell.
  *
- *  The mesh must stay loaded; skeletons and skeletal animation are not supported (the blend data is not drawn).
+ *  Skinning: the blend data of Ogre's own skeletal animation is not drawn. A mesh with the vertex layout of GUCEF_Skinning
+ *  (CSkinningLayout::HasLayout()) keeps its blend data and has the slot of the first matrix of the palette block of the
+ *  instance (CSkinningPaletteTexture) as the first instance attribute (GetPaletteBaseAttributeName(), x of the float4; -1:
+ *  not skinned, the bind pose); SetPaletteBases() sets them. The materials need GUCEF_Skinning next to the instanced
+ *  GUCEF_Transform: the skinning reads the base on the texture coordinate GetInstanceTexCoord() + 3 and the instance
+ *  transform places the skinned vertex. A further instance attribute ('instance_data', the bake bias) comes after it, so
+ *  'instance_data' of a skinned mesh is GetInstanceTexCoord() + 4. The palette blocks are handed out and posed by the
+ *  owner of the instances (COgreSkinningPaletteUpdater does it for entities).
+ *
+ *  The mesh must stay loaded; skeletons are not drawn by Ogre.
  *  The object is not made by a scene manager: its owner (CInstanceBatchBuilder) detaches and deletes it.
  */
 class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CInstancedCellRenderable : public Ogre::MovableObject
@@ -91,6 +100,12 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CInstancedCellRenderable : public Ogre::M
     typedef GUCEF::vector< Ogre::MaterialPtr > TMaterialVector;
     typedef GUCEF::vector< Float32 > TFloatVector;
     typedef GUCEF::vector< UInt32 > TUInt32Vector;
+
+    /** The palette base of an instance that is not skinned (drawn in the bind pose) */
+    static const UInt32 NoPaletteBase = 0xFFFFFFFF;
+
+    /** The name of the instance attribute that holds the palette base: "GucefSkinningPaletteBase" */
+    static const CORE::CString& GetPaletteBaseAttributeName( void );
 
     static const Ogre::String& GetTypeName( void );
 
@@ -144,6 +159,12 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CInstancedCellRenderable : public Ogre::M
     bool GetInstanceAttributeTexCoord( const CORE::CString& name, UInt32& texCoord ) const;
 
     UInt32 GetInstanceAttributeCount( void ) const;
+
+    /** Whether the mesh has the vertex layout of GUCEF_Skinning and the instances have palette bases */
+    bool IsSkinned( void ) const;
+
+    /** Sets the palette base of every instance (one per instance, in the order of Initialize(); NoPaletteBase: not skinned). False with a text for a mesh that is not skinned or the wrong count */
+    bool SetPaletteBases( const TUInt32Vector& bases, CORE::CString& problem );
 
     /** The levels of detail of the mesh that can be drawn: the least over the submeshes */
     UInt32 GetLodCount( void ) const;
@@ -234,6 +255,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CInstancedCellRenderable : public Ogre::M
     Float32 m_lastWorld[ 12 ];
     bool m_isWorldKnown;
     UInt32 m_instanceTexCoord;
+    bool m_isSkinned;
     UInt32 m_instanceCount;
     UInt32 m_lodCount;
     UInt32 m_lod;

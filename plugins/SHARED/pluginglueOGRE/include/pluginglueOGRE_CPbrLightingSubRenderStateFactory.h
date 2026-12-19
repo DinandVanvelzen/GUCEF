@@ -61,12 +61,6 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CPbrLightingSubRenderStateFactory : publi
     /** The keyword of the material script: "gucef_lighting" */
     static const Ogre::String& GetScriptKeyword( void );
 
-    /**
-     *  Whether an option of the script is one of the material format that the state does not have, and why: true for
-     *  "profile" (the subsurface profile with its dual specular lobes)
-     */
-    static bool IsUnavailableOption( const Ogre::String& option, Ogre::String& reason );
-
     CPbrLightingSubRenderStateFactory( void );
 
     virtual ~CPbrLightingSubRenderStateFactory();
@@ -74,8 +68,9 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CPbrLightingSubRenderStateFactory : publi
     virtual const Ogre::String& getType( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     /**
-     *  gucef_lighting with the shading model and optionally normal_scale <number>; NULL (and a logged error that names it)
-     *  for an unknown or unavailable model, an unavailable option (IsUnavailableOption) or another option
+     *  gucef_lighting with the shading model and optionally normal_scale <number>, profile <resource> (only with the model
+     *  subsurfaceProfile) and split on|off (only with the model subsurfaceProfile); NULL (and a logged error that names it)
+     *  for an unknown or unavailable model or another option
      */
     virtual Ogre::RTShader::SubRenderState* createInstance( const Ogre::ScriptProperty& prop               ,
                                                             Ogre::Pass* pass                                ,

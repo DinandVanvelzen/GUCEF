@@ -382,6 +382,66 @@ float GUCEF_MG_UnitySimpleNoise(in vec2 uv, in float scale)
     return t;
 }
 
+// The deterministic hash of the Unity noise nodes (Hash_Tchou_2_1 of the Core RP library; CMaterialGraphIntrinsics::UnityGradientNoiseDeterministic, UnitySimpleNoiseDeterministic)
+float GUCEF_MG_UnityIntegerHash(in vec2 cell)
+{
+    uint x = uint(int(floor(cell.x + 0.5)));
+    uint y = uint(int(floor(cell.y + 0.5)));
+    y ^= 1103515245u;
+    x += y;
+    x *= y;
+    x ^= x >> 5u;
+    x *= 0x27d4eb2du;
+    return float(x >> 8u) * (1.0 / 16777215.0);
+}
+
+vec2 GUCEF_MG_UnityIntegerGradientDirection(in vec2 cell)
+{
+    float x = GUCEF_MG_UnityIntegerHash(cell);
+    return normalize(vec2(x - floor(x + 0.5), abs(x) - 0.5));
+}
+
+float GUCEF_MG_UnityGradientNoiseDeterministic(in vec2 uv, in float scale)
+{
+    vec2 p = uv * scale;
+    vec2 ip = floor(p);
+    vec2 fp = p - ip;
+    float d00 = dot(GUCEF_MG_UnityIntegerGradientDirection(ip), fp);
+    float d01 = dot(GUCEF_MG_UnityIntegerGradientDirection(ip + vec2(0.0, 1.0)), fp - vec2(0.0, 1.0));
+    float d10 = dot(GUCEF_MG_UnityIntegerGradientDirection(ip + vec2(1.0, 0.0)), fp - vec2(1.0, 0.0));
+    float d11 = dot(GUCEF_MG_UnityIntegerGradientDirection(ip + vec2(1.0, 1.0)), fp - vec2(1.0, 1.0));
+    fp = fp * fp * fp * (fp * (fp * 6.0 - 15.0) + 10.0);
+    return mix(mix(d00, d01, fp.y), mix(d10, d11, fp.y), fp.x) + 0.5;
+}
+
+float GUCEF_MG_UnityIntegerValueNoise(in vec2 uv)
+{
+    vec2 i = floor(uv);
+    vec2 f = GUCEF_MG_Frac(uv);
+    f = f * f * (3.0 - 2.0 * f);
+    float r0 = GUCEF_MG_UnityIntegerHash(i);
+    float r1 = GUCEF_MG_UnityIntegerHash(i + vec2(1.0, 0.0));
+    float r2 = GUCEF_MG_UnityIntegerHash(i + vec2(0.0, 1.0));
+    float r3 = GUCEF_MG_UnityIntegerHash(i + vec2(1.0, 1.0));
+    float bottom = mix(r0, r1, f.x);
+    float top = mix(r2, r3, f.x);
+    return mix(bottom, top, f.y);
+}
+
+float GUCEF_MG_UnitySimpleNoiseDeterministic(in vec2 uv, in float scale)
+{
+    float t = 0.0;
+    float frequency = 1.0;
+    float amplitude = 0.125;
+    for (int i = 0; i < 3; ++i)
+    {
+        t += GUCEF_MG_UnityIntegerValueNoise(uv * (scale / frequency)) * amplitude;
+        frequency *= 2.0;
+        amplitude *= 2.0;
+    }
+    return t;
+}
+
 vec2 GUCEF_MG_UnityVoronoi(in vec2 uv, in float angleOffset, in float cellDensity)
 {
     vec2 p = uv * cellDensity;
@@ -652,10 +712,12 @@ vec3 GUCEF_MG_ScaleNormal(in vec3 normalOut, in float scale)
 
 // The surface outputs as colour for buffer views: 0 base colour, 1 metallic, 2 specular, 3 roughness, 4 emissive,
 // 5 opacity, 6 opacity mask, 7 normal output, 8 ambient occlusion, 9 subsurface colour, 10 custom data 0, 11 anisotropy,
-// 12 tangent output (t * 0.5 + 0.5), 13 the normal of the surface in the world (n * 0.5 + 0.5)
+// 12 tangent output (t * 0.5 + 0.5), 13 clear coat, 14 clear coat roughness, 15 thickness, 16 the normal of the surface in
+// the world (n * 0.5 + 0.5)
 vec4 GUCEF_MG_SurfaceView(in float view, in vec3 baseColor, in float metallic, in float specular, in float roughness,
                           in vec3 emissive, in float opacity, in float opacityMask, in vec3 normalOut, in float ao, in vec3 subsurfaceColor,
-                          in float customData0, in float anisotropy, in vec3 tangentOut, in vec3 normalWS)
+                          in float customData0, in float anisotropy, in vec3 tangentOut, in float clearCoat, in float clearCoatRoughness,
+                          in float thickness, in vec3 normalWS)
 {
     if (view < 0.5) return vec4(baseColor, 1.0);
     if (view < 1.5) return vec4(vec3_splat(metallic), 1.0);
@@ -670,6 +732,9 @@ vec4 GUCEF_MG_SurfaceView(in float view, in vec3 baseColor, in float metallic, i
     if (view < 10.5) return vec4(vec3_splat(customData0), 1.0);
     if (view < 11.5) return vec4(vec3_splat(anisotropy), 1.0);
     if (view < 12.5) return vec4(tangentOut * 0.5 + 0.5, 1.0);
+    if (view < 13.5) return vec4(vec3_splat(clearCoat), 1.0);
+    if (view < 14.5) return vec4(vec3_splat(clearCoatRoughness), 1.0);
+    if (view < 15.5) return vec4(vec3_splat(thickness), 1.0);
     return vec4(normalWS * 0.5 + 0.5, 1.0);
 }
 
@@ -697,6 +762,44 @@ float GUCEF_MG_FaceSign(in bool frontFacing, in float targetFlipped)
 }
 #endif
 
+// The position of the pixel in the viewport, the origin at the lower left corner and y up whatever the flipping of the render
+// target (a flipped render target, 'targetFlipped' -1, has the first row of the target at the top of the picture): the centre of
+// the pixel in pixels ('isPixel' 1) or in 0 .. 1 of the viewport
+vec2 GUCEF_MG_ScreenPosition(in vec4 fragCoord, in vec4 viewport, in float targetFlipped, in float isPixel)
+{
+    vec2 p = vec2(fragCoord.x, targetFlipped < 0.0 ? viewport.y - fragCoord.y : fragCoord.y);
+    return isPixel > 0.5 ? p : p / viewport.xy;
+}
+
+// The thresholds of the Dither node of Shader Graph (Unity_Dither): index = ( x mod 4 ) * 4 + ( y mod 4 ) of the pixel x, y
+float GUCEF_MG_DitherThreshold(in vec2 pixel)
+{
+    float x = floor(max(pixel.x, 0.0));
+    float y = floor(max(pixel.y, 0.0));
+    float index = (x - 4.0 * floor(x * 0.25)) * 4.0 + (y - 4.0 * floor(y * 0.25));
+    float n;
+    if (index < 8.0)
+    {
+        if (index < 4.0)
+            n = index < 2.0 ? (index < 1.0 ? 1.0 : 9.0) : (index < 3.0 ? 3.0 : 11.0);
+        else
+            n = index < 6.0 ? (index < 5.0 ? 13.0 : 5.0) : (index < 7.0 ? 15.0 : 7.0);
+    }
+    else
+    {
+        if (index < 12.0)
+            n = index < 10.0 ? (index < 9.0 ? 4.0 : 12.0) : (index < 11.0 ? 2.0 : 10.0);
+        else
+            n = index < 14.0 ? (index < 13.0 ? 16.0 : 8.0) : (index < 15.0 ? 14.0 : 6.0);
+    }
+    return n / 17.0;
+}
+
+float GUCEF_MG_Dither(in float v, in vec2 pixel) { return v - GUCEF_MG_DitherThreshold(pixel); }
+vec2 GUCEF_MG_Dither(in vec2 v, in vec2 pixel) { return v - vec2_splat(GUCEF_MG_DitherThreshold(pixel)); }
+vec3 GUCEF_MG_Dither(in vec3 v, in vec2 pixel) { return v - vec3_splat(GUCEF_MG_DitherThreshold(pixel)); }
+vec4 GUCEF_MG_Dither(in vec4 v, in vec2 pixel) { return v - vec4_splat(GUCEF_MG_DitherThreshold(pixel)); }
+
 #ifdef OGRE_FRAGMENT_SHADER
 // The masked blend mode: the pixel is not drawn when the opacity mask is below the clip value
 void GUCEF_MG_Clip(in float opacityMask, in float clipValue)
@@ -705,3 +808,96 @@ void GUCEF_MG_Clip(in float opacityMask, in float clipValue)
         discard;
 }
 #endif
+
+// ---- Scene textures (CSceneTextureCompositor) ----
+// The depth of a point in the view, in metres along the view axis, scaled by 'unitsPerMetre' (pixelDepth)
+float GUCEF_MG_PixelDepth(in vec3 worldPosition, in mat4 view, in float unitsPerMetre)
+{
+    return -mul(view, vec4(worldPosition, 1.0)).z * unitsPerMetre;
+}
+
+// The texture coordinate of a position in the viewport (the origin at the lower left corner, y up, 0 .. 1) in a target of the
+// compositor, which stores the top row of the picture first
+vec2 GUCEF_MG_SceneUv(in vec2 viewportUv)
+{
+    return vec2(viewportUv.x, 1.0 - viewportUv.y);
+}
+
+// The depth along the view axis, in metres, of the value of a depth buffer (0 .. 1 over the clip range of -1 .. 1 of the
+// projection); the perspective and the orthographic projection of the render system of OpenGL
+float GUCEF_MG_LinearDepth(in float stored, in mat4 projection)
+{
+    float ndc = stored * 2.0 - 1.0;
+    if (projection[3][3] > 0.5)
+        return -(ndc - projection[3][2]) / projection[2][2];
+    return projection[3][2] / (ndc + projection[2][2]);
+}
+
+vec3 GUCEF_MG_ViewPosition(in vec3 worldPosition, in mat4 view)
+{
+    return mul(view, vec4(worldPosition, 1.0)).xyz;
+}
+
+// sceneDepth: the depth of the opaque scene at a position of the viewport, scaled by 'unitsPerMetre'
+float GUCEF_MG_SceneDepth(in sampler2D depthTexture, in vec2 viewportUv, in mat4 projection, in float unitsPerMetre)
+{
+    return GUCEF_MG_LinearDepth(GUCEF_MG_Sample2dLevel(depthTexture, GUCEF_MG_SceneUv(viewportUv), 0.0).r, projection) * unitsPerMetre;
+}
+
+// sceneColor: the colour of the opaque scene at a position of the viewport, in the colour space of the shading of the
+// program: a program that gamma encodes its output (USE_LINEAR_COLOURS without TARGET_CONSUMES_LINEAR, the transfer of the
+// post process stage) draws into a target that holds encoded colours, so the scene colour is made linear for that transfer.
+// The scene is drawn with the exposure of the scene look; 'exposure' is that factor, 1 for a program that does not apply it
+// to its own colour (the refraction composes the exposed scene) and the exposure for a graph that reads the scene as a value,
+// which the exposure of the program multiplies again
+vec3 GUCEF_MG_SceneColour(in sampler2D colourTexture, in vec2 viewportUv, in float exposure)
+{
+    vec3 colour = GUCEF_MG_Sample2dLevel(colourTexture, GUCEF_MG_SceneUv(viewportUv), 0.0).rgb;
+#if defined(USE_LINEAR_COLOURS) && !defined(TARGET_CONSUMES_LINEAR)
+    colour = pow(max(colour, vec3_splat(0.0)), vec3_splat(2.2));
+#endif
+    return colour / max(exposure, 1.0e-30);
+}
+
+// depthFade: opacity * saturate( ( sceneDepth - pixelDepth ) / distance ), all depths in the unit of the graph
+float GUCEF_MG_DepthFade(in float opacity, in float distance, in float sceneDepth, in float pixelDepth)
+{
+    return clamp((sceneDepth - pixelDepth) / max(distance, 1e-5), 0.0, 1.0) * opacity;
+}
+
+// The position in the viewport (y up, 0 .. 1) that a point of the surface shows of the opaque scene behind it when the
+// surface is a boundary to a medium of the index of refraction 'ior' (air outside, index 1): the view ray refracts at the
+// normal (Snell's law) and the refracted ray is followed to the depth of the opaque scene at the position of the point without
+// refraction. 'viewPosition' and 'viewNormal' are in the view space (the camera looks down -Z), the normal faces the
+// camera. Without a refracted ray (an index of 1 or below, total internal reflection, a ray that does not go into the
+// depth) the position of the point itself. The projection matrix of a flipped render target ('targetFlipped' -1) has the y axis
+// turned over: the result is y up in every case.
+vec2 GUCEF_MG_ProjectToViewport(in vec3 viewPosition, in mat4 projection, in float targetFlipped)
+{
+    vec4 clip = mul(projection, vec4(viewPosition, 1.0));
+    vec2 p = clip.xy / clip.w * 0.5 + 0.5;
+    return vec2(p.x, targetFlipped < 0.0 ? 1.0 - p.y : p.y);
+}
+
+vec2 GUCEF_MG_RefractedUv(in vec3 viewPosition, in vec3 viewNormal, in float ior, in float sceneDepthMetres, in mat4 projection, in float targetFlipped)
+{
+    vec2 own = GUCEF_MG_ProjectToViewport(viewPosition, projection, targetFlipped);
+    if (ior <= 1.0)
+        return own;
+    vec3 incident = normalize(viewPosition);
+    vec3 faced = normalize(dot(viewNormal, incident) < 0.0 ? viewNormal : -viewNormal);
+    vec3 refracted = refract(incident, faced, 1.0 / ior);
+    float along = -refracted.z;
+    if (dot(refracted, refracted) < 0.5 || along <= 1e-4)
+        return own;
+    float t = (sceneDepthMetres + viewPosition.z) / along;
+    if (t < 0.0)
+        return own;
+    return GUCEF_MG_ProjectToViewport(viewPosition + refracted * t, projection, targetFlipped);
+}
+
+// The colour of a surface with a refraction: the lit colour over the refracted opaque scene by the opacity
+vec4 GUCEF_MG_Refraction(in vec4 lit, in vec3 sceneColour)
+{
+    return vec4(mix(sceneColour, lit.rgb, lit.a), 1.0);
+}

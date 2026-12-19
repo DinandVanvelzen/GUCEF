@@ -213,7 +213,7 @@ CMaterialGraphUniforms::Update( const MATERIAL::CMaterialGraph& graph, const TGr
     }
 
     if ( m_timeUniform )
-        m_timeUniform->setGpuParameter( Ogre::Vector4( (Ogre::Real) registry.GetTime(), (Ogre::Real) registry.GetGameTime(), 0.0f, 0.0f ) );
+        m_timeUniform->setGpuParameter( Ogre::Vector4( (Ogre::Real) registry.GetTime(), (Ogre::Real) registry.GetGameTime(), (Ogre::Real) registry.GetGameDelta(), 0.0f ) );
 
     // the bounds of the mesh: the custom parameters of the renderable, else the mesh of a sub entity
     if ( m_boundsUniform && GUCEF_NULL != rend )

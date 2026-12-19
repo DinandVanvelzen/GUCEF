@@ -69,10 +69,10 @@ namespace OGRE {
  *    (pivot: the translation of the world or instance matrix; boundsCenter: the centre of the bounds of the mesh in the
  *    world), objectBounds (the size in the world of the bounds of the mesh), objectRadius, objectOrientation (the local Z
  *    axis in the world), cameraPosition, cameraVector, vertexNormalWS, vertexTangentWS, vertexColor, texCoord 0..7, time
- *    (real, game and period: the clock of CMaterialParameterCollectionRegistry), perInstanceRandom, perInstanceFade;
+ *    (real, game, period and delta: the clock of CMaterialParameterCollectionRegistry), perInstanceRandom, perInstanceFade;
  *  - the parameters (uniforms "gucefMgParam<i>", i the index in "parameters"), the collection entries (uniforms
  *    "gucefMgCollection<i>", i the index in "collections", values from the registry), the time (uniform "gucefMgTime":
- *    x real seconds, y game seconds);
+ *    x real seconds, y game seconds, z game seconds of the last frame);
  *  - every math, vector and intrinsic op that the vertex stage may use, 'transform' included, and sample2d / sampleCube
  *    with an explicit level from a texture unit of the pass named after the texture (the vertex program samples it);
  *  - not: speedTreeWind (its wind model is not defined yet), custom (code of another shader language), and the inputs that
@@ -82,12 +82,14 @@ namespace OGRE {
  *  The pixel stage (CompilePixelStage) is what the material graph state GucefMaterialGraph (CMaterialGraphSubRenderState)
  *  runs for the surface outputs of EPixelOutput. It has every input and op of the vertex stage (the values interpolated
  *  from the vertices, the object to world matrix passed on from the vertex program) and in addition: twoSidedSign, ddx,
- *  ddy, sample2d with the mip modes default, bias, level and grad, sampleCube with default and level. Not (refused with a
- *  problem that names it): the shading models and the outputs that the lighting state GucefPbrLighting does not have
+ *  ddy, screenPosition (the pixel position input of the fragment and the size of the viewport; the origin at the lower left
+ *  corner of the viewport whatever the flipping of the render target), dither (the 4 x 4 thresholds of the Dither node of
+ *  Shader Graph at the pixel position), viewSize, sample2d with the mip modes default, bias, level and grad, sampleCube
+ *  with default and level. Not (refused with a problem that names it): the shading models and the outputs that the lighting state GucefPbrLighting does not have
  *  (it has defaultLit, unlit, subsurface, twoSidedFoliage and cloth), anisotropy with a model other than defaultLit or
  *  unlit, the translucency lighting modes other than surfacePerPixel of a lit translucent graph, the inputs of later work
- *  (pixelNormalWS, pixelDepth, screenPosition, dither, sceneDepth, sceneColor, sceneTexture, depthFade, pom, the light
- *  function, decal, particle, exposure and sun inputs, viewSize, textureSize), worldPosition kind noOffsets in a graph with
+ *  (pixelNormalWS, pom, the light function, decal, particle, exposure and sun inputs, textureSize), the scene textures other than 0 and 1 of
+ *  sceneTexture, the refraction modes other than indexOfRefraction, worldPosition kind noOffsets in a graph with
  *  a worldPositionOffset, fresnel without a normal operand, ditherOpacityMask, custom and speedTreeWind.
  *
  *  The terrain layer stage (CompileTerrainLayer) is what the terrain surface state GupTerrainSurface (CGupTerrainSurface)
@@ -104,6 +106,15 @@ namespace OGRE {
  *  (the terrain has no emissive, opacity or subsurface surface, and its lighting has the reflectance of specular 0.5),
  *  a shading model other than defaultLit, and the inputs a terrain does not have (vertexColor, objectBounds,
  *  objectRadius, perInstanceRandom, perInstanceFade, texCoord 3 .. 7), besides what the pixel stage refuses.
+ *
+ *  The scene textures: pixelDepth (the depth along the view axis of the pixel), sceneDepth (the depth of the opaque scene at a
+ *  position of the viewport, y up, default the pixel), sceneColor (its colour), sceneTexture (id 0 colour with alpha 1, id 1 depth in
+ *  metres in the red channel) and depthFade (opacity * saturate( ( sceneDepth - pixelDepth ) / distance )) read the targets of
+ *  CSceneTextureCompositor through the texture units "scene:colour" and "scene:depth" of the pass (GetPixelStageNeeds() gives the
+ *  bits of ESceneTexture the graph needs; CMaterialGraphSubRenderState adds the units). The depths are scaled by unitsPerMetre.
+ *  The output 'refraction' (a graph with the blend translucent and the refraction mode indexOfRefraction) is the index of refraction of
+ *  the medium behind the surface: CMaterialGraphSubRenderState shows the opaque scene along the ray of Snell's law at the normal of
+ *  the surface, followed to the depth of the scene at the pixel, blended with the lit colour by the opacity (SURFACE_OUTPUT_REFRACTION).
  *
  *  CompileToText() writes the calls as text, one per line, without a shader generator: for checks without a GPU.
  */
@@ -150,8 +161,9 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CMaterialGraphCompiler
         PIXEL_INPUT_TWO_SIDED_SIGN = VERTEX_INPUT_COUNT,            /**< float: 1 for a front face, -1 for a back face */
         PIXEL_INPUT_VERTEX_COLOUR,                                  /**< float4 */
         PIXEL_INPUT_TEXCOORD0,                                      /**< float2, sets 0 .. 7 follow */
+        PIXEL_INPUT_FRAG_COORD = PIXEL_INPUT_TEXCOORD0 + 8,         /**< float4: the position of the fragment in pixels, the centre of the pixel (gl_FragCoord, SV_Position) */
 
-        PIXEL_INPUT_COUNT = PIXEL_INPUT_TEXCOORD0 + 8
+        PIXEL_INPUT_COUNT
     };
 
     /** The surface outputs of the pixel stage that the lighting state GucefPbrLighting reads */
@@ -170,9 +182,28 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CMaterialGraphCompiler
         PIXEL_OUTPUT_CUSTOM_DATA0,          /**< float, default 1: the amount of cloth of the cloth model */
         PIXEL_OUTPUT_ANISOTROPY,            /**< float, default 0: -1 .. 1, the anisotropy of the specular lobe of defaultLit */
         PIXEL_OUTPUT_TANGENT,               /**< float3: the direction of the anisotropy; tangent space when tangentSpaceNormal, else world space; default (1, 0, 0) / the vertex tangent */
+        PIXEL_OUTPUT_CLEAR_COAT,            /**< float, default 1: the strength of the clear coat layer of the model clearCoat */
+        PIXEL_OUTPUT_CLEAR_COAT_ROUGHNESS,  /**< float, default 0: the perceptual roughness of the clear coat layer */
+        PIXEL_OUTPUT_THICKNESS,             /**< float, default 1: 0 .. 1, the thickness of the thin transmission of the model subsurfaceProfile, mapped onto the thickness range of the profile */
 
         PIXEL_OUTPUT_COUNT
     };
+
+    /** The output index of the refraction output of a surface graph, after the EPixelOutput outputs: float, the index of refraction of the medium behind the surface */
+    enum ESurfaceOutput
+    {
+        SURFACE_OUTPUT_REFRACTION = PIXEL_OUTPUT_COUNT
+    };
+
+    /** The scene textures that the pixel stage reads (bits), which CSceneTextureCompositor makes: the colour of the opaque scene and its depth */
+    enum ESceneTexture
+    {
+        SCENE_TEXTURE_COLOUR = 1,
+        SCENE_TEXTURE_DEPTH = 2
+    };
+
+    /** The name of the texture unit of the pass that holds a scene texture ("scene:colour", "scene:depth") */
+    static const char* GetSceneTextureUnitName( ESceneTexture texture );
 
     /** The output index of the layerHeight output of a terrain layer graph (CompileTerrainLayer), after the EPixelOutput outputs */
     enum ETerrainLayerOutput
@@ -183,6 +214,9 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CMaterialGraphCompiler
     typedef GUCEF::map< Int32, Ogre::RTShader::ParameterPtr > TInputMap;
     typedef GUCEF::map< Int32, Ogre::RTShader::ParameterPtr > TOutputMap;
     typedef GUCEF::map< CORE::CString, UInt32 > TTextureUnitMap;
+
+    /** Whether the graph has the output refraction (SURFACE_OUTPUT_REFRACTION) */
+    static bool HasSurfaceRefraction( const MATERIAL::CMaterialGraph& graph );
 
     /** The name of the output in the graph */
     static const char* GetVertexOutputName( EVertexOutput output );
@@ -236,7 +270,8 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CMaterialGraphCompiler
     static bool GetPixelStageNeeds( const MATERIAL::CMaterialGraph& graph   ,
                                     UInt32& inputMask                       ,
                                     CORE::CString::StringSet& textures      ,
-                                    CORE::CString& problem                  );
+                                    CORE::CString& problem                  ,
+                                    UInt32* sceneTextures = GUCEF_NULL      );
 
     /**
      *  Adds the calls of every surface output to 'stage' of the main function of the pixel program: 'outputs' holds a local

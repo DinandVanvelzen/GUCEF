@@ -58,21 +58,6 @@ namespace OGRE {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-bool
-CPbrLightingSubRenderStateFactory::IsUnavailableOption( const Ogre::String& option, Ogre::String& reason )
-{GUCEF_TRACE;
-
-    if ( "profile" == option )
-    {
-        reason = "the subsurface profile (its dual specular lobes Roughness0, Roughness1 and LobeMix and its screen space scattering) belongs to the "
-                 "subsurface scattering pass of the model subsurfaceProfile, which does not exist";
-        return true;
-    }
-    return false;
-}
-
-/*-------------------------------------------------------------------------*/
-
 const Ogre::String&
 CPbrLightingSubRenderStateFactory::GetScriptKeyword( void )
 {GUCEF_TRACE;
@@ -136,34 +121,90 @@ CPbrLightingSubRenderStateFactory::createInstance( const Ogre::ScriptProperty& p
         else
         {
             GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CPbrLightingSubRenderStateFactory: " << prop.name
-                << " takes one shading model: defaultLit, unlit, subsurface, twoSidedFoliage or cloth, then optionally normal_scale <s>" );
+                << " takes one shading model: defaultLit, unlit, subsurface, twoSidedFoliage, cloth, clearCoat, subsurfaceProfile or hair, then optionally normal_scale <s>, profile <resource>, split on|off, hair_model marschner|kajiyaKay or hair_shift <radians>" );
         }
         return GUCEF_NULL;
     }
 
     // the options after the model: name value pairs
     Float32 normalScale = 1.0f;
+    Ogre::String profile;
+    bool split = false;
+    CHairLightingSubRenderState::EHairModel hairModel = CHairLightingSubRenderState::HAIR_MODEL_MARSCHNER;
+    Float32 hairShift = 0.035f;
     for ( size_t i=1; i<prop.values.size(); i+=2 )
     {
         const Ogre::String& option = prop.values[ i ];
-        Ogre::String reason;
-        if ( IsUnavailableOption( option, reason ) )
+        Ogre::Real value = 0.0f;
+        if ( i + 1 >= prop.values.size() )
         {
-            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CPbrLightingSubRenderStateFactory: the option " << option << " is not available: " << reason );
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CPbrLightingSubRenderStateFactory: the option " << option << " of " << prop.name << " has no value" );
             return GUCEF_NULL;
         }
-        Ogre::Real value = 0.0f;
-        if ( "normal_scale" != option || i + 1 >= prop.values.size() || !Ogre::StringConverter::parse( prop.values[ i + 1 ], value ) )
+        const Ogre::String& text = prop.values[ i + 1 ];
+        if ( "normal_scale" == option && Ogre::StringConverter::parse( text, value ) )
+            normalScale = (Float32) value;
+        else
+        if ( "profile" == option || "split" == option )
+        {
+            if ( CPbrLightingSubRenderState::SHADING_MODEL_SUBSURFACE_PROFILE != model )
+            {
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CPbrLightingSubRenderStateFactory: the option " << option << " belongs to the shading model subsurfaceProfile, not to "
+                    << CPbrLightingSubRenderState::GetShadingModelName( model ) );
+                return GUCEF_NULL;
+            }
+            if ( "profile" == option )
+                profile = text;
+            else
+            if ( "on" == text || "off" == text )
+                split = "on" == text;
+            else
+            {
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CPbrLightingSubRenderStateFactory: the option split of " << prop.name << " takes on or off, not " << text );
+                return GUCEF_NULL;
+            }
+        }
+        else
+        if ( "hair_model" == option || "hair_shift" == option )
+        {
+            if ( CPbrLightingSubRenderState::SHADING_MODEL_HAIR != model )
+            {
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CPbrLightingSubRenderStateFactory: the option " << option << " belongs to the shading model hair, not to "
+                    << CPbrLightingSubRenderState::GetShadingModelName( model ) );
+                return GUCEF_NULL;
+            }
+            Ogre::Real shift = 0.0f;
+            if ( "hair_model" == option )
+            {
+                if ( !CHairLightingSubRenderState::ParseModel( text, hairModel ) )
+                {
+                    GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CPbrLightingSubRenderStateFactory: the option hair_model of " << prop.name << " takes marschner or kajiyaKay, not " << text );
+                    return GUCEF_NULL;
+                }
+            }
+            else
+            if ( !Ogre::StringConverter::parse( text, shift ) || !( shift >= -0.5f && shift <= 0.5f ) )
+            {
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CPbrLightingSubRenderStateFactory: the option hair_shift of " << prop.name << " takes a number of -0.5 to 0.5, not " << text );
+                return GUCEF_NULL;
+            }
+            else
+                hairShift = (Float32) shift;
+        }
+        else
         {
             GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CPbrLightingSubRenderStateFactory: " << prop.name
-                << " takes after the shading model only normal_scale <number>, not " << option );
+                << " takes after the shading model only normal_scale <number>, profile <resource>, split on|off, hair_model marschner|kajiyaKay or hair_shift <number>, not " << option );
             return GUCEF_NULL;
         }
-        normalScale = (Float32) value;
     }
     CPbrLightingSubRenderState* state = static_cast< CPbrLightingSubRenderState* >( createOrRetrieveInstance( translator ) );
     state->SetShadingModel( model );
     state->SetNormalScale( normalScale );
+    state->SetProfile( profile );
+    state->SetSplitOutput( split );
+    state->SetHairModel( hairModel );
+    state->SetHairShift( hairShift );
     return state;
 }
 
@@ -185,6 +226,23 @@ CPbrLightingSubRenderStateFactory::writeInstance( Ogre::MaterialSerializer* seri
     {
         serializer->writeValue( "normal_scale" );
         serializer->writeValue( Ogre::StringConverter::toString( state.GetNormalScale() ) );
+    }
+    if ( !state.GetProfile().empty() )
+    {
+        serializer->writeValue( "profile" );
+        serializer->writeValue( state.GetProfile() );
+    }
+    if ( state.IsSplitOutput() )
+    {
+        serializer->writeValue( "split" );
+        serializer->writeValue( "on" );
+    }
+    if ( CPbrLightingSubRenderState::SHADING_MODEL_HAIR == state.GetShadingModel() )
+    {
+        serializer->writeValue( "hair_model" );
+        serializer->writeValue( CHairLightingSubRenderState::GetModelName( state.GetHairModel() ) );
+        serializer->writeValue( "hair_shift" );
+        serializer->writeValue( Ogre::StringConverter::toString( state.GetHairShift() ) );
     }
 }
 

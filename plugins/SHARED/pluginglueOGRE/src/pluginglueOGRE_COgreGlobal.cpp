@@ -101,6 +101,7 @@
 
 #ifndef GUCEF_PLUGINGLUE_OGRE_CLIGHTPROFILELIBRARY_H
 #include "pluginglueOGRE_CLightProfileLibrary.h"
+#include "pluginglueOGRE_CSubsurfaceProfileLibrary.h"
 #define GUCEF_PLUGINGLUE_OGRE_CLIGHTPROFILELIBRARY_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CLIGHTPROFILELIBRARY_H ? */
 
@@ -141,6 +142,7 @@ COgreGlobal::COgreGlobal( void )
     , m_windSettings( GUCEF_NULL )
     , m_materialGraphLibrary( GUCEF_NULL )
     , m_lightProfileLibrary( GUCEF_NULL )
+    , m_subsurfaceProfileLibrary( GUCEF_NULL )
     , m_workQueueTaskConsumerFactory( GUCEF_NULL )
     , m_grassCellTaskConsumerFactory( GUCEF_NULL )
 {GUCEF_TRACE;
@@ -162,6 +164,8 @@ COgreGlobal::~COgreGlobal()
         Ogre::Root::getSingletonPtr()->removeFrameListener( m_collectionRegistry );
     GUCEF_DELETE m_lightProfileLibrary;
     m_lightProfileLibrary = GUCEF_NULL;
+    GUCEF_DELETE m_subsurfaceProfileLibrary;
+    m_subsurfaceProfileLibrary = GUCEF_NULL;
     GUCEF_DELETE m_materialGraphLibrary;
     m_materialGraphLibrary = GUCEF_NULL;
     GUCEF_DELETE m_windSettings;
@@ -215,6 +219,7 @@ COgreGlobal::Initialize( void )
     m_windSettings = GUCEF_NEW CWindSettings( *m_collectionRegistry );
     m_materialGraphLibrary = GUCEF_NEW CMaterialGraphLibrary();
     m_lightProfileLibrary = GUCEF_NEW CLightProfileLibrary();
+    m_subsurfaceProfileLibrary = GUCEF_NEW CSubsurfaceProfileLibrary();
     if ( GUCEF_NULL != Ogre::Root::getSingletonPtr() )
         Ogre::Root::getSingletonPtr()->addFrameListener( m_collectionRegistry );
 }
@@ -336,6 +341,15 @@ COgreGlobal::GetLightProfileLibrary( void )
 {GUCEF_TRACE;
 
     return *m_lightProfileLibrary;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CSubsurfaceProfileLibrary&
+COgreGlobal::GetSubsurfaceProfileLibrary( void )
+{GUCEF_TRACE;
+
+    return *m_subsurfaceProfileLibrary;
 }
 
 /*-------------------------------------------------------------------------//

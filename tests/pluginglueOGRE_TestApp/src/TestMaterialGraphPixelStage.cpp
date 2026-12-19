@@ -75,6 +75,7 @@
 
 #ifndef GUCEF_MATERIAL_CMATERIALGRAPHEVALUATOR_H
 #include "gucefMATERIAL_CMaterialGraphEvaluator.h"
+#include "gucefMATERIAL_CLtcAreaLight.h"
 #define GUCEF_MATERIAL_CMATERIALGRAPHEVALUATOR_H
 #endif /* GUCEF_MATERIAL_CMATERIALGRAPHEVALUATOR_H ? */
 
@@ -90,6 +91,7 @@
 
 #ifndef GUCEF_PLUGINGLUE_OGRE_COGREGLOBAL_H
 #include "pluginglueOGRE_COgreGlobal.h"
+#include "pluginglueOGRE_CSubsurfaceProfileLibrary.h"
 #define GUCEF_PLUGINGLUE_OGRE_COGREGLOBAL_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_COGREGLOBAL_H ? */
 
@@ -208,6 +210,12 @@ const UInt32 ViewWidth = 320;
 const UInt32 ViewHeight = 240;
 /** How far, in 1/255, a colour drawn by the GPU may be from the colour of the CPU */
 const Float32 ColourTolerance = 2.0f;
+
+/**
+ *  The tolerance of the rect light tests: the measured largest difference between the GPU and the CPU reference is 0.56 / 255 (the
+ *  rounding of the 8 bit target is 0.5, the rational approximation of the edge integral of the shader adds the rest)
+ */
+const Float32 RectTolerance = 1.0f;
 
 /*-------------------------------------------------------------------------*/
 
@@ -569,6 +577,19 @@ class CPixelScene
         node->setDirection( direction.normalisedCopy(), Ogre::Node::TS_WORLD );
     }
 
+    /** A rect (area) light of colour 1 (its radiance) of 'width' x 'height' metres at 'position' that shines towards 'target' */
+    Ogre::Light* AddRectLight( const Ogre::Vector3& position, const Ogre::Vector3& target, Float32 width, Float32 height )
+    {
+        Ogre::Light* light = m_sceneManager->createLight( Ogre::Light::LT_RECTLIGHT );
+        light->setDiffuseColour( Ogre::ColourValue::White );
+        light->setSpecularColour( Ogre::ColourValue::White );
+        light->setSourceSize( width, height );
+        Ogre::SceneNode* node = m_sceneManager->getRootSceneNode()->createChildSceneNode( position );
+        node->attachObject( light );
+        node->setDirection( ( target - position ).normalisedCopy(), Ogre::Node::TS_WORLD );
+        return light;
+    }
+
     /** Draws twice: the first frame makes the programs */
     void Draw( void )
     {
@@ -631,6 +652,12 @@ class CPixelScene
         context.uv[ 0 ][ 0 ] = 0.5f * ( local.x + 1.0f );
         context.uv[ 0 ][ 1 ] = 0.5f * ( 1.0f - local.y );
         context.twoSidedSign = ray.getDirection().dotProduct( normal ) < 0.0f ? 1.0f : -1.0f;
+        // the pixel of the target: the centre of the pixel, the origin at the lower left corner of the picture, y up
+        context.viewSize[ 0 ] = (Float32) ViewWidth; context.viewSize[ 1 ] = (Float32) ViewHeight;
+        context.pixelPosition[ 0 ] = (Float32) x + 0.5f; context.pixelPosition[ 1 ] = (Float32) ViewHeight - ( (Float32) y + 0.5f );
+        context.screenPosition[ 0 ] = context.pixelPosition[ 0 ] / context.viewSize[ 0 ]; context.screenPosition[ 1 ] = context.pixelPosition[ 1 ] / context.viewSize[ 1 ];
+        const TRegistry& registry = PLUGINGLUE::OGRE::COgreGlobal::Instance()->GetMaterialParameterCollectionRegistry();
+        context.time = (Float32) registry.GetTime(); context.gameTime = (Float32) registry.GetGameTime(); context.gameDelta = (Float32) registry.GetGameDelta();
         return true;
     }
 
@@ -785,19 +812,65 @@ TestPixelCompilerWithoutGpu( void )
             // the shading models and outputs of later work, the inputs it does not have yet: refused with their name
             TGraph clearCoat = graph;
             clearCoat.shadingModel = "clearCoat";
+            clearCoat.outputs[ "clearCoat" ] = K1( clearCoat, 0.8f );
+            clearCoat.outputs[ "clearCoatRoughness" ] = K1( clearCoat, 0.1f );
             problem.Clear();
-            ASSERT_FALSE( TCompiler::GetPixelStageNeeds( clearCoat, needs, textures, problem ) );
-            ASSERT_TRUE( problem.HasSubstr( "clearCoat" ) >= 0 );
+            ASSERT_TRUE( TCompiler::GetPixelStageNeeds( clearCoat, needs, textures, problem ) );
+            ASSERT_TRUE( TCompiler::HasPixelOutput( clearCoat, TCompiler::PIXEL_OUTPUT_CLEAR_COAT ) && TCompiler::HasPixelOutput( clearCoat, TCompiler::PIXEL_OUTPUT_CLEAR_COAT_ROUGHNESS ) );
+            ASSERT_TRUE( 1 == TCompiler::GetPixelOutputWidth( TCompiler::PIXEL_OUTPUT_CLEAR_COAT ) && 1 == TCompiler::GetPixelOutputWidth( TCompiler::PIXEL_OUTPUT_THICKNESS ) );
+            Float32 coatDefault[ 4 ], roughnessDefault[ 4 ], thicknessDefault[ 4 ];
+            TCompiler::GetPixelOutputDefault( TCompiler::PIXEL_OUTPUT_CLEAR_COAT, coatDefault );
+            TCompiler::GetPixelOutputDefault( TCompiler::PIXEL_OUTPUT_CLEAR_COAT_ROUGHNESS, roughnessDefault );
+            TCompiler::GetPixelOutputDefault( TCompiler::PIXEL_OUTPUT_THICKNESS, thicknessDefault );
+            ASSERT_TRUE( 1.0f == coatDefault[ 0 ] && 0.0f == roughnessDefault[ 0 ] && 1.0f == thicknessDefault[ 0 ] );
+            // the separate coat normal and the diffusion profile output are refused by name
+            TGraph coatNormal = clearCoat;
+            coatNormal.outputs[ "clearCoatNormal" ] = K3( coatNormal, 0.0f, 0.0f, 1.0f );
+            problem.Clear();
+            ASSERT_FALSE( TCompiler::GetPixelStageNeeds( coatNormal, needs, textures, problem ) );
+            ASSERT_TRUE( problem.HasSubstr( "clearCoatNormal" ) >= 0 );
+            TGraph diffusion = graph;
+            diffusion.outputs[ "diffusionProfile" ] = K1( diffusion, 1.0f );
+            problem.Clear();
+            ASSERT_FALSE( TCompiler::GetPixelStageNeeds( diffusion, needs, textures, problem ) );
+            ASSERT_TRUE( problem.HasSubstr( "diffusionProfile" ) >= 0 );
+            // the thickness belongs to subsurfaceProfile
+            TGraph thick = graph;
+            thick.outputs[ "thickness" ] = K1( thick, 0.5f );
+            problem.Clear();
+            ASSERT_FALSE( TCompiler::GetPixelStageNeeds( thick, needs, textures, problem ) );
+            ASSERT_TRUE( problem.HasSubstr( "thickness" ) >= 0 );
+            TGraph profiled = thick;
+            profiled.shadingModel = "subsurfaceProfile";
+            problem.Clear();
+            ASSERT_TRUE( TCompiler::GetPixelStageNeeds( profiled, needs, textures, problem ) );
             TGraph coated = graph;
             coated.outputs[ "clearCoatRoughness" ] = K1( coated, 0.2f );
             problem.Clear();
             ASSERT_FALSE( TCompiler::GetPixelStageNeeds( coated, needs, textures, problem ) );
             ASSERT_TRUE( problem.HasSubstr( "clearCoatRoughness" ) >= 0 );
+            // hair: the surface outputs of the hair lighting are accepted, the normal and the tangent (the normal of a strand is its tangent) are refused by name
             TGraph hair = graph;
             hair.shadingModel = "hair";
+            hair.outputs[ "customData0" ] = K1( hair, 0.5f );
             problem.Clear();
-            ASSERT_FALSE( TCompiler::GetPixelStageNeeds( hair, needs, textures, problem ) );
-            ASSERT_TRUE( problem.HasSubstr( "hair" ) >= 0 );
+            ASSERT_TRUE( TCompiler::GetPixelStageNeeds( hair, needs, textures, problem ) );
+            ASSERT_TRUE( TCompiler::HasPixelOutput( hair, TCompiler::PIXEL_OUTPUT_CUSTOM_DATA0 ) );
+            TGraph hairNormal = hair;
+            hairNormal.outputs[ "normal" ] = K3( hairNormal, 0.0f, 0.0f, 1.0f );
+            problem.Clear();
+            ASSERT_FALSE( TCompiler::GetPixelStageNeeds( hairNormal, needs, textures, problem ) );
+            ASSERT_TRUE( problem.HasSubstr( "normal" ) >= 0 && problem.HasSubstr( "hair" ) >= 0 );
+            TGraph hairTangent = hair;
+            hairTangent.outputs[ "tangent" ] = K3( hairTangent, 1.0f, 0.0f, 0.0f );
+            problem.Clear();
+            ASSERT_FALSE( TCompiler::GetPixelStageNeeds( hairTangent, needs, textures, problem ) );
+            ASSERT_TRUE( problem.HasSubstr( "tangent" ) >= 0 && problem.HasSubstr( "hair" ) >= 0 );
+            TGraph hairAnisotropy = hair;
+            hairAnisotropy.outputs[ "anisotropy" ] = K1( hairAnisotropy, 0.5f );
+            problem.Clear();
+            ASSERT_FALSE( TCompiler::GetPixelStageNeeds( hairAnisotropy, needs, textures, problem ) );
+            ASSERT_TRUE( problem.HasSubstr( "anisotropy" ) >= 0 );
             TGraph subsurface = graph;
             subsurface.shadingModel = "subsurface";
             subsurface.outputs[ "subsurfaceColor" ] = K3( subsurface, 1.0f, 0.0f, 0.0f );
@@ -805,7 +878,7 @@ TestPixelCompilerWithoutGpu( void )
             problem.Clear();
             ASSERT_TRUE( TCompiler::GetPixelStageNeeds( subsurface, needs, textures, problem ) );
             ASSERT_TRUE( TCompiler::HasPixelOutput( subsurface, TCompiler::PIXEL_OUTPUT_SUBSURFACE_COLOR ) && TCompiler::HasPixelOutput( subsurface, TCompiler::PIXEL_OUTPUT_CUSTOM_DATA0 ) );
-            const char* later[ 3 ] = { "pixelDepth", "sceneColor", "screenPosition" };
+            const char* later[ 3 ] = { "pixelNormalWS", "particleColor", "exposure" };
             for ( UInt32 i=0; i<3; ++i )
             {
                 TGraph input;
@@ -830,11 +903,13 @@ TestPixelCompilerWithoutGpu( void )
             ASSERT_TRUE( TLighting::ParseShadingModel( "twoSidedFoliage", model ) && TLighting::SHADING_MODEL_TWO_SIDED_FOLIAGE == model );
             ASSERT_TRUE( TLighting::ParseShadingModel( "cloth", model ) && TLighting::SHADING_MODEL_CLOTH == model );
             ASSERT_TRUE( Ogre::String( "twoSidedFoliage" ) == TLighting::GetShadingModelName( TLighting::SHADING_MODEL_TWO_SIDED_FOLIAGE ) );
-            ASSERT_FALSE( TLighting::ParseShadingModel( "clearCoat", model ) );
+            ASSERT_TRUE( TLighting::ParseShadingModel( "clearCoat", model ) && TLighting::SHADING_MODEL_CLEAR_COAT == model );
+            ASSERT_TRUE( TLighting::ParseShadingModel( "subsurfaceProfile", model ) && TLighting::SHADING_MODEL_SUBSURFACE_PROFILE == model );
+            ASSERT_TRUE( TLighting::ParseShadingModel( "hair", model ) && TLighting::SHADING_MODEL_HAIR == model && Ogre::String( "hair" ) == TLighting::GetShadingModelName( model ) );
             ASSERT_FALSE( TLighting::ParseShadingModel( "nonsense", model ) );
             // the models of the format without an exact implementation: refused by name with the reason
-            const char* unavailable[ 8 ] = { "subsurfaceProfile", "preintegratedSkin", "clearCoat", "thinTranslucent", "singleLayerWater", "hair", "eye", "perPixel" };
-            for ( UInt32 i=0; i<8; ++i )
+            const char* unavailable[ 5 ] = { "preintegratedSkin", "thinTranslucent", "singleLayerWater", "eye", "perPixel" };
+            for ( UInt32 i=0; i<5; ++i )
             {
                 Ogre::String why;
                 ASSERT_TRUE( TLighting::IsUnavailableShadingModel( unavailable[ i ], why ) && !why.empty() );
@@ -842,6 +917,7 @@ TestPixelCompilerWithoutGpu( void )
             }
             Ogre::String noReason;
             ASSERT_FALSE( TLighting::IsUnavailableShadingModel( "cloth", noReason ) );
+            ASSERT_FALSE( TLighting::IsUnavailableShadingModel( "hair", noReason ) );
             ASSERT_TRUE( (Int32) TCompiler::PIXEL_OUTPUT_COUNT == TGraphState::GetViewIndex( "worldNormal" ) && 0 == TGraphState::GetViewIndex( "baseColor" ) && -1 == TGraphState::GetViewIndex( "nothing" ) );
             ASSERT_TRUE( (Int32) TCompiler::PIXEL_OUTPUT_SUBSURFACE_COLOR == TGraphState::GetViewIndex( "subsurfaceColor" ) );
 
@@ -888,10 +964,6 @@ TestPixelCompilerWithoutGpu( void )
             opaque.translucencyLighting = "volumetricDirectional";
             ASSERT_TRUE( TCompiler::GetPixelStageNeeds( opaque, needs, textures, problem ) );
 
-            // the subsurface profile option of the script (dual specular lobes): refused by name with the reason
-            Ogre::String optionReason;
-            ASSERT_TRUE( TLightingFactory::IsUnavailableOption( "profile", optionReason ) && !optionReason.empty() );
-            ASSERT_FALSE( TLightingFactory::IsUnavailableOption( "normal_scale", optionReason ) );
         }
         catch ( ... )
         {
@@ -976,6 +1048,105 @@ TestBufferViews( void )
             ASSERT_TRUE( IsViewRight( scene, *normalQuad, normalMap, "worldNormal", false ) );
             const TGraphState* state = static_cast< const TGraphState* >( FindState( "PS/Texture", TGraphState::GetTypeName() ) );
             ASSERT_TRUE( GUCEF_NULL != state && state->IsGraphApplied() && "baseColor" == state->GetView() );
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_CRITICAL, "MaterialGraphPixelStage tests: " << e.getFullDescription() );
+            ERRORHERE;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+TestPixelInputsAndNoise( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "GucefMaterialGraph pixel inputs: the screen position (fraction and pixel), the view size, the Dither thresholds, the frame delta of the registry clock and the deterministic hash Gradient and Simple Noise draw the colours of the CPU evaluator" )
+        try
+        {
+            TRegistry& registry = PLUGINGLUE::OGRE::COgreGlobal::Instance()->GetMaterialParameterCollectionRegistry();
+            registry.SetIsAdvancingWithFrames( false );
+            registry.SetGameDelta( 0.125 );
+
+            // ( x / width, y / height, 0 ) of the pixel centre, y up
+            TGraph fraction;
+            fraction.outputs[ "emissive" ] = OpWith( fraction, "swizzle", Ids( Op( fraction, "screenPosition", Ids() ) ), "mask", "xy0" );
+            ASSERT_TRUE( AddGraphMaterial( "PS/ScreenFraction", fraction, "    gucef_material_view emissive", false ) );
+
+            // the pixel position / 400: a pixel number of the pixel centre
+            TGraph pixel;
+            pixel.outputs[ "emissive" ] = Op( pixel, "div", Ids( OpWith( pixel, "swizzle", Ids( OpWith( pixel, "screenPosition", Ids(), "kind", "pixel" ) ), "mask", "xy0" ), K1( pixel, 400.0f ) ) );
+            ASSERT_TRUE( AddGraphMaterial( "PS/ScreenPixel", pixel, "    gucef_material_view emissive", false ) );
+
+            // the size of the viewport / 1000
+            TGraph size;
+            size.outputs[ "emissive" ] = Op( size, "div", Ids( OpWith( size, "swizzle", Ids( Op( size, "viewSize", Ids() ) ), "mask", "xy0" ), K1( size, 1000.0f ) ) );
+            ASSERT_TRUE( AddGraphMaterial( "PS/ViewSize", size, "    gucef_material_view emissive", false ) );
+
+            // 1 - threshold of the 4 x 4 table at the pixel
+            TGraph dither;
+            dither.outputs[ "metallic" ] = Op( dither, "dither", Ids( K1( dither, 1.0f ), OpWith( dither, "screenPosition", Ids(), "kind", "pixel" ) ) );
+            ASSERT_TRUE( AddGraphMaterial( "PS/Dither", dither, "    gucef_material_view metallic", false ) );
+
+            // the frame delta of the registry: 0.125 * 4
+            TGraph delta;
+            delta.outputs[ "metallic" ] = Op( delta, "mul", Ids( OpWith( delta, "time", Ids(), "kind", "delta" ), K1( delta, 4.0f ) ) );
+            ASSERT_TRUE( AddGraphMaterial( "PS/DeltaTime", delta, "    gucef_material_view metallic", false ) );
+
+            // the Unity noise nodes with the integer hash of the nodes, on the texture coordinates times the scale
+            TGraph gradient;
+            gradient.outputs[ "metallic" ] = OpWith( gradient, "unityGradientNoise", Ids( OpWith( gradient, "swizzle", Ids( OpWith( gradient, "texCoord", Ids(), "set", 0 ) ), "mask", "xy" ), K1( gradient, 24.0f ) ), "hash", "deterministic" );
+            ASSERT_TRUE( AddGraphMaterial( "PS/GradientNoise", gradient, "    gucef_material_view metallic", false ) );
+            TGraph simple;
+            simple.outputs[ "metallic" ] = OpWith( simple, "unitySimpleNoise", Ids( OpWith( simple, "swizzle", Ids( OpWith( simple, "texCoord", Ids(), "set", 0 ) ), "mask", "xy" ), K1( simple, 40.0f ) ), "hash", "deterministic" );
+            ASSERT_TRUE( AddGraphMaterial( "PS/SimpleNoise", simple, "    gucef_material_view metallic", false ) );
+
+            CPixelScene scene( "pluginglueOGRE_TestApp/PixelStageInputs" );
+            Ogre::Entity* fractionQuad = scene.AddEntity( "PS/ScreenFraction", Ogre::Vector3( -6.0f, 5.0f, 0.0f ) );
+            Ogre::Entity* pixelQuad = scene.AddEntity( "PS/ScreenPixel", Ogre::Vector3( 0.0f, 5.0f, 0.0f ) );
+            Ogre::Entity* sizeQuad = scene.AddEntity( "PS/ViewSize", Ogre::Vector3( 6.0f, 5.0f, 0.0f ) );
+            Ogre::Entity* ditherQuad = scene.AddEntity( "PS/Dither", Ogre::Vector3( -6.0f, 0.0f, 0.0f ) );
+            Ogre::Entity* deltaQuad = scene.AddEntity( "PS/DeltaTime", Ogre::Vector3( 0.0f, 0.0f, 0.0f ) );
+            Ogre::Entity* gradientQuad = scene.AddEntity( "PS/GradientNoise", Ogre::Vector3( 6.0f, 0.0f, 0.0f ) );
+            Ogre::Entity* simpleQuad = scene.AddEntity( "PS/SimpleNoise", Ogre::Vector3( -6.0f, -5.0f, 0.0f ) );
+            scene.Draw();
+
+            ASSERT_TRUE( IsViewRight( scene, *fractionQuad, fraction, "emissive", false ) );
+            ASSERT_TRUE( IsViewRight( scene, *pixelQuad, pixel, "emissive", false ) );
+            ASSERT_TRUE( IsViewRight( scene, *sizeQuad, size, "emissive", false ) );
+            ASSERT_TRUE( IsViewRight( scene, *ditherQuad, dither, "metallic", false ) );
+            ASSERT_TRUE( IsViewRight( scene, *deltaQuad, delta, "metallic", false ) );
+            ASSERT_TRUE( IsViewRight( scene, *gradientQuad, gradient, "metallic", false ) );
+            ASSERT_TRUE( IsViewRight( scene, *simpleQuad, simple, "metallic", false ) );
+
+            // the values are not flat: the dither takes more than the thresholds of one row of the table and the noises more than one level
+            Float32 lowest[ 3 ] = { 1.0f, 1.0f, 1.0f }, highest[ 3 ] = { 0.0f, 0.0f, 0.0f };
+            Ogre::Entity* varied[ 3 ] = { ditherQuad, gradientQuad, simpleQuad };
+            const TGraph* graphs[ 3 ] = { &dither, &gradient, &simple };
+            for ( UInt32 q=0; q<3; ++q )
+            {
+                Int32 cx = 0, cy = 0;
+                scene.Project( varied[ q ]->getParentSceneNode()->_getDerivedPosition(), cx, cy );
+                for ( Int32 dy=-12; dy<=12; dy+=3 )
+                    for ( Int32 dx=-12; dx<=12; dx+=3 )
+                    {
+                        TEvaluator::SContext context;
+                        Ogre::Vector2 local;
+                        Float32 rgb[ 3 ];
+                        if ( scene.GetPixelContext( *varied[ q ], cx + dx, cy + dy, context, local ) && EvaluateView( *graphs[ q ], "metallic", context, GUCEF_NULL, GUCEF_NULL, 0, rgb ) )
+                        {
+                            lowest[ q ] = rgb[ 0 ] < lowest[ q ] ? rgb[ 0 ] : lowest[ q ];
+                            highest[ q ] = rgb[ 0 ] > highest[ q ] ? rgb[ 0 ] : highest[ q ];
+                        }
+                    }
+                ASSERT_TRUE( highest[ q ] - lowest[ q ] > 0.2f );
+            }
         }
         catch ( const Ogre::Exception& e )
         {
@@ -1185,7 +1356,8 @@ class CModelSurface
 
     CModelSurface( const char* model, const Float32 base[ 3 ], Float32 metallic, Float32 roughness, const Float32 subsurface[ 3 ], Float32 opacity, Float32 cloth )
         : m_model( model ), m_metallic( metallic ), m_roughness( roughness ), m_opacity( opacity ), m_cloth( cloth ),
-          m_hasAnisotropy( false ), m_anisotropy( 0.0f ), m_hasTangent( false ), m_hasNormal( false ), m_normalScale( 1.0f )
+          m_hasAnisotropy( false ), m_anisotropy( 0.0f ), m_hasTangent( false ), m_hasNormal( false ), m_normalScale( 1.0f ),
+          m_hasCoat( false ), m_coat( 1.0f ), m_coatRoughness( 0.0f ), m_hasProfile( false ), m_thickness( 1.0f ), m_hasThickness( false )
     {
         for ( UInt32 c=0; c<3; ++c )
         {
@@ -1204,6 +1376,24 @@ class CModelSurface
         m_hasTangent = GUCEF_NULL != tangent;
         for ( UInt32 c=0; GUCEF_NULL != tangent && c<3; ++c )
             m_tangent[ c ] = tangent[ c ];
+    }
+
+    /** The outputs clearCoat and clearCoatRoughness (perceptual) of the model clearCoat */
+    void SetClearCoat( Float32 coat, Float32 coatRoughness )
+    {
+        m_hasCoat = true;
+        m_coat = coat;
+        m_coatRoughness = coatRoughness;
+    }
+
+    /** The subsurface profile (the resource name of the graph) of the model subsurfaceProfile and the output thickness (when 'hasThickness') */
+    void SetProfile( const CORE::CString& resource, const MATERIAL::CSubsurfaceProfile& profile, bool hasThickness, Float32 thickness )
+    {
+        m_hasProfile = true;
+        m_profileResource = resource;
+        m_profile = profile;
+        m_hasThickness = hasThickness;
+        m_thickness = thickness;
     }
 
     /** The output normal (tangent space) and the normal_scale of the lighting state */
@@ -1249,6 +1439,17 @@ class CModelSurface
             graph.outputs[ "tangent" ] = K3( graph, m_tangent[ 0 ], m_tangent[ 1 ], m_tangent[ 2 ] );
         if ( m_hasNormal )
             graph.outputs[ "normal" ] = K3( graph, m_normal[ 0 ], m_normal[ 1 ], m_normal[ 2 ] );
+        if ( m_hasCoat )
+        {
+            graph.outputs[ "clearCoat" ] = K1( graph, m_coat );
+            graph.outputs[ "clearCoatRoughness" ] = K1( graph, m_coatRoughness );
+        }
+        if ( m_hasProfile )
+        {
+            graph.subsurfaceProfile = m_profileResource;
+            if ( m_hasThickness )
+                graph.outputs[ "thickness" ] = K1( graph, m_thickness );
+        }
         return graph;
     }
 
@@ -1301,14 +1502,31 @@ class CModelSurface
     void ShadeWithFrame( const Ogre::Vector3& n, const Ogre::Vector3& t, const Ogre::Vector3& b, const Ogre::Vector3& v, const Ogre::Vector3& l, Float32 out[ 3 ] ) const
     {
         const Float32 pi = Ogre::Math::PI;
-        const Float32 perceptual = Ogre::Math::Clamp( m_roughness, 0.045f, 1.0f );
-        const Float32 a = perceptual * perceptual;
+        Float32 perceptual = Ogre::Math::Clamp( m_roughness, 0.045f, 1.0f );
         Float32 f0[ 3 ], diffuse[ 3 ];
         for ( UInt32 c=0; c<3; ++c )
         {
             f0[ c ] = m_base[ c ] * m_metallic + 0.04f * ( 1.0f - m_metallic );
             diffuse[ c ] = m_base[ c ] * ( 1.0f - m_metallic );
         }
+        // Filament's clear coat: the base layer seen through the coat (f0 at the index of refraction 1.5, roughness at least that of the coat)
+        const Float32 coat = m_hasCoat && m_model == "clearCoat" ? Ogre::Math::saturate( m_coat ) : 0.0f;
+        const Float32 coatPerceptual = Ogre::Math::Clamp( m_coatRoughness, 0.045f, 1.0f );
+        if ( coat > 0.0f )
+        {
+            for ( UInt32 c=0; c<3; ++c )
+            {
+                const Float32 s = sqrtf( Ogre::Math::saturate( f0[ c ] ) );
+                const Float32 r = ( 1.0f - 5.0f * s ) / ( 5.0f - s );
+                f0[ c ] = f0[ c ] + ( Ogre::Math::saturate( r * r ) - f0[ c ] ) * coat;
+            }
+            perceptual = perceptual + ( std::max( perceptual, coatPerceptual ) - perceptual ) * coat;
+        }
+        // the subsurface profile: a dielectric of the reflectance of its index of refraction
+        const bool isProfile = m_model == "subsurfaceProfile";
+        if ( isProfile )
+            f0[ 0 ] = f0[ 1 ] = f0[ 2 ] = m_profile.GetSpecularF0();
+        const Float32 a = perceptual * perceptual;
         const Float32 f90 = Ogre::Math::saturate( ( f0[ 0 ] + f0[ 1 ] + f0[ 2 ] ) * 50.0f * 0.33f );
         const Ogre::Vector3 h = ( v + l ).normalisedCopy();
         const Float32 NoL = Ogre::Math::saturate( n.dotProduct( l ) );
@@ -1339,6 +1557,24 @@ class CModelSurface
                 visibility = 0.5f / ( anisoV + anisoL );
             }
             const Float32 fc = powf( 1.0f - LoH, 5.0f );
+            if ( isProfile )
+            {
+                // the dual lobes: lerp( S( r factor0 ), S( r factor1 ), lobeMix ) of the perceptual roughness of the surface
+                Float32 dv[ 2 ];
+                const Float32 factors[ 2 ] = { m_profile.roughness0, m_profile.roughness1 };
+                for ( UInt32 k=0; k<2; ++k )
+                {
+                    const Float32 pk = Ogre::Math::Clamp( perceptual * factors[ k ], 0.045f, 1.0f );
+                    const Float32 ak = pk * pk;
+                    const Float32 ak2 = ak * ak;
+                    const Float32 lv = NoL * sqrtf( ( NoV - ak2 * NoV ) * NoV + ak2 );
+                    const Float32 ll = NoV * sqrtf( ( NoL - ak2 * NoL ) * NoL + ak2 );
+                    const Float32 kk = ak / ( 1.0f - NoH * NoH + NoH * ak * NoH * ak );
+                    dv[ k ] = ( kk * kk / pi ) * ( 0.5f / ( lv + ll ) );
+                }
+                distribution = 1.0f;
+                visibility = dv[ 0 ] + ( dv[ 1 ] - dv[ 0 ] ) * Ogre::Math::saturate( m_profile.lobeMix );
+            }
             // ClothBxDF: a2 = Pow4(Roughness) with the perceptual roughness
             const Float32 d = ( NoH - a2 * NoH ) * NoH + a2;
             const Float32 invGgx = 1.0f / ( pi * ( 1.0f + 4.0f * a2 ) ) * ( 1.0f + 4.0f * a2 * a2 / ( d * d ) );
@@ -1352,8 +1588,28 @@ class CModelSurface
                     const Float32 fuzz = Ogre::Math::saturate( 50.0f * m_subsurface[ 1 ] ) * fc + ( 1.0f - fc ) * m_subsurface[ c ];
                     specular += ( invGgx * visCloth * fuzz - specular ) * m_cloth;
                 }
+                if ( coat > 0.0f )
+                {
+                    // clearCoatLobe: D_GGX of the coat, V_Kelemen, F_Schlick( 0.04 ) x strength; the base layer is attenuated by 1 - Fcc
+                    const Float32 ca = coatPerceptual * coatPerceptual;
+                    const Float32 ck = ca / ( 1.0f - NoH * NoH + NoH * ca * NoH * ca );
+                    const Float32 coatLobe = ( ck * ck / pi ) * ( 0.25f / ( LoH * LoH ) );
+                    const Float32 fcc = ( 0.04f + 0.96f * fc ) * coat;
+                    out[ c ] = NoL * ( ( specular + diffuse[ c ] / pi ) * ( 1.0f - fcc ) + coatLobe * fcc );
+                    continue;
+                }
                 out[ c ] = NoL * ( specular + diffuse[ c ] / pi );
             }
+        }
+        if ( isProfile && ( m_hasThickness || "thin" == m_profile.transmissionMode ) )
+        {
+            // the thin transmission of the Burley profile of the back side: ( 1 / 4 exp( -t / d ) + 3 / 4 exp( -t / 3 d ) ) x tint x saturate( -N.L )
+            Float32 scales[ 3 ];
+            m_profile.GetBurleyScales( scales );
+            const Float32 t = m_profile.thicknessRemap[ 0 ] + ( m_profile.thicknessRemap[ 1 ] - m_profile.thicknessRemap[ 0 ] ) * Ogre::Math::saturate( m_thickness );
+            const Float32 backside = Ogre::Math::saturate( -n.dotProduct( l ) );
+            for ( UInt32 c=0; c<3; ++c )
+                out[ c ] += ( 0.25f * expf( -t / scales[ c ] ) + 0.75f * expf( -t / ( 3.0f * scales[ c ] ) ) ) * m_profile.transmissionTint[ c ] * backside;
         }
         if ( m_model == "subsurface" )
         {
@@ -1392,6 +1648,14 @@ class CModelSurface
     bool m_hasNormal;
     Float32 m_normal[ 3 ];
     Float32 m_normalScale;
+    bool m_hasCoat;
+    Float32 m_coat;
+    Float32 m_coatRoughness;
+    bool m_hasProfile;
+    CORE::CString m_profileResource;
+    MATERIAL::CSubsurfaceProfile m_profile;
+    Float32 m_thickness;
+    bool m_hasThickness;
 };
 
 /** The largest difference, in 1/255, between the pixels around the centre of a quad and the CPU reference of its surface */
@@ -1500,11 +1764,167 @@ TestShadingModels( void )
 
 /*-------------------------------------------------------------------------*/
 
+/** Draws the surfaces on quads lit from the front and from behind and checks every quad against its CPU reference */
+void
+CheckSurfaces( const char* sceneName, const char* materialPrefix, const CModelSurface* surfaces, UInt32 count, const Ogre::Vector3* lightDirections, UInt32 lightCount, bool& ok )
+{GUCEF_TRACE;
+
+    ok = false;
+    const Ogre::Vector3 positions[ 4 ] = { Ogre::Vector3( -6.0f, 3.0f, 0.0f ), Ogre::Vector3( 0.0f, 3.0f, 0.0f ),
+                                           Ogre::Vector3( 6.0f, 3.0f, 0.0f ), Ogre::Vector3( 0.0f, -3.0f, 0.0f ) };
+    for ( UInt32 d=0; d<lightCount; ++d )
+    {
+        CPixelScene scene( ( Ogre::String( sceneName ) + Ogre::StringConverter::toString( d ) ).c_str() );
+        scene.AddLight( lightDirections[ d ] );
+        Ogre::Entity* quads[ 4 ];
+        for ( UInt32 i=0; i<count; ++i )
+            quads[ i ] = scene.AddEntity( Ogre::String( materialPrefix ) + Ogre::StringConverter::toString( i ), positions[ i ] );
+        scene.Draw();
+        const Ogre::Vector3 toLight = -lightDirections[ d ].normalisedCopy();
+        for ( UInt32 i=0; i<count; ++i )
+        {
+            UInt32 checked = 0;
+            const Float32 difference = DifferenceFromModel( scene, *quads[ i ], surfaces[ i ], toLight, checked );
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "MaterialGraphPixelStage tests: " << materialPrefix << i << " (" << surfaces[ i ].GetModel() << ") light " << d
+                << ": largest difference from the CPU reference " << difference << " / 255 over " << checked << " pixels" );
+            if ( difference > ColourTolerance || checked <= 150 )
+            {
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "MaterialGraphPixelStage tests: the pixel program of " << materialPrefix << i << ":\n"
+                    << GeneratedPixelProgram( Ogre::String( materialPrefix ) + Ogre::StringConverter::toString( i ) ) );
+                return;
+            }
+        }
+    }
+    ok = true;
+}
+
+void
+TestClearCoatAndProfile( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "GucefPbrLighting: clearCoat (Filament's coat lobe, base layer attenuation, f0 and roughness through the coat) and subsurfaceProfile (dual specular lobes, reflectance from the index of refraction, thin transmission) draw the CPU reference within 2/255; the options profile and split are refused with another model" )
+        try
+        {
+            const Float32 base[ 3 ] = { 0.5f, 0.2f, 0.15f };
+            const Float32 none[ 3 ] = { 0.0f, 0.0f, 0.0f };
+            const Float32 white[ 3 ] = { 1.0f, 1.0f, 1.0f };
+            const Ogre::Vector3 lightDirections[ 2 ] = { Ogre::Vector3( -0.3f, -0.4f, -1.0f ), Ogre::Vector3( 0.3f, -0.2f, 1.0f ) };
+
+            // the clear coat: strong smooth coat on a rough metal, a weak rough coat on a dielectric, no coat strength
+            CModelSurface coats[ 3 ] = { CModelSurface( "clearCoat", base, 0.8f, 0.6f, none, 1.0f, 1.0f ),
+                                         CModelSurface( "clearCoat", base, 0.0f, 0.3f, none, 1.0f, 1.0f ),
+                                         CModelSurface( "clearCoat", base, 0.0f, 0.5f, none, 1.0f, 1.0f ) };
+            coats[ 0 ].SetClearCoat( 1.0f, 0.1f );
+            coats[ 1 ].SetClearCoat( 0.5f, 0.45f );
+            coats[ 2 ].SetClearCoat( 0.0f, 0.2f );
+            for ( UInt32 i=0; i<3; ++i )
+                ASSERT_TRUE( AddGraphMaterial( "PS/Coat" + Ogre::StringConverter::toString( i ), coats[ i ].MakeGraph(), "    gucef_lighting clearCoat", true ) );
+            bool ok = false;
+            CheckSurfaces( "pluginglueOGRE_TestApp/PixelStageCoat", "PS/Coat", coats, 3, lightDirections, 1, ok );
+            ASSERT_TRUE( ok );
+            // the coat changes the pixels: the same surface without the coat is far from what was drawn
+            {
+                CModelSurface bare( "defaultLit", base, 0.8f, 0.6f, none, 1.0f, 1.0f );
+                CPixelScene scene( "pluginglueOGRE_TestApp/PixelStageCoatBare" );
+                scene.AddLight( lightDirections[ 0 ] );
+                Ogre::Entity* quad = scene.AddEntity( "PS/Coat0", Ogre::Vector3( 0.0f, 3.0f, 0.0f ) );
+                scene.Draw();
+                UInt32 checked = 0;
+                ASSERT_TRUE( DifferenceFromModel( scene, *quad, bare, -lightDirections[ 0 ].normalisedCopy(), checked ) > 2.0f * ColourTolerance );
+            }
+
+            // the subsurface profile: the dual lobes from the roughness of the surface, f0 from the index of refraction, the thin transmission
+            MATERIAL::CSubsurfaceProfile profile;
+            profile.ior = 1.4f;
+            profile.roughness0 = 0.6f;
+            profile.roughness1 = 1.6f;
+            profile.lobeMix = 0.35f;
+            profile.meanFreePath[ 0 ] = 0.004f; profile.meanFreePath[ 1 ] = 0.0015f; profile.meanFreePath[ 2 ] = 0.0008f;
+            profile.transmissionTint[ 0 ] = 1.0f; profile.transmissionTint[ 1 ] = 0.5f; profile.transmissionTint[ 2 ] = 0.3f;
+            profile.thicknessRemap[ 0 ] = 0.0005f;
+            profile.thicknessRemap[ 1 ] = 0.008f;
+            profile.transmissionMode = "thin";
+            const CORE::CString resource = "PS/TestSkin.gupsss.json";
+            CORE::CString problem;
+            ASSERT_TRUE( PLUGINGLUE::OGRE::COgreGlobal::Instance()->GetSubsurfaceProfileLibrary().Add( resource, profile, problem ) );
+            MATERIAL::CSubsurfaceProfile refused = profile;
+            refused.scatteringDistribution = 0.5f;
+            ASSERT_FALSE( PLUGINGLUE::OGRE::COgreGlobal::Instance()->GetSubsurfaceProfileLibrary().Add( "PS/Refused.gupsss.json", refused, problem ) );
+            ASSERT_TRUE( problem.HasSubstr( "scatteringDistribution" ) >= 0 );
+
+            CModelSurface skins[ 3 ] = { CModelSurface( "subsurfaceProfile", base, 0.0f, 0.5f, white, 1.0f, 1.0f ),
+                                         CModelSurface( "subsurfaceProfile", base, 0.0f, 0.3f, white, 1.0f, 1.0f ),
+                                         CModelSurface( "subsurfaceProfile", base, 0.0f, 0.7f, white, 1.0f, 1.0f ) };
+            skins[ 0 ].SetProfile( resource, profile, true, 0.2f );
+            skins[ 1 ].SetProfile( resource, profile, true, 1.0f );
+            skins[ 2 ].SetProfile( resource, profile, false, 1.0f );
+            for ( UInt32 i=0; i<3; ++i )
+                ASSERT_TRUE( AddGraphMaterial( "PS/Skin" + Ogre::StringConverter::toString( i ), skins[ i ].MakeGraph(), "    gucef_lighting subsurfaceProfile", true ) );
+            CheckSurfaces( "pluginglueOGRE_TestApp/PixelStageSkin", "PS/Skin", skins, 3, lightDirections, 2, ok );
+            ASSERT_TRUE( ok );
+            // lit from behind the thin transmission is not black
+            {
+                CPixelScene scene( "pluginglueOGRE_TestApp/PixelStageSkinBack" );
+                scene.AddLight( lightDirections[ 1 ] );
+                scene.AddEntity( "PS/Skin0", Ogre::Vector3( 0.0f, 3.0f, 0.0f ) );
+                scene.Draw();
+                Int32 cx = 0, cy = 0;
+                scene.Project( Ogre::Vector3( 0.0f, 3.0f, 0.0f ), cx, cy );
+                const UInt8* centre = scene.GetPixel( cx, cy );
+                ASSERT_TRUE( centre[ 0 ] + centre[ 1 ] + centre[ 2 ] > 30 );
+            }
+
+            // the options of the model subsurfaceProfile with another model, a profile that is not loaded: no state, refused by name
+            ASSERT_TRUE( AddGraphMaterial( "PS/CoatProfileOption", coats[ 0 ].MakeGraph(), "    gucef_lighting clearCoat profile \"PS/TestSkin.gupsss.json\"", true ) );
+            ASSERT_TRUE( AddGraphMaterial( "PS/CoatSplitOption", coats[ 0 ].MakeGraph(), "    gucef_lighting clearCoat split on", true ) );
+            ASSERT_TRUE( GUCEF_NULL == FindState( "PS/CoatProfileOption", TLighting::GetTypeName() ) );
+            ASSERT_TRUE( GUCEF_NULL == FindState( "PS/CoatSplitOption", TLighting::GetTypeName() ) );
+            CModelSurface missing( "subsurfaceProfile", base, 0.0f, 0.5f, white, 1.0f, 1.0f );
+            missing.SetProfile( "PS/Missing.gupsss.json", profile, false, 1.0f );
+            ASSERT_TRUE( AddGraphMaterial( "PS/SkinMissing", missing.MakeGraph(), "    gucef_lighting subsurfaceProfile", true ) );
+            // the pass of a surface whose profile is not there gets no programs; the material is taken out again so that the shader generator
+            // does not try it again for the scenes of the other tests
+            bool refusedAtDraw = false;
+            try
+            {
+                CPixelScene scene( "pluginglueOGRE_TestApp/PixelStageSkinMissing" );
+                scene.AddEntity( "PS/SkinMissing", Ogre::Vector3( 0.0f, 3.0f, 0.0f ) );
+                scene.Draw();
+            }
+            catch ( const Ogre::Exception& )
+            {
+                refusedAtDraw = true;
+            }
+            Ogre::MaterialPtr missingMaterial = Ogre::MaterialManager::getSingleton().getByName( "PS/SkinMissing", TestGroup );
+            if ( missingMaterial )
+            {
+                Ogre::RTShader::ShaderGenerator::getSingleton().removeAllShaderBasedTechniques( *missingMaterial );
+                Ogre::MaterialManager::getSingleton().remove( missingMaterial );
+            }
+            ASSERT_TRUE( refusedAtDraw );
+            problem.Clear();
+            ASSERT_FALSE( PLUGINGLUE::OGRE::COgreGlobal::Instance()->GetSubsurfaceProfileLibrary().Load( "PS/Missing.gupsss.json", problem ) );
+            ASSERT_TRUE( !problem.IsNULLOrEmpty() );
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_CRITICAL, "MaterialGraphPixelStage tests: " << e.getFullDescription() );
+            ERRORHERE;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 TestAnisotropyAndNormalScale( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "GucefPbrLighting: defaultLit with the output anisotropy (Filament's anisotropic GGX along the output tangent) and with normal_scale (glTF) draws the CPU reference within 2/255 and differs from the isotropic and unscaled surfaces; the subsurface profile option is refused" )
+    GUCEF_TESTFW_TESTCASE( "GucefPbrLighting: defaultLit with the output anisotropy (Filament's anisotropic GGX along the output tangent) and with normal_scale (glTF) draws the CPU reference within 2/255 and differs from the isotropic and unscaled surfaces; the profile option with a model other than subsurfaceProfile is refused" )
         try
         {
             const Float32 base[ 3 ] = { 0.6f, 0.5f, 0.4f };
@@ -1964,6 +2384,240 @@ TestInstancedColourAndOffset( void )
 
 }
 
+/*-------------------------------------------------------------------------*/
+
+/** The largest difference, in 1/255, between the pixels around the centre of a quad of the model defaultLit and the LTC reference of one rect light of radiance 1 */
+Float32
+DifferenceFromRectLight( const CPixelScene& scene, const Ogre::Entity& quad, const Float32 diffuseColour[ 3 ], const Float32 f0[ 3 ], Float32 perceptualRoughness, const Ogre::Light& light, UInt32& checked, Float32& brightest )
+{GUCEF_TRACE;
+
+    Int32 cx = 0, cy = 0;
+    scene.Project( quad.getParentSceneNode()->_getDerivedPosition(), cx, cy );
+    const Ogre::Vector3 n = quad.getParentSceneNode()->_getDerivedOrientation() * Ogre::Vector3::UNIT_Z;
+    const Ogre::Vector3 halfWidth( light.getDerivedSourceHalfWidth().x, light.getDerivedSourceHalfWidth().y, light.getDerivedSourceHalfWidth().z );
+    const Ogre::Vector3 halfHeight( light.getDerivedSourceHalfHeight().x, light.getDerivedSourceHalfHeight().y, light.getDerivedSourceHalfHeight().z );
+    const Ogre::Vector3 centre = light.getParentNode()->_getDerivedPosition();
+    const Float64 normal[ 3 ] = { n.x, n.y, n.z };
+    const Float64 centre64[ 3 ] = { centre.x, centre.y, centre.z };
+    const Float64 hw[ 3 ] = { halfWidth.x, halfWidth.y, halfWidth.z };
+    const Float64 hh[ 3 ] = { halfHeight.x, halfHeight.y, halfHeight.z };
+    Float32 largest = 0.0f;
+    brightest = 0.0f;
+    checked = 0;
+    for ( Int32 y=cy-8; y<=cy+8; ++y )
+    {
+        for ( Int32 x=cx-8; x<=cx+8; ++x )
+        {
+            TEvaluator::SContext context;
+            Ogre::Vector2 local;
+            if ( !scene.GetPixelContext( quad, x, y, context, local ) || fabsf( local.x ) > 0.9f || fabsf( local.y ) > 0.9f )
+                continue;
+            const Ogre::Vector3 world( context.worldPosition[ 0 ], context.worldPosition[ 1 ], context.worldPosition[ 2 ] );
+            const Ogre::Vector3 v = ( Ogre::Vector3( 0.0f, 0.0f, CameraDistance ) - world ).normalisedCopy();
+            const Float64 view[ 3 ] = { v.x, v.y, v.z };
+            const Float64 position[ 3 ] = { world.x, world.y, world.z };
+            Float64 diffuse[ 3 ], specular[ 3 ];
+            MATERIAL::CLtcAreaLight::ShadeRect( MATERIAL::CLtcTable::GetShared(), perceptualRoughness, normal, view, position, centre64, hw, hh, f0, diffuseColour, diffuse, specular );
+            for ( UInt32 c=0; c<3; ++c )
+            {
+                const Float32 linear = (Float32) ( diffuse[ c ] + specular[ c ] );
+                const Float32 expected = 255.0f * powf( Ogre::Math::saturate( linear ), 1.0f / 2.2f );
+                const Float32 error = fabsf( (Float32) scene.GetPixel( x, y )[ c ] - expected );
+                largest = error > largest ? error : largest;
+                brightest = expected > brightest ? expected : brightest;
+            }
+            if ( x == cx && y == cy )
+            {
+                const Float32 gpu = (Float32) scene.GetPixel( x, y )[ 0 ];
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "MaterialGraphPixelStage tests: rect probe at the centre: GPU " << gpu << " ( linear " << powf( gpu / 255.0f, 2.2f ) << " ), CPU diffuse " << diffuse[ 0 ]
+                    << " specular " << specular[ 0 ] << ", CPU 255 x gamma " << 255.0f * powf( Ogre::Math::saturate( (Float32) ( diffuse[ 0 ] + specular[ 0 ] ) ), 1.0f / 2.2f ) );
+            }
+            ++checked;
+        }
+    }
+    return largest;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+TestRectAreaLights( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "GucefPbrLighting rect lights: defaultLit surfaces of three roughnesses lit by a rect light draw the CPU reference of the linearly transformed cosines integral within 1/255, a light seen from behind lights nothing, the models without a rect light term are not lit by it as a point light" )
+        try
+        {
+            const Float32 base[ 3 ] = { 0.6f, 0.5f, 0.4f };
+            const Float32 none[ 3 ] = { 1.0f, 1.0f, 1.0f };
+            const Float32 roughnesses[ 3 ] = { 0.9f, 0.5f, 0.25f };
+            const Float32 f0[ 3 ] = { 0.04f, 0.04f, 0.04f };
+            CModelSurface surfaces[ 3 ] = { CModelSurface( "defaultLit", base, 0.0f, roughnesses[ 0 ], none, 1.0f, 1.0f ),
+                                            CModelSurface( "defaultLit", base, 0.0f, roughnesses[ 1 ], none, 1.0f, 1.0f ),
+                                            CModelSurface( "defaultLit", base, 0.0f, roughnesses[ 2 ], none, 1.0f, 1.0f ) };
+            for ( UInt32 i=0; i<3; ++i )
+                ASSERT_TRUE( AddGraphMaterial( "PS/Rect" + Ogre::StringConverter::toString( i ), surfaces[ i ].MakeGraph(), surfaces[ i ].GetLightingScript(), true ) );
+            const Float32 none3[ 3 ] = { 0.0f, 0.0f, 0.0f };
+            CModelSurface coat( "clearCoat", base, 0.0f, 0.5f, none3, 1.0f, 1.0f );
+            coat.SetClearCoat( 1.0f, 0.2f );
+            ASSERT_TRUE( AddGraphMaterial( "PS/RectCoat", coat.MakeGraph(), "    gucef_lighting clearCoat", true ) );
+
+            const Ogre::Vector3 positions[ 4 ] = { Ogre::Vector3( -6.0f, 3.0f, 0.0f ), Ogre::Vector3( 0.0f, 3.0f, 0.0f ),
+                                                   Ogre::Vector3( 6.0f, 3.0f, 0.0f ), Ogre::Vector3( 0.0f, -3.0f, 0.0f ) };
+            for ( UInt32 pass=0; pass<2; ++pass )
+            {
+                // pass 0: the light in front of the quads; pass 1: the same light behind them, facing away
+                CPixelScene scene( ( Ogre::String( "pluginglueOGRE_TestApp/PixelStageRect" ) + Ogre::StringConverter::toString( pass ) ).c_str() );
+                const Ogre::Vector3 lightPosition = 0 == pass ? Ogre::Vector3( 1.0f, 0.5f, 5.0f ) : Ogre::Vector3( 1.0f, 0.5f, -5.0f );
+                const Ogre::Vector3 target = 0 == pass ? Ogre::Vector3( 0.0f, 0.0f, 0.0f ) : Ogre::Vector3( 0.0f, 0.0f, -10.0f );
+                Ogre::Light* light = scene.AddRectLight( lightPosition, target, 5.0f, 3.0f );
+                Ogre::Entity* quads[ 4 ];
+                for ( UInt32 i=0; i<3; ++i )
+                    quads[ i ] = scene.AddEntity( "PS/Rect" + Ogre::StringConverter::toString( i ), positions[ i ] );
+                quads[ 3 ] = scene.AddEntity( "PS/RectCoat", positions[ 3 ] );
+                scene.Draw();
+                for ( UInt32 i=0; i<3; ++i )
+                {
+                    UInt32 checked = 0;
+                    Float32 brightest = 0.0f;
+                    const Float32 difference = DifferenceFromRectLight( scene, *quads[ i ], base, f0, roughnesses[ i ], *light, checked, brightest );
+                    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "MaterialGraphPixelStage tests: PS/Rect" << i << " light " << ( 0 == pass ? "in front" : "behind" )
+                        << ": largest difference from the CPU reference " << difference << " / 255 over " << checked << " pixels, brightest reference " << brightest );
+                    if ( difference > RectTolerance )
+                        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "MaterialGraphPixelStage tests: the pixel program of PS/Rect" << i << ":\n" << GeneratedPixelProgram( "PS/Rect" + Ogre::StringConverter::toString( i ) ) );
+                    ASSERT_TRUE( difference <= RectTolerance && checked > 150 );
+                    ASSERT_TRUE( 0 != pass || brightest > 40.0f );
+                    ASSERT_TRUE( 0 == pass || brightest < 1.0f );
+                }
+                // the coat has no rect light term: black, not lit as a point light
+                Int32 cx = 0, cy = 0;
+                scene.Project( positions[ 3 ], cx, cy );
+                for ( UInt32 c=0; c<3; ++c )
+                    ASSERT_TRUE( 0 == scene.GetPixel( cx, cy )[ c ] );
+            }
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_CRITICAL, "MaterialGraphPixelStage tests: " << e.getFullDescription() );
+            ERRORHERE;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+TestRectAreaLightOverhead( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "GucefPbrLighting rect lights: a 40 x 40 rect light 3 above a quad gives the diffuse radiance albedo x 0.983 of the analytic form factor and the CPU reference of every roughness" )
+        try
+        {
+            const Float32 base[ 3 ] = { 0.6f, 0.5f, 0.4f };
+            const Float32 none[ 3 ] = { 1.0f, 1.0f, 1.0f };
+            const Float32 roughnesses[ 3 ] = { 0.9f, 0.5f, 0.25f };
+            const Float32 f0[ 3 ] = { 0.04f, 0.04f, 0.04f };
+            for ( UInt32 i=0; i<3; ++i )
+            {
+                CModelSurface surface( "defaultLit", base, 0.0f, roughnesses[ i ], none, 1.0f, 1.0f );
+                ASSERT_TRUE( AddGraphMaterial( "PS/RectOverhead" + Ogre::StringConverter::toString( i ), surface.MakeGraph(), surface.GetLightingScript(), true ) );
+            }
+            const Ogre::Vector3 positions[ 3 ] = { Ogre::Vector3( -6.0f, 0.0f, 0.0f ), Ogre::Vector3( 0.0f, 0.0f, 0.0f ), Ogre::Vector3( 6.0f, 0.0f, 0.0f ) };
+            CPixelScene scene( "pluginglueOGRE_TestApp/PixelStageRectOverhead" );
+            Ogre::Light* light = scene.AddRectLight( Ogre::Vector3( 0.0f, 0.0f, 3.0f ), Ogre::Vector3( 0.0f, 0.0f, 0.0f ), 40.0f, 40.0f );
+            Ogre::Entity* quads[ 3 ];
+            for ( UInt32 i=0; i<3; ++i )
+                quads[ i ] = scene.AddEntity( "PS/RectOverhead" + Ogre::StringConverter::toString( i ), positions[ i ] );
+            scene.Draw();
+            for ( UInt32 i=0; i<3; ++i )
+            {
+                UInt32 checked = 0;
+                Float32 brightest = 0.0f;
+                const Float32 difference = DifferenceFromRectLight( scene, *quads[ i ], base, f0, roughnesses[ i ], *light, checked, brightest );
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "MaterialGraphPixelStage tests: PS/RectOverhead" << i << ": largest difference from the CPU reference " << difference
+                    << " / 255 over " << checked << " pixels, brightest reference " << brightest );
+                ASSERT_TRUE( difference <= RectTolerance && checked > 150 );
+            }
+            // the quad under the centre of the light: the form factor of a rect seen from the point on its axis
+            //   F = 2 / pi ( A / sqrt( 1 + A^2 ) atan( B / sqrt( 1 + A^2 ) ) + B / sqrt( 1 + B^2 ) atan( A / sqrt( 1 + B^2 ) ) ), A = B = 20 / 3
+            const Float32 a = 20.0f / 3.0f;
+            const Float32 root = sqrtf( 1.0f + a * a );
+            const Float32 form = 2.0f / 3.14159265f * 2.0f * ( a / root ) * atanf( a / root );
+            Int32 cx = 0, cy = 0;
+            scene.Project( positions[ 1 ], cx, cy );
+            for ( UInt32 c=0; c<3; ++c )
+            {
+                // the specular term (f0 0.04 and a radiance of 1) adds at most 0.05 to the linear value
+                const Float32 linear = base[ c ] * form;
+                const Float32 low = 255.0f * powf( linear, 1.0f / 2.2f ) - 2.0f;
+                const Float32 high = 255.0f * powf( linear + 0.06f, 1.0f / 2.2f ) + 2.0f;
+                const Float32 gpu = (Float32) scene.GetPixel( cx, cy )[ c ];
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "MaterialGraphPixelStage tests: PS/RectOverhead1 centre channel " << c << ": GPU " << gpu << ", analytic diffuse " << low + 2.0f << " .. with the specular " << high - 2.0f );
+                ASSERT_TRUE( gpu >= low && gpu <= high );
+            }
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_CRITICAL, "MaterialGraphPixelStage tests: " << e.getFullDescription() );
+            ERRORHERE;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+TestRectAreaLightGlossy( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "GucefPbrLighting rect lights: metal quads of three roughnesses, seen in the mirror direction of a rect light, draw the specular term of the CPU reference, which is the larger part of the pixel" )
+        try
+        {
+            const Float32 base[ 3 ] = { 0.9f, 0.8f, 0.5f };
+            const Float32 none[ 3 ] = { 1.0f, 1.0f, 1.0f };
+            const Float32 noDiffuse[ 3 ] = { 0.0f, 0.0f, 0.0f };
+            const Float32 roughnesses[ 3 ] = { 0.3f, 0.5f, 0.8f };
+            for ( UInt32 i=0; i<3; ++i )
+            {
+                CModelSurface surface( "defaultLit", base, 1.0f, roughnesses[ i ], none, 1.0f, 1.0f );
+                ASSERT_TRUE( AddGraphMaterial( "PS/RectGlossy" + Ogre::StringConverter::toString( i ), surface.MakeGraph(), surface.GetLightingScript(), true ) );
+            }
+            const Ogre::Vector3 positions[ 3 ] = { Ogre::Vector3( -3.0f, 0.0f, 0.0f ), Ogre::Vector3( 0.0f, 0.0f, 0.0f ), Ogre::Vector3( 3.0f, 0.0f, 0.0f ) };
+            CPixelScene scene( "pluginglueOGRE_TestApp/PixelStageRectGlossy" );
+            Ogre::Light* light = scene.AddRectLight( Ogre::Vector3( 0.0f, 0.0f, 3.0f ), Ogre::Vector3( 0.0f, 0.0f, 0.0f ), 8.0f, 8.0f );
+            Ogre::Entity* quads[ 3 ];
+            for ( UInt32 i=0; i<3; ++i )
+                quads[ i ] = scene.AddEntity( "PS/RectGlossy" + Ogre::StringConverter::toString( i ), positions[ i ] );
+            scene.Draw();
+            for ( UInt32 i=0; i<3; ++i )
+            {
+                UInt32 checked = 0;
+                Float32 brightest = 0.0f;
+                const Float32 difference = DifferenceFromRectLight( scene, *quads[ i ], noDiffuse, base, roughnesses[ i ], *light, checked, brightest );
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "MaterialGraphPixelStage tests: PS/RectGlossy" << i << ": largest difference from the CPU reference " << difference
+                    << " / 255 over " << checked << " pixels, brightest reference " << brightest );
+                ASSERT_TRUE( difference <= RectTolerance && checked > 150 && brightest > 100.0f );
+            }
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_CRITICAL, "MaterialGraphPixelStage tests: " << e.getFullDescription() );
+            ERRORHERE;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      TESTS                                                              //
@@ -2005,12 +2659,17 @@ PerformMaterialGraphPixelStageTests( void )
     if ( ready )
     {
         TestBufferViews();
+        TestPixelInputsAndNoise();
         TestMaskedDiscard();
         TestLighting();
         TestShadingModels();
+        TestClearCoatAndProfile();
         TestAnisotropyAndNormalScale();
         TestLightProfiles();
         TestInstancedColourAndOffset();
+        TestRectAreaLights();
+        TestRectAreaLightOverhead();
+        TestRectAreaLightGlossy();
     }
     TearDownOgre();
 }

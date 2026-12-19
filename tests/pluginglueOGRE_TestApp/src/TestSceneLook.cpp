@@ -1338,6 +1338,111 @@ PerformSceneLookTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Scene look definition: the screen space effects and the volumetric fog: defaults, validation, refusals and the .guplook.json form" )
+        try
+        {
+            ASSERT_TRUE( LoadJsonCodec() );
+            CORE::CString problem;
+            typedef PLUGINGLUE::OGRE::CScreenSpaceSettings TScreenSpace;
+            typedef PLUGINGLUE::OGRE::CVolumetricFogSettings TFog;
+
+            // defaults: everything off, the values the public sources fix
+            TDefinition empty;
+            ASSERT_TRUE( empty.screenSpace.IsEmpty() && empty.volumetricFog.IsEmpty() && empty.IsEmpty() );
+            ASSERT_FALSE( empty.screenSpace.IsAmbientOcclusionOn() || empty.screenSpace.IsReflectionOn() || empty.screenSpace.IsDepthOfFieldOn() || empty.screenSpace.IsMotionBlurOn() );
+            ASSERT_FALSE( empty.volumetricFog.IsOn() );
+            ASSERT_TRUE( 0.615f == empty.screenSpace.aoFalloffRange && 3 == empty.screenSpace.aoSliceCount && 3 == empty.screenSpace.aoStepCount && 1.0f == empty.screenSpace.aoFinalPower );
+            ASSERT_TRUE( 0.04f == empty.screenSpace.ssrReflectance );
+            ASSERT_TRUE( 160 == empty.volumetricFog.gridWidth && 90 == empty.volumetricFog.gridHeight && 64 == empty.volumetricFog.gridDepth );
+
+            // everything on
+            TDefinition scene;
+            TScreenSpace& s = scene.screenSpace;
+            s.aoIntensity = 0.75f; s.aoRadius = 1.5f; s.aoFalloffRange = 0.3f; s.aoSliceCount = 4; s.aoStepCount = 6; s.aoFinalPower = 1.5f;
+            s.ssrIntensity = 0.9f; s.ssrReflectance = 0.1f; s.ssrMaxDistance = 20.0f; s.ssrThickness = 0.4f; s.ssrStepCount = 48;
+            s.dofFocalLength = 85.0f; s.dofFStop = 1.8f; s.dofFocusDistance = 4.0f; s.dofSensorWidth = 36.0f; s.dofMaxBlurRadius = 9.0f; s.dofTapCount = 48;
+            s.motionBlurShutter = 0.5f; s.motionBlurSampleCount = 12; s.motionBlurMaxPixels = 24.0f;
+            TFog& f = scene.volumetricFog;
+            f.scattering[ 0 ] = 0.02f; f.scattering[ 1 ] = 0.03f; f.scattering[ 2 ] = 0.04f; f.absorption[ 1 ] = 0.01f; f.anisotropy = 0.6f;
+            f.height = 2.0f; f.heightFalloff = 0.1f; f.ambient[ 2 ] = 0.5f; f.start = 0.5f; f.range = 80.0f; f.gridWidth = 96; f.gridHeight = 54; f.gridDepth = 48; f.maxLights = 6;
+            ASSERT_TRUE( scene.Validate( problem ) && !scene.IsEmpty() );
+            ASSERT_TRUE( s.IsAmbientOcclusionOn() && s.IsReflectionOn() && s.IsDepthOfFieldOn() && s.IsMotionBlurOn() && f.IsOn() );
+
+            CORE::CDataNode tree( "guplook", GUCEF_DATATYPE_OBJECT );
+            const CORE::CDataNodeSerializableSettings settings;
+            ASSERT_TRUE( scene.Serialize( tree, settings ) );
+            ASSERT_TRUE( GUCEF_NULL != tree.FindChild( "screenSpace" ) && GUCEF_NULL != tree.FindChild( "volumetricFog" ) );
+            TDefinition back;
+            ASSERT_TRUE( back.Deserialize( tree, settings ) );
+            ASSERT_TRUE( back.screenSpace.HasSameValues( s ) && back.volumetricFog.HasSameValues( f ) );
+
+            // files: the codec is the last extension; the settings survive Save() and Load()
+            const CORE::CString dir = MakeCleanTestDir( "scene_look_screen_space" );
+            VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+            ASSERT_TRUE( vfs.AddRoot( dir, "ogre_test_scene_look_ss", true, false, "/lookss" ) );
+            ASSERT_TRUE( TDefinition::Save( "/lookss/level.guplook.json", scene, problem ) );
+            TDefinition loaded;
+            ASSERT_TRUE( TDefinition::Load( "/lookss/level.guplook.json", loaded, problem ) );
+            ASSERT_TRUE( loaded.screenSpace.HasSameValues( s ) && loaded.volumetricFog.HasSameValues( f ) );
+            ASSERT_TRUE( ReadTestFile( dir + "/level.guplook.json" ).HasSubstr( "volumetricFog" ) >= 0 );
+
+            // refusals by name: an effect that is on without a value it needs, and values outside what the formulas allow
+            TScreenSpace bad;
+            bad.aoIntensity = 1.0f;
+            ASSERT_FALSE( bad.Validate( problem ) );
+            ASSERT_TRUE( problem.HasSubstr( "ambient occlusion" ) >= 0 && problem.HasSubstr( "radius" ) >= 0 );
+            bad = TScreenSpace();
+            bad.ssrIntensity = 1.0f; bad.ssrMaxDistance = 5.0f;
+            ASSERT_FALSE( bad.Validate( problem ) );
+            ASSERT_TRUE( problem.HasSubstr( "reflections" ) >= 0 && problem.HasSubstr( "thickness" ) >= 0 );
+            bad = TScreenSpace();
+            bad.dofFocalLength = 50.0f; bad.dofFStop = 2.0f; bad.dofFocusDistance = 0.04f; bad.dofMaxBlurRadius = 4.0f; bad.dofTapCount = 16;
+            ASSERT_FALSE( bad.Validate( problem ) );
+            ASSERT_TRUE( problem.HasSubstr( "depth of field" ) >= 0 && problem.HasSubstr( "focus distance" ) >= 0 );
+            bad = TScreenSpace();
+            bad.motionBlurShutter = 0.5f;
+            ASSERT_FALSE( bad.Validate( problem ) );
+            ASSERT_TRUE( problem.HasSubstr( "motion blur" ) >= 0 );
+            bad = TScreenSpace();
+            bad.aoIntensity = 2.0f;
+            ASSERT_FALSE( bad.Validate( problem ) );
+            bad = TScreenSpace();
+            bad.aoFalloffRange = -0.1f;
+            ASSERT_FALSE( bad.Validate( problem ) );
+            TFog badFog;
+            badFog.scattering[ 0 ] = 0.1f;
+            ASSERT_FALSE( badFog.Validate( problem ) );
+            ASSERT_TRUE( problem.HasSubstr( "start" ) >= 0 );
+            badFog.start = 1.0f; badFog.range = 50.0f; badFog.anisotropy = 1.0f;
+            ASSERT_FALSE( badFog.Validate( problem ) );
+            ASSERT_TRUE( problem.HasSubstr( "anisotropy" ) >= 0 );
+            badFog.anisotropy = 0.0f; badFog.gridDepth = 0;
+            ASSERT_FALSE( badFog.Validate( problem ) );
+            ASSERT_TRUE( problem.HasSubstr( "grid" ) >= 0 );
+            badFog.gridDepth = 64; badFog.absorption[ 2 ] = -1.0f;
+            ASSERT_FALSE( badFog.Validate( problem ) );
+            // a document that holds a value that does not validate is not read and leaves the object as it was
+            ASSERT_TRUE( WriteTestFile( dir + "/bad.guplook.json", "{\"format\":\"guplook\",\"version\":1,\"screenSpace\":{\"aoIntensity\":1.0}}" ) );
+            TDefinition kept = scene;
+            ASSERT_FALSE( TDefinition::Load( "/lookss/bad.guplook.json", kept, problem ) );
+            ASSERT_TRUE( kept.screenSpace.HasSameValues( s ) );
+
+            // the thin lens: values worked out by hand. f 50 mm, f/2 (A = 25 mm), focus 2000 mm, surface 4000 mm: 25 x 50 x 2000 / ( 4000 x 1950 ) = 0.3205 mm
+            ASSERT_TRUE( fabs( TScreenSpace::CircleOfConfusionDiameter( 50.0, 2.0, 2000.0, 4000.0 ) - 0.320512820512820 ) < 1.0e-12 );
+            ASSERT_TRUE( 0.0 == TScreenSpace::CircleOfConfusionDiameter( 50.0, 2.0, 2000.0, 2000.0 ) );
+            ASSERT_TRUE( fabs( TScreenSpace::SensorWidthForFov( 50.0, 0.6911111611634243 ) - 36.0 ) < 1.0e-9 );
+            // the slices: slice k begins at start ( range / start )^( k / depth ), slice 0 at the camera
+            TFog grid;
+            grid.start = 1.0f; grid.range = 256.0f; grid.gridDepth = 8;
+            ASSERT_TRUE( 0.0 == grid.SliceStart( 0 ) && fabs( grid.SliceStart( 4 ) - 16.0 ) < 1.0e-9 && fabs( grid.SliceStart( 8 ) - 256.0 ) < 1.0e-9 );
+            ASSERT_TRUE( 0 == grid.SliceOf( 0.2 ) && 3 == grid.SliceOf( 15.9 ) && 4 == grid.SliceOf( 16.1 ) && 7 == grid.SliceOf( 5000.0 ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Scene look definition: a .guplook.json text with the keys of the Unity and Unreal converters loads by name" )
         try
         {

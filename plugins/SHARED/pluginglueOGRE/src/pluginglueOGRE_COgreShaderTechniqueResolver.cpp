@@ -22,17 +22,30 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <algorithm>
+
 #include "OgreTechnique.h"
 #include "OgreMaterial.h"
 #include "OgreResourceGroupManager.h"
 #include "OgreShaderGenerator.h"
 #include "OgreShaderRenderState.h"
 #include "OgreShaderSubRenderState.h"
+#include "OgrePass.h"
 
 #ifndef GUCEF_PLUGINGLUE_OGRE_COGRESHADERTECHNIQUERESOLVER_H
 #include "pluginglueOGRE_COgreShaderTechniqueResolver.h"
 #define GUCEF_PLUGINGLUE_OGRE_COGRESHADERTECHNIQUERESOLVER_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_COGRESHADERTECHNIQUERESOLVER_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CSUBSURFACESCHEMESUBRENDERSTATE_H
+#include "pluginglueOGRE_CSubsurfaceSchemeSubRenderState.h"
+#define GUCEF_PLUGINGLUE_OGRE_CSUBSURFACESCHEMESUBRENDERSTATE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CSUBSURFACESCHEMESUBRENDERSTATE_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CSUBSURFACECOMPOSITOR_H
+#include "pluginglueOGRE_CSubsurfaceCompositor.h"
+#define GUCEF_PLUGINGLUE_OGRE_CSUBSURFACECOMPOSITOR_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CSUBSURFACECOMPOSITOR_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -51,6 +64,22 @@ namespace OGRE {
 //-------------------------------------------------------------------------*/
 
 namespace {
+
+/** The technique that stands for a material the subsurface pass does not draw; none when the material of it is not loaded */
+Ogre::Technique*
+GetHiddenTechnique( void )
+{GUCEF_TRACE;
+
+    Ogre::MaterialPtr hidden = Ogre::MaterialManager::getSingleton().getByName( CSubsurfaceSchemeSubRenderState::HiddenMaterialName(), Ogre::RGN_AUTODETECT );
+    if ( hidden )
+    {
+        hidden->load();
+        if ( hidden->getNumSupportedTechniques() > 0 )
+            return hidden->getSupportedTechnique( 0 );
+    }
+    GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "COgreShaderTechniqueResolver: the material " << CSubsurfaceSchemeSubRenderState::HiddenMaterialName() << " is not available" );
+    return GUCEF_NULL;
+}
 
 /**
  *  Gives the techniques of a material for another scheme of the shader generator the render states that the material has of
@@ -133,9 +162,40 @@ COgreShaderTechniqueResolver::handleSchemeNotFound( unsigned short schemeIndex  
     if ( GUCEF_NULL == originalMaterial || !m_shaderGenerator.hasRenderState( schemeName ) )
         return GUCEF_NULL;
 
+    // the pass of the subsurface scheme draws the surfaces that scatter and nothing else: a material that the shader generator makes no technique
+    // of, and a pass with shaders of its own (sky, decals, terrain, ...) that it does not generate, would write its colour into the outputs of
+    // the subsurface pass, so they draw nothing
+    TSchemeSubRenderStatesMap::const_iterator subsurface = m_schemeSubRenderStates.find( schemeName );
+    const bool isSubsurface = subsurface != m_schemeSubRenderStates.end() &&
+         std::find( (*subsurface).second.begin(), (*subsurface).second.end(), CSubsurfaceSchemeSubRenderState::GetTypeName() ) != (*subsurface).second.end();
+
     // a technique of the scheme with generated shaders, made from the technique of the default scheme
     if ( !m_shaderGenerator.createShaderBasedTechnique( *originalMaterial, Ogre::MaterialManager::DEFAULT_SCHEME_NAME, schemeName ) )
-        return GUCEF_NULL;
+        return isSubsurface ? GetHiddenTechnique() : GUCEF_NULL;
+
+    const Ogre::Technique* source = GUCEF_NULL;
+    if ( isSubsurface )
+    {
+        const Ogre::Material::Techniques& created = originalMaterial->getTechniques();
+        for ( size_t t=0; t<created.size(); ++t )
+        {
+            if ( created[ t ]->getSchemeName() == Ogre::MaterialManager::DEFAULT_SCHEME_NAME )
+            {
+                source = created[ t ];
+                break;
+            }
+        }
+        for ( size_t t=0; t<created.size() && GUCEF_NULL != source; ++t )
+        {
+            if ( created[ t ]->getSchemeName() != schemeName || created[ t ]->getNumPasses() != source->getNumPasses() )
+                continue;
+            for ( unsigned short p=0; p<created[ t ]->getNumPasses(); ++p )
+            {
+                if ( source->getPass( p )->isProgrammable() )
+                    CSubsurfaceSchemeSubRenderState::HidePass( *created[ t ]->getPass( p ) );
+            }
+        }
+    }
 
     CopyCustomRenderStates( m_shaderGenerator, *originalMaterial, schemeName );
 
@@ -145,7 +205,33 @@ COgreShaderTechniqueResolver::handleSchemeNotFound( unsigned short schemeIndex  
         ApplySubRenderStates( schemeName, originalMaterial->getName(), originalMaterial->getGroup(), (*look).second, true, false );
 
     // the shaders are made now, not at the first frame that draws the material
-    m_shaderGenerator.validateMaterial( schemeName, *originalMaterial );
+    if ( isSubsurface )
+    {
+        // a material that the lighting state refuses in the subsurface pass (a blended surface, a ninth profile, ...) is named by that state and
+        // is not drawn by the pass, which must not stop the frame: the technique of the material "GucefSubsurface/Hidden" stands for it
+        try
+        {
+            m_shaderGenerator.validateMaterial( schemeName, *originalMaterial );
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "COgreShaderTechniqueResolver: the material " << originalMaterial->getName() << " is not drawn by the subsurface pass " <<
+                             schemeName << ": " << e.getDescription() );
+            // the state that refused it has named the reason; a failure of another kind is named here
+            CSubsurfaceCompositor::TRefusedMaterialVector refused;
+            CSubsurfaceCompositor::GetRefusedMaterials( refused );
+            bool isNamed = false;
+            for ( size_t r=0; r<refused.size() && !isNamed; ++r )
+                isNamed = refused[ r ].material == originalMaterial->getName().c_str();
+            if ( !isNamed )
+                CSubsurfaceCompositor::NoteRefusedMaterial( originalMaterial->getName().c_str(), e.getDescription().c_str() );
+            if ( GUCEF_NULL != source )
+                m_shaderGenerator.removeShaderBasedTechnique( source, schemeName );
+            return GetHiddenTechnique();
+        }
+    }
+    else
+        m_shaderGenerator.validateMaterial( schemeName, *originalMaterial );
 
     const Ogre::Material::Techniques& techniques = originalMaterial->getTechniques();
     for ( size_t i=0; i<techniques.size(); ++i )
@@ -156,7 +242,7 @@ COgreShaderTechniqueResolver::handleSchemeNotFound( unsigned short schemeIndex  
             return techniques[ i ];
         }
     }
-    return GUCEF_NULL;
+    return isSubsurface ? GetHiddenTechnique() : GUCEF_NULL;
 }
 
 /*-------------------------------------------------------------------------*/

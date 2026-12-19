@@ -43,6 +43,16 @@
 #define GUCEF_PLUGINGLUE_OGRE_CSKYREFLECTIONSUBRENDERSTATE_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CSKYREFLECTIONSUBRENDERSTATE_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_CPBRLIGHTINGSUBRENDERSTATE_H
+#include "pluginglueOGRE_CPbrLightingSubRenderState.h"
+#define GUCEF_PLUGINGLUE_OGRE_CPBRLIGHTINGSUBRENDERSTATE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CPBRLIGHTINGSUBRENDERSTATE_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CSUBSURFACECOMPOSITOR_H
+#include "pluginglueOGRE_CSubsurfaceCompositor.h"
+#define GUCEF_PLUGINGLUE_OGRE_CSUBSURFACECOMPOSITOR_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CSUBSURFACECOMPOSITOR_H ? */
+
 #ifndef GUCEF_PLUGINGLUE_OGRE_CBAKEDLIGHTINGSUBRENDERSTATE_H
 #include "pluginglueOGRE_CBakedLightingSubRenderState.h"
 #define GUCEF_PLUGINGLUE_OGRE_CBAKEDLIGHTINGSUBRENDERSTATE_H
@@ -518,10 +528,17 @@ CBakedLightingSubRenderState::preAddToRenderState( const Ogre::RTShader::RenderS
     m_lightmapSampler = m_directionSampler = m_shadowSampler = m_dfgSampler = m_skyOcclusionSampler = -1;
     for ( UInt32 i=0; i<MaxReflections; ++i )
         m_cubeSamplers[ i ] = -1;
+    m_materialName.clear();
+    if ( GUCEF_NULL != srcPass && GUCEF_NULL != srcPass->getParent() && GUCEF_NULL != srcPass->getParent()->getParent() )
+        m_materialName = srcPass->getParent()->getParent()->getName();
     if ( GUCEF_NULL == renderState || GUCEF_NULL == srcPass || GUCEF_NULL == dstPass || !srcPass->getLightingEnabled() )
         return false;
+    // an unlit pass takes no baked light
+    if ( CPbrLightingSubRenderState::IsUnlit( *renderState ) )
+        return false;
     // the mixed lights and the reflections belong to the metal roughness lighting
-    const bool isPbr = GUCEF_NULL != renderState->getSubRenderState( Ogre::RTShader::SRS_COOK_TORRANCE_LIGHTING );
+    const bool isPbr = GUCEF_NULL != renderState->getSubRenderState( Ogre::RTShader::SRS_COOK_TORRANCE_LIGHTING ) ||
+                       ( GUCEF_NULL != renderState->getSubRenderState( CPbrLightingSubRenderState::GetTypeName() ) && !CPbrLightingSubRenderState::IsHair( *renderState ) );
     if ( LIGHTMAP_NONE != m_lightmap && !AddTexture( dstPass, m_lightmapTexture, Ogre::TEX_TYPE_2D, false, m_lightmapSampler ) )
         return false;
     if ( LIGHTMAP_LINEAR_DIRECTIONAL == m_lightmap && !AddTexture( dstPass, m_directionTexture, Ogre::TEX_TYPE_2D, false, m_directionSampler ) )
@@ -719,7 +736,10 @@ CBakedLightingSubRenderState::createCpuSubPrograms( Ogre::RTShader::ProgramSet* 
         }
         stage.callFunction( "GUCEF_bakedScaleIrradiance", { In( indirectScale ), InOut( irradiance ) } );
         if ( pixel )
-            stage.callFunction( "GUCEF_addBakedDiffusePbr", { In( pixel ), In( irradiance ), InOut( colour ).xyz() } );
+        {
+            ParameterPtr diffuseCoat = psMain->getLocalParameter( CPbrLightingSubRenderState::GetCoatName() );
+            stage.callFunction( "GUCEF_addBakedDiffusePbr", { In( pixel ), In( irradiance ), diffuseCoat ? In( diffuseCoat ) : In( Ogre::Vector2( 0.0f, 1.0f ) ), InOut( colour ).xyz() } );
+        }
         else
             stage.callFunction( "GUCEF_addBakedDiffuse", { In( diffuseColour ), In( irradiance ), InOut( colour ) } );
     }
@@ -755,7 +775,17 @@ CBakedLightingSubRenderState::createCpuSubPrograms( Ogre::RTShader::ProgramSet* 
         {
             stage.assign( In( Ogre::Vector4( 1, 1, 1, 1 ) ), Out( shadowMask ) );
         }
-        for ( UInt32 i=0; i<m_lightCount; ++i )
+        // a mixed light is one term of diffuse and specular light (Ogre's evaluateLight): a pass that writes the two apart (the subsurface
+        // pass) has no term of it, the light adds nothing
+        const bool isSplit = pixel && CPbrLightingSubRenderState::GetSplitSpecularOutput( *psMain );
+        if ( isSplit && 0 < m_lightCount )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CBakedLightingSubRenderState: the pass writes the diffuse and the specular light apart (subsurface pass): the " << m_lightCount
+                << " mixed baked lights have no split term and do not light it" );
+            CSubsurfaceCompositor::NoteRefusedMaterial( m_materialName, "the pass writes the diffuse and the specular light apart (subsurface pass): the " +
+                                                        CORE::ToString( m_lightCount ) + " mixed baked lights have no split term and do not light it" );
+        }
+        for ( UInt32 i=0; i<m_lightCount && !isSplit; ++i )
         {
             std::vector< Operand > operands;
             if ( pixel )
@@ -789,6 +819,8 @@ CBakedLightingSubRenderState::createCpuSubPrograms( Ogre::RTShader::ProgramSet* 
     if ( !weight )
         return false;
     stage.assign( In( 0.0f ), Out( weight ) );
+    ParameterPtr reflectNormal = psMain->getLocalParameter( CPbrLightingSubRenderState::GetReflectNormalName() );
+    ParameterPtr coat = psMain->getLocalParameter( CPbrLightingSubRenderState::GetCoatName() );
     if ( 0 < m_reflectionCount )
     {
         ParameterPtr viewPos = psMain->resolveInputParameter( vsMain->resolveOutputParameter( Parameter::SPC_POSITION_VIEW_SPACE ) );
@@ -811,6 +843,8 @@ CBakedLightingSubRenderState::createCpuSubPrograms( Ogre::RTShader::ProgramSet* 
             std::vector< Operand > operands;
             operands.push_back( In( pixel ) );
             operands.push_back( In( viewNormal ) );
+            operands.push_back( reflectNormal ? In( reflectNormal ) : In( viewNormal ) );
+            operands.push_back( coat ? In( coat ) : In( Ogre::Vector2( 0.0f, 1.0f ) ) );
             operands.push_back( In( viewPos ) );
             operands.push_back( In( invView ) );
             operands.push_back( In( cube ) );
@@ -821,7 +855,9 @@ CBakedLightingSubRenderState::createCpuSubPrograms( Ogre::RTShader::ProgramSet* 
             operands.push_back( In( mixing ) );
             operands.push_back( In( indirectScale ).w() );
             operands.push_back( InOut( weight ) );
-            operands.push_back( InOut( colour ).xyz() );
+            // the reflection is specular light
+            ParameterPtr specular = CPbrLightingSubRenderState::GetSplitSpecularOutput( *psMain );
+            operands.push_back( InOut( specular ? specular : colour ).xyz() );
             stage.callFunction( "GUCEF_addBakedReflection", operands );
         }
     }

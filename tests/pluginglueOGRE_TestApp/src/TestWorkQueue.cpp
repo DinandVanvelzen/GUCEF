@@ -194,6 +194,30 @@ class CRecordTask
 
 /*-------------------------------------------------------------------------*/
 
+/** Records its number in a log after it ran for at least the given time on the precision clock the queue measures its budget with */
+class CSlowRecordTask
+{
+    public:
+
+    CSlowRecordTask( CTaskLog& log, Int32 entry, UInt32 minimumInMs ) : m_log( &log ), m_entry( entry ), m_minimumInMs( minimumInMs ) {}
+
+    void operator()( void )
+    {
+        const UInt64 start = MT::PrecisionTickCount();
+        while ( MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() - start ) < m_minimumInMs )
+            MT::PrecisionDelay( 1 );
+        m_log->Record( m_entry );
+    }
+
+    private:
+
+    CTaskLog* m_log;
+    Int32 m_entry;
+    UInt32 m_minimumInMs;
+};
+
+/*-------------------------------------------------------------------------*/
+
 /** Throws what it is told to: 0 an Ogre exception, 1 a standard one, 2 something else */
 class CThrowTask
 {
@@ -562,21 +586,31 @@ TestMainThreadTasks( void )
             ASSERT_TRUE( threads[ 1 ] == MT::GetCurrentThreadID() && threads[ 2 ] == MT::GetCurrentThreadID() );
             ASSERT_TRUE( queue.IsRunningTasksOnCallingThread() || threads[ 0 ] != MT::GetCurrentThreadID() );
 
-            // the limit is checked after each task: tasks of 15 ms with 20 ms give two per call
-            queue.setMainThreadProcessingTimeLimit( 20 );
+            // the limit is checked after each task: tasks that take longer than the limit give one task per call, whatever the load of the machine
+            queue.setMainThreadProcessingTimeLimit( 1 );
             for ( Int32 i=0; i<6; ++i )
-                queue.addMainThreadTask( CRecordTask( log, 100 + i, 15 ) );
+                queue.addMainThreadTask( CSlowRecordTask( log, 100 + i, 5 ) );
+            queue.processMainThreadTasks();
+            ASSERT_TRUE( 4 == log.Count() );
             queue.processMainThreadTasks();
             ASSERT_TRUE( 5 == log.Count() );
+
+            // a limit that the tasks cannot reach runs them all in one call
+            queue.setMainThreadProcessingTimeLimit( 600000 );
+            queue.addMainThreadTask( CRecordTask( log, 200 ) );
+            queue.addMainThreadTask( CRecordTask( log, 201 ) );
             queue.processMainThreadTasks();
-            ASSERT_TRUE( 7 == log.Count() );
+            ASSERT_TRUE( 11 == log.Count() );
+            ASSERT_TRUE( 0 == queue.GetCore()->GetNrOfQueuedMainThreadTasks() );
 
             // without a limit everything runs
             queue.setMainThreadProcessingTimeLimit( 0 );
+            for ( Int32 i=0; i<3; ++i )
+                queue.addMainThreadTask( CSlowRecordTask( log, 300 + i, 2 ) );
             queue.processMainThreadTasks();
-            ASSERT_TRUE( 9 == log.Count() );
+            ASSERT_TRUE( 14 == log.Count() );
             ASSERT_TRUE( 0 == queue.GetCore()->GetNrOfQueuedMainThreadTasks() );
-            ASSERT_TRUE( 8 == queue.GetCore()->GetNrOfMainThreadTasksRun() );
+            ASSERT_TRUE( 13 == queue.GetCore()->GetNrOfMainThreadTasksRun() );
             queue.shutdown();
         }
         catch ( ... )

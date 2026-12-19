@@ -65,6 +65,26 @@
 #define GUCEF_PLUGINGLUE_OGRE_CSKYLIGHTCAPTURE_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CSKYLIGHTCAPTURE_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_CSCENELOOKBLOOM_H
+#include "pluginglueOGRE_CSceneLookBloom.h"
+#define GUCEF_PLUGINGLUE_OGRE_CSCENELOOKBLOOM_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CSCENELOOKBLOOM_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CSUBSURFACECOMPOSITOR_H
+#include "pluginglueOGRE_CSubsurfaceCompositor.h"
+#define GUCEF_PLUGINGLUE_OGRE_CSUBSURFACECOMPOSITOR_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CSUBSURFACECOMPOSITOR_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CSCREENSPACECOMPOSITOR_H
+#include "pluginglueOGRE_CScreenSpaceCompositor.h"
+#define GUCEF_PLUGINGLUE_OGRE_CSCREENSPACECOMPOSITOR_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CSCREENSPACECOMPOSITOR_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CVOLUMETRICFOGCOMPOSITOR_H
+#include "pluginglueOGRE_CVolumetricFogCompositor.h"
+#define GUCEF_PLUGINGLUE_OGRE_CVOLUMETRICFOGCOMPOSITOR_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CVOLUMETRICFOGCOMPOSITOR_H ? */
+
 #include "OgreSceneManager.h"
 #include "OgreCompositorInstance.h"
 #include "OgreTexture.h"
@@ -132,6 +152,25 @@ namespace OGRE {
  *  from slice to slice, sRGB encoded), the layout of the Unreal colour grading strip; converters write other layouts in
  *  this one. When a compositor "GucefSceneLook/Bloom" exists it is put before the high dynamic range compositor (its
  *  output goes into the 16 bit scene texture) while bloom is enabled.
+ *
+ *  The screen space effects of the definition (CScreenSpaceSettings: ambient occlusion, reflections, depth of field, motion blur; one
+ *  feature each) and the froxel volumetric fog (CVolumetricFogSettings, FEATURE_VOLUMETRIC_FOG) are compositors in front of the bloom
+ *  and high dynamic range compositors, in the order ambient occlusion, reflections, fog, depth of field, motion blur, behind a capture
+ *  compositor at the front of the chain that makes the depth of the scene available (CScreenSpaceCompositor). They run when their
+ *  feature is on and the definition has values that switch them on. While the froxel fog runs, the fog of the definition is written to
+ *  the height fog states as mode none: the froxel fog replaces the density of the height fog (the aerial perspective stays). Update()
+ *  notes the camera for the motion blur: call it once a frame before the scene is drawn. Where a render system cannot make the capture
+ *  target the effects are not in the chain (a warning is logged) and the look draws without them.
+ *
+ *  The screen space subsurface scattering (CSubsurfaceCompositor) is the first compositor of the chain while FEATURE_SUBSURFACE
+ *  is on and the render system supports it (CSubsurfaceCompositor::IsSupported()): the look makes the material scheme
+ *  "<scheme of the look>/Subsurface" with the sub render states of the look and CSubsurfaceSchemeSubRenderState, in which
+ *  the materials with the shading model subsurfaceProfile and the option split on write their diffuse and specular light
+ *  apart. The scene is drawn a second time into that pass (the passes that scatter nothing fail the depth test, so the cost
+ *  is the vertex work of the scene). The compositor runs from the frame after the first material with the option split on
+ *  was made (CSubsurfaceCompositor::HasSplitMaterials()), so a scene without such materials pays nothing. Without the
+ *  compositor (feature off, not running or not supported) such materials draw the sum of the two terms in the scheme of
+ *  the look: unscattered, as with the option split off.
  */
 class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSceneLook : public Ogre::SceneManager::Listener        ,
                                                    public Ogre::CompositorInstance::Listener
@@ -153,6 +192,12 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSceneLook : public Ogre::SceneManager::L
         FEATURE_SKY,
         FEATURE_CLOUDS,
         FEATURE_SKY_LIGHT,
+        FEATURE_SUBSURFACE,                         /**< the screen space subsurface scattering pass, CSubsurfaceCompositor */
+        FEATURE_AMBIENT_OCCLUSION,                  /**< the screen space effects of CSceneLookDefinition::screenSpace, CScreenSpaceCompositor */
+        FEATURE_REFLECTIONS,
+        FEATURE_DEPTH_OF_FIELD,
+        FEATURE_MOTION_BLUR,
+        FEATURE_VOLUMETRIC_FOG,                     /**< the froxel volumetric fog of CSceneLookDefinition::volumetricFog, CVolumetricFogCompositor */
         FEATURE_COUNT
     };
 
@@ -220,6 +265,35 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSceneLook : public Ogre::SceneManager::L
 
     /** Whether the sky light lights the scene: its sub render states are in the look scheme and the scene ambient light is black */
     bool IsSkyLightActive( void ) const;
+
+    /** Whether the subsurface scattering pass is in the chain of the viewport and switched on: FEATURE_SUBSURFACE and a render system that supports it (it runs once a material with the option split is made) */
+    bool IsSubsurfaceActive( void ) const;
+
+    /** The subsurface scattering pass of the look; not created when FEATURE_SUBSURFACE was off at Create() until it is switched on */
+    const CSubsurfaceCompositor& GetSubsurfaceCompositor( void ) const;
+
+    /**
+     *  The materials with the option split that the subsurface pass does not draw (or does not light completely), each with the reason: a blended
+     *  surface, a ninth subsurface profile, mixed baked lights that have no split term. The list is of the process (the passes are made per
+     *  material scheme by every look) and as long as the programs of the materials stand; the reasons are also in the error log.
+     */
+    void GetSubsurfaceRefusals( CSubsurfaceCompositor::TRefusedMaterialVector& refused ) const;
+
+    /** Whether the compositor of an effect is in the chain and runs (its feature is on and the definition switches it on) */
+    bool IsScreenSpaceEffectActive( CScreenSpaceCompositor::EEffect effect ) const;
+
+    /** Whether the froxel fog runs */
+    bool IsVolumetricFogActive( void ) const;
+
+    const CScreenSpaceCompositor& GetScreenSpaceCompositor( void ) const;
+
+    const CVolumetricFogCompositor& GetVolumetricFogCompositor( void ) const;
+
+    /**
+     *  Makes 'definition' the new values of the screen space effects and the volumetric fog; false with 'problem' when they do not validate
+     *  or the fog grid cannot be made. The rest of the look is not touched.
+     */
+    bool SetScreenSpaceSettings( const CScreenSpaceSettings& screenSpace, const CVolumetricFogSettings& volumetricFog, CORE::CString& problem );
 
     /** The sky of the look, NULL without one (no sky kind, FEATURE_SKY off at Create() or the sky could not be made) */
     const CSkyRenderable* GetSky( void ) const;
@@ -302,6 +376,21 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSceneLook : public Ogre::SceneManager::L
     /** Gives the look schemes (own and attached) the sub render states and the textures of the current features */
     void ApplySchemeSubRenderStates( void );
 
+    /** Makes the material scheme of the subsurface pass and the compositor; the look is a created look */
+    bool CreateSubsurface( CORE::CString& problem );
+
+    /** Gives the material scheme of the subsurface pass the sub render states and the textures of the look and the state that marks it */
+    void ApplySubsurfaceScheme( void );
+
+    /** True when one of the screen space effects or the volumetric fog is switched on */
+    bool IsScreenSpaceFeatureOn( void ) const;
+
+    /** Makes the screen space compositors and the fog compositor for the current definition and features; a failure is logged, the look goes on without them */
+    void CreateScreenSpace( void );
+
+    /** Switches the effect compositors and the fog on or off for the current features */
+    void UpdateScreenSpace( void );
+
     /** Gives one scheme the textures of the look: the aerial perspective table and the environment cube */
     void SetSchemeTextures( const Ogre::String& schemeName );
 
@@ -324,6 +413,11 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSceneLook : public Ogre::SceneManager::L
     CSkyRenderable* m_skyLightSource;       /**< the sky that draws the sky light cube of the definition into the capture, NULL for the sky as drawn */
     Ogre::CompositorInstance* m_compositor;
     Ogre::CompositorInstance* m_bloomCompositor;
+    CSceneLookBloom m_bloom;
+    CSubsurfaceCompositor m_subsurface;
+    CScreenSpaceCompositor m_screenSpace;
+    CVolumetricFogCompositor m_volumetricFog;
+    CORE::CString m_subsurfaceScheme;
     Ogre::TexturePtr m_lutTexture;
     Ogre::Light* m_sun;
     TSceneNodeVector m_volumeNodes;

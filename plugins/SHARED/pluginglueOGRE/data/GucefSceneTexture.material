@@ -1,0 +1,29 @@
+// The material of the copy pass of CSceneTextureCompositor.
+
+material GucefSceneTexture/Copy
+{
+    technique
+    {
+        pass
+        {
+            lighting off
+            depth_check off
+            depth_write off
+            cull_hardware none
+
+            vertex_program_ref GucefSubsurface/QuadVP
+            {
+            }
+
+            fragment_program_ref GucefSceneTexture/CopyFP
+            {
+            }
+
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+        }
+    }
+}

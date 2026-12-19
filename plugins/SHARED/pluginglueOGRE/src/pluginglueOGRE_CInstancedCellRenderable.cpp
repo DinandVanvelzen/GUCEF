@@ -53,6 +53,11 @@
 #define GUCEF_PLUGINGLUE_OGRE_CINSTANCECELLPARTITION_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CINSTANCECELLPARTITION_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_CSKINNINGLAYOUT_H
+#include "pluginglueOGRE_CSkinningLayout.h"
+#define GUCEF_PLUGINGLUE_OGRE_CSKINNINGLAYOUT_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CSKINNINGLAYOUT_H ? */
+
 #ifndef GUCEF_PLUGINGLUE_OGRE_CTRANSFORMSUBRENDERSTATE_H
 #include "pluginglueOGRE_CTransformSubRenderState.h"
 #define GUCEF_PLUGINGLUE_OGRE_CTRANSFORMSUBRENDERSTATE_H
@@ -78,6 +83,7 @@ namespace OGRE {
 
 const UInt32 CInstancedCellRenderable::MaxMeshTexCoordSets;
 const UInt32 CInstancedCellRenderable::MaxTexCoord;
+const UInt32 CInstancedCellRenderable::NoPaletteBase;
 const Float32 CInstancedCellRenderable::DefaultLodDitherBand = 0.1f;
 
 namespace {
@@ -223,12 +229,17 @@ DeclareInstanceElements( Ogre::VertexData& data, unsigned short source, UInt32 t
         data.vertexBufferBinding->unsetBinding( source );
 }
 
-/** A copy of vertex data that shares the buffers of the original and has the instance data on a further binding */
+/**
+ *  A copy of vertex data that shares the buffers of the original and has the instance data on a further binding. The blend
+ *  data of Ogre's own skinning is not drawn (removed); the blend data of the layout of GUCEF_Skinning is kept, the shader
+ *  reads it.
+ */
 Ogre::VertexData*
 MakeInstancedVertexData( const Ogre::VertexData& original, bool removeBlendData, UInt32 texCoord, unsigned short& source )
 {GUCEF_TRACE;
 
-    Ogre::VertexData* data = removeBlendData ? original._cloneRemovingBlendData() : original.clone( false );
+    const bool isGucefSkinned = CSkinningLayout::HasLayout( *original.vertexDeclaration );
+    Ogre::VertexData* data = ( removeBlendData && !isGucefSkinned ) ? original._cloneRemovingBlendData() : original.clone( false );
     source = (unsigned short) ( data->vertexDeclaration->getMaxSource() + 1 );
     DeclareInstanceElements( *data, source, texCoord, 0 );
     return data;
@@ -315,6 +326,7 @@ CInstancedCellRenderable::CInstancedCellRenderable( const Ogre::String& name )
     , m_attributeValues()
     , m_isWorldKnown( false )
     , m_instanceTexCoord( 0 )
+    , m_isSkinned( false )
     , m_instanceCount( 0 )
     , m_lodCount( 1 )
     , m_lod( 0 )
@@ -463,6 +475,9 @@ CInstancedCellRenderable::Initialize( const Ogre::MeshPtr& mesh, const TMaterial
 
     m_mesh = mesh;
     m_instanceCount = instanceCount;
+    for ( size_t v=0; v<m_vertexData.size(); ++v )
+        if ( CSkinningLayout::HasLayout( *m_vertexData[ v ]->vertexDeclaration ) )
+            m_isSkinned = true;
     m_visibleFrom = visibleFrom;
     m_visibleTo = visibleTo;
     m_meshRadius = mesh->getBoundingSphereRadius();
@@ -475,6 +490,64 @@ CInstancedCellRenderable::Initialize( const Ogre::MeshPtr& mesh, const TMaterial
     setRenderingDistance( visibleTo );
     SetAllInLod( 0 );
     UpdatePartParameters();
+
+    // a skinned mesh has the slot of the first palette matrix of the instance as its first attribute, -1 (no skinning) until it is set
+    if ( m_isSkinned )
+    {
+        const TUInt32Vector none( m_instanceCount, NoPaletteBase );
+        if ( !SetPaletteBases( none, problem ) )
+            return false;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CORE::CString&
+CInstancedCellRenderable::GetPaletteBaseAttributeName( void )
+{GUCEF_TRACE;
+
+    static const CORE::CString name( "GucefSkinningPaletteBase" );
+    return name;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CInstancedCellRenderable::IsSkinned( void ) const
+{GUCEF_TRACE;
+
+    return m_isSkinned;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CInstancedCellRenderable::SetPaletteBases( const TUInt32Vector& bases, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    if ( !m_isSkinned )
+    {
+        problem = "the mesh has no skinning vertex layout (CSkinningLayout)";
+        return false;
+    }
+    if ( bases.size() != (size_t) m_instanceCount )
+    {
+        problem = "there are " + CORE::UInt32ToString( (UInt32) bases.size() ) + " palette bases where the " + CORE::UInt32ToString( m_instanceCount ) + " instances need one each";
+        return false;
+    }
+    TFloatVector values( bases.size() * 4, 0.0f );
+    for ( size_t i=0; i<bases.size(); ++i )
+        values[ i * 4 ] = NoPaletteBase == bases[ i ] ? -1.0f : (Float32) bases[ i ];
+    UInt32 texCoord = 0;
+    if ( !SetInstanceAttribute( GetPaletteBaseAttributeName(), values, texCoord, problem ) )
+        return false;
+    // the shader reads the base from the first attribute
+    if ( texCoord != m_instanceTexCoord + 3 )
+    {
+        problem = "the attribute of the palette base is not the first attribute of the instances";
+        return false;
+    }
     return true;
 }
 

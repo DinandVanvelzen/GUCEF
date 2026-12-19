@@ -203,6 +203,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CBakedLightingSubRenderState : public Ogr
     UInt32 m_instanceBiasTexCoord;
     EShadow m_shadow;
     UInt32 m_lightCount;
+    Ogre::String m_materialName;            /**< the material of the pass, for what is refused of it */
     bool m_usesProbes;
     UInt32 m_reflectionCount;
     EMips m_mips[ MaxReflections ];

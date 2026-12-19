@@ -51,6 +51,11 @@
 #define GUCEF_PLUGINGLUE_OGRE_CBAKEDLIGHTINGSUBRENDERSTATE_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CBAKEDLIGHTINGSUBRENDERSTATE_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_CPBRLIGHTINGSUBRENDERSTATE_H
+#include "pluginglueOGRE_CPbrLightingSubRenderState.h"
+#define GUCEF_PLUGINGLUE_OGRE_CPBRLIGHTINGSUBRENDERSTATE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CPBRLIGHTINGSUBRENDERSTATE_H ? */
+
 #ifndef GUCEF_PLUGINGLUE_OGRE_CSKYREFLECTIONSUBRENDERSTATE_H
 #include "pluginglueOGRE_CSkyReflectionSubRenderState.h"
 #define GUCEF_PLUGINGLUE_OGRE_CSKYREFLECTIONSUBRENDERSTATE_H
@@ -210,8 +215,11 @@ CSkyReflectionSubRenderState::preAddToRenderState( const Ogre::RTShader::RenderS
     m_environmentSamplerIndex = -1;
     if ( GUCEF_NULL == renderState || GUCEF_NULL == srcPass || GUCEF_NULL == dstPass || !srcPass->getLightingEnabled() )
         return false;
-    // the specular layer belongs to the metal roughness lighting; a material with its own environment keeps that one
-    if ( GUCEF_NULL == renderState->getSubRenderState( Ogre::RTShader::SRS_COOK_TORRANCE_LIGHTING ) ||
+    // the specular layer belongs to the metal roughness lighting, Ogre's or that of GUCEF (graph materials, gucef_lighting) in a
+    // lit model; a material with its own environment keeps that one
+    if ( ( GUCEF_NULL == renderState->getSubRenderState( Ogre::RTShader::SRS_COOK_TORRANCE_LIGHTING ) &&
+           GUCEF_NULL == renderState->getSubRenderState( CPbrLightingSubRenderState::GetTypeName() ) ) ||
+         CPbrLightingSubRenderState::IsUnlit( *renderState ) || CPbrLightingSubRenderState::IsHair( *renderState ) ||
          GUCEF_NULL != renderState->getSubRenderState( Ogre::RTShader::SRS_IMAGE_BASED_LIGHTING ) )
         return false;
     // the level of a cube is chosen in the fragment program: OpenGL ES 3 for GLSL ES
@@ -293,7 +301,10 @@ CSkyReflectionSubRenderState::createCpuSubPrograms( Ogre::RTShader::ProgramSet* 
     ParameterPtr viewNormal = psMain->getLocalParameter( Parameter::SPC_NORMAL_VIEW_SPACE );
     if ( !viewNormal )
         viewNormal = psMain->resolveInputParameter( vsMain->resolveOutputParameter( Parameter::SPC_NORMAL_VIEW_SPACE ) );
-    ParameterPtr colour = psMain->resolveOutputParameter( Parameter::SPC_COLOR_DIFFUSE );
+    // the reflection is specular light: with the diffuse and the specular light written apart it goes to the specular output
+    ParameterPtr colour = CPbrLightingSubRenderState::GetSplitSpecularOutput( *psMain );
+    if ( !colour )
+        colour = psMain->resolveOutputParameter( Parameter::SPC_COLOR_DIFFUSE );
     UniformParameterPtr dfgSampler = psProgram->resolveParameter( Ogre::GCT_SAMPLER2D, "gucefSkyDfgTable", m_dfgSamplerIndex );
     UniformParameterPtr environment = psProgram->resolveParameter( Ogre::GCT_SAMPLERCUBE, GetEnvironmentSamplerName(), m_environmentSamplerIndex );
     UniformParameterPtr environmentSize = psProgram->resolveParameter( Ogre::GpuProgramParameters::ACT_TEXTURE_SIZE, m_environmentSamplerIndex );
@@ -310,6 +321,11 @@ CSkyReflectionSubRenderState::createCpuSubPrograms( Ogre::RTShader::ProgramSet* 
     std::vector< Operand > operands;
     operands.push_back( InOut( pixel ) );
     operands.push_back( In( viewNormal ) );
+    // the layers of the lighting state of a graph with anisotropy or a clear coat
+    ParameterPtr reflectNormal = psMain->getLocalParameter( CPbrLightingSubRenderState::GetReflectNormalName() );
+    ParameterPtr coat = psMain->getLocalParameter( CPbrLightingSubRenderState::GetCoatName() );
+    operands.push_back( reflectNormal ? In( reflectNormal ) : In( viewNormal ) );
+    operands.push_back( coat ? In( coat ) : In( Ogre::Vector2( 0.0f, 1.0f ) ) );
     operands.push_back( In( viewPos ) );
     operands.push_back( In( invView ) );
     operands.push_back( In( dfgSampler ) );

@@ -46,6 +46,11 @@
 #define GUCEF_PLUGINGLUE_OGRE_CBAKEDLIGHTINGSUBRENDERSTATE_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CBAKEDLIGHTINGSUBRENDERSTATE_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_CPBRLIGHTINGSUBRENDERSTATE_H
+#include "pluginglueOGRE_CPbrLightingSubRenderState.h"
+#define GUCEF_PLUGINGLUE_OGRE_CPBRLIGHTINGSUBRENDERSTATE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CPBRLIGHTINGSUBRENDERSTATE_H ? */
+
 #ifndef GUCEF_PLUGINGLUE_OGRE_CSKYAMBIENTSUBRENDERSTATE_H
 #include "pluginglueOGRE_CSkyAmbientSubRenderState.h"
 #define GUCEF_PLUGINGLUE_OGRE_CSKYAMBIENTSUBRENDERSTATE_H
@@ -360,8 +365,8 @@ CSkyAmbientSubRenderState::preAddToRenderState( const Ogre::RTShader::RenderStat
     m_isVertexColourAmbient = false;
     if ( GUCEF_NULL == renderState || GUCEF_NULL == srcPass || !srcPass->getLightingEnabled() )
         return false;
-    // a material with its own environment lighting has its diffuse sky light in there
-    if ( GUCEF_NULL != renderState->getSubRenderState( Ogre::RTShader::SRS_IMAGE_BASED_LIGHTING ) )
+    // a material with its own environment lighting has its diffuse sky light in there, an unlit one takes no light
+    if ( GUCEF_NULL != renderState->getSubRenderState( Ogre::RTShader::SRS_IMAGE_BASED_LIGHTING ) || CPbrLightingSubRenderState::IsUnlit( *renderState ) )
         return false;
     // a pass with baked diffuse light (a lightmap or light probes) has its sky light in there
     const Ogre::RTShader::SubRenderState* baked = renderState->getSubRenderState( CBakedLightingSubRenderState::GetTypeName() );
@@ -448,6 +453,8 @@ CSkyAmbientSubRenderState::createCpuSubPrograms( Ogre::RTShader::ProgramSet* pro
         std::vector< Operand > operands;
         operands.push_back( In( pixel ) );
         operands.push_back( In( worldNormal ) );
+        ParameterPtr coat = psMain->getLocalParameter( CPbrLightingSubRenderState::GetCoatName() );
+        operands.push_back( coat ? In( coat ) : In( Ogre::Vector2( 0.0f, 1.0f ) ) );
         operands.push_back( In( hasReflection ? 1.0f : 0.0f ) );
         for ( UInt32 i=0; i<7; ++i )
             operands.push_back( In( m_constants[ i ] ) );

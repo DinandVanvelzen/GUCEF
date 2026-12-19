@@ -1,0 +1,105 @@
+// The materials of the screen space subsurface scattering pass (CSubsurfaceCompositor). The compositor sets the kernels
+// of the subsurface profiles, the projection of the camera and the axis of each blur pass.
+
+material GucefSubsurface/Blur
+{
+    technique
+    {
+        pass
+        {
+            lighting off
+            depth_check off
+            depth_write off
+            cull_hardware none
+
+            vertex_program_ref GucefSubsurface/QuadVP
+            {
+            }
+
+            fragment_program_ref GucefSubsurface/BlurFP
+            {
+            }
+
+            // the light to blur, the depth (diffuse target) and the coverage (specular target); texels are taken one by one
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+        }
+    }
+}
+
+material GucefSubsurface/Composite
+{
+    technique
+    {
+        pass
+        {
+            lighting off
+            depth_check off
+            depth_write off
+            cull_hardware none
+
+            vertex_program_ref GucefSubsurface/QuadVP
+            {
+            }
+
+            fragment_program_ref GucefSubsurface/CompositeFP
+            {
+            }
+
+            // the scene, the blurred diffuse light, the specular target
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+        }
+    }
+}
+
+// stands for a material that the subsurface pass refuses: the pass of the subsurface scheme draws no colour and no depth
+material GucefSubsurface/Hidden
+{
+    technique
+    {
+        pass
+        {
+            lighting off
+            colour_write off
+            depth_check on
+            depth_func always_fail
+            depth_write off
+            cull_hardware none
+
+            vertex_program_ref GucefSubsurface/QuadVP
+            {
+            }
+
+            fragment_program_ref GucefSubsurface/CompositeFP
+            {
+            }
+        }
+    }
+}

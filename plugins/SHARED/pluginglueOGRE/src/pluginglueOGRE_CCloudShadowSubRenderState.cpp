@@ -35,6 +35,11 @@
 #define GUCEF_PLUGINGLUE_OGRE_CEXPOSURESUBRENDERSTATE_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CEXPOSURESUBRENDERSTATE_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_CPBRLIGHTINGSUBRENDERSTATE_H
+#include "pluginglueOGRE_CPbrLightingSubRenderState.h"
+#define GUCEF_PLUGINGLUE_OGRE_CPBRLIGHTINGSUBRENDERSTATE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CPBRLIGHTINGSUBRENDERSTATE_H ? */
+
 #ifndef GUCEF_PLUGINGLUE_OGRE_CCLOUDSHADOWSUBRENDERSTATE_H
 #include "pluginglueOGRE_CCloudShadowSubRenderState.h"
 #define GUCEF_PLUGINGLUE_OGRE_CCLOUDSHADOWSUBRENDERSTATE_H
@@ -355,8 +360,10 @@ CCloudShadowSubRenderState::preAddToRenderState( const Ogre::RTShader::RenderSta
         return false;
     if ( srcPass->getUserObjectBindings().getUserAny( "Terrain" ).has_value() )
         return false;
+    // the per pixel lighting of Ogre, its metal roughness lighting and that of GUCEF in a lit model take the sun light through the shadow factor
+    const bool isGucefLit = GUCEF_NULL != renderState->getSubRenderState( CPbrLightingSubRenderState::GetTypeName() ) && !CPbrLightingSubRenderState::IsUnlit( *renderState );
     if ( GUCEF_NULL == renderState->getSubRenderState( Ogre::RTShader::SRS_PER_PIXEL_LIGHTING ) &&
-         GUCEF_NULL == renderState->getSubRenderState( Ogre::RTShader::SRS_COOK_TORRANCE_LIGHTING ) )
+         GUCEF_NULL == renderState->getSubRenderState( Ogre::RTShader::SRS_COOK_TORRANCE_LIGHTING ) && !isGucefLit )
         return false;
     m_hasShadowMapping = GUCEF_NULL != renderState->getSubRenderState( Ogre::RTShader::SRS_SHADOW_MAPPING );
 

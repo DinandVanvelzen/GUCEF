@@ -1,0 +1,6 @@
+// The program of the copy pass of CSceneTextureCompositor. The vertex program of the quad is that of the subsurface pass.
+
+fragment_program GucefSceneTexture/CopyFP glsl glsles hlsl glslang
+{
+    source GucefSceneTextureCopy_ps.glsl
+}

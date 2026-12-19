@@ -74,6 +74,7 @@ class CWindSettings;
 class CMaterialGraphLibrary;
 class CLightProfileLibrary;
 class COgreThreadCurrentContextOwner;
+class CSubsurfaceProfileLibrary;
 
 /*-------------------------------------------------------------------------*/
 
@@ -118,6 +119,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP COgreGlobal
 
     /** The owner of the thread-current context, null when the support library is not loaded; never makes the library load */
     static CORE::CIThreadCurrentContextOwner* GetThreadCurrentContextOwnerIfLoaded( void );
+    CSubsurfaceProfileLibrary& GetSubsurfaceProfileLibrary( void );
 
     /** Destroys the singleton and with it the Root that the root setup made, called when the library is unloaded */
     static void Deinstance( void );
@@ -142,6 +144,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP COgreGlobal
     CWindSettings* m_windSettings;
     CMaterialGraphLibrary* m_materialGraphLibrary;
     CLightProfileLibrary* m_lightProfileLibrary;
+    CSubsurfaceProfileLibrary* m_subsurfaceProfileLibrary;
     CORE::CTaskManager::TTaskConsumerFactory* m_workQueueTaskConsumerFactory;
     CORE::CTaskManager::TTaskConsumerFactory* m_grassCellTaskConsumerFactory;
 

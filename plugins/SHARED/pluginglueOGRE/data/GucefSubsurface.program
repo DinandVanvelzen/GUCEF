@@ -1,0 +1,22 @@
+// The programs of the screen space subsurface scattering pass (CSubsurfaceCompositor). Every source includes
+// OgreUnifiedShader.h, so one source serves GLSL, GLSL ES, HLSL and the Vulkan GLSL dialect.
+
+vertex_program GucefSubsurface/QuadVP glsl glsles hlsl glslang
+{
+    source GucefSubsurfaceQuad_vs.glsl
+
+    default_params
+    {
+        param_named_auto worldViewProj worldviewproj_matrix
+    }
+}
+
+fragment_program GucefSubsurface/BlurFP glsl glsles hlsl glslang
+{
+    source GucefSubsurfaceBlur_ps.glsl
+}
+
+fragment_program GucefSubsurface/CompositeFP glsl glsles hlsl glslang
+{
+    source GucefSubsurfaceComposite_ps.glsl
+}
